@@ -20,7 +20,7 @@ const bins = join(home, "bin");
 mkdirSync(bins);
 for (const b of ["openclaw", "whisper-cli"]) symlinkSync(join(FAKES, "bin", b), join(bins, b));
 const journal = join(home, "runs.jsonl");
-Object.assign(process.env, sandboxEnv(home, { WORLD_BIN_PATH: bins }));
+Object.assign(process.env, sandboxEnv(home, { ALTA_BIN_PATH: bins }));
 
 const { createEngine } = await import("../server/runs/engine.mjs" as any);
 const { executorInfo } = await import("../server/runs/registry.mjs" as any);
@@ -364,7 +364,7 @@ describe("the capture route, over HTTP", () => {
   });
 
   it("a machine without sound takes no recording (409 before the body is read)", async () => {
-    const hosted = await startServer(["--allow-ask"], { WORLD_HOST_HAS: "" });
+    const hosted = await startServer(["--allow-ask"], { ALTA_HOST_HAS: "" });
     try {
       const r = await fetch(`${hosted.base}/api/capture/abc`, { method: "POST", headers: { "X-World-Token": "test-token", Origin: hosted.base, "Content-Type": "application/json" }, body: "{}" });
       expect(r.status).toBe(409);

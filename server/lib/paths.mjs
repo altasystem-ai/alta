@@ -1,4 +1,4 @@
-// Where things are: the repository, the home folder (WORLD_HOME in tests), the system map, the save, the quests.
+// Where things are: the repository, the home folder (ALTA_USER_HOME in tests), the system map, the save, the quests.
 
 import { existsSync, statSync } from "node:fs";
 import { homedir } from "node:os";
@@ -7,8 +7,8 @@ import { fileURLToPath } from "node:url";
 import { PACKAGED, flag, opt } from "./args.mjs";
 
 export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
-export const HOME = process.env.WORLD_HOME ?? homedir();
-export const MAP = opt("--map", process.env.WORLD_MAP ?? join(HOME, ".local/share/galaxy/system-map.json"));
+export const HOME = process.env.ALTA_USER_HOME ?? homedir();
+export const MAP = opt("--map", process.env.ALTA_MAP ?? join(HOME, ".local/share/galaxy/system-map.json"));
 export const DIST = join(ROOT, "dist");
 // --ui <dir>: the static files of another interface, served instead of the built game (dist/). Everything else (the
 // token, the Host and Origin checks, the routes, the IPC message) stays the same. An absolute folder that holds an
@@ -31,15 +31,15 @@ export const RUNTIME_PROFILE = (opt("--runtime-profile", process.env.ALTA_RUNTIM
 /** Why a runtime profile name cannot be used (null: it can, or none was given). */
 export const runtimeProfileProblem = (p = RUNTIME_PROFILE) =>
   p === null || /^[a-z][a-z0-9-]{0,31}$/.test(p) ? null : `--runtime-profile ${p}: 1 to 32 lower-case letters, digits and dashes, starting with a letter`;
-// WORLD_SAVE_DIR keeps the save elsewhere: to replay the guide on the real machine without touching the real save.
-export const SAVE_DIR = process.env.WORLD_SAVE_DIR ?? join(HOME, ".local/share/alta/world");
+// ALTA_SAVE_DIR keeps the save elsewhere: to replay the guide on the real machine without touching the real save.
+export const SAVE_DIR = process.env.ALTA_SAVE_DIR ?? join(HOME, ".local/share/alta/world");
 export const SAVE = join(SAVE_DIR, "save.json");
 export const DEMO_MAP = join(ROOT, "content/demo/system-map.demo.json");
 // The game's quests are its own (content/branches.json). Another game file is read only when asked for with
-// --branches or WORLD_BRANCHES: the old quest prototype in the runtime's workspace (prototypes/quests) is no longer read by
+// --branches or ALTA_BRANCHES: the old quest prototype in the runtime's workspace (prototypes/quests) is no longer read by
 // default (it is an older alta.game/0.1 file and hid every fix of the guide on a real machine).
 // The Mac app (--packaged) reads only the quests it carries.
-export const BRANCHES_LIVE = PACKAGED ? null : opt("--branches", process.env.WORLD_BRANCHES ?? null);
+export const BRANCHES_LIVE = PACKAGED ? null : opt("--branches", process.env.ALTA_BRANCHES ?? null);
 export const BRANCHES_SNAPSHOT = join(ROOT, "content/branches.json");
 export const BRIDGES = join(ROOT, "content/check-bridges.json");
 export const QUESTS_DIR = join(ROOT, "content/quests");

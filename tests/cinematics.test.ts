@@ -108,7 +108,7 @@ describe("GET /api/media", () => {
     writeFileSync(join(dir, "space", "wake.webm"), Buffer.from("fake-video"));
     writeFileSync(join(dir, "space", "notes.txt"), "not a media");
     writeFileSync(join(dir, "secret.mp4"), "outside a world");
-    s = await startServer([], { WORLD_MEDIA_DIR: dir });
+    s = await startServer([], { ALTA_MEDIA_DIR: dir });
   }, 15000);
   afterAll(() => s?.stop());
 

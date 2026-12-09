@@ -42,7 +42,7 @@ alta uninstall <chart> [--yes] [--server <url>] [--timeout <s>]
 | Name | Type | Default | Description |
 |---|---|---|---|
 | `--yes` | *flag* |  | The owner's yes. Without it, nothing changes. |
-| `--server` | *string* |  | The machine's server. By default the one this Mac runs, found by itself; for another, its token comes from the WORLD_TOKEN environment variable, never from an argument. |
+| `--server` | *string* |  | The machine's server. By default the one this Mac runs, found by itself; for another, its token comes from the ALTA_TOKEN environment variable, never from an argument. |
 | `--timeout` | *number* | *Default: 600* | Seconds to wait for each change. |
 
 </div>
@@ -74,7 +74,7 @@ alta uninstall <chart> [--yes] [--server <url>] [--timeout <s>]
 alta uninstall morning-brief --yes
 ```
 
-<p class="alta-api-caption is-note">Talks to the machine's server (WORLD_TOKEN set): it prints the plan, then each change and the proofs.</p>
+<p class="alta-api-caption is-note">Talks to the machine's server (ALTA_TOKEN set): it prints the plan, then each change and the proofs.</p>
 
 </template>
 </ToolTabs>

@@ -77,7 +77,9 @@ run() {   # [--timeout SECONDS] label, command...
   ( exec $NEWPGRP zsh -fc 'sleep $1 && : > $2 && kill -TERM -$3 && sleep 5 && kill -KILL -$3' watchdog $limit $mark $pid ) >/dev/null 2>&1 &
   wd=$!
   wait $pid; rc=$?
-  kill -TERM -$wd 2>/dev/null; wait $wd 2>/dev/null
+  # the watchdog's group, or the watchdog itself when a quick test ends before it has a group of its own: without the
+  # second kill, the wait below lasts the whole limit and the test is counted as timed out
+  kill -TERM -$wd 2>/dev/null || kill -TERM $wd 2>/dev/null; wait $wd 2>/dev/null
   left=$(pgrep -g $pid 2>/dev/null | while read -r p; do ps -o pid=,args= -p $p; done)
   [[ -z $left ]] || { print -r -- "    left running after the test, killed:"; print -r -- "$left" | cut -c1-200 | sed 's/^/      /'; }
   kill -KILL -$pid 2>/dev/null

@@ -152,7 +152,8 @@ after the check held.
 
 ## 7. Machine files
 
-The base folder is the home folder; `ALTA_HOME` replaces it (tests), then `WORLD_HOME`.
+The base folder is the home folder; `ALTA_HOME` replaces it (tests), else `ALTA_USER_HOME` (the home folder the server
+uses in place of yours, tests).
 
 | File | Schema | Written by |
 |---|---|---|
@@ -165,7 +166,7 @@ catalogue Alta runs). It is listed and removable like any other; nothing is fetc
 
 A repository name is `^[a-z][a-z0-9-]{1,31}$`, and not one of the names of the local folders (`modules`, `agents`,
 `engine`, `local`, `world-charts`). `alta repo remove` moves the cache folder to `~/.local/share/archive/<date>/`: nothing is deleted.
-The machine's server reads the pulled folders after the folders of this repository and of `WORLD_CHARTS`, so a pulled
+The machine's server reads the pulled folders after the folders of this repository and of `ALTA_CHARTS`, so a pulled
 chart is offered by `alta install` like any other, with the same admission checks.
 
 ## 8. Network

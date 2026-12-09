@@ -9,7 +9,7 @@
 // The runtime's app opens on its own window.
 //
 // Whether the app is installed is read from its folder: /Applications and ~/Applications, or the folders of
-// WORLD_APP_DIRS (a list separated by ":", for the tests).
+// ALTA_APP_DIRS (a list separated by ":", for the tests).
 
 import { execFile } from "node:child_process";
 import { existsSync } from "node:fs";
@@ -27,8 +27,8 @@ export const APPS = {
 /** Every bundle id of the table has this shape (tested). */
 export const ID_OK = /^[a-z][a-z0-9-]*(\.[a-z0-9-]+)+$/;
 
-const appDirs = () => (process.env.WORLD_APP_DIRS !== undefined
-  ? process.env.WORLD_APP_DIRS.split(":").filter(Boolean)
+const appDirs = () => (process.env.ALTA_APP_DIRS !== undefined
+  ? process.env.ALTA_APP_DIRS.split(":").filter(Boolean)
   : ["/Applications", join(HOME, "Applications")]);
 export const installed = app => appDirs().some(d => existsSync(join(d, APPS[app].bundle)));
 

@@ -4,14 +4,14 @@
 //   <state>/runs/<run id>/inputs/<name>/ the files given at start, copied
 //   <state>/runs/<run id>/work/<name>[@item]/ what the steps write
 //   <state>/approvals.json              the scripts the owner agreed to run, by flow and sha256
-// <state> is ALTA_FLOWS_HOME, else ~/.local/state/alta/flows (WORLD_HOME replaces the home folder in tests).
+// <state> is ALTA_FLOWS_HOME, else ~/.local/state/alta/flows (ALTA_USER_HOME replaces the home folder in tests).
 
 import { createHash, randomBytes } from "node:crypto";
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, statSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, join, relative, resolve, sep } from "node:path";
 
-export const flowsHome = () => process.env.ALTA_FLOWS_HOME ?? join(process.env.WORLD_HOME ?? homedir(), ".local/state/alta/flows");
+export const flowsHome = () => process.env.ALTA_FLOWS_HOME ?? join(process.env.ALTA_USER_HOME ?? homedir(), ".local/state/alta/flows");
 export const runDir = id => join(flowsHome(), "runs", id);
 
 function writeJson(path, value) {

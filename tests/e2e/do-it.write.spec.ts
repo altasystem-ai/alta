@@ -10,7 +10,7 @@ import { join } from "node:path";
 import { api, expect, openGame, openInRail, railNow, readCalls, resetSave, stepState, test, W } from "./fixtures";
 
 /** A refused request (400) is a console error of the browser: expected where a test provokes one. */
-const HOME = process.env.WORLD_E2E_WRITE_HOME!;
+const HOME = process.env.ALTA_E2E_WRITE_HOME!;
 const real = (errors: string[]) => errors.filter(e => !/Failed to load resource: the server responded with a status of 400/.test(e));
 
 /** The test bench quest of one step, opened in the quest panel: its step is the step to do now. */

@@ -1,11 +1,11 @@
 // Fake `openclaw pairing …` (OpenClaw 2026.12.2, docs/cli/pairing.md): pending DM pairing requests by channel, first
-// from FAKE_OPENCLAW_PAIRING ("telegram:ABCD2345,whatsapp:…"), then kept in $WORLD_HOME/.fake-openclaw-pairing.json.
+// from FAKE_OPENCLAW_PAIRING ("telegram:ABCD2345,whatsapp:…"), then kept in $ALTA_USER_HOME/.fake-openclaw-pairing.json.
 //   pairing list <channel> --json        { channel, requests: [{ id, code, createdAt, lastSeenAt }] }
 //   pairing approve <channel> <code>     approves a pending code; an unmatched code exits 1 with its reason on stderr
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-const file = env => (env.WORLD_HOME ? join(env.WORLD_HOME, ".fake-openclaw-pairing.json") : null);
+const file = env => (env.ALTA_USER_HOME ? join(env.ALTA_USER_HOME, ".fake-openclaw-pairing.json") : null);
 function pending(env) {
   const f = file(env);
   if (f && existsSync(f)) return JSON.parse(readFileSync(f, "utf8"));

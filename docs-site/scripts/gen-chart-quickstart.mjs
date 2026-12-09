@@ -34,8 +34,8 @@ export const breakIt = text => text.replace('"do": "agent.create"', '"do": "shel
 export function startServer(home, charts) {
   const port = 20000 + Math.floor(Math.random() * 20000);
   const env = {
-    ...process.env, WORLD_HOME: home, WORLD_SANDBOX: "1", WORLD_BIN_PATH: join(FAKES, "bin"), WORLD_OPENCLAW: join(FAKES, "openclaw", "openclaw"),
-    FAKE_LOG: join(home, "calls.jsonl"), WORLD_TOKEN: "docs-token", WORLD_HOST_MACHINE: "cpu:8,memory:16Gi,disk:100Gi,gpu:1", WORLD_CHARTS: charts,
+    ...process.env, ALTA_USER_HOME: home, ALTA_SANDBOX: "1", ALTA_BIN_PATH: join(FAKES, "bin"), ALTA_OPENCLAW: join(FAKES, "openclaw", "openclaw"),
+    FAKE_LOG: join(home, "calls.jsonl"), ALTA_TOKEN: "docs-token", ALTA_HOST_MACHINE: "cpu:8,memory:16Gi,disk:100Gi,gpu:1", ALTA_CHARTS: charts,
   };
   const proc = spawn(process.execPath, [join(ROOT, "server/server.mjs"), "--port", String(port), "--allow-install", "--allow-setup"], { env, stdio: ["ignore", "pipe", "pipe"] });
   let log = "";
@@ -58,10 +58,10 @@ export async function generate() {
     writeFileSync(file, breakIt(chart));
     const broken = alta(["lint", CHART], dir);
     writeFileSync(file, chart);
-    const template = alta(["template", CHART], dir, { WORLD_HOME: home });
-    const rendered = alta(["world", "template", CHART], dir, { WORLD_HOME: home });
+    const template = alta(["template", CHART], dir, { ALTA_USER_HOME: home });
+    const rendered = alta(["world", "template", CHART], dir, { ALTA_USER_HOME: home });
     // The consent step, first: what the chart asks for, and what it needs online (the protocol's own rendering).
-    const consent = JSON.parse(alta(["template", CHART, "--json"], dir, { WORLD_HOME: home }).out).consent.text;
+    const consent = JSON.parse(alta(["template", CHART, "--json"], dir, { ALTA_USER_HOME: home }).out).consent.text;
     const packaged = alta(["package", CHART], dir);
     // The machine: alta-os is installed (its chart comes with the engine), the server offers the charts of `dir`.
     const os = join(home, ".local/state/alta/charts/alta-os");
@@ -69,7 +69,7 @@ export async function generate() {
     writeFileSync(join(os, "release.json"), JSON.stringify({ chart: "alta-os", version: "0.5.0", revision: 1, installedAt: "2026-01-01T00:00:00.000Z", conditions: {}, folder: join(ROOT, "engine") }));
     const server = await startServer(home, dir);
     let install;
-    try { install = alta(["install", CHART], dir, { WORLD_HOME: home, WORLD_TOKEN: "docs-token", WORLD_PORT: String(server.port) }); }
+    try { install = alta(["install", CHART], dir, { ALTA_USER_HOME: home, ALTA_TOKEN: "docs-token", ALTA_PORT: String(server.port) }); }
     finally { server.stop(); }
     install.out = install.out.split(String(server.port)).join("8790");
     const bad = [created, linted, template, rendered, packaged, install].find(r => r.code) ?? (broken.code !== 1 ? broken : null);

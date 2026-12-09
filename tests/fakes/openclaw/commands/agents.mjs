@@ -1,7 +1,7 @@
 // Fake `openclaw agents …` (OpenClaw 2026.12.2). `agents list --json` answers an array, as on the owner's Mac:
 // `[{ id, name, identityName, identitySource, isDefault, … }]`. `agents set-identity --agent <id> --name <name>` writes
 // the name into the config (`agents.entries.<id>.identity`, docs/cli/agents.md): like the real one it does NOT write
-// IDENTITY.md. Names: FAKE_OPENCLAW_AGENT_NAME (main's, default none), then $WORLD_HOME/.fake-openclaw-agents.json.
+// IDENTITY.md. Names: FAKE_OPENCLAW_AGENT_NAME (main's, default none), then $ALTA_USER_HOME/.fake-openclaw-agents.json.
 // `agents add <id> --workspace <dir> [--model <m>] --non-interactive --json` adds an agent (its workspace must exist),
 // `agents delete <id> --force --json` removes one it added (the five of the base install stay); both kept in the same
 // file under "__added": { <id>: { workspace, model } }.
@@ -9,7 +9,7 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 const IDS = ["main", "operator", "reviewer", "guardian", "architect"];
-const file = env => (env.WORLD_HOME ? join(env.WORLD_HOME, ".fake-openclaw-agents.json") : null);
+const file = env => (env.ALTA_USER_HOME ? join(env.ALTA_USER_HOME, ".fake-openclaw-agents.json") : null);
 function names(env) {
   const f = file(env);
   if (f && existsSync(f)) return JSON.parse(readFileSync(f, "utf8"));

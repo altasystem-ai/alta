@@ -11,7 +11,7 @@ import { sandboxEnv } from "./helpers/server";
 
 const ROOT = join(import.meta.dirname, "..");
 const home = mkdtempSync(join(tmpdir(), "world-runtime-home-"));
-Object.assign(process.env, sandboxEnv(home, { WORLD_CHARTS: join(ROOT, "examples/chart-agent"), ALTA_RUNTIME_PROFILE: "work" }));
+Object.assign(process.env, sandboxEnv(home, { ALTA_CHARTS: join(ROOT, "examples/chart-agent"), ALTA_RUNTIME_PROFILE: "work" }));
 const R = await import("../server/runtimes/index.mjs" as any);
 const { renderInput } = await import("../server/runtimes/render-input.mjs" as any);
 const { childEnv } = await import("../server/lib/bins.mjs" as any);

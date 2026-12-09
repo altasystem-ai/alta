@@ -11,7 +11,7 @@ import { STATIC } from "./lib/paths.mjs";
 import { CAPS, turnedOff } from "./lib/caps.mjs";
 import { HOSTED, hostOk, originOk, signedOk } from "./lib/mode.mjs";
 
-export const TOKEN = process.env.WORLD_TOKEN ?? randomBytes(24).toString("base64url");
+export const TOKEN = process.env.ALTA_TOKEN ?? randomBytes(24).toString("base64url");
 
 const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8",
   ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png", ".woff2": "font/woff2", ".ico": "image/x-icon",

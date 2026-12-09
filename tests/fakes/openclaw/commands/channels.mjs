@@ -1,6 +1,6 @@
 // Fake `openclaw channels …`, in the shapes OpenClaw 2026.12.2 prints (read on the owner's Mac, `channels list --json`:
 // `{ chat: { <id>: { label, installed, origin, accounts: ["default"] } } }`). Accounts live in
-// $WORLD_HOME/.fake-openclaw-channels.json (first filled from FAKE_OPENCLAW_CHANNELS, a comma list of channel ids), and a
+// $ALTA_USER_HOME/.fake-openclaw-channels.json (first filled from FAKE_OPENCLAW_CHANNELS, a comma list of channel ids), and a
 // channel whose bot token is set in the fake config (`channels.<id>.botToken`, a SecretRef) has its default account,
 // as the real one reads its config. Never the real OpenClaw.
 //   channels list [--json] [--all]
@@ -15,7 +15,7 @@ import { join } from "node:path";
 import { values } from "./config.mjs";
 
 const LABELS = { telegram: "Telegram", whatsapp: "WhatsApp" };
-const file = env => (env.WORLD_HOME ? join(env.WORLD_HOME, ".fake-openclaw-channels.json") : null);
+const file = env => (env.ALTA_USER_HOME ? join(env.ALTA_USER_HOME, ".fake-openclaw-channels.json") : null);
 function state(env) {
   const f = file(env);
   if (f && existsSync(f)) return JSON.parse(readFileSync(f, "utf8"));
@@ -24,8 +24,8 @@ function state(env) {
 const save = (env, s) => { const f = file(env); if (f) writeFileSync(f, JSON.stringify(s)); };
 const opt = (argv, name) => { const i = argv.indexOf(name); return i >= 0 ? argv[i + 1] : undefined; };
 function configWrite(env, patch) {
-  if (!env.WORLD_HOME) return;
-  const f = join(env.WORLD_HOME, ".fake-openclaw-config.json");
+  if (!env.ALTA_USER_HOME) return;
+  const f = join(env.ALTA_USER_HOME, ".fake-openclaw-config.json");
   const s = existsSync(f) ? JSON.parse(readFileSync(f, "utf8")) : {};
   writeFileSync(f, JSON.stringify({ ...s, ...patch }));
 }

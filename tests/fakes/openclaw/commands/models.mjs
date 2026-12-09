@@ -1,4 +1,4 @@
-// Fake `openclaw models …`: the default model and its routes, kept in $WORLD_HOME/.fake-openclaw-models.json (never
+// Fake `openclaw models …`: the default model and its routes, kept in $ALTA_USER_HOME/.fake-openclaw-models.json (never
 // the real OpenClaw). FAKE_OPENCLAW_MODELS (JSON) replaces the file.
 //   models status --json                                           the state (no default model when nothing is set)
 //   models auth login --provider anthropic --method cli [--set-default]   default anthropic/claude-opus-5-5 via claude-cli
@@ -6,11 +6,11 @@
 //   models set <provider/model>                                    default model, routes kept
 // `models auth login` needs a terminal, as the real one ("requires an interactive TTY"): a Terminal window (the fake
 // `open`) or a pseudo-terminal (the fake `script`), both FAKE_TTY=1. With --set-default it refuses while the Gateway
-// runs in the fake launchd ($WORLD_HOME/.fake-launchd.json lists ai.openclaw.gateway), as the real one does.
+// runs in the fake launchd ($ALTA_USER_HOME/.fake-launchd.json lists ai.openclaw.gateway), as the real one does.
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-const file = env => (env.WORLD_HOME ? join(env.WORLD_HOME, ".fake-openclaw-models.json") : null);
+const file = env => (env.ALTA_USER_HOME ? join(env.ALTA_USER_HOME, ".fake-openclaw-models.json") : null);
 const EMPTY = { defaultModel: null, resolvedDefault: null, auth: { runtimeAuthRoutes: [], providersWithOAuth: [] } };
 
 function read(env) {
@@ -22,7 +22,7 @@ const write = (env, s) => { const f = file(env); if (f) writeFileSync(f, JSON.st
 const opt = (argv, name) => { const i = argv.indexOf(name); return i >= 0 ? argv[i + 1] : undefined; };
 
 const gatewayLoaded = env => {
-  try { return (JSON.parse(readFileSync(join(env.WORLD_HOME ?? "/nonexistent", ".fake-launchd.json"), "utf8")).loaded ?? []).includes("ai.openclaw.gateway"); } catch { return false; }
+  try { return (JSON.parse(readFileSync(join(env.ALTA_USER_HOME ?? "/nonexistent", ".fake-launchd.json"), "utf8")).loaded ?? []).includes("ai.openclaw.gateway"); } catch { return false; }
 };
 
 export default async ({ argv, env }) => {

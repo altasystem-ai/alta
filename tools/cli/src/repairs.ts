@@ -10,7 +10,7 @@
 //   alta repairs pause | resume            stop every automatic repair at once, or let them run again
 //   alta repairs log                       the last repairs the guard loop ran, asked or gave up
 //
-// Everything goes through the machine's server (its token from WORLD_TOKEN, never an argument): only the server writes
+// Everything goes through the machine's server (its token from ALTA_TOKEN, never an argument): only the server writes
 // ~/.config/alta/grants.json and the `repair` line of system.toml. A repair runs by itself only on a machine whose
 // switch is on: `allow_repair = true` in system.toml (the guard job passes --allow-repair to its round only then).
 

@@ -45,8 +45,8 @@ export function toolsMap() {
 
 export function generate() {
   const dir = realpathSync(mkdtempSync(join(tmpdir(), "alta-runtimes-")));
-  const home = process.env.WORLD_HOME;
-  process.env.WORLD_HOME = dir;
+  const home = process.env.ALTA_USER_HOME;
+  process.env.ALTA_USER_HOME = dir;
   try {
     const run = c => alta(c.split(" ").slice(1), dir);
     const clean = s => s.split(dir + "/").join("");
@@ -67,7 +67,7 @@ export function generate() {
     out[".generated/runtimes/runtime-chart.json"] = readFileSync(join(ROOT, "runtimes", FIRST, `runtime-${FIRST}`, "chart.json"), "utf8");
     return out;
   } finally {
-    if (home === undefined) delete process.env.WORLD_HOME; else process.env.WORLD_HOME = home;
+    if (home === undefined) delete process.env.ALTA_USER_HOME; else process.env.ALTA_USER_HOME = home;
     rmSync(dir, { recursive: true, force: true });
   }
 }

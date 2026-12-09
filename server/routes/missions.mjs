@@ -14,7 +14,7 @@ import { describeHost } from "../lib/mode.mjs";
 import { SAVE_DIR } from "../lib/paths.mjs";
 import { createMissions } from "../missions/missions.mjs";
 
-const timeout = Number(process.env.WORLD_MISSION_TIMEOUT_MS);
+const timeout = Number(process.env.ALTA_MISSION_TIMEOUT_MS);
 export const missions = createMissions({
   caps: CAPS, host: describeHost(), dir: SAVE_DIR, journal: join(SAVE_DIR, "logs", "runs.jsonl"),
   ...(Number.isFinite(timeout) && timeout > 0 ? { timeoutMs: timeout } : {}),

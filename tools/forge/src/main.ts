@@ -2,7 +2,7 @@
 // "Create a world" then previews and activates it), or in --out <dir> as a pack folder.
 //
 // Offline by default (the offline forge, no network). With --allow-forge, the description is sent to the Claude API:
-// the exact text is shown first and nothing leaves before "y" (or --yes). WORLD_FORGE_FAKE=1 keeps it offline anyway.
+// the exact text is shown first and nothing leaves before "y" (or --yes). ALTA_FORGE_FAKE=1 keeps it offline anyway.
 // The key is read from ANTHROPIC_API_KEY and is never printed.
 
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
@@ -24,7 +24,7 @@ const HELP = `usage: npm run forge -- "a description of the world" [options]
   --yes           with --allow-forge: send without asking (the text is still shown)
   --json          print the result as JSON
 
-Without --allow-forge (or with WORLD_FORGE_FAKE=1) the world is made offline: nothing leaves this machine.`;
+Without --allow-forge (or with ALTA_FORGE_FAKE=1) the world is made offline: nothing leaves this machine.`;
 
 export async function main(argv: string[]): Promise<number> {
   const flags = new Set(argv.filter(a => a.startsWith("--")));
@@ -37,7 +37,7 @@ export async function main(argv: string[]): Promise<number> {
   const unknown = axes.filter(a => !(AXES as readonly string[]).includes(a));
   if (unknown.length) { console.error(`unknown axis: ${unknown.join(", ")} (one of ${AXES.join(", ")})`); return 2; }
 
-  const online = flags.has("--allow-forge") && !process.env.WORLD_FORGE_FAKE;
+  const online = flags.has("--allow-forge") && !process.env.ALTA_FORGE_FAKE;
   if (online) {
     console.log(`This exact text will be sent to the Claude API (Anthropic, model ${MODEL}):\n\n  ${description}\n`);
     if (!process.env.ANTHROPIC_API_KEY) { console.error("ANTHROPIC_API_KEY is not set: nothing was sent."); return 1; }
@@ -50,7 +50,7 @@ export async function main(argv: string[]): Promise<number> {
     }
   }
 
-  const saveDir = process.env.WORLD_SAVE_DIR ?? join(process.env.WORLD_HOME ?? homedir(), ".local/share/alta/world");
+  const saveDir = process.env.ALTA_SAVE_DIR ?? join(process.env.ALTA_USER_HOME ?? homedir(), ".local/share/alta/world");
   const out = opt("--out");
   const store = createStore(join(saveDir, "universes"));
   const env = await repoEnv(out ? [] : store.names());

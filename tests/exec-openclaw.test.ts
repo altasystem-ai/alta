@@ -26,7 +26,7 @@ const mac = { os: "macos", arch: "arm64", mode: "local", has: ["gui", "terminal"
 const hosted = { os: "linux", arch: "x64", mode: "hosted", has: [] };
 const caps = { ask: true, install: true, setup: true, forge: false, pay: false };
 const engine = (host = mac) => createEngine({ caps, host });
-const checkEnv = { home, openclaw: process.env.WORLD_OPENCLAW };
+const checkEnv = { home, openclaw: process.env.ALTA_OPENCLAW };
 const check = async (c: any) => { channelCheck.forget(); permissionCheck.forget(); return (await runCheck(c, checkEnv)).status; };
 const status = async (p: Promise<unknown>) => { try { await p; return 200; } catch (e: any) { return e.status; } };
 

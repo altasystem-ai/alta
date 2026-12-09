@@ -6,8 +6,8 @@
 // that says what runs, then `exec` of the program's full path with constant arguments. Then
 // `open -a Terminal <file>` (execFile, constant argv, never a shell string). The program path is the one the server
 // found (lib/bins.mjs) and must be a plain path. On Linux, or when `open` is missing, nothing opens: the result gives
-// the command, and the game shows it to copy. In the test sandbox (WORLD_SANDBOX=1) `open` is the fake one of
-// tests/fakes/bin, a real program throws before running, and WORLD_HOST_OS=macos lets a Linux machine follow the Mac
+// the command, and the game shows it to copy. In the test sandbox (ALTA_SANDBOX=1) `open` is the fake one of
+// tests/fakes/bin, a real program throws before running, and ALTA_HOST_OS=macos lets a Linux machine follow the Mac
 // path with that fake (lib/sandbox.mjs).
 
 //

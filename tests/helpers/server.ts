@@ -10,15 +10,15 @@ export const FAKES = join(ROOT, "tests", "fakes");
 
 /**
  * Environment of a sandboxed server or engine: temporary home (its own ~/.config too, even where XDG_CONFIG_HOME is
- * set, as on a CI runner), fake programs only. The host is an Apple silicon Mac (WORLD_HOST_OS, WORLD_HOST_ARCH, read
+ * set, as on a CI runner), fake programs only. The host is an Apple silicon Mac (ALTA_HOST_OS, ALTA_HOST_ARCH, read
  * only in the sandbox) whatever machine runs the tests, so the Mac flows the tests describe (a Terminal window through
  * the fake `open`, the executors and charts listed for macOS) run the same on a Linux runner.
  */
 export function sandboxEnv(home = mkdtempSync(join(tmpdir(), "world-test-")), extra: Record<string, string> = {}) {
   return {
-    WORLD_HOME: home, WORLD_SANDBOX: "1", WORLD_BIN_PATH: join(FAKES, "bin"), WORLD_OPENCLAW: join(FAKES, "openclaw", "openclaw"),
-    FAKE_LOG: join(home, "calls.jsonl"), WORLD_TOKEN: "test-token", WORLD_HOST_MACHINE: "cpu:8,memory:16Gi,disk:100Gi,gpu:1",
-    WORLD_HOST_OS: "macos", WORLD_HOST_ARCH: "arm64", XDG_CONFIG_HOME: join(home, ".config"), ...extra,
+    ALTA_USER_HOME: home, ALTA_SANDBOX: "1", ALTA_BIN_PATH: join(FAKES, "bin"), ALTA_OPENCLAW: join(FAKES, "openclaw", "openclaw"),
+    FAKE_LOG: join(home, "calls.jsonl"), ALTA_TOKEN: "test-token", ALTA_HOST_MACHINE: "cpu:8,memory:16Gi,disk:100Gi,gpu:1",
+    ALTA_HOST_OS: "macos", ALTA_HOST_ARCH: "arm64", XDG_CONFIG_HOME: join(home, ".config"), ...extra,
   };
 }
 
@@ -49,12 +49,12 @@ export async function launchServer(args: string[], opts: { env: Record<string, s
     proc.on("exit", () => { clearTimeout(t); resolve(undefined); });
   });
   if (port === undefined) { proc.kill(); throw new Error(`server did not start: ${out}`); }
-  return { port, home: opts.home ?? opts.env.WORLD_HOME, base: `http://127.0.0.1:${port}`, proc, out: () => out, stop: () => proc.kill() };
+  return { port, home: opts.home ?? opts.env.ALTA_USER_HOME, base: `http://127.0.0.1:${port}`, proc, out: () => out, stop: () => proc.kill() };
 }
 
 export async function startServer(args: string[] = [], env: Record<string, string> = {}): Promise<Running> {
   const e = sandboxEnv(undefined, env);
-  return launchServer(["--demo", ...args], { env: e, home: e.WORLD_HOME });
+  return launchServer(["--demo", ...args], { env: e, home: e.ALTA_USER_HOME });
 }
 
 /** Runs the server and waits for it to exit (for refusals at start). */

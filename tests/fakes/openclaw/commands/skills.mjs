@@ -1,10 +1,10 @@
 // Fake `openclaw skills …`:
 //   skills list --json     the skills of FAKE_OPENCLAW_SKILLS (comma list), and those the tests installed
-//   skills install <ref>   a ClawHub skill (@owner/slug): its slug is kept in $WORLD_HOME/.fake-openclaw-skills.json
+//   skills install <ref>   a ClawHub skill (@owner/slug): its slug is kept in $ALTA_USER_HOME/.fake-openclaw-skills.json
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-const file = env => (env.WORLD_HOME ? join(env.WORLD_HOME, ".fake-openclaw-skills.json") : null);
+const file = env => (env.ALTA_USER_HOME ? join(env.ALTA_USER_HOME, ".fake-openclaw-skills.json") : null);
 const installed = env => { const f = file(env); return f && existsSync(f) ? JSON.parse(readFileSync(f, "utf8")) : []; };
 
 export default async ({ argv, env }) => {

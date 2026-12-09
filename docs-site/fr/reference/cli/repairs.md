@@ -47,7 +47,7 @@ alta repairs policy [auto|ask] | list [<chart>] | grant <chart> <repair> | revok
 | Nom | Type | Défaut | Description |
 |---|---|---|---|
 | `--json` | *flag* |  | Print the answer as JSON. |
-| `--server` | *string* |  | The machine's server. By default the one this Mac runs, found by itself; for another, its token comes from the WORLD_TOKEN environment variable, never from an argument. |
+| `--server` | *string* |  | The machine's server. By default the one this Mac runs, found by itself; for another, its token comes from the ALTA_TOKEN environment variable, never from an argument. |
 
 </div>
 
@@ -78,7 +78,7 @@ alta repairs policy [auto|ask] | list [<chart>] | grant <chart> <repair> | revok
 alta repairs policy
 ```
 
-<p class="alta-api-caption is-note">Parle au serveur de la machine (WORLD_TOKEN défini) : affiche le plan, puis chaque changement et les preuves.</p>
+<p class="alta-api-caption is-note">Parle au serveur de la machine (ALTA_TOKEN défini) : affiche le plan, puis chaque changement et les preuves.</p>
 
 <p class="alta-api-caption">Ask before every repair</p>
 
@@ -86,7 +86,7 @@ alta repairs policy
 alta repairs policy ask
 ```
 
-<p class="alta-api-caption is-note">Parle au serveur de la machine (WORLD_TOKEN défini) : affiche le plan, puis chaque changement et les preuves.</p>
+<p class="alta-api-caption is-note">Parle au serveur de la machine (ALTA_TOKEN défini) : affiche le plan, puis chaque changement et les preuves.</p>
 
 <p class="alta-api-caption">What may be repaired here</p>
 
@@ -94,7 +94,7 @@ alta repairs policy ask
 alta repairs list
 ```
 
-<p class="alta-api-caption is-note">Parle au serveur de la machine (WORLD_TOKEN défini) : affiche le plan, puis chaque changement et les preuves.</p>
+<p class="alta-api-caption is-note">Parle au serveur de la machine (ALTA_TOKEN défini) : affiche le plan, puis chaque changement et les preuves.</p>
 
 <p class="alta-api-caption">Allow Ollama to be restarted when it stops</p>
 
@@ -102,7 +102,7 @@ alta repairs list
 alta repairs grant alta-os restart-ollama
 ```
 
-<p class="alta-api-caption is-note">Parle au serveur de la machine (WORLD_TOKEN défini) : affiche le plan, puis chaque changement et les preuves.</p>
+<p class="alta-api-caption is-note">Parle au serveur de la machine (ALTA_TOKEN défini) : affiche le plan, puis chaque changement et les preuves.</p>
 
 <p class="alta-api-caption">Take it back</p>
 
@@ -110,7 +110,7 @@ alta repairs grant alta-os restart-ollama
 alta repairs revoke alta-os restart-ollama
 ```
 
-<p class="alta-api-caption is-note">Parle au serveur de la machine (WORLD_TOKEN défini) : affiche le plan, puis chaque changement et les preuves.</p>
+<p class="alta-api-caption is-note">Parle au serveur de la machine (ALTA_TOKEN défini) : affiche le plan, puis chaque changement et les preuves.</p>
 
 </template>
 </ToolTabs>

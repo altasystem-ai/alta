@@ -1,6 +1,6 @@
 // The check embeddings { provider } and the alive proof `need-ollama` of alta-os (the row of its embeddings provider) that reads it, in a temporary
-// home with the fakes (tests/fakes/ollama keeps its models in $WORLD_HOME/.fake-ollama.json; never a download, never
-// a real Ollama; the fake gbrain reads, and the fake alta-memory-key keeps a key in, $WORLD_HOME/.gbrain/config.json). The proof reads the memory's embeddings model, not the runtime's mind: with the mind on Claude and
+// home with the fakes (tests/fakes/ollama keeps its models in $ALTA_USER_HOME/.fake-ollama.json; never a download, never
+// a real Ollama; the fake gbrain reads, and the fake alta-memory-key keeps a key in, $ALTA_USER_HOME/.gbrain/config.json). The proof reads the memory's embeddings model, not the runtime's mind: with the mind on Claude and
 // the model there it passes and nothing runs; with the model missing it fails and the repair `need-ollama-pull`
 // (model.pull, the real executor on the fake `ollama`) runs once, then the proof passes; with Ollama not answering it
 // is unverifiable: no failure counted, no repair.
@@ -18,10 +18,10 @@ const ROOT = join(import.meta.dirname, "..");
 const FAKES = join(ROOT, "tests/fakes");
 // The mind is Claude (the fake OpenClaw's default model): the old proof, `model { mind: "local" }`, failed here.
 const env = sandboxEnv(undefined, {
-  WORLD_BIN_PATH: [join(FAKES, "bin"), join(FAKES, "ollama")].join(":"),
+  ALTA_BIN_PATH: [join(FAKES, "bin"), join(FAKES, "ollama")].join(":"),
   FAKE_OPENCLAW_MODELS: JSON.stringify({ defaultModel: "anthropic/claude-opus-5-5", resolvedDefault: "anthropic/claude-opus-5-5", auth: { runtimeAuthRoutes: [], providersWithOAuth: [] } }),
 });
-const HOME = env.WORLD_HOME;
+const HOME = env.ALTA_USER_HOME;
 Object.assign(process.env, env);
 
 const MODEL = "qwen3-embedding:0.6b";
@@ -82,7 +82,7 @@ describe("the check embeddings { provider } for a cloud provider", () => {
   let check: any;
   const KEY = "vk-fake-" + "k".repeat(40);
   const memory = (cfg: object) => { mkdirSync(join(HOME, ".gbrain"), { recursive: true }); writeFileSync(join(HOME, ".gbrain/config.json"), JSON.stringify(cfg)); };
-  const setKey = (provider: string, key: string) => spawnSync(join(FAKES, "bin/alta-memory-key"), ["set", provider], { input: key + "\n", env: { ...process.env, WORLD_HOME: HOME } });
+  const setKey = (provider: string, key: string) => spawnSync(join(FAKES, "bin/alta-memory-key"), ["set", provider], { input: key + "\n", env: { ...process.env, ALTA_USER_HOME: HOME } });
   beforeAll(async () => { check = (await import("../server/checks/index.mjs" as any)).runCheck; });
   afterEach(() => { rmSync(join(HOME, ".gbrain"), { recursive: true, force: true }); fresh(); });
 

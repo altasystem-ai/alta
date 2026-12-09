@@ -2,14 +2,14 @@
 // fake programs in a temporary home): the machine, OpenClaw, the mind and its sign-in, the name, then the home (memory,
 // team, map, modules), in the quest panel. Every step shows its plan card and the agreement, then proves itself: the
 // player never ticks anything. Then the first quests after the prologue (voice, mail, Telegram) reach their cards and
-// prove themselves with the fakes. Screenshots go to test-results/ (and to $WORLD_E2E_SHOTS when set).
+// prove themselves with the fakes. Screenshots go to test-results/ (and to $ALTA_E2E_SHOTS when set).
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Locator, Page } from "@playwright/test";
 import { answerChart, api, expect, forgetRelease, freshChecks, nowStep, openGame, openInRail, proven, railStep, readCalls, resetSave, showRun, stepState, test, pick } from "./fixtures";
 
-const HOME = process.env.WORLD_E2E_WRITE_HOME!;
-const SHOTS = process.env.WORLD_E2E_SHOTS;
+const HOME = process.env.ALTA_E2E_WRITE_HOME!;
+const SHOTS = process.env.ALTA_E2E_SHOTS;
 async function shot(page: Page, name: string) {
   await page.screenshot({ path: `test-results/${name}.png` });
   if (SHOTS) { mkdirSync(SHOTS, { recursive: true }); await page.screenshot({ path: join(SHOTS, `${name}.png`) }); }

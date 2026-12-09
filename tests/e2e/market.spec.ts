@@ -11,7 +11,7 @@ import { api, expect, openGame, test } from "./fixtures";
 const FIXTURE = join(process.cwd(), "examples", "charts-repo");
 
 test.beforeAll(() => {
-  const home = process.env.WORLD_E2E_DEMO_HOME!;
+  const home = process.env.ALTA_E2E_DEMO_HOME!;
   if (existsSync(join(home, ".cache/alta/repos/demo/index.json"))) return;
   mkdirSync(join(home, ".config/alta"), { recursive: true });
   writeFileSync(join(home, ".config/alta/repos.json"), JSON.stringify({ schema: "alta.repos/0.1", repos: [{ name: "demo", url: "https://charts.example.org/index.json", added: "2026-12-05T00:00:00Z", unsigned: true }] }));

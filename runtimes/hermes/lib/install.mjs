@@ -74,11 +74,11 @@ export async function detect(manifest) {
 
 export const ready = d => !!(d?.present && d.inRange && d.healthy);
 
-/** The installer to run: the fake one in the test sandbox (WORLD_HERMES_INSTALLER), else the pinned script, checked. */
+/** The installer to run: the fake one in the test sandbox (ALTA_HERMES_INSTALLER), else the pinned script, checked. */
 async function installer() {
   if (SANDBOX) {
-    const f = process.env.WORLD_HERMES_INSTALLER;
-    if (!f) throw new Error("sandbox: no WORLD_HERMES_INSTALLER");
+    const f = process.env.ALTA_HERMES_INSTALLER;
+    if (!f) throw new Error("sandbox: no ALTA_HERMES_INSTALLER");
     assertSandbox({ home: HOME, programs: [f] });
     return { file: f, argv: INSTALLER.argv };
   }

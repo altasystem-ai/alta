@@ -32,7 +32,7 @@ const etagOf = (b: Uint8Array) => `"${b.length}-${b.reduce((a, x) => (a * 31 + x
 
 let home = "";
 const saved: Record<string, string | undefined> = {};
-const ENV = ["ALTA_HOME", "ALTA_TEST_HTTP", "ALTA_ROOT", "WORLD_CHARTS", "WORLD_HOME"];
+const ENV = ["ALTA_HOME", "ALTA_TEST_HTTP", "ALTA_ROOT", "ALTA_CHARTS", "ALTA_USER_HOME"];
 
 async function alta(argv: string[]) {
   let out = "", err = "";
@@ -49,8 +49,8 @@ beforeAll(async () => {
   process.env.ALTA_HOME = home;
   process.env.ALTA_TEST_HTTP = "1";
   process.env.ALTA_ROOT = home; // not the Alta OS repository: no local folder, only the repositories added
-  delete process.env.WORLD_CHARTS;
-  delete process.env.WORLD_HOME;
+  delete process.env.ALTA_CHARTS;
+  delete process.env.ALTA_USER_HOME;
   server = createServer((req, res) => {
     hits.push(`${req.method} ${req.url} ${req.headers["user-agent"]}`);
     if (redirectTo && req.url === "/moved.json") { res.writeHead(302, { Location: redirectTo }); res.end(); return; }

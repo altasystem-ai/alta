@@ -10,7 +10,7 @@
 //   alta uninstall <chart>     the same for its undo
 //
 // install and uninstall change nothing themselves: they go through the server the owner started (its capabilities,
-// its plan cards, its run journal). Its token comes from WORLD_TOKEN, never from an argument.
+// its plan cards, its run journal). Its token comes from ALTA_TOKEN, never from an argument.
 
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { homedir } from "node:os";
@@ -168,7 +168,7 @@ export function template(dir: string, o: { host?: string; values?: string; json?
   return 0;
 }
 
-const stateDir = () => join(process.env.WORLD_HOME ?? homedir(), ".local/state/alta/charts");
+const stateDir = () => join(process.env.ALTA_USER_HOME ?? homedir(), ".local/state/alta/charts");
 
 const readJson = (f: string): unknown => { try { return JSON.parse(readFileSync(f, "utf8")); } catch { return null; } };
 
@@ -177,7 +177,7 @@ export function releaseRecords(id: string): { current: Json | null; releases: Re
   const dir = join(stateDir(), id), recs = join(dir, "releases");
   const records = existsSync(recs) ? (readdirSync(recs) as string[]).filter(f => /^\d+\.json$/.test(f)).map(f => readJson(join(recs, f))) : [];
   const archived: unknown[] = [];
-  const arch = join(process.env.WORLD_HOME ?? homedir(), ".local/share/archive");
+  const arch = join(process.env.ALTA_USER_HOME ?? homedir(), ".local/share/archive");
   if (existsSync(arch)) for (const day of readdirSync(arch) as string[]) {
     const d = join(arch, day, "alta-charts", id);
     if (existsSync(d)) for (const f of readdirSync(d) as string[]) if (/^release\..*\.json$/.test(f)) archived.push(readJson(join(d, f)));
@@ -298,11 +298,11 @@ export async function status(id: string | undefined, o: { json?: boolean; histor
   return 0;
 }
 
-/** The chart folders this machine installs from: this repository's, then WORLD_CHARTS. */
+/** The chart folders this machine installs from: this repository's, then ALTA_CHARTS. */
 export function repoFolders(): { name: string; path: string }[] {
   const root = repoRoot();
   return [...(root ? LOCAL_REPO_FOLDERS.map(f => ({ name: f, path: join(root, f) })) : []),
-    ...String(process.env.WORLD_CHARTS ?? "").split(":").filter(Boolean).map(p => ({ name: "WORLD_CHARTS", path: p }))].filter(r => existsSync(r.path));
+    ...String(process.env.ALTA_CHARTS ?? "").split(":").filter(Boolean).map(p => ({ name: "ALTA_CHARTS", path: p }))].filter(r => existsSync(r.path));
 }
 
 export function chartsIn(path: string): { chart: Chart; folder: string }[] {
@@ -328,9 +328,9 @@ export async function repo(sub: string | undefined, words: string[], o: RepoOpti
     const rows = repoFolders().map(r => ({ ...r, charts: chartsIn(r.path).length }));
     const remote = remoteRows();
     if (o.json) { io.out(JSON.stringify({ schema: "alta.repos/1", repos: rows, remote }, null, 2)); return 0; }
-    const lines = rows.map(r => `${r.name.padEnd(14)} ${String(r.charts).padStart(3)} charts  ${r.name === "WORLD_CHARTS" ? r.path : `this repository: ${r.name}/`}`);
+    const lines = rows.map(r => `${r.name.padEnd(14)} ${String(r.charts).padStart(3)} charts  ${r.name === "ALTA_CHARTS" ? r.path : `this repository: ${r.name}/`}`);
     lines.push(...remote.map(r => `${r.name.padEnd(14)} ${r.charts === undefined ? "  -" : String(r.charts).padStart(3)} charts  ${r.url}  ${r.updated ? `updated ${r.updated.slice(0, 16).replace("T", " ")}` : "never updated (alta repo update)"}${r.signature === "unsigned accepted" ? "  (unsigned accepted)" : ""}`));
-    io.out(lines.length ? lines.join("\n") : "no chart repository here (alta repo add <name> <url>; or set WORLD_CHARTS, or run inside the Alta OS repository)");
+    io.out(lines.length ? lines.join("\n") : "no chart repository here (alta repo add <name> <url>; or set ALTA_CHARTS, or run inside the Alta OS repository)");
     return 0;
   }
   if (sub === "search") return search(words, o, io);

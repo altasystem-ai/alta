@@ -8,7 +8,7 @@ import { join } from "node:path";
 import type { Page } from "@playwright/test";
 import { answerChart, api, expect, forgetRelease, freshChecks, openGame, openInRail, pick, proven, railStep, readCalls, resetSave, stepState, test } from "./fixtures";
 
-const HOME = process.env.WORLD_E2E_WRITE_HOME!;
+const HOME = process.env.ALTA_E2E_WRITE_HOME!;
 const STEPS = join(HOME, ".local/state/alta/steps");
 const release = () => { try { return JSON.parse(readFileSync(join(HOME, ".local/state/alta/charts/alta-os/release.json"), "utf8")); } catch { return null; } };
 /** What the engine's marker of the part agents says it was applied with. */

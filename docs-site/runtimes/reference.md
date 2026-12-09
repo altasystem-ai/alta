@@ -191,4 +191,4 @@ An adapter is delivered as a chart of kind `runtime`, `runtime-<id>`, origin `al
 | [`alta lint <dir>`](/reference/cli/lint) | also prints "runs on: …" for each chart |
 | [`alta runtime new <id>`](/reference/cli/runtime) | a skeleton adapter |
 | [`alta runtime test <id>`](/reference/cli/runtime) | the conformance charts against an adapter |
-| [`alta runtime test <id> --live`](/reference/cli/runtime) | then drives the verbs on the runtime itself, in the home `WORLD_HOME` names: run it in a test machine, or with the sandbox on |
+| [`alta runtime test <id> --live`](/reference/cli/runtime) | then drives the verbs on the runtime itself, in the home `ALTA_USER_HOME` names: run it in a test machine, or with the sandbox on |

@@ -1,5 +1,5 @@
 // Fake `openclaw secrets store …` (OpenClaw 2026.12.2, docs/cli/secrets.md). The fake keeps only the name, the kind and
-// the size of an entry in $WORLD_HOME/.fake-openclaw-secrets.json: never the value, so a test can search every file of
+// the size of an entry in $ALTA_USER_HOME/.fake-openclaw-secrets.json: never the value, so a test can search every file of
 // its home for the secret and find it nowhere.
 //   secrets store set <NAME> --kind secret --value-file -    the value on standard input (refused: --value for a secret)
 //   secrets store list --json                                names and kinds, never values
@@ -9,7 +9,7 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-const file = env => (env.WORLD_HOME ? join(env.WORLD_HOME, ".fake-openclaw-secrets.json") : null);
+const file = env => (env.ALTA_USER_HOME ? join(env.ALTA_USER_HOME, ".fake-openclaw-secrets.json") : null);
 const read = env => { const f = file(env); return f && existsSync(f) ? JSON.parse(readFileSync(f, "utf8")) : {}; };
 const save = (env, s) => { const f = file(env); if (f) writeFileSync(f, JSON.stringify(s)); };
 const opt = (argv, name) => { const i = argv.indexOf(name); return i >= 0 ? argv[i + 1] : undefined; };

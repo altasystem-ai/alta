@@ -13,5 +13,5 @@ ok   drill  capabilities             agent.persistent, agent.files, schedule, ch
 ok   drill  on my-runtime            blocked (Needs agents; My Runtime cannot keep an agent.)
 ok   drill  case without schedule    blocked (Needs agents; My Runtime cannot keep an agent.)
 ok   drill  case without multi-agent blocked (Needs agents; My Runtime cannot keep an agent.)
-ok   -      adapter                  skipped: its code runs only with the sandbox on (WORLD_SANDBOX=1, a temporary WORLD_HOME, the fakes on WORLD_BIN_PATH)
+ok   -      adapter                  skipped: its code runs only with the sandbox on (ALTA_SANDBOX=1, a temporary ALTA_USER_HOME, the fakes on ALTA_BIN_PATH)
 conformant: 0 failed, 16 checked

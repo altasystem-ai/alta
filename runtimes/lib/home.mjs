@@ -1,6 +1,6 @@
 // Where a runtime keeps its state (docs/standards/alta-runtime-0.1.md §2.3), for the adapters: the manifest's `home`,
 // or, when the owner chose a profile (the server's --runtime-profile, lent to every verb as `ctx.profile`), the home of
-// that profile from the manifest's `profile` block. `~/` is the home folder the server runs in (WORLD_HOME in tests).
+// that profile from the manifest's `profile` block. `~/` is the home folder the server runs in (ALTA_USER_HOME in tests).
 // Every path an adapter writes or reads under the runtime's state starts here; no adapter writes its home literally.
 
 import { join } from "node:path";

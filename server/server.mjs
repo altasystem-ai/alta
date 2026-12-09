@@ -8,7 +8,7 @@
 //
 // --port 0: a free port picked by the system. --packaged: started by the Mac app (lib/args.mjs); the address goes to
 // the app over IPC ({ type: "world-ready", port, url }).
-// --hosted (or WORLD_MODE=hosted): the world of one player in the cloud, behind the gateway (lib/mode.mjs).
+// --hosted (or ALTA_MODE=hosted): the world of one player in the cloud, behind the gateway (lib/mode.mjs).
 // --ui DIR: serve the static files of DIR (absolute, with an index.html) instead of dist/: another interface over the
 // same server, routes and security checks.
 //
@@ -47,7 +47,7 @@ if (main && !GUARD && UI_DIR !== null) {
 // The runtime's profile (alta-runtime §2.3): a malformed name stops the start.
 if (main && runtimeProfileProblem()) { console.error(runtimeProfileProblem()); process.exit(2); }
 // API tests run a sandboxed server without a built client; the guard loop serves no page.
-if (main && !GUARD && UI_DIR === null && !existsSync(join(DIST, "index.html")) && process.env.WORLD_SANDBOX !== "1") {
+if (main && !GUARD && UI_DIR === null && !existsSync(join(DIST, "index.html")) && process.env.ALTA_SANDBOX !== "1") {
   console.error("dist/ is missing: run `npm run build` first.");
   process.exit(2);
 }
@@ -97,7 +97,7 @@ if (main && !GUARD) server.listen(PORT, BIND, () => {
   // The app is told when macOS's password dialog of a background install opens or closes, to step aside (sysdialog).
   if (ipc && !HOSTED) setShell(ipc);
   // `alta install` finds this server through a 0600 file (lib/handshake.mjs); never for a hosted world or a test.
-  if (!HOSTED && process.env.WORLD_SANDBOX !== "1") {
+  if (!HOSTED && process.env.ALTA_SANDBOX !== "1") {
     try { writeHandshake(HOME, { port, token: TOKEN }); } catch (e) { console.error(`alta cannot find this server: ${e.message}`); }
   }
   console.log(`World server on 127.0.0.1:${port} · ${DEMO ? "showing the demo world" : `your system map: ${MAP.replace(HOME, "~")}`}${!DEMO && !existsSync(MAP) ? " (not there yet: the demo world is shown)" : ""}`);

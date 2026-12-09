@@ -17,7 +17,7 @@ const DETAIL = /^[a-z0-9][a-z0-9._:-]{0,63}$/;
 const local = url => /^http:\/\/127\.0\.0\.1:\d{2,5}\/[a-z]+$/.test(url ?? "");
 const agent = path => { const u = process.env.ALTA_EVENTS_URL; return HOSTED && local(u) ? u.replace(/\/[a-z]+$/, path) : null; };
 const PLAN = /^[a-z0-9][a-z0-9-]{0,31}$/;
-const browserUi = () => (HOSTED && /^\/[a-z]+\/$/.test(process.env.WORLD_BROWSER_UI ?? "") && local(`${process.env.ALTA_BROWSER_CDP ?? ""}/json`) ? process.env.WORLD_BROWSER_UI : null);
+const browserUi = () => (HOSTED && /^\/[a-z]+\/$/.test(process.env.ALTA_BROWSER_UI ?? "") && local(`${process.env.ALTA_BROWSER_CDP ?? ""}/json`) ? process.env.ALTA_BROWSER_UI : null);
 
 /** An https address a person could type (no credentials in it, no local host), else null. */
 export function pageUrl(s) {

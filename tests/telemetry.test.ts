@@ -165,7 +165,7 @@ describe("alta telemetry", () => {
 describe("the server's side", () => {
   it("counts through the same module, off until answered, and lets the page report only its own event", async () => {
     const prev = { ...process.env };
-    Object.assign(process.env, { WORLD_HOME: home, ALTA_TELEMETRY_HOST: host, ALTA_TEST_HTTP: "1", ALTA_TELEMETRY_KEY: KEY });
+    Object.assign(process.env, { ALTA_USER_HOME: home, ALTA_TELEMETRY_HOST: host, ALTA_TEST_HTTP: "1", ALTA_TELEMETRY_KEY: KEY });
     delete process.env.ALTA_HOME; delete process.env.DO_NOT_TRACK;
     try {
       const lib = await import("../server/lib/telemetry.mjs" as any);

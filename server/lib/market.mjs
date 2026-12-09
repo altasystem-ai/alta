@@ -6,7 +6,7 @@
 //   ~/.cache/alta/repos/<name>/index.json        their indexes (alta.index/0.1), and meta.json (date of the update)
 //   ~/.local/share/alta/charts/<repo>/<id>/      the pulled charts (the catalog reads them, server/lib/releases.mjs)
 //
-// ALTA_HOME replaces the home folder, as for `alta`; else the server's own home (WORLD_HOME in tests).
+// ALTA_HOME replaces the home folder, as for `alta`; else the server's own home (ALTA_USER_HOME in tests).
 
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
@@ -37,7 +37,7 @@ const rules = () => ({ allowLoopbackHttp: process.env.ALTA_TEST_HTTP === "1" });
 
 /** The folder of the pulled charts: one folder per repository, each holding chart folders. */
 export const pulledRoot = () => join(base(), ".local/share/alta/charts");
-/** The folders the catalog reads after this repository's and WORLD_CHARTS: one per repository pulled from. */
+/** The folders the catalog reads after this repository's and ALTA_CHARTS: one per repository pulled from. */
 export function pulledRoots() {
   const r = pulledRoot();
   if (!existsSync(r)) return [];

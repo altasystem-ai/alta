@@ -24,7 +24,7 @@ const CHART_ID = /^[a-z][a-z0-9-]{1,40}$/
 
 Where a community chart comes from: a git repository pinned on a full commit, with the digest of the chart tree. 
  The folders of this repository a machine installs charts from (each holds chart folders, or is one), before the
- folders of WORLD_CHARTS (":"-separated). The server and `alta repo list` read the same list.
+ folders of ALTA_CHARTS (":"-separated). The server and `alta repo list` read the same list.
 
 ```ts
 const LOCAL_REPO_FOLDERS = ["modules", "agents", "engine"] as const

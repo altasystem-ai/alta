@@ -11,7 +11,7 @@ import { HOME } from "./paths.mjs";
 const T = await core("telemetry/telemetry.ts");
 const PKG = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "package.json");
 const VERSION = (() => { try { return String(JSON.parse(readFileSync(PKG, "utf8")).version ?? "unknown"); } catch { return "unknown"; } })();
-/** The server's home is the one of its paths (WORLD_HOME in tests). */
+/** The server's home is the one of its paths (ALTA_USER_HOME in tests). */
 const env = () => ({ ...process.env, ALTA_HOME: HOME });
 
 /** Events the page may report itself (the game's own count); the others come from the server's own work. */

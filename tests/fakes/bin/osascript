@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 // A fake macOS `osascript` for the tests: stands for the password dialog of server/exec/askpass.sh (which runs it only
-// in the sandbox, named by WORLD_FAKE_OSASCRIPT). It shows nothing and runs no AppleScript. It logs whether the helper
-// had told the game that a dialog is open (`marked`: the file waiting.<the helper's pid> in WORLD_ASKPASS_DIR) and
+// in the sandbox, named by ALTA_FAKE_OSASCRIPT). It shows nothing and runs no AppleScript. It logs whether the helper
+// had told the game that a dialog is open (`marked`: the file waiting.<the helper's pid> in ALTA_ASKPASS_DIR) and
 // whether the dialog text is the helper's own (`dialog`), waits like a player typing, then prints the fake password
 // (FAKE_SUDO_PASSWORD, default "fake-mac-password") on its standard output, as the real dialog's answer. Never logged.
 //
-//   FAKE_OSASCRIPT_DELAY_MS, or { "delayMs": n } in $WORLD_HOME/.fake-osascript.json   how long the player takes
+//   FAKE_OSASCRIPT_DELAY_MS, or { "delayMs": n } in $ALTA_USER_HOME/.fake-osascript.json   how long the player takes
 //   FAKE_OSASCRIPT_FAIL=all, or { "cancel": true } in that file                         the player presses Cancel
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -13,17 +13,17 @@ import { delayOf, fails, logCall, sleep } from "../lib/fake.mjs";
 
 const argv = process.argv.slice(2);
 // `osascript -e 'tell application id "<id>" to quit'` (the fresh start asks the runtime's app to quit): the app's
-// label leaves the fake launchd ($WORLD_HOME/.fake-launchd.json), nothing is printed.
+// label leaves the fake launchd ($ALTA_USER_HOME/.fake-launchd.json), nothing is printed.
 const quit = /^tell application id "([A-Za-z0-9.-]+)" to quit$/.exec(argv[0] === "-e" ? argv[1] ?? "" : "");
 if (quit) {
   logCall("osascript", ["quit", quit[1]]);
-  const f = join(process.env.WORLD_HOME ?? "/nonexistent", ".fake-launchd.json");
+  const f = join(process.env.ALTA_USER_HOME ?? "/nonexistent", ".fake-launchd.json");
   try { const s = JSON.parse(readFileSync(f, "utf8")); s.loaded = (s.loaded ?? []).filter(l => !l.startsWith(`application.${quit[1]}`)); writeFileSync(f, JSON.stringify(s)); } catch {}
   process.exit(0);
 }
 let ctl = {};
-try { ctl = JSON.parse(readFileSync(join(process.env.WORLD_HOME ?? "/nonexistent", ".fake-osascript.json"), "utf8")); } catch {}
-const dir = process.env.WORLD_ASKPASS_DIR;
+try { ctl = JSON.parse(readFileSync(join(process.env.ALTA_USER_HOME ?? "/nonexistent", ".fake-osascript.json"), "utf8")); } catch {}
+const dir = process.env.ALTA_ASKPASS_DIR;
 const marked = !!dir && existsSync(join(dir, `waiting.${process.ppid}`));
 const dialog = argv.some(a => a.includes("with hidden answer"));
 const cancel = fails("osascript", "all") || ctl.cancel === true;

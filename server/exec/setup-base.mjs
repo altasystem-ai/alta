@@ -14,7 +14,7 @@
 //
 // Never behind the game. macOS does not let a background program take the front (osascript's `activate` is only a
 // request): the dialog can open behind the game's window, or on the desktop while the game is in full screen. The
-// helper drops an empty file in a private folder while its dialog is open (WORLD_ASKPASS_DIR, ../lib/sysdialog.mjs);
+// helper drops an empty file in a private folder while its dialog is open (ALTA_ASKPASS_DIR, ../lib/sysdialog.mjs);
 // the server sees it, the Mac app steps aside (hides its window, leaving full screen first) so the dialog is in front,
 // and comes back when it closes; the page says "macOS is asking for your password in its own window" with a button
 // that steps aside again.
@@ -27,7 +27,7 @@
 // process group); the next run picks up where it was (every action of the script checks first).
 //
 // Capability `setup`, macOS only, not hosted. Argv constant: /bin/bash <the script>, no argument. In the test sandbox
-// (WORLD_SANDBOX=1) the script is the fake `install-alta-os` of tests/fakes/bin: the real one never runs in a test.
+// (ALTA_SANDBOX=1) the script is the fake `install-alta-os` of tests/fakes/bin: the real one never runs in a test.
 
 import { spawn } from "node:child_process";
 import { existsSync, mkdtempSync, rmSync } from "node:fs";
@@ -44,7 +44,7 @@ import { milestones } from "../runs/milestones.mjs";
 
 export const ASKPASS = join(dirname(fileURLToPath(import.meta.url)), "askpass.sh");
 const PROGRAMS = ["brew", "git", "python3.13", "node"];
-const SETTLE_MS = Number(process.env.WORLD_SETUP_SETTLE_MS ?? 25000);
+const SETTLE_MS = Number(process.env.ALTA_SETUP_SETTLE_MS ?? 25000);
 
 let current = null; // { child, lines, code } while the install runs, and after (its result)
 
@@ -144,8 +144,8 @@ export default {
     // No terminal window: sudo uses SUDO_ASKPASS. Homebrew's installer uses it too (sudo -A). The helper's folder
     // (private, empty) says when its dialog is open; in the sandbox its dialog is the fake osascript.
     const dir = mkdtempSync(join(tmpdir(), "alta-dialog-"));
-    const extra = { ...(await engineEnv()), SUDO_ASKPASS: ASKPASS, WORLD_ASKPASS_DIR: dir, NO_COLOR: "1", HOMEBREW_NO_ANALYTICS: "1", ALTA_OS_DIR: altaOsDir() };
-    if (SANDBOX) { const osa = bin("osascript"); assertSandbox({ home: HOME, programs: [osa] }); extra.WORLD_FAKE_OSASCRIPT = osa; }
+    const extra = { ...(await engineEnv()), SUDO_ASKPASS: ASKPASS, ALTA_ASKPASS_DIR: dir, NO_COLOR: "1", HOMEBREW_NO_ANALYTICS: "1", ALTA_OS_DIR: altaOsDir() };
+    if (SANDBOX) { const osa = bin("osascript"); assertSandbox({ home: HOME, programs: [osa] }); extra.ALTA_FAKE_OSASCRIPT = osa; }
     const env = childEnv(extra);
     delete env.ELECTRON_RUN_AS_NODE;
     let child;

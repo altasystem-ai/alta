@@ -42,8 +42,8 @@ describe("alta runtime", () => {
 
   it("list: every adapter of the registry, its levels, what it provides, whether it is installed here", async () => {
     const home = tmp();
-    const was = process.env.WORLD_HOME;
-    process.env.WORLD_HOME = home;
+    const was = process.env.ALTA_USER_HOME;
+    process.env.ALTA_USER_HOME = home;
     try {
       const r = await alta(["runtime", "list"]);
       expect(r.code).toBe(EXIT.ok);
@@ -62,7 +62,7 @@ describe("alta runtime", () => {
       writeFileSync(join(home, ".local/state/alta/charts", m.chart, "release.json"), JSON.stringify({ chart: m.chart, version: "0.1.0", revision: 1, runtime: { id: m.id, version: "2026.12.2", adapter: m.adapter } }));
       const again = await alta(["runtime", "list"]);
       expect(again.out).toContain(`installed here: yes, ${m.chart} 0.1.0 (revision 1), runtime 2026.12.2`);
-    } finally { if (was === undefined) delete process.env.WORLD_HOME; else process.env.WORLD_HOME = was; }
+    } finally { if (was === undefined) delete process.env.ALTA_USER_HOME; else process.env.ALTA_USER_HOME = was; }
   });
 
   it("bad usage", async () => {
@@ -188,7 +188,7 @@ describe("alta runtime test: the conformance charts", () => {
   });
   it(`with the sandbox on, the adapter's own code: its verbs, describe, detect on the fake ${FIRST}`, () => {
     const home = tmp();
-    const env = { ...process.env, WORLD_SANDBOX: "1", WORLD_HOME: home, WORLD_BIN_PATH: join(ROOT, "tests", "fakes", "bin"), FAKE_LOG: join(home, "calls.jsonl") };
+    const env = { ...process.env, ALTA_SANDBOX: "1", ALTA_USER_HOME: home, ALTA_BIN_PATH: join(ROOT, "tests", "fakes", "bin"), FAKE_LOG: join(home, "calls.jsonl") };
     const r = spawnSync(process.execPath, [join(ROOT, "tools/cli/bin/alta.mjs"), "runtime", "test", FIRST, "--json"], { cwd: ROOT, env, encoding: "utf8" });
     expect(r.status, r.stdout + r.stderr).toBe(0);
     const j = JSON.parse(r.stdout);
@@ -200,7 +200,7 @@ describe("alta runtime test: the conformance charts", () => {
   });
   it(`--live drives the verbs through the server's dispatcher with RenderInput, on the fake ${FIRST}`, () => {
     const home = tmp();
-    const env = { ...process.env, WORLD_SANDBOX: "1", WORLD_HOME: home, WORLD_BIN_PATH: join(ROOT, "tests", "fakes", "bin"), WORLD_OPENCLAW: join(ROOT, "tests", "fakes", "openclaw", "openclaw"), FAKE_LOG: join(home, "calls.jsonl") };
+    const env = { ...process.env, ALTA_SANDBOX: "1", ALTA_USER_HOME: home, ALTA_BIN_PATH: join(ROOT, "tests", "fakes", "bin"), ALTA_OPENCLAW: join(ROOT, "tests", "fakes", "openclaw", "openclaw"), FAKE_LOG: join(home, "calls.jsonl") };
     const r = spawnSync(process.execPath, [join(ROOT, "tools/cli/bin/alta.mjs"), "runtime", "test", FIRST, "--live", "--json"], { cwd: ROOT, env, encoding: "utf8" });
     expect(r.status, r.stdout + r.stderr).toBe(0);
     const j = JSON.parse(r.stdout);
@@ -219,13 +219,13 @@ describe("alta runtime test: the conformance charts", () => {
     const tools = calls.find(c => c.argv[0] === "config" && c.argv[2] === "agents.entries.hello.tools");
     expect(JSON.parse(tools.argv[3]).allow.every((t: string) => !t.includes("."))).toBe(true);
   }, 60000);
-  it("--live needs WORLD_HOME, and is refused outside `test`", async () => {
-    const was = process.env.WORLD_HOME;
-    delete process.env.WORLD_HOME;
+  it("--live needs ALTA_USER_HOME, and is refused outside `test`", async () => {
+    const was = process.env.ALTA_USER_HOME;
+    delete process.env.ALTA_USER_HOME;
     try {
       const r = await alta(["runtime", "test", "my-nowhere", "--live"]);
       expect(r.code).not.toBe(EXIT.ok);
       expect((await alta(["runtime", "list", "--live"])).code).toBe(EXIT.usage);
-    } finally { if (was !== undefined) process.env.WORLD_HOME = was; }
+    } finally { if (was !== undefined) process.env.ALTA_USER_HOME = was; }
   });
 });

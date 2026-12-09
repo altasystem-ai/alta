@@ -3,7 +3,7 @@
 //
 // The outbound call to the Claude API happens only when all of these hold: the owner started the server with
 // --allow-forge (capability `forge`, checked by the route table), the player ticked the agreement under the exact text
-// (`consent: true` in the request), the server is not in a sandbox (WORLD_SANDBOX: tests) and WORLD_FORGE_FAKE is not
+// (`consent: true` in the request), the server is not in a sandbox (ALTA_SANDBOX: tests) and ALTA_FORGE_FAKE is not
 // set. Otherwise the offline forge runs: nothing leaves the machine. The key (ANTHROPIC_API_KEY) is read here, passed
 // in a header by the library, and scrubbed from anything this module returns.
 
@@ -14,7 +14,7 @@ import { ROOT, SAVE_DIR } from "../lib/paths.mjs";
 const flagOn = v => !!v && v !== "0" && v !== "false";
 
 /** Whether the forge stays offline (tests, sandbox, or asked). */
-export const forgeOffline = (env = process.env) => flagOn(env.WORLD_FORGE_FAKE) || env.WORLD_SANDBOX === "1";
+export const forgeOffline = (env = process.env) => flagOn(env.ALTA_FORGE_FAKE) || env.ALTA_SANDBOX === "1";
 
 let libP;
 /** The forge library, built when stale. */

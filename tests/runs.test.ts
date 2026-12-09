@@ -343,7 +343,7 @@ describe("the server, local mode", () => {
 describe("the server, hosted mode", () => {
   let s: Running;
   const secret = "s".repeat(40), origin = "https://w-test.worlds.example";
-  beforeAll(async () => { s = await startServer(["--hosted"], { WORLD_PUBLIC_ORIGIN: origin, WORLD_HOST_SECRET: secret, WORLD_BIND: "127.0.0.1", WORLD_TIER: "free", WORLD_AXIS: "play" }); });
+  beforeAll(async () => { s = await startServer(["--hosted"], { ALTA_PUBLIC_ORIGIN: origin, ALTA_HOST_SECRET: secret, ALTA_BIND: "127.0.0.1", ALTA_TIER: "free", ALTA_AXIS: "play" }); });
   afterAll(() => s?.stop());
   const signed = (method: string, path: string, at = Math.floor(Date.now() / 1000)) => ({ Host: "w-test.worlds.example", "X-World-Auth": sign(secret, String(at), method, path) });
   // fetch() does not let a test set Host: requests go through node:http.
@@ -371,29 +371,29 @@ describe("the server, hosted mode", () => {
   });
   it("reads the tier and the axis, and ignores bad values", async () => {
     const { tierOf, axisOf } = await import("../server/lib/mode.mjs" as any);
-    expect(tierOf({ WORLD_TIER: "paid" }, true)).toBe("paid");
-    expect(tierOf({ WORLD_TIER: "gold" }, true)).toBeUndefined();
-    expect(tierOf({ WORLD_TIER: "free" }, false)).toBeUndefined();   // a local world has no tier
-    expect(axisOf({ WORLD_AXIS: "agent" })).toBe("agent");
-    for (const bad of ["Agent", "1play", "a b", "x".repeat(40), ""]) expect(axisOf({ WORLD_AXIS: bad })).toBeUndefined();
+    expect(tierOf({ ALTA_TIER: "paid" }, true)).toBe("paid");
+    expect(tierOf({ ALTA_TIER: "gold" }, true)).toBeUndefined();
+    expect(tierOf({ ALTA_TIER: "free" }, false)).toBeUndefined();   // a local world has no tier
+    expect(axisOf({ ALTA_AXIS: "agent" })).toBe("agent");
+    for (const bad of ["Agent", "1play", "a b", "x".repeat(40), ""]) expect(axisOf({ ALTA_AXIS: bad })).toBeUndefined();
   });
   it("does not start without its origin and secret", async () => {
-    const r = await runServer(["--hosted", "--demo"], sandboxEnv(undefined, { WORLD_PUBLIC_ORIGIN: "http://x" }));
+    const r = await runServer(["--hosted", "--demo"], sandboxEnv(undefined, { ALTA_PUBLIC_ORIGIN: "http://x" }));
     expect(r.code).toBe(2);
-    expect(r.out).toMatch(/WORLD_PUBLIC_ORIGIN/);
+    expect(r.out).toMatch(/ALTA_PUBLIC_ORIGIN/);
   });
 });
 
 describe("sandbox", () => {
   it("a test server refuses the real home", async () => {
-    const r = await runServer(["--demo"], { ...sandboxEnv(), WORLD_HOME: homedir() });
+    const r = await runServer(["--demo"], { ...sandboxEnv(), ALTA_USER_HOME: homedir() });
     expect(r.code).not.toBe(0);
     expect(r.out).toMatch(/sandbox/);
   });
   it("and refuses a real program", async () => {
     const { assertSandbox } = await import("../server/lib/sandbox.mjs" as any);
     expect(() => assertSandbox({ home, programs: ["/opt/homebrew/bin/openclaw"] })).toThrow(/not a fake/);
-    expect(() => assertSandbox({ home, programs: [process.env.WORLD_OPENCLAW] })).not.toThrow();
+    expect(() => assertSandbox({ home, programs: [process.env.ALTA_OPENCLAW] })).not.toThrow();
   });
 });
 

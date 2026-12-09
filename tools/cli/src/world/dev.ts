@@ -109,8 +109,8 @@ export function stageEnv(stage: string, token?: string): Record<string, string> 
   mkdirSync(home, { recursive: true });
   const fakes = join(stage, "tests", "fakes");
   return {
-    WORLD_HOME: home, WORLD_SANDBOX: "1", WORLD_BIN_PATH: join(fakes, "bin"),
-    FAKE_LOG: join(home, "calls.jsonl"), ...(token ? { WORLD_TOKEN: token } : {}),
+    ALTA_USER_HOME: home, ALTA_SANDBOX: "1", ALTA_BIN_PATH: join(fakes, "bin"),
+    FAKE_LOG: join(home, "calls.jsonl"), ...(token ? { ALTA_TOKEN: token } : {}),
   };
 }
 

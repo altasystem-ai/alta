@@ -47,7 +47,7 @@ server or an app does with a chart, a step or a content file is written down in 
   secret store). It is never logged, never put in a URL, a save file, a journal or an argument list.
 - **Tests use fakes only.** Never write to a real `~/.openclaw` or `~/.config/alta`, never run a real installer or a
   real login. Tests run with a temporary home, the fake programs of [`tests/fakes`](tests/fakes) and
-  `WORLD_SANDBOX=1` (the server then refuses to run a program that is not a fake). Do not weaken a fake to make a
+  `ALTA_SANDBOX=1` (the server then refuses to run a program that is not a fake). Do not weaken a fake to make a
   test pass: a weakened fake hides a real write.
 
 ## Texts
@@ -76,7 +76,7 @@ npx playwright test --trace off
 ```
 
 The browser tests start two local servers. If the default ports are taken (for example by another checkout), pick
-two free ones: `WORLD_E2E_PORTS=8841,8842 npx playwright test --trace off`. The `ui` project also reads
+two free ones: `ALTA_E2E_PORTS=8841,8842 npx playwright test --trace off`. The `ui` project also reads
 `ALTA_UI_PORT`.
 
 ## The pull request

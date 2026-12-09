@@ -2,7 +2,7 @@
 // local inbox, in words; on the external channel a message at once only when a person must act (a todo) or the guard
 // stops (gives up, flaps, pauses), never twice for the same incident, and one daily summary of the repairs that
 // succeeded, nothing when there were none; the `told` lines; `lastRepair` in the document. No message leaves this
-// machine: every round's `send` is a fake, and under WORLD_SANDBOX=1 the default channel is off. No repair runs.
+// machine: every round's `send` is a fake, and under ALTA_SANDBOX=1 the default channel is off. No repair runs.
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { beforeAll, describe, expect, it } from "vitest";
@@ -10,7 +10,7 @@ import { sandboxEnv } from "./helpers/server";
 
 const ROOT = join(import.meta.dirname, "..");
 const env = sandboxEnv();
-const HOME = env.WORLD_HOME;
+const HOME = env.ALTA_USER_HOME;
 Object.assign(process.env, env);
 
 const TARGET = "m-tell01";
@@ -49,8 +49,8 @@ describe("telling", () => {
     G = await import("../server/charts/grants.mjs" as any);
   });
 
-  it("under WORLD_SANDBOX=1 the default channel is off: nothing can leave the machine", () => {
-    expect(process.env.WORLD_SANDBOX).toBe("1");
+  it("under ALTA_SANDBOX=1 the default channel is off: nothing can leave the machine", () => {
+    expect(process.env.ALTA_SANDBOX).toBe("1");
     expect(tell.channelSender()).toBeNull();
   });
 

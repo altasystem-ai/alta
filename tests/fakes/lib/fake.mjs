@@ -1,7 +1,7 @@
 // Shared by the fake programs of the tests: one line per call in a journal (calls.jsonl), delays and failures set by
 // environment variables. The journal holds the program, its argv and the size of stdin, never stdin itself.
 //
-//   FAKE_LOG                    journal file (default: $WORLD_HOME/calls.jsonl when WORLD_HOME is set, else none)
+//   FAKE_LOG                    journal file (default: $ALTA_USER_HOME/calls.jsonl when ALTA_USER_HOME is set, else none)
 //   FAKE_<BIN>_DELAY_MS         delay of every command of this program (BIN: OPENCLAW, CLAUDE, BREW…)
 //   FAKE_<BIN>_<CMD>_DELAY_MS   delay of one command (CMD: AGENT, CONFIG, SKILLS…)
 //   FAKE_<BIN>_FAIL             comma list of commands that fail (exit 1), or "all"
@@ -19,7 +19,7 @@ export async function readStdin() {
 }
 
 export function logCall(bin, argv, extra = {}) {
-  const file = process.env.FAKE_LOG ?? (process.env.WORLD_HOME ? join(process.env.WORLD_HOME, "calls.jsonl") : null);
+  const file = process.env.FAKE_LOG ?? (process.env.ALTA_USER_HOME ? join(process.env.ALTA_USER_HOME, "calls.jsonl") : null);
   if (file) appendFileSync(file, JSON.stringify({ at: new Date().toISOString(), bin, argv, ...extra }) + "\n");
 }
 

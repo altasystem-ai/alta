@@ -1,10 +1,10 @@
-// Local or hosted: one switch, `--hosted` (or WORLD_MODE=hosted), read here only. No other "cloud"
+// Local or hosted: one switch, `--hosted` (or ALTA_MODE=hosted), read here only. No other "cloud"
 // branch lives outside server/host/ and client/features/hosted/.
 //
 // Local (play.sh, the Mac app): bound to 127.0.0.1, a random token in a header, exact Host and Origin.
 // Hosted (one VM per player, behind the gateway): bound to the VM's private interface, no token in the browser; every
-// request carries a header signed by the gateway with a secret of this VM (WORLD_HOST_SECRET), and Origin must be the
-// public origin of the world (WORLD_PUBLIC_ORIGIN, e.g. https://w-abc.example-worlds.net).
+// request carries a header signed by the gateway with a secret of this VM (ALTA_HOST_SECRET), and Origin must be the
+// public origin of the world (ALTA_PUBLIC_ORIGIN, e.g. https://w-abc.example-worlds.net).
 //
 // Signed header: `X-World-Auth: v1.<unix seconds>.<hex hmac-sha256(secret, "<seconds>\n<METHOD>\n<path with query>")>`,
 // valid 60 s either way. The host's gateway signs (alta.hosted contract, docs/standards/hosted-mode.md); sign() below
@@ -17,20 +17,20 @@ import { flag, PORT } from "./args.mjs";
 import { HOME } from "./paths.mjs";
 import { ARCH, PLATFORM } from "./sandbox.mjs";
 
-export const HOSTED = flag("--hosted") || process.env.WORLD_MODE === "hosted";
+export const HOSTED = flag("--hosted") || process.env.ALTA_MODE === "hosted";
 export const MODE = HOSTED ? "hosted" : "local";
-export const PUBLIC_ORIGIN = HOSTED ? (process.env.WORLD_PUBLIC_ORIGIN ?? "") : "";
-const SECRET = HOSTED ? (process.env.WORLD_HOST_SECRET ?? "") : "";
+export const PUBLIC_ORIGIN = HOSTED ? (process.env.ALTA_PUBLIC_ORIGIN ?? "") : "";
+const SECRET = HOSTED ? (process.env.ALTA_HOST_SECRET ?? "") : "";
 /** Where the server listens: loopback in local mode; the VM's private interface in hosted mode. */
-export const BIND = HOSTED ? (process.env.WORLD_BIND ?? "0.0.0.0") : "127.0.0.1";
+export const BIND = HOSTED ? (process.env.ALTA_BIND ?? "0.0.0.0") : "127.0.0.1";
 export const SKEW_S = 60;
 
 /** Problems that keep a hosted server from starting (empty in local mode). */
 export function modeProblems() {
   if (!HOSTED) return [];
   const p = [];
-  if (!/^https:\/\/[a-z0-9.-]+(:\d+)?$/.test(PUBLIC_ORIGIN)) p.push("WORLD_PUBLIC_ORIGIN must be the https origin of the world");
-  if (SECRET.length < 32) p.push("WORLD_HOST_SECRET must hold at least 32 characters");
+  if (!/^https:\/\/[a-z0-9.-]+(:\d+)?$/.test(PUBLIC_ORIGIN)) p.push("ALTA_PUBLIC_ORIGIN must be the https origin of the world");
+  if (SECRET.length < 32) p.push("ALTA_HOST_SECRET must hold at least 32 characters");
   return p;
 }
 
@@ -61,21 +61,21 @@ export function originOk(origin, host) {
   return HOSTED ? origin === PUBLIC_ORIGIN : origin === `http://${host}`;
 }
 
-/** The tier of a hosted world (WORLD_TIER: free or paid, set by the control plane); absent when unknown or local. */
+/** The tier of a hosted world (ALTA_TIER: free or paid, set by the control plane); absent when unknown or local. */
 export function tierOf(env = process.env, hosted = HOSTED) {
-  return hosted && (env.WORLD_TIER === "free" || env.WORLD_TIER === "paid") ? env.WORLD_TIER : undefined;
+  return hosted && (env.ALTA_TIER === "free" || env.ALTA_TIER === "paid") ? env.ALTA_TIER : undefined;
 }
-/** The marketing axis the world was opened from (WORLD_AXIS); ignored when malformed. */
+/** The marketing axis the world was opened from (ALTA_AXIS); ignored when malformed. */
 export function axisOf(env = process.env) {
-  return /^[a-z][a-z0-9-]{0,31}$/.test(env.WORLD_AXIS ?? "") ? env.WORLD_AXIS : undefined;
+  return /^[a-z][a-z0-9-]{0,31}$/.test(env.ALTA_AXIS ?? "") ? env.ALTA_AXIS : undefined;
 }
 
-/** The experiment arm (WORLD_ARM) and the store item (WORLD_ITEM) the world was opened with; same shape as the axis. */
+/** The experiment arm (ALTA_ARM) and the store item (ALTA_ITEM) the world was opened with; same shape as the axis. */
 export function armOf(env = process.env) {
-  return /^[a-z][a-z0-9-]{0,31}$/.test(env.WORLD_ARM ?? "") ? env.WORLD_ARM : undefined;
+  return /^[a-z][a-z0-9-]{0,31}$/.test(env.ALTA_ARM ?? "") ? env.ALTA_ARM : undefined;
 }
 export function itemOf(env = process.env) {
-  return /^[a-z0-9][a-z0-9-]{0,47}$/.test(env.WORLD_ITEM ?? "") ? env.WORLD_ITEM : undefined;
+  return /^[a-z0-9][a-z0-9-]{0,47}$/.test(env.ALTA_ITEM ?? "") ? env.ALTA_ITEM : undefined;
 }
 
 const QTY = /^(\d+(?:\.\d+)?)(Ki|Mi|Gi|Ti|k|K|M|G|T)?$/;
@@ -86,7 +86,7 @@ const bytesOf = v => { const m = QTY.exec(String(v).trim()); return m ? Number(m
  * What the machine has, measured read only (core/platform/resources.ts `Measured`): cores (os.availableParallelism),
  * total memory in bytes (os.totalmem), free disk in bytes on the home's volume (fs.statfs, what df shows as available),
  * and a GPU the models can use (Apple Silicon's unified memory; on Linux an NVIDIA device). A measure that fails is left
- * out (never refused on a guess). WORLD_HOST_MACHINE replaces what it names, the same way `?machine=` does on the demo
+ * out (never refused on a guess). ALTA_HOST_MACHINE replaces what it names, the same way `?machine=` does on the demo
  * state: `memory:8Gi,disk:5Gi,cpu:2,gpu:0` (the control plane, the tests).
  */
 export function machineOf(env = process.env, home = HOME, read = { cpus: availableParallelism, totalmem, statfs: statfsSync, arm: ARCH === "arm64", os: PLATFORM, exists: existsSync }) {
@@ -95,7 +95,7 @@ export function machineOf(env = process.env, home = HOME, read = { cpus: availab
   try { const n = read.totalmem(); if (n > 0) m.memory = n; } catch { /* unknown */ }
   try { const s = read.statfs(home); m.disk = Number(s.bavail) * Number(s.bsize); } catch { /* unknown */ }
   m.gpu = read.os === "darwin" ? read.arm : read.os === "linux" ? read.exists("/dev/nvidia0") : false;
-  for (const [k, v] of String(env.WORLD_HOST_MACHINE ?? "").split(",").filter(Boolean).map(p => p.split(":"))) {
+  for (const [k, v] of String(env.ALTA_HOST_MACHINE ?? "").split(",").filter(Boolean).map(p => p.split(":"))) {
     if (k === "cpu") { const n = /^\d+(\.\d+)?m$/.test(v ?? "") ? Number(v.slice(0, -1)) / 1000 : Number(v); if (n > 0) m.cpu = n; }
     else if (k === "memory" || k === "disk") { const n = v === "0" ? 0 : bytesOf(v ?? ""); if (n !== null) m[k] = n; }
     else if (k === "gpu" && (v === "0" || v === "1")) m.gpu = v === "1";
@@ -103,11 +103,11 @@ export function machineOf(env = process.env, home = HOME, read = { cpus: availab
   return m;
 }
 
-/** What this host offers (core/platform Host). WORLD_HOST_HAS replaces the list, WORLD_HOST_OS and WORLD_HOST_ARCH the system (tests). */
+/** What this host offers (core/platform Host). ALTA_HOST_HAS replaces the list, ALTA_HOST_OS and ALTA_HOST_ARCH the system (tests). */
 export function describeHost() {
   const os = PLATFORM === "darwin" ? "macos" : PLATFORM === "win32" ? "windows" : "linux";
   const dflt = HOSTED ? [] : os === "macos" ? ["gui", "audio", "keychain", "terminal", "local-device", "sudo"] : ["gui", "audio", "terminal", "local-device", "sudo"];
-  const has = process.env.WORLD_HOST_HAS !== undefined ? process.env.WORLD_HOST_HAS.split(",").filter(Boolean) : dflt;
+  const has = process.env.ALTA_HOST_HAS !== undefined ? process.env.ALTA_HOST_HAS.split(",").filter(Boolean) : dflt;
   const tier = tierOf(), axis = axisOf(), arm = armOf(), item = itemOf();
   return { os, arch: ARCH === "arm64" ? "arm64" : "x64", version: os === "macos" ? undefined : release(), mode: MODE, has, ...(tier ? { tier } : {}), ...(axis ? { axis } : {}), ...(arm ? { arm } : {}), ...(item ? { item } : {}), machine: machineOf() };
 }

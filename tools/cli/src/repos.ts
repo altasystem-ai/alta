@@ -4,7 +4,7 @@
 //   ~/.cache/alta/repos/<name>/index.json        what `alta repo update` fetched (+ index.json.sig, meta.json)
 //   ~/.local/share/alta/charts/<repo>/<id>/      a chart `alta pull` downloaded and verified
 //
-// ALTA_HOME replaces the home folder (tests), then WORLD_HOME. Nothing is deleted: a removed repository's cache goes to
+// ALTA_HOME replaces the home folder (tests), then ALTA_USER_HOME. Nothing is deleted: a removed repository's cache goes to
 // ~/.local/share/archive/<date>/. Only `alta repo update` touches the network (through net.ts).
 
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
@@ -19,7 +19,7 @@ import { edVerify } from "./ed25519";
 
 export interface RepoIO { out: (s: string) => void; err: (s: string) => void; cwd: string }
 
-export const altaHome = (): string => process.env.ALTA_HOME ?? process.env.WORLD_HOME ?? homedir();
+export const altaHome = (): string => process.env.ALTA_HOME ?? process.env.ALTA_USER_HOME ?? homedir();
 export function machinePaths() {
   const h = altaHome();
   return {

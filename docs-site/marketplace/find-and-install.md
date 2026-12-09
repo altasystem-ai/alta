@@ -14,7 +14,7 @@ You add a charts repository to your machine, find a chart in it, download it wit
 
 - The `alta` command: [install the CLI](/start/install).
 - The address of a charts repository's `index.json`. Here: `https://charts.example.org/index.json`, an example repository with three charts.
-- For the last step, the Alta OS server running on this Mac: `alta install` finds it by itself (or another machine running Alta OS, its token in `WORLD_TOKEN`).
+- For the last step, the Alta OS server running on this Mac: `alta install` finds it by itself (or another machine running Alta OS, its token in `ALTA_TOKEN`).
 
 </Prereqs>
 

@@ -32,7 +32,7 @@ function find(what: string, io: ChartIO): Found | string {
   const indexed = cachedIndexes().flatMap(c => (c.index.charts?.[what] ? [{ repo: c.name, entry: c.index.charts[what] }] : []))[0];
   for (const r of repoFolders()) {
     const hit = chartsIn(r.path).find(x => x.chart.id === what);
-    if (hit) return { chart: hit.chart, folder: hit.folder, from: r.name === "WORLD_CHARTS" ? "a folder of WORLD_CHARTS" : `this repository's ${r.name}/`, ...(indexed ? { index: indexed } : {}) };
+    if (hit) return { chart: hit.chart, folder: hit.folder, from: r.name === "ALTA_CHARTS" ? "a folder of ALTA_CHARTS" : `this repository's ${r.name}/`, ...(indexed ? { index: indexed } : {}) };
   }
   const pulled = machinePaths().pulled;
   if (existsSync(pulled)) for (const repo of (readdirSync(pulled) as string[]).filter(n => !n.startsWith(".")).sort()) {

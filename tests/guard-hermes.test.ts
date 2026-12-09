@@ -1,6 +1,6 @@
 // The guard on Hermes (alta-chart §13), as tests/guard-unreadable.test.ts does on OpenClaw: the real charts (engine
 // alta-os, the core agents, the runtime chart runtime-hermes), Hermes the world's runtime, in a temporary home with the
-// fake `hermes` (tests/fakes/hermes) and WORLD_SANDBOX=1. The repair is the guard's own executor (runtime.recover →
+// fake `hermes` (tests/fakes/hermes) and ALTA_SANDBOX=1. The repair is the guard's own executor (runtime.recover →
 // the adapter → `hermes gateway restart`), on the fake only: nothing real runs.
 //   - The gateway dead (its state file names a process that is gone): runtime-alive fails, recover-runtime runs alone
 //     and once, the next round passes and nothing more runs. The channel proof answers unverifiable; the agent and
@@ -16,8 +16,8 @@ import { calls, sandboxEnv } from "./helpers/server";
 
 const ROOT = join(import.meta.dirname, "..");
 const FAKES = join(ROOT, "tests/fakes");
-const env = sandboxEnv(undefined, { WORLD_BIN_PATH: [join(FAKES, "bin"), join(FAKES, "ollama")].join(":"), WORLD_HERMES: join(FAKES, "hermes", "hermes") });
-const HOME = env.WORLD_HOME;
+const env = sandboxEnv(undefined, { ALTA_BIN_PATH: [join(FAKES, "bin"), join(FAKES, "ollama")].join(":"), ALTA_HERMES: join(FAKES, "hermes", "hermes") });
+const HOME = env.ALTA_USER_HOME;
 Object.assign(process.env, env);
 const HH = join(HOME, ".hermes");
 const MODEL = "qwen3-embedding:0.6b";

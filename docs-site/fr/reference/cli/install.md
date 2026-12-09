@@ -48,7 +48,7 @@ alta install <chart> [--values <file>] [--bind <need=provider,…>] [--local-onl
 | `--local-only` | *flag* |  | 100% local: only providers that keep everything on the machine. |
 | `--yes` | *flag* |  | The owner's yes: run the changes planned. Without it, nothing changes. |
 | `--replace-edited` | *flag* |  | Go on when files of its agents were edited since they were installed: they go to the archive, then this version's files are written. |
-| `--server` | *string* |  | The machine's server. By default the one this Mac runs, found by itself; for another, its token comes from the WORLD_TOKEN environment variable, never from an argument. |
+| `--server` | *string* |  | The machine's server. By default the one this Mac runs, found by itself; for another, its token comes from the ALTA_TOKEN environment variable, never from an argument. |
 | `--timeout` | *number* | *Défaut: 600* | Seconds to wait for each change. |
 
 </div>
@@ -80,7 +80,7 @@ alta install <chart> [--values <file>] [--bind <need=provider,…>] [--local-onl
 alta install morning-brief --values values.json
 ```
 
-<p class="alta-api-caption is-note">Parle au serveur de la machine (WORLD_TOKEN défini) : affiche le plan, puis chaque changement et les preuves.</p>
+<p class="alta-api-caption is-note">Parle au serveur de la machine (ALTA_TOKEN défini) : affiche le plan, puis chaque changement et les preuves.</p>
 
 <p class="alta-api-caption">Install it</p>
 
@@ -88,7 +88,7 @@ alta install morning-brief --values values.json
 alta install morning-brief --values values.json --yes
 ```
 
-<p class="alta-api-caption is-note">Parle au serveur de la machine (WORLD_TOKEN défini) : affiche le plan, puis chaque changement et les preuves.</p>
+<p class="alta-api-caption is-note">Parle au serveur de la machine (ALTA_TOKEN défini) : affiche le plan, puis chaque changement et les preuves.</p>
 
 </template>
 </ToolTabs>

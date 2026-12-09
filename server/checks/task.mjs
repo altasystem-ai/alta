@@ -1,5 +1,5 @@
 // Check `task { id }` (lot Q2): a task of the owner is ticked at its source. The source is a Markdown file of
-// checkboxes under ~/ that the owner chose (`--tasks ~/path.md` or WORLD_TASKS); the demo reads
+// checkboxes under ~/ that the owner chose (`--tasks ~/path.md` or ALTA_TASKS); the demo reads
 // content/demo/tasks.demo.md. The game reads it, read only, and never writes it. The result never carries the
 // task's text (a check says pass or fail, never what it read on the machine).
 //
@@ -18,7 +18,7 @@ export const MAX_BYTES = 256 * 1024;
 export const MAX_TASKS = 200;
 
 /** The file the owner chose, as given ("~/notes/todo.md"), or null. */
-export const chosen = () => opt("--tasks", process.env.WORLD_TASKS ?? null);
+export const chosen = () => opt("--tasks", process.env.ALTA_TASKS ?? null);
 
 /**
  * Where the tasks are read: the demo file in demo, else the owner's file if it is a .md under the home folder

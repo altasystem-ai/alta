@@ -1,5 +1,5 @@
 // The one way the adapter hermes runs Hermes Agent (`hm`): execFile with a constant argv, never a shell, the program
-// found by `program()` (the fake one under WORLD_SANDBOX=1: WORLD_HERMES names it, else the server's search,
+// found by `program()` (the fake one under ALTA_SANDBOX=1: ALTA_HERMES names it, else the server's search,
 // server/lib/bins.mjs, which also looks in ~/.local/bin where Hermes' installer publishes its command), a timeout, an
 // AbortSignal and an optional standard input. A text a player typed reaches Hermes on its standard input, never in argv.
 
@@ -14,9 +14,9 @@ import { runtimeHome } from "../../lib/home.mjs";
 
 const manifest = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), "..", "runtime.json"), "utf8"));
 
-/** The hermes program: WORLD_HERMES (tests: checked against the sandbox), else found on the server's PATH. */
+/** The hermes program: ALTA_HERMES (tests: checked against the sandbox), else found on the server's PATH. */
 export function program() {
-  if (process.env.WORLD_HERMES) { assertSandbox({ home: HOME, programs: [process.env.WORLD_HERMES] }); return process.env.WORLD_HERMES; }
+  if (process.env.ALTA_HERMES) { assertSandbox({ home: HOME, programs: [process.env.ALTA_HERMES] }); return process.env.ALTA_HERMES; }
   return bin("hermes");
 }
 

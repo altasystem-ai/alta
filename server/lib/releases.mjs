@@ -2,7 +2,7 @@
 // local catalog), the admission of one (the same checks as `alta lint`, the machine, the values), its release record,
 // the services registry, and the install plan of each chart (the game renders it as quests, server/game.mjs).
 //
-//   catalog    chart folders under ROOT/modules, ROOT/agents, ROOT/engine, and the folders of WORLD_CHARTS (a list
+//   catalog    chart folders under ROOT/modules, ROOT/agents, ROOT/engine, and the folders of ALTA_CHARTS (a list
 //              separated by ":", each a chart folder or a folder of chart folders; tests and authors use it), then
 //              the charts `alta pull` downloaded and verified (~/.local/share/alta/charts/<repo>/<id>/)
 //   release    ~/.local/state/alta/charts/<id>/release.json, mode 600: { chart, version, revision, digest, values,
@@ -90,7 +90,7 @@ function filesOf(dir) {
 
 // ---------------------------------------------------------------- catalog
 
-const roots = () => [...K.LOCAL_REPO_FOLDERS.map(f => join(ROOT, f)), ...String(process.env.WORLD_CHARTS ?? "").split(":").filter(Boolean), ...pulledRoots()];
+const roots = () => [...K.LOCAL_REPO_FOLDERS.map(f => join(ROOT, f)), ...String(process.env.ALTA_CHARTS ?? "").split(":").filter(Boolean), ...pulledRoots()];
 
 /** Every chart folder the server can offer: { id → folder } (the first one found wins). */
 export function catalogFolders() {

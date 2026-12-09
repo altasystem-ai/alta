@@ -12,7 +12,7 @@ writeFileSync(join(ui, "assets", "app.js"), "console.log(1)");
 
 describe("--ui <dir>", () => {
   let s: Running;
-  beforeAll(async () => { const e = sandboxEnv(); s = await launchServer(["--demo", "--ui", ui], { env: e, home: e.WORLD_HOME }); });
+  beforeAll(async () => { const e = sandboxEnv(); s = await launchServer(["--demo", "--ui", ui], { env: e, home: e.ALTA_USER_HOME }); });
   afterAll(() => s?.stop());
 
   it("serves that folder's files", async () => {

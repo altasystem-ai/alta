@@ -20,7 +20,7 @@ process.stdin.on("end", () => {
   }
   if (text.includes('"verdict"')) {
     const run = /run (\S+) ·/.exec(text)?.[1] ?? "run";
-    const seen = join(process.env.WORLD_HOME ?? tmpdir(), `.fake-flow-no-${run}-${item}`);
+    const seen = join(process.env.ALTA_USER_HOME ?? tmpdir(), `.fake-flow-no-${run}-${item}`);
     const no = process.env.FAKE_FLOW_NO === "1" && !existsSync(seen);
     if (no) writeFileSync(seen, "");
     console.log(no ? 'Checked.\n{"verdict":"no","comment":"the title is missing"}' : 'Checked.\n{"verdict":"yes"}');

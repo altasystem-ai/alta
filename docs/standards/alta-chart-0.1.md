@@ -1881,7 +1881,7 @@ alta repairs policy [auto|ask] | list [<chart>] | grant <chart> <repair> | revok
 
 `install`, `upgrade`, `rollback`, `uninstall`, `chart pin` and `chart unpin` go through the machine's server (its
 capabilities, plan cards and run journal); without `--yes` the first four print the plan and change nothing. They never read a secret from an argument: the server's token
-comes from `WORLD_TOKEN`, and a sign-in that needs a secret or a code stops the command and says where to give it.
+comes from `ALTA_TOKEN`, and a sign-in that needs a secret or a code stops the command and says where to give it.
 
 ## 21. Examples
 

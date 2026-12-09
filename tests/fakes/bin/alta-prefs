@@ -13,7 +13,7 @@ import { logCall } from "../lib/fake.mjs";
 
 const argv = process.argv.slice(2);
 logCall("alta-prefs", argv);
-const HOME = process.env.WORLD_HOME ?? "/nonexistent";
+const HOME = process.env.ALTA_USER_HOME ?? "/nonexistent";
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
 const DIR = join(HOME, ".config", "alta", "prefs");
 

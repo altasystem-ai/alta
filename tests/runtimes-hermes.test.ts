@@ -1,6 +1,6 @@
 // The adapter hermes (runtimes/hermes/, docs/standards/alta-runtime-0.1.md §3) on the fake Hermes of tests/fakes/hermes,
 // every verb called through the dispatcher's call() (its input and its answer cross as JSON). A temporary home,
-// WORLD_SANDBOX=1: the real Hermes is never run, its real installer never downloaded.
+// ALTA_SANDBOX=1: the real Hermes is never run, its real installer never downloaded.
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -15,7 +15,7 @@ import { observeConformance } from "../core/runtimes/observe";
 const ROOT = join(import.meta.dirname, "..");
 const FAKES = join(ROOT, "tests", "fakes", "hermes");
 const home = mkdtempSync(join(tmpdir(), "world-runtimes-hermes-"));
-Object.assign(process.env, sandboxEnv(home, { WORLD_HERMES: join(FAKES, "hermes"), WORLD_HERMES_INSTALLER: join(FAKES, "install") }));
+Object.assign(process.env, sandboxEnv(home, { ALTA_HERMES: join(FAKES, "hermes"), ALTA_HERMES_INSTALLER: join(FAKES, "install") }));
 const R = await import("../server/runtimes/index.mjs" as any);
 const J = await import("../server/lib/jobs.mjs" as any);
 const AG = await import("../runtimes/hermes/lib/agent.mjs" as any);

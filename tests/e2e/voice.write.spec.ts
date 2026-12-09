@@ -13,7 +13,7 @@ test.use({
 
 // This spec hears through the runtime (the fake openclaw infer, "Hello there."): no whisper model on this machine,
 // even when the voice quest of another spec installed one (voice.hear would then use whisper.cpp itself).
-test.beforeEach(() => rmSync(join(process.env.WORLD_E2E_WRITE_HOME!, ".local/share/alta/models/whisper"), { recursive: true, force: true }));
+test.beforeEach(() => rmSync(join(process.env.ALTA_E2E_WRITE_HOME!, ".local/share/alta/models/whisper"), { recursive: true, force: true }));
 
 // Chrome's fake microphone (the flags above) is used when its capture starts. On a Mac where Chrome may not open the
 // sound input of the session (seen here: the fake devices are listed, but getUserMedia never answers), the page gets a

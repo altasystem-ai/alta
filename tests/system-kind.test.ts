@@ -19,7 +19,7 @@ const ROOT = join(__dirname, "..");
 function installed(chart: Record<string, unknown>, bindings: Record<string, string>) {
   const folder = mkdtempSync(join(tmpdir(), "chart-"));
   writeFileSync(join(folder, "chart.json"), JSON.stringify(chart));
-  const d = join(env.WORLD_HOME, ".local/state/alta/charts", String(chart.id));
+  const d = join(env.ALTA_USER_HOME, ".local/state/alta/charts", String(chart.id));
   mkdirSync(d, { recursive: true });
   writeFileSync(join(d, "release.json"), JSON.stringify({ chart: chart.id, version: "1.0.0", revision: 1, values: {}, installedAt: "2026-12-01T08:00:00Z", conditions: {}, folder, bindings }));
 }

@@ -3,14 +3,14 @@
 // ready, is played in guide-install.write.spec.ts), in the quest panel a done step folds, a
 // past choice opens again from its Change button and is changed there (never an internal name), the local model's download
 // reads as progress (never as a failure), and a Terminal window that stopped is not said to be open: "Open it
-// again", and the way back to the choice. Screenshots go to test-results/ (and to $WORLD_E2E_SHOTS when set).
+// again", and the way back to the choice. Screenshots go to test-results/ (and to $ALTA_E2E_SHOTS when set).
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Page } from "@playwright/test";
 import { answerChart, api, expect, forgetRelease, freshChecks, nowStep, openGame, proven, railStep, readCalls, resetSave, showRun, test, pick } from "./fixtures";
 
-const HOME = process.env.WORLD_E2E_WRITE_HOME!;
-const SHOTS = process.env.WORLD_E2E_SHOTS;
+const HOME = process.env.ALTA_E2E_WRITE_HOME!;
+const SHOTS = process.env.ALTA_E2E_SHOTS;
 async function shot(page: Page, name: string) {
   await page.screenshot({ path: `test-results/${name}.png` });
   if (SHOTS) { mkdirSync(SHOTS, { recursive: true }); await page.screenshot({ path: join(SHOTS, `${name}.png`) }); }
@@ -91,7 +91,7 @@ test("on a machine with less than 16 GB, the local model is greyed with its reas
   await api(request, "write", "POST", "/api/save", { v: 2, lang: "en", introSeen: true, onb: { at: "wake" }, seen: { "trailer:space": true } });
   await freshChecks(request);
   await page.setViewportSize(DESK);
-  // The test server measures a big machine (WORLD_HOST_MACHINE); the demo state takes ?machine= instead, as a small Mac would say.
+  // The test server measures a big machine (ALTA_HOST_MACHINE); the demo state takes ?machine= instead, as a small Mac would say.
   for (const [memory, off] of [[8, true], [16, false]] as const) {
     const errors = await openGame(page, "write", `nointro&guide&machine=memory:${memory}Gi`);
     const mind = now(page, "need-mind");

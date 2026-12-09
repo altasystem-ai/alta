@@ -205,7 +205,7 @@ describe("from: the server plays the chart's steps (sandbox, demo)", () => {
     const dir = mkdtempSync(join(tmpdir(), "world-from-"));
     const file = join(dir, "branches.json");
     writeFileSync(file, JSON.stringify(mergeFragments(game0(), [fixture()])));
-    s = await startServer([], { WORLD_BRANCHES: file });
+    s = await startServer([], { ALTA_BRANCHES: file });
   }, 20_000);
   afterAll(() => s?.stop());
 

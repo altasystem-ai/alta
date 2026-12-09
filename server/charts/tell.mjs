@@ -23,7 +23,7 @@
 // `language`, else the game's save `lang`, else English), in words: the chart's and the proof's titles, the repair's
 // title or the words of its kind; never an id when a word exists.
 // State: ~/.local/state/alta/guard/tell.json (mode 600): { cursor, sent, pending, summaryDay, summaryUpTo }.
-// Tests and WORLD_SANDBOX=1 never send: the default sender is off there; tests pass their own `send`.
+// Tests and ALTA_SANDBOX=1 never send: the default sender is off there; tests pass their own `send`.
 
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
@@ -195,11 +195,11 @@ export function lastRepairs(lines) {
 // ---------------------------------------------------------------- the external channel
 
 /**
- * The owner's channel: `send(text) → { ok, where?, none? }` (`none`: no channel to tell). Off under WORLD_SANDBOX=1
+ * The owner's channel: `send(text) → { ok, where?, none? }` (`none`: no channel to tell). Off under ALTA_SANDBOX=1
  * and when the engine's sender is not installed (~/.local/bin/pulse.py): then nothing leaves the machine.
  */
 export function channelSender() {
-  if (process.env.WORLD_SANDBOX === "1") return null;
+  if (process.env.ALTA_SANDBOX === "1") return null;
   const bin = join(HOME, ".local/bin/pulse.py");
   if (!existsSync(bin)) return null;
   return text => {

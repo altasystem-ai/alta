@@ -14,7 +14,7 @@ import { main } from "../tools/cli/src/world/cli";
 
 const ROOT = join(import.meta.dirname, "..");
 const env = sandboxEnv();
-const HOME = env.WORLD_HOME;
+const HOME = env.ALTA_USER_HOME;
 Object.assign(process.env, env);
 
 function installAltaOs() {

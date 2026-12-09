@@ -12,7 +12,7 @@ import { checkSystem } from "../core/system/document";
 import fixture from "./fixtures/system/observed.json";
 
 const env = sandboxEnv();
-const HOME = env.WORLD_HOME;
+const HOME = env.ALTA_USER_HOME;
 Object.assign(process.env, env);
 
 const T = Date.parse("2026-12-07T13:00:00Z");

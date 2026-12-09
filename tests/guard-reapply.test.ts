@@ -10,7 +10,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { sandboxEnv } from "./helpers/server";
 
 const env = sandboxEnv();
-const HOME = env.WORLD_HOME;
+const HOME = env.ALTA_USER_HOME;
 Object.assign(process.env, env);
 
 const T = Date.parse("2026-12-08T09:00:00Z");

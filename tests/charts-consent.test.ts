@@ -9,17 +9,17 @@ import { launchServer, sandboxEnv, type Running } from "./helpers/server";
 const ROOT = join(import.meta.dirname, "..");
 
 describe("the consent writes the release; answers rewrite it until Ready", () => {
-  const env = sandboxEnv(undefined, { WORLD_CHARTS: join(ROOT, "examples/chart-agent") });
+  const env = sandboxEnv(undefined, { ALTA_CHARTS: join(ROOT, "examples/chart-agent") });
   let srv: Running | undefined, base = "", H: Record<string, string> = {};
   const post = async (path: string, body: unknown) => { const r = await fetch(base + path, { method: "POST", headers: H, body: JSON.stringify(body) }); return { status: r.status, body: await r.json() }; };
-  const rel = (id: string) => JSON.parse(readFileSync(join(env.WORLD_HOME, `.local/state/alta/charts/${id}/release.json`), "utf8"));
+  const rel = (id: string) => JSON.parse(readFileSync(join(env.ALTA_USER_HOME, `.local/state/alta/charts/${id}/release.json`), "utf8"));
   const game = async () => { await new Promise(r => setTimeout(r, 2100)); return (await (await fetch(`${base}/api/game?fresh=1`, { headers: H })).json()); };
   const checkOf = (g: any, c: any) => g.checks[JSON.stringify(Object.keys(c).sort().reduce((o: any, k) => ({ ...o, [k]: c[k] }), {}))];
-  const answers = () => join(env.WORLD_HOME, ".config/alta/onboarding.json");
+  const answers = () => join(env.ALTA_USER_HOME, ".config/alta/onboarding.json");
 
   beforeAll(async () => {
     // What the engine detected from the machine: a value of alta-os would read it with `from`.
-    mkdirSync(join(env.WORLD_HOME, ".config/alta"), { recursive: true });
+    mkdirSync(join(env.ALTA_USER_HOME, ".config/alta"), { recursive: true });
     writeFileSync(answers(), JSON.stringify({ language: "French" }));
     srv = await launchServer(["--allow-install", "--allow-setup"], { env });
     base = srv.base;
@@ -43,7 +43,7 @@ describe("the consent writes the release; answers rewrite it until Ready", () =>
     const c = await post("/api/charts/consent", { id: "video-editor" });
     expect(c.status, JSON.stringify(c.body)).toBe(200);
     expect(c.body).toMatchObject({ chart: "video-editor", revision: 1, written: true });
-    const file = join(env.WORLD_HOME, ".local/state/alta/charts/video-editor/release.json");
+    const file = join(env.ALTA_USER_HOME, ".local/state/alta/charts/video-editor/release.json");
     expect(statSync(file).mode & 0o777).toBe(0o600);
     // The value has a default: written at the consent, shown with "change" (alta-chart §4). The mind is asked (nothing
     // connected): not in the record.
@@ -62,7 +62,7 @@ describe("the consent writes the release; answers rewrite it until Ready", () =>
     // "change" before Ready: the same revision, rewritten (and its history record with it).
     expect((await post("/api/charts/answer", { id: "video-editor", need: "mind", provider: "claude" })).body).toMatchObject({ revision: 1 });
     expect(rel("video-editor")).toMatchObject({ revision: 1, values: { rushes: "~/Movies/Alta/rushes" }, bindings: { mind: "claude" } });
-    const h = JSON.parse(readFileSync(join(env.WORLD_HOME, ".local/state/alta/charts/video-editor/releases/1.json"), "utf8"));
+    const h = JSON.parse(readFileSync(join(env.ALTA_USER_HOME, ".local/state/alta/charts/video-editor/releases/1.json"), "utf8"));
     expect(h.values).toEqual({ rushes: "~/Movies/Alta/rushes" });
     // Not a system chart: the owner's default is left alone.
     expect(JSON.parse(readFileSync(answers(), "utf8"))).toEqual({ language: "French" });
@@ -88,7 +88,7 @@ describe("the consent writes the release; answers rewrite it until Ready", () =>
     expect((await post("/api/charts/answer", { id: "alta-os", need: "embeddings", provider: "voyage" })).status).toBe(200);
     expect(JSON.parse(readFileSync(answers(), "utf8"))).toEqual({ language: "French", model: "local", channel: "none", embeddings: "voyage" });
     expect(rel("alta-os").bindings).toEqual({ mind: "local", channel: "inbox", embeddings: "voyage" });
-    expect(existsSync(join(env.WORLD_HOME, ".local/state/alta/charts/alta-os/releases/1.json"))).toBe(true);
+    expect(existsSync(join(env.ALTA_USER_HOME, ".local/state/alta/charts/alta-os/releases/1.json"))).toBe(true);
   });
 
   it("alta-os: the mind it picked is not connected by the pick; its sign-in step stays, before the bind", async () => {

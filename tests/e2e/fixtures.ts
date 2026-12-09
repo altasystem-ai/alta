@@ -4,8 +4,8 @@ import { test as base, expect, type APIRequestContext, type Locator, type Page }
 import { existsSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 
-// WORLD_E2E_PORTS=<demo>,<write> moves both servers (default 8799,8798), so two checkouts can run their tests at once.
-const [demoPort, writePort] = (process.env.WORLD_E2E_PORTS ?? "8799,8798").split(",").map(Number);
+// ALTA_E2E_PORTS=<demo>,<write> moves both servers (default 8799,8798), so two checkouts can run their tests at once.
+const [demoPort, writePort] = (process.env.ALTA_E2E_PORTS ?? "8799,8798").split(",").map(Number);
 export const SERVERS = {
   /** The demo state, read only. */
   demo: { port: demoPort, base: `http://127.0.0.1:${demoPort}`, token: "e2e-token" },
@@ -53,7 +53,7 @@ export async function resetSave(request: APIRequestContext, s: ServerName = "dem
  * The release of a chart on the write server forgotten (its state in the test home), with the engine's answers file
  * (the owner profile its need answers write): its consent and its answers start again.
  */
-export function forgetRelease(id = "alta-os", home = process.env.WORLD_E2E_WRITE_HOME!) {
+export function forgetRelease(id = "alta-os", home = process.env.ALTA_E2E_WRITE_HOME!) {
   rmSync(join(home, ".local/state/alta/charts", id), { recursive: true, force: true });
   rmSync(join(home, ".config/alta/onboarding.json"), { force: true });
 }
@@ -66,7 +66,7 @@ export async function answerChart(request: APIRequestContext, o: { needs?: Recor
 }
 
 /** The fake programs' journal of the write server (its home is created by playwright.config.ts). */
-export function readCalls(file = `${process.env.WORLD_E2E_WRITE_HOME}/calls.jsonl`): { bin: string; argv: string[]; stdinBytes?: number }[] {
+export function readCalls(file = `${process.env.ALTA_E2E_WRITE_HOME}/calls.jsonl`): { bin: string; argv: string[]; stdinBytes?: number }[] {
   return existsSync(file) ? readFileSync(file, "utf8").trim().split("\n").filter(Boolean).map(l => JSON.parse(l)) : [];
 }
 

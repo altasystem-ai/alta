@@ -36,9 +36,9 @@ const until = async (ok: (r: { status: number; body: any }) => boolean) => {
 const doc = (target: string, at: string) => ({ format: "alta.system/1", at, target, repair: "auto", alert: { status: "none" }, releases: [], todo: [] });
 
 beforeAll(async () => {
-  const env = sandboxEnv(undefined, { WORLD_CHARTS: mkdtempSync(join(tmpdir(), "system-route-charts-")) });
-  home = env.WORLD_HOME;
-  cpSync(FIXTURE, join(env.WORLD_CHARTS, "night-reading"), { recursive: true });
+  const env = sandboxEnv(undefined, { ALTA_CHARTS: mkdtempSync(join(tmpdir(), "system-route-charts-")) });
+  home = env.ALTA_USER_HOME;
+  cpSync(FIXTURE, join(env.ALTA_CHARTS, "night-reading"), { recursive: true });
   srv = await launchServer(["--allow-install", "--allow-setup"], { env, home });
 }, 20000);
 afterAll(() => { srv?.stop(); rmSync(home, { recursive: true, force: true }); });

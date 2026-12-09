@@ -23,7 +23,7 @@ const ROOT = join(import.meta.dirname, "..");
 const mac = { os: "macos", arch: "arm64", mode: "local", has: ["gui", "terminal", "audio", "keychain"] };
 const hosted = { os: "linux", arch: "x64", mode: "hosted", has: [] };
 const engine = (host = mac) => createEngine({ caps: { ask: true, install: true, setup: true }, host });
-const checkEnv = { home, openclaw: process.env.WORLD_OPENCLAW };
+const checkEnv = { home, openclaw: process.env.ALTA_OPENCLAW };
 const check = async () => (await runCheck({ type: "transcription", local: true }, checkEnv)).status;
 const cfgFile = join(home, ".fake-openclaw-config.json");
 const cfg = () => (existsSync(cfgFile) ? JSON.parse(readFileSync(cfgFile, "utf8")) : {});

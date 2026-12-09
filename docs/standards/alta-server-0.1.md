@@ -25,11 +25,11 @@ finds it through one file, so that a person who opened the app never types a por
 - Mode `0600`, its folder `0700`, written to a temporary file then renamed (never read half written).
 - Removed when the server exits (normal exit, `SIGINT`, `SIGTERM`, `SIGHUP`). A file left by a crash is caught by the
   `pid` check.
-- Never written by a hosted server, nor with `WORLD_SANDBOX=1` (tests, demos): those are not the machine's own app.
+- Never written by a hosted server, nor with `ALTA_SANDBOX=1` (tests, demos): those are not the machine's own app.
 - One file: the last server started wins. Two apps open at once is not a supported case.
 
 ## The reader
 
-`alta` reads this file only when nothing else names a server: no `WORLD_TOKEN`, no `--server`, no `WORLD_PORT`. With
-`WORLD_TOKEN` it calls `--server`, or `127.0.0.1:WORLD_PORT` (8790 by default). With no token at all and no live file,
-it says so in words, naming the app to open (or `WORLD_TOKEN` to set). The token is never printed or logged.
+`alta` reads this file only when nothing else names a server: no `ALTA_TOKEN`, no `--server`, no `ALTA_PORT`. With
+`ALTA_TOKEN` it calls `--server`, or `127.0.0.1:ALTA_PORT` (8790 by default). With no token at all and no live file,
+it says so in words, naming the app to open (or `ALTA_TOKEN` to set). The token is never printed or logged.

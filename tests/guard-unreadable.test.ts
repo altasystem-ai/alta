@@ -1,6 +1,6 @@
 // An unverifiable reading launches nothing (alta-chart §13), so a cause that makes other proofs unreadable must make
 // one proof fail: the guard on the real charts (engine/chart.json alta-os, the runtime chart runtime-openclaw, the core
-// agents), in a temporary home with the fakes and WORLD_SANDBOX=1. Every repair is a fake `run`; nothing runs here.
+// agents), in a temporary home with the fakes and ALTA_SANDBOX=1. Every repair is a fake `run`; nothing runs here.
 //   - OpenClaw installed but its Gateway not answering: runtime-alive fails and runtime.recover runs; the agent, skill,
 //     channel and model proofs answer unverifiable and launch nothing.
 //   - Ollama stopped: ollama-up fails and restart-ollama runs; need-ollama stays unverifiable, no pull.
@@ -12,8 +12,8 @@ import { sandboxEnv } from "./helpers/server";
 
 const ROOT = join(import.meta.dirname, "..");
 const FAKES = join(ROOT, "tests/fakes");
-const env = sandboxEnv(undefined, { WORLD_BIN_PATH: [join(FAKES, "bin"), join(FAKES, "ollama")].join(":") });
-const HOME = env.WORLD_HOME;
+const env = sandboxEnv(undefined, { ALTA_BIN_PATH: [join(FAKES, "bin"), join(FAKES, "ollama")].join(":") });
+const HOME = env.ALTA_USER_HOME;
 Object.assign(process.env, env);
 
 // The Gateway down, the program still there: every command that talks to it fails, `--version` answers.

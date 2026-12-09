@@ -42,7 +42,7 @@ export interface TelemetryState { schema: string; answer?: Answer; installId?: s
 export type Reason = "sent" | "not-answered" | "off" | "do-not-track" | "no-key" | "bad-host" | "unknown-event" | "failed";
 export interface Status { enabled: boolean; answer?: Answer; reason: Reason; host: string; file: string }
 
-const home = (env: Env) => env.ALTA_HOME || env.WORLD_HOME || env.HOME || homedir();
+const home = (env: Env) => env.ALTA_HOME || env.ALTA_USER_HOME || env.HOME || homedir();
 export const telemetryFile = (env: Env = process.env) => join(home(env), ".config", "alta", "telemetry.json");
 
 export function readState(env: Env = process.env): TelemetryState {

@@ -1,5 +1,5 @@
 // The one way the adapter runs OpenClaw (`oc`): execFile with a constant argv, never a shell, the program found by
-// `program()` (the fake one under WORLD_SANDBOX=1: WORLD_OPENCLAW names it, else the server's search, lib/bins.mjs), a
+// `program()` (the fake one under ALTA_SANDBOX=1: ALTA_OPENCLAW names it, else the server's search, lib/bins.mjs), a
 // timeout, an AbortSignal, and an optional standard input. A secret only ever reaches a program through that standard
 // input (`stdin`), and the output of such a command is never kept (`quiet`), so a program that prints what it read
 // cannot leak it.
@@ -9,9 +9,9 @@ import { bin, childEnv } from "../../../server/lib/bins.mjs";
 import { HOME } from "../../../server/lib/paths.mjs";
 import { assertSandbox } from "../../../server/lib/sandbox.mjs";
 
-/** The openclaw program: WORLD_OPENCLAW (tests: checked against the sandbox), else found on the server's PATH. */
+/** The openclaw program: ALTA_OPENCLAW (tests: checked against the sandbox), else found on the server's PATH. */
 export function program() {
-  if (process.env.WORLD_OPENCLAW) { assertSandbox({ home: HOME, programs: [process.env.WORLD_OPENCLAW] }); return process.env.WORLD_OPENCLAW; }
+  if (process.env.ALTA_OPENCLAW) { assertSandbox({ home: HOME, programs: [process.env.ALTA_OPENCLAW] }); return process.env.ALTA_OPENCLAW; }
   return bin("openclaw");
 }
 /** Old name, kept for the files moved here from the server. */

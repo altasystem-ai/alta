@@ -12,8 +12,8 @@
 //   npm run app -- --demo          the demo state
 //   npm run app -- --actions       with the "Do it" buttons on (careful: they act on this Mac)
 //
-// Environment (tests): WORLD_HOME, WORLD_SANDBOX, WORLD_BIN_PATH, WORLD_FAKES_DIR... go to the server as they are.
-// WORLD_SHELL_HIDDEN=1 keeps the window hidden (automated runs); WORLD_SHELL_QUIT_AFTER_MS quits by itself.
+// Environment (tests): ALTA_USER_HOME, ALTA_SANDBOX, ALTA_BIN_PATH, ALTA_FAKES_DIR... go to the server as they are.
+// ALTA_SHELL_HIDDEN=1 keeps the window hidden (automated runs); ALTA_SHELL_QUIT_AFTER_MS quits by itself.
 
 const { app, BrowserWindow, Menu, dialog, session, shell } = require('electron');
 const { fork } = require('node:child_process');
@@ -30,7 +30,7 @@ app.commandLine.appendSwitch('disable-background-networking');
 
 // Our own arguments: after the app path when run from a checkout (electron main.cjs --demo), after the binary when built.
 const argv = process.argv.slice(app.isPackaged ? 1 : 2).filter(a => a.startsWith('--'));
-const HOME = process.env.WORLD_HOME || os.homedir();
+const HOME = process.env.ALTA_USER_HOME || os.homedir();
 const LOG_DIR = path.join(HOME, 'Library', 'Logs', NAME);
 
 let win = null, server = null, origin = null, quitting = false, logFile = null;
@@ -104,7 +104,7 @@ let dialogOpen = false, aside = null, asideTimer = null;
 const MAC = process.platform === 'darwin';
 
 async function stepAside() {
-  if (!MAC || !win || process.env.WORLD_SHELL_HIDDEN === '1') return;
+  if (!MAC || !win || process.env.ALTA_SHELL_HIDDEN === '1') return;
   if (aside) { app.hide(); return; }
   aside = { fullScreen: win.isFullScreen() };
   writeLog(`${new Date().toISOString()} the password dialog of macOS is open: the window steps aside\n`);
@@ -143,7 +143,7 @@ function showSystemDialog() { if (dialogOpen) stepAside(); }
 
 function failed(message) {
   const logs = LOG_DIR.replace(HOME, '~');
-  if (process.env.WORLD_SHELL_HIDDEN === '1') { console.error(message); app.exit(1); return; }
+  if (process.env.ALTA_SHELL_HIDDEN === '1') { console.error(message); app.exit(1); return; }
   dialog.showMessageBoxSync({ type: 'error', title: NAME, message: `${NAME} could not start · ${NAME} n'a pas pu démarrer`,
     detail: `${message}\n\nLogs · Journaux : ${logs}` });
   app.exit(1);
@@ -165,14 +165,14 @@ function open(url) {
     width: 1400, height: 880, minWidth: 900, minHeight: 600, title: NAME, backgroundColor: '#05060a', show: false,
     webPreferences: { session: ses, contextIsolation: true, nodeIntegration: false, sandbox: true, webSecurity: true,
       // an automated run keeps the window hidden: the game's animation frames must still run
-      backgroundThrottling: process.env.WORLD_SHELL_HIDDEN !== '1' },
+      backgroundThrottling: process.env.ALTA_SHELL_HIDDEN !== '1' },
   });
   win.webContents.setWindowOpenHandler(({ url: u }) => { if (/^https:\/\/[^\s]+$/.test(u)) shell.openExternal(u); return { action: 'deny' }; });
   win.webContents.on('will-navigate', (event, target) => { try { if (new URL(target).origin !== origin) event.preventDefault(); } catch { event.preventDefault(); } });
   win.webContents.on('will-attach-webview', event => event.preventDefault());
   // The window is the app's: always its name, never the title of the universe being played ("Alta Galaxy").
   win.on('page-title-updated', event => event.preventDefault());
-  win.once('ready-to-show', () => { if (process.env.WORLD_SHELL_HIDDEN !== '1') win.show(); });
+  win.once('ready-to-show', () => { if (process.env.ALTA_SHELL_HIDDEN !== '1') win.show(); });
   win.on('closed', () => { win = null; });
   win.loadURL(url.href);
 }
@@ -193,7 +193,7 @@ app.whenReady().then(async () => {
   menu();
   const url = await startServer();
   open(url);
-  const after = Number(process.env.WORLD_SHELL_QUIT_AFTER_MS || 0);
+  const after = Number(process.env.ALTA_SHELL_QUIT_AFTER_MS || 0);
   if (after > 0) setTimeout(() => app.quit(), after);
 }).catch(e => failed(e.message));
 

@@ -444,7 +444,7 @@ comes from the universe. Its readers, and what each becomes:
 | `server/sources.mjs` (probe `map`: the file exists and is fresh) | the document's `at` |
 | `server/charts/guard.mjs` (`env.map` given to the checks) | removed |
 | `content/demo/system-map.demo.json`, the fake `alta-step` | a demo document `content/demo/system.demo.json` |
-| `--map`, `WORLD_MAP` (`server/lib/paths.mjs`) | removed |
+| `--map`, `ALTA_MAP` (`server/lib/paths.mjs`) | removed |
 
 The engine's `alta-map` and its own pages built on that file (`engine/views/`) are removed with the format, with
 no legacy (authors' choice, reviewed; lot 5d). The part `map` of
@@ -653,7 +653,7 @@ examples) are published to `agent-charts` (lot 5e).
 | 5a | `WorldState` from `alta.system/1` (without `outside`, D9), the demo document | `core/worldmodel/`, `content/demo/system.demo.json`, `server/game.mjs` | lots 1, 4 |
 | 5b | The repair quests from the todos | `core/quests/sources/repair.ts`, its tests | 2d |
 | 5c | The map draws the two axes; each universe's words for the statuses | `client/world/`, `universes/` | 5a |
-| 5d | The removal: `--map`, `WORLD_MAP`, the probe `map`, `env.map`, the fake's map file, the engine's `alta-map` and its pages | `server/lib/paths.mjs`, `server/sources.mjs`, `server/charts/guard.mjs`, `tests/fakes`, `engine/views/` | 5a, 5b, 4f |
+| 5d | The removal: `--map`, `ALTA_MAP`, the probe `map`, `env.map`, the fake's map file, the engine's `alta-map` and its pages | `server/lib/paths.mjs`, `server/sources.mjs`, `server/charts/guard.mjs`, `tests/fakes`, `engine/views/` | 5a, 5b, 4f |
 | 5e | The specifications published to `agent-charts`; this RFC set to `implemented` | the export of `docs/standards/`, `rfcs/` | all |
 
 ## Open questions
