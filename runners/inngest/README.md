@@ -17,7 +17,10 @@ alta-flow status <run>
 alta-flow answer <run> approve@en no "trop formel"
 ```
 
-The dashboard is at http://127.0.0.1:8288. `ALTA_FLOW_AGENTS` says how agent steps reach their agent: `runtime` (the
+The dashboard is at http://127.0.0.1:8288. The server's flows API links to it (alta-flow §12): every run at
+`/runs?showAllRuns=true`, one run at `/run?runID=<Inngest's run id>` (found through Inngest's API from the event that
+started it, kept in the run's `engine.json`). A run started from the API with `engine: "inngest"` needs this worker
+to serve the flow's folder as it is on the machine (`alta-flow add`, then `node worker.mjs <flows home>/flows/<id>`). `ALTA_FLOW_AGENTS` says how agent steps reach their agent: `runtime` (the
 bound runtime of Alta OS: OpenClaw, Hermes) or `claude` (Claude Code on this machine, `claude -p`).
 
 ## On a server or a Mac mini

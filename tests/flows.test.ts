@@ -1,11 +1,12 @@
 // alta.flow/0.1 and alta.run/0.1: the flow's rules, the run's rules (order, items, joins, the verdict loop, retry), and
 // the local engine on the example flow with its real scripts and a fake agent, in a temporary home.
-import { mkdtempSync, readFileSync, writeFileSync, existsSync } from "node:fs";
+import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, existsSync, symlinkSync, cpSync } from "node:fs";
+import { spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { checkFlow, flowWarnings, durationMs, type Flow } from "../core/flows/flow";
-import { startRun, ready, begin, settle, depsOf, ioOf, parseAnswer, agentMessage, checkInputs, retryAfter, scriptInput, type Run } from "../core/flows/run";
+import { startRun, ready, begin, settle, depsOf, ioOf, parseAnswer, agentMessage, checkInputs, retryAfter, scriptInput, titleProblem, type Run } from "../core/flows/run";
 
 const EXAMPLE = join(__dirname, "../examples/flow/translate-review");
 const example = (): Flow => JSON.parse(readFileSync(join(EXAMPLE, "flow.json"), "utf8"));
@@ -55,6 +56,14 @@ describe("checkFlow", () => {
     expect(rules(flowOf({ steps: [{ id: "a", title: { en: "A" }, by: "agent", agent: "x", brief: "b.md", tools: ["fs.teleport"] }] }))).toContain("flow.tools");
   });
 
+  it("says who is asked (to) on a human step only, as a text", () => {
+    const rules = (f: unknown) => checkFlow(f).map(m => /\((flow\.[a-z-]+)\)$/.exec(m)?.[1]);
+    const review = { id: "a", title: { en: "A" }, by: "human", ask: "files", writes: ["x"] };
+    expect(checkFlow(flowOf({ steps: [{ ...review, to: { en: "the client", fr: "la cliente" } }] }))).toEqual([]);
+    expect(rules(flowOf({ steps: [{ ...review, to: "the client" }] }))).toContain("flow.to");
+    expect(rules(flowOf({ steps: [{ id: "a", title: { en: "A" }, by: "script", run: "a.sh", to: { en: "x" } }] }))).toContain("flow.to");
+  });
+
   it("reads durations", () => {
     expect([durationMs("90s"), durationMs("30m"), durationMs("2h"), durationMs("7d"), durationMs("1w"), durationMs("0m")]).toEqual([90000, 1800000, 7200000, 604800000, null, null]);
   });
@@ -64,6 +73,24 @@ describe("a run", () => {
   const flow = example();
   const start = (inputs: any = { source: "/tmp/a.md", languages: ["en", "nl"] }) => startRun(flow, "20261209-aaaaaa", inputs, T);
   const step = (run: Run, key: string, outcome: any) => settle(flow, begin(flow, run, key, T), key, outcome, T);
+
+  it("keeps a title of a few words", () => {
+    expect(start().title).toBeUndefined();
+    expect(startRun(flow, "20261209-tttttt", { source: "/tmp/a.md", languages: ["en"] }, T, { title: "  Cours incendie " }).title).toBe("Cours incendie");
+    expect(titleProblem("x".repeat(81))).toMatch(/80/);
+    expect(titleProblem("a\nb")).toMatch(/one line/);
+    expect(titleProblem("")).toMatch(/few words/);
+    expect(() => startRun(flow, "20261209-tttttt", { source: "/tmp/a.md", languages: ["en"] }, T, { title: "x".repeat(81) })).toThrow(/80/);
+  });
+
+  it("a retry begins without the end of the try before", () => {
+    let run = step(start({ source: "/tmp/a.md", languages: ["en"] }), "measure", { ok: true });
+    run = step(run, "translate@en", { ok: false, error: "rate limited" });
+    expect(run.steps["translate@en"].endedAt).toBe(T);
+    run = begin(flow, run, "translate@en", "2026-12-09T00:01:00.000Z");
+    expect(run.steps["translate@en"]).toMatchObject({ state: "running", attempt: 2, startedAt: "2026-12-09T00:01:00.000Z" });
+    expect(run.steps["translate@en"].endedAt).toBeUndefined();
+  });
 
   it("checks its inputs", () => {
     expect(checkInputs(flow, { source: "/tmp/a.pdf", languages: ["fr"] })).toEqual(["source: /tmp/a.pdf is not one of md, txt", "languages: some of en, nl, each once"]);
@@ -202,5 +229,64 @@ describe("workflow runtimes", () => {
     const { checkEngine } = await import("../core/flows/engine");
     for (const f of ["../server/flows/engine.json", "../runners/inngest/engine.json"]) expect(checkEngine(JSON.parse(readFileSync(join(__dirname, f), "utf8")))).toEqual([]);
     expect(checkEngine({ schema: "alta.flow-engine/0.1", id: "x", title: { en: "X", fr: "X" }, adapter: "1", capabilities: { teleport: true }, hosts: ["moon"] }).length).toBeGreaterThan(5);
+  });
+});
+
+describe("the flows of the machine", () => {
+  const CLI = join(__dirname, "../server/flows/cli.mjs");
+  const FAKE_CLAUDE = join(__dirname, "fakes/flow-agent/claude");
+
+  it("adds, lists, replaces and removes a flow; resolves an id or a folder", async () => {
+    const home = mkdtempSync(join(tmpdir(), "alta-flows-lib-"));
+    process.env.ALTA_FLOWS_HOME = join(home, "flows");
+    const store = await import("../server/flows/store.mjs" as any);
+    // A copy of the example with a symbolic link and a dot file: neither is added.
+    const src = join(home, "src");
+    cpSync(EXAMPLE, src, { recursive: true });
+    symlinkSync("/etc/hosts", join(src, "briefs/hosts.md"));
+    writeFileSync(join(src, ".secret"), "x");
+    const added = store.addFlow(src);
+    expect(added).toMatchObject({ id: "translate-review", replaced: false });
+    expect(existsSync(join(home, "flows/flows/translate-review/briefs/hosts.md"))).toBe(false);
+    expect(existsSync(join(home, "flows/flows/translate-review/.secret"))).toBe(false);
+    expect(store.listLibrary().map((f: any) => [f.id, f.flow.version])).toEqual([["translate-review", "0.1.0"]]);
+    expect(store.addFlow(src).replaced).toBe(true);
+    expect(store.resolveFlowFolder("translate-review")).toBe(join(home, "flows/flows/translate-review"));
+    expect(store.resolveFlowFolder(EXAMPLE)).toBe(EXAMPLE);
+    expect(() => store.resolveFlowFolder("nothing-here")).toThrow(/neither a flow folder/);
+    // The approval is by sha256: approving the original approves the copy, which holds the same files.
+    store.approve(EXAMPLE);
+    expect(store.unapproved(added.dir, store.readFlowFolder(added.dir).flow)).toEqual([]);
+    // Ids that are words of the API's paths are refused.
+    const runs = join(home, "runs-flow");
+    mkdirSync(runs);
+    writeFileSync(join(runs, "flow.json"), JSON.stringify({ ...example(), id: "runs" }));
+    expect(() => store.addFlow(runs)).toThrow(/kept for the API/);
+    expect(store.removeFlow("translate-review")).toBe(true);
+    expect(store.removeFlow("translate-review")).toBe(false);
+    expect(store.listLibrary()).toEqual([]);
+  });
+
+  it("alta-flow add | list | start <id> --title | status | remove", () => {
+    const home = mkdtempSync(join(tmpdir(), "alta-flows-cli-"));
+    const env = { ...process.env, ALTA_FLOWS_HOME: join(home, "flows"), ALTA_USER_HOME: home, ALTA_FLOW_AGENTS: "claude", ALTA_FLOW_CLAUDE: FAKE_CLAUDE, INNGEST_BASE_URL: "http://127.0.0.1:9" };
+    const cli = (...a: string[]) => spawnSync(process.execPath, [CLI, ...a], { env, encoding: "utf8" });
+    expect(cli("list").stdout).toMatch(/no flow on this machine yet/);
+    const add = cli("add", EXAMPLE);
+    expect(add.status).toBe(0);
+    expect(add.stdout).toMatch(/^added translate-review 0\.1\.0/);
+    expect(add.stdout).toMatch(/alta-flow approve translate-review/);
+    expect(cli("list").stdout).toMatch(/translate-review\s+0\.1\.0\s+5 steps\s+scripts to approve/);
+    expect(cli("approve", "translate-review").status).toBe(0);
+    expect(cli("list").stdout).toMatch(/translate-review.*ready/);
+    const text = join(home, "text.md");
+    writeFileSync(text, "one two three\n");
+    const started = cli("start", "translate-review", `source=${text}`, "languages=en", "--title", "Fiche sécurité");
+    expect(started.status).toBe(0);
+    expect(started.stdout).toMatch(/"Fiche sécurité"  translate-review 0\.1\.0  asking/);
+    expect(cli("start", "translate-review", `source=${text}`, "languages=en", "--title", "x".repeat(81)).stderr).toMatch(/80/);
+    expect(cli("remove", "translate-review").stdout).toMatch(/removed translate-review/);
+    expect(cli("remove", "translate-review").status).toBe(1);
+    expect(cli("start", "translate-review", `source=${text}`, "languages=en").stderr).toMatch(/neither a flow folder/);
   });
 });

@@ -3,9 +3,12 @@
 // local engine (in this process: a run moves while a command runs, and stops at a person's step) or an Inngest server
 // (the run moves in the worker; the command only prepares the run and sends events).
 //
-//   alta-flow check <folder>                       the flow's rules, its warnings, and its scripts not yet approved
-//   alta-flow approve <folder>                     agree to run its scripts as they are now (sha256 kept)
-//   alta-flow start <folder> name=value... [name=a,b]   start a run; files are copied into the run
+//   alta-flow add <folder>                         add the flow to this machine (<state>/flows/<id>/; replaces the same id)
+//   alta-flow remove <id>                          take it off this machine (its runs stay)
+//   alta-flow list                                 the flows of this machine
+//   alta-flow check <folder | id>                  the flow's rules, its warnings, and its scripts not yet approved
+//   alta-flow approve <folder | id>                agree to run its scripts as they are now (sha256 kept)
+//   alta-flow start <folder | id> name=value... [name=a,b] [--title "<a few words>"]   start a run; files are copied into the run
 //   alta-flow status [run]                         the runs, or one run step by step
 //   alta-flow answer <run> <step> yes | no "<comment>"   a person's review
 //   alta-flow answer <run> <step> --files <path>...      a person gives files
@@ -15,11 +18,14 @@
 
 import { createLocalEngine, flowProblems } from "./local.mjs";
 import { F, R, answerProblem, keepAnswer } from "./execute.mjs";
-import { approve, listRuns, loadRun, newRunId, prepareRun, readFlowFolder, runDir, runFlow, saveRun, unapproved, writeAnswer } from "./store.mjs";
+import { addFlow, approve, listLibrary, listRuns, loadRun, newRunId, prepareRun, readFlowFolder, removeFlow, resolveFlowFolder, runDir, runFlow, saveEngineRef, saveRun, unapproved, writeAnswer } from "./store.mjs";
+import { sendEvent } from "./inngest.mjs";
 
 const args = process.argv.slice(2);
 const flagAt = args.indexOf("--engine");
 const engineName = flagAt >= 0 ? args.splice(flagAt, 2)[1] : (process.env.ALTA_FLOW_ENGINE ?? "local");
+const titleAt = args.indexOf("--title");
+const title = titleAt >= 0 ? args.splice(titleAt, 2)[1] : undefined;
 const [cmd, ...rest] = args;
 process.stdout.on("error", e => { if (e.code === "EPIPE") process.exit(0); throw e; });
 const out = s => process.stdout.write(s + "\n");
@@ -28,7 +34,7 @@ const fail = (s, code = 1) => { process.stderr.write(s + "\n"); process.exit(cod
 const MARK = { waiting: "○", running: "✱", asking: "?", done: "✓", skipped: "–", failed: "✗" };
 function show(run) {
   const { flow } = runFlow(run.id);
-  out(`${run.id}  ${flow.id} ${flow.version}  ${run.state}${run.error ? `: ${run.error}` : ""}`);
+  out(`${run.id}${run.title ? `  "${run.title}"` : ""}  ${flow.id} ${flow.version}  ${run.state}${run.error ? `: ${run.error}` : ""}`);
   const order = flow.steps.map(s => s.id);
   const keys = Object.keys(run.steps).sort((a, b) => order.indexOf(run.steps[a].step) - order.indexOf(run.steps[b].step) || a.localeCompare(b));
   for (const key of keys) {
@@ -41,11 +47,9 @@ function show(run) {
 }
 
 async function send(name, data) {
-  const base = process.env.INNGEST_BASE_URL ?? "http://127.0.0.1:8288";
-  const key = process.env.INNGEST_EVENT_KEY ?? "dev";
-  const r = await fetch(`${base}/e/${encodeURIComponent(key)}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name, data }) });
-  if (!r.ok) fail(`Inngest refused the event ${name}: ${r.status} ${await r.text()}`);
+  try { return await sendEvent(name, data); } catch (e) { fail(String(e.message)); }
 }
+const folderOf = arg => { try { return resolveFlowFolder(arg); } catch (e) { fail(String(e.message)); } };
 
 function parseInputs(flow, pairs) {
   const inputs = {};
@@ -68,8 +72,39 @@ function parseAnswerArgs(list) {
 
 const engine = createLocalEngine({ agents: process.env.ALTA_FLOW_AGENTS });
 switch (cmd) {
+  case "add": {
+    const folder = rest[0] ?? fail("add <folder>", 2);
+    let added;
+    try { added = addFlow(folder); } catch (e) { fail(String(e.message)); }
+    const { flow, files } = readFlowFolder(added.dir);
+    const p = F.checkFlow(flow, { files });
+    out(`${added.replaced ? "replaced" : "added"} ${flow.id} ${flow.version}  ${added.dir}`);
+    for (const x of p) out(`error    ${x}`);
+    const todo = p.length ? [] : unapproved(added.dir, flow);
+    if (todo.length) out(`approve  its scripts before it may start: alta-flow approve ${flow.id}`);
+    break;
+  }
+  case "remove": {
+    const id = rest[0] ?? fail("remove <id>", 2);
+    let gone;
+    try { gone = removeFlow(id); } catch (e) { fail(String(e.message)); }
+    if (!gone) fail(`${id}: not a flow of this machine (alta-flow list)`);
+    out(`removed ${id} (its runs stay)`);
+    break;
+  }
+  case "list": {
+    const all = listLibrary();
+    if (!all.length) out("no flow on this machine yet: alta-flow add <folder>");
+    for (const f of all) {
+      if (!f.flow) { out(`${f.id.padEnd(24)} unreadable: ${f.error}`); continue; }
+      const p = F.checkFlow(f.flow, { files: f.files });
+      const todo = p.length ? [] : unapproved(f.dir, f.flow);
+      out(`${f.id.padEnd(24)} ${String(f.flow.version).padEnd(8)} ${f.flow.steps?.length ?? 0} steps  ${p.length ? `${p.length} problem(s)` : todo.length ? "scripts to approve" : "ready"}`);
+    }
+    break;
+  }
   case "check": {
-    const folder = rest[0] ?? fail("check <folder>", 2);
+    const folder = folderOf(rest[0] ?? fail("check <folder | id>", 2));
     const { flow, files } = readFlowFolder(folder);
     const p = F.checkFlow(flow, { files });
     const w = F.flowWarnings(flow, { files });
@@ -81,14 +116,14 @@ switch (cmd) {
     process.exit(p.length ? 1 : 0);
   }
   case "approve": {
-    const folder = rest[0] ?? fail("approve <folder>", 2);
+    const folder = folderOf(rest[0] ?? fail("approve <folder | id>", 2));
     const a = approve(folder);
     for (const [path, sha] of Object.entries(a.scripts)) out(`approved ${path}  ${sha.slice(0, 12)}…`);
     if (!Object.keys(a.scripts).length) out("this flow runs no script");
     break;
   }
   case "start": {
-    const folder = rest[0] ?? fail("start <folder> name=value...", 2);
+    const folder = folderOf(rest[0] ?? fail("start <folder | id> name=value... [--title \"<a few words>\"]", 2));
     const { flow } = readFlowFolder(folder);
     const inputs = parseInputs(flow, rest.slice(1));
     if (engineName === "inngest") {
@@ -96,13 +131,16 @@ switch (cmd) {
       if (p.length) fail(p.join("\n"));
       const ip = R.checkInputs(flow, inputs);
       if (ip.length) fail(`inputs: ${ip.join("; ")}`);
+      const tp = R.titleProblem(title);
+      if (tp) fail(tp);
       const id = newRunId();
-      const run = saveRun({ ...R.startRun(flow, id, prepareRun(id, folder, flow, inputs), new Date().toISOString()), engine: "inngest" });
-      await send("alta/flow.start", { run: run.id, flow: flow.id });
+      const run = saveRun({ ...R.startRun(flow, id, prepareRun(id, folder, flow, inputs), new Date().toISOString(), { title }), engine: "inngest" });
+      const ids = await send("alta/flow.start", { run: run.id, flow: flow.id });
+      if (ids?.[0]) saveEngineRef(run.id, { engine: "inngest", event: ids[0] });
       show(run);
     } else {
       let run;
-      try { run = engine.start({ folder, inputs }); } catch (e) { fail(String(e.message)); }
+      try { run = engine.start({ folder, inputs, title }); } catch (e) { fail(String(e.message)); }
       await engine.idle(run.id);
       show(engine.get(run.id));
     }
@@ -148,6 +186,6 @@ switch (cmd) {
     break;
   }
   default:
-    out("alta-flow check | approve | start | status | answer | cancel | resume  (see the head of server/flows/cli.mjs)");
+    out("alta-flow add | remove | list | check | approve | start | status | answer | cancel | resume  (see the head of server/flows/cli.mjs)");
     process.exit(cmd ? 2 : 0);
 }

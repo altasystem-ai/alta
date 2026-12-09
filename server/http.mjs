@@ -1,6 +1,6 @@
 // HTTP of the game server, with the security model of Alta's onboarding server.py: exact Host, a random token sent
 // back as a header on every API call (local mode) or a header signed by the gateway on every request (hosted mode,
-// lib/mode.mjs), exact Origin and a JSON body for every POST, a bounded body, a strict CSP; the built client (dist/,
+// lib/mode.mjs), exact Origin for every POST and PUT and a JSON body for every POST, a bounded body, a strict CSP; the built client (dist/,
 // or the folder given with --ui) served as static files.
 
 import { randomBytes, timingSafeEqual } from "node:crypto";
@@ -60,9 +60,10 @@ export function handler(routes) {
       const url = new URL(req.url, `http://${req.headers.host}`);
       if (url.pathname.startsWith("/api/")) {
         if (!HOSTED && !tokenOk(req)) return send(res, 403, { error: "token" });
-        if (req.method === "POST") {
+        if (req.method === "POST" || req.method === "PUT") {
           if (!originOk(String(req.headers.origin ?? ""), req.headers.host)) return send(res, 403, { error: "origin" });
-          if (!String(req.headers["content-type"] ?? "").startsWith("application/json")) return send(res, 415, { error: "type" });
+          // A PUT carries a file as it is (a flow's upload): any type; it needs the token and a preflight anyway.
+          if (req.method === "POST" && !String(req.headers["content-type"] ?? "").startsWith("application/json")) return send(res, 415, { error: "type" });
         }
         for (const r of table) {
           if (r.method !== req.method) continue;

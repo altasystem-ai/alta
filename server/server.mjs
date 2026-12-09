@@ -3,7 +3,7 @@
 // token in the address (sent back as a header on every API call), exact Host and Origin checks, a whitelisted save
 // body, no secret ever sent to the browser. It only READS the system map; it writes nothing but the game's own save.
 //
-//   node server/server.mjs [--port 8790 | --port 0] [--packaged] [--map FILE] [--demo] [--open] [--allow-ask|install|setup|forge|pay|repair] [--hosted] [--ui DIR]
+//   node server/server.mjs [--port 8790 | --port 0] [--packaged] [--map FILE] [--demo] [--open] [--allow-ask|install|setup|forge|pay|repair|flows] [--hosted] [--ui DIR]
 //   node server/server.mjs --guard-once [--allow-repair]     one round of the guard loop (charts/guard.mjs), then exit
 //
 // --port 0: a free port picked by the system. --packaged: started by the Mac app (lib/args.mjs); the address goes to
@@ -28,6 +28,7 @@ import { assertSandbox } from "./lib/sandbox.mjs";
 import { ensureTarget, ensureWorld } from "./lib/target.mjs";
 import { TOKEN, handler } from "./http.mjs";
 import { routes } from "./routes/index.mjs";
+import { resumeFlows } from "./routes/flows.mjs";
 import { findControlUi } from "./game.mjs";
 import { ensureAltaOs } from "./lib/alta-os.mjs";
 import { setShell } from "./lib/sysdialog.mjs";
@@ -103,6 +104,8 @@ if (main && !GUARD) server.listen(PORT, BIND, () => {
   console.log(`World server on 127.0.0.1:${port} · ${DEMO ? "showing the demo world" : `your system map: ${MAP.replace(HOME, "~")}`}${!DEMO && !existsSync(MAP) ? " (not there yet: the demo world is shown)" : ""}`);
   if (!ipc) console.log(`Open: ${link}${HOSTED ? ` (hosted, on ${BIND}:${port}, behind the gateway)` : ""}`);
   findControlUi();
+  // The runs of flows a stopped server left on the local engine go on (never in demo).
+  resumeFlows();
   console.log(CAPS.ask ? "The game may send your words to your agents (--allow-ask)." : "The game does not send anything to your agents (start with --allow-ask to allow it).");
   const others = Object.entries(CAPS).filter(([k, v]) => v && k !== "ask").map(([k]) => k);
   if (others.length) console.log(`Also allowed: ${others.join(", ")} (mode ${MODE})`);
