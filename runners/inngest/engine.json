@@ -1,0 +1,9 @@
+{
+  "schema": "alta.flow-engine/0.1",
+  "id": "inngest",
+  "title": { "en": "Inngest", "fr": "Inngest" },
+  "adapter": "0.1.0",
+  "needs": { "program": "inngest-cli", "version": ">=1.53.0" },
+  "capabilities": { "durable": true, "wait.people": true, "sleep": true, "parallel": true, "cancel": true, "dashboard": true, "edit.visual": false },
+  "hosts": ["local", "server"]
+}

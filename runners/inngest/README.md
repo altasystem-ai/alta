@@ -1,0 +1,45 @@
+# Alta flows on Inngest
+
+Runs flows (`alta.flow/0.1`, [docs/standards/alta-flow-0.1.md](../../docs/standards/alta-flow-0.1.md)) on
+[Inngest](https://www.inngest.com): one durable function per flow. A run survives a restart of the worker or of the
+machine, waits days for a person without holding a process, and shows each step in Inngest's dashboard. The rules of
+the run are the same as the local engine's (`core/flows/run.ts`).
+
+## While building (one machine)
+
+```sh
+cd runners/inngest && npm install
+alta-flow approve ../../examples/flow/translate-review          # node ../../server/flows/cli.mjs approve …
+DO_NOT_TRACK=1 npx inngest-cli dev --no-discovery -u http://127.0.0.1:3939/api/inngest &
+INNGEST_DEV=1 ALTA_FLOW_AGENTS=claude node worker.mjs ../../examples/flow/translate-review &
+alta-flow start ../../examples/flow/translate-review source=texte.md languages=en,nl --engine inngest
+alta-flow status <run>
+alta-flow answer <run> approve@en no "trop formel"
+```
+
+The dashboard is at http://127.0.0.1:8288. `ALTA_FLOW_AGENTS` says how agent steps reach their agent: `runtime` (the
+bound runtime of Alta OS: OpenClaw, Hermes) or `claude` (Claude Code on this machine, `claude -p`).
+
+## On a server or a Mac mini
+
+`inngest start` keeps its state (SQLite by default) and needs keys:
+
+```sh
+export INNGEST_EVENT_KEY=$(openssl rand -hex 16) INNGEST_SIGNING_KEY=$(openssl rand -hex 32)
+DO_NOT_TRACK=1 npx inngest-cli start -u http://127.0.0.1:3939/api/inngest &
+INNGEST_BASE_URL=http://127.0.0.1:8288 node worker.mjs <flow folder>... &
+```
+
+The command line needs the same `INNGEST_BASE_URL` and `INNGEST_EVENT_KEY`. Both processes listen on 127.0.0.1 only;
+reach them from another machine through a private network (Tailscale), never an open port. Secrets of the services go
+in the worker's environment or in `~/.local/state/alta/flows/secrets.env` (0600). Keep both under launchd (macOS) or
+systemd so they start with the machine.
+
+## Files
+
+- `function.mjs`: a flow as an Inngest function; the handler maps the run's rules onto `step.run`, `step.sleep` and
+  `step.waitForEvent` (alta-flow §8.2).
+- `worker.mjs`: checks each flow (its scripts approved), then serves the functions on `127.0.0.1:3939/api/inngest`.
+
+Tested without Inngest by `tests/flows-inngest.test.ts` (a fake `step` with Inngest's replay), and by hand against
+`inngest-cli dev` 1.53 with the SDK 4.27.

@@ -1,0 +1,297 @@
+// The run of a flow (alta.run/0.1, docs/standards/alta-flow-0.1.md §6): the state of one piece of work going through
+// a flow, and the only rules that move it. Pure: no disk, no clock, no network. Every engine (the local engine of the
+// server, the Inngest runner, any other) keeps a Run, asks `ready()` what may start, calls `begin()`, does the step its
+// own way, and gives the outcome to `settle()`. Two engines that follow these functions run a flow the same way.
+
+import { ancestors, DEFAULT_ROUNDS, durationMs, type Flow, type FlowStep } from "./flow";
+
+export const RUN_SCHEMA = "alta.run/0.1";
+
+/** The state of one instance of a step (one per item when the step has `each`). */
+export type StepState = "waiting" | "running" | "asking" | "done" | "skipped" | "failed";
+/** The state of the whole run: `asking` while it waits only for people. */
+export type RunState = "running" | "asking" | "done" | "failed" | "cancelled";
+
+export interface RunComment { round: number; from: string; text: string; at: string }
+export interface StepRun {
+  step: string;
+  item?: string;
+  state: StepState;
+  /** 1 the first time; +1 each time a verdict sends the work back to this step. */
+  round: number;
+  /** Failed tries in this round (retry). */
+  tries: number;
+  /** How many times the instance began, whatever the round: an engine names each attempt by it (`<key>#<attempt>`). */
+  attempt: number;
+  /** What the steps that said no wrote, oldest first: the step reads them when it runs again. */
+  comments: RunComment[];
+  verdict?: "yes" | "no";
+  /** A short word from the step (its last line), shown to people. */
+  note?: string;
+  error?: string;
+  startedAt?: string;
+  endedAt?: string;
+}
+
+/** What a person gives at start: a path for a file, paths for files, the text, a choice id, choice ids. */
+export type InputValue = string | string[];
+
+export interface Run {
+  schema: typeof RUN_SCHEMA;
+  id: string;
+  flow: { id: string; version: string };
+  inputs: Record<string, InputValue>;
+  state: RunState;
+  /** The engine that moves it (`local`, `inngest`, ...): another engine never touches it. */
+  engine?: string;
+  steps: Record<string, StepRun>;
+  error?: string;
+  startedAt: string;
+  endedAt?: string;
+}
+
+/** What doing a step gave. A step with a verdict says yes or no; a no carries the comment sent back. A failure that
+ *  trying again cannot fix (a missing secret, a missing file of the flow) is `final`: no retry. */
+export type Outcome =
+  | { ok: true; verdict?: "yes" | "no"; comment?: string; note?: string; by?: string }
+  | { ok: false; error: string; final?: boolean };
+
+export const RUN_ID = /^[a-z0-9][a-z0-9-]{5,63}$/;
+export const keyOf = (step: string, item?: string) => (item === undefined ? step : `${step}@${item}`);
+const TERMINAL: readonly RunState[] = ["done", "failed", "cancelled"];
+const stepOf = (flow: Flow, id: string) => flow.steps.find(s => s.id === id)!;
+
+/** Problems of the inputs given to start a run (empty = it can start). */
+export function checkInputs(flow: Flow, inputs: Record<string, unknown>): string[] {
+  const p: string[] = [];
+  for (const k of Object.keys(inputs ?? {})) if (!flow.inputs[k]) p.push(`${k}: not an input of the flow`);
+  for (const [id, i] of Object.entries(flow.inputs)) {
+    const v = inputs?.[id];
+    const absent = v === undefined || v === "" || (Array.isArray(v) && !v.length);
+    if (absent) { if (i.required !== false) p.push(`${id}: required`); continue; }
+    const one = typeof v === "string", many = Array.isArray(v) && v.every(x => typeof x === "string" && x.length > 0);
+    const ids = new Set((i.choices ?? []).map(c => c.id));
+    switch (i.kind) {
+      case "file": case "text": if (!one) p.push(`${id}: a ${i.kind === "file" ? "path" : "text"}`); break;
+      case "files": if (!many) p.push(`${id}: a list of paths`); break;
+      case "choice": if (!one || !ids.has(v as string)) p.push(`${id}: one of ${[...ids].join(", ")}`); break;
+      case "choices": if (!many || (v as string[]).some(x => !ids.has(x)) || new Set(v as string[]).size !== (v as string[]).length) p.push(`${id}: some of ${[...ids].join(", ")}, each once`); break;
+    }
+    if ((i.kind === "file" || i.kind === "files") && i.accept && (one || many)) {
+      for (const f of one ? [v as string] : (v as string[])) {
+        const ext = /\.([A-Za-z0-9]{1,10})$/.exec(f)?.[1]?.toLowerCase();
+        if (!ext || !i.accept.includes(ext)) p.push(`${id}: ${f} is not one of ${i.accept.join(", ")}`);
+      }
+    }
+  }
+  return p;
+}
+
+/** The items a step runs for: one per chosen item when it has `each`, else one instance. */
+export function itemsOf(flow: Flow, run: Pick<Run, "inputs">, step: FlowStep): (string | undefined)[] {
+  if (!step.each) return [undefined];
+  const v = run.inputs[step.each];
+  return Array.isArray(v) ? v : [];
+}
+
+/** A new run: every instance waiting, or skipped when its `when` does not hold. */
+export function startRun(flow: Flow, id: string, inputs: Record<string, InputValue>, now: string): Run {
+  if (!RUN_ID.test(id)) throw new Error(`run id must match ${RUN_ID.source}`);
+  const problems = checkInputs(flow, inputs);
+  if (problems.length) throw new Error(`inputs: ${problems.join("; ")}`);
+  const run: Run = { schema: RUN_SCHEMA, id, flow: { id: flow.id, version: flow.version }, inputs, state: "running", steps: {}, startedAt: now };
+  for (const s of flow.steps) {
+    const given = s.when ? !isAbsent(inputs[s.when.input]) : true;
+    const skip = s.when ? (s.when.is === "given" ? !given : given) : false;
+    for (const item of itemsOf(flow, run, s)) {
+      run.steps[keyOf(s.id, item)] = { step: s.id, ...(item !== undefined ? { item } : {}), state: skip ? "skipped" : "waiting", round: 1, tries: 0, attempt: 0, comments: [] };
+    }
+  }
+  return withState(flow, run);
+}
+const isAbsent = (v: unknown) => v === undefined || v === "" || (Array.isArray(v) && !v.length);
+
+/** The instances an instance waits for: per item when both steps run per the same input; all of them for a join. */
+export function depsOf(flow: Flow, run: Run, key: string): string[] {
+  const r = run.steps[key];
+  const s = stepOf(flow, r.step);
+  const out: string[] = [];
+  for (const a of s.after ?? []) {
+    const d = stepOf(flow, a);
+    if (d.each && s.each === d.each) out.push(keyOf(a, r.item));
+    else for (const item of itemsOf(flow, run, d)) out.push(keyOf(a, item));
+  }
+  return out;
+}
+
+/** The instances that may start now, in the flow's order. */
+export function ready(flow: Flow, run: Run): string[] {
+  if (TERMINAL.includes(run.state)) return [];
+  return readyKeys(flow, run);
+}
+function readyKeys(flow: Flow, run: Run): string[] {
+  return Object.keys(run.steps).filter(k => run.steps[k].state === "waiting"
+    && depsOf(flow, run, k).every(d => run.steps[d]?.state === "done" || run.steps[d]?.state === "skipped"));
+}
+
+/** An instance starts: `running` for an agent or a script, `asking` for a person. */
+export function begin(flow: Flow, run: Run, key: string, now: string): Run {
+  const r = run.steps[key];
+  if (!r || r.state !== "waiting") throw new Error(`${key} is not waiting`);
+  const s = stepOf(flow, r.step);
+  return withState(flow, { ...run, steps: { ...run.steps, [key]: { ...r, state: s.by === "human" ? "asking" : "running", attempt: r.attempt + 1, startedAt: now, error: undefined } } });
+}
+
+/** How long to wait before the next try of a step that failed and may retry, in ms; null when it may not. */
+export function retryAfter(flow: Flow, run: Run, key: string): number | null {
+  const r = run.steps[key];
+  const s = stepOf(flow, r.step);
+  if (!s.retry || r.tries >= s.retry.times + 1) return null;
+  return durationMs(s.retry.wait) ?? 0;
+}
+
+/** Every step that comes after `id`, transitively. */
+export function descendants(flow: Flow, id: string): Set<string> {
+  const anc = ancestors(flow);
+  return new Set(flow.steps.filter(s => anc.get(s.id)?.has(id)).map(s => s.id));
+}
+
+/**
+ * The outcome of an instance. A failure is tried again while the step's `retry` allows, then fails the run. A no from a
+ * step with a verdict sends the work back: the step `back` (same item) runs again, one round more, with the comment;
+ * it and everything after it go back to waiting. After `max` rounds without a yes, the run fails. An outcome for an
+ * instance that is no longer running or asking (it was sent back meanwhile) is ignored.
+ */
+export function settle(flow: Flow, run: Run, key: string, outcome: Outcome, now: string): Run {
+  const r = run.steps[key];
+  if (!r || (r.state !== "running" && r.state !== "asking")) return run;
+  const s = stepOf(flow, r.step);
+  const steps = { ...run.steps };
+  if (!outcome.ok) {
+    const tries = r.tries + 1;
+    const again = !outcome.final && !!s.retry && tries <= s.retry.times;
+    steps[key] = { ...r, tries, error: String(outcome.error).slice(0, 500), state: again ? "waiting" : "failed", endedAt: now };
+    const next: Run = { ...run, steps };
+    if (!again) return withState(flow, { ...next, state: "failed", error: `${key}: ${steps[key].error}`, endedAt: now });
+    return withState(flow, next);
+  }
+  if (s.verdict && outcome.verdict === "no") {
+    const back = stepOf(flow, s.verdict.back);
+    const backKey = keyOf(back.id, back.each ? r.item : undefined);
+    const target = steps[backKey];
+    const max = s.verdict.max ?? DEFAULT_ROUNDS;
+    const comment: RunComment = { round: target.round, from: key, text: String(outcome.comment ?? "").slice(0, 4000) || "(no comment)", at: now };
+    if (target.round >= max) {
+      steps[key] = { ...r, state: "failed", verdict: "no", error: `${max} rounds without a yes`, endedAt: now };
+      return withState(flow, { ...run, steps, state: "failed", error: `${key}: ${max} rounds without a yes`, endedAt: now });
+    }
+    const again = new Set([back.id, ...descendants(flow, back.id)]);
+    for (const [k, x] of Object.entries(steps)) {
+      if (!again.has(x.step) || x.state === "skipped") continue;
+      if (r.item !== undefined && x.item !== undefined && x.item !== r.item && back.each) continue;
+      const reset: StepRun = { ...x, state: "waiting", tries: 0, verdict: undefined, note: undefined, error: undefined, startedAt: undefined, endedAt: undefined };
+      steps[k] = k === backKey ? { ...reset, round: x.round + 1, comments: [...x.comments, comment] } : reset;
+    }
+    return withState(flow, { ...run, steps });
+  }
+  steps[key] = { ...r, state: "done", tries: 0, endedAt: now, error: undefined,
+    ...(outcome.verdict ? { verdict: outcome.verdict } : {}), ...(outcome.note ? { note: String(outcome.note).slice(0, 300) } : {}) };
+  return withState(flow, { ...run, steps });
+}
+
+/** The person stops a run. */
+export function cancel(run: Run, now: string): Run {
+  if (TERMINAL.includes(run.state)) return run;
+  return { ...run, state: "cancelled", endedAt: now };
+}
+
+function withState(flow: Flow, run: Run): Run {
+  if (TERMINAL.includes(run.state)) return run;
+  const all = Object.values(run.steps);
+  if (all.some(x => x.state === "failed")) return { ...run, state: "failed" };
+  if (all.every(x => x.state === "done" || x.state === "skipped")) return { ...run, state: "done", endedAt: run.endedAt ?? lastEnd(all) };
+  const moving = all.some(x => x.state === "running") || readyKeys(flow, run).length > 0 || all.some(x => x.state === "waiting" && x.tries > 0);
+  return { ...run, state: !moving && all.some(x => x.state === "asking") ? "asking" : "running" };
+}
+const lastEnd = (all: StepRun[]) => all.map(x => x.endedAt ?? "").sort().pop() || undefined;
+
+// Where the work is kept, relative to the run's folder: `inputs/<name>/` for the files given at start (an engine copies
+// them there), `work/<name>/` for what a step writes, `work/<name>@<item>/` when the step runs per item.
+
+export interface StepIO {
+  /** Each name the step reads → a path (an input file or text, or the folder a step wrote), or one per item for a join. */
+  reads: Record<string, string | string[] | Record<string, string>>;
+  /** Each name the step writes → the folder it writes in, relative to the run's folder. */
+  writes: Record<string, string>;
+}
+
+/** What an instance reads and where it writes, relative to the run's folder (inputs are given as they are). */
+export function ioOf(flow: Flow, run: Run, key: string): StepIO {
+  const r = run.steps[key];
+  const s = stepOf(flow, r.step);
+  const writer = new Map<string, FlowStep>();
+  for (const x of flow.steps) for (const w of x.writes ?? []) writer.set(w, x);
+  const reads: StepIO["reads"] = {};
+  for (const name of s.reads ?? []) {
+    if (flow.inputs[name]) { if (!isAbsent(run.inputs[name])) reads[name] = run.inputs[name]; continue; }
+    const w = writer.get(name)!;
+    if (run.steps[keyOf(w.id, w.each && s.each === w.each ? r.item : undefined)]?.state === "skipped" && !w.each) continue;
+    if (w.each && s.each === w.each) reads[name] = `work/${name}@${r.item}`;
+    else if (w.each) reads[name] = Object.fromEntries(itemsOf(flow, run, w).filter(i => run.steps[keyOf(w.id, i)]?.state !== "skipped").map(i => [i!, `work/${name}@${i}`]));
+    else if (run.steps[w.id]?.state !== "skipped") reads[name] = `work/${name}`;
+  }
+  const writes: StepIO["writes"] = {};
+  for (const name of s.writes ?? []) writes[name] = s.each ? `work/${name}@${r.item}` : `work/${name}`;
+  return { reads, writes };
+}
+
+/** What a script gets on its standard input, as JSON (alta-flow §5.2). Paths are absolute under `dir`. */
+export function scriptInput(flow: Flow, run: Run, key: string, dir: string) {
+  const r = run.steps[key];
+  const io = ioOf(flow, run, key);
+  const abs = (x: string) => (x.startsWith("/") || /^[A-Za-z]:\\/.test(x) || !x.startsWith("work/") ? x : `${dir}/${x}`);
+  const deep = (v: string | string[] | Record<string, string>): unknown =>
+    typeof v === "string" ? abs(v) : Array.isArray(v) ? v.map(abs) : Object.fromEntries(Object.entries(v).map(([k, x]) => [k, abs(x)]));
+  return {
+    schema: "alta.flow-step/0.1",
+    run: run.id, flow: run.flow, step: r.step, ...(r.item !== undefined ? { item: r.item } : {}), round: r.round,
+    inputs: Object.fromEntries(Object.entries(run.inputs).filter(([k]) => flow.inputs[k].kind === "choice" || flow.inputs[k].kind === "choices" || flow.inputs[k].kind === "text")),
+    reads: Object.fromEntries(Object.entries(io.reads).map(([k, v]) => [k, deep(v)])),
+    writes: Object.fromEntries(Object.entries(io.writes).map(([k, v]) => [k, abs(v)])),
+    comments: r.comments,
+    dir,
+  };
+}
+
+/** The message an agent gets for an instance (alta-flow §5.1): its brief, then what it reads and writes, then the comments. */
+export function agentMessage(flow: Flow, run: Run, key: string, dir: string, brief: string): string {
+  const r = run.steps[key];
+  const s = stepOf(flow, r.step);
+  const io = scriptInput(flow, run, key, dir);
+  const lines = [brief.trim(), "", `---`, `Flow: ${flow.id} ${flow.version} · run ${run.id} · step ${r.step}${r.item ? ` (${r.item})` : ""} · round ${r.round}`];
+  const choices = Object.entries(io.inputs);
+  if (choices.length) lines.push("", "Choices of this run:", ...choices.map(([k, v]) => `- ${k}: ${Array.isArray(v) ? v.join(", ") : v}`));
+  if (Object.keys(io.reads).length) lines.push("", "Read:", ...Object.entries(io.reads).map(([k, v]) => `- ${k}: ${typeof v === "string" ? v : JSON.stringify(v)}`));
+  if (Object.keys(io.writes).length) lines.push("", "Write your results as files in these folders (create them):", ...Object.entries(io.writes).map(([k, v]) => `- ${k}: ${v}`));
+  if (r.comments.length) lines.push("", "This step is done again. What was said about the earlier rounds:", ...r.comments.map(c => `- round ${c.round}, ${c.from}: ${c.text}`));
+  lines.push("", s.verdict
+    ? 'End your answer with one line of JSON: {"verdict":"yes"} when the work is right, or {"verdict":"no","comment":"what to change"}.'
+    : 'End your answer with one line of JSON: {"note":"a few words on what you did"}.');
+  return lines.join("\n");
+}
+
+/** The outcome in the last line of an agent's answer or a script's output: `{"verdict":…,"comment":…,"note":…}`. */
+export function parseAnswer(text: string, wantsVerdict: boolean): Outcome {
+  const last = String(text ?? "").trim().split("\n").map(l => l.trim()).filter(Boolean).reverse();
+  for (const l of last.slice(0, 5)) {
+    const m = /\{.*\}\s*$/.exec(l.replace(/^```(json)?|```$/g, ""));
+    if (!m) continue;
+    try {
+      const j = JSON.parse(m[0]);
+      const verdict = j.verdict === "yes" || j.verdict === "no" ? j.verdict : undefined;
+      if (wantsVerdict && !verdict) return { ok: false, error: "the answer gives no verdict" };
+      return { ok: true, ...(verdict ? { verdict } : {}), ...(typeof j.comment === "string" ? { comment: j.comment } : {}), ...(typeof j.note === "string" ? { note: j.note } : {}) };
+    } catch { /* the next line */ }
+  }
+  return wantsVerdict ? { ok: false, error: "the answer gives no verdict" } : { ok: true };
+}

@@ -14,13 +14,14 @@ import { checkRepos } from "../../../core/charts/repos";
 import { checkSystem } from "../../../core/system/document";
 import { checkChart, chartWarnings, type Chart, type ChartFile } from "../../../core/charts/chart";
 import { checkMissionRequest, MISSION_AGENTS } from "../../../core/missions/missions";
+import { checkFlow, flowWarnings, type Flow } from "../../../core/flows/flow";
 import { EXECUTOR_IDS } from "../../../core/runs/executors";
 import { ENTITY_KINDS } from "../../../core/worldmodel/types";
 import { explain, type Problem } from "./explain";
 
 
 export type Kind =
-  | "game" | "quests" | "onboarding" | "cinematics" | "universe" | "universe-folder" | "chart" | "catalog" | "license" | "index" | "repos" | "system";
+  | "game" | "quests" | "onboarding" | "cinematics" | "universe" | "universe-folder" | "chart" | "catalog" | "license" | "index" | "repos" | "system" | "flow";
 
 /** `key`: the field that names the standard, `schema` unless said (`alta.system/1` says it in `format`). */
 export interface KindInfo { kind: Kind; schemas: string[]; title: string; guide: string; key?: "schema" | "format" }
@@ -38,6 +39,7 @@ export const KINDS: readonly KindInfo[] = [
   { kind: "index", schemas: ["alta.index/0.1"], title: "index of a charts repository (index.json)", guide: "docs/standards/alta-index-0.1.md" },
   { kind: "repos", schemas: ["alta.repos/0.1"], title: "the repositories a machine reads charts from (repos.json)", guide: "docs/standards/alta-index-0.1.md" },
   { kind: "system", schemas: ["alta.system/1"], key: "format", title: "the state of a machine (system.json)", guide: "docs/standards/alta-system-1.md" },
+  { kind: "flow", schemas: ["alta.flow/0.1"], title: "flow of work (flow.json of a flow folder)", guide: "docs/standards/alta-flow-0.1.md" },
 ];
 export const kindInfo = (k: Kind) => KINDS.find(x => x.kind === k)!;
 
@@ -67,6 +69,10 @@ export interface Env {
   /** Other charts known (same repository or catalog): cycles of requires, services owned twice; for a guide, the charts
    *  its `from` quests render (its selectors are checked against them). */
   charts?: readonly Pick<Chart, "id" | "requires" | "services">[];
+  /** A flow: the files of its folder (paths relative to it). Absent: briefs and scripts are not checked. */
+  flowFiles?: readonly string[];
+  /** A flow: the agents of its chart. Absent: the agents of its steps are not checked. */
+  flowAgents?: readonly string[];
   /** A shareable chart: the owner's private keyword list (read by the command line from their local file). */
   privacyKeywords?: readonly RegExp[];
 }
@@ -179,6 +185,12 @@ export function rawProblems(kind: Kind, doc: any, env: Env = {}): { problems: st
     case "repos": return { problems: checkRepos(doc), warnings };
     // The state of a machine, as the server writes it: its own check, the one the server runs before serving it.
     case "system": return { problems: checkSystem(doc), warnings };
+    case "flow": {
+      const fenv = { files: env.flowFiles, agents: env.flowAgents };
+      const problems = checkFlow(doc, fenv);
+      if (!problems.length) warnings.push(...flowWarnings(doc as Flow, fenv));
+      return { problems, warnings };
+    }
   }
 }
 

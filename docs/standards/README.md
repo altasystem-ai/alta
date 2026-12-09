@@ -19,6 +19,7 @@ new schema version, agreed by every lot that uses it.
 | [alta-index-0.1](alta-index-0.1.md) | `alta.index/0.1` (a chart repository's index), `alta.repos/0.1` (the repositories a machine reads) | `core/charts/index-format.ts`, `core/charts/repos.ts` |
 | [alta-attestation-0.1](alta-attestation-0.1.md) | `alta.attestation/0.1`: DSSE envelopes and in-toto statements that say who signed which files of a chart, the index signature, the computed risk level | `core/charts/attest.ts`, `core/charts/risk.ts`, `tools/cli/src/{attest,verify}.ts` |
 | [alta-system-1](alta-system-1.md) | `alta.system/1`: the state of a machine, per installed chart and per object, on two axes (sync and health), and what is left to do | `core/system/document.ts` |
+| [alta-flow-0.1](alta-flow-0.1.md) | `alta.flow/0.1`: a flow of work (steps done by agents, scripts and people, loops back, retries); `alta.run/0.1`: its runs and the rules every engine follows | `core/flows/flow.ts`, `core/flows/run.ts`, `server/flows/`, `runners/inngest/` |
 | [platform](platform.md) | `Support`, `Host`, `PerOS` | `core/platform/platform.ts` |
 | [resources](resources.md) | `Resources`: what a step, a choice or an executor needs of the machine | `core/platform/resources.ts`, `server/lib/mode.mjs` |
 | [missions](missions.md) | mission request and states | `core/missions/missions.ts` |

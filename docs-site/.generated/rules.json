@@ -1420,6 +1420,142 @@
   "summary": "A key the manifest does not have."
  },
  {
+  "id": "flow.schema",
+  "summary": "The file is not a flow of this version, or not an object."
+ },
+ {
+  "id": "flow.unknown-key",
+  "summary": "A key the flow, an input, a service, a step or a verdict does not have."
+ },
+ {
+  "id": "flow.id",
+  "summary": "The flow's id is not a short lower-case id."
+ },
+ {
+  "id": "flow.version",
+  "summary": "The version is not semver."
+ },
+ {
+  "id": "flow.texts",
+  "summary": "A title, summary, label or hint is not a text with English."
+ },
+ {
+  "id": "flow.chart",
+  "summary": "`chart` is not a chart id, or a step has an agent and the flow names no chart."
+ },
+ {
+  "id": "flow.no-template",
+  "summary": "The flow holds a template mark: two opening braces, a dollar sign before a brace, or an opening angle bracket and a percent sign."
+ },
+ {
+  "id": "flow.input",
+  "summary": "An input is malformed: its id, its kind, `required`."
+ },
+ {
+  "id": "flow.input-accept",
+  "summary": "`accept` is not a list of file extensions, or is on an input that is not a file."
+ },
+ {
+  "id": "flow.input-choices",
+  "summary": "A choice input has no choices, a choice has no unique id, or a non-choice input has choices."
+ },
+ {
+  "id": "flow.service",
+  "summary": "A service is malformed, or a step names a service the flow does not declare."
+ },
+ {
+  "id": "flow.service-hosts",
+  "summary": "A service's hosts are not plain host names."
+ },
+ {
+  "id": "flow.service-secret",
+  "summary": "A service's `secret` is not the name of an environment variable."
+ },
+ {
+  "id": "flow.step",
+  "summary": "`steps` is not a list of one step or more, or holds too many."
+ },
+ {
+  "id": "flow.step-id",
+  "summary": "A step has no id, or its id is used twice (by a step or an input)."
+ },
+ {
+  "id": "flow.step-by",
+  "summary": "A step's `by` is not agent, script or human, or a step has a field of another kind."
+ },
+ {
+  "id": "flow.agent",
+  "summary": "An agent step names no agent, an agent its chart does not have, or a human step names one."
+ },
+ {
+  "id": "flow.run",
+  "summary": "A script step does not run a file of the flow's folder ending in .mjs, .js, .py or .sh."
+ },
+ {
+  "id": "flow.ask",
+  "summary": "A human step does not say what it asks (review, files, text), or an agent step has `ask`."
+ },
+ {
+  "id": "flow.brief",
+  "summary": "An agent step has no brief, or the brief is not a .md file of the flow's folder."
+ },
+ {
+  "id": "flow.after",
+  "summary": "`after` names a step that does not exist."
+ },
+ {
+  "id": "flow.after-cycle",
+  "summary": "The steps' `after` make a cycle."
+ },
+ {
+  "id": "flow.each",
+  "summary": "`each` names an input that is not a choices input, or two steps read each other per different items."
+ },
+ {
+  "id": "flow.when",
+  "summary": "`when` is malformed, or names a required input (always given)."
+ },
+ {
+  "id": "flow.reads",
+  "summary": "A step reads a name no input or earlier step gives."
+ },
+ {
+  "id": "flow.writes",
+  "summary": "A name is written by two steps, is an input's name, or a person who gives files or text writes nothing."
+ },
+ {
+  "id": "flow.verdict",
+  "summary": "A verdict sends the work back to a step that does not come before it, or to a review; or a review has no verdict."
+ },
+ {
+  "id": "flow.retry",
+  "summary": "`retry` is malformed, or on a human step."
+ },
+ {
+  "id": "flow.needs",
+  "summary": "`needs` lists something that is not a runtime capability, or is on a step that is not an agent's."
+ },
+ {
+  "id": "flow.tools",
+  "summary": "`tools` lists something that is not an Alta tool."
+ },
+ {
+  "id": "flow.spends",
+  "summary": "`spends` is not none, model or service."
+ },
+ {
+  "id": "flow.timeout",
+  "summary": "A timeout is not a duration, or an agent or script step has none (a warning)."
+ },
+ {
+  "id": "flow.outputs",
+  "summary": "An output is written by no step, or the flow names no output (a warning)."
+ },
+ {
+  "id": "flow.approve",
+  "summary": "The flow runs scripts and its folder changed since the owner approved it."
+ },
+ {
   "id": "system.format",
   "summary": "A field of the state document has the wrong shape: `format`, a date, a list, a chart id, a version, a revision (an integer from 1; `observedRevision` left out when it equals `revision`), `pinned`, a text in English and French, a `message` (one line, 200 characters at most), `wanted` or `seen`, `lastRun`, `repairs`, `lastRepair` or an `outside` entry."
  },

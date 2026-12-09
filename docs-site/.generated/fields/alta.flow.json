@@ -1,0 +1,719 @@
+{
+ "schema": "alta.flow",
+ "title": "alta.flow/0.1: a flow of work (flow.json of a flow folder)",
+ "description": "",
+ "objects": [
+  {
+   "object": "resources",
+   "anchor": "resources",
+   "description": "What it needs of the machine, written like Kubernetes resources, any subset: `cpu` (cores), `memory` and `disk` (quantities such as `\"16Gi\"`), `gpu`, `arch`. Where the machine has less, the player reads what is missing.",
+   "fields": [
+    {
+     "name": "cpu",
+     "anchor": "resources-cpu",
+     "depth": 0,
+     "type": "number | string",
+     "required": false,
+     "description": "Cores: `4`, `\"4\"`, or `\"500m\"` for half a core.",
+     "bounds": "more than 0 to 1024"
+    },
+    {
+     "name": "memory",
+     "anchor": "resources-memory",
+     "depth": 0,
+     "type": "number | string",
+     "required": false,
+     "description": "Total memory, a quantity like Kubernetes: `\"16Gi\"`, `\"512Mi\"`, or decimal `\"16G\"`.",
+     "bounds": "more than 0"
+    },
+    {
+     "name": "disk",
+     "anchor": "resources-disk",
+     "depth": 0,
+     "type": "number | string",
+     "required": false,
+     "description": "Free space on the volume of the player's home, a quantity like `\"20Gi\"`.",
+     "bounds": "more than 0"
+    },
+    {
+     "name": "gpu",
+     "anchor": "resources-gpu",
+     "depth": 0,
+     "type": "true",
+     "required": false,
+     "description": "`true`: a GPU the models can use (Apple Silicon's unified memory counts)."
+    },
+    {
+     "name": "arch",
+     "anchor": "resources-arch",
+     "depth": 0,
+     "type": "enum[]",
+     "required": false,
+     "description": "The processor families it runs on: `arm64`, `x64`.",
+     "values": [
+      "arm64",
+      "x64"
+     ],
+     "bounds": "at least 1 items"
+    }
+   ]
+  },
+  {
+   "object": "support",
+   "anchor": "support",
+   "description": "Where this content can be played: the systems, whether it works in a hosted world, and what it needs from the machine. Absent: everywhere.",
+   "fields": [
+    {
+     "name": "platforms",
+     "anchor": "support-platforms",
+     "depth": 0,
+     "type": "object[]",
+     "required": true,
+     "description": "The systems it runs on, at least one.",
+     "bounds": "at least 1 items"
+    },
+    {
+     "name": "platforms.os",
+     "anchor": "support-platforms-os",
+     "depth": 1,
+     "type": "enum",
+     "required": true,
+     "description": "The system.",
+     "values": [
+      "macos",
+      "linux",
+      "windows"
+     ]
+    },
+    {
+     "name": "platforms.arch",
+     "anchor": "support-platforms-arch",
+     "depth": 1,
+     "type": "enum[]",
+     "required": false,
+     "description": "The processors it runs on (`arm64`, `x64`). Absent: all of them.",
+     "values": [
+      "arm64",
+      "x64"
+     ],
+     "bounds": "at least 1 items"
+    },
+    {
+     "name": "platforms.min",
+     "anchor": "support-platforms-min",
+     "depth": 1,
+     "type": "string",
+     "required": false,
+     "description": "The oldest version of the system it needs, e.g. `14` or `13.5`.",
+     "bounds": "matches `^\\d+(\\.\\d+){0,3}$`"
+    },
+    {
+     "name": "hosted",
+     "anchor": "support-hosted",
+     "depth": 0,
+     "type": "enum",
+     "required": false,
+     "description": "Whether it works in a hosted world: `ok` (needs `linux` in the platforms), `limited` (needs a note for linux) or `no`. Absent: `ok` when linux is listed and nothing is needed, else `no`.",
+     "values": [
+      "ok",
+      "limited",
+      "no"
+     ]
+    },
+    {
+     "name": "needs",
+     "anchor": "support-needs",
+     "depth": 0,
+     "type": "enum[]",
+     "required": false,
+     "description": "What it needs from the machine: `gui`, `audio`, `gpu`, `keychain`, `sudo`, `terminal`, `local-device`. A hosted world never has `gui`, `audio`, `keychain` or `local-device`.",
+     "values": [
+      "gui",
+      "audio",
+      "gpu",
+      "keychain",
+      "sudo",
+      "terminal",
+      "local-device"
+     ]
+    },
+    {
+     "name": "notes",
+     "anchor": "support-notes",
+     "depth": 0,
+     "type": "map of text",
+     "required": false,
+     "description": "A short note for the player, per system (only for the systems it supports), e.g. what is limited there."
+    }
+   ]
+  },
+  {
+   "object": "flow",
+   "anchor": "flow",
+   "description": "",
+   "fields": [
+    {
+     "name": "$comment",
+     "anchor": "flow-comment",
+     "depth": 0,
+     "type": "string",
+     "required": false,
+     "description": "A note for the people who read the file; ignored."
+    },
+    {
+     "name": "schema",
+     "anchor": "flow-schema",
+     "depth": 0,
+     "type": "\"alta.flow/0.1\"",
+     "required": true,
+     "description": "The standard: `alta.flow/0.1`."
+    },
+    {
+     "name": "id",
+     "anchor": "flow-id",
+     "depth": 0,
+     "type": "string",
+     "required": true,
+     "description": "The flow's id: lower-case letters, digits and dashes, starting with a letter. The folder's name, usually.",
+     "bounds": "matches `^[a-z][a-z0-9-]{1,40}$`"
+    },
+    {
+     "name": "version",
+     "anchor": "flow-version",
+     "depth": 0,
+     "type": "string",
+     "required": true,
+     "description": "The flow's version, semver. A run keeps the version it started with.",
+     "bounds": "matches `^\\d+\\.\\d+\\.\\d+([-+][0-9a-zA-Z.-]+)?$`"
+    },
+    {
+     "name": "title",
+     "anchor": "flow-title",
+     "depth": 0,
+     "type": "map of string",
+     "required": true,
+     "description": "The flow's title, as people read it in the list of runs."
+    },
+    {
+     "name": "title.en",
+     "anchor": "flow-title-en",
+     "depth": 1,
+     "type": "string",
+     "required": true,
+     "description": "The title in English (required); add `fr` and other languages.",
+     "bounds": "matches `\\S`"
+    },
+    {
+     "name": "summary",
+     "anchor": "flow-summary",
+     "depth": 0,
+     "type": "map of string",
+     "required": false,
+     "description": "What the flow does, in one sentence."
+    },
+    {
+     "name": "summary.en",
+     "anchor": "flow-summary-en",
+     "depth": 1,
+     "type": "string",
+     "required": true,
+     "description": "The summary in English.",
+     "bounds": "matches `\\S`"
+    },
+    {
+     "name": "chart",
+     "anchor": "flow-chart",
+     "depth": 0,
+     "type": "string",
+     "required": false,
+     "description": "The chart whose agents do the agent steps.",
+     "bounds": "matches `^[a-z][a-z0-9-]{1,40}$`"
+    },
+    {
+     "name": "inputs",
+     "anchor": "flow-inputs",
+     "depth": 0,
+     "type": "map of object",
+     "required": true,
+     "description": "What a person gives to start a run, by name: files, a text, a choice, choices."
+    },
+    {
+     "name": "inputs.<id>.$comment",
+     "anchor": "flow-inputs-comment",
+     "depth": 1,
+     "type": "string",
+     "required": false,
+     "description": "A note; ignored."
+    },
+    {
+     "name": "inputs.<id>.kind",
+     "anchor": "flow-inputs-kind",
+     "depth": 1,
+     "type": "enum",
+     "required": true,
+     "description": "`file`, `files`, `text`, `choice` or `choices`.",
+     "values": [
+      "file",
+      "files",
+      "text",
+      "choice",
+      "choices"
+     ]
+    },
+    {
+     "name": "inputs.<id>.label",
+     "anchor": "flow-inputs-label",
+     "depth": 1,
+     "type": "map of string",
+     "required": true,
+     "description": "What the input is, as people read it."
+    },
+    {
+     "name": "inputs.<id>.label.en",
+     "anchor": "flow-inputs-label-en",
+     "depth": 2,
+     "type": "string",
+     "required": true,
+     "description": "The label in English.",
+     "bounds": "matches `\\S`"
+    },
+    {
+     "name": "inputs.<id>.hint",
+     "anchor": "flow-inputs-hint",
+     "depth": 1,
+     "type": "map of string",
+     "required": false,
+     "description": "A short help under the field."
+    },
+    {
+     "name": "inputs.<id>.hint.en",
+     "anchor": "flow-inputs-hint-en",
+     "depth": 2,
+     "type": "string",
+     "required": true,
+     "description": "The hint in English.",
+     "bounds": "matches `\\S`"
+    },
+    {
+     "name": "inputs.<id>.required",
+     "anchor": "flow-inputs-required",
+     "depth": 1,
+     "type": "boolean",
+     "required": false,
+     "description": "Default true. An input left out is absent, for a step's `when`."
+    },
+    {
+     "name": "inputs.<id>.accept",
+     "anchor": "flow-inputs-accept",
+     "depth": 1,
+     "type": "string[]",
+     "required": false,
+     "description": "For a file: the extensions accepted, lower case, without the dot.",
+     "bounds": "at least 1 items"
+    },
+    {
+     "name": "inputs.<id>.choices",
+     "anchor": "flow-inputs-choices",
+     "depth": 1,
+     "type": "object[]",
+     "required": false,
+     "description": "For a choice or choices input: the closed list.",
+     "bounds": "at least 1 items"
+    },
+    {
+     "name": "inputs.<id>.choices.id",
+     "anchor": "flow-inputs-choices-id",
+     "depth": 2,
+     "type": "string",
+     "required": true,
+     "description": "The choice's id; with `each`, the item a step runs for (`translate@en`).",
+     "bounds": "matches `^[a-z][a-z0-9-]{0,31}$`"
+    },
+    {
+     "name": "inputs.<id>.choices.label",
+     "anchor": "flow-inputs-choices-label",
+     "depth": 2,
+     "type": "map of string",
+     "required": true,
+     "description": "The choice as people read it."
+    },
+    {
+     "name": "inputs.<id>.choices.label.en",
+     "anchor": "flow-inputs-choices-label-en",
+     "depth": 3,
+     "type": "string",
+     "required": true,
+     "description": "The label in English.",
+     "bounds": "matches `\\S`"
+    },
+    {
+     "name": "services",
+     "anchor": "flow-services",
+     "depth": 0,
+     "type": "object[]",
+     "required": false,
+     "description": "The online services the steps call: what leaves the machine and the secret each needs."
+    },
+    {
+     "name": "services.$comment",
+     "anchor": "flow-services-comment",
+     "depth": 1,
+     "type": "string",
+     "required": false,
+     "description": "A note; ignored."
+    },
+    {
+     "name": "services.id",
+     "anchor": "flow-services-id",
+     "depth": 1,
+     "type": "string",
+     "required": true,
+     "description": "The service's id, named by a step's `service`.",
+     "bounds": "matches `^[a-z][a-z0-9-]{0,31}$`"
+    },
+    {
+     "name": "services.title",
+     "anchor": "flow-services-title",
+     "depth": 1,
+     "type": "map of string",
+     "required": true,
+     "description": "The service's name, as people read it."
+    },
+    {
+     "name": "services.title.en",
+     "anchor": "flow-services-title-en",
+     "depth": 2,
+     "type": "string",
+     "required": true,
+     "description": "The name in English.",
+     "bounds": "matches `\\S`"
+    },
+    {
+     "name": "services.hosts",
+     "anchor": "flow-services-hosts",
+     "depth": 1,
+     "type": "string[]",
+     "required": true,
+     "description": "The host names it talks to: no scheme, port or path.",
+     "bounds": "at least 1 items"
+    },
+    {
+     "name": "services.data",
+     "anchor": "flow-services-data",
+     "depth": 1,
+     "type": "enum[]",
+     "required": true,
+     "description": "What leaves the machine: `prompts`, `files`, `messages`, `media`.",
+     "values": [
+      "prompts",
+      "files",
+      "messages",
+      "media"
+     ]
+    },
+    {
+     "name": "services.secret",
+     "anchor": "flow-services-secret",
+     "depth": 1,
+     "type": "string",
+     "required": false,
+     "description": "The NAME of the environment variable the step gets its secret in (`AVATAR_API_KEY`); the value is never in the flow.",
+     "bounds": "matches `^[A-Z][A-Z0-9_]{1,63}$`"
+    },
+    {
+     "name": "services.spends",
+     "anchor": "flow-services-spends",
+     "depth": 1,
+     "type": "enum",
+     "required": false,
+     "description": "What a call may cost: `none`, `model` or `service`.",
+     "values": [
+      "none",
+      "model",
+      "service"
+     ]
+    },
+    {
+     "name": "steps",
+     "anchor": "flow-steps",
+     "depth": 0,
+     "type": "object[]",
+     "required": true,
+     "description": "The steps, 1 to 64. Their order in the list is only the order people read them in: `after` and `reads` decide when a step starts.",
+     "bounds": "1 to 64 items"
+    },
+    {
+     "name": "steps.$comment",
+     "anchor": "flow-steps-comment",
+     "depth": 1,
+     "type": "string",
+     "required": false,
+     "description": "A note; ignored."
+    },
+    {
+     "name": "steps.id",
+     "anchor": "flow-steps-id",
+     "depth": 1,
+     "type": "string",
+     "required": true,
+     "description": "The step's id, unique, never an input's name. An instance of a step with `each` is `<id>@<item>`.",
+     "bounds": "matches `^[a-z][a-z0-9-]{0,31}$`"
+    },
+    {
+     "name": "steps.title",
+     "anchor": "flow-steps-title",
+     "depth": 1,
+     "type": "map of string",
+     "required": true,
+     "description": "The step's title, as people read it."
+    },
+    {
+     "name": "steps.title.en",
+     "anchor": "flow-steps-title-en",
+     "depth": 2,
+     "type": "string",
+     "required": true,
+     "description": "The title in English.",
+     "bounds": "matches `\\S`"
+    },
+    {
+     "name": "steps.by",
+     "anchor": "flow-steps-by",
+     "depth": 1,
+     "type": "enum",
+     "required": true,
+     "description": "Who does it: `agent` (an agent of the chart, with a mind), `script` (a program of the folder) or `human`.",
+     "values": [
+      "agent",
+      "script",
+      "human"
+     ]
+    },
+    {
+     "name": "steps.agent",
+     "anchor": "flow-steps-agent",
+     "depth": 1,
+     "type": "string",
+     "required": false,
+     "description": "An agent step: the agent of the flow's chart that does it.",
+     "bounds": "matches `^[a-z][a-z0-9-]{0,31}$`"
+    },
+    {
+     "name": "steps.run",
+     "anchor": "flow-steps-run",
+     "depth": 1,
+     "type": "string",
+     "required": false,
+     "description": "A script step: its program, a file of the flow's folder (`.mjs`, `.js`, `.py`, `.sh`).",
+     "bounds": "matches `^[a-z0-9][a-z0-9._/-]{0,120}\\.(mjs|js|py|sh)$`"
+    },
+    {
+     "name": "steps.service",
+     "anchor": "flow-steps-service",
+     "depth": 1,
+     "type": "string",
+     "required": false,
+     "description": "The online service the step calls, an id of `services`: the step gets its secret.",
+     "bounds": "matches `^[a-z][a-z0-9-]{0,31}$`"
+    },
+    {
+     "name": "steps.retry",
+     "anchor": "flow-steps-retry",
+     "depth": 1,
+     "type": "object",
+     "required": false,
+     "description": "An agent or script step: how many times a failure is tried again, and how long to wait between."
+    },
+    {
+     "name": "steps.retry.times",
+     "anchor": "flow-steps-retry-times",
+     "depth": 2,
+     "type": "integer",
+     "required": true,
+     "description": "0 to 5 more tries.",
+     "bounds": "0 to 5"
+    },
+    {
+     "name": "steps.retry.wait",
+     "anchor": "flow-steps-retry-wait",
+     "depth": 2,
+     "type": "string",
+     "required": false,
+     "description": "The wait between two tries: `30s`, `5m`.",
+     "bounds": "matches `^([1-9][0-9]{0,3})(s|m|h|d)$`"
+    },
+    {
+     "name": "steps.ask",
+     "anchor": "flow-steps-ask",
+     "depth": 1,
+     "type": "enum",
+     "required": false,
+     "description": "A human step: `review` (yes, or no with a comment), `files` or `text`.",
+     "values": [
+      "review",
+      "files",
+      "text"
+     ]
+    },
+    {
+     "name": "steps.brief",
+     "anchor": "flow-steps-brief",
+     "depth": 1,
+     "type": "string",
+     "required": false,
+     "description": "The instructions, a Markdown file of the folder: given to the agent, or shown to the person.",
+     "bounds": "matches `^[a-z0-9][a-z0-9._/-]{0,120}\\.md$`"
+    },
+    {
+     "name": "steps.after",
+     "anchor": "flow-steps-after",
+     "depth": 1,
+     "type": "string[]",
+     "required": false,
+     "description": "The steps that must be done (or skipped) before this one starts."
+    },
+    {
+     "name": "steps.each",
+     "anchor": "flow-steps-each",
+     "depth": 1,
+     "type": "string",
+     "required": false,
+     "description": "A choices input: the step runs once per chosen item.",
+     "bounds": "matches `^[a-z][a-z0-9-]{0,31}$`"
+    },
+    {
+     "name": "steps.when",
+     "anchor": "flow-steps-when",
+     "depth": 1,
+     "type": "object",
+     "required": false,
+     "description": "The step exists only when an optional input was given, or only when it was left out."
+    },
+    {
+     "name": "steps.when.input",
+     "anchor": "flow-steps-when-input",
+     "depth": 2,
+     "type": "string",
+     "required": true,
+     "description": "The input, with `required: false`.",
+     "bounds": "matches `^[a-z][a-z0-9-]{0,31}$`"
+    },
+    {
+     "name": "steps.when.is",
+     "anchor": "flow-steps-when-is",
+     "depth": 2,
+     "type": "enum",
+     "required": true,
+     "description": "`given` or `absent`.",
+     "values": [
+      "given",
+      "absent"
+     ]
+    },
+    {
+     "name": "steps.reads",
+     "anchor": "flow-steps-reads",
+     "depth": 1,
+     "type": "string[]",
+     "required": false,
+     "description": "What the step reads: inputs, or names written by a step before it."
+    },
+    {
+     "name": "steps.writes",
+     "anchor": "flow-steps-writes",
+     "depth": 1,
+     "type": "string[]",
+     "required": false,
+     "description": "What the step writes: one folder per name (per item with `each`); each name is written by one step only."
+    },
+    {
+     "name": "steps.verdict",
+     "anchor": "flow-steps-verdict",
+     "depth": 1,
+     "type": "object",
+     "required": false,
+     "description": "The step says yes or no; a no sends the work back to `back` with the comment."
+    },
+    {
+     "name": "steps.verdict.back",
+     "anchor": "flow-steps-verdict-back",
+     "depth": 2,
+     "type": "string",
+     "required": true,
+     "description": "The earlier step that runs again on a no (the same item); it and every step after it run again.",
+     "bounds": "matches `^[a-z][a-z0-9-]{0,31}$`"
+    },
+    {
+     "name": "steps.verdict.max",
+     "anchor": "flow-steps-verdict-max",
+     "depth": 2,
+     "type": "integer",
+     "required": false,
+     "description": "At most this many rounds without a yes, then the run fails. Default 3.",
+     "bounds": "1 to 10"
+    },
+    {
+     "name": "steps.needs",
+     "anchor": "flow-steps-needs",
+     "depth": 1,
+     "type": "enum[]",
+     "required": false,
+     "description": "An agent step: the runtime capabilities it needs (alta-runtime §2.1).",
+     "values": [
+      "agent.persistent",
+      "agent.files",
+      "skills",
+      "schedule",
+      "channel",
+      "browser",
+      "mcp",
+      "multi-agent",
+      "permissions.tools",
+      "exec.allowlist",
+      "mind.choice",
+      "mind.local",
+      "transcription"
+     ]
+    },
+    {
+     "name": "steps.tools",
+     "anchor": "flow-steps-tools",
+     "depth": 1,
+     "type": "string[]",
+     "required": false,
+     "description": "An agent step: the Alta tools the agent must be allowed (alta-runtime §6)."
+    },
+    {
+     "name": "steps.spends",
+     "anchor": "flow-steps-spends",
+     "depth": 1,
+     "type": "enum",
+     "required": false,
+     "description": "What the step may cost: `none`, `model` or `service`.",
+     "values": [
+      "none",
+      "model",
+      "service"
+     ]
+    },
+    {
+     "name": "steps.timeout",
+     "anchor": "flow-steps-timeout",
+     "depth": 1,
+     "type": "string",
+     "required": false,
+     "description": "How long the step may take: `90s`, `30m`, `2h`, `7d`. Default 1h for an agent or a script.",
+     "bounds": "matches `^([1-9][0-9]{0,3})(s|m|h|d)$`"
+    },
+    {
+     "name": "outputs",
+     "anchor": "flow-outputs",
+     "depth": 0,
+     "type": "string[]",
+     "required": false,
+     "description": "What the run delivers: names written by steps."
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,74 @@
+{
+  "$comment": "From a script or a video to a course in several languages: ten stages, each a step done by a script, an agent or a person, linked by what they read and write, with retries and loops back. The scripts are stubs that write placeholders: replace each one with the real work (Rise, SCORM, the avatar and film services).",
+  "schema": "alta.flow/0.1",
+  "id": "course-localization",
+  "version": "0.1.0",
+  "title": { "en": "Localize a video course", "fr": "Localiser un cours vidéo" },
+  "summary": { "en": "Script or video in, one video and one SCORM package per language out, checked by agents and approved by people.", "fr": "Un script ou une vidéo en entrée, une vidéo et un paquet SCORM par langue en sortie, vérifiés par des agents et validés par des personnes." },
+  "chart": "course-localization-team",
+  "inputs": {
+    "languages": { "kind": "choices", "label": { "en": "Target languages", "fr": "Langues cibles" }, "choices": [
+      { "id": "en", "label": { "en": "English", "fr": "Anglais" } },
+      { "id": "de", "label": { "en": "German", "fr": "Allemand" } },
+      { "id": "nl-nl", "label": { "en": "Dutch (Netherlands)", "fr": "Néerlandais (Pays-Bas)" } },
+      { "id": "nl-be", "label": { "en": "Flemish", "fr": "Flamand" } },
+      { "id": "es", "label": { "en": "Spanish", "fr": "Espagnol" } }
+    ] },
+    "profiles": { "kind": "file", "required": false, "accept": ["json"], "label": { "en": "Language profiles (avatar, voice, address, imposed words)", "fr": "Profils de langue (avatar, voix, tu ou vous, mots imposés)" } },
+    "script": { "kind": "file", "required": false, "accept": ["md", "txt", "docx", "srt", "vtt"], "label": { "en": "Script with timecodes", "fr": "Script avec timecodes" } },
+    "video": { "kind": "file", "accept": ["mp4", "mov"], "label": { "en": "Source video", "fr": "Vidéo d'origine" } },
+    "scorm": { "kind": "file", "accept": ["zip"], "label": { "en": "Course exported from Rise (SCORM)", "fr": "Cours exporté de Rise (SCORM)" } }
+  },
+  "services": [
+    { "id": "avatar", "title": { "en": "Avatar video service", "fr": "Service de vidéo d'avatar" }, "hosts": ["api.avatar.example"], "data": ["prompts", "media"], "secret": "AVATAR_API_KEY", "spends": "service" },
+    { "id": "films", "title": { "en": "Film excerpt library", "fr": "Bibliothèque d'extraits de films" }, "hosts": ["api.films.example"], "data": ["prompts"], "secret": "FILMS_API_KEY", "spends": "service" }
+  ],
+  "steps": [
+    { "id": "profile", "title": { "en": "1. Avatar and language", "fr": "1. Avatar et langue" }, "by": "human", "ask": "text", "each": "languages",
+      "when": { "input": "profiles", "is": "absent" }, "brief": "briefs/profile.md", "writes": ["profile"], "timeout": "7d" },
+
+    { "id": "transcribe", "title": { "en": "2. Transcribe the source video", "fr": "2. Transcrire la vidéo d'origine" }, "by": "script", "run": "scripts/transcribe.mjs",
+      "when": { "input": "script", "is": "absent" }, "reads": ["video"], "writes": ["transcript"], "timeout": "2h" },
+
+    { "id": "translate-a", "title": { "en": "3. Translate (model A)", "fr": "3. Traduire (modèle A)" }, "by": "agent", "agent": "translator-a", "brief": "briefs/translate.md",
+      "each": "languages", "after": ["profile", "transcribe"], "reads": ["script", "transcript", "profile", "profiles"], "writes": ["draft-a"],
+      "tools": ["fs.read", "fs.write"], "spends": "model", "timeout": "30m", "retry": { "times": 2, "wait": "1m" } },
+    { "id": "translate-b", "title": { "en": "3. Translate (model B)", "fr": "3. Traduire (modèle B)" }, "by": "agent", "agent": "translator-b", "brief": "briefs/translate.md",
+      "each": "languages", "after": ["profile", "transcribe"], "reads": ["script", "transcript", "profile", "profiles"], "writes": ["draft-b"],
+      "tools": ["fs.read", "fs.write"], "spends": "model", "timeout": "30m", "retry": { "times": 2, "wait": "1m" } },
+    { "id": "translate-c", "title": { "en": "3. Translate (model C)", "fr": "3. Traduire (modèle C)" }, "by": "agent", "agent": "translator-c", "brief": "briefs/translate.md",
+      "each": "languages", "after": ["profile", "transcribe"], "reads": ["script", "transcript", "profile", "profiles"], "writes": ["draft-c"],
+      "tools": ["fs.read", "fs.write"], "spends": "model", "timeout": "30m", "retry": { "times": 2, "wait": "1m" } },
+    { "id": "pick", "title": { "en": "3. Keep the best translation", "fr": "3. Garder la meilleure traduction" }, "by": "agent", "agent": "editor", "brief": "briefs/pick.md",
+      "each": "languages", "after": ["translate-a", "translate-b", "translate-c"], "reads": ["draft-a", "draft-b", "draft-c", "profile", "profiles"], "writes": ["text"],
+      "tools": ["fs.read", "fs.write"], "spends": "model", "timeout": "30m" },
+    { "id": "text-review", "title": { "en": "3. Approve the texts", "fr": "3. Valider les textes" }, "by": "human", "ask": "review", "each": "languages",
+      "after": ["pick"], "reads": ["text"], "verdict": { "back": "pick", "max": 5 }, "timeout": "7d" },
+
+    { "id": "motion", "title": { "en": "4. Read gestures and motion design", "fr": "4. Extraire gestes et effets" }, "by": "agent", "agent": "motion-reader", "brief": "briefs/motion.md",
+      "reads": ["video"], "writes": ["motion"], "needs": ["agent.files"], "tools": ["fs.read", "fs.write", "media.see", "shell.run"], "spends": "model", "timeout": "1h" },
+
+    { "id": "avatar", "title": { "en": "5. Generate the avatar with its voice", "fr": "5. Générer l'avatar avec la voix" }, "by": "script", "run": "scripts/avatar.mjs", "service": "avatar",
+      "each": "languages", "after": ["text-review"], "reads": ["text", "profile", "profiles"], "writes": ["avatar-video"], "spends": "service", "timeout": "1h", "retry": { "times": 3, "wait": "5m" } },
+    { "id": "excerpts", "title": { "en": "6. Fetch the film excerpts", "fr": "6. Récupérer les extraits de films" }, "by": "script", "run": "scripts/excerpts.mjs", "service": "films",
+      "each": "languages", "after": ["transcribe"], "reads": ["script", "transcript"], "writes": ["clips"], "spends": "service", "timeout": "1h", "retry": { "times": 3, "wait": "5m" } },
+    { "id": "course", "title": { "en": "7. Translate the written course", "fr": "7. Traduire les cours écrits" }, "by": "script", "run": "scripts/course.mjs",
+      "each": "languages", "after": ["text-review"], "reads": ["scorm", "text", "profile", "profiles"], "writes": ["course-text"], "timeout": "1h" },
+
+    { "id": "edit", "title": { "en": "8. Edit the video", "fr": "8. Monter la vidéo" }, "by": "script", "run": "scripts/edit.mjs",
+      "each": "languages", "after": ["avatar", "excerpts", "motion"], "reads": ["avatar-video", "clips", "motion"], "writes": ["video-out"], "timeout": "2h" },
+
+    { "id": "check-language", "title": { "en": "9. Check the language", "fr": "9. Contrôler la langue" }, "by": "agent", "agent": "language-checker", "brief": "briefs/check-language.md",
+      "each": "languages", "after": ["edit", "course"], "reads": ["text", "course-text", "profile", "profiles"], "verdict": { "back": "pick", "max": 3 },
+      "tools": ["fs.read"], "spends": "model", "timeout": "30m" },
+    { "id": "check-video", "title": { "en": "9. Check the video", "fr": "9. Contrôler la vidéo" }, "by": "agent", "agent": "video-checker", "brief": "briefs/check-video.md",
+      "each": "languages", "after": ["check-language"], "reads": ["video-out", "motion"], "verdict": { "back": "edit", "max": 3 },
+      "tools": ["fs.read", "media.see", "shell.run"], "spends": "model", "timeout": "30m" },
+
+    { "id": "client-review", "title": { "en": "10. Client approval", "fr": "10. Validation de la cliente" }, "by": "human", "ask": "review", "each": "languages",
+      "after": ["check-video"], "reads": ["video-out", "course-text"], "verdict": { "back": "edit", "max": 5 }, "timeout": "14d" },
+    { "id": "package", "title": { "en": "10. One SCORM package per language", "fr": "10. Un SCORM par langue" }, "by": "script", "run": "scripts/package.mjs",
+      "each": "languages", "after": ["client-review"], "reads": ["scorm", "course-text", "video-out"], "writes": ["delivery"], "timeout": "30m" }
+  ],
+  "outputs": ["delivery"]
+}

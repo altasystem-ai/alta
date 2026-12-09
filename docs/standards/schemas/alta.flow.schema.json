@@ -1,0 +1,656 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "alta.flow.schema.json",
+  "title": "alta.flow/0.1: a flow of work (flow.json of a flow folder)",
+  "type": "object",
+  "properties": {
+    "$comment": {
+      "type": "string",
+      "description": "A note for the people who read the file; ignored."
+    },
+    "schema": {
+      "const": "alta.flow/0.1",
+      "description": "The standard: `alta.flow/0.1`."
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]{1,40}$",
+      "description": "The flow's id: lower-case letters, digits and dashes, starting with a letter. The folder's name, usually."
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+([-+][0-9a-zA-Z.-]+)?$",
+      "description": "The flow's version, semver. A run keeps the version it started with."
+    },
+    "title": {
+      "type": "object",
+      "properties": {
+        "en": {
+          "type": "string",
+          "pattern": "\\S",
+          "description": "The title in English (required); add `fr` and other languages."
+        }
+      },
+      "required": [
+        "en"
+      ],
+      "additionalProperties": {
+        "type": "string"
+      },
+      "description": "The flow's title, as people read it in the list of runs."
+    },
+    "summary": {
+      "type": "object",
+      "properties": {
+        "en": {
+          "type": "string",
+          "pattern": "\\S",
+          "description": "The summary in English."
+        }
+      },
+      "required": [
+        "en"
+      ],
+      "additionalProperties": {
+        "type": "string"
+      },
+      "description": "What the flow does, in one sentence."
+    },
+    "chart": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]{1,40}$",
+      "description": "The chart whose agents do the agent steps."
+    },
+    "inputs": {
+      "type": "object",
+      "propertyNames": {
+        "pattern": "^[a-z][a-z0-9-]{0,31}$"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "$comment": {
+            "type": "string",
+            "description": "A note; ignored."
+          },
+          "kind": {
+            "enum": [
+              "file",
+              "files",
+              "text",
+              "choice",
+              "choices"
+            ],
+            "description": "`file`, `files`, `text`, `choice` or `choices`."
+          },
+          "label": {
+            "type": "object",
+            "properties": {
+              "en": {
+                "type": "string",
+                "pattern": "\\S",
+                "description": "The label in English."
+              }
+            },
+            "required": [
+              "en"
+            ],
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "What the input is, as people read it."
+          },
+          "hint": {
+            "type": "object",
+            "properties": {
+              "en": {
+                "type": "string",
+                "pattern": "\\S",
+                "description": "The hint in English."
+              }
+            },
+            "required": [
+              "en"
+            ],
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "A short help under the field."
+          },
+          "required": {
+            "type": "boolean",
+            "description": "Default true. An input left out is absent, for a step's `when`."
+          },
+          "accept": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z0-9]{1,10}$"
+            },
+            "minItems": 1,
+            "description": "For a file: the extensions accepted, lower case, without the dot."
+          },
+          "choices": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9-]{0,31}$",
+                  "description": "The choice's id; with `each`, the item a step runs for (`translate@en`)."
+                },
+                "label": {
+                  "type": "object",
+                  "properties": {
+                    "en": {
+                      "type": "string",
+                      "pattern": "\\S",
+                      "description": "The label in English."
+                    }
+                  },
+                  "required": [
+                    "en"
+                  ],
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "description": "The choice as people read it."
+                }
+              },
+              "required": [
+                "id",
+                "label"
+              ],
+              "additionalProperties": false
+            },
+            "minItems": 1,
+            "description": "For a choice or choices input: the closed list."
+          }
+        },
+        "required": [
+          "kind",
+          "label"
+        ],
+        "additionalProperties": false
+      },
+      "description": "What a person gives to start a run, by name: files, a text, a choice, choices."
+    },
+    "services": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "$comment": {
+            "type": "string",
+            "description": "A note; ignored."
+          },
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]{0,31}$",
+            "description": "The service's id, named by a step's `service`."
+          },
+          "title": {
+            "type": "object",
+            "properties": {
+              "en": {
+                "type": "string",
+                "pattern": "\\S",
+                "description": "The name in English."
+              }
+            },
+            "required": [
+              "en"
+            ],
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "The service's name, as people read it."
+          },
+          "hosts": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z0-9.-]+\\.[a-z]{2,63}$"
+            },
+            "minItems": 1,
+            "description": "The host names it talks to: no scheme, port or path."
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "prompts",
+                "files",
+                "messages",
+                "media"
+              ]
+            },
+            "description": "What leaves the machine: `prompts`, `files`, `messages`, `media`."
+          },
+          "secret": {
+            "type": "string",
+            "pattern": "^[A-Z][A-Z0-9_]{1,63}$",
+            "description": "The NAME of the environment variable the step gets its secret in (`AVATAR_API_KEY`); the value is never in the flow."
+          },
+          "spends": {
+            "enum": [
+              "none",
+              "model",
+              "service"
+            ],
+            "description": "What a call may cost: `none`, `model` or `service`."
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "hosts",
+          "data"
+        ],
+        "additionalProperties": false
+      },
+      "description": "The online services the steps call: what leaves the machine and the secret each needs."
+    },
+    "steps": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "$comment": {
+            "type": "string",
+            "description": "A note; ignored."
+          },
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]{0,31}$",
+            "description": "The step's id, unique, never an input's name. An instance of a step with `each` is `<id>@<item>`."
+          },
+          "title": {
+            "type": "object",
+            "properties": {
+              "en": {
+                "type": "string",
+                "pattern": "\\S",
+                "description": "The title in English."
+              }
+            },
+            "required": [
+              "en"
+            ],
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "The step's title, as people read it."
+          },
+          "by": {
+            "enum": [
+              "agent",
+              "script",
+              "human"
+            ],
+            "description": "Who does it: `agent` (an agent of the chart, with a mind), `script` (a program of the folder) or `human`."
+          },
+          "agent": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]{0,31}$",
+            "description": "An agent step: the agent of the flow's chart that does it."
+          },
+          "run": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9._/-]{0,120}\\.(mjs|js|py|sh)$",
+            "description": "A script step: its program, a file of the flow's folder (`.mjs`, `.js`, `.py`, `.sh`)."
+          },
+          "service": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]{0,31}$",
+            "description": "The online service the step calls, an id of `services`: the step gets its secret."
+          },
+          "retry": {
+            "type": "object",
+            "properties": {
+              "times": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 5,
+                "description": "0 to 5 more tries."
+              },
+              "wait": {
+                "type": "string",
+                "pattern": "^([1-9][0-9]{0,3})(s|m|h|d)$",
+                "description": "The wait between two tries: `30s`, `5m`."
+              }
+            },
+            "required": [
+              "times"
+            ],
+            "additionalProperties": false,
+            "description": "An agent or script step: how many times a failure is tried again, and how long to wait between."
+          },
+          "ask": {
+            "enum": [
+              "review",
+              "files",
+              "text"
+            ],
+            "description": "A human step: `review` (yes, or no with a comment), `files` or `text`."
+          },
+          "brief": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9._/-]{0,120}\\.md$",
+            "description": "The instructions, a Markdown file of the folder: given to the agent, or shown to the person."
+          },
+          "after": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9-]{0,31}$"
+            },
+            "description": "The steps that must be done (or skipped) before this one starts."
+          },
+          "each": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]{0,31}$",
+            "description": "A choices input: the step runs once per chosen item."
+          },
+          "when": {
+            "type": "object",
+            "properties": {
+              "input": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9-]{0,31}$",
+                "description": "The input, with `required: false`."
+              },
+              "is": {
+                "enum": [
+                  "given",
+                  "absent"
+                ],
+                "description": "`given` or `absent`."
+              }
+            },
+            "required": [
+              "input",
+              "is"
+            ],
+            "additionalProperties": false,
+            "description": "The step exists only when an optional input was given, or only when it was left out."
+          },
+          "reads": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9-]{0,31}$"
+            },
+            "description": "What the step reads: inputs, or names written by a step before it."
+          },
+          "writes": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9-]{0,31}$"
+            },
+            "description": "What the step writes: one folder per name (per item with `each`); each name is written by one step only."
+          },
+          "verdict": {
+            "type": "object",
+            "properties": {
+              "back": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9-]{0,31}$",
+                "description": "The earlier step that runs again on a no (the same item); it and every step after it run again."
+              },
+              "max": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 10,
+                "description": "At most this many rounds without a yes, then the run fails. Default 3."
+              }
+            },
+            "required": [
+              "back"
+            ],
+            "additionalProperties": false,
+            "description": "The step says yes or no; a no sends the work back to `back` with the comment."
+          },
+          "needs": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "agent.persistent",
+                "agent.files",
+                "skills",
+                "schedule",
+                "channel",
+                "browser",
+                "mcp",
+                "multi-agent",
+                "permissions.tools",
+                "exec.allowlist",
+                "mind.choice",
+                "mind.local",
+                "transcription"
+              ]
+            },
+            "description": "An agent step: the runtime capabilities it needs (alta-runtime §2.1)."
+          },
+          "tools": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "An agent step: the Alta tools the agent must be allowed (alta-runtime §6)."
+          },
+          "spends": {
+            "enum": [
+              "none",
+              "model",
+              "service"
+            ],
+            "description": "What the step may cost: `none`, `model` or `service`."
+          },
+          "timeout": {
+            "type": "string",
+            "pattern": "^([1-9][0-9]{0,3})(s|m|h|d)$",
+            "description": "How long the step may take: `90s`, `30m`, `2h`, `7d`. Default 1h for an agent or a script."
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "by"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1,
+      "maxItems": 64,
+      "description": "The steps, 1 to 64. Their order in the list is only the order people read them in: `after` and `reads` decide when a step starts."
+    },
+    "outputs": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9-]{0,31}$"
+      },
+      "description": "What the run delivers: names written by steps."
+    }
+  },
+  "required": [
+    "schema",
+    "id",
+    "version",
+    "title",
+    "inputs",
+    "steps"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "text": {
+      "description": "A text in each language: `{ \"en\": \"…\", \"fr\": \"…\" }`. Write both languages.",
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "textRequired": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      },
+      "minProperties": 1,
+      "description": "A text in each language, at least one: `{ \"en\": \"…\", \"fr\": \"…\" }`."
+    },
+    "os": {
+      "enum": [
+        "macos",
+        "linux",
+        "windows"
+      ],
+      "description": "A system: `macos`, `linux` or `windows`."
+    },
+    "resources": {
+      "type": "object",
+      "properties": {
+        "cpu": {
+          "anyOf": [
+            {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 1024
+            },
+            {
+              "type": "string",
+              "pattern": "^\\d+(\\.\\d+)?m?$"
+            }
+          ],
+          "description": "Cores: `4`, `\"4\"`, or `\"500m\"` for half a core."
+        },
+        "memory": {
+          "anyOf": [
+            {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            {
+              "type": "string",
+              "pattern": "^\\d+(\\.\\d+)?(Ki|Mi|Gi|Ti|Pi|k|K|M|G|T|P)?$"
+            }
+          ],
+          "description": "Total memory, a quantity like Kubernetes: `\"16Gi\"`, `\"512Mi\"`, or decimal `\"16G\"`."
+        },
+        "disk": {
+          "anyOf": [
+            {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            {
+              "type": "string",
+              "pattern": "^\\d+(\\.\\d+)?(Ki|Mi|Gi|Ti|Pi|k|K|M|G|T|P)?$"
+            }
+          ],
+          "description": "Free space on the volume of the player's home, a quantity like `\"20Gi\"`."
+        },
+        "gpu": {
+          "const": true,
+          "description": "`true`: a GPU the models can use (Apple Silicon's unified memory counts)."
+        },
+        "arch": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "arm64",
+              "x64"
+            ]
+          },
+          "minItems": 1,
+          "description": "The processor families it runs on: `arm64`, `x64`."
+        }
+      },
+      "additionalProperties": false,
+      "minProperties": 1,
+      "description": "What it needs of the machine, written like Kubernetes resources, any subset: `cpu` (cores), `memory` and `disk` (quantities such as `\"16Gi\"`), `gpu`, `arch`. Where the machine has less, the player reads what is missing."
+    },
+    "support": {
+      "type": "object",
+      "properties": {
+        "platforms": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "os": {
+                "$ref": "#/$defs/os",
+                "description": "The system."
+              },
+              "arch": {
+                "type": "array",
+                "items": {
+                  "enum": [
+                    "arm64",
+                    "x64"
+                  ]
+                },
+                "minItems": 1,
+                "description": "The processors it runs on (`arm64`, `x64`). Absent: all of them."
+              },
+              "min": {
+                "type": "string",
+                "pattern": "^\\d+(\\.\\d+){0,3}$",
+                "description": "The oldest version of the system it needs, e.g. `14` or `13.5`.",
+                "examples": [
+                  "14"
+                ]
+              }
+            },
+            "required": [
+              "os"
+            ]
+          },
+          "minItems": 1,
+          "description": "The systems it runs on, at least one."
+        },
+        "hosted": {
+          "enum": [
+            "ok",
+            "limited",
+            "no"
+          ],
+          "description": "Whether it works in a hosted world: `ok` (needs `linux` in the platforms), `limited` (needs a note for linux) or `no`. Absent: `ok` when linux is listed and nothing is needed, else `no`."
+        },
+        "needs": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "gui",
+              "audio",
+              "gpu",
+              "keychain",
+              "sudo",
+              "terminal",
+              "local-device"
+            ]
+          },
+          "description": "What it needs from the machine: `gui`, `audio`, `gpu`, `keychain`, `sudo`, `terminal`, `local-device`. A hosted world never has `gui`, `audio`, `keychain` or `local-device`."
+        },
+        "notes": {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "#/$defs/os"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/text"
+          },
+          "description": "A short note for the player, per system (only for the systems it supports), e.g. what is limited there."
+        }
+      },
+      "required": [
+        "platforms"
+      ],
+      "description": "Where this content can be played: the systems, whether it works in a hosted world, and what it needs from the machine. Absent: everywhere."
+    }
+  }
+}

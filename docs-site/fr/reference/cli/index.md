@@ -52,3 +52,4 @@ type: "index"
 | index | `alta.index/0.1` | `alta.index/0.1` |
 | repos | `alta.repos/0.1` | `alta.repos/0.1` |
 | system | `alta.system/1` | `alta.system/1` |
+| flow | `alta.flow/0.1` | `alta.flow/0.1` |

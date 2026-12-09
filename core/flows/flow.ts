@@ -1,0 +1,371 @@
+// alta.flow/0.1: a flow of work (docs/standards/alta-flow-0.1.md). A flow says how one piece of work (a course, a
+// video, a report) goes from its inputs to its outputs: the steps, who does each one (an agent of a chart, or a
+// person), what each step reads and writes, where a person or a checking agent says yes or no, and where a "no" sends
+// the work back. It names no runtime and no engine: the agents run on the runtime their chart is bound to
+// (alta-runtime-0.1), and the flow runs on any engine that follows the run rules of core/flows/run.ts (the local
+// engine of the server, Inngest, ...). A flow is data: nothing in it is run as code, there is no templating.
+
+import { RUNTIME_CAPABILITIES } from "../runtimes/runtime";
+import { isAltaTool } from "../runtimes/tools";
+import { isVersion } from "../charts/semver";
+
+export const FLOW_SCHEMA = "alta.flow/0.1";
+
+export type FlowText = { en: string; fr?: string; [lang: string]: string | undefined };
+
+/** What a person gives to start a run (closed). */
+export const INPUT_KINDS = ["file", "files", "text", "choice", "choices"] as const;
+export type InputKind = (typeof INPUT_KINDS)[number];
+
+export interface FlowChoice { id: string; label: FlowText }
+export interface FlowInput {
+  kind: InputKind;
+  label: FlowText;
+  hint?: FlowText;
+  /** Default true. An input left out is "absent" for a step's `when`. */
+  required?: boolean;
+  /** file, files: the file extensions accepted, lower case, without the dot. */
+  accept?: string[];
+  /** choice, choices: the closed list. */
+  choices?: FlowChoice[];
+}
+
+/** Who does a step (closed): an agent of the chart (it thinks with a mind: the LLM steps), a script of the flow's
+ *  folder (code, and the calls to online services), or a person. */
+export const STEP_BY = ["agent", "script", "human"] as const;
+export type StepBy = (typeof STEP_BY)[number];
+/** What a person is asked at a human step (closed). */
+export const STEP_ASKS = ["review", "files", "text"] as const;
+export type StepAsk = (typeof STEP_ASKS)[number];
+/** How a script is started (closed), from the extension of its file: `.mjs`/`.js` node, `.py` python3, `.sh` sh. */
+export const SCRIPT_RUNNERS: Record<string, string> = { mjs: "node", js: "node", py: "python3", sh: "sh" };
+/** What a step may cost (closed): nothing, a model call, a paid online service. */
+export const STEP_SPENDS = ["none", "model", "service"] as const;
+export type StepSpends = (typeof STEP_SPENDS)[number];
+
+export interface FlowStep {
+  id: string;
+  title: FlowText;
+  by: StepBy;
+  /** by agent: the id of an agent of the flow's chart. */
+  agent?: string;
+  /** by script: the program, a file of the flow's folder (`scripts/<name>.mjs|.js|.py|.sh`). */
+  run?: string;
+  /** by script or agent: the online service it calls, an id of the flow's `services`. */
+  service?: string;
+  /** by script or agent: how many times a failed run is tried again before the step fails, and how long to wait between. */
+  retry?: { times: number; wait?: string };
+  /** by human: what the person is asked. */
+  ask?: StepAsk;
+  /** The instructions, a Markdown file of the flow's folder (`briefs/<step>.md`), given to the agent or shown to the person. */
+  brief?: string;
+  /** Steps that must be done (or skipped) first. */
+  after?: string[];
+  /** One instance of the step per item chosen in this input (kind `choices`): one per language, say. */
+  each?: string;
+  /** The step exists only when this input was given, or only when it was left out. */
+  when?: { input: string; is: "given" | "absent" };
+  /** Names of what the step reads: inputs, or what an earlier step writes. */
+  reads?: string[];
+  /** Names of what the step writes; each name is written by one step only. */
+  writes?: string[];
+  /** The step says yes or no. On no, the step `back` runs again with the comment, then everything after it; at most `max` rounds (default 3). */
+  verdict?: { back: string; max?: number };
+  /** by agent: what the runtime must offer (alta-runtime §2.1). */
+  needs?: string[];
+  /** by agent: the Alta tools the agent must be allowed for this step (alta-runtime §6). */
+  tools?: string[];
+  spends?: StepSpends;
+  /** How long the step may take before it fails (agent) or reminds (human): `30m`, `2h`, `7d`. */
+  timeout?: string;
+}
+
+/** An online service a step calls: what leaves the machine, and the secret it needs (read from the owner's store). */
+export interface FlowService {
+  id: string;
+  title: FlowText;
+  /** The hosts it talks to (no scheme, no path). */
+  hosts: string[];
+  /** What leaves the machine (closed, alta-chart §8): `prompts`, `files`, `messages`, `media`. */
+  data: string[];
+  /** The name of the secret the step gets in its environment (`HEYGEN_API_KEY`); never written in the flow. */
+  secret?: string;
+  spends?: StepSpends;
+}
+
+export interface Flow {
+  schema: typeof FLOW_SCHEMA;
+  id: string;
+  version: string;
+  title: FlowText;
+  summary?: FlowText;
+  /** The chart whose agents do the agent steps. */
+  chart?: string;
+  inputs: Record<string, FlowInput>;
+  services?: FlowService[];
+  steps: FlowStep[];
+  /** What the run delivers: names written by steps. */
+  outputs?: string[];
+}
+
+export const FLOW_ID = /^[a-z][a-z0-9-]{1,40}$/;
+export const NAME = /^[a-z][a-z0-9-]{0,31}$/;
+export const DURATION = /^([1-9][0-9]{0,3})(s|m|h|d)$/;
+export const BRIEF = /^[a-z0-9][a-z0-9._/-]{0,120}\.md$/;
+export const MAX_ROUNDS = 10;
+export const DEFAULT_ROUNDS = 3;
+export const MAX_STEPS = 64;
+export const MAX_RETRIES = 5;
+export const SERVICE_DATA = ["prompts", "files", "messages", "media"] as const;
+export const SCRIPT = /^[a-z0-9][a-z0-9._/-]{0,120}\.(mjs|js|py|sh)$/;
+const HOST = /^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/;
+const SECRET = /^[A-Z][A-Z0-9_]{1,63}$/;
+const SERVICE_KEYS = new Set(["$comment", "id", "title", "hosts", "data", "secret", "spends"]);
+
+const FLOW_KEYS = new Set(["$comment", "schema", "id", "version", "title", "summary", "chart", "inputs", "services", "steps", "outputs"]);
+const INPUT_KEYS = new Set(["$comment", "kind", "label", "hint", "required", "accept", "choices"]);
+const STEP_KEYS = new Set(["$comment", "id", "title", "by", "agent", "run", "service", "retry", "ask", "brief", "after", "each", "when", "reads", "writes", "verdict", "needs", "tools", "spends", "timeout"]);
+
+/** Milliseconds of a duration (`30m`, `2h`, `7d`), or null. */
+export function durationMs(d: unknown): number | null {
+  const m = typeof d === "string" ? DURATION.exec(d) : null;
+  if (!m) return null;
+  return Number(m[1]) * ({ s: 1000, m: 60_000, h: 3_600_000, d: 86_400_000 } as const)[m[2] as "s" | "m" | "h" | "d"];
+}
+
+const isText = (t: unknown): t is FlowText =>
+  !!t && typeof t === "object" && !Array.isArray(t) && typeof (t as FlowText).en === "string" && (t as FlowText).en.trim().length > 0
+  && Object.values(t as object).every(v => typeof v === "string");
+
+const strings = (x: unknown): x is string[] => Array.isArray(x) && x.every(s => typeof s === "string");
+
+/** Everything the steps of a flow depend on, transitively: `ancestors(flow).get(id)` holds every step before `id`. */
+export function ancestors(flow: Pick<Flow, "steps">): Map<string, Set<string>> {
+  const byId = new Map(flow.steps.map(s => [s.id, s]));
+  const memo = new Map<string, Set<string>>();
+  const visit = (id: string, path: Set<string>): Set<string> => {
+    const done = memo.get(id);
+    if (done) return done;
+    const out = new Set<string>();
+    if (path.has(id)) return out;
+    path.add(id);
+    for (const a of byId.get(id)?.after ?? []) {
+      if (!byId.has(a)) continue;
+      out.add(a);
+      for (const x of visit(a, path)) out.add(x);
+    }
+    path.delete(id);
+    memo.set(id, out);
+    return out;
+  };
+  for (const s of flow.steps) visit(s.id, new Set());
+  return memo;
+}
+
+function cycle(flow: Pick<Flow, "steps">): string[] | null {
+  const byId = new Map(flow.steps.map(s => [s.id, s]));
+  const state = new Map<string, 1 | 2>();
+  const stack: string[] = [];
+  const dfs = (id: string): string[] | null => {
+    state.set(id, 1); stack.push(id);
+    for (const a of byId.get(id)?.after ?? []) {
+      if (!byId.has(a)) continue;
+      if (state.get(a) === 1) return [...stack.slice(stack.indexOf(a)), a];
+      if (!state.has(a)) { const c = dfs(a); if (c) return c; }
+    }
+    stack.pop(); state.set(id, 2);
+    return null;
+  };
+  for (const s of flow.steps) if (!state.has(s.id)) { const c = dfs(s.id); if (c) return c; }
+  return null;
+}
+
+export interface FlowEnv {
+  /** The agents of the flow's chart, by id. Absent: agent ids are not checked (a warning). */
+  agents?: readonly string[];
+  /** The files of the flow's folder (paths relative to it). Absent: briefs are not checked. */
+  files?: readonly string[];
+}
+
+/** Problems of a flow (empty = valid). Each message ends with its rule id in brackets. */
+export function checkFlow(f: unknown, env: FlowEnv = {}): string[] {
+  const p: string[] = [];
+  const flow = f as Flow;
+  if (!flow || typeof flow !== "object" || Array.isArray(flow)) return ["the flow must be an object (flow.schema)"];
+  if (flow.schema !== FLOW_SCHEMA) p.push(`schema must be ${FLOW_SCHEMA} (flow.schema)`);
+  for (const k of Object.keys(flow)) if (!FLOW_KEYS.has(k)) p.push(`${k}: unknown key (flow.unknown-key)`);
+  if (typeof flow.id !== "string" || !FLOW_ID.test(flow.id)) p.push(`id must match ${FLOW_ID.source} (flow.id)`);
+  if (!isVersion(flow.version)) p.push("version must be a semver MAJOR.MINOR.PATCH (flow.version)");
+  if (!isText(flow.title)) p.push("title must be a text with en (flow.texts)");
+  if (flow.summary !== undefined && !isText(flow.summary)) p.push("summary must be a text with en (flow.texts)");
+  if (flow.chart !== undefined && (typeof flow.chart !== "string" || !/^[a-z][a-z0-9-]{1,40}$/.test(flow.chart))) p.push("chart must be a chart id (flow.chart)");
+  if (JSON.stringify(flow).match(/\{\{|\$\{|<%/)) p.push("no template marks ({{, ${, <%) in a flow (flow.no-template)");
+
+  // Inputs.
+  const inputs = flow.inputs && typeof flow.inputs === "object" && !Array.isArray(flow.inputs) ? flow.inputs : null;
+  if (!inputs) p.push("inputs must be an object (flow.input)");
+  const inputIds = new Set(Object.keys(inputs ?? {}));
+  for (const [id, i] of Object.entries(inputs ?? {})) {
+    const at = `inputs.${id}`;
+    if (!NAME.test(id)) p.push(`${at}: id must match ${NAME.source} (flow.input)`);
+    if (!i || typeof i !== "object") { p.push(`${at}: must be an object (flow.input)`); continue; }
+    for (const k of Object.keys(i)) if (!INPUT_KEYS.has(k)) p.push(`${at}.${k}: unknown key (flow.unknown-key)`);
+    if (!(INPUT_KINDS as readonly string[]).includes(i.kind)) p.push(`${at}: kind must be one of ${INPUT_KINDS.join(", ")} (flow.input)`);
+    if (!isText(i.label)) p.push(`${at}: label must be a text with en (flow.texts)`);
+    if (i.hint !== undefined && !isText(i.hint)) p.push(`${at}: hint must be a text with en (flow.texts)`);
+    if (i.required !== undefined && typeof i.required !== "boolean") p.push(`${at}: required must be true or false (flow.input)`);
+    const isFile = i.kind === "file" || i.kind === "files", isChoice = i.kind === "choice" || i.kind === "choices";
+    if (i.accept !== undefined && (!isFile || !strings(i.accept) || !i.accept.length || i.accept.some(x => !/^[a-z0-9]{1,10}$/.test(x))))
+      p.push(`${at}: accept is a list of extensions (lower case, no dot), for a file input only (flow.input-accept)`);
+    if (isChoice) {
+      if (!Array.isArray(i.choices) || !i.choices.length) p.push(`${at}: a ${i.kind} input lists its choices (flow.input-choices)`);
+      else {
+        const seen = new Set<string>();
+        for (const c of i.choices) {
+          if (!c || typeof c.id !== "string" || !NAME.test(c.id) || seen.has(c.id)) p.push(`${at}: each choice has a unique id matching ${NAME.source} (flow.input-choices)`);
+          else seen.add(c.id);
+          if (!isText(c?.label)) p.push(`${at}: choice ${String(c?.id)} needs a label with en (flow.texts)`);
+        }
+      }
+    } else if (i.choices !== undefined) p.push(`${at}: choices only on a choice or choices input (flow.input-choices)`);
+  }
+
+  // Services.
+  const serviceIds = new Set<string>();
+  if (flow.services !== undefined && !Array.isArray(flow.services)) p.push("services must be a list (flow.service)");
+  for (const sv of Array.isArray(flow.services) ? flow.services : []) {
+    const at = `services.${String(sv?.id)}`;
+    if (!sv || typeof sv.id !== "string" || !NAME.test(sv.id) || serviceIds.has(sv.id)) { p.push(`services: each service has a unique id matching ${NAME.source} (flow.service)`); continue; }
+    serviceIds.add(sv.id);
+    for (const k of Object.keys(sv)) if (!SERVICE_KEYS.has(k)) p.push(`${at}.${k}: unknown key (flow.unknown-key)`);
+    if (!isText(sv.title)) p.push(`${at}: title must be a text with en (flow.texts)`);
+    if (!strings(sv.hosts) || !sv.hosts.length || sv.hosts.some(h => !HOST.test(h))) p.push(`${at}: hosts lists host names, no scheme, port or path (flow.service-hosts)`);
+    if (!strings(sv.data) || sv.data.some(d => !(SERVICE_DATA as readonly string[]).includes(d))) p.push(`${at}: data lists what leaves the machine: ${SERVICE_DATA.join(", ")} (flow.service)`);
+    if (sv.secret !== undefined && (typeof sv.secret !== "string" || !SECRET.test(sv.secret))) p.push(`${at}: secret is the NAME of an environment variable (upper case), never its value (flow.service-secret)`);
+    if (sv.spends !== undefined && !(STEP_SPENDS as readonly string[]).includes(sv.spends)) p.push(`${at}: spends must be one of ${STEP_SPENDS.join(", ")} (flow.spends)`);
+  }
+
+  // Steps.
+  if (!Array.isArray(flow.steps) || !flow.steps.length) { p.push("steps must be a list of one step or more (flow.step)"); return p; }
+  if (flow.steps.length > MAX_STEPS) p.push(`at most ${MAX_STEPS} steps (flow.step)`);
+  const ids = new Set<string>();
+  for (const s of flow.steps) {
+    if (!s || typeof s !== "object" || typeof s.id !== "string" || !NAME.test(s.id)) { p.push(`steps: each step has an id matching ${NAME.source} (flow.step-id)`); continue; }
+    if (ids.has(s.id) || inputIds.has(s.id)) p.push(`steps.${s.id}: id used twice (a step or an input) (flow.step-id)`);
+    ids.add(s.id);
+  }
+  const steps = flow.steps.filter(s => s && typeof s === "object" && typeof s.id === "string");
+  const c = cycle({ steps });
+  if (c) p.push(`steps: after makes a cycle ${c.join(" → ")} (flow.after-cycle)`);
+  const anc = ancestors({ steps });
+  const writer = new Map<string, string>();
+  for (const s of steps) for (const w of strings(s.writes) ? s.writes : []) {
+    if (!NAME.test(w)) p.push(`steps.${s.id}.writes: ${w} must match ${NAME.source} (flow.writes)`);
+    else if (inputIds.has(w)) p.push(`steps.${s.id}.writes: ${w} is an input's name (flow.writes)`);
+    else if (writer.has(w)) p.push(`steps.${s.id}.writes: ${w} is already written by ${writer.get(w)} (flow.writes)`);
+    else writer.set(w, s.id);
+  }
+  const agents = env.agents ? new Set(env.agents) : null;
+  const files = env.files ? new Set(env.files) : null;
+
+  for (const s of steps) {
+    const at = `steps.${s.id}`;
+    for (const k of Object.keys(s)) if (!STEP_KEYS.has(k)) p.push(`${at}.${k}: unknown key (flow.unknown-key)`);
+    if (!isText(s.title)) p.push(`${at}: title must be a text with en (flow.texts)`);
+    if (!(STEP_BY as readonly string[]).includes(s.by)) p.push(`${at}: by must be one of ${STEP_BY.join(", ")} (flow.step-by)`);
+    if (s.by === "agent") {
+      if (typeof s.agent !== "string" || !NAME.test(s.agent)) p.push(`${at}: an agent step names its agent (flow.agent)`);
+      else if (agents && !agents.has(s.agent)) p.push(`${at}: agent ${s.agent} is not an agent of the chart ${flow.chart ?? ""} (flow.agent)`.replace("  (", " ("));
+      if (s.ask !== undefined) p.push(`${at}: ask is for a human step (flow.ask)`);
+      if (s.brief === undefined) p.push(`${at}: an agent step gives its brief (flow.brief)`);
+    }
+    if (s.by === "script") {
+      if (typeof s.run !== "string" || !SCRIPT.test(s.run) || s.run.includes("..")) p.push(`${at}: a script step runs a file of the flow's folder ending in .mjs, .js, .py or .sh (flow.run)`);
+      else if (files && !files.has(s.run)) p.push(`${at}: run ${s.run} is not in the flow's folder (flow.run)`);
+      if (s.agent !== undefined || s.ask !== undefined) p.push(`${at}: agent and ask are not for a script step (flow.step-by)`);
+      if (s.needs !== undefined || s.tools !== undefined) p.push(`${at}: needs and tools are for an agent step (flow.needs)`);
+    } else if (s.run !== undefined) p.push(`${at}: run is for a script step (flow.run)`);
+    if (s.service !== undefined) {
+      if (s.by === "human") p.push(`${at}: a human step calls no service (flow.service)`);
+      else if (!serviceIds.has(s.service)) p.push(`${at}: service ${s.service} is not in the flow's services (flow.service)`);
+    }
+    if (s.retry !== undefined) {
+      const r = s.retry;
+      if (s.by === "human") p.push(`${at}: retry is for an agent or script step (flow.retry)`);
+      else if (!r || !Number.isInteger(r.times) || r.times < 0 || r.times > MAX_RETRIES || (r.wait !== undefined && durationMs(r.wait) === null) || Object.keys(r).some(k => k !== "times" && k !== "wait"))
+        p.push(`${at}: retry is { times: 0 to ${MAX_RETRIES}, wait?: 30m } (flow.retry)`);
+    }
+    if (s.by === "human") {
+      if (!(STEP_ASKS as readonly string[]).includes(s.ask as string)) p.push(`${at}: a human step says what it asks: ${STEP_ASKS.join(", ")} (flow.ask)`);
+      if (s.agent !== undefined) p.push(`${at}: agent is for an agent step (flow.agent)`);
+      if (s.needs !== undefined || s.tools !== undefined) p.push(`${at}: needs and tools are for an agent step (flow.needs)`);
+      if (s.ask === "review" && !s.verdict) p.push(`${at}: a review says where a no sends the work (verdict.back) (flow.verdict)`);
+      if ((s.ask === "files" || s.ask === "text") && !(strings(s.writes) && s.writes.length)) p.push(`${at}: a person who gives files or a text writes them under a name (writes) (flow.writes)`);
+    }
+    if (s.brief !== undefined) {
+      if (typeof s.brief !== "string" || !BRIEF.test(s.brief) || s.brief.includes("..") || s.brief.startsWith("/")) p.push(`${at}: brief must be a relative path to a .md file of the flow's folder (flow.brief)`);
+      else if (files && !files.has(s.brief)) p.push(`${at}: brief ${s.brief} is not in the flow's folder (flow.brief)`);
+    }
+    if (s.after !== undefined) {
+      if (!strings(s.after)) p.push(`${at}: after must be a list of step ids (flow.after)`);
+      else for (const a of s.after) if (!ids.has(a)) p.push(`${at}: after names an unknown step ${a} (flow.after)`); else if (a === s.id) p.push(`${at}: a step cannot come after itself (flow.after-cycle)`);
+    }
+    if (s.each !== undefined) {
+      if (!inputIds.has(s.each)) p.push(`${at}: each names an unknown input ${s.each} (flow.each)`);
+      else if (inputs![s.each].kind !== "choices") p.push(`${at}: each names an input of kind choices (flow.each)`);
+    }
+    if (s.when !== undefined) {
+      if (!s.when || !inputIds.has(s.when.input) || !["given", "absent"].includes(s.when.is)) p.push(`${at}: when is { input: <input id>, is: given | absent } (flow.when)`);
+      else if (inputs![s.when.input].required !== false) p.push(`${at}: when names an input that is required, so always given (flow.when)`);
+    }
+    const before = anc.get(s.id) ?? new Set<string>();
+    for (const r of strings(s.reads) ? s.reads : s.reads === undefined ? [] : (p.push(`${at}: reads must be a list of names (flow.reads)`), [])) {
+      if (inputIds.has(r)) continue;
+      const w = writer.get(r);
+      if (!w) p.push(`${at}: reads ${r}, which no input or step gives (flow.reads)`);
+      else if (!before.has(w)) p.push(`${at}: reads ${r}, written by ${w}, which does not come before it (add it to after) (flow.reads)`);
+      else {
+        const ws = steps.find(x => x.id === w)!;
+        if (ws.each && s.each && ws.each !== s.each) p.push(`${at}: reads ${r}, written once per ${ws.each}, while this step runs once per ${s.each} (flow.each)`);
+      }
+    }
+    if (s.writes !== undefined && !strings(s.writes)) p.push(`${at}: writes must be a list of names (flow.writes)`);
+    if (s.verdict !== undefined) {
+      const v = s.verdict;
+      if (!v || typeof v.back !== "string") p.push(`${at}: verdict is { back: <step id>, max? } (flow.verdict)`);
+      else if (!before.has(v.back)) p.push(`${at}: verdict.back ${v.back} must be a step that comes before this one (flow.verdict)`);
+      else {
+        const b = steps.find(x => x.id === v.back)!;
+        if (b.each && b.each !== s.each) p.push(`${at}: verdict.back ${v.back} runs once per ${b.each}; this step must run per ${b.each} too (flow.each)`);
+        if (b.by === "human" && b.ask === "review") p.push(`${at}: verdict.back cannot send the work back to a review (flow.verdict)`);
+      }
+      if (v && v.max !== undefined && (!Number.isInteger(v.max) || v.max < 1 || v.max > MAX_ROUNDS)) p.push(`${at}: verdict.max is a whole number from 1 to ${MAX_ROUNDS} (flow.verdict)`);
+      if (v && Object.keys(v).some(k => k !== "back" && k !== "max")) p.push(`${at}.verdict: unknown key (flow.unknown-key)`);
+    }
+    if (s.needs !== undefined && (!strings(s.needs) || s.needs.some(n => !(RUNTIME_CAPABILITIES as readonly string[]).includes(n))))
+      p.push(`${at}: needs lists runtime capabilities: ${RUNTIME_CAPABILITIES.join(", ")} (flow.needs)`);
+    if (s.tools !== undefined && (!strings(s.tools) || s.tools.some(t => !isAltaTool(t)))) p.push(`${at}: tools lists Alta tools (alta-runtime §6) (flow.tools)`);
+    if (s.spends !== undefined && !(STEP_SPENDS as readonly string[]).includes(s.spends)) p.push(`${at}: spends must be one of ${STEP_SPENDS.join(", ")} (flow.spends)`);
+    if (s.timeout !== undefined && durationMs(s.timeout) === null) p.push(`${at}: timeout is a duration like 90s, 30m, 2h or 7d (flow.timeout)`);
+  }
+  for (const o of flow.outputs === undefined ? [] : strings(flow.outputs) ? flow.outputs : (p.push("outputs must be a list of names (flow.outputs)"), []))
+    if (!writer.has(o)) p.push(`outputs: ${o} is written by no step (flow.outputs)`);
+  return p;
+}
+
+/** Warnings of a flow: valid, but probably not what the author meant. */
+export function flowWarnings(f: Flow, env: FlowEnv = {}): string[] {
+  const w: string[] = [];
+  if (!f || !Array.isArray(f.steps)) return w;
+  if (f.steps.some(s => s?.by === "agent")) {
+    if (!f.chart) w.push("an agent step but no chart: the agents are not checked (flow.chart)");
+    else if (!env.agents) w.push("no chart given: the agents of the steps are not checked (flow.agent)");
+  }
+  if (!env.files) w.push("no folder given: the briefs are not checked (flow.brief)");
+  for (const s of f.steps) {
+    if (s?.title && !s.title.fr) w.push(`steps.${s.id}: title has no French (flow.texts)`);
+    if ((s?.by === "agent" || s?.by === "script") && !s.timeout) w.push(`steps.${s.id}: no timeout; the step fails after 1h by default (flow.timeout)`);
+  }
+  if (!f.outputs?.length) w.push("no outputs: the run delivers nothing by name (flow.outputs)");
+  return w;
+}

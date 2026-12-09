@@ -2130,6 +2130,210 @@
   "anchor": "runtime-unknown-key"
  },
  {
+  "id": "flow.schema",
+  "standard": "flow",
+  "summary": "The file is not a flow of this version, or not an object.",
+  "anchor": "flow-schema"
+ },
+ {
+  "id": "flow.unknown-key",
+  "standard": "flow",
+  "summary": "A key the flow, an input, a service, a step or a verdict does not have.",
+  "anchor": "flow-unknown-key"
+ },
+ {
+  "id": "flow.id",
+  "standard": "flow",
+  "summary": "The flow's id is not a short lower-case id.",
+  "anchor": "flow-id"
+ },
+ {
+  "id": "flow.version",
+  "standard": "flow",
+  "summary": "The version is not semver.",
+  "anchor": "flow-version"
+ },
+ {
+  "id": "flow.texts",
+  "standard": "flow",
+  "summary": "A title, summary, label or hint is not a text with English.",
+  "anchor": "flow-texts"
+ },
+ {
+  "id": "flow.chart",
+  "standard": "flow",
+  "summary": "`chart` is not a chart id, or a step has an agent and the flow names no chart.",
+  "anchor": "flow-chart"
+ },
+ {
+  "id": "flow.no-template",
+  "standard": "flow",
+  "summary": "The flow holds a template mark: two opening braces, a dollar sign before a brace, or an opening angle bracket and a percent sign.",
+  "anchor": "flow-no-template"
+ },
+ {
+  "id": "flow.input",
+  "standard": "flow",
+  "summary": "An input is malformed: its id, its kind, `required`.",
+  "anchor": "flow-input"
+ },
+ {
+  "id": "flow.input-accept",
+  "standard": "flow",
+  "summary": "`accept` is not a list of file extensions, or is on an input that is not a file.",
+  "anchor": "flow-input-accept"
+ },
+ {
+  "id": "flow.input-choices",
+  "standard": "flow",
+  "summary": "A choice input has no choices, a choice has no unique id, or a non-choice input has choices.",
+  "anchor": "flow-input-choices"
+ },
+ {
+  "id": "flow.service",
+  "standard": "flow",
+  "summary": "A service is malformed, or a step names a service the flow does not declare.",
+  "anchor": "flow-service"
+ },
+ {
+  "id": "flow.service-hosts",
+  "standard": "flow",
+  "summary": "A service's hosts are not plain host names.",
+  "anchor": "flow-service-hosts"
+ },
+ {
+  "id": "flow.service-secret",
+  "standard": "flow",
+  "summary": "A service's `secret` is not the name of an environment variable.",
+  "anchor": "flow-service-secret"
+ },
+ {
+  "id": "flow.step",
+  "standard": "flow",
+  "summary": "`steps` is not a list of one step or more, or holds too many.",
+  "anchor": "flow-step"
+ },
+ {
+  "id": "flow.step-id",
+  "standard": "flow",
+  "summary": "A step has no id, or its id is used twice (by a step or an input).",
+  "anchor": "flow-step-id"
+ },
+ {
+  "id": "flow.step-by",
+  "standard": "flow",
+  "summary": "A step's `by` is not agent, script or human, or a step has a field of another kind.",
+  "anchor": "flow-step-by"
+ },
+ {
+  "id": "flow.agent",
+  "standard": "flow",
+  "summary": "An agent step names no agent, an agent its chart does not have, or a human step names one.",
+  "anchor": "flow-agent"
+ },
+ {
+  "id": "flow.run",
+  "standard": "flow",
+  "summary": "A script step does not run a file of the flow's folder ending in .mjs, .js, .py or .sh.",
+  "anchor": "flow-run"
+ },
+ {
+  "id": "flow.ask",
+  "standard": "flow",
+  "summary": "A human step does not say what it asks (review, files, text), or an agent step has `ask`.",
+  "anchor": "flow-ask"
+ },
+ {
+  "id": "flow.brief",
+  "standard": "flow",
+  "summary": "An agent step has no brief, or the brief is not a .md file of the flow's folder.",
+  "anchor": "flow-brief"
+ },
+ {
+  "id": "flow.after",
+  "standard": "flow",
+  "summary": "`after` names a step that does not exist.",
+  "anchor": "flow-after"
+ },
+ {
+  "id": "flow.after-cycle",
+  "standard": "flow",
+  "summary": "The steps' `after` make a cycle.",
+  "anchor": "flow-after-cycle"
+ },
+ {
+  "id": "flow.each",
+  "standard": "flow",
+  "summary": "`each` names an input that is not a choices input, or two steps read each other per different items.",
+  "anchor": "flow-each"
+ },
+ {
+  "id": "flow.when",
+  "standard": "flow",
+  "summary": "`when` is malformed, or names a required input (always given).",
+  "anchor": "flow-when"
+ },
+ {
+  "id": "flow.reads",
+  "standard": "flow",
+  "summary": "A step reads a name no input or earlier step gives.",
+  "anchor": "flow-reads"
+ },
+ {
+  "id": "flow.writes",
+  "standard": "flow",
+  "summary": "A name is written by two steps, is an input's name, or a person who gives files or text writes nothing.",
+  "anchor": "flow-writes"
+ },
+ {
+  "id": "flow.verdict",
+  "standard": "flow",
+  "summary": "A verdict sends the work back to a step that does not come before it, or to a review; or a review has no verdict.",
+  "anchor": "flow-verdict"
+ },
+ {
+  "id": "flow.retry",
+  "standard": "flow",
+  "summary": "`retry` is malformed, or on a human step.",
+  "anchor": "flow-retry"
+ },
+ {
+  "id": "flow.needs",
+  "standard": "flow",
+  "summary": "`needs` lists something that is not a runtime capability, or is on a step that is not an agent's.",
+  "anchor": "flow-needs"
+ },
+ {
+  "id": "flow.tools",
+  "standard": "flow",
+  "summary": "`tools` lists something that is not an Alta tool.",
+  "anchor": "flow-tools"
+ },
+ {
+  "id": "flow.spends",
+  "standard": "flow",
+  "summary": "`spends` is not none, model or service.",
+  "anchor": "flow-spends"
+ },
+ {
+  "id": "flow.timeout",
+  "standard": "flow",
+  "summary": "A timeout is not a duration, or an agent or script step has none (a warning).",
+  "anchor": "flow-timeout"
+ },
+ {
+  "id": "flow.outputs",
+  "standard": "flow",
+  "summary": "An output is written by no step, or the flow names no output (a warning).",
+  "anchor": "flow-outputs"
+ },
+ {
+  "id": "flow.approve",
+  "standard": "flow",
+  "summary": "The flow runs scripts and its folder changed since the owner approved it.",
+  "anchor": "flow-approve"
+ },
+ {
   "id": "system.format",
   "standard": "system",
   "summary": "A field of the state document has the wrong shape: `format`, a date, a list, a chart id, a version, a revision (an integer from 1; `observedRevision` left out when it equals `revision`), `pinned`, a text in English and French, a `message` (one line, 200 characters at most), `wanted` or `seen`, `lastRun`, `repairs`, `lastRepair` or an `outside` entry.",
