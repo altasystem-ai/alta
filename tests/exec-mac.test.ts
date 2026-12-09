@@ -13,7 +13,7 @@ import { calls, FAKES, sandboxEnv } from "./helpers/server";
 // The server's modules read their environment when they load: set it first.
 const home = mkdtempSync(join(tmpdir(), "world-mac-"));
 const apps = join(home, "Apps");
-Object.assign(process.env, sandboxEnv(home, { WORLD_BIN_PATH: [join(FAKES, "bin"), join(home, ".fake-brew", "bin")].join(delimiter), WORLD_APP_DIRS: apps, FAKE_BREW_STEP_MS: "5" }));
+Object.assign(process.env, sandboxEnv(home, { ALTA_BIN_PATH: [join(FAKES, "bin"), join(home, ".fake-brew", "bin")].join(delimiter), ALTA_APP_DIRS: apps, FAKE_BREW_STEP_MS: "5" }));
 
 const { createEngine } = await import("../server/runs/engine.mjs" as any);
 const { executorInfo } = await import("../server/runs/registry.mjs" as any);

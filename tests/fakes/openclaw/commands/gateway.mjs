@@ -1,7 +1,7 @@
 // Fake `openclaw gateway status [--require-rpc] [--json]`: the Gateway answers (exit 0) unless FAKE_OPENCLAW_GATEWAY=down
 // (exit 1, as the real command does when its RPC probe fails). `gateway stop` (the fresh start, engine/scripts/install/
 // alta-fresh-start; runtime.bind with --force) unloads ai.openclaw.gateway from the fake launchd
-// ($WORLD_HOME/.fake-launchd.json); `gateway start` and `gateway restart` (runtime.bind, after the sign-in) load it
+// ($ALTA_USER_HOME/.fake-launchd.json); `gateway start` and `gateway restart` (runtime.bind, after the sign-in) load it
 // again (only when that file exists: a test without a fake launchd only sees the call). Any other `gateway` command
 // is refused: the game never installs the Gateway from here.
 import { readFileSync, writeFileSync } from "node:fs";
@@ -9,7 +9,7 @@ import { join } from "node:path";
 
 const LABEL = "ai.openclaw.gateway";
 function launchd(env, change) {
-  const f = join(env.WORLD_HOME ?? "/nonexistent", ".fake-launchd.json");
+  const f = join(env.ALTA_USER_HOME ?? "/nonexistent", ".fake-launchd.json");
   try { const s = JSON.parse(readFileSync(f, "utf8")); s.loaded = change((s.loaded ?? []).filter(l => l !== LABEL)); writeFileSync(f, JSON.stringify(s)); } catch {}
 }
 

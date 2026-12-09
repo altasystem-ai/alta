@@ -10,14 +10,14 @@
 # is not shown (it is sudo's, in English).
 #
 # The game is told that the dialog is open, never what is typed: an empty file `waiting.<pid>` in the private folder
-# WORLD_ASKPASS_DIR (made by the game's server for this install), removed when the dialog closes. The game then says
+# ALTA_ASKPASS_DIR (made by the game's server for this install), removed when the dialog closes. The game then says
 # so and steps aside, so the dialog is not left behind its window (macOS does not let osascript take the front).
-# In the test sandbox (WORLD_SANDBOX=1) the dialog is the fake osascript named by WORLD_FAKE_OSASCRIPT.
+# In the test sandbox (ALTA_SANDBOX=1) the dialog is the fake osascript named by ALTA_FAKE_OSASCRIPT.
 osa=/usr/bin/osascript
-if [ "${WORLD_SANDBOX:-}" = 1 ]; then osa="${WORLD_FAKE_OSASCRIPT:-/nonexistent}"; fi
+if [ "${ALTA_SANDBOX:-}" = 1 ]; then osa="${ALTA_FAKE_OSASCRIPT:-/nonexistent}"; fi
 mark=""
-case "${WORLD_ASKPASS_DIR:-}" in
-  /*) if [ -d "$WORLD_ASKPASS_DIR" ] && [ -O "$WORLD_ASKPASS_DIR" ] && [ ! -L "$WORLD_ASKPASS_DIR" ]; then mark="$WORLD_ASKPASS_DIR/waiting.$$"; fi ;;
+case "${ALTA_ASKPASS_DIR:-}" in
+  /*) if [ -d "$ALTA_ASKPASS_DIR" ] && [ -O "$ALTA_ASKPASS_DIR" ] && [ ! -L "$ALTA_ASKPASS_DIR" ]; then mark="$ALTA_ASKPASS_DIR/waiting.$$"; fi ;;
 esac
 if [ -n "$mark" ]; then
   trap '/bin/rm -f "$mark"' EXIT

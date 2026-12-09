@@ -4,7 +4,7 @@
 //     no user name or password in an address, no redirect to another host, a size limit, a timeout, ETag; the only
 //     identifying header is the user agent `alta-cli/<version>`. Never called by anything else. Telemetry (opt-in, off
 //     until answered) is not here: core/telemetry/telemetry.ts.
-//   - the machine's own server (install, upgrade, uninstall, repairs): its token from WORLD_TOKEN, never an argument.
+//   - the machine's own server (install, upgrade, uninstall, repairs): its token from ALTA_TOKEN, never an argument.
 
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -79,16 +79,16 @@ export interface Server { base: string; get: (p: string) => Promise<{ status: nu
 
 /** A client of the machine's server (install, upgrade, uninstall, repairs), or the sentence that says what is missing. */
 export function server(url: string | undefined): Server | string {
-  let token = process.env.WORLD_TOKEN;
+  let token = process.env.ALTA_TOKEN;
   // Not told where: the server running on this Mac (the desktop app or play.sh) says so in a file only this user
   // reads (server/lib/handshake.mjs). Its token is used for that server only, never for an address given here.
-  if (!token && url === undefined && process.env.WORLD_PORT === undefined) {
+  if (!token && url === undefined && process.env.ALTA_PORT === undefined) {
     const found = localServer();
     if (found) { token = found.token; url = found.url; }
   }
-  if (!token) return "no server of this machine is running: open the app that runs it (or set WORLD_TOKEN to the token of the machine's server, the ?t= of the address it prints when it starts)";
+  if (!token) return "no server of this machine is running: open the app that runs it (or set ALTA_TOKEN to the token of the machine's server, the ?t= of the address it prints when it starts)";
   let base: URL;
-  try { base = new URL(url ?? `http://127.0.0.1:${process.env.WORLD_PORT ?? 8790}`); } catch { return `--server: ${url} is not an address`; }
+  try { base = new URL(url ?? `http://127.0.0.1:${process.env.ALTA_PORT ?? 8790}`); } catch { return `--server: ${url} is not an address`; }
   if (base.protocol !== "http:" && base.protocol !== "https:") return "--server: an http or https address";
   const origin = base.origin;
   const H = { "X-World-Token": token, Origin: origin, "Content-Type": "application/json" };

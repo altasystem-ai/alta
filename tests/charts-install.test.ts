@@ -46,7 +46,7 @@ describe("chartToQuests", () => {
 });
 
 describe("the server installs a chart", () => {
-  const env = sandboxEnv(undefined, { WORLD_CHARTS: join(ROOT, "examples/chart-agent") });
+  const env = sandboxEnv(undefined, { ALTA_CHARTS: join(ROOT, "examples/chart-agent") });
   // The port is the one the system picks: base and Origin are known once the server listens.
   let srv: Running | undefined, base = "", H: Record<string, string> = {};
   const post = async (path: string, body: unknown) => { const r = await fetch(base + path, { method: "POST", headers: H, body: JSON.stringify(body) }); return { status: r.status, body: await r.json() }; };
@@ -85,7 +85,7 @@ describe("the server installs a chart", () => {
     const a = await post("/api/charts/install", { id: "video-editor", values: { rushes: "~/Movies/Alta/inbox" } });
     expect(a.status, JSON.stringify(a.body)).toBe(200);
     expect(a.body.quest).toBe("core.video-editor.install");
-    const rel = join(env.WORLD_HOME, ".local/state/alta/charts/video-editor/release.json");
+    const rel = join(env.ALTA_USER_HOME, ".local/state/alta/charts/video-editor/release.json");
     expect(statSync(rel).mode & 0o777).toBe(0o600);
     expect(JSON.parse(readFileSync(rel, "utf8"))).toMatchObject({ chart: "video-editor", version: "0.2.0", values: { rushes: "~/Movies/Alta/inbox" } });
 
@@ -104,7 +104,7 @@ describe("the server installs a chart", () => {
     expect(watch.state, JSON.stringify(watch)).toBe("ok");
     g = await game();
     expect(checkOf(g, { type: "agent", id: "editor" })?.status).toBe("pass");
-    expect(existsSync(join(env.WORLD_HOME, ".openclaw/workspace-editor/SOUL.md"))).toBe(true);
+    expect(existsSync(join(env.ALTA_USER_HOME, ".openclaw/workspace-editor/SOUL.md"))).toBe(true);
 
     expect((await post("/api/charts/forget", { id: "video-editor" })).status).toBe(409);
     const rm = await post("/api/charts/remove", { id: "video-editor" });
@@ -117,15 +117,15 @@ describe("the server installs a chart", () => {
     expect(checkOf(g, { type: "agent", id: "editor" })?.status).toBe("fail");
     expect((await post("/api/charts/forget", { id: "video-editor" })).status).toBe(200);
     expect(existsSync(rel)).toBe(false);
-    const archive = join(env.WORLD_HOME, ".local/share/archive");
+    const archive = join(env.ALTA_USER_HOME, ".local/share/archive");
     expect(readdirSync(archive).length).toBeGreaterThan(0);
     expect((await game()).charts).toEqual({});
   }, 40000);
 
   it("alta install, status, upgrade, uninstall: the same, from a terminal", async () => {
-    const was = { token: process.env.WORLD_TOKEN, home: process.env.WORLD_HOME };
-    process.env.WORLD_TOKEN = "test-token";
-    process.env.WORLD_HOME = env.WORLD_HOME;
+    const was = { token: process.env.ALTA_TOKEN, home: process.env.ALTA_USER_HOME };
+    process.env.ALTA_TOKEN = "test-token";
+    process.env.ALTA_USER_HOME = env.ALTA_USER_HOME;
     const alta = async (...argv: string[]) => {
       let out = "", err = "";
       const code = await main(argv, { out: s => { out += s + "\n"; }, err: s => { err += s + "\n"; }, cwd: ROOT });
@@ -138,16 +138,16 @@ describe("the server installs a chart", () => {
       const early = await alta("install", "video-editor", "--server", base, "--yes");
       expect(early.code).toBe(1);
       expect(early.err).toMatch(/requires alta-os, not installed here: alta install alta-os, first/);
-      expect(existsSync(join(env.WORLD_HOME, ".local/state/alta/charts/video-editor/release.json"))).toBe(false);
+      expect(existsSync(join(env.ALTA_USER_HOME, ".local/state/alta/charts/video-editor/release.json"))).toBe(false);
       // alta-os as an installed release (its own chart comes with the engine).
-      const os = join(env.WORLD_HOME, ".local/state/alta/charts/alta-os");
+      const os = join(env.ALTA_USER_HOME, ".local/state/alta/charts/alta-os");
       mkdirSync(os, { recursive: true });
       writeFileSync(join(os, "release.json"), JSON.stringify({ chart: "alta-os", version: "0.1.0", revision: 1, installedAt: new Date().toISOString(), conditions: {}, folder: join(ROOT, "engine") }));
       const plan = await alta("install", "video-editor", "--values", join(d, "values.json"), "--server", base);
       expect(plan.code, plan.err).toBe(0);
       expect(plan.out).toMatch(/parts:\n {2}bind-need-mind +runtime\.bind .*\n {2}agent +agent\.create/);
       expect(plan.out).toMatch(/Nothing changed/);
-      expect(existsSync(join(env.WORLD_HOME, ".local/state/alta/charts/video-editor/release.json"))).toBe(false);
+      expect(existsSync(join(env.ALTA_USER_HOME, ".local/state/alta/charts/video-editor/release.json"))).toBe(false);
 
       const inst = await alta("install", "video-editor", "--values", join(d, "values.json"), "--server", base, "--yes");
       expect(inst.code, inst.out + inst.err).toBe(0);
@@ -161,14 +161,14 @@ describe("the server installs a chart", () => {
       expect(up.code, up.out + up.err).toBe(0);
       expect(up.out).toMatch(/revision 1 \(0\.2\.0\) → revision 2/);
       expect(up.out).toMatch(/part-agent: already there/);
-      expect(JSON.parse(readFileSync(join(env.WORLD_HOME, ".local/state/alta/charts/video-editor/release.json"), "utf8"))).toMatchObject({ revision: 2, values: { rushes: "~/Movies/Alta/inbox" } });
+      expect(JSON.parse(readFileSync(join(env.ALTA_USER_HOME, ".local/state/alta/charts/video-editor/release.json"), "utf8"))).toMatchObject({ revision: 2, values: { rushes: "~/Movies/Alta/inbox" } });
 
       const un = await alta("uninstall", "video-editor", "--server", base, "--yes");
       expect(un.code, un.out + un.err).toBe(0);
       expect(un.out).toMatch(/uninstalled, its record archived/);
       expect((await alta("status", "--history", "video-editor")).out).toMatch(/video-editor is not installed now/);
     } finally {
-      for (const [k, v] of [["WORLD_TOKEN", was.token], ["WORLD_HOME", was.home]] as const) { if (v === undefined) delete process.env[k]; else process.env[k] = v; }
+      for (const [k, v] of [["ALTA_TOKEN", was.token], ["ALTA_USER_HOME", was.home]] as const) { if (v === undefined) delete process.env[k]; else process.env[k] = v; }
     }
   }, 60000);
 });

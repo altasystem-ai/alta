@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // A fake `launchctl` for the tests: logs the call and answers, never touches launchd. The loaded labels live in
-// $WORLD_HOME/.fake-launchd.json ({ "loaded": [label, …] }), what `list` prints.
-//   kickstart -k gui/<uid>/<label>    restarts the label: exit 0, the count kept in $WORLD_HOME/.fake-launchctl.json
+// $ALTA_USER_HOME/.fake-launchd.json ({ "loaded": [label, …] }), what `list` prints.
+//   kickstart -k gui/<uid>/<label>    restarts the label: exit 0, the count kept in $ALTA_USER_HOME/.fake-launchctl.json
 //   list                              "PID\tStatus\tLabel" then one line per loaded label
 //   bootout gui/<uid>/<label>         unloads it (exit 0; exit 3 "No such process" when it was not loaded)
 //   bootstrap gui/<uid> <plist>       loads the label of the plist (its file name without .plist)
@@ -14,7 +14,7 @@ import { fails, logCall } from "../lib/fake.mjs";
 
 const argv = process.argv.slice(2);
 logCall("launchctl", argv);
-const home = process.env.WORLD_HOME;
+const home = process.env.ALTA_USER_HOME;
 const stateFile = home ? join(home, ".fake-launchd.json") : null;
 const readState = () => { try { return JSON.parse(readFileSync(stateFile, "utf8")); } catch { return { loaded: [] }; } };
 const writeState = s => { if (stateFile) writeFileSync(stateFile, JSON.stringify(s)); };

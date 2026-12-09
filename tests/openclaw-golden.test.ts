@@ -3,7 +3,7 @@
 // written in OpenClaw's config, each automation's cron add) and the text files written into the workspace. The
 // reference is tests/fixtures/openclaw-golden.json, written once from the adapter as it was before charts named Alta
 // tools (GOLDEN_WRITE=1 writes it again: only on purpose, after reading the difference). Runs on the fake openclaw,
-// in a temporary home (WORLD_SANDBOX=1).
+// in a temporary home (ALTA_SANDBOX=1).
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, relative } from "node:path";

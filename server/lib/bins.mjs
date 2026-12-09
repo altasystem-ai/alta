@@ -3,7 +3,7 @@
 // started with first, so a server started from a terminal finds the very same programs as before, then adds a fixed
 // list of folders. In the Mac app (--packaged) the fixed list comes first: a Mac without the Command Line Tools has
 // /usr/bin/git and /usr/bin/python3, which only open Apple's "install the tools" dialog, and they must not hide the
-// real ones in /opt/homebrew/bin. WORLD_BIN_PATH replaces the whole list (tests). The runtime's own program is found
+// real ones in /opt/homebrew/bin. ALTA_BIN_PATH replaces the whole list (tests). The runtime's own program is found
 // by its adapter (runtimes/<id>/), through `bin`; the folders where a runtime's installer puts its programs come from
 // its manifest (`bin`, server/runtimes/manifests.mjs), first.
 // Children get the same PATH, so a program they run in turn is found the same way.
@@ -22,8 +22,8 @@ export const EXTRA = [...new Set([...runtimeBins(HOME), join(HOME, ".local/bin")
 const split = s => String(s ?? "").split(delimiter).filter(Boolean);
 
 /** The folders searched, in order. */
-export const BIN_PATH = process.env.WORLD_BIN_PATH !== undefined
-  ? split(process.env.WORLD_BIN_PATH)
+export const BIN_PATH = process.env.ALTA_BIN_PATH !== undefined
+  ? split(process.env.ALTA_BIN_PATH)
   : [...new Set(PACKAGED ? [...EXTRA, ...split(process.env.PATH)] : [...split(process.env.PATH), ...EXTRA])];
 
 const executable = p => { try { accessSync(p, constants.X_OK); return statSync(p).isFile(); } catch { return false; } };
@@ -34,7 +34,7 @@ export function bin(name) {
   if (found.has(name)) return found.get(name);
   for (const dir of BIN_PATH) {
     const p = join(dir, name);
-    // In the test sandbox (WORLD_SANDBOX=1) a program outside tests/fakes/ throws instead of running.
+    // In the test sandbox (ALTA_SANDBOX=1) a program outside tests/fakes/ throws instead of running.
     if (executable(p)) { assertSandbox({ home: HOME, programs: [p] }); found.set(name, p); return p; }
   }
   return name;
@@ -46,6 +46,6 @@ export const PROFILE_ENV = Object.freeze(profileEnvs(RUNTIME_PROFILE));
 /** Environment for a child process: the parent's, with the same PATH as the search and the runtime's profile. */
 // The folder of the node running the server comes last, so a node script among the programs (the test fakes) runs.
 // In the Mac app the server runs on Electron, which is no `node`: a test of the built app names the folder of a real
-// node for the fakes (WORLD_NODE_DIR, read only with the sandbox on).
-const NODE_DIR = SANDBOX && process.env.WORLD_NODE_DIR ? process.env.WORLD_NODE_DIR : dirname(process.execPath);
+// node for the fakes (ALTA_NODE_DIR, read only with the sandbox on).
+const NODE_DIR = SANDBOX && process.env.ALTA_NODE_DIR ? process.env.ALTA_NODE_DIR : dirname(process.execPath);
 export const childEnv = (extra = {}) => ({ ...process.env, PATH: [...new Set([...BIN_PATH, NODE_DIR])].join(delimiter), ...PROFILE_ENV, ...extra });

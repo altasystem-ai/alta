@@ -47,7 +47,7 @@ describe("changePlan (pure): the steps a provider change runs again or brings", 
 
 describe("POST /api/charts/change/plan and /api/charts/change: a new revision after Ready", () => {
   const env = sandboxEnv(undefined, {});
-  const HOME = env.WORLD_HOME;
+  const HOME = env.ALTA_USER_HOME;
   const STEPS = join(HOME, ".local/state/alta/steps");
   const DIR = join(HOME, ".local/state/alta/charts/alta-os");
   let srv: Running | undefined, off: Running | undefined;

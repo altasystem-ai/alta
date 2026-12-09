@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // The practice sign-in program (tool `practice` of core/runs/signin.ts): every flow of the standard, for authors and
-// tests, with a state file in the test home ($WORLD_HOME/.fake-alta-signin-practice-login), never a real account.
+// tests, with a state file in the test home ($ALTA_USER_HOME/.fake-alta-signin-practice-login), never a real account.
 //   status            exit 0 once signed in
 //   refresh           renews the session: exit 0 when signed in (the file is touched), else exit 1
 //   login --link      prints https://signin.example.com/authorize?session=practice, then "Paste the code > ", and reads
@@ -19,7 +19,7 @@ import { logCall, readStdin, sleep } from "../lib/fake.mjs";
 
 const argv = process.argv.slice(2);
 logCall("alta-signin-practice", argv);
-const file = process.env.WORLD_HOME ? join(process.env.WORLD_HOME, ".fake-alta-signin-practice-login") : null;
+const file = process.env.ALTA_USER_HOME ? join(process.env.ALTA_USER_HOME, ".fake-alta-signin-practice-login") : null;
 const done = () => { if (file) writeFileSync(file, "signed in\n"); process.stdout.write("Signed in.\n"); process.exit(0); };
 const wait = () => sleep(Number(process.env.FAKE_PRACTICE_WAIT_MS ?? 1500));
 

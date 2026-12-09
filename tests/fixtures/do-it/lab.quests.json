@@ -1,7 +1,7 @@
 {
  "schema": "alta.quests/0.3",
  "branch": "core",
- "about": "Test quests of the write server (tests/e2e/do-it.write.spec.ts): one quest per way a step acts, so each is the step to do now in the quest panel (core.lab-<step>). Added by playwright.config.ts to the write server's game only (WORLD_BRANCHES). The step 'token' feeds its secret input to the bot token of channel.connect (way page): typed in the plan card, sent with the agreement, given to the fake openclaw on its standard input. The steps 'hear' and 'say' record in the plan card and play the voice's line (tests/e2e/voice.write.spec.ts).",
+ "about": "Test quests of the write server (tests/e2e/do-it.write.spec.ts): one quest per way a step acts, so each is the step to do now in the quest panel (core.lab-<step>). Added by playwright.config.ts to the write server's game only (ALTA_BRANCHES). The step 'token' feeds its secret input to the bot token of channel.connect (way page): typed in the plan card, sent with the agreement, given to the fake openclaw on its standard input. The steps 'hear' and 'say' record in the plan card and play the voice's line (tests/e2e/voice.write.spec.ts).",
  "quests": [
   {
    "id": "lab-set-up",

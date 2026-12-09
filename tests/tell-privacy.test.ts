@@ -10,7 +10,7 @@ import { sandboxEnv } from "./helpers/server";
 
 const ROOT = join(import.meta.dirname, "..");
 const env = sandboxEnv();
-const HOME = env.WORLD_HOME;
+const HOME = env.ALTA_USER_HOME;
 Object.assign(process.env, env);
 
 const TARGET = "m-priv01";

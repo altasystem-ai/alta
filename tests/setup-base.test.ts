@@ -8,7 +8,7 @@ import { calls, sandboxEnv } from "./helpers/server";
 import { failReasons } from "../core/runs/card";
 
 const home = mkdtempSync(join(tmpdir(), "world-base-"));
-Object.assign(process.env, sandboxEnv(home), { WORLD_SETUP_SETTLE_MS: "3000" });
+Object.assign(process.env, sandboxEnv(home), { ALTA_SETUP_SETTLE_MS: "3000" });
 const { createEngine } = await import("../server/runs/engine.mjs" as any);
 const { ASKPASS, installer, onTerminal } = await import("../server/exec/setup-base.mjs" as any);
 const sysdialog = await import("../server/lib/sysdialog.mjs" as any);
@@ -131,7 +131,7 @@ describe("setup.base", () => {
     expect(s).toContain("return text returned of result");
     const code = s.split("\n").filter(l => !l.trim().startsWith("#")).join("\n");
     // The fake dialog only in the sandbox.
-    expect(code).toContain('if [ "${WORLD_SANDBOX:-}" = 1 ]; then osa="${WORLD_FAKE_OSASCRIPT:-/nonexistent}"; fi');
+    expect(code).toContain('if [ "${ALTA_SANDBOX:-}" = 1 ]; then osa="${ALTA_FAKE_OSASCRIPT:-/nonexistent}"; fi');
     // The answer goes from osascript's standard output straight to sudo: never captured, echoed, piped or written.
     expect(code).not.toMatch(/\$\(|`|\$1|tee|echo|printf|read /);
     expect(code.slice(code.indexOf('"$osa"'))).not.toMatch(/[|>]/);

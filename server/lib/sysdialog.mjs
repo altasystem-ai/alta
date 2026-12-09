@@ -2,7 +2,7 @@
 // (server/exec/askpass.sh) while an install runs in the background. The game never sees what is typed there; it only
 // knows that the dialog is open, so it can say so and get out of its way.
 //
-// How it knows: the executor gives the helper a private folder (WORLD_ASKPASS_DIR, mkdtemp, 0700). The helper puts an
+// How it knows: the executor gives the helper a private folder (ALTA_ASKPASS_DIR, mkdtemp, 0700). The helper puts an
 // empty file `waiting.<its pid>` there before it shows the dialog and removes it when the dialog closes; a file whose
 // process is gone is stale and removed. `watchAskpass` looks every 250 ms.
 //

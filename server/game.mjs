@@ -35,9 +35,9 @@ function chartFragment({ chart, options, removing = false }, { install = true, o
 // The runtime's own Control UI (served by the runtime on the loopback; its adapter says where). The game only links to
 // it: the UI refuses to be framed (X-Frame-Options: DENY), and its sign-in stays its own; no token passes through the game.
 // Hosted mode (one VM per customer): a same-origin reverse proxy serves the Control UI, and then it can be framed.
-// WORLD_CONTROL_UI sets its address (a path of that proxy), WORLD_CONTROL_UI_EMBED=1 shows it inside the game.
-let controlUi = process.env.WORLD_CONTROL_UI ?? null;
-const CONTROL_UI_EMBED = process.env.WORLD_CONTROL_UI_EMBED === "1";
+// ALTA_CONTROL_UI sets its address (a path of that proxy), ALTA_CONTROL_UI_EMBED=1 shows it inside the game.
+let controlUi = process.env.ALTA_CONTROL_UI ?? null;
+const CONTROL_UI_EMBED = process.env.ALTA_CONTROL_UI_EMBED === "1";
 export async function findControlUi() {
   if (DEMO || controlUi) return;
   try { controlUi = (await helpers().controlUi?.()) ?? null; } catch { controlUi = null; }

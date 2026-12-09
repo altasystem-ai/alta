@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // A fake local-voice (modules/local-voice/local-voice) for the tests. Same commands, same files, nothing spoken: the
-// voice lives in the test home ($WORLD_HOME/.local/share/alta/voice/, or $LOCAL_VOICE_DATA/voice), the old one is
-// archived in $WORLD_HOME/.local/share/archive/<date>/voice/ as the real tool does, never deleted.
+// voice lives in the test home ($ALTA_USER_HOME/.local/share/alta/voice/, or $LOCAL_VOICE_DATA/voice), the old one is
+// archived in $ALTA_USER_HOME/.local/share/archive/<date>/voice/ as the real tool does, never deleted.
 //   local-voice status                         "voice: …", one "model <name>: ok|not installed" line per model
 //   local-voice preset <name> [--lang xx]      voice.json + reference.wav (a short silent WAV)
 //   local-voice design "<words>" [--lang xx]
@@ -23,8 +23,8 @@ const [cmd = "status", ...rest] = args;
 await sleep(delayOf("local-voice", cmd));
 if (fails("local-voice", cmd)) { process.stderr.write(`local-voice: ${cmd} fails\n`); process.exit(1); }
 
-const home = process.env.WORLD_HOME;
-if (!home) { process.stderr.write("local-voice (fake): WORLD_HOME is not set\n"); process.exit(1); }
+const home = process.env.ALTA_USER_HOME;
+if (!home) { process.stderr.write("local-voice (fake): ALTA_USER_HOME is not set\n"); process.exit(1); }
 const data = process.env.LOCAL_VOICE_DATA ?? join(home, ".local/share/alta");
 const voice = join(data, "voice");
 const models = (process.env.FAKE_LOCAL_VOICE_MODELS ?? "custom,base,design").split(",").filter(Boolean);

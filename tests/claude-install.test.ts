@@ -14,7 +14,7 @@ const home = mkdtempSync(join(tmpdir(), "world-claude-"));
 const fakes = join(home, "bin");
 mkdirSync(fakes);
 for (const f of readdirSync(join(FAKES, "bin"))) if (f !== "claude") symlinkSync(join(FAKES, "bin", f), join(fakes, f));
-Object.assign(process.env, sandboxEnv(home, { WORLD_BIN_PATH: [fakes, join(home, ".local/bin")].join(delimiter) }));
+Object.assign(process.env, sandboxEnv(home, { ALTA_BIN_PATH: [fakes, join(home, ".local/bin")].join(delimiter) }));
 
 const { createEngine } = await import("../server/runs/engine.mjs" as any);
 const pkg = await import("../server/exec/pkg-install.mjs" as any);

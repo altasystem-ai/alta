@@ -29,8 +29,8 @@ function forkServer(args: string[], env: Record<string, string>) {
 
 const home = () => mkdtempSync(join(tmpdir(), "world-shell-"));
 const base = (h: string, extra: Record<string, string> = {}) => ({
-  WORLD_HOME: h, WORLD_SANDBOX: "1", FAKE_LOG: join(h, "calls.jsonl"), WORLD_BIN_PATH: join(FAKES, "bin"),
-  WORLD_OPENCLAW: join(FAKES, "openclaw", "openclaw"), PATH: process.env.PATH ?? "", TMPDIR: process.env.TMPDIR ?? tmpdir(), ...extra,
+  ALTA_USER_HOME: h, ALTA_SANDBOX: "1", FAKE_LOG: join(h, "calls.jsonl"), ALTA_BIN_PATH: join(FAKES, "bin"),
+  ALTA_OPENCLAW: join(FAKES, "openclaw", "openclaw"), PATH: process.env.PATH ?? "", TMPDIR: process.env.TMPDIR ?? tmpdir(), ...extra,
 });
 
 // A test here may wait for the server to start (forkServer: up to 10 s for world-ready, a fresh node process that
@@ -67,7 +67,7 @@ describe("the server started by the Mac app", { timeout: 20_000 }, () => {
     mkdirSync(join(h, ".local", "bin"), { recursive: true });
     symlinkSync(join(FAKES, "bin", "openclaw"), join(h, ".local", "bin", "openclaw"));
     const env = base(h, { PATH: "/usr/bin:/bin" });
-    delete (env as any).WORLD_BIN_PATH; delete (env as any).WORLD_OPENCLAW;
+    delete (env as any).ALTA_BIN_PATH; delete (env as any).ALTA_OPENCLAW;
     // not the demo: the server asks openclaw for the gateway's port when it starts
     const s = await forkServer(["--port", "0", "--packaged"], env);
     for (let i = 0; i < 50 && !calls(h).length; i++) await new Promise(r => setTimeout(r, 100));

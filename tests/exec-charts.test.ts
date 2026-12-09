@@ -10,7 +10,7 @@ import { calls, sandboxEnv } from "./helpers/server";
 
 const home = mkdtempSync(join(tmpdir(), "world-exec-charts-"));
 const env0 = sandboxEnv(home);
-Object.assign(process.env, env0, { WORLD_BIN_PATH: `${env0.WORLD_BIN_PATH}:${join(env0.WORLD_BIN_PATH, "..", "ollama")}` });
+Object.assign(process.env, env0, { ALTA_BIN_PATH: `${env0.ALTA_BIN_PATH}:${join(env0.ALTA_BIN_PATH, "..", "ollama")}` });
 const { createEngine } = await import("../server/runs/engine.mjs" as any);
 const { runCheck } = await import("../server/checks/index.mjs" as any);
 const { restartArgv } = await import("../server/exec/service-restart.mjs" as any);
@@ -19,7 +19,7 @@ const { observe } = await import("../server/runtimes/index.mjs" as any);
 const mac = { os: "macos", arch: "arm64", mode: "local", has: ["gui", "terminal", "audio", "keychain"] };
 const caps = { ask: true, install: true, setup: true, forge: false, pay: false, repair: false };
 const engine = () => createEngine({ caps, host: mac });
-const check = async (c: any, extra: any = {}) => (await runCheck(c, { home, openclaw: process.env.WORLD_OPENCLAW, ...extra })).status;
+const check = async (c: any, extra: any = {}) => (await runCheck(c, { home, openclaw: process.env.ALTA_OPENCLAW, ...extra })).status;
 const status = async (p: Promise<unknown>) => { try { await p; return 200; } catch (e: any) { return e.status; } };
 const state = join(home, ".local/state/alta");
 

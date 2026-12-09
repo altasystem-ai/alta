@@ -3,13 +3,13 @@
 // $BROWSER set to a program that opens nothing) prints its link, the page shows it as a button and a code field; a
 // wrong paste is said in one sentence, a refused code ends the run with "Start again", the right code signs in and the
 // step proves itself; same for connecting OpenClaw. Screenshots at 1400x840 and 390x844 go to test-results/ (and to
-// $WORLD_E2E_SHOTS when set).
+// $ALTA_E2E_SHOTS when set).
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Page } from "@playwright/test";
 import { answerChart, api, expect, forgetRelease, freshChecks, nowStep, openGame, proven, railStep, readCalls, resetSave, stepState, test } from "./fixtures";
 
-const SHOTS = process.env.WORLD_E2E_SHOTS;
+const SHOTS = process.env.ALTA_E2E_SHOTS;
 async function shot(page: Page, name: string) {
   await page.screenshot({ path: `test-results/${name}.png` });
   if (SHOTS) { mkdirSync(SHOTS, { recursive: true }); await page.screenshot({ path: join(SHOTS, `${name}.png`) }); }
@@ -18,7 +18,7 @@ const PHONE = { width: 390, height: 844 }, DESK = { width: 1400, height: 840 };
 
 /** The fakes' machine before the sign-in: OpenClaw installed (the machine part), the Daemon named, nobody signed in. */
 function beforeSignIn() {
-  const home = process.env.WORLD_E2E_WRITE_HOME!, steps = join(home, ".local/state/alta/steps");
+  const home = process.env.ALTA_E2E_WRITE_HOME!, steps = join(home, ".local/state/alta/steps");
   mkdirSync(steps, { recursive: true });
   writeFileSync(join(steps, "machine.json"), JSON.stringify({ part: "machine", status: "ok", at: new Date().toISOString(), engine: "fake", summary: {} }));
   writeFileSync(join(home, ".fake-openclaw-agents.json"), JSON.stringify({ main: "Nova" }));

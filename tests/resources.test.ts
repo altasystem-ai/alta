@@ -170,9 +170,9 @@ describe("the probe and the demo", () => {
     // A measure that fails is left out.
     expect(machineOf({}, "/home/x", read({ statfs: () => { throw new Error("no"); } }))).not.toHaveProperty("disk");
   });
-  it("WORLD_HOST_MACHINE replaces what it names", () => {
-    expect(machineOf({ WORLD_HOST_MACHINE: "memory:8Gi,disk:5Gi,cpu:500m,gpu:0" }, "/h", read())).toEqual({ cpu: 0.5, memory: 8 * GiB, disk: 5 * GiB, gpu: false });
-    expect(machineOf({ WORLD_HOST_MACHINE: "memory:lots" }, "/h", read()).memory).toBe(16 * GiB);
+  it("ALTA_HOST_MACHINE replaces what it names", () => {
+    expect(machineOf({ ALTA_HOST_MACHINE: "memory:8Gi,disk:5Gi,cpu:500m,gpu:0" }, "/h", read())).toEqual({ cpu: 0.5, memory: 8 * GiB, disk: 5 * GiB, gpu: false });
+    expect(machineOf({ ALTA_HOST_MACHINE: "memory:lots" }, "/h", read()).memory).toBe(16 * GiB);
   });
   it("?machine= on the demo state only", () => {
     expect(machineParam("memory:8Gi,disk:0,cpu:2,gpu:1")).toEqual({ memory: 8 * GiB, disk: 0, cpu: 2, gpu: true });

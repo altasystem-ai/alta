@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { launchServer, sandboxEnv, ROOT, type Running } from "./helpers/server";
 
-process.env.WORLD_SANDBOX = "1";
+process.env.ALTA_SANDBOX = "1";
 const { GAME_ROOT, TARGET_RE, ensureTarget, ensureWorld, newTarget, onlyTarget, parseTarget, readTarget, targetProblem, withTarget, withTop } = await import("../server/lib/target.mjs" as any);
 const toml = (home: string) => join(home, ".config/alta/system.toml");
 const NAME = /^target = "m-[a-z0-9]{6}"$/m;
@@ -163,7 +163,7 @@ describe("the server at its start", () => {
   it("names a machine that has none, and says so", async () => {
     const env = sandboxEnv();
     const s = await launchServer([], { env }); running.push(s);
-    const text = readFileSync(toml(env.WORLD_HOME), "utf8");
+    const text = readFileSync(toml(env.ALTA_USER_HOME), "utf8");
     expect(text).toMatch(NAME);
     expect(s.out()).toContain(`This machine is named ${parseTarget(text)}`);
     expect(text).toContain(`world = "${ROOT}"`);
@@ -173,6 +173,6 @@ describe("the server at its start", () => {
   it("in --demo, writes nothing", async () => {
     const env = sandboxEnv();
     const s = await launchServer(["--demo"], { env }); running.push(s);
-    expect(existsSync(toml(env.WORLD_HOME))).toBe(false);
+    expect(existsSync(toml(env.ALTA_USER_HOME))).toBe(false);
   }, 20000);
 });

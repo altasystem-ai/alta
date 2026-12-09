@@ -112,7 +112,7 @@ export async function generate() {
     servers.push(web);
     const local = `http://127.0.0.1:${web.port}`;
     const ctx = { home, local, work: repo };
-    const env = { ALTA_HOME: home, ALTA_ROOT: home, ALTA_TEST_HTTP: "1", WORLD_HOME: home, SOURCE_DATE_EPOCH, WORLD_CHARTS: "" };
+    const env = { ALTA_HOME: home, ALTA_ROOT: home, ALTA_TEST_HTTP: "1", ALTA_USER_HOME: home, SOURCE_DATE_EPOCH, ALTA_CHARTS: "" };
     // The maintainer's key pair: the private half in a file only its owner reads, the public half for the readers.
     const keys = tmp("alta-market-keys-");
     // Made from a fixed seed so the pages are stable: it is the docs' example key, it signs nothing a machine trusts.
@@ -134,7 +134,7 @@ export async function generate() {
 
     // 2. Add a repository: add, list, update, list, remove (in its own home).
     const home2 = tmp("alta-market-home-");
-    const env2 = { ...env, ALTA_HOME: home2, ALTA_ROOT: home2, WORLD_HOME: home2 };
+    const env2 = { ...env, ALTA_HOME: home2, ALTA_ROOT: home2, ALTA_USER_HOME: home2 };
     const added = await replay(COMMANDS["add-a-repository"], work, env2, { ...ctx, home: home2 }, local);
     added.forEach((r, i) => run(r, r.cmd));
     ["add", "list-before", "update", "list-after", "remove"].forEach((k, i) => { out[`.generated/marketplace/repo-${k}.txt`] = added[i].out; });
@@ -157,7 +157,7 @@ export async function generate() {
     const empty = tmp("alta-market-charts-");
     const machine = await startServer(home, empty);
     try {
-      const install = await alta(COMMANDS["find-and-install"][5].split(" ").slice(1), work, { ...env, WORLD_TOKEN: "docs-token", WORLD_PORT: String(machine.port) });
+      const install = await alta(COMMANDS["find-and-install"][5].split(" ").slice(1), work, { ...env, ALTA_TOKEN: "docs-token", ALTA_PORT: String(machine.port) });
       run(install, "alta install sky-notes");
       out[".generated/marketplace/install.txt"] = tidy(install.out.split(String(machine.port)).join("8790"), ctx);
     } finally { machine.stop(); }

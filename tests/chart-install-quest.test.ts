@@ -12,7 +12,7 @@ import { guideInstalls } from "../packages/ui-core/src/index";
 const ROOT = join(import.meta.dirname, "..");
 
 describe("the install quest of a chart of the catalog, on ask", () => {
-  const env = sandboxEnv(undefined, { WORLD_CHARTS: join(ROOT, "examples/chart-agent") });
+  const env = sandboxEnv(undefined, { ALTA_CHARTS: join(ROOT, "examples/chart-agent") });
   let srv: Running | undefined, base = "", H: Record<string, string> = {};
   const game = async (q = "") => (await (await fetch(`${base}/api/game${q}`, { headers: H })).json());
   const quest = (g: any, uid: string) => g.game.branches.flatMap((b: any) => b.quests).find((q: any) => q.uid === uid);

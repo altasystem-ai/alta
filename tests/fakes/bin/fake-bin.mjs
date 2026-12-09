@@ -2,8 +2,8 @@
 // FAKE_<BIN>_FAIL and FAKE_<BIN>_DELAY_MS work as for the fake openclaw (../lib/fake.mjs). A lot that needs a real
 // behaviour adds its own fake next to these (e.g. tests/fakes/bin/alta-bootstrap, lot D1).
 //
-// Sign-in, as the real tools do it, with a state file in the test home ($WORLD_HOME), never a token:
-//   claude auth status [--json]   {"loggedIn": true|false, "authMethod": …} from $WORLD_HOME/.fake-claude-login
+// Sign-in, as the real tools do it, with a state file in the test home ($ALTA_USER_HOME), never a token:
+//   claude auth status [--json]   {"loggedIn": true|false, "authMethod": …} from $ALTA_USER_HOME/.fake-claude-login
 //   claude auth login             in a Terminal window (no $BROWSER): creates that file at once (the player signed in);
 //                                 with .fake-claude-login-skip, ends without it (the window closed before signing in).
 //                                 Run by the server with $BROWSER set (the in-page flow), it plays Claude Code 2.1:
@@ -12,14 +12,14 @@
 //                                   good-code#fake-state  → signed in, "Login successful.", exit 0
 //                                   a line without "#"    → "That doesn't look like the full code…" and waits again
 //                                   any other code        → "Couldn't log in: Invalid authorization code", exit 1
-//                                 $WORLD_HOME/.fake-claude-link-host: the host of the link it prints (a wrong one).
-//   codex login status            exit 0 when $WORLD_HOME/.fake-codex-login exists, else 1
+//                                 $ALTA_USER_HOME/.fake-claude-link-host: the host of the link it prints (a wrong one).
+//   codex login status            exit 0 when $ALTA_USER_HOME/.fake-codex-login exists, else 1
 //   codex login                   creates that file
 //   codex login --device-auth     prints https://auth.openai.com/codex/device and the code ABCD-12345 (with colours),
 //                                 waits FAKE_CODEX_DEVICE_MS (default 1500), then signs in; with
 //                                 .fake-codex-device-deny it fails as an expired code does
 //   codex login --with-api-key    reads the key on stdin: one starting "sk-fake-good" signs in, else exit 1
-//   gh auth status …              exit 0 when $WORLD_HOME/.fake-gh-login exists
+//   gh auth status …              exit 0 when $ALTA_USER_HOME/.fake-gh-login exists
 //   gh auth login … --web         "First copy your one-time code: WXYZ-1234", "Open this URL to continue in your web
 //                                 browser: https://github.com/login/device", waits FAKE_GH_DEVICE_MS, signs in
 //   gh auth login … --with-token  reads the token on stdin: one starting "gho_fake_good" signs in, else exit 1
@@ -30,8 +30,8 @@ import { join } from "node:path";
 import { createInterface } from "node:readline";
 import { delayOf, fails, logCall, readStdin, sleep } from "../lib/fake.mjs";
 
-const state = bin => (process.env.WORLD_HOME ? join(process.env.WORLD_HOME, `.fake-${bin}-login`) : null);
-const home = f => (process.env.WORLD_HOME ? join(process.env.WORLD_HOME, f) : null);
+const state = bin => (process.env.ALTA_USER_HOME ? join(process.env.ALTA_USER_HOME, `.fake-${bin}-login`) : null);
+const home = f => (process.env.ALTA_USER_HOME ? join(process.env.ALTA_USER_HOME, f) : null);
 const has = f => { const p = home(f); return !!p && existsSync(p); };
 const out = s => process.stdout.write(s);
 const err = s => process.stderr.write(s);
@@ -71,7 +71,7 @@ export async function main(bin) {
       process.exit(loggedIn ? 0 : 1);
     }
     if (argv[1] === "login" && process.env.BROWSER) return claudePaste();
-    // $WORLD_HOME/.fake-claude-login-skip: the player closed the window without signing in (the program ends, no file).
+    // $ALTA_USER_HOME/.fake-claude-login-skip: the player closed the window without signing in (the program ends, no file).
     if (argv[1] === "login" && file && existsSync(`${file}-skip`)) process.exit(1);
     if (argv[1] === "login" && file) { writeFileSync(file, "signed in\n"); out("fake claude: signed in\n"); }
   }

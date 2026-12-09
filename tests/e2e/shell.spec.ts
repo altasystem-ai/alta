@@ -1,6 +1,6 @@
 // The Mac app (shell/main.cjs) with the fake programs and a temporary home: the window loads the game from the app's
 // own server, the token leaves the address, nothing outside the game's origin loads, the guide plays, and quitting
-// leaves no process. WORLD_SHELL_APP=<path to the built .app> runs the same test on the built app (npm run dist).
+// leaves no process. ALTA_SHELL_APP=<path to the built .app> runs the same test on the built app (npm run dist).
 import { _electron as electron, expect, test } from "@playwright/test";
 import { existsSync, mkdtempSync, readFileSync, readdirSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -9,7 +9,7 @@ import { playGuide } from "./fixtures";
 
 const ROOT = process.cwd();
 const FAKES = join(ROOT, "tests", "fakes");
-const BUILT = process.env.WORLD_SHELL_APP;
+const BUILT = process.env.ALTA_SHELL_APP;
 
 const alive = (pid: number) => { try { process.kill(pid, 0); return true; } catch { return false; } };
 
@@ -17,9 +17,9 @@ test("the app opens the game, locks it to its origin, plays the guide and leaves
   test.setTimeout(120_000);
   const home = mkdtempSync(join(tmpdir(), "world-shell-e2e-"));
   const env = {
-    ...process.env, WORLD_HOME: home, WORLD_SANDBOX: "1", WORLD_HOST_OS: "macos", WORLD_HOST_ARCH: "arm64", XDG_CONFIG_HOME: join(home, ".config"), WORLD_BIN_PATH: join(FAKES, "bin"), WORLD_FAKES_DIR: FAKES,
-    WORLD_OPENCLAW: join(FAKES, "openclaw", "openclaw"), FAKE_LOG: join(home, "calls.jsonl"), WORLD_SHELL_HIDDEN: "1",
-    WORLD_NODE_DIR: dirname(process.execPath),
+    ...process.env, ALTA_USER_HOME: home, ALTA_SANDBOX: "1", ALTA_HOST_OS: "macos", ALTA_HOST_ARCH: "arm64", XDG_CONFIG_HOME: join(home, ".config"), ALTA_BIN_PATH: join(FAKES, "bin"), ALTA_FAKES_DIR: FAKES,
+    ALTA_OPENCLAW: join(FAKES, "openclaw", "openclaw"), FAKE_LOG: join(home, "calls.jsonl"), ALTA_SHELL_HIDDEN: "1",
+    ALTA_NODE_DIR: dirname(process.execPath),
   } as Record<string, string>;
   const app = await electron.launch(BUILT
     ? { executablePath: join(BUILT, "Contents", "MacOS", readdirSync(join(BUILT, "Contents", "MacOS"))[0]), args: ["--demo"], env }

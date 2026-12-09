@@ -1,7 +1,7 @@
 // The server side of alta.runtime/0.1 (docs/standards/alta-runtime-0.1.md §3, §4, §9): the dispatcher
 // (server/runtimes/), the abstract executors and checks that route to the bound runtime's adapter, the adapter
 // openclaw's detect and runtime.install on the fake openclaw, and the release record's `runtime`. Everything runs in a
-// temporary home with the fakes of tests/fakes (WORLD_SANDBOX=1).
+// temporary home with the fakes of tests/fakes (ALTA_SANDBOX=1).
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -10,7 +10,7 @@ import { calls, sandboxEnv } from "./helpers/server";
 
 const ROOT = join(import.meta.dirname, "..");
 const home = mkdtempSync(join(tmpdir(), "world-runtimes-server-"));
-Object.assign(process.env, sandboxEnv(home, { WORLD_CHARTS: join(ROOT, "examples/chart-agent") }));
+Object.assign(process.env, sandboxEnv(home, { ALTA_CHARTS: join(ROOT, "examples/chart-agent") }));
 const R = await import("../server/runtimes/index.mjs" as any);
 const { createEngine } = await import("../server/runs/engine.mjs" as any);
 const { runCheck } = await import("../server/checks/index.mjs" as any);

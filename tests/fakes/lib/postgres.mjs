@@ -1,5 +1,5 @@
 // The fake Postgres of the tests (psql, pg_dump, pg_isready in tests/fakes/bin): a JSON file stands for the cluster,
-// $WORLD_HOME/.fake-postgres.json { "up": true, "databases": { "<name>": { "size": <bytes> } } }. No file: up, no
+// $ALTA_USER_HOME/.fake-postgres.json { "up": true, "databases": { "<name>": { "size": <bytes> } } }. No file: up, no
 // database. "busy": <n> on a database: its next n renames fail as Postgres does while a session holds it (a program
 // that is stopping reconnects after pg_terminate_backend). Only the statements the code under test sends are
 // understood; anything else is an error (exit 1), so a new query is noticed. Never a real database, never a network port.
@@ -8,7 +8,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fails, logCall } from "./fake.mjs";
 
-const file = () => join(process.env.WORLD_HOME ?? "/nonexistent", ".fake-postgres.json");
+const file = () => join(process.env.ALTA_USER_HOME ?? "/nonexistent", ".fake-postgres.json");
 export const readPg = () => { try { return { up: true, databases: {}, ...JSON.parse(readFileSync(file(), "utf8")) }; } catch { return { up: true, databases: {} }; } };
 const writePg = s => writeFileSync(file(), JSON.stringify(s));
 const opt = (argv, name) => { const i = argv.indexOf(name); return i >= 0 ? argv[i + 1] : undefined; };

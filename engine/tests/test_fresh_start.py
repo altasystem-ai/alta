@@ -38,8 +38,8 @@ def t(name, cond, detail=""):
 
 
 def env(home, **kw):
-    e = {k: v for k, v in os.environ.items() if not k.startswith(("ALTA_", "FAKE_", "WORLD_"))}
-    e.update(HOME=home, WORLD_HOME=home, FAKE_LOG=os.path.join(home, "calls.jsonl"), ALTA_FRESH_SANDBOX="1",
+    e = {k: v for k, v in os.environ.items() if not k.startswith(("ALTA_", "FAKE_"))}
+    e.update(HOME=home, ALTA_USER_HOME=home, FAKE_LOG=os.path.join(home, "calls.jsonl"), ALTA_FRESH_SANDBOX="1",
              ALTA_PLATFORM_OS="macos", ALTA_FRESH_UID="501", ALTA_FRESH_BACKUPS=os.path.join(home, "Alta Backups"),
              ALTA_FRESH_LAUNCHCTL=os.path.join(FAKES, "launchctl"), ALTA_FRESH_OSASCRIPT=os.path.join(FAKES, "osascript"),
              ALTA_FRESH_OPENCLAW=os.path.join(FAKES, "openclaw"), ALTA_FRESH_PG_BIN=FAKES, PYTHONDONTWRITEBYTECODE="1")
@@ -318,7 +318,7 @@ os.close(fd)
 rc, j, _ = fresh(["plan"], h, ALTA_PLATFORM_OS="linux")
 t("Linux: unsupported (5)", rc == 5 and j.get("status") == "unsupported", j)
 real = os.path.expanduser("~")
-rc, j, _ = fresh(["plan"], h, HOME="/", WORLD_HOME=h)
+rc, j, _ = fresh(["plan"], h, HOME="/", ALTA_USER_HOME=h)
 t("sandbox: a HOME that is not temporary is refused", rc == 2 and "sandbox" in json.dumps(j), j)
 rc, j, _ = fresh(["apply", "extra"], h)
 t("usage: apply takes no argument (64)", rc == 64, j)

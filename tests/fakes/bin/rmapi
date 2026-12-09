@@ -9,7 +9,7 @@ import { dirname, join } from "node:path";
 import { logCall, readStdin } from "../lib/fake.mjs";
 
 const argv = process.argv.slice(2);
-const conf = join(process.env.WORLD_HOME ?? "/nonexistent", "Library", "Application Support", "rmapi", "rmapi.conf");
+const conf = join(process.env.ALTA_USER_HOME ?? "/nonexistent", "Library", "Application Support", "rmapi", "rmapi.conf");
 const paired = existsSync(conf);
 const stdin = paired ? "" : await readStdin();
 logCall("rmapi", argv, { stdinBytes: Buffer.byteLength(stdin) });

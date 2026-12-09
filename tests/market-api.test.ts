@@ -21,7 +21,7 @@ beforeAll(async () => {
   writeFileSync(join(home, ".cache/alta/repos/demo/meta.json"), JSON.stringify({ updatedAt: "2026-12-05T01:00:00Z", signature: "absent-allowed" }));
   // A chart pulled from it (what `alta pull` leaves).
   cpSync(join(FIXTURE, "charts/night-reading"), join(home, ".local/share/alta/charts/demo/night-reading"), { recursive: true });
-  srv = await startServer([], { WORLD_HOME: home });
+  srv = await startServer([], { ALTA_USER_HOME: home });
 }, 20000);
 
 afterAll(() => { srv?.stop(); rmSync(home, { recursive: true, force: true }); });
@@ -75,7 +75,7 @@ describe("/api/market without repos.json", () => {
     mkdirSync(join(h, ".cache/alta/repos/alta"), { recursive: true });
     writeFileSync(join(h, ".cache/alta/repos/alta/index.json"), JSON.stringify(index));
     writeFileSync(join(h, ".cache/alta/repos/alta/meta.json"), JSON.stringify({ updatedAt: "2026-12-06T01:00:00Z", signature: "verified" }));
-    bare = await startServer([], { WORLD_HOME: h });
+    bare = await startServer([], { ALTA_USER_HOME: h });
   }, 20000);
   afterAll(() => { bare?.stop(); rmSync(h, { recursive: true, force: true }); });
 

@@ -14,9 +14,9 @@ let srv: Running;
 let home = "";
 
 beforeAll(async () => {
-  const env = sandboxEnv(undefined, { WORLD_CHARTS: mkdtempSync(join(tmpdir(), "ui-system-charts-")) });
-  home = env.WORLD_HOME;
-  cpSync(join(ROOT, "examples", "charts-repo", "charts", "night-reading"), join(env.WORLD_CHARTS, "night-reading"), { recursive: true });
+  const env = sandboxEnv(undefined, { ALTA_CHARTS: mkdtempSync(join(tmpdir(), "ui-system-charts-")) });
+  home = env.ALTA_USER_HOME;
+  cpSync(join(ROOT, "examples", "charts-repo", "charts", "night-reading"), join(env.ALTA_CHARTS, "night-reading"), { recursive: true });
   srv = await launchServer([], { env, home });
 }, 20000);
 afterAll(() => { srv?.stop(); rmSync(home, { recursive: true, force: true }); });

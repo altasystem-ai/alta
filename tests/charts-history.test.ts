@@ -57,8 +57,8 @@ describe("release history, pure", () => {
 describe("history, rollback, pin, edited files, inspect: through the server and alta", () => {
   const work = mkdtempSync(join(tmpdir(), "alta-history-"));
   const charts = join(work, "charts"), chart = join(charts, "video-editor");
-  const env = sandboxEnv(undefined, { WORLD_CHARTS: charts });
-  const home = env.WORLD_HOME;
+  const env = sandboxEnv(undefined, { ALTA_CHARTS: charts });
+  const home = env.ALTA_USER_HOME;
   // The port is the one the system picks: base and Origin are known once the server listens.
   let base = "", H: Record<string, string> = {};
   const post = async (path: string, body: unknown) => { const r = await fetch(base + path, { method: "POST", headers: H, body: JSON.stringify(body) }); return { status: r.status, body: await r.json() }; };
@@ -85,8 +85,8 @@ describe("history, rollback, pin, edited files, inspect: through the server and 
     const os = join(home, ".local/state/alta/charts/alta-os");
     mkdirSync(os, { recursive: true });
     writeFileSync(join(os, "release.json"), JSON.stringify({ chart: "alta-os", version: "0.1.0", revision: 1, installedAt: new Date().toISOString(), conditions: {}, folder: join(ROOT, "engine") }));
-    for (const k of ["WORLD_TOKEN", "WORLD_HOME", "WORLD_CHARTS", "ALTA_HOME"]) was[k] = process.env[k];
-    process.env.WORLD_TOKEN = "test-token"; process.env.WORLD_HOME = home; process.env.WORLD_CHARTS = charts; delete process.env.ALTA_HOME;
+    for (const k of ["ALTA_TOKEN", "ALTA_USER_HOME", "ALTA_CHARTS", "ALTA_HOME"]) was[k] = process.env[k];
+    process.env.ALTA_TOKEN = "test-token"; process.env.ALTA_USER_HOME = home; process.env.ALTA_CHARTS = charts; delete process.env.ALTA_HOME;
     srv = await launchServer(["--allow-install", "--allow-setup"], { env });
     base = srv.base;
     H = { "X-World-Token": "test-token", Origin: base, "Content-Type": "application/json" };
@@ -203,7 +203,7 @@ describe("history, rollback, pin, edited files, inspect: through the server and 
     const r = await alta("chart", "inspect", "video-editor");
     expect(r.code, r.err).toBe(0);
     expect(r.out).toMatch(/^video-editor 1\.1\.0 \(agent\) {2}Video editor/);
-    expect(r.out).toMatch(/read from: +a folder of WORLD_CHARTS/);
+    expect(r.out).toMatch(/read from: +a folder of ALTA_CHARTS/);
     expect(r.out).toMatch(/risk: +(low|medium|high)/);
     expect(r.out).toMatch(/agent: +editor \(Editor\): files SOUL\.md, AGENTS\.md/);
     const files = await alta("chart", "inspect", chart, "--files");

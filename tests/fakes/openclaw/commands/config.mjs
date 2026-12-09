@@ -1,5 +1,5 @@
 // Fake `openclaw config …`, as OpenClaw 2026.12.2 answers it. Values: gateway.port = 18789, then FAKE_OPENCLAW_CONFIG
-// (a JSON object, dotted paths as keys), then what the tests wrote, kept in $WORLD_HOME/.fake-openclaw-config.json
+// (a JSON object, dotted paths as keys), then what the tests wrote, kept in $ALTA_USER_HOME/.fake-openclaw-config.json
 // (never the real OpenClaw; an unset path is kept there as null).
 //   config get <path> [--json]                        the value as JSON; an unset path prints nothing and fails
 //                                                      (with --json: {"ok":false,…} and exit 1, like the real one)
@@ -10,7 +10,7 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-const file = env => (env.WORLD_HOME ? join(env.WORLD_HOME, ".fake-openclaw-config.json") : null);
+const file = env => (env.ALTA_USER_HOME ? join(env.ALTA_USER_HOME, ".fake-openclaw-config.json") : null);
 const stored = env => { const f = file(env); return f && existsSync(f) ? JSON.parse(readFileSync(f, "utf8")) : {}; };
 const save = (env, s) => { const f = file(env); if (f) writeFileSync(f, JSON.stringify(s)); };
 const opt = (argv, name) => { const i = argv.indexOf(name); return i >= 0 ? argv[i + 1] : undefined; };

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // A fake `alta-backup` (engine/scripts/backup/alta-backup) for the tests: same verbs, one JSON object on stdout, the
-// same exit codes (0 ok, 1 failed, 2 target unavailable or too old, 3 misconfigured). State: $WORLD_HOME/.fake-backup.json
+// same exit codes (0 ok, 1 failed, 2 target unavailable or too old, 3 misconfigured). State: $ALTA_USER_HOME/.fake-backup.json
 // (a fake Keychain password flag, and per target: initialized, snapshots, last restore test).
 //   r2-init --endpoint E --bucket B (keys on stdin) | password-init | init <c> | dump | backup <c> | restore-test <c> | status <c>|--all [--max-age-hours N] | list
 // local-disk needs ~/.config/alta/backup/local-disk.yaml (the disk); r2 needs ~/.config/alta/backup/r2.yaml.
@@ -10,7 +10,7 @@ import { join } from "node:path";
 import { delayOf, fails, logCall, readStdin, sleep } from "../lib/fake.mjs";
 
 const argv = process.argv.slice(2);
-const HOME = process.env.WORLD_HOME ?? "/nonexistent";
+const HOME = process.env.ALTA_USER_HOME ?? "/nonexistent";
 const cmd = argv[0] ?? "";
 logCall("alta-backup", argv);
 await sleep(delayOf("alta-backup", cmd));

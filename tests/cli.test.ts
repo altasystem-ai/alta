@@ -116,32 +116,32 @@ describe("verbs", () => {
     expect(made.out).toMatch(/alta lint .*alta template/);
     expect((await alta(["lint", join(d, "my-team")])).code).toBe(EXIT.ok);
     expect((await alta(["chart", "frobnicate", "x"])).code).toBe(EXIT.usage);
-    const was = { home: process.env.WORLD_HOME, charts: process.env.WORLD_CHARTS };
-    process.env.WORLD_HOME = d;
-    process.env.WORLD_CHARTS = join(ROOT, "examples/chart-agent");
+    const was = { home: process.env.ALTA_USER_HOME, charts: process.env.ALTA_CHARTS };
+    process.env.ALTA_USER_HOME = d;
+    process.env.ALTA_CHARTS = join(ROOT, "examples/chart-agent");
     try {
       // alta status reads the machine's server (tests/cli-status.test.ts); --history reads the records here.
       expect((await alta(["status", "--history", "morning-brief"])).err).toMatch(/no release of morning-brief on this machine/);
-      expect((await alta(["repo", "list"])).out).toMatch(/WORLD_CHARTS +2 charts/);
+      expect((await alta(["repo", "list"])).out).toMatch(/ALTA_CHARTS +2 charts/);
       expect((await alta(["repo", "search", "video"])).out).toMatch(/video-editor +0\.2\.0 +agent/);
       expect((await alta(["repo", "add", "x"])).code).toBe(EXIT.usage); // a name and an address (tests/cli-repos.test.ts)
     } finally {
-      for (const [k, v] of [["WORLD_HOME", was.home], ["WORLD_CHARTS", was.charts]] as const) { if (v === undefined) delete process.env[k]; else process.env[k] = v; }
+      for (const [k, v] of [["ALTA_USER_HOME", was.home], ["ALTA_CHARTS", was.charts]] as const) { if (v === undefined) delete process.env[k]; else process.env[k] = v; }
     }
   });
   it("alta install, upgrade, uninstall and status need the machine's server and its token (never an argument)", async () => {
-    const was = process.env.WORLD_TOKEN, home = process.env.ALTA_HOME;
-    delete process.env.WORLD_TOKEN;
+    const was = process.env.ALTA_TOKEN, home = process.env.ALTA_HOME;
+    delete process.env.ALTA_TOKEN;
     process.env.ALTA_HOME = tmp(); // no open app of this machine (its server.json) is found either
     try {
       for (const v of ["install", "upgrade", "uninstall", "status"]) {
         const r = await alta([v, "morning-brief"]);
         expect(r.code).toBe(EXIT.usage);
-        expect(r.err).toMatch(/WORLD_TOKEN/);
+        expect(r.err).toMatch(/ALTA_TOKEN/);
       }
       expect((await alta(["install", "x", "--token", "abc"])).code).toBe(EXIT.usage);
     } finally {
-      if (was !== undefined) process.env.WORLD_TOKEN = was;
+      if (was !== undefined) process.env.ALTA_TOKEN = was;
       if (home === undefined) delete process.env.ALTA_HOME; else process.env.ALTA_HOME = home;
     }
   });
@@ -295,7 +295,7 @@ describe("alta world dev", () => {
       const uids = g.game.branches.flatMap((b: any) => b.quests.map((q: any) => q.uid));
       expect(uids).toEqual(expect.arrayContaining(["core.night-owls.welcome", "core.night-owls.round"]));
       expect((await fetch(`http://127.0.0.1:${port}/index.html`)).status).toBe(200);
-      expect(env.WORLD_HOME.startsWith(stage.dir)).toBe(true);
+      expect(env.ALTA_USER_HOME.startsWith(stage.dir)).toBe(true);
     } finally { srv.stop(); }
   }, 60000);
   it("refuses invalid content and stages nothing", async () => {

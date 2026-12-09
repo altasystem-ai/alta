@@ -204,7 +204,7 @@ async function runScript(a, p, { signal, log, progress }) {
   try { tools = scriptPrograms(); } catch (e) { return { ok: false, error: e.message, pkg: a.pkg }; }
   const dir = mkdtempSync(join(tmpdir(), "alta-install-"));
   const file = join(dir, "install.sh");
-  // HOME is the server's home (WORLD_HOME in tests): the installer writes only under it.
+  // HOME is the server's home (ALTA_USER_HOME in tests): the installer writes only under it.
   const env = childEnv({ HOME, NO_COLOR: "1" });
   delete env.ELECTRON_RUN_AS_NODE;
   try {

@@ -5,24 +5,24 @@ import { delimiter, join } from "node:path";
 import { SERVERS } from "./tests/e2e/fixtures";
 
 // Two servers, each in its own temporary home: the developer's machine is never read or written, and no test calls
-// the real `openclaw` (WORLD_SANDBOX=1: the server refuses the real home and any program outside tests/fakes/).
+// the real `openclaw` (ALTA_SANDBOX=1: the server refuses the real home and any program outside tests/fakes/).
 //   demo   8799  the demo state, read only (no capability): every *.spec.ts
 //   write  8798  the demo state with the capabilities on and the fake programs: every *.write.spec.ts
 // Tests of one server share its save: they run one at a time.
 // Created once by the runner; the workers, which load this file again, inherit them.
-const demoHome = (process.env.WORLD_E2E_DEMO_HOME ??= mkdtempSync(join(tmpdir(), "world-e2e-")));
-const writeHome = (process.env.WORLD_E2E_WRITE_HOME ??= mkdtempSync(join(tmpdir(), "world-e2e-write-")));
+const demoHome = (process.env.ALTA_E2E_DEMO_HOME ??= mkdtempSync(join(tmpdir(), "world-e2e-")));
+const writeHome = (process.env.ALTA_E2E_WRITE_HOME ??= mkdtempSync(join(tmpdir(), "world-e2e-write-")));
 // ALTA_UI_PORT moves the UI library's harness (default 8796).
 const UI_PORT = Number(process.env.ALTA_UI_PORT ?? 8796);
 const UI_BASE = `http://127.0.0.1:${UI_PORT}`;
 const FAKES = join(process.cwd(), "tests", "fakes");
-// The host is an Apple silicon Mac (WORLD_HOST_OS, WORLD_HOST_ARCH, read only in the sandbox) on any machine, so the Mac
+// The host is an Apple silicon Mac (ALTA_HOST_OS, ALTA_HOST_ARCH, read only in the sandbox) on any machine, so the Mac
 // flows run on a Linux runner too; ~/.config is the test home's, even where XDG_CONFIG_HOME is set (a CI runner). Its
-// applications are the test home's Applications folder (WORLD_APP_DIRS), never the developer's /Applications.
-const sandbox = (home: string) => ({ WORLD_HOME: home, WORLD_SANDBOX: "1", WORLD_APP_DIRS: join(home, "Applications"), WORLD_HOST_OS: "macos", WORLD_HOST_ARCH: "arm64", XDG_CONFIG_HOME: join(home, ".config"), WORLD_HOST_MACHINE: "cpu:8,memory:16Gi,disk:100Gi,gpu:1", WORLD_BIN_PATH: join(FAKES, "bin"), WORLD_OPENCLAW: join(FAKES, "openclaw", "openclaw"), FAKE_LOG: join(home, "calls.jsonl") });
+// applications are the test home's Applications folder (ALTA_APP_DIRS), never the developer's /Applications.
+const sandbox = (home: string) => ({ ALTA_USER_HOME: home, ALTA_SANDBOX: "1", ALTA_APP_DIRS: join(home, "Applications"), ALTA_HOST_OS: "macos", ALTA_HOST_ARCH: "arm64", XDG_CONFIG_HOME: join(home, ".config"), ALTA_HOST_MACHINE: "cpu:8,memory:16Gi,disk:100Gi,gpu:1", ALTA_BIN_PATH: join(FAKES, "bin"), ALTA_OPENCLAW: join(FAKES, "openclaw", "openclaw"), FAKE_LOG: join(home, "calls.jsonl") });
 
 // The write server plays one more quest, the test bench of "Do it" (tests/fixtures/do-it/lab.quests.json), added to
-// the game it serves (WORLD_BRANCHES). Its programs: the fakes, except Codex (so "Install it first" has something to
+// the game it serves (ALTA_BRANCHES). Its programs: the fakes, except Codex (so "Install it first" has something to
 // install), then what the fake Homebrew installs in the test home.
 function writeServerEnv(home: string) {
   const game = join(home, "lab-game.json"), bin = join(home, "bin");
@@ -42,7 +42,7 @@ function writeServerEnv(home: string) {
     mkdirSync(bin);
     for (const f of readdirSync(join(FAKES, "bin"))) if (f !== "codex") symlinkSync(join(FAKES, "bin", f), join(bin, f));
   }
-  return { WORLD_BRANCHES: game, WORLD_BIN_PATH: [bin, join(home, ".fake-brew", "bin")].join(delimiter), FAKE_BREW_STEP_MS: "500", FAKE_PRACTICE_WAIT_MS: "2500" };
+  return { ALTA_BRANCHES: game, ALTA_BIN_PATH: [bin, join(home, ".fake-brew", "bin")].join(delimiter), FAKE_BREW_STEP_MS: "500", FAKE_PRACTICE_WAIT_MS: "2500" };
 }
 
 export default defineConfig({
@@ -60,13 +60,13 @@ export default defineConfig({
     {
       command: `node server/server.mjs --demo --port ${SERVERS.demo.port}`,
       url: `${SERVERS.demo.base}/index.html`,
-      env: { ...sandbox(demoHome), WORLD_TOKEN: SERVERS.demo.token },
+      env: { ...sandbox(demoHome), ALTA_TOKEN: SERVERS.demo.token },
       reuseExistingServer: false,
     },
     {
       command: `node server/server.mjs --demo --port ${SERVERS.write.port} --allow-ask --allow-install --allow-setup --allow-forge`,
       url: `${SERVERS.write.base}/index.html`,
-      env: { ...sandbox(writeHome), ...writeServerEnv(writeHome), WORLD_TOKEN: SERVERS.write.token },
+      env: { ...sandbox(writeHome), ...writeServerEnv(writeHome), ALTA_TOKEN: SERVERS.write.token },
       reuseExistingServer: false,
     },
     {

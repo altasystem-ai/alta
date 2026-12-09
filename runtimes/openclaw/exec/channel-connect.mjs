@@ -50,7 +50,7 @@ const terminalHere = env => env?.host?.mode !== "hosted" && ["terminal", "gui"].
  *  test machine only the fake ALTA_PLATFORM_SECURITY. Same item as the engine's (alta-bootstrap TG_KEYCHAIN). */
 export const KEYCHAIN = { service: "ai.altasystem.telegram-bot", account: "default" };
 export function keepInKeychain(token) {
-  const bin = process.env.ALTA_PLATFORM_SECURITY ?? (process.platform === "darwin" && process.env.WORLD_SANDBOX !== "1" ? "/usr/bin/security" : null);
+  const bin = process.env.ALTA_PLATFORM_SECURITY ?? (process.platform === "darwin" && process.env.ALTA_SANDBOX !== "1" ? "/usr/bin/security" : null);
   if (!bin) return Promise.resolve(false);
   const cmd = Buffer.concat([Buffer.from(`add-generic-password -U -s "${KEYCHAIN.service}" -a "${KEYCHAIN.account}" -w "`), token, Buffer.from('"\n')]);
   return new Promise(res => {

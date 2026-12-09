@@ -1,6 +1,6 @@
 // The sync axis of alta.system/1 (RFC 0004 §2, lot 4d): what a release wants against what its runtime's `observe`
 // answers (core/system/sync.ts), then the server's document built from the fake OpenClaw and the fake Hermes
-// (tests/fakes, a temporary home, WORLD_SANDBOX=1): synced; an agent removed by hand is missing; an automation turned
+// (tests/fakes, a temporary home, ALTA_SANDBOX=1): synced; an agent removed by hand is missing; an automation turned
 // off by hand is modified; a release a revision ahead of its labels has an `observedRevision`; an agent made by hand
 // is `outside`; a runtime that cannot tell gives `unknown`; the parts' `check` read by the guard. No repair runs: the
 // guard's `run` is a fake that throws, and the machine switch stays off.
@@ -16,7 +16,7 @@ import type { Observe } from "../core/runtimes/observe";
 const ROOT = join(import.meta.dirname, "..");
 const FAKES = join(ROOT, "tests", "fakes");
 const home = mkdtempSync(join(tmpdir(), "world-system-sync-"));
-Object.assign(process.env, sandboxEnv(home, { WORLD_HERMES: join(FAKES, "hermes", "hermes"), WORLD_HERMES_INSTALLER: join(FAKES, "hermes", "install") }));
+Object.assign(process.env, sandboxEnv(home, { ALTA_HERMES: join(FAKES, "hermes", "hermes"), ALTA_HERMES_INSTALLER: join(FAKES, "hermes", "install") }));
 
 const owner = { chart: "clock", revision: 2 };
 const U = "unknown" as const;

@@ -15,7 +15,7 @@ const { trim, KEEP_REPLIES } = await import("../server/missions/store.mjs" as an
 const servers: Running[] = [];
 afterAll(() => { for (const s of servers) s.stop(); });
 async function server(args: string[] = ["--allow-ask"], env: Record<string, string> = {}, home?: string) {
-  const s = await startServer(args, home ? { WORLD_HOME: home, FAKE_LOG: join(home, "calls.jsonl"), ...env } : env);
+  const s = await startServer(args, home ? { ALTA_USER_HOME: home, FAKE_LOG: join(home, "calls.jsonl"), ...env } : env);
   servers.push(s);
   return s;
 }
@@ -102,7 +102,7 @@ describe("missions over HTTP, with the fake openclaw", () => {
   });
 
   it("a mission past its time fails, and the agent can leave again", async () => {
-    const s = await server(["--allow-ask"], { FAKE_OPENCLAW_AGENT_DELAY_MS: "4000", WORLD_MISSION_TIMEOUT_MS: "400" });
+    const s = await server(["--allow-ask"], { FAKE_OPENCLAW_AGENT_DELAY_MS: "4000", ALTA_MISSION_TIMEOUT_MS: "400" });
     const r = await api(s, "POST", "/api/missions", { agent: "reviewer", text: "slow" });
     const back = await stateOf(s, r.body.id);
     expect(back.body).toMatchObject({ state: "failed", error: "the agent did not come back in time" });

@@ -41,7 +41,7 @@ const N = await core("charts/needs.ts");
  *  keychain: attributes only here (no -w), the secret is never read by the game. Never on a test machine's keychain. */
 export const TG_KEYCHAIN = { service: "ai.altasystem.telegram-bot", account: "default" };
 export function tokenKept() {
-  const bin = process.env.ALTA_PLATFORM_SECURITY ?? (process.env.WORLD_SANDBOX === "1" ? null : "/usr/bin/security");
+  const bin = process.env.ALTA_PLATFORM_SECURITY ?? (process.env.ALTA_SANDBOX === "1" ? null : "/usr/bin/security");
   if (!bin || process.platform !== "darwin" && !process.env.ALTA_PLATFORM_SECURITY) return false;
   try { execFileSync(bin, ["find-generic-password", "-s", TG_KEYCHAIN.service, "-a", TG_KEYCHAIN.account], { stdio: "ignore", timeout: 10000 }); return true; }
   catch { return false; }

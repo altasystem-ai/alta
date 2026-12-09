@@ -1,6 +1,6 @@
 // Fake `openclaw cron …`, in the shape of OpenClaw 2026.12.2 (`cron list --all --json` → `{ jobs: [{ id,
 // declarationKey, name, enabled, state }] }`, read on the owner's Mac). Jobs: FAKE_OPENCLAW_CRON (a JSON array) or two
-// default jobs, then kept in $WORLD_HOME/.fake-openclaw-cron.json.
+// default jobs, then kept in $ALTA_USER_HOME/.fake-openclaw-cron.json.
 //   cron list [--all] [--json]      without --all, enabled jobs only
 //   cron enable <id> | cron disable <id>
 //   cron run <id> [--wait] [--wait-timeout D]   runs the job now (FAKE_OPENCLAW_CRON_RUN_FAIL=1: the run fails)
@@ -13,7 +13,7 @@ const DEFAULT = [
   { id: "0b7e1c2a-brief", declarationKey: "briefing.morning", name: "Morning brief", enabled: false },
   { id: "5d1f9e40-sunrise", declarationKey: "sunrise.daily", name: "Sunrise", enabled: true },
 ];
-const file = env => (env.WORLD_HOME ? join(env.WORLD_HOME, ".fake-openclaw-cron.json") : null);
+const file = env => (env.ALTA_USER_HOME ? join(env.ALTA_USER_HOME, ".fake-openclaw-cron.json") : null);
 function jobs(env) {
   const f = file(env);
   if (f && existsSync(f)) return JSON.parse(readFileSync(f, "utf8"));

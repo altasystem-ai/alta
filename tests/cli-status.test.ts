@@ -58,7 +58,7 @@ describe("the lines of a document", () => {
 describe("alta status, through a test server", () => {
   let srv: Running, home = "";
   const docPath = () => join(home, ".local/state/alta/system.json");
-  const was = { token: process.env.WORLD_TOKEN, home: process.env.WORLD_HOME };
+  const was = { token: process.env.ALTA_TOKEN, home: process.env.ALTA_USER_HOME };
   const alta = async (...argv: string[]) => {
     let out = "", err = "";
     const code = await main([...argv, ...(argv.includes("--history") ? [] : ["--server", srv.base])], { out: s => { out += s + "\n"; }, err: s => { err += s + "\n"; }, cwd: ROOT });
@@ -66,14 +66,14 @@ describe("alta status, through a test server", () => {
   };
   beforeAll(async () => {
     const env = sandboxEnv();
-    home = env.WORLD_HOME;
+    home = env.ALTA_USER_HOME;
     srv = await launchServer([], { env, home });
-    process.env.WORLD_TOKEN = "test-token";
-    process.env.WORLD_HOME = home;
+    process.env.ALTA_TOKEN = "test-token";
+    process.env.ALTA_USER_HOME = home;
   }, 20000);
   afterAll(() => {
     srv?.stop();
-    for (const [k, v] of [["WORLD_TOKEN", was.token], ["WORLD_HOME", was.home]] as const) { if (v === undefined) delete process.env[k]; else process.env[k] = v; }
+    for (const [k, v] of [["ALTA_TOKEN", was.token], ["ALTA_USER_HOME", was.home]] as const) { if (v === undefined) delete process.env[k]; else process.env[k] = v; }
     rmSync(home, { recursive: true, force: true });
   });
 

@@ -7,10 +7,10 @@
 //                                whose verbs answer "not yet" (describe and detect excepted), a test, its runtime chart
 //   alta runtime test <id>       the conformance charts (runtimes/conformance/) against that adapter's manifest: lint,
 //                                required capabilities, degradation and binding, the expected result of each; with the
-//                                sandbox on (WORLD_SANDBOX=1, a temporary WORLD_HOME, the fakes on WORLD_BIN_PATH), the
+//                                sandbox on (ALTA_SANDBOX=1, a temporary ALTA_USER_HOME, the fakes on ALTA_BIN_PATH), the
 //                                adapter's own code too (its verbs, describe, detect)
 //   alta runtime test <id> --live   then drives the verbs through the server's dispatcher on the runtime itself, in
-//                                the home WORLD_HOME names (required): for each conformance chart the runtime can run, a
+//                                the home ALTA_USER_HOME names (required): for each conformance chart the runtime can run, a
 //                                release record of the chart, each agent's RenderInput (server/runtimes/render-input.mjs)
 //                                to agent.render plan and apply, the check agent, locate, its automations on and off
 //                                (automation.set, with the chart's owner label); once every agent of the chart is
@@ -19,7 +19,7 @@
 //                                "unknown") and its conformance (closed, the same twice, no model and no line of an
 //                                agent's files); then agent.remove and the check again; the release record goes to
 //                                the archive after. It writes to that runtime: run it in a test machine (a VM), or with
-//                                the sandbox on (WORLD_SANDBOX=1, the fakes). Never from a packaged `alta` (no server).
+//                                the sandbox on (ALTA_SANDBOX=1, the fakes). Never from a packaged `alta` (no server).
 //
 // Also: `runsOn` (the line `alta lint` prints for each chart) and `runtimeLines` (the runtime block of `alta template`
 // and `alta chart plan`). Read only, except `runtime new`, which writes the skeleton's files and nothing else.
@@ -156,7 +156,7 @@ const manifest = JSON.parse(readFileSync(new URL("./runtime.json", import.meta.u
 // the manifest has a profile block, selects a named second install.
 const home = (ctx = {}) => {
   const p = ctx.profile && manifest.profile ? manifest.profile.home.split("{profile}").join(ctx.profile) : manifest.home;
-  return p.startsWith("~/") ? join(process.env.WORLD_HOME ?? homedir(), p.slice(2)) : p;
+  return p.startsWith("~/") ? join(process.env.ALTA_USER_HOME ?? homedir(), p.slice(2)) : p;
 };
 const notYet = async () => ({ ok: false, error: "not yet" });
 const writing = () => ({ plan: notYet, apply: notYet, check: notYet });
@@ -279,8 +279,8 @@ export function expectedState(caps: Record<string, "required" | "optional">, m: 
 }
 
 const sandboxed = () => {
-  const home = process.env.WORLD_HOME;
-  return process.env.WORLD_SANDBOX === "1" && !!home && resolve(home).startsWith(resolve(tmpdir())) && !!process.env.WORLD_BIN_PATH;
+  const home = process.env.ALTA_USER_HOME;
+  return process.env.ALTA_SANDBOX === "1" && !!home && resolve(home).startsWith(resolve(tmpdir())) && !!process.env.ALTA_BIN_PATH;
 };
 
 export interface TestLine { chart: string; what: string; ok: boolean; detail: string }
@@ -335,8 +335,8 @@ export async function liveObserve(R: Json, id: string, chart: string, want: { ag
 }
 
 async function liveConformance(id: string, dir: string, m: RuntimeManifest, expect: Json, say: (chart: string, what: string, ok: boolean, detail: string) => void): Promise<void> {
-  const home = process.env.WORLD_HOME;
-  if (!home) { say("-", "live", false, "--live needs WORLD_HOME: the home of the runtime to test (a test machine's own, or a temporary one with the sandbox on)"); return; }
+  const home = process.env.ALTA_USER_HOME;
+  if (!home) { say("-", "live", false, "--live needs ALTA_USER_HOME: the home of the runtime to test (a test machine's own, or a temporary one with the sandbox on)"); return; }
   const side = await serverSide();
   if ("error" in side) { say("-", "live", false, side.error); return; }
   const { R, RI, C } = side;
@@ -451,7 +451,7 @@ export async function runtimeTest(id: string | undefined, o: { json?: boolean; l
     // The adapter's own code: only with the sandbox on (a temporary home, the fakes only).
     const file = found.dir ? join(found.dir, "adapter.mjs") : undefined;
     if (!file || !existsSync(file)) say("-", "adapter", false, `no adapter.mjs next to runtimes/${id}/runtime.json`);
-    else if (!sandboxed()) say("-", "adapter", true, "skipped: its code runs only with the sandbox on (WORLD_SANDBOX=1, a temporary WORLD_HOME, the fakes on WORLD_BIN_PATH)");
+    else if (!sandboxed()) say("-", "adapter", true, "skipped: its code runs only with the sandbox on (ALTA_SANDBOX=1, a temporary ALTA_USER_HOME, the fakes on ALTA_BIN_PATH)");
     else {
       try {
         const mod = (await import(/* @vite-ignore */ pathToFileURL(file).href)).default as { manifest?: unknown; verbs?: Json };

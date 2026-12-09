@@ -1,7 +1,7 @@
 // The OpenClaw adapter's owner labels and its verb `observe` (docs/standards/alta-runtime-0.1.md §3.2,
 // runtimes/openclaw/README.md): the label the server gives is written by agent.render (the agent and its automations),
 // automation.set and a chart's skill install, kept in <OpenClaw home>/alta-owners.json, and returned by observe beside
-// everything OpenClaw holds. Everything runs in a temporary home with the fake OpenClaw (tests/fakes, WORLD_SANDBOX=1):
+// everything OpenClaw holds. Everything runs in a temporary home with the fake OpenClaw (tests/fakes, ALTA_SANDBOX=1):
 // nothing touches the real ~/.openclaw.
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";

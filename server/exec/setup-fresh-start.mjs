@@ -19,7 +19,7 @@
 // - The proof is the check `fresh` (server/checks/fresh.mjs): the marker of this run, or no previous install active.
 //
 // Capability `setup`, macOS only, never hosted. Argv constant: the program and `plan`/`apply` `--json`, no argument
-// from the page. In the test sandbox (WORLD_SANDBOX=1) the program is tests/fakes/bin/alta-fresh-start: the real
+// from the page. In the test sandbox (ALTA_SANDBOX=1) the program is tests/fakes/bin/alta-fresh-start: the real
 // engine script run against the fake launchctl, openclaw, osascript and Postgres, in the temporary home only.
 
 import { existsSync } from "node:fs";

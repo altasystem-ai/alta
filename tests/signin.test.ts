@@ -230,7 +230,7 @@ describe("runtime.bind when the pseudo-terminal run fails", () => {
     const { execFileSync } = await import("node:child_process");
     const home = mkdtempSync(join(tmpdir(), "world-tty-"));
     let err = "";
-    try { execFileSync(join(FAKES, "bin", "openclaw"), ["models", "auth", "login", "--provider", "anthropic", "--method", "cli"], { env: { ...process.env, WORLD_HOME: home, FAKE_TTY: "" }, stdio: ["ignore", "pipe", "pipe"] }); }
+    try { execFileSync(join(FAKES, "bin", "openclaw"), ["models", "auth", "login", "--provider", "anthropic", "--method", "cli"], { env: { ...process.env, ALTA_USER_HOME: home, FAKE_TTY: "" }, stdio: ["ignore", "pipe", "pipe"] }); }
     catch (e: any) { err = String(e.stderr); }
     expect(err).toMatch(/requires an interactive TTY/);
   });
@@ -293,7 +293,7 @@ describe("refusals", () => {
     // Only openclaw among the programs: no claude, no codex, no open.
     const dir = mkdtempSync(join(tmpdir(), "world-bin-"));
     symlinkSync(join(FAKES, "openclaw", "openclaw"), join(dir, "openclaw"));
-    const s = await startServer(["--allow-setup"], { WORLD_BIN_PATH: dir });
+    const s = await startServer(["--allow-setup"], { ALTA_BIN_PATH: dir });
     try {
       const g = await get(s, "/api/game");
       // The sign-in core.wake serves (Claude, recommended): its check says the tool is not here.

@@ -1,14 +1,14 @@
 // The five sign-in templates of the SDK (`alta world new signin --template …`), played from the example pack
 // (examples/signin/practice.fragment.json, added to the write server's game) with the practice program
 // (tests/fakes/bin/alta-signin-practice): what a player sees for each one, and the proof. The screenshots are the ones
-// of the docs page "Add a sign-in to your quest" (test-results/, and $WORLD_E2E_SHOTS when set).
+// of the docs page "Add a sign-in to your quest" (test-results/, and $ALTA_E2E_SHOTS when set).
 import { mkdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import type { Locator, Page } from "@playwright/test";
 import { api, expect, freshChecks, openGame, openInRail, railStep, readCalls, resetSave, test } from "./fixtures";
 
-const HOME = process.env.WORLD_E2E_WRITE_HOME!;
-const SHOTS = process.env.WORLD_E2E_SHOTS;
+const HOME = process.env.ALTA_E2E_WRITE_HOME!;
+const SHOTS = process.env.ALTA_E2E_SHOTS;
 const STATE = join(HOME, ".fake-alta-signin-practice-login");
 async function shot(page: Page, el: Locator, name: string) {
   await el.scrollIntoViewIfNeeded();

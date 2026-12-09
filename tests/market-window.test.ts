@@ -131,7 +131,7 @@ describe("market window: the server calls it makes", () => {
   }
   beforeAll(async () => {
     srv = await live(["--allow-install"], seed());
-    off = await startServer([], { WORLD_HOME: seed() });
+    off = await startServer([], { ALTA_USER_HOME: seed() });
   }, 20000);
   // The temporary homes stay in the system's temporary folder (nothing is deleted).
   afterAll(() => { srv?.stop(); off?.stop(); });

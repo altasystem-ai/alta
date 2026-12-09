@@ -17,7 +17,7 @@
 //             reference, README.md), then tests/docs-no-game.test.ts (no game word in the global and Company spaces)
 //   workflows node scripts/ci/check-workflows.mjs and tests/ci-workflows.test.ts
 //   e2e       npm run build, then the e2e specs that name a changed file (its base name or its folder), on their own
-//             ports (WORLD_E2E_PORTS, random unless set), so a second checkout can run its tests at the same time
+//             ports (ALTA_E2E_PORTS, random unless set), so a second checkout can run its tests at the same time
 //   engine    named only, unless --engine: the full suite stays on CI (it is long, and heavy on a laptop)
 // CI still runs everything: this is the short loop, not the gate.
 
@@ -80,9 +80,9 @@ if (lanes.e2e && !flag("--no-e2e")) {
   specs = flag("--e2e-all") ? ["(all)"] : matchSpecs(files);
   if (specs.length) {
     add("build", "npm", ["run", "build"]);
-    const ports = process.env.WORLD_E2E_PORTS ?? (() => { const p = 20000 + Math.floor(Math.random() * 20000); return `${p},${p + 1}`; })();
+    const ports = process.env.ALTA_E2E_PORTS ?? (() => { const p = 20000 + Math.floor(Math.random() * 20000); return `${p},${p + 1}`; })();
     add("e2e", "npx", ["playwright", "test", "--trace", "off", "--project", "demo", "--project", "write", ...(specs[0] === "(all)" ? [] : specs)],
-      { WORLD_E2E_PORTS: ports });
+      { ALTA_E2E_PORTS: ports });
   }
 }
 if (lanes.engine && flag("--engine")) add("engine (quick)", "zsh", ["engine/tests/run.sh", "--quick"]);

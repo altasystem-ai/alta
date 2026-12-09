@@ -41,11 +41,11 @@ const GROUP = /^-100[0-9]{5,}$/;
 /**
  * Does Alta keep this secret? Its attributes only, never its value: `security find-generic-password` without -w on
  * macOS, `secret-tool lookup` with its output thrown away on Linux. ALTA_PLATFORM_SECURITY names a fake (tests); with
- * WORLD_SANDBOX=1 and no fake, nothing is asked and the answer is no.
+ * ALTA_SANDBOX=1 and no fake, nothing is asked and the answer is no.
  */
 export function secretKept({ service, account }, platform = process.platform) {
   const fake = process.env.ALTA_PLATFORM_SECURITY;
-  if (!fake && process.env.WORLD_SANDBOX === "1") return false;
+  if (!fake && process.env.ALTA_SANDBOX === "1") return false;
   const [bin, args] = platform === "darwin"
     ? [fake ?? "/usr/bin/security", ["find-generic-password", "-s", service, "-a", account]]
     : platform === "linux" ? [fake ?? "secret-tool", ["lookup", "service", service, "account", account]] : [null, []];

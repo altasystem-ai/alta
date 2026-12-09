@@ -15,7 +15,7 @@ const realStamp = () => (existsSync(REAL) ? statSync(REAL).mtimeMs : "absent");
 const before = realStamp();
 const temps: string[] = [];
 const tmp = () => { const d = mkdtempSync(join(tmpdir(), "alta-verify-test-")); temps.push(d); return d; };
-const ENV = ["ALTA_HOME", "WORLD_HOME", "ALTA_SIGNING_KEY_FILE"];
+const ENV = ["ALTA_HOME", "ALTA_USER_HOME", "ALTA_SIGNING_KEY_FILE"];
 const saved: Record<string, string | undefined> = {};
 
 let work = "";
@@ -36,7 +36,7 @@ beforeAll(() => {
   for (const k of ENV) saved[k] = process.env[k];
   work = tmp();
   process.env.ALTA_HOME = join(work, "home");
-  delete process.env.WORLD_HOME;
+  delete process.env.ALTA_USER_HOME;
   delete process.env.ALTA_SIGNING_KEY_FILE;
   cpSync(join(ROOT, "examples", "charts-repo", "charts", "night-reading"), join(work, "night-reading"), { recursive: true });
 });

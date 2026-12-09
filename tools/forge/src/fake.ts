@@ -1,4 +1,4 @@
-// The offline forge: a world spec from a description without any network (tests, WORLD_FORGE_FAKE, and the base the
+// The offline forge: a world spec from a description without any network (tests, ALTA_FORGE_FAKE, and the base the
 // Claude answer is merged over). Deterministic: the same description gives the same world. A theme is picked from
 // the description's words; names are invented from syllables and never taken from an existing work.
 

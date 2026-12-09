@@ -18,7 +18,7 @@ const T = {
     install: "[Install it](/start/install), then run `alta help`. Every command below prints `alta help` with `--json` too, for an agent or a script.",
     cmd: "Command", what: "What it does", reserved: "Reserved for a later version (they exit with code 3):", standards: "Standards it reads", kind: "Kind", current: "Current", all: "Accepted",
     noOut: "Starts a server and prints the address to open; stop it with Ctrl+C. The [quickstart](/quickstart) shows it.",
-    noServer: "Talks to the machine's server (WORLD_TOKEN set): it prints the plan, then each change and the proofs.",
+    noServer: "Talks to the machine's server (ALTA_TOKEN set): it prints the plan, then each change and the proofs.",
     noServerRead: "Reads the machine's state document from its server (GET /api/system), with the time it was computed; it changes nothing.",
     noNet: "Reaches the repository's address (the only commands that use the network): it prints what it fetched and checked.",
     sdk: f => `The same from TypeScript, with <code>${f}</code> from <code>@altasystem/sdk</code>; run it with <code>node example.mjs</code>.`,
@@ -33,7 +33,7 @@ const T = {
     install: "[Installe-la](/fr/start/install), puis lance `alta help`. Chaque commande ci-dessous affiche aussi `alta help` avec `--json`, pour un agent ou un script.",
     cmd: "Commande", what: "Ce qu'elle fait", reserved: "Réservées pour une version suivante (elles sortent avec le code 3) :", standards: "Standards lus", kind: "Sorte", current: "Actuel", all: "Acceptés",
     noOut: "Démarre un serveur et affiche l'adresse à ouvrir ; arrête-le avec Ctrl+C. Le [démarrage rapide](/fr/quickstart) le montre.",
-    noServer: "Parle au serveur de la machine (WORLD_TOKEN défini) : affiche le plan, puis chaque changement et les preuves.",
+    noServer: "Parle au serveur de la machine (ALTA_TOKEN défini) : affiche le plan, puis chaque changement et les preuves.",
     noServerRead: "Lit le document d'état de la machine sur son serveur (GET /api/system), avec l'heure où il a été calculé ; ne change rien.",
     noNet: "Contacte l'adresse du dépôt (les seules commandes qui utilisent le réseau) : affiche ce qu'elle a récupéré et vérifié.",
     sdk: f => `La même chose en TypeScript, avec <code>${f}</code> de <code>@altasystem/sdk</code> ; lance-le avec <code>node example.mjs</code>.`,
@@ -70,8 +70,8 @@ export function replay(help) {
   const dir = mkdtempSync(join(tmpdir(), "alta-cli-"));
   const real = realpathSync(dir);
   // The examples read a home (the releases, the pulled charts): the temporary folder's, empty.
-  const home = process.env.WORLD_HOME;
-  process.env.WORLD_HOME = dir;
+  const home = process.env.ALTA_USER_HOME;
+  process.env.ALTA_USER_HOME = dir;
   try {
     const outs = {};
     for (const c of help.commands.filter(c => own(help, c) || ofSpace(help, c, "world"))) for (const e of c.examples) {
@@ -81,7 +81,7 @@ export function replay(help) {
     }
     return outs;
   } finally {
-    if (home === undefined) delete process.env.WORLD_HOME; else process.env.WORLD_HOME = home;
+    if (home === undefined) delete process.env.ALTA_USER_HOME; else process.env.ALTA_USER_HOME = home;
     rmSync(dir, { recursive: true, force: true });
   }
 }

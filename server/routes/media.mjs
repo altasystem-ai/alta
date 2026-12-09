@@ -1,5 +1,5 @@
 // GET /api/media: the videos and pictures of the scenes (alta.cinematics/0.1 `video`), read only. A world's media sit
-// in universes/<world>/media/, and in WORLD_MEDIA_DIR/<world>/ for media that do not ship with the code (produced
+// in universes/<world>/media/, and in ALTA_MEDIA_DIR/<world>/ for media that do not ship with the code (produced
 // later, too big for the repository). The client reads a file with the token and plays it from memory. The film of
 // Alta has its own route (film.mjs, lot F); this one never serves it.
 //   GET /api/media                 → { media: [{ world, file, path, bytes, type }] }
@@ -19,7 +19,7 @@ const FILE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,100}$/;
 /** The folders a world's media may come from, in order. */
 function roots(world) {
   const out = [join(ROOT, "universes", world, "media")];
-  if (process.env.WORLD_MEDIA_DIR) out.push(join(resolve(process.env.WORLD_MEDIA_DIR), world));
+  if (process.env.ALTA_MEDIA_DIR) out.push(join(resolve(process.env.ALTA_MEDIA_DIR), world));
   return out.filter(d => existsSync(d));
 }
 
@@ -36,7 +36,7 @@ export function mediaFile(world, file) {
 
 export function listMedia() {
   const worlds = new Set(readdirSync(join(ROOT, "universes")).filter(w => WORLD.test(w)));
-  if (process.env.WORLD_MEDIA_DIR && existsSync(process.env.WORLD_MEDIA_DIR)) for (const w of readdirSync(process.env.WORLD_MEDIA_DIR)) if (WORLD.test(w)) worlds.add(w);
+  if (process.env.ALTA_MEDIA_DIR && existsSync(process.env.ALTA_MEDIA_DIR)) for (const w of readdirSync(process.env.ALTA_MEDIA_DIR)) if (WORLD.test(w)) worlds.add(w);
   const out = [];
   for (const world of [...worlds].sort()) {
     const seen = new Set();

@@ -2,7 +2,7 @@
 // (core/runtimes/observe.ts), the dispatcher (server/runtimes/index.mjs `observe`: an adapter without the verb answers
 // "unknown"), the owner label the server gives in RenderInput and automation.set, and the conformance of every adapter
 // of runtimes/ (runtimes/conformance/expect.json `observe`). Everything runs in a temporary home with the fakes of
-// tests/fakes (WORLD_SANDBOX=1); the adapters' `observe` only reads.
+// tests/fakes (ALTA_SANDBOX=1); the adapters' `observe` only reads.
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";

@@ -6,14 +6,14 @@
 // (its action reads the choice), and every proof turns green: the quest is done again, without a second reward, the
 // name untouched. In English and in French; then Claude → local → Claude (each change binds the new mind into
 // OpenClaw, its proof names the mind, and the part mind names it in its inputs, so the bind and the part mind are to
-// do again, then done; the fake OpenClaw's model and the part's marker follow); then on a hosted world (no Terminal). The choice is the need `mind` of alta-os, kept in its release. In the quest panel, the done choice opens again from its Change button, to pick another. Screenshots: test-results/ (and $WORLD_E2E_SHOTS).
+// do again, then done; the fake OpenClaw's model and the part's marker follow); then on a hosted world (no Terminal). The choice is the need `mind` of alta-os, kept in its release. In the quest panel, the done choice opens again from its Change button, to pick another. Screenshots: test-results/ (and $ALTA_E2E_SHOTS).
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Locator, Page } from "@playwright/test";
 import { answerChart, api, expect, forgetRelease, freshChecks, nowStep, openGame, proven, railStep, readCalls, resetSave, stepState, test, pick } from "./fixtures";
 
-const HOME = process.env.WORLD_E2E_WRITE_HOME!;
-const SHOTS = process.env.WORLD_E2E_SHOTS;
+const HOME = process.env.ALTA_E2E_WRITE_HOME!;
+const SHOTS = process.env.ALTA_E2E_SHOTS;
 async function shot(page: Page, name: string) {
   await page.screenshot({ path: `test-results/${name}.png` });
   if (SHOTS) { mkdirSync(SHOTS, { recursive: true }); await page.screenshot({ path: join(SHOTS, `${name}.png`) }); }
