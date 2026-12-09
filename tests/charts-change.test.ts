@@ -24,7 +24,7 @@ describe("changePlan (pure): the steps a provider change runs again or brings", 
   };
 
   it("Claude → local: the bind into the runtime and the part mind run again (their proofs name the mind); nothing leaves the machine more", () => {
-    const p = plan({ mind: "claude", channel: "world" }, { mind: "local" });
+    const p = plan({ mind: "claude", channel: "inbox" }, { mind: "local" });
     expect(p).toMatchObject({ need: "mind", from: "claude", to: "local", widens: [], services: [] });
     expect(p.steps.map(s => [s.id, s.again])).toEqual([["part-bind-need-mind", true], ["part-mind", true]]);
     expect(p.line.en).toBe("Alta OS will think with a model on this machine");
@@ -32,14 +32,14 @@ describe("changePlan (pure): the steps a provider change runs again or brings", 
   });
 
   it("local → ChatGPT: its sign-in comes (new), then the bind and the part mind; the service it adds is a widening", () => {
-    const p = plan({ mind: "local", channel: "world" }, { mind: "codex" });
+    const p = plan({ mind: "local", channel: "inbox" }, { mind: "codex" });
     expect(p.steps.map(s => [s.id, s.again])).toEqual([["signin-need-codex", false], ["part-bind-need-mind", true], ["part-mind", true]]);
     expect(p.widens).toContain("service need-mind");
     expect(p.services.map(s => [s.id, s.name, s.data])).toEqual([["need-mind", "ChatGPT", ["prompts"]]]);
   });
 
   it("the channel: the part agents runs again (its proof names the channel), nothing of the mind", () => {
-    const p = plan({ mind: "claude", channel: "world" }, { channel: "telegram" });
+    const p = plan({ mind: "claude", channel: "inbox" }, { channel: "telegram" });
     expect(p.steps.map(s => s.id)).toContain("part-agents");
     expect(p.steps.map(s => s.id).some(id => /mind/.test(id))).toBe(false);
   });
@@ -68,11 +68,11 @@ describe("POST /api/charts/change/plan and /api/charts/change: a new revision af
 
   it("before Ready: the need step's answer rewrites revision 1 (unchanged); the plan says in place, the agreement NotReady", async () => {
     expect((await post(srv!, "/api/charts/consent", { id: "alta-os" })).status).toBe(200);
-    for (const [need, provider] of [["mind", "local"], ["channel", "world"], ["mind", "claude"]]) expect((await post(srv!, "/api/charts/answer", { id: "alta-os", need, provider })).body).toMatchObject({ revision: 1 });
+    for (const [need, provider] of [["mind", "local"], ["channel", "inbox"], ["mind", "claude"]]) expect((await post(srv!, "/api/charts/answer", { id: "alta-os", need, provider })).body).toMatchObject({ revision: 1 });
     for (const [value, answer] of Object.entries(VALUES)) expect((await post(srv!, "/api/charts/answer", { id: "alta-os", value, answer })).status).toBe(200);
-    expect(rel()).toMatchObject({ revision: 1, reason: "install", bindings: { mind: "claude", channel: "world" } });
+    expect(rel()).toMatchObject({ revision: 1, reason: "install", bindings: { mind: "claude", channel: "inbox" } });
     // The history record of revision 1 follows while it is not Ready, bindings included.
-    expect(JSON.parse(raw("releases/1.json"))).toMatchObject({ revision: 1, bindings: { mind: "claude", channel: "world" }, values: VALUES });
+    expect(JSON.parse(raw("releases/1.json"))).toMatchObject({ revision: 1, bindings: { mind: "claude", channel: "inbox" }, values: VALUES });
     // No part applied yet: not Ready.
     expect((await post(srv!, "/api/charts/change/plan", { id: "alta-os", need: "mind", provider: "local" }))).toMatchObject({ status: 200, body: { inPlace: true, from: { revision: 1 } } });
     expect((await post(srv!, "/api/charts/change", { id: "alta-os", need: "mind", provider: "local", revision: 1 }))).toMatchObject({ status: 409, body: { reason: "NotReady" } });
@@ -87,7 +87,7 @@ describe("POST /api/charts/change/plan and /api/charts/change: a new revision af
     const before = { release: raw("release.json"), history: raw("releases/1.json"), answers: answers(), files: readdirSync(join(DIR, "releases")) };
     const p = await post(srv!, "/api/charts/change/plan", { id: "alta-os", need: "mind", provider: "local" });
     expect(p.status, JSON.stringify(p.body)).toBe(200);
-    expect(p.body).toMatchObject({ chart: "alta-os", need: "mind", provider: "local", from: { revision: 1, provider: "claude" }, to: { revision: 2, bindings: { mind: "local", channel: "world" } } });
+    expect(p.body).toMatchObject({ chart: "alta-os", need: "mind", provider: "local", from: { revision: 1, provider: "claude" }, to: { revision: 2, bindings: { mind: "local", channel: "inbox" } } });
     expect(p.body.plan.steps.map((s: { id: string }) => s.id)).toEqual(["part-bind-need-mind", "part-mind"]);
     // Read only, even on a server without the capability.
     expect((await post(off!, "/api/charts/change/plan", { id: "alta-os", need: "mind", provider: "local" })).status).toBe(200);
@@ -115,11 +115,11 @@ describe("POST /api/charts/change/plan and /api/charts/change: a new revision af
     expect(r.status, JSON.stringify(r.body)).toBe(200);
     expect(r.body).toMatchObject({ ok: true, chart: "alta-os", revision: 2, written: true, from: 1, need: "mind", provider: "local" });
     const now = rel();
-    expect(now).toMatchObject({ revision: 2, reason: "change", values: VALUES, bindings: { mind: "local", channel: "world" }, replaced: { revision: 1 }, conditions: {} });
+    expect(now).toMatchObject({ revision: 2, reason: "change", values: VALUES, bindings: { mind: "local", channel: "inbox" }, replaced: { revision: 1 }, conditions: {} });
     expect(now.valuesDigest).toBe(JSON.parse(history1).valuesDigest);
     // The record of revision 1 is the same, byte for byte; revision 2 has its own.
     expect(raw("releases/1.json")).toBe(history1);
-    expect(JSON.parse(raw("releases/2.json"))).toMatchObject({ revision: 2, reason: "change", bindings: { mind: "local", channel: "world" }, values: VALUES });
+    expect(JSON.parse(raw("releases/2.json"))).toMatchObject({ revision: 2, reason: "change", bindings: { mind: "local", channel: "inbox" }, values: VALUES });
     // A system chart: the owner's default of the kind follows.
     expect(JSON.parse(answers())).toMatchObject({ model: "local" });
     const h = await (await fetch(`${srv!.base}/api/charts/history?id=alta-os`, { headers: H(srv!.base) })).json();

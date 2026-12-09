@@ -408,7 +408,7 @@ from a chart.
 | `codex` | mind | no | tools, vision, long-context, json | ChatGPT (`auth.openai.com`, `chatgpt.com`, `api.openai.com`), paid, prompts | `signin.cli` codex, device-code; then bound into the runtime | `signin { tool: codex }` | `signin.again` |
 | `local` | mind | yes | tools, json | none; needs 16 GB of memory and 10 GB of disk | none; bound into the runtime | `model { mind: local }` | none |
 | `telegram` | channel | no | push, reply, files, voice, buttons | Telegram (`api.telegram.org`), free, messages | `channel.connect`, then `channel.pair-approve` | `channel { id: telegram, state: paired }` | `channel.reconnect`, `channel.pair` |
-| `world` | channel | yes | reply, files, buttons | none: the game's own inbox | none | none (always met) | none |
+| `inbox` | channel | yes | reply, files, buttons | none: the local inbox, the messages a renderer on the machine shows; none of it leaves the machine | none | none (always met) | none |
 | `agent-chrome` | browser | yes (macOS, a screen; not hosted) | downloads, uploads, headful | none: its sites are (above) | one step per site | the owner's word (above) | none |
 | `vm-chromium` | browser | yes (hosted only: the server's own Chromium) | downloads, uploads | none: its sites are | one step per site, in a live view of that browser | the owner's word | none |
 | `owner-chrome` | browser | yes (macOS, a screen; not hosted); **opt-in** | downloads, uploads, headful | none: its sites are | one step per site, in the owner's own Chrome | the owner's word | none |
@@ -433,7 +433,7 @@ A provider's id is unique across kinds: `openai` is the embeddings API with a ke
 sign-in.
 
 A provider the guard can alert on by itself, with no runtime, says the `channel` word of the owner's alert file
-(`alert`, section 13 "Telling"): `telegram` is `telegram-bot`. The others have none (`world` is the game's own inbox).
+(`alert`, section 13 "Telling"): `telegram` is `telegram-bot`. The others have none (`inbox` is the local inbox).
 `ALERT_PROVIDERS` lists them: the providers the executor `alert.connect` has an alert form for, and those a check
 `alert` may name.
 
@@ -480,7 +480,7 @@ Guardrails:
 - A new version that adds a need, widens `accept` or pins another provider is a widening (§8): the consent again,
   never a repair or a background update.
 - Presets: "my install" (the engine's answers are the default binding per kind), "100% local" (`--local-only`: local
-  providers only, such as `local` and `world`), "customise" (one pick per need: `--bind need=provider,…`).
+  providers only, such as `local` and `inbox`), "customise" (one pick per need: `--bind need=provider,…`).
 
 ### What a binding adds
 
@@ -508,7 +508,7 @@ before the install plan is drawn. The chart on disk never holds it.
 - **Services**: one service `need-<id>` of `external.services`, with the provider's hosts, account and the data of the
   kind (`prompts` for a mind, `messages` for a channel, `files` for embeddings), phase `run`, `required: false` when the need is optional. A
   local provider adds none. A browser adds one service per site (`need-<id>-site-<n>`, data `browsing`).
-- **Proofs**: `{ "type": "need", "id" }` becomes the provider's proof; with no proof (`world`), it is met.
+- **Proofs**: `{ "type": "need", "id" }` becomes the provider's proof; with no proof (`inbox`), it is met.
 - **Agents**: `"need:<id>"` becomes the engine's model or channel of the bound provider.
 - **Alive proofs and repairs** of providers are carried **once per world** by the chart `alta-os` (it needs a mind and
   a channel): `need-<provider>`, every hour, with the provider's repairs. Another chart does not repeat them.
@@ -1092,7 +1092,7 @@ Rules:
   (`{ "args": { "part": "agents", "channel": "need:channel" }, "proof": [{ "type": "part", "id": "agents", "inputs":
   { "channel": "need:channel" } }] }`). The engine keeps in the marker what the part was applied with (its `model` and
   `channel`, engine/STEPS.md §4); the check passes only when each input matches the provider the need is bound to
-  now, in the engine's words (`world` is `none`), and fails otherwise ("applied with channel none, now telegram"), so
+  now, in the engine's words (`inbox` is `none`), and fails otherwise ("applied with channel none, now telegram"), so
   the part is to apply again. A marker that does not keep an input fails too. The list is written by the author and
   checked both ways: a need an argument passes and `inputs` does not list is `chart.part-inputs-missing`; an entry no
   argument passes is `chart.part-inputs-unused`; an entry under another name or with another value, or `inputs`
@@ -1163,7 +1163,7 @@ Rules:
   `part`, and that is not a need's proof has no step to offer when it fails: a warning (`chart.alive-part`).
 - `{ "type": "need", "id": "<need id>" }` (optional `chart`: a need of another chart) is the proof of the provider
   bound to that need (section 4a): `signin { tool: claude }` for Claude, `channel { id: telegram, state: paired }` for
-  Telegram, `model { mind: local }` for a local model; a provider with no proof (`world`) meets it. A chart need not
+  Telegram, `model { mind: local }` for a local model; a provider with no proof (`inbox`) meets it. A chart need not
   write an `alive` proof for its providers: `alta-os` carries them once per world.
 
 ## 13. Repairs and standing grants
@@ -1400,7 +1400,7 @@ All behind the server's token and exact Host and Origin checks. None needs a cap
 | `POST /api/repairs/grant` `{ chart, repair }` | one grant, answered with `allowRepair`; 404 for a chart not installed or a repair it does not declare, 409 for a kind that cannot be granted or a file that fails its check |
 | `POST /api/repairs/revoke` `{ chart, repair }` | takes it back |
 | `POST /api/repairs/pause`, `POST /api/repairs/resume` | sets `paused` |
-| `POST /api/repairs/seen` `{}` | the owner saw the inbox: one `told` line, `where: "world"`, up to its newest line |
+| `POST /api/repairs/seen` `{}` | the owner saw the inbox: one `told` line, `where: "inbox"`, up to its newest line |
 
 ### Telling (RFC 0004 §5h)
 
@@ -1408,7 +1408,7 @@ Nothing is repaired silently. One record, the journal line; the same facts every
 
 | Where | What | When |
 |---|---|---|
-| The game's inbox (`GET /api/repairs` `inbox`) | `[{ at, kind: "repair" \| "todo" \| "stop", chart, proof?, object?, result, text: { en, fr }, new }]`, newest first: one line per repair that ran and its outcome, per todo that opens, per stop, in words, written from the journal with no model. `new` until a `told` line covers it | every round |
+| The local inbox (`GET /api/repairs` `inbox`) | `[{ at, kind: "repair" \| "todo" \| "stop", chart, proof?, object?, result, text: { en, fr }, new }]`, newest first: one line per repair that ran and its outcome, per todo that opens, per stop, in words, written from the journal with no model. `new` until a `told` line covers it | every round |
 | The owner's alert channel (`~/.config/alta/alert.json`: Telegram or ntfy, through the engine's sender `pulse.py tell`, direct HTTPS, the text on standard input), independent of the runtime; written by the chart `alta-os` from its need `alert` (below); with no alert channel, the message exists only in the game, Company and the journal | **at once**: a todo opens (an `asked` line the guard cannot answer by itself: `not-safe`, `not-granted`, `nothing-declared`, `switch-off`, `daily-cap`; or a `todo` line), the guard gives up, a proof flaps, or the circuit breaker pauses; once per incident and per kind, never twice; a message that cannot leave is tried again each round for 24 h. **Once a day**, the first round from 08:00 in the owner's time zone: one summary of the repairs that succeeded (`fixed`) since the last one; nothing when there were none. The owner's own pause is not sent | at once, or daily |
 | The document | `lastRepair` of each object: its last journal line that names a repair | every round |
 
@@ -1423,7 +1423,7 @@ machine: the message exists only in the game, Company and the journal, and the m
 `"features": ["push"]`, `"optional": true`): a channel that can write first, which only a provider with an `alert`
 word can be (`telegram`). By the rules of section 4a it is bound with no question to the owner's Telegram when it is
 connected, or when the same install connects it for the need `channel`; when the owner has no external channel (only
-the game's own inbox, `world`), it is left out, and nothing leaves the machine. Its part `alert` (executor
+the local inbox, `inbox`), it is left out, and nothing leaves the machine. Its part `alert` (executor
 `alert.connect { provider: "need:alert" }`, `when: { "need": "alert" }`: whenever the need is bound, after the part
 `agents`) writes the file from the binding. The chart names no provider: the executor holds the alert forms in code
 (one per provider of `ALERT_PROVIDERS`), and for a provider with no alert form its card says so (`unsupported`) and the
@@ -1442,7 +1442,7 @@ mode 600, usable by the sender, holds no token; with `provider`, a check also na
 (`need-telegram`) is already carried once per world. A file the owner wrote by hand (ntfy) is replaced only after the
 part's card says so, and its undo puts it back. Each message that left is one line `{ marker: "TOLD", result: "told", where,
 about: "todo" | "stop" | "summary" | "seen", upTo, count?, chart?, proof?, object?, target? }`: `where` the channel
-(`telegram-bot`, `ntfy`, or `world` when the owner saw the inbox), `upTo` the `at` of the newest line it covers,
+(`telegram-bot`, `ntfy`, or `inbox` when the owner saw the inbox), `upTo` the `at` of the newest line it covers,
 `count` the repairs a summary told. Never the text. The state of telling is `~/.local/state/alta/guard/tell.json`
 (mode 600).
 
@@ -1665,7 +1665,7 @@ Quelques extras passent par des services en ligne. »; `cloud` "Needs online ser
 services en ligne pour marcher. »; absent "Its author did not say whether it uses the network." / « Son auteur n'a pas
 dit s'il utilise le réseau. » Then one row per service that applies to the chosen values: its name, its purpose,
 "account needed" or not, what leaves the machine, and "only to install" when its phase is `install` alone. `alta
-template` prints the same block, with a `needs:` section; `--bind mind=local,channel=world` sets the player's picks,
+template` prints the same block, with a `needs:` section; `--bind mind=local,channel=inbox` sets the player's picks,
 `--local-only` the preset "100% local". `alta install` takes the same two options; the server's routes
 `/api/charts/template` and `/api/charts/install` take `bindings` and `localOnly`.
 
@@ -1842,7 +1842,7 @@ Added in code with the standard, each documented on its own page, with a fake in
 | capabilities | `repair` |
 | sign-in table | `refresh?: { argv }` on a tool's row |
 | executor fields | `net?: "install" \| "run"`, `hosts?: string[]`: whether and where it reaches the network (section 8) |
-| needs | `NEED_KINDS` (`mind`, `channel`, `browser`, `embeddings`), `NEED_FEATURES` per kind, `PROVIDERS` (`claude`, `codex`, `local`, `telegram`, `world`, `agent-chrome`, `vm-chromium`, `owner-chrome`, `ollama`, `openai`, `voyage`), in [`core/charts/needs.ts`](/reference/advanced/core-api/charts-needs) (section 4a) |
+| needs | `NEED_KINDS` (`mind`, `channel`, `browser`, `embeddings`), `NEED_FEATURES` per kind, `PROVIDERS` (`claude`, `codex`, `local`, `telegram`, `inbox`, `agent-chrome`, `vm-chromium`, `owner-chrome`, `ollama`, `openai`, `voyage`), in [`core/charts/needs.ts`](/reference/advanced/core-api/charts-needs) (section 4a) |
 | checks | `need { id, chart? }`: the proof of the provider bound to a need |
 | condition reasons | `NeedUnmet` |
 | kinds | `runtime` (section 4b, [alta-runtime-0.1](alta-runtime-0.1)) |
@@ -2121,7 +2121,7 @@ that already thinks with a local model and has Telegram paired, there is no sign
 {
   "needs": {
     "mind": {},
-    "channel": { "prefer": ["world"] },
+    "channel": { "prefer": ["inbox"] },
     "alert": { "kind": "channel", "features": ["push"], "optional": true,
       "why": { "en": "A way to tell the owner when something needs attention, even when the agents are down.", "fr": "Un moyen de prévenir le propriétaire quand quelque chose demande son attention, même quand les agents sont arrêtés." } }
   },
@@ -2134,7 +2134,7 @@ that already thinks with a local model and has Telegram paired, there is no sign
 ```
 
 An owner who talks to their agents on Telegram gets alerts there, with no question ("will write to you on Telegram");
-one who chose the game's inbox has no alert channel, and the chart says it is left out. The need is optional, so it
+one who chose the local inbox has no alert channel, and the chart says it is left out. The need is optional, so it
 does not lower the declared floor: `alta-os` stays `"locality": "local"` ("can run 100% local"); a release whose
 `alert` is bound to Telegram is `local-first`, and its consent step lists Telegram.
 

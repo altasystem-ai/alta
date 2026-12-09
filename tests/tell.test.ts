@@ -1,5 +1,5 @@
 // Telling (RFC 0004 §5h, D12; server/charts/tell.mjs), in a temporary home with the fakes: the guard's lines in the
-// game's inbox, in words; on the external channel a message at once only when a person must act (a todo) or the guard
+// local inbox, in words; on the external channel a message at once only when a person must act (a todo) or the guard
 // stops (gives up, flaps, pauses), never twice for the same incident, and one daily summary of the repairs that
 // succeeded, nothing when there were none; the `told` lines; `lastRepair` in the document. No message leaves this
 // machine: every round's `send` is a fake, and under WORLD_SANDBOX=1 the default channel is off. No repair runs.
@@ -78,7 +78,7 @@ describe("telling", () => {
     expect(sent.length).toBe(n + sent.slice(n).filter(s => !/a person must act/.test(s)).length);
   });
 
-  it("a repair that runs is not sent at once: it is in the game's inbox, new", async () => {
+  it("a repair that runs is not sent at once: it is in the local inbox, new", async () => {
     expect(ran).toContain("restart-ollama");
     expect(sent.some(s => /restarted at/.test(s) && /checking/.test(s))).toBe(false);
     const R = await import("../server/routes/repairs.mjs" as any);
@@ -177,13 +177,13 @@ describe("telling", () => {
     expect(R.view().inbox[0]).toMatchObject({ at: line.at, kind: "stop", new: true });
   });
 
-  it("the owner saw the inbox: one told line where world, and nothing is new any more", async () => {
+  it("the owner saw the inbox: one told line where inbox, and nothing is new any more", async () => {
     expect(await tell.markSeen(T + 35 * H)).toMatchObject({ ok: true });
-    expect(ledger().at(-1)).toMatchObject({ result: "told", where: "world", about: "seen" });
+    expect(ledger().at(-1)).toMatchObject({ result: "told", where: "inbox", about: "seen" });
     const R = await import("../server/routes/repairs.mjs" as any);
     expect(R.view().inbox.every((x: any) => x.new === false)).toBe(true);
     await tell.markSeen(T + 36 * H);
-    expect(ledger().filter(l => l.where === "world")).toHaveLength(1);
+    expect(ledger().filter(l => l.where === "inbox")).toHaveLength(1);
   });
 });
 

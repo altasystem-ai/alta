@@ -42,7 +42,7 @@ describe("the manifest", () => {
     expect(JSON.parse(JSON.stringify(RUNTIMES[0]))).toEqual(RUNTIMES[0]);
     for (const c of RUNTIME_CAPABILITIES) expect(MANIFEST.capabilities[c], c).toBe("native");
     expect(MANIFEST.chart).toBe(`runtime-${RT}`);
-    expect(MANIFEST.provides).toEqual({ mind: ["claude", "codex", "local"], channel: ["telegram", "world"], browser: ["agent-chrome", "vm-chromium", "owner-chrome"] });
+    expect(MANIFEST.provides).toEqual({ mind: ["claude", "codex", "local"], channel: ["telegram", "inbox"], browser: ["agent-chrome", "vm-chromium", "owner-chrome"] });
     expect(MANIFEST.repairs).toContain("runtime.recover");
   });
   it("the validator's tool lists come from the Alta tools, never from a manifest", () => {
@@ -244,9 +244,9 @@ describe("locality with the runtime (§5.4)", () => {
   it("a local runtime keeps the chart's level and its bindings; a runtime with an online service of its own makes it cloud", () => {
     const c = brief();
     // The brief allows the tool message, which reaches the network: at best local-first.
-    expect(localityWith(c, MANIFEST, { mind: "local", channel: "world" })).toBe("local-first");
-    expect(localityWith(c, MANIFEST, { mind: "claude", channel: "world" })).toBe("cloud");
-    expect(localityWith(c, { ...MANIFEST, local: false }, { mind: "local", channel: "world" })).toBe("cloud");
+    expect(localityWith(c, MANIFEST, { mind: "local", channel: "inbox" })).toBe("local-first");
+    expect(localityWith(c, MANIFEST, { mind: "claude", channel: "inbox" })).toBe("cloud");
+    expect(localityWith(c, { ...MANIFEST, local: false }, { mind: "local", channel: "inbox" })).toBe("cloud");
   });
 });
 

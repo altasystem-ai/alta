@@ -1,7 +1,7 @@
 // need { id, chart }: a need of an installed chart is met: the provider its release is bound to answers its own proof
 // (docs/standards/alta-chart-0.1.md, "Needs": a signin, channel or model check of the provider table). The install
 // plan and the guard loop already replace a chart's own `need` proofs with the provider's; this file answers one met
-// elsewhere (a quest that names a chart's need). A provider with no proof (the game's own inbox) is always met. Read only.
+// elsewhere (a quest that names a chart's need). A provider with no proof (the local inbox, `inbox`) is always met. Read only.
 
 import { readFileSync } from "node:fs";
 import { join } from "node:path";

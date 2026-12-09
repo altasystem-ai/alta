@@ -59,7 +59,7 @@ export interface Provider {
   kind: NeedKind;
   label: Text;
   features: readonly string[];
-  /** Runs on the machine (or in the game itself): nothing leaves it. */
+  /** Runs on the machine (or is the machine's own local inbox): nothing leaves it. */
   local: boolean;
   /** The engine's word for it (`alta-step --model` / `--channel`, the answers `default_model` and `channel`). */
   word: string;
@@ -149,8 +149,10 @@ export const PROVIDERS: readonly Provider[] = [
     phrase: t("on Telegram", "sur Telegram"), alert: "telegram-bot",
   },
   {
-    id: "world", kind: "channel", label: t("Here, in the game", "Ici, dans le jeu"), features: ["reply", "files", "buttons"], local: true, word: "none",
-    signins: [], repairs: [], phrase: t("here, in the game", "ici, dans le jeu"),
+    // The local inbox: the messages a renderer on the machine shows. Nothing to connect, no account, none of it leaves
+    // the machine; the engine's word is `none` (no channel of its own).
+    id: "inbox", kind: "channel", label: t("The local inbox", "La boîte de réception locale"), features: ["reply", "files", "buttons"], local: true, word: "none",
+    signins: [], repairs: [], phrase: t("to the local inbox", "dans la boîte de réception locale"),
   },
   // Browsers run on the host: the online services are their sites, generated from the need's `sites`, one sign-in
   // step per site (`siteSignins`), never from the row.
@@ -359,7 +361,7 @@ export function ownerFromAnswers(a: Record<string, unknown> | null | undefined):
   if (mind) out.mind = mind.id;
   const ch = a?.channel;
   if (ch === "telegram") out.channel = "telegram";
-  else if (ch === "none") out.channel = "world";
+  else if (ch === "none") out.channel = "inbox";
   // The browser: absent, the host's own (the agent's Chrome, the server's Chromium); the owner may turn on their own.
   const br = a?.browser;
   if (typeof br === "string" && provider(br)?.kind === "browser") out.browser = br;

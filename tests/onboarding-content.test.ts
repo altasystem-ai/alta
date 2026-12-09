@@ -101,7 +101,7 @@ describe("the channel is a quest of its own", () => {
     .filter(({ s }) => (s as any).run?.do === "setup.alta-apply" && (s as any).run?.args?.part === "agents");
   it("the team comes without a channel: no Telegram field, no token", () => {
     const settle = runs.find(r => r.uid === "core.settle")!;
-    expect((settle.s as any).run.args.channel ?? "none").toBe("none");   // the world's own channel unless one is connected
+    expect((settle.s as any).run.args.channel ?? "none").toBe("none");   // the local inbox unless a channel is connected
     expect(JSON.stringify(settle.s)).not.toMatch(/telegram/i);
   });
   it("Telegram is the messenger quest, after the team: the token once (a password field), the group never typed", () => {

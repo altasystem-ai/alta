@@ -942,7 +942,7 @@
                   "codex",
                   "local",
                   "telegram",
-                  "world",
+                  "inbox",
                   "agent-chrome",
                   "vm-chromium",
                   "owner-chrome",
@@ -952,7 +952,7 @@
                 ]
               },
               "minItems": 1,
-              "description": "The providers for which it holds (claude, codex, local, telegram, world, agent-chrome, vm-chromium, owner-chrome, ollama, openai, voyage). Absent: whenever the need is bound, to any provider."
+              "description": "The providers for which it holds (claude, codex, local, telegram, inbox, agent-chrome, vm-chromium, owner-chrome, ollama, openai, voyage). Absent: whenever the need is bound, to any provider."
             }
           },
           "required": [
@@ -996,7 +996,7 @@
                   "codex",
                   "local",
                   "telegram",
-                  "world",
+                  "inbox",
                   "agent-chrome",
                   "vm-chromium",
                   "owner-chrome",
@@ -1006,7 +1006,7 @@
                 ]
               },
               "minItems": 1,
-              "description": "The providers allowed (absent: all of its kind): claude, codex, local, telegram, world, agent-chrome, vm-chromium, owner-chrome, ollama, openai, voyage."
+              "description": "The providers allowed (absent: all of its kind): claude, codex, local, telegram, inbox, agent-chrome, vm-chromium, owner-chrome, ollama, openai, voyage."
             },
             "model": {
               "type": "string",
@@ -1041,7 +1041,7 @@
                   "codex",
                   "local",
                   "telegram",
-                  "world",
+                  "inbox",
                   "agent-chrome",
                   "vm-chromium",
                   "owner-chrome",
@@ -1059,7 +1059,7 @@
                 "codex",
                 "local",
                 "telegram",
-                "world",
+                "inbox",
                 "agent-chrome",
                 "vm-chromium",
                 "owner-chrome",

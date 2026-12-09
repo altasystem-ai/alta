@@ -1,7 +1,7 @@
 Morning Brief demande : 1 agent(s) : Helper. Chaque changement montre sa propre carte avant de tourner.
 
 - Morning Brief pensera avec un modèle sur cette machine
-- Morning Brief enverra ses messages ici, dans le jeu
+- Morning Brief enverra ses messages dans la boîte de réception locale
 
 Risque : moyen. Les raisons sont ci-dessous.
 - Il installe des programmes sur cette machine.

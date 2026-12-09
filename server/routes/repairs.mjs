@@ -14,7 +14,7 @@
 //   POST /api/repairs/revoke { chart, repair } → { ok }
 //   POST /api/repairs/pause  {} → { ok, paused: true }              "Pause automatic repairs"
 //   POST /api/repairs/resume {} → { ok, paused: false }
-//   POST /api/repairs/seen   {} → { ok, upTo? }                   the owner saw the inbox: one `told` line, where "world"
+//   POST /api/repairs/seen   {} → { ok, upTo? }                   the owner saw the inbox: one `told` line, where "inbox"
 
 import { readBody, send } from "../http.mjs";
 import { installed } from "../lib/releases.mjs";

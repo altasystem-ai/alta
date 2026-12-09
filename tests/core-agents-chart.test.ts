@@ -31,7 +31,7 @@ describe("core-agents passes alta lint", () => {
     expect(Object.keys(chart.needs ?? {})).toEqual(["mind", "channel"]);
     expect(chart.locality).toBe("local-first");
     expect(localityFloor(chart as never).level).toBe("local-first");
-    expect(localityOf(chart as never, { "need:mind": "local", "need:channel": "world" })).toBe("local-first");
+    expect(localityOf(chart as never, { "need:mind": "local", "need:channel": "inbox" })).toBe("local-first");
     expect(localityOf(chart as never, { "need:mind": "local", "need:channel": "telegram" })).toBe("cloud");
     expect(localityRange(chart as never)).toEqual({ best: "local-first", worst: "cloud" });
     expect(chart.external?.services ?? []).toEqual([]);

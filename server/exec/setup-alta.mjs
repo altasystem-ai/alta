@@ -54,7 +54,7 @@ const APPLY_TIMEOUT_MS = 3 * 60 * 60 * 1000;   // the mind part may pull a local
 
 /**
  * The channel the agents part sets up: the step's own, else the channel the world is bound to (alta-chart §4a): the
- * owner's default, else a channel provider an installed chart is bound to, else the game's own inbox (`none`). A
+ * owner's default, else a channel provider an installed chart is bound to, else the local inbox (`inbox`, the engine's word `none`). A
  * Telegram group given with the step chooses Telegram. Never a channel the owner did not choose.
  */
 export function channelOf(a) {
@@ -62,7 +62,7 @@ export function channelOf(a) {
   // A Telegram group given at this step is the owner choosing Telegram here.
   if (typeof a.telegram === "string" && a.telegram.startsWith("-100")) return "telegram";
   const w = world();
-  const id = w.owner?.channel ?? N.providersOf("channel").find(p => w.connected.includes(p.id))?.id ?? "world";
+  const id = w.owner?.channel ?? N.providersOf("channel").find(p => w.connected.includes(p.id))?.id ?? "inbox";
   return N.provider(id)?.word ?? "none";
 }
 

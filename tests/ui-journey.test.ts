@@ -62,7 +62,7 @@ describe("journey(): the steps of a guide, in order, with their state", () => {
   });
   it("a check that fails is said; every step proven: complete", () => {
     const all = {
-      ...WAKE_DONE, ...pass({ type: "part", id: "memory", inputs: { embeddings: "ollama" } }), ...pass({ type: "chart", id: OS, value: "slug" }), ...pass({ type: "part", id: "agents", inputs: { channel: "world" } }),
+      ...WAKE_DONE, ...pass({ type: "part", id: "memory", inputs: { embeddings: "ollama" } }), ...pass({ type: "chart", id: OS, value: "slug" }), ...pass({ type: "part", id: "agents", inputs: { channel: "inbox" } }),
       ...pass({ type: "chart", id: "local-transcription" }), ...pass({ type: "chart", id: OS, version: ">=0.5.0" }), ...pass({ type: "module", id: "local-transcription" }),
       [checkKey({ type: "transcription", local: true })]: { status: "fail" as const, detail: "no" },
     };
@@ -262,14 +262,14 @@ describe("the journey store", () => {
     expect(closed.binds).toEqual([]);   // core.settle is locked until core.wake is over: no release to answer yet
     const open = journey(GUIDE, answer(WAKE_DONE), {});
     expect(open.steps.map(x => x.step)).not.toContain("need-channel");
-    expect(open.binds).toEqual([{ chart: OS, need: "embeddings", provider: "ollama" }, { chart: OS, need: "channel", provider: "world" }]);
+    expect(open.binds).toEqual([{ chart: OS, need: "embeddings", provider: "ollama" }, { chart: OS, need: "channel", provider: "inbox" }]);
     const s = fakeServer(answer(WAKE_DONE));
     const store = createJourneyStore({ client: s.client, onboarding: GUIDE });
     await settled(store, () => s.calls.filter(c => c.path.startsWith("/api/game")).length >= 2);
     const sent = s.calls.filter(c => c.path === "/api/charts/answer");
     expect(sent).toEqual([
       { method: "POST", path: "/api/charts/answer", body: { id: OS, need: "embeddings", provider: "ollama" } },
-      { method: "POST", path: "/api/charts/answer", body: { id: OS, need: "channel", provider: "world" } },
+      { method: "POST", path: "/api/charts/answer", body: { id: OS, need: "channel", provider: "inbox" } },
     ]);
     store.send({ type: "refresh" });
     await settled(store, () => s.calls.filter(c => c.path.startsWith("/api/game")).length >= 3);

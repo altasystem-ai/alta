@@ -152,10 +152,10 @@ test("a blank machine, played in the guide: machine, OpenClaw, mind, sign-in, na
   // The home: one card per part, in the engine's order.
   await expect.poll(() => page.evaluate(() => (window as any).__world.rail), { timeout: 20_000 }).toBe("core.settle");
   await doIt(page, "part-memory");
-  // The channel: the world's own (the game page), nothing to install.
+  // The channel: the local inbox (the game page shows it), nothing to install.
   const channel = now(page, "need-channel");
   await expect(channel).toBeVisible({ timeout: 20_000 });
-  await pick(channel, "world");
+  await pick(channel, "inbox");
   // The owner's short name, a value of the chart: one kept for Alta itself is refused by its pattern, before anything
   // runs, and nothing is kept.
   const slugStep = now(page, "value-slug");
