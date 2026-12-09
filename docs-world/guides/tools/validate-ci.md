@@ -62,8 +62,9 @@ alta lint . --json
           "field": "quests[0].steps[0].kind",
           "rule": "step.kind",
           "message": "…",
+          "guide": "https://docs.altasystem.ai/world/reference/specs/alta-game-0.3",
           "docs": "https://docs.altasystem.ai/reference/errors#step-kind",
-          "context": { "where": "quest core.my-pack.welcome, step read" }
+          "context": { "where": "step read of core.my-pack.welcome", "hint": "the step kinds here: manual, choice, check, action, command, link, mission" }
         }
       ],
       "warnings": []

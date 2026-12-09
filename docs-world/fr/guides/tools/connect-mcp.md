@@ -66,9 +66,9 @@ L'agent travaille en boucle : il regarde ce qu'il peut créer, lit le guide, cr�
 
 | Outil | Ce qu'il fait |
 |---|---|
-| `genres`, `docs`, `schema` | ce qu'on peut créer, les guides et les standards, le schéma d'un fichier |
+| `world_genres`, `docs`, `schema` | ce qu'on peut créer, les guides et les standards, le schéma d'un fichier |
 | `executors`, `checks`, `step` | ce qu'une étape peut lancer et prouver ; vérifier des étapes seules |
-| `scaffold` | crée du contenu depuis un squelette, déjà vérifié |
+| `world_scaffold` | crée du contenu du jeu depuis un squelette, déjà vérifié (`scaffold` : un chart) |
 | `list`, `read`, `write` | les fichiers du dossier |
 | `check` | vérifie un fichier ou un dossier, comme `alta lint` |
 | `pack` | l'empreinte d'un dossier, sans rien écrire |
@@ -76,10 +76,10 @@ L'agent travaille en boucle : il regarde ce qu'il peut créer, lit le guide, cr�
 <template #code>
 
 ```text [Ce que l'agent appelle]
-scaffold { "genre": "quest-pack", "id": "my-pack", "dir": "my-pack" }
-read     { "path": "my-pack/quests.json" }
-write    { "path": "my-pack/quests.json", "content": "…", "overwrite": true }
-check    { "path": "my-pack" }
+world_scaffold { "genre": "quest-pack", "id": "my-pack", "dir": "my-pack" }
+read           { "path": "my-pack/quests.json" }
+write          { "path": "my-pack/quests.json", "content": "…", "overwrite": true }
+check          { "path": "my-pack" }
 ```
 
 </template>

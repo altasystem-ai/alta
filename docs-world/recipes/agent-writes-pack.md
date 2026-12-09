@@ -27,7 +27,7 @@ Then ask, for example: *"Make a quest pack in my-pack with a quest that installs
 
 ## How it works
 
-`alta mcp --author --root <dir>` serves tools over stdio to the agent that started it: list the genres, read a guide and an example, `scaffold` a valid skeleton, `read` and `write` files, `check` them as `alta lint` does, and `pack` as a dry run. For steps that do something it also has `executors`, `checks` and `step`, which checks steps on their own. Every file the agent reads or writes must be inside `<dir>`: it cannot touch anything else, it runs nothing on your machine, and it sends nothing anywhere.
+`alta mcp --author --root <dir>` serves tools over stdio to the agent that started it: list the genres (`world_genres`), read a guide and an example, `world_scaffold` a valid skeleton (`scaffold` for a chart), `read` and `write` files, `check` them as `alta lint` does, and `pack` as a dry run. For steps that do something it also has `executors`, `checks` and `step`, which checks steps on their own. Every file the agent reads or writes must be inside `<dir>`: it cannot touch anything else, it runs nothing on your machine, and it sends nothing anywhere.
 
 ## Variants
 

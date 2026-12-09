@@ -64,7 +64,7 @@ executor only knows what it does in general. `cta` needs a `run` (rule `step.wor
 - `from: "answers.<key>"` prefills from an answer; `saves: "answers.<key>"` keeps the value in `Save.answers`.
 - `not: { values, why }` (text only): values the field refuses although they fit, such as names kept for something
   else (1 to 64 texts, compared without case), and the sentence the field says then (`why`, a `Text`: why, and what to
-  type instead). The page, the server and `alta check` refuse them alike, before anything runs (rule `step.input-not`).
+  type instead). The page, the server and `alta lint` refuse them alike, before anything runs (rule `step.input-not`).
   The owner's short name of the Alta install refuses the engine's reserved names
   (`engine/scripts/install/alta-bootstrap` `RESERVED_SLUGS`; a test keeps the content and the examples equal to it).
 - `inputProblems(input, value)`, `resolveArgs(step, os, values, answers)` → `{ args, secretIds, secretParams, saves,

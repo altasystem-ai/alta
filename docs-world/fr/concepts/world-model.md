@@ -47,5 +47,5 @@ Pour que le même contenu marche dans chaque univers. Un pack de quêtes, un art
 <NextSteps :items="[
   { title: 'Univers', text: 'Un univers renomme, il ne change pas le jeu.', link: '/fr/concepts/universes', kind: 'concept' },
   { title: 'Prouver une étape par la machine', text: 'La vérification qui termine une étape.', link: '/fr/guides/quests/prove-with-checks', kind: 'guide' },
-  { title: 'Types de vérification', text: 'Tout ce qu’une étape peut prouver.', link: 'https://docs.altasystem.ai/fr/reference/standards/checks', kind: 'reference' },
+  { title: 'Les types de vérification du jeu', text: 'Ce que seul le jeu prouve : les entités, le modèle du monde, les missions.', link: '/fr/reference/standards/checks', kind: 'reference' },
 ]" />
