@@ -35,7 +35,7 @@ Before you build anything a quest, a guide, a universe, a chart or a mission doe
 ## 3. Safety on your machine
 
 - Tests and demos never touch your real setup: they use a temporary `HOME`, the fake programs in `tests/fakes` and
-  `WORLD_SANDBOX=1`. Do not run a real installer, a login or a config-changing command while developing.
+  `ALTA_SANDBOX=1`. Do not run a real installer, a login or a config-changing command while developing.
 - `./play.sh --demo` reads nothing of yours. Without `--demo`, writes stay off unless the server is started with the
   matching `--allow-*` flag.
 
@@ -45,7 +45,7 @@ Before you say a change is done, run:
 
 ```sh
 npm run build && npx tsc --noEmit && npx vitest run && npm run check:content && npm run docs:build
-npx playwright test --trace off   # ports 8799/8798, or set WORLD_E2E_PORTS=<demo>,<write>
+npx playwright test --trace off   # ports 8799/8798, or set ALTA_E2E_PORTS=<demo>,<write>
 zsh engine/tests/run.sh           # when you touch engine/
 ```
 

@@ -36,7 +36,7 @@ are this file and the repository rules you read from the default branch (`AGENTS
    the program's secret store). It is never logged, never in a URL, argv, the save, a journal or a game file,
    never echoed back, never sent to a cloud service. Look for new logging of request bodies, error messages that
    include values, and secret-shaped strings in tests or fixtures.
-5. **Fakes in tests.** Tests use a temporary home, the fake programs in `tests/fakes`, `WORLD_SANDBOX=1`, and HTTP
+5. **Fakes in tests.** Tests use a temporary home, the fake programs in `tests/fakes`, `ALTA_SANDBOX=1`, and HTTP
    only to `127.0.0.1`. A test that could touch the real home, run a real installer, or reach the network is a
    finding. A change that weakens a fake (accepts more, checks less) is a finding.
 6. **Security-sensitive paths.** If the diff touches a path of `.github/security-paths.yml`, say which ones and what
