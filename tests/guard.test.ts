@@ -342,7 +342,7 @@ describe("through the server and alta repairs", () => {
     const a0 = await post("/api/charts/template", { id: "alta-os", values });
     expect(a0.body.repairPolicy).toBe("auto");
     expect(a0.body.repairs.map((r: any) => [r.id, r.alone, r.asked ?? null])).toEqual([["restart-ollama", true, null], ["need-claude-again", false, "person"], ["need-ollama-pull", true, null], ["need-ollama-restart", true, null]]);
-    expect(a0.body.fragment.quests[0].steps[0].hint.en).toContain("Fixed without asking, and reported:\n- Restart Ollama");
+    expect(a0.body.plan.install.steps[0].hint.en).toContain("Fixed without asking, and reported:\n- Restart Ollama");
     systemToml(`target = "${TARGET}"\nrepair = "ask"\n`);
     expect((await post("/api/charts/install", { id: "alta-os", values, grants: ["nope"] })).status).toBe(400);
     const a = await post("/api/charts/install", { id: "alta-os", values, grants: ["restart-ollama"] });

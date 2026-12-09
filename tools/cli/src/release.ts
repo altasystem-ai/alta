@@ -1,7 +1,8 @@
 // The chart commands of `alta`, in a package manager's words (docs/standards/alta-chart-0.1.md): a chart, its values, a release
 // and its revision, a repo.
 //
-//   alta template <dir>        what installing the chart does here (read only; `--renderer game`: what the game shows)
+//   alta template <dir>        what installing the chart does here: its install plan (read only; `--renderer game`:
+//                              what the game shows, template-game.ts)
 //   alta status [<chart>]      this machine's state document, alta.system/1, from its server (read only)
 //   alta repo list|search|add|remove|update|index   where this machine installs charts from (repos.ts, search.ts)
 //   alta install <chart>       asks the machine's server: prints the plan, then, with --yes, runs each change
@@ -16,20 +17,20 @@ import { homedir } from "node:os";
 import { join, resolve } from "node:path";
 import { chartProblems, formatChartProblem, type Chart } from "../../../core/charts/chart";
 import { CHART_ID, LOCAL_REPO_FOLDERS, releaseHistory, type ReleaseRecord } from "../../../core/charts/catalog";
-import { chartToQuests, installability, networkLines } from "../../../core/charts/quests";
+import { installability, installPlan, networkLines, type InstallPlan } from "../../../core/charts/plan";
 import { bind, bindingLines, type Binding } from "../../../core/charts/needs";
 import { bindingIds, expandChart, withBindings } from "../../../core/charts/bindings";
 import { riskLines, riskOf } from "../../../core/charts/risk";
 import { repairLines, repairPlan } from "../../../core/charts/repairs";
 import { chosenProblems, withDefaults } from "../../../core/charts/values";
 import { REF_HOSTS, REF_HOST_IDS, type RefHostId } from "../../../core/platform/platform";
-import type { QuestFragment } from "../../../core/quests/standard";
 import { readChartFolder } from "../../../packages/sdk/src/node";
 import { repoRoot } from "./repo";
 import { server, type Server } from "./net";
 import { remoteRows, repoAdd, repoRemove, repoUpdate } from "./repos";
 import { repoIndex } from "./index-build";
 import { search } from "./search";
+import { gameJson, gameLines } from "./template-game";
 import { planRuntime, runtimeJson, runtimeLines } from "./runtime";
 import { RUNTIME_IDS } from "../../../core/runtimes/registry";
 import { reasonWords, statusWords } from "../../../core/system/titles";
@@ -55,14 +56,19 @@ function readValues(file: string | undefined, io: ChartIO): { values?: Json; err
   } catch { return { error: `--values: ${file} is not a JSON file` }; }
 }
 
+/** The steps of a section of an install plan (install, or rollback) and its undo steps, as `planLines` reads them. */
+const sectionOf = (plan: InstallPlan | undefined, section: "install" | "rollback" = "install") => ({ steps: plan?.[section]?.steps ?? [], undo: plan?.remove?.steps ?? [] });
 const en = (x: unknown) => (x && typeof x === "object" ? String((x as Json).en ?? "") : String(x ?? ""));
 const argsText = (a: unknown) => (a && typeof a === "object" && Object.keys(a).length ? " " + JSON.stringify(a) : "");
 const checkText = (c: Json | undefined) => (c ? `${c.type}${c.id ? ` ${c.id}` : c.key ? ` ${c.key}` : c.channel ? ` ${c.channel}` : ""}` : "");
 
-/** A release plan in chart words: the charts it requires, its sign-ins, its parts (with their undo), its proofs. */
-export function planLines(c: Chart, values: Json, fragment: QuestFragment, can: { ok: boolean; reason?: string; detail?: string }, where: string, bindings: Record<string, Binding> = {}): string[] {
-  const steps = (fragment.quests[0]?.steps ?? []) as Json[];
-  const undo = new Map(((fragment.quests[1]?.steps ?? []) as Json[]).map(s => [String(s.id).replace(/^undo-/, ""), s]));
+/**
+ * A release plan in chart words: the charts it requires, its sign-ins, its parts (with their undo), its proofs. `plan`:
+ * the steps of a section of the install plan (install, or rollback) and the undo steps of its `remove` section.
+ */
+export function planLines(c: Chart, values: Json, plan: { steps: unknown[]; undo: unknown[] }, can: { ok: boolean; reason?: string; detail?: string }, where: string, bindings: Record<string, Binding> = {}): string[] {
+  const steps = plan.steps as Json[];
+  const undo = new Map((plan.undo as Json[]).map(s => [String(s.id).replace(/^undo-/, ""), s]));
   const of = (p: string) => steps.filter(s => String(s.id).startsWith(p));
   const lines = [`${c.id} ${c.version} (${c.kind}) on ${where}: ${can.ok ? "installable" : `not installable: ${can.detail} (${can.reason})`}`];
   // What the consent step says first: the risk level and its reasons, then what the chart needs of the network.
@@ -90,17 +96,6 @@ export function planLines(c: Chart, values: Json, fragment: QuestFragment, can: 
   // asked. A chart is read here with no machine: under the policy auto, the default on every machine.
   const fix = repairLines(repairPlan(expandChart(c, bindings), "auto")).en;
   if (fix.length) lines.push("repairs (policy auto, the default):", ...fix.map(x => `  ${x}`));
-  return lines;
-}
-
-/** The same plan as the game renders it: quests and their steps. */
-export function gameLines(fragment: QuestFragment): string[] {
-  const lines: string[] = [];
-  for (const q of fragment.quests) {
-    lines.push(`${q.uid}  ${en(q.title)}`);
-    for (const s of q.steps as Json[]) lines.push(`  ${String(s.id).padEnd(24)} ${String(s.kind).padEnd(7)} ${en(s.title)}${s.run?.do ? `  [runs ${s.run.do}]` : ""}${s.check ? `  [achievement: ${checkText(s.check)}]` : ""}`);
-    lines.push("");
-  }
   return lines;
 }
 
@@ -141,15 +136,15 @@ export function template(dir: string, o: { host?: string; values?: string; rende
     if (!bindings[need].candidates.includes(p)) { io.err(`--bind ${need}=${p}: ${need} may be ${bindings[need].candidates.join(", ") || "nothing here"}`); return 2; }
   }
   const can = installability(chart, REF_HOSTS[host], world);
-  const fragment = chartToQuests(chart, { values, removing: true, bindings });
+  const plan = installPlan(chart, { values, bindings });
   // The runtime it installs on (alta-runtime §5): the one picked with --runtime, else the one the rules choose. The
   // runtime chart itself installs its own runtime: no runtime block.
   const rt = chart.kind === "runtime" || chart.kind === "quest-pack" || chart.kind === "universe" ? undefined
     : planRuntime(chart, { runtime: o.runtime, host: REF_HOSTS[host], bindings: Object.keys(bindings).length ? bindingIds(bindings) : undefined });
-  if (o.json) { io.out(JSON.stringify({ schema: "alta.template/1", chart: chart.id, version: chart.version, host, values, ...(Object.keys(bindings).length ? { bindings: bindingIds(bindings) } : {}), installable: can, repairPolicy: "auto", repairs: repairPlan(expandChart(chart, bindings), "auto"), ...(rt ? { runtime: runtimeJson(rt) } : {}), ...(o.renderer === "game" ? { game: fragment } : {}) }, null, 2)); return 0; }
-  const plan = o.renderer === "game" ? gameLines(fragment) : planLines(chart, values, fragment, can, host, bindings);
-  if (rt && o.renderer !== "game") plan.splice(1, 0, ...runtimeLines(chart as never, rt));
-  io.out(plan.join("\n").replace(/\n+$/, ""));
+  if (o.json) { io.out(JSON.stringify({ schema: "alta.template/1", chart: chart.id, version: chart.version, host, values, ...(Object.keys(bindings).length ? { bindings: bindingIds(bindings) } : {}), installable: can, repairPolicy: "auto", repairs: repairPlan(expandChart(chart, bindings), "auto"), ...(rt ? { runtime: runtimeJson(rt) } : {}), ...(o.renderer === "game" ? { game: gameJson(plan) } : {}) }, null, 2)); return 0; }
+  const lines = o.renderer === "game" ? gameLines(plan) : planLines(chart, values, sectionOf(plan), can, host, bindings);
+  if (rt && o.renderer !== "game") lines.splice(1, 0, ...runtimeLines(chart as never, rt));
+  io.out(lines.join("\n").replace(/\n+$/, ""));
   return 0;
 }
 
@@ -430,14 +425,14 @@ export async function install(id: string, o: { values?: string; yes?: boolean; s
   if (t.status !== 200) { io.err(`${id}: ${why(t.body)}`); return 1; }
   if (t.body.refused) { io.err(`${id}: ${t.body.refused.detail}`); return 1; }
   if (o.upgrade) io.out(`upgrade ${id}: revision ${rel!.revision} (${rel!.version}) → revision ${Number(rel!.revision) + 1} (${t.body.chart.version})`);
-  io.out(planLines(t.body.chart, t.body.values, t.body.fragment, t.body.installable, s.base, t.body.bindings ?? {}).join("\n"));
+  io.out(planLines(t.body.chart, t.body.values, sectionOf(t.body.plan), t.body.installable, s.base, t.body.bindings ?? {}).join("\n"));
   const rewrite = (t.body.rewrite ?? []) as string[];
   if (rewrite.length) io.out(`written again (the new version changes their files): ${rewrite.map(x => x.replace(/^part-/, "")).join(", ")}`);
   const ed = editedLines(t.body.edited, o.upgrade ? "upgrade" : "install", id, !!o.replaceEdited);
   if (ed.lines.length) (ed.stop ? io.err : io.out)(ed.lines.join("\n"));
   if (ed.stop) return 1;
   if (!t.body.installable?.ok) return 1;
-  const missing = ((t.body.fragment?.quests?.[0]?.steps ?? []) as Json[]).filter(x => String(x.id).startsWith("requires-")).map(x => String(x.check?.id));
+  const missing = ((t.body.plan?.install?.steps ?? []) as Json[]).filter(x => String(x.id).startsWith("requires-")).map(x => String(x.check?.id));
   if (missing.length) { io.err(`\n${id} requires ${missing.join(", ")}, not installed here: ${missing.map(m => `alta install ${m}`).join(", then ")}, first`); return 1; }
   if (!o.yes) { io.out(`\nNothing changed. Run it again with --yes to ${o.upgrade ? "upgrade" : "install"}: each part runs as planned above, nothing else.`); return 0; }
   const a = await s.post("/api/charts/install", { id, values, ...need, ...(o.replaceEdited ? { replaceEdited: true } : {}) });
@@ -456,8 +451,7 @@ export async function rollback(id: string, revision: number | undefined, o: { ye
   const b = p.body;
   if (b.refused) { io.err(`${id} skipped: ${b.refused.detail}${b.refused.reason === "Pinned" ? `; \`alta chart unpin ${id}\` first` : ""}`); return 1; }
   io.out(`rollback ${id}: revision ${b.from.revision} (${b.from.version}) → revision ${Number(b.from.revision) + 1}, the version and values of revision ${b.to.revision} (${b.to.version})`);
-  const qs = (b.fragment?.quests ?? []) as Json[], pick = (w: string) => qs.find(q => String(q.uid).endsWith(`.${w}`));
-  io.out(planLines(b.chart, b.values, { ...b.fragment, quests: [pick("rollback"), pick("remove")].filter(Boolean) }, b.installable, s.base).join("\n"));
+  io.out(planLines(b.chart, b.values, sectionOf(b.plan, "rollback"), b.installable, s.base).join("\n"));
   const rewrite = (b.rewrite ?? []) as string[];
   if (rewrite.length) io.out(`written again (this version has other files): ${rewrite.map(x => x.replace(/^part-/, "")).join(", ")}`);
   const ed = editedLines(b.edited, "rollback", id, !!o.replaceEdited);
@@ -491,7 +485,7 @@ export async function uninstall(id: string, o: { yes?: boolean; server?: string;
   let t;
   try { t = await s.post("/api/charts/template", { id }); } catch { io.err(`no server answers at ${s.base}: start it, or give --server`); return 2; }
   if (t.status !== 200) { io.err(`${id}: ${why(t.body)}`); return 1; }
-  const undo = ((t.body.fragment?.quests?.[1]?.steps ?? []) as Json[]);
+  const undo = ((t.body.plan?.remove?.steps ?? []) as Json[]);
   io.out([`uninstall ${id}:`, ...(undo.length ? undo.map(u => `  ${String(u.id).slice(5).padEnd(20)} ${u.run?.do}${argsText(u.run?.args)}`) : ["  nothing to undo"]), "  then the release record goes to the archive (nothing is deleted)"].join("\n"));
   if (!o.yes) { io.out("\nNothing changed. Run it again with --yes to uninstall."); return 0; }
   const m = await s.post("/api/charts/remove", { id });

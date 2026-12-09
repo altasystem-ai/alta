@@ -22,7 +22,7 @@
 // opens) is `already` (the store keeps the steps its first read found proven by a check; a choice, a word or a step
 // proven by its own run never is).
 import { beatDone, beatShown, beatsFor, inGuideWords, type Beat, type Onboarding } from "../../../../core/onboarding/onboarding";
-import { installQuestChart } from "../../../../core/charts/quests";
+import { installQuestChart } from "../../../../core/quests/from-chart";
 import { evaluate, isSceneKey, upgradeGame, type CheckResult, type Evaluation, type Save, type Step } from "../../../../core/quests/standard";
 import { pick, type Host, type OS } from "../../../../core/platform/platform";
 import { executorInfo, type Capability } from "../../../../core/runs/executors";

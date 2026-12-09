@@ -250,7 +250,7 @@ export const hasSync = (kind: ObjectKind, role?: ProofRole) => kind !== "proof" 
 // ---------------------------------------------------------------- todo steps
 
 /**
- * A step id of `chartToQuests` a todo may name (RFC 0004 §6): `need-<id>`, `value-<id>`, `part-<id>` (with
+ * A step id of the install plan (`installPlan`, core/charts/plan.ts) a todo may name (RFC 0004 §6): `need-<id>`, `value-<id>`, `part-<id>` (with
  * `part-bind-need-<id>` and `part-main`), `signin-<sign-in id>` and `ready-<n>`.
  */
 export const TODO_STEP = /^(?:(?:need|value|part|signin)-[a-z0-9][a-z0-9-]{0,63}|ready-[1-9][0-9]{0,3})$/;

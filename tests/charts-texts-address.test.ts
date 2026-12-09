@@ -17,7 +17,8 @@ import { bind, NEED_WHY, PROVIDERS, type World } from "../core/charts/needs";
 import { mainPart } from "../core/charts/bindings";
 import { DATA_WORDS, LOCALITY_WORDS } from "../core/charts/external";
 import { riskLines, riskOf, RISK_WORDS } from "../core/charts/risk";
-import { chartToQuests, NEED_TITLE } from "../core/charts/quests";
+import { NEED_TITLE } from "../core/charts/plan";
+import { chartToQuests } from "../core/quests/from-chart";
 import { REF_HOSTS, type Host } from "../core/platform/platform";
 import { RULES } from "../packages/sdk/src/rules";
 

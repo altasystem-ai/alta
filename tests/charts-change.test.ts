@@ -6,7 +6,7 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { changePlan, type ChangePlan } from "../core/charts/quests";
+import { changePlan, type ChangePlan } from "../core/charts/plan";
 import { bind } from "../core/charts/needs";
 import type { Chart } from "../core/charts/chart";
 import { REF_HOSTS } from "../core/platform/platform";

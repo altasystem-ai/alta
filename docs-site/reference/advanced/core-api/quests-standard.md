@@ -122,7 +122,11 @@ interface QuestDef {
   target?: string;           // linked entity id
   expires?: string;          // ISO
   support?: Support;
-  /** 0.3: its action steps come from a chart's generated install steps (RFC 0003 §4, core/charts/quests.ts renderFrom). */
+  /**
+   * 0.3: its action steps come from a chart's install plan (RFC 0003 §4, core/charts/plan.ts; rendered by `renderFrom`,
+   * core/quests/from-chart.ts). An entry of `steps` whose id is a generated id (`isGeneratedStepId`,
+   * core/charts/plan-ids.ts) gives words to the generated step; any other entry is an own step.
+   */
   from?: QuestFrom;
   /**
    * Set by the renderer (core/quests/from.ts expandFrom), never in a file: the chart of `from` cannot be installed
@@ -145,16 +149,6 @@ interface QuestFrom { chart: string; parts?: string[]; signins?: string[]; needs
 
 ```ts
 const FROM_KEYS = ["chart", "parts", "signins", "needs", "values", "ready"] as const
-```
-
-### `isGeneratedStepId` <Badge type="info" text="const" />
-
-Is this a step id a chart generates (RFC 0003 §2): `consent`, `requires-<chart>`, `need-<id>`, `value-<id>`,
-`signin-<id>` (and `signin-need-…`), `part-<id>` (and `part-bind-need-<id>`, `part-main`), `ready-<n>`? In a
-quest with `from`, such an entry of `steps` gives words to the generated step; any other entry is an own step.
-
-```ts
-const isGeneratedStepId = (id: unknown): boolean => …
 ```
 
 ### `FROM_WORDS` <Badge type="info" text="const" />

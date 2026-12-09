@@ -168,7 +168,7 @@ export function releaseOf(step: Pick<QuestStepLike, "id" | "selector" | "check">
   return m[1] === "need" ? { chart, need: m[2] } : { chart, value: m[2] };
 }
 /**
- * The answer a chart's step has now, read on the step as the server renders it (core/charts/quests.ts): a need answered
+ * The answer a chart's step has now, read on the step as the server renders it (core/charts/plan.ts): a need answered
  * lists the provider it goes with first and recommends none (`needStep`; not answered, the proposed one is
  * `recommended`), a value's answer is its field's `default` (`valueStep`). Undefined when it has none.
  */

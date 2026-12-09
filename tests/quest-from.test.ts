@@ -7,9 +7,11 @@ import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { startServer, type Running } from "./helpers/server";
 import type { Chart } from "../core/charts/chart";
-import { chartToQuests, installSteps, renderFrom } from "../core/charts/quests";
+import { installPlan } from "../core/charts/plan";
+import { isGeneratedStepId } from "../core/charts/plan-ids";
+import { chartToQuests, renderFrom } from "../core/quests/from-chart";
 import { expandFrom, fromProblems } from "../core/quests/from";
-import { checkFragment, checkGame, evaluate, isGeneratedStepId, mergeFragments, upgradeGame, type Game, type QuestDef, type QuestFragment } from "../core/quests/standard";
+import { checkFragment, checkGame, evaluate, mergeFragments, upgradeGame, type Game, type QuestDef, type QuestFragment } from "../core/quests/standard";
 import { REF_HOSTS, type Host } from "../core/platform/platform";
 import { validate } from "../packages/sdk/src/kinds";
 import { SCHEMAS, validateSchema } from "../packages/sdk/src/schemas";
@@ -52,12 +54,12 @@ describe("from: the expansion", () => {
   });
 
   it("each generated step comes with one selector: consent, part, need, value, sign-in or ready", () => {
-    const { steps, of } = installSteps(os(), { host: MAC });
-    const m = Object.fromEntries(steps.map(s => [s.id, of.get(s.id)]));
+    const { steps } = installPlan(os(), { host: MAC }).install;
+    const m = Object.fromEntries(steps.map(s => [s.id, s.selector]));
     expect(m).toMatchObject({ consent: "consent", "part-base": "part:base", "need-mind": "need:mind", "part-bind-need-mind": "need:mind", "signin-need-claude": "need:mind", "part-mind": "part:mind", "need-channel": "need:channel" });
     expect(m).toMatchObject({ "value-name": "value:name", "part-main": "value:name" });
     expect(steps.find(s => s.id === "part-main")).toMatchObject({ selector: "value:name", run: { do: "agent.render-main" } });
-    expect(steps.filter(s => s.id.startsWith("ready-")).every(s => of.get(s.id) === "ready")).toBe(true);
+    expect(steps.filter(s => s.id.startsWith("ready-")).every(s => s.selector === "ready")).toBe(true);
     expect(steps.every(s => isGeneratedStepId(s.id))).toBe(true);
   });
 

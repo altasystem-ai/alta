@@ -45,7 +45,7 @@ const perOS = (s: Schema): Schema => ({ anyOf: [s, { type: "object", description
 const when = (cond: Schema, then: Schema, otherwise?: Schema): Schema => ({ if: cond, then, ...(otherwise ? { else: otherwise } : {}) });
 const isType = (t: string): Schema => ({ properties: { type: { const: t } }, required: ["type"] });
 
-// The ids `from` names, and the step ids a chart generates (core/quests/standard.ts isGeneratedStepId).
+// The ids `from` names, and the step ids a chart generates (core/charts/plan-ids.ts isGeneratedStepId).
 const FROM_ID = "^[a-z][a-z0-9-]{0,31}$";
 const GENERATED_STEP_ID = "^(consent|ready-[1-9][0-9]*|(requires|need|value|signin|part)-[a-z0-9][a-z0-9-]*)$";
 

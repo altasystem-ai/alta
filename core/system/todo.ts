@@ -1,5 +1,5 @@
 // `todo` of the state document alta.system/1 (RFC 0004 §6, docs/standards/alta-system-1.md §6): what is left to do,
-// as steps of the chart's own install quest (`chartToQuests`, core/charts/quests.ts), so doing a todo is doing that
+// as steps of the chart's install plan (`installPlan`, core/charts/plan.ts), so doing a todo is doing that
 // step again: the same plan card, the same inputs, the same proof. Nothing new can be run through a todo.
 // Pure: from one release's chart, record, objects (as the document has them) and the guard's open incidents. No disk,
 // no clock. The server calls it (server/system/document.mjs) each time it builds the document; a todo closes by itself
@@ -25,7 +25,7 @@
 import type { Chart, ChartPart } from "../charts/chart";
 import { CONDITION_REASONS, CONDITION_STATES, PART_CONDITION_KEY, type ConditionState } from "../charts/conditions";
 import { needsOf, provider, PROVIDERS } from "../charts/needs";
-import { NEED_TITLE, partTitle } from "../charts/quests";
+import { NEED_TITLE, partTitle } from "../charts/plan";
 import { decideReapply, reapplyClass, repairClass, type ReapplyState, type StopReason } from "../charts/repairs";
 import { EXECUTORS } from "../runs/executors";
 import { withMainPart } from "../charts/bindings";
@@ -120,7 +120,7 @@ function askedNeeds(chart: Chart, proofId: string): TodoNeed {
   return "person";
 }
 
-/** The words of a step, as the install quest titles it (core/charts/quests.ts). */
+/** The words of a step, as the install plan titles it (core/charts/plan.ts). */
 export function stepTitle(r: Pick<TodoRelease, "chart" | "raw" | "record" | "chosen">, step: string): Text {
   const { chart } = r;
   const chosen = r.chosen ?? r.record.values ?? {};

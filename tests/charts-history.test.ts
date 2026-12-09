@@ -8,7 +8,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { canonicalJson, pinReasonProblem, releaseHistory, revisionRefusal, rollbackTarget, type ReleaseRecord } from "../core/charts/catalog";
-import { chartToQuests } from "../core/charts/quests";
+import { chartToQuests } from "../core/quests/from-chart";
 import { checkFragment } from "../core/quests/standard";
 import { launchServer, sandboxEnv, type Running } from "./helpers/server";
 import { main } from "../tools/cli/src/main";

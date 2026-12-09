@@ -5,7 +5,7 @@ import branches from "../../../content/branches.json";
 import altaOs from "../../../engine/chart.json";
 import coreAgents from "../../../agents/chart.json";
 import localTranscription from "../../../modules/local-transcription/chart.json";
-import { renderFrom } from "../../../core/charts/quests";
+import { renderFrom } from "../../../core/quests/from-chart";
 import type { Chart } from "../../../core/charts/chart";
 import type { Host } from "../../../core/platform/platform";
 import type { Choice, Game, QuestDef } from "../../../core/quests/standard";

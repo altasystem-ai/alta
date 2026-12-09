@@ -1,13 +1,12 @@
 /**
- * How the game renders a chart. The game is one renderer of a release among others (`alta status`, a dashboard): a
- * chart knows nothing of quests. This file is the only place where chart words become game words (GAME_RENDERING),
- * as a pure function of the chart, the machine and the release; the game plays what it returns like any other
- * alta.quests/0.3 fragment.
+ * The install plan of a chart: what installing, removing or going back does, as ordered steps (core/steps/). A pure
+ * function of the chart, the machine and the release; it knows nothing of who shows it. An app renders the plan in
+ * its own words: the game as quests (core/quests/from-chart.ts), a dashboard as tasks, `alta template` as a list.
  *
- *   <branch>.<chart>.install   consent, charts required first, then the parts in install order, each preceded by the
- *                              need, sign-in and value steps it waits for (RFC 0003 §3), then the ready proofs
- *   <branch>.<chart>.remove    each part's undo in reverse order, when its executor has one
- *   <branch>.<chart>.rollback  after `alta rollback`: the parts and proofs of the revision gone back to
+ *   install   consent, charts required first, then the parts in install order, each preceded by the need, sign-in
+ *             and value steps it waits for (RFC 0003 §3), then the ready proofs
+ *   remove    each part's undo in reverse order, when its executor has one
+ *   rollback  after `alta rollback`: its own consent, then the parts and proofs of the revision gone back to
  *
  * The owner's values are given at admission (the install dialog, `alta install --values`, POST /api/charts/install) or
  * by the value steps (`value-<id>`), and kept in the release record; references `"$<id>"` are resolved here into
@@ -19,8 +18,8 @@ import type { Host } from "../platform/platform";
 import { supports } from "../platform/platform";
 import { missing as missingResources, type Resources } from "../platform/resources";
 import type { Check } from "../steps/checks";
-import type { Choice, Input, Step } from "../steps/step";
-import type { QuestDef, QuestFragment, QuestFrom } from "../quests/standard";
+import type { Text } from "../steps/text";
+import { checkStep, type Input, type Step } from "../steps/step";
 import { EXECUTORS, paramKind, type ParamSpec } from "../runs/executors";
 import { signinTool } from "../runs/signin";
 import { type Chart, type ChartPart, partOrder } from "./chart";
@@ -34,22 +33,6 @@ import { bind, bindingLines, bindingWords, checkNeedRefs, needRefOf, needsOf, pr
 import { allOf, bindingIds, bindPartId, boundProof, connects, expandChart, MAIN_PART_ID, withBindings, withMainPart } from "./bindings";
 import { satisfies } from "./semver";
 import { holds, prefilled, refOf, resolveRefs, valueInput, withDefaults, type ValueSources } from "./values";
-import { isGeneratedStepId } from "../quests/standard";
-
-/** Chart words → the game's words (what the docs page "How the game renders a chart" lists). */
-export const GAME_RENDERING = [
-  { chart: "release (install)", game: "quest", how: "<branch>.<chart>.install: the owner's yes (the release is written then), the charts required, then each part preceded by the needs, sign-ins and values it waits for, then the proofs" },
-  { chart: "uninstall", game: "quest", how: "<branch>.<chart>.remove: each part's undo, in reverse order" },
-  { chart: "rollback", game: "quest", how: "<branch>.<chart>.rollback: the owner's yes, then the parts and proofs of the revision gone back to" },
-  { chart: "part", game: "quest step", how: "an action step: its executor's plan card, then the owner's yes" },
-  { chart: "sign-in", game: "quest step", how: "an action step that asks the secret or the code at its step, never as a value" },
-  { chart: "proof", game: "achievement", how: "a check step that turns green when the proof holds" },
-  { chart: "requires", game: "talent tree", how: "a check step per chart required: the tree shows what unlocks what" },
-  { chart: "capability", game: "skill", how: "what the chart lets the agents do, shown as a skill once its proofs hold" },
-  { chart: "locality, services", game: "a line and a list on the consent step", how: "how much it needs the network, then each online service that applies: why, account or not, what leaves the machine" },
-  { chart: "value", game: "quest step", how: "`value-<id>`: a choice (a choice or a yes/no value) or one field (any other kind), kept in the release; filled by `from`, it shows the answer and \"change\"" },
-  { chart: "need", game: "a line on the consent step, a choice step, then sign-in steps", how: "the consent step says which provider each need is bound to (\"will think with the Claude subscription · change\"); `need-<id>` lists the providers this machine can carry, answered with no question when the player's own pick, their default or the only candidate fits (\"change\" when there is more than one), asked otherwise; then the provider's sign-ins when it is not connected yet, or one sign-in step per site of a browser; a mind signed in to is then bound into the runtime (\"Connect {runtime} to the Claude subscription\", the runtime named by its manifest title)" },
-] as const;
 
 type T2 = { en: string; fr: string };
 const t = (en: string, fr: string): T2 => ({ en, fr });
@@ -203,19 +186,14 @@ function stepCheck(raw: Check[] | undefined, bound: (k: Check) => Check | undefi
   return allOf((raw ?? []).filter((k, i) => i === 0 || checkNeedRefs(k).length > 0).map(bound).filter((k): k is Check => !!k));
 }
 
-export interface ChartQuestsOptions {
-  /** The branch the quests join (default "core"). */
-  branch?: string;
+/** What the plan is computed for: the release, the machine, the owner's choices. */
+export interface PlanOptions {
   /** The owner's values (the release's); defaults fill the rest. */
   values?: Record<string, unknown>;
   /** The charts installed on this machine, id → version. */
   installed?: Installed;
-  /** The act the quests sit in (default 2). */
-  act?: number;
-  /** The owner asked to remove it: the remove quest is part of the fragment. */
-  removing?: boolean;
-  /** The release went back to this version of the chart (`alta rollback`) from the version `from`: the rollback quest
-   *  is part of the fragment. */
+  /** The release went back to this version of the chart (`alta rollback`) from the version `from`: the plan has its
+   *  `rollback` section. */
   rollback?: { from: string };
   /** The bindings of its needs (the release's, or computed by the caller); absent: `bind(chart, world, host)`. */
   bindings?: Record<string, Binding>;
@@ -310,18 +288,34 @@ export function valueStep(chartId: string, id: string, v: Value, given?: unknown
 }
 
 /**
- * What a generated install step comes with (RFC 0003 §4): the selector of `from` that renders it. `consent` (the
- * consent and the `requires-<chart>` steps), `part:<id>`, `need:<id>` (its step, its provider's sign-ins and sites, its
- * bind into the runtime), `value:<id>` (its step, and `part-main` when the main agent's name references it),
- * `signin:<id>` (a sign-in of the chart's own `signins`), `ready` (every `ready-<n>`).
+ * What a generated install step comes with (RFC 0003 §4), carried by the step as `selector`: `consent` (the consent
+ * and the `requires-<chart>` steps), `part:<id>`, `need:<id>` (its step, its provider's sign-ins and sites, its bind
+ * into the runtime), `value:<id>` (its step, and `part-main` when the main agent's name references it), `signin:<id>`
+ * (a sign-in of the chart's own `signins`), `ready` (every `ready-<n>`). What an app groups the steps by: a quest's
+ * `from` and a guide's `only` name them.
  */
-export type FromSelector = "consent" | "ready" | `part:${string}` | `need:${string}` | `value:${string}` | `signin:${string}`;
+export type PlanSelector = "consent" | "ready" | `part:${string}` | `need:${string}` | `value:${string}` | `signin:${string}`;
 
-/** The install steps of a chart in the order of RFC 0003 §3, and for each step id the selector it comes with. */
-export interface InstallSteps { steps: Step[]; of: ReadonlyMap<string, FromSelector> }
+/** One section of a plan, shown as one unit (the game: a quest; a dashboard: a task list): its words and its steps. */
+export interface PlanSection { title: Text; summary?: Text; steps: Step[] }
 
-function installPlan(chart: Chart, o: ChartQuestsOptions) {
-  const branch = o.branch ?? "core";
+/**
+ * The install plan of a chart (alta-chart §15): its identity, then what each operation does, as ordered steps.
+ * `install`: every step carries its `selector` (PlanSelector). `remove`: each part's undo, newest first (empty when no
+ * part has one). `rollback`: only with `rollback` in the options, its consent then the install steps again.
+ */
+export interface InstallPlan {
+  chart: string;
+  version: string;
+  title: Text;
+  summary?: Text;
+  install: PlanSection;
+  remove: PlanSection;
+  rollback?: PlanSection & { from: string };
+}
+
+/** The install steps of a chart in the order of RFC 0003 §3 (each with its selector), and what the rest of the plan reads. */
+function installSteps(chart: Chart, o: PlanOptions) {
   const bindings = o.bindings ?? bind(chart, o.world ?? {}, o.host);
   const c = expandChart(chart, bindings, { carries: o.carries, runtime: o.runtime });
   // What `from` fills is answered at the consent; the release's own values come over it.
@@ -330,9 +324,8 @@ function installPlan(chart: Chart, o: ChartQuestsOptions) {
   const installed = o.installed ?? {};
   const title = c.title as T2;
   const steps: Step[] = [];
-  const of = new Map<string, FromSelector>();
   // The selector the steps pushed now come with (a need's sign-ins and bind come with the need).
-  let owner: FromSelector = "consent";
+  let owner: PlanSelector = "consent";
 
   // 1. What this asks for: one step the owner agrees to.
   const asks: string[] = [];
@@ -361,7 +354,7 @@ function installPlan(chart: Chart, o: ChartQuestsOptions) {
   const netEn = `${needEn}\n\n${risk.en.join("\n")}${net.en.length ? `\n\n${net.en.join("\n")}` : ""}${fixEn}`, netFr = `${needFr}\n\n${risk.fr.join("\n")}${net.fr.length ? `\n\n${net.fr.join("\n")}` : ""}${fixFr}`;
   const placed = new Set<string>();
   // Each step says, as served, the selector it comes with (`selector`): what a `from` and a guide's `only` name.
-  const push = (st: Step) => { if (placed.has(st.id)) return; placed.add(st.id); of.set(st.id, owner); steps.push({ ...st, selector: owner } as Step); };
+  const push = (st: Step) => { if (placed.has(st.id)) return; placed.add(st.id); steps.push({ ...st, selector: owner } as Step); };
   push({
     id: "consent", kind: "choice",
     title: t("What this asks for", "Ce que ça demande"),
@@ -446,7 +439,7 @@ function installPlan(chart: Chart, o: ChartQuestsOptions) {
   // The part `main` of a system chart comes with the value its name references (RFC 0003 §4); with a literal name,
   // with the consent.
   const mainRef = chart.kind === "system" ? refOf(chart.main?.name) : undefined;
-  const partOwner = (id: string): FromSelector => id !== MAIN_PART_ID || (chart.parts ?? []).some(p => p.id === id) ? `part:${id}`
+  const partOwner = (id: string): PlanSelector => id !== MAIN_PART_ID || (chart.parts ?? []).some(p => p.id === id) ? `part:${id}`
     : mainRef !== undefined && Object.hasOwn(values, mainRef) ? `value:${mainRef}` : "consent";
   const bindIds = new Set(Object.keys(bindings).map(bindPartId));
   // The generated part `main` takes its place among the chart's parts, its value step right before it (RFC 0003 §8).
@@ -467,13 +460,64 @@ function installPlan(chart: Chart, o: ChartQuestsOptions) {
   owner = "ready";
   (ready.length ? ready : [{ type: "chart", id: c.id }]).forEach((k, i) =>
     push({ id: `ready-${i + 1}`, kind: "check", title: t(`${title.en} works`, `${title.fr} marche`), check: k } as Step));
-  return { branch, c, chosen, title, steps, of };
+  return { c, chosen, title, steps };
 }
 
-/** The install steps of a chart and the `from` selector each one comes with (RFC 0003 §3, §4). */
-export function installSteps(chart: Chart, o: ChartQuestsOptions = {}): InstallSteps {
-  const { steps, of } = installPlan(chart, o);
-  return { steps, of };
+/** The install plan of a chart (alta-chart §15): install, remove and, after `alta rollback`, rollback. */
+export function installPlan(chart: Chart, o: PlanOptions = {}): InstallPlan {
+  const { c, chosen, title, steps } = installSteps(chart, o);
+
+  // The removal: each part's inverse, in reverse order.
+  const undo: Step[] = [];
+  for (const p of [...partOrder(c, chosen, o.host)].reverse()) {
+    const inv = INVERSE[p.do];
+    if (!inv || p.undo === "none") continue;
+    const args = resolveRefs(p.args as Record<string, unknown>, chosen);
+    if (inv === "agent.archive") args.chart = c.id;
+    undo.push({ id: `undo-${p.id}`, kind: "action", title: partTitle(p, args, true), run: { do: inv, args } } as Step);
+  }
+  return {
+    chart: c.id, version: c.version, title, ...(c.summary ? { summary: c.summary as T2 } : {}),
+    install: { title: t(`Install ${title.en}`, `Installer ${title.fr}`), summary: c.summary as T2, steps },
+    remove: {
+      title: t(`Remove ${title.en}`, `Retirer ${title.fr}`),
+      summary: t("Each change is undone, the newest first. What it made goes to the archive, never deleted.", "Chaque changement est défait, le plus récent d'abord. Ce qu'il a créé part aux archives, jamais effacé."),
+      steps: undo,
+    },
+    ...(o.rollback ? { rollback: {
+      from: o.rollback.from,
+      title: t(`Go back to ${title.en} ${c.version}`, `Revenir à ${title.fr} ${c.version}`),
+      summary: t(`From ${o.rollback.from} back to ${c.version}: each part runs again as this version has it. What it replaces goes to the archive, never deleted.`,
+        `De ${o.rollback.from} à ${c.version} : chaque partie tourne à nouveau comme cette version l'a. Ce qu'elle remplace part aux archives, jamais effacé.`),
+      steps: [{
+        id: "consent", kind: "choice", title: t("Go back to this version", "Revenir à cette version"),
+        hint: t(`${title.en} goes back from ${o.rollback.from} to ${c.version}. Each change shows its own card before it runs.`,
+          `${title.fr} revient de ${o.rollback.from} à ${c.version}. Chaque changement montre sa propre carte avant de tourner.`),
+        choices: [{ id: "agree", label: t("I agree", "Je suis d'accord") }],
+      } as Step, ...steps.filter(s => s.id !== "consent")],
+    } } : {}),
+  };
+}
+
+/**
+ * The problems of a plan by the protocol's own step rules (`checkStep`, as steps generated from a chart): each step of
+ * each section, said under `<chart>.<section>/<step id>`. Empty for every chart that passes `alta lint`, once its
+ * values are answered (a part that runs with a value's answer waits for it: its value step comes first).
+ */
+export function planProblems(plan: InstallPlan): string[] {
+  const p: string[] = [];
+  const sections: [string, PlanSection | undefined][] = [["install", plan.install], ["remove", plan.remove], ["rollback", plan.rollback]];
+  for (const [name, sec] of sections) {
+    if (!sec) continue;
+    const owner = { uid: `${plan.chart}.${name}`, steps: sec.steps };
+    const ids = new Set<string>();
+    for (const st of sec.steps) {
+      if (ids.has(st.id)) p.push(`${owner.uid}/${st.id}: step id twice`);
+      ids.add(st.id);
+      checkStep(owner, st, p, 0.3, undefined, true);
+    }
+  }
+  return p;
 }
 
 /** A step of the plan of a provider change: `again` when the current revision has it with another run or proof. */
@@ -488,10 +532,10 @@ export interface ChangeStep { id: string; title: T2; again: boolean }
  */
 export interface ChangePlan { need: string; from?: string; to: string; line: T2; steps: ChangeStep[]; widens: string[]; services: ExternalService[] }
 
-export function changePlan(chart: Chart, o: ChartQuestsOptions & { bindings: Record<string, Binding> }, next: Record<string, Binding>, need: string): ChangePlan {
+export function changePlan(chart: Chart, o: PlanOptions & { bindings: Record<string, Binding> }, next: Record<string, Binding>, need: string): ChangePlan {
   const same = (st: Step) => canonicalJson({ run: st.run ?? null, check: st.check ?? null });
-  const before = new Map(installPlan(chart, o).steps.map(st => [st.id, same(st)]));
-  const after = installPlan(chart, { ...o, bindings: next });
+  const before = new Map(installSteps(chart, o).steps.map(st => [st.id, same(st)]));
+  const after = installSteps(chart, { ...o, bindings: next });
   const steps = after.steps.filter(st => st.run && st.id !== `need-${need}` && before.get(st.id) !== same(st))
     .map(st => ({ id: st.id, title: st.title as T2, again: before.has(st.id) }));
   const given = { ...prefilled(chart.values as never, o.sources), ...(o.values ?? {}) };
@@ -506,120 +550,3 @@ export function changePlan(chart: Chart, o: ChartQuestsOptions & { bindings: Rec
   };
 }
 
-/**
- * The chart whose generated install quest a uid names (`core.<chart>.install`, the branch the server renders installs
- * in), or undefined. A guide may play it for any chart of the server's catalog, installed or not: the client asks for it
- * (GET /api/game?install=<chart>) and the server renders it, its consent first (alta-onboarding-0.3, "A chart's install").
- */
-export function installQuestChart(uid: unknown): string | undefined {
-  const m = typeof uid === "string" ? /^core\.([a-z0-9][a-z0-9-]{0,63})\.install$/.exec(uid) : null;
-  return m ? m[1] : undefined;
-}
-
-/** The install and remove quests of a chart, as an alta.quests/0.3 fragment. */
-export function chartToQuests(chart: Chart, o: ChartQuestsOptions = {}): QuestFragment {
-  const { branch, c, chosen, title, steps } = installPlan(chart, o);
-  const uid = (what: string) => `${branch}.${c.id}.${what}`;
-
-  const install: QuestDef = {
-    id: `${c.id}-install`, uid: uid("install"), act: o.act ?? 2, giver: "operator",
-    title: t(`Install ${title.en}`, `Installer ${title.fr}`), summary: c.summary as T2, reward: { xp: 40 }, steps,
-  } as QuestDef;
-
-  // The removal: each part's inverse, in reverse order.
-  const undo: Step[] = [];
-  for (const p of [...partOrder(c, chosen, o.host)].reverse()) {
-    const inv = INVERSE[p.do];
-    if (!inv || p.undo === "none") continue;
-    const args = resolveRefs(p.args as Record<string, unknown>, chosen);
-    if (inv === "agent.archive") args.chart = c.id;
-    undo.push({ id: `undo-${p.id}`, kind: "action", title: partTitle(p, args, true), run: { do: inv, args } } as Step);
-  }
-  const quests = [install];
-  if (o.rollback) quests.push({
-    id: `${c.id}-rollback`, uid: uid("rollback"), act: o.act ?? 2, giver: "operator", requires: [uid("install")],
-    title: t(`Go back to ${title.en} ${c.version}`, `Revenir à ${title.fr} ${c.version}`),
-    summary: t(`From ${o.rollback.from} back to ${c.version}: each part runs again as this version has it. What it replaces goes to the archive, never deleted.`,
-      `De ${o.rollback.from} à ${c.version} : chaque partie tourne à nouveau comme cette version l'a. Ce qu'elle remplace part aux archives, jamais effacé.`),
-    reward: { xp: 0 },
-    steps: [{
-      id: "consent", kind: "choice", title: t("Go back to this version", "Revenir à cette version"),
-      hint: t(`${title.en} goes back from ${o.rollback.from} to ${c.version}. Each change shows its own card before it runs.`,
-        `${title.fr} revient de ${o.rollback.from} à ${c.version}. Chaque changement montre sa propre carte avant de tourner.`),
-      choices: [{ id: "agree", label: t("I agree", "Je suis d'accord") }],
-    } as Step, ...steps.filter(s => s.id !== "consent")],
-  } as QuestDef);
-  if (o.removing && undo.length) quests.push({
-    id: `${c.id}-remove`, uid: uid("remove"), act: o.act ?? 2, giver: "operator", requires: [uid("install")],
-    title: t(`Remove ${title.en}`, `Retirer ${title.fr}`),
-    summary: t("Each change is undone, the newest first. What it made goes to the archive, never deleted.", "Chaque changement est défait, le plus récent d'abord. Ce qu'il a créé part aux archives, jamais effacé."),
-    reward: { xp: 0 }, steps: undo,
-  } as QuestDef);
-  return { schema: "alta.quests/0.3", branch, quests } as QuestFragment;
-}
-
-// ---------------------------------------------------------------- a quest that renders a chart: `from` (RFC 0003 §4)
-
-/** The selectors a `from` names; `consent` when the quest carries the chart's consent (rule `quest.from-order`). */
-export function fromSelectors(f: QuestFrom, consent: boolean): Set<FromSelector> {
-  const out = new Set<FromSelector>(consent ? ["consent"] : []);
-  for (const id of f.parts ?? []) out.add(`part:${id}`);
-  for (const id of f.needs ?? []) out.add(`need:${id}`);
-  for (const id of f.values ?? []) out.add(`value:${id}`);
-  for (const id of f.signins ?? []) out.add(`signin:${id}`);
-  if (f.ready === true) out.add("ready");
-  return out;
-}
-
-/** The words a `from` quest may give a generated step, and a choice or an input of it. */
-export const FROM_WORD_KEYS = ["id", "title", "hint", "ask", "choices", "inputs"] as const;
-export const FROM_ITEM_KEYS = ["id", "label", "hint"] as const;
-
-type Words = { title?: unknown; hint?: unknown; ask?: unknown; choices?: unknown; inputs?: unknown };
-type ItemWords = { id?: unknown; label?: unknown; hint?: unknown };
-const itemWords = <T extends { id: string; label?: unknown; hint?: unknown }>(items: T[] | null | undefined, given: unknown): T[] | null | undefined => {
-  if (!items || !Array.isArray(given)) return items;
-  return items.map(x => {
-    const w = (given as ItemWords[]).find(g => g?.id === x.id);
-    return w ? { ...x, ...(w.label !== undefined ? { label: w.label } : {}), ...(w.hint !== undefined ? { hint: w.hint } : {}) } : x;
-  });
-};
-
-/**
- * A generated step with the words a quest gives it (RFC 0003 §4, the text replacement of alta-chart §15): its title,
- * hint and ask, the label and hint of its choices and inputs, by id. Never anything else; the consent keeps its hint.
- */
-export function withWords(st: Step, w: Words | undefined): Step {
-  if (!w) return st;
-  return {
-    ...st,
-    ...(w.title !== undefined ? { title: w.title } : {}),
-    ...(w.hint !== undefined && st.id !== "consent" ? { hint: w.hint } : {}),
-    ...(w.ask !== undefined ? { ask: w.ask } : {}),
-    ...(st.choices ? { choices: itemWords(st.choices as Choice[], w.choices) } : {}),
-    ...(st.inputs ? { inputs: itemWords(st.inputs as (Input & { id: string })[], w.inputs) } : {}),
-  } as Step;
-}
-
-/**
- * A quest with `from`, rendered (RFC 0003 §4): its own steps first (those whose id is not a generated id), then the
- * generated steps of what `from` names, in the chart's order, with the words the quest gives them. `consent`: this
- * quest carries the chart's consent. A chart that cannot be installed here gives no generated step: the quest says why
- * (`fromBlocked`), never done.
- */
-export function renderFrom(q: QuestDef, chart: Chart, o: ChartQuestsOptions & { consent?: boolean } = {}): QuestDef {
-  const f = q.from as QuestFrom;
-  const own = q.steps.filter(s => !isGeneratedStepId(s.id));
-  const words = new Map(q.steps.filter(s => isGeneratedStepId(s.id)).map(s => [s.id, s as Words]));
-  const { from: _f, fromBlocked: _b, ...rest } = q;
-  const bindings = o.bindings ?? bind(chart, o.world ?? {}, o.host);
-  const here = o.host ? installability(chart, o.host, o.world) : { ok: true as const };
-  const unmet = Object.values(bindings).find(b => b.status === "unmet");
-  const blocked = !here.ok ? { reason: here.reason, detail: here.detail }
-    : unmet ? { reason: "NeedUnmet", detail: (unmet.reason as T2 | undefined)?.en ?? unmet.need } : undefined;
-  if (blocked) return { ...rest, from: f, steps: own, fromBlocked: blocked } as QuestDef;
-  const plan = installSteps(chart, { ...o, bindings });
-  const want = fromSelectors(f, !!o.consent);
-  const generated = plan.steps.filter(s => want.has(plan.of.get(s.id)!)).map(s => withWords(s, words.get(s.id)));
-  return { ...rest, from: f, steps: [...own, ...generated] } as QuestDef;
-}

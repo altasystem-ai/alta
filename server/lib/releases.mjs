@@ -1,6 +1,6 @@
 // Agent Charts on this machine (docs/standards/alta-chart-0.1.md §9, §14, §15): the charts the server can offer (the
 // local catalog), the admission of one (the same checks as `alta lint`, the machine, the values), its release record,
-// the services registry, and the quests each installed chart becomes.
+// the services registry, and the install plan of each chart (the game renders it as quests, server/game.mjs).
 //
 //   catalog    chart folders under ROOT/modules, ROOT/agents, ROOT/engine, and the folders of WORLD_CHARTS (a list
 //              separated by ":", each a chart folder or a folder of chart folders; tests and authors use it), then
@@ -14,7 +14,7 @@
 //              §14, ReleaseRecord in core/charts/catalog.ts); rewritten only by an answer given before the release is
 //              Ready ("change", RFC 0003 §7), never after: a provider changed after Ready is a new revision (reason
 //              `change`, changePlan then change); moved to the archive with the release
-//   consent    the generated quest's `consent` step writes revision 1 (reason install) before any part runs: the values
+//   consent    the install plan's `consent` step writes revision 1 (reason install) before any part runs: the values
 //              `from` fills, the bindings answered with no question; each value step and need step then writes its
 //              answer into it (a need of a `system` chart also into the owner profile, the engine's answers file)
 //   versions   ~/.local/share/alta/charts/.versions/<id>/<version>/: a copy of each chart folder installed, checked
@@ -35,7 +35,7 @@ import { agentTexts as renderAgentTexts } from "./agent-texts.mjs";
 import { boundRuntime, locate, runtimeRecord } from "../runtimes/index.mjs";
 
 const C = await core("charts/chart.ts");
-const Q = await core("charts/quests.ts");
+const P = await core("charts/plan.ts");
 const V = await core("charts/values.ts");
 const K = await core("charts/catalog.ts");
 const RP = await core("charts/repairs.ts");
@@ -135,7 +135,7 @@ export function catalog(host) {
     const r = release(id);
     return {
       id, version: c.version, kind: c.kind, title: c.title, summary: c.summary, origin: c.origin ?? "community", price: c.price,
-      installable: Q.installability(c, host, world()), ...(have[id] ? { installed: have[id] } : {}), ...(r?.removing ? { removing: true } : {}),
+      installable: P.installability(c, host, world()), ...(have[id] ? { installed: have[id] } : {}), ...(r?.removing ? { removing: true } : {}),
       values: c.values ?? {}, ...(c.needs ? { needs: N.bind(c, world(), host) } : {}), agents: catalogAgents(c),
     };
   });
@@ -175,7 +175,7 @@ function vet({ id, values = {}, bindings, localOnly, partial = false }, host, ke
   if (problems.length) throw err(422, "this chart does not pass its check", { problems });
   if (bindings !== undefined && (!bindings || typeof bindings !== "object" || Array.isArray(bindings) || Object.values(bindings).some(x => typeof x !== "string"))) throw err(400, "bindings: an object of need id → provider");
   const w = world({ picked: bindings, localOnly: localOnly === true });
-  const can = Q.installability(c, host, w);
+  const can = P.installability(c, host, w);
   if (!can.ok) throw err(409, can.detail, { reason: can.reason });
   for (const [need, p] of Object.entries(bindings ?? {})) {
     const b = N.bind(c, w, host)[need];
@@ -351,7 +351,7 @@ function record(id, before, fields) {
 
 // ---------------------------------------------------------------- install, upgrade, rollback
 
-/** What installing does, read only: the chart, its values with defaults, and what the game renders of it. */
+/** What installing does, read only: the chart, its values with defaults, and its install plan. */
 export function template({ id, values = {}, bindings: picked, localOnly }, host) {
   const { c, folder, bindings } = vet({ id, values, bindings: picked, localOnly }, host);
   const all = V.withDefaults(c.values, values);
@@ -359,9 +359,9 @@ export function template({ id, values = {}, bindings: picked, localOnly }, host)
   const no = r ? K.revisionRefusal(r, c.version, "upgrade") : null;
   const carries = carriesFor(c);
   const repairPolicy = readPolicy().policy;
-  return { chart: c, values: all, digest: digest(folder), installable: Q.installability(c, host, world({ picked, localOnly })),
+  return { chart: c, values: all, digest: digest(folder), installable: P.installability(c, host, world({ picked, localOnly })),
     ...(c.needs ? { bindings } : {}),
-    fragment: Q.chartToQuests(c, { values: all, installed: installed(), removing: true, bindings, carries, runtime: boundRuntime(id) ?? undefined, sources: sources(), host, repairPolicy }),
+    plan: P.installPlan(c, { values: all, installed: installed(), bindings, carries, runtime: boundRuntime(id) ?? undefined, sources: sources(), host, repairPolicy }),
     repairPolicy, repairs: repairChoices(B.expandChart(c, bindings, { carries }), repairPolicy),
     ...(r ? {
       release: { version: r.version, revision: r.revision ?? 1, values: r.values ?? {}, digest: r.digest ?? "", ...(r.removing ? { removing: true } : {}), ...(r.pinned ? { pinned: true, pinReason: r.pinReason ?? "" } : {}) },
@@ -399,7 +399,7 @@ export async function admit({ id, values = {}, grants = [], replaceEdited = fals
 }
 
 /**
- * The owner agrees to what a chart asks for (the `consent` step of its generated quest, RFC 0003 §7): revision 1 of
+ * The owner agrees to what a chart asks for (the `consent` step of its install plan, RFC 0003 §7): revision 1 of
  * its release is written now, before any part runs, with the values `from` fills (each passing its rules) and the
  * bindings answered with no question (rules 0, 3, 4 of `bind`); a value or a need still to be asked waits for its
  * step. A chart already installed is left as it is (its install dialog was the consent).
@@ -417,7 +417,7 @@ export async function consent({ id }, host) {
   const runtime = await runtimeRecord(boundRuntime());
   const d = digest(folder);
   const kept = keepVersion(id, c.version, folder, d);
-  const answered = B.bindingIds(Object.fromEntries(Object.entries(bindings).filter(([, b]) => Q.answeredBinding(b))));
+  const answered = B.bindingIds(Object.fromEntries(Object.entries(bindings).filter(([, b]) => P.answeredBinding(b))));
   const rec = record(id, null, { version: c.version, digest: d, values, ...(Object.keys(answered).length ? { bindings: answered } : {}), folder, kept, reason: "install", ...(runtime ? { runtime } : {}) });
   for (const s of c.services ?? []) writePrivate(serviceFile(s.id), { id: s.id, owner: id, label: s.label, ...(s.port ? { port: s.port } : {}), since: rec.installedAt });
   return { ok: true, chart: id, version: c.version, revision: rec.revision, written: true, quest: `core.${id}.install` };
@@ -522,7 +522,7 @@ export async function changePlan({ id, need, provider }, host) {
   if (!ready) return { chart: id, need: n, provider: p, from: { revision: r.revision ?? 1 }, inPlace: true };
   const from = r.bindings?.[n] ?? now[n]?.provider;
   if (from === p) return { chart: id, need: n, provider: p, from: { revision: r.revision ?? 1 }, same: true };
-  const plan = Q.changePlan(c, { values: r.values, installed: installed(), bindings: now, carries: carriesFor(c), runtime: boundRuntime(id) ?? undefined, sources: sources(), host }, next, n);
+  const plan = P.changePlan(c, { values: r.values, installed: installed(), bindings: now, carries: carriesFor(c), runtime: boundRuntime(id) ?? undefined, sources: sources(), host }, next, n);
   return { chart: id, need: n, provider: p, from: { revision: r.revision ?? 1, provider: from }, to: { revision: (r.revision ?? 1) + 1, bindings: { ...(r.bindings ?? {}), [n]: p } }, plan };
 }
 
@@ -560,15 +560,15 @@ function rollbackOf(id, revision) {
   return { r, target, folder };
 }
 
-/** What going back does, read only: the revision gone back to, its chart, values and quests, and the refusals. */
+/** What going back does, read only: the revision gone back to, its chart, values and plan, and the refusals. */
 export function rollbackPlan({ id, revision }, host) {
   const { r, target, folder } = rollbackOf(id, revision);
   const { c } = vet({ id, values: target.values ?? {} }, host, folder);
   const all = V.withDefaults(c.values, target.values ?? {});
   const no = K.revisionRefusal(r, c.version, "rollback");
-  return { chart: c, values: all, installable: Q.installability(c, host),
+  return { chart: c, values: all, installable: P.installability(c, host),
     from: { revision: r.revision ?? 1, version: r.version }, to: { revision: target.revision, version: target.version },
-    fragment: Q.chartToQuests(c, { values: all, installed: installed(), removing: true, rollback: { from: r.version }, bindings: releaseBindings(c, r, host), carries: carriesFor(c), runtime: boundRuntime(id) ?? undefined, repairPolicy: readPolicy().policy }),
+    plan: P.installPlan(c, { values: all, installed: installed(), rollback: { from: r.version }, bindings: releaseBindings(c, r, host), carries: carriesFor(c), runtime: boundRuntime(id) ?? undefined, repairPolicy: readPolicy().policy }),
     ...(no ? { refused: { reason: no.refusal, detail: no.detail } } : {}),
     edited: editedFiles(r), rewrite: rewriteSteps(r, c, folder) };
 }
@@ -678,32 +678,30 @@ function ownRuntime(c, have) {
 }
 
 /**
- * The generated install quest of a chart of the catalog that has no release yet, as a fragment (alta-onboarding-0.3,
- * "A chart's install"): its consent first, which writes revision 1 (POST /api/charts/consent), then its steps, bound for
- * this host. Null for a chart the catalog does not have, or one already installed (chartFragments serves it then).
+ * A chart of the catalog that has no release yet, and how to render its install plan here (alta-onboarding-0.3, "A
+ * chart's install"): its consent first, which writes revision 1 (POST /api/charts/consent), then its steps, bound for
+ * this host. Null for a chart the catalog does not have, or one already installed (installedCharts serves it then).
  */
-export function catalogInstallFragment(id, host) {
+export function catalogInstall(id, host) {
   if (installed()[id]) return null;
   const folder = catalogFolders().get(id);
   const c = folder && readJson(join(folder, "chart.json"));
   if (!c || c.id !== id) return null;
-  const f = Q.chartToQuests(c, { change: "control", installed: ownRuntime(c, installed()), world: world(), carries: carriesFor(c), sources: sources(), ...(host ? { host } : {}), repairPolicy: readPolicy().policy });
-  return { ...f, quests: f.quests.filter(q => q.uid === `${f.branch}.${id}.install`) };
+  return { chart: c, options: { change: "control", installed: ownRuntime(c, installed()), world: world(), carries: carriesFor(c), sources: sources(), ...(host ? { host } : {}), repairPolicy: readPolicy().policy } };
 }
 
 /**
- * The quests of every installed chart, as fragments, bound for this host (absent: any host). `played`: the charts a
- * quest's `from` renders: their install is played by those quests, so no generated install quest is added for them.
+ * Every installed chart and how to render its plan here, bound for this host (absent: any host): its release's values
+ * and bindings, `removing` when the owner asked to remove it, `rollback` when the release went back to an earlier one.
  */
-export function chartFragments(host, played = new Set()) {
+export function installedCharts(host) {
   const have = installed(), out = [], src = sources(), repairPolicy = readPolicy().policy;
   for (const id of Object.keys(have)) {
     const r = release(id);
     const c = r && readJson(join(r.folder, "chart.json"));
     if (!c || c.id !== id) continue;
     const back = r.reason === "rollback" && typeof r.replaced?.version === "string" ? { rollback: { from: r.replaced.version } } : {};
-    const f = Q.chartToQuests(c, { change: "control", values: r.values, installed: have, removing: !!r.removing, ...back, bindings: releaseBindings(c, r, host), carries: carriesFor(c), runtime: boundRuntime(id) ?? undefined, sources: src, ...(host ? { host } : {}), repairPolicy });
-    out.push(played.has(id) ? { ...f, quests: f.quests.filter(q => q.uid !== `${f.branch}.${id}.install`) } : f);
+    out.push({ chart: c, removing: !!r.removing, options: { change: "control", values: r.values, installed: have, ...back, bindings: releaseBindings(c, r, host), carries: carriesFor(c), runtime: boundRuntime(id) ?? undefined, sources: src, ...(host ? { host } : {}), repairPolicy } });
   }
   return out;
 }

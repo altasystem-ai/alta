@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 import { chartProblems, checkChart, widenings, widens } from "../core/charts/chart";
 import { hostCovers, hostProblems, localityFloor, localityOf, localityRange, LOCALITY_WORDS, netUses } from "../core/charts/external";
 import { netTools } from "../core/runtimes/tools";
-import { chartToQuests } from "../core/charts/quests";
+import { chartToQuests } from "../core/quests/from-chart";
 import { bind } from "../core/charts/needs";
 import { expandChart } from "../core/charts/bindings";
 import { EXECUTORS, executorTableProblems } from "../core/runs/executors";
