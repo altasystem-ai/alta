@@ -162,7 +162,8 @@ them, or lacks a capability of `needs`, cannot run the step.
 ```
 
 Its environment holds `PATH`, `HOME`, `LANG`, `ALTA_FLOW_RUN`, `ALTA_FLOW_STEP`, `ALTA_FLOW_ITEM`, `ALTA_FLOW_DIR`, and
-the secret of its service when it has one: nothing else of the engine's environment. Exit 0 is success; its last line
+the secret of its service when it has one, and the engine's variables named `FLOW_*` (the flow's own settings, never a
+secret): nothing else of the engine's environment. Exit 0 is success; its last line
 may be the outcome (§5.3). Its output is kept in `logs/` of the run.
 
 ### 5.3 The outcome

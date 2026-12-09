@@ -20,8 +20,7 @@
     "scorm": { "kind": "file", "accept": ["zip"], "label": { "en": "Course exported from Rise (SCORM)", "fr": "Cours exporté de Rise (SCORM)" } }
   },
   "services": [
-    { "id": "avatar", "title": { "en": "Avatar video service", "fr": "Service de vidéo d'avatar" }, "hosts": ["api.avatar.example"], "data": ["prompts", "media"], "secret": "AVATAR_API_KEY", "spends": "service" },
-    { "id": "films", "title": { "en": "Film excerpt library", "fr": "Bibliothèque d'extraits de films" }, "hosts": ["api.films.example"], "data": ["prompts"], "secret": "FILMS_API_KEY", "spends": "service" }
+    { "id": "heygen", "title": { "en": "HeyGen (avatar and voice)", "fr": "HeyGen (avatar et voix)" }, "hosts": ["api.heygen.com"], "data": ["prompts", "media"], "secret": "HEYGEN_API_KEY", "spends": "service" }
   ],
   "steps": [
     { "id": "profile", "title": { "en": "1. Avatar and language", "fr": "1. Avatar et langue" }, "by": "human", "ask": "text", "each": "languages",
@@ -48,10 +47,10 @@
     { "id": "motion", "title": { "en": "4. Read gestures and motion design", "fr": "4. Extraire gestes et effets" }, "by": "agent", "agent": "motion-reader", "brief": "briefs/motion.md",
       "reads": ["video"], "writes": ["motion"], "needs": ["agent.files"], "tools": ["fs.read", "fs.write", "media.see", "shell.run"], "spends": "model", "timeout": "1h" },
 
-    { "id": "avatar", "title": { "en": "5. Generate the avatar with its voice", "fr": "5. Générer l'avatar avec la voix" }, "by": "script", "run": "scripts/avatar.mjs", "service": "avatar",
-      "each": "languages", "after": ["text-review"], "reads": ["text", "profile", "profiles"], "writes": ["avatar-video"], "spends": "service", "timeout": "1h", "retry": { "times": 3, "wait": "5m" } },
-    { "id": "excerpts", "title": { "en": "6. Fetch the film excerpts", "fr": "6. Récupérer les extraits de films" }, "by": "script", "run": "scripts/excerpts.mjs", "service": "films",
-      "each": "languages", "after": ["transcribe"], "reads": ["script", "transcript"], "writes": ["clips"], "spends": "service", "timeout": "1h", "retry": { "times": 3, "wait": "5m" } },
+    { "id": "avatar", "title": { "en": "5. Generate the avatar with its voice", "fr": "5. Générer l'avatar avec la voix" }, "by": "script", "run": "scripts/avatar.mjs", "service": "heygen",
+      "each": "languages", "after": ["text-review"], "reads": ["text", "profile", "profiles"], "writes": ["avatar-video"], "spends": "service", "timeout": "1h", "retry": { "times": 2, "wait": "5s" } },
+    { "id": "excerpts", "title": { "en": "6. Record the film excerpts", "fr": "6. Enregistrer les extraits de films" }, "by": "human", "ask": "files", "brief": "briefs/excerpts.md",
+      "each": "languages", "after": ["transcribe"], "reads": ["script", "transcript"], "writes": ["clips"], "timeout": "7d" },
     { "id": "course", "title": { "en": "7. Translate the written course", "fr": "7. Traduire les cours écrits" }, "by": "script", "run": "scripts/course.mjs",
       "each": "languages", "after": ["text-review"], "reads": ["scorm", "text", "profile", "profiles"], "writes": ["course-text"], "timeout": "1h" },
 

@@ -68,7 +68,9 @@ export async function doScript({ flowDir, step, secret, input, timeoutMs, parse,
   if (!existsSync(path)) return { ok: false, final: true, error: `${step.run} is not in the flow's folder` };
   makeWrites(input);
   const env = { PATH: process.env.PATH ?? "/usr/bin:/bin", HOME: process.env.HOME ?? "", LANG: process.env.LANG ?? "C.UTF-8",
-    ALTA_FLOW_RUN: input.run, ALTA_FLOW_STEP: input.step, ALTA_FLOW_DIR: input.dir, ...(input.item ? { ALTA_FLOW_ITEM: input.item } : {}) };
+    ALTA_FLOW_RUN: input.run, ALTA_FLOW_STEP: input.step, ALTA_FLOW_DIR: input.dir, ...(input.item ? { ALTA_FLOW_ITEM: input.item } : {}),
+    // The flow's own settings: the engine's variables named FLOW_* (never a secret: those go through a service).
+    ...Object.fromEntries(Object.entries(process.env).filter(([k]) => /^FLOW_[A-Z0-9_]+$/.test(k))) };
   if (secret) {
     const v = secretValue(secret);
     if (!v) return { ok: false, final: true, error: `the secret ${secret} is not set (environment or ${join(flowsHome(), "secrets.env")})` };
