@@ -77,7 +77,7 @@ const CHECKERS: Record<string, Checker> = {
     const cenv = { files: env.chartFiles, folder: env.chartFolder, others: env.charts, privacyKeywords: env.privacyKeywords, apps };
     const problems = checkChart(doc, cenv);
     warnings.push(...chartWarnings(doc, cenv));
-    for (const a of CHART_APPS) if (a.check) problems.push(...a.check(doc, env));
+    for (const a of CHART_APPS) if (a.check) for (const x of a.check(doc, env)) if (!problems.includes(x)) problems.push(x);
     const src = doc?.source;
     if (src && (/^0{40}$/.test(String(src.commit)) || /^0{64}$/.test(String(src.sha256)))) warnings.push("source: the source is a placeholder (zeros): `alta package` prints the tree digest, git the commit (chart.source-placeholder)");
     return { problems, warnings };

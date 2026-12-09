@@ -1,5 +1,5 @@
 // Build steps that do it (inputs, run, check, human) and check them alone, before they go into a file; an app adds a check type.
-import { actionStep, executorParams, fromInput, humanStep, registerCheckType, stepProblems } from "@altasystem/sdk";
+import { actionStep, executorParams, fromInput, humanStep, registerCheckType, registerStepKind, stepProblems } from "@altasystem/sdk";
 
 console.log(executorParams("channel.connect").map(p => `${p.name}:${p.kind}`).join(" "));
 
@@ -23,3 +23,10 @@ const badge = { id: "badge", kind: "check", title: { en: "Earn the badge", fr: "
 console.log(stepProblems([badge]).map(p => p.rule).join(" "));
 registerCheckType({ type: "badge", app: "example.app", entry: "example-app", answeredBy: "renderer" });
 console.log(stepProblems([badge]).length);
+
+// An app adds its own step kind the same way, with the field it carries, its rules and the proof it comes with.
+const note = { id: "note", kind: "note", title: { en: "Write a note", fr: "Écris une note" }, note: { text: "" } };
+console.log(stepProblems([note]).map(p => p.rule).join(" "));
+registerStepKind({ kind: "note", app: "example.app", entry: "example-app", field: "note", proof: { type: "badge" },
+  problems: (at, s) => (s.note?.text ? [] : [`${at}: a note step needs note.text`]) });
+console.log(stepProblems([note]).map(p => p.message).join(" | "));

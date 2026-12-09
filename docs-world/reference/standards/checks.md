@@ -90,6 +90,18 @@ Passes when: that store item is installed.
 "check": { "type": "item", "id": "evening-routine" }
 ```
 
+## The game's step kinds {#step-kinds}
+
+`kind` of a step of a quest, next to the protocol's (RFC 0009). The game registers them in its own code, like its check types; a chart's install plan never builds one.
+
+| Kind | Means | Field |
+|---|---|---|
+| `mission` | Sends one of the player's agents away with written instructions (`mission`); done when it comes back with an answer (the check `mission`). | `mission` |
+
+## Agents of a mission {#mission-agents}
+
+`daemon` · `architect` · `operator` · `reviewer` · `guardian`
+
 ## Quest types {#quest-types}
 
 `type` of a quest.

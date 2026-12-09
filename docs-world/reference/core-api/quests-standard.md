@@ -50,9 +50,15 @@ export { SEEN_KEY, WORLD_CHECK_TYPES, WORLD_CHECK_TYPE_IDS, registerWorldChecks 
 ### export … <Badge type="info" text="re-export" />
 
 ```ts
+export { WORLD_STEP_KINDS, WORLD_STEP_KIND_IDS, registerWorldStepKinds, type MissionSpec } from "../world/steps";
+```
+
+### export … <Badge type="info" text="re-export" />
+
+```ts
 export {
   HUMAN_REASONS, STEP_KINDS, CTA_MAX, LEAD_MAX, choicesFor, stepResources, command,
-  type Choice, type HumanReason, type MissionSpec, type RunSpec, type Step,
+  type Choice, type HumanReason, type RunSpec, type Step,
 } from "../steps/step";
 ```
 

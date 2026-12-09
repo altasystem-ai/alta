@@ -6,6 +6,7 @@
 import { EXECUTOR_IDS } from "../../../core/runs/executors";
 import { DOCS_URL } from "./rules";
 import { checkTypeIds } from "../../../core/steps/checks";
+import { stepKindIds, stepProof } from "../../../core/steps/step";
 import type { Problem } from "./explain";
 import { CHECK_TYPES, executorParams, type ParamInfo } from "./steps";
 
@@ -119,8 +120,17 @@ export function problemContext(p: Problem, doc: unknown): ProblemContext {
       break;
     case "step.proven-by": {
       const steps: Doc[] = Array.isArray(owner?.steps) ? owner.steps : [];
-      const proofs = steps.filter(s => s?.id !== step?.id && (s?.check || s?.kind === "mission")).map(s => s.id);
+      const proofs = steps.filter(s => s?.id !== step?.id && stepProof(s ?? {})).map(s => s.id);
       out.hint = proofs.length ? `steps beside it with a proof: ${proofs.join(", ")}` : "no other step beside it has a proof: give this step its own check instead";
+      break;
+    }
+    case "step.kind": {
+      const bad = String(atField(doc, p.field) ?? "");
+      // An app's kind met where the app is not registered: the message names the entry to import, no guess.
+      const app = /a step kind of the app (\S+), not registered here \(import (\S+)/.exec(p.message);
+      const near = bad && !app ? closest(bad, stepKindIds()) : undefined;
+      out.hint = app ? `import ${app[2]} before checking: it registers the step kinds of ${app[1]}`
+        : `${near ? `did you mean ${near}? ` : ""}the step kinds here: ${stepKindIds().join(", ")}`;
       break;
     }
     case "check.type": {

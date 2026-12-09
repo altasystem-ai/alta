@@ -167,7 +167,7 @@
      "depth": 0,
      "type": "enum",
      "required": true,
-     "description": "What the step is: `action` (the engine does it), `check` (proven by the machine), `choice`, `manual` (the owner does it), `command`, `link` or `mission`. See the closed lists.",
+     "description": "What the step is: `action` (the engine does it), `check` (proven by the machine), `choice`, `manual` (the owner does it), `command` or `link`, or a kind an app registers for its own files. See the closed lists.",
      "values": [
       "manual",
       "choice",
@@ -716,55 +716,6 @@
      "description": "The agent who speaks on this step, by role. Default: the one who gives the list."
     },
     {
-     "name": "mission",
-     "anchor": "step-mission",
-     "depth": 0,
-     "type": "object",
-     "nullable": true,
-     "required": false,
-     "description": "What a `mission` step sends to an agent, and to whom. Required on a `mission` step, absent elsewhere."
-    },
-    {
-     "name": "mission.agent",
-     "anchor": "step-mission-agent",
-     "depth": 1,
-     "type": "enum",
-     "required": false,
-     "description": "The agent sent: daemon (the default), architect, operator, reviewer or guardian.",
-     "values": [
-      "daemon",
-      "architect",
-      "operator",
-      "reviewer",
-      "guardian"
-     ],
-     "default": "daemon"
-    },
-    {
-     "name": "mission.brief",
-     "anchor": "step-mission-brief",
-     "depth": 1,
-     "type": "text",
-     "required": true,
-     "description": "The instructions the agent receives, in each language (up to 4000 characters)."
-    },
-    {
-     "name": "mission.editable",
-     "anchor": "step-mission-editable",
-     "depth": 1,
-     "type": "boolean",
-     "required": false,
-     "description": "`true`: the owner can edit the brief before sending it."
-    },
-    {
-     "name": "mission.target",
-     "anchor": "step-mission-target",
-     "depth": 1,
-     "type": "string",
-     "required": false,
-     "description": "The entity the mission is about, by id."
-    },
-    {
      "name": "run",
      "anchor": "step-run",
      "depth": 0,
@@ -886,6 +837,55 @@
      "required": false,
      "description": "The id of a step of the same list whose check also proves this one, for a step that has no proof of its own.",
      "bounds": "matches `^[a-z0-9][a-z0-9-]{0,79}$`"
+    },
+    {
+     "name": "mission",
+     "anchor": "step-mission",
+     "depth": 0,
+     "type": "object",
+     "nullable": true,
+     "required": false,
+     "description": "What a `mission` step sends to an agent, and to whom. Required on a step of the game's kind `mission`, absent elsewhere."
+    },
+    {
+     "name": "mission.agent",
+     "anchor": "step-mission-agent",
+     "depth": 1,
+     "type": "enum",
+     "required": false,
+     "description": "The agent sent: daemon (the default), architect, operator, reviewer or guardian.",
+     "values": [
+      "daemon",
+      "architect",
+      "operator",
+      "reviewer",
+      "guardian"
+     ],
+     "default": "daemon"
+    },
+    {
+     "name": "mission.brief",
+     "anchor": "step-mission-brief",
+     "depth": 1,
+     "type": "text",
+     "required": true,
+     "description": "The instructions the agent receives, in each language (up to 4000 characters)."
+    },
+    {
+     "name": "mission.editable",
+     "anchor": "step-mission-editable",
+     "depth": 1,
+     "type": "boolean",
+     "required": false,
+     "description": "`true`: the owner can edit the brief before sending it."
+    },
+    {
+     "name": "mission.target",
+     "anchor": "step-mission-target",
+     "depth": 1,
+     "type": "string",
+     "required": false,
+     "description": "The entity the mission is about, by id."
     }
    ]
   },

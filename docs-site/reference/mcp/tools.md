@@ -43,7 +43,7 @@ The server also serves World's tools (`world_genres`, `world_scaffold`): they ar
 
 | Name | Type | Required | Description |
 |---|---|---|---|
-| `name` | string (one of 341) | no |  |
+| `name` | string (one of 342) | no |  |
 
 ## `executors` {#executors}
 

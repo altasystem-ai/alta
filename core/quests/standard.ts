@@ -18,9 +18,11 @@ import { checkSupport, onHost, supports, type Host, type OS, type Support } from
 import { missing as missingResources, shortText } from "../platform/resources";
 import type { Lang, Text } from "../steps/text";
 import { RENDERER_CHECKS, checkKey, type Check, type CheckResult } from "../steps/checks";
-// The game's own check types (entity, world, mission, seen, item): registered with the protocol by importing this.
+// The game's own check types (entity, world, mission, seen, item) and step kinds (mission): registered with the
+// protocol by importing these.
 import "../world/checks";
-import { checkStep, stepResources, type Step } from "../steps/step";
+import "../world/steps";
+import { checkStep, stepProof, stepResources, type Step } from "../steps/step";
 import { isGeneratedStepId } from "../charts/plan-ids";
 
 export type { ArgValue, Input, InputKind } from "../runs/inputs";
@@ -31,9 +33,10 @@ export {
   MINDS, SIGNIN_MINDS, EMBEDDINGS_PROVIDERS, EMBEDDINGS_MODELS, checkKey, checkProblems, type Check, type CheckResult, type Mind,
 } from "../steps/checks";
 export { SEEN_KEY, WORLD_CHECK_TYPES, WORLD_CHECK_TYPE_IDS, registerWorldChecks } from "../world/checks";
+export { WORLD_STEP_KINDS, WORLD_STEP_KIND_IDS, registerWorldStepKinds, type MissionSpec } from "../world/steps";
 export {
   HUMAN_REASONS, STEP_KINDS, CTA_MAX, LEAD_MAX, choicesFor, stepResources, command,
-  type Choice, type HumanReason, type MissionSpec, type RunSpec, type Step,
+  type Choice, type HumanReason, type RunSpec, type Step,
 } from "../steps/step";
 
 export type QuestType = "campaign" | "daily" | "repeatable" | "instant" | "repair" | "system" | "personal";
@@ -312,7 +315,7 @@ function stepStatus(q: QuestDef, s: Step, ctx: Context, period?: string): StepVi
     const a = (ctx.save.answers ?? {})[String(s.check.key)];
     return { step: s, key, status: a ? "done" : "open", check: a ? { status: "pass", detail: "answered in the game" } : undefined };
   }
-  const check = s.check ?? (s.kind === "mission" ? { type: "mission" } : null);
+  const check = stepProof(s);
   // An item check is the core's when the client knows the installed items, else the server's (checks/item.mjs, S1);
   // a host check is the core's when the host is described, else the server's (checks/host.mjs).
   if (check && RENDERER_CHECKS.has(check.type) && !(check.type === "item" && !ctx.items) && !(check.type === "host" && !ctx.host)) {
@@ -344,7 +347,7 @@ function applyProvenBy(q: QuestDef, views: StepView[], ctx: Context, period?: st
     const st = q.steps.find(s => s.id === id);
     if (!st) return false;
     const v = byId.get(id) ?? stepStatus(q, st, ctx, period);
-    if (v.status === "done" && (st.check || st.kind === "mission")) return true;
+    if (v.status === "done" && stepProof(st)) return true;
     return !!st.provenBy && proven(st.provenBy, seen);
   };
   return views.map(v => (v.step.provenBy && v.status !== "done" && proven(v.step.provenBy, new Set([v.step.id])) ? { ...v, status: "done" as const } : v));
@@ -577,7 +580,7 @@ export function mergeFragments(g: Game, fragments: QuestFragment[]): Game {
 // ---------------------------------------------------------------- validation
 
 
-const machineStep = (s: Step) => s.kind === "mission" || (!!s.check && s.check.type !== "answer");
+const machineStep = (s: Step) => { const c = stepProof(s); return !!c && c.type !== "answer"; };
 
 
 

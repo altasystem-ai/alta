@@ -3,7 +3,8 @@
 // model, the `alta.world` extension of a chart), their skeletons, rules, schemas and field descriptions.
 // Importing this entry registers them with the protocol's entry: `validate` then knows the game's kinds, `explain`
 // their messages, `RULES` and `SCHEMAS` their rules and schemas, `CHECK_TYPES` and the steps' validators the game's
-// check types (entity, world, mission, seen, item), and a chart's `alta.world` extension is validated.
+// check types (entity, world, mission, seen, item), `STEP_KIND_INFO` and `alta lint` the game's step kind (mission),
+// and a chart's `alta.world` extension is validated.
 
 // ---- the standards (core/)
 export * from "../../../../core/quests/standard";
@@ -25,7 +26,7 @@ export { WORLD_KINDS, withFragments } from "./kinds";
 export { WORLD_RULES } from "./rules";
 export { WORLD_SCHEMAS } from "./schemas";
 export { WORLD_FIELD_DESCRIPTIONS } from "./descriptions";
-export { WORLD_CHECK_INFO } from "./checks";
+export { WORLD_CHECK_INFO, WORLD_STEP_KIND_INFO } from "./checks";
 export { scaffold, resolveGenre, GENRES, GENRE_ALIASES, RESERVED_GENRES, CARRIES, ID_RE, type Genre, type Carry, type ScaffoldOptions, type ScaffoldFile } from "./scaffold";
 export { assemblePack, splitPack, packFileOf, PACK_FOLDER_FILES } from "./packfolder";
 export { SIGNIN_TEMPLATES, signinStep, signinPack, toolsFor, type SigninTemplate } from "./signin";
@@ -33,9 +34,10 @@ export { SIGNIN_TEMPLATES, signinStep, signinPack, toolsFor, type SigninTemplate
 // ---- registration
 import { registerSpace, registerRules, DOCS_URL } from "../rules";
 import { registerDescriptions } from "../descriptions";
-import { registerCheckInfo } from "../steps";
-import { WORLD_CHECK_INFO } from "./checks";
+import { registerCheckInfo, registerStepKindInfo } from "../steps";
+import { WORLD_CHECK_INFO, WORLD_STEP_KIND_INFO } from "./checks";
 import { registerWorldChecks } from "../../../../core/world/checks";
+import { registerWorldStepKinds } from "../../../../core/world/steps";
 import { registerSchemas } from "../schemas";
 import { registerSpecific } from "../hints";
 import { registerWorldKinds } from "./kinds";
@@ -53,6 +55,9 @@ registerSpace("world", WORLD_DOCS_URL, WORLD_SPEC_SLUGS);
 // The game's check types: with the protocol (core/world/checks.ts, also registered by importing it), and their descriptions.
 registerWorldChecks();
 registerCheckInfo(WORLD_CHECK_INFO);
+// The game's step kinds: with the protocol (core/world/steps.ts), and their descriptions.
+registerWorldStepKinds();
+registerStepKindInfo(WORLD_STEP_KIND_INFO);
 registerRules(WORLD_RULES);
 registerDescriptions({ fields: WORLD_FIELD_DESCRIPTIONS, lists: worldListDescription, defaults: WORLD_FIELD_DEFAULTS, examples: WORLD_FIELD_EXAMPLES });
 registerSchemas(WORLD_SCHEMAS);

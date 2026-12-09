@@ -3,6 +3,12 @@
 // them in ../descriptions.ts before its schemas, so an editor shows them on hover and the docs draw their tables.
 
 export const WORLD_FIELD_DESCRIPTIONS: Record<string, string> = {
+  // The game's step kind `mission` (core/world/steps.ts, RFC 0009): its field on a step.
+  "step.mission": "What a `mission` step sends to an agent, and to whom. Required on a step of the game's kind `mission`, absent elsewhere.",
+  "step.mission.agent": "The agent sent: daemon (the default), architect, operator, reviewer or guardian.",
+  "step.mission.brief": "The instructions the agent receives, in each language (up to 4000 characters).",
+  "step.mission.editable": "`true`: the owner can edit the brief before sending it.",
+  "step.mission.target": "The entity the mission is about, by id.",
   quest: "A quest: its steps, its reward, and when it can be played.",
   "quest.id": "The quest's short id, unique in its branch.",
   "quest.uid": "The quest's unique id, `<branch>.<id>`, e.g. `core.first-steps`. Progress and links use it.",
@@ -240,5 +246,5 @@ const PALETTE: Record<string, string> = {
 };
 
 
-export const WORLD_FIELD_DEFAULTS: Record<string, unknown> = { "quest.type": "campaign", "quest.reset.at": "04:00", "act.optional": false };
+export const WORLD_FIELD_DEFAULTS: Record<string, unknown> = { "step.mission.agent": "daemon", "quest.type": "campaign", "quest.reset.at": "04:00", "act.optional": false };
 export const WORLD_FIELD_EXAMPLES: Record<string, unknown[]> = { "quest.uid": ["core.first-steps"], "fragment.branch": ["core"] };

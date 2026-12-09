@@ -3,3 +3,5 @@ channel:choice token:secret
 step.input-secret remove "saves" from this input: the owner types a secret each time, and the program keeps it in its own store
 check.type
 0
+step.kind
+steps/note: a note step needs note.text

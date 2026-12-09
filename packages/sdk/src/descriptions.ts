@@ -21,7 +21,7 @@ export const FIELD_DESCRIPTIONS: Record<string, string> = {
 
   step: "A step of an install plan: something the owner does, chooses, or the engine does and proves.",
   "step.id": "The step's id, unique in its list: lowercase letters, digits and dashes. The progress is saved under `<list uid>/<step id>`.",
-  "step.kind": "What the step is: `action` (the engine does it), `check` (proven by the machine), `choice`, `manual` (the owner does it), `command`, `link` or `mission`. See the closed lists.",
+  "step.kind": "What the step is: `action` (the engine does it), `check` (proven by the machine), `choice`, `manual` (the owner does it), `command` or `link`, or a kind an app registers for its own files. See the closed lists.",
   "step.title": "The step's title, as the owner reads it in the app.",
   "step.hint": "One line under the title: what to do, or why.",
   "step.cta": "The verb on the button that does the step's run, one to three words (\"Start clean\"); else the executor's (0.3).",
@@ -76,11 +76,6 @@ export const FIELD_DESCRIPTIONS: Record<string, string> = {
   "step.when.answer": "The answer to read, `answers.<key>`.",
   "step.when.equals": "The value it must have.",
   "step.agent": "The agent who speaks on this step, by role. Default: the one who gives the list.",
-  "step.mission": "What a `mission` step sends to an agent, and to whom. Required on a `mission` step, absent elsewhere.",
-  "step.mission.agent": "The agent sent: daemon (the default), architect, operator, reviewer or guardian.",
-  "step.mission.brief": "The instructions the agent receives, in each language (up to 4000 characters).",
-  "step.mission.editable": "`true`: the owner can edit the brief before sending it.",
-  "step.mission.target": "The entity the mission is about, by id.",
   "step.run": "What the engine does on the owner's machine, after the owner agrees on the plan card: an executor of the closed list and its arguments, or one per system.",
   "step.run.do": "The executor, from the closed list (e.g. `agent.render-main`, `channel.connect`). The engine knows its exact command.",
   "step.run.args": "The executor's arguments: only those it declares, each a literal, `{ \"input\": \"<id>\" }` or `{ \"answer\": \"answers.<key>\" }`.",
@@ -388,7 +383,7 @@ export const describeField = (path: string): string | undefined => FIELD_DESCRIP
 
 /** The value a field takes when it is absent, where the standard gives one. */
 export const FIELD_DEFAULTS: Record<string, unknown> = {
-  "input.required": true, "step.mission.agent": "daemon", "step.check.state": "configured", "step.optional": false,
+  "input.required": true, "step.check.state": "configured", "step.optional": false,
 };
 
 /** Typical values, shown by editors and in the docs. */
