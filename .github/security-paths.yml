@@ -19,6 +19,9 @@ paths:
   - core/charts/repairs.ts
   # The server side of every executor, and the server's secrets, sandbox and capability gates.
   - server/exec/**
+  # Flows: the doers that run a flow's scripts and agents, and the store that keeps the owner's approval of them.
+  - server/flows/doers.mjs
+  - server/flows/store.mjs
   # The adapters of the runtimes: the code that runs the runtime's own commands for every executor routed to it.
   - runtimes/*/adapter.mjs
   - runtimes/*/exec/**
