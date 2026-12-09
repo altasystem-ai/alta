@@ -1,16 +1,17 @@
 // Alta World's kinds of document for the SDK's `validate` (../kinds.ts): the game and its quest packs, the onboarding
-// guide, cinematics, universe packs and universe folders, with the SDK's own rules on quests (step kinds, mission
-// briefs, the charts a quest's `from` names); and its part in checking a chart (the environment of the `alta.world`
-// extension, and the same rules on the quests it carries). "@altasystem/sdk/world" registers them when imported.
+// guide, cinematics, universe packs and universe folders, with the SDK's own rules on quests (step kinds, the charts a
+// quest's `from` names); and its part in checking a chart (the environment of the `alta.world` extension, and the same
+// rules on the quests it carries, with the rules of the game's step kinds). "@altasystem/sdk/world" registers them
+// when imported.
 
 import { fromProblems } from "../../../../core/quests/from";
-import { checkGame, checkFragment, upgradeGame, mergeFragments, allQuests, STEP_KINDS, type Game, type QuestFragment, type Text } from "../../../../core/quests/standard";
+import { checkGame, checkFragment, upgradeGame, mergeFragments, allQuests, type Game, type QuestFragment } from "../../../../core/quests/standard";
+import { appStepKind, stepKindProblem } from "../../../../core/steps/step";
 import { checkOnboarding } from "../../../../core/onboarding/onboarding";
 import { checkCinematics } from "../../../../core/cinematics/cinematics";
 import { checkPack } from "../../../../core/universe/pack";
 import { checkUniverse, type Copy, type Universe } from "../../../../core/universe/contract";
 import type { Chart } from "../../../../core/charts/chart";
-import { checkMissionRequest, MISSION_AGENTS } from "../../../../core/missions/missions";
 import { ENTITY_KINDS } from "../../../../core/worldmodel/types";
 // Alta World's extension of a chart: importing it registers its validator (core/charts/extensions.ts).
 import { worldOf, WORLD_EXTENSION_ID, type WorldEnv } from "../../../../core/world/extension";
@@ -42,29 +43,29 @@ export const WORLD_KINDS: readonly KindInfo[] = [
 ];
 
 const questUidsOf = (g: Game | undefined) => new Set(g ? allQuests(g).map(x => x.q.uid) : []);
-const texts = (t: Text): string[] => (t ? Object.values(t).filter((x): x is string => typeof x === "string") : []);
 
 /**
- * SDK rule on top of core: a file's step kind is one of the standard's (rule `step.kind`). Core accepts any well-formed
- * kind, because a client feature of the game may draw its own; a file an author writes cannot add one.
+ * SDK rule on top of core: a file's step kind is the protocol's or one a registered app adds, the game's own included
+ * (rule `step.kind`, RFC 0009). Core accepts any well-formed kind, because a client feature of the game may draw its
+ * own; a file an author writes cannot add one.
  */
 function stepKinds(quests: unknown): string[] {
   const p: string[] = [];
   for (const q of Array.isArray(quests) ? quests : []) for (const s of Array.isArray(q?.steps) ? q.steps : []) {
-    if (typeof s?.kind === "string" && /^[a-z][a-z0-9-]{1,31}$/.test(s.kind) && !(STEP_KINDS as readonly string[]).includes(s.kind))
-      p.push(`${q.uid}/${s.id}: kind unknown ${s.kind} (${STEP_KINDS.join(", ")})`);
+    if (typeof s?.kind !== "string" || !/^[a-z][a-z0-9-]{1,31}$/.test(s.kind)) continue;
+    const why = stepKindProblem(s.kind);
+    if (why) p.push(`${q.uid}/${s.id}: ${why}`);
   }
   return p;
 }
 
-/** SDK rules on top of core: a mission step's brief must be a mission request the server accepts. */
-function missionBriefs(quests: { uid: string; steps?: { id: string; kind: string; mission?: { agent?: string; brief: Text } | null }[] }[]): string[] {
+/** The rules of a registered app's step kind on the quests of a chart's extension (core checks them in a game and a
+ *  pack; a chart's quests are checked without the game they join). */
+function kindRules(quests: unknown[]): string[] {
   const p: string[] = [];
-  for (const q of quests) for (const s of q.steps ?? []) {
-    if (s.kind !== "mission" || !s.mission) continue;
-    const agent = s.mission.agent ?? "daemon";
-    if (s.mission.agent !== undefined && !(MISSION_AGENTS as readonly string[]).includes(agent)) p.push(`${q.uid}/${s.id}: mission.agent must be one of ${MISSION_AGENTS.join(", ")}`);
-    for (const text of texts(s.mission.brief)) for (const x of checkMissionRequest({ agent: MISSION_AGENTS[0], text })) if (x !== "unknown agent") p.push(`${q.uid}/${s.id}: mission.brief ${x}`);
+  for (const q of quests as { uid?: string; steps?: unknown }[]) for (const s of Array.isArray(q?.steps) ? q.steps : []) {
+    const k = typeof s?.kind === "string" ? appStepKind(s.kind) : undefined;
+    if (k?.problems && s?.id) p.push(...k.problems(`${q.uid}/${s.id}`, s));
   }
   return p;
 }
@@ -84,7 +85,7 @@ const CHECKERS: Record<string, (doc: any, env: Env) => Raw> = {
     const problems = checkGame(doc);
     if (!problems.length) {
       const quests = upgradeGame(doc).branches.flatMap(b => b.quests);
-      problems.push(...stepKinds(quests), ...missionBriefs(quests), ...withCharts(upgradeGame(doc), env, warnings));
+      problems.push(...stepKinds(quests), ...withCharts(upgradeGame(doc), env, warnings));
     }
     return { problems, warnings };
   },
@@ -99,7 +100,7 @@ const CHECKERS: Record<string, (doc: any, env: Env) => Raw> = {
       problems = f?.schema !== "alta.quests/0.2" && f?.schema !== "alta.quests/0.3" ? ["schema must be alta.quests/0.2 or 0.3"] : [];
       if (!problems.length) problems = checkGame({ schema: `alta.game/0.${String(f.schema).slice(-1)}`, langs: ["en"], branches: [{ id: f.branch, version: "0", title: null, acts: f.acts ?? [], skills: f.skills ?? [], quests: f.quests ?? [] }] });
     }
-    problems.push(...stepKinds(f?.quests), ...missionBriefs(Array.isArray(f?.quests) ? f.quests : []));
+    problems.push(...stepKinds(f?.quests));
     // `from` with its charts, against the whole game the fragment joins (cover and order), for the fragment's quests.
     if (!problems.length && Array.isArray(f?.quests)) {
       const whole = game ? mergeFragments(game, [f]) : { schema: "alta.game/0.3", langs: ["en"], branches: [{ id: f.branch, version: "0", title: null, acts: [], skills: [], quests: f.quests }] } as Game;
@@ -145,7 +146,7 @@ function anyQuestRefs(o: any): string[] {
 }
 
 /** Registers Alta World's kinds, and its part in checking a chart: the environment of its extension, and the SDK's
- *  rules on the quests it carries (step kinds, mission briefs). */
+ *  rules on the quests it carries (step kinds and their rules). */
 export function registerWorldKinds(): void {
   for (const k of WORLD_KINDS) registerKind(k, CHECKERS[k.kind]);
   registerChartApp({
@@ -156,7 +157,7 @@ export function registerWorldKinds(): void {
     },
     check: doc => {
       const quests = (worldOf(doc) as { quests?: { quests?: unknown } } | undefined)?.quests?.quests;
-      return Array.isArray(quests) ? [...stepKinds(quests), ...missionBriefs(quests)] : [];
+      return Array.isArray(quests) ? [...stepKinds(quests), ...kindRules(quests)] : [];
     },
   });
 }

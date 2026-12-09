@@ -5,6 +5,8 @@
 //   EXECUTOR_GUIDE       one line per executor: what it does on the owner's machine, in words
 //   CHECK_TYPES          every check type: its fields, when it passes, who answers it, since which version (the
 //                        protocol's, then an app's, added by registerCheckInfo when its entry is imported)
+//   STEP_KIND_INFO       every step kind and what the owner sees for it (the protocol's, then an app's, added by
+//                        registerStepKindInfo when its entry is imported)
 //   HUMAN_INFO           the six reasons a step stays with the owner
 //   fromInput, fromAnswer, actionStep, humanStep, stepProblems
 //
@@ -15,7 +17,7 @@ import { EXECUTORS, executorInfo, paramKind, paramRequired, paramValues, type Ex
 import type { Text } from "../../../core/steps/text";
 import { registerCheckType as registerAppCheck, type AppCheckType, type Check, type CheckAnsweredBy } from "../../../core/steps/checks";
 import type { Space } from "./rules";
-import { checkStep, HUMAN_REASONS, STEP_KINDS, type HumanReason, type RunSpec, type Step } from "../../../core/steps/step";
+import { checkStep, stepKindProblem, registerStepKind as registerAppKind, HUMAN_REASONS, type AppStepKind, type HumanReason, type RunSpec, type Step } from "../../../core/steps/step";
 import type { ArgValue, Input, InputKind } from "../../../core/runs/inputs";
 import { explain, type Problem } from "./explain";
 
@@ -175,16 +177,31 @@ export function registerCheckType(def: AppCheckType, info?: CheckTypeInfo): void
 
 // ---------------------------------------------------------------- step kinds and input kinds
 
-/** The kinds of step a file may write, and what the owner sees for each. */
-export const STEP_KIND_INFO: Readonly<Record<string, string>> = {
-  action: "The engine does it: a Do it button, a plan card, the executor of `run`, then the `check` proves it.",
-  check: "Proven by the machine alone: the step completes when its `check` passes.",
-  choice: "The owner picks one of `choices`; the answer is kept (`saves`) and can feed later steps.",
-  manual: "Only the owner can do it, and the step says why (`human`); a helper `run` and a `check` may still help.",
-  command: "A command the owner copies into their own terminal (`cmd`, per system), proven by a `check`.",
-  link: "Opens an https page (`open`), for reading or for an action on another site.",
-  mission: "Sends an agent away with written instructions (`mission`); done when it comes back with an answer.",
-};
+/** A step kind, described: what the owner sees for it, the space whose docs list it, the field it carries (an app's). */
+export interface StepKindInfo { kind: string; means: string; space: Space; field?: string }
+
+/** The kinds of step a file may write, and what the owner sees for each: the protocol's, then those an app registered. */
+export const STEP_KIND_INFO: StepKindInfo[] = [
+  { kind: "action", means: "The engine does it: a Do it button, a plan card, the executor of `run`, then the `check` proves it.", space: "protocol" },
+  { kind: "check", means: "Proven by the machine alone: the step completes when its `check` passes.", space: "protocol" },
+  { kind: "choice", means: "The owner picks one of `choices`; the answer is kept (`saves`) and can feed later steps.", space: "protocol" },
+  { kind: "manual", means: "Only the owner can do it, and the step says why (`human`); a helper `run` and a `check` may still help.", space: "protocol" },
+  { kind: "command", means: "A command the owner copies into their own terminal (`cmd`, per system), proven by a `check`.", space: "protocol" },
+  { kind: "link", means: "Opens an https page (`open`), for reading or for an action on another site.", space: "protocol" },
+];
+
+/** Adds an app's step kinds to STEP_KIND_INFO (its entry does, with the kinds it registered in core/steps/step.ts). */
+export function registerStepKindInfo(list: readonly StepKindInfo[]): void {
+  for (const k of list) if (!STEP_KIND_INFO.some(x => x.kind === k.kind)) STEP_KIND_INFO.push(k);
+}
+
+/** Registers an app's step kind, in code (RFC 0009): `alta lint` accepts it, the step rules check its field, its proof
+ *  proves a step of it, and its `info` (optional) describes it in STEP_KIND_INFO. A protocol kind, a kind another app
+ *  holds, or an app id that is not dotted (`example.app`) is refused. Nothing from a file adds a step kind. */
+export function registerStepKind(def: AppStepKind, info?: StepKindInfo): void {
+  registerAppKind(def);
+  if (info) registerStepKindInfo([info]);
+}
 
 /** The kinds of input a step may ask for, and the field the card draws. */
 export const INPUT_KIND_INFO: Readonly<Record<InputKind, string>> = {
@@ -266,7 +283,7 @@ export function humanStep(o: HumanStepOptions): Step {
 
 /**
  * The problems of steps on their own, with the rules of the steps standard (the same as `alta lint` on any file that holds
- * steps), and a step kind that is not one of the standard's. `provenBy` may name any of the steps given; the fields are
+ * steps), and a step kind that is neither the protocol's nor a registered app's. `provenBy` may name any of the steps given; the fields are
  * `steps[<i>]…`.
  */
 export function stepProblems(steps: Step | Step[]): Problem[] {
@@ -275,8 +292,8 @@ export function stepProblems(steps: Step | Step[]): Problem[] {
   const messages: string[] = [];
   for (const s of list) {
     checkStep(owner, s, messages, 0.3);
-    if (typeof s?.kind === "string" && /^[a-z][a-z0-9-]{1,31}$/.test(s.kind) && !(STEP_KINDS as readonly string[]).includes(s.kind))
-      messages.push(`steps/${s.id}: kind unknown ${s.kind} (${STEP_KINDS.join(", ")})`);
+    const why = typeof s?.kind === "string" && /^[a-z][a-z0-9-]{1,31}$/.test(s.kind) ? stepKindProblem(s.kind) : "";
+    if (why) messages.push(`steps/${s.id}: ${why}`);
   }
   return explain("steps", messages, { steps: list });
 }

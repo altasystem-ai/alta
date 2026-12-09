@@ -48,7 +48,10 @@ export const WORLD_RULES: readonly RuleInfo[] = [
     ["check.world", "A world check names an unknown kind of entity.", "Use an entity kind of the world model in `check.kind`."],
     ["check.seen", "A `seen` check must name a scene key.", "Write `\"key\": \"trailer\"`, or a key such as `\"intro:core.wake\"`."],
   ]),
+  // The game's step kinds (core/world/steps.ts, RFC 0009): a mission step.
   ...rows("mission", [
+    ["step.mission-brief", "A mission step needs written instructions.", "Add `\"mission\": { \"agent\": \"operator\", \"brief\": { \"en\": \"…\" } }`."],
+    ["step.mission-kind", "`mission` only belongs on a step of kind `mission`.", "Set `\"kind\": \"mission\"`, or remove `mission`."],
     ["mission.agent", "The mission is sent to an agent that does not exist.", "Use daemon, architect, operator, reviewer or guardian."],
     ["mission.text", "The mission's instructions are empty or too long.", "Write instructions between 1 and 4000 characters."],
   ]),

@@ -223,7 +223,7 @@
             "link",
             "mission"
           ],
-          "description": "What the step is: `action` (the engine does it), `check` (proven by the machine), `choice`, `manual` (the owner does it), `command`, `link` or `mission`. See the closed lists."
+          "description": "What the step is: `action` (the engine does it), `check` (proven by the machine), `choice`, `manual` (the owner does it), `command` or `link`, or a kind an app registers for its own files. See the closed lists."
         },
         "title": {
           "$ref": "#/$defs/text",
@@ -1073,45 +1073,6 @@
           ],
           "description": "The agent who speaks on this step, by role. Default: the one who gives the list."
         },
-        "mission": {
-          "anyOf": [
-            {
-              "type": "object",
-              "properties": {
-                "agent": {
-                  "enum": [
-                    "daemon",
-                    "architect",
-                    "operator",
-                    "reviewer",
-                    "guardian"
-                  ],
-                  "description": "The agent sent: daemon (the default), architect, operator, reviewer or guardian.",
-                  "default": "daemon"
-                },
-                "brief": {
-                  "$ref": "#/$defs/text",
-                  "description": "The instructions the agent receives, in each language (up to 4000 characters)."
-                },
-                "editable": {
-                  "type": "boolean",
-                  "description": "`true`: the owner can edit the brief before sending it."
-                },
-                "target": {
-                  "type": "string",
-                  "description": "The entity the mission is about, by id."
-                }
-              },
-              "required": [
-                "brief"
-              ]
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "What a `mission` step sends to an agent, and to whom. Required on a `mission` step, absent elsewhere."
-        },
         "run": {
           "anyOf": [
             {
@@ -1481,6 +1442,45 @@
             }
           ],
           "description": "The id of a step of the same list whose check also proves this one, for a step that has no proof of its own."
+        },
+        "mission": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "agent": {
+                  "enum": [
+                    "daemon",
+                    "architect",
+                    "operator",
+                    "reviewer",
+                    "guardian"
+                  ],
+                  "description": "The agent sent: daemon (the default), architect, operator, reviewer or guardian.",
+                  "default": "daemon"
+                },
+                "brief": {
+                  "$ref": "#/$defs/text",
+                  "description": "The instructions the agent receives, in each language (up to 4000 characters)."
+                },
+                "editable": {
+                  "type": "boolean",
+                  "description": "`true`: the owner can edit the brief before sending it."
+                },
+                "target": {
+                  "type": "string",
+                  "description": "The entity the mission is about, by id."
+                }
+              },
+              "required": [
+                "brief"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "What a `mission` step sends to an agent, and to whom. Required on a step of the game's kind `mission`, absent elsewhere."
         }
       },
       "required": [

@@ -91,6 +91,18 @@ Passe quand : that store item is installed.
 "check": { "type": "item", "id": "evening-routine" }
 ```
 
+## Les sortes d'étape du jeu {#step-kinds}
+
+`kind` d'une étape de quête, à côté de celles du protocole (RFC 0009). Le jeu les enregistre dans son propre code, comme ses types de vérification ; le plan d'installation d'un chart n'en construit jamais.
+
+| Sorte | Sens | Champ |
+|---|---|---|
+| `mission` | Sends one of the player's agents away with written instructions (`mission`); done when it comes back with an answer (the check `mission`). | `mission` |
+
+## Agents d'une mission {#mission-agents}
+
+`daemon` · `architect` · `operator` · `reviewer` · `guardian`
+
 ## Types de quête {#quest-types}
 
 `type` d'une quête.

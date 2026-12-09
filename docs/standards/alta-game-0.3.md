@@ -92,7 +92,8 @@ own server, and in a hosted world HTTPS ends on the player's own machine, so no 
   machine could do. `human` may sit on any kind of step (an `action` that needs the player to speak, for example).
 - A manual step may carry a helper `run` only if it changes nothing (an executor with `card: "none"`, such as
   `mac.open-pane`; rule `step.run-card`). With a `check`, the proof decides.
-- `provenBy` names a step of the same quest that has a `check` (or is a `mission`), directly or through other
+- `provenBy` names a step of the same quest that has a `check` (or is a [`mission`](#world-step-kinds), whose kind comes
+  with its proof), directly or through other
   `provenBy`; never a loop, never a step without a proof, never on a step with its own `check` (rule `step.proven-by`).
   `evaluate` counts the step done when that proof passes (a ticked target proves nothing).
 
@@ -238,6 +239,23 @@ a script has them when it imports `@altasystem/sdk/world`. A quest pack may decl
 | `item { id }` | that store item is installed | the client when it knows, else the server (no file yet: `unverifiable`) | 0.2 |
 
 Their field rules are World's (`check.entity`, `check.world`, `check.seen`, on World's errors page).
+
+## The game's own step kinds {#world-step-kinds}
+
+The step kinds of a quest are the protocol's (`manual`, `choice`, `check`, `action`, `command`, `link`), and the game's
+own, which are not the protocol's: the game registers them in code (`core/world/steps.ts`, app `alta.world`) with
+`registerStepKind` ([runs-routes-checks](runs-routes-checks.md#app-step-kinds), RFC 0009
+(`rfcs/0009-app-step-kinds.md`)), next to its check types. The server and the client have them through
+`core/quests/standard.ts`; a script has them when it imports `@altasystem/sdk/world`. A quest pack may use them; a
+chart's install plan never builds one.
+
+| Kind | Its field | What the player sees | Proven by | Since |
+|---|---|---|---|---|
+| `mission` | `mission { agent?, brief, editable?, target? }` ([missions](missions.md)) | one of the player's agents leaves with written instructions (`brief`, in each language, 1 to 4000 characters; the player may rewrite them when `editable`, true by default), towards `target` (an entity of the map); `agent` is `daemon`, `architect`, `operator`, `reviewer` or `guardian`, by default the quest's giver | the check `mission`, when the step has no `check` of its own | 0.2 |
+
+Its rules are World's, on World's errors page: `step.mission-brief` (a mission step needs `mission.brief`),
+`step.mission-kind` (`mission` only on a step of kind `mission`), `mission.agent` and `mission.text`. `checkGame` holds
+them (the kind's `problems`), so the server refuses them too.
 
 ## Validator
 

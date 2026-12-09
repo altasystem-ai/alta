@@ -22,6 +22,7 @@ import { changeable, railWidth, releaseAnswerOf, releaseOf, type ChainStep, type
 import type { BodyFor, PlanExtra } from "../../packages/ui/src/elements/step-chain";
 import { inGuideWords, type OnbStep } from "../../core/onboarding/onboarding";
 import { pick } from "../../core/platform/platform";
+import { isStepKind } from "../../core/steps/step";
 import { isSceneKey, type QuestView, type StepView } from "../../core/quests/standard";
 import { S } from "../app/state";
 import { $ } from "../app/dom";
@@ -255,7 +256,7 @@ export function chainStepOf(v: QuestView, sv: StepView, line?: unknown, served =
   // A chart's consent, need or value (RFC 0003 §7): its answer goes to the release, proven by its check.
   const release = releaseOf(s as QuestStepLike);
   const run = pick(s.run ?? null, S.host?.os ?? S.os);
-  const custom = s.kind !== "choice" && !!s.kind && !["manual", "check", "action", "command", "link", "mission"].includes(s.kind);
+  const custom = s.kind !== "choice" && !!s.kind && !isStepKind(s.kind);
   // An action this server cannot run (capability off, other system) is a step to prove, with the reason in its body.
   const can = !!run && !sv.short && !stepGate(sv) && !oneClickOf(sv);
   const kind: StepKind = release ? ("consent" in release ? "consent" : "value") : custom ? "proof" : s.kind === "choice" ? "value" : can && run?.do === "signin.cli" ? "signin" : can ? "part" : "proof";

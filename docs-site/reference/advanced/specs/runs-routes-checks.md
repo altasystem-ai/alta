@@ -641,6 +641,29 @@ when the SDK knows which entry carries it (`APP_CHECK_ENTRIES`), the message and
 proof never uses an app's type (`chart.proof-check`): a proof reads the machine. World's own types (`entity`,
 `world`, `mission`, `seen`, `item`) are listed with World's standards.
 
+### Step kinds of an app {#app-step-kinds}
+
+The protocol's step kinds are `manual`, `choice`, `check`, `action`, `command` and `link` (`STEP_KINDS`,
+[`core/steps/step.ts`](/reference/advanced/core-api/steps-step)). An app adds its own the same way as its check types: in code, at its composition points, with
+`registerStepKind` (RFC 0009 (`rfcs/0009-app-step-kinds.md`)); nothing from a file adds one, and a chart's install plan
+never builds one.
+
+| Field of `AppStepKind` | Type | Meaning |
+|---|---|---|
+| `kind` | string | the step kind, `/^[a-z][a-z0-9-]{1,31}$/`, not one of the protocol's |
+| `app` | string | the app id, dotted like an extension's (`acme.notes`) |
+| `entry` | string | what a script imports to register it (`@acme/notes`), named when the kind is met unregistered |
+| `field` | string, optional | the field of a step that belongs to this kind: refused on a step of another kind (`<field> only on a <kind> step`); not a field of the protocol's steps, nor another kind's |
+| `problems(at, step)` | function, optional | the rules of a step of this kind (its field), run by `checkStep` |
+| `proof` | check, optional | what proves a step of this kind that has no `check` of its own (a check of the same app); a `provenBy` may name such a step (`stepProof`) |
+
+A second registration of the same kind by the same app replaces it; a protocol kind, a kind another app holds, or an
+app id that is not dotted is refused (an exception, at start). `checkStep` checks only the format of a kind it does not
+know (a renderer may draw a kind of its own); `alta lint` refuses a kind that neither the protocol nor a registered app
+knows (`step.kind`), and when the SDK knows which entry carries it (`APP_STEP_KIND_ENTRIES`), the message and the hint
+name that entry. The SDK describes an app's kind with `registerStepKind(def, info)`, in its own space of the docs.
+World's own kind (`mission`) is listed with World's standards.
+
 ### Sign-in and model checks
 
 | Check | Passes when (read only) | Fails with |

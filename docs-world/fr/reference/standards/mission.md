@@ -9,6 +9,8 @@ description: "Les missions : une étape de quête qui envoie un des agents du jo
 
 Une mission envoie un des agents du joueur avec des instructions écrites, et l'étape est faite quand l'agent revient avec une réponse. Une mission est une étape de quête (`kind: "mission"`) : elle vit dans un pack de quêtes et suit le [standard des quêtes](/fr/reference/standards/quests).
 
+`mission` est une sorte d'étape du jeu, pas du protocole : le jeu l'enregistre dans son propre code, avec son champ, ses règles et sa preuve (la vérification `mission`), et `alta lint` la connaît parce que `alta` embarque les commandes World ; un script importe `@altasystem/sdk/world`. Le plan d'installation d'un chart n'en construit jamais. La liste des [sortes d'étape du jeu](/fr/reference/standards/checks#step-kinds) la contient.
+
 | | |
 |---|---|
 | **Standard** | une étape de `alta.quests/0.3` |
@@ -36,7 +38,7 @@ Le champ `mission` d'une étape. Il est obligatoire sur une étape `mission`, et
 
 <FieldTable schema="alta.quests" object="step" only="mission" />
 
-Les agents sont les cinq de la [liste fermée](https://docs.altasystem.ai/fr/reference/standards/closed-lists#mission-agents). Les instructions sont envoyées à l'agent telles qu'elles sont écrites (après que le joueur les a modifiées, quand `editable` est vrai), et sa réponse revient dans le jeu. Les autres champs de l'étape (`id`, `kind`, `title`…) sont ceux d'une [étape](/fr/reference/standards/quests#step).
+Les agents sont les cinq de la [liste des sortes d'étape du jeu](/fr/reference/standards/checks#mission-agents). Les instructions sont envoyées à l'agent telles qu'elles sont écrites (après que le joueur les a modifiées, quand `editable` est vrai), et sa réponse revient dans le jeu. Les autres champs de l'étape (`id`, `kind`, `title`…) sont ceux d'une [étape](/fr/reference/standards/quests#step).
 
 ## Règles et erreurs
 

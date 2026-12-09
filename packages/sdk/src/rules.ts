@@ -54,7 +54,7 @@ export const guideUrl = (path: string) => {
 
 // The closed list of core/steps/step.ts STEP_KINDS, written out: this file is read by the docs scripts as is
 // (no import). tests/cli-polish.test.ts checks the two agree.
-const STEP_KINDS = "manual, choice, check, action, command, link, mission";
+const STEP_KINDS = "manual, choice, check, action, command, link";
 type Row = [id: string, summary: string, fix: string];
 const rows = (standard: RuleStandard, list: Row[]): RuleInfo[] => list.map(([id, summary, fix]) => ({ id, standard, space: "protocol", summary, fix }));
 
@@ -72,14 +72,12 @@ export const RULES: RuleInfo[] = [
   // The steps and checks of an install plan, of a chart's proofs and of any file that holds steps (core/steps/).
   ...rows("steps", [
     ["step.id", "A step `id` is missing or malformed.", "Give the step a short lower-case id, unique in its list of steps, e.g. `\"id\": \"read\"`."],
-    ["step.kind", "The step's `kind` is missing or misspelled.", `Write \`"kind"\` with one of: ${STEP_KINDS}.`],
+    ["step.kind", "The step's `kind` is missing or misspelled, or is a kind of an app that is not registered here.", `Write \`"kind"\` with one of: ${STEP_KINDS}, or a kind the app that reads the file registers (the hint lists them).`],
     ["step.per-os", "A per-system table (`cmd`, `open`, `run`) misses a system the steps support.", "Give a value for every system listed in `support.platforms`."],
     ["step.os", "The step names a system the engine does not know.", "Use macos, linux or windows in `os`."],
     ["step.open-https", "A link step opens something other than an https address.", "Write a full `https://` address in `open`."],
     ["step.run-executor", "The step runs an executor that is not in the closed list.", "Use an executor of the closed list in `run.do`."],
     ["step.run-os", "The executor does not run on one of the systems of the step.", "Restrict the step with `os`, or use an executor that runs there."],
-    ["step.mission-brief", "A mission step needs written instructions.", "Add `\"mission\": { \"agent\": \"operator\", \"brief\": { \"en\": \"…\" } }`."],
-    ["step.mission-kind", "`mission` only belongs on a step of kind `mission`.", "Set `\"kind\": \"mission\"`, or remove `mission`."],
     ["check.type", "The check names a type neither the protocol nor a registered app knows, so the step could never be proven. A check type an app adds is known only where that app registered it.", "Use a check type of the closed list, e.g. `\"check\": { \"type\": \"bin\", \"name\": \"codex\" }`; for an app's check type, import the entry the message names before checking (or check the file with that app's own command)."],
     ["check.signin", "A `signin` check must name the sign-in tool it proves: `tool` (claude, codex, gh, openai, voyage, practice), or `mind` (claude or codex), not both.", "Write `\"check\": { \"type\": \"signin\", \"tool\": \"gh\" }`."],
     ["signin.tool", "`signin.cli` names a tool that is not in the closed table of sign-in tools of this version.", "Use `\"tool\"`: claude, codex, gh, openai, voyage or practice. A new tool is added in the engine's code, never by a pack."],
@@ -90,7 +88,7 @@ export const RULES: RuleInfo[] = [
     ["check.model", "A `model` check must name the mind the runtime should think with.", "Write `\"check\": { \"type\": \"model\", \"mind\": \"claude\" }` (`claude`, `codex` or `local`)."],
     ["step.manual-reason", "In 0.3 a manual step says why only the owner can do it, so \"I did it\" never stays on a step the machine could do.", "Add `\"human\"`: speak, approve, device, external, judge or before; or give the step a `run` and a `check`."],
     ["step.human", "`human` is not one of the reasons the standard knows.", "Use speak, approve, device, external, judge or before."],
-    ["step.proven-by", "`provenBy` names a step that is not in this list of steps, makes a loop, ends on a step without a proof, or sits on a step that has its own check.", "Name a step of the same list that has a `check` (or a `mission`), and remove the step's own `check`."],
+    ["step.proven-by", "`provenBy` names a step that is not in this list of steps, makes a loop, ends on a step without a proof, or sits on a step that has its own check.", "Name a step of the same list that has a `check` (or whose kind comes with its proof, a kind an app registers), and remove the step's own `check`."],
     ["step.words", "`cta` (the verb of the step's button) or `lead` (its one sentence) is empty, too long (32 and 200 characters), not a text, or a `cta` sits on a step without a `run`.", "Write `\"cta\": { \"en\": \"Start clean\", \"fr\": \"Repartir de zéro\" }` (one to three words) and `\"lead\"` as one sentence, on a step with a `run`."],
     ["step.run-card", "A manual step may carry a helper `run` only if it changes nothing (an executor without a plan card).", "Use a helper such as `mac.open-pane` or `app.open`, or make the step an `action`."],
     ["step.inputs", "`inputs` is malformed: not a list, an input id malformed or repeated, a label without English, or inputs on a step that runs nothing.", "Write `\"inputs\": [ { \"id\": \"name\", \"kind\": \"text\", \"label\": { \"en\": \"…\", \"fr\": \"…\" } } ]` on a step with a `run`."],

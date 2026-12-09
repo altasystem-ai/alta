@@ -3,34 +3,41 @@
 For contributors who use a coding agent (Claude Code, Codex, Cursor, ...). `CLAUDE.md` points here. Read
 [CONTRIBUTING.md](CONTRIBUTING.md) too: everything it says applies to an agent's changes.
 
+The repository has three layers: the protocol (Agent Charts), the engine (Alta OS) and the apps built on the engine
+(Alta World, Alta Company). A file knows only its own layer and the ones below it (`tests/layers.test.ts`).
+
 ## 1. The standard comes first
 
-Before you build anything a quest, a guide, a universe, a chart or a mission does, read the standard that covers it
-(`docs/standards/README.md` lists one page per contract, with its code). Then:
+Before you build anything a chart, a step, a check, a runtime adapter or an app's content does, read the standard
+that covers it (`docs/standards/README.md` lists one page per contract, with its code). Then:
 
-- **If the standard can express it, use the standard's fields.** No one-off game code, no special case for one quest.
+- **If the standard can express it, use the standard's fields.** No one-off code for one chart, one step or one
+  piece of an app's content.
 - **If it cannot, extend the standard first.** Add a check type, an executor, a field or a kind, documented on its
   page in `docs/standards/`, validated by `core/` and the SDK (`packages/sdk`: rule id in `rules.ts`, a fix, an
   errors-page anchor), in the JSON schemas, and in the docs reference (`npm run docs:ref`). A change to a format
   goes through an [RFC](rfcs/README.md).
-- **What the game does, an author can do.** Every proof and every action of the built-in quests must be declarable by
-  a quest author in a pack, and must pass `alta lint`. When you add one, add an author guide or an example.
-- **A page never computes the machine's state.** World, Company and the CLI read the machine's document
-  (`alta.system/1`, `GET /api/system`, [docs/standards/alta-system-1.md](docs/standards/alta-system-1.md)): its two
-  axes, its todos, its words. A state or a word the page needs and the document lacks is added to the document and
-  its standard first.
+- **The protocol knows no app.** A chart, a step, a check or an executor never names an app; what an app shows of a
+  chart is an extension the app specifies and validates (`alta-chart-0.1` §3a). An app registers what is its own
+  (its formats, its validators, its routes, its commands) in code, at a composition point.
+- **What the engine does, an author can do.** Every proof and every action the engine or an app ships built in must
+  be declarable by an author in a chart or a content file, and must pass `alta lint`. When you add one, add an author
+  guide or an example.
+- **A page never computes the machine's state.** Every app and the CLI read the machine's document (`alta.system/1`,
+  `GET /api/system`, [docs/standards/alta-system-1.md](docs/standards/alta-system-1.md)): its two axes, its todos,
+  its words. A state or a word the page needs and the document lacks is added to the document and its standard first.
 - Closed lists stay closed to downloads: executors, check types, routes and actions are added in code, never by a
-  pack. Nothing from a file is run as code.
+  chart or a content file. Nothing from a file is run as code.
 
-## 2. Real actions
+## 2. Real actions run after the owner agrees
 
-- An action that changes the player's machine is an **executor**. It shows a plan card, runs only after the player
+- An action that changes the owner's machine is an **executor**. It shows a plan card, runs only after the owner
   agrees, uses a constant argv (never a shell string), and is gated by a capability the owner starts the server with.
 - A proof is a **read-only check**. It never reads, logs or returns a secret.
-- A secret typed in the game page goes only from the page to the player's own server (token and exact Host/Origin
-  checks, HTTPS when hosted), then straight to the target program (stdin or the program's own secret store, never
-  argv). It is never logged, never in a URL, the save, the run journal or any game file, and never echoed back to
-  the page. The field is a password field, autocomplete off, cleared after submit.
+- A secret typed in a page goes only from the page to the owner's own server (token and exact Host/Origin checks,
+  HTTPS when hosted), then straight to the target program (stdin or the program's own secret store, never argv). It
+  is never logged, never in a URL, a save, the run journal or any file of an app, and never echoed back to the page.
+  The field is a password field, autocomplete off, cleared after submit.
 
 ## 3. Safety on your machine
 
@@ -57,7 +64,13 @@ For anything a person sees, look at it in a browser. For anything the docs tell 
 
 ## 5. Writing
 
+- Every text an owner or an author reads exists in English and in French, the same structure in both.
+- The documentation of the protocol and of the engine (`docs-site/`, `README.md`, the exported standard) names no
+  app: `tests/docs-no-game.test.ts` checks it. An app's documentation lives in its own space.
+- One change per pull request, with what changed and why; add a changeset when a published package changes.
+- No internal names (milestones, plans) in anything an owner or an author reads.
+
+### In Alta World
+
 - Game texts in English and French (French with "tu"), neutral words only outside a universe
   (`tests/purity.test.ts`).
-- One change per pull request, with what changed and why; add a changeset when a published package changes.
-- No internal names (milestones, plans) in anything a player or an author reads.

@@ -35,10 +35,11 @@ export { SCHEMAS, schemaFor, validateSchema, schemaFields, registerSchemas, type
 export { registerDescriptions } from "./descriptions";
 // What a step can ask, run and prove, and builders of valid steps.
 export {
-  executorParams, executorTable, EXECUTOR_GUIDE, CHECK_TYPES, registerCheckInfo, registerCheckType, HUMAN_INFO, STEP_KIND_INFO, INPUT_KIND_INFO, fromInput, fromAnswer, actionStep, humanStep, stepProblems,
-  type ParamInfo, type CheckTypeInfo, type CheckAnswer, type ActionStepOptions, type HumanStepOptions,
+  executorParams, executorTable, EXECUTOR_GUIDE, CHECK_TYPES, registerCheckInfo, registerCheckType, HUMAN_INFO, STEP_KIND_INFO, registerStepKindInfo, registerStepKind, INPUT_KIND_INFO, fromInput, fromAnswer, actionStep, humanStep, stepProblems,
+  type ParamInfo, type CheckTypeInfo, type StepKindInfo, type CheckAnswer, type ActionStepOptions, type HumanStepOptions,
 } from "./steps";
 export type { AppCheckType } from "../../../core/steps/checks";
+export type { AppStepKind } from "../../../core/steps/step";
 export { problemContext, closest, atField, registerSpecific, type ProblemContext } from "./hints";
 
 /** The one version of the author tools: the SDK, `alta` (help, version) and the MCP server alta-author. Equal to the
@@ -54,3 +55,11 @@ export const APP_CHECK_ENTRIES: readonly { app: string; entry: string; types: re
   { app: "alta.world", entry: "@altasystem/sdk/world", types: ["entity", "world", "mission", "seen", "item"] },
 ];
 for (const a of APP_CHECK_ENTRIES) announceCheckTypes(a.app, a.entry, a.types);
+
+// The step kinds the apps of this package add (RFC 0009), by entry: announced the same way (tests/app-steps.test.ts
+// keeps this list equal to what the entry registers).
+import { announceStepKinds } from "../../../core/steps/step";
+export const APP_STEP_KIND_ENTRIES: readonly { app: string; entry: string; kinds: readonly string[] }[] = [
+  { app: "alta.world", entry: "@altasystem/sdk/world", kinds: ["mission"] },
+];
+for (const a of APP_STEP_KIND_ENTRIES) announceStepKinds(a.app, a.entry, a.kinds);

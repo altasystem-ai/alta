@@ -63,7 +63,7 @@ const fromAnswer = (key: string): { answer: string }
 function stepProblems(steps: Step | Step[]): Problem[]
 ```
 
-The problems of steps on their own, with the rules of the steps standard (the same as `alta lint` on any file that holds steps), and a step kind that is not one of the standard's. `provenBy` may name any of the steps given; the fields are `steps[<i>]…`.
+The problems of steps on their own, with the rules of the steps standard (the same as `alta lint` on any file that holds steps), and a step kind that is neither the protocol's nor a registered app's. `provenBy` may name any of the steps given; the fields are `steps[<i>]…`.
 
 ### `executorParams` {#executorparams}
 
