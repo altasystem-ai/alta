@@ -38,6 +38,14 @@ export const WORLD_PAGES = [
     fns: [["world/packfolder.ts", "assemblePack"], ["world/packfolder.ts", "splitPack"], ["world/packfolder.ts", "packFileOf"], ["world/kinds.ts", "withFragments"]] },
 ];
 
+/** The pages of @altasystem/sdk/world, in the World space. */
+export const WORLD_PAGES = [
+  { name: "scaffold", title: "scaffold", lead: t2("The files `alta world new` writes, as data: a valid start for each genre of Alta World content.", "Les fichiers qu'écrit `alta world new`, sous forme de données : un départ valide pour chaque genre de contenu d'Alta World."),
+    fns: [["world/scaffold.ts", "scaffold"], ["world/scaffold.ts", "resolveGenre"]] },
+  { name: "packs", title: t2("Universe packs", "Packs d'univers"), lead: t2("A universe pack as a folder of files: assemble it, split it, find the file of a field; check guides and scenes against a pack's quests.", "Un pack d'univers comme un dossier de fichiers : l'assembler, le découper, trouver le fichier d'un champ ; vérifier guides et scènes avec les quêtes d'un pack."),
+    fns: [["world/packfolder.ts", "assemblePack"], ["world/packfolder.ts", "splitPack"], ["world/packfolder.ts", "packFileOf"], ["world/kinds.ts", "withFragments"]] },
+];
+
 const T = {
   en: { fns: "Functions", example: "Example", out: "Output", run: "Run it from a folder where the package is installed: `node example.mjs`.", see: "See also", note: "", node: "From `@altasystem/sdk/node` (reads the disk)." },
   fr: { fns: "Fonctions", example: "Exemple", out: "Sortie", run: "Lance-le depuis un dossier où le paquet est installé : `node example.mjs`.", see: "Voir aussi", note: "Les signatures et leurs descriptions sont en anglais, comme le code.", node: "Depuis `@altasystem/sdk/node` (lit le disque)." },
