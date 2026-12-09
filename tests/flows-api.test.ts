@@ -127,8 +127,8 @@ describe("/api/flows: a run, from the start to the end", () => {
     expect(d.body.files).toEqual(expect.arrayContaining(["inputs/source/texte.md", "work/draft@en/text.md", "work/stats/words.json"]));
     expect(d.body.dashboard).toBeUndefined();
     const idx = await get("/api/flows");
-    expect(idx.body.asking.map((a: any) => a.key)).toEqual(["approve@en", "approve@nl"]);
-    expect(idx.body.asking[0]).toMatchObject({ run: runId, runTitle: "Fiche sécurité", flow: "translate-review", step: "approve", item: "en", ask: "review", to: { en: "the reviewer", fr: "la personne qui relit" } });
+    expect(idx.body.asking.map((a: any) => a.key).sort()).toEqual(["approve@en", "approve@nl"]);
+    expect(idx.body.asking.find((a: any) => a.item === "en")).toMatchObject({ run: runId, runTitle: "Fiche sécurité", flow: "translate-review", step: "approve", item: "en", ask: "review", to: { en: "the reviewer", fr: "la personne qui relit" } });
     expect(idx.body.flows[0].last.id).toBe(runId);
     expect((await get("/api/flows/runs?flow=translate-review")).body.runs.map((x: any) => x.id)).toEqual([runId]);
     expect((await get("/api/flows/runs?flow=other")).body.runs).toEqual([]);

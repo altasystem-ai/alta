@@ -42,10 +42,10 @@ export const DEMO_FLOWS = join(ROOT, "content/demo/flows.demo.json");
 export const MAX_UPLOAD = 8 * 1024 ** 3;
 const FLOW_ID = /^[a-z][a-z0-9-]{1,40}$/;
 const RUN_PARTS = ["flow", "work", "inputs"];
-const ENGINES = Object.fromEntries(["server/flows/engine.json", "runners/inngest/engine.json"].map(f => {
-  const e = JSON.parse(readFileSync(join(ROOT, f), "utf8"));
-  return [e.id, e];
-}));
+// The engines' manifests (alta.flow-engine/0.1). A copy of the server without runners/ (a staged or packaged one) still
+// names Inngest.
+const manifest = (f, id) => { try { return JSON.parse(readFileSync(join(ROOT, f), "utf8")); } catch { return { id, title: { en: id, fr: id } }; } };
+const ENGINES = { local: manifest("server/flows/engine.json", "local"), inngest: manifest("runners/inngest/engine.json", "inngest") };
 
 // ---- the engine of this process ---------------------------------------------------------------------------------
 
@@ -72,7 +72,9 @@ export function resumeFlows() {
 // ---- reading -----------------------------------------------------------------------------------------------------
 
 let demoData = null;
-const demo = () => (demoData ??= JSON.parse(readFileSync(DEMO_FLOWS, "utf8")));
+const EMPTY_DEMO = { index: { flows: [], engines: [], asking: [], can: { write: false }, demo: true }, flows: {}, files: {}, runs: {}, runFiles: {}, digests: {} };
+/** The demo document; empty when this copy of the server does not carry it. */
+const demo = () => (demoData ??= (() => { try { return JSON.parse(readFileSync(DEMO_FLOWS, "utf8")); } catch { return EMPTY_DEMO; } })());
 
 /** A file under `root`, read without leaving it: a relative path, no `..`, no dot folder, no symbolic link on the way. */
 export function safeFile(root, rel, { prefixes } = {}) {
