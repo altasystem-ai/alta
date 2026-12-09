@@ -29,30 +29,10 @@ type EntityState =
   | "ok" | "error" | "disabled" | "absent";
 ```
 
-### `ENTITY_KINDS` <Badge type="info" text="const" />
-
-Neutral kinds. Every universe must give each of them a label (tests/universe-contract.test.ts).
+### export … <Badge type="info" text="re-export" />
 
 ```ts
-const ENTITY_KINDS = [ "core", // the main agent at the centre (memory, the one you talk to) "agent", // one of the four core agents around …
-```
-
-### `EntityKind` <Badge type="info" text="type" />
-
-```ts
-type EntityKind = (typeof ENTITY_KINDS)[number];
-```
-
-### `AGENT_ROLES` <Badge type="info" text="const" />
-
-```ts
-const AGENT_ROLES = ["daemon", "architect", "operator", "reviewer", "guardian"] as const
-```
-
-### `AgentRole` <Badge type="info" text="type" />
-
-```ts
-type AgentRole = (typeof AGENT_ROLES)[number];
+export { AGENT_ROLES, ENTITY_KINDS, type AgentRole, type EntityKind } from "../platform/entities";
 ```
 
 ### `ELEMENTS` <Badge type="info" text="const" />

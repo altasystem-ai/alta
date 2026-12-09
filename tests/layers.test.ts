@@ -38,8 +38,6 @@ const LAYERS: Record<Layer, string[]> = {
  * removed when the code moves; never add one.
  */
 const DEBT: Record<string, string> = {
-  // A world check names an entity kind of the world model (`ENTITY_KINDS`): checkProblems validates `world { kind }`.
-  "core/steps/checks.ts -> core/worldmodel/types.ts": "the world check's kinds live in the world model",
   // A chart carries pieces of the game: its own quests (`branch`, checked with `checkGame`/`checkFragment`), its scene
   // (`Cutscene`, `checkScene`), and the world model's agent roles and entity kinds (`spawn`).
   "core/charts/chart.ts -> core/quests/standard.ts": "checkFragment, checkGame, QuestFragment, Branch, Game",
