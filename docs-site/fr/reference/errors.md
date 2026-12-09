@@ -344,7 +344,7 @@ A `signin` check must name the sign-in tool it proves: `tool` (claude, codex, gh
 
 ### `signin.flow` {#signin-flow}
 
-The tool does not offer this flow (`link-code`, `device-code`, `email-link`, `secret`, `tool-browser`).
+The tool does not offer this flow (`link-code`, `page-code`, `device-code`, `email-link`, `secret`, `tool-browser`).
 
 **Réparer :** Pick a flow the tool offers: the message lists them, and the reference page has the table.
 

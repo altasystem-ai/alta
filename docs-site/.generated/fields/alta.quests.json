@@ -321,6 +321,7 @@
       "openai",
       "voyage",
       "wacli",
+      "rmapi",
       "practice"
      ],
      "when": "when `type` is `signin`"

@@ -72,6 +72,7 @@ export function signinCard(tool = "claude", flow = "link-code"): PlanCard {
 }
 const LIVE: Record<string, Partial<SigninLive>> = {
   "link-code": { url: "https://claude.ai/oauth/authorize?code=true&client_id=demo&state=demo", host: "claude.ai" },
+  "page-code": { url: "https://my.remarkable.com/device/desktop/connect", host: "my.remarkable.com", label: { en: "reMarkable", fr: "reMarkable" }, product: "rmapi" },
   "device-code": { url: "https://auth.openai.com/codex/device", host: "auth.openai.com", code: "K7QM-4XPD" },
   "email-link": { url: "https://signin.example.com/check-your-email", host: "signin.example.com" },
 };
@@ -79,11 +80,15 @@ const sview = (id: string, flow: string, phase: SigninLive["phase"] | "none", ex
   ({ id, executor: "signin.cli", state: "running", ...(phase === "none" ? {} : { live: { flow, phase, label: L("Claude", "Claude"), product: "Claude Code", ...LIVE[flow], ...extra } }) });
 /** A sign-in of one kind: it starts, waits (for a code when it takes one), checks, and ends well. */
 function signinScenario(flow: string): Scenario {
-  const tool = flow === "device-code" || flow === "secret" ? "codex" : flow === "email-link" ? "practice" : "claude";
+  const tool = flow === "page-code" ? "rmapi" : flow === "device-code" || flow === "secret" ? "codex" : flow === "email-link" ? "practice" : "claude";
   return {
     plan: (t, n) => ({ status: 200, json: plan("signin.cli", signinCard(tool, ("args" in t && (t.args?.flow as string)) || flow), n) }),
     views: (n, id, c) => {
       if (n < 1) return sview(id, flow, flow === "secret" ? "checking" : flow === "tool-browser" ? "none" : "starting");
+      if (flow === "page-code") {
+        if (c.codes < 1) return sview(id, flow, "code");
+        return c.sinceCode <= 2 ? sview(id, flow, "checking") : view(id, "ok", { result: { ok: true } });
+      }
       if (flow === "link-code") {
         if (c.codes < 1) return sview(id, flow, n < 2 ? "link" : "code");
         return c.sinceCode <= 2 ? sview(id, flow, "checking") : view(id, "ok", { result: { ok: true } });
@@ -149,6 +154,7 @@ export const SCENARIOS: Record<string, Scenario> = {
   // Sign-ins (signin.cli), one per kind, as server/exec/signin-cli.mjs shows them live.
   "signin-link": signinScenario("link-code"),
   "signin-link-wrong": { ...signinScenario("link-code"), input: [false, true] },
+  "signin-page": signinScenario("page-code"),
   "signin-device": signinScenario("device-code"),
   "signin-email": signinScenario("email-link"),
   "signin-secret": signinScenario("secret"),

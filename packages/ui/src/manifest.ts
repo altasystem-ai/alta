@@ -133,7 +133,7 @@ export const MANIFEST: ComponentEntry[] = [
     name: "signin", tag: "alta-signin", mvp: true,
     states: ["idle", "planning", "ready", "starting", "waiting", "checking", "proving", "done", "failed", "expired", "cancelled", "blocked", "unavailable"],
     data: {
-      kind: ["link-code", "device-code", "email-link", "secret", "tool-browser"], wait: ["link", "code", "device", "email", "tool"],
+      kind: ["link-code", "page-code", "device-code", "email-link", "secret", "tool-browser"], wait: ["link", "code", "device", "email", "tool"],
       problem: ["refused", "incomplete", "local", "address", "verification"], block: ["screen", "missing", "first", "card", "off"],
       "kind:state": ["picked"], "kind:index": [], density: ["brief"],
     },

@@ -3,10 +3,13 @@
 //   read "json-loggedIn"  the program's JSON says loggedIn: true (only that field is read): claude auth status --json
 //   read "json-authenticated"  its JSON envelope says data.authenticated: true (only that field): wacli auth status
 //   read "exit-0"         the program exits 0 (its output is not read): codex login status, gh auth status
+//   read "file"           one of the tool's own files exists (never read, nothing run): rmapi's pairing
 // A tool that is not installed fails with a reason the player can read. Never a token, an e-mail or an account name
 // in the result: only "signed in" or why not.
 
+import { existsSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { HOME } from "../lib/paths.mjs";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { programPath } from "../exec/terminal.mjs";
 import { run } from "./run.mjs";
@@ -22,6 +25,10 @@ export default async function signin(k) {
   if (!t) return { status: "unverifiable", detail: `signin: unknown tool ${String(id)}` };
   const path = programPath(t.program);
   if (!path) return { status: "fail", detail: `${t.product} is not installed on this machine (no ${t.program} command)`, reason: "not-installed" };
+  if (t.status.read === "file") {
+    const ok = (t.status.files ?? []).some(f => existsSync(f.startsWith("~/") ? join(HOME, f.slice(2)) : f));
+    return ok ? { status: "pass", detail: `signed in to ${t.product}` } : { status: "fail", detail: `not signed in to ${t.product} yet` };
+  }
   const r = await run(path, [...t.status.argv], 10000);
   let ok = false;
   if (t.status.read === "exit-0") ok = r.ok;

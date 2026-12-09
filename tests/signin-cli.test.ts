@@ -86,8 +86,8 @@ describe("the standard: signin.cli and check signin { tool }", () => {
       "pack.q/c: signin.cli hosts are required for the link-code flow: the hosts its link may point at (claude.ai, claude.com, platform.claude.com, console.anthropic.com)",
       "pack.q/d: signin.cli proof: the step needs \"check\": { \"type\": \"signin\", \"tool\": \"gh\" }",
       "pack.q/e: signin.cli token: the secret flow needs \"token\": { \"input\": \"<id> of a secret input\" }",
-      "pack.q/f: signin check needs tool claude, codex, gh, openai, voyage, wacli, practice (or mind claude or codex), one of them",
-      "pack.q/f: run.args of signin.cli: tool must be one of claude, codex, gh, openai, voyage, wacli, practice",
+      "pack.q/f: signin check needs tool claude, codex, gh, openai, voyage, wacli, rmapi, practice (or mind claude or codex), one of them",
+      "pack.q/f: run.args of signin.cli: tool must be one of claude, codex, gh, openai, voyage, wacli, rmapi, practice",
     ]);
     expect(signinArgsProblems({ tool: "claude", flow: "secret", hosts: "claude.ai" })[0]).toMatch(/^flow secret is not offered/);
   });
@@ -117,7 +117,7 @@ describe("the SDK's templates: `alta new signin --template <flow>`", () => {
     expect((await alta(["new", "signin", join(d, "xx"), "--template", "link-code", "--tool", "gh"])).err).toMatch(/gh does not offer the link-code flow; tools that do: claude, practice/);
     expect((await alta(["new", "signin", join(d, "yy"), "--template", "fax"])).code).toBe(2);
   });
-  it("the example pack is the five templates on the practice tool, as the SDK writes them", () => {
+  it("the example pack is the six templates on the practice tool, as the SDK writes them", () => {
     const ex = JSON.parse(readFileSync(join(ROOT, "examples", "signin", "practice.fragment.json"), "utf8"));
     expect(ex.quests.map((q: any) => q.steps[0])).toEqual(SIGNIN_FLOWS.map(f => signinStep(f, "practice")));
     for (const f of SIGNIN_FLOWS) expect(SIGNIN_TEMPLATES[f].flow).toBe(f);
@@ -235,6 +235,16 @@ describe("the server: link and code from the player's browser", () => {
     expect(all).not.toContain("gho_wrong_token_value");
     expect(all).not.toContain("gho_fake_good_token");
     expect(calls(s.home).filter(c => c.bin === "gh" && c.argv.includes("--with-token")).every(c => (c.stdinBytes ?? 0) >= 0)).toBe(true);
+  });
+
+  it("page-code: the provider's page is shown at once, the code pasted signs in; rmapi's proof is its own file", async () => {
+    const { plan, id } = await start(s, { tool: "practice", flow: "page-code", hosts: "signin.example.com" });
+    expect(plan.card.signin).toMatchObject({ tool: "practice", flow: "page-code" });
+    expect(await until(async () => (await view(s, id)).live?.phase === "code")).toBe(true);
+    expect((await view(s, id)).live).toMatchObject({ flow: "page-code", url: "https://signin.example.com/connect", host: "signin.example.com" });
+    expect((await post(s, "/api/runs/input", { id, code: "PRACTICE-OK" })).status).toBe(200);
+    expect(await ended(s, id)).toBe(true);
+    expect(await view(s, id)).toMatchObject({ state: "ok", result: { ok: true, signedIn: true } });
   });
 
   it("practice: the e-mail flow waits for the player, then signs in", async () => {

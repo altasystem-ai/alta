@@ -205,7 +205,7 @@
  },
  {
   "id": "signin.flow",
-  "summary": "The tool does not offer this flow (`link-code`, `device-code`, `email-link`, `secret`, `tool-browser`)."
+  "summary": "The tool does not offer this flow (`link-code`, `page-code`, `device-code`, `email-link`, `secret`, `tool-browser`)."
  },
  {
   "id": "signin.hosts",

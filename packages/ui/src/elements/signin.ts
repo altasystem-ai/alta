@@ -206,6 +206,16 @@ export class AltaSignin extends AltaElement {
     const card = s?.run.plan?.card;
     const viaTerminal = s?.flow === "tool-browser" && card?.signin?.flow !== "tool-browser" && !!card?.ways?.includes("terminal");
     if (viaTerminal) ag.setAttribute("way", "terminal"); else ag.removeAttribute("way");
+    // Before anything runs, one sentence says what the person will do, by the kind of sign-in (the screen alone must
+    // be enough: where to go, what to bring back).
+    const flow = s?.flow;
+    if (flow && card?.signin) {
+      const who = (card.signin.label ? textOf(card.signin.label, this.langOf) : "") || card.signin.product;
+      const host = card.signin.hosts?.[0] ?? "";
+      const lead = this.node("ready-lead", "p", "lead");
+      this.text(lead, this.t(`signin.ready.${flow}`, { who, host, tool: card.signin.product }));
+      out.push(lead);
+    }
     if (s?.flow === "secret") {
       const f = this.custom("code-field", "alta-secret-field", "code-field") as unknown as SecretLike;
       f.setAttribute("label", this.t("signin.secret.label"));
@@ -244,7 +254,7 @@ export class AltaSignin extends AltaElement {
     this.attr(a, "href", l.url);
     a.target = "_blank"; a.rel = "noopener noreferrer";
     a.dataset.host = l.host;
-    this.data("variant", this.brief || (s.flow === "link-code" && s.wait === "link") ? "primary" : "quiet", a);
+    this.data("variant", this.brief || ((s.flow === "link-code" && s.wait === "link") || s.flow === "page-code") ? "primary" : "quiet", a);
     this.text(a, this.t("signin.link.open", { host: l.host }));
     const host = this.node("link-host", "span");
     this.text(host, this.t("signin.opensIn"));

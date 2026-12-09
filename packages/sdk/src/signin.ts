@@ -20,6 +20,7 @@ export interface SigninTemplate {
 
 export const SIGNIN_TEMPLATES: Readonly<Record<SigninFlow, SigninTemplate>> = {
   "link-code": { flow: "link-code", tool: "claude", summary: "Browser link + pasted code (Claude Code style).", player: "A button opens the sign-in page in their own browser; they paste the code it shows in the page." },
+  "page-code": { flow: "page-code", tool: "rmapi", summary: "The provider's page gives a one-time code (reMarkable style): the page is known before the run.", player: "A button opens the provider's page in their own browser; they paste the code it shows in the page." },
   "device-code": { flow: "device-code", tool: "gh", summary: "Device code shown to the player (GitHub CLI, Codex): link + short code, nothing to paste.", player: "A button opens the provider's page and a short code to type there; the step ticks by itself." },
   "email-link": { flow: "email-link", tool: "practice", summary: "Magic link: the tool sends an e-mail and waits; the player confirms in their own browser.", player: "A line says to open the e-mail (and the page, when the tool gives one); the step ticks by itself." },
   secret: { flow: "secret", tool: "gh", summary: "A password or token typed in the page, straight to the program's standard input.", player: "A password field in the card; the value goes to their own server, then to the program, and is erased." },
@@ -44,6 +45,7 @@ export function signinStep(flow: SigninFlow, toolId?: string, id = "sign-in") {
     title: L(`Sign in to ${t.label.en}`, `Connecte-toi à ${t.label.fr}`),
     hint: {
       "link-code": L("In your own browser: paste here the code the page gives you", "Dans ton propre navigateur : colle ici le code que la page te donne"),
+      "page-code": L("In your own browser: paste here the code the page gives you", "Dans ton propre navigateur : colle ici le code que la page te donne"),
       "device-code": L("In your own browser: type there the code shown here", "Dans ton propre navigateur : tape là-bas le code affiché ici"),
       "email-link": L("Confirm the e-mail in your own browser", "Confirme l'e-mail dans ton propre navigateur"),
       secret: L("Your token goes only to your own server, then to the program", "Ton jeton va seulement à ton propre serveur, puis au programme"),

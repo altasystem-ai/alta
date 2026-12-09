@@ -35,7 +35,7 @@ Sur l'élément, ou sur une partie (`partie: attribut`). Une liste de valeurs es
 
 | Attribut | Sur | Valeurs |
 |---|---|---|
-| `data-kind` | l'élément | `link-code`, `device-code`, `email-link`, `secret`, `tool-browser` |
+| `data-kind` | l'élément | `link-code`, `page-code`, `device-code`, `email-link`, `secret`, `tool-browser` |
 | `data-wait` | l'élément | `link`, `code`, `device`, `email`, `tool` |
 | `data-problem` | l'élément | `refused`, `incomplete`, `local`, `address`, `verification` |
 | `data-block` | l'élément | `screen`, `missing`, `first`, `card`, `off` |

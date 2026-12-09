@@ -8,7 +8,7 @@ outline: [2,3]
 
 <p class="generated-note">Generated from the exports of <a href="https://github.com/altasystem-ai/alta/blob/main/core/runs/signin.ts"><code>core/runs/signin.ts</code></a> · <code>npm run docs:gen</code></p>
 
-Sign-in with a program's own command line, as the standard declares it (docs/standards/runs-routes-checks.md, "Sign-in"). One executor, `signin.cli`, runs any tool of the closed table below in one of five shapes (`flow`); one check, `signin { tool }`, proves it. A quest pack only names a tool, a flow and the hosts its link may point at: the program, its arguments and the widest list of hosts are data written here, in code. A pack never adds a program, an argument or a host outside this table (AGENTS.md §1, closed lists). The five flows (the SDK's templates, `alta new signin --template <flow>`): link-code the program prints a sign-in link; the page shows it as a button that opens the player's own browser; the code the provider then shows is pasted in the page, and goes to the program's standard input as a secret (Claude Code: `claude auth login`). device-code the program prints a link and a short code; the page shows both; the player types the code on the provider's page; the program waits for the provider by itself (Codex `login --device-auth`, gh). email-link the program sends an e-mail (or shows a link) and waits; the player confirms in their own browser; the program, then the proof, see it. secret a password or a token typed in the page goes to the program's standard input (AGENTS.md §2). tool-browser the program's own flow in a Terminal window on the player's Mac (it opens that Mac's browser): local, with a screen only. Nothing here runs anything: the server (server/exec/signin-cli.mjs) reads this table, and the SDK checks packs against it. The functions at the end read a program's output (link, code, prompt, problem) and are pure.
+Sign-in with a program's own command line, as the standard declares it (docs/standards/runs-routes-checks.md, "Sign-in"). One executor, `signin.cli`, runs any tool of the closed table below in one of six shapes (`flow`); one check, `signin { tool }`, proves it. A quest pack only names a tool, a flow and the hosts its link may point at: the program, its arguments and the widest list of hosts are data written here, in code. A pack never adds a program, an argument or a host outside this table (AGENTS.md §1, closed lists). The six flows (the SDK's templates, `alta new signin --template <flow>`): link-code the program prints a sign-in link; the page shows it as a button that opens the player's own browser; the code the provider then shows is pasted in the page, and goes to the program's standard input as a secret (Claude Code: `claude auth login`). page-code a page of the provider, at a fixed address of the table, gives a one-time code; the page shows a button that opens it, and the code pasted in the page goes to the program's standard input as a secret (rmapi: my.remarkable.com/device/desktop/connect, then `rmapi ls /` reads the code). device-code the program prints a link and a short code; the page shows both; the player types the code on the provider's page; the program waits for the provider by itself (Codex `login --device-auth`, gh). email-link the program sends an e-mail (or shows a link) and waits; the player confirms in their own browser; the program, then the proof, see it. secret a password or a token typed in the page goes to the program's standard input (AGENTS.md §2). tool-browser the program's own flow in a Terminal window on the player's Mac (it opens that Mac's browser): local, with a screen only. Nothing here runs anything: the server (server/exec/signin-cli.mjs) reads this table, and the SDK checks packs against it. The functions at the end read a program's output (link, code, prompt, problem) and are pure.
 
 **Standards that cite this file**: [alta.chart/0.1: the Agent Chart](/reference/advanced/specs/alta-chart-0.1) · [Executors, run engine, routes, checks](/reference/advanced/specs/runs-routes-checks)
 
@@ -17,7 +17,7 @@ Sign-in with a program's own command line, as the standard declares it (docs/sta
 ### `SIGNIN_FLOWS` <Badge type="info" text="const" />
 
 ```ts
-const SIGNIN_FLOWS = ["link-code", "device-code", "email-link", "secret", "tool-browser"] as const
+const SIGNIN_FLOWS = ["link-code", "page-code", "device-code", "email-link", "secret", "tool-browser"] as const
 ```
 
 ### `SigninFlow` <Badge type="info" text="type" />
@@ -32,6 +32,14 @@ Flows whose program prints a link the page shows: each needs its hosts.
 
 ```ts
 const LINK_FLOWS: readonly SigninFlow[]
+```
+
+### `CODE_FLOWS` <Badge type="info" text="const" />
+
+Flows where the person pastes a code the provider's page shows.
+
+```ts
+const CODE_FLOWS: readonly SigninFlow[]
 ```
 
 ### `FLOW_NEEDS` <Badge type="info" text="const" />
@@ -54,6 +62,8 @@ interface SigninWay {
   hosts?: readonly string[];
   /** link flows: the paths its link may have (exact, or a prefix ending with "/"). */
   paths?: readonly string[];
+  /** page-code: the provider's page that gives the code (https, one of `hosts`, one of `paths`), known before the run. */
+  page?: string;
   /** device-code: the shape of the short code the player types on the provider's page (anchored). */
   code?: string;
   /** link-code: a piece of the line that asks for the code (the program waits on its standard input). */
@@ -80,8 +90,9 @@ interface SigninTool {
   product: string;
   /** The flows it offers. */
   ways: Partial<Record<SigninFlow, SigninWay>>;
-  /** The proof (check `signin { tool }`): read only, never a token, an e-mail or an account name. */
-  status: { argv: readonly string[]; read: "json-loggedIn" | "json-authenticated" | "exit-0" };
+  /** The proof (check `signin { tool }`): read only, never a token, an e-mail or an account name. `read: "file"`:
+   *  one of `files` (~ is the home folder) exists; nothing is run and the file is never read. */
+  status: { argv: readonly string[]; read: "json-loggedIn" | "json-authenticated" | "exit-0" | "file"; files?: readonly string[] };
   /** The package of `pkg.install` that installs it (the card's "Install it first"). */
   pkg?: string;
   /**
@@ -114,6 +125,10 @@ The closed table. Each row was read from the tool itself:
           by a QR code printed in the terminal, scanned from the phone's Linked devices screen, then syncs once.
           `wacli --read-only --json auth status` reads the local store only and prints
           {"success": true, "data": {"authenticated": &lt;bool&gt;, …}}, exit 0 either way (only `authenticated` is read).
+  rmapi   rmapi 0.0.35 (ddvk): without a pairing, `rmapi ls /` asks for the one-time code of
+          https://my.remarkable.com/device/desktop/connect (8 letters) and reads it on its standard input; with it,
+          it lists the tablet and keeps its token in ~/Library/Application Support/rmapi/rmapi.conf (macOS) or
+          ~/.config/rmapi/rmapi.conf. Without a pairing and without input it ends with an error (exit 2).
   practice  `alta-signin-practice`: every flow, for authors and tests; only in the test sandbox.
 
 ```ts

@@ -9,6 +9,8 @@
 //                 (POST /api/runs/input, engine `input`: a secret, never logged) and it goes to the program's
 //                 standard input, one line. A code it does not take (its own words, still waiting) asks again; a code
 //                 refused (it ends) fails with a reason; "Try again" starts a new link.
+//   page-code     the same, with the provider's page known before the run (the table's `page`): it is shown at once,
+//                 and the program asks the code it gave (rmapi).
 //   device-code   the same, with the short code the program prints shown beside the link; nothing to paste.
 //   email-link    the same, with no code: the player confirms in their own browser or e-mail.
 //   secret        the token typed in the card goes to the program's standard input (AGENTS.md §2).
@@ -55,6 +57,9 @@ function words(flow, t) {
     "link-code": t2(
       `${P} gives a sign-in link. The link shows here and opens in the browser; after the sign-in with the owner's own account, the page gives a code that is pasted here. The code goes from this page to the owner's own server, then straight to ${P}: never saved, never logged.`,
       `${P} donne un lien de connexion. Le lien s'affiche ici et s'ouvre dans le navigateur ; après la connexion avec le compte du propriétaire, la page donne un code qui se colle ici. Le code va de cette page au serveur du propriétaire, puis directement à ${P} : jamais gardé, jamais écrit dans un journal.`),
+    "page-code": t2(
+      `The page of ${L.en} opens in the browser; after the sign-in with the owner's own account, it shows a one-time code that is pasted here. The code goes from this page to the owner's own server, then straight to ${P}: never saved, never logged.`,
+      `La page de ${L.fr} s'ouvre dans le navigateur ; après la connexion avec le compte du propriétaire, elle donne un code à usage unique qui se colle ici. Le code va de cette page au serveur du propriétaire, puis directement à ${P} : jamais gardé, jamais écrit dans un journal.`),
     "device-code": t2(
       `${P} gives a sign-in link and a short code. Both show here: the link opens in the browser, where the sign-in to ${L.en} asks for the code. ${P} sees it by itself.`,
       `${P} donne un lien de connexion et un code court. Les deux s'affichent ici : le lien s'ouvre dans le navigateur, où la connexion à ${L.fr} demande le code. ${P} le voit tout seul.`),
@@ -152,7 +157,9 @@ function linkSession({ t, flow, way, hosts, path, ctx }) {
     let child;
     try { child = spawn(path, [...way.argv], { env: childEnv(env), stdio: ["pipe", "pipe", "pipe"] }); }
     catch { resolve({ ok: false, error: `Error: ${t.product} did not start` }); return; }
-    let text = "", url = null, code = null, phase = "starting", problem = null, said = null, settled = false, timedOut = false, offHost = false, sent = 0;
+    // page-code: the page is the table's, checked like a printed link; the code is asked from the start.
+    const page = flow === "page-code" ? S.findLink(way.page ?? "", hosts, way.paths ?? []) : null;
+    let text = "", url = page, code = null, phase = page ? "code" : "starting", problem = null, said = null, settled = false, timedOut = false, offHost = false, sent = 0;
     const errs = [];
     const push = () => ctx.live?.({
       flow, phase, label: t.label, product: t.product,
@@ -187,7 +194,7 @@ function linkSession({ t, flow, way, hosts, path, ctx }) {
     child.stdin.on("error", () => {});
     ctx.onInput?.(async buf => {
       try {
-        if (flow !== "link-code") return { ok: false, error: "this sign-in asks no code" };
+        if (!S.CODE_FLOWS.includes(flow)) return { ok: false, error: "this sign-in asks no code" };
         if (phase !== "code" && phase !== "link") return { ok: false, error: "not waiting for a code yet" };
         const line = Buffer.concat([buf, Buffer.from("\n")]);
         await new Promise(r => child.stdin.write(line, () => r()));

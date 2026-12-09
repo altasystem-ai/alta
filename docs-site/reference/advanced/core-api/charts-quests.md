@@ -46,8 +46,6 @@ function partTitle(p: ChartPart, args: Record<string, unknown>, undo = false): T
 
 ### `signinTitle` <Badge type="info" text="function" />
 
-A step title for a chart's own sign-in, from what its executor connects; its `why` goes under it.
-
 ```ts
 function signinTitle(use: string, args: Record<string, unknown>, id: string): T2
 ```
