@@ -17,7 +17,9 @@ import type { EntityKind, EntityState, WorldState } from "../worldmodel/types";
 import { checkSupport, onHost, supports, type Host, type OS, type Support } from "../platform/platform";
 import { missing as missingResources, shortText } from "../platform/resources";
 import type { Lang, Text } from "../steps/text";
-import { CORE_CHECKS, checkKey, type Check, type CheckResult } from "../steps/checks";
+import { RENDERER_CHECKS, checkKey, type Check, type CheckResult } from "../steps/checks";
+// The game's own check types (entity, world, mission, seen, item): registered with the protocol by importing this.
+import "../world/checks";
 import { checkStep, stepResources, type Step } from "../steps/step";
 import { isGeneratedStepId } from "../charts/plan-ids";
 
@@ -25,9 +27,10 @@ export type { ArgValue, Input, InputKind } from "../runs/inputs";
 export type { OS } from "../platform/platform";
 export { t, type Lang, type Text } from "../steps/text";
 export {
-  CHECK_TYPE_IDS, CORE_CHECKS, SEEN_KEY, PERMISSIONS, ACCOUNT_SCOPES, CHANNEL_STATES, BIN_NAME, INSTALL_PARTS, PART_INPUTS,
+  CHECK_TYPE_IDS, RENDERER_CHECKS, checkTypeIds, isCheckType, PERMISSIONS, ACCOUNT_SCOPES, CHANNEL_STATES, BIN_NAME, INSTALL_PARTS, PART_INPUTS,
   MINDS, SIGNIN_MINDS, EMBEDDINGS_PROVIDERS, EMBEDDINGS_MODELS, checkKey, checkProblems, type Check, type CheckResult, type Mind,
 } from "../steps/checks";
+export { SEEN_KEY, WORLD_CHECK_TYPES, WORLD_CHECK_TYPE_IDS, registerWorldChecks } from "../world/checks";
 export {
   HUMAN_REASONS, STEP_KINDS, CTA_MAX, LEAD_MAX, choicesFor, stepResources, command,
   type Choice, type HumanReason, type MissionSpec, type RunSpec, type Step,
@@ -300,7 +303,7 @@ function stepStatus(q: QuestDef, s: Step, ctx: Context, period?: string): StepVi
   const answer = (ctx.save.answers ?? {})[answerKey(q, s, period)];
   // A choice a chart generates (its consent, a need step, a value step: RFC 0003 §7) is proven by its check, which reads
   // the release: the answer is kept there, never in the save. Until it passes, the step is to answer (open).
-  if (s.kind === "choice" && s.check && !CORE_CHECKS.has(s.check.type)) {
+  if (s.kind === "choice" && s.check && !RENDERER_CHECKS.has(s.check.type)) {
     const r = ctx.checks[checkKey(s.check)];
     return { step: s, key, status: r?.status === "pass" ? "done" : "open", ...(r ? { check: r } : {}) };
   }
@@ -312,7 +315,7 @@ function stepStatus(q: QuestDef, s: Step, ctx: Context, period?: string): StepVi
   const check = s.check ?? (s.kind === "mission" ? { type: "mission" } : null);
   // An item check is the core's when the client knows the installed items, else the server's (checks/item.mjs, S1);
   // a host check is the core's when the host is described, else the server's (checks/host.mjs).
-  if (check && CORE_CHECKS.has(check.type) && !(check.type === "item" && !ctx.items) && !(check.type === "host" && !ctx.host)) {
+  if (check && RENDERER_CHECKS.has(check.type) && !(check.type === "item" && !ctx.items) && !(check.type === "host" && !ctx.host)) {
     // Resolved from the map, the missions or the game's registry: never declarable.
     const r = coreCheck(check, ctx, key);
     return { step: s, key, status: r?.status === "pass" ? "done" : r?.status === "fail" ? "failing" : "open", check: r };
@@ -714,7 +717,7 @@ export function allChecks(game: Game): Check[] {
   return [...seen.values()];
 }
 /** The checks the server runs (the others are resolved here; item and host are run by both). */
-export const serverChecks = (game: Game) => allChecks(game).filter(c => c.type === "item" || c.type === "host" || !CORE_CHECKS.has(c.type));
+export const serverChecks = (game: Game) => allChecks(game).filter(c => c.type === "item" || c.type === "host" || !RENDERER_CHECKS.has(c.type));
 
 
 export type { EntityKind };

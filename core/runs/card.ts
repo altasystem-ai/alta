@@ -1,8 +1,8 @@
 // The plan card an executor's `plan` returns (POST /api/runs/plan → `card`), as the page reads it, and the words of a
-// run's report lines. The server's executors (server/exec/*.mjs) build the card; the quest panel (client/quests/rail.ts,
-// <alta-plan-card>) draws it the same way for every executor. Nothing here runs anything.
+// run's report lines. The server's executors (server/exec/*.mjs) build the card; a renderer (<alta-plan-card>, an app's own
+// panel) draws it the same way for every executor. Nothing here runs anything.
 //
-// What the player sees first: the title, the short list of what gets installed or changed (`items`: a name and a few
+// What the owner sees first: the title, the short list of what gets installed or changed (`items`: a name and a few
 // words each), and two chips (`duration`, `size`). The long `body`, the exact `command`, `writes` and the undo are
 // folded under "Details". An executor without `items` falls back to its `writes`. What the run leaves as it is
 // (`kept`) is listed the same way, under its own heading. An executor that reports progress has `phases`: its
@@ -11,7 +11,7 @@
 /** A text of a card: one string (English, or a name the same in every language), or `{ en, fr }`. */
 export type CardText = string | { en: string; fr?: string; [lang: string]: string | undefined };
 
-/** One thing the run installs or changes, in the player's words: "Postgres" / "where the memory lives". */
+/** One thing the run installs or changes, in the owner's words: "Postgres" / "where the memory lives". */
 export interface CardItem {
   /** What it is: a program, a setting, a folder (one to four words). */
   name: CardText;
@@ -69,10 +69,10 @@ export interface PlanCard {
    *  under the action, outside "Details". */
   notice?: CardText;
   /** The verb on the button that agrees, one to three words ("Start clean"); else the executor's kind says it
-   *  (Install, Sign in…). A quest step's own `cta` comes first. */
+   *  (Install, Sign in…). A step's own `cta` comes first. */
   cta?: CardText;
   /** The one sentence a brief card says under the step's title; else the items still to install, or the title.
-   *  A quest step's own `lead` comes first. */
+   *  A step's own `lead` comes first. */
   lead?: CardText;
   /** It cannot run now, and why. */
   blocked?: CardText;
@@ -101,7 +101,7 @@ export interface PlanCard {
 }
 
 /**
- * What a sign-in run going shows the player (the run view's `live`, server/exec/signin-cli.mjs): its phase, the link
+ * What a sign-in run going shows the owner (the run view's `live`, server/exec/signin-cli.mjs): its phase, the link
  * (already checked by the server against the step's hosts), a device code to type on the provider's page, and the
  * key of a problem with a pasted code.
  */
@@ -223,11 +223,11 @@ export function failReasons(run: RunReport | null | undefined): { reasons: strin
 
 const uniq = (xs: string[]) => [...new Set(xs.filter(Boolean))];
 
-/** A program's line as the player reads it: capitalised, without a rule reference of the engine's ("(R-038 point 5)"). */
+/** A program's line as the owner reads it: capitalised, without a rule reference of the engine's ("(R-038 point 5)"). */
 const up = (s: string) => { s = s.replace(/\s*\(R-\d{3}[^)]*\)/g, ""); return s ? s[0].toUpperCase() + s.slice(1) : s; };
 
 /**
- * A known reason a program gives (in English), as the key of a sentence the page says in the player's language
+ * A known reason a program gives (in English), as the key of a sentence the page says in the owner's language
  * (`run.why.<key>` in content/copy/<lang>/runs.json) and its values. The raw words stay under "Details". Unknown
  * words give null: the page says them as they are in English, or a plain sentence in another language.
  */
@@ -259,7 +259,7 @@ export function knownReason(text: string): Reason | null {
 /**
  * What a run is doing, read from a line of its log while it runs: only a fallback, for a run that has not named a
  * phase of its card yet (`RunProgress`; the phase's title is what the page says first). A line of a run still going is
- * never said as a reason it stopped (knownReason is for failures only). The key of a phrase in the player's language
+ * never said as a reason it stopped (knownReason is for failures only). The key of a phrase in the owner's language
  * (`run.doing.<key>`, `run.doing.<key>.pct` when the program gave its own percentage), and that percentage. Unknown
  * lines give null.
  *   model     the local model downloading: the engine's "downloading qwen3:4b in the background", "waiting for … to

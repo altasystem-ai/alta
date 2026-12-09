@@ -1,6 +1,6 @@
 // The state document of a machine, alta.system/1 (RFC 0004 §2 and §4): what is seen, per installed chart and per
-// object, on two axes, sync (does what is seen match what is wanted?) and health (does it work?). The game, the
-// Company app and the command line read it; an interface never computes a state, it shows the document's.
+// object, on two axes, sync (does what is seen match what is wanted?) and health (does it work?). The apps (World,
+// Company) and the command line read it; an interface never computes a state, it shows the document's.
 // This module is the format, pure: the types, the one state shape, the table from the conditions of alta-chart §14
 // to health, the roll-up of a release, the object ids and `checkSystem`. No disk, no clock, no network: the server
 // builds the document (server/system/document.mjs) from the release records, the guard's readings and `observe`.
@@ -26,10 +26,10 @@ export type RepairPolicy = (typeof REPAIR_POLICIES)[number];
 export const DEFAULT_REPAIR_POLICY: RepairPolicy = "auto";
 
 /**
- * Where the guard tells the owner outside the game (alta-chart §13, "Telling"; RFC 0004 §5h), read from the owner's
+ * Where the guard tells the owner outside the apps (alta-chart §13, "Telling"; RFC 0004 §5h), read from the owner's
  * alert file (`~/.config/alta/alert.json`, what the engine's sender `pulse.py tell` reads): `ready` when the sender can
  * use it, with `provider` the id of the provider it goes with (an open list: `telegram`…); `none` when there is no alert
- * channel (nothing leaves the machine: the messages exist only in the game, Company and the journal); `unusable` when
+ * channel (nothing leaves the machine: the messages exist only in the apps and the journal); `unusable` when
  * the file is there but the sender would refuse it (not mode 600, unreadable, a token in it, a field missing), with
  * `provider` when the file names one. Never the destination, never where the token is kept. Its words: `alertWords`
  * (core/system/titles.ts).
@@ -75,7 +75,7 @@ export type RepairResult = (typeof REPAIR_RESULTS)[number];
 /** Words in English and French. */
 export type Text = { en: string; fr: string };
 
-/** The one state shape (RFC 0004 §2), for the game, the Company app and the command line. */
+/** The one state shape (RFC 0004 §2), for the apps and the command line. */
 export type State =
   | { type: "sync"; status: SyncStatus; reason?: Reason; message?: string; since: string }
   | { type: "health"; status: HealthStatus; reason?: Reason; message?: string; since: string };
@@ -140,7 +140,7 @@ export interface SystemDocument {
   /** The machine's name. */
   target: string;
   repair: RepairPolicy;
-  /** Where the guard tells the owner outside the game. */
+  /** Where the guard tells the owner outside the apps. */
   alert: Alert;
   releases: SystemRelease[];
   outside?: OutsideObject[];
@@ -427,7 +427,7 @@ export function systemProblems(doc: unknown): SystemProblem[] {
     if (!isObj(t)) { say("system.format", at, "an object"); return; }
     keys(t, KEYS.todo, at);
     if (typeof t.chart !== "string" || !CHART_ID.test(t.chart)) say("system.format", `${at}.chart`, "a chart id");
-    if (!isTodoStep(t.step)) say("system.todo-step", `${at}.step`, "a step of the chart's install quest: need-, value-, part-, signin-<id> or ready-<n>");
+    if (!isTodoStep(t.step)) say("system.todo-step", `${at}.step`, "a step of the chart's install plan: need-, value-, part-, signin-<id> or ready-<n>");
     else {
       const key = `${String(t.chart)}/${t.step}`;
       if (steps.has(key)) say("system.todo-step", `${at}.step`, `${key} is listed twice: one todo per chart and step`);

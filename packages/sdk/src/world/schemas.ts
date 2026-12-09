@@ -9,11 +9,18 @@ import { ENTITY_KINDS, AGENT_ROLES } from "../../../../core/worldmodel/types";
 import { SHOT_FX } from "../../../../core/cinematics/cinematics";
 import { GLYPH_SHAPES, GROUND_STYLES, PARTICLES, LINK_STYLES, FONTS } from "../../../../core/universe/pack";
 import { HOST_CONDS } from "../../../../core/platform/platform";
-import { arr, document, FROM_ID, nullable, num, obj, ref, STEP_DEFS, str, when, type Schema } from "../schemas";
+import { arr, document, FROM_ID, isType, nullable, num, obj, ref, stepDefs, str, when, type Schema } from "../schemas";
+import { SEEN_KEY, WORLD_CHECK_TYPE_IDS } from "../../../../core/world/checks";
 import { WORLD_EXTENSION_DEFS } from "./extension-schema";
 
+/** The steps of the game's files: the protocol's, with the game's check types (core/world/checks.ts). */
+const WORLD_STEP_DEFS = stepDefs({
+  types: WORLD_CHECK_TYPE_IDS,
+  when: [when(isType("seen"), { required: ["key"], properties: { key: str({ pattern: SEEN_KEY.source }) } })],
+});
+
 const QUEST_DEFS: Record<string, Schema> = {
-  ...STEP_DEFS,
+  ...WORLD_STEP_DEFS,
   quest: {
     ...obj({
       id: str(), uid: str({ minLength: 1 }), act: { type: "integer" }, giver: str(), main: { type: "boolean" },

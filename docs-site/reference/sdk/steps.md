@@ -81,6 +81,14 @@ function executorTable(): (ExecutorInfo & { does: string; params: ParamInfo[] })
 
 The executors as a table: each executor of the closed list, with what it does in one sentence and its arguments.
 
+### `registerCheckType` {#registerchecktype}
+
+```ts
+function registerCheckType(def: AppCheckType, info?: CheckTypeInfo): void
+```
+
+Registers an app's check type, in code: the step rules accept it, `answeredBy` says who answers it, and its `info` (optional) describes it in CHECK_TYPES. A protocol type, a type another app holds, or an app id that is not dotted (`example.app`) is refused. Nothing from a file adds a check type, and a chart's proof never uses one.
+
 ## See also
 
 - [SDK](/reference/sdk/)

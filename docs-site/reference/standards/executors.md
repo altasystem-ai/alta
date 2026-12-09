@@ -7,7 +7,7 @@ outline: [2,2]
 
 # Executors
 
-What a step can do on the player's machine: `run.do` names one of these, and nothing else. Each one is a fixed command the game knows; it shows a plan card and runs only after the player agrees, and only if the owner started the game with its capability.
+What a step can do on the owner's machine: `run.do` names one of these, and nothing else. Each one is a fixed command the engine knows; it shows a plan card and runs only after the owner agrees, and only if the owner started the server with its capability.
 
 
 ## At a glance
@@ -15,7 +15,6 @@ What a step can do on the player's machine: `run.do` names one of these, and not
 | Executor | What it does | Card | Runs on | Hosted |
 |---|---|---|---|---|
 | [`agent.message`](#agent-message) | Sends a message to one of the owner's agents (used by missions and the guide). | plan card | macos, linux | yes |
-| [`item.data`](#item-data) | Adds the data of a chart to the app that reads it; writes only that app's own folder. | plan card | macos, linux, windows | yes |
 | [`workflow.install`](#workflow-install) | Installs a workflow of the module index (`alta-step modules apply --with <id>`). | plan card | macos, linux | yes |
 | [`automation.enable`](#automation-enable) | Turns an automation on, through the runtime; undone by turning it off. | plan card | macos, linux | yes |
 | [`automation.disable`](#automation-disable) | Turns an automation off, through the runtime; undone by turning it on. | plan card | macos, linux | yes |
@@ -69,12 +68,6 @@ Sends a message to one of the owner's agents (used by missions and the guide).
 
 **Card** plan card · **Writes** yes · **Undo** – · **Capability** `ask` (`--allow-ask`) · **Runs on** macos, linux · hosted
 
-## `item.data` {#item-data}
-
-Adds the data of a chart to the app that reads it; writes only that app's own folder.
-
-**Card** plan card · **Writes** no · **Undo** – · **Capability** none · **Runs on** macos, linux, windows · hosted
-
 ## `workflow.install` {#workflow-install}
 
 Installs a workflow of the module index (`alta-step modules apply --with <id>`).
@@ -97,7 +90,7 @@ Turns an automation on, through the runtime; undone by turning it off.
 |---|---|---|---|
 | `key` | text | `^[a-z0-9][a-z0-9._-]{0,63}$` | yes |
 
-**Card** plan card · **Writes** yes · **Undo** by the game · **Capability** `install` (`--allow-install`) · **Runs on** macos, linux · hosted
+**Card** plan card · **Writes** yes · **Undo** by the engine · **Capability** `install` (`--allow-install`) · **Runs on** macos, linux · hosted
 
 ```json
 "run":  { "do": "automation.enable", "args": { "key": { "input": "key" }} }
@@ -111,7 +104,7 @@ Turns an automation off, through the runtime; undone by turning it on.
 |---|---|---|---|
 | `key` | text | `^[a-z0-9][a-z0-9._-]{0,63}$` | yes |
 
-**Card** plan card · **Writes** yes · **Undo** by the game · **Capability** `install` (`--allow-install`) · **Runs on** macos, linux · hosted
+**Card** plan card · **Writes** yes · **Undo** by the engine · **Capability** `install` (`--allow-install`) · **Runs on** macos, linux · hosted
 
 ```json
 "run":  { "do": "automation.disable", "args": { "key": { "input": "key" }} }
@@ -230,7 +223,7 @@ Gives the main agent its name, through the runtime; the old name comes back on u
 |---|---|---|---|
 | `name` | text | at most 40 characters, `^[\p{L}\p{N}][\p{L}\p{N} .'_-]{0,39}$` | yes |
 
-**Card** plan card · **Writes** yes · **Undo** by the game · **Capability** `setup` (`--allow-setup`) · **Runs on** macos, linux · hosted
+**Card** plan card · **Writes** yes · **Undo** by the engine · **Capability** `setup` (`--allow-setup`) · **Runs on** macos, linux · hosted
 
 ```json
 "run":  { "do": "agent.render-main", "args": { "name": { "input": "name" }} }
@@ -351,7 +344,7 @@ Signs the owner in with a tool's own command line (claude, codex, gh…), from t
 
 ### Sign-in tools {#signin-tools}
 
-A closed list, added in the game's code. The first flow is the default. `hosts` is a comma-separated subset of the tool's hosts, for a flow that shows a link (`link-code`, `device-code`, `email-link`). `practice` is a practice program for tests and examples, with no real account.
+A closed list, added in the engine's code. The first flow is the default. `hosts` is a comma-separated subset of the tool's hosts, for a flow that shows a link (`link-code`, `device-code`, `email-link`). `practice` is a practice program for tests and examples, with no real account.
 
 | Tool (`tool`) | Program | Flows (`flow`) | Hosts a link may point at (`hosts`) | Proof (`signin`) |
 |---|---|---|---|---|
@@ -387,7 +380,7 @@ Changes one setting of the runtime, from the closed list of its manifest; the ol
 | `path` | choice | `cron.catch_up_missed`, `display.language`, `talk.provider`, `talk.speechLocale`, `update.channel`, `update.checkOnStart` | yes |
 | `value` | text | at most 500 characters | yes |
 
-**Card** plan card · **Writes** yes · **Undo** by the game · **Capability** `setup` (`--allow-setup`) · **Runs on** macos, linux · hosted
+**Card** plan card · **Writes** yes · **Undo** by the engine · **Capability** `setup` (`--allow-setup`) · **Runs on** macos, linux · hosted
 
 ```json
 "run":  { "do": "runtime.config-set", "args": { "path": "cron.catch_up_missed", "value": { "input": "value" }} }
@@ -459,7 +452,7 @@ Sets the owner's alert channel (`~/.config/alta/alert.json`, mode 600) from the 
 |---|---|---|---|
 | `provider` | text | at most 32 characters, `^[a-z][a-z0-9-]{0,31}$` | yes |
 
-**Card** plan card · **Writes** yes · **Undo** by the game · **Capability** `setup` (`--allow-setup`) · **Runs on** macos, linux · hosted
+**Card** plan card · **Writes** yes · **Undo** by the engine · **Capability** `setup` (`--allow-setup`) · **Runs on** macos, linux · hosted
 
 ```json
 "run":  { "do": "alert.connect", "args": { "provider": { "input": "provider" }} }
@@ -473,7 +466,7 @@ Lets the runtime transcribe voice notes on this machine, with whisper-cli and th
 |---|---|---|---|
 | `provider` | choice | `local` | yes |
 
-**Card** plan card · **Writes** yes · **Undo** by the game · **Capability** `setup` (`--allow-setup`) · **Runs on** macos, linux · **Installs what is missing** local-transcription
+**Card** plan card · **Writes** yes · **Undo** by the engine · **Capability** `setup` (`--allow-setup`) · **Runs on** macos, linux · **Installs what is missing** local-transcription
 
 ```json
 "run":  { "do": "transcription.connect", "args": { "provider": "local" }}
@@ -518,7 +511,7 @@ Sets a preference of a tool of a closed list (`alta-prefs set`); undone by unset
 | `key` | text | `^[a-z][a-z0-9_-]{0,47}$` | yes |
 | `value` | text | at most 2000 characters | yes |
 
-**Card** plan card · **Writes** yes · **Undo** by the game · **Capability** `setup` (`--allow-setup`) · **Runs on** macos, linux · hosted
+**Card** plan card · **Writes** yes · **Undo** by the engine · **Capability** `setup` (`--allow-setup`) · **Runs on** macos, linux · hosted
 
 ```json
 "run":  { "do": "prefs.set", "args": { "tool": "briefing", "key": { "input": "key" }, "value": { "input": "value" }} }
@@ -608,7 +601,7 @@ Makes the agent's local voice (a preset, a description, or a recording of the ow
 | `preset` | text | `^[a-z0-9][a-z0-9._-]{0,63}$` | no |
 | `description` | text | at most 300 characters | no |
 
-**Card** plan card · **Writes** yes · **Undo** by the game · **Capability** `install` (`--allow-install`) · **Runs on** macos · **Needs** audio · **Installs what is missing** local-voice · **Progress** yes
+**Card** plan card · **Writes** yes · **Undo** by the engine · **Capability** `install` (`--allow-install`) · **Runs on** macos · **Needs** audio · **Installs what is missing** local-voice · **Progress** yes
 
 ```json
 "run":  { "do": "voice.make", "args": { "mode": "preset" }}

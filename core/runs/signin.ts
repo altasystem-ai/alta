@@ -1,22 +1,22 @@
 // Sign-in with a program's own command line, as the standard declares it (docs/standards/runs-routes-checks.md,
 // "Sign-in"). One executor, `signin.cli`, runs any tool of the closed table below in one of six shapes (`flow`); one
-// check, `signin { tool }`, proves it. A quest pack only names a tool, a flow and the hosts its link may point at:
+// check, `signin { tool }`, proves it. A step only names a tool, a flow and the hosts its link may point at:
 // the program, its arguments and the widest list of hosts are data written here, in code. A pack never adds a
 // program, an argument or a host outside this table (AGENTS.md §1, closed lists).
 //
 // The six flows (the SDK's sign-in templates, one per flow):
-//   link-code     the program prints a sign-in link; the page shows it as a button that opens the player's own
+//   link-code     the program prints a sign-in link; the page shows it as a button that opens the owner's own
 //                 browser; the code the provider then shows is pasted in the page, and goes to the program's standard
 //                 input as a secret (Claude Code: `claude auth login`).
 //   page-code     a page of the provider, at a fixed address of the table, gives a one-time code; the page shows a
 //                 button that opens it, and the code pasted in the page goes to the program's standard input as a
 //                 secret (rmapi: my.remarkable.com/device/desktop/connect, then `rmapi ls /` reads the code).
-//   device-code   the program prints a link and a short code; the page shows both; the player types the code on the
+//   device-code   the program prints a link and a short code; the page shows both; the owner types the code on the
 //                 provider's page; the program waits for the provider by itself (Codex `login --device-auth`, gh).
-//   email-link    the program sends an e-mail (or shows a link) and waits; the player confirms in their own browser;
+//   email-link    the program sends an e-mail (or shows a link) and waits; the owner confirms in their own browser;
 //                 the program, then the proof, see it.
 //   secret        a password or a token typed in the page goes to the program's standard input (AGENTS.md §2).
-//   tool-browser  the program's own flow in a Terminal window on the player's Mac (it opens that Mac's browser):
+//   tool-browser  the program's own flow in a Terminal window on the owner's Mac (it opens that Mac's browser):
 //                 local, with a screen only.
 //
 // Nothing here runs anything: the server (server/exec/signin-cli.mjs) reads this table, and the SDK checks packs
@@ -47,7 +47,7 @@ export interface SigninWay {
   paths?: readonly string[];
   /** page-code: the provider's page that gives the code (https, one of `hosts`, one of `paths`), known before the run. */
   page?: string;
-  /** device-code: the shape of the short code the player types on the provider's page (anchored). */
+  /** device-code: the shape of the short code the owner types on the provider's page (anchored). */
   code?: string;
   /** link-code: a piece of the line that asks for the code (the program waits on its standard input). */
   prompt?: string;
@@ -55,7 +55,7 @@ export interface SigninWay {
   noBrowser?: readonly string[];
   /** Lines the program writes about a pasted code it did not take, while it still waits: key → a piece of the line. */
   problems?: Readonly<Record<string, string>>;
-  /** Minutes before the game stops waiting (the provider's link or code expires). */
+  /** Minutes before the engine stops waiting (the provider's link or code expires). */
   minutes: number;
 }
 
@@ -63,9 +63,9 @@ export interface SigninTool {
   id: string;
   /** The program's name (found by the server in its PATH). */
   program: string;
-  /** What the player signs in to ("Claude", "GitHub"). */
+  /** What the owner signs in to ("Claude", "GitHub"). */
   label: T2;
-  /** The program, as the player knows it ("Claude Code", "GitHub CLI"). */
+  /** The program, as the owner knows it ("Claude Code", "GitHub CLI"). */
   product: string;
   /** The flows it offers. */
   ways: Partial<Record<SigninFlow, SigninWay>>;
@@ -230,7 +230,7 @@ export const plainText = (s: string) => String(s).replace(ESC, "");
 /**
  * The first link of `text` (escapes already removed) that is allowed: https, no user or port, a host of `hosts`, a
  * path of `paths` (exact, or under a prefix ending with "/"), 4096 characters at most, only URL characters.
- * Anything else is never shown to the player.
+ * Anything else is never shown to the owner.
  */
 export function findLink(text: string, hosts: readonly string[], paths: readonly string[] = []): string | null {
   for (const m of plainText(text).matchAll(/https:\/\/[A-Za-z0-9\-._~:/?#[\]@!$&'()*+,;=%]+/g)) {

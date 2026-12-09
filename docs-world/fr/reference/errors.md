@@ -216,6 +216,28 @@ A personal quest gives too much experience.
 
 **Réparer :** Lower `reward.xp`.
 
+## Les types de vérification du jeu {#standard-checks}
+
+Standard : [Les types de vérification du jeu](/fr/reference/standards/checks)
+
+### `check.entity` {#check-entity}
+
+An entity check is malformed.
+
+**Réparer :** Give the entity id in `check.id` and the states it accepts.
+
+### `check.world` {#check-world}
+
+A world check names an unknown kind of entity.
+
+**Réparer :** Use an entity kind of the world model in `check.kind`.
+
+### `check.seen` {#check-seen}
+
+A `seen` check must name a scene key.
+
+**Réparer :** Write `"key": "trailer"`, or a key such as `"intro:core.wake"`.
+
 ## Missions {#standard-mission}
 
 Standard : [Missions](/fr/reference/standards/mission)

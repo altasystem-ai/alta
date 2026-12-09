@@ -42,6 +42,12 @@ export const WORLD_RULES: readonly RuleInfo[] = [
     ["quest.from-order", "The `from` quests of a chart play in the chart's order: one of them requires no other (it carries the consent), and a quest whose steps come after another's requires it.", "Add the other quest to `requires`, or move the id to the quest that comes first."],
     ["quest.personal-xp", "A personal quest gives too much experience.", "Lower `reward.xp`."],
   ]),
+  // The game's check types (core/world/checks.ts), in the steps of its files.
+  ...rows("checks", [
+    ["check.entity", "An entity check is malformed.", "Give the entity id in `check.id` and the states it accepts."],
+    ["check.world", "A world check names an unknown kind of entity.", "Use an entity kind of the world model in `check.kind`."],
+    ["check.seen", "A `seen` check must name a scene key.", "Write `\"key\": \"trailer\"`, or a key such as `\"intro:core.wake\"`."],
+  ]),
   ...rows("mission", [
     ["mission.agent", "The mission is sent to an agent that does not exist.", "Use daemon, architect, operator, reviewer or guardian."],
     ["mission.text", "The mission's instructions are empty or too long.", "Write instructions between 1 and 4000 characters."],

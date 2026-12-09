@@ -7,7 +7,7 @@ type: "reference"
 
 <p class="generated-note">Generated from <a href="https://github.com/altasystem-ai/alta/blob/main/docs/standards/alta-universe-0.1.md"><code>docs/standards/alta-universe-0.1.md</code></a> · <code>npm run docs:gen</code></p>
 
-Code: [`core/universe/pack.ts`](https://docs.altasystem.ai/reference/advanced/core-api/universe-pack) (and [`core/universe/contract.ts`](https://docs.altasystem.ai/reference/advanced/core-api/universe-contract) for the `Universe` the game plays). Tests:
+Code: [`core/universe/pack.ts`](/reference/core-api/universe-pack) (and [`core/universe/contract.ts`](/reference/core-api/universe-contract) for the `Universe` the game plays). Tests:
 [`tests/contracts.test.ts`](https://github.com/altasystem-ai/alta/blob/main/tests/contracts.test.ts), [`tests/universes.test.ts`](https://github.com/altasystem-ai/alta/blob/main/tests/universes.test.ts), [`tests/purity.test.ts`](https://github.com/altasystem-ai/alta/blob/main/tests/purity.test.ts).
 
 Status: **alpha**. This format can still change before its 1.0; a change follows the versioning rules of the project and is announced in the changelog.

@@ -7,7 +7,7 @@ outline: [2,2]
 
 # Exécuteurs
 
-Ce qu'une étape peut faire sur la machine du joueur : `run.do` nomme l'un d'eux, et rien d'autre. Chacun est une commande fixe que le jeu connaît ; il montre une carte de plan et ne tourne qu'après l'accord du joueur, et seulement si le propriétaire a lancé le jeu avec sa capacité.
+Ce qu'une étape peut faire sur la machine du propriétaire : `run.do` nomme l'un d'eux, et rien d'autre. Chacun est une commande fixe que le moteur connaît ; il montre une carte de plan et ne tourne qu'après l'accord du propriétaire, et seulement si le propriétaire a lancé le serveur avec sa capacité.
 
 <p class="alta-lang-note">Les descriptions sont en anglais, comme les messages de la CLI.</p>
 
@@ -16,7 +16,6 @@ Ce qu'une étape peut faire sur la machine du joueur : `run.do` nomme l'un d'eux
 | Exécuteur | Ce qu'il fait | Carte | Systèmes | Hébergé |
 |---|---|---|---|---|
 | [`agent.message`](#agent-message) | Sends a message to one of the owner's agents (used by missions and the guide). | carte de plan | macos, linux | oui |
-| [`item.data`](#item-data) | Adds the data of a chart to the app that reads it; writes only that app's own folder. | carte de plan | macos, linux, windows | oui |
 | [`workflow.install`](#workflow-install) | Installs a workflow of the module index (`alta-step modules apply --with <id>`). | carte de plan | macos, linux | oui |
 | [`automation.enable`](#automation-enable) | Turns an automation on, through the runtime; undone by turning it off. | carte de plan | macos, linux | oui |
 | [`automation.disable`](#automation-disable) | Turns an automation off, through the runtime; undone by turning it on. | carte de plan | macos, linux | oui |
@@ -70,12 +69,6 @@ Sends a message to one of the owner's agents (used by missions and the guide).
 
 **Carte** carte de plan · **Écrit** oui · **Annuler** – · **Capacité** `ask` (`--allow-ask`) · **Systèmes** macos, linux · hébergé
 
-## `item.data` {#item-data}
-
-Adds the data of a chart to the app that reads it; writes only that app's own folder.
-
-**Carte** carte de plan · **Écrit** non · **Annuler** – · **Capacité** aucune · **Systèmes** macos, linux, windows · hébergé
-
 ## `workflow.install` {#workflow-install}
 
 Installs a workflow of the module index (`alta-step modules apply --with <id>`).
@@ -98,7 +91,7 @@ Turns an automation on, through the runtime; undone by turning it off.
 |---|---|---|---|
 | `key` | text | `^[a-z0-9][a-z0-9._-]{0,63}$` | oui |
 
-**Carte** carte de plan · **Écrit** oui · **Annuler** par le jeu · **Capacité** `install` (`--allow-install`) · **Systèmes** macos, linux · hébergé
+**Carte** carte de plan · **Écrit** oui · **Annuler** par le moteur · **Capacité** `install` (`--allow-install`) · **Systèmes** macos, linux · hébergé
 
 ```json
 "run":  { "do": "automation.enable", "args": { "key": { "input": "key" }} }
@@ -112,7 +105,7 @@ Turns an automation off, through the runtime; undone by turning it on.
 |---|---|---|---|
 | `key` | text | `^[a-z0-9][a-z0-9._-]{0,63}$` | oui |
 
-**Carte** carte de plan · **Écrit** oui · **Annuler** par le jeu · **Capacité** `install` (`--allow-install`) · **Systèmes** macos, linux · hébergé
+**Carte** carte de plan · **Écrit** oui · **Annuler** par le moteur · **Capacité** `install` (`--allow-install`) · **Systèmes** macos, linux · hébergé
 
 ```json
 "run":  { "do": "automation.disable", "args": { "key": { "input": "key" }} }
@@ -231,7 +224,7 @@ Gives the main agent its name, through the runtime; the old name comes back on u
 |---|---|---|---|
 | `name` | text | at most 40 characters, `^[\p{L}\p{N}][\p{L}\p{N} .'_-]{0,39}$` | oui |
 
-**Carte** carte de plan · **Écrit** oui · **Annuler** par le jeu · **Capacité** `setup` (`--allow-setup`) · **Systèmes** macos, linux · hébergé
+**Carte** carte de plan · **Écrit** oui · **Annuler** par le moteur · **Capacité** `setup` (`--allow-setup`) · **Systèmes** macos, linux · hébergé
 
 ```json
 "run":  { "do": "agent.render-main", "args": { "name": { "input": "name" }} }
@@ -352,7 +345,7 @@ Signs the owner in with a tool's own command line (claude, codex, gh…), from t
 
 ### Les outils de connexion {#signin-tools}
 
-Une liste fermée, ajoutée dans le code du jeu. Le premier parcours est celui par défaut. `hosts` est un sous-ensemble des hôtes de l'outil, séparés par des virgules, pour un parcours qui montre un lien (`link-code`, `device-code`, `email-link`). `practice` est un programme d'entraînement des tests et des exemples, sans compte réel.
+Une liste fermée, ajoutée dans le code du moteur. Le premier parcours est celui par défaut. `hosts` est un sous-ensemble des hôtes de l'outil, séparés par des virgules, pour un parcours qui montre un lien (`link-code`, `device-code`, `email-link`). `practice` est un programme d'entraînement des tests et des exemples, sans compte réel.
 
 | Outil (`tool`) | Programme | Parcours (`flow`) | Hôtes permis pour le lien (`hosts`) | Preuve (`signin`) |
 |---|---|---|---|---|
@@ -388,7 +381,7 @@ Changes one setting of the runtime, from the closed list of its manifest; the ol
 | `path` | choice | `cron.catch_up_missed`, `display.language`, `talk.provider`, `talk.speechLocale`, `update.channel`, `update.checkOnStart` | oui |
 | `value` | text | at most 500 characters | oui |
 
-**Carte** carte de plan · **Écrit** oui · **Annuler** par le jeu · **Capacité** `setup` (`--allow-setup`) · **Systèmes** macos, linux · hébergé
+**Carte** carte de plan · **Écrit** oui · **Annuler** par le moteur · **Capacité** `setup` (`--allow-setup`) · **Systèmes** macos, linux · hébergé
 
 ```json
 "run":  { "do": "runtime.config-set", "args": { "path": "cron.catch_up_missed", "value": { "input": "value" }} }
@@ -460,7 +453,7 @@ Sets the owner's alert channel (`~/.config/alta/alert.json`, mode 600) from the 
 |---|---|---|---|
 | `provider` | text | at most 32 characters, `^[a-z][a-z0-9-]{0,31}$` | oui |
 
-**Carte** carte de plan · **Écrit** oui · **Annuler** par le jeu · **Capacité** `setup` (`--allow-setup`) · **Systèmes** macos, linux · hébergé
+**Carte** carte de plan · **Écrit** oui · **Annuler** par le moteur · **Capacité** `setup` (`--allow-setup`) · **Systèmes** macos, linux · hébergé
 
 ```json
 "run":  { "do": "alert.connect", "args": { "provider": { "input": "provider" }} }
@@ -474,7 +467,7 @@ Lets the runtime transcribe voice notes on this machine, with whisper-cli and th
 |---|---|---|---|
 | `provider` | choice | `local` | oui |
 
-**Carte** carte de plan · **Écrit** oui · **Annuler** par le jeu · **Capacité** `setup` (`--allow-setup`) · **Systèmes** macos, linux · **Installe ce qui manque** local-transcription
+**Carte** carte de plan · **Écrit** oui · **Annuler** par le moteur · **Capacité** `setup` (`--allow-setup`) · **Systèmes** macos, linux · **Installe ce qui manque** local-transcription
 
 ```json
 "run":  { "do": "transcription.connect", "args": { "provider": "local" }}
@@ -519,7 +512,7 @@ Sets a preference of a tool of a closed list (`alta-prefs set`); undone by unset
 | `key` | text | `^[a-z][a-z0-9_-]{0,47}$` | oui |
 | `value` | text | at most 2000 characters | oui |
 
-**Carte** carte de plan · **Écrit** oui · **Annuler** par le jeu · **Capacité** `setup` (`--allow-setup`) · **Systèmes** macos, linux · hébergé
+**Carte** carte de plan · **Écrit** oui · **Annuler** par le moteur · **Capacité** `setup` (`--allow-setup`) · **Systèmes** macos, linux · hébergé
 
 ```json
 "run":  { "do": "prefs.set", "args": { "tool": "briefing", "key": { "input": "key" }, "value": { "input": "value" }} }
@@ -609,7 +602,7 @@ Makes the agent's local voice (a preset, a description, or a recording of the ow
 | `preset` | text | `^[a-z0-9][a-z0-9._-]{0,63}$` | non |
 | `description` | text | at most 300 characters | non |
 
-**Carte** carte de plan · **Écrit** oui · **Annuler** par le jeu · **Capacité** `install` (`--allow-install`) · **Systèmes** macos · **Besoins** audio · **Installe ce qui manque** local-voice · **Progression** oui
+**Carte** carte de plan · **Écrit** oui · **Annuler** par le moteur · **Capacité** `install` (`--allow-install`) · **Systèmes** macos · **Besoins** audio · **Installe ce qui manque** local-voice · **Progression** oui
 
 ```json
 "run":  { "do": "voice.make", "args": { "mode": "preset" }}

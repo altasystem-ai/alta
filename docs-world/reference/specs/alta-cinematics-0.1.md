@@ -7,7 +7,7 @@ type: "reference"
 
 <p class="generated-note">Generated from <a href="https://github.com/altasystem-ai/alta/blob/main/docs/standards/alta-cinematics-0.1.md"><code>docs/standards/alta-cinematics-0.1.md</code></a> · <code>npm run docs:gen</code></p>
 
-Code: [`core/cinematics/cinematics.ts`](https://docs.altasystem.ai/reference/advanced/core-api/cinematics-cinematics). Tests: [`tests/contracts.test.ts`](https://github.com/altasystem-ai/alta/blob/main/tests/contracts.test.ts). Files: `universes/<id>/cinematics.json`,
+Code: [`core/cinematics/cinematics.ts`](/reference/core-api/cinematics-cinematics). Tests: [`tests/contracts.test.ts`](https://github.com/altasystem-ai/alta/blob/main/tests/contracts.test.ts). Files: `universes/<id>/cinematics.json`,
 fallback [`content/cinematics.json`](https://github.com/altasystem-ai/alta/blob/main/content/cinematics.json) (both loaded by [`client/app/universes.ts`](https://github.com/altasystem-ai/alta/blob/main/client/app/universes.ts); absent files are fine). A chart carries the
 scene played once it is installed in its World extension (`extensions["alta.world"].scene`,
 [alta-world-extension-0.1](alta-world-extension-0.1)).

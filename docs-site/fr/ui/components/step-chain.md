@@ -1,13 +1,13 @@
 ---
 title: "alta-step-chain"
 type: "reference"
-description: "Les étapes d'une quête dans l'ordre : celle à faire ouverte, celles faites repliées, celles à venir visibles mais fermées. La ligne de l'étape est celle du guide, avec son nom et son avatar ; `line=\"plain\"` la dit en simple phrase."
+description: "Les étapes d'une liste dans l'ordre (un plan d'installation, un guide) : celle à faire ouverte, celles faites repliées, celles à venir visibles mais fermées. La ligne de l'étape est celle du guide, avec son nom et son avatar ; `line=\"plain\"` la dit en simple phrase."
 ---
 
 
 # `<alta-step-chain>`
 
-Les étapes d'une quête dans l'ordre : celle à faire ouverte, celles faites repliées, celles à venir visibles mais fermées. La ligne de l'étape est celle du guide, avec son nom et son avatar ; `line="plain"` la dit en simple phrase.
+Les étapes d'une liste dans l'ordre (un plan d'installation, un guide) : celle à faire ouverte, celles faites repliées, celles à venir visibles mais fermées. La ligne de l'étape est celle du guide, avec son nom et son avatar ; `line="plain"` la dit en simple phrase.
 
 [Tous les composants](/fr/ui/components/)
 

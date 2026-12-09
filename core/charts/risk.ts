@@ -74,7 +74,7 @@ export function riskOf(chart: Chart | Loose, tables: RiskTables = {}, bindings?:
   const allowed = (a: (typeof agents)[number]) => (Array.isArray(a?.permissions?.tools?.allow) ? a.permissions.tools.allow : []);
   const reasons: RiskReason[] = [];
   const say = (rule: RiskRuleId, en: string, fr: string) => reasons.push({ rule, level: RISK_RULES.find(r => r.id === rule)!.level, en, fr });
-  // A need's provider and a generated service are named as the player knows them (Claude, Telegram), never by an id.
+  // A need's provider and a generated service are named as the owner knows them (Claude, Telegram), never by an id.
   const providerName = (p: Provider) => p.service?.name ?? p.id;
   const serviceName = (s: { id?: unknown; need?: unknown; name?: unknown }) => (s.need !== undefined && typeof s.name === "string" ? s.name : String(s.id));
   const list = (xs: string[]) => [...new Set(xs)].join(", ");

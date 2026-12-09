@@ -1,16 +1,20 @@
 // Checks, the proofs of a step or a chart, and the closed list of their types. Here: the fields each type takes
 // (`checkProblems`, rule `check.*`), the result the server returns for one, and the stable key a check is run once by.
 // A check is read-only: it never runs anything and its result never carries a value read from the machine.
+//
+// The protocol's own types are CHECK_TYPE_IDS. An app adds the types only it can answer (what its renderer holds) with
+// `registerCheckType`, in code, at its composition points (RFC 0008): never from a file, so the list stays closed to
+// downloads. A type that neither the protocol nor a registered app knows is refused (rule `check.type`); when an entry
+// announced that an app of its package adds it (`announceCheckTypes`), the message names that entry.
 
-import { ENTITY_KINDS } from "../platform/entities";
 import { SIGNIN_TOOL_IDS } from "../runs/signin";
 import { isRange } from "../charts/semver";
 import { ALERT_PROVIDERS } from "../charts/needs";
+import { EXTENSION_ID } from "../charts/extensions";
 
 export interface Check { type: string; [k: string]: unknown }
 // 0.1 types: config, file, answer, skill, automation, service, script, identity, module.
-// 0.2 types: entity {id, state[]}, world {kind, state[], min?, max?}, mission {}, item {id}, task {id}, bin,
-// signin {tool} (or {mind}), model {mind}, seen {key}.
+// 0.2 types: task {id}, bin, signin {tool} (or {mind}), model {mind}.
 // 0.3 types: bin {name}, permission {name}, channel {id, state?}, account {service, scope?}, backup {maxAgeHours?,
 // restoreTested?}, host {mode}, part {id} (a part of the Alta install is applied), fresh {} (the fresh start's marker:
 // a previous install was set aside, or the install's clean-start note; engine/STEPS.md §7).
@@ -47,12 +51,13 @@ export const EMBEDDINGS_MODELS: Readonly<Partial<Record<(typeof EMBEDDINGS_PROVI
 /** Minds signed in through their own command line tool (`signin` check, `llm.signin` executor). */
 export const SIGNIN_MINDS: readonly Mind[] = ["claude", "codex"];
 /**
- * Every check type a step may name: the core's own (answer, entity, world, mission, seen, item, host) and the server's
- * table (server/checks/index.mjs, tested equal), plus `probe` (the system's measures) and `script` (bridged to
- * another type). An unknown type would never be proven: `checkGame` refuses it (rule `check.type`).
+ * The protocol's check types: those the renderer answers from what it holds (answer, host) and the server's table
+ * (server/checks/index.mjs, tested equal), plus `probe` (the system's measures) and `script` (bridged to another type).
+ * An app's own types are added by `registerCheckType` (`checkTypeIds()` lists both). An unknown type would never be
+ * proven: `checkProblems` refuses it (rule `check.type`).
  */
 export const CHECK_TYPE_IDS = [
-  "answer", "entity", "world", "mission", "seen", "item", "host",
+  "answer", "host",
   "identity", "module", "automation", "config", "file", "skill", "service", "task", "signin", "model",
   "bin", "permission", "channel", "account", "backup", "part", "fresh", "probe", "script",
   // Agent Charts (docs/standards/alta-chart-0.1.md §19): an agent is in the runtime's list; a chart is installed; a
@@ -62,25 +67,104 @@ export const CHECK_TYPE_IDS = [
   "transcription",
   // The owner's alert channel is set, to a provider (alta-chart §13, "Telling").
   "alert",
-  // Every check of a list passes (one list, never nested): declared by an author, and what the game builds for the step
-  // of a chart's part (its first proof and those that name a need).
+  // Every check of a list passes (one list, never nested): declared by an author, and what the install plan builds for
+  // the step of a chart's part (its first proof and those that name a need).
   "all",
   // The embeddings model the memory indexes with is on this machine (server/checks/embeddings.mjs).
   "embeddings",
 ] as const;
 
-/** A scene key of `seen`: "trailer" (the trailer of any world), or a key the game saves ("intro:core.wake"). */
-export const SEEN_KEY = /^(trailer|[a-z]{1,16}:[a-z0-9.\-_]{1,80})$/;
-
 /** Result of one check, as the server returns it. Never carries a value read from the machine. */
 export interface CheckResult {
   status: "pass" | "fail" | "unverifiable"; detail: string;
-  /** Why it fails, as a word the game can say to the player in their language ("not-installed": the program is missing). */
+  /** Why it fails, as a word a renderer can say to the owner in their language ("not-installed": the program is missing). */
   reason?: "not-installed";
 }
 
-/** Checks resolved by the core from what the client holds; the server never runs them. */
-export const CORE_CHECKS = new Set(["answer", "entity", "world", "mission", "item", "seen", "host"]);
+/**
+ * Who answers a check: the renderer, from what it already holds (the owner's answers, the host it was given); the
+ * owner's server, by reading the machine; or the renderer when it holds what the check reads, else the server.
+ */
+export type CheckAnsweredBy = "renderer" | "server" | "renderer-or-server";
+
+/**
+ * A check type an app adds (RFC 0008): what only that app can answer, such as what its renderer holds. Registered in
+ * code by the app's composition points (`registerCheckType`), never by a file. An app's check is never a chart's proof:
+ * a proof reads the machine (core/charts/chart.ts).
+ */
+export interface AppCheckType {
+  type: string;
+  /** The app's id, dotted lower-case words (an extension id, core/charts/extensions.ts): `acme.notes`. */
+  app: string;
+  /** The module that registers it, named when a check of this type is met where it is not registered. */
+  entry: string;
+  answeredBy: CheckAnsweredBy;
+  /** The problems of the fields of one check of this type, each written `<at>: <type> check …` (rule `check.<type>`). */
+  problems?(at: string, c: Check): string[];
+  /** The variants of its sentence (core/system/titles.ts, `system.check.<type>[.<variant>]`): "" alone by default. */
+  sentences?: readonly string[];
+  /** The variant of a check's sentence, from the optional fields it has. */
+  variant?(c: Check): string;
+  /** Words for a field its sentence names when the check leaves it out (`{ min: "1" }`). */
+  defaults?: Readonly<Record<string, string>>;
+}
+
+/** Checks resolved by the renderer from what it holds, the protocol's and the registered apps' (an app adds to it); the
+ *  server never runs those answered by the renderer alone. */
+export const RENDERER_CHECKS = new Set<string>(["answer", "host"]);
+
+const APP_TYPES = new Map<string, AppCheckType>();
+const ANNOUNCED = new Map<string, { app: string; entry: string }>();
+const TYPE_ID = /^[a-z][a-z0-9-]{1,31}$/;
+const isProtocolType = (t: string) => (CHECK_TYPE_IDS as readonly string[]).includes(t);
+
+/** Registers an app's check type (its composition points do: the server, the CLI, the SDK). A second registration of
+ *  the same type by the same app replaces it; a protocol type, or one another app registered, is refused. */
+export function registerCheckType(def: AppCheckType): void {
+  if (!TYPE_ID.test(def.type)) throw new Error(`${def.type} is not a check type id (${TYPE_ID})`);
+  if (isProtocolType(def.type)) throw new Error(`${def.type} is a check type of the protocol`);
+  if (!EXTENSION_ID.test(def.app)) throw new Error(`${def.app} is not an app id (${EXTENSION_ID})`);
+  const had = APP_TYPES.get(def.type);
+  if (had && had.app !== def.app) throw new Error(`${def.type} is registered by ${had.app}`);
+  APP_TYPES.set(def.type, def);
+  if (def.answeredBy === "server") RENDERER_CHECKS.delete(def.type);
+  else RENDERER_CHECKS.add(def.type);
+}
+/** Removes a registered check type (tests). */
+export function unregisterCheckType(type: string): void {
+  if (!APP_TYPES.delete(type)) return;
+  RENDERER_CHECKS.delete(type);
+}
+/** The check types the apps registered here. */
+export const registeredCheckTypes = (): readonly AppCheckType[] => [...APP_TYPES.values()];
+/** The registered app check type of that name, or undefined (a protocol type, or unknown here). */
+export const appCheckType = (type: string): AppCheckType | undefined => APP_TYPES.get(type);
+/** Every check type known here: the protocol's, then the registered apps'. */
+export const checkTypeIds = (): string[] => [...CHECK_TYPE_IDS, ...APP_TYPES.keys()];
+/** Who answers a check type known here (the protocol's: `answer` the renderer, `host` either, the others the server). */
+export function answeredBy(type: string): CheckAnsweredBy | undefined {
+  if (type === "answer") return "renderer";
+  if (type === "host") return "renderer-or-server";
+  if (isProtocolType(type)) return "server";
+  return APP_TYPES.get(type)?.answeredBy;
+}
+/** Whether a check type is known here (the protocol's, or a registered app's). */
+export const isCheckType = (type: string): boolean => isProtocolType(type) || APP_TYPES.has(type);
+
+/**
+ * Says which entry registers an app's check types, before (or without) importing it: a package that ships the app
+ * announces them, so that a check of such a type met where the app is not registered is refused with the entry to
+ * import. Announcing changes nothing else: the type stays unknown until the app registers it.
+ */
+export function announceCheckTypes(app: string, entry: string, types: readonly string[]): void {
+  for (const t of types) if (!isProtocolType(t)) ANNOUNCED.set(t, { app, entry });
+}
+
+/** Why a check type is refused here: unknown, or an app's that is not registered (and the entry that registers it). */
+function unknownType(type: string): string {
+  const a = ANNOUNCED.get(type);
+  return a ? `unknown check type ${type}: a check type of the app ${a.app}, not registered here (import ${a.entry} to register it)` : `unknown check type ${type}`;
+}
 
 /** A stable key for a check: the same check in two steps is run once. */
 export function checkKey(c: Check): string {
@@ -88,15 +172,16 @@ export function checkKey(c: Check): string {
 }
 
 /**
- * Problems of one check against the closed list of check types and the fields each type takes (rule `check.*`).
- * Used by quest steps and by the proofs of a chart (core/charts/chart.ts).
+ * Problems of one check against the closed list of check types (the protocol's and the registered apps') and the
+ * fields each type takes (rule `check.*`). Used by any file that holds steps and by the proofs of a chart
+ * (core/charts/chart.ts).
  */
 export function checkProblems(at: string, c: Check): string[] {
   const p: string[] = [];
   if (!c || typeof c !== "object") return [`${at}: a check needs a type`];
-  if ((typeof c.type !== "string" || !(CHECK_TYPE_IDS as readonly string[]).includes(c.type))) p.push(`${at}: ${typeof c.type === "string" ? `unknown check type ${c.type}` : "a check needs a type"}`);
-  if (c.type === "entity" && (typeof c.id !== "string" || !Array.isArray(c.state))) p.push(`${at}: entity check needs id and state[]`);
-  if (c.type === "world" && !(ENTITY_KINDS as readonly string[]).includes(String(c.kind))) p.push(`${at}: world check needs a known kind`);
+  if (typeof c.type !== "string" || !isCheckType(c.type)) p.push(`${at}: ${typeof c.type === "string" ? unknownType(c.type) : "a check needs a type"}`);
+  const app = typeof c.type === "string" ? APP_TYPES.get(c.type) : undefined;
+  if (app?.problems) p.push(...app.problems(at, c));
   if (c.type === "signin") {
     const byTool = c.tool !== undefined, byMind = c.mind !== undefined;
     if (byTool === byMind || (byTool && !SIGNIN_TOOL_IDS.includes(String(c.tool))) || (byMind && !(SIGNIN_MINDS as readonly unknown[]).includes(c.mind))) {
@@ -104,7 +189,6 @@ export function checkProblems(at: string, c: Check): string[] {
     }
   }
   if (c.type === "model" && !(MINDS as readonly unknown[]).includes(c.mind)) p.push(`${at}: model check needs mind ${MINDS.join(", ")}`);
-  if (c.type === "seen" && !SEEN_KEY.test(String(c.key ?? ""))) p.push(`${at}: seen check needs a scene key`);
   if (c.type === "bin" && !BIN_NAME.test(String(c.name ?? ""))) p.push(`${at}: bin check needs a program name`);
   if (c.type === "permission" && !(PERMISSIONS as readonly unknown[]).includes(c.name)) p.push(`${at}: permission check needs name ${PERMISSIONS.join(", ")}`);
   if (c.type === "channel" && (!CHANNEL_ID.test(String(c.id ?? "")) || (c.state !== undefined && !(CHANNEL_STATES as readonly unknown[]).includes(c.state)))) p.push(`${at}: channel check needs an id and a state of ${CHANNEL_STATES.join(", ")}`);
@@ -141,7 +225,7 @@ export function checkProblems(at: string, c: Check): string[] {
     else of.forEach((k, i) => {
       const t = (k as Check | null)?.type;
       if (t === "all") p.push(`${at}: all check holds no all in of (of[${i}]): list its checks in the one list`);
-      else if (CORE_CHECKS.has(String(t))) p.push(`${at}: all check holds checks the server reads, not ${String(t)} (of[${i}])`);
+      else if (RENDERER_CHECKS.has(String(t))) p.push(`${at}: all check holds checks the server reads, not ${String(t)} (of[${i}])`);
       else p.push(...checkProblems(`${at}.of[${i}]`, k as Check));
     });
   }

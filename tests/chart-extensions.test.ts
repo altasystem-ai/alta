@@ -113,7 +113,7 @@ describe("the kind content", () => {
     expect(errorRules(content())).toEqual([]);
     expect(errorRules(content({ extensions: undefined }))).toContain("chart.kind");
     expect(errorRules(content({ capabilities: ["setup"] }))).toContain("chart.data-only");
-    expect(errorRules(content({ parts: [{ id: "x", do: "item.data", proof: [] }] }))).toContain("chart.data-only");
+    expect(errorRules(content({ parts: [{ id: "x", do: "channel.reconnect", proof: [] }] }))).toContain("chart.data-only");
     expect(errorRules(content({ agents: agent().agents }))).toContain("chart.data-only");
     expect(errorRules(content({ package: { type: "npm", name: "x" } }))).toContain("chart.data-only");
     expect(errorRules(content({ locality: "local" }))).toContain("chart.locality");

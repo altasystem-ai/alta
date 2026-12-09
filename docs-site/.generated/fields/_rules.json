@@ -115,22 +115,8 @@
   "id": "check.type",
   "standard": "steps",
   "space": "protocol",
-  "summary": "The check names a type the engine does not know, so the step could never be proven.",
+  "summary": "The check names a type neither the protocol nor a registered app knows, so the step could never be proven. A check type an app adds is known only where that app registered it.",
   "anchor": "check-type"
- },
- {
-  "id": "check.entity",
-  "standard": "steps",
-  "space": "protocol",
-  "summary": "An entity check is malformed.",
-  "anchor": "check-entity"
- },
- {
-  "id": "check.world",
-  "standard": "steps",
-  "space": "protocol",
-  "summary": "A world check names an unknown kind of entity.",
-  "anchor": "check-world"
  },
  {
   "id": "check.signin",
@@ -180,13 +166,6 @@
   "space": "protocol",
   "summary": "A `model` check must name the mind the runtime should think with.",
   "anchor": "check-model"
- },
- {
-  "id": "check.seen",
-  "standard": "steps",
-  "space": "protocol",
-  "summary": "A `seen` check must name a scene key.",
-  "anchor": "check-seen"
  },
  {
   "id": "step.manual-reason",
@@ -2189,6 +2168,27 @@
   "space": "world",
   "summary": "A personal quest gives too much experience.",
   "anchor": "quest-personal-xp"
+ },
+ {
+  "id": "check.entity",
+  "standard": "checks",
+  "space": "world",
+  "summary": "An entity check is malformed.",
+  "anchor": "check-entity"
+ },
+ {
+  "id": "check.world",
+  "standard": "checks",
+  "space": "world",
+  "summary": "A world check names an unknown kind of entity.",
+  "anchor": "check-world"
+ },
+ {
+  "id": "check.seen",
+  "standard": "checks",
+  "space": "world",
+  "summary": "A `seen` check must name a scene key.",
+  "anchor": "check-seen"
  },
  {
   "id": "mission.agent",

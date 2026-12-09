@@ -77,6 +77,10 @@ const QUEST_RULES: Rule[] = [
   // alta.game/0.3: inputs, references, human, provenBy.
   [/^([^\s/:]+)\/([^\s:]+): (inputs|human|provenBy|cta|lead|a reference in run\.args) needs alta\.game\/0\.3/, (m, c) => ({ field: join(stepPath(c, m[1], m[2]), m[3].startsWith("a ref") ? "run.args" : m[3]), rule: "game.v3-field" })],
   // Steps: the protocol's rules, the step found in its quest.
+  // The game's check types (core/world/checks.ts), before the protocol's steps.
+  [/^([^\s/:]+)\/([^\s:]+): entity check/, (m, c) => ({ field: join(stepPath(c, m[1], m[2]), "check"), rule: "check.entity" })],
+  [/^([^\s/:]+)\/([^\s:]+): world check/, (m, c) => ({ field: join(stepPath(c, m[1], m[2]), "check.kind"), rule: "check.world" })],
+  [/^([^\s/:]+)\/([^\s:]+): seen check/, (m, c) => ({ field: join(stepPath(c, m[1], m[2]), "check.key"), rule: "check.seen" })],
   ...STEP_RULES,
   // Quests: "<uid>: …".
   [/^(\S+): uid must start with the branch id/, (m, c) => ({ field: join(subjectPath(c, m[1]), "uid"), rule: "quest.uid-prefix" })],

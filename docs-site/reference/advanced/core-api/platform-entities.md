@@ -10,7 +10,7 @@ outline: [2,3]
 
 What a machine has, by kind, and the roles of its agents: the words the system map (alta.map/1), a chart's agents (`role`) and the `world` check name them with. Neutral: no app's own word lives here; each app that draws the map decides how a kind looks and what it is called (core/worldmodel/ reads these as the world model's own).
 
-**Standards that cite this file**: [The extension `alta.world` of a chart, 0.1: `extensions["alta.world"]`](/world/reference/specs/alta-world-extension-0.1)
+**Standards that cite this file**: No standard page cites this file yet.
 
 ## Exports
 

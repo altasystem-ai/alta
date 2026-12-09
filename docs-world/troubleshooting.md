@@ -393,7 +393,7 @@ Rule <ErrorRef id="step.manual-reason" />. Say why only the player can do it, or
 FAIL my-pack/quests.json (quests)
      error: quests[0].steps[0].human: In 0.3 a manual step says why only the owner can do it, so "I did it" never stays on a step the machine could do. [step.manual-reason]
        in: step read of core.my-pack.welcome
-       detail: a manual step says why only the player can do it (human)
+       detail: a manual step says why only the owner can do it (human)
        fix: Add "human": speak, approve, device, external, judge or before; or give the step a run and a check.
        docs: https://docs.altasystem.ai/reference/errors#step-manual-reason
 1 checked, 1 error, 0 warnings
@@ -454,7 +454,7 @@ Rule <ErrorRef id="step.proven-by" />. The hint lists the steps of this quest th
 FAIL my-pack/quests.json (quests)
      error: quests[0].steps[0].provenBy: provenBy names a step that is not in this list of steps, makes a loop, ends on a step without a proof, or sits on a step that has its own check. [step.proven-by]
        in: step read of core.my-pack.welcome
-       detail: provenBy nmae is not a step of this quest
+       detail: provenBy nmae is not a step of this list
        hint: steps beside it with a proof: name
        fix: Name a step of the same list that has a check (or a mission), and remove the step's own check.
        docs: https://docs.altasystem.ai/reference/errors#step-proven-by
@@ -619,11 +619,11 @@ Rule <ErrorRef id="check.type" />. Without a known type, the step could never be
 
 ```text [Output]
 FAIL my-pack/quests.json (quests)
-     error: quests[0].steps[2].check.type: The check names a type the engine does not know, so the step could never be proven. [check.type]
+     error: quests[0].steps[2].check.type: The check names a type neither the protocol nor a registered app knows, so the step could never be proven. A check type an app adds is known only where that app registered it. [check.type]
        in: step name of core.my-pack.welcome
        detail: unknown check type process
        hint: the check types: https://docs.altasystem.ai/reference/standards/checks
-       fix: Use a check type of the closed list, e.g. "check": { "type": "bin", "name": "codex" }.
+       fix: Use a check type of the closed list, e.g. "check": { "type": "bin", "name": "codex" }; for an app's check type, import the entry the message names before checking (or check the file with that app's own command).
        docs: https://docs.altasystem.ai/reference/errors#check-type
 1 checked, 1 error, 0 warnings
 ```

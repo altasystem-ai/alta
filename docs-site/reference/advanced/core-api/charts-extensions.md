@@ -10,7 +10,7 @@ outline: [2,3]
 
 Extensions (alta-chart §3a, RFC 0007): the data a chart carries for an app, under that app's id. The protocol checks only the envelope (the id, a JSON object, its size, the folder of its files) and never reads what is inside: an app says what its extension holds on its own page and checks it with a validator it registers here, in code. An extension is data: nothing in it is run, and it never widens what the chart does on the machine (no executor, need, part, sign-in or online service is read from it; the risk and the locality are computed without it). A reader that does not know an extension leaves it out and says so; an install never fails because of one.
 
-**Standards that cite this file**: [alta.chart/0.1: the Agent Chart](/reference/advanced/specs/alta-chart-0.1) · [The extension `alta.world` of a chart, 0.1: `extensions["alta.world"]`](/world/reference/specs/alta-world-extension-0.1)
+**Standards that cite this file**: [alta.chart/0.1: the Agent Chart](/reference/advanced/specs/alta-chart-0.1)
 
 ## Exports
 

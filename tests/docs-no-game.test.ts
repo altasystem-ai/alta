@@ -9,12 +9,10 @@
 // joueur, joueuse, quête, univers, cinématique. No line is exempt: the way to the World space is the product
 // switcher of the top bar, whose labels come from SPACES (docs-site/scripts/sites.mjs) and are in no page.
 //
-// The debt: docs-no-game.debt.json lists the files that still hold such words, with their count. A file not listed
-// must hold none; a listed file fails if its count goes up, and also once it reaches zero while still listed (remove
-// it), so the list can only shrink. Lower a count in the list when a change removes words.
+// There is no list of exceptions: a word that belongs to an app goes to that app's space.
 //
 // The mirror rule: the Alta Company space (docs-company/) holds no game word either, with no debt.
-import { existsSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 // @ts-ignore: plain ESM scripts
@@ -23,7 +21,6 @@ import { walk } from "../docs-site/scripts/lib.mjs";
 import { FILES as EXPORTED, README as EXPORT_README } from "../scripts/export-agent-charts.mjs";
 
 const ROOT = join(__dirname, "..");
-const DEBT_FILE = join(__dirname, "docs-no-game.debt.json");
 
 /** The banned words, each with its plural (and the French feminine). */
 export const WORDS = [
@@ -58,26 +55,10 @@ export function hits(text: string): string[] {
 
 describe("the Alta OS docs say nothing of the game", () => {
   const files = watched();
-  const counts = Object.fromEntries(Object.entries(files).map(([p, t]) => [p, hits(t).length]).filter(([, n]) => (n as number) > 0)) as Record<string, number>;
-  const debt: Record<string, number> = JSON.parse(readFileSync(DEBT_FILE, "utf8"));
 
-  it("a file outside the debt list holds no game word", () => {
-    const fresh = Object.entries(counts).filter(([p]) => !(p in debt)).map(([p, n]) => `${p}: ${n} (${[...new Set(hits(files[p]))].slice(0, 5).join(", ")})`);
-    expect(fresh).toEqual([]);
-  });
-
-  it("a listed file never holds more game words than its debt", () => {
-    const up = Object.entries(debt).filter(([p, n]) => (counts[p] ?? 0) > n).map(([p, n]) => `${p}: ${counts[p]} > ${n}`);
-    expect(up).toEqual([]);
-  });
-
-  it("the list only shrinks: a listed file with no game word left, or gone, leaves the list", () => {
-    const done = Object.keys(debt).filter(p => !counts[p]).map(p => `${p}: ${existsSync(join(ROOT, p)) || p.startsWith("(export)") ? "no game word left, remove it from docs-no-game.debt.json" : "file gone, remove it from docs-no-game.debt.json"}`);
-    expect(done).toEqual([]);
-    const total = Object.values(debt).reduce((a, b) => a + b, 0);
-    const now = Object.values(counts).reduce((a, b) => a + b, 0);
-    // One line for the run's output (vitest keeps console output of a passing test to itself).
-    process.stdout.write(`docs-no-game: ${now} game words left in ${Object.keys(counts).length} files (debt list: ${total} in ${Object.keys(debt).length})\n`);
+  it("no watched file holds a game word", () => {
+    const found = Object.entries(files).map(([p, t]) => [p, hits(t)] as const).filter(([, h]) => h.length).map(([p, h]) => `${p}: ${h.length} (${[...new Set(h)].slice(0, 5).join(", ")})`);
+    expect(found).toEqual([]);
   });
 
   it("watches the pages, the README and the exported standard", () => {

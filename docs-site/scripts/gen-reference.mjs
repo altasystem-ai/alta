@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 // The reference pages of the docs sites, generated from docs/standards/*.md and the exports of core/**: the
-// specifications and the core API of the Alta OS docs, and the specifications of the game's formats (WORLD_SPECS),
-// which go to the World docs (docs-world/reference/specs/).
+// specifications and the core API of the global space (the protocol's and the engine's files), and in the World space
+// the specifications of the game's formats (WORLD_SPECS, docs-world/reference/specs/) and the core API of the apps
+// layer's files (docs-world/reference/core-api/). A file's layer is read from scripts/layers.mjs, the same map
+// tests/layers.test.ts checks.
 // The output is committed: tests/docs-site.test.ts regenerates it in memory and fails on any difference, so a lot
 // that changes a standard or a core type runs `npm run docs:gen` in the same commit.
 // Usage: node docs-site/scripts/gen-reference.mjs [--check]
@@ -10,10 +12,11 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import ts from "typescript";
 import { firstHeading, front, linkPaths, read, relinkMd, ROOT, SITE, SPEC, walk, WORLD_SITE } from "./lib.mjs";
-import { specHref, WORLD_SPECS } from "./sites.mjs";
+import { layerOf } from "../../scripts/layers.mjs";
+import { DOCS_URL, specHref, WORLD_SPECS } from "./sites.mjs";
 
 const NOTE = {
-  en: { std: "Generated from", api: "Generated from the exports of", cites: "Standards that cite this file", none: "No standard page cites this file yet.", exports: "Exports", api_index: "Core API", api_lead: "Every exported type, constant and function of `core/**`, with its comment. The code is the reference.", files: "Files" },
+  en: { std: "Generated from", api: "Generated from the exports of", cites: "Standards that cite this file", none: "No standard page cites this file yet.", exports: "Exports", api_index: "Core API", api_lead: "Every exported type, constant and function of the protocol's and the engine's files of `core/`, with its comment. The code is the reference.", world_lead: "Every exported type, constant and function of Alta World's files of `core/` (quests, the onboarding guide, cinematics, universes, missions, the world model, the layout, World's extension of a chart and its check types), with its comment. The code is the reference. The protocol's and the engine's files are in the [core API of the global space](DOCS/reference/advanced/core-api/).", files: "Files" },
   fr: { std: "Généré depuis", api: "Généré depuis les exports de", cites: "Standards qui citent ce fichier", none: "Aucune page de standard ne cite encore ce fichier.", exports: "Exports", api_index: "API du cœur", api_lead: "Chaque type, constante et fonction exportés de `core/**`, avec son commentaire. Le code fait foi.", files: "Fichiers", lang: "Les standards sont écrits en anglais, comme le code qu'ils décrivent." },
 };
 const REPO_EDIT = "https://github.com/altasystem-ai/alta/blob/main/";
@@ -94,15 +97,15 @@ function headerOf(text) {
 const apiSlug = p => p.replace(/^core\//, "").replace(/\.ts$/, "").replace(/\//g, "-");
 const fence = (lang, s) => { const f = s.includes("```") ? "````" : "```"; return `${f}${lang}\n${s}\n${f}`; };
 
-function apiPage(path, text, cites, lang, prefix) {
+function apiPage(path, text, cites, lang, prefix, site = "docs") {
   const t = NOTE[lang];
   const header = headerOf(text);
   const items = exportsOf(path, text);
   const parts = [front({ title: path, type: "reference", outline: [2, 3] }), `# \`${path}\`\n`];
   parts.push(`<p class="generated-note">${t.api} <a href="${REPO_EDIT}${path}"><code>${path}</code></a> · <code>npm run docs:gen</code></p>\n`);
   if (lang === "fr") parts.push(`::: info\n${t.lang}\n:::\n`);
-  if (header) parts.push(linkPaths(escapeProse(header), { prefix }) + "\n");
-  parts.push(`**${t.cites}**${lang === "fr" ? " :" : ":"} ` + (cites.length ? cites.map(c => `[${c.title}](${specHref(c.slug, "docs")})`).join(" · ") : t.none) + "\n");
+  if (header) parts.push(linkPaths(escapeProse(header), { prefix, site }) + "\n");
+  parts.push(`**${t.cites}**${lang === "fr" ? " :" : ":"} ` + (cites.length ? cites.map(c => `[${c.title}](${specHref(c.slug, site)})`).join(" · ") : t.none) + "\n");
   parts.push(`## ${t.exports}\n`);
   for (const it of items) {
     parts.push(`### ${it.kind === "re-export" ? "export …" : `\`${it.name}\``} <Badge type="info" text="${it.kind}" />\n`);
@@ -138,6 +141,28 @@ const SPECS = "reference/advanced/specs";
 const API = "reference/advanced/core-api";
 /** In the World docs. */
 const WORLD_SPECS_DIR = "reference/specs";
+const WORLD_API = "reference/core-api";
+/** The files of core/, and whether each is documented in the World space (the apps layer). */
+const coreFiles = root => walk(join(root, "core"), f => f.endsWith(".ts")).map(f => `core/${f}`);
+const isApps = p => layerOf(p) === "apps";
+
+/** The core API of some files: a page each, and their index. */
+function apiPages(root, files, std, dir, site, lead) {
+  const out = {};
+  const api = [];
+  for (const p of files) {
+    const text = read(p, root);
+    // A page of the global space names the standards of its own space only: a World specification that cites a
+    // protocol file is the app's business, listed from the World side.
+    const cites = std.filter(s => s.slug && s.md.includes(p) && (site === "world" || !WORLD_SPECS.includes(s.slug))).map(s => ({ slug: s.slug, title: s.title }));
+    out[`${dir}/${apiSlug(p)}.md`] = apiPage(p, text, cites, "en", "", site);
+    api.push({ p, header: headerOf(text), n: exportsOf(p, text).length });
+  }
+  const t = NOTE.en;
+  out[`${dir}/index.md`] = front({ title: t.api_index, type: "reference" }) + `# ${t.api_index}\n\n${lead}\n\n| ${t.files} | ${t.exports} | |\n|---|---|---|\n` +
+    api.map(a => `| [\`${a.p}\`](./${apiSlug(a.p)}) | ${a.n} | ${escapeProse(a.header.split(/(?<=[.:])\s/)[0] ?? "").replace(/\|/g, "\\|")} |`).join("\n") + "\n";
+  return out;
+}
 
 /** The specification files of docs/standards/ (README.md is the index), with their slug, text and title. */
 function standards(root) {
@@ -146,10 +171,26 @@ function standards(root) {
     .map(s => ({ ...s, title: firstHeading(s.md) || s.file }));
 }
 
-/** The pages of the World docs: the specifications of the game's formats, path relative to docs-world/ -> content. */
+/** A row of the standards' index (docs/standards/README.md) that names a specification of the World space. */
+const worldRow = l => { const m = /^\| \[([\w.-]+)\]\(\1\.md\)/.exec(l); return !!m && WORLD_SPECS.includes(m[1]); };
+/** The standards' index without its World rows (global space), or its head and World rows only (World space). */
+function splitIndex(md, world) {
+  const lines = md.split("\n");
+  const firstRow = lines.findIndex(l => l.startsWith("| ["));
+  if (!world) return lines.filter(l => !worldRow(l)).join("\n");
+  const head = lines.slice(0, firstRow).filter(l => !/^#/.test(l));
+  return ["# Specifications of Alta World", "", "The formats of the game, generated from `docs/standards/`. The index of every other specification is in the [global space](DOCS/reference/advanced/specs/).".replace("DOCS", DOCS_URL), "", ...head.slice(head.findIndex(l => l.startsWith("|"))), ...lines.filter(worldRow), ""].join("\n");
+}
+
+/** The pages of the World docs: the specifications of the game's formats and the core API of the apps layer's files,
+ *  path relative to docs-world/ -> content. */
 export function generateWorld(root = ROOT) {
   const out = {};
-  for (const s of standards(root).filter(s => WORLD_SPECS.includes(s.slug))) out[`${WORLD_SPECS_DIR}/${s.slug}.md`] = standardPage(s.file, s.md, "en", "", "world");
+  const std = standards(root);
+  for (const s of std.filter(s => WORLD_SPECS.includes(s.slug))) out[`${WORLD_SPECS_DIR}/${s.slug}.md`] = standardPage(s.file, s.md, "en", "", "world");
+  const readme = std.find(s => s.file === "README.md");
+  if (readme) out[`${WORLD_SPECS_DIR}/index.md`] = standardPage(readme.file, splitIndex(readme.md, true), "en", "", "world");
+  Object.assign(out, apiPages(root, coreFiles(root).filter(isApps), std, WORLD_API, "world", NOTE.en.world_lead.replace("DOCS", DOCS_URL)));
   return out;
 }
 
@@ -157,26 +198,16 @@ export function generateWorld(root = ROOT) {
  *  Advanced section, English only: the specifications (docs/standards/*.md) and the core API (core/**). */
 export function generate(root = ROOT) {
   const out = {};
-  const coreFiles = walk(join(root, "core"), f => f.endsWith(".ts")).map(f => `core/${f}`);
   const std = standards(root);
-  for (const s of std.filter(s => !WORLD_SPECS.includes(s.slug))) out[`${SPECS}/${s.slug || "index"}.md`] = standardPage(s.file, s.md, "en", "");
-  const api = [];
-  for (const p of coreFiles) {
-    const text = read(p, root);
-    const cites = std.filter(s => s.slug && s.md.includes(p)).map(s => ({ slug: s.slug, title: s.title }));
-    out[`${API}/${apiSlug(p)}.md`] = apiPage(p, text, cites, "en", "");
-    api.push({ p, header: headerOf(text), n: exportsOf(p, text).length });
-  }
-  const t = NOTE.en;
-  out[`${API}/index.md`] = front({ title: t.api_index, type: "reference" }) + `# ${t.api_index}\n\n${t.api_lead}\n\n| ${t.files} | ${t.exports} | |\n|---|---|---|\n` +
-    api.map(a => `| [\`${a.p}\`](./${apiSlug(a.p)}) | ${a.n} | ${escapeProse(a.header.split(/(?<=[.:])\s/)[0] ?? "").replace(/\|/g, "\\|")} |`).join("\n") + "\n";
+  for (const s of std.filter(s => !WORLD_SPECS.includes(s.slug))) out[`${SPECS}/${s.slug || "index"}.md`] = standardPage(s.file, s.slug ? s.md : splitIndex(s.md, false), "en", "");
+  Object.assign(out, apiPages(root, coreFiles(root).filter(p => !isApps(p)), std, API, "docs", NOTE.en.api_lead));
   return out;
 }
 
 /** Each site's generated folders, and their pages. */
 export const OUTPUTS = [
   { site: SITE, dirs: [SPECS, API], generate },
-  { site: WORLD_SITE, dirs: [WORLD_SPECS_DIR], generate: generateWorld },
+  { site: WORLD_SITE, dirs: [WORLD_SPECS_DIR, WORLD_API], generate: generateWorld },
 ];
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {

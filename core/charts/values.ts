@@ -14,7 +14,7 @@ export type ValueKind = (typeof VALUE_KINDS)[number];
 export const VALUE_ID = /^[a-z][a-z0-9-]{0,31}$/;
 /** Keys of the engine's answers file a value may be prefilled from (`from: "answers.<key>"`). */
 export const ANSWER_KEYS = ["slug", "language", "timezone", "display_name", "channel", "embeddings", "default_model"] as const;
-/** Keys of the owner profile (`from: "owner.<key>"`): `mind` and `channel` are the player's default provider of each need kind. */
+/** Keys of the owner profile (`from: "owner.<key>"`): `mind` and `channel` are the owner's default provider of each need kind. */
 export const OWNER_KEYS = ["slug", "display_name", "language", "timezone", "mind", "channel"] as const;
 
 export interface Value {
@@ -41,7 +41,7 @@ const REF = /^\$([a-z][a-z0-9-]{0,31})$/;
 export const refOf = (v: unknown): string | undefined => (typeof v === "string" ? REF.exec(v)?.[1] : undefined);
 export const isRef = (v: unknown) => refOf(v) !== undefined;
 
-/** The value as the input of a step (so a default is checked by the same rules as a player's answer). */
+/** The value as the input of a step (so a default is checked by the same rules as an owner's answer). */
 export function valueInput(id: string, v: Value): PlainInput {
   return { id, kind: v.kind, label: v.label, ...(v.hint ? { hint: v.hint } : {}), ...(v.required === false ? { required: false } : {}),
     ...(v.min !== undefined ? { min: v.min } : {}), ...(v.max !== undefined ? { max: v.max } : {}), ...(v.pattern ? { pattern: v.pattern } : {}),

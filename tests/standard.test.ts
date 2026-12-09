@@ -109,11 +109,11 @@ describe("alta.game/0.3: the validator", () => {
   const refused: [string, any[], RegExp][] = [
     ["a secret input with saves", [{ ...telegram, inputs: [{ id: "token", kind: "secret", label: L3("T"), saves: "answers.t.token" }] }], /a secret has no saves/],
     ["a secret input with a default or a prefill", [{ ...telegram, inputs: [{ id: "token", kind: "secret", label: L3("T"), default: "x", from: "answers.a" }] }], /a secret has no default, from/],
-    ["a manual step without its reason", [{ id: "m", kind: "manual", title: L3("m") }], /a manual step says why only the player can do it/],
+    ["a manual step without its reason", [{ id: "m", kind: "manual", title: L3("m") }], /a manual step says why only the owner can do it/],
     ["an unknown reason", [{ id: "m", kind: "manual", human: "lazy", title: L3("m") }], /human must be one of/],
     ["provenBy in a loop", [{ id: "a", kind: "manual", human: "judge", title: L3("a"), provenBy: "b" }, { id: "b", kind: "manual", human: "judge", title: L3("b"), provenBy: "a" }], /makes a loop/],
     ["provenBy towards a step without proof", [{ id: "a", kind: "manual", human: "judge", title: L3("a"), provenBy: "b" }, { id: "b", kind: "manual", human: "judge", title: L3("b") }], /has no proof of its own/],
-    ["provenBy towards an unknown step", [{ id: "a", kind: "manual", human: "judge", title: L3("a"), provenBy: "zz" }], /zz is not a step of this quest/],
+    ["provenBy towards an unknown step", [{ id: "a", kind: "manual", human: "judge", title: L3("a"), provenBy: "zz" }], /zz is not a step of this list/],
     ["provenBy on a step with its own check", [{ ...google, provenBy: "x" }, { id: "x", kind: "check", title: L3("x"), check: { type: "bin", name: "x" } }], /without a check of its own/],
     ["a manual step running an executor that writes (a plan card)", [{ id: "m", kind: "manual", human: "external", title: L3("m"), run: { do: "channel.pair-approve", args: { channel: "telegram", code: "AB" } } }], /only runs a helper that changes nothing/],
     ["a secret input into a plain argument", [{ ...google, inputs: [{ id: "email", kind: "secret", label: L3("e") }] }], /a secret input only feeds an argument the executor declares secret/],

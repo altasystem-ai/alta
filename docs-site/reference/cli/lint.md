@@ -44,7 +44,6 @@ alta lint [path…] [--repo] [--json] [--strict]
 | `--repo` | *flag* |  | Lint all the content of the Alta OS repository. |
 | `--json` | *flag* |  | Print the report as JSON (alta.check/1). |
 | `--strict` | *flag* |  | Treat warnings as errors. |
-| `--game` | *string* | *Default: the repository's game* | The game file to check quest packs against. |
 
 </div>
 

@@ -31,7 +31,7 @@ export const FIELD_DESCRIPTIONS: Record<string, string> = {
   "step.arch": "The processors the step is shown on (`arm64`, `x64`). Absent: all.",
   "step.optional": "An optional step does not block the list: it is done when the required steps are.",
   "step.check": "The proof: a read-only check that completes the step when it passes. Its `type` comes from the closed list of check types.",
-  "step.check.type": "The check type, from the closed list (bin, permission, channel, entity, world, signin…).",
+  "step.check.type": "The check type, from the closed list (bin, permission, channel, signin…), or one an app adds to its own files.",
   "step.check.mind": "The mind the owner is signed in to (`signin`: claude, codex) or that the agents think with (`model`: claude, codex, local).",
   "step.check.tool": "The sign-in tool whose sign-in the owner has on this machine (`signin`: claude, codex, gh, openai, voyage, practice), read only by the tool's own status command.",
   "step.check.key": "What was seen: a scene id, or `trailer` for the trailer of any world.",

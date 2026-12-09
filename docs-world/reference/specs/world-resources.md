@@ -7,7 +7,7 @@ type: "reference"
 
 <p class="generated-note">Generated from <a href="https://github.com/altasystem-ai/alta/blob/main/docs/standards/world-resources.md"><code>docs/standards/world-resources.md</code></a> · <code>npm run docs:gen</code></p>
 
-Code: [`core/quests/standard.ts`](https://docs.altasystem.ai/reference/advanced/core-api/quests-standard) (`StepView.short`). The type, the probe and the rules: [resources](https://docs.altasystem.ai/reference/advanced/specs/resources).
+Code: [`core/quests/standard.ts`](/reference/core-api/quests-standard) (`StepView.short`). The type, the probe and the rules: [resources](https://docs.altasystem.ai/reference/advanced/specs/resources).
 Author guide: `docs-world/guides/quests/resources.md`.
 
 Status: **alpha**. This format can still change before its 1.0; a change follows the versioning rules of the project and is announced in the changelog.

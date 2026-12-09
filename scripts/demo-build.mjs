@@ -43,7 +43,11 @@ export function worldData(root = ROOT) {
 export async function gameData(root = ROOT) {
   // The server's own pure parts (no program is run by them): fragments of content/quests, the map checks, proven quests.
   const { fragments, mergeFragments } = await import(pathToFileURL(join(root, "server/game.mjs")).href);
-  const { runCheck, provenQuests, CORE_TYPES } = await import(pathToFileURL(join(root, "server/checks/index.mjs")).href);
+  const { runCheck, provenQuests } = await import(pathToFileURL(join(root, "server/checks/index.mjs")).href);
+  // The checks the page answers itself (the protocol's `answer`, and the types World registers for its client).
+  const { core } = await import(pathToFileURL(join(root, "server/lib/core.mjs")).href);
+  const { answeredBy } = await core("steps/checks.ts");
+  await core("world/checks.ts");
   let game = readJson(join(root, "content/branches.json"));
   const frags = await fragments(join(root, "content/quests"));
   if (frags.list.length) game = mergeFragments(game, frags.list);
@@ -52,7 +56,7 @@ export async function gameData(root = ROOT) {
   const checks = {};
   for (const b of game.branches ?? []) for (const q of b.quests ?? []) for (const st of q.steps ?? []) {
     const c = st.check;
-    if (!c || CORE_TYPES.has(c.type)) continue;
+    if (!c || answeredBy(c.type) === "renderer") continue;
     const key = JSON.stringify(sortKeys(c));
     if (key in checks) continue;
     const real = c.type === "script" ? bridges.script?.[c.name] : c;

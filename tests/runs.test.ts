@@ -62,7 +62,7 @@ describe("run engine", () => {
     const u = engine({ host: { ...mac, os: "windows" } });
     await expect(u.plan("agent.message", { agent: "main", text: "x" })).rejects.toMatchObject({ status: 409, body: { error: "unsupported", reason: "os" } });
     await expect(engine({ host: { os: "linux", arch: "x64", mode: "hosted", has: [] } }).plan("setup.brew", {})).rejects.toMatchObject({ status: 409, body: { reason: "os" } });
-    await expect(engine().plan("item.data", {})).rejects.toMatchObject({ status: 404, body: { error: "not in this version", executor: "item.data" } });
+    await expect(engine().plan("channel.reconnect", {})).rejects.toMatchObject({ status: 404, body: { error: "not in this version", executor: "channel.reconnect" } });
     await expect(engine().plan("agent.message", { agent: "boss", text: "" })).rejects.toMatchObject({ status: 400, body: { problems: ["unknown agent", "text needed"] } });
     expect(calls(home).length).toBe(before); // nothing ran, nothing probed a program
   });
@@ -207,7 +207,7 @@ describe("run engine: progress, undo, one click, missing, step inputs", () => {
     expect(readFileSync(stateFile + ".probed", "utf8")).toBe("0"); // no probe ran
     await e.plan("runtime.config-set", { path: "talk.provider", value: "ok" });
     expect(readFileSync(stateFile + ".probed", "utf8")).toBe("1");
-    await expect(e.plan("item.data", {})).rejects.toMatchObject({ status: 500, body: { error: "executor without validate, plan or run" } });
+    await expect(e.plan("channel.reconnect", {})).rejects.toMatchObject({ status: 500, body: { error: "executor without validate, plan or run" } });
   });
   it("secrets: never in args nor in a plan; the agreement takes none for an executor without a secret argument", async () => {
     const e = fx();

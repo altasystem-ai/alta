@@ -10,7 +10,7 @@ outline: [2,3]
 
 The Agent Chart (alta.chart/0.1, docs/standards/alta-chart-0.1.md): the one format of anything a person installs and configures on their own machine. A chart is data: it names executors, checks, sign-in tools and repair kinds from closed lists that live in code. Nothing in it is run as code, there is no templating language, and nothing is written before the owner agrees to a plan card. `checkChart(chart, env)` returns the problems, each written "&lt;field&gt;: &lt;message&gt; (&lt;rule id&gt;)"; empty means valid. The same function runs in `alta lint` and in the server before an install. `core/` reads no disk: the files of the chart folder are given by the caller (`env.files`).
 
-**Standards that cite this file**: [alta.chart/0.1: the Agent Chart](/reference/advanced/specs/alta-chart-0.1) · [alta.game/0.3: steps that act, ask and say why](/world/reference/specs/alta-game-0.3)
+**Standards that cite this file**: [alta.chart/0.1: the Agent Chart](/reference/advanced/specs/alta-chart-0.1)
 
 ## Exports
 
@@ -84,13 +84,14 @@ const RENDER_NAMES = ["owner_slug", "owner_display", "language", "timezone", "ho
 const HOOK_KINDS = ["value", "section", "record", "addendum", "extend"] as const
 ```
 
-### `GAME_ONLY_CHECKS` <Badge type="info" text="const" />
+### `NOT_A_PROOF` <Badge type="info" text="const" />
 
-Check types a chart's proof may name: the server's read-only checks. The core's own (answer, entity, world,
-mission, seen) describe the game, not the machine, and are refused in a proof.
+Check types of the protocol a chart's proof may not name: `answer` is the owner's answer, held by the renderer, not
+a state of the machine. A check type an app registered (core/steps/checks.ts) is refused in a proof too: it reads what
+the app holds. A proof names the server's read-only checks (and `host`).
 
 ```ts
-const GAME_ONLY_CHECKS = ["answer", "entity", "world", "mission", "seen", "item"]
+const NOT_A_PROOF = ["answer"]
 ```
 
 ### `CHEAP_CHECKS` <Badge type="info" text="const" />
@@ -233,7 +234,7 @@ interface ChartPart {
   args?: Record<string, string | number | boolean>;
   requires?: string[];
   when?: When;
-  /** Where this part exists (alta-game-0.3 `HostCond`): absent, everywhere. Elsewhere it counts as done for `requires`. */
+  /** Where this part exists (core/platform/platform.ts `HostCond`): absent, everywhere. Elsewhere it counts as done for `requires`. */
   host?: HostCond;
   resources?: Resources;
   undo?: "auto" | "command" | "archive" | "none";
@@ -358,7 +359,7 @@ interface Chart {
   support: Support; resources?: Resources;
   requires?: Requires;
   capabilities: Capability[];
-  /** What it needs, by kind (a mind, a channel), bound by the player to a provider (section "Needs"). */
+  /** What it needs, by kind (a mind, a channel), bound by the owner to a provider (section "Needs"). */
   needs?: Record<string, NeedDecl>;
   values?: Record<string, Value>;
   signins?: Record<string, Signin>;

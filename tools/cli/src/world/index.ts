@@ -41,7 +41,7 @@ export const WORLD_COMMANDS: CommandSpec[] = [
   { verb: "world template", usage: "alta world template <dir> [--values <file>] [--bind <need=provider,…>] [--local-only] [--host <host>] [--runtime <id>] [--json]",
     summary: "what installing the chart does, as the game shows it: its quests, steps and achievements (read only; the same plan as alta template)",
     args: TEMPLATE.args,
-    options: TEMPLATE.options,
+    options: TEMPLATE.options.filter(o => o.name !== "consent"),
     examples: [{ title: "As the game shows it", command: "alta world template my-agent" }, { title: "For a script", command: "alta world template my-agent --json" }],
     docs: `${WORLD_CLI}/world-template`, space: "world" },
 ];

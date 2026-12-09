@@ -11,7 +11,7 @@ import { ALLOW_ASK, CAPS } from "./lib/caps.mjs";
 import { describeHost, MODE } from "./lib/mode.mjs";
 import { helpers } from "./runtimes/index.mjs";
 import { BRANCHES_LIVE, BRANCHES_SNAPSHOT, BRIDGES, DEMO_MAP, HOME, MAP, QUESTS_DIR } from "./lib/paths.mjs";
-import { CORE_TYPES, identityName, lastModel, provenQuests, runCheck, skillLister } from "./checks/index.mjs";
+import { identityName, lastModel, provenQuests, runCheck, skillLister } from "./checks/index.mjs";
 import { forget as forgetModels } from "./checks/model.mjs";
 import { forget as forgetChannels } from "./checks/channel.mjs";
 import { forget as forgetNodes } from "./checks/permission.mjs";
@@ -22,6 +22,8 @@ import { core } from "./lib/core.mjs";
 const F = await core("quests/from.ts");
 // The game renders each chart's install plan (core/charts/plan.ts) as its quests.
 const FC = await core("quests/from-chart.ts");
+// Who answers each check type: the protocol's, and those the game registered (through the quests module above).
+const { answeredBy } = await core("steps/checks.ts");
 
 /** The quests of a chart's plan, as a fragment; `install: false` leaves the install quest out, `only` keeps it alone. */
 function chartFragment({ chart, options, removing = false }, { install = true, only = false } = {}) {
@@ -136,7 +138,7 @@ export async function game({ install = [] } = {}) {
   const key = JSON.stringify([w.mtime ?? "demo", gameSource, frags.list.length, charts.list.map(f => f.quests.map(q => q.uid)), asked.map(f => f.quests.map(q => q.uid))]);
   if (!checkCache.value || checkCache.key !== key || Date.now() - checkCache.at > 20000) {
     const seen = new Map();
-    for (const b of g.branches ?? []) for (const q of b.quests ?? []) for (const st of q.steps ?? []) if (st.check && !CORE_TYPES.has(st.check.type)) {
+    for (const b of g.branches ?? []) for (const q of b.quests ?? []) for (const st of q.steps ?? []) if (st.check && answeredBy(st.check.type) !== "renderer") {
       const k = JSON.stringify(Object.keys(st.check).sort().reduce((o, x) => ({ ...o, [x]: st.check[x] }), {}));
       seen.set(k, st.check);
     }

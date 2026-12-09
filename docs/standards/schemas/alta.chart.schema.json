@@ -1870,7 +1870,6 @@
         "do": {
           "enum": [
             "agent.message",
-            "item.data",
             "workflow.install",
             "automation.enable",
             "automation.disable",

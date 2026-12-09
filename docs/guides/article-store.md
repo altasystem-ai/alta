@@ -54,7 +54,7 @@ vérification en lecture seule qui prouve qu'elle tient (`proof`). `requires` do
 ]
 ```
 
-Une chart de données (`quest-pack`, `universe`, `cosmetic`) n'a que des parts `item.data`, aucune capacité, et
+Une chart de données (kind `content`) ne fait tourner aucune part, n'a aucune capacité, et
 `package: { "type": "data" }`.
 
 ### 4. Ce qui apparaît dans le monde

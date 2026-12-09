@@ -140,7 +140,7 @@ export function authorTools(opts: AuthorOptions): { jail: Jail; tools: AuthorToo
   const tools: AuthorTool[] = [
     {
       name: "schema", title: "JSON Schema of a content file", space: "protocol",
-      description: "Returns the JSON Schema (draft 2020-12) of a content file, by name (alta.chart, alta.catalog, alta.license, alta.index, alta.flow…, and the formats of an app such as alta.quests). Without a name, lists them. The schema gives the shape; check gives the full rules.",
+      description: "Returns the JSON Schema (draft 2020-12) of a content file, by name (alta.chart, alta.catalog, alta.license, alta.index, alta.flow…, and the formats of an app, World's included). Without a name, lists them. The schema gives the shape; check gives the full rules.",
       inputSchema: { type: "object", properties: { name: { type: "string", enum: Object.keys(SCHEMAS) } }, additionalProperties: false },
       annotations: ANN(true),
       handler: ({ name }: { name?: string }) => {
@@ -221,7 +221,7 @@ export function authorTools(opts: AuthorOptions): { jail: Jail; tools: AuthorToo
     },
     {
       name: "scaffold", title: "New chart from a skeleton", space: "protocol",
-      description: `Writes the skeleton of a chart (alta.chart/0.1: what it asks, its parts, its proofs, its repairs) into a folder of the root (default: a folder named after the id), valid as written, then checks it. kind: ${CHART_SCAFFOLD_KINDS.join(", ")}. Edit the texts afterwards (read, write) and check again. Game content (quest packs, universes…) is world_scaffold.`,
+      description: `Writes the skeleton of a chart (alta.chart/0.1: what it asks, its parts, its proofs, its repairs) into a folder of the root (default: a folder named after the id), valid as written, then checks it. kind: ${CHART_SCAFFOLD_KINDS.join(", ")}. Edit the texts afterwards (read, write) and check again. World's content is world_scaffold.`,
       inputSchema: {
         type: "object",
         properties: {

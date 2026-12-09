@@ -809,6 +809,9 @@
   "branch-daily-xp-cap",
   "branch-id",
   "branch-reserved-id",
+  "check-entity",
+  "check-seen",
+  "check-world",
   "cinematics-item-id",
   "cinematics-quest-ref",
   "cinematics-scene-ref",
@@ -890,5 +893,13 @@
   "world-spawn",
   "world-universe",
   "world-words"
+ ],
+ "reference/standards/checks": [
+  "entity",
+  "item",
+  "mission",
+  "quest-types",
+  "seen",
+  "world"
  ]
 }
