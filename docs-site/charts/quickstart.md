@@ -52,7 +52,7 @@ Six things to notice:
 
 <Step title="Lint it" id="lint-it">
 
-`alta lint` runs the same rules as the game. A chart that passes here is a chart the game accepts. The warning is expected: the `source` is filled when you [publish from git](/marketplace/publish).
+`alta lint` runs the same rules as the engine. A chart that passes here is a chart the engine accepts. The warning is expected: the `source` is filled when you [publish from git](/marketplace/publish).
 
 ```sh [Terminal]
 alta lint morning-brief
@@ -117,7 +117,7 @@ alta install morning-brief
 (drawn from the CLI)
 ```
 
-In the game, the same plan is a quest. Its first step is the owner's yes: a risk level computed from what the chart asks for, with each reason, then which provider each need is bound to, with "change", and what the chart needs online:
+In an app built on Alta OS, the same plan is shown as steps. The first one is the owner's yes: a risk level computed from what the chart asks for, with each reason, then which provider each need is bound to, with "change", and what the chart needs online:
 
 <!-- example: docs-site/.generated/chart-quickstart/consent.en.txt -->
 ```text [The consent step]

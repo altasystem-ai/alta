@@ -1,12 +1,12 @@
 ---
 title: Runtimes
 type: concept
-description: "The runtime is the program that keeps agents alive on the machine. A chart never names it: it says what it needs, and the adapter of the player's runtime turns that into the runtime's own commands."
+description: "The runtime is the program that keeps agents alive on the machine. A chart never names it: it says what it needs, and the adapter of the owner's runtime turns that into the runtime's own commands."
 ---
 
 # Runtimes
 
-A **runtime** is the program that keeps agents alive on the machine: it holds their workspaces, runs their schedules, talks on their channels and enforces their tools. An Agent Chart never names one. It says what it needs (agents, automations, a channel, a browser), and the **adapter** of the runtime the player chose turns that into the runtime's own commands. Today the registry has two adapters, `openclaw` and `hermes`. Every other adapter plugs in the same way, with no change to any chart.
+A **runtime** is the program that keeps agents alive on the machine: it holds their workspaces, runs their schedules, talks on their channels and enforces their tools. An Agent Chart never names one. It says what it needs (agents, automations, a channel, a browser), and the **adapter** of the runtime the owner chose turns that into the runtime's own commands. Today the registry has two adapters, `openclaw` and `hermes`. Every other adapter plugs in the same way, with no change to any chart.
 
 ```sh [Terminal]
 alta runtime list
@@ -75,11 +75,11 @@ alta chart plan my-agent --runtime openclaw
 
 ## How the runtime is chosen {#how-the-runtime-is-chosen}
 
-There is **one runtime per world**, reused like the player's mind. For each chart, the first rule that applies:
+There is **one runtime per machine**, reused like the owner's mind. For each chart, the first rule that applies:
 
 1. **Candidates**: the runtimes of the registry the chart accepts (`needs.runtime.accept`, all of them when it says nothing), that run on this machine, in the version range of `requires.runtime`, and that degradation does not block.
 2. **None**: the chart is blocked, `RuntimeLacks` (a runtime exists but lacks a capability) or `RuntimeMissing`.
-3. **The world's runtime**, the one already installed, is a candidate: it is bound, no question asked. If it is not a candidate, the chart is blocked with its reason: a chart never brings a second runtime.
+3. **The machine's runtime**, the one already installed, is a candidate: it is bound, no question asked. If it is not a candidate, the chart is blocked with its reason: a chart never brings a second runtime.
 4. **Otherwise** the first by the chart's `needs.runtime.prefer`, then by the registry's order; its runtime chart is installed first.
 
 The consent step says the result in one line: "Morning brief will run on OpenClaw". Changing runtime is never a repair or an upgrade: it is a new install of each chart, with its consent step.

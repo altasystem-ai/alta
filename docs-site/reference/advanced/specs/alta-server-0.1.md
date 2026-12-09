@@ -39,4 +39,4 @@ finds it through one file, so that a person who opened the app never types a por
 
 `alta` reads this file only when nothing else names a server: no `WORLD_TOKEN`, no `--server`, no `WORLD_PORT`. With
 `WORLD_TOKEN` it calls `--server`, or `127.0.0.1:WORLD_PORT` (8790 by default). With no token at all and no live file,
-it says so in words: open Alta World (or set `WORLD_TOKEN`). The token is never printed or logged.
+it says so in words, naming the app to open (or `WORLD_TOKEN` to set). The token is never printed or logged.

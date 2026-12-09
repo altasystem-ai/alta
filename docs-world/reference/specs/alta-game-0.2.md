@@ -7,7 +7,7 @@ type: "reference"
 
 <p class="generated-note">Generated from <a href="https://github.com/altasystem-ai/alta/blob/main/docs/standards/alta-game-0.2.md"><code>docs/standards/alta-game-0.2.md</code></a> · <code>npm run docs:gen</code></p>
 
-Code: [`core/quests/standard.ts`](https://docs.altasystem.ai/reference/advanced/core-api/quests-standard). Tests: [`tests/quest-cycles.test.ts`](https://github.com/altasystem-ai/alta/blob/main/tests/quest-cycles.test.ts), `tests/quests.test.ts`. The current version is
+Code: [`core/quests/standard.ts`](/reference/core-api/quests-standard). Tests: [`tests/quest-cycles.test.ts`](https://github.com/altasystem-ai/alta/blob/main/tests/quest-cycles.test.ts), `tests/quests.test.ts`. The current version is
 [alta.game/0.3](alta-game-0.3), which reads 0.2 files as they are and adds inputs, secrets, `human` and `provenBy`.
 
 Status: **alpha**. This format can still change before its 1.0; a change follows the versioning rules of the project and is announced in the changelog.

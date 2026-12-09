@@ -8,7 +8,7 @@ outline: [2,3]
 
 <p class="generated-note">Generated from the exports of <a href="https://github.com/altasystem-ai/alta/blob/main/core/runs/card.ts"><code>core/runs/card.ts</code></a> · <code>npm run docs:gen</code></p>
 
-The plan card an executor's `plan` returns (POST /api/runs/plan → `card`), as the page reads it, and the words of a run's report lines. The server's executors (server/exec/*.mjs) build the card; the quest panel (client/quests/rail.ts, &lt;alta-plan-card&gt;) draws it the same way for every executor. Nothing here runs anything. What the player sees first: the title, the short list of what gets installed or changed (`items`: a name and a few words each), and two chips (`duration`, `size`). The long `body`, the exact `command`, `writes` and the undo are folded under "Details". An executor without `items` falls back to its `writes`. What the run leaves as it is (`kept`) is listed the same way, under its own heading. An executor that reports progress has `phases`: its milestones in order, which the run's progress names (`RunProgress`) and the page shows as the run's parts.
+The plan card an executor's `plan` returns (POST /api/runs/plan → `card`), as the page reads it, and the words of a run's report lines. The server's executors (server/exec/*.mjs) build the card; a renderer (&lt;alta-plan-card&gt;, an app's own panel) draws it the same way for every executor. Nothing here runs anything. What the owner sees first: the title, the short list of what gets installed or changed (`items`: a name and a few words each), and two chips (`duration`, `size`). The long `body`, the exact `command`, `writes` and the undo are folded under "Details". An executor without `items` falls back to its `writes`. What the run leaves as it is (`kept`) is listed the same way, under its own heading. An executor that reports progress has `phases`: its milestones in order, which the run's progress names (`RunProgress`) and the page shows as the run's parts.
 
 **Standards that cite this file**: [Executors, run engine, routes, checks](/reference/advanced/specs/runs-routes-checks)
 
@@ -24,7 +24,7 @@ type CardText = string | { en: string; fr?: string; [lang: string]: string | und
 
 ### `CardItem` <Badge type="info" text="interface" />
 
-One thing the run installs or changes, in the player's words: "Postgres" / "where the memory lives".
+One thing the run installs or changes, in the owner's words: "Postgres" / "where the memory lives".
 
 ```ts
 interface CardItem {
@@ -94,10 +94,10 @@ interface PlanCard {
    *  under the action, outside "Details". */
   notice?: CardText;
   /** The verb on the button that agrees, one to three words ("Start clean"); else the executor's kind says it
-   *  (Install, Sign in…). A quest step's own `cta` comes first. */
+   *  (Install, Sign in…). A step's own `cta` comes first. */
   cta?: CardText;
   /** The one sentence a brief card says under the step's title; else the items still to install, or the title.
-   *  A quest step's own `lead` comes first. */
+   *  A step's own `lead` comes first. */
   lead?: CardText;
   /** It cannot run now, and why. */
   blocked?: CardText;
@@ -128,7 +128,7 @@ interface PlanCard {
 
 ### `SigninLive` <Badge type="info" text="interface" />
 
-What a sign-in run going shows the player (the run view's `live`, server/exec/signin-cli.mjs): its phase, the link
+What a sign-in run going shows the owner (the run view's `live`, server/exec/signin-cli.mjs): its phase, the link
 (already checked by the server against the step's hosts), a device code to type on the provider's page, and the
 key of a problem with a pasted code.
 
@@ -258,7 +258,7 @@ function failReasons(run: RunReport | null | undefined): { reasons: string[]; en
 
 ### `Reason` <Badge type="info" text="interface" />
 
-A known reason a program gives (in English), as the key of a sentence the page says in the player's language
+A known reason a program gives (in English), as the key of a sentence the page says in the owner's language
 (`run.why.<key>` in content/copy/&lt;lang&gt;/runs.json) and its values. The raw words stay under "Details". Unknown
 words give null: the page says them as they are in English, or a plain sentence in another language.
 
@@ -276,7 +276,7 @@ function knownReason(text: string): Reason | null
 
 What a run is doing, read from a line of its log while it runs: only a fallback, for a run that has not named a
 phase of its card yet (`RunProgress`; the phase's title is what the page says first). A line of a run still going is
-never said as a reason it stopped (knownReason is for failures only). The key of a phrase in the player's language
+never said as a reason it stopped (knownReason is for failures only). The key of a phrase in the owner's language
 (`run.doing.<key>`, `run.doing.<key>.pct` when the program gave its own percentage), and that percentage. Unknown
 lines give null.
   model     the local model downloading: the engine's "downloading qwen3:4b in the background", "waiting for … to

@@ -6,7 +6,7 @@ description: "Mène une idée de nouveau champ, de nouvelle sorte ou de nouvelle
 
 # Proposer un changement de standard
 
-Tu vas transformer « le format ne sait pas dire ça » en un changement accepté : une issue avec un vrai exemple, une RFC que chacun peut commenter, et l'implémentation qui arrive avec. Les standards (`alta.chart`, `alta.game`, `alta.universe`, l'index, ...) sont un contrat avec chaque auteur et chaque programme qui lit leurs fichiers : ils changent plus lentement que le code, et en public.
+Tu vas transformer « le format ne sait pas dire ça » en un changement accepté : une issue avec un vrai exemple, une RFC que chacun peut commenter, et l'implémentation qui arrive avec. Les standards (`alta.chart`, `alta.runtime`, l'index, ...) sont un contrat avec chaque auteur et chaque programme qui lit leurs fichiers : ils changent plus lentement que le code, et en public.
 
 ## Quand il te faut une RFC
 
@@ -21,7 +21,7 @@ Pas besoin de RFC pour un correctif qui aligne le code sur la page de son standa
 
 <Step title="Ouvre une issue" id="issue">
 
-Utilise le [formulaire Standard change](https://github.com/altasystem-ai/alta/issues/new?template=standard-change.yml). Il demande quel standard, ce qui ne peut pas s'exprimer aujourd'hui, et le changement que tu as en tête. Le plus utile que tu puisses donner est un vrai exemple : le chart, la quête ou le pack que tu voulais écrire, et pourquoi les champs existants ne suffisent pas.
+Utilise le [formulaire Standard change](https://github.com/altasystem-ai/alta/issues/new?template=standard-change.yml). Il demande quel standard, ce qui ne peut pas s'exprimer aujourd'hui, et le changement que tu as en tête. Le plus utile que tu puisses donner est un vrai exemple : le chart ou le fichier que tu voulais écrire, et pourquoi les champs existants ne suffisent pas.
 
 </Step>
 
@@ -69,6 +69,6 @@ Le processus complet : [rfcs/README.md](https://github.com/altasystem-ai/alta/bl
 
 <NextSteps :items="[
   { title: 'Quel fichier pour quoi', text: 'Chaque standard, avec sa chaîne de schéma.', link: '/fr/reference/standards/', kind: 'reference' },
-  { title: 'Standards et versions', text: 'Ce que promet une version d’un standard.', link: '/world/fr/concepts/standards-and-versions', kind: 'concept' },
+  { title: 'Quel fichier pour quoi', text: 'Chaque standard, son fichier et la commande qui le crée.', link: '/fr/reference/standards/', kind: 'reference' },
   { title: 'Comment les décisions se prennent', text: 'Consensus tacite, et qui tranche.', link: '/fr/contribute/governance', kind: 'concept' },
 ]" />

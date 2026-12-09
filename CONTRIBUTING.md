@@ -11,34 +11,39 @@ It is short on purpose; the formats themselves are in [`docs/standards/`](docs/s
   problem it solves. We would rather agree on the shape before you spend an evening on it.
 - **A change to a format** (a field, a kind, a rule of `alta lint`, a schema string): write an RFC first, see
   [`rfcs/README.md`](rfcs/README.md).
-- **A chart for the catalogue** (an agent, a module, a quest pack you want others to install): it does not go into
-  this repository. Charts are submitted to the separate charts repository (not open yet; see
+- **A chart for the catalogue** (an agent, a module, a skill, content you want others to install): it does not go
+  into this repository. Charts are submitted to the separate charts repository (not open yet; see
   [ROADMAP.md](ROADMAP.md)).
 
 One concern per pull request. Please keep at most 5 pull requests open at a time.
 
-## The rule that matters most: the format comes first
+## The rule that matters most: the standard comes first
 
-Everything the game, the CLI or the server does with a chart, a quest or a universe is written down in a format
-page under `docs/standards/`, and checked by code in `core/` and the SDK (`packages/sdk`). So:
+The repository has three layers: the protocol (Agent Charts), the engine (Alta OS) and the apps built on the engine.
+A file knows only its own layer and the ones below it (`tests/layers.test.ts`). Everything the engine, the CLI, the
+server or an app does with a chart, a step or a content file is written down in a format page under
+`docs/standards/`, and checked by code in `core/` and the SDK (`packages/sdk`). So:
 
-1. If the format can already say what you need, use its fields. No special case in the game for one quest or one
-   chart.
+1. If the format can already say what you need, use its fields. No special case for one chart, one step or one piece
+   of an app's content.
 2. If it cannot, change the format first: the field on its page in `docs/standards/`, the validator in `core/`, the
    rule in `packages/sdk/src/rules.ts` with a fix and an anchor on the errors page, the JSON schema
    (`npm run alta -- schemas`), the generated reference (`npm run docs:gen`), and an example under `examples/`.
-3. What the game does, an author can do: a proof or an action used by a built-in quest must be something a pack
-   author can declare and that passes `alta lint`.
-4. Closed lists stay closed: executors, check types, routes and actions are added in code, reviewed, never by a
+3. The protocol knows no app: a chart, a step, a check or an executor never names one. An app registers what is its
+   own (its formats and their validators, its routes, its commands) in code, and what it shows of a chart is an
+   extension it specifies.
+4. What the engine does, an author can do: a proof or an action that the engine or an app ships built in must be
+   something an author can declare in a chart or a content file, and that passes `alta lint`.
+5. Closed lists stay closed: executors, check types, routes and actions are added in code, reviewed, never by a
    downloaded file. Nothing read from a file is run as code. A pull request that adds a new executor without the
    format change and its tests will be asked to add them.
 
-## Safety rules for code and tests
+## Safety rules for code and tests: real actions run after the owner agrees
 
-- An action that changes a person's machine is an **executor**: it shows a plan, runs only after the person agrees,
+- An action that changes the owner's machine is an **executor**: it shows a plan, runs only after the owner agrees,
   uses a fixed argument list (never a shell string), and is gated by a capability the server is started with.
 - A proof is a **read-only check**. It never reads, logs or returns a secret.
-- A secret goes from the page to the person's own server and straight to the target program (stdin or its own
+- A secret goes from the page to the owner's own server and straight to the target program (stdin or its own
   secret store). It is never logged, never put in a URL, a save file, a journal or an argument list.
 - **Tests use fakes only.** Never write to a real `~/.openclaw` or `~/.config/alta`, never run a real installer or a
   real login. Tests run with a temporary home, the fake programs of [`tests/fakes`](tests/fakes) and
@@ -47,8 +52,15 @@ page under `docs/standards/`, and checked by code in `core/` and the SDK (`packa
 
 ## Texts
 
-Every text a player or an author reads exists in English and in French. French uses "tu". Outside a universe
-folder, use neutral words (`entity`, never a word that belongs to one universe): `tests/purity.test.ts` checks it.
+Every text an owner or an author reads exists in English and in French, with the same structure in both; the French
+of the documentation says "tu", except in a space whose tone says otherwise (`tone` in `docs-site/scripts/sites.mjs`). The
+documentation of the protocol and of the engine (`docs-site/`, `README.md`, the exported standard) names no app:
+`tests/docs-no-game.test.ts` checks it, and an app's documentation lives in its own space.
+
+### In Alta World
+
+French uses "tu". Outside a universe folder, use neutral words (`entity`, never a word that belongs to one
+universe): `tests/purity.test.ts` checks it.
 
 ## Run the checks
 

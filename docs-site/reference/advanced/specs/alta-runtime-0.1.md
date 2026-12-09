@@ -21,7 +21,7 @@ and is announced in the changelog.
 
 A **runtime** is the program that keeps agents alive on the machine: it holds their workspaces, runs their schedules,
 talks on their channels and enforces their tools. An Agent Chart ([alta-chart-0.1](alta-chart-0.1)) never names
-one. It says what it needs (agents, automations, a channel, a browser), and the **adapter** of the runtime the player
+one. It says what it needs (agents, automations, a channel, a browser), and the **adapter** of the runtime the owner
 chose turns that into the runtime's own commands. Today there is one adapter, `openclaw`. Every other adapter plugs in
 the same way, with no change to any chart.
 
@@ -196,7 +196,7 @@ RenderInput {
   automations?: { key, title: Text, when: { cron, tz? } | { every }, text, optional }[]
                                                 its automations, created off; `text` the message, render marks replaced,
                                                 trimmed, 4000 characters at most; a daily HH:MM is a cron in the owner's
-                                                zone. One the game does not create (no schedule: a runtime's own block,
+                                                zone. One the engine does not create (no schedule: a runtime's own block,
                                                 §7) is not in the list
 }
 ```
@@ -362,7 +362,7 @@ needs: { runtime: { accept?: string[], prefer?: string[], why?: Text, reuse?: "a
 
 `accept` and `prefer` name runtime ids of the registry (`chart.runtime`; another key, or the need on a chart without an
 agent, is `chart.need-runtime`). There is one runtime per target: the
-player's runtime is reused like their mind (alta-chart §4a, rule 4), and the consent step says it in one line: "Morning
+owner's runtime is reused like their mind (alta-chart §4a, rule 4), and the consent step says it in one line: "Morning
 brief will run on OpenClaw" / « Point du matin tournera sur OpenClaw ».
 
 `bindRuntime(chart, world, host?, registry = RUNTIMES, bindings?)` (pure, [`core/runtimes/select.ts`](/reference/advanced/core-api/runtimes-select); `world` is

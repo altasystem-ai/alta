@@ -26,7 +26,7 @@ test("runs: plan, agreement, run; writers of later lots are not in this version"
   expect(run.status).toBe(200);
   await expect.poll(async () => (await api(request, "write", "GET", `/api/runs/${run.body.id}`)).body.state).toBe("ok");
   expect((await api(request, "write", "POST", "/api/runs/run", { planId: p.body.planId, agree: true })).status).toBe(409);
-  const w = await api(request, "write", "POST", "/api/runs/plan", { executor: "item.data", args: {} });
+  const w = await api(request, "write", "POST", "/api/runs/plan", { executor: "channel.reconnect", args: {} });
   expect(w).toMatchObject({ status: 404, body: { error: "not in this version" } });
   expect((await api(request, "write", "GET", "/api/runs")).body.executors.filter((e: any) => e.present).map((e: any) => e.id)).toEqual(expect.arrayContaining(["agent.message", "voice.hear", "voice.make", "voice.say", "automation.enable", "automation.disable", "skill.install", "runtime.bind", "agent.render-main", "llm.signin", "signin.cli", "runtime.config-set", "channel.connect", "channel.pair-approve", "automation.run", "runtime.read", "pkg.install", "mac.open-pane", "app.open", "setup.alta-plan", "setup.alta-apply", "setup.alta-check", "setup.brew", "setup.base", "setup.alta-os", "setup.machine", "workflow.install", "connector.connect", "prefs.set", "backup.init", "backup.run", "backup.restore-test", "tablet.pair", "memory.import"]));
 });

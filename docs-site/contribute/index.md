@@ -16,17 +16,17 @@ Alta OS is open source, and every kind of help counts: a fixed typo, a clearer e
 | Add a feature, an executor, a check type, anything a person will see | An issue that says what problem it solves | [Open an issue](https://github.com/altasystem-ai/alta/issues/new?template=feature.yml) |
 | Add a field, a kind or a lint rule to a standard | An issue, then an RFC | [Propose a change to a standard](/contribute/standards) |
 | Improve a page of these docs | A pull request on the page (every page has an "Edit this page" link) | [Improve the docs](/contribute/docs) |
-| Share a chart you made (an agent, a module, a quest pack) | The charts repository, not this one | [Publish a chart](/marketplace/publish) |
+| Share a chart you made (an agent, a module, a skill) | The charts repository, not this one | [Publish a chart](/marketplace/publish) |
 | Report a vulnerability | A private report, never a public issue | [Report a vulnerability](/contribute/security) |
 
 Not sure? Open an issue and ask. A question is never a wrong issue.
 
 ## What every change shares
 
-- **The standard comes first.** What the game, the CLI or the server does with a chart, a quest or a universe is written in a standard, and checked by the same code everywhere. If a standard can say what you need, use its fields. If it cannot, change the standard first.
+- **The standard comes first.** What the engine, the CLI or the server does with a chart, an index or a runtime adapter is written in a standard, and checked by the same code everywhere. If a standard can say what you need, use its fields. If it cannot, change the standard first.
 - **Nothing runs without a yes.** An action that changes a person's machine is an executor from a closed list: it shows a plan, runs after the person agrees, and never takes a shell string.
 - **Tests use fakes.** No test writes to a real home folder, runs a real installer or signs in for real.
-- **Two languages.** Every text a player or an author reads exists in English and in French, and the French says "tu".
+- **Two languages.** Every text an owner or an author reads exists in English and in French, and the French says "tu".
 - **One concern per pull request**, and at most five open at a time.
 
 The full rules are in [CONTRIBUTING.md](https://github.com/altasystem-ai/alta/blob/main/CONTRIBUTING.md). Everyone who takes part follows the [Code of Conduct](https://github.com/altasystem-ai/alta/blob/main/CODE_OF_CONDUCT.md).

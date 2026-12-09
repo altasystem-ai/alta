@@ -1,9 +1,9 @@
 # Resources: what a step, a choice or an executor needs of the machine
 
 Code: `core/platform/resources.ts` (types, parsing, `missing`, `shortText`), `core/steps/step.ts` (`Step.resources`,
-`Choice.resources`, `stepResources`, validation), `core/quests/standard.ts` (`StepView.short`),
+`Choice.resources`, `stepResources`, validation),
 `core/runs/executors.ts` (`ExecutorInfo.resources`), `server/lib/mode.mjs` (`machineOf`, the probe). Tests: `tests/resources.test.ts`, `tests/onboarding.test.ts`, e2e
-`tests/e2e/guide-wake.write.spec.ts`. Author guide: `docs-world/guides/quests/resources.md`.
+`tests/e2e/guide-wake.write.spec.ts`.
 
 Status: **alpha**. This format can still change before its 1.0; a change follows the versioning rules of the project and is announced in the changelog.
 
@@ -11,7 +11,7 @@ Status: **alpha**. This format can still change before its 1.0; a change follows
 interface Resources {          // any subset, written like Kubernetes resources
   cpu?: number | string;       // cores: 4, "4", "500m" (half a core); at most 1024
   memory?: number | string;    // total memory: bytes, or "16Gi", "512Mi" (binary), "16G" (decimal)
-  disk?: number | string;      // free space on the volume of the player's home
+  disk?: number | string;      // free space on the volume of the owner's home
   gpu?: true;                  // a GPU the models can use (Apple Silicon's unified memory counts)
   arch?: Arch[];               // "arm64", "x64"
 }
@@ -20,23 +20,23 @@ interface Measured { cpu?: number; memory?: number; disk?: number; gpu?: boolean
 
 ## Where it is declared
 
-- `Step.resources` (`alta.game/0.2` and later; quest fragments of any version the game reads): on a step not done
-  yet, where the machine has less, `evaluate()` gives the step `short` (the reason, English and French). The client
+- `Step.resources`: on a step not done
+  yet, where the machine has less, `evaluate()` gives the step `short` (the reason, English and French). A page
   shows that line instead of the step's "Do it" or "I did it". The step stays visible (`os` and `host` hide a step;
   `resources` never does) and is never proven by it.
 - `ExecutorInfo.resources`, in the closed list of executors: a step that runs it needs it too
   (`stepResources(step, os)` keeps the larger value of each resource, and only the processor families both accept).
   `setup.base` needs `disk: "20Gi"`, its installer's own preflight (`MIN_FREE_GB`).
 - `Choice.resources`: the option is greyed where the machine has less, with the same line (`choicesFor`). `off` comes
-  first when both hold. "Wake your Daemon" greys its local model below `memory: "16Gi"` or `disk: "10Gi"`, the
-  resources of the provider `local` (`PROVIDERS` in `core/charts/needs.ts`, the one value; a test keeps the quest's
-  copy equal to it). The engine pulls `qwen3:8b` from 16 GB of memory (about 5 GB on disk) and `qwen3:14b` from
+  first when both hold. A choice of a local model greys below `memory: "16Gi"` or `disk: "10Gi"`, the
+  resources of the provider `local` (`PROVIDERS` in `core/charts/needs.ts`, the one value; a test keeps each copy
+  equal to it). The engine pulls `qwen3:8b` from 16 GB of memory (about 5 GB on disk) and `qwen3:14b` from
   32 GB (about 9 GB), next to the local embeddings, the runtime and the system (`local_model_for_ram` in
-  `engine/lib/alta_machine.py`): 10 GB free holds the larger one. The step "Give it a local model" says the same.
+  `engine/lib/alta_machine.py`): 10 GB free holds the larger one.
 
 ## The probe (read only)
 
-`machineOf()` in `server/lib/mode.mjs`, sent in `/api/game.host.machine`: `cpu` = `os.availableParallelism()`,
+`machineOf()` in `server/lib/mode.mjs`, sent as `Host.machine` (an app's routes give it to the page): `cpu` = `os.availableParallelism()`,
 `memory` = `os.totalmem()`, `disk` = free blocks available to the user × block size (`fs.statfs` of the home: what
 `df` shows as available), `gpu` = true on Apple Silicon, on Linux when `/dev/nvidia0` exists, else false. A measure
 that fails is left out. `WORLD_HOST_MACHINE=memory:8Gi,disk:5Gi,cpu:2,gpu:0` replaces what it names (the control
@@ -59,6 +59,6 @@ Each problem is `<uid>/<step>: [choice <id>: ]resources.<key>: …`, rule ids `r
 or an unknown resource), `resources.cpu`, `resources.memory`, `resources.disk`, `resources.gpu` (only `true`),
 `resources.arch`. A choice step one of whose choices has `resources` is also tried on each reference host as the
 smallest machine (`SMALLEST_MACHINE`: one core, 1 GB of memory, no free disk, no GPU): it must leave a choice to pick
-(`choice.none-on-host`), and never show "Recommended" on a greyed choice (`choice.recommended`). `resources` on a step
-or a choice needs `alta.game/0.2` (`game.v2-field`). JSON schema: `$defs.resources` of the game, quests and item
-schemas.
+(`choice.none-on-host`), and never show "Recommended" on a greyed choice (`choice.recommended`). An app's format says
+from which of its versions `resources` is allowed on a step or a choice. JSON schema: `$defs.resources` of each
+schema that holds it.

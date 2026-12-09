@@ -8,9 +8,9 @@ outline: [2,3]
 
 <p class="generated-note">Generated from the exports of <a href="https://github.com/altasystem-ai/alta/blob/main/core/steps/checks.ts"><code>core/steps/checks.ts</code></a> · <code>npm run docs:gen</code></p>
 
-Checks, the proofs of a step or a chart, and the closed list of their types. Here: the fields each type takes (`checkProblems`, rule `check.*`), the result the server returns for one, and the stable key a check is run once by. A check is read-only: it never runs anything and its result never carries a value read from the machine.
+Checks, the proofs of a step or a chart, and the closed list of their types. Here: the fields each type takes (`checkProblems`, rule `check.*`), the result the server returns for one, and the stable key a check is run once by. A check is read-only: it never runs anything and its result never carries a value read from the machine. The protocol's own types are CHECK_TYPE_IDS. An app adds the types only it can answer (what its renderer holds) with `registerCheckType`, in code, at its composition points (RFC 0008): never from a file, so the list stays closed to downloads. A type that neither the protocol nor a registered app knows is refused (rule `check.type`); when an entry announced that an app of its package adds it (`announceCheckTypes`), the message names that entry.
 
-**Standards that cite this file**: [alta.game/0.3: steps that act, ask and say why](/world/reference/specs/alta-game-0.3) · [Executors, run engine, routes, checks](/reference/advanced/specs/runs-routes-checks)
+**Standards that cite this file**: [Executors, run engine, routes, checks](/reference/advanced/specs/runs-routes-checks)
 
 ## Exports
 
@@ -107,20 +107,13 @@ const SIGNIN_MINDS: readonly Mind[]
 
 ### `CHECK_TYPE_IDS` <Badge type="info" text="const" />
 
-Every check type a step may name: the core's own (answer, entity, world, mission, seen, item, host) and the server's
-table (server/checks/index.mjs, tested equal), plus `probe` (the system's measures) and `script` (bridged to
-another type). An unknown type would never be proven: `checkGame` refuses it (rule `check.type`).
+The protocol's check types: those the renderer answers from what it holds (answer, host) and the server's table
+(server/checks/index.mjs, tested equal), plus `probe` (the system's measures) and `script` (bridged to another type).
+An app's own types are added by `registerCheckType` (`checkTypeIds()` lists both). An unknown type would never be
+proven: `checkProblems` refuses it (rule `check.type`).
 
 ```ts
-const CHECK_TYPE_IDS = [ "answer", "entity", "world", "mission", "seen", "item", "host", "identity", "module", "automation", "config", "file", …
-```
-
-### `SEEN_KEY` <Badge type="info" text="const" />
-
-A scene key of `seen`: "trailer" (the trailer of any world), or a key the game saves ("intro:core.wake").
-
-```ts
-const SEEN_KEY = /^(trailer|[a-z]{1,16}:[a-z0-9.\-_]{1,80})$/
+const CHECK_TYPE_IDS = [ "answer", "host", "identity", "module", "automation", "config", "file", "skill", "service", "task", "signin", …
 ```
 
 ### `CheckResult` <Badge type="info" text="interface" />
@@ -130,17 +123,119 @@ Result of one check, as the server returns it. Never carries a value read from t
 ```ts
 interface CheckResult {
   status: "pass" | "fail" | "unverifiable"; detail: string;
-  /** Why it fails, as a word the game can say to the player in their language ("not-installed": the program is missing). */
+  /** Why it fails, as a word a renderer can say to the owner in their language ("not-installed": the program is missing). */
   reason?: "not-installed";
 }
 ```
 
-### `CORE_CHECKS` <Badge type="info" text="const" />
+### `CheckAnsweredBy` <Badge type="info" text="type" />
 
-Checks resolved by the core from what the client holds; the server never runs them.
+Who answers a check: the renderer, from what it already holds (the owner's answers, the host it was given); the
+owner's server, by reading the machine; or the renderer when it holds what the check reads, else the server.
 
 ```ts
-const CORE_CHECKS = new Set(["answer", "entity", "world", "mission", "item", "seen", "host"])
+type CheckAnsweredBy = "renderer" | "server" | "renderer-or-server";
+```
+
+### `AppCheckType` <Badge type="info" text="interface" />
+
+A check type an app adds (RFC 0008): what only that app can answer, such as what its renderer holds. Registered in
+code by the app's composition points (`registerCheckType`), never by a file. An app's check is never a chart's proof:
+a proof reads the machine (core/charts/chart.ts).
+
+```ts
+interface AppCheckType {
+  type: string;
+  /** The app's id, dotted lower-case words (an extension id, core/charts/extensions.ts): `acme.notes`. */
+  app: string;
+  /** The module that registers it, named when a check of this type is met where it is not registered. */
+  entry: string;
+  answeredBy: CheckAnsweredBy;
+  /** The problems of the fields of one check of this type, each written `<at>: <type> check …` (rule `check.<type>`). */
+  problems?(at: string, c: Check): string[];
+  /** The variants of its sentence (core/system/titles.ts, `system.check.<type>[.<variant>]`): "" alone by default. */
+  sentences?: readonly string[];
+  /** The variant of a check's sentence, from the optional fields it has. */
+  variant?(c: Check): string;
+  /** Words for a field its sentence names when the check leaves it out (`{ min: "1" }`). */
+  defaults?: Readonly<Record<string, string>>;
+}
+```
+
+### `RENDERER_CHECKS` <Badge type="info" text="const" />
+
+Checks resolved by the renderer from what it holds, the protocol's and the registered apps' (an app adds to it); the
+ server never runs those answered by the renderer alone.
+
+```ts
+const RENDERER_CHECKS = new Set<string>(["answer", "host"])
+```
+
+### `registerCheckType` <Badge type="info" text="function" />
+
+Registers an app's check type (its composition points do: the server, the CLI, the SDK). A second registration of
+ the same type by the same app replaces it; a protocol type, or one another app registered, is refused.
+
+```ts
+function registerCheckType(def: AppCheckType): void
+```
+
+### `unregisterCheckType` <Badge type="info" text="function" />
+
+Removes a registered check type (tests).
+
+```ts
+function unregisterCheckType(type: string): void
+```
+
+### `registeredCheckTypes` <Badge type="info" text="const" />
+
+The check types the apps registered here.
+
+```ts
+const registeredCheckTypes = (): readonly AppCheckType[] => …
+```
+
+### `appCheckType` <Badge type="info" text="const" />
+
+The registered app check type of that name, or undefined (a protocol type, or unknown here).
+
+```ts
+const appCheckType = (type: string): AppCheckType | undefined => …
+```
+
+### `checkTypeIds` <Badge type="info" text="const" />
+
+Every check type known here: the protocol's, then the registered apps'.
+
+```ts
+const checkTypeIds = (): string[] => …
+```
+
+### `answeredBy` <Badge type="info" text="function" />
+
+Who answers a check type known here (the protocol's: `answer` the renderer, `host` either, the others the server).
+
+```ts
+function answeredBy(type: string): CheckAnsweredBy | undefined
+```
+
+### `isCheckType` <Badge type="info" text="const" />
+
+Whether a check type is known here (the protocol's, or a registered app's).
+
+```ts
+const isCheckType = (type: string): boolean => …
+```
+
+### `announceCheckTypes` <Badge type="info" text="function" />
+
+Says which entry registers an app's check types, before (or without) importing it: a package that ships the app
+announces them, so that a check of such a type met where the app is not registered is refused with the entry to
+import. Announcing changes nothing else: the type stays unknown until the app registers it.
+
+```ts
+function announceCheckTypes(app: string, entry: string, types: readonly string[]): void
 ```
 
 ### `checkKey` <Badge type="info" text="function" />
@@ -153,8 +248,9 @@ function checkKey(c: Check): string
 
 ### `checkProblems` <Badge type="info" text="function" />
 
-Problems of one check against the closed list of check types and the fields each type takes (rule `check.*`).
-Used by quest steps and by the proofs of a chart (core/charts/chart.ts).
+Problems of one check against the closed list of check types (the protocol's and the registered apps') and the
+fields each type takes (rule `check.*`). Used by any file that holds steps and by the proofs of a chart
+(core/charts/chart.ts).
 
 ```ts
 function checkProblems(at: string, c: Check): string[]

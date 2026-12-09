@@ -158,7 +158,7 @@ export const COMMANDS: readonly CommandSpec[] = [
     ],
     examples: [{ title: "Package a chart", command: "alta package my-agent" }, { title: "JSON, to fill a chart's source", command: "alta package my-agent --json" }, { title: "For a public repository (a shareable chart only)", command: "alta package my-agent --public" }],
     docs: `${DOCS_URL}/reference/cli/package` },
-  { verb: "template", usage: "alta template <dir> [--values <file>] [--bind <need=provider,…>] [--local-only] [--host <host>] [--runtime <id>] [--json]",
+  { verb: "template", usage: "alta template <dir> [--values <file>] [--bind <need=provider,…>] [--local-only] [--host <host>] [--runtime <id>] [--consent] [--json]",
     summary: "what installing the chart does on a machine: the runtime it runs on, its values, the charts it requires, its sign-ins, parts and proofs, what it repairs by itself and what it always asks (read only; alias: chart plan)",
     args: [{ name: "dir", required: true, description: "The chart folder." }],
     options: [
@@ -167,9 +167,10 @@ export const COMMANDS: readonly CommandSpec[] = [
       { name: "local-only", type: "flag", description: "100% local: only providers that keep everything on the machine." },
       { name: "host", type: "string", default: "local", description: `The machine, one of ${REF_HOST_IDS.join(", ")}.` },
       { name: "runtime", type: "string", description: `The runtime to plan on, one of ${RUNTIME_IDS.join(", ")} (alta runtime list). Absent: the one the rules choose (the world's own, else the chart's preference, else the registry's order).` },
+      { name: "consent", type: "flag", description: "Only the consent step: what the owner agrees to before anything runs (what the chart asks for, each need and its provider, the risk level and its reasons, what it uses online, what repairs itself), as the step says it. With --json, the result always carries it (`consent`)." },
       JSON_OPT("the result (alta.template/1)"),
     ],
-    examples: [{ title: "What installing it does", command: "alta template my-agent" }, { title: "On a hosted machine", command: "alta template my-agent --host hosted-free" }, { title: "For a script", command: "alta template my-agent --json" }],
+    examples: [{ title: "What installing it does", command: "alta template my-agent" }, { title: "What the owner agrees to", command: "alta template my-agent --consent" }, { title: "On a hosted machine", command: "alta template my-agent --host hosted-free" }, { title: "For a script", command: "alta template my-agent --json" }],
     docs: `${DOCS_URL}/reference/cli/template` },
   { verb: "install", usage: "alta install <chart> [--values <file>] [--bind <need=provider,…>] [--local-only] [--yes] [--server <url>] [--timeout <s>]",
     summary: "installs a chart through the machine's server: prints the plan; with --yes, runs each change in order and shows its proofs",
@@ -532,7 +533,7 @@ export async function main(argv: string[], io: IO = { out: s => process.stdout.w
   if (verb === "template") {
     const [dir] = pos;
     if (!dir || pos.length > 1) return usage();
-    return template(dir, { host: str(opt.host), values: str(opt.values), json: !!opt.json, bind: str(opt.bind), localOnly: !!opt["local-only"], runtime: str(opt.runtime) }, io);
+    return template(dir, { host: str(opt.host), values: str(opt.values), json: !!opt.json, bind: str(opt.bind), localOnly: !!opt["local-only"], runtime: str(opt.runtime), consent: !!opt.consent }, io);
   }
 
   if (verb === "runtime") {

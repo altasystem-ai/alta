@@ -14,7 +14,7 @@ Tu ajoutes un dépôt de charts à ta machine, tu y trouves un chart, tu le tél
 
 - La commande `alta` : [installe la CLI](/fr/start/install).
 - L'adresse du `index.json` d'un dépôt de charts. Ici : `https://charts.example.org/index.json`, un dépôt d'exemple avec trois charts.
-- Pour la dernière étape, Alta World ouvert sur ce Mac : `alta install` le trouve tout seul (ou une machine qui fait tourner Alta OS, son jeton dans `WORLD_TOKEN`).
+- Pour la dernière étape, le serveur d'Alta OS qui tourne sur ce Mac : `alta install` le trouve tout seul (ou une autre machine qui fait tourner Alta OS, son jeton dans `WORLD_TOKEN`).
 
 </Prereqs>
 
@@ -117,7 +117,7 @@ alta install sky-notes
 (drawn from the CLI)
 ```
 
-Quand le plan est celui que tu attends, relance avec `--yes`. Dans le jeu, ce même plan est une quête : sa première étape dit ce dont le chart a besoin en ligne, et tu l'acceptes.
+Quand le plan est celui que tu attends, relance avec `--yes`. Dans une app construite sur Alta OS, ce même plan s'affiche en étapes : la première dit ce dont le chart a besoin en ligne, et tu l'acceptes.
 
 </Step>
 

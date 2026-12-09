@@ -6,7 +6,7 @@ description: "Un chart est un dossier : chart.json et les fichiers qu'il nomme. 
 
 # Anatomie d'un chart
 
-Un chart est un dossier qui porte le nom de son `id` : `chart.json` et les fichiers qu'il nomme (le `SOUL.md` d'un agent, le message d'une automatisation, les scripts d'un module). Il ne contient jamais de code que le jeu lance. Voici un chart d'agent complet, un brief du matin qui écrit à son propriétaire sur Telegram :
+Un chart est un dossier qui porte le nom de son `id` : `chart.json` et les fichiers qu'il nomme (le `SOUL.md` d'un agent, le message d'une automatisation, les scripts d'un module). Il ne contient jamais de code que le moteur lance. Voici un chart d'agent complet, un brief du matin qui écrit à son propriétaire sur Telegram :
 
 <!-- example: examples/chart-agent/morning-brief/chart.json -->
 ```json [morning-brief/chart.json]

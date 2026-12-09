@@ -40,9 +40,9 @@ The [executors](/reference/standards/executors) and the [check types](/reference
 | `boolean` | A box: true or false. |
 | `secret` | A password field: never prefilled, never kept, never shown again; it only feeds an argument the executor declares secret. |
 
-## Why a step stays with the player (`human`) {#human}
+## Why a step stays with the owner (`human`) {#human}
 
-Required on a `manual` step since `alta.quests/0.3`.
+Required on a `manual` step since version 0.3 of the steps format.
 
 | Reason | Means | For example |
 |---|---|---|
@@ -52,10 +52,6 @@ Required on a `manual` step since `alta.quests/0.3`.
 | `external` | An action on a third-party site or app. | Create a bot with BotFather. |
 | `judge` | The owner's opinion, agreement or listening. | This voice suits me; I agree to voice cloning. |
 | `before` | It happens before the app exists. | Download and open Alta. |
-
-## Quest types {#quest-types}
-
-`campaign` · `daily` · `repeatable` · `instant` · `repair` · `system` · `personal`
 
 ## Entity kinds {#entity-kinds}
 

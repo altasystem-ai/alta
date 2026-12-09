@@ -14,7 +14,7 @@ You add a charts repository to your machine, find a chart in it, download it wit
 
 - The `alta` command: [install the CLI](/start/install).
 - The address of a charts repository's `index.json`. Here: `https://charts.example.org/index.json`, an example repository with three charts.
-- For the last step, Alta World open on this Mac: `alta install` finds it by itself (or a machine running Alta OS, its token in `WORLD_TOKEN`).
+- For the last step, the Alta OS server running on this Mac: `alta install` finds it by itself (or another machine running Alta OS, its token in `WORLD_TOKEN`).
 
 </Prereqs>
 
@@ -117,7 +117,7 @@ alta install sky-notes
 (drawn from the CLI)
 ```
 
-When the plan is what you expect, run it again with `--yes`. In the game, the same plan is a quest: its first step says what the chart needs online, and you agree to it.
+When the plan is what you expect, run it again with `--yes`. In an app built on Alta OS, the same plan is shown as steps: the first one says what the chart needs online, and you agree to it.
 
 </Step>
 

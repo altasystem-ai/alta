@@ -23,7 +23,7 @@ const T = {
     noNet: "Reaches the repository's address (the only commands that use the network): it prints what it fetched and checked.",
     sdk: f => `The same from TypeScript, with <code>${f}</code> from <code>@altasystem/sdk</code>; run it with <code>node example.mjs</code>.`,
     codes: { 0: "ok", 1: "problems found", 2: "bad usage", 3: "not in this version" }, mcp: "The author MCP server: [MCP setup](/reference/mcp/setup).", note: "",
-    group: g => `An app's commands: [\`alta ${g}\`](/${g}/reference/cli/), in its own docs.`,
+    group: links => `An app's commands, in its own docs: ${links}.`,
     worldLead: "The commands of `alta` that author and preview Alta World content: `alta world new`, `alta world dev` and `alta world template`. The other commands, and `alta lint` itself, are in the [CLI reference](" + DOCS_URL + "/reference/cli/).",
     lintOpts: "Options World adds to `alta lint`", lintLead: "`alta lint` checks Alta World's files too (it dispatches by `schema`), with these options:",
   },
@@ -39,7 +39,7 @@ const T = {
     sdk: f => `La même chose en TypeScript, avec <code>${f}</code> de <code>@altasystem/sdk</code> ; lance-le avec <code>node example.mjs</code>.`,
     codes: { 0: "ok", 1: "problèmes trouvés", 2: "mauvais usage", 3: "pas dans cette version" }, mcp: "Le serveur MCP auteur : [installation du MCP](/fr/reference/mcp/setup).",
     note: "Les descriptions et les sorties sont en anglais, comme la CLI.",
-    group: g => `Les commandes d'une app : [\`alta ${g}\`](/${g}/fr/reference/cli/), dans sa propre doc.`,
+    group: links => `Les commandes d'une app, dans sa propre doc : ${links}.`,
     worldLead: "Les commandes de `alta` qui écrivent et prévisualisent du contenu d'Alta World : `alta world new`, `alta world dev` et `alta world template`. Les autres commandes, et `alta lint` lui-même, sont dans la [référence de la CLI](" + DOCS_URL + "/fr/reference/cli/).",
     lintOpts: "Options qu'ajoute World à `alta lint`", lintLead: "`alta lint` vérifie aussi les fichiers d'Alta World (il choisit par `schema`), avec ces options :",
   },
@@ -63,7 +63,7 @@ const own = (help, c) => c.docs === `${help.docs}/reference/cli/${c.verb}`;
 /** The commands of an app's group, whose page is in that app's space. */
 const ofSpace = (help, c, space) => c.space === space && c.docs === `${help.docs}/${space}/reference/cli/${slug(c)}`;
 /** A spec as a space shows it: the global space leaves out the options an app adds. */
-const inSpace = (c, space) => ({ ...c, options: c.options.filter(o => (o.space ?? "protocol") === space || (c.space ?? "protocol") === space) });
+const inSpace = (c, space) => ({ ...c, options: c.options.filter(o => (o.space ?? c.space ?? "protocol") === space) });
 
 /** Replays every example of the commands, in order, in one temporary folder; returns their outputs by command line. */
 export function replay(help) {
@@ -131,7 +131,9 @@ function indexPage(help, lang) {
   if (t.note) out.push(`<p class="alta-lang-note">${t.note}</p>\n`);
   out.push(`| ${t.cmd} | ${t.what} |`, "|---|---|");
   for (const c of help.commands.filter(c => !c.space || c.space === "protocol")) out.push(own(help, c) ? `| [\`alta ${c.verb}\`](${p}/reference/cli/${c.verb}) | ${cell(c.summary)} |` : `| \`alta ${c.verb}\` | ${t.mcp} |`);
-  for (const g of [...new Set(help.commands.filter(c => c.space && c.space !== "protocol").map(c => c.verb.split(" ")[0]))]) out.push(`| \`alta ${g} …\` | ${t.group(g)} |`);
+  // One row for every app's group, which names no product: the group's id links to the app's own docs.
+  const groups = [...new Set(help.commands.filter(c => c.space && c.space !== "protocol").map(c => c.verb.split(" ")[0]))];
+  if (groups.length) out.push(`| \`alta <app> …\` | ${t.group(groups.map(g => `[\`${g}\`](/${g}${lang === "fr" ? "/fr" : ""}/reference/cli/)`).join(", "))} |`);
   out.push("", `**${t.exit}:** ${help.exitCodes.map(x => `\`${x.code}\` ${t.codes[x.code] ?? x.meaning}`).join(" · ")}\n`.replace(":**", lang === "fr" ? " :**" : ":**"));
   if (help.reserved.length) out.push(`${t.reserved} ${help.reserved.map(r => `\`alta ${r}\``).join(", ")}.\n`);
   out.push(`## ${t.standards} {#standards}\n`, `| ${t.kind} | ${t.current} | ${t.all} |`, "|---|---|---|", ...help.standards.filter(s => !s.space).map(s => `| ${s.kind} | \`${s.current}\` | ${s.schemas.map(x => `\`${x}\``).join(", ")} |`), "");

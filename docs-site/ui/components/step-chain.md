@@ -1,13 +1,13 @@
 ---
 title: "alta-step-chain"
 type: "reference"
-description: "The steps of a quest in order: the one to do now open, those done folded, those to come shown but closed. The step's line is the guide's, with its name and avatar; `line=\"plain\"` says it as a plain sentence."
+description: "The steps of a list in order (an install plan, a guide): the one to do now open, those done folded, those to come shown but closed. The step's line is the guide's, with its name and avatar; `line=\"plain\"` says it as a plain sentence."
 ---
 
 
 # `<alta-step-chain>`
 
-The steps of a quest in order: the one to do now open, those done folded, those to come shown but closed. The step's line is the guide's, with its name and avatar; `line="plain"` says it as a plain sentence.
+The steps of a list in order (an install plan, a guide): the one to do now open, those done folded, those to come shown but closed. The step's line is the guide's, with its name and avatar; `line="plain"` says it as a plain sentence.
 
 [All components](/ui/components/)
 

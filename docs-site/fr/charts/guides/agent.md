@@ -10,12 +10,12 @@ Ce guide parcourt un vrai chart d'agent : un brief du matin qui écrit à son pr
 
 ```text
 morning-brief/
-  chart.json                              ce qu'est le chart et ce dont il a besoin (l'horaire aussi)
-  README.md                               ce que le propriétaire lit en premier
-  agents/brief/SOUL.md                    qui est l'agent
-  agents/brief/IDENTITY.md                son nom et sa voix
-  agents/brief/AGENTS.md                  ce qu'il fait
-  automations/morning-brief.message.md    ce qu'on lui demande chaque matin
+  chart.json                            ce qu'il est, demande, fait
+  README.md                             à lire en premier
+  agents/brief/SOUL.md                  qui est l'agent
+  agents/brief/IDENTITY.md              son nom et sa voix
+  agents/brief/AGENTS.md                ce qu'il fait
+  automations/morning-brief.message.md  sa consigne du matin
 ```
 
 ## 1. Pars du squelette
@@ -26,7 +26,7 @@ alta chart new morning-brief --kind agent
 
 ## 2. Ce dont il a besoin
 
-Un esprit pour penser, et un canal qui peut écrire en premier (`push`). Tu ne nommes ni Claude ni Telegram : les choix du propriétaire sont repris, et le jeu ajoute les comptes à connecter. Vois [Besoins](/fr/charts/concepts/needs).
+Un esprit pour penser, et un canal qui peut écrire en premier (`push`). Tu ne nommes ni Claude ni Telegram : les choix du propriétaire sont repris, et le moteur ajoute les comptes à connecter. Vois [Besoins](/fr/charts/concepts/needs).
 
 <!-- example: examples/chart-agent/morning-brief/chart.json#/needs -->
 ```json [chart.json: needs]

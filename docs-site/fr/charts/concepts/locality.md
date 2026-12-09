@@ -18,7 +18,7 @@ Un chart dit à quel point il a besoin du réseau une fois installé, en un mot,
 
 Les niveaux décrivent le **fonctionnement**. L'installation peut quand même télécharger quelque chose : c'est un service avec `"phase": ["install"]`, et ça ne rend pas un chart `cloud`.
 
-Un chart qui ne dit rien est « non déclaré » : il est montré ainsi, et ne correspond jamais à un filtre de localité. Les packs de quêtes, les univers et les cosmétiques ne contiennent que des données : ils sont locaux par construction et ne disent ni l'une ni l'autre clé.
+Un chart qui ne dit rien est « non déclaré » : il est montré ainsi, et ne correspond jamais à un filtre de localité. Un chart de contenu ne contient que des données : il est local par construction et ne dit ni l'une ni l'autre clé.
 
 ## Un service
 

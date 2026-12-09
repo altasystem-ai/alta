@@ -8,7 +8,7 @@ pageClass: "alta-errors"
 
 # Errors
 
-Every problem `alta lint` can report on the files of the protocol: charts, catalogs, licences, indexes, flows, steps and checks. Each line of its output ends with the rule id in brackets, `[chart.kind]`, and a link to its section here. The rules of an app's own files are on the errors page of its docs: [Alta World](/world/reference/errors).
+Every problem `alta lint` can report on the files of the protocol: charts, catalogs, licences, indexes, flows, steps and checks. Each line of its output ends with the rule id in brackets, `[chart.kind]`, and a link to its section here. The rules of an app's own files are on the errors page of its docs: [World](/world/reference/errors).
 
 ## How to read a problem
 
@@ -125,21 +125,9 @@ A mission step needs written instructions.
 
 ### `check.type` {#check-type}
 
-The check names a type the engine does not know, so the step could never be proven.
+The check names a type neither the protocol nor a registered app knows, so the step could never be proven. A check type an app adds is known only where that app registered it.
 
-**Fix:** Use a check type of the closed list, e.g. `"check": { "type": "bin", "name": "codex" }`.
-
-### `check.entity` {#check-entity}
-
-An entity check is malformed.
-
-**Fix:** Give the entity id in `check.id` and the states it accepts.
-
-### `check.world` {#check-world}
-
-A world check names an unknown kind of entity.
-
-**Fix:** Use an entity kind of the world model in `check.kind`.
+**Fix:** Use a check type of the closed list, e.g. `"check": { "type": "bin", "name": "codex" }`; for an app's check type, import the entry the message names before checking (or check the file with that app's own command).
 
 ### `check.signin` {#check-signin}
 
@@ -182,12 +170,6 @@ A sign-in step is proven by a `signin` check of the same tool, never by the run 
 A `model` check must name the mind the runtime should think with.
 
 **Fix:** Write `"check": { "type": "model", "mind": "claude" }` (`claude`, `codex` or `local`).
-
-### `check.seen` {#check-seen}
-
-A `seen` check must name a scene key.
-
-**Fix:** Write `"key": "trailer"`, or a key such as `"intro:core.wake"`.
 
 ### `step.manual-reason` {#step-manual-reason}
 

@@ -1,4 +1,4 @@
-// What a step asks the player before its executor runs (alta.game/0.3, `Step.inputs`), and how the answers become the
+// What a step asks the owner before its executor runs (steps format 0.3, `Step.inputs`), and how the answers become the
 // executor's arguments. Pure functions shared by the client, the server and the SDK; they never run anything.
 //
 // Secrets (AGENTS.md §2): a `secret` input has no default, no prefill, is never saved and never becomes an argument.
@@ -41,7 +41,7 @@ export function sourceProblem(g: unknown): string | null {
   if (!how || typeof how !== "object" || typeof how.en !== "string" || !how.en) return "get.how needs en";
   return null;
 }
-/** A field the player fills in; its value may be prefilled (`from`) and kept (`saves`). */
+/** A field the owner fills in; its value may be prefilled (`from`) and kept (`saves`). */
 export interface PlainInput extends InputBase {
   kind: Exclude<InputKind, "secret">;
   default?: string | number | boolean;

@@ -28,7 +28,7 @@ Un badge dit qui se tient derrière un chart et qui l'a vérifié. Il y en a peu
   <rect class="box" x="20" y="320" width="440" height="60" rx="10"/>
   <text x="40" y="346">5. Le badge</text><text class="dim" x="40" y="366">officiel, vérifié ou communauté</text>
   <path class="line" d="M240 380V394" marker-end="url(#st-arrow-fr)"/>
-  <rect class="box player" x="20" y="398" width="440" height="50" rx="10"/>
+  <rect class="box owner" x="20" y="398" width="440" height="50" rx="10"/>
   <text x="40" y="428">6. Le oui du propriétaire, sur le plan</text>
 </svg>
 

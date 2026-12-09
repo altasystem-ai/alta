@@ -5,7 +5,7 @@
 
 import { EXECUTOR_IDS } from "../../../core/runs/executors";
 import { DOCS_URL } from "./rules";
-import { CHECK_TYPE_IDS } from "../../../core/steps/checks";
+import { checkTypeIds } from "../../../core/steps/checks";
 import type { Problem } from "./explain";
 import { CHECK_TYPES, executorParams, type ParamInfo } from "./steps";
 
@@ -125,8 +125,11 @@ export function problemContext(p: Problem, doc: unknown): ProblemContext {
     }
     case "check.type": {
       const bad = String(atField(doc, p.field) ?? "");
-      const near = bad ? closest(bad, CHECK_TYPE_IDS) : undefined;
-      out.hint = `${near ? `did you mean ${near}? ` : ""}the check types: ${DOCS_URL}/reference/standards/checks`;
+      // An app's type met where the app is not registered: the message names the entry to import, no guess.
+      const app = /a check type of the app (\S+), not registered here \(import (\S+)/.exec(p.message);
+      const near = bad && !app ? closest(bad, checkTypeIds()) : undefined;
+      out.hint = app ? `import ${app[2]} before checking: it registers the check types of ${app[1]}`
+        : `${near ? `did you mean ${near}? ` : ""}the check types: ${DOCS_URL}/reference/standards/checks`;
       break;
     }
     default: {

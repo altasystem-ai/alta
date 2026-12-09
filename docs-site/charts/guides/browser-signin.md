@@ -6,7 +6,7 @@ description: "Give your agent a browser signed in to the sites it works on: decl
 
 # Sign in to a site for your agent
 
-Some work happens on a website with no API: a webmail, a tablet's cloud, a supplier's portal. Your agent can do it in a browser signed in to that site. You don't pick the browser and you never see a password: you name the sites, the game gives the agent a browser that fits the owner's machine, and the owner signs in to each site once, themselves.
+Some work happens on a website with no API: a webmail, a tablet's cloud, a supplier's portal. Your agent can do it in a browser signed in to that site. You don't pick the browser and you never see a password: you name the sites, the engine gives the agent a browser that fits the owner's machine, and the owner signs in to each site once, themselves.
 
 <Prereqs time="5 minutes">
 
@@ -88,7 +88,7 @@ alta template morning-brief
 (drawn from the CLI)
 ```
 
-In a hosted world, the agent's browser is the one of the owner's server. The owner signs in through a live view of it, in a game window:
+On a hosted machine, the agent's browser is the one of the owner's server. The owner signs in through a live view of it, in a window of the app:
 
 ```sh [Terminal]
 alta template morning-brief --host hosted-paid
@@ -99,7 +99,7 @@ alta template morning-brief --host hosted-paid
 (drawn from the CLI)
 ```
 
-The owner types their password into the real site. The game cannot see the session, so a site's step is done when the owner says so.
+The owner types their password into the real site. The engine cannot see the session, so a site's step is done when the owner says so.
 
 </Step>
 
@@ -109,11 +109,11 @@ The owner types their password into the real site. The game cannot see the sessi
 
 - Each site is an online service on the consent step, with what leaves the machine: what the agent does on the site, as the owner. A new version that adds a site asks the owner again.
 - `"optional": true` when the chart works without the browser: the morning brief example reads the inbox only if the owner signs it in. A machine with no browser for the agent (a Linux server) then installs the chart without it.
-- Features: `downloads`, `uploads`, `headful` (a window on the owner's screen; not in a hosted world).
-- An owner may turn on, for their whole world, the extension that drives their own Chrome. It is never the default, it reaches every site they are signed in to, and the consent step says so each time. Your chart never asks for it unless you write `"accept": ["owner-chrome"]`, which raises its risk to high.
+- Features: `downloads`, `uploads`, `headful` (a window on the owner's screen; not on a hosted machine).
+- An owner may turn on, for their whole machine, the extension that drives their own Chrome. It is never the default, it reaches every site they are signed in to, and the consent step says so each time. Your chart never asks for it unless you write `"accept": ["owner-chrome"]`, which raises its risk to high.
 
 <NextSteps :items="[
-  { title: 'Needs', text: 'A mind, a channel, a browser: what the player binds.', link: '/charts/concepts/needs', kind: 'concept' },
+  { title: 'Needs', text: 'A mind, a channel, a browser: what the owner binds.', link: '/charts/concepts/needs', kind: 'concept' },
   { title: 'Say what your chart needs online', text: 'Locality and the services you declare.', link: '/charts/guides/declare-services', kind: 'guide' },
   { title: 'Errors of alta lint', text: 'chart.need-sites and the others.', link: '/reference/errors#chart-need-sites', kind: 'reference' },
 ]" />

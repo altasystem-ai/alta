@@ -43,7 +43,7 @@ broken.json › version: version: a semver version such as 0.1.0 (chart.version)
 
 ## Variantes
 
-- **Les fichiers d'Alta World.** Ajoute une fois `import "@altasystem/sdk/world";` : le même `validate` lit alors les packs de quêtes, les guides et les packs d'univers, et relie leurs problèmes à [leur propre page d'erreurs](/world/fr/reference/errors).
+- **Les formats d'une app.** Une app construite sur Alta OS peut inscrire ses formats auprès du SDK par un point d'entrée à elle : une fois ce point d'entrée importé, le même `validate` lit ces fichiers et relie leurs problèmes à la page d'erreurs de l'app.
 - **Les lignes de contexte.** Un problème d'une étape qui fait quelque chose a aussi `context` (`where`, `detail`, `hint`) : les lignes `in`, `detail` et `hint` de `alta lint`.
 - **Un dossier entier.** `@altasystem/sdk/node` lit un dossier ; ou lance `alta lint <dossier> --json` et lis son rapport.
 

@@ -7,7 +7,7 @@
 //   install.sh <part> plan  [--target macos|docker] --json     what would be done, writes nothing
 //   install.sh <part> apply [--target macos|docker] --json     does it; idempotent (a second apply does nothing)
 //   install.sh <part> check [--target macos|docker] --json     what is there, writes nothing
-// Nothing chains by itself: the game's quests run the parts in order, with the player's agreement.
+// Nothing chains by itself: the install plan runs the parts in order, with the owner's agreement.
 // Environment: ALTA_HOME (default ~/.alta), ALTA_NONINTERACTIVE=1 (never prompts; fails with exit 4 instead).
 // Never a secret in argv, env or output: a sign-in is the `llm.signin` executor's business, not this script's.
 // Exit codes: see EXIT.
@@ -45,7 +45,7 @@ export function installArgs(part: Part, verb: Verb, target: Target): string[] {
 const SECRETISH = /(\bsk-[a-z0-9]|api[_-]?key|password|token=|secret=)/i;
 const ID = /^[a-z][a-z0-9.-]{1,47}$/;
 
-/** Problems of an output of the script for this call (empty = the game can trust its shape). */
+/** Problems of an output of the script for this call (empty = the engine can trust its shape). */
 export function checkInstallOutput(o: unknown, part: Part, verb: Verb, target: Target): string[] {
   const p: string[] = [];
   const x = o as Record<string, any>;

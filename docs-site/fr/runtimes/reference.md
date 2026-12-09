@@ -172,7 +172,7 @@ Tout adaptateur est **idempotent** (`apply` deux fois vaut `apply` une fois), **
 | vérifications `runtime`, `agent`, `skill`, `channel`, `model`, `config`, `permission`, `identity` | `check` |
 | vérifications `file-exists`, `file-contains` sur les fichiers d'un agent (`agent:<id>/<path>`) | `locate`, puis le serveur lit le fichier |
 
-Le runtime lié est celui de la release du chart (`runtime: { id, version, adapter }` dans son enregistrement) ; hors d'un chart, celui du monde : celui enregistré pour le monde, sinon le premier du registre qui est installé, sinon le premier du registre. Aucun runtime n'est écrit dans le code comme défaut. Une vérification à laquelle l'adaptateur lié ne répond pas est `unverifiable`, jamais `pass`.
+Le runtime lié est celui de la release du chart (`runtime: { id, version, adapter }` dans son enregistrement) ; hors d'un chart, celui de la machine : celui enregistré pour la machine, sinon le premier du registre qui est installé, sinon le premier du registre. Aucun runtime n'est écrit dans le code comme défaut. Une vérification à laquelle l'adaptateur lié ne répond pas est `unverifiable`, jamais `pass`.
 
 ## Le chart de runtime {#runtime-chart}
 

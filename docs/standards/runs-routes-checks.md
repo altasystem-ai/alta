@@ -6,15 +6,15 @@ Status: **alpha**. This format can still change before its 1.0; a change follows
 
 ## Executors (closed list)
 
-`core/runs/executors.ts` (for the game) and `server/runs/registry.mjs` (for the server, with the file of each) hold
+`core/runs/executors.ts` (for the core: the pages and the validators) and `server/runs/registry.mjs` (for the server, with the file of each) hold
 the same list, tested equal field by field. Each executor: `id`, `cap` (ask, install, setup, pay, or none), `os[]`,
-`hosted` (allowed in hosted mode), `needs[]`, `writes`, and since alta.game/0.3:
+`hosted` (allowed in hosted mode), `needs[]`, `writes`, and:
 
 | Field | Values | Meaning |
 |---|---|---|
-| `args` | `{ name: ParamSpec }` | what a step may give in `run.args`: a closed list of values, or `{ kind, values?, max?, min?, pattern?, required? }` (the kinds of [inputs](alta-game-0.3.md)) |
-| `card` | `plan` (default), `none` | `none`: one click, no plan card, **only for an executor that writes nothing** (`writes: false`, tested); the game says what it opened |
-| `undo` | `auto`, `command`, `none` | undone by the game, by a command the card shows, or not at all |
+| `args` | `{ name: ParamSpec }` | what a step may give in `run.args`: a closed list of values, or `{ kind, values?, max?, min?, pattern?, required? }` (the kinds of inputs, `core/runs/inputs.ts`) |
+| `card` | `plan` (default), `none` | `none`: one click, no plan card, **only for an executor that writes nothing** (`writes: false`, tested); the page says what it opened |
+| `undo` | `auto`, `command`, `none` | undone by the engine (an Undo button), by a command the card shows, or not at all |
 | `secret` | `{ via: ("tool" or "page" or "terminal")[], last4? }` | how a secret reaches the program, in the card's order of preference; `page` exactly when an argument has `kind: "secret"` |
 | `capture` | `audio` | the card records sound (needs `audio`, never hosted) |
 | `installs` | `{ pkg }`, `{ pkgArg }`, `{ workflow }` | what installs the missing program: a package of `pkg.install`, the package named by an argument, or a workflow of `workflow.install`. Two cards, two agreements: nothing chains by itself |
@@ -61,11 +61,10 @@ Declared, file to come (an absent file is "not in this version"):
 
 | Executor | Cap | OS | Hosted | Writes | Card | Undo | Arguments |
 |---|---|---|---|---|---|---|---|
-| `item.data` | – | all | yes | no | plan | – | – |
 | `workflow.install` | install | macOS, Linux | yes | yes | plan | command | `id`: a module chart of `modules/` |
 | `automation.enable`, `automation.disable` | install | macOS, Linux | yes | yes | plan | auto | `key` (text). `automation.enable` is a repair (`repair: "auto"`): the guard's sync repair of a missing automation that spends nothing (alta-chart §13) |
 | `skill.install` | install | macOS, Linux | yes | yes | plan | none (OpenClaw has no uninstall command) | `ref` (`@owner/slug`), `chart` (optional: the chart whose part installs it, added by the server; the runtime labels the skill with it). A repair (`repair: "auto"`): the guard's sync repair of a missing skill (alta-chart §13) |
-| `setup.base` | setup | macOS | no | yes | plan | none | none. Runs `engine/install-alta-os.sh` from the app's copy of Alta OS (`~/alta_system/alta-os`): Homebrew, git, Python 3.13, Node. The Mac password goes to `sudo` through macOS's own dialog (`SUDO_ASKPASS`, secret way `tool`): the game never sees it. Asked once: the script runs on a pseudo-terminal of its own (`/usr/bin/script`, no window), so every `sudo` of the install shares one timestamp, kept alive by the script. While the dialog is open, `GET /api/runs/waiting` says so (never what is typed); the Mac app steps aside so the dialog is in front, and the page shows a banner. Long (`progress`, 5 minutes to an hour): the run answers once the preflight is past and returns `{ ok: true, job, running }`; the install goes on as a job (`server/lib/jobs.mjs`, `job` a random id) and every view of the run says `running` while it goes, then `running: false` once it ended well, or reads as `failed` with the installer's FAIL line once it ended badly. The page follows it, checks the step's proof (`bin`) the moment it ends, or shows the failure card. No window opens (no `opened`): the page never offers "Open it again" for it |
+| `setup.base` | setup | macOS | no | yes | plan | none | none. Runs `engine/install-alta-os.sh` from the app's copy of Alta OS (`~/alta_system/alta-os`): Homebrew, git, Python 3.13, Node. The Mac password goes to `sudo` through macOS's own dialog (`SUDO_ASKPASS`, secret way `tool`): the page never sees it. Asked once: the script runs on a pseudo-terminal of its own (`/usr/bin/script`, no window), so every `sudo` of the install shares one timestamp, kept alive by the script. While the dialog is open, `GET /api/runs/waiting` says so (never what is typed); the Mac app steps aside so the dialog is in front, and the page shows a banner. Long (`progress`, 5 minutes to an hour): the run answers once the preflight is past and returns `{ ok: true, job, running }`; the install goes on as a job (`server/lib/jobs.mjs`, `job` a random id) and every view of the run says `running` while it goes, then `running: false` once it ended well, or reads as `failed` with the installer's FAIL line once it ended badly. The page follows it, checks the step's proof (`bin`) the moment it ends, or shows the failure card. No window opens (no `opened`): the page never offers "Open it again" for it |
 | `setup.fresh-start` | setup | macOS | no | yes | plan | command | none. A clean start on a Mac that already has an install: `alta-fresh-start apply --backup <name>` (engine/STEPS.md §7) stops its services, dumps then renames its database aside, moves its folders and LaunchAgent files to `~/Alta Backups/<name>/`, the folder its plan named; nothing deleted. Undo: `alta-fresh-start restore <backup>` |
 | `setup.brew`, `setup.machine` (macOS), `setup.alta-os` (and Linux) | setup | see left | no | yes | plan | none | `password` (secret, optional): the Mac password typed in the card, else sudo asks it in a Terminal window |
 | `runtime.bind` | setup | macOS, Linux | yes | yes | plan | command | `kind`: mind; `provider`: claude, codex. The bound runtime's verb `bind`; its own login in a Terminal window (`needs: [terminal, gui]`) |
@@ -100,7 +99,7 @@ Declared, file to come (an absent file is "not in this version"):
 
 ### Agent Charts executors
 
-What [Agent Charts](alta-chart-0.1.md) add (§19). `undo: "archive"` is undone by the game like `auto` (an Undo button),
+What [Agent Charts](alta-chart-0.1.md) add (§19). `undo: "archive"` is undone by the engine like `auto` (an Undo button),
 and what it made goes to `~/.local/share/archive/<date>/`, never deleted. `job: true`: the run answers early with
 `{ ok: true, job, running }` and its work goes on (`server/lib/jobs.mjs`), as `setup.base` does. `repair: "auto"`: the
 executor may run under the owner's standing grant (alta.grants/0.1, capability `repair`); never with a secret, `sudo`,
@@ -120,7 +119,7 @@ An executor file exports `default { id | ids, byId?, validate(args) → problems
 `{ signal, log(msg, data?), progress(phase, within?), keep(state), state, env, card }`. `validate` is required (the
 engine refuses an executor without it). `progress` is for an executor that declares it: `phase` an id of its card's
 `phases` (another is ignored), `within` how much of that phase is done (0 to 100, default 0); `card` is the plan card
-the player agreed to, as the server made it (read only: a name the plan chose, such as the fresh start's backup
+the owner agreed to, as the server made it (read only: a name the plan chose, such as the fresh start's backup
 folder, reaches the run through it); `keep` holds what the undo needs (an
 old value) in memory only, and `undo` gets it back as `ctx.state`; an executor with `undo: "auto"` gives `undo`. A
 probe that says `installed: false` makes the card say what is missing. Argv is constant, never a shell. A file with
@@ -132,14 +131,13 @@ page sees a single time (what was heard), merged into the first view of the fini
 ## Recordings and voices
 
 The executors `voice.hear`, `voice.make` and `voice.say` (`server/exec/voice-*.mjs`, tests `tests/exec-voice.test.ts`
-and `tests/e2e/voice.write.spec.ts`) use the microphone of the game page and the voice of the player's own machine.
+and `tests/e2e/voice.write.spec.ts`) use the microphone of the page and the voice of the owner's own machine.
 Local only: none of them is hosted (`needs: audio`), and the capture route refuses a hosted world or a machine without
 sound (409) before it reads the body.
 
 1. The plan card of an executor that records says so: `card.capture = { kind: "audio", required, maxSeconds: 30,
    maxBytes? }`, and for cloning `card.read`, the sentence to read. The page shows a recorder in the card
-   (`mountCapture(container, { planId, read, maxSeconds }, onDone)` of `client/quests/capture.ts`): record, a level
-   meter, a clock, stop at 30 s by itself. The page turns the recording into a 16 kHz mono WAV.
+   (the app's own): record, a level meter, a clock, stop at 30 s by itself. The page turns the recording into a 16 kHz mono WAV.
 2. `POST /api/capture/<planId>` with `{ type: "audio/wav", audio: <base64> }` (JSON, the same token, Host, Origin and
    type checks as every POST). Refused: more than 2 MB (413), more than 30 s, shorter than 0.3 s, anything but a PCM
    WAV (400), a plan that records nothing, is used or expired (409, 404). The WAV header is read; the file is written
@@ -154,7 +152,7 @@ sound (409) before it reads the body.
    provider to a local program, and its `--model` cannot name a local one). Otherwise its card is blocked and says
    why. What it heard is returned once (`once: { heard, greeting }`, 120 characters at most), with `pass` (something
    was heard). The page marks `seen { key: "heard:<step>" }` when `pass` is true, and the step's own `seen` key when
-   it is not a scene (`heard:<uid>.<step>` in the built-in quests, `docs/standards/alta-game-0.3.md`).
+   it is not a scene (the key an app gives the step).
 5. `voice.make` runs `local-voice preset <name>`, `design <words>` or `clone <recording>` with `--lang` (the
    `local-voice` workflow); the voice before is copied to `~/.local/share/archive/<date>/voice/` first, and the undo
    archives the new voice and puts that copy back. Nothing is deleted. Proof: `file ~/.local/share/alta/voice/voice.json`.
@@ -162,9 +160,8 @@ sound (409) before it reads the body.
    click. The page fetches the file once (`GET /api/capture/said/<id>` → `{ type, audio }`, then deleted; 5 minutes at
    most) and plays it with Web Audio, then marks `seen { key: "played:<step>" }` and the step's own `seen` key.
 
-In the quest panel (`client/quests/voice.ts`), a plan card with `capture` holds the recorder; its agreement stays off
-until a recording is sent (when `capture.required`), and the microphone is released when the card closes or the run
-starts.
+A plan card with `capture` holds the recorder; its agreement stays off until a recording is sent (when
+`capture.required`), and the microphone is released when the card closes or the run starts.
 A step whose proof is `seen` and that has a `run` is proven by its run only: it has no "Watch" or "Skip" button.
 
 An executor may declare `args` in the table: each argument a step may give in `run.args`, with its closed list of
@@ -181,9 +178,9 @@ A secret (password, token, key, pairing code) reaches an executor one of three w
 
 | Way | When | Where the value goes |
 |---|---|---|
-| `tool` | the tool has its own sign-in (OAuth, its own login, a device code) | from the player's browser to the provider; the game sees nothing |
-| `page` | the tool wants a pasted value, or there is no Terminal (a hosted world) | from the game page to the player's own server, then to the program |
-| `terminal` | local only, when the player prefers | from the keyboard to the program, in a Terminal window; the game sees nothing |
+| `tool` | the tool has its own sign-in (OAuth, its own login, a device code) | from the owner's browser to the provider; the page sees nothing |
+| `page` | the tool wants a pasted value, or there is no Terminal (a hosted world) | from the page to the owner's own server, then to the program |
+| `terminal` | local only, when the owner prefers | from the keyboard to the program, in a Terminal window; the page sees nothing |
 
 The path of a secret typed in the page (`page`), in a local world and in a hosted world alike:
 
@@ -192,16 +189,16 @@ The path of a secret typed in the page (`page`), in a local world and in a hoste
 2. The value travels in the **body** of `POST /api/runs/run`, field `secrets: { <input id>: <value> }`, with the
    agreement. Never in `/api/runs/plan` (a plan lives 5 minutes), never in a URL, never in `args` (`resolveArgs` keeps
    it out and only names the argument it feeds).
-3. The server is the player's own. The route's checks stay mandatory: `X-World-Token` locally, `X-World-Auth` in a
+3. The server is the owner's own. The route's checks stay mandatory: `X-World-Token` locally, `X-World-Auth` in a
    hosted world, exact `Host`, exact `Origin`, `Content-Type: application/json`. In a hosted world HTTPS ends on the
-   player's own machine (their VM): no gateway of Alta sees the value in clear, and a request that did not arrive
+   owner's own machine (their VM): no gateway of Alta sees the value in clear, and a request that did not arrive
    over HTTPS is refused.
 4. The engine keeps the value in memory only, in a single-use holder (`ctx.secret(id)` gives a `Buffer` once, then
    zeroes it). A secret is not part of the plan's fingerprint.
 5. The executor gives it to the program on its **standard input**, or through the program's own secret store. Never
    in argv (seen by `ps`), never in the program's environment. A program that only reads a file gets a `0600` file
    in a `0700` temporary folder, deleted in a `finally`, and the card says so.
-6. It is written nowhere else: not the runs journal, not a run's log or result, not the save, not a game file, not an
+6. It is written nowhere else: not the runs journal, not a run's log or result, not the save, not an app's file, not an
    error message. The program's output is filtered before it enters the journal (the value becomes `•••`).
 7. The page never sees the value again: the result says `{ set: true }`, and `last4` only when the executor asks for
    it (`secret.last4`) and the secret has at least 12 characters.
@@ -219,8 +216,8 @@ What the agreement's `secrets` may hold (`server/lib/secrets.mjs`), else 400 `ba
 field and never its value, the plan not spent:
 
 - only for an executor whose `secret.via` has `page`, and only for its arguments of `kind: "secret"`;
-- named by the step's input id when the plan was made from a quest step (`{quest, step, values}`: the input that
-  feeds the argument, as `resolveArgs` says), by the argument's name when it was made from `{executor, args}`;
+- named by the argument's name when the plan was made from `{executor, args}`, or by the step's input id when it
+  was made from an app's step (the input that feeds the argument, as `resolveArgs` says);
 - at most 8 values, each a non-empty text of at most 4096 bytes, in a body of at most 16 KB;
 - in a hosted world, only when the world's public origin is HTTPS.
 
@@ -229,10 +226,10 @@ was given), which the executor writes to the program's standard input and zeroes
 lines, result and error (the value, with or without the spaces around it, becomes `•••`), and zeroes
 every `Buffer` when the run ends, whatever the end.
 
-### Sign-in from the player's browser: `signin.cli`
+### Sign-in from the owner's browser: `signin.cli`
 
-A sign-in to a tool's own command line, played from the browser the player is looking at, which may not be the
-browser of the game's machine (a VM, a server). The tools and their flows are a closed table in code,
+A sign-in to a tool's own command line, played from the browser the owner is looking at, which may not be the
+browser of the server's machine (a VM, a server). The tools and their flows are a closed table in code,
 `SIGNIN_TOOLS` of `core/runs/signin.ts` (the reference page draws it): each tool has a program, a status command
 for the proof, and for each flow it offers a constant argv, the hosts its link may point at (and the path), the
 environment variables that would open a browser, the line it prints when it waits for a code, the lines that say a
@@ -246,7 +243,7 @@ host.
 | `device-code` | prints a link and a short code, then polls by itself (`codex login --device-auth`, `gh auth login --web`) | the link and the code (with Copy) | nothing |
 | `email-link` | sends an e-mail and waits; may print a page to open | the words, and the page as a button when there is one | nothing |
 | `secret` | reads a token on stdin (`codex login --with-api-key`, `gh auth login --with-token`, `alta-memory-key set openai`) | a secret input of the step, in the plan card | the token, with the agreement (see Secrets) |
-| `tool-browser` | the tool's own login, in a Terminal window of the player's Mac | the Terminal path below | nothing |
+| `tool-browser` | the tool's own login, in a Terminal window of the owner's Mac | the Terminal path below | nothing |
 
 `run.args`: `tool` (required), `flow` (default: the tool's first), `hosts` (comma-separated, required for a flow
 that shows a link, each one a host of the tool's own list for that flow; refused on a flow without a link), `token`
@@ -257,7 +254,7 @@ tool (`signin.proof`). Rule ids: `signin.tool`, `signin.flow`, `signin.hosts`, `
 The run, for a flow in the page (`server/exec/signin-cli.mjs`):
 
 1. The program runs with its constant argv and an environment where each variable of `noBrowser` (`BROWSER`,
-   `GH_BROWSER`) is `/usr/bin/true`: the game's machine opens no browser.
+   `GH_BROWSER`) is `/usr/bin/true`: the server's machine opens no browser.
 2. Its stdout and stderr are read line by line, with terminal escapes removed (OSC 8 hyperlinks, colours). The first
    link is kept only if it is `https`, without user or port, its host is in the step's `hosts` and in the tool's list,
    its path is the tool's, it is at most 4096 characters of URL characters (`isAllowedLink`). A link to any other host
@@ -301,7 +298,7 @@ play every flow; nothing in the tests signs in to a real account.
 `runtime.bind` is the runtime's verb `bind { kind, provider }` ([alta-runtime-0.1](alta-runtime-0.1.md) §3), routed to
 the bound runtime's adapter (`server/exec/runtime-bind.mjs`): the adapter draws the card and runs its own command. A
 chart generates it for each mind need, after the sign-ins of its provider when it has some (alta-chart §4a, "What a
-binding adds"); a quest may name it. Its `provider` is the closed list of the minds a runtime is pointed at
+binding adds"); a step may name it. Its `provider` is the closed list of the minds a runtime is pointed at
 (`bindsRuntime` in `core/charts/needs.ts`: every mind): signing in is not enough, the runtime must then think with that
 account; a model on this machine is bound the same way, so changing the mind always binds the new one. Its proof is
 `model { mind: "need:<id>" }`, resolved to the provider the need is bound to: after a change of provider the step is to
@@ -327,13 +324,13 @@ login fails or times out, the Gateway is started again and the Terminal window b
 neither, so it answers 409 before any probe). The window is opened with `open -a Terminal <file>` (execFile,
 constant argv) on a `.command` file written from a fixed template in a private temporary folder (0700): a banner,
 then `exec` of the program's full path with constant arguments (`server/exec/terminal.mjs`). On Linux nothing opens:
-the run returns `{ ok: true, opened: false, command }` and the game shows the command to copy. On a Mac it returns
+the run returns `{ ok: true, opened: false, command }` and the page shows the command to copy. On a Mac it returns
 `{ ok: true, opened: true, command, window }`: `window` is a random id (never a path); the template writes the
 program's pid in its private folder before `exec`, and every view of the run adds `windowOpen` (true while the
-program runs, false once the player closed the window or it ended). The page then stops saying "a Terminal window is
+program runs, false once the owner closed the window or it ended). The page then stops saying "a Terminal window is
 open" and offers "Open it again" and, for a step shown by a choice (`when.answer`), a link back to that choice; it
 offers the same when nothing is seen after two minutes. The sign-in itself
-happens in that window and in the player's browser: no token, code or answer passes through the game, and the
+happens in that window and in the owner's browser: no token, code or answer passes through the page, and the
 journal holds only "terminal opened". The plan card gives `title` and `body` in English and French, `command`,
 `writes`, and `blocked` (English and French) when the program is not installed. In the test sandbox the program and
 `open` are the fakes of `tests/fakes/bin`.
@@ -393,7 +390,7 @@ own argument check, from the table row), `proc.mjs` (one program, its standard e
 **Answers and needs.** The engine never asks on a terminal: a question it cannot answer is a `need` with a key. The
 answers it accepts (`slug, group, company, display_name, language, timezone, telegram, default_model`) are arguments
 of `setup.alta-*`; the executor writes them in a `--answers` file (JSON, mode 0600, in a private 0700 folder,
-removed in a `finally`), never a secret. Each need of the plan or the run is given in the game's terms
+removed in a `finally`), never a secret. Each need of the plan or the run is given in the page's terms
 (`server/exec/alta.mjs`, `NEEDS`): `input` (a field, with its kind, pattern and labels, whose value comes back as the
 argument `arg`), `then` (another executor: `llm.signin` for `claude_signin`, `runtime.bind { kind: "mind", provider }`
 for `openclaw_onboard`, the provider of the run's `model`, `pkg.install` for `ollama`, `signin.cli { tool, flow: "secret" }`
@@ -408,8 +405,8 @@ sub-step starts (engine/STEPS.md §3); that line and the sub-step's report lines
 **Secrets.** None of these executors takes a secret in its arguments. `tablet.pair` reads its code once through the
 run's secret seam (`ctx.secret("code")`), writes it to `rmapi`'s standard input and zeroes the buffer. The agents
 part asks the Telegram bot token only to create the agents' topics, and the engine reads it from its environment or
-its terminal only: the game does not pass it (need `telegram_bot_token`, `human`); the step uses `channel: none` or
-the player runs that part once in a Terminal.
+its terminal only: the page does not pass it (need `telegram_bot_token`, `human`); the step uses `channel: none` or
+the owner runs that part once in a Terminal.
 
 ## Run engine
 
@@ -418,29 +415,29 @@ the player runs that part once in a Terminal.
 | Call | Route | Errors |
 |---|---|---|
 | `plan(id, args)` | `POST /api/runs/plan {executor, args}` → `{ planId, executor, card, expiresAt }` | 404 unknown; 403 `turned off` (see below); **409 unsupported before any probe**; 400 `secret-in-args` (before any file is read); 404 not in this version; 400 bad arguments |
-| `planStep(step, values, answers)` | `POST /api/runs/plan {quest, step, values}` → the same, plus `secretIds`, `saves` | as `plan`; 404 unknown step; 400 `bad inputs` (in words); 400 `secret-in-args` when a secret input's value is sent |
+| `planStep(step, values, answers)` | `POST /api/runs/plan` with an app's step (named as the app's routes say) → the same, plus `secretIds`, `saves` | as `plan`; 404 unknown step; 400 `bad inputs` (in words); 400 `secret-in-args` when a secret input's value is sent |
 | `run(planId, { agree, secrets? })` | `POST /api/runs/run {planId, agree: true, secrets?}` → the run | 400 without agreement; 400 `bad secrets` (see Secrets); 410 expired (5 min); 409 used, busy, another run going, or something missing |
 | `get(id)` | `GET /api/runs/:id` → `{ id, executor, state, startedAt, endedAt?, log[], result?, progress?, undo?, undoOf? }` | 404 |
 | `cancel(id)` | `POST /api/runs/cancel {id}` | 404 |
 | `input(id, body)` | `POST /api/runs/input {id, code}` → the run's view and `accepted`: a code for a running action that asks one (`asks: "code"` in the table; today `signin.cli` in `link-code`); the code goes to the run's secret holder, never in the answer | 404; 409 asks nothing or not waiting; 400 bad secrets or not HTTPS when hosted |
 | `undo(id)` | `POST /api/runs/undo {id}` → the undo's own run (`undoOf`) | 404; 409 not `undo: "auto"`, not finished ok, or already undone; 403 `turned off` |
-| `direct(id, args, { click })` | `POST /api/runs/direct {executor, args}` or `{quest, step, values}` → the finished run | 409 unless `card: "none"` and `writes: false`; then as `plan` and `run` |
+| `direct(id, args, { click })` | `POST /api/runs/direct {executor, args}`, or an app's step → the finished run | 409 unless `card: "none"` and `writes: false`; then as `plan` and `run` |
 | `list()` | `GET /api/runs` → `{ executors: [{ id, cap, writes, card, undo, progress, present, capOn, unsupported }] }` | |
 | a system window waits | `GET /api/runs/waiting` → `{ waiting: { what: "password", executor, since } \| null, app }`: macOS's password dialog of a background install is open (`server/lib/sysdialog.mjs`; the askpass helper drops an empty mark in a private folder while it is open; never what is typed). `app`: the Mac app can step aside. `POST /api/runs/waiting/show` → `{ shown }`: asks the app to step aside so the dialog is in front | |
 
 A capability the owner did not turn on (the server was started without `--allow-<cap>`, `server/lib/caps.mjs`) is
-always the same answer, from the run engine, a route of the table or `/api/missions`: **403 `{ error: "turned off",
+always the same answer, from the run engine or a route of the table: **403 `{ error: "turned off",
 cap, flag }`** (`flag`: `--allow-<cap>`). It is not "unavailable": `404 not in this version` (this version has no such
 executor or area) and `409 unsupported` (this host cannot) say the server cannot do it; `turned off` says its owner
-did not allow it. `GET /api/game` gives `caps`, so a page can say it before any click. Other 403s (`token`, `origin`,
+did not allow it. `GET /api/runs` gives each executor's `capOn`, so a page can say it before any click. Other 403s (`token`, `origin`,
 `host`, `gateway`) are about the request, never about the action.
 
 The arguments are checked in this order: no secret (an argument the table declares `kind: "secret"`, or a value
 that looks like a credential: 400 `secret-in-args`), plain values only (a `{input}` or `{answer}` reference must be
 resolved first), the table's rules (`paramProblems` of `core/runs/inputs.ts`), then the executor's `validate`, all
-before the probe. From a quest step, the server finds the step in its own game (never a step sent by the page) and
-turns the typed values and the save's answers into arguments with `resolveArgs` of `core/runs/inputs.ts`, on this
-host's system. The engine reads those core files itself, with Node's type stripping (Node 22.18 or later).
+before the probe. From an app's step, the server finds the step in the app's own content (never a step sent by the
+page) and turns the typed values and the saved answers into arguments with `resolveArgs` of `core/runs/inputs.ts`,
+on this host's system. The engine reads those core files itself, with Node's type stripping (Node 22.18 or later).
 
 ### The plan card
 
@@ -451,8 +448,8 @@ yet."), `off` for 403 `turned off` ("This action is turned off on this server. I
 for anything else, with the `problems` the answer listed under its sentence (the first line of each, never a stack:
 `planProblems`). A sign-in shows `turned off` as `blocked` with `block: "off"`, and `<alta-journey>` marks a step
 not done whose executor's capability is off in `caps` (`off`). A *Text* is one
-string (a name the same in every language, or English) or `{ en, fr }`. The quest card shows the title, the short
-list and the chips first; everything else folds under "Details".
+string (a name the same in every language, or English) or `{ en, fr }`. A card shows the title, the short list and
+the chips first; everything else folds under "Details".
 
 | Field | Type | Meaning |
 |---|---|---|
@@ -466,11 +463,11 @@ list and the chips first; everything else folds under "Details".
 | `writes` | Text[] | what it writes on the machine, one line each (under "Details") |
 | `kept` | `{ name: Text, what?: Text }[]` | what the run leaves as it is, listed like `items` under a "kept" heading (at most 12) |
 | `phases` | `{ id, title: Text, weight? }[]` | the run's milestones in order, set by the server from the executor table (an executor's own `phases` is dropped); `weight` its share of the run, relative (default 1). Present exactly when the executor reports progress |
-| `cta` | Text | the verb on the button that agrees ("Start clean"), when the executor's kind says it badly; a quest step's own `cta` comes first |
-| `lead` | Text | the one sentence a brief card says under the step's title; a quest step's own `lead` comes first |
+| `cta` | Text | the verb on the button that agrees ("Start clean"), when the executor's kind says it badly; a step's own `cta` comes first |
+| `lead` | Text | the one sentence a brief card says under the step's title; a step's own `lead` comes first |
 | `notice` | Text | one short line the person must read before agreeing ("macOS asks for your password in its own window"), shown under the action, never folded |
 | `blocked`, `already` | Text | why it cannot run now; that it is already done |
-| `following` | string | set by the engine, never by an executor: the id of the run of this same executor that is still going (its run, or the job it left going). The page follows that run (its bar, its current line, Stop) instead of showing the card: a player who comes back to a step never waits on a card that says nothing |
+| `following` | string | set by the engine, never by an executor: the id of the run of this same executor that is still going (its run, or the job it left going). The page follows that run (its bar, its current line, Stop) instead of showing the card: an owner who comes back to a step never waits on a card that says nothing |
 | `undo`, `missing`, `capture`, `read` | | see below and Sound |
 
 `items` are filled by `setup.base` (Homebrew, git, Python, Node, ticked when found), `setup.alta-plan` and
@@ -479,7 +476,7 @@ left out when the plan only notes them), `pkg.install`, `signin.cli` (and `llm.s
 `connector.connect`. A sign-in card also has `signin`, `ways` and `terminalCommand` (see `signin.cli`).
 
 While a run goes, the page shows one progress bar and one current line in words, read from ONE state (`runNow` of
-`@altasystem/ui-core`, the same for the quest in the centre, the panel on the right and its chip): the title of the
+`@altasystem/ui-core`, the same for every view of the step: the centre, the panel on the right and its chip): the title of the
 phase going (`progress.phase` in the card's `phases`) and the percentage of the whole run; the brief view lists the
 phases as the run's parts (done, now, to do; `phaseParts` of `core/runs/card.ts`). Only before a run names a phase
 does the page fall back to its last line: `reportLine` strips the engine's code from a report line
@@ -494,7 +491,7 @@ installer's FAIL line ("Only 17 GB free on the disk, 20 GB needed…"), and the 
 result may say `changed: false` when the run stopped before writing anything: the page then adds "Nothing was
 changed." under the reason (never said without it).
 
-When the run ends well the page reads the step's proof (`GET /api/game?fresh=1`, `proving` of the run flow): the bar and
+When the run ends well the page reads the step's proof again, fresh (`proving` of the run flow): the bar and
 the chip say the run is done and its proof is being read ("Done. Checking it worked…"), never "Working…". A proof that
 does not pass yet is read again every 3 s (40 times, then "late"); one that cannot be read (`unverifiable`: the program
 the run restarted does not answer yet, as `model` just after `runtime.bind`) is read again twice, then said as it is
@@ -528,20 +525,16 @@ A `planId` is single-use and bound to its arguments. One run at a time (an undo 
 ## Routes
 
 `server/routes/index.mjs`, `TABLE`: one file per area with its paths, capability and lot. All areas are declared;
-a lot only adds its file. An absent file answers `404 { error: "not in this version", area, lot }`.
+a lot only adds its file. An absent file answers `404 { error: "not in this version", area, lot }`. The areas below
+are the engine's; the table also holds the areas of the apps the server serves, which each app documents.
 
 | Area | Paths | Cap | Lot |
 |---|---|---|---|
-| world, game, save | `/api/world`, `/api/game`, `/api/save` | | P0 |
 | ask | `/api/ask` | ask | P0 |
 | runs | `/api/runs/` | the executor's | P0 |
-| missions | `/api/missions` | ask | M |
 | tasks | `/api/tasks` | | Q2 |
-| store, license | `/api/store`, `/api/store/license` | –, pay | S1, S3 |
-| universes, forge | `/api/universes`, `/api/forge` | –, forge | W |
 | setup | `/api/setup` | | D1 |
 | host | `/api/host` | | H1 |
-| media | `/api/media` | | C |
 | capture | `/api/capture/:planId` (POST), `/api/capture/said/:id` | the plan's executor's | V |
 | system | `/api/system` (GET) | | C |
 
@@ -576,31 +569,26 @@ longer `revision`. `POST /api/charts/answer` answers `409 { reason: "Ready" }` f
 need once the release is `Ready`.
 
 A route file exports a list `{ method, path, prefix?, cap?, handler(req, res, url, params) }` (or a function of
-the context returning it); `:name` segments are parameters. `POST /api/quests/*` stays refused (403).
-
-`/api/game` (`?install=<chart>,…`: the install quests of those charts of the catalog, served before their release, [alta-onboarding-0.3](alta-onboarding-0.3.md) "A chart's install") gives `caps`, `host`, `mode`, `sources` (per-source data for client quest sources: `probes
-[{ id, ok }]` and `tasks { source, tasks[{ id, title, done }], problem? }`, from `server/sources.mjs`; the results of
-the `probe` and `task` checks of the generated quests are added to `checks`),
-`installed` (`{}` until S1), and the quests of `content/quests/*.json` merged into the game.
+the context returning it); `:name` segments are parameters.
 
 ### Another interface: `--ui <dir>`
 
-`node server/server.mjs --ui /absolute/folder` serves the static files of that folder instead of the built game
+`node server/server.mjs --ui /absolute/folder` serves the static files of that folder instead of the built app
 (`dist/`). Only the static files change: the token (`?t=` in the address, then the `X-World-Token` header), the exact
 Host and Origin checks, the CSP, the routes, the capabilities and the IPC message `world-ready` are the same. The
 folder must be an absolute path to a folder holding an `index.html`; otherwise the server says why and exits with
-code 2 (`uiDirProblem`, `server/lib/paths.mjs`). An interface that is not the game reads the same `/api/game`,
-`/api/save` and `/api/runs/*`, and can draw the guide's steps with the `journey` of `@altasystem/ui-core`.
+code 2 (`uiDirProblem`, `server/lib/paths.mjs`). An interface that is not the built app reads the same routes
+(`/api/runs/*`, and the app's own) and can draw a guide's steps with the `journey` of `@altasystem/ui-core`.
 
 ## Checks
 
 `server/checks/index.mjs`, `TABLE` type → file (identity, module, automation, config, file, skill, service, signin, model,
-and from [alta.game/0.3](alta-game-0.3.md) `permission` and `channel`; to come: `task` Q2, `item` S1, `bin`, `account`,
+`permission` and `channel`; to come: `task` Q2, `bin`, `account`,
 `backup`, `host`). An absent file gives `unverifiable` "not in this version". `host` is answered by the
 core when it knows the host.
 
 `server/checks/index.mjs`, `TABLE` type → file (identity, module, automation, config, file, skill, service, signin, model; to come:
-`task` Q2, `item` S1, `bin`, and the checks of [alta.game/0.3](alta-game-0.3.md): `permission`, `channel`,
+`task` Q2, `bin`, `permission`, `channel`,
 `account`, `backup`, `host`, `part`). An absent file gives `unverifiable` "not in this version". `host` is answered by
 the core when it knows the host.
 
@@ -609,7 +597,7 @@ the core when it knows the host.
 | `account { service: "google", scope? }` | `connected` is true, and with a scope `services.<scope>` is true | `alta-google status --json` (exit 3 when not connected; its JSON is read all the same): `{ connected, email, state: missing\|ok\|revoked\|offline\|no_gog, services: { gmail, gmail_drafts, calendar, calendar_write } }`; the address is never returned |
 | `backup { maxAgeHours?, restoreTested? }` | a target's last snapshot is at most that old (default 26 h); a target's last restore test passed | `alta-backup status --all --max-age-hours <h>`: one row, or `{ connector: "--all", details: { results: [row] } }`; a row is `{ ok, connector, details: { last_snapshot_age_h, last_restore_test: [ended, ok], last_verify: [ended, ok], warn? } }`; no ready target: exit 3 without a row |
 | `part { id, inputs? }` | the engine's marker `~/.local/state/alta/steps/<id>.json` says `status: "ok"` (a successful apply); with `inputs` (`model`, `channel`, `embeddings`: a chart's `"need:<id>"` bound to its provider, or a word), the marker's `inputs` hold each one in the engine's words (`providerWord`, the words the run passes to `alta-step`: `world` is `none`). Fails with "applied with channel none, now telegram", or when the marker keeps no such input | that file only; no program runs |
-| `fresh {}` | only a marker in `~/.local/state/alta/fresh-start.json` (`status: "done"`): the fresh start's, after it set an install aside (its backup holds `manifest.json`), or the clean-start note (`clean: true`, no backup) the first part of the install writes before anything else on a machine with no previous install (the base; `machine` in a hosted world; `alta-fresh-start mark`). It stays passed once a new install recreates `~/.openclaw`. Without a marker: `fail` when an install is active (an `ai.altasystem.*`, `ai.openclaw.*` or `com.gbrain.autopilot` file in `~/Library/LaunchAgents`, anything but `bin` in `~/.openclaw`, `~/.config/alta/system.toml` unless it sets only `target` (the machine's name the server writes), a part marker in `~/.local/state/alta/steps`), so the fresh start is the quest to do first; `unverifiable` on a clean machine not noted yet (engine/STEPS.md §7) | those files and folder names only; no program runs, no file but the marker and `system.toml` is opened; the detail names what is active, never a path of the backup |
+| `fresh {}` | only a marker in `~/.local/state/alta/fresh-start.json` (`status: "done"`): the fresh start's, after it set an install aside (its backup holds `manifest.json`), or the clean-start note (`clean: true`, no backup) the first part of the install writes before anything else on a machine with no previous install (the base; `machine` in a hosted world; `alta-fresh-start mark`). It stays passed once a new install recreates `~/.openclaw`. Without a marker: `fail` when an install is active (an `ai.altasystem.*`, `ai.openclaw.*` or `com.gbrain.autopilot` file in `~/Library/LaunchAgents`, anything but `bin` in `~/.openclaw`, `~/.config/alta/system.toml` unless it sets only `target` (the machine's name the server writes), a part marker in `~/.local/state/alta/steps`), so the fresh start is the step to do first; `unverifiable` on a clean machine not noted yet (engine/STEPS.md §7) | those files and folder names only; no program runs, no file but the marker and `system.toml` is opened; the detail names what is active, never a path of the backup |
 | `agent { id }` | the agent is in OpenClaw's list | `openclaw agents list --json` |
 | `chart { id, version? }` | the chart's release record exists (at a version in the range, when given) | `~/.local/state/alta/charts/<id>/release.json` only |
 | `chart { id, value }` | the release record holds an answer to that value that passes the value's rules (a value step was answered, or `from` filled it at the consent; an optional value left empty counts) | the release record and the chart's `values`; never returns the value |
@@ -621,9 +609,30 @@ the core when it knows the host.
 `task { id }` (Q2) reads the owner's task file: a Markdown file of checkboxes under `~/` chosen with
 `--tasks ~/path.md` or `WORLD_TASKS` (the demo reads `content/demo/tasks.demo.md`), read only, never written;
 `GET /api/tasks` lists it. Task ids are `f-` and 10 hex of the sha-256 of the text. `probe { id }` is answered by
-`server/sources.mjs` only (live probes, or `content/demo/probes.demo.json` in demo). `answer`,
-`entity`, `world`, `mission` are never run by the server (`CORE_TYPES`).
-`seen` is resolved by the core too.
+`server/sources.mjs` only (live probes, or `content/demo/probes.demo.json` in demo). `answer` is never run by the
+server: the renderer answers it (`answeredBy`, `core/steps/checks.ts`), as it answers the check types an app registers
+for itself ([Check types of an app](#app-check-types)).
+
+### Check types of an app {#app-check-types}
+
+The list of check types above is the protocol's, closed (`CHECK_TYPE_IDS`, `core/steps/checks.ts`). An app adds its
+own in code, at its composition points (its server, its client, the entry of the SDK that carries its formats), with
+`registerCheckType` (RFC 0008 (`rfcs/0008-app-check-types.md`)); nothing from a file adds one.
+
+| Field of `AppCheckType` | Type | Meaning |
+|---|---|---|
+| `type` | string | the check type, `/^[a-z][a-z0-9-]{1,31}$/`, not one of the protocol's |
+| `app` | string | the app id, dotted like an extension's (`alta.world`) |
+| `entry` | string | what a script imports to register it (`@altasystem/sdk/world`), named when the type is met unregistered |
+| `answeredBy` | `renderer`, `server`, `renderer-or-server` | who answers it: the server never runs a `renderer` type |
+| `problems(at, check)` | function, optional | the field rules of a check of this type (the rule `check.type` holds them for the protocol) |
+| `sentences`, `variant`, `defaults` | optional | its sentence keys in `content/copy/<lang>/system.json` (`system.check.<type>[.<variant>]`) and the values a sentence fills when the check leaves them out |
+
+A second registration of the same type by the same app replaces it; a protocol type, a type another app holds, or an
+app id that is not dotted is refused (an exception, at start). A check whose type no app registered fails `check.type`;
+when the SDK knows which entry carries it (`APP_CHECK_ENTRIES`), the message and the hint name that entry. A chart's
+proof never uses an app's type (`chart.proof-check`): a proof reads the machine. World's own types (`entity`,
+`world`, `mission`, `seen`, `item`) are listed with World's standards.
 
 ### Sign-in and model checks
 
@@ -638,7 +647,7 @@ the core when it knows the host.
 A chart's proof may write the mind as `"need:<id>"` (`model { mind: "need:mind" }`): the server reads the provider that
 need is bound to (alta-chart §4a, "References"). `all { of: [ … ] }` (1 to 16 checks, never nested) passes when each
 passes, fails with the first that fails (`of[<i>] <type>: <its message>`, with its reason), and is unverifiable when none
-fails but one cannot be read (`server/checks/all.mjs`). An author may declare it; the game builds one for the step of a
+fails but one cannot be read (`server/checks/all.mjs`). An author may declare it; the engine builds one for the step of a
 chart's part: its first proof and each proof that names a need.
 | `permission { name }` | `openclaw nodes status --json`: the node of the Mac app (`clientId: "openclaw-macos"` or `deviceFamily: "Mac"`, the connected one first) has `permissions.<key>` true (`speech` → `speechRecognition`, `screen` → `screenRecording`, the others by their name) | "the OpenClaw app is not connected on this Mac", or "may not use … yet" |
 | `channel { id, state? }` | `openclaw channels list --json`: `chat.<id>.accounts` is not empty; with `state: "paired"` also `openclaw pairing list <id> --json` has no `requests` | "`<id>` has no account in OpenClaw yet", or "a pairing request still waits" |
@@ -648,10 +657,7 @@ chart's part: its first proof and each proof that names a need.
 | `seen { key }` (core) | `Save.seen` holds the key; `"trailer"` matches the trailer of any world (`trailer:<world>`) | stays open (never failing) |
 
 A result carries no token, e-mail, account or model name: only pass or fail and why, in words, and for a missing
-program `reason: "not-installed"` (`CheckResult.reason`), which the game says in the player's language. `model` runs
+program `reason: "not-installed"` (`CheckResult.reason`), which the page says in the owner's language. `model` runs
 `openclaw models status` once for all its checks (cached 5 s), and so do `permission` (`nodes status`) and `channel`
-(`channels list`). Neither ever returns a node, an account, a sender or a code. `GET /api/game?fresh=1` runs every check again at once
-(at most every 2 s): the game's "Check again".
-
-Before this version the server read a second game file, `~/.openclaw/workspace/prototypes/quests/branches.json`,
-when it existed. It is now read only when asked for with `--branches <file>` or `WORLD_BRANCHES`.
+(`channels list`). Neither ever returns a node, an account, a sender or a code. A page can ask for every check again at once (at most
+every 2 s), through its app's routes.

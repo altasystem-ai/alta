@@ -7,7 +7,7 @@ type: "reference"
 
 <p class="generated-note">Generated from <a href="https://github.com/altasystem-ai/alta/blob/main/docs/standards/alta-world-extension-0.1.md"><code>docs/standards/alta-world-extension-0.1.md</code></a> · <code>npm run docs:gen</code></p>
 
-Code: [`core/world/extension.ts`](https://docs.altasystem.ai/reference/advanced/core-api/world-extension) (the fields, the validator, `worldOf`), [`core/quests/from-chart.ts`](https://docs.altasystem.ai/reference/advanced/core-api/quests-from-chart) (how the game renders
+Code: [`core/world/extension.ts`](/reference/core-api/world-extension) (the fields, the validator, `worldOf`), [`core/quests/from-chart.ts`](/reference/core-api/quests-from-chart) (how the game renders
 a chart's install plan), `packages/sdk/src/world-extension-schema.ts` (its JSON Schema,
 `schemas/alta.world-extension.schema.json`, a schema of its own: alta.chart's schema names no app). Tests:
 [`tests/chart-extensions.test.ts`](https://github.com/altasystem-ai/alta/blob/main/tests/chart-extensions.test.ts), [`tests/examples.test.ts`](https://github.com/altasystem-ai/alta/blob/main/tests/examples.test.ts), [`tests/sdk.test.ts`](https://github.com/altasystem-ai/alta/blob/main/tests/sdk.test.ts).
@@ -50,9 +50,9 @@ no part, no capability, local by construction.
 
 ## 2. The validator
 
-`WORLD_EXTENSION` ([`core/world/extension.ts`](https://docs.altasystem.ai/reference/advanced/core-api/world-extension)) is registered in the protocol's registry of extension validators
+`WORLD_EXTENSION` ([`core/world/extension.ts`](/reference/core-api/world-extension)) is registered in the protocol's registry of extension validators
 (`registerExtension`, [`core/charts/extensions.ts`](https://docs.altasystem.ai/reference/advanced/core-api/charts-extensions)) when the module is imported. The game's composition points import
-it: the server through [`core/quests/from-chart.ts`](https://docs.altasystem.ai/reference/advanced/core-api/quests-from-chart), the SDK and the CLI through `@altasystem/sdk`. A caller gives its
+it: the server through [`core/quests/from-chart.ts`](/reference/core-api/quests-from-chart), the SDK and the CLI through `@altasystem/sdk`. A caller gives its
 environment as `ChartEnv.apps["alta.world"]`:
 
 ```
@@ -78,7 +78,7 @@ universe pack. Every problem's field starts with `extensions["alta.world"].`.
 ## 3. How the game renders a chart
 
 The game is one renderer of the install plan among others (alta-chart §15). It wraps the plan as an `alta.quests/0.3`
-fragment that it plays like any other (`chartToQuests` and `planToQuests`, [`core/quests/from-chart.ts`](https://docs.altasystem.ai/reference/advanced/core-api/quests-from-chart)), and
+fragment that it plays like any other (`chartToQuests` and `planToQuests`, [`core/quests/from-chart.ts`](/reference/core-api/quests-from-chart)), and
 `GAME_RENDERING` lists the words:
 
 | Chart | Game |
@@ -102,6 +102,10 @@ fragment that it plays like any other (`chartToQuests` and `planToQuests`, [`cor
   chart"): it names parts, sign-ins, needs, values and `ready`, and gets their generated steps with the ids above, in
   this order, with its own words, given after the chart's `words`. The quests of a game that name a chart install all
   of it once (`quest.from-cover`); the game then adds no generated install quest for that chart.
+- A quest's `from` (alta-game-0.3) and a guide's `only` (alta-onboarding-0.3) name the selectors every generated step
+  carries (alta-chart §15, "What each step comes with"); nothing reads them from a step id.
+- `alta world template <dir> […the options of alta template]` prints the plan as the game shows it, the fragment above
+  (`alta template` prints it as the protocol does, alta-chart §15).
 - Narrative quest packs (story, dialogue, scenes) stay display content: they reference a chart's proofs, they never
   repeat its actions.
 

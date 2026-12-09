@@ -5,7 +5,7 @@ type: reference
 
 # Tokens, capabilities and consent
 
-What an agent may read and propose in a world, and where the player says yes.
+What an agent may read and propose on a machine, and where the owner says yes.
 
 <Callout type="soon">
 

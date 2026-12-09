@@ -1,7 +1,7 @@
-// Steps, what a quest, a guide or a chart's install asks of the player, one at a time. A step is a kind, its words,
+// Steps, what a chart's install plan, or any file that holds steps, asks of the owner, one at a time. A step is a kind, its words,
 // where it exists (os, arch, host), what proves it (`check`), what it asks (`choices`, `inputs`), what it runs (an
 // executor of the closed list, `run`) and what it needs of the machine (`resources`). `checkStep` holds the rules of a
-// step, said under the id of what holds it (a quest's uid).
+// step, said under the id of what holds it (the uid of the list of steps).
 
 import type { Text } from "./text";
 import { checkProblems, type Check } from "./checks";
@@ -24,7 +24,7 @@ export interface MissionSpec {
 /** An executor of the closed list and its arguments: literals, or (0.3) `{ input }` and `{ answer }` references. */
 export interface RunSpec { do: string; args?: Record<string, ArgValue> }
 
-/** Why a step stays with the player (0.3, required on a manual step). */
+/** Why a step stays with the owner (0.3, required on a manual step). */
 export const HUMAN_REASONS = ["speak", "approve", "device", "external", "judge", "before"] as const;
 export type HumanReason = (typeof HUMAN_REASONS)[number];
 
@@ -33,7 +33,7 @@ export interface Choice {
   id: string; label: Text;
   /** Shown only there. */
   host?: HostCond;
-  /** Shown there but cannot be picked, with the reason said to the player. */
+  /** Shown there but cannot be picked, with the reason said to the owner. */
   off?: { host: HostCond; why: Text };
   /**
    * What it needs of the machine (core/platform/resources.ts): greyed where the server measured less, with the reason
@@ -54,7 +54,7 @@ export interface Step {
   hint?: Text;
   /** 0.3: the verb on the button that does the step's `run`, one to three words; before the executor's own. */
   cta?: Text;
-  /** 0.3: the one sentence under the step's title in a brief view (what it does for the player); before the executor's. */
+  /** 0.3: the one sentence under the step's title in a brief view (what it does for the owner); before the executor's. */
   lead?: Text;
   os?: OS[] | null;
   arch?: Arch[] | null;
@@ -72,19 +72,19 @@ export interface Step {
   mission?: MissionSpec | null;
   /** An action of the closed list of executors; never run without a plan card (unless it changes nothing). */
   run?: PerOS<RunSpec> | null;
-  /** 0.3: what the step asks the player before its `run` (a form in the plan card). */
+  /** 0.3: what the step asks the owner before its `run` (a form in the plan card). */
   inputs?: Input[] | null;
   /**
    * What it needs of the machine, with those of the executor it runs (core/platform/resources.ts): where the server
    * measured less, the step says what is missing instead of its "Do it". Never hides it, never proves it.
    */
   resources?: Resources | null;
-  /** 0.3: why only the player can do this step. Required on a manual step. */
+  /** 0.3: why only the owner can do this step. Required on a manual step. */
   human?: HumanReason | null;
-  /** 0.3: the id of another step of the same quest whose proof proves this one too. */
+  /** 0.3: the id of another step of the same list whose proof proves this one too. */
   provenBy?: string | null;
   /**
-   * 0.3, set by the game on a step generated from a chart only (RFC 0003 §4, §6): the selector it comes with
+   * 0.3, set by the install plan on a step generated from a chart only (RFC 0003 §4, §6): the selector it comes with
    * (`consent`, `part:<id>`, `need:<id>`, `value:<id>`, `signin:<id>`, `ready`). A `from` and a guide's `only` read it.
    */
   selector?: string | null;
@@ -106,19 +106,19 @@ export function stepResources(s: Step, os: OS): Resources | undefined {
 }
 
 /**
- * The step kinds of the standard. A file an author writes uses one of these (`alta lint`, rule `step.kind`); the game
- * itself may also draw a kind a client feature registers (registerStepKind), so checkGame only checks the format.
+ * The step kinds of the standard. A file an author writes uses one of these (`alta lint`, rule `step.kind`); a renderer
+ * may also draw a kind of its own that it registers, so a validator only checks the format.
  */
 export const STEP_KINDS = ["manual", "choice", "check", "action", "command", "link", "mission"] as const;
 
 /**
- * What holds a step being checked (a quest): the id its problems are said under, the steps a `provenBy` may name, and
+ * What holds a step being checked (a list of steps): the id its problems are said under, the steps a `provenBy` may name, and
  * the support its per-OS tables are checked against before the branch's.
  */
 export interface StepOwner { uid: string; steps: Step[]; support?: Support }
 
 /**
- * Problems of one step (pushed to `p`), by the version of alta.game the file declares (`v`): its id and kind, where it
+ * Problems of one step (pushed to `p`), by the version of the steps format the file declares (`v`): its id and kind, where it
  * exists, its choices on every reference host, its check, its run, the 0.3 fields. `generated`: the step comes from a
  * chart (it may write a chart's values and carry a selector).
  */
@@ -131,8 +131,8 @@ export function checkStep(q: StepOwner, s: Step, p: string[], v = 0.3, branchSup
   if (s.os && s.os.some(o => !OSES.includes(o))) p.push(`${at}: unknown os`);
   if (s.host != null && !isHostCond(s.host)) p.push(`${at}: unknown host ${String(s.host)}`);
   // `saves: "values.<id>"` writes a value of a chart's release: only a step generated from a chart has it (RFC 0003).
-  if (!generated && typeof s.saves === "string" && s.saves.startsWith("values.")) p.push(`${at}: saves values.<id> is only on a step generated from a chart; an answer of the game is answers.<key>`);
-  // `selector` says what a generated step comes with: the game sets it, never a file (RFC 0003 §6).
+  if (!generated && typeof s.saves === "string" && s.saves.startsWith("values.")) p.push(`${at}: saves values.<id> is only on a step generated from a chart; an answer the renderer keeps is answers.<key>`);
+  // `selector` says what a generated step comes with: the install plan sets it, never a file (RFC 0003 §6).
   if (!generated && s.selector != null) p.push(`${at}: selector is only on a step generated from a chart; remove it (a guide's only names the step or a selector)`);
   if (s.resources != null) for (const x of checkResources(s.resources)) p.push(`${at}: ${x}`);
   for (const c of s.choices ?? []) {
@@ -156,7 +156,7 @@ export function checkStep(q: StepOwner, s: Step, p: string[], v = 0.3, branchSup
       const cs = choicesFor(s, h);
       if (!cs.some(c => !c.off)) say(`none:${base}`, `${at}: no choice can be picked ${id}`);
       for (const c of cs) if (c.off && c.choice.recommended) say(`off:${base}:${c.choice.id}`, `${at}: choice ${c.choice.id}: recommended but off ${id}`);
-      // One "Recommended" per choice: two would leave the player where they started.
+      // One "Recommended" per choice: two would leave the owner where they started.
       const rec = cs.filter(c => c.choice.recommended);
       if (rec.length > 1) say(`rec:${base}`, `${at}: choice ${rec[1].choice.id}: recommended twice on ${id} (${rec.map(c => c.choice.id).join(", ")})`);
     }
@@ -175,8 +175,8 @@ export function checkStep(q: StepOwner, s: Step, p: string[], v = 0.3, branchSup
     }
   }
   checkV3(q, s, v, p, generated);
-  // The per-OS tables of a step (cmd, open, run) are checked against the support that applies: the quest's, else its
-  // branch's. With neither, the step's own tables say where it plays, so they must name the same systems.
+  // The per-OS tables of a step (cmd, open, run) are checked against the support that applies: the list's own
+  // (StepOwner.support), else the one around it. With neither, the step's own tables say where it plays, so they must name the same systems.
   const tables = ([["cmd", s.cmd], ["open", s.open], ["run", s.run]] as const).filter(([, t]) => isPerOSTable(t));
   const support = q.support ?? branchSupport;
   if (support) for (const [name, t] of tables) p.push(...checkSupport(support, { [`${at}.${name}`]: t }).filter(x => x.startsWith(`${at}.`)));
@@ -225,7 +225,7 @@ function defaultFits(i: Input): boolean {
 /** The longest `cta` (a button) and `lead` (one sentence), in characters, in every language. */
 export const CTA_MAX = 32, LEAD_MAX = 200;
 
-/** The rules of alta.game/0.3: inputs, references in run.args, human, provenBy, cta and lead. `v` is the version the file declares. */
+/** The rules of version 0.3 of the steps format: inputs, references in run.args, human, provenBy, cta and lead. `v` is the version the file declares. */
 function checkV3(q: StepOwner, s: Step, v: number, p: string[], generated = false) {
   const at = `${q.uid}/${s.id}`;
   const rows: RunSpec[] = s.run == null ? [] : isPerOSTable(s.run) ? Object.values(s.run).filter(Boolean) as RunSpec[] : [s.run as RunSpec];
@@ -242,16 +242,16 @@ function checkV3(q: StepOwner, s: Step, v: number, p: string[], generated = fals
     if (!texts.length || texts.some(x => typeof x !== "string" || !x.trim() || x.length > max)) p.push(`${at}: ${f} is a text of 1 to ${max} characters in each language`);
   }
   if (s.cta != null && s.run == null) p.push(`${at}: cta names the button of a run: the step has no run`);
-  // Why a step stays with the player.
+  // Why a step stays with the owner.
   if (s.human != null && !(HUMAN_REASONS as readonly unknown[]).includes(s.human)) p.push(`${at}: human must be one of ${HUMAN_REASONS.join(", ")}`);
-  if (s.kind === "manual" && s.human == null) p.push(`${at}: a manual step says why only the player can do it (human)`);
+  if (s.kind === "manual" && s.human == null) p.push(`${at}: a manual step says why only the owner can do it (human)`);
   // Proven by another step: it exists, the chain ends on a proof, never a loop.
   if (s.provenBy != null) {
     const seen = new Set([s.id]);
     let id: string | null | undefined = s.provenBy, problem = "";
     while (id != null) {
       const t = q.steps.find(x => x.id === id);
-      if (!t) { problem = `provenBy ${id} is not a step of this quest`; break; }
+      if (!t) { problem = `provenBy ${id} is not a step of this list`; break; }
       if (seen.has(id)) { problem = `provenBy ${s.provenBy} makes a loop`; break; }
       seen.add(id);
       if (t.check || t.kind === "mission") break;

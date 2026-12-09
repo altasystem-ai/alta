@@ -214,6 +214,28 @@ A personal quest gives too much experience.
 
 **Fix:** Lower `reward.xp`.
 
+## The game's check types {#standard-checks}
+
+Standard: [The game's check types](/reference/standards/checks)
+
+### `check.entity` {#check-entity}
+
+An entity check is malformed.
+
+**Fix:** Give the entity id in `check.id` and the states it accepts.
+
+### `check.world` {#check-world}
+
+A world check names an unknown kind of entity.
+
+**Fix:** Use an entity kind of the world model in `check.kind`.
+
+### `check.seen` {#check-seen}
+
+A `seen` check must name a scene key.
+
+**Fix:** Write `"key": "trailer"`, or a key such as `"intro:core.wake"`.
+
 ## Missions {#standard-mission}
 
 Standard: [Missions](/reference/standards/mission)

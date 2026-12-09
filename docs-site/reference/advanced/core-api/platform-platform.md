@@ -8,7 +8,7 @@ outline: [2,3]
 
 <p class="generated-note">Generated from the exports of <a href="https://github.com/altasystem-ai/alta/blob/main/core/platform/platform.ts"><code>core/platform/platform.ts</code></a> · <code>npm run docs:gen</code></p>
 
-Compatibility by operating system (PLAN-V2 §2.6): one type and one decision function for steps, quests, store items and server executors. A value is either the same for every system or given per system (PerOS); a thing says which systems it supports (Support); the server describes the machine it runs on (Host).
+Compatibility by operating system (PLAN-V2 §2.6): one type and one decision function for steps, charts, an app's content and server executors. A value is either the same for every system or given per system (PerOS); a thing says which systems it supports (Support); the server describes the machine it runs on (Host).
 
 **Standards that cite this file**: [Platform support (per OS, local or hosted)](/reference/advanced/specs/platform)
 
@@ -87,7 +87,7 @@ interface Support {
 
 ### `Host` <Badge type="info" text="interface" />
 
-The machine the game server runs on, as /api/game describes it.
+The machine the server runs on, as the server describes it.
 
 ```ts
 interface Host {

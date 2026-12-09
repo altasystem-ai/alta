@@ -285,7 +285,7 @@ describe("the browser: a third kind of need, its sites, and the owner's own Chro
     expect(x.parts!.find(p => p.id === c.parts![0].id)!.requires).toEqual([]);
     // Hosted: the same sites, in the live view of the server's browser.
     const h = chartToQuests(c, { host: hosted }).quests[0].steps as any[];
-    expect(h.find(s => s.id === "signin-need-browser-site-1").title.en).toMatch(/shown live in a game window/);
+    expect(h.find(s => s.id === "signin-need-browser-site-1").title.en).toMatch(/shown live in a window of the app/);
   });
   it("the sites are online services with data browsing, whichever browser: never local", () => {
     const c = { ...load("examples/chart-agent/video-editor"), needs: { mind: {}, browser: { sites: ["mail.google.com"] } } };

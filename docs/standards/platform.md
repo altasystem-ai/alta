@@ -24,7 +24,8 @@ type HostCond = "local" | "hosted" | "hosted-free" | "hosted-paid";
 - `pick(v, os)`: the value of a `PerOS` for this OS (a plain value is for every OS).
 - `checkSupport(s, perOS)`: refuses an empty list, unknown OS/arch/need, a bad version, `hosted: "ok"` without
   linux, and a `PerOS` table that names an OS the support does not list.
-- The server sends its `Host` in `/api/game` (`host`), computed by `describeHost()` in `server/lib/mode.mjs`.
+- The server computes its `Host` with `describeHost()` in `server/lib/mode.mjs`: the chart routes judge support
+  against it, and an app's routes give it to the page.
 
 ## Host conditions
 

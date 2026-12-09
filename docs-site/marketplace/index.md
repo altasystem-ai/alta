@@ -25,7 +25,7 @@ A chart that is not on your machine comes from a **repository**: a place that pu
   <rect class="box" x="20" y="242" width="440" height="60" rx="10"/>
   <text x="40" y="268">4. Your machine</text><text class="dim" x="40" y="288">alta repo update, alta search (offline), alta pull (checked)</text>
   <path class="line" d="M240 302V316" marker-end="url(#mk-arrow-en)"/>
-  <rect class="box player" x="20" y="320" width="440" height="60" rx="10"/>
+  <rect class="box owner" x="20" y="320" width="440" height="60" rx="10"/>
   <text x="40" y="346">5. alta install</text><text class="dim" x="40" y="366">the plan, then your yes: nothing runs before it</text>
 </svg>
 

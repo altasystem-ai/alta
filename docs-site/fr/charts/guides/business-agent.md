@@ -12,7 +12,7 @@ Tu suis un chart payant complet, le monteur vidéo : une personne dépose des ru
 
 <Prereqs time="25 minutes">
 
-- [Empaqueter un pack de quêtes](/world/fr/guides/quest-pack) : la fiche, `support` et `extensions` marchent pareil.
+- [Ton premier chart en 5 minutes](/fr/charts/quickstart) : `alta chart new`, `alta lint` et `alta template`.
 - Le dépôt cloné (voir [Installer la CLI](/fr/start/install)) : l'exemple est dans `examples/chart-agent/video-editor/`.
 
 </Prereqs>
@@ -21,7 +21,7 @@ Tu suis un chart payant complet, le monteur vidéo : une personne dépose des ru
 
 <Step title="Dis où elle marche" id="support">
 
-Cet agent marche sur les Mac récents à puce Apple et sur Linux. Dans un monde hébergé, il est `limited` : la note dit ce qui change, avec des mots que le joueur lit avant de donner son accord.
+Cet agent marche sur les Mac récents à puce Apple et sur Linux. Sur une machine hébergée, il est `limited` : la note dit ce qui change, avec des mots que le propriétaire lit avant de donner son accord.
 
 <template #code>
 
@@ -54,7 +54,7 @@ Cet agent marche sur les Mac récents à puce Apple et sur Linux. Dans un monde 
 
 <Step title="Parts, retour en arrière, preuve" id="parts">
 
-`parts` liste les étapes du plan, chacune un exécuteur de la liste fermée, lancé après l'accord du joueur : créer l'agent, puis allumer l'automatisation. Chaque part dit comment elle se défait (`archive` garde le dossier de l'agent ; rien n'est supprimé) et les vérifications en lecture seule qui prouvent qu'elle tient. `proofs` dit quand le chart est installé, prêt et toujours en vie.
+`parts` liste les étapes du plan, chacune un exécuteur de la liste fermée, lancé après l'accord du propriétaire : créer l'agent, puis allumer l'automatisation. Chaque part dit comment elle se défait (`archive` garde le dossier de l'agent ; rien n'est supprimé) et les vérifications en lecture seule qui prouvent qu'elle tient. `proofs` dit quand le chart est installé, prêt et toujours en vie.
 
 <template #code>
 
@@ -73,7 +73,7 @@ Cet agent marche sur les Mac récents à puce Apple et sur Linux. Dans un monde 
 
 <Step title="Porte des données pour une app" id="extensions">
 
-`extensions` contient des données pour les apps qui les lisent, sous l'id de chaque app : ici, ce qu'une app montre du monteur une fois le chart installé, et les étapes qui mènent une personne à un premier teaser. Le protocole ne vérifie que leur enveloppe ; l'app qui les lit dit ce qu'elles contiennent et les vérifie ([un exemple d'une telle page](/world/reference/specs/alta-world-extension-0.1)). Ce sont des données : rien n'y est exécuté, et elles ne changent jamais ce que le chart fait sur la machine.
+`extensions` contient des données pour les apps qui les lisent, sous l'id de chaque app : ici, ce qu'une app montre du monteur une fois le chart installé, et les étapes qui mènent une personne à un premier teaser. Le protocole ne vérifie que leur enveloppe ; l'app qui les lit dit ce qu'elles contiennent et les vérifie. Ce sont des données : rien n'y est exécuté, et elles ne changent jamais ce que le chart fait sur la machine.
 
 <template #code>
 
@@ -97,6 +97,7 @@ alta lint examples/chart-agent/video-editor
 
 ```text [Sortie]
 ok   examples/chart-agent/video-editor (chart)
+     runs on: openclaw, hermes (without agents[0].permissions.tools.allow[0], agents[0].permissions.tools.allow[1], agents[0].permissions.tools.allow[2])
 1 checked, 0 errors, 0 warnings
 ```
 
@@ -105,9 +106,9 @@ ok   examples/chart-agent/video-editor (chart)
 
 </Steps>
 
-<TryIt cmd="alta world dev examples/chart-agent/video-editor">
+<TryIt cmd="alta template examples/chart-agent/video-editor">
 
-Ouvre l'adresse affichée, puis la quête **Ton premier montage** dans le journal. Dans la démo, rien ne s'installe sur ta machine.
+Il affiche le plan qu'un propriétaire accepte : le runtime, les valeurs, la connexion, les trois parts avec leur annulation, et les preuves. Rien ne s'installe sur ta machine.
 
 </TryIt>
 
@@ -115,21 +116,19 @@ Ouvre l'adresse affichée, puis la quête **Ton premier montage** dans le journa
 
 | À faire | À éviter |
 |---|---|
-| Une première quête qui finit sur un résultat que la machine voit | Une première quête qui finit sur « J'ai fait » |
-| Une étape par système quand un chemin diffère | Une preuve qui ne tient que sur un système, proposée sur les deux |
+| Une preuve qui lit un résultat que la machine montre | Une preuve qui croit ce que l'agent dit avoir fait |
+| Un `support` qui dit `limited`, avec une note, là où un chemin diffère | Un chart qui annonce tous les systèmes et échoue sur l'un |
 | Une preuve pour chaque part qui écrit | Une part sans preuve : refusée |
 | Le prix en `free` ou `paid` | Un montant dans le chart : c'est le catalogue qui le porte |
-
-Limites connues, dites simplement : un agent ajouté par un chart ne peut pas encore recevoir lui-même une mission ; elle part vers un des agents du jeu (ici, l'opérateur). Une vérification ne s'écrit pas encore par système, d'où les deux étapes.
 
 ## Aller plus loin
 
 - [Agent Chart](/fr/reference/standards/chart) : chaque champ, les parts et les preuves.
-- [Badges](/fr/marketplace/badges) : d'où vient un chart, et ce que le joueur voit.
+- [Badges](/fr/marketplace/badges) : d'où vient un chart, et ce que le propriétaire voit.
 - [Erreurs](/fr/reference/errors#standard-chart) : chaque règle de `alta lint` pour un chart.
 
 <NextSteps :items="[
-  { title: 'Envoyer un agent en mission', text: 'Comment marche l’étape du teaser.', link: '/world/fr/guides/missions/send-agent', kind: 'guide' },
+  { title: 'Dire comment ton chart se répare', text: 'Une preuve alive, et ce qui peut être réparé sans demander.', link: '/fr/charts/guides/repairs', kind: 'guide' },
   { title: 'Publier un chart', text: 'Partage un chart depuis ton propre dépôt.', link: '/fr/marketplace/publish', kind: 'guide' },
   { title: 'Exécuteurs', text: 'Ce qu’une étape et un chart peuvent lancer.', link: '/fr/reference/standards/executors', kind: 'reference' },
 ]" />

@@ -1,8 +1,8 @@
 // The chart commands of `alta`, in a package manager's words (docs/standards/alta-chart-0.1.md): a chart, its values, a release
 // and its revision, a repo.
 //
-//   alta template <dir>        what installing the chart does here: its install plan (read only; an app renders the
-//                              same plan its own way through `template`'s renderer: `alta world template`)
+//   alta template <dir>        what installing the chart does here: its install plan (read only; --consent: only
+//                              its consent step; an app renders the same plan its own way through a renderer)
 //   alta status [<chart>]      this machine's state document, alta.system/1, from its server (read only)
 //   alta repo list|search|add|remove|update|index   where this machine installs charts from (repos.ts, search.ts)
 //   alta install <chart>       asks the machine's server: prints the plan, then, with --yes, runs each change
@@ -17,7 +17,7 @@ import { homedir } from "node:os";
 import { join, resolve } from "node:path";
 import { chartProblems, formatChartProblem, type Chart } from "../../../core/charts/chart";
 import { CHART_ID, LOCAL_REPO_FOLDERS, releaseHistory, type ReleaseRecord } from "../../../core/charts/catalog";
-import { installability, installPlan, networkLines, type InstallPlan } from "../../../core/charts/plan";
+import { installability, installPlan, networkLines, planConsent, type InstallPlan, type PlanConsent } from "../../../core/charts/plan";
 import { bind, bindingLines, type Binding } from "../../../core/charts/needs";
 import { bindingIds, expandChart, withBindings } from "../../../core/charts/bindings";
 import { riskLines, riskOf } from "../../../core/charts/risk";
@@ -98,6 +98,21 @@ export function planLines(c: Chart, values: Json, plan: { steps: unknown[]; undo
   return lines;
 }
 
+/** The consent step for a script (`alta template --json`, `consent`): its words in both languages, the risk level and
+ *  its reasons, each need with its provider, what is used online, what repairs itself. */
+export function consentJson(c: PlanConsent) {
+  return {
+    title: c.title, text: c.text,
+    risk: { level: c.risk.level, reasons: c.risk.reasons.map(r => ({ rule: r.rule, level: r.level, en: r.en, fr: r.fr })) },
+    needs: c.needs, asks: c.asks, online: c.online, repairs: c.repairs,
+  };
+}
+
+/** The consent step as text (`alta template --consent`): its title, then its words, in English like the rest of the CLI. */
+export function consentLines(c: PlanConsent): string[] {
+  return [`${c.title.en}`, "", ...c.text.en.split("\n")];
+}
+
 /** `--bind need=provider` (repeatable, or comma separated): the owner's own pick per need. */
 export function parseBinds(xs: string[] | string | undefined): { picked?: Record<string, string>; error?: string } {
   const list = (Array.isArray(xs) ? xs : xs ? [xs] : []).flatMap(x => x.split(",")).map(x => x.trim()).filter(Boolean);
@@ -115,7 +130,7 @@ export function parseBinds(xs: string[] | string | undefined): { picked?: Record
 export interface PlanRenderer { key: string; json: (plan: InstallPlan, chart: Chart) => unknown; lines: (plan: InstallPlan, chart: Chart) => string[] }
 
 /** `alta template <dir> [--host] [--values FILE] [--json]` (read only); with a renderer, the plan as that app shows it. */
-export function template(dir: string, o: { host?: string; values?: string; json?: boolean; bind?: string[] | string; localOnly?: boolean; runtime?: string }, io: ChartIO, renderer?: PlanRenderer): number {
+export function template(dir: string, o: { host?: string; values?: string; json?: boolean; bind?: string[] | string; localOnly?: boolean; runtime?: string; consent?: boolean }, io: ChartIO, renderer?: PlanRenderer): number {
   const at = resolve(io.cwd, dir);
   const { chart, error } = load(at);
   if (!chart) { io.err(error!); return 2; }
@@ -139,11 +154,14 @@ export function template(dir: string, o: { host?: string; values?: string; json?
   }
   const can = installability(chart, REF_HOSTS[host], world);
   const plan = installPlan(chart, { values, bindings });
+  // The consent step, as data (the same words as the plan's step `consent`).
+  const consent = planConsent(chart, { values, bindings });
   // The runtime it installs on (alta-runtime §5): the one picked with --runtime, else the one the rules choose. The
   // runtime chart itself installs its own runtime, and a content chart runs on none: no runtime block.
   const rt = chart.kind === "runtime" || chart.kind === "content" ? undefined
     : planRuntime(chart, { runtime: o.runtime, host: REF_HOSTS[host], bindings: Object.keys(bindings).length ? bindingIds(bindings) : undefined });
-  if (o.json) { io.out(JSON.stringify({ schema: "alta.template/1", chart: chart.id, version: chart.version, host, values, ...(Object.keys(bindings).length ? { bindings: bindingIds(bindings) } : {}), installable: can, repairPolicy: "auto", repairs: repairPlan(expandChart(chart, bindings), "auto"), ...(rt ? { runtime: runtimeJson(rt) } : {}), ...(renderer ? { [renderer.key]: renderer.json(plan, chart) } : {}) }, null, 2)); return 0; }
+  if (o.json) { io.out(JSON.stringify({ schema: "alta.template/1", chart: chart.id, version: chart.version, host, values, ...(Object.keys(bindings).length ? { bindings: bindingIds(bindings) } : {}), installable: can, repairPolicy: "auto", repairs: repairPlan(expandChart(chart, bindings), "auto"), ...(rt ? { runtime: runtimeJson(rt) } : {}), consent: consentJson(consent), ...(renderer ? { [renderer.key]: renderer.json(plan, chart) } : {}) }, null, 2)); return 0; }
+  if (o.consent && !renderer) { io.out(consentLines(consent).join("\n")); return 0; }
   const lines = renderer ? renderer.lines(plan, chart) : planLines(chart, values, sectionOf(plan), can, host, bindings);
   if (rt && !renderer) lines.splice(1, 0, ...runtimeLines(chart as never, rt));
   io.out(lines.join("\n").replace(/\n+$/, ""));

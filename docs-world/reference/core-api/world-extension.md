@@ -10,7 +10,7 @@ outline: [2,3]
 
 Alta World's extension of a chart (docs/standards/alta-world-extension-0.1.md): what a chart carries for the game, under `extensions["alta.world"]`. The protocol checks only the envelope (core/charts/extensions.ts); this file says what is inside and checks it with the game's own standards: the entity that appears on the map (`spawn`), the quests it adds (`quests`, alta.quests or a branch of alta.game), its universe (`universe`, alta.universe), its cutscene (`scene`, alta.cinematics), the quest skills it needs (`requires.skills`), and the game's words for the steps of its install plan (`words`). Data only: nothing here is run, and nothing here changes what the chart does on the machine. Importing this file registers the validator (the game's composition points import it: the server through core/quests/from-chart.ts, the SDK, the CLI through the SDK).
 
-**Standards that cite this file**: [The extension `alta.world` of a chart, 0.1: `extensions["alta.world"]`](/world/reference/specs/alta-world-extension-0.1)
+**Standards that cite this file**: [The extension `alta.world` of a chart, 0.1: `extensions["alta.world"]`](/reference/specs/alta-world-extension-0.1) · [The World app's standards](/reference/specs/world-standards)
 
 ## Exports
 

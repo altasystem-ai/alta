@@ -371,12 +371,14 @@ describe("alta.game/0.3 for authors: what a step can run, ask and prove", () => 
     expect(sdk.executorParams("agent.render-main")).toEqual([{ name: "name", kind: "text", required: true, max: 40, pattern: MAIN_NAME_PATTERN }]);
     expect(sdk.executorParams("channel.connect")).toEqual([{ name: "channel", kind: "choice", required: true, values: ["telegram", "whatsapp"] }, { name: "token", kind: "secret", required: false }]);
     expect(sdk.executorParams("shell.run")).toBeUndefined();
-    // The check types: the core's list, less `script` (a bridge, never written by an author), and the server's table.
-    expect(sdk.CHECK_TYPES.map(c => c.type).sort()).toEqual(sdk.CHECK_TYPE_IDS.filter(t => t !== "script").sort());
+    // The check types: the protocol's list, less `script` (a bridge, never written by an author), then the game's
+    // (registered by its entry); the server's table holds protocol types only.
+    expect(sdk.CHECK_TYPES.filter(c => c.space === "protocol").map(c => c.type).sort()).toEqual(sdk.CHECK_TYPE_IDS.filter(t => t !== "script").sort());
+    expect(sdk.CHECK_TYPES.filter(c => c.space === "world").map(c => c.type).sort()).toEqual([...world.WORLD_CHECK_TYPE_IDS].sort());
     // @ts-ignore: a plain .mjs module of the server
-    const { TABLE, CORE_TYPES } = await import("../server/checks/index.mjs");
+    const { TABLE } = await import("../server/checks/index.mjs");
     const known = new Set<string>(sdk.CHECK_TYPE_IDS);
-    for (const t of [...Object.keys(TABLE), ...CORE_TYPES]) expect(known.has(t), t).toBe(true);
+    for (const t of Object.keys(TABLE)) expect(known.has(t), t).toBe(true);
     for (const c of sdk.CHECK_TYPES.filter(c => c.declarable)) expect(sdk.stepProblems({ id: "p", kind: "check", title: { en: "p" }, check: c.example }), c.type).toEqual([]);
     expect(Object.keys(sdk.HUMAN_INFO)).toEqual([...sdk.HUMAN_REASONS]);
   });

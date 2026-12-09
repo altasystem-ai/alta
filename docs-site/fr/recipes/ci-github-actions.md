@@ -21,16 +21,16 @@ Pousse-le. Chaque exécution montre le même rapport que `alta lint` sur ta mach
 
 ## Comment ça marche
 
-Le job installe `alta` comme [Installer la CLI](/fr/start/install), puis lance `alta lint .`, qui trouve chaque fichier de contenu du dépôt (un `.json` avec un champ `schema`, ou un dossier d'univers). `alta lint` sort avec 1 quand un fichier a un problème, ce qui fait échouer le job. Dans ce cas, une deuxième exécution écrit le même rapport en JSON (`alta.check/1`) et le garde comme artefact, à télécharger depuis la page de l'exécution.
+Le job installe `alta` comme [Installer la CLI](/fr/start/install), puis lance `alta lint .`, qui trouve chaque fichier de contenu du dépôt (un dossier de chart, un `.json` avec un champ `schema`, ou un dossier qu'une app reconnaît). `alta lint` sort avec 1 quand un fichier a un problème, ce qui fait échouer le job. Dans ce cas, une deuxième exécution écrit le même rapport en JSON (`alta.check/1`) et le garde comme artefact, à télécharger depuis la page de l'exécution.
 
 ## Variantes
 
 - **Les avertissements échouent aussi.** Utilise `alta lint . --strict`.
-- **Un seul dossier.** Remplace `.` par le dossier, par exemple `alta lint packs/`.
+- **Un seul dossier.** Remplace `.` par le dossier, par exemple `alta lint charts/`.
 - **Une autre CI.** Les trois commandes de l'étape « Install alta » et `alta lint .` marchent dans toute CI qui a Node 20 et git.
 
 <NextSteps :items="[
-  { title: 'Valider en CI', text: 'alta lint à chaque push.', link: '/world/fr/guides/tools/validate-ci', kind: 'guide' },
+  { title: 'Publier un chart', text: 'Épingle un commit, liste-le dans un dépôt de charts.', link: '/fr/marketplace/publish', kind: 'guide' },
   { title: 'alta lint', text: 'Chaque option de la commande.', link: '/fr/reference/cli/lint', kind: 'reference' },
   { title: 'Erreurs', text: 'Chaque problème de alta lint, avec sa correction.', link: '/fr/reference/errors', kind: 'reference' },
 ]" />

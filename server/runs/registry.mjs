@@ -39,7 +39,6 @@ const RUNTIME_BOUND_MINDS = ["claude", "codex", "local"];
 
 export const EXECUTORS = [
   { id: "agent.message", file: "agent-message.mjs", cap: "ask", os: MAC_LINUX, hosted: true, writes: true, lot: "P0" },
-  { id: "item.data", file: "item-data.mjs", cap: null, os: ["macos", "linux", "windows"], hosted: true, writes: false, lot: "S1" },
   { id: "workflow.install", file: "workflow-install.mjs", cap: "install", os: MAC_LINUX, hosted: true, writes: true, lot: "S2", undo: "command", progress: true, args: { id: WORKFLOWS } },
   { id: "automation.enable", file: "automation-toggle.mjs", cap: "install", os: MAC_LINUX, hosted: true, writes: true, lot: "S2", undo: "auto", repair: "auto", args: { key: { kind: "text", pattern: KEY } } },
   { id: "automation.disable", file: "automation-toggle.mjs", cap: "install", os: MAC_LINUX, hosted: true, writes: true, lot: "S2", undo: "auto", args: { key: { kind: "text", pattern: KEY } } },

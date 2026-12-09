@@ -1,0 +1,21 @@
+morning-brief 0.1.0 (agent) on local: installable
+runtime: Morning Brief will run on OpenClaw (openclaw)
+  requires: agent.persistent, agent.files, channel, permissions.tools, mind.local
+  result: ok
+needs:
+  Morning Brief will think with a model on this machine
+  Morning Brief will send its messages to the local inbox
+risk:
+  Risk: medium. The reasons are below.
+  - It installs programs on this machine.
+  - An agent may reach the network where it chooses (channel.send).
+network:
+  Works with the network off. Some extras use online services.
+requires:
+  alta-os
+parts:
+  bind-need-mind       runtime.bind {"kind":"mind","provider":"local"}   no undo
+  agent                agent.create {"agent":"helper","chart":"morning-brief"}   undo: agent.archive
+proofs:
+  model
+  agent helper

@@ -1,5 +1,5 @@
-// Build steps that do it (inputs, run, check, human) and check them alone, before they go into a file.
-import { actionStep, executorParams, fromInput, humanStep, stepProblems } from "@altasystem/sdk";
+// Build steps that do it (inputs, run, check, human) and check them alone, before they go into a file; an app adds a check type.
+import { actionStep, executorParams, fromInput, humanStep, registerCheckType, stepProblems } from "@altasystem/sdk";
 
 console.log(executorParams("channel.connect").map(p => `${p.name}:${p.kind}`).join(" "));
 
@@ -17,3 +17,9 @@ console.log(stepProblems([connect, hello]).length);
 
 connect.inputs[0].saves = "answers.token";
 for (const p of stepProblems([connect, hello])) console.log(p.rule, p.context?.hint);
+
+// An app adds its own check type in code (never from a file); the steps of its files may then prove with it.
+const badge = { id: "badge", kind: "check", title: { en: "Earn the badge", fr: "Gagne le badge" }, check: { type: "badge" } };
+console.log(stepProblems([badge]).map(p => p.rule).join(" "));
+registerCheckType({ type: "badge", app: "example.app", entry: "example-app", answeredBy: "renderer" });
+console.log(stepProblems([badge]).length);

@@ -1,28 +1,28 @@
 ---
 title: "UI components"
 type: index
-description: "The pieces the game uses to show a step that acts on a machine: plan card, agreement, run, proof, sign-in, secret field, quest panel."
+description: "The pieces an app uses to show a step that acts on a machine: plan card, agreement, run, proof, sign-in, secret field."
 ---
 
 # UI components
 
-`@altasystem/ui` is the set of pieces the game uses to show a step that does something on a machine: the plan card
-("here is what will be installed"), the owner's yes, the run going, the proof, a sign-in, a secret typed safely, and
-the panel that holds a whole quest. Any page served by the owner's own server can use them: a dashboard, a store page
-of a chart, an admin panel.
+`@altasystem/ui` is the set of pieces an app built on Alta OS uses to show a step that does something on a machine:
+the plan card ("here is what will be installed"), the owner's yes, the run going, the proof, a sign-in, and a secret
+typed safely. Any page served by the owner's own server can use them: a dashboard, the page of a chart, an admin
+panel.
 
 Two packages:
 
 | Package | What it holds |
 |---|---|
 | `@altasystem/ui-core` | The flows without any DOM (plan → agree → run → prove, sign-ins, choices, values), the client of the owner's server (`createAltaClient`), the words in English and French, and a fake client for tests (`@altasystem/ui-core/testing`). |
-| `@altasystem/ui` | The elements: Custom Elements in the light DOM, styled through tokens, with two themes (`galaxy`, the game's, and `alta`, light and dark) and a Tailwind preset. |
+| `@altasystem/ui` | The elements: Custom Elements in the light DOM, styled through tokens, with two themes (`galaxy`, dark with a warm accent, and `alta`, light and dark) and a Tailwind preset. |
 
 Both are private for now: they live in the repository under `packages/ui-core` and `packages/ui`.
 
 ## Three ways to use them
 
-1. **As they are.** Import the elements and a theme, put `<alta-plan-card quest="…" step="…">` in the page. The
+1. **As they are.** Import the elements and a theme, put `<alta-plan-card executor="…">` in the page. The
    card plans, the agreement asks, the run shows its progress, the proof says if it worked.
    [Quickstart](/ui/quickstart).
 2. **In your own look.** Change the tokens, style the parts and states with CSS or Tailwind, give classes per part.
@@ -42,5 +42,4 @@ Both are private for now: they live in the repository under `packages/ui-core` a
 - [Quickstart](/ui/quickstart): a plan card on a page in five minutes.
 - [Theming](/ui/theming): tokens, parts and states, classes, Tailwind.
 - [Secrets](/ui/secrets): the guarantees of the secret field, and their limits.
-- [The quest panel](/world/ui/rail): `<alta-quest-rail>`, as the game uses it.
 - [Every component](/ui/components/) and [every token](/ui/tokens).

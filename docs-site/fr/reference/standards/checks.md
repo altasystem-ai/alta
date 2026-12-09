@@ -7,7 +7,7 @@ outline: [2,2]
 
 # Types de vérification
 
-Ce qu'une étape peut prouver : `check.type` nomme l'un d'eux. Une vérification ne fait que lire la machine, ne renvoie jamais une valeur lue, et termine l'étape quand elle passe.
+Ce qu'une étape peut prouver : `check.type` nomme l'un d'eux. Une vérification ne fait que lire la machine, ne renvoie jamais une valeur lue, et termine l'étape quand elle passe. Une app peut ajouter ses propres types de vérification à ses propres fichiers ; ils sont listés dans son espace.
 
 <p class="alta-lang-note">Les descriptions sont en anglais, comme les messages de la CLI.</p>
 
@@ -15,133 +15,58 @@ Ce qu'une étape peut prouver : `check.type` nomme l'un d'eux. Une vérification
 
 | Type | Passe quand | Répondu par | Depuis |
 |---|---|---|---|
-| [`answer`](#answer) | the owner has answered this question in the app. | le jeu, avec ce qu'il sait | 0.1 |
-| [`entity`](#entity) | that entity of the map is in one of these states. | le jeu, avec ce qu'il sait | 0.1 |
-| [`world`](#world) | the map has between `min` and `max` entities of that kind (in those states). | le jeu, avec ce qu'il sait | 0.1 |
-| [`mission`](#mission) | the agent sent by this mission step came back with an answer. | le jeu, avec ce qu'il sait | 0.2 |
-| [`seen`](#seen) | the owner watched or skipped that scene in the app. | le jeu, avec ce qu'il sait | 0.2 |
-| [`item`](#item) | that store item is installed. | le jeu quand il sait, sinon le serveur | 0.2 |
-| [`host`](#host) | the world runs in this mode (on the owner's Mac, or hosted). | le jeu quand il sait, sinon le serveur | 0.3 |
-| [`identity`](#identity) | the main agent has a name. | le serveur du joueur, en lisant la machine | 0.1 |
-| [`module`](#module) | that module runs. | le serveur du joueur, en lisant la machine | 0.1 |
-| [`automation`](#automation) | an automation matching the key exists in the runtime (and is on or off, and ran recently, when asked); unverifiable when the runtime cannot tell. | le serveur du joueur, en lisant la machine | 0.1 |
-| [`config`](#config) | that setting of the runtime is set (to this value, when asked). The value is never sent back. | le serveur du joueur, en lisant la machine | 0.1 |
-| [`file`](#file) | that file exists under the owner's home folder. | le serveur du joueur, en lisant la machine | 0.1 |
-| [`skill`](#skill) | that skill is installed on the runtime. | le serveur du joueur, en lisant la machine | 0.1 |
-| [`service`](#service) | a local service answers on that address (127.0.0.1 only), or the chart service `id` is registered and answers on its port. | le serveur du joueur, en lisant la machine | 0.1 |
-| [`agent`](#agent) | that agent is in the runtime's list of agents. | le serveur du joueur, en lisant la machine | 0.3 |
-| [`chart`](#chart) | that Agent Chart is installed on this machine (at a version in the range, when given). | le serveur du joueur, en lisant la machine | 0.3 |
-| [`need`](#need) | the provider the need is bound to answers its own proof (signed in, paired, the local model there); a provider with no proof, such as the local inbox (`inbox`), always passes. | le serveur du joueur, en lisant la machine | 0.3 |
-| [`runtime`](#runtime) | that runtime is installed in a version its adapter speaks to (`installed`), and answers its own status (`alive`). | le serveur du joueur, en lisant la machine | 0.3 |
-| [`signin`](#signin) | the owner is signed in to that tool on this machine (its own status command: `claude auth status`, `codex login status`, `gh auth status`). | le serveur du joueur, en lisant la machine | 0.2 |
-| [`transcription`](#transcription) | voice notes are transcribed on this machine by the runtime, and no online service would get them first. | le serveur du joueur, en lisant la machine | 0.3 |
-| [`embeddings`](#embeddings) | the embeddings model the memory indexes with, through that provider, is on this machine (`ollama list`). Not the runtime's mind: see `model`. | le serveur du joueur, en lisant la machine | 0.3 |
-| [`alert`](#alert) | the owner's alert channel (`~/.config/alta/alert.json`, mode 600) is set and usable, names that provider when one is given, and holds no token: only a reference to where the token is kept. Read only: the file's channel, never its destination. | le serveur du joueur, en lisant la machine | 0.3 |
-| [`model`](#model) | the runtime's default model thinks with that mind. | le serveur du joueur, en lisant la machine | 0.2 |
-| [`bin`](#bin) | the program is installed (and, for a known one, its version command answers). | le serveur du joueur, en lisant la machine | 0.3 |
-| [`permission`](#permission) | the runtime's app on this Mac has that permission. | le serveur du joueur, en lisant la machine | 0.3 |
-| [`channel`](#channel) | the channel has an account (`configured`), and no pairing request waits (`paired`). | le serveur du joueur, en lisant la machine | 0.3 |
-| [`account`](#account) | the account is connected (with that scope). | le serveur du joueur, en lisant la machine | 0.3 |
-| [`backup`](#backup) | a backup younger than `maxAgeHours` exists (and its restore test passed). | le serveur du joueur, en lisant la machine | 0.3 |
-| [`part`](#part) | the install engine says that part is done (its marker), applied with these `inputs` when given: a part applied with another provider is to apply again. | le serveur du joueur, en lisant la machine | 0.3 |
-| [`fresh`](#fresh) | this machine has the fresh start's marker: written by `setup.fresh-start` after a previous Alta OS install was set aside, or the clean-start note the first part of the install writes on a machine that had none. Unmarked, it fails over a previous install (the fresh start comes first) and is unverifiable on a clean machine. Files only, nothing run. | le serveur du joueur, en lisant la machine | 0.3 |
-| [`all`](#all) | every check of the list passes; it fails with the first that fails (named `of[<i>]`, with its reason and message). The engine builds one for the step of a chart's part: its first proof and each proof that names a need. | le serveur du joueur, en lisant la machine | 0.3 |
-| [`task`](#task) | that task is ticked in the owner's task file. | le serveur du joueur, en lisant la machine | 0.2 |
-| [`probe`](#probe) | that measure of the system is healthy. | le serveur du joueur, en lisant la machine | 0.2 |
+| [`answer`](#answer) | the owner has answered this question (the renderer keeps the answer). | le rendu, avec ce qu'il sait | 0.1 |
+| [`host`](#host) | the owner's server runs in this mode (on the owner's own machine, or hosted). | le rendu quand il sait, sinon le serveur | 0.3 |
+| [`identity`](#identity) | the main agent has a name. | le serveur du propriétaire, en lisant la machine | 0.1 |
+| [`module`](#module) | that module runs. | le serveur du propriétaire, en lisant la machine | 0.1 |
+| [`automation`](#automation) | an automation matching the key exists in the runtime (and is on or off, and ran recently, when asked); unverifiable when the runtime cannot tell. | le serveur du propriétaire, en lisant la machine | 0.1 |
+| [`config`](#config) | that setting of the runtime is set (to this value, when asked). The value is never sent back. | le serveur du propriétaire, en lisant la machine | 0.1 |
+| [`file`](#file) | that file exists under the owner's home folder. | le serveur du propriétaire, en lisant la machine | 0.1 |
+| [`skill`](#skill) | that skill is installed on the runtime. | le serveur du propriétaire, en lisant la machine | 0.1 |
+| [`service`](#service) | a local service answers on that address (127.0.0.1 only), or the chart service `id` is registered and answers on its port. | le serveur du propriétaire, en lisant la machine | 0.1 |
+| [`agent`](#agent) | that agent is in the runtime's list of agents. | le serveur du propriétaire, en lisant la machine | 0.3 |
+| [`chart`](#chart) | that Agent Chart is installed on this machine (at a version in the range, when given). | le serveur du propriétaire, en lisant la machine | 0.3 |
+| [`need`](#need) | the provider the need is bound to answers its own proof (signed in, paired, the local model there); a provider with no proof, such as the local inbox (`inbox`), always passes. | le serveur du propriétaire, en lisant la machine | 0.3 |
+| [`runtime`](#runtime) | that runtime is installed in a version its adapter speaks to (`installed`), and answers its own status (`alive`). | le serveur du propriétaire, en lisant la machine | 0.3 |
+| [`signin`](#signin) | the owner is signed in to that tool on this machine (its own status command: `claude auth status`, `codex login status`, `gh auth status`). | le serveur du propriétaire, en lisant la machine | 0.2 |
+| [`transcription`](#transcription) | voice notes are transcribed on this machine by the runtime, and no online service would get them first. | le serveur du propriétaire, en lisant la machine | 0.3 |
+| [`embeddings`](#embeddings) | the embeddings model the memory indexes with, through that provider, is on this machine (`ollama list`). Not the runtime's mind: see `model`. | le serveur du propriétaire, en lisant la machine | 0.3 |
+| [`alert`](#alert) | the owner's alert channel (`~/.config/alta/alert.json`, mode 600) is set and usable, names that provider when one is given, and holds no token: only a reference to where the token is kept. Read only: the file's channel, never its destination. | le serveur du propriétaire, en lisant la machine | 0.3 |
+| [`model`](#model) | the runtime's default model thinks with that mind. | le serveur du propriétaire, en lisant la machine | 0.2 |
+| [`bin`](#bin) | the program is installed (and, for a known one, its version command answers). | le serveur du propriétaire, en lisant la machine | 0.3 |
+| [`permission`](#permission) | the runtime's app on this Mac has that permission. | le serveur du propriétaire, en lisant la machine | 0.3 |
+| [`channel`](#channel) | the channel has an account (`configured`), and no pairing request waits (`paired`). | le serveur du propriétaire, en lisant la machine | 0.3 |
+| [`account`](#account) | the account is connected (with that scope). | le serveur du propriétaire, en lisant la machine | 0.3 |
+| [`backup`](#backup) | a backup younger than `maxAgeHours` exists (and its restore test passed). | le serveur du propriétaire, en lisant la machine | 0.3 |
+| [`part`](#part) | the install engine says that part is done (its marker), applied with these `inputs` when given: a part applied with another provider is to apply again. | le serveur du propriétaire, en lisant la machine | 0.3 |
+| [`fresh`](#fresh) | this machine has the fresh start's marker: written by `setup.fresh-start` after a previous Alta OS install was set aside, or the clean-start note the first part of the install writes on a machine that had none. Unmarked, it fails over a previous install (the fresh start comes first) and is unverifiable on a clean machine. Files only, nothing run. | le serveur du propriétaire, en lisant la machine | 0.3 |
+| [`all`](#all) | every check of the list passes; it fails with the first that fails (named `of[<i>]`, with its reason and message). The engine builds one for the step of a chart's part: its first proof and each proof that names a need. | le serveur du propriétaire, en lisant la machine | 0.3 |
+| [`task`](#task) | that task is ticked in the owner's task file. | le serveur du propriétaire, en lisant la machine | 0.2 |
+| [`probe`](#probe) | that measure of the system is healthy. | le serveur du propriétaire, en lisant la machine | 0.2 |
 
 ## `answer` {#answer}
 
-Passe quand : the owner has answered this question in the app.
+Passe quand : the owner has answered this question (the renderer keeps the answer).
 
 | Champ | Ce que c'est | Requis |
 |---|---|---|
 | `key` | the answer's key, `answers.<key>` | oui |
 
-**Répondu par** le jeu, avec ce qu'il sait · **Depuis** alta.game/0.1
+**Répondu par** le rendu, avec ce qu'il sait · **Depuis** 0.1
 
 ```json
 "check": { "type": "answer", "key": "answers.brief.pick-the-time" }
 ```
 
-## `entity` {#entity}
-
-Passe quand : that entity of the map is in one of these states.
-
-| Champ | Ce que c'est | Requis |
-|---|---|---|
-| `id` | an entity of the system map | oui |
-| `state` | the states that pass, e.g. `["running"]` | oui |
-
-**Répondu par** le jeu, avec ce qu'il sait · **Depuis** alta.game/0.1
-
-```json
-"check": { "type": "entity", "id": "agent:daemon", "state": ["running"] }
-```
-
-## `world` {#world}
-
-Passe quand : the map has between `min` and `max` entities of that kind (in those states).
-
-| Champ | Ce que c'est | Requis |
-|---|---|---|
-| `kind` | a kind of entity | oui |
-| `state` | the states that count | non |
-| `min` | at least this many (default 1) | non |
-| `max` | at most this many | non |
-
-**Répondu par** le jeu, avec ce qu'il sait · **Depuis** alta.game/0.1
-
-```json
-"check": { "type": "world", "kind": "automation", "state": ["running"], "min": 1 }
-```
-
-## `mission` {#mission}
-
-Passe quand : the agent sent by this mission step came back with an answer.
-
-**Répondu par** le jeu, avec ce qu'il sait · **Depuis** alta.game/0.2
-
-```json
-"check": { "type": "mission" }
-```
-
-## `seen` {#seen}
-
-Passe quand : the owner watched or skipped that scene in the app.
-
-| Champ | Ce que c'est | Requis |
-|---|---|---|
-| `key` | `trailer`, or a scene key such as `intro:core.wake` | oui |
-
-**Répondu par** le jeu, avec ce qu'il sait · **Depuis** alta.game/0.2
-
-```json
-"check": { "type": "seen", "key": "trailer" }
-```
-
-## `item` {#item}
-
-Passe quand : that store item is installed.
-
-| Champ | Ce que c'est | Requis |
-|---|---|---|
-| `id` | a store item id | oui |
-
-**Répondu par** le jeu quand il sait, sinon le serveur · **Depuis** alta.game/0.2
-
-```json
-"check": { "type": "item", "id": "evening-routine" }
-```
-
 ## `host` {#host}
 
-Passe quand : the world runs in this mode (on the owner's Mac, or hosted).
+Passe quand : the owner's server runs in this mode (on the owner's own machine, or hosted).
 
 | Champ | Ce que c'est | Requis |
 |---|---|---|
 | `mode` | `local` or `hosted` | oui |
 
-**Répondu par** le jeu quand il sait, sinon le serveur · **Depuis** alta.game/0.3
+**Répondu par** le rendu quand il sait, sinon le serveur · **Depuis** 0.3
 
 ```json
 "check": { "type": "host", "mode": "hosted" }
@@ -151,7 +76,7 @@ Passe quand : the world runs in this mode (on the owner's Mac, or hosted).
 
 Passe quand : the main agent has a name.
 
-**Répondu par** le serveur du joueur, en lisant la machine · **Depuis** alta.game/0.1
+**Répondu par** le serveur du propriétaire, en lisant la machine · **Depuis** 0.1
 
 ```json
 "check": { "type": "identity" }
@@ -165,7 +90,7 @@ Passe quand : that module runs.
 |---|---|---|
 | `id` | a module of the system map | oui |
 
-**Répondu par** le serveur du joueur, en lisant la machine · **Depuis** alta.game/0.1
+**Répondu par** le serveur du propriétaire, en lisant la machine · **Depuis** 0.1
 
 ```json
 "check": { "type": "module", "id": "briefing" }
@@ -181,7 +106,7 @@ Passe quand : an automation matching the key exists in the runtime (and is on or
 | `enabled` | `true` or `false` | non |
 | `ranWithinHours` | it ran within this many hours | non |
 
-**Répondu par** le serveur du joueur, en lisant la machine · **Depuis** alta.game/0.1
+**Répondu par** le serveur du propriétaire, en lisant la machine · **Depuis** 0.1
 
 ```json
 "check": { "type": "automation", "key": "morning-brief", "enabled": true }
@@ -196,7 +121,7 @@ Passe quand : that setting of the runtime is set (to this value, when asked). Th
 | `path` | a setting of the runtime, e.g. `talk.provider` | oui |
 | `equals` | the value it must have | non |
 
-**Répondu par** le serveur du joueur, en lisant la machine · **Depuis** alta.game/0.1
+**Répondu par** le serveur du propriétaire, en lisant la machine · **Depuis** 0.1
 
 ```json
 "check": { "type": "config", "path": "talk.provider", "equals": "local" }
@@ -210,7 +135,7 @@ Passe quand : that file exists under the owner's home folder.
 |---|---|---|
 | `path` | a path under `~/` | oui |
 
-**Répondu par** le serveur du joueur, en lisant la machine · **Depuis** alta.game/0.1
+**Répondu par** le serveur du propriétaire, en lisant la machine · **Depuis** 0.1
 
 ```json
 "check": { "type": "file", "path": "~/.local/share/alta/voice/voice.json" }
@@ -224,7 +149,7 @@ Passe quand : that skill is installed on the runtime.
 |---|---|---|
 | `name` | a skill name | oui |
 
-**Répondu par** le serveur du joueur, en lisant la machine · **Depuis** alta.game/0.1
+**Répondu par** le serveur du propriétaire, en lisant la machine · **Depuis** 0.1
 
 ```json
 "check": { "type": "skill", "name": "weather" }
@@ -239,7 +164,7 @@ Passe quand : a local service answers on that address (127.0.0.1 only), or the c
 | `url` | an `http://127.0.0.1:<port>` address (or `id`) | non |
 | `id` | a service of an installed chart (or `url`) | non |
 
-**Répondu par** le serveur du joueur, en lisant la machine · **Depuis** alta.game/0.1
+**Répondu par** le serveur du propriétaire, en lisant la machine · **Depuis** 0.1
 
 ```json
 "check": { "type": "service", "url": "http://127.0.0.1:18789/" }
@@ -253,7 +178,7 @@ Passe quand : that agent is in the runtime's list of agents.
 |---|---|---|
 | `id` | an agent id, e.g. `writer` | oui |
 
-**Répondu par** le serveur du joueur, en lisant la machine · **Depuis** alta.game/0.3
+**Répondu par** le serveur du propriétaire, en lisant la machine · **Depuis** 0.3
 
 ```json
 "check": { "type": "agent", "id": "writer" }
@@ -268,7 +193,7 @@ Passe quand : that Agent Chart is installed on this machine (at a version in the
 | `id` | a chart id | oui |
 | `version` | a version range, e.g. `^1.2.0` | non |
 
-**Répondu par** le serveur du joueur, en lisant la machine · **Depuis** alta.game/0.3
+**Répondu par** le serveur du propriétaire, en lisant la machine · **Depuis** 0.3
 
 ```json
 "check": { "type": "chart", "id": "writing-desk" }
@@ -283,7 +208,7 @@ Passe quand : the provider the need is bound to answers its own proof (signed in
 | `id` | the id of a need of the chart (`mind`, `channel`) | oui |
 | `chart` | the chart that declares it, when the proof is not that chart's own | non |
 
-**Répondu par** le serveur du joueur, en lisant la machine · **Depuis** alta.game/0.3
+**Répondu par** le serveur du propriétaire, en lisant la machine · **Depuis** 0.3
 
 ```json
 "check": { "type": "need", "id": "mind" }
@@ -298,7 +223,7 @@ Passe quand : that runtime is installed in a version its adapter speaks to (`ins
 | `id` | a runtime of the registry, e.g. the id its chart names | oui |
 | `state` | `installed` (default) or `alive` | non |
 
-**Répondu par** le serveur du joueur, en lisant la machine · **Depuis** alta.game/0.3
+**Répondu par** le serveur du propriétaire, en lisant la machine · **Depuis** 0.3
 
 ```json
 "check": { "type": "runtime", "id": "example", "state": "alive" }
@@ -312,7 +237,7 @@ Passe quand : the owner is signed in to that tool on this machine (its own statu
 |---|---|---|
 | `tool` | a sign-in tool: `claude`, `codex`, `gh` or `practice` (or `mind`: `claude` or `codex`) | oui |
 
-**Répondu par** le serveur du joueur, en lisant la machine · **Depuis** alta.game/0.2
+**Répondu par** le serveur du propriétaire, en lisant la machine · **Depuis** 0.2
 
 ```json
 "check": { "type": "signin", "tool": "gh" }
@@ -326,7 +251,7 @@ Passe quand : voice notes are transcribed on this machine by the runtime, and no
 |---|---|---|
 | `local` | `true`: the only form today | oui |
 
-**Répondu par** le serveur du joueur, en lisant la machine · **Depuis** alta.game/0.3
+**Répondu par** le serveur du propriétaire, en lisant la machine · **Depuis** 0.3
 
 ```json
 "check": { "type": "transcription", "local": true }
@@ -340,7 +265,7 @@ Passe quand : the embeddings model the memory indexes with, through that provide
 |---|---|---|
 | `provider` | `ollama`: the only provider today | oui |
 
-**Répondu par** le serveur du joueur, en lisant la machine · **Depuis** alta.game/0.3
+**Répondu par** le serveur du propriétaire, en lisant la machine · **Depuis** 0.3
 
 ```json
 "check": { "type": "embeddings", "provider": "ollama" }
@@ -354,7 +279,7 @@ Passe quand : the owner's alert channel (`~/.config/alta/alert.json`, mode 600) 
 |---|---|---|
 | `provider` | the provider the alert channel goes with: `telegram`; absent: any | non |
 
-**Répondu par** le serveur du joueur, en lisant la machine · **Depuis** alta.game/0.3
+**Répondu par** le serveur du propriétaire, en lisant la machine · **Depuis** 0.3
 
 ```json
 "check": { "type": "alert", "provider": "telegram" }
@@ -368,7 +293,7 @@ Passe quand : the runtime's default model thinks with that mind.
 |---|---|---|
 | `mind` | `claude`, `codex` or `local`; in a chart's proof, `need:<id>`: the provider that need is bound to | oui |
 
-**Répondu par** le serveur du joueur, en lisant la machine · **Depuis** alta.game/0.2
+**Répondu par** le serveur du propriétaire, en lisant la machine · **Depuis** 0.2
 
 ```json
 "check": { "type": "model", "mind": "claude" }
@@ -382,7 +307,7 @@ Passe quand : the program is installed (and, for a known one, its version comman
 |---|---|---|
 | `name` | a program name, e.g. `codex` | oui |
 
-**Répondu par** le serveur du joueur, en lisant la machine · **Depuis** alta.game/0.3
+**Répondu par** le serveur du propriétaire, en lisant la machine · **Depuis** 0.3
 
 ```json
 "check": { "type": "bin", "name": "codex" }
@@ -396,7 +321,7 @@ Passe quand : the runtime's app on this Mac has that permission.
 |---|---|---|
 | `name` | microphone, speech, accessibility, screen, notifications, camera or location | oui |
 
-**Répondu par** le serveur du joueur, en lisant la machine · **Depuis** alta.game/0.3
+**Répondu par** le serveur du propriétaire, en lisant la machine · **Depuis** 0.3
 
 ```json
 "check": { "type": "permission", "name": "microphone" }
@@ -411,7 +336,7 @@ Passe quand : the channel has an account (`configured`), and no pairing request 
 | `id` | a chat channel, e.g. `telegram` | oui |
 | `state` | `configured` (default) or `paired` | non |
 
-**Répondu par** le serveur du joueur, en lisant la machine · **Depuis** alta.game/0.3
+**Répondu par** le serveur du propriétaire, en lisant la machine · **Depuis** 0.3
 
 ```json
 "check": { "type": "channel", "id": "telegram" }
@@ -426,7 +351,7 @@ Passe quand : the account is connected (with that scope).
 | `service` | `google` | oui |
 | `scope` | `gmail` or `calendar` | non |
 
-**Répondu par** le serveur du joueur, en lisant la machine · **Depuis** alta.game/0.3
+**Répondu par** le serveur du propriétaire, en lisant la machine · **Depuis** 0.3
 
 ```json
 "check": { "type": "account", "service": "google", "scope": "gmail" }
@@ -441,7 +366,7 @@ Passe quand : a backup younger than `maxAgeHours` exists (and its restore test p
 | `maxAgeHours` | the newest backup is younger than this | non |
 | `restoreTested` | `true`: its restore test passed | non |
 
-**Répondu par** le serveur du joueur, en lisant la machine · **Depuis** alta.game/0.3
+**Répondu par** le serveur du propriétaire, en lisant la machine · **Depuis** 0.3
 
 ```json
 "check": { "type": "backup", "maxAgeHours": 26 }
@@ -456,7 +381,7 @@ Passe quand : the install engine says that part is done (its marker), applied wi
 | `id` | a part of the Alta install: machine, mind, memory, agents, map or modules | oui |
 | `inputs` | what the part must have been applied with: `{ "channel": "need:channel" }` in a chart (the need's provider), `model`, `channel` or `embeddings` | non |
 
-**Répondu par** le serveur du joueur, en lisant la machine · **Depuis** alta.game/0.3
+**Répondu par** le serveur du propriétaire, en lisant la machine · **Depuis** 0.3
 
 ```json
 "check": { "type": "part", "id": "memory" }
@@ -466,7 +391,7 @@ Passe quand : the install engine says that part is done (its marker), applied wi
 
 Passe quand : this machine has the fresh start's marker: written by `setup.fresh-start` after a previous Alta OS install was set aside, or the clean-start note the first part of the install writes on a machine that had none. Unmarked, it fails over a previous install (the fresh start comes first) and is unverifiable on a clean machine. Files only, nothing run.
 
-**Répondu par** le serveur du joueur, en lisant la machine · **Depuis** alta.game/0.3
+**Répondu par** le serveur du propriétaire, en lisant la machine · **Depuis** 0.3
 
 ```json
 "check": { "type": "fresh" }
@@ -480,7 +405,7 @@ Passe quand : every check of the list passes; it fails with the first that fails
 |---|---|---|
 | `of` | 1 to 16 checks the server reads, none of them `all` | oui |
 
-**Répondu par** le serveur du joueur, en lisant la machine · **Depuis** alta.game/0.3
+**Répondu par** le serveur du propriétaire, en lisant la machine · **Depuis** 0.3
 
 ```json
 "check": { "type": "all", "of": [{"type": "bin", "name": "ollama"},{"type": "model", "mind": "local"}] }
@@ -490,13 +415,13 @@ Passe quand : every check of the list passes; it fails with the first that fails
 
 Passe quand : that task is ticked in the owner's task file.
 
-Créé par le jeu, pas écrit dans un pack.
+Créé par le moteur, pas écrit par un auteur.
 
 | Champ | Ce que c'est | Requis |
 |---|---|---|
 | `id` | a task of the owner's task file | oui |
 
-**Répondu par** le serveur du joueur, en lisant la machine · **Depuis** alta.game/0.2
+**Répondu par** le serveur du propriétaire, en lisant la machine · **Depuis** 0.2
 
 ```json
 "check": { "type": "task", "id": "f-0123456789" }
@@ -506,13 +431,13 @@ Créé par le jeu, pas écrit dans un pack.
 
 Passe quand : that measure of the system is healthy.
 
-Créé par le jeu, pas écrit dans un pack.
+Créé par le moteur, pas écrit par un auteur.
 
 | Champ | Ce que c'est | Requis |
 |---|---|---|
 | `id` | a probe of the system | oui |
 
-**Répondu par** le serveur du joueur, en lisant la machine · **Depuis** alta.game/0.2
+**Répondu par** le serveur du propriétaire, en lisant la machine · **Depuis** 0.2
 
 ```json
 "check": { "type": "probe", "id": "disk-space" }

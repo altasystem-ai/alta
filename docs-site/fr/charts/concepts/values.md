@@ -21,7 +21,7 @@ Un chart fait référence à une valeur par son nom : la chaîne entière est `"
 
 ## Donner les valeurs
 
-- Dans le jeu, chaque valeur est une question de l'installation.
+- Dans une app, chaque valeur est une question de l'installation.
 - Depuis un terminal, `alta install <chart> --values values.json`. `alta upgrade` garde les valeurs de la release, sauf si `--values` les change.
 - `alta template <chart> --values values.json` montre le résultat sans installer.
 

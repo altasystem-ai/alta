@@ -289,11 +289,6 @@
                 "type": {
                   "enum": [
                     "answer",
-                    "entity",
-                    "world",
-                    "mission",
-                    "seen",
-                    "item",
                     "host",
                     "identity",
                     "module",
@@ -321,9 +316,14 @@
                     "transcription",
                     "alert",
                     "all",
-                    "embeddings"
+                    "embeddings",
+                    "entity",
+                    "world",
+                    "mission",
+                    "seen",
+                    "item"
                   ],
-                  "description": "The check type, from the closed list (bin, permission, channel, entity, world, signin…)."
+                  "description": "The check type, from the closed list (bin, permission, channel, signin…), or one an app adds to its own files."
                 }
               },
               "required": [
@@ -413,30 +413,6 @@
                           "local"
                         ],
                         "description": "The mind the owner is signed in to (`signin`: claude, codex) or that the agents think with (`model`: claude, codex, local)."
-                      }
-                    }
-                  }
-                },
-                {
-                  "if": {
-                    "properties": {
-                      "type": {
-                        "const": "seen"
-                      }
-                    },
-                    "required": [
-                      "type"
-                    ]
-                  },
-                  "then": {
-                    "required": [
-                      "key"
-                    ],
-                    "properties": {
-                      "key": {
-                        "type": "string",
-                        "pattern": "^(trailer|[a-z]{1,16}:[a-z0-9.\\-_]{1,80})$",
-                        "description": "What was seen: a scene id, or `trailer` for the trailer of any world."
                       }
                     }
                   }
@@ -833,6 +809,30 @@
                       }
                     }
                   }
+                },
+                {
+                  "if": {
+                    "properties": {
+                      "type": {
+                        "const": "seen"
+                      }
+                    },
+                    "required": [
+                      "type"
+                    ]
+                  },
+                  "then": {
+                    "required": [
+                      "key"
+                    ],
+                    "properties": {
+                      "key": {
+                        "type": "string",
+                        "pattern": "^(trailer|[a-z]{1,16}:[a-z0-9.\\-_]{1,80})$",
+                        "description": "What was seen: a scene id, or `trailer` for the trailer of any world."
+                      }
+                    }
+                  }
                 }
               ]
             },
@@ -1122,7 +1122,6 @@
                     "do": {
                       "enum": [
                         "agent.message",
-                        "item.data",
                         "workflow.install",
                         "automation.enable",
                         "automation.disable",
@@ -1200,7 +1199,6 @@
                             "do": {
                               "enum": [
                                 "agent.message",
-                                "item.data",
                                 "workflow.install",
                                 "automation.enable",
                                 "automation.disable",
@@ -1276,7 +1274,6 @@
                             "do": {
                               "enum": [
                                 "agent.message",
-                                "item.data",
                                 "workflow.install",
                                 "automation.enable",
                                 "automation.disable",
@@ -1352,7 +1349,6 @@
                             "do": {
                               "enum": [
                                 "agent.message",
-                                "item.data",
                                 "workflow.install",
                                 "automation.enable",
                                 "automation.disable",

@@ -2,25 +2,25 @@
 title: "Support"
 type: reference
 outline: [2, 3]
-description: "Le bloc support : où une quête, une branche ou une chart peut être jouée ; chaque champ et chaque règle."
+description: "Le bloc support : où un chart peut être installé ; chaque champ et chaque règle."
 ---
 
 # Support {#top}
 
-Le bloc `support` dit où quelque chose peut être joué : sur quels systèmes, si c'est possible dans un monde hébergé, et ce qu'il faut à la machine. Il va dans une quête, une branche ou une chart. Sans lui, le contenu est joué partout ; avec lui, le jeu cache ce qui ne peut pas être joué ici et dit pourquoi.
+Le bloc `support` dit où un chart peut être installé : sur quels systèmes, si c'est possible sur une machine hébergée, et ce qu'il faut à la machine. Sans lui, le chart s'installe partout ; avec lui, le moteur grise ce qui ne peut pas être installé ici et dit pourquoi.
 
 | | |
 |---|---|
-| **Standard** | un bloc de `alta.quests/0.3`, `alta.game/0.3` et `alta.chart/0.1` |
-| **Où** | `support` d'une quête, d'une branche ou d'une chart |
-| **Le vérifier** | `alta lint` sur le fichier qui le contient |
+| **Standard** | un bloc de `alta.chart/0.1`, défini par le [standard des plateformes](/reference/advanced/specs/platform) |
+| **Où** | `support` d'un chart |
+| **Le vérifier** | `alta lint` sur le chart |
 
 ## Exemple minimal
 
-Une quête qui a besoin d'un micro : macOS 14 ou plus récent, jamais dans un monde hébergé.
+Un agent pour les Mac récents à puce Apple et pour Linux, `limited` sur une machine hébergée, avec une note qui dit ce qui change là.
 
-<!-- example: examples/minimal/support.fragment.json#/quests/0/support -->
-```json [quests.json]
+<!-- example: examples/chart-agent/video-editor/chart.json#/support -->
+```json [chart.json]
 (tiré de l'exemple)
 ```
 
@@ -30,11 +30,11 @@ Une quête qui a besoin d'un micro : macOS 14 ou plus récent, jamais dans un mo
 
 ### Support {#support}
 
-<FieldTable schema="alta.quests" object="support" />
+<FieldTable schema="alta.chart" object="support" />
 
-Un monde hébergé tourne sous Linux et n'a ni écran, ni son, ni trousseau, ni appareil à lui : `hosted: "ok"` demande `linux` dans les systèmes, et un besoin de cette liste rend le contenu local seulement.
+Une machine hébergée tourne sous Linux et n'a ni écran, ni son, ni trousseau, ni appareil à elle : `hosted: "ok"` demande `linux` dans les systèmes, et un besoin de cette liste rend le chart local seulement.
 
-Une étape qui change d'un système à l'autre le dit dans ses propres champs : `os` sur l'étape, ou une valeur par système pour `run`, `cmd` et `open`. Voir [Une étape par système](/world/fr/guides/quests/per-os).
+Une partie qui change d'un système à l'autre le dit dans ses propres champs : une partie dont l'exécuteur ne tourne que sur certains systèmes est laissée de côté sur les autres, et `host` limite une partie à certains hôtes. Voir [Agent Chart](/fr/reference/standards/chart).
 
 ## Règles et erreurs
 
@@ -45,10 +45,10 @@ Chaque règle que `alta lint` applique à un bloc support, avec sa section sur l
 ## Exemple complet
 
 <details class="alta-full-example">
-<summary>La quête autour</summary>
+<summary>Le chart autour</summary>
 
-<!-- example: examples/minimal/support.fragment.json -->
-```json [quests.json]
+<!-- example: examples/chart-agent/video-editor/chart.json -->
+```json [chart.json]
 (tiré de l'exemple)
 ```
 
@@ -56,11 +56,10 @@ Chaque règle que `alta lint` applique à un bloc support, avec sa section sur l
 
 ## Versions
 
-| Version | Ce qu'elle ajoute | Lue par le jeu |
+| Version | Ce qu'elle ajoute | Lue par le moteur |
 |---|---|---|
-| `alta.game/0.2` | Le bloc `support` | oui, et en 0.3 et dans `alta.chart/0.1` |
+| `alta.chart/0.1` | Le bloc `support` | oui |
 
 ## Guides qui l'utilisent
 
-- [Une étape par système](/world/fr/guides/quests/per-os)
-- [Créer une chart pour le store](/world/fr/guides/quest-pack)
+- [Un agent métier payant, de bout en bout](/fr/charts/guides/business-agent)

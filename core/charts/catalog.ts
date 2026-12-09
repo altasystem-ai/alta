@@ -1,4 +1,4 @@
-// The catalog the game reads (alta.catalog/0.2), the right of use of a paid chart (alta.license/0.2) and the pinned
+// The catalog a reader offers (alta.catalog/0.2), the right of use of a paid chart (alta.license/0.2) and the pinned
 // git source of a community chart (docs/standards/alta-chart-0.1.md §16). Pure: the signatures themselves are checked
 // by the store with the embedded public key. Also the history of a release on a machine (§14): its records, the
 // refusals of a new revision (pinned, lower version) and the revision a rollback goes back to.

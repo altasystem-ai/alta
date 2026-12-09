@@ -6,7 +6,7 @@ description: Install the alta command from the repository, in one minute.
 
 # Install the CLI
 
-`alta` creates, checks and previews your packs. It is not on npm yet: you install it from the Alta OS repository, which also holds the game that `alta world dev` serves.
+`alta` creates, checks, packages and installs your charts. It is not on npm yet: you install it from the Alta OS repository.
 
 <Prereqs time="1 minute">
 
@@ -32,15 +32,15 @@ The last line puts an `alta` command on your path. It points at this folder: kee
 alta help
 ```
 
-You should see the list of commands: `chart`, `lint`, `package`, `install`, `status`, `repo`, `search`, `pull`… Then go to the [Quickstart](/world/quickstart).
+You should see the list of commands: `chart`, `lint`, `package`, `install`, `status`, `repo`, `search`, `pull`… Then go to [Your first chart in 5 minutes](/charts/quickstart).
 
 ## Without a global install
 
 If you cannot install globally (no rights on the npm folder, a shared machine), run `alta` from the repository folder through npm. Every command of these docs works the same way, with `npm run alta --` in front:
 
 ```sh [Terminal]
-npm run alta -- new quest-pack my-first-pack
-npm run alta -- check my-first-pack
+npm run alta -- chart new morning-brief --kind agent
+npm run alta -- lint morning-brief
 ```
 
 ## From npm
@@ -58,7 +58,6 @@ npm uninstall --global @altasystem/cli
 ```
 
 <NextSteps :items="[
-  { title: 'Quickstart', text: 'One quest in your game in five minutes.', link: '/world/quickstart', kind: 'tutorial' },
   { title: 'Your first chart in 5 minutes', text: 'Package an agent and read its install plan.', link: '/charts/quickstart', kind: 'tutorial' },
   { title: 'The alta command', text: 'Every command, its options and outputs.', link: '/reference/cli/', kind: 'reference' },
 ]" />

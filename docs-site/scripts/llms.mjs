@@ -18,10 +18,10 @@ export const LLMS_SITES = {
     optional: [`Core API and specifications`, `${DOCS_URL}/reference/advanced/`, "the generated reference of the code, in English."],
   },
   world: {
-    title: "Alta World docs", enOnly: /reference\/specs\//,
+    title: "Alta World docs", enOnly: /reference\/(specs|core-api)\//,
     summary: "Write quest packs and worlds for Alta World: check them with `alta lint`, play them with `alta world dev`. Every page below is also served as Markdown: add `.md` to its address.",
-    sections: [["Get started", /^(index|quickstart|troubleshooting|guides\/index)/], ["Quests", /^guides\/(quests\/|quest-pack|catalog|tools\/)/], ["Worlds", /^guides\/(universes|onboarding|cinematics|missions)\//], ["Concepts", /^concepts\//], ["Recipes", /^recipes\//], ["UI", /^ui\//], ["Reference", /^reference\/(?!specs\/)/]],
-    optional: ["Specifications", `${WORLD_URL}/reference/`, "the formats of the game, generated from the repository, in English."],
+    sections: [["Get started", /^(index|quickstart|troubleshooting|guides\/index)/], ["Quests", /^guides\/(quests\/|quest-pack|catalog|tools\/)/], ["Worlds", /^guides\/(universes|onboarding|cinematics|missions)\//], ["Concepts", /^concepts\//], ["Recipes", /^recipes\//], ["UI", /^ui\//], ["Reference", /^reference\/(?!specs\/|core-api\/)/]],
+    optional: ["Specifications and core API", `${WORLD_URL}/reference/`, "the formats of the game and the reference of its code, generated from the repository, in English."],
   },
 };
 

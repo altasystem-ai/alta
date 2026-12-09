@@ -32,6 +32,7 @@ description: Write quests the game can prove, then worlds around them. Quest pac
 <a class="alta-guide" href="/recipes/"><span class="alta-guide-title">Recipes</span><span class="alta-guide-text">Generated, translated and daily quests, one step per system.</span></a>
 <a class="alta-guide" href="/reference/"><span class="alta-guide-title">Reference</span><span class="alta-guide-text">Every field of the quest, onboarding, cinematics, universe and mission formats.</span></a>
 </div>
+<p class="alta-ref-links"><span>Play it:</span> <a href="https://github.com/altasystem-ai/alta/blob/main/WORLD.md">WORLD.md</a>, the demo, the keys and the universes, from a clone of the repository</p>
 </section>
 
 </div>

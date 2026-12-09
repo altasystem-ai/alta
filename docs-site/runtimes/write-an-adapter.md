@@ -116,7 +116,7 @@ The skeleton wrote the runtime chart, `runtime-my-runtime`, the chart of kind `r
 (drawn from the CLI)
 ```
 
-Add its repairs, its online services and its support notes. When `alta runtime test my-runtime` passes, run `npm run runtimes:gen`. It writes the registry again from every `runtimes/*/runtime.json`, so you never edit the core by hand; a test fails while the registry is stale. From then on `alta runtime list` shows it, `alta lint` says which charts run on it, and the game can bind a world to it.
+Add its repairs, its online services and its support notes. When `alta runtime test my-runtime` passes, run `npm run runtimes:gen`. It writes the registry again from every `runtimes/*/runtime.json`, so you never edit the core by hand; a test fails while the registry is stale. From then on `alta runtime list` shows it, `alta lint` says which charts run on it, and the engine can bind a machine to it.
 
 </Step>
 

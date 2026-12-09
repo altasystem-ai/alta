@@ -1,5 +1,5 @@
 // Needs of alta.chart/0.1 (docs/standards/alta-chart-0.1.md, "Needs"): a chart says it needs "a mind", "a channel",
-// "a browser" or "embeddings" (a way to index its memory) instead of naming Claude, Telegram, Chrome or Ollama. The player binds each kind once to a provider (their onboarding choices) and
+// "a browser" or "embeddings" (a way to index its memory) instead of naming Claude, Telegram, Chrome or Ollama. The owner binds each kind once to a provider (their onboarding choices) and
 // every chart reuses that binding unless it says otherwise. Agents, parts and proofs name the need ("need:mind"); the
 // engine binds. Providers are a closed table here (like the sign-in tools): their services, sign-ins, proofs and
 // repairs come from their row, never from a chart. Pure: no disk, no network.
@@ -23,7 +23,7 @@ export const NEED_KEYS = ["$comment", "kind", "why", "accept", "model", "feature
 /** A browser need lists at most this many sites (one sign-in step each). */
 export const MAX_SITES = 8;
 
-/** A need as written: `{}` or `true` is broad (any provider of its kind, the player's own choice). */
+/** A need as written: `{}` or `true` is broad (any provider of its kind, the owner's own choice). */
 export interface Need {
   kind?: NeedKind;
   why?: Text;
@@ -166,7 +166,7 @@ export const PROVIDERS: readonly Provider[] = [
     id: "vm-chromium", kind: "browser", label: t("The browser of the server", "Le navigateur du serveur"), features: ["downloads", "uploads"], local: true, word: "vm-chromium",
     hostedOnly: true, signins: [], repairs: [],
     phrase: t("its own browser on the server", "son propre navigateur sur le serveur"),
-    signinWhere: t("in the agent's browser, shown live in a game window (typed straight into the real site; nothing is recorded or kept)", "dans le navigateur de l'agent, montré en direct dans une fenêtre du jeu (la saisie va droit au vrai site ; rien n'est enregistré ni gardé)"),
+    signinWhere: t("in the agent's browser, shown live in a window of the app (typed straight into the real site; nothing is recorded or kept)", "dans le navigateur de l'agent, montré en direct dans une fenêtre de l'app (la saisie va droit au vrai site ; rien n'est enregistré ni gardé)"),
   },
   {
     id: "owner-chrome", kind: "browser", label: t("The owner's own Chrome", "Le Chrome du propriétaire"), features: ["downloads", "uploads", "headful"], local: true, word: "owner-chrome",
@@ -306,7 +306,7 @@ export const mindOfModel = (model: unknown) => {
 };
 
 /**
- * The providers a need may take, from what it says alone (kind, accept, model, features): no machine, no player. An
+ * The providers a need may take, from what it says alone (kind, accept, model, features): no machine, no owner. An
  * opt-in provider (`owner-chrome`) is one only when the owner enabled it or the need names it in `accept`.
  */
 export function candidates(n: Pick<NeedOf, "kind" | "accept" | "model" | "features">, enabled: readonly string[] = []): Provider[] {
@@ -319,7 +319,7 @@ export function candidates(n: Pick<NeedOf, "kind" | "accept" | "model" | "featur
 
 // ---------------------------------------------------------------- bind
 
-/** What the player has: their default per kind (onboarding answers), the providers already connected, the preset. */
+/** What the owner has: their default per kind (onboarding answers), the providers already connected, the preset. */
 export interface World {
   /** Their default provider per kind ("my install"). */
   owner?: Partial<Record<NeedKind, string>>;
@@ -327,7 +327,7 @@ export interface World {
   connected?: readonly string[];
   /** The preset "100% local": only providers that keep everything on the machine. */
   localOnly?: boolean;
-  /** The player's own pick per need ("change", or the preset "customise"). */
+  /** The owner's own pick per need ("change", or the preset "customise"). */
   picked?: Readonly<Record<string, string>>;
   /** Opt-in providers the owner turned on (`owner-chrome`); the owner's own default of a kind counts as turned on. */
   enabled?: readonly string[];
@@ -336,11 +336,11 @@ export type BindStatus = "bound" | "connect" | "choose" | "unmet" | "skip";
 export interface Binding {
   need: string; kind: NeedKind;
   status: BindStatus;
-  /** The provider: bound, to connect, or preselected when the player is asked. */
+  /** The provider: bound, to connect, or preselected when the owner is asked. */
   provider?: string;
-  /** Every provider the player may pick, recommended first. */
+  /** Every provider the owner may pick, recommended first. */
   candidates: string[];
-  /** The rule of `bind` that decided (0: the player's own pick). */
+  /** The rule of `bind` that decided (0: the owner's own pick). */
   rule: 0 | 2 | 3 | 4 | "4b" | 5 | 6;
   optional: boolean;
   /** Why no provider fits (rule 2). */
@@ -350,7 +350,7 @@ export interface Binding {
 }
 
 /**
- * The engine's answers file (~/.config/alta/onboarding.json) → the player's default per kind (the owner profile):
+ * The engine's answers file (~/.config/alta/onboarding.json) → the owner's default per kind (the owner profile):
  * `model` (the engine's own key for the mind: local, claude, codex), else `default_model` ("provider/model" or a word),
  * `channel` (telegram or none) and `embeddings` (ollama, openai or voyage: the provider's word, RFC 0005 §1).
  */
@@ -371,7 +371,7 @@ export function ownerFromAnswers(a: Record<string, unknown> | null | undefined):
 }
 
 /**
- * The keys of the engine's answers file that keep the player's default of a kind (the inverse of ownerFromAnswers):
+ * The keys of the engine's answers file that keep the owner's default of a kind (the inverse of ownerFromAnswers):
  * what a `system` chart's need step writes. The browser has no key there.
  */
 export function ownerAnswer(kind: NeedKind, providerId: string): Record<string, string> | undefined {
@@ -398,7 +398,7 @@ function unmetReason(n: NeedOf, host: Host | undefined, localOnly: boolean): Tex
   if (base.length && base.every(p => p.optIn)) return t(`Asks for ${what.en} that drives the owner's own Chrome; it is not turned on.`, `Demande ${what.fr} qui pilote le Chrome du propriétaire ; il n'est pas activé.`);
   if (!base.length) {
     if (n.features?.length) return t(`Asks for ${what.en} with ${listOf(n.features, "en")}; none can.`, `Demande ${what.fr} avec ${listOf(n.features, "fr")} ; aucun ne peut.`);
-    return t(`Asks for ${what.en} this game does not offer.`, `Demande ${what.fr} que ce jeu ne propose pas.`);
+    return t(`Asks for ${what.en} this app does not offer.`, `Demande ${what.fr} que cette app ne propose pas.`);
   }
   if (localOnly && sitesOf(n).length) return t(`Asks for ${what.en} signed in to online sites; the owner chose 100% local.`, `Demande ${what.fr} connecté à des sites en ligne ; le propriétaire a choisi 100 % local.`);
   if (localOnly && base.every(p => !p.local)) return t(`Asks for ${what.en} that is not on this machine; the owner chose 100% local.`, `Demande ${what.fr} qui n'est pas sur cette machine ; le propriétaire a choisi 100 % local.`);
@@ -414,7 +414,7 @@ function notConnectedReason(n: NeedOf): Text {
   return t(`Asks for ${what.en}${feat.en} not connected yet.`, `Demande ${what.fr}${feat.fr} pas encore connecté.`);
 }
 
-/** Rule 1 for one need: the candidates that also fit this machine and the player's preset, recommended first. */
+/** Rule 1 for one need: the candidates that also fit this machine and the owner's preset, recommended first. */
 export function fitting(n: NeedOf, host?: Host, localOnly = false, enabled: readonly string[] = []): Provider[] {
   const order = (p: Provider) => { const i = (n.prefer ?? []).indexOf(p.id); return i < 0 ? 100 + PROVIDERS.indexOf(p) : i; };
   return candidates(n, enabled)
@@ -439,11 +439,11 @@ export function hostCarries(p: Provider, host: Host): boolean {
  * Binds every need of a chart (pure). The first rule that applies:
  * 1. candidates: right kind, inside `accept`, with the `features`, the pinned `model`, that this machine can carry
  *    and, with "100% local", local only; 2. none: unmet, with the reason (the chart is greyed, never hidden);
- * 3. one candidate (pinned): bound when connected, else a connection; 4. `reuse` owner and the player's default is
+ * 3. one candidate (pinned): bound when connected, else a connection; 4. `reuse` owner and the owner's default is
  * a candidate: bound, no question; 4b. the need's `default` is a candidate (the machine can carry it) and none of the
  * rules before applies: bound, no question (RFC 0005 §1); 5. another candidate already connected: proposed, preselected, one question;
  * 6. nothing connected: a choice, recommended first by `prefer` then by the engine, then the connection.
- * The player's own pick (`world.picked`) comes before 3 when it is a candidate. An optional need never asks for a
+ * The owner's own pick (`world.picked`) comes before 3 when it is a candidate. An optional need never asks for a
  * connection of its own: rules 3 to 6 keep only its candidates already connected (or that need none) and those another
  * need of the chart goes with (bound, or to connect); with none, it is left out (`skip`, "not connected yet").
  */
@@ -547,7 +547,7 @@ export function siteService(needId: string, site: string, index: number, optiona
 export interface SiteSignin { id: string; need: string; provider: string; site: string; title: Text; hint: Text }
 /**
  * "Sign in to mail.google.com in the agent's browser": one per site of a bound browser. The owner types their
- * password into the real site, in the bound browser; nothing passes through the game. Proven by the owner's word: no
+ * password into the real site, in the bound browser; nothing passes through the engine. Proven by the owner's word: no
  * read-only check of a browser session exists in this version (the step says so).
  */
 export function siteSignins(b: Binding): SiteSignin[] {

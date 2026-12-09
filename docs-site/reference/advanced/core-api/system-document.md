@@ -8,7 +8,7 @@ outline: [2,3]
 
 <p class="generated-note">Generated from the exports of <a href="https://github.com/altasystem-ai/alta/blob/main/core/system/document.ts"><code>core/system/document.ts</code></a> · <code>npm run docs:gen</code></p>
 
-The state document of a machine, alta.system/1 (RFC 0004 §2 and §4): what is seen, per installed chart and per object, on two axes, sync (does what is seen match what is wanted?) and health (does it work?). The game, the Company app and the command line read it; an interface never computes a state, it shows the document's. This module is the format, pure: the types, the one state shape, the table from the conditions of alta-chart §14 to health, the roll-up of a release, the object ids and `checkSystem`. No disk, no clock, no network: the server builds the document (server/system/document.mjs) from the release records, the guard's readings and `observe`.
+The state document of a machine, alta.system/1 (RFC 0004 §2 and §4): what is seen, per installed chart and per object, on two axes, sync (does what is seen match what is wanted?) and health (does it work?). The apps (World, Company) and the command line read it; an interface never computes a state, it shows the document's. This module is the format, pure: the types, the one state shape, the table from the conditions of alta-chart §14 to health, the roll-up of a release, the object ids and `checkSystem`. No disk, no clock, no network: the server builds the document (server/system/document.mjs) from the release records, the guard's readings and `observe`.
 
 **Standards that cite this file**: [alta.system/1: the state of a machine](/reference/advanced/specs/alta-system-1)
 
@@ -66,10 +66,10 @@ const DEFAULT_REPAIR_POLICY: RepairPolicy
 
 ### `ALERT_STATUSES` <Badge type="info" text="const" />
 
-Where the guard tells the owner outside the game (alta-chart §13, "Telling"; RFC 0004 §5h), read from the owner's
+Where the guard tells the owner outside the apps (alta-chart §13, "Telling"; RFC 0004 §5h), read from the owner's
 alert file (`~/.config/alta/alert.json`, what the engine's sender `pulse.py tell` reads): `ready` when the sender can
 use it, with `provider` the id of the provider it goes with (an open list: `telegram`…); `none` when there is no alert
-channel (nothing leaves the machine: the messages exist only in the game, Company and the journal); `unusable` when
+channel (nothing leaves the machine: the messages exist only in the apps and the journal); `unusable` when
 the file is there but the sender would refuse it (not mode 600, unreadable, a token in it, a field missing), with
 `provider` when the file names one. Never the destination, never where the token is kept. Its words: `alertWords`
 (core/system/titles.ts).
@@ -205,7 +205,7 @@ type Text = { en: string; fr: string };
 
 ### `State` <Badge type="info" text="type" />
 
-The one state shape (RFC 0004 §2), for the game, the Company app and the command line.
+The one state shape (RFC 0004 §2), for the apps and the command line.
 
 ```ts
 type State =
@@ -321,7 +321,7 @@ interface SystemDocument {
   /** The machine's name. */
   target: string;
   repair: RepairPolicy;
-  /** Where the guard tells the owner outside the game. */
+  /** Where the guard tells the owner outside the apps. */
   alert: Alert;
   releases: SystemRelease[];
   outside?: OutsideObject[];

@@ -20,7 +20,7 @@ Tout ce qui, sur les charts, est exact plutôt qu'expliqué : le format, les com
 | Commande | Ce qu'elle fait |
 |---|---|
 | [`alta chart new`](/fr/reference/cli/chart) | écrit un squelette de chart |
-| [`alta lint`](/fr/reference/cli/lint) | vérifie un chart avec les mêmes règles que le jeu |
+| [`alta lint`](/fr/reference/cli/lint) | vérifie un chart avec les mêmes règles que le moteur |
 | [`alta template`](/fr/reference/cli/template) | montre ce qu'un chart ferait avec des valeurs données |
 | [`alta package`](/fr/reference/cli/package) | affiche l'empreinte et le contenu du chart ; `--public` refuse un chart personnel ([Partage un agent](/fr/charts/guides/share)) |
 | [`alta publish`](/fr/reference/cli/publish) | affiche le bloc source d'un chart commité |

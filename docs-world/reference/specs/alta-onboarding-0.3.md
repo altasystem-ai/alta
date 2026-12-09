@@ -7,7 +7,7 @@ type: "reference"
 
 <p class="generated-note">Generated from <a href="https://github.com/altasystem-ai/alta/blob/main/docs/standards/alta-onboarding-0.3.md"><code>docs/standards/alta-onboarding-0.3.md</code></a> · <code>npm run docs:gen</code></p>
 
-Code: [`core/onboarding/onboarding.ts`](https://docs.altasystem.ai/reference/advanced/core-api/onboarding-onboarding) (`checkOnboarding`, `beatShown`, `beatShows`, `beatDone`, `selectorSteps`), `packages/ui-core/src/flows/journey.ts`
+Code: [`core/onboarding/onboarding.ts`](/reference/core-api/onboarding-onboarding) (`checkOnboarding`, `beatShown`, `beatShows`, `beatDone`, `selectorSteps`), `packages/ui-core/src/flows/journey.ts`
 (`journey`: the locks below). Tests: [`tests/onboarding.test.ts`](https://github.com/altasystem-ai/alta/blob/main/tests/onboarding.test.ts), [`tests/ui-journey.test.ts`](https://github.com/altasystem-ai/alta/blob/main/tests/ui-journey.test.ts). Everything of [alta.onboarding/0.2](alta-onboarding-0.2) still holds; this page says
 what 0.3 adds. RFCs: 0002 (`rfcs/0002-onboarding-only.md`), 0003 §6 for the selectors
 (`rfcs/0003-onboarding-is-the-chart-install.md`).
@@ -86,7 +86,7 @@ of `only` may name that selector instead of the ids; it shows the steps of the q
   /api/charts/change; alta-chart §14). The words "· change" belong to the text renderers (`alta template`).
 - The game and `journey()` match the selectors against the `selector` of the quest's steps as the server serves them
   (`beatShown`); nothing is inferred from a step id. `alta lint`, with the chart, reads the same install
-  (`installPlan` of [`core/charts/plan.ts`](https://docs.altasystem.ai/reference/advanced/core-api/charts-plan), `renderable` of [`core/quests/from.ts`](https://docs.altasystem.ai/reference/advanced/core-api/quests-from)).
+  (`installPlan` of [`core/charts/plan.ts`](https://docs.altasystem.ai/reference/advanced/core-api/charts-plan), `renderable` of [`core/quests/from.ts`](/reference/core-api/quests-from)).
 
 ```json
 { "id": "wake", "kind": "quest", "quest": "core.wake",
@@ -135,7 +135,7 @@ has a release, rendered from the catalog for this machine, its `consent` first; 
 (`POST /api/charts/consent`, as a `from` quest's does), and from then on the quest is the release's (`installedCharts`),
 asked or not. A chart a `from` quest renders is installed by that quest instead: the server serves no install quest for
 it. `journey()`'s store asks for the charts its beats play (`guideInstalls`), and its proofs ask for the quest's chart
-(`installQuestChart`, [`core/quests/from-chart.ts`](https://docs.altasystem.ai/reference/advanced/core-api/quests-from-chart)). An interface uses it to show "the plan" of a chart its system view
+(`installQuestChart`, [`core/quests/from-chart.ts`](/reference/core-api/quests-from-chart)). An interface uses it to show "the plan" of a chart its system view
 lists as available (alta-system-1, the row's action `{ chart, do: "install" }`): a guide of one beat over that quest.
 
 ```json

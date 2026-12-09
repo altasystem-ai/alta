@@ -101,7 +101,7 @@ describe.each(PRODUCTS as Space[])("the $title space ($dir, at $base)", space =>
       if (!gen) { expect(PAGES.filter(p => /\ntype: "reference"\n/.test(page(p)))).toEqual([]); return; }
       const want = gen();
       for (const k of Object.keys(want)) expect(page(k), k).toBe(want[k]);
-      if (space.id === "world") expect(walk(join(SITE, "reference/specs")).map((f: string) => `reference/specs/${f}`).sort()).toEqual(WORLD_SPECS.map((s: string) => `reference/specs/${s}.md`).sort());
+      if (space.id === "world") expect(walk(join(SITE, "reference/specs")).map((f: string) => `reference/specs/${f}`).sort()).toEqual([...WORLD_SPECS, "index"].map((s: string) => `reference/specs/${s}.md`).sort());
     });
 
     it("no published anchor disappears (anchors.lock.json)", async () => {

@@ -78,7 +78,7 @@ from the chart and says how far they were checked in `localityCheck`:
 `alta repo index` writes `linted`: it recomputes the level from what the chart names (its locality floor and the
 services that apply to its default values) and lists the less local of that and the declared level (a chart that
 passes `alta lint` never declares more local than its floor), and it computes `localityRange` over every choice of
-values. A data chart (quest pack, universe, cosmetic) is `local`, `linted`, by construction. A chart without
+values. A content chart (data only, alta-chart §3) is `local`, `linted`, by construction. A chart without
 `locality` is "not declared" (`localityCheck: declared`, no `locality`): it is shown that way and never matches a
 locality filter.
 

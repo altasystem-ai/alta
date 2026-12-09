@@ -15,7 +15,7 @@ properties). Their CSS sits in the layers `aui.tokens`, `aui.base`, `aui.motion`
 | Import | What it gives |
 |---|---|
 | `@altasystem/ui/styles.css` | the tokens with neutral values, the structure of every element, the motion |
-| `@altasystem/ui/themes/galaxy.css` | the game's look: dark, warm accent, round corners, Hanken Grotesk |
+| `@altasystem/ui/themes/galaxy.css` | a dark look: warm accent, round corners, Hanken Grotesk |
 | `@altasystem/ui/themes/alta.css` | Alta's look, light and dark (`scheme="light"`, `"dark"` or `"auto"`) |
 | nothing | unstyled: the elements still render their parts, states, focus and ARIA |
 

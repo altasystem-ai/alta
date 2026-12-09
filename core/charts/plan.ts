@@ -1,7 +1,7 @@
 /**
  * The install plan of a chart: what installing, removing or going back does, as ordered steps (core/steps/). A pure
  * function of the chart, the machine and the release; it knows nothing of who shows it. An app renders the plan in
- * its own words: the game as quests (core/quests/from-chart.ts), a dashboard as tasks, `alta template` as a list.
+ * its own words: an app as its own sections, a dashboard as tasks, `alta template` as a list.
  *
  *   install   consent, charts required first, then the parts in install order, each preceded by the need, sign-in
  *             and value steps it waits for (RFC 0003 §3), then the ready proofs
@@ -27,7 +27,7 @@ import type { Value } from "./values";
 import type { ConditionReason } from "./conditions";
 import { DATA_WORDS, externalWidenings, LOCALITIES, LOCALITY_WORDS, localityOf, servicesFor, type ExternalService, type Locality } from "./external";
 import { canonicalJson } from "./catalog";
-import { riskLines, riskOf } from "./risk";
+import { riskLines, riskOf, type Risk } from "./risk";
 import { repairLines, repairPlan, type RepairPolicy } from "./repairs";
 import { bind, bindingLines, bindingWords, checkNeedRefs, needRefOf, needsOf, provider, siteSignins, type Binding, type NeedKind, type Provider, type World } from "./needs";
 import { allOf, bindingIds, bindPartId, boundProof, connects, expandChart, MAIN_PART_ID, withBindings, withMainPart } from "./bindings";
@@ -40,7 +40,7 @@ const t = (en: string, fr: string): T2 => ({ en, fr });
 /** What a machine already has: the installed charts and their versions. */
 export type Installed = Record<string, string>;
 
-/** Can this chart be installed here, and if not, why (a condition reason and one line). `world`: the player's bindings (a need no provider fits greys it). */
+/** Can this chart be installed here, and if not, why (a condition reason and one line). `world`: the owner's bindings (a need no provider fits greys it). */
 export function installability(c: Chart, host: Host, world?: World): { ok: true } | { ok: false; reason: ConditionReason; detail: string } {
   const s = supports(c.support as never, host);
   if (!s.ok) {
@@ -197,7 +197,7 @@ export interface PlanOptions {
   rollback?: { from: string };
   /** The bindings of its needs (the release's, or computed by the caller); absent: `bind(chart, world, host)`. */
   bindings?: Record<string, Binding>;
-  /** The player's defaults and connected providers, when `bindings` is absent. */
+  /** The owner's defaults and connected providers, when `bindings` is absent. */
   world?: World;
   host?: Host;
   /** Does this chart carry a provider's alive proof and repairs (see expandChart)? */
@@ -211,7 +211,7 @@ export interface PlanOptions {
   /**
    * How a need or value answered with no question offers its "change": `words` (default) writes "· change" in its
    * hint and in the consent's binding lines (`alta template`, a text renderer); `control` leaves the words out, for an
-   * interface that draws a Change button on the done step (the game, <alta-journey>; docs/ui/COMPONENTS.md).
+   * interface that draws a Change button on the done step (<alta-journey>; docs/ui/COMPONENTS.md).
    */
   change?: "words" | "control";
 }
@@ -291,12 +291,12 @@ export function valueStep(chartId: string, id: string, v: Value, given?: unknown
  * What a generated install step comes with (RFC 0003 §4), carried by the step as `selector`: `consent` (the consent
  * and the `requires-<chart>` steps), `part:<id>`, `need:<id>` (its step, its provider's sign-ins and sites, its bind
  * into the runtime), `value:<id>` (its step, and `part-main` when the main agent's name references it), `signin:<id>`
- * (a sign-in of the chart's own `signins`), `ready` (every `ready-<n>`). What an app groups the steps by: a quest's
- * `from` and a guide's `only` name them.
+ * (a sign-in of the chart's own `signins`), `ready` (every `ready-<n>`). What an app groups the steps by, and what
+ * an app's own files name to render a part of the plan.
  */
 export type PlanSelector = "consent" | "ready" | `part:${string}` | `need:${string}` | `value:${string}` | `signin:${string}`;
 
-/** One section of a plan, shown as one unit (the game: a quest; a dashboard: a task list): its words and its steps. */
+/** One section of a plan, shown as one unit (an app's own section; a dashboard: a task list): its words and its steps. */
 export interface PlanSection { title: Text; summary?: Text; steps: Step[] }
 
 /**
@@ -314,6 +314,80 @@ export interface InstallPlan {
   rollback?: PlanSection & { from: string };
 }
 
+/**
+ * The consent step of a chart's install (alta-chart §15), as data: its words, and what they are made of, so that any
+ * renderer can show it its own way (`alta template` prints it). `text` is the step's hint, word for word: what the
+ * chart asks for, each need and the provider bound to it, the risk level and its reasons, what it uses online, and
+ * what repairs itself.
+ */
+export interface PlanConsent {
+  title: T2;
+  text: T2;
+  /** What the chart asks for on this machine: its agents, sign-ins and services, counted. */
+  asks: { en: string[]; fr: string[] };
+  /** The risk level and its reasons, computed on the parts this install applies (core/charts/risk.ts). */
+  risk: Risk;
+  /** Each need, the provider it goes with (or why none fits), and its line of the step. */
+  needs: { need: string; kind: string; status: string; provider?: string; candidates: string[]; optional: boolean }[];
+  needLines: { en: string[]; fr: string[] };
+  /** What the chart reaches online, with the choices made (core/charts/plan.ts networkLines). */
+  online: { en: string[]; fr: string[] };
+  /** What repairs itself and is reported, and what is always asked (RFC 0004 §5c). */
+  repairs: { en: string[]; fr: string[] };
+}
+
+/** The consent of a chart (the expanded chart `c`, its bindings and chosen values, as installSteps reads them). */
+function consentOf(chart: Chart, c: Chart, bindings: Record<string, Binding>, chosen: Record<string, unknown>, o: PlanOptions) {
+  const title = c.title as T2;
+  const asks: string[] = [];
+  if (c.agents?.length) asks.push(`${c.agents.length} agent(s): ${c.agents.map(a => (a.name as T2).en).join(", ")}`);
+  const signins = Object.entries(c.signins ?? {}).filter(([, s]) => holds(s.when, chosen));
+  const sites = Object.values(bindings).flatMap(siteSignins);
+  if (signins.length + sites.length) asks.push(`${signins.length + sites.length} sign-in(s)`);
+  if (c.services?.length) asks.push(`${c.services.length} service(s)`);
+  const fr: string[] = [];
+  if (c.agents?.length) fr.push(`${c.agents.length} agent(s) : ${c.agents.map(a => (a.name as T2).fr).join(", ")}`);
+  if (signins.length + sites.length) fr.push(`${signins.length + sites.length} connexion(s)`);
+  if (c.services?.length) fr.push(`${c.services.length} service(s)`);
+  const net = networkLines(c, chosen);
+  // The parts this install applies here (the same list the part steps come from): the risk names only those
+  // (a part another host runs, such as `base` on a hosted server, is never listed).
+  const applied = partOrder({ ...chart, parts: withMainPart(chart) }, chosen, o.host);
+  const appliedIds = new Set(applied.map(p => p.id));
+  const r = riskOf({ ...chart, parts: (chart.parts ?? []).filter(p => appliedIds.has(p.id)) }, {}, bindingIds(bindings));
+  const risk = riskLines(r);
+  // Reuse is never invisible: one line per need says which provider it goes with, and "change" when there is a choice.
+  const words = o.change !== "control";
+  const bound = bindingLines(title, bindings, words);
+  const needEn = bound.en.length ? `\n\n${bound.en.join("\n")}` : "", needFr = bound.fr.length ? `\n\n${bound.fr.join("\n")}` : "";
+  // What the chart repairs by itself and reports, and what is always asked (RFC 0004 section 5c).
+  const fix = repairLines(repairPlan(c, o.repairPolicy ?? "auto"));
+  const fixEn = fix.en.length ? `\n\n${fix.en.join("\n")}` : "", fixFr = fix.fr.length ? `\n\n${fix.fr.join("\n")}` : "";
+  const netEn = `${needEn}\n\n${risk.en.join("\n")}${net.en.length ? `\n\n${net.en.join("\n")}` : ""}${fixEn}`, netFr = `${needFr}\n\n${risk.fr.join("\n")}${net.fr.length ? `\n\n${net.fr.join("\n")}` : ""}${fixFr}`;
+  const consent: PlanConsent = {
+    title: t("What this asks for", "Ce que ça demande") as T2,
+    text: t(`${title.en} asks for: ${asks.join("; ") || "nothing on this machine"}. Each change shows its own card before it runs.${netEn}`,
+      `${title.fr} demande : ${fr.join(" ; ") || "rien sur cette machine"}. Chaque changement montre sa propre carte avant de tourner.${netFr}`) as T2,
+    asks: { en: asks, fr },
+    risk: r,
+    needs: Object.values(bindings).map(b => ({ need: b.need, kind: b.kind, status: b.status, ...(b.provider ? { provider: b.provider } : {}), candidates: b.candidates, optional: b.optional })),
+    needLines: bound,
+    online: net,
+    repairs: fix,
+  };
+  return { ...consent, signins };
+}
+
+/** The consent of a chart's install, as data (PlanConsent): the same options as installPlan. */
+export function planConsent(chart: Chart, o: PlanOptions = {}): PlanConsent {
+  const bindings = o.bindings ?? bind(chart, o.world ?? {}, o.host);
+  const c = expandChart(chart, bindings, { carries: o.carries, runtime: o.runtime });
+  const given = { ...prefilled(chart.values as never, o.sources), ...(o.values ?? {}) };
+  const chosen = withBindings(withDefaults(c.values as never, given), bindings);
+  const { signins: _s, ...consent } = consentOf(chart, c, bindings, chosen, o);
+  return consent;
+}
+
 /** The install steps of a chart in the order of RFC 0003 §3 (each with its selector), and what the rest of the plan reads. */
 function installSteps(chart: Chart, o: PlanOptions) {
   const bindings = o.bindings ?? bind(chart, o.world ?? {}, o.host);
@@ -328,38 +402,18 @@ function installSteps(chart: Chart, o: PlanOptions) {
   let owner: PlanSelector = "consent";
 
   // 1. What this asks for: one step the owner agrees to.
-  const asks: string[] = [];
-  if (c.agents?.length) asks.push(`${c.agents.length} agent(s): ${c.agents.map(a => (a.name as T2).en).join(", ")}`);
-  const signins = Object.entries(c.signins ?? {}).filter(([, s]) => holds(s.when, chosen));
-  const sites = Object.values(bindings).flatMap(siteSignins);
-  if (signins.length + sites.length) asks.push(`${signins.length + sites.length} sign-in(s)`);
-  if (c.services?.length) asks.push(`${c.services.length} service(s)`);
-  const fr: string[] = [];
-  if (c.agents?.length) fr.push(`${c.agents.length} agent(s) : ${c.agents.map(a => (a.name as T2).fr).join(", ")}`);
-  if (signins.length + sites.length) fr.push(`${signins.length + sites.length} connexion(s)`);
-  if (c.services?.length) fr.push(`${c.services.length} service(s)`);
-  const net = networkLines(c, chosen);
-  // The parts this install applies here (the same list the part steps come from, below): the risk names only those
-  // (a part another host runs, such as `base` on a hosted world, is never listed).
-  const applied = partOrder({ ...chart, parts: withMainPart(chart) }, chosen, o.host);
-  const appliedIds = new Set(applied.map(p => p.id));
-  const risk = riskLines(riskOf({ ...chart, parts: (chart.parts ?? []).filter(p => appliedIds.has(p.id)) }, {}, bindingIds(bindings)));
-  // Reuse is never invisible: one line per need says which provider it goes with, and "change" when there is a choice.
+  const consent = consentOf(chart, c, bindings, chosen, o);
+  const signins = consent.signins;
   const words = o.change !== "control";
-  const bound = bindingLines(title, bindings, words);
-  const needEn = bound.en.length ? `\n\n${bound.en.join("\n")}` : "", needFr = bound.fr.length ? `\n\n${bound.fr.join("\n")}` : "";
-  // What the chart repairs by itself and reports, and what is always asked (RFC 0004 section 5c).
-  const fix = repairLines(repairPlan(c, o.repairPolicy ?? "auto"));
-  const fixEn = fix.en.length ? `\n\n${fix.en.join("\n")}` : "", fixFr = fix.fr.length ? `\n\n${fix.fr.join("\n")}` : "";
-  const netEn = `${needEn}\n\n${risk.en.join("\n")}${net.en.length ? `\n\n${net.en.join("\n")}` : ""}${fixEn}`, netFr = `${needFr}\n\n${risk.fr.join("\n")}${net.fr.length ? `\n\n${net.fr.join("\n")}` : ""}${fixFr}`;
+  // The parts this install applies here, in order (the risk of the consent names only those).
+  const applied = partOrder({ ...chart, parts: withMainPart(chart) }, chosen, o.host);
   const placed = new Set<string>();
   // Each step says, as served, the selector it comes with (`selector`): what a `from` and a guide's `only` name.
   const push = (st: Step) => { if (placed.has(st.id)) return; placed.add(st.id); steps.push({ ...st, selector: owner } as Step); };
   push({
     id: "consent", kind: "choice",
-    title: t("What this asks for", "Ce que ça demande"),
-    hint: t(`${title.en} asks for: ${asks.join("; ") || "nothing on this machine"}. Each change shows its own card before it runs.${netEn}`,
-      `${title.fr} demande : ${fr.join(" ; ") || "rien sur cette machine"}. Chaque changement montre sa propre carte avant de tourner.${netFr}`),
+    title: consent.title,
+    hint: consent.text,
     choices: [{ id: "agree", label: t("I agree", "Je suis d'accord") }],
     // The release is written at the consent (RFC 0003 §7): its record is the proof the owner agreed.
     check: { type: "chart", id: c.id },

@@ -22,7 +22,7 @@ Si tu connais Kubernetes, tu connais déjà la forme d'Alta OS : un paquet décr
 | un opérateur qui répare | les [réparations](/fr/charts/concepts/repairs) que la personne a autorisées à l'avance, tentées par la boucle de garde |
 | Artifact Hub | le [registre](/fr/marketplace/) : des dépôts de charts avec un index, dont le catalogue d'Alta à `registry.altasystem.ai` (alpha) |
 | `kubectl` et `helm` | la [CLI `alta`](/fr/reference/cli/) |
-| un nœud | une machine : l'ordinateur de la personne, ou un monde hébergé sur un serveur Linux (alpha) |
+| un nœud | une machine : l'ordinateur de la personne, ou une machine hébergée sur un serveur Linux (alpha) |
 | un cluster | plusieurs machines pour une équipe : une option prévue pour Alta Company, **pas construite**. Aujourd'hui une release tourne sur une seule machine. |
 
 Commande par commande, Helm face à `alta` : [Si tu viens de Helm](/fr/charts/guides/from-helm).
@@ -31,7 +31,7 @@ Commande par commande, Helm face à `alta` : [Si tu viens de Helm](/fr/charts/gu
 
 - **Une seule machine par défaut.** Chaque personne a une machine, et chaque release y est installée. Le contrat des runtimes nomme déjà la machine sur laquelle un verbe agit (une cible, `local` aujourd'hui), pour qu'une release puisse plus tard s'étendre sur plusieurs machines sans changer aucun chart. Tourner sur plusieurs machines n'est pas construit : aujourd'hui toute cible autre que `local` est refusée.
 - **Ce qu'on installe est un agent, pas un conteneur.** Il a besoin d'un esprit pour penser, d'un canal pour écrire à la personne, et de connexions à des comptes. Un chart le dit sous forme de besoins ; la personne lie chacun une fois.
-- **La personne ne code pas.** Elle choisit les valeurs et dit oui à chaque plan, dans la page du jeu ou avec `alta install`. Rien ne change avant ce oui.
+- **La personne ne code pas.** Elle choisit les valeurs et dit oui à chaque plan, dans la page d'une app ou avec `alta install`. Rien ne change avant ce oui.
 - **Une réparation ne se lance seule que si une personne l'a autorisée avant.** Sans cet accord permanent, une preuve qui échoue demande à la personne.
 
 ## Ce qui marche aujourd'hui

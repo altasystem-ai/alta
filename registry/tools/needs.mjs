@@ -360,7 +360,7 @@ var PROVIDERS = [
 		signins: [],
 		repairs: [],
 		phrase: t("its own browser on the server", "son propre navigateur sur le serveur"),
-		signinWhere: t("in the agent's browser, shown live in a game window (typed straight into the real site; nothing is recorded or kept)", "dans le navigateur de l'agent, montré en direct dans une fenêtre du jeu (la saisie va droit au vrai site ; rien n'est enregistré ni gardé)")
+		signinWhere: t("in the agent's browser, shown live in a window of the app (typed straight into the real site; nothing is recorded or kept)", "dans le navigateur de l'agent, montré en direct dans une fenêtre de l'app (la saisie va droit au vrai site ; rien n'est enregistré ni gardé)")
 	},
 	{
 		id: "owner-chrome",
@@ -601,14 +601,14 @@ var mindOfModel = (model) => {
 	return PROVIDERS.find((p) => p.kind === "mind" && pre !== void 0 && (p.models ?? []).includes(pre));
 };
 /**
-* The providers a need may take, from what it says alone (kind, accept, model, features): no machine, no player. An
+* The providers a need may take, from what it says alone (kind, accept, model, features): no machine, no owner. An
 * opt-in provider (`owner-chrome`) is one only when the owner enabled it or the need names it in `accept`.
 */
 function candidates(n, enabled = []) {
 	return providersOf(n.kind).filter((p) => (!p.optIn || enabled.includes(p.id) || Array.isArray(n.accept) && n.accept.includes(p.id)) && (!Array.isArray(n.accept) || n.accept.includes(p.id)) && (n.model === void 0 || mindOfModel(n.model)?.id === p.id) && (!Array.isArray(n.features) || n.features.every((f) => p.features.includes(f))));
 }
 /**
-* The engine's answers file (~/.config/alta/onboarding.json) → the player's default per kind (the owner profile):
+* The engine's answers file (~/.config/alta/onboarding.json) → the owner's default per kind (the owner profile):
 * `model` (the engine's own key for the mind: local, claude, codex), else `default_model` ("provider/model" or a word),
 * `channel` (telegram or none) and `embeddings` (ollama, openai or voyage: the provider's word, RFC 0005 §1).
 */
@@ -627,7 +627,7 @@ function ownerFromAnswers(a) {
 	return out;
 }
 /**
-* The keys of the engine's answers file that keep the player's default of a kind (the inverse of ownerFromAnswers):
+* The keys of the engine's answers file that keep the owner's default of a kind (the inverse of ownerFromAnswers):
 * what a `system` chart's need step writes. The browser has no key there.
 */
 function ownerAnswer(kind, providerId) {
@@ -652,7 +652,7 @@ function unmetReason(n, host, localOnly) {
 	if (base.length && base.every((p) => p.optIn)) return t(`Asks for ${what.en} that drives the owner's own Chrome; it is not turned on.`, `Demande ${what.fr} qui pilote le Chrome du propriétaire ; il n'est pas activé.`);
 	if (!base.length) {
 		if (n.features?.length) return t(`Asks for ${what.en} with ${listOf(n.features, "en")}; none can.`, `Demande ${what.fr} avec ${listOf(n.features, "fr")} ; aucun ne peut.`);
-		return t(`Asks for ${what.en} this game does not offer.`, `Demande ${what.fr} que ce jeu ne propose pas.`);
+		return t(`Asks for ${what.en} this app does not offer.`, `Demande ${what.fr} que cette app ne propose pas.`);
 	}
 	if (localOnly && sitesOf(n).length) return t(`Asks for ${what.en} signed in to online sites; the owner chose 100% local.`, `Demande ${what.fr} connecté à des sites en ligne ; le propriétaire a choisi 100 % local.`);
 	if (localOnly && base.every((p) => !p.local)) return t(`Asks for ${what.en} that is not on this machine; the owner chose 100% local.`, `Demande ${what.fr} qui n'est pas sur cette machine ; le propriétaire a choisi 100 % local.`);
@@ -666,7 +666,7 @@ function notConnectedReason(n) {
 	const feat = n.features?.length ? t(` with ${listOf(n.features, "en")}`, ` avec ${listOf(n.features, "fr")}`) : t("", "");
 	return t(`Asks for ${what.en}${feat.en} not connected yet.`, `Demande ${what.fr}${feat.fr} pas encore connecté.`);
 }
-/** Rule 1 for one need: the candidates that also fit this machine and the player's preset, recommended first. */
+/** Rule 1 for one need: the candidates that also fit this machine and the owner's preset, recommended first. */
 function fitting(n, host, localOnly = false, enabled = []) {
 	const order = (p) => {
 		const i = (n.prefer ?? []).indexOf(p.id);
@@ -686,11 +686,11 @@ function hostCarries(p, host) {
 * Binds every need of a chart (pure). The first rule that applies:
 * 1. candidates: right kind, inside `accept`, with the `features`, the pinned `model`, that this machine can carry
 *    and, with "100% local", local only; 2. none: unmet, with the reason (the chart is greyed, never hidden);
-* 3. one candidate (pinned): bound when connected, else a connection; 4. `reuse` owner and the player's default is
+* 3. one candidate (pinned): bound when connected, else a connection; 4. `reuse` owner and the owner's default is
 * a candidate: bound, no question; 4b. the need's `default` is a candidate (the machine can carry it) and none of the
 * rules before applies: bound, no question (RFC 0005 §1); 5. another candidate already connected: proposed, preselected, one question;
 * 6. nothing connected: a choice, recommended first by `prefer` then by the engine, then the connection.
-* The player's own pick (`world.picked`) comes before 3 when it is a candidate. An optional need never asks for a
+* The owner's own pick (`world.picked`) comes before 3 when it is a candidate. An optional need never asks for a
 * connection of its own: rules 3 to 6 keep only its candidates already connected (or that need none) and those another
 * need of the chart goes with (bound, or to connect); with none, it is left out (`skip`, "not connected yet").
 */
@@ -845,7 +845,7 @@ function siteService(needId, site, index, optional = false) {
 }
 /**
 * "Sign in to mail.google.com in the agent's browser": one per site of a bound browser. The owner types their
-* password into the real site, in the bound browser; nothing passes through the game. Proven by the owner's word: no
+* password into the real site, in the bound browser; nothing passes through the engine. Proven by the owner's word: no
 * read-only check of a browser session exists in this version (the step says so).
 */
 function siteSignins(b) {

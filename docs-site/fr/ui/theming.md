@@ -15,7 +15,7 @@ sélecteurs dans `:where()` : toute CSS à toi, hors de ces couches, l'emporte a
 | Import | Ce qu'il donne |
 |---|---|
 | `@altasystem/ui/styles.css` | les jetons avec des valeurs neutres, la structure de chaque élément, le mouvement |
-| `@altasystem/ui/themes/galaxy.css` | l'apparence du jeu : sombre, accent chaud, coins ronds, Hanken Grotesk |
+| `@altasystem/ui/themes/galaxy.css` | une apparence sombre : accent chaud, coins ronds, Hanken Grotesk |
 | `@altasystem/ui/themes/alta.css` | l'apparence d'Alta, claire et sombre (`scheme="light"`, `"dark"` ou `"auto"`) |
 | rien | sans style : les éléments rendent quand même leurs parties, leurs états, le focus et l'ARIA |
 

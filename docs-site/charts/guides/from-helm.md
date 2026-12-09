@@ -21,7 +21,7 @@ If you know Helm, you already know most of this. A chart plus the owner's values
 | controllers reconcile | the guard loop | only repairs the owner allowed, one by one |
 | RBAC | `capabilities`, `permissions` | shown before install; a version that asks for more asks again |
 | `helm create` | `alta chart new` | |
-| `helm lint` | `alta lint` | the same rules as the game |
+| `helm lint` | `alta lint` | the same rules as the engine |
 | `helm package` | `alta package` | prints the digest a published chart pins |
 | `helm template` | `alta template` | |
 | `helm install` / `upgrade` / `uninstall` | `alta install` / `alta upgrade` / `alta uninstall` | prints the plan; `--yes` runs it |

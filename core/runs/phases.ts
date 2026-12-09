@@ -1,5 +1,5 @@
 // The phases of the executors that report progress (the `phases` of their row in core/runs/executors.ts): the
-// milestones of a run, in order, in the player's words, with their share of the run (`weight`, relative, default 1).
+// milestones of a run, in order, in the owner's words, with their share of the run (`weight`, relative, default 1).
 // The server puts them on the plan card (`card.phases`) and each executor names the one going while it runs
 // (`ctx.progress(phase, within)`, server/runs/engine.mjs); the page shows them as the run's parts and says the title
 // of the one going. Each list is a real milestone of the program the executor runs: the comment above it says which

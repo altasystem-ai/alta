@@ -8,7 +8,7 @@ description: "The accounts a chart connects: each one is an action from a closed
 
 A sign-in is an account the chart connects. Each one names the action that connects it and the check that proves it.
 
-The accounts of a mind or a channel (Claude, ChatGPT, Telegram) are not written in a chart: they come with the provider the owner binds to a [need](/charts/concepts/needs), and the game adds their steps only when that provider is not connected yet. `signins` is for the accounts that are your chart's own. Here, a chart that names its providers itself (the pinned form):
+The accounts of a mind or a channel (Claude, ChatGPT, Telegram) are not written in a chart: they come with the provider the owner binds to a [need](/charts/concepts/needs), and the engine adds their steps only when that provider is not connected yet. `signins` is for the accounts that are your chart's own. Here, a chart that names its providers itself (the pinned form):
 
 ```json [chart.json: signins]
 {
@@ -88,5 +88,4 @@ The link flows open in the owner's own browser and work on a server with no scre
 
 <NextSteps :items="[
   { title: 'Parts', text: 'The changes that wait for the sign-ins.', link: '/charts/concepts/parts', kind: 'concept' },
-  { title: 'Add a sign-in to a quest', text: 'The same flows, in a quest pack.', link: '/world/guides/quests/sign-in-step', kind: 'guide' },
 ]" />

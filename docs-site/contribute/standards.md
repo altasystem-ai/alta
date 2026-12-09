@@ -6,7 +6,7 @@ description: "Take an idea for a new field, kind or lint rule from an issue to a
 
 # Propose a change to a standard
 
-You will turn "the format cannot say this" into an accepted change: an issue with a real example, an RFC that people can comment on, and the implementation that lands with it. The standards (`alta.chart`, `alta.game`, `alta.universe`, the index, ...) are a contract with every author and every program that reads their files, so they change more slowly than code, and in the open.
+You will turn "the format cannot say this" into an accepted change: an issue with a real example, an RFC that people can comment on, and the implementation that lands with it. The standards (`alta.chart`, `alta.runtime`, the index, ...) are a contract with every author and every program that reads their files, so they change more slowly than code, and in the open.
 
 ## When you need an RFC
 
@@ -21,7 +21,7 @@ You do not need one for a bug fix that makes the code match its standard page, f
 
 <Step title="Open an issue" id="issue">
 
-Use the [Standard change form](https://github.com/altasystem-ai/alta/issues/new?template=standard-change.yml). It asks which standard, what cannot be expressed today, and the change you have in mind. The most useful thing you can give is a real example: the chart, quest or pack you wanted to write, and why the existing fields are not enough.
+Use the [Standard change form](https://github.com/altasystem-ai/alta/issues/new?template=standard-change.yml). It asks which standard, what cannot be expressed today, and the change you have in mind. The most useful thing you can give is a real example: the chart or the file you wanted to write, and why the existing fields are not enough.
 
 </Step>
 
@@ -69,6 +69,6 @@ The process in full: [rfcs/README.md](https://github.com/altasystem-ai/alta/blob
 
 <NextSteps :items="[
   { title: 'Which file for what', text: 'Every standard, with its schema string.', link: '/reference/standards/', kind: 'reference' },
-  { title: 'Standards and versions', text: 'What a version of a standard promises.', link: '/world/concepts/standards-and-versions', kind: 'concept' },
+  { title: 'Which file for what', text: 'Each standard, its file and the command that creates it.', link: '/reference/standards/', kind: 'reference' },
   { title: 'How decisions are made', text: 'Lazy consensus and who breaks ties.', link: '/contribute/governance', kind: 'concept' },
 ]" />

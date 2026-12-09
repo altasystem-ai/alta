@@ -2,29 +2,29 @@
 title: "Agent Chart"
 type: reference
 outline: [2, 3]
-description: "Le standard des Agent Charts : ce qu'est un chart, qui l'a fait, ce qu'il ajoute à un monde, comment chaque partie est prouvée et défaite ; le catalogue et le droit d'utilisation ; chaque champ, chaque règle, chaque version."
+description: "Le standard des Agent Charts : ce qu'est un chart, qui l'a fait, ce qu'il ajoute à une machine, comment chaque partie est prouvée et défaite ; le catalogue et le droit d'utilisation ; chaque champ, chaque règle, chaque version."
 ---
 
 # Agent Chart {#top}
 
-Un Agent Chart est ce que tu ajoutes à ton monde, depuis ton propre dossier ou depuis un dépôt de charts : un agent, une équipe, un module, une compétence, un pack de quêtes ou un univers. Un chart est un dossier : `chart.json` et les fichiers qu'il nomme. Il dit ce qu'il est et qui l'a fait, où il tourne, les parties qu'il ajoute (chacune un exécuteur d'une liste fermée, lancé après ton accord, avec la vérification en lecture seule qui la prouve), comment chaque partie se défait, et comment le jeu voit qu'il est en vie. Il ne contient jamais de code exécuté.
+Un Agent Chart est ce que tu ajoutes à ta machine, depuis ton propre dossier ou depuis un dépôt de charts : un agent, une équipe, un module, une compétence, ou du contenu pour une app. Un chart est un dossier : `chart.json` et les fichiers qu'il nomme. Il dit ce qu'il est et qui l'a fait, où il tourne, les parties qu'il ajoute (chacune un exécuteur d'une liste fermée, lancé après ton accord, avec la vérification en lecture seule qui la prouve), comment chaque partie se défait, et comment le moteur voit qu'il est en vie. Il ne contient jamais de code exécuté.
 
 | | |
 |---|---|
 | **Standard** | `alta.chart/0.1` (l'index d'un dépôt : `alta.index/0.1` ; la liste depuis laquelle une machine installe : `alta.catalog/0.2` ; le droit d'utiliser un chart payant : `alta.license/0.2`) |
 | **Fichier** | `chart.json`, dans un dossier qui porte l'`id` du chart |
-| **Le créer** | `alta chart new my-chart --kind content` |
-| **Le vérifier** | `alta lint my-chart` |
-| **Le partager** | `alta package my-chart` (une archive et son empreinte) · `alta publish my-chart` (le bloc `source`, depuis git) |
+| **Le créer** | `alta chart new morning-brief --kind agent` |
+| **Le vérifier** | `alta lint morning-brief` |
+| **Le partager** | `alta package morning-brief` (une archive et son empreinte) · `alta publish morning-brief` (le bloc `source`, depuis git) |
 | **Schéma JSON** | [alta.chart.schema.json](https://github.com/altasystem-ai/alta/blob/main/docs/standards/schemas/alta.chart.schema.json) |
 | **Spécification complète** | [alta.chart/0.1](/reference/advanced/specs/alta-chart-0.1) |
 
 ## Exemple minimal
 
-Le plus petit chart qui passe `alta lint` : un pack de quêtes, des données seulement, qui ajoute une quête à la branche `core` et n'installe rien sur la machine.
+Le chart qu'écrit `alta chart new morning-brief --kind agent` : un agent, l'esprit dont il a besoin, deux parties, leurs preuves. Il passe `alta lint`.
 
-<!-- example: examples/minimal/my-chart/chart.json -->
-```json [my-chart/chart.json]
+<!-- example: docs-site/.generated/chart-quickstart/chart.json -->
+```json [morning-brief/chart.json]
 (tiré de l'exemple)
 ```
 
@@ -32,13 +32,13 @@ Le plus petit chart qui passe `alta lint` : un pack de quêtes, des données seu
 
 ### Chart {#chart}
 
-`kind` et `package` vont ensemble : un `quest-pack` ou un `universe` n'est que des données (`package.type: "data"`, des parties `item.data` seulement, aucune capacité) ; un `agent`, une `team`, un `module` ou un `skill` ajoute des choses à la machine par ses parties. Un chart `origin: "community"` vient de n'importe quel dépôt git, a besoin de sa `source`, et n'est jamais `verified`.
+`kind` et `package` vont ensemble : un chart `content` n'est que des données pour une app, tout dans ses `extensions` (aucune partie, aucune capacité, `package` absent ou `{ "type": "data" }`) ; un `agent`, une `team`, un `module` ou un `skill` ajoute des choses à la machine par ses parties. Un chart `origin: "community"` vient de n'importe quel dépôt git, a besoin de sa `source`, et n'est jamais `verified`.
 
 <FieldTable schema="alta.chart" object="chart" />
 
 ### Services en ligne {#online-services}
 
-Ce dont le chart a besoin hors de la machine, en deux clés : [`locality`](#chart-locality), un mot sur lequel on filtre (`local`, `local-first` ou `cloud`), et [`external.services`](#chart-external-services), les services en ligne derrière ce mot : pourquoi le chart parle à chacun, ses hôtes, quand (`install`, `run`), s'il faut un compte, et ce qui sort de la machine. `alta lint` calcule le plancher d'après ce que le chart nomme, et refuse un chart qui se dit plus local que ça, ou un usage du réseau qu'aucun service ne couvre. Les charts de données (`quest-pack`, `universe`, `cosmetic`) ne disent ni l'une ni l'autre.
+Ce dont le chart a besoin hors de la machine, en deux clés : [`locality`](#chart-locality), un mot sur lequel on filtre (`local`, `local-first` ou `cloud`), et [`external.services`](#chart-external-services), les services en ligne derrière ce mot : pourquoi le chart parle à chacun, ses hôtes, quand (`install`, `run`), s'il faut un compte, et ce qui sort de la machine. `alta lint` calcule le plancher d'après ce que le chart nomme, et refuse un chart qui se dit plus local que ça, ou un usage du réseau qu'aucun service ne couvre. Un chart de contenu ne dit ni l'une ni l'autre.
 
 <!-- example: docs-site/.generated/services/telegram.json -->
 ```json [chart.json : external.services[0]]
@@ -94,7 +94,7 @@ Ce qui réveille un agent du chart : un horaire et un message tiré d'un fichier
 
 ### Service {#service}
 
-Un programme du chart qui tourne en continu, et comment le jeu le voit tourner.
+Un programme du chart qui tourne en continu, et comment le moteur le voit tourner.
 
 <FieldTable schema="alta.chart" object="service" />
 
@@ -112,7 +112,7 @@ Une vérification peu coûteuse, répétée, qui dit que le chart marche encore.
 
 ### Réparation {#repair}
 
-Une réparation d'une liste fermée que le jeu peut proposer quand une preuve de vie échoue.
+Une réparation d'une liste fermée que le moteur peut proposer quand une preuve de vie échoue.
 
 <FieldTable schema="alta.chart" object="repair" />
 
@@ -136,7 +136,7 @@ Un texte en anglais et en français.
 
 ### Catalogue {#catalog}
 
-La liste des charts qu'une machine peut installer, telle que le jeu la lit. Les prix sont ici, jamais dans le chart.
+La liste des charts qu'une machine peut installer, telle que le moteur la lit. Les prix sont ici, jamais dans le chart.
 
 <FieldTable schema="alta.catalog" object="catalog" />
 
@@ -144,7 +144,7 @@ La liste des charts qu'une machine peut installer, telle que le jeu la lit. Les 
 
 <FieldTable schema="alta.license" object="license" />
 
-Les quêtes d'un chart suivent le [standard des quêtes](/world/fr/reference/standards/quests) ; son univers, le [standard des univers](/world/fr/reference/standards/universe) ; sa scène, le [standard des cinématiques](/world/fr/reference/standards/cinematics). Les règles derrière chacun sont dans la [spécification complète](/reference/advanced/specs/alta-chart-0.1).
+Ce qu'un chart de contenu porte dans ses `extensions` est spécifié et vérifié par l'app qui le lit ; le protocole ne vérifie que l'enveloppe. Les règles derrière chaque champ sont dans la [spécification complète](/reference/advanced/specs/alta-chart-0.1).
 
 ## Règles et erreurs
 
@@ -166,13 +166,13 @@ Chaque règle qu'`alta lint` applique aux charts, avec sa section sur la [page d
 
 ## Versions
 
-| Version | Ce qu'elle ajoute | Lue par le jeu |
+| Version | Ce qu'elle ajoute | Lue par le moteur |
 |---|---|---|
 | `alta.chart/0.1`, `alta.catalog/0.2`, `alta.license/0.2` | Les charts comme dossiers, la provenance (`origin`, `source`), les parties avec leur preuve et leur annulation, les valeurs, les connexions, les réparations ; le catalogue par dossier de chart et le droit d'utilisation. Ajoutés depuis, facultatifs : `locality`, `external`, `publisher`, `homepage`, `keywords`, `categories`, `icon`, `changes` | actuelle |
 
 ## Guides qui l'utilisent
 
-- [Empaqueter un pack de quêtes](/world/fr/guides/quest-pack)
+- [Ton premier chart en 5 minutes](/fr/charts/quickstart)
 - [Un agent métier payant, de bout en bout](/fr/charts/guides/business-agent)
 - [Dire ce que ton chart utilise en ligne](/fr/charts/guides/declare-services)
 - [Publier un chart](/fr/marketplace/publish)

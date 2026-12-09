@@ -13,7 +13,7 @@ Chaque outil du serveur auteur, tel qu'il les liste à un agent (`tools/list`). 
 
 Pour le brancher : [Installation](/fr/reference/mcp/setup).
 
-Le serveur sert aussi les outils d'Alta World (`world_genres`, `world_scaffold`) : ils sont sur [leur propre page](/world/fr/reference/mcp/tools).
+Le serveur sert aussi les outils de World (`world_genres`, `world_scaffold`) : ils sont sur [leur propre page](/world/fr/reference/mcp/tools).
 
 ## En un coup d'œil
 
@@ -33,7 +33,7 @@ Le serveur sert aussi les outils d'Alta World (`world_genres`, `world_scaffold`)
 
 ## `schema` {#schema}
 
-**JSON Schema of a content file.** Returns the JSON Schema (draft 2020-12) of a content file, by name (alta.chart, alta.catalog, alta.license, alta.index, alta.flow…, and the formats of an app such as alta.quests). Without a name, lists them. The schema gives the shape; check gives the full rules.
+**JSON Schema of a content file.** Returns the JSON Schema (draft 2020-12) of a content file, by name (alta.chart, alta.catalog, alta.license, alta.index, alta.flow…, and the formats of an app, World's included). Without a name, lists them. The schema gives the shape; check gives the full rules.
 
 | Nom | Type | Requis | Description |
 |---|---|---|---|
@@ -45,7 +45,7 @@ Le serveur sert aussi les outils d'Alta World (`world_genres`, `world_scaffold`)
 
 | Nom | Type | Requis | Description |
 |---|---|---|---|
-| `name` | string (one of 317) | non |  |
+| `name` | string (one of 341) | non |  |
 
 ## `executors` {#executors}
 
@@ -149,7 +149,7 @@ error: steps[0].inputs[0]: input token is not used by run.args [step.input-ref]
 
 ## `scaffold` {#scaffold}
 
-**New chart from a skeleton.** Writes the skeleton of a chart (alta.chart/0.1: what it asks, its parts, its proofs, its repairs) into a folder of the root (default: a folder named after the id), valid as written, then checks it. kind: agent, team, module, skill, content. Edit the texts afterwards (read, write) and check again. Game content (quest packs, universes…) is world_scaffold.
+**New chart from a skeleton.** Writes the skeleton of a chart (alta.chart/0.1: what it asks, its parts, its proofs, its repairs) into a folder of the root (default: a folder named after the id), valid as written, then checks it. kind: agent, team, module, skill, content. Edit the texts afterwards (read, write) and check again. World's content is world_scaffold.
 
 | Nom | Type | Requis | Description |
 |---|---|---|---|

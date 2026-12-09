@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import type { Chart } from "../core/charts/chart";
 import { checkChart } from "../core/charts/chart";
-import { installPlan, planProblems } from "../core/charts/plan";
+import { installPlan, planConsent, planProblems } from "../core/charts/plan";
 import { isGeneratedStepId } from "../core/charts/plan-ids";
 import { REF_HOSTS } from "../core/platform/platform";
 import { chartToQuests, planToQuests } from "../core/quests/from-chart";
@@ -54,6 +54,17 @@ describe("installPlan", () => {
     expect(f.quests.map(q => q.uid)).toEqual([`core.${c.id}.install`, `core.${c.id}.rollback`, `core.${c.id}.remove`]);
     expect(f.quests[0].steps).toEqual(plan.install.steps);
     expect(f.quests[0].title).toEqual(plan.install.title);
+  });
+
+  it("gives its consent as data: the words of the consent step, its risk, needs and online services", () => {
+    const c = chartOf("examples/chart-agent/morning-brief");
+    const consent = planConsent(c);
+    const step = installPlan(c).install.steps[0];
+    expect(consent.title).toEqual(step.title);
+    expect(consent.text).toEqual(step.hint);
+    expect(consent.risk.level).toMatch(/^(low|medium|high)$/);
+    expect(Array.isArray(consent.needs)).toBe(true);
+    expect(Array.isArray(consent.online.en)).toBe(true);
   });
 
   it("says a step that breaks the step rules, under its section", () => {

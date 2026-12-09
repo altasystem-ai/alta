@@ -8,7 +8,7 @@ description: "Donne à ton agent de code la doc et les outils d'Alta : llms.txt,
 
 # Utiliser la doc avec ton agent
 
-Ton agent de code (Claude Code, Codex ou un autre) peut écrire du contenu Alta aussi bien que toi, s'il lit la même doc et passe les mêmes vérifications. Cette page lui donne les deux.
+Ton agent de code (Claude Code, Codex ou un autre) peut écrire un chart aussi bien que toi, s'il lit la même doc et passe les mêmes vérifications. Cette page lui donne les deux.
 
 <Prereqs time="5 minutes">
 
@@ -29,8 +29,8 @@ Donne à ton agent l'adresse de `llms.txt` et laisse-le choisir les pages qu'il 
 
 ```text [Consigne]
 Lis https://docs.altasystem.ai/llms.txt,
-puis les pages qu'il te faut. Écris le contenu
-Alta dans ./my-pack. Lance `alta lint my-pack`
+puis les pages qu'il te faut. Écris un Agent Chart
+dans ./morning-brief. Lance `alta lint morning-brief`
 après chaque changement, et répare chaque
 problème signalé avant de t'arrêter.
 ```
@@ -61,7 +61,7 @@ Sans MCP, l'agent lance `alta` comme toi. Deux sorties sont faites pour lui : `a
 
 ```sh [Terminal]
 alta help --json
-alta lint my-pack --json
+alta lint morning-brief --json
 ```
 
 </template>
@@ -69,13 +69,13 @@ alta lint my-pack --json
 
 <Step title="Vérifie son travail" id="verify">
 
-Quoi que l'agent ait écrit, `alta lint` est le juge : ce qu'il accepte, le jeu le joue. Puis regarde toi-même dans le jeu.
+Quoi que l'agent ait écrit, `alta lint` est le juge : ce qu'il accepte, le moteur l'installe. Puis lis toi-même le plan d'installation : `alta template` affiche chaque partie, connexion et preuve, et n'écrit rien.
 
 <template #code>
 
 ```sh [Terminal]
-alta lint my-pack
-alta world dev my-pack
+alta lint morning-brief
+alta template morning-brief
 ```
 
 </template>
@@ -88,13 +88,13 @@ alta world dev my-pack
 | À faire | À éviter |
 |---|---|
 | Donner à l'agent un seul dossier comme racine | Une racine qui contient d'autres projets ou des secrets |
-| Lui demander de lancer `alta lint` jusqu'à ce que ça passe | Faire confiance à un pack jamais vérifié |
+| Lui demander de lancer `alta lint` jusqu'à ce que ça passe | Faire confiance à un chart jamais vérifié |
 | Le laisser lire les exemples avec `docs` | Des champs inventés de mémoire |
 
-Les outils d'auteur ne touchent jamais au monde d'un joueur. Un agent qui travaille dans un monde ne peut que proposer des actions ; le joueur accepte dans le jeu. Voir [La carte de plan et l'accord du joueur](/world/fr/concepts/consent).
+Les outils d'auteur ne touchent jamais la machine hors de leur dossier racine. Un agent qui travaille sur la machine d'un propriétaire ne peut que proposer des actions ; le propriétaire accepte chaque plan. Voir [Jetons, capacités et accord](/fr/reference/mcp/consent).
 
 <NextSteps :items="[
-  { title: 'Démarrage rapide', text: 'Une quête dans ton jeu en cinq minutes.', link: '/world/fr/quickstart', kind: 'tutorial' },
+  { title: 'Ton premier chart en 5 minutes', text: 'Empaquette un agent et lis son plan d’installation.', link: '/fr/charts/quickstart', kind: 'tutorial' },
   { title: 'MCP', text: 'Les outils pour auteurs, et la suite.', link: '/fr/reference/mcp/', kind: 'reference' },
-  { title: 'Faire une étape qui le fait', text: 'Des champs, un exécuteur et une preuve.', link: '/world/fr/guides/quests/do-it-step', kind: 'guide' },
+  { title: 'Empaqueter un agent', text: 'Un vrai agent, avec une connexion, un horaire et une réparation.', link: '/fr/charts/guides/agent', kind: 'guide' },
 ]" />

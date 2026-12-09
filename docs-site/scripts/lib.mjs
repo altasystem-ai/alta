@@ -4,7 +4,16 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { DOCS_URL, linkTarget, repointMoved, spaceOfPath, specHref } from "./sites.mjs";
+import { DOCS_URL, linkTarget, repointMoved, spaceOfPath, specHref, WORLD_PATH } from "./sites.mjs";
+import { layerOf } from "../../scripts/layers.mjs";
+
+/** The page of the core API of a file of core/ (`core/charts/plan.ts`), from the space that links to it: a file of the
+ *  apps layer (scripts/layers.mjs) is documented in the World space, the others in the global space. */
+export function apiHref(path, site = "docs") {
+  const slug = path.replace(/^core\//, "").replace(/\.ts$/, "").replace(/\//g, "-");
+  if (layerOf(path) === "apps") return site === "world" ? `/reference/core-api/${slug}` : `${WORLD_PATH}/reference/core-api/${slug}`;
+  return `${site === "world" ? DOCS_URL : ""}/reference/advanced/core-api/${slug}`;
+}
 
 /** Writes generated files (relative to `site`, docs-site/ by default), or with `check` compares them and exits 1 on a
  *  difference. A page of the global space that links to a page now in the World space links to its path there. */
@@ -142,7 +151,7 @@ export function linkPaths(md, { prefix = "", root = ROOT, site = "docs" } = {}) 
   const pageOf = p => {
     let m;
     if ((m = p.match(/^docs\/standards\/([\w.-]+)\.md$/)) && exists(p, root) && SPEC(m[1])) return specHref(m[1], site);
-    if ((m = p.match(/^core\/([\w-]+)\/([\w-]+)\.ts$/)) && exists(p, root)) return `${site === "world" ? DOCS_URL : ""}/reference/advanced/core-api/${m[1]}-${m[2]}`;
+    if (/^core\/[\w-]+\/[\w-]+\.ts$/.test(p) && exists(p, root)) return apiHref(p, site);
     if (/^(core|server|client|tests|examples|universes|content|scripts|docs)\/[\w./-]*[\w/]$/.test(p) && exists(p, root)) return `${REPO}/${statSync(join(root, p)).isDirectory() ? "tree" : "blob"}/main/${p.replace(/\/$/, "")}`;
     return null;
   };

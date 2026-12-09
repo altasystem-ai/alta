@@ -21,7 +21,7 @@ Si tu connais Helm, tu connais déjà l'essentiel. Un chart plus les valeurs du 
 | les contrôleurs réconcilient | la boucle de garde | seulement les réparations autorisées, une par une |
 | RBAC | `capabilities`, `permissions` | montrées avant l'installation ; une version qui demande plus redemande |
 | `helm create` | `alta chart new` | |
-| `helm lint` | `alta lint` | les mêmes règles que le jeu |
+| `helm lint` | `alta lint` | les mêmes règles que le moteur |
 | `helm package` | `alta package` | affiche l'empreinte qu'un chart publié épingle |
 | `helm template` | `alta template` | |
 | `helm install` / `upgrade` / `uninstall` | `alta install` / `alta upgrade` / `alta uninstall` | affiche le plan ; `--yes` le lance |
