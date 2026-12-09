@@ -1,11 +1,11 @@
 # alta.chart/0.1: the Agent Chart
 
 Code: `core/charts/` (`chart.ts` types and `checkChart`, `values.ts`, `semver.ts`, `plan.ts` (the install plan),
-`conditions.ts`, `repairs.ts`, `services.ts`, `external.ts` (locality and online services)), `core/quests/from-chart.ts` (how the game renders the plan), `core/runtimes/` (the runtime a chart runs on: [alta-runtime-0.1](alta-runtime-0.1.md)), `engine/lib/alta_chart.py` (the engine's reader), `server/charts/`
+`conditions.ts`, `repairs.ts`, `services.ts`, `external.ts` (locality and online services), `extensions.ts` (the envelope of an app's data)), `core/runtimes/` (the runtime a chart runs on: [alta-runtime-0.1](alta-runtime-0.1.md)), `engine/lib/alta_chart.py` (the engine's reader), `server/charts/`
 (admission, release records, guard loop). Tests: `tests/charts*.test.ts`, `engine/tests/test_charts.py`.
 
 An **Agent Chart** is a versioned folder that packages something a person installs and configures on their own
-machine: an agent, a team of agents, a module, a tool, a skill, a quest pack, a universe. It says what it is, where
+machine: an agent, a team of agents, a module, a tool, a skill, or data for an app. It says what it is, where
 it runs, what it needs, what the owner chooses, which accounts it connects, what it does step by step, how it is
 proven, and what may be repaired without asking again.
 
@@ -41,15 +41,14 @@ and owner overlay files. See [What a chart is not](#_17-what-a-chart-is-not) for
   agents/<agent id>/      SOUL.md, IDENTITY.md, AGENTS.md, runbooks/ (text given to the agent, never run)
   skills/<slug>/SKILL.md  skills shipped with the chart
   automations/<key>.json  schedule and target of each automation, with <key>.message.md
-  quests/*.json           optional alta.quests/0.3 fragments that replace generated texts
-  universe/               kind universe: the pack of alta.universe/0.1
+  extensions/<app id>/    files an app's extension names (section 3a): data, never run
   scripts/, tests/        only when origin is "alta" (section 10)
   values.example.json     an example of chosen values, used by `alta install --values`
 ```
 
 - The file is JSON (UTF-8, no comments). Every object may carry a `"$comment"` string; it is ignored and never shown.
-  Reason for JSON: every content file of the game is JSON, the game has no runtime dependency, and the engine is
-  Python standard library only. Both read JSON natively; neither reads YAML.
+  Reason for JSON: the readers have no runtime dependency (the engine is Python standard library only), and every
+  reader reads JSON natively; none reads YAML.
 - The folder name equals `id`. Paths inside the chart are relative, with `/`, never `..`, never absolute, never a
   symlink that leaves the folder (`chart.path`).
 - Size limits: `chart.json` 256 KB, a text file 256 KB, the whole chart 20 MB (`chart.size`).
@@ -77,7 +76,7 @@ Chart {
   repairs?
   runtime?
   main?
-  spawn?, branch?, universe?, scene?
+  extensions?
   review?
 }
 ```
@@ -96,7 +95,7 @@ Chart {
 | `origin` | `"alta"` \| `"community"` | yes | `chart.origin` |
 | `verified` | boolean | no | set by Alta's review only; refused on a community chart that sets it itself (`chart.community-verified`) |
 | `privacy` | `"personal"` \| `"shareable"` (default `personal`) | no | agent, team, module, package and skill only (`chart.privacy`); section 8 |
-| `locality` | `"local"` \| `"local-first"` \| `"cloud"` | community or shareable: yes; else a warning | what the chart needs of the network at run time; never on a data chart (section 8, `chart.locality*`) |
+| `locality` | `"local"` \| `"local-first"` \| `"cloud"` | community or shareable: yes; else a warning | what the chart needs of the network at run time; never on a content chart (section 8, `chart.locality*`) |
 | `external` | `{ services: Service[] }` | when it reaches the network | the online services it talks to, each with its hosts, phase, account and the data that leaves the machine (section 8, `external.*`) |
 | `publisher` | `{ id, name, url? }` | no | who publishes it: `id` `^[a-z0-9][a-z0-9-]{1,38}$`, `name` 1 to 60 characters, `url` https; never an e-mail (`chart.publisher`) |
 | `homepage` | https URL | no | no credentials in the address (`chart.homepage`) |
@@ -110,6 +109,7 @@ Chart {
 | `needs` | `{ <id>: Need \| true }` | no | a mind, a channel, a browser: what the chart needs, bound by the player to a provider (section 4a, `chart.need-*`); `runtime`: section 4b |
 | `runtime` | runtime id | kind `runtime`: yes; else never | the adapter this chart installs (section 4b, `chart.runtime`) |
 | `main` | `{ name?, requires? }` | kind `system` only | the runtime's own main agent: described, never created nor removed (section 9, [The main agent](#the-main-agent), `chart.main-kind`, `chart.main-name`) |
+| `extensions` | `{ <app id>: object }` | kind `content`: yes; else no | data for apps, by app id: checked by its app, never run, never widening the chart (section 3a, `chart.extension`) |
 
 ### Texts address nobody
 
@@ -129,8 +129,8 @@ In English it says neither you nor your (you, your, yours, yourself) when an imp
   rollback: titles, hints, choices, inputs), the provider table's words, the risk, locality and data words, and the
   words of states and reasons (`content/copy/<lang>/conditions.json`, `content/copy/<lang>/system.json`). The same
   `addressWords` checks them (`tests/charts-texts-address.test.ts`).
-- What a chart carries from another standard keeps that standard's voice and is not checked by this rule: its quests
-  (`branch`), its `universe` and its cutscene (`scene`).
+- What a chart carries for an app (its `extensions`, section 3a) keeps that app's voice and is not checked by this
+  rule: the app's own standard says how its words speak.
 
 ### Marketplace metadata
 
@@ -138,7 +138,7 @@ In English it says neither you nor your (you, your, yours, yourself) when an imp
 installing. All are optional; a chart without them stays valid.
 
 - Categories (closed, `CHART_CATEGORIES` in `core/charts/chart.ts`): `assistant`, `writing`, `research`, `media`,
-  `home`, `work`, `developer`, `system`, `game`.
+  `home`, `work`, `developer`, `system`.
 - `author` stays a string. `license` should be an SPDX identifier or expression (`MIT`, `Apache-2.0`,
   `MIT OR Apache-2.0`, `LicenseRef-<name>` for your own terms); anything else is a warning (`chart.license-spdx`).
 - The price stays `free` or `paid` here; an amount never appears in a chart.
@@ -156,12 +156,50 @@ installing. All are optional; a chart without them stays valid.
 | `skill` | one skill or a few | `skills` | `agents`, `services` |
 | `system` | a layer of Alta OS itself (the chart `alta-os`: the part `base`, then the six parts of the engine) | origin `alta` | |
 | `runtime` | the runtime agents run on, and its adapter (`runtime-<id>`) | origin `alta`, `runtime`, a part `runtime.install`, proofs `{ type: runtime }` | `agents`, `automations`, `skills` |
-| `quest-pack` | quests only | `branch` | anything that writes outside the game's folder |
-| `universe` | a universe | `universe` | same |
-| `cosmetic` | art only | | same |
+| `content` | data for one app or several, and nothing else | one extension at least (section 3a) | anything that acts on the machine (below) |
 
-The last three are **data charts**: their only parts run the executor `item.data`, they need no capability and show no
-plan card that writes (`chart.data-only`).
+A **content chart** is data for an app: everything it carries is in its `extensions`. It has no `parts` (`"parts": []`),
+no `agents`, `automations`, `services`, `signins`, `skills`, `needs`, `hooks`, `repairs`, `models`, `uses`, `runtime`
+or `main`, its `capabilities` are `[]`, and its `package` is absent or `{ "type": "data" }` (`chart.data-only`). It writes
+nothing on the machine: its install plan is the consent and its `ready` proofs, its risk is `low`, and it is local by
+construction (section 8). The app its extension names reads the data once the release exists.
+
+## 3a. Extensions
+
+`extensions` holds data a chart carries for apps, by app id. The protocol checks only the envelope; what is inside an
+extension is specified by its app, on the app's own page, and checked by a validator the app registers in code.
+
+```
+extensions: {
+  <app id>: { … }          a JSON object, the app's own fields
+}
+```
+
+| Rule | |
+|---|---|
+| App id | dotted lower-case words, two to four: `^[a-z][a-z0-9]{0,31}(\.[a-z][a-z0-9-]{0,31}){1,3}$` (`alta.world`, `alta.company`, `acme.notes`) |
+| Value | a JSON object; `"$comment"` is ignored as everywhere |
+| Size | 128 KB of JSON at most per extension, 8 extensions at most; `chart.json` stays 256 KB at most |
+| Files | an extension's files are in `extensions/<app id>/`, for an extension the chart carries; text files 256 KB at most (section 2) |
+| Data only | nothing in an extension is run, and no executor, check or path of the chart is read from it |
+
+Every rule is `chart.extension` (an error), but one:
+
+- **An unknown extension is left out, and said.** A reader that has no validator for an app id leaves the extension
+  out with a warning (`chart.extension-unknown`): `alta lint` prints it, an install goes on without it. An install
+  never fails because of an extension it does not know.
+- **An extension never widens the chart.** It cannot declare an executor, a need, a part, a sign-in, an online service,
+  a capability or a permission: those are the chart's own fields, and the plan, the consent, the risk (section 8), the
+  locality, the widenings and the index are computed from them alone. Changing only an extension never asks for the
+  consent again.
+- **Validators are code.** An app registers its validator (`registerExtension({ id, standard, problems })`,
+  `core/charts/extensions.ts`) at a composition point: the server, the CLI, the SDK. Its problems are the chart's
+  problems, with their field under `extensions["<app id>"]` and the app's own rule ids. A file never adds a validator.
+- An app's extension follows the versioning of this standard: a field it adds is optional, or the app says on its page
+  how an older reader treats it.
+
+The extensions known in this repository: `alta.world`, what Alta World shows of a chart
+([alta-world-extension-0.1](alta-world-extension-0.1.md)).
 
 ## 4. Values
 
@@ -620,7 +658,6 @@ requires: {
   alta?: Range                         the Alta OS version
   runtime?: { <runtime id>: Range }    the versions of a runtime this chart works with, when that runtime is bound
   charts?: [ { id, version: Range, optional?: boolean } ]
-  skills?: string[]                    skills the player has earned in the game (quest-pack charts), as in alta.game
 }
 ```
 
@@ -705,8 +742,8 @@ providers bound. A need's sign-ins, its channel and its service count as if the 
 | `risk.net-tool` | medium | an agent allows a tool that reaches the network where it chooses (the Alta tools of the column Net: `web.browse`, `web.search`, `web.fetch`, `channel.send`, `media.make`) |
 | `risk.run-service` | medium | a service of `external` with the phase `run` |
 
-`high` if any high rule holds, else `medium` if any rule holds, else `low`. A data chart (`quest-pack`, `universe`,
-`cosmetic`) is always `low`. A sign-in needs the capability `setup` too, but alone it is `risk.signin` (medium), not
+`high` if any high rule holds, else `medium` if any rule holds, else `low`. A content chart is always `low`, and
+extensions never count. A sign-in needs the capability `setup` too, but alone it is `risk.signin` (medium), not
 `risk.setup`. The words on the consent step: low "Risk: low. It asks for nothing beyond its own files." / « Risque :
 faible. Il ne demande rien d'autre que ses propres fichiers. »; medium "Risk: medium. The reasons are below."
 / « Risque : moyen. Les raisons sont ci-dessous. »; high "Risk: high. It can change this machine or act on its own.
@@ -718,7 +755,7 @@ The level is never the word "safe": a low chart still runs an agent.
 `privacy` says who may see the chart. `personal` (the default, also when the field is absent) is the owner's own: kept
 in a private repo, its automations redacted on export, never packaged for a public repository. `shareable` may be
 published, so nothing private may be in it. Only `agent`, `team`, `module`, `package` and `skill` may say it; Alta's
-layers and the data charts may not (`chart.privacy`). `alta chart new` writes `"privacy": "personal"` for an agent and
+layers and a content chart may not (`chart.privacy`). `alta chart new` writes `"privacy": "personal"` for an agent and
 a team.
 
 A shareable chart is read whole: every string of `chart.json` (except `source`, whose commit and digest are hex) and
@@ -783,7 +820,7 @@ The three levels describe **run time**. Installing may still download something:
 
 - Absent `locality`: the chart is "not declared". It is shown that way and never matches a locality filter. It is an
   error on a community or shareable chart, a warning otherwise (`chart.locality-required`).
-- Data charts (`quest-pack`, `universe`, `cosmetic`) are local by construction and say neither key (`chart.locality`).
+- A content chart is local by construction and says neither key (`chart.locality`).
 - Secrets stay out of the chart: `external` names an account, never a key. A credential reaches the machine through a
   sign-in (`signin` links the service to it) or through the tool's own login.
 - A service with a `when` counts only when its value holds. The declared `locality` holds for the chart's default
@@ -992,7 +1029,7 @@ package:
 - A community chart never ships a script that is run. It composes executors over its data (agent files, skills,
   automations). This is stricter than the store format it replaces, on purpose.
 - `skill` is pinned (`ref`, `version`, `sha256`); the bound runtime installs it (capability `skills`).
-- A data chart has `{ "type": "data" }`.
+- A content chart has `{ "type": "data" }`, or no package.
 
 ## 11. Parts
 
@@ -1055,7 +1092,6 @@ Rules:
   outside a part's own proof, is `chart.part-inputs`.
 - `undo` may not promise more than the executor's own `undo`. `archive` moves what the part created into
   `~/.local/share/archive/<date>/<chart id>/`; nothing is ever deleted (`chart.part-undo`).
-- A part of a data chart may only run `item.data`.
 - `repair` makes the part more careful than the machine's repair policy, never less: with `"ask"`, a repair of what
   this part installed waits for the owner's yes, unless the owner gave a standing grant for it, whatever the machine's
   policy (section 13). `"ask"` is the
@@ -1606,29 +1642,15 @@ written only once the owner agrees. A rollback is the install plan of
 the revision gone back to, from its kept copy and with its values, with its own consent step; the refusals of §14
 apply to an upgrade and a rollback alike.
 
-### How the game renders a chart
+### How an app renders the plan
 
-The game is one renderer among others; neither a chart nor its plan knows anything of it. `installPlan`
+A renderer is any app that shows the plan; neither a chart nor its plan knows any of them. `installPlan`
 (`core/charts/plan.ts`, a pure function of the chart, the machine and the release) returns the install plan: the
 chart's id, version and words, then its sections `install`, `remove` and, after `alta rollback`, `rollback`, each a
 title, a summary and ordered steps; `planProblems` checks each step with the step rules (`checkStep`). `POST
-/api/charts/template` and `POST /api/charts/rollback/plan` return it as `plan`, and `alta install` prints it. The game
-wraps the plan as an `alta.quests/0.3` fragment that it plays like any other (`chartToQuests` and `planToQuests`,
-`core/quests/from-chart.ts`), and `GAME_RENDERING` lists the words:
-
-| Chart | Game |
-|---|---|
-| install | the quest `<branch>.<chart id>.install` |
-| uninstall | the quest `<branch>.<chart id>.remove` |
-| rollback | the quest `<branch>.<chart id>.rollback`: its consent, then the parts and proofs of the revision gone back to |
-| part, sign-in | a quest step (kind `action`) |
-| value | a quest step `value-<id>` (a `choice`, or an `action` with one field) |
-| need | a line of the consent step, a choice step `need-<id>`; its provider's sign-ins are quest steps |
-| proof | an achievement: a check step that turns green |
-| `requires` | the talent tree: what unlocks what |
-| capability | a skill |
-| risk level (computed) | a line and its reasons on the consent step |
-| `locality`, `external` | a line and a list on the consent step |
+/api/charts/template` and `POST /api/charts/rollback/plan` return it as `plan`, `alta install` prints it, and an app
+shows it in its own words (Alta World as quests: [alta-world-extension-0.1](alta-world-extension-0.1.md), "How the
+game renders a chart").
 
 The consent step says the level in one line: `local` "Runs on this machine only." / « Tourne seulement sur cette
 machine. »; `local-first` "Works with the network off. Some extras use online services." / « Marche sans réseau.
@@ -1640,14 +1662,9 @@ template` prints the same block, with a `needs:` section; `--bind mind=local,cha
 `--local-only` the preset "100% local". `alta install` takes the same two options; the server's routes
 `/api/charts/template` and `/api/charts/install` take `bindings` and `localOnly`.
 
-- An author may replace any generated **text** with a fragment in `quests/` that uses the same step ids. They cannot
-  remove a step, a plan card, a proof or the consent step (`chart.quest-override`).
-- A hand-written quest may play a share of a chart's install with `from` (alta-game-0.3, "A quest that renders a
-  chart"): it names parts, sign-ins, needs, values and `ready`, and gets their generated steps with the ids above, in
-  this order, with its own words. The quests of a game that name a chart install all of it once (`quest.from-cover`);
-  the game then adds no generated install quest for that chart.
-- Narrative quest packs (story, dialogue, scenes) stay display content: they reference a chart's proofs, they never
-  repeat its actions.
+- An app may give its own words to the generated steps, by step id, in its extension (section 3a): a title, a hint, a
+  question, the label and hint of a choice or an input. It never removes a step, a plan card, a proof or the consent
+  step, and never changes what a step runs or checks.
 
 ## 16. Catalog and right of use
 
@@ -1675,9 +1692,7 @@ These stay their own standards. A chart may carry or name them, it does not repl
 
 | Standard | Why it is not a chart |
 |---|---|
-| `alta.game`, `alta.quests` | what the player does in the game. A `quest-pack` chart carries a fragment; the game renders an install plan as one (`chartToQuests`). |
-| `alta.onboarding`, `alta.cinematics` | the first session and its scenes: content of the game or of a universe. |
-| `alta.universe`, `alta.art` | how the world looks and what things are called. A `universe` chart carries a pack. |
+| an app's own formats | what an app shows or plays. A chart carries them as data in the app's extension (section 3a), checked by the app; Alta World's are listed in [alta-world-extension-0.1](alta-world-extension-0.1.md). |
 | missions | a message sent to an agent, not something installed. |
 | `platform`, `resources`, the sign-in table, executors, checks | the closed lists a chart is written with. |
 | `alta.step/1` | the answer of an engine command; mapped to conditions in section 14. |
@@ -1687,9 +1702,10 @@ These stay their own standards. A chart may carry or name them, it does not repl
 
 ## 18. Validator
 
-`checkChart(chart, env)` returns problems; empty means valid. `env`: `{ executors, checks, signinTools, repairKinds,
-questUids, game?, installed?, files?, privacyKeywords? }` (`files`: the paths of the chart folder, given by the caller; `core/` reads
-no disk). The same function runs in `alta lint` (writing) and in the server before an install (admission): a chart
+`checkChart(chart, env)` returns problems; empty means valid. `env`: `{ executors?, files?, folder?, others?,
+privacyKeywords?, extensions?, apps? }` (`files`: the paths of the chart folder, given by the caller; `core/` reads no
+disk; `extensions`: the validators of the extensions this reader knows, the registered ones when absent; `apps`: what
+the caller gives each app's validator, by app id, opaque to the protocol). The same function runs in `alta lint` (writing) and in the server before an install (admission): a chart
 the server refuses is one `alta lint` refuses.
 
 A wrong `schema` returns only `chart.schema`. An unknown key is a problem (`chart.unknown-key`), with the keys the
@@ -1714,7 +1730,7 @@ object accepts.
 | `chart.source` | not https, credentials in the address, short commit, bad digest |
 | `chart.privacy` | not `personal` or `shareable`, or on a kind that may not say it |
 | `chart.privacy-secret`, `chart.privacy-token`, `chart.privacy-home-path`, `chart.privacy-email`, `chart.privacy-keyword` | a shareable chart holds a secret, a token, a home path, an e-mail address or a private keyword (section 8) |
-| `chart.locality` | not `local`, `local-first` or `cloud`, or said by a data chart |
+| `chart.locality` | not `local`, `local-first` or `cloud`, or said by a content chart |
 | `chart.locality-required` | no `locality`: an error on a community or shareable chart, a warning otherwise |
 | `chart.locality-floor` | the declared level is more local than what the chart names allows; the reasons are listed |
 | `chart.locality-local` | `local` with a service in phase `run` |
@@ -1770,7 +1786,9 @@ object accepts.
 | `service.owner` | a service, label or port owned twice; `uses` of a service nothing owns |
 | `chart.hook` | a hook point with an unknown kind or without `doc` |
 | `chart.scripts-alta` | `alta-module` scripts outside origin `alta` |
-| `chart.data-only` | a data chart with a part other than `item.data`, or with a capability |
+| `chart.data-only` | a content chart with a part, an agent, a sign-in, a need or another section that acts on the machine, with a capability, or with a package other than `data` |
+| `chart.extension` | `extensions` not an object of app ids, an id that is not dotted lower-case words, a value that is not an object or is larger than 128 KB, more than 8, or a file under `extensions/` outside the folder of an extension the chart carries |
+| `chart.extension-unknown` | (warning) no app this reader knows reads the extension: it is left out, and the chart installs without it |
 | `chart.part-id` | missing or used twice |
 | `chart.part-executor` | `do` is not in the closed list |
 | `chart.part-os` | the executor runs on none of the listed systems (on some only: a warning, the part is left out on the others), or is not hosted where the chart says `ok` and the part is not `"host": "local"` |
@@ -1798,7 +1816,6 @@ object accepts.
 | `repair.args` | a value reference or a secret in a repair |
 | `repair.proof` | an `alive` proof names an unknown repair |
 | `repair.class` | in the tables in code: a repair kind without a class, a `safe` kind that is not `repair: "auto"` or needs a secret, pays, widens or removes, a granted kind that is not `safe` (§13) |
-| `chart.quest-override` | a fragment in `quests/` removes or adds a step |
 | `chart.resources-unreachable` | (warning) the chart fits no reference machine |
 | `condition.reason` | a reason without English and French words |
 | `grants.schema`, `grants.grant`, `grants.digest` | the grants file: schema, a grant for an unknown chart or repair, a digest that no longer matches |
@@ -1833,17 +1850,20 @@ Added in code with the standard, each documented on its own page, with a fake in
 | `when` | `{ "need": "<id>" }` without `is`: whenever the need is bound |
 | locality | an optional need left unbound does not lower the declared floor |
 | condition reasons | `Unreadable` (section 13, "The decision") |
+| kinds | `content` in place of `quest-pack`, `universe` and `cosmetic` (section 3, RFC 0006) |
+| fields | `extensions`, and its registry of validators in code (section 3a, RFC 0006); `spawn`, `branch`, `universe`, `scene` and `requires.skills` left the chart for Alta World's extension |
 
 ## 20. Command line
 
 The words are the ones package managers use (Helm's among them): a chart, its values, a release and its revision, a repository.
 
 ```
-alta chart new <dir> [--kind agent|team|module|skill|quest-pack|universe]
+alta chart new <dir> [--kind agent|team|module|skill|content|quest-pack|universe]   (content, quest-pack, universe: a content chart)
 alta lint [path…]                         the same rules as the server (alias: check)
 alta package <dir> [--public]             the archive, and the tree digest for `source` and the catalog (alias: pack);
                                           --public: for a public repository, refused for a personal chart
 alta template <dir> [--values FILE] [--bind NEED=PROVIDER,…] [--local-only] [--host local|hosted-free|hosted-paid] [--renderer game] [--runtime ID]
+                                          --renderer game: the plan as Alta World shows it (alta-world-extension-0.1)
 alta chart plan <dir> […the options of template]   the same plan, by its other name
 alta runtime list | new <id> | test <id>   the runtimes (alta-runtime §10)
 alta chart inspect <id|dir> [--files] [--file PATH] [--versions] [--json]   read a chart without installing it

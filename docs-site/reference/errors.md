@@ -1160,7 +1160,7 @@ The version is not semver.
 
 The kind is unknown, or the chart lacks a section its kind must have (or has one it must not).
 
-**Fix:** Use agent, team, module, package, skill, system, quest-pack, universe or cosmetic, with the sections the message names.
+**Fix:** Use agent, team, module, package, skill, system, runtime or content, with the sections the message names (a content chart carries one extension at least).
 
 ### `chart.status` {#chart-status}
 
@@ -1266,9 +1266,9 @@ A shareable chart holds a word of your private keyword list (`~/.config/alta/pri
 
 ### `chart.locality` {#chart-locality}
 
-`locality` is not `local`, `local-first` or `cloud`, or a data chart says it (or lists online services).
+`locality` is not `local`, `local-first` or `cloud`, or a content chart says it (or lists online services).
 
-**Fix:** Write one of the three words; on a quest pack, a universe or a cosmetic chart, remove `locality` and `external`: they are local by construction.
+**Fix:** Write one of the three words; on a content chart, remove `locality` and `external`: it is local by construction.
 
 ### `chart.locality-required` {#chart-locality-required}
 
@@ -1364,7 +1364,7 @@ A service's `when` names an unknown value or a choice that value does not have.
 
 `categories` is empty, has more than 3, a duplicate, or a word outside the list.
 
-**Fix:** Pick 1 to 3 of assistant, writing, research, media, home, work, developer, system, game.
+**Fix:** Pick 1 to 3 of assistant, writing, research, media, home, work, developer, system.
 
 ### `chart.icon` {#chart-icon}
 
@@ -1614,9 +1614,21 @@ Scripts that are run, outside Alta's own charts.
 
 ### `chart.data-only` {#chart-data-only}
 
-A data chart runs something other than `item.data`, or asks for a capability.
+A content chart has parts, agents, sign-ins, needs or another section that acts on the machine, asks for a capability, or has a package other than data.
 
-**Fix:** Use `"package": { "type": "data" }`, parts of `item.data` only, and `"capabilities": []`.
+**Fix:** Keep its data in `extensions`, with `"capabilities": []` and `"parts": []`; leave `package` out, or write `{ "type": "data" }`.
+
+### `chart.extension` {#chart-extension}
+
+`extensions` is not an object of app ids, an id is not dotted lower-case words, a value is not a JSON object or is larger than 128 KB, there are more than 8, or a file under `extensions/` is not in the folder of an extension the chart carries.
+
+**Fix:** Write `"extensions": { "<app id>": { … } }` with an id such as `alta.world`; keep an extension's files in `extensions/<app id>/`.
+
+### `chart.extension-unknown` {#chart-extension-unknown}
+
+No app this reader knows reads one of the chart's extensions (a warning): it is left out, and the chart installs without it.
+
+**Fix:** Nothing to do if the extension is for an app this machine does not run; else check the app id's spelling.
 
 ### `chart.part-id` {#chart-part-id}
 
@@ -1731,24 +1743,6 @@ An alive proof's `part` names no part of the chart (an alive proof with repairs,
 An alive check of a type that is not cheap.
 
 **Fix:** Use a check that costs nothing: no model call, no network beyond 127.0.0.1.
-
-### `chart.quest-uid` {#chart-quest-uid}
-
-A quest of the chart does not carry the chart id in its uid, or is already in the game.
-
-**Fix:** Write uids such as `core.<chart id>.<name>`.
-
-### `chart.quest-override` {#chart-quest-override}
-
-The chart's quests do not fit the game, or a fragment removes or adds a step.
-
-**Fix:** Only replace texts, with the same step ids.
-
-### `chart.spawn` {#chart-spawn}
-
-The entity the chart adds to the world is malformed.
-
-**Fix:** Give `spawn.entity` an id, a neutral kind (not core or agent) and a name.
 
 ### `chart.resources-unreachable` {#chart-resources-unreachable}
 
@@ -2187,6 +2181,58 @@ A repair kind that is not in the closed list.
 A key the manifest does not have.
 
 **Fix:** Remove it, or check its spelling.
+
+## Alta World's extension of a chart {#standard-world}
+
+Standard: [Alta World's extension of a chart](/reference/advanced/specs/alta-world-extension-0.1)
+
+### `world.extension` {#world-extension}
+
+`extensions["alta.world"]` has a key it does not take.
+
+**Fix:** Keep spawn, quests, universe, scene, requires and words.
+
+### `world.spawn` {#world-spawn}
+
+The entity the chart adds to the world is malformed.
+
+**Fix:** Give `spawn.entity` an id, a neutral kind (not core or agent) and a name.
+
+### `world.quest-uid` {#world-quest-uid}
+
+A quest of the chart does not carry the chart id in its uid, or is already in the game.
+
+**Fix:** Write uids such as `core.<chart id>.<name>`.
+
+### `world.quests` {#world-quests}
+
+The chart's quests do not fit the game: the quest standard refuses them.
+
+**Fix:** Fix the quest the message names, as in a quest pack.
+
+### `world.universe` {#world-universe}
+
+The chart's universe pack does not pass the universe standard.
+
+**Fix:** Fix the pack the message names, as `alta lint` reports it on a universe folder.
+
+### `world.scene` {#world-scene}
+
+The chart's cutscene does not pass the cinematics standard.
+
+**Fix:** Give the scene a title, a recap and valid shots.
+
+### `world.requires` {#world-requires}
+
+`requires.skills` is not a list of quest skills.
+
+**Fix:** Write `"requires": { "skills": ["core.mind"] }`.
+
+### `world.words` {#world-words}
+
+A step of `words` is not a step the chart's install plan generates, or gives something other than words (title, hint, ask, the label and hint of its choices and inputs).
+
+**Fix:** Name a generated step id (`consent`, `need-<id>`, `value-<id>`, `signin-<id>`, `part-<id>`, `ready-<n>`) and give it texts with English only.
 
 ## The state of a machine {#standard-system}
 

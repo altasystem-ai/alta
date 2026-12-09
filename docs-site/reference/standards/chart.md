@@ -134,6 +134,12 @@ A text in English and French.
 
 <FieldTable schema="alta.chart" object="text2" />
 
+### Alta World extension {#worldextension}
+
+What Alta World reads of a chart, under `extensions["alta.world"]`. An app that does not read it leaves it out; it never changes what the chart does on the machine.
+
+<FieldTable schema="alta.chart" object="worldExtension" />
+
 ### Catalog {#catalog}
 
 The list of charts the store offers, as the game reads it. Prices live here, never in the chart.

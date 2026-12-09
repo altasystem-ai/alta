@@ -12,6 +12,12 @@ outline: [2,3]
 
 ## Exports
 
+### export … <Badge type="info" text="re-export" />
+
+```ts
+export { renderable } from "./renderable";
+```
+
 ### `ChartResolver` <Badge type="info" text="type" />
 
 A chart the game knows, by id, and how to render it on this machine (its release, the player's bindings, the host).
@@ -44,14 +50,6 @@ the quest is shown with the reason (`fromBlocked`), never done. No special case 
 
 ```ts
 function expandFrom(game: Game, resolve: ChartResolver): Game
-```
-
-### `renderable` <Badge type="info" text="function" />
-
-The generated step ids a `from` may give words to, on some machine (RFC 0003 §4), and the choice and input ids each takes.
-
-```ts
-function renderable(chart: Chart, f: QuestFrom, consent: boolean): Map<string, { choices?: Set<string>; inputs?: Set<string> } | null>
 ```
 
 ### `fromProblems` <Badge type="info" text="function" />

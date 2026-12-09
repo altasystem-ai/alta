@@ -10,7 +10,7 @@ type: "index"
 
 | Command | What it does |
 |---|---|
-| [`alta chart`](/reference/cli/chart) | creates a chart from a skeleton (kinds: agent, team, module, skill, quest-pack, universe), reads one without installing it, plans its install on a runtime, or pins a release at its version |
+| [`alta chart`](/reference/cli/chart) | creates a chart from a skeleton (kinds: agent, team, module, skill, content, quest-pack, universe), reads one without installing it, plans its install on a runtime, or pins a release at its version |
 | [`alta lint`](/reference/cli/lint) | validates every chart and content file (a chart folder, a .json with a "schema", a universe folder); exit 1 on a problem |
 | [`alta package`](/reference/cli/package) | lints, then writes a deterministic archive; prints its sha256 and the tree digest (source.sha256) |
 | [`alta template`](/reference/cli/template) | what installing the chart does on a machine: the runtime it runs on, its values, the charts it requires, its sign-ins, parts and proofs, what it repairs by itself and what it always asks (read only; alias: chart plan) |

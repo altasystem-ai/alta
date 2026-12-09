@@ -42,7 +42,7 @@ alta search [<words>] [--locality local|local-first|cloud] [--kind <kind>] [--ti
 | Name | Type | Default | Description |
 |---|---|---|---|
 | `--locality` | *string* |  | local: works with the network off (also a chart that can be local, shown as "local possible"); local-first; cloud. A chart that does not say is never listed by this filter. |
-| `--kind` | *string* |  | One kind of chart (agent, team, module, package, skill, quest-pack…). |
+| `--kind` | *string* |  | One kind of chart (agent, team, module, package, skill, content…). |
 | `--tier` | *string* |  | official, verified or community: the publisher's. |
 | `--free` | *flag* |  | Free charts only. |
 | `--fits` | *flag* |  | Charts that support this machine only. |

@@ -32,7 +32,7 @@ Un chart est un dossier qui porte le nom de son `id` : `chart.json` et les fichi
 
 ## Les genres
 
-`agent`, `team`, `module`, `package`, `skill` et `system` ajoutent quelque chose à la machine par leurs parties. `quest-pack`, `universe` et `cosmetic` ne sont que des données : leurs parties ajoutent seulement du contenu au jeu, et ils ne demandent aucune capacité.
+`agent`, `team`, `module`, `package`, `skill` et `system` ajoutent quelque chose à la machine par leurs parties. `content` n'est que des données : aucune partie, aucune capacité, rien ne tourne sur la machine ; il porte des données pour une app dans ses `extensions` (un pack de quêtes ou un univers pour Alta World dans `extensions["alta.world"]`). Une app qui ne lit pas une extension la laisse de côté et le dit.
 
 ## Support et ressources
 

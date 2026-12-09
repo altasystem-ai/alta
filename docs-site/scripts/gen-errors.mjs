@@ -17,6 +17,7 @@ const STANDARDS = {
   cinematics: { en: "Cinematics", fr: "Cinématiques", page: "/reference/standards/cinematics" },
   universe: { en: "Universe", fr: "Univers", page: "/reference/standards/universe" },
   chart: { en: "Agent Charts", fr: "Agent Charts", page: "/reference/standards/chart" },
+  world: { en: "Alta World's extension of a chart", fr: "L'extension Alta World d'un chart", page: "/reference/advanced/specs/alta-world-extension-0.1" },
   system: { en: "The state of a machine", fr: "L'état d'une machine", page: "/reference/advanced/specs/alta-system-1" },
   flow: { en: "Flows", fr: "Flows", page: "/reference/advanced/specs/alta-flow-0.1" },
 };

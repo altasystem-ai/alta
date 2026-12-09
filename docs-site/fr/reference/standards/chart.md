@@ -134,6 +134,12 @@ Un texte en anglais et en français.
 
 <FieldTable schema="alta.chart" object="text2" />
 
+### Extension Alta World {#worldextension}
+
+Ce qu'Alta World lit d'un chart, sous `extensions["alta.world"]`. Une app qui ne la lit pas la laisse de côté ; elle ne change jamais ce que le chart fait sur la machine.
+
+<FieldTable schema="alta.chart" object="worldExtension" />
+
 ### Catalogue {#catalog}
 
 La liste des charts qu'une machine peut installer, telle que le jeu la lit. Les prix sont ici, jamais dans le chart.

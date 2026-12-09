@@ -77,12 +77,12 @@ La première quête s'ajoute à la branche principale du jeu. Le joueur dépose 
 
 <template #code>
 
-<!-- example: examples/chart-agent/video-editor/chart.json#/branch/quests/0/steps/2 -->
+<!-- example: examples/chart-agent/video-editor/chart.json#/extensions/alta.world/quests/quests/0/steps/2 -->
 ```json [video-editor/chart.json]
 (tiré de l'exemple)
 ```
 
-<!-- example: examples/chart-agent/video-editor/chart.json#/branch/quests/0/steps/3 -->
+<!-- example: examples/chart-agent/video-editor/chart.json#/extensions/alta.world/quests/quests/0/steps/3 -->
 ```json [video-editor/chart.json]
 (tiré de l'exemple)
 ```
@@ -92,11 +92,11 @@ La première quête s'ajoute à la branche principale du jeu. Le joueur dépose 
 
 <Step title="Fais-la apparaître" id="scene">
 
-`spawn` pose une chose nouvelle sur la carte, et `scene` se joue quand le chart arrive : la caméra va au bord, le monteur apparaît, l'opérateur parle. Chaque univers nomme la chose nouvelle avec ses propres mots.
+Dans l'extension World du chart (`extensions["alta.world"]`), `spawn` pose une chose nouvelle sur la carte, et `scene` se joue quand le chart arrive : la caméra va au bord, le monteur apparaît, l'opérateur parle. Chaque univers nomme la chose nouvelle avec ses propres mots.
 
 <template #code>
 
-<!-- example: examples/chart-agent/video-editor/chart.json#/scene -->
+<!-- example: examples/chart-agent/video-editor/chart.json#/extensions/alta.world/scene -->
 ```json [video-editor/chart.json]
 (tiré de l'exemple)
 ```

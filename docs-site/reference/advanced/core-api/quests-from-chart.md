@@ -8,7 +8,7 @@ outline: [2,3]
 
 <p class="generated-note">Generated from the exports of <a href="https://github.com/altasystem-ai/alta/blob/main/core/quests/from-chart.ts"><code>core/quests/from-chart.ts</code></a> · <code>npm run docs:gen</code></p>
 
-**Standards that cite this file**: [alta.chart/0.1: the Agent Chart](/reference/advanced/specs/alta-chart-0.1) · [alta.game/0.3: steps that act, ask and say why](/reference/advanced/specs/alta-game-0.3) · [alta.onboarding/0.3: a guide that shows some steps of a quest, in its own words](/reference/advanced/specs/alta-onboarding-0.3)
+**Standards that cite this file**: [alta.game/0.3: steps that act, ask and say why](/reference/advanced/specs/alta-game-0.3) · [alta.onboarding/0.3: a guide that shows some steps of a quest, in its own words](/reference/advanced/specs/alta-onboarding-0.3) · [The Alta World extension of a chart, 0.1: `extensions["alta.world"]`](/reference/advanced/specs/alta-world-extension-0.1)
 
 ## Exports
 
@@ -53,12 +53,21 @@ The install and remove quests of a chart (and its rollback quest after `alta rol
 function chartToQuests(chart: Chart, o: ChartQuestsOptions = {}): QuestFragment
 ```
 
-### `planToQuests` <Badge type="info" text="function" />
+### `chartWords` <Badge type="info" text="const" />
 
-An install plan as the game's quests: install, then rollback when the plan has one, then remove when asked.
+The game's words for the generated steps of a chart (its World extension's `words`), by step id.
 
 ```ts
-function planToQuests(plan: InstallPlan, o: Pick<ChartQuestsOptions, "branch" | "act" | "removing"> = {}): QuestFragment
+const chartWords = (chart: Chart | undefined): Readonly<Record<string, StepWords>> => …
+```
+
+### `planToQuests` <Badge type="info" text="function" />
+
+An install plan as the game's quests: install, then rollback when the plan has one, then remove when asked. `words`:
+the game's words for its generated steps, by id (chartWords).
+
+```ts
+function planToQuests(plan: InstallPlan, o: Pick<ChartQuestsOptions, "branch" | "act" | "removing"> = {}, words: Readonly<Record<string, StepWords>> = {}): QuestFragment
 ```
 
 ### `fromSelectors` <Badge type="info" text="function" />

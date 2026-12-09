@@ -4,13 +4,13 @@ type: "reference"
 split: true
 aside: false
 outline: [2,2]
-description: "alta chart: creates a chart from a skeleton (kinds: agent, team, module, skill, quest-pack, universe), reads one without installing it, plans its install on a runtime, or pins a release at its version."
+description: "alta chart: creates a chart from a skeleton (kinds: agent, team, module, skill, content, quest-pack, universe), reads one without installing it, plans its install on a runtime, or pins a release at its version."
 ---
 
 
 # `alta chart`
 
-Creates a chart from a skeleton (kinds: agent, team, module, skill, quest-pack, universe), reads one without installing it, plans its install on a runtime, or pins a release at its version.
+Creates a chart from a skeleton (kinds: agent, team, module, skill, content, quest-pack, universe), reads one without installing it, plans its install on a runtime, or pins a release at its version.
 
 <p class="alta-lang-note">Les descriptions et les sorties sont en anglais, comme la CLI.</p>
 
@@ -44,7 +44,7 @@ alta chart new <dir> [--kind <kind>] [--id <id>] [--force] | inspect <id|dir> [-
 
 | Nom | Type | Défaut | Description |
 |---|---|---|---|
-| `--kind` | *string* | *Défaut: agent* | new: the chart's kind, one of agent, team, module, skill, quest-pack, universe. |
+| `--kind` | *string* | *Défaut: agent* | new: the chart's kind, one of agent, team, module, skill, content, quest-pack, universe. |
 | `--id` | *string* | *Défaut: the folder's name* | new: the chart's id: lower-case letters, digits and dashes, 2 to 32 characters, starting with a letter. |
 | `--force` | *flag* |  | new: overwrite files that already exist. |
 | `--files` | *flag* |  | inspect: list every file with its size and sha256, and the tree digest. |

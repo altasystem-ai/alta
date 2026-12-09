@@ -55,7 +55,7 @@ function partRefs(c: Chart, p: ChartPart): { needs: string[]; values: string[] }
 ### `networkLines` <Badge type="info" text="function" />
 
 What the chart needs of the network, as the consent step says it (and `alta template`): one line for the level, then
-one row per online service that applies to these values. Empty for a data chart.
+one row per online service that applies to these values. Empty for a content chart.
 
 ```ts
 function networkLines(c: Chart, chosen: Record<string, unknown>): { en: string[]; fr: string[] }

@@ -32,7 +32,7 @@ A chart is a folder named after its `id`: `chart.json` and the files it names (a
 
 ## Kinds
 
-`agent`, `team`, `module`, `package`, `skill` and `system` add something to the machine through their parts. `quest-pack`, `universe` and `cosmetic` are data only: their parts only add content to the game, and they need no capability.
+`agent`, `team`, `module`, `package`, `skill` and `system` add something to the machine through their parts. `content` is data only: no parts, no capability, nothing run on the machine; it carries data for an app in its `extensions` (a quest pack or a universe for Alta World in `extensions["alta.world"]`). An app that does not read an extension leaves it out and says so.
 
 ## Support and resources
 

@@ -805,7 +805,7 @@
  },
  {
   "id": "chart.locality",
-  "summary": "`locality` is not `local`, `local-first` or `cloud`, or a data chart says it (or lists online services)."
+  "summary": "`locality` is not `local`, `local-first` or `cloud`, or a content chart says it (or lists online services)."
  },
  {
   "id": "chart.locality-required",
@@ -1037,7 +1037,15 @@
  },
  {
   "id": "chart.data-only",
-  "summary": "A data chart runs something other than `item.data`, or asks for a capability."
+  "summary": "A content chart has parts, agents, sign-ins, needs or another section that acts on the machine, asks for a capability, or has a package other than data."
+ },
+ {
+  "id": "chart.extension",
+  "summary": "`extensions` is not an object of app ids, an id is not dotted lower-case words, a value is not a JSON object or is larger than 128 KB, there are more than 8, or a file under `extensions/` is not in the folder of an extension the chart carries."
+ },
+ {
+  "id": "chart.extension-unknown",
+  "summary": "No app this reader knows reads one of the chart's extensions (a warning): it is left out, and the chart installs without it."
  },
  {
   "id": "chart.part-id",
@@ -1116,18 +1124,6 @@
   "summary": "An alive check of a type that is not cheap."
  },
  {
-  "id": "chart.quest-uid",
-  "summary": "A quest of the chart does not carry the chart id in its uid, or is already in the game."
- },
- {
-  "id": "chart.quest-override",
-  "summary": "The chart's quests do not fit the game, or a fragment removes or adds a step."
- },
- {
-  "id": "chart.spawn",
-  "summary": "The entity the chart adds to the world is malformed."
- },
- {
   "id": "chart.resources-unreachable",
   "summary": "No reference machine the chart supports can meet its resources."
  },
@@ -1154,6 +1150,38 @@
  {
   "id": "repair.class",
   "summary": "In the tables in code: a repair kind without a class, a `safe` kind whose executor is not marked `repair: \"auto\"`, needs a secret, pays, widens or removes, or a granted kind that is not `safe`."
+ },
+ {
+  "id": "world.extension",
+  "summary": "`extensions[\"alta.world\"]` has a key it does not take."
+ },
+ {
+  "id": "world.spawn",
+  "summary": "The entity the chart adds to the world is malformed."
+ },
+ {
+  "id": "world.quest-uid",
+  "summary": "A quest of the chart does not carry the chart id in its uid, or is already in the game."
+ },
+ {
+  "id": "world.quests",
+  "summary": "The chart's quests do not fit the game: the quest standard refuses them."
+ },
+ {
+  "id": "world.universe",
+  "summary": "The chart's universe pack does not pass the universe standard."
+ },
+ {
+  "id": "world.scene",
+  "summary": "The chart's cutscene does not pass the cinematics standard."
+ },
+ {
+  "id": "world.requires",
+  "summary": "`requires.skills` is not a list of quest skills."
+ },
+ {
+  "id": "world.words",
+  "summary": "A step of `words` is not a step the chart's install plan generates, or gives something other than words (title, hint, ask, the label and hint of its choices and inputs)."
  },
  {
   "id": "catalog.schema",
