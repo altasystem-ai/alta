@@ -75,8 +75,9 @@ zsh engine/tests/run.sh        # the engine's own tests
 npx playwright test --trace off
 ```
 
-The browser tests start two local servers. If the default ports are taken (for example by another checkout), pick
-two free ones: `ALTA_E2E_PORTS=8841,8842 npx playwright test --trace off`. The `ui` project also reads
+The browser tests start local servers (8799, 8798, and 8797 for the Flows console's server). If the default ports are
+taken (for example by another checkout), pick free ones: `ALTA_E2E_PORTS=8841,8842 npx playwright test --trace off`
+(the flows server then takes the port just below, 8840, or a third value). The `ui` project also reads
 `ALTA_UI_PORT`.
 
 ## The pull request
