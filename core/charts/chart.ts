@@ -137,7 +137,7 @@ export interface ChartPart {
   args?: Record<string, string | number | boolean>;
   requires?: string[];
   when?: When;
-  /** Where this part exists (alta-game-0.3 `HostCond`): absent, everywhere. Elsewhere it counts as done for `requires`. */
+  /** Where this part exists (core/platform/platform.ts `HostCond`): absent, everywhere. Elsewhere it counts as done for `requires`. */
   host?: HostCond;
   resources?: Resources;
   undo?: "auto" | "command" | "archive" | "none";
@@ -232,7 +232,7 @@ export interface Chart {
   support: Support; resources?: Resources;
   requires?: Requires;
   capabilities: Capability[];
-  /** What it needs, by kind (a mind, a channel), bound by the player to a provider (section "Needs"). */
+  /** What it needs, by kind (a mind, a channel), bound by the owner to a provider (section "Needs"). */
   needs?: Record<string, NeedDecl>;
   values?: Record<string, Value>;
   signins?: Record<string, Signin>;
@@ -616,10 +616,10 @@ export function chartProblems(input: unknown, env: ChartEnv = {}): ChartProblem[
     }
     if (o.model !== undefined) {
       if (kind !== "mind") say("chart.need-pin", `${at}.model`, "only a mind is pinned to a model");
-      else if (typeof o.model !== "string" || !MODEL_ID.test(o.model) || !mindOfModel(o.model)) say("chart.need-pin", `${at}.model`, `provider/model of a provider the game knows (${PROVIDERS.filter(p => p.kind === "mind").flatMap(p => p.models ?? []).join(", ")})`);
+      else if (typeof o.model !== "string" || !MODEL_ID.test(o.model) || !mindOfModel(o.model)) say("chart.need-pin", `${at}.model`, `provider/model of a provider the engine knows (${PROVIDERS.filter(p => p.kind === "mind").flatMap(p => p.models ?? []).join(", ")})`);
       if (o.accept !== undefined) say("chart.need-pin", `${at}.model`, "a pinned model already names its provider: leave accept out");
     }
-    if (o.reuse !== undefined && o.reuse !== "owner" && o.reuse !== "ask") say("chart.need-kind", `${at}.reuse`, "owner (the default: the player's own choice) or ask");
+    if (o.reuse !== undefined && o.reuse !== "owner" && o.reuse !== "ask") say("chart.need-kind", `${at}.reuse`, "owner (the default: the owner's own choice) or ask");
     if (o.optional !== undefined && typeof o.optional !== "boolean") say("chart.need-kind", `${at}.optional`, "true or false");
     if (o.reuse === "owner") warn("chart.need-default", `${at}.reuse`, "owner is the default: leave it out");
     if (o.optional === false) warn("chart.need-default", `${at}.optional`, "false is the default: leave it out");
@@ -1210,7 +1210,7 @@ function proofCheck(field: string, k: Check, say: (rule: string, field: string, 
   }
 }
 
-/** The choice rules of alta-game-0.3 on a choice value: one choice can be picked everywhere; one "Recommended" per host. */
+/** The choice rules of the steps format on a choice value: one choice can be picked everywhere; one "Recommended" per host. */
 function choiceRules(field: string, v: Value, say: (rule: string, field: string, msg: string) => void) {
   const step = { id: "v", kind: "choice", title: null, choices: v.choices } as unknown as Step;
   const small = (v.choices ?? []).some(x => x.resources);
@@ -1260,7 +1260,7 @@ export function widenings(old: Chart, next: Chart): string[] {
   add("agent", (old.agents ?? []).map(a => a.id), (next.agents ?? []).map(a => a.id));
   out.push(...externalWidenings(old, next));
   // A new need, a wider accept, or another pinned provider: the consent again (a need bound by the owner's choice
-  // follows the player, a new version never widens it in the background).
+  // follows the owner, a new version never widens it in the background).
   const on = needsOf(old), nn = needsOf(next);
   for (const [id, n] of Object.entries(nn)) {
     const o = on[id];

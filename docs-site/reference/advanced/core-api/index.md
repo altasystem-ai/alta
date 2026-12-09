@@ -11,7 +11,7 @@ Every exported type, constant and function of the protocol's and the engine's fi
 |---|---|---|
 | [`core/charts/attest.ts`](./charts-attest) | 21 | Attestations of a chart (alta.attestation/0.1, docs/standards/alta-attestation-0.1.md): |
 | [`core/charts/bindings.ts`](./charts-bindings) | 12 | A chart with its needs bound (docs/standards/alta-chart-0.1.md, "Needs"): |
-| [`core/charts/catalog.ts`](./charts-catalog) | 20 | The catalog the game reads (alta.catalog/0.2), the right of use of a paid chart (alta.license/0.2) and the pinned git source of a community chart (docs/standards/alta-chart-0.1.md §16). |
+| [`core/charts/catalog.ts`](./charts-catalog) | 20 | The catalog a reader offers (alta.catalog/0.2), the right of use of a paid chart (alta.license/0.2) and the pinned git source of a community chart (docs/standards/alta-chart-0.1.md §16). |
 | [`core/charts/chart.ts`](./charts-chart) | 54 | The Agent Chart (alta.chart/0.1, docs/standards/alta-chart-0.1.md): |
 | [`core/charts/conditions.ts`](./charts-conditions) | 16 |  |
 | [`core/charts/extensions.ts`](./charts-extensions) | 14 | Extensions (alta-chart §3a, RFC 0007): |
@@ -34,7 +34,7 @@ Every exported type, constant and function of the protocol's and the engine's fi
 | [`core/platform/resources.ts`](./platform-resources) | 13 | What a step, a choice or an executor needs of the machine, written like Kubernetes resources (docs/standards/ resources.md): |
 | [`core/runs/card.ts`](./runs-card) | 23 | The plan card an executor's `plan` returns (POST /api/runs/plan → `card`), as the page reads it, and the words of a run's report lines. |
 | [`core/runs/executors.ts`](./runs-executors) | 26 | The closed list of executors (PLAN-V2 §3.3), as the core knows it: |
-| [`core/runs/inputs.ts`](./runs-inputs) | 30 | What a step asks the player before its executor runs (alta.game/0.3, `Step.inputs`), and how the answers become the executor's arguments. |
+| [`core/runs/inputs.ts`](./runs-inputs) | 30 | What a step asks the owner before its executor runs (steps format 0.3, `Step.inputs`), and how the answers become the executor's arguments. |
 | [`core/runs/phases.ts`](./runs-phases) | 11 | The phases of the executors that report progress (the `phases` of their row in core/runs/executors.ts): |
 | [`core/runs/signin.ts`](./runs-signin) | 20 | Sign-in with a program's own command line, as the standard declares it (docs/standards/runs-routes-checks.md, "Sign-in"). |
 | [`core/runtimes/capabilities.ts`](./runtimes-capabilities) | 9 | What a chart asks of a runtime, computed from what it names (alta-runtime §5.2), and what an install does when the bound runtime lacks some of it (§5.3). |
@@ -46,7 +46,7 @@ Every exported type, constant and function of the protocol's and the engine's fi
 | [`core/runtimes/select.ts`](./runtimes-select) | 7 | Which runtime a chart is installed on (alta-runtime §5.1): |
 | [`core/runtimes/tools.ts`](./runtimes-tools) | 17 | The Alta tools (alta-runtime §6): |
 | [`core/steps/checks.ts`](./steps-checks) | 27 | Checks, the proofs of a step or a chart, and the closed list of their types. |
-| [`core/steps/step.ts`](./steps-step) | 16 | Steps, what a quest, a guide or a chart's install asks of the player, one at a time. |
+| [`core/steps/step.ts`](./steps-step) | 16 | Steps, what a chart's install plan, or any file that holds steps, asks of the owner, one at a time. |
 | [`core/steps/text.ts`](./steps-text) | 3 | The words of a step, a check or a chart, in the reader's language. |
 | [`core/system/document.ts`](./system-document) | 63 | The state document of a machine, alta.system/1 (RFC 0004 §2 and §4): |
 | [`core/system/sync.ts`](./system-sync) | 8 | The sync axis of alta.system/1 (RFC 0004 §2, "Sync: |

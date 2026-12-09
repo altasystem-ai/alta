@@ -10,7 +10,7 @@ outline: [2,3]
 
 Checks, the proofs of a step or a chart, and the closed list of their types. Here: the fields each type takes (`checkProblems`, rule `check.*`), the result the server returns for one, and the stable key a check is run once by. A check is read-only: it never runs anything and its result never carries a value read from the machine. The protocol's own types are CHECK_TYPE_IDS. An app adds the types only it can answer (what its renderer holds) with `registerCheckType`, in code, at its composition points (RFC 0008): never from a file, so the list stays closed to downloads. A type that neither the protocol nor a registered app knows is refused (rule `check.type`); when an entry announced that an app of its package adds it (`announceCheckTypes`), the message names that entry.
 
-**Standards that cite this file**: [alta.game/0.3: steps that act, ask and say why](/world/reference/specs/alta-game-0.3) · [Executors, run engine, routes, checks](/reference/advanced/specs/runs-routes-checks)
+**Standards that cite this file**: [Executors, run engine, routes, checks](/reference/advanced/specs/runs-routes-checks)
 
 ## Exports
 

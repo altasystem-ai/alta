@@ -6,7 +6,7 @@
 //                   with the check's fields filled in ("The automation morning-brief ran in the last 80 h")
 //   statusWords     the words of a sync or health status
 //   reasonWords     the words of a reason (a new reason of §2, or a condition reason of alta-chart §14)
-//   alertWords      the words of where the guard tells the owner outside the game (the document's `alert`)
+//   alertWords      the words of where the guard tells the owner outside the apps (the document's `alert`)
 
 import { CONDITION_REASONS } from "../charts/conditions";
 import type { Text } from "../steps/text";

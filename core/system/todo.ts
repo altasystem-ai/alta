@@ -20,7 +20,7 @@
 //      by the run engine) waits for the owner (`NeedsInput`, `Blocked` but not `Busy`, `Planned`) or failed (`Failed`,
 //      `Drifted`), and a required value with no answer (`value-<id>`, `ValueMissing`). A need, a value or a sign-in
 //      step has no stored condition: what it waits for is read from the release and the objects.
-// A step the chart's install quest does not have is never a todo.
+// A step the chart's install plan does not have is never a todo.
 
 import type { Chart, ChartPart } from "../charts/chart";
 import { CONDITION_REASONS, CONDITION_STATES, PART_CONDITION_KEY, type ConditionState } from "../charts/conditions";
@@ -46,7 +46,7 @@ export interface TodoRelease {
   chart: Chart;
   /** The chart file (its needs as written); the chart when absent. */
   raw?: { needs?: unknown } | null;
-  /** The release record: what it was installed with, and its conditions per step of the install quest. */
+  /** The release record: what it was installed with, and its conditions per step of the install plan. */
   record: { values?: Record<string, unknown>; bindings?: Record<string, unknown>; conditions?: unknown };
   /** The chosen values with the bindings (what a reference `$<id>` reads); the record's values when absent. */
   chosen?: Record<string, unknown>;
@@ -81,7 +81,7 @@ export function createdBy(p: Pick<ChartPart, "id" | "do" | "args">): string[] {
   return [];
 }
 
-/** The step of the install quest that a failing alive proof offers, or undefined (RFC 0004 §6). */
+/** The step of the install plan that a failing alive proof offers, or undefined (RFC 0004 §6). */
 export function proofStep(r: Pick<TodoRelease, "chart" | "record">, proofId: string): string | undefined {
   const proof = (r.chart.proofs?.alive ?? []).find(p => p.id === proofId);
   if (!proof) return undefined;
@@ -148,7 +148,7 @@ export function stepTitle(r: Pick<TodoRelease, "chart" | "raw" | "record" | "cho
 /** A sign-in of the provider table (`signin-need-telegram`): a step of every chart bound to that provider. */
 const providerSignin = (id: string) => PROVIDERS.flatMap(p => p.signins).find(s => s.id === id);
 
-/** Does the chart's install quest have this step? */
+/** Does the chart's install plan have this step? */
 function hasStep(r: Pick<TodoRelease, "chart" | "raw">, step: string): boolean {
   if (!isTodoStep(step)) return false;
   const [, kind, id] = /^([a-z]+)-(.*)$/.exec(step) ?? [];

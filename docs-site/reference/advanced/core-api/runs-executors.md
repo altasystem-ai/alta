@@ -8,9 +8,9 @@ outline: [2,3]
 
 <p class="generated-note">Generated from the exports of <a href="https://github.com/altasystem-ai/alta/blob/main/core/runs/executors.ts"><code>core/runs/executors.ts</code></a> · <code>npm run docs:gen</code></p>
 
-The closed list of executors (PLAN-V2 §3.3), as the core knows it: quest steps (`run.do`) and store items (`install`, `undo`) may only name these. The server's table (server/runs/registry.mjs) is the authority on what is active; tests/runs.test.ts checks that both lists hold the same rows (everything but the file and the lot). alta.game/0.3 widens what a row says: the arguments a step may give (`args`, a closed list of values or the kind of a value), whether the executor shows a plan card (`card`), how it is undone (`undo`), how a secret reaches it (`secret`), whether its card records sound (`capture`), what installs its missing program (`installs`) and whether it reports progress, with its phases (`phases`, core/runs/phases.ts). `executorTableProblems()` keeps those promises coherent (tested on the whole table).
+The closed list of executors (PLAN-V2 §3.3), as the core knows it: steps (`run.do`) and a chart's parts (`do`, and their undo) may only name these. The server's table (server/runs/registry.mjs) is the authority on what is active; tests/runs.test.ts checks that both lists hold the same rows (everything but the file and the lot). Version 0.3 of the steps format widens what a row says: the arguments a step may give (`args`, a closed list of values or the kind of a value), whether the executor shows a plan card (`card`), how it is undone (`undo`), how a secret reaches it (`secret`), whether its card records sound (`capture`), what installs its missing program (`installs`) and whether it reports progress, with its phases (`phases`, core/runs/phases.ts). `executorTableProblems()` keeps those promises coherent (tested on the whole table).
 
-**Standards that cite this file**: [alta.chart/0.1: the Agent Chart](/reference/advanced/specs/alta-chart-0.1) · [alta.game/0.3: steps that act, ask and say why](/world/reference/specs/alta-game-0.3) · [Resources: what a step, a choice or an executor needs of the machine](/reference/advanced/specs/resources) · [Executors, run engine, routes, checks](/reference/advanced/specs/runs-routes-checks)
+**Standards that cite this file**: [alta.chart/0.1: the Agent Chart](/reference/advanced/specs/alta-chart-0.1) · [Resources: what a step, a choice or an executor needs of the machine](/reference/advanced/specs/resources) · [Executors, run engine, routes, checks](/reference/advanced/specs/runs-routes-checks)
 
 ## Exports
 
@@ -102,20 +102,20 @@ interface ExecutorInfo {
   os: OS[];
   hosted: boolean;
   needs?: Need[];
-  /** Writes to the runtime or Alta (false: only the game's own folder, or nothing). */
+  /** Writes to the runtime or Alta (false: only the engine's own folder, or nothing). */
   writes: boolean;
   /**
-   * The arguments a quest step may give in `run.args`. Absent: the executor's own validation decides at run time
+   * The arguments a step may give in `run.args`. Absent: the executor's own validation decides at run time
    * (and a step may not feed it a secret). A step that gives another argument or value is refused by `checkGame`.
    */
   args?: Record<string, ParamSpec>;
   /**
-   * "plan" (default): a plan card and the player's agreement. "none": one click, only for an executor that writes
+   * "plan" (default): a plan card and the owner's agreement. "none": one click, only for an executor that writes
    * nothing (`executorTableProblems` refuses it on a writer).
    */
   card?: "plan" | "none";
   /**
-   * How it is undone: by the game ("auto"), by a command the card shows ("command"), by moving what it created to
+   * How it is undone: by the engine ("auto"), by a command the card shows ("command"), by moving what it created to
    * ~/.local/share/archive/<date>/ ("archive"), or not at all ("none").
    */
   undo?: "auto" | "command" | "archive" | "none";
@@ -133,7 +133,7 @@ interface ExecutorInfo {
    */
   phases?: Phases;
   /**
-   * The run asks the player for something while it goes (POST /api/runs/input): "code", the code a sign-in page
+   * The run asks the owner for something while it goes (POST /api/runs/input): "code", the code a sign-in page
    * shows, typed in the page and handed to the program's standard input as a secret (AGENTS.md §2).
    */
   asks?: "code";

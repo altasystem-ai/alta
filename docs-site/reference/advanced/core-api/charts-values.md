@@ -42,7 +42,7 @@ const ANSWER_KEYS = ["slug", "language", "timezone", "display_name", "channel", 
 
 ### `OWNER_KEYS` <Badge type="info" text="const" />
 
-Keys of the owner profile (`from: "owner.<key>"`): `mind` and `channel` are the player's default provider of each need kind.
+Keys of the owner profile (`from: "owner.<key>"`): `mind` and `channel` are the owner's default provider of each need kind.
 
 ```ts
 const OWNER_KEYS = ["slug", "display_name", "language", "timezone", "mind", "channel"] as const
@@ -96,7 +96,7 @@ const isRef = (v: unknown) => …
 
 ### `valueInput` <Badge type="info" text="function" />
 
-The value as the input of a step (so a default is checked by the same rules as a player's answer).
+The value as the input of a step (so a default is checked by the same rules as an owner's answer).
 
 ```ts
 function valueInput(id: string, v: Value): PlainInput

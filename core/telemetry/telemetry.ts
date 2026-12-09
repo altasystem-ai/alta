@@ -4,7 +4,7 @@
 // type checks (packages/*/tsconfig*.json), and none of them imports it.
 //
 // Nothing is sent unless ALL of these hold:
-//   - the person answered "yes" (`alta telemetry on`, the game's question or its setting); no answer = off;
+//   - the person answered "yes" (`alta telemetry on`, an app's question or its setting); no answer = off;
 //   - DO_NOT_TRACK is not set (any value but "", "0" or "false" turns telemetry off, whatever the answer);
 //   - a project key is configured: ALTA_TELEMETRY_KEY, or `projectKey` in ~/.config/alta/telemetry.json. No key is
 //     committed anywhere; without one, this module sends nothing;
@@ -12,7 +12,7 @@
 //
 // The payload holds: a random install id (made when the person says yes, dropped when they say no), the app ("cli",
 // "server"), its version, the OS family, the event, and for chart.installed the chart's locality. Never a chart id,
-// a quest id, a path, a name, a prompt, a secret, an address or the machine's name. PostHog is told not to look up
+// an id of an app's content, a path, a name, a prompt, a secret, an address or the machine's name. PostHog is told not to look up
 // the address ($geoip_disable) and not to build a person profile; the project must also discard client IPs.
 
 import { randomUUID } from "node:crypto";

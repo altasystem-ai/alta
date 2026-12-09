@@ -1,8 +1,8 @@
-// The closed list of executors (PLAN-V2 §3.3), as the core knows it: quest steps (`run.do`) and store items
-// (`install`, `undo`) may only name these. The server's table (server/runs/registry.mjs) is the authority on what is
+// The closed list of executors (PLAN-V2 §3.3), as the core knows it: steps (`run.do`) and a chart's parts
+// (`do`, and their undo) may only name these. The server's table (server/runs/registry.mjs) is the authority on what is
 // active; tests/runs.test.ts checks that both lists hold the same rows (everything but the file and the lot).
 //
-// alta.game/0.3 widens what a row says: the arguments a step may give (`args`, a closed list of values or the kind of
+// Version 0.3 of the steps format widens what a row says: the arguments a step may give (`args`, a closed list of values or the kind of
 // a value), whether the executor shows a plan card (`card`), how it is undone (`undo`), how a secret reaches it
 // (`secret`), whether its card records sound (`capture`), what installs its missing program (`installs`) and whether
 // it reports progress, with its phases (`phases`, core/runs/phases.ts). `executorTableProblems()` keeps those promises
@@ -67,20 +67,20 @@ export interface ExecutorInfo {
   os: OS[];
   hosted: boolean;
   needs?: Need[];
-  /** Writes to the runtime or Alta (false: only the game's own folder, or nothing). */
+  /** Writes to the runtime or Alta (false: only the engine's own folder, or nothing). */
   writes: boolean;
   /**
-   * The arguments a quest step may give in `run.args`. Absent: the executor's own validation decides at run time
+   * The arguments a step may give in `run.args`. Absent: the executor's own validation decides at run time
    * (and a step may not feed it a secret). A step that gives another argument or value is refused by `checkGame`.
    */
   args?: Record<string, ParamSpec>;
   /**
-   * "plan" (default): a plan card and the player's agreement. "none": one click, only for an executor that writes
+   * "plan" (default): a plan card and the owner's agreement. "none": one click, only for an executor that writes
    * nothing (`executorTableProblems` refuses it on a writer).
    */
   card?: "plan" | "none";
   /**
-   * How it is undone: by the game ("auto"), by a command the card shows ("command"), by moving what it created to
+   * How it is undone: by the engine ("auto"), by a command the card shows ("command"), by moving what it created to
    * ~/.local/share/archive/<date>/ ("archive"), or not at all ("none").
    */
   undo?: "auto" | "command" | "archive" | "none";
@@ -98,7 +98,7 @@ export interface ExecutorInfo {
    */
   phases?: Phases;
   /**
-   * The run asks the player for something while it goes (POST /api/runs/input): "code", the code a sign-in page
+   * The run asks the owner for something while it goes (POST /api/runs/input): "code", the code a sign-in page
    * shows, typed in the page and handed to the program's standard input as a secret (AGENTS.md §2).
    */
   asks?: "code";
@@ -172,9 +172,9 @@ export const EXECUTORS: readonly ExecutorInfo[] = [
   { id: "automation.disable", cap: "install", os: MAC_LINUX, hosted: true, writes: true, undo: "auto", args: { key: { kind: "text", pattern: KEY } } },
   { id: "skill.install", cap: "install", os: MAC_LINUX, hosted: true, writes: true, net: "install", undo: "none", repair: "auto", args: { ref: { kind: "text", pattern: "^@[a-z0-9][a-z0-9-]{0,38}/[a-z0-9][a-z0-9-]{0,63}$" }, chart: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,40}$", required: false } } },
   // The machine's base (engine/install-alta-os.sh). setup.base runs it from the Mac app (server/exec/setup-base.mjs):
-  // the Mac password is typed in macOS's own dialog (sudo's askpass), never in the game. The other three, with no
+  // the Mac password is typed in macOS's own dialog (sudo's askpass), never in the page. The other three, with no
   // screen needed (no GUI session, as over SSH): the Mac password typed in the card (sudo -A through a private
-  // pipe, never argv, the environment or a file), or asked by sudo in a Terminal window the player watches.
+  // pipe, never argv, the environment or a file), or asked by sudo in a Terminal window the owner watches.
   // Its preflight wants 20 GB free on the home's volume (MIN_FREE_GB of engine/install-alta-os.sh).
   { ...setup("setup.base", false, ["macos"]), net: "install" as const, hosts: BASE_HOSTS, needs: ["gui", "sudo"] as Need[], undo: "none" as const, progress: true, phases: BASE_MAC_PHASES, secret: { via: ["tool"] as SecretVia[] }, resources: { disk: "20Gi" } },
   ...["setup.brew", "setup.alta-os", "setup.machine"].map(id => ({
@@ -187,7 +187,7 @@ export const EXECUTORS: readonly ExecutorInfo[] = [
   { ...setup("setup.fresh-start", false, ["macos"]), undo: "command" as const, progress: true, phases: FRESH_START_PHASES, args: {} },
   // A provider bound into the runtime (alta-runtime §3 `bind`, routed to the bound runtime's adapter): today a mind the
   // owner signed in to (Claude, ChatGPT), which the runtime then thinks with. The runtime's own login may ask in a
-  // Terminal window the player watches. Generated by a chart for each mind need bound to such a provider
+  // Terminal window the owner watches. Generated by a chart for each mind need bound to such a provider
   // (core/charts/bindings.ts); the provider's hosts refine `hosts` (NET_BY_ARG, core/charts/external.ts).
   { ...setup("runtime.bind", true, MAC_LINUX), net: "run", progress: true, phases: BIND_PHASES, hosts: [...CLAUDE_SIGNIN_HOSTS, ...OPENAI_SIGNIN_HOSTS], needs: ["terminal", "gui"], undo: "command", secret: { via: ["tool"] },
     args: { kind: ["mind"], provider: RUNTIME_BOUND_MINDS } },
@@ -285,7 +285,7 @@ export const EXECUTORS: readonly ExecutorInfo[] = [
   { id: "memory.import", cap: "setup", os: ["macos"], hosted: false, writes: true, undo: "none", args: { source: ["obsidian"], path: { kind: "path" } } },
   // Agent Charts (docs/standards/alta-chart-0.1.md §19). agent.create renders the agent's text files of an installed
   // chart into its workspace and adds the agent to the bound runtime; agent.archive moves the workspace to the archive
-  // and removes the agent from the runtime's list. `chart` is filled by the quests a chart becomes.
+  // and removes the agent from the runtime's list. `chart` is filled by the install plan of the chart.
   { id: "agent.create", cap: "install", os: MAC_LINUX, hosted: true, writes: true, undo: "archive",
     args: { chart: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,40}$", required: false }, agent: { kind: "text", pattern: "^[a-z][a-z0-9-]{0,31}$" } } },
   { id: "agent.archive", cap: "install", os: MAC_LINUX, hosted: true, writes: true, undo: "none",
@@ -392,8 +392,8 @@ export function executorTableProblems(list: readonly ExecutorInfo[] = EXECUTORS,
     for (const [k, s] of secretArgs) if (paramValues(s)) p.push(`${e.id}: secret argument ${k} cannot have values`);
     if (e.secret && (!e.secret.via.length || e.secret.via.some(v => !SECRET_VIAS.includes(v)))) p.push(`${e.id}: secret.via unknown`);
     if (e.secret?.via.includes("terminal") && !e.needs?.includes("terminal") && !page) p.push(`${e.id}: secret.via "terminal" alone needs a terminal`);
-    // A secret can be typed in the game in a hosted world too (HTTPS ends on the
-    // player's own machine). A hosted executor never relies on a Terminal alone for its secret.
+    // A secret can be typed in the page in a hosted server too (HTTPS ends on the
+    // owner's own machine). A hosted executor never relies on a Terminal alone for its secret.
     if (e.hosted && e.secret && !e.secret.via.some(v => v === "page" || v === "tool")) p.push(`${e.id}: a hosted executor takes its secret in the page or through the tool's own sign-in`);
     const i = e.installs;
     if (i && "pkg" in i && !(PKGS as readonly string[]).includes(i.pkg)) p.push(`${e.id}: installs an unknown package ${i.pkg}`);

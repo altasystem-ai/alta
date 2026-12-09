@@ -8,7 +8,7 @@ outline: [2,3]
 
 <p class="generated-note">Generated from the exports of <a href="https://github.com/altasystem-ai/alta/blob/main/core/install/alta-os.ts"><code>core/install/alta-os.ts</code></a> · <code>npm run docs:gen</code></p>
 
-The contract of the single Alta OS install script (`alta.install/0.1`), shared by the Mac (native, no Docker) and the cloud image (its Dockerfile runs the same script): plan §3.7 and decision P2. Interface only in P0b: the script itself lives in the engine (lot A), the Mac side calls it through `setup.alta-plan|apply|check` (D1, D2), the cloud image through its build (H1). Both read and check its JSON with the functions below. Command line, the same everywhere: install.sh &lt;part&gt; plan [--target macos|docker] --json what would be done, writes nothing install.sh &lt;part&gt; apply [--target macos|docker] --json does it; idempotent (a second apply does nothing) install.sh &lt;part&gt; check [--target macos|docker] --json what is there, writes nothing Nothing chains by itself: the game's quests run the parts in order, with the player's agreement. Environment: ALTA_HOME (default ~/.alta), ALTA_NONINTERACTIVE=1 (never prompts; fails with exit 4 instead). Never a secret in argv, env or output: a sign-in is the `llm.signin` executor's business, not this script's. Exit codes: see EXIT.
+The contract of the single Alta OS install script (`alta.install/0.1`), shared by the Mac (native, no Docker) and the cloud image (its Dockerfile runs the same script): plan §3.7 and decision P2. Interface only in P0b: the script itself lives in the engine (lot A), the Mac side calls it through `setup.alta-plan|apply|check` (D1, D2), the cloud image through its build (H1). Both read and check its JSON with the functions below. Command line, the same everywhere: install.sh &lt;part&gt; plan [--target macos|docker] --json what would be done, writes nothing install.sh &lt;part&gt; apply [--target macos|docker] --json does it; idempotent (a second apply does nothing) install.sh &lt;part&gt; check [--target macos|docker] --json what is there, writes nothing Nothing chains by itself: the install plan runs the parts in order, with the owner's agreement. Environment: ALTA_HOME (default ~/.alta), ALTA_NONINTERACTIVE=1 (never prompts; fails with exit 4 instead). Never a secret in argv, env or output: a sign-in is the `llm.signin` executor's business, not this script's. Exit codes: see EXIT.
 
 **Standards that cite this file**: [alta.install/0.1: the single Alta OS install script](/reference/advanced/specs/alta-install-0.1)
 
@@ -108,7 +108,7 @@ function installArgs(part: Part, verb: Verb, target: Target): string[]
 
 ### `checkInstallOutput` <Badge type="info" text="function" />
 
-Problems of an output of the script for this call (empty = the game can trust its shape).
+Problems of an output of the script for this call (empty = the engine can trust its shape).
 
 ```ts
 function checkInstallOutput(o: unknown, part: Part, verb: Verb, target: Target): string[]

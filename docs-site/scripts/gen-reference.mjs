@@ -152,7 +152,9 @@ function apiPages(root, files, std, dir, site, lead) {
   const api = [];
   for (const p of files) {
     const text = read(p, root);
-    const cites = std.filter(s => s.slug && s.md.includes(p)).map(s => ({ slug: s.slug, title: s.title }));
+    // A page of the global space names the standards of its own space only: a World specification that cites a
+    // protocol file is the app's business, listed from the World side.
+    const cites = std.filter(s => s.slug && s.md.includes(p) && (site === "world" || !WORLD_SPECS.includes(s.slug))).map(s => ({ slug: s.slug, title: s.title }));
     out[`${dir}/${apiSlug(p)}.md`] = apiPage(p, text, cites, "en", "", site);
     api.push({ p, header: headerOf(text), n: exportsOf(p, text).length });
   }

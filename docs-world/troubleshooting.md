@@ -393,7 +393,7 @@ Rule <ErrorRef id="step.manual-reason" />. Say why only the player can do it, or
 FAIL my-pack/quests.json (quests)
      error: quests[0].steps[0].human: In 0.3 a manual step says why only the owner can do it, so "I did it" never stays on a step the machine could do. [step.manual-reason]
        in: step read of core.my-pack.welcome
-       detail: a manual step says why only the player can do it (human)
+       detail: a manual step says why only the owner can do it (human)
        fix: Add "human": speak, approve, device, external, judge or before; or give the step a run and a check.
        docs: https://docs.altasystem.ai/reference/errors#step-manual-reason
 1 checked, 1 error, 0 warnings
@@ -454,7 +454,7 @@ Rule <ErrorRef id="step.proven-by" />. The hint lists the steps of this quest th
 FAIL my-pack/quests.json (quests)
      error: quests[0].steps[0].provenBy: provenBy names a step that is not in this list of steps, makes a loop, ends on a step without a proof, or sits on a step that has its own check. [step.proven-by]
        in: step read of core.my-pack.welcome
-       detail: provenBy nmae is not a step of this quest
+       detail: provenBy nmae is not a step of this list
        hint: steps beside it with a proof: name
        fix: Name a step of the same list that has a check (or a mission), and remove the step's own check.
        docs: https://docs.altasystem.ai/reference/errors#step-proven-by

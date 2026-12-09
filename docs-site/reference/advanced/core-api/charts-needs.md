@@ -8,7 +8,7 @@ outline: [2,3]
 
 <p class="generated-note">Generated from the exports of <a href="https://github.com/altasystem-ai/alta/blob/main/core/charts/needs.ts"><code>core/charts/needs.ts</code></a> · <code>npm run docs:gen</code></p>
 
-Needs of alta.chart/0.1 (docs/standards/alta-chart-0.1.md, "Needs"): a chart says it needs "a mind", "a channel", "a browser" or "embeddings" (a way to index its memory) instead of naming Claude, Telegram, Chrome or Ollama. The player binds each kind once to a provider (their onboarding choices) and every chart reuses that binding unless it says otherwise. Agents, parts and proofs name the need ("need:mind"); the engine binds. Providers are a closed table here (like the sign-in tools): their services, sign-ins, proofs and repairs come from their row, never from a chart. Pure: no disk, no network.
+Needs of alta.chart/0.1 (docs/standards/alta-chart-0.1.md, "Needs"): a chart says it needs "a mind", "a channel", "a browser" or "embeddings" (a way to index its memory) instead of naming Claude, Telegram, Chrome or Ollama. The owner binds each kind once to a provider (their onboarding choices) and every chart reuses that binding unless it says otherwise. Agents, parts and proofs name the need ("need:mind"); the engine binds. Providers are a closed table here (like the sign-in tools): their services, sign-ins, proofs and repairs come from their row, never from a chart. Pure: no disk, no network.
 
 **Standards that cite this file**: [alta.chart/0.1: the Agent Chart](/reference/advanced/specs/alta-chart-0.1) · [alta.system/1: the state of a machine](/reference/advanced/specs/alta-system-1) · [Resources: what a step, a choice or an executor needs of the machine](/reference/advanced/specs/resources) · [Executors, run engine, routes, checks](/reference/advanced/specs/runs-routes-checks)
 
@@ -56,7 +56,7 @@ const MAX_SITES = 8
 
 ### `Need` <Badge type="info" text="interface" />
 
-A need as written: `{}` or `true` is broad (any provider of its kind, the player's own choice).
+A need as written: `{}` or `true` is broad (any provider of its kind, the owner's own choice).
 
 ```ts
 interface Need {
@@ -310,7 +310,7 @@ const mindOfModel = (model: unknown) => …
 
 ### `candidates` <Badge type="info" text="function" />
 
-The providers a need may take, from what it says alone (kind, accept, model, features): no machine, no player. An
+The providers a need may take, from what it says alone (kind, accept, model, features): no machine, no owner. An
 opt-in provider (`owner-chrome`) is one only when the owner enabled it or the need names it in `accept`.
 
 ```ts
@@ -319,7 +319,7 @@ function candidates(n: Pick<NeedOf, "kind" | "accept" | "model" | "features">, e
 
 ### `World` <Badge type="info" text="interface" />
 
-What the player has: their default per kind (onboarding answers), the providers already connected, the preset.
+What the owner has: their default per kind (onboarding answers), the providers already connected, the preset.
 
 ```ts
 interface World {
@@ -329,7 +329,7 @@ interface World {
   connected?: readonly string[];
   /** The preset "100% local": only providers that keep everything on the machine. */
   localOnly?: boolean;
-  /** The player's own pick per need ("change", or the preset "customise"). */
+  /** The owner's own pick per need ("change", or the preset "customise"). */
   picked?: Readonly<Record<string, string>>;
   /** Opt-in providers the owner turned on (`owner-chrome`); the owner's own default of a kind counts as turned on. */
   enabled?: readonly string[];
@@ -348,11 +348,11 @@ type BindStatus = "bound" | "connect" | "choose" | "unmet" | "skip";
 interface Binding {
   need: string; kind: NeedKind;
   status: BindStatus;
-  /** The provider: bound, to connect, or preselected when the player is asked. */
+  /** The provider: bound, to connect, or preselected when the owner is asked. */
   provider?: string;
-  /** Every provider the player may pick, recommended first. */
+  /** Every provider the owner may pick, recommended first. */
   candidates: string[];
-  /** The rule of `bind` that decided (0: the player's own pick). */
+  /** The rule of `bind` that decided (0: the owner's own pick). */
   rule: 0 | 2 | 3 | 4 | "4b" | 5 | 6;
   optional: boolean;
   /** Why no provider fits (rule 2). */
@@ -364,7 +364,7 @@ interface Binding {
 
 ### `ownerFromAnswers` <Badge type="info" text="function" />
 
-The engine's answers file (~/.config/alta/onboarding.json) → the player's default per kind (the owner profile):
+The engine's answers file (~/.config/alta/onboarding.json) → the owner's default per kind (the owner profile):
 `model` (the engine's own key for the mind: local, claude, codex), else `default_model` ("provider/model" or a word),
 `channel` (telegram or none) and `embeddings` (ollama, openai or voyage: the provider's word, RFC 0005 §1).
 
@@ -374,7 +374,7 @@ function ownerFromAnswers(a: Record<string, unknown> | null | undefined): Partia
 
 ### `ownerAnswer` <Badge type="info" text="function" />
 
-The keys of the engine's answers file that keep the player's default of a kind (the inverse of ownerFromAnswers):
+The keys of the engine's answers file that keep the owner's default of a kind (the inverse of ownerFromAnswers):
 what a `system` chart's need step writes. The browser has no key there.
 
 ```ts
@@ -383,7 +383,7 @@ function ownerAnswer(kind: NeedKind, providerId: string): Record<string, string>
 
 ### `fitting` <Badge type="info" text="function" />
 
-Rule 1 for one need: the candidates that also fit this machine and the player's preset, recommended first.
+Rule 1 for one need: the candidates that also fit this machine and the owner's preset, recommended first.
 
 ```ts
 function fitting(n: NeedOf, host?: Host, localOnly = false, enabled: readonly string[] = []): Provider[]
@@ -402,11 +402,11 @@ function hostCarries(p: Provider, host: Host): boolean
 Binds every need of a chart (pure). The first rule that applies:
 1. candidates: right kind, inside `accept`, with the `features`, the pinned `model`, that this machine can carry
    and, with "100% local", local only; 2. none: unmet, with the reason (the chart is greyed, never hidden);
-3. one candidate (pinned): bound when connected, else a connection; 4. `reuse` owner and the player's default is
+3. one candidate (pinned): bound when connected, else a connection; 4. `reuse` owner and the owner's default is
 a candidate: bound, no question; 4b. the need's `default` is a candidate (the machine can carry it) and none of the
 rules before applies: bound, no question (RFC 0005 §1); 5. another candidate already connected: proposed, preselected, one question;
 6. nothing connected: a choice, recommended first by `prefer` then by the engine, then the connection.
-The player's own pick (`world.picked`) comes before 3 when it is a candidate. An optional need never asks for a
+The owner's own pick (`world.picked`) comes before 3 when it is a candidate. An optional need never asks for a
 connection of its own: rules 3 to 6 keep only its candidates already connected (or that need none) and those another
 need of the chart goes with (bound, or to connect); with none, it is left out (`skip`, "not connected yet").
 
@@ -466,7 +466,7 @@ interface SiteSignin { id: string; need: string; provider: string; site: string;
 ### `siteSignins` <Badge type="info" text="function" />
 
 "Sign in to mail.google.com in the agent's browser": one per site of a bound browser. The owner types their
-password into the real site, in the bound browser; nothing passes through the game. Proven by the owner's word: no
+password into the real site, in the bound browser; nothing passes through the engine. Proven by the owner's word: no
 read-only check of a browser session exists in this version (the step says so).
 
 ```ts

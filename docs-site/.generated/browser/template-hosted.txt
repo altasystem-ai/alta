@@ -3,5 +3,5 @@ needs:
   Morning Brief will use its own browser on the server, signed in to mail.google.com and my.remarkable.com
 sign-ins:
   need-claude          signin.cli
-  need-browser-site-1  by you: Sign in to mail.google.com in the agent's browser, shown live in a game window (typed straight into the real site; nothing is recorded or kept)
-  need-browser-site-2  by you: Sign in to my.remarkable.com in the agent's browser, shown live in a game window (typed straight into the real site; nothing is recorded or kept)
+  need-browser-site-1  by you: Sign in to mail.google.com in the agent's browser, shown live in a window of the app (typed straight into the real site; nothing is recorded or kept)
+  need-browser-site-2  by you: Sign in to my.remarkable.com in the agent's browser, shown live in a window of the app (typed straight into the real site; nothing is recorded or kept)

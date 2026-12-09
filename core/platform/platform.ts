@@ -1,5 +1,5 @@
-// Compatibility by operating system (PLAN-V2 §2.6): one type and one decision function for steps, quests, store
-// items and server executors. A value is either the same for every system or given per system (PerOS); a thing says
+// Compatibility by operating system (PLAN-V2 §2.6): one type and one decision function for steps, charts, an
+// app's content and server executors. A value is either the same for every system or given per system (PerOS); a thing says
 // which systems it supports (Support); the server describes the machine it runs on (Host).
 
 import type { Text } from "../steps/text";
@@ -26,7 +26,7 @@ export interface Support {
   notes?: Partial<Record<OS, Text>>;
 }
 
-/** The machine the game server runs on, as /api/game describes it. */
+/** The machine the server runs on, as the server describes it. */
 export interface Host {
   os: OS; arch: Arch; version?: string; mode: "local" | "hosted"; has: Need[];
   /** Hosted only: the trial ("free") or a kept world ("paid"). Absent: unknown. */

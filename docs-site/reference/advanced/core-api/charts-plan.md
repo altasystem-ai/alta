@@ -8,7 +8,7 @@ outline: [2,3]
 
 <p class="generated-note">Generated from the exports of <a href="https://github.com/altasystem-ai/alta/blob/main/core/charts/plan.ts"><code>core/charts/plan.ts</code></a> · <code>npm run docs:gen</code></p>
 
-**Standards that cite this file**: [alta.chart/0.1: the Agent Chart](/reference/advanced/specs/alta-chart-0.1) · [alta.onboarding/0.3: a guide that shows some steps of a quest, in its own words](/world/reference/specs/alta-onboarding-0.3)
+**Standards that cite this file**: [alta.chart/0.1: the Agent Chart](/reference/advanced/specs/alta-chart-0.1)
 
 ## Exports
 
@@ -22,7 +22,7 @@ type Installed = Record<string, string>;
 
 ### `installability` <Badge type="info" text="function" />
 
-Can this chart be installed here, and if not, why (a condition reason and one line). `world`: the player's bindings (a need no provider fits greys it).
+Can this chart be installed here, and if not, why (a condition reason and one line). `world`: the owner's bindings (a need no provider fits greys it).
 
 ```ts
 function installability(c: Chart, host: Host, world?: World): { ok: true } | { ok: false; reason: ConditionReason; detail: string }
@@ -76,7 +76,7 @@ interface PlanOptions {
   rollback?: { from: string };
   /** The bindings of its needs (the release's, or computed by the caller); absent: `bind(chart, world, host)`. */
   bindings?: Record<string, Binding>;
-  /** The player's defaults and connected providers, when `bindings` is absent. */
+  /** The owner's defaults and connected providers, when `bindings` is absent. */
   world?: World;
   host?: Host;
   /** Does this chart carry a provider's alive proof and repairs (see expandChart)? */
@@ -90,7 +90,7 @@ interface PlanOptions {
   /**
    * How a need or value answered with no question offers its "change": `words` (default) writes "· change" in its
    * hint and in the consent's binding lines (`alta template`, a text renderer); `control` leaves the words out, for an
-   * interface that draws a Change button on the done step (the game, <alta-journey>; docs/ui/COMPONENTS.md).
+   * interface that draws a Change button on the done step (<alta-journey>; docs/ui/COMPONENTS.md).
    */
   change?: "words" | "control";
 }
@@ -137,8 +137,8 @@ function valueStep(chartId: string, id: string, v: Value, given?: unknown, words
 What a generated install step comes with (RFC 0003 §4), carried by the step as `selector`: `consent` (the consent
 and the `requires-<chart>` steps), `part:<id>`, `need:<id>` (its step, its provider's sign-ins and sites, its bind
 into the runtime), `value:<id>` (its step, and `part-main` when the main agent's name references it), `signin:<id>`
-(a sign-in of the chart's own `signins`), `ready` (every `ready-<n>`). What an app groups the steps by: a quest's
-`from` and a guide's `only` name them.
+(a sign-in of the chart's own `signins`), `ready` (every `ready-<n>`). What an app groups the steps by, and what
+an app's own files name to render a part of the plan.
 
 ```ts
 type PlanSelector = "consent" | "ready" | `part:${string}` | `need:${string}` | `value:${string}` | `signin:${string}`;
@@ -146,7 +146,7 @@ type PlanSelector = "consent" | "ready" | `part:${string}` | `need:${string}` | 
 
 ### `PlanSection` <Badge type="info" text="interface" />
 
-One section of a plan, shown as one unit (the game: a quest; a dashboard: a task list): its words and its steps.
+One section of a plan, shown as one unit (an app's own section; a dashboard: a task list): its words and its steps.
 
 ```ts
 interface PlanSection { title: Text; summary?: Text; steps: Step[] }

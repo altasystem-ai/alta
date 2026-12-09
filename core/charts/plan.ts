@@ -1,7 +1,7 @@
 /**
  * The install plan of a chart: what installing, removing or going back does, as ordered steps (core/steps/). A pure
  * function of the chart, the machine and the release; it knows nothing of who shows it. An app renders the plan in
- * its own words: the game as quests (core/quests/from-chart.ts), a dashboard as tasks, `alta template` as a list.
+ * its own words: an app as its own sections, a dashboard as tasks, `alta template` as a list.
  *
  *   install   consent, charts required first, then the parts in install order, each preceded by the need, sign-in
  *             and value steps it waits for (RFC 0003 §3), then the ready proofs
@@ -40,7 +40,7 @@ const t = (en: string, fr: string): T2 => ({ en, fr });
 /** What a machine already has: the installed charts and their versions. */
 export type Installed = Record<string, string>;
 
-/** Can this chart be installed here, and if not, why (a condition reason and one line). `world`: the player's bindings (a need no provider fits greys it). */
+/** Can this chart be installed here, and if not, why (a condition reason and one line). `world`: the owner's bindings (a need no provider fits greys it). */
 export function installability(c: Chart, host: Host, world?: World): { ok: true } | { ok: false; reason: ConditionReason; detail: string } {
   const s = supports(c.support as never, host);
   if (!s.ok) {
@@ -197,7 +197,7 @@ export interface PlanOptions {
   rollback?: { from: string };
   /** The bindings of its needs (the release's, or computed by the caller); absent: `bind(chart, world, host)`. */
   bindings?: Record<string, Binding>;
-  /** The player's defaults and connected providers, when `bindings` is absent. */
+  /** The owner's defaults and connected providers, when `bindings` is absent. */
   world?: World;
   host?: Host;
   /** Does this chart carry a provider's alive proof and repairs (see expandChart)? */
@@ -211,7 +211,7 @@ export interface PlanOptions {
   /**
    * How a need or value answered with no question offers its "change": `words` (default) writes "· change" in its
    * hint and in the consent's binding lines (`alta template`, a text renderer); `control` leaves the words out, for an
-   * interface that draws a Change button on the done step (the game, <alta-journey>; docs/ui/COMPONENTS.md).
+   * interface that draws a Change button on the done step (<alta-journey>; docs/ui/COMPONENTS.md).
    */
   change?: "words" | "control";
 }
@@ -291,12 +291,12 @@ export function valueStep(chartId: string, id: string, v: Value, given?: unknown
  * What a generated install step comes with (RFC 0003 §4), carried by the step as `selector`: `consent` (the consent
  * and the `requires-<chart>` steps), `part:<id>`, `need:<id>` (its step, its provider's sign-ins and sites, its bind
  * into the runtime), `value:<id>` (its step, and `part-main` when the main agent's name references it), `signin:<id>`
- * (a sign-in of the chart's own `signins`), `ready` (every `ready-<n>`). What an app groups the steps by: a quest's
- * `from` and a guide's `only` name them.
+ * (a sign-in of the chart's own `signins`), `ready` (every `ready-<n>`). What an app groups the steps by, and what
+ * an app's own files name to render a part of the plan.
  */
 export type PlanSelector = "consent" | "ready" | `part:${string}` | `need:${string}` | `value:${string}` | `signin:${string}`;
 
-/** One section of a plan, shown as one unit (the game: a quest; a dashboard: a task list): its words and its steps. */
+/** One section of a plan, shown as one unit (an app's own section; a dashboard: a task list): its words and its steps. */
 export interface PlanSection { title: Text; summary?: Text; steps: Step[] }
 
 /**
