@@ -120,7 +120,7 @@ Known limits, said plainly: only the five agents of the game take missions; an a
 
 - [Mission](/reference/standards/mission): every field of a mission step.
 - [Quests and proof](/concepts/quests-and-proof): why the answer, not the click, proves the step.
-- [Errors](https://docs.altasystem.ai/reference/errors#standard-mission): each rule of `alta lint` for missions.
+- [Errors](/reference/errors#standard-mission): each rule of `alta lint` for missions.
 
 <NextSteps :items="[
   { title: 'A paid business agent, end to end', text: 'A chart whose first quest sends an agent.', link: 'https://docs.altasystem.ai/charts/guides/business-agent', kind: 'guide' },

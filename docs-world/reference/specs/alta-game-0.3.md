@@ -64,7 +64,7 @@ executor only knows what it does in general. `cta` needs a `run` (rule `step.wor
 - `from: "answers.<key>"` prefills from an answer; `saves: "answers.<key>"` keeps the value in `Save.answers`.
 - `not: { values, why }` (text only): values the field refuses although they fit, such as names kept for something
   else (1 to 64 texts, compared without case), and the sentence the field says then (`why`, a `Text`: why, and what to
-  type instead). The page, the server and `alta check` refuse them alike, before anything runs (rule `step.input-not`).
+  type instead). The page, the server and `alta lint` refuse them alike, before anything runs (rule `step.input-not`).
   The owner's short name of the Alta install refuses the engine's reserved names
   (`engine/scripts/install/alta-bootstrap` `RESERVED_SLUGS`; a test keeps the content and the examples equal to it).
 - `inputProblems(input, value)`, `resolveArgs(step, os, values, answers)` → `{ args, secretIds, secretParams, saves,
@@ -128,7 +128,7 @@ the result (what the player heard, read or was told); a state of the machine has
 ## A quest that renders a chart: `from`
 
 A quest may take its action steps from a chart's generated install steps (RFC 0003 §4; the steps and their ids:
-[alta-chart §15](https://docs.altasystem.ai/reference/advanced/specs/alta-chart-0.1#15-the-install-plan-and-how-a-renderer-shows-it); how the game words them:
+[alta-chart §15](https://docs.altasystem.ai/reference/advanced/specs/alta-chart-0.1#_15-the-install-plan-and-how-a-renderer-shows-it); how the game words them:
 [alta-world-extension-0.1](alta-world-extension-0.1)):
 
 ```

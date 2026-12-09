@@ -44,7 +44,7 @@ Le fichier lui-même.
 
 ## Règles et erreurs
 
-Chaque règle que `alta lint` applique à un guide, avec sa section sur la [page des erreurs](https://docs.altasystem.ai/fr/reference/errors#standard-onboarding).
+Chaque règle que `alta lint` applique à un guide, avec sa section sur la [page des erreurs](/fr/reference/errors#standard-onboarding).
 
 <StandardRules standard="onboarding" />
 

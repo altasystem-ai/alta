@@ -85,7 +85,7 @@ describe("the secrets of an agreement", () => {
     await expect(e.run(q.planId, { agree: true, secrets: { pkg: TOKEN } })).rejects.toMatchObject({ status: 400, body: { problems: ["this action takes no secret typed in the page"] } });
   });
 
-  it("refused when too long or too many, and in a hosted world without HTTPS", async () => {
+  it("refused when too long or too many, and on a hosted machine without HTTPS", async () => {
     const e = engine();
     const p = await e.plan("channel.connect", { channel: "telegram" });
     await expect(e.run(p.planId, { agree: true, secrets: { token: "x".repeat(MAX_SECRET_BYTES + 1) } })).rejects.toMatchObject({ status: 400, body: { problems: [`token: longer than ${MAX_SECRET_BYTES} bytes`] } });

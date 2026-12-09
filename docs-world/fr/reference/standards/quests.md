@@ -82,7 +82,7 @@ Une branche entière, dans un fichier de jeu ou un article du store.
 
 ## Règles et erreurs
 
-Chaque règle que `alta lint` applique aux quêtes, avec sa section sur la [page des erreurs](https://docs.altasystem.ai/fr/reference/errors#standard-quests).
+Chaque règle que `alta lint` applique aux quêtes, avec sa section sur la [page des erreurs](/fr/reference/errors#standard-quests).
 
 <StandardRules standard="quests,steps" />
 

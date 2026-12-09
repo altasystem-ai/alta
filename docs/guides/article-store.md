@@ -34,7 +34,7 @@ dossier porte le nom de l'`id`.
   ],
   "hosted": "limited",
   "notes": {
-    "linux": { "en": "In a hosted world, rushes are uploaded to the world first.", "fr": "Dans un monde hébergé, les rushes sont d'abord envoyés dans le monde." }
+    "linux": { "en": "On a hosted machine, rushes are uploaded to that machine first.", "fr": "Sur une machine hébergée, les rushes sont d'abord envoyés sur cette machine." }
   }
 }
 ```
@@ -94,7 +94,7 @@ Le jeu lit un catalogue, pas les charts une par une. Une entrée donne l'emprein
 
 <!-- example: examples/catalog.json#/charts/2 -->
 ```json
-{ "id": "video-editor", "version": "0.2.0", "kind": "agent", "price": "paid", "amount": 9, "currency": "EUR", "sha256": "f018b122aed03a8a2f9f33e20b3d314a2138de1f1ca2a29a02cb3dac9afbb484", "path": "chart-agent/video-editor", "origin": "alta" }
+{ "id": "video-editor", "version": "0.2.0", "kind": "agent", "price": "paid", "amount": 9, "currency": "EUR", "sha256": "bf44d171a606f8b2b8f95886808f49fa2c63956921c31f80a466411122c4d64f", "path": "chart-agent/video-editor", "origin": "alta" }
 ```
 
 Le montant de l'exemple est un **substitut** : les prix sont une décision du propriétaire. Un catalogue distant doit

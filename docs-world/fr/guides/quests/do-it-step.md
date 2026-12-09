@@ -162,7 +162,7 @@ Un exécuteur ne tourne que si le propriétaire a lancé le jeu avec sa capacit�
 
 - [Le jeu le fait, le joueur accepte](/fr/concepts/do-it) : pourquoi les étapes s'écrivent ainsi.
 - [Exécuteurs](https://docs.altasystem.ai/fr/reference/standards/executors) et [types de vérification](https://docs.altasystem.ai/fr/reference/standards/checks) : chaque action et chaque preuve.
-- [Erreurs](https://docs.altasystem.ai/fr/reference/errors#standard-quests) : chaque règle de `alta lint`.
+- [Erreurs](/fr/reference/errors#standard-quests) : chaque règle de `alta lint`.
 
 <NextSteps :items="[
   { title: 'Exécuteurs', text: 'Ce que chacun lance, ses arguments, sa carte.', link: 'https://docs.altasystem.ai/fr/reference/standards/executors', kind: 'reference' },

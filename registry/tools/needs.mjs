@@ -690,18 +690,18 @@ function hostCarries(p, host) {
 * a candidate: bound, no question; 4b. the need's `default` is a candidate (the machine can carry it) and none of the
 * rules before applies: bound, no question (RFC 0005 §1); 5. another candidate already connected: proposed, preselected, one question;
 * 6. nothing connected: a choice, recommended first by `prefer` then by the engine, then the connection.
-* The owner's own pick (`world.picked`) comes before 3 when it is a candidate. An optional need never asks for a
+* The owner's own pick (`setup.picked`) comes before 3 when it is a candidate. An optional need never asks for a
 * connection of its own: rules 3 to 6 keep only its candidates already connected (or that need none) and those another
 * need of the chart goes with (bound, or to connect); with none, it is left out (`skip`, "not connected yet").
 */
-function bind(chart, world = {}, machine) {
+function bind(chart, setup = {}, machine) {
 	const out = {};
-	const connected = /* @__PURE__ */ new Set([...world.connected ?? [], ...Object.values(world.owner ?? {}).filter((x) => !!x)]);
+	const connected = /* @__PURE__ */ new Set([...setup.connected ?? [], ...Object.values(setup.owner ?? {}).filter((x) => !!x)]);
 	const ready = (p) => connected.has(p.id) || !p.signins.length;
-	const enabled = [...world.enabled ?? [], ...Object.values(world.owner ?? {}).filter((x) => !!x)];
+	const enabled = [...setup.enabled ?? [], ...Object.values(setup.owner ?? {}).filter((x) => !!x)];
 	const all = Object.values(needsOf(chart));
 	for (const n of [...all.filter((x) => !x.optional), ...all.filter((x) => x.optional)]) {
-		const fit = fitting(n, machine, !!world.localOnly, enabled);
+		const fit = fitting(n, machine, !!setup.localOnly, enabled);
 		const ids = fit.map((p) => p.id);
 		const base = {
 			need: n.id,
@@ -721,11 +721,11 @@ function bind(chart, world = {}, machine) {
 				...base,
 				status: n.optional ? "skip" : "unmet",
 				rule: 2,
-				reason: unmetReason(n, machine, !!world.localOnly)
+				reason: unmetReason(n, machine, !!setup.localOnly)
 			};
 			continue;
 		}
-		const pick = world.picked?.[n.id];
+		const pick = setup.picked?.[n.id];
 		const picked = fit.find((p) => p.id === pick);
 		if (picked) {
 			out[n.id] = decided(picked, 0);
@@ -742,7 +742,7 @@ function bind(chart, world = {}, machine) {
 			};
 			continue;
 		}
-		const mine = world.owner?.[n.kind];
+		const mine = setup.owner?.[n.kind];
 		if (cands.length === 1 && cands[0].optIn && mine !== cands[0].id) {
 			out[n.id] = {
 				...base,

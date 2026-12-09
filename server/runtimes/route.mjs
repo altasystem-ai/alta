@@ -1,6 +1,6 @@
 // The abstract executors and checks (docs/standards/alta-runtime-0.1.md §4): each file of server/exec and server/checks
 // that acts on the runtime is one line of `routed` or `routedCheck`. It finds the runtime the step's chart is bound to
-// (`args.chart`, else the world's runtime) and calls the adapter's verb in the mode the run engine asks for. Nothing
+// (`args.chart`, else the machine's runtime) and calls the adapter's verb in the mode the run engine asks for. Nothing
 // runtime-specific lives here: the card, the argv, the undo and the archive are the adapter's.
 
 import { boundRuntime, call, forgetInstalled } from "./index.mjs";

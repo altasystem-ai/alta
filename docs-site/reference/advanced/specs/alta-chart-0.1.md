@@ -420,9 +420,9 @@ from a chart.
   once per site in that profile. The default on a Mac.
 - `vm-chromium`: the Chromium of the owner's server. Signing in happens in a live view of that browser shown in a
   window of the app: the owner types into the real site, nothing is recorded or kept, nothing goes to Alta's control plane
-  ([`docs/oss/BROWSER-LIVE-SIGNIN.md`](https://github.com/altasystem-ai/alta/blob/main/docs/oss/BROWSER-LIVE-SIGNIN.md)). The only browser of a hosted world.
+  ([`docs/oss/BROWSER-LIVE-SIGNIN.md`](https://github.com/altasystem-ai/alta/blob/main/docs/oss/BROWSER-LIVE-SIGNIN.md)). The only browser of a hosted machine.
 - `owner-chrome`: the extension that drives the owner's own Chrome. It reaches every site the owner is signed in to
-  and their history, so it is **opt-in** (`optIn`): never a candidate until the owner turned it on (`World.enabled`,
+  and their history, so it is **opt-in** (`optIn`): never a candidate until the owner turned it on (`Setup.enabled`,
   or their default `browser` is `owner-chrome`), never bound by rule 4 unless it is the owner's own default, never
   bound by rule 3 without a question, and its consent line is on every consent step that binds it: "It drives the
   owner's own Chrome: it can see and use every site signed in there, and the history." / « Il pilote le Chrome du
@@ -441,9 +441,9 @@ The row order is the engine's recommendation order. A provider also says where i
 `hostedOnly`): rule 1 keeps only those the machine can carry. A pinned `model` names its provider by its prefix (`anthropic/…`
 is `claude`, `openai/…` and `openai-codex/…` are `codex`, `ollama/…` is `local`).
 
-### Binding: `bind(chart, world, machine)`
+### Binding: `bind(chart, setup, machine)`
 
-Pure ([`core/charts/needs.ts`](/reference/advanced/core-api/charts-needs)). `world` is what the owner has: their default per kind (`owner`, from the engine's
+Pure ([`core/charts/needs.ts`](/reference/advanced/core-api/charts-needs)). `setup` (type `Setup`) is the owner's setup on this machine: their default per kind (`owner`, from the engine's
 answers `model`, else `default_model`, and `channel`), the providers already connected (from the release records), the preset
 "100% local" (`localOnly`), their own pick per need (`picked`, the "change" of the consent step) and the opt-in
 providers they turned on (`enabled`; their default of a kind counts). For each need, the
@@ -510,7 +510,7 @@ before the install plan is drawn. The chart on disk never holds it.
   local provider adds none. A browser adds one service per site (`need-<id>-site-<n>`, data `browsing`).
 - **Proofs**: `{ "type": "need", "id" }` becomes the provider's proof; with no proof (`inbox`), it is met.
 - **Agents**: `"need:<id>"` becomes the engine's model or channel of the bound provider.
-- **Alive proofs and repairs** of providers are carried **once per world** by the chart `alta-os` (it needs a mind and
+- **Alive proofs and repairs** of providers are carried **once per machine** by the chart `alta-os` (it needs a mind and
   a channel): `need-<provider>`, every hour, with the provider's repairs. Another chart does not repeat them.
 
 The release record keeps the bindings (`bindings: { <need id>: <provider id> }`, §14); an upgrade, a rollback and the
@@ -1069,12 +1069,12 @@ Rules:
 
 - `do` is in the closed list (`chart.part-executor`) and runs on the systems of `support.platforms`
   (`chart.part-os`): on none of them, an error; on some only, a warning, and the part is left out on the others (its
-  step is not generated there). In a hosted world the executor must be hosted if `support.hosted` is `ok`, unless the
+  step is not generated there). On a hosted machine the executor must be hosted if `support.hosted` is `ok`, unless the
   part says `"host": "local"`.
 - `host` is the type of a step's and a choice's `host` (`HostCond` of [platform](platform)): the part exists only on
   those hosts. It is a host condition, and a host the chart supports: a part `"host": "hosted"` on a chart that does
   not run hosted exists nowhere (`chart.part-host`). The part `base` of `alta-os` (the base programs of the Mac) is
-  `"host": "local"`: a hosted world's image already has them.
+  `"host": "local"`: a hosted machine's image already has them.
 - `args` pass `paramProblems` for that executor. A secret argument is never written (`chart.part-secret`).
 - `requires` names parts, sign-ins and needs of this chart; the graph has no cycle (`chart.part-cycle`). A requirement on a
   sign-in or a part whose `when` does not hold, or a part that does not exist on this host (`host`, or an executor
@@ -1164,7 +1164,7 @@ Rules:
 - `{ "type": "need", "id": "<need id>" }` (optional `chart`: a need of another chart) is the proof of the provider
   bound to that need (section 4a): `signin { tool: claude }` for Claude, `channel { id: telegram, state: paired }` for
   Telegram, `model { mind: local }` for a local model; a provider with no proof (`inbox`) meets it. A chart need not
-  write an `alive` proof for its providers: `alta-os` carries them once per world.
+  write an `alive` proof for its providers: `alta-os` carries them once per machine.
 
 ## 13. Repairs and standing grants
 
@@ -1183,7 +1183,7 @@ repairs: [ {
 ```
 
 The repairs of a need's provider (signing in again to Claude, reconnecting Telegram) are not written in a chart: they
-come from the provider's row (section 4a) and are carried once per world by the chart `alta-os`, on its `alive` proofs
+come from the provider's row (section 4a) and are carried once per machine by the chart `alta-os`, on its `alive` proofs
 `need-<provider>`. Like every `signin.again` and `channel.pair`, they are always asked.
 
 ### Repair kinds (closed, in code: `REPAIR_KINDS` in [`core/charts/repairs.ts`](/reference/advanced/core-api/charts-repairs))
@@ -1310,7 +1310,7 @@ Rules of the grant:
 - **Machine switch.** The server capability `repair` (`--allow-repair`) must be on. Without it the guard loop only
   reads, and every repair is asked. The job below passes it only when `~/.config/alta/system.toml` says
   `allow_repair = true` (the boolean; any other value is off). The installer writes it (RFC 0004, owner's decision
-  D11), on the owner's machine and in a hosted world alike: `alta-bootstrap` O4 adds `allow_repair = true` when the
+  D11), on the owner's machine and on a hosted machine alike: `alta-bootstrap` O4 adds `allow_repair = true` when the
   key is absent and never rewrites it, so `allow_repair = false`, written by the owner, turns every automatic repair
   off for good. `paused` (`alta repairs pause`) stops them at once without touching the file.
   `GET /api/repairs`, `alta repairs list` and `alta repairs policy` show this switch as the machine's, read from
@@ -1382,7 +1382,7 @@ and the owner granted it. Under `auto`, a list with no `safe` repair is asked wi
 
 | Role | What | Where |
 |---|---|---|
-| The guard loop | reads the `alive` proofs (each every 15 minutes unless it says `every`) and the machine's policy (`repair = "auto" \| "ask"` in `~/.config/alta/system.toml`, `auto` when absent; a value that is neither is read as `ask`), decides with `decideRepair`, runs an allowed repair's executor with the actor `guard`, writes the ledger and the machine's document. Deterministic, no model, works when the Gateway is down. Its state: `~/.local/state/alta/guard/state.json` (`proofs`, `incidents`, and `objects`: per object id of the document, `{ sync?, health, reason?, since }`, so that `since` is when a status changed) | [`server/charts/guard.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/charts/guard.mjs); `node server/server.mjs --guard-once` (one round, one line per proof, then exit), run every 5 minutes by `alta-guard` from the job `ai.altasystem.guard` (launchd, or a `systemd --user` timer) that the `map` part installs. `alta-guard` finds the server in `system.toml` `world`, which the server writes at its start (the folder it runs from; when absent, or when the folder named holds no [`server/server.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/server.mjs) any more; `ensureWorld`, [`server/lib/target.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/lib/target.mjs)) and a fresh start keeps, with `target`; without it the round is skipped (one SKIP line in `~/.local/share/lifecycle/guard.log`) |
+| The guard loop | reads the `alive` proofs (each every 15 minutes unless it says `every`) and the machine's policy (`repair = "auto" \| "ask"` in `~/.config/alta/system.toml`, `auto` when absent; a value that is neither is read as `ask`), decides with `decideRepair`, runs an allowed repair's executor with the actor `guard`, writes the ledger and the machine's document. Deterministic, no model, works when the Gateway is down. Its state: `~/.local/state/alta/guard/state.json` (`proofs`, `incidents`, and `objects`: per object id of the document, `{ sync?, health, reason?, since }`, so that `since` is when a status changed) | [`server/charts/guard.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/charts/guard.mjs); `node server/server.mjs --guard-once` (one round, one line per proof, then exit), run every 5 minutes by `alta-guard` from the job `ai.altasystem.guard` (launchd, or a `systemd --user` timer) that the `map` part installs. `alta-guard` finds the server in `system.toml` `server_dir`, which the server writes at its start (the folder it runs from; when absent, or when the folder named holds no [`server/server.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/server.mjs) any more; `ensureServerDir`, [`server/lib/target.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/lib/target.mjs)) and a fresh start keeps, with `target`; without it the round is skipped (one SKIP line in `~/.local/share/lifecycle/guard.log`) |
 | The Guardian (core agent) | tells the owner what was repaired, asks for what is not granted, warns about flapping, may suggest a grant. It reads with `guardian-act repairs --json` (the last 24 h of the ledger and the grants). It cannot give a grant, change one, or run a repair. | `agents/guardian/` |
 | The Operator (core agent) | does the repairs the owner agreed to one by one (its runbooks) | `agents/operator/` |
 | The Reviewer (core agent) | reads the ledger every day, as it already does | `agents/reviewer/` |
@@ -1439,7 +1439,7 @@ The bot token is never in the file: `token_source` names the item where Alta kee
 Secret Service on Linux; written when the owner gave the token), resolved by `pulse.py` at send time only. Without the
 group or the item, the part's card is blocked and says which. Its proof is `{ "type": "alert" }` (the file is there,
 mode 600, usable by the sender, holds no token; with `provider`, a check also names the provider); the provider's own alive proof
-(`need-telegram`) is already carried once per world. A file the owner wrote by hand (ntfy) is replaced only after the
+(`need-telegram`) is already carried once per machine. A file the owner wrote by hand (ntfy) is replaced only after the
 part's card says so, and its undo puts it back. Each message that left is one line `{ marker: "TOLD", result: "told", where,
 about: "todo" | "stop" | "summary" | "seen", upTo, count?, chart?, proof?, object?, target? }`: `where` the channel
 (`telegram-bot`, `ntfy`, or `inbox` when the owner saw the inbox), `upTo` the `at` of the newest line it covers,
@@ -1500,7 +1500,7 @@ The release's condition is the worst of its parts and proofs, in the order `Fail
 `Blocked`, `NeedsInput`, `Planned`, `Running`, `Unknown`, `Ready`. The release record is
 `~/.local/state/alta/charts/<id>/release.json`: `{ chart, version, revision, digest, values, valuesDigest, installedAt,
 conditions, reason, replaced?, from?, kept, pinned?, pinReason?, bindings?, runtime? }`, mode 600, never a secret. `bindings`
-maps each need to the provider bound (`{ "mind": "claude" }`); the providers of every record are the world's connected
+maps each need to the provider bound (`{ "mind": "claude" }`); the providers of every record are the machine's connected
 providers. `runtime` is `{ id, version, adapter, target }` (alta-runtime §9). It is the current
 revision; `revision` starts at 1 and grows with each upgrade, rollback or provider change; the previous record goes to
 the archive.
@@ -1700,7 +1700,7 @@ These stay their own standards. A chart may carry or name them, it does not repl
 | Standard | Why it is not a chart |
 |---|---|
 | an app's own formats | what an app shows or plays. A chart carries them as data in the app's extension (section 3a), checked by the app (for `alta.world`: [alta-world-extension-0.1](/world/reference/specs/alta-world-extension-0.1)). |
-| missions | a message sent to an agent, not something installed. |
+| a message to an agent | sent by the executor `agent.message`, not something installed. |
 | `platform`, `resources`, the sign-in table, executors, checks | the closed lists a chart is written with. |
 | `alta.step/1` | the answer of an engine command; mapped to conditions in section 14. |
 | `alta.install/0.1` | the base installer. It installs what reads charts, so it cannot be one. |
@@ -1785,7 +1785,7 @@ object accepts.
 | `chart.exec-alta` | an exec allowlist outside origin `alta`, or a `bin` outside the agent's folder |
 | `chart.signin-use` | `use` is not a connection executor |
 | `chart.signin-secret` | a secret argument written in a sign-in |
-| `chart.signin-hosted` | a required sign-in cannot be done in a hosted world the chart says it supports |
+| `chart.signin-hosted` | a required sign-in cannot be done on a hosted machine the chart says it supports |
 | `chart.agent` | an agent without files, model or permissions; a file that is missing |
 | `chart.automation` | bad key, schedule, or an agent that is not in the chart |
 | `chart.automation-enabled` | an automation that asks to be created on |
@@ -1986,7 +1986,7 @@ comes from `ALTA_TOKEN`, and a sign-in that needs a secret or a code stops the c
 
 What the owner sees: one consent step (one agent that may only send messages and read memory, one repair that will
 always ask, and two lines: "Morning brief will think with the Claude subscription · change", "Morning brief will send
-its messages on Telegram"), then the sign-ins of the providers not connected yet, two plan cards, a green proof. On a world
+its messages on Telegram"), then the sign-ins of the providers not connected yet, two plan cards, a green proof. On a machine
 that already thinks with a local model and has Telegram paired, there is no sign-in step at all. Its locality is
 `cloud` because a channel that can write first (`push`) is Telegram today; its mind can be local.
 

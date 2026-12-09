@@ -1,9 +1,144 @@
 ---
 title: "Changelog"
-type: reference
+type: "reference"
 description: "What changed for authors in the standards, the SDK, the CLI, the MCP and the docs."
 ---
 
 # Changelog
 
-<!--@include: ../CHANGELOG.md{3,}-->
+What changed for authors in the standards, the SDK, the CLI, the MCP and the docs, newest first. Each entry is **Added**, **Changed** or **Breaking**; a breaking entry says what to change in your files. The changes of an app built on the engine are in that app's docs.
+
+## 0.3.0 (not yet released)
+
+Charts for everyone: say what a chart needs of the network, publish it in a charts repository, sign it, check it,
+find it and roll it back. Nothing is published yet.
+
+### Standards
+
+- **Added** `locality` (`local`, `local-first`, `cloud`) and `external.services` on a chart: what it needs outside
+  the machine, checked against what the chart names (its locality floor). A declaration, not a firewall. See
+  [Locality](/charts/concepts/locality) and
+  [Declare the services your chart uses](/charts/guides/declare-services).
+- **Added** marketplace metadata on a chart: `publisher`, `homepage`, `keywords`, `categories`, `icon`, `changes`;
+  a licence outside SPDX is a warning (`chart.license-spdx`).
+- **Added** `alta.index/0.1`, the index of a charts repository, and `alta.repos/0.1`, the repositories a machine
+  reads. `alta lint` checks both (rules `index.*` and `repos.*`, JSON schemas `alta.index.schema.json` and
+  `alta.repos.schema.json`). The index builder recomputes a chart's locality (`localityCheck: linted`) and its risk.
+- **Added** `alta.attestation/0.1`: DSSE envelopes around an in-toto statement, signed with Ed25519 (rules
+  `attest.*`). A repository index is signed the same way.
+- **Added** the risk level of a chart (`low`, `medium`, `high`) with its reasons, computed from the chart and shown
+  in the consent step.
+- **Added** release history: every install, upgrade and rollback is a revision; a release can be pinned.
+- **Changed** a value that looks like a key only counts when `sk-` starts a word: `disk-cleanup` is no longer a
+  `chart.privacy-secret` finding.
+
+### CLI
+
+- **Added** `alta search`, `alta pull`, `alta repo add|remove|update|index|sign`, `alta attest`, `alta verify`,
+  `alta rollback`, `alta chart pin|unpin|inspect` and `alta status --history`.
+- **Changed** `alta template` prints the risk level, its reasons and the network lines before the plan, as the
+  consent step does.
+- **Changed** `@altasystem/sdk` and `@altasystem/cli` are at 0.3.0.
+
+### UI components
+
+- **Added** French "vous" (`register: "formal"`) and neutral words (`words: "neutral"`), set by `configure()` or on
+  `<alta-provider>`. French "tu" stays the default.
+
+### Server
+
+- **Added** `--ui <dir>`: the server serves another interface's static files instead of `dist/`, with the same
+  token, Host and Origin checks and the same routes.
+
+### Docs
+
+- **Added** the Marketplace and Contribute sections, the locality concept and guide, the Catalogue window guide;
+  every new page's output comes from a real run.
+
+## 0.2.0 (not yet released)
+
+Agent Charts: one package format for everything Alta OS installs. See
+[Agent Charts](/charts/).
+
+### Standards
+
+- **Added** `alta.chart/0.1`, the Agent Chart: one folder with `chart.json` that says what an agent, a module, a
+  package or a pack needs (values, sign-ins, parts, proofs, repairs, the charts it requires) and how each change is
+  undone. See [Every field of chart.json](/reference/standards/chart).
+- **Added** repairs from a closed list (`service.restart`, `model.pull`, `gateway.recover`, …) and the owner's
+  standing grant for each one. See [Repairs](/charts/concepts/repairs).
+- **Breaking** `alta.item/0.1` is gone: a store item is now a chart. Move its `install`, `undo` and `verify` to
+  `parts` and `proofs` (see [Coming from Helm](/charts/guides/from-helm) and
+  [Package an agent](/charts/guides/agent)). The `item.*` rules and their anchors on the
+  errors page are retired.
+- **Breaking** `alta.catalog/0.2` and `alta.license/0.2` list charts (`charts`, with their `source`) instead of items.
+- **Breaking** A machine installed before this version has no release records: reinstall it. Nothing is migrated in
+  place.
+
+### CLI
+
+- **Added** `alta chart new`, `alta lint`, `alta package`, `alta template`, `alta install`,
+  `alta upgrade`, `alta uninstall`, `alta status`, `alta repo list|search` and `alta repairs`. `alta install`,
+  `alta upgrade` and `alta uninstall` print the plan; `--yes` runs it.
+- **Changed** `alta check` is now `alta lint` and `alta pack` is now `alta package`; the old names still work.
+- Not in this version: `alta rollback`, `alta repo add`.
+
+### Docs
+
+- **Added** the [Agent Charts](/charts/) section, in English and French: a
+  five-minute quickstart, concepts, guides (an agent, a module, repairs, publishing, coming from Helm) and a reference.
+  The home page and the quickstart start with charts.
+- **Added** the [UI components](/ui/) section, in English and French: what the
+  components are, a plan card on a page in five minutes, theming, secrets, and a generated page per component and
+  for the tokens.
+
+### UI components
+
+- **Added** `@altasystem/ui-core` (the flows without DOM, the client of the owner's server, the words in English and
+  French, a fake client for tests) and `@altasystem/ui` (the elements, two themes, a Tailwind preset). Private for
+  now.
+
+## 0.1.0 (not yet released)
+
+The first version of the tools. Nothing is on npm yet: install `alta` from the repository
+([Install the CLI](/start/install)).
+
+### Standards
+
+- **Added** executors to change the machine with the owner's agreement: connect a chat channel and approve its
+  pairing, change an OpenClaw setting, install a program, sign in to a mind's own tool, name the main agent, open a
+  System Settings pane. See [Executors](/reference/standards/executors).
+- **Added** check types `bin`, `permission`, `channel`, `account`, `backup` and `host`, and `signin`, `model` and
+  `seen` for sign-in steps. See [Check types](/reference/standards/checks).
+- **Added** `alta.item/0.1`, `alta.catalog/0.1` and `alta.license/0.1` (store items, the catalog, a right of use).
+- **Breaking** A check whose `type` is not in the closed list is refused (`check.type`); it used to pass, and the
+  step could never be completed. Use a type of [Check types](/reference/standards/checks).
+
+### SDK
+
+- **Added** `@altasystem/sdk`: the types and validators of every standard, `validate` and `explain` (problems with
+  the field, the rule, a fix and the page that explains it), the JSON Schemas, the skeletons of `alta new`, and
+  deterministic packing (`pack`, `treeDigest`).
+- **Added** for steps that do it: `actionStep`, `humanStep`, `fromInput`, `fromAnswer`, `stepProblems`, and the
+  tables `executorTable`, `CHECK_TYPES`, `STEP_KIND_INFO`, `INPUT_KIND_INFO` and `HUMAN_INFO`.
+- **Added** a `context` on each problem of a step that does something: where it is, which case, and what this file
+  can write instead.
+- **Added** `RULES`, `ruleInfo` and `ruleUrl`: every rule of `alta check`, with its summary, its fix and its page.
+
+### CLI
+
+- **Added** `alta new`, `alta check`, `alta pack`, `alta dev`, `alta publish` (a dry run that sends nothing) and
+  `alta schemas`.
+- **Added** `alta check` prints, under each problem, the fix and the link to the rule; for a step that does
+  something, also `in`, `detail` and `hint`.
+- **Added** `alta help --json`: every command, its arguments, options, examples and page.
+
+### MCP
+
+- **Added** the author MCP server, `alta mcp --author --root <dir>`: an agent scaffolds, reads, writes and checks
+  content inside one folder, and nothing else. Its tools `executors`, `checks` and `step` cover steps that do it.
+
+### Docs
+
+- **Added** the documentation site, in English and French: a five-minute quickstart, guides, concepts, the reference
+  of every standard, the [errors page](/reference/errors), recipes and troubleshooting.

@@ -158,7 +158,7 @@ Known limits, said plainly: `alta world dev` draws your universe with a simple p
 
 - [Universe](/reference/standards/universe): every file and field.
 - [Universes](/concepts/universes): why a universe changes words, never rules.
-- [Errors](https://docs.altasystem.ai/reference/errors#standard-universe): each rule of `alta lint` for a universe.
+- [Errors](/reference/errors#standard-universe): each rule of `alta lint` for a universe.
 
 <NextSteps :items="[
   { title: 'Create a cinematic', text: 'A scene for your world, with a text recap.', link: '/guides/cinematics/scene', kind: 'guide' },

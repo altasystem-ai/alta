@@ -3,7 +3,7 @@
 
 export type Mode = "local" | "hosted-free" | "hosted-paid";
 
-/** A hosted world has no Mac to install on and no terminal: it never speaks of the player's machine. */
+/** A hosted machine has no Mac to install on and no terminal: it never speaks of the player's machine. */
 const HOSTED = [
   /\bMac\b/, /\bDMG\b/i, /\bTerminal\b/i, /\bcurl\b/, /\bbrew\b/,
   /ta machine|ton ordinateur|ton Mac\b|sur ton disque/i, /your machine|your computer|your Mac\b|on your disk/i,

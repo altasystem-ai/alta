@@ -42,7 +42,7 @@ The file itself.
 
 ## Rules and errors
 
-Each rule `alta lint` applies to a guide, with its section on the [errors page](https://docs.altasystem.ai/reference/errors#standard-onboarding).
+Each rule `alta lint` applies to a guide, with its section on the [errors page](/reference/errors#standard-onboarding).
 
 <StandardRules standard="onboarding" />
 

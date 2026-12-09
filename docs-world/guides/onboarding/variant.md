@@ -144,7 +144,7 @@ Known limits, said plainly: the game does not pick a guide by audience yet. `alt
 
 - [Onboarding](/reference/standards/onboarding): every beat and field.
 - [Quests and proof](/concepts/quests-and-proof): why the guide plays real quests.
-- [Errors](https://docs.altasystem.ai/reference/errors#standard-onboarding): each rule of `alta lint` for a guide.
+- [Errors](/reference/errors#standard-onboarding): each rule of `alta lint` for a guide.
 
 <NextSteps :items="[
   { title: 'Create a cinematic', text: 'A scene a step of your guide can play.', link: '/guides/cinematics/scene', kind: 'guide' },

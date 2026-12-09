@@ -39,7 +39,7 @@ We credit reporters in the advisory unless you prefer not to be named. We do not
 
 In scope:
 
-- the local server (`server/`): the token, Host and Origin checks, the routes, the save file, secrets handling;
+- the local server (`server/`): the token, Host and Origin checks, the routes, the files it keeps (an app's save among them), secrets handling;
 - the executors and the run engine (`core/runs/`, `server/exec/`, `server/runs/`): anything that runs a program, or
   runs one without the person's agreement;
 - chart admission: the validator (`core/charts/`, `packages/sdk`), the consent step, widenings, repairs and

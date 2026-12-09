@@ -38,7 +38,7 @@ Un fichier est vérifié par la version qu'il déclare. Si un pack de quêtes di
 
 ## Les listes fermées grandissent avec le standard
 
-Les sortes d'étape, les types de vérification, les exécuteurs et les sortes de champ sont des listes fermées. Elles grandissent dans une nouvelle version du standard, jamais depuis un fichier : un pack ne peut pas ajouter son propre exécuteur ou son propre type de vérification. Quand il t'en faut un qui n'existe pas, c'est le standard qui change, documenté et vérifié pour tout le monde.
+Les sortes d'étape, les types de vérification, les exécuteurs et les sortes de champ sont des listes fermées. Elles grandissent dans le code, jamais depuis un fichier : celles du protocole dans une nouvelle version de son standard, celles du jeu (la sorte d'étape `mission`, les types de vérification `entity`, `world`, `mission`, `seen` et `item`) enregistrées par le jeu dans son code. Un pack ne peut pas ajouter son propre exécuteur, son propre type de vérification ni sa propre sorte d'étape. Quand il t'en faut un qui n'existe pas, c'est le standard qui change, documenté et vérifié pour tout le monde.
 
 ## Ce que ça implique pour toi
 

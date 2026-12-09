@@ -1,5 +1,5 @@
 // The closed table of executors (PLAN-V2 §3.3): id → file in server/exec/, with its capability, the systems it runs
-// on, whether it runs in a hosted world, what the host must offer, and whether it writes to the runtime or Alta. A file
+// on, whether it runs on a hosted machine, what the host must offer, and whether it writes to the runtime or Alta. A file
 // not on disk is "not in this version". The core keeps the same list (core/runs/executors.ts): tests compare every
 // field of every row but `file` and `lot`.
 //
@@ -56,8 +56,8 @@ export const EXECUTORS = [
   // its services stopped, its database dumped and renamed aside, its folders moved to ~/Alta Backups/<time>/. Nothing
   // deleted; undone by `alta-fresh-start restore <backup>`.
   { ...setup("setup.fresh-start", false, ["macos"]), lot: "F", undo: "command", progress: true, args: {} },
-  // A Terminal window on the player's machine (server/exec/terminal.mjs): needs a terminal and a screen, so a hosted
-  // world (has: []) answers 409 before any probe.
+  // A Terminal window on the owner's machine (server/exec/terminal.mjs): needs a terminal and a screen, so a hosted
+  // machine (has: []) answers 409 before any probe.
   { ...setup("runtime.bind", true, MAC_LINUX), needs: ["terminal", "gui"], undo: "command", progress: true, secret: { via: ["tool"] },
     args: { kind: ["mind"], provider: RUNTIME_BOUND_MINDS } },
   { ...setup("setup.other-signin", true, MAC_LINUX), lot: "A", undo: "command", secret: { via: ["page", "terminal"] },
@@ -155,7 +155,7 @@ export const executorInfo = id => EXECUTORS.find(e => e.id === id) ?? null;
 /** Can this executor run on this host? Decided before any probe. */
 export function unsupported(info, host) {
   if (!info.os.includes(host.os)) return { reason: "os", detail: `only on ${info.os.join(", ")}` };
-  if (host.mode === "hosted" && !info.hosted) return { reason: "hosted", detail: "not available in a hosted world" };
+  if (host.mode === "hosted" && !info.hosted) return { reason: "hosted", detail: "not available on a hosted machine" };
   const missing = (info.needs ?? []).filter(n => !host.has.includes(n));
   if (missing.length) return { reason: "needs", detail: `needs ${missing.join(", ")}` };
   return null;

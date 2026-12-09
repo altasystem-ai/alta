@@ -1,5 +1,5 @@
 // Sound between the game page and the player's own machine, for the executors that record (`capture: "audio"`) or
-// speak. Local only: a hosted world, or a machine without sound, answers 409 before the body is read.
+// speak. Local only: a hosted machine, or a machine without sound, answers 409 before the body is read.
 //
 //   POST /api/capture/:planId   { audio: <base64 WAV>, type: "audio/wav" }  → { planId, executor, recorded: { seconds, bytes } }
 //        The recording of a plan card, before its agreement. Refused: more than 2 MB (413), more than 30 s, not a PCM
@@ -21,7 +21,7 @@ const B64 = /^[A-Za-z0-9+/]*={0,2}$/;
 
 /** Why sound cannot come here, or null. */
 export function noSound(host = describeHost()) {
-  if (HOSTED || host?.mode === "hosted") return { error: "unsupported", reason: "hosted", detail: "a hosted world does not take recordings" };
+  if (HOSTED || host?.mode === "hosted") return { error: "unsupported", reason: "hosted", detail: "a hosted machine does not take recordings" };
   if (host && !(host.has ?? []).includes("audio")) return { error: "unsupported", reason: "needs", detail: "this machine has no sound" };
   return null;
 }

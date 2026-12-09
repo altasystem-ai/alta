@@ -4,7 +4,7 @@
 // Local (play.sh, the Mac app): bound to 127.0.0.1, a random token in a header, exact Host and Origin.
 // Hosted (one VM per player, behind the gateway): bound to the VM's private interface, no token in the browser; every
 // request carries a header signed by the gateway with a secret of this VM (ALTA_HOST_SECRET), and Origin must be the
-// public origin of the world (ALTA_PUBLIC_ORIGIN, e.g. https://w-abc.example-worlds.net).
+// public origin of the machine (ALTA_PUBLIC_ORIGIN, e.g. https://w-abc.example-hosts.net).
 //
 // Signed header: `X-Alta-Auth: v1.<unix seconds>.<hex hmac-sha256(secret, "<seconds>\n<METHOD>\n<path with query>")>`,
 // valid 60 s either way. The host's gateway signs (alta.hosted contract, docs/standards/hosted-mode.md); sign() below
@@ -29,7 +29,7 @@ export const SKEW_S = 60;
 export function modeProblems() {
   if (!HOSTED) return [];
   const p = [];
-  if (!/^https:\/\/[a-z0-9.-]+(:\d+)?$/.test(PUBLIC_ORIGIN)) p.push("ALTA_PUBLIC_ORIGIN must be the https origin of the world");
+  if (!/^https:\/\/[a-z0-9.-]+(:\d+)?$/.test(PUBLIC_ORIGIN)) p.push("ALTA_PUBLIC_ORIGIN must be the https origin of the machine");
   if (SECRET.length < 32) p.push("ALTA_HOST_SECRET must hold at least 32 characters");
   return p;
 }
@@ -61,16 +61,16 @@ export function originOk(origin, host) {
   return HOSTED ? origin === PUBLIC_ORIGIN : origin === `http://${host}`;
 }
 
-/** The tier of a hosted world (ALTA_TIER: free or paid, set by the control plane); absent when unknown or local. */
+/** The tier of a hosted machine (ALTA_TIER: free or paid, set by the control plane); absent when unknown or local. */
 export function tierOf(env = process.env, hosted = HOSTED) {
   return hosted && (env.ALTA_TIER === "free" || env.ALTA_TIER === "paid") ? env.ALTA_TIER : undefined;
 }
-/** The marketing axis the world was opened from (ALTA_AXIS); ignored when malformed. */
+/** The marketing axis the machine was opened from (ALTA_AXIS); ignored when malformed. */
 export function axisOf(env = process.env) {
   return /^[a-z][a-z0-9-]{0,31}$/.test(env.ALTA_AXIS ?? "") ? env.ALTA_AXIS : undefined;
 }
 
-/** The experiment arm (ALTA_ARM) and the store item (ALTA_ITEM) the world was opened with; same shape as the axis. */
+/** The experiment arm (ALTA_ARM) and the store item (ALTA_ITEM) the machine was opened with; same shape as the axis. */
 export function armOf(env = process.env) {
   return /^[a-z][a-z0-9-]{0,31}$/.test(env.ALTA_ARM ?? "") ? env.ALTA_ARM : undefined;
 }

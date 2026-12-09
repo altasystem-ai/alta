@@ -15,7 +15,7 @@
 | --- | --- |
 | `OsNotListed` | Ce système n'est pas prévu par son auteur. |
 | `ArchNotListed` | Ce processeur n'est pas prévu par son auteur. |
-| `HostedNo` | Ça ne tourne pas dans un monde hébergé. |
+| `HostedNo` | Ça ne tourne pas sur une machine hébergée. |
 | `NeedsMissing` | Il manque à cette machine quelque chose dont ça a besoin (un écran, un terminal…). |
 | `ResourcesShort` | Cette machine est trop petite pour ça. |
 | `RequiresMissing` | Un autre chart doit être installé d'abord. |
@@ -38,6 +38,6 @@
 | `Draft` | Un brouillon : pas encore proposé. |
 | `NeedUnmet` | Aucun esprit ni canal utilisable ne convient à ce qu'il demande. |
 | `RuntimeMissing` | Aucun moteur capable de le faire tourner n'est installé ou disponible ici. |
-| `RuntimeLacks` | Le moteur de ce monde ne sait pas faire une chose dont il a besoin. |
+| `RuntimeLacks` | Le moteur de cette machine ne sait pas faire une chose dont il a besoin. |
 | `RuntimeDegraded` | Installé sans une partie que le moteur ne sait pas porter. |
 | `Unreadable` | Sa vérification ne se lit plus depuis plus d'un jour. |

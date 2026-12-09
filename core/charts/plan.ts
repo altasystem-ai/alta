@@ -29,7 +29,7 @@ import { DATA_WORDS, externalWidenings, LOCALITIES, LOCALITY_WORDS, localityOf, 
 import { canonicalJson } from "./catalog";
 import { riskLines, riskOf, type Risk } from "./risk";
 import { repairLines, repairPlan, type RepairPolicy } from "./repairs";
-import { bind, bindingLines, bindingWords, checkNeedRefs, needRefOf, needsOf, provider, siteSignins, type Binding, type NeedKind, type Provider, type World } from "./needs";
+import { bind, bindingLines, bindingWords, checkNeedRefs, needRefOf, needsOf, provider, siteSignins, type Binding, type NeedKind, type Provider, type Setup } from "./needs";
 import { allOf, bindingIds, bindPartId, boundProof, connects, expandChart, MAIN_PART_ID, withBindings, withMainPart } from "./bindings";
 import { satisfies } from "./semver";
 import { holds, prefilled, refOf, resolveRefs, valueInput, withDefaults, type ValueSources } from "./values";
@@ -40,8 +40,8 @@ const t = (en: string, fr: string): T2 => ({ en, fr });
 /** What a machine already has: the installed charts and their versions. */
 export type Installed = Record<string, string>;
 
-/** Can this chart be installed here, and if not, why (a condition reason and one line). `world`: the owner's bindings (a need no provider fits greys it). */
-export function installability(c: Chart, host: Host, world?: World): { ok: true } | { ok: false; reason: ConditionReason; detail: string } {
+/** Can this chart be installed here, and if not, why (a condition reason and one line). `setup`: the owner's setup on this machine (a need no provider fits greys it). */
+export function installability(c: Chart, host: Host, setup?: Setup): { ok: true } | { ok: false; reason: ConditionReason; detail: string } {
   const s = supports(c.support as never, host);
   if (!s.ok) {
     const reason: ConditionReason = s.reason === "os" ? "OsNotListed" : s.reason === "arch" ? "ArchNotListed" : s.reason === "hosted" ? "HostedNo" : "NeedsMissing";
@@ -49,7 +49,7 @@ export function installability(c: Chart, host: Host, world?: World): { ok: true 
   }
   const short = missingResources(c.resources as Resources | undefined, host as never);
   if (short.length) return { ok: false, reason: "ResourcesShort", detail: short.map(x => x.key).join(", ") };
-  const unmet = Object.values(bind(c, world ?? {}, host)).find(b => b.status === "unmet");
+  const unmet = Object.values(bind(c, setup ?? {}, host)).find(b => b.status === "unmet");
   if (unmet) return { ok: false, reason: "NeedUnmet", detail: (unmet.reason as T2 | undefined)?.en ?? unmet.need };
   return { ok: true };
 }
@@ -199,10 +199,10 @@ export interface PlanOptions {
   /** The release went back to this version of the chart (`alta rollback`) from the version `from`: the plan has its
    *  `rollback` section. */
   rollback?: { from: string };
-  /** The bindings of its needs (the release's, or computed by the caller); absent: `bind(chart, world, host)`. */
+  /** The bindings of its needs (the release's, or computed by the caller); absent: `bind(chart, setup, host)`. */
   bindings?: Record<string, Binding>;
   /** The owner's defaults and connected providers, when `bindings` is absent. */
-  world?: World;
+  setup?: Setup;
   host?: Host;
   /** Does this chart carry a provider's alive proof and repairs (see expandChart)? */
   carries?: (provider: string) => boolean;
@@ -384,7 +384,7 @@ function consentOf(chart: Chart, c: Chart, bindings: Record<string, Binding>, ch
 
 /** The consent of a chart's install, as data (PlanConsent): the same options as installPlan. */
 export function planConsent(chart: Chart, o: PlanOptions = {}): PlanConsent {
-  const bindings = o.bindings ?? bind(chart, o.world ?? {}, o.host);
+  const bindings = o.bindings ?? bind(chart, o.setup ?? {}, o.host);
   const c = expandChart(chart, bindings, { carries: o.carries, runtime: o.runtime });
   const given = { ...prefilled(chart.values as never, o.sources), ...(o.values ?? {}) };
   const chosen = withBindings(withDefaults(c.values as never, given), bindings);
@@ -394,7 +394,7 @@ export function planConsent(chart: Chart, o: PlanOptions = {}): PlanConsent {
 
 /** The install steps of a chart in the order of RFC 0003 §3 (each with its selector), and what the rest of the plan reads. */
 function installSteps(chart: Chart, o: PlanOptions) {
-  const bindings = o.bindings ?? bind(chart, o.world ?? {}, o.host);
+  const bindings = o.bindings ?? bind(chart, o.setup ?? {}, o.host);
   const c = expandChart(chart, bindings, { carries: o.carries, runtime: o.runtime });
   // What `from` fills is answered at the consent; the release's own values come over it.
   const given = { ...prefilled(chart.values as never, o.sources), ...(o.values ?? {}) };

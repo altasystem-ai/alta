@@ -42,7 +42,7 @@ import { inside, installedChart, release, releaseBindings } from "../lib/charts.
 import { installed } from "../lib/releases.mjs";
 import { readTarget } from "../lib/target.mjs";
 import { readPolicy } from "../charts/grants.mjs";
-import { boundRuntime, observe, worldRuntime } from "../runtimes/index.mjs";
+import { boundRuntime, observe, machineRuntime } from "../runtimes/index.mjs";
 import { lastRepairs } from "../charts/tell.mjs";
 
 const S = await core("system/document.ts");
@@ -390,13 +390,13 @@ const lastObserved = new Map();
 const UNKNOWN = Object.freeze({ agents: "unknown", automations: "unknown", skills: "unknown" });
 
 /**
- * What each runtime the releases are bound to holds, and the world's runtime (for `outside`): `[{ runtime, answer,
+ * What each runtime the releases are bound to holds, and the machine's runtime (for `outside`): `[{ runtime, answer,
  * at }]`. With `cached`, the last answer this process holds (none yet: "unknown"), with no call: nothing waits for a
  * runtime. Otherwise the verb `observe` through the dispatcher, read only, once per runtime, kept as the last answer;
  * a runtime that fails answers "unknown".
  */
 export async function observeRuntimes(releases, ask = observe, { cached = false } = {}) {
-  const ids = [...new Set([...releases.map(r => r.runtime), worldRuntime()].filter(x => typeof x === "string" && x))];
+  const ids = [...new Set([...releases.map(r => r.runtime), machineRuntime()].filter(x => typeof x === "string" && x))];
   return Promise.all(ids.map(async runtime => {
     if (cached) {
       const last = lastObserved.get(runtime);

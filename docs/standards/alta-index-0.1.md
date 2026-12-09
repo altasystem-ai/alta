@@ -158,7 +158,7 @@ With no `repos.json` yet, a machine knows one repository: `alta`, `https://regis
 catalogue Alta runs). It is listed and removable like any other; nothing is fetched until `alta repo update`.
 
 A repository name is `^[a-z][a-z0-9-]{1,31}$`, and not one of the names of the local folders (`modules`, `agents`,
-`engine`, `local`, `world-charts`). `alta repo remove` moves the cache folder to `~/.local/share/archive/<date>/`: nothing is deleted.
+`engine`, `local`). `alta repo remove` moves the cache folder to `~/.local/share/archive/<date>/`: nothing is deleted.
 The machine's server reads the pulled folders after the folders of this repository and of `ALTA_CHARTS`, so a pulled
 chart is offered by `alta install` like any other, with the same admission checks.
 

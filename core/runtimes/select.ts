@@ -1,6 +1,6 @@
 // Which runtime a chart is installed on (alta-runtime §5.1): the candidates of the registry the chart accepts, that run
-// on this machine, in the version range it requires and that its required capabilities do not block; the world's own
-// runtime first (one runtime per world), else the chart's preference, else the registry's order. Pure.
+// on this machine, in the version range it requires and that its required capabilities do not block; the machine's own
+// runtime first (one runtime per machine), else the chart's preference, else the registry's order. Pure.
 
 import type { Host } from "../platform/platform";
 import { supports } from "../platform/platform";
@@ -13,8 +13,8 @@ import type { RuntimeManifest, Text2 } from "./runtime";
 export interface RuntimeNeed { accept?: string[]; prefer?: string[]; why?: Text2; reuse?: "ask" }
 export const RUNTIME_NEED_KEYS = ["$comment", "accept", "prefer", "why", "reuse"] as const;
 
-export interface RuntimeWorld {
-  /** The runtime already installed in this world (`owner.runtime`). */
+export interface RuntimeSetup {
+  /** The runtime already installed on this machine (`owner.runtime`). */
   runtime?: string;
   /** The version of each runtime installed, as `detect` read it. */
   versions?: Record<string, string>;
@@ -36,7 +36,7 @@ export function runtimeRanges(chart: unknown): Record<string, string> {
   return isObj(r) ? Object.fromEntries(Object.entries(r).filter(([k, v]) => k !== "$comment" && typeof v === "string")) as Record<string, string> : {};
 }
 
-export function bindRuntime(chart: unknown, world: RuntimeWorld = {}, host?: Host, registry: readonly RuntimeManifest[] = RUNTIMES, bindings?: Record<string, string | undefined>): BindRuntime {
+export function bindRuntime(chart: unknown, setup: RuntimeSetup = {}, host?: Host, registry: readonly RuntimeManifest[] = RUNTIMES, bindings?: Record<string, string | undefined>): BindRuntime {
   const need = runtimeNeedOf(chart);
   const ranges = runtimeRanges(chart);
   const required = requiredCapabilities(chart, bindings);
@@ -44,7 +44,7 @@ export function bindRuntime(chart: unknown, world: RuntimeWorld = {}, host?: Hos
   const fits = (m: RuntimeManifest) => {
     if (need.accept && !need.accept.includes(m.id)) return false;
     if (host && !supports(m.hosts, host).ok) return false;
-    const v = world.versions?.[m.id], range = ranges[m.id];
+    const v = setup.versions?.[m.id], range = ranges[m.id];
     if (v && range && !satisfies(v, range)) return false;
     return true;
   };
@@ -54,13 +54,13 @@ export function bindRuntime(chart: unknown, world: RuntimeWorld = {}, host?: Hos
     ?? { en: `${title.en} cannot run on ${x.m.title.en}.`, fr: `${title.fr} ne peut pas tourner sur ${x.m.title.fr}.` } });
   const missing = (en: string, fr: string): BindRuntime => ({ ok: false, reason: "RuntimeMissing", why: { en, fr } });
 
-  // One runtime per world: the world's runtime is bound, or the chart is blocked with that runtime's reason.
-  if (world.runtime) {
-    const own = candidates.find(x => x.m.id === world.runtime);
+  // One runtime per machine: the machine's runtime is bound, or the chart is blocked with that runtime's reason.
+  if (setup.runtime) {
+    const own = candidates.find(x => x.m.id === setup.runtime);
     if (own) return { ok: true, id: own.m.id, degrade: own.d };
-    const blocked = graded.find(x => x.m.id === world.runtime);
+    const blocked = graded.find(x => x.m.id === setup.runtime);
     if (blocked) return lacks(blocked);
-    return missing(`${title.en} cannot run on the runtime of this world.`, `${title.fr} ne peut pas tourner sur le moteur de ce monde.`);
+    return missing(`${title.en} cannot run on the runtime of this machine.`, `${title.fr} ne peut pas tourner sur le moteur de cette machine.`);
   }
   if (!candidates.length) {
     if (graded.length) return lacks(graded[0]);

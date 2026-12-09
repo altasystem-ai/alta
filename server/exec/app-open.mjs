@@ -4,7 +4,7 @@
 // step's own check.
 //
 // Read on this Mac (macOS 27.2.1, December 2026), in each app's Info.plist:
-//   runtime   the app of the world's runtime, as its adapter names it (server/runtimes/, helpers().app)
+//   runtime   the app of the machine's runtime, as its adapter names it (server/runtimes/, helpers().app)
 //   alta      /Applications/Alta.app      ai.altasystem.onboarding
 // The runtime's app opens on its own window.
 //

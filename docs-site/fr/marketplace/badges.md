@@ -6,7 +6,7 @@ description: "Officiel, vérifié, communauté, retiré : ce que promet chaque b
 
 # Badges
 
-Un badge dit qui se tient derrière un chart et qui l'a vérifié. Il y en a peu, chacun soutenu par quelque chose que tout le monde peut vérifier, et aucun ne dit « sûr » : quel que soit le badge, un chart ne nomme que des actions qu'Alta OS connaît déjà, et rien ne change sur une machine avant le oui de son propriétaire.
+Un badge dit qui se tient derrière un chart et qui l'a vérifié. Il y en a peu, chacun soutenu par quelque chose que chacun peut vérifier, et aucun ne dit « sûr » : quel que soit le badge, un chart ne nomme que des actions qu'Alta OS connaît déjà, et rien ne change sur une machine avant le oui de son propriétaire.
 
 > **Alpha.** La marketplace est en alpha : les dépôts, le format de l'index et la relecture peuvent encore changer.
 

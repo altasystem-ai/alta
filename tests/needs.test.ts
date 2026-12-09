@@ -84,7 +84,7 @@ describe("bind: the first rule that applies", () => {
     expect(bind(chart({ mind: {} })).mind).toMatchObject({ status: "choose", provider: "claude", rule: 6, candidates: ["claude", "codex", "local"] });
     expect(bind(chart({ mind: { prefer: ["local"] } }), {}, big).mind).toMatchObject({ provider: "local", rule: 6, candidates: ["local", "claude", "codex"] });
   });
-  it("rule 1 and the player's own pick: the machine, the hosted world and 100% local narrow the candidates; a pick comes first", () => {
+  it("rule 1 and the player's own pick: the machine, the hosted machine and 100% local narrow the candidates; a pick comes first", () => {
     expect(bind(chart({ mind: {} }), {}, small).mind.candidates).toEqual(["claude", "codex"]);
     expect(bind(chart({ mind: {}, channel: {} }), { localOnly: true }, big)).toMatchObject({ mind: { provider: "local", rule: 3 }, channel: { provider: "inbox", rule: 3 } });
     expect(bind(chart({ mind: {} }), { owner: { mind: "claude" }, picked: { mind: "local" } }, big).mind).toMatchObject({ status: "bound", provider: "local", rule: 0 });
@@ -195,7 +195,7 @@ describe("a chart from lint to quests", () => {
     expect(steps.find(s => s.id === "signin-need-telegram-pair")).toMatchObject({ inputs: [{ id: "code", kind: "text" }] });
   });
   it("a world that already has what it needs: no sign-in step at all", () => {
-    const f = chartToQuests(load("examples/chart-agent/video-editor"), { world: { owner: { mind: "local" } }, host: big });
+    const f = chartToQuests(load("examples/chart-agent/video-editor"), { setup: { owner: { mind: "local" } }, host: big });
     const ids = (f.quests[0].steps as any[]).map(s => s.id);
     expect(ids.filter(i => i.startsWith("signin-"))).toEqual([]);
     expect((f.quests[0].steps[0] as any).hint.en).toContain("will think with a model on this machine");
@@ -269,7 +269,7 @@ describe("the browser: a third kind of need, its sites, and the owner's own Chro
   it("expand and quests: one manual sign-in step per site, after the chart's own sign-ins, in a valid fragment", () => {
     const c = { ...brief(), needs: { ...brief().needs, browser: { sites: ["mail.google.com", "my.remarkable.com"] } } } as Chart;
     expect(errors(c)).toEqual([]);
-    const f = chartToQuests(c, { host: mac, world: { owner: { mind: "claude", channel: "telegram" } } });
+    const f = chartToQuests(c, { host: mac, setup: { owner: { mind: "claude", channel: "telegram" } } });
     expect(checkFragment(f, game0, { generated: true })).toEqual([]);
     const steps = f.quests[0].steps as any[];
     const sites = steps.filter(s => s.id.startsWith("signin-need-browser-site-"));
@@ -364,7 +364,7 @@ describe("a mind signed in to is bound into the runtime: one generated step", ()
     // core.wake renders alta-os (RFC 0003 §4): its steps are the chart's, built from the same provider rows.
     const os = JSON.parse(readFileSync(join(ROOT, "engine/chart.json"), "utf8")) as Chart;
     for (const p of PROVIDERS.filter(p => p.kind === "mind" && p.signins.length)) {
-      const steps = chartToQuests(os, { host: REF_HOSTS.local, world: { picked: { mind: p.id } } }).quests[0].steps;
+      const steps = chartToQuests(os, { host: REF_HOSTS.local, setup: { picked: { mind: p.id } } }).quests[0].steps;
       const step = (id: string) => steps.find(s => s.id === id)!;
       expect(step("need-mind").choices!.find(c => c.id === "local")!.resources).toEqual(local.resources);
       expect(step(`signin-need-${p.id}`).run).toEqual({ do: p.signins[0].use, args: p.signins[0].args });
@@ -461,7 +461,7 @@ describe("a check argument \"need:<id>\" names the provider that need is bound t
   it("alta-os: the part mind is proven by its marker and by the runtime thinking with the bound mind", () => {
     const os = JSON.parse(readFileSync(join(ROOT, "engine/chart.json"), "utf8")) as Chart;
     expect(chartProblems(os).filter(p => p.level !== "warning")).toEqual([]);
-    const check = (mind: string) => (chartToQuests(os, { host: REF_HOSTS.local, world: { picked: { mind } } }).quests[0].steps as any[]).find(s => s.id === "part-mind").check;
+    const check = (mind: string) => (chartToQuests(os, { host: REF_HOSTS.local, setup: { picked: { mind } } }).quests[0].steps as any[]).find(s => s.id === "part-mind").check;
     expect(check("claude")).toEqual({ type: "all", of: [{ type: "part", id: "mind", inputs: { model: "claude" } }, { type: "model", mind: "claude" }] });
     expect(check("local")).toEqual({ type: "all", of: [{ type: "part", id: "mind", inputs: { model: "local" } }, { type: "model", mind: "local" }] });
   });
@@ -515,7 +515,7 @@ describe("part { id, inputs }: a part applied with the needs its arguments name"
 
   it("alta-os: the agents and mind parts name what they are applied with", () => {
     const os = JSON.parse(readFileSync(join(ROOT, "engine/chart.json"), "utf8")) as Chart;
-    const agents = (channel: string) => (chartToQuests(os, { host: REF_HOSTS.local, world: { picked: { mind: "claude", channel } } }).quests[0].steps as any[]).find(s => s.id === "part-agents")?.check;
+    const agents = (channel: string) => (chartToQuests(os, { host: REF_HOSTS.local, setup: { picked: { mind: "claude", channel } } }).quests[0].steps as any[]).find(s => s.id === "part-agents")?.check;
     expect(agents("inbox")).toEqual({ type: "part", id: "agents", inputs: { channel: "inbox" } });
     expect(agents("telegram")).toEqual({ type: "part", id: "agents", inputs: { channel: "telegram" } });
   });

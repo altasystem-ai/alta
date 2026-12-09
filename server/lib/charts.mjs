@@ -37,11 +37,11 @@ function releaseIds() {
 }
 
 /**
- * What the player has, for `bind` (docs/standards/alta-chart-0.1.md, "Needs"): their default mind and channel (the
+ * The owner's setup on this machine, for `bind` (docs/standards/alta-chart-0.1.md, "Needs"): their default mind and channel (the
  * engine's onboarding answers `default_model` and `channel`, ~/.config/alta/onboarding.json), the providers the
  * installed releases are bound to (connected), and what the request adds (`picked`: "change"; `localOnly`).
  */
-export function world({ picked, localOnly, except } = {}) {
+export function ownerSetup({ picked, localOnly, except } = {}) {
   const answers = readJson(answersPath()) ?? {};
   const connected = [...new Set(releaseIds().filter(id => id !== except).flatMap(id => Object.values(release(id)?.bindings ?? {})).filter(x => typeof x === "string"))];
   return { owner: N.ownerFromAnswers(answers), connected, ...(localOnly ? { localOnly: true } : {}), ...(picked && typeof picked === "object" ? { picked } : {}) };
@@ -52,7 +52,7 @@ export const answersPath = () => join(HOME, ".config/alta/onboarding.json");
 
 /**
  * What a value's `from` reads (RFC 0003 §2): `answers.<key>` the engine's answers file, `owner.<key>` the owner profile
- * (the same file: its slug, name, language and time zone, and the player's default provider of each need kind).
+ * (the same file: its slug, name, language and time zone, and the owner's default provider of each need kind).
  */
 export function sources() {
   const answers = readJson(answersPath()) ?? {};
@@ -89,9 +89,9 @@ function machineKeys() {
  */
 export function releaseBindings(chart, r, host) {
   const kept = r?.bindings ?? {};
-  if (chart?.kind !== "system") return N.bind(chart, { ...world({ picked: kept }), connected: [...world().connected, ...Object.values(kept)] }, host);
+  if (chart?.kind !== "system") return N.bind(chart, { ...ownerSetup({ picked: kept }), connected: [...ownerSetup().connected, ...Object.values(kept)] }, host);
   const own = Object.values(kept).filter(x => typeof x === "string");
-  const w = world({ picked: kept, except: chart.id });
+  const w = ownerSetup({ picked: kept, except: chart.id });
   const owner = Object.fromEntries(Object.entries(w.owner ?? {}).filter(([, p]) => !own.includes(p)));
   return N.bind(chart, { ...w, owner, enabled: own }, host);
 }
@@ -106,7 +106,7 @@ export function systemRelease() {
 }
 
 /**
- * Once per world: the system chart (kind `system`) carries the alive proof and repairs of the providers it binds;
+ * once per machine: the system chart (kind `system`) carries the alive proof and repairs of the providers it binds;
  * another chart, the rest. `chart` is the chart file (its `kind` is read, never its id).
  */
 export function carriesFor(chart) {

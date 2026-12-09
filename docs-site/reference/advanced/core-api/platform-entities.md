@@ -8,7 +8,7 @@ outline: [2,3]
 
 <p class="generated-note">Generated from the exports of <a href="https://github.com/altasystem-ai/alta/blob/main/core/platform/entities.ts"><code>core/platform/entities.ts</code></a> · <code>npm run docs:gen</code></p>
 
-What a machine has, by kind, and the roles of its agents: the words the system map (alta.map/1), a chart's agents (`role`) and the `world` check name them with. Neutral: no app's own word lives here; each app that draws the map decides how a kind looks and what it is called (core/worldmodel/ reads these as the world model's own).
+What a machine has, by kind, and the roles of its agents: the words the system map (alta.map/1), a chart's agents (`role`) and an app's checks name them with. Neutral: no app's own word lives here; each app that draws the map decides how a kind looks and what it is called.
 
 **Standards that cite this file**: No standard page cites this file yet.
 

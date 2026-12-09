@@ -1,6 +1,6 @@
 // The System view of @altasystem/ui-core (packages/ui-core/src/flows/system.ts): the items of an alta.system/1
 // document (the core's shapes, core/system/document.ts) and of the catalog, their two states, groups and actions, what
-// runs outside any chart; words for every value; the demo source (the demo world's document as it is), the server's
+// runs outside any chart; words for every value; the demo source (the demo machine's document as it is), the server's
 // source and the switch from the demo to the server as soon as GET /api/system answers.
 import { describe, expect, it } from "vitest";
 import {
@@ -20,7 +20,7 @@ import conditionsFr from "../content/copy/fr/conditions.json";
 const view = () => systemView(DEMO_SYSTEM, DEMO_CATALOG);
 const K = (chart: string, kind: string, id: string) => `maya-mac/${chart}/${kind}/${id}`;
 
-describe("the demo: the demo world's document, as it is", () => {
+describe("the demo: the demo machine's document, as it is", () => {
   it("is content/demo/system.demo.json unchanged, valid by checkSystem", () => {
     expect(DEMO_SYSTEM).toEqual(demoDoc);
     expect(checkSystem(DEMO_SYSTEM)).toEqual([]);

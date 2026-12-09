@@ -40,7 +40,7 @@ The agents are the five of the [list of the game's step kinds](/reference/standa
 
 ## Rules and errors
 
-Each rule `alta lint` applies to a mission, with its section on the [errors page](https://docs.altasystem.ai/reference/errors#standard-mission). A mission step is also checked as a step: <ErrorRef id="step.mission-brief" />, <ErrorRef id="step.mission-kind" />.
+Each rule `alta lint` applies to a mission, with its section on the [errors page](/reference/errors#standard-mission). A mission step is also checked as a step: <ErrorRef id="step.mission-brief" />, <ErrorRef id="step.mission-kind" />.
 
 <StandardRules standard="mission" />
 

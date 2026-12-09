@@ -14,7 +14,7 @@ export interface Platform { os: OS; arch?: Arch[]; min?: string /* minimal OS ve
 export type PerOS<T> = T | Partial<Record<OS, T>>;
 export type Need = "gui" | "audio" | "gpu" | "keychain" | "sudo" | "terminal" | "local-device";
 export const NEEDS: readonly Need[] = ["gui", "audio", "gpu", "keychain", "sudo", "terminal", "local-device"];
-/** Needs a hosted world can never offer: a thing that has one of them cannot be "ok" when hosted. */
+/** Needs a hosted machine can never offer: a thing that has one of them cannot be "ok" when hosted. */
 export const LOCAL_ONLY_NEEDS: readonly Need[] = ["keychain", "gui", "audio", "local-device"];
 
 export interface Support {
@@ -29,22 +29,22 @@ export interface Support {
 /** The machine the server runs on, as the server describes it. */
 export interface Host {
   os: OS; arch: Arch; version?: string; mode: "local" | "hosted"; has: Need[];
-  /** Hosted only: the trial ("free") or a kept world ("paid"). Absent: unknown. */
+  /** Hosted only: the trial ("free") or a kept machine ("paid"). Absent: unknown. */
   tier?: "free" | "paid";
-  /** The marketing axis this world was opened from (a closed list, checked by core/axes once it exists). */
+  /** The marketing axis this machine was opened from (a closed list, checked by core/axes once it exists). */
   axis?: string;
   /** Hosted: the experiment arm drawn by the control plane (ALTA_ARM), "control" by default. */
   arm?: string;
-  /** Hosted: the store item of a store landing (ALTA_ITEM): the world opens on that item. */
+  /** Hosted: the store item of a store landing (ALTA_ITEM): the machine opens on that item. */
   item?: string;
   /** What the server measured of the machine (core/platform/resources.ts): cores, memory, free disk, GPU. Absent: unknown. */
   machine?: Measured;
 }
 
 /**
- * Where a beat, a tour stop, a step or a choice applies. Absent = everywhere.
+ * Where a step, a choice or an app's own item applies. Absent = everywhere.
  * `hosted-free` holds only when the tier is known to be "free", `hosted-paid` only when it is "paid": an unknown tier
- * shows neither the trial's text nor the kept world's.
+ * shows neither the trial's text nor the kept machine's.
  */
 export type HostCond = "local" | "hosted" | "hosted-free" | "hosted-paid";
 export const HOST_CONDS: readonly HostCond[] = ["local", "hosted", "hosted-free", "hosted-paid"];
@@ -105,7 +105,7 @@ export function supports(s: Support | undefined | null, h: Host): Supported {
   if (!p) return { ok: false, reason: "os", detail: `only on ${s.platforms.map(x => x.os).join(", ")}` };
   if (p.arch?.length && !p.arch.includes(h.arch)) return { ok: false, reason: "arch", detail: `only on ${p.arch.join(", ")}` };
   if (p.min && h.version && compareVersions(h.version, p.min) < 0) return { ok: false, reason: "version", detail: `needs ${h.os} ${p.min} or later` };
-  if (h.mode === "hosted" && hostedLevel(s) === "no") return { ok: false, reason: "hosted", detail: "not available in a hosted world" };
+  if (h.mode === "hosted" && hostedLevel(s) === "no") return { ok: false, reason: "hosted", detail: "not available on a hosted machine" };
   const missing = (s.needs ?? []).filter(n => !h.has.includes(n));
   if (missing.length) return { ok: false, reason: "needs", detail: `needs ${missing.join(", ")}` };
   return { ok: true };

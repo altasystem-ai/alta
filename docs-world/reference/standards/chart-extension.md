@@ -38,7 +38,7 @@ The quests follow the [quests standard](/reference/standards/quests), the univer
 
 ## Rules and errors
 
-Each rule `alta lint` applies to the extension, with its section on the [errors page](https://docs.altasystem.ai/reference/errors#standard-world).
+Each rule `alta lint` applies to the extension, with its section on the [errors page](/reference/errors#standard-world).
 
 <StandardRules standard="world" />
 

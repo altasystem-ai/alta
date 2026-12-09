@@ -20,7 +20,7 @@ new schema version, agreed by every part of the code that uses it.
 | [resources](resources.md) | `Resources`: what a step, a choice or an executor needs of the machine | `core/platform/resources.ts`, `server/lib/mode.mjs` |
 | [runs-routes-checks](runs-routes-checks.md) | executors, run engine, routes, checks | `core/runs/executors.ts`, `server/runs/`, `server/routes/index.mjs`, `server/checks/index.mjs` |
 | [hosted-mode](hosted-mode.md) | local and hosted modes, capabilities, sandbox | `server/lib/{mode,caps,sandbox}.mjs` |
-| [alta-control-0.1](alta-control-0.1.md) | what the open server expects from a host: signed header, world agent | `server/lib/mode.mjs`, `server/routes/host.mjs` |
+| [alta-control-0.1](alta-control-0.1.md) | what the open server expects from a host: signed header, host agent | `server/lib/mode.mjs`, `server/routes/host.mjs` |
 | [alta-install-0.1](alta-install-0.1.md) | the single Alta OS install script | `core/install/alta-os.ts` |
 | [alta-server-0.1](alta-server-0.1.md) | `alta.server/0.1`: the file by which the `alta` CLI finds the open app's server | `server/lib/handshake.mjs`, `tools/cli/src/net.ts` |
 | [test-fakes](test-fakes.md) | fake programs, e2e servers | `tests/fakes/`, `tests/e2e/fixtures.ts`, `playwright.config.ts` |

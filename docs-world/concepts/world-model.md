@@ -47,5 +47,5 @@ Because the same content works in every universe. A quest pack, a store item or 
 <NextSteps :items="[
   { title: 'Universes', text: 'A universe renames, it does not change the game.', link: '/concepts/universes', kind: 'concept' },
   { title: 'Prove a step with a check', text: 'The check that finishes a step.', link: '/guides/quests/prove-with-checks', kind: 'guide' },
-  { title: 'Check types', text: 'Everything a step can prove.', link: 'https://docs.altasystem.ai/reference/standards/checks', kind: 'reference' },
+  { title: 'The game\'s check types', text: 'What only the game proves: entities, the world model, missions.', link: '/reference/standards/checks', kind: 'reference' },
 ]" />

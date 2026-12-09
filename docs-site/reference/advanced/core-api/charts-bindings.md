@@ -19,7 +19,7 @@ A chart with its needs bound (docs/standards/alta-chart-0.1.md, "Needs"): what t
 ```ts
 interface ExpandOptions {
   /**
-   * Does this chart carry the alive proof and the repairs of a provider? Once per world: the system chart (kind `system`)
+   * Does this chart carry the alive proof and the repairs of a provider? Once per machine: the system chart (kind `system`)
    * carries those of the providers it binds; another chart carries only a provider it does not bind. Default: yes.
    */
   carries?: (provider: string) => boolean;

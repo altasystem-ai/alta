@@ -5,7 +5,7 @@ import { execFileSync } from "node:child_process";
 import { join } from "node:path";
 import { SITE } from "./lib.mjs";
 
-export const GENERATORS = ["gen-reference", "gen-quickstart", "gen-chart-quickstart", "gen-signin", "gen-cli", "gen-sdk", "gen-mcp", "gen-errors", "gen-fields", "gen-lists", "gen-do-it", "gen-services", "gen-browser", "gen-runtimes", "gen-marketplace", "gen-troubleshooting", "gen-ui"];
+export const GENERATORS = ["gen-reference", "gen-quickstart", "gen-chart-quickstart", "gen-signin", "gen-cli", "gen-sdk", "gen-mcp", "gen-errors", "gen-fields", "gen-lists", "gen-do-it", "gen-services", "gen-browser", "gen-runtimes", "gen-marketplace", "gen-troubleshooting", "gen-ui", "gen-changelog"];
 
 const args = process.argv.includes("--check") ? ["--check"] : [];
 for (const g of GENERATORS) {

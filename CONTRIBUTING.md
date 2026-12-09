@@ -44,7 +44,7 @@ server or an app does with a chart, a step or a content file is written down in 
   uses a fixed argument list (never a shell string), and is gated by a capability the server is started with.
 - A proof is a **read-only check**. It never reads, logs or returns a secret.
 - A secret goes from the page to the owner's own server and straight to the target program (stdin or its own
-  secret store). It is never logged, never put in a URL, a save file, a journal or an argument list.
+  secret store). It is never logged, never put in a URL, an app's file, a journal or an argument list.
 - **Tests use fakes only.** Never write to a real `~/.openclaw` or `~/.config/alta`, never run a real installer or a
   real login. Tests run with a temporary home, the fake programs of [`tests/fakes`](tests/fakes) and
   `ALTA_SANDBOX=1` (the server then refuses to run a program that is not a fake). Do not weaken a fake to make a
@@ -54,8 +54,9 @@ server or an app does with a chart, a step or a content file is written down in 
 
 Every text an owner or an author reads exists in English and in French, with the same structure in both; the French
 of the documentation says "tu", except in a space whose tone says otherwise (`tone` in `docs-site/scripts/sites.mjs`). The
-documentation of the protocol and of the engine (`docs-site/`, `README.md`, the exported standard) names no app:
-`tests/docs-no-game.test.ts` checks it, and an app's documentation lives in its own space.
+documentation of the protocol and of the engine (`docs-site/`, `README.md`, the exported standard) names no app and
+never calls an owner's machine "a world": `tests/docs-no-game.test.ts` checks it, and an app's documentation lives in
+its own space.
 
 ### In Alta World
 

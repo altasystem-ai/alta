@@ -2,10 +2,10 @@
 // itself, through its adapter's verbs of the same names. The step names the runtime (not a chart's binding). When
 // the runtime is already there, in range and healthy, the plan says there is nothing to do.
 
-import { adapter, worldRuntime } from "../runtimes/index.mjs";
+import { adapter, machineRuntime } from "../runtimes/index.mjs";
 import { routed } from "../runtimes/route.mjs";
 
-const which = a => (adapter(a?.runtime) ? a.runtime : worldRuntime());
+const which = a => (adapter(a?.runtime) ? a.runtime : machineRuntime());
 
 export default {
   ids: ["runtime.install", "runtime.update"],

@@ -1,4 +1,4 @@
-// <alta-system-list> and <alta-system-drawer> in a browser, over the demo source of ui-core: the demo world's
+// <alta-system-list> and <alta-system-drawer> in a browser, over the demo source of ui-core: the demo machine's
 // alta.system/1 as it is (Maya's Mac: a proof of the briefs that fails with its todo, a proof repaired last night, an
 // agent outside any chart). The tabs and their counts, the groups ("outside any chart" on a company's page, not in a
 // game), when it was read and that it is the demo, a row's two states in words, the one drawer with its two axes, why,

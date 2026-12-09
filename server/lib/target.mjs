@@ -1,14 +1,14 @@
 // The machine's name (RFC 0004 §8; alta-runtime §3.1): `target = "…"` in ~/.config/alta/system.toml. The server
 // writes it when it is absent (ensureTarget: at its start and at the start of a guard round): `m-` and six random
-// lower-case letters or digits, on the owner's Mac and in a hosted world alike, with or without an install. The owner
+// lower-case letters or digits, on the owner's Mac and on a hosted machine alike, with or without an install. The owner
 // may rename it; a name that is there, valid or not, is never rewritten (an invalid one is reported by readTarget).
 // Never a serial number or a user name. The word `local` stays "this machine" in a verb's context (ctx.target), so it
 // is never a machine's name. A system.toml that holds nothing but the name is no install (onlyTarget): the fresh
 // start and the installer read it as no system.toml. `repair`, the machine's repair policy, and `allow_repair`, its
 // switch, are read by server/charts/grants.mjs with parseTopString and parseTopBool. The server writes two other lines
-// of system.toml: `world`, the folder of the game it runs from, where the guard job finds the game (ensureWorld, at its
+// of system.toml: `server_dir`, the folder it runs from, where the guard job finds the server (ensureServerDir, at its
 // start: alta-chart §13, "The guard loop"), and `repair`, when the owner sets the policy (grants.mjs `setPolicy`).
-// `target` and `world` are the server's own keys (SERVER_KEYS): a system.toml with nothing else is no install.
+// `target` and `server_dir` are the server's own keys (SERVER_KEYS): a system.toml with nothing else is no install.
 
 import { chmodSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { randomInt } from "node:crypto";
@@ -82,12 +82,12 @@ const NAME_CHARS = "abcdefghijklmnopqrstuvwxyz0123456789";
 export const newTarget = () => "m-" + Array.from({ length: 6 }, () => NAME_CHARS[randomInt(NAME_CHARS.length)]).join("");
 
 /** The top-level keys of system.toml the server writes with or without an install. */
-export const SERVER_KEYS = Object.freeze(["target", "world"]);
+export const SERVER_KEYS = Object.freeze(["target", "server_dir"]);
 
-/** True when a system.toml text sets nothing but the server's own keys (`target`, `world`; comments and blank lines
+/** True when a system.toml text sets nothing but the server's own keys (`target`, `server_dir`; comments and blank lines
  *  aside): no install. The fresh start and the installer read such a file as no system.toml. */
 export const onlyTarget = text =>
-  String(text).split(/\r?\n/).every(l => /^\s*(#.*)?$/.test(l) || /^\s*(target|world)\s*=/.test(l));
+  String(text).split(/\r?\n/).every(l => /^\s*(#.*)?$/.test(l) || /^\s*(target|server_dir)\s*=/.test(l));
 
 /** A system.toml text with a top-level `<key> = "<value>"` set: the first top-level line of that key replaced, else
  *  one added before its first [table]; the rest kept as is. */
@@ -107,8 +107,8 @@ export function withTop(text, key, value) {
 export const withTarget = (text, name) => withTop(text, "target", name);
 
 const HEAD = "# ~/.config/alta/system.toml: machine config. No secrets. Top-level keys before any [table].\n" +
-  "# target: this machine's name, written by the game server; you may rename it (a lower-case letter, then up to 31\n" +
-  "# lower-case letters, digits or dashes). world: the folder of the game the guard job runs, written by the server.\n";
+  "# target: this machine's name, written by the server; you may rename it (a lower-case letter, then up to 31\n" +
+  "# lower-case letters, digits or dashes). server_dir: the folder of the server the guard job runs, written by the server.\n";
 
 /**
  * Names this machine when it has no name: `target = "m-xxxxxx"` in `<home>/.config/alta/system.toml` (mode 600, the
@@ -159,23 +159,23 @@ const holdsGame = (folder, home) => {
 };
 
 /**
- * Says where the guard job finds the game (alta-chart §13, "The guard loop"): `world = "<folder>"` in system.toml, the
- * folder of the game this server runs from. Written when absent, or when the folder it names holds no game any more
- * (an app moved or removed); a `world` that holds a game is never rewritten (another app of the owner's, or the
+ * Says where the guard job finds the server (alta-chart §13, "The guard loop"): `server_dir = "<folder>"` in system.toml,
+ * the folder this server runs from. Written when absent, or when the folder it names holds no server any more
+ * (an app moved or removed); a `server_dir` that holds a server is never rewritten (another app of the owner's, or the
  * owner's own choice). Not when this server's own folder holds no server/server.mjs, nor a folder a TOML string cannot
- * hold. The same guards as ensureTarget (demo, sandbox, tests). Returns `{ world, wrote, problem }`.
+ * hold. The same guards as ensureTarget (demo, sandbox, tests). Returns `{ dir, wrote, problem }`.
  */
-export function ensureWorld({ home = HOME, demo = DEMO, root = GAME_ROOT } = {}) {
+export function ensureServerDir({ home = HOME, demo = DEMO, root = GAME_ROOT } = {}) {
   const p = systemTomlPath(home);
   let text = null;
-  if (existsSync(p)) { try { text = readFileSync(p, "utf8"); } catch { return { world: null, wrote: false, problem: "system.toml cannot be read" }; } }
-  const now = text === null ? undefined : parseTopString(text, "world");
-  if (typeof now === "string" && holdsGame(now, home)) return { world: now, wrote: false, problem: null };
-  if (demo) return { world: now ?? null, wrote: false, problem: null };
-  if (SANDBOX) { try { assertSandbox({ home }); } catch { return { world: now ?? null, wrote: false, problem: null }; } }
-  else if (process.env.VITEST) return { world: now ?? null, wrote: false, problem: null };
-  if (!holdsGame(root, home)) return { world: now ?? null, wrote: false, problem: `${root} holds no server/server.mjs: world not written` };
-  if (/["\\\n]/.test(root)) return { world: now ?? null, wrote: false, problem: "the game's folder cannot be written in system.toml" };
-  const problem = writeToml(p, text === null ? HEAD + `world = "${root}"\n` : withTop(text, "world", root));
-  return problem ? { world: now ?? null, wrote: false, problem } : { world: root, wrote: true, problem: null };
+  if (existsSync(p)) { try { text = readFileSync(p, "utf8"); } catch { return { dir: null, wrote: false, problem: "system.toml cannot be read" }; } }
+  const now = text === null ? undefined : parseTopString(text, "server_dir");
+  if (typeof now === "string" && holdsGame(now, home)) return { dir: now, wrote: false, problem: null };
+  if (demo) return { dir: now ?? null, wrote: false, problem: null };
+  if (SANDBOX) { try { assertSandbox({ home }); } catch { return { dir: now ?? null, wrote: false, problem: null }; } }
+  else if (process.env.VITEST) return { dir: now ?? null, wrote: false, problem: null };
+  if (!holdsGame(root, home)) return { dir: now ?? null, wrote: false, problem: `${root} holds no server/server.mjs: server_dir not written` };
+  if (/["\\\n]/.test(root)) return { dir: now ?? null, wrote: false, problem: "the server's folder cannot be written in system.toml" };
+  const problem = writeToml(p, text === null ? HEAD + `server_dir = "${root}"\n` : withTop(text, "server_dir", root));
+  return problem ? { dir: now ?? null, wrote: false, problem } : { dir: root, wrote: true, problem: null };
 }

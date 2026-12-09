@@ -11,7 +11,7 @@ description: Package an agent once; anyone installs it, with a yes. Agent Charts
 
 <section class="alta-hero" aria-labelledby="hero-title">
 <div class="alta-hero-text">
-<p class="alta-eyebrow"><b>CLI</b> alta 0.2 · write a chart, publish it, plug in a runtime</p>
+<p class="alta-eyebrow"><b>CLI</b> alta 0.3 · write a chart, publish it, plug in a runtime</p>
 <h1 id="hero-title">Build for Alta OS, <em>from your terminal</em>.</h1>
 <p class="alta-hero-lead">Package an agent once; anyone installs it, with a yes. An Agent Chart is one folder that says what an agent needs. <code>alta</code> creates it, checks it with the same rules as the engine, and installs it on a machine, one agreed step at a time.</p>
 <div class="alta-cmd alta-hero-cmd"><code><span class="alta-cmd-prompt" aria-hidden="true">$ </span>alta chart new morning-brief --kind agent</code><CopyButton text="alta chart new morning-brief --kind agent" /></div>

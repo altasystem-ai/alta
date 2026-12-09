@@ -37,7 +37,7 @@
 //                only), Node checks the SHA-256, /usr/bin/ditto unpacks it there, and the one program it holds is
 //                copied to ~/.local/bin/rmapi (mode 755). A file that does not match is never unpacked. No Homebrew,
 //                no Mac password; curl sets no quarantine. The binary carries the Go linker's own ad hoc signature.
-// A cask exists on macOS only: on another system (a hosted world runs Linux) the plan answers 409 before the card.
+// A cask exists on macOS only: on another system (a hosted machine runs Linux) the plan answers 409 before the card.
 // Linux for the formulas is not tried yet (Homebrew on Linux).
 //
 // The run streams Homebrew's own step lines (`==> …`) into the run's log and turns them into a rough percentage.

@@ -6,7 +6,7 @@
 // (its action reads the choice), and every proof turns green: the quest is done again, without a second reward, the
 // name untouched. In English and in French; then Claude → local → Claude (each change binds the new mind into
 // OpenClaw, its proof names the mind, and the part mind names it in its inputs, so the bind and the part mind are to
-// do again, then done; the fake OpenClaw's model and the part's marker follow); then on a hosted world (no Terminal). The choice is the need `mind` of alta-os, kept in its release. In the quest panel, the done choice opens again from its Change button, to pick another. Screenshots: test-results/ (and $ALTA_E2E_SHOTS).
+// do again, then done; the fake OpenClaw's model and the part's marker follow); then on a hosted machine (no Terminal). The choice is the need `mind` of alta-os, kept in its release. In the quest panel, the done choice opens again from its Change button, to pick another. Screenshots: test-results/ (and $ALTA_E2E_SHOTS).
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Locator, Page } from "@playwright/test";
@@ -258,7 +258,7 @@ test("Claude → local → Claude: each change binds the new mind, OpenClaw's mo
 
 test("hosted: Configure → Mind → Claude subscription, signed in in the page, the proof green", async ({ page, request }) => {
   test.setTimeout(120_000);
-  // A hosted world after its prologue: the local model, the Daemon named.
+  // A hosted machine after its prologue: the local model, the Daemon named.
   blankMachine();
   const steps = join(HOME, ".local/state/alta/steps");
   mkdirSync(steps, { recursive: true });
@@ -291,7 +291,7 @@ test("hosted: Configure → Mind → Claude subscription, signed in in the page,
       await pasteCode(page, s);
     },
   });
-  // Signed in. (Connecting OpenClaw to it runs on the hosted world's own server: this test server is a Mac shown as
+  // Signed in. (Connecting OpenClaw to it runs on the hosted machine's own server: this test server is a Mac shown as
   // hosted, so that step says it cannot be done here.)
   await expect(railStep(page, "part-bind-need-mind").locator('[data-part="locked-reason"]')).toBeVisible({ timeout: 20_000 });
   await expect.poll(() => stepState(page, "signin-need-claude"), { timeout: 15_000 }).toBe("done");

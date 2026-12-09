@@ -38,7 +38,7 @@ A file is checked by the version it declares. If a quest pack says `alta.quests/
 
 ## Closed lists grow with the standard
 
-Step kinds, check types, executors and input kinds are closed lists. They grow in a new version of the standard, never from a file: a pack cannot add an executor or a check type of its own. When you need one that does not exist, the standard is what changes, documented and validated for everyone.
+Step kinds, check types, executors and input kinds are closed lists. They grow in code, never from a file: the protocol's in a new version of its standard, the game's own (the step kind `mission`, the check types `entity`, `world`, `mission`, `seen` and `item`) registered by the game in its code. A pack cannot add an executor, a check type or a step kind of its own. When you need one that does not exist, the standard is what changes, documented and validated for everyone.
 
 ## What it means for you
 

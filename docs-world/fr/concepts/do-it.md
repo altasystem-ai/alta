@@ -50,5 +50,5 @@ Un jeton, une clé ou un code à usage unique est tapé par le joueur dans la ca
 <NextSteps :items="[
   { title: 'Faire une étape qui le fait', text: 'Un exécuteur, une vérification et le oui du joueur.', link: '/fr/guides/quests/do-it-step', kind: 'guide' },
   { title: 'Exécuteurs', text: 'La liste fermée de ce qu’une étape peut lancer.', link: 'https://docs.altasystem.ai/fr/reference/standards/executors', kind: 'reference' },
-  { title: 'Types de vérification', text: 'Tout ce qu’une étape peut prouver.', link: 'https://docs.altasystem.ai/fr/reference/standards/checks', kind: 'reference' },
+  { title: 'Types de vérification', text: 'Ce que le protocole prouve sur la machine ; le jeu ajoute les siens.', link: 'https://docs.altasystem.ai/fr/reference/standards/checks', kind: 'reference' },
 ]" />

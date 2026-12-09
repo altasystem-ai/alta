@@ -27,7 +27,7 @@ Puis demande, par exemple : *« Fais un pack de quêtes dans my-pack avec une qu
 
 ## Comment ça marche
 
-`alta mcp --author --root <dossier>` sert des outils sur stdio à l'agent qui l'a lancé : lister les genres, lire un guide et un exemple, créer un squelette valide (`scaffold`), lire et écrire des fichiers (`read`, `write`), les vérifier comme `alta lint` (`check`), et `pack` en essai à blanc. Pour les étapes qui font quelque chose, il a aussi `executors`, `checks` et `step`, qui vérifie des étapes seules. Chaque fichier que l'agent lit ou écrit doit être dans `<dossier>` : il ne peut rien toucher d'autre, ne lance rien sur ta machine et n'envoie rien nulle part.
+`alta mcp --author --root <dossier>` sert des outils sur stdio à l'agent qui l'a lancé : lister les genres (`world_genres`), lire un guide et un exemple, créer un squelette valide (`world_scaffold`, ou `scaffold` pour un chart), lire et écrire des fichiers (`read`, `write`), les vérifier comme `alta lint` (`check`), et `pack` en essai à blanc. Pour les étapes qui font quelque chose, il a aussi `executors`, `checks` et `step`, qui vérifie des étapes seules. Chaque fichier que l'agent lit ou écrit doit être dans `<dossier>` : il ne peut rien toucher d'autre, ne lance rien sur ta machine et n'envoie rien nulle part.
 
 ## Variantes
 

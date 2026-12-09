@@ -137,9 +137,9 @@ interface Provider {
   /** The repairs of that proof, from the closed list of repair kinds. */
   repairs: readonly { id: string; kind: string; args: Record<string, string> }[];
   resources?: Resources;
-  /** Can it be bound in a hosted world? Default yes. */
+  /** Can it be bound on a hosted machine? Default yes. */
   hosted?: boolean;
-  /** Only in a hosted world (the VM's own browser). */
+  /** Only on a hosted machine (the VM's own browser). */
   hostedOnly?: boolean;
   /** The systems it runs on (absent: any). */
   os?: readonly string[];
@@ -317,12 +317,12 @@ opt-in provider (`owner-chrome`) is one only when the owner enabled it or the ne
 function candidates(n: Pick<NeedOf, "kind" | "accept" | "model" | "features">, enabled: readonly string[] = []): Provider[]
 ```
 
-### `World` <Badge type="info" text="interface" />
+### `Setup` <Badge type="info" text="interface" />
 
-What the owner has: their default per kind (onboarding answers), the providers already connected, the preset.
+The owner's setup on this machine: their default per kind (onboarding answers), the providers already connected, the preset.
 
 ```ts
-interface World {
+interface Setup {
   /** Their default provider per kind ("my install"). */
   owner?: Partial<Record<NeedKind, string>>;
   /** Providers already connected on this machine (their sign-in holds). */
@@ -406,12 +406,12 @@ Binds every need of a chart (pure). The first rule that applies:
 a candidate: bound, no question; 4b. the need's `default` is a candidate (the machine can carry it) and none of the
 rules before applies: bound, no question (RFC 0005 §1); 5. another candidate already connected: proposed, preselected, one question;
 6. nothing connected: a choice, recommended first by `prefer` then by the engine, then the connection.
-The owner's own pick (`world.picked`) comes before 3 when it is a candidate. An optional need never asks for a
+The owner's own pick (`setup.picked`) comes before 3 when it is a candidate. An optional need never asks for a
 connection of its own: rules 3 to 6 keep only its candidates already connected (or that need none) and those another
 need of the chart goes with (bound, or to connect); with none, it is left out (`skip`, "not connected yet").
 
 ```ts
-function bind(chart: { needs?: unknown }, world: World = {}, machine?: Host): Record<string, Binding>
+function bind(chart: { needs?: unknown }, setup: Setup = {}, machine?: Host): Record<string, Binding>
 ```
 
 ### `bindingValues` <Badge type="info" text="function" />

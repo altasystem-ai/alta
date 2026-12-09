@@ -35,7 +35,7 @@ Un chart qui n'est pas sur ta machine vient d'un **dépôt** : un endroit qui pu
 |---|---|
 | Installer un chart publié par quelqu'un d'autre | [Trouver et installer un chart](/fr/marketplace/find-and-install) |
 | Utiliser un autre dépôt que ceux que tu as | [Ajouter un dépôt](/fr/marketplace/add-a-repository) |
-| Partager ton chart avec tout le monde | [Publier un chart](/fr/marketplace/publish), puis [Comment les charts sont relus](/fr/marketplace/review) |
+| Partager ton chart avec tous | [Publier un chart](/fr/marketplace/publish), puis [Comment les charts sont relus](/fr/marketplace/review) |
 | Héberger une liste de charts pour ton équipe ou ta communauté | [Tenir un dépôt de charts](/fr/marketplace/run-a-repository) |
 | Savoir ce que promet un badge | [Badges](/fr/marketplace/badges) |
 | Dire à un dépôt qu'un chart est faux ou dangereux | [Signaler un chart](/fr/marketplace/report) |

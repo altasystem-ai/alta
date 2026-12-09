@@ -1,11 +1,11 @@
-// /api/host (hosted worlds, alta.control/0.1): what the page may know of its VM's lease, and the game's funnel events.
-//   GET  /api/host          { mode, tier?, endsAt?, energy? }: the end of a free world and the LLM energy (0..1),
-//                           read from the host's world agent on 127.0.0.1; never a key or a secret
+// /api/host (hosted machines, alta.control/0.1): what the page may know of its VM's lease, and the game's funnel events.
+//   GET  /api/host          { mode, tier?, endsAt?, energy? }: the end of a free machine and the LLM energy (0..1),
+//                           read from the host's agent on 127.0.0.1; never a key or a secret
 //   POST /api/host/events   { type: quest | first-reply | heard | paywall, value?, detail? }: relayed to the agent,
 //                           which adds the VM's secret; closed list, no content. In local mode: accepted, nothing sent.
-//   GET  /api/host/plans    the paid plans a free world can become (sizes, prices, what each runs), from the control plane
+//   GET  /api/host/plans    the paid plans a free machine can become (sizes, prices, what each runs), from the control plane
 //   POST /api/host/checkout { plan }: the payment page's address (the provider's page; the card never reaches the
-//                           game). The page goes there, and comes back to the world once paid.
+//                           game). The page goes there, and comes back to the machine once paid.
 //   GET  /api/host/browser  { ui }: where the agent's own browser is shown live (same origin, the VM's front), or null
 //   POST /api/host/browser/open { url }: opens an https page in that browser (a new tab, in front), so the player
 //                           signs in there themselves. Nothing they type passes through the game or its server.
@@ -29,7 +29,7 @@ export function pageUrl(s) {
   return u.href;
 }
 
-/** Sends an event to the world agent; never throws, never in local mode. Also used by the server itself (ask). */
+/** Sends an event to the host agent; never throws, never in local mode. Also used by the server itself (ask). */
 export async function hostEvent(type, value, detail) {
   const url = process.env.ALTA_EVENTS_URL;
   if (!HOSTED || !local(url) || !TYPES.has(type)) return false;
@@ -74,7 +74,7 @@ export default [
   {
     method: "POST", path: "/api/host/checkout", handler: async (req, res) => {
       const url = agent("/checkout");
-      if (!url) return send(res, 409, { error: "payments are for hosted worlds" });
+      if (!url) return send(res, 409, { error: "payments are for hosted machines" });
       const b = await readBody(req, 512);
       if (!PLAN.test(b?.plan ?? "")) return send(res, 400, { error: "choose a plan" });
       try {
@@ -90,7 +90,7 @@ export default [
   },
   {
     method: "POST", path: "/api/host/browser/open", handler: async (req, res) => {
-      if (!browserUi()) return send(res, 409, { error: "this world has no browser" });
+      if (!browserUi()) return send(res, 409, { error: "this machine has no browser" });
       const b = await readBody(req, 4096);
       const url = pageUrl(b?.url);
       if (!url) return send(res, 400, { error: "an https address" });

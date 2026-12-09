@@ -8,7 +8,7 @@ outline: [2,3]
 
 <p class="generated-note">Generated from the exports of <a href="https://github.com/altasystem-ai/alta/blob/main/core/runtimes/select.ts"><code>core/runtimes/select.ts</code></a> · <code>npm run docs:gen</code></p>
 
-Which runtime a chart is installed on (alta-runtime §5.1): the candidates of the registry the chart accepts, that run on this machine, in the version range it requires and that its required capabilities do not block; the world's own runtime first (one runtime per world), else the chart's preference, else the registry's order. Pure.
+Which runtime a chart is installed on (alta-runtime §5.1): the candidates of the registry the chart accepts, that run on this machine, in the version range it requires and that its required capabilities do not block; the machine's own runtime first (one runtime per machine), else the chart's preference, else the registry's order. Pure.
 
 **Standards that cite this file**: [alta.runtime/0.1: the runtime and its adapter](/reference/advanced/specs/alta-runtime-0.1)
 
@@ -28,11 +28,11 @@ interface RuntimeNeed { accept?: string[]; prefer?: string[]; why?: Text2; reuse
 const RUNTIME_NEED_KEYS = ["$comment", "accept", "prefer", "why", "reuse"] as const
 ```
 
-### `RuntimeWorld` <Badge type="info" text="interface" />
+### `RuntimeSetup` <Badge type="info" text="interface" />
 
 ```ts
-interface RuntimeWorld {
-  /** The runtime already installed in this world (`owner.runtime`). */
+interface RuntimeSetup {
+  /** The runtime already installed on this machine (`owner.runtime`). */
   runtime?: string;
   /** The version of each runtime installed, as `detect` read it. */
   versions?: Record<string, string>;
@@ -66,5 +66,5 @@ function runtimeRanges(chart: unknown): Record<string, string>
 ### `bindRuntime` <Badge type="info" text="function" />
 
 ```ts
-function bindRuntime(chart: unknown, world: RuntimeWorld = {}, host?: Host, registry: readonly RuntimeManifest[] = RUNTIMES, bindings?: Record<string, string | undefined>): BindRuntime
+function bindRuntime(chart: unknown, setup: RuntimeSetup = {}, host?: Host, registry: readonly RuntimeManifest[] = RUNTIMES, bindings?: Record<string, string | undefined>): BindRuntime
 ```

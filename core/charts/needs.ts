@@ -77,9 +77,9 @@ export interface Provider {
   /** The repairs of that proof, from the closed list of repair kinds. */
   repairs: readonly { id: string; kind: string; args: Record<string, string> }[];
   resources?: Resources;
-  /** Can it be bound in a hosted world? Default yes. */
+  /** Can it be bound on a hosted machine? Default yes. */
   hosted?: boolean;
-  /** Only in a hosted world (the VM's own browser). */
+  /** Only on a hosted machine (the VM's own browser). */
   hostedOnly?: boolean;
   /** The systems it runs on (absent: any). */
   os?: readonly string[];
@@ -319,8 +319,8 @@ export function candidates(n: Pick<NeedOf, "kind" | "accept" | "model" | "featur
 
 // ---------------------------------------------------------------- bind
 
-/** What the owner has: their default per kind (onboarding answers), the providers already connected, the preset. */
-export interface World {
+/** The owner's setup on this machine: their default per kind (onboarding answers), the providers already connected, the preset. */
+export interface Setup {
   /** Their default provider per kind ("my install"). */
   owner?: Partial<Record<NeedKind, string>>;
   /** Providers already connected on this machine (their sign-in holds). */
@@ -443,24 +443,24 @@ export function hostCarries(p: Provider, host: Host): boolean {
  * a candidate: bound, no question; 4b. the need's `default` is a candidate (the machine can carry it) and none of the
  * rules before applies: bound, no question (RFC 0005 §1); 5. another candidate already connected: proposed, preselected, one question;
  * 6. nothing connected: a choice, recommended first by `prefer` then by the engine, then the connection.
- * The owner's own pick (`world.picked`) comes before 3 when it is a candidate. An optional need never asks for a
+ * The owner's own pick (`setup.picked`) comes before 3 when it is a candidate. An optional need never asks for a
  * connection of its own: rules 3 to 6 keep only its candidates already connected (or that need none) and those another
  * need of the chart goes with (bound, or to connect); with none, it is left out (`skip`, "not connected yet").
  */
-export function bind(chart: { needs?: unknown }, world: World = {}, machine?: Host): Record<string, Binding> {
+export function bind(chart: { needs?: unknown }, setup: Setup = {}, machine?: Host): Record<string, Binding> {
   const out: Record<string, Binding> = {};
-  const connected = new Set([...(world.connected ?? []), ...Object.values(world.owner ?? {}).filter((x): x is string => !!x)]);
+  const connected = new Set([...(setup.connected ?? []), ...Object.values(setup.owner ?? {}).filter((x): x is string => !!x)]);
   const ready = (p: Provider) => connected.has(p.id) || !p.signins.length;
-  const enabled = [...(world.enabled ?? []), ...Object.values(world.owner ?? {}).filter((x): x is string => !!x)];
+  const enabled = [...(setup.enabled ?? []), ...Object.values(setup.owner ?? {}).filter((x): x is string => !!x)];
   // The needs that are not optional first: an optional need may join a provider one of them goes with.
   const all = Object.values(needsOf(chart));
   for (const n of [...all.filter(x => !x.optional), ...all.filter(x => x.optional)]) {
-    const fit = fitting(n, machine, !!world.localOnly, enabled);
+    const fit = fitting(n, machine, !!setup.localOnly, enabled);
     const ids = fit.map(p => p.id);
     const base = { need: n.id, kind: n.kind, candidates: ids, optional: n.optional, ...(n.kind === "browser" ? { sites: sitesOf(n) } : {}) };
     const decided = (p: Provider, rule: Binding["rule"]): Binding => ({ ...base, provider: p.id, status: ready(p) ? "bound" : "connect", rule });
-    if (!fit.length) { out[n.id] = { ...base, status: n.optional ? "skip" : "unmet", rule: 2, reason: unmetReason(n, machine, !!world.localOnly) }; continue; }
-    const pick = world.picked?.[n.id];
+    if (!fit.length) { out[n.id] = { ...base, status: n.optional ? "skip" : "unmet", rule: 2, reason: unmetReason(n, machine, !!setup.localOnly) }; continue; }
+    const pick = setup.picked?.[n.id];
     const picked = fit.find(p => p.id === pick);
     if (picked) { out[n.id] = decided(picked, 0); continue; }
     // An optional need never asks for a connection of its own: only a candidate already connected (or that needs
@@ -468,7 +468,7 @@ export function bind(chart: { needs?: unknown }, world: World = {}, machine?: Ho
     const joined = new Set(Object.values(out).filter(b => b.status === "bound" || b.status === "connect").map(b => b.provider));
     const cands = n.optional ? fit.filter(p => ready(p) || joined.has(p.id)) : fit;
     if (!cands.length) { out[n.id] = { ...base, status: "skip", rule: 2, reason: notConnectedReason(n) }; continue; }
-    const mine = world.owner?.[n.kind];
+    const mine = setup.owner?.[n.kind];
     // An opt-in provider is never bound without a question, unless it is the owner's own default.
     if (cands.length === 1 && cands[0].optIn && mine !== cands[0].id) { out[n.id] = { ...base, status: "choose", provider: cands[0].id, rule: 3 }; continue; }
     if (cands.length === 1) { out[n.id] = decided(cands[0], 3); continue; }

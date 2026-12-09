@@ -126,7 +126,8 @@ Une vérification ne renvoie jamais une valeur lue, jamais un secret, jamais le 
 
 ## Aller plus loin
 
-- [Types de vérification](https://docs.altasystem.ai/fr/reference/standards/checks) : chaque type, ses champs, qui y répond.
+- [Types de vérification](https://docs.altasystem.ai/fr/reference/standards/checks) : chaque type du protocole, ses champs, qui y répond.
+- [Les types de vérification du jeu](/fr/reference/standards/checks) : `entity`, `world`, `mission`, `seen` et `item`, enregistrés par le jeu.
 - [Quêtes et preuves](/fr/concepts/quests-and-proof) : pourquoi une quête finit sur une preuve.
 - [Faire une étape qui le fait](/fr/guides/quests/do-it-step) : une vérification après une action.
 

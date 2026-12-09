@@ -276,7 +276,7 @@ describe("the server: link and code from the player's browser", () => {
   });
 });
 
-describe("a hosted world", () => {
+describe("a hosted machine", () => {
   it("offers the link in the page only (no Terminal), and takes a code only over HTTPS", async () => {
     // In-process, in the sandbox too: the programs are the fakes (a `claude` is there), never the ones of this machine.
     for (const [k, v] of Object.entries(sandboxEnv())) vi.stubEnv(k, v);

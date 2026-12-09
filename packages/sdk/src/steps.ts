@@ -52,7 +52,7 @@ export function executorParams(id: string): ParamInfo[] | undefined {
 
 /** What each executor does on the owner's machine, in one sentence (English; the docs show it as is). */
 export const EXECUTOR_GUIDE: Readonly<Record<string, string>> = {
-  "agent.message": "Sends a message to one of the owner's agents (used by missions and the guide).",
+  "agent.message": "Sends a prepared message to one of the owner's agents, through the bound runtime.",
   "workflow.install": "Installs a workflow of the module index (`alta-step modules apply --with <id>`).",
   "automation.enable": "Turns an automation on, through the runtime; undone by turning it off.",
   "automation.disable": "Turns an automation off, through the runtime; undone by turning it on.",

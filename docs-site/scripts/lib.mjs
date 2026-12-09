@@ -170,6 +170,9 @@ export function linkPaths(md, { prefix = "", root = ROOT, site = "docs" } = {}) 
  *  `README.md` -> the specifications' index (on the Alta OS docs). */
 export function relinkMd(md, { site = "docs" } = {}) {
   const page = (f, h) => {
+    // A heading that starts with a digit ("## 15. The install plan") has the anchor `#_15-…` on the site (VitePress
+    // prefixes it), `#15-…` on GitHub, where the standard is written.
+    h = h.replace(/^#(\d)/, "#_$1");
     if (f === "README") return site === "world" ? `${DOCS_URL}/reference/advanced/specs/${h}` : `./${h}`;
     if (!SPEC(f)) return `${REPO}/blob/main/docs/standards/${f}.md${h}`;
     const href = specHref(f, site, h);

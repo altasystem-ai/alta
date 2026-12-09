@@ -50,7 +50,7 @@ Une scène dure 120 secondes au plus. « Passer » montre toujours son résumé,
 
 ## Règles et erreurs
 
-Chaque règle que `alta lint` applique aux cinématiques, avec sa section sur la [page des erreurs](https://docs.altasystem.ai/fr/reference/errors#standard-cinematics).
+Chaque règle que `alta lint` applique aux cinématiques, avec sa section sur la [page des erreurs](/fr/reference/errors#standard-cinematics).
 
 <StandardRules standard="cinematics" />
 

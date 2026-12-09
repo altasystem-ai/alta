@@ -31,7 +31,7 @@
 // secrets`, the plan not spent). In memory only: the run reads each once as a Buffer, `ctx.secret(argument)`, and
 // gives it to its program on standard input; never in the plan, its fingerprint, the run record, the journal or a
 // response. The run's log, result and error are scrubbed (the value becomes •••), and every Buffer is zeroed when the
-// run ends. In a hosted world, only when the world's public origin is HTTPS (`env.https`).
+// run ends. On a hosted machine, only when the machine's public origin is HTTPS (`env.https`).
 //
 // Recordings (executors with `capture: "audio"`): attach(planId, capture) joins what the page recorded (a checked WAV
 // file, server/lib/audio.mjs) to a plan before its agreement. The run gets it as `ctx.capture` ({ file, bytes,
@@ -73,7 +73,7 @@ const { pick } = await import(pathToFileURL(join(CORE, "platform", "platform.ts"
 const { executorPhases } = await import(pathToFileURL(join(CORE, "runs", "executors.ts")).href);
 const { phasePercent } = await import(pathToFileURL(join(CORE, "runs", "card.ts")).href);
 
-/** The id of the runtime the world is bound to, or undefined (read late: server/runtimes imports the run engine's neighbours). */
+/** The id of the runtime the machine is bound to, or undefined (read late: server/runtimes imports the run engine's neighbours). */
 async function boundRuntimeId() {
   try { return (await import("../runtimes/index.mjs")).boundRuntime() ?? undefined; } catch { return undefined; }
 }
@@ -404,7 +404,7 @@ export function createEngine(env) {
 
   /**
    * What the player types while a run goes (an executor whose row says `asks: "code"`): the code a sign-in page
-   * showed. A secret (AGENTS.md §2): one line of text, 4096 bytes at most, over HTTPS in a hosted world; held as a
+   * showed. A secret (AGENTS.md §2): one line of text, 4096 bytes at most, over HTTPS on a hosted machine; held as a
    * Buffer, scrubbed from everything the run shows, handed once to the run, zeroed when the run ends. Never in the
    * journal, the log or a response. The text is dropped from the request body as soon as its Buffer exists.
    */

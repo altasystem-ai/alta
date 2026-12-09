@@ -11,7 +11,7 @@ Every tool the author server offers, as it lists them to an agent (`tools/list`)
 
 Set it up: [Setup](/reference/mcp/setup).
 
-The server also serves World's tools (`world_genres`, `world_scaffold`): they are on [their own page](/world/reference/mcp/tools).
+The server also serves the tools of the app `alta.world` (`world_genres`, `world_scaffold`): they are on [their own page](/world/reference/mcp/tools).
 
 ## At a glance
 
@@ -31,7 +31,7 @@ The server also serves World's tools (`world_genres`, `world_scaffold`): they ar
 
 ## `schema` {#schema}
 
-**JSON Schema of a content file.** Returns the JSON Schema (draft 2020-12) of a content file, by name (alta.chart, alta.catalog, alta.license, alta.index, alta.flow…, and the formats of an app, World's included). Without a name, lists them. The schema gives the shape; check gives the full rules.
+**JSON Schema of a content file.** Returns the JSON Schema (draft 2020-12) of a content file, by name (alta.chart, alta.catalog, alta.license, alta.index, alta.flow…, and the formats of an app, those of alta.world included). Without a name, lists them. The schema gives the shape; check gives the full rules.
 
 | Name | Type | Required | Description |
 |---|---|---|---|
@@ -147,7 +147,7 @@ error: steps[0].inputs[0]: input token is not used by run.args [step.input-ref]
 
 ## `scaffold` {#scaffold}
 
-**New chart from a skeleton.** Writes the skeleton of a chart (alta.chart/0.1: what it asks, its parts, its proofs, its repairs) into a folder of the root (default: a folder named after the id), valid as written, then checks it. kind: agent, team, module, skill, content. Edit the texts afterwards (read, write) and check again. World's content is world_scaffold.
+**New chart from a skeleton.** Writes the skeleton of a chart (alta.chart/0.1: what it asks, its parts, its proofs, its repairs) into a folder of the root (default: a folder named after the id), valid as written, then checks it. kind: agent, team, module, skill, content. Edit the texts afterwards (read, write) and check again. The content of the app alta.world is world_scaffold.
 
 | Name | Type | Required | Description |
 |---|---|---|---|

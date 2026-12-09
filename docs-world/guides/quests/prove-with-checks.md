@@ -126,7 +126,8 @@ A check never returns a value it read, never a secret, and never a file's conten
 
 ## Go further
 
-- [Check types](https://docs.altasystem.ai/reference/standards/checks): every type, its fields, who answers it.
+- [Check types](https://docs.altasystem.ai/reference/standards/checks): every type of the protocol, its fields, who answers it.
+- [The game's check types](/reference/standards/checks): `entity`, `world`, `mission`, `seen` and `item`, registered by the game.
 - [Quests and proof](/concepts/quests-and-proof): why a quest ends on a proof.
 - [Make a step that does it](/guides/quests/do-it-step): a check after an action.
 

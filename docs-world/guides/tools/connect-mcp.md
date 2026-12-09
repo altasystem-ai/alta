@@ -66,9 +66,9 @@ The agent works in a loop: it looks up what it can make, reads the guide, create
 
 | Tool | What it does |
 |---|---|
-| `genres`, `docs`, `schema` | what can be made, the guides and standards, the schema of a file |
+| `world_genres`, `docs`, `schema` | what can be made, the guides and standards, the schema of a file |
 | `executors`, `checks`, `step` | what a step can run and prove; check steps on their own |
-| `scaffold` | creates content from a skeleton, already checked |
+| `world_scaffold` | creates the game's content from a skeleton, already checked (`scaffold`: a chart) |
 | `list`, `read`, `write` | the files of the folder |
 | `check` | checks a file or a folder, as `alta lint` |
 | `pack` | the digest of a folder, without writing anything |
@@ -76,10 +76,10 @@ The agent works in a loop: it looks up what it can make, reads the guide, create
 <template #code>
 
 ```text [What the agent calls]
-scaffold { "genre": "quest-pack", "id": "my-pack", "dir": "my-pack" }
-read     { "path": "my-pack/quests.json" }
-write    { "path": "my-pack/quests.json", "content": "…", "overwrite": true }
-check    { "path": "my-pack" }
+world_scaffold { "genre": "quest-pack", "id": "my-pack", "dir": "my-pack" }
+read           { "path": "my-pack/quests.json" }
+write          { "path": "my-pack/quests.json", "content": "…", "overwrite": true }
+check          { "path": "my-pack" }
 ```
 
 </template>

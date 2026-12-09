@@ -8,7 +8,7 @@ type: "reference"
 <p class="generated-note">Generated from <a href="https://github.com/altasystem-ai/alta/blob/main/docs/standards/alta-control-0.1.md"><code>docs/standards/alta-control-0.1.md</code></a> · <code>npm run docs:gen</code></p>
 
 Code: [`server/lib/mode.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/lib/mode.mjs) (signed header, origin), [`server/routes/host.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/routes/host.mjs) (the host routes). Tests:
-[`tests/runs.test.ts`](https://github.com/altasystem-ai/alta/blob/main/tests/runs.test.ts). The control plane that runs Alta's own hosted worlds is not part of this repository; this page
+[`tests/runs.test.ts`](https://github.com/altasystem-ai/alta/blob/main/tests/runs.test.ts). The control plane that runs Alta's own hosted machines is not part of this repository; this page
 says only what any host must provide for the open server to run in hosted mode.
 
 Status: **alpha**. This format can still change before its 1.0; a change follows the versioning rules of the project and is announced in the changelog.
@@ -21,8 +21,8 @@ last two variables below:
 | Variable | What |
 |---|---|
 | `ALTA_BIND` | the private address it listens on (default `0.0.0.0`); only the host's gateway should reach it |
-| `ALTA_HOST_SECRET` | a secret of this world, at least 32 characters, shared with the gateway only |
-| `ALTA_PUBLIC_ORIGIN` | the public `https` origin of the world; `Origin` and `Host` of every request must match it |
+| `ALTA_HOST_SECRET` | a secret of this machine, at least 32 characters, shared with the gateway only |
+| `ALTA_PUBLIC_ORIGIN` | the public `https` origin of the machine; `Origin` and `Host` of every request must match it |
 
 The full rules of both modes are in [hosted-mode](hosted-mode).
 
@@ -35,9 +35,9 @@ The host's gateway signs every request it forwards:
 valid ±60 s. `sign()` in [`server/lib/mode.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/lib/mode.mjs) is the reference implementation; `signedOk()` is the check. No token
 reaches the browser in hosted mode.
 
-## The world agent (optional)
+## The host agent (optional)
 
-A host may run an agent next to the server, on `127.0.0.1`, to tell the page about the world's lease. The server
+A host may run an agent next to the server, on `127.0.0.1`, to tell the page about the machine's lease. The server
 reaches it only through two variables, and only when each is an `http://127.0.0.1:<port>/<word>` address:
 
 | Variable | Used by | What the agent answers |
@@ -48,5 +48,5 @@ reaches it only through two variables, and only when each is an `http://127.0.0.
 Without an agent the routes answer as in local mode: `{ mode: "hosted" }`, no plans, no checkout. The agent adds its
 own credentials toward the host; the server never holds them.
 
-`ALTA_TIER`, `ALTA_AXIS`, `ALTA_ARM` and `ALTA_ITEM` may be set by the host to describe the world
+`ALTA_TIER`, `ALTA_AXIS`, `ALTA_ARM` and `ALTA_ITEM` may be set by the host to describe the machine
 (`describeHost()`, see [hosted-mode](hosted-mode)).

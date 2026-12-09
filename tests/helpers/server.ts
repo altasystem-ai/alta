@@ -31,7 +31,7 @@ export function calls(home: string): { bin: string; argv: string[]; stdinBytes?:
 export interface Running { port: number; home: string; base: string; proc: ChildProcess; out: () => string; stop(): void }
 
 /** The line the server prints once it listens, with the port it really got (`--port 0`: the system picks a free one). */
-const LISTENING = /World server on 127\.0\.0\.1:(\d+)/;
+const LISTENING = /Alta server on 127\.0\.0\.1:(\d+)/;
 
 /**
  * Starts a game server on a port the system picks (`--port 0`, never a port drawn at random that another test file

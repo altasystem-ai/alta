@@ -140,8 +140,8 @@ Three more types are written by the game or by the player's tools, rarely by han
 ## Go further
 
 - [Quests](/reference/standards/quests): `type`, `reset` and `repeat`, field by field.
-- [Closed lists](https://docs.altasystem.ai/reference/standards/closed-lists#quest-types): every quest type.
-- [Errors](https://docs.altasystem.ai/reference/errors#standard-quests): every rule of quests.
+- [Check types of the game](/reference/standards/checks#quest-types): every quest type.
+- [Errors](/reference/errors#standard-quests): every rule of quests.
 
 <NextSteps :items="[
   { title: 'Package a quest pack', text: 'Ship a branch of your own.', link: '/guides/quest-pack', kind: 'guide' },

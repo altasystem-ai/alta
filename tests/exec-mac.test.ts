@@ -78,7 +78,7 @@ describe("pkg.install", () => {
     expect(since(n)).toEqual([]);
   });
 
-  it("a cask in a hosted world (Linux): 409 before the card; a formula there gets its card", async () => {
+  it("a cask on a hosted machine (Linux): 409 before the card; a formula there gets its card", async () => {
     const hosted = { os: "linux", arch: "x64", mode: "hosted", has: [] };
     const n = calls(home).length;
     await expect(engine({ install: true }, hosted).plan("pkg.install", { pkg: "claude" })).rejects.toMatchObject({ status: 409, body: { error: "unsupported", reason: "os" } });
@@ -209,7 +209,7 @@ describe("mac.open-pane and app.open", () => {
     await expect(e.plan("app.open", { app: "Terminal" })).rejects.toMatchObject({ status: 400 });
   });
 
-  it("a hosted world: 409 before any probe, for both", async () => {
+  it("a hosted machine: 409 before any probe, for both", async () => {
     const hosted = { os: "macos", arch: "arm64", mode: "hosted", has: [] };
     await expect(engine({}, hosted).plan("mac.open-pane", { pane: "microphone" })).rejects.toMatchObject({ status: 409, body: { reason: "hosted" } });
     await expect(engine({}, hosted).plan("app.open", { app: "runtime" })).rejects.toMatchObject({ status: 409, body: { reason: "hosted" } });

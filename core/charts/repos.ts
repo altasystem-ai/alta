@@ -5,7 +5,7 @@ import { REPO_ID, urlProblem, type UrlRules } from "./index-format";
 
 export const REPOS_SCHEMA = "alta.repos/0.1";
 /** Names a remote repository may not take: the local folders `alta repo list` already shows. */
-export const RESERVED_REPO_NAMES = ["modules", "agents", "engine", "local", "world-charts"];
+export const RESERVED_REPO_NAMES = ["modules", "agents", "engine", "local"];
 const ISO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})$/;
 
 export interface RepoEntry { name: string; url: string; added: string; key?: { alg: "ed25519"; public: string }; unsigned?: true }

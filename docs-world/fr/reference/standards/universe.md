@@ -60,7 +60,7 @@ Le guide d'un univers suit le [standard de l'onboarding](/fr/reference/standards
 
 ## Règles et erreurs
 
-Chaque règle que `alta lint` applique à un univers, avec sa section sur la [page des erreurs](https://docs.altasystem.ai/fr/reference/errors#standard-universe). Les plus fréquentes : un mot à lui qui est aussi un mot du jeu (<ErrorRef id="universe.purity" />), et une adresse dans un texte (<ErrorRef id="universe.no-address" />).
+Chaque règle que `alta lint` applique à un univers, avec sa section sur la [page des erreurs](/fr/reference/errors#standard-universe). Les plus fréquentes : un mot à lui qui est aussi un mot du jeu (<ErrorRef id="universe.purity" />), et une adresse dans un texte (<ErrorRef id="universe.no-address" />).
 
 <StandardRules standard="universe" />
 

@@ -42,7 +42,7 @@ Les agents sont les cinq de la [liste des sortes d'étape du jeu](/fr/reference/
 
 ## Règles et erreurs
 
-Chaque règle que `alta lint` applique à une mission, avec sa section sur la [page des erreurs](https://docs.altasystem.ai/fr/reference/errors#standard-mission). Une étape mission est aussi vérifiée comme une étape : <ErrorRef id="step.mission-brief" />, <ErrorRef id="step.mission-kind" />.
+Chaque règle que `alta lint` applique à une mission, avec sa section sur la [page des erreurs](/fr/reference/errors#standard-mission). Une étape mission est aussi vérifiée comme une étape : <ErrorRef id="step.mission-brief" />, <ErrorRef id="step.mission-kind" />.
 
 <StandardRules standard="mission" />
 

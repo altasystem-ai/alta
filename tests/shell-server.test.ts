@@ -21,8 +21,8 @@ function forkServer(args: string[], env: Record<string, string>) {
   p.stdout!.on("data", c => { out += c; });
   p.stderr!.on("data", c => { out += c; });
   return new Promise<{ port: number; url: string; out: () => string; proc: ChildProcess }>((resolve, reject) => {
-    const t = setTimeout(() => reject(new Error(`no world-ready: ${out}`)), 10000);
-    p.on("message", (m: any) => { if (m?.type === "world-ready") { clearTimeout(t); resolve({ port: m.port, url: m.url, out: () => out, proc: p }); } });
+    const t = setTimeout(() => reject(new Error(`no server-ready: ${out}`)), 10000);
+    p.on("message", (m: any) => { if (m?.type === "server-ready") { clearTimeout(t); resolve({ port: m.port, url: m.url, out: () => out, proc: p }); } });
     p.on("exit", code => { clearTimeout(t); reject(new Error(`exited ${code}: ${out}`)); });
   });
 }
@@ -33,7 +33,7 @@ const base = (h: string, extra: Record<string, string> = {}) => ({
   ALTA_OPENCLAW: join(FAKES, "openclaw", "openclaw"), PATH: process.env.PATH ?? "", TMPDIR: process.env.TMPDIR ?? tmpdir(), ...extra,
 });
 
-// A test here may wait for the server to start (forkServer: up to 10 s for world-ready, a fresh node process that
+// A test here may wait for the server to start (forkServer: up to 10 s for server-ready, a fresh node process that
 // loads the whole server, slower on a busy CI runner) and then for its first probe (up to 5 s): the default 5 s test
 // timeout is smaller than those waits, so a slow start failed the test while the server was still on time.
 describe("the server started by the Mac app", { timeout: 20_000 }, () => {

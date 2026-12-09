@@ -120,7 +120,7 @@ Limites connues, dites simplement : seuls les cinq agents du jeu reçoivent des 
 
 - [Mission](/fr/reference/standards/mission) : chaque champ d'une étape de mission.
 - [Quêtes et preuves](/fr/concepts/quests-and-proof) : pourquoi la réponse, et pas le clic, prouve l'étape.
-- [Erreurs](https://docs.altasystem.ai/fr/reference/errors#standard-mission) : chaque règle de `alta lint` pour les missions.
+- [Erreurs](/fr/reference/errors#standard-mission) : chaque règle de `alta lint` pour les missions.
 
 <NextSteps :items="[
   { title: 'Un agent métier payant, de bout en bout', text: 'Un chart dont la première quête envoie un agent.', link: 'https://docs.altasystem.ai/fr/charts/guides/business-agent', kind: 'guide' },

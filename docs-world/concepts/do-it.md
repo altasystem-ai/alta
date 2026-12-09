@@ -50,5 +50,5 @@ A token, a key or a one-time code is typed by the player in the card, in a passw
 <NextSteps :items="[
   { title: 'Make a step that does it', text: 'An executor, a check and the player’s yes.', link: '/guides/quests/do-it-step', kind: 'guide' },
   { title: 'Executors', text: 'The closed list of what a step may run.', link: 'https://docs.altasystem.ai/reference/standards/executors', kind: 'reference' },
-  { title: 'Check types', text: 'Everything a step can prove.', link: 'https://docs.altasystem.ai/reference/standards/checks', kind: 'reference' },
+  { title: 'Check types', text: 'What the protocol proves on the machine; the game adds its own.', link: 'https://docs.altasystem.ai/reference/standards/checks', kind: 'reference' },
 ]" />

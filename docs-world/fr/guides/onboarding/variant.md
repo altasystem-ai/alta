@@ -144,7 +144,7 @@ Limites connues, dites simplement : le jeu ne choisit pas encore un guide selon 
 
 - [Onboarding](/fr/reference/standards/onboarding) : chaque temps et chaque champ.
 - [Quêtes et preuves](/fr/concepts/quests-and-proof) : pourquoi le guide joue de vraies quêtes.
-- [Erreurs](https://docs.altasystem.ai/fr/reference/errors#standard-onboarding) : chaque règle de `alta lint` pour un guide.
+- [Erreurs](/fr/reference/errors#standard-onboarding) : chaque règle de `alta lint` pour un guide.
 
 <NextSteps :items="[
   { title: 'Créer une cinématique', text: 'Une scène qu’une étape de ton guide peut jouer.', link: '/fr/guides/cinematics/scene', kind: 'guide' },

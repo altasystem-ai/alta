@@ -5,7 +5,7 @@
 // Passes only when the marker ~/.local/state/alta/fresh-start.json says done: written by `setup.fresh-start` after it
 // set an install aside (its backup folder then holds a manifest.json), or, on a machine with no previous install, the
 // clean-start note the first part of the install writes before anything else (`clean: true`, no backup: the base on a
-// Mac, `machine` in a hosted world; `alta-fresh-start mark`). It stays passed once the new install recreates
+// Mac, `machine` on a hosted machine; `alta-fresh-start mark`). It stays passed once the new install recreates
 // OpenClaw's home. Without it: fails when an install is active (an install LaunchAgent file: ai.altasystem.*,
 // ai.openclaw.*, com.gbrain.autopilot; OpenClaw state in its home (alta-runtime §2.3: ~/.openclaw, or
 // ~/.openclaw-<profile> with the server's runtime profile), anything but its `bin`;
@@ -60,7 +60,7 @@ export default async function fresh(_k, env, via = "") {
     return { status: "pass", detail: `the previous install was set aside${at ? ` (${at})` : ""}${via}` };
   }
   const signs = activeInstall(home);
-  // Clean, not noted yet (the base, or `machine` in a hosted world, notes it before it writes anything): never a pass,
+  // Clean, not noted yet (the base, or `machine` on a hosted machine, notes it before it writes anything): never a pass,
   // never a failure either, so the fresh start is not offered first to a new machine.
   if (!signs.length) return { status: "unverifiable", detail: `no previous install; this machine is not marked clean yet: the first part of the install marks it${via}` };
   return { status: "fail", detail: `a previous install is active: ${signs.slice(0, 4).join(", ")}${signs.length > 4 ? "…" : ""}${via}` };
