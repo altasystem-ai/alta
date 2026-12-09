@@ -28,7 +28,7 @@ const big: Host = { ...REF_HOSTS.local, machine: { memory: 32 * 2 ** 30, disk: 5
 
 describe("the provider table", () => {
   it("is closed, and every provider is of a known kind; remote ones bring their service, local ones none", () => {
-    expect(PROVIDERS.map(p => p.id)).toEqual(["claude", "codex", "local", "telegram", "world", "agent-chrome", "vm-chromium", "owner-chrome", "ollama", "openai", "voyage"]);
+    expect(PROVIDERS.map(p => p.id)).toEqual(["claude", "codex", "local", "telegram", "inbox", "agent-chrome", "vm-chromium", "owner-chrome", "ollama", "openai", "voyage"]);
     for (const p of PROVIDERS) {
       expect(NEED_KINDS).toContain(p.kind);
       expect(!!p.service, p.id).toBe(!p.local);
@@ -53,7 +53,7 @@ describe("the provider table", () => {
   });
   it("the engine's answers become the owner's default per kind", () => {
     expect(ownerFromAnswers({ default_model: "anthropic/claude-opus-4-1", channel: "telegram" })).toEqual({ mind: "claude", channel: "telegram" });
-    expect(ownerFromAnswers({ default_model: "local", channel: "none" })).toEqual({ mind: "local", channel: "world" });
+    expect(ownerFromAnswers({ default_model: "local", channel: "none" })).toEqual({ mind: "local", channel: "inbox" });
     expect(ownerFromAnswers(null)).toEqual({});
   });
 });
@@ -86,7 +86,7 @@ describe("bind: the first rule that applies", () => {
   });
   it("rule 1 and the player's own pick: the machine, the hosted world and 100% local narrow the candidates; a pick comes first", () => {
     expect(bind(chart({ mind: {} }), {}, small).mind.candidates).toEqual(["claude", "codex"]);
-    expect(bind(chart({ mind: {}, channel: {} }), { localOnly: true }, big)).toMatchObject({ mind: { provider: "local", rule: 3 }, channel: { provider: "world", rule: 3 } });
+    expect(bind(chart({ mind: {}, channel: {} }), { localOnly: true }, big)).toMatchObject({ mind: { provider: "local", rule: 3 }, channel: { provider: "inbox", rule: 3 } });
     expect(bind(chart({ mind: {} }), { owner: { mind: "claude" }, picked: { mind: "local" } }, big).mind).toMatchObject({ status: "bound", provider: "local", rule: 0 });
     // A pick that is not a candidate is ignored.
     expect(bind(chart({ mind: { accept: ["claude"] } }), { picked: { mind: "local" } }).mind).toMatchObject({ provider: "claude", rule: 3 });
@@ -479,10 +479,10 @@ describe("part { id, inputs }: a part applied with the needs its arguments name"
 
   it("refs and binding: the inputs name their needs, bound to the provider like any \"need:<id>\" argument", () => {
     expect(checkNeedRefs({ type: "part", id: "agents", inputs: { channel: "need:channel" } })).toEqual([{ field: "inputs.channel", need: "channel" }]);
-    expect(resolveCheckNeeds({ type: "part", id: "agents", inputs: { channel: "need:channel" } }, () => "world")).toEqual({ type: "part", id: "agents", inputs: { channel: "world" } });
+    expect(resolveCheckNeeds({ type: "part", id: "agents", inputs: { channel: "need:channel" } }, () => "inbox")).toEqual({ type: "part", id: "agents", inputs: { channel: "inbox" } });
     const c = chart({ channel: "need:channel" }, [{ type: "part", id: "agents", inputs: { channel: "need:channel" } }]);
     const step = (channel: string) => (chartToQuests(c, { bindings: bind(c, { picked: { channel } }, big) }).quests[0].steps as any[]).find(s => s.id === "part-agents").check;
-    expect(step("world")).toEqual({ type: "part", id: "agents", inputs: { channel: "world" } });
+    expect(step("inbox")).toEqual({ type: "part", id: "agents", inputs: { channel: "inbox" } });
     expect(step("telegram")).toEqual({ type: "part", id: "agents", inputs: { channel: "telegram" } });
   });
 
@@ -516,7 +516,7 @@ describe("part { id, inputs }: a part applied with the needs its arguments name"
   it("alta-os: the agents and mind parts name what they are applied with", () => {
     const os = JSON.parse(readFileSync(join(ROOT, "engine/chart.json"), "utf8")) as Chart;
     const agents = (channel: string) => (chartToQuests(os, { host: REF_HOSTS.local, world: { picked: { mind: "claude", channel } } }).quests[0].steps as any[]).find(s => s.id === "part-agents")?.check;
-    expect(agents("world")).toEqual({ type: "part", id: "agents", inputs: { channel: "world" } });
+    expect(agents("inbox")).toEqual({ type: "part", id: "agents", inputs: { channel: "inbox" } });
     expect(agents("telegram")).toEqual({ type: "part", id: "agents", inputs: { channel: "telegram" } });
   });
 });

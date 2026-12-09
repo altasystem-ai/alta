@@ -166,7 +166,7 @@ describe("the shared words of the library address nobody", () => {
     {},
     { localOnly: true },
     { owner: { mind: "claude", channel: "telegram", browser: "owner-chrome" }, enabled: ["owner-chrome"] },
-    { owner: { mind: "codex", channel: "world" }, connected: ["codex"] },
+    { owner: { mind: "codex", channel: "inbox" }, connected: ["codex"] },
     { owner: { mind: "local" } },
   ];
   const hosts: (Host | undefined)[] = [undefined, REF_HOSTS.local, REF_HOSTS["hosted-free"]];

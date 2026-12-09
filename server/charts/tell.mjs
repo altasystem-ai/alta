@@ -1,9 +1,9 @@
 // Telling (RFC 0004 §5h, D12): what the guard did, in words, for the owner. One record, the journal line
 // (server/charts/guard.mjs, `actions.jsonl`); the same facts everywhere:
 //
-//   the game's inbox      `inbox(lines)`: one line per repair that ran (and its outcome), per todo that opens, per stop,
+//   the local inbox       `inbox(lines)`: one line per repair that ran (and its outcome), per todo that opens, per stop,
 //                         in English and French, written from the journal with no model; `GET /api/repairs` serves it.
-//                         A line is new until a `told` line covers it (the owner saw it in the game, or was told it on
+//                         A line is new until a `told` line covers it (the owner saw it in the inbox, or was told it on
 //                         the external channel).
 //   the external channel  the owner's alert channel (~/.config/alta/alert.json, telegram-bot or ntfy), through the
 //                         engine's own sender `pulse.py tell` (direct HTTPS, the text on stdin, never in argv):
@@ -15,7 +15,7 @@
 //                         No alert channel: nothing leaves the machine, the inbox still has every line.
 //   the `told` lines      each message that left is one journal line { marker: "TOLD", result: "told", where, about:
 //                         "todo" | "stop" | "summary" | "seen", upTo, count?, chart?, proof?, object?, target? }:
-//                         `where` the channel (`telegram-bot`, `ntfy`, or `world` when the owner saw the inbox),
+//                         `where` the channel (`telegram-bot`, `ntfy`, or `inbox` when the owner saw the inbox),
 //                         `upTo` the `at` of the newest line it covers. Never the text, never a value.
 //   `lastRepair`          `lastRepairs(lines)`: per object of the document, its last journal line that names a repair.
 //
@@ -158,13 +158,13 @@ export function lineText(l, words = chartWords(l.chart), zone = ownerZone()) {
 /** Does a `told` line cover this line (its `upTo` at or after it, and what it told)? */
 function covers(told, l) {
   if (!told.upTo || ms(told.upTo) < ms(l.at)) return false;
-  if (told.where === "world" || told.about === "seen") return true;
+  if (told.where === "inbox" || told.about === "seen") return true;
   if (told.about === "summary") return l.result === "fixed" || l.result === "ran";
   return told.upTo === l.at && told.chart === l.chart && (told.proof ?? null) === (l.proof ?? null);
 }
 
 /**
- * The game's inbox from the journal's lines (oldest first): the newest first, at most `max`:
+ * The local inbox from the journal's lines (oldest first): the newest first, at most `max`:
  * [{ at, kind: "repair" | "todo" | "stop", chart, proof?, object?, result, text: { en, fr }, new }].
  */
 export function inbox(lines, { max = 50, words = chartWords, zone = ownerZone() } = {}) {
@@ -283,14 +283,14 @@ export async function tellRound({ now = Date.now(), guard = {}, send = channelSe
   return out;
 }
 
-/** The owner saw the game's inbox: one `told` line, `where: "world"`, up to its newest line. Returns { ok, upTo? }. */
+/** The owner saw the local inbox: one `told` line, `where: "inbox"`, up to its newest line. Returns { ok, upTo? }. */
 export async function markSeen(now = Date.now()) {
   const G = await import("./guard.mjs");
   const lines = G.ledgerLines(2000);
   const last = [...lines].reverse().find(l => lineKind(l));
   if (!last) return { ok: true };
   const told = lines.filter(l => l.result === "told");
-  if (told.some(x => x.where === "world" && x.upTo && ms(x.upTo) >= ms(last.at))) return { ok: true, upTo: last.at };
-  G.ledger({ marker: "TOLD", result: "told", where: "world", about: "seen", upTo: last.at }, now);
+  if (told.some(x => x.where === "inbox" && x.upTo && ms(x.upTo) >= ms(last.at))) return { ok: true, upTo: last.at };
+  G.ledger({ marker: "TOLD", result: "told", where: "inbox", about: "seen", upTo: last.at }, now);
   return { ok: true, upTo: last.at };
 }

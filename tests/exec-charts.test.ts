@@ -46,8 +46,8 @@ describe("part { id, inputs }", () => {
     const mark = (inputs?: object) => writeFileSync(join(state, "steps", "agents.json"), JSON.stringify({ part: "agents", status: "ok", at: "2026-12-08T10:00:00+01:00", ...(inputs ? { inputs } : {}) }));
     const env = { home };
     mark({ channel: "none" });
-    // The provider world is the engine's "none", as the run passes it to alta-step.
-    expect((await runCheck({ type: "part", id: "agents", inputs: { channel: "world" } }, env)).status).toBe("pass");
+    // The provider inbox is the engine's "none", as the run passes it to alta-step.
+    expect((await runCheck({ type: "part", id: "agents", inputs: { channel: "inbox" } }, env)).status).toBe("pass");
     expect((await runCheck({ type: "part", id: "agents", inputs: { channel: "none" } }, env)).status).toBe("pass");
     expect((await runCheck({ type: "part", id: "agents" }, env)).status).toBe("pass");
     const r = await runCheck({ type: "part", id: "agents", inputs: { channel: "telegram" } }, env);
@@ -55,9 +55,9 @@ describe("part { id, inputs }", () => {
     expect(r.detail).toBe("the part agents was applied with channel none, now telegram");
     // A marker written before it kept its inputs: to apply again.
     mark();
-    expect(await runCheck({ type: "part", id: "agents", inputs: { channel: "world" } }, env)).toMatchObject({ status: "fail", detail: "the part agents was applied before its channel was kept, now none" });
+    expect(await runCheck({ type: "part", id: "agents", inputs: { channel: "inbox" } }, env)).toMatchObject({ status: "fail", detail: "the part agents was applied before its channel was kept, now none" });
     rmSync(join(state, "steps", "agents.json"));
-    expect((await runCheck({ type: "part", id: "agents", inputs: { channel: "world" } }, env)).status).toBe("fail");
+    expect((await runCheck({ type: "part", id: "agents", inputs: { channel: "inbox" } }, env)).status).toBe("fail");
   });
 });
 

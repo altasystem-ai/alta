@@ -119,7 +119,7 @@ interface Provider {
   kind: NeedKind;
   label: Text;
   features: readonly string[];
-  /** Runs on the machine (or in the game itself): nothing leaves it. */
+  /** Runs on the machine (or is the machine's own local inbox): nothing leaves it. */
   local: boolean;
   /** The engine's word for it (`alta-step --model` / `--channel`, the answers `default_model` and `channel`). */
   word: string;

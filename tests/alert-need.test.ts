@@ -1,6 +1,6 @@
 // The alert channel is a need (RFC 0004 lot 2h, alta-chart §13 "Telling"): the chart alta-os declares an optional
 // channel need `alert` that can write first, bound with no question to the owner's Telegram and left out when the owner
-// has only the game's inbox; its part `alert` (executor alert.connect) writes ~/.config/alta/alert.json from the
+// has only the local inbox; its part `alert` (executor alert.connect) writes ~/.config/alta/alert.json from the
 // binding, the token a reference to where Alta keeps it, never the token; the check `alert` proves it; the machine's
 // document says where alerts go, "no alert channel" included. A temporary home, the sandbox on, a fake `security`
 // program (attributes only): nothing touches the real keychain, nothing is sent.
@@ -57,14 +57,14 @@ describe("the need alert of alta-os", () => {
     expect(n).toMatchObject({ kind: "channel", optional: true, reuse: "owner", features: ["push"] });
     expect(ALERT_PROVIDERS).toEqual(["telegram"]);
     expect(provider("telegram")?.alert).toBe("telegram-bot");
-    expect(provider("world")?.alert).toBeUndefined();
+    expect(provider("inbox")?.alert).toBeUndefined();
   });
   it("is bound with no question to the owner's Telegram when it is connected (reuse owner)", () => {
     const b = bind(OS, { owner: { mind: "local", channel: "telegram" } }, mac);
     expect(b.alert).toMatchObject({ status: "bound", provider: "telegram", rule: 3, candidates: ["telegram"] });
     expect(bindingLines(OS.title, b).en.join("\n")).toContain("Alta OS will send its messages on Telegram");
     // Connected by another chart's release.
-    expect(bind(OS, { owner: { mind: "local", channel: "world" }, connected: ["telegram"] }, mac).alert).toMatchObject({ status: "bound", provider: "telegram" });
+    expect(bind(OS, { owner: { mind: "local", channel: "inbox" }, connected: ["telegram"] }, mac).alert).toMatchObject({ status: "bound", provider: "telegram" });
   });
   it("follows the same install when it connects Telegram for the need channel", () => {
     const b = bind(OS, { owner: { mind: "local" }, picked: { channel: "telegram" } }, mac);
@@ -73,9 +73,9 @@ describe("the need alert of alta-os", () => {
     // The bindings keep the chart's order.
     expect(Object.keys(b)).toEqual(["mind", "channel", "embeddings", "alert"]);
   });
-  it("is left out when the owner has only the game's inbox: no alert channel, never a new connection", () => {
-    const b = bind(OS, { owner: { mind: "local", channel: "world" } }, mac);
-    expect(b.channel).toMatchObject({ status: "bound", provider: "world" });
+  it("is left out when the owner has only the local inbox: no alert channel, never a new connection", () => {
+    const b = bind(OS, { owner: { mind: "local", channel: "inbox" } }, mac);
+    expect(b.channel).toMatchObject({ status: "bound", provider: "inbox" });
     expect(b.alert).toMatchObject({ status: "skip", rule: 2, candidates: ["telegram"] });
     expect((b.alert.reason as { en: string }).en).toBe("Asks for a channel with push not connected yet.");
     const lines = bindingLines(OS.title, b);
@@ -102,7 +102,7 @@ describe("the need alert of alta-os", () => {
     const part = expandChart(OS, on).parts!.find(p => p.id === "alert")!;
     expect(part).toMatchObject({ do: "alert.connect", args: { provider: "need:alert" }, when: { need: "alert" }, undo: "auto", proof: [{ type: "alert" }] });
     expect(JSON.stringify(OS.parts!.find(p => p.id === "alert"))).not.toContain("telegram");
-    expect(ids(bind(OS, { owner: { mind: "local", channel: "world" } }, mac))).not.toContain("alert");
+    expect(ids(bind(OS, { owner: { mind: "local", channel: "inbox" } }, mac))).not.toContain("alert");
     // The same install connects Telegram: the part waits for the pairing.
     const same = expandChart(OS, bind(OS, { owner: { mind: "local" }, picked: { channel: "telegram" } }, mac));
     expect(same.parts!.find(p => p.id === "alert")!.requires).toEqual(["agents", "signin:need-telegram-pair"]);
@@ -112,8 +112,8 @@ describe("the need alert of alta-os", () => {
   it("does not lower the declared locality: alta-os stays local, a release bound to Telegram is local-first", () => {
     expect(OS.locality).toBe("local");
     expect(localityFloor(OS as never).level).toBe("local");
-    expect(localityOf(OS as never, { "need:mind": "local", "need:channel": "world" })).toBe("local");
-    expect(localityOf(OS as never, { "need:mind": "local", "need:channel": "world", "need:alert": "telegram" })).toBe("local-first");
+    expect(localityOf(OS as never, { "need:mind": "local", "need:channel": "inbox" })).toBe("local");
+    expect(localityOf(OS as never, { "need:mind": "local", "need:channel": "inbox", "need:alert": "telegram" })).toBe("local-first");
     expect(localityRange(OS as never).best).toBe("local");
     // Any chart: an optional need unbound counts for nothing, bound it counts as local-first.
     const c = { id: "x", needs: { mind: { accept: ["claude"], optional: true } } };
@@ -127,7 +127,7 @@ describe("the check alert", () => {
   it("takes a provider the guard can alert on", () => {
     expect(checkProblems("c", { type: "alert", provider: "telegram" })).toEqual([]);
     expect(checkProblems("c", { type: "alert" })).toEqual([]);
-    expect(checkProblems("c", { type: "alert", provider: "world" })[0]).toMatch(/telegram/);
+    expect(checkProblems("c", { type: "alert", provider: "inbox" })[0]).toMatch(/telegram/);
   });
   it("fails with no file, passes on a usable file that names the provider, fails on a token in it or a loose mode", async () => {
     expect(await check()).toBe("fail");
@@ -210,20 +210,20 @@ describe("the executor alert.connect", () => {
   });
   it("takes any provider id; its table of alert forms is the providers of ALERT_PROVIDERS", () => {
     expect(connect.validate({ provider: "telegram" })).toEqual([]);
-    expect(connect.validate({ provider: "world" })).toEqual([]);
+    expect(connect.validate({ provider: "inbox" })).toEqual([]);
     expect(connect.validate({ provider: "Not a provider!" }).length).toBeGreaterThan(0);
     expect(connect.validate({ channel: "telegram" }).length).toBeGreaterThan(0);
     expect(connect.validate({ provider: "telegram", token: "x" }).length).toBeGreaterThan(0);
     expect(Object.keys(FORMS)).toEqual([...ALERT_PROVIDERS]);
     for (const id of ALERT_PROVIDERS) expect(FORMS[id].channel, id).toBe(provider(id)?.alert);
-    // "need:alert" reaches the executor as the provider's engine word: telegram is telegram, world is none.
+    // "need:alert" reaches the executor as the provider's engine word: telegram is telegram, inbox is none.
     expect(formOf("telegram")).toBe(FORMS.telegram);
-    expect(formOf("world")).toBeNull();
+    expect(formOf("inbox")).toBeNull();
     expect(formOf("none")).toBeNull();
   });
   it("a provider with no alert form: the card says so (unsupported), the run is refused, nothing written, no failure", async () => {
     withGroup(); withToken();
-    for (const prov of ["world", "none", "ntfy-someday"]) {
+    for (const prov of ["inbox", "none", "ntfy-someday"]) {
       const e = engine();
       const p = await e.plan("alert.connect", { provider: prov });
       expect(p.card.unsupported.en, prov).toMatch(/has no alert form/);
@@ -232,7 +232,7 @@ describe("the executor alert.connect", () => {
       await expect(e.run(p.planId, { agree: true, wait: true })).rejects.toMatchObject({ status: 409, message: "unsupported" });
       expect(existsSync(alertPath()), prov).toBe(false);
     }
-    expect(await connect.run({ provider: "world" })).toEqual({ ok: false, error: "world has no alert form" });
+    expect(await connect.run({ provider: "inbox" })).toEqual({ ok: false, error: "inbox has no alert form" });
   });
 });
 

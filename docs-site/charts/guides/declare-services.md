@@ -109,7 +109,7 @@ alta lint morning-brief
 (drawn from the CLI)
 ```
 
-Nothing to declare: the player's channel is Telegram or the game's own inbox, and the service, the sign-ins and the repairs come with it.
+Nothing to declare: the player's channel is Telegram or the local inbox, and the service, the sign-ins and the repairs come with it.
 
 </Step>
 
@@ -137,7 +137,7 @@ alta template morning-brief --renderer game --json --local-only
 (drawn from the CLI)
 ```
 
-Claude and Telegram are gone, and so are their sign-ins: the same chart, bound to a model on the machine and the game's inbox. `--bind mind=local,channel=world` picks them one by one.
+Claude and Telegram are gone, and so are their sign-ins: the same chart, bound to a model on the machine and the local inbox. `--bind mind=local,channel=inbox` picks them one by one.
 
 </Step>
 

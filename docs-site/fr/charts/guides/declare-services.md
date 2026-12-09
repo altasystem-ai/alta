@@ -109,7 +109,7 @@ alta lint morning-brief
 (drawn from the CLI)
 ```
 
-Rien à déclarer : le canal du joueur est Telegram ou la boîte du jeu, et le service, les connexions et les réparations viennent avec.
+Rien à déclarer : le canal du joueur est Telegram ou la boîte de réception locale, et le service, les connexions et les réparations viennent avec.
 
 </Step>
 
@@ -137,7 +137,7 @@ alta template morning-brief --renderer game --json --local-only
 (drawn from the CLI)
 ```
 
-Claude et Telegram ont disparu, et leurs connexions aussi : le même chart, lié à un modèle sur la machine et à la boîte du jeu. `--bind mind=local,channel=world` les choisit un par un.
+Claude et Telegram ont disparu, et leurs connexions aussi : le même chart, lié à un modèle sur la machine et à la boîte de réception locale. `--bind mind=local,channel=inbox` les choisit un par un.
 
 </Step>
 

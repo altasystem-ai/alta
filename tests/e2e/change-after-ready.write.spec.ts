@@ -109,7 +109,7 @@ test("after Ready: Claude → local → Claude, each a new revision by plan then
   test.setTimeout(180_000);
   homeReady();
   await resetSave(request, "write");
-  await answerChart(request, { needs: { mind: "claude", channel: "world" }, values: { name: "Nova", slug: "nova", "display-name": "Nova Owner", language: "English", timezone: "Europe/Paris" } });
+  await answerChart(request, { needs: { mind: "claude", channel: "inbox" }, values: { name: "Nova", slug: "nova", "display-name": "Nova Owner", language: "English", timezone: "Europe/Paris" } });
   await api(request, "write", "POST", "/api/save", { v: 2, lang: "en", introSeen: true, onb: { at: "done", done: true }, seen: { "trailer:space": true } });
   // Ready: an answer is no longer rewritten in place.
   expect((await api(request, "write", "POST", "/api/charts/answer", { id: "alta-os", need: "mind", provider: "local" })).status).toBe(409);

@@ -1438,7 +1438,7 @@ A need has no kind the game knows, a kind that contradicts its id, or a referenc
 
 `accept` or `prefer` names a provider that is not of the need's kind.
 
-**Réparer :** Use providers of the closed list: a mind claude, codex, local; a channel telegram, world; a browser agent-chrome, vm-chromium, owner-chrome; embeddings ollama, openai, voyage.
+**Réparer :** Use providers of the closed list: a mind claude, codex, local; a channel telegram, inbox; a browser agent-chrome, vm-chromium, owner-chrome; embeddings ollama, openai, voyage.
 
 ### `chart.need-feature` {#chart-need-feature}
 

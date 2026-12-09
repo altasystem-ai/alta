@@ -34,7 +34,7 @@ const expected = (c: Chart, drop: string[] = []) => {
 };
 
 describe("alta-os: the generated install of RFC 0003", () => {
-  it("the chart: Linux and hosted ok, base local only, mind waits for its need, ready proves the mind, the channel prefers world", () => {
+  it("the chart: Linux and hosted ok, base local only, mind waits for its need, ready proves the mind, the channel prefers the local inbox", () => {
     const c = os();
     expect(chartProblems(c).filter(p => p.level !== "warning")).toEqual([]);
     expect(chartProblems(c).filter(p => p.level === "warning").map(p => `${p.field} ${p.rule}`)).toEqual(["parts[0].do chart.part-os"]);
@@ -43,7 +43,7 @@ describe("alta-os: the generated install of RFC 0003", () => {
     expect(c.parts.find(p => p.id === "base")!.host).toBe("local");
     expect(c.parts.find(p => p.id === "mind")!.requires).toEqual(["machine", "need:mind"]);
     expect(c.proofs.ready[0]).toEqual({ type: "part", id: "mind" });
-    expect((c.needs as any).channel).toEqual({ prefer: ["world"] });
+    expect((c.needs as any).channel).toEqual({ prefer: ["inbox"] });
   });
 
   it("a Mac with nothing connected: the exact ordered ids", () => {
@@ -102,9 +102,9 @@ describe("alta-os: the generated install of RFC 0003", () => {
     expect(step(os(), "part-mind", o).check).toEqual({ type: "all", of: [{ type: "part", id: "mind", inputs: { model: "local" } }, { type: "model", mind: "local" }] });
   });
 
-  it("the channel: the game's inbox recommended and first, Telegram the other choice; proven by chart { need }", () => {
+  it("the channel: the local inbox recommended and first, Telegram the other choice; proven by chart { need }", () => {
     const s = step(os(), "need-channel", { host: REF_HOSTS.local });
-    expect(s.choices.map((x: any) => x.id)).toEqual(["world", "telegram"]);
+    expect(s.choices.map((x: any) => x.id)).toEqual(["inbox", "telegram"]);
     expect(s.choices[0].recommended).toBe(true);
     expect(s.check).toEqual({ type: "chart", id: "alta-os", need: "channel" });
   });
@@ -194,7 +194,7 @@ describe("the need step, one rule of bind at a time", () => {
   });
   it("the owner profile: a mind is the engine's key model, a channel its key channel, read back the same", () => {
     expect(ownerAnswer("mind", "claude")).toEqual({ model: "claude" });
-    expect(ownerAnswer("channel", "world")).toEqual({ channel: "none" });
+    expect(ownerAnswer("channel", "inbox")).toEqual({ channel: "none" });
     expect(ownerAnswer("mind", "telegram")).toBeUndefined();
     expect(ownerFromAnswers({ ...ownerAnswer("mind", "local"), ...ownerAnswer("channel", "telegram") })).toEqual({ mind: "local", channel: "telegram" });
     expect(ownerFromAnswers({ model: "codex", default_model: "anthropic/claude-sonnet-4" })).toEqual({ mind: "codex" });

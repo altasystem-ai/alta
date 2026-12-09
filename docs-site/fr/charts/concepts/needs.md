@@ -68,7 +68,7 @@ Une valeur ne choisit jamais un fournisseur. Un choix « Claude ou local ? » es
 | `codex` | esprit | non : ce que tu demandes part chez ChatGPT | un abonnement ChatGPT payant |
 | `local` | esprit | oui ; il faut 16 Go de mémoire | aucun |
 | `telegram` | canal | non : les messages passent par Telegram | un compte Telegram gratuit |
-| `world` | canal | oui : la boîte du jeu | aucun |
+| `inbox` | canal | oui : la boîte de réception locale, montrée sur la machine ; rien n'en sort | aucun |
 | `agent-chrome` | navigateur | oui, sur un Mac : un profil Chrome à l'agent, à part de celui du propriétaire | un par site, celui du propriétaire |
 | `vm-chromium` | navigateur | oui, dans un monde hébergé : le navigateur du serveur, où l'on se connecte par une vue en direct | un par site, celui du propriétaire |
 | `owner-chrome` | navigateur | oui, sur un Mac : le propre Chrome du propriétaire, par une extension | un par site, celui du propriétaire |

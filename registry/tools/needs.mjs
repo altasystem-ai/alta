@@ -316,9 +316,9 @@ var PROVIDERS = [
 		alert: "telegram-bot"
 	},
 	{
-		id: "world",
+		id: "inbox",
 		kind: "channel",
-		label: t("Here, in the game", "Ici, dans le jeu"),
+		label: t("The local inbox", "La boîte de réception locale"),
 		features: [
 			"reply",
 			"files",
@@ -328,7 +328,7 @@ var PROVIDERS = [
 		word: "none",
 		signins: [],
 		repairs: [],
-		phrase: t("here, in the game", "ici, dans le jeu")
+		phrase: t("to the local inbox", "dans la boîte de réception locale")
 	},
 	{
 		id: "agent-chrome",
@@ -619,7 +619,7 @@ function ownerFromAnswers(a) {
 	if (mind) out.mind = mind.id;
 	const ch = a?.channel;
 	if (ch === "telegram") out.channel = "telegram";
-	else if (ch === "none") out.channel = "world";
+	else if (ch === "none") out.channel = "inbox";
 	const br = a?.browser;
 	if (typeof br === "string" && provider(br)?.kind === "browser") out.browser = br;
 	const em = providersOf("embeddings").find((p) => p.word === a?.embeddings);

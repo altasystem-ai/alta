@@ -145,7 +145,7 @@ export const COMMANDS: readonly CommandSpec[] = [
     args: [{ name: "dir", required: true, description: "The chart folder." }],
     options: [
       { name: "values", type: "string", description: "A JSON file with the values the owner chooses." },
-      { name: "bind", type: "string", description: "The provider of each need, need=provider, comma separated (such as mind=local,channel=world): the player's \"change\". Absent: the player's own choice." },
+      { name: "bind", type: "string", description: "The provider of each need, need=provider, comma separated (such as mind=local,channel=inbox): the player's \"change\". Absent: the player's own choice." },
       { name: "local-only", type: "flag", description: "100% local: only providers that keep everything on the machine." },
       { name: "host", type: "string", default: "local", description: `The machine, one of ${REF_HOST_IDS.join(", ")}.` },
       { name: "runtime", type: "string", description: `The runtime to plan on, one of ${RUNTIME_IDS.join(", ")} (alta runtime list). Absent: the one the rules choose (the world's own, else the chart's preference, else the registry's order).` },
@@ -159,7 +159,7 @@ export const COMMANDS: readonly CommandSpec[] = [
     args: [{ name: "chart", required: true, description: "The id of a chart of the machine's repos (`alta repo search`)." }],
     options: [
       { name: "values", type: "string", description: "A JSON file with the values the owner chooses." },
-      { name: "bind", type: "string", description: "The provider of each need, need=provider, comma separated (such as mind=local,channel=world): the player's \"change\". Absent: the player's own choice." },
+      { name: "bind", type: "string", description: "The provider of each need, need=provider, comma separated (such as mind=local,channel=inbox): the player's \"change\". Absent: the player's own choice." },
       { name: "local-only", type: "flag", description: "100% local: only providers that keep everything on the machine." },
       { name: "yes", type: "flag", description: "The owner's yes: run the changes planned. Without it, nothing changes." },
       REPLACE_EDITED,

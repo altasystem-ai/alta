@@ -31,7 +31,7 @@ const proofObject = (proof: string) => `${TARGET}/alta-os/proof/alive/${proof}`;
 const ledger = () => { try { return readFileSync(join(HOME, ".local/share/lifecycle/guardian/actions.jsonl"), "utf8").trim().split("\n").map(l => JSON.parse(l)); } catch { return []; } };
 
 // The repairs alta-os carries for the providers its needs may take (generated from core/charts/needs.ts): always asked.
-// Its channel prefers the game's own inbox (no repair); the mind recommends Claude.
+// Its channel prefers the local inbox (no repair); the mind recommends Claude.
 const NEED_REPAIRS = [["need-claude-again", false, false], ["need-ollama-pull", true, false], ["need-ollama-restart", true, false]];
 
 describe("the guard loop, under ask", () => {

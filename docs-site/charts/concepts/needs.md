@@ -68,7 +68,7 @@ A value never picks a provider. A choice "Claude or local?" is a need; lint says
 | `codex` | mind | no: what you ask goes to ChatGPT | a paid ChatGPT subscription |
 | `local` | mind | yes; needs 16 GB of memory | none |
 | `telegram` | channel | no: messages go through Telegram | a free Telegram account |
-| `world` | channel | yes: the game's own inbox | none |
+| `inbox` | channel | yes: the local inbox, shown on the machine; none of it leaves it | none |
 | `agent-chrome` | browser | yes, on a Mac: a Chrome profile of the agent's own, apart from the owner's | one per site, the owner's own |
 | `vm-chromium` | browser | yes, in a hosted world: the server's browser, signed in through a live view | one per site, the owner's own |
 | `owner-chrome` | browser | yes, on a Mac: the owner's own Chrome, through an extension | one per site, the owner's own |

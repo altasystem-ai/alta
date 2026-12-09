@@ -44,7 +44,7 @@ alta install <chart> [--values <file>] [--bind <need=provider,…>] [--local-onl
 | Nom | Type | Défaut | Description |
 |---|---|---|---|
 | `--values` | *string* |  | A JSON file with the values the owner chooses. |
-| `--bind` | *string* |  | The provider of each need, need=provider, comma separated (such as mind=local,channel=world): the player's "change". Absent: the player's own choice. |
+| `--bind` | *string* |  | The provider of each need, need=provider, comma separated (such as mind=local,channel=inbox): the player's "change". Absent: the player's own choice. |
 | `--local-only` | *flag* |  | 100% local: only providers that keep everything on the machine. |
 | `--yes` | *flag* |  | The owner's yes: run the changes planned. Without it, nothing changes. |
 | `--replace-edited` | *flag* |  | Go on when files of its agents were edited since they were installed: they go to the archive, then this version's files are written. |

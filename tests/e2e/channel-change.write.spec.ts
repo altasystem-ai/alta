@@ -1,5 +1,5 @@
 // The channel changed during "Build its home", the way a player does it on the write server (capabilities on, fake
-// programs in a temporary home): the game's own inbox → Telegram → the game's own inbox. The part agents is applied
+// programs in a temporary home): the local inbox → Telegram → the local inbox. The part agents is applied
 // with the channel (its argument `channel: "need:channel"`), and its proof names it (`part { id: "agents", inputs: {
 // channel: "need:channel" } }`): each change makes the part agents to do again, its run passes the new channel to the
 // engine, and the engine's marker keeps it, so the step is done again. Nothing real is touched: the fakes' home only.
@@ -24,7 +24,7 @@ function clean() {
   for (const f of FAKES) rmSync(join(HOME, f), { force: true });
 }
 
-/** A Mac after "Wake your Daemon" and the part agents applied with the game's own inbox (the engine's `none`). */
+/** A Mac after "Wake your Daemon" and the part agents applied with the local inbox (the engine's `none`). */
 function homeBuilt() {
   clean();
   mkdirSync(STEPS, { recursive: true });
@@ -40,7 +40,7 @@ function homeBuilt() {
 }
 
 /** In the quest panel: the channel's Change, then `to`; the part agents is to do, then agreed and proven again. */
-async function change(page: Page, to: "telegram" | "world") {
+async function change(page: Page, to: "telegram" | "inbox") {
   const step = railStep(page, "need-channel");
   await step.locator('[data-part="change"]').click();
   await pick(step, to);
@@ -54,7 +54,7 @@ async function change(page: Page, to: "telegram" | "world") {
   await expect(agents.locator("alta-agreement").first()).not.toHaveAttribute("data-state", /planning|idle/, { timeout: 15_000 });
   await agree.click();
   await proven(page, "part-agents");
-  const word = to === "world" ? "none" : "telegram";
+  const word = to === "inbox" ? "none" : "telegram";
   const calls = agentsApplies().slice(before);
   expect(calls.length).toBe(1);
   expect(calls[0].argv.join(" ")).toContain(`--channel ${word}`);
@@ -63,20 +63,20 @@ async function change(page: Page, to: "telegram" | "world") {
 
 test.afterEach(() => clean());
 
-test("the game's inbox → Telegram → the game's inbox: the part agents runs again each time, with the new channel", async ({ page, request }) => {
+test("the local inbox → Telegram → the local inbox: the part agents runs again each time, with the new channel", async ({ page, request }) => {
   test.setTimeout(180_000);
   homeBuilt();
   await resetSave(request, "write");
   // Not Ready yet (the owner's words for the agents are still to give): the channel's step keeps its Change.
-  await answerChart(request, { needs: { mind: "claude", channel: "world" }, values: { name: "Nova", slug: "nova" } });
+  await answerChart(request, { needs: { mind: "claude", channel: "inbox" }, values: { name: "Nova", slug: "nova" } });
   await api(request, "write", "POST", "/api/save", { v: 2, lang: "en", introSeen: true, onb: { at: "done", done: true }, seen: { "trailer:space": true } });
   await freshChecks(request);
   await page.setViewportSize({ width: 1400, height: 840 });
   const errors = await openGame(page, "write");
   await openInRail(page, "core.settle");
-  // Applied with the game's inbox, bound to it: the part is done.
+  // Applied with the local inbox, bound to it: the part is done.
   await proven(page, "part-agents");
   await change(page, "telegram");
-  await change(page, "world");
+  await change(page, "inbox");
   expect(errors).toEqual([]);
 });

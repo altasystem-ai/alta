@@ -149,7 +149,7 @@
     "mind": {},
     "channel": {
       "prefer": [
-        "world"
+        "inbox"
       ]
     },
     "embeddings": {

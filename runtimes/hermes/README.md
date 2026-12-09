@@ -149,7 +149,7 @@ that `automation.set once` makes are runs, not automations: not listed. Hermes n
 13. **OpenClaw assumed; secrets in argv.** The default runtime is no longer written in the server. Telegram's token comes
     only from `ctx.secrets.token` (a Buffer, zeroed after use) into the profile's .env (mode 600), never
     `config set TELEGRAM_BOT_TOKEN` (argv). A Claude key likewise (`ctx.secrets.key`). Still postponed on this side:
-    the game's own `world` channel, `agent.render-main` (the main agent is not rendered on Hermes; `main` is Hermes'
+    the local `inbox` channel, `agent.render-main` (the main agent is not rendered on Hermes; `main` is Hermes'
     default profile for skills, send and locate only).
 14. **Profiles wrote a command per agent.** Always `--no-alias`.
 15. **Install is minutes.** Fixed: `runtime.install` answers `{ ok: true, job }` and the installer goes on in the
