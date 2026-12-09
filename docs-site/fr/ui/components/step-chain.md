@@ -1,13 +1,13 @@
 ---
 title: "alta-step-chain"
 type: "reference"
-description: "Les étapes d'une liste dans l'ordre (un plan d'installation, un guide) : celle à faire ouverte, celles faites repliées, celles à venir visibles mais fermées. La ligne de l'étape est celle du guide, avec son nom et son avatar ; `line=\"plain\"` la dit en simple phrase."
+description: "Les étapes d'une liste dans l'ordre (un plan d'installation, un flow) : celle à faire ouverte, celles faites repliées, celles à venir visibles mais fermées. La ligne de l'étape est dite par quelqu'un, avec un nom et une image (`<alta-narrator-line>`) ; `line=\"plain\"` la dit en simple phrase."
 ---
 
 
 # `<alta-step-chain>`
 
-Les étapes d'une liste dans l'ordre (un plan d'installation, un guide) : celle à faire ouverte, celles faites repliées, celles à venir visibles mais fermées. La ligne de l'étape est celle du guide, avec son nom et son avatar ; `line="plain"` la dit en simple phrase.
+Les étapes d'une liste dans l'ordre (un plan d'installation, un flow) : celle à faire ouverte, celles faites repliées, celles à venir visibles mais fermées. La ligne de l'étape est dite par quelqu'un, avec un nom et une image (`<alta-narrator-line>`) ; `line="plain"` la dit en simple phrase.
 
 [Tous les composants](/fr/ui/components/)
 

@@ -15,7 +15,7 @@ Ce qu'une étape peut faire sur la machine du propriétaire : `run.do` nomme l'u
 
 | Exécuteur | Ce qu'il fait | Carte | Systèmes | Hébergé |
 |---|---|---|---|---|
-| [`agent.message`](#agent-message) | Sends a message to one of the owner's agents (used by missions and the guide). | carte de plan | macos, linux | oui |
+| [`agent.message`](#agent-message) | Sends a prepared message to one of the owner's agents, through the bound runtime. | carte de plan | macos, linux | oui |
 | [`workflow.install`](#workflow-install) | Installs a workflow of the module index (`alta-step modules apply --with <id>`). | carte de plan | macos, linux | oui |
 | [`automation.enable`](#automation-enable) | Turns an automation on, through the runtime; undone by turning it off. | carte de plan | macos, linux | oui |
 | [`automation.disable`](#automation-disable) | Turns an automation off, through the runtime; undone by turning it on. | carte de plan | macos, linux | oui |
@@ -65,7 +65,7 @@ Ce qu'une étape peut faire sur la machine du propriétaire : `run.do` nomme l'u
 
 ## `agent.message` {#agent-message}
 
-Sends a message to one of the owner's agents (used by missions and the guide).
+Sends a prepared message to one of the owner's agents, through the bound runtime.
 
 **Carte** carte de plan · **Écrit** oui · **Annuler** – · **Capacité** `ask` (`--allow-ask`) · **Systèmes** macos, linux · hébergé
 

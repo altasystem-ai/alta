@@ -84,7 +84,7 @@ export interface Step {
   provenBy?: string | null;
   /**
    * 0.3, set by the install plan on a step generated from a chart only (RFC 0003 §4, §6): the selector it comes with
-   * (`consent`, `part:<id>`, `need:<id>`, `value:<id>`, `signin:<id>`, `ready`). A `from` and a guide's `only` read it.
+   * (`consent`, `part:<id>`, `need:<id>`, `value:<id>`, `signin:<id>`, `ready`). An app's content may name them.
    */
   selector?: string | null;
 }

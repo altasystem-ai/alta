@@ -205,7 +205,7 @@ The path of a secret typed in the page (`page`), on a local machine and on a hos
 5. The executor gives it to the program on its **standard input**, or through the program's own secret store. Never
    in argv (seen by `ps`), never in the program's environment. A program that only reads a file gets a `0600` file
    in a `0700` temporary folder, deleted in a `finally`, and the card says so.
-6. It is written nowhere else: not the runs journal, not a run's log or result, not the save, not an app's file, not an
+6. It is written nowhere else: not the runs journal, not a run's log or result, not an app's file, not an
    error message. The program's output is filtered before it enters the journal (the value becomes `•••`).
 7. The page never sees the value again: the result says `{ set: true }`, and `last4` only when the executor asks for
    it (`secret.last4`) and the secret has at least 12 characters.
@@ -585,7 +585,7 @@ the context returning it); `:name` segments are parameters.
 Host and Origin checks, the CSP, the routes, the capabilities and the IPC message `server-ready` are the same. The
 folder must be an absolute path to a folder holding an `index.html`; otherwise the server says why and exits with
 code 2 (`uiDirProblem`, [`server/lib/paths.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/lib/paths.mjs)). An interface that is not the built app reads the same routes
-(`/api/runs/*`, and the app's own) and can draw a guide's steps with the `journey` of `@altasystem/ui-core`.
+(`/api/runs/*`, and the app's own) and can draw a chart's steps with the `journey` of `@altasystem/ui-core`.
 
 ## Checks
 

@@ -86,6 +86,11 @@ describe("generated pages", () => {
     expect(new Set(RULES.map(r => r.id)).size).toBe(RULES.length);
   });
 
+  it("the home page's badge names the CLI's version (tools/cli/package.json), in both languages", () => {
+    const [major, minor] = JSON.parse(read("tools/cli/package.json")).version.split(".");
+    for (const p of ["index.md", "fr/index.md"]) expect(readFileSync(join(SITE, p), "utf8"), p).toMatch(new RegExp(`<b>CLI</b> alta ${major}\\.${minor} ·`));
+  });
+
   it("every <ErrorRef> names a known rule", () => {
     const ids = new Set(RULES.map(r => r.id));
     for (const p of PAGES) for (const [, id] of readFileSync(join(SITE, p), "utf8").matchAll(/<ErrorRef id="([^"]+)"/g)) expect(ids.has(id), `${p}: ${id}`).toBe(true);

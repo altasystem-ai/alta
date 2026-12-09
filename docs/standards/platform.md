@@ -29,7 +29,7 @@ type HostCond = "local" | "hosted" | "hosted-free" | "hosted-paid";
 
 ## Host conditions
 
-`HostCond` says where a beat, a tour stop, a step or a choice applies; absent = everywhere.
+`HostCond` says where a step, a choice or an app's own item applies; absent = everywhere.
 `onHost(c, host)`: no host described = local. `hosted-free` holds only when `tier === "free"`, `hosted-paid` only
 when `tier === "paid"`: an unknown tier shows neither. The reference hosts (`REF_HOSTS`, one table shared by the
 client, the validators and the tests): `local` = macOS arm64 with its default needs; `hosted-free` and `hosted-paid`

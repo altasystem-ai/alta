@@ -48,7 +48,7 @@ Tu es cité dans l'avis, sauf si tu préfères ne pas l'être. Il n'y a pas de p
 
 ## Ce qui est concerné
 
-Le serveur local (son jeton, ses contrôles Host et Origin, ses routes, la sauvegarde et le traitement des secrets), les exécuteurs et le moteur d'exécution, l'admission des charts (le validateur, l'étape d'accord, les élargissements, les réparations et les accords permanents), la CLI `alta` et le serveur MCP auteur, l'installeur et les hooks du moteur, l'application de bureau, et les workflows de CI du dépôt.
+Le serveur local (son jeton, ses contrôles Host et Origin, ses routes, les fichiers qu'il garde et le traitement des secrets), les exécuteurs et le moteur d'exécution, l'admission des charts (le validateur, l'étape d'accord, les élargissements, les réparations et les accords permanents), la CLI `alta` et le serveur MCP auteur, l'installeur et les hooks du moteur, l'application de bureau, et les workflows de CI du dépôt.
 
 Hors de ce dépôt : OpenClaw lui-même, les fournisseurs de modèles et les autres services auxquels un chart parle, et les charts tiers (utilise le lien de signalement du chart : voir [Signaler un chart](/fr/marketplace/report) ; un chart malveillant vaut quand même la peine de nous le dire, car le validateur aura peut-être besoin d'une nouvelle règle).
 
@@ -62,7 +62,7 @@ Un chart suit un chemin fixe, et chaque étape est une frontière :
 4. **Les exécuteurs** sont une liste fermée écrite dans le code : une carte de plan, le oui de la personne, une liste d'arguments fixe, et une capacité avec laquelle la personne démarre le serveur. Toutes les capacités sont coupées par défaut.
 5. **Le programme** qui fait tourner l'agent (OpenClaw) applique son propre bac à sable et sa politique d'outils.
 
-Le serveur local n'écoute que sur 127.0.0.1, vérifie un jeton aléatoire à chaque appel, le Host et l'Origin exacts, et n'écrit jamais un secret dans un journal, une URL, la sauvegarde ou le journal d'exécution.
+Le serveur local n'écoute que sur 127.0.0.1, vérifie un jeton aléatoire à chaque appel, le Host et l'Origin exacts, et n'écrit jamais un secret dans un journal, une URL, un fichier d'une app ou le journal d'exécution.
 
 Ce que le modèle ne couvre pas, dit simplement : le texte d'un chart oriente un agent, et aucun validateur ne peut prouver ce qu'il lui fera faire ; la localité d'un chart est déclarée et vérifiée contre ce qu'il nomme, pas imposée sur le réseau ; l'application propre d'OpenClaw, une machine compromise et ce qu'un fournisseur de modèle voit par construction restent dehors. Le modèle complet : [SECURITY-MODEL.md](https://github.com/altasystem-ai/alta/blob/main/docs/oss/SECURITY-MODEL.md), et les menaces une par une : [THREAT-MODEL.md](https://github.com/altasystem-ai/alta/blob/main/docs/oss/THREAT-MODEL.md) (en anglais).
 

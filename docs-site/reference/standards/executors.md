@@ -14,7 +14,7 @@ What a step can do on the owner's machine: `run.do` names one of these, and noth
 
 | Executor | What it does | Card | Runs on | Hosted |
 |---|---|---|---|---|
-| [`agent.message`](#agent-message) | Sends a message to one of the owner's agents (used by missions and the guide). | plan card | macos, linux | yes |
+| [`agent.message`](#agent-message) | Sends a prepared message to one of the owner's agents, through the bound runtime. | plan card | macos, linux | yes |
 | [`workflow.install`](#workflow-install) | Installs a workflow of the module index (`alta-step modules apply --with <id>`). | plan card | macos, linux | yes |
 | [`automation.enable`](#automation-enable) | Turns an automation on, through the runtime; undone by turning it off. | plan card | macos, linux | yes |
 | [`automation.disable`](#automation-disable) | Turns an automation off, through the runtime; undone by turning it on. | plan card | macos, linux | yes |
@@ -64,7 +64,7 @@ What a step can do on the owner's machine: `run.do` names one of these, and noth
 
 ## `agent.message` {#agent-message}
 
-Sends a message to one of the owner's agents (used by missions and the guide).
+Sends a prepared message to one of the owner's agents, through the bound runtime.
 
 **Card** plan card · **Writes** yes · **Undo** – · **Capability** `ask` (`--allow-ask`) · **Runs on** macos, linux · hosted
 

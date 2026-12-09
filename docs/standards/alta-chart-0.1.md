@@ -1693,7 +1693,7 @@ These stay their own standards. A chart may carry or name them, it does not repl
 | Standard | Why it is not a chart |
 |---|---|
 | an app's own formats | what an app shows or plays. A chart carries them as data in the app's extension (section 3a), checked by the app (for `alta.world`: [alta-world-extension-0.1](alta-world-extension-0.1.md)). |
-| missions | a message sent to an agent, not something installed. |
+| a message to an agent | sent by the executor `agent.message`, not something installed. |
 | `platform`, `resources`, the sign-in table, executors, checks | the closed lists a chart is written with. |
 | `alta.step/1` | the answer of an engine command; mapped to conditions in section 14. |
 | `alta.install/0.1` | the base installer. It installs what reads charts, so it cannot be one. |
