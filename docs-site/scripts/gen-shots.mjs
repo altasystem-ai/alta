@@ -1,16 +1,16 @@
 #!/usr/bin/env node
 // The screenshots of the docs, taken from the real game: the quickstart's pack, created by `alta new`, served by
-// `alta dev`, captured in Chrome (docs-site/public/shots/). Run by hand after a change of the game's look
+// `alta dev`, captured in Chrome (docs-world/public/shots/). Run by hand after a change of the game's look
 // (`npm run docs:shots`); not part of the build, which needs no browser.
 import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { SITE } from "./lib.mjs";
+import { WORLD_SITE } from "./lib.mjs";
 import { PACK, alta, startDev } from "./gen-quickstart.mjs";
 
 const { chromium } = await import("playwright");
 const dir = mkdtempSync(join(tmpdir(), "alta-shots-"));
-const out = join(SITE, "public/shots");
+const out = join(WORLD_SITE, "public/shots");
 mkdirSync(out, { recursive: true });
 let dev;
 const browser = await chromium.launch({ channel: "chrome" });

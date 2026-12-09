@@ -1,0 +1,5 @@
+# Redirects of the Alta World space, for a host that reads this format (Cloudflare Pages, Netlify), with the space's
+# base (/world, from SPACES in docs-site/scripts/sites.mjs) in every address. `npm run docs:build` adds these lines
+# to the assembled site's _redirects (docs-site/scripts/build.mjs).
+# The specifications are in English only: the language menu's French address leads there.
+/world/fr/reference/specs/*  /world/reference/specs/:splat  302

@@ -10,7 +10,7 @@ Ton chart a besoin de `source.sha256`, l'empreinte de son dossier, et tu veux la
 
 ## Solution
 
-Lance `alta package` sur le dossier du chart. Pour le [chart de données d'exemple](/fr/charts/guides/quest-pack) enregistré sous `my-chart/` :
+Lance `alta package` sur le dossier du chart. Pour le [chart de données d'exemple](/world/fr/guides/quest-pack) enregistré sous `my-chart/` :
 
 ```sh [Terminal]
 alta package my-chart

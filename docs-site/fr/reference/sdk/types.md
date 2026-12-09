@@ -9,11 +9,11 @@ type: reference
 
 | Tu écris | Types | Standard |
 |---|---|---|
-| Un fichier de quêtes | `QuestFragment`, `QuestDef`, `Step`, `Check`, `Reset`, `Text` | [Quêtes](/fr/reference/standards/quests) |
+| Un fichier de quêtes | `QuestFragment`, `QuestDef`, `Step`, `Check`, `Reset`, `Text` | [Quêtes](/world/fr/reference/standards/quests) |
 | Une étape qui le fait | `Input`, `InputKind`, `RunSpec`, `ArgValue`, `HumanReason`, `ExecutorInfo` | [Exécuteurs](/fr/reference/standards/executors), [types de vérification](/fr/reference/standards/checks) |
-| Un guide d'onboarding | `Onboarding`, `OnbStep`, `Beat` | [Onboarding](/fr/reference/standards/onboarding) |
-| Des cinématiques | `Cinematics`, `Cutscene` | [Cinématiques](/fr/reference/standards/cinematics) |
-| Un univers | `UniversePack` | [Univers](/fr/reference/standards/universe) |
+| Un guide d'onboarding | `Onboarding`, `OnbStep`, `Beat` | [Onboarding](/world/fr/reference/standards/onboarding) |
+| Des cinématiques | `Cinematics`, `Cutscene` | [Cinématiques](/world/fr/reference/standards/cinematics) |
+| Un univers | `UniversePack` | [Univers](/world/fr/reference/standards/universe) |
 | Une chart du store | `Chart`, `ChartSource`, `Catalog` | [Agent Chart](/fr/reference/standards/chart) |
 | Où une étape tourne | `Support`, `OS` | [Support](/fr/reference/standards/support) |
 | Les résultats du SDK | `Result`, `Problem`, `ProblemContext`, `RuleInfo`, `Kind` | [validate](/fr/reference/sdk/validate), [explain](/fr/reference/sdk/explain) |

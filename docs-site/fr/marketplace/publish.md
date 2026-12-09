@@ -99,6 +99,6 @@ Change le chart, monte sa `version`, écris ce qui a changé dans `changes`, com
 
 <NextSteps :items="[
   { title: 'Comment les charts sont relus', text: 'Les vérifications, les statuts, et le temps que ça prend.', link: '/fr/marketplace/review', kind: 'concept' },
-  { title: 'Valider en CI', text: 'alta lint --json à chaque push.', link: '/fr/guides/tools/validate-ci', kind: 'guide' },
+  { title: 'Valider en CI', text: 'alta lint --json à chaque push.', link: '/world/fr/guides/tools/validate-ci', kind: 'guide' },
   { title: 'alta publish', text: 'Chaque option de la commande.', link: '/fr/reference/cli/publish', kind: 'reference' },
 ]" />

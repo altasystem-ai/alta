@@ -1,14 +1,16 @@
-# Docs deploy: builds the docs site and publishes it to Cloudflare Pages (project "alta-docs", domain
+# Docs deploy: builds the documentation (npm run docs:build builds every space and assembles them into one site) and
+# publishes that site to Cloudflare Pages (project "alta-docs", domain
 # docs.altasystem.ai). Committed, not run: it only starts on a push to main of the public repository
 # (altasystem-ai/alta), never on a pull request, and only from the environment "docs-deploy", which holds the two
 # Cloudflare secrets and which the owner restricts to the main branch, and only once the owner sets the repository
-# variable DOCS_DEPLOY_ENABLED to "true". docs/oss/RELEASE-PROCESS.md says what the owner sets up once.
+# variable DOCS_DEPLOY_ENABLED to "true". docs-site/wrangler.toml describes the site; docs/oss/RELEASE-PROCESS.md says
+# what the owner sets up once.
 name: docs-deploy
 
 on:
   push:
     branches: [main]
-    paths: ["docs-site/**", "docs/standards/**", "core/**", "packages/**", "tools/cli/**", "package-lock.json"]
+    paths: ["docs-site/**", "docs-world/**", "docs-company/**", "CHANGELOG.md", "docs/standards/**", "core/**", "packages/**", "tools/cli/**", "package-lock.json"]
   workflow_dispatch:
 
 permissions:

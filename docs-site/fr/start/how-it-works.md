@@ -47,12 +47,12 @@ Ton agent de code peut faire la même boucle avec le MCP auteur : il crée, écr
 
 ## Ce que ça implique pour toi
 
-- Commence par le [démarrage rapide](/fr/quickstart) : une quête dans ton jeu en cinq minutes.
-- Lis [Une quête est finie quand la machine le prouve](/fr/concepts/quests-and-proof) avant ta première vraie quête.
+- Commence par le [démarrage rapide](/world/fr/quickstart) : une quête dans ton jeu en cinq minutes.
+- Lis [Une quête est finie quand la machine le prouve](/world/fr/concepts/quests-and-proof) avant ta première vraie quête.
 - Garde `alta lint` au vert : ce qu'il accepte, le jeu le joue.
 
 <NextSteps :items="[
-  { title: 'Démarrage rapide', text: 'Une quête dans ton jeu en cinq minutes.', link: '/fr/quickstart', kind: 'tutorial' },
+  { title: 'Démarrage rapide', text: 'Une quête dans ton jeu en cinq minutes.', link: '/world/fr/quickstart', kind: 'tutorial' },
   { title: 'Ton premier chart en 5 minutes', text: 'Empaquette un agent et lis son plan d’installation.', link: '/fr/charts/quickstart', kind: 'tutorial' },
   { title: 'Avec ton agent', text: 'Donne la doc et les outils à ton agent de code.', link: '/fr/start/agents', kind: 'guide' },
 ]" />

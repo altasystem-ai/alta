@@ -1,0 +1,46 @@
+/* The spaces of the documentation: the product label next to the logo, and the product switcher of the top bar.
+   Each space's accent comes through the tokens (shared.ts, accentCss); the layout and the components stay shared. */
+
+/* "Alta" and the product, as a small label in the space's accent (product spaces only). */
+.VPNavBarTitle .alta-space-label {
+  display: inline-block; margin-left: 6px; padding: 1px 7px 2px; border-radius: 6px;
+  font-size: 13px; font-weight: 600; letter-spacing: 0; line-height: 1.45;
+  color: var(--alta-link); background: var(--alta-accent-soft); box-shadow: inset 0 0 0 1px var(--alta-accent-line);
+}
+
+/* The switcher: a quiet button right of the title, a small panel under it. */
+.alta-spaces { position: relative; display: flex; align-items: center; margin-right: 4px; }
+@media (min-width: 768px) { .alta-spaces { margin-left: 12px; margin-right: 0; } }
+.alta-spaces-button {
+  display: inline-flex; align-items: center; gap: 4px; height: 32px; padding: 0 8px; border-radius: 8px;
+  border: 1px solid var(--alta-hair2); background: transparent; color: var(--alta-soft); cursor: pointer;
+  transition: border-color .15s, color .15s, background-color .15s;
+}
+.alta-spaces-button:hover, .alta-spaces.is-open .alta-spaces-button { color: var(--alta-ink); background: var(--alta-bg2); }
+.alta-spaces-icon rect { fill: none; stroke: currentColor; stroke-width: 1.4; }
+.alta-spaces-chevron path { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.alta-spaces.is-open .alta-spaces-chevron { transform: rotate(180deg); }
+.alta-spaces-panel {
+  position: absolute; top: calc(100% + 8px); left: 0; z-index: 40; min-width: 216px; padding: 6px;
+  border: 1px solid var(--alta-hair2); border-radius: 12px; background: var(--alta-panel); box-shadow: var(--alta-shadow-lg);
+}
+@media (max-width: 767px) { .alta-spaces-panel { left: auto; right: 0; } }
+.alta-spaces-title { margin: 4px 10px 6px; font-size: 11.5px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--alta-muted); }
+.alta-spaces-panel ul { list-style: none; margin: 0; padding: 0; }
+.alta-spaces-link {
+  display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 8px;
+  font-size: 14.5px; font-weight: 500; color: var(--alta-soft); text-decoration: none;
+}
+.alta-spaces-link:hover, .alta-spaces-link:focus-visible { color: var(--alta-ink); background: var(--alta-bg2); }
+.alta-spaces-link.is-current { color: var(--alta-ink); font-weight: 600; }
+.alta-spaces-swatch { flex: none; width: 10px; height: 10px; border-radius: 3px; background: var(--alta-swatch); }
+.dark .alta-spaces-swatch { background: var(--alta-swatch-dark); }
+.alta-spaces-name { flex: 1; }
+.alta-spaces-check path { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+@media (forced-colors: active) { .alta-spaces-swatch { forced-color-adjust: none; } .alta-spaces-link.is-current { text-decoration: underline; } }
+
+/* The home hero of a product space: the same frame, washed with the space's accent. A home with nothing below its
+   hero (a space whose documentation is still to come) keeps its hero to the width of its text. */
+.alta-product .alta-hero::before { background: linear-gradient(180deg, var(--alta-accent-soft), var(--alta-bg) 85%); }
+.alta-landing-short { padding-bottom: 0; }
+.alta-landing-short .alta-hero { grid-template-columns: minmax(0, 760px); padding-bottom: 96px; }

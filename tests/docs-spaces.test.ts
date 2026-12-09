@@ -1,0 +1,338 @@
+// The product spaces of the documentation (every entry of SPACES in docs-site/scripts/sites.mjs but the global one:
+// docs-world/, docs-company/, and the next product's folder), each with the guarantees of the global space
+// (tests/docs-site.test.ts): the pages it generates are fresh, no published anchor disappears, every page declares its
+// type and has its French twin, its French addresses the reader as its tone says, no internal jargon, the space builds
+// under its base with no dead link (to its own pages and to the other spaces') and no orphan page, every page has its
+// Markdown for agents, the top bar has the product switcher and the space's accent. Then the assembled site: one
+// folder, one deployment note, one preview. No network.
+import { execFileSync } from "node:child_process";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import type { AddressInfo } from "node:net";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+// @ts-ignore: plain ESM scripts of the docs
+import { generateWorld } from "../docs-site/scripts/gen-reference.mjs";
+// @ts-ignore
+import { drawExamples, formatJson, pointer, segments, sourceOf, walk } from "../docs-site/scripts/lib.mjs";
+// @ts-ignore
+import { llmsOf } from "../docs-site/scripts/llms.mjs";
+// @ts-ignore
+import { ORIGIN, PRODUCTS, SPACES, WORLD_SPECS, linkTarget, spaceOfPath, urlOf } from "../docs-site/scripts/sites.mjs";
+// @ts-ignore
+import { assemble } from "../docs-site/scripts/build.mjs";
+// @ts-ignore
+import { start } from "../docs-site/scripts/preview.mjs";
+import { RULES } from "../packages/sdk/src/rules";
+
+interface Space { id: string; dir: string; base: string; name: { en: string; fr: string }; title: string; label: string | null; langs: string[]; tone: string; accent: Record<string, string> | null }
+const ROOT = join(__dirname, "..");
+const read = (p: string) => readFileSync(join(ROOT, p), "utf8");
+const TYPES = ["landing", "tutorial", "guide", "concept", "reference", "index", "kit"];
+const frontType = (md: string) => /^---\n[\s\S]*?\ntype: "?(\w+)"?\n[\s\S]*?---/.exec(md)?.[1];
+/** The pages a space's generators write, path relative to its folder -> content (a space without one has none). */
+const GENERATED: Record<string, () => Record<string, string>> = { world: () => generateWorld() };
+/** The 30x wildcard lines of every space (public/_redirects, written with the space's base). */
+const SPLATS = (SPACES as Space[]).flatMap(s => {
+  const f = join(ROOT, s.dir, "public/_redirects");
+  return existsSync(f) ? [...readFileSync(f, "utf8").matchAll(/^(\/\S*)\*\s+(\/\S*):splat\s+30[12]$/gm)].map(m => [m[1], m[2]]) : [];
+});
+const redirected = (path: string) => { const r = SPLATS.find(([from]) => path.startsWith(from)); return r ? r[1] + path.slice(r[0].length) : path; };
+const JARGON: [RegExp, string][] = [
+  [/\blots? [A-Z]\d?\b/, "lot"], [/\bPLAN(-V\d)?\b/, "plan"], [/\bGAPS?\b/, "GAPS"], [/\bG\d\d\b/, "gap id"], [/\bDX0\b/, "DX0"],
+  [/\bP0[a-c]\b/, "phase"], [/\bpasse \d\b|\bpass \d\b/i, "work pass"], [/banc d'essai|test bench/i, "bench"], [/\bwave \d|\bvague \d/i, "wave"],
+  [/(^|[\s`(])(core|server|tests|client)\/[\w./-]*/, "repository path"],
+];
+/** "tu" and its forms, for a space whose French says "vous". */
+const TU = /(?<![\p{L}'’])(tu|toi|ton|ta|tes|te|t['’])(?![\p{L}])/iu;
+
+describe("the spaces", () => {
+  it("are listed once, the global space at the root, each product under its own base, with a folder that exists", () => {
+    const spaces = SPACES as Space[];
+    expect(spaces[0].base).toBe("/");
+    expect(new Set(spaces.map(s => s.id)).size).toBe(spaces.length);
+    expect(new Set(spaces.map(s => s.base)).size).toBe(spaces.length);
+    for (const s of spaces) {
+      expect(s.base, s.id).toMatch(/^\/([a-z]+\/)?$/);
+      expect(existsSync(join(ROOT, s.dir, ".vitepress/config.mts")), s.dir).toBe(true);
+      expect(["tu", "vous"]).toContain(s.tone);
+      expect(s.name.en && s.name.fr, s.id).toBeTruthy();
+    }
+    expect((PRODUCTS as Space[]).map(s => s.id)).toEqual(["world", "company"]);
+  });
+
+  it("a link resolves to its space: a path of another product, an address of the site, or a path of the page's own space", () => {
+    expect(linkTarget("docs", "/world/guides/")).toEqual({ space: "world", path: "/world/guides/" });
+    expect(linkTarget("world", "/guides/")).toEqual({ space: "world", path: "/world/guides/" });
+    expect(linkTarget("world", "/company/")).toEqual({ space: "company", path: "/company/" });
+    expect(linkTarget("world", `${ORIGIN}/charts/#x`)).toEqual({ space: "docs", path: "/charts/#x" });
+    expect(linkTarget("company", `${ORIGIN}/fr/`)).toEqual({ space: "docs", path: "/fr/" });
+    expect(linkTarget("world", "https://github.com/x")).toBeUndefined();
+    expect(linkTarget("world", "#anchor")).toBeUndefined();
+    expect(spaceOfPath("/world").id).toBe("world");
+    expect(spaceOfPath("/worldly").id).toBe("docs");
+    expect(sourceOf("/world/guides/")).toEqual({ space: "world", file: "guides/index.md" });
+    expect(sourceOf("/company/fr/")).toEqual({ space: "company", file: "fr/index.md" });
+    expect(sourceOf("/charts/quickstart")).toEqual({ space: "docs", file: "charts/quickstart.md" });
+    expect(sourceOf("/world/no-such-page")).toBeUndefined();
+  });
+
+  it("no space has a folder named after another product's base (its path would lead there)", () => {
+    for (const s of SPACES as Space[]) for (const p of PRODUCTS as Space[]) if (p.id !== s.id) expect(existsSync(join(ROOT, s.dir, p.base)), `${s.dir}${p.base}`).toBe(false);
+  });
+});
+
+describe.each(PRODUCTS as Space[])("the $title space ($dir, at $base)", space => {
+  const SITE = join(ROOT, space.dir);
+  const BASE: string = space.base;
+  const URL_: string = urlOf(space.id);
+  const EN_ONLY: RegExp = llmsOf(space.id).enOnly;
+  /** Hand-written and generated pages of the space, relative to its folder. */
+  const PAGES: string[] = walk(SITE, (n: string) => n.endsWith(".md")).filter((f: string) => !/^(public|\.vitepress|\.generated|node_modules)\//.test(f) && f !== "README.md");
+  const page = (p: string) => readFileSync(join(SITE, p), "utf8");
+  const prose = (p: string) => segments(page(p).replace(/^---[\s\S]*?---/, "")).map((s: any) => s.prose ?? "").join("\n")
+    .replace(/<[^>]+>/g, " ").replace(/\]\([^)]*\)/g, "]").replace(/\s[\w-]+="[^"]*"/g, " ");
+
+  describe("sources", () => {
+    it("the pages its generators write regenerate with no difference (run `npm run docs:gen`); a space without a generator has no generated page", () => {
+      const gen = GENERATED[space.id];
+      if (!gen) { expect(PAGES.filter(p => /\ntype: "reference"\n/.test(page(p)))).toEqual([]); return; }
+      const want = gen();
+      for (const k of Object.keys(want)) expect(page(k), k).toBe(want[k]);
+      if (space.id === "world") expect(walk(join(SITE, "reference/specs")).map((f: string) => `reference/specs/${f}`).sort()).toEqual(WORLD_SPECS.map((s: string) => `reference/specs/${s}.md`).sort());
+    });
+
+    it("no published anchor disappears (anchors.lock.json)", async () => {
+      // @ts-ignore: a plain ESM script of the docs
+      const { missingAnchors } = await import("../docs-site/scripts/anchors.mjs");
+      expect(existsSync(join(SITE, "anchors.lock.json"))).toBe(true);
+      expect(missingAnchors(space.id)).toEqual([]);
+      if (space.id === "world") expect(Object.keys(JSON.parse(page("anchors.lock.json"))).length).toBeGreaterThan(0);
+    });
+
+    it("every <ErrorRef> names a known rule", () => {
+      const ids = new Set(RULES.map(r => r.id));
+      for (const p of PAGES) for (const [, id] of page(p).matchAll(/<ErrorRef id="([^"]+)"/g)) expect(ids.has(id), `${p}: ${id}`).toBe(true);
+    });
+
+    it("every page declares its type", () => {
+      expect(PAGES.length).toBeGreaterThan(0);
+      expect(PAGES.filter(p => !TYPES.includes(frontType(page(p)) ?? ""))).toEqual([]);
+    });
+
+    it("every hand-written page exists in English and in French", () => {
+      expect(space.langs).toEqual(["en", "fr"]);
+      const hand = PAGES.filter(p => !EN_ONLY.test(p) && !p.startsWith("fr/"));
+      expect(hand.filter(p => !existsSync(join(SITE, "fr", p)))).toEqual([]);
+      expect(PAGES.filter(p => p.startsWith("fr/") && !existsSync(join(SITE, p.slice(3))))).toEqual([]);
+    });
+
+    it(`its French says "${space.tone}"`, () => {
+      const fr = PAGES.filter(p => p.startsWith("fr/"));
+      expect(fr.length).toBeGreaterThan(0);
+      if (space.tone === "vous") expect(fr.filter(p => TU.test(prose(p))).map(p => `${p}: “${TU.exec(prose(p))![0]}”`)).toEqual([]);
+      else expect(fr.some(p => TU.test(prose(p)))).toBe(true);
+    });
+
+    it("no internal jargon in a published page (outside the generated specifications): lots, plans, gaps, work passes, our folders", () => {
+      const hits: string[] = [];
+      for (const p of PAGES.filter(p => !EN_ONLY.test(p))) for (const [re, name] of JARGON) { const m = re.exec(prose(p)); if (m) hits.push(`${p}: ${name} (“${m[0].trim()}”)`); }
+      expect(hits).toEqual([]);
+    });
+
+    it("every example marker of a page points at a real value, printed the way formatJson prints it", () => {
+      for (const p of PAGES) {
+        if (!page(p).includes("<!-- example:")) continue;
+        for (const d of drawExamples(page(p), { source: p, strict: false }).drawn)
+          if (/\.json$/.test(d.path) && !(d.pointer === "#" && d.path.startsWith("docs-site/.generated/"))) expect(d.body, `${p}: ${d.path}${d.pointer}`).toBe(formatJson(pointer(JSON.parse(read(d.path)), d.pointer.slice(1))));
+      }
+    });
+
+    it("a link to a page of this space is a path, never its full address; no link to the old World address", () => {
+      const bad: string[] = [];
+      for (const p of PAGES) {
+        for (const [href] of page(p).matchAll(/https:\/\/world\.altasystem\.ai[^\s)"'`]*/g)) bad.push(`${p}: ${href} (the World space is ${urlOf("world")})`);
+        for (const [href] of page(p).matchAll(new RegExp(`${URL_.replace(/[.]/g, "\\.")}[^\\s)"'\`]*`, "g"))) bad.push(`${p}: ${href} (a path of this space)`);
+      }
+      expect(bad).toEqual([]);
+    });
+  });
+
+  describe("the built space", () => {
+    let out: string;
+    const html: Record<string, string> = {};
+    beforeAll(() => {
+      out = mkdtempSync(join(tmpdir(), `docs-${space.id}-dist-`));
+      // VitePress fails the build on a dead link: to a page of this space, and to another space (shared.ts, crossSpaceLink).
+      execFileSync(process.execPath, [join(ROOT, "node_modules/vitepress/bin/vitepress.js"), "build", space.dir, "--outDir", out],
+        { cwd: ROOT, stdio: "pipe", env: { ...process.env, VITE_CONFIG_NATIVE_IGNORE_WARNING: "true" } });
+      for (const f of walk(out, (n: string) => n.endsWith(".html"))) html[f] = readFileSync(join(out, f), "utf8");
+    }, 120_000);
+    afterAll(() => out && rmSync(out, { recursive: true, force: true }));
+
+    // Addresses are under the base: the built files are not.
+    const target = (path: string) => {
+      if (!path.startsWith(BASE) && `${path}/` !== BASE) return undefined;
+      const p = decodeURI(path).slice(BASE.length);
+      return [p, `${p}.html`, `${p.replace(/\/$/, "")}/index.html`, p === "" ? "index.html" : ""].find(c => c && existsSync(join(out, c)) && !c.endsWith("/"));
+    };
+    const links = (file: string) => [...html[file].matchAll(/\shref="([^"]+)"/g)].map(m => m[1]).filter(h => !/^(https?:|mailto:|data:)/.test(h))
+      .map(h => { const [path, hash] = h.split("#"); return { href: h, hash, abs: path === "" ? `${BASE}${file}` : path.startsWith("/") ? path : `${BASE}${join(dirname(file), path)}` }; });
+    const own = (abs: string) => spaceOfPath(abs).id === space.id;
+
+    it("has its home in both languages, and a 404 page", () => {
+      for (const p of ["index.html", "fr/index.html", "404.html"]) expect(html[p], p).toBeDefined();
+      expect(html["index.html"]).toMatch(/<html lang="en"/);
+      expect(html["fr/index.html"]).toMatch(/<html lang="fr"/);
+      if (space.id === "world")
+        for (const p of ["quickstart.html", "fr/quickstart.html", "guides/quests/create-pack.html", "fr/guides/quest-pack.html", "reference/standards/quests.html", "reference/specs/alta-game-0.3.html", "ui/components/quest-rail.html"])
+          expect(html[p], p).toBeDefined();
+    });
+
+    it("every link and anchor to this space resolves to a built page", () => {
+      const dead: string[] = [];
+      let checked = 0;
+      for (const file of Object.keys(html)) for (const l of links(file).filter(l => own(l.abs))) {
+        const t = target(redirected(l.abs.replace(/\.html$/, "")));
+        checked++;
+        if (!t) { dead.push(`${file} -> ${l.href}`); continue; }
+        if (l.hash && t.endsWith(".html") && !readFileSync(join(out, t), "utf8").includes(`id="${l.hash}"`)) dead.push(`${file} -> ${l.href} (no anchor)`);
+      }
+      expect(dead).toEqual([]);
+      expect(checked).toBeGreaterThan(space.id === "world" ? 500 : 5);
+    });
+
+    it("every link to another space is a path of the site that leads to one of its pages; none is a full address of the site", () => {
+      const bad: string[] = [];
+      let n = 0;
+      for (const [file, text] of Object.entries(html)) {
+        for (const l of links(file).filter(l => !own(l.abs))) { n++; if (!sourceOf(redirected(l.abs))) bad.push(`${file} -> ${l.href}`); }
+        for (const [, href] of text.matchAll(/<a\b[^>]*\shref="(https:\/\/(?:docs|world)\.altasystem\.ai[^"]*)"/g)) bad.push(`${file} -> ${href} (a path, not an address)`);
+      }
+      expect(bad).toEqual([]);
+      // At least the product switcher on every page.
+      expect(n).toBeGreaterThanOrEqual(Object.keys(html).length * (SPACES.length - 1));
+    });
+
+    it("no orphan: every page is at most two clicks from the home page", () => {
+      const seen = new Set(["index.html", "fr/index.html"]);
+      let frontier = [...seen];
+      for (let depth = 0; depth < 2; depth++) {
+        const next: string[] = [];
+        for (const f of frontier) for (const l of (html[f] ? links(f) : [])) { const t = target(l.abs.replace(/\.html$/, "")); if (t?.endsWith(".html") && !seen.has(t)) { seen.add(t); next.push(t); } }
+        frontier = next;
+      }
+      expect(Object.keys(html).filter(f => !seen.has(f) && f !== "404.html")).toEqual([]);
+    });
+
+    it("the top bar has the product switcher: every space by its name, the current one marked, each link in the reader's language", () => {
+      for (const [file, lang] of [["index.html", "en"], ["fr/index.html", "fr"]] as const) {
+        const nav = html[file].slice(html[file].indexOf('class="alta-spaces"'));
+        expect(nav, file).toContain('aria-controls="alta-spaces-list"');
+        expect(nav).toContain('aria-expanded="false"');
+        for (const s of SPACES as Space[]) {
+          const href = `${s.base}${lang === "fr" ? "fr/" : ""}`;
+          expect(nav, `${file}: ${s.id}`).toMatch(new RegExp(`<a class="alta-spaces-link( is-current)?" href="${href}"[^>]*>[\\s\\S]*?${s.name[lang]}`));
+        }
+        expect([...nav.matchAll(/aria-current="true"/g)].length, file).toBe(1);
+        expect(nav).toMatch(new RegExp(`class="alta-spaces-link is-current" href="${BASE}${lang === "fr" ? "fr/" : ""}" aria-current="true"`));
+      }
+    });
+
+    it("the top bar names the product next to the logo, and the page carries the space's accent", () => {
+      expect(html["index.html"]).toContain(`<span class="alta-space-label">${space.label}</span>`);
+      if (space.accent) expect(html["index.html"]).toContain(`html:root{--alta-link:${space.accent.light};`);
+      if (space.accent) expect(html["index.html"]).toContain(`html.dark:root{--alta-link:${space.accent.dark};`);
+    });
+
+    it("links to the repository point at its main branch, and no page loads anything from a third party", () => {
+      for (const [file, text] of Object.entries(html)) {
+        for (const [, href] of text.matchAll(/href="(https:\/\/github\.com[^"]*)"/g))
+          expect(href, file).toMatch(/^https:\/\/github\.com\/altasystem-ai\/alta(\/(blob|tree|edit)\/main\/[\w./-]+|\/issues\/new\?.*)?$/);
+        expect([...text.matchAll(/<(?:script|link|img)[^>]+(?:src|href)="(https?:[^"]+)"/g)].map(m => m[1]), file).toEqual([]);
+      }
+    });
+
+    it("for agents: every page has its Markdown, clean of components, and llms.txt lists every public page", () => {
+      const pages = Object.keys(html).filter(f => f !== "404.html");
+      const llms = readFileSync(join(out, "llms.txt"), "utf8");
+      const frLlms = readFileSync(join(out, "fr/llms.txt"), "utf8");
+      for (const f of pages) {
+        const md = f.replace(/\.html$/, ".md");
+        expect(existsSync(join(out, md)), md).toBe(true);
+        const text = readFileSync(join(out, md), "utf8");
+        expect(text, md).toMatch(/^# /m);
+        expect(text, md).not.toMatch(/<(Steps|Step|Prereqs|TryIt|NextSteps|ErrorRef|Callout|FieldTable|BeforeAfter|template)\b|<!-- example:/);
+        if (!EN_ONLY.test(f)) expect(f.startsWith("fr/") ? frLlms : llms, md).toContain(`${URL_}/${md})`);
+      }
+      expect(llms).toMatch(new RegExp(`^# ${space.title} docs`));
+      if (space.id === "world") expect(readFileSync(join(out, "llms-full.txt"), "utf8")).toContain("# Make a step that does it");
+    });
+
+    it("the sitemap lists the pages under the space's address", () => {
+      const map = readFileSync(join(out, "sitemap.xml"), "utf8");
+      expect(map).toContain(`<loc>${URL_}/</loc>`);
+      expect(map).not.toMatch(/<loc>https:\/\/world\.altasystem\.ai/);
+    });
+  });
+});
+
+describe("the assembled site", () => {
+  let dir: string;
+  let out: string;
+  beforeAll(() => {
+    dir = mkdtempSync(join(tmpdir(), "docs-assemble-"));
+    out = join(dir, "out");
+    const put = (f: string, s: string) => { mkdirSync(dirname(join(dir, f)), { recursive: true }); writeFileSync(join(dir, f), s); };
+    put("out/index.html", "global"); put("out/404.html", "global 404");
+    put("out/_headers", "/*\n  X-Content-Type-Options: nosniff\n"); put("out/_redirects", "/old  /new  301\n");
+    put("world/index.html", "world"); put("world/404.html", "world 404"); put("world/guides/x.html", "x");
+    put("world/_redirects", "/world/fr/reference/specs/*  /world/reference/specs/:splat  302\n");
+    put("company/index.html", "company");
+    assemble(out, { world: join(dir, "world"), company: join(dir, "company") });
+  });
+  afterAll(() => dir && rmSync(dir, { recursive: true, force: true }));
+
+  it("puts each product space under its base, and its _redirects and the cache of its assets at the root", () => {
+    expect(readFileSync(join(out, "world/guides/x.html"), "utf8")).toBe("x");
+    expect(readFileSync(join(out, "company/index.html"), "utf8")).toBe("company");
+    expect(existsSync(join(out, "world/_redirects"))).toBe(false);
+    const redirects = readFileSync(join(out, "_redirects"), "utf8");
+    expect(redirects).toMatch(/^\/old {2}\/new {2}301$/m);
+    expect(redirects).toMatch(/^\/world\/fr\/reference\/specs\/\* {2}\/world\/reference\/specs\/:splat {2}302$/m);
+    const headers = readFileSync(join(out, "_headers"), "utf8");
+    for (const s of PRODUCTS as Space[]) expect(headers).toContain(`${s.base}assets/*\n  Cache-Control: public, max-age=31536000, immutable`);
+  });
+
+  it("is served whole by the preview: clean addresses, the redirects, and the 404 page of the space an address is in", async () => {
+    const server = start({ port: 0, root: out, quiet: true });
+    await new Promise(r => server.once("listening", r));
+    const at = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+    try {
+      const get = (p: string) => fetch(at + p, { redirect: "manual" });
+      expect(await (await get("/world/guides/x")).text()).toBe("x");
+      expect(await (await get("/company/")).text()).toBe("company");
+      const missing = await get("/world/nope");
+      expect([missing.status, await missing.text()]).toEqual([404, "world 404"]);
+      expect((await get("/nope")).status).toBe(404);
+      const moved = await get("/old");
+      expect([moved.status, moved.headers.get("location")]).toEqual([301, "/new"]);
+      expect((await get("/world/fr/reference/specs/a")).headers.get("location")).toBe("/world/reference/specs/a");
+      expect((await get("/../../etc/passwd")).status).toBe(404);
+    } finally { server.close(); }
+  });
+
+  it("is built by docs:build and served by docs:preview; only the global space keeps a deployment note; the preview workflow uploads the one folder", () => {
+    const scripts = JSON.parse(read("package.json")).scripts;
+    expect(scripts["docs:build"]).toMatch(/gen-all\.mjs --check && node docs-site\/scripts\/build\.mjs$/);
+    expect(scripts["docs:preview"]).toBe("node docs-site/scripts/preview.mjs");
+    for (const s of PRODUCTS as Space[]) expect(existsSync(join(ROOT, s.dir, "wrangler.toml")), s.dir).toBe(false);
+    const toml = read("docs-site/wrangler.toml");
+    expect(toml).toMatch(/PREPARED, NOT RUN/);
+    for (const s of PRODUCTS as Space[]) expect(toml).toContain(s.base);
+    const preview = read(".github/workflows/docs-preview.yml");
+    expect([...preview.matchAll(/^\s+path: (\S+)$/gm)].map(m => m[1])).toEqual(["docs-site/.vitepress/dist"]);
+    for (const s of PRODUCTS as Space[]) expect(preview).toContain(`${s.dir}/**`);
+    for (const f of walk(join(ROOT, ".github/workflows"))) expect(read(`.github/workflows/${f}`), f).not.toMatch(/docs-(world|company)\/\.vitepress\/dist|alta-world-docs/);
+  });
+});

@@ -3,10 +3,13 @@
 // packages/ui/styles/tokens.css, in English and French: ui/components/index.md (every component at a glance),
 // ui/components/<name>.md (its tag, states, attributes, events, parts, slots, string keys) and ui/tokens.md (every
 // token with its default value). Anchors are the names themselves, so a link to `#state-running` stays.
+// The game's components (WORLD_COMPONENTS) are documented in the World docs: their pages, and an index of them, go to
+// docs-world/ui/components/; the index of the Alta OS docs lists the others.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
-import { ROOT, front, writeOrCheck } from "./lib.mjs";
+import { ROOT, front, writeOrCheck, WORLD_SITE } from "./lib.mjs";
+import { DOCS_URL, WORLD_COMPONENTS, WORLD_PATH } from "./sites.mjs";
 
 const { MANIFEST } = await import(pathToFileURL(join(ROOT, "packages/ui/src/manifest.ts")).href);
 const TOKENS = readFileSync(join(ROOT, "packages/ui/styles/tokens.css"), "utf8");
@@ -48,6 +51,7 @@ const T = {
     tokTitle: "Tokens", tokLead: "Every `--aui-*` custom property and its neutral default. A theme (`galaxy`, `alta`) or your own CSS changes the values; components read only these names.", token: "Token", def: "Default",
     groups: { color: "Colours", font: "Type", text: "Type sizes", space: "Spacing", radius: "Corners", shadow: "Shadows", dur: "Durations", ease: "Curves", other: "Semantic" },
     back: "All components",
+    worldIdxTitle: "The game's components", worldIdxLead: "The elements of `@altasystem/ui` that draw the game's own parts: the guide's line, the quest panel, the journey, what a quest unlocks. Generated from the library's manifest, like the other components of the library.",
   },
   fr: {
     idxTitle: "Tous les composants", idxLead: "Les éléments de `@altasystem/ui`, générés depuis le manifeste de la bibliothèque. Chacun est un Custom Element dans le DOM léger : stylise-le avec `data-aui`, `data-state` et `data-part`.",
@@ -61,6 +65,7 @@ const T = {
     tokTitle: "Jetons", tokLead: "Chaque propriété `--aui-*` et sa valeur neutre par défaut. Un thème (`galaxy`, `alta`) ou ta propre CSS change les valeurs ; les composants ne lisent que ces noms.", token: "Jeton", def: "Défaut",
     groups: { color: "Couleurs", font: "Typographie", text: "Tailles de texte", space: "Espacements", radius: "Coins", shadow: "Ombres", dur: "Durées", ease: "Courbes", other: "Sémantiques" },
     back: "Tous les composants",
+    worldIdxTitle: "Les composants du jeu", worldIdxLead: "Les éléments de `@altasystem/ui` qui dessinent les parties propres au jeu : la ligne du guide, le panneau de quête, le parcours, ce qu'une quête débloque. Générés depuis le manifeste de la bibliothèque, comme ses autres composants.",
   },
 };
 
@@ -68,14 +73,28 @@ const code = s => `\`${s}\``;
 const cell = s => String(s).replace(/\|/g, "\\|").replace(/\n/g, " ");
 const prefix = lang => (lang === "fr" ? "/fr" : "");
 const files = {};
+const worldFiles = {};
+const isWorld = name => WORLD_COMPONENTS.includes(name);
+/** The address of a component's page, from a page of the site `from` ("docs" or "world"). */
+const compHref = (name, lang, from) => {
+  const path = `${prefix(lang)}/ui/components/${name}`;
+  const on = isWorld(name) ? "world" : "docs";
+  // To the World space: its path on the site; to the global space, from the World space: its address (sites.mjs).
+  return on === from ? path : `${on === "world" ? WORLD_PATH : DOCS_URL}${path}`;
+};
 
 for (const lang of ["en", "fr"]) {
   const t = T[lang], p = prefix(lang), dir = lang === "fr" ? "fr/ui" : "ui", w = name => WHAT[name]?.[lang === "fr" ? 1 : 0] ?? "";
-  // The index.
-  files[`${dir}/components/index.md`] = front({ title: t.idxTitle, type: "reference", description: t.idxLead.replace(/`/g, "") }) + `# ${t.idxTitle}\n\n${t.idxLead}\n\n| ${t.comp} | ${t.tag} | ${t.what} |\n|---|---|---|\n`
-    + MANIFEST.map(c => `| [${c.name}](${p}/ui/components/${c.name}) | ${code(`<${c.tag}>`)} | ${cell(w(c.name))} |`).join("\n") + "\n";
+  const row = c => `| [${c.name}](${p}/ui/components/${c.name}) | ${code(`<${c.tag}>`)} | ${cell(w(c.name))} |`;
+  const head = `| ${t.comp} | ${t.tag} | ${t.what} |\n|---|---|---|\n`;
+  // The indexes: the library's components here, the game's in the World docs.
+  files[`${dir}/components/index.md`] = front({ title: t.idxTitle, type: "reference", description: t.idxLead.replace(/`/g, "") }) + `# ${t.idxTitle}\n\n${t.idxLead}\n\n${head}`
+    + MANIFEST.filter(c => !isWorld(c.name)).map(row).join("\n") + "\n";
+  worldFiles[`${dir}/components/index.md`] = front({ title: t.worldIdxTitle, type: "reference", description: t.worldIdxLead.replace(/`/g, "") }) + `# ${t.worldIdxTitle}\n\n${t.worldIdxLead}\n\n${head}`
+    + MANIFEST.filter(c => isWorld(c.name)).map(row).join("\n") + "\n";
   // One page per component.
   for (const c of MANIFEST) {
+    const from = isWorld(c.name) ? "world" : "docs";
     const out = [front({ title: c.tag, type: "reference", description: w(c.name) }), `# ${code(`<${c.tag}>`)}\n\n${w(c.name)}\n\n[${t.back}](${p}/ui/components/)\n`];
     out.push(`## ${t.states}\n\n${c.states.length ? `${t.statesLead}\n\n${c.states.map(s => `- <span id="state-${s}"></span>${code(s)}`).join("\n")}` : t.noStates}\n`);
     const data = Object.entries(c.data ?? {});
@@ -89,12 +108,12 @@ for (const lang of ["en", "fr"]) {
     out.push(`## ${t.events}\n\n${c.events.length ? `${t.eventsLead}\n\n${c.events.map(e => `- <span id="event-${e}"></span>${code(e)}`).join("\n")}` : t.noEvents}\n`);
     if (c.parts.length) out.push(`## ${t.parts}\n\n${t.partsLead}\n\n${c.parts.map(code).join(" · ")}\n`);
     if (c.slots?.length) out.push(`## ${t.slots}\n\n${t.slotsLead}\n\n${c.slots.map(code).join(" · ")}\n`);
-    if (c.nests?.length) out.push(`## ${t.nests}\n\n${c.nests.map(n => `[${code(`<alta-${n}>`)}](${p}/ui/components/${n})`).join(" · ")}\n`);
+    if (c.nests?.length) out.push(`## ${t.nests}\n\n${c.nests.map(n => `[${code(`<alta-${n}>`)}](${compHref(n, lang, from)})`).join(" · ")}\n`);
     const ex = c.states[0] ? `[data-aui="${c.name}"][data-state="${c.states.at(-1)}"]${c.parts[0] ? ` [data-part="${c.parts[0]}"]` : ""} { /* … */ }` : `[data-aui="${c.name}"] { /* … */ }`;
     out.push(`## ${t.style}\n\n\`\`\`css\n${ex}\n\`\`\`\n`);
     if (c.strings.length) out.push(`## ${t.strings}\n\n${t.stringsLead}\n\n${c.strings.map(code).join(" · ")}\n`);
     out.push(`## ${t.files}\n\n${c.files.map(f => code(`packages/ui/${f}`)).join(" · ")}\n`);
-    files[`${dir}/components/${c.name}.md`] = out.join("\n");
+    (from === "world" ? worldFiles : files)[`${dir}/components/${c.name}.md`] = out.join("\n");
   }
   // The tokens.
   const decl = [...TOKENS.matchAll(/(--aui-[a-z0-9-]+)\s*:\s*([^;]+);/g)];
@@ -108,3 +127,4 @@ for (const lang of ["en", "fr"]) {
 }
 
 writeOrCheck(files, process.argv.includes("--check"), "gen-ui");
+writeOrCheck(worldFiles, process.argv.includes("--check"), "gen-ui (World docs)", WORLD_SITE);

@@ -10,7 +10,7 @@ outline: [2,3]
 
 Missions (PLAN-V2 §3.3, lot M): an agent sent with written instructions, out on the map, back with its answer. The timer shows the real time elapsed (and an estimate drawn from past durations), never an artificial wait. These are the shared types and the request validator; the server side (server/missions/) and the client feature (client/features/missions/) belong to lot M. The text travels by stdin to the runtime (executor agent.message).
 
-**Standards that cite this file**: [Missions (sending an agent)](/reference/advanced/specs/missions)
+**Standards that cite this file**: [Missions (sending an agent)](/world/reference/specs/missions)
 
 ## Exports
 

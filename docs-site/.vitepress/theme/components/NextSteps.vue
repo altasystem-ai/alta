@@ -1,13 +1,14 @@
 <script setup lang="ts">
 // "What's next": three cards at most, each with its kind of page (guide, concept, reference).
 import { computed } from "vue";
-import { useData, withBase } from "vitepress";
+import { useData } from "vitepress";
+import { hrefOf, spaceOfBase } from "../site.ts";
 
 const props = defineProps<{ items: { title: string; text: string; link: string; kind?: string }[] }>();
-const { lang } = useData();
+const { lang, site } = useData();
 const fr = computed(() => lang.value === "fr");
 const KIND: Record<string, [string, string]> = { guide: ["Guide", "Guide"], concept: ["Concept", "Concept"], reference: ["Reference", "Référence"], tutorial: ["Tutorial", "Tutoriel"] };
-const cards = computed(() => props.items.slice(0, 3).map(i => ({ ...i, href: withBase(i.link), label: i.kind ? KIND[i.kind]?.[fr.value ? 1 : 0] ?? i.kind : "" })));
+const cards = computed(() => props.items.slice(0, 3).map(i => ({ ...i, href: hrefOf(spaceOfBase(site.value.base), i.link), label: i.kind ? KIND[i.kind]?.[fr.value ? 1 : 0] ?? i.kind : "" })));
 </script>
 
 <template>

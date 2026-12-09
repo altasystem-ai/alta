@@ -10,7 +10,7 @@ Your chart needs `source.sha256`, the digest of its folder, and you want the exa
 
 ## Solution
 
-Run `alta package` on the chart's folder. For the [example data chart](/charts/guides/quest-pack) saved as `my-chart/`:
+Run `alta package` on the chart's folder. For the [example data chart](/world/guides/quest-pack) saved as `my-chart/`:
 
 ```sh [Terminal]
 alta package my-chart

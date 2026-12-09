@@ -130,6 +130,6 @@ next: edit the texts, then `alta lint my-login`, then `alta dev my-login`
 
 ## Voir aussi
 
-- [Démarrage rapide](/fr/quickstart)
+- [Démarrage rapide](/world/fr/quickstart)
 - [alta lint](/fr/reference/cli/lint)
 - [`scaffold` (SDK)](/fr/reference/sdk/scaffold)
