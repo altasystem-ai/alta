@@ -99,14 +99,14 @@ async function main() {
     const tools = (await c.request("tools/list")).result.tools.map(t => t.name);
     log(`tools: ${tools.join(", ")}`);
 
-    const genres = await c.call("genres");
-    expect(genres.structuredContent.genres.some(g => g.genre === "quest-pack") && genres.structuredContent.genres.some(g => g.genre === "onboarding"), "genres lists quest-pack and onboarding");
+    const genres = await c.call("world_genres");
+    expect(genres.structuredContent.genres.some(g => g.genre === "quest-pack") && genres.structuredContent.genres.some(g => g.genre === "onboarding"), "world_genres lists quest-pack and onboarding");
     const guide = await c.call("docs", { name: "guides/onboarding-axe" });
     expect(!guide.isError && guide.structuredContent.text.includes("alta.onboarding"), "docs reads the onboarding guide");
 
     // 1. The quest pack: skeleton, then the author's own texts, then check.
-    const qp = await c.call("scaffold", { genre: "quest-pack", id: "night-watch", dir: "night-watch" });
-    expect(!qp.isError && qp.structuredContent.check.ok, `scaffold quest-pack -> ${qp.structuredContent.files?.join(", ")}`);
+    const qp = await c.call("world_scaffold", { genre: "quest-pack", id: "night-watch", dir: "night-watch" });
+    expect(!qp.isError && qp.structuredContent.check.ok, `world_scaffold quest-pack -> ${qp.structuredContent.files?.join(", ")}`);
     const quests = JSON.parse((await c.call("read", { path: "night-watch/quests.json" })).structuredContent.text);
     const q = quests.quests[0];
     q.title = { en: "Night watch: keep the lights low", fr: "Veille de nuit : garder les lumières basses" };
@@ -115,8 +115,8 @@ async function main() {
     expect(!w1.isError, "write quests.json with new texts (checked on write)");
 
     // 2. The onboarding variant for the axis "agent", which hands over to the new pack's first quest.
-    const ob = await c.call("scaffold", { genre: "onboarding", id: "night-watch", dir: "night-watch", axis: "agent" });
-    expect(!ob.isError && ob.structuredContent.files?.[0] === "night-watch/onboarding.agent.json", `scaffold onboarding (axis agent) -> ${ob.structuredContent.files?.join(", ")}`);
+    const ob = await c.call("world_scaffold", { genre: "onboarding", id: "night-watch", dir: "night-watch", axis: "agent" });
+    expect(!ob.isError && ob.structuredContent.files?.[0] === "night-watch/onboarding.agent.json", `world_scaffold onboarding (axis agent) -> ${ob.structuredContent.files?.join(", ")}`);
     const guideDoc = JSON.parse((await c.call("read", { path: "night-watch/onboarding.agent.json" })).structuredContent.text);
     guideDoc.beats[0].say = [
       { en: "Hi. I'm your agent, and I already run.", fr: "Salut. Je suis ton agent, et je tourne déjà." },

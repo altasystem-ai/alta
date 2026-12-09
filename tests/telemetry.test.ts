@@ -9,7 +9,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import {
   ALLOWED_PROPERTIES, CAPTURE_PATH, TELEMETRY_EVENTS, cleanProps, doNotTrack, payloadFor, readState, status, telemetryFile, track, writeAnswer,
 } from "../core/telemetry/telemetry";
-import { main } from "../tools/cli/src/main";
+import { main } from "../tools/cli/src/world/cli";
 import { mayAsk, parseAnswer, telemetryCommand } from "../tools/cli/src/telemetry";
 
 let server: Server;

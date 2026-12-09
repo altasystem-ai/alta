@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, afterEach, beforeEach, describe, expect, it } from "vitest";
 import { chartProblems, chartPrivacy, privacyFindings, PRIVACY_KINDS, CHART_KINDS, type ChartFile } from "../core/charts/chart";
-import { main, EXIT } from "../tools/cli/src/main";
+import { main, EXIT } from "../tools/cli/src/world/cli";
 import { privacyKeywords } from "../tools/cli/src/check";
 import { RULES } from "../packages/sdk/src/rules";
 import { SCHEMAS } from "../packages/sdk/src/schemas";

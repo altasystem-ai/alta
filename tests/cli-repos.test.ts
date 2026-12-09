@@ -6,7 +6,7 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, 
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { main, EXIT, VERBS } from "../tools/cli/src/main";
+import { main, EXIT, VERBS } from "../tools/cli/src/world/cli";
 import { buildIndex } from "../tools/cli/src/index-build";
 import { remoteGet } from "../tools/cli/src/net";
 import { checkIndex, type Index } from "../core/charts/index-format";

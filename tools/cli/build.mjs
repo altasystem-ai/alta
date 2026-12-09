@@ -17,7 +17,7 @@ export async function buildCli({ quiet = true } = {}) {
     configFile: false, root: HERE, logLevel: quiet ? "error" : "info",
     build: {
       outDir: tmp, emptyOutDir: true, target: "node20", minify: false, sourcemap: false, copyPublicDir: false,
-      lib: { entry: { alta: join(HERE, "src/main.ts") }, formats: ["es"] },
+      lib: { entry: { alta: join(HERE, "src/world/cli.ts") }, formats: ["es"] },
       rolldownOptions: { external: [/^node:/] },
     },
   });

@@ -5,8 +5,8 @@
 import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { main } from "../tools/cli/src/main";
-import { SIGNIN_TEMPLATES, signinStep, toolsFor } from "../packages/sdk/src/signin";
+import { main } from "../tools/cli/src/world/cli";
+import { SIGNIN_TEMPLATES, signinStep, toolsFor } from "../packages/sdk/src/world/signin";
 import { SIGNIN_FLOWS } from "../core/runs/signin";
 import { ROOT } from "./helpers/server";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
@@ -104,18 +104,18 @@ describe("the standard: signin.cli and check signin { tool }", () => {
   });
 });
 
-describe("the SDK's templates: `alta new signin --template <flow>`", () => {
+describe("the SDK's templates: `alta world new signin --template <flow>`", () => {
   const alta = async (argv: string[]) => { let out = "", err = ""; const code = await main(argv, { out: s => { out += s + "\n"; }, err: s => { err += s + "\n"; }, cwd: ROOT }); return { code, out, err }; };
   it("every template, with its own tool and with each other tool that offers it, passes alta check", async () => {
     const d = mkdtempSync(join(tmpdir(), "alta-signin-"));
     for (const flow of SIGNIN_FLOWS) for (const tool of toolsFor(flow)) {
       const dir = join(d, `${flow}-${tool}`);
-      expect((await alta(["new", "signin", dir, "--template", flow, "--tool", tool])).code, `${flow} ${tool}`).toBe(0);
+      expect((await alta(["world", "new", "signin", dir, "--template", flow, "--tool", tool])).code, `${flow} ${tool}`).toBe(0);
       const r = await alta(["check", dir]);
       expect(r.code, r.out + r.err).toBe(0);
     }
-    expect((await alta(["new", "signin", join(d, "xx"), "--template", "link-code", "--tool", "gh"])).err).toMatch(/gh does not offer the link-code flow; tools that do: claude, practice/);
-    expect((await alta(["new", "signin", join(d, "yy"), "--template", "fax"])).code).toBe(2);
+    expect((await alta(["world", "new", "signin", join(d, "xx"), "--template", "link-code", "--tool", "gh"])).err).toMatch(/gh does not offer the link-code flow; tools that do: claude, practice/);
+    expect((await alta(["world", "new", "signin", join(d, "yy"), "--template", "fax"])).code).toBe(2);
   });
   it("the example pack is the six templates on the practice tool, as the SDK writes them", () => {
     const ex = JSON.parse(readFileSync(join(ROOT, "examples", "signin", "practice.fragment.json"), "utf8"));

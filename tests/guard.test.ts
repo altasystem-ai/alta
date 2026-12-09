@@ -10,7 +10,7 @@ import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } 
 import { dirname, join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { launchServer, sandboxEnv, type Running } from "./helpers/server";
-import { main } from "../tools/cli/src/main";
+import { main } from "../tools/cli/src/world/cli";
 
 const ROOT = join(import.meta.dirname, "..");
 const env = sandboxEnv();

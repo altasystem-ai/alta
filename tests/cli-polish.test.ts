@@ -4,9 +4,10 @@
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { main, COMMANDS } from "../tools/cli/src/main";
+import { main, COMMANDS } from "../tools/cli/src/world/cli";
 import { AUTHOR_VERSION } from "../tools/mcp/author/src/tools";
-import { SDK_VERSION, validate, guideUrl, RESERVED_GENRES, DOCS_URL } from "../packages/sdk/src/index";
+import { SDK_VERSION, validate, guideUrl, DOCS_URL, ruleInfo } from "../packages/sdk/src/index";
+import { RESERVED_GENRES } from "../packages/sdk/src/world/index";
 import { checkGame, STEP_KINDS, type Game } from "../core/quests/standard";
 
 const ROOT = join(__dirname, "..");
@@ -88,10 +89,12 @@ describe("--json points at the published docs", () => {
     const r = await alta(["lint", join(FIX, "invalid", "quests-step-kind-unknown.json"), "--json"]);
     const j = JSON.parse(r.out);
     for (const p of j.files[0].problems) {
-      expect(p.guide).toBe(`${DOCS_URL}/reference/advanced/specs/alta-game-0.3`);
-      expect(p.docs).toMatch(new RegExp(`^${DOCS_URL}/reference/errors#`));
+      // A World format's page is in the World space; each rule's page is the errors page of its own space.
+      expect(p.guide).toBe(`${DOCS_URL}/world/reference/specs/alta-game-0.3`);
+      expect(p.docs).toMatch(new RegExp(`^${DOCS_URL}/${ruleInfo(p.rule)?.space === "world" ? "world/" : ""}reference/errors#`));
     }
     expect(guideUrl("docs/standards/README.md")).toBe(`${DOCS_URL}/reference/advanced/specs/`);
+    expect(guideUrl("docs/standards/alta-chart-0.1.md")).toBe(`${DOCS_URL}/reference/advanced/specs/alta-chart-0.1`);
   });
 });
 

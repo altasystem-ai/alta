@@ -18,6 +18,8 @@ import { checkoutOne, pointerProblems } from "../registry/tools/checkout-sources
 // @ts-ignore: plain ESM script
 import { signIndex, verifyIndex, publicRaw, PAYLOAD_TYPE } from "../registry/tools/sign-index.mjs";
 import { check } from "../tools/cli/src/check";
+// alta lint as it ships: with World's scope (the charts carry an alta.world extension).
+import "../tools/cli/src/world/index";
 import { buildIndex } from "../tools/cli/src/index-build";
 import { checkIndex } from "../core/charts/index-format";
 import { treeDigest } from "../packages/sdk/src/index";

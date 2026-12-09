@@ -1,4 +1,4 @@
-// `alta dev <dir>`: plays the game in demo with the local content, read only. It never touches the repository: it
+// `alta world dev <dir>`: plays the game in demo with the local content, read only. It never touches the repository: it
 // stages a copy of the game in a temporary folder (client, core, content, universes, server, the fake programs), puts
 // the content in its place, builds the client there and runs the server in demo, sandboxed (temporary home, fake
 // programs only: no real runtime, nothing written outside the stage).
@@ -14,9 +14,10 @@ import { tmpdir } from "node:os";
 import { basename, join, resolve } from "node:path";
 import { createServer } from "node:net";
 import { pathToFileURL } from "node:url";
-import { worldOf, type UniversePack } from "../../../packages/sdk/src/index";
-import { check, formatCheck, universeFolder, type CheckReport } from "./check";
-import { readJson, repoRoot } from "./repo";
+import { worldOf, type UniversePack } from "../../../../packages/sdk/src/world/index";
+import { check, formatCheck, type CheckReport } from "../check";
+import { readJson, repoRoot } from "../repo";
+import { universeFolder } from "./lint";
 
 export interface Stage { dir: string; placed: string[]; universe?: string; check: CheckReport }
 
@@ -44,7 +45,7 @@ export function packToFolder(pk: UniversePack, dir: string): void {
 /** Stages the game with the content of `dir` (checked first: invalid content is not staged). */
 export async function prepare(dir: string, opts: { cwd?: string; root?: string } = {}): Promise<Stage> {
   const root = opts.root ?? repoRoot();
-  if (!root) throw new Error("alta dev runs from the Alta OS repository (set ALTA_ROOT to it)");
+  if (!root) throw new Error("alta world dev runs from the Alta OS repository (set ALTA_ROOT to it)");
   const report = await check([dir], { cwd: opts.cwd });
   if (!report.ok) throw Object.assign(new Error(`the content does not pass alta lint:\n${formatCheck(report)}`), { report });
   // The real path: the server only starts when the path it is run by is its own (no /var → /private/var link).
@@ -113,7 +114,7 @@ export function stageEnv(stage: string, token?: string): Record<string, string> 
   };
 }
 
-/** The port `alta dev` tries first. */
+/** The port `alta world dev` tries first. */
 export const DEV_PORT = 8797;
 /** Whether nothing listens on this port of 127.0.0.1. */
 export const portFree = (port: number): Promise<boolean> => new Promise(r => {
@@ -127,7 +128,7 @@ export async function freePort(from: number, to: number): Promise<number | undef
   return undefined;
 }
 
-/** Runs `alta dev`: prepare, build, serve until interrupted. Returns the exit code. */
+/** Runs `alta world dev`: prepare, build, serve until interrupted. Returns the exit code. */
 export async function dev(dir: string, opts: { cwd?: string; port?: number; prepareOnly?: boolean; keep?: boolean; out: (s: string) => void; err: (s: string) => void }): Promise<number> {
   let stage: Stage;
   try { stage = await prepare(dir, { cwd: opts.cwd }); }
@@ -153,7 +154,7 @@ export async function dev(dir: string, opts: { cwd?: string; port?: number; prep
 }
 
 /** Draws a pack's art direction simply: one disc or polygon per glyph, its links, its ground. Replaced by lot W. */
-export const PREVIEW_RENDERER = `// Written by \`alta dev\`: a preview of this pack's art direction (alta.art/0.1). The parametric renderer (lot W)
+export const PREVIEW_RENDERER = `// Written by \`alta world dev\`: a preview of this pack's art direction (alta.art/0.1). The parametric renderer (lot W)
 // replaces it; until then each glyph is a disc or a polygon of its colour, with its glow and layers.
 import type { Camera, Draw, Renderer } from "../../core/universe/contract";
 import type { Placed } from "../../core/layout/layout";

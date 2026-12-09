@@ -1,8 +1,8 @@
 // The chart commands of `alta`, in a package manager's words (docs/standards/alta-chart-0.1.md): a chart, its values, a release
 // and its revision, a repo.
 //
-//   alta template <dir>        what installing the chart does here: its install plan (read only; `--renderer game`:
-//                              what the game shows, template-game.ts)
+//   alta template <dir>        what installing the chart does here: its install plan (read only; an app renders the
+//                              same plan its own way through `template`'s renderer: `alta world template`)
 //   alta status [<chart>]      this machine's state document, alta.system/1, from its server (read only)
 //   alta repo list|search|add|remove|update|index   where this machine installs charts from (repos.ts, search.ts)
 //   alta install <chart>       asks the machine's server: prints the plan, then, with --yes, runs each change
@@ -30,7 +30,6 @@ import { server, type Server } from "./net";
 import { remoteRows, repoAdd, repoRemove, repoUpdate } from "./repos";
 import { repoIndex } from "./index-build";
 import { search } from "./search";
-import { gameJson, gameLines } from "./template-game";
 import { planRuntime, runtimeJson, runtimeLines } from "./runtime";
 import { RUNTIME_IDS } from "../../../core/runtimes/registry";
 import { reasonWords, statusWords } from "../../../core/system/titles";
@@ -99,7 +98,6 @@ export function planLines(c: Chart, values: Json, plan: { steps: unknown[]; undo
   return lines;
 }
 
-/** `alta template <dir> [--host] [--values FILE] [--renderer game] [--json]` (read only). */
 /** `--bind need=provider` (repeatable, or comma separated): the player's own pick per need. */
 export function parseBinds(xs: string[] | string | undefined): { picked?: Record<string, string>; error?: string } {
   const list = (Array.isArray(xs) ? xs : xs ? [xs] : []).flatMap(x => x.split(",")).map(x => x.trim()).filter(Boolean);
@@ -112,7 +110,12 @@ export function parseBinds(xs: string[] | string | undefined): { picked?: Record
   return list.length ? { picked } : {};
 }
 
-export function template(dir: string, o: { host?: string; values?: string; renderer?: string; json?: boolean; bind?: string[] | string; localOnly?: boolean; runtime?: string }, io: ChartIO): number {
+/** How an app shows a chart's install plan in its own words (`alta world template`): its lines, and the part of the
+ *  JSON result it adds under `key`. */
+export interface PlanRenderer { key: string; json: (plan: InstallPlan, chart: Chart) => unknown; lines: (plan: InstallPlan, chart: Chart) => string[] }
+
+/** `alta template <dir> [--host] [--values FILE] [--json]` (read only); with a renderer, the plan as that app shows it. */
+export function template(dir: string, o: { host?: string; values?: string; json?: boolean; bind?: string[] | string; localOnly?: boolean; runtime?: string }, io: ChartIO, renderer?: PlanRenderer): number {
   const at = resolve(io.cwd, dir);
   const { chart, error } = load(at);
   if (!chart) { io.err(error!); return 2; }
@@ -120,7 +123,6 @@ export function template(dir: string, o: { host?: string; values?: string; rende
   if (errors.length) { io.err(`${dir} does not pass alta lint:\n${errors.map(p => `  ${formatChartProblem(p)}`).join("\n")}`); return 1; }
   const host = (o.host ?? "local") as RefHostId;
   if (!REF_HOST_IDS.includes(host)) { io.err(`--host: one of ${REF_HOST_IDS.join(", ")}`); return 2; }
-  if (o.renderer !== undefined && o.renderer !== "game") { io.err("--renderer: game (the only renderer besides the plain plan)"); return 2; }
   if (o.runtime !== undefined && !RUNTIME_IDS.includes(o.runtime)) { io.err(`--runtime: one of ${RUNTIME_IDS.join(", ")} (alta runtime list)`); return 2; }
   const v = readValues(o.values, io);
   if (!v.values) { io.err(v.error!); return 2; }
@@ -141,9 +143,9 @@ export function template(dir: string, o: { host?: string; values?: string; rende
   // runtime chart itself installs its own runtime, and a content chart runs on none: no runtime block.
   const rt = chart.kind === "runtime" || chart.kind === "content" ? undefined
     : planRuntime(chart, { runtime: o.runtime, host: REF_HOSTS[host], bindings: Object.keys(bindings).length ? bindingIds(bindings) : undefined });
-  if (o.json) { io.out(JSON.stringify({ schema: "alta.template/1", chart: chart.id, version: chart.version, host, values, ...(Object.keys(bindings).length ? { bindings: bindingIds(bindings) } : {}), installable: can, repairPolicy: "auto", repairs: repairPlan(expandChart(chart, bindings), "auto"), ...(rt ? { runtime: runtimeJson(rt) } : {}), ...(o.renderer === "game" ? { game: gameJson(plan, chart) } : {}) }, null, 2)); return 0; }
-  const lines = o.renderer === "game" ? gameLines(plan, chart) : planLines(chart, values, sectionOf(plan), can, host, bindings);
-  if (rt && o.renderer !== "game") lines.splice(1, 0, ...runtimeLines(chart as never, rt));
+  if (o.json) { io.out(JSON.stringify({ schema: "alta.template/1", chart: chart.id, version: chart.version, host, values, ...(Object.keys(bindings).length ? { bindings: bindingIds(bindings) } : {}), installable: can, repairPolicy: "auto", repairs: repairPlan(expandChart(chart, bindings), "auto"), ...(rt ? { runtime: runtimeJson(rt) } : {}), ...(renderer ? { [renderer.key]: renderer.json(plan, chart) } : {}) }, null, 2)); return 0; }
+  const lines = renderer ? renderer.lines(plan, chart) : planLines(chart, values, sectionOf(plan), can, host, bindings);
+  if (rt && !renderer) lines.splice(1, 0, ...runtimeLines(chart as never, rt));
   io.out(lines.join("\n").replace(/\n+$/, ""));
   return 0;
 }
