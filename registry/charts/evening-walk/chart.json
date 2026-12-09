@@ -2,7 +2,7 @@
   "schema": "alta.chart/0.1",
   "id": "evening-walk",
   "version": "1.0.0",
-  "kind": "quest-pack",
+  "kind": "content",
   "title": {
     "en": "Evening walk",
     "fr": "Marche du soir"
@@ -30,56 +30,12 @@
     "hosted": "ok"
   },
   "capabilities": [],
-  "package": {
-    "type": "data"
-  },
-  "parts": [
-    {
-      "id": "add",
-      "do": "item.data",
-      "proof": []
-    }
-  ],
+  "parts": [],
   "proofs": {
     "ready": [
       {
         "type": "chart",
         "id": "evening-walk"
-      }
-    ]
-  },
-  "branch": {
-    "schema": "alta.quests/0.3",
-    "branch": "core",
-    "quests": [
-      {
-        "id": "evening-walk-today",
-        "uid": "core.evening-walk.today",
-        "act": 1,
-        "giver": "daemon",
-        "main": false,
-        "title": {
-          "en": "Evening walk: today",
-          "fr": "Marche du soir : aujourd'hui"
-        },
-        "summary": {
-          "en": "Walk twenty minutes, then say it is done.",
-          "fr": "Marche vingt minutes, puis dis que c'est fait."
-        },
-        "reward": {
-          "xp": 30
-        },
-        "steps": [
-          {
-            "id": "walk",
-            "kind": "manual",
-            "human": "judge",
-            "title": {
-              "en": "Walk twenty minutes",
-              "fr": "Marcher vingt minutes"
-            }
-          }
-        ]
       }
     ]
   },
@@ -98,5 +54,44 @@
   ],
   "categories": [
     "home"
-  ]
+  ],
+  "extensions": {
+    "alta.world": {
+      "quests": {
+        "schema": "alta.quests/0.3",
+        "branch": "core",
+        "quests": [
+          {
+            "id": "evening-walk-today",
+            "uid": "core.evening-walk.today",
+            "act": 1,
+            "giver": "daemon",
+            "main": false,
+            "title": {
+              "en": "Evening walk: today",
+              "fr": "Marche du soir : aujourd'hui"
+            },
+            "summary": {
+              "en": "Walk twenty minutes, then say it is done.",
+              "fr": "Marche vingt minutes, puis dis que c'est fait."
+            },
+            "reward": {
+              "xp": 30
+            },
+            "steps": [
+              {
+                "id": "walk",
+                "kind": "manual",
+                "human": "judge",
+                "title": {
+                  "en": "Walk twenty minutes",
+                  "fr": "Marcher vingt minutes"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    }
+  }
 }

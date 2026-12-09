@@ -125,8 +125,16 @@ describe("readable problems (explain)", () => {
     expect(fields).toContain("onboarding.beats[1].quest");
     expect(fields).toContain("cinematics.scenes.trailer.shots[1].dur");
     const ch = json(join(ROOT, "examples", "chart-data", "evening-pack", "chart.json"));
-    ch.branch.quests[0].steps[0].kind = "Nope!";
-    expect(sdk.validate(ch, env).problems.map(p => p.field)).toContain("branch.quests[0].steps[0].kind");
+    ch.extensions["alta.world"].quests.quests[0].steps[0].kind = "Nope!";
+    expect(sdk.validate(ch, env).problems.map(p => p.field)).toContain('extensions["alta.world"].quests.quests[0].steps[0].kind');
+    // A universe pack a chart carries for the game, and its spawn: located inside the extension.
+    const uv = json(join(ROOT, "examples", "chart-data", "evening-pack", "chart.json"));
+    uv.extensions["alta.world"].universe = { ...docOf("universe"), cinematics: { ...docOf("universe").cinematics } };
+    uv.extensions["alta.world"].universe.cinematics.scenes.trailer.shots[1].dur = 99;
+    uv.extensions["alta.world"].spawn.entity.kind = "core";
+    const got = sdk.validate(uv, env).problems;
+    expect(got.map(p => p.field)).toContain('extensions["alta.world"].universe.cinematics.scenes.trailer.shots[1].dur');
+    expect(got.find(p => p.rule === "world.spawn")?.field).toBe('extensions["alta.world"].spawn.entity.kind');
   });
   it("a quest without uid is located by its place", () => {
     const f = { schema: "alta.quests/0.2", branch: "core", quests: [{ id: "a", uid: "core.a", act: 1, giver: "daemon", title: { en: "A" }, reward: { xp: 0 }, steps: [] }, { id: "b", act: 1, giver: "daemon", title: { en: "B" }, reward: { xp: 0 }, steps: [] }] };

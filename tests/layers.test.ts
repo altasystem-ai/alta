@@ -3,7 +3,8 @@
 //   1. protocol (Agent Charts): steps and checks, the chart, choices, proofs, executors, needs, the index, attestation,
 //      the runtime interface.
 //   2. engine (Alta OS): install, prove, repair, the machine's document, the CLI, the server.
-//   3. apps (Alta World, Alta Company): quests, universes, cinematics, onboarding, the world model, the game client.
+//   3. apps (Alta World, Alta Company): quests, universes, cinematics, onboarding, the world model, World's extension
+//      of a chart (core/world), the game client.
 //
 // This test reads every import of the files of the folders below (static `import`/`export … from`, `import("…")`, and
 // the server's `core("<path under core/>")`) and fails when a file of a lower layer imports a file of a higher one.
@@ -28,7 +29,7 @@ const LAYERS: Record<Layer, string[]> = {
   protocol: ["core/steps", "core/charts", "core/platform", "core/runs", "core/runtimes"],
   engine: ["core/system", "core/install", "core/telemetry", "server", "tools/cli"],
   apps: [
-    "core/quests", "core/cinematics", "core/universe", "core/onboarding", "core/missions", "core/worldmodel", "core/layout",
+    "core/quests", "core/cinematics", "core/universe", "core/onboarding", "core/missions", "core/worldmodel", "core/world", "core/layout",
     "client", "content", "universes",
   ],
 };
@@ -38,17 +39,13 @@ const LAYERS: Record<Layer, string[]> = {
  * removed when the code moves; never add one.
  */
 const DEBT: Record<string, string> = {
-  // A chart carries pieces of the game: its own quests (`branch`, checked with `checkGame`/`checkFragment`), its scene
-  // (`Cutscene`, `checkScene`), and the world model's agent roles and entity kinds (`spawn`).
-  "core/charts/chart.ts -> core/quests/standard.ts": "checkFragment, checkGame, QuestFragment, Branch, Game",
-  "core/charts/chart.ts -> core/cinematics/cinematics.ts": "Cutscene, checkScene",
-  "core/charts/chart.ts -> core/worldmodel/types.ts": "AgentRole, EntityKind, AGENT_ROLES, ENTITY_KINDS",
-  // The server serves the game: it renders each chart's install plan as quests (`chartToQuests`) and the quests that
-  // name a chart (`fromQuests`, `expandFrom`).
+  // The server serves the game: it renders each chart's install plan as quests (`chartToQuests`, which reads and
+  // registers World's extension of a chart) and the quests that name a chart (`fromQuests`, `expandFrom`).
   "server/game.mjs -> core/quests/from.ts": "fromQuests, expandFrom",
   "server/game.mjs -> core/quests/from-chart.ts": "chartToQuests",
-  // `alta template --renderer game` prints the install plan as the game renders it, with the game's renderer.
-  "tools/cli/src/template-game.ts -> core/quests/from-chart.ts": "planToQuests",
+  // `alta template --renderer game` prints the install plan as the game renders it, with the game's renderer and the
+  // game's words of the chart (its World extension).
+  "tools/cli/src/template-game.ts -> core/quests/from-chart.ts": "planToQuests, chartWords",
   // `alta release` prints with the words of the game's copy.
   "tools/cli/src/release.ts -> content/copy/en/system.json": "the words of the machine's document",
   "tools/cli/src/release.ts -> content/copy/en/conditions.json": "the words of a condition's reason",

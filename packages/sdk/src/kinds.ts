@@ -17,6 +17,8 @@ import { checkMissionRequest, MISSION_AGENTS } from "../../../core/missions/miss
 import { checkFlow, flowWarnings, type Flow } from "../../../core/flows/flow";
 import { EXECUTOR_IDS } from "../../../core/runs/executors";
 import { ENTITY_KINDS } from "../../../core/worldmodel/types";
+// Alta World's extension of a chart: importing it registers its validator (core/charts/extensions.ts).
+import { worldOf, WORLD_EXTENSION_ID, type WorldEnv } from "../../../core/world/extension";
 import { explain, type Problem } from "./explain";
 
 
@@ -169,11 +171,13 @@ export function rawProblems(kind: Kind, doc: any, env: Env = {}): { problems: st
     }
     case "chart": {
       if (!env.chartFiles) warnings.push("no folder given: the chart's files are not checked");
-      const cenv = { questUids: questUidsOf(game), game, files: env.chartFiles, folder: env.chartFolder, others: env.charts, privacyKeywords: env.privacyKeywords };
+      const world: WorldEnv = { questUids: questUidsOf(game), game, neutralTokens: env.neutralTokens, otherNames: env.otherNames, denylist: env.denylist };
+      const cenv = { files: env.chartFiles, folder: env.chartFolder, others: env.charts, privacyKeywords: env.privacyKeywords, apps: { [WORLD_EXTENSION_ID]: world } };
       const problems = checkChart(doc, cenv);
       warnings.push(...chartWarnings(doc, cenv));
-      if (doc?.branch?.quests) problems.push(...stepKinds(doc.branch.quests), ...missionBriefs(doc.branch.quests));
-      if (doc?.universe && doc?.kind === "universe") problems.push(...rawProblems("universe", doc.universe, env).problems.map(x => `universe: ${x}`));
+      // The quests of its World extension, with the SDK's own rules on quests (step kinds, mission briefs).
+      const quests = (worldOf(doc) as { quests?: { quests?: unknown } } | undefined)?.quests?.quests;
+      if (Array.isArray(quests)) problems.push(...stepKinds(quests), ...missionBriefs(quests));
       const src = doc?.source;
       if (src && (/^0{40}$/.test(String(src.commit)) || /^0{64}$/.test(String(src.sha256)))) warnings.push("source: the source is a placeholder (zeros): `alta package` prints the tree digest, git the commit (chart.source-placeholder)");
       return { problems, warnings };

@@ -154,9 +154,7 @@
               "skill",
               "system",
               "runtime",
-              "quest-pack",
-              "universe",
-              "cosmetic"
+              "content"
             ],
             "description": "The chart's kind."
           },

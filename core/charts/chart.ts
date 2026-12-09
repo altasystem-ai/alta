@@ -10,12 +10,7 @@
 import type { Text } from "../steps/text";
 import { checkProblems, PART_INPUTS, type Check } from "../steps/checks";
 import { choicesFor, type Step } from "../steps/step";
-import type { QuestFragment, Branch, Game } from "../quests/standard";
-import { checkFragment, checkGame } from "../quests/standard";
-import type { Cutscene } from "../cinematics/cinematics";
-import { checkScene } from "../cinematics/cinematics";
-import type { AgentRole, EntityKind } from "../worldmodel/types";
-import { AGENT_ROLES, ENTITY_KINDS } from "../worldmodel/types";
+import { AGENT_ROLES, type AgentRole } from "../platform/entities";
 import { checkSupport, hostedLevel, HOST_CONDS, isHostCond, isPerOSTable, onHost, REF_HOST_IDS, REF_HOSTS, supports, type Host, type HostCond, type OS, type PerOS, type Support } from "../platform/platform";
 import { checkResources, missing, SMALLEST_MACHINE, type Resources } from "../platform/resources";
 import { EXECUTORS, paramKind, paramValues, type Capability, type ExecutorInfo } from "../runs/executors";
@@ -29,14 +24,18 @@ import { externalProblems, externalWidenings, hostProblems, httpsUrlProblem, typ
 import { RUNTIME_IDS, RUNTIMES, runtimeById } from "../runtimes/registry";
 import { altaToolFor, isAltaTool, toolsFloor } from "../runtimes/tools";
 import { RUNTIME_NEED_KEYS } from "../runtimes/select";
+import { extensionProblems, type ExtensionValidator } from "./extensions";
 import { candidates, checkNeedRefs, fitting, inferredKind, isNeedRef, MAX_SITES, mindOfModel, NEED_FEATURES, NEED_ID, NEED_KEYS, NEED_KINDS, needKindOf, needRefOf, needsOf, provider, PROVIDERS, providersOf, resolveCheckNeeds, withCheckArg, sitesOf, type NeedDecl, type NeedKind, type NeedOf } from "./needs";
 
 export const CHART_SCHEMA = "alta.chart/0.1";
 
-export type ChartKind = "agent" | "team" | "module" | "package" | "skill" | "system" | "runtime" | "quest-pack" | "universe" | "cosmetic";
-export const CHART_KINDS: readonly ChartKind[] = ["agent", "team", "module", "package", "skill", "system", "runtime", "quest-pack", "universe", "cosmetic"];
-/** Data charts: their only parts run `item.data`, they need no capability and show no plan card that writes. */
-export const DATA_KINDS: readonly ChartKind[] = ["quest-pack", "universe", "cosmetic"];
+export type ChartKind = "agent" | "team" | "module" | "package" | "skill" | "system" | "runtime" | "content";
+export const CHART_KINDS: readonly ChartKind[] = ["agent", "team", "module", "package", "skill", "system", "runtime", "content"];
+/**
+ * A content chart (kind `content`) is data for an app and nothing else: its extensions (§3a). It has no part, agent,
+ * sign-in or need, asks for no capability, writes nothing on the machine, and is local by construction.
+ */
+export const isContentChart = (c: { kind?: unknown } | null | undefined): boolean => c?.kind === "content";
 export const RESERVED_IDS = ["tests", "docs", "index"];
 /** Id prefixes kept for Alta's own charts (origin "alta") and the official repository's official publishers
  *  (docs/oss/MARKETPLACE-MODERATION.md#ids). The charts repository's check-pr keeps the same list. */
@@ -152,7 +151,7 @@ export interface AliveProof {
   title?: Text;
   check: Check; every?: Duration; grace?: number; when?: When; repair?: string[]; part?: string }
 export interface Proofs { installed?: Check[]; ready: Check[]; alive?: AliveProof[] }
-export interface Requires { alta?: string; runtime?: Record<string, string>; charts?: { id: string; version: string; optional?: boolean }[]; skills?: string[] }
+export interface Requires { alta?: string; runtime?: Record<string, string>; charts?: { id: string; version: string; optional?: boolean }[] }
 
 export type ChartPrivacy = "personal" | "shareable";
 /** The kinds that may say `privacy`: what holds an owner's own words (agents, teams) or code they may share. */
@@ -184,7 +183,7 @@ const PRIVACY_WHAT: Record<string, string> = {
 };
 
 /** Categories a chart may be listed under (closed, at most 3 per chart). */
-export const CHART_CATEGORIES = ["assistant", "writing", "research", "media", "home", "work", "developer", "system", "game"] as const;
+export const CHART_CATEGORIES = ["assistant", "writing", "research", "media", "home", "work", "developer", "system"] as const;
 export type ChartCategory = (typeof CHART_CATEGORIES)[number];
 /** Who publishes a chart: never an e-mail. */
 export interface Publisher { id: string; name: string; url?: string }
@@ -253,10 +252,8 @@ export interface Chart {
   runtime?: string;
   /** Kind `system` only: the runtime's own main agent, which the runtime already has (never created nor removed). */
   main?: MainAgent;
-  spawn?: { entity: { id: string; kind: EntityKind; name: string; role?: AgentRole } };
-  branch?: QuestFragment | Branch;
-  universe?: unknown;
-  scene?: Cutscene;
+  /** Data for apps, by app id (§3a): read by the app that registers it, never by the protocol; never run. */
+  extensions?: Record<string, Record<string, unknown>>;
   review?: { reviewer?: { at: string; verdict: "pass" | "warn"; note?: Text }; guardian?: { at: string; touches: string[] } };
 }
 
@@ -266,10 +263,10 @@ export interface ChartFile { size: number; text?: string; escapes?: boolean }
 export interface ChartEnv {
   /** Executors this build knows (default: the closed list). */
   executors?: readonly ExecutorInfo[];
-  /** Quest uids of the game (a chart's quests must not collide). */
-  questUids?: Set<string>;
-  /** When given, the chart's quest fragment must merge into it. */
-  game?: Game;
+  /** The validators of the extensions this reader knows (default: those registered, core/charts/extensions.ts). */
+  extensions?: readonly ExtensionValidator[];
+  /** What the caller gives each app's validator, by app id (opaque to the protocol: an app's own environment). */
+  apps?: Record<string, unknown>;
   /** The files of the chart folder, by relative path ("chart.json", "agents/brief/SOUL.md"…). Absent: files are not checked. */
   files?: Record<string, ChartFile>;
   /** The name of the folder that holds chart.json (must equal the id). */
@@ -284,10 +281,10 @@ export interface ChartEnv {
 export interface ChartProblem { rule: string; field: string; msg: string; level?: "warning" }
 export const formatChartProblem = (p: ChartProblem) => `${p.field || "chart"}: ${p.msg} (${p.rule})`;
 /** The rule id at the end of a problem line, or undefined. */
-export const chartRuleOf = (line: string) => /\(((?:chart|repair|service|support|resources|signin|choice|check|catalog|license|grants|condition|external)\.[a-z0-9-]+)\)$/.exec(line)?.[1];
+export const chartRuleOf = (line: string) => /\(([a-z][a-z0-9-]*\.[a-z0-9-]+)\)$/.exec(line)?.[1];
 
 const KEYS: Record<string, readonly string[]> = {
-  chart: ["$comment", "schema", "id", "version", "kind", "status", "title", "summary", "why", "author", "license", "price", "origin", "verified", "source", "privacy", "locality", "external", "publisher", "homepage", "keywords", "categories", "icon", "changes", "support", "resources", "requires", "capabilities", "needs", "values", "signins", "agents", "skills", "automations", "services", "uses", "models", "hooks", "package", "parts", "proofs", "repairs", "runtime", "main", "spawn", "branch", "universe", "scene", "review"],
+  chart: ["$comment", "schema", "id", "version", "kind", "status", "title", "summary", "why", "author", "license", "price", "origin", "verified", "source", "privacy", "locality", "external", "publisher", "homepage", "keywords", "categories", "icon", "changes", "support", "resources", "requires", "capabilities", "needs", "values", "signins", "agents", "skills", "automations", "services", "uses", "models", "hooks", "package", "parts", "proofs", "repairs", "runtime", "main", "extensions", "review"],
   value: ["$comment", "kind", "label", "hint", "required", "default", "from", "min", "max", "pattern", "choices"],
   signin: ["$comment", "use", "args", "proof", "why", "optional", "when", "requires"],
   agent: ["$comment", "id", "name", "summary", "emoji", "role", "domain", "files", "model", "fallbacks", "channel", "permissions", "wake", "watch", "instance", "when", "engine"],
@@ -299,7 +296,7 @@ const KEYS: Record<string, readonly string[]> = {
   proofs: ["$comment", "installed", "ready", "alive"],
   alive: ["$comment", "id", "title", "check", "every", "grace", "when", "repair", "part"],
   repair: ["$comment", "id", "kind", "args", "title", "suggest"],
-  requires: ["$comment", "alta", "runtime", "charts", "skills"],
+  requires: ["$comment", "alta", "runtime", "charts"],
   requiredChart: ["$comment", "id", "version", "optional"],
   main: ["$comment", ...MAIN_KEYS],
 };
@@ -314,11 +311,11 @@ const isObj = (x: unknown): x is Record<string, unknown> => !!x && typeof x === 
 const bothLangs = (t: unknown) => isObj(t) && typeof t.en === "string" && !!t.en.trim() && typeof t.fr === "string" && !!t.fr.trim();
 
 /**
- * The pieces a chart carries from other standards (its quests, its universe, its cutscene): their words speak in the
- * piece's own voice and are checked by their own standard, not as the chart's texts.
+ * What a chart carries for apps (its `extensions`, §3a): their words speak in the app's own voice and are checked by
+ * the app's validator, not as the chart's texts.
  */
-const PIECES: readonly string[] = ["branch", "universe", "scene"];
-/** Every Text of a chart (any `{ en, fr }` object outside its pieces), with its field, in the order of the file. */
+const PIECES: readonly string[] = ["extensions"];
+/** Every Text of a chart (any `{ en, fr }` object outside its extensions), with its field, in the order of the file. */
 export function chartTexts(c: unknown): [string, { en: string; fr: string }][] {
   const out: [string, { en: string; fr: string }][] = [];
   const walk = (x: unknown, at: string) => {
@@ -549,7 +546,6 @@ export function chartProblems(input: unknown, env: ChartEnv = {}): ChartProblem[
       else if (r.id === c.id) say("chart.requires-cycle", `requires.charts[${i}]`, "a chart cannot require itself");
       if (!isRange(r?.version)) say("chart.range", `requires.charts[${i}].version`, `${r?.version}: a range such as ">=0.1.0" or "^1.2.0"`);
     });
-    if (req.skills !== undefined && (!Array.isArray(req.skills) || req.skills.some(s => typeof s !== "string"))) say("chart.range", "requires.skills", "a list of quest skills");
     if (env.others?.length) {
       const graph = new Map<string, string[]>(env.others.map(o => [o.id, (o.requires?.charts ?? []).map(r => r.id)]));
       graph.set(c.id, (req.charts ?? []).map(r => r.id));
@@ -914,7 +910,7 @@ export function chartProblems(input: unknown, env: ChartEnv = {}): ChartProblem[
 
   // ---- package
   const pk = c.package;
-  const dataKind = DATA_KINDS.includes(c.kind);
+  const dataKind = isContentChart(c);
   if (pk !== undefined) {
     if (!isObj(pk) || !["chart", "alta-module", "skill", "data"].includes(String(pk.type))) say("chart.kind", "package.type", "chart, alta-module, skill or data");
     else if (pk.type === "alta-module") {
@@ -923,8 +919,8 @@ export function chartProblems(input: unknown, env: ChartEnv = {}): ChartProblem[
       if (pk.module !== undefined && !isObj(pk.module)) say("chart.scripts-alta", "package.module", "the module contract of the engine, an object");
     } else if (pk.type === "skill" && (!/^@[a-z0-9][a-z0-9-]{0,38}\/[a-z0-9][a-z0-9-]{0,63}$/.test(String(pk.ref)) || !isVersion(pk.version) || !/^[0-9a-f]{64}$/.test(String(pk.sha256)))) say("chart.kind", "package", "a skill is pinned: ref \"@owner/name\", version, sha256");
   }
-  if (dataKind && pk?.type !== "data") say("chart.data-only", "package.type", `a ${c.kind} chart is data only: "package": { "type": "data" }`);
-  if (dataKind && caps.length) say("chart.data-only", "capabilities", `a ${c.kind} chart needs no capability`);
+  if (dataKind && pk !== undefined && pk?.type !== "data") say("chart.data-only", "package.type", `a content chart is data only: "package": { "type": "data" }, or no package`);
+  if (dataKind && caps.length) say("chart.data-only", "capabilities", "a content chart needs no capability");
 
   // ---- parts
   const parts = Array.isArray(c.parts) ? c.parts : [];
@@ -939,7 +935,7 @@ export function chartProblems(input: unknown, env: ChartEnv = {}): ChartProblem[
     if (p?.title !== undefined && !bothLangs(p.title)) say("chart.texts", `${at}.title`, "a title in English and French");
     const ex = exInfo(p?.do);
     if (!ex) { say("chart.part-executor", `${at}.do`, `${String(p?.do)} is not in the closed list of executors`); return; }
-    if (dataKind && p.do !== "item.data") say("chart.data-only", `${at}.do`, `a ${c.kind} chart only runs item.data`);
+    if (dataKind) say("chart.data-only", `${at}.do`, "a content chart runs nothing: its data is read by the app its extension names");
     // `host`: a HostCond, on a host the chart supports (a part that exists nowhere the chart runs is a mistake).
     const ph = p.host;
     if (ph !== undefined && !isHostCond(ph)) say("chart.part-host", `${at}.host`, `${String(ph)} is not a host (${HOST_CONDS.join(", ")})`);
@@ -1121,32 +1117,14 @@ export function chartProblems(input: unknown, env: ChartEnv = {}): ChartProblem[
         must(Array.isArray(pr?.alive) && pr.alive.some(a => isRt(a?.check, "alive")), "proofs.alive", `a runtime chart is kept alive by { "type": "runtime", "id": "${String(id)}", "state": "alive" }`);
         break;
       }
-      case "quest-pack": must(has("branch"), "branch", "a quest-pack chart carries its quests (branch)"); break;
-      case "universe": must(has("universe"), "universe", "a universe chart carries its pack"); break;
+      case "content": must(isObj(c.extensions) && Object.keys(c.extensions).some(k => k !== "$comment"), "extensions", "a content chart carries its data in one extension at least (\"extensions\": { \"<app id>\": { … } })"); break;
     }
     if (c.kind === "runtime" && c.runtime === undefined) say("chart.runtime", "runtime", "a runtime chart names the runtime it installs: \"runtime\": \"<id>\"");
-    if (dataKind) for (const k of ["agents", "automations", "services", "signins"] as const) if (has(k)) say("chart.data-only", k, `a ${c.kind} chart writes nothing outside the game's folder`);
+    if (dataKind) for (const k of ["agents", "automations", "services", "signins", "skills", "needs", "hooks", "repairs", "models", "uses", "runtime", "main"] as const) if (has(k)) say("chart.data-only", k, `a content chart is data for an app: it has no ${k} and writes nothing on the machine`);
   }
 
-  // ---- what appears in the world, quests, scene
-  if (c.spawn) {
-    const e = c.spawn.entity;
-    if (!e || typeof e.id !== "string" || !e.id || e.id.startsWith("agent:") || e.id === "core") say("chart.spawn", "spawn.entity.id", "an id that does not hide a core entity");
-    if (!e || !(ENTITY_KINDS as readonly string[]).includes(e.kind) || e.kind === "core" || e.kind === "agent") say("chart.spawn", "spawn.entity.kind", "a neutral kind other than core and agent");
-    if (e?.role !== undefined && !AGENT_ROLES.includes(e.role)) say("chart.spawn", "spawn.entity.role", "a known role");
-  }
-  if (c.branch) {
-    const quests = (c.branch as QuestFragment).quests ?? [];
-    for (const q of quests) {
-      if (!q.uid?.includes(`.${c.id}.`) && !q.uid?.startsWith(`${c.id}.`)) say("chart.quest-uid", "branch", `${q.uid}: a chart's quest uid carries its id`);
-      if (env.questUids?.has(q.uid)) say("chart.quest-uid", "branch", `${q.uid}: already in the game`);
-    }
-    const sub = /^alta\.quests\/0\.[23]$/.test(String((c.branch as QuestFragment).schema))
-      ? (env.game ? checkFragment(c.branch as QuestFragment, env.game) : [])
-      : checkGame({ schema: "alta.game/0.3", langs: ["en"], branches: [c.branch as Branch] });
-    for (const x of sub) say("chart.quest-override", "branch", x);
-  }
-  if (c.scene) for (const x of checkScene(c.id, c.scene)) say("chart.kind", "scene", x);
+  // ---- extensions: the envelope here, what is inside by the app that registered it (never widens the chart)
+  out.push(...extensionProblems(c as unknown as Record<string, unknown>, { known: env.extensions, files: env.files, apps: env.apps }));
 
   // ---- locality and online services
   for (const x of externalProblems(c, { dataKind, mustDeclare: c.privacy === "shareable" || c.origin === "community", executors })) (x.level === "warning" ? warn : say)(x.rule, x.field, x.msg);

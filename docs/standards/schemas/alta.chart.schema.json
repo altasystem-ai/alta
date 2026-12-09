@@ -34,11 +34,9 @@
         "skill",
         "system",
         "runtime",
-        "quest-pack",
-        "universe",
-        "cosmetic"
+        "content"
       ],
-      "description": "What it installs: agent, team, module, package, skill, system, runtime, quest-pack, universe, cosmetic."
+      "description": "What it installs: agent, team, module, package, skill, system, runtime, content."
     },
     "status": {
       "enum": [
@@ -104,7 +102,7 @@
         "local-first",
         "cloud"
       ],
-      "description": "What it needs of the network at run time: local, local-first, cloud. local: works with the network off; local-first: works offline, some extras go online; cloud: needs the services listed. Absent: not declared. Never on a data chart."
+      "description": "What it needs of the network at run time: local, local-first, cloud. local: works with the network off; local-first: works offline, some extras go online; cloud: needs the services listed. Absent: not declared. Never on a content chart."
     },
     "external": {
       "type": "object",
@@ -284,14 +282,13 @@
           "home",
           "work",
           "developer",
-          "system",
-          "game"
+          "system"
         ]
       },
       "minItems": 1,
       "maxItems": 3,
       "uniqueItems": true,
-      "description": "Where it is listed, 1 to 3 of: assistant, writing, research, media, home, work, developer, system, game."
+      "description": "Where it is listed, 1 to 3 of: assistant, writing, research, media, home, work, developer, system."
     },
     "icon": {
       "type": "string",
@@ -361,13 +358,6 @@
             "additionalProperties": false
           },
           "description": "Other charts, each with a version range."
-        },
-        "skills": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          },
-          "description": "Quest skills of the game the player must have."
         }
       },
       "additionalProperties": false,
@@ -612,21 +602,22 @@
       },
       "description": "How some failures can be fixed; each may be allowed by the owner."
     },
-    "spawn": {
+    "extensions": {
       "type": "object",
-      "description": "What appears on the map once it is installed."
-    },
-    "branch": {
-      "type": "object",
-      "description": "Quests it brings (a quest-pack chart)."
-    },
-    "universe": {
-      "type": "object",
-      "description": "The universe pack it carries (a universe chart)."
-    },
-    "scene": {
-      "type": "object",
-      "description": "The scene played when it is installed."
+      "propertyNames": {
+        "pattern": "^[a-z][a-z0-9]{0,31}(\\.[a-z][a-z0-9-]{0,31}){1,3}$"
+      },
+      "maxProperties": 8,
+      "additionalProperties": {
+        "type": "object"
+      },
+      "properties": {
+        "alta.world": {
+          "$ref": "#/$defs/worldExtension",
+          "description": "Alta World's extension (docs/standards/alta-world-extension-0.1.md): what the game shows of the chart."
+        }
+      },
+      "description": "Data for apps, by app id (dotted lower-case words such as `alta.world`), 8 at most, each a JSON object of 128 KB at most: read by the app that knows it, never run, never widening what the chart does. A reader that does not know one leaves it out."
     },
     "review": {
       "type": "object",
@@ -672,11 +663,7 @@
       "if": {
         "properties": {
           "kind": {
-            "enum": [
-              "quest-pack",
-              "universe",
-              "cosmetic"
-            ]
+            "const": "content"
           }
         },
         "required": [
@@ -685,7 +672,7 @@
       },
       "then": {
         "required": [
-          "package"
+          "extensions"
         ]
       }
     },
@@ -871,6 +858,294 @@
         "platforms"
       ],
       "description": "Where this content can be played: the systems, whether it works in a hosted world, and what it needs from the machine. Absent: everywhere."
+    },
+    "worldExtension": {
+      "type": "object",
+      "properties": {
+        "$comment": {
+          "type": "string",
+          "description": "A note for people; ignored and never shown."
+        },
+        "spawn": {
+          "type": "object",
+          "properties": {
+            "$comment": {
+              "type": "string",
+              "description": "A note for people; ignored and never shown."
+            },
+            "entity": {
+              "type": "object",
+              "properties": {
+                "$comment": {
+                  "type": "string",
+                  "description": "A note for people; ignored and never shown."
+                },
+                "id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "Its id: never a core entity (`core`, `agent:…`)."
+                },
+                "kind": {
+                  "enum": [
+                    "module",
+                    "proposed",
+                    "automation",
+                    "automation-orphan",
+                    "device",
+                    "account",
+                    "interface",
+                    "market",
+                    "peer"
+                  ],
+                  "description": "A neutral kind other than core and agent."
+                },
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "Its name on the machine."
+                },
+                "role": {
+                  "enum": [
+                    "daemon",
+                    "architect",
+                    "operator",
+                    "reviewer",
+                    "guardian"
+                  ],
+                  "description": "The agent it belongs to."
+                }
+              },
+              "required": [
+                "id",
+                "kind",
+                "name"
+              ],
+              "additionalProperties": false,
+              "description": "The entity."
+            }
+          },
+          "required": [
+            "entity"
+          ],
+          "additionalProperties": false,
+          "description": "The entity it adds to the map once installed."
+        },
+        "quests": {
+          "type": "object",
+          "description": "The quests it adds: an alta.quests/0.2 or 0.3 fragment, or a branch of alta.game."
+        },
+        "universe": {
+          "type": "object",
+          "description": "A universe pack (alta.universe/0.1)."
+        },
+        "scene": {
+          "type": "object",
+          "description": "The cutscene played once it is installed (alta.cinematics/0.1)."
+        },
+        "requires": {
+          "type": "object",
+          "properties": {
+            "$comment": {
+              "type": "string",
+              "description": "A note for people; ignored and never shown."
+            },
+            "skills": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "minItems": 1,
+              "description": "Quest skills."
+            }
+          },
+          "required": [
+            "skills"
+          ],
+          "additionalProperties": false,
+          "description": "What the player must have earned in the game first."
+        },
+        "words": {
+          "type": "object",
+          "propertyNames": {
+            "pattern": "^(consent|ready-[1-9][0-9]*|(requires|need|value|signin|part)-[a-z0-9][a-z0-9-]*)$"
+          },
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "$comment": {
+                "type": "string",
+                "description": "A note for people; ignored and never shown."
+              },
+              "title": {
+                "type": "object",
+                "properties": {
+                  "en": {
+                    "type": "string",
+                    "description": "The English text."
+                  },
+                  "fr": {
+                    "type": "string",
+                    "description": "The French text."
+                  }
+                },
+                "required": [
+                  "en"
+                ],
+                "description": "Its title."
+              },
+              "hint": {
+                "type": "object",
+                "properties": {
+                  "en": {
+                    "type": "string",
+                    "description": "The English text."
+                  },
+                  "fr": {
+                    "type": "string",
+                    "description": "The French text."
+                  }
+                },
+                "required": [
+                  "en"
+                ],
+                "description": "Its hint (never the consent's)."
+              },
+              "ask": {
+                "type": "object",
+                "properties": {
+                  "en": {
+                    "type": "string",
+                    "description": "The English text."
+                  },
+                  "fr": {
+                    "type": "string",
+                    "description": "The French text."
+                  }
+                },
+                "required": [
+                  "en"
+                ],
+                "description": "Its question."
+              },
+              "choices": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "$comment": {
+                      "type": "string",
+                      "description": "A note for people; ignored and never shown."
+                    },
+                    "id": {
+                      "type": "string",
+                      "description": "The id of the choice or the input."
+                    },
+                    "label": {
+                      "type": "object",
+                      "properties": {
+                        "en": {
+                          "type": "string",
+                          "description": "The English text."
+                        },
+                        "fr": {
+                          "type": "string",
+                          "description": "The French text."
+                        }
+                      },
+                      "required": [
+                        "en"
+                      ],
+                      "description": "Its label."
+                    },
+                    "hint": {
+                      "type": "object",
+                      "properties": {
+                        "en": {
+                          "type": "string",
+                          "description": "The English text."
+                        },
+                        "fr": {
+                          "type": "string",
+                          "description": "The French text."
+                        }
+                      },
+                      "required": [
+                        "en"
+                      ],
+                      "description": "Its hint."
+                    }
+                  },
+                  "required": [
+                    "id"
+                  ],
+                  "additionalProperties": false
+                },
+                "description": "The words of its choices, by id."
+              },
+              "inputs": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "$comment": {
+                      "type": "string",
+                      "description": "A note for people; ignored and never shown."
+                    },
+                    "id": {
+                      "type": "string",
+                      "description": "The id of the choice or the input."
+                    },
+                    "label": {
+                      "type": "object",
+                      "properties": {
+                        "en": {
+                          "type": "string",
+                          "description": "The English text."
+                        },
+                        "fr": {
+                          "type": "string",
+                          "description": "The French text."
+                        }
+                      },
+                      "required": [
+                        "en"
+                      ],
+                      "description": "Its label."
+                    },
+                    "hint": {
+                      "type": "object",
+                      "properties": {
+                        "en": {
+                          "type": "string",
+                          "description": "The English text."
+                        },
+                        "fr": {
+                          "type": "string",
+                          "description": "The French text."
+                        }
+                      },
+                      "required": [
+                        "en"
+                      ],
+                      "description": "Its hint."
+                    }
+                  },
+                  "required": [
+                    "id"
+                  ],
+                  "additionalProperties": false
+                },
+                "description": "The words of its inputs, by id."
+              }
+            },
+            "additionalProperties": false
+          },
+          "description": "The game's words for the generated steps of its install plan, by step id (consent, need-<id>, value-<id>, signin-<id>, part-<id>, ready-<n>)."
+        }
+      },
+      "additionalProperties": false,
+      "description": "Alta World's extension of a chart (docs/standards/alta-world-extension-0.1.md): data the game reads, never run."
     },
     "text2": {
       "type": "object",

@@ -1,10 +1,12 @@
 // Skeletons of Agent Charts (alta.chart/0.1): `alta chart new <dir> --kind <kind>` writes a chart folder that passes
 // `alta lint` as written (tested for every kind), and says in its texts what to change. A community chart is
-// pinned on a commit: the placeholders (zeros) are replaced with what `alta package` and git print.
+// pinned on a commit: the placeholders (zeros) are replaced with what `alta package` and git print. `content`,
+// `quest-pack` and `universe` write a content chart: data for Alta World in its extension (`extensions["alta.world"]`,
+// docs/standards/alta-world-extension-0.1.md), quests or a universe pack.
 
 import type { ScaffoldFile } from "./scaffold";
 
-export const CHART_SCAFFOLD_KINDS = ["agent", "team", "module", "skill", "quest-pack", "universe"] as const;
+export const CHART_SCAFFOLD_KINDS = ["agent", "team", "module", "skill", "content", "quest-pack", "universe"] as const;
 export type ChartScaffoldKind = (typeof CHART_SCAFFOLD_KINDS)[number];
 
 const L = (en: string, fr: string) => ({ en, fr });
@@ -39,7 +41,7 @@ const agentsMd = (name: string) => `# How ${name} works\n\nReplace this text: it
 const readme = (id: string) => `# ${title(id)}\n\nAn Agent Chart (alta.chart/0.1). Check it with \`alta lint ${id}\`, see the quests it becomes with\n\`alta template ${id}\`.\n`;
 
 /** The files of a new chart folder (paths relative to it). */
-export function chartScaffold(id: string, kind: ChartScaffoldKind): ScaffoldFile[] {
+export function chartScaffold(id: string, kind: ChartScaffoldKind, o: { universe?: unknown } = {}): ScaffoldFile[] {
   const files: ScaffoldFile[] = [{ path: "README.md", content: readme(id) }];
   const add = (path: string, content: string) => files.push({ path, content });
   let chart: Record<string, unknown>;
@@ -90,8 +92,8 @@ export function chartScaffold(id: string, kind: ChartScaffoldKind): ScaffoldFile
       };
       break;
     }
-    case "quest-pack": case "universe": {
-      const branch = {
+    case "content": case "quest-pack": case "universe": {
+      const quests = {
         schema: "alta.quests/0.3", branch: "core",
         quests: [{
           id: `${id}-welcome`, uid: `core.${id}.welcome`, act: 1, giver: "daemon", main: false,
@@ -101,14 +103,14 @@ export function chartScaffold(id: string, kind: ChartScaffoldKind): ScaffoldFile
           steps: [{ id: "read", kind: "manual", human: "judge", title: L("Read what this pack is about", "Lire de quoi parle ce pack") }],
         }],
       };
+      if (kind === "universe" && !o.universe) throw new Error("alta chart new --kind universe: no universe pack given");
       chart = {
-        ...head(id, "quest-pack"), support: { platforms: [{ os: "macos" }, { os: "linux" }, { os: "windows" }], hosted: "ok" },
-        capabilities: [], package: { type: "data" },
-        parts: [{ id: "add", do: "item.data", proof: [] }],
+        ...head(id, "content"), support: { platforms: [{ os: "macos" }, { os: "linux" }, { os: "windows" }], hosted: "ok" },
+        capabilities: [],
+        parts: [],
         proofs: { ready: [{ type: "chart", id }] },
-        branch,
+        extensions: { "alta.world": kind === "universe" ? { universe: o.universe } : { quests } },
       };
-      if (kind === "universe") throw new Error("alta chart new --kind universe: write the pack with `alta new universe <dir>` first, then put it in a chart's `universe`");
       break;
     }
   }

@@ -2,7 +2,7 @@
   "schema": "alta.chart/0.1",
   "id": "early-round",
   "version": "0.1.0",
-  "kind": "quest-pack",
+  "kind": "content",
   "title": {
     "en": "Early round",
     "fr": "Tournée du matin"
@@ -32,75 +32,69 @@
     ]
   },
   "capabilities": [],
-  "package": {
-    "type": "data"
-  },
-  "parts": [
-    {
-      "id": "add",
-      "do": "item.data",
-      "undo": "none",
-      "proof": []
-    }
-  ],
+  "parts": [],
   "proofs": {
     "ready": []
   },
-  "branch": {
-    "id": "early-round",
-    "version": "0.1.0",
-    "item": "early-round",
-    "title": {
-      "en": "Early round",
-      "fr": "Tournée du matin"
-    },
-    "acts": [
-      {
-        "id": 1,
+  "extensions": {
+    "alta.world": {
+      "quests": {
+        "id": "early-round",
+        "version": "0.1.0",
+        "item": "early-round",
         "title": {
-          "en": "Every morning",
-          "fr": "Chaque matin"
-        }
-      }
-    ],
-    "skills": [],
-    "quests": [
-      {
-        "id": "round",
-        "uid": "early-round.round",
-        "act": 1,
-        "giver": "operator",
-        "type": "daily",
-        "reset": {
-          "every": "day",
-          "at": "04:00"
+          "en": "Early round",
+          "fr": "Tournée du matin"
         },
-        "title": {
-          "en": "The morning round",
-          "fr": "La tournée du matin"
-        },
-        "reward": {
-          "xp": 20
-        },
-        "steps": [
+        "acts": [
           {
-            "id": "ran",
-            "kind": "check",
+            "id": 1,
             "title": {
-              "en": "Your automations are running",
-              "fr": "Tes automatisations tournent"
-            },
-            "check": {
-              "type": "world",
-              "kind": "automation",
-              "state": [
-                "running"
-              ],
-              "min": 1
+              "en": "Every morning",
+              "fr": "Chaque matin"
             }
+          }
+        ],
+        "skills": [],
+        "quests": [
+          {
+            "id": "round",
+            "uid": "early-round.round",
+            "act": 1,
+            "giver": "operator",
+            "type": "daily",
+            "reset": {
+              "every": "day",
+              "at": "04:00"
+            },
+            "title": {
+              "en": "The morning round",
+              "fr": "La tournée du matin"
+            },
+            "reward": {
+              "xp": 20
+            },
+            "steps": [
+              {
+                "id": "ran",
+                "kind": "check",
+                "title": {
+                  "en": "Your automations are running",
+                  "fr": "Tes automatisations tournent"
+                },
+                "check": {
+                  "type": "world",
+                  "kind": "automation",
+                  "state": [
+                    "running"
+                  ],
+                  "min": 1
+                }
+              }
+            ]
           }
         ]
       }
-    ]
+    }
   }
 }

@@ -5,7 +5,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, dirname, join, relative, resolve } from "node:path";
 import {
-  validate, explain, detect, withFragments, formatProblem, ruleInfo, ruleUrl, assemblePack, packFileOf, PACK_FOLDER_FILES,
+  validate, explain, detect, withFragments, formatProblem, ruleInfo, ruleUrl, assemblePack, packFileOf, PACK_FOLDER_FILES, worldOf,
   type Env, type Game, type Kind, type Problem, type QuestFragment,
 } from "../../../packages/sdk/src/index";
 import { readChartFolder } from "../../../packages/sdk/src/node";
@@ -116,8 +116,10 @@ export async function check(paths: string[], opts: CheckOptions = {}): Promise<C
   }
   const safe = (f: () => Game | undefined) => { try { return f(); } catch { return undefined; } };
   const game = safe(() => (base ? withFragments(base, repoFragments) : undefined));
-  const gameAll = safe(() => (game ? withFragments(game, [...setFragments, ...docs.filter(d => d.kind === "chart" && /^alta\.quests\/0\.[23]$/.test(d.doc?.branch?.schema ?? "")).map(d => d.doc.branch)]) : undefined));
-  const needsPurity = docs.some(d => d.kind === "universe" || (d.kind === "chart" && d.doc?.kind === "universe"));
+  // The quests a chart carries for the game (its World extension) join the game its guides and scenes are checked against.
+  const chartQuests = docs.filter(d => d.kind === "chart").map(d => (worldOf(d.doc) as any)?.quests).filter((q: any) => /^alta\.quests\/0\.[23]$/.test(q?.schema ?? ""));
+  const gameAll = safe(() => (game ? withFragments(game, [...setFragments, ...chartQuests]) : undefined));
+  const needsPurity = docs.some(d => d.kind === "universe" || (d.kind === "chart" && (worldOf(d.doc) as any)?.universe));
   const neutralTokens = needsPurity && root ? await neutralWords(root) : undefined;
   const otherNames = root ? universeNames(root) : [];
   const checkedCharts = docs.filter(d => d.kind === "chart" && d.doc && typeof d.doc === "object" && typeof d.doc.id === "string").map(d => d.doc as { id: string });
@@ -169,8 +171,8 @@ export async function check(paths: string[], opts: CheckOptions = {}): Promise<C
     if (folder?.pack) for (const p of [...problems, ...warnings]) Object.assign(p, packFileOf(p.field));
     // A chart: the runtimes it runs on (alta-runtime §10), from the registry's manifests.
     let on: string | undefined;
-    // Quest packs and universes live in the game, not on a runtime.
-    if (d.kind === "chart" && d.doc && typeof d.doc === "object" && !["quest-pack", "universe"].includes(d.doc.kind)) { try { on = runsOn(d.doc).line; } catch { on = undefined; } }
+    // A content chart is data for an app, not on a runtime.
+    if (d.kind === "chart" && d.doc && typeof d.doc === "object" && d.doc.kind !== "content") { try { on = runsOn(d.doc).line; } catch { on = undefined; } }
     files.push({ path: show(folder || d.kind === "chart" ? dirname(d.path) : d.path), kind: d.kind, ok: !problems.length && !(opts.strict && warnings.length), problems, warnings, ...(on ? { runsOn: on } : {}) });
   }
   return { schema: "alta.check/1", ok: files.every(f => f.ok), files, skipped };

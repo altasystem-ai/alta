@@ -2,7 +2,7 @@
   "schema": "alta.chart/0.1",
   "id": "reading-log",
   "version": "0.2.0",
-  "kind": "quest-pack",
+  "kind": "content",
   "title": {
     "en": "Reading log",
     "fr": "Carnet de lecture"
@@ -32,57 +32,51 @@
     ]
   },
   "capabilities": [],
-  "package": {
-    "type": "data"
-  },
-  "parts": [
-    {
-      "id": "add",
-      "do": "item.data",
-      "undo": "none",
-      "proof": []
-    }
-  ],
+  "parts": [],
   "proofs": {
     "ready": []
   },
-  "branch": {
-    "schema": "alta.quests/0.2",
-    "branch": "core",
-    "quests": [
-      {
-        "id": "reading-log-week",
-        "uid": "core.reading-log.week",
-        "act": 2,
-        "giver": "daemon",
-        "type": "daily",
-        "reset": {
-          "every": "week",
-          "at": "10:00",
-          "weekday": 7
-        },
-        "title": {
-          "en": "This week's book",
-          "fr": "Le livre de la semaine"
-        },
-        "reward": {
-          "xp": 20
-        },
-        "steps": [
+  "extensions": {
+    "alta.world": {
+      "quests": {
+        "schema": "alta.quests/0.2",
+        "branch": "core",
+        "quests": [
           {
-            "id": "note",
-            "kind": "check",
-            "title": {
-              "en": "Add a line to your reading log",
-              "fr": "Ajoute une ligne à ton carnet de lecture"
+            "id": "reading-log-week",
+            "uid": "core.reading-log.week",
+            "act": 2,
+            "giver": "daemon",
+            "type": "daily",
+            "reset": {
+              "every": "week",
+              "at": "10:00",
+              "weekday": 7
             },
-            "check": {
-              "type": "file",
-              "path": "~/Documents/reading-log.md"
-            }
+            "title": {
+              "en": "This week's book",
+              "fr": "Le livre de la semaine"
+            },
+            "reward": {
+              "xp": 20
+            },
+            "steps": [
+              {
+                "id": "note",
+                "kind": "check",
+                "title": {
+                  "en": "Add a line to your reading log",
+                  "fr": "Ajoute une ligne à ton carnet de lecture"
+                },
+                "check": {
+                  "type": "file",
+                  "path": "~/Documents/reading-log.md"
+                }
+              }
+            ]
           }
         ]
       }
-    ]
+    }
   }
 }

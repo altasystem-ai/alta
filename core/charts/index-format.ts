@@ -3,7 +3,7 @@
 // indexes (tools/cli/src/repos.ts), the machine's server lists them (server/lib/market.mjs).
 
 import { CHART_ID, type Catalog, type CatalogEntry } from "./catalog";
-import { CHART_KINDS, DATA_KINDS, RESERVED_PREFIXES, reservedPrefix } from "./chart";
+import { CHART_KINDS, isContentChart, RESERVED_PREFIXES, reservedPrefix } from "./chart";
 import { compare, parseVersion } from "./semver";
 import { candidates, NEED_KINDS, needsOf, PROVIDER_IDS, sitesOf, type NeedKind } from "./needs";
 import { supports, type Host, type Support } from "../platform/platform";
@@ -355,8 +355,8 @@ export function versionOf(chart: Json, o: { digest: string; created: string; sou
     ...(o.archive ? { archive: o.archive } : {}),
     source: o.source,
     license: c.license, price: c.price === "paid" ? "paid" : "free",
-    // A data chart (quest pack, universe, cosmetic) is local by construction and may not say it.
-    ...(oneOf(LOCALITIES, c.locality) ? { locality: c.locality } : (DATA_KINDS as readonly string[]).includes(c.kind) ? { locality: "local" as const } : {}),
+    // A content chart is local by construction and may not say it.
+    ...(oneOf(LOCALITIES, c.locality) ? { locality: c.locality } : isContentChart(c) ? { locality: "local" as const } : {}),
     localityCheck: "declared",
     services: servicesOf(c),
     ...(needsListOf(c).length ? { needs: needsListOf(c) } : {}),

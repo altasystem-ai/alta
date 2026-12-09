@@ -4,8 +4,8 @@
 // consent step and `alta verify` show them. Conservative: a `when` is ignored (what a chart may do with some values,
 // it may do). Pure: no disk, no network.
 
-import type { Chart, ChartKind } from "./chart";
-import { DATA_KINDS, SIGNIN_EXECUTORS } from "./chart";
+import type { Chart } from "./chart";
+import { isContentChart, SIGNIN_EXECUTORS } from "./chart";
 import { localityOf, localityRange } from "./external";
 import { netTools as runtimeNetTools, toolsFloor } from "../runtimes/tools";
 import { candidates, needService, needsOf, provider, siteService, sitesOf, type Provider } from "./needs";
@@ -55,7 +55,8 @@ type Loose = Partial<Chart> & { external?: { services?: { phase?: unknown; data?
  */
 export function riskOf(chart: Chart | Loose, tables: RiskTables = {}, bindings?: Record<string, string | undefined>): Risk {
   const c = chart as Loose;
-  if ((DATA_KINDS as readonly string[]).includes(c.kind as ChartKind)) return { level: "low", reasons: [] };
+  // A content chart is data for an app: it does nothing on the machine. Its extensions never count (§3a).
+  if (isContentChart(c)) return { level: "low", reasons: [] };
   const floor = tables.toolsFloor ?? toolsFloor();
   const net = tables.netTools ?? runtimeNetTools();
   const canGrant = tables.grantable ?? grantable;

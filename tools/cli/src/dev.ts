@@ -14,7 +14,7 @@ import { tmpdir } from "node:os";
 import { basename, join, resolve } from "node:path";
 import { createServer } from "node:net";
 import { pathToFileURL } from "node:url";
-import type { UniversePack } from "../../../packages/sdk/src/index";
+import { worldOf, type UniversePack } from "../../../packages/sdk/src/index";
 import { check, formatCheck, universeFolder, type CheckReport } from "./check";
 import { readJson, repoRoot } from "./repo";
 
@@ -80,14 +80,16 @@ export async function prepare(dir: string, opts: { cwd?: string; root?: string }
     else if (f.kind === "universe") addPack(doc);
     else if (f.kind === "universe-folder") { const id = basename(resolve(cwd, f.path)); cpSync(resolve(cwd, f.path), join(stage, "universes", id), { recursive: true }); universe = id; placed.push(`universes/${id}/`); }
     else if (f.kind === "chart") {
-      if (/^alta\.quests\/0\.[23]$/.test(doc.branch?.schema ?? "")) { writeFileSync(join(stage, "content", "quests", `dev-${doc.id}.json`), json(doc.branch)); placed.push(`content/quests/dev-${doc.id}.json`); }
-      else if (doc.branch) {
+      // What the chart carries for the game: its World extension's quests and universe.
+      const w = worldOf(doc) as any;
+      if (/^alta\.quests\/0\.[23]$/.test(w?.quests?.schema ?? "")) { writeFileSync(join(stage, "content", "quests", `dev-${doc.id}.json`), json(w.quests)); placed.push(`content/quests/dev-${doc.id}.json`); }
+      else if (w?.quests) {
         const g = readJson(join(stage, "content", "branches.json")) as any;
-        g.branches.push(doc.branch);
+        g.branches.push(w.quests);
         writeFileSync(join(stage, "content", "branches.json"), json(g));
         placed.push("content/branches.json (+ the chart's branch)");
       }
-      if (doc.kind === "universe" && doc.universe) addPack(doc.universe);
+      if (w?.universe) addPack(w.universe);
     }
   }
   return { dir: stage, placed, universe, check: report };

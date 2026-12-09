@@ -179,154 +179,158 @@
       }
     ]
   },
-  "spawn": {
-    "entity": {
-      "id": "module:video-editor",
-      "kind": "module",
-      "name": "video-editor",
-      "role": "operator"
-    }
-  },
-  "branch": {
-    "schema": "alta.quests/0.2",
-    "branch": "core",
-    "quests": [
-      {
-        "id": "video-editor-first-cut",
-        "uid": "core.video-editor.first-cut",
-        "act": 1,
-        "giver": "operator",
-        "main": true,
-        "title": {
-          "en": "Your first cut",
-          "fr": "Ton premier montage"
-        },
-        "summary": {
-          "en": "Drop three clips, send the editor, get a 30-second teaser back.",
-          "fr": "Dépose trois clips, envoie le monteur, récupère un teaser de 30 secondes."
-        },
-        "requires": [
-          "core.wake"
-        ],
-        "reward": {
-          "xp": 80
-        },
-        "steps": [
+  "extensions": {
+    "alta.world": {
+      "spawn": {
+        "entity": {
+          "id": "module:video-editor",
+          "kind": "module",
+          "name": "video-editor",
+          "role": "operator"
+        }
+      },
+      "quests": {
+        "schema": "alta.quests/0.2",
+        "branch": "core",
+        "quests": [
           {
-            "id": "drop-mac",
-            "kind": "check",
+            "id": "video-editor-first-cut",
+            "uid": "core.video-editor.first-cut",
+            "act": 1,
+            "giver": "operator",
+            "main": true,
             "title": {
-              "en": "Drop at least one clip in the rushes folder",
-              "fr": "Dépose au moins un clip dans le dossier de rushes"
+              "en": "Your first cut",
+              "fr": "Ton premier montage"
             },
-            "check": {
-              "type": "file",
-              "path": "~/Movies/Alta/inbox"
+            "summary": {
+              "en": "Drop three clips, send the editor, get a 30-second teaser back.",
+              "fr": "Dépose trois clips, envoie le monteur, récupère un teaser de 30 secondes."
             },
-            "os": [
-              "macos"
-            ]
-          },
-          {
-            "id": "drop-linux",
-            "kind": "check",
-            "title": {
-              "en": "Drop at least one clip in the rushes folder",
-              "fr": "Dépose au moins un clip dans le dossier de rushes"
+            "requires": [
+              "core.wake"
+            ],
+            "reward": {
+              "xp": 80
             },
-            "check": {
-              "type": "file",
-              "path": "~/Videos/Alta/inbox"
-            },
-            "os": [
-              "linux"
-            ]
-          },
-          {
-            "id": "cut",
-            "kind": "mission",
-            "title": {
-              "en": "Send the editor to cut a teaser",
-              "fr": "Envoie le monteur faire un teaser"
-            },
-            "mission": {
-              "agent": "operator",
-              "brief": {
-                "en": "Cut a 30-second teaser from the clips in my rushes folder. Keep the best moments.",
-                "fr": "Monte un teaser de 30 secondes à partir des clips de mon dossier de rushes. Garde les meilleurs moments."
+            "steps": [
+              {
+                "id": "drop-mac",
+                "kind": "check",
+                "title": {
+                  "en": "Drop at least one clip in the rushes folder",
+                  "fr": "Dépose au moins un clip dans le dossier de rushes"
+                },
+                "check": {
+                  "type": "file",
+                  "path": "~/Movies/Alta/inbox"
+                },
+                "os": [
+                  "macos"
+                ]
               },
-              "target": "module:video-editor"
-            }
-          },
-          {
-            "id": "result-mac",
-            "kind": "check",
-            "title": {
-              "en": "Watch your teaser",
-              "fr": "Regarde ton teaser"
-            },
-            "check": {
-              "type": "file",
-              "path": "~/Movies/Alta/out/teaser.mp4"
-            },
-            "os": [
-              "macos"
-            ]
-          },
-          {
-            "id": "result-linux",
-            "kind": "check",
-            "title": {
-              "en": "Watch your teaser",
-              "fr": "Regarde ton teaser"
-            },
-            "check": {
-              "type": "file",
-              "path": "~/Videos/Alta/out/teaser.mp4"
-            },
-            "os": [
-              "linux"
+              {
+                "id": "drop-linux",
+                "kind": "check",
+                "title": {
+                  "en": "Drop at least one clip in the rushes folder",
+                  "fr": "Dépose au moins un clip dans le dossier de rushes"
+                },
+                "check": {
+                  "type": "file",
+                  "path": "~/Videos/Alta/inbox"
+                },
+                "os": [
+                  "linux"
+                ]
+              },
+              {
+                "id": "cut",
+                "kind": "mission",
+                "title": {
+                  "en": "Send the editor to cut a teaser",
+                  "fr": "Envoie le monteur faire un teaser"
+                },
+                "mission": {
+                  "agent": "operator",
+                  "brief": {
+                    "en": "Cut a 30-second teaser from the clips in my rushes folder. Keep the best moments.",
+                    "fr": "Monte un teaser de 30 secondes à partir des clips de mon dossier de rushes. Garde les meilleurs moments."
+                  },
+                  "target": "module:video-editor"
+                }
+              },
+              {
+                "id": "result-mac",
+                "kind": "check",
+                "title": {
+                  "en": "Watch your teaser",
+                  "fr": "Regarde ton teaser"
+                },
+                "check": {
+                  "type": "file",
+                  "path": "~/Movies/Alta/out/teaser.mp4"
+                },
+                "os": [
+                  "macos"
+                ]
+              },
+              {
+                "id": "result-linux",
+                "kind": "check",
+                "title": {
+                  "en": "Watch your teaser",
+                  "fr": "Regarde ton teaser"
+                },
+                "check": {
+                  "type": "file",
+                  "path": "~/Videos/Alta/out/teaser.mp4"
+                },
+                "os": [
+                  "linux"
+                ]
+              }
             ]
           }
         ]
-      }
-    ]
-  },
-  "scene": {
-    "title": {
-      "en": "A video editor joins",
-      "fr": "Un monteur vidéo arrive"
-    },
-    "recap": [
-      {
-        "en": "The video editor is installed and watches your rushes folder.",
-        "fr": "Le monteur vidéo est installé et surveille ton dossier de rushes."
       },
-      {
-        "en": "Next: your first cut.",
-        "fr": "Ensuite : ton premier montage."
+      "scene": {
+        "title": {
+          "en": "A video editor joins",
+          "fr": "Un monteur vidéo arrive"
+        },
+        "recap": [
+          {
+            "en": "The video editor is installed and watches your rushes folder.",
+            "fr": "Le monteur vidéo est installé et surveille ton dossier de rushes."
+          },
+          {
+            "en": "Next: your first cut.",
+            "fr": "Ensuite : ton premier montage."
+          }
+        ],
+        "shots": [
+          {
+            "kind": "pan",
+            "dur": 2,
+            "to": "edge"
+          },
+          {
+            "kind": "reveal",
+            "dur": 3,
+            "entity": "module:video-editor"
+          },
+          {
+            "kind": "line",
+            "dur": 3,
+            "who": "operator",
+            "text": {
+              "en": "Send me your rushes.",
+              "fr": "Envoie-moi tes rushes."
+            }
+          }
+        ]
       }
-    ],
-    "shots": [
-      {
-        "kind": "pan",
-        "dur": 2,
-        "to": "edge"
-      },
-      {
-        "kind": "reveal",
-        "dur": 3,
-        "entity": "module:video-editor"
-      },
-      {
-        "kind": "line",
-        "dur": 3,
-        "who": "operator",
-        "text": {
-          "en": "Send me your rushes.",
-          "fr": "Envoie-moi tes rushes."
-        }
-      }
-    ]
+    }
   }
 }

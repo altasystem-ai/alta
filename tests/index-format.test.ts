@@ -151,12 +151,12 @@ describe("alta.repos/0.1", () => {
 });
 
 describe("the index builder's locality (recomputed, never copied)", () => {
-  it("a declared chart is linted, with its range; a data chart is local; an undeclared one stays declared", async () => {
+  it("a declared chart is linted, with its range; a content chart is local; an undeclared one stays declared", async () => {
     const { localityFields } = await import("../tools/cli/src/index-build");
     const { readFileSync } = await import("node:fs");
     const chart = (p: string) => JSON.parse(readFileSync(new URL(`../${p}/chart.json`, import.meta.url), "utf8"));
     expect(localityFields(chart("examples/charts-repo/checkouts/sky-notes"))).toEqual({ locality: "cloud", localityRange: { best: "local-first", worst: "cloud" }, localityCheck: "linted" });
-    expect(localityFields({ kind: "quest-pack" })).toEqual({ locality: "local", localityCheck: "linted" });
+    expect(localityFields({ kind: "content" })).toEqual({ locality: "local", localityCheck: "linted" });
     expect(localityFields({ kind: "agent" })).toEqual({ localityCheck: "declared" });
     // An author who says "local" while the chart names an online model is listed as what the chart names.
     const lying = { ...chart("examples/charts-repo/checkouts/sky-notes"), locality: "local" };
