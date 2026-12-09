@@ -13,7 +13,7 @@ paths:
   # Sign-ins: the step, its read-only check and its SDK rules.
   - core/runs/signin.ts
   - server/checks/signin.mjs
-  - packages/sdk/src/signin.ts
+  - packages/sdk/src/world/signin.ts
   # Chart admission: floors, decisions and repairs that stand between a downloaded file and the executors.
   - core/charts/chart.ts
   - core/charts/repairs.ts

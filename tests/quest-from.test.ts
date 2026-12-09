@@ -14,6 +14,8 @@ import { expandFrom, fromProblems } from "../core/quests/from";
 import { checkFragment, checkGame, evaluate, mergeFragments, upgradeGame, type Game, type QuestDef, type QuestFragment } from "../core/quests/standard";
 import { REF_HOSTS, type Host } from "../core/platform/platform";
 import { validate } from "../packages/sdk/src/kinds";
+// The game's kinds, rules and schemas (World's entry registers them).
+import "../packages/sdk/src/world/index";
 import { SCHEMAS, validateSchema } from "../packages/sdk/src/schemas";
 
 const ROOT = join(import.meta.dirname, "..");

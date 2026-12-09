@@ -8,7 +8,8 @@ import { spawnSync } from "node:child_process";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { describe, expect, it } from "vitest";
-import * as sdk from "../packages/sdk/src/index";
+import * as protocol from "../packages/sdk/src/index";
+import * as world from "../packages/sdk/src/world/index";
 import { readTree } from "../packages/sdk/src/node";
 import { checkGame as coreCheckGame } from "../core/quests/standard";
 import { checkPack as coreCheckPack } from "../core/universe/pack";
@@ -16,21 +17,39 @@ import type { Game } from "../core/quests/standard";
 // @ts-ignore: a plain .mjs script
 import { neutralWords } from "../scripts/neutral-words.mjs";
 
+/** Both entries: the protocol's, and World's (imported, it registers its kinds, rules and schemas). */
+const sdk = { ...protocol, ...world };
 const ROOT = join(__dirname, "..");
 const FIX = join(ROOT, "tests", "fixtures", "cli");
 const json = (p: string) => JSON.parse(readFileSync(p, "utf8"));
 const expected: Record<string, { field: string; rule: string; shape: boolean }> = json(join(FIX, "expected.json")).invalid;
 const game = json(join(ROOT, "content", "branches.json")) as Game;
 const universeNames = readdirSync(join(ROOT, "universes")).filter(d => !d.startsWith("_")).flatMap(d => { const m = json(join(ROOT, "universes", d, "universe.json")); return [m.id, m.name]; });
-const env: sdk.Env = { game, neutralTokens: new Set(neutralWords(ROOT)), otherNames: universeNames, denylist: [] };
+const env: protocol.Env = { game, neutralTokens: new Set(neutralWords(ROOT)), otherNames: universeNames, denylist: [] };
 /** The document a skeleton makes (a universe is a pack folder: its files assembled into one pack). */
-function docsOf(genre: sdk.Genre, id = "sample-pack"): any[] {
+function docsOf(genre: world.Genre, id = "sample-pack"): any[] {
   const files = sdk.scaffold(genre, { id });
   if (genre !== "universe") return files.filter(f => f.path.endsWith(".json")).map(f => JSON.parse(f.content));
   const byName = Object.fromEntries(files.map(f => [f.path, JSON.parse(f.content)]));
   return [sdk.assemblePack(n => byName[n])];
 }
-const docOf = (genre: sdk.Genre, id = "sample-pack") => docsOf(genre, id)[0];
+const docOf = (genre: world.Genre, id = "sample-pack") => docsOf(genre, id)[0];
+
+describe("two entries: the protocol, and Alta World", () => {
+  it("the main entry exports only the protocol", () => {
+    for (const name of ["checkChart", "checkCatalog", "checkLicense", "chartScaffold", "CHART_SCAFFOLD_KINDS", "EXECUTOR_IDS", "CHECK_TYPES", "stepProblems", "validate", "PROTOCOL_RULES", "registerRules"])
+      expect(protocol, name).toHaveProperty(name);
+    for (const name of ["checkGame", "checkPack", "checkOnboarding", "checkCinematics", "scaffold", "GENRES", "QUEST_TYPES", "WORLD_RULES", "assemblePack", "signinStep"])
+      expect(protocol, name).not.toHaveProperty(name);
+  });
+  it("@altasystem/sdk/world carries the game's formats and registers them", () => {
+    for (const name of ["checkGame", "checkPack", "scaffold", "GENRES", "WORLD_RULES", "WORLD_SCHEMAS", "assemblePack"]) expect(world, name).toHaveProperty(name);
+    expect(protocol.KINDS.map(k => k.kind)).toEqual(expect.arrayContaining(["chart", "game", "quests", "onboarding", "cinematics", "universe"]));
+    expect(protocol.RULES.filter(r => r.space === "world").length).toBe(world.WORLD_RULES.length);
+    expect(protocol.PROTOCOL_RULES.every(r => r.space === "protocol")).toBe(true);
+    expect(Object.keys(protocol.SCHEMAS)).toEqual(expect.arrayContaining(["alta.chart", "alta.quests", "alta.universe"]));
+  });
+});
 
 describe("the SDK carries core/ as it is", () => {
   it("re-exports the validators and the closed lists of core/", () => {
@@ -40,7 +59,7 @@ describe("the SDK carries core/ as it is", () => {
       expect(sdk, name).toHaveProperty(name);
   });
   it("detects each kind by its schema", () => {
-    const cases: [unknown, sdk.Kind | undefined][] = [
+    const cases: [unknown, protocol.Kind | undefined][] = [
       [{ schema: "alta.game/0.1" }, "game"], [{ schema: "alta.game/0.2" }, "game"], [{ schema: "alta.quests/0.2" }, "quests"],
       [{ schema: "alta.onboarding/0.1" }, "onboarding"], [{ schema: "alta.cinematics/0.1" }, "cinematics"], [{ schema: "alta.universe/0.1" }, "universe"],
       [{ schema: "alta.chart/0.1" }, "chart"], [{ schema: "alta.catalog/0.2" }, "catalog"], [{ schema: "alta.license/0.2" }, "license"],
@@ -67,11 +86,12 @@ describe("skeletons (scaffold)", () => {
     }
   });
   it("aliases, reserved genres and bad ids", () => {
-    expect(sdk.resolveGenre("agent-chart")).toBe("chart");
+    expect(sdk.resolveGenre("agent-chart")).toBeUndefined();
+    expect(sdk.resolveGenre("chart")).toBeUndefined();
     expect(sdk.resolveGenre("article")).toBeUndefined();
     expect(sdk.resolveGenre("quest")).toBe("quest-pack");
     expect(sdk.resolveGenre("module")).toBeUndefined();
-    expect(Object.keys(sdk.RESERVED_GENRES).sort()).toEqual(["agent", "module"]);
+    expect(Object.keys(sdk.RESERVED_GENRES).sort()).toEqual(["agent", "chart", "module"]);
     expect(() => sdk.scaffold("quest-pack", { id: "Bad Id" })).toThrow(/id must match/);
     expect(() => sdk.scaffold("quest-pack", { id: "ok-id", branch: "../x" })).toThrow(/branch/);
   });
@@ -256,7 +276,8 @@ describe("packing (alta.tree/1 and a deterministic tar)", () => {
 describe("the package", () => {
   const src = join(ROOT, "packages", "sdk", "src");
   it("the pure entry has no disk, network or runtime dependency", () => {
-    for (const f of readdirSync(src).filter(f => f.endsWith(".ts") && f !== "node.ts" && !f.endsWith(".d.ts"))) {
+    const files = [...readdirSync(src), ...readdirSync(join(src, "world")).map(f => `world/${f}`)];
+    for (const f of files.filter(f => f.endsWith(".ts") && f !== "node.ts" && !f.endsWith(".d.ts"))) {
       const text = readFileSync(join(src, f), "utf8");
       expect(text, f).not.toMatch(/from "node:|require\(|fetch\(|XMLHttpRequest|WebSocket|from "(?!\.)/);
     }
@@ -275,10 +296,12 @@ describe("the package", () => {
     await buildSdk({ types: true });
     const dist = join(ROOT, "packages", "sdk", "dist");
     const built = await import(pathToFileURL(join(dist, "index.js")).href);
+    expect(built.validate(json(join(ROOT, "examples", "chart-agent", "morning-brief", "chart.json"))).ok).toBe(true);
+    // The World entry shares the protocol's module: importing it registers the game's kinds with the same `validate`.
+    await import(pathToFileURL(join(dist, "world.js")).href);
     expect(built.validate(docOf("quest-pack"), { game }).ok).toBe(true);
-    expect(existsSync(join(dist, "types", "packages", "sdk", "src", "index.d.ts"))).toBe(true);
-    const code = readFileSync(join(dist, "index.js"), "utf8");
-    expect(code).not.toMatch(/^import .* from "(?!\.)/m);
+    for (const e of ["index", "world/index"]) expect(existsSync(join(dist, "types", "packages", "sdk", "src", `${e}.d.ts`)), e).toBe(true);
+    for (const e of ["index.js", "world.js"]) expect(readFileSync(join(dist, e), "utf8"), e).not.toMatch(/^import .* from "(?!\.)/m);
   }, 60000);
 });
 
@@ -368,12 +391,12 @@ describe("alta.game/0.3 for authors: what a step can run, ask and prove", () => 
     expect(() => sdk.humanStep({ id: "x", title: { en: "x" }, human: "judge", check: { type: "identity" }, provenBy: "y" })).toThrow();
     // A typo in a reference: the rule, the validator's words, and the inputs the step has.
     const [p] = sdk.stepProblems({ ...name, run: { do: "agent.render-main", args: { name: { input: "nme" } } } });
-    expect(p).toMatchObject({ rule: "step.input-ref", field: "quests[0].steps[0].run.args.name",
-      context: { where: "quest core.step, step name", detail: "run.args.name: unknown input nme", hint: "this step's inputs: name (text)" } });
+    expect(p).toMatchObject({ rule: "step.input-ref", field: "steps[0].run.args.name",
+      context: { where: "step name", detail: "run.args.name: unknown input nme", hint: "this step's inputs: name (text)" } });
   });
 
   it("each problem of a 0.3 step says which case it is and what to write", () => {
-    const step = (s: object) => sdk.stepProblems({ id: "s", kind: "action", title: { en: "s" }, ...s } as sdk.Step);
+    const step = (s: object) => sdk.stepProblems({ id: "s", kind: "action", title: { en: "s" }, ...s } as protocol.Step);
     const one = (s: object) => { const [p] = step(s); return { rule: p.rule, ...p.context }; };
     expect(one({ run: { do: "shel.run" }, check: { type: "identity" } })).toMatchObject({ rule: "step.run-executor", hint: expect.stringContaining("/reference/standards/executors") });
     expect(one({ run: { do: "pkg.instal", args: { pkg: "ffmpeg" } }, check: { type: "bin", name: "ffmpeg" } })).toMatchObject({ hint: expect.stringMatching(/^did you mean pkg\.install\?/) });

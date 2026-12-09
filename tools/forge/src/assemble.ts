@@ -3,7 +3,7 @@
 // the beats, quests and scenes of the neutral ones (content/onboarding.json, content/cinematics.json): only the
 // texts change. Variants of the guide, one per axis asked for, are made the same way. Data only, never code.
 
-import { scaffold, type UniversePack, type Text } from "../../../packages/sdk/src/index";
+import { scaffold, type UniversePack, type Text } from "../../../packages/sdk/src/world/index";
 import neutralGuide from "../../../content/onboarding.json";
 import neutralScenes from "../../../content/cinematics.json";
 import type { Axis, Bi, Term, WorldSpec } from "./spec";

@@ -13,10 +13,9 @@
 import { EXECUTORS, executorInfo, paramKind, paramRequired, paramValues, type ExecutorInfo, type ParamSpec } from "../../../core/runs/executors";
 import type { Text } from "../../../core/steps/text";
 import type { Check } from "../../../core/steps/checks";
-import { HUMAN_REASONS, type HumanReason, type RunSpec, type Step } from "../../../core/steps/step";
+import { checkStep, HUMAN_REASONS, STEP_KINDS, type HumanReason, type RunSpec, type Step } from "../../../core/steps/step";
 import type { ArgValue, Input, InputKind } from "../../../core/runs/inputs";
-import { validate } from "./kinds";
-import type { Problem } from "./explain";
+import { explain, type Problem } from "./explain";
 
 // ---------------------------------------------------------------- executors
 
@@ -254,12 +253,18 @@ export function humanStep(o: HumanStepOptions): Step {
 }
 
 /**
- * The problems of steps on their own: they are put in one quest of a 0.3 fragment and checked with the same rules as
- * `alta lint` (no game needed). `provenBy` may name any of the steps given.
+ * The problems of steps on their own, with the rules of core/steps (the same as `alta lint` on any file that holds
+ * steps), and a step kind that is not one of the standard's. `provenBy` may name any of the steps given; the fields are
+ * `steps[<i>]…`.
  */
 export function stepProblems(steps: Step | Step[]): Problem[] {
   const list = Array.isArray(steps) ? steps : [steps];
-  const doc = { schema: "alta.quests/0.3", branch: "core", quests: [{ id: "step", uid: "core.step", act: 1, title: { en: "Steps" }, reward: { xp: 10 }, steps: list }] };
-  const game = { schema: "alta.game/0.3", langs: ["en", "fr"], branches: [{ id: "core", quests: [] }] };
-  return validate(doc, { game: game as never }, "quests").problems;
+  const owner = { uid: "steps", steps: list };
+  const messages: string[] = [];
+  for (const s of list) {
+    checkStep(owner, s, messages, 0.3);
+    if (typeof s?.kind === "string" && /^[a-z][a-z0-9-]{1,31}$/.test(s.kind) && !(STEP_KINDS as readonly string[]).includes(s.kind))
+      messages.push(`steps/${s.id}: kind unknown ${s.kind} (${STEP_KINDS.join(", ")})`);
+  }
+  return explain("steps", messages, { steps: list });
 }

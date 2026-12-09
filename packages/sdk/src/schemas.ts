@@ -11,19 +11,14 @@
 
 import { CHECK_TYPE_IDS, ACCOUNT_SCOPES, BIN_NAME, CHANNEL_STATES, INSTALL_PARTS, PART_INPUTS, MINDS, EMBEDDINGS_PROVIDERS, PERMISSIONS, SEEN_KEY, SIGNIN_MINDS } from "../../../core/steps/checks";
 import { STEP_KINDS, HUMAN_REASONS } from "../../../core/steps/step";
-import { QUEST_TYPES } from "../../../core/quests/standard";
 import { ANSWER_REF, INPUT_ID, INPUT_KINDS, NOT_MAX, TEXT_CAP } from "../../../core/runs/inputs";
 import { OSES, ARCHES, NEEDS, HOST_CONDS } from "../../../core/platform/platform";
 import { EXECUTOR_IDS } from "../../../core/runs/executors";
 import { SIGNIN_TOOL_IDS } from "../../../core/runs/signin";
 import { ALERT_PROVIDERS, NEED_KINDS } from "../../../core/charts/needs";
-import { ENTITY_KINDS, AGENT_ROLES } from "../../../core/worldmodel/types";
-import { SHOT_FX } from "../../../core/cinematics/cinematics";
-import { GLYPH_SHAPES, GROUND_STYLES, PARTICLES, LINK_STYLES, FONTS } from "../../../core/universe/pack";
 import { MISSION_AGENTS } from "../../../core/missions/missions";
 import { describeField, FIELD_DEFAULTS, FIELD_EXAMPLES } from "./descriptions";
 import { CHART_DEFS, CHART_ROOT } from "./chart-schema";
-import { WORLD_EXTENSION_DEFS } from "./world-extension-schema";
 import { CHART_KINDS } from "../../../core/charts/chart";
 import { CAP_LEVELS, PROVIDE_KINDS, RUNTIME_CAPABILITIES, RUNTIME_ID } from "../../../core/runtimes/runtime";
 import { MCP_TOOL, TOOL_IDS, TOOLS, UNIT } from "../../../core/runtimes/tools";
@@ -35,19 +30,19 @@ import {
 
 export type Schema = { [k: string]: unknown };
 
-const ref = (name: string) => ({ $ref: `#/$defs/${name}` });
-const obj = (properties: Record<string, Schema>, required: string[] = [], extra: Schema = {}): Schema => ({ type: "object", properties, ...(required.length ? { required } : {}), ...extra });
-const arr = (items: Schema, extra: Schema = {}): Schema => ({ type: "array", items, ...extra });
-const str = (extra: Schema = {}): Schema => ({ type: "string", ...extra });
-const num = (minimum?: number, maximum?: number): Schema => ({ type: "number", ...(minimum !== undefined ? { minimum } : {}), ...(maximum !== undefined ? { maximum } : {}) });
-const nullable = (s: Schema): Schema => ({ anyOf: [s, { type: "null" }] });
+export const ref = (name: string) => ({ $ref: `#/$defs/${name}` });
+export const obj = (properties: Record<string, Schema>, required: string[] = [], extra: Schema = {}): Schema => ({ type: "object", properties, ...(required.length ? { required } : {}), ...extra });
+export const arr = (items: Schema, extra: Schema = {}): Schema => ({ type: "array", items, ...extra });
+export const str = (extra: Schema = {}): Schema => ({ type: "string", ...extra });
+export const num = (minimum?: number, maximum?: number): Schema => ({ type: "number", ...(minimum !== undefined ? { minimum } : {}), ...(maximum !== undefined ? { maximum } : {}) });
+export const nullable = (s: Schema): Schema => ({ anyOf: [s, { type: "null" }] });
 const OS_NAMES: Record<string, string> = { macos: "macOS", linux: "Linux", windows: "Windows" };
-const perOS = (s: Schema): Schema => ({ anyOf: [s, { type: "object", description: "One value per system, for a step that differs from one system to another.", properties: Object.fromEntries(OSES.map(o => [o, { description: `The value on ${OS_NAMES[o] ?? o}.`, allOf: [s] }])), additionalProperties: false, minProperties: 1 }] });
-const when = (cond: Schema, then: Schema, otherwise?: Schema): Schema => ({ if: cond, then, ...(otherwise ? { else: otherwise } : {}) });
-const isType = (t: string): Schema => ({ properties: { type: { const: t } }, required: ["type"] });
+export const perOS = (s: Schema): Schema => ({ anyOf: [s, { type: "object", description: "One value per system, for a step that differs from one system to another.", properties: Object.fromEntries(OSES.map(o => [o, { description: `The value on ${OS_NAMES[o] ?? o}.`, allOf: [s] }])), additionalProperties: false, minProperties: 1 }] });
+export const when = (cond: Schema, then: Schema, otherwise?: Schema): Schema => ({ if: cond, then, ...(otherwise ? { else: otherwise } : {}) });
+export const isType = (t: string): Schema => ({ properties: { type: { const: t } }, required: ["type"] });
 
 // The ids `from` names, and the step ids a chart generates (core/charts/plan-ids.ts isGeneratedStepId).
-const FROM_ID = "^[a-z][a-z0-9-]{0,31}$";
+export const FROM_ID = "^[a-z][a-z0-9-]{0,31}$";
 const GENERATED_STEP_ID = "^(consent|ready-[1-9][0-9]*|(requires|need|value|signin|part)-[a-z0-9][a-z0-9-]*)$";
 
 // ---------------------------------------------------------------- shared definitions
@@ -75,7 +70,8 @@ const COMMON: Record<string, Schema> = {
 };
 
 const STEP_ID = "^[a-z0-9][a-z0-9-]{0,79}$";
-const QUEST_DEFS: Record<string, Schema> = {
+/** The steps of core/steps/step.ts: in an install plan, in any file that holds steps. */
+export const STEP_DEFS: Record<string, Schema> = {
   step: {
     ...obj({
       id: str({ pattern: STEP_ID }),
@@ -159,151 +155,8 @@ const QUEST_DEFS: Record<string, Schema> = {
       when({ properties: { kind: { const: "path" } }, required: ["kind"] }, {}, { not: { required: ["must"] } }),
     ],
   },
-  quest: {
-    ...obj({
-      id: str(), uid: str({ minLength: 1 }), act: { type: "integer" }, giver: str(), main: { type: "boolean" },
-      title: ref("text"), summary: ref("text"), quote: ref("text"), why: ref("text"), ask: ref("text"),
-      requires: nullable(arr(str())), level: { type: "integer" },
-      reward: obj({ xp: num(0), skills: arr(str()) }, ["xp"]),
-      steps: arr({ anyOf: [ref("step"), ref("stepWords")] }),
-      type: { enum: [...QUEST_TYPES] },
-      reset: obj({ every: { enum: ["day", "week"] }, at: str({ pattern: "^\\d{2}:\\d{2}$" }), weekday: { type: "integer", minimum: 1, maximum: 7 } }, ["every"]),
-      repeat: obj({ cooldownS: num(0), max: { type: "integer", minimum: 1 } }),
-      origin: obj({ kind: { enum: ["item", "entity", "probe", "task"] }, ref: str(), since: str() }, ["kind", "ref"]),
-      target: str(), expires: str(), support: ref("support"),
-      from: obj({
-        chart: str({ pattern: "^[a-z][a-z0-9-]{1,40}$" }),
-        parts: arr(str({ pattern: FROM_ID }), { minItems: 1, uniqueItems: true }),
-        signins: arr(str({ pattern: FROM_ID }), { minItems: 1, uniqueItems: true }),
-        needs: arr(str({ pattern: FROM_ID }), { minItems: 1, uniqueItems: true }),
-        values: arr(str({ pattern: FROM_ID }), { minItems: 1, uniqueItems: true }),
-        ready: { const: true },
-      }, ["chart"], { additionalProperties: false }),
-    }, ["uid", "steps", "reward"]),
-    allOf: [
-      // Without `from`, every entry of `steps` is a step; with it, an entry for a generated step gives words only.
-      when({ required: ["from"] }, {}, { properties: { steps: { items: ref("step") } } }),
-      when({ properties: { type: { const: "daily" } }, required: ["type"] }, { required: ["reset"] }, { not: { required: ["reset"] } }),
-      when({ properties: { type: { const: "repeatable" } }, required: ["type"] }, { properties: { reward: { properties: { xp: { maximum: 30 } } } } }, { not: { required: ["repeat"] } }),
-      when({ properties: { type: { const: "instant" } }, required: ["type"] }, { properties: { steps: { minItems: 1, maxItems: 1 }, reward: { properties: { xp: { minimum: 10, maximum: 30 } } } } }),
-      when({ properties: { type: { enum: ["repair", "personal"] } }, required: ["type"] }, { required: ["origin"] }),
-      when({ properties: { type: { const: "personal" } }, required: ["type"] }, { properties: { reward: { properties: { xp: { maximum: 5 } } } } }),
-    ],
-  },
-  act: obj({ id: { type: "integer" }, title: ref("text"), sub: ref("text"), level: { type: "integer" }, optional: { type: "boolean" } }, ["id"]),
-  skill: obj({ id: str(), title: ref("text"), desc: ref("text"), agent: str(), after: str() }, ["id"]),
-  branch: obj({
-    id: str({ minLength: 1 }), version: str(), title: ref("text"), summary: ref("text"), why: ref("text"),
-    acts: arr(ref("act")), skills: arr(ref("skill")), quests: arr(ref("quest")),
-    item: str(), generated: { type: "boolean" }, support: ref("support"),
-  }, ["id"]),
-  fragment: obj({ schema: { enum: ["alta.quests/0.2", "alta.quests/0.3"] }, branch: str({ minLength: 1 }), acts: arr(ref("act")), skills: arr(ref("skill")), quests: arr(ref("quest")) }, ["schema", "branch", "quests"]),
 };
 
-const ONB_DEFS: Record<string, Schema> = {
-  words: {
-    description: "A guide's own words for a step's choices or fields, by id (0.3).", type: "object",
-    additionalProperties: obj({ label: ref("textRequired"), hint: ref("textRequired") }, [], { additionalProperties: false, minProperties: 1 }),
-  },
-  beat: {
-    ...obj({
-      id: str({ minLength: 1 }), kind: { enum: ["say", "quest", "tour"] },
-      say: { anyOf: [ref("text"), arr(ref("text"))] }, quest: str(), auto: { enum: ["app-open", "hosted"] },
-      steps: { type: "object", additionalProperties: obj({
-        say: ref("text"), sayDone: ref("text"),
-        input: obj({ saves: str({ pattern: "^[a-z0-9][a-z0-9.\\-_]{0,79}$" }), placeholder: ref("text"), ask: ref("text") }, ["saves"]),
-        setup: str({ pattern: "^[a-z0-9][a-z0-9.\\-]{0,63}$" }), cutscene: str(), title: ref("textRequired"), hint: ref("text"), lead: ref("textRequired"),
-        choices: ref("words"), inputs: ref("words"),
-      }) },
-      stops: arr(obj({ walk: str(), say: ref("text"), tick: str(), host: { enum: [...HOST_CONDS] } }, ["walk"])),
-      done: ref("text"), track: str(), wait: { enum: ["done", "started"] }, host: { enum: [...HOST_CONDS] },
-      only: arr(str({ pattern: "^([a-z0-9][a-z0-9-]{0,79}|(part|need|value|signin):[a-z][a-z0-9-]{0,31})$" }), { minItems: 1, uniqueItems: true }),
-    }, ["id", "kind"]),
-    allOf: [
-      when({ properties: { kind: { const: "quest" } }, required: ["kind"] }, { required: ["quest"] }),
-      when({ properties: { kind: { const: "tour" } }, required: ["kind"] }, { required: ["stops"], properties: { stops: { minItems: 1 } } }),
-    ],
-  },
-  onboarding: {
-    ...obj({
-      schema: { enum: ["alta.onboarding/0.1", "alta.onboarding/0.2", "alta.onboarding/0.3"] }, narrator: str(),
-      beats: arr(ref("beat"), { minItems: 1 }),
-      cutscenes: { type: "object", additionalProperties: obj({ title: ref("textRequired"), recap: arr(ref("textRequired"), { minItems: 1 }), video: str({ pattern: "^(/|https://)" }) }, ["title", "recap"]) },
-    }, ["schema", "beats"]),
-  },
-};
-
-const SCENE_ID = "^[a-z0-9][a-z0-9.\\-_]{0,63}$";
-const CIN_DEFS: Record<string, Schema> = {
-  shot: {
-    anyOf: [
-      obj({ kind: { const: "card" }, dur: ref("dur"), title: ref("text"), text: ref("text") }, ["kind", "dur"], { anyOf: [{ required: ["title"] }, { required: ["text"] }] }),
-      obj({ kind: { const: "pan" }, dur: ref("dur"), to: str(), zoom: num(0.3, 3) }, ["kind", "dur", "to"]),
-      obj({ kind: { const: "line" }, dur: ref("dur"), who: { enum: [...AGENT_ROLES] }, text: ref("textRequired") }, ["kind", "dur", "text"]),
-      obj({ kind: { const: "fx" }, dur: ref("dur"), name: { enum: [...SHOT_FX] } }, ["kind", "dur", "name"]),
-      obj({ kind: { const: "reveal" }, dur: ref("dur"), entity: str() }, ["kind", "dur", "entity"]),
-    ],
-  },
-  dur: { type: "number", exclusiveMinimum: 0, maximum: 30 },
-  scene: obj({
-    title: ref("textRequired"), recap: arr(ref("textRequired"), { minItems: 1 }),
-    video: str({ pattern: "^(/[^/]|https://)" }), page: str({ pattern: "^/[a-zA-Z0-9]" }), shots: arr(ref("shot")),
-  }, ["title", "recap"]),
-  cinematics: obj({
-    schema: { const: "alta.cinematics/0.1" }, trailer: str(),
-    quests: { type: "object", additionalProperties: obj({ intro: str(), outro: str() }) },
-    types: { type: "object", propertyNames: { enum: [...QUEST_TYPES] }, additionalProperties: str() },
-    items: { type: "object", propertyNames: { pattern: "^[a-z][a-z0-9-]{1,40}$" }, additionalProperties: str() },
-    scenes: { type: "object", propertyNames: { pattern: SCENE_ID }, additionalProperties: ref("scene") },
-  }, ["schema", "scenes"]),
-};
-
-const PALETTE_KEYS = ["bg", "bg2", "ink", "muted", "accent", "ok", "warn", "bad", "mock", "panel", "panelInk", "line"];
-const glyphProps = (layers: boolean): Record<string, Schema> => ({
-  shape: { enum: [...GLYPH_SHAPES] }, size: num(8, 120), fill: ref("fill"), stroke: ref("fill"),
-  sides: { type: "integer", minimum: 3, maximum: 12 }, glow: num(0, 1), spin: num(-1, 1), wobble: num(-1, 1),
-  ...(layers ? { layers: arr(ref("layer"), { maxItems: 3 }) } : {}),
-});
-const KINDS_DRAWN = ENTITY_KINDS.filter(k => k !== "core" && k !== "agent");
-const ROLES_DRAWN = AGENT_ROLES.filter(r => r !== "daemon");
-const term = (extra: string[] = []) => obj({ label: str({ minLength: 1 }), gloss: str(), ...Object.fromEntries(extra.map(e => [e, str({ minLength: 1 })])) }, ["label", ...extra]);
-const UNI_DEFS: Record<string, Schema> = {
-  fill: { anyOf: [{ enum: PALETTE_KEYS }, str({ pattern: "^#[0-9a-fA-F]{6}$" })] },
-  glyph: obj(glyphProps(true), ["shape", "size", "fill"]),
-  layer: obj(glyphProps(false), ["shape", "size", "fill"], { not: { required: ["layers"] } }),
-  link: obj({ style: { enum: [...LINK_STYLES] }, width: num(0.5, 8), color: ref("fill") }, ["style", "width", "color"]),
-  art: obj({
-    schema: { const: "alta.art/0.1" },
-    ground: obj({
-      style: { enum: [...GROUND_STYLES] }, colors: arr(ref("fill"), { minItems: 1, maxItems: 6 }),
-      particles: obj({ shape: { enum: [...PARTICLES] }, count: { type: "integer", minimum: 0, maximum: 1500 }, drift: arr(num(-50, 50), { minItems: 2, maxItems: 2 }), twinkle: { type: "boolean" } }, ["shape", "count", "drift"]),
-    }, ["style", "colors"]),
-    core: ref("glyph"), avatar: ref("glyph"),
-    agents: obj(Object.fromEntries(ROLES_DRAWN.map(r => [r, ref("glyph")])), [...ROLES_DRAWN]),
-    kinds: obj(Object.fromEntries(KINDS_DRAWN.map(k => [k, ref("glyph")])), [...KINDS_DRAWN]),
-    links: obj({ flow: ref("link"), cycle: ref("link"), control: ref("link") }, ["flow", "cycle", "control"]),
-    light: obj({ vignette: num(0, 1), fog: num(0, 1) }),
-  }, ["schema", "ground", "core", "avatar", "agents", "kinds", "links"]),
-  universe: obj({
-    schema: { const: "alta.universe/0.1" },
-    manifest: obj({
-      id: str({ pattern: "^[a-z][a-z0-9-]{1,31}$" }), order: { type: "number" }, name: str({ minLength: 1 }), tagline: str(), version: str(),
-      languages: arr(str()), fonts: obj({ display: { enum: [...FONTS] }, body: { enum: [...FONTS] } }, ["display", "body"]),
-      distinctive: arr(str({ minLength: 1 }), { minItems: 4 }),
-    }, ["id", "name", "fonts", "distinctive"]),
-    vocabulary: obj({
-      kinds: obj(Object.fromEntries(ENTITY_KINDS.map(k => [k, term()])), [...ENTITY_KINDS]),
-      roles: obj(Object.fromEntries(AGENT_ROLES.map(r => [r, term(["creature"])])), [...AGENT_ROLES]),
-      avatar: term(), level: term(), xp: term(), edge: term(), world: term(),
-    }, ["kinds", "roles", "avatar", "level", "xp", "edge", "world"]),
-    palette: obj(Object.fromEntries(PALETTE_KEYS.map(k => [k, str({ pattern: "^#[0-9a-fA-F]{6}$" })])), PALETTE_KEYS),
-    copy: obj({ en: { type: "object" }, fr: { type: "object" } }, ["en"]),
-    art: ref("art"),
-    skin: obj({ radius: num(0, 24), border: num(0, 3), panelAlpha: num(0, 1), font: { enum: [...FONTS] }, caps: { type: "boolean" } }, ["radius", "border", "panelAlpha", "font"]),
-    onboarding: ref("onboarding"),
-    cinematics: ref("cinematics"),
-  }, ["schema", "manifest", "vocabulary", "palette", "copy", "art", "onboarding"]),
-};
 
 const SHA = "^[0-9a-f]{64}$", COMMIT = "^[0-9a-f]{40}$", VERSION = "^\\d+\\.\\d+\\.\\d+([-+][0-9a-zA-Z.-]+)?$", CHART_ID = "^[a-z][a-z0-9-]{1,40}$";
 const ISO = "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d+)?)?(Z|[+-]\\d{2}:\\d{2})$";
@@ -382,8 +235,6 @@ const REPOS: Schema = obj({
     unsigned: { const: true },
   }, ["name", "url", "added"], { additionalProperties: false })),
 }, ["schema", "repos"]);
-
-const GAME: Schema = obj({ schema: { enum: ["alta.game/0.1", "alta.game/0.2", "alta.game/0.3"] }, langs: arr({ enum: ["en", "fr"] }), branches: arr(ref("branch")) }, ["schema", "branches"]);
 
 // The manifest of a runtime's adapter (alta.runtime/0.1, docs/standards/alta-runtime-0.1.md); `checkRuntime` is the reference.
 const RUNTIME: Schema = obj({
@@ -485,20 +336,15 @@ const FLOW: Schema = obj({
   outputs: arr(FLOW_NAME_S()),
 }, ["schema", "id", "version", "title", "inputs", "steps"], { additionalProperties: false });
 
-function document(id: string, title: string, root: Schema, defs: Record<string, Schema>): Schema {
+export function document(id: string, title: string, root: Schema, defs: Record<string, Schema>): Schema {
   return { $schema: "https://json-schema.org/draft/2020-12/schema", $id: `${id}.schema.json`, title, ...root, $defs: { ...COMMON, ...defs } };
 }
 
-/** The schemas, by file name (written to docs/standards/schemas/<name>.schema.json). */
-export const SCHEMAS: Readonly<Record<string, Schema>> = {
-  "alta.game": document("alta.game", "alta.game/0.3 (reads 0.2 and 0.1): branches, acts, quests, steps", GAME, QUEST_DEFS),
-  "alta.quests": document("alta.quests", "alta.quests/0.3 (reads 0.2): quests added to an existing branch", ref("fragment"), QUEST_DEFS),
-  "alta.onboarding": document("alta.onboarding", "alta.onboarding/0.3 (reads 0.2 and 0.1): the guide", ref("onboarding"), ONB_DEFS),
-  "alta.cinematics": document("alta.cinematics", "alta.cinematics/0.1: trailers and scenes", ref("cinematics"), CIN_DEFS),
-  "alta.universe": document("alta.universe", "alta.universe/0.1: a universe pack (data only)", ref("universe"), { ...UNI_DEFS, ...ONB_DEFS, ...CIN_DEFS }),
+/** The schemas, by file name (written to docs/standards/schemas/<name>.schema.json): the protocol's, then those an app
+ *  registered (`registerSchemas`). */
+export const SCHEMAS: Record<string, Schema> = {
   "alta.chart": document("alta.chart", "alta.chart/0.1: an Agent Chart (chart.json of a chart folder)", CHART_ROOT, CHART_DEFS),
-  "alta.world-extension": document("alta.world-extension", "Alta World's extension of a chart (extensions[\"alta.world\"] of a chart.json, alta-world-extension 0.1)", ref("worldExtension"), WORLD_EXTENSION_DEFS),
-  "alta.catalog": document("alta.catalog", "alta.catalog/0.2: the catalog of charts the game reads", CATALOG, {}),
+  "alta.catalog": document("alta.catalog", "alta.catalog/0.2: the catalog of charts a reader offers", CATALOG, {}),
   "alta.license": document("alta.license", "alta.license/0.2: the right of use of a paid chart", LICENSE, {}),
   "alta.index": document("alta.index", "alta.index/0.1: the index of a charts repository (index.json)", INDEX, {}),
   "alta.runtime": document("alta.runtime", "alta.runtime/0.1: the manifest of a runtime's adapter (runtimes/<id>/runtime.json)", RUNTIME, {}),
@@ -550,7 +396,7 @@ export function schemaFields(doc: Schema): SchemaField[] {
 }
 
 // Every field gets its description (descriptions.ts), once, on the node that declares it; each definition too.
-for (const [file, doc] of Object.entries(SCHEMAS)) {
+function describe(file: string, doc: Schema): void {
   const own = describeField(file.replace(/^alta\./, ""));
   const viaRef = typeof doc.$ref === "string" ? describeField(doc.$ref.replace("#/$defs/", "")) : undefined;
   if (own ?? viaRef) doc.description = own ?? viaRef;
@@ -561,6 +407,16 @@ for (const [file, doc] of Object.entries(SCHEMAS)) {
     if (t) f.node.description = t;
     if (f.path in FIELD_DEFAULTS) f.node.default = FIELD_DEFAULTS[f.path];
     if (FIELD_EXAMPLES[f.path]) f.node.examples = FIELD_EXAMPLES[f.path];
+  }
+}
+for (const [file, doc] of Object.entries(SCHEMAS)) describe(file, doc);
+
+/** Adds an app's schemas (their fields described with what the app registered in descriptions.ts first). */
+export function registerSchemas(schemas: Record<string, Schema>): void {
+  for (const [file, doc] of Object.entries(schemas)) {
+    if (SCHEMAS[file]) continue;
+    describe(file, doc);
+    SCHEMAS[file] = doc;
   }
 }
 

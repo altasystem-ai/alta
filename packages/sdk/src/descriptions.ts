@@ -1,9 +1,10 @@
-// What every field of the content standards means, in one or two sentences for an author. schemas.ts puts each one
+// What every field of the protocol's standards means, in one or two sentences for an author. schemas.ts puts each one
 // in its JSON Schema (`description`), so an editor shows it on hover, and the docs draw their field tables from them.
 // Keys are `<definition>.<field>…` as `schemaFields()` names them (`*` stands for an id the author chooses); a key
 // that is a definition alone describes the object. tests/schema-descriptions.test.ts fails on a field without one.
+// An app adds the descriptions of its own standards (`registerDescriptions`; Alta World's: world/descriptions.ts).
 
-export const FIELD_DESCRIPTIONS: Readonly<Record<string, string>> = {
+export const FIELD_DESCRIPTIONS: Record<string, string> = {
   // ------------------------------------------------------------------ shared
   text: "A text in each language: `{ \"en\": \"…\", \"fr\": \"…\" }`. Write both languages.",
   textRequired: "A text in each language, at least one: `{ \"en\": \"…\", \"fr\": \"…\" }`.",
@@ -18,7 +19,6 @@ export const FIELD_DESCRIPTIONS: Readonly<Record<string, string>> = {
   "support.needs": "What it needs from the machine: `gui`, `audio`, `gpu`, `keychain`, `sudo`, `terminal`, `local-device`. A hosted world never has `gui`, `audio`, `keychain` or `local-device`.",
   "support.notes": "A short note for the player, per system (only for the systems it supports), e.g. what is limited there.",
 
-  // ------------------------------------------------------------------ quests
   step: "A step of a quest: something the player does, chooses, or the game does and proves.",
   "step.id": "The step's id, unique in its quest: lowercase letters, digits and dashes. The progress is saved under `<quest uid>/<step id>`.",
   "step.kind": "What the step is: `action` (the game does it), `check` (proven by the machine), `choice`, `manual` (the player does it), `command`, `link` or `mission`. See the closed lists.",
@@ -122,213 +122,9 @@ export const FIELD_DESCRIPTIONS: Readonly<Record<string, string>> = {
   "input.not.values": "The refused values, 1 to 64.",
   "input.not.why": "What the field says when one of them is typed, in each language: why, and what to type instead.",
   "input.must": "For a `path`: it must `exist`, or be a `dir` or a `file`.",
-  quest: "A quest: its steps, its reward, and when it can be played.",
-  "quest.id": "The quest's short id, unique in its branch.",
-  "quest.uid": "The quest's unique id, `<branch>.<id>`, e.g. `core.first-steps`. Progress and links use it.",
-  "quest.act": "The act it belongs to, by number.",
-  "quest.giver": "The agent who gives the quest, by role (daemon, architect, operator, reviewer, guardian).",
-  "quest.main": "`true`: a quest of the main story.",
-  "quest.title": "The quest's title.",
-  "quest.summary": "One or two sentences: what the player gets from it.",
-  "quest.quote": "A line the giver says when offering it.",
-  "quest.why": "Why it matters, shown in the quest's details.",
-  "quest.ask": "The question the giver asks when offering the quest.",
-  "quest.requires": "The uids of the quests that must be done first.",
-  "quest.level": "The level the player must have reached.",
-  "quest.reward": "What the player wins when the quest is done.",
-  "quest.reward.xp": "The experience it gives. Capped by type: instant 10 to 30, repeatable 30, personal 5.",
-  "quest.reward.skills": "The skills it unlocks, by id.",
-  "quest.steps": "The steps, in the order the player sees them.",
-  "quest.type": "When it can be played: `campaign` (once, the default), `daily`, `repeatable`, `instant`, `repair`, `system` or `personal`.",
-  "quest.reset": "When a `daily` quest comes back. Required on daily quests, absent elsewhere.",
-  "quest.reset.every": "`day` or `week`.",
-  "quest.reset.at": "The local time it comes back, `HH:MM` (default 04:00).",
-  "quest.reset.weekday": "For a weekly reset: the day, 1 (Monday) to 7 (Sunday).",
-  "quest.repeat": "The rhythm of a `repeatable` quest. Only on repeatable quests.",
-  "quest.repeat.cooldownS": "Seconds to wait between two rounds.",
-  "quest.repeat.max": "How many rounds at most.",
-  "quest.origin": "What a `repair` or `personal` quest was born from. Required on those.",
-  "quest.origin.kind": "`item`, `entity`, `probe` or `task`.",
-  "quest.origin.ref": "Its id.",
-  "quest.origin.since": "When it started, as an ISO date.",
-  "quest.target": "The entity the quest is about, by id.",
-  "quest.expires": "When the quest leaves the game, as an ISO date.",
-  "quest.support": "Where the quest can be played. Absent: as its branch says.",
-  "quest.from": "The chart whose install this quest plays: its steps are the chart's generated steps for what it names, in the chart's order, after its own steps (which act on nothing). An entry of `steps` with a generated step id gives that step words only.",
-  "quest.from.chart": "The id of a chart the game knows: one of the build's catalog, or a chart of the same pack.",
-  "quest.from.parts": "Part ids of the chart: each comes with its step `part-<id>`.",
-  "quest.from.signins": "Ids of the chart's own sign-ins (`signins`): each comes with its step `signin-<id>`.",
-  "quest.from.needs": "Need ids of the chart: each comes with its step `need-<id>`, the sign-ins of the provider it is bound to and the bind into the runtime (`part-bind-need-<id>`).",
-  "quest.from.values": "Value ids of the chart: each comes with its step `value-<id>` (and `part-main` when the main agent's name references it).",
-  "quest.from.ready": "`true`: this quest ends with the chart's ready proofs (`ready-<n>`).",
-  act: "An act of the story: a chapter that groups quests.",
-  "act.id": "The act's number.",
-  "act.title": "The act's title.",
-  "act.sub": "A subtitle.",
-  "act.level": "The level the player must have reached to open it.",
-  "act.optional": "`true`: the act does not block the story when its quests cannot be played here.",
-  skill: "A skill the player unlocks with quests.",
-  "skill.id": "The skill's id.",
-  "skill.title": "The skill's name.",
-  "skill.desc": "What it lets the player do.",
-  "skill.agent": "The agent it belongs to, by role.",
-  "skill.after": "The id of the skill that comes before it.",
-  branch: "A branch of the game: a story with its acts, skills and quests.",
-  "branch.id": "The branch's id; quest uids start with it. Ids that start with `_` are reserved for the game.",
-  "branch.version": "The branch's version.",
-  "branch.title": "The branch's title.",
-  "branch.summary": "What the branch is about.",
-  "branch.why": "Why a player would take it.",
-  "branch.acts": "Its acts.",
-  "branch.skills": "Its skills.",
-  "branch.quests": "Its quests.",
-  "branch.item": "The chart that brought it, by id.",
-  "branch.generated": "`true`: made by the game, not written in a file.",
-  "branch.support": "Where the branch can be played; a quest may narrow it.",
-  fragment: "A quest pack: quests (and acts and skills) added to a branch of the game.",
-  "fragment.schema": "The standard: `alta.quests/0.3` (or `alta.quests/0.2`, still read).",
-  "fragment.branch": "The branch the quests join, e.g. `core`.",
-  "fragment.acts": "Acts added to the branch.",
-  "fragment.skills": "Skills added to the branch.",
-  "fragment.quests": "The quests added.",
-  game: "A whole game file: its branches, each with acts, skills and quests.",
-  "game.schema": "The standard: `alta.game/0.3` (0.2 and 0.1 are still read).",
-  "game.langs": "The languages of the texts: `en`, `fr`.",
-  "game.branches": "The branches of the game.",
 
-  // ------------------------------------------------------------------ onboarding
-  beat: "A beat of the guide: a line, a quest to play, or a tour of the map.",
-  "beat.id": "The beat's id, unique in the file; the player's place in the guide is saved under it.",
-  "beat.kind": "`say` (lines), `quest` (the guide follows a quest) or `tour` (it walks the map).",
-  "beat.say": "What the narrator says: one text, or several in turn.",
-  "beat.quest": "The quest the beat follows, by uid. Required on a `quest` beat.",
-  "beat.auto": "A proof the game gives by itself: `app-open` (the app is open) or `hosted` (the world runs hosted).",
-  "beat.steps": "What the guide says and does on each step of its quest, by step id.",
-  "beat.steps.*.say": "What the narrator says on this step.",
-  "beat.steps.*.sayDone": "What the narrator says once it is done.",
-  "beat.steps.*.input": "A field the guide shows on this step; the answer is kept.",
-  "beat.steps.*.input.saves": "Where the answer is kept.",
-  "beat.steps.*.input.placeholder": "The grey text in the empty field.",
-  "beat.steps.*.input.ask": "The question above the field.",
-  "beat.steps.*.setup": "The id of a setup plan the step shows.",
-  "beat.steps.*.cutscene": "A scene to play on this step, by id (from the cinematics).",
-  "beat.steps.*.title": "What this guide calls the step, in place of the quest's title (0.3).",
-  "beat.steps.*.hint": "The line under the step, in place of the quest's hint (0.3).",
-  "beat.steps.*.lead": "The sentence that opens the step's card in this guide, in place of the quest step's lead (0.3).",
-  "beat.steps.*.choices": "What this guide calls the step's choices, by choice id, in place of the quest's words (0.3).",
-  "beat.steps.*.inputs": "What this guide calls the fields the step asks, by input id, in place of the quest's words (0.3).",
-  "words.*.label": "The label of this choice or field in this guide, in place of the quest's.",
-  "words.*.hint": "The line under this choice or field in this guide, in place of the quest's.",
-  "beat.stops": "The stops of a `tour` beat, at least one.",
-  "beat.stops.walk": "Where the avatar walks, by entity id.",
-  "beat.stops.say": "What the narrator says there.",
-  "beat.stops.tick": "A step of the beat's quest this stop completes, by step id.",
-  "beat.done": "What the narrator says when the beat is over.",
-  "beat.track": "The quest the journal tracks after this beat, by uid.",
-  "beat.wait": "`done`: wait for the quest to be done; `started`: go on once it is started.",
-  "beat.host": "Where the beat is played: `local`, `hosted`, `hosted-free` or `hosted-paid`. Absent: everywhere (or the host its `auto` implies).",
-  "beat.stops.host": "Where this stop is played: `local`, `hosted`, `hosted-free` or `hosted-paid`. Absent: everywhere.",
-  "beat.only": "The steps of the quest this guide shows, by step id or, for a quest with `from`, by selector of what it renders of a chart (`part:<id>`, `need:<id>`, `value:<id>`, `signin:<id>`, `ready`), in the quest's order (0.3). The others are neither shown nor waited for by this guide. Absent: every step.",
-  onboarding: "The guide: the beats a new player goes through, over the first quests.",
-  "onboarding.schema": "The standard: `alta.onboarding/0.3` (0.2 and 0.1 are still read).",
-  "onboarding.narrator": "Who speaks, by agent role.",
-  "onboarding.beats": "The beats, in order, at least one.",
-  "onboarding.cutscenes": "Short scenes the guide plays, by id.",
-  "onboarding.cutscenes.*.title": "The scene's title.",
-  "onboarding.cutscenes.*.recap": "The scene in a few lines, shown when it is skipped.",
-  "onboarding.cutscenes.*.video": "A video to play: a path served by the game (`/…`) or an `https://` address.",
 
-  // ------------------------------------------------------------------ cinematics
-  shot: "A shot of a scene: a card, a pan, a line, an effect or a reveal.",
-  "shot.kind": "What the shot is; each kind has its own fields.",
-  "shot.dur": "How long it lasts, in seconds (at most 30).",
-  "shot.title": "A card's title.",
-  "shot.text": "A card's text, or what an agent says (`line`).",
-  "shot.to": "Where a `pan` goes: an entity id, `centre`, `edge` or `wide`.",
-  "shot.zoom": "The zoom of a pan, from 0.3 to 3.",
-  "shot.who": "The agent who speaks a `line`, by role.",
-  "shot.name": "The effect: `burst`, `flash`, `rings` or `letterbox`.",
-  "shot.entity": "The entity a `reveal` shows, by id.",
-  dur: "A duration in seconds, more than 0 and at most 30.",
-  scene: "A scene: a video, a page or shots, and always a recap. A scene lasts at most 120 seconds.",
-  "scene.title": "The scene's title.",
-  "scene.recap": "The scene in a few lines: shown when it is skipped, and when nothing else can play.",
-  "scene.video": "A video: a path served by the game (`/…`) or an `https://` address.",
-  "scene.page": "A page of the game to show in a frame, by path (`/…`).",
-  "scene.shots": "The shots, played in order.",
-  cinematics: "The trailer and the scenes of a world, and when they play.",
-  "cinematics.schema": "The standard: `alta.cinematics/0.1`.",
-  "cinematics.trailer": "The scene played as the world's trailer, by id.",
-  "cinematics.quests": "Scenes for given quests, by quest uid.",
-  "cinematics.quests.*.intro": "The scene played when the quest starts.",
-  "cinematics.quests.*.outro": "The scene played when it is done.",
-  "cinematics.types": "The outro of every quest of a type, by quest type.",
-  "cinematics.items": "The scene played when a chart is added, by chart id.",
-  "cinematics.scenes": "The scenes, by id.",
 
-  // ------------------------------------------------------------------ universe
-  fill: "A colour: a key of the palette (`accent`, `ink`…) or `#rrggbb`.",
-  glyph: "How a thing of the map is drawn: a shape, a size and colours, with up to three layers.",
-  layer: "A layer drawn over a glyph (a layer has no layers).",
-  link: "How a link between two things is drawn.",
-  "link.style": "The line's style, from the closed list.",
-  "link.width": "The line's width, 0.5 to 8.",
-  "link.color": "The line's colour.",
-  art: "The art direction of a universe: its ground, how each thing is drawn, its links and its light.",
-  "art.schema": "The standard: `alta.art/0.1`.",
-  "art.ground": "The ground of the map.",
-  "art.ground.style": "The ground's style, from the closed list.",
-  "art.ground.colors": "Its colours, 1 to 6.",
-  "art.ground.particles": "Particles drifting over the ground.",
-  "art.ground.particles.shape": "Their shape, from the closed list.",
-  "art.ground.particles.count": "How many, 0 to 1500.",
-  "art.ground.particles.drift": "Their drift, `[x, y]`, each -50 to 50.",
-  "art.ground.particles.twinkle": "`true`: they twinkle.",
-  "art.core": "How the core of the world is drawn.",
-  "art.avatar": "How the player's avatar is drawn.",
-  "art.agents": "How each agent is drawn, by role.",
-  "art.kinds": "How each kind of thing of the map is drawn.",
-  "art.links": "How the links are drawn.",
-  "art.links.flow": "A link that carries data.",
-  "art.links.cycle": "A link that comes back on a schedule.",
-  "art.links.control": "A link that gives orders.",
-  "art.light": "The light over the map.",
-  "art.light.vignette": "How dark the edges are, 0 to 1.",
-  "art.light.fog": "How much fog, 0 to 1.",
-  universe: "A universe: the words, colours, art and texts that dress the same game. Data only: no code, no address.",
-  "universe.schema": "The standard: `alta.universe/0.1`.",
-  "universe.manifest": "Who the universe is.",
-  "universe.manifest.id": "The universe's id: lowercase letters, digits and dashes.",
-  "universe.manifest.order": "Where it comes in the list of universes.",
-  "universe.manifest.name": "Its name; it must not be taken.",
-  "universe.manifest.tagline": "One line that says what it is.",
-  "universe.manifest.version": "Its version.",
-  "universe.manifest.languages": "The languages of its texts.",
-  "universe.manifest.fonts": "Its fonts, from the closed list (grotesk, serif, mono, rounded).",
-  "universe.manifest.fonts.display": "The font of the titles.",
-  "universe.manifest.fonts.body": "The font of the texts.",
-  "universe.manifest.distinctive": "At least four words of its own, none of them a neutral word of the game.",
-  "universe.vocabulary": "The universe's words for the things of the game.",
-  "universe.vocabulary.kinds": "A word for each kind of thing of the map.",
-  "universe.vocabulary.roles": "A word and a creature for each agent.",
-  "universe.vocabulary.avatar": "Its word for the player's avatar.",
-  "universe.vocabulary.level": "Its word for a level.",
-  "universe.vocabulary.xp": "Its word for experience.",
-  "universe.vocabulary.edge": "Its word for a link between two things.",
-  "universe.vocabulary.world": "Its word for the world.",
-  "universe.palette": "Its colours, each `#rrggbb`.",
-  "universe.copy": "Its texts, by language; English is required.",
-  "universe.copy.en": "The texts in English.",
-  "universe.copy.fr": "The texts in French.",
-  "universe.art": "Its art direction.",
-  "universe.skin": "The look of its panels.",
-  "universe.skin.radius": "The corner radius of the panels, 0 to 24.",
-  "universe.skin.border": "The border width, 0 to 3.",
-  "universe.skin.panelAlpha": "How opaque the panels are, 0 to 1.",
-  "universe.skin.font": "The font of the panels.",
-  "universe.skin.caps": "`true`: titles in capitals.",
-  "universe.onboarding": "Its guide: the same beats and quests as the neutral guide, in its words.",
-  "universe.cinematics": "Its trailer and scenes.",
 
   // ------------------------------------------------------------------ store
   catalog: "The list of charts a catalog offers, read by the game.",
@@ -584,51 +380,29 @@ export const FIELD_DESCRIPTIONS: Readonly<Record<string, string>> = {
   "system.todo.needs": "Why it is not done by itself: it needs a `person`, costs `money`, or touches `data`.",
 };
 
-/** Descriptions of fields named after a closed list (each kind of thing, each agent, each colour of the palette). */
-export function listDescription(path: string): string | undefined {
-  let m = /^art\.agents\.([a-z-]+)$/.exec(path);
-  if (m) return `How the ${m[1]} is drawn.`;
-  if ((m = /^art\.kinds\.([a-z-]+)$/.exec(path))) return `How a thing of kind \`${m[1]}\` is drawn.`;
-  if ((m = /^universe\.vocabulary\.kinds\.([a-z-]+)$/.exec(path))) return `The universe's word for a thing of kind \`${m[1]}\`.`;
-  if ((m = /^universe\.vocabulary\.roles\.([a-z-]+)$/.exec(path))) return `The universe's word and creature for the ${m[1]}.`;
-  if (/\.label$/.test(path) && /^universe\.vocabulary\./.test(path)) return "The word, as the player reads it.";
-  if (/\.gloss$/.test(path) && /^universe\.vocabulary\./.test(path)) return "A short explanation of the word.";
-  if (/\.creature$/.test(path) && /^universe\.vocabulary\.roles\./.test(path)) return "The creature this agent is in the universe.";
-  if ((m = /^(glyph|layer)\.(shape|size|fill|stroke|sides|glow|spin|wobble|layers)$/.exec(path))) return GLYPH[m[2]];
-  if ((m = /^universe\.palette\.([a-zA-Z0-9]+)$/.exec(path))) return PALETTE[m[1]];
-  return undefined;
-}
-
-const GLYPH: Record<string, string> = {
-  shape: "The shape, from the closed list.",
-  size: "The size, 8 to 120.",
-  fill: "The fill colour.",
-  stroke: "The outline colour.",
-  sides: "The number of sides of a polygon, 3 to 12.",
-  glow: "How much it glows, 0 to 1.",
-  spin: "How it turns, -1 to 1.",
-  wobble: "How it wobbles, -1 to 1.",
-  layers: "Up to three layers drawn over it.",
-};
-
-const PALETTE: Record<string, string> = {
-  bg: "The background.", bg2: "The second background.", ink: "The text.", muted: "The quiet text.", accent: "The accent.",
-  ok: "What works.", warn: "What needs a look.", bad: "What is broken.", mock: "What is only shown (a demo).",
-  panel: "The panels' background.", panelInk: "The panels' text.", line: "The lines.",
-};
+/** How an app describes the fields named after its closed lists (`registerDescriptions`). */
+const LISTS: ((path: string) => string | undefined)[] = [];
 
 /** The description of a field, or undefined. */
-export const describeField = (path: string): string | undefined => FIELD_DESCRIPTIONS[path] ?? listDescription(path);
+export const describeField = (path: string): string | undefined => FIELD_DESCRIPTIONS[path] ?? LISTS.reduce<string | undefined>((d, f) => d ?? f(path), undefined);
 
-/** The value a field takes when it is absent, where the game gives one. */
-export const FIELD_DEFAULTS: Readonly<Record<string, unknown>> = {
-  "quest.type": "campaign", "quest.reset.at": "04:00", "input.required": true, "step.mission.agent": "daemon",
-  "step.check.state": "configured", "step.optional": false, "act.optional": false,
+/** The value a field takes when it is absent, where the standard gives one. */
+export const FIELD_DEFAULTS: Record<string, unknown> = {
+  "input.required": true, "step.mission.agent": "daemon", "step.check.state": "configured", "step.optional": false,
 };
 
 /** Typical values, shown by editors and in the docs. */
-export const FIELD_EXAMPLES: Readonly<Record<string, unknown[]>> = {
-  "quest.uid": ["core.first-steps"], "step.id": ["name"], "step.saves": ["answers.daemon.name"], "input.saves": ["answers.do-it.name"],
-  "step.run.do": ["agent.render-main"], "fragment.branch": ["core"], "support.platforms.min": ["14"], "chart.version": ["1.0.0"],
+export const FIELD_EXAMPLES: Record<string, unknown[]> = {
+  "step.id": ["name"], "step.saves": ["answers.daemon.name"], "input.saves": ["answers.do-it.name"],
+  "step.run.do": ["agent.render-main"], "support.platforms.min": ["14"], "chart.version": ["1.0.0"],
   "chartSource.git": ["https://github.com/someone/their-pack"], "catalog.charts.currency": ["EUR"],
 };
+
+/** Adds an app's descriptions of its fields (by `<definition>.<field>` path), of the fields named after its closed
+ *  lists, their defaults and their examples. */
+export function registerDescriptions(o: { fields?: Record<string, string>; lists?: (path: string) => string | undefined; defaults?: Record<string, unknown>; examples?: Record<string, unknown[]> }): void {
+  Object.assign(FIELD_DESCRIPTIONS, o.fields ?? {});
+  if (o.lists && !LISTS.includes(o.lists)) LISTS.push(o.lists);
+  Object.assign(FIELD_DEFAULTS, o.defaults ?? {});
+  Object.assign(FIELD_EXAMPLES, o.examples ?? {});
+}

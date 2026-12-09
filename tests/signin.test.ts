@@ -8,6 +8,8 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { checkGame, checkKey, evaluate, upgradeGame, type Game } from "../core/quests/standard";
 import { runArgsProblems } from "../core/runs/executors";
 import { explain } from "../packages/sdk/src/explain";
+// The game's kinds and rules (World's entry registers them).
+import "../packages/sdk/src/world/index";
 import { ruleInfo } from "../packages/sdk/src/rules";
 import branches from "../content/branches.json";
 import { chartToQuests } from "../core/quests/from-chart";

@@ -3,6 +3,8 @@
 import { describe, expect, it } from "vitest";
 import { SCHEMAS, schemaFields, validateSchema } from "../packages/sdk/src/schemas";
 import { FIELD_DESCRIPTIONS, FIELD_DEFAULTS, FIELD_EXAMPLES } from "../packages/sdk/src/descriptions";
+// World's entry adds its schemas and descriptions: the test reads both spaces.
+import "../packages/sdk/src/world/index";
 
 const fields = Object.values(SCHEMAS).flatMap(s => schemaFields(s));
 const paths = new Set(fields.map(f => f.path));

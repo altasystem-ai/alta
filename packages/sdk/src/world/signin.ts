@@ -3,7 +3,7 @@
 // quest pack with one of them; the docs show the same declarations (guides/quests/sign-in-step). A template only
 // declares data: the programs a pack may run, their arguments and the widest list of hosts stay in the game's code.
 
-import { SIGNIN_FLOWS, SIGNIN_TOOLS, signinTool, type SigninFlow } from "../../../core/runs/signin";
+import { SIGNIN_FLOWS, SIGNIN_TOOLS, signinTool, type SigninFlow } from "../../../../core/runs/signin";
 
 type T2 = { en: string; fr: string };
 const L = (en: string, fr: string): T2 => ({ en, fr });

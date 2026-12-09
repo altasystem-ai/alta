@@ -1,7 +1,7 @@
 // What `alta lint` says under a problem, beyond the rule: the validator's own words for this case (`detail`), where it
-// is in the author's terms (`where`: the quest and the step), and a hint read from the file itself (`hint`: the inputs
-// this step has, the arguments its executor takes, the steps that can prove it, the executor meant). The CLI prints
-// them; the author MCP returns them with each problem. Pure.
+// is in the author's terms (`where`: the step, and what holds it), and a hint read from the file itself (`hint`: the
+// inputs this step has, the arguments its executor takes, the steps that can prove it, the executor meant). The CLI
+// prints them; the author MCP returns them with each problem. Pure.
 
 import { EXECUTOR_IDS } from "../../../core/runs/executors";
 import { DOCS_URL } from "./rules";
@@ -9,13 +9,15 @@ import { CHECK_TYPE_IDS } from "../../../core/steps/checks";
 import type { Problem } from "./explain";
 import { CHECK_TYPES, executorParams, type ParamInfo } from "./steps";
 
-/** Rules whose summary lists several causes: the validator's message says which one it is. */
-const SPECIFIC = /^(step\.(input|inputs|proven-by|run-|manual|human|words)|game\.v3-field|check\.|step\.per-os|quest\.)/;
+/** Rules whose summary lists several causes: the validator's message says which one it is. An app adds its own
+ *  (`registerSpecific`). */
+const SPECIFIC: RegExp[] = [/^(step\.(input|inputs|proven-by|run-|manual|human|words)|check\.|step\.per-os)/];
+export function registerSpecific(re: RegExp): void { if (!SPECIFIC.some(x => String(x) === String(re))) SPECIFIC.push(re); }
 
 export interface ProblemContext {
-  /** The validator's message for this case, without the quest and step it starts with. */
+  /** The validator's message for this case, without the step (and what holds it) it starts with. */
   detail?: string;
-  /** "quest core.x.welcome, step name". */
+  /** "step name of core.x.welcome": the step, and the id of what holds it. */
   where?: string;
   /** One sentence read from the file: what the author can write here. */
   hint?: string;
@@ -23,7 +25,7 @@ export interface ProblemContext {
 
 type Doc = any;
 
-/** The value at a field path such as `quests[0].steps[2].run.args.name` (undefined when absent). */
+/** The value at a field path such as `steps[2].run.args.name` (undefined when absent). */
 export function atField(doc: Doc, field: string): Doc {
   const parts = field.match(/[^.[\]]+|\[\d+\]|\["[^"]*"\]/g) ?? [];
   let x = doc;
@@ -34,11 +36,12 @@ export function atField(doc: Doc, field: string): Doc {
   return x;
 }
 
-/** The quest and the step a field is in, when it is in one. */
-function stepOf(doc: Doc, field: string): { quest?: Doc; step?: Doc } {
-  const q = /^(.*?quests\[\d+\])/.exec(field)?.[1];
-  const s = /^(.*?quests\[\d+\]\.steps\[\d+\])/.exec(field)?.[1];
-  return { quest: q ? atField(doc, q) : undefined, step: s ? atField(doc, s) : undefined };
+/** The step a field is in, and what holds it (the object of its `steps` list), when it is in one. */
+function stepOf(doc: Doc, field: string): { owner?: Doc; step?: Doc } {
+  const m = /^(.*?)\.?steps\[\d+\]/.exec(field);
+  if (!m) return {};
+  const owner = m[1] ? atField(doc, m[1]) : doc;
+  return { owner, step: atField(doc, m[0]) };
 }
 
 const param = (p: ParamInfo) => `${p.name} (${p.values ? p.values.join(" | ") : p.kind}${p.max !== undefined && p.kind === "text" ? `, at most ${p.max} characters` : ""}${p.required ? "" : ", optional"})`;
@@ -66,11 +69,12 @@ const runOf = (step: Doc): Doc => {
 /** The context of a problem in the document it was found in. */
 export function problemContext(p: Problem, doc: unknown): ProblemContext {
   const out: ProblemContext = {};
-  const { quest, step } = stepOf(doc, p.field);
-  if (quest?.uid) out.where = `quest ${quest.uid}${step?.id ? `, step ${step.id}` : ""}`;
+  const { owner, step } = stepOf(doc, p.field);
+  if (owner?.uid) out.where = step?.id ? `step ${step.id} of ${owner.uid}` : String(owner.uid);
+  else if (step?.id) out.where = `step ${step.id}`;
   let stripped = p.message.replace(/^[^\s/:]+\/[^\s:]+: /, "");
-  if (quest?.uid && stripped.startsWith(`${quest.uid}: `)) stripped = stripped.slice(quest.uid.length + 2);
-  if (SPECIFIC.test(p.rule) || /\d/.test(p.message)) out.detail = stripped;
+  if (owner?.uid && stripped.startsWith(`${owner.uid}: `)) stripped = stripped.slice(owner.uid.length + 2);
+  if (SPECIFIC.some(re => re.test(p.rule)) || /\d/.test(p.message)) out.detail = stripped;
 
   const run = runOf(step);
   const inputs: Doc[] = Array.isArray(step?.inputs) ? step.inputs : [];
@@ -95,7 +99,7 @@ export function problemContext(p: Problem, doc: unknown): ProblemContext {
       const field = /a secret has no (\w+)/.exec(p.message)?.[1];
       out.hint = /looks like a secret|is a secret/.test(p.message)
         ? `never write a key or a token in a file: ask for it with a secret input, on an executor that takes one (${takers.join(", ")})`
-        : field ? `remove "${field}" from this input: the player types a secret each time, and the program keeps it in its own store`
+        : field ? `remove "${field}" from this input: the owner types a secret each time, and the program keeps it in its own store`
         : secretArgs.length
           ? `${run.do} takes its secret in ${secretArgs.join(", ")}: bind the secret input there, e.g. "${secretArgs[0]}": { "input": "<secret input id>" }`
           : run?.do ? `${run.do} takes no secret; executors that do: ${takers.join(", ")}` : undefined;
@@ -114,9 +118,9 @@ export function problemContext(p: Problem, doc: unknown): ProblemContext {
       out.hint = "helpers that change nothing: mac.open-pane, app.open, voice.say, runtime.read";
       break;
     case "step.proven-by": {
-      const steps: Doc[] = Array.isArray(quest?.steps) ? quest.steps : [];
+      const steps: Doc[] = Array.isArray(owner?.steps) ? owner.steps : [];
       const proofs = steps.filter(s => s?.id !== step?.id && (s?.check || s?.kind === "mission")).map(s => s.id);
-      out.hint = proofs.length ? `steps of this quest with a proof: ${proofs.join(", ")}` : "no other step of this quest has a proof: give this step its own check instead";
+      out.hint = proofs.length ? `steps beside it with a proof: ${proofs.join(", ")}` : "no other step beside it has a proof: give this step its own check instead";
       break;
     }
     case "check.type": {

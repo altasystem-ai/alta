@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Builds @altasystem/sdk into packages/sdk/dist: one ES module per entry (index: pure, node: reads folders), core/
+// Builds @altasystem/sdk into packages/sdk/dist: one ES module per entry (index: the protocol, pure; world: Alta World's formats, registered when imported; node: reads folders), shared code in shared chunks, core/
 // bundled in, no runtime dependency; then the type declarations. Usage: node packages/sdk/build.mjs [--no-types]
 import { spawnSync } from "node:child_process";
 import { dirname, join } from "node:path";
@@ -14,7 +14,7 @@ export async function buildSdk({ types = true, quiet = true } = {}) {
     configFile: false, root: HERE, logLevel: quiet ? "error" : "info",
     build: {
       outDir: join(HERE, "dist"), emptyOutDir: true, target: "node20", minify: false, sourcemap: false,
-      lib: { entry: { index: join(HERE, "src/index.ts"), node: join(HERE, "src/node.ts") }, formats: ["es"] },
+      lib: { entry: { index: join(HERE, "src/index.ts"), world: join(HERE, "src/world/index.ts"), node: join(HERE, "src/node.ts") }, formats: ["es"] },
       rolldownOptions: { external: [/^node:/] },
     },
   });

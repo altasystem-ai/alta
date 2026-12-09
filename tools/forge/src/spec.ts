@@ -2,8 +2,8 @@
 // universe pack. Data only: names, words, colours, shapes and lines of text. The forge never asks for, takes or
 // writes code; the pack is drawn by the parametric renderer (universes/_kit/parametric.ts).
 
-import type { ArtDirection, Glyph } from "../../../packages/sdk/src/index";
-import { AGENT_ROLES, ENTITY_KINDS, FONTS, GLYPH_SHAPES, GROUND_STYLES, LINK_STYLES, PARTICLES } from "../../../packages/sdk/src/index";
+import type { ArtDirection, Glyph } from "../../../packages/sdk/src/world/index";
+import { AGENT_ROLES, ENTITY_KINDS, FONTS, GLYPH_SHAPES, GROUND_STYLES, LINK_STYLES, PARTICLES } from "../../../packages/sdk/src/world/index";
 
 export interface Bi { en: string; fr: string }
 /** A word of the world, in English, with its French form (shown when the game is in French). */

@@ -1,16 +1,19 @@
 # @altasystem/sdk
 
-The Alta OS content standards as a package: types and validators of quests (`alta.game`, `alta.quests`), guides
-(`alta.onboarding`), scenes (`alta.cinematics`), universe packs (`alta.universe`, `alta.art`) and Agent Charts
-(`alta.chart`, with `alta.catalog` and `alta.license`), plus:
+The Agent Charts protocol as a package: types and validators of charts (`alta.chart`, with `alta.catalog`,
+`alta.license`, `alta.index`, `alta.repos`), their steps and checks, values, needs, attestations and runtimes, plus:
 
 - `validate(doc, env)`: detects the kind by `schema` and returns problems that name the field, the rule and the docs
   page (`explain`, `formatProblem`);
 - `SCHEMAS`, `validateSchema`: JSON Schemas (draft 2020-12) of each file, also shipped as files
   (`@altasystem/sdk/schemas/<name>.schema.json`);
-- `scaffold(genre, { id })`, `chartScaffold`: skeletons valid as written;
+- `chartScaffold(id, kind)`: a chart skeleton valid as written; `stepProblems`, `actionStep`, `humanStep`: steps;
 - `pack(files)`, `treeDigest(files)`: a deterministic tar and the tree digest a community chart's `source.sha256`
   carries; `@altasystem/sdk/node` reads a folder (`readTree`, `packDir`, `readChartFolder`).
+
+Alta World's formats (quests, guides, scenes, universe packs, missions, the `alta.world` extension of a chart and
+their skeletons) are in `@altasystem/sdk/world`. Importing it registers them: `validate`, `SCHEMAS` and the rules then
+know them too.
 
 No runtime dependency, no network, no disk outside the `node` entry. The `alta` command (`@altasystem/cli`) is built
 on it.
@@ -27,35 +30,34 @@ Node 20 or later, ES modules only.
 
 <!-- This block is run as it is by the repository's tests. -->
 ```js
-import { formatProblem, validate } from "@altasystem/sdk";
+import { chartScaffold, formatProblem, validate } from "@altasystem/sdk";
 
-const doc = {
-  schema: "alta.quests/0.3",
-  id: "my-pack",
-  branch: "core",
-  quests: [{
-    uid: "core.my-pack.hello",
-    title: { en: "Hello", fr: "Salut" },
-    act: 1,
-    giver: "daemon",
-    steps: [{ id: "wave", kind: "manual", human: "judge", title: { en: "Wave at your agent", fr: "Fais signe à ton agent" } }],
-    reward: { xp: 10 },
-  }],
-};
+const files = chartScaffold("my-agent", "agent");
+const chart = JSON.parse(files.find(f => f.path === "chart.json").content);
 
-console.log(validate(doc).ok); // true
+console.log(validate(chart).ok); // true
 
-delete doc.quests[0].steps[0].kind;
-const bad = validate(doc);
+delete chart.kind;
+const bad = validate(chart);
 console.log(bad.ok, bad.problems[0].rule); // false, and the rule that failed
 console.log(formatProblem(bad.problems[0]));
 ```
 
+For Alta World's files, import the World entry once; the same `validate` then reads a quest pack:
+
+```ts
+import "@altasystem/sdk/world";
+import { validate } from "@altasystem/sdk";
+
+validate({ schema: "alta.quests/0.3", id: "my-pack", branch: "core", quests: [] });
+```
+
 ## Links
 
-- Reference: https://docs.altasystem.ai/reference/sdk/
+- Reference: https://docs.altasystem.ai/reference/sdk/ (World entry: https://docs.altasystem.ai/world/reference/sdk/)
 - The standards: https://docs.altasystem.ai/reference/standards/
-- Every rule, with its fix: https://docs.altasystem.ai/reference/errors
+- Every rule, with its fix: https://docs.altasystem.ai/reference/errors (World's rules:
+  https://docs.altasystem.ai/world/reference/errors)
 - Source and issues: https://github.com/altasystem-ai/alta
 
 ## Status

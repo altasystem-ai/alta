@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "alta.catalog.schema.json",
-  "title": "alta.catalog/0.2: the catalog of charts the game reads",
+  "title": "alta.catalog/0.2: the catalog of charts a reader offers",
   "type": "object",
   "properties": {
     "schema": {

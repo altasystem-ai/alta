@@ -42,7 +42,7 @@
 /core/runs/executors.ts             @altasystem-ai/maintainers
 /core/runs/signin.ts                @altasystem-ai/maintainers
 /server/checks/signin.mjs           @altasystem-ai/maintainers
-/packages/sdk/src/signin.ts         @altasystem-ai/maintainers
+/packages/sdk/src/world/signin.ts   @altasystem-ai/maintainers
 /core/charts/chart.ts               @altasystem-ai/maintainers
 /core/charts/repairs.ts             @altasystem-ai/maintainers
 /server/exec/**                     @altasystem-ai/maintainers
