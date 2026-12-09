@@ -81,7 +81,8 @@ if (lanes.e2e && !flag("--no-e2e")) {
   if (specs.length) {
     add("build", "npm", ["run", "build"]);
     const ports = process.env.ALTA_E2E_PORTS ?? (() => { const p = 20000 + Math.floor(Math.random() * 20000); return `${p},${p + 1}`; })();
-    add("e2e", "npx", ["playwright", "test", "--trace", "off", "--project", "demo", "--project", "write", ...(specs[0] === "(all)" ? [] : specs)],
+    // The spec paths first: `--project` takes every word after it as a project name.
+    add("e2e", "npx", ["playwright", "test", ...(specs[0] === "(all)" ? [] : specs), "--trace", "off", "--project", "demo", "--project", "write"],
       { ALTA_E2E_PORTS: ports });
   }
 }
