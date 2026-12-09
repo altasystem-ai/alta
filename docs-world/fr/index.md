@@ -32,6 +32,7 @@ description: Écris des quêtes que le jeu sait prouver, puis des mondes autour.
 <a class="alta-guide" href="/fr/recipes/"><span class="alta-guide-title">Recettes</span><span class="alta-guide-text">Quêtes générées, traduites et quotidiennes, une étape par système.</span></a>
 <a class="alta-guide" href="/fr/reference/"><span class="alta-guide-title">Référence</span><span class="alta-guide-text">Chaque champ des formats de quêtes, d'onboarding, de cinématiques, d'univers et de mission.</span></a>
 </div>
+<p class="alta-ref-links"><span>Y jouer :</span> <a href="https://github.com/altasystem-ai/alta/blob/main/WORLD.md">WORLD.md</a>, la démo, les touches et les univers, depuis un clone du dépôt</p>
 </section>
 
 </div>
