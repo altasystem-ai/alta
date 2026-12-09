@@ -21,17 +21,17 @@ Tu écris une étape où le joueur choisit un agent, relit ses instructions et l
 
 <Step title="Crée la quête" id="create">
 
-`alta new mission` écrit une quête avec une étape de mission qui passe déjà `alta lint`.
+`alta world new mission` écrit une quête avec une étape de mission qui passe déjà `alta lint`.
 
 <template #code>
 
 ```sh [Terminal]
-alta new mission my-mission
+alta world new mission my-mission
 ```
 
 ```text [Sortie]
 created my-mission/mission.json (mission, id my-mission)
-next: edit the texts, then `alta lint my-mission`, then `alta dev my-mission`
+next: edit the texts, then `alta lint my-mission`, then `alta world dev my-mission`
 ```
 
 </template>
@@ -99,7 +99,7 @@ ok   my-mission/mission.json (quests)
 
 </Steps>
 
-<TryIt cmd="alta dev my-mission">
+<TryIt cmd="alta world dev my-mission">
 
 Ouvre l'adresse affichée, puis ta quête dans le journal : l'étape de mission montre l'agent et ses instructions. En démo, rien ne tourne sur ta machine.
 

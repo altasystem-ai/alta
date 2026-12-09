@@ -21,17 +21,17 @@ You make a folder that renames and redraws the whole game: what each thing is ca
 
 <Step title="Create the folder" id="create">
 
-`alta new universe` writes a complete universe that already passes `alta lint`: a manifest, a vocabulary, a palette, the texts in English and French, the art, a guide and its scenes. You change it file by file.
+`alta world new universe` writes a complete universe that already passes `alta lint`: a manifest, a vocabulary, a palette, the texts in English and French, the art, a guide and its scenes. You change it file by file.
 
 <template #code>
 
 ```sh [Terminal]
-alta new universe my-world
+alta world new universe my-world
 ```
 
 ```text [Output]
 created my-world/universe.json, my-world/vocabulary.json, my-world/palette.json, my-world/copy/en.json, my-world/art.json, my-world/onboarding.json, my-world/copy/fr.json, my-world/cinematics.json (universe, id my-world)
-next: edit the texts, then `alta lint my-world`, then `alta dev my-world`
+next: edit the texts, then `alta lint my-world`, then `alta world dev my-world`
 ```
 
 </template>
@@ -137,7 +137,7 @@ ok   my-world (universe)
 
 </Steps>
 
-<TryIt cmd="alta dev my-world">
+<TryIt cmd="alta world dev my-world">
 
 Open the address it prints: your universe opens first, with its words, colours and lines. Nothing runs on your machine.
 
@@ -152,7 +152,7 @@ Open the address it prints: your universe opens first, with its words, colours a
 | Plain sentences in every text | A web address, `http`, `<` or `url(` anywhere: refused in a universe |
 | The same quests in your guide as in the neutral one | A guide that skips the steps that wake the assistant |
 
-Known limits, said plainly: `alta dev` draws your universe with a simple preview, not the full engine yet. The vocabulary is written once, in English; translated texts live in `copy`. The check does not compare your guide with the neutral one: read it again before you share it.
+Known limits, said plainly: `alta world dev` draws your universe with a simple preview, not the full engine yet. The vocabulary is written once, in English; translated texts live in `copy`. The check does not compare your guide with the neutral one: read it again before you share it.
 
 ## Go further
 

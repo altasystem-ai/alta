@@ -13,7 +13,7 @@ A quest pack adds quests to a branch of the game: each quest has steps, and each
 |---|---|
 | **Standard** | `alta.quests/0.3` (a pack) · `alta.game/0.3` (a whole game) |
 | **File** | any `.json` file of a pack folder, e.g. `quests.json` |
-| **Create it** | `alta new quest-pack my-pack` |
+| **Create it** | `alta world new quest-pack my-pack` |
 | **Check it** | `alta lint my-pack` |
 | **JSON Schema** | [alta.quests.schema.json](https://github.com/altasystem-ai/alta/blob/main/docs/standards/schemas/alta.quests.schema.json) · [alta.game.schema.json](https://github.com/altasystem-ai/alta/blob/main/docs/standards/schemas/alta.game.schema.json) |
 
@@ -82,7 +82,7 @@ A whole branch, in a game file or a store item.
 
 Each rule `alta lint` applies to quests, with its section on the [errors page](https://docs.altasystem.ai/reference/errors#standard-quests).
 
-<StandardRules standard="quests" />
+<StandardRules standard="quests,steps" />
 
 ## Full example
 

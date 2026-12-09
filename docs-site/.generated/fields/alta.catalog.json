@@ -1,6 +1,6 @@
 {
  "schema": "alta.catalog",
- "title": "alta.catalog/0.2: the catalog of charts the game reads",
+ "title": "alta.catalog/0.2: the catalog of charts a reader offers",
  "description": "The list of charts a catalog offers, read by the game.",
  "objects": [
   {

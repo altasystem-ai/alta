@@ -114,6 +114,9 @@ export const MOVED = [
   ["/ui/rail", "/ui/rail"],
   ...WORLD_COMPONENTS.map(c => [`/ui/components/${c}`, `/ui/components/${c}`]),
   ...MOVED_SPECS.map(s => [`/reference/advanced/specs/${s}`, `/reference/specs/${s}`]),
+  // The commands that author and preview the game's content became the `alta world` group.
+  ["/reference/cli/new", "/reference/cli/world-new"],
+  ["/reference/cli/dev", "/reference/cli/world-dev"],
 ];
 /** Pages that exist in English only (no French twin moved). */
 export const EN_ONLY_MOVED = /^\/reference\/advanced\/specs\//;

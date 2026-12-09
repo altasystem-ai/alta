@@ -114,7 +114,7 @@ ok   my-pack/quests.json (quests)
 
 </Steps>
 
-<TryIt cmd="alta dev my-pack">
+<TryIt cmd="alta world dev my-pack">
 
 Ouvre l'adresse affichée, appuie sur <kbd>L</kbd> pour les quêtes, puis ouvre **Donne une maison à tes notes**. La démo joue un Mac, sur sa propre machine : tu vois l'étape du dossier macOS et la commande macOS, pas celles de Linux.
 

@@ -57,7 +57,7 @@ The rule of an id, or undefined.
 const ruleUrl = (id: string)
 ```
 
-The page that explains a rule.
+The page that explains a rule: the errors page of its space.
 
 ## Voir aussi
 

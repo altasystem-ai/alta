@@ -21,17 +21,17 @@ Tu crées un dossier qui renomme et redessine tout le jeu : le nom de chaque cho
 
 <Step title="Crée le dossier" id="create">
 
-`alta new universe` écrit un univers complet qui passe déjà `alta lint` : un manifeste, un vocabulaire, une palette, les textes en anglais et en français, le dessin, un guide et ses scènes. Tu le changes fichier par fichier.
+`alta world new universe` écrit un univers complet qui passe déjà `alta lint` : un manifeste, un vocabulaire, une palette, les textes en anglais et en français, le dessin, un guide et ses scènes. Tu le changes fichier par fichier.
 
 <template #code>
 
 ```sh [Terminal]
-alta new universe my-world
+alta world new universe my-world
 ```
 
 ```text [Sortie]
 created my-world/universe.json, my-world/vocabulary.json, my-world/palette.json, my-world/copy/en.json, my-world/art.json, my-world/onboarding.json, my-world/copy/fr.json, my-world/cinematics.json (universe, id my-world)
-next: edit the texts, then `alta lint my-world`, then `alta dev my-world`
+next: edit the texts, then `alta lint my-world`, then `alta world dev my-world`
 ```
 
 </template>
@@ -137,7 +137,7 @@ ok   my-world (universe)
 
 </Steps>
 
-<TryIt cmd="alta dev my-world">
+<TryIt cmd="alta world dev my-world">
 
 Ouvre l'adresse affichée : ton univers s'ouvre en premier, avec ses mots, ses couleurs et ses répliques. Rien ne tourne sur ta machine.
 
@@ -152,7 +152,7 @@ Ouvre l'adresse affichée : ton univers s'ouvre en premier, avec ses mots, ses c
 | Des phrases simples dans chaque texte | Une adresse web, `http`, `<` ou `url(` : refusés dans un univers |
 | Les mêmes quêtes dans ton guide que dans le guide neutre | Un guide qui saute les étapes qui réveillent l'assistant |
 
-Limites connues, dites simplement : `alta dev` dessine ton univers avec un aperçu simple, pas encore le moteur complet. Le vocabulaire s'écrit une fois, en anglais ; les textes traduits sont dans `copy`. La vérification ne compare pas ton guide au guide neutre : relis-le avant de le partager.
+Limites connues, dites simplement : `alta world dev` dessine ton univers avec un aperçu simple, pas encore le moteur complet. Le vocabulaire s'écrit une fois, en anglais ; les textes traduits sont dans `copy`. La vérification ne compare pas ton guide au guide neutre : relis-le avant de le partager.
 
 ## Aller plus loin
 

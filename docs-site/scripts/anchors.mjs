@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // Published anchors that must never disappear (DOCS-V2 §6.3), for each space of the documentation (sites.mjs). The
-// global space: the rules of the errors page (alta lint prints them), the executors, the check types, the fields of
-// the standards it holds, and the fields a page of it shows from a game format (<FieldTable>). The World space: the
-// fields of the game's formats (WORLD_SCHEMAS). A space that publishes none yet has an empty lock. Each space's
+// global space: the protocol's rules on its errors page (alta lint prints them), the executors, the check types, the
+// fields of the standards it holds, and the fields a page of it shows from a game format (<FieldTable>). The World
+// space: World's rules on its own errors page, and the fields of the game's formats (WORLD_SCHEMAS). A space that publishes none yet has an empty lock. Each space's
 // anchors.lock.json holds them; the test fails when one of them is gone.
 // `node docs-site/scripts/anchors.mjs` adds the new ones to every lock (it never removes one: removing an anchor is a
 // decision, made by editing a lock by hand).
@@ -15,7 +15,7 @@ import { SPACES, WORLD_SCHEMAS } from "./sites.mjs";
 const SITES = Object.fromEntries(SPACES.map(s => [s.id, join(ROOT, s.dir)]));
 export const lockOf = (site = "docs") => join(SITES[site], "anchors.lock.json");
 export const LOCK = lockOf("docs");
-const ids = file => [...readFileSync(join(SITE, file), "utf8").matchAll(/\{#([\w-]+)\}/g)].map(m => m[1]);
+const ids = (file, site = SITE) => [...readFileSync(join(site, file), "utf8").matchAll(/\{#([\w-]+)\}/g)].map(m => m[1]);
 const attr = (tag, name) => new RegExp(`${name}="([^"]*)"`).exec(tag)?.[1];
 
 /** The anchors published today by a site, by page (or by schema for the fields). */
@@ -24,6 +24,8 @@ export function currentAnchors(site = "docs") {
     "reference/errors": ids("reference/errors.md").filter(a => !a.startsWith("standard-")),
     "reference/standards/executors": ids("reference/standards/executors.md"),
     "reference/standards/checks": ids("reference/standards/checks.md"),
+  } : site === "world" ? {
+    "reference/errors": ids("reference/errors.md", SITES.world).filter(a => !a.startsWith("standard-")),
   } : {};
   // The objects of a game format that a page of the Alta OS docs shows.
   const shown = site === "docs"

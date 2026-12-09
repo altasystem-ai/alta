@@ -45,7 +45,7 @@ Prends « Autorise le micro ». Sur un Mac, l'étape ouvre le bon panneau des R�
 
 - Déclare `support` quand ton contenu ne marche pas partout, et dis quels besoins il a.
 - Utilise `os` ou une valeur par système plutôt qu'une étape qui marche à moitié.
-- Essaie ton contenu comme un joueur hébergé : ajoute `&host=hosted` à l'adresse qu'affiche `alta dev`.
+- Essaie ton contenu comme un joueur hébergé : ajoute `&host=hosted` à l'adresse qu'affiche `alta world dev`.
 
 <NextSteps :items="[
   { title: 'Une étape par système', text: 'macOS, Linux, un monde hébergé : une étape chacun.', link: '/fr/guides/quests/per-os', kind: 'guide' },

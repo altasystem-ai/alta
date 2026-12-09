@@ -115,10 +115,10 @@ Nothing to declare: the player's channel is Telegram or the local inbox, and the
 
 <Step title="Read what the owner sees" id="consent">
 
-The first step of the install is the owner's yes. It says which provider each need is bound to, then the services. `--renderer game --json` prints the install as the game shows it; the consent step is the first step of the first quest:
+The first step of the install is the owner's yes. It says which provider each need is bound to, then the services. `alta world template --json` prints the install as the game shows it; the consent step is the first step of the first quest:
 
 ```sh [Terminal]
-alta template morning-brief --renderer game --json
+alta world template morning-brief --json
 ```
 
 <!-- example: docs-site/.generated/services/consent.en.txt -->
@@ -129,7 +129,7 @@ alta template morning-brief --renderer game --json
 With nothing chosen yet, the game proposes the first provider of each kind, with "change". An owner who chose "100% local":
 
 ```sh [Terminal]
-alta template morning-brief --renderer game --json --local-only
+alta world template morning-brief --json --local-only
 ```
 
 <!-- example: docs-site/.generated/services/consent-local.en.txt -->

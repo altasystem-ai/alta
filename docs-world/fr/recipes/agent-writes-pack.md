@@ -33,7 +33,7 @@ Puis demande, par exemple : *« Fais un pack de quêtes dans my-pack avec une qu
 
 - **Un dossier plus étroit.** `--root ./my-pack` garde l'agent dans un seul pack.
 - **Avant que `alta` soit dans ton chemin.** Utilise `"command": "node"` et `"args": ["<chemin de alta-os>/tools/cli/bin/alta.mjs", "mcp", "--author", "--root", "."]`.
-- **Puis vérifie toi-même.** `alta lint my-pack` et `alta dev my-pack` marchent sur ce que l'agent a écrit, comme sur tout pack.
+- **Puis vérifie toi-même.** `alta lint my-pack` et `alta world dev my-pack` marchent sur ce que l'agent a écrit, comme sur tout pack.
 
 <NextSteps :items="[
   { title: 'Brancher le MCP auteur', text: 'Laisse ton agent lire et écrire tes fichiers.', link: '/fr/guides/tools/connect-mcp', kind: 'guide' },

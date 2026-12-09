@@ -24,16 +24,16 @@ Enregistre ce script sous `validate-file.mjs` :
 (tiré de l'exemple)
 ```
 
-Lance-le sur un fichier de quêtes dont une étape nomme un champ qu'elle n'a pas :
+Lance-le sur un chart dont la version n'est pas semver :
 
 ```sh [Terminal]
 node validate-file.mjs broken.json
 ```
 
 ```text [Sortie]
-broken.json › quests[0].steps[2].run.args.name: core.my-pack.welcome/name: run.args.name: unknown input nmae [step.input-ref]
-  fix: Write `{ "input": "<id of an input of this step>" }` or `{ "answer": "answers.<key>" }`, and feed every input to an argument (or `saves` it).
-  docs: https://docs.altasystem.ai/reference/errors#step-input-ref
+broken.json › version: version: a semver version such as 0.1.0 (chart.version) [chart.version]
+  fix: Write a version such as `"0.1.0"`.
+  docs: https://docs.altasystem.ai/reference/errors#chart-version
 1 problem(s) in broken.json
 ```
 
@@ -43,7 +43,7 @@ broken.json › quests[0].steps[2].run.args.name: core.my-pack.welcome/name: run
 
 ## Variantes
 
-- **Avec le jeu.** Sans jeu, un fichier de quêtes est vérifié seul (un avertissement le dit). Passe `{ game }` en deuxième argument pour vérifier aussi ses liens vers les quêtes du jeu.
+- **Les fichiers d'Alta World.** Ajoute une fois `import "@altasystem/sdk/world";` : le même `validate` lit alors les packs de quêtes, les guides et les packs d'univers, et relie leurs problèmes à [leur propre page d'erreurs](/world/fr/reference/errors).
 - **Les lignes de contexte.** Un problème d'une étape qui fait quelque chose a aussi `context` (`where`, `detail`, `hint`) : les lignes `in`, `detail` et `hint` de `alta lint`.
 - **Un dossier entier.** `@altasystem/sdk/node` lit un dossier ; ou lance `alta lint <dossier> --json` et lis son rapport.
 

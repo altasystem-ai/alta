@@ -6,7 +6,7 @@ description: Installer la commande alta depuis le dépôt, en une minute.
 
 # Installer la CLI
 
-`alta` crée, vérifie et prévisualise tes packs. Elle n'est pas encore sur npm : tu l'installes depuis le dépôt d'Alta OS, qui contient aussi le jeu que sert `alta dev`.
+`alta` crée, vérifie et prévisualise tes packs. Elle n'est pas encore sur npm : tu l'installes depuis le dépôt d'Alta OS, qui contient aussi le jeu que sert `alta world dev`.
 
 <Prereqs time="1 minute">
 

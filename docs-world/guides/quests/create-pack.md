@@ -13,7 +13,7 @@ You add a quest of your own to the game: who gives it, what it asks, how the gam
 <Prereqs time="15 minutes">
 
 - The `alta` command: [install the CLI](https://docs.altasystem.ai/start/install).
-- The [quickstart](/quickstart) done once, so you know `alta lint` and `alta dev`.
+- The [quickstart](/quickstart) done once, so you know `alta lint` and `alta world dev`.
 
 </Prereqs>
 
@@ -21,12 +21,12 @@ You add a quest of your own to the game: who gives it, what it asks, how the gam
 
 <Step title="Create the pack" id="create">
 
-`alta new quest-pack` writes a folder with one file, `quests.json`, that already passes `alta lint`. Each file of the folder says which branch it adds to (`"branch": "core"` is the main story) and which version of the standard it follows (`alta.quests/0.3`).
+`alta world new quest-pack` writes a folder with one file, `quests.json`, that already passes `alta lint`. Each file of the folder says which branch it adds to (`"branch": "core"` is the main story) and which version of the standard it follows (`alta.quests/0.3`).
 
 <template #code>
 
 ```sh [Terminal]
-alta new quest-pack my-pack
+alta world new quest-pack my-pack
 ```
 
 </template>
@@ -109,7 +109,7 @@ ok   my-pack/tidy.json (quests)
 
 </Steps>
 
-<TryIt cmd="alta dev my-pack">
+<TryIt cmd="alta world dev my-pack">
 
 Open the address it prints and press <kbd>L</kbd>: your quests are in the journal, with the others of their branch; the game runs in a demo, so nothing touches your machine.
 

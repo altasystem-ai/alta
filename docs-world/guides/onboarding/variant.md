@@ -21,17 +21,17 @@ You write the guide that walks a new player from "hello" to their first real que
 
 <Step title="Create the guide" id="create">
 
-`alta new onboarding` writes a guide that already passes `alta lint`. A guide is a list of beats played in order. A beat is one of three kinds: `say` (the narrator speaks), `quest` (a quest of the game, played inside the guide) or `tour` (the camera visits the map).
+`alta world new onboarding` writes a guide that already passes `alta lint`. A guide is a list of beats played in order. A beat is one of three kinds: `say` (the narrator speaks), `quest` (a quest of the game, played inside the guide) or `tour` (the camera visits the map).
 
 <template #code>
 
 ```sh [Terminal]
-alta new onboarding my-guide
+alta world new onboarding my-guide
 ```
 
 ```text [Output]
 created my-guide/onboarding.json (onboarding, id my-guide)
-next: edit the texts, then `alta lint my-guide`, then `alta dev my-guide`
+next: edit the texts, then `alta lint my-guide`, then `alta world dev my-guide`
 ```
 
 </template>
@@ -123,7 +123,7 @@ ok   my-guide/onboarding.json (onboarding)
 
 </Steps>
 
-<TryIt cmd="alta dev my-guide">
+<TryIt cmd="alta world dev my-guide">
 
 Open the address it prints: your guide plays in every world, from the first line. Nothing runs on your machine.
 
@@ -138,7 +138,7 @@ Open the address it prints: your guide plays in every world, from the first line
 | A `track` that can be played wherever the beat is played | Following a quest that needs a machine from a hosted beat |
 | `"schema": "alta.onboarding/0.2"` | The older version: it has no `auto` |
 
-Known limits, said plainly: the game does not pick a guide by audience yet. `alta dev` plays your file as the guide of every world, which is how you try a variant today. The check does not see an empty line or a `walk` to nothing: read your guide again. The titles of the quests a guide plays keep their own words.
+Known limits, said plainly: the game does not pick a guide by audience yet. `alta world dev` plays your file as the guide of every world, which is how you try a variant today. The check does not see an empty line or a `walk` to nothing: read your guide again. The titles of the quests a guide plays keep their own words.
 
 ## Go further
 

@@ -19,6 +19,7 @@ const START: Item[] = [
       { text: t("All guides", "Tous les guides"), link: "/guides/" },
     ],
   },
+  { text: t("Help", "Aide"), items: [{ text: t("Troubleshooting", "Dépannage"), link: "/troubleshooting" }] },
 ];
 
 // ---------------------------------------------------------------- Quests
@@ -118,7 +119,21 @@ const SPECS = readdirSync(fileURLToPath(new URL("../reference/specs/", import.me
 const ORDERED = [...WORLD_SPECS.filter((s: string) => SPECS.includes(s)), ...SPECS.filter(s => !WORLD_SPECS.includes(s))];
 
 const REFERENCE: Item[] = [
-  { text: t("Reference", "Référence"), items: [{ text: t("Overview", "Vue d'ensemble"), link: "/reference/" }] },
+  { text: t("Reference", "Référence"), items: [{ text: t("Overview", "Vue d'ensemble"), link: "/reference/" }, { text: t("Errors", "Erreurs"), link: "/reference/errors" }] },
+  {
+    text: t("The alta world commands", "Les commandes alta world"), items: [
+      { text: t("Overview", "Vue d'ensemble"), link: "/reference/cli/" },
+      ...["new", "dev", "template"].map(c => ({ text: t(`alta world ${c}`, `alta world ${c}`), link: `/reference/cli/world-${c}` })),
+    ],
+  },
+  {
+    text: t("SDK", "SDK"), collapsed: true, items: [
+      { text: t("@altasystem/sdk/world", "@altasystem/sdk/world"), link: "/reference/sdk/" },
+      { text: t("scaffold", "scaffold"), link: "/reference/sdk/scaffold" },
+      { text: t("Universe packs", "Packs d'univers"), link: "/reference/sdk/packs" },
+    ],
+  },
+  { text: t("Author MCP", "MCP auteur"), collapsed: true, items: [{ text: t("World tools", "Outils World"), link: "/reference/mcp/tools" }] },
   {
     text: t("Formats", "Formats"), items: [
       { text: t("Quests", "Quêtes"), link: "/reference/standards/quests" },
@@ -138,7 +153,7 @@ const REFERENCE: Item[] = [
 export const EN_ONLY = /^\/reference\/specs\//;
 
 export const SECTIONS: Section[] = [
-  { id: "start", text: t("Get started", "Démarrer"), link: "/quickstart", match: "^/(fr/)?(quickstart|guides/$|guides/index)", prefixes: ["/quickstart", "/guides/index"], groups: START },
+  { id: "start", text: t("Get started", "Démarrer"), link: "/quickstart", match: "^/(fr/)?(quickstart|troubleshooting|guides/$|guides/index)", prefixes: ["/quickstart", "/troubleshooting", "/guides/index"], groups: START },
   { id: "quests", text: t("Quests", "Quêtes"), link: "/guides/quests/create-pack", match: "^/(fr/)?guides/(quests/|quest-pack|catalog|tools/)", prefixes: ["/guides/quests/", "/guides/quest-pack", "/guides/catalog", "/guides/tools/"], groups: QUESTS },
   { id: "worlds", text: t("Worlds", "Mondes"), link: "/guides/universes/create", match: "^/(fr/)?guides/(universes|onboarding|cinematics|missions)/", prefixes: ["/guides/universes/", "/guides/onboarding/", "/guides/cinematics/", "/guides/missions/"], groups: WORLDS },
   { id: "concepts", text: t("Concepts", "Concepts"), link: "/concepts/", match: "^/(fr/)?concepts/", prefixes: ["/concepts/"], groups: CONCEPTS },

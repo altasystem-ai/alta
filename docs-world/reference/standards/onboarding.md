@@ -13,7 +13,7 @@ The onboarding file is the guide a new player follows: a list of beats, each a f
 |---|---|
 | **Standard** | `alta.onboarding/0.3` |
 | **File** | `onboarding.json` (in a universe folder), or `onboarding.<variant>.json` |
-| **Create it** | `alta new onboarding my-guide` |
+| **Create it** | `alta world new onboarding my-guide` |
 | **Check it** | `alta lint my-guide` |
 | **JSON Schema** | [alta.onboarding.schema.json](https://github.com/altasystem-ai/alta/blob/main/docs/standards/schemas/alta.onboarding.schema.json) |
 

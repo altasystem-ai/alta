@@ -1,23 +1,11 @@
 // Validate a document in memory: its kind is read from its `schema` field.
-import { validate } from "@altasystem/sdk";
+import { chartScaffold, validate } from "@altasystem/sdk";
 
-const doc = {
-  schema: "alta.quests/0.3",
-  id: "my-pack",
-  branch: "core",
-  quests: [{
-    uid: "core.my-pack.hello",
-    title: { en: "Hello", fr: "Salut" },
-    act: 1,
-    giver: "daemon",
-    steps: [{ id: "wave", kind: "manual", human: "judge", title: { en: "Wave at your agent", fr: "Fais signe à ton agent" } }],
-    reward: { xp: 10 },
-  }],
-};
+const chart = JSON.parse(chartScaffold("my-agent", "agent").find(f => f.path === "chart.json").content);
 
-const ok = validate(doc);
+const ok = validate(chart);
 console.log(ok.kind, ok.ok, ok.problems.length);
 
-delete doc.quests[0].steps[0].kind;
-const bad = validate(doc);
+chart.version = "1.0";
+const bad = validate(chart);
 console.log(bad.ok, bad.problems[0].rule, bad.problems[0].field);

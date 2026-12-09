@@ -105,7 +105,7 @@ ok   my-pack/quests.json (quests)
 
 </Steps>
 
-<TryIt cmd="alta dev my-pack">
+<TryIt cmd="alta world dev my-pack">
 
 Open the address it prints: what your agent wrote is in the game. Nothing runs on your machine.
 

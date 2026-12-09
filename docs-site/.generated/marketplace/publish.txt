@@ -1,19 +1,19 @@
 ready to publish (dry run: nothing sent)
   repository: ~/my-charts (folder morning-brief)
   remote: https://git.example.org/you/my-charts.git
-  commit: d44034c40a12d1c53b996ee4f6639cc7569a4c97 (pushed)
+  commit: 725558e59cc246ef6bd71fbf867c1acf414d49af (pushed)
   source:
     {
       "git": "https://git.example.org/you/my-charts.git",
-      "commit": "d44034c40a12d1c53b996ee4f6639cc7569a4c97",
-      "sha256": "ac2acafc046101e93c4942f4cb4eb06ac64e48646bad2b6aa324882892446a7c"
+      "commit": "725558e59cc246ef6bd71fbf867c1acf414d49af",
+      "sha256": "7761d251804a7819547bc1e3e8f26644ca89356a26d0613bf74e0ed971386eb7"
     }
   pointer for a charts repository (sources/morning-brief.json):
     {
       "git": "https://git.example.org/you/my-charts.git",
-      "commit": "d44034c40a12d1c53b996ee4f6639cc7569a4c97",
+      "commit": "725558e59cc246ef6bd71fbf867c1acf414d49af",
       "path": "morning-brief",
-      "sha256": "ac2acafc046101e93c4942f4cb4eb06ac64e48646bad2b6aa324882892446a7c"
+      "sha256": "7761d251804a7819547bc1e3e8f26644ca89356a26d0613bf74e0ed971386eb7"
     }
   1. Nothing was sent: publishing is a dry run in this version.
   2. Put this source in your chart.json (origin "community"); the content is in the folder morning-brief of the repository, commit and push.

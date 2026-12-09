@@ -4,13 +4,13 @@ type: "reference"
 split: true
 aside: false
 outline: [2,2]
-description: "alta lint: validates every chart and content file (a chart folder, a .json with a 'schema', a universe folder); exit 1 on a problem."
+description: "alta lint: validates every chart and content file (a chart folder, a .json with a 'schema', a folder an app recognises); exit 1 on a problem."
 ---
 
 
 # `alta lint`
 
-Validates every chart and content file (a chart folder, a .json with a "schema", a universe folder); exit 1 on a problem.
+Validates every chart and content file (a chart folder, a .json with a "schema", a folder an app recognises); exit 1 on a problem.
 
 <p class="alta-lang-note">Les descriptions et les sorties sont en anglais, comme la CLI.</p>
 
@@ -162,5 +162,4 @@ alta lint my-agent --json
 
 - [Erreurs](/fr/reference/errors)
 - [Vérifier un dépôt dans GitHub Actions](/fr/recipes/ci-github-actions)
-- [alta dev](/fr/reference/cli/dev)
 - [`validate` (SDK)](/fr/reference/sdk/validate)

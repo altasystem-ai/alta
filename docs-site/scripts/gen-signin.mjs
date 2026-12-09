@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // The declarations and outputs the sign-in guide shows (guides/quests/sign-in-step), produced by running its commands
-// with the real `alta` in a temporary folder: `alta new signin my-sign-in --template <flow>` for each template, then
+// with the real `alta` in a temporary folder: `alta world new signin my-sign-in --template <flow>` for each template, then
 // `alta lint my-sign-in` (docs-site/.generated/signin/). The page draws its blocks from them, so a template that
 // stops passing `alta lint` breaks the docs build, not a reader.
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
@@ -18,7 +18,7 @@ export function generate() {
   for (const flow of FLOWS) {
     const dir = mkdtempSync(join(tmpdir(), "alta-signin-"));
     try {
-      const created = alta(["new", "signin", SIGNIN_PACK, "--template", flow], dir);
+      const created = alta(["world", "new", "signin", SIGNIN_PACK, "--template", flow], dir);
       const checked = alta(["check", SIGNIN_PACK], dir);
       if (created.code || checked.code) throw new Error(`the ${flow} template does not pass alta lint:\n${created.out}\n${checked.out}`);
       files[`.generated/signin/${flow}.json`] = readFileSync(join(dir, SIGNIN_PACK, "quests.json"), "utf8");

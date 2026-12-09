@@ -63,7 +63,7 @@ export const RULES: RuleInfo[] = [
   ...rows("file", [
     ["file.found", "The path given to `alta lint` does not exist.", "Check the spelling of the path, relative to the folder you run the command from."],
     ["file.json", "The file is not valid JSON.", "Look for a missing comma, a trailing comma or an unclosed quote near the position printed."],
-    ["file.shape", "The file is JSON but not the shape its schema expects.", "Start again from `alta new` and compare with the skeleton."],
+    ["file.shape", "The file is JSON but not the shape its schema expects.", "Start again from the skeleton (`alta chart new`, or the one of the app that reads the file) and compare."],
     ["file.object", "The document is not a JSON object.", "Put the content in braces: `{ \"schema\": …, … }`."],
     ["file.schema", "The `schema` field is missing or names an unknown standard.", "Write the schema of the file, e.g. `\"schema\": \"alta.quests/0.2\"`."],
     ["env.chart-folder", "A chart was checked without its folder, so the files it names are not checked.", "Run `alta lint <chart folder>` on the folder that holds chart.json."],

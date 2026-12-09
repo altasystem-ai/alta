@@ -84,7 +84,7 @@ export const WORLD_RULES: readonly RuleInfo[] = [
     ["scene.page", "The scene's page is malformed.", "Write a served path or an `https://` address."],
     ["scene.shots", "The scene's `shots` are malformed.", "Write a list of shots."],
     ["scene.length", "The scene is too long.", "Remove shots or shorten their `dur`."],
-    ["scene.shape", "The scene is malformed.", "Compare it with the skeleton of `alta new cinematics`."],
+    ["scene.shape", "The scene is malformed.", "Compare it with the skeleton of `alta world new cinematics`."],
     ["shot.kind", "A shot's `kind` is unknown.", "Use card, pan, line, fx or reveal."],
     ["shot.dur", "A shot's duration is out of bounds.", "Give `dur` in seconds, within the bounds of the standard."],
     ["shot.text", "A line shot needs its text.", "Add `text`."],
@@ -93,7 +93,7 @@ export const WORLD_RULES: readonly RuleInfo[] = [
     ["shot.zoom", "A shot's zoom is out of bounds.", "Use a zoom within the bounds of the standard."],
     ["shot.entity", "A reveal shot needs the entity it reveals.", "Add `entity`."],
     ["shot.title", "A card shot needs a title.", "Add `title`."],
-    ["shot.shape", "A shot is malformed.", "Compare it with the skeleton of `alta new cinematics`."],
+    ["shot.shape", "A shot is malformed.", "Compare it with the skeleton of `alta world new cinematics`."],
   ]),
   ...rows("universe", [
     ["universe.schema", "A universe pack must say `alta.universe/0.1`.", "Write `\"schema\": \"alta.universe/0.1\"`."],

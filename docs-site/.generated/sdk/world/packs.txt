@@ -1,0 +1,3 @@
+alta.universe/0.1 true
+art.json, cinematics.json, copy/en.json, copy/fr.json, onboarding.json, palette.json, universe.json, vocabulary.json
+{ file: 'art.json', field: 'avatar.size' }

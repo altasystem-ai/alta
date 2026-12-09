@@ -22,17 +22,17 @@ You package a quest pack as an Agent Chart, ready for the marketplace: what it i
 
 <Step title="Create the chart" id="create">
 
-`alta chart new --kind quest-pack` writes a chart folder that holds a quest pack, ready to check. Its `source` holds placeholders until you publish it from your repository.
+`alta world new content-chart` writes a chart folder that holds a quest pack, ready to check. Its `source` holds placeholders until you publish it from your repository.
 
 <template #code>
 
 ```sh [Terminal]
-alta chart new my-chart --kind quest-pack
+alta world new content-chart my-chart
 ```
 
 ```text [Output]
-created my-chart/chart.json, my-chart/README.md (chart, id my-chart)
-next: edit the texts, then `alta lint my-chart`, then `alta template my-chart`
+created my-chart/chart.json, my-chart/README.md (content-chart, id my-chart)
+next: edit the texts, then `alta lint my-chart`, then `alta world dev my-chart`
 ```
 
 </template>
@@ -73,7 +73,7 @@ The card is what the marketplace and the game show: `id` (lower case, the folder
 
 <Step title="Add the quests" id="quests">
 
-`extensions["alta.world"].quests` holds the quests: what Alta World reads of the chart sits in its World extension. It is either a whole branch, named like the chart, or a fragment that adds quests to a branch of the game. Either way, the `uid` of each quest carries the chart's id, so two charts never collide. Write the first quest so that it gives a first result the machine can prove. The example comes from a complete chart, `evening-pack`, whose quests make a whole branch (`evening-pack.…`); in the chart `alta new` wrote, a fragment that adds to `core`, a quest's `uid` is `core.my-chart.<name>`, as in its first quest.
+`extensions["alta.world"].quests` holds the quests: what Alta World reads of the chart sits in its World extension. It is either a whole branch, named like the chart, or a fragment that adds quests to a branch of the game. Either way, the `uid` of each quest carries the chart's id, so two charts never collide. Write the first quest so that it gives a first result the machine can prove. The example comes from a complete chart, `evening-pack`, whose quests make a whole branch (`evening-pack.…`); in the chart `alta world new` wrote, a fragment that adds to `core`, a quest's `uid` is `core.my-chart.<name>`, as in its first quest.
 
 <template #code>
 
@@ -122,7 +122,7 @@ ok   my-chart (chart)
 
 </Steps>
 
-<TryIt cmd="alta dev my-chart">
+<TryIt cmd="alta world dev my-chart">
 
 Open the address it prints: the chart's quests are in the journal, as if the player had added it. Nothing runs on your machine.
 

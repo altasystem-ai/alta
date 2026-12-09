@@ -13,32 +13,27 @@ Chaque outil du serveur auteur, tel qu'il les liste à un agent (`tools/list`). 
 
 Pour le brancher : [Installation](/fr/reference/mcp/setup).
 
+Le serveur sert aussi les outils d'Alta World (`world_genres`, `world_scaffold`) : ils sont sur [leur propre page](/world/fr/reference/mcp/tools).
+
 ## En un coup d'œil
 
 | Outil | Ce qu'il fait | Effet |
 |---|---|---|
-| [`genres`](#genres) | Genres of content | lit seulement |
 | [`schema`](#schema) | JSON Schema of a content file | lit seulement |
 | [`docs`](#docs) | Guides, standards and examples | lit seulement |
 | [`executors`](#executors) | What a step can run | lit seulement |
 | [`checks`](#checks) | What a step can prove | lit seulement |
 | [`step`](#step) | Check steps on their own | lit seulement |
-| [`scaffold`](#scaffold) | New content from a skeleton | écrit dans la racine |
+| [`scaffold`](#scaffold) | New chart from a skeleton | écrit dans la racine |
 | [`list`](#list) | Files of the root | lit seulement |
 | [`read`](#read) | Read a file of the root | lit seulement |
 | [`write`](#write) | Write a file of the root | écrit dans la racine |
 | [`check`](#check) | Validate content | lit seulement |
 | [`pack`](#pack) | Pack (dry run) | lit seulement |
 
-## `genres` {#genres}
-
-**Genres of content.** Lists the genres of content an author can make (quest pack, onboarding and its axis variants, cinematics, universe, item, mission), the files each one is made of, the kind check reports, and the guide, standard and example to read. Start here.
-
-Aucun argument.
-
 ## `schema` {#schema}
 
-**JSON Schema of a content file.** Returns the JSON Schema (draft 2020-12) of a content file, by name (alta.quests, alta.onboarding, alta.cinematics, alta.universe, alta.chart, alta.game, alta.catalog, alta.license). Without a name, lists them. The schema gives the shape; check gives the full rules.
+**JSON Schema of a content file.** Returns the JSON Schema (draft 2020-12) of a content file, by name (alta.chart, alta.catalog, alta.license, alta.index, alta.flow…, and the formats of an app such as alta.quests). Without a name, lists them. The schema gives the shape; check gives the full rules.
 
 | Nom | Type | Requis | Description |
 |---|---|---|---|
@@ -46,15 +41,15 @@ Aucun argument.
 
 ## `docs` {#docs}
 
-**Guides, standards and examples.** Reads a page of the documentation, read only: a guide (site/guides/quests/do-it-step, site/concepts/do-it, …), a standard (standards/alta-onboarding-0.2, …) or an example file (examples/axes/agent/onboarding.agent.json, …). Without a name, lists the pages. Copy from the examples: they are valid.
+**Guides, standards and examples.** Reads a page of the documentation, read only: a guide, a standard (standards/alta-chart-0.1, …) or an example file (examples/chart-agent/chart.json, …). Without a name, lists the pages. Copy from the examples: they are valid.
 
 | Nom | Type | Requis | Description |
 |---|---|---|---|
-| `name` | string (one of 315) | non |  |
+| `name` | string (one of 317) | non |  |
 
 ## `executors` {#executors}
 
-**What a step can run.** The closed list of executors a step may name in run.do (alta.game/0.3): what each does on the player's machine, the arguments it takes from run.args (kind, closed list, bounds, required), whether it shows a plan card, how it is undone, how a secret reaches it, where it runs (systems, hosted) and the capability the owner must allow. Give id for one executor.
+**What a step can run.** The closed list of executors a step may name in run.do: what each does on the owner's machine, the arguments it takes from run.args (kind, closed list, bounds, required), whether it shows a plan card, how it is undone, how a secret reaches it, where it runs (systems, hosted) and the capability the owner must allow. Give id for one executor.
 
 | Nom | Type | Requis | Description |
 |---|---|---|---|
@@ -82,7 +77,7 @@ A step that does it: "kind": "action", "inputs" (a form), "run": { "do": <execut
 
 ## `checks` {#checks}
 
-**What a step can prove.** Every check type a step may declare in check (alta.game/0.3): its fields, when it passes (read only), who answers it, the version that added it, and an example. Also the input kinds a step may ask for and the reasons a step stays with the player (human). Give type for one check.
+**What a step can prove.** Every check type a step may declare in check: its fields, when it passes (read only), who answers it, the version that added it, and an example. Also the input kinds a step may ask for and the reasons a step stays with the owner (human). Give type for one check.
 
 | Nom | Type | Requis | Description |
 |---|---|---|---|
@@ -90,11 +85,11 @@ A step that does it: "kind": "action", "inputs" (a form), "run": { "do": <execut
 
 ## `step` {#step}
 
-**Check steps on their own.** Checks one step, or the steps of one quest, with the rules of alta.quests/0.3 (inputs, run.args references, executor arguments, secrets, human, provenBy, check fields) without a file. Each problem has its rule, the validator's words (detail), a hint read from the step (the inputs it has, the arguments its executor takes) and the fix. Use it while you write a step, then write the file and check it.
+**Check steps on their own.** Checks one step, or a list of steps, with the rules of a step (inputs, run.args references, executor arguments, secrets, human, provenBy, check fields) without a file. Each problem has its rule, the validator's words (detail), a hint read from the step (the inputs it has, the arguments its executor takes) and the fix. Use it while you write a step, then write the file and check it.
 
 | Nom | Type | Requis | Description |
 |---|---|---|---|
-| `steps` | array (≤ 40) | oui | The steps, as they go in a quest's "steps" (provenBy may name one of them). |
+| `steps` | array (≤ 40) | oui | The steps, as they go in a list of steps (provenBy may name one of them). |
 
 ### Exemple
 
@@ -154,17 +149,13 @@ error: steps[0].inputs[0]: input token is not used by run.args [step.input-ref]
 
 ## `scaffold` {#scaffold}
 
-**New content from a skeleton.** Writes the skeleton of a genre into a folder of the root (default: a folder named after the id), valid as written, then checks it. For an onboarding variant of an axis, give axis: the file is onboarding.`<axis>`.json. Edit the texts afterwards (read, write) and check again.
+**New chart from a skeleton.** Writes the skeleton of a chart (alta.chart/0.1: what it asks, its parts, its proofs, its repairs) into a folder of the root (default: a folder named after the id), valid as written, then checks it. kind: agent, team, module, skill, content. Edit the texts afterwards (read, write) and check again. Game content (quest packs, universes…) is world_scaffold.
 
 | Nom | Type | Requis | Description |
 |---|---|---|---|
-| `genre` | `chart`, `quest-pack`, `onboarding`, `cinematics`, `universe`, `mission`, `signin` | oui | What to make (see genres). |
-| `id` | string | oui | Lower-case id of the new content: letters, digits, dashes; 2 to 32 characters. |
+| `id` | string | oui | Lower-case id of the chart: letters, digits, dashes; 2 to 32 characters. |
+| `kind` | `agent`, `team`, `module`, `skill`, `content` | non | The chart's kind (default agent). |
 | `dir` | string | non | Folder of the root to write in (default: the id). Path relative to the root ("/" between folders). Absolute paths, "..", hidden names and symbolic links are refused. |
-| `branch` | string | non | Branch a quest pack, mission or item joins (default core). |
-| `axis` | string | non | Onboarding only: the axis of the variant (play, agent, fleet, open, store, cockpit, or your own). |
-| `template` | `link-code`, `page-code`, `device-code`, `email-link`, `secret`, `tool-browser` | non | signin only: the sign-in template (default link-code). |
-| `tool` | `claude`, `codex`, `gh`, `openai`, `voyage`, `wacli`, `rmapi`, `practice` | non | signin only: the tool (default: the template's own); it must offer the template. |
 | `overwrite` | boolean | non | Replace files that are already there (default false). |
 
 ### Exemple
@@ -175,8 +166,7 @@ L'agent envoie:
 {
   "name": "scaffold",
   "arguments": {
-    "genre": "quest-pack",
-    "id": "my-pack"
+    "id": "my-agent"
   }
 }
 ```
@@ -184,10 +174,14 @@ L'agent envoie:
 Il reçoit:
 
 ```text
-created my-pack/quests.json (quest-pack, id my-pack)
-ok   my-pack/quests.json (quests)
-1 checked, 0 errors, 0 warnings
-next: read the files, change the texts (write with overwrite: true), then check my-pack
+created my-agent/chart.json, my-agent/README.md, my-agent/agents/helper/SOUL.md, my-agent/agents/helper/AGENTS.md (chart, kind agent, id my-agent)
+ok   my-agent (chart)
+     runs on: openclaw, hermes (without agents[0].permissions.tools.allow[0], agents[0].permissions.tools.allow[1])
+     warning: source: The source still holds placeholders (zeros). [chart.source-placeholder]
+       fix: Replace them with the commit git prints and the digest alta package prints.
+       docs: https://docs.altasystem.ai/reference/errors#chart-source-placeholder
+1 checked, 0 errors, 1 warning
+next: read the files, change the texts (write with overwrite: true), then check my-agent
 ```
 
 ## `list` {#list}
@@ -219,7 +213,7 @@ next: read the files, change the texts (write with overwrite: true), then check 
 
 ## `check` {#check}
 
-**Validate content.** Validates content files (a .json with a "schema", or a universe folder) under a path of the root, against the game of Alta OS. Every problem names the file, the field, the rule and the page of the standard that states it; fix them and check again until ok is true. Warnings do not fail unless strict.
+**Validate content.** Validates content files (a .json with a "schema", or a folder an app recognises) under a path of the root, as alta lint does. Every problem names the file, the field, the rule and the page of the standard that states it; fix them and check again until ok is true. Warnings do not fail unless strict.
 
 | Nom | Type | Requis | Description |
 |---|---|---|---|
@@ -234,7 +228,7 @@ L'agent envoie:
 {
   "name": "check",
   "arguments": {
-    "path": "my-pack"
+    "path": "my-agent"
   }
 }
 ```
@@ -242,8 +236,12 @@ L'agent envoie:
 Il reçoit:
 
 ```text
-ok   my-pack/quests.json (quests)
-1 checked, 0 errors, 0 warnings
+ok   my-agent (chart)
+     runs on: openclaw, hermes (without agents[0].permissions.tools.allow[0], agents[0].permissions.tools.allow[1])
+     warning: source: The source still holds placeholders (zeros). [chart.source-placeholder]
+       fix: Replace them with the commit git prints and the digest alta package prints.
+       docs: https://docs.altasystem.ai/reference/errors#chart-source-placeholder
+1 checked, 0 errors, 1 warning
 ```
 
 ## `pack` {#pack}

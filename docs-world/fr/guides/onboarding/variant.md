@@ -21,17 +21,17 @@ Tu écris le guide qui mène un nouveau joueur de « bonjour » à sa première 
 
 <Step title="Crée le guide" id="create">
 
-`alta new onboarding` écrit un guide qui passe déjà `alta lint`. Un guide est une liste de temps (`beats`) joués dans l'ordre. Un temps est de l'une de trois sortes : `say` (le narrateur parle), `quest` (une quête du jeu, jouée dans le guide) ou `tour` (la caméra visite la carte).
+`alta world new onboarding` écrit un guide qui passe déjà `alta lint`. Un guide est une liste de temps (`beats`) joués dans l'ordre. Un temps est de l'une de trois sortes : `say` (le narrateur parle), `quest` (une quête du jeu, jouée dans le guide) ou `tour` (la caméra visite la carte).
 
 <template #code>
 
 ```sh [Terminal]
-alta new onboarding my-guide
+alta world new onboarding my-guide
 ```
 
 ```text [Sortie]
 created my-guide/onboarding.json (onboarding, id my-guide)
-next: edit the texts, then `alta lint my-guide`, then `alta dev my-guide`
+next: edit the texts, then `alta lint my-guide`, then `alta world dev my-guide`
 ```
 
 </template>
@@ -123,7 +123,7 @@ ok   my-guide/onboarding.json (onboarding)
 
 </Steps>
 
-<TryIt cmd="alta dev my-guide">
+<TryIt cmd="alta world dev my-guide">
 
 Ouvre l'adresse affichée : ton guide se joue dans chaque monde, dès la première réplique. Rien ne tourne sur ta machine.
 
@@ -138,7 +138,7 @@ Ouvre l'adresse affichée : ton guide se joue dans chaque monde, dès la premiè
 | Un `track` jouable partout où le temps se joue | Suivre une quête qui demande une machine depuis un temps hébergé |
 | `"schema": "alta.onboarding/0.2"` | L'ancienne version : elle n'a pas `auto` |
 
-Limites connues, dites simplement : le jeu ne choisit pas encore un guide selon le public. `alta dev` joue ton fichier comme le guide de chaque monde : c'est ainsi qu'on essaie une variante aujourd'hui. La vérification ne voit pas une réplique vide ni un `walk` vers rien : relis ton guide. Les titres des quêtes qu'un guide joue gardent leurs propres mots.
+Limites connues, dites simplement : le jeu ne choisit pas encore un guide selon le public. `alta world dev` joue ton fichier comme le guide de chaque monde : c'est ainsi qu'on essaie une variante aujourd'hui. La vérification ne voit pas une réplique vide ni un `walk` vers rien : relis ton guide. Les titres des quêtes qu'un guide joue gardent leurs propres mots.
 
 ## Aller plus loin
 

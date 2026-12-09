@@ -1,8 +1,9 @@
-// Loads TypeScript sources for the generators: the SDK (packages/sdk/src) and the examples of the SDK pages
-// (examples/sdk/*.mjs, which import "@altasystem/sdk" as a reader does). Each entry is bundled with the repository's
+// Loads TypeScript sources for the generators: the SDK (packages/sdk/src, both entries: the protocol and Alta World's)
+// and the examples of the SDK pages (examples/sdk/*.mjs, which import "@altasystem/sdk" and "@altasystem/sdk/world" as
+// a reader does). Each entry is bundled with the repository's
 // own Vite into a temporary ES module (the SDK and core/ inlined, Node's modules left out), then imported or run.
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -10,6 +11,7 @@ import { ROOT } from "./lib.mjs";
 
 const SDK = join(ROOT, "packages/sdk/src/index.ts");
 const SDK_NODE = join(ROOT, "packages/sdk/src/node.ts");
+const SDK_WORLD = join(ROOT, "packages/sdk/src/world/index.ts");
 
 /** Bundles `entry` into one ES module in a temporary folder; returns its path and a cleanup. */
 export async function bundle(entry, name = "entry") {
@@ -17,7 +19,7 @@ export async function bundle(entry, name = "entry") {
   const out = mkdtempSync(join(tmpdir(), "alta-docs-bundle-"));
   await build({
     configFile: false, root: ROOT, logLevel: "error",
-    resolve: { alias: [{ find: /^@altasystem\/sdk\/node$/, replacement: SDK_NODE }, { find: /^@altasystem\/sdk$/, replacement: SDK }] },
+    resolve: { alias: [{ find: /^@altasystem\/sdk\/node$/, replacement: SDK_NODE }, { find: /^@altasystem\/sdk\/world$/, replacement: SDK_WORLD }, { find: /^@altasystem\/sdk$/, replacement: SDK }] },
     build: {
       outDir: out, emptyOutDir: true, target: "node20", minify: false, sourcemap: false, copyPublicDir: false,
       lib: { entry: { [name]: entry }, formats: ["es"] }, rolldownOptions: { external: [/^node:/] },
@@ -27,11 +29,15 @@ export async function bundle(entry, name = "entry") {
 }
 
 let sdk;
-/** The SDK, as a module (cached). */
+/** The SDK, as one module (cached): the protocol's entry with World's imported, so its kinds, rules and schemas are
+ *  registered and exported too (each rule and kind says its space). */
 export async function loadSdk() {
   if (sdk) return sdk;
-  const b = await bundle(SDK, "sdk");
-  try { sdk = await import(pathToFileURL(b.file).href); } finally { b.done(); }
+  const dir = mkdtempSync(join(tmpdir(), "alta-docs-sdk-"));
+  const entry = join(dir, "sdk.mjs");
+  writeFileSync(entry, `export * from ${JSON.stringify(SDK)};\nexport * from ${JSON.stringify(SDK_WORLD)};\n`);
+  const b = await bundle(entry, "sdk");
+  try { sdk = await import(pathToFileURL(b.file).href); } finally { b.done(); rmSync(dir, { recursive: true, force: true }); }
   return sdk;
 }
 

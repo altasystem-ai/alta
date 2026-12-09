@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// "Try it": the `alta dev` command to copy, what you should see, and the reminder that the demo writes nothing.
+// "Try it": the `alta world dev` command to copy, what you should see, and the reminder that the demo writes nothing.
 import { computed } from "vue";
 import { useData, withBase } from "vitepress";
 import CopyButton from "./CopyButton.vue";

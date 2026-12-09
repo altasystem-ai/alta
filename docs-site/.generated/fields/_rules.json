@@ -2,2413 +2,2815 @@
  {
   "id": "file.found",
   "standard": "file",
+  "space": "protocol",
   "summary": "The path given to `alta lint` does not exist.",
   "anchor": "file-found"
  },
  {
   "id": "file.json",
   "standard": "file",
+  "space": "protocol",
   "summary": "The file is not valid JSON.",
   "anchor": "file-json"
  },
  {
   "id": "file.shape",
   "standard": "file",
+  "space": "protocol",
   "summary": "The file is JSON but not the shape its schema expects.",
   "anchor": "file-shape"
  },
  {
   "id": "file.object",
   "standard": "file",
+  "space": "protocol",
   "summary": "The document is not a JSON object.",
   "anchor": "file-object"
  },
  {
   "id": "file.schema",
   "standard": "file",
+  "space": "protocol",
   "summary": "The `schema` field is missing or names an unknown standard.",
   "anchor": "file-schema"
  },
  {
-  "id": "env.game",
-  "standard": "file",
-  "summary": "The check needs the game to compare against, and none was found.",
-  "anchor": "env-game"
- },
- {
-  "id": "env.charts",
-  "standard": "file",
-  "summary": "A quest renders a chart (`from`), and no chart was given to check its ids against.",
-  "anchor": "env-charts"
- },
- {
   "id": "env.chart-folder",
   "standard": "file",
+  "space": "protocol",
   "summary": "A chart was checked without its folder, so the files it names are not checked.",
   "anchor": "env-chart-folder"
  },
  {
-  "id": "env.neutral-words",
-  "standard": "file",
-  "summary": "The list of neutral words was not given, so universe words cannot be checked.",
-  "anchor": "env-neutral-words"
- },
- {
   "id": "core",
   "standard": "file",
+  "space": "protocol",
   "summary": "A problem the rule table does not know yet: the validator's message is printed as is.",
   "anchor": "core"
  },
  {
-  "id": "game.schema",
-  "standard": "quests",
-  "summary": "A whole game file must say `alta.game/0.3` (0.2 and 0.1 are still read).",
-  "anchor": "game-schema"
- },
- {
-  "id": "quests.schema",
-  "standard": "quests",
-  "summary": "A quest file must say `alta.quests/0.3` (0.2 is still read).",
-  "anchor": "quests-schema"
- },
- {
-  "id": "game.v3-field",
-  "standard": "quests",
-  "summary": "`inputs`, `human`, `provenBy`, a quest's `from` and references in `run.args` need version 0.3 of the standard.",
-  "anchor": "game-v3-field"
- },
- {
-  "id": "game.branches",
-  "standard": "quests",
-  "summary": "A game file needs a `branches` list.",
-  "anchor": "game-branches"
- },
- {
-  "id": "quests.branch",
-  "standard": "quests",
-  "summary": "The quests are added to a branch the game does not have.",
-  "anchor": "quests-branch"
- },
- {
-  "id": "branch.id",
-  "standard": "quests",
-  "summary": "A branch id is missing or used twice.",
-  "anchor": "branch-id"
- },
- {
-  "id": "branch.reserved-id",
-  "standard": "quests",
-  "summary": "Ids that start with `_` are reserved for the game.",
-  "anchor": "branch-reserved-id"
- },
- {
-  "id": "branch.daily-xp-cap",
-  "standard": "quests",
-  "summary": "The daily quests of one branch give too much experience in total.",
-  "anchor": "branch-daily-xp-cap"
- },
- {
-  "id": "quest.uid",
-  "standard": "quests",
-  "summary": "A quest `uid` is missing or used twice.",
-  "anchor": "quest-uid"
- },
- {
-  "id": "quest.uid-prefix",
-  "standard": "quests",
-  "summary": "A quest `uid` must start with the id of its branch.",
-  "anchor": "quest-uid-prefix"
- },
- {
-  "id": "quest.uid-taken",
-  "standard": "quests",
-  "summary": "This quest `uid` is already used by the game.",
-  "anchor": "quest-uid-taken"
- },
- {
-  "id": "quest.type",
-  "standard": "quests",
-  "summary": "The quest `type` is not one the game knows.",
-  "anchor": "quest-type"
- },
- {
-  "id": "quest.steps",
-  "standard": "quests",
-  "summary": "A quest needs at least one step.",
-  "anchor": "quest-steps"
- },
- {
-  "id": "quest.reward",
-  "standard": "quests",
-  "summary": "A quest needs a reward in experience.",
-  "anchor": "quest-reward"
- },
- {
-  "id": "quest.daily-reset",
-  "standard": "quests",
-  "summary": "A daily quest must say when it resets, and only a daily quest has a `reset`.",
-  "anchor": "quest-daily-reset"
- },
- {
-  "id": "quest.reset",
-  "standard": "quests",
-  "summary": "The `reset` is malformed: `every` is `day` or `week`, `at` is written `HH:MM`, and `weekday` (1 to 7) goes only with `week`.",
-  "anchor": "quest-reset"
- },
- {
-  "id": "quest.repeat",
-  "standard": "quests",
-  "summary": "`repeat` only belongs on a repeatable quest.",
-  "anchor": "quest-repeat"
- },
- {
-  "id": "quest.machine-proof",
-  "standard": "quests",
-  "summary": "This kind of quest must be proven by the machine, not only declared.",
-  "anchor": "quest-machine-proof"
- },
- {
-  "id": "quest.repeatable-xp",
-  "standard": "quests",
-  "summary": "A repeatable quest gives too much experience.",
-  "anchor": "quest-repeatable-xp"
- },
- {
-  "id": "quest.instant",
-  "standard": "quests",
-  "summary": "An instant quest has exactly one step and a small reward.",
-  "anchor": "quest-instant"
- },
- {
-  "id": "quest.origin",
-  "standard": "quests",
-  "summary": "A repair or personal quest must say where it comes from.",
-  "anchor": "quest-origin"
- },
- {
-  "id": "quest.repair-proof",
-  "standard": "quests",
-  "summary": "A repair quest is proven by a check of the entity it repairs.",
-  "anchor": "quest-repair-proof"
- },
- {
-  "id": "quest.from",
-  "standard": "quests",
-  "summary": "`from` names what a quest renders of a chart: an object with `chart` (a chart the game knows) and the ids of its `parts`, `signins`, `needs` and `values`, or `ready: true`; each id once, and at least one.",
-  "anchor": "quest-from"
- },
- {
-  "id": "quest.from-step",
-  "standard": "quests",
-  "summary": "In a quest with `from`, an own step acts on nothing (no `run`, `inputs`, `choices` or `saves`), and an entry whose id is a generated step id gives words only (`title`, `hint`, `ask`, the `label` and `hint` of a choice or an input of that step), for a step the quest renders; the consent keeps its hint.",
-  "anchor": "quest-from-step"
- },
- {
-  "id": "quest.from-cover",
-  "standard": "quests",
-  "summary": "Once a quest names a chart in `from`, the quests of the game install all of it once: each part, sign-in, need and value of the chart, and `ready`, is named by exactly one of them.",
-  "anchor": "quest-from-cover"
- },
- {
-  "id": "quest.from-order",
-  "standard": "quests",
-  "summary": "The `from` quests of a chart play in the chart's order: one of them requires no other (it carries the consent), and a quest whose steps come after another's requires it.",
-  "anchor": "quest-from-order"
- },
- {
-  "id": "quest.personal-xp",
-  "standard": "quests",
-  "summary": "A personal quest gives too much experience.",
-  "anchor": "quest-personal-xp"
- },
- {
   "id": "step.id",
-  "standard": "quests",
+  "standard": "steps",
+  "space": "protocol",
   "summary": "A step `id` is missing or malformed.",
   "anchor": "step-id"
  },
  {
   "id": "step.kind",
-  "standard": "quests",
+  "standard": "steps",
+  "space": "protocol",
   "summary": "The step's `kind` is missing or misspelled.",
   "anchor": "step-kind"
  },
  {
   "id": "step.per-os",
-  "standard": "quests",
+  "standard": "steps",
+  "space": "protocol",
   "summary": "A per-system table (`cmd`, `open`, `run`) misses a system the quest supports.",
   "anchor": "step-per-os"
  },
  {
   "id": "step.os",
-  "standard": "quests",
+  "standard": "steps",
+  "space": "protocol",
   "summary": "The step names a system the game does not know.",
   "anchor": "step-os"
  },
  {
   "id": "step.open-https",
-  "standard": "quests",
+  "standard": "steps",
+  "space": "protocol",
   "summary": "A link step opens something other than an https address.",
   "anchor": "step-open-https"
  },
  {
   "id": "step.run-executor",
-  "standard": "quests",
+  "standard": "steps",
+  "space": "protocol",
   "summary": "The step runs an executor that is not in the closed list.",
   "anchor": "step-run-executor"
  },
  {
   "id": "step.run-os",
-  "standard": "quests",
+  "standard": "steps",
+  "space": "protocol",
   "summary": "The executor does not run on one of the systems of the step.",
   "anchor": "step-run-os"
  },
  {
   "id": "step.mission-brief",
-  "standard": "quests",
+  "standard": "steps",
+  "space": "protocol",
   "summary": "A mission step needs written instructions.",
   "anchor": "step-mission-brief"
  },
  {
   "id": "step.mission-kind",
-  "standard": "quests",
+  "standard": "steps",
+  "space": "protocol",
   "summary": "`mission` only belongs on a step of kind `mission`.",
   "anchor": "step-mission-kind"
  },
  {
   "id": "check.type",
-  "standard": "quests",
+  "standard": "steps",
+  "space": "protocol",
   "summary": "The check names a type the game does not know, so the step could never be proven.",
   "anchor": "check-type"
  },
  {
   "id": "check.entity",
-  "standard": "quests",
+  "standard": "steps",
+  "space": "protocol",
   "summary": "An entity check is malformed.",
   "anchor": "check-entity"
  },
  {
   "id": "check.world",
-  "standard": "quests",
+  "standard": "steps",
+  "space": "protocol",
   "summary": "A world check names an unknown kind of entity.",
   "anchor": "check-world"
  },
  {
   "id": "check.signin",
-  "standard": "quests",
+  "standard": "steps",
+  "space": "protocol",
   "summary": "A `signin` check must name the sign-in tool it proves: `tool` (claude, codex, gh, openai, voyage, practice), or `mind` (claude or codex), not both.",
   "anchor": "check-signin"
  },
  {
   "id": "signin.tool",
-  "standard": "quests",
+  "standard": "steps",
+  "space": "protocol",
   "summary": "`signin.cli` names a tool that is not in the closed table of sign-in tools of this version.",
   "anchor": "signin-tool"
  },
  {
   "id": "signin.flow",
-  "standard": "quests",
+  "standard": "steps",
+  "space": "protocol",
   "summary": "The tool does not offer this flow (`link-code`, `page-code`, `device-code`, `email-link`, `secret`, `tool-browser`).",
   "anchor": "signin-flow"
  },
  {
   "id": "signin.hosts",
-  "standard": "quests",
+  "standard": "steps",
+  "space": "protocol",
   "summary": "A flow that shows a link must declare the hosts its link may point at, each one a host the tool itself uses; a flow without a link takes no hosts.",
   "anchor": "signin-hosts"
  },
  {
   "id": "signin.token",
-  "standard": "quests",
+  "standard": "steps",
+  "space": "protocol",
   "summary": "The `secret` flow takes the token from a secret input of the step, and only that flow takes a token.",
   "anchor": "signin-token"
  },
  {
   "id": "signin.proof",
-  "standard": "quests",
+  "standard": "steps",
+  "space": "protocol",
   "summary": "A sign-in step is proven by a `signin` check of the same tool, never by the run alone.",
   "anchor": "signin-proof"
  },
  {
   "id": "check.model",
-  "standard": "quests",
+  "standard": "steps",
+  "space": "protocol",
   "summary": "A `model` check must name the mind the runtime should think with.",
   "anchor": "check-model"
  },
  {
   "id": "check.seen",
-  "standard": "quests",
+  "standard": "steps",
+  "space": "protocol",
   "summary": "A `seen` check must name a scene key.",
   "anchor": "check-seen"
  },
  {
   "id": "step.manual-reason",
-  "standard": "quests",
+  "standard": "steps",
+  "space": "protocol",
   "summary": "In 0.3 a manual step says why only the player can do it, so \"I did it\" never stays on a step the machine could do.",
   "anchor": "step-manual-reason"
  },
  {
   "id": "step.human",
-  "standard": "quests",
+  "standard": "steps",
+  "space": "protocol",
   "summary": "`human` is not one of the reasons the standard knows.",
   "anchor": "step-human"
  },
  {
   "id": "step.proven-by",
-  "standard": "quests",
+  "standard": "steps",
+  "space": "protocol",
   "summary": "`provenBy` names a step that is not in this quest, makes a loop, ends on a step without a proof, or sits on a step that has its own check.",
   "anchor": "step-proven-by"
  },
  {
   "id": "step.words",
-  "standard": "quests",
+  "standard": "steps",
+  "space": "protocol",
   "summary": "`cta` (the verb of the step's button) or `lead` (its one sentence) is empty, too long (32 and 200 characters), not a text, or a `cta` sits on a step without a `run`.",
   "anchor": "step-words"
  },
  {
   "id": "step.run-card",
-  "standard": "quests",
+  "standard": "steps",
+  "space": "protocol",
   "summary": "A manual step may carry a helper `run` only if it changes nothing (an executor without a plan card).",
   "anchor": "step-run-card"
  },
  {
   "id": "step.inputs",
-  "standard": "quests",
+  "standard": "steps",
+  "space": "protocol",
   "summary": "`inputs` is malformed: not a list, an input id malformed or repeated, a label without English, or inputs on a step that runs nothing.",
   "anchor": "step-inputs"
  },
  {
   "id": "step.input-kind",
-  "standard": "quests",
+  "standard": "steps",
+  "space": "protocol",
   "summary": "An input has an unknown kind, a field its kind does not take, a default of another kind, or does not fit the executor argument it feeds.",
   "anchor": "step-input-kind"
  },
  {
   "id": "step.input-ref",
-  "standard": "quests",
+  "standard": "steps",
+  "space": "protocol",
   "summary": "A reference in `run.args` names an input the step does not have, an answer is not written `answers.<key>`, or an input is neither used nor saved.",
   "anchor": "step-input-ref"
  },
  {
   "id": "step.input-get",
-  "standard": "quests",
+  "standard": "steps",
+  "space": "protocol",
   "summary": "`get` says where a value is made when another site makes it: an https:// page (no user, no port, 300 characters at most) shown as a button, and what to do there.",
   "anchor": "step-input-get"
  },
  {
   "id": "step.input-not",
-  "standard": "quests",
+  "standard": "steps",
+  "space": "protocol",
   "summary": "`not` lists values a text field refuses although they fit (names kept for something else): a list of texts and the sentence the field says, on a text input only.",
   "anchor": "step-input-not"
  },
  {
   "id": "step.input-secret",
-  "standard": "quests",
+  "standard": "steps",
+  "space": "protocol",
   "summary": "A secret stays between the player and their machine: never prefilled, kept, shown or written in a file, and it only feeds an argument the executor declares secret.",
   "anchor": "step-input-secret"
  },
  {
   "id": "check.bin",
-  "standard": "quests",
+  "standard": "steps",
+  "space": "protocol",
   "summary": "A `bin` check must name a program.",
   "anchor": "check-bin"
  },
  {
   "id": "check.permission",
-  "standard": "quests",
+  "standard": "steps",
+  "space": "protocol",
   "summary": "A `permission` check must name a permission of the runtime's app.",
   "anchor": "check-permission"
  },
  {
   "id": "check.channel",
-  "standard": "quests",
+  "standard": "steps",
+  "space": "protocol",
   "summary": "A `channel` check must name a channel, and its `state` is configured or paired.",
   "anchor": "check-channel"
  },
  {
   "id": "check.account",
-  "standard": "quests",
+  "standard": "steps",
+  "space": "protocol",
   "summary": "An `account` check must name a service it knows, and a scope of that service.",
   "anchor": "check-account"
  },
  {
   "id": "check.backup",
-  "standard": "quests",
+  "standard": "steps",
+  "space": "protocol",
   "summary": "A `backup` check takes `maxAgeHours` (a number of hours) and `restoreTested` (true).",
   "anchor": "check-backup"
  },
  {
   "id": "check.host",
-  "standard": "quests",
+  "standard": "steps",
+  "space": "protocol",
   "summary": "A `host` check must say the mode: local or hosted.",
   "anchor": "check-host"
  },
  {
   "id": "check.alert",
-  "standard": "quests",
+  "standard": "steps",
+  "space": "protocol",
   "summary": "An `alert` check's `provider`, when given, is a provider that can alert by itself (`telegram`); absent, the check passes for any usable alert channel.",
   "anchor": "check-alert"
  },
  {
   "id": "check.transcription",
-  "standard": "quests",
+  "standard": "steps",
+  "space": "protocol",
   "summary": "A `transcription` check says where voice notes are transcribed: `local: true` (on the machine) is the only form today.",
   "anchor": "check-transcription"
  },
  {
   "id": "check.embeddings",
-  "standard": "quests",
+  "standard": "steps",
+  "space": "protocol",
   "summary": "An `embeddings` check must name the provider of the memory's embeddings: `ollama` (on the machine) is the only one today.",
   "anchor": "check-embeddings"
  },
  {
   "id": "check.part",
-  "standard": "quests",
+  "standard": "steps",
+  "space": "protocol",
   "summary": "A `part` check must name a part of the Alta install, and its `inputs` (when given) are `model` or `channel`, each a word or `need:<id>`.",
   "anchor": "check-part"
  },
  {
   "id": "check.all",
-  "standard": "quests",
+  "standard": "steps",
+  "space": "protocol",
   "summary": "An `all` check lists 1 to 16 checks that must all pass, in one list: none of them is `all`, and each is a valid check of its own.",
   "anchor": "check-all"
  },
  {
   "id": "check.chart",
-  "standard": "quests",
+  "standard": "steps",
+  "space": "protocol",
   "summary": "A `chart` check takes `value` or `need` (an id of that chart), one of them and without `version`: it passes when the chart's release holds that answer.",
   "anchor": "check-chart"
  },
  {
   "id": "step.saves",
-  "standard": "quests",
+  "standard": "steps",
+  "space": "protocol",
   "summary": "`saves: \"values.<id>\"` writes a value of a chart's release: only a step the game generates from a chart has it.",
   "anchor": "step-saves"
  },
  {
   "id": "step.selector",
-  "standard": "quests",
+  "standard": "steps",
+  "space": "protocol",
   "summary": "`selector` says which selector a step generated from a chart comes with: the game sets it, a file never does.",
   "anchor": "step-selector"
  },
  {
   "id": "choice.recommended",
-  "standard": "quests",
+  "standard": "steps",
+  "space": "protocol",
   "summary": "A choice step shows \"Recommended\" on more than one of its choices on a host, or on a choice that cannot be picked there (greyed by `off`, or by `resources` on the smallest machine).",
   "anchor": "choice-recommended"
  },
  {
   "id": "choice.host",
-  "standard": "quests",
+  "standard": "steps",
+  "space": "protocol",
   "summary": "A choice names a host the game does not know.",
   "anchor": "choice-host"
  },
  {
   "id": "choice.off",
-  "standard": "quests",
+  "standard": "steps",
+  "space": "protocol",
   "summary": "A choice's `off` names an unknown host, or gives its reason without English and French.",
   "anchor": "choice-off"
  },
  {
   "id": "resources.field",
-  "standard": "quests",
+  "standard": "steps",
+  "space": "protocol",
   "summary": "`resources` is not an object of known resources, or is empty.",
   "anchor": "resources-field"
  },
  {
   "id": "resources.cpu",
-  "standard": "quests",
+  "standard": "steps",
+  "space": "protocol",
   "summary": "`resources.cpu` is not a number of cores.",
   "anchor": "resources-cpu"
  },
  {
   "id": "resources.memory",
-  "standard": "quests",
+  "standard": "steps",
+  "space": "protocol",
   "summary": "`resources.memory` is not a quantity of memory.",
   "anchor": "resources-memory"
  },
  {
   "id": "resources.disk",
-  "standard": "quests",
+  "standard": "steps",
+  "space": "protocol",
   "summary": "`resources.disk` is not a quantity of free disk.",
   "anchor": "resources-disk"
  },
  {
   "id": "resources.gpu",
-  "standard": "quests",
+  "standard": "steps",
+  "space": "protocol",
   "summary": "`resources.gpu` only takes `true`.",
   "anchor": "resources-gpu"
  },
  {
   "id": "resources.arch",
-  "standard": "quests",
+  "standard": "steps",
+  "space": "protocol",
   "summary": "`resources.arch` is not a list of processor families.",
   "anchor": "resources-arch"
  },
  {
   "id": "choice.none-on-host",
-  "standard": "quests",
+  "standard": "steps",
+  "space": "protocol",
   "summary": "On a host, or on the smallest machine, every choice of the step is greyed: the player could not go on.",
   "anchor": "choice-none-on-host"
  },
  {
   "id": "step.run-args",
-  "standard": "quests",
+  "standard": "steps",
+  "space": "protocol",
   "summary": "The step gives its executor an argument it does not take, or a value outside its list.",
   "anchor": "step-run-args"
  },
  {
-  "id": "mission.agent",
-  "standard": "mission",
-  "summary": "The mission is sent to an agent that does not exist.",
-  "anchor": "mission-agent"
- },
- {
-  "id": "mission.text",
-  "standard": "mission",
-  "summary": "The mission's instructions are empty or too long.",
-  "anchor": "mission-text"
- },
- {
   "id": "support",
   "standard": "support",
+  "space": "protocol",
   "summary": "The `support` block is malformed.",
   "anchor": "support"
  },
  {
   "id": "support.platforms",
   "standard": "support",
+  "space": "protocol",
   "summary": "`support.platforms` is missing or names an unknown system.",
   "anchor": "support-platforms"
  },
  {
   "id": "support.hosted",
   "standard": "support",
+  "space": "protocol",
   "summary": "The `hosted` value does not match the systems or the notes.",
   "anchor": "support-hosted"
  },
  {
   "id": "support.needs",
   "standard": "support",
+  "space": "protocol",
   "summary": "`support.needs` names an unknown need.",
   "anchor": "support-needs"
  },
  {
   "id": "support.notes",
   "standard": "support",
+  "space": "protocol",
   "summary": "A note is given for a system that is not supported.",
   "anchor": "support-notes"
  },
  {
-  "id": "onboarding.schema",
-  "standard": "onboarding",
-  "summary": "An onboarding file must say `alta.onboarding/0.3` (0.2 and 0.1 are still read).",
-  "anchor": "onboarding-schema"
- },
- {
-  "id": "onboarding.beats",
-  "standard": "onboarding",
-  "summary": "The onboarding needs a `beats` list.",
-  "anchor": "onboarding-beats"
- },
- {
-  "id": "onboarding.v2-field",
-  "standard": "onboarding",
-  "summary": "This field needs version 0.2 of the standard.",
-  "anchor": "onboarding-v2-field"
- },
- {
-  "id": "onboarding.v3-field",
-  "standard": "onboarding",
-  "summary": "This field needs version 0.3 of the standard.",
-  "anchor": "onboarding-v3-field"
- },
- {
-  "id": "onboarding.cutscene-quest",
-  "standard": "onboarding",
-  "summary": "A cutscene is attached to a quest that does not exist.",
-  "anchor": "onboarding-cutscene-quest"
- },
- {
-  "id": "onboarding.cutscene-recap",
-  "standard": "onboarding",
-  "summary": "A cutscene needs a title and a text recap.",
-  "anchor": "onboarding-cutscene-recap"
- },
- {
-  "id": "onboarding.cutscene-video",
-  "standard": "onboarding",
-  "summary": "The cutscene's video is not a served path or an https address.",
-  "anchor": "onboarding-cutscene-video"
- },
- {
-  "id": "beat.id",
-  "standard": "onboarding",
-  "summary": "A beat id is missing or used twice.",
-  "anchor": "beat-id"
- },
- {
-  "id": "beat.kind",
-  "standard": "onboarding",
-  "summary": "The beat's `kind` is not one the guide knows.",
-  "anchor": "beat-kind"
- },
- {
-  "id": "beat.quest",
-  "standard": "onboarding",
-  "summary": "The beat names a quest that does not exist.",
-  "anchor": "beat-quest"
- },
- {
-  "id": "beat.track",
-  "standard": "onboarding",
-  "summary": "The beat tracks a quest that does not exist.",
-  "anchor": "beat-track"
- },
- {
-  "id": "beat.auto",
-  "standard": "onboarding",
-  "summary": "The beat waits for a proof the game does not know.",
-  "anchor": "beat-auto"
- },
- {
-  "id": "beat.tour-stops",
-  "standard": "onboarding",
-  "summary": "A tour beat needs stops.",
-  "anchor": "beat-tour-stops"
- },
- {
-  "id": "beat.wait",
-  "standard": "onboarding",
-  "summary": "The beat's `wait` is malformed.",
-  "anchor": "beat-wait"
- },
- {
-  "id": "beat.setup-id",
-  "standard": "onboarding",
-  "summary": "A setup id is malformed.",
-  "anchor": "beat-setup-id"
- },
- {
-  "id": "beat.scene",
-  "standard": "onboarding",
-  "summary": "The beat plays a scene that does not exist.",
-  "anchor": "beat-scene"
- },
- {
-  "id": "beat.only",
-  "standard": "onboarding",
-  "summary": "`only` must list steps of the beat's quest, once each, in the quest's order, on a quest beat; a step with a line in `steps` must be in it. A selector (`part:<id>`, `need:<id>`, `value:<id>`, `signin:<id>`, `ready`) is only for a quest with `from`, naming something its `from` names; a required value with neither `from` nor `default` cannot be left out.",
-  "anchor": "beat-only"
- },
- {
-  "id": "beat.step-title",
-  "standard": "onboarding",
-  "summary": "A step's `title` or `lead` in the guide is empty or not a text.",
-  "anchor": "beat-step-title"
- },
- {
-  "id": "beat.step-choice",
-  "standard": "onboarding",
-  "summary": "A step's `choices` in the guide names a choice the quest's step does not have (on a need step, a provider that is not of the need's kind inside its `accept`), or gives it no `label` or `hint` text.",
-  "anchor": "beat-step-choice"
- },
- {
-  "id": "beat.step-input",
-  "standard": "onboarding",
-  "summary": "A step's `inputs` in the guide names a field the quest's step does not ask, or gives it no `label` or `hint` text.",
-  "anchor": "beat-step-input"
- },
- {
-  "id": "beat.consent-hint",
-  "standard": "onboarding",
-  "summary": "The guide gives the chart's `consent` a `hint`: the consent keeps its own, the list of what the chart asks for.",
-  "anchor": "beat-consent-hint"
- },
- {
-  "id": "beat.input-saves",
-  "standard": "onboarding",
-  "summary": "The place an input is saved to is malformed.",
-  "anchor": "beat-input-saves"
- },
- {
-  "id": "cinematics.schema",
-  "standard": "cinematics",
-  "summary": "A cinematics file must say `alta.cinematics/0.1`.",
-  "anchor": "cinematics-schema"
- },
- {
-  "id": "cinematics.scenes",
-  "standard": "cinematics",
-  "summary": "The file needs a `scenes` object.",
-  "anchor": "cinematics-scenes"
- },
- {
-  "id": "cinematics.scene-ref",
-  "standard": "cinematics",
-  "summary": "A trailer, quest or type points at a scene that does not exist.",
-  "anchor": "cinematics-scene-ref"
- },
- {
-  "id": "cinematics.quest-ref",
-  "standard": "cinematics",
-  "summary": "A scene is attached to a quest that does not exist.",
-  "anchor": "cinematics-quest-ref"
- },
- {
-  "id": "cinematics.type",
-  "standard": "cinematics",
-  "summary": "A scene is attached to an unknown quest type.",
-  "anchor": "cinematics-type"
- },
- {
-  "id": "cinematics.item-id",
-  "standard": "cinematics",
-  "summary": "A scene is attached to a malformed chart id.",
-  "anchor": "cinematics-item-id"
- },
- {
-  "id": "scene.id",
-  "standard": "cinematics",
-  "summary": "A scene id is malformed.",
-  "anchor": "scene-id"
- },
- {
-  "id": "scene.title",
-  "standard": "cinematics",
-  "summary": "A scene needs a title.",
-  "anchor": "scene-title"
- },
- {
-  "id": "scene.recap",
-  "standard": "cinematics",
-  "summary": "A scene needs a text recap, shown when the player skips it.",
-  "anchor": "scene-recap"
- },
- {
-  "id": "scene.video",
-  "standard": "cinematics",
-  "summary": "The scene's video is not a served path or an https address.",
-  "anchor": "scene-video"
- },
- {
-  "id": "scene.page",
-  "standard": "cinematics",
-  "summary": "The scene's page is malformed.",
-  "anchor": "scene-page"
- },
- {
-  "id": "scene.shots",
-  "standard": "cinematics",
-  "summary": "The scene's `shots` are malformed.",
-  "anchor": "scene-shots"
- },
- {
-  "id": "scene.length",
-  "standard": "cinematics",
-  "summary": "The scene is too long.",
-  "anchor": "scene-length"
- },
- {
-  "id": "scene.shape",
-  "standard": "cinematics",
-  "summary": "The scene is malformed.",
-  "anchor": "scene-shape"
- },
- {
-  "id": "shot.kind",
-  "standard": "cinematics",
-  "summary": "A shot's `kind` is unknown.",
-  "anchor": "shot-kind"
- },
- {
-  "id": "shot.dur",
-  "standard": "cinematics",
-  "summary": "A shot's duration is out of bounds.",
-  "anchor": "shot-dur"
- },
- {
-  "id": "shot.text",
-  "standard": "cinematics",
-  "summary": "A line shot needs its text.",
-  "anchor": "shot-text"
- },
- {
-  "id": "shot.name",
-  "standard": "cinematics",
-  "summary": "An effect shot names an unknown effect.",
-  "anchor": "shot-name"
- },
- {
-  "id": "shot.to",
-  "standard": "cinematics",
-  "summary": "A pan shot needs where to go.",
-  "anchor": "shot-to"
- },
- {
-  "id": "shot.zoom",
-  "standard": "cinematics",
-  "summary": "A shot's zoom is out of bounds.",
-  "anchor": "shot-zoom"
- },
- {
-  "id": "shot.entity",
-  "standard": "cinematics",
-  "summary": "A reveal shot needs the entity it reveals.",
-  "anchor": "shot-entity"
- },
- {
-  "id": "shot.title",
-  "standard": "cinematics",
-  "summary": "A card shot needs a title.",
-  "anchor": "shot-title"
- },
- {
-  "id": "shot.shape",
-  "standard": "cinematics",
-  "summary": "A shot is malformed.",
-  "anchor": "shot-shape"
- },
- {
-  "id": "universe.schema",
-  "standard": "universe",
-  "summary": "A universe pack must say `alta.universe/0.1`.",
-  "anchor": "universe-schema"
- },
- {
-  "id": "universe.size",
-  "standard": "universe",
-  "summary": "The pack is too large.",
-  "anchor": "universe-size"
- },
- {
-  "id": "universe.no-address",
-  "standard": "universe",
-  "summary": "A universe holds data only: no address, markup or `url()`.",
-  "anchor": "universe-no-address"
- },
- {
-  "id": "universe.manifest",
-  "standard": "universe",
-  "summary": "The pack has no manifest.",
-  "anchor": "universe-manifest"
- },
- {
-  "id": "universe.purity",
-  "standard": "universe",
-  "summary": "A distinctive word of the universe is a neutral word of the game.",
-  "anchor": "universe-purity"
- },
- {
-  "id": "universe.distinctive",
-  "standard": "universe",
-  "summary": "A universe needs at least four distinctive words.",
-  "anchor": "universe-distinctive"
- },
- {
-  "id": "universe.fonts",
-  "standard": "universe",
-  "summary": "A font is not one of the four families.",
-  "anchor": "universe-fonts"
- },
- {
-  "id": "universe.name-taken",
-  "standard": "universe",
-  "summary": "Another universe already uses this id or name.",
-  "anchor": "universe-name-taken"
- },
- {
-  "id": "universe.denylist",
-  "standard": "universe",
-  "summary": "The name is refused.",
-  "anchor": "universe-denylist"
- },
- {
-  "id": "universe.skin",
-  "standard": "universe",
-  "summary": "The skin is malformed.",
-  "anchor": "universe-skin"
- },
- {
-  "id": "universe.copy",
-  "standard": "universe",
-  "summary": "A translation of the texts is missing.",
-  "anchor": "universe-copy"
- },
- {
-  "id": "universe.renderer",
-  "standard": "universe",
-  "summary": "A hand-written universe folder needs its renderer.",
-  "anchor": "universe-renderer"
- },
- {
-  "id": "universe.vocabulary",
-  "standard": "universe",
-  "summary": "The vocabulary misses a word or has a malformed one.",
-  "anchor": "universe-vocabulary"
- },
- {
-  "id": "universe.palette",
-  "standard": "universe",
-  "summary": "A colour of the palette is missing or malformed.",
-  "anchor": "universe-palette"
- },
- {
-  "id": "art.schema",
-  "standard": "universe",
-  "summary": "The art file must say `alta.art/0.1`.",
-  "anchor": "art-schema"
- },
- {
-  "id": "art.ground",
-  "standard": "universe",
-  "summary": "The ground is malformed.",
-  "anchor": "art-ground"
- },
- {
-  "id": "art.core",
-  "standard": "universe",
-  "summary": "The glyph of the core is malformed.",
-  "anchor": "art-core"
- },
- {
-  "id": "art.avatar",
-  "standard": "universe",
-  "summary": "The glyph of the avatar is malformed.",
-  "anchor": "art-avatar"
- },
- {
-  "id": "art.agents",
-  "standard": "universe",
-  "summary": "A glyph of an agent is missing or malformed.",
-  "anchor": "art-agents"
- },
- {
-  "id": "art.kinds",
-  "standard": "universe",
-  "summary": "A glyph of an entity kind is missing or malformed.",
-  "anchor": "art-kinds"
- },
- {
-  "id": "art.links",
-  "standard": "universe",
-  "summary": "A link style is missing or malformed.",
-  "anchor": "art-links"
- },
- {
-  "id": "art.light",
-  "standard": "universe",
-  "summary": "The light is out of bounds.",
-  "anchor": "art-light"
- },
- {
-  "id": "art.shape",
-  "standard": "universe",
-  "summary": "A glyph's shape is unknown.",
-  "anchor": "art-shape"
- },
- {
-  "id": "art.size",
-  "standard": "universe",
-  "summary": "A glyph's size is out of bounds.",
-  "anchor": "art-size"
- },
- {
-  "id": "art.fill",
-  "standard": "universe",
-  "summary": "A fill colour is malformed.",
-  "anchor": "art-fill"
- },
- {
-  "id": "art.stroke",
-  "standard": "universe",
-  "summary": "A stroke colour is malformed.",
-  "anchor": "art-stroke"
- },
- {
-  "id": "art.sides",
-  "standard": "universe",
-  "summary": "A polygon's number of sides is out of bounds.",
-  "anchor": "art-sides"
- },
- {
-  "id": "art.glow",
-  "standard": "universe",
-  "summary": "A glow is out of bounds.",
-  "anchor": "art-glow"
- },
- {
-  "id": "art.spin",
-  "standard": "universe",
-  "summary": "A spin is out of bounds.",
-  "anchor": "art-spin"
- },
- {
-  "id": "art.wobble",
-  "standard": "universe",
-  "summary": "A wobble is out of bounds.",
-  "anchor": "art-wobble"
- },
- {
-  "id": "art.layers",
-  "standard": "universe",
-  "summary": "A glyph has too many layers or a malformed one.",
-  "anchor": "art-layers"
- },
- {
-  "id": "art.style",
-  "standard": "universe",
-  "summary": "A style is unknown.",
-  "anchor": "art-style"
- },
- {
-  "id": "art.colors",
-  "standard": "universe",
-  "summary": "A list of colours is malformed.",
-  "anchor": "art-colors"
- },
- {
-  "id": "art.particles",
-  "standard": "universe",
-  "summary": "The particles are malformed.",
-  "anchor": "art-particles"
- },
- {
   "id": "chart.schema",
   "standard": "chart",
+  "space": "protocol",
   "summary": "An Agent Chart must say `alta.chart/0.1`.",
   "anchor": "chart-schema"
  },
  {
   "id": "chart.unknown-key",
   "standard": "chart",
+  "space": "protocol",
   "summary": "A key the object does not have (a typo is never ignored).",
   "anchor": "chart-unknown-key"
  },
  {
   "id": "chart.id",
   "standard": "chart",
+  "space": "protocol",
   "summary": "The chart id is malformed, reserved, or differs from the folder name.",
   "anchor": "chart-id"
  },
  {
   "id": "chart.version",
   "standard": "chart",
+  "space": "protocol",
   "summary": "The version is not semver.",
   "anchor": "chart-version"
  },
  {
   "id": "chart.kind",
   "standard": "chart",
+  "space": "protocol",
   "summary": "The kind is unknown, or the chart lacks a section its kind must have (or has one it must not).",
   "anchor": "chart-kind"
  },
  {
   "id": "chart.status",
   "standard": "chart",
+  "space": "protocol",
   "summary": "`status` is not ready or draft.",
   "anchor": "chart-status"
  },
  {
   "id": "chart.texts",
   "standard": "chart",
+  "space": "protocol",
   "summary": "A text is missing its English or its French (the chart's title, summary or why; a name; a title; an agent's summary).",
   "anchor": "chart-texts"
  },
  {
   "id": "chart.texts-address",
   "standard": "chart",
+  "space": "protocol",
   "summary": "A text of the chart speaks to the reader: tu or vous in French (tu, te, t', ton, ta, tes, toi, vous, votre, vos: an error), you or your in English (a warning). The tone belongs to the journey that shows the chart, never to the chart.",
   "anchor": "chart-texts-address"
  },
  {
   "id": "chart.author",
   "standard": "chart",
+  "space": "protocol",
   "summary": "The chart needs an author.",
   "anchor": "chart-author"
  },
  {
   "id": "chart.license",
   "standard": "chart",
+  "space": "protocol",
   "summary": "The chart needs a license.",
   "anchor": "chart-license"
  },
  {
   "id": "chart.price",
   "standard": "chart",
+  "space": "protocol",
   "summary": "The price is malformed, or the chart carries its amount.",
   "anchor": "chart-price"
  },
  {
   "id": "chart.origin",
   "standard": "chart",
+  "space": "protocol",
   "summary": "The origin is unknown.",
   "anchor": "chart-origin"
  },
  {
   "id": "chart.community-source",
   "standard": "chart",
+  "space": "protocol",
   "summary": "A community chart needs a pinned source.",
   "anchor": "chart-community-source"
  },
  {
   "id": "chart.community-verified",
   "standard": "chart",
+  "space": "protocol",
   "summary": "A community chart cannot say it is verified.",
   "anchor": "chart-community-verified"
  },
  {
   "id": "chart.source",
   "standard": "chart",
+  "space": "protocol",
   "summary": "The source is malformed.",
   "anchor": "chart-source"
  },
  {
   "id": "chart.source-placeholder",
   "standard": "chart",
+  "space": "protocol",
   "summary": "The source still holds placeholders (zeros).",
   "anchor": "chart-source-placeholder"
  },
  {
   "id": "chart.privacy",
   "standard": "chart",
+  "space": "protocol",
   "summary": "`privacy` is not `personal` or `shareable`, or this kind of chart has no privacy.",
   "anchor": "chart-privacy"
  },
  {
   "id": "chart.privacy-secret",
   "standard": "chart",
+  "space": "protocol",
   "summary": "A shareable chart holds something that looks like a secret (a key, a password, a token).",
   "anchor": "chart-privacy-secret"
  },
  {
   "id": "chart.privacy-token",
   "standard": "chart",
+  "space": "protocol",
   "summary": "A shareable chart holds a long token-shaped string (letters and digits mixed, 32 characters or more).",
   "anchor": "chart-privacy-token"
  },
  {
   "id": "chart.privacy-home-path",
   "standard": "chart",
+  "space": "protocol",
   "summary": "A shareable chart holds an absolute path in someone's home folder (`/Users/<name>`, `/home/<name>`).",
   "anchor": "chart-privacy-home-path"
  },
  {
   "id": "chart.privacy-email",
   "standard": "chart",
+  "space": "protocol",
   "summary": "A shareable chart holds an e-mail address.",
   "anchor": "chart-privacy-email"
  },
  {
   "id": "chart.privacy-keyword",
   "standard": "chart",
+  "space": "protocol",
   "summary": "A shareable chart holds a word of your private keyword list (`~/.config/alta/privacy-keywords.txt`).",
   "anchor": "chart-privacy-keyword"
  },
  {
   "id": "chart.locality",
   "standard": "chart",
+  "space": "protocol",
   "summary": "`locality` is not `local`, `local-first` or `cloud`, or a content chart says it (or lists online services).",
   "anchor": "chart-locality"
  },
  {
   "id": "chart.locality-required",
   "standard": "chart",
+  "space": "protocol",
   "summary": "The chart does not say what it needs of the network (an error on a community or shareable chart, a warning otherwise).",
   "anchor": "chart-locality-required"
  },
  {
   "id": "chart.locality-floor",
   "standard": "chart",
+  "space": "protocol",
   "summary": "The chart says it is more local than what it names allows: an executor, a sign-in, a model or a channel reaches the network.",
   "anchor": "chart-locality-floor"
  },
  {
   "id": "chart.locality-local",
   "standard": "chart",
+  "space": "protocol",
   "summary": "`local`, but a service is used at run time.",
   "anchor": "chart-locality-local"
  },
  {
   "id": "chart.locality-first",
   "standard": "chart",
+  "space": "protocol",
   "summary": "`local-first`, but a service is required at run time, or nothing uses the network at run time.",
   "anchor": "chart-locality-first"
  },
  {
   "id": "chart.locality-cloud",
   "standard": "chart",
+  "space": "protocol",
   "summary": "`cloud`, but no service is required at run time (a warning).",
   "anchor": "chart-locality-cloud"
  },
  {
   "id": "external.service",
   "standard": "chart",
+  "space": "protocol",
   "summary": "An online service is malformed: its id, name, purpose (English and French), phase or account; an id used twice; more than 24 services.",
   "anchor": "external-service"
  },
  {
   "id": "external.hosts",
   "standard": "chart",
+  "space": "protocol",
   "summary": "A host of a service is not a lower-case host name, or has a port, a path, an IP address, a second wildcard, or a wildcard on a public suffix.",
   "anchor": "external-hosts"
  },
  {
   "id": "external.homepage",
   "standard": "chart",
+  "space": "protocol",
   "summary": "A service's homepage is not an https address, or carries credentials.",
   "anchor": "external-homepage"
  },
  {
   "id": "external.signin",
   "standard": "chart",
+  "space": "protocol",
   "summary": "A service names no sign-in of this chart, or a sign-in reaches hosts no service covers.",
   "anchor": "external-signin"
  },
  {
   "id": "external.undeclared",
   "standard": "chart",
+  "space": "protocol",
   "summary": "Something the chart names reaches the network (a part, a repair, a model, a channel, a skill download) and no service covers its phase and hosts.",
   "anchor": "external-undeclared"
  },
  {
   "id": "external.data",
   "standard": "chart",
+  "space": "protocol",
   "summary": "A run-time service does not say what leaves the machine, or `data` is malformed.",
   "anchor": "external-data"
  },
  {
   "id": "external.when",
   "standard": "chart",
+  "space": "protocol",
   "summary": "A service's `when` names an unknown value or a choice that value does not have.",
   "anchor": "external-when"
  },
  {
   "id": "chart.publisher",
   "standard": "chart",
+  "space": "protocol",
   "summary": "`publisher` is malformed, or holds an e-mail address.",
   "anchor": "chart-publisher"
  },
  {
   "id": "chart.homepage",
   "standard": "chart",
+  "space": "protocol",
   "summary": "`homepage` is not an https address, or carries credentials.",
   "anchor": "chart-homepage"
  },
  {
   "id": "chart.keywords",
   "standard": "chart",
+  "space": "protocol",
   "summary": "`keywords` has more than 8 words, a malformed word, or a word twice.",
   "anchor": "chart-keywords"
  },
  {
   "id": "chart.categories",
   "standard": "chart",
+  "space": "protocol",
   "summary": "`categories` is empty, has more than 3, a duplicate, or a word outside the list.",
   "anchor": "chart-categories"
  },
  {
   "id": "chart.icon",
   "standard": "chart",
+  "space": "protocol",
   "summary": "`icon` is not a .png or .webp file of the chart, or is larger than 256 KB.",
   "anchor": "chart-icon"
  },
  {
   "id": "chart.changes",
   "standard": "chart",
+  "space": "protocol",
   "summary": "`changes` is missing its English or its French.",
   "anchor": "chart-changes"
  },
  {
   "id": "chart.license-spdx",
   "standard": "chart",
+  "space": "protocol",
   "summary": "`license` is not an SPDX identifier or expression (a warning).",
   "anchor": "chart-license-spdx"
  },
  {
   "id": "chart.path",
   "standard": "chart",
+  "space": "protocol",
   "summary": "A path is absolute, has `..`, leaves the folder, or names a file the folder does not have.",
   "anchor": "chart-path"
  },
  {
   "id": "chart.size",
   "standard": "chart",
+  "space": "protocol",
   "summary": "A file or the whole chart is too large.",
   "anchor": "chart-size"
  },
  {
   "id": "chart.no-template",
   "standard": "chart",
+  "space": "protocol",
   "summary": "chart.json holds a template mark (double braces, a dollar brace or an angle percent): a chart has no templating.",
   "anchor": "chart-no-template"
  },
  {
   "id": "chart.render-name",
   "standard": "chart",
+  "space": "protocol",
   "summary": "An agent file holds a render mark (a name between double braces) that is not a render name.",
   "anchor": "chart-render-name"
  },
  {
   "id": "chart.value-kind",
   "standard": "chart",
+  "space": "protocol",
   "summary": "A value has an unknown kind, is a secret, or is malformed.",
   "anchor": "chart-value-kind"
  },
  {
   "id": "chart.value-secret",
   "standard": "chart",
+  "space": "protocol",
   "summary": "A value's default looks like a secret.",
   "anchor": "chart-value-secret"
  },
  {
   "id": "chart.value-from",
   "standard": "chart",
+  "space": "protocol",
   "summary": "`from` names an unknown key.",
   "anchor": "chart-value-from"
  },
  {
   "id": "chart.need-kind",
   "standard": "chart",
+  "space": "protocol",
   "summary": "A need has no kind the game knows, a kind that contradicts its id, or a reference names a need of another kind (in a proof: `\"need:<id>\"` as a check argument that does not take every provider of that need, such as `model { mind: \"need:channel\" }`); a warning when `kind` repeats what the id already says.",
   "anchor": "chart-need-kind"
  },
  {
   "id": "chart.need-accept",
   "standard": "chart",
+  "space": "protocol",
   "summary": "`accept` or `prefer` names a provider that is not of the need's kind.",
   "anchor": "chart-need-accept"
  },
  {
   "id": "chart.need-feature",
   "standard": "chart",
+  "space": "protocol",
   "summary": "`features` names something no provider of that kind can offer.",
   "anchor": "chart-need-feature"
  },
  {
   "id": "chart.need-sites",
   "standard": "chart",
+  "space": "protocol",
   "summary": "A browser need's `sites` are not host names (a wildcard, a scheme, a path, an address), are more than 8, repeat one, or `sites` is on a need that is not a browser; a warning when a browser need lists no site.",
   "anchor": "chart-need-sites"
  },
  {
   "id": "chart.need-pin",
   "standard": "chart",
+  "space": "protocol",
   "summary": "`model` is on a channel, is not provider/model of a known provider, or comes with `accept`.",
   "anchor": "chart-need-pin"
  },
  {
   "id": "chart.need-unreachable",
   "standard": "chart",
+  "space": "protocol",
   "summary": "No provider has everything the need asks (an error); or none fits a reference machine the chart supports (a warning).",
   "anchor": "chart-need-unreachable"
  },
  {
   "id": "chart.need-instead",
   "standard": "chart",
+  "space": "protocol",
   "summary": "(warning) A choice value picks a provider (claude, codex, local; telegram, none), or is prefilled from `answers.default_model` or `answers.channel`: it replays a need by hand.",
   "anchor": "chart-need-instead"
  },
  {
   "id": "chart.need-default",
   "standard": "chart",
+  "space": "protocol",
   "summary": "(warning) A need writes a default: `reuse: \"owner\"` or `optional: false`.",
   "anchor": "chart-need-default"
  },
  {
   "id": "chart.need-default-provider",
   "standard": "chart",
+  "space": "protocol",
   "summary": "A need's `default` is not one of its candidates (a provider of its kind, inside `accept`), or comes with `model`.",
   "anchor": "chart-need-default-provider"
  },
  {
   "id": "chart.value-default",
   "standard": "chart",
+  "space": "protocol",
   "summary": "A default does not fit its own kind, pattern or bounds.",
   "anchor": "chart-value-default"
  },
  {
   "id": "chart.ref-unknown",
   "standard": "chart",
+  "space": "protocol",
   "summary": "`$name` is not a value of the chart, or `need:<id>` is not one of its needs.",
   "anchor": "chart-ref-unknown"
  },
  {
   "id": "chart.ref-kind",
   "standard": "chart",
+  "space": "protocol",
   "summary": "The value's kind does not fit the argument it feeds.",
   "anchor": "chart-ref-kind"
  },
  {
   "id": "chart.when",
   "standard": "chart",
+  "space": "protocol",
   "summary": "`when` names an unknown value or a choice it does not have, or a need and a provider not of its kind.",
   "anchor": "chart-when"
  },
  {
   "id": "chart.range",
   "standard": "chart",
+  "space": "protocol",
   "summary": "A version range is not in the grammar.",
   "anchor": "chart-range"
  },
  {
   "id": "chart.requires-cycle",
   "standard": "chart",
+  "space": "protocol",
   "summary": "Charts require each other, or a chart requires itself.",
   "anchor": "chart-requires-cycle"
  },
  {
   "id": "chart.capabilities",
   "standard": "chart",
+  "space": "protocol",
   "summary": "`capabilities` differs from what the named executors need, or holds forge or pay.",
   "anchor": "chart-capabilities"
  },
  {
   "id": "chart.tool",
   "standard": "chart",
+  "space": "protocol",
   "summary": "`permissions.tools` names a tool that is not an Alta tool (a runtime's own name, such as `read` or `exec`).",
   "anchor": "chart-tool"
  },
  {
   "id": "chart.tools-floor",
   "standard": "chart",
+  "space": "protocol",
   "summary": "A community agent is allowed a tool of the floor list.",
   "anchor": "chart-tools-floor"
  },
  {
   "id": "chart.exec-alta",
   "standard": "chart",
+  "space": "protocol",
   "summary": "An exec allowlist outside Alta's own charts, or a program outside the agent's folder.",
   "anchor": "chart-exec-alta"
  },
  {
   "id": "chart.signin-use",
   "standard": "chart",
+  "space": "protocol",
   "summary": "A sign-in does not use a connection executor.",
   "anchor": "chart-signin-use"
  },
  {
   "id": "chart.signin-secret",
   "standard": "chart",
+  "space": "protocol",
   "summary": "A sign-in writes a secret argument.",
   "anchor": "chart-signin-secret"
  },
  {
   "id": "chart.signin-hosted",
   "standard": "chart",
+  "space": "protocol",
   "summary": "A required sign-in cannot be done hosted, though the chart says it works hosted.",
   "anchor": "chart-signin-hosted"
  },
  {
   "id": "chart.agent",
   "standard": "chart",
+  "space": "protocol",
   "summary": "An agent lacks files, a model or permissions, or names a missing file.",
   "anchor": "chart-agent"
  },
  {
   "id": "chart.main-kind",
   "standard": "chart",
+  "space": "protocol",
   "summary": "`main` on a chart that is not of kind `system`, or a system chart with a part of its own with the id `main`.",
   "anchor": "chart-main-kind"
  },
  {
   "id": "chart.main-name",
   "standard": "chart",
+  "space": "protocol",
   "summary": "`main` is not `{ \"name\": … }`, or its `name` is neither a Text with English nor a reference to one text value.",
   "anchor": "chart-main-name"
  },
  {
   "id": "chart.automation",
   "standard": "chart",
+  "space": "protocol",
   "summary": "An automation has a bad key, schedule or message, or names an agent the chart does not have.",
   "anchor": "chart-automation"
  },
  {
   "id": "chart.automation-enabled",
   "standard": "chart",
+  "space": "protocol",
   "summary": "An automation asks to be created on.",
   "anchor": "chart-automation-enabled"
  },
  {
   "id": "chart.trigger-alta",
   "standard": "chart",
+  "space": "protocol",
   "summary": "A runtime's trigger file (`x-<runtime>.trigger`) outside Alta's own charts.",
   "anchor": "chart-trigger-alta"
  },
  {
   "id": "service.owner",
   "standard": "chart",
+  "space": "protocol",
   "summary": "A service, label or port is owned twice, or `uses` names a service nothing owns.",
   "anchor": "service-owner"
  },
  {
   "id": "chart.hook",
   "standard": "chart",
+  "space": "protocol",
   "summary": "A hook point has an unknown kind, or no doc.",
   "anchor": "chart-hook"
  },
  {
   "id": "chart.scripts-alta",
   "standard": "chart",
+  "space": "protocol",
   "summary": "Scripts that are run, outside Alta's own charts.",
   "anchor": "chart-scripts-alta"
  },
  {
   "id": "chart.data-only",
   "standard": "chart",
+  "space": "protocol",
   "summary": "A content chart has parts, agents, sign-ins, needs or another section that acts on the machine, asks for a capability, or has a package other than data.",
   "anchor": "chart-data-only"
  },
  {
   "id": "chart.extension",
   "standard": "chart",
+  "space": "protocol",
   "summary": "`extensions` is not an object of app ids, an id is not dotted lower-case words, a value is not a JSON object or is larger than 128 KB, there are more than 8, or a file under `extensions/` is not in the folder of an extension the chart carries.",
   "anchor": "chart-extension"
  },
  {
   "id": "chart.extension-unknown",
   "standard": "chart",
+  "space": "protocol",
   "summary": "No app this reader knows reads one of the chart's extensions (a warning): it is left out, and the chart installs without it.",
   "anchor": "chart-extension-unknown"
  },
  {
   "id": "chart.part-id",
   "standard": "chart",
+  "space": "protocol",
   "summary": "A part id is missing or used twice.",
   "anchor": "chart-part-id"
  },
  {
   "id": "chart.part-executor",
   "standard": "chart",
+  "space": "protocol",
   "summary": "A part runs an executor that is not in the closed list.",
   "anchor": "chart-part-executor"
  },
  {
   "id": "chart.part-os",
   "standard": "chart",
+  "space": "protocol",
   "summary": "The executor runs on none of the listed systems (on some only: a warning, the part is left out on the others), or not hosted where the chart says ok.",
   "anchor": "chart-part-os"
  },
  {
   "id": "chart.part-host",
   "standard": "chart",
+  "space": "protocol",
   "summary": "A part's `host` is not a host condition, or excludes every host the chart supports.",
   "anchor": "chart-part-host"
  },
  {
   "id": "chart.part-args",
   "standard": "chart",
+  "space": "protocol",
   "summary": "Arguments the executor refuses.",
   "anchor": "chart-part-args"
  },
  {
   "id": "chart.part-secret",
   "standard": "chart",
+  "space": "protocol",
   "summary": "A part writes a secret argument.",
   "anchor": "chart-part-secret"
  },
  {
   "id": "chart.part-requires",
   "standard": "chart",
+  "space": "protocol",
   "summary": "`requires` names an unknown part or sign-in.",
   "anchor": "chart-part-requires"
  },
  {
   "id": "chart.part-cycle",
   "standard": "chart",
+  "space": "protocol",
   "summary": "Parts require each other.",
   "anchor": "chart-part-cycle"
  },
  {
   "id": "chart.part-proof",
   "standard": "chart",
+  "space": "protocol",
   "summary": "A part that writes has no proof.",
   "anchor": "chart-part-proof"
  },
  {
   "id": "chart.part-inputs",
   "standard": "chart",
+  "space": "protocol",
   "summary": "An `inputs` entry of a part's `part` proof is not the need its argument of the same name passes, or `inputs` is written outside a part's own proof.",
   "anchor": "chart-part-inputs"
  },
  {
   "id": "chart.part-inputs-missing",
   "standard": "chart",
+  "space": "protocol",
   "summary": "A part is applied with a need (`\"need:<id>\"` in its `args`) that its `part` proof does not list in `inputs`: a new provider would not make it run again.",
   "anchor": "chart-part-inputs-missing"
  },
  {
   "id": "chart.part-inputs-unused",
   "standard": "chart",
+  "space": "protocol",
   "summary": "An `inputs` entry of a part's `part` proof names a need that no argument of the part passes.",
   "anchor": "chart-part-inputs-unused"
  },
  {
   "id": "chart.part-undo",
   "standard": "chart",
+  "space": "protocol",
   "summary": "`undo` promises more than the executor can undo.",
   "anchor": "chart-part-undo"
  },
  {
   "id": "chart.part-repair",
   "standard": "chart",
+  "space": "protocol",
   "summary": "A part's `repair` that is not `\"ask\"`: a part may be more careful than the machine's repair policy, never less.",
   "anchor": "chart-part-repair"
  },
  {
   "id": "chart.proof-ready",
   "standard": "chart",
+  "space": "protocol",
   "summary": "`proofs.ready` is missing or empty for an agent, a team or a module.",
   "anchor": "chart-proof-ready"
  },
  {
   "id": "chart.proof-check",
   "standard": "chart",
+  "space": "protocol",
   "summary": "A proof is not a check of the closed list, or a check that reads the game instead of the machine.",
   "anchor": "chart-proof-check"
  },
  {
   "id": "chart.alive-every",
   "standard": "chart",
+  "space": "protocol",
   "summary": "An alive period under 5 minutes, a bad duration, or a bad grace.",
   "anchor": "chart-alive-every"
  },
  {
   "id": "chart.alive-part",
   "standard": "chart",
+  "space": "protocol",
   "summary": "An alive proof's `part` names no part of the chart (an alive proof with repairs, no `part`, that is not a need's proof: a warning, a failure has no step to offer).",
   "anchor": "chart-alive-part"
  },
  {
   "id": "chart.alive-cost",
   "standard": "chart",
+  "space": "protocol",
   "summary": "An alive check of a type that is not cheap.",
   "anchor": "chart-alive-cost"
  },
  {
   "id": "chart.resources-unreachable",
   "standard": "chart",
+  "space": "protocol",
   "summary": "No reference machine the chart supports can meet its resources.",
   "anchor": "chart-resources-unreachable"
  },
  {
   "id": "repair.kind",
   "standard": "chart",
+  "space": "protocol",
   "summary": "Unknown repair kind, or a malformed repair.",
   "anchor": "repair-kind"
  },
  {
   "id": "repair.target",
   "standard": "chart",
+  "space": "protocol",
   "summary": "The repair's target is not declared by this chart.",
   "anchor": "repair-target"
  },
  {
   "id": "repair.owner",
   "standard": "chart",
+  "space": "protocol",
   "summary": "A restart of a service the chart only uses.",
   "anchor": "repair-owner"
  },
  {
   "id": "repair.args",
   "standard": "chart",
+  "space": "protocol",
   "summary": "A repair holds a value reference, a secret, or an argument its kind does not take.",
   "anchor": "repair-args"
  },
  {
   "id": "repair.proof",
   "standard": "chart",
+  "space": "protocol",
   "summary": "An alive proof names a repair the chart does not have.",
   "anchor": "repair-proof"
  },
  {
   "id": "repair.class",
   "standard": "chart",
+  "space": "protocol",
   "summary": "In the tables in code: a repair kind without a class, a `safe` kind whose executor is not marked `repair: \"auto\"`, needs a secret, pays, widens or removes, or a granted kind that is not `safe`.",
   "anchor": "repair-class"
  },
  {
-  "id": "world.extension",
-  "standard": "world",
-  "summary": "`extensions[\"alta.world\"]` has a key it does not take.",
-  "anchor": "world-extension"
- },
- {
-  "id": "world.spawn",
-  "standard": "world",
-  "summary": "The entity the chart adds to the world is malformed.",
-  "anchor": "world-spawn"
- },
- {
-  "id": "world.quest-uid",
-  "standard": "world",
-  "summary": "A quest of the chart does not carry the chart id in its uid, or is already in the game.",
-  "anchor": "world-quest-uid"
- },
- {
-  "id": "world.quests",
-  "standard": "world",
-  "summary": "The chart's quests do not fit the game: the quest standard refuses them.",
-  "anchor": "world-quests"
- },
- {
-  "id": "world.universe",
-  "standard": "world",
-  "summary": "The chart's universe pack does not pass the universe standard.",
-  "anchor": "world-universe"
- },
- {
-  "id": "world.scene",
-  "standard": "world",
-  "summary": "The chart's cutscene does not pass the cinematics standard.",
-  "anchor": "world-scene"
- },
- {
-  "id": "world.requires",
-  "standard": "world",
-  "summary": "`requires.skills` is not a list of quest skills.",
-  "anchor": "world-requires"
- },
- {
-  "id": "world.words",
-  "standard": "world",
-  "summary": "A step of `words` is not a step the chart's install plan generates, or gives something other than words (title, hint, ask, the label and hint of its choices and inputs).",
-  "anchor": "world-words"
- },
- {
   "id": "catalog.schema",
   "standard": "chart",
+  "space": "protocol",
   "summary": "A catalog must say `alta.catalog/0.2`.",
   "anchor": "catalog-schema"
  },
  {
   "id": "catalog.date",
   "standard": "chart",
+  "space": "protocol",
   "summary": "`generatedAt` is malformed.",
   "anchor": "catalog-date"
  },
  {
   "id": "catalog.charts",
   "standard": "chart",
+  "space": "protocol",
   "summary": "The catalog needs a `charts` list.",
   "anchor": "catalog-charts"
  },
  {
   "id": "catalog.signature",
   "standard": "chart",
+  "space": "protocol",
   "summary": "A remote catalog must be signed.",
   "anchor": "catalog-signature"
  },
  {
   "id": "catalog.entry-id",
   "standard": "chart",
+  "space": "protocol",
   "summary": "An entry id is malformed or listed twice.",
   "anchor": "catalog-entry-id"
  },
  {
   "id": "catalog.entry-version",
   "standard": "chart",
+  "space": "protocol",
   "summary": "An entry version is not semver.",
   "anchor": "catalog-entry-version"
  },
  {
   "id": "catalog.entry-kind",
   "standard": "chart",
+  "space": "protocol",
   "summary": "An entry kind is unknown.",
   "anchor": "catalog-entry-kind"
  },
  {
   "id": "catalog.entry-sha256",
   "standard": "chart",
+  "space": "protocol",
   "summary": "An entry digest is malformed.",
   "anchor": "catalog-entry-sha256"
  },
  {
   "id": "catalog.entry-path",
   "standard": "chart",
+  "space": "protocol",
   "summary": "An entry path is not the relative path of a chart folder.",
   "anchor": "catalog-entry-path"
  },
  {
   "id": "catalog.entry-amount",
   "standard": "chart",
+  "space": "protocol",
   "summary": "A paid entry needs an amount and a currency; a free one has none.",
   "anchor": "catalog-entry-amount"
  },
  {
   "id": "catalog.entry-price",
   "standard": "chart",
+  "space": "protocol",
   "summary": "An entry price is malformed.",
   "anchor": "catalog-entry-price"
  },
  {
   "id": "catalog.entry-default",
   "standard": "chart",
+  "space": "protocol",
   "summary": "`default` is malformed, or a community chart is installed by default.",
   "anchor": "catalog-entry-default"
  },
  {
   "id": "catalog.entry-source",
   "standard": "chart",
+  "space": "protocol",
   "summary": "A community entry has no pinned source, or its source is malformed.",
   "anchor": "catalog-entry-source"
  },
  {
   "id": "catalog.entry-shape",
   "standard": "chart",
+  "space": "protocol",
   "summary": "An entry is malformed.",
   "anchor": "catalog-entry-shape"
  },
  {
   "id": "license.schema",
   "standard": "chart",
+  "space": "protocol",
   "summary": "A license must say `alta.license/0.2`.",
   "anchor": "license-schema"
  },
  {
   "id": "license.chart",
   "standard": "chart",
+  "space": "protocol",
   "summary": "The license names no chart, or a malformed one.",
   "anchor": "license-chart"
  },
  {
   "id": "license.version",
   "standard": "chart",
+  "space": "protocol",
   "summary": "The license version is malformed.",
   "anchor": "license-version"
  },
  {
   "id": "license.holder",
   "standard": "chart",
+  "space": "protocol",
   "summary": "The license has no holder.",
   "anchor": "license-holder"
  },
  {
   "id": "license.issuedAt",
   "standard": "chart",
+  "space": "protocol",
   "summary": "The issue date is malformed.",
   "anchor": "license-issuedat"
  },
  {
   "id": "license.signature",
   "standard": "chart",
+  "space": "protocol",
   "summary": "The license is not signed.",
   "anchor": "license-signature"
  },
  {
   "id": "license.match",
   "standard": "chart",
+  "space": "protocol",
   "summary": "The license is for another chart or another major version.",
   "anchor": "license-match"
  },
  {
   "id": "index.schema",
   "standard": "chart",
+  "space": "protocol",
   "summary": "An index must say `alta.index/0.1`.",
   "anchor": "index-schema"
  },
  {
   "id": "index.date",
   "standard": "chart",
+  "space": "protocol",
   "summary": "`generatedAt` is not an ISO date.",
   "anchor": "index-date"
  },
  {
   "id": "index.repo",
   "standard": "chart",
+  "space": "protocol",
   "summary": "The `repo` block is missing or malformed: id, title in English and French, https url and report address, tier official or community.",
   "anchor": "index-repo"
  },
  {
   "id": "index.publisher",
   "standard": "chart",
+  "space": "protocol",
   "summary": "A publisher is malformed: its id, name, url or tier (an official publisher only in an official repository).",
   "anchor": "index-publisher"
  },
  {
   "id": "index.publisher-key",
   "standard": "chart",
+  "space": "protocol",
   "summary": "A publisher key is not `{ id, alg: \"ed25519\", public: base64 }`, or its `revoked` date is malformed.",
   "anchor": "index-publisher-key"
  },
  {
   "id": "index.charts",
   "standard": "chart",
+  "space": "protocol",
   "summary": "The index has no `charts` object.",
   "anchor": "index-charts"
  },
  {
   "id": "index.chart",
   "standard": "chart",
+  "space": "protocol",
   "summary": "A chart entry is malformed: its id, kind, title and summary in English and French, its lists of words, `replacedBy`, or it has no versions.",
   "anchor": "index-chart"
  },
  {
   "id": "index.chart-publisher",
   "standard": "chart",
+  "space": "protocol",
   "summary": "A chart names a publisher the index does not list.",
   "anchor": "index-chart-publisher"
  },
  {
   "id": "index.version",
   "standard": "chart",
+  "space": "protocol",
   "summary": "A version is not semver, is listed twice, is out of order (newest first), has no `created` date, or a later version has no `changes` in English and French.",
   "anchor": "index-version"
  },
  {
   "id": "index.digest",
   "standard": "chart",
+  "space": "protocol",
   "summary": "A version's `digest` is not a 64-character sha256.",
   "anchor": "index-digest"
  },
  {
   "id": "index.archive",
   "standard": "chart",
+  "space": "protocol",
   "summary": "A version's archive is malformed: its https url, its 64-character sha256, its size in bytes.",
   "anchor": "index-archive"
  },
  {
   "id": "index.source",
   "standard": "chart",
+  "space": "protocol",
   "summary": "A version's source is missing or malformed: https git address, full 40-character commit, ref, relative path.",
   "anchor": "index-source"
  },
  {
   "id": "index.price",
   "standard": "chart",
+  "space": "protocol",
   "summary": "The price is malformed, or a community repository lists a paid chart (paid charts are not open yet).",
   "anchor": "index-price"
  },
  {
   "id": "index.locality",
   "standard": "chart",
+  "space": "protocol",
   "summary": "`locality`, `localityRange` or `localityCheck` has a value outside its closed list.",
   "anchor": "index-locality"
  },
  {
   "id": "index.services",
   "standard": "chart",
+  "space": "protocol",
   "summary": "A service of a version is malformed: id and name, host names, phase install or run, required true or false, account none, free or paid.",
   "anchor": "index-services"
  },
  {
   "id": "index.risk",
   "standard": "chart",
+  "space": "protocol",
   "summary": "`risk` is not low, medium or high.",
   "anchor": "index-risk"
  },
  {
   "id": "index.audit",
   "standard": "chart",
+  "space": "protocol",
   "summary": "A version's `audit.status` is outside its closed list, or `audit.at` is not an ISO date.",
   "anchor": "index-audit"
  },
  {
   "id": "index.attestations",
   "standard": "chart",
+  "space": "protocol",
   "summary": "An attestation is not `{ type: publish, review or provenance, url: https }`.",
   "anchor": "index-attestations"
  },
  {
   "id": "index.withdrawn",
   "standard": "chart",
+  "space": "protocol",
   "summary": "`withdrawn` is not `{ at: ISO date, reason: en and fr }`.",
   "anchor": "index-withdrawn"
  },
  {
   "id": "index.version-shape",
   "standard": "chart",
+  "space": "protocol",
   "summary": "A version is malformed: its license, capabilities or support (copied from the chart).",
   "anchor": "index-version-shape"
  },
  {
   "id": "repos.schema",
   "standard": "chart",
+  "space": "protocol",
   "summary": "A repositories file must say `alta.repos/0.1`.",
   "anchor": "repos-schema"
  },
  {
   "id": "repos.list",
   "standard": "chart",
+  "space": "protocol",
   "summary": "The repositories file has no `repos` list.",
   "anchor": "repos-list"
  },
  {
   "id": "repos.entry",
   "standard": "chart",
+  "space": "protocol",
   "summary": "A repository is malformed: its name (reserved, taken, malformed), its `added` date, `unsigned`, or a key it does not take.",
   "anchor": "repos-entry"
  },
  {
   "id": "repos.url",
   "standard": "chart",
+  "space": "protocol",
   "summary": "A repository address is not https, or carries a user name or password.",
   "anchor": "repos-url"
  },
  {
   "id": "repos.key",
   "standard": "chart",
+  "space": "protocol",
   "summary": "A repository key is not `{ alg: \"ed25519\", public: the 32-byte key in base64 }`.",
   "anchor": "repos-key"
  },
  {
   "id": "attest.envelope",
   "standard": "chart",
+  "space": "protocol",
   "summary": "The attestation is not a DSSE envelope: its payloadType, payload or signatures are missing or malformed.",
   "anchor": "attest-envelope"
  },
  {
   "id": "attest.statement",
   "standard": "chart",
+  "space": "protocol",
   "summary": "The payload is not an in-toto Statement v1 with a subject, a known predicateType and a predicate.",
   "anchor": "attest-statement"
  },
  {
   "id": "attest.subject",
   "standard": "chart",
+  "space": "protocol",
   "summary": "The attestation is about another chart, another version or of another type.",
   "anchor": "attest-subject"
  },
  {
   "id": "attest.digest",
   "standard": "chart",
+  "space": "protocol",
   "summary": "The files' tree digest is not the one the attestation signed: a file changed, or was added or removed.",
   "anchor": "attest-digest"
  },
  {
   "id": "attest.key",
   "standard": "chart",
+  "space": "protocol",
   "summary": "There is no key to check the signature against.",
   "anchor": "attest-key"
  },
  {
   "id": "attest.signature",
   "standard": "chart",
+  "space": "protocol",
   "summary": "No trusted key verifies the signature.",
   "anchor": "attest-signature"
  },
  {
   "id": "attest.revoked",
   "standard": "chart",
+  "space": "protocol",
   "summary": "The signature was made by a key its publisher revoked.",
   "anchor": "attest-revoked"
  },
  {
   "id": "chart.runtime",
   "standard": "chart",
+  "space": "protocol",
   "summary": "`runtime` on a kind other than `runtime`, missing on a runtime chart, or a runtime id that is not in the registry.",
   "anchor": "chart-runtime"
  },
  {
   "id": "chart.need-runtime",
   "standard": "chart",
+  "space": "protocol",
   "summary": "`needs.runtime` has a key other than accept, prefer, why and reuse, or the chart has no agent.",
   "anchor": "chart-need-runtime"
  },
  {
   "id": "chart.runtime-extension",
   "standard": "chart",
+  "space": "protocol",
   "summary": "An `x-<id>` block of an unknown runtime, or an automation only that block starts, not optional, in a chart that accepts other runtimes.",
   "anchor": "chart-runtime-extension"
  },
  {
   "id": "runtime.schema",
   "standard": "chart",
+  "space": "protocol",
   "summary": "A runtime manifest must say `alta.runtime/0.1`, with a title in English and French and `local` true or false.",
   "anchor": "runtime-schema"
  },
  {
   "id": "runtime.id",
   "standard": "chart",
+  "space": "protocol",
   "summary": "The manifest id is malformed, or `chart` is not `runtime-<id>`.",
   "anchor": "runtime-id"
  },
  {
   "id": "runtime.version",
   "standard": "chart",
+  "space": "protocol",
   "summary": "`adapter` is not semver, or `runtime` is not a version range.",
   "anchor": "runtime-version"
  },
  {
   "id": "runtime.hosts",
   "standard": "chart",
+  "space": "protocol",
   "summary": "`hosts` is not a support block: platforms, hosted.",
   "anchor": "runtime-hosts"
  },
  {
   "id": "runtime.capabilities",
   "standard": "chart",
+  "space": "protocol",
   "summary": "A capability is missing or unknown, or its level is not native, assisted or none.",
   "anchor": "runtime-capabilities"
  },
  {
   "id": "runtime.provides",
   "standard": "chart",
+  "space": "protocol",
   "summary": "A provider that is not of its kind.",
   "anchor": "runtime-provides"
  },
  {
   "id": "runtime.repairs",
   "standard": "chart",
+  "space": "protocol",
   "summary": "A repair kind that is not in the closed list.",
   "anchor": "runtime-repairs"
  },
  {
   "id": "runtime.tools",
   "standard": "chart",
+  "space": "protocol",
   "summary": "`tools.map` names a tool that is not an Alta tool or a unit that is not a word, `always` a tool that is not inner, or `mcp` lacks `{server}` or `{tool}`.",
   "anchor": "runtime-tools"
  },
  {
   "id": "runtime.home",
   "standard": "chart",
+  "space": "protocol",
   "summary": "`home` is not a folder absolute or under `~/`, or `profile` does not say how a profile's home is made (`{profile}` in `profile.home`, `profile.env` a variable name).",
   "anchor": "runtime-home"
  },
  {
   "id": "runtime.unknown-key",
   "standard": "chart",
+  "space": "protocol",
   "summary": "A key the manifest does not have.",
   "anchor": "runtime-unknown-key"
  },
  {
   "id": "flow.schema",
   "standard": "flow",
+  "space": "protocol",
   "summary": "The file is not a flow of this version, or not an object.",
   "anchor": "flow-schema"
  },
  {
   "id": "flow.unknown-key",
   "standard": "flow",
+  "space": "protocol",
   "summary": "A key the flow, an input, a service, a step or a verdict does not have.",
   "anchor": "flow-unknown-key"
  },
  {
   "id": "flow.id",
   "standard": "flow",
+  "space": "protocol",
   "summary": "The flow's id is not a short lower-case id.",
   "anchor": "flow-id"
  },
  {
   "id": "flow.version",
   "standard": "flow",
+  "space": "protocol",
   "summary": "The version is not semver.",
   "anchor": "flow-version"
  },
  {
   "id": "flow.texts",
   "standard": "flow",
+  "space": "protocol",
   "summary": "A title, summary, label or hint is not a text with English.",
   "anchor": "flow-texts"
  },
  {
   "id": "flow.chart",
   "standard": "flow",
+  "space": "protocol",
   "summary": "`chart` is not a chart id, or a step has an agent and the flow names no chart.",
   "anchor": "flow-chart"
  },
  {
   "id": "flow.no-template",
   "standard": "flow",
+  "space": "protocol",
   "summary": "The flow holds a template mark: two opening braces, a dollar sign before a brace, or an opening angle bracket and a percent sign.",
   "anchor": "flow-no-template"
  },
  {
   "id": "flow.input",
   "standard": "flow",
+  "space": "protocol",
   "summary": "An input is malformed: its id, its kind, `required`.",
   "anchor": "flow-input"
  },
  {
   "id": "flow.input-accept",
   "standard": "flow",
+  "space": "protocol",
   "summary": "`accept` is not a list of file extensions, or is on an input that is not a file.",
   "anchor": "flow-input-accept"
  },
  {
   "id": "flow.input-choices",
   "standard": "flow",
+  "space": "protocol",
   "summary": "A choice input has no choices, a choice has no unique id, or a non-choice input has choices.",
   "anchor": "flow-input-choices"
  },
  {
   "id": "flow.service",
   "standard": "flow",
+  "space": "protocol",
   "summary": "A service is malformed, or a step names a service the flow does not declare.",
   "anchor": "flow-service"
  },
  {
   "id": "flow.service-hosts",
   "standard": "flow",
+  "space": "protocol",
   "summary": "A service's hosts are not plain host names.",
   "anchor": "flow-service-hosts"
  },
  {
   "id": "flow.service-secret",
   "standard": "flow",
+  "space": "protocol",
   "summary": "A service's `secret` is not the name of an environment variable.",
   "anchor": "flow-service-secret"
  },
  {
   "id": "flow.step",
   "standard": "flow",
+  "space": "protocol",
   "summary": "`steps` is not a list of one step or more, or holds too many.",
   "anchor": "flow-step"
  },
  {
   "id": "flow.step-id",
   "standard": "flow",
+  "space": "protocol",
   "summary": "A step has no id, or its id is used twice (by a step or an input).",
   "anchor": "flow-step-id"
  },
  {
   "id": "flow.step-by",
   "standard": "flow",
+  "space": "protocol",
   "summary": "A step's `by` is not agent, script or human, or a step has a field of another kind.",
   "anchor": "flow-step-by"
  },
  {
   "id": "flow.agent",
   "standard": "flow",
+  "space": "protocol",
   "summary": "An agent step names no agent, an agent its chart does not have, or a human step names one.",
   "anchor": "flow-agent"
  },
  {
   "id": "flow.run",
   "standard": "flow",
+  "space": "protocol",
   "summary": "A script step does not run a file of the flow's folder ending in .mjs, .js, .py or .sh.",
   "anchor": "flow-run"
  },
  {
   "id": "flow.ask",
   "standard": "flow",
+  "space": "protocol",
   "summary": "A human step does not say what it asks (review, files, text), or an agent step has `ask`.",
   "anchor": "flow-ask"
  },
  {
   "id": "flow.brief",
   "standard": "flow",
+  "space": "protocol",
   "summary": "An agent step has no brief, or the brief is not a .md file of the flow's folder.",
   "anchor": "flow-brief"
  },
  {
   "id": "flow.after",
   "standard": "flow",
+  "space": "protocol",
   "summary": "`after` names a step that does not exist.",
   "anchor": "flow-after"
  },
  {
   "id": "flow.after-cycle",
   "standard": "flow",
+  "space": "protocol",
   "summary": "The steps' `after` make a cycle.",
   "anchor": "flow-after-cycle"
  },
  {
   "id": "flow.each",
   "standard": "flow",
+  "space": "protocol",
   "summary": "`each` names an input that is not a choices input, or two steps read each other per different items.",
   "anchor": "flow-each"
  },
  {
   "id": "flow.when",
   "standard": "flow",
+  "space": "protocol",
   "summary": "`when` is malformed, or names a required input (always given).",
   "anchor": "flow-when"
  },
  {
   "id": "flow.reads",
   "standard": "flow",
+  "space": "protocol",
   "summary": "A step reads a name no input or earlier step gives.",
   "anchor": "flow-reads"
  },
  {
   "id": "flow.writes",
   "standard": "flow",
+  "space": "protocol",
   "summary": "A name is written by two steps, is an input's name, or a person who gives files or text writes nothing.",
   "anchor": "flow-writes"
  },
  {
   "id": "flow.verdict",
   "standard": "flow",
+  "space": "protocol",
   "summary": "A verdict sends the work back to a step that does not come before it, or to a review; or a review has no verdict.",
   "anchor": "flow-verdict"
  },
  {
   "id": "flow.retry",
   "standard": "flow",
+  "space": "protocol",
   "summary": "`retry` is malformed, or on a human step.",
   "anchor": "flow-retry"
  },
  {
   "id": "flow.needs",
   "standard": "flow",
+  "space": "protocol",
   "summary": "`needs` lists something that is not a runtime capability, or is on a step that is not an agent's.",
   "anchor": "flow-needs"
  },
  {
   "id": "flow.tools",
   "standard": "flow",
+  "space": "protocol",
   "summary": "`tools` lists something that is not an Alta tool.",
   "anchor": "flow-tools"
  },
  {
   "id": "flow.spends",
   "standard": "flow",
+  "space": "protocol",
   "summary": "`spends` is not none, model or service.",
   "anchor": "flow-spends"
  },
  {
   "id": "flow.timeout",
   "standard": "flow",
+  "space": "protocol",
   "summary": "A timeout is not a duration, or an agent or script step has none (a warning).",
   "anchor": "flow-timeout"
  },
  {
   "id": "flow.outputs",
   "standard": "flow",
+  "space": "protocol",
   "summary": "An output is written by no step, or the flow names no output (a warning).",
   "anchor": "flow-outputs"
  },
  {
   "id": "flow.approve",
   "standard": "flow",
+  "space": "protocol",
   "summary": "The flow runs scripts and its folder changed since the owner approved it.",
   "anchor": "flow-approve"
  },
  {
   "id": "system.format",
   "standard": "system",
+  "space": "protocol",
   "summary": "A field of the state document has the wrong shape: `format`, a date, a list, a chart id, a version, a revision (an integer from 1; `observedRevision` left out when it equals `revision`), `pinned`, a text in English and French, a `message` (one line, 200 characters at most), `wanted` or `seen`, `lastRun`, `repairs`, `lastRepair` or an `outside` entry.",
   "anchor": "system-format"
  },
  {
   "id": "system.key",
   "standard": "system",
+  "space": "protocol",
   "summary": "A key the document, a release, an object, a todo, an `outside` entry or a text does not have.",
   "anchor": "system-key"
  },
  {
   "id": "system.status",
   "standard": "system",
+  "space": "protocol",
   "summary": "A value outside its closed list (a sync or health status, a reason, `repair`, `alert`, an object's `kind`, a todo's `needs`, `lastRun.ok`, `lastRepair.kind` or `result`, an `outside` kind), a `sync` on an `alive`, `ready` or `installed` proof or none on another object, or a release whose `sync` or `health` is not the worst of its objects'.",
   "anchor": "system-status"
  },
  {
   "id": "system.id",
   "standard": "system",
+  "space": "protocol",
   "summary": "A machine's name that is not one, an object id that is not `<target>/<chart>/<kind>/<local id>`, that does not start with its release's target and chart, names another kind or appears twice, or one chart listed twice on one machine.",
   "anchor": "system-id"
  },
  {
   "id": "system.todo-step",
   "standard": "system",
+  "space": "protocol",
   "summary": "A todo's `step` is not a step id of the chart's install quest, or one chart and step is listed twice.",
   "anchor": "system-todo-step"
  },
  {
   "id": "system.diff",
   "standard": "system",
+  "space": "protocol",
   "summary": "A `synced` object whose `wanted` and `seen` differ.",
   "anchor": "system-diff"
+ },
+ {
+  "id": "env.game",
+  "standard": "file",
+  "space": "world",
+  "summary": "The check needs the game to compare against, and none was found.",
+  "anchor": "env-game"
+ },
+ {
+  "id": "env.charts",
+  "standard": "file",
+  "space": "world",
+  "summary": "A quest renders a chart (`from`), and no chart was given to check its ids against.",
+  "anchor": "env-charts"
+ },
+ {
+  "id": "env.neutral-words",
+  "standard": "file",
+  "space": "world",
+  "summary": "The list of neutral words was not given, so universe words cannot be checked.",
+  "anchor": "env-neutral-words"
+ },
+ {
+  "id": "game.schema",
+  "standard": "quests",
+  "space": "world",
+  "summary": "A whole game file must say `alta.game/0.3` (0.2 and 0.1 are still read).",
+  "anchor": "game-schema"
+ },
+ {
+  "id": "quests.schema",
+  "standard": "quests",
+  "space": "world",
+  "summary": "A quest file must say `alta.quests/0.3` (0.2 is still read).",
+  "anchor": "quests-schema"
+ },
+ {
+  "id": "game.v3-field",
+  "standard": "quests",
+  "space": "world",
+  "summary": "`inputs`, `human`, `provenBy`, a quest's `from` and references in `run.args` need version 0.3 of the standard.",
+  "anchor": "game-v3-field"
+ },
+ {
+  "id": "game.branches",
+  "standard": "quests",
+  "space": "world",
+  "summary": "A game file needs a `branches` list.",
+  "anchor": "game-branches"
+ },
+ {
+  "id": "quests.branch",
+  "standard": "quests",
+  "space": "world",
+  "summary": "The quests are added to a branch the game does not have.",
+  "anchor": "quests-branch"
+ },
+ {
+  "id": "branch.id",
+  "standard": "quests",
+  "space": "world",
+  "summary": "A branch id is missing or used twice.",
+  "anchor": "branch-id"
+ },
+ {
+  "id": "branch.reserved-id",
+  "standard": "quests",
+  "space": "world",
+  "summary": "Ids that start with `_` are reserved for the game.",
+  "anchor": "branch-reserved-id"
+ },
+ {
+  "id": "branch.daily-xp-cap",
+  "standard": "quests",
+  "space": "world",
+  "summary": "The daily quests of one branch give too much experience in total.",
+  "anchor": "branch-daily-xp-cap"
+ },
+ {
+  "id": "quest.uid",
+  "standard": "quests",
+  "space": "world",
+  "summary": "A quest `uid` is missing or used twice.",
+  "anchor": "quest-uid"
+ },
+ {
+  "id": "quest.uid-prefix",
+  "standard": "quests",
+  "space": "world",
+  "summary": "A quest `uid` must start with the id of its branch.",
+  "anchor": "quest-uid-prefix"
+ },
+ {
+  "id": "quest.uid-taken",
+  "standard": "quests",
+  "space": "world",
+  "summary": "This quest `uid` is already used by the game.",
+  "anchor": "quest-uid-taken"
+ },
+ {
+  "id": "quest.type",
+  "standard": "quests",
+  "space": "world",
+  "summary": "The quest `type` is not one the game knows.",
+  "anchor": "quest-type"
+ },
+ {
+  "id": "quest.steps",
+  "standard": "quests",
+  "space": "world",
+  "summary": "A quest needs at least one step.",
+  "anchor": "quest-steps"
+ },
+ {
+  "id": "quest.reward",
+  "standard": "quests",
+  "space": "world",
+  "summary": "A quest needs a reward in experience.",
+  "anchor": "quest-reward"
+ },
+ {
+  "id": "quest.daily-reset",
+  "standard": "quests",
+  "space": "world",
+  "summary": "A daily quest must say when it resets, and only a daily quest has a `reset`.",
+  "anchor": "quest-daily-reset"
+ },
+ {
+  "id": "quest.reset",
+  "standard": "quests",
+  "space": "world",
+  "summary": "The `reset` is malformed: `every` is `day` or `week`, `at` is written `HH:MM`, and `weekday` (1 to 7) goes only with `week`.",
+  "anchor": "quest-reset"
+ },
+ {
+  "id": "quest.repeat",
+  "standard": "quests",
+  "space": "world",
+  "summary": "`repeat` only belongs on a repeatable quest.",
+  "anchor": "quest-repeat"
+ },
+ {
+  "id": "quest.machine-proof",
+  "standard": "quests",
+  "space": "world",
+  "summary": "This kind of quest must be proven by the machine, not only declared.",
+  "anchor": "quest-machine-proof"
+ },
+ {
+  "id": "quest.repeatable-xp",
+  "standard": "quests",
+  "space": "world",
+  "summary": "A repeatable quest gives too much experience.",
+  "anchor": "quest-repeatable-xp"
+ },
+ {
+  "id": "quest.instant",
+  "standard": "quests",
+  "space": "world",
+  "summary": "An instant quest has exactly one step and a small reward.",
+  "anchor": "quest-instant"
+ },
+ {
+  "id": "quest.origin",
+  "standard": "quests",
+  "space": "world",
+  "summary": "A repair or personal quest must say where it comes from.",
+  "anchor": "quest-origin"
+ },
+ {
+  "id": "quest.repair-proof",
+  "standard": "quests",
+  "space": "world",
+  "summary": "A repair quest is proven by a check of the entity it repairs.",
+  "anchor": "quest-repair-proof"
+ },
+ {
+  "id": "quest.from",
+  "standard": "quests",
+  "space": "world",
+  "summary": "`from` names what a quest renders of a chart: an object with `chart` (a chart the game knows) and the ids of its `parts`, `signins`, `needs` and `values`, or `ready: true`; each id once, and at least one.",
+  "anchor": "quest-from"
+ },
+ {
+  "id": "quest.from-step",
+  "standard": "quests",
+  "space": "world",
+  "summary": "In a quest with `from`, an own step acts on nothing (no `run`, `inputs`, `choices` or `saves`), and an entry whose id is a generated step id gives words only (`title`, `hint`, `ask`, the `label` and `hint` of a choice or an input of that step), for a step the quest renders; the consent keeps its hint.",
+  "anchor": "quest-from-step"
+ },
+ {
+  "id": "quest.from-cover",
+  "standard": "quests",
+  "space": "world",
+  "summary": "Once a quest names a chart in `from`, the quests of the game install all of it once: each part, sign-in, need and value of the chart, and `ready`, is named by exactly one of them.",
+  "anchor": "quest-from-cover"
+ },
+ {
+  "id": "quest.from-order",
+  "standard": "quests",
+  "space": "world",
+  "summary": "The `from` quests of a chart play in the chart's order: one of them requires no other (it carries the consent), and a quest whose steps come after another's requires it.",
+  "anchor": "quest-from-order"
+ },
+ {
+  "id": "quest.personal-xp",
+  "standard": "quests",
+  "space": "world",
+  "summary": "A personal quest gives too much experience.",
+  "anchor": "quest-personal-xp"
+ },
+ {
+  "id": "mission.agent",
+  "standard": "mission",
+  "space": "world",
+  "summary": "The mission is sent to an agent that does not exist.",
+  "anchor": "mission-agent"
+ },
+ {
+  "id": "mission.text",
+  "standard": "mission",
+  "space": "world",
+  "summary": "The mission's instructions are empty or too long.",
+  "anchor": "mission-text"
+ },
+ {
+  "id": "onboarding.schema",
+  "standard": "onboarding",
+  "space": "world",
+  "summary": "An onboarding file must say `alta.onboarding/0.3` (0.2 and 0.1 are still read).",
+  "anchor": "onboarding-schema"
+ },
+ {
+  "id": "onboarding.beats",
+  "standard": "onboarding",
+  "space": "world",
+  "summary": "The onboarding needs a `beats` list.",
+  "anchor": "onboarding-beats"
+ },
+ {
+  "id": "onboarding.v2-field",
+  "standard": "onboarding",
+  "space": "world",
+  "summary": "This field needs version 0.2 of the standard.",
+  "anchor": "onboarding-v2-field"
+ },
+ {
+  "id": "onboarding.v3-field",
+  "standard": "onboarding",
+  "space": "world",
+  "summary": "This field needs version 0.3 of the standard.",
+  "anchor": "onboarding-v3-field"
+ },
+ {
+  "id": "onboarding.cutscene-quest",
+  "standard": "onboarding",
+  "space": "world",
+  "summary": "A cutscene is attached to a quest that does not exist.",
+  "anchor": "onboarding-cutscene-quest"
+ },
+ {
+  "id": "onboarding.cutscene-recap",
+  "standard": "onboarding",
+  "space": "world",
+  "summary": "A cutscene needs a title and a text recap.",
+  "anchor": "onboarding-cutscene-recap"
+ },
+ {
+  "id": "onboarding.cutscene-video",
+  "standard": "onboarding",
+  "space": "world",
+  "summary": "The cutscene's video is not a served path or an https address.",
+  "anchor": "onboarding-cutscene-video"
+ },
+ {
+  "id": "beat.id",
+  "standard": "onboarding",
+  "space": "world",
+  "summary": "A beat id is missing or used twice.",
+  "anchor": "beat-id"
+ },
+ {
+  "id": "beat.kind",
+  "standard": "onboarding",
+  "space": "world",
+  "summary": "The beat's `kind` is not one the guide knows.",
+  "anchor": "beat-kind"
+ },
+ {
+  "id": "beat.quest",
+  "standard": "onboarding",
+  "space": "world",
+  "summary": "The beat names a quest that does not exist.",
+  "anchor": "beat-quest"
+ },
+ {
+  "id": "beat.track",
+  "standard": "onboarding",
+  "space": "world",
+  "summary": "The beat tracks a quest that does not exist.",
+  "anchor": "beat-track"
+ },
+ {
+  "id": "beat.auto",
+  "standard": "onboarding",
+  "space": "world",
+  "summary": "The beat waits for a proof the game does not know.",
+  "anchor": "beat-auto"
+ },
+ {
+  "id": "beat.tour-stops",
+  "standard": "onboarding",
+  "space": "world",
+  "summary": "A tour beat needs stops.",
+  "anchor": "beat-tour-stops"
+ },
+ {
+  "id": "beat.wait",
+  "standard": "onboarding",
+  "space": "world",
+  "summary": "The beat's `wait` is malformed.",
+  "anchor": "beat-wait"
+ },
+ {
+  "id": "beat.setup-id",
+  "standard": "onboarding",
+  "space": "world",
+  "summary": "A setup id is malformed.",
+  "anchor": "beat-setup-id"
+ },
+ {
+  "id": "beat.scene",
+  "standard": "onboarding",
+  "space": "world",
+  "summary": "The beat plays a scene that does not exist.",
+  "anchor": "beat-scene"
+ },
+ {
+  "id": "beat.only",
+  "standard": "onboarding",
+  "space": "world",
+  "summary": "`only` must list steps of the beat's quest, once each, in the quest's order, on a quest beat; a step with a line in `steps` must be in it. A selector (`part:<id>`, `need:<id>`, `value:<id>`, `signin:<id>`, `ready`) is only for a quest with `from`, naming something its `from` names; a required value with neither `from` nor `default` cannot be left out.",
+  "anchor": "beat-only"
+ },
+ {
+  "id": "beat.step-title",
+  "standard": "onboarding",
+  "space": "world",
+  "summary": "A step's `title` or `lead` in the guide is empty or not a text.",
+  "anchor": "beat-step-title"
+ },
+ {
+  "id": "beat.step-choice",
+  "standard": "onboarding",
+  "space": "world",
+  "summary": "A step's `choices` in the guide names a choice the quest's step does not have (on a need step, a provider that is not of the need's kind inside its `accept`), or gives it no `label` or `hint` text.",
+  "anchor": "beat-step-choice"
+ },
+ {
+  "id": "beat.step-input",
+  "standard": "onboarding",
+  "space": "world",
+  "summary": "A step's `inputs` in the guide names a field the quest's step does not ask, or gives it no `label` or `hint` text.",
+  "anchor": "beat-step-input"
+ },
+ {
+  "id": "beat.consent-hint",
+  "standard": "onboarding",
+  "space": "world",
+  "summary": "The guide gives the chart's `consent` a `hint`: the consent keeps its own, the list of what the chart asks for.",
+  "anchor": "beat-consent-hint"
+ },
+ {
+  "id": "beat.input-saves",
+  "standard": "onboarding",
+  "space": "world",
+  "summary": "The place an input is saved to is malformed.",
+  "anchor": "beat-input-saves"
+ },
+ {
+  "id": "cinematics.schema",
+  "standard": "cinematics",
+  "space": "world",
+  "summary": "A cinematics file must say `alta.cinematics/0.1`.",
+  "anchor": "cinematics-schema"
+ },
+ {
+  "id": "cinematics.scenes",
+  "standard": "cinematics",
+  "space": "world",
+  "summary": "The file needs a `scenes` object.",
+  "anchor": "cinematics-scenes"
+ },
+ {
+  "id": "cinematics.scene-ref",
+  "standard": "cinematics",
+  "space": "world",
+  "summary": "A trailer, quest or type points at a scene that does not exist.",
+  "anchor": "cinematics-scene-ref"
+ },
+ {
+  "id": "cinematics.quest-ref",
+  "standard": "cinematics",
+  "space": "world",
+  "summary": "A scene is attached to a quest that does not exist.",
+  "anchor": "cinematics-quest-ref"
+ },
+ {
+  "id": "cinematics.type",
+  "standard": "cinematics",
+  "space": "world",
+  "summary": "A scene is attached to an unknown quest type.",
+  "anchor": "cinematics-type"
+ },
+ {
+  "id": "cinematics.item-id",
+  "standard": "cinematics",
+  "space": "world",
+  "summary": "A scene is attached to a malformed chart id.",
+  "anchor": "cinematics-item-id"
+ },
+ {
+  "id": "scene.id",
+  "standard": "cinematics",
+  "space": "world",
+  "summary": "A scene id is malformed.",
+  "anchor": "scene-id"
+ },
+ {
+  "id": "scene.title",
+  "standard": "cinematics",
+  "space": "world",
+  "summary": "A scene needs a title.",
+  "anchor": "scene-title"
+ },
+ {
+  "id": "scene.recap",
+  "standard": "cinematics",
+  "space": "world",
+  "summary": "A scene needs a text recap, shown when the player skips it.",
+  "anchor": "scene-recap"
+ },
+ {
+  "id": "scene.video",
+  "standard": "cinematics",
+  "space": "world",
+  "summary": "The scene's video is not a served path or an https address.",
+  "anchor": "scene-video"
+ },
+ {
+  "id": "scene.page",
+  "standard": "cinematics",
+  "space": "world",
+  "summary": "The scene's page is malformed.",
+  "anchor": "scene-page"
+ },
+ {
+  "id": "scene.shots",
+  "standard": "cinematics",
+  "space": "world",
+  "summary": "The scene's `shots` are malformed.",
+  "anchor": "scene-shots"
+ },
+ {
+  "id": "scene.length",
+  "standard": "cinematics",
+  "space": "world",
+  "summary": "The scene is too long.",
+  "anchor": "scene-length"
+ },
+ {
+  "id": "scene.shape",
+  "standard": "cinematics",
+  "space": "world",
+  "summary": "The scene is malformed.",
+  "anchor": "scene-shape"
+ },
+ {
+  "id": "shot.kind",
+  "standard": "cinematics",
+  "space": "world",
+  "summary": "A shot's `kind` is unknown.",
+  "anchor": "shot-kind"
+ },
+ {
+  "id": "shot.dur",
+  "standard": "cinematics",
+  "space": "world",
+  "summary": "A shot's duration is out of bounds.",
+  "anchor": "shot-dur"
+ },
+ {
+  "id": "shot.text",
+  "standard": "cinematics",
+  "space": "world",
+  "summary": "A line shot needs its text.",
+  "anchor": "shot-text"
+ },
+ {
+  "id": "shot.name",
+  "standard": "cinematics",
+  "space": "world",
+  "summary": "An effect shot names an unknown effect.",
+  "anchor": "shot-name"
+ },
+ {
+  "id": "shot.to",
+  "standard": "cinematics",
+  "space": "world",
+  "summary": "A pan shot needs where to go.",
+  "anchor": "shot-to"
+ },
+ {
+  "id": "shot.zoom",
+  "standard": "cinematics",
+  "space": "world",
+  "summary": "A shot's zoom is out of bounds.",
+  "anchor": "shot-zoom"
+ },
+ {
+  "id": "shot.entity",
+  "standard": "cinematics",
+  "space": "world",
+  "summary": "A reveal shot needs the entity it reveals.",
+  "anchor": "shot-entity"
+ },
+ {
+  "id": "shot.title",
+  "standard": "cinematics",
+  "space": "world",
+  "summary": "A card shot needs a title.",
+  "anchor": "shot-title"
+ },
+ {
+  "id": "shot.shape",
+  "standard": "cinematics",
+  "space": "world",
+  "summary": "A shot is malformed.",
+  "anchor": "shot-shape"
+ },
+ {
+  "id": "universe.schema",
+  "standard": "universe",
+  "space": "world",
+  "summary": "A universe pack must say `alta.universe/0.1`.",
+  "anchor": "universe-schema"
+ },
+ {
+  "id": "universe.size",
+  "standard": "universe",
+  "space": "world",
+  "summary": "The pack is too large.",
+  "anchor": "universe-size"
+ },
+ {
+  "id": "universe.no-address",
+  "standard": "universe",
+  "space": "world",
+  "summary": "A universe holds data only: no address, markup or `url()`.",
+  "anchor": "universe-no-address"
+ },
+ {
+  "id": "universe.manifest",
+  "standard": "universe",
+  "space": "world",
+  "summary": "The pack has no manifest.",
+  "anchor": "universe-manifest"
+ },
+ {
+  "id": "universe.purity",
+  "standard": "universe",
+  "space": "world",
+  "summary": "A distinctive word of the universe is a neutral word of the game.",
+  "anchor": "universe-purity"
+ },
+ {
+  "id": "universe.distinctive",
+  "standard": "universe",
+  "space": "world",
+  "summary": "A universe needs at least four distinctive words.",
+  "anchor": "universe-distinctive"
+ },
+ {
+  "id": "universe.fonts",
+  "standard": "universe",
+  "space": "world",
+  "summary": "A font is not one of the four families.",
+  "anchor": "universe-fonts"
+ },
+ {
+  "id": "universe.name-taken",
+  "standard": "universe",
+  "space": "world",
+  "summary": "Another universe already uses this id or name.",
+  "anchor": "universe-name-taken"
+ },
+ {
+  "id": "universe.denylist",
+  "standard": "universe",
+  "space": "world",
+  "summary": "The name is refused.",
+  "anchor": "universe-denylist"
+ },
+ {
+  "id": "universe.skin",
+  "standard": "universe",
+  "space": "world",
+  "summary": "The skin is malformed.",
+  "anchor": "universe-skin"
+ },
+ {
+  "id": "universe.copy",
+  "standard": "universe",
+  "space": "world",
+  "summary": "A translation of the texts is missing.",
+  "anchor": "universe-copy"
+ },
+ {
+  "id": "universe.renderer",
+  "standard": "universe",
+  "space": "world",
+  "summary": "A hand-written universe folder needs its renderer.",
+  "anchor": "universe-renderer"
+ },
+ {
+  "id": "universe.vocabulary",
+  "standard": "universe",
+  "space": "world",
+  "summary": "The vocabulary misses a word or has a malformed one.",
+  "anchor": "universe-vocabulary"
+ },
+ {
+  "id": "universe.palette",
+  "standard": "universe",
+  "space": "world",
+  "summary": "A colour of the palette is missing or malformed.",
+  "anchor": "universe-palette"
+ },
+ {
+  "id": "art.schema",
+  "standard": "universe",
+  "space": "world",
+  "summary": "The art file must say `alta.art/0.1`.",
+  "anchor": "art-schema"
+ },
+ {
+  "id": "art.ground",
+  "standard": "universe",
+  "space": "world",
+  "summary": "The ground is malformed.",
+  "anchor": "art-ground"
+ },
+ {
+  "id": "art.core",
+  "standard": "universe",
+  "space": "world",
+  "summary": "The glyph of the core is malformed.",
+  "anchor": "art-core"
+ },
+ {
+  "id": "art.avatar",
+  "standard": "universe",
+  "space": "world",
+  "summary": "The glyph of the avatar is malformed.",
+  "anchor": "art-avatar"
+ },
+ {
+  "id": "art.agents",
+  "standard": "universe",
+  "space": "world",
+  "summary": "A glyph of an agent is missing or malformed.",
+  "anchor": "art-agents"
+ },
+ {
+  "id": "art.kinds",
+  "standard": "universe",
+  "space": "world",
+  "summary": "A glyph of an entity kind is missing or malformed.",
+  "anchor": "art-kinds"
+ },
+ {
+  "id": "art.links",
+  "standard": "universe",
+  "space": "world",
+  "summary": "A link style is missing or malformed.",
+  "anchor": "art-links"
+ },
+ {
+  "id": "art.light",
+  "standard": "universe",
+  "space": "world",
+  "summary": "The light is out of bounds.",
+  "anchor": "art-light"
+ },
+ {
+  "id": "art.shape",
+  "standard": "universe",
+  "space": "world",
+  "summary": "A glyph's shape is unknown.",
+  "anchor": "art-shape"
+ },
+ {
+  "id": "art.size",
+  "standard": "universe",
+  "space": "world",
+  "summary": "A glyph's size is out of bounds.",
+  "anchor": "art-size"
+ },
+ {
+  "id": "art.fill",
+  "standard": "universe",
+  "space": "world",
+  "summary": "A fill colour is malformed.",
+  "anchor": "art-fill"
+ },
+ {
+  "id": "art.stroke",
+  "standard": "universe",
+  "space": "world",
+  "summary": "A stroke colour is malformed.",
+  "anchor": "art-stroke"
+ },
+ {
+  "id": "art.sides",
+  "standard": "universe",
+  "space": "world",
+  "summary": "A polygon's number of sides is out of bounds.",
+  "anchor": "art-sides"
+ },
+ {
+  "id": "art.glow",
+  "standard": "universe",
+  "space": "world",
+  "summary": "A glow is out of bounds.",
+  "anchor": "art-glow"
+ },
+ {
+  "id": "art.spin",
+  "standard": "universe",
+  "space": "world",
+  "summary": "A spin is out of bounds.",
+  "anchor": "art-spin"
+ },
+ {
+  "id": "art.wobble",
+  "standard": "universe",
+  "space": "world",
+  "summary": "A wobble is out of bounds.",
+  "anchor": "art-wobble"
+ },
+ {
+  "id": "art.layers",
+  "standard": "universe",
+  "space": "world",
+  "summary": "A glyph has too many layers or a malformed one.",
+  "anchor": "art-layers"
+ },
+ {
+  "id": "art.style",
+  "standard": "universe",
+  "space": "world",
+  "summary": "A style is unknown.",
+  "anchor": "art-style"
+ },
+ {
+  "id": "art.colors",
+  "standard": "universe",
+  "space": "world",
+  "summary": "A list of colours is malformed.",
+  "anchor": "art-colors"
+ },
+ {
+  "id": "art.particles",
+  "standard": "universe",
+  "space": "world",
+  "summary": "The particles are malformed.",
+  "anchor": "art-particles"
+ },
+ {
+  "id": "world.extension",
+  "standard": "world",
+  "space": "world",
+  "summary": "`extensions[\"alta.world\"]` has a key it does not take.",
+  "anchor": "world-extension"
+ },
+ {
+  "id": "world.spawn",
+  "standard": "world",
+  "space": "world",
+  "summary": "The entity the chart adds to the world is malformed.",
+  "anchor": "world-spawn"
+ },
+ {
+  "id": "world.quest-uid",
+  "standard": "world",
+  "space": "world",
+  "summary": "A quest of the chart does not carry the chart id in its uid, or is already in the game.",
+  "anchor": "world-quest-uid"
+ },
+ {
+  "id": "world.quests",
+  "standard": "world",
+  "space": "world",
+  "summary": "The chart's quests do not fit the game: the quest standard refuses them.",
+  "anchor": "world-quests"
+ },
+ {
+  "id": "world.universe",
+  "standard": "world",
+  "space": "world",
+  "summary": "The chart's universe pack does not pass the universe standard.",
+  "anchor": "world-universe"
+ },
+ {
+  "id": "world.scene",
+  "standard": "world",
+  "space": "world",
+  "summary": "The chart's cutscene does not pass the cinematics standard.",
+  "anchor": "world-scene"
+ },
+ {
+  "id": "world.requires",
+  "standard": "world",
+  "space": "world",
+  "summary": "`requires.skills` is not a list of quest skills.",
+  "anchor": "world-requires"
+ },
+ {
+  "id": "world.words",
+  "standard": "world",
+  "space": "world",
+  "summary": "A step of `words` is not a step the chart's install plan generates, or gives something other than words (title, hint, ask, the label and hint of its choices and inputs).",
+  "anchor": "world-words"
  }
 ]

@@ -13,7 +13,7 @@ A cinematics file holds a world's trailer and its scenes, and says when they pla
 |---|---|
 | **Standard** | `alta.cinematics/0.1` |
 | **File** | `cinematics.json` (in a universe folder) |
-| **Create it** | `alta new cinematics my-scenes` |
+| **Create it** | `alta world new cinematics my-scenes` |
 | **Check it** | `alta lint my-scenes` |
 | **JSON Schema** | [alta.cinematics.schema.json](https://github.com/altasystem-ai/alta/blob/main/docs/standards/schemas/alta.cinematics.schema.json) |
 

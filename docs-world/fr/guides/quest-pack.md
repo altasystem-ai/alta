@@ -22,17 +22,17 @@ Tu empaquettes un pack de quêtes en Agent Chart, prêt pour la marketplace : ce
 
 <Step title="Crée le chart" id="create">
 
-`alta chart new --kind quest-pack` écrit un dossier de chart qui contient un pack de quêtes, prêt à vérifier. Sa `source` garde des valeurs à remplacer jusqu'à ce que tu le publies depuis ton dépôt.
+`alta world new content-chart` écrit un dossier de chart qui contient un pack de quêtes, prêt à vérifier. Sa `source` garde des valeurs à remplacer jusqu'à ce que tu le publies depuis ton dépôt.
 
 <template #code>
 
 ```sh [Terminal]
-alta chart new my-chart --kind quest-pack
+alta world new content-chart my-chart
 ```
 
 ```text [Sortie]
-created my-chart/chart.json, my-chart/README.md (chart, id my-chart)
-next: edit the texts, then `alta lint my-chart`, then `alta template my-chart`
+created my-chart/chart.json, my-chart/README.md (content-chart, id my-chart)
+next: edit the texts, then `alta lint my-chart`, then `alta world dev my-chart`
 ```
 
 </template>
@@ -73,7 +73,7 @@ La fiche est ce que montrent la marketplace et le jeu : `id` (en minuscules, le 
 
 <Step title="Ajoute les quêtes" id="quests">
 
-`extensions["alta.world"].quests` contient les quêtes : ce qu'Alta World lit du chart est dans son extension World. C'est soit une branche entière, au nom du chart, soit un fragment qui ajoute des quêtes à une branche du jeu. Dans les deux cas, l'`uid` de chaque quête porte l'id du chart : deux charts ne se marchent jamais dessus. Écris la première quête pour qu'elle donne un premier résultat que la machine peut prouver. L'exemple vient d'un chart complet, `evening-pack`, dont les quêtes forment une branche entière (`evening-pack.…`) ; dans le chart écrit par `alta new`, un fragment qui ajoute à `core`, l'`uid` d'une quête est `core.my-chart.<nom>`, comme dans sa première quête.
+`extensions["alta.world"].quests` contient les quêtes : ce qu'Alta World lit du chart est dans son extension World. C'est soit une branche entière, au nom du chart, soit un fragment qui ajoute des quêtes à une branche du jeu. Dans les deux cas, l'`uid` de chaque quête porte l'id du chart : deux charts ne se marchent jamais dessus. Écris la première quête pour qu'elle donne un premier résultat que la machine peut prouver. L'exemple vient d'un chart complet, `evening-pack`, dont les quêtes forment une branche entière (`evening-pack.…`) ; dans le chart écrit par `alta world new`, un fragment qui ajoute à `core`, l'`uid` d'une quête est `core.my-chart.<nom>`, comme dans sa première quête.
 
 <template #code>
 
@@ -122,7 +122,7 @@ ok   my-chart (chart)
 
 </Steps>
 
-<TryIt cmd="alta dev my-chart">
+<TryIt cmd="alta world dev my-chart">
 
 Ouvre l'adresse affichée : les quêtes du chart sont dans le journal, comme si le joueur l'avait ajouté. Rien ne tourne sur ta machine.
 

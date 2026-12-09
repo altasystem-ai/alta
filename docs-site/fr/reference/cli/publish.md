@@ -76,6 +76,7 @@ alta publish my-pack
 
 ```text [Sortie · exit 1]
 not ready (dry run: nothing sent)
+  problem: the content does not pass `alta lint`
   problem: my-pack is not in a git repository
   1. Nothing was sent. Fix the problems above, then run `alta publish` again.
 ```

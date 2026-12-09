@@ -13,7 +13,7 @@ A chart says how something is installed on a machine, proven and repaired; it kn
 |---|---|
 | **Standard** | `extensions["alta.world"]` of an `alta.chart/0.1` chart ([specification](/reference/specs/alta-world-extension-0.1)) |
 | **File** | `chart.json`, its files under `extensions/alta.world/` |
-| **Create it** | `alta chart new my-pack --kind content` |
+| **Create it** | `alta world new content-chart my-pack` |
 | **Check it** | `alta lint my-pack` |
 | **JSON Schema** | [alta.world-extension.schema.json](https://github.com/altasystem-ai/alta/blob/main/docs/standards/schemas/alta.world-extension.schema.json) |
 

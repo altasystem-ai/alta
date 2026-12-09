@@ -15,6 +15,8 @@ import { generate as generateErrors } from "../docs-site/scripts/gen-errors.mjs"
 // @ts-ignore
 import { generate as generateQuickstart } from "../docs-site/scripts/gen-quickstart.mjs";
 import { RULES, ruleUrl } from "../packages/sdk/src/rules";
+// Both spaces' rules: World's entry registers its own.
+import "../packages/sdk/src/world/index";
 import { pack } from "../packages/sdk/src/pack";
 // @ts-ignore
 import { drawExamples, formatJson, pointer, segments, sourceOf, walk } from "../docs-site/scripts/lib.mjs";
@@ -64,11 +66,13 @@ describe("generated pages", () => {
     expect(missingAnchors("docs")).toEqual([]);
   });
 
-  it("every rule of alta check has its anchor on the errors page, the one the CLI prints", () => {
-    const md = readFileSync(join(SITE, "reference/errors.md"), "utf8");
+  it("every rule of alta check has its anchor on the errors page of its space, the one the CLI prints", () => {
+    const pages = { protocol: readFileSync(join(SITE, "reference/errors.md"), "utf8"), world: readFileSync(join(ROOT, "docs-world/reference/errors.md"), "utf8") };
     for (const r of RULES) {
-      const anchor = ruleUrl(r.id).split("#")[1];
-      expect(md, r.id).toContain(`### \`${r.id}\` {#${anchor}}`);
+      const [url, anchor] = ruleUrl(r.id).split("#");
+      expect(url, r.id).toBe(`${DOCS_URL}${r.space === "world" ? "/world" : ""}/reference/errors`);
+      expect(pages[r.space], r.id).toContain(`### \`${r.id}\` {#${anchor}}`);
+      expect(pages[r.space === "world" ? "protocol" : "world"], r.id).not.toContain(`{#${anchor}}`);
     }
     expect(new Set(RULES.map(r => r.id)).size).toBe(RULES.length);
   });

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // The files and outputs the chart quickstart shows (docs-site/charts/quickstart.md), produced by running its commands
 // with the real `alta` in a temporary folder: `alta chart new`, `alta lint` (then a broken copy), `alta template`,
-// `alta package`, the consent step the game shows (`alta template --renderer game --json`), and `alta install` (the plan only, without --yes) against a sandboxed server in a temporary home
+// `alta package`, the consent step the game shows (`alta world template --json`), and `alta install` (the plan only, without --yes) against a sandboxed server in a temporary home
 // with the fake programs. Nothing on the machine is changed. Output: docs-site/.generated/chart-quickstart/.
 // Also the tables the chart pages include, read from core/charts/ (never typed by hand): the repair kinds, the
 // conditions (with the words of content/copy/<lang>/conditions.json) and how the game renders a chart, in
@@ -59,9 +59,9 @@ export async function generate() {
     const broken = alta(["lint", CHART], dir);
     writeFileSync(file, chart);
     const template = alta(["template", CHART], dir, { WORLD_HOME: home });
-    const rendered = alta(["template", CHART, "--renderer", "game"], dir, { WORLD_HOME: home });
+    const rendered = alta(["world", "template", CHART], dir, { WORLD_HOME: home });
     // The consent step the game shows first: what the chart asks for, and what it needs online.
-    const game = alta(["template", CHART, "--renderer", "game", "--json"], dir, { WORLD_HOME: home });
+    const game = alta(["world", "template", CHART, "--json"], dir, { WORLD_HOME: home });
     const consent = JSON.parse(game.out).game.quests[0].steps.find(s => s.id === "consent").hint;
     const packaged = alta(["package", CHART], dir);
     // The machine: alta-os is installed (its chart comes with the engine), the server offers the charts of `dir`.

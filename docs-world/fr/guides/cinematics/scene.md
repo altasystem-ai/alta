@@ -21,17 +21,17 @@ Tu écris une courte scène : la bande-annonce d'un monde, le début ou la fin d
 
 <Step title="Crée le fichier" id="create">
 
-`alta new cinematics` écrit un fichier de scènes qui passe déjà `alta lint` : une bande-annonce, une scène à la fin d'une quête, et une à la fin de chaque quête quotidienne.
+`alta world new cinematics` écrit un fichier de scènes qui passe déjà `alta lint` : une bande-annonce, une scène à la fin d'une quête, et une à la fin de chaque quête quotidienne.
 
 <template #code>
 
 ```sh [Terminal]
-alta new cinematics my-scenes
+alta world new cinematics my-scenes
 ```
 
 ```text [Sortie]
 created my-scenes/cinematics.json (cinematics, id my-scenes)
-next: edit the texts, then `alta lint my-scenes`, then `alta dev my-scenes`
+next: edit the texts, then `alta lint my-scenes`, then `alta world dev my-scenes`
 ```
 
 </template>
@@ -114,7 +114,7 @@ ok   my-scenes/focus.game.json (game)
 
 </Steps>
 
-<TryIt cmd="alta dev my-scenes">
+<TryIt cmd="alta world dev my-scenes">
 
 Ouvre l'adresse affichée : ta bande-annonce se joue à l'ouverture du monde, dans chaque monde. Passe-la pour lire son récap.
 

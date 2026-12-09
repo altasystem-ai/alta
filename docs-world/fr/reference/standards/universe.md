@@ -13,7 +13,7 @@ Un univers habille le même jeu de ses propres mots, couleurs, dessins et textes
 |---|---|
 | **Standard** | `alta.universe/0.1` (ses dessins : `alta.art/0.1`) |
 | **Fichier** | un dossier : `universe.json`, `vocabulary.json`, `palette.json`, `art.json`, `copy/en.json`, `copy/fr.json`, `onboarding.json`, `cinematics.json` |
-| **Le créer** | `alta new universe my-world` |
+| **Le créer** | `alta world new universe my-world` |
 | **Le vérifier** | `alta lint my-world` |
 | **Schéma JSON** | [alta.universe.schema.json](https://github.com/altasystem-ai/alta/blob/main/docs/standards/schemas/alta.universe.schema.json) |
 
@@ -28,7 +28,7 @@ Un univers a besoin de toutes ses parties pour être joué : un mot pour chaque 
 (tiré de l'exemple)
 ```
 
-Le dossier entier, chaque fichier rempli, est dans [examples/universe](https://github.com/altasystem-ai/alta/tree/main/examples/universe) ; `alta new universe` en écrit un que tu peux changer.
+Le dossier entier, chaque fichier rempli, est dans [examples/universe](https://github.com/altasystem-ai/alta/tree/main/examples/universe) ; `alta world new universe` en écrit un que tu peux changer.
 
 ## Champs
 

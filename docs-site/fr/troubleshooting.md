@@ -2,51 +2,33 @@
 title: "Dépannage"
 type: reference
 outline: [2, 2]
-description: "Trouve ton symptôme ou ton message d'erreur, et comment réparer : les vingt erreurs les plus courantes, avant et après."
+description: "Trouve ton symptôme ou ton message d'erreur, et comment réparer : les erreurs les plus courantes dans un chart, avant et après."
 ---
 
 # Dépannage
 
-Deux entrées. **Par message** : cherche la règle affichée entre crochets, `[step.kind]` ; chaque règle a sa section sur la [page des erreurs](/fr/reference/errors), et les plus courantes sont ci-dessous, avant et après. **Par symptôme** : quelque chose ne se passe pas et rien ne dit pourquoi.
+Deux entrées. **Par message** : cherche la règle affichée entre crochets, `[chart.kind]` ; chaque règle a sa section sur la [page des erreurs](/fr/reference/errors), et les plus courantes sont ci-dessous, avant et après. **Par symptôme** : quelque chose ne se passe pas et rien ne dit pourquoi. Un problème avec les fichiers d'Alta World (packs de quêtes, univers) est sur [sa propre page](/world/fr/troubleshooting).
 
 ## Par symptôme
 
 ### `alta: command not found` {#command-not-found}
 
-`alta` n'est pas dans ton chemin. Relance la dernière ligne de [Installer la CLI](/fr/start/install), ou lance chaque commande par npm depuis le dossier du dépôt : `npm run alta -- check my-pack`.
+`alta` n'est pas dans ton chemin. Relance la dernière ligne de [Installer la CLI](/fr/start/install), ou lance chaque commande par npm depuis le dossier du dépôt : `npm run alta -- lint my-agent`.
 
 ### Mon fichier n'est pas vérifié {#skipped}
 
-`alta lint` ne vérifie qu'un fichier `.json` qui a un champ `schema` (ou un dossier d'univers). Un fichier sans ce champ, ou avec un nom mal écrit, est ignoré :
+`alta lint` vérifie un dossier de chart, et un fichier `.json` qui a un champ `schema` (ou un dossier qu'une app reconnaît). Un fichier sans ce champ, ou avec un nom mal écrit, est ignoré :
 
 ```text [Sortie]
-no content file found (a content file is a .json with a `schema` field, or a universe folder)
+no content file found (a content file is a .json with a `schema` field, or a folder an app recognises)
 0 checked, 0 errors, 0 warnings, 1 skipped (no schema)
 ```
 
-Écris le schéma comme `alta new`, par exemple `"schema": "alta.quests/0.3"`. Les [standards](/fr/reference/standards/) donnent chaque nom de schéma.
+Écris le schéma comme `alta chart new`, par exemple `"schema": "alta.chart/0.1"`. Les [standards](/fr/reference/standards/) donnent chaque nom de schéma.
 
-### `alta dev` ne démarre pas {#dev-does-not-start}
+### `alta template` dit que le chart n'est pas installable {#not-installable}
 
-`alta dev` vérifie d'abord ton contenu et s'arrête sur un problème : il affiche `the content does not pass alta lint:` puis le même rapport que `alta lint`. Répare ce qu'il dit, puis relance `alta dev`. S'il dit qu'il `runs from the Alta OS repository`, ton `alta` n'a pas été installé depuis le dépôt : vois [Installer la CLI](/fr/start/install).
-
-### Ma quête n'apparaît pas dans le jeu {#quest-not-shown}
-
-- Elle a un `requires` : elle apparaît une fois cette quête faite.
-- Elle n'est pas pour ton système : son `support.platforms` ne le liste pas, ou chaque étape a un `os` qui l'exclut.
-- Son fichier n'est pas vérifié (vois [Mon fichier n'est pas vérifié](#skipped)), donc `alta dev` ne l'a pas ajoutée.
-
-### Ma quête reste verrouillée {#quest-locked}
-
-Une quête s'ouvre quand chaque quête de son `requires` est faite. `alta lint` ne vérifie pas encore que ces uid existent : un uid mal écrit, `"core.my-pack.welcom"`, passe la vérification et garde la quête verrouillée pour toujours. Copie chaque uid depuis la quête qu'il nomme.
-
-### Un champ mal écrit ne change rien {#ignored-field}
-
-Un champ que le standard ne connaît pas est ignoré, pas signalé : `"titel"` à côté de `"title"` passe la vérification et n'est jamais affiché. Utilise [l'autocomplétion dans ton éditeur](/fr/recipes/editor-schemas) : les schémas JSON soulignent les noms qu'ils ne connaissent pas.
-
-### Mon univers a l'air plus simple dans `alta dev` {#universe-preview}
-
-`alta dev` dessine un pack d'univers avec un rendu d'aperçu, à partir de son `art.json` (formes, couleurs, lumière) : il peut avoir l'air plus simple qu'un univers livré avec le jeu. S'il manque quelque chose dans l'aperçu, vérifie d'abord `art.json` avec `alta lint`.
+`alta template` planifie l'installation sur une machine, en lecture seule, et dit pourquoi une étape ne peut pas y tourner : un système que ses parties laissent de côté, un runtime à qui manque ce qu'il demande, un besoin qu'aucun fournisseur de cette machine ne remplit. Essaie une autre machine avec `--host` ou un autre runtime avec `--runtime` ([alta template](/fr/reference/cli/template)), ou change le `support` et les `needs` du chart.
 
 ### `alta publish` dit que le dossier n'est pas dans un dépôt git {#publish-not-git}
 
@@ -60,671 +42,412 @@ not ready (dry run: nothing sent)
 
 Mets le dossier dans un dépôt git avec un dépôt distant en https, fais un commit, pousse, et relance. Vois [Épingler un commit et remplir source](/fr/recipes/pin-commit).
 
-## Par message : les vingt plus courants {#by-message}
+## Par message : les plus courants {#by-message}
 
-Chaque cas part du pack de `alta new quest-pack my-pack`, casse une chose, et montre ce qu'affiche `alta lint my-pack`. Passe de **avant** à **après** et la vérification passe.
+Chaque cas part du chart de `alta chart new my-agent`, casse une chose, et montre ce qu'affiche `alta lint my-agent`. Passe de **avant** à **après** et la vérification passe (l'avertissement sur `source` reste jusqu'à la publication).
 
 ### Une virgule de trop {#file-json}
 
-Règle <ErrorRef id="file.json" />. La position affichée (ligne 8, colonne 16) montre la deuxième virgule.
+Règle <ErrorRef id="file.json" />. La position affichée montre la deuxième virgule.
 
 <BeforeAfter>
 <template #before>
 
-```json [quests.json]
-"act": 1,,
+```json [chart.json]
+"version": "0.1.0",,
 ```
 
 </template>
 <template #after>
 
-```json [quests.json]
-"act": 1,
+```json [chart.json]
+"version": "0.1.0",
 ```
 
 </template>
 </BeforeAfter>
 
 ```text [Sortie]
-FAIL my-pack/quests.json
+FAIL my-agent/chart.json
      error: The file is not valid JSON. [file.json]
-       detail: not JSON: Expected double-quoted property name in JSON at position 156 (line 8 column 16)
+       detail: not JSON: Expected double-quoted property name in JSON at position 73 (line 4 column 22)
        fix: Look for a missing comma, a trailing comma or an unclosed quote near the position printed.
        docs: https://docs.altasystem.ai/reference/errors#file-json
 1 checked, 1 error, 0 warnings
 ```
 
-### Un nom de champ mal écrit {#step-kind}
+### Un nom de champ mal écrit {#chart-unknown-key}
 
-Règle <ErrorRef id="step.kind" />. Sans `kind`, l'étape n'est rien que le jeu connaisse ; la réparation liste les sortes.
+Règle <ErrorRef id="chart.unknown-key" />. Un chart a une liste fermée de champs : un nom inconnu est refusé, jamais ignoré.
 
 <BeforeAfter>
 <template #before>
 
-```json [quests.json]
-"knd": "manual",
+```json [chart.json]
+"sumary": {
 ```
 
 </template>
 <template #after>
 
-```json [quests.json]
-"kind": "manual",
+```json [chart.json]
+"summary": {
 ```
 
 </template>
 </BeforeAfter>
 
 ```text [Sortie]
-FAIL my-pack/quests.json (quests)
-     error: quests[0].steps[0].kind: The step's kind is missing or misspelled. [step.kind]
-       in: quest core.my-pack.welcome, step read
-       fix: Write "kind" with one of: manual, choice, check, action, command, link, mission.
-       docs: https://docs.altasystem.ai/reference/errors#step-kind
-1 checked, 1 error, 0 warnings
+FAIL my-agent (chart)
+     runs on: openclaw, hermes (without agents[0].permissions.tools.allow[0], agents[0].permissions.tools.allow[1])
+     error: sumary: A key the object does not have (a typo is never ignored). [chart.unknown-key]
+       fix: Check the spelling against the list the message gives, or move a note to "$comment".
+       docs: https://docs.altasystem.ai/reference/errors#chart-unknown-key
+     error: summary: A text is missing its English or its French (the chart's title, summary or why; a name; a title; an agent's summary). [chart.texts]
+       fix: Write { "en": "…", "fr": "…" }, or remove an optional text (a skill's or a proof's title, an agent's summary).
+       docs: https://docs.altasystem.ai/reference/errors#chart-texts
+     warning: source: The source still holds placeholders (zeros). [chart.source-placeholder]
+       fix: Replace them with the commit git prints and the digest alta package prints.
+       docs: https://docs.altasystem.ai/reference/errors#chart-source-placeholder
+1 checked, 2 errors, 1 warning
 ```
 
-### Une branche que le jeu n'a pas {#quests-branch}
+### Une sorte qui n'existe pas {#chart-kind}
 
-Règle <ErrorRef id="quests.branch" />. Un fichier de quêtes ajoute des quêtes à une branche qui existe. Une branche à toi vient avec un chart.
+Règle <ErrorRef id="chart.kind" />. Le message liste les sortes ; chacune demande ses propres sections.
 
 <BeforeAfter>
 <template #before>
 
-```json [quests.json]
-"branch": "mine",
+```json [chart.json]
+"kind": "agnet",
 ```
 
 </template>
 <template #after>
 
-```json [quests.json]
-"branch": "core",
+```json [chart.json]
+"kind": "agent",
 ```
 
 </template>
 </BeforeAfter>
 
 ```text [Sortie]
-FAIL my-pack/quests.json (quests)
-     error: branch: The quests are added to a branch the game does not have. [quests.branch]
-       fix: Use an existing branch id, such as core, in branch.
-       docs: https://docs.altasystem.ai/reference/errors#quests-branch
-1 checked, 1 error, 0 warnings
+FAIL my-agent (chart)
+     runs on: openclaw, hermes (without agents[0].permissions.tools.allow[0], agents[0].permissions.tools.allow[1])
+     error: kind: The kind is unknown, or the chart lacks a section its kind must have (or has one it must not). [chart.kind]
+       fix: Use agent, team, module, package, skill, system, runtime or content, with the sections the message names (a content chart carries one extension at least).
+       docs: https://docs.altasystem.ai/reference/errors#chart-kind
+     warning: source: The source still holds placeholders (zeros). [chart.source-placeholder]
+       fix: Replace them with the commit git prints and the digest alta package prints.
+       docs: https://docs.altasystem.ai/reference/errors#chart-source-placeholder
+1 checked, 1 error, 1 warning
 ```
 
-### Un uid sans sa branche {#quest-uid-prefix}
+### Une version qui n'est pas semver {#chart-version}
 
-Règle <ErrorRef id="quest.uid-prefix" />. Chaque uid commence par la branche, puis l'id de ton pack : deux packs ne se croisent jamais.
+Règle <ErrorRef id="chart.version" />. Trois nombres : une mise à jour et un retour arrière comparent les versions.
 
 <BeforeAfter>
 <template #before>
 
-```json [quests.json]
-"uid": "my-pack.welcome",
+```json [chart.json]
+"version": "1.0",
 ```
 
 </template>
 <template #after>
 
-```json [quests.json]
-"uid": "core.my-pack.welcome",
+```json [chart.json]
+"version": "1.0.0",
 ```
 
 </template>
 </BeforeAfter>
 
 ```text [Sortie]
-FAIL my-pack/quests.json (quests)
-     error: quests[0].uid: A quest uid must start with the id of its branch. [quest.uid-prefix]
-       in: quest my-pack.welcome
-       detail: uid must start with the branch id core.
-       fix: Write the uid as <branch>.<name>, e.g. core.my-pack.welcome.
-       docs: https://docs.altasystem.ai/reference/errors#quest-uid-prefix
-1 checked, 1 error, 0 warnings
+FAIL my-agent (chart)
+     runs on: openclaw, hermes (without agents[0].permissions.tools.allow[0], agents[0].permissions.tools.allow[1])
+     error: version: The version is not semver. [chart.version]
+       detail: version: a semver version such as 0.1.0 (chart.version)
+       fix: Write a version such as "0.1.0".
+       docs: https://docs.altasystem.ai/reference/errors#chart-version
+     warning: source: The source still holds placeholders (zeros). [chart.source-placeholder]
+       fix: Replace them with the commit git prints and the digest alta package prints.
+       docs: https://docs.altasystem.ai/reference/errors#chart-source-placeholder
+1 checked, 1 error, 1 warning
 ```
 
-### Un uid déjà pris par le jeu {#quest-uid-taken}
+### Un texte sans ses langues {#chart-texts}
 
-Règle <ErrorRef id="quest.uid-taken" />. Les quêtes du jeu gardent leurs uid ; préfixe les tiens par l'id de ton pack.
+Règle <ErrorRef id="chart.texts" />. Chaque texte que lit le propriétaire est un objet avec une entrée par langue.
 
 <BeforeAfter>
 <template #before>
 
-```json [quests.json]
-"uid": "core.daily-hello",
+```json [chart.json]
+"title": "My Agent",
 ```
 
 </template>
 <template #after>
 
-```json [quests.json]
-"uid": "core.my-pack.instant",
+```json [chart.json]
+"title": { "en": "My Agent", "fr": "My Agent" },
 ```
 
 </template>
 </BeforeAfter>
 
 ```text [Sortie]
-FAIL my-pack/quests.json (quests)
-     error: quests[2].uid: This quest uid is already used by the game. [quest.uid-taken]
-       in: quest core.daily-hello
-       detail: already in the game
-       fix: Pick another uid; prefix it with your pack's id.
-       docs: https://docs.altasystem.ai/reference/errors#quest-uid-taken
-1 checked, 1 error, 0 warnings
+FAIL my-agent (chart)
+     runs on: openclaw, hermes (without agents[0].permissions.tools.allow[0], agents[0].permissions.tools.allow[1])
+     error: title: A text is missing its English or its French (the chart's title, summary or why; a name; a title; an agent's summary). [chart.texts]
+       fix: Write { "en": "…", "fr": "…" }, or remove an optional text (a skill's or a proof's title, an agent's summary).
+       docs: https://docs.altasystem.ai/reference/errors#chart-texts
+     warning: source: The source still holds placeholders (zeros). [chart.source-placeholder]
+       fix: Replace them with the commit git prints and the digest alta package prints.
+       docs: https://docs.altasystem.ai/reference/errors#chart-source-placeholder
+1 checked, 1 error, 1 warning
 ```
 
-### Un type de quête qui n'existe pas {#quest-type}
+### Un exécuteur hors de la liste {#chart-part-executor}
 
-Règle <ErrorRef id="quest.type" />. Une quête hebdomadaire est une quête `daily` avec `"reset": { "every": "week" }`.
+Règle <ErrorRef id="chart.part-executor" />. Un chart ne contient jamais de commande : chaque partie nomme un exécuteur de la liste fermée.
 
 <BeforeAfter>
 <template #before>
 
-```json [quests.json]
-"type": "weekly",
+```json [chart.json]
+"do": "shell.run",
 ```
 
 </template>
 <template #after>
 
-```json [quests.json]
-"type": "instant",
+```json [chart.json]
+"do": "agent.create",
 ```
 
 </template>
 </BeforeAfter>
 
 ```text [Sortie]
-FAIL my-pack/quests.json (quests)
-     error: quests[2].type: The quest type is not one the game knows. [quest.type]
-       in: quest core.my-pack.instant
-       detail: unknown type weekly
-       fix: Use campaign, instant, daily, repeatable, repair, system or personal, or leave type out for a campaign quest.
-       docs: https://docs.altasystem.ai/reference/errors#quest-type
-1 checked, 1 error, 0 warnings
+FAIL my-agent (chart)
+     runs on: openclaw, hermes (without agents[0].permissions.tools.allow[0], agents[0].permissions.tools.allow[1])
+     error: parts[0].do: A part runs an executor that is not in the closed list. [chart.part-executor]
+       detail: parts[0].do: shell.run is not in the closed list of executors (chart.part-executor)
+       fix: Use an executor of the closed list in do.
+       docs: https://docs.altasystem.ai/reference/errors#chart-part-executor
+     warning: source: The source still holds placeholders (zeros). [chart.source-placeholder]
+       fix: Replace them with the commit git prints and the digest alta package prints.
+       docs: https://docs.altasystem.ai/reference/errors#chart-source-placeholder
+1 checked, 1 error, 1 warning
 ```
 
-### Une quête répétable qui donne trop {#quest-repeatable-xp}
+### Une partie sans ses arguments {#chart-part-args}
 
-Règle <ErrorRef id="quest.repeatable-xp" />. Une quête que le joueur peut refaire donne peu à chaque fois, pour que l'expérience garde un sens.
+Règle <ErrorRef id="chart.part-args" />. Le message dit ce que l'exécuteur prend.
 
 <BeforeAfter>
 <template #before>
 
-```json [quests.json]
-"reward": { "xp": 100 }
-```
-
-</template>
-<template #after>
-
-```json [quests.json]
-"reward": { "xp": 20 }
-```
-
-</template>
-</BeforeAfter>
-
-```text [Sortie]
-FAIL my-pack/quests.json (quests)
-     error: quests[1].reward.xp: A repeatable quest gives too much experience. [quest.repeatable-xp]
-       in: quest core.my-pack.round
-       detail: a repeatable quest gives at most 30 xp
-       fix: Lower reward.xp.
-       docs: https://docs.altasystem.ai/reference/errors#quest-repeatable-xp
-1 checked, 1 error, 0 warnings
-```
-
-### `repeat` sur une quête qui ne se répète pas {#quest-repeat}
-
-Règle <ErrorRef id="quest.repeat" />. Seule une quête `repeatable` a `repeat`.
-
-<BeforeAfter>
-<template #before>
-
-```json [quests.json]
-"type": "instant",
-"repeat": { "cooldownS": 60 },
-```
-
-</template>
-<template #after>
-
-```json [quests.json]
-"type": "instant",
-```
-
-</template>
-</BeforeAfter>
-
-```text [Sortie]
-FAIL my-pack/quests.json (quests)
-     error: quests[2].repeat: repeat only belongs on a repeatable quest. [quest.repeat]
-       in: quest core.my-pack.instant
-       detail: repeat only on repeatable quests
-       fix: Set "type": "repeatable", or remove repeat.
-       docs: https://docs.altasystem.ai/reference/errors#quest-repeat
-1 checked, 1 error, 0 warnings
-```
-
-### Une quête instantanée qui donne trop {#quest-instant}
-
-Règle <ErrorRef id="quest.instant" />. Une quête instantanée, c'est une étape et 10 à 30 xp.
-
-<BeforeAfter>
-<template #before>
-
-```json [quests.json]
-"reward": { "xp": 100 }
-```
-
-</template>
-<template #after>
-
-```json [quests.json]
-"reward": { "xp": 15 }
-```
-
-</template>
-</BeforeAfter>
-
-```text [Sortie]
-FAIL my-pack/quests.json (quests)
-     error: quests[2].reward.xp: An instant quest has exactly one step and a small reward. [quest.instant]
-       in: quest core.my-pack.instant
-       detail: an instant quest has one step and 10 to 30 xp
-       fix: Keep one step and lower reward.xp.
-       docs: https://docs.altasystem.ai/reference/errors#quest-instant
-1 checked, 1 error, 0 warnings
-```
-
-### Une quête répétable prouvée par un clic {#quest-machine-proof}
-
-Règle <ErrorRef id="quest.machine-proof" />. Une quête qui revient doit être prouvée par la machine à chaque fois.
-
-<BeforeAfter>
-<template #before>
-
-```json [quests.json]
-{
-  "id": "look",
-  "kind": "manual",
-  "human": "judge"
-}
-```
-
-</template>
-<template #after>
-
-```json [quests.json]
-{
-  "id": "look",
-  "kind": "check",
-  "check": {
-    "type": "world",
-    "kind": "automation",
-    "state": ["running"],
-    "min": 1
-  }
-}
-```
-
-</template>
-</BeforeAfter>
-
-```text [Sortie]
-FAIL my-pack/quests.json (quests)
-     error: quests[1].steps: This kind of quest must be proven by the machine, not only declared. [quest.machine-proof]
-       in: quest core.my-pack.round
-       detail: a repeatable quest needs at least one step proven by the machine
-       fix: Add a step with a check (or a mission step).
-       docs: https://docs.altasystem.ai/reference/errors#quest-machine-proof
-1 checked, 1 error, 0 warnings
-```
-
-### Une étape manuelle sans sa raison {#step-manual-reason}
-
-Règle <ErrorRef id="step.manual-reason" />. Dis pourquoi seul le joueur peut le faire, ou donne à l'étape un `run` et un `check`.
-
-<BeforeAfter>
-<template #before>
-
-```json [quests.json]
-{
-  "id": "read",
-  "kind": "manual"
-}
-```
-
-</template>
-<template #after>
-
-```json [quests.json]
-{
-  "id": "read",
-  "kind": "manual",
-  "human": "judge"
-}
-```
-
-</template>
-</BeforeAfter>
-
-```text [Sortie]
-FAIL my-pack/quests.json (quests)
-     error: quests[0].steps[0].human: In 0.3 a manual step says why only the player can do it, so "I did it" never stays on a step the machine could do. [step.manual-reason]
-       in: quest core.my-pack.welcome, step read
-       detail: a manual step says why only the player can do it (human)
-       fix: Add "human": speak, approve, device, external, judge or before; or give the step a run and a check.
-       docs: https://docs.altasystem.ai/reference/errors#step-manual-reason
-1 checked, 1 error, 0 warnings
-```
-
-### Un lien qui n'est pas en https {#step-open-https}
-
-Règle <ErrorRef id="step.open-https" />. Une étape lien n'ouvre que des adresses https complètes.
-
-<BeforeAfter>
-<template #before>
-
-```json [quests.json]
-"open": "http://example.org/help"
-```
-
-</template>
-<template #after>
-
-```json [quests.json]
-"open": "https://example.org/help"
-```
-
-</template>
-</BeforeAfter>
-
-```text [Sortie]
-FAIL my-pack/quests.json (quests)
-     error: quests[2].steps[0].open: A link step opens something other than an https address. [step.open-https]
-       in: quest core.my-pack.instant, step done
-       fix: Write a full https:// address in open.
-       docs: https://docs.altasystem.ai/reference/errors#step-open-https
-1 checked, 1 error, 0 warnings
-```
-
-### `provenBy` nomme une étape absente {#step-proven-by}
-
-Règle <ErrorRef id="step.proven-by" />. L'indice liste les étapes de cette quête qui ont une preuve.
-
-<BeforeAfter>
-<template #before>
-
-```json [quests.json]
-"provenBy": "nmae"
-```
-
-</template>
-<template #after>
-
-```json [quests.json]
-"provenBy": "name"
-```
-
-</template>
-</BeforeAfter>
-
-```text [Sortie]
-FAIL my-pack/quests.json (quests)
-     error: quests[0].steps[0].provenBy: provenBy names a step that is not in this quest, makes a loop, ends on a step without a proof, or sits on a step that has its own check. [step.proven-by]
-       in: quest core.my-pack.welcome, step read
-       detail: provenBy nmae is not a step of this quest
-       hint: steps of this quest with a proof: name
-       fix: Name a step of the same quest that has a check (or a mission), and remove the step's own check.
-       docs: https://docs.altasystem.ai/reference/errors#step-proven-by
-1 checked, 1 error, 0 warnings
-```
-
-### Un exécuteur hors de la liste {#step-run-executor}
-
-Règle <ErrorRef id="step.run-executor" />. Un pack ne contient jamais de commande : il nomme un exécuteur que le jeu connaît.
-
-<BeforeAfter>
-<template #before>
-
-```json [quests.json]
-"do": "shell.run"
-```
-
-</template>
-<template #after>
-
-```json [quests.json]
-"do": "agent.render-main"
-```
-
-</template>
-</BeforeAfter>
-
-```text [Sortie]
-FAIL my-pack/quests.json (quests)
-     error: quests[0].steps[2].run.do: The step runs an executor that is not in the closed list. [step.run-executor]
-       in: quest core.my-pack.welcome, step name
-       detail: run.do shell.run is not an executor
-       hint: the closed list: https://docs.altasystem.ai/reference/standards/executors
-       fix: Use an executor of the closed list in run.do.
-       docs: https://docs.altasystem.ai/reference/errors#step-run-executor
-1 checked, 1 error, 0 warnings
-```
-
-### Un argument manquant {#step-run-args}
-
-Règle <ErrorRef id="step.run-args" />. L'indice dit ce que l'exécuteur prend, avec sa sorte et ses bornes.
-
-<BeforeAfter>
-<template #before>
-
-```json [quests.json]
+```json [chart.json]
 "args": {}
 ```
 
 </template>
 <template #after>
 
-```json [quests.json]
-"args": { "name": { "input": "name" } }
+```json [chart.json]
+"args": { "agent": "helper" }
 ```
 
 </template>
 </BeforeAfter>
 
 ```text [Sortie]
-FAIL my-pack/quests.json (quests)
-     error: quests[0].steps[2].run.args: The step gives its executor an argument it does not take, or a value outside its list. [step.run-args]
-       in: quest core.my-pack.welcome, step name
-       detail: run.args of agent.render-main: name is required
-       hint: agent.render-main takes name (text, at most 40 characters)
-       fix: Give only the arguments the executor takes, e.g. "run": { "do": "llm.signin", "args": { "mind": "claude" } }.
-       docs: https://docs.altasystem.ai/reference/errors#step-run-args
-1 checked, 1 error, 0 warnings
+FAIL my-agent (chart)
+     runs on: openclaw, hermes (without agents[0].permissions.tools.allow[0], agents[0].permissions.tools.allow[1])
+     error: parts[0].args: Arguments the executor refuses. [chart.part-args]
+       detail: parts[0].args: agent.create: agent is required (chart.part-args)
+       fix: Give the arguments the executor takes, of the right kind.
+       docs: https://docs.altasystem.ai/reference/errors#chart-part-args
+     warning: source: The source still holds placeholders (zeros). [chart.source-placeholder]
+       fix: Replace them with the commit git prints and the digest alta package prints.
+       docs: https://docs.altasystem.ai/reference/errors#chart-source-placeholder
+1 checked, 1 error, 1 warning
 ```
 
-### Un argument tiré d'un champ absent {#step-input-ref}
+### Une partie qui attend un besoin absent du chart {#chart-part-requires}
 
-Règle <ErrorRef id="step.input-ref" />. L'indice liste les champs de cette étape.
+Règle <ErrorRef id="chart.part-requires" />. Déclare le besoin dans `needs`, ou attends-en un que le chart a.
 
 <BeforeAfter>
 <template #before>
 
-```json [quests.json]
-"name": { "input": "nmae" }
+```json [chart.json]
+"requires": ["need:voice"]
 ```
 
 </template>
 <template #after>
 
-```json [quests.json]
-"name": { "input": "name" }
+```json [chart.json]
+"requires": ["need:mind"]
 ```
 
 </template>
 </BeforeAfter>
 
 ```text [Sortie]
-FAIL my-pack/quests.json (quests)
-     error: quests[0].steps[2].run.args.name: A reference in run.args names an input the step does not have, an answer is not written answers.<key>, or an input is neither used nor saved. [step.input-ref]
-       in: quest core.my-pack.welcome, step name
-       detail: run.args.name: unknown input nmae
-       hint: this step's inputs: name (text)
-       fix: Write { "input": "<id of an input of this step>" } or { "answer": "answers.<key>" }, and feed every input to an argument (or saves it).
-       docs: https://docs.altasystem.ai/reference/errors#step-input-ref
-1 checked, 1 error, 0 warnings
+FAIL my-agent (chart)
+     runs on: openclaw, hermes (without agents[0].permissions.tools.allow[0], agents[0].permissions.tools.allow[1])
+     error: parts[0].requires: requires names an unknown part or sign-in. [chart.part-requires]
+       detail: parts[0].requires: need:voice: no such need (chart.part-requires)
+       fix: Name parts of this chart, and sign-ins as "signin:<id>".
+       docs: https://docs.altasystem.ai/reference/errors#chart-part-requires
+     warning: source: The source still holds placeholders (zeros). [chart.source-placeholder]
+       fix: Replace them with the commit git prints and the digest alta package prints.
+       docs: https://docs.altasystem.ai/reference/errors#chart-source-placeholder
+1 checked, 1 error, 1 warning
 ```
 
-### Un secret avec une valeur dans le fichier {#step-input-secret}
+### Une référence vers rien {#chart-ref-unknown}
 
-Règle <ErrorRef id="step.input-secret" />. Le joueur tape un secret à chaque fois ; il n'est jamais dans un fichier.
+Règle <ErrorRef id="chart.ref-unknown" />. `need:<id>`, `value:<id>` et `signin:<id>` nomment une entrée de ce chart.
 
 <BeforeAfter>
 <template #before>
 
-```json [quests.json]
-{
-  "id": "token",
-  "kind": "secret",
-  "default": "123:abc"
-}
+```json [chart.json]
+"model": "need:brain",
 ```
 
 </template>
 <template #after>
 
-```json [quests.json]
-{
-  "id": "token",
-  "kind": "secret"
-}
+```json [chart.json]
+"model": "need:mind",
 ```
 
 </template>
 </BeforeAfter>
 
 ```text [Sortie]
-FAIL my-pack/quests.json (quests)
-     error: quests[0].steps[2].inputs[0]: A secret stays between the player and their machine: never prefilled, kept, shown or written in a file, and it only feeds an argument the executor declares secret. [step.input-secret]
-       in: quest core.my-pack.welcome, step connect
-       detail: input token: a secret has no default (it is never prefilled, kept or shown)
-       hint: remove "default" from this input: the player types a secret each time, and the program keeps it in its own store
-       fix: Remove default, from, saves and pattern from a secret input, bind it to the executor's secret argument, and never write a key or a token in the file.
-       docs: https://docs.altasystem.ai/reference/errors#step-input-secret
-1 checked, 1 error, 0 warnings
+FAIL my-agent (chart)
+     runs on: openclaw, hermes (without agents[0].permissions.tools.allow[0], agents[0].permissions.tools.allow[1])
+     error: agents[0].model: $name is not a value of the chart, or need:<id> is not one of its needs. [chart.ref-unknown]
+       detail: agents[0].model: need:brain is not a need of this chart (chart.ref-unknown)
+       fix: Declare the value in values or the need in needs, or fix the name.
+       docs: https://docs.altasystem.ai/reference/errors#chart-ref-unknown
+     warning: source: The source still holds placeholders (zeros). [chart.source-placeholder]
+       fix: Replace them with the commit git prints and the digest alta package prints.
+       docs: https://docs.altasystem.ai/reference/errors#chart-source-placeholder
+1 checked, 1 error, 1 warning
 ```
 
-### Un type de vérification qui n'existe pas {#check-type}
+### Un chart requis sans intervalle de versions {#chart-range}
 
-Règle <ErrorRef id="check.type" />. Sans un type connu, l'étape ne pourrait jamais être prouvée.
+Règle <ErrorRef id="chart.range" />. Un intervalle de versions semver, pour qu'une installation en choisisse une qui va.
 
 <BeforeAfter>
 <template #before>
 
-```json [quests.json]
-"check": { "type": "process", "name": "codex" }
+```json [chart.json]
+"version": "latest"
 ```
 
 </template>
 <template #after>
 
-```json [quests.json]
-"check": { "type": "bin", "name": "codex" }
+```json [chart.json]
+"version": ">=0.1.0 <1.0.0"
 ```
 
 </template>
 </BeforeAfter>
 
 ```text [Sortie]
-FAIL my-pack/quests.json (quests)
-     error: quests[0].steps[2].check.type: The check names a type the game does not know, so the step could never be proven. [check.type]
-       in: quest core.my-pack.welcome, step name
-       detail: unknown check type process
-       hint: the check types: https://docs.altasystem.ai/reference/standards/checks
-       fix: Use a check type of the closed list, e.g. "check": { "type": "bin", "name": "codex" }.
-       docs: https://docs.altasystem.ai/reference/errors#check-type
-1 checked, 1 error, 0 warnings
+FAIL my-agent (chart)
+     runs on: openclaw, hermes (without agents[0].permissions.tools.allow[0], agents[0].permissions.tools.allow[1])
+     error: requires.charts[0].version: A version range is not in the grammar. [chart.range]
+       detail: requires.charts[0].version: latest: a range such as ">=0.1.0" or "^1.2.0" (chart.range)
+       fix: Write ">=0.1.0 <1.0.0", "^1.2.0" or "~1.2.0" (no ||, * or x).
+       docs: https://docs.altasystem.ai/reference/errors#chart-range
+     warning: source: The source still holds placeholders (zeros). [chart.source-placeholder]
+       fix: Replace them with the commit git prints and the digest alta package prints.
+       docs: https://docs.altasystem.ai/reference/errors#chart-source-placeholder
+1 checked, 1 error, 1 warning
 ```
 
-### Une vérification sans ce qu'elle vérifie {#check-bin}
+### Une preuve avec un type de vérification inconnu {#chart-proof-check}
 
-Règle <ErrorRef id="check.bin" />. Chaque type de vérification a ses champs ; l'indice donne un exemple.
+Règle <ErrorRef id="chart.proof-check" />. Sans un type de vérification connu, le chart ne pourrait jamais être prouvé prêt.
 
 <BeforeAfter>
 <template #before>
 
-```json [quests.json]
-"check": { "type": "bin" }
+```json [chart.json]
+{ "type": "process", "name": "helper" }
 ```
 
 </template>
 <template #after>
 
-```json [quests.json]
-"check": { "type": "bin", "name": "codex" }
+```json [chart.json]
+{ "type": "agent", "id": "helper" }
 ```
 
 </template>
 </BeforeAfter>
 
 ```text [Sortie]
-FAIL my-pack/quests.json (quests)
-     error: quests[0].steps[2].check: A bin check must name a program. [check.bin]
-       in: quest core.my-pack.welcome, step name
-       detail: bin check needs a program name
-       hint: e.g. "check": {"type": "bin", "name": "codex"}
-       fix: Write "check": { "type": "bin", "name": "codex" }.
-       docs: https://docs.altasystem.ai/reference/errors#check-bin
-1 checked, 1 error, 0 warnings
+FAIL my-agent (chart)
+     runs on: openclaw, hermes (without agents[0].permissions.tools.allow[0], agents[0].permissions.tools.allow[1])
+     error: proofs.ready[0]: A proof is not a check of the closed list, or a check that reads the game instead of the machine. [chart.proof-check]
+       detail: proofs.ready[0]: unknown check type process (chart.proof-check)
+       fix: Use a read-only check type, e.g. { "type": "bin", "name": "ffmpeg" }; several that must all hold go in all { of }.
+       docs: https://docs.altasystem.ai/reference/errors#chart-proof-check
+     warning: source: The source still holds placeholders (zeros). [chart.source-placeholder]
+       fix: Replace them with the commit git prints and the digest alta package prints.
+       docs: https://docs.altasystem.ai/reference/errors#chart-source-placeholder
+1 checked, 1 error, 1 warning
 ```
 
-### Un exécuteur sur un système où il ne tourne pas {#step-run-os}
+### Une preuve de vie sans sa période {#chart-alive-every}
 
-Règle <ErrorRef id="step.run-os" />. Limite l'étape aux systèmes où son exécuteur tourne.
+Règle <ErrorRef id="chart.alive-every" />. La fréquence à laquelle la machine le vérifie : un nombre et une unité, au moins une minute.
 
 <BeforeAfter>
 <template #before>
 
-```json [quests.json]
-"run": {
-  "macos": {
-    "do": "mac.open-pane",
-    "args": { "pane": "microphone" }
-  },
-  "linux": {
-    "do": "mac.open-pane",
-    "args": { "pane": "microphone" }
-  }
-}
+```json [chart.json]
+"every": "soon"
 ```
 
 </template>
 <template #after>
 
-```json [quests.json]
-"os": ["macos"],
-"run": {
-  "do": "mac.open-pane",
-  "args": { "pane": "microphone" }
-}
+```json [chart.json]
+"every": "1h"
 ```
 
 </template>
 </BeforeAfter>
 
 ```text [Sortie]
-FAIL my-pack/quests.json (quests)
-     error: quests[0].steps[2].run.linux: The executor does not run on one of the systems of the step. [step.run-os]
-       in: quest core.my-pack.welcome, step name
-       detail: executor mac.open-pane does not run on linux
-       fix: Restrict the step with os, or use an executor that runs there.
-       docs: https://docs.altasystem.ai/reference/errors#step-run-os
-1 checked, 1 error, 0 warnings
+FAIL my-agent (chart)
+     runs on: openclaw, hermes (without agents[0].permissions.tools.allow[0], agents[0].permissions.tools.allow[1])
+     error: proofs.alive[0].every: An alive period under 5 minutes, a bad duration, or a bad grace. [chart.alive-every]
+       detail: proofs.alive[0].every: a duration of 5m or more (default 15m) (chart.alive-every)
+       fix: Write "every": "15m" (5m at least) and a grace from 1 to 20.
+       docs: https://docs.altasystem.ai/reference/errors#chart-alive-every
+     warning: source: The source still holds placeholders (zeros). [chart.source-placeholder]
+       fix: Replace them with the commit git prints and the digest alta package prints.
+       docs: https://docs.altasystem.ai/reference/errors#chart-source-placeholder
+1 checked, 1 error, 1 warning
 ```
 
 Toujours bloqué ? Chaque règle est sur la [page des erreurs](/fr/reference/errors), et chaque recette dans [Recettes](/fr/recipes/).

@@ -13,7 +13,7 @@ A universe dresses the same game in its own words, colours, art and texts: a que
 |---|---|
 | **Standard** | `alta.universe/0.1` (its art: `alta.art/0.1`) |
 | **File** | a folder: `universe.json`, `vocabulary.json`, `palette.json`, `art.json`, `copy/en.json`, `copy/fr.json`, `onboarding.json`, `cinematics.json` |
-| **Create it** | `alta new universe my-world` |
+| **Create it** | `alta world new universe my-world` |
 | **Check it** | `alta lint my-world` |
 | **JSON Schema** | [alta.universe.schema.json](https://github.com/altasystem-ai/alta/blob/main/docs/standards/schemas/alta.universe.schema.json) |
 
@@ -28,7 +28,7 @@ A universe needs every part to be played: a word for each thing of the map, ever
 (drawn from the example)
 ```
 
-The whole folder, every file filled in, is in [examples/universe](https://github.com/altasystem-ai/alta/tree/main/examples/universe); `alta new universe` writes one you can change.
+The whole folder, every file filled in, is in [examples/universe](https://github.com/altasystem-ai/alta/tree/main/examples/universe); `alta world new universe` writes one you can change.
 
 ## Fields
 

@@ -6,7 +6,7 @@ description: Install the alta command from the repository, in one minute.
 
 # Install the CLI
 
-`alta` creates, checks and previews your packs. It is not on npm yet: you install it from the Alta OS repository, which also holds the game that `alta dev` serves.
+`alta` creates, checks and previews your packs. It is not on npm yet: you install it from the Alta OS repository, which also holds the game that `alta world dev` serves.
 
 <Prereqs time="1 minute">
 

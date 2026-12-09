@@ -1,3 +1,3 @@
-alta.quests.schema.json
+alta.chart.schema.json
 true
-[ 'quests: must be array' ]
+[ 'parts: must be array' ]

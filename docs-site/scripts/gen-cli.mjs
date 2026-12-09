@@ -1,12 +1,14 @@
 #!/usr/bin/env node
 // The CLI reference (DOCS-V2 §4.6): reference/cli/index.md and one page per command, from `alta help --json` (the same
-// structure prints `alta help`). Each example is replayed with the real `alta`, in order, in a temporary folder, and
+// structure prints `alta help`). The protocol's commands are in the global space; an app's command group (`alta world
+// …`, `space: "world"`) and the options it adds to `alta lint` are in its own space (docs-world/reference/cli/). Each example is replayed with the real `alta`, in order, in a temporary folder, and
 // the page prints its real output (paths of that folder written relative). English text, French frame.
 import { mkdtempSync, realpathSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { front, writeOrCheck } from "./lib.mjs";
+import { front, writeOrCheck, WORLD_SITE } from "./lib.mjs";
+import { DOCS_URL } from "./sites.mjs";
 import { alta } from "./gen-quickstart.mjs";
 
 const T = {
@@ -15,40 +17,53 @@ const T = {
     exit: "Exit codes", see: "See also", name: "Name", type: "Type", def: "Default", desc: "Description", req: "required", opt: "optional", out: "Output",
     install: "[Install it](/start/install), then run `alta help`. Every command below prints `alta help` with `--json` too, for an agent or a script.",
     cmd: "Command", what: "What it does", reserved: "Reserved for a later version (they exit with code 3):", standards: "Standards it reads", kind: "Kind", current: "Current", all: "Accepted",
-    noOut: "Starts the game server and prints the address to open; stop it with Ctrl+C. The [quickstart](/quickstart) shows it.",
+    noOut: "Starts a server and prints the address to open; stop it with Ctrl+C. The [quickstart](/quickstart) shows it.",
     noServer: "Talks to the machine's server (WORLD_TOKEN set): it prints the plan, then each change and the proofs.",
     noServerRead: "Reads the machine's state document from its server (GET /api/system), with the time it was computed; it changes nothing.",
     noNet: "Reaches the repository's address (the only commands that use the network): it prints what it fetched and checked.",
     sdk: f => `The same from TypeScript, with <code>${f}</code> from <code>@altasystem/sdk</code>; run it with <code>node example.mjs</code>.`,
     codes: { 0: "ok", 1: "problems found", 2: "bad usage", 3: "not in this version" }, mcp: "The author MCP server: [MCP setup](/reference/mcp/setup).", note: "",
+    group: g => `An app's commands: [\`alta ${g}\`](/${g}/reference/cli/), in its own docs.`,
+    worldLead: "The commands of `alta` that author and preview Alta World content: `alta world new`, `alta world dev` and `alta world template`. The other commands, and `alta lint` itself, are in the [CLI reference](" + DOCS_URL + "/reference/cli/).",
+    lintOpts: "Options World adds to `alta lint`", lintLead: "`alta lint` checks Alta World's files too (it dispatches by `schema`), with these options:",
   },
   fr: {
     lead: "Chaque commande de `alta`, telle que `alta help --json` la décrit.", usage: "Usage", args: "Arguments", options: "Options", examples: "Exemples",
     exit: "Codes de sortie", see: "Voir aussi", name: "Nom", type: "Type", def: "Défaut", desc: "Description", req: "requis", opt: "facultatif", out: "Sortie",
     install: "[Installe-la](/fr/start/install), puis lance `alta help`. Chaque commande ci-dessous affiche aussi `alta help` avec `--json`, pour un agent ou un script.",
     cmd: "Commande", what: "Ce qu'elle fait", reserved: "Réservées pour une version suivante (elles sortent avec le code 3) :", standards: "Standards lus", kind: "Sorte", current: "Actuel", all: "Acceptés",
-    noOut: "Démarre le serveur du jeu et affiche l'adresse à ouvrir ; arrête-le avec Ctrl+C. Le [démarrage rapide](/fr/quickstart) le montre.",
+    noOut: "Démarre un serveur et affiche l'adresse à ouvrir ; arrête-le avec Ctrl+C. Le [démarrage rapide](/fr/quickstart) le montre.",
     noServer: "Parle au serveur de la machine (WORLD_TOKEN défini) : affiche le plan, puis chaque changement et les preuves.",
     noServerRead: "Lit le document d'état de la machine sur son serveur (GET /api/system), avec l'heure où il a été calculé ; ne change rien.",
     noNet: "Contacte l'adresse du dépôt (les seules commandes qui utilisent le réseau) : affiche ce qu'elle a récupéré et vérifié.",
     sdk: f => `La même chose en TypeScript, avec <code>${f}</code> de <code>@altasystem/sdk</code> ; lance-le avec <code>node example.mjs</code>.`,
     codes: { 0: "ok", 1: "problèmes trouvés", 2: "mauvais usage", 3: "pas dans cette version" }, mcp: "Le serveur MCP auteur : [installation du MCP](/fr/reference/mcp/setup).",
     note: "Les descriptions et les sorties sont en anglais, comme la CLI.",
+    group: g => `Les commandes d'une app : [\`alta ${g}\`](/${g}/fr/reference/cli/), dans sa propre doc.`,
+    worldLead: "Les commandes de `alta` qui écrivent et prévisualisent du contenu d'Alta World : `alta world new`, `alta world dev` et `alta world template`. Les autres commandes, et `alta lint` lui-même, sont dans la [référence de la CLI](" + DOCS_URL + "/fr/reference/cli/).",
+    lintOpts: "Options qu'ajoute World à `alta lint`", lintLead: "`alta lint` vérifie aussi les fichiers d'Alta World (il choisit par `schema`), avec ces options :",
   },
 };
 
-const SEE = { new: ["/quickstart", "/reference/cli/lint"], lint: ["/reference/errors", "/recipes/ci-github-actions", "/reference/cli/dev"], chart: ["/reference/cli/lint", "/reference/cli/template"], template: ["/reference/cli/install", "/reference/cli/lint"], install: ["/reference/cli/template", "/reference/cli/status"], upgrade: ["/reference/cli/install", "/reference/cli/status"], uninstall: ["/reference/cli/install", "/reference/cli/status"], status: ["/reference/cli/install"], repo: ["/marketplace/add-a-repository", "/marketplace/run-a-repository", "/reference/cli/search", "/reference/cli/pull"],
+const SEE = { "world new": ["/quickstart", `${DOCS_URL}/reference/cli/lint`], "world dev": ["/quickstart", `${DOCS_URL}/reference/cli/lint`], "world template": [`${DOCS_URL}/reference/cli/template`, "/concepts/from-chart-to-quests"],
+  lint: ["/reference/errors", "/recipes/ci-github-actions"], chart: ["/reference/cli/lint", "/reference/cli/template"], template: ["/reference/cli/install", "/reference/cli/lint"], install: ["/reference/cli/template", "/reference/cli/status"], upgrade: ["/reference/cli/install", "/reference/cli/status"], uninstall: ["/reference/cli/install", "/reference/cli/status"], status: ["/reference/cli/install"], repo: ["/marketplace/add-a-repository", "/marketplace/run-a-repository", "/reference/cli/search", "/reference/cli/pull"],
   search: ["/marketplace/find-and-install", "/reference/cli/pull", "/reference/cli/repo"], pull: ["/marketplace/find-and-install", "/reference/cli/install", "/reference/cli/search"], package: ["/marketplace/publish", "/recipes/chart-digest"],
-  dev: ["/quickstart", "/reference/cli/lint"], publish: ["/marketplace/publish", "/marketplace/review", "/recipes/pin-commit"], schemas: ["/recipes/editor-schemas"], runtime: ["/runtimes/", "/runtimes/write-an-adapter", "/runtimes/reference"] };
-const SEE_TEXT = { "/quickstart": ["Quickstart", "Démarrage rapide"], "/reference/cli/lint": ["alta lint", "alta lint"], "/reference/cli/new": ["alta new", "alta new"], "/reference/cli/template": ["alta template", "alta template"], "/reference/cli/install": ["alta install", "alta install"], "/reference/cli/status": ["alta status", "alta status"], "/reference/cli/search": ["alta search", "alta search"], "/reference/cli/pull": ["alta pull", "alta pull"], "/reference/cli/repo": ["alta repo", "alta repo"],"/reference/cli/dev": ["alta dev", "alta dev"], "/reference/errors": ["Errors", "Erreurs"],
+  publish: ["/marketplace/publish", "/marketplace/review", "/recipes/pin-commit"], schemas: ["/recipes/editor-schemas"], runtime: ["/runtimes/", "/runtimes/write-an-adapter", "/runtimes/reference"] };
+const SEE_TEXT = { "/quickstart": ["Quickstart", "Démarrage rapide"], "/reference/cli/lint": ["alta lint", "alta lint"], [`${DOCS_URL}/reference/cli/lint`]: ["alta lint", "alta lint"], [`${DOCS_URL}/reference/cli/template`]: ["alta template", "alta template"], "/concepts/from-chart-to-quests": ["How the game renders a chart", "Comment le jeu montre un chart"], "/reference/cli/template": ["alta template", "alta template"], "/reference/cli/install": ["alta install", "alta install"], "/reference/cli/status": ["alta status", "alta status"], "/reference/cli/search": ["alta search", "alta search"], "/reference/cli/pull": ["alta pull", "alta pull"], "/reference/cli/repo": ["alta repo", "alta repo"], "/reference/errors": ["Errors", "Erreurs"],
   "/recipes/ci-github-actions": ["Check a repository in GitHub Actions", "Vérifier un dépôt dans GitHub Actions"], "/marketplace/publish": ["Publish a chart", "Publier un chart"], "/marketplace/review": ["How charts are reviewed", "Comment les charts sont relus"], "/marketplace/find-and-install": ["Find and install a chart", "Trouver et installer un chart"], "/marketplace/add-a-repository": ["Add a repository", "Ajouter un dépôt"], "/marketplace/run-a-repository": ["Run a charts repository", "Tenir un dépôt de charts"],
   "/recipes/chart-digest": ["Compute a chart's digest", "Calculer l'empreinte d'un chart"], "/recipes/pin-commit": ["Pin a commit and fill source", "Épingler un commit et remplir source"],
   "/recipes/editor-schemas": ["Autocomplete in your editor", "Autocomplétion dans ton éditeur"],
   "/runtimes/": ["Runtimes", "Runtimes"], "/runtimes/write-an-adapter": ["Write your adapter", "Écrire ton adaptateur"], "/runtimes/reference": ["The alta.runtime/0.1 reference", "La référence alta.runtime/0.1"] };
 
 const cell = s => String(s).replace(/\|/g, "\\|").replace(/\n/g, " ").replace(/(?<!`)<[^>\s]+>(?!`)/g, m => `\`${m}\``);
-/** The commands whose page is in the CLI reference (the author MCP has its own section). */
+/** A command's page name: `world new` -> `world-new`. */
+const slug = c => c.verb.replace(/ /g, "-");
+/** The commands whose page is in the CLI reference of the global space (the author MCP has its own section). */
 const own = (help, c) => c.docs === `${help.docs}/reference/cli/${c.verb}`;
+/** The commands of an app's group, whose page is in that app's space. */
+const ofSpace = (help, c, space) => c.space === space && c.docs === `${help.docs}/${space}/reference/cli/${slug(c)}`;
+/** A spec as a space shows it: the global space leaves out the options an app adds. */
+const inSpace = (c, space) => ({ ...c, options: c.options.filter(o => (o.space ?? "protocol") === space || (c.space ?? "protocol") === space) });
 
 /** Replays every example of the commands, in order, in one temporary folder; returns their outputs by command line. */
 export function replay(help) {
@@ -59,8 +74,8 @@ export function replay(help) {
   process.env.WORLD_HOME = dir;
   try {
     const outs = {};
-    for (const c of help.commands.filter(c => own(help, c))) for (const e of c.examples) {
-      if (e.server || e.network || e.command === `alta dev ${e.command.split(" ")[2]}`) continue; // a server or a repository: not replayed
+    for (const c of help.commands.filter(c => own(help, c) || ofSpace(help, c, "world"))) for (const e of c.examples) {
+      if (e.server || e.network || /^alta world dev \S+$/.test(e.command)) continue; // a server or a repository: not replayed
       const r = alta(e.command.split(" ").slice(1), dir);
       outs[e.command] = { code: r.code, out: r.out.split(real + "/").join("").split(dir + "/").join("").replace(/\/(private\/)?(var\/folders|tmp)\/[^\s]+/g, "<temporary folder>").replace(/\n+$/, "") };
     }
@@ -72,7 +87,7 @@ export function replay(help) {
 }
 
 /** The SDK function that does what a command does, with its runnable example (examples/sdk) and its real output. */
-const SDK = { new: "scaffold", lint: "validate", package: "pack", schemas: "schemas" };
+const SDK = { chart: "scaffold", lint: "validate", package: "pack", schemas: "schemas", "world new": "world/scaffold" };
 
 /** One command, as a reference page in two columns: what it takes on the left (usage, arguments, options, exit codes),
  *  a sticky dark panel on the right with its examples in tabs: CLI, JSON (the --json examples), TypeScript SDK. */
@@ -97,15 +112,15 @@ function commandPage(help, c, outs, lang) {
     return lines;
   };
   const json = c.examples.filter(e => / --json\b/.test(e.command)), cli = c.examples.filter(e => !json.includes(e));
-  const sdk = SDK[c.verb];
+  const sdk = SDK[c.verb], sdkName = sdk?.replace(/^world\//, "");
   out.push("<ToolTabs>", "<template #cli>\n", ...cli.flatMap(example), "</template>");
   if (json.length) out.push("<template #json>\n", ...json.flatMap(example), "</template>");
-  if (sdk) out.push("<template #sdk>\n", `<p class="alta-api-caption">${t.sdk(sdk)}</p>\n`, `<!-- example: examples/sdk/${sdk}.mjs -->`, "```js [example.mjs]", "(drawn from the example)", "```\n",
+  if (sdk) out.push("<template #sdk>\n", `<p class="alta-api-caption">${t.sdk(sdkName).replace("@altasystem/sdk<", sdk.startsWith("world/") ? "@altasystem/sdk/world<" : "@altasystem/sdk<")}</p>\n`, `<!-- example: examples/sdk/${sdk}.mjs -->`, "```js [example.mjs]", "(drawn from the example)", "```\n",
     `<!-- example: docs-site/.generated/sdk/${sdk}.txt -->`, `\`\`\`text [${t.out}]`, "(drawn from the run)", "```\n", "</template>");
   out.push("</ToolTabs>\n", "</div>", "</div>\n");
   const see = SEE[c.verb] ?? [];
-  const links = see.map(l => `- [${SEE_TEXT[l][lang === "fr" ? 1 : 0]}](${p}${l})`);
-  if (sdk) links.push(`- [\`${sdk}\` (SDK)](${p}/reference/sdk/${sdk})`);
+  const links = see.map(l => `- [${SEE_TEXT[l][lang === "fr" ? 1 : 0]}](${l.startsWith(DOCS_URL) ? `${DOCS_URL}${p}${l.slice(DOCS_URL.length)}` : `${p}${l}`})`);
+  if (sdk) links.push(`- [\`${sdkName}\` (SDK)](${p}/reference/sdk/${sdkName})`);
   if (links.length) out.push(`## ${t.see}\n`, ...links, "");
   return out.join("\n");
 }
@@ -115,10 +130,25 @@ function indexPage(help, lang) {
   const out = [front({ title: "CLI", type: "index" }), `# ${lang === "fr" ? "La commande" : "The"} \`alta\`${lang === "fr" ? "" : " command"}\n`, `${t.install}\n`];
   if (t.note) out.push(`<p class="alta-lang-note">${t.note}</p>\n`);
   out.push(`| ${t.cmd} | ${t.what} |`, "|---|---|");
-  for (const c of help.commands) out.push(own(help, c) ? `| [\`alta ${c.verb}\`](${p}/reference/cli/${c.verb}) | ${cell(c.summary)} |` : `| \`alta ${c.verb}\` | ${t.mcp} |`);
+  for (const c of help.commands.filter(c => !c.space || c.space === "protocol")) out.push(own(help, c) ? `| [\`alta ${c.verb}\`](${p}/reference/cli/${c.verb}) | ${cell(c.summary)} |` : `| \`alta ${c.verb}\` | ${t.mcp} |`);
+  for (const g of [...new Set(help.commands.filter(c => c.space && c.space !== "protocol").map(c => c.verb.split(" ")[0]))]) out.push(`| \`alta ${g} …\` | ${t.group(g)} |`);
   out.push("", `**${t.exit}:** ${help.exitCodes.map(x => `\`${x.code}\` ${t.codes[x.code] ?? x.meaning}`).join(" · ")}\n`.replace(":**", lang === "fr" ? " :**" : ":**"));
   if (help.reserved.length) out.push(`${t.reserved} ${help.reserved.map(r => `\`alta ${r}\``).join(", ")}.\n`);
-  out.push(`## ${t.standards} {#standards}\n`, `| ${t.kind} | ${t.current} | ${t.all} |`, "|---|---|---|", ...help.standards.map(s => `| ${s.kind} | \`${s.current}\` | ${s.schemas.map(x => `\`${x}\``).join(", ")} |`), "");
+  out.push(`## ${t.standards} {#standards}\n`, `| ${t.kind} | ${t.current} | ${t.all} |`, "|---|---|---|", ...help.standards.filter(s => !s.space).map(s => `| ${s.kind} | \`${s.current}\` | ${s.schemas.map(x => `\`${x}\``).join(", ")} |`), "");
+  return out.join("\n");
+}
+
+/** The index of an app's commands, in its space: the commands, the options it adds to `alta lint`, the standards it reads. */
+function spaceIndex(help, space, lang) {
+  const t = T[lang], p = lang === "fr" ? "/fr" : "";
+  const out = [front({ title: "CLI", type: "index" }), `# ${lang === "fr" ? "Les commandes" : "The commands"} \`alta ${space}\`\n`, `${t.worldLead}\n`];
+  if (t.note) out.push(`<p class="alta-lang-note">${t.note}</p>\n`);
+  out.push(`| ${t.cmd} | ${t.what} |`, "|---|---|", ...help.commands.filter(c => ofSpace(help, c, space)).map(c => `| [\`alta ${c.verb}\`](${p}/reference/cli/${slug(c)}) | ${cell(c.summary)} |`), "");
+  const lint = help.commands.find(c => c.verb === "lint");
+  const opts = lint.options.filter(o => o.space === space);
+  if (opts.length) out.push(`## ${t.lintOpts} {#lint}\n`, `${t.lintLead}\n`, '<div class="alta-params">\n', `| ${t.name} | ${t.type} | ${t.def} | ${t.desc} |`, "|---|---|---|---|",
+    ...opts.map(o => `| \`--${o.name}\` | *${o.type}* | ${o.default !== undefined ? `*${t.def}: ${cell(o.default)}*` : ""} | ${cell(o.description)} |`), "", "</div>\n");
+  out.push(`## ${t.standards} {#standards}\n`, `| ${t.kind} | ${t.current} | ${t.all} |`, "|---|---|---|", ...help.standards.filter(s => s.space === space).map(s => `| ${s.kind} | \`${s.current}\` | ${s.schemas.map(x => `\`${x}\``).join(", ")} |`), "");
   return out.join("\n");
 }
 
@@ -127,13 +157,19 @@ export function generate() {
   if (r.code) throw new Error(r.out);
   const help = JSON.parse(r.out);
   const outs = replay(help);
-  const files = {};
+  const files = {}, world = {};
   for (const lang of ["en", "fr"]) {
     const at = lang === "fr" ? "fr/" : "";
     files[`${at}reference/cli/index.md`] = indexPage(help, lang);
-    for (const c of help.commands.filter(c => own(help, c))) files[`${at}reference/cli/${c.verb}.md`] = commandPage(help, c, outs, lang);
+    for (const c of help.commands.filter(c => own(help, c))) files[`${at}reference/cli/${c.verb}.md`] = commandPage(help, inSpace(c, "protocol"), outs, lang);
+    world[`${at}reference/cli/index.md`] = spaceIndex(help, "world", lang);
+    for (const c of help.commands.filter(c => ofSpace(help, c, "world"))) world[`${at}reference/cli/${slug(c)}.md`] = commandPage(help, inSpace(c, "world"), outs, lang);
   }
-  return files;
+  return { files, world };
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) writeOrCheck(generate(), process.argv.includes("--check"), "cli");
+if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+  const { files, world } = generate();
+  writeOrCheck(files, process.argv.includes("--check"), "cli");
+  writeOrCheck(world, process.argv.includes("--check"), "cli (World docs)", WORLD_SITE);
+}
