@@ -29,7 +29,7 @@ npx alta package my-chart
 publish). `template` prints what installing it would do, read only. `package` writes `my-chart.alta.tar` and prints
 its digests. `alta install` asks the machine's server for a plan and runs nothing without `--yes`.
 
-A few verbs belong to the Alta OS repository and say so outside it: `alta lint --repo`, `alta dev`, `alta mcp
+A few verbs belong to the Alta OS repository and say so outside it: `alta lint --repo`, `alta world dev`, `alta mcp
 --author`, and `alta schemas` without `--out`.
 
 ## Links

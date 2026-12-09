@@ -1,9 +1,9 @@
 // Checks one content file from a Node script and prints each problem with its rule and the page that explains it.
-// Usage: node validate-file.mjs my-pack/quests.json
+// Usage: node validate-file.mjs my-agent/chart.json
 import { readFileSync } from "node:fs";
 import { ruleInfo, ruleUrl, validate } from "@altasystem/sdk";
 
-const file = process.argv[2] ?? "my-pack/quests.json";
+const file = process.argv[2] ?? "my-agent/chart.json";
 const result = validate(JSON.parse(readFileSync(file, "utf8")));
 
 for (const p of result.problems) {
