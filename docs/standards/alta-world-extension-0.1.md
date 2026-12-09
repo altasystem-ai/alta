@@ -1,7 +1,9 @@
 # The Alta World extension of a chart, 0.1: `extensions["alta.world"]`
 
 Code: `core/world/extension.ts` (the fields, the validator, `worldOf`), `core/quests/from-chart.ts` (how the game renders
-a chart's install plan). Tests: `tests/chart-extensions.test.ts`, `tests/examples.test.ts`, `tests/sdk.test.ts`.
+a chart's install plan), `packages/sdk/src/world-extension-schema.ts` (its JSON Schema,
+`schemas/alta.world-extension.schema.json`, a schema of its own: alta.chart's schema names no app). Tests:
+`tests/chart-extensions.test.ts`, `tests/examples.test.ts`, `tests/sdk.test.ts`.
 
 Status: **alpha**. This format can still change before its 1.0; a change follows the versioning rules of the project and is announced in the changelog.
 

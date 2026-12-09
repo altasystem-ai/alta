@@ -10,7 +10,7 @@ type: "reference"
 Code: [`core/cinematics/cinematics.ts`](https://docs.altasystem.ai/reference/advanced/core-api/cinematics-cinematics). Tests: [`tests/contracts.test.ts`](https://github.com/altasystem-ai/alta/blob/main/tests/contracts.test.ts). Files: `universes/<id>/cinematics.json`,
 fallback [`content/cinematics.json`](https://github.com/altasystem-ai/alta/blob/main/content/cinematics.json) (both loaded by [`client/app/universes.ts`](https://github.com/altasystem-ai/alta/blob/main/client/app/universes.ts); absent files are fine). A chart carries the
 scene played once it is installed in its World extension (`extensions["alta.world"].scene`,
-[alta-world-extension-0.1](https://docs.altasystem.ai/reference/advanced/specs/alta-world-extension-0.1)).
+[alta-world-extension-0.1](alta-world-extension-0.1)).
 
 Status: **alpha**. This format can still change before its 1.0; a change follows the versioning rules of the project and is announced in the changelog.
 

@@ -1,0 +1,463 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "alta.world-extension.schema.json",
+  "title": "Alta World's extension of a chart (extensions[\"alta.world\"] of a chart.json, alta-world-extension 0.1)",
+  "$ref": "#/$defs/worldExtension",
+  "$defs": {
+    "text": {
+      "description": "A text in each language: `{ \"en\": \"…\", \"fr\": \"…\" }`. Write both languages.",
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "textRequired": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      },
+      "minProperties": 1,
+      "description": "A text in each language, at least one: `{ \"en\": \"…\", \"fr\": \"…\" }`."
+    },
+    "os": {
+      "enum": [
+        "macos",
+        "linux",
+        "windows"
+      ],
+      "description": "A system: `macos`, `linux` or `windows`."
+    },
+    "resources": {
+      "type": "object",
+      "properties": {
+        "cpu": {
+          "anyOf": [
+            {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 1024
+            },
+            {
+              "type": "string",
+              "pattern": "^\\d+(\\.\\d+)?m?$"
+            }
+          ],
+          "description": "Cores: `4`, `\"4\"`, or `\"500m\"` for half a core."
+        },
+        "memory": {
+          "anyOf": [
+            {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            {
+              "type": "string",
+              "pattern": "^\\d+(\\.\\d+)?(Ki|Mi|Gi|Ti|Pi|k|K|M|G|T|P)?$"
+            }
+          ],
+          "description": "Total memory, a quantity like Kubernetes: `\"16Gi\"`, `\"512Mi\"`, or decimal `\"16G\"`."
+        },
+        "disk": {
+          "anyOf": [
+            {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            {
+              "type": "string",
+              "pattern": "^\\d+(\\.\\d+)?(Ki|Mi|Gi|Ti|Pi|k|K|M|G|T|P)?$"
+            }
+          ],
+          "description": "Free space on the volume of the player's home, a quantity like `\"20Gi\"`."
+        },
+        "gpu": {
+          "const": true,
+          "description": "`true`: a GPU the models can use (Apple Silicon's unified memory counts)."
+        },
+        "arch": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "arm64",
+              "x64"
+            ]
+          },
+          "minItems": 1,
+          "description": "The processor families it runs on: `arm64`, `x64`."
+        }
+      },
+      "additionalProperties": false,
+      "minProperties": 1,
+      "description": "What it needs of the machine, written like Kubernetes resources, any subset: `cpu` (cores), `memory` and `disk` (quantities such as `\"16Gi\"`), `gpu`, `arch`. Where the machine has less, the player reads what is missing."
+    },
+    "support": {
+      "type": "object",
+      "properties": {
+        "platforms": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "os": {
+                "$ref": "#/$defs/os",
+                "description": "The system."
+              },
+              "arch": {
+                "type": "array",
+                "items": {
+                  "enum": [
+                    "arm64",
+                    "x64"
+                  ]
+                },
+                "minItems": 1,
+                "description": "The processors it runs on (`arm64`, `x64`). Absent: all of them."
+              },
+              "min": {
+                "type": "string",
+                "pattern": "^\\d+(\\.\\d+){0,3}$",
+                "description": "The oldest version of the system it needs, e.g. `14` or `13.5`.",
+                "examples": [
+                  "14"
+                ]
+              }
+            },
+            "required": [
+              "os"
+            ]
+          },
+          "minItems": 1,
+          "description": "The systems it runs on, at least one."
+        },
+        "hosted": {
+          "enum": [
+            "ok",
+            "limited",
+            "no"
+          ],
+          "description": "Whether it works in a hosted world: `ok` (needs `linux` in the platforms), `limited` (needs a note for linux) or `no`. Absent: `ok` when linux is listed and nothing is needed, else `no`."
+        },
+        "needs": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "gui",
+              "audio",
+              "gpu",
+              "keychain",
+              "sudo",
+              "terminal",
+              "local-device"
+            ]
+          },
+          "description": "What it needs from the machine: `gui`, `audio`, `gpu`, `keychain`, `sudo`, `terminal`, `local-device`. A hosted world never has `gui`, `audio`, `keychain` or `local-device`."
+        },
+        "notes": {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "#/$defs/os"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/text"
+          },
+          "description": "A short note for the player, per system (only for the systems it supports), e.g. what is limited there."
+        }
+      },
+      "required": [
+        "platforms"
+      ],
+      "description": "Where this content can be played: the systems, whether it works in a hosted world, and what it needs from the machine. Absent: everywhere."
+    },
+    "worldExtension": {
+      "type": "object",
+      "properties": {
+        "$comment": {
+          "type": "string",
+          "description": "A note for people; ignored and never shown."
+        },
+        "spawn": {
+          "type": "object",
+          "properties": {
+            "$comment": {
+              "type": "string",
+              "description": "A note for people; ignored and never shown."
+            },
+            "entity": {
+              "type": "object",
+              "properties": {
+                "$comment": {
+                  "type": "string",
+                  "description": "A note for people; ignored and never shown."
+                },
+                "id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "Its id: never a core entity (`core`, `agent:…`)."
+                },
+                "kind": {
+                  "enum": [
+                    "module",
+                    "proposed",
+                    "automation",
+                    "automation-orphan",
+                    "device",
+                    "account",
+                    "interface",
+                    "market",
+                    "peer"
+                  ],
+                  "description": "A neutral kind other than core and agent."
+                },
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "Its name on the machine."
+                },
+                "role": {
+                  "enum": [
+                    "daemon",
+                    "architect",
+                    "operator",
+                    "reviewer",
+                    "guardian"
+                  ],
+                  "description": "The agent it belongs to."
+                }
+              },
+              "required": [
+                "id",
+                "kind",
+                "name"
+              ],
+              "additionalProperties": false,
+              "description": "The entity."
+            }
+          },
+          "required": [
+            "entity"
+          ],
+          "additionalProperties": false,
+          "description": "The entity it adds to the map once installed."
+        },
+        "quests": {
+          "type": "object",
+          "description": "The quests it adds: an alta.quests/0.2 or 0.3 fragment, or a branch of alta.game."
+        },
+        "universe": {
+          "type": "object",
+          "description": "A universe pack (alta.universe/0.1)."
+        },
+        "scene": {
+          "type": "object",
+          "description": "The cutscene played once it is installed (alta.cinematics/0.1)."
+        },
+        "requires": {
+          "type": "object",
+          "properties": {
+            "$comment": {
+              "type": "string",
+              "description": "A note for people; ignored and never shown."
+            },
+            "skills": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "minItems": 1,
+              "description": "Quest skills."
+            }
+          },
+          "required": [
+            "skills"
+          ],
+          "additionalProperties": false,
+          "description": "What the player must have earned in the game first."
+        },
+        "words": {
+          "type": "object",
+          "propertyNames": {
+            "pattern": "^(consent|ready-[1-9][0-9]*|(requires|need|value|signin|part)-[a-z0-9][a-z0-9-]*)$"
+          },
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "$comment": {
+                "type": "string",
+                "description": "A note for people; ignored and never shown."
+              },
+              "title": {
+                "type": "object",
+                "properties": {
+                  "en": {
+                    "type": "string",
+                    "description": "The English text."
+                  },
+                  "fr": {
+                    "type": "string",
+                    "description": "The French text."
+                  }
+                },
+                "required": [
+                  "en"
+                ],
+                "description": "Its title."
+              },
+              "hint": {
+                "type": "object",
+                "properties": {
+                  "en": {
+                    "type": "string",
+                    "description": "The English text."
+                  },
+                  "fr": {
+                    "type": "string",
+                    "description": "The French text."
+                  }
+                },
+                "required": [
+                  "en"
+                ],
+                "description": "Its hint (never the consent's)."
+              },
+              "ask": {
+                "type": "object",
+                "properties": {
+                  "en": {
+                    "type": "string",
+                    "description": "The English text."
+                  },
+                  "fr": {
+                    "type": "string",
+                    "description": "The French text."
+                  }
+                },
+                "required": [
+                  "en"
+                ],
+                "description": "Its question."
+              },
+              "choices": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "$comment": {
+                      "type": "string",
+                      "description": "A note for people; ignored and never shown."
+                    },
+                    "id": {
+                      "type": "string",
+                      "description": "The id of the choice or the input."
+                    },
+                    "label": {
+                      "type": "object",
+                      "properties": {
+                        "en": {
+                          "type": "string",
+                          "description": "The English text."
+                        },
+                        "fr": {
+                          "type": "string",
+                          "description": "The French text."
+                        }
+                      },
+                      "required": [
+                        "en"
+                      ],
+                      "description": "Its label."
+                    },
+                    "hint": {
+                      "type": "object",
+                      "properties": {
+                        "en": {
+                          "type": "string",
+                          "description": "The English text."
+                        },
+                        "fr": {
+                          "type": "string",
+                          "description": "The French text."
+                        }
+                      },
+                      "required": [
+                        "en"
+                      ],
+                      "description": "Its hint."
+                    }
+                  },
+                  "required": [
+                    "id"
+                  ],
+                  "additionalProperties": false
+                },
+                "description": "The words of its choices, by id."
+              },
+              "inputs": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "$comment": {
+                      "type": "string",
+                      "description": "A note for people; ignored and never shown."
+                    },
+                    "id": {
+                      "type": "string",
+                      "description": "The id of the choice or the input."
+                    },
+                    "label": {
+                      "type": "object",
+                      "properties": {
+                        "en": {
+                          "type": "string",
+                          "description": "The English text."
+                        },
+                        "fr": {
+                          "type": "string",
+                          "description": "The French text."
+                        }
+                      },
+                      "required": [
+                        "en"
+                      ],
+                      "description": "Its label."
+                    },
+                    "hint": {
+                      "type": "object",
+                      "properties": {
+                        "en": {
+                          "type": "string",
+                          "description": "The English text."
+                        },
+                        "fr": {
+                          "type": "string",
+                          "description": "The French text."
+                        }
+                      },
+                      "required": [
+                        "en"
+                      ],
+                      "description": "Its hint."
+                    }
+                  },
+                  "required": [
+                    "id"
+                  ],
+                  "additionalProperties": false
+                },
+                "description": "The words of its inputs, by id."
+              }
+            },
+            "additionalProperties": false
+          },
+          "description": "The game's words for the generated steps of its install plan, by step id (consent, need-<id>, value-<id>, signin-<id>, part-<id>, ready-<n>)."
+        }
+      },
+      "additionalProperties": false,
+      "description": "Alta World's extension of a chart (docs/standards/alta-world-extension-0.1.md): data the game reads, never run."
+    }
+  }
+}

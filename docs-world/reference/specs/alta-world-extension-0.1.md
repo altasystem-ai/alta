@@ -7,12 +7,14 @@ type: "reference"
 
 <p class="generated-note">Generated from <a href="https://github.com/altasystem-ai/alta/blob/main/docs/standards/alta-world-extension-0.1.md"><code>docs/standards/alta-world-extension-0.1.md</code></a> · <code>npm run docs:gen</code></p>
 
-Code: [`core/world/extension.ts`](/reference/advanced/core-api/world-extension) (the fields, the validator, `worldOf`), [`core/quests/from-chart.ts`](/reference/advanced/core-api/quests-from-chart) (how the game renders
-a chart's install plan). Tests: [`tests/chart-extensions.test.ts`](https://github.com/altasystem-ai/alta/blob/main/tests/chart-extensions.test.ts), [`tests/examples.test.ts`](https://github.com/altasystem-ai/alta/blob/main/tests/examples.test.ts), [`tests/sdk.test.ts`](https://github.com/altasystem-ai/alta/blob/main/tests/sdk.test.ts).
+Code: [`core/world/extension.ts`](https://docs.altasystem.ai/reference/advanced/core-api/world-extension) (the fields, the validator, `worldOf`), [`core/quests/from-chart.ts`](https://docs.altasystem.ai/reference/advanced/core-api/quests-from-chart) (how the game renders
+a chart's install plan), `packages/sdk/src/world-extension-schema.ts` (its JSON Schema,
+`schemas/alta.world-extension.schema.json`, a schema of its own: alta.chart's schema names no app). Tests:
+[`tests/chart-extensions.test.ts`](https://github.com/altasystem-ai/alta/blob/main/tests/chart-extensions.test.ts), [`tests/examples.test.ts`](https://github.com/altasystem-ai/alta/blob/main/tests/examples.test.ts), [`tests/sdk.test.ts`](https://github.com/altasystem-ai/alta/blob/main/tests/sdk.test.ts).
 
 Status: **alpha**. This format can still change before its 1.0; a change follows the versioning rules of the project and is announced in the changelog.
 
-A chart ([alta-chart-0.1](alta-chart-0.1)) knows nothing of the game. What Alta World shows of a chart, beyond its
+A chart ([alta-chart-0.1](https://docs.altasystem.ai/reference/advanced/specs/alta-chart-0.1)) knows nothing of the game. What Alta World shows of a chart, beyond its
 install plan, is an **extension**: data under `extensions["alta.world"]`, its files under `extensions/alta.world/`
 (alta-chart §3a). The protocol checks only the envelope; this page says what is inside, and the game checks it with its
 own standards. An app that does not read `alta.world` ignores it, says so, and installs the chart the same way.
@@ -36,10 +38,10 @@ extensions["alta.world"]: {
 
 | Field | What it is | Checked by |
 |---|---|---|
-| `spawn` | the entity the chart adds to the map once installed: an id that does not hide a core entity, a kind of `ENTITY_KINDS` other than `core` and `agent`, an optional role of `AGENT_ROLES` (both lists are the protocol's: [`core/platform/entities.ts`](/reference/advanced/core-api/platform-entities)) | `world.spawn` |
-| `quests` | quests it adds: a fragment ([alta-game-0.3](/world/reference/specs/alta-game-0.3)), merged into the game when the caller gives it, or a branch, checked as a game of one branch. Each quest uid carries the chart's id (`<chart>.<quest>` or `<branch>.<chart>.<quest>`) and is not already in the game | `world.quests`, `world.quest-uid` |
-| `universe` | a universe pack ([alta-universe-0.1](/world/reference/specs/alta-universe-0.1)), with its purity rules. Without the game, the quests its guide names are taken as they are | `world.universe` |
-| `scene` | the cutscene played once the chart is installed ([alta-cinematics-0.1](/world/reference/specs/alta-cinematics-0.1)) | `world.scene` |
+| `spawn` | the entity the chart adds to the map once installed: an id that does not hide a core entity, a kind of `ENTITY_KINDS` other than `core` and `agent`, an optional role of `AGENT_ROLES` (both lists are the protocol's: [`core/platform/entities.ts`](https://docs.altasystem.ai/reference/advanced/core-api/platform-entities)) | `world.spawn` |
+| `quests` | quests it adds: a fragment ([alta-game-0.3](alta-game-0.3)), merged into the game when the caller gives it, or a branch, checked as a game of one branch. Each quest uid carries the chart's id (`<chart>.<quest>` or `<branch>.<chart>.<quest>`) and is not already in the game | `world.quests`, `world.quest-uid` |
+| `universe` | a universe pack ([alta-universe-0.1](alta-universe-0.1)), with its purity rules. Without the game, the quests its guide names are taken as they are | `world.universe` |
+| `scene` | the cutscene played once the chart is installed ([alta-cinematics-0.1](alta-cinematics-0.1)) | `world.scene` |
 | `requires.skills` | the quest skills the player must have earned before the game offers the chart (alta.game `skills`). It gates what the game offers, never what the machine installs | `world.requires` |
 | `words` | the game's words for the generated steps of the chart's install plan, by step id (section 3) | `world.words` |
 
@@ -48,9 +50,9 @@ no part, no capability, local by construction.
 
 ## 2. The validator
 
-`WORLD_EXTENSION` ([`core/world/extension.ts`](/reference/advanced/core-api/world-extension)) is registered in the protocol's registry of extension validators
-(`registerExtension`, [`core/charts/extensions.ts`](/reference/advanced/core-api/charts-extensions)) when the module is imported. The game's composition points import
-it: the server through [`core/quests/from-chart.ts`](/reference/advanced/core-api/quests-from-chart), the SDK and the CLI through `@altasystem/sdk`. A caller gives its
+`WORLD_EXTENSION` ([`core/world/extension.ts`](https://docs.altasystem.ai/reference/advanced/core-api/world-extension)) is registered in the protocol's registry of extension validators
+(`registerExtension`, [`core/charts/extensions.ts`](https://docs.altasystem.ai/reference/advanced/core-api/charts-extensions)) when the module is imported. The game's composition points import
+it: the server through [`core/quests/from-chart.ts`](https://docs.altasystem.ai/reference/advanced/core-api/quests-from-chart), the SDK and the CLI through `@altasystem/sdk`. A caller gives its
 environment as `ChartEnv.apps["alta.world"]`:
 
 ```
@@ -76,7 +78,7 @@ universe pack. Every problem's field starts with `extensions["alta.world"].`.
 ## 3. How the game renders a chart
 
 The game is one renderer of the install plan among others (alta-chart §15). It wraps the plan as an `alta.quests/0.3`
-fragment that it plays like any other (`chartToQuests` and `planToQuests`, [`core/quests/from-chart.ts`](/reference/advanced/core-api/quests-from-chart)), and
+fragment that it plays like any other (`chartToQuests` and `planToQuests`, [`core/quests/from-chart.ts`](https://docs.altasystem.ai/reference/advanced/core-api/quests-from-chart)), and
 `GAME_RENDERING` lists the words:
 
 | Chart | Game |

@@ -23,7 +23,7 @@ const PAGE: Record<string, string> = {
   step: "quests", input: "quests", argValue: "quests", quest: "quests", act: "quests", skill: "quests", branch: "quests", fragment: "quests",
   support: "support", beat: "onboarding", onboarding: "onboarding", shot: "cinematics", scene: "cinematics", cinematics: "cinematics",
   glyph: "universe", layer: "universe", link: "universe", art: "universe", universe: "universe",
-  chart: "chart", chartSource: "chart", part: "chart", value: "chart", signin: "chart", agent: "chart", automation: "chart", service: "chart", hook: "chart", alive: "chart", repair: "chart", catalog: "chart", license: "chart", text2: "chart", worldExtension: "chart", when: "chart", check: "chart", need: "chart",
+  chart: "chart", chartSource: "chart", part: "chart", value: "chart", signin: "chart", agent: "chart", automation: "chart", service: "chart", hook: "chart", alive: "chart", repair: "chart", catalog: "chart", license: "chart", text2: "chart", worldExtension: "chart-extension", when: "chart", check: "chart", need: "chart",
 };
 
 const doc = computed(() => Object.entries(files).find(([p]) => p.endsWith(`/${props.schema}.json`))?.[1]);

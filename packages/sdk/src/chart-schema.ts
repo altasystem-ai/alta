@@ -12,7 +12,6 @@ import { RUNTIME_ID } from "../../../core/runtimes/runtime";
 import { MCP_TOOL, TOOL_IDS } from "../../../core/runtimes/tools";
 import { AGENT_ROLES, ENTITY_KINDS } from "../../../core/platform/entities";
 import { EXTENSION_ID, EXTENSION_MAX_BYTES, MAX_EXTENSIONS } from "../../../core/charts/extensions";
-import { WORLD_EXTENSION_ID } from "../../../core/world/extension";
 import { HOST_CONDS, OSES } from "../../../core/platform/platform";
 
 type Schema = { [k: string]: unknown };
@@ -50,25 +49,7 @@ const PUBLISHER: Schema = d("Who publishes the chart; never an e-mail.", obj({
     url: d("Its web page, an `https://` address.", str({ pattern: "^https://" })),
 }, ["id", "name"]));
 
-const TEXT_EN: Schema = { type: "object", properties: { en: d("The English text.", { type: "string" }), fr: d("The French text.", { type: "string" }) }, required: ["en"] };
-const STEP_ITEM_WORDS = (what: string): Schema => d(`The words of its ${what}, by id.`, arr(obj({ id: d("The id of the choice or the input.", str()), label: d("Its label.", TEXT_EN), hint: d("Its hint.", TEXT_EN) }, ["id"])));
 export const CHART_DEFS: Record<string, Schema> = {
-  worldExtension: d("Alta World's extension of a chart (docs/standards/alta-world-extension-0.1.md): data the game reads, never run.", obj({
-    spawn: d("The entity it adds to the map once installed.", obj({ entity: d("The entity.", obj({
-      id: d("Its id: never a core entity (`core`, `agent:…`).", str({ minLength: 1 })),
-      kind: d("A neutral kind other than core and agent.", { enum: ENTITY_KINDS.filter(k => k !== "core" && k !== "agent") }),
-      name: d("Its name on the machine.", str({ minLength: 1 })),
-      role: d("The agent it belongs to.", { enum: [...AGENT_ROLES] }),
-    }, ["id", "kind", "name"])) }, ["entity"])),
-    quests: d("The quests it adds: an alta.quests/0.2 or 0.3 fragment, or a branch of alta.game.", { type: "object" }),
-    universe: d("A universe pack (alta.universe/0.1).", { type: "object" }),
-    scene: d("The cutscene played once it is installed (alta.cinematics/0.1).", { type: "object" }),
-    requires: d("What the player must have earned in the game first.", obj({ skills: d("Quest skills.", arr(str({ minLength: 1 }), { minItems: 1 })) }, ["skills"])),
-    words: d("The game's words for the generated steps of its install plan, by step id (consent, need-<id>, value-<id>, signin-<id>, part-<id>, ready-<n>).", {
-      type: "object", propertyNames: { pattern: "^(consent|ready-[1-9][0-9]*|(requires|need|value|signin|part)-[a-z0-9][a-z0-9-]*)$" },
-      additionalProperties: obj({ title: d("Its title.", TEXT_EN), hint: d("Its hint (never the consent's).", TEXT_EN), ask: d("Its question.", TEXT_EN), choices: STEP_ITEM_WORDS("choices"), inputs: STEP_ITEM_WORDS("inputs") }),
-    }),
-  })),
   text2: d("A text in English and French. It addresses nobody: no tu or vous in French, no you or your in English when an impersonal form exists (chart.texts-address).", { type: "object", properties: { en: d("The English text.", { type: "string", minLength: 1 }), fr: d("The French text.", { type: "string", minLength: 1 }) }, required: ["en", "fr"] }),
   check: d("A read-only check of the closed list, such as { \"type\": \"bin\", \"name\": \"ffmpeg\" }.", { type: "object", properties: { type: d("The check type.", str()) }, required: ["type"] }),
   when: d("A condition on one value, or on the provider a need is bound to: the item exists only when it is one of `is` (a need without `is`: when it is bound to any provider).", { anyOf: [
@@ -257,9 +238,8 @@ export const CHART_ROOT: Schema = {
       alive: d("The checks that say it still works, read by the guard loop.", arr(ref("alive"))),
     }, ["ready"])),
     repairs: d("How some failures can be fixed; each may be allowed by the owner.", arr(ref("repair"))),
-    extensions: d(`Data for apps, by app id (dotted lower-case words such as \`alta.world\`), ${MAX_EXTENSIONS} at most, each a JSON object of ${EXTENSION_MAX_BYTES / 1024} KB at most: read by the app that knows it, never run, never widening what the chart does. A reader that does not know one leaves it out.`, {
+    extensions: d(`Data for apps, by app id (dotted lower-case words such as \`example.notes\`), ${MAX_EXTENSIONS} at most, each a JSON object of ${EXTENSION_MAX_BYTES / 1024} KB at most: read by the app that knows it, never run, never widening what the chart does. A reader that does not know one leaves it out.`, {
       type: "object", propertyNames: { pattern: EXTENSION_ID.source }, maxProperties: MAX_EXTENSIONS, additionalProperties: { type: "object" },
-      properties: { [WORLD_EXTENSION_ID]: d("Alta World's extension (docs/standards/alta-world-extension-0.1.md): what the game shows of the chart.", ref("worldExtension")) },
     }),
     review: d("Alta's review notes.", { type: "object" }),
   }, ["schema", "id", "version", "kind", "title", "summary", "author", "license", "price", "origin", "support", "capabilities", "parts", "proofs"]),

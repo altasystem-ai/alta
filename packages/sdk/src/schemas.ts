@@ -23,6 +23,7 @@ import { GLYPH_SHAPES, GROUND_STYLES, PARTICLES, LINK_STYLES, FONTS } from "../.
 import { MISSION_AGENTS } from "../../../core/missions/missions";
 import { describeField, FIELD_DEFAULTS, FIELD_EXAMPLES } from "./descriptions";
 import { CHART_DEFS, CHART_ROOT } from "./chart-schema";
+import { WORLD_EXTENSION_DEFS } from "./world-extension-schema";
 import { CHART_KINDS } from "../../../core/charts/chart";
 import { CAP_LEVELS, PROVIDE_KINDS, RUNTIME_CAPABILITIES, RUNTIME_ID } from "../../../core/runtimes/runtime";
 import { MCP_TOOL, TOOL_IDS, TOOLS, UNIT } from "../../../core/runtimes/tools";
@@ -496,6 +497,7 @@ export const SCHEMAS: Readonly<Record<string, Schema>> = {
   "alta.cinematics": document("alta.cinematics", "alta.cinematics/0.1: trailers and scenes", ref("cinematics"), CIN_DEFS),
   "alta.universe": document("alta.universe", "alta.universe/0.1: a universe pack (data only)", ref("universe"), { ...UNI_DEFS, ...ONB_DEFS, ...CIN_DEFS }),
   "alta.chart": document("alta.chart", "alta.chart/0.1: an Agent Chart (chart.json of a chart folder)", CHART_ROOT, CHART_DEFS),
+  "alta.world-extension": document("alta.world-extension", "Alta World's extension of a chart (extensions[\"alta.world\"] of a chart.json, alta-world-extension 0.1)", ref("worldExtension"), WORLD_EXTENSION_DEFS),
   "alta.catalog": document("alta.catalog", "alta.catalog/0.2: the catalog of charts the game reads", CATALOG, {}),
   "alta.license": document("alta.license", "alta.license/0.2: the right of use of a paid chart", LICENSE, {}),
   "alta.index": document("alta.index", "alta.index/0.1: the index of a charts repository (index.json)", INDEX, {}),

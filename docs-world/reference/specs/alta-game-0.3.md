@@ -17,7 +17,7 @@ Schemas: `alta.game/0.3` (a whole game) and `alta.quests/0.3` (a fragment). A 0.
 (`upgradeGame` keeps its version, 0.1 becomes 0.2) and evaluates the same as the same file declared 0.3: every 0.3
 field is optional (tested on [`content/branches.json`](https://github.com/altasystem-ai/alta/blob/main/content/branches.json)). A fragment is checked by its own version, whatever the version
 of the game it joins (`checkFragment`). A chart carries quests for the game in its World extension
-(`extensions["alta.world"].quests`, [alta-world-extension-0.1](https://docs.altasystem.ai/reference/advanced/specs/alta-world-extension-0.1)).
+(`extensions["alta.world"].quests`, [alta-world-extension-0.1](alta-world-extension-0.1)).
 
 ## What a step can say
 
@@ -128,7 +128,7 @@ the result (what the player heard, read or was told); a state of the machine has
 
 A quest may take its action steps from a chart's generated install steps (RFC 0003 §4; the steps and their ids:
 [alta-chart §15](https://docs.altasystem.ai/reference/advanced/specs/alta-chart-0.1#15-the-install-plan-and-how-a-renderer-shows-it); how the game words them:
-[alta-world-extension-0.1](https://docs.altasystem.ai/reference/advanced/specs/alta-world-extension-0.1)):
+[alta-world-extension-0.1](alta-world-extension-0.1)):
 
 ```
 from?: { chart: string, parts?: string[], signins?: string[], needs?: string[], values?: string[], ready?: true }

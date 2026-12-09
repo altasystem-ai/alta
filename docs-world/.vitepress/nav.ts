@@ -111,7 +111,7 @@ const UI: Item[] = [
 
 // ---------------------------------------------------------------- Reference
 
-const SPEC_NAMES: Record<string, string> = { missions: "missions", "client-extension-points": "client extension points" };
+const SPEC_NAMES: Record<string, string> = { missions: "missions", "client-extension-points": "client extension points", "alta-world-extension-0.1": "alta.world extension 0.1" };
 const specName = (s: string) => SPEC_NAMES[s] ?? s.replace(/^alta-([a-z]+)-(\d+)\.(\d+)$/, "alta.$1/$2.$3");
 /** Every specification page generated into this site, read from its folder so a new one is never an orphan. */
 const SPECS = readdirSync(fileURLToPath(new URL("../reference/specs/", import.meta.url))).filter(f => f.endsWith(".md")).map(f => f.slice(0, -3));
@@ -126,6 +126,7 @@ const REFERENCE: Item[] = [
       { text: t("Cinematics", "Cinématiques"), link: "/reference/standards/cinematics" },
       { text: t("Universe", "Univers"), link: "/reference/standards/universe" },
       { text: t("Mission", "Mission"), link: "/reference/standards/mission" },
+      { text: t("Chart extension", "Extension d'un chart"), link: "/reference/standards/chart-extension" },
     ],
   },
   { text: t("Specifications", "Spécifications"), collapsed: true, items: ORDERED.map(s => ({ text: t(specName(s), specName(s)), link: `/reference/specs/${s}` })) },

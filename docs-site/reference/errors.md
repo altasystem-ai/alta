@@ -2182,9 +2182,9 @@ A key the manifest does not have.
 
 **Fix:** Remove it, or check its spelling.
 
-## Alta World's extension of a chart {#standard-world}
+## The extension `alta.world` {#standard-world}
 
-Standard: [Alta World's extension of a chart](/reference/advanced/specs/alta-world-extension-0.1)
+Standard: [The extension `alta.world`](/world/reference/standards/chart-extension)
 
 ### `world.extension` {#world-extension}
 

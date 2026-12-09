@@ -2184,9 +2184,9 @@ A key the manifest does not have.
 
 **Réparer :** Remove it, or check its spelling.
 
-## L'extension Alta World d'un chart {#standard-world}
+## L'extension `alta.world` {#standard-world}
 
-Standard : [L'extension Alta World d'un chart](/reference/advanced/specs/alta-world-extension-0.1)
+Standard : [L'extension `alta.world`](/world/fr/reference/standards/chart-extension)
 
 ### `world.extension` {#world-extension}
 

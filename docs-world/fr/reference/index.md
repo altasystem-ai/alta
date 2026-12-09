@@ -17,6 +17,7 @@ Chaque fichier nomme son format dans son champ `schema`, et `alta lint` le véri
 | [Cinématiques](/fr/reference/standards/cinematics) | `cinematics.json` | `alta new cinematics` |
 | [Univers](/fr/reference/standards/universe) | un dossier avec `universe.json` | `alta new universe` |
 | [Mission](/fr/reference/standards/mission) | `mission.json` | `alta new mission` |
+| [Extension d'un chart](/fr/reference/standards/chart-extension) | `extensions["alta.world"]` d'un `chart.json` | `alta chart new my-pack --kind content` |
 
 ## Spécifications
 
@@ -32,5 +33,6 @@ Générées depuis le dépôt, en anglais.
 | [alta.universe/0.1](/reference/specs/alta-universe-0.1) | Les packs d'univers |
 | [Missions](/reference/specs/missions) | Envoyer un agent en mission |
 | [Points d'extension du client](/reference/specs/client-extension-points) | Où la page du jeu peut être étendue |
+| [Extension alta.world 0.1](/reference/specs/alta-world-extension-0.1) | Ce que le jeu lit d'un chart |
 
 La ligne de commande, le SDK, les erreurs de `alta lint` et les listes communes (types d'étapes, vérifications, exécuteurs) sont dans la [référence d'Alta OS](https://docs.altasystem.ai/fr/reference/).

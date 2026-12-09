@@ -206,7 +206,7 @@ Every rule is `chart.extension` (an error), but one:
   how an older reader treats it.
 
 The extensions known in this repository: `alta.world`, what Alta World shows of a chart
-([alta-world-extension-0.1](alta-world-extension-0.1)).
+([alta-world-extension-0.1](/world/reference/specs/alta-world-extension-0.1)).
 
 ## 4. Values
 
@@ -1656,7 +1656,7 @@ A renderer is any app that shows the plan; neither a chart nor its plan knows an
 chart's id, version and words, then its sections `install`, `remove` and, after `alta rollback`, `rollback`, each a
 title, a summary and ordered steps; `planProblems` checks each step with the step rules (`checkStep`). `POST
 /api/charts/template` and `POST /api/charts/rollback/plan` return it as `plan`, `alta install` prints it, and an app
-shows it in its own words (Alta World as quests: [alta-world-extension-0.1](alta-world-extension-0.1), "How the
+shows it in its own words (Alta World as quests: [alta-world-extension-0.1](/world/reference/specs/alta-world-extension-0.1), "How the
 game renders a chart").
 
 The consent step says the level in one line: `local` "Runs on this machine only." / « Tourne seulement sur cette
@@ -1699,7 +1699,7 @@ These stay their own standards. A chart may carry or name them, it does not repl
 
 | Standard | Why it is not a chart |
 |---|---|
-| an app's own formats | what an app shows or plays. A chart carries them as data in the app's extension (section 3a), checked by the app; Alta World's are listed in [alta-world-extension-0.1](alta-world-extension-0.1). |
+| an app's own formats | what an app shows or plays. A chart carries them as data in the app's extension (section 3a), checked by the app; Alta World's are listed in [alta-world-extension-0.1](/world/reference/specs/alta-world-extension-0.1). |
 | missions | a message sent to an agent, not something installed. |
 | `platform`, `resources`, the sign-in table, executors, checks | the closed lists a chart is written with. |
 | `alta.step/1` | the answer of an engine command; mapped to conditions in section 14. |
