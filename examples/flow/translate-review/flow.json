@@ -23,7 +23,7 @@
     { "id": "check", "title": { "en": "Check the translation", "fr": "Vérifier la traduction" }, "by": "agent", "agent": "checker", "brief": "briefs/check.md",
       "each": "languages", "after": ["translate"], "reads": ["source", "draft"], "verdict": { "back": "translate", "max": 3 },
       "tools": ["fs.read"], "spends": "model", "timeout": "10m" },
-    { "id": "approve", "title": { "en": "Approve the translations", "fr": "Valider les traductions" }, "by": "human", "ask": "review", "each": "languages",
+    { "id": "approve", "title": { "en": "Approve the translations", "fr": "Valider les traductions" }, "by": "human", "ask": "review", "to": { "en": "the reviewer", "fr": "la personne qui relit" }, "each": "languages",
       "after": ["check"], "reads": ["draft"], "verdict": { "back": "translate", "max": 5 }, "timeout": "7d" },
     { "id": "bundle", "title": { "en": "Bundle the result", "fr": "Assembler le résultat" }, "by": "script", "run": "scripts/bundle.mjs",
       "after": ["approve"], "reads": ["draft"], "writes": ["result"], "timeout": "2m" }

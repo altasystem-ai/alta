@@ -81,6 +81,8 @@ interface Run {
   schema: typeof RUN_SCHEMA;
   id: string;
   flow: { id: string; version: string };
+  /** A few words given at start ("Fire safety course"), shown instead of the id. */
+  title?: string;
   inputs: Record<string, InputValue>;
   state: RunState;
   /** The engine that moves it (`local`, `inngest`, ...): another engine never touches it. */
@@ -109,6 +111,12 @@ type Outcome =
 const RUN_ID = /^[a-z0-9][a-z0-9-]{5,63}$/
 ```
 
+### `MAX_RUN_TITLE` <Badge type="info" text="const" />
+
+```ts
+const MAX_RUN_TITLE = 80
+```
+
 ### `keyOf` <Badge type="info" text="const" />
 
 ```ts
@@ -131,12 +139,20 @@ The items a step runs for: one per chosen item when it has `each`, else one inst
 function itemsOf(flow: Flow, run: Pick<Run, "inputs">, step: FlowStep): (string | undefined)[]
 ```
 
-### `startRun` <Badge type="info" text="function" />
+### `titleProblem` <Badge type="info" text="function" />
 
-A new run: every instance waiting, or skipped when its `when` does not hold.
+Why a run's title cannot be kept (null: it can, or there is none): one line, at most 80 characters.
 
 ```ts
-function startRun(flow: Flow, id: string, inputs: Record<string, InputValue>, now: string): Run
+function titleProblem(title: unknown): string | null
+```
+
+### `startRun` <Badge type="info" text="function" />
+
+A new run: every instance waiting, or skipped when its `when` does not hold. `title`: a few words shown instead of the id.
+
+```ts
+function startRun(flow: Flow, id: string, inputs: Record<string, InputValue>, now: string, opts: { title?: string } = {}): Run
 ```
 
 ### `depsOf` <Badge type="info" text="function" />

@@ -40,6 +40,8 @@ export interface Run {
   schema: typeof RUN_SCHEMA;
   id: string;
   flow: { id: string; version: string };
+  /** A few words given at start ("Fire safety course"), shown instead of the id. */
+  title?: string;
   inputs: Record<string, InputValue>;
   state: RunState;
   /** The engine that moves it (`local`, `inngest`, ...): another engine never touches it. */
@@ -57,6 +59,7 @@ export type Outcome =
   | { ok: false; error: string; final?: boolean };
 
 export const RUN_ID = /^[a-z0-9][a-z0-9-]{5,63}$/;
+export const MAX_RUN_TITLE = 80;
 export const keyOf = (step: string, item?: string) => (item === undefined ? step : `${step}@${item}`);
 const TERMINAL: readonly RunState[] = ["done", "failed", "cancelled"];
 const stepOf = (flow: Flow, id: string) => flow.steps.find(s => s.id === id)!;
@@ -94,12 +97,23 @@ export function itemsOf(flow: Flow, run: Pick<Run, "inputs">, step: FlowStep): (
   return Array.isArray(v) ? v : [];
 }
 
-/** A new run: every instance waiting, or skipped when its `when` does not hold. */
-export function startRun(flow: Flow, id: string, inputs: Record<string, InputValue>, now: string): Run {
+/** Why a run's title cannot be kept (null: it can, or there is none): one line, at most 80 characters. */
+export function titleProblem(title: unknown): string | null {
+  if (title === undefined) return null;
+  if (typeof title !== "string" || !title.trim()) return "title: a few words";
+  if (title.trim().length > MAX_RUN_TITLE) return `title: at most ${MAX_RUN_TITLE} characters`;
+  if (/[\u0000-\u001f\u007f]/.test(title)) return "title: one line, no control character";
+  return null;
+}
+
+/** A new run: every instance waiting, or skipped when its `when` does not hold. `title`: a few words shown instead of the id. */
+export function startRun(flow: Flow, id: string, inputs: Record<string, InputValue>, now: string, opts: { title?: string } = {}): Run {
   if (!RUN_ID.test(id)) throw new Error(`run id must match ${RUN_ID.source}`);
   const problems = checkInputs(flow, inputs);
   if (problems.length) throw new Error(`inputs: ${problems.join("; ")}`);
-  const run: Run = { schema: RUN_SCHEMA, id, flow: { id: flow.id, version: flow.version }, inputs, state: "running", steps: {}, startedAt: now };
+  const tp = titleProblem(opts.title);
+  if (tp) throw new Error(tp);
+  const run: Run = { schema: RUN_SCHEMA, id, flow: { id: flow.id, version: flow.version }, ...(opts.title !== undefined ? { title: opts.title.trim() } : {}), inputs, state: "running", steps: {}, startedAt: now };
   for (const s of flow.steps) {
     const given = s.when ? !isAbsent(inputs[s.when.input]) : true;
     const skip = s.when ? (s.when.is === "given" ? !given : given) : false;
@@ -139,7 +153,7 @@ export function begin(flow: Flow, run: Run, key: string, now: string): Run {
   const r = run.steps[key];
   if (!r || r.state !== "waiting") throw new Error(`${key} is not waiting`);
   const s = stepOf(flow, r.step);
-  return withState(flow, { ...run, steps: { ...run.steps, [key]: { ...r, state: s.by === "human" ? "asking" : "running", attempt: r.attempt + 1, startedAt: now, error: undefined } } });
+  return withState(flow, { ...run, steps: { ...run.steps, [key]: { ...r, state: s.by === "human" ? "asking" : "running", attempt: r.attempt + 1, startedAt: now, endedAt: undefined, error: undefined } } });
 }
 
 /** How long to wait before the next try of a step that failed and may retry, in ms; null when it may not. */

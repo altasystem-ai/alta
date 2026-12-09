@@ -9,9 +9,11 @@ type: "reference"
 
 Code: [`core/flows/flow.ts`](/reference/advanced/core-api/flows-flow) (types, `checkFlow`, `flowWarnings`), [`core/flows/run.ts`](/reference/advanced/core-api/flows-run) (`alta.run/0.1`: the run and the
 only rules that move it), [`server/flows/`](https://github.com/altasystem-ai/alta/tree/main/server/flows) (the doers, the store, the local engine, the `alta-flow` command),
-`runners/inngest/` (the same rules on Inngest), [`docs/standards/schemas/alta.flow.schema.json`](https://github.com/altasystem-ai/alta/blob/main/docs/standards/schemas/alta.flow.schema.json). Tests:
-[`tests/flows.test.ts`](https://github.com/altasystem-ai/alta/blob/main/tests/flows.test.ts), [`tests/flows-inngest.test.ts`](https://github.com/altasystem-ai/alta/blob/main/tests/flows-inngest.test.ts). Examples: [`examples/flow/translate-review`](https://github.com/altasystem-ai/alta/tree/main/examples/flow/translate-review),
-[`examples/flow/course-localization`](https://github.com/altasystem-ai/alta/tree/main/examples/flow/course-localization). Proposal: RFC 0006 (`rfcs/0006-flows.md`).
+`runners/inngest/` (the same rules on Inngest), [`server/routes/flows.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/routes/flows.mjs) and [`server/flows/views.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/flows/views.mjs) (the API, §12),
+[`docs/standards/schemas/alta.flow.schema.json`](https://github.com/altasystem-ai/alta/blob/main/docs/standards/schemas/alta.flow.schema.json). Tests: [`tests/flows.test.ts`](https://github.com/altasystem-ai/alta/blob/main/tests/flows.test.ts), [`tests/flows-inngest.test.ts`](https://github.com/altasystem-ai/alta/blob/main/tests/flows-inngest.test.ts),
+[`tests/flows-api.test.ts`](https://github.com/altasystem-ai/alta/blob/main/tests/flows-api.test.ts). Examples: [`examples/flow/translate-review`](https://github.com/altasystem-ai/alta/tree/main/examples/flow/translate-review), [`examples/flow/course-localization`](https://github.com/altasystem-ai/alta/tree/main/examples/flow/course-localization). Demo:
+[`content/demo/flows.demo.json`](https://github.com/altasystem-ai/alta/blob/main/content/demo/flows.demo.json), built by [`scripts/flows-demo.mjs`](https://github.com/altasystem-ai/alta/blob/main/scripts/flows-demo.mjs). Proposals: RFC 0006 (`rfcs/0006-flows.md`), RFC 0009
+(`rfcs/0009-flows-console.md`: the flows on the machine, `title`, `to`, the API).
 
 Status: **alpha**. This format can still change before its 1.0; a change follows the versioning rules of the project
 and is announced in the changelog.
@@ -95,6 +97,7 @@ Step {
   brief?: "briefs/<step>.md"             by agent: required; by human: what the person is shown
   run?: "scripts/<file>.mjs|.js|.py|.sh" by script
   ask?: "review" | "files" | "text"      by human
+  to?: Text                              by human: who is asked ("the client"); shown to people, never read by an engine
   service?: <service id>                 by agent or script: the online service it calls
   after?: <step id>[]                    what must be done (or skipped) first
   each?: <input of kind choices>         one instance per chosen item
@@ -182,6 +185,8 @@ files, copied into the step's first `writes` folder. `text`: the person writes a
 Run {
   schema: "alta.run/0.1", id: ^[a-z0-9][a-z0-9-]{5,63}$
   flow: { id, version }, inputs: { <name>: string | string[] }
+  title?: string                         a few words given at start ("Fire safety course"), one line, ≤ 80 characters;
+                                         shown instead of the id
   state: "running" | "asking" | "done" | "failed" | "cancelled"
   engine?: string                        the engine that moves it; another never touches it
   steps: { <step>[@<item>]: StepRun }
@@ -194,7 +199,7 @@ StepRun {
 }
 ```
 
-The rules are the functions of [`core/flows/run.ts`](/reference/advanced/core-api/flows-run), pure: `startRun` (instances, skips), `ready` (what may start),
+The rules are the functions of [`core/flows/run.ts`](/reference/advanced/core-api/flows-run), pure: `startRun` (instances, skips, the title: `titleProblem`), `ready` (what may start),
 `begin`, `settle` (an outcome: done, retried, failed, or sent back), `retryAfter`, `cancel`, `ioOf` and `scriptInput`
 (where an instance reads and writes), `agentMessage` and `parseAnswer` (§5). An engine keeps the run, calls them, and
 does the steps; it decides nothing else. `asking` means the run waits for people only.
@@ -210,9 +215,17 @@ runs/<run id>/inputs/<name>/           the files given at start, copied
 runs/<run id>/work/<name>[@<item>]/    what the steps write
 runs/<run id>/logs/                    the output of each script and agent
 runs/<run id>/answers/                 a person's answer waiting for an engine that runs elsewhere
+runs/<run id>/engine.json              what an engine that runs elsewhere said of the run (Inngest: its event and run ids)
+flows/<flow id>/                       the flows the owner added (`alta-flow add`): a copy of each flow's folder
+uploads/<random>/<name>                files a page sent to the server (§12), given then as inputs or answers
 approvals.json                         the flows whose scripts the owner agreed to run, file by file (sha256)
 secrets.env                            NAME=value, 0600: the services' secrets when not in the environment
 ```
+
+**The flows on the machine.** `alta-flow add <folder>` copies a flow's folder into `flows/<id>/` (it replaces the flow
+of the same id; symbolic links and dot files are left out; the ids `runs` and `uploads` are kept for the API's paths),
+`alta-flow remove <id>` takes it off (its runs stay), `alta-flow list` lists them. Every command that takes a folder
+takes the id of a flow of the machine too. A run still copies the flow it starts with.
 
 **Scripts are code: the owner approves them.** A flow with a script step runs only once the owner approved its folder
 as it is (`alta-flow approve <folder>`: the sha256 of every file, since a script may import its neighbours). Any change
@@ -268,9 +281,10 @@ mini (`runners/inngest/README.md`).
 
 ## 9. Command line
 
-`alta-flow` (`node server/flows/cli.mjs`): `check <folder>`, `approve <folder>`, `start <folder> name=value…
-[--engine local|inngest]`, `status [run]`, `answer <run> <step> yes | no "<comment>" | --files <path>… | --text "<text>"`,
-`cancel <run>`, `resume`. A choices or files input takes `name=a,b`.
+`alta-flow` (`node server/flows/cli.mjs`): `add <folder>`, `remove <id>`, `list`, `check <folder | id>`,
+`approve <folder | id>`, `start <folder | id> name=value… [--title "<a few words>"] [--engine local|inngest]`,
+`status [run]`, `answer <run> <step> yes | no "<comment>" | --files <path>… | --text "<text>"`, `cancel <run>`,
+`resume`. A choices or files input takes `name=a,b`.
 
 ## 10. What a flow is not
 
@@ -283,3 +297,52 @@ mini (`runners/inngest/README.md`).
 `checkFlow(flow, { files?, agents? })`: every message ends with its rule id, `(flow.<rule>)`; the rules and their fixes
 are in `packages/sdk/src/rules.ts` (errors page of the docs). `alta lint flow.json` reads it like any content file.
 `flowWarnings`: no chart or folder given, a title without French, an agent or script step without timeout, no outputs.
+
+## 12. Over HTTP: the flows API
+
+The server ([`server/routes/flows.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/routes/flows.mjs)) serves the flows of the machine and their runs to a page, under `/api/flows`,
+behind its token and its exact Host and Origin checks. JSON; an error is `{ error, reason? }` with 404 (unknown flow or
+run), 400 (bad input, with `problems: string[]`), 403 (`turned off`), 409 (a state that does not allow it). Reading
+never needs a capability; every action needs **`flows`**, given when the server starts (`--allow-flows`).
+
+```
+GET  /api/flows                          FlowsIndex { flows: FlowSummary[], engines, asking: AskingRow[], can: { write }, demo? }
+GET  /api/flows/<id>                     FlowDetail { flow, files, problems, warnings, unapproved, summary }
+GET  /api/flows/<id>/file?path=<path>    FileView { path, size, text?, truncated?, binary? }: a file of the flow's folder
+GET  /api/flows/<id>/digests             { files: { <path>: sha256 } }: what an approval covers
+GET  /api/flows/runs?flow=<id>           RunsIndex { runs: RunSummary[] }, newest first
+GET  /api/flows/runs/<run>               RunDetail { run, flow, summary, files, dashboard? }
+GET  /api/flows/runs/<run>/file?path=    FileView of flow/…, work/… or inputs/… of the run's folder
+POST /api/flows/<id>/runs                { inputs, title?, engine? } → 201 { run: RunSummary }; 409 { error: "not approved", unapproved }
+PUT  /api/flows/uploads/<file name>      the file as it is, streamed to uploads/<random>/<name>, ≤ 8 GB → 201 { path, size }
+POST /api/flows/runs/<run>/answer        { key, decision?, comment?, text?, files?, by? } → { run: RunSummary }
+POST /api/flows/runs/<run>/cancel        → { run: RunSummary }
+POST /api/flows/<id>/approve             { files } as /digests gave them → { unapproved: [] }; 409 when the folder changed since
+```
+
+```
+FlowSummary { id, version, title, summary?, steps, by: { agent, script, human }, problems, unapproved,
+              runs: { total, running, asking, failed, done, cancelled }, last?: RunSummary }
+RunSummary  { id, title?, flow: { id, version }, state, engine?, error?, startedAt, endedAt?,
+              progress: { done, total }            instances done or skipped / all instances
+              asking }                             instances waiting for a person
+AskingRow   { run, runTitle?, flow, flowTitle, key, step, item?, title, ask, to?, since }   oldest first
+Engine      { id, title, available, dashboard? }   dashboard: the engine's own interface, when it answers
+```
+
+- **Files stay in their folder.** A file view takes a relative path, never `..`, an absolute path, a dot folder or a
+  symbolic link on the way; it gives the text of a UTF-8 file, at most 256 KB (`truncated` beyond), else `binary`.
+- **A file a page gives is a file it sent.** A file input of a run and a person's `files` are paths the server gave
+  out from `PUT /api/flows/uploads/…`, never another path of the machine. The upload is removed once copied into the run.
+- **Approval is of what was shown.** `approve` takes back the digests of `/digests`; if a file changed meanwhile, it
+  answers 409 with the new digests, and nothing is approved.
+- **Engines.** A run started here moves on the local engine inside the server (several at once; the runs a stopped
+  server left go on when it starts again), or on Inngest when `engine: "inngest"` and it answers (409 `engine not
+  available` otherwise), with the same events as `alta-flow`. Each engine's own interface is a link the page may embed:
+  for Inngest, `dashboard` is `<INNGEST_BASE_URL>/runs?showAllRuns=true`, and a run's `dashboard` is
+  `<base>/run?runID=<Inngest's run id>` (read from Inngest's API by the event that started it), or
+  `<base>/runs?showAllRuns=true&last=30d&search=event.data.run == "<run id>"` while that id is not known. The local
+  engine has no interface of its own.
+- **Demo.** With `--demo`, every read comes from [`content/demo/flows.demo.json`](https://github.com/altasystem-ai/alta/blob/main/content/demo/flows.demo.json)
+  (`{ index, flows, files, runs, runFiles, digests }`, keyed by flow id, `"<id>:<path>"`, run id, `"<run>:<path>"`),
+  built by [`scripts/flows-demo.mjs`](https://github.com/altasystem-ai/alta/blob/main/scripts/flows-demo.mjs) with the functions of §6 on a fake clock; every action answers 403 `turned off`.

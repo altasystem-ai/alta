@@ -308,6 +308,8 @@ export const FIELD_DESCRIPTIONS: Record<string, string> = {
   "flow.steps.retry.times": "0 to 5 more tries.",
   "flow.steps.retry.wait": "The wait between two tries: `30s`, `5m`.",
   "flow.steps.ask": "A human step: `review` (yes, or no with a comment), `files` or `text`.",
+  "flow.steps.to": "A human step: who is asked (`the client`), shown to people only.",
+  "flow.steps.to.en": "Who is asked, in English.",
   "flow.steps.brief": "The instructions, a Markdown file of the folder: given to the agent, or shown to the person.",
   "flow.steps.after": "The steps that must be done (or skipped) before this one starts.",
   "flow.steps.each": "A choices input: the step runs once per chosen item.",

@@ -44,3 +44,4 @@ RFC's header table.
 | [0005](0005-onboarding-options.md) | Onboarding options: an `embeddings` need, a step "Options", two optional charts | accepted |
 | [0007](0007-chart-extensions.md) | Chart extensions: a chart that does not derive from the game | accepted |
 | [0008](0008-app-check-types.md) | Check types of an app, registered in code | accepted |
+| [0009](0009-flows-console.md) | Flows on the machine, run titles, who is asked, and the flows API | draft |

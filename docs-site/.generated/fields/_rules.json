@@ -1813,6 +1813,13 @@
   "anchor": "flow-ask"
  },
  {
+  "id": "flow.to",
+  "standard": "flow",
+  "space": "protocol",
+  "summary": "`to` is on a step that is not a person's, or is not a text with English.",
+  "anchor": "flow-to"
+ },
+ {
   "id": "flow.brief",
   "standard": "flow",
   "space": "protocol",

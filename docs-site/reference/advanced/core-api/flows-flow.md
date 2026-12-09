@@ -130,6 +130,8 @@ interface FlowStep {
   retry?: { times: number; wait?: string };
   /** by human: what the person is asked. */
   ask?: StepAsk;
+  /** by human: who is asked ("the client"). Shown to people only; the engine never reads it. */
+  to?: FlowText;
   /** The instructions, a Markdown file of the flow's folder (`briefs/<step>.md`), given to the agent or shown to the person. */
   brief?: string;
   /** Steps that must be done (or skipped) first. */

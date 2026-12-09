@@ -344,6 +344,7 @@ export const RULES: RuleInfo[] = [
     ["flow.agent", "An agent step names no agent, an agent its chart does not have, or a human step names one.", "Name an agent of the flow's chart on agent steps only."],
     ["flow.run", "A script step does not run a file of the flow's folder ending in .mjs, .js, .py or .sh.", "Put the script in the flow's folder (`scripts/<name>.mjs`) and name it in `run`."],
     ["flow.ask", "A human step does not say what it asks (review, files, text), or an agent step has `ask`.", "Write `\"ask\": \"review\"`, `\"files\"` or `\"text\"` on a human step."],
+    ["flow.to", "`to` is on a step that is not a person's, or is not a text with English.", "Say who is asked on a human step only: `\"to\": { \"en\": \"the client\", \"fr\": \"la cliente\" }`."],
     ["flow.brief", "An agent step has no brief, or the brief is not a .md file of the flow's folder.", "Write the agent's instructions in `briefs/<step>.md` and name the file in `brief`."],
     ["flow.after", "`after` names a step that does not exist.", "Name steps of this flow in `after`."],
     ["flow.after-cycle", "The steps' `after` make a cycle.", "Remove one `after` of the cycle: a step that sends work back says so with `verdict.back`, not with `after`."],
