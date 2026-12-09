@@ -29,10 +29,10 @@ On the element, or on a part (`part: attribute`). A list of values is closed.
 | `data-facts` | `facts` | any |
 | `data-fact` | `fact-value` | any |
 | `data-selected` | `tab` | present or absent |
-| `data-state` | `tab` | `waiting`, `running`, `asking`, `done`, `skipped`, `failed` |
+| `data-state` | `tab` | `waiting`, `running`, `asking`, `done`, `skipped`, `failed`, `stopped` |
 | `data-key` | `instance` | any |
-| `data-state` | `instance` | `waiting`, `running`, `asking`, `done`, `skipped`, `failed` |
-| `data-state` | `mark` | `waiting`, `running`, `asking`, `done`, `skipped`, `failed` |
+| `data-state` | `instance` | `waiting`, `running`, `asking`, `done`, `skipped`, `failed`, `stopped` |
+| `data-state` | `mark` | `waiting`, `running`, `asking`, `done`, `skipped`, `failed`, `stopped` |
 | `data-ask` | `answer` | `review`, `text`, `files` |
 | `data-empty` | `file-chosen` | present or absent |
 | `data-files` | `files` | `read`, `written` |

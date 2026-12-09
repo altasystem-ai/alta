@@ -29,10 +29,10 @@ Sur l'élément, ou sur une partie (`partie: attribut`). Une liste de valeurs es
 | `data-facts` | `facts` | libre |
 | `data-fact` | `fact-value` | libre |
 | `data-selected` | `tab` | présent ou absent |
-| `data-state` | `tab` | `waiting`, `running`, `asking`, `done`, `skipped`, `failed` |
+| `data-state` | `tab` | `waiting`, `running`, `asking`, `done`, `skipped`, `failed`, `stopped` |
 | `data-key` | `instance` | libre |
-| `data-state` | `instance` | `waiting`, `running`, `asking`, `done`, `skipped`, `failed` |
-| `data-state` | `mark` | `waiting`, `running`, `asking`, `done`, `skipped`, `failed` |
+| `data-state` | `instance` | `waiting`, `running`, `asking`, `done`, `skipped`, `failed`, `stopped` |
+| `data-state` | `mark` | `waiting`, `running`, `asking`, `done`, `skipped`, `failed`, `stopped` |
 | `data-ask` | `answer` | `review`, `text`, `files` |
 | `data-empty` | `file-chosen` | présent ou absent |
 | `data-files` | `files` | `read`, `written` |

@@ -100,8 +100,9 @@
   :where([data-aui="flow-list"]) :where([data-part="add-command"]) { font-size: var(--aui-text-xs); color: var(--aui-color-ink); }
 
   /* ------------------------------------------------------------------ <alta-run-list> */
+  /* The state column is never narrower than its longest word ("Attend quelqu'un"): the word never runs into the title. */
   :where([data-aui="run-list"]) {
-    display: grid; grid-template-columns: minmax(110px, .9fr) minmax(0, 1.7fr) minmax(0, 1.1fr) minmax(0, .7fr) minmax(150px, 1.3fr) minmax(0, 1fr) minmax(0, .7fr);
+    display: grid; grid-template-columns: minmax(max-content, .9fr) minmax(0, 1.7fr) minmax(0, 1.1fr) minmax(0, .7fr) minmax(150px, 1.3fr) minmax(0, 1fr) minmax(0, .7fr);
     column-gap: var(--aui-space-4);
   }
   :where([data-aui="run-list"]) > :where([data-part="loading"], [data-part="error"], [data-part="empty"], [data-part="retry"]) { grid-column: 1 / -1; padding: var(--aui-space-4) 0; }

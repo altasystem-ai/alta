@@ -205,6 +205,13 @@ cancel leaves the run cancelled), `retryAfter`, `cancel`, `ioOf` and `scriptInpu
 (where an instance reads and writes), `agentMessage` and `parseAnswer` (§5). An engine keeps the run, calls them, and
 does the steps; it decides nothing else. `asking` means the run waits for people only.
 
+**A run that ended stops its steps.** `cancel` changes only the run's `state` (and `endedAt`): an instance that was
+`running` or `asking` keeps that state in the document, as a failure of another instance leaves the others. A page
+never shows such an instance as moving: in a run that ended (`done`, `failed`, `cancelled`), an instance `running`
+or `asking` is shown **stopped** ("Stopped", "Arrêtée"), a quiet state, not a failure (`shownState` of
+`@altasystem/ui-core`, used by `flowGraph` and the step panel), and it is never counted as waiting for someone: a run
+that ended has `asking: 0` in its summary and no row in the index's `asking` (§12).
+
 ## 7. On the machine
 
 `ALTA_FLOWS_HOME`, else `~/.local/state/alta/flows/`:
