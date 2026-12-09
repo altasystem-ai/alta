@@ -69,7 +69,9 @@ Cet agent marche sur les Mac récents à puce Apple et sur Linux. Dans un monde 
 ```
 
 </template>
-</Ste<Step title="Porte des données pour une app" id="extensions">
+</Step>
+
+<Step title="Porte des données pour une app" id="extensions">
 
 `extensions` contient des données pour les apps qui les lisent, sous l'id de chaque app : ici, ce qu'une app montre du monteur une fois le chart installé, et les étapes qui mènent une personne à un premier teaser. Le protocole ne vérifie que leur enveloppe ; l'app qui les lit dit ce qu'elles contiennent et les vérifie ([un exemple d'une telle page](/world/reference/specs/alta-world-extension-0.1)). Ce sont des données : rien n'y est exécuté, et elles ne changent jamais ce que le chart fait sur la machine.
 
@@ -82,8 +84,6 @@ Cet agent marche sur les Mac récents à puce Apple et sur Linux. Dans un monde 
 
 </template>
 </Step>
-
-p>
 
 <Step title="Vérifie-la" id="verify">
 

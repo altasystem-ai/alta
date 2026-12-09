@@ -69,7 +69,9 @@ This agent works on recent Macs with Apple chips and on Linux. In a hosted world
 ```
 
 </template>
-</Ste<Step title="Carry data for an app" id="extensions">
+</Step>
+
+<Step title="Carry data for an app" id="extensions">
 
 `extensions` holds data for the apps that read it, under each app's id: here, what an app shows of the editor once the chart is installed, and the steps that lead a person to a first teaser. The protocol checks only its envelope; the app that reads it says what it holds and checks it ([an example of such a page](/world/reference/specs/alta-world-extension-0.1)). It is data: nothing in it is run, and it never changes what the chart does on the machine.
 
@@ -82,8 +84,6 @@ This agent works on recent Macs with Apple chips and on Linux. In a hosted world
 
 </template>
 </Step>
-
-p>
 
 <Step title="Check it" id="verify">
 
