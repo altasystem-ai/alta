@@ -93,6 +93,18 @@ describe("layers: protocol < engine < apps", () => {
     expect(all.filter((d, i) => all.indexOf(d) !== i)).toEqual([]);
   });
 
+  it("places every folder of core/, the flows and the check types", () => {
+    // A new folder of core/ is placed when it is made: a folder in no layer is not checked at all.
+    const core = readdirSync(join(ROOT, "core"), { withFileTypes: true }).filter(e => e.isDirectory()).map(e => `core/${e.name}/x.ts`);
+    expect(core.filter(f => !placed(f))).toEqual([]);
+    // The flows (alta.flow) are the protocol's; the local flow engine that runs them is the engine's.
+    expect(placed("core/flows/flow.ts")).toBe("protocol");
+    expect(placed("server/flows/local.mjs")).toBe("engine");
+    // The protocol's check types and World's, registered by World.
+    expect(placed("core/steps/checks.ts")).toBe("protocol");
+    expect(placed("core/world/checks.ts")).toBe("apps");
+  });
+
   it("reads the imports it is meant to read", () => {
     // The scanner itself: a static import, a re-export, a type import, a dynamic one, the server's core(...).
     const specs = importsOf(`import a from "./a";\nexport { b } from "../b";\nimport type { C } from "./c";\nconst d = await import("./d");\nconst e = await core("steps/checks.ts");\n// import x from "./commented";`)
