@@ -293,13 +293,13 @@ object's own `kind`, and appear once in the document (`system.id`).
 todo: [ { chart, step, title: Text, why: Reason, needs: "person" | "money" | "data" } ]
 ```
 
-A todo is a step of the chart's own install quest to do again (`chartToQuests`, [alta-chart-0.1](alta-chart-0.1.md)
+A todo is a step of the chart's install plan to do again (`installPlan`, [alta-chart-0.1](alta-chart-0.1.md)
 §15): the same plan card, the same inputs, the same proof. Nothing new can be run through a todo.
 
 | Field | Rule |
 |---|---|
 | `chart` | the chart's id |
-| `step` | a step id the install quest generates (`TODO_STEP`, `isTodoStep`): `need-<id>`, `value-<id>`, `part-<id>` (with `part-bind-need-<id>` and `part-main`), `signin-<sign-in id>` (such as `signin-need-telegram`) or `ready-<n>` |
+| `step` | a step id of the chart's install plan (`TODO_STEP`, `isTodoStep`): `need-<id>`, `value-<id>`, `part-<id>` (with `part-bind-need-<id>` and `part-main`), `signin-<sign-in id>` (such as `signin-need-telegram`) or `ready-<n>` |
 | `title` | what to do, in words, in English and French; it addresses nobody ("Relier la tablette", not "Relier ta tablette") |
 | `why` | a reason (section 2) |
 | `needs` | why it is not done by itself: a `person` must act, it costs `money`, or it touches `data` |
@@ -316,7 +316,7 @@ Where a todo comes from (`releaseTodos`, `core/system/todo.ts`), in this order; 
 | the install is not finished: a part's condition in the release record (alta-chart §14, `part-<id>`, written by the run engine) is `NeedsInput`, `Blocked` (not `Busy`), `Planned`, `Failed` or `Drifted` | that `part-<id>` | the condition's reason, else `PartFirst` | as above for a part |
 | a required value has no answer and no default | `value-<id>` | `ValueMissing` | `person` |
 
-- A step the chart's install quest does not have is never a todo. An `alive` proof that names no `part` and is not a
+- A step the chart's install plan does not have is never a todo. An `alive` proof that names no `part` and is not a
   need's proof has no step: no todo; the object is shown `degraded` with its reason.
 - While the guard runs a repair or waits for one (grace, settle, backoff), there is no todo for its proof.
 - One todo per chart and step: two objects of one part make one todo (`system.todo-step`).
