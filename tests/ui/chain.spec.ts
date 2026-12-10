@@ -75,7 +75,7 @@ for (const motion of ["on", "off"]) {
   });
 }
 
-test("Change: a done need reopens its choice; the new provider goes to the release, the step folds with it", async ({ page }) => {
+test("Change: a done need reopens its choice; on a Ready release the new provider is a new revision, by plan then agreement", async ({ page }) => {
   await open(page, "page=kitchen&only=step-chain&state=complete");
   const cell = page.locator('[data-cell="complete"]');
   const step = cell.locator('[data-part="step"][data-step="need-mind"]');
@@ -90,10 +90,22 @@ test("Change: a done need reopens its choice; the new provider goes to the relea
   await expect(step).toHaveAttribute("data-open", "");
   await expect(change).toHaveAttribute("aria-expanded", "true");
   await step.locator('[data-part="choice"][data-choice="codex"]').click();
+  // The chain is complete: its release is Ready (the fake client's plan is a new revision, not `inPlace`). The plan is
+  // drawn under the choice; nothing is kept before the owner agrees.
+  const revision = step.locator('[data-part="revision"]');
+  await expect(revision).toBeVisible();
+  await expect(revision.locator('[data-part="revision-title"]')).toHaveText("A new revision (2)");
+  await expect(revision.locator('[data-part="revision-agree"]')).toBeFocused();
+  await expect(step).toHaveAttribute("data-open", "");
+  const sent = (path: string) => cell.locator("alta-step-chain").evaluate((c: any, p: string) => c.client.requests.filter((x: any) => x.path === p).map((x: any) => x.body), path);
+  expect(await sent("/api/charts/change")).toEqual([]);
+  await revision.locator('[data-part="revision-agree"]').click();
   await expect(step).not.toHaveAttribute("data-open", "");
   await expect(step.locator('[data-part="step-value"]')).toHaveText("My ChatGPT subscription (Codex)");
-  const sent = await cell.locator("alta-step-chain").evaluate((c: any) => c.client.requests.filter((x: any) => x.path === "/api/charts/answer").map((x: any) => x.body));
-  expect(sent).toEqual([{ id: "alta-os", need: "mind", provider: "codex" }]);
+  expect(await sent("/api/charts/change/plan")).toEqual([{ id: "alta-os", need: "mind", provider: "codex" }]);
+  expect(await sent("/api/charts/change")).toEqual([{ id: "alta-os", need: "mind", provider: "codex", revision: 1 }]);
+  // A Ready release is never answered in place.
+  expect(await sent("/api/charts/answer")).toEqual([]);
 });
 
 test("the heads: done steps are buttons that unfold to read; Up and Down move between them", async ({ page }) => {
