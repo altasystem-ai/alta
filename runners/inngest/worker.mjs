@@ -1,33 +1,87 @@
 #!/usr/bin/env node
-// The Inngest worker of Alta flows (docs/standards/alta-flow-0.1.md §8.2): serves one Inngest function per flow folder
-// given, on 127.0.0.1, for an Inngest server on the same machine (`inngest dev` while building, `inngest start` on a
-// server or a Mac mini). Each flow is checked first, and its scripts must be approved (`alta-flow approve <folder>`).
+// The Inngest worker of Alta flows (docs/standards/alta-flow-0.1.md §8.2): serves one Inngest function per flow, on
+// 127.0.0.1, for an Inngest server on the same machine (`inngest dev` while building, `inngest start` on a server or
+// a Mac mini).
 //
-//   node runners/inngest/worker.mjs <flow folder>...      (or ALTA_FLOWS=<folder>:<folder>)
-//   env: ALTA_FLOW_WORKER_PORT (3939), ALTA_FLOW_AGENTS (runtime | claude), INNGEST_DEV=1 or INNGEST_BASE_URL +
-//        INNGEST_SIGNING_KEY + INNGEST_EVENT_KEY for a self-hosted server started with `inngest start`.
+//   node runners/inngest/worker.mjs                       the flows of this machine (`alta-flow add`), followed: a
+//                                                         flow added, changed, approved or removed is served or
+//                                                         dropped within a few seconds, without a restart
+//   node runners/inngest/worker.mjs <flow folder>...      these folders only (or ALTA_FLOWS=<folder>:<folder>); each
+//                                                         must be valid and approved, or the worker does not start
+//   env: ALTA_FLOW_WORKER_PORT (3939), ALTA_FLOW_AGENTS (runtime | claude), ALTA_FLOW_WORKER_WATCH (seconds, 5),
+//        INNGEST_DEV=1, or INNGEST_BASE_URL + INNGEST_SIGNING_KEY + INNGEST_EVENT_KEY for `inngest start`. Where the
+//        module flows-inngest is installed, the three come from <flows home>/inngest.env when the environment has none.
+//
+// GET /health answers { worker: "alta-flows", flows: [ids] } (a check reads it).
+// A flow of the machine that is not valid, or whose scripts are not approved as they are now, is not served (a line
+// says why): a run of it started on Inngest waits until it is.
 
 import { Inngest } from "inngest";
 import { serve } from "inngest/node";
 import http from "node:http";
 import { flowProblems } from "../../server/flows/local.mjs";
-import { readFlowFolder } from "../../server/flows/store.mjs";
+import { INNGEST_ENV_KEYS, inngestEnvFile } from "../../server/flows/inngest.mjs";
+import { listLibrary, readFlowFolder } from "../../server/flows/store.mjs";
 import { flowFunction } from "./function.mjs";
+import { servable } from "./serving.mjs";
+
+// The SDK reads its settings from the environment: give it the module's when the environment has none.
+if (!process.env.INNGEST_DEV) for (const k of INNGEST_ENV_KEYS) if (!process.env[k] && inngestEnvFile()[k]) process.env[k] = inngestEnvFile()[k];
 
 const folders = [...process.argv.slice(2), ...(process.env.ALTA_FLOWS ?? "").split(":")].filter(Boolean);
-if (!folders.length) { console.error("give the folders of the flows to serve"); process.exit(2); }
 const port = Number(process.env.ALTA_FLOW_WORKER_PORT ?? 3939);
-
+const watchMs = Math.max(1, Number(process.env.ALTA_FLOW_WORKER_WATCH ?? 5)) * 1000;
+const agents = process.env.ALTA_FLOW_AGENTS;
 const inngest = new Inngest({ id: "alta-flows" });
-const functions = [];
-for (const folder of folders) {
-  const p = flowProblems(folder);
-  if (p.length) { console.error(`${folder}:\n  ${p.join("\n  ")}`); process.exit(1); }
-  const { flow } = readFlowFolder(folder);
-  functions.push(flowFunction(inngest, flow, { agents: process.env.ALTA_FLOW_AGENTS }));
-  console.log(`flow ${flow.id} ${flow.version}: ${flow.steps.length} steps`);
+const say = s => console.log(`${new Date().toISOString()} ${s}`);
+
+let handler = null;
+let mark = null;
+let served = [];
+function build(flows) {
+  served = flows.map(f => f.id);
+  handler = flows.length ? serve({ client: inngest, functions: flows.map(f => flowFunction(inngest, f, { agents })) }) : null;
+}
+/** Asks the worker's own endpoint to register with the Inngest server (what a deploy does): a PUT, as the SDK documents. */
+async function sync() {
+  if (!handler) return;
+  try {
+    const r = await fetch(`http://127.0.0.1:${port}/api/inngest`, { method: "PUT", signal: AbortSignal.timeout(10_000) });
+    if (!r.ok) say(`sync refused: ${r.status} ${(await r.text()).slice(0, 200)}`);
+  } catch (e) { say(`sync failed: ${e.message}`); }
 }
 
-const handler = serve({ client: inngest, functions });
-http.createServer((req, res) => (req.url?.startsWith("/api/inngest") ? handler(req, res) : (res.writeHead(404), res.end())))
-  .listen(port, "127.0.0.1", () => console.log(`alta flows worker on http://127.0.0.1:${port}/api/inngest`));
+if (folders.length) {
+  const flows = [];
+  for (const folder of folders) {
+    const p = flowProblems(folder);
+    if (p.length) { console.error(`${folder}:\n  ${p.join("\n  ")}`); process.exit(1); }
+    const { flow } = readFlowFolder(folder);
+    flows.push(flow);
+    say(`flow ${flow.id} ${flow.version}: ${flow.steps.length} steps`);
+  }
+  build(flows);
+} else {
+  const follow = async first => {
+    const now = servable(listLibrary());
+    if (now.mark === mark) return;
+    mark = now.mark;
+    build(now.flows);
+    say(`serving ${now.flows.length} flow(s) of this machine${now.flows.length ? `: ${now.flows.map(f => f.id).join(", ")}` : ""}`);
+    for (const s of now.skipped) say(`not served: ${s.id}: ${s.why}`);
+    if (!first) await sync();
+  };
+  await follow(true);
+  setInterval(() => follow(false).catch(e => say(`follow failed: ${e.message}`)), watchMs).unref?.();
+}
+
+http.createServer((req, res) => {
+  // What a check reads: the worker is up and which flows it serves. Nothing else of the machine.
+  if (req.method === "GET" && req.url === "/health") { res.writeHead(200, { "content-type": "application/json" }); return res.end(JSON.stringify({ worker: "alta-flows", flows: served })); }
+  if (!req.url?.startsWith("/api/inngest")) { res.writeHead(404); return res.end(); }
+  if (!handler) { res.writeHead(503, { "content-type": "application/json" }); return res.end(JSON.stringify({ error: "no flow to serve yet" })); }
+  return handler(req, res);
+}).listen(port, "127.0.0.1", async () => {
+  say(`alta flows worker on http://127.0.0.1:${port}/api/inngest`);
+  if (!folders.length && !process.env.INNGEST_DEV) await sync();
+});

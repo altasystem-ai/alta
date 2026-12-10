@@ -14,16 +14,18 @@
 //   alta-flow answer <run> <step> --files <path>...      a person gives files
 //   alta-flow answer <run> <step> --text "<text>"        a person gives a text
 //   alta-flow cancel <run>
-// start --engine local (default) | inngest; the other commands follow the engine the run started on. Inngest: INNGEST_BASE_URL (http://127.0.0.1:8288), INNGEST_EVENT_KEY (dev).
+// start --engine local | inngest (default: inngest where the module flows-inngest is installed and answers, else local);
+// the other commands follow the engine the run started on. Inngest: INNGEST_BASE_URL (http://127.0.0.1:8288),
+// INNGEST_EVENT_KEY (dev), or the module's <flows home>/inngest.env.
 
 import { createLocalEngine, flowProblems } from "./local.mjs";
 import { F, R, answerProblem, keepAnswer } from "./execute.mjs";
 import { addFlow, approve, listLibrary, listRuns, loadRun, newRunId, prepareRun, readFlowFolder, removeFlow, resolveFlowFolder, runDir, runFlow, saveEngineRef, saveRun, unapproved, writeAnswer } from "./store.mjs";
-import { sendEvent } from "./inngest.mjs";
+import { defaultEngine, sendEvent } from "./inngest.mjs";
 
 const args = process.argv.slice(2);
 const flagAt = args.indexOf("--engine");
-const engineName = flagAt >= 0 ? args.splice(flagAt, 2)[1] : (process.env.ALTA_FLOW_ENGINE ?? "local");
+const engineName = flagAt >= 0 ? args.splice(flagAt, 2)[1] : (process.env.ALTA_FLOW_ENGINE ?? await defaultEngine());
 const titleAt = args.indexOf("--title");
 const title = titleAt >= 0 ? args.splice(titleAt, 2)[1] : undefined;
 const [cmd, ...rest] = args;

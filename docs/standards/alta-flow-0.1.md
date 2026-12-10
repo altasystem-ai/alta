@@ -217,6 +217,7 @@ runs/<run id>/work/<name>[@<item>]/    what the steps write
 runs/<run id>/logs/                    the output of each script and agent
 runs/<run id>/answers/                 a person's answer waiting for an engine that runs elsewhere
 runs/<run id>/engine.json              what an engine that runs elsewhere said of the run (Inngest: its event and run ids)
+inngest.env                            written by the module flows-inngest (§8.2): Inngest's address and its two keys, mode 600
 flows/<flow id>/                       the flows the owner added (`alta-flow add`): a copy of each flow's folder
 uploads/<random>/<name>                files a page sent to the server (§12), given then as inputs or answers
 approvals.json                         the flows whose scripts the owner agreed to run, file by file (sha256)
@@ -280,10 +281,24 @@ early answer is never lost; `alta/flow.cancel` stops the function. The run file 
 `save-*` steps. It runs on `inngest dev` while building, and on a self-hosted `inngest start` on a server or a Mac
 mini (`runners/inngest/README.md`).
 
+**The worker** (`runners/inngest/worker.mjs`) serves one function per flow of the machine (`alta-flow add`) and follows
+them: a flow added, changed, approved or removed is served or dropped within a few seconds, and the worker registers
+again with the Inngest server by itself. A flow that is not valid, or whose scripts are not approved as they are now,
+is not served. With folders on its command line it serves those only. `GET /health` on its port answers
+`{ worker: "alta-flows", flows: [ids] }`.
+
+**Installed by a module.** The module chart `flows-inngest` (`modules/flows-inngest/`, RFC 0011) installs Inngest at a
+pinned version checked by its sha256, and keeps two services running on 127.0.0.1: the Inngest server and the worker.
+Inngest keeps its state in the machine's Postgres when there is one (a database of its own, `inngest`, next to the
+brain's; its tables and the snapshots of its queue, so no Redis), else in its own SQLite file. The address and the two
+keys are in `<state>/inngest.env` (mode 600): the server, `alta-flow` and the worker read them when their environment
+has none (`INNGEST_BASE_URL`, `INNGEST_EVENT_KEY`, `INNGEST_SIGNING_KEY`). On such a machine a run starts on Inngest
+when no engine is asked and Inngest answers; everywhere else on the local engine.
+
 ## 9. Command line
 
 `alta-flow` (`node server/flows/cli.mjs`): `add <folder>`, `remove <id>`, `list`, `check <folder | id>`,
-`approve <folder | id>`, `start <folder | id> name=value… [--title "<a few words>"] [--engine local|inngest]`,
+`approve <folder | id>`, `start <folder | id> name=value… [--title "<a few words>"] [--engine local|inngest]` (without `--engine`: §8.2),
 `status [run]`, `answer <run> <step> yes | no "<comment>" | --files <path>… | --text "<text>"`, `cancel <run>`,
 `resume`. A choices or files input takes `name=a,b`.
 
@@ -330,7 +345,8 @@ RunSummary  { id, title?, flow: { id, version }, state, engine?, error?, started
               progress: { done, total }            instances done or skipped / all instances
               asking }                             instances waiting for a person
 AskingRow   { run, runTitle?, flow, flowTitle, key, step, item?, title, ask, to?, since }   oldest first
-Engine      { id, title, available, dashboard? }   dashboard: the engine's own interface, when it answers
+Engine      { id, title, available, default?, dashboard? }   default: the engine a run starts on when none is asked;
+                                                          dashboard: the engine's own interface, when it answers
 ```
 
 - **Files stay in their folder.** A file view takes a relative path, never `..`, an absolute path, a dot folder or a
@@ -341,7 +357,8 @@ Engine      { id, title, available, dashboard? }   dashboard: the engine's own i
   answers 409 with the new digests, and nothing is approved.
 - **Engines.** A run started here moves on the local engine inside the server (several at once; the runs a stopped
   server left go on when it starts again), or on Inngest when `engine: "inngest"` and it answers (409 `engine not
-  available` otherwise), with the same events as `alta-flow`. Each engine's own interface is a link the page may embed:
+  available` otherwise), with the same events as `alta-flow`. Without `engine`, the run starts on the engine marked
+  `default`: Inngest where its module is installed and it answers, else the local engine. Each engine's own interface is a link the page may embed:
   for Inngest, `dashboard` is `<INNGEST_BASE_URL>/runs?showAllRuns=true`, and a run's `dashboard` is
   `<base>/run?runID=<Inngest's run id>` (read from Inngest's API by the event that started it), or
   `<base>/runs?showAllRuns=true&last=30d&search=event.data.run == "<run id>"` while that id is not known. The local

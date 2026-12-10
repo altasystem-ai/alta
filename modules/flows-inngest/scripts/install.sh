@@ -1,0 +1,136 @@
+#!/bin/zsh
+# scripts/install.sh [--dry-run] [--no-service] [--store auto|postgres|sqlite] [--link-dir DIR]   (module flows-inngest)
+#
+# Idempotent installer of the engine of flows (Inngest, self-hosted on this machine):
+#   1. the Inngest server, at its pinned version, downloaded from its release and checked by its sha256
+#   2. the worker's packages (runners/inngest of this checkout: the Inngest SDK), as its lock file says
+#   3. the store: a database of its own, "inngest", in the machine's Postgres when the memory part installed one
+#      (127.0.0.1:5432, next to the brain's database, never inside it); else Inngest's own SQLite file. Chosen once: a
+#      machine keeps the store it has (its runs in progress live there)
+#   4. the settings: an event key and a signing key made here, in <flows home>/inngest.env (0600)
+#   5. the command: ~/.local/bin/flows-inngest
+#   6. two services kept running by LaunchAgents, on 127.0.0.1 only: the Inngest server (8288) and the worker (3939)
+# Never deletes: a file in the way is archived to ~/.local/share/archive/<date>/flows-inngest/. --dry-run writes nothing.
+# Exit 0 = installed (or nothing to do; also on a machine it does not run on, with a WARN), 1 = failed, 2 = bad usage.
+set -euo pipefail
+ROOT=${0:A:h:h}
+source $ROOT/lib.sh
+LINKDIR=$HOME/.local/bin; DRY=0; SERVICE=1; STORE=auto
+while (( $# )); do
+  case $1 in
+    --dry-run) DRY=1 ;;
+    --no-service) SERVICE=0 ;;
+    --store) shift; STORE=${1:?--store needs auto, postgres or sqlite}; [[ $STORE == (auto|postgres|sqlite) ]] || { print -u2 "install.sh: --store is auto, postgres or sqlite"; exit 2; } ;;
+    --link-dir) shift; LINKDIR=${1:?--link-dir needs a path} ;;
+    -h|--help) sed -n '2,14p' $0; exit 0 ;;
+    *) print -u2 "install.sh: unknown argument $1"; exit 2 ;;
+  esac
+  shift
+done
+run() { if (( DRY )); then print "  would run: ${(q-)@}"; else "$@"; fi }
+rc=0
+
+plat=$(fi_platform) || { print "WARN the flows engine is installed on macOS only for now; nothing installed on this machine"; exit 0; }
+[[ -x $FI_NODE ]] || { print "FAIL node is missing; the Alta installer installs it"; exit 1; }
+
+# 1 · the Inngest server
+if fi_bin_ok; then print "KEEP Inngest $FI_VERSION"
+else
+  want=$(fi_sha $plat); name=inngest_${FI_VERSION}_$plat.tar.gz
+  print "DOWNLOAD Inngest $FI_VERSION ($name, checked by its sha256)"
+  if (( ! DRY )); then
+    tmp=$(mktemp -d ${TMPDIR:-/tmp}/flows-inngest.XXXXXX); trap 'rm -rf $tmp' EXIT
+    $FI_CURL -sfL --proto '=https' -o $tmp/$name $FI_URL/$name || { print "FAIL Inngest did not download: check the network, then run this again"; exit 1; }
+    got=$($FI_SHASUM -a 256 $tmp/$name | awk '{print $1}')
+    [[ $got == $want ]] || { print "FAIL the archive is not the pinned one (sha256 $got, expected $want): nothing installed"; exit 1; }
+    $FI_TAR -xzf $tmp/$name -C $tmp inngest || { print "FAIL the archive could not be opened"; exit 1; }
+    mkdir -p ${FI_BIN:h}; mv $tmp/inngest $FI_BIN.tmp && chmod 755 $FI_BIN.tmp && mv $FI_BIN.tmp $FI_BIN
+    print -r -- $want > $FI_BIN.sha256
+  fi
+fi
+
+# 2 · the worker's packages
+runner=$(fi_runner)
+if [[ ! -f $runner/worker.mjs ]]; then print "FAIL no worker at $runner (ALTA_ENGINE names the engine's checkout)"; exit 1
+elif [[ -d $runner/node_modules/inngest ]]; then print "KEEP worker packages ($runner)"
+else print "INSTALL worker packages (the Inngest SDK, as $runner/package-lock.json says)"
+  ( cd $runner && run $FI_NPM ci --omit=dev --no-audit --no-fund >/dev/null ) || { print "FAIL the worker's packages did not install"; exit 1; }
+fi
+
+# 3 · the store, chosen once
+have=""; [[ -f $FI_ENV ]] && { [[ -n $(fi_env ALTA_INNGEST_POSTGRES_URI) ]] && have=postgres || have=sqlite; }
+if [[ -n $have ]]; then
+  [[ $STORE != auto && $STORE != $have ]] && print "WARN this machine's flows engine already keeps its state in $have: kept (its runs in progress live there)"
+  store=$have
+elif [[ $STORE == sqlite ]]; then store=sqlite
+elif fi_pg_there; then store=postgres
+elif [[ $STORE == postgres ]]; then print "FAIL no Postgres with the brain's database answers on $FI_PG_HOST:$FI_PG_PORT: install the memory part first, or use --store sqlite"; exit 1
+else store=sqlite; fi
+if [[ $store == postgres ]]; then
+  if fi_pg_db_there; then print "KEEP database $FI_PG_DB (Postgres on $FI_PG_HOST:$FI_PG_PORT)"
+  else print "CREATE database $FI_PG_DB in the machine's Postgres ($FI_PG_HOST:$FI_PG_PORT), next to $FI_PG_BRAIN"
+    run $(fi_pgbin)/createdb -h $FI_PG_HOST -p $FI_PG_PORT $FI_PG_DB || { print "FAIL the database $FI_PG_DB could not be created"; exit 1; }
+  fi
+else print "$([[ -d $FI_SQLITE ]] && print KEEP || print USE) Inngest's own SQLite file ($FI_SQLITE): this machine has no Postgres with the brain's database"
+  run mkdir -p $FI_SQLITE
+fi
+
+# 4 · the settings (keys are made once and never printed)
+if [[ -n $(fi_env INNGEST_EVENT_KEY) && -n $(fi_env INNGEST_SIGNING_KEY) ]]; then print "KEEP settings $FI_ENV"
+else
+  print "WRITE settings $FI_ENV (0600): an event key and a signing key made on this machine"
+  if (( ! DRY )); then
+    mkdir -p -m 700 $FI_STATE
+    ( umask 077
+      { print "INNGEST_BASE_URL=http://127.0.0.1:$FI_PORT"
+        print "INNGEST_EVENT_KEY=$($FI_OPENSSL rand -hex 16)"
+        print "INNGEST_SIGNING_KEY=$($FI_OPENSSL rand -hex 32)"
+        if [[ $store == postgres ]]; then print "ALTA_INNGEST_POSTGRES_URI=$(fi_pg_uri)"; fi
+      } > $FI_ENV.tmp && mv $FI_ENV.tmp $FI_ENV )
+    [[ -n $(fi_env INNGEST_EVENT_KEY) && -n $(fi_env INNGEST_SIGNING_KEY) ]] || { print "FAIL the keys could not be made (openssl)"; exit 1; }
+  fi
+fi
+
+# 5 · command
+src=$ROOT/flows-inngest; link=$LINKDIR/flows-inngest
+if [[ -L $link && ${link:A} == ${src:A} ]]; then print "KEEP $link"
+else
+  if [[ -e $link && ! -L $link ]]; then arch=$HOME/.local/share/archive/$(date +%F)/flows-inngest
+    print "ARCHIVE $link to $arch/"; run mkdir -p $arch; run mv $link $arch/flows-inngest.$(date +%H%M%S); fi
+  print "LINK $link -> $src"; run mkdir -p $LINKDIR; run ln -sfn $src $link
+fi
+
+# 6 · services
+service() {   # service <label> <verb> <log name> <port>
+  local label=$1 verb=$2 log=$FI_LOGS/$3.log port=$4 file=$FI_AGENTS/$1.plist plist
+  plist=$(cat <<EOF
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+  <key>Label</key><string>$label</string>
+  <key>ProgramArguments</key><array>
+    <string>/bin/zsh</string><string>$src</string><string>$verb</string>
+  </array>
+  <key>WorkingDirectory</key><string>$FI_STATE</string>
+  <key>EnvironmentVariables</key><dict><key>ALTA_ENGINE</key><string>${runner:h:h}/engine</string><key>ALTA_FLOWS_HOME</key><string>$FI_STATE</string></dict>
+  <key>RunAtLoad</key><true/><key>KeepAlive</key><true/><key>ProcessType</key><string>Background</string>
+  <key>StandardOutPath</key><string>$log</string><key>StandardErrorPath</key><string>$log</string>
+</dict></plist>
+EOF
+)
+  if [[ -f $file && $(cat $file) == $plist ]]; then print "KEEP LaunchAgent $label"
+  else
+    print "WRITE LaunchAgent $label (127.0.0.1:$port)"
+    if (( ! DRY )); then mkdir -p $FI_AGENTS $FI_LOGS; print -r -- $plist > $file.tmp && mv $file.tmp $file
+      $FI_LAUNCHCTL bootout gui/$UID/$label >/dev/null 2>&1 || true; fi
+  fi
+  if $FI_LAUNCHCTL print gui/$UID/$label >/dev/null 2>&1; then print "KEEP $label loaded"
+  else print "LOAD $label"; run $FI_LAUNCHCTL bootstrap gui/$UID $file || { print "FAIL $label did not load ($log)"; rc=1; }; fi
+}
+if (( SERVICE )); then
+  busy=$( { /usr/sbin/lsof -nP -iTCP:$FI_PORT -sTCP:LISTEN 2>/dev/null || true; } | awk 'NR==2{print $1 " pid " $2}')
+  [[ -n $busy ]] && ! fi_server_ok && print "WARN port $FI_PORT is used by $busy: set ALTA_INNGEST_PORT to a free port and run this again"
+  service $FI_SERVER server alta-flows-inngest $FI_PORT
+  service $FI_WORKER worker alta-flows-worker $FI_WORKER_PORT
+fi
+exit $rc
