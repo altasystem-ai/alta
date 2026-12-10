@@ -11,7 +11,7 @@
 // refreshed file by file (nothing is deleted: the engine may have written next to its files).
 
 import { createHash } from "node:crypto";
-import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { HOME, ROOT } from "./paths.mjs";
 
@@ -22,6 +22,9 @@ export const PARTS = ["engine", "modules", "agents"];
 export const WORKER_PARTS = ["runners", "server", "core", "runtimes"];
 const partsOf = root => [...PARTS, ...WORKER_PARTS.filter(p => existsSync(join(root, p)))];
 export const MARKER = ".alta-copy.json";
+// The name the marker had before: a copy that carries it is ours too (made by an earlier app). It is refreshed like any
+// copy of another engine and gets today's marker; without this, such a machine would keep its old engine for ever.
+export const OLD_MARKER = ".world-copy.json";
 
 /** Where Alta OS lives on this machine. ALTA_OS_DIR (an absolute path) overrides it. */
 export function altaOsDir(env = process.env, home = HOME) {
@@ -69,9 +72,11 @@ export function ensureAltaOs({ root = ROOT, dir = altaOsDir(), now = () => new D
   const marker = join(dir, MARKER);
   const engine = engineVersion(root);
   const files = fingerprint(root);
-  if (existsSync(dir) && !existsSync(marker)) return { dir, state: "theirs" };
+  const old = join(dir, OLD_MARKER);
+  if (existsSync(dir) && !existsSync(marker) && !existsSync(old)) return { dir, state: "theirs" };
   let state = "copied";
-  if (existsSync(marker)) {
+  if (existsSync(old) && !existsSync(marker)) state = "updated";
+  else if (existsSync(marker)) {
     try {
       const m = JSON.parse(readFileSync(marker, "utf8"));
       if (m.engine === engine && m.files === files) return { dir, state: "ours" };
@@ -82,5 +87,6 @@ export function ensureAltaOs({ root = ROOT, dir = altaOsDir(), now = () => new D
   // dereference: a link the app carries (agents/automations/*) is copied as its file, never as a link into the app.
   for (const p of partsOf(root)) cpSync(join(root, p), join(dir, p), { recursive: true, force: true, dereference: true, filter: skip, preserveTimestamps: true });
   writeFileSync(marker, JSON.stringify({ from: "alta-app", engine, files, at: now().toISOString() }, null, 2) + "\n", { mode: 0o644 });
+  rmSync(old, { force: true });
   return { dir, state };
 }
