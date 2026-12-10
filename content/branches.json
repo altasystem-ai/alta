@@ -1638,6 +1638,66 @@
      "uid": "core.updates"
     },
     {
+     "id": "flows",
+     "act": 2,
+     "giver": "daemon",
+     "title": {
+      "en": "Work that goes through steps",
+      "fr": "Du travail qui passe par des étapes"
+     },
+     "summary": {
+      "en": "An engine on this machine runs flows: work done step by step by agents, scripts and people.",
+      "fr": "Un moteur sur cette machine fait tourner les flows : du travail fait étape par étape par des agents, des scripts et des personnes."
+     },
+     "quote": {
+      "en": "“One message is a favour. Ten steps, three agents and your yes at the end: that is a job.”",
+      "fr": "« Un message, c'est un service. Dix étapes, trois agents et ton oui à la fin : ça, c'est un travail. »"
+     },
+     "why": {
+      "en": "A flow survives a restart, waits days for your answer, and shows where each piece of work stands.",
+      "fr": "Un flow survit à un redémarrage, attend ta réponse pendant des jours et montre où en est chaque travail."
+     },
+     "requires": [
+      "core.settle"
+     ],
+     "reward": {
+      "xp": 50,
+      "skills": []
+     },
+     "ask": {
+      "en": "Help me install the flows engine.",
+      "fr": "Aide-moi à installer le moteur des flows."
+     },
+     "uid": "core.flows",
+     "support": {
+      "platforms": [
+       {
+        "os": "macos"
+       }
+      ]
+     },
+     "from": {
+      "chart": "flows-inngest",
+      "parts": [
+       "install"
+      ],
+      "ready": true
+     },
+     "steps": [
+      {
+       "id": "part-install",
+       "title": {
+        "en": "The flows engine",
+        "fr": "Le moteur des flows"
+       },
+       "hint": {
+        "en": "Inngest and its worker, on this machine only. Its state goes in the memory's database server, in a database of its own",
+        "fr": "Inngest et son worker, sur cette machine seulement. Son état va dans le serveur de base de données de la mémoire, dans une base à lui"
+       }
+      }
+     ]
+    },
+    {
      "id": "build",
      "act": 2,
      "giver": "architect",
