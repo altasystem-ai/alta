@@ -78,7 +78,7 @@ app's onboarding can show it as a step:
 |---|---|
 | `step.run`, `step.sleep`, `cancelOn` | agent and script steps, the wait of a retry, cancel (today) |
 | `step.waitForEvent` | a person's step (today). **Change:** people are waited for while agents and scripts run, as on the local engine: the first of "a step ended" and "a person answered" moves the run. Closes RFC 0006, question 6 |
-| concurrency | **New:** `Service.limit` (below). Steps of one service run at most `atOnce` at a time, across every run of the machine |
+| concurrency | **New:** `Service.limit` (below). Steps of one service run at most `atOnce` at a time, over every run of the flow on the machine |
 | scores (beta in the SDK) | **New:** each verdict writes a score on the Inngest run (`<step>`: yes or no, `rounds`: how many rounds the item took), so the dashboard compares versions of a flow or of a brief. Nothing of a flow depends on it; an SDK or a server without scores is skipped |
 | `timeouts` | the run's function ends with the run; a step's `timeout` stays the doer's |
 | traces, dashboard | the page of the run in Inngest's interface (RFC 0010) |
@@ -97,11 +97,13 @@ Not used, and why:
 ### 5. `Service.limit`
 
 ```
-Service { …, limit?: { atOnce: 1…64 } }     how many steps may call this service at the same time, on this machine
+Service { …, limit?: { atOnce: 1…64 } }     how many steps may call this service at the same time, over every run of the flow
 ```
 
 Both engines hold it: the local engine starts a ready step of that service only when fewer than `atOnce` run; the
-Inngest runner gives the service's steps a concurrency key. Without `limit`, nothing changes.
+Inngest runner makes each of the service's steps an invocation of the service's own function, whose concurrency is
+the limit (Inngest's concurrency is per function). The limit is per flow and service: a service's id is the flow's own
+name for it, so two flows are not known to call the same account. Without `limit`, nothing changes.
 
 ## Rules
 
