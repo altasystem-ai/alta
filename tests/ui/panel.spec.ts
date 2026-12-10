@@ -151,6 +151,26 @@ test("the seal: a step proven shows it, then closes; what the next step asks ope
   await expect(rail(page).getByRole("heading", { name: "Bring in OpenClaw and its tools" })).toBeVisible();
 });
 
+test("the seal keeps its quest: a page that moves on to the next quest during the seal does not rename it", async ({ page }) => {
+  await open(page, "at=part-base&seal=0");
+  const before = await rail(page).locator('[data-part="eyebrow"]').textContent();
+  await install(page).click();
+  await expect(rail(page)).toHaveAttribute("data-panel", "sealing");
+  // What an app with one quest per stage does as soon as the step is proven.
+  await page.evaluate(() => {
+    const r = (window as unknown as { __rail: { quest: unknown } }).__rail;
+    r.quest = { id: "next.quest", title: { en: "What the team asks for", fr: "Ce que l'équipe demande" }, steps: [{ id: "consent", kind: "consent", title: { en: "Agree", fr: "Accord" } }] };
+  });
+  await expect(rail(page)).toHaveAttribute("data-panel", "sealing");
+  await expect(rail(page).locator('[data-part="seal-title"]')).toHaveText("Prepare your Mac");
+  await expect(rail(page).locator('[data-part="eyebrow"]')).toHaveText(before!);
+  await expect(rail(page).locator('[data-part="eyebrow"]')).not.toHaveText("What the team asks for");
+  // Once the seal is closed, the panel is the next quest's.
+  await rail(page).getByRole("button", { name: "Close" }).click();
+  await expect(rail(page)).not.toHaveAttribute("data-panel", "sealing");
+  await expect(rail(page).locator('[data-part="eyebrow"]')).toHaveText("What the team asks for");
+});
+
 test("the seal closes by itself after its time", async ({ page }) => {
   await open(page, "at=part-base&seal=1500");
   await install(page).click();

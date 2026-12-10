@@ -26,6 +26,9 @@ interface ChainLike extends HTMLElement {
 /** A quest as the rail shows it: the chain's input, and what its header says. */
 export interface RailQuest extends ChainQuestInput { eyebrow?: Text }
 
+/** What tells two quests apart: the id, else the object itself. */
+const questId = (q: unknown) => (q && typeof q === "object" && "id" in q ? (q as { id?: unknown }).id : q);
+
 const SIZE_BUTTONS: Exclude<RailSize, "collapsed">[] = ["normal", "wide", "full"];
 const FOCUSABLE = 'a[href], button:not([disabled]), input, select, textarea, [tabindex]:not([tabindex="-1"]), alta-secret-field';
 
@@ -58,6 +61,8 @@ export class AltaQuestRail extends AltaElement {
   /** The run the chip follows (its step), while the panel is closed. */
   private chipWatch?: { step: string; off: () => void };
 
+  /** The quest and the steps the panel showed before a seal began (kept until the seal ends). */
+  private shown?: { quest: RailQuest | ChainQuestInput | undefined; cs: ChainS | undefined };
   get quest(): RailQuest | undefined { return this._quest; }
   set quest(q: RailQuest | undefined) { this._quest = q; this.wasOnDemand = false; if (this.ownChain) { this.chainEl = undefined; this.offChain?.(); } this.requestRender(); }
   get unlocks(): UnlockItem[] | undefined { return this._unlocks; }
@@ -410,9 +415,17 @@ export class AltaQuestRail extends AltaElement {
     const lang = this.langOf;
     const side = s.layout === "side";
     const chain = this.chain();
-    const cs = chain?.chainStore.get();
-    const steps = cs?.steps ?? [];
     const sealing = p.state === "sealing";
+    // A seal belongs to the quest whose step was just proven. A page that moves on to the next quest while the seal
+    // counts down would put that quest's name and marks over "It is done": until the seal ends, the panel keeps the
+    // quest and the steps it showed last.
+    const questNow = this._quest ?? chain?.quest;
+    const csNow = chain?.chainStore.get();
+    if (!sealing) this.shown = { quest: questNow, cs: csNow };
+    const kept = sealing && this.shown && questId(this.shown.quest) !== questId(questNow) ? this.shown : undefined;
+    const quest = kept ? kept.quest : questNow;
+    const cs = kept ? kept.cs : csNow;
+    const steps = cs?.steps ?? [];
     const view = sealing ? "brief" : p.view;
     const open = p.state !== "closed";
     this.setState(s.state);
@@ -430,7 +443,7 @@ export class AltaQuestRail extends AltaElement {
     this.style.setProperty("--aui-rail-current", `${view === "chain" ? width : Math.min(width, RAIL.normal + 20)}px`);
     if (chain) { chain.setAttribute("voice", "outside"); if (view === "brief") chain.setAttribute("density", "brief"); else chain.removeAttribute("density"); }
 
-    const questTitle = this._quest ? textOf(this._quest.title, lang) : chain?.quest?.title ? textOf(chain.quest.title, lang) : this.getAttribute("heading") ?? "";
+    const questTitle = quest?.title ? textOf(quest.title, lang) : this.getAttribute("heading") ?? "";
     const modal = open && view === "chain" && s.state === "full" && side;
     this.attr(this, "role", modal ? "dialog" : "complementary");
     this.attr(this, "aria-modal", modal ? "true" : null);
@@ -462,7 +475,7 @@ export class AltaQuestRail extends AltaElement {
     const header = this.node("header", "header");
     const top = this.node("top", "div", "top");
     const eyebrow = this.node("eyebrow", "span");
-    this.text(eyebrow, this._quest?.eyebrow && view === "chain" ? textOf(this._quest.eyebrow, lang) : questTitle || this.getAttribute("eyebrow") || this.t("rail.label"));
+    this.text(eyebrow, (quest as RailQuest | undefined)?.eyebrow && view === "chain" ? textOf((quest as RailQuest).eyebrow, lang) : questTitle || this.getAttribute("eyebrow") || this.t("rail.label"));
     const marks = this.node("marks", "span", "marks", { role: "img" });
     this.attr(marks, "aria-label", this.t("panel.marks", { n, total }));
     const keep = new Set<string>();
