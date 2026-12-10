@@ -220,6 +220,12 @@ export function cancel(run: Run, now: string): Run {
   return { ...run, state: "cancelled", endedAt: now };
 }
 
+/** The engine itself cannot go on (what moves the run failed for good): the run ends failed, with what the engine says. */
+export function stop(run: Run, error: string, now: string): Run {
+  if (TERMINAL.includes(run.state)) return run;
+  return { ...run, state: "failed", error: `the engine stopped: ${String(error).slice(0, 500)}`, endedAt: now };
+}
+
 function withState(flow: Flow, run: Run): Run {
   if (TERMINAL.includes(run.state)) return run;
   const all = Object.values(run.steps);

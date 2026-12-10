@@ -10,11 +10,14 @@ FI_URL=https://github.com/inngest/inngest/releases/download/v$FI_VERSION
 FI_PORT=${ALTA_INNGEST_PORT:-8288}                      # the Inngest server: its API and its dashboard, 127.0.0.1 only
 FI_GATEWAY_PORT=${ALTA_INNGEST_GATEWAY_PORT:-8289}
 FI_WORKER_PORT=${ALTA_FLOW_WORKER_PORT:-3939}           # the worker that does the steps, 127.0.0.1 only
+FI_QUEUE_PORT=${ALTA_FLOWS_QUEUE_PORT:-8287}            # the queue (Valkey or Redis) Inngest keeps its runs in progress in, 127.0.0.1 only
 FI_STATE=${ALTA_FLOWS_HOME:-$HOME/.local/state/alta/flows}   # the flows home (server/flows/store.mjs)
 FI_ENV=$FI_STATE/inngest.env                            # keys and addresses, 0600; read by both services and by the server
 FI_SQLITE=$FI_STATE/inngest                             # Inngest's own state when the machine has no Postgres
 FI_DATA=${ALTA_FLOWS_INNGEST_DATA:-$HOME/.local/share/alta/flows-inngest}
 FI_BIN=$FI_DATA/$FI_VERSION/inngest
+FI_QUEUE_DIR=$FI_STATE/queue                            # the queue's own file (append-only), so a run in progress survives a restart
+FI_QUEUE=ai.altasystem.flows-queue
 FI_SERVER=ai.altasystem.flows-inngest
 FI_WORKER=ai.altasystem.flows-worker
 FI_AGENTS=$HOME/Library/LaunchAgents
@@ -30,6 +33,7 @@ FI_OPENSSL=${ALTA_OPENSSL:-/usr/bin/openssl}
 FI_LAUNCHCTL=${ALTA_LAUNCHCTL:-/bin/launchctl}
 FI_NODE=${ALTA_NODE:-$(command -v node || print /opt/homebrew/bin/node)}
 FI_NPM=${ALTA_NPM:-$(command -v npm || print /opt/homebrew/bin/npm)}
+FI_BREW=${ALTA_BREW:-$(command -v brew || print /opt/homebrew/bin/brew)}
 
 fi_field() { print -r -- ${${(s:|:)1}[$2]}; }
 # darwin_arm64, darwin_amd64, or nothing on a machine this module does not run on
@@ -53,7 +57,25 @@ fi_pg_uri() { print -r -- "postgres://$(id -un)@$FI_PG_HOST:$FI_PG_PORT/$FI_PG_D
 # one value of the settings file; never printed by install or check when it is a key
 fi_env() { [[ -f $FI_ENV ]] && sed -nE "s/^$1=(.*)\$/\\1/p" $FI_ENV | head -1; }
 fi_bin_ok() { [[ -x $FI_BIN && $(cat $FI_BIN.sha256 2>/dev/null) == $(fi_sha $(fi_platform)) ]]; }
-fi_runner() { print -r -- ${ALTA_FLOW_RUNNER:-${${ALTA_ENGINE:-$(sed -nE 's/^engine[[:space:]]*=[[:space:]]*"(.*)"/\1/p' ${XDG_CONFIG_HOME:-$HOME/.config}/alta/system.toml 2>/dev/null | head -1)}:h}/runners/inngest}; }
+# the engine's checkout: ALTA_ENGINE, else the machine's settings (a leading ~ there is the home)
+fi_engine() { local e=${ALTA_ENGINE:-$(sed -nE 's/^engine[[:space:]]*=[[:space:]]*"(.*)"/\1/p' ${XDG_CONFIG_HOME:-$HOME/.config}/alta/system.toml 2>/dev/null | head -1)}; print -r -- ${e/#\~\//$HOME/}; }
+fi_runner() { print -r -- ${ALTA_FLOW_RUNNER:-${$(fi_engine):h}/runners/inngest}; }
+# The queue's program: Valkey, or a Redis the machine already has. Inngest keeps its queue and the state of its runs
+# in progress there; without it Inngest holds them in memory only, and a restart loses them (seen on Inngest 1.53.0).
+fi_queue_bin() {
+  [[ -n ${ALTA_QUEUE_BIN:-} ]] && { print -r -- $ALTA_QUEUE_BIN; return; }
+  local n d
+  for n in valkey-server redis-server; do
+    for d in ${=ALTA_QUEUE_DIRS:-/opt/homebrew/bin /usr/local/bin ${(s.:.)PATH}}; do [[ -x $d/$n ]] && { print -r -- $d/$n; return; }; done
+  done
+  return 1
+}
+# the queue answers on its port with its password (given in the environment, never an argument)
+fi_queue_ok() {
+  local b=$(fi_queue_bin) pass=$(fi_env ALTA_FLOWS_QUEUE_PASSWORD); [[ -n $b && -n $pass ]] || return 1
+  local c=${b%-server}-cli; [[ -x $c ]] || return 1
+  [[ $(REDISCLI_AUTH=$pass VALKEYCLI_AUTH=$pass $c -h 127.0.0.1 -p $FI_QUEUE_PORT ping 2>/dev/null) == PONG ]]
+}
 # the worker's packages are the ones its lock file names now (an update of Alta may change the lock)
 fi_lock_sha() { $FI_SHASUM -a 256 $1/package-lock.json 2>/dev/null | awk '{print $1}'; }
 fi_packages_ok() { [[ -d $1/node_modules/inngest && $(cat $1/node_modules/.alta-lock 2>/dev/null) == $(fi_lock_sha $1) ]]; }

@@ -1,10 +1,12 @@
 #!/bin/zsh
 # flows-inngest: the engine of flows on this machine (module flows-inngest).
 #
+#   flows-inngest queue      run the queue (what its LaunchAgent starts): Valkey or Redis on 127.0.0.1 only, with a
+#                            password, its file in the flows home; Inngest keeps its runs in progress there
 #   flows-inngest server     run the Inngest server (what its LaunchAgent starts): 127.0.0.1 only, its state in the
 #                            machine's Postgres (database "inngest") or in its own SQLite file, as install chose
 #   flows-inngest worker     run the worker that does the steps of the machine's flows (what its LaunchAgent starts)
-#   flows-inngest status     both services, the store, the flows served; exit 0 when both answer
+#   flows-inngest status     the three services, the store, the flows served; exit 0 when all answer
 #   flows-inngest dashboard  print the address of Inngest's own interface
 # The keys are read from the settings file (0600) and given to the programs in their environment: never an argument.
 set -uo pipefail
@@ -12,9 +14,32 @@ ROOT=${0:A:h}
 source $ROOT/lib.sh
 [[ -f $FI_ENV ]] || { print -u2 "flows-inngest: not installed (no $FI_ENV): install the module flows-inngest"; exit 1; }
 case ${1:-} in
+  queue)
+    bin=$(fi_queue_bin) || { print -u2 "flows-inngest: no valkey-server or redis-server on this machine: install the module again"; exit 1; }
+    pass=$(fi_env ALTA_FLOWS_QUEUE_PASSWORD); [[ -n $pass ]] || { print -u2 "flows-inngest: the queue has no password in $FI_ENV: install the module again"; exit 1; }
+    mkdir -p -m 700 $FI_QUEUE_DIR
+    # its settings on standard input: the password is never an argument
+    exec $bin - <<EOF
+bind 127.0.0.1
+protected-mode yes
+port $FI_QUEUE_PORT
+dir $FI_QUEUE_DIR
+appendonly yes
+appendfsync everysec
+requirepass $pass
+daemonize no
+EOF
+    ;;
   server)
     [[ -x $FI_BIN ]] || { print -u2 "flows-inngest: $FI_BIN is missing: install the module again"; exit 1; }
     export DO_NOT_TRACK=1 INNGEST_EVENT_KEY=$(fi_env INNGEST_EVENT_KEY) INNGEST_SIGNING_KEY=$(fi_env INNGEST_SIGNING_KEY)
+    # the queue first: Inngest keeps its runs in progress there (its address, with the password, in the environment)
+    pass=$(fi_env ALTA_FLOWS_QUEUE_PASSWORD)
+    if [[ -n $pass ]]; then
+      export INNGEST_REDIS_URI=redis://:$pass@127.0.0.1:$FI_QUEUE_PORT
+      for i in {1..${ALTA_FI_QUEUE_WAIT:-30}}; do fi_queue_ok && break; sleep 1; done
+      fi_queue_ok || { print -u2 "flows-inngest: the queue does not answer on 127.0.0.1:$FI_QUEUE_PORT ($FI_LOGS/alta-flows-queue.log)"; exit 1; }
+    fi
     store=(--sqlite-dir $FI_SQLITE)
     uri=$(fi_env ALTA_INNGEST_POSTGRES_URI); [[ -n $uri ]] && { export INNGEST_POSTGRES_URI=$uri; store=(); }
     exec $FI_BIN start --host 127.0.0.1 --port $FI_PORT --connect-gateway-port $FI_GATEWAY_PORT $store \
@@ -26,11 +51,15 @@ case ${1:-} in
     exec $FI_NODE $runner/worker.mjs ;;
   status)
     rc=0
+    if [[ -z $(fi_env ALTA_FLOWS_QUEUE_PASSWORD) ]]; then print "FAIL  no queue: a run in progress is lost when Inngest restarts (install the module again)"; rc=1
+    elif fi_queue_ok; then print "OK    queue answers on 127.0.0.1:$FI_QUEUE_PORT (${$(fi_queue_bin):t}), its file in $FI_QUEUE_DIR"
+    else print "FAIL  queue does not answer on 127.0.0.1:$FI_QUEUE_PORT ($FI_LOGS/alta-flows-queue.log)"; rc=1; fi
     fi_server_ok && print "OK    Inngest $FI_VERSION answers on 127.0.0.1:$FI_PORT" || { print "FAIL  Inngest does not answer on 127.0.0.1:$FI_PORT ($FI_LOGS/alta-flows-inngest.log)"; rc=1; }
-    if fi_worker_ok; then print "OK    worker answers on 127.0.0.1:$FI_WORKER_PORT, flows: $($FI_CURL -s -m 2 http://127.0.0.1:$FI_WORKER_PORT/health | sed -nE 's/.*"flows":\[([^]]*)\].*/\1/p' | tr -d '"' | sed 's/^$/none yet/')"
+    if fi_worker_ok; then flows=$($FI_CURL -s -m 2 http://127.0.0.1:$FI_WORKER_PORT/health | sed -nE 's/.*"flows":\[([^]]*)\].*/\1/p' | tr -d '"')
+      print "OK    worker answers on 127.0.0.1:$FI_WORKER_PORT, flows: ${flows:-none yet}"
     else print "FAIL  worker does not answer on 127.0.0.1:$FI_WORKER_PORT ($FI_LOGS/alta-flows-worker.log)"; rc=1; fi
     [[ -n $(fi_env ALTA_INNGEST_POSTGRES_URI) ]] && print "OK    store: Postgres, database $FI_PG_DB on $FI_PG_HOST:$FI_PG_PORT" || print "OK    store: SQLite, $FI_SQLITE"
     exit $rc ;;
   dashboard) print "http://127.0.0.1:$FI_PORT" ;;
-  *) sed -n '2,10p' $0; exit 2 ;;
+  *) sed -n '2,12p' $0; exit 2 ;;
 esac

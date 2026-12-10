@@ -215,6 +215,14 @@ The person stops a run.
 function cancel(run: Run, now: string): Run
 ```
 
+### `stop` <Badge type="info" text="function" />
+
+The engine itself cannot go on (what moves the run failed for good): the run ends failed, with what the engine says.
+
+```ts
+function stop(run: Run, error: string, now: string): Run
+```
+
 ### `StepIO` <Badge type="info" text="interface" />
 
 ```ts

@@ -199,7 +199,8 @@ StepRun {
 
 The rules are the functions of `core/flows/run.ts`, pure: `startRun` (instances, skips, the title: `titleProblem`), `ready` (what may start),
 `begin`, `settle` (an outcome: done, retried, failed, or sent back; ignored once the run ended, so a step stopped by a
-cancel leaves the run cancelled), `retryAfter`, `cancel`, `ioOf` and `scriptInput`
+cancel leaves the run cancelled), `retryAfter`, `cancel`, `stop` (the engine itself cannot go on: the run ends
+`failed` with what the engine says), `ioOf` and `scriptInput`
 (where an instance reads and writes), `agentMessage` and `parseAnswer` (§5). An engine keeps the run, calls them, and
 does the steps; it decides nothing else. `asking` means the run waits for people only.
 
@@ -295,7 +296,13 @@ A service's limit is held in that process, over the runs it moves: a ready step 
   `alta-flow-<id>-service-<service id>`, whose concurrency is `limit.atOnce`: Inngest holds the limit over every run
   of the flow, and shows the steps that wait for their turn;
 - `alta/flow.cancel` stops the function, and the calls that wait for a service. The run file is written only by the
-  function's `save-*` steps.
+  function's `save-*` steps;
+- the service's function also keeps what a step gave in the run's folder (`outcomes/<key>#<attempt>.json`), and the
+  flow's function looks there while it waits (after 1, 2, 5, then every 10 minutes): Inngest tells that an invoked
+  function ended with an event, which is lost when Inngest stops at that moment. A step that ended is never done twice;
+- Inngest calls a function again (3 times) when a call to the worker fails, so a run goes on after the worker
+  restarts: a step that was running runs again. When the flow's function fails for good, the run ends `failed` with
+  what Inngest said (`stop`, §6): a run is never left `running` with nothing behind it.
 
 A verdict is also written as a score on the Inngest run when the SDK has scores (a beta: `<step>.yes`, and
 `<step>.rounds` on a yes), so Inngest's own interface can compare the versions of a flow or of a brief. Nothing of a
@@ -311,9 +318,10 @@ is not served. With folders on its command line it serves those only. `GET /heal
 `{ worker: "alta-flows", flows: [ids] }`.
 
 **Installed by a module.** The module chart `flows-inngest` (`modules/flows-inngest/`, RFC 0011) installs Inngest at a
-pinned version checked by its sha256, and keeps two services running on 127.0.0.1: the Inngest server and the worker.
-Inngest keeps its state in the machine's Postgres when there is one (a database of its own, `inngest`, next to the
-brain's; its tables and the snapshots of its queue, so no Redis), else in its own SQLite file. The address and the two
+pinned version checked by its sha256, and keeps three services running on 127.0.0.1: a queue (Valkey), the Inngest
+server and the worker. Inngest keeps its history in the machine's Postgres when there is one (a database of its own,
+`inngest`, next to the brain's), else in its own SQLite file, and its queue and the state of its runs in progress in
+the queue's own file: without a queue Inngest holds them in memory and a restart loses the runs in progress. The address and the two
 keys are in `<state>/inngest.env` (mode 600): the server, `alta-flow` and the worker read them when their environment
 has none (`INNGEST_BASE_URL`, `INNGEST_EVENT_KEY`, `INNGEST_SIGNING_KEY`). On such a machine a run starts on Inngest
 when no engine is asked and Inngest answers; everywhere else on the local engine.
