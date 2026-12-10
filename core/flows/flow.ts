@@ -373,7 +373,7 @@ export function flowWarnings(f: Flow, env: FlowEnv = {}): string[] {
   if (!f || !Array.isArray(f.steps)) return w;
   if (f.steps.some(s => s?.by === "agent")) {
     if (!f.chart) w.push("an agent step but no chart: the agents are not checked (flow.chart)");
-    else if (!env.agents) w.push("no chart given: the agents of the steps are not checked (flow.agent)");
+    else if (!env.agents) w.push(`the agents of the chart ${f.chart} are not known to this check: the agents of the steps are not checked (flow.agent)`);
   }
   if (!env.files) w.push("no folder given: the briefs are not checked (flow.brief)");
   for (const s of f.steps) {

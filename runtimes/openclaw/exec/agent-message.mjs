@@ -16,6 +16,20 @@ function parse(stdout) {
   return String(typeof reply === "string" ? reply : JSON.stringify(reply)).slice(0, 8000);
 }
 
+const SILENT = "the agent did not answer";
+/**
+ * Why the agent did not answer, in a few words: what OpenClaw said in its JSON answer (`error.message`), else the last
+ * line it wrote on its error output. Kept short, on one line: it is shown to the owner (a session that expired, a
+ * model that is not there), and is never the message that was sent.
+ */
+export function whyNot(stdout, stderr) {
+  let why = "";
+  try { const j = JSON.parse(String(stdout).trim()); why = j?.error?.message ?? (typeof j?.error === "string" ? j.error : ""); } catch {}
+  if (!why) why = String(stderr).trim().split("\n").filter(l => l.trim()).pop() ?? "";
+  why = String(why).replace(/\s+/g, " ").trim().slice(0, 300);
+  return why ? `${SILENT}: ${why}` : SILENT;
+}
+
 export default {
   id: "agent.message",
   validate(a) {
@@ -31,13 +45,14 @@ export default {
   },
   run(a, { signal, log }) {
     return new Promise(resolve => {
-      let out = "", size = 0, settled = false;
+      let out = "", err = "", size = 0, settled = false;
       const end = r => { if (!settled) { settled = true; clearTimeout(timer); resolve(r); } };
-      const child = spawn(openclaw(), ["agent", "--agent", a.agent, "--message-file", "-", "--json"], { env: childEnv(), stdio: ["pipe", "pipe", "ignore"], signal });
+      const child = spawn(openclaw(), ["agent", "--agent", a.agent, "--message-file", "-", "--json"], { env: childEnv(), stdio: ["pipe", "pipe", "pipe"], signal });
       const timer = setTimeout(() => { child.kill("SIGTERM"); end({ ok: false, error: "the agent did not answer" }); }, TIMEOUT_MS);
       child.stdout.on("data", c => { size += c.length; if (size <= 8 * 1024 * 1024) out += c; });
       child.on("error", () => end({ ok: false, error: "the agent did not answer" }));
-      child.on("close", code => end(code === 0 ? { ok: true, reply: parse(out) } : { ok: false, error: "the agent did not answer" }));
+      child.stderr.on("data", c => { err = (err + c).slice(-4000); });
+      child.on("close", code => end(code === 0 ? { ok: true, reply: parse(out) } : { ok: false, error: whyNot(out, err) }));
       child.stdin.on("error", () => {});
       child.stdin.end(a.text.trim());
       log?.("sent", { agent: a.agent, chars: a.text.length });

@@ -78,7 +78,7 @@ export function serviceHandler({ agents } = {}) {
  * The handler of the function of a flow; `agents`: how agents are reached (doers.mjs); `services`: the function of
  * each service that has a limit, by service id. Exported for tests.
  */
-export function handler({ agents, services = {} } = {}) {
+export function handler({ agents, services = {}, failed } = {}) {
   return async ({ event, step, group }) => {
     const id = event.data.run;
     let run = await step.run("load", () => loadRun(id));
@@ -188,6 +188,9 @@ export function handler({ agents, services = {} } = {}) {
     };
     if (typeof group?.parallel === "function") await group.parallel({ mode: "race" }, loop);
     else await loop();
+    // A run that failed is a function that failed, so that Inngest's own interface says so (`failed` makes the error
+    // Inngest does not try again; the run file already says why).
+    if (run.state === "failed" && failed) throw failed(run.error ?? "the run failed");
     return { run: id, state: run.state, ...(run.error ? { error: run.error } : {}) };
   };
 }

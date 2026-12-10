@@ -397,3 +397,15 @@ describe("ctx: secrets and the server's jobs", () => {
     expect(e.get(r.id)).toMatchObject({ state: "failed", result: { running: false, ok: false, error: "the installer stopped" } });
   });
 });
+
+describe("agent.message: why the agent did not answer", () => {
+  it("says what OpenClaw said, on one short line; nothing more when it said nothing", async () => {
+    const { whyNot } = await import("../runtimes/openclaw/exec/agent-message.mjs" as any);
+    expect(whyNot('{"ok":false,"error":{"type":"cli_error","message":"Failed to authenticate: OAuth session expired and could not be refreshed"}}', ""))
+      .toBe("the agent did not answer: Failed to authenticate: OAuth session expired and could not be refreshed");
+    expect(whyNot("", "warming up\nError: model not found\n\n")).toBe("the agent did not answer: Error: model not found");
+    expect(whyNot('{"error":"no such agent"}', "noise")).toBe("the agent did not answer: no such agent");
+    expect(whyNot("", "")).toBe("the agent did not answer");
+    expect(whyNot("not json", "x".repeat(900)).length).toBeLessThanOrEqual("the agent did not answer: ".length + 300);
+  });
+});

@@ -808,7 +808,7 @@
       ],
       "problems": [],
       "warnings": [
-        "no chart given: the agents of the steps are not checked (flow.agent)"
+        "the agents of the chart course-localization-team are not known to this check: the agents of the steps are not checked (flow.agent)"
       ],
       "unapproved": [],
       "summary": {
@@ -1049,7 +1049,7 @@
       ],
       "problems": [],
       "warnings": [
-        "no chart given: the agents of the steps are not checked (flow.agent)"
+        "the agents of the chart translate-team are not known to this check: the agents of the steps are not checked (flow.agent)"
       ],
       "unapproved": [
         "briefs/check.md",
