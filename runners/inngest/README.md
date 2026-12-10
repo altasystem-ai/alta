@@ -29,11 +29,12 @@ bound runtime of Alta OS: OpenClaw, Hermes) or `claude` (Claude Code on this mac
 
 ```sh
 export INNGEST_EVENT_KEY=$(openssl rand -hex 16) INNGEST_SIGNING_KEY=$(openssl rand -hex 32)
-DO_NOT_TRACK=1 npx --yes inngest-cli@1.53.0 start -u http://127.0.0.1:3939/api/inngest &
+DO_NOT_TRACK=1 npx --yes inngest-cli@1.53.0 start --host 127.0.0.1 -u http://127.0.0.1:3939/api/inngest &
 INNGEST_BASE_URL=http://127.0.0.1:8288 node worker.mjs <flow folder>... &
 ```
 
-The command line needs the same `INNGEST_BASE_URL` and `INNGEST_EVENT_KEY`. Both processes listen on 127.0.0.1 only;
+The command line needs the same `INNGEST_BASE_URL` and `INNGEST_EVENT_KEY`. `--host 127.0.0.1` matters: without it the Inngest server listens on every address. Both processes then listen on
+127.0.0.1 only;
 reach them from another machine through a private network (Tailscale), never an open port. Secrets of the services go
 in the worker's environment or in `~/.local/state/alta/flows/secrets.env` (0600). Keep both under launchd (macOS) or
 systemd so they start with the machine.

@@ -46,3 +46,4 @@ RFC's header table.
 | [0008](0008-app-check-types.md) | Check types of an app, registered in code | accepted |
 | [0009](0009-app-step-kinds.md) | Step kinds of an app, registered in code | accepted |
 | [0010](0010-flows-console.md) | Flows on the machine, run titles, who is asked, and the flows API | draft |
+| [0011](0011-inngest-engine.md) | Inngest is the engine of flows; other workflow tools are services | draft |
