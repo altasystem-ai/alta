@@ -14,7 +14,7 @@ import { SERVERS } from "../e2e/fixtures";
 
 const { token } = SERVERS.flows;
 const live = (q = "") => `/?page=flows&live&token=${token}&fonts=off${q ? `&${q}` : ""}`;
-const H = { "X-World-Token": token, Origin: SERVERS.flows.base, "Content-Type": "application/json" };
+const H = { "X-Alta-Token": token, Origin: SERVERS.flows.base, "Content-Type": "application/json" };
 
 /** A text to translate, on disk for the file picker. */
 function noteFile(): string {

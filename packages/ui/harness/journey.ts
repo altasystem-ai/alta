@@ -62,6 +62,12 @@ export function journeyFake(o: { proven?: [string, string][]; answers?: Record<s
       else { state.release.values = { ...state.release.values, [a.value]: String(a.answer) }; passCheck({ type: "chart", id: a.id, value: a.value } as Check); }
       return { ok: true, chart: a.id, revision: 1 };
     },
+    // The release this fake keeps is never Ready (no `ready` proof is ever written here): a done need answered again
+    // is rewritten in place, as the server answers before Ready (POST /api/charts/change/plan → `inPlace`).
+    async chartChangePlan(a) {
+      await base.chartChangePlan(a);
+      return { chart: a.id, need: a.need, provider: a.provider, from: { revision: 1 }, inPlace: true };
+    },
   };
   return Object.assign(client, { requests: base.requests, state }) as never;
 }

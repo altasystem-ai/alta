@@ -136,7 +136,7 @@ export function flowsSource(o: ClientOptions = {}): FlowsSource {
     try {
       r = await doFetch(`${base}/api/flows/uploads/${enc(file.name)}`, {
         method: "PUT", body: file, credentials: "same-origin",
-        headers: { "Content-Type": "application/octet-stream", ...(token() ? { "X-World-Token": token() } : {}) },
+        headers: { "Content-Type": "application/octet-stream", ...(token() ? { "X-Alta-Token": token() } : {}) },
       });
     } catch { throw new AltaError(0, "network"); }
     const j = await r.json().catch(() => ({})) as { path?: string; error?: string };
