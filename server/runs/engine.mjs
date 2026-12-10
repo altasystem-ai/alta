@@ -99,7 +99,7 @@ function undoOf(info, card) {
     auto: { en: "The game can undo this: an Undo button appears once it is done.", fr: "Le jeu peut l'annuler : un bouton Annuler apparaît une fois que c'est fait." },
     archive: { en: "The game can undo this: an Undo button appears once it is done. What it made goes to the archive (~/.local/share/archive/), never deleted.", fr: "Le jeu peut l'annuler : un bouton Annuler apparaît une fois que c'est fait. Ce qu'il a créé part aux archives (~/.local/share/archive/), jamais effacé." },
     command: command
-      ? { en: `To undo it later, run: ${command}`, fr: `Pour revenir en arrière plus tard, lance : ${command}` }
+      ? { en: `To undo it later, run: ${command}`, fr: `Pour revenir en arrière plus tard, lancer : ${command}` }
       : { en: "It can be undone later with a command, shown when it is done.", fr: "On peut revenir en arrière plus tard avec une commande, montrée une fois que c'est fait." },
     none: info.writes
       ? { en: "This cannot be undone by the game.", fr: "Le jeu ne peut pas l'annuler." }
