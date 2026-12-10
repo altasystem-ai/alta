@@ -6,7 +6,8 @@ only rules that move it), `server/flows/` (the doers, the store, the local engin
 `docs/standards/schemas/alta.flow.schema.json`. Tests: `tests/flows.test.ts`, `tests/flows-inngest.test.ts`,
 `tests/flows-api.test.ts`. Examples: `examples/flow/translate-review`, `examples/flow/course-localization`. Demo:
 `content/demo/flows.demo.json`, built by `scripts/flows-demo.mjs`. Proposals: RFC 0006 (`rfcs/0006-flows.md`), RFC 0010
-(`rfcs/0010-flows-console.md`: the flows on the machine, `title`, `to`, the API).
+(`rfcs/0010-flows-console.md`: the flows on the machine, `title`, `to`, the API), RFC 0011 (`rfcs/0011-inngest-engine.md`:
+the engines are Inngest and the local one).
 
 Status: **alpha**. This format can still change before its 1.0; a change follows the versioning rules of the project
 and is announced in the changelog.
@@ -18,8 +19,8 @@ the work back. A flow names no runtime and no engine:
 
 - its **agents** run on the runtime their chart is bound to (OpenClaw, Hermes, any adapter of
   [alta-runtime-0.1](alta-runtime-0.1.md)), reached by the verb `send`;
-- the flow runs on any **engine** that follows the run rules of §6: the local engine of this repository, Inngest
-  (`runners/inngest/`), another one later. Two engines that follow them run a flow the same way.
+- the flow runs on an **engine** that follows the run rules of §6: Inngest (`runners/inngest/`) on an installed
+  machine, the local engine of this repository everywhere else. Both run a flow the same way (§8).
 
 ## 1. Words
 
@@ -239,17 +240,17 @@ takes the id of a flow of the machine too. A run still copies the flow it starts
 as it is (`alta-flow approve <folder>`: the sha256 of every file, since a script may import its neighbours). Any change
 asks again (`flow.approve`). A flow from someone else is read before it is approved, as a program would be.
 
-## 8. Workflow runtimes (engines)
+## 8. Engines
 
-As agents run on an agent runtime through its adapter ([alta-runtime-0.1](alta-runtime-0.1.md)), flows run on a
-**workflow runtime** through its adapter. A flow never names one; the owner picks it when a run starts
-(`--engine`), and a run keeps the one it started on (`Run.engine`). Every engine:
+A flow never names its engine; a run starts on one (`--engine`) and keeps it (`Run.engine`). The engines are a closed
+list of two, in code (RFC 0011): **Inngest**, which runs the flows of an installed machine, and the **local engine**,
+with no dependency, for a first try, a test or a machine without Inngest. Every engine:
 
 - keeps the run and moves it only with the functions of §6 (it decides nothing else);
 - does agent and script steps with the same doers (`server/flows/execute.mjs`), so a step behaves the same everywhere;
 - answers four commands: **start** (a prepared run), **answer** (a person's answer, kept in `answers/` first),
   **cancel**, **status** (the `run.json` it writes);
-- declares a manifest `alta.flow-engine/0.1` (`core/flows/engine.ts`, `checkEngine`):
+- says what it can do in a manifest `alta.flow-engine/0.1`, for the API and a page (`core/flows/engine.ts`, `checkEngine`):
 
 ```
 FlowEngine {
@@ -264,12 +265,9 @@ FlowEngine {
 |---|---|---|---|---|---|---|---|---|
 | `local` | `server/flows/engine.json` | no (state on disk, `resume`) | yes | no | yes | yes | no | no |
 | `inngest` | `runners/inngest/engine.json` | yes | yes | yes | yes | yes | yes | no |
-| `n8n` (planned) | | yes | yes (Wait node, resumed by a webhook) | yes | yes | yes | yes | yes |
 
-**n8n, planned.** Its adapter would turn a flow into an n8n workflow (one node per step, the loops back as edges),
-each node calling the flow's worker to do its step with the same doers, and a Wait node resumed by `answer` for people.
-Its interest is `edit.visual`: a person sees the flow in n8n's editor. The flow stays the source: what is arranged in
-n8n is not written back.
+**Other workflow tools.** n8n, Make, Zapier or a client's own orchestrator are not engines: a flow calls one as a
+**service** (§3) from a script step, and such a tool starts a run or answers a step through the API (§12).
 
 ### 8.1 The local engine
 
