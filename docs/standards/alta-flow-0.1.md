@@ -172,6 +172,8 @@ may be the outcome (§5.3). Its output is kept in `logs/` of the run.
 
 The last line of an agent's answer or a script's output: `{"verdict": "yes" | "no", "comment": "…", "note": "…"}`.
 A step with a verdict must give one, else it failed; any other step may give a short `note` shown to people.
+An agent's or a script's step that names `writes` must leave a file in each of them, else it failed (`the step wrote
+nothing under <name>`): a step is never done with nothing in it.
 
 ### 5.4 A human step
 

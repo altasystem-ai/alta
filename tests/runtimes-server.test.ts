@@ -409,3 +409,15 @@ describe("agent.message: why the agent did not answer", () => {
     expect(whyNot("not json", "x".repeat(900)).length).toBeLessThanOrEqual("the agent did not answer: ".length + 300);
   });
 });
+
+describe("agent.message: the agent's words in OpenClaw's JSON", () => {
+  it("reads result.payloads (OpenClaw 2026.12.4), the older fields, and plain text", async () => {
+    const { parse } = await import("../runtimes/openclaw/exec/agent-message.mjs" as any);
+    const now = { runId: "r1", status: "ok", result: { payloads: [{ text: "Reading the draft." }, { text: 'Fine.\n{"verdict":"yes"}' }, { mediaUrl: "x" }], meta: { durationMs: 5 } } };
+    expect(parse(JSON.stringify(now))).toBe('Reading the draft.\n\nFine.\n{"verdict":"yes"}');
+    expect(parse('{"payloads":[{"text":"ok"}]}')).toBe("ok");
+    expect(parse('{"reply":"hello"}')).toBe("hello");
+    expect(parse('{"result":{"text":"older"}}')).toBe("older");
+    expect(parse("just words\n")).toBe("just words");
+  });
+});
