@@ -85,7 +85,10 @@ if (folders.length) {
     else if (!first) await sync();
   };
   await follow(true);
-  setInterval(() => follow(false).catch(e => say(`follow failed: ${e.message}`)), watchMs).unref?.();
+  // A sync that did not go through (Inngest started after the worker, or was restarting) is tried again at each look:
+  // the worker never stays unknown to Inngest because of the order two services started in.
+  const pending = () => !process.env.INNGEST_DEV && handler && (registered.length !== served.length || served.some(id => !registered.includes(id)));
+  setInterval(() => follow(false).then(() => (pending() ? sync() : undefined)).catch(e => say(`follow failed: ${e.message}`)), watchMs).unref?.();
 }
 
 http.createServer((req, res) => {
