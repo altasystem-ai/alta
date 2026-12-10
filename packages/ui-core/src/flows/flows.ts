@@ -39,7 +39,8 @@ export const shownState = (state: StepState, run: RunState): ShownStepState =>
 
 // ------------------------------------------------------------------ the API's shapes (GET /api/flows…)
 
-export interface FlowsEngine { id: string; title: FlowsText; available: boolean; dashboard?: string }
+/** `default`: the engine a run starts on when the page asks for none. */
+export interface FlowsEngine { id: string; title: FlowsText; available: boolean; default?: boolean; dashboard?: string }
 export interface FlowsIndex {
   flows: FlowSummary[];
   engines: FlowsEngine[];

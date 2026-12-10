@@ -1,0 +1,224 @@
+{
+  "schema": "alta.chart/0.1",
+  "id": "flows-inngest",
+  "version": "0.1.0",
+  "kind": "module",
+  "title": {
+    "en": "Flows engine",
+    "fr": "Moteur des flows"
+  },
+  "summary": {
+    "en": "Runs the flows of this machine on Inngest, hosted here: a run survives a restart, waits days for a person, and shows each step in a dashboard.",
+    "fr": "Fait tourner les flows de cette machine sur Inngest, hébergé ici : un run survit à un redémarrage, attend une personne pendant des jours et montre chaque étape dans un tableau de bord."
+  },
+  "author": "Alta",
+  "license": "FSL-1.1-ALv2",
+  "price": "free",
+  "origin": "alta",
+  "locality": "local",
+  "external": {
+    "services": [
+      {
+        "id": "inngest-release",
+        "name": "GitHub (Inngest's releases)",
+        "purpose": {
+          "en": "Downloads the Inngest server once, at a pinned version checked by its digest; then it runs on this machine.",
+          "fr": "Télécharge le serveur Inngest une fois, à une version épinglée vérifiée par son empreinte ; ensuite il tourne sur cette machine."
+        },
+        "hosts": [
+          "github.com",
+          "release-assets.githubusercontent.com",
+          "objects.githubusercontent.com"
+        ],
+        "phase": [
+          "install"
+        ]
+      },
+      {
+        "id": "npm",
+        "name": "npm",
+        "purpose": {
+          "en": "Downloads the Inngest SDK the worker uses, once, as its lock file says.",
+          "fr": "Télécharge le SDK Inngest qu'utilise le worker, une fois, comme le dit son fichier de verrouillage."
+        },
+        "hosts": [
+          "registry.npmjs.org"
+        ],
+        "phase": [
+          "install"
+        ]
+      }
+    ]
+  },
+  "support": {
+    "platforms": [
+      {
+        "os": "macos"
+      }
+    ],
+    "notes": {
+      "macos": {
+        "en": "Two LaunchAgents on 127.0.0.1 (the Inngest server and the worker). Inngest keeps its state in the machine's Postgres when there is one (a database of its own, next to the brain's), else in its own SQLite file.",
+        "fr": "Deux LaunchAgents sur 127.0.0.1 (le serveur Inngest et le worker). Inngest garde son état dans le Postgres de la machine s'il y en a un (une base à lui, à côté de celle du cerveau), sinon dans son propre fichier SQLite."
+      }
+    }
+  },
+  "requires": {
+    "charts": [
+      {
+        "id": "alta-os",
+        "version": ">=0.5.0"
+      }
+    ]
+  },
+  "capabilities": [
+    "install",
+    "setup"
+  ],
+  "services": [
+    {
+      "id": "flows-inngest",
+      "label": {
+        "macos": "ai.altasystem.flows-inngest"
+      },
+      "port": 8288
+    },
+    {
+      "id": "flows-worker",
+      "label": {
+        "macos": "ai.altasystem.flows-worker"
+      },
+      "port": 3939
+    }
+  ],
+  "repairs": [
+    {
+      "id": "restart-flows-inngest",
+      "kind": "service.restart",
+      "args": {
+        "id": "flows-inngest"
+      },
+      "suggest": true
+    },
+    {
+      "id": "restart-flows-worker",
+      "kind": "service.restart",
+      "args": {
+        "id": "flows-worker"
+      },
+      "suggest": true
+    }
+  ],
+  "package": {
+    "type": "alta-module",
+    "scripts": {
+      "macos": {
+        "install": "scripts/install.sh",
+        "check": "scripts/check.sh",
+        "checkArgs": [
+          "--install-only"
+        ],
+        "selftest": "tests/selftest.sh"
+      }
+    },
+    "module": {
+      "workflows": {},
+      "packages": {},
+      "requires": {
+        "bins": [
+          {
+            "name": "node",
+            "how": "the Alta installer installs it"
+          },
+          {
+            "name": "npm",
+            "how": "comes with node"
+          },
+          {
+            "name": "curl",
+            "how": "macOS built-in"
+          },
+          {
+            "name": "shasum",
+            "how": "macOS built-in"
+          },
+          {
+            "name": "openssl",
+            "how": "macOS built-in (makes the two keys)"
+          }
+        ],
+        "paths": [
+          {
+            "name": "~/.local/share/alta/flows-inngest/",
+            "how": "the Inngest server at its pinned version, with its sha256"
+          },
+          {
+            "name": "~/.local/state/alta/flows/inngest.env",
+            "how": "the address and the two keys, mode 600; the server and alta-flow read it"
+          },
+          {
+            "name": "~/.local/state/alta/flows/inngest/",
+            "how": "Inngest's SQLite file, only on a machine without the brain's Postgres"
+          }
+        ],
+        "services": [
+          {
+            "name": "the machine's Postgres (optional)",
+            "how": "the one the memory part installs on 127.0.0.1:5432; Inngest gets its own database, inngest"
+          }
+        ],
+        "accounts": []
+      }
+    }
+  },
+  "parts": [
+    {
+      "id": "install",
+      "do": "workflow.install",
+      "args": {
+        "id": "flows-inngest"
+      },
+      "undo": "command",
+      "proof": [
+        {
+          "type": "module",
+          "id": "flows-inngest"
+        }
+      ]
+    }
+  ],
+  "proofs": {
+    "ready": [
+      {
+        "type": "module",
+        "id": "flows-inngest"
+      }
+    ],
+    "alive": [
+      {
+        "id": "inngest-up",
+        "check": {
+          "type": "service",
+          "id": "flows-inngest"
+        },
+        "every": "5m",
+        "repair": [
+          "restart-flows-inngest"
+        ],
+        "part": "install"
+      },
+      {
+        "id": "worker-up",
+        "check": {
+          "type": "service",
+          "id": "flows-worker"
+        },
+        "every": "5m",
+        "repair": [
+          "restart-flows-worker"
+        ],
+        "part": "install"
+      }
+    ]
+  }
+}

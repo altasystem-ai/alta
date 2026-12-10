@@ -90,7 +90,7 @@ alta repo list
 ```
 
 ```text [Sortie]
-modules         13 charts  this repository: modules/
+modules         14 charts  this repository: modules/
 agents           1 charts  this repository: agents/
 engine           1 charts  this repository: engine/
 alta             - charts  https://registry.altasystem.ai/index.json  never updated (alta repo update)

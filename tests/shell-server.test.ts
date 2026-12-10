@@ -125,6 +125,22 @@ describe("ensureAltaOs", () => {
     expect(ensureAltaOs({ root: world, dir }).state).toBe("ours");
     expect(engineVersion(company)).toBe("0.5.0");
   });
+  it("carries what the flows' worker runs when the app has it, without node_modules; a change there refreshes the copy", () => {
+    const r = root(), dir = join(home(), "alta-os");
+    for (const p of ["runners/inngest", "server/flows", "core/flows"]) { mkdirSync(join(r, p), { recursive: true }); writeFileSync(join(r, p, "a.mjs"), p); }
+    mkdirSync(join(r, "runners/inngest/node_modules/inngest"), { recursive: true });
+    writeFileSync(join(r, "runners/inngest/node_modules/inngest/index.js"), "sdk");
+    expect(ensureAltaOs({ root: r, dir }).state).toBe("copied");
+    for (const p of ["runners/inngest", "server/flows", "core/flows"]) expect(readFileSync(join(dir, p, "a.mjs"), "utf8")).toBe(p);
+    expect(existsSync(join(dir, "runners/inngest/node_modules"))).toBe(false);
+    // The packages the module installed in the copy stay, and do not count as a change.
+    mkdirSync(join(dir, "runners/inngest/node_modules/inngest"), { recursive: true });
+    expect(ensureAltaOs({ root: r, dir }).state).toBe("ours");
+    writeFileSync(join(r, "runners/inngest/a.mjs"), "fixed");
+    expect(ensureAltaOs({ root: r, dir }).state).toBe("updated");
+    expect(readFileSync(join(dir, "runners/inngest/a.mjs"), "utf8")).toBe("fixed");
+    expect(existsSync(join(dir, "runners/inngest/node_modules/inngest"))).toBe(true);
+  });
   it("never touches a folder that is not its copy (an Alta OS checkout)", () => {
     const r = root(), dir = join(home(), "alta-os");
     mkdirSync(join(dir, "engine"), { recursive: true });

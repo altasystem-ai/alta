@@ -210,7 +210,7 @@ describe("arguments the server refuses", () => {
     expect(await bad("setup.alta-apply", { part: "agents", telegram: "12345" })).toEqual(["telegram does not have the expected form"]);
     expect(await bad("setup.alta-apply", { part: "agents", display_name: "sk-abc123456789" })).toEqual([expect.stringMatching(/^display_name.*secret/)]);
     expect(await bad("setup.alta-apply", { part: "agents", token: "x" })).toEqual(["unknown argument token"]);
-    expect(await bad("workflow.install", { id: "x" })).toEqual(["id must be one of sunrise, ipad, remarkable, briefing, external-drive-ingest, people-digest, google, rhythms, local-voice, local-transcription"]);
+    expect(await bad("workflow.install", { id: "x" })).toEqual(["id must be one of sunrise, ipad, remarkable, briefing, external-drive-ingest, people-digest, google, rhythms, local-voice, local-transcription, flows-inngest"]);
     expect(await bad("memory.import", { source: "obsidian", path: "/etc" })).toEqual(["path must start with ~/ or /Volumes/"]);
     expect(await bad("tablet.pair", { device: "remarkable", code: "abcdefgh" })).toEqual([expect.stringMatching(/^code.*secret/)]);
   });

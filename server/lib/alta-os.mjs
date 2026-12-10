@@ -1,5 +1,5 @@
 // Alta OS carried by the Mac app. A blank Mac cannot download Alta OS (its repository is private), so the app carries
-// engine/, modules/ and agents/. They are not run from inside the app (read only, moved around by the Finder, replaced
+// engine/, modules/ and agents/ (and what the flows' worker runs: runners/, server/, core/, runtimes/). They are not run from inside the app (read only, moved around by the Finder, replaced
 // by an update): on the first start of the app the server copies them to ~/alta_system/alta-os (ALTA_OS_DIR), a
 // folder of its own, and every Alta OS command (engine/install-alta-os.sh, alta-step) runs from that copy.
 //
@@ -16,6 +16,11 @@ import { basename, join } from "node:path";
 import { HOME, ROOT } from "./paths.mjs";
 
 export const PARTS = ["engine", "modules", "agents"];
+// What the worker of the flows needs to run outside the app (modules/flows-inngest starts runners/inngest/worker.mjs,
+// which loads server/flows and the core's rules): copied too when the app carries them, without their node_modules
+// (the module installs the worker's packages in the copy).
+export const WORKER_PARTS = ["runners", "server", "core", "runtimes"];
+const partsOf = root => [...PARTS, ...WORKER_PARTS.filter(p => existsSync(join(root, p)))];
 export const MARKER = ".alta-copy.json";
 
 /** Where Alta OS lives on this machine. ALTA_OS_DIR (an absolute path) overrides it. */
@@ -38,7 +43,7 @@ export const carried = (root = ROOT) => PARTS.every(p => existsSync(join(root, p
 
 /** The version of the engine a folder carries: engine/chart.json `version` (the chart alta-os), "0" when unreadable. */
 export const engineVersion = root => { try { return String(JSON.parse(readFileSync(join(root, "engine", "chart.json"), "utf8")).version ?? "0"); } catch { return "0"; } };
-const skip = src => !/(^|\/)(__pycache__|\.pytest_cache|\.DS_Store)$/.test(src) && basename(src) !== ".git";
+const skip = src => !/(^|\/)(__pycache__|\.pytest_cache|\.DS_Store|node_modules)$/.test(src) && basename(src) !== ".git";
 
 /** A fingerprint of the carried files (paths and contents, in a fixed order). */
 export function fingerprint(root = ROOT) {
@@ -51,7 +56,7 @@ export function fingerprint(root = ROOT) {
       else if (e.isFile()) { h.update(r + "\0"); h.update(readFileSync(join(root, r))); h.update("\0"); }
     }
   };
-  for (const p of PARTS) walk(p);
+  for (const p of partsOf(root)) walk(p);
   return h.digest("hex").slice(0, 16);
 }
 
@@ -75,7 +80,7 @@ export function ensureAltaOs({ root = ROOT, dir = altaOsDir(), now = () => new D
   }
   mkdirSync(dir, { recursive: true, mode: 0o755 });
   // dereference: a link the app carries (agents/automations/*) is copied as its file, never as a link into the app.
-  for (const p of PARTS) cpSync(join(root, p), join(dir, p), { recursive: true, force: true, dereference: true, filter: skip, preserveTimestamps: true });
+  for (const p of partsOf(root)) cpSync(join(root, p), join(dir, p), { recursive: true, force: true, dereference: true, filter: skip, preserveTimestamps: true });
   writeFileSync(marker, JSON.stringify({ from: "alta-app", engine, files, at: now().toISOString() }, null, 2) + "\n", { mode: 0o644 });
   return { dir, state };
 }

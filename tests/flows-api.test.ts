@@ -62,7 +62,7 @@ describe("/api/flows: reading", () => {
     expect(r.body.can).toEqual({ write: true });
     expect(r.body.demo).toBeUndefined();
     expect(r.body.engines).toEqual([
-      { id: "local", title: { en: "Local engine", fr: "Moteur local" }, available: true },
+      { id: "local", title: { en: "Local engine", fr: "Moteur local" }, available: true, default: true },
       { id: "inngest", title: { en: "Inngest", fr: "Inngest" }, available: false },
     ]);
     const [f] = r.body.flows;
