@@ -34,7 +34,7 @@ import { ROOT } from "../lib/paths.mjs";
 import { FAKES, SANDBOX } from "../lib/sandbox.mjs";
 import { answerProblem, F, keepAnswer, R } from "../flows/execute.mjs";
 import { createLocalEngine } from "../flows/local.mjs";
-import { defaultEngine, inngestAvailable, inngestDashboard, inngestRunOf, inngestRunPage, sendEvent } from "../flows/inngest.mjs";
+import { defaultEngine, inngestAvailable, inngestDashboard, inngestRunOf, inngestRunPage, notServed, sendEvent } from "../flows/inngest.mjs";
 import { approve, libraryDir, listFiles, listLibrary, listRuns, loadEngineRef, loadRun, newRunId, prepareRun, readFlowFolder, runDir, saveEngineRef, saveRun, scriptDigests, unapproved, uploadsHome, writeAnswer } from "../flows/store.mjs";
 import { askingRows, fileView, flowSummary, MAX_FILE_VIEW, newestFirst, runSummary } from "../flows/views.mjs";
 
@@ -215,6 +215,8 @@ async function start(req, res, id) {
   let run;
   if (engineId === "inngest") {
     if (!(await inngestAvailable())) return send(res, 409, { error: "engine not available", engine: "inngest" });
+    const why = await notServed(flow.id);
+    if (why) return send(res, 409, { error: "flow not served", engine: "inngest", why });
     const rid = newRunId();
     run = saveRun({ ...R.startRun(flow, rid, prepareRun(rid, dir, flow, inputs), new Date().toISOString(), { title }), engine: "inngest" });
     try {

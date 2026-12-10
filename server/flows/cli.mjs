@@ -21,7 +21,7 @@
 import { createLocalEngine, flowProblems } from "./local.mjs";
 import { F, R, answerProblem, keepAnswer } from "./execute.mjs";
 import { addFlow, approve, listLibrary, listRuns, loadRun, newRunId, prepareRun, readFlowFolder, removeFlow, resolveFlowFolder, runDir, runFlow, saveEngineRef, saveRun, unapproved, writeAnswer } from "./store.mjs";
-import { defaultEngine, sendEvent } from "./inngest.mjs";
+import { defaultEngine, notServed, sendEvent } from "./inngest.mjs";
 
 const args = process.argv.slice(2);
 const flagAt = args.indexOf("--engine");
@@ -135,6 +135,8 @@ switch (cmd) {
       if (ip.length) fail(`inputs: ${ip.join("; ")}`);
       const tp = R.titleProblem(title);
       if (tp) fail(tp);
+      const why = await notServed(flow.id);
+      if (why) fail(why);
       const id = newRunId();
       const run = saveRun({ ...R.startRun(flow, id, prepareRun(id, folder, flow, inputs), new Date().toISOString(), { title }), engine: "inngest" });
       const ids = await send("alta/flow.start", { run: run.id, flow: flow.id });
