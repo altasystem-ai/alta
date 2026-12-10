@@ -28,6 +28,8 @@ files:
   - engine/**/*
   - modules/**/*
   - agents/**/*
+  # The flows' worker (modules/flows-inngest runs it from the copy of Alta OS, where it installs its own packages).
+  - runners/**/*
   - "!**/node_modules/**"
   - "!**/__pycache__/**"
   - "!**/.pytest_cache/**"
