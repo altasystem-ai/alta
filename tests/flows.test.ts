@@ -50,6 +50,10 @@ describe("checkFlow", () => {
     expect(rules(flowOf({ steps: [{ id: "a", title: { en: "A" }, by: "script", run: "a.sh", service: "nope" }] }))).toContain("flow.service");
     expect(rules(flowOf({ services: [{ id: "s", title: { en: "S" }, hosts: ["https://x.com"], data: ["files"], secret: "sk-123" }] as any, steps: [{ id: "a", title: { en: "A" }, by: "script", run: "a.sh" }] })))
       .toEqual(expect.arrayContaining(["flow.service-hosts", "flow.service-secret"]));
+    const limited = (limit: unknown) => rules(flowOf({ services: [{ id: "s", title: { en: "S" }, hosts: ["x.com"], data: ["files"], limit }] as any, steps: [{ id: "a", title: { en: "A" }, by: "script", run: "a.sh", service: "s" }] }));
+    for (const bad of [{ atOnce: 0 }, { atOnce: 65 }, { atOnce: 1.5 }, { atOnce: "2" }, {}, 2, { atOnce: 2, perMinute: 9 }]) expect(limited(bad), JSON.stringify(bad)).toContain("flow.service-limit");
+    expect(limited({ atOnce: 1 })).not.toContain("flow.service-limit");
+    expect(limited({ atOnce: 64 })).not.toContain("flow.service-limit");
     expect(rules(flowOf({ steps: [{ id: "a", title: { en: "A {{x}}" }, by: "script", run: "a.sh" }] }))).toContain("flow.no-template");
     expect(rules(flowOf({ inputs: { l: { kind: "choice", label: { en: "L" }, choices: [{ id: "a", label: { en: "A" } }] } }, steps: [{ id: "a", title: { en: "A" }, by: "script", run: "a.sh", each: "l" }] }))).toContain("flow.each");
     expect(rules(flowOf({ steps: [{ id: "a", title: { en: "A" }, by: "agent", agent: "x", brief: "b.md", needs: ["telepathy"] }] }))).toContain("flow.needs");
@@ -219,6 +223,46 @@ describe("the local engine", () => {
     expect(now.state).toBe("done");
     expect(readFileSync(join(engine.dirOf(run.id), "work/result/nl.md"), "utf8")).toBe("[nl] hello");
     expect(existsSync(join(engine.dirOf(run.id), "flow/flow.json"))).toBe(true);
+  });
+});
+
+describe("a service's limit (limit.atOnce)", () => {
+  it("the local engine never runs more of its steps at once, over two runs of the flow", async () => {
+    const home = mkdtempSync(join(tmpdir(), "alta-flows-limit-"));
+    process.env.ALTA_FLOWS_HOME = join(home, "flows");
+    const folder = join(home, "limited");
+    mkdirSync(join(folder, "briefs"), { recursive: true });
+    writeFileSync(join(folder, "briefs/call.md"), "Call the service.\n");
+    const flow = (atOnce?: number) => ({
+      schema: "alta.flow/0.1", id: "limited", version: "0.1.0", title: { en: "Limited" }, chart: "my-team",
+      inputs: { langs: { kind: "choices", label: { en: "Languages" }, choices: ["en", "fr", "nl"].map(id => ({ id, label: { en: id } })) } },
+      services: [{ id: "voice", title: { en: "Voice" }, hosts: ["api.example.com"], data: ["prompts"], ...(atOnce ? { limit: { atOnce } } : {}) }],
+      steps: [
+        { id: "call", title: { en: "Call" }, by: "agent", agent: "main", brief: "briefs/call.md", each: "langs", service: "voice", timeout: "1m" },
+        { id: "free", title: { en: "Free" }, by: "agent", agent: "main", brief: "briefs/call.md", each: "langs", timeout: "1m" },
+      ],
+    });
+    const { createLocalEngine, flowProblems } = await import("../server/flows/local.mjs" as any);
+    const most = async (atOnce: number | undefined, ids: string[]) => {
+      writeFileSync(join(folder, "flow.json"), JSON.stringify(flow(atOnce)));
+      expect(flowProblems(folder)).toEqual([]);
+      const now = { call: 0, free: 0 }, top = { call: 0, free: 0 };
+      const agent = async (_id: string, _text: string, ctx: any) => {
+        const step = ctx.input.step as "call" | "free";
+        top[step] = Math.max(top[step], ++now[step]);
+        await new Promise(res => setTimeout(res, 15));
+        now[step]--;
+        return { ok: true, reply: "done" };
+      };
+      const engine = createLocalEngine({ agents: agent });
+      const runs = ids.map(id => engine.start({ folder, inputs: { langs: ["en", "fr", "nl"] }, id }));
+      await Promise.all(runs.map((r: any) => engine.idle(r.id)));
+      for (const r of runs) expect(engine.get(r.id).state).toBe("done");
+      return top;
+    };
+    expect(await most(1, ["20261210-aaaaa1", "20261210-aaaaa2"])).toEqual({ call: 1, free: 6 });
+    expect(await most(2, ["20261210-aaaaa3", "20261210-aaaaa4"])).toEqual({ call: 2, free: 6 });
+    expect((await most(undefined, ["20261210-aaaaa5"])).call).toBe(3);
   });
 });
 

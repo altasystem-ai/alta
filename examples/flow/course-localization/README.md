@@ -11,7 +11,7 @@ tried again (`retry`).
 | 2. Sources | the inputs; `transcribe` when there is no script | script |
 | 3. Texts and translations | `translate-a`, `-b`, `-c`, `pick`, `text-review` | three agents, an agent, a person |
 | 4. Gestures and effects | `motion` | agent (vision) |
-| 5. Avatar | `avatar` | script, HeyGen |
+| 5. Avatar | `avatar` | script, HeyGen (three calls at once at most: the service's `limit`) |
 | 6. Film excerpts | `excerpts` (screen recordings of a few seconds) | a person gives the files |
 | 7. Written course | `course` | script |
 | 8. Editing | `edit` | script |

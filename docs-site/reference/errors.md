@@ -1585,6 +1585,12 @@ A service's `secret` is not the name of an environment variable.
 
 **Fix:** Write the NAME of the secret (`AVATAR_API_KEY`); its value stays in the owner's store, never in the flow.
 
+### `flow.service-limit` {#flow-service-limit}
+
+A service's `limit` is not `{ atOnce }` with a whole number from 1 to 64.
+
+**Fix:** Write how many steps may call the service at the same time, `"limit": { "atOnce": 2 }`, or remove `limit`.
+
 ### `flow.step` {#flow-step}
 
 `steps` is not a list of one step or more, or holds too many.

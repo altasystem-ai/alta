@@ -3,7 +3,7 @@
 // the top, and what is memoized comes back in the order it first ended (so a `Promise.race` picks the same winner at
 // every replay); steps started together run together; a wait for an event stays pending until the event comes. The
 // run must end as the local engine's does.
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -19,12 +19,13 @@ function fakeInngest(handler: (ctx: any) => Promise<any>, event: any, opts: { sc
   const memo = new Map<string, { v: unknown; seq: number }>();
   const ran: string[] = [];
   const scores: { id: string; name: string; value: number | boolean }[] = [];
+  const invoked: { id: string; data: any }[] = [];
   const modes: (string | undefined)[] = [];   // the mode of each `group.parallel` the handler opened
   let seq = 0;
   let waiting: { id: string; event: string } | null = null;
   const running = new Map<string, Promise<void>>();   // steps that run now, across calls: a step is never started twice
   return {
-    ran, memo, scores, modes,
+    ran, memo, scores, modes, invoked,
     async invoke(leave: string[] = []) {
       const ids = new Set<string>();
       const asked = new Map<string, (v: unknown) => void>();   // memoized steps the handler asked for, not given back yet
@@ -46,6 +47,13 @@ function fakeInngest(handler: (ctx: any) => Promise<any>, event: any, opts: { sc
       };
       const step: any = {
         run: (id: string, fn: () => unknown) => { once(id); return memo.has(id) ? replayed(id) : fresh(id, fn); },
+        // As `step.invoke`: the other function runs on its own (its one step, run here) and its result comes back.
+        invoke: (id: string, o: { function: (ctx: any) => Promise<unknown>; data: unknown }) => {
+          once(id);
+          if (memo.has(id)) return replayed(id);
+          invoked.push({ id, data: o.data });
+          return fresh(id, () => o.function({ event: { data: o.data }, step: { run: (_: string, fn: () => unknown) => fn() } }));
+        },
         sleep: (id: string) => { once(id); return memo.has(id) ? replayed(id) : fresh(id, () => null); },
         waitForEvent: (id: string, o: { event: string }) => {
           once(id);
@@ -217,5 +225,56 @@ describe("the Inngest runner", () => {
     await scoreVerdict(step, flow, run, "check@en", { ok: false, error: "x" });
     await scoreVerdict({ score: async () => { throw new Error("no such API"); } }, flow, run, "check@en", { ok: true, verdict: "yes" });
     expect(wrote).toHaveLength(3);
+  });
+});
+
+describe("a service's limit on Inngest", () => {
+  it("its steps are invocations of the service's function, whose concurrency is the limit", async () => {
+    const home = mkdtempSync(join(tmpdir(), "alta-flows-inngest-limit-"));
+    process.env.ALTA_FLOWS_HOME = join(home, "flows");
+    const store = await import("../server/flows/store.mjs" as any);
+    const { R } = await import("../server/flows/execute.mjs" as any);
+    const { handler, serviceHandler, flowFunctions, SERVICE, CANCEL } = await import("../runners/inngest/function.mjs" as any);
+    const folder = join(home, "limited");
+    mkdirSync(join(folder, "briefs"), { recursive: true });
+    writeFileSync(join(folder, "briefs/call.md"), "Call the service.\n");
+    const flow = {
+      schema: "alta.flow/0.1", id: "limited", version: "0.1.0", title: { en: "Limited" }, chart: "my-team",
+      inputs: { langs: { kind: "choices", label: { en: "Languages" }, choices: ["en", "fr"].map(id => ({ id, label: { en: id } })) } },
+      services: [
+        { id: "voice", title: { en: "Voice" }, hosts: ["api.example.com"], data: ["prompts"], limit: { atOnce: 2 } },
+        { id: "open", title: { en: "Open" }, hosts: ["open.example.com"], data: ["prompts"] },
+      ],
+      steps: [
+        { id: "call", title: { en: "Call" }, by: "agent", agent: "main", brief: "briefs/call.md", each: "langs", service: "voice", timeout: "1m" },
+        { id: "other", title: { en: "Other" }, by: "agent", agent: "main", brief: "briefs/call.md", service: "open", timeout: "1m" },
+      ],
+    };
+    writeFileSync(join(folder, "flow.json"), JSON.stringify(flow));
+
+    // The functions the worker serves: the limited service's, then the flow's. A service without a limit has none.
+    const made = flowFunctions({ createFunction: (cfg: any, h: any) => ({ cfg, h }) }, flow, {});
+    expect(made.map((f: any) => f.cfg.id)).toEqual(["alta-flow-limited-service-voice", "alta-flow-limited"]);
+    expect(made[0].cfg).toMatchObject({ retries: 0, concurrency: { limit: 2 }, triggers: [{ event: SERVICE }], cancelOn: [{ event: CANCEL }] });
+    expect(made[1].cfg.concurrency).toBeUndefined();
+
+    const id = "20261210-limit1";
+    const given = store.prepareRun(id, folder, flow, { langs: ["en", "fr"] });
+    store.saveRun({ ...R.startRun(flow, id, given, "2026-12-10T00:00:00.000Z"), engine: "inngest" });
+    const did: string[] = [];
+    const agents = async (_a: string, _t: string, ctx: any) => { did.push(`${ctx.input.step}@${ctx.input.item ?? ""}`); return { ok: true, reply: "done" }; };
+    const inngest = fakeInngest(handler({ agents, services: { voice: serviceHandler({ agents }) } }), { data: { run: id, flow: flow.id } });
+    expect(await inngest.invoke()).toEqual({ done: true, result: { run: id, state: "done" } });
+    expect(inngest.invoked.map(i => i.id).sort()).toEqual(["do-call@en#1", "do-call@fr#1"]);
+    expect(inngest.invoked[0].data).toEqual({ run: id, flow: "limited", service: "voice", key: inngest.invoked[0].id.slice(3, -2) });
+    expect(did.sort()).toEqual(["call@en", "call@fr", "other@"]);
+    expect(inngest.ran).toContain("do-other#1");
+
+    // A call that cannot be made fails the step, and so the run: never a run left waiting.
+    const id2 = "20261210-limit2";
+    store.saveRun({ ...R.startRun(flow, id2, store.prepareRun(id2, folder, flow, { langs: ["en"] }), "2026-12-10T00:00:00.000Z"), engine: "inngest" });
+    const broken = fakeInngest(handler({ agents, services: { voice: async () => { throw new Error("function not found"); } } }), { data: { run: id2, flow: flow.id } });
+    expect(await broken.invoke()).toMatchObject({ done: true, result: { run: id2, state: "failed" } });
+    expect(store.loadRun(id2).steps["call@en"].error).toMatch(/function not found/);
   });
 });

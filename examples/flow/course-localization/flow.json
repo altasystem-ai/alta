@@ -20,7 +20,7 @@
     "scorm": { "kind": "file", "accept": ["zip"], "label": { "en": "Course exported from Rise (SCORM)", "fr": "Cours exporté de Rise (SCORM)" } }
   },
   "services": [
-    { "id": "heygen", "title": { "en": "HeyGen (avatar and voice)", "fr": "HeyGen (avatar et voix)" }, "hosts": ["api.heygen.com"], "data": ["prompts", "media"], "secret": "HEYGEN_API_KEY", "spends": "service" }
+    { "id": "heygen", "title": { "en": "HeyGen (avatar and voice)", "fr": "HeyGen (avatar et voix)" }, "hosts": ["api.heygen.com"], "data": ["prompts", "media"], "secret": "HEYGEN_API_KEY", "spends": "service", "limit": { "atOnce": 3 } }
   ],
   "steps": [
     { "id": "profile", "title": { "en": "1. Avatar and language", "fr": "1. Avatar et langue" }, "by": "human", "ask": "text", "to": { "en": "the project lead", "fr": "la cheffe de projet" }, "each": "languages",

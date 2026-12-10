@@ -14,21 +14,40 @@
 //      loop turns: a step that became ready starts at once, while the slower ones go on.
 // Step ids carry the instance and its attempt (alta.run `attempt`), so a step that runs again (sent back by a verdict,
 // or tried again) is a new Inngest step, never the memoized answer of the earlier one.
+// A step of a service with a limit (`limit.atOnce`, alta-flow-0.1 §4) is not done in the flow's function: it is one
+// `step.invoke` of the service's own function, `alta-flow-<flow id>-service-<service id>`, whose concurrency is the
+// limit. Inngest then holds the limit over every run of the flow, and a step's timeout starts when its turn comes.
 // A verdict is also written as a score on the Inngest run when the client has scores (score.mjs): nothing of the run
 // depends on it.
 
-import { answerOf, doStep, R } from "../../server/flows/execute.mjs";
+import { answerOf, doStep, F, R } from "../../server/flows/execute.mjs";
 import { loadRun, runDir, runFlow, saveRun, takeAnswers } from "../../server/flows/store.mjs";
 import { scoreVerdict } from "./score.mjs";
 
 export const START = "alta/flow.start";
 export const ANSWER = "alta/flow.answer";
 export const CANCEL = "alta/flow.cancel";
+export const SERVICE = "alta/flow.service";
 const TERMINAL = ["done", "failed", "cancelled"];
 const iso = t => new Date(t ?? Date.now()).toISOString();
 
-/** The handler of the function of `flowId`; `agents`: how agents are reached (doers.mjs). Exported for tests. */
-export function handler({ agents } = {}) {
+/** The handler of a limited service's function: does one instance of a step, as the flow's function would. Exported for tests. */
+export function serviceHandler({ agents } = {}) {
+  return async ({ event, step }) => step.run("do", async () => {
+    const { run: id, key } = event.data;
+    const run = loadRun(id);
+    if (!run || run.steps[key]?.state !== "running") return { key, outcome: { ok: false, error: `${key} is not running in run ${id}` }, at: iso() };
+    const { flow, dir: flowDir } = runFlow(id);
+    const outcome = await doStep({ flow, flowDir, dir: runDir(id), run, key, agents });
+    return { key, outcome, at: iso() };
+  });
+}
+
+/**
+ * The handler of the function of a flow; `agents`: how agents are reached (doers.mjs); `services`: the function of
+ * each service that has a limit, by service id. Exported for tests.
+ */
+export function handler({ agents, services = {} } = {}) {
   return async ({ event, step, group }) => {
     const id = event.data.run;
     let run = await step.run("load", () => loadRun(id));
@@ -80,10 +99,20 @@ export function handler({ agents } = {}) {
       const snapshot = run;
       {
         for (const w of sleeps) inflight.set(`wake:${w.key}`, step.sleep(`wait-${w.key}#${w.attempt}`, w.ms).then(() => ({ wake: w.key, mark: w.mark })));
-        for (const key of starting) inflight.set(`do:${key}`, step.run(`do-${key}#${snapshot.steps[key].attempt}`, async () => {
-          const outcome = await doStep({ flow, flowDir, dir, run: snapshot, key, agents });
-          return { key, outcome, at: iso() };
-        }).then(done => ({ done })));
+        for (const key of starting) {
+          const name = `do-${key}#${snapshot.steps[key].attempt}`;
+          const service = stepOf(key).service;
+          const limited = service && F.serviceLimit(flow, service) !== null ? services[service] : null;
+          const doing = limited
+            // Its turn comes when the service has a place; a call that could not be made at all fails the step.
+            ? step.invoke(name, { function: limited, data: { run: id, flow: flow.id, service, key }, timeout: "30d" })
+              .catch(e => ({ key, outcome: { ok: false, error: String(e?.message ?? e) } }))
+            : step.run(name, async () => {
+              const outcome = await doStep({ flow, flowDir, dir, run: snapshot, key, agents });
+              return { key, outcome, at: iso() };
+            });
+          inflight.set(`do:${key}`, doing.then(done => ({ done })));
+        }
         if (asking.length && !waiter) waiter = step.waitForEvent(`answer-${++n}`, { event: ANSWER, timeout: "30d", if: `async.data.run == "${id}"` }).then(answer => ({ answer }));
       }
       const going = [...inflight.values(), ...(asking.length && waiter ? [waiter] : [])];
@@ -92,9 +121,13 @@ export function handler({ agents } = {}) {
       const first = await Promise.race(going);
       if (first.wake) { inflight.delete(`wake:${first.wake}`); rested.add(first.mark); continue; }
       if (first.done) {
-        const { key, outcome, at } = first.done;
+        const { key, outcome } = first.done;
         inflight.delete(`do:${key}`);
-        if (run.steps[key]?.state === "running") { await settle(key, outcome, at); await save("step"); }
+        if (run.steps[key]?.state === "running") {
+          const at = first.done.at ?? await step.run(`clock-${++n}`, () => iso());
+          await settle(key, outcome, at);
+          await save("step");
+        }
         continue;
       }
       waiter = null;
@@ -112,7 +145,31 @@ export function handler({ agents } = {}) {
   };
 }
 
-/** The Inngest function of a flow, for the client `inngest` (an `Inngest` of the SDK v4). */
+/**
+ * The Inngest functions of a flow, for the client `inngest` (an `Inngest` of the SDK v4): one per service that has a
+ * limit, then the flow's own.
+ */
+export function flowFunctions(inngest, flow, opts = {}) {
+  const services = {};
+  for (const sv of flow.services ?? []) {
+    const atOnce = F.serviceLimit(flow, sv.id);
+    if (atOnce === null) continue;
+    services[sv.id] = inngest.createFunction(
+      {
+        id: `alta-flow-${flow.id}-service-${sv.id}`,
+        name: `${flow.title?.en ?? flow.id}: ${sv.title?.en ?? sv.id}`,
+        retries: 0,
+        concurrency: { limit: atOnce },
+        triggers: [{ event: SERVICE, if: `event.data.flow == "${flow.id}" && event.data.service == "${sv.id}"` }],
+        cancelOn: [{ event: CANCEL, if: "async.data.run == event.data.run" }],
+      },
+      serviceHandler(opts),
+    );
+  }
+  return [...Object.values(services), flowFunction(inngest, flow, { ...opts, services })];
+}
+
+/** The Inngest function of a flow alone (its limited services' functions are `opts.services`). */
 export function flowFunction(inngest, flow, opts = {}) {
   return inngest.createFunction(
     {
