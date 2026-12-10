@@ -341,18 +341,21 @@ export interface PlanConsent {
 }
 
 /** The consent of a chart (the expanded chart `c`, its bindings and chosen values, as installSteps reads them). */
+/** A count with its word, in the singular or the plural: "1 service", "3 services". */
+const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+
 function consentOf(chart: Chart, c: Chart, bindings: Record<string, Binding>, chosen: Record<string, unknown>, o: PlanOptions) {
   const title = c.title as T2;
   const asks: string[] = [];
-  if (c.agents?.length) asks.push(`${c.agents.length} agent(s): ${c.agents.map(a => (a.name as T2).en).join(", ")}`);
+  if (c.agents?.length) asks.push(`${count(c.agents.length, "agent", "agents")}: ${c.agents.map(a => (a.name as T2).en).join(", ")}`);
   const signins = Object.entries(c.signins ?? {}).filter(([, s]) => holds(s.when, chosen));
   const sites = Object.values(bindings).flatMap(siteSignins);
-  if (signins.length + sites.length) asks.push(`${signins.length + sites.length} sign-in(s)`);
-  if (c.services?.length) asks.push(`${c.services.length} service(s)`);
+  if (signins.length + sites.length) asks.push(count(signins.length + sites.length, "sign-in", "sign-ins"));
+  if (c.services?.length) asks.push(count(c.services.length, "service", "services"));
   const fr: string[] = [];
-  if (c.agents?.length) fr.push(`${c.agents.length} agent(s) : ${c.agents.map(a => (a.name as T2).fr).join(", ")}`);
-  if (signins.length + sites.length) fr.push(`${signins.length + sites.length} connexion(s)`);
-  if (c.services?.length) fr.push(`${c.services.length} service(s)`);
+  if (c.agents?.length) fr.push(`${count(c.agents.length, "agent", "agents")} : ${c.agents.map(a => (a.name as T2).fr).join(", ")}`);
+  if (signins.length + sites.length) fr.push(count(signins.length + sites.length, "connexion", "connexions"));
+  if (c.services?.length) fr.push(count(c.services.length, "service", "services"));
   const net = networkLines(c, chosen);
   // The parts this install applies here (the same list the part steps come from): the risk names only those
   // (a part another host runs, such as `base` on a hosted server, is never listed).
@@ -371,7 +374,7 @@ function consentOf(chart: Chart, c: Chart, bindings: Record<string, Binding>, ch
   const consent: PlanConsent = {
     title: t("What this asks for", "Ce que ça demande") as T2,
     text: t(`${title.en} asks for: ${asks.join("; ") || "nothing on this machine"}. Each change shows its own card before it runs.${netEn}`,
-      `${title.fr} demande : ${fr.join(" ; ") || "rien sur cette machine"}. Chaque changement montre sa propre carte avant de tourner.${netFr}`) as T2,
+      `« ${title.fr} » demande : ${fr.join(" ; ") || "rien sur cette machine"}. Chaque changement montre sa propre carte avant de tourner.${netFr}`) as T2,
     asks: { en: asks, fr },
     risk: r,
     needs: Object.values(bindings).map(b => ({ need: b.need, kind: b.kind, status: b.status, ...(b.provider ? { provider: b.provider } : {}), candidates: b.candidates, optional: b.optional })),
