@@ -54,6 +54,9 @@ fi_pg_uri() { print -r -- "postgres://$(id -un)@$FI_PG_HOST:$FI_PG_PORT/$FI_PG_D
 fi_env() { [[ -f $FI_ENV ]] && sed -nE "s/^$1=(.*)\$/\\1/p" $FI_ENV | head -1; }
 fi_bin_ok() { [[ -x $FI_BIN && $(cat $FI_BIN.sha256 2>/dev/null) == $(fi_sha $(fi_platform)) ]]; }
 fi_runner() { print -r -- ${ALTA_FLOW_RUNNER:-${${ALTA_ENGINE:-$(sed -nE 's/^engine[[:space:]]*=[[:space:]]*"(.*)"/\1/p' ${XDG_CONFIG_HOME:-$HOME/.config}/alta/system.toml 2>/dev/null | head -1)}:h}/runners/inngest}; }
+# the worker's packages are the ones its lock file names now (an update of Alta may change the lock)
+fi_lock_sha() { $FI_SHASUM -a 256 $1/package-lock.json 2>/dev/null | awk '{print $1}'; }
+fi_packages_ok() { [[ -d $1/node_modules/inngest && $(cat $1/node_modules/.alta-lock 2>/dev/null) == $(fi_lock_sha $1) ]]; }
 # the Inngest server answers on its port, and it is Inngest (another program on the port answers something else)
 fi_server_ok() { $FI_CURL -s -m 2 http://127.0.0.1:$FI_PORT/health 2>/dev/null | grep -q '"status"[[:space:]]*:[[:space:]]*200'; }
 fi_worker_ok() { $FI_CURL -s -m 2 http://127.0.0.1:$FI_WORKER_PORT/health 2>/dev/null | grep -q '"worker"[[:space:]]*:[[:space:]]*"alta-flows"'; }

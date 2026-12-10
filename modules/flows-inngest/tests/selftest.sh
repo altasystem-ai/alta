@@ -13,7 +13,7 @@ zmodload -F zsh/stat b:zstat
 t() { local name=$1; shift; if "$@" >$T/out 2>&1; then pass=$((pass+1)); print "ok   $name"; else failn=$((failn+1)); print "FAIL $name"; sed 's/^/     /' $T/out; fi }
 not() { ! "$@"; }
 H=$T/home; F=$T/fakebin; PG=$T/pgbin; R=$T/checkout/runners/inngest; mkdir -p $H $F $PG $R $T/checkout/engine
-print '// fake worker' > $R/worker.mjs
+print '// fake worker' > $R/worker.mjs; print '{"lockfileVersion": 3}' > $R/package-lock.json
 source $ROOT/lib.sh
 SHA=$(fi_sha darwin_arm64)
 # fake curl: a download (-o FILE) writes the file and records the URL; /health answers as the state files say
@@ -26,6 +26,7 @@ case \$url in
   *:3939/health) [ -f $T/worker-up ] && echo '{\"worker\":\"alta-flows\",\"flows\":[\"translate-review\"]}' ;;
 esac; exit 0" > $F/curl
 print -r -- "#!/bin/sh
+case \$3 in */package-lock.json) echo \"\$(cksum < \"\$3\" | tr -d ' ')  \$3\"; exit 0 ;; esac
 [ -f $T/bad-sha ] && { echo \"0000  \$3\"; exit 0; }; echo \"$SHA  \$3\"" > $F/shasum
 print -r -- "#!/bin/sh
 while [ \$# -gt 0 ]; do case \$1 in -C) d=\$2; shift ;; esac; shift; done; printf '#!/bin/sh\necho fake inngest \"\$@\" >> $T/inngest.log\n' > \"\$d/inngest\"" > $F/tar
@@ -70,6 +71,9 @@ t "install: settings 0600 with both keys and the address" eval '[[ $(zstat -o +m
 t "install: the command linked, two LaunchAgents loaded, no key in a plist or in the output" eval '[[ -L $H/.local/bin/flows-inngest && -f $T/loaded.ai.altasystem.flows-inngest && -f $T/loaded.ai.altasystem.flows-worker ]] && grep -q "<string>server</string>" $LA/ai.altasystem.flows-inngest.plist && grep -q "<string>worker</string>" $LA/ai.altasystem.flows-worker.plist && ! grep -rq 00112233 $LA && out=$(inst) && [[ $out != *00112233* ]]'
 K0=$(cat $ENVF); : > $T/dl.log; : > $T/npm.log; : > $T/pg.log
 t "install again: nothing downloaded, created or rewritten; the keys kept" eval 'out=$(inst) && [[ ! -s $T/dl.log && ! -s $T/npm.log && ! -s $T/pg.log && $(cat $ENVF) == $K0 && $out == *"KEEP settings"* && $out == *"KEEP database inngest"* && $out != *WRITE* ]]'
+print '{"lockfileVersion": 3, "changed": true}' > $R/package-lock.json
+t "an update that changes the worker's lock file: check says so, install brings the packages again, and only them" eval 'not chk --install-only && out=$(inst) && grep -q "^ci --omit=dev" $T/npm.log && [[ ! -s $T/dl.log && $(cat $ENVF) == $K0 ]] && chk --install-only'
+: > $T/npm.log
 t "the store is chosen once: --store sqlite later keeps Postgres, with a WARN" eval 'out=$(inst --store sqlite) && [[ $out == *"WARN"*"already keeps its state in postgres"* && $(cat $ENVF) == $K0 ]]'
 t "check passes (install-only) while the services start, and prints no key" eval 'out=$(chk --install-only) && [[ $out == *"WARN  Inngest does not answer"* && $out == *"OK    store: Postgres"* && $out != *00112233* ]]'
 t "check fails while a service does not answer" not chk
