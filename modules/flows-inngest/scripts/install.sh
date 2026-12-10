@@ -52,9 +52,10 @@ fi
 # 2 · the worker's packages
 runner=$(fi_runner)
 if [[ ! -f $runner/worker.mjs ]]; then print "FAIL no worker at $runner (ALTA_ENGINE names the engine's checkout)"; exit 1
-elif [[ -d $runner/node_modules/inngest ]]; then print "KEEP worker packages ($runner)"
+elif fi_packages_ok $runner; then print "KEEP worker packages ($runner)"
 else print "INSTALL worker packages (the Inngest SDK, as $runner/package-lock.json says)"
   ( cd $runner && run $FI_NPM ci --omit=dev --no-audit --no-fund >/dev/null ) || { print "FAIL the worker's packages did not install"; exit 1; }
+  (( DRY )) || fi_lock_sha $runner > $runner/node_modules/.alta-lock
 fi
 
 # 3 · the store, chosen once

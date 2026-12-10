@@ -10,7 +10,7 @@ engine inside the server (RFC 0011).
 | What | Where |
 |---|---|
 | The Inngest server, version pinned in `lib.sh`, checked by its sha256 | `~/.local/share/alta/flows-inngest/<version>/inngest` |
-| The worker's packages (the Inngest SDK, from its lock file) | `runners/inngest/node_modules` of the checkout |
+| The worker's packages (the Inngest SDK, from its lock file; installed again when the lock file changes) | `runners/inngest/node_modules` of the checkout, or of the copy of Alta OS a Mac app made (`~/alta_system/alta-os`) |
 | Its store | a database `inngest` in the machine's Postgres (127.0.0.1:5432, next to the brain's, never inside it) when the memory part installed one; else `~/.local/state/alta/flows/inngest/` (SQLite). Chosen once |
 | The address and two keys made on the machine | `~/.local/state/alta/flows/inngest.env`, mode 600 |
 | The command | `~/.local/bin/flows-inngest` |

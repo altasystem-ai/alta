@@ -19,7 +19,7 @@ fi_platform >/dev/null || { warn "the flows engine is installed on macOS only fo
 for f in flows-inngest lib.sh scripts/install.sh scripts/check.sh; do zsh -n $ROOT/$f 2>/dev/null || fail "$f: syntax error"; done
 fi_bin_ok && ok "Inngest $FI_VERSION, the pinned archive" || fail "Inngest $FI_VERSION missing or not the pinned one (scripts/install.sh)"
 runner=$(fi_runner)
-[[ -d $runner/node_modules/inngest ]] && ok "worker packages ($runner)" || fail "worker packages missing in $runner (scripts/install.sh)"
+fi_packages_ok $runner && ok "worker packages ($runner)" || fail "worker packages missing in $runner, or not the ones its lock file names now (scripts/install.sh)"
 if [[ -f $FI_ENV ]]; then
   [[ -n $(fi_env INNGEST_EVENT_KEY) && -n $(fi_env INNGEST_SIGNING_KEY) ]] && ok "settings $FI_ENV" || fail "settings $FI_ENV lack a key (move the file away, then scripts/install.sh)"
   zmodload -F zsh/stat b:zstat; mode=$(zstat -o +mode $FI_ENV 2>/dev/null); mode=${mode[-3,-1]}
