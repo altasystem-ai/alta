@@ -149,6 +149,20 @@ describe("ensureAltaOs", () => {
     expect(readFileSync(join(dir, "engine", "a.txt"), "utf8")).toBe("theirs");
     expect(existsSync(join(dir, MARKER))).toBe(false);
   });
+  it("a copy made under the marker's old name is its own: refreshed, and marked with today's name", () => {
+    const r = root("0.9.0"), dir = join(home(), "alta-os");
+    mkdirSync(join(r, "runners/inngest"), { recursive: true });
+    writeFileSync(join(r, "runners/inngest/worker.mjs"), "worker");
+    mkdirSync(join(dir, "engine"), { recursive: true });
+    writeFileSync(join(dir, "engine", "kept.txt"), "written by the engine");
+    writeFileSync(join(dir, ".world-copy.json"), JSON.stringify({ from: "alta-world", engine: "0.8.0", files: "0000", at: "2026-12-01T00:00:00.000Z" }));
+    expect(ensureAltaOs({ root: r, dir }).state).toBe("updated");
+    expect(readFileSync(join(dir, "runners/inngest/worker.mjs"), "utf8")).toBe("worker");
+    expect(readFileSync(join(dir, "engine", "kept.txt"), "utf8")).toBe("written by the engine");
+    expect(JSON.parse(readFileSync(join(dir, MARKER), "utf8")).engine).toBe("0.9.0");
+    expect(existsSync(join(dir, ".world-copy.json"))).toBe(false);
+    expect(ensureAltaOs({ root: r, dir }).state).toBe("ours");
+  });
   it("copies a link the app carries as the file it points to, over an older copy that holds a plain file there", () => {
     // agents/automations/*.md are links in the repository (../guardian/automation/…). A copy of them as links would
     // point into the app, and Node's cpSync cannot lay a link over the plain file an older copy holds (EEXIST).
