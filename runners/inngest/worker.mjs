@@ -17,7 +17,7 @@
 // A flow of the machine that is not valid, or whose scripts are not approved as they are now, is not served (a line
 // says why): a run of it started on Inngest waits until it is.
 
-import { Inngest } from "inngest";
+import { Inngest, NonRetriableError } from "inngest";
 import { serve } from "inngest/node";
 import http from "node:http";
 import { flowProblems } from "../../server/flows/local.mjs";
@@ -44,7 +44,7 @@ let mark = null;
 let served = [];
 function build(flows) {
   served = flows.map(f => f.id);
-  handler = flows.length ? serve({ client: inngest, functions: flows.flatMap(f => flowFunctions(inngest, f, { agents })) }) : null;
+  handler = flows.length ? serve({ client: inngest, functions: flows.flatMap(f => flowFunctions(inngest, f, { agents, failed: msg => new NonRetriableError(msg) })) }) : null;
 }
 /** Asks the worker's own endpoint to register with the Inngest server (what a deploy does): a PUT, as the SDK documents. */
 async function sync() {

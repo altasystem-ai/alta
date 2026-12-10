@@ -297,5 +297,14 @@ describe("a service's limit on Inngest", () => {
     await made[1].cfg.onFailure({ event: { data: { event: { data: { run: id3, flow: flow.id } } } }, error: new Error("Unable to reach SDK URL") });
     expect(store.loadRun(id3)).toMatchObject({ state: "failed", error: "the engine stopped: Unable to reach SDK URL" });
     await made[1].cfg.onFailure({ event: { data: {} }, error: new Error("x") });   // no run named: nothing, no throw
+
+    // A run that failed is a function that failed in Inngest's own interface: the handler throws what the worker makes
+    // (the SDK's NonRetriableError), after the run file said why.
+    const id5 = "20261210-limit5";
+    store.saveRun({ ...R.startRun(flow, id5, store.prepareRun(id5, folder, flow, { langs: ["en"] }), "2026-12-10T00:00:00.000Z"), engine: "inngest" });
+    const refuses = async () => ({ ok: false, error: "the agent did not answer: OAuth session expired" });
+    const failing = fakeInngest(handler({ agents: refuses, failed: (m: string) => new Error(`fatal: ${m}`) }), { data: { run: id5, flow: flow.id } });
+    await expect(failing.invoke()).rejects.toThrow(/^fatal: call@en: the agent did not answer: OAuth session expired/);
+    expect(store.loadRun(id5)).toMatchObject({ state: "failed" });
   });
 });

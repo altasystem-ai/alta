@@ -309,7 +309,8 @@ A service's limit is held in that process, over the runs it moves: a ready step 
   function ended with an event, which is lost when Inngest stops at that moment. A step that ended is never done twice;
 - Inngest calls a function again (3 times) when a call to the worker fails, so a run goes on after the worker
   restarts: a step that was running runs again. When the flow's function fails for good, the run ends `failed` with
-  what Inngest said (`stop`, §6): a run is never left `running` with nothing behind it.
+  what Inngest said (`stop`, §6): a run is never left `running` with nothing behind it. A run that ends `failed` is
+  also a function that failed in Inngest's own interface (its error is the run's), never one shown as completed.
 
 A verdict is also written as a score on the Inngest run when the SDK has scores (a beta: `<step>.yes`, and
 `<step>.rounds` on a yes), so Inngest's own interface can compare the versions of a flow or of a brief. Nothing of a
