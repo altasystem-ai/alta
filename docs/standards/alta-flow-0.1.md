@@ -307,6 +307,20 @@ keys are in `<state>/inngest.env` (mode 600): the server, `alta-flow` and the wo
 has none (`INNGEST_BASE_URL`, `INNGEST_EVENT_KEY`, `INNGEST_SIGNING_KEY`). On such a machine a run starts on Inngest
 when no engine is asked and Inngest answers; everywhere else on the local engine.
 
+**The worker** (`runners/inngest/worker.mjs`) serves one function per flow of the machine (`alta-flow add`) and follows
+them: a flow added, changed, approved or removed is served or dropped within a few seconds, and the worker registers
+again with the Inngest server by itself. A flow that is not valid, or whose scripts are not approved as they are now,
+is not served. With folders on its command line it serves those only. `GET /health` on its port answers
+`{ worker: "alta-flows", flows: [ids] }`.
+
+**Installed by a module.** The module chart `flows-inngest` (`modules/flows-inngest/`, RFC 0011) installs Inngest at a
+pinned version checked by its sha256, and keeps two services running on 127.0.0.1: the Inngest server and the worker.
+Inngest keeps its state in the machine's Postgres when there is one (a database of its own, `inngest`, next to the
+brain's; its tables and the snapshots of its queue, so no Redis), else in its own SQLite file. The address and the two
+keys are in `<state>/inngest.env` (mode 600): the server, `alta-flow` and the worker read them when their environment
+has none (`INNGEST_BASE_URL`, `INNGEST_EVENT_KEY`, `INNGEST_SIGNING_KEY`). On such a machine a run starts on Inngest
+when no engine is asked and Inngest answers; everywhere else on the local engine.
+
 ## 9. Command line
 
 `alta-flow` (`node server/flows/cli.mjs`): `add <folder>`, `remove <id>`, `list`, `check <folder | id>`,
