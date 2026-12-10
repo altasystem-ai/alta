@@ -46,6 +46,8 @@ served within a few seconds. Logs: `~/Library/Logs/alta-flows-queue.log`, `alta-
   in version 1.53, with no option to bind them: its connect gateway (8289) and two internal gRPC ports (50052,
   50053). Keep the machine behind its firewall or a private network.
 - A step that was running when the worker or Inngest stopped runs again: a step must be safe to run twice.
+- `scripts/install.sh` run again (an update of Alta) restarts the worker, so that it runs the code as it is now; the
+  runs in progress go on.
 - Valkey is under the BSD license.
 - Inngest's server is under the Server Side Public License (Apache 2.0 after a delay); it is downloaded from its own
   release, not shipped in this repository.

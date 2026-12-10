@@ -162,11 +162,15 @@ if (( SERVICE )); then
   busy=$( { /usr/sbin/lsof -nP -iTCP:$FI_PORT -sTCP:LISTEN 2>/dev/null || true; } | awk 'NR==2{print $1 " pid " $2}')
   [[ -n $busy ]] && ! fi_server_ok && print "WARN port $FI_PORT is used by $busy: set ALTA_INNGEST_PORT to a free port and run this again"
   wasup=0; $FI_LAUNCHCTL print gui/$UID/$FI_SERVER >/dev/null 2>&1 && wasup=1
+  workerup=0; $FI_LAUNCHCTL print gui/$UID/$FI_WORKER >/dev/null 2>&1 && workerup=1
   service $FI_QUEUE queue alta-flows-queue $FI_QUEUE_PORT
   service $FI_SERVER server alta-flows-inngest $FI_PORT
   service $FI_WORKER worker alta-flows-worker $FI_WORKER_PORT
   # a server that ran before the queue was there starts again, to keep its runs in the queue from now on
   if (( newqueue && wasup )); then print "RESTART $FI_SERVER (it now keeps its runs in the queue)"; run $FI_LAUNCHCTL kickstart -k gui/$UID/$FI_SERVER || true; fi
+  # a worker that already ran keeps the code it loaded: it starts again, to run this checkout as it is now (an update
+  # of Alta changes that code). Its runs in progress go on: Inngest calls it again.
+  if (( workerup )); then print "RESTART $FI_WORKER (it runs the worker's code as it is now)"; run $FI_LAUNCHCTL kickstart -k gui/$UID/$FI_WORKER || true; fi
   # the services take up to a minute to answer on a busy machine: wait for them, so that what comes next finds them
   if (( ! DRY && rc == 0 )); then
     wait=${ALTA_FI_WAIT:-90}; up=0

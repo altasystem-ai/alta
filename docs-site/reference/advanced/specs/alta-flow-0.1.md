@@ -304,6 +304,9 @@ A service's limit is held in that process, over the runs it moves: a ready step 
   of the flow, and shows the steps that wait for their turn;
 - `alta/flow.cancel` stops the function, and the calls that wait for a service. The run file is written only by the
   function's `save-*` steps;
+- the service's function also keeps what a step gave in the run's folder (`outcomes/<key>#<attempt>.json`), and the
+  flow's function looks there while it waits (after 1, 2, 5, then every 10 minutes): Inngest tells that an invoked
+  function ended with an event, which is lost when Inngest stops at that moment. A step that ended is never done twice;
 - Inngest calls a function again (3 times) when a call to the worker fails, so a run goes on after the worker
   restarts: a step that was running runs again. When the flow's function fails for good, the run ends `failed` with
   what Inngest said (`stop`, §6): a run is never left `running` with nothing behind it.

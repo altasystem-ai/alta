@@ -234,7 +234,7 @@ describe("a service's limit on Inngest", () => {
     process.env.ALTA_FLOWS_HOME = join(home, "flows");
     const store = await import("../server/flows/store.mjs" as any);
     const { R } = await import("../server/flows/execute.mjs" as any);
-    const { handler, serviceHandler, flowFunctions, SERVICE, CANCEL } = await import("../runners/inngest/function.mjs" as any);
+    const { handler, serviceHandler, flowFunctions, keptOutcome, SERVICE, CANCEL } = await import("../runners/inngest/function.mjs" as any);
     const folder = join(home, "limited");
     mkdirSync(join(folder, "briefs"), { recursive: true });
     writeFileSync(join(folder, "briefs/call.md"), "Call the service.\n");
@@ -273,6 +273,17 @@ describe("a service's limit on Inngest", () => {
     expect(did.sort()).toEqual(["call@en", "call@fr", "other@"]);
     expect(inngest.ran).toContain("do-other#1");
 
+    // Inngest never says that the invoked function ended (its event was lost while it restarted): the step's outcome
+    // is in the run's folder, and the flow's function finds it at its next look. The step is done once.
+    const id4 = "20261210-limit4";
+    store.saveRun({ ...R.startRun(flow, id4, store.prepareRun(id4, folder, flow, { langs: ["en", "fr"] }), "2026-12-10T00:00:00.000Z"), engine: "inngest" });
+    did.length = 0;
+    const mute = serviceHandler({ agents });
+    const lost = fakeInngest(handler({ agents, services: { voice: async (ctx: any) => { await mute(ctx); return new Promise(() => {}); } } }), { data: { run: id4, flow: flow.id } });
+    expect(await lost.invoke(["do-call@en#1", "do-call@fr#1"])).toEqual({ done: true, result: { run: id4, state: "done" } });
+    expect(lost.ran.filter((s: string) => s.startsWith("seen-")).length).toBeGreaterThanOrEqual(2);
+    expect(did.filter(d => d.startsWith("call@")).sort()).toEqual(["call@en", "call@fr"]);
+    expect(keptOutcome(id4, "call@en", 1)).toMatchObject({ key: "call@en", outcome: { ok: true } });
     // A call that cannot be made fails the step, and so the run: never a run left waiting.
     const id2 = "20261210-limit2";
     store.saveRun({ ...R.startRun(flow, id2, store.prepareRun(id2, folder, flow, { langs: ["en"] }), "2026-12-10T00:00:00.000Z"), engine: "inngest" });
