@@ -118,7 +118,7 @@ alta template my-agent --consent
 ```text [Output]
 What this asks for
 
-My Agent asks for: 1 agent(s): Helper; 1 sign-in(s). Each change shows its own card before it runs.
+My Agent asks for: 1 agent: Helper; 1 sign-in. Each change shows its own card before it runs.
 
 - My Agent will think with the Claude subscription · change
 
@@ -252,8 +252,8 @@ alta template my-agent --json
       "fr": "Ce que ça demande"
     },
     "text": {
-      "en": "My Agent asks for: 1 agent(s): Helper; 1 sign-in(s). Each change shows its own card before it runs.\n\n- My Agent will think with the Claude subscription · change\n\nRisk: medium. The reasons are below.\n- It installs programs on this machine.\n- It needs a sign-in (Claude).\n- An agent may reach the network where it chooses (channel.send).\n- It talks to online services while it runs (Claude).\n\nNeeds online services to work.\n- Claude: It thinks with the Claude subscription: what it is asked goes to Claude. A paid account is needed. What leaves this machine: what it is asked.\n\nAlways asked:\n- Sign in to Claude again: a person must act.",
-      "fr": "My Agent demande : 1 agent(s) : Helper ; 1 connexion(s). Chaque changement montre sa propre carte avant de tourner.\n\n- My Agent pensera avec l'abonnement Claude · changer\n\nRisque : moyen. Les raisons sont ci-dessous.\n- Il installe des programmes sur cette machine.\n- Il demande une connexion (Claude).\n- Un agent peut aller sur le réseau où il veut (channel.send).\n- Il parle à des services en ligne quand il tourne (Claude).\n\nA besoin de services en ligne pour marcher.\n- Claude : Il pense avec l'abonnement Claude : ce qu'on lui demande part chez Claude. Il faut un compte payant. Ce qui sort de cette machine : ce qu'on lui demande.\n\nToujours demandé :\n- Se reconnecter à Claude : quelqu'un doit agir."
+      "en": "My Agent asks for: 1 agent: Helper; 1 sign-in. Each change shows its own card before it runs.\n\n- My Agent will think with the Claude subscription · change\n\nRisk: medium. The reasons are below.\n- It installs programs on this machine.\n- It needs a sign-in (Claude).\n- An agent may reach the network where it chooses (channel.send).\n- It talks to online services while it runs (Claude).\n\nNeeds online services to work.\n- Claude: It thinks with the Claude subscription: what it is asked goes to Claude. A paid account is needed. What leaves this machine: what it is asked.\n\nAlways asked:\n- Sign in to Claude again: a person must act.",
+      "fr": "« My Agent » demande : 1 agent : Helper ; 1 connexion. Chaque changement montre sa propre carte avant de tourner.\n\n- My Agent pensera avec l'abonnement Claude · changer\n\nRisque : moyen. Les raisons sont ci-dessous.\n- Il installe des programmes sur cette machine.\n- Il demande une connexion (Claude).\n- Un agent peut aller sur le réseau où il veut (channel.send).\n- Il parle à des services en ligne quand il tourne (Claude).\n\nA besoin de services en ligne pour marcher.\n- Claude : Il pense avec l'abonnement Claude : ce qu'on lui demande part chez Claude. Il faut un compte payant. Ce qui sort de cette machine : ce qu'on lui demande.\n\nToujours demandé :\n- Se reconnecter à Claude : quelqu'un doit agir."
     },
     "risk": {
       "level": "medium",
@@ -300,12 +300,12 @@ alta template my-agent --json
     ],
     "asks": {
       "en": [
-        "1 agent(s): Helper",
-        "1 sign-in(s)"
+        "1 agent: Helper",
+        "1 sign-in"
       ],
       "fr": [
-        "1 agent(s) : Helper",
-        "1 connexion(s)"
+        "1 agent : Helper",
+        "1 connexion"
       ]
     },
     "online": {

@@ -36,6 +36,8 @@ export interface ChainQuestInput { id: string; title?: Text; steps: QuestStepLik
 /** What a step's body holds: its nodes, and how to stop what it started. */
 export interface Hosted {
   nodes: HTMLElement[]; stop(): void;
+  /** Writes the body's own words again, in the language of the page now (a body is made once and kept). */
+  words?: () => void;
   /** What the step needs of the person now (the panel on demand opens for it); else "agree". */
   need?: () => PanelNeed;
   /** Called on every change of what the step shows (its flow's store). */
@@ -235,7 +237,7 @@ export class AltaStepChain extends AltaElement {
 
   private hostedOf(step: ChainStep): Hosted {
     let h = this.hosted.get(step.id);
-    if (h) return h;
+    if (h) { h.words?.(); return h; }
     const own = this.slotted(`step:${step.id}`);
     if (own) h = { nodes: own as HTMLElement[], stop() {} };
     else h = this.bodyFor?.(step, this._quest?.id ?? "") ?? this.make(step);
@@ -360,13 +362,17 @@ export class AltaStepChain extends AltaElement {
         if (step.release) {
           // A chart's consent: what it asks for (the step's hint, as the server writes it), then an explicit yes.
           const asks = el<HTMLParagraphElement>("p", "consent-text");
-          asks.textContent = textOf(step.hint, this.langOf);
           const yes = (step.choices as { label?: Text }[] | undefined)?.[0]?.label;
           const b = el<HTMLButtonElement>("button", "action", { type: "button", "data-variant": "primary" });
-          b.textContent = yes ? textOf(yes, this.langOf) : this.t("agree.consent.approve");
+          const words = () => {
+            const text = textOf(step.hint, this.langOf), label = yes ? textOf(yes, this.langOf) : this.t("agree.consent.approve");
+            if (asks.textContent !== text) asks.textContent = text;
+            if (b.textContent !== label) b.textContent = label;
+          };
+          words();
           const note = el<HTMLParagraphElement>("p", "release-note", { role: "status" });
           b.addEventListener("click", () => void this.keep(step, undefined, undefined, note));
-          return { nodes: [asks, b, note], stop() {}, need: () => "agree" };
+          return { nodes: [asks, b, note], stop() {}, words, need: () => "agree" };
         }
         const a = el<HTMLElement & { asks?: unknown }>("alta-agreement", "consent", { mode: "consent" });
         a.addEventListener("alta-agree", () => this.finish(step.id));
