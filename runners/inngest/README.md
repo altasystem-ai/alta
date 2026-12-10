@@ -25,6 +25,9 @@ bound runtime of Alta OS: OpenClaw, Hermes) or `claude` (Claude Code on this mac
 
 ## On a server or a Mac mini
 
+The module `flows-inngest` (`modules/flows-inngest/`) does all of this: Inngest at a pinned version, its keys, its
+store, and two services that serve the flows of the machine. By hand:
+
 `inngest start` keeps its state (SQLite by default) and needs keys:
 
 ```sh
@@ -41,7 +44,9 @@ systemd so they start with the machine.
 ## Files
 
 - `function.mjs`: a flow as an Inngest function; the handler maps the run's rules onto `step.run`, `step.sleep` and
-  `step.waitForEvent` (alta-flow §8.2).
+  `step.waitForEvent`, raced (`group.parallel`), so the first thing that ends moves the run (alta-flow §8.2).
+- `score.mjs`: each verdict as a score on the Inngest run, when the SDK has scores.
+- `serving.mjs`: which flows of the machine the worker serves.
 - `worker.mjs`: checks each flow (its scripts approved), then serves the functions on `127.0.0.1:3939/api/inngest`.
 
 Tested without Inngest by `tests/flows-inngest.test.ts` (a fake `step` with Inngest's replay), and by hand against

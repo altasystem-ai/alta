@@ -274,12 +274,24 @@ runs a stopped process left: a step that was running runs again, so a step must 
 ### 8.2 Inngest
 
 `runners/inngest/`: one durable Inngest function per flow, `alta-flow-<id>`, started by the event `alta/flow.start`
-`{ run, flow }` once the run's folder is prepared. Agent and script steps are `step.run`, named by instance and attempt
-(`do-<key>#<attempt>`), in parallel when several are ready; a retry waits with `step.sleep`; people are waited for with
-`step.waitForEvent("alta/flow.answer", { if: run })`, after reading the answers already given (`answers/`), so an
-early answer is never lost; `alta/flow.cancel` stops the function. The run file is written only by the function's
-`save-*` steps. It runs on `inngest dev` while building, and on a self-hosted `inngest start` on a server or a Mac
-mini (`runners/inngest/README.md`).
+`{ run, flow }` once the run's folder is prepared. As on the local engine, the first thing that ends moves the run:
+
+- each agent or script step is one `step.run`, named by instance and attempt (`do-<key>#<attempt>`), started as soon
+  as it is ready and kept until it ends, beside the others: a fast branch goes on while a slow step runs;
+- a retry waits with `step.sleep`, beside the others;
+- while a person is asked, one `step.waitForEvent("alta/flow.answer", { if: run })` waits beside the steps, after the
+  answers already given were read (`answers/`), so an early answer is never lost and a person is heard while agents
+  and scripts run;
+- the loop runs inside the SDK's `group.parallel` in race mode, so that Inngest calls the function again when any of
+  them ends (its default waits for all the steps found together);
+- `alta/flow.cancel` stops the function. The run file is written only by the function's `save-*` steps.
+
+A verdict is also written as a score on the Inngest run when the SDK has scores (a beta: `<step>.yes`, and
+`<step>.rounds` on a yes), so Inngest's own interface can compare the versions of a flow or of a brief. Nothing of a
+run depends on it.
+
+It runs on `inngest dev` while building, and on a self-hosted `inngest start --host 127.0.0.1` on a server or a Mac
+mini (`runners/inngest/README.md`): without `--host`, Inngest listens on every address.
 
 **The worker** (`runners/inngest/worker.mjs`) serves one function per flow of the machine (`alta-flow add`) and follows
 them: a flow added, changed, approved or removed is served or dropped within a few seconds, and the worker registers

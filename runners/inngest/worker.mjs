@@ -9,6 +9,7 @@
 //   node runners/inngest/worker.mjs <flow folder>...      these folders only (or ALTA_FLOWS=<folder>:<folder>); each
 //                                                         must be valid and approved, or the worker does not start
 //   env: ALTA_FLOW_WORKER_PORT (3939), ALTA_FLOW_AGENTS (runtime | claude), ALTA_FLOW_WORKER_WATCH (seconds, 5),
+//        ALTA_FLOW_SCORES=0 (no score written for a verdict),
 //        INNGEST_DEV=1, or INNGEST_BASE_URL + INNGEST_SIGNING_KEY + INNGEST_EVENT_KEY for `inngest start`. Where the
 //        module flows-inngest is installed, the three come from <flows home>/inngest.env when the environment has none.
 //
@@ -32,7 +33,10 @@ const folders = [...process.argv.slice(2), ...(process.env.ALTA_FLOWS ?? "").spl
 const port = Number(process.env.ALTA_FLOW_WORKER_PORT ?? 3939);
 const watchMs = Math.max(1, Number(process.env.ALTA_FLOW_WORKER_WATCH ?? 5)) * 1000;
 const agents = process.env.ALTA_FLOW_AGENTS;
-const inngest = new Inngest({ id: "alta-flows" });
+// Scores are a beta of the SDK: with them a verdict is also a score on the Inngest run (score.mjs); without, nothing changes.
+let middleware = [];
+if (process.env.ALTA_FLOW_SCORES !== "0") try { middleware = [(await import("inngest/experimental")).scoreMiddleware()]; } catch { middleware = []; }
+const inngest = new Inngest({ id: "alta-flows", middleware });
 const say = s => console.log(`${new Date().toISOString()} ${s}`);
 
 let handler = null;
