@@ -1255,6 +1255,11 @@
   "summary": "A service's `secret` is not the name of an environment variable."
  },
  {
+  "id": "flow.service-limit",
+  "space": "protocol",
+  "summary": "A service's `limit` is not `{ atOnce }` with a whole number from 1 to 64."
+ },
+ {
   "id": "flow.step",
   "space": "protocol",
   "summary": "`steps` is not a list of one step or more, or holds too many."

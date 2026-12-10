@@ -23,6 +23,13 @@ export function flowProblems(folder) {
 export function createLocalEngine({ agents } = {}) {
   const loops = new Map();
   const controllers = new Map();
+  // A service's `limit.atOnce` (alta-flow-0.1 §4): how many of its steps run now, over every run of the flow this
+  // engine holds, and who waits for a place. Kept per flow and service: a service's id is the flow's own.
+  const busy = new Map();
+  const freed = new Map();
+  const place = (flow, step) => { const n = F.serviceLimit(flow, step?.service); return n === null ? null : { at: `${flow.id}/${step.service}`, n }; };
+  const leave = at => { busy.set(at, (busy.get(at) ?? 1) - 1); for (const wake of freed.get(at) ?? []) wake(); freed.delete(at); };
+  const whenFree = at => new Promise(res => freed.set(at, [...(freed.get(at) ?? []), res]));
 
   function loop(id) {
     if (loops.has(id)) return loops.get(id);
@@ -38,6 +45,7 @@ export function createLocalEngine({ agents } = {}) {
         if (["done", "failed", "cancelled"].includes(run.state)) break;
         let started = false;
         let wait = null;
+        const held = new Set();   // services with a ready step and no place left
         for (const key of R.ready(flow, run)) {
           if (inflight.has(key)) continue;
           const r = run.steps[key];
@@ -46,14 +54,28 @@ export function createLocalEngine({ agents } = {}) {
             const since = Date.parse(r.endedAt ?? 0);
             if (Date.now() < since + ms) { wait = Math.min(wait ?? Infinity, since + ms - Date.now()); continue; }
           }
+          const spot = place(flow, flow.steps.find(s => s.id === r.step));
+          if (spot && (busy.get(spot.at) ?? 0) >= spot.n) { held.add(spot.at); continue; }
           run = saveRun(R.begin(flow, run, key, now()));
           started = true;
           if (run.steps[key].state === "asking") continue;
           const snapshot = run;
-          inflight.set(key, doStep({ flow, flowDir, dir, run: snapshot, key, agents, signal: ctl.signal }).then(outcome => ({ key, outcome })));
+          if (spot) busy.set(spot.at, (busy.get(spot.at) ?? 0) + 1);
+          inflight.set(key, doStep({ flow, flowDir, dir, run: snapshot, key, agents, signal: ctl.signal })
+            .finally(() => { if (spot) leave(spot.at); })
+            .then(outcome => ({ key, outcome })));
+        }
+        // A step held by its service's limit starts when a place is free: in this run, or in another run of the flow.
+        const places = [...held].map(at => whenFree(at).then(() => null));
+        if (places.length && !inflight.size) {
+          const stop = new Promise(res => ctl.signal.addEventListener("abort", () => res(null), { once: true }));
+          await Promise.race([...places, stop, ...(wait !== null ? [new Promise(res => setTimeout(res, Math.max(10, wait)))] : [])]);
+          continue;
         }
         if (inflight.size) {
-          const { key, outcome } = await Promise.race(inflight.values());
+          const first = await Promise.race([...inflight.values(), ...places]);
+          if (!first) continue;
+          const { key, outcome } = first;
           inflight.delete(key);
           saveRun(R.settle(flow, loadRun(id), key, outcome, now()));
           continue;

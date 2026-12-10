@@ -81,6 +81,7 @@ Service {                                an online service a step calls (an exte
   data: ("prompts" | "files" | "messages" | "media")[]   what leaves the machine
   secret?: ^[A-Z][A-Z0-9_]{1,63}$        the NAME of the secret the step gets in its environment; never its value
   spends?: "none" | "model" | "service"
+  limit?: { atOnce: 1…64 }               how many steps may call it at the same time
 }
 ```
 
@@ -132,6 +133,10 @@ reads names and writes names; the engine never looks inside what they write.
   A failure no retry can fix (a missing secret, a missing file of the flow) fails at once.
 - **Services.** A step that calls an online service names it: the service says the hosts and what leaves the machine,
   and the engine gives the step the service's secret, and only that one, in its environment.
+- **A service's limit.** With `limit.atOnce`, at most that many steps call the service at the same time, over every
+  run of the flow on the machine: an account that allows two calls at once is never asked for a third. A step whose
+  turn has not come stays `waiting`; its `timeout` starts when it runs. Both engines hold the limit (§8). Without
+  `limit`, nothing is held back.
 
 ## 5. How a step is done
 
@@ -277,6 +282,8 @@ n8n is not written back.
 [`server/flows/local.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/flows/local.mjs): in the process that runs it, no dependency. It starts each instance as soon as it is ready,
 several at once, and stops at people's steps; the state is on disk, so a later command goes on (`resume()` picks up
 runs a stopped process left: a step that was running runs again, so a step must be safe to run twice).
+A service's limit is held in that process, over the runs it moves: a ready step of the service starts when fewer than
+`limit.atOnce` of them run.
 
 ### 8.2 Inngest
 
@@ -291,7 +298,11 @@ runs a stopped process left: a step that was running runs again, so a step must 
   and scripts run;
 - the loop runs inside the SDK's `group.parallel` in race mode, so that Inngest calls the function again when any of
   them ends (its default waits for all the steps found together);
-- `alta/flow.cancel` stops the function. The run file is written only by the function's `save-*` steps.
+- a step of a service that has a limit is one `step.invoke` of the service's own function,
+  `alta-flow-<id>-service-<service id>`, whose concurrency is `limit.atOnce`: Inngest holds the limit over every run
+  of the flow, and shows the steps that wait for their turn;
+- `alta/flow.cancel` stops the function, and the calls that wait for a service. The run file is written only by the
+  function's `save-*` steps.
 
 A verdict is also written as a score on the Inngest run when the SDK has scores (a beta: `<step>.yes`, and
 `<step>.rounds` on a yes), so Inngest's own interface can compare the versions of a flow or of a brief. Nothing of a

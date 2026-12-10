@@ -171,6 +171,8 @@ interface FlowService {
   /** The name of the secret the step gets in its environment (`HEYGEN_API_KEY`); never written in the flow. */
   secret?: string;
   spends?: StepSpends;
+  /** How many steps may call the service at the same time, over every run of the flow on this machine. */
+  limit?: { atOnce: number };
 }
 ```
 
@@ -253,6 +255,14 @@ const SERVICE_DATA = ["prompts", "files", "messages", "media"] as const
 const SCRIPT = /^[a-z0-9][a-z0-9._/-]{0,120}\.(mjs|js|py|sh)$/
 ```
 
+### `MAX_AT_ONCE` <Badge type="info" text="const" />
+
+The most steps a service may let run together (`limit.atOnce`).
+
+```ts
+const MAX_AT_ONCE = 64
+```
+
 ### `durationMs` <Badge type="info" text="function" />
 
 Milliseconds of a duration (`30m`, `2h`, `7d`), or null.
@@ -294,4 +304,12 @@ Warnings of a flow: valid, but probably not what the author meant.
 
 ```ts
 function flowWarnings(f: Flow, env: FlowEnv = {}): string[]
+```
+
+### `serviceLimit` <Badge type="info" text="function" />
+
+How many steps of `service` may run at the same time (its `limit.atOnce`), or null when the flow sets no limit.
+
+```ts
+function serviceLimit(flow: Flow, service: string | undefined): number | null
 ```

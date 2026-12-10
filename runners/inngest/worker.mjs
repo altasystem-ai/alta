@@ -23,7 +23,7 @@ import http from "node:http";
 import { flowProblems } from "../../server/flows/local.mjs";
 import { INNGEST_ENV_KEYS, inngestEnvFile } from "../../server/flows/inngest.mjs";
 import { listLibrary, readFlowFolder } from "../../server/flows/store.mjs";
-import { flowFunction } from "./function.mjs";
+import { flowFunctions } from "./function.mjs";
 import { servable } from "./serving.mjs";
 
 // The SDK reads its settings from the environment: give it the module's when the environment has none.
@@ -44,7 +44,7 @@ let mark = null;
 let served = [];
 function build(flows) {
   served = flows.map(f => f.id);
-  handler = flows.length ? serve({ client: inngest, functions: flows.map(f => flowFunction(inngest, f, { agents })) }) : null;
+  handler = flows.length ? serve({ client: inngest, functions: flows.flatMap(f => flowFunctions(inngest, f, { agents })) }) : null;
 }
 /** Asks the worker's own endpoint to register with the Inngest server (what a deploy does): a PUT, as the SDK documents. */
 async function sync() {
