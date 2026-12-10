@@ -17,6 +17,9 @@
 // A step of a service with a limit (`limit.atOnce`, alta-flow-0.1 §4) is not done in the flow's function: it is one
 // `step.invoke` of the service's own function, `alta-flow-<flow id>-service-<service id>`, whose concurrency is the
 // limit. Inngest then holds the limit over every run of the flow, and a step's timeout starts when its turn comes.
+// Both functions are tried again by Inngest when a call to the worker fails (the worker restarts, the machine sleeps):
+// a step that was running runs again, as on the local engine, so a step must be safe to run twice. When the flow's
+// function fails for good, the run is marked failed on disk (`stopped`): never a run left "running" with nothing behind.
 // A verdict is also written as a score on the Inngest run when the client has scores (score.mjs): nothing of the run
 // depends on it.
 
@@ -158,7 +161,7 @@ export function flowFunctions(inngest, flow, opts = {}) {
       {
         id: `alta-flow-${flow.id}-service-${sv.id}`,
         name: `${flow.title?.en ?? flow.id}: ${sv.title?.en ?? sv.id}`,
-        retries: 0,
+        retries: RETRIES,
         concurrency: { limit: atOnce },
         triggers: [{ event: SERVICE, if: `event.data.flow == "${flow.id}" && event.data.service == "${sv.id}"` }],
         cancelOn: [{ event: CANCEL, if: "async.data.run == event.data.run" }],
@@ -175,13 +178,24 @@ export function flowFunction(inngest, flow, opts = {}) {
     {
       id: `alta-flow-${flow.id}`,
       name: flow.title?.en ?? flow.id,
-      retries: 0,
+      retries: RETRIES,
+      // `event.data.event` is the start event of the function that failed
+      onFailure: async ({ event, error }) => { stopped(event?.data?.event?.data?.run, error ?? event?.data?.error); },
       triggers: [{ event: START, if: `event.data.flow == "${flow.id}"` }],
       cancelOn: [{ event: CANCEL, if: "async.data.run == event.data.run" }],
     },
     handler(opts),
   );
 }
+
+/** Marks a run failed on disk when its Inngest function failed for good (the function's `onFailure`). */
+export function stopped(id, error) {
+  const run = id ? loadRun(id) : null;
+  return run ? saveRun(R.stop(run, String(error?.message ?? error ?? "the Inngest function failed"), iso())) : null;
+}
+
+/** How many times Inngest calls a function again when a call to the worker fails. */
+export const RETRIES = 3;
 
 /** Marks a run cancelled on disk (the Inngest function is stopped by the `alta/flow.cancel` event). */
 export function cancelled(id) {

@@ -255,8 +255,11 @@ describe("a service's limit on Inngest", () => {
     // The functions the worker serves: the limited service's, then the flow's. A service without a limit has none.
     const made = flowFunctions({ createFunction: (cfg: any, h: any) => ({ cfg, h }) }, flow, {});
     expect(made.map((f: any) => f.cfg.id)).toEqual(["alta-flow-limited-service-voice", "alta-flow-limited"]);
-    expect(made[0].cfg).toMatchObject({ retries: 0, concurrency: { limit: 2 }, triggers: [{ event: SERVICE }], cancelOn: [{ event: CANCEL }] });
+    expect(made[0].cfg).toMatchObject({ retries: 3, concurrency: { limit: 2 }, triggers: [{ event: SERVICE }], cancelOn: [{ event: CANCEL }] });
     expect(made[1].cfg.concurrency).toBeUndefined();
+    // Inngest calls both again when a call to the worker fails (the worker restarts); the flow's has an onFailure.
+    expect(made.map((f: any) => f.cfg.retries)).toEqual([3, 3]);
+    expect(typeof made[1].cfg.onFailure).toBe("function");
 
     const id = "20261210-limit1";
     const given = store.prepareRun(id, folder, flow, { langs: ["en", "fr"] });
@@ -276,5 +279,12 @@ describe("a service's limit on Inngest", () => {
     const broken = fakeInngest(handler({ agents, services: { voice: async () => { throw new Error("function not found"); } } }), { data: { run: id2, flow: flow.id } });
     expect(await broken.invoke()).toMatchObject({ done: true, result: { run: id2, state: "failed" } });
     expect(store.loadRun(id2).steps["call@en"].error).toMatch(/function not found/);
+
+    // The flow's function failed for good: its run ends failed on disk, never left running.
+    const id3 = "20261210-limit3";
+    store.saveRun({ ...R.startRun(flow, id3, store.prepareRun(id3, folder, flow, { langs: ["en"] }), "2026-12-10T00:00:00.000Z"), engine: "inngest" });
+    await made[1].cfg.onFailure({ event: { data: { event: { data: { run: id3, flow: flow.id } } } }, error: new Error("Unable to reach SDK URL") });
+    expect(store.loadRun(id3)).toMatchObject({ state: "failed", error: "the engine stopped: Unable to reach SDK URL" });
+    await made[1].cfg.onFailure({ event: { data: {} }, error: new Error("x") });   // no run named: nothing, no throw
   });
 });

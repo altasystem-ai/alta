@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { checkFlow, flowWarnings, durationMs, type Flow } from "../core/flows/flow";
-import { startRun, ready, begin, settle, cancel, depsOf, ioOf, parseAnswer, agentMessage, checkInputs, retryAfter, scriptInput, titleProblem, type Run } from "../core/flows/run";
+import { startRun, ready, begin, settle, cancel, stop, depsOf, ioOf, parseAnswer, agentMessage, checkInputs, retryAfter, scriptInput, titleProblem, type Run } from "../core/flows/run";
 
 const EXAMPLE = join(__dirname, "../examples/flow/translate-review");
 const example = (): Flow => JSON.parse(readFileSync(join(EXAMPLE, "flow.json"), "utf8"));
@@ -175,6 +175,14 @@ describe("a run", () => {
     expect(stopped.state).toBe("cancelled");
   });
 
+  it("an engine that cannot go on ends the run failed, with what it says; a run that ended stays as it is", () => {
+    const run = startRun(example(), "20261209-stopme", { source: "s.md", languages: ["en"] }, T);
+    const s = stop(run, "the function failed: boom", "2026-12-09T01:00:00.000Z");
+    expect(s).toMatchObject({ state: "failed", error: "the engine stopped: the function failed: boom", endedAt: "2026-12-09T01:00:00.000Z" });
+    expect(stop(s, "again", T)).toBe(s);
+    const c = cancel(run, T);
+    expect(stop(c, "late", T)).toBe(c);
+  });
   it("parses an answer's last line", () => {
     expect(parseAnswer('blah\n{"verdict":"no","comment":"fix"}', true)).toEqual({ ok: true, verdict: "no", comment: "fix" });
     expect(parseAnswer("```json\n{\"verdict\":\"yes\"}\n```", true)).toEqual({ ok: true, verdict: "yes" });
