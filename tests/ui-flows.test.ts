@@ -161,7 +161,7 @@ describe("the sources", () => {
   it("the routes of /api/flows, with the token", async () => {
     const seen: string[] = [];
     const s = flowsSourceOver(async (path, init) => {
-      seen.push(`${init.method} ${path} ${init.headers["X-World-Token"] ?? ""} ${init.body ?? ""}`.trim());
+      seen.push(`${init.method} ${path} ${init.headers["X-Alta-Token"] ?? ""} ${init.body ?? ""}`.trim());
       if (path.endsWith("/runs") && init.method === "POST") return { status: 201, json: { run: { id: "r1" } } };
       if (path.startsWith("/api/flows/runs?")) return { status: 200, json: { runs: [{ id: "r1" }] } };
       if (path.endsWith("/digests")) return { status: 200, json: { files: { "a.mjs": "x" } } };

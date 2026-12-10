@@ -11,7 +11,7 @@ import { launchServer, ROOT, sandboxEnv, startServer, type Running } from "./hel
 
 const EXAMPLE = join(ROOT, "examples/flow/translate-review");
 const FAKE_CLAUDE = join(ROOT, "tests/fakes/flow-agent/claude");
-const T = { "X-World-Token": "test-token" };
+const T = { "X-Alta-Token": "test-token" };
 
 let srv: Running;
 let home = "";
