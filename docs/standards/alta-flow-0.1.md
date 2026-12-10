@@ -6,8 +6,7 @@ only rules that move it), `server/flows/` (the doers, the store, the local engin
 `docs/standards/schemas/alta.flow.schema.json`. Tests: `tests/flows.test.ts`, `tests/flows-inngest.test.ts`,
 `tests/flows-api.test.ts`. Examples: `examples/flow/translate-review`, `examples/flow/course-localization`. Demo:
 `content/demo/flows.demo.json`, built by `scripts/flows-demo.mjs`. Proposals: RFC 0006 (`rfcs/0006-flows.md`), RFC 0010
-(`rfcs/0010-flows-console.md`: the flows on the machine, `title`, `to`, the API), RFC 0011 (`rfcs/0011-inngest-engine.md`:
-the engines are Inngest and the local one).
+(`rfcs/0010-flows-console.md`: the flows on the machine, `title`, `to`, the API).
 
 Status: **alpha**. This format can still change before its 1.0; a change follows the versioning rules of the project
 and is announced in the changelog.
@@ -19,8 +18,8 @@ the work back. A flow names no runtime and no engine:
 
 - its **agents** run on the runtime their chart is bound to (OpenClaw, Hermes, any adapter of
   [alta-runtime-0.1](alta-runtime-0.1.md)), reached by the verb `send`;
-- the flow runs on an **engine** that follows the run rules of §6: Inngest (`runners/inngest/`) on an installed
-  machine, the local engine of this repository everywhere else. Both run a flow the same way (§8).
+- the flow runs on any **engine** that follows the run rules of §6: the local engine of this repository, Inngest
+  (`runners/inngest/`), another one later. Two engines that follow them run a flow the same way.
 
 ## 1. Words
 
@@ -75,6 +74,7 @@ Service {                                an online service a step calls (an exte
   data: ("prompts" | "files" | "messages" | "media")[]   what leaves the machine
   secret?: ^[A-Z][A-Z0-9_]{1,63}$        the NAME of the secret the step gets in its environment; never its value
   spends?: "none" | "model" | "service"
+  limit?: { atOnce: 1…64 }               how many steps may call it at the same time
 }
 ```
 
@@ -126,6 +126,10 @@ reads names and writes names; the engine never looks inside what they write.
   A failure no retry can fix (a missing secret, a missing file of the flow) fails at once.
 - **Services.** A step that calls an online service names it: the service says the hosts and what leaves the machine,
   and the engine gives the step the service's secret, and only that one, in its environment.
+- **A service's limit.** With `limit.atOnce`, at most that many steps call the service at the same time, over every
+  run of the flow on the machine: an account that allows two calls at once is never asked for a third. A step whose
+  turn has not come stays `waiting`; its `timeout` starts when it runs. Both engines hold the limit (§8). Without
+  `limit`, nothing is held back.
 
 ## 5. How a step is done
 
@@ -195,7 +199,8 @@ StepRun {
 
 The rules are the functions of `core/flows/run.ts`, pure: `startRun` (instances, skips, the title: `titleProblem`), `ready` (what may start),
 `begin`, `settle` (an outcome: done, retried, failed, or sent back; ignored once the run ended, so a step stopped by a
-cancel leaves the run cancelled), `retryAfter`, `cancel`, `ioOf` and `scriptInput`
+cancel leaves the run cancelled), `retryAfter`, `cancel`, `stop` (the engine itself cannot go on: the run ends
+`failed` with what the engine says), `ioOf` and `scriptInput`
 (where an instance reads and writes), `agentMessage` and `parseAnswer` (§5). An engine keeps the run, calls them, and
 does the steps; it decides nothing else. `asking` means the run waits for people only.
 
@@ -218,6 +223,7 @@ runs/<run id>/work/<name>[@<item>]/    what the steps write
 runs/<run id>/logs/                    the output of each script and agent
 runs/<run id>/answers/                 a person's answer waiting for an engine that runs elsewhere
 runs/<run id>/engine.json              what an engine that runs elsewhere said of the run (Inngest: its event and run ids)
+inngest.env                            written by the module flows-inngest (§8.2): Inngest's address and its two keys, mode 600
 flows/<flow id>/                       the flows the owner added (`alta-flow add`): a copy of each flow's folder
 uploads/<random>/<name>                files a page sent to the server (§12), given then as inputs or answers
 approvals.json                         the flows whose scripts the owner agreed to run, file by file (sha256)
@@ -233,17 +239,17 @@ takes the id of a flow of the machine too. A run still copies the flow it starts
 as it is (`alta-flow approve <folder>`: the sha256 of every file, since a script may import its neighbours). Any change
 asks again (`flow.approve`). A flow from someone else is read before it is approved, as a program would be.
 
-## 8. Engines
+## 8. Workflow runtimes (engines)
 
-A flow never names its engine; a run starts on one (`--engine`) and keeps it (`Run.engine`). The engines are a closed
-list of two, in code (RFC 0011): **Inngest**, which runs the flows of an installed machine, and the **local engine**,
-with no dependency, for a first try, a test or a machine without Inngest. Every engine:
+As agents run on an agent runtime through its adapter ([alta-runtime-0.1](alta-runtime-0.1.md)), flows run on a
+**workflow runtime** through its adapter. A flow never names one; the owner picks it when a run starts
+(`--engine`), and a run keeps the one it started on (`Run.engine`). Every engine:
 
 - keeps the run and moves it only with the functions of §6 (it decides nothing else);
 - does agent and script steps with the same doers (`server/flows/execute.mjs`), so a step behaves the same everywhere;
 - answers four commands: **start** (a prepared run), **answer** (a person's answer, kept in `answers/` first),
   **cancel**, **status** (the `run.json` it writes);
-- says what it can do in a manifest `alta.flow-engine/0.1`, for the API and a page (`core/flows/engine.ts`, `checkEngine`):
+- declares a manifest `alta.flow-engine/0.1` (`core/flows/engine.ts`, `checkEngine`):
 
 ```
 FlowEngine {
@@ -258,30 +264,73 @@ FlowEngine {
 |---|---|---|---|---|---|---|---|---|
 | `local` | `server/flows/engine.json` | no (state on disk, `resume`) | yes | no | yes | yes | no | no |
 | `inngest` | `runners/inngest/engine.json` | yes | yes | yes | yes | yes | yes | no |
+| `n8n` (planned) | | yes | yes (Wait node, resumed by a webhook) | yes | yes | yes | yes | yes |
 
-**Other workflow tools.** n8n, Make, Zapier or a client's own orchestrator are not engines: a flow calls one as a
-**service** (§3) from a script step, and such a tool starts a run or answers a step through the API (§12).
+**n8n, planned.** Its adapter would turn a flow into an n8n workflow (one node per step, the loops back as edges),
+each node calling the flow's worker to do its step with the same doers, and a Wait node resumed by `answer` for people.
+Its interest is `edit.visual`: a person sees the flow in n8n's editor. The flow stays the source: what is arranged in
+n8n is not written back.
 
 ### 8.1 The local engine
 
 `server/flows/local.mjs`: in the process that runs it, no dependency. It starts each instance as soon as it is ready,
 several at once, and stops at people's steps; the state is on disk, so a later command goes on (`resume()` picks up
 runs a stopped process left: a step that was running runs again, so a step must be safe to run twice).
+A service's limit is held in that process, over the runs it moves: a ready step of the service starts when fewer than
+`limit.atOnce` of them run.
 
 ### 8.2 Inngest
 
 `runners/inngest/`: one durable Inngest function per flow, `alta-flow-<id>`, started by the event `alta/flow.start`
-`{ run, flow }` once the run's folder is prepared. Agent and script steps are `step.run`, named by instance and attempt
-(`do-<key>#<attempt>`), in parallel when several are ready; a retry waits with `step.sleep`; people are waited for with
-`step.waitForEvent("alta/flow.answer", { if: run })`, after reading the answers already given (`answers/`), so an
-early answer is never lost; `alta/flow.cancel` stops the function. The run file is written only by the function's
-`save-*` steps. It runs on `inngest dev` while building, and on a self-hosted `inngest start --host 127.0.0.1` on a
-server or a Mac mini (`runners/inngest/README.md`): without `--host`, Inngest listens on every address.
+`{ run, flow }` once the run's folder is prepared. As on the local engine, the first thing that ends moves the run:
+
+- each agent or script step is one `step.run`, named by instance and attempt (`do-<key>#<attempt>`), started as soon
+  as it is ready and kept until it ends, beside the others: a fast branch goes on while a slow step runs;
+- a retry waits with `step.sleep`, beside the others;
+- while a person is asked, one `step.waitForEvent("alta/flow.answer", { if: run })` waits beside the steps, after the
+  answers already given were read (`answers/`), so an early answer is never lost and a person is heard while agents
+  and scripts run;
+- the loop runs inside the SDK's `group.parallel` in race mode, so that Inngest calls the function again when any of
+  them ends (its default waits for all the steps found together);
+- a step of a service that has a limit is one `step.invoke` of the service's own function,
+  `alta-flow-<id>-service-<service id>`, whose concurrency is `limit.atOnce`: Inngest holds the limit over every run
+  of the flow, and shows the steps that wait for their turn;
+- `alta/flow.cancel` stops the function, and the calls that wait for a service. The run file is written only by the
+  function's `save-*` steps;
+- the service's function also keeps what a step gave in the run's folder (`outcomes/<key>#<attempt>.json`), and the
+  flow's function looks there while it waits (after 1, 2, 5, then every 10 minutes): Inngest tells that an invoked
+  function ended with an event, which is lost when Inngest stops at that moment. A step that ended is never done twice;
+- Inngest calls a function again (3 times) when a call to the worker fails, so a run goes on after the worker
+  restarts: a step that was running runs again. When the flow's function fails for good, the run ends `failed` with
+  what Inngest said (`stop`, §6): a run is never left `running` with nothing behind it. A run that ends `failed` is
+  also a function that failed in Inngest's own interface (its error is the run's), never one shown as completed.
+
+A verdict is also written as a score on the Inngest run when the SDK has scores (a beta: `<step>.yes`, and
+`<step>.rounds` on a yes), so Inngest's own interface can compare the versions of a flow or of a brief. Nothing of a
+run depends on it.
+
+It runs on `inngest dev` while building, and on a self-hosted `inngest start --host 127.0.0.1` on a server or a Mac
+mini (`runners/inngest/README.md`): without `--host`, Inngest listens on every address.
+
+**The worker** (`runners/inngest/worker.mjs`) serves one function per flow of the machine (`alta-flow add`) and follows
+them: a flow added, changed, approved or removed is served or dropped within a few seconds, and the worker registers
+again with the Inngest server by itself. A flow that is not valid, or whose scripts are not approved as they are now,
+is not served. With folders on its command line it serves those only. `GET /health` on its port answers
+`{ worker: "alta-flows", flows: [ids] }`.
+
+**Installed by a module.** The module chart `flows-inngest` (`modules/flows-inngest/`, RFC 0011) installs Inngest at a
+pinned version checked by its sha256, and keeps three services running on 127.0.0.1: a queue (Valkey), the Inngest
+server and the worker. Inngest keeps its history in the machine's Postgres when there is one (a database of its own,
+`inngest`, next to the brain's), else in its own SQLite file, and its queue and the state of its runs in progress in
+the queue's own file: without a queue Inngest holds them in memory and a restart loses the runs in progress. The address and the two
+keys are in `<state>/inngest.env` (mode 600): the server, `alta-flow` and the worker read them when their environment
+has none (`INNGEST_BASE_URL`, `INNGEST_EVENT_KEY`, `INNGEST_SIGNING_KEY`). On such a machine a run starts on Inngest
+when no engine is asked and Inngest answers; everywhere else on the local engine.
 
 ## 9. Command line
 
 `alta-flow` (`node server/flows/cli.mjs`): `add <folder>`, `remove <id>`, `list`, `check <folder | id>`,
-`approve <folder | id>`, `start <folder | id> name=value… [--title "<a few words>"] [--engine local|inngest]`,
+`approve <folder | id>`, `start <folder | id> name=value… [--title "<a few words>"] [--engine local|inngest]` (without `--engine`: §8.2),
 `status [run]`, `answer <run> <step> yes | no "<comment>" | --files <path>… | --text "<text>"`, `cancel <run>`,
 `resume`. A choices or files input takes `name=a,b`.
 
@@ -328,7 +377,8 @@ RunSummary  { id, title?, flow: { id, version }, state, engine?, error?, started
               progress: { done, total }            instances done or skipped / all instances
               asking }                             instances waiting for a person
 AskingRow   { run, runTitle?, flow, flowTitle, key, step, item?, title, ask, to?, since }   oldest first
-Engine      { id, title, available, dashboard? }   dashboard: the engine's own interface, when it answers
+Engine      { id, title, available, default?, dashboard? }   default: the engine a run starts on when none is asked;
+                                                          dashboard: the engine's own interface, when it answers
 ```
 
 - **Files stay in their folder.** A file view takes a relative path, never `..`, an absolute path, a dot folder or a
@@ -339,7 +389,8 @@ Engine      { id, title, available, dashboard? }   dashboard: the engine's own i
   answers 409 with the new digests, and nothing is approved.
 - **Engines.** A run started here moves on the local engine inside the server (several at once; the runs a stopped
   server left go on when it starts again), or on Inngest when `engine: "inngest"` and it answers (409 `engine not
-  available` otherwise), with the same events as `alta-flow`. Each engine's own interface is a link the page may embed:
+  available` otherwise), with the same events as `alta-flow`. Without `engine`, the run starts on the engine marked
+  `default`: Inngest where its module is installed and it answers, else the local engine. Each engine's own interface is a link the page may embed:
   for Inngest, `dashboard` is `<INNGEST_BASE_URL>/runs?showAllRuns=true`, and a run's `dashboard` is
   `<base>/run?runID=<Inngest's run id>` (read from Inngest's API by the event that started it), or
   `<base>/runs?showAllRuns=true&last=30d&search=event.data.run == "<run id>"` while that id is not known. The local

@@ -158,6 +158,7 @@ Modules and agents today:
 |---|---|---|---|---|
 | briefing | macOS | any | - | Chrome headless path and tablet delivery are macOS; Linux not tried |
 | external-drive-ingest | macOS | any | local-device | diskutil, tmutil, launchd StartOnMount: macOS by design |
+| flows-inngest | macOS | any | - | three LaunchAgents; Linux candidate (systemd user services), never run there |
 | google | macOS | any | - | Linux candidate (no macOS call itself; its package keeps the token in the Keychain) |
 | ipad | macOS | any | local-device | iCloud Drive: macOS by design |
 | local-transcription | macOS | any | - | Linux candidate (whisper.cpp is built there by the machine part), never run there |

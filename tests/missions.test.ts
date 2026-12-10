@@ -98,7 +98,7 @@ describe("missions over HTTP, with the fake openclaw", () => {
   it("a failure: the agent did not answer", async () => {
     const s = await server(["--allow-ask"], { FAKE_OPENCLAW_FAIL: "agent" });
     const r = await api(s, "POST", "/api/missions", { agent: "guardian", text: "look at this" });
-    expect((await stateOf(s, r.body.id)).body).toMatchObject({ state: "failed", error: "the agent did not answer" });
+    expect((await stateOf(s, r.body.id)).body).toMatchObject({ state: "failed", error: "the agent did not answer: fake openclaw: agent fails (FAKE_OPENCLAW_FAIL)" });
   });
 
   it("a mission past its time fails, and the agent can leave again", async () => {

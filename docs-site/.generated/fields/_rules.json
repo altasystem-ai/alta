@@ -1757,6 +1757,13 @@
   "anchor": "flow-service-secret"
  },
  {
+  "id": "flow.service-limit",
+  "standard": "flow",
+  "space": "protocol",
+  "summary": "A service's `limit` is not `{ atOnce }` with a whole number from 1 to 64.",
+  "anchor": "flow-service-limit"
+ },
+ {
   "id": "flow.step",
   "standard": "flow",
   "space": "protocol",

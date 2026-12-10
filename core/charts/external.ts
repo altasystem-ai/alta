@@ -90,6 +90,8 @@ export const NET_BY_ARG: Readonly<Record<string, readonly { arg: string; values:
       "local-voice": { net: "install", hosts: ["pypi.org", "files.pythonhosted.org", "huggingface.co", "*.huggingface.co"] },
       // modules/local-transcription/install.sh: the whisper model from Hugging Face, once; offline after.
       "local-transcription": { net: "install", hosts: ["huggingface.co", "*.huggingface.co"] },
+      // modules/flows-inngest/scripts/install.sh: the Inngest server from its GitHub release, its SDK from npm; offline after.
+      "flows-inngest": { net: "install", hosts: ["github.com", "release-assets.githubusercontent.com", "objects.githubusercontent.com", "registry.npmjs.org"] },
       // modules/briefing: the brief is written by a model, with mail, calendar, weather and news, and delivered.
       briefing: { net: "run" },
       sunrise: { net: null }, rhythms: { net: null }, "people-digest": { net: null }, "external-drive-ingest": { net: null },

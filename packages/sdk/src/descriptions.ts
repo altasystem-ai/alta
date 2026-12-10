@@ -289,6 +289,8 @@ export const FIELD_DESCRIPTIONS: Record<string, string> = {
   "flow.services.data": "What leaves the machine: `prompts`, `files`, `messages`, `media`.",
   "flow.services.secret": "The NAME of the environment variable the step gets its secret in (`AVATAR_API_KEY`); the value is never in the flow.",
   "flow.services.spends": "What a call may cost: `none`, `model` or `service`.",
+  "flow.services.limit": "A limit on the calls to the service, held by the engine.",
+  "flow.services.limit.atOnce": "How many steps may call the service at the same time, over every run of the flow on this machine: 1 to 64.",
   "flow.steps": "The steps, 1 to 64. Their order in the list is only the order people read them in: `after` and `reads` decide when a step starts.",
   "flow.steps.$comment": "A note; ignored.",
   "flow.steps.id": "The step's id, unique, never an input's name. An instance of a step with `each` is `<id>@<item>`.",

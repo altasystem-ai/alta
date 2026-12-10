@@ -93,6 +93,8 @@ export interface FlowService {
   /** The name of the secret the step gets in its environment (`HEYGEN_API_KEY`); never written in the flow. */
   secret?: string;
   spends?: StepSpends;
+  /** How many steps may call the service at the same time, over every run of the flow on this machine. */
+  limit?: { atOnce: number };
 }
 
 export interface Flow {
@@ -122,7 +124,9 @@ export const SERVICE_DATA = ["prompts", "files", "messages", "media"] as const;
 export const SCRIPT = /^[a-z0-9][a-z0-9._/-]{0,120}\.(mjs|js|py|sh)$/;
 const HOST = /^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/;
 const SECRET = /^[A-Z][A-Z0-9_]{1,63}$/;
-const SERVICE_KEYS = new Set(["$comment", "id", "title", "hosts", "data", "secret", "spends"]);
+const SERVICE_KEYS = new Set(["$comment", "id", "title", "hosts", "data", "secret", "spends", "limit"]);
+/** The most steps a service may let run together (`limit.atOnce`). */
+export const MAX_AT_ONCE = 64;
 
 const FLOW_KEYS = new Set(["$comment", "schema", "id", "version", "title", "summary", "chart", "inputs", "services", "steps", "outputs"]);
 const INPUT_KEYS = new Set(["$comment", "kind", "label", "hint", "required", "accept", "choices"]);
@@ -245,6 +249,12 @@ export function checkFlow(f: unknown, env: FlowEnv = {}): string[] {
     if (!strings(sv.data) || sv.data.some(d => !(SERVICE_DATA as readonly string[]).includes(d))) p.push(`${at}: data lists what leaves the machine: ${SERVICE_DATA.join(", ")} (flow.service)`);
     if (sv.secret !== undefined && (typeof sv.secret !== "string" || !SECRET.test(sv.secret))) p.push(`${at}: secret is the NAME of an environment variable (upper case), never its value (flow.service-secret)`);
     if (sv.spends !== undefined && !(STEP_SPENDS as readonly string[]).includes(sv.spends)) p.push(`${at}: spends must be one of ${STEP_SPENDS.join(", ")} (flow.spends)`);
+    if (sv.limit !== undefined) {
+      const l = sv.limit as unknown;
+      const plain = !!l && typeof l === "object" && !Array.isArray(l) && Object.keys(l).every(k => k === "atOnce");
+      const n = plain ? (l as { atOnce?: unknown }).atOnce : undefined;
+      if (typeof n !== "number" || !Number.isInteger(n) || n < 1 || n > MAX_AT_ONCE) p.push(`${at}: limit is { atOnce }, a whole number from 1 to ${MAX_AT_ONCE} (flow.service-limit)`);
+    }
   }
 
   // Steps.
@@ -363,7 +373,7 @@ export function flowWarnings(f: Flow, env: FlowEnv = {}): string[] {
   if (!f || !Array.isArray(f.steps)) return w;
   if (f.steps.some(s => s?.by === "agent")) {
     if (!f.chart) w.push("an agent step but no chart: the agents are not checked (flow.chart)");
-    else if (!env.agents) w.push("no chart given: the agents of the steps are not checked (flow.agent)");
+    else if (!env.agents) w.push(`the agents of the chart ${f.chart} are not known to this check: the agents of the steps are not checked (flow.agent)`);
   }
   if (!env.files) w.push("no folder given: the briefs are not checked (flow.brief)");
   for (const s of f.steps) {
@@ -372,4 +382,10 @@ export function flowWarnings(f: Flow, env: FlowEnv = {}): string[] {
   }
   if (!f.outputs?.length) w.push("no outputs: the run delivers nothing by name (flow.outputs)");
   return w;
+}
+
+/** How many steps of `service` may run at the same time (its `limit.atOnce`), or null when the flow sets no limit. */
+export function serviceLimit(flow: Flow, service: string | undefined): number | null {
+  const n = service ? flow.services?.find(sv => sv.id === service)?.limit?.atOnce : undefined;
+  return typeof n === "number" ? n : null;
 }

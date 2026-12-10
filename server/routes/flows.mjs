@@ -34,7 +34,7 @@ import { ROOT } from "../lib/paths.mjs";
 import { FAKES, SANDBOX } from "../lib/sandbox.mjs";
 import { answerProblem, F, keepAnswer, R } from "../flows/execute.mjs";
 import { createLocalEngine } from "../flows/local.mjs";
-import { inngestAvailable, inngestDashboard, inngestRunOf, inngestRunPage, sendEvent } from "../flows/inngest.mjs";
+import { defaultEngine, inngestAvailable, inngestDashboard, inngestRunOf, inngestRunPage, sendEvent } from "../flows/inngest.mjs";
 import { approve, libraryDir, listFiles, listLibrary, listRuns, loadEngineRef, loadRun, newRunId, prepareRun, readFlowFolder, runDir, saveEngineRef, saveRun, scriptDigests, unapproved, uploadsHome, writeAnswer } from "../flows/store.mjs";
 import { askingRows, fileView, flowSummary, MAX_FILE_VIEW, newestFirst, runSummary } from "../flows/views.mjs";
 
@@ -119,9 +119,10 @@ function flowInfo(entry) {
 
 async function engines() {
   const up = await inngestAvailable();
+  const first = await defaultEngine();
   return [
-    { id: "local", title: ENGINES.local.title, available: true },
-    { id: "inngest", title: ENGINES.inngest.title, available: up, ...(up ? { dashboard: inngestDashboard() } : {}) },
+    { id: "local", title: ENGINES.local.title, available: true, ...(first === "local" ? { default: true } : {}) },
+    { id: "inngest", title: ENGINES.inngest.title, available: up, ...(first === "inngest" ? { default: true } : {}), ...(up ? { dashboard: inngestDashboard() } : {}) },
   ];
 }
 
@@ -207,7 +208,7 @@ async function start(req, res, id) {
       if (real) given.push(real); else p.push(`${name}: ${f} is not a file sent to this server (PUT /api/flows/uploads/<name>)`);
     }
   }
-  const engineId = body.engine ?? "local";
+  const engineId = body.engine ?? await defaultEngine();
   if (!["local", "inngest"].includes(engineId)) p.push(`engine: local or inngest`);
   if (p.length) return bad(res, p);
   const title = body.title === undefined ? undefined : String(body.title).trim();
