@@ -62,9 +62,12 @@ app's onboarding can show it as a step:
 
 - the Inngest server at a pinned version, checked by its digest;
 - its state in the machine's Postgres when the memory part installed one: a database of its own, `inngest`, on
-  `127.0.0.1:5432` (never the brain's database, never a table in it). Inngest creates and migrates its tables itself
-  and keeps the snapshots of its queue there too, so no Redis is installed. Without that Postgres: its SQLite file
-  under `~/.local/state/alta/flows/inngest/`;
+  `127.0.0.1:5432` (never the brain's database, never a table in it). Inngest creates and migrates its tables itself.
+  Without that Postgres: its SQLite file under `~/.local/state/alta/flows/inngest/`;
+- its queue and its runs in progress in a queue of its own: Valkey (BSD), installed with Homebrew unless the machine
+  has it or a Redis, kept running on 127.0.0.1 with a password and an append-only file in the flows home. Inngest
+  needs it to keep a run across a restart: without a Redis it holds its queue in memory, and version 1.53.0 does not
+  write it to its store (seen on a real install: the table for the snapshots stays empty);
 - an event key and a signing key made on the machine, in `~/.local/state/alta/flows/inngest.env` (0600), read by the
   two services and by the server; never in a plist, an argv or a log;
 - two services kept running (LaunchAgents on macOS): the Inngest server with `--host 127.0.0.1` (it listens on every
@@ -138,7 +141,8 @@ repair (`service.restart`).
 - **Keep engines open and write the n8n adapter.** See the problem.
 - **Inngest only, no local engine.** A first try and the tests would need a server and a database; `alta lint` and the
   examples would not run offline.
-- **A Redis next to Postgres.** Not needed on one machine: Inngest snapshots its queue into its database.
+- **No queue next to Postgres.** The first version of the module did this, since Inngest's documentation says it
+  snapshots its queue into its database. On a real install it never did, and a restart lost the runs in progress.
 - **Tables in the brain's database.** One backup, but a fresh start renames that database and gbrain owns its schema.
   A database of its own on the same server gives one Postgres to run and two things that never touch.
 
