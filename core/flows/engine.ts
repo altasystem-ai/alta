@@ -7,7 +7,7 @@ import { isVersion } from "../charts/semver";
 
 export const ENGINE_SCHEMA = "alta.flow-engine/0.1";
 
-/** What a workflow runtime can do (closed). */
+/** What an engine of flows can do (closed). */
 export const ENGINE_CAPABILITIES = [
   "durable",      // a run survives a restart of the engine's process and of the machine
   "wait.people",  // waits days for a person without holding a process

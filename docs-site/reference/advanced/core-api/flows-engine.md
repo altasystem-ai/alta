@@ -22,7 +22,7 @@ const ENGINE_SCHEMA = "alta.flow-engine/0.1"
 
 ### `ENGINE_CAPABILITIES` <Badge type="info" text="const" />
 
-What a workflow runtime can do (closed).
+What an engine of flows can do (closed).
 
 ```ts
 const ENGINE_CAPABILITIES = [ "durable", // a run survives a restart of the engine's process and of the machine "wait.people", // waits days for a …

@@ -8,7 +8,7 @@ outline: [2,3]
 
 <p class="generated-note">Generated from the exports of <a href="https://github.com/altasystem-ai/alta/blob/main/core/flows/run.ts"><code>core/flows/run.ts</code></a> · <code>npm run docs:gen</code></p>
 
-The run of a flow (alta.run/0.1, docs/standards/alta-flow-0.1.md §6): the state of one piece of work going through a flow, and the only rules that move it. Pure: no disk, no clock, no network. Every engine (the local engine of the server, the Inngest runner, any other) keeps a Run, asks `ready()` what may start, calls `begin()`, does the step its own way, and gives the outcome to `settle()`. Two engines that follow these functions run a flow the same way.
+The run of a flow (alta.run/0.1, docs/standards/alta-flow-0.1.md §6): the state of one piece of work going through a flow, and the only rules that move it. Pure: no disk, no clock, no network. Each of the two engines (the local engine of the server and the Inngest runner, RFC 0011) keeps a Run, asks `ready()` what may start, calls `begin()`, does the step its own way, and gives the outcome to `settle()`, so a flow runs the same way on both.
 
 **Standards that cite this file**: [alta.flow/0.1: a flow of work](/reference/advanced/specs/alta-flow-0.1)
 
@@ -85,7 +85,7 @@ interface Run {
   title?: string;
   inputs: Record<string, InputValue>;
   state: RunState;
-  /** The engine that moves it (`local`, `inngest`, ...): another engine never touches it. */
+  /** The engine that moves it (`local` or `inngest`): the other engine never touches it. */
   engine?: string;
   steps: Record<string, StepRun>;
   error?: string;

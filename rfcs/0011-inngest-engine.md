@@ -58,7 +58,8 @@ starts a run or answers a step through the flows API (§12). The row "n8n (plann
 ### 3. Inngest is installed by a chart
 
 A module chart `flows-inngest` (`modules/flows-inngest/`), installed like every module (`workflow.install`), so an
-app's onboarding can show it as a step:
+app's onboarding can show it as a step. An onboarding places it after the memory part, so that Inngest finds the
+machine's Postgres:
 
 - the Inngest server at a pinned version, checked by its digest;
 - its state in the machine's Postgres when the memory part installed one: a database of its own, `inngest`, on
@@ -69,11 +70,11 @@ app's onboarding can show it as a step:
   needs it to keep a run across a restart: without a Redis it holds its queue in memory, and version 1.53.0 does not
   write it to its store (seen on a real install: the table for the snapshots stays empty);
 - an event key and a signing key made on the machine, in `~/.local/state/alta/flows/inngest.env` (0600), read by the
-  two services and by the server; never in a plist, an argv or a log;
-- two services kept running (LaunchAgents on macOS): the Inngest server with `--host 127.0.0.1` (it listens on every
-  address otherwise) and the worker, which serves **the flows of the machine** (`alta-flow add`) instead of folders
-  given on its command line, and serves a flow added or approved later without a restart by hand;
-- proofs: both services answer on 127.0.0.1, the worker is synced, the database is the expected one.
+  services and by the server; never in a plist, an argv or a log;
+- three services kept running (LaunchAgents on macOS): the queue, the Inngest server with `--host 127.0.0.1` (it
+  listens on every address otherwise) and the worker, which serves **the flows of the machine** (`alta-flow add`)
+  instead of folders given on its command line, and serves a flow added or approved later without a restart by hand;
+- proofs: the three services answer on 127.0.0.1, the worker is synced, the database is the expected one.
 
 ### 4. What the runner uses of Inngest
 
@@ -90,7 +91,7 @@ Not used, and why:
 
 - **Realtime.** A page follows a run from this machine's server, which reads `run.json`: the same on both engines, no
   token of Inngest in a page.
-- **Sandboxes.** They run in Inngest's cloud (a paid plan) and do not see the machine's files; a flow's scripts work on
+- **Sandboxes.** Still in beta, they run in Inngest's cloud (a paid plan) and do not see the machine's files; a flow's scripts work on
   large local files and are approved by the owner. A step that needs isolation is a script that calls a sandbox as a
   service.
 - **Agent loops and delegation (AgentKit, `step.invoke` between agents).** An agent thinks and delegates inside its
@@ -122,7 +123,11 @@ name for it, so two flows are not known to call the same account. Without `limit
 
 ## Security and privacy
 
-- The Inngest server and the worker listen on 127.0.0.1 only; another machine reaches them through a private network.
+- The queue (8287), Inngest's API and dashboard (8288) and the worker (3939) listen on 127.0.0.1 only; another machine
+  reaches them through a private network. In version 1.53 three ports of the Inngest server still listen on every
+  address, with no option to bind them: its connect gateway (8289) and two internal gRPC ports (50052, 50053). Until
+  a version can bind them, the machine's firewall or a private network must keep them closed, and the module's plan
+  card says so (open question 5).
 - The keys never leave the machine and are never shown; the database is reached by the owner's own Postgres role on
   the loopback, as the brain's is.
 - Inngest's server is under the Server Side Public License (Apache 2.0 after a delay); its SDK is Apache 2.0. Alta
@@ -133,7 +138,7 @@ name for it, so two flows are not known to call the same account. Without `limit
 ## How it is shown
 
 The module is a step of an onboarding ("Flows engine" / « Moteur des flows ») with its plan card (what is downloaded,
-the two services, the database). In the system document it is one module with its proofs; a service that stopped is a
+the three services, the database, the ports that stay open). In the system document it is one module with its proofs; a service that stopped is a
 repair (`service.restart`).
 
 ## Alternatives
@@ -159,9 +164,14 @@ repair (`service.restart`).
 1. Linux: the same module with systemd user services.
 2. A fresh start (`core.clean`): dump and rename the `inngest` database as it does the brain's.
 3. Retention: the Inngest server does not delete old rows; a job that trims events and traces older than N days.
-4. Hosted mode: one Inngest per machine, or one shared with an environment per owner.
-5. With `--host 127.0.0.1`, Inngest 1.53 serves its API and dashboard on the loopback, but its internal gRPC port
-   (50053, for workers that connect out) still listens on every address. The module must close it (a flag of a later
-   version, or the machine's firewall) or say so in its plan card.
+4. Hosted mode: one Inngest per machine, or one shared with an environment per owner. Either needs the review of the
+   SSPL first (Security and privacy).
+5. With `--host 127.0.0.1`, Inngest 1.53 serves its API and dashboard on the loopback, but its connect gateway (8289)
+   and its two internal gRPC ports (50052, 50053) still listen on every address. The module says so in its plan card
+   and its README; closing them (a flag of a later version, or the machine's firewall) is still to do.
 
 ## Changes during comment
+
+- 2026-12-10: three services, not two (the queue was added after the first install lost its runs in progress); the
+  three ports that stay open on every address are named, and the plan card says so; sandboxes are still in beta; an
+  onboarding places the module after the memory part.
