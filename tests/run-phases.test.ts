@@ -48,7 +48,7 @@ describe("the executor table: a run that reports progress names its phases", () 
     const title = (rt?: string) => executorPhases("setup.alta-apply", { part: "mind" }, EXECUTORS, rt)!.find(p => p.id === "provider")!.title;
     expect(title("openclaw")).toEqual({ en: "The model in OpenClaw", fr: "Le modèle dans OpenClaw" });
     expect(title("hermes")).toEqual({ en: "The model in Hermes Agent", fr: "Le modèle dans Hermes Agent" });
-    expect(title()).toEqual({ en: "The model, set for your agents", fr: "Le modèle, réglé pour tes agents" });
+    expect(title()).toEqual({ en: "The model, set for the agents", fr: "Le modèle, réglé pour les agents" });
     expect(title("nope")).toEqual(title());
     for (const p of executorPhases("setup.alta-apply", { part: "machine" }, EXECUTORS, "openclaw")!) expect("named" in p, p.id).toBe(false);
   });
@@ -121,5 +121,19 @@ describe("the Alta install: the engine's sub-steps make the phases of each part"
     expect(alta.stepOfLine("==> Downloading https://example.com")).toBeNull();
     expect(alta.phaseOfStep("mind", "R7")).toBe("provider");
     expect(alta.phaseOfStep("mind", "H3")).toBeNull();
+  });
+});
+
+describe("the words of a run's phases address nobody", () => {
+  it("no phase title says tu, vous, you or your (alta-chart §3: the tone belongs to an app)", async () => {
+    const { readFileSync } = await import("node:fs");
+    const { join } = await import("node:path");
+    const { addressWords } = await import("../core/charts/chart");
+    const source = readFileSync(join(__dirname, "../core/runs/phases.ts"), "utf8");
+    const code = source.split("\n").filter(l => !/^\s*(\/\/|\*|\/\*)/.test(l)).join("\n");
+    const texts = [...code.matchAll(/"((?:[^"\\]|\\.)*)"|`((?:[^`\\]|\\.)*)`/g)].map(m => m[1] ?? m[2]);
+    expect(texts.length).toBeGreaterThan(40);
+    const said = texts.filter(x => { const w = addressWords({ en: x, fr: x }); return w.en.length + w.fr.length > 0; });
+    expect(said).toEqual([]);
   });
 });
