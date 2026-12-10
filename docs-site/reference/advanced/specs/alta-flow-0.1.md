@@ -323,7 +323,9 @@ mini (`runners/inngest/README.md`): without `--host`, Inngest listens on every a
 them: a flow added, changed, approved or removed is served or dropped within a few seconds, and the worker registers
 again with the Inngest server by itself. A flow that is not valid, or whose scripts are not approved as they are now,
 is not served. With folders on its command line it serves those only. `GET /health` on its port answers
-`{ worker: "alta-flows", flows: [ids] }`.
+`{ worker: "alta-flows", flows: [ids] }`: the flows the Inngest server was told of. Inngest starts nothing for an
+event no function answers, so a **start** first waits for the worker to serve its flow (15 s at most) and is refused
+when it does not (`flow not served`): a run is never left waiting for a function that is not there.
 
 **Installed by a module.** The module chart `flows-inngest` (`modules/flows-inngest/`, RFC 0011) installs Inngest at a
 pinned version checked by its sha256, and keeps three services running on 127.0.0.1: a queue (Valkey), the Inngest
@@ -370,6 +372,8 @@ GET  /api/flows/runs/<run>               RunDetail { run, flow, summary, files, 
 GET  /api/flows/runs/<run>/file?path=    FileView of flow/…, work/… or inputs/… of the run's folder
 POST /api/flows/<id>/runs                { inputs, title?, engine? } → 201 { run: RunSummary }; 409 { error: "not approved", unapproved }
                                          or { error: "engine not available", engine }
+                                         or { error: "flow not served", engine, why }: the engine's worker does not serve
+                                         this flow yet (a few seconds after it is added or approved); nothing started
 PUT  /api/flows/uploads/<file name>      the file as it is, streamed to uploads/<random>/<name>, ≤ 8 GB → 201 { path, size }
 POST /api/flows/runs/<run>/answer        { key, decision?, comment?, text?, files?, by? } → { run: RunSummary }
 POST /api/flows/runs/<run>/cancel        → { run: RunSummary }

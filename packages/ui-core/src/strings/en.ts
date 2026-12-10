@@ -628,6 +628,7 @@ export const en = {
   "flows.start.notApproved": "Files of this flow are not approved yet. They are listed above: each one can be read, then approved by starting.",
   "flows.start.folderChanged": "The flow's files changed since they were shown. The list above is the new one: read it again, then approve and start.",
   "flows.start.engineOff": "The engine {engine} is not available right now. The run did not start.",
+  "flows.start.notServed": "The engine does not serve this flow yet: it serves it a few seconds after it is added or approved. The run did not start; start it again in a moment.",
   "flows.start.uploading": "Sending the files…",
 } as const;
 

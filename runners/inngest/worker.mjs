@@ -13,9 +13,10 @@
 //        INNGEST_DEV=1, or INNGEST_BASE_URL + INNGEST_SIGNING_KEY + INNGEST_EVENT_KEY for `inngest start`. Where the
 //        module flows-inngest is installed, the three come from <flows home>/inngest.env when the environment has none.
 //
-// GET /health answers { worker: "alta-flows", flows: [ids] } (a check reads it).
+// GET /health answers { worker: "alta-flows", flows: [ids] }: the flows Inngest was told of (a check reads it, and a
+// start waits for its flow there, server/flows/inngest.mjs `notServed`).
 // A flow of the machine that is not valid, or whose scripts are not approved as they are now, is not served (a line
-// says why): a run of it started on Inngest waits until it is.
+// says why): Inngest starts nothing for an event no function answers, so a run of it is refused until it is served.
 
 import { Inngest, NonRetriableError } from "inngest";
 import { serve } from "inngest/node";
@@ -42,16 +43,20 @@ const say = s => console.log(`${new Date().toISOString()} ${s}`);
 let handler = null;
 let mark = null;
 let served = [];
+// What the Inngest server was told of: `served` once a sync went through (or at once where nothing is synced from here).
+let registered = [];
 function build(flows) {
   served = flows.map(f => f.id);
   handler = flows.length ? serve({ client: inngest, functions: flows.flatMap(f => flowFunctions(inngest, f, { agents, failed: msg => new NonRetriableError(msg) })) }) : null;
 }
 /** Asks the worker's own endpoint to register with the Inngest server (what a deploy does): a PUT, as the SDK documents. */
 async function sync() {
-  if (!handler) return;
+  if (!handler) { registered = []; return; }
+  const now = served;
   try {
     const r = await fetch(`http://127.0.0.1:${port}/api/inngest`, { method: "PUT", signal: AbortSignal.timeout(10_000) });
-    if (!r.ok) say(`sync refused: ${r.status} ${(await r.text()).slice(0, 200)}`);
+    if (r.ok) registered = now;
+    else say(`sync refused: ${r.status} ${(await r.text()).slice(0, 200)}`);
   } catch (e) { say(`sync failed: ${e.message}`); }
 }
 
@@ -65,6 +70,7 @@ if (folders.length) {
     say(`flow ${flow.id} ${flow.version}: ${flow.steps.length} steps`);
   }
   build(flows);
+  registered = served;
 } else {
   const follow = async first => {
     const now = servable(listLibrary());
@@ -73,7 +79,10 @@ if (folders.length) {
     build(now.flows);
     say(`serving ${now.flows.length} flow(s) of this machine${now.flows.length ? `: ${now.flows.map(f => f.id).join(", ")}` : ""}`);
     for (const s of now.skipped) say(`not served: ${s.id}: ${s.why}`);
-    if (!first) await sync();
+    // Until Inngest knows of the change, a flow that just came is not said to be served; one that left is gone at once.
+    registered = registered.filter(id => served.includes(id));
+    if (process.env.INNGEST_DEV) registered = served;
+    else if (!first) await sync();
   };
   await follow(true);
   setInterval(() => follow(false).catch(e => say(`follow failed: ${e.message}`)), watchMs).unref?.();
@@ -81,7 +90,7 @@ if (folders.length) {
 
 http.createServer((req, res) => {
   // What a check reads: the worker is up and which flows it serves. Nothing else of the machine.
-  if (req.method === "GET" && req.url === "/health") { res.writeHead(200, { "content-type": "application/json" }); return res.end(JSON.stringify({ worker: "alta-flows", flows: served })); }
+  if (req.method === "GET" && req.url === "/health") { res.writeHead(200, { "content-type": "application/json" }); return res.end(JSON.stringify({ worker: "alta-flows", flows: registered })); }
   if (!req.url?.startsWith("/api/inngest")) { res.writeHead(404); return res.end(); }
   if (!handler) { res.writeHead(503, { "content-type": "application/json" }); return res.end(JSON.stringify({ error: "no flow to serve yet" })); }
   return handler(req, res);
