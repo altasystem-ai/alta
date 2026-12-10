@@ -8,10 +8,13 @@ import { SERVERS } from "./tests/e2e/fixtures";
 // the real `openclaw` (ALTA_SANDBOX=1: the server refuses the real home and any program outside tests/fakes/).
 //   demo   8799  the demo state, read only (no capability): every *.spec.ts
 //   write  8798  the demo state with the capabilities on and the fake programs: every *.write.spec.ts
+//   flows  8797  the flows of a temporary home, --allow-flows, the fake `claude`, the UI harness served with --ui:
+//                 tests/flows-live/*.spec.ts (the Flows console's elements over the real /api/flows)
 // Tests of one server share its save: they run one at a time.
 // Created once by the runner; the workers, which load this file again, inherit them.
 const demoHome = (process.env.ALTA_E2E_DEMO_HOME ??= mkdtempSync(join(tmpdir(), "world-e2e-")));
 const writeHome = (process.env.ALTA_E2E_WRITE_HOME ??= mkdtempSync(join(tmpdir(), "world-e2e-write-")));
+const flowsHome = (process.env.ALTA_E2E_FLOWS_HOME ??= mkdtempSync(join(tmpdir(), "world-e2e-flows-")));
 // ALTA_UI_PORT moves the UI library's harness (default 8796).
 const UI_PORT = Number(process.env.ALTA_UI_PORT ?? 8796);
 const UI_BASE = `http://127.0.0.1:${UI_PORT}`;
@@ -55,6 +58,8 @@ export default defineConfig({
     { name: "write", testMatch: /\.write\.spec\.ts$/, use: { baseURL: SERVERS.write.base } },
     // The UI library's harness (packages/ui/harness), on its own port: it never waits for the game's servers' ports.
     { name: "ui", testDir: "tests/ui", snapshotPathTemplate: "tests/ui/__shots__/{arg}{ext}", use: { baseURL: UI_BASE } },
+    // The Flows console end to end: the library's elements, built into the harness, over the real server's routes.
+    { name: "flows", testDir: "tests/flows-live", use: { baseURL: SERVERS.flows.base } },
   ],
   webServer: [
     {
@@ -67,6 +72,23 @@ export default defineConfig({
       command: `node server/server.mjs --demo --port ${SERVERS.write.port} --allow-ask --allow-install --allow-setup --allow-forge`,
       url: `${SERVERS.write.base}/index.html`,
       env: { ...sandbox(writeHome), ...writeServerEnv(writeHome), ALTA_TOKEN: SERVERS.write.token },
+      reuseExistingServer: false,
+    },
+    {
+      // The harness built into the test home and served by the server itself (--ui), so its requests pass the server's
+      // Host and Origin checks; the two example flows added (alta-flow add), not approved yet.
+      command: [
+        `node node_modules/vite/bin/vite.js build --config packages/ui/harness/vite.config.ts --outDir ${join(flowsHome, "ui")} --emptyOutDir --logLevel error`,
+        "node server/flows/cli.mjs add examples/flow/translate-review",
+        "node server/flows/cli.mjs add examples/flow/course-localization",
+        `node server/server.mjs --port ${SERVERS.flows.port} --allow-flows --ui ${join(flowsHome, "ui")}`,
+      ].join(" && "),
+      url: `${SERVERS.flows.base}/index.html`,
+      env: {
+        ...sandbox(flowsHome), TMPDIR: flowsHome, ALTA_TOKEN: SERVERS.flows.token, ALTA_FLOWS_HOME: join(flowsHome, "flows"),
+        ALTA_FLOW_AGENTS: "claude", ALTA_FLOW_CLAUDE: join(FAKES, "flow-agent", "claude"),
+      },
+      timeout: 120_000,
       reuseExistingServer: false,
     },
     {

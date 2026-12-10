@@ -45,3 +45,4 @@ RFC's header table.
 | [0007](0007-chart-extensions.md) | Chart extensions: a chart that does not derive from the game | accepted |
 | [0008](0008-app-check-types.md) | Check types of an app, registered in code | accepted |
 | [0009](0009-app-step-kinds.md) | Step kinds of an app, registered in code | accepted |
+| [0010](0010-flows-console.md) | Flows on the machine, run titles, who is asked, and the flows API | draft |

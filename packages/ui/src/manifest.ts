@@ -285,6 +285,98 @@ export const MANIFEST: ComponentEntry[] = [
     strings: ["system.", "condition."],
     files: ["src/elements/system-drawer.ts", "styles/components/system.css"],
   },
+  // The Flows console (packages/ui-core/src/flows/flows.ts): the routes of /api/flows; the graph is drawn by the page from flowGraph().
+  {
+    name: "flow-list", tag: "alta-flow-list", mvp: false,
+    states: ["loading", "ready", "empty", "error"],
+    data: {
+      readonly: [""], "note:note": ["demo", "readonly"], "asking-row:run": [], "asking-row:key": [], "row:flow": [], "row-item:flow": [],
+      "mark:state": ["running", "asking", "done", "failed", "cancelled"],
+    },
+    events: ["alta-flow-open", "alta-run-open", "alta-flow-start"],
+    parts: [
+      "title", "lead", "note", "loading", "error", "retry", "empty", "asking", "asking-title", "asking-count", "asking-rows", "asking-item", "asking-row",
+      "asking-mark", "asking-step", "asking-run", "asking-ask", "asking-since", "asking-answer", "flows", "columns", "column", "rows", "row-item", "row",
+      "row-name", "row-title", "row-summary", "row-steps", "row-last", "row-last-state", "row-last-when", "mark", "row-runs", "start", "add", "add-command",
+    ],
+    strings: ["flows."],
+    files: ["src/elements/flow-list.ts", "styles/components/flows.css"],
+  },
+  {
+    name: "run-list", tag: "alta-run-list", mvp: false,
+    states: ["loading", "ready", "empty", "error"],
+    data: {
+      "row:run": [], "row:state": ["running", "asking", "done", "failed", "cancelled"], "row:selected": [""],
+      "cell:col": ["state", "run", "started", "duration", "progress", "waiting", "engine"], "column:col": ["state", "run", "started", "duration", "progress", "waiting", "engine"],
+      "mark:state": ["running", "asking", "done", "failed", "cancelled"], "bar:state": ["running", "asking", "done", "failed", "cancelled"],
+    },
+    events: ["alta-run-open"],
+    parts: [
+      "loading", "error", "retry", "empty", "columns", "column", "rows", "row-item", "row", "cell", "mark", "state-word", "run-title", "run-id", "bar", "bar-fill",
+      "progress-count", "waiting", "waiting-mark", "none",
+    ],
+    strings: ["flows."],
+    files: ["src/elements/run-list.ts", "styles/components/flows.css"],
+  },
+  {
+    name: "flow-header", tag: "alta-flow-header", mvp: false,
+    states: ["loading", "ready", "error"],
+    data: { readonly: [""] },
+    events: ["alta-flow-start", "alta-flows-home"],
+    parts: [
+      "crumbs", "crumb", "crumb-sep", "crumb-here", "error", "retry", "top", "words", "title", "version", "summary", "action", "problems", "notice-lead",
+      "problem-list", "problem", "unapproved", "approve",
+    ],
+    strings: ["flows."],
+    files: ["src/elements/flow-header.ts", "styles/components/flows.css"],
+  },
+  {
+    name: "run-header", tag: "alta-run-header", mvp: false,
+    states: ["loading", "ready", "error"],
+    data: {
+      readonly: [""], "run-state": ["running", "asking", "done", "failed", "cancelled"],
+      "state:state": ["running", "asking", "done", "failed", "cancelled"], "mark:state": ["running", "asking", "done", "failed", "cancelled"],
+    },
+    events: ["alta-run-update", "alta-flow-open", "alta-flows-home"],
+    parts: [
+      "crumbs", "crumb", "crumb-sep", "crumb-here", "loading", "error", "retry", "top", "words", "title", "state", "mark", "facts", "run-id", "acts", "open-engine",
+      "cancel", "meta", "progress", "waiting", "waiting-mark", "run-error",
+    ],
+    strings: ["flows."],
+    files: ["src/elements/run-header.ts", "styles/components/flows.css"],
+  },
+  {
+    name: "flow-step", tag: "alta-flow-step", mvp: false,
+    states: ["closed", "loading", "ready", "error"],
+    data: {
+      "facts:facts": [], "fact-value:fact": [], "tab:selected": [""], "tab:state": ["waiting", "running", "asking", "done", "skipped", "failed", "stopped"],
+      "instance:key": [], "instance:state": ["waiting", "running", "asking", "done", "skipped", "failed", "stopped"], "mark:state": ["waiting", "running", "asking", "done", "skipped", "failed", "stopped"],
+      "answer:ask": ["review", "text", "files"], "file-chosen:empty": [""], "files:files": ["read", "written"], "answer:key": [], "decide:value": ["yes", "no"], "decide:selected": [""], "approval:approved": [""],
+    },
+    events: ["alta-flow-answer", "alta-flow-step-close", "alta-flow-step-item"],
+    parts: [
+      "head", "eyebrow", "close", "title", "loading", "error", "facts", "fact-label", "fact-value", "code", "code-head", "code-label", "code-path", "approval",
+      "code-view", "code-text-block", "code-line", "code-num", "code-text", "file-note", "inputs", "section-title", "tabs", "tab", "tab-word", "tab-state",
+      "instance", "instance-state", "mark", "comments", "comment-list", "comment", "comment-from", "comment-text", "answer", "answer-title", "answer-lead",
+      "decision", "decide", "field-label", "field", "field-error", "file-input", "file-row", "file-pick", "file-chosen", "answer-sent", "files", "file-list", "file", "engine-note",
+      "engine-link", "step-toggle",
+    ],
+    strings: ["flows."],
+    files: ["src/elements/flow-step.ts", "styles/components/flows.css"],
+  },
+  {
+    name: "flow-start", tag: "alta-flow-start", mvp: false,
+    states: ["loading", "ready", "starting", "blocked", "readonly", "error"],
+    data: { "input:input": [], "input:kind": ["file", "files", "text", "choice", "choices"], "file-chosen:empty": [""] },
+    events: ["alta-run-open", "alta-flow-start-cancel"],
+    parts: [
+      "title", "loading", "error", "form", "input", "field-label", "optional", "hint", "options", "option", "field", "file-input", "file-row", "file-pick", "file-chosen", "unapproved", "notice-lead",
+      "unapproved-list", "unapproved-file", "file-path", "read", "code-text-block", "code-line", "code-num", "code-text", "file-note", "blocked", "problem-list",
+      "problem", "refused", "acts", "cancel",
+    ],
+    strings: ["flows."],
+    files: ["src/elements/flow-start.ts", "styles/components/flows.css"],
+  },
 ];
 
 export const byName = (name: string) => MANIFEST.find(c => c.name === name);

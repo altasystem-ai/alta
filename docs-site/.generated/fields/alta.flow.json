@@ -556,6 +556,23 @@
      ]
     },
     {
+     "name": "steps.to",
+     "anchor": "flow-steps-to",
+     "depth": 1,
+     "type": "map of string",
+     "required": false,
+     "description": "A human step: who is asked (`the client`), shown to people only."
+    },
+    {
+     "name": "steps.to.en",
+     "anchor": "flow-steps-to-en",
+     "depth": 2,
+     "type": "string",
+     "required": true,
+     "description": "Who is asked, in English.",
+     "bounds": "matches `\\S`"
+    },
+    {
      "name": "steps.brief",
      "anchor": "flow-steps-brief",
      "depth": 1,

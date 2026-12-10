@@ -6,7 +6,7 @@ test.beforeEach(async ({ request }) => { await resetSave(request, "write"); });
 test("the write server says what it may do, as a local host", async ({ request }) => {
   const g = await api(request, "write", "GET", "/api/game");
   expect(g.status).toBe(200);
-  expect(g.body.caps).toEqual({ ask: true, install: true, setup: true, forge: true, pay: false, repair: false });
+  expect(g.body.caps).toEqual({ ask: true, install: true, setup: true, forge: true, pay: false, repair: false, flows: false });
   expect(g.body.host.mode).toBe("local");
 });
 

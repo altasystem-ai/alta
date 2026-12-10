@@ -29,3 +29,12 @@ export { AltaJourney } from "./elements/journey";
 export { AltaTerminal } from "./elements/terminal";
 export { AltaSystemList, SYSTEM_LIST_STATES } from "./elements/system-list";
 export { AltaSystemDrawer, SYSTEM_DRAWER_STATES } from "./elements/system-drawer";
+export { AltaFlowList, FLOW_LIST_STATES } from "./elements/flow-list";
+export { AltaRunList, RUN_LIST_STATES } from "./elements/run-list";
+export { AltaFlowHeader, FLOW_HEADER_STATES } from "./elements/flow-header";
+export { AltaRunHeader, RUN_HEADER_STATES } from "./elements/run-header";
+export { AltaFlowStep, FLOW_STEP_STATES } from "./elements/flow-step";
+export { AltaFlowStart, FLOW_START_STATES } from "./elements/flow-start";
+// The drawings of the Flows console (SVG strings): a mark per run or step state, an icon per doer, for a page that
+// draws the graph itself (React Flow) with the same marks as the elements.
+export { BY_ICONS, MARKS } from "./elements/flows-common";

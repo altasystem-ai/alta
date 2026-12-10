@@ -68,15 +68,17 @@ export function createLocalEngine({ agents } = {}) {
   }
 
   return {
-    /** Starts a run of the flow in `folder` with `inputs`; returns the run as saved (its steps then move by themselves). */
-    start({ folder, inputs = {}, id = newRunId() }) {
+    /** Starts a run of the flow in `folder` with `inputs` (and a `title`); returns the run as saved (its steps then move by themselves). */
+    start({ folder, inputs = {}, id = newRunId(), title }) {
       const problems = flowProblems(folder);
       if (problems.length) throw new Error(problems.join("\n"));
       const { flow } = readFlowFolder(folder);
       const p = R.checkInputs(flow, inputs);
       if (p.length) throw new Error(`inputs: ${p.join("; ")}`);
+      const tp = R.titleProblem(title);
+      if (tp) throw new Error(tp);
       const given = prepareRun(id, folder, flow, inputs);
-      const run = saveRun({ ...R.startRun(flow, id, given, now()), engine: "local" });
+      const run = saveRun({ ...R.startRun(flow, id, given, now(), { title }), engine: "local" });
       loop(id);
       return run;
     },

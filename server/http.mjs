@@ -1,6 +1,6 @@
 // HTTP of the game server, with the security model of Alta's onboarding server.py: exact Host, a random token sent
 // back as a header on every API call (local mode) or a header signed by the gateway on every request (hosted mode,
-// lib/mode.mjs), exact Origin and a JSON body for every POST, a bounded body, a strict CSP; the built client (dist/,
+// lib/mode.mjs), exact Origin for every POST and PUT and a JSON body for every POST, a bounded body, a strict CSP; the built client (dist/,
 // or the folder given with --ui) served as static files.
 
 import { randomBytes, timingSafeEqual } from "node:crypto";
@@ -10,6 +10,7 @@ import { extname, join, normalize, sep } from "node:path";
 import { STATIC } from "./lib/paths.mjs";
 import { CAPS, turnedOff } from "./lib/caps.mjs";
 import { HOSTED, hostOk, originOk, signedOk } from "./lib/mode.mjs";
+import { inngestBase } from "./flows/inngest.mjs";
 
 export const TOKEN = process.env.ALTA_TOKEN ?? randomBytes(24).toString("base64url");
 
@@ -17,12 +18,30 @@ const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; ch
   ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png", ".woff2": "font/woff2", ".ico": "image/x-icon",
   ".mp4": "video/mp4", ".webm": "video/webm" };
 
+/**
+ * The origins a page of this server may show in a frame besides its own: the engines' own interfaces, as this server
+ * was configured with them (the flows' Inngest, INNGEST_BASE_URL, default http://127.0.0.1:8288), so a page can embed
+ * `engines[].dashboard` and `RunDetail.dashboard` (docs/standards/alta-flow-0.1.md §12). Never an origin from a
+ * request or a file: only http(s) origins of the server's own settings, read when the server starts.
+ */
+export function frameOrigins(bases = [inngestBase()]) {
+  const out = [];
+  for (const b of bases) {
+    try { const u = new URL(b); if ((u.protocol === "http:" || u.protocol === "https:") && !out.includes(u.origin)) out.push(u.origin); } catch {}
+  }
+  return out;
+}
+/** The server's Content-Security-Policy. */
+export const cspOf = (frames = frameOrigins()) =>
+  `default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self'; connect-src 'self'; font-src 'self'; frame-src ${["'self'", ...frames].join(" ")}; frame-ancestors 'none'; base-uri 'none'; form-action 'none'`;
+const CSP = cspOf();
+
 export function send(res, code, body = "", type = "application/json") {
   const buf = Buffer.isBuffer(body) ? body : Buffer.from(typeof body === "string" ? body : JSON.stringify(body));
   res.writeHead(code, {
     "Content-Type": type, "Content-Length": buf.length, "Cache-Control": "no-store", "Referrer-Policy": "no-referrer",
     "X-Content-Type-Options": "nosniff",
-    "Content-Security-Policy": "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self'; connect-src 'self'; font-src 'self'; frame-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "Content-Security-Policy": CSP,
   });
   res.end(buf);
 }
@@ -60,9 +79,10 @@ export function handler(routes) {
       const url = new URL(req.url, `http://${req.headers.host}`);
       if (url.pathname.startsWith("/api/")) {
         if (!HOSTED && !tokenOk(req)) return send(res, 403, { error: "token" });
-        if (req.method === "POST") {
+        if (req.method === "POST" || req.method === "PUT") {
           if (!originOk(String(req.headers.origin ?? ""), req.headers.host)) return send(res, 403, { error: "origin" });
-          if (!String(req.headers["content-type"] ?? "").startsWith("application/json")) return send(res, 415, { error: "type" });
+          // A PUT carries a file as it is (a flow's upload): any type; it needs the token and a preflight anyway.
+          if (req.method === "POST" && !String(req.headers["content-type"] ?? "").startsWith("application/json")) return send(res, 415, { error: "type" });
         }
         for (const r of table) {
           if (r.method !== req.method) continue;

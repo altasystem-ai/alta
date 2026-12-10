@@ -6,6 +6,8 @@
 //   forge    --allow-forge    send a world description to the Claude API (world creator)
 //   pay      --allow-pay      buying store items (stays off until the owner's decision P3 is built)
 //   repair   --allow-repair   the guard loop may run a repair the owner granted (alta.grants/0.1); off: every repair is asked
+//   flows    --allow-flows    start, answer and cancel runs of flows, approve a flow's scripts, send files for them
+//                             (alta-flow-0.1 §12); reading flows and runs never needs it
 //
 // Hosted mode opens `ask` and `install` by default (the VM is the player's own, disposable): `--no-ask` and
 // `--no-install` close them. The plan card and the player's agreement stay required for every run.
@@ -13,7 +15,7 @@
 import { flag } from "./args.mjs";
 import { HOSTED } from "./mode.mjs";
 
-export const CAP_NAMES = ["ask", "setup", "install", "forge", "pay", "repair"];
+export const CAP_NAMES = ["ask", "setup", "install", "forge", "pay", "repair", "flows"];
 const on = name => flag(`--allow-${name}`) || (HOSTED && (name === "ask" || name === "install") && !flag(`--no-${name}`));
 
 export const CAPS = Object.freeze(Object.fromEntries(CAP_NAMES.map(n => [n, on(n)])));

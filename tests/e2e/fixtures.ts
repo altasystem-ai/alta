@@ -4,13 +4,17 @@ import { test as base, expect, type APIRequestContext, type Locator, type Page }
 import { existsSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 
-// ALTA_E2E_PORTS=<demo>,<write> moves both servers (default 8799,8798), so two checkouts can run their tests at once.
-const [demoPort, writePort] = (process.env.ALTA_E2E_PORTS ?? "8799,8798").split(",").map(Number);
+// ALTA_E2E_PORTS=<demo>,<write>[,<flows>] moves the servers (default 8799,8798; the flows server takes the third
+// value, else the port just below the two: 8797), so two checkouts can run their tests at once.
+const [demoPort, writePort, flowsPort = Math.min(demoPort, writePort) - 1] = (process.env.ALTA_E2E_PORTS ?? "8799,8798").split(",").map(Number);
 export const SERVERS = {
   /** The demo state, read only. */
   demo: { port: demoPort, base: `http://127.0.0.1:${demoPort}`, token: "e2e-token" },
   /** The demo state with --allow-ask, --allow-install, --allow-setup, --allow-forge and the fake programs. */
   write: { port: writePort, base: `http://127.0.0.1:${writePort}`, token: "e2e-write-token" },
+  /** The flows of a temporary home (the two example flows added), --allow-flows, agents played by the fake `claude`,
+   *  and the UI library's harness built and served with --ui: the Flows console's elements over the real routes. */
+  flows: { port: flowsPort, base: `http://127.0.0.1:${flowsPort}`, token: "e2e-flows-token" },
 } as const;
 export type ServerName = keyof typeof SERVERS;
 

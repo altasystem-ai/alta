@@ -334,7 +334,7 @@ const FLOW: Schema = obj({
     $comment: str(), id: FLOW_NAME_S(), title: FLOW_TEXT(), by: { enum: [...STEP_BY] }, agent: FLOW_NAME_S(),
     run: str({ pattern: FLOW_SCRIPT.source }), service: FLOW_NAME_S(),
     retry: obj({ times: { type: "integer", minimum: 0, maximum: FLOW_MAX_RETRIES }, wait: str({ pattern: FLOW_DURATION.source }) }, ["times"], { additionalProperties: false }),
-    ask: { enum: [...STEP_ASKS] }, brief: str({ pattern: FLOW_BRIEF.source }), after: arr(FLOW_NAME_S()), each: FLOW_NAME_S(),
+    ask: { enum: [...STEP_ASKS] }, to: FLOW_TEXT(), brief: str({ pattern: FLOW_BRIEF.source }), after: arr(FLOW_NAME_S()), each: FLOW_NAME_S(),
     when: obj({ input: FLOW_NAME_S(), is: { enum: ["given", "absent"] } }, ["input", "is"], { additionalProperties: false }),
     reads: arr(FLOW_NAME_S()), writes: arr(FLOW_NAME_S()),
     verdict: obj({ back: FLOW_NAME_S(), max: { type: "integer", minimum: 1, maximum: FLOW_MAX_ROUNDS } }, ["back"], { additionalProperties: false }),

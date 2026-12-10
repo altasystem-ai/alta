@@ -248,7 +248,7 @@ describe("a plan on a busy machine", () => {
 
 describe("route table", () => {
   it("declares every area of the plan, each with its lot", () => {
-    expect(TABLE.map((t: any) => t.file)).toEqual(["world.mjs", "game.mjs", "save.mjs", "ask.mjs", "runs.mjs", "missions.mjs", "tasks.mjs", "store.mjs", "license.mjs", "universes.mjs", "forge.mjs", "setup.mjs", "host.mjs", "media.mjs", "capture.mjs", "charts.mjs", "repairs.mjs", "market.mjs", "telemetry.mjs", "system.mjs"]);
+    expect(TABLE.map((t: any) => t.file)).toEqual(["world.mjs", "game.mjs", "save.mjs", "ask.mjs", "runs.mjs", "missions.mjs", "tasks.mjs", "store.mjs", "license.mjs", "universes.mjs", "forge.mjs", "setup.mjs", "host.mjs", "media.mjs", "capture.mjs", "charts.mjs", "repairs.mjs", "market.mjs", "telemetry.mjs", "system.mjs", "flows.mjs"]);
   });
 });
 
@@ -295,7 +295,7 @@ describe("the server, local mode", () => {
   afterAll(() => s?.stop());
   it("/api/game says what the server may do and where it runs", async () => {
     const g = await (await fetch(`${s.base}/api/game`, { headers: H(s) })).json();
-    expect(g.caps).toEqual({ ask: true, setup: false, install: false, forge: false, pay: false, repair: false });
+    expect(g.caps).toEqual({ ask: true, setup: false, install: false, forge: false, pay: false, repair: false, flows: false });
     expect(g.host).toMatchObject({ mode: "local", os: expect.stringMatching(/macos|linux|windows/) });
     expect(g.allowAsk).toBe(true);
     expect(g).toHaveProperty("sources");

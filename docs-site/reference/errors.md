@@ -1621,6 +1621,12 @@ A human step does not say what it asks (review, files, text), or an agent step h
 
 **Fix:** Write `"ask": "review"`, `"files"` or `"text"` on a human step.
 
+### `flow.to` {#flow-to}
+
+`to` is on a step that is not a person's, or is not a text with English.
+
+**Fix:** Say who is asked on a human step only: `"to": { "en": "the client", "fr": "la cliente" }`.
+
 ### `flow.brief` {#flow-brief}
 
 An agent step has no brief, or the brief is not a .md file of the flow's folder.

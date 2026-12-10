@@ -335,6 +335,23 @@
             ],
             "description": "A human step: `review` (yes, or no with a comment), `files` or `text`."
           },
+          "to": {
+            "type": "object",
+            "properties": {
+              "en": {
+                "type": "string",
+                "pattern": "\\S",
+                "description": "Who is asked, in English."
+              }
+            },
+            "required": [
+              "en"
+            ],
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "A human step: who is asked (`the client`), shown to people only."
+          },
           "brief": {
             "type": "string",
             "pattern": "^[a-z0-9][a-z0-9._/-]{0,120}\\.md$",

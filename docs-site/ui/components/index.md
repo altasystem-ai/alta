@@ -25,3 +25,9 @@ The elements of `@altasystem/ui`, generated from the library's manifest. Each on
 | [terminal](/ui/components/terminal) | `<alta-terminal>` | What a run does, as a terminal shows it: the exact command with Copy, then its output as it arrives, secrets masked. Folded by default. |
 | [system-list](/ui/components/system-list) | `<alta-system-list>` | What runs on this machine (provisional): tabs by kind with their counts, rows grouped to do, installed, available and outside any chart, each with its sync and health; one drawer on a click. |
 | [system-drawer](/ui/components/system-drawer) | `<alta-system-drawer>` | The one drawer of the System view (provisional): a chart or an object, its sync and health with the reason, its last repair, its action, and links to where it comes from and what it holds. |
+| [flow-list](/ui/components/flow-list) | `<alta-flow-list>` | The flows installed on a machine: what waits for an answer first, then each flow with its steps, its last run and a start button. |
+| [run-list](/ui/components/run-list) | `<alta-run-list>` | A flow's runs, one row each: state, title, started, duration, steps done, who it waits for, engine. |
+| [flow-header](/ui/components/flow-header) | `<alta-flow-header>` | The head of a flow's page: the way back, its title and version, its summary, the start button, its problems and files to approve. |
+| [run-header](/ui/components/run-header) | `<alta-run-header>` | The head of a run's page: the way back, its title and state, one line of facts, the engine's page and cancel, the steps done. |
+| [flow-step](/ui/components/flow-step) | `<alta-flow-step>` | The panel of one step: who does it and its code, or with a run each item's state, comments, files and the answer form. |
+| [flow-start](/ui/components/flow-start) | `<alta-flow-start>` | The form that starts a run from the flow's inputs, with the files to read and approve first. |

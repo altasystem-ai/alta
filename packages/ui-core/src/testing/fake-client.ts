@@ -252,3 +252,7 @@ export const SCENARIO_NAMES = Object.keys(SCENARIOS);
 
 // The System view's demo source (provisional, as the view is).
 export { DEMO_CATALOG, DEMO_SYSTEM, systemDemo } from "./system-demo";
+
+// The Flows console's demo source (hand-made until the API's demo file lands).
+export { DEMO_FLOWS, flowsDemo, runSummary } from "./flows-demo";
+export type { FlowsDemoOptions } from "./flows-demo";

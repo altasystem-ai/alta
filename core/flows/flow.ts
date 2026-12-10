@@ -57,6 +57,8 @@ export interface FlowStep {
   retry?: { times: number; wait?: string };
   /** by human: what the person is asked. */
   ask?: StepAsk;
+  /** by human: who is asked ("the client"). Shown to people only; the engine never reads it. */
+  to?: FlowText;
   /** The instructions, a Markdown file of the flow's folder (`briefs/<step>.md`), given to the agent or shown to the person. */
   brief?: string;
   /** Steps that must be done (or skipped) first. */
@@ -124,7 +126,7 @@ const SERVICE_KEYS = new Set(["$comment", "id", "title", "hosts", "data", "secre
 
 const FLOW_KEYS = new Set(["$comment", "schema", "id", "version", "title", "summary", "chart", "inputs", "services", "steps", "outputs"]);
 const INPUT_KEYS = new Set(["$comment", "kind", "label", "hint", "required", "accept", "choices"]);
-const STEP_KEYS = new Set(["$comment", "id", "title", "by", "agent", "run", "service", "retry", "ask", "brief", "after", "each", "when", "reads", "writes", "verdict", "needs", "tools", "spends", "timeout"]);
+const STEP_KEYS = new Set(["$comment", "id", "title", "by", "agent", "run", "service", "retry", "ask", "to", "brief", "after", "each", "when", "reads", "writes", "verdict", "needs", "tools", "spends", "timeout"]);
 
 /** Milliseconds of a duration (`30m`, `2h`, `7d`), or null. */
 export function durationMs(d: unknown): number | null {
@@ -299,9 +301,11 @@ export function checkFlow(f: unknown, env: FlowEnv = {}): string[] {
       if (!(STEP_ASKS as readonly string[]).includes(s.ask as string)) p.push(`${at}: a human step says what it asks: ${STEP_ASKS.join(", ")} (flow.ask)`);
       if (s.agent !== undefined) p.push(`${at}: agent is for an agent step (flow.agent)`);
       if (s.needs !== undefined || s.tools !== undefined) p.push(`${at}: needs and tools are for an agent step (flow.needs)`);
+      if (s.to !== undefined && !isText(s.to)) p.push(`${at}: to says who is asked, a text with en (flow.to)`);
       if (s.ask === "review" && !s.verdict) p.push(`${at}: a review says where a no sends the work (verdict.back) (flow.verdict)`);
       if ((s.ask === "files" || s.ask === "text") && !(strings(s.writes) && s.writes.length)) p.push(`${at}: a person who gives files or a text writes them under a name (writes) (flow.writes)`);
     }
+    if (s.by !== "human" && s.to !== undefined) p.push(`${at}: to says who is asked, on a human step only (flow.to)`);
     if (s.brief !== undefined) {
       if (typeof s.brief !== "string" || !BRIEF.test(s.brief) || s.brief.includes("..") || s.brief.startsWith("/")) p.push(`${at}: brief must be a relative path to a .md file of the flow's folder (flow.brief)`);
       else if (files && !files.has(s.brief)) p.push(`${at}: brief ${s.brief} is not in the flow's folder (flow.brief)`);

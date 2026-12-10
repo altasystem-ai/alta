@@ -3,16 +3,23 @@
 //   <state>/runs/<run id>/flow/         a copy of the flow's folder as it was at start (a run never changes flow midway)
 //   <state>/runs/<run id>/inputs/<name>/ the files given at start, copied
 //   <state>/runs/<run id>/work/<name>[@item]/ what the steps write
+//   <state>/flows/<flow id>/            the flows the owner added (alta-flow add): a copy of each flow's folder
+//   <state>/uploads/<random>/<name>     files a page sent to the server, given then as inputs or answers
 //   <state>/approvals.json              the scripts the owner agreed to run, by flow and sha256
 // <state> is ALTA_FLOWS_HOME, else ~/.local/state/alta/flows (ALTA_USER_HOME replaces the home folder in tests).
 
 import { createHash, randomBytes } from "node:crypto";
-import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, statSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, join, relative, resolve, sep } from "node:path";
 
 export const flowsHome = () => process.env.ALTA_FLOWS_HOME ?? join(process.env.ALTA_USER_HOME ?? homedir(), ".local/state/alta/flows");
 export const runDir = id => join(flowsHome(), "runs", id);
+export const libraryHome = () => join(flowsHome(), "flows");
+export const uploadsHome = () => join(flowsHome(), "uploads");
+const FLOW_ID = /^[a-z][a-z0-9-]{1,40}$/;
+/** Ids a flow of the library cannot take: they are words of the API's paths (/api/flows/runs, /api/flows/uploads). */
+export const RESERVED_FLOW_IDS = ["runs", "uploads"];
 
 function writeJson(path, value) {
   const tmp = `${path}.${process.pid}.${randomBytes(3).toString("hex")}.tmp`;
@@ -119,3 +126,64 @@ export function takeAnswers(id, keys) {
   }
   return out;
 }
+
+// The flows on the machine (alta-flow §7): `<state>/flows/<id>/`, a copy of each folder the owner added. A run still
+// copies the flow it starts with; approval is still by sha256, so a changed copy asks again.
+
+/** Adds the flow of `folder` to the machine (replaces the one of the same id). Symbolic links and dot files are left out. */
+export function addFlow(folder) {
+  const { flow, dir } = readFlowFolder(folder);
+  if (typeof flow.id !== "string" || !FLOW_ID.test(flow.id)) throw new Error(`${folder}: the flow's id must match ${FLOW_ID.source}`);
+  if (RESERVED_FLOW_IDS.includes(flow.id)) throw new Error(`${flow.id}: this id is kept for the API's paths; rename the flow`);
+  mkdirSync(libraryHome(), { recursive: true, mode: 0o700 });
+  const to = join(libraryHome(), flow.id);
+  if (resolve(to) === dir) return { id: flow.id, dir: to, replaced: false };
+  const tmp = `${to}.${process.pid}.${randomBytes(3).toString("hex")}.tmp`;
+  cpSync(dir, tmp, { recursive: true, filter: src => !basename(src).startsWith(".") || src === dir ? !lstatSync(src).isSymbolicLink() : false });
+  const replaced = existsSync(to);
+  if (replaced) rmSync(to, { recursive: true, force: true });
+  renameSync(tmp, to);
+  return { id: flow.id, dir: to, replaced };
+}
+
+/** Removes a flow from the machine (its runs stay, with their own copy). */
+export function removeFlow(id) {
+  if (!FLOW_ID.test(String(id))) throw new Error(`${id}: not a flow id`);
+  const dir = join(libraryHome(), id);
+  if (!existsSync(dir)) return false;
+  rmSync(dir, { recursive: true, force: true });
+  return true;
+}
+
+/** The folder of a flow of the machine, or null. */
+export function libraryDir(id) {
+  if (!FLOW_ID.test(String(id))) return null;
+  const dir = join(libraryHome(), id);
+  return existsSync(join(dir, "flow.json")) && !lstatSync(dir).isSymbolicLink() ? dir : null;
+}
+
+/** The flows of the machine: `{ id, dir, flow?, files, error? }` (a flow.json that cannot be read gives `error`). */
+export function listLibrary() {
+  if (!existsSync(libraryHome())) return [];
+  const out = [];
+  for (const e of readdirSync(libraryHome(), { withFileTypes: true })) {
+    if (!e.isDirectory() || !FLOW_ID.test(e.name)) continue;
+    const dir = join(libraryHome(), e.name);
+    try { const f = readFlowFolder(dir); out.push({ id: e.name, dir, flow: f.flow, files: f.files }); }
+    catch (err) { out.push({ id: e.name, dir, files: [], error: String(err?.message ?? err) }); }
+  }
+  return out.sort((a, b) => a.id.localeCompare(b.id));
+}
+
+/** A folder given on the command line, or the id of a flow of the machine. */
+export function resolveFlowFolder(arg) {
+  if (existsSync(join(arg, "flow.json"))) return arg;
+  const dir = libraryDir(arg);
+  if (dir) return dir;
+  throw new Error(`${arg}: neither a flow folder nor a flow of this machine (alta-flow list)`);
+}
+
+// What an engine that runs elsewhere said about a run (Inngest: the id of the start event, to link to its own page).
+const engineRefPath = id => join(runDir(id), "engine.json");
+export const saveEngineRef = (id, ref) => writeJson(engineRefPath(id), ref);
+export const loadEngineRef = id => readJson(engineRefPath(id), null);

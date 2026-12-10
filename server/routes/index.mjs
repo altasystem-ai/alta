@@ -34,6 +34,7 @@ export const TABLE = [
   { file: "market.mjs", paths: ["/api/market"], lot: "C" },            // the repositories added: cached indexes, pulled charts; read only
   { file: "telemetry.mjs", paths: ["/api/telemetry"], lot: "D10" },     // the owner's telemetry answer: off until answered
   { file: "system.mjs", paths: ["/api/system"], lot: "C" },            // this machine's alta.system/1 document; read only
+  { file: "flows.mjs", paths: ["/api/flows"], lot: "C" },              // flows and their runs; actions need --allow-flows (cap per route)
 ];
 
 async function load(entry, ctx) {
