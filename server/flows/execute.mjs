@@ -1,7 +1,7 @@
 // One instance of a step, done: the bridge between the pure run rules (core/flows/run.ts) and the doers. Both engines
 // (local.mjs here, runners/inngest/) call `doStep` for an agent or a script step, and `answerOf` for a person's answer.
 
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { core } from "../lib/core.mjs";
 import { doAgent, doScript } from "./doers.mjs";
@@ -25,17 +25,27 @@ export async function doStep({ flow, flowDir, dir, run, key, agents, signal }) {
     const input = R.scriptInput(flow, run, key, dir);
     if (step.by === "script") {
       const secret = step.service ? flow.services?.find(s => s.id === step.service)?.secret : undefined;
-      return await doScript({ flowDir, step, secret, input, timeoutMs, parse, signal });
+      return written(await doScript({ flowDir, step, secret, input, timeoutMs, parse, signal }), input);
     }
     if (step.by === "agent") {
       const brief = readFileSync(join(flowDir, step.brief), "utf8");
       const text = R.agentMessage(flow, run, key, dir, brief);
-      return await doAgent({ via: agents, chart: flow.chart, step, input, text, timeoutMs, parse, signal });
+      return written(await doAgent({ via: agents, chart: flow.chart, step, input, text, timeoutMs, parse, signal }), input);
     }
     return { ok: false, error: `${key}: a person's step is not done by the engine` };
   } catch (e) {
     return { ok: false, error: String(e?.message ?? e) };
   }
+}
+
+/**
+ * A step that says it is done has written what it names (alta-flow §6): each of its `writes` holds a file. An agent that
+ * may not write, or a script that forgot, is a failed attempt with its reason, never a step done with nothing in it.
+ */
+function written(outcome, input) {
+  if (!outcome?.ok) return outcome;
+  const empty = Object.entries(input.writes ?? {}).filter(([, d]) => { try { return !readdirSync(d).length; } catch { return true; } }).map(([name]) => name);
+  return empty.length ? { ok: false, error: `the step wrote nothing under ${empty.join(", ")}` } : outcome;
 }
 
 /**

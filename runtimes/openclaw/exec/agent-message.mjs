@@ -10,9 +10,18 @@ export const AGENTS = new Set(["main", "architect", "operator", "reviewer", "gua
 export const MAX_TEXT = 4000;
 export const TIMEOUT_MS = 180000;
 
-function parse(stdout) {
+/**
+ * The agent's words in what `openclaw agent --json` prints. OpenClaw 2026.12.4 keeps them in `result.payloads[].text`
+ * (one payload per message of the turn); older ones in `reply`, `text`, `message` or `result.text`.
+ */
+export function parse(stdout) {
   let reply = String(stdout).trim();
-  try { const j = JSON.parse(reply); reply = j.reply ?? j.text ?? j.message ?? j.result?.text ?? reply; } catch {}
+  try {
+    const j = JSON.parse(reply);
+    const payloads = [j.result?.payloads, j.payloads].find(Array.isArray);
+    const said = payloads?.map(p => (typeof p?.text === "string" ? p.text.trim() : "")).filter(Boolean).join("\n\n");
+    reply = said || (j.reply ?? j.text ?? j.message ?? j.result?.text ?? reply);
+  } catch {}
   return String(typeof reply === "string" ? reply : JSON.stringify(reply)).slice(0, 8000);
 }
 
