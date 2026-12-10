@@ -3,97 +3,243 @@
 // a restart of the worker or of the machine, and waits days for a person without holding a process.
 //
 // One function per flow, `alta-flow-<flow id>`, triggered by `alta/flow.start` { run } once the run's folder is
-// prepared (store.mjs prepareRun + saveRun). Each turn of the loop:
-//   1. the instances ready to start begin; the run is saved (a single writer: the `save-*` steps);
+// prepared (store.mjs prepareRun + saveRun). As on the local engine, each agent or script step runs on its own and the
+// first thing that happens moves the run. Each turn of the loop:
+//   1. the instances ready to start begin; the run is saved (a single writer: the `save-*` steps). A step that failed
+//      and may retry first waits its `retry.wait` as an Inngest sleep, beside the others, never a busy wait;
 //   2. answers already given by people are taken (`peek-*`);
-//   3. if agents or scripts are running, each is one `step.run` (retries are Inngest sleeps, never a busy wait),
-//      done in parallel, and the run is settled with their outcomes;
-//   4. else the run waits for the next answer of a person to this run: `step.waitForEvent("alta/flow.answer")`.
+//   3. every running agent or script step is one `step.run`, started once and kept until it ends; while a person is
+//      asked, one `step.waitForEvent("alta/flow.answer")` waits beside them;
+//   4. the first of them to end (a step, a person's answer, the end of a retry's wait) is settled and saved, and the
+//      loop turns: a step that became ready starts at once, while the slower ones go on.
 // Step ids carry the instance and its attempt (alta.run `attempt`), so a step that runs again (sent back by a verdict,
 // or tried again) is a new Inngest step, never the memoized answer of the earlier one.
+// A step of a service with a limit (`limit.atOnce`, alta-flow-0.1 §4) is not done in the flow's function: it is one
+// `step.invoke` of the service's own function, `alta-flow-<flow id>-service-<service id>`, whose concurrency is the
+// limit. Inngest then holds the limit over every run of the flow, and a step's timeout starts when its turn comes.
+// The service's function also keeps what the step gave in the run's folder (`outcomes/`), and the flow's function looks
+// there from time to time while it waits: Inngest tells the caller that an invoked function ended with an event, and
+// that event is lost when Inngest stops at that very moment (seen: its queue restarted while two steps ended; the run
+// waited for ever). With the file, the run goes on at the next look, and a step that ended is never done twice.
+// Both functions are tried again by Inngest when a call to the worker fails (the worker restarts, the machine sleeps):
+// a step that was running runs again, as on the local engine, so a step must be safe to run twice. When the flow's
+// function fails for good, the run is marked failed on disk (`stopped`): never a run left "running" with nothing behind.
+// A verdict is also written as a score on the Inngest run when the client has scores (score.mjs): nothing of the run
+// depends on it.
 
-import { answerOf, doStep, R } from "../../server/flows/execute.mjs";
+import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { answerOf, doStep, F, R } from "../../server/flows/execute.mjs";
 import { loadRun, runDir, runFlow, saveRun, takeAnswers } from "../../server/flows/store.mjs";
+import { scoreVerdict } from "./score.mjs";
 
 export const START = "alta/flow.start";
 export const ANSWER = "alta/flow.answer";
 export const CANCEL = "alta/flow.cancel";
+export const SERVICE = "alta/flow.service";
 const TERMINAL = ["done", "failed", "cancelled"];
 const iso = t => new Date(t ?? Date.now()).toISOString();
 
-/** The handler of the function of `flowId`; `agents`: how agents are reached (doers.mjs). Exported for tests. */
-export function handler({ agents } = {}) {
-  return async ({ event, step }) => {
+// What a step of a limited service gave, kept beside the run: <run>/outcomes/<key>#<attempt>.json.
+const outcomeFile = (id, key, attempt) => join(runDir(id), "outcomes", `${key}#${attempt}.json`);
+/** The outcome kept for this attempt of the instance, or null. */
+export function keptOutcome(id, key, attempt) {
+  try { return JSON.parse(readFileSync(outcomeFile(id, key, attempt), "utf8")); } catch { return null; }
+}
+function keepOutcome(id, key, attempt, done) {
+  const file = outcomeFile(id, key, attempt);
+  mkdirSync(join(runDir(id), "outcomes"), { recursive: true });
+  writeFileSync(`${file}.tmp`, JSON.stringify(done));
+  renameSync(`${file}.tmp`, file);
+}
+// How long the flow's function waits between two looks at the outcomes: 1, 2, 5, then 10 minutes.
+const LOOK_S = Number(process.env.ALTA_FLOW_LOOK) > 0 ? Number(process.env.ALTA_FLOW_LOOK) : 60;
+const lookAfter = i => LOOK_S * 1000 * [1, 2, 5, 10][Math.min(i, 3)];
+
+/** The handler of a limited service's function: does one instance of a step, as the flow's function would. Exported for tests. */
+export function serviceHandler({ agents } = {}) {
+  return async ({ event, step }) => step.run("do", async () => {
+    const { run: id, key } = event.data;
+    const run = loadRun(id);
+    if (!run || run.steps[key]?.state !== "running") return { key, outcome: { ok: false, error: `${key} is not running in run ${id}` }, at: iso() };
+    const attempt = run.steps[key].attempt;
+    // tried again by Inngest after the step ended (the answer did not reach it): what it gave is kept, it is not done twice
+    const kept = keptOutcome(id, key, attempt);
+    if (kept) return kept;
+    const { flow, dir: flowDir } = runFlow(id);
+    const outcome = await doStep({ flow, flowDir, dir: runDir(id), run, key, agents });
+    const done = { key, outcome, at: iso() };
+    keepOutcome(id, key, attempt, done);
+    return done;
+  });
+}
+
+/**
+ * The handler of the function of a flow; `agents`: how agents are reached (doers.mjs); `services`: the function of
+ * each service that has a limit, by service id. Exported for tests.
+ */
+export function handler({ agents, services = {} } = {}) {
+  return async ({ event, step, group }) => {
     const id = event.data.run;
     let run = await step.run("load", () => loadRun(id));
     if (!run) throw new Error(`no run ${id}`);
     const { flow, dir: flowDir } = runFlow(id);
     const dir = runDir(id);
     const stepOf = key => flow.steps.find(s => s.id === run.steps[key].step);
-    let turn = 0;
+    const inflight = new Map();   // what is going on: "do:<key>" a step, "wake:<key>" the wait of a retry
+    const rested = new Set();     // "<key>#<tries>": the wait of this retry is over
+    let waiter = null;            // the wait for a person's answer, kept from turn to turn
+    let n = 0;                    // names the save, peek and answer steps
+    // a look, later, at what a step of a limited service left in the run's folder (see the top of this file)
+    const look = (key, attempt, i) => inflight.set(`look:${key}`, step.sleep(`look-${key}#${attempt}-${i}`, lookAfter(i)).then(() => ({ look: key, attempt, i })));
+    const save = async what => { run = await step.run(`save-${what}-${++n}`, () => saveRun(run)); };
+    const settle = async (key, outcome, at) => {
+      run = R.settle(flow, run, key, outcome, at);
+      await scoreVerdict(step, flow, run, key, outcome);
+    };
+    // The whole loop runs inside `group.parallel` in race mode: Inngest then calls the function again as soon as any
+    // step ends. Without it (the SDK's default), steps found together are waited for together, so a step that ends
+    // while a person is asked would move nothing until that person answers. Every step is in that mode, the saves
+    // too: one found beside the wait for a person would be held back like the others.
+    const loop = async () => {
     while (!TERMINAL.includes(run.state)) {
-      turn++;
-      // 1. Begin what is ready. A step that failed and may retry first waits its `retry.wait`.
-      const keys = R.ready(flow, run);
-      for (const key of keys) {
+      // 1. Begin what is ready. A step that failed and may retry first waits its `retry.wait`, beside the others.
+      const begun = [], sleeps = [];
+      for (const key of R.ready(flow, run)) {
         const r = run.steps[key];
-        if (r.tries > 0) { const ms = R.retryAfter(flow, run, key) ?? 0; if (ms > 0) await step.sleep(`wait-${key}#${r.attempt}`, ms); }
+        const mark = `${key}#${r.tries}`;
+        if (r.tries > 0 && !rested.has(mark)) {
+          const ms = R.retryAfter(flow, run, key) ?? 0;
+          if (ms > 0) { if (!inflight.has(`wake:${key}`)) sleeps.push({ key, mark, ms, attempt: r.attempt }); continue; }
+        }
+        begun.push(key);
       }
-      if (keys.length) {
-        const at = await step.run(`clock-${turn}`, () => iso());
-        for (const key of keys) run = R.begin(flow, run, key, at);
-        run = await step.run(`save-begin-${turn}`, () => saveRun(run));
+      if (begun.length) {
+        const at = await step.run(`clock-${++n}`, () => iso());
+        for (const key of begun) run = R.begin(flow, run, key, at);
+        await save("begin");
       }
       const asking = Object.keys(run.steps).filter(k => run.steps[k].state === "asking");
-      const running = Object.keys(run.steps).filter(k => run.steps[k].state === "running");
       // 2. Answers already there.
       if (asking.length) {
-        const given = await step.run(`peek-${turn}`, () => takeAnswers(id, asking));
-        for (const a of given) if (run.steps[a.key]?.state === "asking") run = R.settle(flow, run, a.key, answerOf(stepOf(a.key), a.answer), a.at);
-        if (given.length) { run = await step.run(`save-peek-${turn}`, () => saveRun(run)); continue; }
+        const given = await step.run(`peek-${++n}`, () => takeAnswers(id, asking));
+        let took = false;
+        for (const a of given) if (run.steps[a.key]?.state === "asking") { await settle(a.key, answerOf(stepOf(a.key), a.answer), a.at); took = true; }
+        if (took) { await save("peek"); continue; }
       }
-      // 3. Agents and scripts, in parallel.
-      if (running.length) {
-        const snapshot = run;
-        const results = await Promise.all(running.map(key => {
-          const r = snapshot.steps[key];
-          return step.run(`do-${key}#${r.attempt}`, async () => {
-            const outcome = await doStep({ flow, flowDir, dir, run: snapshot, key, agents });
-            return { key, outcome, at: iso() };
-          });
-        }));
-        for (const { key, outcome, at } of results) run = R.settle(flow, run, key, outcome, at);
-        run = await step.run(`save-${turn}`, () => saveRun(run));
+      // 3. Every running agent or script step, once; one wait for people while someone is asked.
+      const starting = Object.keys(run.steps).filter(k => run.steps[k].state === "running" && !inflight.has(`do:${k}`));
+      const snapshot = run;
+      {
+        for (const w of sleeps) inflight.set(`wake:${w.key}`, step.sleep(`wait-${w.key}#${w.attempt}`, w.ms).then(() => ({ wake: w.key, mark: w.mark })));
+        for (const key of starting) {
+          const name = `do-${key}#${snapshot.steps[key].attempt}`;
+          const service = stepOf(key).service;
+          const limited = service && F.serviceLimit(flow, service) !== null ? services[service] : null;
+          const doing = limited
+            // Its turn comes when the service has a place; a call that could not be made at all fails the step.
+            ? step.invoke(name, { function: limited, data: { run: id, flow: flow.id, service, key }, timeout: "30d" })
+              .catch(e => ({ key, outcome: { ok: false, error: String(e?.message ?? e) } }))
+            : step.run(name, async () => {
+              const outcome = await doStep({ flow, flowDir, dir, run: snapshot, key, agents });
+              return { key, outcome, at: iso() };
+            });
+          inflight.set(`do:${key}`, doing.then(done => ({ done })));
+          if (limited) look(key, snapshot.steps[key].attempt, 0);
+        }
+        if (asking.length && !waiter) waiter = step.waitForEvent(`answer-${++n}`, { event: ANSWER, timeout: "30d", if: `async.data.run == "${id}"` }).then(answer => ({ answer }));
+      }
+      const going = [...inflight.values(), ...(asking.length && waiter ? [waiter] : [])];
+      if (!going.length) break;
+      // 4. The first to end moves the run.
+      const first = await Promise.race(going);
+      if (first.wake) { inflight.delete(`wake:${first.wake}`); rested.add(first.mark); continue; }
+      if (first.look) {
+        const { look: key, attempt, i } = first;
+        inflight.delete(`look:${key}`);
+        if (run.steps[key]?.state !== "running" || run.steps[key].attempt !== attempt || !inflight.has(`do:${key}`)) continue;
+        const kept = await step.run(`seen-${key}#${attempt}-${i}`, () => keptOutcome(id, key, attempt));
+        if (!kept) { look(key, attempt, i + 1); continue; }
+        // the step ended and Inngest never said so: its outcome is taken from the file, the invocation is left behind
+        inflight.delete(`do:${key}`);
+        await settle(key, kept.outcome, kept.at);
+        await save("step");
         continue;
       }
-      // 4. Only people are left: wait for the next answer to this run.
-      if (asking.length) {
-        const ev = await step.waitForEvent(`answer-${turn}`, { event: ANSWER, timeout: "30d", if: `async.data.run == "${id}"` });
-        if (!ev) continue;
-        const given = await step.run(`take-${turn}`, () => takeAnswers(id, [ev.data.key]));
-        for (const a of given) if (run.steps[a.key]?.state === "asking") run = R.settle(flow, run, a.key, answerOf(stepOf(a.key), a.answer), a.at);
-        run = await step.run(`save-answer-${turn}`, () => saveRun(run));
+      if (first.done) {
+        const { key, outcome } = first.done;
+        inflight.delete(`do:${key}`);
+        inflight.delete(`look:${key}`);
+        if (run.steps[key]?.state === "running") {
+          const at = first.done.at ?? await step.run(`clock-${++n}`, () => iso());
+          await settle(key, outcome, at);
+          await save("step");
+        }
         continue;
       }
-      break;
+      waiter = null;
+      const key = first.answer?.data?.key;
+      if (!key) continue;   // the wait ended with no answer (30 days): wait again
+      const given = await step.run(`take-${++n}`, () => takeAnswers(id, [key]));
+      let took = false;
+      for (const a of given) if (run.steps[a.key]?.state === "asking") { await settle(a.key, answerOf(stepOf(a.key), a.answer), a.at); took = true; }
+      if (took) await save("answer");
     }
+    };
+    if (typeof group?.parallel === "function") await group.parallel({ mode: "race" }, loop);
+    else await loop();
     return { run: id, state: run.state, ...(run.error ? { error: run.error } : {}) };
   };
 }
 
-/** The Inngest function of a flow, for the client `inngest` (an `Inngest` of the SDK v4). */
+/**
+ * The Inngest functions of a flow, for the client `inngest` (an `Inngest` of the SDK v4): one per service that has a
+ * limit, then the flow's own.
+ */
+export function flowFunctions(inngest, flow, opts = {}) {
+  const services = {};
+  for (const sv of flow.services ?? []) {
+    const atOnce = F.serviceLimit(flow, sv.id);
+    if (atOnce === null) continue;
+    services[sv.id] = inngest.createFunction(
+      {
+        id: `alta-flow-${flow.id}-service-${sv.id}`,
+        name: `${flow.title?.en ?? flow.id}: ${sv.title?.en ?? sv.id}`,
+        retries: RETRIES,
+        concurrency: { limit: atOnce },
+        triggers: [{ event: SERVICE, if: `event.data.flow == "${flow.id}" && event.data.service == "${sv.id}"` }],
+        cancelOn: [{ event: CANCEL, if: "async.data.run == event.data.run" }],
+      },
+      serviceHandler(opts),
+    );
+  }
+  return [...Object.values(services), flowFunction(inngest, flow, { ...opts, services })];
+}
+
+/** The Inngest function of a flow alone (its limited services' functions are `opts.services`). */
 export function flowFunction(inngest, flow, opts = {}) {
   return inngest.createFunction(
     {
       id: `alta-flow-${flow.id}`,
       name: flow.title?.en ?? flow.id,
-      retries: 0,
+      retries: RETRIES,
+      // `event.data.event` is the start event of the function that failed
+      onFailure: async ({ event, error }) => { stopped(event?.data?.event?.data?.run, error ?? event?.data?.error); },
       triggers: [{ event: START, if: `event.data.flow == "${flow.id}"` }],
       cancelOn: [{ event: CANCEL, if: "async.data.run == event.data.run" }],
     },
     handler(opts),
   );
 }
+
+/** Marks a run failed on disk when its Inngest function failed for good (the function's `onFailure`). */
+export function stopped(id, error) {
+  const run = id ? loadRun(id) : null;
+  return run ? saveRun(R.stop(run, String(error?.message ?? error ?? "the Inngest function failed"), iso())) : null;
+}
+
+/** How many times Inngest calls a function again when a call to the worker fails. */
+export const RETRIES = 3;
 
 /** Marks a run cancelled on disk (the Inngest function is stopped by the `alta/flow.cancel` event). */
 export function cancelled(id) {

@@ -1,7 +1,7 @@
 {
   "schema": "alta.chart/0.1",
   "id": "flows-inngest",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "kind": "module",
   "title": {
     "en": "Flows engine",
@@ -47,6 +47,21 @@
         "phase": [
           "install"
         ]
+      },
+      {
+        "id": "homebrew",
+        "name": "Homebrew",
+        "purpose": {
+          "en": "Downloads Valkey once, the queue Inngest keeps its runs in progress in, unless the machine already has it or a Redis; then it runs on this machine.",
+          "fr": "Télécharge Valkey une fois, la file où Inngest garde ses runs en cours, sauf si la machine l'a déjà ou a un Redis ; ensuite il tourne sur cette machine."
+        },
+        "hosts": [
+          "formulae.brew.sh",
+          "ghcr.io"
+        ],
+        "phase": [
+          "install"
+        ]
       }
     ]
   },
@@ -58,8 +73,8 @@
     ],
     "notes": {
       "macos": {
-        "en": "Two LaunchAgents on 127.0.0.1 (the Inngest server and the worker). Inngest keeps its state in the machine's Postgres when there is one (a database of its own, next to the brain's), else in its own SQLite file.",
-        "fr": "Deux LaunchAgents sur 127.0.0.1 (le serveur Inngest et le worker). Inngest garde son état dans le Postgres de la machine s'il y en a un (une base à lui, à côté de celle du cerveau), sinon dans son propre fichier SQLite."
+        "en": "Three LaunchAgents on 127.0.0.1 (the queue, the Inngest server and the worker). Inngest keeps its history in the machine's Postgres when there is one (a database of its own, next to the brain's), else in its own SQLite file, and its runs in progress in the queue (Valkey), in a file of the flows home.",
+        "fr": "Trois LaunchAgents sur 127.0.0.1 (la file, le serveur Inngest et le worker). Inngest garde son historique dans le Postgres de la machine s'il y en a un (une base à lui, à côté de celle du cerveau), sinon dans son propre fichier SQLite, et ses runs en cours dans la file (Valkey), dans un fichier du dossier des flows."
       }
     }
   },
@@ -77,6 +92,13 @@
   ],
   "services": [
     {
+      "id": "flows-queue",
+      "label": {
+        "macos": "ai.altasystem.flows-queue"
+      },
+      "port": 8287
+    },
+    {
       "id": "flows-inngest",
       "label": {
         "macos": "ai.altasystem.flows-inngest"
@@ -92,6 +114,14 @@
     }
   ],
   "repairs": [
+    {
+      "id": "restart-flows-queue",
+      "kind": "service.restart",
+      "args": {
+        "id": "flows-queue"
+      },
+      "suggest": true
+    },
     {
       "id": "restart-flows-inngest",
       "kind": "service.restart",
@@ -144,7 +174,11 @@
           },
           {
             "name": "openssl",
-            "how": "macOS built-in (makes the two keys)"
+            "how": "macOS built-in (makes the two keys and the queue's password)"
+          },
+          {
+            "name": "brew",
+            "how": "the Alta installer installs it (installs Valkey, unless valkey-server or redis-server is already there)"
           }
         ],
         "paths": [
@@ -154,11 +188,15 @@
           },
           {
             "name": "~/.local/state/alta/flows/inngest.env",
-            "how": "the address and the two keys, mode 600; the server and alta-flow read it"
+            "how": "the address, the two keys and the queue's password, mode 600; the server and alta-flow read the address and the keys"
           },
           {
             "name": "~/.local/state/alta/flows/inngest/",
             "how": "Inngest's SQLite file, only on a machine without the brain's Postgres"
+          },
+          {
+            "name": "~/.local/state/alta/flows/queue/",
+            "how": "the queue's own file (append-only): Inngest's runs in progress"
           }
         ],
         "services": [
@@ -195,6 +233,18 @@
       }
     ],
     "alive": [
+      {
+        "id": "queue-up",
+        "check": {
+          "type": "service",
+          "id": "flows-queue"
+        },
+        "every": "5m",
+        "repair": [
+          "restart-flows-queue"
+        ],
+        "part": "install"
+      },
       {
         "id": "inngest-up",
         "check": {

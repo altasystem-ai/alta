@@ -25,10 +25,16 @@ bound runtime of Alta OS: OpenClaw, Hermes) or `claude` (Claude Code on this mac
 
 ## On a server or a Mac mini
 
-`inngest start` keeps its state (SQLite by default) and needs keys:
+The module `flows-inngest` (`modules/flows-inngest/`) does all of this: Inngest at a pinned version, its keys, its
+store, its queue, and three services that serve the flows of the machine. By hand:
+
+`inngest start` keeps its history (SQLite by default) and needs keys. It keeps its queue and its runs in progress in a
+Redis: give it one (`INNGEST_REDIS_URI`, a Valkey or a Redis with `appendonly yes`), else it holds them in memory and
+a restart loses the runs in progress (Inngest 1.53.0 does not write them to its store):
 
 ```sh
 export INNGEST_EVENT_KEY=$(openssl rand -hex 16) INNGEST_SIGNING_KEY=$(openssl rand -hex 32)
+export INNGEST_REDIS_URI=redis://127.0.0.1:6379
 DO_NOT_TRACK=1 npx --yes inngest-cli@1.53.0 start -u http://127.0.0.1:3939/api/inngest &
 INNGEST_BASE_URL=http://127.0.0.1:8288 node worker.mjs <flow folder>... &
 ```
@@ -41,7 +47,9 @@ systemd so they start with the machine.
 ## Files
 
 - `function.mjs`: a flow as an Inngest function; the handler maps the run's rules onto `step.run`, `step.sleep` and
-  `step.waitForEvent` (alta-flow §8.2).
+  `step.waitForEvent`, raced (`group.parallel`), so the first thing that ends moves the run (alta-flow §8.2).
+- `score.mjs`: each verdict as a score on the Inngest run, when the SDK has scores.
+- `serving.mjs`: which flows of the machine the worker serves.
 - `worker.mjs`: checks each flow (its scripts approved), then serves the functions on `127.0.0.1:3939/api/inngest`.
 
 Tested without Inngest by `tests/flows-inngest.test.ts` (a fake `step` with Inngest's replay), and by hand against

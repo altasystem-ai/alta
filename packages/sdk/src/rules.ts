@@ -336,6 +336,7 @@ export const RULES: RuleInfo[] = [
     ["flow.service", "A service is malformed, or a step names a service the flow does not declare.", "Declare each online service in `services` with its id, title, hosts and data, and name it from the step."],
     ["flow.service-hosts", "A service's hosts are not plain host names.", "Write host names only: `api.example.com`, no scheme, port or path."],
     ["flow.service-secret", "A service's `secret` is not the name of an environment variable.", "Write the NAME of the secret (`AVATAR_API_KEY`); its value stays in the owner's store, never in the flow."],
+    ["flow.service-limit", "A service's `limit` is not `{ atOnce }` with a whole number from 1 to 64.", "Write how many steps may call the service at the same time, `\"limit\": { \"atOnce\": 2 }`, or remove `limit`."],
     ["flow.step", "`steps` is not a list of one step or more, or holds too many.", "Give the flow its steps, 64 at most."],
     ["flow.step-id", "A step has no id, or its id is used twice (by a step or an input).", "Give each step a unique lower-case id."],
     ["flow.step-by", "A step's `by` is not agent, script or human, or a step has a field of another kind.", "Write `\"by\": \"agent\"`, `\"script\"` or `\"human\"`, with the fields of that kind only."],
