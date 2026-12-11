@@ -78,6 +78,15 @@ alta-step <part> plan|apply|check [--answers FILE] [--with IDS] [--steps IDS] [-
   gbrain's own config file (`~/.gbrain/config.json`, or under `$GBRAIN_HOME`, mode 600, every other key kept; created
   with that key only when the brain does not exist yet: `gbrain init` keeps it); `alta-memory-key status
   openai|voyage` exits 0 when a key is set and prints nothing. The game's sign-in tools `openai` and `voyage` run it.
+- The password of a Postgres already on the machine is not a secret of a part either: `alta-database set` (an Engine
+  command, linked by S4) reads on its standard input the password of the role `postgres`, or `<role>:<password>`,
+  uses it once to create the role `alta` with a password made on the machine (and, for the extensions only a
+  superuser creates, the template database `alta_template`), keeps the made one in the owner's keychain (service
+  `alta-database`; Linux: `~/.config/alta/database.key`, mode 600) and writes the address file
+  `~/.config/alta/database.toml` (mode 600: provider, host, port, role, and `password = "keychain"`; never a
+  secret). The typed password is not kept. `alta-database status` exits 0 when that Postgres lets Alta in and
+  prints nothing; `found`, `check`, `create`, `url` and `env` are in the command's own header. The sign-in tool
+  `postgres` runs `set` and `status`.
   The memory part with `--embeddings openai|voyage` and no key set stops with the need `openai_key` or `voyage_key`.
 - `--untested-platform` runs a part on a system it is not listed for (section 5): the future Linux image's tests.
 - `alta-step list [--json]` reads only: parts (requires, sub-steps, applied or not), modules and agents with their
