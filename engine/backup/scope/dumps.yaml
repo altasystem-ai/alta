@@ -1,9 +1,9 @@
 # Database pre-dumps, run before every backup. Databases are dumped, never copied as raw files.
 keep_local_days: 3          # alta-backup keeps the last 3 dump folders in ~/.local/share/backup/dumps/
 dumps:
-  - name: gbrain-postgres   # the brain: native Homebrew postgresql@N, N from pgvector's majors (@18 in rc18; decision gbrain-store = homebrew-postgres)
-    kind: local-pg_dump     # Homebrew pg_dump -Fc on 127.0.0.1:5432 as the owner's user (loopback trust: no password)
-    database: gbrain
+  - name: gbrain-postgres   # the brain, in the Postgres of this machine (Alta's own, or the owner's: RFC 0015)
+    kind: local-pg_dump     # pg_dump -Fc on the port, as the role and with the password alta-database gives (the
+    database: gbrain        # address file ~/.config/alta/database.toml); with no address file: host and port below
     host: 127.0.0.1
     port: 5432
     globals: true           # also pg_dumpall -g (roles)

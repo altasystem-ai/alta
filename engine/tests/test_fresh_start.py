@@ -379,6 +379,56 @@ os.remove(os.path.join(h, ".local", "state", "alta", "fresh-start.json"))
 rc, j, _ = fresh(["check"], h)
 t("server keys: a system.toml with only them is no install for check", j.get("status") != "fail" and "~/.config/alta/system.toml" not in json.dumps(j.get("active", [])), j)
 
+# 11. Alta's own Postgres (RFC 0015): the address file gives its port; its service is stopped after the dump, before
+#     its data folder moves, and a restore starts it before the database gets its name back
+PG = "ai.altasystem.postgres"
+h = home("own-postgres")
+make_install(h)
+write(os.path.join(h, ".config", "alta", "database.toml"), 'provider = "own"\nhost = "127.0.0.1"\nport = 5433\nrole = "me"\npassword = "none"\n')
+write(os.path.join(h, ".local", "share", "alta", "postgres", "PG_VERSION"), "18\n")
+write(os.path.join(h, "Library", "LaunchAgents", PG + ".plist"), "<plist/>\n")
+st = read(os.path.join(h, ".fake-launchd.json")); st["loaded"].append(PG)
+write(os.path.join(h, ".fake-launchd.json"), json.dumps(st))
+rc, j, err = fresh(["plan"], h)
+t("own Postgres: the plan stops it after its database is backed up", rc == 0 and (PG + " (after its database is backed up)") in err + json.dumps(j), (j, err))
+rc, j, err = fresh(["apply"], h)
+calls = [json.loads(l) for l in open(os.path.join(h, "calls.jsonl"))]
+idx = lambda f: next((i for i, c in enumerate(calls) if f(c)), -1)
+dump = idx(lambda c: c["bin"] == "pg_dump")
+stop_pg = idx(lambda c: c["bin"] == "launchctl" and c["argv"][0] == "bootout" and c["argv"][-1].endswith("/" + PG))
+stop_other = idx(lambda c: c["bin"] == "launchctl" and c["argv"][0] == "bootout" and c["argv"][-1].endswith("/ai.altasystem.pulse"))
+backup = os.path.join(h, *j.get("backup", "~/x")[2:].split("/"))
+t("own Postgres: apply dumps on the port of the address file, as its role, then stops the service, then moves its data",
+  rc == 0 and 0 <= stop_other < dump < stop_pg and all(c["argv"][c["argv"].index("-p") + 1] == "5433" and c.get("user") == "me" and "password" not in c
+                                                      for c in calls if c["bin"] in ("psql", "pg_dump", "pg_isready"))
+  and PG not in loaded(h) and not os.path.exists(os.path.join(h, ".local", "share", "alta", "postgres"))
+  and os.path.isfile(os.path.join(backup, "home", ".local", "share", "alta", "postgres", "PG_VERSION"))
+  and not os.path.exists(os.path.join(h, "Library", "LaunchAgents", PG + ".plist")), (rc, j, err, stop_other, dump, stop_pg))
+os.remove(os.path.join(h, "calls.jsonl"))
+rc, j, err = fresh(["restore", os.path.basename(backup)], h)
+calls = [json.loads(l) for l in open(os.path.join(h, "calls.jsonl"))]
+idx = lambda f: next((i for i, c in enumerate(calls) if f(c)), -1)
+start_pg = idx(lambda c: c["bin"] == "launchctl" and c["argv"][0] == "bootstrap" and c["argv"][-1].endswith(PG + ".plist"))
+rename = idx(lambda c: c["bin"] == "psql" and "RENAME TO \"gbrain\"" in " ".join(c["argv"]))
+t("own Postgres: restore puts its data back, starts it, then gives the database its name back",
+  rc == 0 and 0 <= start_pg < rename and PG in loaded(h) and "gbrain" in dbs(h)
+  and os.path.isfile(os.path.join(h, ".local", "share", "alta", "postgres", "PG_VERSION"))
+  and sum(1 for c in calls if c["bin"] == "launchctl" and c["argv"][0] == "bootstrap" and c["argv"][-1].endswith(PG + ".plist")) == 1, (rc, j, err, start_pg, rename))
+
+# 12. a Postgres of the owner's that asks for a password: the one Alta keeps goes in the environment only
+h = home("existing-postgres")
+make_install(h)
+write(os.path.join(h, ".config", "alta", "database.toml"), 'provider = "existing"\nhost = "127.0.0.1"\nport = 5432\nrole = "alta"\npassword = "keychain"\n')
+write(os.path.join(h, ".config", "alta", "database.key"), "k3pt-by-alta-0123456789\n")
+os.chmod(os.path.join(h, ".config", "alta", "database.key"), 0o600)
+rc, j, err = fresh(["apply"], h, ALTA_DATABASE_KEYCHAIN="file")
+text = open(os.path.join(h, "calls.jsonl")).read()
+calls = [json.loads(l) for l in text.splitlines()]
+pgc = [c for c in calls if c["bin"] in ("psql", "pg_dump")]
+t("existing Postgres with a password: given to psql and pg_dump in their environment, as the role alta, never in an argument or a line",
+  rc == 0 and pgc and all(c.get("user") == "alta" and c.get("password") == "given" for c in pgc)
+  and "k3pt-by-alta" not in text and "k3pt-by-alta" not in err + json.dumps(j) and "gbrain" not in dbs(h), (rc, j, err))
+
 shutil.rmtree(TMP, ignore_errors=True)
 print("== fresh start: %d passed, %d failed" % (len(passed), len(failed)))
 sys.exit(1 if failed else 0)

@@ -13,7 +13,9 @@
 Nothing is ever deleted. apply MOVES (a rename on the same disk, never a copy then a delete) the install's folders
 and LaunchAgent files into ~/Alta Backups/<UTC time>/ with a manifest.json (what came from where, written after each
 item) and a README; it dumps the brain's database (pg_dump) into the backup, then RENAMES it aside (never drops it).
-Kept as they are: Homebrew and its services (Postgres included), the openclaw program and the OpenClaw app, Ollama
+Alta's own Postgres (the service ai.altasystem.postgres) is stopped after that dump and its data folder moves with the
+rest; the address of the database (alta-database) gives the port, the role and, in the environment only, the password.
+Kept as they are: Homebrew and its services (a Postgres of the owner's included), the openclaw program and the OpenClaw app, Ollama
 and its models, Claude Code and its sign-in, the Keychain, ~/alta_system (the owner's repositories), ~/.local/bin.
 
 stdout: exactly one JSON object, schema "alta.step/1" (the shape of alta-step, part "fresh-start") with the
@@ -23,7 +25,7 @@ F1..F5 is the stage) so a caller shows progress. Exit: 0 ok or diff, 1 drift or 
 
 Environment (tests and unusual machines): ALTA_FRESH_BACKUPS (the backups folder, default ~/Alta Backups),
 ALTA_FRESH_LAUNCHCTL, ALTA_FRESH_OPENCLAW, ALTA_FRESH_OSASCRIPT (programs), ALTA_FRESH_PG_BIN (folder of psql,
-pg_dump, pg_isready), ALTA_FRESH_PG_PORT (5432), ALTA_FRESH_DB_WAIT (seconds a stopping program may keep the
+pg_dump, pg_isready), ALTA_FRESH_PG_PORT (the address file's port, else 5432), ALTA_FRESH_DB_WAIT (seconds a stopping program may keep the
 database busy, 60), ALTA_FRESH_UID, ALTA_PLATFORM_OS. The runtime's folder is the one
 lib/alta_runtime says (ALTA_RUNTIME_HOME given by the server, else the manifest and ALTA_RUNTIME_PROFILE). ALTA_FRESH_SANDBOX=1: refuses to
 run unless HOME is a temporary folder and every program is named by its variable (the tests' fakes).
@@ -52,6 +54,8 @@ RUNTIME_BINS = [os.path.abspath(b) for b in RT.runtime_bins()]
 # The runtime's folder relative to the home (moved like the others), None when it is not under the home.
 RUNTIME_REL = os.path.relpath(RUNTIME_HOME, HOME) if RUNTIME_HOME.startswith(HOME + os.sep) else None
 PG_HOST, PG_DB = "127.0.0.1", "gbrain"
+PG_SERVICE = "ai.altasystem.postgres"   # Alta's own Postgres: stopped after its database is dumped, started first on a restore
+ADB = os.path.join(os.path.dirname(os.path.realpath(__file__)), "alta-database")
 LABEL_RE = re.compile(r"^(ai\.altasystem\.[A-Za-z0-9._-]+|ai\.openclaw\.[A-Za-z0-9._-]+|com\.gbrain\.autopilot)$")
 APP_LABEL_PREFIX = "application.ai.openclaw.mac"
 OPENCLAW_APP_ID = "ai.openclaw.mac"
@@ -69,7 +73,7 @@ FOLDERS = (
     (".gbrain", "gbrain's settings and logs"),
 )
 KEPT = (
-    "Homebrew and the programs it installed, Postgres included (its service keeps running)",
+    "Homebrew and the programs it installed; a Postgres of yours keeps running (Alta's own is stopped, its data moved with the rest)",
     "the openclaw program and the OpenClaw app",
     "Ollama and its models (~/.ollama)",
     "Claude Code and its sign-in",
@@ -216,8 +220,41 @@ def pg_bindir():
     return os.path.dirname(p) if p else None
 
 
+def pg_address():
+    """Where the database of this machine is: the address file, read by alta-database (provider, port, role,
+    password "none" or "keychain"; never a secret). {} on a machine with none (an install made before the file, or no
+    install): the standard port, as the owner's user."""
+    rc, out, _ = run([sys.executable, "-I", ADB, "address", "--json"], timeout=20)
+    try:
+        a = json.loads(out) if rc == 0 else {}
+    except ValueError:
+        a = {}
+    return a if isinstance(a, dict) else {}
+
+
 def pg_port():
-    return str(int(os.environ.get("ALTA_FRESH_PG_PORT") or 5432))
+    v = os.environ.get("ALTA_FRESH_PG_PORT")
+    return str(int(v or pg_address().get("port") or 5432))
+
+
+def pg_env():
+    """The environment of psql, pg_dump and pg_isready: the role of the address file and, when that database asks
+    for one, the password Alta keeps for it (alta-database env), given in the environment only: never an argument,
+    never a line of this program."""
+    e, a = {"PGCONNECT_TIMEOUT": "10"}, pg_address()
+    if a.get("role"):
+        e["PGUSER"] = str(a["role"])
+    if a.get("password") == "keychain":
+        rc, out, _ = run([sys.executable, "-I", ADB, "env"], timeout=20)
+        m = re.match(r"PGPASSWORD=(\S+)\s*$", out) if rc == 0 else None
+        if m:
+            e["PGPASSWORD"] = m.group(1)
+    return e
+
+
+def pg_start_hint():
+    return ("launchctl kickstart gui/%d/%s" % (uid(), PG_SERVICE)) if pg_address().get("provider") == "own" \
+        else "start the Postgres of this machine"
 
 
 def run(argv, timeout=60, env=None):
@@ -377,7 +414,7 @@ def pg_state():
     d = pg_bindir()
     if not d:
         return {"installed": False, "ready": False, "databases": []}
-    rc, _, _ = run([os.path.join(d, "pg_isready"), "-q", "-h", PG_HOST, "-p", pg_port()], timeout=15)
+    rc, _, _ = run([os.path.join(d, "pg_isready"), "-q", "-h", PG_HOST, "-p", pg_port()], timeout=15, env=pg_env())
     if rc != 0:
         return {"installed": True, "ready": False, "databases": []}
     rc, out, err = psql("SELECT datname || '|' || pg_database_size(datname) FROM pg_database WHERE datname = '%s'" % PG_DB)
@@ -394,7 +431,7 @@ def pg_state():
 def psql(sql, db="postgres", timeout=60):
     d = pg_bindir()
     return run([os.path.join(d, "psql"), "-X", "-q", "-At", "-v", "ON_ERROR_STOP=1", "-h", PG_HOST, "-p", pg_port(),
-                "-d", db, "-c", sql], timeout=timeout, env={"PGCONNECT_TIMEOUT": "10"})
+                "-d", db, "-c", sql], timeout=timeout, env=pg_env())
 
 
 def db_exists(name):
@@ -571,13 +608,14 @@ def describe(inv, where_backup):
     if inv["openclaw"] and any(s["label"].startswith("ai.openclaw.") for s in inv["services"]):
         R.line("DIFF", "F2", "stop the OpenClaw Gateway (openclaw gateway stop)")
     for s in inv["services"]:
-        R.line("DIFF", "F2", "stop %s%s" % (s["label"], "" if s["loaded"] else " (not running)"))
+        R.line("DIFF", "F2", "stop %s%s%s" % (s["label"], "" if s["loaded"] else " (not running)",
+                                              " (after its database is backed up)" if s["label"] == PG_SERVICE else ""))
     if not inv["launchd_readable"]:
         R.line("WARN", "F2", "launchctl list could not be read: the services are found by their files only")
     pg = inv["postgres"]
     if pg.get("installed") and not pg.get("ready"):
-        R.line("WARN", "F3", "Postgres does not answer on %s:%s: start it (brew services start postgresql@18), then plan "
-               "again; apply stops here while it does not answer" % (PG_HOST, pg_port()))
+        R.line("WARN", "F3", "Postgres does not answer on %s:%s: start it (%s), then plan "
+               "again; apply stops here while it does not answer" % (PG_HOST, pg_port(), pg_start_hint()))
     if pg.get("error"):
         R.line("WARN", "F3", "cannot read the databases: %s" % pg["error"])
     for d in pg["databases"]:
@@ -705,13 +743,15 @@ def move(src, dst):
     os.rename(src, dst)
 
 
-def stop_services(m, folder):
-    """F2: the app asked to quit, the Gateway stopped by its own command, every LaunchAgent booted out. Records each."""
+def stop_services(m, folder, database=False):
+    """F2: the app asked to quit, the Gateway stopped by its own command, every LaunchAgent booted out. Records each.
+    Alta's own Postgres is left running here: its database is dumped first (F3), then it is stopped (database=True),
+    before its data folder moves (F4)."""
     lc = program("ALTA_FRESH_LAUNCHCTL", "/bin/launchctl")
     loaded = launchctl_labels()
     known = loaded is not None
     loaded = loaded or set()
-    if m.get("app_running") and not m.get("app_quit") and app_running(loaded):
+    if not database and m.get("app_running") and not m.get("app_quit") and app_running(loaded):
         osa = program("ALTA_FRESH_OSASCRIPT", "/usr/bin/osascript")
         if osa:
             rc, out, err = run([osa, "-e", 'tell application id "%s" to quit' % OPENCLAW_APP_ID], timeout=30)
@@ -719,13 +759,13 @@ def stop_services(m, folder):
         m["app_quit"] = True
         save(folder, m)
     oc = program("ALTA_FRESH_OPENCLAW", None, ("openclaw",))
-    if oc and not m.get("gateway_stopped") and any(s["label"].startswith("ai.openclaw.") for s in m["services"]):
+    if not database and oc and not m.get("gateway_stopped") and any(s["label"].startswith("ai.openclaw.") for s in m["services"]):
         rc, out, err = run([oc, "gateway", "stop", "--force"], timeout=90)
         R.line("OK" if rc == 0 else "WARN", "F2", "openclaw gateway stop" + ("" if rc == 0 else " (exit %d: %s)" % (rc, short(err or out))))
         m["gateway_stopped"] = True
         save(folder, m)
     for s in m["services"]:
-        if s.get("stopped"):
+        if s.get("stopped") or (s["label"] == PG_SERVICE) != database:
             continue
         if not lc:
             R.line("FAIL", "F2", "launchctl is missing: cannot stop %s" % s["label"])
@@ -778,10 +818,10 @@ def back_up_databases(m, folder):
     if not d:
         R.line("FAIL", "F3", "Postgres programs (psql, pg_dump) are missing: cannot back up %s" % PG_DB)
         return False
-    rc, _, _ = run([os.path.join(d, "pg_isready"), "-q", "-h", PG_HOST, "-p", pg_port()], timeout=15)
+    rc, _, _ = run([os.path.join(d, "pg_isready"), "-q", "-h", PG_HOST, "-p", pg_port()], timeout=15, env=pg_env())
     if rc != 0:
-        R.line("FAIL", "F3", "Postgres does not answer on %s:%s: start it (brew services start postgresql@18), then run "
-               "again; nothing of the database was changed" % (PG_HOST, pg_port()))
+        R.line("FAIL", "F3", "Postgres does not answer on %s:%s: start it (%s), then run "
+               "again; nothing of the database was changed" % (PG_HOST, pg_port(), pg_start_hint()))
         return False
     for db in m["databases"]:
         if db.get("renamed"):
@@ -798,7 +838,7 @@ def back_up_databases(m, folder):
             part = out_file + ".partial"
             R.line("NOTE", "F3", "dumping %s (pg_dump)" % db["name"])
             rc, out, err = run([os.path.join(d, "pg_dump"), "-h", PG_HOST, "-p", pg_port(), "-Fc", "-f", part, db["name"]],
-                               timeout=6 * 3600, env={"PGCONNECT_TIMEOUT": "10"})
+                               timeout=6 * 3600, env=pg_env())
             if rc != 0 or not os.path.isfile(part):
                 R.line("FAIL", "F3", "pg_dump %s failed (exit %d: %s); the database was not renamed" % (db["name"], rc, short(err or out)))
                 return False
@@ -886,7 +926,8 @@ def merge(m, inv):
 
 def take_aside(m, folder):
     """Stops, backs up and moves: F2, F3, F4. False at the first failure (the manifest says how far it went)."""
-    return stop_services(m, folder) and back_up_databases(m, folder) and move_all(m, folder)
+    return (stop_services(m, folder) and back_up_databases(m, folder) and stop_services(m, folder, database=True)
+            and move_all(m, folder))
 
 
 def write_marker(folder):
@@ -948,7 +989,7 @@ def cmd_apply(name=None):
             pg = inv["postgres"]
             if pg.get("installed") and (not pg.get("ready") or pg.get("error")):
                 R.line("FAIL", "F1", "Postgres does not answer on %s:%s, so the brain's database cannot be backed up: start "
-                       "it (brew services start postgresql@18), then run again; nothing was changed" % (PG_HOST, pg_port()))
+                       "it (%s), then run again; nothing was changed" % (PG_HOST, pg_port(), pg_start_hint()))
                 return answer("apply", "fail", found=public_inv(inv), kept=list(KEPT))
             try:
                 folder, ts = new_folder(root, name)
@@ -1042,7 +1083,20 @@ def cmd_restore(ref):
             it["back"] = True
             save(folder, m)
             R.line("OK", "R2", "put back %s" % it["from"])
-        # 3. The database under its name again.
+        # 3. The database under its name again. Alta's own Postgres first: its data folder and its file are back.
+        lc = program("ALTA_FRESH_LAUNCHCTL", "/bin/launchctl")
+        for s in m["services"]:
+            if s["label"] != PG_SERVICE or not s.get("loaded") or not s.get("plist") or s.get("started"):
+                continue
+            rc, out, err = run([lc, "bootstrap", "gui/%d" % uid(), untilde(s["plist"])], timeout=60) if lc else (127, "", "launchctl missing")
+            R.line("OK" if rc == 0 else "WARN", "R3", "%s %s" % (s["label"], "started" if rc == 0 else "not started (%s)" % short(err or out)))
+            s["started"] = rc == 0
+            save(folder, m)
+            d, deadline = pg_bindir(), time.time() + float(os.environ.get("ALTA_FRESH_DB_WAIT", "30"))
+            while d and rc == 0 and time.time() < deadline:
+                if run([os.path.join(d, "pg_isready"), "-q", "-h", PG_HOST, "-p", pg_port()], timeout=15, env=pg_env())[0] == 0:
+                    break
+                time.sleep(0.5)
         for db in m["databases"]:
             if not db.get("renamed") or db.get("back"):
                 continue
@@ -1057,7 +1111,6 @@ def cmd_restore(ref):
             save(folder, m)
             R.line("OK", "R3", "%s is %s again" % (db["renamed_to"], db["name"]))
         # 4. The services that ran before, started again from their files.
-        lc = program("ALTA_FRESH_LAUNCHCTL", "/bin/launchctl")
         for s in m["services"]:
             if not s.get("loaded") or not s.get("plist") or s.get("started"):
                 continue

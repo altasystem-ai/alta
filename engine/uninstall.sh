@@ -7,7 +7,8 @@
 #
 # Always removed: the Alta background services (LaunchAgents ai.altasystem.*), the OpenClaw Gateway service,
 # ~/.config/alta and the PATH block in ~/.zprofile.
-# Asked one by one (default: keep): your Alta folder (~/alta_system: memory, agents, your repos), OpenClaw's state
+# Asked one by one (default: keep): your Alta folder (~/alta_system: memory, agents, your repos), Alta's own database
+# server (~/.local/share/alta/postgres; a Postgres of yours is never touched), OpenClaw's state
 # (its home: ~/.openclaw, or the folder ALTA_RUNTIME_HOME names), the OpenClaw app, the local models (Ollama). Nothing is deleted outright: folders go to the Trash.
 # Never touched: Homebrew and its tools, Claude Code, Codex, Tailscale, 1Password, your Keychain. Listed at the end.
 {
@@ -15,7 +16,7 @@ set -uo pipefail
 DRY=0; YES=0; ALL=0
 for a in "$@"; do case "$a" in
   --dry-run) DRY=1 ;; --yes) YES=1 ;; --all) ALL=1 ;;
-  -h|--help) sed -n '2,12p' "$0" 2>/dev/null | sed 's/^# \{0,1\}//'; exit 0 ;;
+  -h|--help) sed -n '2,13p' "$0" 2>/dev/null | sed 's/^# \{0,1\}//'; exit 0 ;;
   *) echo "unknown option: $a (try --help)" >&2; exit 2 ;; esac; done
 [ "$(uname -s)" = Darwin ] || { echo "macOS only." >&2; exit 1; }
 
@@ -94,6 +95,11 @@ echo "== Your data (kept unless you say yes)"
 if [ -d "$HOME/alta_system" ]; then
   if ask "Move ~/alta_system (your memory, agents and repos) to the Trash?"; then to_trash "$HOME/alta_system"
   else ok "kept ~/alta_system"; fi
+fi
+if [ -d "$HOME/.local/share/alta/postgres" ]; then
+  # Alta's own Postgres (its service ai.altasystem.postgres is stopped above); a Postgres of yours is never touched
+  if ask "Move Alta's own database server (~/.local/share/alta/postgres: the memory's database) to the Trash?"; then to_trash "$HOME/.local/share/alta/postgres"
+  else ok "kept ~/.local/share/alta/postgres"; fi
 fi
 if [ -d "$RUNTIME_HOME" ]; then
   if ask "Move OpenClaw's state ($RT_SHOW: chats, workspaces, sign-ins) to the Trash?"; then to_trash "$RUNTIME_HOME"
