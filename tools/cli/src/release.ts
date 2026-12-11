@@ -75,7 +75,7 @@ export function planLines(c: Chart, values: Json, plan: { steps: unknown[]; undo
   const lines = [`${c.id} ${c.version} (${c.kind}) on ${where}: ${can.ok ? "installable" : `not installable: ${can.detail} (${can.reason})`}`];
   // What the consent step says first: the risk level and its reasons, then what the chart needs of the network.
   // Each need and the provider it goes with: reuse is never invisible.
-  const needs = bindingLines(c.title, bindings).en;
+  const needs = bindingLines(bindings).en;
   if (needs.length) lines.push("needs:", ...needs.map(x => `  ${x.replace(/^- /, "")}`));
   const risk = riskLines(riskOf(c, {}, Object.keys(bindings).length ? bindingIds(bindings) : undefined)).en;
   lines.push("risk:", ...risk.map(x => `  ${x}`));

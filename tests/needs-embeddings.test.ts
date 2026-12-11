@@ -66,8 +66,8 @@ describe("a need's default: rule 4b", () => {
     const b = bind(emb(), {}, roomy).embeddings;
     expect(b).toMatchObject({ status: "bound", provider: "ollama", rule: "4b", candidates: ["ollama", "openai", "voyage"] });
     expect(answeredBinding(b)).toBe(true);
-    expect(bindingLines({ en: "Alta OS", fr: "Alta OS" }, { embeddings: b })).toEqual({
-      en: ["- Alta OS will index its memory on this machine · change"], fr: ["- Alta OS indexera sa mémoire sur cette machine · changer"],
+    expect(bindingLines({ embeddings: b })).toEqual({
+      en: ["- Memory indexed on this machine · change"], fr: ["- Mémoire indexée sur cette machine · changer"],
     });
     // With no machine described, the default is a candidate too.
     expect(bind(emb()).embeddings).toMatchObject({ provider: "ollama", rule: "4b" });

@@ -100,7 +100,7 @@ export interface Provider {
   consent?: Text;
   /** A browser: where its sign-in steps happen ("in the agent's browser"). */
   signinWhere?: Text;
-  /** How the consent step names the binding: "will think with <this>", "will send its messages <this>", "will index its memory <this>". */
+  /** How the consent step names the binding: "Thinking with <this>", "Messages sent <this>", "Memory indexed <this>". */
   phrase: Text;
   /**
    * A channel the guard can alert on by itself, with no runtime (RFC 0004 §5h): the `channel` word of the owner's
@@ -162,15 +162,15 @@ export const PROVIDERS: readonly Provider[] = [
   // Browsers run on the host: the online services are their sites, generated from the need's `sites`, one sign-in
   // step per site (`siteSignins`), never from the row.
   {
-    id: "agent-chrome", kind: "browser", label: t("Its own Chrome", "Son propre Chrome"), features: ["downloads", "uploads", "headful"], local: true, word: "agent-chrome",
+    id: "agent-chrome", kind: "browser", label: t("A dedicated Chrome", "Un Chrome dédié"), features: ["downloads", "uploads", "headful"], local: true, word: "agent-chrome",
     hosted: false, os: ["macos"], has: ["gui"], signins: [], repairs: [],
-    phrase: t("its own browser", "son propre navigateur"),
+    phrase: t("a dedicated browser", "un navigateur dédié"),
     signinWhere: t("in the agent's browser (a Chrome profile of its own, apart from the owner's)", "dans le navigateur de l'agent (un profil Chrome à lui, à part de celui du propriétaire)"),
   },
   {
     id: "vm-chromium", kind: "browser", label: t("The browser of the server", "Le navigateur du serveur"), features: ["downloads", "uploads"], local: true, word: "vm-chromium",
     hostedOnly: true, signins: [], repairs: [],
-    phrase: t("its own browser on the server", "son propre navigateur sur le serveur"),
+    phrase: t("a dedicated browser on the server", "un navigateur dédié sur le serveur"),
     signinWhere: t("in the agent's browser, shown live in a window of the app (typed straight into the real site; nothing is recorded or kept)", "dans le navigateur de l'agent, montré en direct dans une fenêtre de l'app (la saisie va droit au vrai site ; rien n'est enregistré ni gardé)"),
   },
   {
@@ -215,11 +215,11 @@ export const PROVIDERS: readonly Provider[] = [
   // Postgres refuses the owner's user (its proof is met otherwise), flow `secret`: the password goes on standard input
   // to the program of its tool (SIGNIN_TOOLS), never into a chart.
   {
-    id: "postgres-own", kind: "database", label: t("A Postgres of its own", "Un Postgres à lui"), features: ["vector"], local: true, word: "own",
+    id: "postgres-own", kind: "database", label: t("A dedicated Postgres", "Un Postgres dédié"), features: ["vector"], local: true, word: "own",
     signins: [], proof: { type: "database", provider: "postgres-own" } as Check,
     repairs: [{ id: "need-postgres-own-restart", kind: "service.restart", args: { id: "postgres" } }],
     // No `resources`: it is the one provider every machine has (a choice step keeps a choice on the smallest machine).
-    phrase: t("in a Postgres of its own", "dans un Postgres à lui"),
+    phrase: t("in a dedicated Postgres", "dans un Postgres dédié"),
   },
   {
     id: "postgres-existing", kind: "database", label: t("The Postgres already on this machine", "Le Postgres déjà présent sur cette machine"), features: ["vector"], local: true, word: "existing",
@@ -522,7 +522,10 @@ export function bindingValues(b: Record<string, Binding>): Record<string, string
   return Object.fromEntries(Object.values(b).filter(x => x.provider && x.status !== "unmet" && x.status !== "skip").map(x => [`need:${x.need}`, x.provider!]));
 }
 
-/** The words of one binding on the consent step: "will think with the Claude subscription". */
+/**
+ * The words of one binding on the consent step: "Thinking with the Claude subscription". No subject: a chart's title is
+ * singular or plural ("The core agents"), so the words never take a verb that agrees with it.
+ */
 export function bindingWords(b: Binding): Text {
   const p = provider(b.provider);
   if (!p) return b.reason ?? t("No provider fits.", "Aucun fournisseur ne convient.");
@@ -530,20 +533,19 @@ export function bindingWords(b: Binding): Text {
   if (b.kind === "browser") {
     const sites = b.sites ?? [];
     return sites.length
-      ? t(`will use ${ph.en}, signed in to ${listOf(sites, "en", true)}`, `utilisera ${ph.fr}, connecté à ${listOf(sites, "fr", true)}`)
-      : t(`will use ${ph.en}`, `utilisera ${ph.fr}`);
+      ? t(`Browsing with ${ph.en}, signed in to ${listOf(sites, "en", true)}`, `Navigation avec ${ph.fr}, connecté à ${listOf(sites, "fr", true)}`)
+      : t(`Browsing with ${ph.en}`, `Navigation avec ${ph.fr}`);
   }
-  if (b.kind === "embeddings") return t(`will index its memory ${ph.en}`, `indexera sa mémoire ${ph.fr}`);
-  if (b.kind === "database") return t(`will keep its data ${ph.en}`, `gardera ses données ${ph.fr}`);
-  return b.kind === "mind" ? t(`will think with ${ph.en}`, `pensera avec ${ph.fr}`) : t(`will send its messages ${ph.en}`, `enverra ses messages ${ph.fr}`);
+  if (b.kind === "embeddings") return t(`Memory indexed ${ph.en}`, `Mémoire indexée ${ph.fr}`);
+  if (b.kind === "database") return t(`Data kept ${ph.en}`, `Données gardées ${ph.fr}`);
+  return b.kind === "mind" ? t(`Thinking with ${ph.en}`, `Réflexion avec ${ph.fr}`) : t(`Messages sent ${ph.en}`, `Messages envoyés ${ph.fr}`);
 }
 
 /**
- * One line per need for the consent step: "This chart will think with the Claude subscription · change". `words`
- * false: no "· change" (an interface that draws a Change control on the need step itself, RFC 0003 "How it is shown").
+ * One line per need for the consent step: "- Thinking with the Claude subscription · change". `words` false: no
+ * "· change" (an interface that draws a Change control on the need step itself, RFC 0003 "How it is shown").
  */
-export function bindingLines(title: Text, b: Record<string, Binding>, words = true): { en: string[]; fr: string[] } {
-  const ti = title as { en: string; fr: string };
+export function bindingLines(b: Record<string, Binding>, words = true): { en: string[]; fr: string[] } {
   const out = { en: [] as string[], fr: [] as string[] };
   for (const x of Object.values(b)) {
     if (x.status === "unmet" || x.status === "skip") {
@@ -554,8 +556,8 @@ export function bindingLines(title: Text, b: Record<string, Binding>, words = tr
     }
     const w = bindingWords(x) as { en: string; fr: string };
     const more = words && x.candidates.length > 1;
-    out.en.push(`- ${ti.en} ${w.en}${more ? " · change" : ""}`);
-    out.fr.push(`- ${ti.fr} ${w.fr}${more ? " · changer" : ""}`);
+    out.en.push(`- ${w.en}${more ? " · change" : ""}`);
+    out.fr.push(`- ${w.fr}${more ? " · changer" : ""}`);
     // An opt-in provider says what the owner agrees to, every time it is bound.
     const consent = provider(x.provider)?.consent as { en: string; fr: string } | undefined;
     if (consent) { out.en.push(`  ${consent.en}`); out.fr.push(`  ${consent.fr}`); }

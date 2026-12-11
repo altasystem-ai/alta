@@ -86,14 +86,14 @@ describe("verbs", () => {
     expect(j.repairPolicy).toBe("auto");
     // The consent step, in the protocol's own rendering: the same words as the plan's step, and what they are made of.
     expect(j.consent.title).toEqual({ en: "What this asks for", fr: "Ce que ça demande" });
-    expect(j.consent.text.en).toMatch(/^Morning brief asks for: .*\n\n(?:.*\n)*Risk: (low|medium|high)\./);
+    expect(j.consent.text.en).toMatch(/^Asked by Morning brief: .*\n\n(?:.*\n)*Risk: (low|medium|high)\./);
     expect(j.consent.risk.level).toMatch(/^(low|medium|high)$/);
     expect(j.consent.risk.reasons.length).toBeGreaterThan(0);
     expect(j.consent.needs.map((n: any) => n.need)).toEqual(expect.arrayContaining(["mind"]));
     expect(j.consent.online.en[0]).toBe("Needs online services to work.");
     const c = await alta(["template", mb, "--consent"]);
     expect(c.code, c.err).toBe(EXIT.ok);
-    expect(c.out).toMatch(/^What this asks for\n\nMorning brief asks for: /);
+    expect(c.out).toMatch(/^What this asks for\n\nAsked by Morning brief: /);
     expect(c.out).toMatch(/\nRisk: (low|medium|high)\./);
     expect(c.out).not.toMatch(/quest|achievement|game|player/i);
     // The words are the plan's own consent step, word for word.

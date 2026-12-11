@@ -1,7 +1,7 @@
-« Morning Brief » demande : 1 agent : Morning Brief ; 3 connexions. Chaque changement montre sa propre carte avant de tourner.
+Demandé par « Morning Brief » : 1 agent : Morning Brief ; 3 connexions. Chaque changement montre sa propre carte avant de tourner.
 
-- Morning Brief pensera avec l'abonnement Claude · changer
-- Morning Brief enverra ses messages sur Telegram · changer
+- Réflexion avec l'abonnement Claude · changer
+- Messages envoyés sur Telegram · changer
 
 Risque : moyen. Les raisons sont ci-dessous.
 - Il installe des programmes sur cette machine.

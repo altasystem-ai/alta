@@ -1,6 +1,6 @@
 sky-notes 0.1.0 (agent) on http://127.0.0.1:8790: installable
 needs:
-  Sky notes will think with the Claude subscription · change
+  Thinking with the Claude subscription · change
 risk:
   Risk: medium. The reasons are below.
   - It installs programs on this machine.

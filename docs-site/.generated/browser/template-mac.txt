@@ -1,6 +1,6 @@
 needs:
-  Morning Brief will think with the Claude subscription · change
-  Morning Brief will use its own browser, signed in to mail.google.com and my.remarkable.com
+  Thinking with the Claude subscription · change
+  Browsing with a dedicated browser, signed in to mail.google.com and my.remarkable.com
 network:
   Needs online services to work.
   - Claude: It thinks with the Claude subscription: what it is asked goes to Claude. A paid account is needed. What leaves this machine: what it is asked.

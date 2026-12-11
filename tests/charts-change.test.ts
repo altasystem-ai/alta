@@ -27,8 +27,8 @@ describe("changePlan (pure): the steps a provider change runs again or brings", 
     const p = plan({ mind: "claude", channel: "inbox" }, { mind: "local" });
     expect(p).toMatchObject({ need: "mind", from: "claude", to: "local", widens: [], services: [] });
     expect(p.steps.map(s => [s.id, s.again])).toEqual([["part-bind-need-mind", true], ["part-mind", true]]);
-    expect(p.line.en).toBe("Alta OS will think with a model on this machine");
-    expect(p.line.fr).toMatch(/^Alta OS pensera avec /);
+    expect(p.line.en).toBe("Alta OS: Thinking with a model on this machine");
+    expect(p.line.fr).toMatch(/^« Alta OS » : Réflexion avec /);
   });
 
   it("local → ChatGPT: its sign-in comes (new), then the bind and the part mind; the service it adds is a widening", () => {

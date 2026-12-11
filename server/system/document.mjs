@@ -302,13 +302,15 @@ export function buildDocument({ target, at, repair = S.DEFAULT_REPAIR_POLICY, al
         { ...(h.readAt ? { readAt: h.readAt } : {}), ...(repairs.length ? { repairs } : {}) });
     }
 
-    // A part: while its install goes on, its condition (a `Drifted` one is a drift: `PartDrift`); once done, its
-    // `check` as last read (a part with no `proof` has nothing to read and is not listed).
+    // A part: while its install goes on or after a failed run, its condition (a `Drifted` one is a drift: `PartDrift`),
+    // with when the guard last read it; once done, its `check` as last read (a part with no `proof` has nothing to read and is not listed).
     for (const [pid, p] of parts) {
       const title = isText(p.title) ? p.title : word(pid);
       const local = S.proofLocalId("part", pid);
       const c = installingCond(`proof/part/${pid}`);
-      if (c) { add("proof", local, title, c.state === "Drifted" ? { status: "out-of-sync", reason: "PartDrift" } : { status: "unknown" }, { status: "unknown" }); continue; }
+      // Its last reading, when the guard read it since (a part `Failed` is read at every round: its `readAt`).
+      const seenAt = c && Array.isArray(p.proof) && p.proof.length ? partReading(readings, `${id}/${pid}`)?.lastAt : undefined;
+      if (c) { add("proof", local, title, c.state === "Drifted" ? { status: "out-of-sync", reason: "PartDrift" } : { status: "unknown" }, { status: "unknown" }, seenAt ? { readAt: iso(seenAt) } : {}); continue; }
       if (!Array.isArray(p.proof) || !p.proof.length) continue;
       const r = partRead(pid, p);
       if (!r) { add("proof", local, title, { status: "unknown", reason: "NotObserved" }, { status: "unknown", reason: "NotObserved" }); continue; }

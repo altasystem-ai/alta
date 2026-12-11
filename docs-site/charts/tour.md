@@ -352,10 +352,10 @@ alta template support-desk --consent
 `--consent` prints the consent step, the one an app shows first. The risk level is computed from what the chart asks for, never declared:
 
 ```text [The consent step]
-Support desk asks for: 2 agents: Triage, Writer; 3 sign-ins; 1 MCP server. Each change shows its own card before it runs.
+Asked by Support desk: 2 agents: Triage, Writer; 3 sign-ins; 1 MCP server. Each change shows its own card before it runs.
 
-- Support desk will think with the Claude subscription · change
-- Support desk will send its messages on Telegram
+- Thinking with the Claude subscription · change
+- Messages sent on Telegram
 
 Risk: high. It can change this machine or act on its own. The reasons are below.
 - Automations call an online model on their own (triage-hourly), and more than prompts leaves this machine (messages, identifiers).

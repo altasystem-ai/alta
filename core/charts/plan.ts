@@ -392,7 +392,7 @@ function consentOf(chart: Chart, c: Chart, bindings: Record<string, Binding>, ch
   const risk = riskLines(r);
   // Reuse is never invisible: one line per need says which provider it goes with, and "change" when there is a choice.
   const words = o.change !== "control";
-  const bound = bindingLines(title, bindings, words);
+  const bound = bindingLines(bindings, words);
   const needEn = bound.en.length ? `\n\n${bound.en.join("\n")}` : "", needFr = bound.fr.length ? `\n\n${bound.fr.join("\n")}` : "";
   // What the chart repairs by itself and reports, and what is always asked (RFC 0004 section 5c).
   const fix = repairLines(repairPlan(c, o.repairPolicy ?? "auto"));
@@ -400,8 +400,8 @@ function consentOf(chart: Chart, c: Chart, bindings: Record<string, Binding>, ch
   const netEn = `${needEn}\n\n${risk.en.join("\n")}${mcpEn}${net.en.length ? `\n\n${net.en.join("\n")}` : ""}${fixEn}`, netFr = `${needFr}\n\n${risk.fr.join("\n")}${mcpFr}${net.fr.length ? `\n\n${net.fr.join("\n")}` : ""}${fixFr}`;
   const consent: PlanConsent = {
     title: t("What this asks for", "Ce que ça demande") as T2,
-    text: t(`${title.en} asks for: ${asks.join("; ") || "nothing on this machine"}. Each change shows its own card before it runs.${netEn}`,
-      `« ${title.fr} » demande : ${fr.join(" ; ") || "rien sur cette machine"}. Chaque changement montre sa propre carte avant de tourner.${netFr}`) as T2,
+    text: t(`Asked by ${title.en}: ${asks.join("; ") || "nothing on this machine"}. Each change shows its own card before it runs.${netEn}`,
+      `Demandé par « ${title.fr} » : ${fr.join(" ; ") || "rien sur cette machine"}. Chaque changement montre sa propre carte avant de tourner.${netFr}`) as T2,
     asks: { en: asks, fr },
     risk: r,
     needs: Object.values(bindings).map(b => ({ need: b.need, kind: b.kind, status: b.status, ...(b.provider ? { provider: b.provider } : {}), candidates: b.candidates, optional: b.optional })),
@@ -644,7 +644,7 @@ export function changePlan(chart: Chart, o: PlanOptions & { bindings: Record<str
   const title = chart.title as T2, w = bindingWords(next[need]) as T2;
   return {
     need, ...(o.bindings[need]?.provider ? { from: o.bindings[need].provider } : {}), to: String(next[need]?.provider ?? ""),
-    line: t(`${title.en} ${w.en}`, `${title.fr} ${w.fr}`), steps,
+    line: t(`${title.en}: ${w.en}`, `« ${title.fr} » : ${w.fr}`), steps,
     widens: externalWidenings({ external: { services: was } }, { external: { services: now } }),
     services: now.filter(x => !was.some(y => canonicalJson(y) === canonicalJson(x))),
   };

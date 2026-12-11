@@ -178,7 +178,7 @@ runtime: My Agent will run on OpenClaw (openclaw)
   requires: agent.persistent, agent.files, permissions.tools
   result: ok
 needs:
-  My Agent will think with the Claude subscription · change
+  Thinking with the Claude subscription · change
 risk:
   Risk: medium. The reasons are below.
   - It installs programs on this machine.

@@ -157,7 +157,7 @@ interface Provider {
   consent?: Text;
   /** A browser: where its sign-in steps happen ("in the agent's browser"). */
   signinWhere?: Text;
-  /** How the consent step names the binding: "will think with <this>", "will send its messages <this>", "will index its memory <this>". */
+  /** How the consent step names the binding: "Thinking with <this>", "Messages sent <this>", "Memory indexed <this>". */
   phrase: Text;
   /**
    * A channel the guard can alert on by itself, with no runtime (RFC 0004 §5h): the `channel` word of the owner's
@@ -427,7 +427,8 @@ function bindingValues(b: Record<string, Binding>): Record<string, string>
 
 ### `bindingWords` <Badge type="info" text="function" />
 
-The words of one binding on the consent step: "will think with the Claude subscription".
+The words of one binding on the consent step: "Thinking with the Claude subscription". No subject: a chart's title is
+singular or plural ("The core agents"), so the words never take a verb that agrees with it.
 
 ```ts
 function bindingWords(b: Binding): Text
@@ -435,11 +436,11 @@ function bindingWords(b: Binding): Text
 
 ### `bindingLines` <Badge type="info" text="function" />
 
-One line per need for the consent step: "This chart will think with the Claude subscription · change". `words`
-false: no "· change" (an interface that draws a Change control on the need step itself, RFC 0003 "How it is shown").
+One line per need for the consent step: "- Thinking with the Claude subscription · change". `words` false: no
+"· change" (an interface that draws a Change control on the need step itself, RFC 0003 "How it is shown").
 
 ```ts
-function bindingLines(title: Text, b: Record<string, Binding>, words = true): { en: string[]; fr: string[] }
+function bindingLines(b: Record<string, Binding>, words = true): { en: string[]; fr: string[] }
 ```
 
 ### `sitesOf` <Badge type="info" text="const" />

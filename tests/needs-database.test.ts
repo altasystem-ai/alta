@@ -48,8 +48,8 @@ describe("the kind database", () => {
     const b = bind(chart({ features: ["vector"] }), {}, bare).database;
     expect(b).toMatchObject({ status: "bound", provider: "postgres-own", rule: 3, candidates: ["postgres-own"] });
     expect(answeredBinding(b)).toBe(true);
-    expect(bindingLines({ en: "Alta OS", fr: "Alta OS" }, { database: b })).toEqual({
-      en: ["- Alta OS will keep its data in a Postgres of its own"], fr: ["- Alta OS gardera ses données dans un Postgres à lui"],
+    expect(bindingLines({ database: b })).toEqual({
+      en: ["- Data kept in a dedicated Postgres"], fr: ["- Données gardées dans un Postgres dédié"],
     });
   });
 

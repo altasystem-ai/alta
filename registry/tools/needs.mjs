@@ -340,7 +340,7 @@ var PROVIDERS = [
 	{
 		id: "agent-chrome",
 		kind: "browser",
-		label: t("Its own Chrome", "Son propre Chrome"),
+		label: t("A dedicated Chrome", "Un Chrome dédié"),
 		features: [
 			"downloads",
 			"uploads",
@@ -353,7 +353,7 @@ var PROVIDERS = [
 		has: ["gui"],
 		signins: [],
 		repairs: [],
-		phrase: t("its own browser", "son propre navigateur"),
+		phrase: t("a dedicated browser", "un navigateur dédié"),
 		signinWhere: t("in the agent's browser (a Chrome profile of its own, apart from the owner's)", "dans le navigateur de l'agent (un profil Chrome à lui, à part de celui du propriétaire)")
 	},
 	{
@@ -366,7 +366,7 @@ var PROVIDERS = [
 		hostedOnly: true,
 		signins: [],
 		repairs: [],
-		phrase: t("its own browser on the server", "son propre navigateur sur le serveur"),
+		phrase: t("a dedicated browser on the server", "un navigateur dédié sur le serveur"),
 		signinWhere: t("in the agent's browser, shown live in a window of the app (typed straight into the real site; nothing is recorded or kept)", "dans le navigateur de l'agent, montré en direct dans une fenêtre de l'app (la saisie va droit au vrai site ; rien n'est enregistré ni gardé)")
 	},
 	{
@@ -492,7 +492,7 @@ var PROVIDERS = [
 	{
 		id: "postgres-own",
 		kind: "database",
-		label: t("A Postgres of its own", "Un Postgres à lui"),
+		label: t("A dedicated Postgres", "Un Postgres dédié"),
 		features: ["vector"],
 		local: true,
 		word: "own",
@@ -506,7 +506,7 @@ var PROVIDERS = [
 			kind: "service.restart",
 			args: { id: "postgres" }
 		}],
-		phrase: t("in a Postgres of its own", "dans un Postgres à lui")
+		phrase: t("in a dedicated Postgres", "dans un Postgres dédié")
 	},
 	{
 		id: "postgres-existing",
@@ -850,25 +850,27 @@ function bind(chart, setup = {}, machine) {
 function bindingValues(b) {
 	return Object.fromEntries(Object.values(b).filter((x) => x.provider && x.status !== "unmet" && x.status !== "skip").map((x) => [`need:${x.need}`, x.provider]));
 }
-/** The words of one binding on the consent step: "will think with the Claude subscription". */
+/**
+* The words of one binding on the consent step: "Thinking with the Claude subscription". No subject: a chart's title is
+* singular or plural ("The core agents"), so the words never take a verb that agrees with it.
+*/
 function bindingWords(b) {
 	const p = provider(b.provider);
 	if (!p) return b.reason ?? t("No provider fits.", "Aucun fournisseur ne convient.");
 	const ph = p.phrase;
 	if (b.kind === "browser") {
 		const sites = b.sites ?? [];
-		return sites.length ? t(`will use ${ph.en}, signed in to ${listOf(sites, "en", true)}`, `utilisera ${ph.fr}, connecté à ${listOf(sites, "fr", true)}`) : t(`will use ${ph.en}`, `utilisera ${ph.fr}`);
+		return sites.length ? t(`Browsing with ${ph.en}, signed in to ${listOf(sites, "en", true)}`, `Navigation avec ${ph.fr}, connecté à ${listOf(sites, "fr", true)}`) : t(`Browsing with ${ph.en}`, `Navigation avec ${ph.fr}`);
 	}
-	if (b.kind === "embeddings") return t(`will index its memory ${ph.en}`, `indexera sa mémoire ${ph.fr}`);
-	if (b.kind === "database") return t(`will keep its data ${ph.en}`, `gardera ses données ${ph.fr}`);
-	return b.kind === "mind" ? t(`will think with ${ph.en}`, `pensera avec ${ph.fr}`) : t(`will send its messages ${ph.en}`, `enverra ses messages ${ph.fr}`);
+	if (b.kind === "embeddings") return t(`Memory indexed ${ph.en}`, `Mémoire indexée ${ph.fr}`);
+	if (b.kind === "database") return t(`Data kept ${ph.en}`, `Données gardées ${ph.fr}`);
+	return b.kind === "mind" ? t(`Thinking with ${ph.en}`, `Réflexion avec ${ph.fr}`) : t(`Messages sent ${ph.en}`, `Messages envoyés ${ph.fr}`);
 }
 /**
-* One line per need for the consent step: "This chart will think with the Claude subscription · change". `words`
-* false: no "· change" (an interface that draws a Change control on the need step itself, RFC 0003 "How it is shown").
+* One line per need for the consent step: "- Thinking with the Claude subscription · change". `words` false: no
+* "· change" (an interface that draws a Change control on the need step itself, RFC 0003 "How it is shown").
 */
-function bindingLines(title, b, words = true) {
-	const ti = title;
+function bindingLines(b, words = true) {
 	const out = {
 		en: [],
 		fr: []
@@ -882,8 +884,8 @@ function bindingLines(title, b, words = true) {
 		}
 		const w = bindingWords(x);
 		const more = words && x.candidates.length > 1;
-		out.en.push(`- ${ti.en} ${w.en}${more ? " · change" : ""}`);
-		out.fr.push(`- ${ti.fr} ${w.fr}${more ? " · changer" : ""}`);
+		out.en.push(`- ${w.en}${more ? " · change" : ""}`);
+		out.fr.push(`- ${w.fr}${more ? " · changer" : ""}`);
 		const consent = provider(x.provider)?.consent;
 		if (consent) {
 			out.en.push(`  ${consent.en}`);

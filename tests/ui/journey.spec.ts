@@ -31,7 +31,7 @@ test("the journey: the chart's consent, a step played under it, the need's answe
   await expect(j).not.toContainText("Daemon");
   await expect(row(page, "value-name")).toContainText("Name your assistant");
   // The consent: what the chart asks for, then an explicit yes, kept in the release.
-  await expect(play(page).locator('[data-part="consent-text"]')).toContainText("Alta OS asks for");
+  await expect(play(page).locator('[data-part="consent-text"]')).toContainText("Asked by Alta OS");
   await play(page).locator('[data-part="step"][data-state="current"] [data-part="action"]').click();
   await expect(row(page, "consent", "core.wake")).toHaveAttribute("data-state", "done", { timeout: 10_000 });
   // The current step is played in the chain under the list: Install, the run, the proof from the server.

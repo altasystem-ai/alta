@@ -105,6 +105,19 @@ describe("the parts' conditions, written by the run engine", () => {
     expect(rel().conditions["part-schedule"]).toEqual({ state: "Ready", since: expect.any(String) });
   });
 
+  it("through the Setup route (a quest whose `from` renders the chart): a failed run, then an ok one, is Ready by its proof", async () => {
+    const setup = { uid: "core.wake", from: { chart: "night-desk" } };
+    const tag = C.partTag(setup, step("part-agent"));
+    C.partStarted(tag);
+    await C.partEnded(tag, { state: "failed" });
+    expect(rel().conditions["part-agent"]).toMatchObject({ state: "Failed", reason: "ApplyFailed" });
+    let read = 0;
+    C.partStarted(tag);
+    await C.partEnded(tag, { state: "ok" }, { check: async () => { read++; return { status: "pass" }; } });
+    expect(read).toBe(1);
+    expect(rel().conditions["part-agent"]).toEqual({ state: "Ready", since: expect.any(String) });
+  });
+
   it("the apply ends well but the proof fails: Failed / ProofFails; unverifiable: Unknown", async () => {
     const tag = C.partTag(QUEST, step("part-agent"));
     await C.partEnded(tag, { state: "ok" }, { check: fail });
