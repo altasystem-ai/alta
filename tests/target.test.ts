@@ -142,6 +142,9 @@ describe("where the guard job finds the server: server_dir", () => {
     expect(readFileSync(toml(gone), "utf8")).toBe(`owner = "me"\nserver_dir = "${root}"\n`);
     const kept = homeWith(`server_dir = "${other}"\n`);
     expect(ensureServerDir({ home: kept, demo: false, root })).toEqual({ dir: other, wrote: false, problem: null });
+    expect(ensureServerDir({ home: kept, demo: false, root, packaged: true })).toEqual({ dir: root, wrote: true, problem: null });
+    expect(readFileSync(toml(kept), "utf8")).toBe(`server_dir = "${root}"\n`);
+    expect(ensureServerDir({ home: kept, demo: false, root, packaged: true }).wrote).toBe(false);
     expect(withTop('a = 1\nserver_dir = "x"\n[t]\nserver_dir = "y"\n', "server_dir", "z")).toBe('a = 1\nserver_dir = "z"\n[t]\nserver_dir = "y"\n');
   });
 

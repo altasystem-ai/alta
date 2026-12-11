@@ -14,7 +14,7 @@ import { chmodSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, wri
 import { randomInt } from "node:crypto";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { DEMO } from "./args.mjs";
+import { DEMO, PACKAGED } from "./args.mjs";
 import { HOME } from "./paths.mjs";
 import { SANDBOX, assertSandbox } from "./sandbox.mjs";
 
@@ -165,12 +165,14 @@ const holdsGame = (folder, home) => {
  * owner's own choice). Not when this server's own folder holds no server/server.mjs, nor a folder a TOML string cannot
  * hold. The same guards as ensureTarget (demo, sandbox, tests). Returns `{ dir, wrote, problem }`.
  */
-export function ensureServerDir({ home = HOME, demo = DEMO, root = GAME_ROOT } = {}) {
+/** `packaged`: the server of the Mac app, which always takes server_dir for itself (an older app's server, still on
+ *  disk, would otherwise keep running the guard job); a checkout's server keeps one that holds a server. */
+export function ensureServerDir({ home = HOME, demo = DEMO, root = GAME_ROOT, packaged = PACKAGED } = {}) {
   const p = systemTomlPath(home);
   let text = null;
   if (existsSync(p)) { try { text = readFileSync(p, "utf8"); } catch { return { dir: null, wrote: false, problem: "system.toml cannot be read" }; } }
   const now = text === null ? undefined : parseTopString(text, "server_dir");
-  if (typeof now === "string" && holdsGame(now, home)) return { dir: now, wrote: false, problem: null };
+  if (typeof now === "string" && holdsGame(now, home) && (now === root || !packaged)) return { dir: now, wrote: false, problem: null };
   if (demo) return { dir: now ?? null, wrote: false, problem: null };
   if (SANDBOX) { try { assertSandbox({ home }); } catch { return { dir: now ?? null, wrote: false, problem: null }; } }
   else if (process.env.VITEST) return { dir: now ?? null, wrote: false, problem: null };
