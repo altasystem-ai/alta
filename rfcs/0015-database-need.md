@@ -47,7 +47,7 @@ the part that applies the need.
 
 | Provider | Kind | Local | Features | Service | Sign-ins | Proof | Repairs |
 |---|---|---|---|---|---|---|---|
-| `postgres-own` | database | yes; about 1 GB of disk | vector | none | none | `database { provider: postgres-own }` | none in this version (open question 6) |
+| `postgres-own` | database | yes; about 1 GB of disk | vector | none | none | `database { provider: postgres-own }` | none in this version (open question 5) |
 | `postgres-existing` | database | yes; only on a machine where a Postgres answers on the loopback (`has: ["postgres"]`) | vector when that Postgres has the extension | none | `signin.cli` postgres, flow `secret` | `database { provider: postgres-existing }` | `signin.again` |
 
 - **`postgres-own`**: a Postgres that is Alta's own. Its own data folder (`~/.local/share/alta/postgres`), its own
@@ -58,10 +58,8 @@ the part that applies the need.
   reconfigured: no `pg_hba.conf`, no setting, no restart. The part creates the chart's database in it and nothing
   else. The engine's word: `existing`.
 
-A machine installed before this RFC (Homebrew `postgresql@N` on `5432` with the database `gbrain`) is bound to
-`postgres-own` with no question and keeps its service and its port: that Postgres is Alta's own (it holds the
-database `gbrain` and the release record of `alta-os`), so it is the owner's default of the kind (rule 4 of `bind`)
-and is not counted as the fact `postgres`. The address file below is written from what runs.
+There is no path for a machine installed before this RFC: a Homebrew Postgres on `5432` that holds a database
+`gbrain` is a Postgres found on the machine like any other, and the owner is asked.
 
 ### The choice
 
@@ -111,7 +109,7 @@ password = "keychain"     # or "none"
 ```
 
 The memory part, the flows module, the backup, the fresh start and the checks read it instead of a constant.
-Absent: `127.0.0.1:5432`, the owner's user, no password (a machine installed before this RFC).
+Absent: no database is set up yet, and a program that needs one says so.
 
 ### The check
 
@@ -130,10 +128,9 @@ these failed, never the password. Sentence: "The database answers." / « La base
   never picks one by itself.
 - `flows-inngest` declares `"needs": { "database": {} }` and is applied with `"database": "need:database"`: its
   runs are in the database `inngest` of the owner's Postgres, and a database that does not answer is a FAIL that
-  says so. The connection error is never hidden. The module no longer picks SQLite by itself: `postgres-own` can
-  always be installed, so a machine with no database gets one. SQLite stays in two cases only, both said in the
-  plan card: a machine whose flows engine already keeps its runs in a SQLite file (kept: its runs in progress live
-  there; moving them is open question 5), and `--store sqlite`, asked on purpose (the module's own tests).
+  says so. The connection error is never hidden. The SQLite store goes: `postgres-own` can always be installed,
+  so a machine with no database gets one. `--store sqlite` stays only if the module's own tests cannot run on the
+  fake Postgres, and is then refused outside `ALTA_SANDBOX=1`.
 
 ## Rules
 
@@ -147,9 +144,8 @@ these failed, never the password. Sentence: "The database answers." / « La base
 ## Compatibility
 
 Additive: a chart without the need stays valid. An older reader refuses the kind `database`: a chart that uses it
-sets `requires.alta` to the version that ships it. `alta-os` gains the need in a minor version; on an installed
-machine its consent step shows one new line ("will keep its data in a Postgres of its own"), bound with no
-question.
+sets `requires.alta` to the version that ships it. `alta-os` gains the need in a minor version. Nothing is kept for a machine installed before: no
+fallback, no migration.
 
 ## Security and privacy
 
@@ -208,9 +204,7 @@ The sign-in step, only when that Postgres asks for a password: "Password of the 
 3. Moving an installed machine from one provider to the other (dump and restore) is not in this RFC: changing the
    binding of an installed chart is refused with a sentence that says so.
 4. A database on another machine (the owner's server) is a third provider, later.
-5. Moving the runs of a machine whose flows engine is on SQLite into Postgres: Inngest has no tool for it; the
-   proposal is to wait for no run in progress, then start on Postgres with an empty history.
-6. A repair that restarts Alta's own Postgres (`service.restart`): the repair reads a service of the chart
+5. A repair that restarts Alta's own Postgres (`service.restart`): the repair reads a service of the chart
    (`services`), and the provider's service belongs to no chart. It needs a service a provider's row carries.
 
 ## Changes during comment
