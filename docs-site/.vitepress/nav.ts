@@ -48,6 +48,7 @@ const CHARTS: Item[] = [
     text: t("Agent Charts", "Agent Charts"), items: [
       { text: t("What a chart is", "Ce qu'est un chart"), link: "/charts/" },
       { text: t("Your first chart in 5 minutes", "Ton premier chart en 5 minutes"), link: "/charts/quickstart" },
+      { text: t("Deploy your first chart with Alta", "Déploie ton premier chart avec Alta"), link: "/charts/tour" },
     ],
   },
   {
