@@ -45,19 +45,17 @@ jobs:
         id: changesets
         uses: changesets/action@ae32849d5ba541f9ae29e40e22a623bc13562f51 # v2.1.2
         with:
-          version: node scripts/oss/version-packages.mjs
-          title: Version packages
-          commit: Version packages
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
+          version-script: node scripts/oss/version-packages.mjs
+          pr-title: Version packages
+          commit-message: Version packages
       - name: npm supports trusted publishing (11.5.1 or later)
-        if: ${{ steps.changesets.outputs.hasChangesets == 'false' }}
+        if: ${{ steps.changesets.outputs.has-changesets == 'false' }}
         run: |
           v=$(npm --version)
           node -e 'const [a,b,c]=process.argv[1].split(".").map(Number); process.exit(a>11||(a===11&&(b>5||(b===5&&c>=1)))?0:1)' "$v" \
             || { echo "::error::npm $v cannot publish through trusted publishing"; exit 1; }
       - name: Publish the packages whose version is not on npm yet
-        if: ${{ steps.changesets.outputs.hasChangesets == 'false' }}
+        if: ${{ steps.changesets.outputs.has-changesets == 'false' }}
         env:
           NPM_CONFIG_PROVENANCE: "true"
         run: |
