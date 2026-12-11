@@ -31,8 +31,8 @@ jobs:
       pull-requests: write # the "Version packages" pull request
       id-token: write # npm trusted publishing
     steps:
-      # The Changesets action pushes the "changeset-release/main" branch, and the tags are pushed, with this
-      # checkout's credentials.
+      # The Changesets action pushes the "changeset-release/main" branch, and the tags and GitHub releases of what
+      # it published, through the GitHub API with this job's token.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1 zizmor: ignore[artipacked]
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
@@ -41,26 +41,21 @@ jobs:
       - run: npm ci --ignore-scripts
       - name: The Changesets CLI is a dev dependency
         run: test -x node_modules/.bin/changeset || { echo "::error::@changesets/cli is not installed (root package.json)"; exit 1; }
-      - name: Open or update the "Version packages" pull request
+      - name: npm supports trusted publishing (11.5.1 or later)
+        run: |
+          v=$(npm --version)
+          node -e 'const [a,b,c]=process.argv[1].split(".").map(Number); process.exit(a>11||(a===11&&(b>5||(b===5&&c>=1)))?0:1)' "$v" \
+            || { echo "::error::npm $v cannot publish through trusted publishing"; exit 1; }
+      # Pending changesets: open or update the "Version packages" pull request. None: publish the packages whose
+      # version is not on npm yet, then push the tag and the GitHub release of each one that published, even when
+      # another failed (a re-run publishes only the rest).
+      - name: Version packages, or publish them
         id: changesets
         uses: changesets/action@ae32849d5ba541f9ae29e40e22a623bc13562f51 # v2.1.2
         with:
           version-script: node scripts/oss/version-packages.mjs
           pr-title: Version packages
           commit-message: Version packages
-      - name: npm supports trusted publishing (11.5.1 or later)
-        if: ${{ steps.changesets.outputs.has-changesets == 'false' }}
-        run: |
-          v=$(npm --version)
-          node -e 'const [a,b,c]=process.argv[1].split(".").map(Number); process.exit(a>11||(a===11&&(b>5||(b===5&&c>=1)))?0:1)' "$v" \
-            || { echo "::error::npm $v cannot publish through trusted publishing"; exit 1; }
-      - name: Publish the packages whose version is not on npm yet
-        if: ${{ steps.changesets.outputs.has-changesets == 'false' }}
+          publish-script: npx changeset publish
         env:
           NPM_CONFIG_PROVENANCE: "true"
-        # The tags of what did publish are pushed even when another package failed (a re-run publishes only the rest).
-        run: |
-          status=0
-          npx changeset publish || status=$?
-          git push origin --tags
-          exit "$status"
