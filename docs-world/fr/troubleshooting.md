@@ -24,7 +24,7 @@ no content file found (a content file is a .json with a `schema` field, or a fol
 
 ### `alta world dev` ne démarre pas {#dev-does-not-start}
 
-`alta world dev` vérifie d'abord ton contenu et s'arrête sur un problème : il affiche `the content does not pass alta lint:` puis le même rapport que `alta lint`. Répare ce qu'il dit, puis relance `alta world dev`. S'il dit qu'il `runs from the Alta OS repository`, ton `alta` n'a pas été installé depuis le dépôt : vois [Installer la CLI](https://docs.altasystem.ai/fr/start/install).
+`alta world dev` vérifie d'abord ton contenu et s'arrête sur un problème : il affiche `the content does not pass alta lint:` puis le même rapport que `alta lint`. Répare ce qu'il dit, puis relance `alta world dev`. S'il dit qu'il `runs from the Alta OS repository`, ton `alta` vient de npm : cette commande demande celui installé depuis le dépôt, vois [Installer la CLI, Depuis le dépôt](https://docs.altasystem.ai/fr/start/install#depuis-le-depot).
 
 ### Ma quête n'apparaît pas dans le jeu {#quest-not-shown}
 

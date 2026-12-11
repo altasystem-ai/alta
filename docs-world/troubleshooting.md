@@ -24,7 +24,7 @@ Write the schema as `alta world new` does, for example `"schema": "alta.quests/0
 
 ### `alta world dev` does not start {#dev-does-not-start}
 
-`alta world dev` checks your content first and stops on a problem: it prints `the content does not pass alta lint:` and the same report as `alta lint`. Fix what it says, then run `alta world dev` again. If it says it `runs from the Alta OS repository`, your `alta` was not installed from the repository: see [Install the CLI](https://docs.altasystem.ai/start/install).
+`alta world dev` checks your content first and stops on a problem: it prints `the content does not pass alta lint:` and the same report as `alta lint`. Fix what it says, then run `alta world dev` again. If it says it `runs from the Alta OS repository`, your `alta` comes from npm: this command needs the one installed from the repository, see [Install the CLI, From the repository](https://docs.altasystem.ai/start/install#from-the-repository).
 
 ### My quest does not appear in the game {#quest-not-shown}
 

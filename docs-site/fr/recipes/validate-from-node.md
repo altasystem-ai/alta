@@ -10,11 +10,10 @@ Ton propre outil écrit ou modifie des fichiers de contenu, et tu veux qu'il les
 
 ## Solution
 
-Le SDK n'est pas encore sur npm : construis-le dans ta copie du dépôt Alta OS, puis ajoute-le à ton projet.
+Ajoute le SDK à ton projet :
 
 ```sh [Terminal]
-npm run build --prefix ~/alta-os/packages/sdk
-npm install ~/alta-os/packages/sdk
+npm install @altasystem/sdk
 ```
 
 Enregistre ce script sous `validate-file.mjs` :

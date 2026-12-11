@@ -8,10 +8,16 @@ description: "What changed for authors in the standards, the SDK, the CLI, the M
 
 What changed for authors in the standards, the SDK, the CLI, the MCP and the docs, newest first. Each entry is **Added**, **Changed** or **Breaking**; a breaking entry says what to change in your files. The changes of an app built on the engine are in that app's docs.
 
-## 0.3.0 (not yet released)
+## 0.4.0 (next)
+
+On npm: `npm install --global @altasystem/cli` installs `alta`, and `npm install @altasystem/sdk` adds the SDK to a
+project ([Install the CLI](/start/install)). Each version is published from the
+repository's CI, with a provenance statement.
+
+## 0.3.0
 
 Charts for everyone: say what a chart needs of the network, publish it in a charts repository, sign it, check it,
-find it and roll it back. Nothing is published yet.
+find it and roll it back.
 
 ### Standards
 

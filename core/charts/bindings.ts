@@ -9,6 +9,7 @@ import { bindingValues, bindsRuntime, needRefOf, needsOf, provider, resolveCheck
 import type { Repair } from "./repairs";
 import { runtimeById } from "../runtimes/registry";
 import { bindRuntime } from "../runtimes/select";
+import { mcpAlive, mcpParts } from "./mcp";
 
 export interface ExpandOptions {
   /**
@@ -77,7 +78,8 @@ export function mainPart(c: Chart): ChartPart | undefined {
  */
 export function withMainPart(c: Chart): ChartPart[] {
   const main = mainPart(c);
-  const own = [...(c.parts ?? [])];
+  // The generated part of each MCP server (§10a) comes first: the agents get the tools it gives once it is there.
+  const own = [...(mcpParts(c) as ChartPart[]), ...(c.parts ?? [])];
   if (main) {
     const at = Math.max(-1, ...(main.requires ?? []).map(r => own.findIndex(p => p.id === r)));
     own.splice(at < 0 ? own.length : at + 1, 0, main);
@@ -160,6 +162,8 @@ export function expandChart(c: Chart, bindings: Record<string, Binding>, o: Expa
     proof: proofs(p.proof),
   }))];
   const alive: AliveProof[] = [];
+  // Each MCP server is proven alive by its own check: a failure offers its part's step again (§10a).
+  for (const a of mcpAlive(c)) if (!(c.proofs?.alive ?? []).some(x => x.id === a.id)) alive.push(a as AliveProof);
   // An alive proof whose `when` names a need is read only while that need is bound to a provider it lists (or to any
   // provider, without `is`): an `ollama` service proof is not read on a machine that thinks with Claude.
   const bound = bindingValues(bindings);

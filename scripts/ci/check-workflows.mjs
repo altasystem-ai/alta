@@ -11,7 +11,7 @@
 //       yarn/pnpm or repository script, and only one job may write
 //   R4  every "uses:" is pinned to a 40-hex commit with the tag in a comment
 //   R5  ci.yml runs on merge_group and cancels superseded pull-request runs
-//   R6  release.yml's publish job is unreachable (if: false), uses OIDC (id-token: write) and no npm token;
+//   R6  release.yml publishes only on a push to main, through OIDC (id-token: write), with provenance and no npm token;
 //       ai-review.yml is guarded by vars.AI_REVIEW_ENABLED
 //   R7  no ${{ github.event.* }} or ${{ github.head_ref }} inside a run script (pass them through env)
 //   R8  in a workflow a pull request can start, every actions/checkout sets persist-credentials: false
@@ -109,13 +109,13 @@ export function checkWorkflow({ file, text, doc }) {
 
   // R6
   if (file === "release.yml") {
-    const pub = doc.jobs?.publish;
-    if (!pub) err("R6", "release.yml has no publish job");
+    const rel = doc.jobs?.release;
+    if (!rel) err("R6", "release.yml has no release job");
     else {
-      if (pub.if !== false) err("R6", "the publish job must stay unreachable (if: false) until the owner opens the repository");
-      if (pub.permissions?.["id-token"] !== "write") err("R6", "the publish job must use OIDC (id-token: write)");
+      if (JSON.stringify(doc.on) !== JSON.stringify({ push: { branches: ["main"] } })) err("R6", "release.yml must run only on a push to main");
+      if (rel.permissions?.["id-token"] !== "write") err("R6", "the release job must publish through OIDC (id-token: write)");
       if (/NPM_TOKEN|NODE_AUTH_TOKEN/.test(text)) err("R6", "no npm token: trusted publishing only");
-      if (!/provenance/i.test(JSON.stringify(pub))) err("R6", "the publish job must publish with provenance");
+      if (!/provenance/i.test(JSON.stringify(rel))) err("R6", "the release job must publish with provenance");
     }
   }
   if (file === "ai-review.yml") {

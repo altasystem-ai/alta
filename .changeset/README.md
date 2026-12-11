@@ -22,9 +22,9 @@ Which packages: `@altasystem/sdk` (`packages/sdk`), `@altasystem/cli` (`tools/cl
 version and `CHANGELOG.md`: no changeset for them.
 
 The packages move in two pairs that always share one version: `@altasystem/sdk` with `@altasystem/cli`, and
-`@altasystem/ui-core` with `@altasystem/ui`. A changeset for one bumps both. When it bumps the SDK or the CLI, also
-bump the constant `SDK_VERSION` (`packages/sdk/src/index.ts`); when it bumps a UI package, also bump `VERSION`
-(`packages/ui-core/src/index.ts`).
+`@altasystem/ui-core` with `@altasystem/ui`. A changeset for one bumps both. The "Version packages" pull request also
+updates the constants `SDK_VERSION` (`packages/sdk/src/index.ts`) and `VERSION` (`packages/ui-core/src/index.ts`)
+(`scripts/oss/version-packages.mjs`).
 
 - **patch**: a fix, no change to what a user writes or calls.
 - **minor**: something new that existing users do not have to change for (a new field, a new command).

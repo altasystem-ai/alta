@@ -30,14 +30,15 @@ flows/weekly-digest/briefs/sum-up.md
 
 </Prereqs>
 
-## What a chart does with MCP today
+## What a chart does with MCP
 
-A chart **allows** MCP tools to its agents. It does not **provide** an MCP server.
+A chart **declares** its MCP servers, and **allows** their tools to its agents. A server installs like any other part.
 
-- An MCP tool is written `mcp.<server>.<tool>` in an agent's `permissions.tools.allow`, like any Alta tool: `mcp.linear.list_issues`. The runtime turns it into its own name (OpenClaw: `linear__list_issues`). A tool that is not listed is refused.
-- The server itself (its address, its command, its account) is registered **by the owner, in their runtime**, under the name the chart uses (`linear`). The chart cannot declare, install or configure it: the standard plans a `package` of type MCP, but the field does not exist yet.
+- A server is declared in the chart's `mcp` field: where it comes from (an npm or PyPI package at an exact version, an online address, or a server of Alta itself), its configuration, and the secrets the owner must type. See [MCP servers](/charts/guides/mcp-servers).
+- Each server becomes a part `mcp-<server>`: a plan card, the owner's agreement, a proof that the runtime knows it, a repair, an undo. A secret goes from the page to the runtime's secret store, never in a command line or a file of the chart.
+- An MCP tool is written `mcp.<server>.<tool>` in an agent's `permissions.tools.allow`, like any Alta tool: `mcp.linear.list_issues`. The runtime turns it into its own name (OpenClaw: `linear__list_issues`). A tool that is not listed is refused, and `alta lint` checks that the server is declared.
 - What the server sends off the machine is declared in `external.services`: the consent step shows it, and `alta lint` checks it against `locality`.
-- `mcp.alta.event_emit` is a tool of Alta itself: the machine's events server, which the owner registers once under the name `alta` (`flows-inngest event mcp`). It lets an agent say an event without `shell.run`.
+- `mcp.alta.event_emit` is a tool of Alta itself: the machine's events server. The `flows-inngest` module (0.3.0 and later) declares it under the name `alta`, so it installs with the module. It lets an agent say an event without `shell.run`.
 
 The limits are at the end of the page, in [What is missing today](#what-is-missing-today).
 
@@ -54,8 +55,19 @@ The command writes `chart.json`, a README and two sample agents. The rest of the
 ```json [chart.json]
 "requires": { "charts": [
   { "id": "alta-os", "version": ">=0.1.0 <1.0.0" },
-  { "id": "flows-inngest", "version": ">=0.2.0" }
+  { "id": "flows-inngest", "version": ">=0.3.0" }
 ] },
+"mcp": {
+  "linear": {
+    "title": { "en": "The tickets in Linear", "fr": "Les tickets dans Linear" },
+    "from": { "url": "https://mcp.linear.app/mcp" },
+    "headers": { "Authorization": "Bearer secret:key" },
+    "secrets": { "key": {
+      "label": { "en": "A Linear API key", "fr": "Une clé d'API Linear" },
+      "hint": { "en": "Linear, Settings, Security & access, Personal API keys.", "fr": "Linear, Settings, Security & access, Personal API keys." }
+    } }
+  }
+},
 "capabilities": ["ask", "install"],
 "locality": "cloud",
 "needs": {
@@ -71,7 +83,8 @@ The command writes `chart.json`, a README and two sample agents. The rest of the
 ```
 
 - **`needs`**: a mind to think with, a channel that can write first. You name neither Claude nor Telegram: the owner's choice is reused, and the sign-ins come with it. See [Needs](/charts/concepts/needs).
-- **`requires`**: `flows-inngest` is the engine that listens to events and times. Without it, a flow starts only by hand.
+- **`requires`**: `flows-inngest` is the engine that listens to events and times. Without it, a flow starts only by hand. From 0.3.0, it also brings the `alta` MCP server.
+- **`mcp`**: Linear's MCP server, online. Its key is a secret: the header says where it goes (`Bearer secret:key`), the install step asks for it.
 - **`external`**: Linear, what leaves the machine (messages, identifiers), and that a paid account is needed. The chart does not work without it, so `locality` is `cloud`.
 - **`capabilities`**: what the machine's server must be allowed to do. `alta lint` asks for the exact list your parts and repairs need.
 
@@ -339,7 +352,7 @@ alta template support-desk --consent
 `--consent` prints the consent step, the one an app shows first. The risk level is computed from what the chart asks for, never declared:
 
 ```text [The consent step]
-Support desk asks for: 2 agents: Triage, Writer; 3 sign-ins. Each change shows its own card before it runs.
+Support desk asks for: 2 agents: Triage, Writer; 3 sign-ins; 1 MCP server. Each change shows its own card before it runs.
 
 - Support desk will think with the Claude subscription · change
 - Support desk will send its messages on Telegram
@@ -350,7 +363,11 @@ Risk: high. It can change this machine or act on its own. The reasons are below.
 - It needs a sign-in (Claude, Telegram).
 - An agent writes on a messaging channel (Telegram).
 - An agent may reach the network where it chooses (channel.send).
+- Its agents send tool calls to online MCP servers (linear: mcp.linear.app).
 - It talks to online services while it runs (linear, Claude, Telegram).
+
+Tools it connects to the agents:
+- MCP server linear: connects to https://mcp.linear.app/mcp. Asks for: A Linear API key (kept in the runtime's secret store).
 
 Needs online services to work.
 - Linear: Reads the new tickets through its MCP server. A paid account is needed. What leaves this machine: messages, who the owner is (an account, an address).
@@ -394,21 +411,19 @@ The tree digest is what a published chart pins in `source.sha256`, with a full c
 
 On the machine that runs Alta OS:
 
-**a. Register the two MCP servers in the runtime.** This is the owner's step, by hand, once: the `alta` server is the command `flows-inngest event mcp`, the `linear` server is Linear's, with its account. With OpenClaw, it is its own command to add an MCP server; follow its documentation. The names must be the ones the chart uses: `alta` and `linear`.
-
-**b. Read the plan, then run it.**
+**a. Read the plan, then run it.**
 
 ```sh [Terminal]
 alta install support-desk            # prints the plan, changes nothing
 alta install support-desk --yes      # runs each part, in order
 ```
 
-The sign-ins come first (Claude, Telegram), then the agents, the automation and the two flows. The card of each `flow.add` part lists every file of the flow with its digest, and says what starts it (the event, the schedule). Agreeing approves those files: the script and the triggers then run without a second question.
+The `alta` MCP server comes with the `flows-inngest` module. Then the sign-ins (Claude, Telegram), the `linear` MCP server, whose step asks for the Linear API key in a password field, the agents, the automation and the two flows. The card of each `flow.add` part lists every file of the flow with its digest, and says what starts it (the event, the schedule). Agreeing approves those files: the script and the triggers then run without a second question.
 
-**c. Look at the state.**
+**b. Look at the state.**
 
 ```sh [Terminal]
-alta status support-desk     # each part: as installed? working?
+alta status support-desk     # each part, MCP servers included: as installed? working?
 flows-inngest status         # the engine, and the flows it serves
 ```
 
@@ -439,9 +454,9 @@ To remove the chart: `alta uninstall support-desk` undoes each part in reverse o
 
 ## What is missing today
 
-- **A chart does not declare an MCP server.** It allows `mcp.<server>.<tool>`, but nothing tells the runtime which server to start or with which account: the owner registers it by hand, and nothing checks that the name (`linear`) matches. The standard plans a `package` of type MCP and a runtime capability `mcp`; neither is written yet, and `alta template` does not ask the runtime for `mcp`.
-- **No plan card to register a server.** Step 12a is not a part: the owner does it outside the install, with no agreement and no proof.
-- **`alta lint` does not know the tools of an MCP server.** Any well-formed `mcp.<server>.<tool>` passes: a mistyped tool name (`mcp.linear.list_issue`) is only found when the agent runs.
+- **An MCP server that signs in with OAuth** is not covered: the chart gives a key (a header or a variable). A server whose only sign-in is in a browser is still registered by hand.
+- **Only OpenClaw installs MCP servers.** Hermes Agent does not offer the `mcp` capability yet.
+- **`alta lint` knows the tools of an MCP server only when the chart lists them.** With `tools` in the server's entry, a mistyped name (`mcp.linear.list_issue`) is an error; without it, any well-formed `mcp.<server>.<tool>` passes and the mistake is found when the agent runs.
 - **A flow starts by itself only with Inngest.** The local engine runs the same steps, but only when a person starts the run.
 - **`alta template` prints "no undo" for `flow.add`**, while the standard says the undo removes the flow. To check before relying on it.
 

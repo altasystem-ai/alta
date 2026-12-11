@@ -8,7 +8,7 @@ description: "What changed in Alta World's formats, commands and docs."
 
 What changed in Alta World's formats, commands and docs, newest first. Each entry is **Added**, **Changed** or **Breaking**; a breaking entry says what to change in your files. The changes of the protocol and the engine are on the [changelog of the Alta docs](https://docs.altasystem.ai/changelog).
 
-## 0.3.0 (not yet released)
+## 0.3.0
 
 - **Added** `alta.onboarding/0.3`: `only` on a quest beat shows some steps of its quest, and a step's `title` and
   `hint` give the guide's own words for it (rules `onboarding.v3-field`, `beat.only`, `beat.step-title`; RFC 0002).

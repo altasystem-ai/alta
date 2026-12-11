@@ -3,6 +3,7 @@
 
 import { mindOfModel, needsOf, provider } from "../charts/needs";
 import { LOCAL_PROVIDERS, providerOf } from "../charts/external";
+import { mcpOf } from "../charts/mcp";
 import { multiTools, translateTools, unitsOf } from "./tools";
 import type { CapLevel, RuntimeCapability, RuntimeManifest, Text2 } from "./runtime";
 import { RUNTIME_CAPABILITIES } from "./runtime";
@@ -102,7 +103,8 @@ export function requiredCapabilities(chart: unknown, bindings: Record<string, st
   for (const [id, s] of Object.entries(isObj(c.signins) ? c.signins : {})) {
     if (isObj(s) && CHANNEL_SIGNINS.includes(String(s.use))) need("channel", `signins.${id}`, s.optional === true);
   }
-  // mcp: an MCP server (a package of kind MCP) has no field yet.
+  // An MCP server the chart declares (alta-chart §10a): the runtime connects it to the agents.
+  for (const [id, sv] of Object.entries(mcpOf(c as { mcp?: unknown }))) if (sv && typeof sv === "object") need("mcp", `mcp.${id}`, false);
 
   return RUNTIME_CAPABILITIES.filter(cap => out.has(cap)).map(cap => ({ cap, sources: out.get(cap)! }));
 }

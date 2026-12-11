@@ -295,6 +295,18 @@ export const EXECUTORS: readonly ExecutorInfo[] = [
   // card lists them with their sha256, and the events and times the flow starts on). Its undo removes the flow; its
   // runs stay. `chart` is filled by the install plan of the chart.
   { id: "flow.add", cap: "install", os: MAC_LINUX, hosted: true, writes: true, undo: "auto", args: { chart: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,40}$", required: false }, flow: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,40}$" } } },
+  // An MCP server a chart declares (alta-chart-0.1 §10a, `mcp`): mcp.add registers it in the bound runtime under its
+  // name, from the installed chart and its release (server/runtimes/mcp-input.mjs); the secrets the server asks are
+  // typed in the page (secret1 … secret4, in the order of its `secrets`) and go to the runtime's own secret store, never
+  // its config. The undo puts back what was there before and takes the secrets it wrote away. `chart` is filled by the
+  // install plan.
+  { id: "mcp.add", cap: "install", os: MAC_LINUX, hosted: true, writes: true, undo: "auto", secret: { via: ["page"] },
+    args: { chart: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,40}$", required: false }, server: { kind: "text", pattern: "^[a-z][a-z0-9-]{0,27}$" },
+      secret1: { kind: "secret", required: false }, secret2: { kind: "secret", required: false }, secret3: { kind: "secret", required: false }, secret4: { kind: "secret", required: false } } },
+  // The inverse of mcp.add in a chart's removal: the server leaves the runtime with the secrets it wrote (only a server
+  // the chart registered itself).
+  { id: "mcp.remove", cap: "install", os: MAC_LINUX, hosted: true, writes: true, undo: "none",
+    args: { chart: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,40}$", required: false }, server: { kind: "text", pattern: "^[a-z][a-z0-9-]{0,27}$" } } },
   // The repairs a grant may run (core/charts/repairs.ts): each restarts or renews what is already there, never widens.
   // service.restart: `launchctl kickstart -k gui/<uid>/<label>` or `systemctl --user restart <unit>`, the label read
   // from the services registry (only the owner chart's service). model.pull: `ollama pull <model>`, as a job.

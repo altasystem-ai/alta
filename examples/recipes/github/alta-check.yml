@@ -11,10 +11,7 @@ jobs:
         with:
           node-version: 22
       - name: Install alta
-        run: |
-          git clone --depth 1 https://github.com/altasystem-ai/alta.git "$RUNNER_TEMP/alta-os"
-          npm install --prefix "$RUNNER_TEMP/alta-os"
-          npm install --global "$RUNNER_TEMP/alta-os/tools/cli"
+        run: npm install --global @altasystem/cli
       - name: Check the content
         run: alta lint .
       - name: Keep the report as JSON
