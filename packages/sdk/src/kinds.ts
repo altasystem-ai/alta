@@ -12,6 +12,7 @@ import { checkRepos } from "../../../core/charts/repos";
 import { checkSystem } from "../../../core/system/document";
 import { checkChart, chartWarnings, type Chart, type ChartFile } from "../../../core/charts/chart";
 import { checkFlow, flowWarnings, type Flow } from "../../../core/flows/flow";
+import { checkApp } from "../../../core/apps/app";
 import { explain, type Problem } from "./explain";
 import type { Space } from "./rules";
 
@@ -30,6 +31,7 @@ export const KINDS: KindInfo[] = [
   { kind: "repos", schemas: ["alta.repos/0.1"], title: "the repositories a machine reads charts from (repos.json)", guide: "docs/standards/alta-index-0.1.md", space: "protocol" },
   { kind: "system", schemas: ["alta.system/1"], key: "format", title: "the state of a machine (system.json)", guide: "docs/standards/alta-system-1.md", space: "protocol" },
   { kind: "flow", schemas: ["alta.flow/0.1"], title: "flow of work (flow.json of a flow folder)", guide: "docs/standards/alta-flow-0.1.md", space: "protocol" },
+  { kind: "app", schemas: ["alta.app/0.1"], title: "app for Alta OS (alta-app.json of an app folder)", guide: "docs/standards/alta-app-0.1.md", space: "protocol" },
 ];
 export const kindInfo = (k: Kind) => KINDS.find(x => x.kind === k)!;
 
@@ -54,6 +56,9 @@ export interface Env {
   flowFiles?: readonly string[];
   /** A flow: the agents of its chart. Absent: the agents of its steps are not checked. */
   flowAgents?: readonly string[];
+  /** An app for Alta OS: the files of its folder (paths relative to it) and their sizes. Absent: its view and icon are
+   *  not looked for. */
+  appFiles?: Readonly<Record<string, number>>;
   /** A shareable chart: the owner's private keyword list (read by the command line from their local file). */
   privacyKeywords?: readonly RegExp[];
 }
@@ -93,6 +98,15 @@ const CHECKERS: Record<string, Checker> = {
     const fenv = { files: env.flowFiles, agents: env.flowAgents };
     const problems = checkFlow(doc, fenv);
     return { problems, warnings: problems.length ? [] : flowWarnings(doc as Flow, fenv) };
+  },
+  // An app's page is a build output: `alta lint` on a checkout warns when it is not built yet; the server and the Mac
+  // app's build refuse an app without it (they call checkApp themselves).
+  app: (doc, env) => {
+    const all = checkApp(doc, { files: env.appFiles });
+    const unbuilt = (x: string) => /^view: .* is not in the folder \(app\.view\)$/.test(x);
+    const warnings = all.filter(unbuilt).map(x => x.replace("is not in the folder", "is not built yet"));
+    if (!env.appFiles) warnings.push("no folder given: the app's page and icon are not looked for (app.view)");
+    return { problems: all.filter(x => !unbuilt(x)), warnings };
   },
 };
 

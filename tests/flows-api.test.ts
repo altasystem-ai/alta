@@ -46,7 +46,8 @@ describe("/api/flows: reading", () => {
     // INNGEST_BASE_URL=http://127.0.0.1:9 for this server: its origin, beside the page's own.
     const csp = (await fetch(srv.base + "/api/flows", { headers: T })).headers.get("content-security-policy") ?? "";
     expect(csp).toMatch(/frame-src 'self' http:\/\/127\.0\.0\.1:9;/);
-    expect(csp).toContain("frame-ancestors 'none'");
+    // Framed only by a page of the same origin: Alta OS's page shows an app's page in a frame (rfcs/0017).
+    expect(csp).toContain("frame-ancestors 'self'");
     const { cspOf, frameOrigins } = await import("../server/http.mjs");
     expect(frameOrigins(["http://127.0.0.1:8288/", "https://inngest.example.com/x?y", "javascript:alert(1)", "not a url", "file:///etc"])).toEqual(["http://127.0.0.1:8288", "https://inngest.example.com"]);
     expect(cspOf([])).toContain("frame-src 'self';");

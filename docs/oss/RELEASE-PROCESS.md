@@ -57,7 +57,7 @@ the worlds on `*.altaworlds.com`. DNS is the owner's.
 - **Mac app** (`electron-builder.yml`, `publish`: GitHub Releases of `altasystem-ai/alta`, as a draft): a local
   `npm run dist` never publishes (`--publish never`). To publish a release, on the owner's Mac with the Developer ID
   identity: `npm run dist` (signed and notarized), then
-  `gh release create v<version> "dist-app/Alta-World-<version>-arm64.dmg" --repo altasystem-ai/alta --draft`,
+  `gh release create v<version> "dist-app/Alta-OS-<version>-arm64.dmg" --repo altasystem-ai/alta --draft`,
   check the draft, publish it. (The `publish` block lets electron-builder do the upload itself with `--publish always`
   and a `GH_TOKEN`, but only through `scripts/dist-mac.mjs`, which adds the signing: never from the bare config.)
   There is no in-app updater yet: an update is a new DMG from the Releases page (an updater needs the `zip` target

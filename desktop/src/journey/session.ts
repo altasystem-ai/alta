@@ -1,0 +1,79 @@
+// The session of the page: the client of Alta OS's server (or the demo's), and the guide the page follows.
+//
+// The server gives the page its token once, in the address (`?t=…`, as the game's page gets it); it is kept for this
+// tab only and taken out of the address bar. Without a token (vite dev, the built page opened alone) the page plays
+// the demo: nothing talks to a server. Everything else (reading the journey, proving a step, keeping answers) is the
+// library's: <alta-journey> over `journeyClient`.
+import { createAltaClient, type AltaClient } from "@altasystem/ui-core";
+import file from "../../setup/journey.json";
+
+/** The guide of the Setup screen (alta.onboarding/0.3). */
+export const JOURNEY: unknown = file;
+
+/**
+ * The guide of one chart's install (System's "See the plan"): one beat over its generated install quest, which the
+ * server serves for any chart of its catalog, its consent first (alta-onboarding-0.3, "A chart's install").
+ */
+export const chartGuide = (chart: string): unknown => ({
+  schema: "alta.onboarding/0.3", beats: [{ id: chart, kind: "quest", quest: `core.${chart}.install` }],
+});
+type ServedQuest = { uid?: string; from?: { chart?: string }; steps?: { id?: string }[] };
+/**
+ * The guide of one step of a chart (a todo of System: do it again): one beat over the quest the server serves it in
+ * (the chart's own install quest, or a quest whose `from` renders the chart, such as core.hear for local-transcription),
+ * playing that step only. Undefined when no served quest has it.
+ */
+export function stepGuide(game: unknown, chart: string, step: string): unknown {
+  const quests = ((game as { game?: { branches?: { quests?: ServedQuest[] }[] } })?.game?.branches ?? []).flatMap(b => b.quests ?? []);
+  const q = quests.find(x => (x.uid === `core.${chart}.install` || x.from?.chart === chart) && (x.steps ?? []).some(s => s.id === step));
+  return q ? { schema: "alta.onboarding/0.3", beats: [{ id: chart, kind: "quest", quest: q.uid, only: [step] }] } : undefined;
+}
+/**
+ * The charts a chart's install asks for first and that have no release yet (its `requires-<id>` steps, alta-chart §15),
+ * as the served game shows them (`charts`: the releases), in the order they must be installed.
+ */
+export function missingRequires(game: unknown, chart: string): string[] {
+  const g = game as { charts?: Record<string, string>; game?: { branches?: { quests?: (ServedQuest & { steps?: { id?: string; check?: { type?: string; id?: string } }[] })[] }[] } };
+  const quests = (g?.game?.branches ?? []).flatMap(b => b.quests ?? []);
+  const out: string[] = [];
+  const visit = (id: string, depth: number) => {
+    const q = quests.find(x => x.uid === `core.${id}.install`);
+    for (const st of q?.steps ?? []) {
+      const req = st.check?.type === "chart" && /^requires-/.test(String(st.id)) ? st.check.id : undefined;
+      if (!req || g.charts?.[req] || out.includes(req) || depth > 4) continue;
+      visit(req, depth + 1);
+      out.push(req);
+    }
+  };
+  visit(chart, 0);
+  return out;
+}
+
+/** A chart's install with the charts it requires first: one beat per chart, the required ones before it. */
+export const installGuide = (chart: string, first: readonly string[] = []): unknown => ({
+  schema: "alta.onboarding/0.3", beats: [...first, chart].map(id => ({ id, kind: "quest", quest: `core.${id}.install` })),
+});
+
+const KEY = "alta-os.token";
+
+/** The server's token: taken from the address (`?t=…`, then removed, the `#…` kept) or this tab's. */
+export function takeToken(): string {
+  const q = new URLSearchParams(location.search);
+  const t = q.get("t");
+  if (t) {
+    sessionStorage.setItem(KEY, t);
+    q.delete("t");
+    // The module asked (`#system`) stays in the address.
+    history.replaceState(null, "", location.pathname + (q.size ? `?${q}` : "") + location.hash);
+  }
+  return sessionStorage.getItem(KEY) ?? "";
+}
+
+export interface Session { demo: boolean; client: AltaClient; /** The server's token (none in the demo). */ token?: string }
+
+export async function openSession(): Promise<Session> {
+  const token = takeToken();
+  if (token && !new URLSearchParams(location.search).has("demo")) return { demo: false, client: createAltaClient({ token }), token };
+  const { demoClient } = await import("../demo/demo");
+  return { demo: true, client: demoClient({ slow: new URLSearchParams(location.search).has("slow") }) };
+}

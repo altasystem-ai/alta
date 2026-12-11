@@ -17,6 +17,7 @@ new schema version, agreed by every part of the code that uses it.
 | [alta-system-1](alta-system-1.md) | `alta.system/1`: the state of a machine, per installed chart and per object, on two axes (sync and health), and what is left to do | `core/system/document.ts` |
 | [alta-flow-0.1](alta-flow-0.1.md) | `alta.flow/0.1`: a flow of work (steps done by agents, scripts and people, loops back, retries); `alta.run/0.1`: its runs and the rules every engine follows | `core/flows/flow.ts`, `core/flows/run.ts`, `server/flows/`, `runners/inngest/` |
 | [alta-event-0.1](alta-event-0.1.md) | `alta.event/0.1`: the events of a machine (an agent answered or refused, a person is asked, a run ended, a recording came in), their journal, the send to Inngest; a flow may start on one | `core/events/events.ts`, `core/events/run-events.ts`, `server/events/` |
+| [alta-app-0.1](alta-app-0.1.md) | `alta.app/0.1`: an app for Alta OS, its folder, its manifest, how the server lists and serves it, the frame and its messages | `core/apps/app.ts`, `server/lib/apps.mjs`, `server/routes/apps.mjs`, `desktop/src/apps/` |
 | [platform](platform.md) | `Support`, `Host`, `PerOS` | `core/platform/platform.ts` |
 | [resources](resources.md) | `Resources`: what a step, a choice or an executor needs of the machine | `core/platform/resources.ts`, `server/lib/mode.mjs` |
 | [runs-routes-checks](runs-routes-checks.md) | executors, run engine, routes, checks | `core/runs/executors.ts`, `server/runs/`, `server/routes/index.mjs`, `server/checks/index.mjs` |

@@ -34,13 +34,21 @@ server for the plan and prints it; with `--yes` each part runs in order, as plan
 then shows each release, in sync or not, working or not. The [chart quickstart](docs-site/charts/quickstart.md)
 walks through every step with its real output.
 
+## The Alta OS app
+
+One desktop app for the Mac (`desktop/`, `npm run app -- --demo` from a checkout, `npm run dist` for the DMG). It
+starts the local server and shows its page: **Setup** (the install of Alta OS, step by step, each step after the
+owner agrees), **System** (what runs on the machine, as installed or not, working or not) and **Flows** (the flows of
+the machine and their runs). Each app for Alta OS built into it adds its own pages to the left bar, in a frame of the
+same origin ([`alta.app/0.1`](docs/standards/alta-app-0.1.md)).
+
 ## The layers
 
 | Layer | What it holds | Where |
 |---|---|---|
 | **The protocol** (Agent Charts) | the chart, steps and checks, choices, proofs, executors, needs, the repository index, attestation, the runtime interface | `core/charts`, `core/steps`, `core/runs`, `core/platform`, `core/runtimes`, `docs/standards/` |
 | **The engine** (Alta OS) | install, prove, repair, the machine's state document (`alta.system/1`), the CLI, the server | `engine/`, `server/`, `tools/cli`, `core/system`, `core/install` |
-| **Apps built on the engine** | their own formats, routes and commands, registered in code; the engine never names them | their own folders |
+| **Apps for Alta OS** | a manifest and a page shown in the Alta OS app ([`alta.app/0.1`](docs/standards/alta-app-0.1.md)); their own formats, routes and commands, registered in code; the engine never names them | `apps/`, and their own folders |
 
 A file knows only its own layer and the ones below it: [`tests/layers.test.ts`](tests/layers.test.ts) lists the
 folders of each layer and fails on an import that goes up. The protocol knows no app; an app registers what is its own.
@@ -73,7 +81,8 @@ runtimes/         the runtime adapters (OpenClaw, Hermes) and the conformance ch
 modules/          Alta's own module charts (voice, Google, reMarkable, ...)
 agents/           the core agents and their chart
 examples/         valid examples of every format; examples/_wanted: forms the formats cannot say yet
-shell/            the desktop app (Electron)
+desktop/          the Alta OS desktop app (Electron shell, and its page: Setup, System, Flows, the apps in their frames)
+apps/             the apps for Alta OS built into it: each an alta-app.json and its page
 docs-site/        the documentation (VitePress): the protocol and the engine; each app's space sits next to it
 tests/            vitest, Playwright (tests/e2e) and the fake programs the tests run against (tests/fakes)
 rfcs/             proposals to change a format

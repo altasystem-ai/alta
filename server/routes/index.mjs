@@ -36,6 +36,7 @@ export const TABLE = [
   { file: "system.mjs", paths: ["/api/system"], lot: "C" },            // this machine's alta.system/1 document; read only
   { file: "flows.mjs", paths: ["/api/flows"], lot: "C" },              // flows and their runs; actions need --allow-flows (cap per route)
   { file: "events.mjs", paths: ["/api/events"], lot: "C" },            // the machine's events: read, and say one a chart declares
+  { file: "apps.mjs", paths: ["/api/apps"], lot: "C" },                // the apps for Alta OS of this server (rfcs/0017); read only
 ];
 
 async function load(entry, ctx) {

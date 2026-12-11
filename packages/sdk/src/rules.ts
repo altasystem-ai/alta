@@ -370,6 +370,21 @@ export const RULES: RuleInfo[] = [
     ["flow.outputs", "An output is written by no step, or the flow names no output (a warning).", "List in `outputs` names that steps write."],
     ["flow.approve", "The flow runs scripts and its folder changed since the owner approved it.", "Read the changes, then run `alta-flow approve <folder>`."],
   ]),
+  // The manifest of an app for Alta OS (core/apps/app.ts `checkApp`, alta.app/0.1, rfcs/0017): the server leaves out an
+  // app that fails them, `alta lint` checks the alta-app.json of an app folder.
+  ...rows("app", [
+    ["app.schema", "The file is not an app manifest of this version, or not an object.", "Write `\"schema\": \"alta.app/0.1\"` at the top of `alta-app.json`."],
+    ["app.unknown-key", "A key the manifest, `requires` or a nav entry does not have.", "Remove it, or check its spelling against the table of alta-app-0.1."],
+    ["app.id", "The app's id is not a dotted lower-case id.", "Use an id such as `alta.world` or `acme.notes`: lower-case words joined by dots, two to four of them."],
+    ["app.text", "A `name`, `summary` or `label` is not `{ en, fr }`, is empty, or is too long (40, 200 and 32 characters).", "Give both languages: `{ \"en\": \"Tasks\", \"fr\": \"Tâches\" }`."],
+    ["app.version", "`version` is not semver, or `requires.alta` is not a range of versions.", "Write `\"version\": \"0.1.0\"` and, when needed, `\"requires\": { \"alta\": \">=0.1\" }`."],
+    ["app.view", "`view` is not a path inside the folder to an .html file, or the file is not there.", "Build the app's page into its folder and name its entry: `\"view\": \"view/index.html\"`."],
+    ["app.icon", "`icon` is not a path inside the folder to an .svg file, the file is not there, or it is over 16 KB.", "Put a small SVG in the folder and name it: `\"icon\": \"icon.svg\"`, or remove `icon` (the app's first letter is shown)."],
+    ["app.nav", "`nav` does not list 1 to 8 entries, an entry's id is malformed or listed twice, or its `path` is not a hash.", "Give each entry a short id, a label and a hash: `{ \"id\": \"tasks\", \"label\": { … }, \"path\": \"#tasks\" }`."],
+    ["app.register", "`register` is not impersonal or familiar.", "Leave it out (impersonal: the words address nobody), or write `\"familiar\"` for an app whose own page speaks familiarly (French \"tu\")."],
+    ["app.docs", "`docs` is not an https address.", "Write the https address of the app's space of the docs, or remove `docs`."],
+    ["app.duplicate", "Two apps of one build or one server have the same id.", "Give each app its own id."],
+  ]),
   ...rows("system", [
     ["system.format", "A field of the state document has the wrong shape: `format`, a date, a list, a chart id, a version, a revision (an integer from 1; `observedRevision` left out when it equals `revision`), `pinned`, a text in English and French, a `message` (one line, 200 characters at most), `wanted` or `seen`, `lastRun`, `repairs`, `lastRepair` or an `outside` entry.", "Write the field as the table of the standard says: `\"format\": \"alta.system/1\"`, ISO dates, `{ \"en\": …, \"fr\": … }` for a title, `true`, `false` or one short word for `wanted` and `seen`."],
     ["system.key", "A key the document, a release, an object, a todo, an `outside` entry or a text does not have.", "Remove it, or check its spelling against the standard's tables."],

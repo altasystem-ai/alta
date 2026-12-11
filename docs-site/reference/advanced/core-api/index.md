@@ -9,6 +9,7 @@ Every exported type, constant and function of the protocol's and the engine's fi
 
 | Files | Exports | |
 |---|---|---|
+| [`core/apps/app.ts`](./apps-app) | 14 | alta.app/0.1: |
 | [`core/charts/attest.ts`](./charts-attest) | 21 | Attestations of a chart (alta.attestation/0.1, docs/standards/alta-attestation-0.1.md): |
 | [`core/charts/bindings.ts`](./charts-bindings) | 12 | A chart with its needs bound (docs/standards/alta-chart-0.1.md, "Needs"): |
 | [`core/charts/catalog.ts`](./charts-catalog) | 20 | The catalog a reader offers (alta.catalog/0.2), the right of use of a paid chart (alta.license/0.2) and the pinned git source of a community chart (docs/standards/alta-chart-0.1.md §16). |

@@ -57,7 +57,7 @@ export { askOnce } from "./telemetry";
 export interface IO { out: (s: string) => void; err: (s: string) => void; cwd: string }
 export const EXIT = { ok: 0, problems: 1, usage: 2, notYet: 3 } as const;
 /** The content folders of the repository that `alta lint --repo` covers. */
-export const REPO_CONTENT = ["content", "universes", "examples", "modules", "agents", "engine/chart.json"];
+export const REPO_CONTENT = ["content", "universes", "examples", "modules", "agents", "engine/chart.json", "apps"];
 
 /** The verbs of `alta`; ALIASES name the same command. */
 export const VERBS = ["chart", "lint", "package", "template", "install", "upgrade", "rollback", "uninstall", "status", "repo", "search", "pull", "verify", "attest", "repairs", "runtime", "publish", "schemas", "telemetry", "help", "version"] as const;

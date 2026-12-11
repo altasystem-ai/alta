@@ -66,7 +66,8 @@ boundaries and assets are in [SECURITY-MODEL.md](SECURITY-MODEL.md). "Today" mea
 ### T6. A web page drives the local server
 
 - **Stops it today**: `127.0.0.1` only; a random token on every API call; exact `Host` (DNS rebinding) and `Origin`
-  checks; JSON bodies only; no CORS; a strict Content-Security-Policy with `frame-ancestors 'none'`.
+  checks; JSON bodies only; no CORS; a strict Content-Security-Policy with `frame-ancestors 'self'` (a page of the server may be framed only by
+  another page of the same server: Alta OS's page shows each app's page in a frame, rfcs/0017).
 - **Does not**: the first link the server opens carries the token in its query string, so it can land in the
   browser's history on that machine.
 - **Planned**: move the token out of the opening URL (a one-time code exchanged for a cookie or header).

@@ -11,6 +11,7 @@
 
 # Top-level folders, one line each, so a later split between teams is a one-line change.
 /agents/                            @altasystem-ai/maintainers
+/apps/                              @altasystem-ai/maintainers
 /build/                             @altasystem-ai/maintainers
 /client/                            @altasystem-ai/maintainers
 /content/                           @altasystem-ai/maintainers
@@ -31,7 +32,7 @@
 /scripts/                           @altasystem-ai/maintainers
 /server/                            @altasystem-ai/maintainers
 /service/                           @altasystem-ai/maintainers
-/shell/                             @altasystem-ai/maintainers
+/desktop/                           @altasystem-ai/maintainers
 /skills/                            @altasystem-ai/maintainers
 /tests/                             @altasystem-ai/maintainers
 /tools/                             @altasystem-ai/maintainers

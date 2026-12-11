@@ -1,0 +1,160 @@
+// The demo (`npm run dev`, or the built UI opened without a server): the journey played with the UI library's fake
+// client (@altasystem/ui-core/testing). Nothing talks to a server, nothing runs anywhere: each step plans a card, runs
+// for a few seconds through its phases, and is proven. A pretend machine stands behind it: GET /api/game answers Alta
+// OS's own quests as a server on a Mac serves them (core.wake and core.settle rendered from the chart
+// alta-os, core.hear from the chart local-transcription, their steps generated: `consent`, `part-base`, `need-mind`, `signin-need-claude`, `value-name`…), rendered
+// again with the release the demo keeps (POST /api/charts/consent and /api/charts/answer: the consent, the mind
+// picked, the name), with the checks of the steps whose run ended well; GET and POST /api/save keep the answers in
+// memory. The library reads and proves the journey from them as it does from a real server.
+import { createFakeClient, signinCard, BASE_CARD, type FakeClient, type Scenario } from "@altasystem/ui-core/testing";
+import type { CardPhase, PlanCard } from "@alta/core/runs/card";
+import type { AltaClient, GameAnswer, RunView, SaveAnswer, Target } from "@altasystem/ui-core";
+import type { Host } from "@alta/core/platform/platform";
+import { servedGame, type FakeRelease } from "@alta/packages/ui/harness/wake";
+import { allQuests, checkKey, type Check, type CheckResult, type Game, type QuestDef } from "@alta/core/quests/standard";
+
+const L = (en: string, fr: string) => ({ en, fr });
+/** The demo's Mac: everything can be picked. */
+const HOST: Host = { os: "macos", arch: "arm64", mode: "local", has: ["gui", "audio", "keychain", "terminal", "local-device", "sudo"], machine: { cpu: 12, memory: 64 * 2 ** 30, disk: 900 * 2 ** 30, gpu: true } };
+const phase = (id: string, en: string, fr: string): CardPhase => ({ id, title: L(en, fr) });
+
+/** The cards the demo plans, by generated step id (the real ones come from Alta OS's server), with their phases. */
+const CARDS: Record<string, PlanCard> = {
+  "fresh-start": {
+    title: L("Start clean", "Repartir propre"),
+    items: [
+      { name: L("Backup", "Sauvegarde"), what: L("of ~/.openclaw, kept on this Mac", "de ~/.openclaw, gardée sur ce Mac") },
+      { name: L("Existing install", "Installation existante"), what: L("moved aside, not deleted", "mise de côté, pas supprimée") },
+    ],
+    phases: [phase("backup", "Backing up ~/.openclaw", "Sauvegarde de ~/.openclaw"), phase("aside", "Moving the existing install aside", "Mise de côté de l'installation existante")],
+    duration: L("about 1 min", "environ 1 min"), ways: ["page"],
+  },
+  "part-base": BASE_CARD,
+  "part-machine": {
+    title: L("Install OpenClaw and its tools", "Installer OpenClaw et ses outils"),
+    items: [
+      { name: "OpenClaw", what: L("the assistant's runtime", "le moteur de l'assistant") },
+      { name: L("Command line tools", "Outils en ligne de commande"), what: L("gh, jq, ripgrep", "gh, jq, ripgrep") },
+    ],
+    phases: [phase("download", "Downloading OpenClaw", "Téléchargement d'OpenClaw"), phase("tools", "Installing gh, jq, ripgrep", "Installation de gh, jq, ripgrep"), phase("folders", "Creating the folders", "Création des dossiers")],
+    duration: L("3 to 10 min", "3 à 10 min"), size: L("about 400 MB", "environ 400 Mo"), ways: ["page", "terminal"],
+  },
+  "part-bind-need-mind": {
+    title: L("Connect OpenClaw to the chosen AI", "Brancher OpenClaw sur l'IA choisie"),
+    items: [{ name: "OpenClaw", what: L("uses your account", "utilise votre compte") }], duration: L("1 min", "1 min"), ways: ["page"],
+  },
+  "part-mind": {
+    title: L("Finish the setup of the assistant", "Terminer l'installation de l'assistant"),
+    items: [
+      { name: L("Main agent", "Agent principal"), what: L("the one you talk to", "celui à qui vous parlez") },
+      { name: L("Service", "Service"), what: L("keeps it running", "le fait tourner") },
+    ],
+    phases: [phase("agent", "Writing the main agent", "Écriture de l'agent principal"), phase("service", "Starting the service", "Démarrage du service")],
+    duration: L("2 to 5 min", "2 à 5 min"), size: L("about 1.5 GB", "environ 1,5 Go"), ways: ["page"],
+  },
+  "part-main": {
+    title: L("Give the assistant its name", "Donner son nom à l'assistant"),
+    items: [{ name: L("OpenClaw's settings", "Réglages d'OpenClaw"), what: L("its name", "son nom") }], duration: L("a few seconds", "quelques secondes"), ways: ["page"],
+  },
+  "part-memory": {
+    title: L("Memory (gbrain)", "Mémoire (gbrain)"),
+    items: [
+      { name: "Postgres + pgvector", what: L("on this Mac", "sur ce Mac") },
+      { name: "gbrain", what: L("the search index", "l'index de recherche") },
+      { name: "Ollama", what: L("local embeddings", "embeddings locaux") },
+    ],
+    phases: [phase("postgres", "Installing Postgres and pgvector", "Installation de Postgres et pgvector"), phase("gbrain", "Installing gbrain", "Installation de gbrain"), phase("embeddings", "Pulling the embedding model", "Téléchargement du modèle d'embeddings")],
+    duration: L("5 to 15 min", "5 à 15 min"), size: L("about 2 GB", "environ 2 Go"), ways: ["page"],
+  },
+  "part-agents": {
+    title: L("The four agents", "Les quatre agents"),
+    items: [{ name: L("Architect, Operator, Reviewer, Guardian", "Architecte, Opérateur, Relecteur, Gardien"), what: L("each with its workspace", "chacun avec son espace") }],
+    phases: [phase("workspaces", "Creating the workspaces", "Création des espaces"), phase("agents", "Writing the four agents", "Écriture des quatre agents")],
+    duration: L("2 to 5 min", "2 à 5 min"), ways: ["page"],
+  },
+  "part-model": {
+    title: L("The speech model", "Le modèle de parole"),
+    items: [{ name: "Whisper", what: L("a speech model on this Mac", "un modèle de parole sur ce Mac") }],
+    phases: [phase("model", "Downloading the speech model (550 MB)", "Téléchargement du modèle de parole (550 Mo)")],
+    duration: L("2 to 5 min", "2 à 5 min"), size: L("about 550 MB", "environ 550 Mo"), ways: ["page"],
+  },
+  "part-connect": {
+    title: L("Transcription on this Mac", "La transcription sur ce Mac"),
+    items: [{ name: "OpenClaw", what: L("transcribes voice notes with the model", "transcrit les messages vocaux avec le modèle") }],
+    phases: [phase("connect", "Connecting OpenClaw to the model", "Connexion d'OpenClaw au modèle"), phase("check", "Checking it transcribes", "Vérification de la transcription")],
+    duration: L("about 1 min", "environ 1 min"), ways: ["page"],
+  },
+};
+
+/** The fake client of the demo: every step of the journey, each with its card, its run and its proof. */
+export function demoClient(o: { slow?: boolean } = {}): AltaClient {
+  const release: FakeRelease = { values: {}, picked: {}, connected: [] };
+  const checks: Record<string, CheckResult> = {};
+  let save: SaveAnswer = { answers: {} };
+  const answer = (): GameAnswer & { caps: Record<string, boolean> } => ({ ...demoGame(release), checks: { ...checks } });
+  const passCheck = (c: Check) => { checks[checkKey(c)] = { status: "pass", detail: "demo" }; };
+  /** A run ended well: the pretend machine now passes that step's check. */
+  const machineDid = (stepId: string) => {
+    const check = allQuests(answer().game as Game).flatMap(x => x.q.steps).find(s => s.id === stepId)?.check;
+    if (check) passCheck(check);
+  };
+  const fake = fakeClient(o, machineDid);
+  return {
+    ...fake,
+    game: async () => answer(),
+    save: async () => structuredClone(save),
+    storeSave: async (next: unknown) => { save = structuredClone(next) as SaveAnswer; return { ok: true }; },
+    // The release of alta-os: the consent, the mind picked, the name; the steps are rendered again with it.
+    chartConsent: async id => { passCheck({ type: "chart", id } as Check); return { ok: true, chart: id, revision: 1, written: true }; },
+    chartAnswer: async a => {
+      if ("need" in a) { release.picked = { ...release.picked, [a.need]: a.provider }; passCheck({ type: "chart", id: a.id, need: a.need } as Check); }
+      else { release.values = { ...release.values, [a.value]: String(a.answer) }; passCheck({ type: "chart", id: a.id, value: a.value } as Check); }
+      return { ok: true, chart: a.id, revision: 1 };
+    },
+  };
+}
+
+function fakeClient(o: { slow?: boolean }, machineDid: (step: string) => void): FakeClient {
+  let planned = "";
+  const runStep: Record<string, string> = {};
+  const k = o.slow ? 3 : 1;
+  const signin = (step: string) => step.replace(/^signin-(need-)?/, "");
+  const sc: Scenario = {
+    plan: (t: Target, n) => {
+      planned = "step" in t ? t.step : "";
+      const tool = signin(planned);
+      const card = planned.startsWith("signin-") ? signinCard(tool, tool === "codex" ? "device-code" : "link-code") : CARDS[planned] ?? BASE_CARD;
+      return { status: 200, json: { planId: `plan-${planned}-${n}`, executor: planned.startsWith("signin-") ? "signin.cli" : "setup.alta-apply", card } };
+    },
+    views: (n, id, c) => {
+      const step = (runStep[id] ??= planned);
+      if (step.startsWith("signin-")) {
+        const live = (phase: "starting" | "link" | "code" | "checking") => ({ id, executor: "signin.cli", state: "running" as const, live: { flow: "link-code", phase, label: L("Claude", "Claude"), product: "Claude Code", url: "https://claude.ai/oauth/authorize?code=true&client_id=demo", host: "claude.ai" } });
+        if (n < 1) return live("starting");
+        if (c.codes < 1) return live(n < 2 ? "link" : "code");
+        if (c.sinceCode <= 1) return live("checking");
+        machineDid(step);
+        return { id, executor: "signin.cli", state: "ok", result: { ok: true } };
+      }
+      // Through the card's phases, the percentage of the whole run never going back; then proven.
+      const phases = (CARDS[step] ?? BASE_CARD).phases ?? [phase("work", "Working", "En cours")];
+      const at = Math.floor(n / k);
+      if (at < phases.length) {
+        const p = phases[at];
+        return { id, executor: "setup", state: "running", progress: { phase: p.id, percent: Math.round(((at + 0.5) / phases.length) * 100) }, log: [{ at: "", msg: typeof p.title === "string" ? p.title : p.title.en }] } satisfies RunView;
+      }
+      machineDid(step);
+      const last = phases[phases.length - 1];
+      return { id, executor: "setup", state: "ok", progress: { phase: last.id, percent: 100 }, result: { ok: true } } satisfies RunView;
+    },
+    proofs: ["pass"],
+  };
+  return createFakeClient(sc, { page: location.href });
+}
+
+/** GET /api/game, as the demo answers it: Alta OS's own quests as a server on a Mac serves them for this release of
+ *  alta-os (`from` rendered, its steps generated), nothing proven yet. */
+export function demoGame(release: FakeRelease = {}): GameAnswer & { caps: Record<string, boolean> } {
+  const game = servedGame(HOST, release);
+  return { game, os: "macos", host: HOST, checks: {}, proven: {}, caps: { setup: true, install: true } };
+}
