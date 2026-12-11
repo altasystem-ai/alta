@@ -770,6 +770,13 @@
   "anchor": "chart-render-name"
  },
  {
+  "id": "chart.render-engine",
+  "standard": "chart",
+  "space": "protocol",
+  "summary": "An agent file of a community chart holds an engine render mark (agents, engine, os_repo, model_primary, template_ref, telegram_group, telegram_topic): only a machine the engine set up gives it a value, elsewhere the mark stays as written (a warning).",
+  "anchor": "chart-render-engine"
+ },
+ {
   "id": "chart.value-kind",
   "standard": "chart",
   "space": "protocol",

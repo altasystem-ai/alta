@@ -8,9 +8,11 @@
 //              `alta pull` downloaded and verified (~/.local/share/alta/charts/<repo>/<id>/)
 //   release    ~/.local/state/alta/charts/<id>/release.json, mode 600: { chart, version, revision, digest, values,
 //              valuesDigest, installedAt, conditions, folder, kept, reason, replaced?, from?, pinned?, pinReason?,
-//              render, removing?, runtime? }: the current revision; a release replaced or removed goes to the archive
-//              first. `runtime` { id, version?, adapter } is the runtime the chart is bound to (alta-runtime §9): written
-//              at install from the adapter's `detect` and manifest, kept by an upgrade and a rollback.
+//              render, removing?, runtime? }: the current revision (`render`: what its agents' render marks become,
+//              read when the revision is recorded, server/lib/render-values.mjs); a release replaced or removed goes to
+//              the archive first. `runtime` { id, version?, adapter } is the runtime the chart is bound to
+//              (alta-runtime §9): written at install from the adapter's `detect` and manifest, kept by an upgrade and a
+//              rollback.
 //   history    ~/.local/state/alta/charts/<id>/releases/<revision>.json, mode 600: one record per revision (alta.chart
 //              §14, ReleaseRecord in core/charts/catalog.ts); rewritten only by an answer given before the release is
 //              Ready ("change", RFC 0003 §7), never after: a provider changed after Ready is a new revision (reason
@@ -33,6 +35,7 @@ import { core } from "./core.mjs";
 import { dropChart, grantRepair, readPolicy } from "../charts/grants.mjs";
 import { pulledRoots } from "./market.mjs";
 import { agentTexts as renderAgentTexts } from "./agent-texts.mjs";
+import { renderValues } from "./render-values.mjs";
 import { boundRuntime, locate, runtimeRecord } from "../runtimes/index.mjs";
 
 const C = await core("charts/chart.ts");
@@ -332,8 +335,10 @@ function rewriteSteps(before, c, folder) {
   if (!before) return [];
   const src = sourceOf(before);
   const old = src ? readJson(join(src, "chart.json")) : null;
-  const render = { home: HOME, ...(before.render ?? {}) };
-  const same = a => { const o = (old?.agents ?? []).find(x => x.id === a.id); return !!o && K.canonicalJson(agentTexts(src, o, render)) === K.canonicalJson(agentTexts(folder, a, render)); };
+  // The installed files with the render values they were written with; the new ones with this machine's values now,
+  // which the new revision keeps (a changed name, language or zone writes the files again).
+  const render = { home: HOME, ...(before.render ?? {}) }, next = renderValues();
+  const same = a => { const o = (old?.agents ?? []).find(x => x.id === a.id); return !!o && K.canonicalJson(agentTexts(src, o, render)) === K.canonicalJson(agentTexts(folder, a, next)); };
   const changed = new Set((c.agents ?? []).filter(a => !same(a)).map(a => a.id));
   return (c.parts ?? []).filter(p => p.do === "agent.create" && changed.has(String(p.args?.agent))).map(p => `part-${p.id}`);
 }
@@ -347,7 +352,11 @@ function guardRevision(before, c, reason, replaceEdited) {
   if (e.state === "edited" && !replaceEdited) throw err(409, "files of its agents were edited since they were installed: keep a copy of your changes, or replace them (what they replace goes to the archive)", { reason: "FilesEdited", files: e.files });
 }
 
-/** Writes the release record of a new revision and its history record; the previous record goes to the archive. */
+/**
+ * Writes the release record of a new revision and its history record; the previous record goes to the archive. Its
+ * render values are this machine's now (server/lib/render-values.mjs), unless `fields` keeps them (a provider change
+ * writes no agent file).
+ */
 function record(id, before, fields) {
   if (before) archiveFile(releasePath(id), `alta-charts/${id}`);
   // The revisions of this install only: an uninstall moves its history to the archive, a new install starts at 1.
@@ -355,7 +364,7 @@ function record(id, before, fields) {
   const kept = existsSync(dir) ? readdirSync(dir).filter(f => /^\d+\.json$/.test(f)).map(f => Number(f.slice(0, -5))) : [];
   const last = Math.max(before?.revision ?? 0, ...kept);
   const now = new Date().toISOString();
-  const rec = { chart: id, revision: last + 1, installedAt: now, conditions: {}, render: before?.render ?? {}, valuesDigest: valuesDigest(fields.values), ...fields,
+  const rec = { chart: id, revision: last + 1, installedAt: now, conditions: {}, render: renderValues(), valuesDigest: valuesDigest(fields.values), ...fields,
     ...(before ? { replaced: { revision: before.revision ?? 1, version: before.version } } : {}) };
   const file = join(historyDir(id), `${rec.revision}.json`);
   if (existsSync(file)) archivePath(file, `alta-charts/${id}/releases`);   // a record is never overwritten

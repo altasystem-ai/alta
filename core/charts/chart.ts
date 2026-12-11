@@ -51,8 +51,14 @@ export const SIGNIN_EXECUTORS = ["signin.cli", "setup.other-signin", "channel.co
 export const CHART_FLOW = /^flows\/([a-z][a-z0-9-]{1,40})$/;
 export const MAX_CHART_FLOWS = 8;
 
-/** `{{name}}` marks the engine replaces in an agent's text files when it renders the workspace. */
-export const RENDER_NAMES = ["owner_slug", "owner_display", "language", "timezone", "home", "agents", "engine", "os_repo", "model_primary", "template_ref", "telegram_group", "telegram_topic"] as const;
+/**
+ * `{{name}}` marks the engine replaces in an agent's text files when it renders the workspace (alta-chart §9, "Render
+ * marks"): the owner marks always get a value on any machine; an engine mark only on a machine the engine set up, else
+ * it stays as written (`chart.render-engine`, a warning in a community chart).
+ */
+export const OWNER_RENDER_NAMES = ["owner_slug", "owner_display", "language", "timezone", "home"] as const;
+export const ENGINE_RENDER_NAMES = ["agents", "engine", "os_repo", "model_primary", "template_ref", "telegram_group", "telegram_topic"] as const;
+export const RENDER_NAMES = [...OWNER_RENDER_NAMES, ...ENGINE_RENDER_NAMES] as const;
 export const HOOK_KINDS = ["value", "section", "record", "addendum", "extend"] as const;
 /**
  * Check types of the protocol a chart's proof may not name: `answer` is the owner's answer, held by the renderer, not
@@ -517,8 +523,13 @@ export function chartProblems(input: unknown, env: ChartEnv = {}): ChartProblem[
       if (f.escapes) say("chart.path", "", `${p} is a link that leaves the chart folder`);
       if (p === "chart.json" && f.size > SIZE.json) say("chart.size", "", "chart.json is larger than 256 KB");
       else if (f.text !== undefined && f.size > SIZE.text) say("chart.size", "", `${p} is larger than 256 KB`);
-      if (p.startsWith("agents/") && f.text) for (const m of f.text.matchAll(/\{\{\s*([^}]*?)\s*\}\}/g)) {
-        if (!(RENDER_NAMES as readonly string[]).includes(m[1])) say("chart.render-name", "", `${p}: {{${m[1]}}} is not a render name (${RENDER_NAMES.join(", ")})`);
+      if (p.startsWith("agents/") && f.text) {
+        const engineMarks = new Set<string>();
+        for (const m of f.text.matchAll(/\{\{\s*([^}]*?)\s*\}\}/g)) {
+          if (!(RENDER_NAMES as readonly string[]).includes(m[1])) say("chart.render-name", "", `${p}: {{${m[1]}}} is not a render name (${RENDER_NAMES.join(", ")})`);
+          else if (c.origin !== "alta" && (ENGINE_RENDER_NAMES as readonly string[]).includes(m[1])) engineMarks.add(m[1]);
+        }
+        if (engineMarks.size) warn("chart.render-engine", "", `${p}: ${[...engineMarks].map(n => `{{${n}}}`).join(", ")} only get a value on a machine the engine set up; elsewhere the mark stays as written (always filled: ${OWNER_RENDER_NAMES.join(", ")})`);
       }
       if (p.startsWith("scripts/") && c.origin !== "alta") say("chart.scripts-alta", "", `${p}: a community chart never ships a script that is run`);
     }

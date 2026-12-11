@@ -84,12 +84,26 @@ const CHART_FLOW = /^flows\/([a-z][a-z0-9-]{1,40})$/
 const MAX_CHART_FLOWS = 8
 ```
 
-### `RENDER_NAMES` <Badge type="info" text="const" />
+### `OWNER_RENDER_NAMES` <Badge type="info" text="const" />
 
-`{{name}}` marks the engine replaces in an agent's text files when it renders the workspace.
+`{{name}}` marks the engine replaces in an agent's text files when it renders the workspace (alta-chart §9, "Render
+marks"): the owner marks always get a value on any machine; an engine mark only on a machine the engine set up, else
+it stays as written (`chart.render-engine`, a warning in a community chart).
 
 ```ts
-const RENDER_NAMES = ["owner_slug", "owner_display", "language", "timezone", "home", "agents", "engine", "os_repo", "model_primary", …
+const OWNER_RENDER_NAMES = ["owner_slug", "owner_display", "language", "timezone", "home"] as const
+```
+
+### `ENGINE_RENDER_NAMES` <Badge type="info" text="const" />
+
+```ts
+const ENGINE_RENDER_NAMES = ["agents", "engine", "os_repo", "model_primary", "template_ref", "telegram_group", "telegram_topic"] as const
+```
+
+### `RENDER_NAMES` <Badge type="info" text="const" />
+
+```ts
+const RENDER_NAMES = [...OWNER_RENDER_NAMES, ...ENGINE_RENDER_NAMES] as const
 ```
 
 ### `HOOK_KINDS` <Badge type="info" text="const" />
