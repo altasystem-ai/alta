@@ -150,6 +150,7 @@
       "kind": "quest",
       "quest": "core.settle",
       "only": [
+        "need:database",
         "part:memory",
         "value:slug",
         "part:agents",
@@ -161,6 +162,26 @@
         "fr": "Une mémoire sur ce Mac, les quatre agents de l'équipe, et le gardien qui veille sur eux."
       },
       "steps": {
+        "need-database": {
+          "title": {
+            "en": "Where the memory keeps its data",
+            "fr": "Où la mémoire garde ses données"
+          },
+          "hint": {
+            "en": "A Postgres already runs on this Mac: use it, or install a separate one for Alta beside it. Nothing of the existing one is changed either way.",
+            "fr": "Un Postgres tourne déjà sur ce Mac : l'utiliser, ou en installer un à part pour Alta, à côté. Dans les deux cas, rien de l'existant n'est modifié."
+          }
+        },
+        "signin-need-postgres": {
+          "title": {
+            "en": "The password of that Postgres",
+            "fr": "Le mot de passe de ce Postgres"
+          },
+          "hint": {
+            "en": "Used once to create Alta's own access, then forgotten. The password of the role postgres, or role:password.",
+            "fr": "Utilisé une fois pour créer l'accès d'Alta, puis oublié. Le mot de passe du rôle postgres, ou rôle:mot de passe."
+          }
+        },
         "part-memory": {
           "title": {
             "en": "Memory (gbrain)",
