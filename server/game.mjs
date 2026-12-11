@@ -116,20 +116,34 @@ export async function quests({ install = [] } = {}) {
   if (frags.list.length) g = mergeFragments(g, frags.list);
   // The installed Agent Charts: the install plan of each becomes its install (and, when asked, remove) quest
   // (docs/standards/alta-chart-0.1.md §15).
-  // A chart a quest's `from` renders is installed by those quests, not by its generated install quest.
+  // A chart a quest's `from` renders is played by those quests: its generated install quest stays out of the game
+  // unless it is asked (`install`). It is still the plan of its release: an upgrade, the CLI, a todo of the system
+  // view ask for it and drive it, whatever installed the chart.
   const host = describeHost();
   const played = new Set(F.fromQuests(g).keys());
-  const charts = DEMO ? { list: [], have: {} } : { list: installedCharts(host).map(x => chartFragment(x, { install: !played.has(x.chart.id) })), have: installed() };
+  const charts = DEMO ? { list: [], have: {} } : { list: installedCharts(host).map(x => chartFragment(x, { install: !played.has(x.chart.id) || install.includes(x.chart.id) })), have: installed() };
   if (charts.list.length) g = mergeFragments(g, charts.list);
   // The install of a chart of the catalog a guide plays (`core.<chart>.install`, alta-onboarding-0.3 "A chart's
   // install"), served before its release, consent first; once installed, installedCharts above serves it.
-  const asked = DEMO ? [] : install.filter(id => !played.has(id)).map(id => catalogInstall(id, host)).filter(Boolean).map(x => chartFragment(x, { only: true }));
+  const asked = DEMO ? [] : install.map(id => catalogInstall(id, host)).filter(Boolean).map(x => chartFragment(x, { only: true }));
   if (asked.length) g = mergeFragments(g, asked);
   // Quests with `from` (RFC 0003 §4): their steps are the chart's generated install steps, rendered for this machine.
   // The demo reads no release of yours, unless this server may write one (--allow-install): the consent, need and
   // value steps it plays write the release, and the steps it serves next read it back.
   g = F.expandFrom(g, id => fromChart(id, host, { demo: DEMO && !CAPS.install }));
   return { w, g, gameSource, frags, charts, asked };
+}
+
+/** The charts a quest uid asks to be served: `core.<chart>.install` asks for that chart's generated install quest. */
+export const askedBy = uid => { const c = FC.installQuestChart(uid); return c ? [c] : []; };
+
+/**
+ * Whether this server serves the plan of a chart's release, so that a client can drive it step by step: its generated
+ * install quest, asked. A release is never recorded when it is not (the install and rollback routes check it first).
+ */
+export async function servesPlan(id) {
+  const { g } = await quests({ install: [id] });
+  return (g.branches ?? []).some(b => (b.quests ?? []).some(q => q.uid === `core.${id}.install` && (q.steps ?? []).length));
 }
 
 export async function game({ install = [] } = {}) {

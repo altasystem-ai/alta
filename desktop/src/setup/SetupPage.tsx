@@ -15,7 +15,8 @@ type Beat = { id: string; quest?: string; say?: { en?: string; fr?: string } };
 
 export function SetupPage({ session, lang, chart, step, go }: { session: Session; lang: Lang; chart?: string; step?: string; go?(page: "setup"): void }) {
   // One step of a chart (a todo of System), one chart's install (System's "See the plan"), else the whole setup. The
-  // step's guide needs the served game (which quest serves the step); until it is read, nothing is drawn.
+  // step's guide needs the served game (which quest serves the step; the chart's install quest asked, which a chart
+  // the setup played is served only on ask); until it is read, nothing is drawn.
   // A chart's install plays first the charts it requires that are not installed yet (sunrise before briefing): each
   // has its own install quest, asked with the game until no new one shows.
   const [guide, setGuide] = useState<unknown>(() => (chart ? undefined : JOURNEY));
@@ -23,7 +24,7 @@ export function SetupPage({ session, lang, chart, step, go }: { session: Session
     if (!chart) return;
     let gone = false;
     (async () => {
-      if (step) return stepGuide(await session.client.game(true), chart, step) ?? chartGuide(chart);
+      if (step) return stepGuide(await session.client.game(true, [chart]), chart, step) ?? chartGuide(chart);
       let first: string[] = [];
       for (let i = 0; i < 4; i++) {
         const next = missingRequires(await session.client.game(true, [...first, chart]), chart);

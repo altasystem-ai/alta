@@ -434,12 +434,15 @@ export function template({ id, values = {}, bindings: picked, localOnly }, host)
     } : {}) };
 }
 
+/** Why a release is not recorded when this server does not serve its plan (server/game.mjs servesPlan). */
+export const NOT_SERVED = id => `this server does not serve the plan of ${id} (core.${id}.install), so its steps could not run: nothing recorded`;
+
 /**
  * The owner installs a chart, or upgrades its release (a new revision): the checks of `alta lint`, the machine, the
  * values, the services it would own, then the refusals (pinned, lower version, files edited by hand); writes the release
  * and history records and keeps a copy of the chart folder; each change is then planned and agreed as a quest step.
  */
-export async function admit({ id, values = {}, grants = [], replaceEdited = false, bindings: picked, localOnly }, host) {
+export async function admit({ id, values = {}, grants = [], replaceEdited = false, bindings: picked, localOnly }, host, { drivable } = {}) {
   const { c, folder, bindings } = vet({ id, values, bindings: picked, localOnly }, host);
   const allow = chosenGrants(B.expandChart(c, bindings, { carries: carriesFor(c) }), grants);
   for (const s of c.services ?? []) {
@@ -449,6 +452,8 @@ export async function admit({ id, values = {}, grants = [], replaceEdited = fals
   refuseOwned(c);
   const before = release(id);
   guardRevision(before, c, before ? "upgrade" : "install", replaceEdited === true);
+  // A revision whose plan no client could drive is never recorded: the record would say a version the machine never runs.
+  if (drivable && !(await drivable(id))) throw err(409, NOT_SERVED(id), { reason: "PlanNotServed" });
   // The runtime the chart is bound to (alta-runtime §9): the one of the release being upgraded, else the machine's; its
   // version read now (detect, read only), the adapter's version from its manifest.
   const runtime = await runtimeRecord(before?.runtime?.id ?? boundRuntime());

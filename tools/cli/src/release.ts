@@ -368,13 +368,20 @@ const checkKey = (c: Json) => JSON.stringify(Object.keys(c).sort().reduce((o: Js
 export const why = (b: Json) => String(b?.error ?? b?.message ?? "refused") + (Array.isArray(b?.problems) ? `\n  ${b.problems.map((p: unknown) => (typeof p === "string" ? p : JSON.stringify(p))).join("\n  ")}` : "");
 const pause = (ms: number) => new Promise(r => setTimeout(r, ms));
 
-async function freshGame(s: Server, last: { at: number }): Promise<Json> {
+/** The chart whose generated install quest a uid names (`core.<chart>.install`): the server serves it when asked. */
+const askedChart = (uid: string) => /^core\.([a-z0-9][a-z0-9-]{0,63})\.install$/.exec(uid)?.[1];
+
+/** The served game, its checks read again; `uid`: the quest to drive, asked by its chart when it is an install quest
+ *  (a chart a `from` quest plays, such as one the setup installed, has it served only when asked). */
+async function freshGame(s: Server, last: { at: number }, uid = ""): Promise<Json> {
   // The server checks again at most once every 2 s.
   const wait = last.at + 2100 - Date.now();
   if (wait > 0) await pause(wait);
   last.at = Date.now();
-  return (await s.get("/api/game?fresh=1")).body;
+  const chart = askedChart(uid);
+  return (await s.get(`/api/game?fresh=1${chart ? `&install=${encodeURIComponent(chart)}` : ""}`)).body;
 }
+const questOf = (g: Json, uid: string): Json | undefined => (g.game?.branches ?? []).flatMap((b: Json) => b.quests ?? []).find((x: Json) => x.uid === uid);
 
 /** Plans one step, runs it with the owner's yes, waits for its end. */
 async function runStep(s: Server, quest: string, step: Json, io: ChartIO, timeoutMs: number): Promise<boolean> {
@@ -403,9 +410,9 @@ async function runStep(s: Server, quest: string, step: Json, io: ChartIO, timeou
  */
 async function drive(s: Server, uid: string, io: ChartIO, timeoutMs: number, rewrite: readonly string[] = []): Promise<number> {
   const last = { at: 0 };
-  let g = await freshGame(s, last);
-  const q = (g.game?.branches ?? []).flatMap((b: Json) => b.quests).find((x: Json) => x.uid === uid);
-  if (!q) { io.err(`the server does not hold the release plan ${uid}`); return 1; }
+  let g = await freshGame(s, last, uid);
+  const q = questOf(g, uid);
+  if (!q && undo.length) { io.err(`the server does not hold the release plan ${uid}`); return 1; }
   const passes = (c: Json | undefined) => !!c && g.checks?.[checkKey(c)]?.status === "pass";
   for (const step of q.steps as Json[]) {
     if (step.kind === "choice") continue; // the owner's yes: --yes
@@ -419,9 +426,9 @@ async function drive(s: Server, uid: string, io: ChartIO, timeoutMs: number, rew
       return 1;
     }
     if (!(await runStep(s, uid, step, io, timeoutMs))) return 1;
-    g = await freshGame(s, last);
+    g = await freshGame(s, last, uid);
   }
-  g = await freshGame(s, last);
+  g = await freshGame(s, last, uid);
   const proofs = (q.steps as Json[]).filter(x => x.check && !String(x.id).startsWith("requires-"));
   const ok = proofs.every(x => passes(x.check));
   if (proofs.length) io.out(["proofs:", ...[...new Map(proofs.map(x => [checkKey(x.check), x.check])).values()].map(c => `  ${passes(c) ? "ok     " : "not yet"} ${checkText(c)}`)].join("\n"));
@@ -541,8 +548,9 @@ export async function uninstall(arg: string, o: { yes?: boolean; server?: string
   if (!o.yes) { io.out("\nNothing changed. Run it again with --yes to uninstall."); return 0; }
   const m = await s.post("/api/charts/remove", { id });
   if (m.status !== 200) { io.err(`${id}: ${why(m.body)}`); return 1; }
-  const g = await freshGame(s, { at: 0 });
-  const q = (g.game?.branches ?? []).flatMap((b: Json) => b.quests).find((x: Json) => x.uid === m.body.quest);
+  const q = questOf(await freshGame(s, { at: 0 }, m.body.quest), m.body.quest);
+  // Never archive a record whose undo did not run.
+  if (!q && undo.length) { io.err(`the server does not hold the removal plan ${m.body.quest}: nothing undone, the release stays (\`alta status\`)`); return 1; }
   for (const step of (q?.steps ?? []) as Json[]) if (step.run && !(await runStep(s, m.body.quest, step, io, (o.timeout ?? 600) * 1000))) return 1;
   const f = await s.post("/api/charts/forget", { id });
   if (f.status !== 200) { io.err(`${id}: ${why(f.body)}`); return 1; }
