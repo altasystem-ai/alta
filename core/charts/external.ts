@@ -15,6 +15,7 @@ import { holds, needKey, refOf, whenProblems, withDefaults, type Value, type Whe
 import { RUNTIMES } from "../runtimes/registry";
 import { netTools } from "../runtimes/tools";
 import { candidates, isNeedRef, needRefOf, needService, needsOf, provider, siteService, sitesOf } from "./needs";
+import { mcpNet } from "./mcp";
 
 export type Locality = "local" | "local-first" | "cloud";
 /** From the most local to the least. */
@@ -199,6 +200,7 @@ type ChartLike = {
   parts?: { id?: string; do?: string; args?: Record<string, unknown>; when?: When }[];
   repairs?: { id?: string; kind?: string; args?: Record<string, unknown> }[];
   package?: { type?: string };
+  mcp?: unknown;
   locality?: unknown;
   external?: unknown;
 };
@@ -303,6 +305,8 @@ export function netUses(c: ChartLike, chosen: Record<string, unknown>, executors
     }
   }
   if (c.package?.type === "skill") out.push({ field: "package.type", why: "a skill is downloaded at install", phase: "install", level: "local", covered: true });
+  // An MCP server (§10a): its package is downloaded at install; an online server is reached at run time.
+  for (const u of mcpNet(c)) out.push({ field: u.field, why: u.why, phase: u.phase, hosts: u.hosts, level: u.online ? "cloud" : "local", covered: true });
   return out;
 }
 

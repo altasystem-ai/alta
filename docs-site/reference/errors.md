@@ -863,6 +863,30 @@ An agent lacks files, a model or permissions, or names a missing file.
 
 **Fix:** Write `"main": { "name": "$name" }` with a value `name` of kind `text` in `values`.
 
+### `chart.mcp` {#chart-mcp}
+
+An MCP server of `mcp` is malformed: its id, where it comes from (`from`: an npm or PyPI package pinned to an exact version, an https address, Alta's own), its arguments, variables or headers, its tools, or a chart kind that installs none.
+
+**Fix:** Write `"mcp": { "linear": { "from": { "npm": "@scope/linear-mcp", "version": "1.2.0" }, "env": { "LINEAR_API_KEY": "secret:key" }, "secrets": { "key": { "label": { "en": "Linear API key", "fr": "Clé d'API Linear" } } } } }`.
+
+### `chart.mcp-alta` {#chart-mcp-alta}
+
+An MCP server uses Alta's own (`from: { alta }`, or the id `alta`) in a chart that is not Alta's own, or gives Alta's own server more than its name.
+
+**Fix:** Only Alta's own charts write `"from": { "alta": "events" }`; any other server takes an id of its own.
+
+### `chart.mcp-secret` {#chart-mcp-secret}
+
+An MCP server holds a secret in the chart (a literal that looks like a key, a secret in its arguments or address), names a secret it does not declare, or declares one it never uses.
+
+**Fix:** Declare it in the server's `secrets` and write `"secret:<id>"` as the whole value of a variable (`env`) or a header (`headers`): the owner types it at install, and it goes to the runtime's secret store.
+
+### `chart.mcp-tool` {#chart-mcp-tool}
+
+An agent names `mcp.<server>.<tool>` with a server this chart does not declare (a warning: the owner would register it by hand), or a tool its server does not list in `tools` (an error).
+
+**Fix:** Declare the server in `mcp` (or require the chart that does), and name only the tools it lists.
+
 ### `chart.flows` {#chart-flows}
 
 A flow the chart ships is malformed: its folder is not `flows/<flow id>`, its `flow.json` is missing or not valid, it names another chart, no part `flow.add` adds it, or it names an event of the chart that `events` does not declare.

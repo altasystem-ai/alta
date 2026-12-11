@@ -114,7 +114,7 @@ Check types that cost nothing (an `alive` proof may only use these): no model ca
 the tools' own status commands.
 
 ```ts
-const CHEAP_CHECKS = ["identity", "module", "automation", "config", "file", "skill", "service", "bin", "signin", "model", "permission", …
+const CHEAP_CHECKS = ["identity", "module", "automation", "config", "file", "skill", "mcp", "service", "bin", "signin", "model", …
 ```
 
 ### `Duration` <Badge type="info" text="type" />
@@ -391,6 +391,8 @@ interface Chart {
   models?: string[];
   hooks?: Record<string, Hook>;
   package?: Package;
+  /** The MCP servers it gives its agents (§10a): each installed by a generated part `mcp-<server>`. */
+  mcp?: McpServers;
   parts: ChartPart[];
   proofs: Proofs;
   repairs?: Repair[];

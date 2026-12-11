@@ -109,6 +109,7 @@ Chart {
 | `needs` | `{ <id>: Need \| true }` | no | a mind, a channel, a browser: what the chart needs, bound by the owner to a provider (section 4a, `chart.need-*`); `runtime`: section 4b |
 | `runtime` | runtime id | kind `runtime`: yes; else never | the adapter this chart installs (section 4b, `chart.runtime`) |
 | `main` | `{ name?, requires? }` | kind `system` only | the runtime's own main agent: described, never created nor removed (section 9, [The main agent](#the-main-agent), `chart.main-kind`, `chart.main-name`) |
+| `mcp` | `{ <server>: McpServer }` | no | the MCP servers it gives its agents, each installed, proven and removed by a generated part (section 10a, `chart.mcp*`) |
 | `extensions` | `{ <app id>: object }` | kind `content`: yes; else no | data for apps, by app id: checked by its app, never run, never widening the chart (section 3a, `chart.extension`) |
 
 ### Texts address nobody
@@ -152,7 +153,7 @@ installing. All are optional; a chart without them stays valid.
 | `agent` | one agent | `agents` with exactly one entry, `proofs.ready` | |
 | `team` | several agents that work together | `agents` with two entries or more, `proofs.ready` | |
 | `module` | a capability around the agents: skills, commands, automations | `parts`, `proofs.ready` | |
-| `package` | a standalone tool a module uses (a command, an MCP server) | `package`, `proofs.installed` | `agents`, `automations` |
+| `package` | a standalone tool a module uses (a command, or an MCP server: `mcp`, section 10a) | `package`, `proofs.installed` | `agents`, `automations` |
 | `skill` | one skill or a few | `skills` | `agents`, `services` |
 | `system` | a layer of Alta OS itself (the chart `alta-os`: the part `base`, then the six parts of the engine) | origin `alta` | |
 | `runtime` | the runtime agents run on, and its adapter (`runtime-<id>`) | origin `alta`, `runtime`, a part `runtime.install`, proofs `{ type: runtime }` | `agents`, `automations`, `skills` |
@@ -744,7 +745,7 @@ permissions: {
 - The **floor** is the column Floor of the Alta tools (`shell.session`, `agent.spawn`, `runtime.admin`, `secrets.use`,
   `computer.use`), never a manifest's: never in `allow` of a community chart (`chart.tools-floor`).
 - A new version that adds a capability, a tool, an exec entry, a channel, a sign-in or a repair is a **widening**
-  (so is a new online service, below, and a new need, an `accept` that grows or a model pinned to another provider:
+  (so is a new online service, below, a new MCP server or another source for one (section 10a), and a new need, an `accept` that grows or a model pinned to another provider:
   `need <id>`, `need <id>:<provider>`). A repair (§13) is compared by its id, its kind and its target (its `args`),
   never by its kind alone: a second `service.restart` on another service, or a repair that now points at another
   service, model or key, is a widening (`repair <id>:<kind> <arg>=<value>`), even when the chart already declared
@@ -775,6 +776,8 @@ providers bound. A need's sign-ins, its channel and its service count as if the 
 | `risk.channel` | medium | an agent with a `channel` other than `none`, `permissions.channels`, or a channel sign-in |
 | `risk.net-tool` | medium | an agent allows a tool that reaches the network where it chooses (the Alta tools of the column Net: `web.browse`, `web.search`, `web.fetch`, `channel.send`, `media.make`) |
 | `risk.run-service` | medium | a service of `external` with the phase `run` |
+| `risk.mcp-code` | high | an MCP server from a package registry (`mcp.<server>.from.npm` or `.pypi`, section 10a): its code runs on the machine with the agents' calls |
+| `risk.mcp-online` | medium | an MCP server at an online address (`mcp.<server>.from.url`, not the loopback): it receives what the agents send it |
 
 `high` if any high rule holds, else `medium` if any rule holds, else `low`. A content chart is always `low`, and
 extensions never count. A sign-in needs the capability `setup` too, but alone it is `risk.signin` (medium), not
@@ -1092,6 +1095,84 @@ package:
   automations). This is stricter than the store format it replaces, on purpose.
 - `skill` is pinned (`ref`, `version`, `sha256`); the bound runtime installs it (capability `skills`).
 - A content chart has `{ "type": "data" }`, or no package.
+
+## 10a. MCP servers
+
+What a chart gives its agents as tools of an MCP server, `mcp.<server>.<tool>` in their `permissions.tools`
+([alta-runtime-0.1](alta-runtime-0.1.md) §6). A server is installed the way every part is: a plan card, the owner's
+yes, a proof, a repair, an undo. A chart never ships the server's code and never names a program to run.
+
+```
+mcp?: {                                         1 to 8, by server id ^[a-z][a-z0-9-]{0,27}$
+  <server>: {
+    title?:   Text                              what it gives, in words
+    from:     { npm: "<package>", version: "<x.y.z>" }       a package the runtime starts (npx), pinned
+            | { pypi: "<project>", version: "<x.y.z>" }      a package the runtime starts (uvx), pinned
+            | { url: "https://…", transport?: "streamable-http" | "sse" }   an online server (http on 127.0.0.1 only)
+            | { alta: "events" }                              Alta's own server (origin alta only), registered as `alta`
+    args?:    string[]                          a started server: literals or "$<value>", 16 at most; never a secret
+    env?:     { <NAME>: string }                a started server: literals, "$<value>" or "secret:<id>"
+    headers?: { <Name>: string }                an online server: literals, "$<value>", "secret:<id>" or "Bearer secret:<id>"
+    secrets?: { <id>: { label: Text, hint?: Text } }    what the owner gives at install, 4 at most
+    tools?:   string[]                          the tools it gives; written, an agent may name only those
+    when?:    When
+  }
+}
+```
+
+**One generated part per server.** `mcp-<server>` (step `part-mcp-<server>`), executor `mcp.add { server }` (the
+install plan adds `chart`), placed before the chart's own parts, proven by `mcp { server }` with the name the runtime
+knows it by (`alta` for Alta's own servers, the id otherwise), undone by the runtime. The removal plan runs `mcp.remove
+{ server }`; an `alive` proof `mcp-<server>` (every hour) watches it and offers its step again when it fails. A chart
+that writes its own part `mcp-<server>` or its own proof of that id keeps its own. `mcp.add` needs the capability
+`install`, which `capabilities` must list (`chart.capabilities`).
+
+**What the runtime registers** (`mcpSpec`, `core/charts/mcp.ts`; the server's `server/runtimes/mcp-input.mjs`): npm,
+`npx -y <package>@<version> …args`; PyPI, `uvx <package>==<version> …args`; an address, as written; Alta's own
+`events`, this machine's `alta-event mcp` ([alta-event-0.1](alta-event-0.1.md) §7). Each `"$<value>"` is the release's
+value, as in a part's arguments; the value steps it names come right before the server's step.
+
+**Secrets.** A key or a token is never in the chart and never a value (`chart.value-secret`). It is a secret of the
+server, named where it goes by `"secret:<id>"` as the whole text of a variable or a header (or `"Bearer secret:<id>"`
+for a header). The server's step asks one input per secret, with its `label` and `hint` (kind `secret`, the
+executor's arguments `secret1` … `secret4` in the order of `secrets`); it goes from the page to the owner's own server,
+then to the runtime's own secret store (alta-runtime §3, `mcp.set`), never into its config, an argv, a log, the run's
+journal or the release. A secret left empty when the server's step runs again keeps the one given before; one never
+given stops the step. The removal takes away the secrets the chart's server wrote.
+
+**Consent.** The consent step says how many servers the chart connects ("1 MCP server"), then one line per server
+that applies to the chosen values: what runs and from where, and what it asks for ("MCP server github: runs on this
+machine, from npm @modelcontextprotocol/server-github 2025.4.8. Asks for: A GitHub token that can read issues (kept in
+the runtime's secret store)." / « Serveur MCP github : tourne sur cette machine, depuis npm … Demande : … (gardé dans
+le coffre à secrets du runtime). »). The risk adds `risk.mcp-code` or `risk.mcp-online` (section 8), and the runtime
+must give the capability `mcp` (alta-runtime §2.1).
+
+**Network.** A package is downloaded at install (`registry.npmjs.org`; `pypi.org`, `files.pythonhosted.org`), an
+online server is reached at run time (its host): both are network uses the chart covers with a service of `external`,
+like a part's (`external.undeclared`); an online server makes the floor `cloud`. The account the server needs and
+what leaves the machine are said on that service (`account`, `data`), shown at consent.
+
+**A name registered elsewhere.** The runtime keeps which servers a chart registered. A server of the same name
+registered by hand or by another chart is replaced only after the plan card says so, and goes back on undo (a value
+the runtime hid, such as a key, is typed again); the removal never takes away a server the chart did not register.
+
+**Names checked.** An agent that names `mcp.<server>.<tool>` with a server no `mcp` of the chart declares is a
+warning (`chart.mcp-tool`): the owner would register it by hand. The servers Alta's own charts register (`alta`,
+`gbrain`) are known. A tool its server does not list in `tools` is an error.
+
+Rules: `chart.mcp` (the shape, an unpinned version, an address that is not https, a kind that installs no server: a
+content, skill or runtime chart), `chart.mcp-alta` (Alta's own servers in another chart, or the id `alta`),
+`chart.mcp-secret` (a secret written, in the arguments, undeclared or unused), `chart.mcp-tool`.
+
+```json
+"mcp": {
+  "linear": {
+    "from": { "url": "https://mcp.linear.app/mcp" },
+    "headers": { "Authorization": "Bearer secret:key" },
+    "secrets": { "key": { "label": { "en": "A Linear API key", "fr": "Une clé d'API Linear" } } }
+  }
+}
+```
 
 ## 11. Parts
 
@@ -1668,6 +1749,7 @@ an app's page, a dashboard, a phone):
 | each provider bound and not connected yet | its sign-ins, generated from its row (`signin-need-claude`, `signin-need-telegram`, `signin-need-telegram-pair`), as above |
 | each mind need bound to a provider signed in to (`claude`, `codex`) | one generated part `bind-need-<id>` (step `part-bind-need-<id>`): `runtime.bind` "Connect OpenClaw to the Claude subscription", after the sign-ins, proven by `model { mind }` |
 | `main` of a system chart, with a name | one generated part `main` (step `part-main`): `agent.render-main { name }` "Name the main agent", requiring what `main.requires` names, proven by `identity` (section 9, "The main agent") |
+| each MCP server of `mcp` whose `when` holds | one generated part `mcp-<server>` (step `part-mcp-<server>`), before the chart's own parts: `mcp.add` "Connect the MCP server github", one secret input per secret it asks, proven by `mcp { server }` (section 10a) |
 | each part | its plan card, then "Yes" runs `apply`; the part's `proof` says it is done; `requires` gives the order and `Blocked` |
 | the risk level, computed (§8, "Risk level") | on the consent step, first: one line for the level, then one line per reason |
 | `locality`, and each service of `external` whose `when` holds | on the consent step: one line for the level, then one row per service (name, why, account or not, what leaves the machine, "only to install") |
@@ -1677,7 +1759,8 @@ an app's page, a dashboard, a phone):
 **The order of the steps** (`installPlan`, RFC 0003 §3), the same on every renderer:
 
 1. `consent`, then the `requires-<chart>` steps;
-2. the parts in install order (`requires` first, then the order of `parts`; a part not on this host is left out);
+2. the parts in install order (`requires` first, then the order of `parts`, the generated `mcp-<server>` parts of
+   section 10a first; a part not on this host is left out);
    right before a part, the steps it waits for that are not placed yet: the need step of each need it requires or
    names in its `args`, then the sign-ins and site steps its provider generates, then `part-bind-need-<id>` (which
    also waits for the part's other requirements: a mind is bound into the runtime once the runtime is installed);
@@ -1843,6 +1926,10 @@ object accepts.
 | `chart.signin-hosted` | a required sign-in cannot be done on a hosted machine the chart says it supports |
 | `chart.agent` | an agent without files, model or permissions; a file that is missing |
 | `chart.events` | an event declared with a bad name, a name used twice, or a fact that is not a short word |
+| `chart.mcp` | an MCP server of `mcp` malformed: its id, its source (an npm or PyPI package pinned to an exact version, an https address, Alta's own), its arguments, variables or headers, its tools; or a chart kind that installs none |
+| `chart.mcp-alta` | Alta's own MCP server (`from: { alta }`, or the id `alta`) in a chart that is not Alta's own, or given more than its name |
+| `chart.mcp-secret` | a secret written in the chart (a literal that looks like a key, a secret in the arguments or the address), a secret named and not declared, or declared and never used |
+| `chart.mcp-tool` | an agent names `mcp.<server>.<tool>` with a server the chart does not declare (warning), or a tool its server does not list in `tools` (error) |
 | `chart.flows` | a flow that is not a folder `flows/<flow id>` with a valid `flow.json`, that names another chart, that no `flow.add` part adds, or that names an event of the chart `events` does not declare |
 | `chart.automation` | bad key, schedule, or an agent that is not in the chart |
 | `chart.automation-enabled` | an automation that asks to be created on |
@@ -1893,6 +1980,8 @@ Added in code with the standard, each documented on its own page, with a fake in
 
 | List | Addition |
 |---|---|
+| executors | `mcp.add { server, secret1…4 }`, `mcp.remove { server }` (section 10a) |
+| checks | `mcp { server }`: an MCP server is registered in the runtime, on (section 10a) |
 | executors | `flow.add { flow }`, `agent.create { agent }`, `agent.archive { agent }`, `service.restart { id }`, `model.pull { model }`, `signin.refresh { tool }`, `channel.reconnect { channel }` |
 | executor fields | `job?: boolean`, `repair?: "auto"` (may run under a grant; refused with `secret`, `sudo`, `pay`, `forge`) |
 | checks | `agent { id }`, `chart { id, version? }` (and `chart { id, value }`, `chart { id, need }`: an answer of the install is in the release record), `service { id }` (by the registry, next to `service { url }`), `embeddings { provider }` (the memory's embeddings model is on the machine), `automation { key, ranWithinHours? }`, a `cheap` flag per type |

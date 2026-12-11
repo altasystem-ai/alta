@@ -48,6 +48,9 @@ describe("riskOf: one rule at a time", () => {
     ["risk.signin", base({ capabilities: ["setup"], signins: { gh: { use: "signin.cli", args: { tool: "gh" }, proof: { type: "signin", tool: "gh" }, why: { en: "w", fr: "w" } } } }), "medium"],
     ["risk.channel", agentWith({}, { channel: { kind: "telegram" } }), "medium"],
     ["risk.net-tool", agentWith({ tools: { allow: ["web.fetch"], deny: [] } }), "medium"],
+    // An MCP server from a package registry runs code on the machine; an online one receives the agents' calls.
+    ["risk.mcp-code", base({ mcp: { notes: { from: { npm: "@example/notes-mcp", version: "1.0.0" } } } }), "high"],
+    ["risk.mcp-online", base({ mcp: { docs: { from: { url: "https://mcp.example.com/mcp" } } } }), "medium"],
     ["risk.run-service", base({ external: { services: [{ id: "api", name: "API", purpose: { en: "p", fr: "p" }, hosts: ["api.example.com"], phase: ["run"], data: ["none"] }] } }), "medium"],
   ];
   for (const [rule, chart, level] of cases) {

@@ -966,6 +966,34 @@
   "anchor": "chart-main-name"
  },
  {
+  "id": "chart.mcp",
+  "standard": "chart",
+  "space": "protocol",
+  "summary": "An MCP server of `mcp` is malformed: its id, where it comes from (`from`: an npm or PyPI package pinned to an exact version, an https address, Alta's own), its arguments, variables or headers, its tools, or a chart kind that installs none.",
+  "anchor": "chart-mcp"
+ },
+ {
+  "id": "chart.mcp-alta",
+  "standard": "chart",
+  "space": "protocol",
+  "summary": "An MCP server uses Alta's own (`from: { alta }`, or the id `alta`) in a chart that is not Alta's own, or gives Alta's own server more than its name.",
+  "anchor": "chart-mcp-alta"
+ },
+ {
+  "id": "chart.mcp-secret",
+  "standard": "chart",
+  "space": "protocol",
+  "summary": "An MCP server holds a secret in the chart (a literal that looks like a key, a secret in its arguments or address), names a secret it does not declare, or declares one it never uses.",
+  "anchor": "chart-mcp-secret"
+ },
+ {
+  "id": "chart.mcp-tool",
+  "standard": "chart",
+  "space": "protocol",
+  "summary": "An agent names `mcp.<server>.<tool>` with a server this chart does not declare (a warning: the owner would register it by hand), or a tool its server does not list in `tools` (an error).",
+  "anchor": "chart-mcp-tool"
+ },
+ {
   "id": "chart.flows",
   "standard": "chart",
   "space": "protocol",

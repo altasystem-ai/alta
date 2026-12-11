@@ -538,6 +538,201 @@
       ],
       "description": "Where its files come from: `chart` (default), alta-module (Alta's own scripts), skill (pinned: ref, version, sha256), or data."
     },
+    "mcp": {
+      "type": "object",
+      "minProperties": 1,
+      "maxProperties": 8,
+      "propertyNames": {
+        "pattern": "^[a-z][a-z0-9-]{0,27}$"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "$comment": {
+            "type": "string",
+            "description": "A note for people; ignored and never shown."
+          },
+          "title": {
+            "$ref": "#/$defs/text2",
+            "description": "What the server gives, in words, in English and French: { \"en\": …, \"fr\": … }."
+          },
+          "from": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "$comment": {
+                    "type": "string",
+                    "description": "A note for people; ignored and never shown."
+                  },
+                  "npm": {
+                    "type": "string",
+                    "description": "An npm package name, such as @scope/name."
+                  },
+                  "version": {
+                    "type": "string",
+                    "description": "An exact version: never a range."
+                  }
+                },
+                "required": [
+                  "npm",
+                  "version"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "$comment": {
+                    "type": "string",
+                    "description": "A note for people; ignored and never shown."
+                  },
+                  "pypi": {
+                    "type": "string",
+                    "description": "A PyPI project name."
+                  },
+                  "version": {
+                    "type": "string",
+                    "description": "An exact version: never a range."
+                  }
+                },
+                "required": [
+                  "pypi",
+                  "version"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "$comment": {
+                    "type": "string",
+                    "description": "A note for people; ignored and never shown."
+                  },
+                  "url": {
+                    "type": "string",
+                    "description": "An https address (http only on 127.0.0.1)."
+                  },
+                  "transport": {
+                    "enum": [
+                      "streamable-http",
+                      "sse"
+                    ],
+                    "description": "streamable-http (default) or sse."
+                  }
+                },
+                "required": [
+                  "url"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "$comment": {
+                    "type": "string",
+                    "description": "A note for people; ignored and never shown."
+                  },
+                  "alta": {
+                    "enum": [
+                      "events"
+                    ],
+                    "description": "One of Alta's own servers, registered as `alta`."
+                  }
+                },
+                "required": [
+                  "alta"
+                ],
+                "additionalProperties": false
+              }
+            ],
+            "description": "Where it comes from: a pinned npm or PyPI package the runtime starts, an online address, or (Alta's own charts) one of Alta's own servers."
+          },
+          "args": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 500
+            },
+            "maxItems": 16,
+            "description": "A started server only: its arguments, literals or \"$<value>\"; never a secret."
+          },
+          "env": {
+            "type": "object",
+            "propertyNames": {
+              "pattern": "^[A-Z][A-Z0-9_]{0,63}$"
+            },
+            "additionalProperties": {
+              "type": "string",
+              "maxLength": 500
+            },
+            "maxProperties": 16,
+            "description": "A started server only: its environment, literals, \"$<value>\" or \"secret:<id>\"."
+          },
+          "headers": {
+            "type": "object",
+            "propertyNames": {
+              "pattern": "^[A-Za-z][A-Za-z0-9-]{0,63}$"
+            },
+            "additionalProperties": {
+              "type": "string",
+              "maxLength": 500
+            },
+            "maxProperties": 16,
+            "description": "An online server only: the headers sent, literals, \"$<value>\" or \"secret:<id>\"."
+          },
+          "secrets": {
+            "type": "object",
+            "maxProperties": 4,
+            "propertyNames": {
+              "pattern": "^[a-z][a-z0-9-]{0,31}$"
+            },
+            "additionalProperties": {
+              "type": "object",
+              "properties": {
+                "$comment": {
+                  "type": "string",
+                  "description": "A note for people; ignored and never shown."
+                },
+                "label": {
+                  "$ref": "#/$defs/text2",
+                  "description": "What to paste, in English and French: { \"en\": …, \"fr\": … }."
+                },
+                "hint": {
+                  "$ref": "#/$defs/text2",
+                  "description": "Where to find it, in English and French: { \"en\": …, \"fr\": … }."
+                }
+              },
+              "required": [
+                "label"
+              ],
+              "additionalProperties": false
+            },
+            "description": "What the owner gives at install (a key, a token), 4 at most: typed at the server's step, kept in the runtime's secret store, never in the chart or a value."
+          },
+          "tools": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9_-]*$"
+            },
+            "minItems": 1,
+            "maxItems": 64,
+            "uniqueItems": true,
+            "description": "The tools it gives: when written, an agent's `mcp.<server>.<tool>` must name one."
+          },
+          "when": {
+            "$ref": "#/$defs/when",
+            "description": "Only when a value is one of a list."
+          }
+        },
+        "required": [
+          "from"
+        ],
+        "additionalProperties": false
+      },
+      "description": "The MCP servers it gives its agents (`mcp.<server>.<tool>`), 1 to 8, by server id: each is installed by a generated part `mcp-<server>` (executor `mcp.add`), proven by `mcp { server }`, and removed with the chart."
+    },
     "runtime": {
       "type": "string",
       "pattern": "^[a-z][a-z0-9-]{1,31}$",
@@ -1980,6 +2175,8 @@
             "agent.create",
             "agent.archive",
             "flow.add",
+            "mcp.add",
+            "mcp.remove",
             "service.restart",
             "model.pull",
             "signin.refresh",

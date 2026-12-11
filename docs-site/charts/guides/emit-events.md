@@ -69,7 +69,7 @@ A value that reads as a number, `true` or `false` is one; anything else is a tex
 "permissions": { "tools": { "allow": ["fs.read", "fs.write", "mcp.alta.event_emit"], "deny": ["shell.run"] } }
 ```
 
-The tool takes the event's full name and its facts, and refuses what your chart does not declare. It comes from the events server of the machine, which the owner registers once in the runtime as the MCP server `alta`, with the command `flows-inngest event mcp`.
+The tool takes the event's full name and its facts, and refuses what your chart does not declare. It comes from the events server of the machine, which the `flows-inngest` module (0.3.0 and later) declares as the MCP server `alta`: it installs with the module, with its plan card and its proof. See [MCP servers](/charts/guides/mcp-servers).
 
 ```sh [Terminal]
 flows-inngest event list chart.studio     # the latest events of the chart
