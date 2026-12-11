@@ -66,6 +66,7 @@ validate({ schema: "alta.quests/0.3", id: "my-pack", branch: "core", quests: [] 
 ## Status
 
 Version 0.x: the API follows the standards it carries and may change between minor versions; a validator accepts the
-documents written for its own minor version or an older one. Not on the registry yet.
+documents written for its own minor version or an older one. Published from the repository's CI, with a provenance
+statement.
 
 Licence: Apache-2.0 (see `LICENSE`).
