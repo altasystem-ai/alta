@@ -19,7 +19,7 @@ This is the whole path on one page. You install the Alta OS app, then the `alta`
 
 <Step title="Install Alta OS" id="install-alta-os">
 
-Download the app from the [Alta OS 0.2.0 release](https://github.com/altasystem-ai/alta/releases/tag/v0.2.0), drag it to Applications and open it. It opens on its **Setup** page: run at least its first sections, which install the OpenClaw runtime, the AI your agents think with, and the chart `alta-os` that agent charts require. Each step waits for your yes.
+Download the app from the [Alta OS 0.2.0 release](https://github.com/altasystem-ai/alta/releases/tag/v0.2.0), drag it to Applications and open it. It opens on its **Setup** page: run its steps up to **Give the assistant its name**. They install the OpenClaw runtime, the AI your agents think with (Claude, ChatGPT, or a local model that needs no account) and the chart `alta-os` that agent charts require. Each step waits for your yes; the steps after it can wait.
 
 Keep the app open: `alta` installs through its server. See [Install Alta OS](/start/alta-os).
 
@@ -60,13 +60,51 @@ Give `alta install` the folder, with `./` in front:
 alta install ./morning-brief
 ```
 
-It lints the folder, copies it to `~/.local/share/alta/charts/local/morning-brief/`, and asks the server of Alta OS for the plan. It prints the plan and changes nothing: the values, the sign-ins, each part with how it is undone, and the proofs. Read it, then run it:
+It lints the folder, copies it to `~/.local/share/alta/charts/local/morning-brief/`, and asks the server of Alta OS for the plan. It prints the plan and installs nothing: the AI the agent will think with (the one the Setup chose), the risk and its reasons, each part with how it is undone, and the proofs. On a Mac whose Setup chose a local model, it looks like this:
+
+```text [Output]
+copied morning-brief 0.1.0 from ./morning-brief to ~/.local/share/alta/charts/local/morning-brief (alta lint: 1 warning)
+morning-brief 0.1.0 (agent) on http://127.0.0.1:58498: installable
+needs:
+  Morning Brief will think with a model on this machine · change
+risk:
+  Risk: medium. The reasons are below.
+  - It installs programs on this machine.
+  - An agent may reach the network where it chooses (channel.send).
+network:
+  Works with the network off. Some extras use online services.
+parts:
+  bind-need-mind       runtime.bind {"kind":"mind","provider":"local"}   no undo
+  agent                agent.create {"agent":"helper","chart":"morning-brief"}   undo: agent.archive
+proofs:
+  model
+  agent helper
+
+Nothing installed (only the copy above was made). Run it again with --yes to install: each part runs as planned above, nothing else.
+```
+
+Without the `./`, `morning-brief` is read as the id of a chart the Mac already knows: the command stops and says to add `./`. Read the plan, then run it:
 
 ```sh [Terminal]
 alta install ./morning-brief --yes
 ```
 
-Each part runs in order, then each proof is checked. A chart whose id is already taken by a chart of Alta OS itself is refused: pick another id.
+Each part runs in order, then each proof is checked:
+
+```text [Output]
+release morning-brief 0.1.0, revision 1: recorded
+  part-bind-need-mind: already there
+  part-agent: Create the agent helper
+      openclaw agents add helper --workspace ~/.openclaw/workspace-helper --non-interactive --json
+      done
+proofs:
+  ok      chart morning-brief
+  ok      chart morning-brief
+  ok      model
+  ok      agent helper
+```
+
+The agent now exists in OpenClaw: `openclaw agent --agent helper -m "Who are you?"` asks it something. A chart whose id is already taken by a chart of Alta OS itself is refused before anything is copied: change `"id"` in `chart.json`.
 
 </Step>
 
@@ -77,7 +115,7 @@ alta status
 alta status morning-brief
 ```
 
-`alta status` lists each release of the Mac. `alta status morning-brief` shows yours, object by object, with its two states: in sync (as installed?) and health (does it work?). The same release is on the **System** page of the Alta OS app.
+`alta status` lists each release of the Mac. `alta status morning-brief` shows yours, object by object, with its two states: in sync (as installed?) and health (does it work?). The same release is on the **System** page of the Alta OS app, under **Installed**. It stays **Not read** until the guard reads it: the guard is installed by the Setup's step **The guard**.
 
 </Step>
 
@@ -91,7 +129,7 @@ alta upgrade ./morning-brief
 alta upgrade ./morning-brief --yes
 ```
 
-The first `alta upgrade` prints the plan of the new revision, the second runs it: the parts already there are kept, the agent whose files changed is written again. `alta status --history morning-brief` lists each revision, and `alta rollback morning-brief` goes back to the one before.
+The first `alta upgrade` copies the folder again and prints the plan of the new revision; the second runs it: the parts already there are kept, the agent whose files changed is written again (`written again (the new version changes their files): agent`). The copy before goes to `~/.local/share/archive/`. `alta status --history morning-brief` lists each revision, and `alta rollback morning-brief` goes back to the one before.
 
 </Step>
 

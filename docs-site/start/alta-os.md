@@ -43,17 +43,17 @@ If macOS still refuses to open it, open **System Settings > Privacy & Security**
 
 <Step title="Run the Setup" id="setup">
 
-The Setup page prepares the Mac in sections. Each section starts with what it asks for, then shows each step: what it will do, and a button. **Nothing runs before you agree to it.** When macOS needs the account password, it asks in its own window: the app never sees it.
+The Setup page lists its steps in order, from the first to the last, with where each one stands (**Done**, **Already in place**, **Now**, **To do**, **Later**). A click on the step marked **Now** opens its card on the right: what it will do, and a button. **Nothing runs before you agree to it.** When macOS needs the account password, it asks in its own window: the app never sees it. A step that fails says so on its card; **What the program said** unfolds its output, and **Try again** runs it again.
 
-| Section | What it installs |
+| Steps | What they install |
 | --- | --- |
-| The assistant | Homebrew, Git, Python and Node; the OpenClaw runtime and its tools; the AI it thinks with (Claude, ChatGPT or a local model with Ollama), with its sign-in; the main agent and the service that keeps it running. |
-| Memory and guard | A memory on the Mac (a database and a search index, with local embeddings), four agents with their own workspaces, the guard that checks every 5 minutes that everything works, and the automations. |
-| Flows | The flows engine (Inngest, on this Mac only), which keeps each run of a flow going step by step. |
-| The team | The four agents as a chart of their own, with their model and where they reach the owner. |
-| Voice | A speech model of about 550 MB: voice notes are transcribed on the Mac. |
+| From **What the setup asks for** to **Give the assistant its name** | Homebrew, Git, Python and Node; the OpenClaw runtime and its tools; the AI it thinks with (Claude or ChatGPT with their sign-in, or a local model with Ollama, nothing to sign in); the main agent and its name. |
+| From **Where the memory keeps its data** to **Turn on the automations** | A memory on the Mac (a Postgres database: when one already runs on the Mac, the step asks whether to use it or to install a separate one for Alta beside it), four agents with their own workspaces, the guard that checks every 5 minutes that everything works, and the automations. |
+| **The flows engine** | The flows engine (Inngest, on this Mac only), which keeps each run of a flow going step by step. |
+| **What the team asks for** and the steps after it | The four agents as a chart of their own, with their model and where they reach the owner (a Telegram bot). |
+| **What voice asks for** and the steps after it | A speech model of about 550 MB: voice notes are transcribed on the Mac. |
 
-Charts of kind `agent` need the first sections (the runtime and the chart `alta-os` they install): run the Setup before you install your own agent.
+To install your own agent chart, the steps up to **Give the assistant its name** are enough: they install the runtime, the AI and the chart `alta-os` that agent charts require. The steps after it can wait.
 
 </Step>
 

@@ -43,17 +43,17 @@ Si macOS refuse quand même de l'ouvrir, ouvre **Réglages Système > Confidenti
 
 <Step title="Fais l'installation" id="installation">
 
-La page Installation prépare le Mac par sections. Chaque section commence par ce qu'elle demande, puis montre chaque étape : ce qu'elle va faire, et un bouton. **Rien ne tourne avant que tu l'acceptes.** Quand macOS a besoin du mot de passe du compte, il le demande dans sa propre fenêtre : l'app ne le voit jamais.
+La page Installation liste ses étapes dans l'ordre, de la première à la dernière, avec où chacune en est (**Fait**, **Déjà en place**, **Maintenant**, **À faire**, **Plus tard**). Un clic sur l'étape marquée **Maintenant** ouvre sa carte à droite : ce qu'elle va faire, et un bouton. **Rien ne tourne avant que tu l'acceptes.** Quand macOS a besoin du mot de passe du compte, il le demande dans sa propre fenêtre : l'app ne le voit jamais. Une étape qui échoue le dit sur sa carte ; **Ce que le programme a dit** déplie sa sortie, et **Réessayer** la relance.
 
-| Section | Ce qu'elle installe |
+| Étapes | Ce qu'elles installent |
 | --- | --- |
-| L'assistant | Homebrew, Git, Python et Node ; le runtime OpenClaw et ses outils ; l'IA avec laquelle il réfléchit (Claude, ChatGPT ou un modèle local avec Ollama), avec sa connexion ; l'agent principal et le service qui le fait tourner. |
-| Mémoire et garde | Une mémoire sur le Mac (une base de données et un index de recherche, avec des embeddings locaux), quatre agents avec chacun son espace de travail, la garde qui vérifie toutes les 5 minutes que tout marche, et les automatisations. |
-| Flows | Le moteur des flows (Inngest, sur ce Mac seulement), qui fait avancer chaque run d'un flow étape par étape. |
-| L'équipe | Les quatre agents comme un chart à part, avec leur modèle et l'endroit où ils joignent le propriétaire. |
-| Voix | Un modèle de parole d'environ 550 Mo : les notes vocales sont transcrites sur le Mac. |
+| De **Ce que l'installation demande** à **Donner son nom à l'assistant** | Homebrew, Git, Python et Node ; le runtime OpenClaw et ses outils ; l'IA avec laquelle il réfléchit (Claude ou ChatGPT avec leur connexion, ou un modèle local avec Ollama, sans compte) ; l'agent principal et son nom. |
+| De **Où la mémoire garde ses données** à **Allumer les automatisations** | Une mémoire sur le Mac (une base Postgres : quand un Postgres tourne déjà sur le Mac, l'étape demande s'il faut l'utiliser ou en installer un à part pour Alta, à côté), quatre agents avec chacun son espace de travail, le gardien qui vérifie toutes les 5 minutes que tout marche, et les automatisations. |
+| **Le moteur des flows** | Le moteur des flows (Inngest, sur ce Mac seulement), qui fait avancer chaque run d'un flow étape par étape. |
+| **Ce que l'équipe demande** et les étapes qui suivent | Les quatre agents comme un chart à part, avec leur modèle et l'endroit où ils joignent le propriétaire (un bot Telegram). |
+| **Ce que la voix demande** et les étapes qui suivent | Un modèle de parole d'environ 550 Mo : les notes vocales sont transcrites sur le Mac. |
 
-Les charts de type `agent` ont besoin des premières sections (le runtime et le chart `alta-os` qu'elles installent) : fais l'installation avant d'installer ton propre agent.
+Pour installer ton propre chart d'agent, les étapes jusqu'à **Donner son nom à l'assistant** suffisent : elles installent le runtime, l'IA et le chart `alta-os` dont les charts d'agent ont besoin. Les suivantes peuvent attendre.
 
 </Step>
 

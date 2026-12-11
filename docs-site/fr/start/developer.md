@@ -19,7 +19,7 @@ Voici tout le chemin sur une page. Tu installes l'app Alta OS, puis la commande 
 
 <Step title="Installe Alta OS" id="installe-alta-os">
 
-Télécharge l'app depuis la [version Alta OS 0.2.0](https://github.com/altasystem-ai/alta/releases/tag/v0.2.0), fais-la glisser dans Applications et ouvre-la. Elle s'ouvre sur sa page **Installation** : fais au moins ses premières sections, qui installent le runtime OpenClaw, l'IA avec laquelle tes agents réfléchissent, et le chart `alta-os` dont les charts d'agent ont besoin. Chaque étape attend ton oui.
+Télécharge l'app depuis la [version Alta OS 0.2.0](https://github.com/altasystem-ai/alta/releases/tag/v0.2.0), fais-la glisser dans Applications et ouvre-la. Elle s'ouvre sur sa page **Installation** : fais ses étapes jusqu'à **Donner son nom à l'assistant**. Elles installent le runtime OpenClaw, l'IA avec laquelle tes agents réfléchissent (Claude, ChatGPT, ou un modèle local qui ne demande aucun compte) et le chart `alta-os` dont les charts d'agent ont besoin. Chaque étape attend ton oui ; les suivantes peuvent attendre.
 
 Garde l'app ouverte : `alta` installe par son serveur. Vois [Installer Alta OS](/fr/start/alta-os).
 
@@ -60,13 +60,51 @@ Donne le dossier à `alta install`, avec `./` devant :
 alta install ./morning-brief
 ```
 
-Il vérifie le dossier, le copie dans `~/.local/share/alta/charts/local/morning-brief/`, et demande le plan au serveur d'Alta OS. Il affiche le plan et ne change rien : les valeurs, les connexions, chaque partie avec la façon de l'annuler, et les preuves. Lis-le, puis lance-le :
+Il vérifie le dossier, le copie dans `~/.local/share/alta/charts/local/morning-brief/`, et demande le plan au serveur d'Alta OS. Il affiche le plan et n'installe rien : l'IA avec laquelle l'agent réfléchira (celle que l'installation a choisie), le risque et ses raisons, chaque partie avec la façon de l'annuler, et les preuves. Sur un Mac dont l'installation a choisi un modèle local, ça donne :
+
+```text [Sortie]
+copied morning-brief 0.1.0 from ./morning-brief to ~/.local/share/alta/charts/local/morning-brief (alta lint: 1 warning)
+morning-brief 0.1.0 (agent) on http://127.0.0.1:58498: installable
+needs:
+  Morning Brief will think with a model on this machine · change
+risk:
+  Risk: medium. The reasons are below.
+  - It installs programs on this machine.
+  - An agent may reach the network where it chooses (channel.send).
+network:
+  Works with the network off. Some extras use online services.
+parts:
+  bind-need-mind       runtime.bind {"kind":"mind","provider":"local"}   no undo
+  agent                agent.create {"agent":"helper","chart":"morning-brief"}   undo: agent.archive
+proofs:
+  model
+  agent helper
+
+Nothing installed (only the copy above was made). Run it again with --yes to install: each part runs as planned above, nothing else.
+```
+
+Sans le `./`, `morning-brief` est lu comme l'id d'un chart que le Mac connaît déjà : la commande s'arrête et dit d'ajouter `./`. Lis le plan, puis lance-le :
 
 ```sh [Terminal]
 alta install ./morning-brief --yes
 ```
 
-Chaque partie tourne dans l'ordre, puis chaque preuve est vérifiée. Un chart dont l'id est déjà pris par un chart d'Alta OS lui-même est refusé : choisis un autre id.
+Chaque partie tourne dans l'ordre, puis chaque preuve est vérifiée :
+
+```text [Sortie]
+release morning-brief 0.1.0, revision 1: recorded
+  part-bind-need-mind: already there
+  part-agent: Create the agent helper
+      openclaw agents add helper --workspace ~/.openclaw/workspace-helper --non-interactive --json
+      done
+proofs:
+  ok      chart morning-brief
+  ok      chart morning-brief
+  ok      model
+  ok      agent helper
+```
+
+L'agent existe maintenant dans OpenClaw : `openclaw agent --agent helper -m "Qui es-tu ?"` lui pose une question. Un chart dont l'id est déjà pris par un chart d'Alta OS lui-même est refusé avant toute copie : change `"id"` dans `chart.json`.
 
 </Step>
 
@@ -77,7 +115,7 @@ alta status
 alta status morning-brief
 ```
 
-`alta status` liste chaque release du Mac. `alta status morning-brief` montre la tienne, objet par objet, avec ses deux états : conforme (comme installée ?) et santé (est-ce que ça marche ?). La même release est sur la page **Système** de l'app Alta OS.
+`alta status` liste chaque release du Mac. `alta status morning-brief` montre la tienne, objet par objet, avec ses deux états : conforme (comme installée ?) et santé (est-ce que ça marche ?). La même release est sur la page **Système** de l'app Alta OS, sous **Installé**. Elle reste **Non lu** tant que le gardien ne l'a pas lue : le gardien est installé par l'étape **Le gardien** de l'installation.
 
 </Step>
 
@@ -91,7 +129,7 @@ alta upgrade ./morning-brief
 alta upgrade ./morning-brief --yes
 ```
 
-Le premier `alta upgrade` affiche le plan de la nouvelle révision, le second le lance : les parties déjà là sont gardées, l'agent dont les fichiers ont changé est réécrit. `alta status --history morning-brief` liste chaque révision, et `alta rollback morning-brief` revient à la précédente.
+Le premier `alta upgrade` recopie le dossier et affiche le plan de la nouvelle révision ; le second le lance : les parties déjà là sont gardées, l'agent dont les fichiers ont changé est réécrit (`written again (the new version changes their files): agent`). La copie d'avant va dans `~/.local/share/archive/`. `alta status --history morning-brief` liste chaque révision, et `alta rollback morning-brief` revient à la précédente.
 
 </Step>
 
