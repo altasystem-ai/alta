@@ -8,7 +8,7 @@ outline: [2,3]
 
 <p class="generated-note">Generated from the exports of <a href="https://github.com/altasystem-ai/alta/blob/main/core/flows/engine.ts"><code>core/flows/engine.ts</code></a> · <code>npm run docs:gen</code></p>
 
-alta.flow-engine/0.1: the manifest of a workflow runtime (docs/standards/alta-flow-0.1.md §8). As an agent runtime has an adapter and a manifest (alta-runtime-0.1), a workflow runtime (the local engine, Inngest, n8n later) says what it can do; a flow never names one. Every engine moves runs with the same rules (core/flows/run.ts) and answers the same four commands: start, answer, cancel, status.
+alta.flow-engine/0.1: the manifest of an engine of flows (docs/standards/alta-flow-0.1.md §8). The engines are a closed list of two (RFC 0011): Inngest and the local engine; a flow never names one. The manifest says what the engine of a run can do, for the API and a page. Every engine moves runs with the same rules (core/flows/run.ts) and answers the same four commands: start, answer, cancel, status.
 
 **Standards that cite this file**: [alta.flow/0.1: a flow of work](/reference/advanced/specs/alta-flow-0.1)
 
@@ -22,7 +22,7 @@ const ENGINE_SCHEMA = "alta.flow-engine/0.1"
 
 ### `ENGINE_CAPABILITIES` <Badge type="info" text="const" />
 
-What a workflow runtime can do (closed).
+What an engine of flows can do (closed).
 
 ```ts
 const ENGINE_CAPABILITIES = [ "durable", // a run survives a restart of the engine's process and of the machine "wait.people", // waits days for a …

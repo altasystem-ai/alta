@@ -1,0 +1,129 @@
+---
+title: Dire ce qui se passe dans ton chart avec des événements
+type: guide
+description: "Déclare les événements que disent les agents et les programmes de ton chart, émets-les depuis la machine, et laisse un flow démarrer dessus."
+---
+
+# Dire ce qui se passe dans ton chart avec des événements
+
+Un **événement** dit que quelque chose est arrivé : une commande a été payée, un brouillon est prêt, un rapport est parti. Ton chart déclare les événements que disent ses agents et ses programmes. Sur la machine du propriétaire, chacun est gardé dans un journal et donné à Inngest, et un flow peut démarrer dessus. Un événement porte des faits (un identifiant, un nombre, un chemin), jamais les mots d'un message, le contenu d'un fichier ou un secret.
+
+## 1. Déclare les événements
+
+Dans `chart.json`, liste chaque événement avec un nom, un titre en anglais et en français, et les faits qu'il porte : `needs` pour les faits que chaque événement a, `may` pour ceux qu'il peut avoir.
+
+```json [chart.json : events]
+"events": [
+  { "name": "draft.ready",
+    "title": { "en": "A draft is ready to review", "fr": "Un brouillon est prêt à relire" },
+    "needs": ["draft"], "may": ["file", "words"] }
+]
+```
+
+Un nom fait un à trois mots en minuscules, joints par des points. Un fait est un mot court (`draft`, `file`, `wordCount`). Sur la machine, le nom complet de l'événement porte l'id de ton chart : pour le chart `studio`, c'est `chart.studio.draft.ready`. Deux charts ne partagent jamais un nom.
+
+```sh [Terminal]
+alta lint ./studio
+```
+
+`alta lint` vérifie les noms et les faits (`chart.events`).
+
+## 2. Émets un événement
+
+Une fois le chart installé, un agent, un automatisme ou un programme du chart dit l'événement. Ton code n'a besoin d'aucun client ni d'aucune clé du moteur de flows : il le dit à la machine du propriétaire, qui vérifie l'événement par rapport à ce que ton chart déclare, le garde et le transmet.
+
+**Depuis Node**, avec `emit` du SDK :
+
+```js [scripts/publish.mjs]
+import { emit } from "@altasystem/sdk/node";
+
+const said = await emit("draft.ready", { draft: "fire-safety", file: "/Users/me/drafts/fire-safety.md", words: 612 }, { chart: "studio" });
+if (!said.ok) console.error(said.error);
+```
+
+`emit` trouve seul le serveur de la machine et ne lève jamais d'erreur : quand rien ne peut être dit (l'app est fermée, le chart ne déclare pas ce nom), il renvoie `{ ok: false, error }` et ton programme continue. `{ id: "draft-fire-safety.ready" }` fait qu'un même fait dit deux fois compte une fois.
+
+**Depuis un autre langage**, envoie la même requête au serveur de la machine. Tant qu'il tourne, le serveur garde son adresse et son jeton dans `~/.local/share/alta/server.json`, un fichier que seul le compte du propriétaire lit. Le jeton va dans l'en-tête `X-Alta-Token`, jamais dans une adresse ni sur une ligne de commande :
+
+```py [scripts/publish.py]
+import json, os, urllib.request
+
+server = json.load(open(os.path.expanduser("~/.local/share/alta/server.json")))
+body = {"name": "chart.studio.draft.ready", "data": {"draft": "fire-safety", "words": 612}}
+request = urllib.request.Request(server["url"] + "/api/events", json.dumps(body).encode(), method="POST",
+    headers={"X-Alta-Token": server["token"], "Origin": server["url"], "Content-Type": "application/json"})
+print(json.load(urllib.request.urlopen(request))["event"]["id"])
+```
+
+**Depuis un terminal ou un script shell**, avec la commande des événements, sur une machine où le moteur de flows est installé :
+
+```sh [Terminal]
+flows-inngest event emit chart.studio.draft.ready draft=fire-safety file=/Users/me/drafts/fire-safety.md words=612 --source studio
+```
+
+Une valeur qui se lit comme un nombre, `true` ou `false` en est un ; tout le reste est un texte de 500 caractères au plus. Chacune de ces façons refuse un événement que ton chart ne déclare pas et un fait qu'il ne liste pas : ce que tu as déclaré est ce que reçoivent ceux qui écoutent. `--id <id>` fait qu'un même fait dit deux fois compte une fois.
+
+**Depuis un agent**, avec un outil, pas un shell. Autorise à l'agent l'outil `mcp.alta.event_emit` dans `chart.json`, et dis-lui quand s'en servir dans ses propres instructions (un fichier de `agents/<id>/`) :
+
+```json [chart.json : un agent]
+"permissions": { "tools": { "allow": ["fs.read", "fs.write", "mcp.alta.event_emit"], "deny": ["shell.run"] } }
+```
+
+L'outil prend le nom complet de l'événement et ses faits, et refuse ce que ton chart ne déclare pas. Il vient du serveur d'événements de la machine, que le propriétaire enregistre une fois dans le runtime comme serveur MCP `alta`, avec la commande `flows-inngest event mcp`.
+
+```sh [Terminal]
+flows-inngest event list chart.studio     # les derniers événements du chart
+flows-inngest event names                 # chaque événement de cette machine, avec ses faits
+```
+
+## 3. Émets un événement depuis un flow
+
+Une étape d'un flow dit un événement quand elle est terminée, sans code : liste-le dans le `emits` de l'étape.
+
+```json [flow.json : une étape]
+{ "id": "publish", "by": "script", "run": "scripts/publish.mjs", "after": ["review"],
+  "emits": [{ "event": "chart.studio.draft.ready", "data": { "draft": { "from": "topic" }, "words": 612 } }] }
+```
+
+Un fait est une valeur écrite dans le flow, ou `{ "from": "<entrée>" }` pour prendre une entrée texte ou choix du run. Le moteur ajoute le run, le flow et l'étape. Une étape qui échoue ne dit rien.
+
+## 4. Démarre un flow dessus
+
+Un flow nomme l'événement dans `on` et prend ses entrées dans les faits de l'événement :
+
+```json [flow.json : on]
+"on": [
+  { "event": "chart.studio.draft.ready",
+    "inputs": { "draft": { "from": "file" } } }
+]
+```
+
+Le propriétaire approuve un flow qui démarre tout seul avant qu'il tourne (`flows-inngest flow approve <id>`). Chaque `draft.ready` démarre alors un run, avec le fichier comme entrée `draft`. Avec `"batch": { "max": 10, "wait": "60s" }`, les événements arrivés ensemble démarrent un seul run.
+
+Pour régler le rythme des démarrages, le déclencheur le dit :
+
+| Dans le déclencheur | Ce que ça fait |
+|---|---|
+| `"batch": { "max": 10, "wait": "60s" }` | Un run pour les événements qui arrivent ensemble, avec tous. |
+| `"quiet": "30m"` | Un run quand aucun événement de ce type n'est arrivé depuis 30 minutes, avec le dernier. |
+| `"limit": { "runs": 10, "per": "1h" }` | Au plus 10 démarrages par heure ; les événements en trop attendent leur tour. Avec `"over": "drop"`, ils ne démarrent rien. |
+| `"key": "draft"` | Un compte par valeur de ce fait : chaque brouillon a son propre `quiet`, `limit` et `batch`. |
+
+Un flow démarre aussi à une heure donnée, avec un horaire à la place d'un événement :
+
+```json [flow.json : on]
+"on": [
+  { "schedule": "0 8 * * 1-5", "tz": "Europe/Paris", "inputs": { "topic": "the morning brief" } }
+]
+```
+
+## 5. Ce qui reste hors d'un événement
+
+- Les mots d'un message, la réponse d'un agent, le contenu d'un fichier : donne un chemin (`file`) à la place, et celui qui écoute le lit.
+- Un secret, un jeton, un mot de passe.
+- Les données privées d'une personne. Un identifiant suffit.
+
+<NextSteps :items="[
+  { title: 'alta.event/0.1', text: 'Le format, les événements du moteur, le journal et l\'envoi à Inngest (en anglais).', link: '/reference/advanced/specs/alta-event-0.1', kind: 'reference' },
+  { title: 'alta.flow/0.1', text: 'Les flows, et comment l\'un démarre sur un événement (en anglais).', link: '/reference/advanced/specs/alta-flow-0.1', kind: 'reference' },
+]" />

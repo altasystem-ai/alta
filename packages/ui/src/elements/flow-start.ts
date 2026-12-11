@@ -262,6 +262,7 @@ export class AltaFlowStart extends AltaElement {
     const r = this.refusal ?? "";
     if (r === "folder-changed") return this.t("flows.start.folderChanged");
     if (r === "not-approved") return this.t("flows.start.notApproved");
+    if (r === "flow not served") return this.t("flows.start.notServed");
     if (r.startsWith("engine-off:")) return this.t("flows.start.engineOff", { engine: engineTitle(r.slice(11) || undefined, this.allEngines, this.langOf) });
     return this.t("flows.start.failed", { why: r });
   }
@@ -314,7 +315,8 @@ export class AltaFlowStart extends AltaElement {
     } catch (e) {
       const err = e as FlowsRefusal;
       this.problems = err.problems ?? [];
-      // A 409 is said in words: not approved, the folder changed since it was shown, the engine not available.
+      // A 409 is said in words: not approved, the folder changed since it was shown, the engine not available, the
+      // flow not served yet by the engine's worker.
       this.refusal = isFolderChanged(err) ? "folder-changed" : err.status === 409 && err.code === "not approved" ? "not-approved"
         : err.status === 409 && err.code === "engine not available" ? `engine-off:${err.engine ?? ""}` : err.code ?? "error";
       // Read the flow again: the list of files to approve (and what was opened of them) is the folder's as it is now,

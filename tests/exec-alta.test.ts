@@ -191,7 +191,8 @@ describe("the whole install, part by part, from a virgin machine", () => {
 
   it("workflow.install: the modules part for one module", async () => {
     const { card, run } = await play("workflow.install", { id: "google" });
-    expect(card.title.fr).toBe("Installer le module google");
+    expect(card.title).toEqual({ en: "Install: Google mail and calendar", fr: "Installer : Mail et agenda Google" });
+    expect(card.undo.command).toMatch(/cron disable/);
     expect(card.body.en).toMatch(/Gmail/);
     expect(run.state).toBe("ok");
     expect(altaCalls().at(-1).argv).toEqual(["modules", "apply", "--json", "--with", "google"]);

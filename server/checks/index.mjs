@@ -33,6 +33,7 @@ export const TABLE = {
   part: "part.mjs",             // a part of the Alta install is applied (the engine's marker, engine/STEPS.md §4)
   fresh: "fresh.mjs",           // no previous install is active, or it was set aside (engine/STEPS.md §7)
   // Agent Charts (docs/standards/alta-chart-0.1.md §19):
+  flow: "flow.mjs",             // a flow is on the machine, approved as it is now
   agent: "agent.mjs",           // an agent is in the runtime's list
   chart: "chart.mjs",           // a chart is installed (its release record), at a version in a range
   need: "need.mjs",             // a need of an installed chart is met: its bound provider answers its own proof

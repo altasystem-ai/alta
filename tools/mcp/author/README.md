@@ -78,7 +78,7 @@ MCP **2026-07-28** (stateless: `server/discover`, `_meta` on every request, `res
 `initialize` handshake (**2025-11-25**, 2025-06-18, 2025-03-26, 2024-11-05): a "dual-era" server, so current and older
 clients both work. Written without the official TypeScript SDK (`@modelcontextprotocol/sdk` 1.32.2, or the split
 `@modelcontextprotocol/server` 2.4.0): the repository takes no new dependency, and the stdio transport is a page of
-code (`tools/mcp/server.mjs`).
+code (`server/lib/mcp.mjs`, also reached as `tools/mcp/server.mjs`).
 
 `tools/mcp/server.mjs` is the core shared with the world profile (lots K3 to K5): tools with checked arguments,
 resources (where the MCP Apps views `ui://alta/<view>`, `text/html;profile=mcp-app`, will plug in), both eras of the

@@ -42,8 +42,12 @@ RFC's header table.
 | [0003](0003-onboarding-is-the-chart-install.md) | The onboarding is the install of the chart `alta-os` | accepted |
 | [0004](0004-reconciliation.md) | Reconciliation: two axes, one document per machine, automatic repair | accepted |
 | [0005](0005-onboarding-options.md) | Onboarding options: an `embeddings` need, a step "Options", two optional charts | accepted |
+| [0006](0006-flows.md) | Flows: work that goes through steps done by agents, scripts and people | draft |
 | [0007](0007-chart-extensions.md) | Chart extensions: a chart that does not derive from the game | accepted |
 | [0008](0008-app-check-types.md) | Check types of an app, registered in code | accepted |
 | [0009](0009-app-step-kinds.md) | Step kinds of an app, registered in code | accepted |
 | [0010](0010-flows-console.md) | Flows on the machine, run titles, who is asked, and the flows API | draft |
+| [0011](0011-inngest-engine.md) | Inngest is the engine of flows; other workflow tools are services | draft |
 | [0012](0012-charts-ship-flows.md) | A chart ships its flows; a flow is started by what arrives | draft |
+| [0013](0013-events.md) | Events of the machine, and a flow that starts on one | draft |
+| [0014](0014-flow-starts.md) | How a flow's starts are paced, and a start at a time | draft |

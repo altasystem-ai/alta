@@ -279,7 +279,7 @@ describe("the browser: a third kind of need, its sites, and the owner's own Chro
     expect(sites[0].hint.en).toContain("no check can see the session");
     expect(sites[0].hint.fr).toContain("aucune vérification ne voit la session");
     expect(steps[0].hint.en).toContain("- Morning brief will use its own browser, signed in to mail.google.com and my.remarkable.com");
-    expect(steps[0].hint.en).toContain("2 sign-in(s)");
+    expect(steps[0].hint.en).toContain("2 sign-ins");
     // The part's "need:browser" is met by the order of the steps: nothing is left in its requires.
     const x = expandChart({ ...c, parts: [{ ...c.parts![0], requires: ["need:browser"] }] } as Chart, bind(c, {}, mac));
     expect(x.parts!.find(p => p.id === c.parts![0].id)!.requires).toEqual([]);

@@ -1,13 +1,13 @@
-// alta.flow-engine/0.1: the manifest of a workflow runtime (docs/standards/alta-flow-0.1.md §8). As an agent runtime
-// has an adapter and a manifest (alta-runtime-0.1), a workflow runtime (the local engine, Inngest, n8n later) says
-// what it can do; a flow never names one. Every engine moves runs with the same rules (core/flows/run.ts) and answers
-// the same four commands: start, answer, cancel, status.
+// alta.flow-engine/0.1: the manifest of an engine of flows (docs/standards/alta-flow-0.1.md §8). The engines are a
+// closed list of two (RFC 0011): Inngest and the local engine; a flow never names one. The manifest says what the
+// engine of a run can do, for the API and a page. Every engine moves runs with the same rules (core/flows/run.ts) and
+// answers the same four commands: start, answer, cancel, status.
 
 import { isVersion } from "../charts/semver";
 
 export const ENGINE_SCHEMA = "alta.flow-engine/0.1";
 
-/** What a workflow runtime can do (closed). */
+/** What an engine of flows can do (closed). */
 export const ENGINE_CAPABILITIES = [
   "durable",      // a run survives a restart of the engine's process and of the machine
   "wait.people",  // waits days for a person without holding a process
@@ -16,6 +16,7 @@ export const ENGINE_CAPABILITIES = [
   "cancel",       // stops a run's steps when the run is cancelled
   "dashboard",    // shows each run and step in an interface of its own
   "edit.visual",  // lets a person see and arrange the flow in an interface of its own
+  "start.event",  // starts a run by itself when an event the flow names happens (`on`)
 ] as const;
 export type EngineCapability = (typeof ENGINE_CAPABILITIES)[number];
 

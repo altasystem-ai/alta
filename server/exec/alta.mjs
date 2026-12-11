@@ -218,8 +218,8 @@ export const NEEDS = {
     label: t("Telegram bot token (from BotFather)", "Le jeton du bot Telegram (donné par BotFather)"),
     hint: t("Used once to create the agents' topics, then forgotten. Without it, no Telegram topics (channel: none).", "Utilisé une fois pour créer les sujets des agents, puis oublié. Sans lui, pas de sujets Telegram (canal : aucun)."),
     get: { url: "https://t.me/BotFather", how: t(
-      "In Telegram, open BotFather, send /newbot, choose a name and a username ending in bot. BotFather answers with the token (like 123456789:AA…): copy it and paste it here.",
-      "Dans Telegram, ouvre BotFather, envoie /newbot, choisis un nom et un identifiant qui finit par bot. BotFather répond avec le jeton (comme 123456789:AA…) : copie-le et colle-le ici.") } } },
+      "In Telegram, BotFather makes a bot with /newbot: a name, then a username ending in bot. Its answer holds the token (like 123456789:AA…), which is pasted here.",
+      "Dans Telegram, BotFather crée un bot avec /newbot : un nom, puis un identifiant qui finit par bot. Sa réponse contient le jeton (comme 123456789:AA…), qui se colle ici.") } } },
   gitlab_login: { human: "external", text: t("Hosting the system online needs a GitLab sign-in: this install keeps everything on this machine for now.", "Héberger le système en ligne demande une connexion GitLab : cette installation garde tout sur cette machine pour l'instant.") },
   group_created: { human: "external", text: t("Needs the group created on GitLab in the browser first.", "Demande d'abord le groupe créé sur GitLab dans le navigateur.") },
   // The key of a cloud embeddings provider: its sign-in (the provider's row, flow `secret`), the key typed in its card.

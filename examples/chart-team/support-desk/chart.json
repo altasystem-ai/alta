@@ -1,0 +1,334 @@
+{
+  "schema": "alta.chart/0.1",
+  "id": "support-desk",
+  "version": "0.1.0",
+  "kind": "team",
+  "title": {
+    "en": "Support desk",
+    "fr": "Support client"
+  },
+  "summary": {
+    "en": "Sorts the new tickets every hour, drafts the replies to the urgent ones and asks the owner before anything leaves.",
+    "fr": "Trie les nouveaux tickets chaque heure, prépare les réponses aux urgents et demande au propriétaire avant que rien ne parte."
+  },
+  "author": "you",
+  "license": "MIT",
+  "price": "free",
+  "origin": "community",
+  "privacy": "personal",
+  "source": {
+    "git": "https://example.invalid/you/support-desk",
+    "commit": "0000000000000000000000000000000000000000",
+    "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+  },
+  "support": {
+    "platforms": [
+      {
+        "os": "macos"
+      },
+      {
+        "os": "linux"
+      }
+    ],
+    "hosted": "ok"
+  },
+  "requires": {
+    "charts": [
+      {
+        "id": "alta-os",
+        "version": ">=0.1.0 <1.0.0"
+      },
+      {
+        "id": "flows-inngest",
+        "version": ">=0.2.0"
+      }
+    ]
+  },
+  "capabilities": [
+    "ask",
+    "install"
+  ],
+  "locality": "cloud",
+  "needs": {
+    "mind": {},
+    "channel": {
+      "features": [
+        "push"
+      ]
+    }
+  },
+  "external": {
+    "services": [
+      {
+        "id": "linear",
+        "name": "Linear",
+        "purpose": {
+          "en": "Reads the new tickets through its MCP server.",
+          "fr": "Lit les nouveaux tickets par son serveur MCP."
+        },
+        "homepage": "https://linear.app",
+        "hosts": [
+          "mcp.linear.app"
+        ],
+        "phase": [
+          "run"
+        ],
+        "account": "paid",
+        "data": [
+          "messages",
+          "identifiers"
+        ]
+      }
+    ]
+  },
+  "agents": [
+    {
+      "id": "triage",
+      "name": {
+        "en": "Triage",
+        "fr": "Tri"
+      },
+      "summary": {
+        "en": "Reads the new tickets and says which ones are urgent.",
+        "fr": "Lit les nouveaux tickets et dit lesquels sont urgents."
+      },
+      "files": [
+        "SOUL.md",
+        "AGENTS.md"
+      ],
+      "model": "need:mind",
+      "channel": "need:channel",
+      "permissions": {
+        "tools": {
+          "allow": [
+            "mcp.linear.list_issues",
+            "mcp.linear.get_issue",
+            "mcp.alta.event_emit",
+            "channel.send"
+          ],
+          "deny": [
+            "fs.write",
+            "fs.edit",
+            "shell.run",
+            "web.browse"
+          ]
+        },
+        "channels": [
+          "need:channel"
+        ]
+      },
+      "wake": [
+        "triage-hourly"
+      ]
+    },
+    {
+      "id": "writer",
+      "name": {
+        "en": "Writer",
+        "fr": "Rédacteur"
+      },
+      "summary": {
+        "en": "Drafts a reply to a ticket, never sends it.",
+        "fr": "Prépare une réponse à un ticket, sans jamais l'envoyer."
+      },
+      "files": [
+        "SOUL.md",
+        "AGENTS.md"
+      ],
+      "model": "need:mind",
+      "permissions": {
+        "tools": {
+          "allow": [
+            "fs.read",
+            "fs.write",
+            "mcp.linear.get_issue"
+          ],
+          "deny": [
+            "shell.run",
+            "web.browse",
+            "channel.send"
+          ]
+        }
+      }
+    }
+  ],
+  "automations": [
+    {
+      "key": "triage-hourly",
+      "title": {
+        "en": "Hourly triage",
+        "fr": "Tri de l'heure"
+      },
+      "agent": "triage",
+      "schedule": {
+        "every": "1h"
+      },
+      "message": "automations/triage-hourly.message.md",
+      "spends": "model"
+    }
+  ],
+  "events": [
+    {
+      "name": "ticket.triaged",
+      "title": {
+        "en": "A ticket was sorted",
+        "fr": "Un ticket a été trié"
+      },
+      "needs": [
+        "ticket",
+        "priority"
+      ],
+      "may": [
+        "customer"
+      ]
+    },
+    {
+      "name": "reply.approved",
+      "title": {
+        "en": "A reply was approved",
+        "fr": "Une réponse a été validée"
+      },
+      "needs": [
+        "ticket"
+      ]
+    }
+  ],
+  "flows": [
+    "flows/answer-ticket",
+    "flows/weekly-digest"
+  ],
+  "parts": [
+    {
+      "id": "triage",
+      "do": "agent.create",
+      "args": {
+        "agent": "triage"
+      },
+      "requires": [
+        "need:mind",
+        "need:channel"
+      ],
+      "undo": "archive",
+      "proof": [
+        {
+          "type": "agent",
+          "id": "triage"
+        }
+      ]
+    },
+    {
+      "id": "writer",
+      "do": "agent.create",
+      "args": {
+        "agent": "writer"
+      },
+      "requires": [
+        "need:mind"
+      ],
+      "undo": "archive",
+      "proof": [
+        {
+          "type": "agent",
+          "id": "writer"
+        }
+      ]
+    },
+    {
+      "id": "hourly",
+      "do": "automation.enable",
+      "args": {
+        "key": "triage-hourly"
+      },
+      "requires": [
+        "triage"
+      ],
+      "undo": "auto",
+      "proof": [
+        {
+          "type": "automation",
+          "key": "triage-hourly",
+          "enabled": true
+        }
+      ]
+    },
+    {
+      "id": "answer-flow",
+      "do": "flow.add",
+      "args": {
+        "flow": "answer-ticket"
+      },
+      "requires": [
+        "writer"
+      ],
+      "undo": "auto",
+      "proof": [
+        {
+          "type": "flow",
+          "id": "answer-ticket"
+        }
+      ]
+    },
+    {
+      "id": "digest-flow",
+      "do": "flow.add",
+      "args": {
+        "flow": "weekly-digest"
+      },
+      "requires": [
+        "triage"
+      ],
+      "undo": "auto",
+      "proof": [
+        {
+          "type": "flow",
+          "id": "weekly-digest"
+        }
+      ]
+    }
+  ],
+  "proofs": {
+    "ready": [
+      {
+        "type": "need",
+        "id": "channel"
+      },
+      {
+        "type": "automation",
+        "key": "triage-hourly",
+        "enabled": true
+      },
+      {
+        "type": "flow",
+        "id": "answer-ticket"
+      }
+    ],
+    "alive": [
+      {
+        "id": "sorted",
+        "title": {
+          "en": "The triage ran this morning",
+          "fr": "Le tri a tourné ce matin"
+        },
+        "check": {
+          "type": "automation",
+          "key": "triage-hourly",
+          "ranWithinHours": 3
+        },
+        "every": "1h",
+        "repair": [
+          "rerun"
+        ],
+        "part": "hourly"
+      }
+    ]
+  },
+  "repairs": [
+    {
+      "id": "rerun",
+      "kind": "automation.rerun",
+      "args": {
+        "key": "triage-hourly"
+      }
+    }
+  ]
+}

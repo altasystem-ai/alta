@@ -153,7 +153,16 @@ EOF
   else
     print "WRITE LaunchAgent $label (127.0.0.1:$port)"
     if (( ! DRY )); then mkdir -p $FI_AGENTS $FI_LOGS; print -r -- $plist > $file.tmp && mv $file.tmp $file
-      $FI_LAUNCHCTL bootout gui/$UID/$label >/dev/null 2>&1 || true; fi
+      # A service whose plist changed is stopped, then loaded again from the new one. launchd takes a moment to let go
+      # of a service it stops (it still answers `print` meanwhile): wait until it is gone, or the load below would be
+      # skipped and the service would stay stopped.
+      if $FI_LAUNCHCTL print gui/$UID/$label >/dev/null 2>&1; then
+        $FI_LAUNCHCTL bootout gui/$UID/$label >/dev/null 2>&1 || true
+        local n=$(( ${ALTA_FI_STOP_WAIT:-20} * 2 )) i
+        for (( i = 0; i < n; i++ )); do $FI_LAUNCHCTL print gui/$UID/$label >/dev/null 2>&1 || break; sleep 0.5; done
+        if $FI_LAUNCHCTL print gui/$UID/$label >/dev/null 2>&1; then print "FAIL $label did not stop: it still runs its old settings ($log)"; rc=1; return; fi
+      fi
+    fi
   fi
   if $FI_LAUNCHCTL print gui/$UID/$label >/dev/null 2>&1; then print "KEEP $label loaded"
   else print "LOAD $label"; run $FI_LAUNCHCTL bootstrap gui/$UID $file || { print "FAIL $label did not load ($log)"; rc=1; }; fi
@@ -176,7 +185,8 @@ if (( SERVICE )); then
     wait=${ALTA_FI_WAIT:-90}; up=0
     for (( i = 0; i < wait; i++ )); do fi_queue_ok && fi_server_ok && fi_worker_ok && { up=1; break; }; sleep 1; done
     if (( up )) || { fi_queue_ok && fi_server_ok && fi_worker_ok; }; then print "READY the queue, Inngest and the worker answer"
-    else print "WARN the services do not all answer yet after ${wait}s: flows-inngest status says which, and where its log is"; fi
+    elif (( wait > 0 )); then print "FAIL the services do not all answer after ${wait}s: flows-inngest status says which, and where its log is"; rc=1
+    else print "WARN the services do not all answer yet: flows-inngest status says which, and where its log is"; fi
   fi
 fi
 exit $rc

@@ -39,11 +39,38 @@ export const inngestInstalled = () => !!inngestEnvFile().INNGEST_EVENT_KEY;
 export const inngestBase = () => String(setting("INNGEST_BASE_URL") ?? "http://127.0.0.1:8288").replace(/\/+$/, "");
 
 /** Sends an event; throws with Inngest's answer when it refuses. Returns the ids Inngest gave the event(s). */
-export async function sendEvent(name, data) {
+export async function sendEvent(name, data, { id, ts } = {}) {
   const key = setting("INNGEST_EVENT_KEY") ?? "dev";
-  const r = await fetch(`${inngestBase()}/e/${encodeURIComponent(key)}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name, data }), signal: AbortSignal.timeout(5000) });
+  // `id`: Inngest keeps one event per id (a send tried twice counts once); `ts`: when it happened, in ms.
+  const body = { name, data, ...(id ? { id } : {}), ...(Number.isFinite(ts) ? { ts } : {}) };
+  const r = await fetch(`${inngestBase()}/e/${encodeURIComponent(key)}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body), signal: AbortSignal.timeout(5000) });
   if (!r.ok) throw new Error(`Inngest refused the event ${name}: ${r.status} ${(await r.text()).slice(0, 300)}`);
   try { return (await r.json())?.ids ?? []; } catch { return []; }
+}
+
+/** The worker's own address (runners/inngest/worker.mjs): 127.0.0.1, its port from ALTA_FLOW_WORKER_PORT (3939). */
+export const workerBase = () => `http://127.0.0.1:${Number(process.env.ALTA_FLOW_WORKER_PORT ?? 3939)}`;
+
+/**
+ * Why a run of this flow cannot start on Inngest now, or null. Inngest starts nothing for an event no function
+ * answers, and does not start it later: a flow added or approved a moment ago is served a few seconds after, so this
+ * waits for the worker to say it serves it (`waitMs`, ALTA_FLOW_SERVED_WAIT seconds, 15), then says why not. A worker
+ * that does not answer is not a reason: Inngest keeps the run for a function it knows and calls the worker again.
+ */
+export async function notServed(flowId, { waitMs = Math.max(0, Number(process.env.ALTA_FLOW_SERVED_WAIT ?? 15)) * 1000, everyMs = 500, now = Date.now } = {}) {
+  const until = now() + waitMs;
+  for (;;) {
+    let flows;
+    try {
+      const r = await fetch(`${workerBase()}/health`, { signal: AbortSignal.timeout(1500) });
+      const j = r.ok ? await r.json() : null;
+      if (j?.worker !== "alta-flows" || !Array.isArray(j.flows)) return null;
+      flows = j.flows;
+    } catch { return null; }
+    if (flows.includes(flowId)) return null;
+    if (now() >= until) return `the worker does not serve the flow ${flowId}: it serves a flow that is valid and approved as it is now, a few seconds after it is added (alta-flow list, alta-flow approve)`;
+    await new Promise(res => setTimeout(res, everyMs));
+  }
 }
 
 let seen = { at: 0, ok: false, base: "" };

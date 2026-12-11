@@ -58,9 +58,12 @@ documentation of the protocol and of the engine (`docs-site/`, `README.md`, the 
 never calls an owner's machine "a world": `tests/docs-no-game.test.ts` checks it, and an app's documentation lives in
 its own space.
 
+The words of an interface (a page, a plan card, a run, a message of the server) address nobody, in both languages: no
+"tu", no "vous", no "you", French instructions in the infinitive (`register: "impersonal"`, see "Languages" in `docs/ui/DESIGN.md`).
+
 ### In Alta World
 
-French uses "tu". Outside a universe folder, use neutral words (`entity`, never a word that belongs to one
+The game's own texts say "tu": it is the game's voice, and the only exception to the rule above. Outside a universe folder, use neutral words (`entity`, never a word that belongs to one
 universe): `tests/purity.test.ts` checks it.
 
 ## Run the checks

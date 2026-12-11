@@ -5,6 +5,7 @@ import branches from "../../../content/branches.json";
 import altaOs from "../../../engine/chart.json";
 import coreAgents from "../../../agents/chart.json";
 import localTranscription from "../../../modules/local-transcription/chart.json";
+import flowsInngest from "../../../modules/flows-inngest/chart.json";
 import { renderFrom } from "../../../core/quests/from-chart";
 import type { Chart } from "../../../core/charts/chart";
 import type { Host } from "../../../core/platform/platform";
@@ -33,10 +34,10 @@ export const WAKE = served("core.wake");
 
 /** What the harness's fake server keeps of the release of alta-os: the consent, the values, the needs picked. */
 export interface FakeRelease { values?: Record<string, string>; picked?: Record<string, string>; connected?: string[] }
-/** The whole game as a server serves it for a host: each quest with `from` rendered from its chart (alta-os and this release, the core agents, local transcription). */
+/** The whole game as a server serves it for a host: each quest with `from` rendered from its chart (alta-os and this release, the core agents, local transcription, the flows engine). */
 export function servedGame(host: Host, r: FakeRelease = {}): Game {
   const setup = { picked: r.picked ?? {}, connected: r.connected ?? [] };
-  const charts: Record<string, Chart> = { "alta-os": altaOs as unknown as Chart, "core-agents": coreAgents as unknown as Chart, "local-transcription": localTranscription as unknown as Chart };
+  const charts: Record<string, Chart> = { "alta-os": altaOs as unknown as Chart, "core-agents": coreAgents as unknown as Chart, "local-transcription": localTranscription as unknown as Chart, "flows-inngest": flowsInngest as unknown as Chart };
   return expandFrom(branches as unknown as Game, id => (charts[id] ? {
     chart: charts[id],
     options: { host, installed: { "runtime-openclaw": "0.1.0" }, change: "control", ...(id === "alta-os" && r.values ? { values: r.values } : {}), setup },

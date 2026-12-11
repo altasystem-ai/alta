@@ -1076,6 +1076,57 @@
    ]
   },
   {
+   "object": "chartEvent",
+   "anchor": "chartevent",
+   "description": "An event the chart's agents and programs say (alta-event-0.1); on the machine its name is `chart.<chart id>.<name>`.",
+   "fields": [
+    {
+     "name": "$comment",
+     "anchor": "chartevent-comment",
+     "depth": 0,
+     "type": "string",
+     "required": false,
+     "description": "A note for people; ignored and never shown."
+    },
+    {
+     "name": "name",
+     "anchor": "chartevent-name",
+     "depth": 0,
+     "type": "string",
+     "required": true,
+     "description": "Its name inside the chart: one to three lower-case words joined by dots, such as `order.paid`.",
+     "bounds": "matches `^[a-z][a-z0-9-]{0,31}(\\.[a-z][a-z0-9-]{0,31}){0,2}$`"
+    },
+    {
+     "name": "title",
+     "anchor": "chartevent-title",
+     "depth": 0,
+     "type": "text2",
+     "ref": "text2",
+     "required": true,
+     "description": "What happened, in English and French: { \"en\": …, \"fr\": … }."
+    },
+    {
+     "name": "needs",
+     "anchor": "chartevent-needs",
+     "depth": 0,
+     "type": "string[]",
+     "required": false,
+     "description": "The facts every event of this name carries: short words (`order`, `total`).",
+     "bounds": "at least 1 items"
+    },
+    {
+     "name": "may",
+     "anchor": "chartevent-may",
+     "depth": 0,
+     "type": "string[]",
+     "required": false,
+     "description": "The facts it may carry.",
+     "bounds": "at least 1 items"
+    }
+   ]
+  },
+  {
    "object": "service",
    "anchor": "service",
    "description": "A service the chart owns (one owner per service).",
@@ -1314,6 +1365,7 @@
       "memory.import",
       "agent.create",
       "agent.archive",
+      "flow.add",
       "service.restart",
       "model.pull",
       "signin.refresh",
@@ -2210,6 +2262,25 @@
      "ref": "automation",
      "required": false,
      "description": "Its automations, all created off."
+    },
+    {
+     "name": "flows",
+     "anchor": "chart-flows",
+     "depth": 0,
+     "type": "string[]",
+     "required": false,
+     "description": "The flows it ships, 1 to 8: folders of the chart, `flows/<flow id>`, each with a `flow.json` (alta.flow/0.1). A part `flow.add` adds each one to the machine, with the owner's approval of its files.",
+     "bounds": "1 to 8 items"
+    },
+    {
+     "name": "events",
+     "anchor": "chart-events",
+     "depth": 0,
+     "type": "chartEvent[]",
+     "ref": "chartEvent",
+     "required": false,
+     "description": "The events it says, 1 to 32: names and facts, never content. A flow may start on one (`on`).",
+     "bounds": "1 to 32 items"
     },
     {
      "name": "services",

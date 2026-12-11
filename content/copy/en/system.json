@@ -57,6 +57,7 @@
  "system.check.probe": "The measure {id} is healthy",
  "system.check.script": "The check {name} passes",
  "system.check.agent": "The agent {id} is in the runtime",
+ "system.check.flow": "The flow {id} is on this machine, approved",
  "system.check.chart": "The chart {id} is installed",
  "system.check.chart.version": "The chart {id} is installed at version {version}",
  "system.check.need": "The provider of {id} answers",

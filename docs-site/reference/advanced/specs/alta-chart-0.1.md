@@ -76,7 +76,7 @@ Chart {
   needs?
   values?
   signins?
-  agents?, skills?, automations?, services?, hooks?
+  agents?, skills?, automations?, events?, flows?, services?, hooks?
   package?
   parts
   proofs
@@ -908,7 +908,7 @@ A fixed service the chart talks to whatever the owner binds (here a weather serv
 
 The mind's service (Claude, ChatGPT, or none for a model on the machine) is not written: it comes from the binding.
 
-## 9. Agents, skills, automations, services, hooks
+## 9. Agents, skills, automations, events, flows, services, hooks
 
 ```
 agents: [ {
@@ -935,6 +935,15 @@ automations: [ {
   when?: When
   x-<runtime>?: { … }                   what only that runtime does (alta-runtime §7); today x-openclaw.trigger
 } ]
+
+events: [ {                             1 to 32: what its agents and programs say happened (alta-event-0.1)
+  name: ^[a-z][a-z0-9-]{0,31}(\.[a-z][a-z0-9-]{0,31}){0,2}$     one to three words: order.paid
+  title: Text
+  needs?: <fact>[]                      the facts every event of this name carries
+  may?: <fact>[]                        the facts it may carry; a fact matches ^[a-z][A-Za-z0-9]{0,31}$
+} ]
+
+flows: [ "flows/<flow id>" ]            1 to 8: the flows it ships, folders of the chart (alta-flow-0.1)
 
 services: [ {
   id: ^[a-z][a-z0-9-]{1,31}$
@@ -965,6 +974,25 @@ Rules:
 - `schedule` is required unless the automation has an `x-<runtime>` block that starts it; such an automation is
   `optional` or the chart accepts only that runtime (`chart.runtime-extension`). `x-openclaw.trigger` is a file the
   runtime runs as code: only for origin `alta` (`chart.trigger-alta`).
+- **Events are declared, then said.** A chart lists in `events` what its agents and programs say happened: a name
+  and the facts it carries, never code and never content (`chart.events`). On the machine the event's name is
+  `chart.<chart id>.<name>` (`chart.shop-team.order.paid`), so two charts never share a name and a chart never takes
+  a name of the engine's catalog. Once the chart is installed, its agents, automations and programs say the event
+  with the events command ([alta-event-0.1](alta-event-0.1) §5); an event no installed chart declares, or one
+  with a fact its chart does not list, is refused. A flow starts on it with `on`
+  ([alta-flow-0.1](alta-flow-0.1) §3.1). An event holds facts (an id, a count, a path), never the words of a
+  message, the content of a file or a secret. A content chart declares none.
+- **A chart ships its flows.** A flow that goes with the chart lives in the chart's folder, `flows/<flow id>/` with
+  its `flow.json`, its briefs and its scripts ([alta-flow-0.1](alta-flow-0.1) §2), and is listed in `flows`. A part
+  adds it to the machine: `{ "do": "flow.add", "args": { "flow": "<flow id>" }, "proof": [{ "type": "flow", "id":
+  "<flow id>" }] }`, after the parts that create the agents its steps name. The plan card of that part lists every
+  file of the flow with its sha256 and the events and times the flow starts on; the owner's agreement is the approval
+  of those files (alta-flow-0.1 §7), so a flow with scripts or with `on` runs without a second question, and a file
+  that changes later asks again (the proof `flow` fails). The undo removes the flow; its runs stay. The validator
+  reads the folder (`chart.flows`): the flow is valid, its id is its folder's, it names this chart or none, its agent
+  steps name agents of the chart, each listed flow has its `flow.add` part, and an event of this chart the flow says
+  (`emits`) or starts on (`on`) is one the chart declares in `events`. So a chart ships, in one folder, the agents,
+  the events they say and the flows that react to them. A content chart ships none.
 - **One owner per service.** A chart that lists a service **owns** it. Two installed charts may not own the same
   `id`, the same label or the same port; a chart that only needs it writes `uses` (`service.owner`). The registry is
   `~/.local/state/alta/services/<id>.json` (`{ id, owner, label, port, since }`). A part whose executor would start a
@@ -1787,6 +1815,8 @@ object accepts.
 | `chart.signin-secret` | a secret argument written in a sign-in |
 | `chart.signin-hosted` | a required sign-in cannot be done on a hosted machine the chart says it supports |
 | `chart.agent` | an agent without files, model or permissions; a file that is missing |
+| `chart.events` | an event declared with a bad name, a name used twice, or a fact that is not a short word |
+| `chart.flows` | a flow that is not a folder `flows/<flow id>` with a valid `flow.json`, that names another chart, that no `flow.add` part adds, or that names an event of the chart `events` does not declare |
 | `chart.automation` | bad key, schedule, or an agent that is not in the chart |
 | `chart.automation-enabled` | an automation that asks to be created on |
 | `chart.trigger-alta` | an `x-openclaw.trigger` file outside origin `alta` |
@@ -1836,7 +1866,7 @@ Added in code with the standard, each documented on its own page, with a fake in
 
 | List | Addition |
 |---|---|
-| executors | `agent.create { agent }`, `agent.archive { agent }`, `service.restart { id }`, `model.pull { model }`, `signin.refresh { tool }`, `channel.reconnect { channel }` |
+| executors | `flow.add { flow }`, `agent.create { agent }`, `agent.archive { agent }`, `service.restart { id }`, `model.pull { model }`, `signin.refresh { tool }`, `channel.reconnect { channel }` |
 | executor fields | `job?: boolean`, `repair?: "auto"` (may run under a grant; refused with `secret`, `sudo`, `pay`, `forge`) |
 | checks | `agent { id }`, `chart { id, version? }` (and `chart { id, value }`, `chart { id, need }`: an answer of the install is in the release record), `service { id }` (by the registry, next to `service { url }`), `embeddings { provider }` (the memory's embeddings model is on the machine), `automation { key, ranWithinHours? }`, a `cheap` flag per type |
 | capabilities | `repair` |

@@ -48,6 +48,7 @@ const CHARTS: Item[] = [
     text: t("Agent Charts", "Agent Charts"), items: [
       { text: t("What a chart is", "Ce qu'est un chart"), link: "/charts/" },
       { text: t("Your first chart in 5 minutes", "Ton premier chart en 5 minutes"), link: "/charts/quickstart" },
+      { text: t("Deploy your first chart with Alta", "Déploie ton premier chart avec Alta"), link: "/charts/tour" },
     ],
   },
   {
@@ -73,6 +74,8 @@ const CHARTS: Item[] = [
       { text: t("Say what your chart needs online", "Dire ce que ton chart utilise en ligne"), link: "/charts/guides/declare-services" },
       { text: t("Sign in to a site for your agent", "Connecter ton agent à un site"), link: "/charts/guides/browser-signin" },
       { text: t("Say how your chart repairs itself", "Dire comment ton chart se répare"), link: "/charts/guides/repairs" },
+      { text: t("Say what happens with events", "Dire ce qui se passe avec des événements"), link: "/charts/guides/emit-events" },
+      { text: t("Ship a flow with your chart", "Livrer un flow avec ton chart"), link: "/charts/guides/ship-flows" },
       { text: t("Share an agent", "Partager un agent"), link: "/charts/guides/share" },
       { text: t("Coming from Helm", "Si tu viens de Helm"), link: "/charts/guides/from-helm" },
     ],
@@ -173,7 +176,7 @@ const CORE_API = readdirSync(fileURLToPath(new URL("../reference/advanced/core-a
   .filter(f => f.endsWith(".md") && f !== "index.md").map(f => f.slice(0, -3)).sort();
 
 /** The specifications, in English, generated from docs/standards/. */
-const SPECS: [string, string][] = [["alta-chart-0.1", "alta.chart/0.1"], ["alta-runtime-0.1", "alta.runtime/0.1"], ["alta-index-0.1", "alta.index/0.1"], ["alta-attestation-0.1", "alta.attestation/0.1"], ["alta-system-1", "alta.system/1"], ["platform", "platform"], ["resources", "resources"],
+const SPECS: [string, string][] = [["alta-chart-0.1", "alta.chart/0.1"], ["alta-runtime-0.1", "alta.runtime/0.1"], ["alta-index-0.1", "alta.index/0.1"], ["alta-attestation-0.1", "alta.attestation/0.1"], ["alta-system-1", "alta.system/1"], ["alta-flow-0.1", "alta.flow/0.1"], ["alta-event-0.1", "alta.event/0.1"], ["platform", "platform"], ["resources", "resources"],
   ["runs-routes-checks", "runs, routes, checks"], ["hosted-mode", "hosted mode"],
   ["alta-control-0.1", "alta.control/0.1"], ["alta-install-0.1", "alta.install/0.1"], ["alta-server-0.1", "alta.server/0.1"], ["test-fakes", "test fakes"]];
 

@@ -2,8 +2,9 @@
 
 Runs the flows of this machine ([alta-flow-0.1](../../docs/standards/alta-flow-0.1.md)) on
 [Inngest](https://www.inngest.com), hosted here. A run survives a restart of the machine, waits days for a person
-without holding a process, and shows each step in Inngest's dashboard. Without this module, flows run on the local
-engine inside the server (RFC 0011).
+without holding a process, and shows each step in Inngest's dashboard. It is the engine of an installed machine
+(RFC 0011). Without it, flows run on the local engine inside the server, which is meant for offline use, a first try
+and tests: it keeps its runs on disk but is not durable.
 
 ## What it installs
 
@@ -28,6 +29,9 @@ after the worker restarts. `scripts/install.sh` on a machine installed before th
 ```sh
 flows-inngest status      # the three services, the store, the flows served
 flows-inngest dashboard   # the address of Inngest's interface
+flows-inngest event emit <name> key=value …   # say an event of this machine (alta-event: emit | list | names | flush | mcp)
+flows-inngest event mcp                        # the events tools for agents, over MCP: what a runtime starts as the server `alta`
+flows-inngest flow list   # the flows of this machine (alta-flow: add | approve | start | status | answer | …)
 scripts/install.sh [--dry-run] [--no-service] [--store auto|postgres|sqlite]
 scripts/check.sh [--install-only]
 tests/selftest.sh         # temp HOME, fakes, no network
@@ -35,7 +39,9 @@ tests/selftest.sh         # temp HOME, fakes, no network
 
 The worker serves the flows added with `alta-flow add` and approved with `alta-flow approve`; a flow added later is
 served within a few seconds. Logs: `~/Library/Logs/alta-flows-queue.log`, `alta-flows-inngest.log`,
-`alta-flows-worker.log`. `scripts/install.sh` waits until the three services answer (up to 90 s on a busy machine).
+`alta-flows-worker.log`. `scripts/install.sh` waits until the three services answer (up to 90 s on a busy machine) and fails when they do not: an
+install never ends well with its services down. When a plist changes (the engine moved), each service is stopped,
+waited for, then loaded again from the new one.
 
 ## Good to know
 

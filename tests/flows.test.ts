@@ -234,6 +234,40 @@ describe("the local engine", () => {
   });
 });
 
+describe("a step that names writes", () => {
+  it("fails when it says done and wrote nothing: the run stops there, with the reason", async () => {
+    const home = mkdtempSync(join(tmpdir(), "alta-flows-empty-"));
+    process.env.ALTA_FLOWS_HOME = join(home, "flows");
+    const folder = join(home, "empty");
+    mkdirSync(join(folder, "briefs"), { recursive: true });
+    writeFileSync(join(folder, "briefs/write.md"), "Write the draft.\n");
+    writeFileSync(join(folder, "flow.json"), JSON.stringify({
+      schema: "alta.flow/0.1", id: "empty", version: "0.1.0", title: { en: "Empty" }, chart: "my-team", inputs: {},
+      steps: [
+        { id: "draft", title: { en: "Draft" }, by: "agent", agent: "main", brief: "briefs/write.md", writes: ["draft"], timeout: "1m" },
+        { id: "polish", title: { en: "Polish" }, by: "agent", agent: "main", brief: "briefs/write.md", after: ["draft"], reads: ["draft"], writes: ["final"], timeout: "1m" },
+      ],
+      outputs: ["final"],
+    }));
+    const { createLocalEngine, flowProblems } = await import("../server/flows/local.mjs" as any);
+    expect(flowProblems(folder)).toEqual([]);
+    const wrote = (ok: boolean) => async (_id: string, _text: string, ctx: any) => {
+      if (ok) for (const d of Object.values(ctx.input.writes) as string[]) writeFileSync(join(d, "text.md"), "words");
+      return { ok: true, reply: "done" };
+    };
+    const bad = createLocalEngine({ agents: wrote(false) });
+    const a = bad.start({ folder, inputs: {}, id: "20261210-eeeeee" });
+    await bad.idle(a.id);
+    expect(bad.get(a.id).state).toBe("failed");
+    expect(bad.get(a.id).steps.draft).toMatchObject({ state: "failed", error: "the step wrote nothing under draft" });
+    expect(bad.get(a.id).steps.polish.state).toBe("waiting");
+    const good = createLocalEngine({ agents: wrote(true) });
+    const b = good.start({ folder, inputs: {}, id: "20261210-ffffff" });
+    await good.idle(b.id);
+    expect(good.get(b.id).state).toBe("done");
+  });
+});
+
 describe("a service's limit (limit.atOnce)", () => {
   it("the local engine never runs more of its steps at once, over two runs of the flow", async () => {
     const home = mkdtempSync(join(tmpdir(), "alta-flows-limit-"));

@@ -685,6 +685,16 @@
   "summary": "`main` is not `{ \"name\": … }`, or its `name` is neither a Text with English nor a reference to one text value."
  },
  {
+  "id": "chart.flows",
+  "space": "protocol",
+  "summary": "A flow the chart ships is malformed: its folder is not `flows/<flow id>`, its `flow.json` is missing or not valid, it names another chart, no part `flow.add` adds it, or it names an event of the chart that `events` does not declare."
+ },
+ {
+  "id": "chart.events",
+  "space": "protocol",
+  "summary": "An event the chart declares is malformed: its name, a name used twice, or a fact that is not a short word."
+ },
+ {
   "id": "chart.automation",
   "space": "protocol",
   "summary": "An automation has a bad key, schedule or message, or names an agent the chart does not have."
@@ -1240,6 +1250,21 @@
   "summary": "A choice input has no choices, a choice has no unique id, or a non-choice input has choices."
  },
  {
+  "id": "flow.on",
+  "space": "protocol",
+  "summary": "`on` is malformed: an event that is not in the catalog of alta-event-0.1 and not `custom.<name>`, a `when` or a `from` that names something the event does not carry, a required input the event does not give, or a file written as a path."
+ },
+ {
+  "id": "flow.on-schedule",
+  "space": "protocol",
+  "summary": "A start at a time is malformed: `schedule` is not five cron fields, `tz` is not a time zone name, or it has a field of a start on an event (`when`, `batch`, `quiet`, `limit`, `key`)."
+ },
+ {
+  "id": "flow.on-pace",
+  "space": "protocol",
+  "summary": "`quiet`, `limit` or `key` of a start is malformed, or two of them cannot go together: `quiet` with `batch`, `over: \"drop\"` with `batch`, a `key` with nothing to pace."
+ },
+ {
   "id": "flow.service",
   "space": "protocol",
   "summary": "A service is malformed, or a step names a service the flow does not declare."
@@ -1333,6 +1358,11 @@
   "id": "flow.verdict",
   "space": "protocol",
   "summary": "A verdict sends the work back to a step that does not come before it, or to a review; or a review has no verdict."
+ },
+ {
+  "id": "flow.emits",
+  "space": "protocol",
+  "summary": "`emits` is malformed: an event that is not a chart's (`chart.<chart id>.<name>`) and not `custom.<name>`, a fact that is not a short value, or a `from` that names no text or choice input of the flow."
  },
  {
   "id": "flow.retry",

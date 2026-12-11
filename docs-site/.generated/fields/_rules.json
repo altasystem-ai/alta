@@ -959,6 +959,20 @@
   "anchor": "chart-main-name"
  },
  {
+  "id": "chart.flows",
+  "standard": "chart",
+  "space": "protocol",
+  "summary": "A flow the chart ships is malformed: its folder is not `flows/<flow id>`, its `flow.json` is missing or not valid, it names another chart, no part `flow.add` adds it, or it names an event of the chart that `events` does not declare.",
+  "anchor": "chart-flows"
+ },
+ {
+  "id": "chart.events",
+  "standard": "chart",
+  "space": "protocol",
+  "summary": "An event the chart declares is malformed: its name, a name used twice, or a fact that is not a short word.",
+  "anchor": "chart-events"
+ },
+ {
   "id": "chart.automation",
   "standard": "chart",
   "space": "protocol",
@@ -1736,6 +1750,27 @@
   "anchor": "flow-input-choices"
  },
  {
+  "id": "flow.on",
+  "standard": "flow",
+  "space": "protocol",
+  "summary": "`on` is malformed: an event that is not in the catalog of alta-event-0.1 and not `custom.<name>`, a `when` or a `from` that names something the event does not carry, a required input the event does not give, or a file written as a path.",
+  "anchor": "flow-on"
+ },
+ {
+  "id": "flow.on-schedule",
+  "standard": "flow",
+  "space": "protocol",
+  "summary": "A start at a time is malformed: `schedule` is not five cron fields, `tz` is not a time zone name, or it has a field of a start on an event (`when`, `batch`, `quiet`, `limit`, `key`).",
+  "anchor": "flow-on-schedule"
+ },
+ {
+  "id": "flow.on-pace",
+  "standard": "flow",
+  "space": "protocol",
+  "summary": "`quiet`, `limit` or `key` of a start is malformed, or two of them cannot go together: `quiet` with `batch`, `over: \"drop\"` with `batch`, a `key` with nothing to pace.",
+  "anchor": "flow-on-pace"
+ },
+ {
   "id": "flow.service",
   "standard": "flow",
   "space": "protocol",
@@ -1867,6 +1902,13 @@
   "space": "protocol",
   "summary": "A verdict sends the work back to a step that does not come before it, or to a review; or a review has no verdict.",
   "anchor": "flow-verdict"
+ },
+ {
+  "id": "flow.emits",
+  "standard": "flow",
+  "space": "protocol",
+  "summary": "`emits` is malformed: an event that is not a chart's (`chart.<chart id>.<name>`) and not `custom.<name>`, a fact that is not a short value, or a `from` that names no text or choice input of the flow.",
+  "anchor": "flow-emits"
  },
  {
   "id": "flow.retry",

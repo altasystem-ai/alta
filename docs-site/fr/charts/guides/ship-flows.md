@@ -1,0 +1,63 @@
+---
+title: Livrer un flow avec ton chart
+type: guide
+description: "Mets un flow dans le dossier de ton chart, liste-le et ajoute-le avec une partie : l'installation l'ajoute et l'approuve, et le flow réagit aux événements que ton chart dit."
+---
+
+# Livrer un flow avec ton chart
+
+Un **flow** est un travail qui passe par des étapes faites par des agents, des scripts et des personnes. Quand un flow va avec ton chart (il utilise tes agents, il réagit à tes événements), livre-le dans le chart : le propriétaire installe une seule chose, et donne son accord une fois.
+
+## 1. Mets le flow dans le dossier du chart
+
+```text [studio/]
+chart.json
+agents/…
+flows/review-draft/flow.json
+flows/review-draft/briefs/notes.md
+```
+
+Le nom du dossier est l'id du flow. Dans `flow.json`, `chart` est l'id de ton chart (ou absent), et les étapes d'agent nomment des agents de ton chart.
+
+## 2. Liste-le et ajoute-le avec une partie
+
+```json [chart.json]
+"flows": ["flows/review-draft"],
+"parts": [
+  { "id": "editor", "do": "agent.create", "args": { "agent": "editor" }, "undo": "archive", "proof": [{ "type": "agent", "id": "editor" }] },
+  { "id": "review-flow", "do": "flow.add", "args": { "flow": "review-draft" }, "requires": ["editor"], "undo": "auto",
+    "proof": [{ "type": "flow", "id": "review-draft" }] }
+]
+```
+
+La partie vient après celles qui créent les agents que le flow utilise. À l'installation, sa carte liste chaque fichier du flow avec son empreinte et dit ce qui démarre le flow. Accepter approuve ces fichiers : un flow avec des scripts, ou qui démarre tout seul, tourne ensuite sans seconde question. Si un fichier change plus tard, la preuve échoue et l'étape redemande l'accord.
+
+## 3. Réagis aux événements de ton chart
+
+Le flow démarre sur un événement que ton chart déclare, et en dit un autre quand son travail est fait :
+
+```json [flows/review-draft/flow.json]
+"on": [
+  { "event": "chart.studio.draft.ready", "quiet": "10m", "key": "draft", "inputs": { "draft": { "from": "file" } } }
+],
+"steps": [
+  { "id": "notes", "by": "agent", "agent": "editor", "brief": "briefs/notes.md", "reads": ["draft"], "writes": ["notes"] },
+  { "id": "approve", "by": "human", "ask": "review", "after": ["notes"], "reads": ["notes"], "verdict": { "back": "notes" },
+    "emits": [{ "event": "chart.studio.review.done", "data": { "drafts": 1 } }] }
+]
+```
+
+Les deux événements sont dans le `events` du chart. Un flow qui démarre tout seul a besoin du moteur de flows qui écoute les événements sur la machine du propriétaire.
+
+## 4. Vérifie
+
+```sh [Terminal]
+alta lint ./studio
+```
+
+`alta lint` lit aussi le flow (`chart.flows`) : le flow est valide, chaque flow listé a sa partie, et chaque événement de ton chart que le flow nomme est déclaré.
+
+<NextSteps :items="[
+  { title: 'Dire ce qui se passe avec des événements', text: 'Déclarer des événements, les dire depuis du code, un flow ou un terminal, et régler le rythme des démarrages.', link: '/fr/charts/guides/emit-events', kind: 'guide' },
+  { title: 'alta.flow/0.1', text: 'Le format d\'un flow : étapes, verdicts, déclencheurs (en anglais).', link: '/reference/advanced/specs/alta-flow-0.1', kind: 'reference' },
+]" />

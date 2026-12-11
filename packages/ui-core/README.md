@@ -46,7 +46,8 @@ keeps what a run's plan saves; `proveFromGame(client, target)` proves a step fro
 
 ### Words
 
-French says "tu" by default. `configureStrings({ style: { register: "impersonal" } })` addresses nobody
+The shipped default is the game's French "tu"; an interface that is not the game addresses nobody:
+`configureStrings({ style: { register: "impersonal" } })` addresses nobody
 (no "you", "tu" or "vous", no "I"); 
 `words: "neutral"` never names a quest, a world or the game. `t(key, vars, lang, own, style)` takes a style too.
 

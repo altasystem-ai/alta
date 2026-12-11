@@ -57,6 +57,7 @@
  "system.check.probe": "La mesure {id} est saine",
  "system.check.script": "La vérification {name} réussit",
  "system.check.agent": "L'agent {id} est dans le runtime",
+ "system.check.flow": "Le flow {id} est sur cette machine, approuvé",
  "system.check.chart": "Le chart {id} est installé",
  "system.check.chart.version": "Le chart {id} est installé en version {version}",
  "system.check.need": "Le fournisseur de {id} répond",

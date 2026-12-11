@@ -1,0 +1,20 @@
+{
+  "schema": "alta.flow/0.1",
+  "id": "weekly-digest",
+  "version": "0.1.0",
+  "title": { "en": "Weekly digest", "fr": "Bilan de la semaine" },
+  "summary": { "en": "Every Friday, the triage agent sums up the week's tickets.", "fr": "Chaque vendredi, l'agent de tri résume les tickets de la semaine." },
+  "chart": "support-desk",
+  "inputs": {
+    "period": { "kind": "text", "label": { "en": "The period", "fr": "La période" } }
+  },
+  "on": [
+    { "schedule": "0 17 * * 5", "tz": "Europe/Paris", "inputs": { "period": "the last 7 days" } }
+  ],
+  "steps": [
+    { "id": "sum-up", "title": { "en": "Sum up the week", "fr": "Résumer la semaine" },
+      "by": "agent", "agent": "triage", "brief": "briefs/sum-up.md",
+      "writes": ["digest"], "tools": ["mcp.linear.list_issues"], "spends": "model", "timeout": "20m" }
+  ],
+  "outputs": ["digest"]
+}

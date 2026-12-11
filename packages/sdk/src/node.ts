@@ -1,6 +1,8 @@
 // @altasystem/sdk/node: what needs Node's file system. Reads a folder into files and packs it (see pack.ts).
 import { lstatSync, readdirSync, readFileSync, realpathSync, statSync } from "node:fs";
+import { homedir } from "node:os";
 import { join, relative, sep } from "node:path";
+import { env } from "node:process";
 import { excluded, pack, type PackFile, type Packed } from "./pack";
 
 /** Every file under `dir`, with posix paths relative to it, without what `pack` leaves out. */
@@ -55,4 +57,72 @@ export function readChartFolder(dir: string): Record<string, { size: number; tex
 /** Packs a folder: deterministic archive, its sha256 and the tree digest (alta.tree/1). */
 export function packDir(dir: string): Packed {
   return pack(readTree(dir));
+}
+
+// ---- say an event from a program of a chart (alta-event-0.1 §6). The program talks to the server
+// of the owner's machine, which checks the event (the chart declares it, with these facts), keeps it in the journal
+// and gives it to the flows engine. Nothing of Inngest is needed here: no key, no client.
+//
+//   import { emit } from "@altasystem/sdk/node";
+//   await emit("draft.ready", { draft: "fire-safety", words: 612 }, { chart: "studio" });
+//
+// Where the server is: `ALTA_SERVER` and `ALTA_TOKEN` when the environment gives them, else the server this machine
+// runs now, found in ~/.local/share/alta/server.json (a file only this user reads). The token goes in a header to that
+// loopback address only, never in the URL, and is never returned or written.
+
+export type EventFact = string | number | boolean;
+export interface SaidEvent { schema: "alta.event/0.1"; id: string; name: string; at: string; source: string; data: Record<string, EventFact> }
+export interface EmitOptions {
+  /** The chart that declares the event: `emit("draft.ready", …, { chart: "studio" })` says `chart.studio.draft.ready`. */
+  chart?: string;
+  /** Give one when the same fact may be said twice (a retry): it then counts once. */
+  id?: string;
+  /** Who says it; by default the chart's id. */
+  source?: string;
+  /** For tests: another fetch, another home. */
+  fetch?: typeof fetch;
+  home?: string;
+}
+export type EmitResult =
+  | { ok: true; event: SaidEvent; sent: boolean | null }
+  | { ok: false; error: string; problems?: string[]; status?: number };
+
+const LOOPBACK = /^http:\/\/127\.0\.0\.1:\d{1,5}$/;
+
+function machineServer(home: string): { url: string; token: string } | string {
+  const token = env.ALTA_TOKEN, url = env.ALTA_SERVER;
+  if (token && url) {
+    try { const u = new URL(url); if (u.protocol === "http:" || u.protocol === "https:") return { url: u.origin, token }; } catch { /* below */ }
+    return "ALTA_SERVER is not an http or https address";
+  }
+  try {
+    const j = JSON.parse(readFileSync(join(home, ".local/share/alta/server.json"), "utf8")) as { schema?: unknown; url?: unknown; token?: unknown };
+    if (j.schema === "alta.server/0.1" && typeof j.url === "string" && LOOPBACK.test(j.url) && typeof j.token === "string" && j.token) return { url: j.url, token: j.token };
+  } catch { /* below */ }
+  return "no server of this machine is running: open the app that runs it, or set ALTA_SERVER and ALTA_TOKEN";
+}
+
+/**
+ * Says an event on the owner's machine. Never throws: `{ ok: false, error }` says why nothing was said (no server, a
+ * name the chart does not declare, a fact it does not list), so that the work that tells of itself is never stopped.
+ * Facts are short values (an id, a count, a path): never the words of a message, the content of a file or a secret.
+ */
+export async function emit(name: string, data: Record<string, EventFact> = {}, opts: EmitOptions = {}): Promise<EmitResult> {
+  const full = opts.chart && !name.startsWith("chart.") ? `chart.${opts.chart}.${name}` : name;
+  const server = machineServer(opts.home ?? env.ALTA_USER_HOME ?? homedir());
+  if (typeof server === "string") return { ok: false, error: server };
+  const source = opts.source ?? opts.chart;
+  try {
+    const r = await (opts.fetch ?? fetch)(`${server.url}/api/events`, {
+      method: "POST",
+      headers: { "X-Alta-Token": server.token, Origin: server.url, "Content-Type": "application/json" },
+      body: JSON.stringify({ name: full, data, ...(opts.id ? { id: opts.id } : {}), ...(source ? { source } : {}) }),
+    });
+    let body: { event?: SaidEvent; sent?: boolean | null; error?: string; problems?: string[] } = {};
+    try { body = await r.json() as typeof body; } catch { /* no body */ }
+    if (r.status === 201 && body.event) return { ok: true, event: body.event, sent: body.sent ?? null };
+    return { ok: false, error: body.error ?? `the server answered ${r.status}`, status: r.status, ...(body.problems ? { problems: body.problems } : {}) };
+  } catch (e) {
+    return { ok: false, error: `the server of this machine does not answer: ${(e as Error).message}` };
+  }
 }

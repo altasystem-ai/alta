@@ -231,7 +231,7 @@ describe("the main agent (kind system only)", () => {
 
 describe("order, widening and repairs", () => {
   it("parts run in the order of requires", () => {
-    expect(partOrder(load("examples/chart-team/studio") as Chart).map(p => p.id)).toEqual(["writer", "editor", "review"]);
+    expect(partOrder(load("examples/chart-team/studio") as Chart).map(p => p.id)).toEqual(["writer", "editor", "review", "review-flow"]);
   });
   it("a new tool, sign-in or repair widens; a text change does not", () => {
     const a = load("examples/chart-agent/morning-brief") as Chart;

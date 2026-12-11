@@ -4,6 +4,6 @@
   "title": { "en": "Inngest", "fr": "Inngest" },
   "adapter": "0.1.0",
   "needs": { "program": "inngest-cli", "version": ">=1.53.0" },
-  "capabilities": { "durable": true, "wait.people": true, "sleep": true, "parallel": true, "cancel": true, "dashboard": true, "edit.visual": false },
+  "capabilities": { "durable": true, "wait.people": true, "sleep": true, "parallel": true, "cancel": true, "dashboard": true, "edit.visual": false, "start.event": true },
   "hosts": ["local", "server"]
 }

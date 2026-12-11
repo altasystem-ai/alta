@@ -1,4 +1,4 @@
-Morning Brief demande : 1 agent(s) : Helper ; 3 connexion(s). Chaque changement montre sa propre carte avant de tourner.
+« Morning Brief » demande : 1 agent : Helper ; 3 connexions. Chaque changement montre sa propre carte avant de tourner.
 
 - Morning Brief pensera avec l'abonnement Claude · changer
 - Morning Brief enverra ses messages sur Telegram · changer

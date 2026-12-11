@@ -859,6 +859,18 @@ An agent lacks files, a model or permissions, or names a missing file.
 
 **Réparer :** Write `"main": { "name": "$name" }` with a value `name` of kind `text` in `values`.
 
+### `chart.flows` {#chart-flows}
+
+A flow the chart ships is malformed: its folder is not `flows/<flow id>`, its `flow.json` is missing or not valid, it names another chart, no part `flow.add` adds it, or it names an event of the chart that `events` does not declare.
+
+**Réparer :** List the folder in `flows`, keep a valid `flow.json` in it, and add a part `{ "do": "flow.add", "args": { "flow": "<flow id>" } }`.
+
+### `chart.events` {#chart-events}
+
+An event the chart declares is malformed: its name, a name used twice, or a fact that is not a short word.
+
+**Réparer :** Write `"events": [{ "name": "order.paid", "title": { "en": "An order was paid", "fr": "Une commande a été payée" }, "needs": ["order"], "may": ["total"] }]`.
+
 ### `chart.automation` {#chart-automation}
 
 An automation has a bad key, schedule or message, or names an agent the chart does not have.
@@ -1569,6 +1581,24 @@ A choice input has no choices, a choice has no unique id, or a non-choice input 
 
 **Réparer :** List `choices: [{ "id": "en", "label": { "en": "English" } }]` on a choice or choices input only.
 
+### `flow.on` {#flow-on}
+
+`on` is malformed: an event that is not in the catalog of alta-event-0.1 and not `custom.<name>`, a `when` or a `from` that names something the event does not carry, a required input the event does not give, or a file written as a path.
+
+**Réparer :** Write `"on": [{ "event": "audio.transcribed", "when": { "lang": "fr" }, "inputs": { "memo": { "from": "file" } } }]`, with every required input in `inputs`.
+
+### `flow.on-schedule` {#flow-on-schedule}
+
+A start at a time is malformed: `schedule` is not five cron fields, `tz` is not a time zone name, or it has a field of a start on an event (`when`, `batch`, `quiet`, `limit`, `key`).
+
+**Réparer :** Write `{ "schedule": "0 8 * * 1-5", "tz": "Europe/Paris", "inputs": { … } }` with values written in the flow.
+
+### `flow.on-pace` {#flow-on-pace}
+
+`quiet`, `limit` or `key` of a start is malformed, or two of them cannot go together: `quiet` with `batch`, `over: "drop"` with `batch`, a `key` with nothing to pace.
+
+**Réparer :** Write `"quiet": "30m"`, or `"limit": { "runs": 10, "per": "1h" }`, and a `key` that is a fact of the event.
+
 ### `flow.service` {#flow-service}
 
 A service is malformed, or a step names a service the flow does not declare.
@@ -1682,6 +1712,12 @@ A name is written by two steps, is an input's name, or a person who gives files 
 A verdict sends the work back to a step that does not come before it, or to a review; or a review has no verdict.
 
 **Réparer :** Write `verdict: { "back": "<earlier step>", "max": 3 }`.
+
+### `flow.emits` {#flow-emits}
+
+`emits` is malformed: an event that is not a chart's (`chart.<chart id>.<name>`) and not `custom.<name>`, a fact that is not a short value, or a `from` that names no text or choice input of the flow.
+
+**Réparer :** Write `"emits": [{ "event": "chart.studio.draft.ready", "data": { "draft": { "from": "topic" }, "kind": "course" } }]` on the step that ends the work.
 
 ### `flow.retry` {#flow-retry}
 

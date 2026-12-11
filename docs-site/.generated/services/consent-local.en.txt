@@ -1,4 +1,4 @@
-Morning Brief asks for: 1 agent(s): Helper. Each change shows its own card before it runs.
+Morning Brief asks for: 1 agent: Helper. Each change shows its own card before it runs.
 
 - Morning Brief will think with a model on this machine
 - Morning Brief will send its messages to the local inbox
