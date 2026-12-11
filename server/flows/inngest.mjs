@@ -5,6 +5,7 @@
 //   INNGEST_BASE_URL     the Inngest server (default http://127.0.0.1:8288, the address of `inngest dev`)
 //   INNGEST_EVENT_KEY    the event key (default `dev`)
 //   INNGEST_SIGNING_KEY  the signing key, to read Inngest's own id of a run
+//   ALTA_INNGEST_TIMEOUT how long a send waits for Inngest's answer, in seconds (default 20)
 // On a machine where the module `flows-inngest` is installed, the three are in <flows home>/inngest.env (0600, written
 // by its install): the environment wins, then that file, then the defaults of `inngest dev`.
 
@@ -38,12 +39,21 @@ export const inngestInstalled = () => !!inngestEnvFile().INNGEST_EVENT_KEY;
 
 export const inngestBase = () => String(setting("INNGEST_BASE_URL") ?? "http://127.0.0.1:8288").replace(/\/+$/, "");
 
+/**
+ * How long a send waits for Inngest's answer, in ms. A busy Inngest can take several seconds to take an event: a wait
+ * shorter than its answer leaves the event unsent on our side while Inngest may still have it.
+ */
+export const sendTimeoutMs = () => {
+  const s = Number(process.env.ALTA_INNGEST_TIMEOUT);
+  return Math.round(1000 * (Number.isFinite(s) && s > 0 ? Math.min(120, Math.max(0.05, s)) : 20));
+};
+
 /** Sends an event; throws with Inngest's answer when it refuses. Returns the ids Inngest gave the event(s). */
 export async function sendEvent(name, data, { id, ts } = {}) {
   const key = setting("INNGEST_EVENT_KEY") ?? "dev";
   // `id`: Inngest keeps one event per id (a send tried twice counts once); `ts`: when it happened, in ms.
   const body = { name, data, ...(id ? { id } : {}), ...(Number.isFinite(ts) ? { ts } : {}) };
-  const r = await fetch(`${inngestBase()}/e/${encodeURIComponent(key)}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body), signal: AbortSignal.timeout(5000) });
+  const r = await fetch(`${inngestBase()}/e/${encodeURIComponent(key)}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body), signal: AbortSignal.timeout(sendTimeoutMs()) });
   if (!r.ok) throw new Error(`Inngest refused the event ${name}: ${r.status} ${(await r.text()).slice(0, 300)}`);
   try { return (await r.json())?.ids ?? []; } catch { return []; }
 }
