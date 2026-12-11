@@ -176,6 +176,21 @@ interface FlowService {
 }
 ```
 
+### `FlowTrigger` <Badge type="info" text="interface" />
+
+An event that starts a run of the flow by itself (alta-event-0.1), on an engine that can (`start.event`).
+
+```ts
+interface FlowTrigger {
+  /** The event's name: one of the catalog, or `custom.<name>`. */
+  event: string;
+  /** Only an event that holds these facts, each one equal. */
+  when?: Record<string, EventValue>;
+  /** What the run starts with, per input: a value written here, or `{ from }` a fact of the event. */
+  inputs?: Record<string, string | string[] | { from: string }>;
+}
+```
+
 ### `Flow` <Badge type="info" text="interface" />
 
 ```ts
@@ -188,6 +203,8 @@ interface Flow {
   /** The chart whose agents do the agent steps. */
   chart?: string;
   inputs: Record<string, FlowInput>;
+  /** The events that start a run without a person. Absent: only a person, or a program of the owner, starts one. */
+  on?: FlowTrigger[];
   services?: FlowService[];
   steps: FlowStep[];
   /** What the run delivers: names written by steps. */
@@ -261,6 +278,14 @@ The most steps a service may let run together (`limit.atOnce`).
 
 ```ts
 const MAX_AT_ONCE = 64
+```
+
+### `MAX_TRIGGERS` <Badge type="info" text="const" />
+
+The most events a flow may start on.
+
+```ts
+const MAX_TRIGGERS = 8
 ```
 
 ### `durationMs` <Badge type="info" text="function" />

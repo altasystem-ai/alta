@@ -11,8 +11,10 @@ export function servable(entries, problemsOf = flowProblems) {
     try { problems = e.error ? [e.error] : problemsOf(e.dir); } catch (err) { problems = [String(err?.message ?? err)]; }
     if (problems.length) { skipped.push({ id: e.id, why: problems[0] }); marks.push(`${e.id}:-`); continue; }
     flows.push(e.flow);
-    // The function of a flow depends on its id, its title and nothing else of the file: the run reads its own copy.
-    marks.push(`${e.id}:${createHash("sha256").update(JSON.stringify([e.flow.id, e.flow.title?.en ?? ""])).digest("hex").slice(0, 12)}`);
+    // The functions of a flow depend on its id, its title, the events it starts on and the limits of its services,
+    // and nothing else of the file: the run reads its own copy.
+    const limits = (e.flow.services ?? []).map(sv => [sv.id, sv.title?.en ?? "", sv.limit?.atOnce ?? null]);
+    marks.push(`${e.id}:${createHash("sha256").update(JSON.stringify([e.flow.id, e.flow.title?.en ?? "", e.flow.on ?? [], limits])).digest("hex").slice(0, 12)}`);
   }
   return { flows, skipped, mark: marks.sort().join(",") };
 }

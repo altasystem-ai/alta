@@ -22,7 +22,8 @@ import { CHART_KINDS } from "../../../core/charts/chart";
 import { CAP_LEVELS, PROVIDE_KINDS, RUNTIME_CAPABILITIES, RUNTIME_ID } from "../../../core/runtimes/runtime";
 import { MCP_TOOL, TOOL_IDS, TOOLS, UNIT } from "../../../core/runtimes/tools";
 import { REPAIR_KIND_IDS } from "../../../core/charts/repairs";
-import { FLOW_SCHEMA, FLOW_ID, NAME as FLOW_NAME, DURATION as FLOW_DURATION, BRIEF as FLOW_BRIEF, SCRIPT as FLOW_SCRIPT, INPUT_KINDS as FLOW_INPUT_KINDS, STEP_BY, STEP_ASKS, STEP_SPENDS, SERVICE_DATA, MAX_STEPS as FLOW_MAX_STEPS, MAX_ROUNDS as FLOW_MAX_ROUNDS, MAX_RETRIES as FLOW_MAX_RETRIES, MAX_AT_ONCE as FLOW_MAX_AT_ONCE } from "../../../core/flows/flow";
+import { FLOW_SCHEMA, FLOW_ID, NAME as FLOW_NAME, DURATION as FLOW_DURATION, BRIEF as FLOW_BRIEF, SCRIPT as FLOW_SCRIPT, INPUT_KINDS as FLOW_INPUT_KINDS, STEP_BY, STEP_ASKS, STEP_SPENDS, SERVICE_DATA, MAX_STEPS as FLOW_MAX_STEPS, MAX_ROUNDS as FLOW_MAX_ROUNDS, MAX_RETRIES as FLOW_MAX_RETRIES, MAX_AT_ONCE as FLOW_MAX_AT_ONCE, MAX_TRIGGERS as FLOW_MAX_TRIGGERS } from "../../../core/flows/flow";
+import { CUSTOM_EVENT, EVENT_ID, EVENT_KEY, EVENT_NAMES, EVENT_SCHEMA, EVENT_SOURCE, MAX_EVENT_KEYS, MAX_EVENT_TEXT } from "../../../core/events/events";
 import {
   SYSTEM_FORMAT, SYNC_STATUSES, HEALTH_STATUSES, REPAIR_POLICIES, ALERT_STATUSES, ALERT_PROVIDER_ID, OBJECT_KINDS, OUTSIDE_KINDS, TODO_NEEDS, SYSTEM_REASONS, REPAIR_RESULTS, TARGET_ID, TODO_STEP,
 } from "../../../core/system/document";
@@ -313,6 +314,10 @@ const SYSTEM: Schema = obj({
   }, ["chart", "step", "title", "why", "needs"], { additionalProperties: false })),
 }, ["format", "at", "target", "repair", "alert", "releases", "todo"], { additionalProperties: false });
 
+// The name of an event: one of the catalog, or `custom.` then one to three words (alta-event-0.1 §2).
+const EVENT_NAME_PATTERN = `^(${EVENT_NAMES.map(n => n.replace(/\./g, "\\.")).join("|")}|${CUSTOM_EVENT.source.replace(/^\^|\$$/g, "")})$`;
+const EVENT_VALUE = (): Schema => ({ anyOf: [str({ maxLength: MAX_EVENT_TEXT }), { type: "number" }, { type: "boolean" }] });
+
 // A flow of work (alta.flow/0.1, docs/standards/alta-flow-0.1.md); `checkFlow` is the reference. The rules that need
 // more than one field (the order of steps, what a step may read, verdicts, items) are its own.
 const FLOW_TEXT = (): Schema => ({ type: "object", properties: { en: str({ pattern: "\\S" }) }, required: ["en"], additionalProperties: { type: "string" } });
@@ -326,6 +331,11 @@ const FLOW: Schema = obj({
     accept: arr(str({ pattern: "^[a-z0-9]{1,10}$" }), { minItems: 1 }),
     choices: arr(obj({ id: FLOW_NAME_S(), label: FLOW_TEXT() }, ["id", "label"], { additionalProperties: false }), { minItems: 1 }),
   }, ["kind", "label"], { additionalProperties: false }) },
+  on: arr(obj({
+    $comment: str(), event: str({ pattern: EVENT_NAME_PATTERN }),
+    when: { type: "object", minProperties: 1, propertyNames: { pattern: EVENT_KEY.source }, additionalProperties: EVENT_VALUE() },
+    inputs: { type: "object", propertyNames: { pattern: FLOW_NAME.source }, additionalProperties: { anyOf: [str(), arr(str()), obj({ from: str({ pattern: EVENT_KEY.source }) }, ["from"], { additionalProperties: false })] } },
+  }, ["event"], { additionalProperties: false }), { minItems: 1, maxItems: FLOW_MAX_TRIGGERS }),
   services: arr(obj({
     $comment: str(), id: FLOW_NAME_S(), title: FLOW_TEXT(), hosts: arr(str({ pattern: "^[a-z0-9.-]+\\.[a-z]{2,63}$" }), { minItems: 1 }),
     data: arr({ enum: [...SERVICE_DATA] }), secret: str({ pattern: "^[A-Z][A-Z0-9_]{1,63}$" }), spends: { enum: [...STEP_SPENDS] },
@@ -344,6 +354,14 @@ const FLOW: Schema = obj({
   outputs: arr(FLOW_NAME_S()),
 }, ["schema", "id", "version", "title", "inputs", "steps"], { additionalProperties: false });
 
+// An event of the machine (alta.event/0.1, docs/standards/alta-event-0.1.md); `checkEvent` is the reference: the
+// facts each name of the catalog carries are its own.
+const EVENT: Schema = obj({
+  schema: { const: EVENT_SCHEMA }, id: str({ pattern: EVENT_ID.source }), name: str({ pattern: EVENT_NAME_PATTERN }),
+  at: str({ format: "date-time" }), source: str({ pattern: EVENT_SOURCE.source }),
+  data: { type: "object", maxProperties: MAX_EVENT_KEYS, propertyNames: { pattern: EVENT_KEY.source }, additionalProperties: EVENT_VALUE() },
+}, ["schema", "id", "name", "at", "source", "data"], { additionalProperties: false });
+
 export function document(id: string, title: string, root: Schema, defs: Record<string, Schema>): Schema {
   return { $schema: "https://json-schema.org/draft/2020-12/schema", $id: `${id}.schema.json`, title, ...root, $defs: { ...COMMON, ...defs } };
 }
@@ -358,6 +376,7 @@ export const SCHEMAS: Record<string, Schema> = {
   "alta.runtime": document("alta.runtime", "alta.runtime/0.1: the manifest of a runtime's adapter (runtimes/<id>/runtime.json)", RUNTIME, {}),
   "alta.repos": document("alta.repos", "alta.repos/0.1: the repositories a machine reads charts from (repos.json)", REPOS, {}),
   "alta.flow": document("alta.flow", "alta.flow/0.1: a flow of work (flow.json of a flow folder)", FLOW, {}),
+  "alta.event": document("alta.event", "alta.event/0.1: an event of the machine (a line of the events journal)", EVENT, {}),
   "alta.system": document("alta.system", "alta.system/1: the state of a machine, per installed chart and per object, on two axes (system.json)", SYSTEM, {}),
 };
 export interface SchemaField {

@@ -3,7 +3,8 @@
 // server, the Inngest runner, any other) keeps a Run, asks `ready()` what may start, calls `begin()`, does the step its
 // own way, and gives the outcome to `settle()`. Two engines that follow these functions run a flow the same way.
 
-import { ancestors, DEFAULT_ROUNDS, durationMs, type Flow, type FlowStep } from "./flow";
+import { ancestors, DEFAULT_ROUNDS, durationMs, type Flow, type FlowStep, type FlowTrigger } from "./flow";
+import { eventMatches, MAX_EVENT_DEPTH } from "../events/events";
 
 export const RUN_SCHEMA = "alta.run/0.1";
 
@@ -29,6 +30,8 @@ export interface StepRun {
   /** A short word from the step (its last line), shown to people. */
   note?: string;
   error?: string;
+  /** The step said it will not do the work (`{"refused":"why"}`): `error` holds why. Never tried again. */
+  refused?: true;
   startedAt?: string;
   endedAt?: string;
 }
@@ -47,16 +50,21 @@ export interface Run {
   /** The engine that moves it (`local`, `inngest`, ...): another engine never touches it. */
   engine?: string;
   steps: Record<string, StepRun>;
+  /** The event that started it, when no person did (the flow's `on`): its name, its id, and how many runs deep. */
+  cause?: RunCause;
   error?: string;
   startedAt: string;
   endedAt?: string;
 }
 
+export interface RunCause { event: string; id: string; depth: number }
+
 /** What doing a step gave. A step with a verdict says yes or no; a no carries the comment sent back. A failure that
- *  trying again cannot fix (a missing secret, a missing file of the flow) is `final`: no retry. */
+ *  trying again cannot fix (a missing secret, a missing file of the flow) is `final`: no retry. A step that says it will
+ *  not do the work is `refused`: no retry either, and the run says so. */
 export type Outcome =
   | { ok: true; verdict?: "yes" | "no"; comment?: string; note?: string; by?: string }
-  | { ok: false; error: string; final?: boolean };
+  | { ok: false; error: string; final?: boolean; refused?: boolean };
 
 export const RUN_ID = /^[a-z0-9][a-z0-9-]{5,63}$/;
 export const MAX_RUN_TITLE = 80;
@@ -90,6 +98,28 @@ export function checkInputs(flow: Flow, inputs: Record<string, unknown>): string
   return p;
 }
 
+/**
+ * What an event starts (alta-flow-0.1 §3.1): the inputs of the run the trigger `t` of `flow` starts for an event that
+ * holds `data`, or why it starts none. An event born in a run of this same flow never starts it again, and a chain of
+ * runs that start one another stops at MAX_EVENT_DEPTH.
+ */
+export function fromEvent(flow: Flow, t: FlowTrigger, data: Record<string, unknown>): { inputs: Record<string, InputValue>; depth: number } | { skip: string } {
+  if (data?.flow === flow.id) return { skip: "an event of a run of this flow does not start it again" };
+  const depth = typeof data?.depth === "number" && data.depth > 0 ? Math.floor(data.depth) : 0;
+  if (depth >= MAX_EVENT_DEPTH) return { skip: `${MAX_EVENT_DEPTH} runs already started one another` };
+  if (!eventMatches(data ?? {}, t.when)) return { skip: "the event does not hold what `when` asks" };
+  const inputs: Record<string, InputValue> = {};
+  for (const [id, v] of Object.entries(t.inputs ?? {})) {
+    if (typeof v === "string" || Array.isArray(v)) { inputs[id] = v; continue; }
+    const got = data?.[v.from];
+    if (got === undefined || got === "") continue;
+    const many = flow.inputs[id]?.kind === "files" || flow.inputs[id]?.kind === "choices";
+    inputs[id] = many ? String(got).split(",").map(x => x.trim()).filter(Boolean) : String(got);
+  }
+  const problems = checkInputs(flow, inputs);
+  return problems.length ? { skip: `inputs: ${problems.join("; ")}` } : { inputs, depth: depth + 1 };
+}
+
 /** The items a step runs for: one per chosen item when it has `each`, else one instance. */
 export function itemsOf(flow: Flow, run: Pick<Run, "inputs">, step: FlowStep): (string | undefined)[] {
   if (!step.each) return [undefined];
@@ -107,13 +137,13 @@ export function titleProblem(title: unknown): string | null {
 }
 
 /** A new run: every instance waiting, or skipped when its `when` does not hold. `title`: a few words shown instead of the id. */
-export function startRun(flow: Flow, id: string, inputs: Record<string, InputValue>, now: string, opts: { title?: string } = {}): Run {
+export function startRun(flow: Flow, id: string, inputs: Record<string, InputValue>, now: string, opts: { title?: string; cause?: RunCause } = {}): Run {
   if (!RUN_ID.test(id)) throw new Error(`run id must match ${RUN_ID.source}`);
   const problems = checkInputs(flow, inputs);
   if (problems.length) throw new Error(`inputs: ${problems.join("; ")}`);
   const tp = titleProblem(opts.title);
   if (tp) throw new Error(tp);
-  const run: Run = { schema: RUN_SCHEMA, id, flow: { id: flow.id, version: flow.version }, ...(opts.title !== undefined ? { title: opts.title.trim() } : {}), inputs, state: "running", steps: {}, startedAt: now };
+  const run: Run = { schema: RUN_SCHEMA, id, flow: { id: flow.id, version: flow.version }, ...(opts.title !== undefined ? { title: opts.title.trim() } : {}), inputs, state: "running", steps: {}, ...(opts.cause ? { cause: opts.cause } : {}), startedAt: now };
   for (const s of flow.steps) {
     const given = s.when ? !isAbsent(inputs[s.when.input]) : true;
     const skip = s.when ? (s.when.is === "given" ? !given : given) : false;
@@ -153,7 +183,7 @@ export function begin(flow: Flow, run: Run, key: string, now: string): Run {
   const r = run.steps[key];
   if (!r || r.state !== "waiting") throw new Error(`${key} is not waiting`);
   const s = stepOf(flow, r.step);
-  return withState(flow, { ...run, steps: { ...run.steps, [key]: { ...r, state: s.by === "human" ? "asking" : "running", attempt: r.attempt + 1, startedAt: now, endedAt: undefined, error: undefined } } });
+  return withState(flow, { ...run, steps: { ...run.steps, [key]: { ...r, state: s.by === "human" ? "asking" : "running", attempt: r.attempt + 1, startedAt: now, endedAt: undefined, error: undefined, refused: undefined } } });
 }
 
 /** How long to wait before the next try of a step that failed and may retry, in ms; null when it may not. */
@@ -184,8 +214,8 @@ export function settle(flow: Flow, run: Run, key: string, outcome: Outcome, now:
   const steps = { ...run.steps };
   if (!outcome.ok) {
     const tries = r.tries + 1;
-    const again = !outcome.final && !!s.retry && tries <= s.retry.times;
-    steps[key] = { ...r, tries, error: String(outcome.error).slice(0, 500), state: again ? "waiting" : "failed", endedAt: now };
+    const again = !outcome.final && !outcome.refused && !!s.retry && tries <= s.retry.times;
+    steps[key] = { ...r, tries, error: String(outcome.error).slice(0, 500), ...(outcome.refused ? { refused: true as const } : {}), state: again ? "waiting" : "failed", endedAt: now };
     const next: Run = { ...run, steps };
     if (!again) return withState(flow, { ...next, state: "failed", error: `${key}: ${steps[key].error}`, endedAt: now });
     return withState(flow, next);
@@ -204,7 +234,7 @@ export function settle(flow: Flow, run: Run, key: string, outcome: Outcome, now:
     for (const [k, x] of Object.entries(steps)) {
       if (!again.has(x.step) || x.state === "skipped") continue;
       if (r.item !== undefined && x.item !== undefined && x.item !== r.item && back.each) continue;
-      const reset: StepRun = { ...x, state: "waiting", tries: 0, verdict: undefined, note: undefined, error: undefined, startedAt: undefined, endedAt: undefined };
+      const reset: StepRun = { ...x, state: "waiting", tries: 0, verdict: undefined, note: undefined, error: undefined, refused: undefined, startedAt: undefined, endedAt: undefined };
       steps[k] = k === backKey ? { ...reset, round: x.round + 1, comments: [...x.comments, comment] } : reset;
     }
     return withState(flow, { ...run, steps });
@@ -298,10 +328,12 @@ export function agentMessage(flow: Flow, run: Run, key: string, dir: string, bri
   lines.push("", s.verdict
     ? 'End your answer with one line of JSON: {"verdict":"yes"} when the work is right, or {"verdict":"no","comment":"what to change"}.'
     : 'End your answer with one line of JSON: {"note":"a few words on what you did"}.');
+  lines.push('When this work cannot or must not be done, do none of it and end with this line instead: {"refused":"why"}.');
   return lines.join("\n");
 }
 
-/** The outcome in the last line of an agent's answer or a script's output: `{"verdict":…,"comment":…,"note":…}`. */
+/** The outcome in the last line of an agent's answer or a script's output: `{"verdict":…,"comment":…,"note":…}`, or
+ *  `{"refused":"why"}` when it will not do the work. */
 export function parseAnswer(text: string, wantsVerdict: boolean): Outcome {
   const last = String(text ?? "").trim().split("\n").map(l => l.trim()).filter(Boolean).reverse();
   for (const l of last.slice(0, 5)) {
@@ -309,6 +341,7 @@ export function parseAnswer(text: string, wantsVerdict: boolean): Outcome {
     if (!m) continue;
     try {
       const j = JSON.parse(m[0]);
+      if (typeof j.refused === "string" && j.refused.trim()) return { ok: false, refused: true, error: j.refused.trim().slice(0, 300) };
       const verdict = j.verdict === "yes" || j.verdict === "no" ? j.verdict : undefined;
       if (wantsVerdict && !verdict) return { ok: false, error: "the answer gives no verdict" };
       return { ok: true, ...(verdict ? { verdict } : {}), ...(typeof j.comment === "string" ? { comment: j.comment } : {}), ...(typeof j.note === "string" ? { note: j.note } : {}) };

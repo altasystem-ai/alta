@@ -39,9 +39,11 @@ export const inngestInstalled = () => !!inngestEnvFile().INNGEST_EVENT_KEY;
 export const inngestBase = () => String(setting("INNGEST_BASE_URL") ?? "http://127.0.0.1:8288").replace(/\/+$/, "");
 
 /** Sends an event; throws with Inngest's answer when it refuses. Returns the ids Inngest gave the event(s). */
-export async function sendEvent(name, data) {
+export async function sendEvent(name, data, { id, ts } = {}) {
   const key = setting("INNGEST_EVENT_KEY") ?? "dev";
-  const r = await fetch(`${inngestBase()}/e/${encodeURIComponent(key)}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name, data }), signal: AbortSignal.timeout(5000) });
+  // `id`: Inngest keeps one event per id (a send tried twice counts once); `ts`: when it happened, in ms.
+  const body = { name, data, ...(id ? { id } : {}), ...(Number.isFinite(ts) ? { ts } : {}) };
+  const r = await fetch(`${inngestBase()}/e/${encodeURIComponent(key)}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body), signal: AbortSignal.timeout(5000) });
   if (!r.ok) throw new Error(`Inngest refused the event ${name}: ${r.status} ${(await r.text()).slice(0, 300)}`);
   try { return (await r.json())?.ids ?? []; } catch { return []; }
 }

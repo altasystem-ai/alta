@@ -1,0 +1,29 @@
+// A run started by an event (docs/standards/alta-flow-0.1.md §3.1): what the engine that listens (the Inngest worker)
+// calls when an event a flow names in `on` happens. The rules are core/flows/run.ts `fromEvent`; this prepares the
+// run's folder as a start by a person does. Never starts a flow that is not valid and approved as it is now.
+
+import { core } from "../lib/core.mjs";
+import { flowProblems } from "./local.mjs";
+import { libraryDir, loadRun, prepareRun, readFlowFolder, saveRun } from "./store.mjs";
+
+const R = await core("flows/run.ts");
+
+/**
+ * Starts the run `runId` of the flow in `folder` (default: the flow `flowId` of this machine) for its trigger number
+ * `index` and the event `{ id, name, data }`. Returns `{ started: true, run }`, or `{ started: false, why }`.
+ * Called twice for the same run id (the engine tried again), it starts one run.
+ */
+export function startFromEvent({ flowId, folder = libraryDir(flowId), index, event, runId, engine = "inngest", now = new Date().toISOString() }) {
+  if (loadRun(runId)) return { started: true, run: runId };
+  if (!folder) return { started: false, why: `the flow ${flowId} is no longer on this machine` };
+  const problems = flowProblems(folder);
+  if (problems.length) return { started: false, why: problems[0] };
+  const { flow } = readFlowFolder(folder);
+  const t = flow.on?.[index];
+  if (!t || t.event !== event.name) return { started: false, why: "the flow no longer starts on this event" };
+  const from = R.fromEvent(flow, t, event.data ?? {});
+  if (from.skip) return { started: false, why: from.skip };
+  const given = prepareRun(runId, folder, flow, from.inputs);
+  saveRun({ ...R.startRun(flow, runId, given, now, { cause: { event: event.name, id: String(event.id ?? ""), depth: from.depth } }), engine });
+  return { started: true, run: runId };
+}

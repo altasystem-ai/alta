@@ -24,6 +24,7 @@ import http from "node:http";
 import { flowProblems } from "../../server/flows/local.mjs";
 import { INNGEST_ENV_KEYS, inngestEnvFile } from "../../server/flows/inngest.mjs";
 import { listLibrary, readFlowFolder } from "../../server/flows/store.mjs";
+import { flush } from "../../server/events/emit.mjs";
 import { flowFunctions } from "./function.mjs";
 import { servable } from "./serving.mjs";
 
@@ -45,9 +46,12 @@ let mark = null;
 let served = [];
 // What the Inngest server was told of: `served` once a sync went through (or at once where nothing is synced from here).
 let registered = [];
+// Where each flow given on the command line is (the flows of this machine are found by their id).
+const given = new Map();
 function build(flows) {
   served = flows.map(f => f.id);
-  handler = flows.length ? serve({ client: inngest, functions: flows.flatMap(f => flowFunctions(inngest, f, { agents, failed: msg => new NonRetriableError(msg) })) }) : null;
+  const folderOf = given.size ? id => given.get(id) ?? null : undefined;
+  handler = flows.length ? serve({ client: inngest, functions: flows.flatMap(f => flowFunctions(inngest, f, { agents, failed: msg => new NonRetriableError(msg), folderOf })) }) : null;
 }
 /** Asks the worker's own endpoint to register with the Inngest server (what a deploy does): a PUT, as the SDK documents. */
 async function sync() {
@@ -67,6 +71,7 @@ if (folders.length) {
     if (p.length) { console.error(`${folder}:\n  ${p.join("\n  ")}`); process.exit(1); }
     const { flow } = readFlowFolder(folder);
     flows.push(flow);
+    given.set(flow.id, folder);
     say(`flow ${flow.id} ${flow.version}: ${flow.steps.length} steps`);
   }
   build(flows);
@@ -90,6 +95,9 @@ if (folders.length) {
   const pending = () => !process.env.INNGEST_DEV && handler && (registered.length !== served.length || served.some(id => !registered.includes(id)));
   setInterval(() => follow(false).then(() => (pending() ? sync() : undefined)).catch(e => say(`follow failed: ${e.message}`)), watchMs).unref?.();
 }
+
+// The events Inngest has not taken yet (it was down, or a command ended before its send): given at each look.
+setInterval(() => { flush().catch(() => {}); }, watchMs).unref?.();
 
 http.createServer((req, res) => {
   // What a check reads: the worker is up and which flows it serves. Nothing else of the machine.

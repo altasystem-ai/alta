@@ -1,0 +1,22 @@
+{
+  "$comment": "A flow that starts by itself: when a voice memo was transcribed (the event audio.transcribed, said by the program that transcribes), an agent turns it into tasks and a person approves them. A person can also start it with a text file.",
+  "schema": "alta.flow/0.1",
+  "id": "voice-memo",
+  "version": "0.1.0",
+  "title": { "en": "Turn a voice memo into tasks", "fr": "Transformer un mémo vocal en tâches" },
+  "summary": { "en": "Starts when a recording was transcribed: an agent lists the tasks it holds, a person approves the list.", "fr": "Démarre quand un enregistrement a été transcrit : un agent liste les tâches qu'il contient, une personne valide la liste." },
+  "chart": "my-team",
+  "inputs": {
+    "memo": { "kind": "file", "label": { "en": "The transcript", "fr": "La transcription" }, "accept": ["md", "txt"] }
+  },
+  "on": [
+    { "event": "audio.transcribed", "inputs": { "memo": { "from": "file" } } }
+  ],
+  "steps": [
+    { "id": "tasks", "title": { "en": "List the tasks", "fr": "Lister les tâches" }, "by": "agent", "agent": "architect", "brief": "briefs/tasks.md",
+      "reads": ["memo"], "writes": ["tasks"], "tools": ["fs.read", "fs.write"], "spends": "model", "timeout": "15m", "retry": { "times": 1, "wait": "30s" } },
+    { "id": "approve", "title": { "en": "Approve the tasks", "fr": "Valider les tâches" }, "by": "human", "ask": "review", "to": { "en": "the owner", "fr": "la personne propriétaire" },
+      "after": ["tasks"], "reads": ["tasks"], "verdict": { "back": "tasks", "max": 3 }, "timeout": "7d" }
+  ],
+  "outputs": ["tasks"]
+}

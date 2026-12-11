@@ -1,0 +1,279 @@
+// Events of the machine (docs/standards/alta-event-0.1.md): the catalog, what a run says as it moves, the journal and
+// the send to Inngest, the command, and a flow that starts on an event (`on`, alta-flow-0.1 §3.1).
+import { spawnSync } from "node:child_process";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import http from "node:http";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, describe, expect, it } from "vitest";
+import { checkEvent, checkEventData, EVENT_NAMES, EVENTS, eventMatches, isEventName } from "../core/events/events";
+import { checkFlow } from "../core/flows/flow";
+import { fromEvent, parseAnswer, settle, startRun, begin } from "../core/flows/run";
+
+const CLI = join(__dirname, "../server/events/cli.mjs");
+const KEYS = ["ALTA_FLOWS_HOME", "ALTA_EVENTS_HOME", "ALTA_EVENTS", "INNGEST_EVENT_KEY", "INNGEST_BASE_URL", "INNGEST_DEV"];
+const kept = Object.fromEntries(KEYS.map(k => [k, process.env[k]]));
+afterEach(() => { for (const k of KEYS) if (kept[k] === undefined) delete process.env[k]; else process.env[k] = kept[k]; });
+
+const journal = (home: string) => readFileSync(join(home, "flows/events/events.jsonl"), "utf8").trim().split("\n").map(l => JSON.parse(l));
+
+/** A small flow: an agent drafts, an agent checks (may send back), a person approves. */
+function smallFlow(home: string, extra: Record<string, unknown> = {}) {
+  const folder = join(home, "small");
+  mkdirSync(join(folder, "briefs"), { recursive: true });
+  writeFileSync(join(folder, "briefs/draft.md"), "Write the draft.\n");
+  const flow = {
+    schema: "alta.flow/0.1", id: "small", version: "0.1.0", title: { en: "Small" }, chart: "my-team",
+    inputs: { topic: { kind: "text", label: { en: "Topic" } }, memo: { kind: "file", required: false, label: { en: "Memo" } } },
+    steps: [
+      { id: "draft", title: { en: "Draft" }, by: "agent", agent: "architect", brief: "briefs/draft.md", writes: ["draft"], timeout: "1m", retry: { times: 1 } },
+      { id: "check", title: { en: "Check" }, by: "agent", agent: "reviewer", brief: "briefs/draft.md", after: ["draft"], reads: ["draft"], verdict: { back: "draft" }, timeout: "1m" },
+      { id: "approve", title: { en: "Approve" }, by: "human", ask: "review", after: ["check"], reads: ["draft"], verdict: { back: "draft" } },
+    ],
+    outputs: ["draft"],
+    ...extra,
+  };
+  writeFileSync(join(folder, "flow.json"), JSON.stringify(flow));
+  return { folder, flow: flow as any };
+}
+
+describe("the catalog", () => {
+  it("names what an agent, a person, a run, a step and a recording do, each with its facts, in English and French", () => {
+    for (const n of ["agent.asked", "agent.answered", "agent.failed", "agent.refused", "person.asked", "person.answered", "flow.run.started", "flow.run.done", "flow.run.failed", "flow.run.cancelled", "flow.step.started", "flow.step.done", "flow.step.failed", "audio.received", "audio.transcribed"]) expect(EVENT_NAMES).toContain(n);
+    for (const k of Object.values(EVENTS)) { expect(k.title.en).toBeTruthy(); expect(k.title.fr).toBeTruthy(); expect(k.needs.length).toBeGreaterThan(0); }
+    expect(isEventName("custom.bank.paid")).toBe(true);
+    expect(isEventName("bank.paid")).toBe(false);
+    expect(isEventName("custom.")).toBe(false);
+  });
+
+  it("takes plain facts only: the keys of the name, short texts, numbers, true or false", () => {
+    expect(checkEventData("audio.received", { audio: "a1", from: "telegram", seconds: 12 })).toEqual([]);
+    expect(checkEventData("audio.received", { from: "telegram" })).toEqual(["data.audio: audio.received says it"]);
+    expect(checkEventData("audio.received", { audio: "a1", words: "hello" })[0]).toMatch(/data\.words: not a fact of audio\.received/);
+    expect(checkEventData("audio.transcribed", { audio: "a1", text: "what was said" })[0]).toMatch(/not a fact/);
+    expect(checkEventData("custom.shop.sold", { anything: { nested: 1 } })[0]).toMatch(/a text of 500 characters at most/);
+    expect(checkEventData("custom.shop.sold", { note: "x".repeat(501) }).length).toBe(1);
+    expect(checkEventData("shop.sold", {})[0]).toMatch(/not an event name/);
+    expect(checkEvent({ schema: "alta.event/0.1", id: "evt-20261211-abc", name: "custom.shop.sold", at: "2026-12-11T10:00:00.000Z", source: "shop", data: { total: 3 } })).toEqual([]);
+    expect(checkEvent({ schema: "alta.event/0.1", id: "x", name: "custom.shop.sold", at: "then", source: "Shop!", data: {}, more: 1 }).length).toBe(4);
+    expect(eventMatches({ lang: "fr", seconds: 3 }, { lang: "fr" })).toBe(true);
+    expect(eventMatches({ lang: "en" }, { lang: "fr" })).toBe(false);
+  });
+});
+
+describe("a refusal", () => {
+  it("is the last line {\"refused\":\"why\"}: the step fails at once, never tried again, and the run says why", () => {
+    expect(parseAnswer('I will not.\n{"refused":"this file is not mine to change"}', false)).toEqual({ ok: false, refused: true, error: "this file is not mine to change" });
+    expect(parseAnswer('{"refused":"no"}', true)).toMatchObject({ ok: false, refused: true });
+    const { flow } = smallFlow(mkdtempSync(join(tmpdir(), "alta-ev-")));
+    let run = startRun(flow, "20261211-aaaaaa", { topic: "x" }, "2026-12-11T10:00:00.000Z");
+    run = begin(flow, run, "draft", "2026-12-11T10:00:01.000Z");
+    run = settle(flow, run, "draft", parseAnswer('{"refused":"not allowed"}', false), "2026-12-11T10:00:02.000Z");
+    expect(run.state).toBe("failed");
+    expect(run.steps.draft).toMatchObject({ state: "failed", refused: true, error: "not allowed", tries: 1 });
+  });
+});
+
+describe("what a run says as it moves", () => {
+  it("on the local engine: asked, answered, a no, a failed try, a refusal, the person, the run's end", async () => {
+    const home = mkdtempSync(join(tmpdir(), "alta-ev-run-"));
+    process.env.ALTA_FLOWS_HOME = join(home, "flows");
+    const { folder } = smallFlow(home);
+    const { createLocalEngine } = await import("../server/flows/local.mjs" as any);
+    let n = 0;
+    const agent = async (id: string, _text: string, ctx: any) => {
+      n++;
+      if (id === "reviewer") return { ok: true, reply: n === 3 ? '{"verdict":"no","comment":"shorter"}' : '{"verdict":"yes"}' };
+      if (n === 1) return { ok: false, error: "the model is busy" };
+      if (n === 6) return { ok: true, reply: '{"refused":"this is not my work"}' };
+      writeFileSync(join(ctx.input.writes.draft, "text.md"), "words");
+      return { ok: true, reply: '{"note":"written"}' };
+    };
+    const engine = createLocalEngine({ agents: agent });
+    const run = engine.start({ folder, inputs: { topic: "safety" }, id: "20261211-bbbbbb" });
+    await engine.idle(run.id);
+    expect(engine.get(run.id).state).toBe("asking");
+    await engine.answer(run.id, "approve", { decision: "no", comment: "redo the ending" });
+    await engine.idle(run.id);
+    expect(engine.get(run.id).state).toBe("failed");
+
+    const events = journal(home);
+    expect(events.every((e: any) => checkEvent(e).length === 0)).toBe(true);
+    expect(new Set(events.map((e: any) => e.id)).size).toBe(events.length);
+    expect(events.every((e: any) => e.source === "flows" && e.data.run === run.id && e.data.flow === "small")).toBe(true);
+    const agents = events.filter((e: any) => e.name.startsWith("agent.") || e.name.startsWith("person.") || e.name.startsWith("flow.run.")).map((e: any) => [e.name, e.data.agent ?? e.data.ask ?? "", e.data.verdict ?? e.data.error ?? e.data.reason ?? ""].filter(Boolean).join(" "));
+    expect(agents).toEqual([
+      "flow.run.started",
+      "agent.asked architect", "agent.failed architect the model is busy",
+      "agent.asked architect", "agent.answered architect",
+      "agent.asked reviewer", "agent.answered reviewer no",
+      "agent.asked architect", "agent.answered architect",
+      "agent.asked reviewer", "agent.answered reviewer yes",
+      "person.asked review", "person.answered review no",
+      "agent.asked architect", "agent.refused architect this is not my work",
+      "flow.run.failed draft: this is not my work",
+    ]);
+    const failedTry = events.find((e: any) => e.name === "agent.failed");
+    expect(failedTry.data).toMatchObject({ again: true, via: "flow", step: "draft", attempt: 1, chart: "my-team" });
+    expect(events.filter((e: any) => e.name === "flow.step.failed").map((e: any) => e.data.again)).toEqual([true, false]);
+    expect(events.find((e: any) => e.name === "agent.answered" && e.data.agent === "reviewer").data.ms).toBeGreaterThanOrEqual(0);
+    // never the words: no event holds the brief, the reply or the comment
+    expect(/Write the draft|shorter|written|redo the ending/.test(JSON.stringify(events))).toBe(false); 
+    expect(statSync(join(home, "flows/events/events.jsonl")).mode & 0o777).toBe(0o600);
+  });
+
+  it("ALTA_EVENTS=0 says nothing", async () => {
+    const home = mkdtempSync(join(tmpdir(), "alta-ev-off-"));
+    process.env.ALTA_FLOWS_HOME = join(home, "flows");
+    process.env.ALTA_EVENTS = "0";
+    const { emit } = await import("../server/events/emit.mjs" as any);
+    expect(emit("custom.test.one", {}).kept).toBe(false);
+    expect(existsSync(join(home, "flows/events"))).toBe(false);
+  });
+});
+
+describe("the send to Inngest", () => {
+  it("gives each event once under alta/<name> with its id; what Inngest did not take waits and goes later", async () => {
+    const home = mkdtempSync(join(tmpdir(), "alta-ev-send-"));
+    process.env.ALTA_FLOWS_HOME = join(home, "flows");
+    process.env.INNGEST_EVENT_KEY = "k1";
+    const got: any[] = [];
+    let up = false;
+    const server = http.createServer((req, res) => {
+      let body = "";
+      req.on("data", c => (body += c));
+      req.on("end", () => {
+        if (!up) { res.writeHead(503); return res.end("down"); }
+        got.push({ url: req.url, ...JSON.parse(body) });
+        res.writeHead(200, { "content-type": "application/json" }); res.end('{"ids":["01X"],"status":200}');
+      });
+    });
+    await new Promise<void>(r => server.listen(0, "127.0.0.1", r));
+    process.env.INNGEST_BASE_URL = `http://127.0.0.1:${(server.address() as any).port}`;
+    try {
+      const { emit, flush } = await import("../server/events/emit.mjs" as any);
+      const a = emit("audio.received", { audio: "a1", from: "telegram" }, { source: "voice" });
+      expect(a.ok).toBe(true);
+      expect(emit("audio.received", { nope: 1 }).ok).toBe(false);
+      await flush();
+      expect(got).toEqual([]);
+      expect(readdirSync(join(home, "flows/events/outbox")).length).toBe(1);
+      up = true;
+      emit("audio.transcribed", { audio: "a1", chars: 120, lang: "fr" }, { source: "voice", id: "audio-a1.transcribed" });
+      for (let i = 0; i < 50 && got.length < 2; i++) { await flush(); await new Promise(r => setTimeout(r, 20)); }
+      expect(got.map(g => [g.url, g.name, g.id])).toEqual([["/e/k1", "alta/audio.received", a.event.id], ["/e/k1", "alta/audio.transcribed", "audio-a1.transcribed"]]);
+      expect(got[1].data).toEqual({ audio: "a1", chars: 120, lang: "fr", source: "voice" });
+      expect(typeof got[1].ts).toBe("number");
+      expect(readdirSync(join(home, "flows/events/outbox"))).toEqual([]);
+    } finally { server.close(); }
+  });
+});
+
+describe("alta-event", () => {
+  it("emit | list | names: a program of the owner says its own events", () => {
+    const home = mkdtempSync(join(tmpdir(), "alta-ev-cli-"));
+    const env: Record<string, string> = { ...(process.env as Record<string, string>), ALTA_EVENTS_HOME: join(home, "events"), ALTA_USER_HOME: home };
+    for (const k of ["INNGEST_EVENT_KEY", "INNGEST_DEV", "ALTA_EVENTS", "ALTA_FLOWS_HOME"]) delete env[k];
+    const cli = (...a: string[]) => spawnSync(process.execPath, [CLI, ...a], { env, encoding: "utf8" });
+    const one = cli("emit", "audio.received", "audio=memo-12", "from=telegram", "seconds=42", "--source", "voice");
+    expect(one.status).toBe(0);
+    expect(one.stdout).toMatch(/audio\.received\s+audio=memo-12 from=telegram seconds=42 {2}\(voice\)/);
+    const bad = cli("emit", "audio.received", "password=x");
+    expect(bad.status).toBe(1);
+    expect(bad.stderr).toMatch(/not a fact of audio\.received/);
+    expect(cli("emit", "custom.shop.sold", "total=3", "paid=true", "--json").stdout).toMatch(/"data":\{"total":3,"paid":true\}/);
+    const list = JSON.parse(cli("list", "--json").stdout);
+    expect(list.map((e: any) => e.name)).toEqual(["audio.received", "custom.shop.sold"]);
+    expect(list[0].data.seconds).toBe(42);
+    expect(JSON.parse(cli("list", "audio", "--json").stdout).length).toBe(1);
+    expect(cli("names").stdout).toMatch(/agent\.refused\s+An agent refused its work/);
+    expect(cli("flush").stdout).toMatch(/not installed/);
+  });
+});
+
+describe("a flow that starts on an event (on)", () => {
+  const on = [{ event: "audio.transcribed", when: { lang: "fr" }, inputs: { topic: "a voice memo", memo: { from: "file" } } }];
+
+  it("is checked: the event's name, the facts of when and from, every required input given", () => {
+    const home = mkdtempSync(join(tmpdir(), "alta-ev-on-"));
+    const { flow } = smallFlow(home, { on });
+    const files = ["briefs/draft.md"];
+    expect(checkFlow(flow, { files })).toEqual([]);
+    const bad = (o: unknown) => checkFlow({ ...flow, on: o }, { files }).filter(p => /flow\.on|unknown-key/.test(p));
+    expect(bad([])[0]).toMatch(/a list of 1 to 8/);
+    expect(bad([{ event: "audio.heard", inputs: { topic: "x" } }])[0]).toMatch(/event must be a name of the catalog/);
+    expect(bad([{ event: "audio.transcribed", when: { words: "x" }, inputs: { topic: "x" } }])[0]).toMatch(/when\.words: must be a fact of audio\.transcribed/);
+    expect(bad([{ event: "audio.transcribed", inputs: { topic: { from: "nothing" } } }])[0]).toMatch(/inputs\.topic: a value, or \{ "from"/);
+    expect(bad([{ event: "audio.transcribed" }])[0]).toMatch(/the input topic is required/);
+    expect(bad([{ event: "audio.transcribed", inputs: { topic: "x", memo: "/etc/passwd" } }])[0]).toMatch(/a file comes from the event/);
+    expect(bad([{ event: "audio.transcribed", inputs: { topic: "x", other: "y" } }])[0]).toMatch(/not an input of the flow/);
+    expect(bad([{ event: "custom.shop.sold", when: { total: 3 }, inputs: { topic: { from: "label" } }, then: 1 }])).toEqual(["on.1.then: unknown key (flow.unknown-key)"]);
+  });
+
+  it("starts with what the event gives; not for its own events, not past five runs deep, not when `when` does not hold", () => {
+    const home = mkdtempSync(join(tmpdir(), "alta-ev-from-"));
+    const { flow } = smallFlow(home, { on });
+    expect(fromEvent(flow, on[0], { audio: "a1", lang: "fr", file: "/tmp/a1.md" })).toEqual({ inputs: { topic: "a voice memo", memo: "/tmp/a1.md" }, depth: 1 });
+    expect(fromEvent(flow, on[0], { audio: "a1", lang: "fr" })).toEqual({ inputs: { topic: "a voice memo" }, depth: 1 });
+    expect(fromEvent(flow, on[0], { audio: "a1", lang: "en" })).toMatchObject({ skip: expect.stringMatching(/when/) });
+    expect(fromEvent(flow, on[0], { audio: "a1", lang: "fr", flow: "small" })).toMatchObject({ skip: expect.stringMatching(/this flow/) });
+    expect(fromEvent(flow, on[0], { audio: "a1", lang: "fr", depth: 4 })).toMatchObject({ depth: 5 });
+    expect(fromEvent(flow, on[0], { audio: "a1", lang: "fr", depth: 5 })).toMatchObject({ skip: expect.stringMatching(/5 runs/) });
+    expect(fromEvent(flow, { event: "custom.x", inputs: { topic: { from: "label" } } }, {})).toMatchObject({ skip: "inputs: topic: required" });
+  });
+
+  it("asks the owner's approval even with no script, and the Inngest function of the trigger starts one run", async () => {
+    const home = mkdtempSync(join(tmpdir(), "alta-ev-trig-"));
+    process.env.ALTA_FLOWS_HOME = join(home, "flows");
+    const { folder } = smallFlow(home, { on });
+    const store = await import("../server/flows/store.mjs" as any);
+    const { flowProblems } = await import("../server/flows/local.mjs" as any);
+    const { triggerHandler, triggerFunctions, whenExpression } = await import("../runners/inngest/function.mjs" as any);
+    const memo = join(home, "a1.md");
+    writeFileSync(memo, "what was said");
+    const sent: any[] = [];
+    const call = async (event: any) => {
+      const done = new Map<string, unknown>();
+      const step = {
+        run: async (id: string, fn: () => unknown) => { if (!done.has(id)) done.set(id, await fn()); return done.get(id); },
+        sendEvent: async (id: string, e: any) => { if (!done.has(id)) { sent.push(e); done.set(id, { ids: ["01START"] }); } return done.get(id); },
+      };
+      const handler = triggerHandler("small", 0, { folderOf: () => folder });
+      const first = await handler({ event, step });
+      expect(await handler({ event, step })).toEqual(first);   // replayed: the same run, not a second one
+      return first;
+    };
+    const event = { id: "01EVENT", name: "alta/audio.transcribed", data: { audio: "a1", lang: "fr", file: memo, source: "voice" } };
+    expect((await call(event)).why).toMatch(/not approved as it is now/);
+    expect(sent).toEqual([]);
+    store.approve(folder);
+    expect(flowProblems(folder)).toEqual([]);
+    const r = await call(event);
+    expect(r.started).toBe(true);
+    const run = store.loadRun(r.run);
+    expect(run).toMatchObject({ engine: "inngest", state: "running", cause: { event: "audio.transcribed", id: "01EVENT", depth: 1 }, inputs: { topic: "a voice memo" } });
+    expect(readFileSync(run.inputs.memo, "utf8")).toBe("what was said");
+    expect(sent.filter(s => s.data.run === r.run)).toEqual([{ name: "alta/flow.start", data: { run: r.run, flow: "small" } }]);
+    expect(store.loadEngineRef(r.run)).toEqual({ engine: "inngest", event: "01START" });
+    expect((await call({ ...event, data: { ...event.data, lang: "en" } })).started).toBe(false);
+    expect(store.listRuns().length).toBe(1);
+    // the run it started says where it comes from, so that a chain of runs ends
+    const started = journal(home).find((e: any) => e.name === "flow.run.started");
+    expect(started.data).toMatchObject({ run: r.run, cause: "audio.transcribed", depth: 1 });
+
+    const made: any[] = [];
+    triggerFunctions({ createFunction: (o: any) => (made.push(o), o) }, store.readFlowFolder(folder).flow);
+    expect(made.map(m => [m.id, m.triggers])).toEqual([["alta-flow-small-on-1", [{ event: "alta/audio.transcribed", if: 'event.data.lang == "fr"' }]]]);
+    expect(whenExpression({ seconds: 3, ok: true, note: 'a "b"' })).toBe('event.data.seconds == 3 && event.data.ok == true && event.data.note == "a \\"b\\""');
+    expect(whenExpression(undefined)).toBe("");
+  });
+
+  it("only an engine that says start.event listens: Inngest does, the local engine does not", async () => {
+    const { checkEngine } = await import("../core/flows/engine");
+    const local = JSON.parse(readFileSync(join(__dirname, "../server/flows/engine.json"), "utf8"));
+    const inngest = JSON.parse(readFileSync(join(__dirname, "../runners/inngest/engine.json"), "utf8"));
+    expect(checkEngine(local)).toEqual([]);
+    expect(checkEngine(inngest)).toEqual([]);
+    expect([local.capabilities["start.event"], inngest.capabilities["start.event"]]).toEqual([false, true]);
+  });
+});

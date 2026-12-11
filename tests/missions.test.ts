@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { checkMissionRequest, MAX_REPLY as CORE_MAX_REPLY, MAX_TEXT as CORE_MAX_TEXT, MISSION_AGENTS as CORE_AGENTS, MISSION_TIMEOUT_MS as CORE_TIMEOUT, estimate as coreEstimate, missionsByKey } from "../core/missions/missions";
-import { calls, sandboxEnv, startServer, type Running } from "./helpers/server";
+import { calls, launchServer, sandboxEnv, startServer, type Running } from "./helpers/server";
 
 Object.assign(process.env, sandboxEnv(mkdtempSync(join(tmpdir(), "world-missions-"))));
 const M = await import("../server/missions/missions.mjs" as any);
@@ -83,6 +83,24 @@ describe("missions over HTTP, with the fake openclaw", () => {
     const file = join(s.home, ".local/share/alta/world/missions/missions.json");
     expect(statSync(file).mode & 0o777).toBe(0o600);
     expect(statSync(join(s.home, ".local/share/alta/world/missions")).mode & 0o777).toBe(0o700);
+    // A demo says no event: nothing of it reaches the machine's journal.
+    expect(existsSync(join(s.home, ".local/state/alta/events"))).toBe(false);
+  });
+
+  it("outside a demo, a mission says its events: who and how long, never the words", async () => {
+    const env = sandboxEnv(undefined, { FAKE_OPENCLAW_REPLY: "the answer in words" });
+    const s = await launchServer(["--allow-ask"], { env, home: env.ALTA_USER_HOME });
+    servers.push(s);
+    const r = await api(s, "POST", "/api/missions", { agent: "daemon", text: "a private instruction" });
+    expect(r.status).toBe(200);
+    const back = await stateOf(s, r.body.id);
+    expect(back.body.state).toBe("ok");
+    const journal = readFileSync(join(s.home, ".local/state/alta/events/events.jsonl"), "utf8");
+    const events = journal.trim().split("\n").map(l => JSON.parse(l));
+    expect(events.map((e: any) => [e.name, e.source, e.data.agent, e.data.via, e.data.mission])).toEqual([
+      ["agent.asked", "missions", "main", "mission", r.body.id], ["agent.answered", "missions", "main", "mission", r.body.id]]);
+    expect(events[1].data.ms).toBe(back.body.durationMs);
+    expect(journal).not.toMatch(/private instruction|answer in words/);
   });
 
   it("the daemon is sent as main; a bad request is refused", async () => {

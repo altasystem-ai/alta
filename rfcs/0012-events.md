@@ -1,0 +1,96 @@
+# RFC 0012: Events of the machine, and a flow that starts on one
+
+| | |
+|---|---|
+| State | draft |
+| Format | `alta.event/0.1` (new), `alta.flow/0.1` (`on`, new; a refusal `{"refused"}` in §5.3), `alta.run/0.1` (`cause`, `StepRun.refused`, new), `alta.flow-engine/0.1` (capability `start.event`, new) |
+| Issue | none (asked by the owner on 2026-12-11) |
+| Authors | the maintainers |
+
+## Problem
+
+Things happen on a machine that other work should follow: a recording comes in and is transcribed, an agent answers,
+an agent refuses, a run ends. Today nothing says so. A run moves inside its engine and writes its file; a mission
+keeps its answer in a store; a program that fetches recordings tells nobody. Inngest is installed (RFC 0011) and is
+built to start work on events, but the only events it gets are the engine's own commands (`alta/flow.start`,
+`alta/flow.answer`…), and a flow starts only when a person starts it (alta-flow-0.1 §10 said so: "not a schedule").
+
+So an owner cannot say "when a voice memo is transcribed, turn it into tasks", "when an agent refuses, ask a person",
+or "when this run is done, start that one", and Inngest's interface shows runs with nothing around them.
+
+## Proposal
+
+### 1. An event format and a closed catalog
+
+`alta.event/0.1` ([alta-event-0.1](../docs/standards/alta-event-0.1.md)): `{ schema, id, name, at, source, data }`.
+The names are a closed catalog in code, each with the facts it carries: `agent.asked`, `agent.answered`,
+`agent.failed`, `agent.refused`, `person.asked`, `person.answered`, `flow.run.started|done|failed|cancelled`,
+`flow.step.started|done|failed`, `audio.received`, `audio.transcribed`. A program of the owner may say events of its
+own under `custom.<name>`.
+
+**Facts, never content.** An event says who, which run, which step, how long, a path. It never holds the words of a
+message, an answer, a comment or a secret: every listener reads an event, and Inngest keeps it. The validator refuses
+a key the name does not list, a nested value, a text over 500 characters.
+
+### 2. One place where a run speaks
+
+Every engine saves a run each time it moves. The events of a run are computed there, from the run as it was kept and
+the run as it is saved (`core/events/run-events.ts`, pure): one rule for the local engine and Inngest, no emit call
+scattered in the engines, and ids made of the run, the instance and its attempt so the same move is one event.
+A mission says its three events where it is sent and where it comes back.
+
+### 3. A journal, then Inngest
+
+Events are appended to a journal on the machine (mode 600) and, where Inngest is installed, sent to it as
+`alta/<name>` with the event's id. The send goes through an outbox on disk, so an event said while Inngest is down,
+or by a command that ends at once, leaves later (the worker gives what is left each time it looks). At least once,
+and Inngest keeps one event per id.
+
+### 4. What the engine does not hear, a program says
+
+The engine has no microphone and reads no channel. `alta-event emit <name> key=value…` lets the owner's programs say
+what they know: the one that fetches recordings says `audio.received`, the one that transcribes says
+`audio.transcribed`. The same command says `custom.` events.
+
+### 5. A refusal is not a failure like the others
+
+An agent that will not do its work ends its answer with `{"refused":"why"}` (the engine's message tells it so). The
+step fails at once, is never tried again whatever its `retry`, keeps `refused: true` and the reason, and the event is
+`agent.refused`, apart from `agent.failed`. Before this, an agent that may not write left an empty folder and the run
+said only "the step wrote nothing".
+
+### 6. A flow starts on an event: `on`
+
+```json
+"on": [{ "event": "audio.transcribed", "when": { "lang": "fr" }, "inputs": { "memo": { "from": "file" } } }]
+```
+
+`when` is equality on facts; `inputs` gives each input a value written in the flow or a fact of the event. A file
+input takes its path from the event only. Rule `flow.on`.
+
+- **Approval.** A flow with `on` is approved by the owner as a flow with scripts is, even when it has none: nothing
+  starts paid or acting work by itself without a yes, and a change to the flow asks again.
+- **Loops.** A run started by an event keeps `cause { event, id, depth }`, and its events carry `depth`. An event
+  of a run never starts the same flow, and nothing starts past five runs deep.
+- **Engines.** A new capability `start.event`: Inngest has it (one function per trigger, the trigger's `when` as
+  Inngest's filter), the local engine does not. A flow with `on` is still started by a person on both.
+
+### Not proposed
+
+- No schedule (`cron`) in a flow: an automation of a chart or the owner's own scheduler says a `custom.` event.
+- No expression language in `when`: equality on facts. Inngest's own functions remain for anything richer.
+- No event from a download: a chart or a flow adds no name to the catalog.
+
+## Compatibility
+
+Additive. A flow without `on` is unchanged; a run without `cause` is one a person started. An engine manifest gains
+one capability (both manifests are in this repository). The agent's message has one more line; an answer that does
+not use it is read as before.
+
+## Open questions
+
+1. `alta-event` is `node server/events/cli.mjs`; the module `flows-inngest` could link it on the PATH, with
+   `alta-flow`.
+2. A `POST /api/events` for programs that are not on the machine (a hosted channel): with the server's token rules.
+3. The flows console does not show a flow's triggers or a run's cause yet.
+4. Should `on` also be heard without Inngest (the server reading the journal)? Today: no.
