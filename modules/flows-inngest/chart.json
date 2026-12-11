@@ -20,7 +20,7 @@
     "services": [
       {
         "id": "inngest-release",
-        "name": "GitHub (Inngest's releases)",
+        "name": "GitHub",
         "purpose": {
           "en": "Downloads the Inngest server once, at a pinned version checked by its digest; then it runs on this machine.",
           "fr": "Télécharge le serveur Inngest une fois, à une version épinglée vérifiée par son empreinte ; ensuite il tourne sur cette machine."
@@ -73,8 +73,8 @@
     ],
     "notes": {
       "macos": {
-        "en": "Three LaunchAgents on 127.0.0.1 (the queue, the Inngest server and the worker). Inngest keeps its history in the machine's Postgres when there is one (a database of its own, next to the brain's), else in its own SQLite file, and its runs in progress in the queue (Valkey), in a file of the flows home.",
-        "fr": "Trois LaunchAgents sur 127.0.0.1 (la file, le serveur Inngest et le worker). Inngest garde son historique dans le Postgres de la machine s'il y en a un (une base à lui, à côté de celle du cerveau), sinon dans son propre fichier SQLite, et ses runs en cours dans la file (Valkey), dans un fichier du dossier des flows."
+        "en": "Three LaunchAgents on 127.0.0.1 (the queue, the Inngest server and the worker). Inngest keeps its history in the machine's Postgres when there is one (a database of its own, next to the brain's), else in its own SQLite file, and its runs in progress in the queue (Valkey), in a file of the flows home. Three ports of Inngest 1.53 still listen on every address (8289, 50052, 50053): keep the Mac behind its firewall or a private network.",
+        "fr": "Trois LaunchAgents sur 127.0.0.1 (la file, le serveur Inngest et le worker). Inngest garde son historique dans le Postgres de la machine s'il y en a un (une base à lui, à côté de celle du cerveau), sinon dans son propre fichier SQLite, et ses runs en cours dans la file (Valkey), dans un fichier du dossier des flows. Trois ports d'Inngest 1.53 écoutent encore sur toutes les adresses (8289, 50052, 50053) : le Mac reste derrière son pare-feu ou un réseau privé."
       }
     }
   },
@@ -117,6 +117,10 @@
     {
       "id": "restart-flows-queue",
       "kind": "service.restart",
+      "title": {
+        "en": "Restart the queue of the flows",
+        "fr": "Relancer la file des flows"
+      },
       "args": {
         "id": "flows-queue"
       },
@@ -125,6 +129,10 @@
     {
       "id": "restart-flows-inngest",
       "kind": "service.restart",
+      "title": {
+        "en": "Restart Inngest",
+        "fr": "Relancer Inngest"
+      },
       "args": {
         "id": "flows-inngest"
       },
@@ -133,6 +141,10 @@
     {
       "id": "restart-flows-worker",
       "kind": "service.restart",
+      "title": {
+        "en": "Restart the worker of the flows",
+        "fr": "Relancer le worker des flows"
+      },
       "args": {
         "id": "flows-worker"
       },

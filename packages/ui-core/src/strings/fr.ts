@@ -612,5 +612,6 @@ export const fr: Record<StringKey, string> = {
   "flows.start.notApproved": "Des fichiers de ce flow ne sont pas encore approuvés. Ils sont listés plus haut : chacun peut être lu, puis approuvé en lançant.",
   "flows.start.folderChanged": "Les fichiers du flow ont changé depuis leur affichage. La liste plus haut est la nouvelle : la relire, puis approuver et lancer.",
   "flows.start.engineOff": "Le moteur {engine} n'est pas disponible pour l'instant. Le run n'a pas démarré.",
+  "flows.start.notServed": "Le moteur ne sert pas encore ce flow : il le sert quelques secondes après son ajout ou son approbation. Le run n'a pas démarré ; relancer dans un instant.",
   "flows.start.uploading": "Envoi des fichiers…",
 };

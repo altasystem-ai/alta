@@ -24,6 +24,15 @@ export function moduleWords(id) {
   return typeof w === "string" ? t(w, w) : t(w.en ?? w.fr, w.fr ?? w.en);
 }
 
+/** A module's chart as far as its card needs it: its name (title) and whether it keeps services running. */
+function moduleFacts(id) {
+  try {
+    const c = JSON.parse(readFileSync(join(ROOT, "modules", id, "chart.json"), "utf8"));
+    const name = c?.title?.en && c?.title?.fr ? c.title : null;
+    return { name, services: Array.isArray(c?.services) && c.services.length > 0 };
+  } catch { return { name: null, services: false }; }
+}
+
 const args = a => ({ part: "modules", with: a.id });
 
 export default {
@@ -32,14 +41,18 @@ export default {
   probe(a) { return apply.probe(args(a)); },
   async plan(a, probe) {
     const card = await apply.plan(args(a), probe);
-    const w = moduleWords(a.id);
+    const w = moduleWords(a.id), f = moduleFacts(a.id);
     return {
       ...card,
       summary: `Install the module ${a.id}`,
-      title: t(`Install the module ${a.id}`, `Installer le module ${a.id}`),
+      // The card is named by the module's own words (its chart's title), its id only when it has none.
+      title: f.name ? t(`Install: ${f.name.en}`, `Installer : ${f.name.fr}`) : t(`Install the module ${a.id}`, `Installer le module ${a.id}`),
       body: w ? { en: `${w.en} ${card.body.en}`, fr: `${w.fr} ${card.body.fr}` } : card.body,
-      writes: [`the module ${a.id}, what it requires, and its automations`],
-      undo: { how: "command", command: helpers().automationOff ?? "", text: t("The engine has no uninstall of a single module: its automations can be turned off, and Alta's uninstaller removes everything.", "Le moteur ne désinstalle pas un module seul : ses automatisations peuvent être éteintes, et le désinstalleur d'Alta retire tout.") },
+      writes: [f.services ? `the module ${a.id}, what it requires, and its services` : `the module ${a.id}, what it requires, and its automations`],
+      // A module that keeps services running has no automation to turn off: the way back is Alta's uninstaller.
+      undo: f.services
+        ? { how: "command", command: "engine/uninstall.sh", text: t("The engine has no uninstall of a single module: Alta's uninstaller stops its services and removes everything.", "Le moteur ne désinstalle pas un module seul : le désinstalleur d'Alta arrête ses services et retire tout.") }
+        : { how: "command", command: helpers().automationOff ?? "", text: t("The engine has no uninstall of a single module: its automations can be turned off, and Alta's uninstaller removes everything.", "Le moteur ne désinstalle pas un module seul : ses automatisations peuvent être éteintes, et le désinstalleur d'Alta retire tout.") },
     };
   },
   run(a, ctx) { return apply.run(args(a), ctx); },

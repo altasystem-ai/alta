@@ -53,6 +53,7 @@ What a step can do on the owner's machine: `run.do` names one of these, and noth
 | [`memory.import`](#memory-import) | Imports notes into the agent's memory (an Obsidian vault, read only). | plan card | macos | no |
 | [`agent.create`](#agent-create) | Creates an agent of an installed Agent Chart: its text files go into its own workspace, then the runtime adds it with the tools the chart allows; undone by moving it to the archive. | plan card | macos, linux | yes |
 | [`agent.archive`](#agent-archive) | Puts an agent of a chart away: its workspace moves to the archive (never deleted) and the runtime no longer lists it. | plan card | macos, linux | yes |
+| [`flow.add`](#flow-add) | Adds a flow the chart ships (`flows/<id>/`) to the flows of the machine and keeps the owner's approval of its files; the card lists them, and what starts the flow. Undone by removing the flow; its runs stay. | plan card | macos, linux | yes |
 | [`service.restart`](#service-restart) | Restarts a service an installed chart owns, by its registered label (`launchctl kickstart -k` or `systemctl --user restart`). A repair a grant may run. | plan card | macos, linux | yes |
 | [`model.pull`](#model-pull) | Downloads a local model with Ollama (`ollama pull`), as a job that goes on in the background. A repair a grant may run. | plan card | macos, linux | yes |
 | [`signin.refresh`](#signin-refresh) | Renews a tool's session with its own refresh command: same account, nothing typed. Only tools that have one. A repair a grant may run. | plan card | macos, linux | yes |
@@ -664,6 +665,21 @@ Puts an agent of a chart away: its workspace moves to the archive (never deleted
 
 ```json
 "run":  { "do": "agent.archive", "args": { "agent": { "input": "agent" }} }
+```
+
+## `flow.add` {#flow-add}
+
+Adds a flow the chart ships (`flows/<id>/`) to the flows of the machine and keeps the owner's approval of its files; the card lists them, and what starts the flow. Undone by removing the flow; its runs stay.
+
+| Argument | Kind | Values or bounds | Required |
+|---|---|---|---|
+| `chart` | text | `^[a-z][a-z0-9-]{1,40}$` | no |
+| `flow` | text | `^[a-z][a-z0-9-]{1,40}$` | yes |
+
+**Card** plan card · **Writes** yes · **Undo** by the engine · **Capability** `install` (`--allow-install`) · **Runs on** macos, linux · hosted
+
+```json
+"run":  { "do": "flow.add", "args": { "flow": { "input": "flow" }} }
 ```
 
 ## `service.restart` {#service-restart}

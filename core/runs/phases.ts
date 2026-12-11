@@ -53,7 +53,7 @@ export const ALTA_PART_PHASES: Readonly<Record<string, readonly TablePhase[]>> =
     phase("apps", "A few apps", "Quelques apps", 3),
     phase("folders", "Folders and paths", "Dossiers et chemins", 0.5),
     ofRuntime("runtime", n => t(`${n.en}, the app and its command line`, `${n.fr}, l'app et sa ligne de commande`),
-      "Your agents' program, its app and command line", "Le programme de tes agents, son app et sa ligne de commande", 2),
+      "The agents' program, its app and command line", "Le programme des agents, son app et sa ligne de commande", 2),
     phase("commands", "Alta's commands and skills", "Commandes et compétences d'Alta", 0.5),
   ],
   mind: [
@@ -61,20 +61,20 @@ export const ALTA_PART_PHASES: Readonly<Record<string, readonly TablePhase[]>> =
     // R3 and R4 install and sign in Claude Code only for the Claude mind (the engine's default).
     when(phase("claude", "Claude Code", "Claude Code", 1), "model", ["claude"]),
     // R7 waits for the local model's download when the mind is local: the engine's percentage moves it.
-    ofRuntime("provider", n => t(`The model in ${n.en}`, `Le modèle dans ${n.fr}`), "The model, set for your agents", "Le modèle, réglé pour tes agents", 5),
+    ofRuntime("provider", n => t(`The model in ${n.en}`, `Le modèle dans ${n.fr}`), "The model, set for the agents", "Le modèle, réglé pour les agents", 5),
     phase("agent", "The main agent and its service", "L'agent principal et son service", 1),
     phase("test", "A test question", "Une question d'essai", 1),
     when(phase("telegram", "Telegram", "Telegram", 0.3), "channel", ["telegram"]),
-    phase("onepassword", "1Password, if you said yes", "1Password, si tu as dit oui", 0.2),
+    phase("onepassword", "1Password, if it was chosen", "1Password, s'il a été choisi", 0.2),
   ],
   memory: [
     phase("gbrain", "The brain's program", "Le programme du cerveau", 1),
     phase("postgres", "Postgres and the brain", "Postgres et le cerveau", 4),
     phase("addon", "The data add-on", "Le module de données", 1),
-    ofRuntime("gateway", n => t(`The brain in ${n.en}`, `Le cerveau dans ${n.fr}`), "The brain, linked to your agents", "Le cerveau, relié à tes agents", 0.5),
+    ofRuntime("gateway", n => t(`The brain in ${n.en}`, `Le cerveau dans ${n.fr}`), "The brain, linked to the agents", "Le cerveau, relié aux agents", 0.5),
   ],
   agents: [
-    phase("owner", "Your owner settings", "Tes réglages", 1),
+    phase("owner", "The owner's settings", "Les réglages du propriétaire", 1),
     phase("workspace", "The main workspace", "L'espace de travail principal", 0.5),
     when(phase("topics", "Telegram topics", "Sujets Telegram", 0.5), "channel", ["telegram"]),
     phase("agents", "Four agents", "Quatre agents", 3),
@@ -83,7 +83,7 @@ export const ALTA_PART_PHASES: Readonly<Record<string, readonly TablePhase[]>> =
     phase("map", "The system map", "La carte du système", 1),
   ],
   modules: [
-    phase("modules", "Your modules", "Tes modules", 3),
+    phase("modules", "The modules", "Les modules", 3),
     phase("boards", "Task boards", "Tableaux de tâches", 0.5),
     phase("automations", "The automations", "Les automatisations", 1),
   ],
@@ -127,13 +127,13 @@ export const BACKUP_PHASES: readonly TablePhase[] = [
 
 /** The current voice archived (for the undo), then `local-voice` makes the new one. */
 export const VOICE_PHASES: readonly TablePhase[] = [
-  phase("archive", "Your current voice, set aside", "Ta voix actuelle, mise de côté", 1),
+  phase("archive", "The current voice, set aside", "La voix actuelle, mise de côté", 1),
   phase("make", "The new voice", "La nouvelle voix", 6),
 ];
 
 /** A provider bound into the runtime (runtime.bind): the runtime's service paused, the sign-in, the service started again. */
 export const BIND_PHASES: readonly TablePhase[] = [
-  ofRuntime("pause", n => t(`${n.en}, paused`, `${n.fr}, en pause`), "Your agents' program, paused", "Le programme de tes agents, en pause", 1),
-  phase("connect", "Connecting your account", "Connexion de ton compte", 4),
-  ofRuntime("restart", n => t(`${n.en}, started again`, `${n.fr}, relancé`), "Your agents' program, started again", "Le programme de tes agents, relancé", 1),
+  ofRuntime("pause", n => t(`${n.en}, paused`, `${n.fr}, en pause`), "The agents' program, paused", "Le programme des agents, en pause", 1),
+  phase("connect", "Connecting the account", "Connexion du compte", 4),
+  ofRuntime("restart", n => t(`${n.en}, started again`, `${n.fr}, relancé`), "The agents' program, started again", "Le programme des agents, relancé", 1),
 ];

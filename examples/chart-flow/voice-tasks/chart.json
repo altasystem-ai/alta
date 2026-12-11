@@ -123,6 +123,23 @@
           "id": "scribe"
         }
       ]
+    },
+    {
+      "id": "flow",
+      "do": "flow.add",
+      "args": {
+        "flow": "voice-tasks"
+      },
+      "requires": [
+        "agent"
+      ],
+      "undo": "auto",
+      "proof": [
+        {
+          "type": "flow",
+          "id": "voice-tasks"
+        }
+      ]
     }
   ],
   "proofs": {
@@ -130,6 +147,10 @@
       {
         "type": "agent",
         "id": "scribe"
+      },
+      {
+        "type": "flow",
+        "id": "voice-tasks"
       }
     ]
   },
@@ -137,5 +158,8 @@
     "git": "https://git.example.org/someone/voice-tasks",
     "commit": "0123456789abcdef0123456789abcdef01234567",
     "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
-  }
+  },
+  "flows": [
+    "flows/voice-tasks"
+  ]
 }

@@ -14,7 +14,7 @@
   "scripts": {
     "worker": "node worker.mjs",
     "inngest:dev": "DO_NOT_TRACK=1 npx --yes inngest-cli@1.53.0 dev --no-discovery -u http://127.0.0.1:3939/api/inngest",
-    "inngest:start": "DO_NOT_TRACK=1 npx --yes inngest-cli@1.53.0 start -u http://127.0.0.1:3939/api/inngest"
+    "inngest:start": "DO_NOT_TRACK=1 npx --yes inngest-cli@1.53.0 start --host 127.0.0.1 -u http://127.0.0.1:3939/api/inngest"
   },
   "dependencies": {
     "inngest": "^4.27.0"

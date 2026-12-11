@@ -37,10 +37,12 @@ The format page [alta-flow-0.1](../docs/standards/alta-flow-0.1.md). In short:
 - A **run** (`alta.run/0.1`) is the state of one piece of work. Its rules are pure functions (`core/flows/run.ts`):
   what may start, what an outcome does. An **engine** keeps the run and does the steps: the local engine
   (`server/flows/local.mjs`, no dependency) and Inngest (`runners/inngest/`, one durable function per flow). Another
-  engine follows the same functions.
+  engine follows the same functions. *(Superseded by RFC 0011: the engines are a closed list of two.)*
 - Engines are **workflow runtimes**, as agent runtimes are: each has an adapter and a manifest
   (`alta.flow-engine/0.1`: durable, waits for people, sleeps, parallel, cancel, dashboard, visual editing). The local
   engine and Inngest come first; n8n is the next adapter (asked by the owner on 2026-12-09), for its visual editor.
+  *(Superseded by RFC 0011: no adapter is loaded and there is no n8n adapter; n8n is a service a script step calls;
+  the manifest only tells the API and a page what the engine of a run can do.)*
 - Agents are reached through the bound runtime (`send`, alta-runtime §3): the flow names agents, never OpenClaw or
   Hermes, so a closed runtime with fewer permissions can run the same flow when it offers the step's `needs` and
   `tools`.
@@ -93,8 +95,17 @@ scripts as stubs); `tests/flows.test.ts`, `tests/flows-inngest.test.ts`.
 2. A run started by an automation, or by a file dropped in a folder.
 3. A view of runs in Alta Company (the tasks module) and in `alta.system/1`.
 4. Costs: count the model calls and service calls of a run (`spends` only says that a step may cost).
-5. The n8n adapter: generate the n8n workflow from the flow, or run each step through one generic node.
-6. Steps that start while a person has not answered yet in another branch: the local engine does; the Inngest runner
-   waits for people only when no agent or script is left to run, and then for the first answer of any of them.
+5. ~~The n8n adapter: generate the n8n workflow from the flow, or run each step through one generic node.~~ Closed by
+   RFC 0011: no n8n adapter.
+6. ~~Steps that start while a person has not answered yet in another branch: the local engine does; the Inngest runner
+   waits for people only when no agent or script is left to run, and then for the first answer of any of them.~~
+   Closed by RFC 0011 §4: the Inngest runner waits for people while agents and scripts run.
 
 ## Changes during comment
+
+- 2026-12-10: [RFC 0011](0011-inngest-engine.md) replaces what this RFC said of engines. Inngest is the engine of an
+  installed machine; the local engine stays for offline use, a first try and tests. The engines are a closed list of
+  two in code, with no adapter loaded from a file; `alta.flow-engine/0.1` describes the engine of a run for the API and
+  a page, and is not a contract for other engines. n8n and other workflow tools are services a script step calls.
+  Open questions 5 and 6 are closed. The flow format and the run rules (§6 of the format page) are unchanged: they
+  stay the contract. Open question 1 (a chart that ships its flows) is taken up by RFC 0012 (draft).

@@ -76,8 +76,8 @@ export async function transcribe(file, { signal } = {}) {
 
 /** Why the card is blocked when OpenClaw would send the recording off this machine. */
 export const transcribeLeaves = cloud => ({
-  en: `To keep your voice on this machine, install whisper.cpp and its model with Alta's installer: here OpenClaw would send the recording to an online service (${cloud.join(", ")}).`,
-  fr: `Pour garder ta voix sur cette machine, installe whisper.cpp et son modèle avec l'installeur d'Alta : ici OpenClaw enverrait l'enregistrement à un service en ligne (${cloud.join(", ")}).`,
+  en: `To keep the voice on this machine, whisper.cpp and its model are installed with Alta's installer: here OpenClaw would send the recording to an online service (${cloud.join(", ")}).`,
+  fr: `Pour garder la voix sur cette machine, whisper.cpp et son modèle s'installent avec l'installeur d'Alta : ici OpenClaw enverrait l'enregistrement à un service en ligne (${cloud.join(", ")}).`,
 });
 
 /** The helper the server calls (server/exec/voice-hear.mjs). */

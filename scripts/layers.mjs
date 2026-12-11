@@ -17,7 +17,7 @@ export const RANK = { protocol: 1, engine: 2, apps: 3 };
  * engine's shell scripts (engine/, no import to read), the desktop shell (shell/) and the build and docs scripts.
  */
 export const LAYERS = {
-  protocol: ["core/steps", "core/charts", "core/platform", "core/runs", "core/runtimes", "core/flows"],
+  protocol: ["core/steps", "core/charts", "core/platform", "core/runs", "core/runtimes", "core/flows", "core/events"],
   engine: ["core/system", "core/install", "core/telemetry", "server", "tools/cli"],
   apps: [
     "core/quests", "core/cinematics", "core/universe", "core/onboarding", "core/missions", "core/worldmodel", "core/world", "core/layout",

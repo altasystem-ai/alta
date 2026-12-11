@@ -29,7 +29,7 @@ function verbOf(executor: string | undefined): StringKey {
   // A clean start installs nothing: it sets the previous install aside.
   if (executor === "setup.fresh-start") return "agree.verb";
   if (/^signin\b|\.signin\b|login/.test(executor)) return "agree.verb.signin";
-  if (/^(setup|install|pkg|brew|app|openclaw|agent)\b/.test(executor)) return "agree.verb.install";
+  if (/^(setup|install|pkg|brew|app|openclaw|agent)\b/.test(executor) || /\.install$/.test(executor)) return "agree.verb.install";
   if (/^(service|launchd|start)\b/.test(executor)) return "agree.verb.turnOn";
   if (/^open\b/.test(executor)) return "agree.verb.open";
   return "agree.verb";

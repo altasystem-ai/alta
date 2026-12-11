@@ -220,3 +220,35 @@ describe("/api/flows in demo, and without --allow-flows", () => {
     expect(r.status).toBe(0);
   });
 });
+
+describe("a start on Inngest waits for the worker to serve the flow", () => {
+  it("notServed: null when the worker serves it, or does not answer; the reason when it still does not after the wait", async () => {
+    const http = await import("node:http");
+    const { notServed } = await import("../server/flows/inngest.mjs" as any);
+    let flows: string[] = [];
+    let asked = 0;
+    const worker = http.createServer((req, res) => {
+      asked++;
+      if (asked === 3) flows = ["late"];
+      res.writeHead(200, { "content-type": "application/json" });
+      res.end(JSON.stringify({ worker: "alta-flows", flows }));
+    });
+    await new Promise<void>(res => worker.listen(0, "127.0.0.1", res));
+    const before = process.env.ALTA_FLOW_WORKER_PORT;
+    process.env.ALTA_FLOW_WORKER_PORT = String((worker.address() as { port: number }).port);
+    try {
+      // Served on the third look: the start waited for it.
+      expect(await notServed("late", { waitMs: 5000, everyMs: 20 })).toBeNull();
+      expect(asked).toBe(3);
+      // Never served: refused with the reason, after the wait.
+      expect(await notServed("absent", { waitMs: 60, everyMs: 20 })).toMatch(/^the worker does not serve the flow absent/);
+      // Something else on the port, or nothing: not a reason to refuse.
+      flows = undefined as never;
+      expect(await notServed("late", { waitMs: 60, everyMs: 20 })).toBeNull();
+    } finally {
+      await new Promise(res => worker.close(res));
+      expect(await notServed("late", { waitMs: 60, everyMs: 20 })).toBeNull();
+      if (before === undefined) delete process.env.ALTA_FLOW_WORKER_PORT; else process.env.ALTA_FLOW_WORKER_PORT = before;
+    }
+  });
+});

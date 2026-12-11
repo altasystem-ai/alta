@@ -38,7 +38,7 @@ Keep it to one concern. Three rules catch most first pull requests:
 
 - **The standard comes first.** If your change is about what a chart, an index or a runtime adapter can say, read its page under [Reference › Standards](/reference/standards/). A new field or rule is a [change to a standard](/contribute/standards).
 - **Tests use fakes.** Tests run with a temporary home folder, the fake programs of the repository and `ALTA_SANDBOX=1`. Never write to a real `~/.openclaw` or `~/.config/alta`, and never weaken a fake to make a test pass.
-- **Two languages.** A text an owner or an author reads exists in English and in French ("tu").
+- **Two languages.** A text an owner or an author reads exists in English and in French; interface words address nobody (no "tu", no "vous").
 
 Generated files (the reference pages of these docs, the JSON schemas) are regenerated, never edited by hand: `npm run docs:gen`. Do not edit `CHANGELOG.md`: it is written at release time.
 

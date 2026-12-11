@@ -99,7 +99,7 @@ describe("scripts/oss/set-license.mjs", () => {
       cpSync(join(ROOT, "examples/chart-team"), join(tmp, "examples/chart-team"), { recursive: true });
       cpSync(join(ROOT, "examples/minimal"), join(tmp, "examples/minimal"), { recursive: true });
       const rows = plan({ root: tmp, to: "Apache-2.0" });
-      expect(rows.map((r: { file: string }) => r.file).sort()).toEqual(["examples/minimal/my-chart/chart.json", "package.json"]);
+      expect(rows.map((r: { file: string }) => r.file).sort()).toEqual(["examples/chart-team/support-desk/chart.json", "examples/minimal/my-chart/chart.json", "package.json"]);
       const old = readFileSync(join(tmp, "package.json"), "utf8");
       apply(rows, tmp);
       const now = readFileSync(join(tmp, "package.json"), "utf8");

@@ -70,6 +70,20 @@ The connection executors a sign-in may use: they declare `secret` and connect an
 const SIGNIN_EXECUTORS = ["signin.cli", "setup.other-signin", "channel.connect", "channel.pair-approve", "connector.connect", "tablet.pair"] as const
 ```
 
+### `CHART_FLOW` <Badge type="info" text="const" />
+
+A flow a chart ships: the folder `flows/<flow id>` of the chart.
+
+```ts
+const CHART_FLOW = /^flows\/([a-z][a-z0-9-]{1,40})$/
+```
+
+### `MAX_CHART_FLOWS` <Badge type="info" text="const" />
+
+```ts
+const MAX_CHART_FLOWS = 8
+```
+
 ### `RENDER_NAMES` <Badge type="info" text="const" />
 
 `{{name}}` marks the engine replaces in an agent's text files when it renders the workspace.
@@ -367,6 +381,10 @@ interface Chart {
   /** `title`: the skill's name in words; without it, the name written in its `SKILL.md` (§9). */
   skills?: (({ slug: string; path: string } | { ref: string; version: string; sha256: string }) & { title?: Text })[];
   automations?: Automation[];
+  /** The events its agents and programs say (alta-event-0.1): each is `chart.<chart id>.<name>` on the machine. */
+  events?: ChartEventDecl[];
+  /** The flows it ships (alta-flow-0.1): folders of the chart, `flows/<flow id>`, each added by a part `flow.add`. */
+  flows?: string[];
   services?: Service[];
   uses?: string[];
   /** Local models the chart pulls (the targets of its `model.pull` repairs). */

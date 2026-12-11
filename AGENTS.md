@@ -69,8 +69,10 @@ For anything a person sees, look at it in a browser. For anything the docs tell 
   app: `tests/docs-no-game.test.ts` checks it. An app's documentation lives in its own space.
 - One change per pull request, with what changed and why; add a changeset when a published package changes.
 - No internal names (milestones, plans) in anything an owner or an author reads.
+- The words of an interface address nobody: no "tu", no "vous", no "you", French instructions in the infinitive
+  (the `impersonal` register of `packages/ui-core/src/strings/variants.ts`). The only exception is the game below.
 
 ### In Alta World
 
-- Game texts in English and French (French with "tu"), neutral words only outside a universe
-  (`tests/purity.test.ts`).
+- Game texts in English and French (French with "tu": the game's own voice), neutral words only outside a universe
+  (`tests/purity.test.ts`). What the engine, the shared UI elements or another app shows stays impersonal.
