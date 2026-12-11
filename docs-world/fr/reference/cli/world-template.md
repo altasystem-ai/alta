@@ -87,7 +87,7 @@ core.my-agent.install  Install My Agent
   signin-need-claude       action  Connect the Claude subscription.  [runs signin.cli]  [achievement: signin]
   part-bind-need-mind      action  Connect OpenClaw to the Claude subscription  [runs runtime.bind]  [achievement: model]
   part-agent               action  Create the agent helper  [runs agent.create]  [achievement: agent helper]
-  ready-1                  check   My Agent works  [achievement: agent helper]
+  ready-1                  check   My Agent: proven  [achievement: agent helper]
 
 core.my-agent.remove  Remove My Agent
   undo-agent               action  Put the agent helper away  [runs agent.archive]
@@ -434,8 +434,8 @@ alta world template my-agent --json
             "id": "ready-1",
             "kind": "check",
             "title": {
-              "en": "My Agent works",
-              "fr": "My Agent marche"
+              "en": "My Agent: proven",
+              "fr": "My Agent : prouvé"
             },
             "check": {
               "type": "agent",

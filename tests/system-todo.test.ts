@@ -128,7 +128,7 @@ describe("one todo per chart and step, with the step's words", () => {
     expect(stepTitle(r, "need-channel").en).toBe("How it sends its messages");
     expect(stepTitle(r, "value-city")).toEqual({ en: "Your city", fr: "Ta ville" });
     expect(stepTitle(r, "signin-need-telegram").en).toMatch(/Telegram/);
-    expect(stepTitle(r, "ready-1")).toEqual({ en: "Morning brief works", fr: "Point du matin marche" });
+    expect(stepTitle(r, "ready-1")).toEqual({ en: "Morning brief: proven", fr: "Point du matin : prouvé" });
   });
   it("the example document's todos name steps of the chart's install quest", () => {
     const ex = JSON.parse(readFileSync(join(__dirname, "../examples/system/system.json"), "utf8"));

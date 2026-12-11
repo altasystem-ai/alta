@@ -38,6 +38,11 @@ import { holds, prefilled, refOf, resolveRefs, valueInput, withDefaults, type Va
 type T2 = { en: string; fr: string };
 const t = (en: string, fr: string): T2 => ({ en, fr });
 
+/** The title of the step `ready-<n>`: the chart's title, then which proof it is when the chart has several. */
+export const readyTitle = (title: { en: string; fr: string }, n: number, of: number) => of > 1
+  ? t(`${title.en}: proof ${n} of ${of}`, `${title.fr} : preuve ${n} sur ${of}`)
+  : t(`${title.en}: proven`, `${title.fr} : prouvé`);
+
 /** What a machine already has: the installed charts and their versions. */
 export type Installed = Record<string, string>;
 
@@ -543,8 +548,10 @@ function installSteps(chart: Chart, o: PlanOptions) {
   // 5. Ready: one check per proof; a chart with none is ready once installed.
   const ready = (c.proofs?.ready ?? []).filter(x => !("when" in (x as object)) || holds((x as { when?: never }).when, chosen));
   owner = "ready";
-  (ready.length ? ready : [{ type: "chart", id: c.id }]).forEach((k, i) =>
-    push({ id: `ready-${i + 1}`, kind: "check", title: t(`${title.en} works`, `${title.fr} marche`), check: k } as Step));
+  // Its title names the chart and, when there are several, which proof of how many: "works" agrees with no plural title.
+  const proofs = ready.length ? ready : [{ type: "chart", id: c.id }];
+  proofs.forEach((k, i) =>
+    push({ id: `ready-${i + 1}`, kind: "check", title: readyTitle(title, i + 1, proofs.length), check: k } as Step));
   return { c, chosen, title, steps };
 }
 
