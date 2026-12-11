@@ -1,0 +1,33 @@
+{
+  "schema": "alta.flow/0.1",
+  "id": "answer-ticket",
+  "version": "0.1.0",
+  "title": { "en": "Answer an urgent ticket", "fr": "Répondre à un ticket urgent" },
+  "summary": { "en": "Starts when a ticket is sorted urgent: the writer drafts, a script checks, the owner approves.", "fr": "Démarre quand un ticket est trié urgent : le rédacteur prépare, un script vérifie, le propriétaire valide." },
+  "chart": "support-desk",
+  "inputs": {
+    "ticket": { "kind": "text", "label": { "en": "The ticket id", "fr": "L'identifiant du ticket" } }
+  },
+  "on": [
+    { "event": "chart.support-desk.ticket.triaged",
+      "when": { "priority": "urgent" },
+      "inputs": { "ticket": { "from": "ticket" } },
+      "key": "ticket",
+      "quiet": "2m",
+      "limit": { "runs": 20, "per": "1h" } }
+  ],
+  "steps": [
+    { "id": "draft", "title": { "en": "Draft the reply", "fr": "Préparer la réponse" },
+      "by": "agent", "agent": "writer", "brief": "briefs/draft.md",
+      "writes": ["reply"], "tools": ["fs.read", "fs.write", "mcp.linear.get_issue"],
+      "spends": "model", "timeout": "15m", "retry": { "times": 1, "wait": "30s" } },
+    { "id": "check", "title": { "en": "Check the reply", "fr": "Vérifier la réponse" },
+      "by": "script", "run": "scripts/check-reply.mjs", "after": ["draft"], "reads": ["reply"],
+      "verdict": { "back": "draft", "max": 2 }, "timeout": "1m" },
+    { "id": "approve", "title": { "en": "Approve the reply", "fr": "Valider la réponse" },
+      "by": "human", "ask": "review", "to": { "en": "the owner", "fr": "le propriétaire" },
+      "after": ["check"], "reads": ["reply"], "verdict": { "back": "draft", "max": 3 }, "timeout": "2d",
+      "emits": [{ "event": "chart.support-desk.reply.approved", "data": { "ticket": { "from": "ticket" } } }] }
+  ],
+  "outputs": ["reply"]
+}
