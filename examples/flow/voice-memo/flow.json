@@ -16,7 +16,8 @@
     { "id": "tasks", "title": { "en": "List the tasks", "fr": "Lister les tâches" }, "by": "agent", "agent": "architect", "brief": "briefs/tasks.md",
       "reads": ["memo"], "writes": ["tasks"], "tools": ["fs.read", "fs.write"], "spends": "model", "timeout": "15m", "retry": { "times": 1, "wait": "30s" } },
     { "id": "approve", "title": { "en": "Approve the tasks", "fr": "Valider les tâches" }, "by": "human", "ask": "review", "to": { "en": "the owner", "fr": "la personne propriétaire" },
-      "after": ["tasks"], "reads": ["tasks"], "verdict": { "back": "tasks", "max": 3 }, "timeout": "7d" }
+      "after": ["tasks"], "reads": ["tasks"], "verdict": { "back": "tasks", "max": 3 }, "timeout": "7d",
+      "emits": [{ "event": "custom.voice-memo.approved", "data": { "kind": "tasks" } }] }
   ],
   "outputs": ["tasks"]
 }

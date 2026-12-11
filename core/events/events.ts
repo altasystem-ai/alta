@@ -35,6 +35,8 @@ export const MAX_EVENT_KEYS = 24;
 export const MAX_EVENT_TEXT = 500;
 /** How many runs may follow one another, each started by an event of the one before (alta-flow-0.1 §3.1). */
 export const MAX_EVENT_DEPTH = 5;
+/** Where an event a run says comes from: the facts the engine adds to it, whatever its chart lists (loops end on them). */
+export const RUN_FACTS = ["run", "flow", "step", "depth"] as const;
 
 export interface EventKind {
   title: { en: string; fr: string };
@@ -81,6 +83,8 @@ export const chartOfEvent = (name: unknown): string | null => (typeof name === "
 /** Is this a name an event may have: one of the catalog, a `custom.` name, or a chart's (`chart.<chart id>.<name>`)? */
 export const isEventName = (name: unknown): name is string => typeof name === "string" && (Object.hasOwn(EVENTS, name) || isCustomEvent(name) || isChartEvent(name));
 /** The facts an event of this name may carry, or null for a `custom.` or a chart's name (any key, here). */
+/** Can a step of a flow say this event when it ends (`emits`)? A chart's or a `custom.` one: never one of the catalog. */
+export const isSayable = (name: unknown): name is string => isChartEvent(name) || isCustomEvent(name);
 /** The events the engine computes itself (a run's, an agent's, a person's): never said by a program from outside. */
 export const saidByEngine = (name: unknown): boolean => typeof name === "string" && /^(flow|agent|person)\./.test(name);
 export const eventKeys = (name: string): string[] | null => (Object.hasOwn(EVENTS, name) ? [...EVENTS[name].needs, ...EVENTS[name].may] : null);
@@ -116,7 +120,7 @@ export function checkEventData(name: unknown, data: unknown, declared?: Declared
   const keys = Object.keys(data);
   if (keys.length > MAX_EVENT_KEYS) p.push(`data: at most ${MAX_EVENT_KEYS} keys`);
   const kind = Object.hasOwn(EVENTS, name) ? EVENTS[name] : declared && Object.hasOwn(declared, name) ? declared[name] : null;
-  const known = kind ? new Set([...kind.needs, ...kind.may]) : null;
+  const known = kind ? new Set([...kind.needs, ...kind.may, ...(isChartEvent(name) ? RUN_FACTS : [])]) : null;
   for (const k of keys) {
     const v = (data as Record<string, unknown>)[k];
     if (!EVENT_KEY.test(k)) p.push(`data.${k}: a key is a short word (${EVENT_KEY.source})`);

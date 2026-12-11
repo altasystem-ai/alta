@@ -70,7 +70,18 @@ flows-inngest event list chart.studio     # the latest events of the chart
 flows-inngest event names                 # every event of this machine, with its facts
 ```
 
-## 3. Start a flow on it
+## 3. Say an event from a flow
+
+A step of a flow says an event when it is done, without code: list it in the step's `emits`.
+
+```json [flow.json: a step]
+{ "id": "publish", "by": "script", "run": "scripts/publish.mjs", "after": ["review"],
+  "emits": [{ "event": "chart.studio.draft.ready", "data": { "draft": { "from": "topic" }, "words": 612 } }] }
+```
+
+A fact is a value written in the flow, or `{ "from": "<input>" }` to take a text or choice input of the run. The engine adds the run, the flow and the step. A step that fails says nothing.
+
+## 4. Start a flow on it
 
 A flow names the event in `on` and takes its inputs from the event's facts:
 
@@ -83,7 +94,7 @@ A flow names the event in `on` and takes its inputs from the event's facts:
 
 The owner approves a flow that starts by itself before it runs (`flows-inngest flow approve <id>`). Each `draft.ready` then starts one run, with the file as its input `draft`. With `"batch": { "max": 10, "wait": "60s" }`, events that come together start one run.
 
-## 4. What stays out of an event
+## 5. What stays out of an event
 
 - The words of a message, an agent's answer, the content of a file: give a path (`file`) instead, and the listener reads it.
 - A secret, a token, a password.

@@ -113,6 +113,20 @@ const STEP_SPENDS = ["none", "model", "service"] as const
 type StepSpends = (typeof STEP_SPENDS)[number];
 ```
 
+### `StepEmit` <Badge type="info" text="interface" />
+
+An event a step says when it is done. A fact is written in the flow, or taken from an input of the run.
+
+```ts
+interface StepEmit { event: string; data?: Record<string, EventValue | { from: string }> }
+```
+
+### `MAX_EMITS` <Badge type="info" text="const" />
+
+```ts
+const MAX_EMITS = 4
+```
+
 ### `FlowStep` <Badge type="info" text="interface" />
 
 ```ts
@@ -130,6 +144,8 @@ interface FlowStep {
   retry?: { times: number; wait?: string };
   /** by human: what the person is asked. */
   ask?: StepAsk;
+  /** The events the engine says when the step is done (alta-event-0.1): a chart's or a `custom.` one, with its facts. */
+  emits?: StepEmit[];
   /** by human: who is asked ("the client"). Shown to people only; the engine never reads it. */
   to?: FlowText;
   /** The instructions, a Markdown file of the flow's folder (`briefs/<step>.md`), given to the agent or shown to the person. */

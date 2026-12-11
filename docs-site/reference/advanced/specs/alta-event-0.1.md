@@ -92,6 +92,8 @@ Nothing else adds a name: the engine's catalog grows in code, by an RFC.
   (`<run>.<step>[@<item>]#<attempt>.<what>`), so a move seen twice is one event. Source `flows`.
 - **A mission** (an agent sent with written instructions) says `agent.asked`, then `agent.answered` or
  A server started as a demo says none.
+- **A step of a flow** that lists events in `emits` (alta-flow-0.1 §4) says them when it is done, with the facts the
+  flow writes and `run`, `flow`, `step` and `depth`: a chart's event or a `custom.` one, by the source `flows`.
 - **An agent, an automation or a program of a chart** says the events its chart declares: with the command of §5
   (the chart's id as `--source`), or from its code with the route and the SDK function of §6.
 - **A program of the owner** says the events it knows of with the command of §5: the program that fetches recordings

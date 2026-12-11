@@ -1695,6 +1695,12 @@ A verdict sends the work back to a step that does not come before it, or to a re
 
 **Réparer :** Write `verdict: { "back": "<earlier step>", "max": 3 }`.
 
+### `flow.emits` {#flow-emits}
+
+`emits` is malformed: an event that is not a chart's (`chart.<chart id>.<name>`) and not `custom.<name>`, a fact that is not a short value, or a `from` that names no text or choice input of the flow.
+
+**Réparer :** Write `"emits": [{ "event": "chart.studio.draft.ready", "data": { "draft": { "from": "topic" }, "kind": "course" } }]` on the step that ends the work.
+
 ### `flow.retry` {#flow-retry}
 
 `retry` is malformed, or on a human step.

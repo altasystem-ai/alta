@@ -1345,6 +1345,11 @@
   "summary": "A verdict sends the work back to a step that does not come before it, or to a review; or a review has no verdict."
  },
  {
+  "id": "flow.emits",
+  "space": "protocol",
+  "summary": "`emits` is malformed: an event that is not a chart's (`chart.<chart id>.<name>`) and not `custom.<name>`, a fact that is not a short value, or a `from` that names no text or choice input of the flow."
+ },
+ {
   "id": "flow.retry",
   "space": "protocol",
   "summary": "`retry` is malformed, or on a human step."

@@ -175,8 +175,8 @@
      "depth": 0,
      "type": "string",
      "required": true,
-     "description": "What happened: a name of the catalog, or `custom.<name>` for an event of the owner's own programs.",
-     "bounds": "matches `^(flow\\.run\\.started|flow\\.run\\.done|flow\\.run\\.failed|flow\\.run\\.cancelled|flow\\.step\\.started|flow\\.step\\.done|flow\\.step\\.failed|agent\\.asked|agent\\.answered|agent\\.failed|agent\\.refused|person\\.asked|person\\.answered|audio\\.received|audio\\.transcribed|custom(\\.[a-z][a-z0-9-]{0,31}){1,3})$`"
+     "description": "What happened: a name of the catalog, `custom.<name>` for an event of the owner's own programs, or `chart.<chart id>.<name>` for an event a chart declares.",
+     "bounds": "matches `^(flow\\.run\\.started|flow\\.run\\.done|flow\\.run\\.failed|flow\\.run\\.cancelled|flow\\.step\\.started|flow\\.step\\.done|flow\\.step\\.failed|agent\\.asked|agent\\.answered|agent\\.failed|agent\\.refused|person\\.asked|person\\.answered|audio\\.received|audio\\.transcribed|custom(\\.[a-z][a-z0-9-]{0,31}){1,3}|chart\\.([a-z][a-z0-9-]{1,40})\\.([a-z][a-z0-9-]{0,31}(?:\\.[a-z][a-z0-9-]{0,31}){0,2}))$`"
     },
     {
      "name": "at",

@@ -70,7 +70,18 @@ flows-inngest event list chart.studio     # les derniers événements du chart
 flows-inngest event names                 # chaque événement de cette machine, avec ses faits
 ```
 
-## 3. Démarre un flow dessus
+## 3. Émets un événement depuis un flow
+
+Une étape d'un flow dit un événement quand elle est terminée, sans code : liste-le dans le `emits` de l'étape.
+
+```json [flow.json : une étape]
+{ "id": "publish", "by": "script", "run": "scripts/publish.mjs", "after": ["review"],
+  "emits": [{ "event": "chart.studio.draft.ready", "data": { "draft": { "from": "topic" }, "words": 612 } }] }
+```
+
+Un fait est une valeur écrite dans le flow, ou `{ "from": "<entrée>" }` pour prendre une entrée texte ou choix du run. Le moteur ajoute le run, le flow et l'étape. Une étape qui échoue ne dit rien.
+
+## 4. Démarre un flow dessus
 
 Un flow nomme l'événement dans `on` et prend ses entrées dans les faits de l'événement :
 
@@ -83,7 +94,7 @@ Un flow nomme l'événement dans `on` et prend ses entrées dans les faits de l'
 
 Le propriétaire approuve un flow qui démarre tout seul avant qu'il tourne (`flows-inngest flow approve <id>`). Chaque `draft.ready` démarre alors un run, avec le fichier comme entrée `draft`. Avec `"batch": { "max": 10, "wait": "60s" }`, les événements arrivés ensemble démarrent un seul run.
 
-## 4. Ce qui reste hors d'un événement
+## 5. Ce qui reste hors d'un événement
 
 - Les mots d'un message, la réponse d'un agent, le contenu d'un fichier : donne un chemin (`file`) à la place, et celui qui écoute le lit.
 - Un secret, un jeton, un mot de passe.

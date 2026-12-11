@@ -15,6 +15,9 @@ const KEYS = ["ALTA_FLOWS_HOME", "ALTA_EVENTS_HOME", "ALTA_EVENTS", "INNGEST_EVE
 const kept = Object.fromEntries(KEYS.map(k => [k, process.env[k]]));
 afterEach(() => { for (const k of KEYS) if (kept[k] === undefined) delete process.env[k]; else process.env[k] = kept[k]; });
 
+// The home of the machine for the tests that say events in this process: read once by server/lib/paths.mjs.
+const MACHINE = mkdtempSync(join(tmpdir(), "alta-ev-machine-"));
+process.env.ALTA_USER_HOME = MACHINE;
 const journal = (home: string) => readFileSync(join(home, "flows/events/events.jsonl"), "utf8").trim().split("\n").map(l => JSON.parse(l));
 
 /** A small flow: an agent drafts, an agent checks (may send back), a person approves. */
@@ -434,5 +437,65 @@ describe("saying an event from code: the route and the SDK", () => {
       expect(r.status).toBe(403);
       expect(existsSync(join(d.home, ".local/state/alta/events"))).toBe(false);
     } finally { d.stop(); }
+  });
+});
+
+describe("a step says an event when it is done (emits)", () => {
+  const steps = (emits: unknown, more: Record<string, unknown> = {}) => [
+    { id: "draft", title: { en: "Draft" }, by: "agent", agent: "architect", brief: "briefs/draft.md", writes: ["draft"], timeout: "1m", emits, ...more },
+  ];
+  it("the validator and the schema: a chart's or a custom event, short facts, from a text or choice input", async () => {
+    const home = mkdtempSync(join(tmpdir(), "alta-ev-emits-"));
+    const ok = smallFlow(home, { steps: steps([{ event: "chart.shop-team.order.paid", data: { order: { from: "topic" }, total: 30 } }, { event: "custom.small.done" }]) }).flow;
+    expect(checkFlow(ok, { files: ["briefs/draft.md"] })).toEqual([]);
+    const sdk = await import("../packages/sdk/src/index");
+    const validateSchema = (_n: string, doc: unknown) => sdk.validateSchema(sdk.schemaFor("alta.flow/0.1")!, doc);
+    expect(validateSchema("alta.flow", ok)).toEqual([]);
+    // a chart's event in `on` passes the schema too
+    expect(validateSchema("alta.flow", { ...ok, on: [{ event: "chart.shop-team.order.paid", inputs: { topic: { from: "order" } } }] })).toEqual([]);
+    const bad = (emits: unknown) => checkFlow(smallFlow(home, { steps: steps(emits) }).flow, { files: ["briefs/draft.md"] }).join("\n");
+    expect(bad([{ event: "flow.run.done" }])).toMatch(/said by the engine \(flow\.emits\)/);
+    expect(bad([{ event: "audio.received", data: { audio: "x" } }])).toMatch(/flow\.emits/);
+    expect(bad([{ event: "custom.small.done", data: { run: "x" } }])).toMatch(/run is a fact the engine adds itself/);
+    expect(bad([{ event: "custom.small.done", data: { memo: { from: "memo" } } }])).toMatch(/never a file/);
+    expect(bad([{ event: "custom.small.done", data: { what: { from: "nothing" } } }])).toMatch(/an input of the flow/);
+    expect(bad([{ event: "custom.small.done", data: { text: "x".repeat(501) } }])).toMatch(/500 characters/);
+    expect(bad([{ event: "custom.small.done", argv: [] }])).toMatch(/unknown key argv/);
+    expect(bad([])).toMatch(/1 to 4 events/);
+    expect(validateSchema("alta.flow", smallFlow(home, { steps: steps([{ event: "flow.run.done" }]) }).flow).length).toBeGreaterThan(0);
+  });
+
+  it("on the local engine: said once when the step is done, with where it comes from; not when it fails", async () => {
+    const home = mkdtempSync(join(tmpdir(), "alta-ev-emits-run-"));
+    process.env.ALTA_FLOWS_HOME = join(home, "flows");
+    // the chart that declares the event is installed on this machine
+    const cf = join(MACHINE, "charts/shop-team");
+    mkdirSync(cf, { recursive: true });
+    writeFileSync(join(cf, "chart.json"), JSON.stringify(chart()));
+    mkdirSync(join(MACHINE, ".local/state/alta/charts/shop-team"), { recursive: true });
+    writeFileSync(join(MACHINE, ".local/state/alta/charts/shop-team/release.json"), JSON.stringify({ chart: "shop-team", version: "0.1.0", folder: cf }));
+    const emits = [{ event: "chart.shop-team.order.paid", data: { order: { from: "topic" }, total: 30 } }, { event: "chart.shop-team.order.lost" }, { event: "custom.small.done", data: { kind: "draft" } }];
+    const { folder, flow } = smallFlow(home, { steps: steps(emits, { retry: { times: 1 } }) });
+    const { createLocalEngine } = await import("../server/flows/local.mjs" as any);
+    let n = 0;
+    const engine = createLocalEngine({ agents: async (_id: string, _t: string, ctx: any) => {
+      if (++n === 1) return { ok: false, error: "busy" };
+      writeFileSync(join(ctx.input.writes.draft, "text.md"), "words");
+      return { ok: true, reply: "{}" };
+    } });
+    const run = engine.start({ folder, inputs: { topic: "o-77" }, id: "20261211-cccccc" });
+    await engine.idle(run.id);
+    expect(engine.get(run.id).state).toBe("done");
+    const said = journal(home).filter((e: any) => /^(chart|custom)\./.test(e.name));
+    // the failed try said nothing; the event no chart declares was not kept; the run went on
+    expect(said.map((e: any) => [e.name, e.id, e.source])).toEqual([
+      ["chart.shop-team.order.paid", "20261211-cccccc.draft#2.emit-0", "flows"],
+      ["custom.small.done", "20261211-cccccc.draft#2.emit-2", "flows"],
+    ]);
+    expect(said[0].data).toEqual({ order: "o-77", total: 30, run: run.id, flow: "small", step: "draft" });
+    // a flow that starts on it is never the one that said it
+    const again = { ...flow, on: [{ event: "custom.small.done", inputs: { topic: "x" } }] };
+    expect(fromEvent(again, again.on[0], said[1].data)).toMatchObject({ skip: expect.stringMatching(/does not start it again/) });
+    expect(fromEvent({ ...again, id: "other" }, again.on[0], said[1].data)).toMatchObject({ depth: 1 });
   });
 });

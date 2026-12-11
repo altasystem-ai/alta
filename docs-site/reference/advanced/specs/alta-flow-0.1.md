@@ -148,10 +148,15 @@ Step {
   writes?: <name>[]                      each name is written by one step only
   verdict?: { back: <step id>, max?: 1…10 (default 3) }
   retry?: { times: 0…5, wait?: Duration }    by agent or script
+  emits?: Emit[]                         1 to 4: the events said when the step is done
   needs?: RuntimeCapability[]            by agent: alta-runtime §2.1
   tools?: AltaTool[]                     by agent: alta-runtime §6, the tools it must be allowed for this step
   spends?: "none" | "model" | "service"
   timeout?: Duration                     90s, 30m, 2h, 7d; default 1h for an agent or a script
+}
+Emit {
+  event: chart.<chart id>.<name> | custom.<name>      never a name of the catalog: the engine says those itself
+  data?: { <fact>: string | number | boolean | { from: <input> } }
 }
 ```
 
@@ -172,6 +177,13 @@ reads names and writes names; the engine never looks inside what they write.
   sees every comment of the earlier rounds.
 - **Retry.** A failed agent or script step is tried again `retry.times` times, `retry.wait` apart, then the run fails.
   A failure no retry can fix (a missing secret, a missing file of the flow) fails at once.
+- **Saying an event.** A step with `emits` says each of its events once it is done (never when it fails, never for a
+  skipped step; a step with `each` says them once per item). A fact is a value written in the flow, or
+  `{ "from": "<input>" }`: a text or choice input of the run, or the step's own item with the input of its `each`;
+  never a file, never what a step wrote (an event holds facts, not work). The engine adds `run`, `flow`, `step` and
+  `depth`, so a flow that starts on the event (§3.1) is never the one that said it, and loops end. A chart's event is
+  kept only while a chart that declares it is installed, with the facts it lists
+  ([alta-event-0.1](alta-event-0.1) §2); an event that cannot be said never stops the run.
 - **Services.** A step that calls an online service names it: the service says the hosts and what leaves the machine,
   and the engine gives the step the service's secret, and only that one, in its environment.
 - **A service's limit.** With `limit.atOnce`, at most that many steps call the service at the same time, over every

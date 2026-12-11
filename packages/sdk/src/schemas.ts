@@ -22,8 +22,8 @@ import { CHART_KINDS } from "../../../core/charts/chart";
 import { CAP_LEVELS, PROVIDE_KINDS, RUNTIME_CAPABILITIES, RUNTIME_ID } from "../../../core/runtimes/runtime";
 import { MCP_TOOL, TOOL_IDS, TOOLS, UNIT } from "../../../core/runtimes/tools";
 import { REPAIR_KIND_IDS } from "../../../core/charts/repairs";
-import { FLOW_SCHEMA, FLOW_ID, NAME as FLOW_NAME, DURATION as FLOW_DURATION, BRIEF as FLOW_BRIEF, SCRIPT as FLOW_SCRIPT, INPUT_KINDS as FLOW_INPUT_KINDS, STEP_BY, STEP_ASKS, STEP_SPENDS, SERVICE_DATA, MAX_STEPS as FLOW_MAX_STEPS, MAX_ROUNDS as FLOW_MAX_ROUNDS, MAX_RETRIES as FLOW_MAX_RETRIES, MAX_AT_ONCE as FLOW_MAX_AT_ONCE, MAX_TRIGGERS as FLOW_MAX_TRIGGERS, MAX_BATCH as FLOW_MAX_BATCH } from "../../../core/flows/flow";
-import { CUSTOM_EVENT, EVENT_ID, EVENT_KEY, EVENT_NAMES, EVENT_SCHEMA, EVENT_SOURCE, MAX_EVENT_KEYS, MAX_EVENT_TEXT } from "../../../core/events/events";
+import { FLOW_SCHEMA, FLOW_ID, NAME as FLOW_NAME, DURATION as FLOW_DURATION, BRIEF as FLOW_BRIEF, SCRIPT as FLOW_SCRIPT, INPUT_KINDS as FLOW_INPUT_KINDS, STEP_BY, STEP_ASKS, STEP_SPENDS, SERVICE_DATA, MAX_STEPS as FLOW_MAX_STEPS, MAX_ROUNDS as FLOW_MAX_ROUNDS, MAX_RETRIES as FLOW_MAX_RETRIES, MAX_AT_ONCE as FLOW_MAX_AT_ONCE, MAX_TRIGGERS as FLOW_MAX_TRIGGERS, MAX_EMITS as FLOW_MAX_EMITS, MAX_BATCH as FLOW_MAX_BATCH } from "../../../core/flows/flow";
+import { CHART_EVENT, CUSTOM_EVENT, EVENT_ID, EVENT_KEY, EVENT_NAMES, EVENT_SCHEMA, EVENT_SOURCE, MAX_EVENT_KEYS, MAX_EVENT_TEXT } from "../../../core/events/events";
 import {
   SYSTEM_FORMAT, SYNC_STATUSES, HEALTH_STATUSES, REPAIR_POLICIES, ALERT_STATUSES, ALERT_PROVIDER_ID, OBJECT_KINDS, OUTSIDE_KINDS, TODO_NEEDS, SYSTEM_REASONS, REPAIR_RESULTS, TARGET_ID, TODO_STEP,
 } from "../../../core/system/document";
@@ -315,7 +315,8 @@ const SYSTEM: Schema = obj({
 }, ["format", "at", "target", "repair", "alert", "releases", "todo"], { additionalProperties: false });
 
 // The name of an event: one of the catalog, or `custom.` then one to three words (alta-event-0.1 §2).
-const EVENT_NAME_PATTERN = `^(${EVENT_NAMES.map(n => n.replace(/\./g, "\\.")).join("|")}|${CUSTOM_EVENT.source.replace(/^\^|\$$/g, "")})$`;
+const EVENT_NAME_PATTERN = `^(${EVENT_NAMES.map(n => n.replace(/\./g, "\\.")).join("|")}|${CUSTOM_EVENT.source.replace(/^\^|\$$/g, "")}|${CHART_EVENT.source.replace(/^\^|\$$/g, "")})$`;
+const SAYABLE_PATTERN = `^(${CUSTOM_EVENT.source.replace(/^\^|\$$/g, "")}|${CHART_EVENT.source.replace(/^\^|\$$/g, "")})$`;
 const EVENT_VALUE = (): Schema => ({ anyOf: [str({ maxLength: MAX_EVENT_TEXT }), { type: "number" }, { type: "boolean" }] });
 
 // A flow of work (alta.flow/0.1, docs/standards/alta-flow-0.1.md); `checkFlow` is the reference. The rules that need
@@ -346,6 +347,10 @@ const FLOW: Schema = obj({
     $comment: str(), id: FLOW_NAME_S(), title: FLOW_TEXT(), by: { enum: [...STEP_BY] }, agent: FLOW_NAME_S(),
     run: str({ pattern: FLOW_SCRIPT.source }), service: FLOW_NAME_S(),
     retry: obj({ times: { type: "integer", minimum: 0, maximum: FLOW_MAX_RETRIES }, wait: str({ pattern: FLOW_DURATION.source }) }, ["times"], { additionalProperties: false }),
+    emits: arr(obj({
+      $comment: str(), event: str({ pattern: SAYABLE_PATTERN }),
+      data: { type: "object", propertyNames: { pattern: EVENT_KEY.source }, additionalProperties: { anyOf: [EVENT_VALUE(), obj({ from: FLOW_NAME_S() }, ["from"], { additionalProperties: false })] } },
+    }, ["event"], { additionalProperties: false }), { minItems: 1, maxItems: FLOW_MAX_EMITS }),
     ask: { enum: [...STEP_ASKS] }, to: FLOW_TEXT(), brief: str({ pattern: FLOW_BRIEF.source }), after: arr(FLOW_NAME_S()), each: FLOW_NAME_S(),
     when: obj({ input: FLOW_NAME_S(), is: { enum: ["given", "absent"] } }, ["input", "is"], { additionalProperties: false }),
     reads: arr(FLOW_NAME_S()), writes: arr(FLOW_NAME_S()),
