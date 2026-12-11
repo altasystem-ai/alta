@@ -7985,6 +7985,8 @@ def selftest(section=None):
     json.dump({"groups": {"skipper-os": {"id": 43, "visibility": "private"}}, "projects": {}, "git_base": gitbase2,
                "config": {"agents": {"entries": {"main": {"name": "main"}}}},
                "approvals": {"version": 1, "agents": {}}, "jobs": []}, open(state2, "w"))
+    # a machine with no Postgres: the memory part installs Alta's own, with no question
+    json.dump({"installed": [], "running": False, "db": False, "vector": False}, open(state2 + ".pg", "w"))
     calls_before = len(tg["calls"])
     skip_env = {"HOME": home2, "BOOTSTRAP_FAKE_STATE": state2, "ALTA_BOOTSTRAP_GIT_BASE": "file://" + gitbase2,
                 "ALTA_TELEGRAM": "skip"}
