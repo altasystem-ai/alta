@@ -80,8 +80,7 @@ app).
   (its name, then its `nav` entries). The words are Alta OS's: English and French, the `impersonal` register, neutral
   words.
 - **Addresses:** `#setup`, `#system`, `#flows…` for the pages of Alta OS (as in today's Company app), and
-  `#app/<app id>[/<nav id>]` for an app. The first page is Setup until the machine's document says the install is
-  done, then System.
+  `#app/<app id>[/<nav id>]` for an app. The first page is Setup.
 - **The engine it carries:** the folders the packaged app embeds (`server/`, `core/**/*.ts`, `content/`, `runtimes/`,
   `engine/`, `modules/`, `agents/`, `runners/`, the apps), copied to `~/alta_system/alta-os` on first start as today
   (`server/lib/alta-os.mjs`).
@@ -144,12 +143,14 @@ run, and it adds nothing to a closed list.
 | Path | What |
 |---|---|
 | `/` | the Alta OS page (`desktop/ui-dist`, or `--ui DIR`) |
-| `/apps/<app id>/…` | the static files of that app's `view/` folder; `/apps/<app id>/` is its `view` entry |
+| `/apps/<app id>/…` | the static files of the folder that holds that app's `view`; `/apps/<app id>/` is its `view` entry |
+| `/apps/<app id>/~icon` | the app's icon |
 | `/api/…` | the routes of Alta OS, unchanged, for every page |
 | `GET /api/apps` | the apps of this server (below) |
 
 - Same origin, same checks: the Host and Origin checks, the token on every `/api/` call, the CSP of the server, the
-  gateway's signature in hosted mode. An app's page gets no route, header or right the Alta OS page does not have.
+  gateway's signature in hosted mode. The CSP's `frame-ancestors` becomes `'self'` (it was `'none'`): a page of the
+  server may be framed by another page of the same server, never by another site. An app's page gets no route, header or right the Alta OS page does not have.
 - A file outside the app's `view/` folder is never served (`403`), as for `/`.
 - `GET /api/apps` answers, in the order of the left bar (by `name.en`):
 
@@ -218,8 +219,10 @@ The rules of `AGENTS.md` apply to an app as to the engine; this RFC only names t
 | engine | unchanged, plus `core/apps` (the manifest's validator) and, with step 3, `core/setup` |
 | apps | World's folders (unchanged), plus `apps/` |
 
-`desktop/` is the page and shell of Alta OS: it may import the protocol, the engine and the UI kits, never an app
-(`tests/layers.test.ts` places `desktop/src` in the engine layer). It knows the apps only through `GET /api/apps`.
+`desktop/` is the page and shell of Alta OS. It knows the apps only through `GET /api/apps` and never imports an
+app's page. Until step 3 its Setup page still reads World's onboarding format (and its demo World's quests), so
+`desktop/` is not placed in a layer, as the shell was not; once Setup's format is the engine's, `desktop/src` is placed
+in the engine layer and `tests/layers.test.ts` holds it there.
 
 ### 11. Docs
 
@@ -261,7 +264,7 @@ The rules of `AGENTS.md` apply to an app as to the engine; this RFC only names t
 | `app.register` | error | `register` is not `impersonal` or `familiar` | one of the two |
 | `app.docs` | error | `docs` is not an https address | an https address |
 | `app.duplicate` | error | two apps of one build (or one server) with the same id | give each app its own id |
-| `app.registered-unknown` | error | `alta lint --repo`: an extension, check type, step kind or route registered under an id no app of the build has | add the app's manifest, or register under its id |
+| `app.registered-unknown` | error | `alta lint --repo`: an extension, check type, step kind or route registered under an id no app of the build has (with step 4) | add the app's manifest, or register under its id |
 
 ## Compatibility
 
@@ -313,8 +316,9 @@ Breaking, on purpose, while nothing is released: no compatibility reading, no al
 - `core/apps/app.ts`: types, `checkApp(doc, { files? })`, the rule ids; `tests/apps.test.ts`.
 - `packages/sdk`: the kind `app` (`alta.app/0.1`), its rules in `rules.ts` (space `protocol`), the JSON schema
   `alta.app.schema.json`, the generated reference.
-- `tools/cli`: `alta lint` reads `alta-app.json`; `alta lint --repo` covers `apps/` and checks
-  `app.registered-unknown`.
+- `tools/cli`: `alta lint` reads `alta-app.json` with its folder (a page not built yet is a warning there, an error
+  for the server and the build); `alta lint --repo` covers `apps/`. `app.registered-unknown` comes with step 4, when
+  World's routes carry its id.
 - `server/lib/apps.mjs` (reads and checks the apps, `--app DIR`), `server/routes/apps.mjs` (`GET /api/apps`),
   `server/http.mjs` (the static files of `/apps/<id>/`).
 - `desktop/`: the shell, the page (Setup, System, Flows, the apps' frames and messages), the build and the DMG.
@@ -335,4 +339,6 @@ Breaking, on purpose, while nothing is released: no compatibility reading, no al
 
 ## Changes during comment
 
-None.
+- 2026-12-11, with the implementation: the first page is Setup (no switch to System yet); `desktop/` stays unplaced
+  in the layers until step 3; the icon is served at `/apps/<app id>/~icon`; `frame-ancestors 'self'`; a page not
+  built yet is a warning for `alta lint`; `app.registered-unknown` waits for step 4.
