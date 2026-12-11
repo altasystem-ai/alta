@@ -589,6 +589,72 @@ t("R7: an owner's own discovery.mdns.mode is kept (never set again)",
 c.run(R7.replace('"apply"', '"plan"'))
 t("R7 plan: nothing written", "config set" not in read(os.path.join(c.home, "oc.calls")), c.show())
 
+# ====================================================================== R7: a local model registers its provider, no terminal
+# Alta OS Setup, 2026-12-11 (OpenClaw 2026.12.8): `openclaw onboard --auth-choice ollama` keeps the Ollama credential
+# in its state database, which `openclaw agent exec` (a temporary state dir) does not see: "Unknown model:
+# ollama/qwen3:8b. Ollama requires authentication to be registered as a provider", and R7 ended on the need
+# openclaw_onboard ("sign-in on the terminal") although a local model needs no sign-in. The fake answers only once
+# models.providers.ollama is in the config, as the real one does; its onboarding fails like the real run did.
+c = Case("ollama-provider")
+c.fake("openclaw", r"""
+echo "openclaw $*" >> "$HOME/oc.calls"
+case "$1 $2" in
+  "config get")
+    case "$3" in
+      models.providers.ollama) [ -f "$HOME/provider" ] && { cat "$HOME/provider"; exit 0; } ;;
+      agents.defaults.model.primary) [ -f "$HOME/primary" ] && { cat "$HOME/primary"; exit 0; } ;;
+    esac
+    echo "Config path is valid but unset: $3." >&2; exit 1 ;;
+  "config set") [ "$3" = models.providers.ollama ] && printf '%s\n' "$4" > "$HOME/provider"; exit 0 ;;
+  "models set") printf '%s\n' "$3" > "$HOME/primary"; exit 0 ;;
+  "agent exec")
+    if [ -f "$HOME/provider" ]; then printf '{"final":"smoke-ok","ok":true}\n'; exit 0; fi
+    echo 'Unknown model: ollama/qwen3:0.6b. Ollama requires authentication to be registered as a provider.' >&2
+    printf '{"final":"","ok":false}\n'; exit 1 ;;
+  "onboard --non-interactive") printf 'ollama/qwen3:0.6b\n' > "$HOME/primary"; exit "${FAKE_ONBOARD_RC:-0}" ;;
+esac
+exit 0
+""")
+c.fake("ollama", "exit 0\n")
+LOCAL = """
+m = M.Machine("{mode}", M.Out("install"), non_interactive=True)
+m.model = "local"; m.local_model = "qwen3:0.6b"
+M.r7_provider(m)
+print("NEEDS=" + ",".join(n["key"] for n in m.out.needs))
+print("LIVE=%s" % M.oc_answers(m))
+"""
+def local_r7(mode="apply", primary=None, provider=None, env=None):
+    for f, v in (("primary", primary), ("provider", provider), ("oc.calls", None)):
+        p = os.path.join(c.home, f)
+        if os.path.exists(p):
+            os.unlink(p)
+        if v:
+            write(p, v + "\n")
+    c.run(LOCAL.format(mode=mode), env=env)
+    return read(os.path.join(c.home, "oc.calls"))
+oc = local_r7()
+entry = json.loads(read(os.path.join(c.home, "provider")) or "{}")
+t("R7 local, fresh: the Ollama provider is registered in the config (the server's native URL, ALTA_OLLAMA_URL in the "
+  "cases; the ollama-local marker), then the "
+  "onboarding; no need, the model answers",
+  entry == {"baseUrl": "http://127.0.0.1:9", "apiKey": "ollama-local", "api": "ollama"} and "NEEDS=\n" in c.out
+  and "LIVE=True" in c.out and oc.index("config set models.providers.ollama") < oc.index("onboard --non-interactive"),
+  c.show() + oc)
+oc = local_r7(env={"FAKE_ONBOARD_RC": "1"})
+t("R7 local, the onboarding exits 1 after setting the model (the 2026-12-11 Setup): the registered provider answers, "
+  "no openclaw_onboard need, no terminal asked", "NEEDS=\n" in c.out and "LIVE=True" in c.out
+  and "no terminal for the OpenClaw setup" not in c.out, c.show() + oc)
+oc = local_r7(primary="ollama/qwen3:0.6b")
+t("R7 local, an earlier onboarding set the model without the provider (this Mac): the provider registered, no new "
+  "onboarding (the Gateway service is not reinstalled)", "config set models.providers.ollama" in oc and "onboard" not in oc
+  and "NEEDS=\n" in c.out and "LIVE=True" in c.out, c.show() + oc)
+oc = local_r7(primary="ollama/qwen3:0.6b", provider='{"baseUrl":"http://gpu.local:11434","apiKey":"ollama-local"}')
+t("R7 local, the owner's own Ollama provider entry: kept, never set again",
+  "config set models.providers" not in oc and "gpu.local" in read(os.path.join(c.home, "provider")), c.show() + oc)
+oc = local_r7(mode="plan")
+t("R7 local plan: nothing written", "config set" not in oc and "onboard" not in oc and not os.path.exists(
+  os.path.join(c.home, "provider")), c.show() + oc)
+
 # ====================================================================== R7: the mind asked for is followed (the game's "Change")
 # A provider that still answers was kept whatever --model said: from Claude to the local mind, OpenClaw went on
 # thinking with Claude. An explicit choice now moves OpenClaw's default model; nothing asked, the working one stays.

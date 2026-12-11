@@ -1028,6 +1028,27 @@ def gateway_up():
     return run(["openclaw", "gateway", "status", "--require-rpc"], timeout=60)[0] == 0
 
 
+def oc_ollama_provider(m):
+    """Register the local Ollama server as OpenClaw's `ollama` provider in openclaw.json, with no terminal. A model on
+    this computer needs no sign-in, but OpenClaw 2026.12 still wants a credential for the provider: `openclaw onboard
+    --auth-choice ollama` saves it as an auth profile in its state database, which `openclaw agent exec` (R10, a
+    temporary state dir) does not see: "Unknown model: ollama/... Ollama requires authentication to be registered as a
+    provider" (Alta OS Setup, 2026-12-11). The provider entry in the config is read by every run. Docs:
+    docs.openclaw.ai providers/ollama (setup, recipes): native URL (no /v1) and the `ollama-local` marker, which is no
+    secret (loopback needs no real credential). Only when unset: an owner's own entry is kept. "set" when written
+    now, "kept" when already there, "" when OpenClaw refused it."""
+    rc, out, _ = run(["openclaw", "config", "get", "models.providers.ollama"], timeout=60)
+    if rc == 0 and out.strip():
+        return "kept"
+    entry = json.dumps({"baseUrl": OL.url(), "apiKey": "ollama-local", "api": "ollama"}, separators=(",", ":"))
+    if append_log_run(["openclaw", "config", "set", "models.providers.ollama", entry, "--strict-json"], m.log,
+                      timeout=60) == 0:
+        m.out.ok(f"OpenClaw knows the local model server ({OL.url()}): no sign-in needed")
+        return "set"
+    m.out.warn("OpenClaw did not accept the local model server (openclaw config set models.providers.ollama)")
+    return ""
+
+
 def oc_quick_onboard(m):
     o = m.out
     base = ["openclaw", "onboard", "--non-interactive", "--accept-risk", "--flow", "quickstart"]
@@ -1046,8 +1067,12 @@ def oc_quick_onboard(m):
                 OL.pull("ollama", m.local_model, os.path.join(P.logs_dir(), "alta-ollama-pull.log"), say=o.say)[0] != 0:
             return False
         o.say(f"Setting up OpenClaw with {m.local_model} on {P.HERE} (no questions).")
-        return append_log_run(base + ["--auth-choice", "ollama", "--custom-model-id", m.local_model] + OC_SKIPS
-                              + ["--suppress-gateway-token-output"], m.log) == 0
+        provider = oc_ollama_provider(m)
+        if append_log_run(base + ["--auth-choice", "ollama", "--custom-model-id", m.local_model] + OC_SKIPS
+                          + ["--suppress-gateway-token-output"], m.log) == 0:
+            return True
+        # the onboarding stopped after its model step (Gateway, health): the provider still answers on its own
+        return provider and oc_default_model() == f"ollama/{m.local_model}" and oc_answers(m)
     if m.model == "codex":
         # OpenAI's sign-in is interactive only (browser): it talks to the terminal directly, never to the log
         if not m.tty.ok:
@@ -1178,7 +1203,7 @@ def oc_follow_choice(m, current):
                 OL.pull("ollama", m.local_model, os.path.join(P.logs_dir(), "alta-ollama-pull.log"), say=o.say)[0] != 0:
             o.warn(f"{m.local_model} could not be downloaded: OpenClaw keeps {current}")
             return
-        if append_log_run(["openclaw", "models", "set", f"ollama/{m.local_model}"], m.log) == 0:
+        if oc_ollama_provider(m) and append_log_run(["openclaw", "models", "set", f"ollama/{m.local_model}"], m.log) == 0:
             o.ok(f"OpenClaw now thinks with {m.local_model} on {P.HERE} (was {current})")
             m.oc_live = False   # the live check (R10) asks the new model
         else:
@@ -1225,6 +1250,10 @@ def r7_provider(m):
         oc_follow_choice(m, current)
     elif answers:
         o.ok("a model provider is already configured, and it answers")
+    elif m.model == "local" and oc_default_model().startswith("ollama/") and oc_ollama_provider(m) == "set" \
+            and oc_answers(m):
+        # an earlier onboarding set the local model but left the provider unregistered: no new onboarding
+        o.ok("the local model answers")
     elif not flag("ALTA_OPENCLAW_WIZARD") and oc_quick_onboard(m):
         o.ok(f"OpenClaw set up with {model_label(m.model)} (change it later with 'openclaw configure')")
     elif m.tty.ok:
