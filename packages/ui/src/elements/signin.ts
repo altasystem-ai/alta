@@ -213,13 +213,16 @@ export class AltaSignin extends AltaElement {
       const who = (card.signin.label ? textOf(card.signin.label, this.langOf) : "") || card.signin.product;
       const host = card.signin.hosts?.[0] ?? "";
       const lead = this.node("ready-lead", "p", "lead");
-      this.text(lead, this.t(`signin.ready.${flow}`, { who, host, tool: card.signin.product }));
+      // A secret that is a password (the sign-in's own word) is said as one, never as a key.
+      const ready = flow === "secret" && card.signin.secret === "password" ? "secret-password" : flow;
+      this.text(lead, this.t(`signin.ready.${ready}`, { who, host, tool: card.signin.product }));
       out.push(lead);
     }
     if (s?.flow === "secret") {
       const f = this.custom("code-field", "alta-secret-field", "code-field") as unknown as SecretLike;
-      f.setAttribute("label", this.t("signin.secret.label"));
-      f.dataset.phrase = this.t("signin.secret.phrase");
+      const what = card?.signin?.secret === "password" ? "password" : "secret";
+      f.setAttribute("label", this.t(`signin.${what}.label`));
+      f.dataset.phrase = this.t(`signin.${what}.phrase`);
       // Named as the plan names its secret input (the step's own id, "token"...), "key" when the plan says nothing.
       ag.secrets = { [s.run.plan?.secretIds?.[0] ?? "key"]: f };
       out.push(f);

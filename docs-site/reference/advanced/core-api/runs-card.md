@@ -122,7 +122,7 @@ interface PlanCard {
   /** The command a Terminal window would run (the other way), under "Details". */
   terminalCommand?: string;
   /** A sign-in (signin.cli): the tool, its flow, its names and the hosts its link may point at. */
-  signin?: { tool: string; flow: string; label: CardText; product: string; hosts: string[] };
+  signin?: { tool: string; flow: string; label: CardText; product: string; hosts: string[]; secret?: "password" };
 }
 ```
 

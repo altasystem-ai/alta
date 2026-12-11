@@ -16,6 +16,7 @@ import { availableParallelism, release, totalmem } from "node:os";
 import { flag, PORT } from "./args.mjs";
 import { HOME } from "./paths.mjs";
 import { ARCH, PLATFORM } from "./sandbox.mjs";
+import { foundOf } from "./found.mjs";
 
 export const HOSTED = flag("--hosted") || process.env.ALTA_MODE === "hosted";
 export const MODE = HOSTED ? "hosted" : "local";
@@ -103,11 +104,12 @@ export function machineOf(env = process.env, home = HOME, read = { cpus: availab
   return m;
 }
 
-/** What this host offers (core/platform Host). ALTA_HOST_HAS replaces the list, ALTA_HOST_OS and ALTA_HOST_ARCH the system (tests). */
+/** What this host offers (core/platform Host), and what was found on it (lib/found.mjs: local only). ALTA_HOST_HAS replaces the list, ALTA_HOST_OS and ALTA_HOST_ARCH the system (tests). */
 export function describeHost() {
   const os = PLATFORM === "darwin" ? "macos" : PLATFORM === "win32" ? "windows" : "linux";
   const dflt = HOSTED ? [] : os === "macos" ? ["gui", "audio", "keychain", "terminal", "local-device", "sudo"] : ["gui", "audio", "terminal", "local-device", "sudo"];
   const has = process.env.ALTA_HOST_HAS !== undefined ? process.env.ALTA_HOST_HAS.split(",").filter(Boolean) : dflt;
   const tier = tierOf(), axis = axisOf(), arm = armOf(), item = itemOf();
-  return { os, arch: ARCH === "arm64" ? "arm64" : "x64", version: os === "macos" ? undefined : release(), mode: MODE, has, ...(tier ? { tier } : {}), ...(axis ? { axis } : {}), ...(arm ? { arm } : {}), ...(item ? { item } : {}), machine: machineOf() };
+  const found = HOSTED ? [] : foundOf();
+  return { os, arch: ARCH === "arm64" ? "arm64" : "x64", version: os === "macos" ? undefined : release(), mode: MODE, has, ...(found.length ? { found } : {}), ...(tier ? { tier } : {}), ...(axis ? { axis } : {}), ...(arm ? { arm } : {}), ...(item ? { item } : {}), machine: machineOf() };
 }

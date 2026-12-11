@@ -155,6 +155,11 @@
     "embeddings": {
       "default": "ollama"
     },
+    "database": {
+      "features": [
+        "vector"
+      ]
+    },
     "alert": {
       "kind": "channel",
       "why": {
@@ -239,6 +244,13 @@
         "macos": "ai.altasystem.ollama"
       },
       "port": 11434
+    },
+    {
+      "id": "postgres",
+      "label": {
+        "macos": "ai.altasystem.postgres",
+        "linux": "ai.altasystem.postgres"
+      }
     }
   ],
   "parts": [
@@ -330,12 +342,14 @@
       "do": "setup.alta-apply",
       "args": {
         "part": "memory",
-        "embeddings": "need:embeddings"
+        "embeddings": "need:embeddings",
+        "database": "need:database"
       },
       "requires": [
         "machine",
         "mind",
-        "need:embeddings"
+        "need:embeddings",
+        "need:database"
       ],
       "undo": "command",
       "proof": [
@@ -343,7 +357,8 @@
           "type": "part",
           "id": "memory",
           "inputs": {
-            "embeddings": "need:embeddings"
+            "embeddings": "need:embeddings",
+            "database": "need:database"
           }
         }
       ]

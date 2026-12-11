@@ -72,6 +72,7 @@ export const EXECUTORS = [
       model: { kind: "choice", values: ["local", "claude", "codex"], required: false },
       channel: { kind: "choice", values: ["telegram", "none"], required: false },
       embeddings: { kind: "choice", values: ["ollama", "openai", "voyage"], required: false },
+      database: { kind: "choice", values: ["own", "existing"], required: false },
       // The answers of the engine's answers file (never a secret), and the modules or the add-on of --with.
       with: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}(,[a-z][a-z0-9-]{1,31}){0,15}$", required: false },
       slug: { kind: "text", pattern: "^[a-z][a-z0-9]{0,31}$", required: false },

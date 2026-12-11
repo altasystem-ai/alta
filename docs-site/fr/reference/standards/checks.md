@@ -426,7 +426,7 @@ Passe quand : the install engine says that part is done (its marker), applied wi
 | Champ | Ce que c'est | Requis |
 |---|---|---|
 | `id` | a part of the Alta install: machine, mind, memory, agents, map or modules | oui |
-| `inputs` | what the part must have been applied with: `{ "channel": "need:channel" }` in a chart (the need's provider), `model`, `channel` or `embeddings` | non |
+| `inputs` | what the part must have been applied with: `{ "channel": "need:channel" }` in a chart (the need's provider), `model`, `channel`, `embeddings` or `database` | non |
 
 **Répondu par** le serveur du propriétaire, en lisant la machine · **Depuis** 0.3
 

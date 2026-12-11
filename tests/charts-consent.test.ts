@@ -83,11 +83,12 @@ describe("the consent writes the release; answers rewrite it until Ready", () =>
     expect(JSON.parse(readFileSync(answers(), "utf8"))).toEqual({ language: "French", model: "local", channel: "none" });
     expect(statSync(answers()).mode & 0o777).toBe(0o600);
     // embeddings: bound at the consent by the need's default (rule 4b), with no question and nothing written as the owner's
-    expect(rel("alta-os").bindings).toEqual({ mind: "local", channel: "inbox", embeddings: "ollama" });
+    // database: no Postgres found on this machine, so Alta's own is bound with no question (rule 3)
+    expect(rel("alta-os").bindings).toEqual({ mind: "local", channel: "inbox", embeddings: "ollama", database: "postgres-own" });
     // its change ("change" before Ready) is the owner's default too: the engine's word in the answers file
     expect((await post("/api/charts/answer", { id: "alta-os", need: "embeddings", provider: "voyage" })).status).toBe(200);
     expect(JSON.parse(readFileSync(answers(), "utf8"))).toEqual({ language: "French", model: "local", channel: "none", embeddings: "voyage" });
-    expect(rel("alta-os").bindings).toEqual({ mind: "local", channel: "inbox", embeddings: "voyage" });
+    expect(rel("alta-os").bindings).toEqual({ mind: "local", channel: "inbox", embeddings: "voyage", database: "postgres-own" });
     expect(existsSync(join(env.ALTA_USER_HOME, ".local/state/alta/charts/alta-os/releases/1.json"))).toBe(true);
   });
 

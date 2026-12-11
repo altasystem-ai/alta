@@ -216,8 +216,10 @@ export const PROVIDERS: readonly Provider[] = [
   // to the program of its tool (SIGNIN_TOOLS), never into a chart.
   {
     id: "postgres-own", kind: "database", label: t("A Postgres of its own", "Un Postgres à lui"), features: ["vector"], local: true, word: "own",
-    signins: [], proof: { type: "database", provider: "postgres-own" } as Check, repairs: [],
-    resources: { disk: "1Gi" }, phrase: t("in a Postgres of its own", "dans un Postgres à lui"),
+    signins: [], proof: { type: "database", provider: "postgres-own" } as Check,
+    repairs: [{ id: "need-postgres-own-restart", kind: "service.restart", args: { id: "postgres" } }],
+    // No `resources`: it is the one provider every machine has (a choice step keeps a choice on the smallest machine).
+    phrase: t("in a Postgres of its own", "dans un Postgres à lui"),
   },
   {
     id: "postgres-existing", kind: "database", label: t("The Postgres already on this machine", "Le Postgres déjà présent sur cette machine"), features: ["vector"], local: true, word: "existing",

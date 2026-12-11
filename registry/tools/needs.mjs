@@ -501,8 +501,11 @@ var PROVIDERS = [
 			type: "database",
 			provider: "postgres-own"
 		},
-		repairs: [],
-		resources: { disk: "1Gi" },
+		repairs: [{
+			id: "need-postgres-own-restart",
+			kind: "service.restart",
+			args: { id: "postgres" }
+		}],
 		phrase: t("in a Postgres of its own", "dans un Postgres à lui")
 	},
 	{

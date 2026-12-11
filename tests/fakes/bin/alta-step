@@ -13,7 +13,7 @@
 //   agents   slug (no answer); telegram (Telegram not skipped and no group); telegram_bot_token (a group is given:
 //            the topics need the token, and none came with --secrets-stdin)
 // --secrets-stdin: JSON lines {name, value} on standard input, name TELEGRAM_BOT_TOKEN (anything else: usage).
-// --embeddings: ollama, openai or voyage (anything else: usage). The journal records the names, the byte count and whether a value was also in the argv or
+// --database: own or existing (anything else: usage). --embeddings: ollama, openai or voyage (anything else: usage). The journal records the names, the byte count and whether a value was also in the argv or
 // the environment (`leak`), never a value.
 //   modules  usage error on a module that has no chart in modules/
 // The mind part sets OpenClaw's default model in the fake openclaw (R7) only when none is set, as the real engine does.
@@ -38,7 +38,7 @@ const EXIT = { ok: 0, diff: 0, drift: 1, fail: 1, engine: 2, need: 3, blocked: 4
 const PARTS = {
   machine: [], mind: ["machine"], memory: ["machine", "mind"], agents: ["mind", "memory"], map: ["agents"], modules: ["agents"],
 };
-const ANSWER_KEYS = ["slug", "group", "company", "hosting", "display_name", "language", "timezone", "default_model", "telegram", "channel", "embeddings"];
+const ANSWER_KEYS = ["slug", "group", "company", "hosting", "display_name", "language", "timezone", "default_model", "telegram", "channel", "embeddings", "database"];
 
 const argv = process.argv.slice(2);
 const read = (p, d) => { try { return JSON.parse(readFileSync(p, "utf8")); } catch { return d; } };
@@ -61,12 +61,13 @@ function opts(rest) {
   for (let i = 0; i < rest.length; i++) {
     const a = rest[i];
     if (a === "--json" || a === "--company" || a === "--untested-platform" || a === "--secrets-stdin") o.flags[a] = true;
-    else if (["--answers", "--with", "--steps", "--slug", "--group", "--channel", "--embeddings", "--model"].includes(a)) {
+    else if (["--answers", "--with", "--steps", "--slug", "--group", "--channel", "--embeddings", "--database", "--model"].includes(a)) {
       if (i + 1 >= rest.length || rest[i + 1].startsWith("--")) return { error: `${a} needs a value` };
       o[a.slice(2)] = rest[++i];
     } else return { error: `unknown argument ${a}` };
   }
   if (o.embeddings !== undefined && !["ollama", "openai", "voyage"].includes(o.embeddings)) return { error: `--embeddings takes ollama, openai, voyage, not ${o.embeddings}` };
+  if (o.database !== undefined && !["own", "existing"].includes(o.database)) return { error: `--database takes own, existing, not ${o.database}` };
   return o;
 }
 
@@ -125,7 +126,7 @@ function lines(part, o, ans, st) {
       ["R11 telegram", "later: your agent sets Telegram up with you", null], ["R13 1password", "not chosen", null],
     ];
     case "memory": return [
-      ["R1 gbrain", "install Bun and gbrain", "gbrain installed"], ["S3 postgres", "install postgresql@18 + pgvector", "Postgres running"],
+      ["R1 gbrain", "install Bun and gbrain", "gbrain installed"], ["S3 postgres", o.database === "existing" ? "use the Postgres already on this machine" : "install postgresql@18 + pgvector, Alta's own", "Postgres running"],
       ["S3 brain", "create the brain", "brain created"], ["S3 serve", "one shared gbrain serve (LaunchAgent)", "serve loaded"],
       ["S3 embeddings", `embeddings: ${o.embeddings ?? "ollama"}`, "embeddings ready"], ["S3 autopilot", "install the autopilot", "autopilot on"],
       ["X supabase", "add-on not asked", null], ["G1 gateway", "gbrain in the Gateway (one scoped token in ~/.openclaw/.env)", "mcp.servers.gbrain set"],
@@ -159,6 +160,10 @@ function needs(part, mode, o, ans, st) {
   }
   if (part === "memory" && mode !== "check" && ["openai", "voyage"].includes(o.embeddings) && !read(join(HOME, ".gbrain", "config.json"), {})?.[`${o.embeddings}_api_key`]) {
     n.push({ key: `${o.embeddings}_key`, question: `embeddings with ${o.embeddings} chosen but no ${o.embeddings} key is set for the memory: alta-memory-key set ${o.embeddings}` });
+  }
+  // The Postgres already on the machine asks for a password and `alta-database set` has not run (the fake one's state).
+  if (part === "memory" && mode !== "check" && o.database === "existing" && read(join(HOME, ".fake-database.json"), {})?.access === false) {
+    n.push({ key: "postgres_password", question: "the Postgres already on this machine asks for a password: alta-database set" });
   }
   if (part === "agents" && mode === "apply") {
     const slug = o.slug ?? ans.slug ?? st.slug;
@@ -226,7 +231,7 @@ async function part(pid, rest) {
     return emit(out);
   }
   // apply
-  const STOP = { model: "R2 model", claude_signin: "R4 sign-in", openclaw_onboard: "R7 provider", slug: "O1 owner", telegram: "O7 telegram", telegram_bot_token: "O8 topics", openai_key: "S3 embeddings", voyage_key: "S3 embeddings" };
+  const STOP = { model: "R2 model", claude_signin: "R4 sign-in", openclaw_onboard: "R7 provider", slug: "O1 owner", telegram: "O7 telegram", telegram_bot_token: "O8 topics", openai_key: "S3 embeddings", voyage_key: "S3 embeddings", postgres_password: "S3 postgres" };
   const stopAt = out.needs.length ? STOP[out.needs[0].key] : null;
   for (const [where, what, did] of ls) {
     begin(where);
@@ -295,8 +300,8 @@ async function part(pid, rest) {
   saveFake(s);
   mkdirSync(STATE, { recursive: true });
   writeFileSync(join(STATE, `${pid}.json`), JSON.stringify({ part: pid, status: "ok", at: new Date().toISOString(), engine: engine.version, summary: {},
-    // The inputs it was applied with (engine/STEPS.md §4): --model, --channel and --embeddings, as given.
-    inputs: Object.fromEntries(["model", "channel", "embeddings"].filter(k => o[k] !== undefined).map(k => [k, o[k]])) }) + "\n");
+    // The inputs it was applied with (engine/STEPS.md §4): --model, --channel, --embeddings and --database, as given.
+    inputs: Object.fromEntries(["model", "channel", "embeddings", "database"].filter(k => o[k] !== undefined).map(k => [k, o[k]])) }) + "\n");
   // The system map (only the one a test names with ALTA_MAP): the map part makes it, the modules part adds its modules.
   const map = process.env.ALTA_MAP;
   if (map && pid === "map" && !existsSync(map)) { mkdirSync(dirname(map), { recursive: true }); writeFileSync(map, JSON.stringify({ schema: "alta.map/1", installs: [] }) + "\n"); }

@@ -74,6 +74,8 @@ interface SigninWay {
   problems?: Readonly<Record<string, string>>;
   /** Minutes before the engine stops waiting (the provider's link or code expires). */
   minutes: number;
+  /** secret: what the owner types is a password, not a key (the words of the field; absent: a key). */
+  secret?: "password";
 }
 ```
 

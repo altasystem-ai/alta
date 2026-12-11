@@ -1,7 +1,7 @@
 // Executors setup.alta-plan, setup.alta-apply and setup.alta-check: one part of the Alta install at a time, through
 // the engine's own command (engine/STEPS.md):
 //
-//   alta-step <part> plan|apply|check --json [--steps IDS] [--with IDS] [--model M] [--channel C] [--embeddings E]
+//   alta-step <part> plan|apply|check --json [--steps IDS] [--with IDS] [--model M] [--channel C] [--embeddings E] [--database D]
 //             [--answers FILE]
 //
 // - The plan card of every one of them is the part's `plan` (read only, no paid call): what will be done, what is
@@ -75,6 +75,7 @@ export function stepArgs(mode, a, answersFile = null, secrets = false) {
   const channel = channelOf(a);
   if (channel) v.push("--channel", channel);
   if (a.embeddings) v.push("--embeddings", a.embeddings);
+  if (a.database) v.push("--database", a.database);
   if (answersFile) v.push("--answers", answersFile);
   if (secrets) v.push("--secrets-stdin");
   return v;
@@ -136,6 +137,7 @@ function validate(id, a) {
   const p = argsProblems(id, a);
   if (p.length) return p;
   if (a.embeddings && a.part !== "memory") p.push("embeddings belongs to the memory part");
+  if (a.database && a.part !== "memory") p.push("database belongs to the memory part");
   if (a.with) {
     const ids = a.with.split(",");
     if (a.part === "modules") for (const w of ids) { if (!WORKFLOWS.includes(w)) p.push(`with: ${w} is not a module of the index`); }

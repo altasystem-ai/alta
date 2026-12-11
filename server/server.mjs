@@ -26,6 +26,7 @@ import { DEMO, PACKAGED, PORT, flag, opt } from "./lib/args.mjs";
 import { DESKTOP_UI, HOME, MAP, UI_DIR, runtimeProfileProblem, uiDirProblem } from "./lib/paths.mjs";
 import { APPS } from "./lib/apps.mjs";
 import { CAPS } from "./lib/caps.mjs";
+import { refreshFound } from "./lib/found.mjs";
 import { BIND, HOSTED, MODE, PUBLIC_ORIGIN, modeProblems, setListenPort } from "./lib/mode.mjs";
 import { assertSandbox } from "./lib/sandbox.mjs";
 import { ensureTarget, ensureServerDir } from "./lib/target.mjs";
@@ -95,6 +96,7 @@ if (main) {
   }
 }
 if (main && !GUARD) server.listen(PORT, BIND, () => {
+  void refreshFound();   // what is already on this machine (a Postgres), read once now: lib/found.mjs
   // `--port 0`: the system picked a free port; Host checks and the link use the real one.
   const port = server.address().port;
   setListenPort(port);
