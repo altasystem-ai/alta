@@ -1425,6 +1425,61 @@
   "summary": "The flow runs scripts and its folder changed since the owner approved it."
  },
  {
+  "id": "app.schema",
+  "space": "protocol",
+  "summary": "The file is not an app manifest of this version, or not an object."
+ },
+ {
+  "id": "app.unknown-key",
+  "space": "protocol",
+  "summary": "A key the manifest, `requires` or a nav entry does not have."
+ },
+ {
+  "id": "app.id",
+  "space": "protocol",
+  "summary": "The app's id is not a dotted lower-case id."
+ },
+ {
+  "id": "app.text",
+  "space": "protocol",
+  "summary": "A `name`, `summary` or `label` is not `{ en, fr }`, is empty, or is too long (40, 200 and 32 characters)."
+ },
+ {
+  "id": "app.version",
+  "space": "protocol",
+  "summary": "`version` is not semver, or `requires.alta` is not a range of versions."
+ },
+ {
+  "id": "app.view",
+  "space": "protocol",
+  "summary": "`view` is not a path inside the folder to an .html file, or the file is not there."
+ },
+ {
+  "id": "app.icon",
+  "space": "protocol",
+  "summary": "`icon` is not a path inside the folder to an .svg file, the file is not there, or it is over 16 KB."
+ },
+ {
+  "id": "app.nav",
+  "space": "protocol",
+  "summary": "`nav` does not list 1 to 8 entries, an entry's id is malformed or listed twice, or its `path` is not a hash."
+ },
+ {
+  "id": "app.register",
+  "space": "protocol",
+  "summary": "`register` is not impersonal or familiar."
+ },
+ {
+  "id": "app.docs",
+  "space": "protocol",
+  "summary": "`docs` is not an https address."
+ },
+ {
+  "id": "app.duplicate",
+  "space": "protocol",
+  "summary": "Two apps of one build or one server have the same id."
+ },
+ {
   "id": "system.format",
   "space": "protocol",
   "summary": "A field of the state document has the wrong shape: `format`, a date, a list, a chart id, a version, a revision (an integer from 1; `observedRevision` left out when it equals `revision`), `pinned`, a text in English and French, a `message` (one line, 200 characters at most), `wanted` or `seen`, `lastRun`, `repairs`, `lastRepair` or an `outside` entry."

@@ -288,7 +288,7 @@ describe("alta world dev", () => {
     // Serve it as `alta world dev` does, and read the game.
     // On a port the system picks, read from the line the server prints.
     const env = stageEnv(stage.dir, "test-token");
-    const srv = await launchServer(["--demo"], { env, script: join(stage.dir, "server", "server.mjs"), cwd: stage.dir, timeoutMs: 10000 });
+    const srv = await launchServer(["--demo", "--ui", join(stage.dir, "dist")], { env, script: join(stage.dir, "server", "server.mjs"), cwd: stage.dir, timeoutMs: 10000 });
     const port = srv.port;
     try {
       const g = await (await fetch(`http://127.0.0.1:${port}/api/game`, { headers: { "x-alta-token": "test-token" } })).json();

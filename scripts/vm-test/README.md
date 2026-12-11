@@ -46,7 +46,7 @@ Playwright tests use fakes; this one is the only test that meets the real progra
 
 ```sh
 npm run dist                                           # the signed, notarized DMG (or take a release's DMG)
-npm run test:vm -- dist-app/Alta-World-*-arm64.dmg     # Claude way; --mind local for a model on the machine
+npm run test:vm -- dist-app/Alta-OS-*-arm64.dmg     # Claude way; --mind local for a model on the machine
 ```
 
 `scripts/vm-test/run.sh <dmg> [--mind claude|local] [--vm NAME] [--until settle|wake] [--keep]` does three things, each

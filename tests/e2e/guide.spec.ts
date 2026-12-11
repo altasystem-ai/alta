@@ -11,7 +11,7 @@ test("the guide plays from hello to the end, then frees the world", async ({ pag
   const errors: string[] = [];
   page.on("pageerror", e => errors.push(String(e)));
   page.on("console", m => { if (m.type() === "error") errors.push(m.text()); });
-  await page.goto("/?t=e2e-token&guide&host=local");
+  await page.goto("/apps/alta.world/?t=e2e-token&guide&host=local");
   await page.waitForFunction(() => (window as any).__world?.eval);
   await expect(page.locator("#guide")).toBeVisible();
   await expect(page.locator("#gStep")).toHaveText(/^1 \/ \d+$/);

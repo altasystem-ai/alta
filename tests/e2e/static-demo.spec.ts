@@ -142,7 +142,7 @@ test("the captures are produced by a script, with no human step", async () => {
 });
 
 test("the normal build does not carry the static demo", async ({ page }) => {
-  await page.goto(`${SERVERS.demo.base}/?t=${SERVERS.demo.token}&nointro`);
+  await page.goto(`${SERVERS.demo.base}/apps/alta.world/?t=${SERVERS.demo.token}&nointro`);
   await page.waitForFunction(() => (window as any).__world?.eval);
   expect(await page.evaluate(() => (window as any).__staticDemo)).toBeUndefined();
   await expect(page.locator("#staticDemo")).toHaveCount(0);

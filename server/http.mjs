@@ -1,13 +1,15 @@
 // HTTP of the game server, with the security model of Alta's onboarding server.py: exact Host, a random token sent
 // back as a header on every API call (local mode) or a header signed by the gateway on every request (hosted mode,
-// lib/mode.mjs), exact Origin for every POST and PUT and a JSON body for every POST, a bounded body, a strict CSP; the built client (dist/,
-// or the folder given with --ui) served as static files.
+// lib/mode.mjs), exact Origin for every POST and PUT and a JSON body for every POST, a bounded body, a strict CSP; Alta
+// OS's page (desktop/ui-dist, or the folder given with --ui) served as static files at `/`, and each app's page under
+// /apps/<app id>/ (lib/apps.mjs, rfcs/0017).
 
 import { randomBytes, timingSafeEqual } from "node:crypto";
-import { existsSync } from "node:fs";
+import { existsSync, statSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { extname, join, normalize, sep } from "node:path";
 import { STATIC } from "./lib/paths.mjs";
+import { appFile } from "./lib/apps.mjs";
 import { CAPS, turnedOff } from "./lib/caps.mjs";
 import { HOSTED, hostOk, originOk, signedOk } from "./lib/mode.mjs";
 import { inngestBase } from "./flows/inngest.mjs";
@@ -33,7 +35,7 @@ export function frameOrigins(bases = [inngestBase()]) {
 }
 /** The server's Content-Security-Policy. */
 export const cspOf = (frames = frameOrigins()) =>
-  `default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self'; connect-src 'self'; font-src 'self'; frame-src ${["'self'", ...frames].join(" ")}; frame-ancestors 'none'; base-uri 'none'; form-action 'none'`;
+  `default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self'; connect-src 'self'; font-src 'self'; frame-src ${["'self'", ...frames].join(" ")}; frame-ancestors 'self'; base-uri 'none'; form-action 'none'`;
 const CSP = cspOf();
 
 export function send(res, code, body = "", type = "application/json") {
@@ -94,6 +96,14 @@ export function handler(routes) {
         return send(res, 404, { error: "not found" });
       }
       if (req.method !== "GET") return send(res, 405, "");
+      // An app's page (rfcs/0017): the static files of its view, same origin, same checks.
+      if (url.pathname === "/apps" || url.pathname.startsWith("/apps/")) {
+        const r = appFile(url.pathname);
+        if (r.redirect) { res.writeHead(302, { Location: r.redirect + url.search, "Cache-Control": "no-store", "Content-Security-Policy": CSP }); return res.end(); }
+        if (r.status) return send(res, r.status, "not found", "text/plain");
+        if (!existsSync(r.file) || !statSync(r.file).isFile()) return send(res, 404, "not found", "text/plain");
+        return send(res, 200, await readFile(r.file), TYPES[extname(r.file)] ?? "application/octet-stream");
+      }
       let path = normalize(decodeURIComponent(url.pathname)).replace(/^(\.\.[/\\])+/, "");
       if (path === "/" || path === "") path = "/index.html";
       const file = join(STATIC, path);

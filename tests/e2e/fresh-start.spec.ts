@@ -15,7 +15,7 @@ const freshNow = async (request: APIRequestContext) =>
   ((await (await request.get("/api/game?fresh=1", { headers: H })).json()).checks?.['{"type":"fresh"}']?.status as string | undefined);
 const journal = async (page: Page, request: APIRequestContext, want: string) => {
   await expect.poll(() => freshNow(request), { timeout: 10_000, intervals: [500, 1000, 2100] }).toBe(want);
-  await page.goto("/?t=e2e-token&nointro");
+  await page.goto("/apps/alta.world/?t=e2e-token&nointro");
   await page.waitForFunction(() => (window as any).__world?.eval);
   await page.keyboard.press("l");
   return page.locator("#window .qcard.sel");

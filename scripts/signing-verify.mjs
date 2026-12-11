@@ -16,8 +16,8 @@ const arg = name => process.argv.find(a => a.startsWith(`--${name}=`))?.split("=
 let expect = arg("expect");
 const dirOnly = process.argv.includes("--dir");
 const version = JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8")).version;
-const APP = join(ROOT, "dist-app", "mac-arm64", "Alta World.app");
-const DMG = join(ROOT, "dist-app", `Alta-World-${version}-arm64.dmg`);
+const APP = join(ROOT, "dist-app", "mac-arm64", "Alta OS.app");
+const DMG = join(ROOT, "dist-app", `Alta-OS-${version}-arm64.dmg`);
 
 const run = (bin, args) => {
   const r = spawnSync(bin, args, { encoding: "utf8" });

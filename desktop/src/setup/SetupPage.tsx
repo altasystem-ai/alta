@@ -1,0 +1,96 @@
+// The Setup screen: Alta Company's words around the UI library's <alta-journey>, which reads the guide
+// (setup/journey.json) through the page's client, lists every step with its state and plays the current one
+// (plan card, agreement, run with its progress, sign-in, choice, proof). Nothing is decided here.
+import { useEffect, useRef, useState } from "react";
+import type { JourneyView } from "@altasystem/ui-core";
+import { JOURNEY, chartGuide, installGuide, missingRequires, stepGuide, type Session } from "../journey/session";
+import { tr, textIn, type Lang } from "../i18n/strings";
+
+type JourneyEl = HTMLElement & {
+  onboarding?: unknown;
+  view?: JourneyView;
+  journey?: { get(): { game?: { caps?: Record<string, boolean> } } };
+};
+type Beat = { id: string; quest?: string; say?: { en?: string; fr?: string } };
+
+export function SetupPage({ session, lang, chart, step, go }: { session: Session; lang: Lang; chart?: string; step?: string; go?(page: "setup"): void }) {
+  // One step of a chart (a todo of System), one chart's install (System's "See the plan"), else the whole setup. The
+  // step's guide needs the served game (which quest serves the step); until it is read, nothing is drawn.
+  // A chart's install plays first the charts it requires that are not installed yet (sunrise before briefing): each
+  // has its own install quest, asked with the game until no new one shows.
+  const [guide, setGuide] = useState<unknown>(() => (chart ? undefined : JOURNEY));
+  useEffect(() => {
+    if (!chart) return;
+    let gone = false;
+    (async () => {
+      if (step) return stepGuide(await session.client.game(true), chart, step) ?? chartGuide(chart);
+      let first: string[] = [];
+      for (let i = 0; i < 4; i++) {
+        const next = missingRequires(await session.client.game(true, [...first, chart]), chart);
+        if (next.join() === first.join()) break;
+        first = next;
+      }
+      return installGuide(chart, first);
+    })().then(g => { if (!gone) setGuide(g); }, () => { if (!gone) setGuide(chartGuide(chart)); });
+    return () => { gone = true; };
+  }, [session, chart, step]);
+  const box = useRef<HTMLDivElement>(null);
+  const el = useRef<JourneyEl | null>(null);
+  const [missing, setMissing] = useState<Beat[]>([]);
+  const [writesOff, setWritesOff] = useState(false);
+
+  // Made once: the element keeps its runs while the page re-renders around it.
+  useEffect(() => {
+    if (!guide) return;
+    const j = document.createElement("alta-journey") as JourneyEl;
+    j.setAttribute("play", "");
+    j.setAttribute("hide-skipped", "");
+    j.setAttribute("panel", "");
+    const onChange = () => {
+      // A chart the server serves no install for (one the setup itself installs, or not in its catalog): the setup.
+      if (chart && j.view?.missing?.includes(chart)) { go?.("setup"); return; }
+      const beats = (guide as { beats: Beat[] }).beats;
+      setMissing((j.view?.missing ?? []).map(id => beats.find(b => b.id === id)).filter((b): b is Beat => !!b));
+      setWritesOff(!session.demo && j.journey?.get().game?.caps?.setup === false);
+    };
+    j.addEventListener("alta-journey-change", onChange);
+    j.onboarding = guide;
+    box.current!.append(j);
+    el.current = j;
+    // The step panel is fixed on the right edge, over the page: the page leaves it its width while it shows.
+    const main = box.current!.closest<HTMLElement>(".main");
+    const fit = () => {
+      const r = j.querySelector<HTMLElement>("alta-quest-rail");
+      const b = r?.getBoundingClientRect();
+      const shown = !!r && !r.hidden && r.getAttribute("aria-hidden") !== "true" && !!b && b.width > 0 && b.right >= window.innerWidth - 1;
+      main?.style.setProperty("--alta-panel", shown ? `${Math.ceil(b!.width)}px` : "0px");
+    };
+    const sizes = new ResizeObserver(fit);
+    const seen = new MutationObserver(() => { const r = j.querySelector("alta-quest-rail"); if (r) sizes.observe(r); fit(); });
+    seen.observe(j, { childList: true, subtree: true, attributes: true, attributeFilter: ["hidden", "aria-hidden", "style", "data-state", "data-size"] });
+    window.addEventListener("resize", fit);
+    fit();
+    return () => {
+      sizes.disconnect(); seen.disconnect(); window.removeEventListener("resize", fit);
+      j.removeEventListener("alta-journey-change", onChange); j.remove(); el.current = null;
+    };
+  }, [session, chart, guide]);
+
+  useEffect(() => { el.current?.setAttribute("heading", tr(lang, "setup.steps")); }, [lang]);
+
+  return (
+    <main className="main" id="setup">
+      <div className="page">
+        <p className="eyebrow">{tr(lang, "nav.setup")}{session.demo ? ` · ${tr(lang, "demo.note")}` : ""}</p>
+        <h1>{tr(lang, "setup.title")}</h1>
+        <p className="lead">{tr(lang, "setup.lead")}</p>
+        {chart && <p className="notice" role="note">{tr(lang, step ? "setup.step" : "setup.chart", { chart })} <a href="#setup">{tr(lang, "setup.all")}</a></p>}
+                {writesOff && <p className="notice" role="note">{tr(lang, "setup.writesOff")}</p>}
+        {missing.map(b => (
+          <p key={b.id} className="notice" role="note">{tr(lang, "setup.missing", { what: textIn(b.say, lang), quest: b.quest ?? "" })}</p>
+        ))}
+        <div className="journey" ref={box} />
+      </div>
+    </main>
+  );
+}

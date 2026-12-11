@@ -1,0 +1,52 @@
+// The System screen: what runs on this Mac, by chart and by object (agents, skills, automations, connections, proofs),
+// each with its two states (in sync? does it work?), and what runs outside any chart. The UI library's
+// <alta-system-list> draws it; here, only Alta Company's words around it and what an action does: it opens Setup over
+// that chart's install.
+//
+// It reads the system state document (alta.system/1) and the catalog from Alta OS's server (GET /api/system and
+// GET /api/charts). While the server has no GET /api/system yet (it answers 404), and in the demo, the page shows the
+// standard's example and says so; it reads the server as soon as the route answers.
+import { useEffect, useRef, useState } from "react";
+import { liveOrDemo, systemSource } from "@altasystem/ui-core";
+import { systemDemo } from "@altasystem/ui-core/testing";
+import type { Session } from "../journey/session";
+import { tr, type Lang } from "../i18n/strings";
+
+type ListEl = HTMLElement & { source?: unknown };
+
+export function SystemPage({ session, lang, go }: { session: Session; lang: Lang; go(page: "setup", chart?: string, step?: string): void }) {
+  const box = useRef<HTMLDivElement>(null);
+  const [example, setExample] = useState(session.demo);
+
+  useEffect(() => {
+    const el = document.createElement("alta-system-list") as ListEl;
+    // A company's console shows what runs outside any chart (a game leaves it out).
+    el.setAttribute("outside", "");
+    el.source = session.demo ? systemDemo()
+      : liveOrDemo(systemSource({ token: session.token }), systemDemo(), mode => setExample(mode === "demo"));
+    // An action is the page's: a step of a chart's install opens Setup; the plan and a repair stay there too.
+    // The row's action names its chart ({ chart, do, step? }): a todo (`do: "step"`) opens Setup over that one step;
+    // an available chart (`do: "install"`), Setup over its install (its plan, then its steps).
+    const onAction = (e: Event) => {
+      const d = (e as CustomEvent<{ chart?: string; do?: string; step?: string }>).detail;
+      go("setup", d?.chart, d?.do === "step" ? d.step : undefined);
+    };
+    el.addEventListener("alta-system-action", onAction);
+    box.current!.append(el);
+    return () => { el.removeEventListener("alta-system-action", onAction); el.remove(); };
+  }, [session, go]);
+
+  useEffect(() => { box.current?.querySelector("alta-system-list")?.setAttribute("heading", tr(lang, "system.tabs")); }, [lang]);
+
+  return (
+    <main className="main system" id="system">
+      <div className="page page-wide">
+        <p className="eyebrow">{tr(lang, "nav.system")}</p>
+        <h1>{tr(lang, "system.title")}</h1>
+        <p className="lead">{tr(lang, "system.lead")}</p>
+        {example && <p className="notice" role="note">{tr(lang, "system.demo")}</p>}
+        <div className="system-list" ref={box} />
+      </div>
+    </main>
+  );
+}

@@ -1,16 +1,18 @@
 #!/usr/bin/env node
-// Local server of the game. Same security model as Alta's onboarding server.py: bound to 127.0.0.1 only, a random
+// The local server of Alta OS. Same security model as Alta's onboarding server.py: bound to 127.0.0.1 only, a random
 // token in the address (sent back as a header on every API call), exact Host and Origin checks, a whitelisted save
 // body, no secret ever sent to the browser. It only READS the system map; it writes nothing but the game's own save.
 //
-//   node server/server.mjs [--port 8790 | --port 0] [--packaged] [--map FILE] [--demo] [--open] [--allow-ask|install|setup|forge|pay|repair|flows] [--hosted] [--ui DIR]
+//   node server/server.mjs [--port 8790 | --port 0] [--packaged] [--map FILE] [--demo] [--open] [--allow-ask|install|setup|forge|pay|repair|flows] [--hosted] [--ui DIR] [--app DIR]…
 //   node server/server.mjs --guard-once [--allow-repair]     one round of the guard loop (charts/guard.mjs), then exit
 //
 // --port 0: a free port picked by the system. --packaged: started by the Mac app (lib/args.mjs); the address goes to
 // the app over IPC ({ type: "server-ready", port, url }).
 // --hosted (or ALTA_MODE=hosted): the machine of one owner in the cloud, behind the gateway (lib/mode.mjs).
-// --ui DIR: serve the static files of DIR (absolute, with an index.html) instead of dist/: another interface over the
-// same server, routes and security checks.
+// --ui DIR: serve the static files of DIR (absolute, with an index.html) at `/` instead of Alta OS's page
+// (desktop/ui-dist): another interface over the same server, routes and security checks.
+// --app DIR (repeatable): an app for Alta OS (alta-app.json and its page) besides those of apps/, served under
+// /apps/<app id>/ (lib/apps.mjs, rfcs/0017). Ignored by the Mac app's server (--packaged).
 //
 // This file only starts things: http.mjs (checks, static files), routes/ (the API), game.mjs (what the game reads),
 // save.mjs, checks/ (read-only checks), lib/ (options, paths, capabilities, where programs are).
@@ -20,8 +22,9 @@ import { existsSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { spawn } from "node:child_process";
-import { DEMO, PACKAGED, PORT, flag } from "./lib/args.mjs";
-import { DIST, HOME, MAP, UI_DIR, runtimeProfileProblem, uiDirProblem } from "./lib/paths.mjs";
+import { DEMO, PACKAGED, PORT, flag, opt } from "./lib/args.mjs";
+import { DESKTOP_UI, HOME, MAP, UI_DIR, runtimeProfileProblem, uiDirProblem } from "./lib/paths.mjs";
+import { APPS } from "./lib/apps.mjs";
 import { CAPS } from "./lib/caps.mjs";
 import { refreshFound } from "./lib/found.mjs";
 import { BIND, HOSTED, MODE, PUBLIC_ORIGIN, modeProblems, setListenPort } from "./lib/mode.mjs";
@@ -48,10 +51,15 @@ if (main && !GUARD && UI_DIR !== null) {
 }
 // The runtime's profile (alta-runtime §2.3): a malformed name stops the start.
 if (main && runtimeProfileProblem()) { console.error(runtimeProfileProblem()); process.exit(2); }
-// API tests run a sandboxed server without a built client; the guard loop serves no page.
-if (main && !GUARD && UI_DIR === null && !existsSync(join(DIST, "index.html")) && process.env.ALTA_SANDBOX !== "1") {
-  console.error("dist/ is missing: run `npm run build` first.");
+// API tests run a sandboxed server without a built page; the guard loop serves no page.
+if (main && !GUARD && UI_DIR === null && !existsSync(join(DESKTOP_UI, "index.html")) && process.env.ALTA_SANDBOX !== "1") {
+  console.error("desktop/ui-dist/ is missing: run `npm run build` first.");
   process.exit(2);
+}
+// The apps (rfcs/0017): one left out is said; two with one id stop the start.
+if (main && !GUARD) {
+  for (const p of APPS.problems) console.error(`app left out: ${p}`);
+  if (APPS.fatal.length) { console.error(APPS.fatal.join("\n")); process.exit(2); }
 }
 if (main) {
   // Started by the Mac app (Electron run as node): the programs this server runs must be plain programs again.
@@ -111,5 +119,7 @@ if (main && !GUARD) server.listen(PORT, BIND, () => {
   console.log(CAPS.ask ? "The game may send your words to your agents (--allow-ask)." : "The game does not send anything to your agents (start with --allow-ask to allow it).");
   const others = Object.entries(CAPS).filter(([k, v]) => v && k !== "ask").map(([k]) => k);
   if (others.length) console.log(`Also allowed: ${others.join(", ")} (mode ${MODE})`);
-  if (flag("--open")) spawn("open", [link], { stdio: "ignore", detached: true }).unref();
+  // --open-at '#app/alta.world': where the opened page starts (a hash of Alta OS's page).
+  const at = opt("--open-at", "");
+  if (flag("--open")) spawn("open", [/^#[A-Za-z0-9/._-]{1,120}$/.test(at) ? link + at : link], { stdio: "ignore", detached: true }).unref();
 });

@@ -10,15 +10,15 @@ const ROOT = join(__dirname, "..");
 const json = (p: string) => JSON.parse(readFileSync(join(ROOT, p), "utf8"));
 
 describe("UI packages", () => {
-  it("are private for now, scoped @altasystem, version 0.1.x, with no runtime dependency", () => {
+  it("are private for now, scoped @altasystem, version 0.x, with no runtime dependency", () => {
     for (const [p, name] of [["packages/ui-core/package.json", "@altasystem/ui-core"], ["packages/ui/package.json", "@altasystem/ui"]]) {
       const pkg = json(p);
       expect(pkg.name).toBe(name);
       expect(pkg.private).toBe(true);
-      expect(pkg.version).toMatch(/^0\.1\.\d+$/);
+      expect(pkg.version).toMatch(/^0\.\d+\.\d+$/);
       expect(pkg.dependencies ?? {}).toEqual({});
     }
-    expect(json("packages/ui/package.json").peerDependencies).toEqual({ "@altasystem/ui-core": "0.1.x" });
+    expect(json("packages/ui/package.json").peerDependencies).toEqual({ "@altasystem/ui-core": json("packages/ui-core/package.json").version });
   });
   it("type-check on their own", () => {
     for (const p of ["packages/ui-core/tsconfig.json", "packages/ui/tsconfig.json"]) {
