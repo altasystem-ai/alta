@@ -46,6 +46,6 @@ Daily caps, a flapping proof (three incidents in a day) and a machine-wide circu
 | The owner | Gives, sees and takes back every grant. |
 
 <NextSteps :items="[
-  { title: 'Say how your chart repairs itself', text: 'Add an alive proof and a repair to a chart.', link: '/charts/guides/repairs', kind: 'guide' },
+  { title: 'Declare repairs', text: 'Add an alive proof and a repair to a chart.', link: '/charts/guides/repairs', kind: 'guide' },
   { title: 'alta repairs', text: 'The command, its subcommands and options.', link: '/reference/cli/repairs', kind: 'reference' },
 ]" />

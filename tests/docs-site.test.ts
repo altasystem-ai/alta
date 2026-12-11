@@ -202,7 +202,7 @@ describe("the built site", () => {
     .map(h => { const [path, hash] = h.split("#"); return { href: h, hash, abs: path === "" ? `/${file}` : path.startsWith("/") ? path : `/${join(dirname(file), path)}` }; });
 
   it("has the homes, the quickstart and the reference in both languages", () => {
-    for (const p of ["index.html", "fr/index.html", "charts/quickstart.html", "fr/charts/quickstart.html", "start/install.html", "reference/errors.html", "fr/reference/errors.html", "reference/advanced/core-api/steps-checks.html", "404.html"])
+    for (const p of ["index.html", "fr/index.html", "start/quickstart.html", "fr/start/quickstart.html", "start/install.html", "reference/errors.html", "fr/reference/errors.html", "reference/advanced/core-api/steps-checks.html", "404.html"])
       expect(html[p], p).toBeDefined();
     expect(html["index.html"]).toMatch(/<html lang="en"/);
     expect(html["fr/index.html"]).toMatch(/<html lang="fr"/);
@@ -283,8 +283,8 @@ describe("the built site", () => {
       expect(text, md).not.toMatch(/<(Steps|Step|Prereqs|TryIt|NextSteps|ErrorRef|Callout|FieldTable|BeforeAfter|template)\b|<!-- example:|\(drawn from|\(tiré d/);
       if (!f.startsWith("reference/advanced/") && !f.startsWith("fr/reference/advanced/")) expect(f.startsWith("fr/") ? frLlms : llms, md).toContain(`https://docs.altasystem.ai/${md})`);
     }
-    expect(readFileSync(join(out, "llms-full.txt"), "utf8")).toContain("# Your first chart in 5 minutes");
-    expect(html["charts/quickstart.html"]).toContain('class="alta-copypage"');
+    expect(readFileSync(join(out, "llms-full.txt"), "utf8")).toContain("# Quickstart");
+    expect(html["start/quickstart.html"]).toContain('class="alta-copypage"');
   });
 });
 

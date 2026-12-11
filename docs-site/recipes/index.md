@@ -12,7 +12,7 @@ One problem, one solution you can copy. Each recipe is short: the solution first
 
 | Recipe | You get |
 |---|---|
-| [Autocomplete in your editor](/recipes/editor-schemas) | Field names and allowed values as you type, from the JSON Schemas |
+| [Get autocomplete in an editor](/recipes/editor-schemas) | Field names and allowed values as you type, from the JSON Schemas |
 | [Check a repository in GitHub Actions](/recipes/ci-github-actions) | `alta lint` on every push and pull request |
 | [Check a file from a Node script](/recipes/validate-from-node) | The SDK's `validate` in your own tool |
 

@@ -1,5 +1,5 @@
 ---
-title: The alta.runtime/0.1 reference
+title: Adapter reference
 type: reference
 description: "The manifest of a runtime adapter, its twelve capabilities and their levels, the verbs an adapter answers (twelve, and `observe`), the Alta tools and how each adapter gives them, how executors and checks are routed to it, and the rules of alta lint."
 ---

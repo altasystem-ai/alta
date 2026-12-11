@@ -10,7 +10,7 @@ Tu dis à ceux qui installent ton chart à quel point il a besoin du réseau, et
 
 <Prereqs time="10 minutes">
 
-- Le chart `morning-brief` de [ton premier chart](/fr/charts/quickstart), ou n'importe quel chart d'agent fait avec `alta chart new --kind agent`.
+- Le chart `morning-brief` de [ton premier chart](/fr/start/quickstart), ou n'importe quel chart d'agent fait avec `alta chart new --kind agent`.
 - [Les besoins](/fr/charts/concepts/needs), les trois niveaux et les champs d'un service : [Localité et services en ligne](/fr/charts/concepts/locality).
 
 </Prereqs>

@@ -95,7 +95,7 @@ Nothing, most of the time. When it must:
 - A block named after one runtime, `x-<id>`, holds what only that runtime can do (today an automation started from a trigger file, for Alta's own charts). Every other adapter ignores it, so an object that only works through it must be optional.
 
 <NextSteps :items="[
-  { title: 'The alta.runtime/0.1 reference', text: 'The manifest, the twelve verbs, the Alta tools, the routing.', link: '/runtimes/reference', kind: 'reference' },
-  { title: 'Write your adapter', text: 'alta runtime new, then alta runtime test.', link: '/runtimes/write-an-adapter', kind: 'guide' },
+  { title: 'Adapter reference', text: 'The manifest, the twelve verbs, the Alta tools, the routing.', link: '/runtimes/reference', kind: 'reference' },
+  { title: 'Write an adapter', text: 'alta runtime new, then alta runtime test.', link: '/runtimes/write-an-adapter', kind: 'guide' },
   { title: 'Needs', text: 'The mind and the channel, bound once and reused.', link: '/charts/concepts/needs', kind: 'concept' },
 ]" />

@@ -1,10 +1,10 @@
 ---
-title: Say what happens in your chart with events
+title: Emit events
 type: guide
 description: "Declare the events your chart's agents and programs say, say them from the machine, and let a flow start on one."
 ---
 
-# Say what happens in your chart with events
+# Emit events
 
 An **event** says that something happened: an order was paid, a draft is ready, a report was sent. Your chart declares the events its agents and programs say. On the owner's machine each one is kept in a journal and given to Inngest, and a flow can start on it. An event holds facts (an id, a count, a path), never the words of a message, the content of a file or a secret.
 

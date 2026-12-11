@@ -13,7 +13,7 @@ An Agent Chart is one folder that says what your agent needs: a model, accounts,
 ```sh [Terminal]
 alta chart new morning-brief --kind agent
 alta lint morning-brief
-alta install morning-brief
+alta install ./morning-brief
 ```
 
 ## A package, your values, a running agent
@@ -60,8 +60,8 @@ This is a whole chart, as `alta chart new` writes it. It asks for one choice, co
 
 ## Start here
 
-- [Your first chart in 5 minutes](/charts/quickstart): create a chart, lint it, see its install plan.
+- [Quickstart](/start/quickstart): create a chart, lint it, install it on a Mac.
 - [Package an agent](/charts/guides/agent): end to end, with a sign-in and a schedule.
-- [Coming from Helm](/charts/guides/from-helm): the same ideas, side by side.
+- [Migrate from Helm](/charts/guides/from-helm): the same ideas, side by side.
 
 Reference: [chart reference](/charts/reference) · [every field of chart.json](/reference/standards/chart) · [errors](/reference/errors) · [specification](/reference/advanced/specs/alta-chart-0.1) · [the `alta` commands](/reference/cli/)

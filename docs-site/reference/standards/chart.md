@@ -45,7 +45,7 @@ What the chart needs outside the machine, in two keys: [`locality`](#chart-local
 (drawn from the example)
 ```
 
-The levels, the floor and what is not checked: [Locality and online services](/charts/concepts/locality). Step by step: [Say what your chart needs online](/charts/guides/declare-services).
+The levels, the floor and what is not checked: [Locality and online services](/charts/concepts/locality). Step by step: [Declare online services](/charts/guides/declare-services).
 
 ### Publisher {#publisher}
 
@@ -100,7 +100,7 @@ What wakes an agent of the chart: a schedule and a message from a file of the ch
 
 ### Event {#chartevent}
 
-Something the chart's agents and programs say happened: a name and the facts it carries. See [Say what happens in your chart with events](/charts/guides/emit-events).
+Something the chart's agents and programs say happened: a name and the facts it carries. See [Emit events](/charts/guides/emit-events).
 
 <FieldTable schema="alta.chart" object="chartEvent" />
 
@@ -184,7 +184,7 @@ Each rule `alta lint` applies to charts, with its section on the [errors page](/
 
 ## Guides that use it
 
-- [Your first chart in 5 minutes](/charts/quickstart)
-- [A paid business agent, end to end](/charts/guides/business-agent)
-- [Say what your chart needs online](/charts/guides/declare-services)
+- [Quickstart](/start/quickstart)
+- [Build a paid business agent](/charts/guides/business-agent)
+- [Declare online services](/charts/guides/declare-services)
 - [Publish a chart](/marketplace/publish)

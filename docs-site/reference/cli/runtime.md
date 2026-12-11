@@ -303,5 +303,5 @@ alta runtime list --json
 ## See also
 
 - [Runtimes](/runtimes/)
-- [Write your adapter](/runtimes/write-an-adapter)
-- [The alta.runtime/0.1 reference](/runtimes/reference)
+- [Write an adapter](/runtimes/write-an-adapter)
+- [Adapter reference](/runtimes/reference)

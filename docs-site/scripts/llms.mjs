@@ -1,7 +1,8 @@
 // The docs for agents (DOCS-V2 §0.9): at the end of the build, every page is also written as clean Markdown next to
 // its HTML (`/quickstart` → `/quickstart.md`), without components, with its code blocks drawn from their files; and
-// two indexes: /llms.txt (every public English page, by section, with its description) and /llms-full.txt (the
-// English pages in one file). French pages get their .md too, and /fr/llms.txt lists them.
+// two indexes: /llms.txt (a summary, instructions for an agent, then every public English page by section with its
+// description, the pages to read first leading each section) and /llms-full.txt (the English pages in one file).
+// French pages get their .md too, and /fr/llms.txt lists them.
 // Every space of the documentation uses it (sites.mjs, SPACES), each at its own address.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -13,8 +14,17 @@ import { DOCS_URL, ORIGIN, WORLD_URL, linkTarget, spaceById, urlOf as spaceUrl }
 export const LLMS_SITES = {
   docs: {
     title: "Alta OS docs", enOnly: /reference\/advanced\//,
-    summary: "Package agents as Agent Charts for Alta OS: check them with `alta lint`, install them with `alta install`, publish them to a charts repository. Every page below is also served as Markdown: add `.md` to its address.",
-    sections: [["Get started", /^(index|start\/|troubleshooting|changelog)/], ["Agent Charts", /^charts\//], ["Registry", /^marketplace\//], ["Runtimes", /^runtimes\//], ["UI components", /^ui\//], ["Recipes", /^recipes\//], ["Reference", /^reference\/(?!advanced\/)/], ["Contribute", /^contribute\//]],
+    summary: "Alta OS installs, proves and repairs AI agents on a person's own machine. An agent is packaged as an Agent Chart: one folder whose `chart.json` says what the agent needs. The `alta` command creates a chart, checks it (`alta lint`), installs it (`alta install`) and publishes it to a charts repository.",
+    instructions: [
+      "Every page below is Markdown. The same page for a person is at the same address without `.md`. The whole site in one file: " + DOCS_URL + "/llms-full.txt.",
+      "Start with the Quickstart. To write a chart, run `alta chart new`, then `alta lint` after every change: what `alta lint` accepts, the engine installs. Never invent a field, an executor or a check type: the reference lists every one. `alta help --json` and `alta lint --json` print the same facts for a program.",
+      "`alta install` without `--yes` only prints the plan. Run it with `--yes` only after the owner of the machine has read the plan and agreed.",
+    ],
+    first: ["start/quickstart.md", "start/alta-os.md", "start/install.md", "start/how-it-works.md", "start/agents.md", "charts/index.md", "charts/concepts/overview.md", "charts/tour.md", ...["anatomy", "values", "needs", "sign-ins", "parts", "dependencies", "proofs", "repairs", "conditions", "locality", "trust"].map(c => `charts/concepts/${c}.md`),
+      "marketplace/index.md", "marketplace/find-and-install.md", "marketplace/publish.md", "runtimes/index.md", "runtimes/write-an-adapter.md", "ui/index.md", "ui/quickstart.md",
+      "reference/index.md", "reference/cli/index.md", "reference/standards/chart.md", "reference/errors.md"],
+    sections: [["Get started", /^(start\/|troubleshooting)/], ["Charts", /^(charts|recipes)\//], ["Registry", /^marketplace\//], ["Extend", /^(runtimes|ui)\//], ["Reference", /^reference\/(?!advanced\/)/]],
+    optionalPages: /^(index|changelog|contribute\/)/,
     optional: [`Core API and specifications`, `${DOCS_URL}/reference/advanced/`, "the generated reference of the code, in English."],
   },
   world: {
@@ -91,7 +101,7 @@ export function cleanPage(md, rel, site = "docs") {
 /** Writes the .md of every page into `outDir`, and the indexes. `pages` are the site's source paths (`guides/x.md`);
  *  `site` is the id of a space (sites.mjs). */
 export function writeLlms(outDir, pages, site = "docs") {
-  const { dir, base: BASE, title, summary, sections: SECTIONS, enOnly, optional } = llmsOf(site);
+  const { dir, base: BASE, title, summary, sections: SECTIONS, enOnly, optional, instructions = [], first = [], optionalPages } = llmsOf(site);
   const done = [];
   for (const rel of pages) {
     if (rel.startsWith("_") || rel.includes("/_")) continue;
@@ -105,13 +115,18 @@ export function writeLlms(outDir, pages, site = "docs") {
   }
   for (const [lang, prefix] of [["en", ""], ["fr", "fr/"]]) {
     const mine = done.filter(p => (lang === "fr" ? p.rel.startsWith("fr/") : !p.rel.startsWith("fr/")) && !enOnly.test(p.rel));
-    const lines = [`# ${title}${lang === "fr" ? " (français)" : ""}`, "", `> ${summary}`, ""];
+    const lines = [`# ${title}${lang === "fr" ? " (français)" : ""}`, "", `> ${summary}`, "", ...(lang === "en" ? instructions.flatMap(l => [l, ""]) : [])];
+    // The pages an agent reads first lead their section (`first`, in that order); the others follow by path.
+    const rank = p => { const i = first.indexOf(p.rel.slice(prefix.length)); return i < 0 ? first.length : i; };
+    const line = p => `- [${p.title}](${BASE}/${p.rel})${p.description ? `: ${p.description}` : ""}`;
     for (const [name, re] of SECTIONS) {
-      const ps = mine.filter(p => re.test(p.rel.slice(prefix.length)));
+      const ps = mine.filter(p => re.test(p.rel.slice(prefix.length))).sort((a, b) => rank(a) - rank(b));
       if (!ps.length) continue;
-      lines.push(`## ${name}`, "", ...ps.map(p => `- [${p.title}](${BASE}/${p.rel})${p.description ? `: ${p.description}` : ""}`), "");
+      lines.push(`## ${name}`, "", ...ps.map(line), "");
     }
-    if (lang === "en" && optional) lines.push("## Optional", "", `- [${optional[0]}](${optional[1]}): ${optional[2]}`, "");
+    // What an agent may skip: the pages of `optionalPages`, then the generated reference.
+    const extra = optionalPages ? mine.filter(p => optionalPages.test(p.rel.slice(prefix.length))) : [];
+    if (extra.length || (lang === "en" && optional)) lines.push("## Optional", "", ...extra.map(line), ...(lang === "en" && optional ? [`- [${optional[0]}](${optional[1]}): ${optional[2]}`] : []), "");
     writeFileSync(join(outDir, prefix, "llms.txt"), lines.join("\n"));
     if (lang === "en") writeFileSync(join(outDir, "llms-full.txt"), mine.map(p => `<!-- ${BASE}${urlOf(p.rel)} -->\n${p.md}`).join("\n---\n\n"));
   }

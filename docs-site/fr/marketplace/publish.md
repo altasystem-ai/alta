@@ -12,7 +12,7 @@ Tu partages un chart depuis ton propre dépôt git. `alta publish` vérifie que 
 
 <Prereqs time="10 minutes">
 
-- Un chart qui passe `alta lint` : ici `morning-brief`, de [ton premier chart](/fr/charts/quickstart).
+- Un chart qui passe `alta lint` : ici `morning-brief`, de [ton premier chart](/fr/start/quickstart).
 - Un dépôt git avec un remote en `https://`, lisible sans mot de passe.
 - Pour un chart que d'autres installent : `"privacy": "shareable"` ([Partager un agent](/fr/charts/guides/share)) et une `locality` ([Dire ce que ton chart utilise en ligne](/fr/charts/guides/declare-services)).
 

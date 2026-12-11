@@ -1,10 +1,10 @@
 ---
-title: "Autocomplete in your editor"
+title: "Get autocomplete in an editor"
 type: guide
 description: "Field names, allowed values and errors as you type, in VS Code or any editor that reads JSON Schema."
 ---
 
-# Autocomplete in your editor
+# Get autocomplete in an editor
 
 You want your editor to suggest field names and allowed values, and to underline a mistake before you run `alta lint`.
 

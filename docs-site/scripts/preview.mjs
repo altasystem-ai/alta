@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Serves the assembled documentation (docs-site/.vitepress/dist, written by `npm run docs:build`) on this machine, as
 // the host serves it: one origin for every space, so the product switcher and the links between spaces work. Clean
-// addresses (/charts/quickstart -> charts/quickstart.html), the 301/302 lines of _redirects, and the 404 page of the
+// addresses (/start/quickstart -> start/quickstart.html), the 301/302 lines of _redirects, and the 404 page of the
 // space an address belongs to. Listens on 127.0.0.1 only. `npm run docs:preview [-- --port 4173]`.
 import { createReadStream, existsSync, readFileSync, statSync } from "node:fs";
 import { createServer } from "node:http";

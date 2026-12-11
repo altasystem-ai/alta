@@ -90,5 +90,5 @@ wrote 15 schemas to schemas
 
 ## See also
 
-- [Autocomplete in your editor](/recipes/editor-schemas)
+- [Get autocomplete in an editor](/recipes/editor-schemas)
 - [`schemas` (SDK)](/reference/sdk/schemas)

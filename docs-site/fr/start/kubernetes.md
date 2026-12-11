@@ -43,7 +43,7 @@ Chaque format ici est en alpha : il marche, et il peut encore changer avant sa 1
 - **Pas encore là :** le dépôt public de charts, les charts payants, plusieurs machines.
 
 <NextSteps :items="[
-  { title: 'Ton premier chart en 5 minutes', text: 'Créer, vérifier, empaqueter, installer.', link: '/fr/charts/quickstart', kind: 'tutorial' },
+  { title: 'Ton premier chart en 5 minutes', text: 'Créer, vérifier, empaqueter, installer.', link: '/fr/start/quickstart', kind: 'tutorial' },
   { title: 'Si tu viens de Helm', text: 'Chaque commande Helm et son équivalent alta.', link: '/fr/charts/guides/from-helm', kind: 'guide' },
   { title: 'Runtimes', text: 'Le programme qui garde les agents en vie, derrière son adaptateur.', link: '/fr/runtimes/', kind: 'concept' },
 ]" />

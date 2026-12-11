@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// The files and outputs of the guide "Say what your chart needs online" (docs-site/charts/guides/declare-services.md),
+// The files and outputs of the guide "Declare online services" (docs-site/charts/guides/declare-services.md),
 // produced by running its steps with the real `alta` in a temporary folder, on the chart of the chart quickstart:
 //   1. say `local` while the agent may reach the network: `alta lint` refuses it and lists why;
 //   2. give the agent a Telegram channel by name: `alta lint` asks for a service with the host it reaches;

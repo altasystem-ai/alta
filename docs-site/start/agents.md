@@ -1,12 +1,12 @@
 ---
-title: "Use the docs with your agent"
+title: "Use with an AI agent"
 type: guide
 split: true
 aside: false
 description: "Give your coding agent the docs and Alta's tools: llms.txt, Markdown pages, the author MCP and the JSON outputs of the CLI."
 ---
 
-# Use the docs with your agent
+# Use with an AI agent
 
 Your coding agent (Claude Code, Codex or any other) can write a chart as well as you can, if it reads the same docs and uses the same checks. This page gives it both.
 
@@ -94,7 +94,7 @@ alta template morning-brief
 The author tools never touch the machine outside their root folder. An agent working on an owner's machine can only propose actions; the owner agrees to each plan. See [Tokens, capabilities and consent](/reference/mcp/consent).
 
 <NextSteps :items="[
-  { title: 'Your first chart in 5 minutes', text: 'Package an agent and read its install plan.', link: '/charts/quickstart', kind: 'tutorial' },
+  { title: 'Quickstart', text: 'Create a chart and install it on a Mac.', link: '/start/quickstart', kind: 'tutorial' },
   { title: 'MCP', text: 'The author tools, and what comes next.', link: '/reference/mcp/', kind: 'reference' },
   { title: 'Package an agent', text: 'A real agent, with a sign-in, a schedule and a repair.', link: '/charts/guides/agent', kind: 'guide' },
 ]" />

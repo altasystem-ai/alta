@@ -184,7 +184,7 @@ Chaque règle qu'`alta lint` applique aux charts, avec sa section sur la [page d
 
 ## Guides qui l'utilisent
 
-- [Ton premier chart en 5 minutes](/fr/charts/quickstart)
+- [Ton premier chart en 5 minutes](/fr/start/quickstart)
 - [Un agent métier payant, de bout en bout](/fr/charts/guides/business-agent)
 - [Dire ce que ton chart utilise en ligne](/fr/charts/guides/declare-services)
 - [Publier un chart](/fr/marketplace/publish)

@@ -1,10 +1,10 @@
 ---
-title: Your first pull request
+title: Open a first pull request
 type: guide
 description: "Get the repository, make one change, run the checks a reviewer runs, sign the contributor licence agreement once and open a pull request that gets merged."
 ---
 
-# Your first pull request
+# Open a first pull request
 
 You will take one small change from your machine to a merged pull request: a branch, the same checks the CI runs, a signed contributor licence agreement, and a description a reviewer can trust. Small fixes come straight here; a feature or a change to a standard starts with an issue (see [Ways to contribute](/contribute/)).
 

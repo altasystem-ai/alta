@@ -1,10 +1,10 @@
 ---
-title: Say how your chart repairs itself
+title: Declare repairs
 type: guide
 description: "Add an alive proof and a repair to a chart: what is safe is fixed without asking and reported, the rest is always asked, and the owner sees both at install."
 ---
 
-# Say how your chart repairs itself
+# Declare repairs
 
 A chart can say how to tell that it still works, and what to try when it does not. On the owner's machine the guard fixes by itself what is safe, then says what it did; everything else is asked. The owner reads both at install, before saying yes.
 

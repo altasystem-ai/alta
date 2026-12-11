@@ -1,10 +1,10 @@
 ---
-title: Give your agents an MCP server
+title: Install MCP servers
 type: guide
 description: "Declare the MCP servers your agents use in the chart: the install connects each one to the runtime, asks for its key at its own step, proves it, and the removal takes it away."
 ---
 
-# Give your agents an MCP server
+# Install MCP servers
 
 An agent uses the tools of an MCP server like any Alta tool: `mcp.<server>.<tool>` in its `permissions.tools`. Declare the server in your chart's `mcp`, and the install connects it to the runtime with its own step, the way every part is installed: a card, the owner's yes, a proof. Removing the chart takes it away. Nothing is registered by hand.
 

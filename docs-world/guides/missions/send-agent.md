@@ -123,7 +123,7 @@ Known limits, said plainly: only the five agents of the game take missions; an a
 - [Errors](/reference/errors#standard-mission): each rule of `alta lint` for missions.
 
 <NextSteps :items="[
-  { title: 'A paid business agent, end to end', text: 'A chart whose first quest sends an agent.', link: 'https://docs.altasystem.ai/charts/guides/business-agent', kind: 'guide' },
+  { title: 'Build a paid business agent', text: 'A chart whose first quest sends an agent.', link: 'https://docs.altasystem.ai/charts/guides/business-agent', kind: 'guide' },
   { title: 'Make a step that does it', text: 'Steps the game does for the player, after a yes.', link: '/guides/quests/do-it-step', kind: 'guide' },
   { title: 'Mission', text: 'Every field of a mission step.', link: '/reference/standards/mission', kind: 'reference' },
 ]" />

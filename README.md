@@ -31,7 +31,7 @@ alta package morning-brief                  # a deterministic archive and its tr
 
 None of these changes your machine. On a machine running Alta OS, `alta install morning-brief` asks the machine's
 server for the plan and prints it; with `--yes` each part runs in order, as planned, and nothing else. `alta status`
-then shows each release, in sync or not, working or not. The [chart quickstart](docs-site/charts/quickstart.md)
+then shows each release, in sync or not, working or not. The [chart quickstart](docs-site/start/quickstart.md)
 walks through every step with its real output.
 
 ## The Alta OS app

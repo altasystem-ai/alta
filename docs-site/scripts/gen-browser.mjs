@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// The files and outputs of the guide "Sign in to a site for your agent" (docs-site/charts/guides/browser-signin.md),
+// The files and outputs of the guide "Sign an agent in to a site" (docs-site/charts/guides/browser-signin.md),
 // produced by running its steps with the real `alta` in a temporary folder, on the chart of the chart quickstart:
 //   1. a browser need with no site: `alta lint` warns;
 //   2. a site written as an address: `alta lint` refuses it;

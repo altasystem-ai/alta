@@ -12,9 +12,9 @@ You share a chart from your own git repository. `alta publish` checks that the c
 
 <Prereqs time="10 minutes">
 
-- A chart that passes `alta lint`: here `morning-brief`, from [your first chart](/charts/quickstart).
+- A chart that passes `alta lint`: here `morning-brief`, from the [Quickstart](/start/quickstart).
 - A git repository with a remote in `https://`, readable without a password.
-- For a chart others install: `"privacy": "shareable"` ([Share an agent](/charts/guides/share)) and a `locality` ([Say what your chart needs online](/charts/guides/declare-services)).
+- For a chart others install: `"privacy": "shareable"` ([Share an agent](/charts/guides/share)) and a `locality` ([Declare online services](/charts/guides/declare-services)).
 
 </Prereqs>
 

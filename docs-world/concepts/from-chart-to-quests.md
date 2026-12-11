@@ -23,7 +23,7 @@ Uninstalling is a second quest: each part's undo, in reverse order.
 
 ## See it from a terminal
 
-`alta world template <chart>` prints the quests the game would build, with no game and no server. For the chart of the [quickstart](https://docs.altasystem.ai/charts/quickstart):
+`alta world template <chart>` prints the quests the game would build, with no game and no server. For the chart of the [quickstart](https://docs.altasystem.ai/start/quickstart):
 
 ```sh [Terminal]
 alta world template morning-brief
@@ -39,6 +39,6 @@ alta world template morning-brief
 Nothing game-specific. You write a chart; the game draws the quest from it. A chart that passes `alta lint` is a quest the game accepts.
 
 <NextSteps :items="[
-  { title: 'Your first chart in 5 minutes', text: 'Create a chart and see its plan.', link: 'https://docs.altasystem.ai/charts/quickstart', kind: 'guide' },
+  { title: 'Quickstart', text: 'Create a chart and install it on a Mac.', link: 'https://docs.altasystem.ai/start/quickstart', kind: 'guide' },
   { title: 'Quests and proof', text: 'How quests prove a step on the machine.', link: '/concepts/quests-and-proof', kind: 'concept' },
 ]" />

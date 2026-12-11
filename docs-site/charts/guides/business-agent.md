@@ -1,18 +1,18 @@
 ---
-title: "A paid business agent, end to end"
+title: "Build a paid business agent"
 type: guide
 split: true
 aside: false
 description: "The video editor example: a paid agent chart that adds an agent and its automation, proves each part, and carries data for the apps that show it."
 ---
 
-# A paid business agent, end to end
+# Build a paid business agent
 
 You follow a complete paid chart, the video editor: a person drops rushes in a folder and gets a cut teaser back. The chart adds an agent, turns on an automation that watches the folder, proves each part by reading the machine, and carries data for the apps that show it. Every part is a field of the standard, so your own agent can be written the same way.
 
 <Prereqs time="25 minutes">
 
-- [Your first chart in 5 minutes](/charts/quickstart): `alta chart new`, `alta lint` and `alta template`.
+- The [Quickstart](/start/quickstart): `alta chart new`, `alta lint` and `alta install`.
 - The repository cloned (see [Install the CLI](/start/install)): the example is in `examples/chart-agent/video-editor/`.
 
 </Prereqs>
@@ -128,7 +128,7 @@ It prints the plan an owner agrees to: the runtime, the values, the sign-in, the
 - [Errors](/reference/errors#standard-chart): each rule of `alta lint` for a chart.
 
 <NextSteps :items="[
-  { title: 'Say how your chart repairs itself', text: 'An alive proof, and what may be fixed without asking.', link: '/charts/guides/repairs', kind: 'guide' },
+  { title: 'Declare repairs', text: 'An alive proof, and what may be fixed without asking.', link: '/charts/guides/repairs', kind: 'guide' },
   { title: 'Publish a chart', text: 'Share a chart from your own repository.', link: '/marketplace/publish', kind: 'guide' },
   { title: 'Executors', text: 'What a step and a chart can run.', link: '/reference/standards/executors', kind: 'reference' },
 ]" />

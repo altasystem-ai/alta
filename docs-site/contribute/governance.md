@@ -41,7 +41,7 @@ A maintainer of the area reviews each pull request. Changes to security-sensitiv
 The rules in full, and how they change: [GOVERNANCE.md](https://github.com/altasystem-ai/alta/blob/main/GOVERNANCE.md). Changing them takes a pull request, two weeks of comment and the owner's approval.
 
 <NextSteps :items="[
-  { title: 'Your first pull request', text: 'From a branch to a merged change.', link: '/contribute/pull-request', kind: 'guide' },
+  { title: 'Open a first pull request', text: 'From a branch to a merged change.', link: '/contribute/pull-request', kind: 'guide' },
   { title: 'Propose a change to a standard', text: 'The RFC process, step by step.', link: '/contribute/standards', kind: 'guide' },
   { title: 'How charts are reviewed', text: 'What moderators check before a chart is installable.', link: '/marketplace/review', kind: 'concept' },
 ]" />

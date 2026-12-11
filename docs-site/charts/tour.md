@@ -1,12 +1,12 @@
 ---
-title: Deploy your first chart with Alta
+title: Deploy a team chart
 type: tutorial
 description: "A real team chart, end to end: two agents, MCP tools, events, two flows (one that starts by itself), the pace of the starts, the consent step, then lint, template, package and install."
 ---
 
-# Deploy your first chart with Alta
+# Deploy a team chart
 
-[Your first chart in 5 minutes](/charts/quickstart) shows the shape of a chart. Here you build a chart that does real work: a **support desk**. Every hour, an agent reads the new tickets in Linear through its MCP server and sorts them. Each sorted ticket becomes an event. A flow starts on every urgent ticket: an agent drafts the reply, a script checks it, the owner approves it. On Fridays, a second flow sums up the week.
+The [Quickstart](/start/quickstart) shows the shape of a chart. Here you build a chart that does real work: a **support desk**. Every hour, an agent reads the new tickets in Linear through its MCP server and sorts them. Each sorted ticket becomes an event. A flow starts on every urgent ticket: an agent drafts the reply, a script checks it, the owner approves it. On Fridays, a second flow sums up the week.
 
 The whole folder is in the repository's examples, under `examples/chart-team/support-desk/`, and passes `alta lint`.
 
@@ -307,7 +307,7 @@ Every Friday at 17:00, Paris time, the triage agent sums up the week. The inputs
 - Each part names an action from a [closed list](/reference/standards/executors) and says how to undo it. A chart cannot add one.
 - `flow.add` comes after the parts that create the agents the flow needs. Each flow listed in `flows` has its part.
 - The `flow` proof holds while the flow is on the machine, valid and approved as it is. If a file changes, it fails and the agreement is asked again.
-- `alive` checks every hour that the triage ran in the last three hours, and offers to run it again. See [Say how your chart repairs itself](/charts/guides/repairs).
+- `alive` checks every hour that the triage ran in the last three hours, and offers to run it again. See [Declare repairs](/charts/guides/repairs).
 
 ## 9. Check it
 
@@ -462,7 +462,7 @@ To remove the chart: `alta uninstall support-desk` undoes each part in reverse o
 
 <NextSteps :items="[
   { title: 'Say what happens with events', text: 'Declare, say from an agent, a flow or code, and set the pace of the starts.', link: '/charts/guides/emit-events', kind: 'guide' },
-  { title: 'Ship a flow with your chart', text: 'The flow in the folder, its part, its agreement.', link: '/charts/guides/ship-flows', kind: 'guide' },
+  { title: 'Ship flows and triggers', text: 'The flow in the folder, its part, its agreement.', link: '/charts/guides/ship-flows', kind: 'guide' },
   { title: 'Say what your chart uses online', text: 'Declare a service, with lint telling you what is missing.', link: '/charts/guides/declare-services', kind: 'guide' },
   { title: 'Publish a chart', text: 'Pin a commit, list it in a chart repository.', link: '/marketplace/publish', kind: 'guide' },
 ]" />

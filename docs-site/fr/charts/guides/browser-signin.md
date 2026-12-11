@@ -10,7 +10,7 @@ Certains travaux se font sur un site sans API : un webmail, le cloud d'une table
 
 <Prereqs time="5 minutes">
 
-- Le chart `morning-brief` de [ton premier chart](/fr/charts/quickstart), ou n'importe quel chart d'agent fait avec `alta chart new --kind agent`.
+- Le chart `morning-brief` de [ton premier chart](/fr/start/quickstart), ou n'importe quel chart d'agent fait avec `alta chart new --kind agent`.
 - [Les besoins](/fr/charts/concepts/needs) : un navigateur est un besoin, comme un esprit.
 
 </Prereqs>
