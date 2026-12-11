@@ -22,7 +22,8 @@ const REPOS_SCHEMA = "alta.repos/0.1"
 
 ### `RESERVED_REPO_NAMES` <Badge type="info" text="const" />
 
-Names a remote repository may not take: the local folders `alta repo list` already shows.
+Names a remote repository may not take: the local folders `alta repo list` already shows, and `local`, the folder
+ of the copies `alta install <folder>` makes (~/.local/share/alta/charts/local/).
 
 ```ts
 const RESERVED_REPO_NAMES = ["modules", "agents", "engine", "local"]

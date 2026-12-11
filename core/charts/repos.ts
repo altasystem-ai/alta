@@ -4,7 +4,8 @@
 import { REPO_ID, urlProblem, type UrlRules } from "./index-format";
 
 export const REPOS_SCHEMA = "alta.repos/0.1";
-/** Names a remote repository may not take: the local folders `alta repo list` already shows. */
+/** Names a remote repository may not take: the local folders `alta repo list` already shows, and `local`, the folder
+ *  of the copies `alta install <folder>` makes (~/.local/share/alta/charts/local/). */
 export const RESERVED_REPO_NAMES = ["modules", "agents", "engine", "local"];
 const ISO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})$/;
 
@@ -22,6 +23,7 @@ export const defaultRepos = (): Repos => ({ schema: REPOS_SCHEMA, repos: [{ ...D
 /** Why a repository name cannot be used (undefined = it can). */
 export function repoNameProblem(name: unknown): string | undefined {
   if (typeof name !== "string" || !REPO_ID.test(name)) return "a repository name is lower-case letters, digits and dashes, 2 to 32 characters, starting with a letter";
+  if (name === "local") return "local is the name of the local folder of the charts installed from a folder (alta install <folder>); choose another";
   if (RESERVED_REPO_NAMES.includes(name)) return `${name} is the name of a local folder; choose another`;
   return undefined;
 }

@@ -20,7 +20,7 @@ Runs each part's undo in reverse order, then moves the release record to the arc
 <div class="alta-usage">
 
 ```text
-alta uninstall <chart> [--yes] [--server <url>] [--timeout <s>]
+alta uninstall <chart|folder> [--yes] [--server <url>] [--timeout <s>]
 ```
 
 </div>
@@ -31,7 +31,7 @@ alta uninstall <chart> [--yes] [--server <url>] [--timeout <s>]
 
 | Name | | Description |
 |---|---|---|
-| `chart` | **required** | The id of an installed chart. |
+| `chart|folder` | **required** | The id of an installed chart, or its folder (the id its chart.json says). |
 
 </div>
 

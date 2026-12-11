@@ -4,13 +4,13 @@ type: "reference"
 split: true
 aside: false
 outline: [2,2]
-description: "alta install: installs a chart through the machine's server: prints the plan; with --yes, runs each change in order and shows its proofs."
+description: "alta install: installs a chart through the machine's server: prints the plan; with --yes, runs each change in order and shows its proofs. A chart folder is linted, then copied to ~/.local/share/alta/charts/local/<id>/ where the server reads it."
 ---
 
 
 # `alta install`
 
-Installs a chart through the machine's server: prints the plan; with --yes, runs each change in order and shows its proofs.
+Installs a chart through the machine's server: prints the plan; with --yes, runs each change in order and shows its proofs. A chart folder is linted, then copied to ~/.local/share/alta/charts/local/`<id>`/ where the server reads it.
 
 <div class="alta-api">
 <div class="alta-api-text">
@@ -20,7 +20,7 @@ Installs a chart through the machine's server: prints the plan; with --yes, runs
 <div class="alta-usage">
 
 ```text
-alta install <chart> [--values <file>] [--bind <need=provider,…>] [--local-only] [--yes] [--server <url>] [--timeout <s>]
+alta install <chart|folder> [--values <file>] [--bind <need=provider,…>] [--local-only] [--yes] [--server <url>] [--timeout <s>]
 ```
 
 </div>
@@ -31,7 +31,7 @@ alta install <chart> [--values <file>] [--bind <need=provider,…>] [--local-onl
 
 | Name | | Description |
 |---|---|---|
-| `chart` | **required** | The id of a chart of the machine's repos (`alta repo search`). |
+| `chart|folder` | **required** | The id of a chart of the machine's repos (`alta repo search`), or a chart folder (a path: ./my-agent, ~/charts/my-agent): it is linted like alta lint (an error stops, a warning does not), then its files (the ones alta package takes) are copied to ~/.local/share/alta/charts/local/`<id>`/, replacing an earlier copy. Refused when the server reads that id from another folder (a chart of Alta OS, ALTA_CHARTS or a repository): change "id" in chart.json. |
 
 </div>
 
@@ -84,6 +84,14 @@ alta install morning-brief --values values.json
 
 ```sh [Terminal]
 alta install morning-brief --values values.json --yes
+```
+
+<p class="alta-api-caption is-note">Talks to the machine's server (ALTA_TOKEN set): it prints the plan, then each change and the proofs.</p>
+
+<p class="alta-api-caption">Install a chart from its folder</p>
+
+```sh [Terminal]
+alta install ./morning-brief --yes
 ```
 
 <p class="alta-api-caption is-note">Talks to the machine's server (ALTA_TOKEN set): it prints the plan, then each change and the proofs.</p>

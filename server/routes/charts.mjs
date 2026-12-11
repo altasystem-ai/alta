@@ -4,9 +4,11 @@
 //
 //   GET  /api/charts                  { charts: [{ id, version, kind, title, summary, installable, installed?, values }] }
 //   GET  /api/charts/history?id=<id>  { chart, current, releases: [ReleaseRecord] }      read only: its revisions
-//   POST /api/charts/template         { id, values? } → { chart, installable, plan, release?, refused?, edited?,
-//                                     rewrite? }  read only: what installing or upgrading does (`plan`: the install
-//                                     plan, core/charts/plan.ts InstallPlan)
+//   POST /api/charts/template         { id, values? } → { chart, from, digest, installable, plan, release?, refused?,
+//                                     edited?, rewrite? }  read only: what installing or upgrading does (`plan`: the
+//                                     install plan, core/charts/plan.ts InstallPlan; `from`: the catalog folder the
+//                                     chart is read from, as `alta repo list` names it: modules, agents, engine,
+//                                     ALTA_CHARTS, local, or a repository's name)
 //   POST /api/charts/install          { id, values?, grants?, replaceEdited? } → { ok, chart, version, revision, quest }
 //                                     capability install; grants: the repairs the owner ticked in "Repairs I allow"
 //                                     (none by default); refused (409) when pinned, lower, or its agent files edited

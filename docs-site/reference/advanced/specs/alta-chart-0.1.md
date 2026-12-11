@@ -1826,6 +1826,14 @@ default?, origin?, source? } ], signature? }`. `path` is the chart folder; `sha2
 `modules/` of Alta OS is read as a local catalog. The kept copies of installed versions (§14, under
 `~/.local/share/alta/charts/.versions/`) are not a catalog: only a rollback reads them.
 
+The machine's server offers the charts of these folders, in this order, the first chart found for an id winning:
+`modules/`, `agents/` and `engine/` of Alta OS, the folders of `ALTA_CHARTS`, `~/.local/share/alta/charts/local/<id>/`
+(the copies `alta install <folder>` makes after `alta lint` passes: the files `alta package` takes, replaced at each
+install or upgrade from the folder), then the charts `alta pull` kept (`~/.local/share/alta/charts/<repo>/<id>/`).
+`POST /api/charts/template` says in `from` which folder it reads the chart from, by the name `alta repo list` gives it
+(`modules`, `agents`, `engine`, `ALTA_CHARTS`, `local`, or a repository's name); `alta install <folder>` refuses a
+chart whose id the server already reads from another folder than `local`.
+
 `alta chart inspect <id | folder>` reads a chart without installing it, from a folder, the folders this machine
 installs from, the charts `alta pull` kept, or a cached index (`alta.index/0.1`): its fields, its computed risk level
 and reasons (§8), its files and their sha256 (`--files`), one text file (`--file`), and its versions (`--versions`:

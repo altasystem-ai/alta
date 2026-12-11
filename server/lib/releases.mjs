@@ -4,7 +4,8 @@
 //
 //   catalog    chart folders under ROOT/modules, ROOT/agents, ROOT/engine, and the folders of ALTA_CHARTS (a list
 //              separated by ":", each a chart folder or a folder of chart folders; tests and authors use it), then
-//              the charts `alta pull` downloaded and verified (~/.local/share/alta/charts/<repo>/<id>/)
+//              the copies `alta install <folder>` made (~/.local/share/alta/charts/local/<id>/), then the charts
+//              `alta pull` downloaded and verified (~/.local/share/alta/charts/<repo>/<id>/)
 //   release    ~/.local/state/alta/charts/<id>/release.json, mode 600: { chart, version, revision, digest, values,
 //              valuesDigest, installedAt, conditions, folder, kept, reason, replaced?, from?, pinned?, pinReason?,
 //              render, removing?, runtime? }: the current revision; a release replaced or removed goes to the archive
@@ -90,19 +91,34 @@ function filesOf(dir) {
 
 // ---------------------------------------------------------------- catalog
 
-const roots = () => [...K.LOCAL_REPO_FOLDERS.map(f => join(ROOT, f)), ...String(process.env.ALTA_CHARTS ?? "").split(":").filter(Boolean), ...pulledRoots()];
+/** The folders the catalog reads, in order, each with the name `alta repo list` gives it (the template's `from`):
+ *  this repository's `modules`, `agents`, `engine`; `ALTA_CHARTS`; then the pulled charts, `local` (the copies
+ *  `alta install <folder>` makes) before the repositories pulled from. */
+const roots = () => [
+  ...K.LOCAL_REPO_FOLDERS.map(f => ({ path: join(ROOT, f), from: f })),
+  ...String(process.env.ALTA_CHARTS ?? "").split(":").filter(Boolean).map(path => ({ path, from: "ALTA_CHARTS" })),
+  ...pulledRoots().map(path => ({ path, from: basename(path) })),
+];
 
-/** Every chart folder the server can offer: { id → folder } (the first one found wins). */
-export function catalogFolders() {
+/** Every chart the server can offer: { id → { folder, from } } (the first one found wins). */
+function catalogEntries() {
   const out = new Map();
-  const take = d => { const c = readJson(join(d, "chart.json")); if (c?.schema === C.CHART_SCHEMA && CHART_ID.test(String(c.id)) && !out.has(c.id)) out.set(c.id, d); };
+  const take = (d, from) => { const c = readJson(join(d, "chart.json")); if (c?.schema === C.CHART_SCHEMA && CHART_ID.test(String(c.id)) && !out.has(c.id)) out.set(c.id, { folder: d, from }); };
   for (const r of roots()) {
-    if (!existsSync(r)) continue;
-    if (existsSync(join(r, "chart.json"))) take(r);
-    for (const n of readdirSync(r)) { const d = join(r, n); try { if (statSync(d).isDirectory() && existsSync(join(d, "chart.json"))) take(d); } catch {} }
+    if (!existsSync(r.path)) continue;
+    if (existsSync(join(r.path, "chart.json"))) take(r.path, r.from);
+    for (const n of readdirSync(r.path)) { const d = join(r.path, n); try { if (statSync(d).isDirectory() && existsSync(join(d, "chart.json"))) take(d, r.from); } catch {} }
   }
   return out;
 }
+
+/** Every chart folder the server can offer: { id → folder } (the first one found wins). */
+export function catalogFolders() {
+  return new Map([...catalogEntries()].map(([id, e]) => [id, e.folder]));
+}
+
+/** Where the catalog reads a chart from (the name of its folder in `alta repo list`), or undefined. */
+export const catalogFrom = id => catalogEntries().get(id)?.from;
 
 /** The installed charts: id → version. */
 export function installed() {
@@ -359,7 +375,7 @@ export function template({ id, values = {}, bindings: picked, localOnly }, host)
   const no = r ? K.revisionRefusal(r, c.version, "upgrade") : null;
   const carries = carriesFor(c);
   const repairPolicy = readPolicy().policy;
-  return { chart: c, values: all, digest: digest(folder), installable: P.installability(c, host, ownerSetup({ picked, localOnly })),
+  return { chart: c, values: all, digest: digest(folder), from: catalogFrom(id) ?? null, installable: P.installability(c, host, ownerSetup({ picked, localOnly })),
     ...(c.needs ? { bindings } : {}),
     plan: P.installPlan(c, { values: all, installed: installed(), bindings, carries, runtime: boundRuntime(id) ?? undefined, sources: sources(), host, repairPolicy }),
     repairPolicy, repairs: repairChoices(B.expandChart(c, bindings, { carries }), repairPolicy),
