@@ -124,7 +124,9 @@ describe("versioning and publishing", () => {
   it("the root links the packages as workspaces and versions them with Changesets, with no publish script", () => {
     const root = json("package.json");
     expect(root.private).toBe(true);
-    expect(root.workspaces).toEqual(["packages/*", "tools/cli"]);
+    // desktop/: Alta OS's page, a private workspace for its own dependencies (React), never published.
+    expect(root.workspaces).toEqual(["packages/*", "tools/cli", "desktop"]);
+    expect(json("desktop/package.json").private).toBe(true);
     expect(Object.keys(root.devDependencies)).toContain("@changesets/cli");
     expect(root.scripts.changeset).toBe("changeset");
     for (const s of Object.keys(root.scripts)) expect(s).not.toMatch(/^(release|publish)/);

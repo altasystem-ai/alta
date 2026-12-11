@@ -4,8 +4,9 @@
 //
 //   1. protocol (Agent Charts): steps and checks, the chart, choices, proofs, executors, needs, the index, attestation,
 //      the runtime interface, flows (alta.flow).
-//   2. engine (Alta OS): install, prove, repair, the machine's document, the CLI, the server (its flow engine included).
-//   3. apps (Alta World, Alta Company): quests, universes, cinematics, onboarding, the world model, World's extension
+//   2. engine (Alta OS): install, prove, repair, the machine's document, the CLI, the server (its flow engine included),
+//      the manifest of an app for Alta OS (core/apps, rfcs/0017).
+//   3. apps for Alta OS (Alta World, Alta Company): quests, universes, cinematics, onboarding, the world model, World's extension
 //      of a chart and its check types (core/world), the game client, the World commands of the CLI (tools/cli/src/world).
 
 /** The rank of each layer: a file knows only its own layer and the ones below it. */
@@ -14,11 +15,12 @@ export const RANK = { protocol: 1, engine: 2, apps: 3 };
 /**
  * Folders, by layer. A file belongs to the longest folder that holds it; a file in none of them is not placed. Not
  * placed: the SDK and the UI kits (packages/), which carry the standards of every layer to authors and pages, the
- * engine's shell scripts (engine/, no import to read), the desktop shell (shell/) and the build and docs scripts.
+ * engine's shell scripts (engine/, no import to read), the Mac app of Alta OS (desktop/: its Setup page still reads
+ * World's onboarding format until that format moves to the engine, rfcs/0017 §9) and the build and docs scripts.
  */
 export const LAYERS = {
   protocol: ["core/steps", "core/charts", "core/platform", "core/runs", "core/runtimes", "core/flows", "core/events"],
-  engine: ["core/system", "core/install", "core/telemetry", "server", "tools/cli"],
+  engine: ["core/system", "core/install", "core/telemetry", "core/apps", "server", "tools/cli"],
   apps: [
     "core/quests", "core/cinematics", "core/universe", "core/onboarding", "core/missions", "core/worldmodel", "core/world", "core/layout",
     "client", "content", "universes", "tools/cli/src/world",

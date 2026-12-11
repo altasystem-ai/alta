@@ -9,8 +9,11 @@ import { PACKAGED, flag, opt } from "./args.mjs";
 export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 export const HOME = process.env.ALTA_USER_HOME ?? homedir();
 export const MAP = opt("--map", process.env.ALTA_MAP ?? join(HOME, ".local/share/galaxy/system-map.json"));
+// The game's build (Alta World's page, served under /apps/alta.world/: apps/world/view links to it).
 export const DIST = join(ROOT, "dist");
-// --ui <dir>: the static files of another interface, served instead of the built game (dist/). Everything else (the
+// Alta OS's own page (desktop/, `npm run build`): what the server serves at `/`.
+export const DESKTOP_UI = join(ROOT, "desktop", "ui-dist");
+// --ui <dir>: the static files of another interface, served instead of Alta OS's page. Everything else (the
 // token, the Host and Origin checks, the routes, the IPC message) stays the same. An absolute folder that holds an
 // index.html; the server refuses to start otherwise.
 export const UI_DIR = flag("--ui") ? opt("--ui", "") : null;
@@ -22,8 +25,8 @@ export function uiDirProblem(dir) {
   if (!existsSync(join(dir, "index.html"))) return `--ui ${dir}: no index.html in it`;
   return null;
 }
-/** The folder whose files are served: the --ui folder, else the built game. */
-export const STATIC = UI_DIR ? resolve(UI_DIR) : DIST;
+/** The folder whose files are served at `/`: the --ui folder, else Alta OS's page. */
+export const STATIC = UI_DIR ? resolve(UI_DIR) : DESKTOP_UI;
 // --runtime-profile <name> (or ALTA_RUNTIME_PROFILE): the named second install of the runtime this server works with, on
 // a runtime whose manifest has a `profile` block (alta-runtime §2.3: its `profile.home`, such as ~/.<runtime>-<name>). Absent: the
 // runtime's default home. Lent to every verb as `ctx.profile`; the server refuses to start with a malformed name.

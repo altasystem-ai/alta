@@ -92,7 +92,7 @@ Three layers, and a file knows only its own and the ones below it: the protocol 
 | Needs, sign-ins | What the chart needs (a mind, a channel, a browser, a runtime) and the accounts it connects. The owner binds each kind once | `needs`, `signins` | A chart that runs on anyone's machine |
 | Parts, proofs, repairs | Each part plans, waits for a yes, applies, then checks with a read-only proof. A repair is a named fix from a closed list | `parts`, `proofs`, `repairs` | Know at any time whether it is installed, ready and alive |
 | Extension | Data for one app, under `extensions["<app id>"]`. Checked by the app, never run, never widens the chart | `extensions/<app id>/` | An app shows more of a chart than its install plan |
-| App | Built on Alta OS. It registers its own formats, validators and routes in code, and reads the machine's document (`alta.system/1`) | in the app's code | New views on the same machine |
+| App | Built on Alta OS and shown in its window. It registers its own formats, validators and routes in code, and reads the machine's document (`alta.system/1`) | `apps/<id>/alta-app.json` ([alta.app/0.1](/reference/advanced/specs/alta-app-0.1)) and the app's code | New views on the same machine |
 
 ## What to make, and when
 

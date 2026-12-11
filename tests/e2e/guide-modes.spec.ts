@@ -20,7 +20,7 @@ for (const lang of LANGS) {
         const errors: string[] = [];
         page.on("pageerror", e => errors.push(String(e)));
         page.on("console", m => { if (m.type() === "error") errors.push(m.text()); });
-        await page.goto(`${SERVERS.demo.base}/?t=${SERVERS.demo.token}&guide&u=${u}&host=${mode}`);
+        await page.goto(`${SERVERS.demo.base}/apps/alta.world/?t=${SERVERS.demo.token}&guide&u=${u}&host=${mode}`);
         await page.waitForFunction(() => (window as any).__world?.eval);
         await expect(page.locator("#guide")).toBeVisible();
         expect(await W(page, "w.universe")).toBe(u);

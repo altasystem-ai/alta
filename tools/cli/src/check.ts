@@ -3,7 +3,7 @@
 // folder, a flow, an index…). An app adds its own with `registerLintScope`: the folders it recognises, the
 // environment its documents are checked against, what it adds after; the World app's scope is tools/cli/src/world/lint.ts.
 
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, dirname, join, relative, resolve } from "node:path";
 import { validate, explain, detect, formatProblem, ruleInfo, ruleUrl, type Env, type Kind, type Problem } from "../../../packages/sdk/src/index";
@@ -131,6 +131,13 @@ export async function check(paths: string[], opts: CheckOptions = {}): Promise<C
       env.flowFiles = Object.keys(readChartFolder(dirname(d.path)));
       const chart = [...docs.filter(x => x.kind === "chart").map(x => x.doc), ...catalogCharts].find((c: any) => c?.id === d.doc?.chart) as any;
       if (chart && Array.isArray(chart.agents)) env.flowAgents = chart.agents.map((a: any) => a?.id).filter((x: unknown) => typeof x === "string");
+    }
+    if (d.kind === "app") {
+      // An app is its folder: the page and the icon its manifest names (links followed, as the server reads them).
+      const dir = dirname(d.path), sizes: Record<string, number> = {};
+      const walk = (x: string) => { for (const e of readdirSync(x)) { if (e === "node_modules" || e === ".git") continue; const a = join(x, e); let st; try { st = statSync(a); } catch { continue; } if (st.isDirectory()) walk(a); else if (st.isFile()) sizes[relative(dir, a).split("\\").join("/")] = st.size; } };
+      walk(dir);
+      env.appFiles = sizes;
     }
     for (const add of adders) add(d, env);
     let r;

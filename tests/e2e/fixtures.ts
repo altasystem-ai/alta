@@ -25,7 +25,7 @@ export async function openGame(page: Page, s: ServerName = "demo", query = "noin
   const errors: string[] = [];
   page.on("pageerror", e => errors.push(String(e)));
   page.on("console", m => { if (m.type() === "error") errors.push(m.text()); });
-  await page.goto(`${SERVERS[s].base}/?t=${SERVERS[s].token}${query ? "&" + query : ""}`);
+  await page.goto(`${SERVERS[s].base}/apps/alta.world/?t=${SERVERS[s].token}${query ? "&" + query : ""}`);
   await page.waitForFunction(() => (window as any).__world?.eval);
   return errors;
 }

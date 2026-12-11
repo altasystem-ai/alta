@@ -1782,3 +1782,73 @@ An output is written by no step, or the flow names no output (a warning).
 The flow runs scripts and its folder changed since the owner approved it.
 
 **Fix:** Read the changes, then run `alta-flow approve <folder>`.
+
+## Apps for Alta OS {#standard-app}
+
+Standard: [Apps for Alta OS](/reference/advanced/specs/alta-app-0.1)
+
+### `app.schema` {#app-schema}
+
+The file is not an app manifest of this version, or not an object.
+
+**Fix:** Write `"schema": "alta.app/0.1"` at the top of `alta-app.json`.
+
+### `app.unknown-key` {#app-unknown-key}
+
+A key the manifest, `requires` or a nav entry does not have.
+
+**Fix:** Remove it, or check its spelling against the table of alta-app-0.1.
+
+### `app.id` {#app-id}
+
+The app's id is not a dotted lower-case id.
+
+**Fix:** Use an id such as `alta.world` or `acme.notes`: lower-case words joined by dots, two to four of them.
+
+### `app.text` {#app-text}
+
+A `name`, `summary` or `label` is not `{ en, fr }`, is empty, or is too long (40, 200 and 32 characters).
+
+**Fix:** Give both languages: `{ "en": "Tasks", "fr": "Tâches" }`.
+
+### `app.version` {#app-version}
+
+`version` is not semver, or `requires.alta` is not a range of versions.
+
+**Fix:** Write `"version": "0.1.0"` and, when needed, `"requires": { "alta": ">=0.1" }`.
+
+### `app.view` {#app-view}
+
+`view` is not a path inside the folder to an .html file, or the file is not there.
+
+**Fix:** Build the app's page into its folder and name its entry: `"view": "view/index.html"`.
+
+### `app.icon` {#app-icon}
+
+`icon` is not a path inside the folder to an .svg file, the file is not there, or it is over 16 KB.
+
+**Fix:** Put a small SVG in the folder and name it: `"icon": "icon.svg"`, or remove `icon` (the app's first letter is shown).
+
+### `app.nav` {#app-nav}
+
+`nav` does not list 1 to 8 entries, an entry's id is malformed or listed twice, or its `path` is not a hash.
+
+**Fix:** Give each entry a short id, a label and a hash: `{ "id": "tasks", "label": { … }, "path": "#tasks" }`.
+
+### `app.register` {#app-register}
+
+`register` is not impersonal or familiar.
+
+**Fix:** Leave it out (impersonal: the words address nobody), or write `"familiar"` for an app whose own page speaks familiarly (French "tu").
+
+### `app.docs` {#app-docs}
+
+`docs` is not an https address.
+
+**Fix:** Write the https address of the app's space of the docs, or remove `docs`.
+
+### `app.duplicate` {#app-duplicate}
+
+Two apps of one build or one server have the same id.
+
+**Fix:** Give each app its own id.

@@ -1,30 +1,37 @@
 'use strict';
-// The Mac app: one window on the game, served by the game's own server (server/server.mjs) on 127.0.0.1.
-// Ported from Alta's onboarding app (apps/onboarding/main.cjs) with the same rules:
+// The Mac app of Alta OS: one window on Alta OS's page, served by Alta OS's own server (server/server.mjs) on
+// 127.0.0.1. The page is desktop/ui-dist (the server's `/`); each app for Alta OS (Alta World, Alta Company…) is a page
+// of its own the server serves under /apps/<app id>/, shown in a frame of Alta OS's page (rfcs/0017). The rules:
 // - the server is our child: a free port (--port 0), its address comes back over IPC, never from its output;
-// - the session is in memory, every permission is refused but the microphone for the game's own page, every request
-//   outside the game's origin is cancelled, navigation is locked, a link opens in the player's browser (https only);
+// - the app holds no install logic: every action is a step the server plans, shows, runs after the person agrees, and
+//   proves;
+// - the session is in memory, every permission is refused but the microphone for the page's own origin (an app's frame
+//   included: same origin), every request outside the page's origin is cancelled (but in a frame of the page, the
+//   engine's own interface on this Mac: an http page on 127.0.0.1 / localhost, the Flows screen's "Details in
+//   <engine>"), navigation is locked, a link opens in the person's browser (https, or http on this Mac: an engine's
+//   interface);
 // - sandbox, context isolation, no Node in the page;
 // - quitting stops the server and everything it started (its process group): no process is left behind;
 // - while macOS's password dialog of an install is open, the window steps aside so the dialog is in front.
 //
-//   npm run app                    the game from this checkout (buttons that write stay off: see capabilities.cjs)
-//   npm run app -- --demo          the demo state
-//   npm run app -- --actions       with the "Do it" buttons on (careful: they act on this Mac)
+//   npm run app                    from this checkout (buttons that write stay off: see capabilities.cjs)
+//   npm run app -- --demo          the demo state (reads nothing of this Mac)
+//   npm run app -- --actions       with the install buttons on (careful: they act on this Mac)
 //
 // Environment (tests): ALTA_USER_HOME, ALTA_SANDBOX, ALTA_BIN_PATH, ALTA_FAKES_DIR... go to the server as they are.
-// ALTA_SHELL_HIDDEN=1 keeps the window hidden (automated runs); ALTA_SHELL_QUIT_AFTER_MS quits by itself.
+// ALTA_SHELL_HIDDEN=1 keeps the window hidden (automated runs), ALTA_SHELL_QUIT_AFTER_MS quits by itself,
+// ALTA_SHELL_CAPTURE=<absolute .png> writes a picture of the window once the page has settled (checks by eye).
 
-const { app, BrowserWindow, Menu, dialog, session, shell } = require('electron');
+const { app, BrowserWindow, Menu, dialog, nativeTheme, screen, session, shell } = require('electron');
 const { fork } = require('node:child_process');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { capabilityFlags } = require('./capabilities.cjs');
 
-const ROOT = path.join(__dirname, '..');
+const ROOT = path.join(__dirname, '..', '..');
 const SERVER = path.join(ROOT, 'server', 'server.mjs');
-const NAME = 'Alta World';
+const NAME = 'Alta OS';
 app.setName(NAME);
 app.commandLine.appendSwitch('disable-background-networking');
 
@@ -53,7 +60,7 @@ function checkUrl(u) {
 
 /** Starts the server, resolves with its address. Its own process group, so quitting stops what it started too. */
 function startServer() {
-  const args = ['--port', '0',...capabilityFlags({ packaged: app.isPackaged, argv })];
+  const args = ['--port', '0', ...capabilityFlags({ packaged: app.isPackaged, argv })];
   if (app.isPackaged || argv.includes('--packaged')) args.push('--packaged');
   if (argv.includes('--demo')) args.push('--demo');
   openLog();
@@ -77,7 +84,7 @@ function startServer() {
       writeLog(`${new Date().toISOString()} server exited (${code})\n`);
       server = null;
       reject(Error(`the server stopped (${code})`));
-      if (!quitting) failed(`The game's server stopped (code ${code}).`);
+      if (!quitting) failed(`Alta OS's server stopped (code ${code}).`);
     });
   });
 }
@@ -128,7 +135,7 @@ function comeBack() {
   win.show();
   if (fullScreen) win.setFullScreen(true);
   win.focus();
-  app.focus({ steal: true }); // a request too: if macOS keeps another app in front, the Dock icon brings the game back
+  app.focus({ steal: true }); // a request too: if macOS keeps another app in front, the Dock icon brings the app back
 }
 
 function systemDialog(open) {
@@ -149,30 +156,61 @@ function failed(message) {
   app.exit(1);
 }
 
+/** An http page served on this Mac (an engine's own interface, such as Inngest's on 127.0.0.1:8288). */
+const onThisMac = u => u.protocol === 'http:' && ['127.0.0.1', 'localhost', '[::1]'].includes(u.hostname) && !u.username && !u.password;
+/** A request of a frame inside the page (the iframe and what it loads), never of the window's own page. */
+function inFrame(details) {
+  if (details.resourceType === 'subFrame') return true;
+  try { return !!(details.frame && details.frame.parent); } catch { return false; }
+}
+
 function open(url) {
   origin = url.origin;
-  const ses = session.fromPartition('world-app'); // in memory: nothing on disk; each launch has a fresh token
-  // The microphone, for the game's own page only (a card that records your voice asks first); nothing else.
+  const ses = session.fromPartition('alta-os'); // in memory: nothing on disk; each launch has a fresh token
+  // The microphone, for the page's own origin only (a card that records your voice asks first); nothing else.
   ses.setPermissionRequestHandler((wc, permission, callback, details) =>
     callback(permission === 'media' && (details.mediaTypes || []).every(t => t === 'audio') && new URL(wc.getURL()).origin === origin));
   ses.setPermissionCheckHandler((_wc, permission, requestingOrigin) => permission === 'media' && requestingOrigin === origin);
   ses.webRequest.onBeforeRequest((details, callback) => {
     let allowed = false;
-    try { const u = new URL(details.url); allowed = u.origin === origin || u.protocol === 'data:' || u.protocol === 'devtools:'; } catch {}
+    try {
+      const u = new URL(details.url);
+      allowed = u.origin === origin || u.protocol === 'data:' || u.protocol === 'devtools:' || (onThisMac(u) && inFrame(details));
+    } catch {}
     callback({ cancel: !allowed });
   });
+  // Three columns side by side: the sidebar (248), the page and the step panel (380 to 460). Wide enough by default for
+  // all three, never wider than the screen; the minimum still leaves the page a readable column next to the panel.
+  const area = screen.getPrimaryDisplay().workAreaSize;
+  const MIN = { width: 1180, height: 700 };
   win = new BrowserWindow({
-    width: 1400, height: 880, minWidth: 900, minHeight: 600, title: NAME, backgroundColor: '#05060a', show: false,
+    width: Math.max(Math.min(1560, area.width), Math.min(MIN.width, area.width)),
+    height: Math.max(Math.min(960, area.height), Math.min(MIN.height, area.height)),
+    minWidth: Math.min(MIN.width, area.width), minHeight: Math.min(MIN.height, area.height), title: NAME, show: false,
+    // The `alta` theme's canvas, light or dark as the system is (the page follows the system too).
+    backgroundColor: nativeTheme.shouldUseDarkColors ? '#0a0a09' : '#f5f1e8',
+    titleBarStyle: 'hiddenInset', trafficLightPosition: { x: 18, y: 18 },
     webPreferences: { session: ses, contextIsolation: true, nodeIntegration: false, sandbox: true, webSecurity: true,
-      // an automated run keeps the window hidden: the game's animation frames must still run
+      // an automated run keeps the window hidden: the page's animation frames must still run
       backgroundThrottling: process.env.ALTA_SHELL_HIDDEN !== '1' },
   });
-  win.webContents.setWindowOpenHandler(({ url: u }) => { if (/^https:\/\/[^\s]+$/.test(u)) shell.openExternal(u); return { action: 'deny' }; });
+  win.webContents.setWindowOpenHandler(({ url: u }) => {
+    let ok = /^https:\/\/[^\s]+$/.test(u);
+    try { ok = ok || onThisMac(new URL(u)); } catch {}
+    if (ok) shell.openExternal(u);
+    return { action: 'deny' };
+  });
   win.webContents.on('will-navigate', (event, target) => { try { if (new URL(target).origin !== origin) event.preventDefault(); } catch { event.preventDefault(); } });
   win.webContents.on('will-attach-webview', event => event.preventDefault());
-  // The window is the app's: always its name, never the title of the universe being played ("Alta Galaxy").
-  win.on('page-title-updated', event => event.preventDefault());
   win.once('ready-to-show', () => { if (process.env.ALTA_SHELL_HIDDEN !== '1') win.show(); });
+  const capture = process.env.ALTA_SHELL_CAPTURE;
+  if (capture && path.isAbsolute(capture) && capture.endsWith('.png')) {
+    win.webContents.once('did-finish-load', () => setTimeout(async () => {
+      try { fs.writeFileSync(capture, (await win.webContents.capturePage()).toPNG()); } catch (e) { writeLog(`capture failed: ${e.message}\n`); }
+    }, Number(process.env.ALTA_SHELL_CAPTURE_AFTER_MS || 2500)));
+  }
+  // The window is the app's: always its name, never the title of an app's page.
+  win.on('page-title-updated', event => event.preventDefault());
   win.on('closed', () => { win = null; });
   win.loadURL(url.href);
 }
