@@ -147,15 +147,19 @@ describe("versioning and publishing", () => {
   });
   it("the \"Version packages\" pull request carries the new versions into SDK_VERSION and VERSION", async () => {
     // @ts-ignore: a plain .mjs script
-    const { syncConstants, CONSTANTS } = await import("../scripts/oss/version-packages.mjs");
+    const { syncConstants, CONSTANTS, BADGES } = await import("../scripts/oss/version-packages.mjs");
     const root = mkdtempSync(join(tmp, "version-"));
     for (const [i, c] of (CONSTANTS as { pkg: string; file: string; name: string }[]).entries()) {
       for (const f of [c.pkg, c.file]) spawnSync("mkdir", ["-p", join(root, f, "..")]);
       writeFileSync(join(root, c.pkg), JSON.stringify({ version: `0.9.${i}` }));
       writeFileSync(join(root, c.file), `// head\nexport const ${c.name} = "0.1.0";\n`);
     }
-    expect(syncConstants(root)).toEqual(CONSTANTS.map((c: { file: string }) => c.file));
+    spawnSync("mkdir", ["-p", join(root, "tools/cli"), join(root, "docs-site/fr")]);
+    writeFileSync(join(root, "tools/cli/package.json"), JSON.stringify({ version: "1.2.3" }));
+    for (const f of BADGES as string[]) writeFileSync(join(root, f), `<p><b>CLI</b> alta 0.4 · words</p>\n`);
+    expect(syncConstants(root)).toEqual([...CONSTANTS.map((c: { file: string }) => c.file), ...BADGES]);
     expect(readFileSync(join(root, "packages/sdk/src/index.ts"), "utf8")).toContain('export const SDK_VERSION = "0.9.0";');
+    expect(readFileSync(join(root, "docs-site/fr/index.md"), "utf8")).toBe("<p><b>CLI</b> alta 1.2 · words</p>\n");
     expect(syncConstants(root)).toEqual([]);
     expect(releaseWorkflow()).toMatch(/version-script: node scripts\/oss\/version-packages\.mjs/);
   });
