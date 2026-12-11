@@ -27,7 +27,8 @@ the work back. A flow names no runtime and no engine:
 - its **agents** run on the runtime their chart is bound to (OpenClaw, Hermes, any adapter of
   [alta-runtime-0.1](alta-runtime-0.1)), reached by the verb `send`;
 - the flow runs on an **engine** that follows the run rules of §6: Inngest (`runners/inngest/`) on an installed
-  machine, the local engine of this repository everywhere else. Both run a flow the same way (§8).
+  machine, and the local engine of this repository, with no dependency, for offline use, a first try and tests. Both
+  run a flow the same way (§8). The flow file and the run rules are the contract; the engine is not.
 
 ## 1. Words
 
@@ -253,13 +254,15 @@ asks again (`flow.approve`). A flow from someone else is read before it is appro
 
 A flow never names its engine; a run starts on one (`--engine`) and keeps it (`Run.engine`). The engines are a closed
 list of two, in code (RFC 0011): **Inngest**, which runs the flows of an installed machine, and the **local engine**,
-with no dependency, for a first try, a test or a machine without Inngest. Every engine:
+with no dependency, for offline use, a first try, a test or a machine without Inngest (it is not durable: §8.1). No
+adapter is loaded from a file. Every engine:
 
 - keeps the run and moves it only with the functions of §6 (it decides nothing else);
 - does agent and script steps with the same doers ([`server/flows/execute.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/flows/execute.mjs)), so a step behaves the same everywhere;
 - answers four commands: **start** (a prepared run), **answer** (a person's answer, kept in `answers/` first),
   **cancel**, **status** (the `run.json` it writes);
-- says what it can do in a manifest `alta.flow-engine/0.1`, for the API and a page ([`core/flows/engine.ts`](/reference/advanced/core-api/flows-engine), `checkEngine`):
+- says what it can do in a manifest `alta.flow-engine/0.1`, for the API and a page ([`core/flows/engine.ts`](/reference/advanced/core-api/flows-engine), `checkEngine`).
+  The manifest describes the engine of a run; it is not a contract for other engines:
 
 ```
 FlowEngine {
@@ -317,7 +320,9 @@ A verdict is also written as a score on the Inngest run when the SDK has scores 
 run depends on it.
 
 It runs on `inngest dev` while building, and on a self-hosted `inngest start --host 127.0.0.1` on a server or a Mac
-mini (`runners/inngest/README.md`): without `--host`, Inngest listens on every address.
+mini (`runners/inngest/README.md`): without `--host`, Inngest listens on every address. Even with it, version 1.53
+keeps three ports open on every address (its connect gateway, 8289, and two internal gRPC ports, 50052 and 50053): the
+machine's firewall or a private network keeps them closed.
 
 **The worker** (`runners/inngest/worker.mjs`) serves one function per flow of the machine (`alta-flow add`) and follows
 them: a flow added, changed, approved or removed is served or dropped within a few seconds, and the worker registers
@@ -335,6 +340,11 @@ the queue's own file: without a queue Inngest holds them in memory and a restart
 keys are in `<state>/inngest.env` (mode 600): the server, `alta-flow` and the worker read them when their environment
 has none (`INNGEST_BASE_URL`, `INNGEST_EVENT_KEY`, `INNGEST_SIGNING_KEY`). On such a machine a run starts on Inngest
 when no engine is asked and Inngest answers; everywhere else on the local engine.
+
+Inngest's server is under the Server Side Public License (its SDK is Apache 2.0): it runs as a separate program
+downloaded from its own release, for the owner of the machine. Offering it to others as a hosted service needs a
+review of that licence first. Inngest's sandboxes (in beta, in its cloud) are not used: a step that needs isolation is
+a script that calls a sandbox as a service (§3).
 
 ## 9. Command line
 

@@ -73,8 +73,8 @@
     ],
     "notes": {
       "macos": {
-        "en": "Three LaunchAgents on 127.0.0.1 (the queue, the Inngest server and the worker). Inngest keeps its history in the machine's Postgres when there is one (a database of its own, next to the brain's), else in its own SQLite file, and its runs in progress in the queue (Valkey), in a file of the flows home.",
-        "fr": "Trois LaunchAgents sur 127.0.0.1 (la file, le serveur Inngest et le worker). Inngest garde son historique dans le Postgres de la machine s'il y en a un (une base à lui, à côté de celle du cerveau), sinon dans son propre fichier SQLite, et ses runs en cours dans la file (Valkey), dans un fichier du dossier des flows."
+        "en": "Three LaunchAgents on 127.0.0.1 (the queue, the Inngest server and the worker). Inngest keeps its history in the machine's Postgres when there is one (a database of its own, next to the brain's), else in its own SQLite file, and its runs in progress in the queue (Valkey), in a file of the flows home. Three ports of Inngest 1.53 still listen on every address (8289, 50052, 50053): keep the Mac behind its firewall or a private network.",
+        "fr": "Trois LaunchAgents sur 127.0.0.1 (la file, le serveur Inngest et le worker). Inngest garde son historique dans le Postgres de la machine s'il y en a un (une base à lui, à côté de celle du cerveau), sinon dans son propre fichier SQLite, et ses runs en cours dans la file (Valkey), dans un fichier du dossier des flows. Trois ports d'Inngest 1.53 écoutent encore sur toutes les adresses (8289, 50052, 50053) : le Mac reste derrière son pare-feu ou un réseau privé."
       }
     }
   },

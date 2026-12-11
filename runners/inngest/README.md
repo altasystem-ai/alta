@@ -40,10 +40,12 @@ INNGEST_BASE_URL=http://127.0.0.1:8288 node worker.mjs <flow folder>... &
 ```
 
 The command line needs the same `INNGEST_BASE_URL` and `INNGEST_EVENT_KEY`. `--host 127.0.0.1` matters: without it the
-Inngest server listens on every address. Both processes then listen on 127.0.0.1 only;
-reach them from another machine through a private network (Tailscale), never an open port. Secrets of the services go
-in the worker's environment or in `~/.local/state/alta/flows/secrets.env` (0600). Keep both under launchd (macOS) or
-systemd so they start with the machine.
+Inngest server listens on every address. Its API and dashboard and the worker then listen on 127.0.0.1 only; in
+version 1.53 the Inngest server still opens three ports on every address (its connect gateway, 8289, and two internal
+gRPC ports, 50052 and 50053), so keep the machine behind its firewall. Reach it from another machine through a private
+network (Tailscale), never an open port. Secrets of the services go
+in the worker's environment or in `~/.local/state/alta/flows/secrets.env` (0600). Keep the queue, Inngest and the worker under launchd
+(macOS) or systemd so they start with the machine.
 
 ## Files
 

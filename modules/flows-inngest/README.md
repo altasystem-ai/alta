@@ -2,8 +2,9 @@
 
 Runs the flows of this machine ([alta-flow-0.1](../../docs/standards/alta-flow-0.1.md)) on
 [Inngest](https://www.inngest.com), hosted here. A run survives a restart of the machine, waits days for a person
-without holding a process, and shows each step in Inngest's dashboard. Without this module, flows run on the local
-engine inside the server (RFC 0011).
+without holding a process, and shows each step in Inngest's dashboard. It is the engine of an installed machine
+(RFC 0011). Without it, flows run on the local engine inside the server, which is meant for offline use, a first try
+and tests: it keeps its runs on disk but is not durable.
 
 ## What it installs
 
