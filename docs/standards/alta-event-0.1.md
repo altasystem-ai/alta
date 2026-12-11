@@ -110,7 +110,8 @@ outbox/<id>.json         an event Inngest has not taken yet
 `INNGEST_EVENT_KEY`, `INNGEST_DEV`): each event is sent as `alta/<name>`, with its `id` (Inngest keeps one event per
 id), its time, and its facts as the event's data plus `source`. An event is written in `outbox/` before the send and
 removed after it; what is left (Inngest was down, the command ended first) goes at the next emit and each time the
-worker looks (a few seconds), oldest first. After seven days an event that never left is dropped. Inngest's own
+worker looks (a few seconds), oldest first. A send waits 20 seconds for Inngest's answer (`ALTA_INNGEST_TIMEOUT`, in
+seconds). After seven days an event that never left is dropped. Inngest's own
 names (`alta/flow.start`, `alta/flow.answer`, `alta/flow.cancel`, `alta/flow.service`) are the engine's commands,
 not events of this catalog.
 

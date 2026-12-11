@@ -170,6 +170,30 @@ describe("the send to Inngest", () => {
       expect(readdirSync(join(home, "flows/events/outbox"))).toEqual([]);
     } finally { server.close(); }
   });
+
+  it("a send waits for a slow Inngest: 20 seconds unless ALTA_INNGEST_TIMEOUT says otherwise", async () => {
+    const server = http.createServer((req: any, res: any) => {
+      req.resume();
+      req.on("end", () => setTimeout(() => { res.writeHead(200, { "content-type": "application/json" }); res.end('{"ids":["01SLOW"]}'); }, 300));
+    });
+    await new Promise<void>(r => server.listen(0, "127.0.0.1", r));
+    const before = { base: process.env.INNGEST_BASE_URL, wait: process.env.ALTA_INNGEST_TIMEOUT };
+    process.env.INNGEST_BASE_URL = `http://127.0.0.1:${(server.address() as any).port}`;
+    try {
+      const { sendEvent, sendTimeoutMs } = await import("../server/flows/inngest.mjs" as any);
+      delete process.env.ALTA_INNGEST_TIMEOUT;
+      expect(sendTimeoutMs()).toBe(20_000);
+      expect(await sendEvent("alta/custom.slow", {})).toEqual(["01SLOW"]);
+      process.env.ALTA_INNGEST_TIMEOUT = "0.1";
+      await expect(sendEvent("alta/custom.slow", {})).rejects.toThrow();
+      for (const bad of ["0", "-3", "soon"]) { process.env.ALTA_INNGEST_TIMEOUT = bad; expect(sendTimeoutMs()).toBe(20_000); }
+      process.env.ALTA_INNGEST_TIMEOUT = "900";
+      expect(sendTimeoutMs()).toBe(120_000);
+    } finally {
+      server.close();
+      for (const [k, v] of [["INNGEST_BASE_URL", before.base], ["ALTA_INNGEST_TIMEOUT", before.wait]] as const) { if (v === undefined) delete process.env[k]; else process.env[k] = v; }
+    }
+  });
 });
 
 describe("alta-event", () => {

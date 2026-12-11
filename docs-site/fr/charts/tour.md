@@ -456,6 +456,7 @@ Pour retirer le chart : `alta uninstall support-desk` annule chaque partie dans 
 
 - **Un serveur MCP qui se connecte par OAuth** n'est pas couvert : le chart donne une clé (un en-tête ou une variable). Un serveur dont la seule connexion se fait dans un navigateur s'enregistre encore à la main.
 - **Seul OpenClaw installe des serveurs MCP.** Hermes Agent n’offre pas encore la capacité `mcp`.
+- **`alta lint` ne connaît les outils d'un serveur MCP que si le chart les liste.** Avec `tools` dans l'entrée du serveur, un nom mal écrit (`mcp.linear.list_issue`) est une erreur ; sans, tout `mcp.<serveur>.<outil>` bien formé passe et l'erreur se voit quand l'agent tourne.
 - **Un flow ne démarre tout seul qu'avec Inngest.** Le moteur local fait tourner les mêmes étapes, mais seulement quand une personne lance le run.
 - **`alta template` affiche « no undo » pour `flow.add`**, alors que le standard dit que l'annulation retire le flow. À vérifier avant de s'y fier.
 
