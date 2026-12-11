@@ -31,7 +31,7 @@ export default async function identity(k, env) {
   if (n) return { status: "pass", detail: `name set in IDENTITY.md: ${n}` };
   const named = await configNamed(env.openclaw);
   if (named) return { status: "pass", detail: "name set in OpenClaw's config (agent main)" };
-  return { status: "fail", detail: named === null
-    ? `no name in ${runtimeHome(manifest).shown}/workspace/IDENTITY.md, and openclaw agents list did not answer`
-    : `no name in ${runtimeHome(manifest).shown}/workspace/IDENTITY.md nor in OpenClaw's config` };
+  // OpenClaw that does not answer (busy, starting) says nothing of the name: unverifiable, never a drift.
+  if (named === null) return { status: "unverifiable", detail: `no name in ${runtimeHome(manifest).shown}/workspace/IDENTITY.md, and openclaw agents list did not answer` };
+  return { status: "fail", detail: `no name in ${runtimeHome(manifest).shown}/workspace/IDENTITY.md nor in OpenClaw's config` };
 }
