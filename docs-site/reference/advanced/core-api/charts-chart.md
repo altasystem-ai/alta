@@ -367,6 +367,8 @@ interface Chart {
   /** `title`: the skill's name in words; without it, the name written in its `SKILL.md` (§9). */
   skills?: (({ slug: string; path: string } | { ref: string; version: string; sha256: string }) & { title?: Text })[];
   automations?: Automation[];
+  /** The events its agents and programs say (alta-event-0.1): each is `chart.<chart id>.<name>` on the machine. */
+  events?: ChartEventDecl[];
   services?: Service[];
   uses?: string[];
   /** Local models the chart pulls (the targets of its `model.pull` repairs). */

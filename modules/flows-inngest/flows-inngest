@@ -8,6 +8,8 @@
 #   flows-inngest worker     run the worker that does the steps of the machine's flows (what its LaunchAgent starts)
 #   flows-inngest status     the three services, the store, the flows served; exit 0 when all answer
 #   flows-inngest dashboard  print the address of Inngest's own interface
+#   flows-inngest event ...  say and read the events of this machine (alta-event: emit | list | names | flush)
+#   flows-inngest flow ...   the flows of this machine (alta-flow: add | list | approve | start | status | answer | ...)
 # The keys are read from the settings file (0600) and given to the programs in their environment: never an argument.
 set -uo pipefail
 ROOT=${0:A:h}
@@ -61,5 +63,11 @@ EOF
     [[ -n $(fi_env ALTA_INNGEST_POSTGRES_URI) ]] && print "OK    store: Postgres, database $FI_PG_DB on $FI_PG_HOST:$FI_PG_PORT" || print "OK    store: SQLite, $FI_SQLITE"
     exit $rc ;;
   dashboard) print "http://127.0.0.1:$FI_PORT" ;;
-  *) sed -n '2,12p' $0; exit 2 ;;
+  event|flow)
+    runner=$(fi_runner); cli=${runner:h:h}/server/${1}s/cli.mjs
+    [[ -f $cli ]] || { print -u2 "flows-inngest: no $1 command at $cli"; exit 1; }
+    shift
+    export ALTA_FLOWS_HOME=$FI_STATE PATH=$HOME/.local/bin:${FI_NODE:h}:$PATH
+    exec $FI_NODE $cli "$@" ;;
+  *) sed -n '2,14p' $0; exit 2 ;;
 esac

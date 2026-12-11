@@ -98,6 +98,12 @@ Ce qui réveille un agent du chart : un horaire et un message tiré d'un fichier
 
 <FieldTable schema="alta.chart" object="automation" />
 
+### Événement {#chartevent}
+
+Ce que les agents et les programmes du chart disent être arrivé : un nom et les faits qu'il porte. Voir [Dire ce qui se passe dans ton chart avec des événements](/fr/charts/guides/emit-events).
+
+<FieldTable schema="alta.chart" object="chartEvent" />
+
 ### Service {#service}
 
 Un programme du chart qui tourne en continu, et comment le moteur le voit tourner.

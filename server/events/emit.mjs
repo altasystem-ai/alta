@@ -6,7 +6,8 @@
 //   <events home>/outbox/<id>.json an event Inngest has not taken yet: written before the send, removed after it; what
 //                                  is left (Inngest was down, the command ended first) is sent at the next emit and by
 //                                  the worker, oldest first. Older than seven days: dropped.
-// <events home> is ALTA_EVENTS_HOME, else <ALTA_FLOWS_HOME>/events when that is set, else ~/.local/state/alta/events.
+// <events home> is ALTA_EVENTS_HOME, else ~/.local/state/alta/events; with ALTA_FLOWS_HOME set to another place than
+// the machine's own flows home (a test, a second set of flows), <ALTA_FLOWS_HOME>/events.
 // ALTA_EVENTS=0 turns the whole thing off. Nothing here throws into its caller: an event that cannot be said never
 // stops the work it tells of. An event holds no words of a message and no secret (core/events/events.ts checks its
 // shape; what it is given is the caller's to keep plain).
@@ -14,15 +15,21 @@
 import { randomBytes } from "node:crypto";
 import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { core } from "../lib/core.mjs";
 import { inngestInstalled, sendEvent } from "../flows/inngest.mjs";
+import { release, STATE } from "../lib/charts.mjs";
 
 const E = await core("events/events.ts");
 export { E };
 
-export const eventsHome = () => process.env.ALTA_EVENTS_HOME
-  ?? (process.env.ALTA_FLOWS_HOME ? join(process.env.ALTA_FLOWS_HOME, "events") : join(process.env.ALTA_USER_HOME ?? homedir(), ".local/state/alta/events"));
+export function eventsHome() {
+  if (process.env.ALTA_EVENTS_HOME) return process.env.ALTA_EVENTS_HOME;
+  const state = join(process.env.ALTA_USER_HOME ?? homedir(), ".local/state/alta");
+  const flows = process.env.ALTA_FLOWS_HOME;
+  // The worker names the flows home of the machine in its environment: that is still the machine's one journal.
+  return !flows || resolve(flows) === join(state, "flows") ? join(state, "events") : join(flows, "events");
+}
 export const journalPath = () => join(eventsHome(), "events.jsonl");
 const outboxDir = () => join(eventsHome(), "outbox");
 const MAX_JOURNAL = 4 * 1024 * 1024;
@@ -35,6 +42,25 @@ const off = () => process.env.ALTA_EVENTS === "0";
 /** Are events given to Inngest from this process? Where the module is installed, or the environment names a server. */
 export const toInngest = () => !off() && (inngestInstalled() || !!process.env.INNGEST_EVENT_KEY || !!process.env.INNGEST_DEV);
 
+/**
+ * The events the charts installed on this machine declare (alta-chart-0.1 §9, `events`), by full name
+ * `chart.<chart id>.<name>`: read from each installed chart's own file. A chart that is not installed declares nothing.
+ */
+export function declaredEvents() {
+  const out = {};
+  try {
+    const dir = join(STATE(), "charts");
+    for (const id of existsSync(dir) ? readdirSync(dir) : []) {
+      const r = release(id);
+      if (!r || typeof r.folder !== "string") continue;
+      let chart;
+      try { chart = JSON.parse(readFileSync(join(r.folder, "chart.json"), "utf8")); } catch { continue; }
+      if (chart?.id === id) Object.assign(out, E.declaredBy(chart));
+    }
+  } catch {}
+  return out;
+}
+
 export const newEventId = (now = new Date()) => `evt-${now.toISOString().slice(0, 10).replace(/-/g, "")}-${randomBytes(8).toString("hex")}`;
 const fileOf = id => join(outboxDir(), `${id.replace(/[^A-Za-z0-9._-]/g, "_")}.json`);
 
@@ -44,7 +70,8 @@ const fileOf = id => join(outboxDir(), `${id.replace(/[^A-Za-z0-9._-]/g, "_")}.j
  */
 export function emit(name, data = {}, { source = "alta", id, at } = {}) {
   const event = { schema: E.EVENT_SCHEMA, id: id ?? newEventId(), name, at: at ?? new Date().toISOString(), source, data };
-  const problems = E.checkEvent(event);
+  // A chart's event is one an installed chart declares, with the facts it lists; nothing else adds a name.
+  const problems = E.checkEvent(event, E.isChartEvent(name) ? declaredEvents() : undefined);
   if (problems.length) return { ok: false, problems };
   if (off()) return { ok: true, event, kept: false };
   try {

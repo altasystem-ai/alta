@@ -139,6 +139,33 @@
       "spends": "model"
     }
   ],
+  "events": [
+    {
+      "name": "draft.ready",
+      "title": {
+        "en": "A draft is ready to review",
+        "fr": "Un brouillon est prêt à relire"
+      },
+      "needs": [
+        "draft"
+      ],
+      "may": [
+        "file",
+        "words"
+      ]
+    },
+    {
+      "name": "review.done",
+      "title": {
+        "en": "The evening review is done",
+        "fr": "La relecture du soir est faite"
+      },
+      "may": [
+        "drafts",
+        "file"
+      ]
+    }
+  ],
   "parts": [
     {
       "id": "writer",

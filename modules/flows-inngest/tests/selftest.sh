@@ -123,6 +123,8 @@ t "no Postgres on the machine: Inngest's own SQLite file, no database made" eval
 t "server on SQLite: its own folder" eval ': > $T/inngest.log; env $ENVS HOME=$H2 zsh $ROOT/flows-inngest server && grep -q -- "--sqlite-dir $H2/.local/state/alta/flows/inngest" $T/inngest.log'
 print 'mine' > $T/mine; mkdir -p $T/home3/.local/bin; cp $T/mine $T/home3/.local/bin/flows-inngest
 t "a file in the way of the command is archived, not deleted" eval 'env $ENVS HOME=$T/home3 zsh $ROOT/scripts/install.sh >/dev/null && [[ -L $T/home3/.local/bin/flows-inngest ]] && grep -qx mine $T/home3/.local/share/archive/*/flows-inngest/flows-inngest.*'
+REPO=${ROOT:h:h}; NODE=$(command -v node)
+t "event and flow: the events and flows commands of the engine, on the PATH" eval 'out=$(env $ENVS ALTA_NODE=$NODE ALTA_FLOW_RUNNER=$REPO/runners/inngest ALTA_EVENTS_HOME=$T/events ALTA_USER_HOME=$H zsh $ROOT/flows-inngest event emit custom.selftest.one n=1 --source selftest 2>&1) && [[ $out == *"custom.selftest.one"*"n=1"* ]] && grep -q custom.selftest.one $T/events/events.jsonl && out=$(env $ENVS ALTA_NODE=$NODE ALTA_FLOW_RUNNER=$REPO/runners/inngest ALTA_USER_HOME=$H zsh $ROOT/flows-inngest flow list 2>&1) && [[ $out == *"no flow on this machine yet"* ]]'
 t "without the settings, the command says the module is not installed" eval 'out=$(env $ENVS HOME=$T/nohome zsh $ROOT/flows-inngest status 2>&1); [[ $? -eq 1 && $out == *"not installed"* ]]'
 t "nothing was written inside the checkout" eval '[[ $(git -C $ROOT status --porcelain --untracked-files=all -- . 2>/dev/null) == $GIT0 ]]'
 print "flows-inngest selftest: $pass passed, $failn failed"

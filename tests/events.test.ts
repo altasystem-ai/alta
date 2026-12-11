@@ -310,3 +310,64 @@ describe("a flow that starts on an event (on)", () => {
     expect([local.capabilities["start.event"], inngest.capabilities["start.event"]]).toEqual([false, true]);
   });
 });
+
+describe("events a chart declares (alta-chart-0.1 §9, events)", () => {
+  const chart = (more: Record<string, unknown> = {}) => ({
+    schema: "alta.chart/0.1", id: "shop-team", version: "0.1.0", kind: "agent", capabilities: [], parts: [], proofs: { ready: [] },
+    agents: [{ id: "a", name: { en: "A", fr: "A" }, files: [], model: { id: "ollama/x" }, permissions: { tools: { allow: [], deny: [] } } }],
+    events: [{ name: "order.paid", title: { en: "An order was paid", fr: "Une commande a été payée" }, needs: ["order"], may: ["total", "file"] }],
+    ...more,
+  });
+
+  it("the chart lists names and facts: checked by the chart's rules, never code", async () => {
+    const { chartProblems } = await import("../core/charts/chart");
+    const rules = (c: unknown) => chartProblems(c as any, {}).filter(p => p.field.startsWith("events")).map(p => `${p.field}: ${p.rule}`);
+    expect(rules(chart())).toEqual([]);
+    expect(rules(chart({ events: [] }))).toEqual(["events: chart.events"]);
+    expect(rules(chart({ events: [{ name: "Order Paid", title: { en: "x", fr: "x" } }] }))).toEqual(["events[0].name: chart.events"]);
+    expect(rules(chart({ events: [{ name: "a.b.c.d", title: { en: "x", fr: "x" } }] }))).toEqual(["events[0].name: chart.events"]);
+    expect(rules(chart({ events: [{ name: "order.paid", title: { en: "x" }, needs: ["Order"], run: "x.sh" }] }))).toEqual(["events[0].run: chart.unknown-key", "events[0].title: chart.texts", "events[0].needs: chart.events"]);
+    expect(rules(chart({ events: [{ name: "x", title: { en: "x", fr: "x" }, needs: ["id"], may: ["id"] }, { name: "x", title: { en: "x", fr: "x" } }] }))).toEqual(["events[0].may: chart.events", "events[1].name: chart.events"]);
+    const { declaredBy, checkEventData: check, isEventName: isName, chartOfEvent } = await import("../core/events/events");
+    const declared = declaredBy(chart());
+    expect(Object.keys(declared)).toEqual(["chart.shop-team.order.paid"]);
+    expect(isName("chart.shop-team.order.paid")).toBe(true);
+    expect(chartOfEvent("chart.shop-team.order.paid")).toBe("shop-team");
+    expect(check("chart.shop-team.order.paid", { order: "o-12", total: 30 }, declared)).toEqual([]);
+    expect(check("chart.shop-team.order.paid", { total: 30 }, declared)).toEqual(["data.order: chart.shop-team.order.paid says it"]);
+    expect(check("chart.shop-team.order.paid", { order: "o-12", card: "4242" }, declared)[0]).toMatch(/data\.card: not a fact of chart\.shop-team\.order\.paid/);
+    expect(check("chart.shop-team.order.lost", { order: "o-12" }, declared)[0]).toMatch(/no chart installed on this machine declares this event/);
+    // the example chart declares its own
+    const studio = JSON.parse(readFileSync(join(__dirname, "../examples/chart-team/studio/chart.json"), "utf8"));
+    expect(Object.keys(declaredBy(studio))).toEqual(["chart.studio.draft.ready", "chart.studio.review.done"]);
+  });
+
+  it("on the machine: only an installed chart's declared events are said; a flow starts on one", () => {
+    const home = mkdtempSync(join(tmpdir(), "alta-ev-chart-"));
+    const env: Record<string, string> = { ...(process.env as Record<string, string>), ALTA_USER_HOME: home };
+    for (const k of ["INNGEST_EVENT_KEY", "INNGEST_DEV", "ALTA_EVENTS", "ALTA_FLOWS_HOME", "ALTA_EVENTS_HOME"]) delete env[k];
+    const cli = (...a: string[]) => spawnSync(process.execPath, [CLI, ...a], { env, encoding: "utf8" });
+    const refused = cli("emit", "chart.shop-team.order.paid", "order=o-12");
+    expect(refused.status).toBe(1);
+    expect(refused.stderr).toMatch(/no chart installed on this machine declares this event/);
+    // the chart is installed: its release names its folder
+    const folder = join(home, "charts/shop-team");
+    mkdirSync(folder, { recursive: true });
+    writeFileSync(join(folder, "chart.json"), JSON.stringify(chart()));
+    mkdirSync(join(home, ".local/state/alta/charts/shop-team"), { recursive: true });
+    writeFileSync(join(home, ".local/state/alta/charts/shop-team/release.json"), JSON.stringify({ chart: "shop-team", version: "0.1.0", folder }));
+    const said = cli("emit", "chart.shop-team.order.paid", "order=o-12", "total=30", "--source", "shop-team", "--json");
+    expect(said.status).toBe(0);
+    expect(JSON.parse(said.stdout)).toMatchObject({ name: "chart.shop-team.order.paid", source: "shop-team", data: { order: "o-12", total: 30 } });
+    expect(cli("emit", "chart.shop-team.order.paid", "total=30").stderr).toMatch(/data\.order/);
+    expect(cli("emit", "chart.shop-team.order.lost", "order=o-12").status).toBe(1);
+    expect(cli("names").stdout).toMatch(/chart\.shop-team\.order\.paid An order was paid\n\s+order {2}\[total, file\]/);
+    // the machine has one journal, whatever names the flows home
+    expect(existsSync(join(home, ".local/state/alta/events/events.jsonl"))).toBe(true);
+    expect(spawnSync(process.execPath, [CLI, "list", "--json"], { env: { ...env, ALTA_FLOWS_HOME: join(home, ".local/state/alta/flows") }, encoding: "utf8" }).stdout).toMatch(/chart\.shop-team\.order\.paid/);
+
+    const { flow } = smallFlow(home, { on: [{ event: "chart.shop-team.order.paid", when: { total: 30 }, inputs: { topic: { from: "order" } } }] });
+    expect(checkFlow(flow, { files: ["briefs/draft.md"] })).toEqual([]);
+    expect(fromEvent(flow, flow.on[0], { order: "o-12", total: 30 })).toMatchObject({ inputs: { topic: "o-12" } });
+  });
+});
