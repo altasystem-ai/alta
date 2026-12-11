@@ -153,7 +153,8 @@ selects it for the runtime's own program (`profile.env`).
 
 ## 3. The verbs
 
-An adapter answers twelve verbs, and a thirteenth it may leave out, `observe` (section 3.2). Every input and every output is JSON (it survives `JSON.parse(JSON.stringify(x))`
+An adapter answers twelve verbs, and two it may leave out: `observe` (section 3.2) and `mcp.set` (an MCP server of a
+chart, alta-chart §10a; an adapter without it cannot connect one, and the step says the runtime does not answer it). Every input and every output is JSON (it survives `JSON.parse(JSON.stringify(x))`
 unchanged): today the adapter `openclaw` is called in the server's process, through exactly this contract; an adapter
 in another process will be called over JSON-RPC on standard input and output with the same messages. A verb that writes
 has three modes, as a part has (alta-chart §11): `plan` (reads the live state, returns the plan card, writes nothing),
@@ -173,6 +174,7 @@ has three modes, as a part has (alta-chart §11): `plan` (reads the live state, 
 | `check` | no | `{ type, … }` one check of the closed list the adapter answers (section 4) | `{ status: "pass" \| "fail" \| "unverifiable", detail }` |
 | `repair` | yes | `{ kind, args }` one repair kind of its `repairs` | plan, apply, check as above |
 | `send` | yes | `{ agent, text }` (the text arrives on standard input of the runtime, never in argv) | `Result` |
+| `mcp.set` | yes | `McpInput` (below); `state: "off"` takes the server away; a secret only in `ctx.secrets` | plan, apply, check as above |
 | `observe` | no | `{}` | `Observe` (section 3.2): every agent, automation and skill the runtime holds on the target |
 
 `RenderInput` is everything the runtime needs, resolved by the server from the installed chart and its release, so an
@@ -200,6 +202,35 @@ RenderInput {
                                                 §7) is not in the list
 }
 ```
+
+`McpInput` is one MCP server of an installed chart (alta-chart §10a), resolved by the server
+([`server/runtimes/mcp-input.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/runtimes/mcp-input.mjs)) from the chart and its release:
+
+```
+McpInput {
+  chart: string, server: string                 the chart, and the server's id under its `mcp`
+  owner: Owner                                  the chart's label (§3.2)
+  name: string                                  the name to register it under (`alta` for Alta's own servers)
+  stdio?: { command, args: string[], env: { <NAME>: string | { secret: "<arg>" } } }
+                                                a server the runtime starts: npm `npx -y <package>@<version>`, PyPI
+                                                `uvx <package>==<version>`, Alta's own its program; the absolute path
+                                                found on the machine, else the program's name
+  http?:  { url, transport, headers: { <Name>: string | { secret: "<arg>", prefix?: "Bearer " } } }
+  secrets: { arg, label: Text }[]               the run's secret arguments (`secret1` … `secret4`) and their words
+  state?: "off"                                 the removal (executor `mcp.remove`)
+  error?: string                                the server could not resolve it: the plan card says why, apply refuses
+}
+```
+
+A `{ secret: "<arg>" }` names the run's secret of that argument (`ctx.secrets[arg]`, a Buffer given once): the adapter
+writes it to the runtime's own secret store and gives the runtime a reference to it, never the value in its config,
+an argv or a log. A secret not given keeps the one the adapter wrote before; none at all refuses the apply. The adapter
+keeps which servers it registered for which chart: a server of the same name it did not register is replaced only once
+the card says so, and put back by the undo; `state: "off"` never takes away a server another chart or the owner
+registered. The proof is the check `mcp { server }`: the server is saved in the runtime's config and on, read from the
+config only (the server is never started by a check). OpenClaw: `openclaw mcp set <name> <json>` with `${ALTA_MCP_…}`
+references, the secrets in `~/.openclaw/.env` (0600; the Gateway restarts once to read them), `openclaw mcp unset`,
+`openclaw mcp status --json`; its record is `~/.openclaw/alta-mcp.json`.
 
 The server builds it ([`server/runtimes/render-input.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/runtimes/render-input.mjs), `renderInput({ chart, agent })`) when a step `agent.create
 { chart, agent }` runs. When it cannot (the chart is not installed, has no such agent), the verb gets `{ chart, agent,
@@ -337,9 +368,10 @@ written in the dispatcher).
 | `channel.connect`, `channel.pair-approve`, `channel.reconnect` | `bind { kind: "channel" }` |
 | `transcription.connect` | `bind { kind: "transcription", provider: "local" }`: the server adds where the program and the model are (`program`, `model`) and the owner's speech locale (`locale`), so the adapter reads no file of Alta |
 | `agent.message` | `send` |
+| `mcp.add`, `mcp.remove` | `mcp.set` with the McpInput of the chart's server (`state: "off"` for the removal) |
 | `runtime.config-set`, `runtime.read` | `bind`-free helpers of the adapter: `settings` of its manifest; read only |
 | repairs `service.restart` of the runtime, `runtime.recover`, `channel.reconnect` | `repair` |
-| checks `runtime`, `agent`, `skill`, `channel`, `model`, `config`, `permission`, `identity`, `transcription` | `check` |
+| checks `runtime`, `agent`, `skill`, `channel`, `model`, `config`, `permission`, `identity`, `transcription`, `mcp` | `check` |
 | checks `file-exists`, `file-contains` on an agent's files (`agent:<id>/<path>`) | `locate`, then the server reads the file |
 
 The checks `runtime { id, state?: "installed" \| "alive" }` (new) and the others answer through the adapter; they keep
@@ -399,7 +431,7 @@ consent step.
 | two mind needs or more, a mind need with `model`, a pinned `agents[].model` | `mind.choice` |
 | a mind need bound to a local provider (with `bindings`), or pinned to one (a need's `model`, an agent's `model.id`) | `mind.local` |
 | a part `transcription.connect` | `transcription` |
-| an MCP server (a `package` of kind MCP, once the field exists) | `mcp` |
+| an MCP server of the chart's `mcp` (alta-chart §10a) | `mcp` |
 
 ### 5.3 Degradation, computed
 

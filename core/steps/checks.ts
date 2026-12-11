@@ -65,6 +65,8 @@ export const CHECK_TYPE_IDS = [
   "agent", "chart", "need", "runtime",
   // A flow is among the flows of the machine, approved as it is now (alta-flow-0.1 §7).
   "flow",
+  // An MCP server is registered in the runtime, on (alta-chart-0.1 §10a; alta-runtime §4).
+  "mcp",
   // Voice notes are transcribed on this machine by the bound runtime (alta-runtime §4).
   "transcription",
   // The owner's alert channel is set, to a provider (alta-chart §13, "Telling").
@@ -118,6 +120,7 @@ export function checkFix(c: Check, r: Pick<CheckResult, "status" | "detail" | "r
     case "module": return fx(`The ${name} module is not running. Run its install step above again,`, `Le module ${name} ne tourne pas. Relancer son étape d'installation au-dessus,`);
     case "part": return fx("This part of the install is not applied yet. Run its step above again,", "Cette partie de l'installation n'est pas encore appliquée. Relancer son étape au-dessus,");
     case "skill": return fx(`The assistant does not have the ${name} skill yet. Run the install step above again,`, `L'assistant n'a pas encore la compétence ${name}. Relancer l'étape d'installation au-dessus,`);
+    case "mcp": return fx(`The MCP server ${String(c.server ?? "")} is not connected to the runtime. Run the step that connects it again,`, `Le serveur MCP ${String(c.server ?? "")} n'est pas branché au runtime. Relancer l'étape qui le branche,`);
     case "flow": return fx(`The flow ${name} is not on this machine, or its files changed since they were approved. Run the step that adds it again,`, `Le flow ${name} n'est pas sur cette machine, ou ses fichiers ont changé depuis leur approbation. Relancer l'étape qui l'ajoute,`);
     case "agent": return fx(`The ${name} agent is not in the assistant yet. Run the step that creates it again,`, `L'agent ${name} n'est pas encore dans l'assistant. Relancer l'étape qui le crée,`);
     case "account": {
@@ -272,6 +275,7 @@ export function checkProblems(at: string, c: Check): string[] {
       && Object.entries(ins as Record<string, unknown>).every(([k, v]) => (PART_INPUTS as readonly string[]).includes(k) && typeof v === "string" && /^(need:)?[a-z][a-z0-9-]{0,31}$/.test(v));
     if (!ok) p.push(`${at}: part check takes inputs { ${PART_INPUTS.join(" | ")}: a word or "need:<id>" }, at least one`);
   }
+  if (c.type === "mcp" && !/^[a-z0-9][a-z0-9_-]{0,31}$/.test(String(c.server ?? ""))) p.push(`${at}: mcp check needs a server name`);
   if (c.type === "flow" && !/^[a-z][a-z0-9-]{1,40}$/.test(String(c.id ?? ""))) p.push(`${at}: flow check needs a flow id`);
   if (c.type === "agent" && !/^[a-z][a-z0-9-]{0,31}$/.test(String(c.id ?? ""))) p.push(`${at}: agent check needs an agent id`);
   if (c.type === "chart" && (!/^[a-z][a-z0-9-]{1,40}$/.test(String(c.id ?? "")) || (c.version !== undefined && !isRange(String(c.version))))) p.push(`${at}: chart check needs a chart id, and a version range when given`);

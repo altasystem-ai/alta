@@ -76,6 +76,7 @@ const CHARTS: Item[] = [
       { text: t("Say how your chart repairs itself", "Dire comment ton chart se répare"), link: "/charts/guides/repairs" },
       { text: t("Say what happens with events", "Dire ce qui se passe avec des événements"), link: "/charts/guides/emit-events" },
       { text: t("Ship a flow with your chart", "Livrer un flow avec ton chart"), link: "/charts/guides/ship-flows" },
+      { text: t("Give your agents an MCP server", "Donner un serveur MCP à tes agents"), link: "/charts/guides/mcp-servers" },
       { text: t("Share an agent", "Partager un agent"), link: "/charts/guides/share" },
       { text: t("Coming from Helm", "Si tu viens de Helm"), link: "/charts/guides/from-helm" },
     ],

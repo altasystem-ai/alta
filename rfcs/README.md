@@ -50,3 +50,4 @@ RFC's header table.
 | [0011](0011-inngest-engine.md) | Inngest is the engine of flows; other workflow tools are services | draft |
 | [0013](0013-events.md) | Events of the machine, and a flow that starts on one | draft |
 | [0014](0014-flow-starts.md) | How a flow's starts are paced, and a start at a time | draft |
+| [0015](0015-chart-mcp-servers.md) | A chart declares its MCP servers, and installs them like any part | draft |

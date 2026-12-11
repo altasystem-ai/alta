@@ -192,6 +192,8 @@ interface PlanConsent {
   online: { en: string[]; fr: string[] };
   /** What repairs itself and is reported, and what is always asked (RFC 0004 §5c). */
   repairs: { en: string[]; fr: string[] };
+  /** The MCP servers it connects to the agents (§10a): what runs, from where, and the secrets each asks. */
+  mcp: { en: string[]; fr: string[] };
 }
 ```
 

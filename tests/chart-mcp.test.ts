@@ -1,0 +1,175 @@
+// A chart's MCP servers (alta-chart-0.1 §10a, `mcp`): the validator, the generated part and its step (secrets typed at
+// the step), the consent, the risk, the widening, the network floor, and the executors mcp.add and mcp.remove through
+// the OpenClaw adapter with the fake openclaw of tests/fakes. Everything in a temporary home.
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import { calls, ROOT, sandboxEnv } from "./helpers/server";
+
+const HOME = mkdtempSync(join(tmpdir(), "alta-chart-mcp-"));
+Object.assign(process.env, sandboxEnv(HOME));
+const { checkChart, chartWarnings, widenings } = await import("../core/charts/chart");
+const { installPlan } = await import("../core/charts/plan");
+const { riskOf } = await import("../core/charts/risk");
+const { mcpSpec } = await import("../core/charts/mcp");
+const { requiredCapabilities: requiredCaps } = await import("../core/runtimes/capabilities") as any;
+const { readChartFolder } = await import("../packages/sdk/src/node");
+
+const SCOUT = join(ROOT, "examples/chart-agent/issue-scout");
+const scout = () => JSON.parse(readFileSync(join(SCOUT, "chart.json"), "utf8"));
+const lint = (c: any) => checkChart(c, { files: readChartFolder(SCOUT) });
+const rules = (c: any) => lint(c).map(p => /\(([a-z.-]+)\)$/.exec(p)?.[1]);
+const withServer = (change: (s: any) => any) => { const c = scout(); c.mcp.github = change(c.mcp.github); return c; };
+
+describe("the validator", () => {
+  it("the example passes; Alta's own flows engine registers the events server", () => {
+    expect(lint(scout())).toEqual([]);
+    expect(chartWarnings(scout(), { files: readChartFolder(SCOUT) })).toEqual([]);
+    const flows = JSON.parse(readFileSync(join(ROOT, "modules/flows-inngest/chart.json"), "utf8"));
+    expect(flows.mcp.events.from).toEqual({ alta: "events" });
+  });
+  it("each way a server is wrong is said", () => {
+    expect(rules(withServer(s => ({ ...s, from: { npm: s.from.npm, version: "^2025.4.8" } })))).toContain("chart.mcp");
+    expect(rules(withServer(s => ({ ...s, from: { npm: "Not A Package!", version: "1.0.0" } })))).toContain("chart.mcp");
+    expect(rules(withServer(s => ({ ...s, from: { url: "http://mcp.example.com/mcp" }, env: undefined, headers: { Authorization: "Bearer secret:token" } })))).toContain("chart.mcp");
+    expect(rules(withServer(s => ({ ...s, from: { url: "https://user:pw@mcp.example.com/mcp" }, env: undefined, headers: { Authorization: "Bearer secret:token" } })))).toContain("chart.mcp");
+    // A secret written in the chart, a secret in the arguments, an undeclared or unused secret.
+    expect(rules(withServer(s => ({ ...s, env: { ...s.env, OTHER: "ghp_abcdefghijklmnopqrstuvwxyz0123456789" } })))).toContain("chart.mcp-secret");
+    expect(rules(withServer(s => ({ ...s, args: ["secret:token"] })))).toContain("chart.mcp-secret");
+    expect(rules(withServer(s => ({ ...s, env: { GITHUB_PERSONAL_ACCESS_TOKEN: "secret:nope" } })))).toContain("chart.mcp-secret");
+    expect(rules(withServer(s => ({ ...s, env: {} })))).toContain("chart.mcp-secret");
+    expect(rules(withServer(s => ({ ...s, env: { ...s.env, PATH: "/tmp" } })))).toContain("chart.mcp");
+    // Alta's own servers are Alta's charts' only.
+    expect(rules(withServer(() => ({ from: { alta: "events" } })))).toContain("chart.mcp-alta");
+    const c = scout(); c.mcp = { alta: c.mcp.github };
+    expect(rules(c)).toContain("chart.mcp-alta");
+    // A tool the server does not list; a server no chart here declares is a warning only.
+    const t = scout(); t.agents[0].permissions.tools.allow.push("mcp.github.create_issue");
+    expect(rules(t)).toContain("chart.mcp-tool");
+    const w = scout(); w.agents[0].permissions.tools.allow.push("mcp.linear.list_issues");
+    expect(lint(w)).toEqual([]);
+    expect(chartWarnings(w, { files: readChartFolder(SCOUT) }).join("\n")).toMatch(/mcp\.linear\.list_issues: no server linear .*registers it by hand.*\(chart\.mcp-tool\)/);
+    // The generated part runs mcp.add: the capability install is required; a content chart has no server.
+    expect(rules({ ...scout(), capabilities: [] })).toContain("chart.capabilities");
+    // Every network use is declared: the npm download at install.
+    const n = scout(); n.external.services = n.external.services.filter((s: any) => s.id !== "npm");
+    expect(rules(n)).toContain("external.undeclared");
+  });
+});
+
+describe("the install plan, the consent, the risk", () => {
+  it("one generated part per server, first, its secrets typed at its step; the removal takes it away", () => {
+    const plan = installPlan(scout());
+    const ids = plan.install.steps.map(s => s.id);
+    expect(ids.indexOf("part-mcp-github")).toBeLessThan(ids.indexOf("part-agent"));
+    const step: any = plan.install.steps.find(s => s.id === "part-mcp-github");
+    expect(step.run).toEqual({ do: "mcp.add", args: { server: "github", chart: "issue-scout", secret1: { input: "secret1" } } });
+    expect(step.inputs).toEqual([expect.objectContaining({ id: "secret1", kind: "secret", label: scout().mcp.github.secrets.token.label })]);
+    expect(step.check).toEqual({ type: "mcp", server: "github" });
+    expect(step.title).toEqual({ en: "Connect the MCP server github", fr: "Brancher le serveur MCP github" });
+    expect(plan.remove.steps.map((s: any) => [s.id, s.run])).toContainEqual(["undo-mcp-github", { do: "mcp.remove", args: { server: "github", chart: "issue-scout" } }]);
+    const consent = plan.install.steps[0] as any;
+    expect(consent.hint.en).toMatch(/1 MCP server\./);
+    expect(consent.hint.en).toMatch(/- MCP server github: runs on this machine, from npm @modelcontextprotocol\/server-github 2025\.4\.8\. Asks for: A GitHub token that can read issues/);
+    expect(consent.hint.fr).toMatch(/- Serveur MCP github : tourne sur cette machine/);
+  });
+  it("the risk names the code that runs and the online servers; a new server or source widens", () => {
+    expect(riskOf(scout()).reasons.map(r => r.rule)).toContain("risk.mcp-code");
+    const old = scout(), next = scout();
+    expect(widenings(old, next)).toEqual([]);
+    next.mcp.github.from.version = "2025.5.0";
+    next.mcp.other = { from: { url: "https://mcp.example.com/mcp" } };
+    expect(widenings(old, next)).toEqual(expect.arrayContaining(["mcp github:npm @modelcontextprotocol/server-github 2025.5.0", "mcp other"]));
+  });
+  it("the runtime must connect MCP servers: the capability mcp is required", () => {
+    if (typeof requiredCaps !== "function") return;
+    expect(requiredCaps(scout(), {}).map((x: any) => x.cap)).toContain("mcp");
+  });
+  it("the spec a runtime registers: values resolved, each secret named by its argument", () => {
+    const c = { mcp: { docs: { from: { url: "https://mcp.example.com/mcp" }, headers: { Authorization: "Bearer secret:key", "X-Team": "$team" }, secrets: { key: { label: { en: "K", fr: "K" } } } } } };
+    expect(mcpSpec(c, "docs", { team: "core" })).toMatchObject({ name: "docs", way: "url", headers: { Authorization: { secret: "secret1", prefix: "Bearer " }, "X-Team": "core" } });
+    expect(mcpSpec({ mcp: { events: { from: { alta: "events" } } } }, "events")).toMatchObject({ name: "alta", way: "alta" });
+  });
+});
+
+describe("mcp.add and mcp.remove through OpenClaw (fake)", () => {
+  const folder = join(HOME, "charts/issue-scout");
+  const install = () => {
+    cpSync(SCOUT, folder, { recursive: true });
+    mkdirSync(join(HOME, ".local/state/alta/charts/issue-scout"), { recursive: true });
+    writeFileSync(join(HOME, ".local/state/alta/charts/issue-scout/release.json"), JSON.stringify({ chart: "issue-scout", version: "0.1.0", folder, revision: 1 }));
+  };
+  const servers = () => { const f = join(HOME, ".fake-openclaw-config.json"); return existsSync(f) ? JSON.parse(readFileSync(f, "utf8"))["mcp.servers"] ?? {} : {}; };
+  const envFile = join(HOME, ".openclaw/.env");
+  const TOKEN = "github_pat_0123456789abcdefABCDEF_0123456789";
+
+  it("plan reads only; run saves the server with a reference, the token in the runtime's .env (0600); the check follows; removal takes both away", async () => {
+    const { createEngine } = await import("../server/runs/engine.mjs" as any);
+    const { runCheck } = await import("../server/checks/index.mjs" as any);
+    const check = async () => (await runCheck({ type: "mcp", server: "github" }, { home: HOME, openclaw: process.env.ALTA_OPENCLAW })).status;
+    const e = createEngine({ caps: { install: true }, host: { os: "macos", arch: "arm64", mode: "local", has: [] } });
+    // not installed: the card says so
+    const blocked = await e.plan("mcp.add", { chart: "issue-scout", server: "github" });
+    expect(blocked.card.blocked?.en ?? "").toMatch(/not installed/);
+    install();
+    expect(await check()).toBe("fail");
+    const n0 = calls(HOME).length;
+    const p = await e.plan("mcp.add", { chart: "issue-scout", server: "github" });
+    expect(calls(HOME).slice(n0).filter(c => c.bin === "openclaw").map(c => c.argv.slice(0, 2).join(" "))).toEqual(["mcp show"]);
+    expect(p.card.body.en).toMatch(/OpenClaw starts it on this machine: .*npx -y @modelcontextprotocol\/server-github@2025\.4\.8/);
+    expect(p.card.body.en).toMatch(/goes to ~\/\.openclaw\/\.env/);
+    // without the token, nothing is saved
+    const r0 = await e.run(p.planId, { agree: true, wait: true });
+    expect(r0.result?.ok).toBe(false);
+    expect(JSON.stringify(r0)).toMatch(/A GitHub token that can read issues is needed/);
+    expect(servers().github).toBeUndefined();
+    const p1 = await e.plan("mcp.add", { chart: "issue-scout", server: "github" });
+    const n1 = calls(HOME).length;
+    const r = await e.run(p1.planId, { agree: true, wait: true, secrets: { secret1: TOKEN } });
+    expect(r).toMatchObject({ state: "ok" });
+    const ran = calls(HOME).slice(n1).filter(c => c.bin === "openclaw");
+    expect(ran.map(c => c.argv.slice(0, 2).join(" "))).toEqual(["mcp show", "mcp set", "gateway restart"]);
+    // the token is in no argv, no journal, no result; the config holds a reference
+    expect(JSON.stringify(calls(HOME))).not.toContain(TOKEN);
+    expect(JSON.stringify(r)).not.toContain(TOKEN);
+    expect(servers().github).toMatchObject({ args: ["-y", "@modelcontextprotocol/server-github@2025.4.8"], env: { GITHUB_PERSONAL_ACCESS_TOKEN: "${ALTA_MCP_GITHUB_GITHUB_PERSONAL_ACCESS_TOKEN}" } });
+    expect(readFileSync(envFile, "utf8")).toContain(`ALTA_MCP_GITHUB_GITHUB_PERSONAL_ACCESS_TOKEN=${TOKEN}\n`);
+    expect(statSync(envFile).mode & 0o777).toBe(0o600);
+    expect(await check()).toBe("pass");
+    // again, with no token: the one kept stays, no restart
+    const p2 = await e.plan("mcp.add", { chart: "issue-scout", server: "github" });
+    const n2 = calls(HOME).length;
+    expect(await e.run(p2.planId, { agree: true, wait: true })).toMatchObject({ state: "ok" });
+    expect(calls(HOME).slice(n2).filter(c => c.bin === "openclaw").map(c => c.argv.slice(0, 2).join(" "))).toEqual(["mcp show", "mcp set"]);
+    // the removal: the server and its line go, another line of .env stays
+    writeFileSync(envFile, readFileSync(envFile, "utf8") + "OTHER_KEY=kept\n");
+    const pr = await e.plan("mcp.remove", { chart: "issue-scout", server: "github" });
+    expect(pr.card.title).toMatchObject({ en: "Take the MCP server github away" });
+    expect(await e.run(pr.planId, { agree: true, wait: true })).toMatchObject({ state: "ok" });
+    expect(servers().github).toBeUndefined();
+    expect(readFileSync(envFile, "utf8")).toBe("OTHER_KEY=kept\n");
+    expect(await check()).toBe("fail");
+  });
+  it("a server registered by hand: replaced after the card says so, put back by the undo; never taken away by a removal", async () => {
+    const { createEngine } = await import("../server/runs/engine.mjs" as any);
+    install();
+    const s = servers(); s.github = { command: "/usr/local/bin/my-github-mcp", args: [] };
+    const f = join(HOME, ".fake-openclaw-config.json");
+    const all = existsSync(f) ? JSON.parse(readFileSync(f, "utf8")) : {};
+    all["mcp.servers"] = s; writeFileSync(f, JSON.stringify(all));
+    const e = createEngine({ caps: { install: true }, host: { os: "macos", arch: "arm64", mode: "local", has: [] } });
+    const pr = await e.plan("mcp.remove", { chart: "issue-scout", server: "github" });
+    expect(pr.card.body.en).toMatch(/was not registered by this chart/);
+    expect(await e.run(pr.planId, { agree: true, wait: true })).toMatchObject({ state: "ok" });
+    expect(servers().github.command).toBe("/usr/local/bin/my-github-mcp");
+    const p = await e.plan("mcp.add", { chart: "issue-scout", server: "github" });
+    expect(p.card.body.en).toMatch(/already registered by hand: it is replaced, and put back on undo/);
+    const r = await e.run(p.planId, { agree: true, wait: true, secrets: { secret1: TOKEN } });
+    expect(r).toMatchObject({ state: "ok" });
+    expect(servers().github.command).not.toBe("/usr/local/bin/my-github-mcp");
+    expect(await e.undo(r.id, { wait: true })).toMatchObject({ state: "ok" });
+    expect(servers().github.command).toBe("/usr/local/bin/my-github-mcp");
+    expect(readFileSync(envFile, "utf8")).not.toContain(TOKEN);
+  });
+});
