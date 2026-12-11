@@ -12,6 +12,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { cpSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, join, relative, resolve, sep } from "node:path";
+import { tellRun } from "../events/runs.mjs";
 
 export const flowsHome = () => process.env.ALTA_FLOWS_HOME ?? join(process.env.ALTA_USER_HOME ?? homedir(), ".local/state/alta/flows");
 export const runDir = id => join(flowsHome(), "runs", id);
@@ -58,10 +59,12 @@ export function readFlowFolder(dir) {
 const sha256 = path => createHash("sha256").update(readFileSync(path)).digest("hex");
 /**
  * What the owner approves before a flow's scripts run: the sha256 of every file of its folder (a script may import a
- * file next to it, so the whole folder is what runs). A flow with no script step needs no approval: nothing.
+ * file next to it, so the whole folder is what runs). A flow that starts by itself on an event (`on`) is approved the
+ * same way, scripts or not: nothing starts work on the machine without the owner's yes. A flow with no script step
+ * and no `on` needs no approval: nothing.
  */
 export function scriptDigests(dir, flow) {
-  if (!(flow.steps ?? []).some(s => s.by === "script")) return {};
+  if (!(flow.steps ?? []).some(s => s.by === "script") && !flow.on?.length) return {};
   return Object.fromEntries(listFiles(dir).map(f => [f, sha256(join(dir, f))]));
 }
 
@@ -101,7 +104,14 @@ export function prepareRun(id, flowFolder, flow, inputs) {
   return out;
 }
 
-export const saveRun = run => { mkdirSync(runDir(run.id), { recursive: true, mode: 0o700 }); writeJson(join(runDir(run.id), "run.json"), run); return run; };
+/** Keeps the run as it is now, and says what moved since it was last kept (the run's events, server/events/runs.mjs). */
+export const saveRun = run => {
+  const before = loadRun(run.id);
+  mkdirSync(runDir(run.id), { recursive: true, mode: 0o700 });
+  writeJson(join(runDir(run.id), "run.json"), run);
+  tellRun(before, run, () => runFlow(run.id).flow);
+  return run;
+};
 export const loadRun = id => readJson(join(runDir(id), "run.json"), null);
 export const listRuns = () => (existsSync(join(flowsHome(), "runs")) ? readdirSync(join(flowsHome(), "runs")).map(loadRun).filter(Boolean) : []);
 /** The flow a run started with (its copy). */

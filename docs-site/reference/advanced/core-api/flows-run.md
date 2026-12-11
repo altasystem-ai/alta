@@ -61,6 +61,8 @@ interface StepRun {
   /** A short word from the step (its last line), shown to people. */
   note?: string;
   error?: string;
+  /** The step said it will not do the work (`{"refused":"why"}`): `error` holds why. Never tried again. */
+  refused?: true;
   startedAt?: string;
   endedAt?: string;
 }
@@ -88,21 +90,30 @@ interface Run {
   /** The engine that moves it (`local` or `inngest`): the other engine never touches it. */
   engine?: string;
   steps: Record<string, StepRun>;
+  /** The event that started it, when no person did (the flow's `on`): its name, its id, and how many runs deep. */
+  cause?: RunCause;
   error?: string;
   startedAt: string;
   endedAt?: string;
 }
 ```
 
+### `RunCause` <Badge type="info" text="interface" />
+
+```ts
+interface RunCause { event: string; id: string; depth: number; /** How many events started it together (a trigger's `batch`), when more than one. */ events?: number }
+```
+
 ### `Outcome` <Badge type="info" text="type" />
 
 What doing a step gave. A step with a verdict says yes or no; a no carries the comment sent back. A failure that
- trying again cannot fix (a missing secret, a missing file of the flow) is `final`: no retry.
+ trying again cannot fix (a missing secret, a missing file of the flow) is `final`: no retry. A step that says it will
+ not do the work is `refused`: no retry either, and the run says so.
 
 ```ts
 type Outcome =
   | { ok: true; verdict?: "yes" | "no"; comment?: string; note?: string; by?: string }
-  | { ok: false; error: string; final?: boolean };
+  | { ok: false; error: string; final?: boolean; refused?: boolean };
 ```
 
 ### `RUN_ID` <Badge type="info" text="const" />
@@ -131,6 +142,26 @@ Problems of the inputs given to start a run (empty = it can start).
 function checkInputs(flow: Flow, inputs: Record<string, unknown>): string[]
 ```
 
+### `fromEvent` <Badge type="info" text="function" />
+
+What an event starts (alta-flow-0.1 §3.1): the inputs of the run the trigger `t` of `flow` starts for an event that
+holds `data`, or why it starts none. An event born in a run of this same flow never starts it again, and a chain of
+runs that start one another stops at MAX_EVENT_DEPTH.
+
+```ts
+function fromEvent(flow: Flow, t: FlowTrigger, data: Record<string, unknown>): { inputs: Record<string, InputValue>; depth: number; events: number } | { skip: string }
+```
+
+### `fromEvents` <Badge type="info" text="function" />
+
+The same for the events of a batch (the trigger's `batch`): one run for those that may start it. An input that
+takes several values (`files`, `choices`) gets the fact of every event, each value once, in the order they came;
+an input that takes one gets the first event's.
+
+```ts
+function fromEvents(flow: Flow, t: FlowTrigger, all: Record<string, unknown>[]): { inputs: Record<string, InputValue>; depth: number; events: number } | { skip: string }
+```
+
 ### `itemsOf` <Badge type="info" text="function" />
 
 The items a step runs for: one per chosen item when it has `each`, else one instance.
@@ -152,7 +183,7 @@ function titleProblem(title: unknown): string | null
 A new run: every instance waiting, or skipped when its `when` does not hold. `title`: a few words shown instead of the id.
 
 ```ts
-function startRun(flow: Flow, id: string, inputs: Record<string, InputValue>, now: string, opts: { title?: string } = {}): Run
+function startRun(flow: Flow, id: string, inputs: Record<string, InputValue>, now: string, opts: { title?: string; cause?: RunCause } = {}): Run
 ```
 
 ### `depsOf` <Badge type="info" text="function" />
@@ -260,7 +291,8 @@ function agentMessage(flow: Flow, run: Run, key: string, dir: string, brief: str
 
 ### `parseAnswer` <Badge type="info" text="function" />
 
-The outcome in the last line of an agent's answer or a script's output: `{"verdict":…,"comment":…,"note":…}`.
+The outcome in the last line of an agent's answer or a script's output: `{"verdict":…,"comment":…,"note":…}`, or
+ `{"refused":"why"}` when it will not do the work.
 
 ```ts
 function parseAnswer(text: string, wantsVerdict: boolean): Outcome

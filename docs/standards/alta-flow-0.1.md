@@ -7,7 +7,7 @@ only rules that move it), `server/flows/` (the doers, the store, the local engin
 `tests/flows-api.test.ts`. Examples: `examples/flow/translate-review`, `examples/flow/course-localization`. Demo:
 `content/demo/flows.demo.json`, built by `scripts/flows-demo.mjs`. Proposals: RFC 0006 (`rfcs/0006-flows.md`), RFC 0010
 (`rfcs/0010-flows-console.md`: the flows on the machine, `title`, `to`, the API), RFC 0011 (`rfcs/0011-inngest-engine.md`:
-the engines are Inngest and the local one).
+the engines are Inngest and the local one), RFC 0013 (`rfcs/0013-events.md`: events, `on`, a refusal).
 
 Status: **alpha**. This format can still change before its 1.0; a change follows the versioning rules of the project
 and is announced in the changelog.
@@ -59,6 +59,7 @@ Flow {
   title: Text, summary?: Text            Text: { en, fr?, … }
   chart?: <chart id>                     the chart whose agents do the agent steps
   inputs: { <name>: Input }
+  on?: Trigger[]                         1 to 8: the events that start a run without a person (§3.1)
   services?: Service[]
   steps: Step[]                          1 to 64
   outputs?: <name>[]                     what the run delivers
@@ -69,6 +70,12 @@ Input {
   required?: boolean                     default true; an input left out is "absent" for `when`
   accept?: string[]                      file, files: extensions, lower case, no dot
   choices?: { id, label: Text }[]        choice, choices
+}
+Trigger {
+  event: <event name>                    a name of the catalog of alta-event-0.1, or custom.<name>
+  when?: { <fact>: string | number | boolean }   only an event that holds these facts, each one equal
+  inputs?: { <name>: string | string[] | { from: <fact> } }   what the run starts with, per input
+  batch?: { max: 2…100, wait: Duration (1s to 60s) }   one run for several events
 }
 Service {                                an online service a step calls (an external API)
   id, title: Text
@@ -82,6 +89,36 @@ Service {                                an online service a step calls (an exte
 
 Names (`<name>`: inputs, what steps write) and step ids match `^[a-z][a-z0-9-]{0,31}$`; a step id is never an input's
 name.
+
+### 3.1 Starting on an event (`on`)
+
+A flow starts when a person starts it. With `on`, it also starts by itself when an event of the machine
+([alta-event-0.1](alta-event-0.1.md)) happens: a recording was transcribed, an agent refused its work, another run
+ended.
+
+```json
+"on": [
+  { "event": "audio.transcribed", "when": { "lang": "fr" },
+    "inputs": { "memo": { "from": "file" }, "kind": "voice" } }
+]
+```
+
+- `event` is a name of the catalog or a `custom.<name>`; `when` and `from` name facts that event carries (any short
+  key for a `custom.` event).
+- `inputs` gives the run its inputs: a value written in the flow, or `{ "from": "<fact>" }` to take a fact of the
+  event. A `file` input takes a path from the event only (never a path written in the flow); the file is copied into
+  the run as at any start. Every required input is given; an event that does not give one starts nothing.
+- **`batch`: one run for several events.** The run starts once `max` events came, or `wait` after the first one,
+  whichever comes first, with the events that may start it. An input of kind `files` or `choices` given `from` gets
+  the fact of every event, each value once, in the order they came (five recordings: five files); an input that takes
+  one value gets the first event's. The run's `cause` names the first event and says how many there were (`events`).
+- **The owner approves it.** A flow with `on` is approved as a flow with scripts is (§7), scripts or not, and any
+  change asks again: nothing starts work on the machine without the owner's yes.
+- **Loops end.** The run keeps `cause: { event, id, depth }` (§6). An event of a run of this flow never starts it
+  again, and after five runs that started one another, nothing more starts (`fromEvent` of `core/flows/run.ts`).
+- **An engine listens, or nothing does.** Only an engine with the capability `start.event` (§8) starts runs on events:
+  Inngest does, with one function per trigger (§8.2); the local engine does not. A flow with `on` is still started
+  by a person on any engine.
 
 ## 4. Steps
 
@@ -148,6 +185,7 @@ Read:  - <name>: <absolute path>
 Write your results as files in these folders (create them): - <name>: <absolute path>
 This step is done again. What was said about the earlier rounds: - round <n>, <instance>: <comment>
 End your answer with one line of JSON: {"verdict":"yes"} … | {"note":"…"}
+When this work cannot or must not be done, do none of it and end with this line instead: {"refused":"why"}.
 ```
 
 The last line of the answer is its outcome (§5.3). The agent is allowed the step's `tools`; a runtime that cannot give
@@ -176,6 +214,11 @@ A step with a verdict must give one, else it failed; any other step may give a s
 An agent's or a script's step that names `writes` must leave a file in each of them, else it failed (`the step wrote
 nothing under <name>`): a step is never done with nothing in it.
 
+**A refusal.** A step that will not do its work (it is not allowed to, the request is not its own to carry out) ends
+with `{"refused": "why"}` instead. The step fails at once with that reason and `refused: true`, and is never tried
+again, whatever its `retry`: asking again does not change a no. The run fails with the reason, and the event
+`agent.refused` says it (alta-event-0.1 §2).
+
 ### 5.4 A human step
 
 The run waits (`asking`). `review`: the person says yes, or no with a comment (required). `files`: the person gives
@@ -192,17 +235,19 @@ Run {
   state: "running" | "asking" | "done" | "failed" | "cancelled"
   engine?: string                        the engine that moves it; another never touches it
   steps: { <step>[@<item>]: StepRun }
+  cause?: { event, id, depth, events? }  the event that started it, when no person did (§3.1); events: how many, in a batch
   error?, startedAt, endedAt?
 }
 StepRun {
   step, item?, state: "waiting" | "running" | "asking" | "done" | "skipped" | "failed"
   round, tries, attempt                  attempt: how many times it began; an engine names each attempt by it
   comments: { round, from, text, at }[], verdict?, note?, error?, startedAt?, endedAt?
+  refused?: true                         the step said it will not do the work (§5.3); `error` holds why
 }
 ```
 
 The rules are the functions of `core/flows/run.ts`, pure: `startRun` (instances, skips, the title: `titleProblem`), `ready` (what may start),
-`begin`, `settle` (an outcome: done, retried, failed, or sent back; ignored once the run ended, so a step stopped by a
+`fromEvent` (what an event starts, §3.1), `begin`, `settle` (an outcome: done, retried, failed, refused, or sent back; ignored once the run ended, so a step stopped by a
 cancel leaves the run cancelled), `retryAfter`, `cancel`, `stop` (the engine itself cannot go on: the run ends
 `failed` with what the engine says), `ioOf` and `scriptInput`
 (where an instance reads and writes), `agentMessage` and `parseAnswer` (§5). An engine keeps the run, calls them, and
@@ -241,7 +286,11 @@ takes the id of a flow of the machine too. A run still copies the flow it starts
 
 **Scripts are code: the owner approves them.** A flow with a script step runs only once the owner approved its folder
 as it is (`alta-flow approve <folder>`: the sha256 of every file, since a script may import its neighbours). Any change
-asks again (`flow.approve`). A flow from someone else is read before it is approved, as a program would be.
+asks again (`flow.approve`). A flow from someone else is read before it is approved, as a program would be. A flow
+that starts on an event (`on`, §3.1) is approved the same way, even with no script.
+
+**A run says what happens.** Each time a run is saved, what moved since is said as events (alta-event-0.1 §3): the
+run started, a step started, an agent answered, failed or refused, a person is asked, the run ended.
 
 ## 8. Engines
 
@@ -261,15 +310,17 @@ adapter is loaded from a file. Every engine:
 FlowEngine {
   schema: "alta.flow-engine/0.1", id, title: { en, fr }, adapter: semver
   needs?: { program, version }           what it needs outside Alta
-  capabilities: { durable, wait.people, sleep, parallel, cancel, dashboard, edit.visual }   each true or false
+  capabilities: { durable, wait.people, sleep, parallel, cancel, dashboard, edit.visual, start.event }   each true or false
   hosts: ("local" | "server")[]
 }
 ```
 
-| Engine | Manifest | durable | wait.people | sleep | parallel | cancel | dashboard | edit.visual |
-|---|---|---|---|---|---|---|---|---|
-| `local` | `server/flows/engine.json` | no (state on disk, `resume`) | yes | no | yes | yes | no | no |
-| `inngest` | `runners/inngest/engine.json` | yes | yes | yes | yes | yes | yes | no |
+| Engine | Manifest | durable | wait.people | sleep | parallel | cancel | dashboard | edit.visual | start.event |
+|---|---|---|---|---|---|---|---|---|---|
+| `local` | `server/flows/engine.json` | no (state on disk, `resume`) | yes | no | yes | yes | no | no | no |
+| `inngest` | `runners/inngest/engine.json` | yes | yes | yes | yes | yes | yes | no | yes |
+
+`start.event`: the engine starts a run by itself when an event the flow names in `on` happens (§3.1).
 
 **Other workflow tools.** n8n, Make, Zapier or a client's own orchestrator are not engines: a flow calls one as a
 **service** (§3) from a script step, and such a tool starts a run or answers a step through the API (§12).
@@ -307,6 +358,13 @@ A service's limit is held in that process, over the runs it moves: a ready step 
   restarts: a step that was running runs again. When the flow's function fails for good, the run ends `failed` with
   what Inngest said (`stop`, §6): a run is never left `running` with nothing behind it. A run that ends `failed` is
   also a function that failed in Inngest's own interface (its error is the run's), never one shown as completed.
+
+- a flow that names events in `on` (§3.1) has one more function per trigger, `alta-flow-<id>-on-<n>`, triggered by
+  the event `alta/<event name>` with the trigger's `when` as Inngest's own filter and its `batch` as Inngest's
+  `batchEvents` (`maxSize`, `timeout`): it prepares a run as a start by a
+  person does, then sends `alta/flow.start`. It starts nothing for a flow that is not approved as it is now.
+
+The worker also gives Inngest the events of the machine it has not taken yet (alta-event-0.1 §4), each time it looks.
 
 A verdict is also written as a score on the Inngest run when the SDK has scores (a beta: `<step>.yes`, and
 `<step>.rounds` on a yes), so Inngest's own interface can compare the versions of a flow or of a brief. Nothing of a
@@ -349,7 +407,8 @@ a script that calls a sandbox as a service (§3).
 ## 10. What a flow is not
 
 - Not an install: what a flow's agents and programs need is installed by a chart (its parts, needs, sign-ins).
-- Not a schedule: an automation of a chart, or the owner, starts a run.
+- Not a schedule: a person, a program of the owner, an automation of a chart or an event the flow names (`on`, §3.1)
+  starts a run; a flow holds no clock.
 - Not code: a flow is data; its scripts are files the owner approved, run with a constant argv.
 
 ## 11. Validator

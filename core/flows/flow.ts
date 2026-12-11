@@ -8,6 +8,7 @@
 import { RUNTIME_CAPABILITIES } from "../runtimes/runtime";
 import { isAltaTool } from "../runtimes/tools";
 import { isVersion } from "../charts/semver";
+import { EVENT_KEY, eventKeys, isEventName, MAX_EVENT_TEXT, type EventValue } from "../events/events";
 
 export const FLOW_SCHEMA = "alta.flow/0.1";
 
@@ -97,6 +98,18 @@ export interface FlowService {
   limit?: { atOnce: number };
 }
 
+/** An event that starts a run of the flow by itself (alta-event-0.1), on an engine that can (`start.event`). */
+export interface FlowTrigger {
+  /** The event's name: one of the catalog, or `custom.<name>`. */
+  event: string;
+  /** Only an event that holds these facts, each one equal. */
+  when?: Record<string, EventValue>;
+  /** What the run starts with, per input: a value written here, or `{ from }` a fact of the event. */
+  inputs?: Record<string, string | string[] | { from: string }>;
+  /** One run for several events: the run starts once `max` events came, or `wait` after the first one. */
+  batch?: { max: number; wait: string };
+}
+
 export interface Flow {
   schema: typeof FLOW_SCHEMA;
   id: string;
@@ -106,6 +119,8 @@ export interface Flow {
   /** The chart whose agents do the agent steps. */
   chart?: string;
   inputs: Record<string, FlowInput>;
+  /** The events that start a run without a person. Absent: only a person, or a program of the owner, starts one. */
+  on?: FlowTrigger[];
   services?: FlowService[];
   steps: FlowStep[];
   /** What the run delivers: names written by steps. */
@@ -128,7 +143,13 @@ const SERVICE_KEYS = new Set(["$comment", "id", "title", "hosts", "data", "secre
 /** The most steps a service may let run together (`limit.atOnce`). */
 export const MAX_AT_ONCE = 64;
 
-const FLOW_KEYS = new Set(["$comment", "schema", "id", "version", "title", "summary", "chart", "inputs", "services", "steps", "outputs"]);
+const FLOW_KEYS = new Set(["$comment", "schema", "id", "version", "title", "summary", "chart", "inputs", "on", "services", "steps", "outputs"]);
+const TRIGGER_KEYS = new Set(["$comment", "event", "when", "inputs", "batch"]);
+/** A batch holds 2 to MAX_BATCH events, and waits MAX_BATCH_WAIT_MS at most for them. */
+export const MAX_BATCH = 100;
+export const MAX_BATCH_WAIT_MS = 60_000;
+/** The most events a flow may start on. */
+export const MAX_TRIGGERS = 8;
 const INPUT_KEYS = new Set(["$comment", "kind", "label", "hint", "required", "accept", "choices"]);
 const STEP_KEYS = new Set(["$comment", "id", "title", "by", "agent", "run", "service", "retry", "ask", "to", "brief", "after", "each", "when", "reads", "writes", "verdict", "needs", "tools", "spends", "timeout"]);
 
@@ -234,6 +255,42 @@ export function checkFlow(f: unknown, env: FlowEnv = {}): string[] {
         }
       }
     } else if (i.choices !== undefined) p.push(`${at}: choices only on a choice or choices input (flow.input-choices)`);
+  }
+
+  // Triggers.
+  if (flow.on !== undefined && (!Array.isArray(flow.on) || !flow.on.length || flow.on.length > MAX_TRIGGERS)) p.push(`on is a list of 1 to ${MAX_TRIGGERS} events that start a run (flow.on)`);
+  for (const [n, t] of (Array.isArray(flow.on) ? flow.on : []).entries()) {
+    const at = `on.${n + 1}`;
+    if (!t || typeof t !== "object" || Array.isArray(t)) { p.push(`${at}: must be { event, when?, inputs? } (flow.on)`); continue; }
+    for (const k of Object.keys(t)) if (!TRIGGER_KEYS.has(k)) p.push(`${at}.${k}: unknown key (flow.unknown-key)`);
+    if (!isEventName(t.event)) { p.push(`${at}: event must be a name of the catalog of alta-event-0.1, or custom.<name> (flow.on)`); continue; }
+    const facts = eventKeys(t.event);
+    const fact = (k: unknown) => typeof k === "string" && EVENT_KEY.test(k) && (!facts || facts.includes(k));
+    const whatFacts = facts ? `a fact of ${t.event}: ${facts.join(", ")}` : `a short word (${EVENT_KEY.source})`;
+    if (t.when !== undefined) {
+      if (!t.when || typeof t.when !== "object" || Array.isArray(t.when) || !Object.keys(t.when).length) p.push(`${at}: when is an object of facts the event must hold (flow.on)`);
+      else for (const [k, v] of Object.entries(t.when)) {
+        if (!fact(k)) p.push(`${at}.when.${k}: must be ${whatFacts} (flow.on)`);
+        else if (!((typeof v === "string" && v.length <= MAX_EVENT_TEXT) || (typeof v === "number" && Number.isFinite(v)) || typeof v === "boolean")) p.push(`${at}.when.${k}: a text, a number, or true or false (flow.on)`);
+      }
+    }
+    if (t.batch !== undefined) {
+      const b = t.batch as unknown as Record<string, unknown>;
+      const ms = b && typeof b === "object" ? durationMs(b.wait) : null;
+      if (!b || typeof b !== "object" || Array.isArray(b) || Object.keys(b).some(k => k !== "max" && k !== "wait") || !Number.isInteger(b.max) || (b.max as number) < 2 || (b.max as number) > MAX_BATCH || ms === null || ms > MAX_BATCH_WAIT_MS)
+        p.push(`${at}: batch is { max: 2 to ${MAX_BATCH}, wait: 1s to ${MAX_BATCH_WAIT_MS / 1000}s } (flow.on)`);
+    }
+    const given = t.inputs === undefined ? {} : t.inputs && typeof t.inputs === "object" && !Array.isArray(t.inputs) ? t.inputs : (p.push(`${at}: inputs is an object, one entry per input of the flow (flow.on)`), {});
+    for (const [id, v] of Object.entries(given)) {
+      const i = inputs?.[id];
+      if (!i || typeof i !== "object") { p.push(`${at}.inputs.${id}: not an input of the flow (flow.on)`); continue; }
+      if (typeof v === "string" || strings(v)) {
+        if (i.kind === "file" || i.kind === "files") p.push(`${at}.inputs.${id}: a file comes from the event ({ "from": "file" }), never from a path written in the flow (flow.on)`);
+        else if ((i.kind === "choices") !== Array.isArray(v)) p.push(`${at}.inputs.${id}: ${i.kind === "choices" ? "a list of choice ids" : "one value"} (flow.on)`);
+        else if (i.kind !== "text" && (Array.isArray(v) ? v : [v]).some(x => !(i.choices ?? []).some(c => c?.id === x))) p.push(`${at}.inputs.${id}: not a choice of this input (flow.on)`);
+      } else if (!v || typeof v !== "object" || Object.keys(v).some(k => k !== "from") || !fact((v as { from?: unknown }).from)) p.push(`${at}.inputs.${id}: a value, or { "from": <${whatFacts}> } (flow.on)`);
+    }
+    for (const [id, i] of Object.entries(inputs ?? {})) if (i && typeof i === "object" && i.required !== false && !(id in given)) p.push(`${at}: the input ${id} is required, so the event must give it (inputs.${id}) (flow.on)`);
   }
 
   // Services.

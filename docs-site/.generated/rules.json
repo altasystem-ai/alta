@@ -1240,6 +1240,11 @@
   "summary": "A choice input has no choices, a choice has no unique id, or a non-choice input has choices."
  },
  {
+  "id": "flow.on",
+  "space": "protocol",
+  "summary": "`on` is malformed: an event that is not in the catalog of alta-event-0.1 and not `custom.<name>`, a `when` or a `from` that names something the event does not carry, a required input the event does not give, or a file written as a path."
+ },
+ {
   "id": "flow.service",
   "space": "protocol",
   "summary": "A service is malformed, or a step names a service the flow does not declare."

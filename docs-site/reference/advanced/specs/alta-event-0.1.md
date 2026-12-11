@@ -1,0 +1,127 @@
+---
+title: "alta.event/0.1: the events of a machine"
+type: "reference"
+---
+
+# alta.event/0.1: the events of a machine
+
+<p class="generated-note">Generated from <a href="https://github.com/altasystem-ai/alta/blob/main/docs/standards/alta-event-0.1.md"><code>docs/standards/alta-event-0.1.md</code></a> · <code>npm run docs:gen</code></p>
+
+Code: [`core/events/events.ts`](/reference/advanced/core-api/events-events) (the catalog, `checkEvent`, `checkEventData`), [`core/events/run-events.ts`](/reference/advanced/core-api/events-run-events) (what a run
+says as it moves), [`server/events/emit.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/events/emit.mjs) (the journal and the send to Inngest), [`server/events/runs.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/events/runs.mjs),
+[`server/events/cli.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/events/cli.mjs) (the `alta-event` command), [`docs/standards/schemas/alta.event.schema.json`](https://github.com/altasystem-ai/alta/blob/main/docs/standards/schemas/alta.event.schema.json). Tests:
+[`tests/events.test.ts`](https://github.com/altasystem-ai/alta/blob/main/tests/events.test.ts). Example: [`examples/flow/voice-memo`](https://github.com/altasystem-ai/alta/tree/main/examples/flow/voice-memo). Proposal: RFC 0013 (`rfcs/0013-events.md`).
+
+Status: **alpha**. This format can still change before its 1.0; a change follows the versioning rules of the project
+and is announced in the changelog.
+
+An **event** says that something happened on the machine: an agent was given work, it answered, it refused, a person
+is asked, a run ended, a recording came in, it was transcribed. It is said once, kept in a journal, and given to
+Inngest where Inngest is installed. A flow may start on an event ([alta-flow-0.1](alta-flow-0.1) §3.1), and
+Inngest's own interface shows every event with what it started.
+
+## 1. The event
+
+```
+Event {
+  schema: "alta.event/0.1"
+  id: ^[A-Za-z0-9][A-Za-z0-9._#@:-]{5,159}$   unique: the same id is the same event
+  name: <a name of the catalog> | custom.<name>
+  at: ISO 8601                                 when it happened
+  source: ^[a-z][a-z0-9-]{1,31}$               who says so: flows, missions, or the name a program gives itself
+  data: { <key>: string | number | boolean }   the facts: 24 keys at most, a text of 500 characters at most
+}
+```
+
+A key matches `^[a-z][A-Za-z0-9]{0,31}$`. **An event holds facts, never content**: who, which run, which step, how
+long, a path. Never the words of a message, an agent's answer, a comment, the content of a file, a secret. A listener
+that needs the content reads the file a fact points at (`file`), with the rights it has.
+
+## 2. The catalog
+
+Closed, in code (`EVENTS`). Each name has the facts it always carries and the ones it may carry; any other key is
+refused.
+
+| Name | When | Always | May carry |
+|---|---|---|---|
+| `agent.asked` | an agent is given work, by a step of a flow or by a mission | `agent`, `via` (`flow` or `mission`) | `run`, `flow`, `step`, `item`, `round`, `attempt`, `mission`, `chart`, `depth` |
+| `agent.answered` | it did the work | the same | the same, and `ms`, `verdict` |
+| `agent.failed` | it did not: no answer, an error, nothing written | the same | the same, and `ms`, `error`, `again` (true: the step is tried again) |
+| `agent.refused` | it said it will not do the work (alta-flow-0.1 §5.3) | the same | the same, and `ms`, `reason` |
+| `person.asked` | a run waits for a person | `run`, `flow`, `step`, `ask` | `item`, `round`, `attempt`, `depth` |
+| `person.answered` | the person answered | the same | the same, and `ms`, `verdict` |
+| `flow.run.started` | a run started | `run`, `flow` | `version`, `engine`, `depth`, `cause` (the event that started it) |
+| `flow.run.done` | a run ended, its work done | `run`, `flow` | `version`, `engine`, `depth`, `ms` |
+| `flow.run.failed` | a run failed | `run`, `flow` | the same, and `error` |
+| `flow.run.cancelled` | a run was cancelled | `run`, `flow` | `version`, `engine`, `depth`, `ms` |
+| `flow.step.started` | an agent's or a script's step started | `run`, `flow`, `step`, `by` | `item`, `round`, `attempt`, `agent`, `depth` |
+| `flow.step.done` | it is done | the same | the same, and `ms`, `verdict` |
+| `flow.step.failed` | it failed | the same | the same, and `ms`, `error`, `again` |
+| `audio.received` | a recording came in | `audio` (its id) | `from` (where from: a channel), `file`, `seconds`, `bytes`, `kind` |
+| `audio.transcribed` | a recording was transcribed | `audio` | `from`, `file` (the transcript), `seconds`, `chars`, `lang`, `by`, `ms` |
+
+`error` and `reason` are what the run keeps of a failure (alta-flow-0.1 §6), cut to 300 characters. `ms` is how long it
+took. `depth` is how many runs started one another before this one (§4).
+
+**Events of the owner's own programs.** A name `custom.` followed by one to three words
+(`custom.shop.order-paid`) is an event too, with the facts its program gives, under the same limits. Nothing else
+adds a name: the catalog grows in code, by an RFC.
+
+## 3. Who says what
+
+- **A run** says its events when it is saved ([`server/flows/store.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/flows/store.mjs) `saveRun`, [`core/events/run-events.ts`](/reference/advanced/core-api/events-run-events)):
+  the same on the local engine and on Inngest. Their ids are made of the run, the instance and its attempt
+  (`<run>.<step>[@<item>]#<attempt>.<what>`), so a move seen twice is one event. Source `flows`.
+- **A mission** (an agent sent with written instructions) says `agent.asked`, then `agent.answered` or
+ A server started as a demo says none.
+- **A program of the owner** says the events it knows of with the command of §5: the program that fetches recordings
+  says `audio.received`, the one that transcribes says `audio.transcribed`. The engine does not listen to a
+  microphone or a channel by itself.
+
+An event that cannot be said never stops the work it tells of: nothing here throws into its caller.
+
+## 4. Where events go
+
+`ALTA_EVENTS_HOME`, else `<ALTA_FLOWS_HOME>/events` when that is set, else `~/.local/state/alta/events/`:
+
+```
+events.jsonl             the journal: one event per line, newest last, mode 600; turned over at 4 MB (events.1.jsonl)
+outbox/<id>.json         an event Inngest has not taken yet
+```
+
+**To Inngest**, where the module `flows-inngest` is installed (or the environment names a server:
+`INNGEST_EVENT_KEY`, `INNGEST_DEV`): each event is sent as `alta/<name>`, with its `id` (Inngest keeps one event per
+id), its time, and its facts as the event's data plus `source`. An event is written in `outbox/` before the send and
+removed after it; what is left (Inngest was down, the command ended first) goes at the next emit and each time the
+worker looks (a few seconds), oldest first. After seven days an event that never left is dropped. Inngest's own
+names (`alta/flow.start`, `alta/flow.answer`, `alta/flow.cancel`, `alta/flow.service`) are the engine's commands,
+not events of this catalog.
+
+**Loops end.** A run started by an event carries `cause: { event, id, depth }`; its own events carry `depth`. An
+event of a run never starts the same flow again, and an event five runs deep starts nothing (alta-flow-0.1 §3.1).
+
+`ALTA_EVENTS=0` turns events off: nothing is written, nothing is sent.
+
+## 5. Command line
+
+```
+alta-event emit <name> [key=value ...] [--source <name>] [--id <id>] [--json]
+alta-event list [name] [-n 20] [--json]     the latest events (a name, or the start of one: agent)
+alta-event names                            the catalog
+alta-event flush                            give Inngest what it has not taken yet
+```
+
+`node server/events/cli.mjs`. A value that reads as a number, `true` or `false` is one; anything else is a text.
+`emit` checks the event, writes it, and waits a few seconds for Inngest. `--id` makes a fact said twice count once.
+A secret, a password or the words of a message are never given as a value.
+
+```sh
+alta-event emit audio.received audio=memo-0412 from=telegram seconds=48 --source voice
+alta-event emit audio.transcribed audio=memo-0412 file=/Users/me/memos/memo-0412.md lang=fr chars=612 --source voice
+```
+
+## 6. What an event is not
+
+- Not a log: no message, no output. The run's folder keeps those (alta-flow-0.1 §7).
+- Not a command: an event starts a flow only when the flow says so in `on` and the owner approved it.
+- Not telemetry: nothing here leaves the machine. Inngest runs on the machine or on the owner's own server.

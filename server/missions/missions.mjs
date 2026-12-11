@@ -17,6 +17,7 @@ import { join } from "node:path";
 import { turnedOff } from "../lib/caps.mjs";
 import { createEngine } from "../runs/engine.mjs";
 import { createStore } from "./store.mjs";
+import { emit } from "../events/emit.mjs";
 
 export const MISSION_AGENTS = ["daemon", "architect", "operator", "reviewer", "guardian"];
 export const MAX_TEXT = 4000;
@@ -57,7 +58,7 @@ export function estimate(list, agent) {
 const brief = m => { const { text, reply, ...rest } = m; return { ...rest, chars: text?.length, hasReply: typeof reply === "string" }; };
 
 /**
- * env: { caps, host, dir (the game's folder), journal?, timeoutMs?, pollMs?, now? }.
+ * env: { caps, host, dir (the game's folder), journal?, timeoutMs?, pollMs?, now?, events? (false: say no event) }.
  * Returns { send, list, get, archive, idle }.
  */
 export function createMissions(env) {
@@ -79,6 +80,11 @@ export function createMissions(env) {
     const done = { ...m, ...patch, backAt: new Date(backAt).toISOString(), durationMs: Math.max(0, backAt - Date.parse(m.sentAt)) };
     await store.put(done);
     rev++;
+    // The event says who and how long, never the words (alta-event-0.1).
+    const who = { agent: agentArg(m.agent), via: "mission", mission: m.id, ms: done.durationMs };
+    if (env.events === false) return done;
+    if (done.state === "ok") emit("agent.answered", who, { source: "missions", id: `mission-${m.id}.answered` });
+    else emit("agent.failed", { ...who, error: String(done.error ?? "").slice(0, 300) }, { source: "missions", id: `mission-${m.id}.failed` });
     return done;
   }
 
@@ -114,6 +120,7 @@ export function createMissions(env) {
     };
     await store.put(m);
     rev++;
+    if (env.events !== false) emit("agent.asked", { agent: agentArg(m.agent), via: "mission", mission: m.id }, { source: "missions", id: `mission-${m.id}.asked` });
     let r;
     try { r = await engine.run(planId, { agree: true, executor: "agent.message" }); }
     catch (e) { await finish(m, { state: "failed", error: String(e?.body?.error ?? e?.message ?? "not sent").slice(0, 300) }); throw e; }

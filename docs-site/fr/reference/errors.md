@@ -1569,6 +1569,12 @@ A choice input has no choices, a choice has no unique id, or a non-choice input 
 
 **Réparer :** List `choices: [{ "id": "en", "label": { "en": "English" } }]` on a choice or choices input only.
 
+### `flow.on` {#flow-on}
+
+`on` is malformed: an event that is not in the catalog of alta-event-0.1 and not `custom.<name>`, a `when` or a `from` that names something the event does not carry, a required input the event does not give, or a file written as a path.
+
+**Réparer :** Write `"on": [{ "event": "audio.transcribed", "when": { "lang": "fr" }, "inputs": { "memo": { "from": "file" } } }]`, with every required input in `inputs`.
+
 ### `flow.service` {#flow-service}
 
 A service is malformed, or a step names a service the flow does not declare.

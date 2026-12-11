@@ -16,6 +16,7 @@ export const ENGINE_CAPABILITIES = [
   "cancel",       // stops a run's steps when the run is cancelled
   "dashboard",    // shows each run and step in an interface of its own
   "edit.visual",  // lets a person see and arrange the flow in an interface of its own
+  "start.event",  // starts a run by itself when an event the flow names happens (`on`)
 ] as const;
 export type EngineCapability = (typeof ENGINE_CAPABILITIES)[number];
 

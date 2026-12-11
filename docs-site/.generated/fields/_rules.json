@@ -1736,6 +1736,13 @@
   "anchor": "flow-input-choices"
  },
  {
+  "id": "flow.on",
+  "standard": "flow",
+  "space": "protocol",
+  "summary": "`on` is malformed: an event that is not in the catalog of alta-event-0.1 and not `custom.<name>`, a `when` or a `from` that names something the event does not carry, a required input the event does not give, or a file written as a path.",
+  "anchor": "flow-on"
+ },
+ {
   "id": "flow.service",
   "standard": "flow",
   "space": "protocol",
