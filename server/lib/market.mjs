@@ -37,11 +37,15 @@ const rules = () => ({ allowLoopbackHttp: process.env.ALTA_TEST_HTTP === "1" });
 
 /** The folder of the pulled charts: one folder per repository, each holding chart folders. */
 export const pulledRoot = () => join(base(), ".local/share/alta/charts");
-/** The folders the catalog reads after this repository's and ALTA_CHARTS: one per repository pulled from. */
+/** The folder of the copies `alta install <folder>` makes: a reserved repository name, never one added. */
+export const LOCAL_COPIES = "local";
+/** The folders the catalog reads after this repository's and ALTA_CHARTS: `local` first (the chart folders installed
+ *  from a folder), then one per repository pulled from. */
 export function pulledRoots() {
   const r = pulledRoot();
   if (!existsSync(r)) return [];
-  return readdirSync(r).filter(n => !n.startsWith(".") && RP.repoNameProblem(n) === undefined).sort().map(n => join(r, n)).filter(d => { try { return statSync(d).isDirectory(); } catch { return false; } });
+  const names = readdirSync(r).filter(n => !n.startsWith(".") && RP.repoNameProblem(n) === undefined).sort();
+  return [LOCAL_COPIES, ...names].map(n => join(r, n)).filter(d => { try { return statSync(d).isDirectory(); } catch { return false; } });
 }
 
 /** The repositories added, with their cached index when it is there and valid. No repos.json yet: the official

@@ -5,7 +5,8 @@
 //   alta lint [path…]          validates charts and content (alias: check)
 //   alta package <dir>         a deterministic archive and its digest (alias: pack)
 //   alta template <dir>        what installing the chart does on a machine, and on which runtime (read only; alias: chart plan)
-//   alta install <chart>       through the machine's server: the plan, then each change with --yes
+//   alta install <chart>       through the machine's server: the plan, then each change with --yes; a chart folder
+//                              (./my-agent) is linted and copied to ~/.local/share/alta/charts/local/<id>/ first
 //   alta upgrade <chart>       a new revision of an installed release (skipped when pinned, never to a lower version)
 //   alta rollback <chart> [n]  a new revision with an earlier one's version, values and kept files
 //   alta uninstall <chart>     each part's undo, then the release record goes to the archive
@@ -172,9 +173,9 @@ export const COMMANDS: readonly CommandSpec[] = [
     ],
     examples: [{ title: "What installing it does", command: "alta template my-agent" }, { title: "What the owner agrees to", command: "alta template my-agent --consent" }, { title: "On a hosted machine", command: "alta template my-agent --host hosted-free" }, { title: "For a script", command: "alta template my-agent --json" }],
     docs: `${DOCS_URL}/reference/cli/template` },
-  { verb: "install", usage: "alta install <chart> [--values <file>] [--bind <need=provider,…>] [--local-only] [--yes] [--server <url>] [--timeout <s>]",
-    summary: "installs a chart through the machine's server: prints the plan; with --yes, runs each change in order and shows its proofs",
-    args: [{ name: "chart", required: true, description: "The id of a chart of the machine's repos (`alta repo search`)." }],
+  { verb: "install", usage: "alta install <chart|folder> [--values <file>] [--bind <need=provider,…>] [--local-only] [--yes] [--server <url>] [--timeout <s>]",
+    summary: "installs a chart through the machine's server: prints the plan; with --yes, runs each change in order and shows its proofs. A chart folder is linted, then copied to ~/.local/share/alta/charts/local/<id>/ where the server reads it",
+    args: [{ name: "chart|folder", required: true, description: "The id of a chart of the machine's repos (`alta repo search`), or a chart folder (a path: ./my-agent, ~/charts/my-agent): it is linted like alta lint (an error stops, a warning does not), then its files (the ones alta package takes) are copied to ~/.local/share/alta/charts/local/<id>/, replacing an earlier copy. Refused when the server reads that id from another folder (a chart of Alta OS, ALTA_CHARTS or a repository): change \"id\" in chart.json." }],
     options: [
       { name: "values", type: "string", description: "A JSON file with the values the owner chooses." },
       { name: "bind", type: "string", description: "The provider of each need, need=provider, comma separated (such as mind=local,channel=inbox): the owner's \"change\". Absent: the owner's own choice." },
@@ -183,18 +184,18 @@ export const COMMANDS: readonly CommandSpec[] = [
       REPLACE_EDITED,
       ...SERVER_OPTS,
     ],
-    examples: [{ title: "The plan, nothing changed", command: "alta install morning-brief --values values.json", server: true }, { title: "Install it", command: "alta install morning-brief --values values.json --yes", server: true }],
+    examples: [{ title: "The plan, nothing changed", command: "alta install morning-brief --values values.json", server: true }, { title: "Install it", command: "alta install morning-brief --values values.json --yes", server: true }, { title: "Install a chart from its folder", command: "alta install ./morning-brief --yes", server: true }],
     docs: `${DOCS_URL}/reference/cli/install` },
-  { verb: "upgrade", usage: "alta upgrade <chart> [--values <file>] [--yes] [--replace-edited] [--server <url>] [--timeout <s>]",
+  { verb: "upgrade", usage: "alta upgrade <chart|folder> [--values <file>] [--yes] [--replace-edited] [--server <url>] [--timeout <s>]",
     summary: "a new revision of an installed release: the chart's current version, its values kept unless --values changes them; parts already there are kept, an agent whose files change is written again. Skipped when pinned; a lower version is refused (that is a rollback); stops when its agent files were edited by hand",
-    args: [{ name: "chart", required: true, description: "The id of an installed chart." }],
+    args: [{ name: "chart|folder", required: true, description: "The id of an installed chart, or its folder: linted and copied again to ~/.local/share/alta/charts/local/<id>/ (the copy before goes to the archive), then upgraded." }],
     options: [
       { name: "values", type: "string", description: "A JSON file with the values to change; the others stay as the release has them." },
       { name: "yes", type: "flag", description: "The owner's yes: run the changes planned. Without it, nothing changes." },
       REPLACE_EDITED,
       ...SERVER_OPTS,
     ],
-    examples: [{ title: "Upgrade a release", command: "alta upgrade morning-brief --yes", server: true }],
+    examples: [{ title: "Upgrade a release", command: "alta upgrade morning-brief --yes", server: true }, { title: "Upgrade from the chart's folder, after an edit", command: "alta upgrade ./morning-brief --yes", server: true }],
     docs: `${DOCS_URL}/reference/cli/upgrade` },
   { verb: "rollback", usage: "alta rollback <chart> [<revision>] [--yes] [--replace-edited] [--server <url>] [--timeout <s>]",
     summary: "goes back to an earlier revision of a release (the one before by default): a new revision with its version, values and files, kept on this machine when it was installed; prints the plan, runs it with --yes",
@@ -212,15 +213,15 @@ export const COMMANDS: readonly CommandSpec[] = [
       { title: "Go back to revision 1", command: "alta rollback morning-brief 1 --yes", server: true },
     ],
     docs: `${DOCS_URL}/reference/cli/rollback` },
-  { verb: "uninstall", usage: "alta uninstall <chart> [--yes] [--server <url>] [--timeout <s>]",
+  { verb: "uninstall", usage: "alta uninstall <chart|folder> [--yes] [--server <url>] [--timeout <s>]",
     summary: "runs each part's undo in reverse order, then moves the release record to the archive (nothing is deleted)",
-    args: [{ name: "chart", required: true, description: "The id of an installed chart." }],
+    args: [{ name: "chart|folder", required: true, description: "The id of an installed chart, or its folder (the id its chart.json says)." }],
     options: [{ name: "yes", type: "flag", description: "The owner's yes. Without it, nothing changes." }, ...SERVER_OPTS],
     examples: [{ title: "Uninstall a release", command: "alta uninstall morning-brief --yes", server: true }],
     docs: `${DOCS_URL}/reference/cli/uninstall` },
-  { verb: "status", usage: "alta status [<chart>] [--todo] [--json] [--server <url>] | --history <chart> [--json]",
+  { verb: "status", usage: "alta status [<chart|folder>] [--todo] [--json] [--server <url>] | --history <chart> [--json]",
     summary: "this machine's state from its server: per release, then per object with what differs, sync (as installed?) and health (does it work?), with the time it was read; --todo: what is left to do; --history: each revision of one release (read only)",
-    args: [{ name: "chart", required: false, description: "One release: one line per object, with what differs." }],
+    args: [{ name: "chart|folder", required: false, description: "One release: one line per object, with what differs. A chart folder: the release of the id its chart.json says." }],
     options: [
       { name: "todo", type: "flag", description: "What is left to do: each todo's title, its reason and why it is not done by itself." },
       { name: "history", type: "string", description: "Each revision of this release: its version, date, why it was made (install, upgrade, rollback), its digest, and whether its files are kept for a rollback. Read from this machine's records, not from the server." },

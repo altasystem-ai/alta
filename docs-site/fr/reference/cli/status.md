@@ -22,7 +22,7 @@ This machine's state from its server: per release, then per object with what dif
 <div class="alta-usage">
 
 ```text
-alta status [<chart>] [--todo] [--json] [--server <url>] | --history <chart> [--json]
+alta status [<chart|folder>] [--todo] [--json] [--server <url>] | --history <chart> [--json]
 ```
 
 </div>
@@ -33,7 +33,7 @@ alta status [<chart>] [--todo] [--json] [--server <url>] | --history <chart> [--
 
 | Nom | | Description |
 |---|---|---|
-| `chart` | *facultatif* | One release: one line per object, with what differs. |
+| `chart|folder` | *facultatif* | One release: one line per object, with what differs. A chart folder: the release of the id its chart.json says. |
 
 </div>
 

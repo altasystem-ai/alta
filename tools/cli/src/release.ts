@@ -5,7 +5,8 @@
 //                              its consent step; an app renders the same plan its own way through a renderer)
 //   alta status [<chart>]      this machine's state document, alta.system/1, from its server (read only)
 //   alta repo list|search|add|remove|update|index   where this machine installs charts from (repos.ts, search.ts)
-//   alta install <chart>       asks the machine's server: prints the plan, then, with --yes, runs each change
+//   alta install <chart>       asks the machine's server: prints the plan, then, with --yes, runs each change; a
+//                              chart folder (./my-agent) is linted and copied into the catalog first (local.ts)
 //   alta upgrade <chart>       the same for a new revision of an installed release (its values kept)
 //   alta uninstall <chart>     the same for its undo
 //
@@ -27,7 +28,8 @@ import { REF_HOSTS, REF_HOST_IDS, type RefHostId } from "../../../core/platform/
 import { readChartFolder } from "../../../packages/sdk/src/node";
 import { repoRoot } from "./repo";
 import { server, type Server } from "./net";
-import { remoteRows, repoAdd, repoRemove, repoUpdate } from "./repos";
+import { copyLocal, copyProblem, folderHint, isFolderArg, LOCAL_REPO, readFolderArg } from "./local";
+import { machinePaths, remoteRows, repoAdd, repoRemove, repoUpdate } from "./repos";
 import { repoIndex } from "./index-build";
 import { search } from "./search";
 import { planRuntime, runtimeJson, runtimeLines } from "./runtime";
@@ -278,10 +280,22 @@ export function systemLines(doc: Json, o: { chart?: string; todo?: boolean }, no
  * server (GET /api/system), with the time it was computed. `--history <chart>`: each revision of a release, read from
  * its records on this machine.
  */
-export async function status(id: string | undefined, o: { json?: boolean; history?: string; todo?: boolean; server?: string }, io: ChartIO): Promise<number> {
+/** A chart id, from an id or from a chart folder (its chart.json); undefined after saying what is wrong. */
+function chartIdOf(arg: string, io: ChartIO): string | undefined {
+  if (!isFolderArg(arg, io.cwd)) return arg;
+  const f = readFolderArg(arg, io.cwd);
+  if (typeof f === "string") { io.err(f); return undefined; }
+  return f.id;
+}
+
+export async function status(arg: string | undefined, o: { json?: boolean; history?: string; todo?: boolean; server?: string }, io: ChartIO): Promise<number> {
+  const id = arg === undefined ? undefined : chartIdOf(arg, io);
+  if (arg !== undefined && !id) return 2;
   if (o.history !== undefined) {
-    if ((id && id !== o.history) || o.todo || o.server !== undefined) { io.err("usage: alta status --history <chart> [--json]"); return 2; }
-    return statusHistory(o.history, o, io);
+    const h = chartIdOf(o.history, io);
+    if (!h) return 2;
+    if ((id && id !== h) || o.todo || o.server !== undefined) { io.err("usage: alta status --history <chart> [--json]"); return 2; }
+    return statusHistory(h, o, io);
   }
   if (id !== undefined && !CHART_ID.test(id)) { io.err(`${id}: not a chart id`); return 2; }
   const s = server(o.server);
@@ -298,11 +312,13 @@ export async function status(id: string | undefined, o: { json?: boolean; histor
   return 0;
 }
 
-/** The chart folders this machine installs from: this repository's, then ALTA_CHARTS. */
+/** The chart folders this machine installs from: this repository's, then ALTA_CHARTS, then `local` (the copies
+ *  `alta install <folder>` made), in the order the server's catalog reads them. */
 export function repoFolders(): { name: string; path: string }[] {
   const root = repoRoot();
   return [...(root ? LOCAL_REPO_FOLDERS.map(f => ({ name: f, path: join(root, f) })) : []),
-    ...String(process.env.ALTA_CHARTS ?? "").split(":").filter(Boolean).map(p => ({ name: "ALTA_CHARTS", path: p }))].filter(r => existsSync(r.path));
+    ...String(process.env.ALTA_CHARTS ?? "").split(":").filter(Boolean).map(p => ({ name: "ALTA_CHARTS", path: p })),
+    { name: LOCAL_REPO, path: join(machinePaths().pulled, LOCAL_REPO) }].filter(r => existsSync(r.path));
 }
 
 export function chartsIn(path: string): { chart: Chart; folder: string }[] {
@@ -328,7 +344,7 @@ export async function repo(sub: string | undefined, words: string[], o: RepoOpti
     const rows = repoFolders().map(r => ({ ...r, charts: chartsIn(r.path).length }));
     const remote = remoteRows();
     if (o.json) { io.out(JSON.stringify({ schema: "alta.repos/1", repos: rows, remote }, null, 2)); return 0; }
-    const lines = rows.map(r => `${r.name.padEnd(14)} ${String(r.charts).padStart(3)} charts  ${r.name === "ALTA_CHARTS" ? r.path : `this repository: ${r.name}/`}`);
+    const lines = rows.map(r => `${r.name.padEnd(14)} ${String(r.charts).padStart(3)} charts  ${r.name === "ALTA_CHARTS" ? r.path : r.name === LOCAL_REPO ? `${r.path}  (copies made by alta install <folder>)` : `this repository: ${r.name}/`}`);
     lines.push(...remote.map(r => `${r.name.padEnd(14)} ${r.charts === undefined ? "  -" : String(r.charts).padStart(3)} charts  ${r.url}  ${r.updated ? `updated ${r.updated.slice(0, 16).replace("T", " ")}` : "never updated (alta repo update)"}${r.signature === "unsigned accepted" ? "  (unsigned accepted)" : ""}`));
     io.out(lines.length ? lines.join("\n") : "no chart repository here (alta repo add <name> <url>; or set ALTA_CHARTS, or run inside the Alta OS repository)");
     return 0;
@@ -421,15 +437,24 @@ function editedLines(e: Json | undefined, verb: string, id: string, replace: boo
   return { lines: [...lines, `  nothing changed: keep a copy of your changes, then \`alta ${verb} ${id} --replace-edited\` (what it replaces goes to the archive)`], stop: true };
 }
 
-/** `alta install|upgrade <chart> [--values FILE] [--yes] [--replace-edited] [--server URL] [--timeout S]`. */
-export async function install(id: string, o: { values?: string; yes?: boolean; server?: string; timeout?: number; upgrade?: boolean; replaceEdited?: boolean; bind?: string[] | string; localOnly?: boolean }, io: ChartIO): Promise<number> {
+/** `alta install|upgrade <chart | folder> [--values FILE] [--yes] [--replace-edited] [--server URL] [--timeout S]`.
+ *  A folder is linted and copied to ~/.local/share/alta/charts/local/<id>/ first (local.ts). */
+export async function install(arg: string, o: { values?: string; yes?: boolean; server?: string; timeout?: number; upgrade?: boolean; replaceEdited?: boolean; bind?: string[] | string; localOnly?: boolean }, io: ChartIO): Promise<number> {
   const s = server(o.server);
   if (typeof s === "string") { io.err(s); return 2; }
   const v = readValues(o.values, io);
   if (!v.values) { io.err(v.error!); return 2; }
+  const verb = o.upgrade ? "upgrade" : "install";
+  let id = arg, copied: string | undefined;
+  if (isFolderArg(arg, io.cwd)) {
+    const c = await copyLocal(arg, s, io);
+    if (typeof c === "number") return c;
+    id = c.id; copied = c.digest;
+  }
   let t;
   try { t = await s.post("/api/charts/template", { id }); } catch { io.err(`no server answers at ${s.base}: start it, or give --server`); return 2; }
-  if (t.status !== 200) { io.err(`${id}: ${why(t.body)}`); return 1; }
+  if (t.status !== 200) { io.err(`${id}: ${why(t.body)}${t.status === 404 && !copied ? folderHint(id, io.cwd, verb) : ""}`); return 1; }
+  if (copied) { const w = copyProblem(id, copied, t.body); if (w) { io.err(w); return 1; } }
   const rel = t.body.release as Json | undefined;
   if (rel?.removing) { io.err(`${id} is being uninstalled: finish with \`alta uninstall ${id} --yes\``); return 1; }
   if (!o.upgrade && rel) { io.err(`${id} ${rel.version} is installed here (revision ${rel.revision}): \`alta upgrade ${id}\` makes a new revision`); return 1; }
@@ -454,7 +479,7 @@ export async function install(id: string, o: { values?: string; yes?: boolean; s
   if (!t.body.installable?.ok) return 1;
   const missing = ((t.body.plan?.install?.steps ?? []) as Json[]).filter(x => String(x.id).startsWith("requires-")).map(x => String(x.check?.id));
   if (missing.length) { io.err(`\n${id} requires ${missing.join(", ")}, not installed here: ${missing.map(m => `alta install ${m}`).join(", then ")}, first`); return 1; }
-  if (!o.yes) { io.out(`\nNothing changed. Run it again with --yes to ${o.upgrade ? "upgrade" : "install"}: each part runs as planned above, nothing else.`); return 0; }
+  if (!o.yes) { io.out(`\n${copied ? "Nothing installed (only the copy above was made)" : "Nothing changed"}. Run it again with --yes to ${o.upgrade ? "upgrade" : "install"}: each part runs as planned above, nothing else.`); return 0; }
   const a = await s.post("/api/charts/install", { id, values, ...need, ...(o.replaceEdited ? { replaceEdited: true } : {}) });
   if (a.status !== 200) { io.err(`${id}: ${why(a.body)}`); return 1; }
   io.out(`\nrelease ${id} ${a.body.version}, revision ${a.body.revision}: recorded`);
@@ -498,8 +523,11 @@ export async function pinRelease(id: string, o: { pin: boolean; reason?: string;
   return 0;
 }
 
-/** `alta uninstall <chart> [--yes] [--server URL]`: each part's undo, then the release goes to the archive. */
-export async function uninstall(id: string, o: { yes?: boolean; server?: string; timeout?: number }, io: ChartIO): Promise<number> {
+/** `alta uninstall <chart | folder> [--yes] [--server URL]`: each part's undo, then the release goes to the archive.
+ *  A folder gives the id its chart.json says; nothing is copied. */
+export async function uninstall(arg: string, o: { yes?: boolean; server?: string; timeout?: number }, io: ChartIO): Promise<number> {
+  const id = chartIdOf(arg, io);
+  if (!id) return 2;
   const s = server(o.server);
   if (typeof s === "string") { io.err(s); return 2; }
   let t;

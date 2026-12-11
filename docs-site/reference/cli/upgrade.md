@@ -20,7 +20,7 @@ A new revision of an installed release: the chart's current version, its values 
 <div class="alta-usage">
 
 ```text
-alta upgrade <chart> [--values <file>] [--yes] [--replace-edited] [--server <url>] [--timeout <s>]
+alta upgrade <chart|folder> [--values <file>] [--yes] [--replace-edited] [--server <url>] [--timeout <s>]
 ```
 
 </div>
@@ -31,7 +31,7 @@ alta upgrade <chart> [--values <file>] [--yes] [--replace-edited] [--server <url
 
 | Name | | Description |
 |---|---|---|
-| `chart` | **required** | The id of an installed chart. |
+| `chart|folder` | **required** | The id of an installed chart, or its folder: linted and copied again to ~/.local/share/alta/charts/local/`<id>`/ (the copy before goes to the archive), then upgraded. |
 
 </div>
 
@@ -74,6 +74,14 @@ alta upgrade <chart> [--values <file>] [--yes] [--replace-edited] [--server <url
 
 ```sh [Terminal]
 alta upgrade morning-brief --yes
+```
+
+<p class="alta-api-caption is-note">Talks to the machine's server (ALTA_TOKEN set): it prints the plan, then each change and the proofs.</p>
+
+<p class="alta-api-caption">Upgrade from the chart's folder, after an edit</p>
+
+```sh [Terminal]
+alta upgrade ./morning-brief --yes
 ```
 
 <p class="alta-api-caption is-note">Talks to the machine's server (ALTA_TOKEN set): it prints the plan, then each change and the proofs.</p>
