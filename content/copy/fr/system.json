@@ -66,6 +66,8 @@
  "system.check.runtime.alive": "Le runtime {id} répond",
  "system.check.transcription": "Les notes vocales sont transcrites sur cette machine",
  "system.check.embeddings": "Le modèle d'embeddings de {provider} est sur cette machine",
+ "system.check.database": "La base de données répond",
+ "system.check.database.feature": "La base de données répond, avec {feature}",
  "system.check.alert": "Le canal d'alerte est réglé",
  "system.check.alert.provider": "Le canal d'alerte part sur {provider}",
  "system.alert.ready": "Les alertes partent sur {provider}, même quand les agents sont arrêtés.",

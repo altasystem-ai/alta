@@ -210,6 +210,11 @@
   "summary": "An `embeddings` check must name the provider of the memory's embeddings: `ollama` (on the machine) is the only one today."
  },
  {
+  "id": "check.database",
+  "space": "protocol",
+  "summary": "A `database` check must name the provider of the need `database` (`postgres-own` or `postgres-existing`); `feature`, when given, is `vector`, and `name` a database name."
+ },
+ {
   "id": "check.part",
   "space": "protocol",
   "summary": "A `part` check must name a part of the Alta install, and its `inputs` (when given) are `model` or `channel`, each a word or `need:<id>`."

@@ -421,7 +421,7 @@
       "additionalProperties": {
         "$ref": "#/$defs/need"
       },
-      "description": "What it needs (a mind, a channel, a browser, embeddings), by id; the kind comes from the id (`mind`, `channel`, `browser`, `embeddings`, `<kind>-<name>`). `runtime` narrows the runtime it runs on."
+      "description": "What it needs (a mind, a channel, a browser, embeddings, a database), by id; the kind comes from the id (`mind`, `channel`, `browser`, `embeddings`, `database`, `<kind>-<name>`). `runtime` narrows the runtime it runs on."
     },
     "values": {
       "type": "object",
@@ -1163,11 +1163,13 @@
                   "owner-chrome",
                   "ollama",
                   "openai",
-                  "voyage"
+                  "voyage",
+                  "postgres-own",
+                  "postgres-existing"
                 ]
               },
               "minItems": 1,
-              "description": "The providers for which it holds (claude, codex, local, telegram, inbox, agent-chrome, vm-chromium, owner-chrome, ollama, openai, voyage). Absent: whenever the need is bound, to any provider."
+              "description": "The providers for which it holds (claude, codex, local, telegram, inbox, agent-chrome, vm-chromium, owner-chrome, ollama, openai, voyage, postgres-own, postgres-existing). Absent: whenever the need is bound, to any provider."
             }
           },
           "required": [
@@ -1195,9 +1197,10 @@
                 "mind",
                 "channel",
                 "browser",
-                "embeddings"
+                "embeddings",
+                "database"
               ],
-              "description": "The kind (mind, channel, browser, embeddings). Only when the id does not say it: \"mind\", \"channel\", \"browser\", \"embeddings\" and \"<kind>-<name>\" do."
+              "description": "The kind (mind, channel, browser, embeddings, database). Only when the id does not say it: \"mind\", \"channel\", \"browser\", \"embeddings\", \"database\" and \"<kind>-<name>\" do."
             },
             "why": {
               "$ref": "#/$defs/text2",
@@ -1217,11 +1220,13 @@
                   "owner-chrome",
                   "ollama",
                   "openai",
-                  "voyage"
+                  "voyage",
+                  "postgres-own",
+                  "postgres-existing"
                 ]
               },
               "minItems": 1,
-              "description": "The providers allowed (absent: all of its kind): claude, codex, local, telegram, inbox, agent-chrome, vm-chromium, owner-chrome, ollama, openai, voyage."
+              "description": "The providers allowed (absent: all of its kind): claude, codex, local, telegram, inbox, agent-chrome, vm-chromium, owner-chrome, ollama, openai, voyage, postgres-own, postgres-existing."
             },
             "model": {
               "type": "string",
@@ -1262,7 +1267,9 @@
                   "owner-chrome",
                   "ollama",
                   "openai",
-                  "voyage"
+                  "voyage",
+                  "postgres-own",
+                  "postgres-existing"
                 ]
               },
               "minItems": 1,
@@ -1280,7 +1287,9 @@
                 "owner-chrome",
                 "ollama",
                 "openai",
-                "voyage"
+                "voyage",
+                "postgres-own",
+                "postgres-existing"
               ],
               "description": "A candidate bound with no question when the owner has no default of the kind (a provider of its kind, inside `accept`; never with `model`). `prefer` recommends (asked, preselected); `default` decides (bound, shown with \"change\")."
             },
@@ -1310,7 +1319,7 @@
           "additionalProperties": false
         }
       ],
-      "description": "Something the chart needs (a mind, a channel, a browser, embeddings), bound by the owner to a provider. `{}` or `true`: any provider of its kind, the owner's own choice."
+      "description": "Something the chart needs (a mind, a channel, a browser, embeddings, a database), bound by the owner to a provider. `{}` or `true`: any provider of its kind, the owner's own choice."
     },
     "chartSource": {
       "type": "object",

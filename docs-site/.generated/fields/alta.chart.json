@@ -226,7 +226,9 @@
       "owner-chrome",
       "ollama",
       "openai",
-      "voyage"
+      "voyage",
+      "postgres-own",
+      "postgres-existing"
      ]
     },
     {
@@ -243,7 +245,7 @@
   {
    "object": "need",
    "anchor": "need",
-   "description": "Something the chart needs (a mind, a channel, a browser, embeddings), bound by the owner to a provider. `{}` or `true`: any provider of its kind, the owner's own choice.",
+   "description": "Something the chart needs (a mind, a channel, a browser, embeddings, a database), bound by the owner to a provider. `{}` or `true`: any provider of its kind, the owner's own choice.",
    "fields": [
     {
      "name": "$comment",
@@ -259,12 +261,13 @@
      "depth": 0,
      "type": "enum",
      "required": false,
-     "description": "The kind (mind, channel, browser, embeddings). Only when the id does not say it: \"mind\", \"channel\", \"browser\", \"embeddings\" and \"<kind>-<name>\" do.",
+     "description": "The kind (mind, channel, browser, embeddings, database). Only when the id does not say it: \"mind\", \"channel\", \"browser\", \"embeddings\", \"database\" and \"<kind>-<name>\" do.",
      "values": [
       "mind",
       "channel",
       "browser",
-      "embeddings"
+      "embeddings",
+      "database"
      ]
     },
     {
@@ -282,7 +285,7 @@
      "depth": 0,
      "type": "enum[]",
      "required": false,
-     "description": "The providers allowed (absent: all of its kind): claude, codex, local, telegram, inbox, agent-chrome, vm-chromium, owner-chrome, ollama, openai, voyage.",
+     "description": "The providers allowed (absent: all of its kind): claude, codex, local, telegram, inbox, agent-chrome, vm-chromium, owner-chrome, ollama, openai, voyage, postgres-own, postgres-existing.",
      "values": [
       "claude",
       "codex",
@@ -294,7 +297,9 @@
       "owner-chrome",
       "ollama",
       "openai",
-      "voyage"
+      "voyage",
+      "postgres-own",
+      "postgres-existing"
      ],
      "bounds": "at least 1 items"
     },
@@ -347,7 +352,9 @@
       "owner-chrome",
       "ollama",
       "openai",
-      "voyage"
+      "voyage",
+      "postgres-own",
+      "postgres-existing"
      ],
      "bounds": "at least 1 items"
     },
@@ -369,7 +376,9 @@
       "owner-chrome",
       "ollama",
       "openai",
-      "voyage"
+      "voyage",
+      "postgres-own",
+      "postgres-existing"
      ]
     },
     {
@@ -2155,7 +2164,7 @@
      "type": "map of need",
      "ref": "need",
      "required": false,
-     "description": "What it needs (a mind, a channel, a browser, embeddings), by id; the kind comes from the id (`mind`, `channel`, `browser`, `embeddings`, `<kind>-<name>`). `runtime` narrows the runtime it runs on."
+     "description": "What it needs (a mind, a channel, a browser, embeddings, a database), by id; the kind comes from the id (`mind`, `channel`, `browser`, `embeddings`, `database`, `<kind>-<name>`). `runtime` narrows the runtime it runs on."
     },
     {
      "name": "needs.runtime",

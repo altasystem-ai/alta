@@ -48,6 +48,8 @@ export const TABLE = {
   all: "all.mjs",
   // The embeddings model the memory indexes with is on this machine (not the runtime's mind).
   embeddings: "embeddings.mjs",
+  // The database a need is bound to answers and lets Alta in (RFC 0015).
+  database: "database.mjs",
 };
 // The checks the bound runtime answers through its adapter (server/runtimes/route.mjs): agent, channel, config,
 // identity, mcp, model, permission, skill, runtime, transcription.

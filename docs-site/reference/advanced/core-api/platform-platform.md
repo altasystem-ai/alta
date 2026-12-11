@@ -64,6 +64,20 @@ type Need = "gui" | "audio" | "gpu" | "keychain" | "sudo" | "terminal" | "local-
 const NEEDS: readonly Need[]
 ```
 
+### `Found` <Badge type="info" text="type" />
+
+What a machine may be found to hold (closed). `postgres`: a Postgres that is not Alta's own answers on the loopback (RFC 0015).
+
+```ts
+type Found = "postgres";
+```
+
+### `FOUND` <Badge type="info" text="const" />
+
+```ts
+const FOUND: readonly Found[]
+```
+
 ### `LOCAL_ONLY_NEEDS` <Badge type="info" text="const" />
 
 Needs a hosted machine can never offer: a thing that has one of them cannot be "ok" when hosted.
@@ -92,6 +106,8 @@ The machine the server runs on, as the server describes it.
 ```ts
 interface Host {
   os: OS; arch: Arch; version?: string; mode: "local" | "hosted"; has: Need[];
+  /** What was found on this machine, read only (closed, `FOUND`): a provider may ask for one (`Provider.found`). Absent: nothing. */
+  found?: Found[];
   /** Hosted only: the trial ("free") or a kept machine ("paid"). Absent: unknown. */
   tier?: "free" | "paid";
   /** The marketing axis this machine was opened from (a closed list, checked by core/axes once it exists). */

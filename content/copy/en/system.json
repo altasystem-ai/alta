@@ -66,6 +66,8 @@
  "system.check.runtime.alive": "The runtime {id} answers",
  "system.check.transcription": "Voice notes are transcribed on this machine",
  "system.check.embeddings": "The embeddings model of {provider} is on this machine",
+ "system.check.database": "The database answers",
+ "system.check.database.feature": "The database answers, with {feature}",
  "system.check.alert": "The alert channel is set",
  "system.check.alert.provider": "The alert channel goes to {provider}",
  "system.alert.ready": "Alerts go to {provider}, even when the agents are down.",

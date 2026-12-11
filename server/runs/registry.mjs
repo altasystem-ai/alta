@@ -32,7 +32,7 @@ const CONFIG_PATHS = [...new Set(MANIFESTS.flatMap(m => m.settings ?? []))].sort
 const PANES = ["microphone", "speech", "accessibility", "screen", "notifications", "full-disk"];
 const CHANNELS = ["telegram", "whatsapp"];
 const KEY = "^[a-z0-9][a-z0-9._-]{0,63}$";
-const SIGNIN_TOOLS = ["claude", "codex", "gh", "openai", "voyage", "wacli", "rmapi", "practice"];
+const SIGNIN_TOOLS = ["claude", "codex", "gh", "openai", "voyage", "postgres", "wacli", "rmapi", "practice"];
 const SIGNIN_FLOWS = ["link-code", "page-code", "device-code", "email-link", "secret", "tool-browser"];
 // The minds a runtime is pointed at by `bind` (bindsRuntime in core/charts/needs.ts): every mind.
 const RUNTIME_BOUND_MINDS = ["claude", "codex", "local"];

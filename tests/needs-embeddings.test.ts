@@ -23,7 +23,7 @@ const full: Host = { ...REF_HOSTS.local, machine: { memory: 16 * 2 ** 30, disk: 
 
 describe("the kind embeddings", () => {
   it("is a fourth kind, with no feature, its own why, and files leaving the machine", () => {
-    expect(NEED_KINDS).toEqual(["mind", "channel", "browser", "embeddings"]);
+    expect(NEED_KINDS).toEqual(["mind", "channel", "browser", "embeddings", "database"]);
     expect(NEED_FEATURES.embeddings).toEqual([]);
     expect(NEED_WHY.embeddings).toEqual({ en: "It needs a way to index its memory for search.", fr: "Il a besoin d'un moyen d'indexer sa mémoire pour la recherche." });
     expect(NEED_DATA.embeddings).toBe("files");

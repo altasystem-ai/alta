@@ -335,7 +335,7 @@ Signs the owner in with a tool's own command line (claude, codex, gh…), from t
 
 | Argument | Sorte | Valeurs ou bornes | Requis |
 |---|---|---|---|
-| `tool` | choice | `claude`, `codex`, `gh`, `openai`, `voyage`, `wacli`, `rmapi`, `practice` | oui |
+| `tool` | choice | `claude`, `codex`, `gh`, `openai`, `voyage`, `postgres`, `wacli`, `rmapi`, `practice` | oui |
 | `flow` | choice | `link-code`, `page-code`, `device-code`, `email-link`, `secret`, `tool-browser` | non |
 | `hosts` | text | at most 2000 characters, `^[a-z0-9.-]{3,253}(,[a-z0-9.-]{3,253}){0,7}$` | non |
 | `token` | secret |  | non |
@@ -357,6 +357,7 @@ Une liste fermée, ajoutée dans le code du moteur. Le premier parcours est celu
 | `gh` | `gh` | `device-code`, `secret`, `tool-browser` | `github.com` | `gh auth status --hostname github.com` |
 | `openai` | `alta-memory-key` | `secret` | – | `alta-memory-key status openai` |
 | `voyage` | `alta-memory-key` | `secret` | – | `alta-memory-key status voyage` |
+| `postgres` | `alta-database` | `secret` | – | `alta-database status` |
 | `wacli` | `wacli` | `tool-browser` | – | `wacli --read-only --json auth status` |
 | `rmapi` | `rmapi` | `page-code` | `my.remarkable.com` | `rmapi` |
 | `practice` | `alta-signin-practice` | `link-code`, `page-code`, `device-code`, `email-link`, `secret`, `tool-browser` | `signin.example.com` | `alta-signin-practice status` |
@@ -753,7 +754,7 @@ Renews a tool's session with its own refresh command: same account, nothing type
 
 | Argument | Sorte | Valeurs ou bornes | Requis |
 |---|---|---|---|
-| `tool` | choice | `claude`, `codex`, `gh`, `openai`, `voyage`, `wacli`, `rmapi`, `practice` | oui |
+| `tool` | choice | `claude`, `codex`, `gh`, `openai`, `voyage`, `postgres`, `wacli`, `rmapi`, `practice` | oui |
 
 **Carte** carte de plan · **Écrit** oui · **Annuler** impossible · **Capacité** `setup` (`--allow-setup`) · **Systèmes** macos, linux · hébergé
 

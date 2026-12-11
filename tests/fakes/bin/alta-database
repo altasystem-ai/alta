@@ -1,0 +1,45 @@
+#!/usr/bin/env node
+// A fake `alta-database` (the program of the sign-in tool `postgres`, core/runs/signin.ts, and what the check
+// `database` reads, server/checks/database.mjs) for the tests. Its state is $ALTA_USER_HOME/.fake-database.json:
+//   { provider: "own" | "existing", answers: bool, loopback: bool, password: "<the role's password>" | null,
+//     access: bool, databases: [names], features: [names] }
+// Absent: Alta's own Postgres, answering, with the database gbrain and vector. Never a real Postgres.
+//   status                               exit 0 when it lets Alta in, else 1; prints nothing
+//   set                                  reads one line on stdin, `<password>` (the role postgres) or `<role>:<password>`:
+//                                        the right password gives access (exit 0), another is refused (exit 1); never printed
+//   check <own|existing> [--feature F] [--name N]   exit 0 when it holds, else 1 and one word on stdout
+import { readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { logCall, readStdin } from "../lib/fake.mjs";
+
+const argv = process.argv.slice(2);
+logCall("alta-database", argv);
+const file = join(process.env.ALTA_USER_HOME ?? "/nonexistent", ".fake-database.json");
+const state = () => { try { return { provider: "own", answers: true, loopback: true, password: null, access: true, databases: ["gbrain"], features: ["vector"], ...JSON.parse(readFileSync(file, "utf8")) }; } catch { return { provider: "own", answers: true, loopback: true, password: null, access: true, databases: ["gbrain"], features: ["vector"] }; } };
+const say = w => { process.stdout.write(w + "\n"); process.exit(1); };
+const [cmd, ...rest] = argv;
+const s = state();
+if (cmd === "status" && !rest.length) process.exit(s.answers && s.access ? 0 : 1);
+if (cmd === "set" && !rest.length) {
+  const lines = (await readStdin()).split("\n").filter(l => l !== "");
+  const v = lines[0] ?? "";
+  const m = /^(?:([a-z_][a-z0-9_]{0,62}):)?(\S{1,200})$/.exec(v);
+  if (lines.length !== 1 || !m) { process.stderr.write("Error: this does not look like a password\n"); process.exit(1); }
+  if (!s.answers || m[2] !== s.password) { process.stderr.write("Error: Postgres refused this password\n"); process.exit(1); }
+  writeFileSync(file, JSON.stringify({ ...s, access: true }));
+  process.stdout.write("Alta has its own role in this Postgres.\n");
+  process.exit(0);
+}
+if (cmd === "check" && ["own", "existing"].includes(rest[0])) {
+  const opt = n => { const i = rest.indexOf(n); return i > 0 ? rest[i + 1] : undefined; };
+  if (!s.answers) say("no-answer");
+  if (s.provider !== rest[0]) say("other-provider");
+  if (!s.access) say("no-access");
+  if (rest[0] === "own" && !s.loopback) say("not-loopback");
+  const name = opt("--name"), feature = opt("--feature");
+  if (name !== undefined && !s.databases.includes(name)) say("no-database");
+  if (feature !== undefined && !s.features.includes(feature)) say("no-feature");
+  process.exit(0);
+}
+process.stderr.write("usage: alta-database status | set | check own|existing [--feature F] [--name N]\n");
+process.exit(2);

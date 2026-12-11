@@ -47,6 +47,12 @@ export type Mind = (typeof MINDS)[number];
  *  tested equal). `EMBEDDINGS_MODELS`: the model of the local one, the model the memory part pulls and indexes with
  *  (engine/scripts/install/alta-bootstrap `OLLAMA_EMBED`, tested equal); a cloud provider's model is the memory's own. */
 export const EMBEDDINGS_PROVIDERS = ["ollama", "openai", "voyage"] as const;
+/** The providers a `database` check names: the providers of the need kind `database` (core/charts/needs.ts, tested
+ *  equal). `DATABASE_FEATURES`: what it may ask the database to offer (the need's features). */
+export const DATABASE_PROVIDERS = ["postgres-own", "postgres-existing"] as const;
+export const DATABASE_FEATURES = ["vector"] as const;
+/** A database's name, as a check or the engine writes it. */
+export const DATABASE_NAME = /^[a-z][a-z0-9_]{0,30}$/;
 export const EMBEDDINGS_MODELS: Readonly<Partial<Record<(typeof EMBEDDINGS_PROVIDERS)[number], string>>> = { ollama: "qwen3-embedding:0.6b" };
 /** Minds signed in through their own command line tool (`signin` check, `llm.signin` executor). */
 export const SIGNIN_MINDS: readonly Mind[] = ["claude", "codex"];
@@ -76,6 +82,8 @@ export const CHECK_TYPE_IDS = [
   "all",
   // The embeddings model the memory indexes with is on this machine (server/checks/embeddings.mjs).
   "embeddings",
+  // The database a need is bound to answers and lets Alta in (server/checks/database.mjs, RFC 0015).
+  "database",
 ] as const;
 
 /** Result of one check, as the server returns it. Never carries a value read from the machine. */
@@ -122,6 +130,7 @@ export function checkFix(c: Check, r: Pick<CheckResult, "status" | "detail" | "r
     case "skill": return fx(`The assistant does not have the ${name} skill yet. Run the install step above again,`, `L'assistant n'a pas encore la compétence ${name}. Relancer l'étape d'installation au-dessus,`);
     case "mcp": return fx(`The MCP server ${String(c.server ?? "")} is not connected to the runtime. Run the step that connects it again,`, `Le serveur MCP ${String(c.server ?? "")} n'est pas branché au runtime. Relancer l'étape qui le branche,`);
     case "flow": return fx(`The flow ${name} is not on this machine, or its files changed since they were approved. Run the step that adds it again,`, `Le flow ${name} n'est pas sur cette machine, ou ses fichiers ont changé depuis leur approbation. Relancer l'étape qui l'ajoute,`);
+    case "database": return fx("The database does not answer, or does not let Alta in. Run the step that sets it up again,", "La base de données ne répond pas, ou ne laisse pas entrer Alta. Relancer l'étape qui la met en place,");
     case "agent": return fx(`The ${name} agent is not in the assistant yet. Run the step that creates it again,`, `L'agent ${name} n'est pas encore dans l'assistant. Relancer l'étape qui le crée,`);
     case "account": {
       const scope = c.scope === "gmail" ? { en: "Gmail", fr: "Gmail" } : c.scope === "calendar" ? { en: "Calendar", fr: "l'agenda" } : null;
@@ -286,6 +295,9 @@ export function checkProblems(at: string, c: Check): string[] {
   if (c.type === "need" && (!/^[a-z][a-z0-9-]{0,31}$/.test(String(c.id ?? "")) || (c.chart !== undefined && !/^[a-z][a-z0-9-]{1,40}$/.test(String(c.chart))))) p.push(`${at}: need check needs the id of a need of the chart (and the chart id when it is not the chart's own proof)`);
   if (c.type === "runtime" && (!/^[a-z][a-z0-9-]{1,31}$/.test(String(c.id ?? "")) || (c.state !== undefined && c.state !== "installed" && c.state !== "alive"))) p.push(`${at}: runtime check needs a runtime id, and a state installed or alive when given`);
   if (c.type === "embeddings" && !(EMBEDDINGS_PROVIDERS as readonly unknown[]).includes(c.provider)) p.push(`${at}: embeddings check needs provider ${EMBEDDINGS_PROVIDERS.join(", ")}`);
+  if (c.type === "database" && (!(DATABASE_PROVIDERS as readonly unknown[]).includes(c.provider)
+    || (c.feature !== undefined && !(DATABASE_FEATURES as readonly unknown[]).includes(c.feature))
+    || (c.name !== undefined && !DATABASE_NAME.test(String(c.name))))) p.push(`${at}: database check needs provider ${DATABASE_PROVIDERS.join(", ")}, and when given a feature (${DATABASE_FEATURES.join(", ")}) and a database name`);
   if (c.type === "transcription" && c.local !== true) p.push(`${at}: transcription check needs local: true (the only form today)`);
   if (c.type === "alert" && c.provider !== undefined && !ALERT_PROVIDERS.includes(String(c.provider))) p.push(`${at}: an alert check's provider is one the guard can alert on (${ALERT_PROVIDERS.join(", ")}), or absent (any)`);
   if (c.type === "service" && (c.url === undefined) === (c.id === undefined)) p.push(`${at}: service check needs url or id, one of them`);

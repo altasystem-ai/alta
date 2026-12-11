@@ -1,5 +1,5 @@
 // Needs of alta.chart/0.1 (docs/standards/alta-chart-0.1.md, "Needs"): a chart says it needs "a mind", "a channel",
-// "a browser" or "embeddings" (a way to index its memory) instead of naming Claude, Telegram, Chrome or Ollama. The owner binds each kind once to a provider (their onboarding choices) and
+// "a browser", "embeddings" (a way to index its memory) or "a database" instead of naming Claude, Telegram, Chrome, Ollama or Postgres. The owner binds each kind once to a provider (their onboarding choices) and
 // every chart reuses that binding unless it says otherwise. Agents, parts and proofs name the need ("need:mind"); the
 // engine binds. Providers are a closed table here (like the sign-in tools): their services, sign-ins, proofs and
 // repairs come from their row, never from a chart. Pure: no disk, no network.
@@ -9,7 +9,7 @@ import type { Check } from "../steps/checks";
 import type { Host } from "../platform/platform";
 import { missing, type Resources } from "../platform/resources";
 
-export const NEED_KINDS = ["mind", "channel", "browser", "embeddings"] as const;
+export const NEED_KINDS = ["mind", "channel", "browser", "embeddings", "database"] as const;
 export type NeedKind = (typeof NEED_KINDS)[number];
 /** What a provider of each kind may offer (closed): a need asks for some with `features`. */
 export const NEED_FEATURES: Readonly<Record<NeedKind, readonly string[]>> = {
@@ -17,6 +17,8 @@ export const NEED_FEATURES: Readonly<Record<NeedKind, readonly string[]>> = {
   channel: ["push", "reply", "files", "voice", "buttons"],
   browser: ["downloads", "uploads", "headful"],
   embeddings: [],
+  // `vector`: the extension `vector` can be created in the chart's database (RFC 0015).
+  database: ["vector"],
 };
 export const NEED_ID = /^[a-z][a-z0-9-]{0,31}$/;
 export const NEED_KEYS = ["$comment", "kind", "why", "accept", "model", "features", "prefer", "default", "reuse", "optional", "sites"] as const;
@@ -48,10 +50,11 @@ export const NEED_WHY: Readonly<Record<NeedKind, Text>> = {
   channel: { en: "It needs a channel for its messages.", fr: "Il a besoin d'un canal pour ses messages." },
   browser: { en: "It needs a browser signed in to the sites it uses.", fr: "Il a besoin d'un navigateur connecté aux sites qu'il utilise." },
   embeddings: { en: "It needs a way to index its memory for search.", fr: "Il a besoin d'un moyen d'indexer sa mémoire pour la recherche." },
+  database: { en: "It needs a database to keep its data.", fr: "Il a besoin d'une base de données pour garder ses données." },
 };
 
 /** What leaves the machine through a provider of each kind (external.services `data`); for a browser, through its sites. */
-export const NEED_DATA: Readonly<Record<NeedKind, "prompts" | "messages" | "browsing" | "files">> = { mind: "prompts", channel: "messages", browser: "browsing", embeddings: "files" };
+export const NEED_DATA: Readonly<Record<NeedKind, "prompts" | "messages" | "browsing" | "files">> = { mind: "prompts", channel: "messages", browser: "browsing", embeddings: "files", database: "files" };
 
 export interface ProviderSignin { id: string; use: "signin.cli" | "channel.connect" | "channel.pair-approve"; args: Record<string, string>; proof: Check; why: Text; requires?: string[] }
 export interface Provider {
@@ -85,6 +88,8 @@ export interface Provider {
   os?: readonly string[];
   /** What a machine of the owner must have (`gui`: a screen). */
   has?: readonly string[];
+  /** What must have been found on the machine (`Host.found`, closed: `postgres`, a Postgres that is not Alta's own answers on the loopback). */
+  found?: readonly string[];
   /**
    * Turned on by the owner only, never by default: out of the candidates unless the owner enabled it (a need that
    * names it in `accept` still counts it for lint and the catalogue's worst case). Bound with no question only when it
@@ -203,6 +208,26 @@ export const PROVIDERS: readonly Provider[] = [
     proof: { type: "embeddings", provider: "voyage" } as Check,
     repairs: [{ id: "need-voyage-again", kind: "signin.again", args: { signin: "need-voyage" } }],
     phrase: t("with Voyage AI", "avec Voyage AI"),
+  },
+  // A database (RFC 0015): where a chart keeps its data. Both run on the machine, on the loopback only. `postgres-own`
+  // is Alta's own Postgres (its data folder, its service, its port). `postgres-existing` is the Postgres that already
+  // answers there (`found`): nothing of it is stopped or reconfigured; its sign-in asks for a password only when that
+  // Postgres refuses the owner's user (its proof is met otherwise), flow `secret`: the password goes on standard input
+  // to the program of its tool (SIGNIN_TOOLS), never into a chart.
+  {
+    id: "postgres-own", kind: "database", label: t("A Postgres of its own", "Un Postgres à lui"), features: ["vector"], local: true, word: "own",
+    signins: [], proof: { type: "database", provider: "postgres-own" } as Check, repairs: [],
+    resources: { disk: "1Gi" }, phrase: t("in a Postgres of its own", "dans un Postgres à lui"),
+  },
+  {
+    id: "postgres-existing", kind: "database", label: t("The Postgres already on this machine", "Le Postgres déjà présent sur cette machine"), features: ["vector"], local: true, word: "existing",
+    found: ["postgres"],
+    signins: [{ id: "need-postgres", use: "signin.cli", args: { tool: "postgres", flow: "secret" }, proof: { type: "signin", tool: "postgres" } as Check,
+      why: t("Let Alta into the Postgres already on this machine.", "Donner à Alta l'accès au Postgres déjà présent sur cette machine.") }],
+    proof: { type: "database", provider: "postgres-existing" } as Check,
+    repairs: [{ id: "need-postgres-again", kind: "signin.again", args: { signin: "need-postgres" } }],
+    phrase: t("in the Postgres already on this machine", "dans le Postgres déjà présent sur cette machine"),
+    consent: t("A database is added to that Postgres; nothing else of it is changed.", "Une base est ajoutée à ce Postgres ; rien d'autre n'y est modifié."),
   },
 ];
 export const PROVIDER_IDS: readonly string[] = PROVIDERS.map(p => p.id);
@@ -352,7 +377,8 @@ export interface Binding {
 /**
  * The engine's answers file (~/.config/alta/onboarding.json) → the owner's default per kind (the owner profile):
  * `model` (the engine's own key for the mind: local, claude, codex), else `default_model` ("provider/model" or a word),
- * `channel` (telegram or none) and `embeddings` (ollama, openai or voyage: the provider's word, RFC 0005 §1).
+ * `channel` (telegram or none), `embeddings` (ollama, openai or voyage: the provider's word, RFC 0005 §1) and
+ * `database` (own or existing, RFC 0015).
  */
 export function ownerFromAnswers(a: Record<string, unknown> | null | undefined): Partial<Record<NeedKind, string>> {
   const out: Partial<Record<NeedKind, string>> = {};
@@ -367,6 +393,8 @@ export function ownerFromAnswers(a: Record<string, unknown> | null | undefined):
   if (typeof br === "string" && provider(br)?.kind === "browser") out.browser = br;
   const em = providersOf("embeddings").find(p => p.word === a?.embeddings);
   if (em) out.embeddings = em.id;
+  const db = providersOf("database").find(p => p.word === a?.database);
+  if (db) out.database = db.id;
   return out;
 }
 
@@ -380,6 +408,7 @@ export function ownerAnswer(kind: NeedKind, providerId: string): Record<string, 
   if (kind === "mind") return { model: p.word };
   if (kind === "channel") return { channel: p.word };
   if (kind === "embeddings") return { embeddings: p.word };
+  if (kind === "database") return { database: p.word };
   return undefined;
 }
 
@@ -390,6 +419,7 @@ const listOf = (xs: string[], lang: "en" | "fr", and = false) => (xs.length < 2 
 const NEED_WHAT: Readonly<Record<NeedKind, T2>> = {
   mind: t("a mind", "un esprit"), channel: t("a channel", "un canal"), browser: t("a browser", "un navigateur"),
   embeddings: t("a way to index the memory", "un moyen d'indexer la mémoire"),
+  database: t("a database", "une base de données"),
 };
 
 function unmetReason(n: NeedOf, host: Host | undefined, localOnly: boolean): Text {
@@ -432,6 +462,7 @@ export function hostCarries(p: Provider, host: Host): boolean {
   if (host.mode !== "hosted" && p.hostedOnly) return false;
   if (p.os && !p.os.includes(host.os)) return false;
   if (p.has && p.has.some(x => !(host.has as readonly string[] ?? []).includes(x))) return false;
+  if (p.found && p.found.some(x => !((host.found as readonly string[] | undefined) ?? []).includes(x))) return false;
   return !missing(p.resources, host as never).length;
 }
 
@@ -501,6 +532,7 @@ export function bindingWords(b: Binding): Text {
       : t(`will use ${ph.en}`, `utilisera ${ph.fr}`);
   }
   if (b.kind === "embeddings") return t(`will index its memory ${ph.en}`, `indexera sa mémoire ${ph.fr}`);
+  if (b.kind === "database") return t(`will keep its data ${ph.en}`, `gardera ses données ${ph.fr}`);
   return b.kind === "mind" ? t(`will think with ${ph.en}`, `pensera avec ${ph.fr}`) : t(`will send its messages ${ph.en}`, `enverra ses messages ${ph.fr}`);
 }
 

@@ -91,6 +91,29 @@ The providers an `embeddings` check names: the providers of the need kind `embed
 const EMBEDDINGS_PROVIDERS = ["ollama", "openai", "voyage"] as const
 ```
 
+### `DATABASE_PROVIDERS` <Badge type="info" text="const" />
+
+The providers a `database` check names: the providers of the need kind `database` (core/charts/needs.ts, tested
+ equal). `DATABASE_FEATURES`: what it may ask the database to offer (the need's features).
+
+```ts
+const DATABASE_PROVIDERS = ["postgres-own", "postgres-existing"] as const
+```
+
+### `DATABASE_FEATURES` <Badge type="info" text="const" />
+
+```ts
+const DATABASE_FEATURES = ["vector"] as const
+```
+
+### `DATABASE_NAME` <Badge type="info" text="const" />
+
+A database's name, as a check or the engine writes it.
+
+```ts
+const DATABASE_NAME = /^[a-z][a-z0-9_]{0,30}$/
+```
+
 ### `EMBEDDINGS_MODELS` <Badge type="info" text="const" />
 
 ```ts

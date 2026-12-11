@@ -34,7 +34,7 @@ No argument.
 | `branch` | string | no | Branch a quest pack, mission or item joins (default core). |
 | `axis` | string | no | Onboarding only: the axis of the variant (play, agent, fleet, open, store, cockpit, or your own). |
 | `template` | `link-code`, `page-code`, `device-code`, `email-link`, `secret`, `tool-browser` | no | signin only: the sign-in template (default link-code). |
-| `tool` | `claude`, `codex`, `gh`, `openai`, `voyage`, `wacli`, `rmapi`, `practice` | no | signin only: the tool (default: the template's own); it must offer the template. |
+| `tool` | string (one of 9) | no | signin only: the tool (default: the template's own); it must offer the template. |
 | `carry` | `quests`, `universe` | no | content-chart only: what its alta.world extension carries (default quests). |
 | `overwrite` | boolean | no | Replace files that are already there (default false). |
 

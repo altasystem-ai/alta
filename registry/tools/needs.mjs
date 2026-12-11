@@ -74,7 +74,8 @@ var NEED_KINDS = [
 	"mind",
 	"channel",
 	"browser",
-	"embeddings"
+	"embeddings",
+	"database"
 ];
 /** What a provider of each kind may offer (closed): a need asks for some with `features`. */
 var NEED_FEATURES = {
@@ -96,7 +97,8 @@ var NEED_FEATURES = {
 		"uploads",
 		"headful"
 	],
-	embeddings: []
+	embeddings: [],
+	database: ["vector"]
 };
 var NEED_ID = /^[a-z][a-z0-9-]{0,31}$/;
 var NEED_KEYS = [
@@ -131,6 +133,10 @@ var NEED_WHY = {
 	embeddings: {
 		en: "It needs a way to index its memory for search.",
 		fr: "Il a besoin d'un moyen d'indexer sa mémoire pour la recherche."
+	},
+	database: {
+		en: "It needs a database to keep its data.",
+		fr: "Il a besoin d'une base de données pour garder ses données."
 	}
 };
 /** What leaves the machine through a provider of each kind (external.services `data`); for a browser, through its sites. */
@@ -138,7 +144,8 @@ var NEED_DATA = {
 	mind: "prompts",
 	channel: "messages",
 	browser: "browsing",
-	embeddings: "files"
+	embeddings: "files",
+	database: "files"
 };
 var t = (en, fr) => ({
 	en,
@@ -481,6 +488,55 @@ var PROVIDERS = [
 			args: { signin: "need-voyage" }
 		}],
 		phrase: t("with Voyage AI", "avec Voyage AI")
+	},
+	{
+		id: "postgres-own",
+		kind: "database",
+		label: t("A Postgres of its own", "Un Postgres à lui"),
+		features: ["vector"],
+		local: true,
+		word: "own",
+		signins: [],
+		proof: {
+			type: "database",
+			provider: "postgres-own"
+		},
+		repairs: [],
+		resources: { disk: "1Gi" },
+		phrase: t("in a Postgres of its own", "dans un Postgres à lui")
+	},
+	{
+		id: "postgres-existing",
+		kind: "database",
+		label: t("The Postgres already on this machine", "Le Postgres déjà présent sur cette machine"),
+		features: ["vector"],
+		local: true,
+		word: "existing",
+		found: ["postgres"],
+		signins: [{
+			id: "need-postgres",
+			use: "signin.cli",
+			args: {
+				tool: "postgres",
+				flow: "secret"
+			},
+			proof: {
+				type: "signin",
+				tool: "postgres"
+			},
+			why: t("Let Alta into the Postgres already on this machine.", "Donner à Alta l'accès au Postgres déjà présent sur cette machine.")
+		}],
+		proof: {
+			type: "database",
+			provider: "postgres-existing"
+		},
+		repairs: [{
+			id: "need-postgres-again",
+			kind: "signin.again",
+			args: { signin: "need-postgres" }
+		}],
+		phrase: t("in the Postgres already on this machine", "dans le Postgres déjà présent sur cette machine"),
+		consent: t("A database is added to that Postgres; nothing else of it is changed.", "Une base est ajoutée à ce Postgres ; rien d'autre n'y est modifié.")
 	}
 ];
 var PROVIDER_IDS = PROVIDERS.map((p) => p.id);
@@ -610,7 +666,8 @@ function candidates(n, enabled = []) {
 /**
 * The engine's answers file (~/.config/alta/onboarding.json) → the owner's default per kind (the owner profile):
 * `model` (the engine's own key for the mind: local, claude, codex), else `default_model` ("provider/model" or a word),
-* `channel` (telegram or none) and `embeddings` (ollama, openai or voyage: the provider's word, RFC 0005 §1).
+* `channel` (telegram or none), `embeddings` (ollama, openai or voyage: the provider's word, RFC 0005 §1) and
+* `database` (own or existing, RFC 0015).
 */
 function ownerFromAnswers(a) {
 	const out = {};
@@ -624,6 +681,8 @@ function ownerFromAnswers(a) {
 	if (typeof br === "string" && provider(br)?.kind === "browser") out.browser = br;
 	const em = providersOf("embeddings").find((p) => p.word === a?.embeddings);
 	if (em) out.embeddings = em.id;
+	const db = providersOf("database").find((p) => p.word === a?.database);
+	if (db) out.database = db.id;
 	return out;
 }
 /**
@@ -636,6 +695,7 @@ function ownerAnswer(kind, providerId) {
 	if (kind === "mind") return { model: p.word };
 	if (kind === "channel") return { channel: p.word };
 	if (kind === "embeddings") return { embeddings: p.word };
+	if (kind === "database") return { database: p.word };
 }
 var listOf = (xs, lang, and = false) => xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} ${and ? lang === "en" ? "and" : "et" : lang === "en" ? "or" : "ou"} ${xs[xs.length - 1]}`;
 /** Why no provider fits a need, in a sentence ("Asks for a mind with vision; none has it"). */
@@ -644,7 +704,8 @@ var NEED_WHAT = {
 	mind: t("a mind", "un esprit"),
 	channel: t("a channel", "un canal"),
 	browser: t("a browser", "un navigateur"),
-	embeddings: t("a way to index the memory", "un moyen d'indexer la mémoire")
+	embeddings: t("a way to index the memory", "un moyen d'indexer la mémoire"),
+	database: t("a database", "une base de données")
 };
 function unmetReason(n, host, localOnly) {
 	const what = NEED_WHAT[n.kind];
@@ -680,6 +741,7 @@ function hostCarries(p, host) {
 	if (host.mode !== "hosted" && p.hostedOnly) return false;
 	if (p.os && !p.os.includes(host.os)) return false;
 	if (p.has && p.has.some((x) => !(host.has ?? []).includes(x))) return false;
+	if (p.found && p.found.some((x) => !(host.found ?? []).includes(x))) return false;
 	return !missing(p.resources, host).length;
 }
 /**
@@ -795,6 +857,7 @@ function bindingWords(b) {
 		return sites.length ? t(`will use ${ph.en}, signed in to ${listOf(sites, "en", true)}`, `utilisera ${ph.fr}, connecté à ${listOf(sites, "fr", true)}`) : t(`will use ${ph.en}`, `utilisera ${ph.fr}`);
 	}
 	if (b.kind === "embeddings") return t(`will index its memory ${ph.en}`, `indexera sa mémoire ${ph.fr}`);
+	if (b.kind === "database") return t(`will keep its data ${ph.en}`, `gardera ses données ${ph.fr}`);
 	return b.kind === "mind" ? t(`will think with ${ph.en}`, `pensera avec ${ph.fr}`) : t(`will send its messages ${ph.en}`, `enverra ses messages ${ph.fr}`);
 }
 /**

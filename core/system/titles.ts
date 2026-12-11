@@ -30,6 +30,7 @@ export const CHECK_SENTENCES: Readonly<Record<string, readonly string[]>> = {
   account: ["", "scope"], backup: ["", "age", "restored", "age.restored"], part: [""], fresh: [""], probe: [""],
   script: [""], agent: [""], flow: [""], mcp: [""], chart: ["", "version"], need: [""], runtime: ["", "alive"], transcription: [""], alert: ["", "provider"], all: [""],
   embeddings: [""],
+  database: ["", "feature"],
 };
 
 type CheckLike = { type?: unknown; [field: string]: unknown };
@@ -58,6 +59,7 @@ export function checkVariant(c: CheckLike): string {
     case "chart": return has("version") ? "version" : "";
     case "runtime": return c.state === "alive" ? "alive" : "";
     case "alert": return has("provider") ? "provider" : "";
+    case "database": return has("feature") ? "feature" : "";
     default: return "";
   }
 }

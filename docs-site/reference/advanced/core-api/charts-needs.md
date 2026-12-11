@@ -8,7 +8,7 @@ outline: [2,3]
 
 <p class="generated-note">Generated from the exports of <a href="https://github.com/altasystem-ai/alta/blob/main/core/charts/needs.ts"><code>core/charts/needs.ts</code></a> · <code>npm run docs:gen</code></p>
 
-Needs of alta.chart/0.1 (docs/standards/alta-chart-0.1.md, "Needs"): a chart says it needs "a mind", "a channel", "a browser" or "embeddings" (a way to index its memory) instead of naming Claude, Telegram, Chrome or Ollama. The owner binds each kind once to a provider (their onboarding choices) and every chart reuses that binding unless it says otherwise. Agents, parts and proofs name the need ("need:mind"); the engine binds. Providers are a closed table here (like the sign-in tools): their services, sign-ins, proofs and repairs come from their row, never from a chart. Pure: no disk, no network.
+Needs of alta.chart/0.1 (docs/standards/alta-chart-0.1.md, "Needs"): a chart says it needs "a mind", "a channel", "a browser", "embeddings" (a way to index its memory) or "a database" instead of naming Claude, Telegram, Chrome, Ollama or Postgres. The owner binds each kind once to a provider (their onboarding choices) and every chart reuses that binding unless it says otherwise. Agents, parts and proofs name the need ("need:mind"); the engine binds. Providers are a closed table here (like the sign-in tools): their services, sign-ins, proofs and repairs come from their row, never from a chart. Pure: no disk, no network.
 
 **Standards that cite this file**: [alta.chart/0.1: the Agent Chart](/reference/advanced/specs/alta-chart-0.1) · [alta.system/1: the state of a machine](/reference/advanced/specs/alta-system-1) · [Resources: what a step, a choice or an executor needs of the machine](/reference/advanced/specs/resources) · [Executors, run engine, routes, checks](/reference/advanced/specs/runs-routes-checks)
 
@@ -17,7 +17,7 @@ Needs of alta.chart/0.1 (docs/standards/alta-chart-0.1.md, "Needs"): a chart say
 ### `NEED_KINDS` <Badge type="info" text="const" />
 
 ```ts
-const NEED_KINDS = ["mind", "channel", "browser", "embeddings"] as const
+const NEED_KINDS = ["mind", "channel", "browser", "embeddings", "database"] as const
 ```
 
 ### `NeedKind` <Badge type="info" text="type" />
@@ -145,6 +145,8 @@ interface Provider {
   os?: readonly string[];
   /** What a machine of the owner must have (`gui`: a screen). */
   has?: readonly string[];
+  /** What must have been found on the machine (`Host.found`, closed: `postgres`, a Postgres that is not Alta's own answers on the loopback). */
+  found?: readonly string[];
   /**
    * Turned on by the owner only, never by default: out of the candidates unless the owner enabled it (a need that
    * names it in `accept` still counts it for lint and the catalogue's worst case). Bound with no question only when it
@@ -366,7 +368,8 @@ interface Binding {
 
 The engine's answers file (~/.config/alta/onboarding.json) → the owner's default per kind (the owner profile):
 `model` (the engine's own key for the mind: local, claude, codex), else `default_model` ("provider/model" or a word),
-`channel` (telegram or none) and `embeddings` (ollama, openai or voyage: the provider's word, RFC 0005 §1).
+`channel` (telegram or none), `embeddings` (ollama, openai or voyage: the provider's word, RFC 0005 §1) and
+`database` (own or existing, RFC 0015).
 
 ```ts
 function ownerFromAnswers(a: Record<string, unknown> | null | undefined): Partial<Record<NeedKind, string>>
