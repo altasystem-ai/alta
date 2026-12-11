@@ -53,6 +53,7 @@ const CHARTS: Item[] = [
   },
   {
     text: t("Concepts", "Concepts"), items: [
+      { text: t("How it fits together", "Comment tout s'imbrique"), link: "/charts/concepts/overview" },
       { text: t("Anatomy of a chart", "Anatomie d'un chart"), link: "/charts/concepts/anatomy" },
       { text: t("Values", "Valeurs"), link: "/charts/concepts/values" },
       { text: t("Needs", "Besoins"), link: "/charts/concepts/needs" },
