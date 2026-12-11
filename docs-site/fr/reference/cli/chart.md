@@ -89,8 +89,8 @@ alta chart new my-agent
 ```
 
 ```text [Sortie]
-created my-agent/chart.json, my-agent/README.md, my-agent/agents/helper/SOUL.md, my-agent/agents/helper/AGENTS.md (chart, id my-agent)
-next: edit the texts, then `alta lint my-agent`, then `alta template my-agent`
+created my-agent/chart.json, my-agent/README.md, my-agent/agents/my-agent/SOUL.md, my-agent/agents/my-agent/AGENTS.md (chart, id my-agent)
+next: edit the texts, then `alta lint ./my-agent`, then `alta install ./my-agent`
 ```
 
 <p class="alta-api-caption">A team of agents</p>
@@ -101,7 +101,7 @@ alta chart new my-team --kind team
 
 ```text [Sortie]
 created my-team/chart.json, my-team/README.md, my-team/agents/writer/SOUL.md, my-team/agents/writer/AGENTS.md, my-team/agents/editor/SOUL.md, my-team/agents/editor/AGENTS.md (chart, id my-team)
-next: edit the texts, then `alta lint my-team`, then `alta template my-team`
+next: edit the texts, then `alta lint ./my-team`, then `alta install ./my-team`
 ```
 
 <p class="alta-api-caption">Read a chart before installing it</p>
@@ -125,10 +125,10 @@ risk:         medium
   - An agent may reach the network where it chooses (channel.send).
   - It talks to online services while it runs (Claude).
 capabilities: install
-agent:        helper (Helper): files SOUL.md, AGENTS.md; tools fs.read, channel.send, never fs.write, fs.edit, shell.run, web.browse
+agent:        my-agent (My Agent): files SOUL.md, AGENTS.md; tools fs.read, channel.send, never fs.write, fs.edit, shell.run, web.browse
 requires:     alta-os >=0.1.0 <1.0.0
 parts:        agent (agent.create)
-ready when:   agent helper
+ready when:   agent my-agent
 
 more: --files, --file <path>, --versions, --json
 ```
@@ -154,16 +154,16 @@ risk:         medium
   - An agent may reach the network where it chooses (channel.send).
   - It talks to online services while it runs (Claude).
 capabilities: install
-agent:        helper (Helper): files SOUL.md, AGENTS.md; tools fs.read, channel.send, never fs.write, fs.edit, shell.run, web.browse
+agent:        my-agent (My Agent): files SOUL.md, AGENTS.md; tools fs.read, channel.send, never fs.write, fs.edit, shell.run, web.browse
 requires:     alta-os >=0.1.0 <1.0.0
 parts:        agent (agent.create)
-ready when:   agent helper
+ready when:   agent my-agent
 
-files (4, tree digest d294278ac54002c69b5ebe07974e5239bacabc4c4ba10f00713055d3b46853a1):
-  README.md                                    140  7af491e07ce2
-  agents/helper/AGENTS.md                       94  ebdf78bbcf13
-  agents/helper/SOUL.md                        132  e076ab815e8e
-  chart.json                                  2079  4d5fa40a274e
+files (4, tree digest 64e8f9105a8ad920fbd5a8aff23b9abac9ce0104cea0589e7fe89ad114055384):
+  README.md                                    184  310cd55acbf3
+  agents/my-agent/AGENTS.md                     96  fd3bd50964a0
+  agents/my-agent/SOUL.md                      134  9dec2143f833
+  chart.json                                  2093  7acd4c540b45
 ```
 
 <p class="alta-api-caption">Plan its install on a runtime</p>
@@ -194,10 +194,10 @@ sign-ins:
   need-claude          signin.cli
 parts:
   bind-need-mind       runtime.bind {"kind":"mind","provider":"claude"}   no undo
-  agent                agent.create {"agent":"helper","chart":"my-agent"}   undo: agent.archive
+  agent                agent.create {"agent":"my-agent","chart":"my-agent"}   undo: agent.archive
 proofs:
   model
-  agent helper
+  agent my-agent
 repairs (policy auto, the default):
   Always asked:
   - Sign in to Claude again: a person must act.

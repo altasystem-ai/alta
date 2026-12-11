@@ -1,7 +1,7 @@
 # alta.chart/0.1: the Agent Chart
 
 Code: `core/charts/` (`chart.ts` types and `checkChart`, `values.ts`, `semver.ts`, `plan.ts` (the install plan),
-`conditions.ts`, `repairs.ts`, `services.ts`, `external.ts` (locality and online services), `extensions.ts` (the envelope of an app's data)), `core/runtimes/` (the runtime a chart runs on: [alta-runtime-0.1](alta-runtime-0.1.md)), `engine/lib/alta_chart.py` (the engine's reader), `server/charts/`
+`conditions.ts`, `repairs.ts`, `owners.ts` (what an installed chart owns), `services.ts`, `external.ts` (locality and online services), `extensions.ts` (the envelope of an app's data)), `core/runtimes/` (the runtime a chart runs on: [alta-runtime-0.1](alta-runtime-0.1.md)), `engine/lib/alta_chart.py` (the engine's reader), `server/charts/`
 (admission, release records, guard loop). Tests: `tests/charts*.test.ts`, `engine/tests/test_charts.py`.
 
 An **Agent Chart** is a versioned folder that packages something a person installs and configures on their own
@@ -1029,6 +1029,14 @@ Rules:
   `~/.local/state/alta/services/<id>.json` (`{ id, owner, label, port, since }`). A part whose executor would start a
   service another owner holds answers `Blocked`, reason `ServiceOwned`, naming the owner. Only the owner chart may
   declare a repair that restarts it.
+- **One owner per object.** An installed chart **owns** the agents it declares (`agents[].id`), its automations
+  (`automations[].key`) and the MCP servers it connects (their name in the runtime; the shared Alta server is
+  nobody's) (`core/charts/owners.ts`). Two installed charts never own the same one: the install, upgrade or rollback of
+  a chart that declares an object another installed chart owns is refused before anything is recorded (`409`, reason
+  `ObjectOwned`, `owned: [{ kind, id, owner }]`), and the refusal names the owner and what to rename (for an agent,
+  its folder `agents/<id>/` and its `id` in `agents`). Between two installed charts, the one installed first owns it.
+  The removal plan never undoes an object another installed chart declares too: its undo step is left out
+  (`keep` of the plan options) and `alta uninstall` says which object stays and which chart declares it.
 - `hooks` are the points where the owner plugs their own commands or text (the former `[hooks.*]` and `[params]`
   hook points). A chart declares them; only the owner fills them, in `overlays/<chart id>/hooks.json` of their own
   core repository (`{ schema: 1, tool, contract_checked: { point: n }, hooks: { point: { command } } }`; a core

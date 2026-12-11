@@ -101,6 +101,11 @@ interface PlanOptions {
    * interface that draws a Change button on the done step (<alta-journey>; docs/ui/COMPONENTS.md).
    */
   change?: "words" | "control";
+  /**
+   * The objects this chart declares that another installed chart declares too, `<kind>:<id>` → that chart's id
+   * (core/charts/owners.ts `sharedWith`): the removal leaves them in place, never undoing what another chart owns.
+   */
+  keep?: Readonly<Record<string, string>>;
 }
 ```
 

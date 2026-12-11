@@ -38,12 +38,14 @@ function agentEntry(id: string, name: string) {
     permissions: { tools: { allow: ["fs.read", "channel.send"], deny: ["fs.write", "fs.edit", "shell.run", "web.browse"] } },
   };
 }
+/** The id of the agent of a new agent chart: the chart's id ("main" is the runtime's own agent: "main-agent"). */
+export const agentIdFor = (chartId: string) => (chartId === "main" ? "main-agent" : chartId);
 /** An agent or a team thinks with the owner's own mind (a need): Claude, ChatGPT or a model on this machine. */
 const NEEDS = { mind: {} };
 const soul = (name: string) => `# ${name}\n\nReplace this text: who this agent is, what it does, what it never does.\n\nIt works for {{owner_display}}, in {{language}}.\n`;
 const agentsMd = (name: string) => `# How ${name} works\n\nReplace this text: its routine, the tools it may use, when it asks first.\n`;
 /** The README.md of a new chart folder. */
-export const chartReadme = (id: string) => `# ${title(id)}\n\nAn Agent Chart (alta.chart/0.1). Check it with \`alta lint ${id}\`, see what installing it does with\n\`alta template ${id}\`.\n`;
+export const chartReadme = (id: string) => `# ${title(id)}\n\nAn Agent Chart (alta.chart/0.1). Check it with \`alta lint ./${id}\`, then install it on this machine with\n\`alta install ./${id}\` (it shows the plan; \`--yes\` runs it).\n`;
 
 /** The files of a new chart folder (paths relative to it). */
 export function chartScaffold(id: string, kind: ChartScaffoldKind): ScaffoldFile[] {
@@ -54,14 +56,17 @@ export function chartScaffold(id: string, kind: ChartScaffoldKind): ScaffoldFile
   let chart: Record<string, unknown>;
   switch (kind) {
     case "agent": {
+      // The agent is named after the chart: an agent belongs to one installed chart, so a second chart made the same
+      // way does not take the first one's agent ("main" is the runtime's own agent).
+      const a = agentIdFor(id), name = title(a);
       chart = {
         ...chartHead(id, "agent"), support: SUPPORT, requires: ALTA_OS, capabilities: ["install"],
         locality: "local-first", needs: NEEDS,
-        agents: [agentEntry("helper", "Helper")],
-        parts: [{ id: "agent", do: "agent.create", args: { agent: "helper" }, requires: ["need:mind"], undo: "archive", proof: [{ type: "agent", id: "helper" }] }],
-        proofs: { ready: [{ type: "agent", id: "helper" }], alive: [{ id: "agent-there", check: { type: "agent", id: "helper" }, every: "1h" }] },
+        agents: [agentEntry(a, name)],
+        parts: [{ id: "agent", do: "agent.create", args: { agent: a }, requires: ["need:mind"], undo: "archive", proof: [{ type: "agent", id: a }] }],
+        proofs: { ready: [{ type: "agent", id: a }], alive: [{ id: "agent-there", check: { type: "agent", id: a }, every: "1h" }] },
       };
-      add("agents/helper/SOUL.md", soul("Helper")); add("agents/helper/AGENTS.md", agentsMd("Helper"));
+      add(`agents/${a}/SOUL.md`, soul(name)); add(`agents/${a}/AGENTS.md`, agentsMd(name));
       break;
     }
     case "team": {

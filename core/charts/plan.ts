@@ -33,6 +33,7 @@ import { bind, bindingLines, bindingWords, checkNeedRefs, needRefOf, needsOf, pr
 import { allOf, bindingIds, bindPartId, boundProof, connects, expandChart, MAIN_PART_ID, withBindings, withMainPart } from "./bindings";
 import { satisfies } from "./semver";
 import { mcpLines, mcpOf, mcpSecrets, type McpServer } from "./mcp";
+import { ownedByPart, ownedKey } from "./owners";
 import { holds, prefilled, refOf, resolveRefs, valueInput, withDefaults, type ValueSources } from "./values";
 
 type T2 = { en: string; fr: string };
@@ -229,6 +230,11 @@ export interface PlanOptions {
    * interface that draws a Change button on the done step (<alta-journey>; docs/ui/COMPONENTS.md).
    */
   change?: "words" | "control";
+  /**
+   * The objects this chart declares that another installed chart declares too, `<kind>:<id>` → that chart's id
+   * (core/charts/owners.ts `sharedWith`): the removal leaves them in place, never undoing what another chart owns.
+   */
+  keep?: Readonly<Record<string, string>>;
 }
 
 /** The title of a need step, by kind. */
@@ -565,6 +571,8 @@ export function installPlan(chart: Chart, o: PlanOptions = {}): InstallPlan {
     const inv = INVERSE[p.do];
     if (!inv || p.undo === "none") continue;
     const args = resolveRefs(p.args as Record<string, unknown>, chosen);
+    const held = ownedByPart(p, args, c);
+    if (held && o.keep?.[ownedKey(held)]) continue;   // another installed chart declares it too: it stays
     if (inv === "agent.archive" || inv === "mcp.remove") args.chart = c.id;
     undo.push({ id: `undo-${p.id}`, kind: "action", title: partTitle(p, args, true), run: { do: inv, args } } as Step);
   }

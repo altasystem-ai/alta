@@ -42,11 +42,11 @@ Dans le dossier de ton choix :
 
 ```sh [Terminal]
 alta chart new morning-brief --kind agent
-alta lint morning-brief
+alta lint ./morning-brief
 alta template morning-brief
 ```
 
-`alta chart new` écrit le dossier `morning-brief/` : `chart.json`, un README, et les fichiers de l'agent sous `agents/helper/`. `alta lint` le vérifie avec les règles du moteur. `alta template` affiche ce que ferait une installation, sans serveur et sans rien écrire. Cherche sa ligne `requires:` : elle nomme `alta-os`, le chart que l'installation a mis en place.
+`alta chart new` écrit le dossier `morning-brief/` : `chart.json`, un README, et les fichiers de l'agent sous `agents/morning-brief/`. `alta lint` le vérifie avec les règles du moteur. `alta template` affiche ce que ferait une installation, sans serveur et sans rien écrire. Cherche sa ligne `requires:` : elle nomme `alta-os`, le chart que l'installation a mis en place.
 
 Ce que veut dire chaque champ : [Ton premier chart en 5 minutes](/fr/start/quickstart).
 
@@ -75,10 +75,10 @@ network:
   Works with the network off. Some extras use online services.
 parts:
   bind-need-mind       runtime.bind {"kind":"mind","provider":"local"}   no undo
-  agent                agent.create {"agent":"helper","chart":"morning-brief"}   undo: agent.archive
+  agent                agent.create {"agent":"morning-brief","chart":"morning-brief"}   undo: agent.archive
 proofs:
   model
-  agent helper
+  agent morning-brief
 
 Nothing installed (only the copy above was made). Run it again with --yes to install: each part runs as planned above, nothing else.
 ```
@@ -94,17 +94,17 @@ Chaque partie tourne dans l'ordre, puis chaque preuve est vérifiée :
 ```text [Sortie]
 release morning-brief 0.1.0, revision 1: recorded
   part-bind-need-mind: already there
-  part-agent: Create the agent helper
-      openclaw agents add helper --workspace ~/.openclaw/workspace-helper --non-interactive --json
+  part-agent: Create the agent morning-brief
+      openclaw agents add morning-brief --workspace ~/.openclaw/workspace-morning-brief --non-interactive --json
       done
 proofs:
   ok      chart morning-brief
-  ok      chart morning-brief
+  ok      chart morning-brief: need mind
   ok      model
-  ok      agent helper
+  ok      agent morning-brief
 ```
 
-L'agent existe maintenant dans OpenClaw : `openclaw agent --agent helper -m "Qui es-tu ?"` lui pose une question. Un chart dont l'id est déjà pris par un chart d'Alta OS lui-même est refusé avant toute copie : change `"id"` dans `chart.json`.
+L'agent existe maintenant dans OpenClaw : `openclaw agent --agent morning-brief -m "Qui es-tu ?"` lui pose une question. Un chart dont l'id est déjà pris par un chart d'Alta OS lui-même est refusé avant toute copie : change `"id"` dans `chart.json`.
 
 </Step>
 
@@ -121,10 +121,10 @@ alta status morning-brief
 
 <Step title="Change-le et mets-le à jour" id="mets-le-a-jour">
 
-Modifie l'agent, par exemple `morning-brief/agents/helper/SOUL.md`. Puis monte `"version"` dans `morning-brief/chart.json`, de `0.1.0` à `0.1.1` : c'est une nouvelle version qui fait une nouvelle révision.
+Modifie l'agent, par exemple `morning-brief/agents/morning-brief/SOUL.md`. Puis monte `"version"` dans `morning-brief/chart.json`, de `0.1.0` à `0.1.1` : c'est une nouvelle version qui fait une nouvelle révision.
 
 ```sh [Terminal]
-alta lint morning-brief
+alta lint ./morning-brief
 alta upgrade ./morning-brief
 alta upgrade ./morning-brief --yes
 ```

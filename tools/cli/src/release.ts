@@ -61,7 +61,8 @@ function readValues(file: string | undefined, io: ChartIO): { values?: Json; err
 const sectionOf = (plan: InstallPlan | undefined, section: "install" | "rollback" = "install") => ({ steps: plan?.[section]?.steps ?? [], undo: plan?.remove?.steps ?? [] });
 const en = (x: unknown) => (x && typeof x === "object" ? String((x as Json).en ?? "") : String(x ?? ""));
 const argsText = (a: unknown) => (a && typeof a === "object" && Object.keys(a).length ? " " + JSON.stringify(a) : "");
-const checkText = (c: Json | undefined) => (c ? `${c.type}${c.id ? ` ${c.id}` : c.key ? ` ${c.key}` : c.channel ? ` ${c.channel}` : ""}` : "");
+// A need's check (`chart <id>` with `need`) says which need it proves: else it reads as the chart's own check twice.
+const checkText = (c: Json | undefined) => (c ? `${c.type}${c.id ? ` ${c.id}` : c.key ? ` ${c.key}` : c.channel ? ` ${c.channel}` : ""}${c.need ? `: need ${c.need}` : ""}` : "");
 
 /**
  * A release plan in chart words: the charts it requires, its sign-ins, its parts (with their undo), its proofs. `plan`:
@@ -534,7 +535,9 @@ export async function uninstall(arg: string, o: { yes?: boolean; server?: string
   try { t = await s.post("/api/charts/template", { id }); } catch { io.err(`no server answers at ${s.base}: start it, or give --server`); return 2; }
   if (t.status !== 200) { io.err(`${id}: ${why(t.body)}`); return 1; }
   const undo = ((t.body.plan?.remove?.steps ?? []) as Json[]);
-  io.out([`uninstall ${id}:`, ...(undo.length ? undo.map(u => `  ${String(u.id).slice(5).padEnd(20)} ${u.run?.do}${argsText(u.run?.args)}`) : ["  nothing to undo"]), "  then the release record goes to the archive (nothing is deleted)"].join("\n"));
+  // What another installed chart declares too stays in place: the plan leaves its undo out (core/charts/owners.ts).
+  const kept = ((t.body.kept ?? []) as Json[]).map(k => `  kept: the ${k.kind === "mcp" ? "MCP server" : k.kind} ${k.id}, the chart ${k.owner} declares it too`);
+  io.out([`uninstall ${id}:`, ...(undo.length ? undo.map(u => `  ${String(u.id).slice(5).padEnd(20)} ${u.run?.do}${argsText(u.run?.args)}`) : ["  nothing to undo"]), ...kept, "  then the release record goes to the archive (nothing is deleted)"].join("\n"));
   if (!o.yes) { io.out("\nNothing changed. Run it again with --yes to uninstall."); return 0; }
   const m = await s.post("/api/charts/remove", { id });
   if (m.status !== 200) { io.err(`${id}: ${why(m.body)}`); return 1; }

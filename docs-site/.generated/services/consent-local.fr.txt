@@ -1,4 +1,4 @@
-« Morning Brief » demande : 1 agent : Helper. Chaque changement montre sa propre carte avant de tourner.
+« Morning Brief » demande : 1 agent : Morning Brief. Chaque changement montre sa propre carte avant de tourner.
 
 - Morning Brief pensera avec un modèle sur cette machine
 - Morning Brief enverra ses messages dans la boîte de réception locale

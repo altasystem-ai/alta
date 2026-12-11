@@ -23,6 +23,9 @@
 //   versions   ~/.local/share/alta/charts/.versions/<id>/<version>/: a copy of each chart folder installed, checked
 //              against its digest, what `alta rollback` installs again (a copy replaced goes to the archive)
 //   services   ~/.local/state/alta/services/<id>.json, mode 600: { id, owner, label, port, since }; one owner each
+//   owners     an agent, an automation or an MCP server belongs to one installed chart (core/charts/owners.ts): read
+//              from the releases (each one's kept chart.json), the first installed is the owner; an install that
+//              would take one is refused (409, reason ObjectOwned), a removal leaves what another chart declares too
 //
 // Values are never secrets (a chart cannot declare one); a release never holds one. Nothing here runs a program.
 
@@ -46,6 +49,7 @@ const RP = await core("charts/repairs.ts");
 const N = await core("charts/needs.ts");
 const B = await core("charts/bindings.ts");
 const CONDS = await core("charts/conditions.ts");
+const OWN = await core("charts/owners.ts");
 
 const err = (status, error, extra = {}) => Object.assign(new Error(error), { status, body: { error, ...extra } });
 const readJson = f => { try { return JSON.parse(readFileSync(f, "utf8")); } catch { return null; } };
@@ -177,6 +181,34 @@ function archiveFile(file, sub) {
 }
 
 const serviceFile = id => join(STATE(), "services", `${id}.json`);
+
+/** When a release was first installed (its revision 1), for the order of owners. */
+const firstInstalled = id => String(history(id)[0]?.date ?? release(id)?.installedAt ?? "");
+
+/**
+ * The other installed charts (their kept chart.json). `before`: only those installed before the release of that chart,
+ * the first installed first (an installed chart owns what it declared first; a later one is the one to rename).
+ */
+function otherReleases(id, { before = false } = {}) {
+  const all = Object.keys(installed()).filter(x => x !== id).map(x => {
+    const r = release(x);
+    const c = r && typeof r.folder === "string" ? readJson(join(r.folder, "chart.json")) : null;
+    return c?.id === x ? c : null;
+  }).filter(Boolean);
+  if (!before) return all;
+  const mine = release(id) ? firstInstalled(id) : "";
+  return all.map(c => ({ c, at: firstInstalled(c.id) })).filter(x => !mine || x.at < mine)
+    .sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : a.c.id < b.c.id ? -1 : 1)).map(x => x.c);
+}
+
+/** The objects `c` would own that an installed chart owns already (an installed `c` only against those before it). */
+const ownerConflicts = c => OWN.ownerConflicts(c, otherReleases(c.id, { before: true }));
+/** `<kind>:<id>` → the other installed chart that declares it too: what removing `c` leaves in place. */
+const keepOnRemove = c => OWN.sharedWith(c, otherReleases(c.id));
+const refuseOwned = c => {
+  const x = ownerConflicts(c);
+  if (x.length) throw err(409, OWN.conflictDetail(c.id, x), { reason: "ObjectOwned", owned: x });
+};
 
 /**
  * A chart of the catalog (or the kept copy a rollback installs again: `kept`), checked for this machine and these
@@ -384,13 +416,20 @@ export function template({ id, values = {}, bindings: picked, localOnly }, host)
   const no = r ? K.revisionRefusal(r, c.version, "upgrade") : null;
   const carries = carriesFor(c);
   const repairPolicy = readPolicy().policy;
+  // An object another installed chart owns refuses the install (and an upgrade) here, before anything is recorded;
+  // the removal leaves in place what another chart declares too.
+  const owned = ownerConflicts(c);
+  const keep = r ? keepOnRemove(c) : {};
+  const refusal = owned.length ? { reason: "ObjectOwned", detail: OWN.conflictDetail(id, owned), owned } : no ? { reason: no.refusal, detail: no.detail } : null;
   return { chart: c, values: all, digest: digest(folder), from: catalogFrom(id) ?? null, installable: P.installability(c, host, ownerSetup({ picked, localOnly })),
     ...(c.needs ? { bindings } : {}),
-    plan: P.installPlan(c, { values: all, installed: installed(), bindings, carries, runtime: boundRuntime(id) ?? undefined, sources: sources(), host, repairPolicy }),
+    plan: P.installPlan(c, { values: all, installed: installed(), bindings, carries, runtime: boundRuntime(id) ?? undefined, sources: sources(), host, repairPolicy, keep }),
+    ...(Object.keys(keep).length ? { kept: Object.entries(keep).map(([k, owner]) => ({ kind: k.slice(0, k.indexOf(":")), id: k.slice(k.indexOf(":") + 1), owner })) } : {}),
+    ...(refusal && !r ? { refused: refusal } : {}),
     repairPolicy, repairs: repairChoices(B.expandChart(c, bindings, { carries }), repairPolicy),
     ...(r ? {
       release: { version: r.version, revision: r.revision ?? 1, values: r.values ?? {}, digest: r.digest ?? "", ...(r.removing ? { removing: true } : {}), ...(r.pinned ? { pinned: true, pinReason: r.pinReason ?? "" } : {}) },
-      ...(no ? { refused: { reason: no.refusal, detail: no.detail } } : {}),
+      ...(refusal ? { refused: refusal } : {}),
       edited: editedFiles(r), rewrite: rewriteSteps(r, c, folder),
     } : {}) };
 }
@@ -407,6 +446,7 @@ export async function admit({ id, values = {}, grants = [], replaceEdited = fals
     const held = readJson(serviceFile(s.id));
     if (held && held.owner !== id) throw err(409, `the service ${s.id} is owned by ${held.owner}`, { reason: "ServiceOwned", owner: held.owner });
   }
+  refuseOwned(c);
   const before = release(id);
   guardRevision(before, c, before ? "upgrade" : "install", replaceEdited === true);
   // The runtime the chart is bound to (alta-runtime §9): the one of the release being upgraded, else the machine's; its
@@ -439,6 +479,7 @@ export async function consent({ id }, host) {
     const held = readJson(serviceFile(s.id));
     if (held && held.owner !== id) throw err(409, `the service ${s.id} is owned by ${held.owner}`, { reason: "ServiceOwned", owner: held.owner });
   }
+  refuseOwned(c);
   const runtime = await runtimeRecord(boundRuntime());
   const d = digest(folder);
   const kept = keepVersion(id, c.version, folder, d);
@@ -591,10 +632,11 @@ export function rollbackPlan({ id, revision }, host) {
   const { c } = vet({ id, values: target.values ?? {} }, host, folder);
   const all = V.withDefaults(c.values, target.values ?? {});
   const no = K.revisionRefusal(r, c.version, "rollback");
+  const owned = ownerConflicts(c);
   return { chart: c, values: all, installable: P.installability(c, host),
     from: { revision: r.revision ?? 1, version: r.version }, to: { revision: target.revision, version: target.version },
-    plan: P.installPlan(c, { values: all, installed: installed(), rollback: { from: r.version }, bindings: releaseBindings(c, r, host), carries: carriesFor(c), runtime: boundRuntime(id) ?? undefined, repairPolicy: readPolicy().policy }),
-    ...(no ? { refused: { reason: no.refusal, detail: no.detail } } : {}),
+    plan: P.installPlan(c, { values: all, installed: installed(), rollback: { from: r.version }, bindings: releaseBindings(c, r, host), carries: carriesFor(c), runtime: boundRuntime(id) ?? undefined, repairPolicy: readPolicy().policy, keep: keepOnRemove(c) }),
+    ...(owned.length ? { refused: { reason: "ObjectOwned", detail: OWN.conflictDetail(id, owned), owned } } : no ? { refused: { reason: no.refusal, detail: no.detail } } : {}),
     edited: editedFiles(r), rewrite: rewriteSteps(r, c, folder) };
 }
 
@@ -602,6 +644,7 @@ export function rollbackPlan({ id, revision }, host) {
 export function rollback({ id, revision, replaceEdited = false }, host) {
   const { r, target, folder } = rollbackOf(id, revision);
   const { c } = vet({ id, values: target.values ?? {} }, host, folder);
+  refuseOwned(c);
   guardRevision(r, c, "rollback", replaceEdited === true);
   const rec = record(id, r, { version: c.version, digest: target.digest, values: V.withDefaults(c.values, target.values ?? {}), ...(r.bindings ? { bindings: r.bindings } : {}), folder, kept: folder, reason: "rollback", from: target.revision,
     ...(r.runtime ? { runtime: r.runtime } : {}) });
@@ -726,7 +769,7 @@ export function installedCharts(host) {
     const c = r && readJson(join(r.folder, "chart.json"));
     if (!c || c.id !== id) continue;
     const back = r.reason === "rollback" && typeof r.replaced?.version === "string" ? { rollback: { from: r.replaced.version } } : {};
-    out.push({ chart: c, removing: !!r.removing, options: { change: "control", values: r.values, installed: have, ...back, bindings: releaseBindings(c, r, host), carries: carriesFor(c), runtime: boundRuntime(id) ?? undefined, sources: src, ...(host ? { host } : {}), repairPolicy } });
+    out.push({ chart: c, removing: !!r.removing, options: { change: "control", values: r.values, installed: have, ...back, bindings: releaseBindings(c, r, host), carries: carriesFor(c), runtime: boundRuntime(id) ?? undefined, sources: src, ...(host ? { host } : {}), repairPolicy, keep: keepOnRemove(c) } });
   }
   return out;
 }

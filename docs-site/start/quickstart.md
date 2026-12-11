@@ -51,7 +51,7 @@ alta chart new morning-brief --kind agent
 (drawn from the CLI)
 ```
 
-The command writes `morning-brief/`: a `chart.json`, a README, and the agent's files under `agents/helper/`. What each field means: [Anatomy of a chart](/charts/concepts/anatomy).
+The command writes `morning-brief/`: a `chart.json`, a README, and the agent's files under `agents/morning-brief/`. What each field means: [Anatomy of a chart](/charts/concepts/anatomy).
 
 </Step>
 
@@ -60,7 +60,7 @@ The command writes `morning-brief/`: a `chart.json`, a README, and the agent's f
 `alta lint` applies the same rules as the engine. A chart that passes is a chart the engine accepts.
 
 ```sh [Terminal]
-alta lint morning-brief
+alta lint ./morning-brief
 ```
 
 <!-- example: docs-site/.generated/chart-quickstart/lint.txt -->
@@ -93,10 +93,10 @@ network:
   Works with the network off. Some extras use online services.
 parts:
   bind-need-mind       runtime.bind {"kind":"mind","provider":"local"}   no undo
-  agent                agent.create {"agent":"helper","chart":"morning-brief"}   undo: agent.archive
+  agent                agent.create {"agent":"morning-brief","chart":"morning-brief"}   undo: agent.archive
 proofs:
   model
-  agent helper
+  agent morning-brief
 
 Nothing installed (only the copy above was made). Run it again with --yes to install: each part runs as planned above, nothing else.
 ```
@@ -116,14 +116,14 @@ Each part runs in order, then each proof is checked:
 ```text [Output]
 release morning-brief 0.1.0, revision 1: recorded
   part-bind-need-mind: already there
-  part-agent: Create the agent helper
-      openclaw agents add helper --workspace ~/.openclaw/workspace-helper --non-interactive --json
+  part-agent: Create the agent morning-brief
+      openclaw agents add morning-brief --workspace ~/.openclaw/workspace-morning-brief --non-interactive --json
       done
 proofs:
   ok      chart morning-brief
-  ok      chart morning-brief
+  ok      chart morning-brief: need mind
   ok      model
-  ok      agent helper
+  ok      agent morning-brief
 ```
 
 </Step>
@@ -132,7 +132,7 @@ proofs:
 
 ```sh [Terminal]
 alta status morning-brief
-openclaw agent --agent helper -m "Who are you?"
+openclaw agent --agent morning-brief -m "Who are you?"
 ```
 
 `alta status morning-brief` shows the release with its two states: in sync (as installed?) and health (does it work?). The second command asks the agent a question. The release is also on the **System** page of the Alta OS app, under **Installed**.

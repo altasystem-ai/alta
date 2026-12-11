@@ -107,7 +107,7 @@ describe("the command line", () => {
     await alta(["chart", "new", "my-agent"], d);
     writeFileSync(join(d, "kw.txt"), "zebracorn\n");
     process.env.ALTA_PRIVACY_KEYWORDS = join(d, "kw.txt");
-    const soul = join(d, "my-agent", "agents", "helper", "SOUL.md");
+    const soul = join(d, "my-agent", "agents", "my-agent", "SOUL.md");
     expect(existsSync(soul)).toBe(true);
     writeFileSync(soul, readFileSync(soul, "utf8") + "\nProject zebracorn.\n");
     expect((await alta(["lint", "my-agent"], d)).code).toBe(EXIT.ok);   // personal: the list is not applied
@@ -116,7 +116,7 @@ describe("the command line", () => {
     const r = await alta(["lint", "my-agent"], d);
     expect(r.code).toBe(EXIT.problems);
     expect(r.out).toContain("[chart.privacy-keyword]");
-    expect(r.out).toContain("agents/helper/SOUL.md");
+    expect(r.out).toContain("agents/my-agent/SOUL.md");
     expect(r.out + r.err).not.toContain("zebracorn");
   });
   it("alta package --public refuses a personal chart and says how to share; a shareable one is packaged", async () => {

@@ -1,4 +1,4 @@
-Morning Brief asks for: 1 agent: Helper; 3 sign-ins. Each change shows its own card before it runs.
+Morning Brief asks for: 1 agent: Morning Brief; 3 sign-ins. Each change shows its own card before it runs.
 
 - Morning Brief will think with the Claude subscription · change
 - Morning Brief will send its messages on Telegram · change

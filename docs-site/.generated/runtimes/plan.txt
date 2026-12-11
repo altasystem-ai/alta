@@ -19,10 +19,10 @@ sign-ins:
   need-claude          signin.cli
 parts:
   bind-need-mind       runtime.bind {"kind":"mind","provider":"claude"}   no undo
-  agent                agent.create {"agent":"helper","chart":"my-agent"}   undo: agent.archive
+  agent                agent.create {"agent":"my-agent","chart":"my-agent"}   undo: agent.archive
 proofs:
   model
-  agent helper
+  agent my-agent
 repairs (policy auto, the default):
   Always asked:
   - Sign in to Claude again: a person must act.

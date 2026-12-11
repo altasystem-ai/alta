@@ -1,0 +1,100 @@
+---
+title: "core/charts/owners.ts"
+type: "reference"
+outline: [2,3]
+---
+
+# `core/charts/owners.ts`
+
+<p class="generated-note">Generated from the exports of <a href="https://github.com/altasystem-ai/alta/blob/main/core/charts/owners.ts"><code>core/charts/owners.ts</code></a> · <code>npm run docs:gen</code></p>
+
+What an installed chart owns on a machine (docs/standards/alta-chart-0.1.md, "One owner per object"): the agents it declares, its automations (by key) and the MCP servers it connects (by their name in the runtime, the shared Alta server left out). Two installed charts never own the same object: an install that would is refused before anything is recorded, naming the owner and how to rename; a removal never undoes an object another installed chart also declares. Services have their own registry (alta-chart §9, `services`). Pure: the caller reads the releases.
+
+**Standards that cite this file**: [alta.chart/0.1: the Agent Chart](/reference/advanced/specs/alta-chart-0.1)
+
+## Exports
+
+### `OWNED_KINDS` <Badge type="info" text="const" />
+
+```ts
+const OWNED_KINDS = ["agent", "automation", "mcp"] as const
+```
+
+### `OwnedKind` <Badge type="info" text="type" />
+
+```ts
+type OwnedKind = (typeof OWNED_KINDS)[number];
+```
+
+### `Owned` <Badge type="info" text="interface" />
+
+One object a chart owns: its kind and its id (an agent id, an automation key, an MCP server's name).
+
+```ts
+interface Owned { kind: OwnedKind; id: string }
+```
+
+### `OwnerConflict` <Badge type="info" text="interface" />
+
+An object a chart would own that another installed chart owns already.
+
+```ts
+interface OwnerConflict extends Owned { owner: string }
+```
+
+### `ownedKey` <Badge type="info" text="const" />
+
+`<kind>:<id>`, the key of an owned object (the plan's `keep`).
+
+```ts
+const ownedKey = (o: Owned) => …
+```
+
+### `ownedBy` <Badge type="info" text="function" />
+
+The objects a chart owns once installed.
+
+```ts
+function ownedBy(c: Pick<Chart, "agents" | "automations" | "mcp">): Owned[]
+```
+
+### `ownedByPart` <Badge type="info" text="function" />
+
+The object a part's undo would put away (agent.create, automation.enable, mcp.add), or undefined.
+
+```ts
+function ownedByPart(p: Pick<ChartPart, "do" | "args">, args: Record<string, unknown> = p.args ?? {}, c?: Pick<Chart, "mcp">): Owned | undefined
+```
+
+### `ownerConflicts` <Badge type="info" text="function" />
+
+The objects `c` would own that one of `others` (installed charts, never `c` itself) owns already, in the order of
+`others`: the first chart that declares an object is its owner.
+
+```ts
+function ownerConflicts(c: Pick<Chart, "id" | "agents" | "automations" | "mcp">, others: readonly Pick<Chart, "id" | "agents" | "automations" | "mcp">[]): OwnerConflict[]
+```
+
+### `sharedWith` <Badge type="info" text="function" />
+
+`<kind>:<id>` → the other installed chart that declares it too: what a removal of `c` leaves in place.
+
+```ts
+function sharedWith(c: Pick<Chart, "id" | "agents" | "automations" | "mcp">, others: readonly Pick<Chart, "id" | "agents" | "automations" | "mcp">[]): Record<string, string>
+```
+
+### `renameHint` <Badge type="info" text="function" />
+
+What to change in the chart `id` so that it owns its own object, in one line.
+
+```ts
+function renameHint(x: Owned): string
+```
+
+### `conflictDetail` <Badge type="info" text="function" />
+
+The refusal of an install whose chart would own objects another installed chart owns: one sentence per object.
+
+```ts
+function conflictDetail(id: string, conflicts: readonly OwnerConflict[]): string
+```

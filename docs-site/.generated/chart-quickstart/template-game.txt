@@ -4,8 +4,8 @@ core.morning-brief.install  Install Morning Brief
   need-mind                choice  The mind it thinks with  [achievement: chart morning-brief]
   signin-need-claude       action  Connect the Claude subscription.  [runs signin.cli]  [achievement: signin]
   part-bind-need-mind      action  Connect OpenClaw to the Claude subscription  [runs runtime.bind]  [achievement: model]
-  part-agent               action  Create the agent helper  [runs agent.create]  [achievement: agent helper]
-  ready-1                  check   Morning Brief: proven  [achievement: agent helper]
+  part-agent               action  Create the agent morning-brief  [runs agent.create]  [achievement: agent morning-brief]
+  ready-1                  check   Morning Brief: proven  [achievement: agent morning-brief]
 
 core.morning-brief.remove  Remove Morning Brief
-  undo-agent               action  Put the agent helper away  [runs agent.archive]
+  undo-agent               action  Put the agent morning-brief away  [runs agent.archive]

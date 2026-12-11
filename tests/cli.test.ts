@@ -113,7 +113,7 @@ describe("verbs", () => {
     expect((await alta(["template", mb, "--values", join(d, "v.json")])).code).toBe(EXIT.problems);
     const made = await alta(["chart", "new", join(d, "my-team"), "--kind", "team"]);
     expect(made.code, made.err).toBe(EXIT.ok);
-    expect(made.out).toMatch(/alta lint .*alta template/);
+    expect(made.out).toMatch(/next: edit the texts, then `alta lint \/.*my-team`, then `alta install \/.*my-team`/);
     expect((await alta(["lint", join(d, "my-team")])).code).toBe(EXIT.ok);
     expect((await alta(["chart", "frobnicate", "x"])).code).toBe(EXIT.usage);
     const was = { home: process.env.ALTA_USER_HOME, charts: process.env.ALTA_CHARTS };

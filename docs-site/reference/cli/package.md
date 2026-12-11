@@ -76,13 +76,13 @@ alta package my-agent
 
 ```text [Output]
 packaged 4 files into my-agent.alta.tar (7168 bytes)
-  archive sha256: 073ef1f63dd70bdf35a9c29240d00a3d428b6fe4abded744cc1dfb8ee9487216
-  tree digest (the source.sha256 of a chart): d294278ac54002c69b5ebe07974e5239bacabc4c4ba10f00713055d3b46853a1
+  archive sha256: e83ac6e6698815646e57172efb8aac72a9e7eaafe94d7777537a8bff21ee984f
+  tree digest (the source.sha256 of a chart): 64e8f9105a8ad920fbd5a8aff23b9abac9ce0104cea0589e7fe89ad114055384
   source block (the commit and the address come from `alta publish`):
     {
       "git": "https://<your repository>",
       "commit": "<full commit of the push>",
-      "sha256": "d294278ac54002c69b5ebe07974e5239bacabc4c4ba10f00713055d3b46853a1"
+      "sha256": "64e8f9105a8ad920fbd5a8aff23b9abac9ce0104cea0589e7fe89ad114055384"
     }
 ```
 
@@ -110,34 +110,34 @@ alta package my-agent --json
   "schema": "alta.pack/1",
   "archive": "my-agent.alta.tar",
   "bytes": 7168,
-  "sha256": "073ef1f63dd70bdf35a9c29240d00a3d428b6fe4abded744cc1dfb8ee9487216",
-  "tree": "d294278ac54002c69b5ebe07974e5239bacabc4c4ba10f00713055d3b46853a1",
+  "sha256": "e83ac6e6698815646e57172efb8aac72a9e7eaafe94d7777537a8bff21ee984f",
+  "tree": "64e8f9105a8ad920fbd5a8aff23b9abac9ce0104cea0589e7fe89ad114055384",
   "files": [
     {
       "path": "README.md",
-      "size": 140,
-      "sha256": "7af491e07ce27c8fed23270d46a6a45bdb523ae7308be86bce5a20bf8daa1a76"
+      "size": 184,
+      "sha256": "310cd55acbf3cd9c8a5a150ae89288d3fdcf0932e3f11dc7aa105c154e4b4370"
     },
     {
-      "path": "agents/helper/AGENTS.md",
-      "size": 94,
-      "sha256": "ebdf78bbcf13f0569cc20475efc124aedb5f409558b9b8b2e4ad501d497d2250"
+      "path": "agents/my-agent/AGENTS.md",
+      "size": 96,
+      "sha256": "fd3bd50964a08bf8bb9e3ff9cb32446c2baf2293b66c67ee0080fa48cf5bc450"
     },
     {
-      "path": "agents/helper/SOUL.md",
-      "size": 132,
-      "sha256": "e076ab815e8e39ea266f295a0282c7861558c3eb529764e4a6cede59e1b3e6f1"
+      "path": "agents/my-agent/SOUL.md",
+      "size": 134,
+      "sha256": "9dec2143f83387f464e0a8f797cb44ec00e0de5a3661a32f92fe9c88ecf9b518"
     },
     {
       "path": "chart.json",
-      "size": 2079,
-      "sha256": "4d5fa40a274ec9f7d29028a9f7bf231dbdbec43ea7f89809dcf10bc11c67fde8"
+      "size": 2093,
+      "sha256": "7acd4c540b45cd7ce907a486e7ba5519c2f2688fefb9ff16b95219031883b5da"
     }
   ],
   "source": {
     "git": "https://<your repository>",
     "commit": "<full commit of the push>",
-    "sha256": "d294278ac54002c69b5ebe07974e5239bacabc4c4ba10f00713055d3b46853a1"
+    "sha256": "64e8f9105a8ad920fbd5a8aff23b9abac9ce0104cea0589e7fe89ad114055384"
   }
 }
 ```

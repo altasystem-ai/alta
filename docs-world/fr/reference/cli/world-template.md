@@ -86,11 +86,11 @@ core.my-agent.install  Install My Agent
   need-mind                choice  The mind it thinks with  [achievement: chart my-agent]
   signin-need-claude       action  Connect the Claude subscription.  [runs signin.cli]  [achievement: signin]
   part-bind-need-mind      action  Connect OpenClaw to the Claude subscription  [runs runtime.bind]  [achievement: model]
-  part-agent               action  Create the agent helper  [runs agent.create]  [achievement: agent helper]
-  ready-1                  check   My Agent: proven  [achievement: agent helper]
+  part-agent               action  Create the agent my-agent  [runs agent.create]  [achievement: agent my-agent]
+  ready-1                  check   My Agent: proven  [achievement: agent my-agent]
 
 core.my-agent.remove  Remove My Agent
-  undo-agent               action  Put the agent helper away  [runs agent.archive]
+  undo-agent               action  Put the agent my-agent away  [runs agent.archive]
 ```
 
 </template>
@@ -173,8 +173,8 @@ alta world template my-agent --json
       "fr": "Ce que ça demande"
     },
     "text": {
-      "en": "My Agent asks for: 1 agent: Helper; 1 sign-in. Each change shows its own card before it runs.\n\n- My Agent will think with the Claude subscription · change\n\nRisk: medium. The reasons are below.\n- It installs programs on this machine.\n- It needs a sign-in (Claude).\n- An agent may reach the network where it chooses (channel.send).\n- It talks to online services while it runs (Claude).\n\nNeeds online services to work.\n- Claude: It thinks with the Claude subscription: what it is asked goes to Claude. A paid account is needed. What leaves this machine: what it is asked.\n\nAlways asked:\n- Sign in to Claude again: a person must act.",
-      "fr": "« My Agent » demande : 1 agent : Helper ; 1 connexion. Chaque changement montre sa propre carte avant de tourner.\n\n- My Agent pensera avec l'abonnement Claude · changer\n\nRisque : moyen. Les raisons sont ci-dessous.\n- Il installe des programmes sur cette machine.\n- Il demande une connexion (Claude).\n- Un agent peut aller sur le réseau où il veut (channel.send).\n- Il parle à des services en ligne quand il tourne (Claude).\n\nA besoin de services en ligne pour marcher.\n- Claude : Il pense avec l'abonnement Claude : ce qu'on lui demande part chez Claude. Il faut un compte payant. Ce qui sort de cette machine : ce qu'on lui demande.\n\nToujours demandé :\n- Se reconnecter à Claude : quelqu'un doit agir."
+      "en": "My Agent asks for: 1 agent: My Agent; 1 sign-in. Each change shows its own card before it runs.\n\n- My Agent will think with the Claude subscription · change\n\nRisk: medium. The reasons are below.\n- It installs programs on this machine.\n- It needs a sign-in (Claude).\n- An agent may reach the network where it chooses (channel.send).\n- It talks to online services while it runs (Claude).\n\nNeeds online services to work.\n- Claude: It thinks with the Claude subscription: what it is asked goes to Claude. A paid account is needed. What leaves this machine: what it is asked.\n\nAlways asked:\n- Sign in to Claude again: a person must act.",
+      "fr": "« My Agent » demande : 1 agent : My Agent ; 1 connexion. Chaque changement montre sa propre carte avant de tourner.\n\n- My Agent pensera avec l'abonnement Claude · changer\n\nRisque : moyen. Les raisons sont ci-dessous.\n- Il installe des programmes sur cette machine.\n- Il demande une connexion (Claude).\n- Un agent peut aller sur le réseau où il veut (channel.send).\n- Il parle à des services en ligne quand il tourne (Claude).\n\nA besoin de services en ligne pour marcher.\n- Claude : Il pense avec l'abonnement Claude : ce qu'on lui demande part chez Claude. Il faut un compte payant. Ce qui sort de cette machine : ce qu'on lui demande.\n\nToujours demandé :\n- Se reconnecter à Claude : quelqu'un doit agir."
     },
     "risk": {
       "level": "medium",
@@ -221,11 +221,11 @@ alta world template my-agent --json
     ],
     "asks": {
       "en": [
-        "1 agent: Helper",
+        "1 agent: My Agent",
         "1 sign-in"
       ],
       "fr": [
-        "1 agent : Helper",
+        "1 agent : My Agent",
         "1 connexion"
       ]
     },
@@ -279,8 +279,8 @@ alta world template my-agent --json
               "fr": "Ce que ça demande"
             },
             "hint": {
-              "en": "My Agent asks for: 1 agent: Helper; 1 sign-in. Each change shows its own card before it runs.\n\n- My Agent will think with the Claude subscription · change\n\nRisk: medium. The reasons are below.\n- It installs programs on this machine.\n- It needs a sign-in (Claude).\n- An agent may reach the network where it chooses (channel.send).\n- It talks to online services while it runs (Claude).\n\nNeeds online services to work.\n- Claude: It thinks with the Claude subscription: what it is asked goes to Claude. A paid account is needed. What leaves this machine: what it is asked.\n\nAlways asked:\n- Sign in to Claude again: a person must act.",
-              "fr": "« My Agent » demande : 1 agent : Helper ; 1 connexion. Chaque changement montre sa propre carte avant de tourner.\n\n- My Agent pensera avec l'abonnement Claude · changer\n\nRisque : moyen. Les raisons sont ci-dessous.\n- Il installe des programmes sur cette machine.\n- Il demande une connexion (Claude).\n- Un agent peut aller sur le réseau où il veut (channel.send).\n- Il parle à des services en ligne quand il tourne (Claude).\n\nA besoin de services en ligne pour marcher.\n- Claude : Il pense avec l'abonnement Claude : ce qu'on lui demande part chez Claude. Il faut un compte payant. Ce qui sort de cette machine : ce qu'on lui demande.\n\nToujours demandé :\n- Se reconnecter à Claude : quelqu'un doit agir."
+              "en": "My Agent asks for: 1 agent: My Agent; 1 sign-in. Each change shows its own card before it runs.\n\n- My Agent will think with the Claude subscription · change\n\nRisk: medium. The reasons are below.\n- It installs programs on this machine.\n- It needs a sign-in (Claude).\n- An agent may reach the network where it chooses (channel.send).\n- It talks to online services while it runs (Claude).\n\nNeeds online services to work.\n- Claude: It thinks with the Claude subscription: what it is asked goes to Claude. A paid account is needed. What leaves this machine: what it is asked.\n\nAlways asked:\n- Sign in to Claude again: a person must act.",
+              "fr": "« My Agent » demande : 1 agent : My Agent ; 1 connexion. Chaque changement montre sa propre carte avant de tourner.\n\n- My Agent pensera avec l'abonnement Claude · changer\n\nRisque : moyen. Les raisons sont ci-dessous.\n- Il installe des programmes sur cette machine.\n- Il demande une connexion (Claude).\n- Un agent peut aller sur le réseau où il veut (channel.send).\n- Il parle à des services en ligne quand il tourne (Claude).\n\nA besoin de services en ligne pour marcher.\n- Claude : Il pense avec l'abonnement Claude : ce qu'on lui demande part chez Claude. Il faut un compte payant. Ce qui sort de cette machine : ce qu'on lui demande.\n\nToujours demandé :\n- Se reconnecter à Claude : quelqu'un doit agir."
             },
             "choices": [
               {
@@ -414,19 +414,19 @@ alta world template my-agent --json
             "id": "part-agent",
             "kind": "action",
             "title": {
-              "en": "Create the agent helper",
-              "fr": "Créer l'agent helper"
+              "en": "Create the agent my-agent",
+              "fr": "Créer l'agent my-agent"
             },
             "run": {
               "do": "agent.create",
               "args": {
-                "agent": "helper",
+                "agent": "my-agent",
                 "chart": "my-agent"
               }
             },
             "check": {
               "type": "agent",
-              "id": "helper"
+              "id": "my-agent"
             },
             "selector": "part:agent"
           },
@@ -439,7 +439,7 @@ alta world template my-agent --json
             },
             "check": {
               "type": "agent",
-              "id": "helper"
+              "id": "my-agent"
             },
             "selector": "ready"
           }
@@ -469,13 +469,13 @@ alta world template my-agent --json
             "id": "undo-agent",
             "kind": "action",
             "title": {
-              "en": "Put the agent helper away",
-              "fr": "Ranger l'agent helper"
+              "en": "Put the agent my-agent away",
+              "fr": "Ranger l'agent my-agent"
             },
             "run": {
               "do": "agent.archive",
               "args": {
-                "agent": "helper",
+                "agent": "my-agent",
                 "chart": "my-agent"
               }
             }
