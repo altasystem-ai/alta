@@ -1,80 +1,65 @@
-# Release: Changesets opens a "Version packages" pull request on main; publishing to npm is a separate, manual job.
+# Release: on each push to main, Changesets versions the packages, then publishes to npm what is not there yet.
 #
-# - version: on each push to main, collects the changeset files (.changeset/*.md) into version bumps and changelogs,
-#   in one pull request that a maintainer reviews and merges like any other. Off until the repository variable
-#   RELEASE_ENABLED is "true".
-# - publish: started by hand (workflow_dispatch) in the environment "npm", which requires the owner's approval. It
-#   publishes with npm provenance through trusted publishing (OIDC, id-token: write): no npm token is stored anywhere.
-#   It is unreachable today ("if: false") and stays so until the owner opens the repository and sets up the npm
-#   organisation; docs/oss/RELEASE-PROCESS.md says what to change.
-# Nothing here runs on a pull request.
+# - Pending changeset files (.changeset/*.md): the job opens or updates one pull request, "Version packages", that
+#   turns them into version bumps and changelog entries. It is reviewed and merged like any other pull request.
+# - No pending changeset (that pull request was merged, or a version was bumped by hand): the job publishes each
+#   public @altasystem package whose version is not on npm yet, pushes its git tag, and stops there otherwise.
+# Publishing goes through npm trusted publishing (OIDC, id-token: write): no npm token is stored anywhere, and each
+# version carries a provenance statement. Each package names this repository and this workflow as its trusted
+# publisher on npm (docs/oss/RELEASE-PROCESS.md). Nothing here runs on a pull request.
 name: release
 
 on:
   push:
     branches: [main]
-  workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: release-${{ github.ref }}
+  group: release
   cancel-in-progress: false
 
 jobs:
-  version:
-    name: version packages
-    if: ${{ github.event_name == 'push' && vars.RELEASE_ENABLED == 'true' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    permissions:
-      contents: write
-      pull-requests: write
-    steps:
-      # The Changesets action pushes the "changeset-release/main" branch with this checkout's credentials.
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1 zizmor: ignore[artipacked]
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: "26"
-      - run: npm ci --ignore-scripts
-      - name: The Changesets CLI is a dev dependency
-        run: test -x node_modules/.bin/changeset || { echo "::error::@changesets/cli is not installed (root package.json)"; exit 1; }
-      - name: Open or update the "Version packages" pull request
-        uses: changesets/action@ae32849d5ba541f9ae29e40e22a623bc13562f51 # v2.1.2
-        with:
-          version: npx changeset version
-          title: Version packages
-          commit: Version packages
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-
-  publish:
-    name: publish to npm
-    # Unreachable on purpose: nothing is published before the owner opens the repository.
-    if: false
+  release:
+    name: version and publish
+    if: ${{ github.repository == 'altasystem-ai/alta' && !github.event.repository.private }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    environment: npm
     permissions:
-      contents: read
-      id-token: write
+      contents: write # the "changeset-release/main" branch and the release tags
+      pull-requests: write # the "Version packages" pull request
+      id-token: write # npm trusted publishing
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
+      # The Changesets action pushes the "changeset-release/main" branch, and the tags are pushed, with this
+      # checkout's credentials.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1 zizmor: ignore[artipacked]
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "26"
           registry-url: https://registry.npmjs.org
       - run: npm ci --ignore-scripts
-      - run: npm run build
+      - name: The Changesets CLI is a dev dependency
+        run: test -x node_modules/.bin/changeset || { echo "::error::@changesets/cli is not installed (root package.json)"; exit 1; }
+      - name: Open or update the "Version packages" pull request
+        id: changesets
+        uses: changesets/action@ae32849d5ba541f9ae29e40e22a623bc13562f51 # v2.1.2
+        with:
+          version: node scripts/oss/version-packages.mjs
+          title: Version packages
+          commit: Version packages
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
       - name: npm supports trusted publishing (11.5.1 or later)
+        if: ${{ steps.changesets.outputs.hasChangesets == 'false' }}
         run: |
           v=$(npm --version)
           node -e 'const [a,b,c]=process.argv[1].split(".").map(Number); process.exit(a>11||(a===11&&(b>5||(b===5&&c>=1)))?0:1)' "$v" \
             || { echo "::error::npm $v cannot publish through trusted publishing"; exit 1; }
       - name: Publish the packages whose version is not on npm yet
+        if: ${{ steps.changesets.outputs.hasChangesets == 'false' }}
         env:
           NPM_CONFIG_PROVENANCE: "true"
-        run: npx changeset publish
+        run: |
+          npx changeset publish
+          git push origin --tags

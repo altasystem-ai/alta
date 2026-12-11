@@ -151,13 +151,15 @@ describe("the workflows hold the repository's rules", () => {
     expect(rulesOf(mutate("ci.yml", "  merge_group:\n    types: [checks_requested]\n", ""))).toContain("R5");
   });
 
-  it("6. the publish job is unreachable and tokenless; the AI review is off until the owner turns it on", () => {
-    const pub = wf("release.yml").doc.jobs.publish;
-    expect(pub.if).toBe(false);
-    expect(pub.permissions).toEqual({ contents: "read", "id-token": "write" });
-    expect(pub.environment).toBe("npm");
+  it("6. release.yml publishes on a push to main, tokenless with provenance; the AI review is off until the owner turns it on", () => {
+    const rel = wf("release.yml").doc.jobs.release;
+    expect(Object.keys(wf("release.yml").doc.jobs)).toEqual(["release"]);
+    expect(rel.permissions).toEqual({ contents: "write", "pull-requests": "write", "id-token": "write" });
+    expect(rel.environment).toBeUndefined();
     expect(wf("release.yml").text).not.toMatch(/NPM_TOKEN|NODE_AUTH_TOKEN/);
-    expect(rulesOf(mutate("release.yml", "    if: false\n", "    if: ${{ github.event_name == 'workflow_dispatch' }}\n"))).toContain("R6");
+    expect(JSON.stringify(rel.steps)).toMatch(/npx changeset publish/);
+    expect(rulesOf(mutate("release.yml", "      id-token: write # npm trusted publishing\n", ""))).toContain("R6");
+    expect(rulesOf(mutate("release.yml", "  push:\n    branches: [main]\n", "  push:\n    branches: [main]\n  workflow_dispatch:\n"))).toContain("R6");
     const ai = wf("ai-review.yml").doc;
     expect(Object.keys(ai.jobs)).toEqual(["review"]);
     expect(ai.jobs.review.if).toMatch(/vars\.AI_REVIEW_ENABLED == 'true'/);

@@ -1,5 +1,5 @@
-// The four @altasystem packages are ready to publish, and not published: each manifest says where it comes from and
-// what it ships, each README's example runs as written, versions move through Changesets, nothing publishes.
+// The four @altasystem packages are ready to publish; the CLI and the SDK are published (release.yml): each manifest
+// says where it comes from and what it ships, each README's example runs as written, versions move through Changesets.
 // The tarballs themselves are checked by scripts/oss/pack-check.mjs (it builds and packs, so it is not run here).
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
@@ -12,8 +12,8 @@ const ROOT = join(__dirname, "..");
 const json = (p: string) => JSON.parse(readFileSync(join(ROOT, p), "utf8"));
 const text = (p: string) => readFileSync(join(ROOT, p), "utf8");
 const PACKAGES = { "packages/sdk": "@altasystem/sdk", "packages/ui-core": "@altasystem/ui-core", "packages/ui": "@altasystem/ui", "tools/cli": "@altasystem/cli" } as const;
-/** Opened to npm (no `"private"`): the CLI first, published by hand once (scripts/publish-cli.sh), then by release.yml. */
-const PUBLISHED = new Set<string>(["@altasystem/cli"]);
+/** Opened to npm (no `"private"`), published by release.yml (docs/oss/RELEASE-PROCESS.md). */
+const PUBLISHED = new Set<string>(["@altasystem/cli", "@altasystem/sdk"]);
 /** In the tests the examples run on the sources (vitest compiles them), so no build is needed and none is raced. */
 const SOURCE: Record<string, string> = {
   "@altasystem/sdk": "packages/sdk/src/index.ts",
@@ -21,6 +21,7 @@ const SOURCE: Record<string, string> = {
   "@altasystem/ui": "packages/ui/src/index.ts",
   "@altasystem/ui/register": "packages/ui/src/register.ts",
 };
+const releaseWorkflow = () => text(".github/workflows/release.yml");
 const tmp = mkdtempSync(join(tmpdir(), "alta-readme-"));
 afterAll(() => rmSync(tmp, { recursive: true, force: true }));
 
@@ -141,6 +142,20 @@ describe("versioning and publishing", () => {
     const { VERSION } = await import("../packages/ui-core/src/index");
     expect(SDK_VERSION).toBe(json("packages/sdk/package.json").version);
     expect(VERSION).toBe(json("packages/ui-core/package.json").version);
+  });
+  it("the \"Version packages\" pull request carries the new versions into SDK_VERSION and VERSION", async () => {
+    // @ts-ignore: a plain .mjs script
+    const { syncConstants, CONSTANTS } = await import("../scripts/oss/version-packages.mjs");
+    const root = mkdtempSync(join(tmp, "version-"));
+    for (const [i, c] of (CONSTANTS as { pkg: string; file: string; name: string }[]).entries()) {
+      for (const f of [c.pkg, c.file]) spawnSync("mkdir", ["-p", join(root, f, "..")]);
+      writeFileSync(join(root, c.pkg), JSON.stringify({ version: `0.9.${i}` }));
+      writeFileSync(join(root, c.file), `// head\nexport const ${c.name} = "0.1.0";\n`);
+    }
+    expect(syncConstants(root)).toEqual(CONSTANTS.map((c: { file: string }) => c.file));
+    expect(readFileSync(join(root, "packages/sdk/src/index.ts"), "utf8")).toContain('export const SDK_VERSION = "0.9.0";');
+    expect(syncConstants(root)).toEqual([]);
+    expect(releaseWorkflow()).toMatch(/version: node scripts\/oss\/version-packages\.mjs/);
   });
   it("the pack check flags secret-shaped values and home paths, not the words that talk about them", async () => {
     // @ts-ignore: a plain .mjs script

@@ -150,7 +150,7 @@ Write the schema as \`alta world new\` does, for example \`"schema": "alta.quest
 
 ### \`alta world dev\` does not start {#dev-does-not-start}
 
-\`alta world dev\` checks your content first and stops on a problem: it prints \`the content does not pass alta lint:\` and the same report as \`alta lint\`. Fix what it says, then run \`alta world dev\` again. If it says it \`runs from the Alta OS repository\`, your \`alta\` was not installed from the repository: see [Install the CLI](__D__/start/install).
+\`alta world dev\` checks your content first and stops on a problem: it prints \`the content does not pass alta lint:\` and the same report as \`alta lint\`. Fix what it says, then run \`alta world dev\` again. If it says it \`runs from the Alta OS repository\`, your \`alta\` comes from npm: this command needs the one installed from the repository, see [Install the CLI, From the repository](__D__/start/install#from-the-repository).
 
 ### My quest does not appear in the game {#quest-not-shown}
 
@@ -192,7 +192,7 @@ no content file found (a content file is a .json with a \`schema\` field, or a f
 
 ### \`alta world dev\` ne démarre pas {#dev-does-not-start}
 
-\`alta world dev\` vérifie d'abord ton contenu et s'arrête sur un problème : il affiche \`the content does not pass alta lint:\` puis le même rapport que \`alta lint\`. Répare ce qu'il dit, puis relance \`alta world dev\`. S'il dit qu'il \`runs from the Alta OS repository\`, ton \`alta\` n'a pas été installé depuis le dépôt : vois [Installer la CLI](__D__/fr/start/install).
+\`alta world dev\` vérifie d'abord ton contenu et s'arrête sur un problème : il affiche \`the content does not pass alta lint:\` puis le même rapport que \`alta lint\`. Répare ce qu'il dit, puis relance \`alta world dev\`. S'il dit qu'il \`runs from the Alta OS repository\`, ton \`alta\` vient de npm : cette commande demande celui installé depuis le dépôt, vois [Installer la CLI, Depuis le dépôt](__D__/fr/start/install#depuis-le-depot).
 
 ### Ma quête n'apparaît pas dans le jeu {#quest-not-shown}
 

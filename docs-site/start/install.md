@@ -1,30 +1,26 @@
 ---
 title: Install the CLI
 type: tutorial
-description: Install the alta command from the repository, in one minute.
+description: Install the alta command from npm, in one minute.
 ---
 
 # Install the CLI
 
-`alta` creates, checks, packages and installs your charts. It is not on npm yet: you install it from the Alta OS repository.
+`alta` creates, checks, packages and installs your charts. It is published on npm as `@altasystem/cli`.
 
 <Prereqs time="1 minute">
 
 - Node 20 or later (`node --version`).
-- git.
 
 </Prereqs>
 
 ## Install
 
 ```sh [Terminal]
-git clone https://github.com/altasystem-ai/alta.git
-cd alta
-npm install
-npm install --global ./tools/cli
+npm install --global @altasystem/cli
 ```
 
-The last line puts an `alta` command on your path. It points at this folder: keep the folder, and `git pull` in it to update `alta`.
+This puts an `alta` command on your path. To update it, run the same line again.
 
 ## Check it works
 
@@ -36,20 +32,23 @@ You should see the list of commands: `chart`, `lint`, `package`, `install`, `sta
 
 ## Without a global install
 
-If you cannot install globally (no rights on the npm folder, a shared machine), run `alta` from the repository folder through npm. Every command of these docs works the same way, with `npm run alta --` in front:
+If you cannot install globally (no rights on the npm folder, a shared machine), run `alta` through `npx`. Every command of these docs works the same way, with `npx @altasystem/cli` in place of `alta`:
 
 ```sh [Terminal]
-npm run alta -- chart new morning-brief --kind agent
-npm run alta -- lint morning-brief
+npx @altasystem/cli chart new morning-brief --kind agent
+npx @altasystem/cli lint morning-brief
 ```
 
-## From npm
+## From the repository
 
-<Callout type="soon">
+To work on `alta` itself, or for the commands that run from a copy of the Alta OS repository, install it from there. The command then points at that folder: keep it, and `git pull` in it to update `alta`.
 
-`npm install --global @altasystem/cli` will work once the package is published. Until then, use the repository.
-
-</Callout>
+```sh [Terminal]
+git clone https://github.com/altasystem-ai/alta.git
+cd alta
+npm install
+npm install --global ./tools/cli
+```
 
 ## Uninstall
 
