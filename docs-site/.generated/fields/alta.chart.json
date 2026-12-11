@@ -1365,6 +1365,7 @@
       "memory.import",
       "agent.create",
       "agent.archive",
+      "flow.add",
       "service.restart",
       "model.pull",
       "signin.refresh",
@@ -2261,6 +2262,15 @@
      "ref": "automation",
      "required": false,
      "description": "Its automations, all created off."
+    },
+    {
+     "name": "flows",
+     "anchor": "chart-flows",
+     "depth": 0,
+     "type": "string[]",
+     "required": false,
+     "description": "The flows it ships, 1 to 8: folders of the chart, `flows/<flow id>`, each with a `flow.json` (alta.flow/0.1). A part `flow.add` adds each one to the machine, with the owner's approval of its files.",
+     "bounds": "1 to 8 items"
     },
     {
      "name": "events",

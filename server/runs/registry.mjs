@@ -136,6 +136,7 @@ export const EXECUTORS = [
     args: { chart: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,40}$", required: false }, agent: { kind: "text", pattern: "^[a-z][a-z0-9-]{0,31}$" } } },
   { id: "agent.archive", file: "agent-chart.mjs", cap: "install", os: MAC_LINUX, hosted: true, writes: true, lot: "C", undo: "none",
     args: { chart: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,40}$", required: false }, agent: { kind: "text", pattern: "^[a-z][a-z0-9-]{0,31}$" } } },
+  { id: "flow.add", file: "flow-add.mjs", cap: "install", os: MAC_LINUX, hosted: true, writes: true, lot: "C", undo: "auto", args: { chart: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,40}$", required: false }, flow: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,40}$" } } },
   { id: "service.restart", file: "service-restart.mjs", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, lot: "C", undo: "none", repair: "auto",
     args: { id: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$" } } },
   { id: "model.pull", file: "model-pull.mjs", cap: "install", os: MAC_LINUX, hosted: true, writes: true, lot: "C", undo: "none", progress: true, job: true, repair: "auto", installs: { pkg: "ollama" },

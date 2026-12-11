@@ -1,0 +1,23 @@
+{
+  "$comment": "A flow the chart ships: when a draft is ready (the chart's own event), the editor reviews it and a person approves the notes. The last step says the chart's event review.done.",
+  "schema": "alta.flow/0.1",
+  "id": "review-draft",
+  "version": "0.1.0",
+  "title": { "en": "Review a draft", "fr": "Relire un brouillon" },
+  "summary": { "en": "Starts when a draft is ready: the editor writes its notes, a person approves them.", "fr": "Démarre quand un brouillon est prêt : l'éditeur écrit ses notes, une personne les valide." },
+  "chart": "studio",
+  "inputs": {
+    "draft": { "kind": "file", "label": { "en": "The draft", "fr": "Le brouillon" }, "accept": ["md", "txt"] }
+  },
+  "on": [
+    { "event": "chart.studio.draft.ready", "quiet": "10m", "key": "draft", "inputs": { "draft": { "from": "file" } } }
+  ],
+  "steps": [
+    { "id": "notes", "title": { "en": "Write the review notes", "fr": "Écrire les notes de relecture" }, "by": "agent", "agent": "editor", "brief": "briefs/notes.md",
+      "reads": ["draft"], "writes": ["notes"], "tools": ["fs.read", "fs.write"], "spends": "model", "timeout": "20m", "retry": { "times": 1, "wait": "30s" } },
+    { "id": "approve", "title": { "en": "Approve the notes", "fr": "Valider les notes" }, "by": "human", "ask": "review", "to": { "en": "the owner", "fr": "la personne propriétaire" },
+      "after": ["notes"], "reads": ["notes"], "verdict": { "back": "notes", "max": 3 }, "timeout": "7d",
+      "emits": [{ "event": "chart.studio.review.done", "data": { "drafts": 1 } }] }
+  ],
+  "outputs": ["notes"]
+}

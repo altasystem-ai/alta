@@ -859,6 +859,12 @@ An agent lacks files, a model or permissions, or names a missing file.
 
 **Réparer :** Write `"main": { "name": "$name" }` with a value `name` of kind `text` in `values`.
 
+### `chart.flows` {#chart-flows}
+
+A flow the chart ships is malformed: its folder is not `flows/<flow id>`, its `flow.json` is missing or not valid, it names another chart, no part `flow.add` adds it, or it names an event of the chart that `events` does not declare.
+
+**Réparer :** List the folder in `flows`, keep a valid `flow.json` in it, and add a part `{ "do": "flow.add", "args": { "flow": "<flow id>" } }`.
+
 ### `chart.events` {#chart-events}
 
 An event the chart declares is malformed: its name, a name used twice, or a fact that is not a short word.

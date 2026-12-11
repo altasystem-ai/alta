@@ -60,7 +60,7 @@ const INVERSE: Record<string, string> = { "agent.create": "agent.archive", "auto
 /** A step title for a part, from its own title or from what its executor does. */
 export function partTitle(p: ChartPart, args: Record<string, unknown>, undo = false): T2 {
   if (p.title && !undo) return p.title as T2;
-  const x = String(args.agent ?? args.key ?? args.id ?? args.model ?? args.ref ?? args.pkg ?? "");
+  const x = String(args.agent ?? args.flow ?? args.key ?? args.id ?? args.model ?? args.ref ?? args.pkg ?? "");
   switch (undo ? INVERSE[p.do] : p.do) {
     case "agent.create": return t(`Create the agent ${x}`, `Créer l'agent ${x}`);
     case "agent.archive": return t(`Put the agent ${x} away`, `Ranger l'agent ${x}`);
@@ -68,6 +68,7 @@ export function partTitle(p: ChartPart, args: Record<string, unknown>, undo = fa
     case "automation.disable": return t(`Turn off ${x}`, `Désactiver ${x}`);
     case "workflow.install": return t(`Install ${x}`, `Installer ${x}`);
     case "skill.install": return t(`Add the skill ${x}`, `Ajouter la compétence ${x}`);
+    case "flow.add": return t(`Add the flow ${x}`, `Ajouter le flow ${x}`);
     case "model.pull": return t(`Download the model ${x}`, `Télécharger le modèle ${x}`);
     case "pkg.install": return t(`Install ${x}`, `Installer ${x}`);
     default: return t(`Do: ${p.id}`, `Faire : ${p.id}`);
@@ -439,7 +440,7 @@ function installSteps(chart: Chart, o: PlanOptions) {
   const platforms = (c.support?.platforms ?? []).map(x => x.os);
   const partStep = (p: ChartPart) => {
     const args = resolveRefs(p.args as Record<string, unknown>, chosen);
-    if (p.do === "agent.create" || p.do === "agent.archive" || p.do === "skill.install") args.chart = c.id;
+    if (p.do === "agent.create" || p.do === "agent.archive" || p.do === "skill.install" || p.do === "flow.add") args.chart = c.id;
     // With no host known, a part that exists only on some hosts or systems says so on its step.
     const exOs = EXECUTORS.find(e => e.id === p.do)?.os ?? [];
     const narrower = !o.host && platforms.length > 0 && platforms.some(x => !exOs.includes(x));

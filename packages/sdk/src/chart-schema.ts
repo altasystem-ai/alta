@@ -2,7 +2,7 @@
 // shape of one file; what needs the folder or the closed lists' details (a value's kind against an executor, a cycle,
 // a capability) is checked by `checkChart` (core/charts/chart.ts), and `alta lint` is the reference.
 
-import { CHART_KINDS, SIGNIN_EXECUTORS, HOOK_KINDS, CHART_CATEGORIES } from "../../../core/charts/chart";
+import { CHART_KINDS, SIGNIN_EXECUTORS, HOOK_KINDS, CHART_CATEGORIES, CHART_FLOW, MAX_CHART_FLOWS } from "../../../core/charts/chart";
 import { CHART_EVENT_NAME, EVENT_KEY, MAX_CHART_EVENTS } from "../../../core/events/events";
 import { EXTERNAL_DATA_KINDS, LOCALITIES, MAX_HOSTS, MAX_SERVICES, SERVICE_ACCOUNTS, SERVICE_PHASES } from "../../../core/charts/external";
 import { VALUE_KINDS } from "../../../core/charts/values";
@@ -228,6 +228,7 @@ export const CHART_ROOT: Schema = {
     agents: d("The agents it creates.", arr(ref("agent"))),
     skills: d("Skills shipped with the chart ({ slug, path }) or pinned ({ ref, version, sha256 }).", arr(d("A skill: { slug, path } or { ref, version, sha256 }, and an optional title.", { type: "object", properties: { title: text("Its name (absent: the name written in its SKILL.md)") } }))),
     automations: d("Its automations, all created off.", arr(ref("automation"))),
+    flows: d("The flows it ships, 1 to 8: folders of the chart, `flows/<flow id>`, each with a `flow.json` (alta.flow/0.1). A part `flow.add` adds each one to the machine, with the owner's approval of its files.", arr({ type: "string", pattern: CHART_FLOW.source }, { minItems: 1, maxItems: MAX_CHART_FLOWS, uniqueItems: true })),
     events: d("The events it says, 1 to 32: names and facts, never content. A flow may start on one (`on`).", arr(ref("chartEvent"), { minItems: 1, maxItems: MAX_CHART_EVENTS })),
     services: d("Services it owns.", arr(ref("service"))),
     uses: d("Services another chart owns, as \"service:<id>\".", arr(str({ pattern: "^service:[a-z][a-z0-9-]{1,31}$" }))),
