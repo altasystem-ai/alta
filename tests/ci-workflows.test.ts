@@ -158,6 +158,10 @@ describe("the workflows hold the repository's rules", () => {
     expect(rel.environment).toBeUndefined();
     expect(wf("release.yml").text).not.toMatch(/NPM_TOKEN|NODE_AUTH_TOKEN/);
     expect(JSON.stringify(rel.steps)).toMatch(/npx changeset publish/);
+    // changesets/action v2's inputs and outputs (v1's version/title/commit and hasChangesets are gone).
+    const cs = rel.steps.find((s: any) => String(s.uses).startsWith("changesets/action@"));
+    expect(Object.keys(cs.with).sort()).toEqual(["commit-message", "pr-title", "version-script"]);
+    for (const s of rel.steps.filter((s: any) => /publish|trusted/.test(String(s.name)))) expect(s.if).toMatch(/steps\.changesets\.outputs\.has-changesets == 'false'/);
     expect(rulesOf(mutate("release.yml", "      id-token: write # npm trusted publishing\n", ""))).toContain("R6");
     expect(rulesOf(mutate("release.yml", "  push:\n    branches: [main]\n", "  push:\n    branches: [main]\n  workflow_dispatch:\n"))).toContain("R6");
     const ai = wf("ai-review.yml").doc;

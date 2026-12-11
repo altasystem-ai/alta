@@ -155,7 +155,7 @@ describe("versioning and publishing", () => {
     expect(syncConstants(root)).toEqual(CONSTANTS.map((c: { file: string }) => c.file));
     expect(readFileSync(join(root, "packages/sdk/src/index.ts"), "utf8")).toContain('export const SDK_VERSION = "0.9.0";');
     expect(syncConstants(root)).toEqual([]);
-    expect(releaseWorkflow()).toMatch(/version: node scripts\/oss\/version-packages\.mjs/);
+    expect(releaseWorkflow()).toMatch(/version-script: node scripts\/oss\/version-packages\.mjs/);
   });
   it("the pack check flags secret-shaped values and home paths, not the words that talk about them", async () => {
     // @ts-ignore: a plain .mjs script
