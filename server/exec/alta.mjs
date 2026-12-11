@@ -15,8 +15,9 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { bin } from "../lib/bins.mjs";
-import { HOME, ROOT } from "../lib/paths.mjs";
+import { HOME } from "../lib/paths.mjs";
 import { assertSandbox } from "../lib/sandbox.mjs";
+import { engineRoot, engineRoots, insideApp } from "../lib/alta-os.mjs";
 
 const t = (en, fr) => ({ en, fr });
 export const PARTS = ["machine", "mind", "memory", "agents", "map", "modules"];
@@ -251,12 +252,14 @@ export function mapNeed(n, { model } = {}) {
 
 /** Full path of the `alta-step` to run, and the program that runs it: { cmd, pre } or null. */
 export function altaStep() {
-  // 1. On PATH or in ~/.local/bin (and the fake one in the tests).
+  // 1. On PATH or in ~/.local/bin (and the fake one in the tests); never one inside the Mac app (the server points
+  //    such a link at the copy when it starts: lib/alta-os.mjs repointToCopy).
   const onPath = bin("alta-step");
-  if (onPath.includes("/")) return { cmd: onPath, pre: [], script: onPath };
-  // 2. The engine shipped with the game (run from a checkout of Alta OS, as engine/install-alta-os.sh does), then the
-  //    clone install-alta-os.sh makes elsewhere. It needs Python 3.11 or later: never the system's /usr/bin/python3.
-  for (const root of [ROOT, join(HOME, "alta_system", "alta-os")]) {
+  if (onPath.includes("/") && !insideApp(onPath)) return { cmd: onPath, pre: [], script: onPath };
+  // 2. The engine this server runs engine commands from (this checkout, or the Mac app's copy of Alta OS, never the
+  //    app itself), then the clone install-alta-os.sh makes elsewhere. It needs Python 3.11 or later: never the
+  //    system's /usr/bin/python3.
+  for (const root of engineRoots()) {
     const script = join(root, "engine", "scripts", "install", "alta-step");
     if (!existsSync(script)) continue;
     assertSandbox({ home: HOME, programs: [script] });
@@ -267,9 +270,9 @@ export function altaStep() {
   return null;
 }
 
-/** The engine's base script (engine/install-alta-os.sh) shipped with the game, or null. */
+/** The engine's base script (engine/install-alta-os.sh) of the engine commands run from (never inside the Mac app), or null. */
 export function baseScript() {
-  const p = join(ROOT, "engine", "install-alta-os.sh");
+  const p = join(engineRoot(), "engine", "install-alta-os.sh");
   return existsSync(p) ? p : null;
 }
 

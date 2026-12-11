@@ -11,9 +11,13 @@
 // refreshed file by file (nothing is deleted: the engine may have written next to its files).
 
 import { createHash } from "node:crypto";
-import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { basename, join } from "node:path";
+import { cpSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, readlinkSync, realpathSync, rmSync, symlinkSync, unlinkSync, writeFileSync } from "node:fs";
+import { basename, join, resolve } from "node:path";
+import { PACKAGED } from "./args.mjs";
+import { HOSTED } from "./mode.mjs";
 import { HOME, ROOT } from "./paths.mjs";
+import { SANDBOX, assertSandbox } from "./sandbox.mjs";
+import { parseTopString, systemTomlPath, withTop, writeToml } from "./target.mjs";
 
 export const PARTS = ["engine", "modules", "agents"];
 // What the worker of the flows needs to run outside the app (modules/flows-inngest starts runners/inngest/worker.mjs,
@@ -32,13 +36,32 @@ export function altaOsDir(env = process.env, home = HOME) {
   return d && d.startsWith("/") ? d : join(home, "alta_system", "alta-os");
 }
 
+/** Does this server run from inside the Mac app (`--packaged`, not hosted), which carries Alta OS? */
+export const fromApp = (root = ROOT) => PACKAGED && !HOSTED && carried(root);
+
+/**
+ * The folder of Alta OS every engine command runs from (alta-step, install-alta-os.sh, alta-fresh-start, the askpass
+ * helper): the copy (altaOsDir) when this server runs from the Mac app, never the app itself (signed and read only: a
+ * module installs its own packages next to its files); else the checkout this server runs from.
+ */
+export const engineRoot = ({ root = ROOT, app = fromApp(root), env = process.env, home = HOME } = {}) => (app ? altaOsDir(env, home) : root);
+
+/** The folders an engine command is looked for in, in order: the one engine commands run from, then the base's clone. */
+export const engineRoots = () => [...new Set([engineRoot(), altaOsDir()])];
+
+const real = p => { try { return realpathSync(p); } catch { return p; } };
+/** Is this path (a program found on the search path) inside the Mac app's own folder, when this server runs from it? */
+export const insideApp = (p, root = ROOT) => fromApp(root) && [...new Set([root, real(root)])].some(r => real(p).startsWith(r.replace(/\/+$/, "") + "/"));
+
 /**
  * The environment every engine program is started with (alta-runtime §2.3): where the machine's runtime keeps its state,
  * from its adapter's `locate` (ALTA_RUNTIME, ALTA_RUNTIME_HOME, ALTA_RUNTIME_PROFILE). The engine never assumes it.
+ * From the Mac app, also the copy of Alta OS (ALTA_OS_DIR) and its engine (ALTA_ENGINE), never the app's own folder.
  * Imported when called: the dispatcher loads the adapters, which load executors that call this.
  */
 export async function engineEnv() {
-  try { return (await import("../runtimes/index.mjs")).runtimeEnv(); } catch { return {}; }
+  const own = fromApp() ? { ALTA_OS_DIR: engineRoot(), ALTA_ENGINE: join(engineRoot(), "engine") } : {};
+  try { return { ...(await import("../runtimes/index.mjs")).runtimeEnv(), ...own }; } catch { return own; }
 }
 
 /** Does the app carry Alta OS? (a checkout of the game does too: the same three folders). */
@@ -89,4 +112,42 @@ export function ensureAltaOs({ root = ROOT, dir = altaOsDir(), now = () => new D
   writeFileSync(marker, JSON.stringify({ from: "alta-app", engine, files, at: now().toISOString() }, null, 2) + "\n", { mode: 0o644 });
   rmSync(old, { force: true });
   return { dir, state };
+}
+
+const withHome = (p, home) => (p === "~" ? home : p.startsWith("~/") ? join(home, p.slice(2)) : p);
+
+/**
+ * What still names the app's own folder (`root`) where the copy (`dir`) belongs, as an earlier app or an install run
+ * from inside the app left it: every link of ~/.local/bin into the app is pointed at the same file of the copy, and
+ * the `engine` line of system.toml at the copy's engine. A link to a file the copy lacks is left as it is. Nothing
+ * else is touched. With the test sandbox on, only in a temporary home. Returns the changes, in words (for the log).
+ */
+export function repointToCopy({ root = ROOT, dir = altaOsDir(), home = HOME } = {}) {
+  if (SANDBOX) { try { assertSandbox({ home }); } catch { return []; } }
+  else if (process.env.VITEST) return [];   // a test without the sandbox never writes a home
+  const prefixes = [...new Set([root, real(root)])].map(r => r.replace(/\/+$/, "") + "/");
+  const inApp = p => { const r = prefixes.find(x => p.startsWith(x)); return r ? p.slice(r.length) : null; };
+  const short = p => p.replace(home, "~");
+  const changed = [];
+  const bin = join(home, ".local", "bin");
+  let names = [];
+  try { names = readdirSync(bin); } catch {}
+  for (const name of names) {
+    const link = join(bin, name);
+    let to;
+    try { if (!lstatSync(link).isSymbolicLink()) continue; to = resolve(bin, readlinkSync(link)); } catch { continue; }
+    const rel = inApp(to);
+    if (rel === null || !existsSync(join(dir, rel))) continue;
+    try { unlinkSync(link); symlinkSync(join(dir, rel), link); changed.push(`${short(link)} -> ${short(join(dir, rel))}`); } catch {}
+  }
+  const toml = systemTomlPath(home);
+  let text = null;
+  try { text = readFileSync(toml, "utf8"); } catch {}
+  const engine = text === null ? undefined : parseTopString(text, "engine");
+  if (typeof engine === "string" && inApp(withHome(engine, home)) !== null) {
+    const want = join(dir, "engine");
+    const value = want.startsWith(home + "/") ? "~" + want.slice(home.length) : want;
+    if (!/["\\\n]/.test(value) && !writeToml(toml, withTop(text, "engine", value))) changed.push(`engine = "${value}" in ${short(toml)}`);
+  }
+  return changed;
 }

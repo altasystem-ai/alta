@@ -2,12 +2,12 @@
 // found with the bare PATH of an app opened from the Finder. Plus the copy of Alta OS the app makes on first start.
 import { describe, expect, it, afterEach } from "vitest";
 import { fork, type ChildProcess } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, symlinkSync, writeFileSync, statSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readlinkSync, symlinkSync, writeFileSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { request } from "node:http";
 import { FAKES, ROOT, calls } from "./helpers/server";
-import { altaOsDir, engineVersion, ensureAltaOs, MARKER } from "../server/lib/alta-os.mjs";
+import { altaOsDir, engineRoot, engineVersion, ensureAltaOs, MARKER } from "../server/lib/alta-os.mjs";
 
 const SERVER = join(ROOT, "server", "server.mjs");
 const procs: ChildProcess[] = [];
@@ -85,6 +85,34 @@ describe("the server started by the Mac app", { timeout: 20_000 }, () => {
     expect(statSync(join(dir, "engine", "install-alta-os.sh")).mode & 0o111).not.toBe(0);
     expect(existsSync(join(dir, "modules", "sunrise", "chart.json"))).toBe(true);
     expect(existsSync(join(dir, "agents"))).toBe(true);
+  });
+
+  it("--packaged: a link of ~/.local/bin and the engine of system.toml that name the app itself are pointed at the copy", async () => {
+    const h = home(), bin = join(h, ".local", "bin"), dir = join(h, "alta_system", "alta-os");
+    mkdirSync(bin, { recursive: true });
+    mkdirSync(join(h, ".config", "alta"), { recursive: true });
+    // As an install run from inside the app left them (here the app is this checkout).
+    symlinkSync(join(ROOT, "engine", "scripts", "install", "alta-step"), join(bin, "alta-step"));
+    symlinkSync(join(ROOT, "engine", "scripts", "install", "no-such-command"), join(bin, "gone"));   // the copy lacks it: kept
+    symlinkSync(join(FAKES, "bin", "openclaw"), join(bin, "openclaw"));                               // not the app's: kept
+    writeFileSync(join(h, ".config", "alta", "system.toml"), `owner = "o"\nengine = "${join(ROOT, "engine")}"\n\n[x]\nengine = "kept"\n`);
+    const s = await forkServer(["--port", "0", "--packaged"], base(h));
+    expect(readlinkSync(join(bin, "alta-step"))).toBe(join(dir, "engine", "scripts", "install", "alta-step"));
+    expect(readlinkSync(join(bin, "gone"))).toBe(join(ROOT, "engine", "scripts", "install", "no-such-command"));
+    expect(readlinkSync(join(bin, "openclaw"))).toBe(join(FAKES, "bin", "openclaw"));
+    const toml = readFileSync(join(h, ".config", "alta", "system.toml"), "utf8");
+    expect(toml).toMatch(/^owner = "o"\nengine = "~\/alta_system\/alta-os\/engine"\n/);
+    expect(toml).toMatch(/\[x\]\nengine = "kept"\n$/);
+    expect(toml).not.toContain(join(ROOT, "engine"));
+    expect(s.out()).toContain("Alta OS: ~/.local/bin/alta-step -> ~/alta_system/alta-os/engine/scripts/install/alta-step (was inside the app)");
+  });
+});
+
+describe("engineRoot", () => {
+  it("is the copy of Alta OS for the Mac app, never the app itself; this checkout otherwise", () => {
+    expect(engineRoot({ root: "/Applications/Alta OS.app/Contents/Resources/app", app: true, env: {}, home: "/h" })).toBe("/h/alta_system/alta-os");
+    expect(engineRoot({ root: "/Applications/Alta OS.app/Contents/Resources/app", app: true, env: { ALTA_OS_DIR: "/x/os" }, home: "/h" })).toBe("/x/os");
+    expect(engineRoot({ root: "/src/alta", app: false, env: {}, home: "/h" })).toBe("/src/alta");
   });
 });
 

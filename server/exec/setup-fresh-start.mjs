@@ -25,11 +25,11 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { bin } from "../lib/bins.mjs";
-import { HOME, ROOT } from "../lib/paths.mjs";
+import { HOME } from "../lib/paths.mjs";
 import { assertSandbox } from "../lib/sandbox.mjs";
 import { argsProblems } from "./args.mjs";
 import { lastJson, runProgram } from "./proc.mjs";
-import { engineEnv } from "../lib/alta-os.mjs";
+import { engineEnv, engineRoots, insideApp } from "../lib/alta-os.mjs";
 
 const ID = "setup.fresh-start";
 const t = (en, fr) => ({ en, fr });
@@ -37,11 +37,11 @@ const PLAN_TIMEOUT_MS = 2 * 60 * 1000;
 const APPLY_TIMEOUT_MS = 3 * 60 * 60 * 1000;   // a large brain's pg_dump
 export const RESTORE = "engine/scripts/install/alta-fresh-start restore";
 
-/** The engine command: on PATH (the fake in the tests), else the engine shipped with the game, else the base's clone. */
+/** The engine command: on PATH (the fake in the tests), else the engine this server runs engine commands from (never inside the Mac app), else the base's clone. */
 export function freshStart() {
   const onPath = bin("alta-fresh-start");
-  if (onPath.includes("/")) return { cmd: onPath, pre: [] };
-  for (const root of [ROOT, join(HOME, "alta_system", "alta-os")]) {
+  if (onPath.includes("/") && !insideApp(onPath)) return { cmd: onPath, pre: [] };
+  for (const root of engineRoots()) {
     const script = join(root, "engine", "scripts", "install", "alta-fresh-start");
     if (!existsSync(script)) continue;
     assertSandbox({ home: HOME, programs: [script] });

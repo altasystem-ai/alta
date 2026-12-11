@@ -137,6 +137,13 @@ t "a file in the way of the command is archived, not deleted" eval 'env $ENVS HO
 REPO=${ROOT:h:h}; NODE=$(command -v node)
 t "event and flow: the events and flows commands of the engine, on the PATH" eval 'out=$(env $ENVS ALTA_NODE=$NODE ALTA_FLOW_RUNNER=$REPO/runners/inngest ALTA_EVENTS_HOME=$T/events ALTA_USER_HOME=$H zsh $ROOT/flows-inngest event emit custom.selftest.one n=1 --source selftest 2>&1) && [[ $out == *"custom.selftest.one"*"n=1"* ]] && grep -q custom.selftest.one $T/events/events.jsonl && out=$(env $ENVS ALTA_NODE=$NODE ALTA_FLOW_RUNNER=$REPO/runners/inngest ALTA_USER_HOME=$H zsh $ROOT/flows-inngest flow list 2>&1) && [[ $out == *"no flow on this machine yet"* ]]'
 t "without the settings, the command says the module is not installed" eval 'out=$(env $ENVS HOME=$T/nohome zsh $ROOT/flows-inngest status 2>&1); [[ $? -eq 1 && $out == *"not installed"* ]]'
+# an engine whose path holds a space (the copy of an app, "Alta OS.app"): the worker found next to it, never a path
+# split on its space ("/…/apps OS.app/…"), by ALTA_ENGINE and by the engine of system.toml
+A="$T/apps/Alta OS.app/Contents/Resources/app"; mkdir -p "$A/engine" "$A/runners/inngest"; cp -R $R/. "$A/runners/inngest/"; rm -rf "$A/runners/inngest/node_modules"; : > $T/npm.log
+ENVA=(${${ENVS:#ALTA_FLOW_RUNNER=*}:#ALTA_ENGINE=*})   # the settings without the worker's and the engine's paths
+t "an engine path with a space (ALTA_ENGINE): the worker's packages installed next to it, the services given that engine" eval 'out=$(env $ENVA ALTA_ENGINE=$A/engine zsh $ROOT/scripts/install.sh) && [[ $out == *"INSTALL worker packages"*"$A/runners/inngest/package-lock.json"* && $out != *"no worker"* && -d $A/runners/inngest/node_modules/inngest ]] && grep -q "^ci --omit=dev" $T/npm.log && grep -qF "<string>$A/engine</string>" $LA/ai.altasystem.flows-worker.plist'
+H4=$T/home4; mkdir -p $H4/.config/alta; print -r -- "engine = \"$A/engine\"" > $H4/.config/alta/system.toml; rm -rf "$A/runners/inngest/node_modules"
+t "an engine path with a space (system.toml): the same worker, the same packages" eval 'out=$(env -u ALTA_FLOW_RUNNER -u ALTA_ENGINE $ENVA HOME=$H4 zsh $ROOT/scripts/install.sh --no-service) && [[ $out == *"INSTALL worker packages"*"$A/runners/inngest/package-lock.json"* && -d $A/runners/inngest/node_modules/inngest ]] && out=$(env -u ALTA_FLOW_RUNNER -u ALTA_ENGINE $ENVA HOME=$H4 zsh $ROOT/scripts/install.sh --no-service) && [[ $out == *"KEEP worker packages ($A/runners/inngest)"* ]]'
 t "nothing was written inside the checkout" eval '[[ $(git -C $ROOT status --porcelain --untracked-files=all -- . 2>/dev/null) == $GIT0 ]]'
 print "flows-inngest selftest: $pass passed, $failn failed"
 (( failn == 0 ))

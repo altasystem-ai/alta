@@ -50,7 +50,7 @@ for n in $WANT; do
   print "DOWNLOAD model $n: $repo @ ${rev[1,8]} ($(lv_field $e 4), once)"
   (( DRY )) && continue
   mkdir -p $dir
-  if HF_HUB_DISABLE_TELEMETRY=1 $(lv_python) -I -c 'import sys; from huggingface_hub import snapshot_download as s; s(sys.argv[1], revision=sys.argv[2], local_dir=sys.argv[3])' \
+  if HF_HUB_DISABLE_TELEMETRY=1 "$(lv_python)" -I -c 'import sys; from huggingface_hub import snapshot_download as s; s(sys.argv[1], revision=sys.argv[2], local_dir=sys.argv[3])' \
        $repo $rev $dir >/dev/null 2>&1 && [[ -f $dir/config.json ]]; then
     print -r -- $rev > $dir/.revision
   else
