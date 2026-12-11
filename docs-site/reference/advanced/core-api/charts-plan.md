@@ -12,6 +12,14 @@ outline: [2,3]
 
 ## Exports
 
+### `readyTitle` <Badge type="info" text="const" />
+
+The title of the step `ready-<n>`: the chart's title, then which proof it is when the chart has several.
+
+```ts
+const readyTitle = (title: { en: string; fr: string }, n: number, of: number) => …
+```
+
 ### `Installed` <Badge type="info" text="type" />
 
 What a machine already has: the installed charts and their versions.

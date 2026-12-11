@@ -25,7 +25,7 @@
 import type { Chart, ChartPart } from "../charts/chart";
 import { CONDITION_REASONS, CONDITION_STATES, PART_CONDITION_KEY, type ConditionState } from "../charts/conditions";
 import { needsOf, provider, PROVIDERS } from "../charts/needs";
-import { NEED_TITLE, partTitle } from "../charts/plan";
+import { NEED_TITLE, partTitle, readyTitle } from "../charts/plan";
 import { decideReapply, reapplyClass, repairClass, type ReapplyState, type StopReason } from "../charts/repairs";
 import { EXECUTORS } from "../runs/executors";
 import { withMainPart } from "../charts/bindings";
@@ -141,7 +141,7 @@ export function stepTitle(r: Pick<TodoRelease, "chart" | "raw" | "record" | "cho
     const why = chart.signins?.[id]?.why ?? providerSignin(id)?.why;
     if (isText(why)) return why;
   }
-  if (kind === "ready" && isText(chart.title)) return t(`${chart.title.en} works`, `${chart.title.fr} marche`);
+  if (kind === "ready" && isText(chart.title)) return readyTitle(chart.title, Number(id) || 1, Math.max(1, (chart.proofs?.ready ?? []).length));
   return t(step, step);
 }
 

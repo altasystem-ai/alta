@@ -5,7 +5,7 @@ core.morning-brief.install  Install Morning Brief
   signin-need-claude       action  Connect the Claude subscription.  [runs signin.cli]  [achievement: signin]
   part-bind-need-mind      action  Connect OpenClaw to the Claude subscription  [runs runtime.bind]  [achievement: model]
   part-agent               action  Create the agent helper  [runs agent.create]  [achievement: agent helper]
-  ready-1                  check   Morning Brief works  [achievement: agent helper]
+  ready-1                  check   Morning Brief: proven  [achievement: agent helper]
 
 core.morning-brief.remove  Remove Morning Brief
   undo-agent               action  Put the agent helper away  [runs agent.archive]
