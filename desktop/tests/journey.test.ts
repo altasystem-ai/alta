@@ -32,7 +32,9 @@ describe("journey.json", () => {
 
   it("picks only steps and selectors that show something, in quests that exist", () => {
     // Every provider of the mind picked in turn: a line for a generated step is for a step one of them serves.
-    const games = ["claude", "codex", "local"].map(mind => served({ mind }));
+    // And a Mac where a Postgres already runs, the owner picking it: its sign-in (the password) is served there only.
+    const games = [...["claude", "codex", "local"].map(mind => served({ mind })),
+      servedGame({ ...MAC, found: ["postgres"] } as never, { picked: { mind: "claude", database: "postgres-existing" } })];
     for (const b of file.beats) {
       const qs = games.map(g => allQuests(g).find(x => x.q.uid === b.quest)?.q);
       expect(qs[0], `${b.id}: ${b.quest}`).toBeTruthy();
@@ -57,7 +59,8 @@ describe("journey.json", () => {
     const wanted = [
       "assistant/consent", "assistant/part-base", "assistant/part-machine", "assistant/need-mind", "assistant/signin-need-claude",
       "assistant/part-bind-need-mind", "assistant/part-mind", "assistant/value-name", "assistant/part-main",
-      "team/part-memory", "team/value-slug", "team/part-agents", "team/part-map", "team/part-modules",
+      // No Postgres on this Mac: Alta's own is bound with no question, the step shows it done; one found: it asks.
+      "team/need-database", "team/part-memory", "team/value-slug", "team/part-agents", "team/part-map", "team/part-modules",
       // The flows engine (chart flows-inngest), after the memory: it keeps its runs in the memory's Postgres.
       "flows/consent", "flows/part-install",
       // The four agents' own chart (core-agents): its consent writes the release, so System lists it installed.
