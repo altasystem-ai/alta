@@ -311,13 +311,14 @@ describe("a flow that starts on an event (on)", () => {
   });
 });
 
+const chart = (more: Record<string, unknown> = {}) => ({
+  schema: "alta.chart/0.1", id: "shop-team", version: "0.1.0", kind: "agent", capabilities: [], parts: [], proofs: { ready: [] },
+  agents: [{ id: "a", name: { en: "A", fr: "A" }, files: [], model: { id: "ollama/x" }, permissions: { tools: { allow: [], deny: [] } } }],
+  events: [{ name: "order.paid", title: { en: "An order was paid", fr: "Une commande a été payée" }, needs: ["order"], may: ["total", "file"] }],
+  ...more,
+});
+
 describe("events a chart declares (alta-chart-0.1 §9, events)", () => {
-  const chart = (more: Record<string, unknown> = {}) => ({
-    schema: "alta.chart/0.1", id: "shop-team", version: "0.1.0", kind: "agent", capabilities: [], parts: [], proofs: { ready: [] },
-    agents: [{ id: "a", name: { en: "A", fr: "A" }, files: [], model: { id: "ollama/x" }, permissions: { tools: { allow: [], deny: [] } } }],
-    events: [{ name: "order.paid", title: { en: "An order was paid", fr: "Une commande a été payée" }, needs: ["order"], may: ["total", "file"] }],
-    ...more,
-  });
 
   it("the chart lists names and facts: checked by the chart's rules, never code", async () => {
     const { chartProblems } = await import("../core/charts/chart");
@@ -369,5 +370,69 @@ describe("events a chart declares (alta-chart-0.1 §9, events)", () => {
     const { flow } = smallFlow(home, { on: [{ event: "chart.shop-team.order.paid", when: { total: 30 }, inputs: { topic: { from: "order" } } }] });
     expect(checkFlow(flow, { files: ["briefs/draft.md"] })).toEqual([]);
     expect(fromEvent(flow, flow.on[0], { order: "o-12", total: 30 })).toMatchObject({ inputs: { topic: "o-12" } });
+  });
+});
+
+describe("saying an event from code: the route and the SDK", () => {
+  it("POST /api/events says what an installed chart declares; the SDK's emit calls it", async () => {
+    const { launchServer, sandboxEnv, startServer } = await import("./helpers/server");
+    const { emit: say } = await import("../packages/sdk/src/node");
+    const env = sandboxEnv();
+    const home = env.ALTA_USER_HOME;
+    const folder = join(home, "charts/shop-team");
+    mkdirSync(folder, { recursive: true });
+    writeFileSync(join(folder, "chart.json"), JSON.stringify(chart()));
+    mkdirSync(join(home, ".local/state/alta/charts/shop-team"), { recursive: true });
+    writeFileSync(join(home, ".local/state/alta/charts/shop-team/release.json"), JSON.stringify({ chart: "shop-team", version: "0.1.0", folder }));
+    const s = await launchServer([], { env, home });
+    try {
+      const H = { "X-Alta-Token": "test-token", Origin: s.base, "Content-Type": "application/json" };
+      const post = async (body: unknown, headers: Record<string, string> = H) => { const r = await fetch(`${s.base}/api/events`, { method: "POST", headers, body: JSON.stringify(body) }); return { status: r.status, body: await r.json().catch(() => null) as any }; };
+      // without the token, nothing
+      expect((await post({ name: "custom.test.ping" }, { Origin: s.base, "Content-Type": "application/json" })).status).toBeGreaterThanOrEqual(401);
+      const ok = await post({ name: "chart.shop-team.order.paid", data: { order: "o-12", total: 30 }, id: "order-o-12.paid" });
+      expect(ok.status).toBe(201);
+      expect(ok.body).toMatchObject({ sent: null, event: { schema: "alta.event/0.1", id: "order-o-12.paid", name: "chart.shop-team.order.paid", source: "shop-team", data: { order: "o-12", total: 30 } } });
+      // what the chart does not declare, a fact it does not list, the engine's own events, an unknown key
+      expect((await post({ name: "chart.shop-team.order.lost", data: { order: "o-12" } })).status).toBe(400);
+      expect((await post({ name: "chart.shop-team.order.paid", data: { order: "o-12", card: "x" } })).body.problems.join()).toMatch(/card/);
+      expect((await post({ name: "flow.run.done", data: { run: "r", flow: "f" } })).status).toBe(403);
+      expect((await post({ name: "agent.refused", data: { agent: "a" } })).status).toBe(403);
+      expect((await post({ name: "custom.test.ping", argv: ["x"] })).status).toBe(400);
+      expect((await post({ name: "custom.test.ping", data: { kind: "go" }, source: "my-program" })).body.event.source).toBe("my-program");
+
+      // the SDK finds the server of this machine by itself (its handshake file), and never throws
+      // (a sandboxed server writes no handshake file: the test writes the one a real server keeps)
+      mkdirSync(join(home, ".local/share/alta"), { recursive: true });
+      writeFileSync(join(home, ".local/share/alta/server.json"), JSON.stringify({ schema: "alta.server/0.1", url: s.base, token: "test-token", pid: s.proc.pid }), { mode: 0o600 });
+      const before = { t: process.env.ALTA_TOKEN, u: process.env.ALTA_SERVER };
+      delete process.env.ALTA_TOKEN; delete process.env.ALTA_SERVER;
+      const said = await say("order.paid", { order: "o-13" }, { chart: "shop-team", home });
+      expect(said).toMatchObject({ ok: true, sent: null, event: { name: "chart.shop-team.order.paid", source: "shop-team", data: { order: "o-13" } } });
+      const bad = await say("order.lost", { order: "o-13" }, { chart: "shop-team", home });
+      expect(bad).toMatchObject({ ok: false, status: 400 });
+      expect((bad as any).problems.join()).toMatch(/no chart installed on this machine declares this event/);
+      expect(JSON.stringify([said, bad])).not.toContain("test-token");
+      expect(await say("custom.test.ping", {}, { home: mkdtempSync(join(tmpdir(), "alta-ev-none-")) })).toMatchObject({ ok: false, error: expect.stringMatching(/no server of this machine is running/) });
+
+      // or is told where: ALTA_SERVER and ALTA_TOKEN
+      Object.assign(process.env, { ALTA_SERVER: s.base, ALTA_TOKEN: "test-token" });
+      expect(await say("custom.test.ping", { kind: "go" }, { home: "/nowhere", id: "ping-000001" })).toMatchObject({ ok: true, event: { id: "ping-000001", source: "api" } });
+      for (const [k, v] of [["ALTA_TOKEN", before.t], ["ALTA_SERVER", before.u]] as const) { if (v === undefined) delete process.env[k]; else process.env[k] = v; }
+      const list = await (await fetch(`${s.base}/api/events?name=chart.shop-team&n=5`, { headers: H })).json() as any;
+      expect(list.events.map((e: any) => e.data.order)).toEqual(["o-12", "o-13"]);
+      const names = await (await fetch(`${s.base}/api/events/names`, { headers: H })).json() as any;
+      expect(names.events["chart.shop-team.order.paid"]).toMatchObject({ needs: ["order"], chart: "shop-team" });
+      expect(names.events["audio.received"]).toBeTruthy();
+      expect(readFileSync(join(home, ".local/state/alta/events/events.jsonl"), "utf8").trim().split("\n")).toHaveLength(4);
+    } finally { s.stop(); }
+
+    // a demo says nothing and keeps nothing
+    const d = await startServer();
+    try {
+      const r = await fetch(`${d.base}/api/events`, { method: "POST", headers: { "X-Alta-Token": "test-token", Origin: d.base, "Content-Type": "application/json" }, body: JSON.stringify({ name: "custom.test.ping" }) });
+      expect(r.status).toBe(403);
+      expect(existsSync(join(d.home, ".local/state/alta/events"))).toBe(false);
+    } finally { d.stop(); }
   });
 });

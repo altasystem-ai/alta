@@ -81,6 +81,8 @@ export const chartOfEvent = (name: unknown): string | null => (typeof name === "
 /** Is this a name an event may have: one of the catalog, a `custom.` name, or a chart's (`chart.<chart id>.<name>`)? */
 export const isEventName = (name: unknown): name is string => typeof name === "string" && (Object.hasOwn(EVENTS, name) || isCustomEvent(name) || isChartEvent(name));
 /** The facts an event of this name may carry, or null for a `custom.` or a chart's name (any key, here). */
+/** The events the engine computes itself (a run's, an agent's, a person's): never said by a program from outside. */
+export const saidByEngine = (name: unknown): boolean => typeof name === "string" && /^(flow|agent|person)\./.test(name);
 export const eventKeys = (name: string): string[] | null => (Object.hasOwn(EVENTS, name) ? [...EVENTS[name].needs, ...EVENTS[name].may] : null);
 
 /** What a chart says of one event it emits (alta-chart-0.1 §9, `events`). */

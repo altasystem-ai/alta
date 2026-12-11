@@ -9,13 +9,16 @@ The Agent Charts protocol as a package: types and validators of charts (`alta.ch
   (`@altasystem/sdk/schemas/<name>.schema.json`);
 - `chartScaffold(id, kind)`: a chart skeleton valid as written; `stepProblems`, `actionStep`, `humanStep`: steps;
 - `pack(files)`, `treeDigest(files)`: a deterministic tar and the tree digest a community chart's `source.sha256`
-  carries; `@altasystem/sdk/node` reads a folder (`readTree`, `packDir`, `readChartFolder`).
+  carries; `@altasystem/sdk/node` reads a folder (`readTree`, `packDir`, `readChartFolder`);
+- `emit(name, data, { chart })` of `@altasystem/sdk/node`: a program of a chart says an event the chart declares, on
+  the owner's machine (alta-event-0.1 §6). It calls the machine's own server and never throws.
 
 Alta World's formats (quests, guides, scenes, universe packs, missions, the `alta.world` extension of a chart and
 their skeletons) are in `@altasystem/sdk/world`. Importing it registers them: `validate`, `SCHEMAS` and the rules then
 know them too.
 
-No runtime dependency, no network, no disk outside the `node` entry. The `alta` command (`@altasystem/cli`) is built
+No runtime dependency, no network, no disk outside the `node` entry (there: the folder it is given, and for `emit`
+the machine's own server on its loopback address). The `alta` command (`@altasystem/cli`) is built
 on it.
 
 ## Install

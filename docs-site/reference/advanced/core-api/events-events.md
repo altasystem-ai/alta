@@ -174,9 +174,16 @@ Is this a name an event may have: one of the catalog, a `custom.` name, or a cha
 const isEventName = (name: unknown): name is string => …
 ```
 
-### `eventKeys` <Badge type="info" text="const" />
+### `saidByEngine` <Badge type="info" text="const" />
 
-The facts an event of this name may carry, or null for a `custom.` or a chart's name (any key, here).
+The facts an event of this name may carry, or null for a `custom.` or a chart's name (any key, here). 
+ The events the engine computes itself (a run's, an agent's, a person's): never said by a program from outside.
+
+```ts
+const saidByEngine = (name: unknown): boolean => …
+```
+
+### `eventKeys` <Badge type="info" text="const" />
 
 ```ts
 const eventKeys = (name: string): string[] | null => …
