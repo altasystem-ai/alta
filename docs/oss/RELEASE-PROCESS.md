@@ -16,7 +16,8 @@ part of this process.
    queue).
 3. **Publish**: the merge of that pull request is a push to `main` with no changeset left, so `release.yml` runs
    `npx changeset publish`: each public package whose version is not on npm yet is published with a provenance
-   statement, and its git tag (`@altasystem/cli@<version>`) is pushed. Nothing else is needed.
+   statement, and gets its git tag (`@altasystem/cli@<version>`) and its GitHub release. A package that failed (a
+   transient error) is published by a re-run of the job, which skips what is already on npm.
 
 No npm token exists anywhere: the job proves its identity to npm with a short-lived OIDC token (`id-token: write`),
 and npm accepts it because each package names this repository and the workflow `release.yml` as its trusted
