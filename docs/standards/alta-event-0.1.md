@@ -3,7 +3,7 @@
 Code: `core/events/events.ts` (the catalog, `checkEvent`, `checkEventData`), `core/events/run-events.ts` (what a run
 says as it moves), `server/events/emit.mjs` (the journal and the send to Inngest), `server/events/runs.mjs`,
 `server/events/cli.mjs` (the `alta-event` command), `docs/standards/schemas/alta.event.schema.json`. Tests:
-`tests/events.test.ts`. Example: `examples/flow/voice-memo`. Proposal: RFC 0012 (`rfcs/0012-events.md`).
+`tests/events.test.ts`. Example: `examples/flow/voice-memo`. Proposal: RFC 0013 (`rfcs/0013-events.md`).
 
 Status: **alpha**. This format can still change before its 1.0; a change follows the versioning rules of the project
 and is announced in the changelog.

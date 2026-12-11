@@ -10,7 +10,7 @@ type: "reference"
 Code: [`core/events/events.ts`](/reference/advanced/core-api/events-events) (the catalog, `checkEvent`, `checkEventData`), [`core/events/run-events.ts`](/reference/advanced/core-api/events-run-events) (what a run
 says as it moves), [`server/events/emit.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/events/emit.mjs) (the journal and the send to Inngest), [`server/events/runs.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/events/runs.mjs),
 [`server/events/cli.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/events/cli.mjs) (the `alta-event` command), [`docs/standards/schemas/alta.event.schema.json`](https://github.com/altasystem-ai/alta/blob/main/docs/standards/schemas/alta.event.schema.json). Tests:
-[`tests/events.test.ts`](https://github.com/altasystem-ai/alta/blob/main/tests/events.test.ts). Example: [`examples/flow/voice-memo`](https://github.com/altasystem-ai/alta/tree/main/examples/flow/voice-memo). Proposal: RFC 0012 (`rfcs/0012-events.md`).
+[`tests/events.test.ts`](https://github.com/altasystem-ai/alta/blob/main/tests/events.test.ts). Example: [`examples/flow/voice-memo`](https://github.com/altasystem-ai/alta/tree/main/examples/flow/voice-memo). Proposal: RFC 0013 (`rfcs/0013-events.md`).
 
 Status: **alpha**. This format can still change before its 1.0; a change follows the versioning rules of the project
 and is announced in the changelog.

@@ -10,20 +10,21 @@ const R = await core("flows/run.ts");
 
 /**
  * Starts the run `runId` of the flow in `folder` (default: the flow `flowId` of this machine) for its trigger number
- * `index` and the event `{ id, name, data }`. Returns `{ started: true, run }`, or `{ started: false, why }`.
+ * `index` and the event `{ id, name, data }`, or the `events` of a batch. Returns `{ started: true, run }`, or `{ started: false, why }`.
  * Called twice for the same run id (the engine tried again), it starts one run.
  */
-export function startFromEvent({ flowId, folder = libraryDir(flowId), index, event, runId, engine = "inngest", now = new Date().toISOString() }) {
+export function startFromEvent({ flowId, folder = libraryDir(flowId), index, event, events = [event], runId, engine = "inngest", now = new Date().toISOString() }) {
   if (loadRun(runId)) return { started: true, run: runId };
   if (!folder) return { started: false, why: `the flow ${flowId} is no longer on this machine` };
   const problems = flowProblems(folder);
   if (problems.length) return { started: false, why: problems[0] };
   const { flow } = readFlowFolder(folder);
   const t = flow.on?.[index];
-  if (!t || t.event !== event.name) return { started: false, why: "the flow no longer starts on this event" };
-  const from = R.fromEvent(flow, t, event.data ?? {});
+  const first = events[0];
+  if (!t || !first || events.some(e => e.name !== t.event)) return { started: false, why: "the flow no longer starts on this event" };
+  const from = R.fromEvents(flow, t, events.map(e => e.data ?? {}));
   if (from.skip) return { started: false, why: from.skip };
   const given = prepareRun(runId, folder, flow, from.inputs);
-  saveRun({ ...R.startRun(flow, runId, given, now, { cause: { event: event.name, id: String(event.id ?? ""), depth: from.depth } }), engine });
+  saveRun({ ...R.startRun(flow, runId, given, now, { cause: { event: first.name, id: String(first.id ?? ""), depth: from.depth, ...(from.events > 1 ? { events: from.events } : {}) } }), engine });
   return { started: true, run: runId };
 }

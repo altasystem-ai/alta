@@ -1,4 +1,4 @@
-# RFC 0012: Events of the machine, and a flow that starts on one
+# RFC 0013: Events of the machine, and a flow that starts on one
 
 | | |
 |---|---|
@@ -68,6 +68,8 @@ said only "the step wrote nothing".
 `when` is equality on facts; `inputs` gives each input a value written in the flow or a fact of the event. A file
 input takes its path from the event only. Rule `flow.on`.
 
+- **Batch.** `batch: { max, wait }` gives one run for the events that came together (ten voice notes, one recap):
+  the run starts at `max` events or `wait` after the first. An input of several files gets the file of each event.
 - **Approval.** A flow with `on` is approved by the owner as a flow with scripts is, even when it has none: nothing
   starts paid or acting work by itself without a yes, and a change to the flow asks again.
 - **Loops.** A run started by an event keeps `cause { event, id, depth }`, and its events carry `depth`. An event

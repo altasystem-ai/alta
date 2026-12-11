@@ -101,7 +101,7 @@ interface Run {
 ### `RunCause` <Badge type="info" text="interface" />
 
 ```ts
-interface RunCause { event: string; id: string; depth: number }
+interface RunCause { event: string; id: string; depth: number; /** How many events started it together (a trigger's `batch`), when more than one. */ events?: number }
 ```
 
 ### `Outcome` <Badge type="info" text="type" />
@@ -149,7 +149,17 @@ holds `data`, or why it starts none. An event born in a run of this same flow ne
 runs that start one another stops at MAX_EVENT_DEPTH.
 
 ```ts
-function fromEvent(flow: Flow, t: FlowTrigger, data: Record<string, unknown>): { inputs: Record<string, InputValue>; depth: number } | { skip: string }
+function fromEvent(flow: Flow, t: FlowTrigger, data: Record<string, unknown>): { inputs: Record<string, InputValue>; depth: number; events: number } | { skip: string }
+```
+
+### `fromEvents` <Badge type="info" text="function" />
+
+The same for the events of a batch (the trigger's `batch`): one run for those that may start it. An input that
+takes several values (`files`, `choices`) gets the fact of every event, each value once, in the order they came;
+an input that takes one gets the first event's.
+
+```ts
+function fromEvents(flow: Flow, t: FlowTrigger, all: Record<string, unknown>[]): { inputs: Record<string, InputValue>; depth: number; events: number } | { skip: string }
 ```
 
 ### `itemsOf` <Badge type="info" text="function" />

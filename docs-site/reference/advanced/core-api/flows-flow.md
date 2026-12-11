@@ -188,6 +188,8 @@ interface FlowTrigger {
   when?: Record<string, EventValue>;
   /** What the run starts with, per input: a value written here, or `{ from }` a fact of the event. */
   inputs?: Record<string, string | string[] | { from: string }>;
+  /** One run for several events: the run starts once `max` events came, or `wait` after the first one. */
+  batch?: { max: number; wait: string };
 }
 ```
 
@@ -278,6 +280,20 @@ The most steps a service may let run together (`limit.atOnce`).
 
 ```ts
 const MAX_AT_ONCE = 64
+```
+
+### `MAX_BATCH` <Badge type="info" text="const" />
+
+A batch holds 2 to MAX_BATCH events, and waits MAX_BATCH_WAIT_MS at most for them.
+
+```ts
+const MAX_BATCH = 100
+```
+
+### `MAX_BATCH_WAIT_MS` <Badge type="info" text="const" />
+
+```ts
+const MAX_BATCH_WAIT_MS = 60_000
 ```
 
 ### `MAX_TRIGGERS` <Badge type="info" text="const" />

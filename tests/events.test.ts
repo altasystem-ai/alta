@@ -8,7 +8,7 @@ import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { checkEvent, checkEventData, EVENT_NAMES, EVENTS, eventMatches, isEventName } from "../core/events/events";
 import { checkFlow } from "../core/flows/flow";
-import { fromEvent, parseAnswer, settle, startRun, begin } from "../core/flows/run";
+import { fromEvent, fromEvents, parseAnswer, settle, startRun, begin } from "../core/flows/run";
 
 const CLI = join(__dirname, "../server/events/cli.mjs");
 const KEYS = ["ALTA_FLOWS_HOME", "ALTA_EVENTS_HOME", "ALTA_EVENTS", "INNGEST_EVENT_KEY", "INNGEST_BASE_URL", "INNGEST_DEV"];
@@ -213,13 +213,46 @@ describe("a flow that starts on an event (on)", () => {
   it("starts with what the event gives; not for its own events, not past five runs deep, not when `when` does not hold", () => {
     const home = mkdtempSync(join(tmpdir(), "alta-ev-from-"));
     const { flow } = smallFlow(home, { on });
-    expect(fromEvent(flow, on[0], { audio: "a1", lang: "fr", file: "/tmp/a1.md" })).toEqual({ inputs: { topic: "a voice memo", memo: "/tmp/a1.md" }, depth: 1 });
-    expect(fromEvent(flow, on[0], { audio: "a1", lang: "fr" })).toEqual({ inputs: { topic: "a voice memo" }, depth: 1 });
+    expect(fromEvent(flow, on[0], { audio: "a1", lang: "fr", file: "/tmp/a1.md" })).toEqual({ inputs: { topic: "a voice memo", memo: "/tmp/a1.md" }, depth: 1, events: 1 });
+    expect(fromEvent(flow, on[0], { audio: "a1", lang: "fr" })).toEqual({ inputs: { topic: "a voice memo" }, depth: 1, events: 1 });
     expect(fromEvent(flow, on[0], { audio: "a1", lang: "en" })).toMatchObject({ skip: expect.stringMatching(/when/) });
     expect(fromEvent(flow, on[0], { audio: "a1", lang: "fr", flow: "small" })).toMatchObject({ skip: expect.stringMatching(/this flow/) });
     expect(fromEvent(flow, on[0], { audio: "a1", lang: "fr", depth: 4 })).toMatchObject({ depth: 5 });
     expect(fromEvent(flow, on[0], { audio: "a1", lang: "fr", depth: 5 })).toMatchObject({ skip: expect.stringMatching(/5 runs/) });
     expect(fromEvent(flow, { event: "custom.x", inputs: { topic: { from: "label" } } }, {})).toMatchObject({ skip: "inputs: topic: required" });
+  });
+
+  it("batch: one run for the events that came together; an input of several files gets the file of each", async () => {
+    const home = mkdtempSync(join(tmpdir(), "alta-ev-batch-"));
+    process.env.ALTA_FLOWS_HOME = join(home, "flows");
+    const batched = [{ event: "audio.received", when: { kind: "voice" }, batch: { max: 10, wait: "30s" }, inputs: { topic: "voice notes", notes: { from: "file" } } }];
+    const { folder, flow } = smallFlow(home, { on: batched });
+    flow.inputs.notes = { kind: "files", required: false, label: { en: "Notes" } };
+    writeFileSync(join(folder, "flow.json"), JSON.stringify(flow));
+    const files = ["briefs/draft.md"];
+    expect(checkFlow(flow, { files })).toEqual([]);
+    for (const batch of [{ max: 1, wait: "30s" }, { max: 101, wait: "30s" }, { max: 5, wait: "2m" }, { max: 5 }, { max: 5, wait: "10s", key: "x" }])
+      expect(checkFlow({ ...flow, on: [{ ...batched[0], batch }] }, { files })[0]).toMatch(/batch is \{ max: 2 to 100, wait: 1s to 60s \} \(flow\.on\)/);
+    const notes = ["n1.md", "n2.md", "n3.md"].map(n => { const p = join(home, n); writeFileSync(p, n); return p; });
+    expect(fromEvents(flow, batched[0], [
+      { audio: "a1", kind: "voice", file: notes[0] }, { audio: "a2", kind: "voice", file: notes[1], depth: 2 }, { audio: "a3", kind: "other", file: notes[2] },
+      { audio: "a1", kind: "voice", file: notes[0] }, { audio: "a4", kind: "voice", file: notes[2], flow: "small" },
+    ])).toEqual({ inputs: { topic: "voice notes", notes: [notes[0], notes[1]] }, depth: 3, events: 3 });
+    expect(fromEvents(flow, batched[0], [{ audio: "a3", kind: "other" }])).toMatchObject({ skip: expect.stringMatching(/when/) });
+
+    const store = await import("../server/flows/store.mjs" as any);
+    const { triggerHandler, triggerFunctions } = await import("../runners/inngest/function.mjs" as any);
+    store.approve(folder);
+    const step = { run: async (_id: string, fn: () => unknown) => fn(), sendEvent: async () => ({ ids: ["01START"] }) };
+    const events = notes.slice(0, 2).map((file, i) => ({ id: `01EV${i}`, name: "alta/audio.received", data: { audio: `a${i}`, kind: "voice", file } }));
+    const r = await triggerHandler("small", 0, { folderOf: () => folder })({ event: events[0], events, step });
+    expect(r.started).toBe(true);
+    const run = store.loadRun(r.run);
+    expect(run.cause).toEqual({ event: "audio.received", id: "01EV0", depth: 1, events: 2 });
+    expect(run.inputs.notes.map((p: string) => readFileSync(p, "utf8"))).toEqual(["n1.md", "n2.md"]);
+    const made: any[] = [];
+    triggerFunctions({ createFunction: (o: any) => (made.push(o), o) }, flow);
+    expect(made[0].batchEvents).toEqual({ maxSize: 10, timeout: "30s" });
   });
 
   it("asks the owner's approval even with no script, and the Inngest function of the trigger starts one run", async () => {

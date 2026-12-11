@@ -398,6 +398,32 @@
      "bounds": "matches `^[a-z][A-Za-z0-9]{0,31}$`"
     },
     {
+     "name": "on.batch",
+     "anchor": "flow-on-batch",
+     "depth": 1,
+     "type": "object",
+     "required": false,
+     "description": "One run for several events: the run starts once `max` events came, or `wait` after the first one. An input of kind `files` or `choices` given `from` gets the fact of every event."
+    },
+    {
+     "name": "on.batch.max",
+     "anchor": "flow-on-batch-max",
+     "depth": 2,
+     "type": "integer",
+     "required": true,
+     "description": "The most events one run takes: 2 to 100.",
+     "bounds": "2 to 100"
+    },
+    {
+     "name": "on.batch.wait",
+     "anchor": "flow-on-batch-wait",
+     "depth": 2,
+     "type": "string",
+     "required": true,
+     "description": "How long to wait for more events after the first one: `1s` to `60s`.",
+     "bounds": "matches `^([1-9][0-9]{0,3})(s|m|h|d)$`"
+    },
+    {
      "name": "services",
      "anchor": "flow-services",
      "depth": 0,

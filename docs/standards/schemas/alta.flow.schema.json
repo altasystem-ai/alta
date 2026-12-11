@@ -245,6 +245,28 @@
               ]
             },
             "description": "What the run starts with, per input of the flow: a value written here, or `{ \"from\": \"<fact>\" }` to take a fact of the event. A file input takes a path from the event only. Every required input is given."
+          },
+          "batch": {
+            "type": "object",
+            "properties": {
+              "max": {
+                "type": "integer",
+                "minimum": 2,
+                "maximum": 100,
+                "description": "The most events one run takes: 2 to 100."
+              },
+              "wait": {
+                "type": "string",
+                "pattern": "^([1-9][0-9]{0,3})(s|m|h|d)$",
+                "description": "How long to wait for more events after the first one: `1s` to `60s`."
+              }
+            },
+            "required": [
+              "max",
+              "wait"
+            ],
+            "additionalProperties": false,
+            "description": "One run for several events: the run starts once `max` events came, or `wait` after the first one. An input of kind `files` or `choices` given `from` gets the fact of every event."
           }
         },
         "required": [

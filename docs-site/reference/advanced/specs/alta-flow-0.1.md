@@ -14,7 +14,7 @@ only rules that move it), [`server/flows/`](https://github.com/altasystem-ai/alt
 [`tests/flows-api.test.ts`](https://github.com/altasystem-ai/alta/blob/main/tests/flows-api.test.ts). Examples: [`examples/flow/translate-review`](https://github.com/altasystem-ai/alta/tree/main/examples/flow/translate-review), [`examples/flow/course-localization`](https://github.com/altasystem-ai/alta/tree/main/examples/flow/course-localization). Demo:
 [`content/demo/flows.demo.json`](https://github.com/altasystem-ai/alta/blob/main/content/demo/flows.demo.json), built by [`scripts/flows-demo.mjs`](https://github.com/altasystem-ai/alta/blob/main/scripts/flows-demo.mjs). Proposals: RFC 0006 (`rfcs/0006-flows.md`), RFC 0010
 (`rfcs/0010-flows-console.md`: the flows on the machine, `title`, `to`, the API), RFC 0011 (`rfcs/0011-inngest-engine.md`:
-the engines are Inngest and the local one), RFC 0012 (`rfcs/0012-events.md`: events, `on`, a refusal).
+the engines are Inngest and the local one), RFC 0013 (`rfcs/0013-events.md`: events, `on`, a refusal).
 
 Status: **alpha**. This format can still change before its 1.0; a change follows the versioning rules of the project
 and is announced in the changelog.
@@ -81,6 +81,7 @@ Trigger {
   event: <event name>                    a name of the catalog of alta-event-0.1, or custom.<name>
   when?: { <fact>: string | number | boolean }   only an event that holds these facts, each one equal
   inputs?: { <name>: string | string[] | { from: <fact> } }   what the run starts with, per input
+  batch?: { max: 2…100, wait: Duration (1s to 60s) }   one run for several events
 }
 Service {                                an online service a step calls (an external API)
   id, title: Text
@@ -113,6 +114,10 @@ ended.
 - `inputs` gives the run its inputs: a value written in the flow, or `{ "from": "<fact>" }` to take a fact of the
   event. A `file` input takes a path from the event only (never a path written in the flow); the file is copied into
   the run as at any start. Every required input is given; an event that does not give one starts nothing.
+- **`batch`: one run for several events.** The run starts once `max` events came, or `wait` after the first one,
+  whichever comes first, with the events that may start it. An input of kind `files` or `choices` given `from` gets
+  the fact of every event, each value once, in the order they came (five recordings: five files); an input that takes
+  one value gets the first event's. The run's `cause` names the first event and says how many there were (`events`).
 - **The owner approves it.** A flow with `on` is approved as a flow with scripts is (§7), scripts or not, and any
   change asks again: nothing starts work on the machine without the owner's yes.
 - **Loops end.** The run keeps `cause: { event, id, depth }` (§6). An event of a run of this flow never starts it
@@ -236,7 +241,7 @@ Run {
   state: "running" | "asking" | "done" | "failed" | "cancelled"
   engine?: string                        the engine that moves it; another never touches it
   steps: { <step>[@<item>]: StepRun }
-  cause?: { event, id, depth }           the event that started it, when no person did (§3.1)
+  cause?: { event, id, depth, events? }  the event that started it, when no person did (§3.1); events: how many, in a batch
   error?, startedAt, endedAt?
 }
 StepRun {
@@ -359,7 +364,8 @@ A service's limit is held in that process, over the runs it moves: a ready step 
   also a function that failed in Inngest's own interface (its error is the run's), never one shown as completed.
 
 - a flow that names events in `on` (§3.1) has one more function per trigger, `alta-flow-<id>-on-<n>`, triggered by
-  the event `alta/<event name>` with the trigger's `when` as Inngest's own filter: it prepares a run as a start by a
+  the event `alta/<event name>` with the trigger's `when` as Inngest's own filter and its `batch` as Inngest's
+  `batchEvents` (`maxSize`, `timeout`): it prepares a run as a start by a
   person does, then sends `alta/flow.start`. It starts nothing for a flow that is not approved as it is now.
 
 The worker also gives Inngest the events of the machine it has not taken yet (alta-event-0.1 §4), each time it looks.

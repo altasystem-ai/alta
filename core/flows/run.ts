@@ -57,7 +57,7 @@ export interface Run {
   endedAt?: string;
 }
 
-export interface RunCause { event: string; id: string; depth: number }
+export interface RunCause { event: string; id: string; depth: number; /** How many events started it together (a trigger's `batch`), when more than one. */ events?: number }
 
 /** What doing a step gave. A step with a verdict says yes or no; a no carries the comment sent back. A failure that
  *  trying again cannot fix (a missing secret, a missing file of the flow) is `final`: no retry. A step that says it will
@@ -103,21 +103,35 @@ export function checkInputs(flow: Flow, inputs: Record<string, unknown>): string
  * holds `data`, or why it starts none. An event born in a run of this same flow never starts it again, and a chain of
  * runs that start one another stops at MAX_EVENT_DEPTH.
  */
-export function fromEvent(flow: Flow, t: FlowTrigger, data: Record<string, unknown>): { inputs: Record<string, InputValue>; depth: number } | { skip: string } {
-  if (data?.flow === flow.id) return { skip: "an event of a run of this flow does not start it again" };
-  const depth = typeof data?.depth === "number" && data.depth > 0 ? Math.floor(data.depth) : 0;
-  if (depth >= MAX_EVENT_DEPTH) return { skip: `${MAX_EVENT_DEPTH} runs already started one another` };
-  if (!eventMatches(data ?? {}, t.when)) return { skip: "the event does not hold what `when` asks" };
+export function fromEvent(flow: Flow, t: FlowTrigger, data: Record<string, unknown>): { inputs: Record<string, InputValue>; depth: number; events: number } | { skip: string } {
+  return fromEvents(flow, t, [data]);
+}
+
+/**
+ * The same for the events of a batch (the trigger's `batch`): one run for those that may start it. An input that
+ * takes several values (`files`, `choices`) gets the fact of every event, each value once, in the order they came;
+ * an input that takes one gets the first event's.
+ */
+export function fromEvents(flow: Flow, t: FlowTrigger, all: Record<string, unknown>[]): { inputs: Record<string, InputValue>; depth: number; events: number } | { skip: string } {
+  const depthOf = (d: Record<string, unknown>) => (typeof d?.depth === "number" && d.depth > 0 ? Math.floor(d.depth) : 0);
+  let why = "no event";
+  const kept = all.filter(data => {
+    if (data?.flow === flow.id) { why = "an event of a run of this flow does not start it again"; return false; }
+    if (depthOf(data) >= MAX_EVENT_DEPTH) { why = `${MAX_EVENT_DEPTH} runs already started one another`; return false; }
+    if (!eventMatches(data ?? {}, t.when)) { why = "the event does not hold what `when` asks"; return false; }
+    return true;
+  });
+  if (!kept.length) return { skip: why };
   const inputs: Record<string, InputValue> = {};
   for (const [id, v] of Object.entries(t.inputs ?? {})) {
     if (typeof v === "string" || Array.isArray(v)) { inputs[id] = v; continue; }
-    const got = data?.[v.from];
-    if (got === undefined || got === "") continue;
     const many = flow.inputs[id]?.kind === "files" || flow.inputs[id]?.kind === "choices";
-    inputs[id] = many ? String(got).split(",").map(x => x.trim()).filter(Boolean) : String(got);
+    const got = kept.map(d => d?.[v.from]).filter(x => x !== undefined && x !== "").flatMap(x => (many ? String(x).split(",").map(y => y.trim()).filter(Boolean) : [String(x)]));
+    if (!got.length) continue;
+    inputs[id] = many ? [...new Set(got)] : got[0];
   }
   const problems = checkInputs(flow, inputs);
-  return problems.length ? { skip: `inputs: ${problems.join("; ")}` } : { inputs, depth: depth + 1 };
+  return problems.length ? { skip: `inputs: ${problems.join("; ")}` } : { inputs, depth: Math.max(...kept.map(depthOf)) + 1, events: kept.length };
 }
 
 /** The items a step runs for: one per chosen item when it has `each`, else one instance. */

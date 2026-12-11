@@ -106,6 +106,8 @@ export interface FlowTrigger {
   when?: Record<string, EventValue>;
   /** What the run starts with, per input: a value written here, or `{ from }` a fact of the event. */
   inputs?: Record<string, string | string[] | { from: string }>;
+  /** One run for several events: the run starts once `max` events came, or `wait` after the first one. */
+  batch?: { max: number; wait: string };
 }
 
 export interface Flow {
@@ -142,7 +144,10 @@ const SERVICE_KEYS = new Set(["$comment", "id", "title", "hosts", "data", "secre
 export const MAX_AT_ONCE = 64;
 
 const FLOW_KEYS = new Set(["$comment", "schema", "id", "version", "title", "summary", "chart", "inputs", "on", "services", "steps", "outputs"]);
-const TRIGGER_KEYS = new Set(["$comment", "event", "when", "inputs"]);
+const TRIGGER_KEYS = new Set(["$comment", "event", "when", "inputs", "batch"]);
+/** A batch holds 2 to MAX_BATCH events, and waits MAX_BATCH_WAIT_MS at most for them. */
+export const MAX_BATCH = 100;
+export const MAX_BATCH_WAIT_MS = 60_000;
 /** The most events a flow may start on. */
 export const MAX_TRIGGERS = 8;
 const INPUT_KEYS = new Set(["$comment", "kind", "label", "hint", "required", "accept", "choices"]);
@@ -268,6 +273,12 @@ export function checkFlow(f: unknown, env: FlowEnv = {}): string[] {
         if (!fact(k)) p.push(`${at}.when.${k}: must be ${whatFacts} (flow.on)`);
         else if (!((typeof v === "string" && v.length <= MAX_EVENT_TEXT) || (typeof v === "number" && Number.isFinite(v)) || typeof v === "boolean")) p.push(`${at}.when.${k}: a text, a number, or true or false (flow.on)`);
       }
+    }
+    if (t.batch !== undefined) {
+      const b = t.batch as unknown as Record<string, unknown>;
+      const ms = b && typeof b === "object" ? durationMs(b.wait) : null;
+      if (!b || typeof b !== "object" || Array.isArray(b) || Object.keys(b).some(k => k !== "max" && k !== "wait") || !Number.isInteger(b.max) || (b.max as number) < 2 || (b.max as number) > MAX_BATCH || ms === null || ms > MAX_BATCH_WAIT_MS)
+        p.push(`${at}: batch is { max: 2 to ${MAX_BATCH}, wait: 1s to ${MAX_BATCH_WAIT_MS / 1000}s } (flow.on)`);
     }
     const given = t.inputs === undefined ? {} : t.inputs && typeof t.inputs === "object" && !Array.isArray(t.inputs) ? t.inputs : (p.push(`${at}: inputs is an object, one entry per input of the flow (flow.on)`), {});
     for (const [id, v] of Object.entries(given)) {

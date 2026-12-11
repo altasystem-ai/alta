@@ -230,10 +230,11 @@ export const whenExpression = when => Object.entries(when ?? {}).map(([k, v]) =>
  * the flow is (default: the flows of this machine). Exported for tests.
  */
 export function triggerHandler(flowId, index, { folderOf } = {}) {
-  return async ({ event, step }) => {
+  return async ({ event, events, step }) => {
     const runId = await step.run("id", () => newRunId());
-    const name = String(event.name ?? "").replace(/^alta\//, "");
-    const r = await step.run("prepare", () => startFromEvent({ flowId, ...(folderOf ? { folder: folderOf(flowId) } : {}), index, event: { id: event.id, name, data: event.data }, runId }));
+    // With a batch, Inngest gives every event of it in `events`; without, the one event.
+    const all = (Array.isArray(events) && events.length ? events : [event]).map(e => ({ id: e.id, name: String(e.name ?? "").replace(/^alta\//, ""), data: e.data }));
+    const r = await step.run("prepare", () => startFromEvent({ flowId, ...(folderOf ? { folder: folderOf(flowId) } : {}), index, events: all, runId }));
     if (!r.started) return r;
     const sent = await step.sendEvent("start", { name: START, data: { run: runId, flow: flowId } });
     const first = sent?.ids?.[0];
@@ -252,6 +253,7 @@ export function triggerFunctions(inngest, flow, opts = {}) {
         name: `${flow.title?.en ?? flow.id}: on ${t.event}`,
         retries: RETRIES,
         triggers: [{ event: `alta/${t.event}`, ...(expr ? { if: expr } : {}) }],
+        ...(t.batch ? { batchEvents: { maxSize: t.batch.max, timeout: t.batch.wait } } : {}),
       },
       triggerHandler(flow.id, i, opts),
     );

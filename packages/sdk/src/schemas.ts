@@ -22,7 +22,7 @@ import { CHART_KINDS } from "../../../core/charts/chart";
 import { CAP_LEVELS, PROVIDE_KINDS, RUNTIME_CAPABILITIES, RUNTIME_ID } from "../../../core/runtimes/runtime";
 import { MCP_TOOL, TOOL_IDS, TOOLS, UNIT } from "../../../core/runtimes/tools";
 import { REPAIR_KIND_IDS } from "../../../core/charts/repairs";
-import { FLOW_SCHEMA, FLOW_ID, NAME as FLOW_NAME, DURATION as FLOW_DURATION, BRIEF as FLOW_BRIEF, SCRIPT as FLOW_SCRIPT, INPUT_KINDS as FLOW_INPUT_KINDS, STEP_BY, STEP_ASKS, STEP_SPENDS, SERVICE_DATA, MAX_STEPS as FLOW_MAX_STEPS, MAX_ROUNDS as FLOW_MAX_ROUNDS, MAX_RETRIES as FLOW_MAX_RETRIES, MAX_AT_ONCE as FLOW_MAX_AT_ONCE, MAX_TRIGGERS as FLOW_MAX_TRIGGERS } from "../../../core/flows/flow";
+import { FLOW_SCHEMA, FLOW_ID, NAME as FLOW_NAME, DURATION as FLOW_DURATION, BRIEF as FLOW_BRIEF, SCRIPT as FLOW_SCRIPT, INPUT_KINDS as FLOW_INPUT_KINDS, STEP_BY, STEP_ASKS, STEP_SPENDS, SERVICE_DATA, MAX_STEPS as FLOW_MAX_STEPS, MAX_ROUNDS as FLOW_MAX_ROUNDS, MAX_RETRIES as FLOW_MAX_RETRIES, MAX_AT_ONCE as FLOW_MAX_AT_ONCE, MAX_TRIGGERS as FLOW_MAX_TRIGGERS, MAX_BATCH as FLOW_MAX_BATCH } from "../../../core/flows/flow";
 import { CUSTOM_EVENT, EVENT_ID, EVENT_KEY, EVENT_NAMES, EVENT_SCHEMA, EVENT_SOURCE, MAX_EVENT_KEYS, MAX_EVENT_TEXT } from "../../../core/events/events";
 import {
   SYSTEM_FORMAT, SYNC_STATUSES, HEALTH_STATUSES, REPAIR_POLICIES, ALERT_STATUSES, ALERT_PROVIDER_ID, OBJECT_KINDS, OUTSIDE_KINDS, TODO_NEEDS, SYSTEM_REASONS, REPAIR_RESULTS, TARGET_ID, TODO_STEP,
@@ -335,6 +335,7 @@ const FLOW: Schema = obj({
     $comment: str(), event: str({ pattern: EVENT_NAME_PATTERN }),
     when: { type: "object", minProperties: 1, propertyNames: { pattern: EVENT_KEY.source }, additionalProperties: EVENT_VALUE() },
     inputs: { type: "object", propertyNames: { pattern: FLOW_NAME.source }, additionalProperties: { anyOf: [str(), arr(str()), obj({ from: str({ pattern: EVENT_KEY.source }) }, ["from"], { additionalProperties: false })] } },
+    batch: obj({ max: { type: "integer", minimum: 2, maximum: FLOW_MAX_BATCH }, wait: str({ pattern: FLOW_DURATION.source }) }, ["max", "wait"], { additionalProperties: false }),
   }, ["event"], { additionalProperties: false }), { minItems: 1, maxItems: FLOW_MAX_TRIGGERS }),
   services: arr(obj({
     $comment: str(), id: FLOW_NAME_S(), title: FLOW_TEXT(), hosts: arr(str({ pattern: "^[a-z0-9.-]+\\.[a-z]{2,63}$" }), { minItems: 1 }),
