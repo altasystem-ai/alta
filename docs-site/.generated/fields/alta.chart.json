@@ -1175,6 +1175,18 @@
      "bounds": "1 to 65535"
     },
     {
+     "name": "protocol",
+     "anchor": "service-protocol",
+     "depth": 0,
+     "type": "enum",
+     "required": false,
+     "description": "How it answers on its port: http, tcp (default http; tcp: a plain connection, for a service that does not speak HTTP). Only with a port.",
+     "values": [
+      "http",
+      "tcp"
+     ]
+    },
+    {
      "name": "health",
      "anchor": "service-health",
      "depth": 0,

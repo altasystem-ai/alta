@@ -1,7 +1,7 @@
 {
   "schema": "alta.chart/0.1",
   "id": "flows-inngest",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "kind": "module",
   "title": {
     "en": "Flows engine",
@@ -99,7 +99,8 @@
       "label": {
         "macos": "ai.altasystem.flows-queue"
       },
-      "port": 8287
+      "port": 8287,
+      "protocol": "tcp"
     },
     {
       "id": "flows-inngest",

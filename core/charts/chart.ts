@@ -138,7 +138,9 @@ export interface Automation {
   /** What only that runtime does (alta-runtime §7): `{ trigger: "automations/<key>.trigger.js" }`, origin alta only. */
   [ext: `x-${string}`]: { trigger?: string } | undefined;
 }
-export interface Service { id: string; label: PerOS<string>; port?: number; health?: Check; when?: When }
+/** How a service with a port answers (§9): `http` an HTTP request, `tcp` a plain connection (a queue, a database). */
+export const SERVICE_PROTOCOLS = ["http", "tcp"] as const;
+export interface Service { id: string; label: PerOS<string>; port?: number; protocol?: (typeof SERVICE_PROTOCOLS)[number]; health?: Check; when?: When }
 export interface Hook { kind: (typeof HOOK_KINDS)[number]; contract: 1; doc: string; args?: unknown; pattern?: string; default?: unknown; target?: string; field?: string; maxLines?: number; timeoutS?: number; heading?: string; when?: "render" }
 export type Package =
   | { type: "chart" }
@@ -311,7 +313,7 @@ const KEYS: Record<string, readonly string[]> = {
   permissions: ["$comment", "tools", "exec", "channels"],
   automation: ["$comment", "key", "title", "agent", "schedule", "message", "spends", "optional", "when"],
   event: ["$comment", "name", "title", "needs", "may"],
-  service: ["$comment", "id", "label", "port", "health", "when"],
+  service: ["$comment", "id", "label", "port", "protocol", "health", "when"],
   hook: ["$comment", "kind", "contract", "doc", "args", "pattern", "default", "target", "field", "maxLines", "timeoutS", "heading", "when"],
   part: ["$comment", "id", "title", "do", "args", "requires", "when", "host", "resources", "undo", "repair", "proof"],
   proofs: ["$comment", "installed", "ready", "alive"],
@@ -955,6 +957,10 @@ export function chartProblems(input: unknown, env: ChartEnv = {}): ChartProblem[
     const labels = isPerOSTable(s?.label) ? Object.values(s.label as object) : [s?.label];
     if (!labels.length || labels.some(l => typeof l !== "string" || !/^[A-Za-z0-9@._-]{3,120}$/.test(l))) say("service.owner", `${at}.label`, "the launchd label or the systemd unit, per system");
     if (s?.port !== undefined && !(Number.isInteger(s.port) && s.port > 0 && s.port < 65536)) say("service.owner", `${at}.port`, "a port on 127.0.0.1");
+    if (s?.protocol !== undefined) {
+      if (!(SERVICE_PROTOCOLS as readonly unknown[]).includes(s.protocol)) say("service.owner", `${at}.protocol`, `how the service answers on its port: ${SERVICE_PROTOCOLS.join(" or ")}`);
+      else if (s.port === undefined) say("service.owner", `${at}.protocol`, "a protocol goes with a port");
+    }
     if (s?.health !== undefined) proofCheck(`${at}.health`, s.health, say);
     when(at, s?.when);
   });

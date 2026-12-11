@@ -22,7 +22,7 @@
 //              answer into it (a need of a `system` chart also into the owner profile, the engine's answers file)
 //   versions   ~/.local/share/alta/charts/.versions/<id>/<version>/: a copy of each chart folder installed, checked
 //              against its digest, what `alta rollback` installs again (a copy replaced goes to the archive)
-//   services   ~/.local/state/alta/services/<id>.json, mode 600: { id, owner, label, port, since }; one owner each
+//   services   ~/.local/state/alta/services/<id>.json, mode 600: { id, owner, label, port, protocol, since }; one owner each
 //   owners     an agent, an automation or an MCP server belongs to one installed chart (core/charts/owners.ts): read
 //              from the releases (each one's kept chart.json), the first installed is the owner; an install that
 //              would take one is refused (409, reason ObjectOwned), a removal leaves what another chart declares too
@@ -458,7 +458,7 @@ export async function admit({ id, values = {}, grants = [], replaceEdited = fals
   const rec = record(id, before, { version: c.version, digest: d, values: V.withDefaults(c.values, values), ...(Object.keys(bound).length ? { bindings: bound } : {}), folder, kept, reason: before ? "upgrade" : "install",
     ...(runtime ? { runtime } : {}) });
   const now = rec.installedAt;
-  for (const s of c.services ?? []) writePrivate(serviceFile(s.id), { id: s.id, owner: id, label: s.label, ...(s.port ? { port: s.port } : {}), since: now });
+  for (const s of c.services ?? []) writePrivate(serviceFile(s.id), { id: s.id, owner: id, label: s.label, ...(s.port ? { port: s.port, protocol: s.protocol ?? "http" } : {}), since: now });
   for (const g of allow) grantRepair(id, g);   // the boxes the owner ticked in the plan, none by default
   return { ok: true, chart: id, version: c.version, revision: rec.revision, quest: `core.${id}.install`, ...(allow.length ? { grants: allow } : {}) };
 }
@@ -485,7 +485,7 @@ export async function consent({ id }, host) {
   const kept = keepVersion(id, c.version, folder, d);
   const answered = B.bindingIds(Object.fromEntries(Object.entries(bindings).filter(([, b]) => P.answeredBinding(b))));
   const rec = record(id, null, { version: c.version, digest: d, values, ...(Object.keys(answered).length ? { bindings: answered } : {}), folder, kept, reason: "install", ...(runtime ? { runtime } : {}) });
-  for (const s of c.services ?? []) writePrivate(serviceFile(s.id), { id: s.id, owner: id, label: s.label, ...(s.port ? { port: s.port } : {}), since: rec.installedAt });
+  for (const s of c.services ?? []) writePrivate(serviceFile(s.id), { id: s.id, owner: id, label: s.label, ...(s.port ? { port: s.port, protocol: s.protocol ?? "http" } : {}), since: rec.installedAt });
   return { ok: true, chart: id, version: c.version, revision: rec.revision, written: true, quest: `core.${id}.install` };
 }
 

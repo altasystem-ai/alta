@@ -159,6 +159,8 @@ describe("one broken chart per rule family", () => {
     ["repair kind", () => { const c = brief(); c.repairs[0].kind = "machine.reboot"; return c; }, "repair.kind"],
     ["repair value reference", () => { const c = brief(); c.repairs[0].args.key = "$hour"; return c; }, "repair.args"],
     ["service owner", () => ({ ...studio(), services: [{ id: "ollama", label: { macos: "a.b" } }], uses: ["service:ollama"] }), "service.owner"],
+    ["service protocol", () => ({ ...studio(), services: [{ id: "queue", label: { macos: "a.b.queue" }, port: 8287, protocol: "redis" }] }), "service.owner"],
+    ["service protocol without a port", () => ({ ...studio(), services: [{ id: "queue", label: { macos: "a.b.queue" }, protocol: "tcp" }] }), "service.owner"],
   ];
   for (const [name, make, rule] of cases) it(`${name} → ${rule}`, () => expect(rules(make()), JSON.stringify(errorsOf(make()))).toContain(rule));
 });

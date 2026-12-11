@@ -1,10 +1,12 @@
 // service: a local service runs.
 //   { url }  it answers on 127.0.0.1 only (an HTTP status under 500);
 //   { id }   it is in the services registry (~/.local/state/alta/services/<id>.json, docs/standards/alta-chart-0.1.md
-//            §9), and answers on its port when the registry names one.
+//            §9), and answers on its port when the registry names one: by its protocol, `http` (default) an HTTP
+//            request, `tcp` a plain connection that sends nothing (a queue or a database that does not speak HTTP).
 // Read only; the result never carries what the service answered.
 
 import { readFileSync } from "node:fs";
+import { connect } from "node:net";
 import { join } from "node:path";
 import { HOME } from "../lib/paths.mjs";
 
@@ -17,6 +19,17 @@ async function answers(url) {
   } catch { return { status: "fail", detail: `${url} does not answer` }; }
 }
 
+function accepts(port) {
+  const at = `127.0.0.1:${port}`;
+  return new Promise(done => {
+    const sock = connect({ host: "127.0.0.1", port });
+    const end = r => { sock.destroy(); done(r); };
+    sock.setTimeout(3000, () => end({ status: "fail", detail: `${at} does not answer` }));
+    sock.once("connect", () => end({ status: "pass", detail: `${at} accepts a connection` }));
+    sock.once("error", () => end({ status: "fail", detail: `${at} does not answer` }));
+  });
+}
+
 export default async function service(k, env, via = "") {
   if (k.id !== undefined) {
     const id = String(k.id);
@@ -24,7 +37,7 @@ export default async function service(k, env, via = "") {
     let s = null;
     try { s = JSON.parse(readFileSync(join(env?.home ?? HOME, ".local", "state", "alta", "services", `${id}.json`), "utf8")); } catch {}
     if (!s || s.id !== id) return { status: "fail", detail: `the service ${id} is not registered${via}` };
-    if (Number.isInteger(s.port) && s.port > 0 && s.port < 65536) return answers(`http://127.0.0.1:${s.port}/`);
+    if (Number.isInteger(s.port) && s.port > 0 && s.port < 65536) return s.protocol === "tcp" ? accepts(s.port) : answers(`http://127.0.0.1:${s.port}/`);
     return { status: "pass", detail: `the service ${id} is registered${via}` };
   }
   const url = String(k.url ?? "");

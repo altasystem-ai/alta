@@ -2,7 +2,7 @@
 // shape of one file; what needs the folder or the closed lists' details (a value's kind against an executor, a cycle,
 // a capability) is checked by `checkChart` (core/charts/chart.ts), and `alta lint` is the reference.
 
-import { CHART_KINDS, SIGNIN_EXECUTORS, HOOK_KINDS, CHART_CATEGORIES, CHART_FLOW, MAX_CHART_FLOWS } from "../../../core/charts/chart";
+import { CHART_KINDS, SIGNIN_EXECUTORS, HOOK_KINDS, CHART_CATEGORIES, CHART_FLOW, MAX_CHART_FLOWS, SERVICE_PROTOCOLS } from "../../../core/charts/chart";
 import { CHART_EVENT_NAME, EVENT_KEY, MAX_CHART_EVENTS } from "../../../core/events/events";
 import { EXTERNAL_DATA_KINDS, LOCALITIES, MAX_HOSTS, MAX_SERVICES, SERVICE_ACCOUNTS, SERVICE_PHASES } from "../../../core/charts/external";
 import { VALUE_KINDS } from "../../../core/charts/values";
@@ -144,6 +144,7 @@ export const CHART_DEFS: Record<string, Schema> = {
     id: d("The service id.", str({ pattern: "^[a-z][a-z0-9-]{1,31}$" })),
     label: d("The launchd label or the systemd unit, or one per system.", { anyOf: [str(), { type: "object", propertyNames: { enum: [...OSES] }, additionalProperties: str() }] }),
     port: d("Its port on 127.0.0.1.", { type: "integer", minimum: 1, maximum: 65535 }),
+    protocol: d(`How it answers on its port: ${SERVICE_PROTOCOLS.join(", ")} (default http; tcp: a plain connection, for a service that does not speak HTTP). Only with a port.`, { enum: [...SERVICE_PROTOCOLS] }),
     health: d("How it is proven up; default { \"type\": \"service\", \"id\": … }.", ref("check")),
     when: d("Only when a value is one of a list.", ref("when")),
   }, ["id", "label"])),

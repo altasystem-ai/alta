@@ -232,10 +232,18 @@ interface Automation {
 }
 ```
 
+### `SERVICE_PROTOCOLS` <Badge type="info" text="const" />
+
+How a service with a port answers (§9): `http` an HTTP request, `tcp` a plain connection (a queue, a database).
+
+```ts
+const SERVICE_PROTOCOLS = ["http", "tcp"] as const
+```
+
 ### `Service` <Badge type="info" text="interface" />
 
 ```ts
-interface Service { id: string; label: PerOS<string>; port?: number; health?: Check; when?: When }
+interface Service { id: string; label: PerOS<string>; port?: number; protocol?: (typeof SERVICE_PROTOCOLS)[number]; health?: Check; when?: When }
 ```
 
 ### `Hook` <Badge type="info" text="interface" />
