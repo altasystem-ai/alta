@@ -1,0 +1,33 @@
+{
+  "$comment": "Voice notes to tasks: transcribe on the machine, read with the memory and the work in progress, group by topic, send one recap on the channel. The owner answers the agent on the channel, which launches what was accepted (RFC 0012 says how the run will hold that answer itself).",
+  "schema": "alta.flow/0.1",
+  "id": "voice-tasks",
+  "version": "0.1.0",
+  "title": { "en": "Voice notes to tasks", "fr": "Des vocaux aux tâches" },
+  "summary": {
+    "en": "A script transcribes the notes on the machine, an agent gathers the context, groups the notes by topic and sends a recap on the channel.",
+    "fr": "Un script transcrit les vocaux sur la machine, un agent rassemble le contexte, groupe les vocaux par sujet et envoie un récap sur le canal."
+  },
+  "chart": "voice-tasks",
+  "inputs": {
+    "notes": {
+      "kind": "files",
+      "label": { "en": "Voice notes", "fr": "Vocaux" },
+      "accept": ["m4a", "mp3", "ogg", "opus", "wav", "aac", "flac"]
+    }
+  },
+  "steps": [
+    { "id": "transcribe", "title": { "en": "Transcribe the notes", "fr": "Transcrire les vocaux" }, "by": "script", "run": "scripts/transcribe.mjs",
+      "reads": ["notes"], "writes": ["transcripts"], "spends": "none", "timeout": "1h", "retry": { "times": 1, "wait": "1m" } },
+    { "id": "context", "title": { "en": "Gather the context", "fr": "Rassembler le contexte" }, "by": "agent", "agent": "scribe", "brief": "briefs/context.md",
+      "after": ["transcribe"], "reads": ["transcripts"], "writes": ["context"],
+      "tools": ["fs.read", "fs.write", "mcp.gbrain.recall", "board.list", "board.read"], "spends": "model", "timeout": "20m", "retry": { "times": 1, "wait": "1m" } },
+    { "id": "find", "title": { "en": "Find what to launch", "fr": "Trouver quoi lancer" }, "by": "agent", "agent": "scribe", "brief": "briefs/find.md",
+      "after": ["context"], "reads": ["transcripts", "context"], "writes": ["groups"],
+      "tools": ["fs.read", "fs.write"], "spends": "model", "timeout": "20m", "retry": { "times": 1, "wait": "1m" } },
+    { "id": "tell", "title": { "en": "Send the recap", "fr": "Envoyer le récap" }, "by": "agent", "agent": "scribe", "brief": "briefs/tell.md",
+      "after": ["find"], "reads": ["groups"], "writes": ["recap"],
+      "tools": ["fs.read", "fs.write", "channel.send"], "spends": "model", "timeout": "10m", "retry": { "times": 2, "wait": "2m" } }
+  ],
+  "outputs": ["transcripts", "groups", "recap"]
+}
