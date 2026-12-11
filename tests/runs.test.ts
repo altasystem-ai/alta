@@ -248,7 +248,7 @@ describe("a plan on a busy machine", () => {
 
 describe("route table", () => {
   it("declares every area of the plan, each with its lot", () => {
-    expect(TABLE.map((t: any) => t.file)).toEqual(["world.mjs", "game.mjs", "save.mjs", "ask.mjs", "runs.mjs", "missions.mjs", "tasks.mjs", "store.mjs", "license.mjs", "universes.mjs", "forge.mjs", "setup.mjs", "host.mjs", "media.mjs", "capture.mjs", "charts.mjs", "repairs.mjs", "market.mjs", "telemetry.mjs", "system.mjs", "flows.mjs", "events.mjs"]);
+    expect(TABLE.map((t: any) => t.file)).toEqual(["world.mjs", "game.mjs", "save.mjs", "ask.mjs", "runs.mjs", "missions.mjs", "tasks.mjs", "store.mjs", "license.mjs", "universes.mjs", "forge.mjs", "setup.mjs", "host.mjs", "media.mjs", "capture.mjs", "charts.mjs", "repairs.mjs", "market.mjs", "telemetry.mjs", "system.mjs", "flows.mjs", "events.mjs", "apps.mjs"]);
   });
 });
 

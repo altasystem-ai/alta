@@ -50,14 +50,13 @@ Note: a required check that is skipped counts as passed. While the repository is
 | `DOCS_DEPLOY_ENABLED` | variable | `true` to let `docs-deploy` publish the docs site on a push to `main`; leave unset until the Cloudflare project and the `docs-deploy` environment exist | `docs-deploy.yml` |
 | `AI_REVIEW_ENABLED` | variable | `true` | `ai-review.yml` |
 | `ANTHROPIC_API_KEY` | secret (repository, not environment) | an API key with a spending limit | `ai-review.yml` |
-| `RELEASE_ENABLED` | variable | `true` | `release.yml` (version job) |
 | `MAX_OPEN_PRS_PER_AUTHOR` | variable | a number (default 5) | `labeler.yml` |
 
 No npm token: publishing uses trusted publishing (see [RELEASE-PROCESS.md](RELEASE-PROCESS.md)).
 
 ## Environments
 
-- **npm**: required reviewer the owner; deployment branches `main` only; no secret. Used by the publish job.
+- **docs-deploy**: deployment branches `main` only; the two Cloudflare secrets. Used by `docs-deploy.yml`.
 
 ## Labels to create
 

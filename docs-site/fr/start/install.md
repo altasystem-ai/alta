@@ -1,30 +1,26 @@
 ---
 title: Installer la CLI
 type: tutorial
-description: Installer la commande alta depuis le dépôt, en une minute.
+description: Installer la commande alta depuis npm, en une minute.
 ---
 
 # Installer la CLI
 
-`alta` crée, vérifie, empaquette et installe tes charts. Elle n'est pas encore sur npm : tu l'installes depuis le dépôt d'Alta OS.
+`alta` crée, vérifie, empaquette et installe tes charts. Elle est publiée sur npm sous le nom `@altasystem/cli`.
 
 <Prereqs time="1 minute">
 
 - Node 20 ou plus (`node --version`).
-- git.
 
 </Prereqs>
 
 ## Installer
 
 ```sh [Terminal]
-git clone https://github.com/altasystem-ai/alta.git
-cd alta
-npm install
-npm install --global ./tools/cli
+npm install --global @altasystem/cli
 ```
 
-La dernière ligne ajoute une commande `alta` à ton chemin. Elle pointe vers ce dossier : garde-le, et fais `git pull` dedans pour mettre `alta` à jour.
+Cette ligne ajoute une commande `alta` à ton chemin. Pour la mettre à jour, relance la même ligne.
 
 ## Vérifier que ça marche
 
@@ -36,20 +32,23 @@ Tu dois voir la liste des commandes : `chart`, `lint`, `package`, `install`, `st
 
 ## Sans installation globale
 
-Si tu ne peux pas installer globalement (pas de droits sur le dossier de npm, machine partagée), lance `alta` depuis le dossier du dépôt via npm. Chaque commande de cette doc marche pareil, avec `npm run alta --` devant :
+Si tu ne peux pas installer globalement (pas de droits sur le dossier de npm, machine partagée), lance `alta` via `npx`. Chaque commande de cette doc marche pareil, avec `npx @altasystem/cli` à la place de `alta` :
 
 ```sh [Terminal]
-npm run alta -- chart new morning-brief --kind agent
-npm run alta -- lint morning-brief
+npx @altasystem/cli chart new morning-brief --kind agent
+npx @altasystem/cli lint morning-brief
 ```
 
-## Depuis npm
+## Depuis le dépôt
 
-<Callout type="soon">
+Pour travailler sur `alta` lui-même, ou pour les commandes qui tournent depuis une copie du dépôt d'Alta OS, installe-la depuis ce dépôt. La commande pointe alors vers ce dossier : garde-le, et fais `git pull` dedans pour mettre `alta` à jour.
 
-`npm install --global @altasystem/cli` marchera quand le paquet sera publié. D'ici là, passe par le dépôt.
-
-</Callout>
+```sh [Terminal]
+git clone https://github.com/altasystem-ai/alta.git
+cd alta
+npm install
+npm install --global ./tools/cli
+```
 
 ## Désinstaller
 

@@ -1,6 +1,7 @@
 # Alta World
 
-**Alta World** is a 2D game built on Alta OS. It draws your real machine as a world: your agents, modules and
+**Alta World** is a 2D game, an app for Alta OS ([`alta.app/0.1`](docs/standards/alta-app-0.1.md), `apps/world/`): it
+opens in the left bar of the Alta OS app, next to Setup, System and Flows. It draws your real machine as a world: your agents, modules and
 automations become places and characters, and every quest is a real setup step that only counts once the machine
 proves it is done. Nothing in the game acts before you agree to a plan card.
 
@@ -26,7 +27,8 @@ npm install
 ./play.sh --demo     # an invented demo machine, nothing of yours is read
 ```
 
-`./play.sh --demo` builds the game if needed, starts the local server on `127.0.0.1` and opens the browser. Without
+`./play.sh --demo` builds the game and Alta OS's page if needed, starts the local server on `127.0.0.1` and opens
+Alta World in Alta OS's page in the browser (the game alone: `/apps/alta.world/`). Without
 `--demo`, the game reads the system map that the Alta OS engine writes on your machine
 (`~/.local/share/galaxy/system-map.json`); with no map, it has little to show.
 

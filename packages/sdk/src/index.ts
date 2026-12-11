@@ -44,7 +44,7 @@ export { problemContext, closest, atField, registerSpecific, type ProblemContext
 
 /** The one version of the author tools: the SDK, `alta` (help, version) and the MCP server alta-author. Equal to the
  * version of packages/sdk and tools/cli (tests/cli.test.ts checks it). */
-export const SDK_VERSION = "0.3.0";
+export const SDK_VERSION = "0.4.0";
 export { SIGNIN_TOOLS, SIGNIN_TOOL_IDS, SIGNIN_FLOWS, type SigninFlow, type SigninTool } from "../../../core/runs/signin";
 
 // The check types the apps of this package add (RFC 0008), by entry: announced here so that a check of one of them, met

@@ -1,0 +1,97 @@
+// The modules a person opens by the address's hash: Setup by default, System on #system, Flows on #flows.
+import { expect, it } from "vitest";
+import { PAGES, pageOf } from "../src/chrome/pages";
+
+it("opens Setup by default, System on #system and Flows on #flows", () => {
+  expect(PAGES).toEqual(["setup", "system", "flows", "app"]);
+  expect(pageOf("")).toBe("setup");
+  expect(pageOf("#system")).toBe("system");
+  expect(pageOf("#flows")).toBe("flows");
+  expect(pageOf("#flows/course-localization/runs/rn-x")).toBe("flows");
+  expect(pageOf("#nothing")).toBe("setup");
+});
+
+it("#flows…: the list, a flow on its runs or graph, a run on its graph, the engine's page, or one instance", async () => {
+  const { flowsRouteOf, flowsHash, chartOf } = await import("../src/chrome/pages");
+  const cases: [string, ReturnType<typeof flowsRouteOf>][] = [
+    ["#flows", { tab: "runs" }],
+    ["#flows/", { tab: "runs" }],
+    ["#flows/course-localization", { flow: "course-localization", tab: "runs" }],
+    ["#flows/course-localization/graph", { flow: "course-localization", tab: "graph" }],
+    ["#flows/course-localization/runs/rn-cours-incendie-0412", { flow: "course-localization", run: "rn-cours-incendie-0412", tab: "graph" }],
+    ["#flows/course-localization/runs/rn-cours-incendie-0412/engine", { flow: "course-localization", run: "rn-cours-incendie-0412", tab: "engine" }],
+    ["#flows/course-localization/runs/rn-cours-incendie-0412/step/avatar%40nl-be", { flow: "course-localization", run: "rn-cours-incendie-0412", tab: "graph", key: "avatar@nl-be" }],
+  ];
+  for (const [hash, route] of cases) {
+    expect(flowsRouteOf(hash), hash).toEqual(route);
+    if (hash.endsWith("/")) continue;
+    expect(flowsHash(route!)).toBe(hash);
+  }
+  // A hash that is not a flows one, or a flows one this page does not know (the list then).
+  expect(flowsRouteOf("#system")).toBeUndefined();
+  expect(flowsRouteOf("#flows/a/b/c/d/e/f")).toEqual({ tab: "runs" });
+  expect(chartOf("#flows/course-localization")).toBeUndefined();
+});
+
+it("a deep link keeps its #… when the server's token is taken out of the address", async () => {
+  const { takeToken } = await import("../src/journey/session");
+  const store = new Map<string, string>();
+  const replaced: string[] = [];
+  const loc = { search: "?t=abc", pathname: "/", hash: "#flows/course-localization/runs/rn-x/step/avatar%40en" };
+  Object.assign(globalThis, {
+    location: loc,
+    sessionStorage: { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => store.set(k, v) },
+    history: { replaceState: (_s: unknown, _t: string, url: string) => replaced.push(url) },
+  });
+  try {
+    expect(takeToken()).toBe("abc");
+    expect(replaced).toEqual(["/#flows/course-localization/runs/rn-x/step/avatar%40en"]);
+  } finally {
+    for (const k of ["location", "sessionStorage", "history"]) delete (globalThis as Record<string, unknown>)[k];
+  }
+});
+
+it("#setup/<chart> is Setup over that chart's install: one beat over its install quest", async () => {
+  const { chartOf } = await import("../src/chrome/pages");
+  const { chartGuide } = await import("../src/journey/session");
+  expect(pageOf("#setup/briefing")).toBe("setup");
+  expect(chartOf("#setup/briefing")).toBe("briefing");
+  for (const h of ["#setup", "#system", "#setup/Bad_Id", "#setup/a/b/c", ""]) expect(chartOf(h)).toBeUndefined();
+  expect(chartGuide("briefing")).toEqual({ schema: "alta.onboarding/0.3", beats: [{ id: "briefing", kind: "quest", quest: "core.briefing.install" }] });
+});
+
+it("#setup/<chart>/<step> is Setup over that one step, in the quest the server serves it in", async () => {
+  const { chartOf, stepOf } = await import("../src/chrome/pages");
+  const { stepGuide } = await import("../src/journey/session");
+  expect(chartOf("#setup/local-transcription/part-model")).toBe("local-transcription");
+  expect(stepOf("#setup/local-transcription/part-model")).toBe("part-model");
+  expect(stepOf("#setup/briefing")).toBeUndefined();
+  const game = { game: { branches: [{ quests: [
+    { uid: "core.wake", from: { chart: "alta-os" }, steps: [{ id: "part-base" }] },
+    { uid: "core.hear", from: { chart: "local-transcription" }, steps: [{ id: "consent" }, { id: "part-model" }, { id: "part-connect" }] },
+    { uid: "core.briefing.install", steps: [{ id: "part-schedule" }] },
+  ] }] } };
+  expect(stepGuide(game, "local-transcription", "part-model")).toEqual({ schema: "alta.onboarding/0.3", beats: [{ id: "local-transcription", kind: "quest", quest: "core.hear", only: ["part-model"] }] });
+  expect(stepGuide(game, "briefing", "part-schedule")).toMatchObject({ beats: [{ quest: "core.briefing.install", only: ["part-schedule"] }] });
+  expect(stepGuide(game, "local-transcription", "part-nothing")).toBeUndefined();
+  expect(stepGuide({}, "alta-os", "part-base")).toBeUndefined();
+});
+
+it("a chart's install plays first the charts it requires that have no release (sunrise before briefing)", async () => {
+  const { missingRequires, installGuide } = await import("../src/journey/session");
+  const q = (id: string, reqs: string[]) => ({ uid: `core.${id}.install`, steps: [{ id: "consent" }, ...reqs.map(r => ({ id: `requires-${r}`, check: { type: "chart", id: r } }))] });
+  const game = { charts: { "alta-os": "0.8.0", briefing: "0.2.0" }, game: { branches: [{ quests: [q("briefing", ["alta-os", "sunrise"]), q("sunrise", ["geo"]), q("geo", [])] }] } };
+  expect(missingRequires(game, "briefing")).toEqual(["geo", "sunrise"]);
+  expect(missingRequires({ ...game, charts: { ...game.charts, sunrise: "0.1.0" } }, "briefing")).toEqual([]);
+  expect(installGuide("briefing", ["sunrise"])).toEqual({ schema: "alta.onboarding/0.3", beats: [
+    { id: "sunrise", kind: "quest", quest: "core.sunrise.install" }, { id: "briefing", kind: "quest", quest: "core.briefing.install" }] });
+});
+
+it("#app/<app id>[/<nav id>]: an app for Alta OS, on one of its entries", async () => {
+  const { appRouteOf, appHash } = await import("../src/chrome/pages");
+  expect(pageOf("#app/alta.world")).toBe("app");
+  expect(appRouteOf("#app/alta.world")).toEqual({ app: "alta.world" });
+  expect(appRouteOf("#app/alta.company/tasks")).toEqual({ app: "alta.company", nav: "tasks" });
+  expect(appHash({ app: "alta.company", nav: "tasks" })).toBe("#app/alta.company/tasks");
+  for (const bad of ["#app", "#app/", "#app/Alta", "#app/alta.world/x/y", "#system"]) expect(appRouteOf(bad), bad).toBeUndefined();
+});

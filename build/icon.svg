@@ -1,24 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
-  <!-- The app's icon: a sun (the Daemon) and one orbit with the four core agents. Rendered to icon.png by
-       scripts/app-icon.mjs (npm run dist does not need it: the PNG is committed). -->
-  <defs>
-    <radialGradient id="bg" cx="50%" cy="45%" r="70%">
-      <stop offset="0" stop-color="#1b2233"/>
-      <stop offset="1" stop-color="#05060a"/>
-    </radialGradient>
-    <radialGradient id="sun" cx="50%" cy="50%" r="50%">
-      <stop offset="0" stop-color="#fff4d6"/>
-      <stop offset="0.45" stop-color="#f3c46b"/>
-      <stop offset="1" stop-color="#f3c46b" stop-opacity="0"/>
-    </radialGradient>
-  </defs>
-  <rect x="100" y="100" width="824" height="824" rx="185" fill="url(#bg)"/>
-  <rect x="100.5" y="100.5" width="823" height="823" rx="185" fill="none" stroke="#ffffff" stroke-opacity="0.08" stroke-width="2"/>
-  <circle cx="512" cy="512" r="150" fill="url(#sun)"/>
-  <circle cx="512" cy="512" r="62" fill="#fff1cf"/>
-  <ellipse cx="512" cy="512" rx="300" ry="300" fill="none" stroke="#8ea3c7" stroke-opacity="0.55" stroke-width="6"/>
-  <circle cx="512" cy="212" r="26" fill="#7fd0ff"/>
-  <circle cx="812" cy="512" r="26" fill="#9cf2b4"/>
-  <circle cx="512" cy="812" r="26" fill="#ff9f7a"/>
-  <circle cx="212" cy="512" r="26" fill="#c9a8ff"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <!-- Alta OS: the alta theme's ink and cream; one square, the mark of the left bar, on the ink. -->
+  <rect x="100" y="100" width="824" height="824" rx="184" fill="#0a0a0a"/>
+  <rect x="352" y="352" width="320" height="320" fill="#f5f1e8"/>
 </svg>

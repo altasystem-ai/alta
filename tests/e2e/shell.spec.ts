@@ -1,11 +1,11 @@
-// The Mac app (shell/main.cjs) with the fake programs and a temporary home: the window loads the game from the app's
-// own server, the token leaves the address, nothing outside the game's origin loads, the guide plays, and quitting
-// leaves no process. ALTA_SHELL_APP=<path to the built .app> runs the same test on the built app (npm run dist).
+// The Mac app of Alta OS (desktop/shell/main.cjs) with the fake programs and a temporary home: the window loads Alta
+// OS's page from the app's own server, the token leaves the address, the left bar lists the apps, Alta World's page
+// opens in its frame (same origin) and plays, nothing outside the origin loads, and quitting leaves no process.
+// ALTA_SHELL_APP=<path to the built .app> runs the same test on the built app (npm run dist).
 import { _electron as electron, expect, test } from "@playwright/test";
 import { existsSync, mkdtempSync, readFileSync, readdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { playGuide } from "./fixtures";
 
 const ROOT = process.cwd();
 const FAKES = join(ROOT, "tests", "fakes");
@@ -13,7 +13,7 @@ const BUILT = process.env.ALTA_SHELL_APP;
 
 const alive = (pid: number) => { try { process.kill(pid, 0); return true; } catch { return false; } };
 
-test("the app opens the game, locks it to its origin, plays the guide and leaves no process", async () => {
+test("the app opens Alta OS, shows Alta World in its frame, locks both to its origin and leaves no process", async () => {
   test.setTimeout(120_000);
   const home = mkdtempSync(join(tmpdir(), "world-shell-e2e-"));
   const env = {
@@ -23,30 +23,37 @@ test("the app opens the game, locks it to its origin, plays the guide and leaves
   } as Record<string, string>;
   const app = await electron.launch(BUILT
     ? { executablePath: join(BUILT, "Contents", "MacOS", readdirSync(join(BUILT, "Contents", "MacOS"))[0]), args: ["--demo"], env }
-    : { args: [join(ROOT, "shell", "main.cjs"), "--demo"], env, cwd: ROOT });
+    : { args: [join(ROOT, "desktop", "shell", "main.cjs"), "--demo"], env, cwd: ROOT });
   const page = await app.firstWindow();
   const errors: string[] = [];
   page.on("pageerror", e => errors.push(String(e)));
-  // a first start plays the universe's trailer: the player skips it
-  await expect.poll(async () => {
-    if (await page.evaluate(() => !!(window as any).__world?.eval)) return true;
-    const skip = page.locator("#cutSkip");
-    if (await skip.isVisible()) await skip.click({ timeout: 1500 }).catch(() => {});
-    const go = page.locator(".cutRecap button.primary");
-    if (await go.isVisible()) await go.click({ timeout: 1500 }).catch(() => {});
-    return false;
-  }, { timeout: 30_000 }).toBe(true);
 
-  // the game, from 127.0.0.1 on a port the system picked; the token is gone from the address
+  // Alta OS's page, from 127.0.0.1 on a port the system picked; the token is gone from the address; Setup first
+  await expect(page.locator(".brand-name")).toHaveText("Alta OS", { timeout: 30_000 });
   const url = new URL(page.url());
   expect(url.hostname).toBe("127.0.0.1");
   expect(url.searchParams.get("t")).toBeNull();
-  expect(await page.title()).toBeTruthy();
+  await expect(page.locator("#setup")).toBeVisible();
 
-  // the guide plays to its end in the app's window
-  // (it stops at the sign-in of the mind: the fakes do not sign in, a player does)
-  const played = await playGuide(page, "Nova", 80);
-  expect(played.beats.length).toBeGreaterThanOrEqual(5);
+  // the left bar lists Alta World; its page opens in a frame of the same origin, with the token, and the game runs
+  const world = page.locator('a.nav-item[href="#app/alta.world"]');
+  await expect(world).toBeVisible();
+  await world.click();
+  const frame = page.frameLocator(".app-frame iframe");
+  const src = new URL(await page.locator(".app-frame iframe").getAttribute("src") ?? "", url.origin);
+  expect([src.origin, src.pathname]).toEqual([url.origin, "/apps/alta.world/"]);
+  // a first start plays the universe's trailer: the player skips it
+  await expect.poll(async () => {
+    const f = page.frames().find(x => x.url().includes("/apps/alta.world/"));
+    if (!f) return false;
+    if (await f.evaluate(() => !!(window as any).__world?.eval).catch(() => false)) return true;
+    const skip = frame.locator("#cutSkip");
+    if (await skip.isVisible()) await skip.click({ timeout: 1500 }).catch(() => {});
+    const go = frame.locator(".cutRecap button.primary");
+    if (await go.isVisible()) await go.click({ timeout: 1500 }).catch(() => {});
+    return false;
+  }, { timeout: 30_000 }).toBe(true);
+  await expect(world).toHaveAttribute("aria-current", "page");
 
   // nothing outside the origin: a request is cancelled, a navigation does not happen (last: Playwright then waits
   // for a navigation that never comes)
@@ -56,7 +63,7 @@ test("the app opens the game, locks it to its origin, plays the guide and leaves
   expect(new URL(page.url()).origin).toBe(url.origin);
 
   // the server's log is in the home's Logs folder, without the token
-  const logs = join(home, "Library", "Logs", "Alta World");
+  const logs = join(home, "Library", "Logs", "Alta OS");
   const file = join(logs, readdirSync(logs).find(f => f.startsWith("server-"))!);
   const log = readFileSync(file, "utf8");
   const pid = Number(/server pid (\d+)/.exec(log)![1]);

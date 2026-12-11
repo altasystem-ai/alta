@@ -1,0 +1,25 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "jsx": "react-jsx",
+    "strict": true,
+    "noEmit": true,
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "allowImportingTsExtensions": true,
+    "skipLibCheck": true,
+    "types": ["vite/client", "node"],
+    "baseUrl": ".",
+    "paths": {
+      "@altasystem/ui-core/testing": ["../packages/ui-core/src/testing/fake-client.ts"],
+      "@altasystem/ui-core": ["../packages/ui-core/src/index.ts"],
+      "@altasystem/ui/register": ["../packages/ui/src/register.ts"],
+      "@altasystem/ui": ["../packages/ui/src/index.ts"],
+      "@alta/*": ["../*"]
+    }
+  },
+  "include": ["src", "tests"]
+}
