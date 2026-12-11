@@ -32,6 +32,7 @@ Ce qu'une étape peut prouver : `check.type` nomme l'un d'eux. Une vérification
 | [`signin`](#signin) | the owner is signed in to that tool on this machine (its own status command: `claude auth status`, `codex login status`, `gh auth status`). | le serveur du propriétaire, en lisant la machine | 0.2 |
 | [`transcription`](#transcription) | voice notes are transcribed on this machine by the runtime, and no online service would get them first. | le serveur du propriétaire, en lisant la machine | 0.3 |
 | [`embeddings`](#embeddings) | the embeddings model the memory indexes with, through that provider, is on this machine (`ollama list`). Not the runtime's mind: see `model`. | le serveur du propriétaire, en lisant la machine | 0.3 |
+| [`database`](#database) | that Postgres answers and lets Alta in (Alta's own: on the loopback only), holds the database when one is named, and can create the extension when a feature is given. Read only; the password is never read or returned. | le serveur du propriétaire, en lisant la machine | 0.3 |
 | [`alert`](#alert) | the owner's alert channel (`~/.config/alta/alert.json`, mode 600) is set and usable, names that provider when one is given, and holds no token: only a reference to where the token is kept. Read only: the file's channel, never its destination. | le serveur du propriétaire, en lisant la machine | 0.3 |
 | [`model`](#model) | the runtime's default model thinks with that mind. | le serveur du propriétaire, en lisant la machine | 0.2 |
 | [`bin`](#bin) | the program is installed (and, for a known one, its version command answers). | le serveur du propriétaire, en lisant la machine | 0.3 |
@@ -284,6 +285,22 @@ Passe quand : the embeddings model the memory indexes with, through that provide
 
 ```json
 "check": { "type": "embeddings", "provider": "ollama" }
+```
+
+## `database` {#database}
+
+Passe quand : that Postgres answers and lets Alta in (Alta's own: on the loopback only), holds the database when one is named, and can create the extension when a feature is given. Read only; the password is never read or returned.
+
+| Champ | Ce que c'est | Requis |
+|---|---|---|
+| `provider` | the provider of the need `database`: `postgres-own` (Alta's own Postgres) or `postgres-existing` (the one already on the machine) | oui |
+| `feature` | what it must offer: `vector` | non |
+| `name` | a database it must hold | non |
+
+**Répondu par** le serveur du propriétaire, en lisant la machine · **Depuis** 0.3
+
+```json
+"check": { "type": "database", "provider": "postgres-own", "feature": "vector" }
 ```
 
 ## `alert` {#alert}

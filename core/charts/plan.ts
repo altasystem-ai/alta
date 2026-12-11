@@ -227,6 +227,7 @@ export const NEED_TITLE: Readonly<Record<NeedKind, T2>> = {
   channel: t("How it sends its messages", "Comment il envoie ses messages"),
   browser: t("The browser it uses", "Le navigateur qu'il utilise"),
   embeddings: t("How it indexes its memory", "Comment il indexe sa mémoire"),
+  database: t("Where it keeps its data", "Où il garde ses données"),
 };
 
 /** One provider in a need step's words: "Thinks with the Claude subscription". */
@@ -234,7 +235,8 @@ function providerLine(p: Provider): T2 {
   const ph = p.phrase as T2;
   const base = p.kind === "mind" ? t(`Thinks with ${ph.en}`, `Pense avec ${ph.fr}`)
     : p.kind === "channel" ? t(`Sends its messages ${ph.en}`, `Envoie ses messages ${ph.fr}`)
-    : p.kind === "embeddings" ? t(`Indexes its memory ${ph.en}`, `Indexe sa mémoire ${ph.fr}`) : t(`Uses ${ph.en}`, `Utilise ${ph.fr}`);
+    : p.kind === "embeddings" ? t(`Indexes its memory ${ph.en}`, `Indexe sa mémoire ${ph.fr}`)
+    : p.kind === "database" ? t(`Keeps its data ${ph.en}`, `Garde ses données ${ph.fr}`) : t(`Uses ${ph.en}`, `Utilise ${ph.fr}`);
   const c = p.consent as T2 | undefined;
   return c ? t(`${base.en}. ${c.en}`, `${base.fr}. ${c.fr}`) : base;
 }

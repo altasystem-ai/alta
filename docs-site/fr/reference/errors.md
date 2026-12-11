@@ -281,6 +281,12 @@ An `embeddings` check must name the provider of the memory's embeddings: `ollama
 
 **Réparer :** Write `"check": { "type": "embeddings", "provider": "ollama" }`.
 
+### `check.database` {#check-database}
+
+A `database` check must name the provider of the need `database` (`postgres-own` or `postgres-existing`); `feature`, when given, is `vector`, and `name` a database name.
+
+**Réparer :** Write `"check": { "type": "database", "provider": "postgres-own" }`, or add `"feature": "vector"` or `"name": "gbrain"`.
+
 ### `check.part` {#check-part}
 
 A `part` check must name a part of the Alta install, and its `inputs` (when given) are `model` or `channel`, each a word or `need:<id>`.
@@ -713,13 +719,13 @@ A value's default looks like a secret.
 
 A need has no kind the engine knows, a kind that contradicts its id, or a reference names a need of another kind (in a proof: `"need:<id>"` as a check argument that does not take every provider of that need, such as `model { mind: "need:channel" }`); a warning when `kind` repeats what the id already says.
 
-**Réparer :** Name the need after its kind (`mind`, `channel`, `browser`, `embeddings`, or `mind-deep`, `channel-alerts`), or write `"kind"` for any other id; leave `kind` out when the id says it. In a proof, name a need whose providers the argument takes: `{ "type": "model", "mind": "need:mind" }`.
+**Réparer :** Name the need after its kind (`mind`, `channel`, `browser`, `embeddings`, `database`, or `mind-deep`, `channel-alerts`), or write `"kind"` for any other id; leave `kind` out when the id says it. In a proof, name a need whose providers the argument takes: `{ "type": "model", "mind": "need:mind" }`.
 
 ### `chart.need-accept` {#chart-need-accept}
 
 `accept` or `prefer` names a provider that is not of the need's kind.
 
-**Réparer :** Use providers of the closed list: a mind claude, codex, local; a channel telegram, inbox; a browser agent-chrome, vm-chromium, owner-chrome; embeddings ollama, openai, voyage.
+**Réparer :** Use providers of the closed list: a mind claude, codex, local; a channel telegram, inbox; a browser agent-chrome, vm-chromium, owner-chrome; embeddings ollama, openai, voyage; a database postgres-own, postgres-existing.
 
 ### `chart.need-feature` {#chart-need-feature}
 

@@ -279,8 +279,8 @@ never a condition written in the chart.
 
 ## 4a. Needs
 
-A chart says what it **needs** ("a mind", "a channel", "a browser", "embeddings") instead of naming Claude, Telegram,
-Chrome or Ollama. The owner binds each kind
+A chart says what it **needs** ("a mind", "a channel", "a browser", "embeddings", "a database") instead of naming
+Claude, Telegram, Chrome, Ollama or Postgres. The owner binds each kind
 once to a provider (their onboarding choices), and every chart reuses that binding unless it says otherwise. The
 agents, parts and proofs name the need (`"need:mind"`); the engine binds it. Code: [`core/charts/needs.ts`](/reference/advanced/core-api/charts-needs) (the table
 and `bind`, pure) and [`core/charts/bindings.ts`](/reference/advanced/core-api/charts-bindings) (what a binding adds to the chart, pure).
@@ -288,7 +288,7 @@ and `bind`, pure) and [`core/charts/bindings.ts`](/reference/advanced/core-api/c
 ```
 needs: { <id>: Need | true }        id: ^[a-z][a-z0-9-]{0,31}$, the same shape as a value id
 Need {
-  kind?: "mind" | "channel" | "browser" | "embeddings"   only for a free id: the kind comes from the id
+  kind?: "mind" | "channel" | "browser" | "embeddings" | "database"   only for a free id: the kind comes from the id
   why?: Text                        the sentence of the consent step; default: one per kind
   accept?: string[]                 the providers allowed; absent: every provider of the kind
   model?: "provider/model"          a mind pinned to one model; excludes accept
@@ -305,7 +305,7 @@ Need {
 one of its candidates (its kind, inside `accept`; never with `model`: `chart.need-default-provider`), bound by rule 4b
 below when the owner has no default of the kind; on a machine that cannot carry it, rule 5 or 6 asks.
 
-**The kind comes from the id.** `mind`, `channel`, `browser` and `embeddings` are their own kind; `mind-deep` or `channel-alerts`
+**The kind comes from the id.** `mind`, `channel`, `browser`, `embeddings` and `database` are their own kind; `mind-deep` or `channel-alerts`
 (`<kind>-<anything>`) take the kind of their prefix. `kind` is written only for a free id (`"notify": { "kind":
 "channel" }`); a kind that repeats what the id says is a warning, one that contradicts it an error (`chart.need-kind`).
 Several needs of one kind are allowed (`mind-fast`, `mind-deep`).
@@ -318,11 +318,12 @@ it is the chart's choice of a provider, bound with no question.
 
 Features (closed, `NEED_FEATURES`): a mind `tools`, `vision`, `long-context`, `json`; a channel `push`, `reply`,
 `files`, `voice`, `buttons`; a browser `downloads`, `uploads`, `headful` (a window on the owner's screen); embeddings
-none in this version. Default
+none in this version; a database `vector` (the extension `vector` can be created in the chart's database). Default
 `why`: a mind "It needs a mind to think with." / « Il a besoin d'un esprit pour penser. »; a channel "It needs a channel
 for its messages." / « Il a besoin d'un canal pour ses messages. »; a browser "It needs a browser signed in to the
 sites it uses." / « Il a besoin d'un navigateur connecté aux sites qu'il utilise. »; embeddings "It needs a way to
-index its memory for search." / « Il a besoin d'un moyen d'indexer sa mémoire pour la recherche. »
+index its memory for search." / « Il a besoin d'un moyen d'indexer sa mémoire pour la recherche. »; a database "It needs a
+database to keep its data." / « Il a besoin d'une base de données pour garder ses données. »
 
 ### Embeddings
 
@@ -343,6 +344,37 @@ indexera sa mémoire sur cette machine · changer ».
 new provider applies the part again: the memory is then indexed again, and with a cloud provider that costs money
 (the part's plan card says both). The provider's row carries the proof (`need-ollama`, ...) and its repairs; the need
 step of a `system` chart writes the engine's answers key `embeddings` (`owner.embeddings`).
+
+### A database
+
+```json
+"needs": { "database": { "features": ["vector"] } }
+```
+
+Where the chart keeps its data (RFC 0015). The chart names no Postgres, host, port, role or password: it gets one
+database of its own in the Postgres the owner's need is bound to. Both providers run on the machine, on the loopback
+only, so nothing leaves it and no service is generated.
+
+- `postgres-own`: a Postgres that is Alta's own (its data folder, its service, its port). Nothing to connect.
+- `postgres-existing`: the Postgres that already answers on the machine. It is a candidate only on a machine where
+  one was found (`found: ["postgres"]`, a fact of the machine in `Host.found`, read only). Nothing of it is stopped
+  or reconfigured; a database is added to it, which its consent line says.
+
+With no Postgres found, `postgres-own` is the one candidate and is bound with no question (rule 3). With one found,
+the consent step asks (rule 6), `postgres-own` first unless the need says `prefer`; the owner's answer becomes their
+default of the kind (the engine's answers key `database`: `own` or `existing`), which the next chart reuses (rule 4).
+
+The password of an existing Postgres is the sign-in of its row (`need-postgres`: `signin.cli`, tool `postgres`, flow
+`secret`). Its proof, `signin { tool: postgres }`, is met when that Postgres lets Alta in: on one that trusts the
+owner's user, the step asks nothing. Otherwise the page shows one password field: the password of the role
+`postgres`, or `<role>:<password>`. It goes from the page to the owner's server, then on standard input to the
+tool's program (`alta-database set`), which uses it once to create a role for Alta with a password made on the
+machine, kept in the owner's keychain. The typed password is not kept, and a chart never writes one. The consent
+line: "Alta OS will keep its data in a Postgres of its own" / « Alta OS gardera ses données dans un Postgres à lui ».
+
+The provider's row carries the proof `database { provider }`. A chart's own proof names the need, as any check
+argument does: `{ "type": "database", "provider": "need:database", "name": "notes" }` reads the provider the need is
+bound to.
 
 ### A browser and its sites
 
@@ -414,6 +446,8 @@ from a chart.
 | `owner-chrome` | browser | yes (macOS, a screen; not hosted); **opt-in** | downloads, uploads, headful | none: its sites are | one step per site, in the owner's own Chrome | the owner's word | none |
 | `ollama` | embeddings | yes; about 1 GB of disk for `qwen3-embedding:0.6b` (its `models`) | none | none | none | `embeddings { provider: ollama }` | `model.pull { model: qwen3-embedding:0.6b }`, `service.restart { id: ollama }` |
 | `openai` | embeddings | no | none | OpenAI API (`api.openai.com`), paid, files | `signin.cli` openai, flow `secret` (a key) | `embeddings { provider: openai }` | `signin.again` |
+| `postgres-own` | database | yes; about 1 GB of disk | vector | none | none | `database { provider: postgres-own }` | none |
+| `postgres-existing` | database | yes; only where a Postgres was found on the machine (`found`) | vector | none | `signin.cli` postgres, flow `secret` (a password, only when that Postgres asks for one) | `database { provider: postgres-existing }` | `signin.again` |
 | `voyage` | embeddings | no | none | Voyage AI (`api.voyageai.com`), paid, files | `signin.cli` voyage, flow `secret` (a key) | `embeddings { provider: voyage }` | `signin.again` |
 
 - `agent-chrome`: the agent's own Chrome profile on the Mac, apart from the owner's: no popup, the owner signs in
@@ -1872,7 +1906,10 @@ Added in code with the standard, each documented on its own page, with a fake in
 | capabilities | `repair` |
 | sign-in table | `refresh?: { argv }` on a tool's row |
 | executor fields | `net?: "install" \| "run"`, `hosts?: string[]`: whether and where it reaches the network (section 8) |
-| needs | `NEED_KINDS` (`mind`, `channel`, `browser`, `embeddings`), `NEED_FEATURES` per kind, `PROVIDERS` (`claude`, `codex`, `local`, `telegram`, `inbox`, `agent-chrome`, `vm-chromium`, `owner-chrome`, `ollama`, `openai`, `voyage`), in [`core/charts/needs.ts`](/reference/advanced/core-api/charts-needs) (section 4a) |
+| needs | `NEED_KINDS` (`mind`, `channel`, `browser`, `embeddings`, `database`), `NEED_FEATURES` per kind, `PROVIDERS` (`claude`, `codex`, `local`, `telegram`, `inbox`, `agent-chrome`, `vm-chromium`, `owner-chrome`, `ollama`, `openai`, `voyage`, `postgres-own`, `postgres-existing`), in [`core/charts/needs.ts`](/reference/advanced/core-api/charts-needs) (section 4a) |
+| machine facts | `FOUND` (`postgres`): what was found on the machine, in `Host.found`; a provider may ask for one (`found`) |
+| checks | `database { provider, feature?, name? }`: the database a need is bound to answers and lets Alta in |
+| sign-in table | the tool `postgres` (program `alta-database`, flow `secret`) |
 | checks | `need { id, chart? }`: the proof of the provider bound to a need |
 | condition reasons | `NeedUnmet` |
 | kinds | `runtime` (section 4b, [alta-runtime-0.1](alta-runtime-0.1)) |

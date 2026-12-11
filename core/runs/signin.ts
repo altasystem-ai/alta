@@ -100,6 +100,10 @@ const CLAUDE_HOSTS = ["claude.ai", "claude.com", "platform.claude.com", "console
  *   openai, voyage  `alta-memory-key`: the key of a cloud embeddings provider (the need `embeddings`, RFC 0005 §1),
  *           kept by the memory in its own config, mode 600. `set <provider>` reads the key on its standard input and
  *           stores it; `status <provider>` exits 0 when a key is set (it never prints or reads it back).
+ *   postgres  `alta-database`: the Postgres already on the machine, when the need `database` is bound to it (RFC 0015).
+ *           `set` reads on its standard input the password of the role `postgres`, or `<role>:<password>`, uses it once
+ *           to create a role for Alta with a password made on the machine, and keeps that one in the owner's keychain;
+ *           `status` exits 0 when that Postgres lets Alta in (with no password at all on one that trusts the owner's user).
  *   wacli   wacli 0.26 (its docs/auth.md and cmd/wacli/auth.go): `wacli auth` pairs a WhatsApp linked device
  *           by a QR code printed in the terminal, scanned from the phone's Linked devices screen, then syncs once.
  *           `wacli --read-only --json auth status` reads the local store only and prints
@@ -155,6 +159,11 @@ export const SIGNIN_TOOLS: readonly SigninTool[] = [
     id: "voyage", program: "alta-memory-key", label: { en: "Voyage AI", fr: "Voyage AI" }, product: "Alta",
     ways: { secret: { argv: ["set", "voyage"], minutes: 2 } },
     status: { argv: ["status", "voyage"], read: "exit-0" },
+  },
+  {
+    id: "postgres", program: "alta-database", label: { en: "Postgres", fr: "Postgres" }, product: "Alta",
+    ways: { secret: { argv: ["set"], minutes: 2 } },
+    status: { argv: ["status"], read: "exit-0" },
   },
   {
     id: "wacli", program: "wacli", label: { en: "WhatsApp", fr: "WhatsApp" }, product: "wacli", pkg: "wacli",

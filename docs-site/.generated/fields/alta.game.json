@@ -301,6 +301,7 @@
       "alert",
       "all",
       "embeddings",
+      "database",
       "entity",
       "world",
       "mission",
@@ -321,6 +322,7 @@
       "gh",
       "openai",
       "voyage",
+      "postgres",
       "wacli",
       "rmapi",
       "practice"
@@ -346,10 +348,10 @@
      "anchor": "step-check-name",
      "depth": 1,
      "type": "string | enum",
-     "required": true,
+     "required": false,
      "description": "The program that must be on the machine (`bin`), or the permission the system must grant (`permission`: microphone, accessibility…).",
-     "bounds": "matches `^[a-z0-9][a-z0-9._+-]{0,63}$`",
-     "when": "when `type` is `bin` or `permission`",
+     "bounds": "matches `^[a-z0-9][a-z0-9._+-]{0,63}$`; matches `^[a-z][a-z0-9_]{0,30}$`",
+     "when": "when `type` is `bin` or `permission` or `database`",
      "values": [
       "microphone",
       "speech",
@@ -511,14 +513,28 @@
      "depth": 1,
      "type": "enum",
      "required": false,
-     "description": "The provider the check reads: for `alert`, the one the owner's alert channel goes with (`telegram`; absent: any); for `embeddings`, the one the memory's embeddings come from (`ollama`, the only one today).",
+     "description": "The provider the check reads: for `alert`, the one the owner's alert channel goes with (`telegram`; absent: any); for `embeddings`, the one the memory's embeddings come from (`ollama`, the only one today); for `database`, the one the need `database` is bound to (`postgres-own` or `postgres-existing`).",
      "values": [
       "ollama",
       "openai",
       "voyage",
+      "postgres-own",
+      "postgres-existing",
       "telegram"
      ],
-     "when": "when `type` is `embeddings` or `alert`"
+     "when": "when `type` is `embeddings` or `database` or `alert`"
+    },
+    {
+     "name": "check.feature",
+     "anchor": "step-check-feature",
+     "depth": 1,
+     "type": "enum",
+     "required": false,
+     "description": "What the database must offer (`database`): `vector`, the extension can be created there.",
+     "values": [
+      "vector"
+     ],
+     "when": "when `type` is `database`"
     },
     {
      "name": "check.local",

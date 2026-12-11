@@ -737,7 +737,8 @@
       "mind",
       "channel",
       "browser",
-      "embeddings"
+      "embeddings",
+      "database"
      ]
     },
     {

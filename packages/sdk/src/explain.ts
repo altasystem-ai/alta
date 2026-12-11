@@ -92,7 +92,7 @@ export const STEP_RULES: Rule[] = [
   [/^([^\s/:]+)\/([^\s:]+): signin check/, (m, c) => ({ field: join(stepPath(c, m[1], m[2]), "check.tool"), rule: "check.signin", guide: GUIDES.signin })],
   [/^([^\s/:]+)\/([^\s:]+): signin\.cli (tool|flow|hosts|token|proof)\b/, (m, c) => ({ field: join(stepPath(c, m[1], m[2]), m[3] === "proof" ? "check" : `run.args.${m[3]}`), rule: `signin.${m[3]}`, guide: GUIDES.signin })],
   [/^([^\s/:]+)\/([^\s:]+): model check/, (m, c) => ({ field: join(stepPath(c, m[1], m[2]), "check.mind"), rule: "check.model", guide: GUIDES.signin })],
-  [/^([^\s/:]+)\/([^\s:]+): (bin|permission|channel|account|backup|host|part|chart|transcription|alert|embeddings|all) check/, (m, c) => ({ field: join(stepPath(c, m[1], m[2]), "check"), rule: `check.${m[3]}`, guide: GUIDES.runs })],
+  [/^([^\s/:]+)\/([^\s:]+): (bin|permission|channel|account|backup|host|part|chart|transcription|alert|embeddings|database|all) check/, (m, c) => ({ field: join(stepPath(c, m[1], m[2]), "check"), rule: `check.${m[3]}`, guide: GUIDES.runs })],
   [/^([^\s/:]+)\/([^\s:]+): saves values\.<id> is only/, (m, c) => ({ field: join(stepPath(c, m[1], m[2]), "saves"), rule: "step.saves" })],
   [/^([^\s/:]+)\/([^\s:]+): selector is only/, (m, c) => ({ field: join(stepPath(c, m[1], m[2]), "selector"), rule: "step.selector" })],
   [/^([^\s/:]+)\/([^\s:]+): a manual step says why/, (m, c) => ({ field: join(stepPath(c, m[1], m[2]), "human"), rule: "step.manual-reason" })],

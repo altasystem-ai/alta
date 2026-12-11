@@ -318,6 +318,7 @@
                     "alert",
                     "all",
                     "embeddings",
+                    "database",
                     "entity",
                     "world",
                     "mission",
@@ -361,6 +362,7 @@
                               "gh",
                               "openai",
                               "voyage",
+                              "postgres",
                               "wacli",
                               "rmapi",
                               "practice"
@@ -720,7 +722,44 @@
                           "openai",
                           "voyage"
                         ],
-                        "description": "The provider the check reads: for `alert`, the one the owner's alert channel goes with (`telegram`; absent: any); for `embeddings`, the one the memory's embeddings come from (`ollama`, the only one today)."
+                        "description": "The provider the check reads: for `alert`, the one the owner's alert channel goes with (`telegram`; absent: any); for `embeddings`, the one the memory's embeddings come from (`ollama`, the only one today); for `database`, the one the need `database` is bound to (`postgres-own` or `postgres-existing`)."
+                      }
+                    }
+                  }
+                },
+                {
+                  "if": {
+                    "properties": {
+                      "type": {
+                        "const": "database"
+                      }
+                    },
+                    "required": [
+                      "type"
+                    ]
+                  },
+                  "then": {
+                    "required": [
+                      "provider"
+                    ],
+                    "properties": {
+                      "provider": {
+                        "enum": [
+                          "postgres-own",
+                          "postgres-existing"
+                        ],
+                        "description": "The provider the check reads: for `alert`, the one the owner's alert channel goes with (`telegram`; absent: any); for `embeddings`, the one the memory's embeddings come from (`ollama`, the only one today); for `database`, the one the need `database` is bound to (`postgres-own` or `postgres-existing`)."
+                      },
+                      "feature": {
+                        "enum": [
+                          "vector"
+                        ],
+                        "description": "What the database must offer (`database`): `vector`, the extension can be created there."
+                      },
+                      "name": {
+                        "type": "string",
+                        "pattern": "^[a-z][a-z0-9_]{0,30}$",
+                        "description": "The program that must be on the machine (`bin`), or the permission the system must grant (`permission`: microphone, accessibility…)."
                       }
                     }
                   }
@@ -765,7 +804,7 @@
                         "enum": [
                           "telegram"
                         ],
-                        "description": "The provider the check reads: for `alert`, the one the owner's alert channel goes with (`telegram`; absent: any); for `embeddings`, the one the memory's embeddings come from (`ollama`, the only one today)."
+                        "description": "The provider the check reads: for `alert`, the one the owner's alert channel goes with (`telegram`; absent: any); for `embeddings`, the one the memory's embeddings come from (`ollama`, the only one today); for `database`, the one the need `database` is bound to (`postgres-own` or `postgres-existing`)."
                       }
                     }
                   }

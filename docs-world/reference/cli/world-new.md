@@ -45,7 +45,7 @@ alta world new <genre> <dir> [--id <id>] [--branch <branch>] [--template <flow>]
 | `--id` | *string* | *Default: the folder's name* | The content's id: lower-case letters, digits and dashes, 2 to 32 characters, starting with a letter. |
 | `--branch` | *string* | *Default: core* | The branch a quest pack or a mission adds its quests to. |
 | `--template` | *string* | *Default: link-code* | signin: the sign-in template, one of link-code, page-code, device-code, email-link, secret, tool-browser. |
-| `--tool` | *string* | *Default: the template's own* | signin: the tool, one of claude, codex, gh, openai, voyage, wacli, rmapi, practice that offers the template. |
+| `--tool` | *string* | *Default: the template's own* | signin: the tool, one of claude, codex, gh, openai, voyage, postgres, wacli, rmapi, practice that offers the template. |
 | `--carry` | *string* | *Default: quests* | content-chart: what its alta.world extension carries, one of quests, universe. |
 | `--force` | *flag* |  | Overwrite files that already exist. |
 

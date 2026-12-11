@@ -417,7 +417,8 @@
                           "mind",
                           "channel",
                           "browser",
-                          "embeddings"
+                          "embeddings",
+                          "database"
                         ],
                         "description": "`mind` or `channel`."
                       },
