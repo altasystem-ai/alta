@@ -62,9 +62,9 @@ app's onboarding can show it as a step. An onboarding places it after the memory
 machine's Postgres:
 
 - the Inngest server at a pinned version, checked by its digest;
-- its state in the machine's Postgres when the memory part installed one: a database of its own, `inngest`, on
-  `127.0.0.1:5432` (never the brain's database, never a table in it). Inngest creates and migrates its tables itself.
-  Without that Postgres: its SQLite file under `~/.local/state/alta/flows/inngest/`;
+- its state in the machine's Postgres, the one the need `database` is bound to (RFC 0015): a database of its own,
+  `inngest` (never the brain's database, never a table in it). Inngest creates and migrates its tables itself.
+  A machine with no database yet: the install fails and says so;
 - its queue and its runs in progress in a queue of its own: Valkey (BSD), installed with Homebrew unless the machine
   has it or a Redis, kept running on 127.0.0.1 with a password and an append-only file in the flows home. Inngest
   needs it to keep a run across a restart: without a Redis it holds its queue in memory, and version 1.53.0 does not

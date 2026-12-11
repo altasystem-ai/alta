@@ -143,11 +143,12 @@ and `inngest` are refused to any chart but `alta-os` and `flows-inngest`. A seco
 - `alta-step memory` takes `--database own|existing` (the word of the need, the answers key `database`). With
   none, on a machine where a Postgres that is not Alta's answers, the part stops with a `need` (`database`): it
   never picks one by itself.
-- `flows-inngest` declares `"needs": { "database": {} }` and is applied with `"database": "need:database"`: its
-  runs are in the database `inngest` of the owner's Postgres, and a database that does not answer is a FAIL that
-  says so. The connection error is never hidden. The SQLite store goes: `postgres-own` can always be installed,
-  so a machine with no database gets one. `--store sqlite` stays only if the module's own tests cannot run on the
-  fake Postgres, and is then refused outside `ALTA_SANDBOX=1`.
+- `flows-inngest` declares `"needs": { "database": {} }`, its part requires `need:database` and proves
+  `database { provider: need:database, name: inngest }`: its runs are in the database `inngest` of the owner's
+  Postgres, whose address it reads from `alta-database` each time Inngest starts (the password, when there is one,
+  in the environment). A database that does not answer is a FAIL that says so: the connection error is never
+  hidden. The SQLite store and `--store` are gone: `postgres-own` can always be installed, so a machine with no
+  database gets one.
 
 ## Rules
 

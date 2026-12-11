@@ -1,7 +1,7 @@
 {
   "schema": "alta.chart/0.1",
   "id": "flows-inngest",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "kind": "module",
   "title": {
     "en": "Flows engine",
@@ -73,8 +73,8 @@
     ],
     "notes": {
       "macos": {
-        "en": "Three LaunchAgents on 127.0.0.1 (the queue, the Inngest server and the worker). Inngest keeps its history in the machine's Postgres when there is one (a database of its own, next to the brain's), else in its own SQLite file, and its runs in progress in the queue (Valkey), in a file of the flows home. Three ports of Inngest 1.53 still listen on every address (8289, 50052, 50053): keep the Mac behind its firewall or a private network.",
-        "fr": "Trois LaunchAgents sur 127.0.0.1 (la file, le serveur Inngest et le worker). Inngest garde son historique dans le Postgres de la machine s'il y en a un (une base à lui, à côté de celle du cerveau), sinon dans son propre fichier SQLite, et ses runs en cours dans la file (Valkey), dans un fichier du dossier des flows. Trois ports d'Inngest 1.53 écoutent encore sur toutes les adresses (8289, 50052, 50053) : le Mac reste derrière son pare-feu ou un réseau privé."
+        "en": "Three LaunchAgents on 127.0.0.1 (the queue, the Inngest server and the worker). Inngest keeps its history in the machine's Postgres (a database of its own, next to the brain's) and its runs in progress in the queue (Valkey), in a file of the flows home. Three ports of Inngest 1.53 still listen on every address (8289, 50052, 50053): keep the Mac behind its firewall or a private network.",
+        "fr": "Trois LaunchAgents sur 127.0.0.1 (la file, le serveur Inngest et le worker). Inngest garde son historique dans le Postgres de la machine (une base à lui, à côté de celle du cerveau) et ses runs en cours dans la file (Valkey), dans un fichier du dossier des flows. Trois ports d'Inngest 1.53 écoutent encore sur toutes les adresses (8289, 50052, 50053) : le Mac reste derrière son pare-feu ou un réseau privé."
       }
     }
   },
@@ -85,6 +85,9 @@
         "version": ">=0.5.0"
       }
     ]
+  },
+  "needs": {
+    "database": {}
   },
   "capabilities": [
     "install",
@@ -203,18 +206,14 @@
             "how": "the address, the two keys and the queue's password, mode 600; the server and alta-flow read the address and the keys"
           },
           {
-            "name": "~/.local/state/alta/flows/inngest/",
-            "how": "Inngest's SQLite file, only on a machine without the brain's Postgres"
-          },
-          {
             "name": "~/.local/state/alta/flows/queue/",
             "how": "the queue's own file (append-only): Inngest's runs in progress"
           }
         ],
         "services": [
           {
-            "name": "the machine's Postgres (optional)",
-            "how": "the one the memory part installs on 127.0.0.1:5432; Inngest gets its own database, inngest"
+            "name": "the machine's Postgres",
+            "how": "the one the need database is bound to (the memory part sets it up); Inngest gets its own database, inngest"
           }
         ],
         "accounts": []
@@ -248,7 +247,15 @@
         {
           "type": "module",
           "id": "flows-inngest"
+        },
+        {
+          "type": "database",
+          "provider": "need:database",
+          "name": "inngest"
         }
+      ],
+      "requires": [
+        "need:database"
       ]
     }
   ],
@@ -294,6 +301,16 @@
         "repair": [
           "restart-flows-worker"
         ],
+        "part": "install"
+      },
+      {
+        "id": "store-up",
+        "check": {
+          "type": "database",
+          "provider": "need:database",
+          "name": "inngest"
+        },
+        "every": "5m",
         "part": "install"
       }
     ]

@@ -432,8 +432,9 @@ when it does not (`flow not served`): a run is never left waiting for a function
 
 **Installed by a module.** The module chart `flows-inngest` (`modules/flows-inngest/`, RFC 0011) installs Inngest at a
 pinned version checked by its sha256, and keeps three services running on 127.0.0.1: a queue (Valkey), the Inngest
-server and the worker. Inngest keeps its history in the machine's Postgres when there is one (a database of its own,
-`inngest`, next to the brain's), else in its own SQLite file, and its queue and the state of its runs in progress in
+server and the worker. The chart declares the need `database`: Inngest keeps its history in the Postgres that need is bound to
+(a database of its own, `inngest`, next to the brain's), a database that does not answer is said as such and never
+replaced by another store, and its queue and the state of its runs in progress are in
 the queue's own file: without a queue Inngest holds them in memory and a restart loses the runs in progress. The address and the two
 keys are in `<state>/inngest.env` (mode 600): the server, `alta-flow` and the worker read them when their environment
 has none (`INNGEST_BASE_URL`, `INNGEST_EVENT_KEY`, `INNGEST_SIGNING_KEY`). On such a machine a run starts on Inngest

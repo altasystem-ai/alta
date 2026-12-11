@@ -27,11 +27,9 @@ if [[ -f $FI_ENV ]]; then
   [[ -n $(fi_env INNGEST_EVENT_KEY) && -n $(fi_env INNGEST_SIGNING_KEY) ]] && ok "settings $FI_ENV" || fail "settings $FI_ENV lack a key (move the file away, then scripts/install.sh)"
   zmodload -F zsh/stat b:zstat; mode=$(zstat -o +mode $FI_ENV 2>/dev/null); mode=${mode[-3,-1]}
   [[ $mode == 600 ]] && ok "settings readable by the owner only" || fail "settings $FI_ENV are readable by others (mode $mode): chmod 600"
-  if [[ -n $(fi_env ALTA_INNGEST_POSTGRES_URI) ]]; then
-    [[ $(fi_env ALTA_INNGEST_POSTGRES_URI) == postgres://*@$FI_PG_HOST:$FI_PG_PORT/$FI_PG_DB\?* ]] && ok "store: Postgres, database $FI_PG_DB on $FI_PG_HOST:$FI_PG_PORT" || fail "store: the Postgres address is not the machine's ($FI_PG_HOST:$FI_PG_PORT/$FI_PG_DB)"
-    fi_pg_db_there && ok "database $FI_PG_DB is there" || soft "database $FI_PG_DB does not answer (is the machine's Postgres running?)"
-  else ok "store: SQLite, $FI_SQLITE"; fi
 else fail "settings $FI_ENV missing (scripts/install.sh)"; fi
+word=$(fi_db_check) && ok "store: database $FI_DB in the machine's Postgres (port $(fi_db_port))" || {
+  case $word in no-answer) soft "store: $(fi_db_why $word)" ;; *) fail "store: $(fi_db_why $word)" ;; esac }
 link=$LINKDIR/flows-inngest
 [[ -L $link && ${link:A} == ${ROOT:A}/flows-inngest ]] && ok "command $link" || fail "command $link not linked to this checkout (scripts/install.sh)"
 for a in $FI_QUEUE $FI_SERVER $FI_WORKER; do

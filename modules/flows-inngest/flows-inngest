@@ -4,7 +4,7 @@
 #   flows-inngest queue      run the queue (what its LaunchAgent starts): Valkey or Redis on 127.0.0.1 only, with a
 #                            password, its file in the flows home; Inngest keeps its runs in progress there
 #   flows-inngest server     run the Inngest server (what its LaunchAgent starts): 127.0.0.1 only, its state in the
-#                            machine's Postgres (database "inngest") or in its own SQLite file, as install chose
+#                            machine's Postgres (database "inngest"; alta-database knows the address)
 #   flows-inngest worker     run the worker that does the steps of the machine's flows (what its LaunchAgent starts)
 #   flows-inngest status     the three services, the store, the flows served; exit 0 when all answer
 #   flows-inngest dashboard  print the address of Inngest's own interface
@@ -42,9 +42,16 @@ EOF
       for i in {1..${ALTA_FI_QUEUE_WAIT:-30}}; do fi_queue_ok && break; sleep 1; done
       fi_queue_ok || { print -u2 "flows-inngest: the queue does not answer on 127.0.0.1:$FI_QUEUE_PORT ($FI_LOGS/alta-flows-queue.log)"; exit 1; }
     fi
-    store=(--sqlite-dir $FI_SQLITE)
-    uri=$(fi_env ALTA_INNGEST_POSTGRES_URI); [[ -n $uri ]] && { export INNGEST_POSTGRES_URI=$uri; store=(); }
-    exec $FI_BIN start --host 127.0.0.1 --port $FI_PORT --connect-gateway-port $FI_GATEWAY_PORT $store \
+    # the store next: Inngest starts only once its database answers, so a wrong address or a stopped Postgres is said
+    # here, in this log, and not hidden in Inngest's own. The address has no password in it; the password, when the
+    # database has one, goes in the environment (PGPASSWORD), never in an argument.
+    dbrc=1; for i in {1..${ALTA_FI_DB_WAIT:-30}}; do word=$(fi_db_check) && { dbrc=0; break; }; [[ $word == no-answer ]] || break; sleep 1; done
+    (( dbrc == 0 )) || { print -u2 "flows-inngest: $(fi_db_why $word)"; exit 1; }
+    uri=$(fi_adb url $FI_DB) && [[ -n $uri ]] || { print -u2 "flows-inngest: $(fi_db_why no-address)"; exit 1; }
+    pw=$(fi_adb env) || { print -u2 "flows-inngest: the password of the machine's database could not be read (alta-database status)"; exit 1; }
+    [[ $pw == PGPASSWORD=* ]] && export PGPASSWORD=${pw#PGPASSWORD=}
+    export INNGEST_POSTGRES_URI=$uri
+    exec $FI_BIN start --host 127.0.0.1 --port $FI_PORT --connect-gateway-port $FI_GATEWAY_PORT \
       --sdk-url http://127.0.0.1:$FI_WORKER_PORT/api/inngest --poll-interval 60 ;;
   worker)
     runner=$(fi_runner)
@@ -60,7 +67,8 @@ EOF
     if fi_worker_ok; then flows=$($FI_CURL -s -m 2 http://127.0.0.1:$FI_WORKER_PORT/health | sed -nE 's/.*"flows":\[([^]]*)\].*/\1/p' | tr -d '"')
       print "OK    worker answers on 127.0.0.1:$FI_WORKER_PORT, flows: ${flows:-none yet}"
     else print "FAIL  worker does not answer on 127.0.0.1:$FI_WORKER_PORT ($FI_LOGS/alta-flows-worker.log)"; rc=1; fi
-    [[ -n $(fi_env ALTA_INNGEST_POSTGRES_URI) ]] && print "OK    store: Postgres, database $FI_PG_DB on $FI_PG_HOST:$FI_PG_PORT" || print "OK    store: SQLite, $FI_SQLITE"
+    if word=$(fi_db_check); then print "OK    store: database $FI_DB in the machine's Postgres (port $(fi_db_port))"
+    else print "FAIL  store: $(fi_db_why $word)"; rc=1; fi
     exit $rc ;;
   dashboard) print "http://127.0.0.1:$FI_PORT" ;;
   event|flow)

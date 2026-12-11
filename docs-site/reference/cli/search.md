@@ -94,7 +94,7 @@ alta search --locality local
 ```text [Output]
 CHART                    VERSION    KIND        LOCALITY        REPO           SUMMARY
 external-drive-ingest    0.2.1      module      local           modules        Import photos, video and audio from mounted external drives into the owner's library.
-flows-inngest            0.3.0      module      local           modules        Runs the flows of this machine on Inngest, hosted here: a run survives a restart, waits days for a person, and shows each step in a dashboard.
+flows-inngest            0.4.0      module      local           modules        Runs the flows of this machine on Inngest, hosted here: a run survives a restart, waits days for a person, and shows each step in a dashboard.
 local-transcription      0.1.0      module      local           modules        Voice notes turned into text on this machine (whisper, local): nothing said leaves it.
 local-tts                0.2.0      package     local           modules        Turn a long text into one audio file (Opus, MP3 or WAV) with a local OpenAI-compatible TTS server.
 local-voice              0.1.0      module      local           modules        The Daemon's own voice, made and spoken on this Mac (Qwen3-TTS, local): a preset, a described voice, or the owner's own.
