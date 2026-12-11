@@ -33,7 +33,8 @@ export const TABLE = {
   part: "part.mjs",             // a part of the Alta install is applied (the engine's marker, engine/STEPS.md §4)
   fresh: "fresh.mjs",           // no previous install is active, or it was set aside (engine/STEPS.md §7)
   // Agent Charts (docs/standards/alta-chart-0.1.md §19):
-  flow: "flow.mjs",             // a flow is on the machine, approved as it is now
+  flow: "flow.mjs",
+  mcp: "mcp.mjs",               // an MCP server is registered in the runtime, on (answered by the runtime)             // a flow is on the machine, approved as it is now
   agent: "agent.mjs",           // an agent is in the runtime's list
   chart: "chart.mjs",           // a chart is installed (its release record), at a version in a range
   need: "need.mjs",             // a need of an installed chart is met: its bound provider answers its own proof
@@ -49,7 +50,7 @@ export const TABLE = {
   embeddings: "embeddings.mjs",
 };
 // The checks the bound runtime answers through its adapter (server/runtimes/route.mjs): agent, channel, config,
-// identity, model, permission, skill, runtime, transcription.
+// identity, mcp, model, permission, skill, runtime, transcription.
 
 const loaded = new Map();
 async function checker(type) {

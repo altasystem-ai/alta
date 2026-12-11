@@ -8,4 +8,6 @@ the new tickets through an MCP server every hour and says an event for each one,
   the last step says `chart.support-desk.reply.approved`.
 - `flows/weekly-digest/` starts every Friday at 17:00, Paris time.
 
-The MCP servers `linear` and `alta` are registered by the owner in the runtime; the chart only allows their tools.
+The chart declares the MCP server `linear` (`mcp`, Linear's online server, the API key asked at its install step and kept
+in the runtime's secret store); `alta`, the machine's events server, is registered by the chart `flows-inngest` it
+requires. Both are connected and removed with their chart; the agents allow only the tools they use.

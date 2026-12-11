@@ -24,6 +24,7 @@ What a step can prove: `check.type` names one of these. A check only reads the m
 | [`skill`](#skill) | that skill is installed on the runtime. | the owner's server, by reading the machine | 0.1 |
 | [`service`](#service) | a local service answers on that address (127.0.0.1 only), or the chart service `id` is registered and answers on its port. | the owner's server, by reading the machine | 0.1 |
 | [`agent`](#agent) | that agent is in the runtime's list of agents. | the owner's server, by reading the machine | 0.3 |
+| [`mcp`](#mcp) | that MCP server is registered in the runtime and on. It reads the runtime's config only: it never starts the server. | the owner's server, by reading the machine | 0.3 |
 | [`flow`](#flow) | that flow is among the flows of the machine, valid, and approved as its files are now. | the owner's server, by reading the machine | 0.3 |
 | [`chart`](#chart) | that Agent Chart is installed on this machine (at a version in the range, when given). | the owner's server, by reading the machine | 0.3 |
 | [`need`](#need) | the provider the need is bound to answers its own proof (signed in, paired, the local model there); a provider with no proof, such as the local inbox (`inbox`), always passes. | the owner's server, by reading the machine | 0.3 |
@@ -182,6 +183,20 @@ Passes when: that agent is in the runtime's list of agents.
 
 ```json
 "check": { "type": "agent", "id": "writer" }
+```
+
+## `mcp` {#mcp}
+
+Passes when: that MCP server is registered in the runtime and on. It reads the runtime's config only: it never starts the server.
+
+| Field | What it is | Required |
+|---|---|---|
+| `server` | the name the runtime knows the server by, e.g. `linear` (`alta` for Alta's own) | yes |
+
+**Answered by** the owner's server, by reading the machine · **Since** 0.3
+
+```json
+"check": { "type": "mcp", "server": "linear" }
 ```
 
 ## `flow` {#flow}

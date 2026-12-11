@@ -11,6 +11,7 @@ import { netTools as runtimeNetTools, toolsFloor } from "../runtimes/tools";
 import { candidates, needService, needsOf, provider, siteService, sitesOf, type Provider } from "./needs";
 import { grantable, repairKind, repairWords, type Repair } from "./repairs";
 import { EXECUTORS } from "../runs/executors";
+import { mcpHost, mcpOf, mcpSource, mcpWay } from "./mcp";
 
 export type RiskLevel = "low" | "medium" | "high";
 export const RISK_LEVELS: readonly RiskLevel[] = ["low", "medium", "high"];
@@ -23,11 +24,13 @@ export const RISK_RULES = [
   { id: "risk.repair-grant", level: "high" },
   { id: "risk.cloud-model", level: "high" },
   { id: "risk.owner-browser", level: "high" },
+  { id: "risk.mcp-code", level: "high" },
   { id: "risk.install", level: "medium" },
   { id: "risk.signin", level: "medium" },
   { id: "risk.channel", level: "medium" },
   { id: "risk.net-tool", level: "medium" },
   { id: "risk.run-service", level: "medium" },
+  { id: "risk.mcp-online", level: "medium" },
 ] as const satisfies readonly { id: string; level: RiskLevel }[];
 export type RiskRuleId = (typeof RISK_RULES)[number]["id"];
 
@@ -117,6 +120,11 @@ export function riskOf(chart: Chart | Loose, tables: RiskTables = {}, bindings?:
   const ownBrowser = needProviders.filter(({ ps }) => ps.some(p => p.optIn && p.kind === "browser")).map(({ n }) => n.id);
   if (ownBrowser.length) say("risk.owner-browser", `An agent may drive the owner's own Chrome, with every site signed in there (${list(ownBrowser)}).`, `Un agent peut piloter le Chrome du propriétaire, avec chaque site où il est connecté (${list(ownBrowser)}).`);
 
+  // MCP servers (§10a): a package from a registry is code that runs on this machine with the agents' calls; an online
+  // server receives what the agents send it.
+  const servers = Object.entries(mcpOf(c)).filter(([, s]) => s && typeof s === "object");
+  const code = servers.filter(([, s]) => mcpWay(s) === "npm" || mcpWay(s) === "pypi").map(([id, s]) => `${id}: ${mcpSource(s)}`);
+  if (code.length) say("risk.mcp-code", `It runs MCP servers downloaded from a package registry on this machine (${list(code)}).`, `Il fait tourner sur cette machine des serveurs MCP téléchargés depuis un registre de paquets (${list(code)}).`);
   if (caps.includes("install")) say("risk.install", "It installs programs on this machine.", "Il installe des programmes sur cette machine.");
   const signins = [...Object.entries(c.signins ?? {}).filter(([, s]) => s && s.optional !== true).map(([id]) => id), ...needSignins];
   if (signins.length) say("risk.signin", `It needs a sign-in (${list(signins)}).`, `Il demande une connexion (${list(signins)}).`);
@@ -129,6 +137,8 @@ export function riskOf(chart: Chart | Loose, tables: RiskTables = {}, bindings?:
   if (channels.length) say("risk.channel", `An agent writes on a messaging channel (${list(channels)}).`, `Un agent écrit sur une messagerie (${list(channels)}).`);
   const netTools = agents.flatMap(a => allowed(a).filter(t => net.includes(t)));
   if (netTools.length) say("risk.net-tool", `An agent may reach the network where it chooses (${list(netTools)}).`, `Un agent peut aller sur le réseau où il veut (${list(netTools)}).`);
+  const online = servers.filter(([, s]) => mcpHost(s)).map(([id, s]) => `${id}: ${mcpHost(s)}`);
+  if (online.length) say("risk.mcp-online", `Its agents send tool calls to online MCP servers (${list(online)}).`, `Ses agents envoient des appels d'outils à des serveurs MCP en ligne (${list(online)}).`);
   if (runServices.length) say("risk.run-service", `It talks to online services while it runs (${list(runServices.map(serviceName))}).`,
     `Il parle à des services en ligne quand il tourne (${list(runServices.map(serviceName))}).`);
 
