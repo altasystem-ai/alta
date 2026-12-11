@@ -8,6 +8,7 @@
 //   set                                  reads one line on stdin, `<password>` (the role postgres) or `<role>:<password>`:
 //                                        the right password gives access (exit 0), another is refused (exit 1); never printed
 //   check <own|existing> [--feature F] [--name N]   exit 0 when it holds, else 1 and one word on stdout
+//   create <name> [--feature F]          adds the database to the state (kept when there); exit 1 when Alta is not let in
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { logCall, readStdin } from "../lib/fake.mjs";
@@ -41,5 +42,12 @@ if (cmd === "check" && ["own", "existing"].includes(rest[0])) {
   if (feature !== undefined && !s.features.includes(feature)) say("no-feature");
   process.exit(0);
 }
-process.stderr.write("usage: alta-database status | set | check own|existing [--feature F] [--name N]\n");
+if (cmd === "create" && /^[a-z][a-z0-9_]{0,30}$/.test(rest[0] ?? "")) {
+  if (!s.answers || !s.access) { process.stderr.write("alta-database: Postgres does not let Alta in\n"); process.exit(1); }
+  const i = rest.indexOf("--feature");
+  if (i > 0 && !s.features.includes(rest[i + 1])) say("no-feature");
+  if (!s.databases.includes(rest[0])) writeFileSync(file, JSON.stringify({ ...s, databases: [...s.databases, rest[0]] }));
+  process.exit(0);
+}
+process.stderr.write("usage: alta-database status | set | check own|existing [--feature F] [--name N] | create N [--feature F]\n");
 process.exit(2);

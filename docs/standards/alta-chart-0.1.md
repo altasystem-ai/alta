@@ -1990,6 +1990,7 @@ Added in code with the standard, each documented on its own page, with a fake in
 | executor fields | `net?: "install" \| "run"`, `hosts?: string[]`: whether and where it reaches the network (section 8) |
 | needs | `NEED_KINDS` (`mind`, `channel`, `browser`, `embeddings`, `database`), `NEED_FEATURES` per kind, `PROVIDERS` (`claude`, `codex`, `local`, `telegram`, `inbox`, `agent-chrome`, `vm-chromium`, `owner-chrome`, `ollama`, `openai`, `voyage`, `postgres-own`, `postgres-existing`), in `core/charts/needs.ts` (section 4a) |
 | machine facts | `FOUND` (`postgres`): what was found on the machine, in `Host.found`; a provider may ask for one (`found`) |
+| executors | `database.create { name, database, feature? }`: the chart's own database in the Postgres the need is bound to |
 | checks | `database { provider, feature?, name? }`: the database a need is bound to answers and lets Alta in |
 | sign-in table | the tool `postgres` (program `alta-database`, flow `secret`) |
 | checks | `need { id, chart? }`: the proof of the provider bound to a need |
