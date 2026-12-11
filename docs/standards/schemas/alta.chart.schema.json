@@ -471,6 +471,15 @@
       },
       "description": "Its automations, all created off."
     },
+    "events": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/chartEvent"
+      },
+      "minItems": 1,
+      "maxItems": 32,
+      "description": "The events it says, 1 to 32: names and facts, never content. A flow may start on one (`on`)."
+    },
     "services": {
       "type": "array",
       "items": {
@@ -1734,6 +1743,48 @@
         }
       },
       "description": "A scheduled message to an agent; always created off."
+    },
+    "chartEvent": {
+      "type": "object",
+      "properties": {
+        "$comment": {
+          "type": "string",
+          "description": "A note for people; ignored and never shown."
+        },
+        "name": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]{0,31}(\\.[a-z][a-z0-9-]{0,31}){0,2}$",
+          "description": "Its name inside the chart: one to three lower-case words joined by dots, such as `order.paid`."
+        },
+        "title": {
+          "$ref": "#/$defs/text2",
+          "description": "What happened, in English and French: { \"en\": …, \"fr\": … }."
+        },
+        "needs": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][A-Za-z0-9]{0,31}$"
+          },
+          "minItems": 1,
+          "description": "The facts every event of this name carries: short words (`order`, `total`)."
+        },
+        "may": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][A-Za-z0-9]{0,31}$"
+          },
+          "minItems": 1,
+          "description": "The facts it may carry."
+        }
+      },
+      "required": [
+        "name",
+        "title"
+      ],
+      "additionalProperties": false,
+      "description": "An event the chart's agents and programs say (alta-event-0.1); on the machine its name is `chart.<chart id>.<name>`."
     },
     "service": {
       "type": "object",

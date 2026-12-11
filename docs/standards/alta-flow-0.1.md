@@ -72,7 +72,8 @@ Input {
   choices?: { id, label: Text }[]        choice, choices
 }
 Trigger {
-  event: <event name>                    a name of the catalog of alta-event-0.1, or custom.<name>
+  event: <event name>                    a name of the catalog of alta-event-0.1, custom.<name>, or a chart's
+                                         event chart.<chart id>.<name>
   when?: { <fact>: string | number | boolean }   only an event that holds these facts, each one equal
   inputs?: { <name>: string | string[] | { from: <fact> } }   what the run starts with, per input
   batch?: { max: 2…100, wait: Duration (1s to 60s) }   one run for several events
@@ -103,8 +104,9 @@ ended.
 ]
 ```
 
-- `event` is a name of the catalog or a `custom.<name>`; `when` and `from` name facts that event carries (any short
-  key for a `custom.` event).
+- `event` is a name of the catalog, a `custom.<name>`, or an event a chart declares, `chart.<chart id>.<name>`
+  (alta-chart-0.1 §9); `when` and `from` name facts that event carries (any short key for a `custom.` or a chart's
+  event: the flow's file does not know which charts a machine has).
 - `inputs` gives the run its inputs: a value written in the flow, or `{ "from": "<fact>" }` to take a fact of the
   event. A `file` input takes a path from the event only (never a path written in the flow); the file is copied into
   the run as at any start. Every required input is given; an event that does not give one starts nothing.

@@ -2,16 +2,17 @@
 // alta-event: say and read the events of this machine (docs/standards/alta-event-0.1.md §5).
 //
 //   alta-event emit <name> [key=value ...] [--source <name>] [--id <id>]
-//                                   say an event: a name of the catalog (alta-event names) or custom.<name>. A value
+//                                   say an event: a name of the catalog (alta-event names), custom.<name>, or
+//                                   chart.<chart id>.<name> for an event an installed chart declares. A value
 //                                   that reads as a number, true or false is one; anything else is a text. The event
 //                                   is kept in the journal and given to Inngest where it is installed (waited for a
 //                                   few seconds; kept for later when Inngest does not answer).
 //   alta-event list [name] [-n 20] [--json]   the latest events of the journal (a name, or the start of one: `agent`)
-//   alta-event names                the catalog: each name and the facts it carries
+//   alta-event names                the catalog, then the events of the charts installed here: each name and its facts
 //   alta-event flush                give Inngest the events it has not taken yet
 // Never give a secret, a password or the words of a message as a value: an event is read by every listener.
 
-import { E, emit, eventsHome, flush, recent, toInngest } from "./emit.mjs";
+import { declaredEvents, E, emit, eventsHome, flush, recent, toInngest } from "./emit.mjs";
 
 const args = process.argv.slice(2);
 const take = flag => { const i = args.indexOf(flag); return i >= 0 ? args.splice(i, 2)[1] : undefined; };
@@ -50,8 +51,9 @@ switch (cmd) {
     break;
   }
   case "names": {
-    if (json) { out(JSON.stringify(E.EVENTS)); break; }
-    for (const [name, k] of Object.entries(E.EVENTS)) out(`${name.padEnd(20)} ${k.title.en}\n${" ".repeat(21)}${k.needs.join(", ")}${k.may.length ? `  [${k.may.join(", ")}]` : ""}`);
+    const charts = declaredEvents();
+    if (json) { out(JSON.stringify({ ...E.EVENTS, ...charts })); break; }
+    for (const [name, k] of Object.entries({ ...E.EVENTS, ...charts })) out(`${name.padEnd(20)} ${k.title.en}\n${" ".repeat(21)}${k.needs.join(", ")}${k.may.length ? `  [${k.may.join(", ")}]` : ""}`);
     out(`${"custom.<name>".padEnd(20)} an event of the owner's own programs, with the facts they give`);
     break;
   }

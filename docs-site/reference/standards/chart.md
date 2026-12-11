@@ -98,6 +98,12 @@ What wakes an agent of the chart: a schedule and a message from a file of the ch
 
 <FieldTable schema="alta.chart" object="automation" />
 
+### Event {#chartevent}
+
+Something the chart's agents and programs say happened: a name and the facts it carries. See [Say what happens in your chart with events](/charts/guides/emit-events).
+
+<FieldTable schema="alta.chart" object="chartEvent" />
+
 ### Service {#service}
 
 A long-running program of the chart, and how the engine sees it run.

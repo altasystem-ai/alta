@@ -2,7 +2,7 @@
 // An event is a name of a closed catalog and a few plain facts: who, which run, how long. Never the words of a message,
 // the content of a file or a secret. The engine emits its own (a run started, an agent answered, a person is asked);
 // a program of the owner emits the ones it knows of (a recording came in, it was transcribed) and its own, under
-// `custom.`. A flow may start on an event (`on`, alta-flow-0.1 §3.1). Pure: no disk, no clock, no network.
+// `custom.`; a chart declares the ones its agents and programs say, under `chart.<chart id>.` (alta-chart-0.1 §9). A flow may start on an event (`on`, alta-flow-0.1 §3.1). Pure: no disk, no clock, no network.
 
 export const EVENT_SCHEMA = "alta.event/0.1";
 
@@ -24,6 +24,13 @@ export const EVENT_SOURCE = /^[a-z][a-z0-9-]{1,31}$/;
 export const EVENT_KEY = /^[a-z][A-Za-z0-9]{0,31}$/;
 /** A name an owner's program gives its own events: `custom.` then one to three words. */
 export const CUSTOM_EVENT = /^custom(\.[a-z][a-z0-9-]{0,31}){1,3}$/;
+/** The name of an event inside the chart that declares it: one to three words (`order.paid`). */
+export const CHART_EVENT_NAME = /^[a-z][a-z0-9-]{0,31}(\.[a-z][a-z0-9-]{0,31}){0,2}$/;
+/** The full name of an event a chart declares: `chart.<chart id>.<name>`. */
+export const CHART_EVENT = /^chart\.([a-z][a-z0-9-]{1,40})\.([a-z][a-z0-9-]{0,31}(?:\.[a-z][a-z0-9-]{0,31}){0,2})$/;
+export const chartEventName = (chart: string, name: string) => `chart.${chart}.${name}`;
+/** The most events one chart declares. */
+export const MAX_CHART_EVENTS = 32;
 export const MAX_EVENT_KEYS = 24;
 export const MAX_EVENT_TEXT = 500;
 /** How many runs may follow one another, each started by an event of the one before (alta-flow-0.1 §3.1). */
@@ -67,22 +74,46 @@ export const EVENTS: Record<string, EventKind> = {
 export const EVENT_NAMES = Object.keys(EVENTS);
 
 export const isCustomEvent = (name: unknown): name is string => typeof name === "string" && name.length <= 80 && CUSTOM_EVENT.test(name);
-/** Is this a name an event may have: one of the catalog, or a `custom.` name? */
-export const isEventName = (name: unknown): name is string => typeof name === "string" && (Object.hasOwn(EVENTS, name) || isCustomEvent(name));
-/** The facts an event of this name may carry, or null for a `custom.` name (any key). */
+/** Is this the name of an event a chart declares (`chart.<chart id>.<name>`)? */
+export const isChartEvent = (name: unknown): name is string => typeof name === "string" && CHART_EVENT.test(name);
+/** The chart that declares an event of this name, or null. */
+export const chartOfEvent = (name: unknown): string | null => (typeof name === "string" ? CHART_EVENT.exec(name)?.[1] ?? null : null);
+/** Is this a name an event may have: one of the catalog, a `custom.` name, or a chart's (`chart.<chart id>.<name>`)? */
+export const isEventName = (name: unknown): name is string => typeof name === "string" && (Object.hasOwn(EVENTS, name) || isCustomEvent(name) || isChartEvent(name));
+/** The facts an event of this name may carry, or null for a `custom.` or a chart's name (any key, here). */
 export const eventKeys = (name: string): string[] | null => (Object.hasOwn(EVENTS, name) ? [...EVENTS[name].needs, ...EVENTS[name].may] : null);
+
+/** What a chart says of one event it emits (alta-chart-0.1 §9, `events`). */
+export interface ChartEventDecl { name: string; title: { en: string; fr: string }; needs?: string[]; may?: string[] }
+/** The events the charts of a machine declare, by full name: what a `chart.` event is checked against. */
+export type DeclaredEvents = Record<string, Pick<EventKind, "needs" | "may"> & { title?: { en: string; fr: string }; chart?: string }>;
+/** The events a chart declares, by full name. */
+export function declaredBy(chart: { id?: unknown; events?: unknown }): DeclaredEvents {
+  const out: DeclaredEvents = {};
+  if (typeof chart?.id !== "string" || !Array.isArray(chart.events)) return out;
+  for (const e of chart.events as ChartEventDecl[]) {
+    if (!e || typeof e.name !== "string" || !CHART_EVENT_NAME.test(e.name)) continue;
+    const list = (x: unknown) => (Array.isArray(x) ? x.filter((k): k is string => typeof k === "string") : []);
+    out[chartEventName(chart.id, e.name)] = { needs: list(e.needs), may: list(e.may), ...(e.title ? { title: e.title } : {}), chart: chart.id };
+  }
+  return out;
+}
 
 const isValue = (v: unknown): v is EventValue =>
   (typeof v === "string" && v.length <= MAX_EVENT_TEXT && !/[\u0000-\u0008\u000b-\u001f\u007f]/.test(v)) || (typeof v === "number" && Number.isFinite(v)) || typeof v === "boolean";
 
-/** Problems of the facts of an event of this name (empty = they can be emitted). */
-export function checkEventData(name: unknown, data: unknown): string[] {
-  if (!isEventName(name)) return [`${String(name)}: not an event name (one of the catalog, or custom.<name>)`];
+/**
+ * Problems of the facts of an event of this name (empty = they can be emitted). `declared`: the events the charts of
+ * the machine declare; when given, a `chart.` event must be one of them, with the facts its chart lists.
+ */
+export function checkEventData(name: unknown, data: unknown, declared?: DeclaredEvents): string[] {
+  if (!isEventName(name)) return [`${String(name)}: not an event name (one of the catalog, custom.<name>, or chart.<chart id>.<name>)`];
+  if (declared && isChartEvent(name) && !Object.hasOwn(declared, name)) return [`${name}: no chart installed on this machine declares this event (the chart ${chartOfEvent(name)} lists its events in \`events\`)`];
   if (!data || typeof data !== "object" || Array.isArray(data)) return ["data must be an object"];
   const p: string[] = [];
   const keys = Object.keys(data);
   if (keys.length > MAX_EVENT_KEYS) p.push(`data: at most ${MAX_EVENT_KEYS} keys`);
-  const kind = Object.hasOwn(EVENTS, name) ? EVENTS[name] : null;
+  const kind = Object.hasOwn(EVENTS, name) ? EVENTS[name] : declared && Object.hasOwn(declared, name) ? declared[name] : null;
   const known = kind ? new Set([...kind.needs, ...kind.may]) : null;
   for (const k of keys) {
     const v = (data as Record<string, unknown>)[k];
@@ -94,8 +125,8 @@ export function checkEventData(name: unknown, data: unknown): string[] {
   return p;
 }
 
-/** Problems of an event (empty = valid). */
-export function checkEvent(e: unknown): string[] {
+/** Problems of an event (empty = valid). `declared`: as `checkEventData`. */
+export function checkEvent(e: unknown, declared?: DeclaredEvents): string[] {
   const ev = e as AltaEvent;
   if (!ev || typeof ev !== "object" || Array.isArray(ev)) return ["the event must be an object"];
   const p: string[] = [];
@@ -104,7 +135,7 @@ export function checkEvent(e: unknown): string[] {
   if (typeof ev.id !== "string" || !EVENT_ID.test(ev.id)) p.push(`id must match ${EVENT_ID.source}`);
   if (typeof ev.at !== "string" || Number.isNaN(Date.parse(ev.at))) p.push("at must be a date (ISO 8601)");
   if (typeof ev.source !== "string" || !EVENT_SOURCE.test(ev.source)) p.push(`source must match ${EVENT_SOURCE.source}`);
-  return [...p, ...checkEventData(ev.name, ev.data)];
+  return [...p, ...checkEventData(ev.name, ev.data, declared)];
 }
 
 /** Does an event hold these facts (a flow's `on.when`: every key equal)? */

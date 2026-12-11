@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | State | draft |
-| Format | `alta.event/0.1` (new), `alta.flow/0.1` (`on`, new; a refusal `{"refused"}` in §5.3), `alta.run/0.1` (`cause`, `StepRun.refused`, new), `alta.flow-engine/0.1` (capability `start.event`, new) |
+| Format | `alta.event/0.1` (new), `alta.flow/0.1` (`on`, new; a refusal `{"refused"}` in §5.3), `alta.run/0.1` (`cause`, `StepRun.refused`, new), `alta.flow-engine/0.1` (capability `start.event`, new), `alta.chart/0.1` (`events`, new) |
 | Issue | none (asked by the owner on 2026-12-11) |
 | Authors | the maintainers |
 
@@ -77,11 +77,19 @@ input takes its path from the event only. Rule `flow.on`.
 - **Engines.** A new capability `start.event`: Inngest has it (one function per trigger, the trigger's `when` as
   Inngest's filter), the local engine does not. A flow with `on` is still started by a person on both.
 
+### 7. A chart declares the events it says
+
+A chart lists `events: [{ name, title, needs?, may? }]` (alta-chart-0.1 §9, rule `chart.events`). On the machine the
+name is `chart.<chart id>.<name>`, so a chart cannot take a name of the catalog or of another chart. Its agents,
+automations and programs say it with the events command; the emitter accepts a `chart.` event only when an installed
+chart declares it, with the facts that chart lists. A flow starts on it with `on`. The declaration is data: the
+catalog of the engine stays closed, and a chart adds names only under its own id, for as long as it is installed.
+
 ### Not proposed
 
 - No schedule (`cron`) in a flow: an automation of a chart or the owner's own scheduler says a `custom.` event.
 - No expression language in `when`: equality on facts. Inngest's own functions remain for anything richer.
-- No event from a download: a chart or a flow adds no name to the catalog.
+- No name outside its own: a chart adds events only under `chart.<its id>.`, and a flow adds none.
 
 ## Compatibility
 
@@ -91,8 +99,8 @@ not use it is read as before.
 
 ## Open questions
 
-1. `alta-event` is `node server/events/cli.mjs`; the module `flows-inngest` could link it on the PATH, with
-   `alta-flow`.
+1. The install card does not list the events a chart says yet, and a flow cannot require the chart that says the
+   event it starts on.
 2. A `POST /api/events` for programs that are not on the machine (a hosted channel): with the server's token rules.
 3. The flows console does not show a flow's triggers or a run's cause yet.
 4. Should `on` also be heard without Inngest (the server reading the journal)? Today: no.

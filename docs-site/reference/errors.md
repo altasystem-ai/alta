@@ -857,6 +857,12 @@ An agent lacks files, a model or permissions, or names a missing file.
 
 **Fix:** Write `"main": { "name": "$name" }` with a value `name` of kind `text` in `values`.
 
+### `chart.events` {#chart-events}
+
+An event the chart declares is malformed: its name, a name used twice, or a fact that is not a short word.
+
+**Fix:** Write `"events": [{ "name": "order.paid", "title": { "en": "An order was paid", "fr": "Une commande a été payée" }, "needs": ["order"], "may": ["total"] }]`.
+
 ### `chart.automation` {#chart-automation}
 
 An automation has a bad key, schedule or message, or names an agent the chart does not have.

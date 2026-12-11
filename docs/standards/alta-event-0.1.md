@@ -3,7 +3,7 @@
 Code: `core/events/events.ts` (the catalog, `checkEvent`, `checkEventData`), `core/events/run-events.ts` (what a run
 says as it moves), `server/events/emit.mjs` (the journal and the send to Inngest), `server/events/runs.mjs`,
 `server/events/cli.mjs` (the `alta-event` command), `docs/standards/schemas/alta.event.schema.json`. Tests:
-`tests/events.test.ts`. Example: `examples/flow/voice-memo`. Proposal: RFC 0013 (`rfcs/0013-events.md`).
+`tests/events.test.ts`. Example: `examples/flow/voice-memo`, `examples/chart-team/studio` (a chart that declares events). Proposal: RFC 0013 (`rfcs/0013-events.md`).
 
 Status: **alpha**. This format can still change before its 1.0; a change follows the versioning rules of the project
 and is announced in the changelog.
@@ -19,7 +19,7 @@ Inngest's own interface shows every event with what it started.
 Event {
   schema: "alta.event/0.1"
   id: ^[A-Za-z0-9][A-Za-z0-9._#@:-]{5,159}$   unique: the same id is the same event
-  name: <a name of the catalog> | custom.<name>
+  name: <a name of the catalog> | custom.<name> | chart.<chart id>.<name>
   at: ISO 8601                                 when it happened
   source: ^[a-z][a-z0-9-]{1,31}$               who says so: flows, missions, or the name a program gives itself
   data: { <key>: string | number | boolean }   the facts: 24 keys at most, a text of 500 characters at most
@@ -57,8 +57,25 @@ refused.
 took. `depth` is how many runs started one another before this one (§4).
 
 **Events of the owner's own programs.** A name `custom.` followed by one to three words
-(`custom.shop.order-paid`) is an event too, with the facts its program gives, under the same limits. Nothing else
-adds a name: the catalog grows in code, by an RFC.
+(`custom.shop.order-paid`) is an event too, with the facts its program gives, under the same limits.
+
+**Events of a chart.** A chart declares the events its agents and programs say, in its `events`
+([alta-chart-0.1](alta-chart-0.1.md) §9): a name of one to three words, a title, the facts it always carries
+(`needs`) and may carry (`may`).
+
+```json
+"events": [
+  { "name": "order.paid", "title": { "en": "An order was paid", "fr": "Une commande a été payée" },
+    "needs": ["order"], "may": ["total", "file"] }
+]
+```
+
+On the machine its name is `chart.<chart id>.<name>`: `chart.shop-team.order.paid`. It exists while a chart that
+declares it is installed: an event `chart.…` no installed chart declares is refused, and so is a fact its chart does
+not list (`checkEventData(name, data, declared)`; the server reads the installed charts' own files). `alta-event
+names` lists them after the catalog. A declaration is data: it adds a name and its facts, and runs nothing.
+
+Nothing else adds a name: the engine's catalog grows in code, by an RFC.
 
 ## 3. Who says what
 
@@ -67,6 +84,8 @@ adds a name: the catalog grows in code, by an RFC.
   (`<run>.<step>[@<item>]#<attempt>.<what>`), so a move seen twice is one event. Source `flows`.
 - **A mission** (an agent sent with written instructions) says `agent.asked`, then `agent.answered` or
  A server started as a demo says none.
+- **An agent, an automation or a program of a chart** says the events its chart declares with the command of §5,
+  with the chart's id as `--source`.
 - **A program of the owner** says the events it knows of with the command of §5: the program that fetches recordings
   says `audio.received`, the one that transcribes says `audio.transcribed`. The engine does not listen to a
   microphone or a channel by itself.
@@ -75,7 +94,8 @@ An event that cannot be said never stops the work it tells of: nothing here thro
 
 ## 4. Where events go
 
-`ALTA_EVENTS_HOME`, else `<ALTA_FLOWS_HOME>/events` when that is set, else `~/.local/state/alta/events/`:
+`ALTA_EVENTS_HOME`, else `~/.local/state/alta/events/` (with `ALTA_FLOWS_HOME` set to another place than the
+machine's own flows home, `<ALTA_FLOWS_HOME>/events`):
 
 ```
 events.jsonl             the journal: one event per line, newest last, mode 600; turned over at 4 MB (events.1.jsonl)
@@ -104,13 +124,15 @@ alta-event names                            the catalog
 alta-event flush                            give Inngest what it has not taken yet
 ```
 
-`node server/events/cli.mjs`. A value that reads as a number, `true` or `false` is one; anything else is a text.
+`node server/events/cli.mjs` in a checkout; on a machine where the module `flows-inngest` is installed, the same
+command is `flows-inngest event …`, on the PATH (and `flows-inngest flow …` is `alta-flow`). A value that reads as a number, `true` or `false` is one; anything else is a text.
 `emit` checks the event, writes it, and waits a few seconds for Inngest. `--id` makes a fact said twice count once.
 A secret, a password or the words of a message are never given as a value.
 
 ```sh
 alta-event emit audio.received audio=memo-0412 from=telegram seconds=48 --source voice
 alta-event emit audio.transcribed audio=memo-0412 file=/Users/me/memos/memo-0412.md lang=fr chars=612 --source voice
+alta-event emit chart.shop-team.order.paid order=o-1042 total=30 --source shop-team
 ```
 
 ## 6. What an event is not
