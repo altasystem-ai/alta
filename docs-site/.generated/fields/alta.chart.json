@@ -1375,6 +1375,8 @@
       "agent.create",
       "agent.archive",
       "flow.add",
+      "mcp.add",
+      "mcp.remove",
       "service.restart",
       "model.pull",
       "signin.refresh",
@@ -2346,6 +2348,116 @@
       "skill",
       "data"
      ]
+    },
+    {
+     "name": "mcp",
+     "anchor": "chart-mcp",
+     "depth": 0,
+     "type": "map of object",
+     "required": false,
+     "description": "The MCP servers it gives its agents (`mcp.<server>.<tool>`), 1 to 8, by server id: each is installed by a generated part `mcp-<server>` (executor `mcp.add`), proven by `mcp { server }`, and removed with the chart."
+    },
+    {
+     "name": "mcp.<id>.$comment",
+     "anchor": "chart-mcp-comment",
+     "depth": 1,
+     "type": "string",
+     "required": false,
+     "description": "A note for people; ignored and never shown."
+    },
+    {
+     "name": "mcp.<id>.title",
+     "anchor": "chart-mcp-title",
+     "depth": 1,
+     "type": "text2",
+     "ref": "text2",
+     "required": false,
+     "description": "What the server gives, in words, in English and French: { \"en\": …, \"fr\": … }."
+    },
+    {
+     "name": "mcp.<id>.from",
+     "anchor": "chart-mcp-from",
+     "depth": 1,
+     "type": "object",
+     "required": true,
+     "description": "Where it comes from: a pinned npm or PyPI package the runtime starts, an online address, or (Alta's own charts) one of Alta's own servers."
+    },
+    {
+     "name": "mcp.<id>.args",
+     "anchor": "chart-mcp-args",
+     "depth": 1,
+     "type": "string[]",
+     "required": false,
+     "description": "A started server only: its arguments, literals or \"$<value>\"; never a secret.",
+     "bounds": "at most 16 items"
+    },
+    {
+     "name": "mcp.<id>.env",
+     "anchor": "chart-mcp-env",
+     "depth": 1,
+     "type": "map of string",
+     "required": false,
+     "description": "A started server only: its environment, literals, \"$<value>\" or \"secret:<id>\"."
+    },
+    {
+     "name": "mcp.<id>.headers",
+     "anchor": "chart-mcp-headers",
+     "depth": 1,
+     "type": "map of string",
+     "required": false,
+     "description": "An online server only: the headers sent, literals, \"$<value>\" or \"secret:<id>\"."
+    },
+    {
+     "name": "mcp.<id>.secrets",
+     "anchor": "chart-mcp-secrets",
+     "depth": 1,
+     "type": "map of object",
+     "required": false,
+     "description": "What the owner gives at install (a key, a token), 4 at most: typed at the server's step, kept in the runtime's secret store, never in the chart or a value."
+    },
+    {
+     "name": "mcp.<id>.secrets.<id>.$comment",
+     "anchor": "chart-mcp-secrets-comment",
+     "depth": 2,
+     "type": "string",
+     "required": false,
+     "description": "A note for people; ignored and never shown."
+    },
+    {
+     "name": "mcp.<id>.secrets.<id>.label",
+     "anchor": "chart-mcp-secrets-label",
+     "depth": 2,
+     "type": "text2",
+     "ref": "text2",
+     "required": true,
+     "description": "What to paste, in English and French: { \"en\": …, \"fr\": … }."
+    },
+    {
+     "name": "mcp.<id>.secrets.<id>.hint",
+     "anchor": "chart-mcp-secrets-hint",
+     "depth": 2,
+     "type": "text2",
+     "ref": "text2",
+     "required": false,
+     "description": "Where to find it, in English and French: { \"en\": …, \"fr\": … }."
+    },
+    {
+     "name": "mcp.<id>.tools",
+     "anchor": "chart-mcp-tools",
+     "depth": 1,
+     "type": "string[]",
+     "required": false,
+     "description": "The tools it gives: when written, an agent's `mcp.<server>.<tool>` must name one.",
+     "bounds": "1 to 64 items"
+    },
+    {
+     "name": "mcp.<id>.when",
+     "anchor": "chart-mcp-when",
+     "depth": 1,
+     "type": "when",
+     "ref": "when",
+     "required": false,
+     "description": "Only when a value is one of a list."
     },
     {
      "name": "runtime",

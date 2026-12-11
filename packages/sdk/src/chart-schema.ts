@@ -11,6 +11,7 @@ import { REPAIR_KIND_IDS } from "../../../core/charts/repairs";
 import { EXECUTOR_IDS } from "../../../core/runs/executors";
 import { RUNTIME_ID } from "../../../core/runtimes/runtime";
 import { MCP_TOOL, TOOL_IDS } from "../../../core/runtimes/tools";
+import { ALTA_MCP, MAX_MCP, MAX_MCP_ARGS, MAX_MCP_SECRETS, MAX_MCP_TOOLS, MCP_SERVER, MCP_TOOL_NAME, MCP_TRANSPORTS } from "../../../core/charts/mcp";
 import { AGENT_ROLES, ENTITY_KINDS } from "../../../core/platform/entities";
 import { EXTENSION_ID, EXTENSION_MAX_BYTES, MAX_EXTENSIONS } from "../../../core/charts/extensions";
 import { HOST_CONDS, OSES } from "../../../core/platform/platform";
@@ -235,6 +236,24 @@ export const CHART_ROOT: Schema = {
     models: d("Local models it pulls (the targets of its model.pull repairs).", arr(str())),
     hooks: d("The points where the owner plugs their own commands or text, by id.", { type: "object", additionalProperties: ref("hook") }),
     package: d("Where its files come from: `chart` (default), alta-module (Alta's own scripts), skill (pinned: ref, version, sha256), or data.", { type: "object", properties: { type: d("The package type.", { enum: ["chart", "alta-module", "skill", "data"] }) }, required: ["type"] }),
+    mcp: d("The MCP servers it gives its agents (`mcp.<server>.<tool>`), 1 to 8, by server id: each is installed by a generated part `mcp-<server>` (executor `mcp.add`), proven by `mcp { server }`, and removed with the chart.", {
+      type: "object", minProperties: 1, maxProperties: MAX_MCP, propertyNames: { pattern: MCP_SERVER.source },
+      additionalProperties: obj({
+        title: text("What the server gives, in words"),
+        from: d("Where it comes from: a pinned npm or PyPI package the runtime starts, an online address, or (Alta's own charts) one of Alta's own servers.", { oneOf: [
+          obj({ npm: str({ description: "An npm package name, such as @scope/name." }), version: str({ description: "An exact version: never a range." }) }, ["npm", "version"]),
+          obj({ pypi: str({ description: "A PyPI project name." }), version: str({ description: "An exact version: never a range." }) }, ["pypi", "version"]),
+          obj({ url: str({ description: "An https address (http only on 127.0.0.1)." }), transport: { enum: [...MCP_TRANSPORTS], description: "streamable-http (default) or sse." } }, ["url"]),
+          obj({ alta: { enum: [...ALTA_MCP], description: "One of Alta's own servers, registered as `alta`." } }, ["alta"]),
+        ] }),
+        args: d("A started server only: its arguments, literals or \"$<value>\"; never a secret.", arr(str({ maxLength: 500 }), { maxItems: MAX_MCP_ARGS })),
+        env: d("A started server only: its environment, literals, \"$<value>\" or \"secret:<id>\".", { type: "object", propertyNames: { pattern: "^[A-Z][A-Z0-9_]{0,63}$" }, additionalProperties: str({ maxLength: 500 }), maxProperties: 16 }),
+        headers: d("An online server only: the headers sent, literals, \"$<value>\" or \"secret:<id>\".", { type: "object", propertyNames: { pattern: "^[A-Za-z][A-Za-z0-9-]{0,63}$" }, additionalProperties: str({ maxLength: 500 }), maxProperties: 16 }),
+        secrets: d("What the owner gives at install (a key, a token), 4 at most: typed at the server's step, kept in the runtime's secret store, never in the chart or a value.", { type: "object", maxProperties: MAX_MCP_SECRETS, propertyNames: { pattern: "^[a-z][a-z0-9-]{0,31}$" }, additionalProperties: obj({ label: text("What to paste"), hint: text("Where to find it") }, ["label"]) }),
+        tools: d("The tools it gives: when written, an agent's `mcp.<server>.<tool>` must name one.", arr(str({ pattern: MCP_TOOL_NAME.source }), { minItems: 1, maxItems: MAX_MCP_TOOLS, uniqueItems: true })),
+        when: d("Only when a value is one of a list.", ref("when")),
+      }, ["from"]),
+    }),
     runtime: d("A runtime chart only: the id of the runtime it installs (`alta runtime list`).", str({ pattern: RUNTIME_ID.source })),
     main: d("A system chart only: the runtime's own main agent, which the runtime already has; the chart never creates nor removes it.", obj({
       name: d("Its name: a reference \"$<id>\" to a text value, or a name in English and French.", { anyOf: [str({ pattern: "^\\$[a-z][a-z0-9-]{0,31}$" }), ref("text2")] }),

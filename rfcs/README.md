@@ -52,3 +52,4 @@ RFC's header table.
 | [0013](0013-events.md) | Events of the machine, and a flow that starts on one | draft |
 | [0014](0014-flow-starts.md) | How a flow's starts are paced, and a start at a time | draft |
 | [0015](0015-database-need.md) | A `database` need: the store a chart keeps its data in | draft |
+| [0016](0016-chart-mcp-servers.md) | A chart declares its MCP servers, and installs them like any part | draft |

@@ -32,6 +32,7 @@ import { repairLines, repairPlan, type RepairPolicy } from "./repairs";
 import { bind, bindingLines, bindingWords, checkNeedRefs, needRefOf, needsOf, provider, siteSignins, type Binding, type NeedKind, type Provider, type Setup } from "./needs";
 import { allOf, bindingIds, bindPartId, boundProof, connects, expandChart, MAIN_PART_ID, withBindings, withMainPart } from "./bindings";
 import { satisfies } from "./semver";
+import { mcpLines, mcpOf, mcpSecrets, type McpServer } from "./mcp";
 import { holds, prefilled, refOf, resolveRefs, valueInput, withDefaults, type ValueSources } from "./values";
 
 type T2 = { en: string; fr: string };
@@ -55,12 +56,12 @@ export function installability(c: Chart, host: Host, setup?: Setup): { ok: true 
 }
 
 /** The undo of a part as another executor of the closed list, when there is one. */
-const INVERSE: Record<string, string> = { "agent.create": "agent.archive", "automation.enable": "automation.disable", "automation.disable": "automation.enable" };
+const INVERSE: Record<string, string> = { "agent.create": "agent.archive", "mcp.add": "mcp.remove", "automation.enable": "automation.disable", "automation.disable": "automation.enable" };
 
 /** A step title for a part, from its own title or from what its executor does. */
 export function partTitle(p: ChartPart, args: Record<string, unknown>, undo = false): T2 {
   if (p.title && !undo) return p.title as T2;
-  const x = String(args.agent ?? args.flow ?? args.key ?? args.id ?? args.model ?? args.ref ?? args.pkg ?? "");
+  const x = String(args.agent ?? args.flow ?? args.server ?? args.key ?? args.id ?? args.model ?? args.ref ?? args.pkg ?? "");
   switch (undo ? INVERSE[p.do] : p.do) {
     case "agent.create": return t(`Create the agent ${x}`, `Créer l'agent ${x}`);
     case "agent.archive": return t(`Put the agent ${x} away`, `Ranger l'agent ${x}`);
@@ -69,6 +70,8 @@ export function partTitle(p: ChartPart, args: Record<string, unknown>, undo = fa
     case "workflow.install": return t(`Install ${x}`, `Installer ${x}`);
     case "skill.install": return t(`Add the skill ${x}`, `Ajouter la compétence ${x}`);
     case "flow.add": return t(`Add the flow ${x}`, `Ajouter le flow ${x}`);
+    case "mcp.add": return t(`Connect the MCP server ${x}`, `Brancher le serveur MCP ${x}`);
+    case "mcp.remove": return t(`Take the MCP server ${x} away`, `Retirer le serveur MCP ${x}`);
     case "model.pull": return t(`Download the model ${x}`, `Télécharger le modèle ${x}`);
     case "pkg.install": return t(`Install ${x}`, `Installer ${x}`);
     default: return t(`Do: ${p.id}`, `Faire : ${p.id}`);
@@ -117,6 +120,8 @@ export function partRefs(c: Chart, p: ChartPart): { needs: string[]; values: str
     walk((c.automations ?? []).filter(a => a.agent === named));
   }
   if (p.do === "automation.enable") walk((c.automations ?? []).find(a => a.key === named));
+  // An MCP server's part comes with the values its arguments, variables and headers name (§10a).
+  if (p.do === "mcp.add") walk(mcpOf(c)[String(p.args?.server ?? "")]);
   return { needs, values };
 }
 
@@ -341,6 +346,8 @@ export interface PlanConsent {
   online: { en: string[]; fr: string[] };
   /** What repairs itself and is reported, and what is always asked (RFC 0004 §5c). */
   repairs: { en: string[]; fr: string[] };
+  /** The MCP servers it connects to the agents (§10a): what runs, from where, and the secrets each asks. */
+  mcp: { en: string[]; fr: string[] };
 }
 
 /** The consent of a chart (the expanded chart `c`, its bindings and chosen values, as installSteps reads them). */
@@ -355,11 +362,17 @@ function consentOf(chart: Chart, c: Chart, bindings: Record<string, Binding>, ch
   const sites = Object.values(bindings).flatMap(siteSignins);
   if (signins.length + sites.length) asks.push(count(signins.length + sites.length, "sign-in", "sign-ins"));
   if (c.services?.length) asks.push(count(c.services.length, "service", "services"));
+  const servers = Object.values(mcpOf(c)).filter(s => holds(s.when, chosen)).length;
+  if (servers) asks.push(count(servers, "MCP server", "MCP servers"));
   const fr: string[] = [];
   if (c.agents?.length) fr.push(`${count(c.agents.length, "agent", "agents")} : ${c.agents.map(a => (a.name as T2).fr).join(", ")}`);
   if (signins.length + sites.length) fr.push(count(signins.length + sites.length, "connexion", "connexions"));
   if (c.services?.length) fr.push(count(c.services.length, "service", "services"));
+  if (servers) fr.push(count(servers, "serveur MCP", "serveurs MCP"));
   const net = networkLines(c, chosen);
+  // What each MCP server runs, from where, and the secrets it asks (§10a): agreed to here, typed at its own step.
+  const mcp = mcpLines(c, chosen);
+  const mcpEn = mcp.en.length ? `\n\n${mcp.en.join("\n")}` : "", mcpFr = mcp.fr.length ? `\n\n${mcp.fr.join("\n")}` : "";
   // The parts this install applies here (the same list the part steps come from): the risk names only those
   // (a part another host runs, such as `base` on a hosted server, is never listed).
   const applied = partOrder({ ...chart, parts: withMainPart(chart) }, chosen, o.host);
@@ -373,7 +386,7 @@ function consentOf(chart: Chart, c: Chart, bindings: Record<string, Binding>, ch
   // What the chart repairs by itself and reports, and what is always asked (RFC 0004 section 5c).
   const fix = repairLines(repairPlan(c, o.repairPolicy ?? "auto"));
   const fixEn = fix.en.length ? `\n\n${fix.en.join("\n")}` : "", fixFr = fix.fr.length ? `\n\n${fix.fr.join("\n")}` : "";
-  const netEn = `${needEn}\n\n${risk.en.join("\n")}${net.en.length ? `\n\n${net.en.join("\n")}` : ""}${fixEn}`, netFr = `${needFr}\n\n${risk.fr.join("\n")}${net.fr.length ? `\n\n${net.fr.join("\n")}` : ""}${fixFr}`;
+  const netEn = `${needEn}\n\n${risk.en.join("\n")}${mcpEn}${net.en.length ? `\n\n${net.en.join("\n")}` : ""}${fixEn}`, netFr = `${needFr}\n\n${risk.fr.join("\n")}${mcpFr}${net.fr.length ? `\n\n${net.fr.join("\n")}` : ""}${fixFr}`;
   const consent: PlanConsent = {
     title: t("What this asks for", "Ce que ça demande") as T2,
     text: t(`${title.en} asks for: ${asks.join("; ") || "nothing on this machine"}. Each change shows its own card before it runs.${netEn}`,
@@ -383,6 +396,7 @@ function consentOf(chart: Chart, c: Chart, bindings: Record<string, Binding>, ch
     needs: Object.values(bindings).map(b => ({ need: b.need, kind: b.kind, status: b.status, ...(b.provider ? { provider: b.provider } : {}), candidates: b.candidates, optional: b.optional })),
     needLines: bound,
     online: net,
+    mcp,
     repairs: fix,
   };
   return { ...consent, signins };
@@ -442,11 +456,18 @@ function installSteps(chart: Chart, o: PlanOptions) {
   const platforms = (c.support?.platforms ?? []).map(x => x.os);
   const partStep = (p: ChartPart) => {
     const args = resolveRefs(p.args as Record<string, unknown>, chosen);
-    if (p.do === "agent.create" || p.do === "agent.archive" || p.do === "skill.install" || p.do === "flow.add") args.chart = c.id;
+    if (p.do === "agent.create" || p.do === "agent.archive" || p.do === "skill.install" || p.do === "flow.add" || p.do === "mcp.add") args.chart = c.id;
+    // The secrets an MCP server asks are typed at its step (§10a): one input each, feeding secret1 … secret4.
+    const secrets = p.do === "mcp.add" ? mcpSecrets(mcpOf(c)[String(p.args?.server ?? "")] as McpServer) : [];
+    for (const x of secrets) args[x.arg] = { input: x.arg };
+    const inputs = secrets.map(x => ({ id: x.arg, kind: "secret", required: false, label: x.label,
+      hint: x.hint ?? t("Sent to this machine only, then to the runtime's secret store; never shown again. Left empty when it was given before: the one kept stays.",
+        "Envoyé à cette machine seulement, puis au coffre à secrets du runtime ; jamais réaffiché. Laissé vide quand il a déjà été donné : celui gardé reste.") } as Input));
     // With no host known, a part that exists only on some hosts or systems says so on its step.
     const exOs = EXECUTORS.find(e => e.id === p.do)?.os ?? [];
     const narrower = !o.host && platforms.length > 0 && platforms.some(x => !exOs.includes(x));
     return { id: `part-${p.id}`, kind: "action", title: partTitle(p, args), ...(p.host && !o.host ? { host: p.host } : {}), ...(narrower ? { os: platforms.filter(x => exOs.includes(x)) } : {}),
+      ...(inputs.length ? { inputs } : {}),
       run: { do: p.do, args }, ...(checkOf(p) ? { check: checkOf(p) } : {}) } as Step;
   };
   // A part of the chart: its first proof and those that name a need; a generated part (bind, main): its proof.
@@ -537,7 +558,7 @@ export function installPlan(chart: Chart, o: PlanOptions = {}): InstallPlan {
     const inv = INVERSE[p.do];
     if (!inv || p.undo === "none") continue;
     const args = resolveRefs(p.args as Record<string, unknown>, chosen);
-    if (inv === "agent.archive") args.chart = c.id;
+    if (inv === "agent.archive" || inv === "mcp.remove") args.chart = c.id;
     undo.push({ id: `undo-${p.id}`, kind: "action", title: partTitle(p, args, true), run: { do: inv, args } } as Step);
   }
   return {
