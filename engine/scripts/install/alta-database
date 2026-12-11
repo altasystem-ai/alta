@@ -1,0 +1,490 @@
+#!/usr/bin/env python3
+"""alta-database: the Postgres the owner's need `database` is bound to (RFC 0015, alta-chart-0.1 §4a).
+
+  alta-database found [--json]      the Postgres servers that answer on the loopback (127.0.0.1, ports 5432 to 5442)
+                                    and are not Alta's own: their port, and whether they let the owner's user in with
+                                    no password. Read only: pg_isready, then one SELECT 1.
+  alta-database address [--json]    the address file, as it is (no secret is in it). Exit 1 when there is none.
+  alta-database use own --port N    write the address file for Alta's own Postgres (the memory part runs it once that
+                                    Postgres answers on that port): the owner's user, no password.
+  alta-database use existing [--port N]
+                                    write the address file for the Postgres already on the machine (the one on the
+                                    lowest port found, or on N): the owner's user and no password when it trusts that user. When it
+                                    does not, exit 1 with `no-access`: `set` comes first.
+  alta-database status              exit 0 when the Postgres of the address file lets Alta in; with no address file,
+                                    when a Postgres found on the machine trusts the owner's user (nothing to type).
+                                    Else 1. Prints nothing.
+  alta-database set                 reads one line on standard input: the password of the role `postgres`, or
+                                    `<role>:<password>`, of the Postgres already on the machine. Uses it once: creates
+                                    the role `alta` (LOGIN, CREATEDB) with a password made here and, for the extensions
+                                    only a superuser creates, the template database `alta_template`; keeps that password in the
+                                    owner's keychain (service `alta-database`; Linux: ~/.config/alta/database.key,
+                                    mode 600), and writes the address file. The typed password is not kept.
+  alta-database check <own|existing> [--feature vector] [--name N]
+                                    exit 0 when the Postgres of the address file is that provider, answers, lets Alta
+                                    in (own: listens on the loopback only), holds the database N and can create the
+                                    extension. Else exit 1 and one word on standard output: other-provider, no-answer,
+                                    no-access, not-loopback, no-database, no-feature.
+  alta-database create <name> [--feature vector]
+                                    create the database (kept when it is there), and the extension in it.
+  alta-database url <name>          a connection address of that database with NO password in it, for a program that
+                                    reads the password from its environment (`alta-database env`).
+  alta-database env                 `PGPASSWORD=<…>` on standard output, for a program started right after (never
+                                    shown to a person: refused when standard output is a terminal). Nothing when the
+                                    database has no password.
+
+The address file: ~/.config/alta/database.toml (mode 600), `provider`, `host`, `port`, `role`, `password`
+("none" or "keychain"). No secret is ever in it, in an argument, in a log or in what this program prints, except
+`env`, which is read by a program and never by a person.
+
+Environment (tests): ALTA_PGBIN (the folder of psql and pg_isready), ALTA_DATABASE_PORTS ("5432-5442"),
+ALTA_DATABASE_KEYCHAIN=file (keep the password in the key file on macOS too), ALTA_DATABASE_SECURITY (the `security`
+program). Exit: 0 done, 1 refused or does not hold, 2 usage, 3 a file or a program is missing.
+"""
+import glob
+import json
+import os
+import re
+import secrets
+import shutil
+import socket
+import subprocess
+import sys
+
+HOME = os.path.expanduser("~")
+CONF_DIR = os.path.join(HOME, ".config", "alta")
+ADDRESS = os.path.join(CONF_DIR, "database.toml")
+KEY_FILE = os.path.join(CONF_DIR, "database.key")
+HOST = "127.0.0.1"
+KC_SERVICE, ALTA_ROLE, TEMPLATE = "alta-database", "alta", "alta_template"
+NAME_RE = re.compile(r"^[a-z][a-z0-9_]{0,30}$")
+ROLE_RE = re.compile(r"^[a-z_][a-z0-9_]{0,62}$")
+FEATURES = {"vector": "vector"}          # the feature of the need -> the extension
+PROVIDERS = ("own", "existing")
+ADDRESS_KEYS = ("provider", "host", "port", "role", "password")
+
+
+def ports():
+    m = re.fullmatch(r"(\d{2,5})-(\d{2,5})", os.environ.get("ALTA_DATABASE_PORTS", "5432-5442"))
+    lo, hi = (int(m.group(1)), int(m.group(2))) if m else (5432, 5442)
+    return range(lo, min(hi, lo + 31) + 1)
+
+
+def owner():
+    import getpass
+    return getpass.getuser()
+
+
+def pg_bin(name):
+    d = os.environ.get("ALTA_PGBIN")
+    if d:
+        return os.path.join(d, name)
+    for pat in ("/opt/homebrew/opt/postgresql@*/bin", "/usr/local/opt/postgresql@*/bin", "/usr/lib/postgresql/*/bin",
+                "/Applications/Postgres.app/Contents/Versions/latest/bin"):
+        for b in sorted(glob.glob(pat), key=lambda p: [int(x) for x in re.findall(r"\d+", p)] or [0], reverse=True):
+            if os.access(os.path.join(b, name), os.X_OK):
+                return os.path.join(b, name)
+    return shutil.which(name) or name
+
+
+def ready(port):
+    try:
+        return subprocess.run([pg_bin("pg_isready"), "-q", "-h", HOST, "-p", str(port)], capture_output=True,
+                              timeout=8).returncode == 0
+    except (OSError, subprocess.SubprocessError):
+        return False
+
+
+def sql(port, role, db, statement, password=None, timeout=20):
+    """One statement through psql, given on its standard input (never an argument: a statement may hold a password).
+    The connection password, when there is one, is in psql's own environment only. -w: never a prompt."""
+    env = {k: v for k, v in os.environ.items() if not k.startswith("PG")}
+    env["PGCONNECT_TIMEOUT"] = "5"
+    if password:
+        env["PGPASSWORD"] = password
+    try:
+        r = subprocess.run([pg_bin("psql"), "-X", "-q", "-At", "-w", "-v", "ON_ERROR_STOP=1", "-h", HOST, "-p", str(port),
+                            "-U", role, "-d", db, "-f", "-"], input=statement, capture_output=True, text=True, env=env,
+                           timeout=timeout)
+        return r.returncode, r.stdout.strip(), r.stderr.strip()
+    except (OSError, subprocess.SubprocessError) as e:
+        return 3, "", type(e).__name__
+
+
+# ---- the address file (a flat TOML of five keys: read and written here, no library needed) ----
+
+def read_address():
+    try:
+        with open(ADDRESS, encoding="utf-8") as f:
+            text = f.read()
+    except OSError:
+        return None
+    a = {}
+    for line in text.splitlines():
+        m = re.fullmatch(r'\s*([a-z]+)\s*=\s*(?:"([^"\\]*)"|(\d+))\s*(?:#.*)?', line)
+        if m and m.group(1) in ADDRESS_KEYS:
+            a[m.group(1)] = int(m.group(3)) if m.group(3) else m.group(2)
+    ok = (a.get("provider") in PROVIDERS and a.get("host") == HOST and isinstance(a.get("port"), int)
+          and 1024 <= a["port"] <= 65535 and ROLE_RE.fullmatch(str(a.get("role", "")))
+          and a.get("password") in ("none", "keychain"))
+    return a if ok else None
+
+
+def write_address(provider, port, role, password):
+    os.makedirs(CONF_DIR, mode=0o700, exist_ok=True)
+    tmp = f"{ADDRESS}.tmp-{os.getpid()}"
+    body = (f'# Where the database of this machine is (alta-database, RFC 0015). No secret in this file.\n'
+            f'provider = "{provider}"\nhost = "{HOST}"\nport = {port}\nrole = "{role}"\npassword = "{password}"\n')
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8") as f:
+        f.write(body)
+    os.chmod(tmp, 0o600)
+    os.replace(tmp, ADDRESS)
+
+
+# ---- the password Alta made: the keychain on macOS, a file of mode 600 elsewhere ----
+
+def _security():
+    return os.environ.get("ALTA_DATABASE_SECURITY", "/usr/bin/security")
+
+
+def _keychain():
+    return sys.platform == "darwin" and os.environ.get("ALTA_DATABASE_KEYCHAIN") != "file"
+
+
+def key_get():
+    if _keychain():
+        try:
+            r = subprocess.run([_security(), "find-generic-password", "-s", KC_SERVICE, "-a", ALTA_ROLE, "-w"],
+                               capture_output=True, text=True, timeout=10)
+        except (OSError, subprocess.SubprocessError):
+            return None
+        return r.stdout.strip() or None if r.returncode == 0 else None
+    try:
+        with open(KEY_FILE, encoding="utf-8") as f:
+            return f.read().strip() or None
+    except OSError:
+        return None
+
+
+def key_set(value):
+    """Keeps the password; on macOS through `security -i`, which reads its command on standard input (not an argument)."""
+    if _keychain():
+        try:
+            r = subprocess.run([_security(), "-i"], capture_output=True, text=True, timeout=15,
+                               input=f'add-generic-password -U -s "{KC_SERVICE}" -a "{ALTA_ROLE}" -l "Alta database" -w "{value}"\n')
+        except (OSError, subprocess.SubprocessError):
+            return False
+        return r.returncode == 0 and key_get() == value
+    os.makedirs(CONF_DIR, mode=0o700, exist_ok=True)
+    fd = os.open(KEY_FILE, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8") as f:
+        f.write(value + "\n")
+    os.chmod(KEY_FILE, 0o600)
+    return True
+
+
+def password_of(a):
+    return key_get() if a["password"] == "keychain" else None
+
+
+def lets_in(a):
+    pw = password_of(a)
+    if a["password"] == "keychain" and not pw:
+        return False
+    return sql(a["port"], a["role"], "postgres", "SELECT 1", pw)[:2] == (0, "1")
+
+
+# ---- what is found on the machine ----
+
+def found():
+    """The Postgres servers on the loopback that are not Alta's own: [{port, trust}]."""
+    a = read_address()
+    own = a["port"] if a and a["provider"] == "own" else None
+    out = []
+    for p in ports():
+        if p == own or not ready(p):
+            continue
+        out.append({"port": p, "trust": sql(p, owner(), "postgres", "SELECT 1")[:2] == (0, "1")})
+    return out
+
+
+def existing(port=None):
+    """The Postgres already on the machine: the one on that port, else the one on the lowest port found."""
+    f = [x for x in found() if port is None or x["port"] == port]
+    return f[0] if f else None
+
+
+def listens_beyond(port):
+    """Is something listening on this port on an address that is not the loopback?"""
+    try:
+        if sys.platform == "darwin":
+            r = subprocess.run(["/usr/sbin/lsof", "-nP", f"-iTCP:{port}", "-sTCP:LISTEN", "-Fn"], capture_output=True, text=True, timeout=15)
+            addrs = [ln[1:].rsplit(":", 1)[0] for ln in r.stdout.splitlines() if ln.startswith("n")]
+        else:
+            r = subprocess.run(["ss", "-Hltn", f"sport = :{port}"], capture_output=True, text=True, timeout=15)
+            addrs = [ln.split()[3].rsplit(":", 1)[0] for ln in r.stdout.splitlines() if len(ln.split()) > 3]
+    except (OSError, subprocess.SubprocessError):
+        return False
+    return any(not (x.startswith("127.") or x in ("[::1]", "localhost")) for x in addrs)
+
+
+# ---- commands ----
+
+def usage():
+    print("usage: alta-database found|address [--json] | use own --port N | use existing [--port N] | status | set | "
+          "check own|existing [--feature vector] [--name N] | create <name> [--feature vector] | url <name> | env", file=sys.stderr)
+    return 2
+
+
+def opts(argv, allowed):
+    """`--key value` pairs after the positionals; None when one is unknown or has no value."""
+    out, i = {}, 0
+    while i < len(argv):
+        if argv[i] not in allowed or i + 1 >= len(argv):
+            return None
+        out[argv[i]] = argv[i + 1]
+        i += 2
+    return out
+
+
+def say(word):
+    print(word)
+    return 1
+
+
+def cmd_found(argv):
+    if argv not in ([], ["--json"]):
+        return usage()
+    f = found()
+    if argv:
+        print(json.dumps({"found": f}))
+    else:
+        for x in f:
+            print(f"port {x['port']}: {'lets the owner in with no password' if x['trust'] else 'asks for a password'}")
+    return 0
+
+
+def cmd_address(argv):
+    if argv not in ([], ["--json"]):
+        return usage()
+    a = read_address()
+    if not a:
+        return 1
+    print(json.dumps(a) if argv else "\n".join(f"{k} = {a[k]}" for k in ADDRESS_KEYS))
+    return 0
+
+
+def cmd_use(argv):
+    if not argv or argv[0] not in PROVIDERS:
+        return usage()
+    o = opts(argv[1:], ("--port",))
+    if o is None or ("--port" in o and not re.fullmatch(r"\d{4,5}", o["--port"])):
+        return usage()
+    if argv[0] == "own":
+        if "--port" not in o:
+            return usage()
+        port = int(o["--port"])
+        if not ready(port):
+            return say("no-answer")
+        if sql(port, owner(), "postgres", "SELECT 1")[:2] != (0, "1"):
+            return say("no-access")
+        write_address("own", port, owner(), "none")
+        return 0
+    a = read_address()
+    if a and a["provider"] == "existing" and ("--port" not in o or int(o["--port"]) == a["port"]) and lets_in(a):
+        return 0                                            # already set (by `set`, or an earlier run): kept
+    x = existing(int(o["--port"]) if "--port" in o else None)
+    if not x:
+        return say("no-answer")
+    if not x["trust"]:
+        return say("no-access")
+    write_address("existing", x["port"], owner(), "none")
+    return 0
+
+
+def cmd_status(argv):
+    if argv:
+        return usage()
+    a = read_address()
+    if a:
+        return 0 if lets_in(a) else 1
+    x = existing()
+    return 0 if x and x["trust"] else 1
+
+
+def cmd_set(argv):
+    if argv:
+        return usage()
+    lines = [ln for ln in sys.stdin.read().split("\n") if ln.strip("\r") != ""]
+    line = lines[0].rstrip("\r") if len(lines) == 1 else ""
+    m = re.fullmatch(r"(?:([a-z_][a-z0-9_]{0,62}):)?([!-~]{1,200})", line)
+    if not m:
+        print("Error: this does not look like a password (one line: the password of the role postgres, or role:password)", file=sys.stderr)
+        return 1
+    role, typed = m.group(1) or "postgres", m.group(2)
+    a = read_address()
+    if a and a["provider"] == "own":
+        print("Error: the database of this machine is Alta's own Postgres: it has no password", file=sys.stderr)
+        return 1
+    x = None if a else existing()
+    port = a["port"] if a else (x["port"] if x else None)
+    if port is None or not ready(port):
+        print("Error: no Postgres answers on this machine", file=sys.stderr)
+        return 1
+    if (a and a["password"] == "none" and lets_in(a)) or (x and x["trust"]):
+        print(f"The Postgres on port {port} asks for no password: nothing to keep.")
+        return 0
+    rc, out, _ = sql(port, role, "postgres", "SELECT rolcreaterole AND rolcreatedb FROM pg_roles WHERE rolname = current_user", typed)
+    if rc != 0:
+        print(f"Error: Postgres on port {port} refused this password for the role {role}", file=sys.stderr)
+        return 1
+    if out != "t":
+        print(f"Error: the role {role} may not create a role and a database: give one that may", file=sys.stderr)
+        return 1
+    made = secrets.token_urlsafe(32)
+    # CREATE or ALTER, in one statement sent on psql's standard input: the made password is in no argument.
+    stmt = ("DO $alta$ BEGIN "
+            f"IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = '{ALTA_ROLE}') THEN "
+            f"ALTER ROLE {ALTA_ROLE} WITH LOGIN CREATEDB PASSWORD '{made}'; "
+            f"ELSE CREATE ROLE {ALTA_ROLE} WITH LOGIN CREATEDB PASSWORD '{made}'; END IF; END $alta$;")
+    rc, _, _ = sql(port, role, "postgres", stmt, typed)
+    if rc != 0:
+        typed = None
+        print("Error: the role for Alta could not be created in that Postgres", file=sys.stderr)
+        return 1
+    # An extension is created by a superuser only: while the typed password is here, a template database that holds
+    # each one the server offers. `create --feature` copies it, so Alta's role never needs more than CREATEDB.
+    for ext in sorted(set(FEATURES.values())):
+        if sql(port, role, "postgres", f"SELECT 1 FROM pg_available_extensions WHERE name = '{ext}'", typed)[:2] != (0, "1"):
+            continue
+        if sql(port, role, "postgres", f"SELECT 1 FROM pg_database WHERE datname = '{TEMPLATE}'", typed)[:2] != (0, "1"):
+            sql(port, role, "postgres", f'CREATE DATABASE "{TEMPLATE}" OWNER {ALTA_ROLE}', typed, timeout=60)
+        sql(port, role, TEMPLATE, f"CREATE EXTENSION IF NOT EXISTS {ext}", typed, timeout=60)
+        sql(port, role, "postgres", f'ALTER DATABASE "{TEMPLATE}" IS_TEMPLATE true', typed)
+    typed = None
+    if not key_set(made):
+        print("Error: the password made for Alta could not be kept (keychain)", file=sys.stderr)
+        return 3
+    write_address("existing", port, ALTA_ROLE, "keychain")
+    if not lets_in(read_address()):
+        print("Error: Postgres does not let the new role in over 127.0.0.1 (its pg_hba.conf decides)", file=sys.stderr)
+        return 1
+    print("Alta has its own role in this Postgres.")
+    return 0
+
+
+def held(provider):
+    """The address when it is this provider's and it holds, else the word of what does not."""
+    a = read_address()
+    if not a or a["provider"] != provider:
+        return None, "other-provider"
+    if not ready(a["port"]):
+        return None, "no-answer"
+    if not lets_in(a):
+        return None, "no-access"
+    if provider == "own" and listens_beyond(a["port"]):
+        return None, "not-loopback"
+    return a, None
+
+
+def cmd_check(argv):
+    if not argv or argv[0] not in PROVIDERS:
+        return usage()
+    o = opts(argv[1:], ("--feature", "--name"))
+    if o is None or ("--feature" in o and o["--feature"] not in FEATURES) or ("--name" in o and not NAME_RE.fullmatch(o["--name"])):
+        return usage()
+    a, word = held(argv[0])
+    if word:
+        return say(word)
+    pw = password_of(a)
+    if "--name" in o and sql(a["port"], a["role"], "postgres", f"SELECT 1 FROM pg_database WHERE datname = '{o['--name']}'", pw)[:2] != (0, "1"):
+        return say("no-database")
+    if "--feature" in o:
+        ext = FEATURES[o["--feature"]]
+        if "--name" in o:
+            q, db = f"SELECT 1 FROM pg_extension WHERE extname = '{ext}'", o["--name"]
+        else:
+            q, db = f"SELECT 1 FROM pg_available_extensions WHERE name = '{ext}'", "postgres"
+        if sql(a["port"], a["role"], db, q, pw)[:2] != (0, "1"):
+            return say("no-feature")
+    return 0
+
+
+def cmd_create(argv):
+    if not argv or not NAME_RE.fullmatch(argv[0]) or argv[0] in ("postgres", "template0", "template1", TEMPLATE):
+        return usage()
+    o = opts(argv[1:], ("--feature",))
+    if o is None or ("--feature" in o and o["--feature"] not in FEATURES):
+        return usage()
+    a = read_address()
+    if not a:
+        print("alta-database: no database is set up on this machine yet", file=sys.stderr)
+        return 3
+    if not ready(a["port"]):
+        return say("no-answer")
+    if not lets_in(a):
+        return say("no-access")
+    name, pw = argv[0], password_of(a)
+    if sql(a["port"], a["role"], "postgres", f"SELECT 1 FROM pg_database WHERE datname = '{name}'", pw)[:2] != (0, "1"):
+        # with a feature, from Alta's template when `set` made one (it holds the extensions a superuser created)
+        tpl = "--feature" in o and sql(a["port"], a["role"], "postgres", f"SELECT 1 FROM pg_database WHERE datname = '{TEMPLATE}' AND datistemplate", pw)[:2] == (0, "1")
+        rc, _, err = sql(a["port"], a["role"], "postgres", f'CREATE DATABASE "{name}"' + (f' TEMPLATE "{TEMPLATE}"' if tpl else ""), pw, timeout=60)
+        if rc != 0:
+            print(f"alta-database: the database {name} could not be created: {err[:200]}", file=sys.stderr)
+            return 1
+        print(f"created the database {name}")
+    else:
+        print(f"the database {name} is there: kept")
+    if "--feature" in o:
+        ext = FEATURES[o["--feature"]]
+        rc, _, err = sql(a["port"], a["role"], name, f"CREATE EXTENSION IF NOT EXISTS {ext}", pw, timeout=60)
+        if rc != 0:
+            print(f"alta-database: the extension {ext} could not be created in {name}: {err[:200]}", file=sys.stderr)
+            return say("no-feature")
+    return 0
+
+
+def cmd_url(argv):
+    if len(argv) != 1 or not NAME_RE.fullmatch(argv[0]):
+        return usage()
+    a = read_address()
+    if not a:
+        return 1
+    print(f"postgresql://{a['role']}@{a['host']}:{a['port']}/{argv[0]}")
+    return 0
+
+
+def cmd_env(argv):
+    if argv:
+        return usage()
+    if sys.stdout.isatty():
+        print("alta-database: env is read by a program, never shown: refused on a terminal", file=sys.stderr)
+        return 1
+    a = read_address()
+    if not a:
+        return 1
+    pw = password_of(a)
+    if a["password"] == "keychain" and not pw:
+        return 1
+    if pw:
+        sys.stdout.write(f"PGPASSWORD={pw}\n")
+    return 0
+
+
+COMMANDS = {"found": cmd_found, "address": cmd_address, "use": cmd_use, "status": cmd_status, "set": cmd_set,
+            "check": cmd_check, "create": cmd_create, "url": cmd_url, "env": cmd_env}
+
+
+def main(argv):
+    if not argv or argv[0] not in COMMANDS:
+        return usage()
+    try:
+        return COMMANDS[argv[0]](argv[1:])
+    except OSError as e:
+        print(f"alta-database: {type(e).__name__}: {e.strerror or 'a file could not be read or written'}", file=sys.stderr)
+        return 3
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
