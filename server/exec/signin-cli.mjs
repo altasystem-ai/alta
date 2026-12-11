@@ -103,13 +103,13 @@ const make = id => ({
         own
           ? { name: t2("A Terminal window", "Une fenêtre Terminal"), what: t2(`runs ${command}`, `lance ${command}`) }
           : flow === "secret"
-            ? { name: t2("The token", "Le jeton"), what: t2(`goes to ${t.program} only, then is erased`, `va seulement à ${t.program}, puis est effacé`) }
+            ? { name: t.ways[flow]?.secret === "password" ? t2("The password", "Le mot de passe") : t2("The token", "Le jeton"), what: t2(`goes to ${t.program} only, then is erased`, `va seulement à ${t.program}, puis est effacé`) }
             : { name: t2("The browser", "Le navigateur"), what: S.LINK_FLOWS.includes(flow) ? t2(`a link to ${hosts[0] ?? "the provider"}`, `un lien vers ${hosts[0] ?? "le fournisseur"}`) : t2("nothing to open", "rien à ouvrir") },
         { name: t2(`The ${t.label.en} sign-in`, `La connexion ${t.label.fr}`), what: t2(`kept by ${t.product} itself`, `gardée par ${t.product} lui-même`) },
       ],
       duration: t2("about 1 min", "environ 1 min"),
       ways: own ? ["terminal"] : term ? ["page", "terminal"] : ["page"],
-      signin: { tool: t.id, flow, label: t.label, product: t.product, hosts },
+      signin: { tool: t.id, flow, label: t.label, product: t.product, hosts, ...(t.ways[flow]?.secret ? { secret: t.ways[flow].secret } : {}) },
       ...(term && !own ? { terminalCommand: shown(t.program, t.ways["tool-browser"].argv) } : {}),
       ...(flow === "secret" ? { secret: { input: "token", via: "stdin" } } : {}),
     };

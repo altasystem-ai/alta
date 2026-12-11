@@ -47,7 +47,7 @@ the part that applies the need.
 
 | Provider | Kind | Local | Features | Service | Sign-ins | Proof | Repairs |
 |---|---|---|---|---|---|---|---|
-| `postgres-own` | database | yes; about 1 GB of disk | vector | none | none | `database { provider: postgres-own }` | none in this version (open question 5) |
+| `postgres-own` | database | yes | vector | none | none | `database { provider: postgres-own }` | `service.restart { id: postgres }` |
 | `postgres-existing` | database | yes; only on a machine where a Postgres answers on the loopback (`has: ["postgres"]`) | vector when that Postgres has the extension | none | `signin.cli` postgres, flow `secret` | `database { provider: postgres-existing }` | `signin.again` |
 
 - **`postgres-own`**: a Postgres that is Alta's own. Its own data folder (`~/.local/share/alta/postgres`), its own
@@ -221,7 +221,7 @@ The sign-in step, only when that Postgres asks for a password: "Password of the 
 3. Moving an installed machine from one provider to the other (dump and restore) is not in this RFC: changing the
    binding of an installed chart is refused with a sentence that says so.
 4. A database on another machine (the owner's server) is a third provider, later.
-5. A repair that restarts Alta's own Postgres (`service.restart`): the repair reads a service of the chart
-   (`services`), and the provider's service belongs to no chart. It needs a service a provider's row carries.
+5. Answered: the repair that restarts Alta's own Postgres is `service.restart { id: postgres }`. The service
+   `postgres` is declared by the chart whose part installs that Postgres (`alta-os`), as `ollama` is.
 
 ## Changes during comment

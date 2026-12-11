@@ -37,6 +37,9 @@ describe("the kind database", () => {
       expect(p.features).toEqual(["vector"]);
     }
     expect(provider("postgres-own")).toMatchObject({ word: "own", signins: [], proof: { type: "database", provider: "postgres-own" } });
+    // Its one repair restarts its service, which the chart that installs it declares (alta-os: `postgres`).
+    expect(provider("postgres-own")!.repairs).toEqual([{ id: "need-postgres-own-restart", kind: "service.restart", args: { id: "postgres" } }]);
+    expect(provider("postgres-own")!.resources).toBeUndefined();
     expect(provider("postgres-existing")).toMatchObject({ word: "existing", found: ["postgres"], proof: { type: "database", provider: "postgres-existing" } });
     expect(chartProblems({ ...chart({ features: ["vector"] }) } as never).filter(p => /need/.test(p.rule ?? "") && p.level !== "warning")).toEqual([]);
   });

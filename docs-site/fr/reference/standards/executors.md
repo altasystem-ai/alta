@@ -244,6 +244,7 @@ Reads what an install part would do (`alta-step <part> plan`); changes nothing.
 | `model` | choice | `local`, `claude`, `codex` | non |
 | `channel` | choice | `telegram`, `none` | non |
 | `embeddings` | choice | `ollama`, `openai`, `voyage` | non |
+| `database` | choice | `own`, `existing` | non |
 | `with` | text | `^[a-z][a-z0-9-]{1,31}(,[a-z][a-z0-9-]{1,31}){0,15}$` | non |
 | `slug` | text | `^[a-z][a-z0-9]{0,31}$` | non |
 | `group` | text | `^[a-z0-9][a-z0-9._-]{0,62}[a-z0-9]$` | non |
@@ -271,6 +272,7 @@ Applies an install part (`alta-step <part> apply`), with progress.
 | `model` | choice | `local`, `claude`, `codex` | non |
 | `channel` | choice | `telegram`, `none` | non |
 | `embeddings` | choice | `ollama`, `openai`, `voyage` | non |
+| `database` | choice | `own`, `existing` | non |
 | `with` | text | `^[a-z][a-z0-9-]{1,31}(,[a-z][a-z0-9-]{1,31}){0,15}$` | non |
 | `slug` | text | `^[a-z][a-z0-9]{0,31}$` | non |
 | `group` | text | `^[a-z0-9][a-z0-9._-]{0,62}[a-z0-9]$` | non |
@@ -299,6 +301,7 @@ Checks an install part (`alta-step <part> check`); changes nothing.
 | `model` | choice | `local`, `claude`, `codex` | non |
 | `channel` | choice | `telegram`, `none` | non |
 | `embeddings` | choice | `ollama`, `openai`, `voyage` | non |
+| `database` | choice | `own`, `existing` | non |
 | `with` | text | `^[a-z][a-z0-9-]{1,31}(,[a-z][a-z0-9-]{1,31}){0,15}$` | non |
 | `slug` | text | `^[a-z][a-z0-9]{0,31}$` | non |
 | `group` | text | `^[a-z0-9][a-z0-9._-]{0,62}[a-z0-9]$` | non |

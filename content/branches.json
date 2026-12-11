@@ -2532,6 +2532,7 @@
       "needs": [
        "channel",
        "embeddings",
+       "database",
        "alert"
       ],
       "values": [
@@ -2548,6 +2549,17 @@
        "title": {
         "en": "Choose how its memory is indexed",
         "fr": "Choisis comment sa mémoire est indexée"
+       }
+      },
+      {
+       "id": "need-database",
+       "title": {
+        "en": "Choose where its memory is kept",
+        "fr": "Choisis où sa mémoire est gardée"
+       },
+       "hint": {
+        "en": "A Postgres is already on this machine: use it, or give Alta its own beside it",
+        "fr": "Un Postgres est déjà sur cette machine : utilise-le, ou donne à Alta le sien à côté"
        }
       },
       {

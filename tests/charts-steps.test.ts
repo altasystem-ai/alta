@@ -26,7 +26,7 @@ const HAVE_RUNTIME = { "runtime-openclaw": "0.1.0" };
 // (`value-name`, `part-main`), and `value-slug` before `part-agents` given that `agents` references `$slug`; when it
 // does not, `value-slug` is a value no part names and comes after the parts, in the chart's order of values.
 const RFC_ORDER = ["consent", "part-base", "part-machine", "need-mind", "signin-need-claude", "part-bind-need-mind", "part-mind", "value-name", "part-main",
-  "need-embeddings", "part-memory", "need-channel", "value-slug", "part-agents", "part-map", "part-modules", "value-display-name", "value-language", "value-timezone", "ready-1", "ready-2", "ready-3"];
+  "need-embeddings", "need-database", "part-memory", "need-channel", "value-slug", "part-agents", "part-map", "part-modules", "value-display-name", "value-language", "value-timezone", "ready-1", "ready-2", "ready-3"];
 const expected = (c: Chart, drop: string[] = []) => {
   const slugRead = JSON.stringify(c.parts.find(p => p.id === "agents")?.args ?? {}).includes('"$slug"');
   const order = slugRead ? RFC_ORDER : RFC_ORDER.filter(id => id !== "value-slug").flatMap(id => id === "value-display-name" ? ["value-slug", id] : [id]);
@@ -52,7 +52,7 @@ describe("alta-os: the generated install of RFC 0003", () => {
 
   it("the main agent's name: value-name right before part-main, right after part-mind, on the Mac and on the hosted host", () => {
     const tail = ["value-display-name", "value-language", "value-timezone", "ready-1", "ready-2", "ready-3"];
-    const mid = ["part-machine", "need-mind", "signin-need-claude", "part-bind-need-mind", "part-mind", "value-name", "part-main", "need-embeddings", "part-memory",
+    const mid = ["part-machine", "need-mind", "signin-need-claude", "part-bind-need-mind", "part-mind", "value-name", "part-main", "need-embeddings", "need-database", "part-memory",
       "need-channel", "value-slug", "part-agents", "part-map", "part-modules", ...tail];
     expect(ids(os(), { host: REF_HOSTS.local, installed: HAVE_RUNTIME })).toEqual(["consent", "part-base", ...mid]);
     for (const h of ["hosted-free", "hosted-paid"] as const) expect(ids(os(), { host: REF_HOSTS[h], installed: HAVE_RUNTIME }), h).toEqual(["consent", ...mid]);

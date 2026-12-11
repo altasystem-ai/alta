@@ -458,7 +458,7 @@
      "depth": 1,
      "type": "object",
      "required": false,
-     "description": "What a part must have been applied with (`part`): `model`, `channel` or `embeddings`, a word, or `need:<id>` in a chart (the provider the need is bound to). The part's marker keeps them; another value fails.",
+     "description": "What a part must have been applied with (`part`): `model`, `channel`, `embeddings` or `database`, a word, or `need:<id>` in a chart (the provider the need is bound to). The part's marker keeps them; another value fails.",
      "when": "when `type` is `part`"
     },
     {
@@ -486,6 +486,15 @@
      "type": "string",
      "required": false,
      "description": "How the part's memory must be indexed: a word (`ollama`, `openai` or `voyage`), or `need:<id>` in a chart (the provider the need is bound to).",
+     "bounds": "matches `^(need:)?[a-z][a-z0-9-]{0,31}$`"
+    },
+    {
+     "name": "check.inputs.database",
+     "anchor": "step-check-inputs-database",
+     "depth": 2,
+     "type": "string",
+     "required": false,
+     "description": "Where the part must keep its data: a word (`own` or `existing`), or `need:<id>` in a chart (the provider the need is bound to).",
      "bounds": "matches `^(need:)?[a-z][a-z0-9-]{0,31}$`"
     },
     {
