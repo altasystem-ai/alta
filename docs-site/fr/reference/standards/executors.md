@@ -58,6 +58,7 @@ Ce qu'une étape peut faire sur la machine du propriétaire : `run.do` nomme l'u
 | [`mcp.add`](#mcp-add) | Connects an MCP server the chart declares (`mcp`) to the runtime, under its name: a pinned npm or PyPI package the runtime starts, an online address, or Alta's own server. The secrets it asks are typed at the step and go to the runtime's secret store. Undone by putting back what was there and taking those secrets away. | carte de plan | macos, linux | oui |
 | [`mcp.remove`](#mcp-remove) | Takes an MCP server the chart connected away from the runtime, with the secrets it wrote, when the chart is removed. A server the chart did not register stays. | carte de plan | macos, linux | oui |
 | [`service.restart`](#service-restart) | Restarts a service an installed chart owns, by its registered label (`launchctl kickstart -k` or `systemctl --user restart`). A repair a grant may run. | carte de plan | macos, linux | oui |
+| [`database.create`](#database-create) | Creates the chart's own database in the Postgres the owner's need `database` is bound to (`alta-database create <name>`), with the extension `vector` when `feature` asks for it. A second run keeps what is there; an undo never drops a database. | carte de plan | macos, linux | non |
 | [`model.pull`](#model-pull) | Downloads a local model with Ollama (`ollama pull`), as a job that goes on in the background. A repair a grant may run. | carte de plan | macos, linux | oui |
 | [`signin.refresh`](#signin-refresh) | Renews a tool's session with its own refresh command: same account, nothing typed. Only tools that have one. A repair a grant may run. | carte de plan | macos, linux | oui |
 | [`channel.reconnect`](#channel-reconnect) | Reconnects a chat channel with what it already holds. In the list, not in this version yet. | carte de plan | macos, linux | oui |
@@ -735,6 +736,22 @@ Restarts a service an installed chart owns, by its registered label (`launchctl 
 
 ```json
 "run":  { "do": "service.restart", "args": { "id": { "input": "id" }} }
+```
+
+## `database.create` {#database-create}
+
+Creates the chart's own database in the Postgres the owner's need `database` is bound to (`alta-database create <name>`), with the extension `vector` when `feature` asks for it. A second run keeps what is there; an undo never drops a database.
+
+| Argument | Sorte | Valeurs ou bornes | Requis |
+|---|---|---|---|
+| `name` | text | `^[a-z][a-z0-9_]{0,30}$` | oui |
+| `database` | choice | `own`, `existing` | oui |
+| `feature` | choice | `vector` | non |
+
+**Carte** carte de plan · **Écrit** oui · **Annuler** impossible · **Capacité** `setup` (`--allow-setup`) · **Systèmes** macos, linux
+
+```json
+"run":  { "do": "database.create", "args": { "name": { "input": "name" }, "database": "own" }}
 ```
 
 ## `model.pull` {#model-pull}

@@ -2178,6 +2178,7 @@
             "mcp.add",
             "mcp.remove",
             "service.restart",
+            "database.create",
             "model.pull",
             "signin.refresh",
             "channel.reconnect",

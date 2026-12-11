@@ -315,6 +315,12 @@ export const EXECUTORS: readonly ExecutorInfo[] = [
   // runtime.recover: the runtime's own dead-lock recovery, through its adapter (alta-runtime §4).
   { id: "service.restart", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, undo: "none", repair: "auto",
     args: { id: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$" } } },
+  // database.create: the chart's own database in the Postgres the owner's need `database` is bound to (RFC 0015):
+  // `alta-database create <name> [--feature vector]`. `database` is the word of that provider (`need:database`).
+  // A database is never dropped by an undo.
+  { id: "database.create", cap: "setup", os: MAC_LINUX, hosted: false, writes: true, undo: "none",
+    args: { name: { kind: "text", pattern: "^[a-z][a-z0-9_]{0,30}$" }, database: { kind: "choice" as const, values: ["own", "existing"] },
+      feature: { kind: "choice" as const, values: ["vector"], required: false } } },
   { id: "model.pull", cap: "install", os: MAC_LINUX, hosted: true, writes: true, net: "install", hosts: ["registry.ollama.ai", "ollama.com"], undo: "none", progress: true, phases: MODEL_PULL_PHASES, job: true, repair: "auto", installs: { pkg: "ollama" },
     args: { model: { kind: "text", pattern: "^[a-z0-9][a-z0-9._/-]{0,80}(:[A-Za-z0-9._-]{1,40})?$" } } },
   // signin.refresh: the tool's own `refresh` command (core/runs/signin.ts), for tools that have one; no secret typed.

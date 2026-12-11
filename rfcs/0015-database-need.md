@@ -133,10 +133,11 @@ An executor creates it, so that an author's chart does what `alta-os` does:
   "proof": [{ "type": "database", "provider": "need:database", "name": "notes" }] }
 ```
 
-`database.create { name, database }`: capability `setup`, a plan card ("Create the database notes in a Postgres of
-its own"), a constant argv (`alta-database create <name> [--feature vector]`, the feature from the need), undo
-`none` (a database is never dropped by an undo: the card says so). `name` is `^[a-z][a-z0-9_]{0,30}$`; `gbrain`
-and `inngest` are refused to any chart but `alta-os` and `flows-inngest`. A second run keeps what is there.
+`database.create { name, database, feature? }`: capability `setup`, a plan card ("Create the database notes"),
+a constant argv (`alta-database create <name> [--feature vector]`), undo `none` (a database is never dropped by
+an undo: the card says so). `name` is `^[a-z][a-z0-9_]{0,30}$`; `gbrain`, `inngest`, `alta_template` and the
+server's own (`postgres`, `template0`, `template1`) are refused: `alta-os` and `flows-inngest` create theirs in
+their own install. A second run keeps what is there.
 
 ### The engine's part
 

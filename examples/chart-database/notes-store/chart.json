@@ -1,0 +1,96 @@
+{
+  "schema": "alta.chart/0.1",
+  "id": "notes-store",
+  "version": "0.1.0",
+  "kind": "module",
+  "title": {
+    "en": "Notes store",
+    "fr": "Réserve de notes"
+  },
+  "summary": {
+    "en": "A database of its own, with vector search, in the Postgres the owner chose: the smallest chart that keeps data in a database.",
+    "fr": "Une base de données à elle, avec la recherche vectorielle, dans le Postgres choisi par le propriétaire : la plus petite chart qui garde des données dans une base."
+  },
+  "author": "you",
+  "license": "MIT",
+  "price": "free",
+  "origin": "alta",
+  "locality": "local",
+  "support": {
+    "platforms": [
+      {
+        "os": "macos"
+      },
+      {
+        "os": "linux"
+      }
+    ]
+  },
+  "requires": {
+    "charts": [
+      {
+        "id": "alta-os",
+        "version": ">=0.5.0"
+      }
+    ]
+  },
+  "capabilities": [
+    "setup"
+  ],
+  "needs": {
+    "database": {
+      "features": [
+        "vector"
+      ]
+    }
+  },
+  "parts": [
+    {
+      "id": "store",
+      "title": {
+        "en": "The notes database",
+        "fr": "La base des notes"
+      },
+      "do": "database.create",
+      "args": {
+        "name": "notes",
+        "database": "need:database",
+        "feature": "vector"
+      },
+      "requires": [
+        "need:database"
+      ],
+      "undo": "none",
+      "proof": [
+        {
+          "type": "database",
+          "provider": "need:database",
+          "name": "notes",
+          "feature": "vector"
+        }
+      ]
+    }
+  ],
+  "proofs": {
+    "ready": [
+      {
+        "type": "database",
+        "provider": "need:database",
+        "name": "notes",
+        "feature": "vector"
+      }
+    ],
+    "alive": [
+      {
+        "id": "store-up",
+        "check": {
+          "type": "database",
+          "provider": "need:database",
+          "name": "notes"
+        },
+        "every": "5m",
+        "part": "store"
+      }
+    ]
+  }
+}
