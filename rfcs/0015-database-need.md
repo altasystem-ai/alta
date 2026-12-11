@@ -121,6 +121,20 @@ Read-only: the Postgres of the address file answers, lets Alta in, is on the loo
 holds the database `name` when given, and has the extension available when `feature` is given. It says which of
 these failed, never the password. Sentence: "The database answers." / « La base de données répond. »
 
+### The chart's database
+
+An executor creates it, so that an author's chart does what `alta-os` does:
+
+```json
+{ "id": "store", "do": "database.create", "args": { "name": "notes", "database": "need:database" },
+  "proof": [{ "type": "database", "provider": "need:database", "name": "notes" }] }
+```
+
+`database.create { name, database }`: capability `setup`, a plan card ("Create the database notes in a Postgres of
+its own"), a constant argv (`alta-database create <name> [--feature vector]`, the feature from the need), undo
+`none` (a database is never dropped by an undo: the card says so). `name` is `^[a-z][a-z0-9_]{0,30}$`; `gbrain`
+and `inngest` are refused to any chart but `alta-os` and `flows-inngest`. A second run keeps what is there.
+
 ### The engine's part
 
 - `alta-step memory` takes `--database own|existing` (the word of the need, the answers key `database`). With
