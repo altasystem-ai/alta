@@ -3,7 +3,7 @@
 Code: `core/events/events.ts` (the catalog, `checkEvent`, `checkEventData`), `core/events/run-events.ts` (what a run
 says as it moves), `server/events/emit.mjs` (the journal and the send to Inngest), `server/events/runs.mjs`,
 `server/events/cli.mjs` (the `alta-event` command), `server/routes/events.mjs` (the route),
-`packages/sdk/src/node.ts` (`emit` of `@altasystem/sdk/node`), `docs/standards/schemas/alta.event.schema.json`. Tests:
+`packages/sdk/src/node.ts` (`emit` of `@altasystem/sdk/node`), `server/events/mcp.mjs` (the tools for agents), `docs/standards/schemas/alta.event.schema.json`. Tests:
 `tests/events.test.ts`. Example: `examples/flow/voice-memo`, `examples/chart-team/studio` (a chart that declares events). Proposal: RFC 0013 (`rfcs/0013-events.md`).
 
 Status: **alpha**. This format can still change before its 1.0; a change follows the versioning rules of the project
@@ -87,8 +87,9 @@ Nothing else adds a name: the engine's catalog grows in code, by an RFC.
  A server started as a demo says none.
 - **A step of a flow** that lists events in `emits` (alta-flow-0.1 §4) says them when it is done, with the facts the
   flow writes and `run`, `flow`, `step` and `depth`: a chart's event or a `custom.` one, by the source `flows`.
-- **An agent, an automation or a program of a chart** says the events its chart declares: with the command of §5
-  (the chart's id as `--source`), or from its code with the route and the SDK function of §6.
+- **An agent, an automation or a program of a chart** says the events its chart declares: an agent with the tool of
+  §7, a program with the command of §5 (the chart's id as `--source`) or from its code with the route and the SDK
+  function of §6.
 - **A program of the owner** says the events it knows of with the command of §5: the program that fetches recordings
   says `audio.received`, the one that transcribes says `audio.transcribed`. The engine does not listen to a
   microphone or a channel by itself.
@@ -125,6 +126,7 @@ alta-event emit <name> [key=value ...] [--source <name>] [--id <id>] [--json]
 alta-event list [name] [-n 20] [--json]     the latest events (a name, or the start of one: agent)
 alta-event names                            the catalog
 alta-event flush                            give Inngest what it has not taken yet
+alta-event mcp [--source <name>]            serve the tools for agents over MCP, on stdio (§7)
 ```
 
 `node server/events/cli.mjs` in a checkout; on a machine where the module `flows-inngest` is installed, the same
@@ -175,7 +177,32 @@ to that server, never in a URL, and is never returned.
 
 Any other language sends the same `POST`, or runs the command of §5.
 
-## 7. What an event is not
+## 7. From an agent: the tools
+
+An agent says an event with a tool, not with a shell. `alta-event mcp` (`server/events/mcp.mjs`) serves two tools
+over MCP on stdio; the runtime the agents run on starts it as the MCP server **`alta`**, so the tools are the Alta
+tools `mcp.alta.event_emit` and `mcp.alta.event_names` (alta-runtime-0.1 §6), which a chart allows its agent like any
+tool, and which the install's consent shows:
+
+```
+event_emit { name, data?, id? }     says chart.<chart id>.<name> (declared by an installed chart) or custom.<name>
+event_names {}                      the events the installed charts declare, each with its facts
+```
+
+- `event_emit` goes through the emitter of §4: the same checks, the journal, the send to Inngest. It answers the
+  event's `id`, or the problems (a name no installed chart declares, a fact it does not list) as a tool error.
+- An agent never says an event of the engine's catalog (`flow.…`, `agent.…`, `person.…`, `audio.…`): refused.
+- The tool's own description tells the agent what a fact is, and never to give the words of a message, the content
+  of a file or a secret. The source of the events is `agent`, or the name given with `--source`.
+- The server is registered once in the runtime, by the owner, as a command: `alta-event mcp` in a checkout,
+  `flows-inngest event mcp` where the module is installed. A chart cannot register it: nothing a chart ships is run
+  as an MCP server.
+
+```json
+"permissions": { "tools": { "allow": ["fs.read", "mcp.alta.event_emit"], "deny": ["shell.run"] } }
+```
+
+## 8. What an event is not
 
 - Not a log: no message, no output. The run's folder keeps those (alta-flow-0.1 §7).
 - Not a command: an event starts a flow only when the flow says so in `on` and the owner approved it.

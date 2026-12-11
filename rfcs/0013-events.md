@@ -100,6 +100,13 @@ Node that calls the route and never throws (`emit` of `@altasystem/sdk/node`, al
 other events (`runEvents`), so both engines say it, once, and it carries `run`, `flow`, `step` and `depth`: these
 four facts are accepted on any chart's event, whatever the chart lists.
 
+### 10. An agent says an event with a tool
+
+No new word in the closed list of Alta tools: no runtime has a unit of its own for it. The engine serves two tools
+over MCP (`alta-event mcp`: `event_emit`, `event_names`), registered in the runtime as the server `alta`; a chart
+allows `mcp.alta.event_emit` to its agent, which the existing rules already validate and the consent already shows.
+An agent says a chart's event or a `custom.` one, never one of the catalog (alta-event-0.1 §7).
+
 ### Not proposed
 
 - No schedule (`cron`) in a flow: an automation of a chart or the owner's own scheduler says a `custom.` event.
@@ -117,6 +124,7 @@ not use it is read as before.
 
 1. The install card does not list the events a chart says yet, and a flow cannot require the chart that says the
    event it starts on.
-2. A tool `event.emit` a chart grants its agent: today an agent needs `shell.run` to say an event outside a flow.
+2. The events server is registered in the runtime by the owner, by hand (§10): a verb of the runtime adapters that
+   connects it, with a plan card, is not written yet.
 3. The flows console does not show a flow's triggers or a run's cause yet.
 4. Should `on` also be heard without Inngest (the server reading the journal)? Today: no.
