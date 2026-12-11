@@ -86,11 +86,14 @@ the step asks nothing. Otherwise the page shows one password field.
 
 - What is typed: the password of the role `postgres`, or `<role>:<password>` for another role that may create a
   role and a database. It goes from the page to the owner's server, then on standard input to the tool's program
-  (`alta-database set`, an Engine command). Never an argument, the environment of another program, a log, a URL,
-  the run journal, or read back.
-- The program uses it once: it creates the role `alta` with a password it makes on the machine (32 random bytes),
-  and keeps that one in the owner's keychain (service `alta-database`; on Linux a file of mode 600 in
-  `~/.config/alta/`). The password the owner typed is not kept.
+  (`alta-database set`, an Engine command), which gives it to `psql` in that program's environment only. Never an
+  argument, a file, a log, a URL, the run journal, or read back.
+- The program uses it once: it creates the role `alta` (LOGIN, CREATEDB) with a password it makes on the machine
+  (32 random bytes), and keeps that one in the owner's keychain (service `alta-database`; on Linux a file of mode
+  600 in `~/.config/alta/`). The password the owner typed is not kept.
+- An extension is created by a superuser only. While the typed password is there, the program makes a template
+  database, `alta_template`, that holds each extension the server offers (`vector`); a chart's database with the
+  feature is a copy of it, so Alta's role never needs more than CREATEDB.
 - The programs that read the database get the password from the keychain at start, in their environment
   (`PGPASSWORD`), or in their own settings file of mode 600 when they have one and read nothing else
   (`~/.gbrain/config.json`, `<flows home>/inngest.env`).
