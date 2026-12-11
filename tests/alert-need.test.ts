@@ -242,7 +242,7 @@ describe("the document says where alerts go", () => {
     expect(D.alertState(home)).toEqual({ status: "none" });
     expect(doc().alert).toEqual({ status: "none" });
     expect(checkSystem(doc())).toEqual([]);
-    expect(alertWords({ status: "none" }, copy).en).toBe("No alert channel: what the guard tells stays in the game, Company and the journal.");
+    expect(alertWords({ status: "none" }, copy).en).toBe("No alert channel: what the guard says stays in Alta OS and its journal.");
     expect(alertWords({ status: "none" }, copy).fr).toMatch(/^Pas de canal d'alerte/);
     expect(alertWords({ status: "ready", provider: "telegram" }, copy)).toEqual({ en: "Alerts go to Telegram, even when the agents are down.", fr: "Les alertes partent sur Telegram, même quand les agents sont arrêtés." });
     // An open list: a provider the table does not know is said by its id.

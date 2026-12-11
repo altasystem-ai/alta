@@ -71,6 +71,6 @@
  "system.check.alert": "The alert channel is set",
  "system.check.alert.provider": "The alert channel goes to {provider}",
  "system.alert.ready": "Alerts go to {provider}, even when the agents are down.",
- "system.alert.none": "No alert channel: what the guard tells stays in the game, Company and the journal.",
+ "system.alert.none": "No alert channel: what the guard says stays in Alta OS and its journal.",
  "system.alert.unusable": "The alert channel cannot be used: nothing leaves the machine until it is set again."
 }
