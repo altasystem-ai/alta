@@ -215,6 +215,17 @@ describe("ensureAltaOs", () => {
 });
 
 describe("the Mac app's files (electron-builder.yml)", () => {
+  it("carry every lock file of the carried folders (electron-builder leaves package-lock.json out of `files`)", async () => {
+    const { parseYaml } = await import("../scripts/ci/yaml-lite.mjs");
+    const { execFileSync } = await import("node:child_process");
+    const yml = parseYaml(readFileSync(join(ROOT, "electron-builder.yml"), "utf8"), "electron-builder.yml");
+    const carried = new Set(yml.files.filter((f: string) => !f.startsWith("!")).map((f: string) => f.split("/")[0]));
+    const extra = new Set((yml.extraResources || []).map((r: { from: string }) => r.from));
+    const locks = execFileSync("git", ["ls-files"], { cwd: ROOT, encoding: "utf8" }).split("\n")
+      .filter(f => f.includes("/") && /(^|\/)package-lock\.json$/.test(f) && carried.has(f.split("/")[0]));
+    expect(locks.length).toBeGreaterThan(0);
+    expect(locks.filter(f => !extra.has(f))).toEqual([]);
+  });
   it("hold every top folder the server and the core import from", async () => {
     const { parseYaml } = await import("../scripts/ci/yaml-lite.mjs");
     const { readdirSync } = await import("node:fs");

@@ -50,6 +50,10 @@ files:
 extraResources:
   - from: build/apps
     to: app/apps
+  # The worker's lock file: electron-builder leaves every package-lock.json out of `files`, and flows-inngest installs
+  # the worker's packages with `npm ci`, which needs it.
+  - from: runners/inngest/package-lock.json
+    to: app/runners/inngest/package-lock.json
 mac:
   target:
     - target: dmg
