@@ -1,5 +1,13 @@
 # @altasystem/cli
 
+## 0.7.0
+
+### Minor Changes
+
+- 793bc60: alta install, upgrade and uninstall take a chart folder: `alta install ./morning-brief` lints it, copies it to
+  `~/.local/share/alta/charts/local/<id>/` and installs it through the machine's server; an id the server already reads
+  from another folder is refused before anything is copied.
+
 ## 0.6.0
 
 No changes in this release.

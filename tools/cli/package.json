@@ -1,6 +1,6 @@
 {
   "name": "@altasystem/cli",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "description": "alta: package an agent once; anyone installs it, with a yes (chart new, lint, package, install, status, repairs).",
   "license": "Apache-2.0",
   "author": "Cervantes Technology (Alta System)",
