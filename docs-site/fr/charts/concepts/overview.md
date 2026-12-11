@@ -92,7 +92,7 @@ Trois couches, et un fichier ne connaît que la sienne et celles du dessous : le
 | Besoins, connexions | Ce dont le chart a besoin (un esprit, un canal, un navigateur, un runtime) et les comptes qu'il connecte. Le propriétaire lie chaque sorte une fois | `needs`, `signins` | Un chart qui tourne sur n'importe quelle machine |
 | Parties, preuves, réparations | Chaque partie fait un plan, attend un oui, applique, puis vérifie par une preuve en lecture seule. Une réparation est un correctif nommé d'une liste fermée | `parts`, `proofs`, `repairs` | Savoir à tout moment si c'est installé, prêt et vivant |
 | Extension | Des données pour une app, sous `extensions["<id de l'app>"]`. Vérifiées par l'app, jamais exécutées, n'élargissent jamais le chart | `extensions/<id de l'app>/` | Une app montre plus d'un chart que son plan d'installation |
-| App | Construite sur Alta OS. Elle enregistre ses formats, validateurs et routes dans son code, et lit le document de la machine (`alta.system/1`) | dans le code de l'app | De nouvelles vues sur la même machine |
+| App | Construite sur Alta OS et montrée dans sa fenêtre. Elle enregistre ses formats, validateurs et routes dans son code, et lit le document de la machine (`alta.system/1`) | `apps/<id>/alta-app.json` ([alta.app/0.1](/reference/advanced/specs/alta-app-0.1), en anglais) et le code de l'app | De nouvelles vues sur la même machine |
 
 ## Quoi créer, et quand
 

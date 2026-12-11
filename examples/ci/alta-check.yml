@@ -15,12 +15,7 @@ jobs:
           node-version: 22
 
       - name: Install the alta command
-        working-directory: ${{ runner.temp }}
-        run: |
-          git clone --depth 1 https://github.com/altasystem-ai/alta.git
-          cd alta-os
-          npm install
-          npm install --global ./tools/cli
+        run: npm install --global @altasystem/cli
 
       - name: Check the content
         run: alta lint . --strict

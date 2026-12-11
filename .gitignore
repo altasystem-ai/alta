@@ -21,3 +21,7 @@ modules/*/config/client.json
 supabase/.temp/
 __pycache__/
 *.pyc
+
+# Alta OS page build, and the apps composed into the Mac app (scripts/apps-compose.mjs)
+desktop/ui-dist/
+build/apps/

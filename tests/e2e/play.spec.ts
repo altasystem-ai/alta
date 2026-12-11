@@ -5,7 +5,7 @@ const open = async (page: Page) => {
   const errors: string[] = [];
   page.on("pageerror", e => errors.push(String(e)));
   page.on("console", m => { if (m.type() === "error") errors.push(m.text()); });
-  await page.goto("/?t=e2e-token&nointro");
+  await page.goto("/apps/alta.world/?t=e2e-token&nointro");
   await page.waitForFunction(() => (window as any).__world?.eval);
   await expect(page.locator("#guide")).toBeHidden();
   return errors;

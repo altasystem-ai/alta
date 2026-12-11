@@ -42,7 +42,8 @@ area:ui-kit:
 area:desktop:
   - changed-files:
       - any-glob-to-any-file:
-          - shell/**
+          - desktop/**
+          - apps/**
           - build/**
           - electron-builder.yml
 

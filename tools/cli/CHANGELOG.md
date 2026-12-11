@@ -1,5 +1,72 @@
 # @altasystem/cli
 
+## 0.4.0
+
+### Minor Changes
+
+- 98cd9d3: Breaking: the environment variables are named after Alta, not after the game. Every `WORLD_*` variable is now `ALTA_*`: `alta` reads `ALTA_TOKEN` and `ALTA_PORT` to reach a machine's server, `ALTA_CHARTS` for more chart folders, and `ALTA_SANDBOX`, `ALTA_BIN_PATH` and `ALTA_OPENCLAW` in the sandbox. `WORLD_HOME`, the home folder used in place of yours, becomes `ALTA_USER_HOME` (`ALTA_HOME` keeps its meaning). The old names are no longer read.
+- 031fdaf: Breaking: the server's HTTP headers are named after Alta, not after the game. The token header `X-World-Token` is now `X-Alta-Token` (`alta` and `createAltaClient` send it), the signed header of hosted mode `X-World-Auth` is now `X-Alta-Auth` (same value, same signed string), and the page keeps its token in `sessionStorage["alta.token"]` instead of `"world.token"`. The old names are no longer read.
+- 127a69c: Breaking: the protocol's check types are its own (RFC 0008). `entity`, `world`, `mission`, `seen` and `item` are Alta World's: `@altasystem/sdk/world` registers them on import, with their rules (`check.entity`, `check.world`, `check.seen`, now on World's errors page) and their descriptions; `@altasystem/sdk` alone refuses them with the entry to import (`check.type`). An app adds its own check types in code with `registerCheckType(def, info?)` (`AppCheckType`: `type`, `app`, `entry`, `answeredBy`, `problems`, …); nothing from a file adds one, and a chart's proof never uses one. `CHECK_TYPES` lists the protocol's types and the registered ones, each with its `space`. The executor `item.data`, which never ran, is removed.
+  
+  In `@altasystem/cli`, `alta template` shows the consent of a chart's install as the protocol gives it: `--consent` prints its words, and `--json` carries `consent` (title, text, asks, risk, needs, online services, repairs). The page of `alta lint` in the protocol's reference no longer lists World's `--game` option.
+- 0a814ca: The channel provider `world` is now `inbox`: the local inbox, the messages a renderer on the machine shows, with no
+  account and nothing leaving the machine. Its words no longer name a game ("The local inbox" / « La boîte de réception
+  locale », "will send its messages to the local inbox"). A chart writes `"prefer": ["inbox"]`, `"accept": ["inbox"]`,
+  `--bind channel=inbox`; the JSON schema, the fix of `chart.need-accept` and the provider table say `inbox`. The told
+  journal's line for an inbox the owner saw says `where: "inbox"`. The engine's word stays `none`. `world` is no longer
+  a provider: there is no alias.
+- aff4f92: New format `alta.flow/0.1` (flows of work: steps done by agents, scripts and people, loops back and retries) and
+  `alta.run/0.1`: `alta lint` checks a `flow.json` with the rules `flow.*`; `alta schemas` writes `alta.flow.schema.json`.
+- 7a492c1: Breaking: the protocol and the engine no longer call an owner's install "a world" (the game is Alta World). In
+  `~/.config/alta/system.toml`, the folder the guard job runs the server from is `server_dir` (it was `world`); the
+  server writes it again at its next start, and the old key is no longer read. The desktop shell waits for the IPC
+  message `server-ready` (it was `world-ready`), and the server prints `Alta server on 127.0.0.1:<port>`. `world-charts`
+  is no longer a reserved repository name. The field descriptions, the help of `alta template --runtime` and the
+  condition and check sentences say "a hosted machine" and "this machine". `step.check.key` (the game's check type
+  `seen`) is described by `@altasystem/sdk/world`.
+- fa9b0d5: Published on npm from the repository's CI, with a provenance statement: `npm install --global @altasystem/cli`, `npm install @altasystem/sdk`.
+- 83a3de7: `alta runtime test <id> --live` runs the conformance of `observe` (alta-runtime §3.2): once each conformance chart's
+  agents are rendered, every agent is listed present and every automation listed, each with the chart's owner label
+  (expect.json `observe.after`), or that list is `"unknown"`; two answers in a row are closed, equal and hold no model
+  and no line of an agent's files. The executor `skill.install` takes an optional `chart` (the chart whose part runs
+  it), so the runtime labels the skill.
+- 92dea67: A quest may render a chart's install with `from` (`alta.game/0.3`, RFC 0003 §4): its steps are the chart's generated steps for the parts, sign-ins, needs, values and ready proofs it names, after its own steps, with its own words. New rules `quest.from`, `quest.from-step`, `quest.from-cover`, `quest.from-order` and the warning `env.charts`; `alta lint` checks `from` against the charts of the build's catalog and of the files checked.
+- 044a548: Repairs at install: `repairPlan` and `repairLines` say, under the machine's policy, what a chart repairs by itself and reports (`safe` under `auto`) and what is always asked, with why. The consent step shows that block in English and French; `alta template` prints it, and `--json` gives `repairPolicy` and `repairs` (`class`, `alone`, `asked`).
+  
+  The risk reason `risk.repair-grant` now says what runs without asking, then is reported, and what stays asked, in words (no longer "if you allow it").
+- 6c9d6cc: `alta repairs policy` shows the machine's repair policy (`auto` or `ask`, with what is wrong with the value in `system.toml` when it is neither: exit 1), and `alta repairs policy auto|ask` sets it through the machine's server (`POST /api/repairs/policy`), which writes the `repair` line of `~/.config/alta/system.toml` and nothing else. Next to the policy, `alta repairs policy` and `alta repairs list` show the machine switch as the guard job obeys it, `allow_repair = true` in `system.toml` (`allowRepair` in `GET /api/repairs`, which replaces `capOn`, the flag of the server that answered). `alta repairs list` shows each repair's class and the policy that applies to it; under `auto` a safe repair reads "repaired by itself, then reported".
+- 6a24f81: A runtime manifest says where the runtime keeps its state: `home` (required, such as `~/.openclaw`) and, for a runtime
+  that can keep a named second install on the same account, `profile` (`{ "home": "~/.openclaw-{profile}", "env":
+  "OPENCLAW_PROFILE" }`). New rule `runtime.home`; the JSON schema has both fields. Breaking before 1.0: a manifest
+  without `home` no longer passes. `alta runtime new` writes `home`, and its skeleton's `locate` answers
+  `{ runtime: { home, profile? } }`.
+- 54dd278: `alta status` reads this machine's state document (`alta.system/1`) from its server (`GET /api/system`): sync and health per release, `alta status <chart>` one line per object with what differs, `--todo` what is left to do, always with the time the document was computed; `--json` prints the document as served. The output `alta.status/1` is removed, with no alias. `--history <chart>` is unchanged.
+- 66a709c: Breaking: the tools say which product they serve. `@altasystem/sdk` exports only the protocol (charts, steps, catalogs, repositories, runtimes, flows, the machine's document): `validate`, `explain`, `chartScaffold`, `CHART_SCAFFOLD_KINDS`, the registries (`registerKind`, `registerRules`, `registerSchemas`, …) and the protocol's rules and schemas. Alta World's formats move to `@altasystem/sdk/world`, which registers its kinds, rules, schemas, descriptions and explanations on import: `scaffold`, `GENRES`, `assemblePack`, `splitPack`, `signinPack`, `WORLD_RULES`, `WORLD_SCHEMAS`, `withFragments`, … Every rule carries its space (`RuleInfo.space`: `protocol` or `world`) and `ruleUrl` points to the errors page of that space. The protocol's texts name owners, steps and install plans, not the game.
+  
+  In `@altasystem/cli`, the World commands move under their app: `alta new` becomes `alta world new`, `alta dev` becomes `alta world dev`, and `alta template --renderer game` becomes `alta world template`; the old forms are gone. `alta chart new --kind` takes only the protocol's kinds (agent, team, module, skill, content). `alta lint` stays one command and links each problem to the errors page of its rule's space; its `--game` option is listed by `alta world help`. In the author MCP server, `genres` becomes `world_genres`, the World `scaffold` becomes `world_scaffold`, and `scaffold` now writes a chart.
+
+### Patch Changes
+
+- a93b34a: A need's provider changes after the release is Ready by a new revision, by plan then agreement: `AltaClient.chartChangePlan`
+  (POST /api/charts/change/plan, read only) and `chartChange` (POST /api/charts/change). `<alta-step-chain>` keeps the
+  **Change** button of a need step after Ready; another provider picked there shows the plan of the new revision under
+  the choice (the new binding, the steps that run again, what leaves the machine), then "Agree to this revision" or
+  "Keep". A release history record keeps its revision's `bindings`, and `alta status --history` shows the reason
+  `change`.
+- f3e2408: A step a chart generates for a quest with `from` sends its answer to the chart's release: `AltaClient.chartConsent`
+  and `chartAnswer` (POST /api/charts/consent, /api/charts/answer); `releaseOf`, `releaseAnswerOf` and `changeable`
+  read it from the served step's id, `selector` and `chart` check. `<alta-step-chain>` shows a chart's consent (what it
+  asks for, then an explicit yes), posts a need's provider or a value, says a refusal under the step, and, once done,
+  draws a **Change** button on a need with more than one provider or a value (`alta-step-change`, `change(id)`).
+  `<alta-journey>` has the same button on a done row and plays that step's beat to change it. `alta world dev` stages the
+  engine's chart, so the quests rendered from it are there in its demo.
+- 607e921: A chart's install is computed as an install plan made of steps (`installPlan`, `core/charts/plan.ts`), which knows nothing of quests; the game renders it as its quests (`chartToQuests`, `planToQuests`, `core/quests/from-chart.ts`). The step ids, the order and the words are the same. `isGeneratedStepId` moves to `core/charts/plan-ids.ts` (the SDK exports it as before). The server's `POST /api/charts/template` and `POST /api/charts/rollback/plan` return the install plan as `plan` (in place of the quest fragment `fragment`), and `alta install`, `alta upgrade`, `alta rollback` and `alta uninstall` read it.
+- 7278aef: `<alta-step-chain>` says "Step 3 of 6 done" with the step's own place among the steps, not the number of steps done.
+  The counter of `<alta-quest-rail mode="on-demand">` says the place of the first step not done when none is current
+  (only steps set aside are left), not "Step 1". The consent of a chart's generated install lists in its risk only the
+  parts that this host applies (a hosted world never sees `base`).
+- a7f8860: `alta status` prints the words of the statuses and reasons ("Not as wanted", "Broken", "A sign-in is missing") instead of their ids.
+
 ## 0.3.0
 
 Not published yet. What changed since 0.2.0:

@@ -35,7 +35,7 @@ test.afterAll(async ({ request, baseURL }) => { await request.post("/api/save", 
 test("the trailer plays at the first entry, by the engine, then never by itself", async ({ page, request, baseURL }) => {
   test.setTimeout(60_000);
   watch(page);
-  await page.goto("/?t=e2e-token&cinespeed=4");
+  await page.goto("/apps/alta.world/?t=e2e-token&cinespeed=4");
   await expect(cut(page)).toBeVisible();
   await expect(cut(page)).toHaveAttribute("data-scene", "trailer");
   await expect(cut(page)).toHaveAttribute("data-mode", "shots");
@@ -58,7 +58,7 @@ test("the trailer plays at the first entry, by the engine, then never by itself"
 
 test("another world plays its own trailer once; skipping shows its recap", async ({ page }) => {
   watch(page);
-  await page.goto("/?t=e2e-token&cinespeed=4");
+  await page.goto("/apps/alta.world/?t=e2e-token&cinespeed=4");
   await page.waitForFunction(() => (window as any).__world?.eval);
   await page.keyboard.press("3");
   await expect(cut(page)).toBeVisible({ timeout: 5000 });
@@ -82,7 +82,7 @@ test("another world plays its own trailer once; skipping shows its recap", async
 
 test("a quest's intro plays the first time its detail opens, over the live world", async ({ page }) => {
   watch(page);
-  await page.goto("/?t=e2e-token&cinespeed=2");
+  await page.goto("/apps/alta.world/?t=e2e-token&cinespeed=2");
   await page.waitForFunction(() => (window as any).__world?.eval);
   const uids = ["core.voice", "core.mail", "core.backup", "core.team", "core.wake"];
   const uid = await W(page, `(${JSON.stringify(uids)}).find(u => { const v = w.eval.views.find(x => x.quest.uid === u); return v && (v.status === "open" || v.status === "active"); })`);
@@ -116,7 +116,7 @@ test("a quest's intro plays the first time its detail opens, over the live world
 
 test("the replay menu lists every scene and plays any of them again", async ({ page }) => {
   watch(page);
-  await page.goto("/?t=e2e-token&cinespeed=4&u=space");
+  await page.goto("/apps/alta.world/?t=e2e-token&cinespeed=4&u=space");
   await page.waitForFunction(() => (window as any).__world?.eval);
   await page.keyboard.press("v");
   await expect(page.locator("#window .cineMenu")).toBeVisible();
@@ -147,19 +147,20 @@ test("the replay menu lists every scene and plays any of them again", async ({ p
 
 test("the standalone player plays a world's scenes without the game", async ({ page }) => {
   test.setTimeout(60_000);
-  // Built here (a second or so): the game's own build empties dist/. The game server serves it at /cinematics/.
+  // Built here (a second or so): the game's own build empties dist/. The server serves it with Alta World's page, at
+  // /apps/alta.world/cinematics/.
   execFileSync(process.execPath, [join("node_modules", "vite", "bin", "vite.js"), "build", "--config", "client/features/cinematics/standalone/vite.config.ts", "--logLevel", "error"], { stdio: "inherit" });
   watch(page);
   const calls: string[] = [];
   page.on("request", r => calls.push(new URL(r.url()).pathname));
-  await page.goto("/cinematics/index.html?u=claw&lang=fr&autoplay&speed=6");
+  await page.goto("/apps/alta.world/cinematics/index.html?u=claw&lang=fr&autoplay&speed=6");
   await expect(cut(page)).toHaveAttribute("data-scene", "trailer");
   await atShot(page, 6);
   await shot(page, "standalone-claw");
   await expect(page.locator("body")).toHaveAttribute("data-ended", "ended", { timeout: 20_000 });
   await expect(page.locator("#pick")).toBeVisible();
   // Skipping shows the recap, then the chooser comes back.
-  await page.goto("/cinematics/index.html?u=space&scene=backup.outro&autoplay&speed=2");
+  await page.goto("/apps/alta.world/cinematics/index.html?u=space&scene=backup.outro&autoplay&speed=2");
   await expect(cut(page)).toHaveAttribute("data-scene", "backup.outro");
   await page.locator("#cutSkip").click();
   await expect(page.locator(".cutRecap li")).toHaveCount(2);
@@ -167,6 +168,6 @@ test("the standalone player plays a world's scenes without the game", async ({ p
   await page.locator(".cutRecap button.primary").click();
   await expect(page.locator("body")).toHaveAttribute("data-ended", "skipped");
   // No API call, nothing but its own files.
-  expect(calls.filter(p => !p.startsWith("/cinematics/"))).toEqual([]);
+  expect(calls.filter(p => !p.startsWith("/apps/alta.world/cinematics/"))).toEqual([]);
   expect(errors).toEqual([]);
 });

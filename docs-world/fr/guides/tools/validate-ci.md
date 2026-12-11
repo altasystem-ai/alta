@@ -79,7 +79,7 @@ alta lint . --json
 
 <Step title="Ajoute le workflow" id="workflow">
 
-Enregistre ce fichier sous `.github/workflows/alta-check.yml`. Il installe la commande `alta` comme sur ta machine, lance la vérification stricte (l'étape qui fait échouer la build), puis garde le rapport JSON comme artefact de build, même quand la vérification a échoué.
+Enregistre ce fichier sous `.github/workflows/alta-check.yml`. Il installe la commande `alta` depuis npm, lance la vérification stricte (l'étape qui fait échouer la build), puis garde le rapport JSON comme artefact de build, même quand la vérification a échoué.
 
 <template #code>
 
@@ -117,7 +117,7 @@ git push
 | Un seul `alta lint .` à la racine | Une liste de fichiers à tenir à jour à la main |
 | La même version de Node que sur ta machine (20 ou plus) | Un Node plus ancien : la commande demande 20 |
 
-Limites connues, dites simplement : `alta` n'est pas encore sur npm, donc le workflow l'installe depuis le dépôt, comme sur ta machine. Les fichiers sans `"schema"` sont ignorés et listés sous `skipped` : c'est ainsi qu'un `package.json` reste hors de la vérification.
+Limites connues, dites simplement : les fichiers sans `"schema"` sont ignorés et listés sous `skipped` : c'est ainsi qu'un `package.json` reste hors de la vérification.
 
 ## Aller plus loin
 

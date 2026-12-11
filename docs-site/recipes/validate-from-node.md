@@ -10,11 +10,10 @@ Your own tool writes or edits content files, and you want it to check them the w
 
 ## Solution
 
-The SDK is not on npm yet: build it in your copy of the Alta OS repository, then add it to your project.
+Add the SDK to your project:
 
 ```sh [Terminal]
-npm run build --prefix ~/alta-os/packages/sdk
-npm install ~/alta-os/packages/sdk
+npm install @altasystem/sdk
 ```
 
 Save this script as `validate-file.mjs`:

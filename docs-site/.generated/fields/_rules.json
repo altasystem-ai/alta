@@ -1995,6 +1995,83 @@
   "anchor": "flow-approve"
  },
  {
+  "id": "app.schema",
+  "standard": "app",
+  "space": "protocol",
+  "summary": "The file is not an app manifest of this version, or not an object.",
+  "anchor": "app-schema"
+ },
+ {
+  "id": "app.unknown-key",
+  "standard": "app",
+  "space": "protocol",
+  "summary": "A key the manifest, `requires` or a nav entry does not have.",
+  "anchor": "app-unknown-key"
+ },
+ {
+  "id": "app.id",
+  "standard": "app",
+  "space": "protocol",
+  "summary": "The app's id is not a dotted lower-case id.",
+  "anchor": "app-id"
+ },
+ {
+  "id": "app.text",
+  "standard": "app",
+  "space": "protocol",
+  "summary": "A `name`, `summary` or `label` is not `{ en, fr }`, is empty, or is too long (40, 200 and 32 characters).",
+  "anchor": "app-text"
+ },
+ {
+  "id": "app.version",
+  "standard": "app",
+  "space": "protocol",
+  "summary": "`version` is not semver, or `requires.alta` is not a range of versions.",
+  "anchor": "app-version"
+ },
+ {
+  "id": "app.view",
+  "standard": "app",
+  "space": "protocol",
+  "summary": "`view` is not a path inside the folder to an .html file, or the file is not there.",
+  "anchor": "app-view"
+ },
+ {
+  "id": "app.icon",
+  "standard": "app",
+  "space": "protocol",
+  "summary": "`icon` is not a path inside the folder to an .svg file, the file is not there, or it is over 16 KB.",
+  "anchor": "app-icon"
+ },
+ {
+  "id": "app.nav",
+  "standard": "app",
+  "space": "protocol",
+  "summary": "`nav` does not list 1 to 8 entries, an entry's id is malformed or listed twice, or its `path` is not a hash.",
+  "anchor": "app-nav"
+ },
+ {
+  "id": "app.register",
+  "standard": "app",
+  "space": "protocol",
+  "summary": "`register` is not impersonal or familiar.",
+  "anchor": "app-register"
+ },
+ {
+  "id": "app.docs",
+  "standard": "app",
+  "space": "protocol",
+  "summary": "`docs` is not an https address.",
+  "anchor": "app-docs"
+ },
+ {
+  "id": "app.duplicate",
+  "standard": "app",
+  "space": "protocol",
+  "summary": "Two apps of one build or one server have the same id.",
+  "anchor": "app-duplicate"
+ },
+ {
   "id": "system.format",
   "standard": "system",
   "space": "protocol",
