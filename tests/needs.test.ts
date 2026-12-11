@@ -93,9 +93,9 @@ describe("bind: the first rule that applies", () => {
   });
   it("the consent words say each binding, with change when there is a choice", () => {
     const b = bind(chart({ mind: {}, channel: { features: ["push"] } }));
-    expect(bindingLines({ en: "Brief", fr: "Brief" }, b)).toEqual({
-      en: ["- Brief will think with the Claude subscription · change", "- Brief will send its messages on Telegram"],
-      fr: ["- Brief pensera avec l'abonnement Claude · changer", "- Brief enverra ses messages sur Telegram"],
+    expect(bindingLines(b)).toEqual({
+      en: ["- Thinking with the Claude subscription · change", "- Messages sent on Telegram"],
+      fr: ["- Réflexion avec l'abonnement Claude · changer", "- Messages envoyés sur Telegram"],
     });
   });
 });
@@ -190,15 +190,15 @@ describe("a chart from lint to quests", () => {
     // browser, which no part names, after the parts.
     expect(steps.map(s => s.id)).toEqual(["consent", "requires-alta-os", "need-mind", "signin-need-claude", "part-bind-need-mind", "need-channel", "signin-need-telegram", "signin-need-telegram-pair",
       "value-hour", "part-agent", "part-schedule", "need-browser", "signin-need-browser-site-1", "ready-1", "ready-2"]);
-    expect(steps[0].hint.en).toContain("- Morning brief will think with the Claude subscription · change");
-    expect(steps[0].hint.fr).toContain("- Point du matin pensera avec l'abonnement Claude · changer");
+    expect(steps[0].hint.en).toContain("- Thinking with the Claude subscription · change");
+    expect(steps[0].hint.fr).toContain("- Réflexion avec l'abonnement Claude · changer");
     expect(steps.find(s => s.id === "signin-need-telegram-pair")).toMatchObject({ inputs: [{ id: "code", kind: "text" }] });
   });
   it("a world that already has what it needs: no sign-in step at all", () => {
     const f = chartToQuests(load("examples/chart-agent/video-editor"), { setup: { owner: { mind: "local" } }, host: big });
     const ids = (f.quests[0].steps as any[]).map(s => s.id);
     expect(ids.filter(i => i.startsWith("signin-"))).toEqual([]);
-    expect((f.quests[0].steps[0] as any).hint.en).toContain("will think with a model on this machine");
+    expect((f.quests[0].steps[0] as any).hint.en).toContain("Thinking with a model on this machine");
   });
   it("a need no provider can meet: Blocked, reason NeedUnmet, with the sentence", () => {
     const r = installability(brief(), REF_HOSTS.local, { localOnly: true });
@@ -237,8 +237,8 @@ describe("the browser: a third kind of need, its sites, and the owner's own Chro
     // Their own default: bound by rule 4, and the consent step says what it reaches.
     const own = bind(inbox(), { owner: { browser: "owner-chrome" } }, mac);
     expect(own.browser).toMatchObject({ status: "bound", provider: "owner-chrome", rule: 4 });
-    expect(bindingLines({ en: "Inbox", fr: "Courrier" }, own).en).toEqual([
-      "- Inbox will use the owner's own Chrome, signed in to mail.google.com and my.remarkable.com · change",
+    expect(bindingLines(own).en).toEqual([
+      "- Browsing with the owner's own Chrome, signed in to mail.google.com and my.remarkable.com · change",
       "  It drives the owner's own Chrome: it can see and use every site signed in there, and the history.",
     ]);
     // Never hosted.
@@ -247,11 +247,11 @@ describe("the browser: a third kind of need, its sites, and the owner's own Chro
     expect(ownerFromAnswers({ browser: "telegram" })).toEqual({});
   });
   it("the consent words, in English and French", () => {
-    expect(bindingLines({ en: "Inbox", fr: "Courrier" }, bind(inbox({ sites: ["mail.google.com"] }), {}, mac))).toEqual({
-      en: ["- Inbox will use its own browser, signed in to mail.google.com"],
-      fr: ["- Courrier utilisera son propre navigateur, connecté à mail.google.com"],
+    expect(bindingLines(bind(inbox({ sites: ["mail.google.com"] }), {}, mac))).toEqual({
+      en: ["- Browsing with a dedicated browser, signed in to mail.google.com"],
+      fr: ["- Navigation avec un navigateur dédié, connecté à mail.google.com"],
     });
-    expect(bindingLines({ en: "Inbox", fr: "Courrier" }, bind(inbox(), {}, hosted)).fr).toEqual(["- Courrier utilisera son propre navigateur sur le serveur, connecté à mail.google.com et my.remarkable.com"]);
+    expect(bindingLines(bind(inbox(), {}, hosted)).fr).toEqual(["- Navigation avec un navigateur dédié sur le serveur, connecté à mail.google.com et my.remarkable.com"]);
   });
   it("lint: chart.need-sites, the features of a browser, sites only on a browser", () => {
     const withBrowser = (b: unknown) => { const c = brief(); c.needs.browser = b; return c; };
@@ -278,7 +278,7 @@ describe("the browser: a third kind of need, its sites, and the owner's own Chro
     expect(sites[0].run).toBeUndefined();
     expect(sites[0].hint.en).toContain("no check can see the session");
     expect(sites[0].hint.fr).toContain("aucune vérification ne voit la session");
-    expect(steps[0].hint.en).toContain("- Morning brief will use its own browser, signed in to mail.google.com and my.remarkable.com");
+    expect(steps[0].hint.en).toContain("- Browsing with a dedicated browser, signed in to mail.google.com and my.remarkable.com");
     expect(steps[0].hint.en).toContain("2 sign-ins");
     // The part's "need:browser" is met by the order of the steps: nothing is left in its requires.
     const x = expandChart({ ...c, parts: [{ ...c.parts![0], requires: ["need:browser"] }] } as Chart, bind(c, {}, mac));

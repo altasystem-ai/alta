@@ -84,7 +84,7 @@ alta install ./morning-brief
 copied morning-brief 0.1.0 from ./morning-brief to ~/.local/share/alta/charts/local/morning-brief (alta lint: 1 warning)
 morning-brief 0.1.0 (agent) on http://127.0.0.1:58498: installable
 needs:
-  Morning Brief will think with a model on this machine · change
+  Thinking with a model on this machine · change
 risk:
   Risk: medium. The reasons are below.
   - It installs programs on this machine.

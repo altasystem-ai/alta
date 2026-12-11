@@ -32,9 +32,10 @@
 //   ~/.local/state/alta/system.json               the machine's document alta.system/1, written at the end of each round
 //                                                  (server/system/document.mjs)
 // Success is only the proof passing again: the run's own exit code proves nothing.
-// Each part whose install is done is read by its `check` (its `proof` list, read only, on the alive proofs' default
-// period): every check passes, `ok`; one fails, `drift` (the document's `PartDrift`); else `unknown`. Never repaired
-// here: what a drift needs is a todo of the document.
+// Each part whose install was tried is read by its `check` (its `proof` list, read only): a part done on the alive
+// proofs' default period, a part whose last run left it `Failed` or `Unknown` at every round, its condition then set by
+// the reading (`Ready` when it passes, whatever applied it since). Every check passes, `ok`; one fails, `drift` (the
+// document's `PartDrift`); else `unknown`. Never repaired here: what a drift needs is a todo of the document.
 // A proof read `unverifiable` at every reading for 24 h is shown `unknown` with `Unreadable` and since when; it is
 // not a failure: no incident, no repair, no journal line, nothing sent.
 // A stop (the attempts used up, flapping, the circuit breaker or the pause) sets the proof's object to `degraded` with
@@ -137,48 +138,50 @@ async function runRepair(repair) {
   } catch (e) { return { ok: false, error: String(e?.message ?? e).slice(0, 200) }; }
 }
 
-/** A part's install is under way (its step's condition is not Ready, alta-chart §14): its check is not read yet. */
-const UNDER_WAY = ["Planned", "Running", "Repairing", "NeedsInput", "Blocked", "Failed", "Unknown", "Unsupported"];
+/** A part's install is under way (its step's condition): its check is not read yet. */
+const UNDER_WAY = ["Planned", "Running", "Repairing", "NeedsInput", "Blocked", "Unsupported"];
+/**
+ * A part whose last run did not end `Ready` (`Failed`: the apply, its job or its proof failed; `Unknown`: its proof could
+ * not be read, its job was lost): its proof is read at every round, whatever applied it since (the Setup, a quest, a
+ * repair, the engine's own command), so that its condition is what its proof says now, never what an old run left.
+ */
+const SETTLING = ["Failed", "Unknown"];
 
 /**
  * Reads the parts' `check` of every installed chart (RFC 0004 §2, "proof"): each part that holds, has a `proof` list
- * and whose install is done (its condition, written when its step ran, is no longer under way: a part never applied
- * has none and is not read), on the default period; a part whose proof failed right after a good apply (`ProofFails`) is
- * read at every round until it passes, then made `Ready`. Writes `st.parts`; a part no longer there is forgotten.
+ * and whose install was tried (a part never applied has no condition and is not read). A part `Ready` (or `Drifted`)
+ * is read on the default period; a part `Failed` or `Unknown` at every round, and its condition follows the reading:
+ * every check passes, `Ready`; one fails, `Failed` (its reason kept when it was already `Failed`, else `ProofFails`);
+ * unverifiable, unchanged. Writes `st.parts` (when each part was last read); a part no longer there is forgotten.
  */
 async function readParts(st, now, read) {
   const kept = {};
+  const at = new Date(now).toISOString();
   for (const { record, chart, chosen } of installedReleases()) {
     if (!chart) continue;
     for (const p of B.withMainPart(chart)) {
       if (!V.holds(p.when, chosen) || !Array.isArray(p.proof) || !p.proof.length) continue;
-      // Only a part whose install step ran and is done: one never applied (a guide that leaves it out, or a part not
-      // reached yet while the install goes on) has no condition and nothing to drift from.
-      const cond = record.conditions?.[`part-${p.id}`]?.state;
+      // Only a part whose install step ran: one never applied (a guide that leaves it out, or a part not reached yet
+      // while the install goes on) has no condition and nothing to drift from.
+      const step = `part-${p.id}`;
+      const cond = record.conditions?.[step];
       const key = `${record.chart}/${p.id}`;
-      // A part applied well whose proof failed when its run ended (`Failed` / `ProofFails`: a program still starting,
-      // a map not refreshed yet) is read again at each round: once its proof passes, its condition is `Ready`.
-      if (cond === "Failed" && record.conditions[`part-${p.id}`].reason === "ProofFails") {
-        const checks = [];
-        for (const c of p.proof) {
-          let r;
-          try { r = await read(c, record.chart); } catch { r = { status: "unverifiable" }; }
-          checks.push(r?.status === "pass" ? "pass" : r?.status === "fail" ? "fail" : "unverifiable");
-        }
-        if (checks.every(x => x === "pass") && setPartCondition(record.chart, `part-${p.id}`, { state: "Ready" }, { revision: record.revision ?? 1, now: new Date(now).toISOString() }))
-          kept[key] = { status: "ok", lastAt: now, checks };
-        continue;
-      }
-      if (!cond || UNDER_WAY.includes(cond)) continue;
+      if (!cond?.state || UNDER_WAY.includes(cond.state)) continue;
+      const settling = SETTLING.includes(cond.state);
       const old = st.parts?.[key];
-      if (old?.lastAt && now - old.lastAt < DEFAULT_EVERY_S * 1000 - 30_000) { kept[key] = old; continue; }
+      if (!settling && old?.lastAt && now - old.lastAt < DEFAULT_EVERY_S * 1000 - 30_000) { kept[key] = old; continue; }
       const checks = [];
       for (const c of p.proof) {
         let r;
         try { r = await read(c, record.chart); } catch { r = { status: "unverifiable" }; }
         checks.push(r?.status === "pass" ? "pass" : r?.status === "fail" ? "fail" : "unverifiable");
       }
-      kept[key] = { status: checks.includes("fail") ? "drift" : checks.every(x => x === "pass") ? "ok" : "unknown", lastAt: now, checks };
+      const status = checks.includes("fail") ? "drift" : checks.every(x => x === "pass") ? "ok" : "unknown";
+      kept[key] = { status, lastAt: now, checks };
+      if (!settling) continue;
+      const revision = { revision: record.revision ?? 1, now: at };
+      if (status === "ok") setPartCondition(record.chart, step, { state: "Ready" }, revision);
+      else if (status === "drift" && cond.state !== "Failed") setPartCondition(record.chart, step, { state: "Failed", reason: "ProofFails" }, revision);
     }
   }
   st.parts = kept;

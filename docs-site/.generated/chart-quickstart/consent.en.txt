@@ -1,6 +1,6 @@
-Morning Brief asks for: 1 agent: Morning Brief; 1 sign-in. Each change shows its own card before it runs.
+Asked by Morning Brief: 1 agent: Morning Brief; 1 sign-in. Each change shows its own card before it runs.
 
-- Morning Brief will think with the Claude subscription · change
+- Thinking with the Claude subscription · change
 
 Risk: medium. The reasons are below.
 - It installs programs on this machine.

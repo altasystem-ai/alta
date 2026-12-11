@@ -3,8 +3,8 @@ runtime: Morning Brief will run on OpenClaw (openclaw)
   requires: agent.persistent, agent.files, channel, permissions.tools, mind.local
   result: ok
 needs:
-  Morning Brief will think with a model on this machine
-  Morning Brief will send its messages to the local inbox
+  Thinking with a model on this machine
+  Messages sent to the local inbox
 risk:
   Risk: medium. The reasons are below.
   - It installs programs on this machine.

@@ -1,6 +1,6 @@
 needs:
-  Morning Brief will think with the Claude subscription · change
-  Morning Brief will use its own browser on the server, signed in to mail.google.com and my.remarkable.com
+  Thinking with the Claude subscription · change
+  Browsing with a dedicated browser on the server, signed in to mail.google.com and my.remarkable.com
 sign-ins:
   need-claude          signin.cli
   need-browser-site-1  by you: Sign in to mail.google.com in the agent's browser, shown live in a window of the app (typed straight into the real site; nothing is recorded or kept)

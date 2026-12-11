@@ -105,7 +105,7 @@ describe("from: the expansion", () => {
     expect(need.check).toEqual({ type: "chart", id: "alta-os", need: "mind" });
     const consent = wake.steps.find(s => s.id === "consent")!;
     expect(consent.title).toEqual({ en: "What your install asks for", fr: "Ce que ton installation demande" });
-    expect((consent.hint as { en: string }).en).toContain("asks for");
+    expect((consent.hint as { en: string }).en).toContain("Asked by ");
     expect(ids(wake)).not.toContain("signin-need-codex");
     const settle = g.branches[0].quests.find(q => q.uid === "core.from-settle")!;
     const memory = settle.steps.find(s => s.id === "part-memory")!;

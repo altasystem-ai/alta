@@ -352,10 +352,10 @@ alta template support-desk --consent
 `--consent` affiche l'étape d'accord, celle qu'une app montre en premier. Le niveau de risque est calculé à partir de ce que le chart demande, jamais déclaré :
 
 ```text [L'étape d'accord]
-« Support client » demande : 2 agents : Tri, Rédacteur ; 3 connexions ; 1 serveur MCP. Chaque changement montre sa propre carte avant de tourner.
+Demandé par « Support client » : 2 agents : Tri, Rédacteur ; 3 connexions ; 1 serveur MCP. Chaque changement montre sa propre carte avant de tourner.
 
-- Support client pensera avec l'abonnement Claude · changer
-- Support client enverra ses messages sur Telegram
+- Réflexion avec l'abonnement Claude · changer
+- Messages envoyés sur Telegram
 
 Risque : élevé. Il peut changer cette machine ou agir seul. Les raisons sont ci-dessous.
 - Des automatismes appellent un modèle en ligne tout seuls (triage-hourly), et plus que des requêtes sort de cette machine (messages, identifiers).

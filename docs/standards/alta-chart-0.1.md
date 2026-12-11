@@ -330,8 +330,8 @@ How the memory indexes its pages for search: on this machine (`ollama`) or throu
 provider's key is a sign-in of its row (`need-openai`, `need-voyage`: `signin.cli`, flow `secret`): the key goes from
 the page to the owner's server, then on standard input to the program of its sign-in tool (§5), which keeps it where
 the memory reads it; its status command says a key is set by its exit code only, and the key is never read back. A
-chart never writes the key. The consent line: "Alta OS will index its memory on this machine · change" / « Alta OS
-indexera sa mémoire sur cette machine · changer ».
+chart never writes the key. The consent line: "Memory indexed on this machine · change" / « Mémoire indexée sur
+cette machine · changer ».
 
 `alta-os` declares it with `default: "ollama"`; its part `memory` is applied with `"embeddings": "need:embeddings"`
 (the engine's word of the bound provider: `ollama`, `openai` or `voyage`) and names it in its proof's `inputs`, so a
@@ -364,7 +364,7 @@ owner's user, the step asks nothing. Otherwise the page shows one password field
 `postgres`, or `<role>:<password>`. It goes from the page to the owner's server, then on standard input to the
 tool's program (`alta-database set`), which uses it once to create a role for Alta with a password made on the
 machine, kept in the owner's keychain. The typed password is not kept, and a chart never writes one. The consent
-line: "Alta OS will keep its data in a Postgres of its own" / « Alta OS gardera ses données dans un Postgres à lui ».
+line: "Data kept in a dedicated Postgres" / « Données gardées dans un Postgres dédié ».
 
 The provider's row carries the proof `database { provider }`. A chart's own proof names the need, as any check
 argument does: `{ "type": "database", "provider": "need:database", "name": "notes" }` reads the provider the need is
@@ -499,11 +499,11 @@ first rule that applies:
 
 Guardrails:
 
-- **Reuse is never invisible.** The consent step always says the binding, one line per need: "Morning brief will think
-  with the Claude subscription · change" / « Point du matin pensera avec l'abonnement Claude · changer ». "change"
-  is there when the need has more than one candidate. A browser: "Inbox helper will use its own browser, signed in to
-  mail.google.com and my.remarkable.com" / « Assistant courrier utilisera son propre navigateur, connecté à
-  mail.google.com et my.remarkable.com ».
+- **Reuse is never invisible.** The consent step always says the binding, one line per need, with no subject (a
+  chart's title may be singular or plural): "Thinking with the Claude subscription · change" / « Réflexion avec
+  l'abonnement Claude · changer ». "change" is there when the need has more than one candidate. A browser: "Browsing
+  with a dedicated browser, signed in to mail.google.com and my.remarkable.com" / « Navigation avec un navigateur
+  dédié, connecté à mail.google.com et my.remarkable.com ».
 - A need bound by rule 4 follows the owner's default.
 - A new version that adds a need, widens `accept` or pins another provider is a widening (§8): the consent again,
   never a repair or a background update.
@@ -572,7 +572,7 @@ After:
 ```
 
 The chart no longer says Claude or Telegram. An owner whose machine thinks with a model on the machine installs it with
-no sign-in; one who chose Claude sees "will think with the Claude subscription · change".
+no sign-in; one who chose Claude sees "Thinking with the Claude subscription · change".
 
 ### Reserved
 
@@ -1690,8 +1690,10 @@ revision, keyed by the id of the part's step in the chart's install plan (sectio
 `part-bind-need-<need>` and `part-main` included. The value is a `Condition` without `detail`: `{ state, reason?,
 since }`, `state` from the ten above, `since` the last change of state or reason. A new revision starts with `{}`.
 
-Only the run engine writes it, as the part's step runs (the step's plan, then the owner's yes), through the
-release-record writer (atomic, mode 600), for the revision the run was planned for:
+The run engine writes it as the part's step runs (the step's plan, then the owner's yes), through the
+release-record writer (atomic, mode 600), for the revision the run was planned for; the guard writes it too for a part
+left `Failed` or `Unknown`, by its proof read at each round ([alta-system-1](alta-system-1.md)), so that a part applied again by any route
+becomes `Ready` once its proof passes:
 
 | When | Condition |
 |---|---|
@@ -1746,7 +1748,7 @@ embeddings, any kind) is a new revision, made by plan then agreement, and the on
 1. The owner picks another provider in the need step ("change"). The plan of the new revision is computed, read only
    (`POST /api/charts/change/plan { id, need, provider }`, `changePlan` in `core/charts/plan.ts`): revision `n + 1`,
    the same version, digest, kept files and values (so the same `valuesDigest`), the bindings with that one need bound
-   to the new provider. It lists the binding's consent line ("Alta OS will think with a model on this machine"), each
+   to the new provider. It lists the binding's consent line ("Alta OS: Thinking with a model on this machine"), each
    step of the install that runs something (a part, a sign-in, a bind into the runtime) and whose run or proof is not
    the same with the new bindings (the parts whose proofs name the need, `part { id, inputs }` and
    `model { mind: "need:<id>" }`, and the bind: they run again) or that only the new provider brings (its sign-ins and
@@ -1785,7 +1787,7 @@ an app's page, a dashboard, a phone):
 |---|---|
 | `support` and `resources` against `Host` | the chart is installable, greyed with its reason, or refused |
 | consent: `capabilities`, each agent's `permissions`, `signins`, `services`, `repairs` | the owner's yes to "what this asks for": the block of what it repairs by itself and what is always asked (§13), and the "Repairs I allow" boxes |
-| each need, bound (section 4a) | on the consent step, one line per need: "Morning brief will think with the Claude subscription · change", "Morning brief will send its messages on Telegram", "Inbox helper will use its own browser, signed in to mail.google.com"; an opt-in provider adds its consent line; an unmet need greys the chart with its reason; then one sign-in step per site of a browser need |
+| each need, bound (section 4a) | on the consent step, one line per need: "Thinking with the Claude subscription · change", "Messages sent on Telegram", "Browsing with a dedicated browser, signed in to mail.google.com"; an opt-in provider adds its consent line; an unmet need greys the chart with its reason; then one sign-in step per site of a browser need |
 | each missing entry of `requires.charts` | that chart is installed first |
 | each need bound (section 4a) | a step `need-<id>`: a choice whose ids are provider ids (words, `resources` from the provider table); answered with no question by rules 0, 3 and 4 of `bind` (it shows the binding, and "change" when there is another candidate), asked by rules 5 and 6 with the preselected provider first and recommended; proven by `chart { id, need }` |
 | each value | a step `value-<id>`: a `choice` for a `choice` or `boolean` value, else an `action` with one input and no `run`; `saves: "values.<id>"` (only a generated step has it); answered at the consent when `from` fills it (shown with "change"); proven by `chart { id, value }` (an optional value, `required: false`, left empty is an answer: its step keeps `""`); or given at install (`--values`, the renderer's form) |
@@ -2188,8 +2190,8 @@ comes from `ALTA_TOKEN`, and a sign-in that needs a secret or a code stops the c
 ```
 
 What the owner sees: one consent step (one agent that may only send messages and read memory, one repair that will
-always ask, and two lines: "Morning brief will think with the Claude subscription · change", "Morning brief will send
-its messages on Telegram"), then the sign-ins of the providers not connected yet, two plan cards, a green proof. On a machine
+always ask, and two lines: "Thinking with the Claude subscription · change", "Messages sent on
+Telegram"), then the sign-ins of the providers not connected yet, two plan cards, a green proof. On a machine
 that already thinks with a local model and has Telegram paired, there is no sign-in step at all. Its locality is
 `cloud` because a channel that can write first (`push`) is Telegram today; its mind can be local.
 

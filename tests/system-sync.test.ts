@@ -185,6 +185,38 @@ describe("the server's document against the fake runtimes", () => {
     await round();
   });
 
+  it("a part whose apply failed, then applied again by another route: the guard reads its proof, Ready, read at each round", async () => {
+    const f = join(state, "charts", "clock", "release.json"), rec = JSON.parse(readFileSync(f, "utf8"));
+    for (const [state0, reason] of [["Failed", "ApplyFailed"], ["Failed", "JobFailed"], ["Unknown", "JobLost"], ["Unknown", undefined]] as const) {
+      writeFileSync(f, JSON.stringify({ ...rec, conditions: { ...rec.conditions, "part-daily": { state: state0, ...(reason ? { reason } : {}), since: "2026-12-07T00:00:00Z" } } }));
+      // Still failing: the condition stays Failed (its reason kept), but the part was read: its readAt is this round's.
+      let d = await round(async (c: any) => ({ status: c.type === "automation" ? "fail" : "pass" }));
+      expect(JSON.parse(readFileSync(f, "utf8")).conditions["part-daily"]).toMatchObject(state0 === "Failed" ? { state: "Failed", reason } : { state: "Failed", reason: "ProofFails" });
+      expect(obj("clock", "proof/part/daily")).toMatchObject({ health: "degraded", readAt: d.at });
+      // Unverifiable: nothing changes but when it was read.
+      d = await round(async (c: any) => ({ status: c.type === "automation" ? "unverifiable" : "pass" }));
+      expect(JSON.parse(readFileSync(f, "utf8")).conditions["part-daily"].state).toBe("Failed");
+      expect(obj("clock", "proof/part/daily").readAt).toBe(d.at);
+      // Applied again outside this server (the engine's own command): its proof passes, the next round makes it Ready.
+      d = await round();
+      expect(JSON.parse(readFileSync(f, "utf8")).conditions["part-daily"]).toEqual({ state: "Ready", since: d.at });
+      expect(obj("clock", "proof/part/daily")).toMatchObject({ sync: "synced", health: "healthy", readAt: d.at });
+      expect(release("clock").health).not.toBe("degraded");
+      expect(doc().todo.some((t: any) => t.step === "part-daily")).toBe(false);
+    }
+    writeFileSync(f, JSON.stringify(rec));
+    await round();
+  });
+
+  it("a part being applied (Running) is not read and keeps its condition", async () => {
+    const f = join(state, "charts", "clock", "release.json"), rec = JSON.parse(readFileSync(f, "utf8"));
+    writeFileSync(f, JSON.stringify({ ...rec, conditions: { ...rec.conditions, "part-daily": { state: "Running", since: "2026-12-07T00:00:00Z" } } }));
+    await round();
+    expect(JSON.parse(readFileSync(f, "utf8")).conditions["part-daily"].state).toBe("Running");
+    writeFileSync(f, JSON.stringify(rec));
+    await round();
+  });
+
   it("an agent removed by hand in the runtime: out of sync and missing; its part is a todo", async () => {
     const f = join(home, ".fake-openclaw-agents.json"), saved = readFileSync(f, "utf8"), n = JSON.parse(saved);
     delete n.__added.clock; writeFileSync(f, JSON.stringify(n));
