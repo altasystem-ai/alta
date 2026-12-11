@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | State | draft |
-| Format | `alta.chart/0.1` (`flows`, new; provider `whatsapp`, new), `alta.flow/0.1` (`starts`, `Step.via`, `ask: "choose"`, `Run.key`, new) |
+| Format | `alta.chart/0.1` (`flows`, new; provider `whatsapp`, new), `alta.flow/0.1` (`Step.via`, `ask: "choose"`, new; starts are RFC 0013) |
 | Issue | none (asked by the owner on 2026-12-10) |
 | Authors | the maintainers |
 
@@ -30,7 +30,7 @@ instructions. The file the author wanted to write:
 ```
 vocal-tasks/
   chart.json                       requires local-transcription, flows-inngest; needs channel { push, buttons }; flows: ["flows/vocal-tasks"]
-  flows/vocal-tasks/flow.json      starts: folder + channel; transcribe → context → find → decide (via the channel) → launch
+  flows/vocal-tasks/flow.json      on: audio.received (RFC 0013); transcribe → context → find → decide (via the channel) → launch
   flows/vocal-tasks/scripts/transcribe.mjs
   flows/vocal-tasks/briefs/{context,find,launch}.md
 ```
@@ -55,31 +55,22 @@ Chart { …, flows?: "flows/<id>"[] }      folders of the chart, each with a flo
 - The three cases stay: a chart alone (as today), a flow alone (a folder with a `flow.json`, depending on an installed
   chart with `chart: <id>`), and a chart with its flows.
 
-### 2. `starts`: what starts a run
+### 2. What starts a run: events (RFC 0013)
 
-```
-Flow { …, starts?: Start[] }
-Start =
-  | { on: "folder", path: "$<value>" | string, accept: string[], into: <input of kind files>,
-      settle?: Duration (default 15s), batch?: Duration }
-  | { on: "channel", need: <channel need of the chart>, kinds: ("voice" | "audio" | "file" | "text")[],
-      into: <input of kind files | text>, batch?: Duration }
-  | { on: "schedule", schedule: Schedule }          the automation's schedule form
-```
+A flow does not watch folders or channels itself. What arrives on the machine is an **event** of
+[alta-event-0.1](../docs/standards/alta-event-0.1.md) (RFC 0013), and a flow starts on it with `on`, batched with
+`on[].batch`; the event's id makes a retry count once, which is the run key this RFC first asked for. For voice
+notes:
 
-- A file is taken once it has not changed for `settle`. With `batch`, what arrives is gathered and one run starts when
-  nothing more arrived for `batch` (the owner's "group them"): the run gets every file in its `files` input.
-- `channel`: a message of those kinds that the owner sends on the bound channel goes to the flow instead of the agent
-  (the runtime's adapter hands it over: alta-runtime §3, a new `receive` binding).
-- A start is created **off**, like an automation: a part `flow.start-enable` turns it on, with its plan card.
-- Only a flow of the machine that is approved starts; a start never widens what the flow may do.
-- The machine's server holds the starts (it already holds the local engine and the flows API); the run goes to Inngest
-  when it is installed (RFC 0011).
+- the program that receives a file (a folder watcher, a channel's adapter) emits `audio.received` with `audio` (the
+  sha256 of the file), `from` (`recorder`, `whatsapp`, `telegram`), `file`, `bytes`, `kind: "voice"`, the id
+  `audio-<sha256>.received` and the source `voice`;
+- the flow says `"on": [{ "event": "audio.received", "when": { "kind": "voice" }, "batch": { "max": 20, "wait": "60s" },
+  "inputs": { "notes": { "from": "file" } } }]`.
 
-### 3. `Run.key`: the same file is never done twice
-
-A start gives each run a key: the sha256 of its files, sorted. A run with the same key as a run that is not failed or
-cancelled is not started (`409 already`). `POST /api/flows/<id>/runs` takes an optional `key` too.
+A window longer than the batch's (the owner's "group the notes of the last half hour") is the emitter's: it waits for
+a quiet moment, then emits the events together. What this RFC still adds here is that a chart that ships a flow with
+`on` shows it on its plan card, and that the emitter of a channel is the runtime's adapter (open question 2).
 
 ### 4. A person's step on the channel
 
@@ -113,7 +104,7 @@ chart grants these tools to that agent and the consent shows them.
 
 ```
 inputs:  notes (files: m4a, opus, ogg, wav, mp3)
-starts:  folder $receive_folder (batch 30m), channel need:channel-inbox kinds [voice] (batch 30m)
+on:      audio.received, kind voice, batch 20 / 60s (emitted by a folder watcher and the channel's adapter)
 steps:   transcribe  script  reads notes        writes transcripts      (whisper, local)
          context     agent   reads transcripts  writes context          tools memory.use, board.list
          find        agent   reads transcripts, context  writes groups  (items.json: one per topic)
@@ -138,8 +129,6 @@ The same work in today's standard, with what the evolutions replace:
 
 - `chart.flows` (error): each entry is a folder of the chart with a valid `flow.json`; its `chart` is this chart or
   absent. Fix: move the flow under `flows/`, or remove `chart`.
-- `flow.starts` (error): `into` names an input of a matching kind; `need` is a channel need of the flow's chart;
-  `batch` and `settle` are durations from 5s to 24h. Fix: as the message says.
 - `flow.via` (error): only on a human step; the need is a channel need of the chart.
 - `flow.choose` (error): `from` is a name written by a step before it.
 
@@ -147,13 +136,13 @@ The same work in today's standard, with what the evolutions replace:
 
 All fields are optional: a chart or a flow without them is unchanged. A reader that does not know them refuses the
 unknown key, so a chart with `flows` sets the `requires.alta` of the release that reads it. A chart that adds a flow
-or a start in an upgrade widens what it does: the consent step shows it again.
+or an `on` in an upgrade widens what it does: the consent step shows it again.
 
 ## Security and privacy
 
-- A start runs approved code on files and messages nobody chose one by one: it is off until a part turns it on, it
-  takes only the accepted extensions in one folder, never follows a link out of it, and its runs are listed like any.
-- A channel start takes only the owner's own messages on the paired channel, never a group's.
+- A flow with `on` runs approved code on files nobody chose one by one: the owner approves it (RFC 0013), and its runs
+  are listed like any. A folder watcher emits events only for the accepted extensions of its folder and never follows
+  a link out of it; a channel's adapter emits them only for the owner's own messages, never a group's.
 - `flow.start` starts approved flows only; it cannot add or approve one.
 - Transcription stays local; the memory is read by the agent of the step, on the machine.
 
@@ -161,20 +150,20 @@ or a start in an upgrade widens what it does: the consent step shows it again.
 
 The plan card of the chart: « Ce chart ajoute un flow : Vocaux vers chantiers (5 étapes, 1 script). Il démarre quand un
 fichier arrive dans le dossier reçu du téléphone, ou quand un vocal est envoyé sur Telegram. » The flows console shows
-the starts of a flow and the runs they began.
+the events a flow starts on and the runs they began.
 
 ## Alternatives
 
 - **A flow that contains a chart.** The install would move into the flow: signatures, consent, proofs and repairs
   written twice. Refused.
 - **A bundle format above both.** A third file for what a chart with a `flows` field already says.
-- **Starts as chart automations.** An automation sends a message to an agent; a start gives inputs to a run. They
-  share the schedule form only.
+- **Starts written in the flow** (`starts: folder | channel`, the first draft of this RFC). Replaced by the events of
+  RFC 0013: one mechanism for every trigger, and the watching stays in the program that receives the file.
 
 ## Implementation and examples
 
-`core/charts` (`flows`, the install plan), `core/flows/flow.ts` (`starts`, `via`, `choose`, `key`), the SDK rules,
-the server's start watcher, the Telegram binding of `via`, `examples/chart-flow/vocal-tasks`.
+`core/charts` (`flows`, the install plan), `core/flows/flow.ts` (`via`, `choose`), the SDK rules,
+the Telegram binding of `via`, `examples/chart-flow/vocal-tasks`.
 
 ## Open questions
 
@@ -184,3 +173,5 @@ the server's start watcher, the Telegram binding of `via`, `examples/chart-flow/
 3. WhatsApp's terms for linked-device clients: the provider is opt-in, like `owner-chrome`.
 
 ## Changes during comment
+
+- 2026-12-11: §2 and §3 (`starts`, `Run.key`) replaced by the events of RFC 0013 (`on`, `on[].batch`, the event id).
