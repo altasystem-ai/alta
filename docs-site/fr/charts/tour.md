@@ -441,7 +441,7 @@ Pour retirer le chart : `alta uninstall support-desk` annule chaque partie dans 
 
 - **Un chart ne déclare pas de serveur MCP.** Il autorise `mcp.<serveur>.<outil>`, mais rien ne dit au runtime quel serveur lancer ni avec quel compte : le propriétaire l'enregistre à la main, et rien ne vérifie que le nom (`linear`) correspond. Le standard prévoit un `package` de type MCP et une capacité de runtime `mcp` ; ni l'un ni l'autre n'est encore écrit, et `alta template` ne demande pas `mcp` au runtime.
 - **Pas de carte de plan pour enregistrer un serveur.** L'étape 12a n'est pas une partie : le propriétaire la fait hors de l'installation, sans accord ni preuve.
-- **`mcp.alta.event_emit` n'est pas encore fusionné.** `alta lint` accepte déjà le nom (tout `mcp.<serveur>.<outil>` bien formé passe). Avant la fusion, un agent dit un événement avec la commande et l'outil `shell.run`.
+- **`alta lint` ne connaît pas les outils d'un serveur MCP.** Tout `mcp.<serveur>.<outil>` bien formé passe : un nom d'outil mal écrit (`mcp.linear.list_issue`) ne se voit que quand l'agent tourne.
 - **Un flow ne démarre tout seul qu'avec Inngest.** Le moteur local fait tourner les mêmes étapes, mais seulement quand une personne lance le run.
 - **`alta template` affiche « no undo » pour `flow.add`**, alors que le standard dit que l'annulation retire le flow. À vérifier avant de s'y fier.
 
