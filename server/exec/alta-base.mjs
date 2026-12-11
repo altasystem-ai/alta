@@ -3,7 +3,7 @@
 //
 //   0 preflight   Apple silicon, an admin user, not root, 20 GB free, sudo once
 //   1 packages    Apple's Command Line Tools, Homebrew, git, python@3.13, node; the PATH block in ~/.zprofile
-//   2 Alta OS     the checkout it runs from (the one shipped with the game), else a clone, then `alta-step list`
+//   2 Alta OS     the checkout it runs from (the Mac app's copy of Alta OS, never the app itself), else a clone, then `alta-step list`
 //
 // It needs the Mac's password (sudo: Homebrew and the Command Line Tools). Two ways, the card offers both:
 //
@@ -25,12 +25,12 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { bin } from "../lib/bins.mjs";
-import { HOME, ROOT } from "../lib/paths.mjs";
+import { HOME } from "../lib/paths.mjs";
 import { assertSandbox } from "../lib/sandbox.mjs";
 import { altaStep, baseScript } from "./alta.mjs";
 import { passwordLine, servePassword } from "./askpass.mjs";
 import { runProgram } from "./proc.mjs";
-import { engineEnv } from "../lib/alta-os.mjs";
+import { engineEnv, engineRoot, insideApp } from "../lib/alta-os.mjs";
 import { openInTerminal } from "./terminal.mjs";
 
 const t = (en, fr) => ({ en, fr });
@@ -43,10 +43,10 @@ export const PROMISES = {
   "setup.machine": t("the checks of the machine (Apple silicon, an admin account, 20 GB free) and the base of the install", "les vérifications de la machine (Apple silicon, un compte admin, 20 Go libres) et la base de l'installation"),
 };
 
-/** The base script: a fake of the tests first (on the search path), else the one shipped with the game. */
+/** The base script: a fake of the tests first (on the search path), else the one of the engine commands run from (baseScript). */
 export function basePath() {
   const p = bin("install-alta-os.sh");
-  if (p.includes("/")) return p;
+  if (p.includes("/") && !insideApp(p)) return p;
   const shipped = baseScript();
   if (shipped) assertSandbox({ home: HOME, programs: [shipped] });
   return shipped;
@@ -54,7 +54,7 @@ export function basePath() {
 
 /** The SUDO_ASKPASS helper shipped with the engine (run by sudo, never by the server). */
 export function askpassPath() {
-  const p = join(ROOT, "engine", "scripts", "install", "alta-askpass");
+  const p = join(engineRoot(), "engine", "scripts", "install", "alta-askpass");
   return existsSync(p) ? p : null;
 }
 

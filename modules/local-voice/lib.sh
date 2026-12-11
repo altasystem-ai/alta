@@ -26,11 +26,12 @@ LV_FFMPEG=${ALTA_FFMPEG:-$(command -v ffmpeg || print /opt/homebrew/bin/ffmpeg)}
 
 lv_field() { print -r -- ${${(s:|:)1}[$2]}; }                 # lv_field "<entry>" <n>
 lv_model() { local e; for e in $LV_MODEL_LIST; do [[ $(lv_field $e 1) == $1 ]] && { print -r -- $e; return 0; }; done; return 1; }
-lv_model_dir() { print -r -- $LV_MODELS/${$(lv_field "$(lv_model $1)" 2):t}; }
+lv_model_dir() { local r=$(lv_field "$(lv_model $1)" 2); print -r -- $LV_MODELS/${r:t}; }
 lv_model_ok() { local d=$(lv_model_dir $1); [[ -f $d/config.json && $(cat $d/.revision 2>/dev/null) == $(lv_field "$(lv_model $1)" 3) ]]; }
-lv_tool_bin() { print -r -- ${ALTA_LV_BIN:-$($LV_UV tool dir 2>/dev/null)/mlx-audio/bin}; }
-lv_python() { print -r -- $(lv_tool_bin)/python; }
-lv_gen() { print -r -- ${ALTA_TTS_GEN:-$(lv_tool_bin)/mlx_audio.tts.generate}; }
+# paths through a variable or in quotes: an unquoted $(…) is split on spaces
+lv_tool_bin() { [[ -n ${ALTA_LV_BIN:-} ]] && { print -r -- $ALTA_LV_BIN; return; }; local d=$($LV_UV tool dir 2>/dev/null); print -r -- $d/mlx-audio/bin; }
+lv_python() { print -r -- "$(lv_tool_bin)/python"; }
+lv_gen() { [[ -n ${ALTA_TTS_GEN:-} ]] && { print -r -- $ALTA_TTS_GEN; return; }; print -r -- "$(lv_tool_bin)/mlx_audio.tts.generate"; }
 # the voice server answers, and it is a TTS server (another app on the port answers too, with something else)
 lv_server_ok() { curl -s -m 2 http://127.0.0.1:$LV_PORT/v1/models 2>/dev/null | grep -q '"object"[[:space:]]*:[[:space:]]*"list"'; }
 lv_engine_ok() { $LV_UV tool list 2>/dev/null | grep -q "^mlx-audio v$LV_MLX_AUDIO_VERSION\$"; }

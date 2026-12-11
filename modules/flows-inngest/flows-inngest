@@ -61,7 +61,7 @@ EOF
   status)
     rc=0
     if [[ -z $(fi_env ALTA_FLOWS_QUEUE_PASSWORD) ]]; then print "FAIL  no queue: a run in progress is lost when Inngest restarts (install the module again)"; rc=1
-    elif fi_queue_ok; then print "OK    queue answers on 127.0.0.1:$FI_QUEUE_PORT (${$(fi_queue_bin):t}), its file in $FI_QUEUE_DIR"
+    elif fi_queue_ok; then qbin=$(fi_queue_bin); print "OK    queue answers on 127.0.0.1:$FI_QUEUE_PORT (${qbin:t}), its file in $FI_QUEUE_DIR"
     else print "FAIL  queue does not answer on 127.0.0.1:$FI_QUEUE_PORT ($FI_LOGS/alta-flows-queue.log)"; rc=1; fi
     fi_server_ok && print "OK    Inngest $FI_VERSION answers on 127.0.0.1:$FI_PORT" || { print "FAIL  Inngest does not answer on 127.0.0.1:$FI_PORT ($FI_LOGS/alta-flows-inngest.log)"; rc=1; }
     if fi_worker_ok; then flows=$($FI_CURL -s -m 2 http://127.0.0.1:$FI_WORKER_PORT/health | sed -nE 's/.*"flows":\[([^]]*)\].*/\1/p' | tr -d '"')

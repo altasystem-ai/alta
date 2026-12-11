@@ -167,6 +167,18 @@ out="$(cd "$TMP" && HOME="$W/home" ALTA_BREW="$W/bin/brew" PATH="$W/bin:/usr/bin
   && ok "whole run from this checkout: no clone, nothing installed past the base, alta-step list answers, next command printed" \
   || { bad "whole run (rc $rc)"; echo "$out" | tail -20; }
 
+# --- 7b. run from inside a Mac app ("Alta OS.app": a space in the path): never from there, from the app's copy
+A="$TMP/apps/Alta OS.app/Contents/Resources/app"; C="$TMP/copy of alta-os"
+for d in "$A" "$C"; do mkdir -p "$d/modules" "$d/agents"; cp -R "$E" "$d/engine"; done
+out="$(cd "$TMP" && HOME="$W/home" ALTA_OS_DIR="$C" ALTA_BREW="$W/bin/brew" PATH="$W/bin:/usr/bin:/bin" bash "$A/engine/install-alta-os.sh" 2>&1 </dev/null)"; rc=$?
+[ "$rc" = 0 ] && grep -qF "this checkout: $(cd "$C" && pwd -P)" <<<"$out" && ! grep -qF ".app/Contents" <<<"$out" \
+  && grep -qF "$(cd "$C" && pwd -P)/engine/scripts/install/alta-step machine plan" <<<"$out" \
+  && ok "run from inside an app (a path with a space): Alta OS is its copy (ALTA_OS_DIR), never the app" \
+  || { bad "run from inside an app (rc $rc)"; echo "$out" | tail -20; }
+out="$(cd "$TMP" && HOME="$W/home" ALTA_OS_DIR="$TMP/no-copy" ALTA_BREW="$W/bin/brew" PATH="$W/bin:/usr/bin:/bin" bash "$A/engine/install-alta-os.sh" 2>&1 </dev/null)"; rc=$?
+[ "$rc" = 1 ] && grep -q 'FAIL.*inside an app.*never runs from there' <<<"$out" && ! grep -qE 'clone' "$W/home/git.calls" 2>/dev/null \
+  && ok "run from inside an app without its copy: FAIL, nothing cloned" || { bad "inside an app, no copy (rc $rc)"; echo "$out" | tail -5; }
+
 # --- 8. no Terminal (the game): sudo -A through the askpass helper, the Command Line Tools by softwareupdate, Homebrew's
 #        installer non-interactive with SUDO_ASKPASS. The fake sudo runs the helper and checks the password it prints.
 G="$TMP/game"; mkdir -p "$G/bin" "$G/home" "$G/py/bin"

@@ -65,14 +65,19 @@ fi_db_why() {
     *) print "the machine's Postgres is not usable (${1:-no answer from alta-database})" ;;
   esac
 }
-fi_runner() { print -r -- ${ALTA_FLOW_RUNNER:-${$(fi_engine):h}/runners/inngest}; }
+# the worker's folder: runners/inngest next to the engine. The engine's path goes through a variable: ${$(…):h} would
+# split it on its spaces ("/Applications/Alta OS.app/…" -> "/Applications OS.app/…").
+fi_runner() { [[ -n ${ALTA_FLOW_RUNNER:-} ]] && { print -r -- $ALTA_FLOW_RUNNER; return; }; local e=$(fi_engine); print -r -- ${e:h}/runners/inngest; }
 # The queue's program: Valkey, or a Redis the machine already has. Inngest keeps its queue and the state of its runs
 # in progress there; without it Inngest holds them in memory only, and a restart loses them (seen on Inngest 1.53.0).
 fi_queue_bin() {
   [[ -n ${ALTA_QUEUE_BIN:-} ]] && { print -r -- $ALTA_QUEUE_BIN; return; }
-  local n d
+  local n d dirs
+  # the folders: ALTA_QUEUE_DIRS (tests, split on spaces), else Homebrew's and PATH's (split on ":" only: a folder of
+  # PATH may hold a space)
+  if [[ -n ${ALTA_QUEUE_DIRS:-} ]]; then dirs=(${=ALTA_QUEUE_DIRS}); else dirs=(/opt/homebrew/bin /usr/local/bin ${(s.:.)PATH}); fi
   for n in valkey-server redis-server; do
-    for d in ${=ALTA_QUEUE_DIRS:-/opt/homebrew/bin /usr/local/bin ${(s.:.)PATH}}; do [[ -x $d/$n ]] && { print -r -- $d/$n; return; }; done
+    for d in $dirs; do [[ -x $d/$n ]] && { print -r -- $d/$n; return; }; done
   done
   return 1
 }

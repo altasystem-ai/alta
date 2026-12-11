@@ -76,7 +76,8 @@ else print "SKIP OpenClaw not installed"; fi
 cl=$(command -v claude || true); [[ -z $cl && -x $HOME/.local/bin/claude ]] && cl=$HOME/.local/bin/claude
 cj=${CLAUDE_CONFIG_DIR:+$CLAUDE_CONFIG_DIR/.claude.json}; cj=${cj:-$HOME/.claude.json}
 claude_json_add() {   # merge mcpServers.alta-google into $cj; 0 = written or already there
-  ${$(command -v python3.13 || command -v python3):-/usr/bin/python3} -I - "$cj" "$link" <<'PY'
+  local py=$(command -v python3.13 || command -v python3); py=${py:-/usr/bin/python3}
+  $py -I - "$cj" "$link" <<'PY'
 import json, os, sys, tempfile
 path, link = sys.argv[1], sys.argv[2]
 try:

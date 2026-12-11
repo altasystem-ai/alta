@@ -135,7 +135,7 @@ export function ensureTarget({ home = HOME, demo = DEMO } = {}) {
 }
 
 /** Writes a system.toml text (mode 600, its folder 700 when created): a temporary file, then renamed. A problem, or null. */
-function writeToml(p, text) {
+export function writeToml(p, text) {
   const tmp = `${p}.${process.pid}.${randomInt(1e9)}.tmp`;
   try {
     mkdirSync(dirname(p), { recursive: true, mode: 0o700 });

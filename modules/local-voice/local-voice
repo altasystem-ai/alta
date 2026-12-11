@@ -65,7 +65,7 @@ PY
 
 gen() {   # gen <model name> <out prefix dir> <prefix> <text> [extra generate args...]
   local m=$1 dir=$2 pre=$3 txt=$4; shift 4
-  $(lv_gen) --model $(lv_model_dir $m) --text "$txt" --lang_code $LANGC --output_path $dir --file_prefix $pre \
+  "$(lv_gen)" --model "$(lv_model_dir $m)" --text "$txt" --lang_code $LANGC --output_path $dir --file_prefix $pre \
     --audio_format wav "$@" >/dev/null 2>&1 || die "the voice engine failed (model $m)"
   [[ -f $dir/${pre}_000.wav ]] || die "the voice engine wrote nothing (model $m)"
   print -r -- $dir/${pre}_000.wav

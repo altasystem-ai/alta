@@ -34,7 +34,7 @@ import { TOKEN, handler } from "./http.mjs";
 import { routes } from "./routes/index.mjs";
 import { resumeFlows } from "./routes/flows.mjs";
 import { findControlUi } from "./game.mjs";
-import { ensureAltaOs } from "./lib/alta-os.mjs";
+import { ensureAltaOs, repointToCopy } from "./lib/alta-os.mjs";
 import { setShell } from "./lib/sysdialog.mjs";
 import { writeHandshake } from "./lib/handshake.mjs";
 
@@ -92,6 +92,8 @@ if (main) {
       const a = ensureAltaOs();
       process.env.ALTA_OS_DIR = a.dir;
       console.log(`Alta OS: ${a.dir.replace(HOME, "~")} (${a.state})`);
+      // A link of ~/.local/bin or the `engine` of system.toml that still names the app itself: pointed at the copy.
+      if (a.state !== "none" && !DEMO) for (const c of repointToCopy({ dir: a.dir })) console.log(`Alta OS: ${c} (was inside the app)`);
     } catch (e) { console.error(`Alta OS could not be copied: ${e.message}`); }
   }
 }

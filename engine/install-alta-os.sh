@@ -367,6 +367,15 @@ step "Alta OS"
 # Run from a checkout (engine/ next to modules/ and agents/): that checkout is Alta OS, nothing is cloned.
 SELF_DIR=""
 case "${BASH_SOURCE[0]:-}" in */install-alta-os.sh) SELF_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." 2>/dev/null && pwd -P)" ;; esac
+COPY_DIR="${ALTA_OS_DIR:-$HOME/alta_system/alta-os}"
+case "$SELF_DIR" in
+  */*.app/Contents/*)
+    # Inside a Mac app (signed, read only, replaced by its updates): never run from there. The app copies Alta OS to
+    # ~/alta_system/alta-os (ALTA_OS_DIR) when it starts, and every engine command runs from that copy.
+    [ -d "$COPY_DIR/engine/lib" ] && [ -d "$COPY_DIR/modules" ] && [ -d "$COPY_DIR/agents" ] \
+      || die "This Alta OS is inside an app ($SELF_DIR) and never runs from there; its copy $COPY_DIR is missing: open the app once, then run this again."
+    SELF_DIR="$(cd "$COPY_DIR" && pwd -P)" ;;
+esac
 if [ -n "$SELF_DIR" ] && [ -d "$SELF_DIR/engine/lib" ] && [ -d "$SELF_DIR/modules" ] && [ -d "$SELF_DIR/agents" ]; then
   ENGINE_DIR="$SELF_DIR"
   ok "this checkout: $ENGINE_DIR"
