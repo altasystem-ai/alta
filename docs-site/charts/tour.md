@@ -441,7 +441,7 @@ To remove the chart: `alta uninstall support-desk` undoes each part in reverse o
 
 - **A chart does not declare an MCP server.** It allows `mcp.<server>.<tool>`, but nothing tells the runtime which server to start or with which account: the owner registers it by hand, and nothing checks that the name (`linear`) matches. The standard plans a `package` of type MCP and a runtime capability `mcp`; neither is written yet, and `alta template` does not ask the runtime for `mcp`.
 - **No plan card to register a server.** Step 12a is not a part: the owner does it outside the install, with no agreement and no proof.
-- **`mcp.alta.event_emit` is not merged yet.** `alta lint` already accepts the name (any well-formed `mcp.<server>.<tool>` passes). Until then, an agent says an event with the command and the `shell.run` tool.
+- **`alta lint` does not know the tools of an MCP server.** Any well-formed `mcp.<server>.<tool>` passes: a mistyped tool name (`mcp.linear.list_issue`) is only found when the agent runs.
 - **A flow starts by itself only with Inngest.** The local engine runs the same steps, but only when a person starts the run.
 - **`alta template` prints "no undo" for `flow.add`**, while the standard says the undo removes the flow. To check before relying on it.
 
