@@ -32,7 +32,7 @@ nobody has applied them.
 | `workflows/review-gate.yml` | The `security-approvals` check: when the pull request is labelled `security-sensitive`, it fails until two maintainers have approved its latest commit. Reads labels and reviews through the API, checks out nothing. |
 | `workflows/ai-review.yml` | The Architect's advisory review, started only by a maintainer (`/review` comment or `ai-review` label). Reads the diff through the API, posts one comment, cannot approve, merge, push or edit. Off until the owner sets `AI_REVIEW_ENABLED` and the API key. |
 | `workflows/docs-preview.yml` | Builds the documentation site of a pull request that touches the docs and attaches it to the run as a download. Deploys nothing. |
-| `workflows/release.yml` | On each push to `main`: opens or updates the "Version packages" pull request from the changeset files; once none is pending, publishes to npm each package whose version is not there yet, through npm trusted publishing (OIDC, provenance, no token), and pushes its tag. |
+| `workflows/release.yml` | On each push to `main`: opens or updates the "Version packages" pull request from the changeset files; once none is pending, publishes to npm each package whose version is not there yet, through npm trusted publishing (OIDC, provenance, no token), with its tag and GitHub release. |
 
 While the repository is private, the pull-request workflows do nothing unless the variable `CI_ON_PRIVATE` is `true`:
 no Actions minutes are spent and no check appears before the owner decides.
