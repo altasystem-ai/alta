@@ -1,4 +1,4 @@
-# RFC 0015: A chart declares its MCP servers, and installs them like any part
+# RFC 0016: A chart declares its MCP servers, and installs them like any part
 
 | | |
 |---|---|
