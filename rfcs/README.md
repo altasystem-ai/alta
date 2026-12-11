@@ -51,5 +51,6 @@ RFC's header table.
 | [0012](0012-charts-ship-flows.md) | A chart ships its flows; a flow is started by what arrives | draft |
 | [0013](0013-events.md) | Events of the machine, and a flow that starts on one | draft |
 | [0014](0014-flow-starts.md) | How a flow's starts are paced, and a start at a time | draft |
+| [0015](0015-database-need.md) | A `database` need: the store a chart keeps its data in | draft |
 | [0016](0016-chart-mcp-servers.md) | A chart declares its MCP servers, and installs them like any part | draft |
 | [0017](0017-alta-os-app-and-apps.md) | One desktop app, Alta OS; Alta World and Alta Company are apps on it (`alta.app/0.1`) | draft |
