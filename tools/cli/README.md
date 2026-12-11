@@ -40,7 +40,7 @@ A few verbs belong to the Alta OS repository and say so outside it: `alta lint -
 
 ## Status
 
-Version 0.x, the same version as `@altasystem/sdk`. Verbs and options may change between minor versions. Not on the
-registry yet.
+Version 0.x, the same version as `@altasystem/sdk`. Verbs and options may change between minor versions. Published
+from the repository's CI, with a provenance statement.
 
 Licence: Apache-2.0 (see `LICENSE`).
