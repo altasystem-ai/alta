@@ -116,6 +116,7 @@ run "test-alta-package-ready.sh"                   zsh $E/tests/test-alta-packag
 run "test-gbrain-engine-guard.sh"                  zsh $E/tests/test-gbrain-engine-guard.sh
 run "test-alta-memory-key.sh"                      zsh $E/tests/test-alta-memory-key.sh
 run "alta-database: the owner's Postgres (test_alta_database.py)" $PY -I $E/tests/test_alta_database.py
+run "test-alta-backup-dump.sh"                     zsh $E/tests/test-alta-backup-dump.sh
 run "test-automation-path-at-merge.sh"             zsh $E/tests/test-automation-path-at-merge.sh
 run "test-legacy-link.sh"                          zsh $E/tests/test-legacy-link.sh
 run "test_config_moved.py (older layout paths)"    $PY -I $E/tests/test_config_moved.py $E

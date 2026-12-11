@@ -27,5 +27,9 @@ description = "tests/e2e/database-existing.write.spec.ts: the fake password of t
 regexes = ['''^pg-e2e-Never_kept\.0123456789$''']
 
 [[allowlists]]
+description = "engine/tests/test-alta-backup-dump.sh, engine/tests/test_fresh_start.py: the fake password Alta keeps for a fake Postgres, which must appear in no argv, answer or log."
+regexes = ['''^k3pt-by-alta-0123456789$''']
+
+[[allowlists]]
 description = "Dependencies, build output and Python bytecode caches (written by the engine tests) are not the repository's own text."
 paths = ['''(^|/)node_modules/''', '''(^|/)__pycache__/''', '''^dist/''', '''^docs-site/\.vitepress/(dist|cache)/''', '''^test-results/''', '''^playwright-report/''']

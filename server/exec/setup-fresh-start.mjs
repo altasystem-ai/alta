@@ -85,7 +85,7 @@ export function foundOf(j) {
  * card's words, in its order: the engine's `kept` answer must have as many lines (tests/exec-fresh-start.test.ts).
  */
 export const KEPT = [
-  { name: "Homebrew", what: t("and its programs, Postgres still running", "et ses programmes, Postgres toujours lancé") },
+  { name: "Homebrew", what: t("and its programs; a Postgres already on the machine keeps running", "et ses programmes ; un Postgres déjà sur la machine reste lancé") },
   { name: "OpenClaw", what: t("the program and the app", "le programme et l'app") },
   { name: "Ollama", what: t("and its models", "et ses modèles") },
   { name: "Claude Code", what: t("and its sign-in", "et sa connexion") },
@@ -152,8 +152,8 @@ export function cardOf(j) {
       `L'installation précédente d'OpenClaw et d'Alta est mise de côté, pas effacée : ses services s'arrêtent, la base de données de son cerveau est sauvegardée et renommée à part, et ses dossiers partent dans ${backup}, avec la liste de ce qui vient d'où.${owners ? ` Les dossiers du propriétaire nommés par les anciens réglages restent où ils sont : ${owners}.` : ""}`),
   };
   if (found.postgres.installed && !found.postgres.ready) {
-    out.blocked = t("Postgres does not answer, so the brain's database cannot be backed up: it needs starting first (brew services start postgresql@18).",
-      "Postgres ne répond pas, la base de données du cerveau ne peut donc pas être sauvegardée : il demande d'abord à être démarré (brew services start postgresql@18).");
+    out.blocked = t("Postgres does not answer, so the brain's database cannot be backed up: it needs starting first.",
+      "Postgres ne répond pas, la base de données du cerveau ne peut donc pas être sauvegardée : il demande d'abord à être démarré.");
   }
   return out;
 }

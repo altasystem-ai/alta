@@ -33,6 +33,7 @@ alta_python.require(__file__, "alta-backup")
 import alta_owner  # noqa: E402  owner OS repo + owner slug: env, then ~/.config/alta/system.toml, then this checkout
 REPO = alta_owner.code_root(__file__)   # this code: backup/ connectors, scope, restic-connector
 MOD = os.path.join(REPO, "backup")
+ADB = os.path.join(REPO, "scripts", "install", "alta-database")   # the one program that knows where the database is
 CONNECTORS = os.path.join(MOD, "connectors")
 LIB = os.path.join(MOD, "lib", "restic-connector")
 OVERRIDES = os.path.join(HOME, ".config/alta/backup")
@@ -233,9 +234,38 @@ def pg_bin_dirs():
     return dirs
 
 
+def db_address():
+    """Where the database of this machine is: the address file, read by alta-database (provider, port, role,
+    password "none" or "keychain"; never a secret, RFC 0015). {} on a machine with none."""
+    try:
+        r = subprocess.run([sys.executable, "-I", ADB, "address", "--json"], capture_output=True, text=True, timeout=20)
+        a = json.loads(r.stdout) if r.returncode == 0 else {}
+    except Exception:
+        a = {}
+    return a if isinstance(a, dict) else {}
+
+
+def db_env(a):
+    """The environment of pg_dump and pg_dumpall on that database: its role and, when it asks for a password, the
+    one Alta keeps (alta-database env), in the environment only: never an argument, a log or the answer."""
+    env = dict(os.environ)
+    if a.get("role"):
+        env["PGUSER"] = str(a["role"])
+    if a.get("password") == "keychain":
+        try:
+            r = subprocess.run([sys.executable, "-I", ADB, "env"], capture_output=True, text=True, timeout=20)
+        except Exception:
+            return env
+        if r.returncode == 0 and r.stdout.startswith("PGPASSWORD="):
+            env["PGPASSWORD"] = r.stdout.strip()[len("PGPASSWORD="):]
+    return env
+
+
 def pg_tool(name, d=None):
-    """Homebrew postgresql@N client: the dump's `bin`, else the newest Homebrew postgresql@N (pg_bin_dirs)."""
-    for b in ([d["bin"]] if d and d.get("bin") else []) + pg_bin_dirs():
+    """Homebrew postgresql@N client: $ALTA_BACKUP_PG_BIN (tests), the dump's `bin`, else the newest Homebrew
+    postgresql@N (pg_bin_dirs)."""
+    for b in ([os.environ["ALTA_BACKUP_PG_BIN"]] if os.environ.get("ALTA_BACKUP_PG_BIN") else []) \
+            + ([d["bin"]] if d and d.get("bin") else []) + pg_bin_dirs():
         p = os.path.join(os.path.expanduser(b), name)
         if os.access(p, os.X_OK):
             return p
@@ -262,10 +292,11 @@ def container_running(docker, name):
 
 def dump_source(d, docker):
     """Where a local-pg_dump entry is live: ('native', d), ('docker', <docker entry>), or (None, reason).
-    Native (Homebrew pg_dump + a Homebrew data folder) wins; else the entry's docker_fallback container when it runs
+    The Postgres of the machine's address file wins (Alta's own or the owner's: alta-database knows it); then a
+    native one (Homebrew pg_dump + a Homebrew data folder); else the entry's docker_fallback container when it runs
     (a Mac not yet migrated off the Supabase stack: gbrain still in supabase-db, card f912f7ac)."""
     pd, data = pg_tool("pg_dump", d), pg_data_dirs()
-    if pd and data:
+    if pd and (db_address() or data):
         return "native", d
     fb = d.get("docker_fallback") or {}
     if fb and container_running(docker, fb.get("container")):
@@ -287,9 +318,12 @@ def dump_argv(d, docker):
         if via == "docker":
             return dump_argv(src, docker)
         pd, pda = pg_tool("pg_dump", d), pg_tool("pg_dumpall", d)
-        conn = ["-h", str(d.get("host", "127.0.0.1")), "-p", str(d.get("port", 5432))]
+        a = db_address()
+        conn = ["-h", str(d.get("host", "127.0.0.1")), "-p", str(a.get("port") or d.get("port", 5432))]
+        # the owner's own Postgres: Alta's role there is no superuser, so the roles are listed without their passwords
+        roles = ["-g", "--no-role-passwords"] if a.get("provider") == "existing" else ["-g"]
         return (nice + [pd] + conn + ["-d", d.get("database", "gbrain"), "-Fc"],
-                nice + [pda or "pg_dumpall"] + conn + ["-g"])
+                nice + [pda or "pg_dumpall"] + conn + roles)
     if d.get("kind") == "docker-pg_dump":   # add-on supabase: pg_dump inside the container (local socket auth)
         if not docker:
             return "docker not found"
@@ -313,10 +347,11 @@ def do_dumps(root=DUMPS):
         if via == "local-pg_dump":
             via = "local-pg_dump" if dump_source(d, docker)[0] == "native" else \
                 f"docker-pg_dump:{(d.get('docker_fallback') or {}).get('container')}"
+        env = db_env(db_address()) if via == "local-pg_dump" else None
         dest = os.path.join(day, f"{d['name']}.dump")
         tmp = dest + ".partial"
         with open(tmp, "wb") as fh:
-            r = subprocess.run(argv[0], stdout=fh, stderr=subprocess.PIPE)
+            r = subprocess.run(argv[0], stdout=fh, stderr=subprocess.PIPE, env=env)
         if r.returncode == 0 and os.path.getsize(tmp) > 0:
             os.replace(tmp, dest); os.chmod(dest, 0o600)
             results.append({"name": d["name"], "ok": True, "bytes": os.path.getsize(dest), "via": via})
@@ -326,7 +361,7 @@ def do_dumps(root=DUMPS):
         if d.get("globals"):
             g = os.path.join(day, f"{d['name']}-globals.sql")
             with open(g, "wb") as fh:
-                rg = subprocess.run(argv[1], stdout=fh, stderr=subprocess.DEVNULL)
+                rg = subprocess.run(argv[1], stdout=fh, stderr=subprocess.DEVNULL, env=env)
             os.chmod(g, 0o600)
             if rg.returncode:
                 results[-1]["globals"] = "failed"

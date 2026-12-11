@@ -12,15 +12,17 @@ const file = () => join(process.env.ALTA_USER_HOME ?? "/nonexistent", ".fake-pos
 export const readPg = () => { try { return { up: true, databases: {}, ...JSON.parse(readFileSync(file(), "utf8")) }; } catch { return { up: true, databases: {} }; } };
 const writePg = s => writeFileSync(file(), JSON.stringify(s));
 const opt = (argv, name) => { const i = argv.indexOf(name); return i >= 0 ? argv[i + 1] : undefined; };
+// what a call was given in its environment, never the value of the password
+const given = () => ({ ...(process.env.PGUSER ? { user: process.env.PGUSER } : {}), ...(process.env.PGPASSWORD ? { password: "given" } : {}) });
 const down = () => { process.stderr.write('psql: error: connection to server at "127.0.0.1", port 5432 failed: Connection refused\n'); process.exit(2); };
 
 export function pgIsready(argv) {
-  logCall("pg_isready", argv);
+  logCall("pg_isready", argv, given());
   process.exit(readPg().up === false ? 2 : 0);
 }
 
 export function psql(argv) {
-  logCall("psql", argv);
+  logCall("psql", argv, given());
   const s = readPg();
   if (s.up === false) down();
   if (fails("psql", "all")) { process.stderr.write("psql: fake failure (FAKE_PSQL_FAIL)\n"); process.exit(1); }
@@ -53,7 +55,7 @@ export function psql(argv) {
 }
 
 export function pgDump(argv) {
-  logCall("pg_dump", argv);
+  logCall("pg_dump", argv, given());
   const s = readPg();
   if (s.up === false) down();
   const out = opt(argv, "-f"), db = argv.at(-1);
