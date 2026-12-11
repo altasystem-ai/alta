@@ -31,8 +31,10 @@ state.write_text(json.dumps({"groups": {"proofowner-os": {"id": 42, "visibility"
     "projects": {}, "git_base": str(gitbase),
     "config": {"agents": {"entries": {"main": {"name": "main"}}}, "channels": {}},
     "approvals": {"version": 1, "agents": {}}, "jobs": []}))
+# a machine with no Postgres: the memory part installs Alta's own (its formulae, its cluster, its service, its address)
+Path(str(state) + ".pg").write_text(json.dumps({"installed": [], "running": False, "db": False, "vector": False}))
 for name, key in {"glab": "GLAB", "openclaw": "OPENCLAW", "launchctl": "LAUNCHCTL",
-                  "brew": "BREW", "psql": "PG", "createdb": "PG", "pg_isready": "PG",
+                  "brew": "BREW", "psql": "PG", "createdb": "PG", "pg_isready": "PG", "initdb": "PG",
                   "lsof": "LSOF", "ollama": "OLLAMA", "docker": "DOCKER", "open": "OPEN"}.items():
     p = shims / name
     p.write_text(b["SHIM_" + key])
@@ -55,6 +57,7 @@ p.chmod(0o755)
 env = {"HOME": str(home), "PATH": str(shims) + ":/usr/bin:/bin:/opt/homebrew/bin",
        "BOOTSTRAP_FAKE_STATE": str(state), "ALTA_BOOTSTRAP_GIT_BASE": gitbase.as_uri(),
        "ALTA_WORKFLOWS": str(workflows), "ALTA_BOOTSTRAP_PG_BIN": str(shims),
+       "ALTA_DATABASE_PORTS": "5432-5434", "ALTA_DATABASE_KEYCHAIN": "file",
        "ALTA_BOOTSTRAP_FULLNAME": "Proof Owner", "ALTA_BOOTSTRAP_LOCALE": "en_US",
        "ALTA_BOOTSTRAP_TZ": "UTC", "ALTA_TELEGRAM": "skip",
        "GIT_AUTHOR_NAME": "Proof Owner", "GIT_AUTHOR_EMAIL": "proof@example.invalid",

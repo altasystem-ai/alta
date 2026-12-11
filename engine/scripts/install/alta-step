@@ -4,7 +4,8 @@
     alta-step list [--json]
     alta-step <part> plan|apply|check [--answers FILE] [--with IDS] [--steps IDS] [--slug SLUG] [--group GROUP]
                                       [--company] [--channel telegram|none] [--embeddings ollama|openai|voyage]
-                                      [--model local|claude|codex] [--untested-platform] [--secrets-stdin]
+                                      [--database own|existing] [--model local|claude|codex]
+                                      [--untested-platform] [--secrets-stdin]
 
 Parts, in order: machine, mind, memory, agents, map, modules. Each one is a separate, idempotent command: plan reads
 and says what apply would do, apply does it, check verifies it. Nothing chains: a part never runs another part, and
@@ -14,7 +15,8 @@ it cannot answer is a "need" (answer it with --answers FILE, then run the same c
 stdout: exactly one JSON object (schema "alta.step/1" or, for list, "alta.steps/1"); the human report goes to stderr,
 line by line as the part runs (a caller shows its progress live).
 --secrets-stdin: standard input holds JSON lines {"name": N, "value": V}, N being TELEGRAM_BOT_TOKEN (agents, O8). The
-key of a cloud embeddings provider is not one: `alta-memory-key set openai|voyage` keeps it. Read once, handed to
+key of a cloud embeddings provider is not one: `alta-memory-key set openai|voyage` keeps it. Nor is the password of a
+Postgres already on the machine: `alta-database set` reads it. Read once, handed to
 alta-bootstrap on its own standard input, kept in memory only: never in an argv, the environment, a file or the report.
 Exit: 0 ok (plan with differences too), 1 check found drift or apply failed, 2 engine error, 3 need, 4 blocked,
 5 unsupported, 64 usage, 75 busy (another apply runs).
@@ -202,7 +204,7 @@ def mark_clean_start():
 
 # The inputs a part is applied with that its marker keeps (STEPS.md §4): the value of each of these options, as given.
 # A caller compares them with what it would pass now; a part applied with another value is to apply again.
-INPUT_OPTIONS = {"--model": "model", "--channel": "channel", "--embeddings": "embeddings"}
+INPUT_OPTIONS = {"--model": "model", "--channel": "channel", "--embeddings": "embeddings", "--database": "database"}
 
 
 def applied_inputs(passthrough):
@@ -220,7 +222,7 @@ def cmd_part(pid, argv):
         return usage(f"{pid} needs a mode: plan, apply or check")
     mode, rest = argv[0], argv[1:]
     passthrough, untested, secrets_stdin, i = [], False, False, 0
-    takes_value = {"--answers", "--with", "--steps", "--slug", "--group", "--channel", "--embeddings", "--model"}
+    takes_value = {"--answers", "--with", "--steps", "--slug", "--group", "--channel", "--embeddings", "--database", "--model"}
     while i < len(rest):
         a = rest[i]
         if a == "--untested-platform":
