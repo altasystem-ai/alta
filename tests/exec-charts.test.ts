@@ -163,6 +163,48 @@ describe("service.restart and the check service { id }", () => {
   });
 });
 
+describe("the check service { id } by the protocol the registry names", () => {
+  const listen = async (onConnection: (sock: import("node:net").Socket) => void) => {
+    const { createServer } = await import("node:net");
+    const srv = createServer(onConnection);
+    await new Promise<void>(r => srv.listen(0, "127.0.0.1", r));
+    return { srv, port: (srv.address() as import("node:net").AddressInfo).port };
+  };
+  const register = (id: string, more: object) => {
+    mkdirSync(join(state, "services"), { recursive: true });
+    writeFileSync(join(state, "services", `${id}.json`), JSON.stringify({ id, owner: "queue-chart", label: { macos: `ai.altasystem.${id}` }, since: "2026-12-01", ...more }));
+  };
+  it("tcp: a service that does not speak HTTP passes on a plain connection, and receives no byte", async () => {
+    const got: Buffer[] = [];
+    // Like a Redis-protocol queue: it never answers HTTP, it closes on a request it does not understand.
+    const { srv, port } = await listen(sock => { sock.on("data", d => { got.push(d); sock.destroy(); }); sock.on("error", () => {}); });
+    try {
+      register("queue", { port, protocol: "tcp" });
+      const r = await runCheck({ type: "service", id: "queue" }, { home });
+      expect(r).toMatchObject({ status: "pass", detail: `127.0.0.1:${port} accepts a connection` });
+      await new Promise(r => setTimeout(r, 50));
+      expect(Buffer.concat(got).length).toBe(0);
+      // the same service checked by HTTP fails: this is why the protocol is declared
+      register("queue", { port, protocol: "http" });
+      expect(await check({ type: "service", id: "queue" })).toBe("fail");
+    } finally { srv.close(); }
+    register("queue", { port, protocol: "tcp" });
+    expect(await check({ type: "service", id: "queue" })).toBe("fail");
+  });
+  it("http (also when the registry names no protocol): an HTTP status under 500", async () => {
+    const { createServer } = await import("node:http");
+    const srv = createServer((_q, res) => { res.statusCode = 404; res.end(); });
+    await new Promise<void>(r => srv.listen(0, "127.0.0.1", r));
+    const port = (srv.address() as import("node:net").AddressInfo).port;
+    try {
+      register("web", { port });
+      expect(await check({ type: "service", id: "web" })).toBe("pass");
+      register("web", { port, protocol: "http" });
+      expect(await check({ type: "service", id: "web" })).toBe("pass");
+    } finally { srv.close(); }
+  });
+});
+
 describe("model.pull", () => {
   it("pulls with Ollama as a job, then the model is listed", async () => {
     expect(await status(engine().plan("model.pull", { model: "Bad Model" }))).toBe(400);

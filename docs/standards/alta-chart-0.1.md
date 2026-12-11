@@ -979,6 +979,7 @@ services: [ {
   id: ^[a-z][a-z0-9-]{1,31}$
   label: PerOS<string>                  the launchd label or the systemd unit
   port?: number                         on 127.0.0.1
+  protocol?: "http" | "tcp"             how it answers on its port; default "http"; only with a port
   health?: Check                        default: service { id }
 } ]
 uses?: [ "service:<id>" ]               a service another chart owns
@@ -1024,9 +1025,14 @@ Rules:
   steps name agents of the chart, each listed flow has its `flow.add` part, and an event of this chart the flow says
   (`emits`) or starts on (`on`) is one the chart declares in `events`. So a chart ships, in one folder, the agents,
   the events they say and the flows that react to them. A content chart ships none.
+- **How a service answers.** `protocol` says how the check `service { id }` reaches a service with a `port`: `http`
+  (the default: an HTTP request to `/`, any status under 500) or `tcp` (a plain connection that sends nothing, for a
+  service that does not speak HTTP, such as a queue or a database; an HTTP request would be refused, and logged as an
+  attack by some). The registry carries it (`protocol`, `http` when the chart says none). A `protocol` without a
+  `port`, or another value, is refused (`service.owner`).
 - **One owner per service.** A chart that lists a service **owns** it. Two installed charts may not own the same
   `id`, the same label or the same port; a chart that only needs it writes `uses` (`service.owner`). The registry is
-  `~/.local/state/alta/services/<id>.json` (`{ id, owner, label, port, since }`). A part whose executor would start a
+  `~/.local/state/alta/services/<id>.json` (`{ id, owner, label, port, protocol, since }`). A part whose executor would start a
   service another owner holds answers `Blocked`, reason `ServiceOwned`, naming the owner. Only the owner chart may
   declare a repair that restarts it.
 - **One owner per object.** An installed chart **owns** the agents it declares (`agents[].id`), its automations

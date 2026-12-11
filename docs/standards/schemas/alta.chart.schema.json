@@ -2040,6 +2040,13 @@
           "maximum": 65535,
           "description": "Its port on 127.0.0.1."
         },
+        "protocol": {
+          "enum": [
+            "http",
+            "tcp"
+          ],
+          "description": "How it answers on its port: http, tcp (default http; tcp: a plain connection, for a service that does not speak HTTP). Only with a port."
+        },
         "health": {
           "$ref": "#/$defs/check",
           "description": "How it is proven up; default { \"type\": \"service\", \"id\": … }."
