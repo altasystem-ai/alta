@@ -55,7 +55,8 @@ First pull request? Add your entry to .github/cla/signatures.json. A check refus
 - [ ] One concern in this pull request.
 - [ ] Tests added or updated; they use a temporary home and the fakes in `tests/fakes`, never the real machine, and
       no fake was weakened.
-- [ ] Texts a player or an author reads exist in English and in French ("tu").
+- [ ] Texts a player or an author reads exist in English and in French; interface words address nobody (no "tu" or
+      "vous"), except the game's own texts.
 - [ ] No secret, token or personal data in code, tests, fixtures, logs or screenshots.
 - [ ] Generated files were regenerated (`npm run docs:gen`), not edited by hand; `CHANGELOG.md` is not edited.
 - [ ] A published package (`packages/*`, `tools/cli`) changed: a changeset is added (`npm run changeset`), or the

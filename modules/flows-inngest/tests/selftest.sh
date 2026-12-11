@@ -47,7 +47,8 @@ print -r -- "#!/bin/sh
 echo \"node \$*\" >> $T/node.log" > $F/node
 print -r -- "#!/bin/sh
 echo \"\$*\" >> $T/lc.log; l=\$(echo \"\$2\" | sed 's|.*/||; s|\\.plist\$||')
-case \$1 in print) [ -f $T/loaded.\$l ] && exit 0; exit 1 ;; bootstrap) l=\$(basename \"\$3\" .plist); touch $T/loaded.\$l ;; esac; exit 0" > $F/launchctl
+case \$1 in print) [ -f $T/stopping.\$l ] && { rm -f $T/stopping.\$l $T/loaded.\$l; exit 0; }; [ -f $T/loaded.\$l ] && exit 0; exit 1 ;;
+  bootout) if [ -f $T/slow-stop ]; then touch $T/stopping.\$l; else rm -f $T/loaded.\$l; fi ;; bootstrap) l=\$(basename \"\$3\" .plist); touch $T/loaded.\$l ;; esac; exit 0" > $F/launchctl
 # fake Postgres: psql answers 1 for a database listed in $T/dbs; createdb adds one
 print -r -- "#!/bin/sh
 [ -f $T/pg-down ] && exit 2
@@ -108,6 +109,13 @@ t "worker: node runs the checkout's worker" eval 'cmd worker && grep -q "node $R
 chmod 644 $ENVF
 t "settings readable by others: check fails" not chk --install-only
 chmod 600 $ENVF
+# the engine moved (an app now carries it): every plist is rewritten; launchd still answers for a service it is stopping
+R2=$T/checkout2/runners/inngest; mkdir -p $R2 $T/checkout2/engine; cp -R $R/. $R2/; touch $T/slow-stop; : > $T/lc.log
+t "the engine moved: each service is stopped, waited for, and loaded again from its new plist" eval 'out=$(env $ENVS ALTA_FLOW_RUNNER=$R2 ALTA_ENGINE=$T/checkout2/engine ALTA_FI_STOP_WAIT=2 zsh $ROOT/scripts/install.sh) && [[ $out == *"WRITE LaunchAgent ai.altasystem.flows-queue"* && $out == *"LOAD ai.altasystem.flows-queue"* && $out == *"LOAD ai.altasystem.flows-inngest"* && $out == *"LOAD ai.altasystem.flows-worker"* && $out != *"KEEP ai.altasystem.flows-worker loaded"* ]] && [[ $(grep -c "^bootstrap " $T/lc.log) -eq 3 && -f $T/loaded.ai.altasystem.flows-queue && -f $T/loaded.ai.altasystem.flows-inngest && -f $T/loaded.ai.altasystem.flows-worker ]] && grep -q "$T/checkout2/engine" $LA/ai.altasystem.flows-worker.plist'
+rm $T/slow-stop
+rm $T/server-up
+t "services that do not answer after the wait: a FAIL, exit 1 (never a step done with its services down)" eval 'out=$(env $ENVS ALTA_FLOW_RUNNER=$R2 ALTA_ENGINE=$T/checkout2/engine ALTA_FI_WAIT=1 zsh $ROOT/scripts/install.sh); [[ $? -eq 1 && $out == *"FAIL the services do not all answer after 1s"* ]]'
+touch $T/server-up
 # a machine without the brain's Postgres: SQLite
 H2=$T/home2; mkdir -p $H2; touch $T/pg-down
 : > $T/pg.log

@@ -326,7 +326,7 @@ machine's firewall or a private network keeps them closed.
 
 **The worker** (`runners/inngest/worker.mjs`) serves one function per flow of the machine (`alta-flow add`) and follows
 them: a flow added, changed, approved or removed is served or dropped within a few seconds, and the worker registers
-again with the Inngest server by itself. A flow that is not valid, or whose scripts are not approved as they are now,
+again with the Inngest server by itself, and tries again until it is known there (Inngest may start after it). A flow that is not valid, or whose scripts are not approved as they are now,
 is not served. With folders on its command line it serves those only. `GET /health` on its port answers
 `{ worker: "alta-flows", flows: [ids] }`: the flows the Inngest server was told of. Inngest starts nothing for an
 event no function answers, so a **start** first waits for the worker to serve its flow (15 s at most) and is refused
