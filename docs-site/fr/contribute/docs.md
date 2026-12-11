@@ -30,7 +30,7 @@ Chaque page a un lien « Modifier cette page » en bas, qui ouvre son fichier su
 
 <Step title="Trouve le fichier" id="find">
 
-L'adresse d'une page est son chemin : `/charts/quickstart` est `docs-site/charts/quickstart.md`, et sa version française est `docs-site/fr/charts/quickstart.md`. Deux sortes de pages vivent là :
+L'adresse d'une page est son chemin : `/start/quickstart` est `docs-site/start/quickstart.md`, et sa version française est `docs-site/fr/start/quickstart.md`. Deux sortes de pages vivent là :
 
 - **Écrites à la main** : leur en-tête dit `type: guide` (ou tutorial, concept, reference, index), sans guillemets. Modifie-les.
 - **Générées** : la référence de la CLI, du SDK, du MCP auteur, les erreurs, les champs de chaque standard et la page de dépannage. Leur en-tête dit `type: "reference"`, avec guillemets. Ne les modifie pas : change leur source (le standard, le code, ou le générateur dans `docs-site/scripts/`), puis régénère.

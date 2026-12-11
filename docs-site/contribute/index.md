@@ -12,7 +12,7 @@ Alta OS is open source, and every kind of help counts: a fixed typo, a clearer e
 
 | You want to | Start with | Read |
 |---|---|---|
-| Fix a typo, a broken link, a failing test, a bug you can show with a test | A pull request, directly | [Your first pull request](/contribute/pull-request) |
+| Fix a typo, a broken link, a failing test, a bug you can show with a test | A pull request, directly | [Open a first pull request](/contribute/pull-request) |
 | Add a feature, an executor, a check type, anything a person will see | An issue that says what problem it solves | [Open an issue](https://github.com/altasystem-ai/alta/issues/new?template=feature.yml) |
 | Add a field, a kind or a lint rule to a standard | An issue, then an RFC | [Propose a change to a standard](/contribute/standards) |
 | Improve a page of these docs | A pull request on the page (every page has an "Edit this page" link) | [Improve the docs](/contribute/docs) |
@@ -36,7 +36,7 @@ The full rules are in [CONTRIBUTING.md](https://github.com/altasystem-ai/alta/bl
 Start with these docs and the [errors page](/reference/errors): every `alta lint` message links to its rule and its fix. For anything else, [SUPPORT.md](https://github.com/altasystem-ai/alta/blob/main/SUPPORT.md) says where to ask. Maintainers answer on a best-effort basis, in English or French.
 
 <NextSteps :items="[
-  { title: 'Your first pull request', text: 'Set up, run the checks, sign off, open it.', link: '/contribute/pull-request', kind: 'guide' },
+  { title: 'Open a first pull request', text: 'Set up, run the checks, sign off, open it.', link: '/contribute/pull-request', kind: 'guide' },
   { title: 'Propose a change to a standard', text: 'From an issue to an accepted RFC.', link: '/contribute/standards', kind: 'guide' },
   { title: 'How decisions are made', text: 'Roles, lazy consensus, becoming a maintainer.', link: '/contribute/governance', kind: 'concept' },
 ]" />

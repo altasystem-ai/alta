@@ -17,8 +17,7 @@ repository's CI, with a provenance statement.
 ### Docs
 
 - **Added** [Install Alta OS](/start/alta-os), the desktop app `alta` installs charts through, and
-  [From Alta OS to your first installed chart](/start/developer), the developer path end to end.
-- **Changed** the last step of [Your first chart in 5 minutes](/charts/quickstart) installs the chart folder
+  the [Quickstart](/start/quickstart), the developer path end to end: it installs the chart folder
   (`alta install ./morning-brief`) on a Mac running Alta OS, then upgrades and removes it.
 
 ## 0.3.0

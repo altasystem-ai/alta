@@ -55,12 +55,12 @@ Ton agent de code peut faire la même boucle avec le MCP auteur : il crée, écr
 
 ## Ce que ça implique pour toi
 
-- Commence par [Ton premier chart en 5 minutes](/fr/charts/quickstart), ou prends tout le chemin, de l'app à un chart installé sur ton Mac : [D'Alta OS à ton premier chart installé](/fr/start/developer).
+- Commence par [Ton premier chart en 5 minutes](/fr/start/quickstart), ou prends tout le chemin, de l'app à un chart installé sur ton Mac : [D'Alta OS à ton premier chart installé](/fr/start/quickstart).
 - Lis [Preuves](/fr/charts/concepts/proofs) et [Réparations](/fr/charts/concepts/repairs) avant ton premier vrai chart.
 - Garde `alta lint` au vert : ce qu'il accepte, le moteur l'installe.
 
 <NextSteps :items="[
-  { title: 'Ton premier chart en 5 minutes', text: 'Empaquette un agent et lis son plan d’installation.', link: '/fr/charts/quickstart', kind: 'tutorial' },
+  { title: 'Ton premier chart en 5 minutes', text: 'Empaquette un agent et lis son plan d’installation.', link: '/fr/start/quickstart', kind: 'tutorial' },
   { title: 'Si tu connais Kubernetes', text: 'Nœuds, sondes, opérateurs, Helm : ce que chacun est ici.', link: '/fr/start/kubernetes', kind: 'concept' },
   { title: 'Avec ton agent', text: 'Donne la doc et les outils à ton agent de code.', link: '/fr/start/agents', kind: 'guide' },
 ]" />

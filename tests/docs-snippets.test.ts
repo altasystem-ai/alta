@@ -223,7 +223,7 @@ describe("the built site in a browser", () => {
       expect(box, p).not.toBeNull();
       expect(box!.y + box!.height, p).toBeLessThanOrEqual(h);
     }
-    for (const p of ["/", "/charts/quickstart", "/fr/charts/quickstart", "/start/install", "/reference/errors", "/reference/", "/marketplace/", "/marketplace/find-and-install", "/fr/marketplace/publish", "/charts/concepts/locality", "/ui/components/", "/contribute/"]) {
+    for (const p of ["/", "/start/quickstart", "/fr/start/quickstart", "/start/install", "/reference/errors", "/reference/", "/marketplace/", "/marketplace/find-and-install", "/fr/marketplace/publish", "/charts/concepts/locality", "/ui/components/", "/contribute/"]) {
       await tab.goto(base + p);
       expect(await tab.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), p).toBeLessThanOrEqual(0);
     }

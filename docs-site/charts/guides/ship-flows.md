@@ -1,10 +1,10 @@
 ---
-title: Ship a flow with your chart
+title: Ship flows and triggers
 type: guide
 description: "Put a flow in your chart's folder, list it, and add it with a part: the install adds and approves it, and the flow reacts to the events your chart says."
 ---
 
-# Ship a flow with your chart
+# Ship flows and triggers
 
 A **flow** is work that goes through steps done by agents, scripts and people. When a flow goes with your chart (it uses your agents, it reacts to your events), ship it in the chart: the owner installs one thing, and agrees once.
 

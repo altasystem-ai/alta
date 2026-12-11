@@ -137,7 +137,7 @@ alta lint my-first-pack
 </Steps>
 
 <NextSteps :items="[
-  { title: 'Your first Agent Chart', text: 'Package an agent: create, lint and install it in 5 minutes.', link: 'https://docs.altasystem.ai/charts/quickstart', kind: 'guide' },
+  { title: 'Your first Agent Chart', text: 'Package an agent: create, lint and install it in 5 minutes.', link: 'https://docs.altasystem.ai/start/quickstart', kind: 'guide' },
   { title: 'Prove a step by the machine', text: 'A step that completes itself when the machine shows it is done.', link: '/guides/quests/prove-with-checks', kind: 'guide' },
   { title: 'Publish from git', text: 'Share your pack from a repository, pinned to a commit.', link: 'https://docs.altasystem.ai/marketplace/publish', kind: 'guide' },
 ]" />

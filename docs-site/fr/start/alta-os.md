@@ -106,7 +106,7 @@ npm run app -- --actions
 `npm run app -- --demo` montre à la place une machine de démo, et ne lit rien de chez toi. Lancée depuis le dépôt, l'app utilise le dépôt lui-même : elle ne copie pas le moteur dans `~/alta_system/alta-os`.
 
 <NextSteps :items="[
-  { title: 'D’Alta OS à ton premier chart installé', text: 'Tout le chemin, de l’app à un chart que tu changes et retires.', link: '/fr/start/developer', kind: 'tutorial' },
+  { title: 'D’Alta OS à ton premier chart installé', text: 'Tout le chemin, de l’app à un chart que tu changes et retires.', link: '/fr/start/quickstart', kind: 'tutorial' },
   { title: 'Installer la CLI', text: 'La commande alta, depuis npm.', link: '/fr/start/install', kind: 'tutorial' },
   { title: 'Comment marche Alta', text: 'D’un dossier sur ton disque à un agent sur une machine.', link: '/fr/start/how-it-works', kind: 'concept' },
 ]" />

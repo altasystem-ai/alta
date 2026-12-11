@@ -1,10 +1,10 @@
 ---
-title: Write your adapter
+title: Write an adapter
 type: guide
 description: "Add a runtime to Alta: alta runtime new writes a skeleton adapter, you fill its manifest honestly and write its verbs, and alta runtime test runs the conformance charts against it."
 ---
 
-# Write your adapter
+# Write an adapter
 
 An adapter lets every chart run on one more runtime, with no change to any chart. It is code of the Alta OS repository, reviewed like every closed list: you write it in a checkout, in a pull request.
 
@@ -123,7 +123,7 @@ Add its repairs, its online services and its support notes. When `alta runtime t
 </Steps>
 
 <NextSteps :items="[
-  { title: 'The alta.runtime/0.1 reference', text: 'The manifest, the verbs, the routing.', link: '/runtimes/reference', kind: 'reference' },
+  { title: 'Adapter reference', text: 'The manifest, the verbs, the routing.', link: '/runtimes/reference', kind: 'reference' },
   { title: 'alta runtime', text: 'list, new and test, every option.', link: '/reference/cli/runtime', kind: 'reference' },
   { title: 'Propose a change to a standard', text: 'When a runtime needs a capability the list does not have.', link: '/contribute/standards', kind: 'guide' },
 ]" />

@@ -55,12 +55,12 @@ Your coding agent can do the same loop through the author MCP: it scaffolds, wri
 
 ## What it means for you
 
-- Start with [Your first chart in 5 minutes](/charts/quickstart), or take the whole path, from the app to a chart installed on your Mac: [From Alta OS to your first installed chart](/start/developer).
+- Start with the [Quickstart](/start/quickstart): from the app to a chart installed on your Mac.
 - Read [Proofs](/charts/concepts/proofs) and [Repairs](/charts/concepts/repairs) before your first real chart.
 - Keep `alta lint` green: what it accepts, the engine installs.
 
 <NextSteps :items="[
-  { title: 'Your first chart in 5 minutes', text: 'Package an agent and read its install plan.', link: '/charts/quickstart', kind: 'tutorial' },
+  { title: 'Quickstart', text: 'Create a chart and install it on a Mac.', link: '/start/quickstart', kind: 'tutorial' },
   { title: 'If you know Kubernetes', text: 'Nodes, probes, operators, Helm: what each one is here.', link: '/start/kubernetes', kind: 'concept' },
   { title: 'Use with your agent', text: 'Give your coding agent the docs and the tools.', link: '/start/agents', kind: 'guide' },
 ]" />

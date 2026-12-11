@@ -145,6 +145,6 @@ Open the address it prints: the chart's quests are in the journal, as if the pla
 
 <NextSteps :items="[
   { title: 'Publish a chart', text: 'Pin your chart to a commit and list it in a repository.', link: 'https://docs.altasystem.ai/marketplace/publish', kind: 'guide' },
-  { title: 'A paid business agent, end to end', text: 'A chart that adds an agent and proves its first result.', link: 'https://docs.altasystem.ai/charts/guides/business-agent', kind: 'guide' },
+  { title: 'Build a paid business agent', text: 'A chart that adds an agent and proves its first result.', link: 'https://docs.altasystem.ai/charts/guides/business-agent', kind: 'guide' },
   { title: 'Agent Chart', text: 'Every field of a chart.', link: 'https://docs.altasystem.ai/reference/standards/chart', kind: 'reference' },
 ]" />

@@ -23,7 +23,7 @@ Désinstaller est une deuxième quête : l'annulation de chaque partie, dans l'o
 
 ## Le voir depuis un terminal
 
-`alta world template <chart>` affiche les quêtes que le jeu construirait, sans jeu ni serveur. Pour le chart du [démarrage rapide](https://docs.altasystem.ai/fr/charts/quickstart) :
+`alta world template <chart>` affiche les quêtes que le jeu construirait, sans jeu ni serveur. Pour le chart du [démarrage rapide](https://docs.altasystem.ai/fr/start/quickstart) :
 
 ```sh [Terminal]
 alta world template morning-brief
@@ -39,6 +39,6 @@ alta world template morning-brief
 Rien de propre au jeu. Tu écris un chart ; le jeu en tire la quête. Un chart qui passe `alta lint` est une quête que le jeu accepte.
 
 <NextSteps :items="[
-  { title: 'Ton premier chart en 5 minutes', text: 'Crée un chart et vois son plan.', link: 'https://docs.altasystem.ai/fr/charts/quickstart', kind: 'guide' },
+  { title: 'Ton premier chart en 5 minutes', text: 'Crée un chart et vois son plan.', link: 'https://docs.altasystem.ai/fr/start/quickstart', kind: 'guide' },
   { title: 'Quêtes et preuves', text: 'Comment les quêtes prouvent une étape sur la machine.', link: '/fr/concepts/quests-and-proof', kind: 'concept' },
 ]" />

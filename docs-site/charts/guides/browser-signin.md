@@ -1,16 +1,16 @@
 ---
-title: Sign in to a site for your agent
+title: Sign an agent in to a site
 type: guide
 description: "Give your agent a browser signed in to the sites it works on: declare a browser need with its sites, check it with alta lint, and read the sign-in steps the owner gets."
 ---
 
-# Sign in to a site for your agent
+# Sign an agent in to a site
 
 Some work happens on a website with no API: a webmail, a tablet's cloud, a supplier's portal. Your agent can do it in a browser signed in to that site. You don't pick the browser and you never see a password: you name the sites, the engine gives the agent a browser that fits the owner's machine, and the owner signs in to each site once, themselves.
 
 <Prereqs time="5 minutes">
 
-- The `morning-brief` chart of [your first chart](/charts/quickstart), or any agent chart made with `alta chart new --kind agent`.
+- The `morning-brief` chart of the [Quickstart](/start/quickstart), or any agent chart made with `alta chart new --kind agent`.
 - [Needs](/charts/concepts/needs): a browser is a need, like a mind.
 
 </Prereqs>
@@ -114,6 +114,6 @@ The owner types their password into the real site. The engine cannot see the ses
 
 <NextSteps :items="[
   { title: 'Needs', text: 'A mind, a channel, a browser: what the owner binds.', link: '/charts/concepts/needs', kind: 'concept' },
-  { title: 'Say what your chart needs online', text: 'Locality and the services you declare.', link: '/charts/guides/declare-services', kind: 'guide' },
+  { title: 'Declare online services', text: 'Locality and the services you declare.', link: '/charts/guides/declare-services', kind: 'guide' },
   { title: 'Errors of alta lint', text: 'chart.need-sites and the others.', link: '/reference/errors#chart-need-sites', kind: 'reference' },
 ]" />

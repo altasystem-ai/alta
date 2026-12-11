@@ -48,7 +48,7 @@ alta template morning-brief
 
 `alta chart new` écrit le dossier `morning-brief/` : `chart.json`, un README, et les fichiers de l'agent sous `agents/helper/`. `alta lint` le vérifie avec les règles du moteur. `alta template` affiche ce que ferait une installation, sans serveur et sans rien écrire. Cherche sa ligne `requires:` : elle nomme `alta-os`, le chart que l'installation a mis en place.
 
-Ce que veut dire chaque champ : [Ton premier chart en 5 minutes](/fr/charts/quickstart).
+Ce que veut dire chaque champ : [Ton premier chart en 5 minutes](/fr/start/quickstart).
 
 </Step>
 

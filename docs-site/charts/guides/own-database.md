@@ -1,10 +1,10 @@
 ---
-title: Give your chart a database
+title: Own a database
 type: guide
 description: "Declare the need database, create your chart's own database in the Postgres the owner chose with database.create, and prove it with the check database."
 ---
 
-# Give your chart a database
+# Own a database
 
 Your chart keeps its data in a database of its own, and you never write where the server is. The owner's machine has one Postgres for every chart: Alta's own, or one that was already there. Your chart says it **needs a database**, creates one in it by name, and proves it is there. No host, no port and no password appear in your chart.
 
@@ -94,6 +94,6 @@ The complete example is `examples/chart-database/notes-store/chart.json`.
 
 <NextSteps :items="[
   { title: 'Needs', text: 'A mind, a channel, a database: what the owner binds.', link: '/charts/concepts/needs', kind: 'concept' },
-  { title: 'Say how your chart repairs itself', text: 'What happens when a proof stops holding.', link: '/charts/guides/repairs', kind: 'guide' },
+  { title: 'Declare repairs', text: 'What happens when a proof stops holding.', link: '/charts/guides/repairs', kind: 'guide' },
   { title: 'Checks', text: 'The check database and its fields.', link: '/reference/standards/checks', kind: 'reference' },
 ]" />

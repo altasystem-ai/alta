@@ -10,7 +10,7 @@ You will change a page of this site and see it live, in both languages, with the
 
 <Prereqs time="10 minutes">
 
-- The repository, installed: see [Your first pull request](/contribute/pull-request).
+- The repository, installed: see [Open a first pull request](/contribute/pull-request).
 
 </Prereqs>
 
@@ -30,7 +30,7 @@ Every page has an "Edit this page" link at the bottom that opens its file on Git
 
 <Step title="Find the file" id="find">
 
-A page's address is its path: `/charts/quickstart` is `docs-site/charts/quickstart.md`, and its French version is `docs-site/fr/charts/quickstart.md`. Two kinds of pages live there:
+A page's address is its path: `/start/quickstart` is `docs-site/start/quickstart.md`, and its French version is `docs-site/fr/start/quickstart.md`. Two kinds of pages live there:
 
 - **Written by hand**: their front matter says `type: guide` (or tutorial, concept, reference, index), without quotes. Edit them.
 - **Generated**: the reference of the CLI, the SDK, the author MCP, the errors, the fields of each standard and the troubleshooting page. Their front matter says `type: "reference"`, with quotes. Do not edit them: change their source (the standard, the code, or the generator in `docs-site/scripts/`), then regenerate.
@@ -71,10 +71,10 @@ The last command scores every page against the checklist above (outcome first, a
 
 </Steps>
 
-Then open the pull request as for any change: [Your first pull request](/contribute/pull-request). A docs change needs the evidence too: the checks above, and a screenshot of the page in light and dark mode if you changed how it looks.
+Then open the pull request as for any change: [Open a first pull request](/contribute/pull-request). A docs change needs the evidence too: the checks above, and a screenshot of the page in light and dark mode if you changed how it looks.
 
 <NextSteps :items="[
-  { title: 'Your first pull request', text: 'Sign-off, evidence, review.', link: '/contribute/pull-request', kind: 'guide' },
+  { title: 'Open a first pull request', text: 'Sign-off, evidence, review.', link: '/contribute/pull-request', kind: 'guide' },
   { title: 'Errors of alta lint', text: 'The generated page every lint message links to.', link: '/reference/errors', kind: 'reference' },
   { title: 'Ways to contribute', text: 'Where each kind of change goes.', link: '/contribute/', kind: 'guide' },
 ]" />

@@ -60,4 +60,4 @@ Each rule `alta lint` applies to a support block, with its section on the [error
 
 ## Guides that use it
 
-- [A paid business agent, end to end](/charts/guides/business-agent)
+- [Build a paid business agent](/charts/guides/business-agent)

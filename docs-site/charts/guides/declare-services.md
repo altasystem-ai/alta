@@ -1,16 +1,16 @@
 ---
-title: Say what your chart needs online
+title: Declare online services
 type: guide
 description: "Declare your chart's locality, its needs and each online service it uses, with alta lint telling you exactly what is missing, then read what the owner sees before installing."
 ---
 
-# Say what your chart needs online
+# Declare online services
 
 You tell the people who install your chart how much it needs the network, and what it talks to. A mind or a channel is a **need**: the owner picks the provider, and you write nothing about it. A service your chart always uses is declared in `external`. `alta lint` sees every network use your chart names and tells you what is missing; the owner reads the result on the first step of the install.
 
 <Prereqs time="10 minutes">
 
-- The `morning-brief` chart of [your first chart](/charts/quickstart), or any agent chart made with `alta chart new --kind agent`.
+- The `morning-brief` chart of the [Quickstart](/start/quickstart), or any agent chart made with `alta chart new --kind agent`.
 - [Needs](/charts/concepts/needs), the three levels and the fields of a service: [Locality and online services](/charts/concepts/locality).
 
 </Prereqs>

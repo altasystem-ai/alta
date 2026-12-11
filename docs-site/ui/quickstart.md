@@ -1,10 +1,10 @@
 ---
-title: "A plan card in five minutes"
+title: "Quickstart: a plan card"
 type: tutorial
 description: "A page with a plan card, its agreement, the run and its proof, first with the fake client, then with the owner's server."
 ---
 
-# A plan card in five minutes
+# Quickstart: a plan card
 
 A page that shows what a run would install, asks for the owner's yes, follows the run and says what the proof found.
 First with the fake client of the library (nothing runs anywhere), then against the owner's server.

@@ -1,10 +1,10 @@
 ---
-title: Coming from Helm
+title: Migrate from Helm
 type: guide
 description: "Agent Charts take Helm's idea, a package plus your values gives a running system, to agents on a person's own machine. The same ideas, side by side, and the differences."
 ---
 
-# Coming from Helm
+# Migrate from Helm
 
 Helm is a project of the Cloud Native Computing Foundation; Alta OS is not affiliated with it.
 
@@ -39,7 +39,7 @@ If you know Helm, you already know most of this. A chart plus the owner's values
 - **Secrets never pass through the chart.** They go from the owner's page to the program that needs them.
 
 <NextSteps :items="[
-  { title: 'Your first chart in 5 minutes', text: 'Create, lint, package, install.', link: '/charts/quickstart', kind: 'guide' },
+  { title: 'Quickstart', text: 'Create a chart and install it on a Mac.', link: '/start/quickstart', kind: 'guide' },
   { title: 'Anatomy of a chart', text: 'Every section, on one page.', link: '/charts/concepts/anatomy', kind: 'concept' },
   { title: 'If you know Kubernetes', text: 'The whole system in Kubernetes words, and where the comparison stops.', link: '/start/kubernetes', kind: 'concept' },
 ]" />

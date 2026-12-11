@@ -34,7 +34,7 @@ export const ROOT = join(SITE, "..");
 /** The World space (quests, worlds, the game's formats): a site that reuses this one's theme and scripts. */
 export const WORLD_SITE = join(ROOT, "docs-world");
 
-/** The source page of a path of the documentation (`/world/guides/`, `/fr/charts/quickstart`, `/company/`): its space
+/** The source page of a path of the documentation (`/world/guides/`, `/fr/start/quickstart`, `/company/`): its space
  *  and its file relative to the space's folder, or undefined when no page is there. */
 export function sourceOf(path) {
   const space = spaceOfPath(path);

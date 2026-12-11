@@ -106,7 +106,7 @@ npm run app -- --actions
 `npm run app -- --demo` shows a demo machine instead, and reads nothing of yours. A run from a checkout uses the checkout itself: it does not copy the engine to `~/alta_system/alta-os`.
 
 <NextSteps :items="[
-  { title: 'From Alta OS to your first installed chart', text: 'The whole path, from the app to a chart you change and remove.', link: '/start/developer', kind: 'tutorial' },
+  { title: 'Quickstart', text: 'Create a chart and install it on a Mac.', link: '/start/quickstart', kind: 'tutorial' },
   { title: 'Install the CLI', text: 'The alta command, from npm.', link: '/start/install', kind: 'tutorial' },
   { title: 'How Alta works', text: 'From a folder on your disk to an agent on a machine.', link: '/start/how-it-works', kind: 'concept' },
 ]" />

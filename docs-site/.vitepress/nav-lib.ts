@@ -8,8 +8,8 @@ import type { DefaultTheme } from "vitepress";
 export type Lang = "en" | "fr";
 export type L = { en: string; fr: string };
 export interface Item { text: L; link?: string; items?: Item[]; collapsed?: boolean; badge?: L }
-/** A top-level section: its tab in the top bar (`link`, active on `match`) and the sidebar of the pages under `prefixes`. */
-export interface Section { id: string; text: L; link: string; match: string; prefixes: string[]; groups: Item[] }
+/** A top-level section: its tab in the top bar (`link`, active on `match`; none when `tab` is false) and the sidebar of the pages under `prefixes`. */
+export interface Section { id: string; text: L; link: string; match: string; prefixes: string[]; groups: Item[]; tab?: boolean }
 
 export const t = (en: string, fr: string): L => ({ en, fr });
 
@@ -21,7 +21,7 @@ export function makeNav(sections: Section[], enOnly: RegExp) {
     ...(i.items ? { items: render(i.items, lang) } : {}),
   }));
   return {
-    nav: (lang: Lang): DefaultTheme.NavItem[] => sections.map(n => ({ text: n.text[lang], link: at(lang, n.link), activeMatch: n.match })),
+    nav: (lang: Lang): DefaultTheme.NavItem[] => sections.filter(n => n.tab !== false).map(n => ({ text: n.text[lang], link: at(lang, n.link), activeMatch: n.match })),
     /** One sidebar per section; VitePress takes the longest prefix that matches. */
     sidebar: (lang: Lang): DefaultTheme.SidebarMulti => {
       const p = lang === "fr" ? "/fr" : "";

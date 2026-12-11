@@ -1,10 +1,10 @@
 ---
-title: How the marketplace works
+title: How the registry works
 type: concept
 description: "Charts that are not on your machine come from repositories: each one publishes an index, your machine searches it offline, downloads a chart only when you ask, checks it, and installs it with your yes."
 ---
 
-# How the marketplace works
+# How the registry works
 
 A chart that is not on your machine comes from a **repository**: a place that publishes an **index** of charts, with every version, its digest and what it needs online. Your machine adds the repositories you choose, searches their indexes offline, downloads one chart only when you ask, checks it byte for byte, and installs it the way it installs any chart: a plan, then your yes.
 

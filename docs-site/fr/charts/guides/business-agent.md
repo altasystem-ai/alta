@@ -12,7 +12,7 @@ Tu suis un chart payant complet, le monteur vidéo : une personne dépose des ru
 
 <Prereqs time="25 minutes">
 
-- [Ton premier chart en 5 minutes](/fr/charts/quickstart) : `alta chart new`, `alta lint` et `alta template`.
+- [Ton premier chart en 5 minutes](/fr/start/quickstart) : `alta chart new`, `alta lint` et `alta template`.
 - Le dépôt cloné (voir [Installer la CLI](/fr/start/install)) : l'exemple est dans `examples/chart-agent/video-editor/`.
 
 </Prereqs>

@@ -1,10 +1,10 @@
 ---
-title: Agent Charts reference
+title: Chart reference
 type: reference
 description: "Where to find every field of chart.json, every command, every lint rule, the closed list of repairs and the conditions of a release."
 ---
 
-# Agent Charts reference
+# Chart reference
 
 Everything about charts that is exact rather than explained: the format, the commands, the lint rules and the closed lists, one link each.
 
@@ -41,5 +41,5 @@ Everything about charts that is exact rather than explained: the format, the com
 
 <NextSteps :items="[
   { title: 'Anatomy of a chart', text: 'Every section, on one page.', link: '/charts/concepts/anatomy', kind: 'concept' },
-  { title: 'Your first chart in 5 minutes', text: 'Create, lint, package, install.', link: '/charts/quickstart', kind: 'guide' },
+  { title: 'Quickstart', text: 'Create a chart and install it on a Mac.', link: '/start/quickstart', kind: 'guide' },
 ]" />

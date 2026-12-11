@@ -82,7 +82,7 @@ A new version that adds a service, a host, a kind of data, makes a service requi
 
 <NextSteps :items="[
   { title: 'Needs', text: 'A mind, a channel: what the owner binds.', link: '/charts/concepts/needs', kind: 'concept' },
-  { title: 'Say what your chart needs online', text: 'Declare a service, step by step, with lint telling you what is missing.', link: '/charts/guides/declare-services', kind: 'guide' },
+  { title: 'Declare online services', text: 'Declare a service, step by step, with lint telling you what is missing.', link: '/charts/guides/declare-services', kind: 'guide' },
   { title: 'Find and install a chart', text: 'Filter a repository by locality.', link: '/marketplace/find-and-install', kind: 'guide' },
   { title: 'Every field of chart.json', text: 'locality, external and their rules.', link: '/reference/standards/chart', kind: 'reference' },
 ]" />

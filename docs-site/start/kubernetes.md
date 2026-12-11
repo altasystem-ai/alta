@@ -25,7 +25,7 @@ If you know Kubernetes, you already know the shape of Alta OS: a package describ
 | a node | a machine: the person's own computer, or a hosted machine on a Linux server (alpha) |
 | a cluster | several machines for a team: an option planned for Alta Company, **not built**. Today a release runs on one machine. |
 
-Command by command, Helm against `alta`: [Coming from Helm](/charts/guides/from-helm).
+Command by command, Helm against `alta`: [Migrate from Helm](/charts/guides/from-helm).
 
 ## Where the comparison stops
 
@@ -43,7 +43,7 @@ Every format here is alpha: it works, and it can still change before its 1.0.
 - **Not there yet:** the public charts repository, paid charts, several machines.
 
 <NextSteps :items="[
-  { title: 'Your first chart in 5 minutes', text: 'Create, lint, package, install.', link: '/charts/quickstart', kind: 'tutorial' },
-  { title: 'Coming from Helm', text: 'Every Helm command and its alta equivalent.', link: '/charts/guides/from-helm', kind: 'guide' },
+  { title: 'Quickstart', text: 'Create a chart and install it on a Mac.', link: '/start/quickstart', kind: 'tutorial' },
+  { title: 'Migrate from Helm', text: 'Every Helm command and its alta equivalent.', link: '/charts/guides/from-helm', kind: 'guide' },
   { title: 'Runtimes', text: 'The program that keeps agents alive, behind its adapter.', link: '/runtimes/', kind: 'concept' },
 ]" />

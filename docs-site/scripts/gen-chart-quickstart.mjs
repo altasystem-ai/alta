@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// The files and outputs the chart quickstart shows (docs-site/charts/quickstart.md), produced by running its commands
+// The files and outputs the chart quickstart shows (docs-site/start/quickstart.md), produced by running its commands
 // with the real `alta` in a temporary folder: `alta chart new`, `alta lint` (then a broken copy), `alta template`,
 // `alta package`, the consent step (`alta template --json`, its `consent`), and `alta install` (the plan only, without --yes) against a sandboxed server in a temporary home
 // with the fake programs. Nothing on the machine is changed. Output: docs-site/.generated/chart-quickstart/.

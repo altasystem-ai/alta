@@ -77,7 +77,7 @@ describe("the spaces", () => {
     expect(spaceOfPath("/worldly").id).toBe("docs");
     expect(sourceOf("/world/guides/")).toEqual({ space: "world", file: "guides/index.md" });
     expect(sourceOf("/company/fr/")).toEqual({ space: "company", file: "fr/index.md" });
-    expect(sourceOf("/charts/quickstart")).toEqual({ space: "docs", file: "charts/quickstart.md" });
+    expect(sourceOf("/start/quickstart")).toEqual({ space: "docs", file: "start/quickstart.md" });
     expect(sourceOf("/world/no-such-page")).toBeUndefined();
   });
 
