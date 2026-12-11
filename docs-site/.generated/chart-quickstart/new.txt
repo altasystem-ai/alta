@@ -1,2 +1,2 @@
-created morning-brief/chart.json, morning-brief/README.md, morning-brief/agents/helper/SOUL.md, morning-brief/agents/helper/AGENTS.md (chart, id morning-brief)
-next: edit the texts, then `alta lint morning-brief`, then `alta template morning-brief`
+created morning-brief/chart.json, morning-brief/README.md, morning-brief/agents/morning-brief/SOUL.md, morning-brief/agents/morning-brief/AGENTS.md (chart, id morning-brief)
+next: edit the texts, then `alta lint ./morning-brief`, then `alta install ./morning-brief`

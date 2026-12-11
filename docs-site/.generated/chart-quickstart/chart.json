@@ -49,10 +49,10 @@
   },
   "agents": [
     {
-      "id": "helper",
+      "id": "morning-brief",
       "name": {
-        "en": "Helper",
-        "fr": "Helper"
+        "en": "Morning Brief",
+        "fr": "Morning Brief"
       },
       "files": [
         "SOUL.md",
@@ -80,7 +80,7 @@
       "id": "agent",
       "do": "agent.create",
       "args": {
-        "agent": "helper"
+        "agent": "morning-brief"
       },
       "requires": [
         "need:mind"
@@ -89,7 +89,7 @@
       "proof": [
         {
           "type": "agent",
-          "id": "helper"
+          "id": "morning-brief"
         }
       ]
     }
@@ -98,7 +98,7 @@
     "ready": [
       {
         "type": "agent",
-        "id": "helper"
+        "id": "morning-brief"
       }
     ],
     "alive": [
@@ -106,7 +106,7 @@
         "id": "agent-there",
         "check": {
           "type": "agent",
-          "id": "helper"
+          "id": "morning-brief"
         },
         "every": "1h"
       }

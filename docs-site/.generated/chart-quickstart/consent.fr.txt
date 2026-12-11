@@ -1,4 +1,4 @@
-« Morning Brief » demande : 1 agent : Helper ; 1 connexion. Chaque changement montre sa propre carte avant de tourner.
+« Morning Brief » demande : 1 agent : Morning Brief ; 1 connexion. Chaque changement montre sa propre carte avant de tourner.
 
 - Morning Brief pensera avec l'abonnement Claude · changer
 

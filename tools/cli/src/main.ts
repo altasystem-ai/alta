@@ -481,7 +481,7 @@ export async function main(argv: string[], io: IO = { out: s => process.stdout.w
       if (!only(["kind", "id", "force"])) return EXIT.usage;
       const kind = str(opt.kind) ?? "agent";
       if (!(CHART_SCAFFOLD_KINDS as readonly string[]).includes(kind)) { io.err(`unknown chart kind ${kind}: ${CHART_SCAFFOLD_KINDS.join(", ")}`); return EXIT.usage; }
-      return writeSkeleton(dir, str(opt.id), !!opt.force, io, id => chartScaffold(id, kind as ChartScaffoldKind), (d, id) => `(chart, id ${id})\nnext: edit the texts, then \`alta lint ${d}\`, then \`alta template ${d}\``);
+      return writeSkeleton(dir, str(opt.id), !!opt.force, io, id => chartScaffold(id, kind as ChartScaffoldKind), (d, id) => `(chart, id ${id})\nnext: edit the texts, then \`alta lint ${asFolder(d)}\`, then \`alta install ${asFolder(d)}\``);
     }
     if (sub === "inspect") { if (!only(["files", "file", "versions", "json"])) return EXIT.usage; return inspect(dir, { files: !!opt.files, file: str(opt.file), versions: !!opt.versions, json: !!opt.json }, io); }
     if (sub === "plan") { if (!only(["runtime", "values", "bind", "local-only", "host", "json"])) return EXIT.usage; return template(dir, { host: str(opt.host), values: str(opt.values), json: !!opt.json, bind: str(opt.bind), localOnly: !!opt["local-only"], runtime: str(opt.runtime) }, io); }
@@ -643,6 +643,9 @@ async function runGroup(g: CommandGroup, argv: string[], io: IO): Promise<number
 
 /** Writes a skeleton into a folder (alta chart new, and an app's own skeletons): the id is the folder's name unless
  *  given; files already there are kept unless `force`. `said` is what follows the list of files written. */
+/** A folder as `alta install` takes it: a bare name gets "./" (a bare name is a chart id there). */
+const asFolder = (d: string) => (/^(\/|\.{1,2}(\/|$)|~)/.test(d) ? d : `./${d}`);
+
 export function writeSkeleton(dir: string, given: string | undefined, force: boolean, io: IO, make: (id: string) => ScaffoldFile[], said: (dir: string, id: string) => string): number {
   const at = (p: string) => resolve(io.cwd, p);
   const id = given ?? basename(at(dir)).toLowerCase().replace(/[^a-z0-9-]+/g, "-").replace(/^[^a-z]+/, "").slice(0, 32);

@@ -174,7 +174,7 @@ L'agent envoie:
 Il reçoit:
 
 ```text
-created my-agent/chart.json, my-agent/README.md, my-agent/agents/helper/SOUL.md, my-agent/agents/helper/AGENTS.md (chart, kind agent, id my-agent)
+created my-agent/chart.json, my-agent/README.md, my-agent/agents/my-agent/SOUL.md, my-agent/agents/my-agent/AGENTS.md (chart, kind agent, id my-agent)
 ok   my-agent (chart)
      runs on: openclaw, hermes (without agents[0].permissions.tools.allow[0], agents[0].permissions.tools.allow[1])
      warning: source: The source still holds placeholders (zeros). [chart.source-placeholder]

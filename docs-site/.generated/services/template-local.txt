@@ -15,7 +15,7 @@ requires:
   alta-os
 parts:
   bind-need-mind       runtime.bind {"kind":"mind","provider":"local"}   no undo
-  agent                agent.create {"agent":"helper","chart":"morning-brief"}   undo: agent.archive
+  agent                agent.create {"agent":"morning-brief","chart":"morning-brief"}   undo: agent.archive
 proofs:
   model
-  agent helper
+  agent morning-brief
