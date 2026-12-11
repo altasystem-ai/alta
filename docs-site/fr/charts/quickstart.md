@@ -1,17 +1,18 @@
 ---
 title: Ton premier chart en 5 minutes
 type: tutorial
-description: "Crée un Agent Chart, vérifie-le, empaquette-le et lis le plan que son installation affiche. Rien n'est changé sur ta machine."
+description: "Crée un Agent Chart, vérifie-le, empaquette-le, lis le plan que son installation affiche, puis installe-le sur un Mac où tourne Alta OS."
 ---
 
 # Ton premier chart en 5 minutes
 
-Tu vas empaqueter un petit agent. À la fin, tu as un dossier, un `alta lint` propre, une archive avec son empreinte, et le plan que le propriétaire voit avant que quoi que ce soit soit installé. Rien n'est changé sur ta machine.
+Tu vas empaqueter un petit agent. À la fin, tu as un dossier, un `alta lint` propre, une archive avec son empreinte, et le plan que le propriétaire voit avant que quoi que ce soit soit installé. Jusqu'à la dernière étape, rien n'est changé sur ta machine ; la dernière installe l'agent sur ton Mac, si Alta OS y tourne.
 
 <Prereqs time="5 minutes">
 
 - Node 20 ou plus.
 - La commande `alta` : [installer la CLI](/fr/start/install).
+- Pour la dernière étape seulement : l'[app Alta OS](/fr/start/alta-os), ouverte, son installation faite.
 
 </Prereqs>
 
@@ -106,10 +107,12 @@ alta package morning-brief
 
 <Step title="Installe-le" id="installe-le">
 
-Sur une machine qui fait tourner Alta OS, `alta install` demande le plan au serveur de cette machine. Sans `--yes`, il l'affiche seulement : les valeurs, les connexions, chaque partie avec la façon de l'annuler, et les preuves. Avec `--yes`, chaque partie tourne comme prévu, dans l'ordre, et rien d'autre.
+Cette étape demande l'[app Alta OS](/fr/start/alta-os) ouverte sur ton Mac, son installation faite : un chart d'agent a besoin du chart `alta-os`, que l'installation met en place. `alta` trouve tout seul le serveur de l'app.
+
+Donne le dossier à `alta install`, avec `./` devant. Il vérifie le dossier, le copie dans `~/.local/share/alta/charts/local/morning-brief/` et demande le plan à Alta OS. Sans `--yes`, il l'affiche seulement : les valeurs, les connexions, chaque partie avec la façon de l'annuler, et les preuves.
 
 ```sh [Terminal]
-alta install morning-brief
+alta install ./morning-brief
 ```
 
 <!-- example: docs-site/.generated/chart-quickstart/install.txt -->
@@ -124,7 +127,16 @@ Dans une app construite sur Alta OS, ce même plan s'affiche en étapes. La prem
 (drawn from the CLI)
 ```
 
-Ensuite, `alta status` montre chaque release de la machine, conforme ou non et qui fonctionne ou non, et `alta uninstall` annule chaque partie dans l'ordre inverse.
+Avec `--yes`, chaque partie tourne comme prévu, dans l'ordre, et rien d'autre ; puis chaque preuve est vérifiée.
+
+```sh [Terminal]
+alta install ./morning-brief --yes
+alta status morning-brief
+```
+
+`alta status morning-brief` montre la release, conforme ou non et qui fonctionne ou non. Elle est aussi sur la page **Système** de l'app Alta OS.
+
+Pour changer l'agent, modifie ses fichiers, monte `"version"` dans `chart.json` (par exemple à `0.1.1`), et lance `alta upgrade ./morning-brief`, puis la même chose avec `--yes` : une nouvelle révision. Pour le retirer, `alta uninstall ./morning-brief --yes` annule chaque partie dans l'ordre inverse. Toute la boucle, étape par étape : [D'Alta OS à ton premier chart installé](/fr/start/developer).
 
 </Step>
 
@@ -133,6 +145,7 @@ Ensuite, `alta status` montre chaque release de la machine, conforme ou non et q
 ## Ce que tu as construit
 
 - Un dossier que n'importe qui peut installer, sur un Mac ou sur un serveur sans écran.
+- Une release sur ton propre Mac, que tu peux mettre à jour et retirer.
 - Une installation où chaque changement attend un oui, et où chaque étape est prouvée.
 
 <NextSteps :items="[

@@ -26,7 +26,7 @@ flows/weekly-digest/briefs/sum-up.md
 
 - Node 20 or later, and the `alta` command: [install the CLI](/start/install).
 - To write and check: nothing else. `alta lint`, `alta template` and `alta package` change nothing on your machine.
-- To install and run: a machine with Alta OS, the OpenClaw runtime (this chart has two agents that talk to each other), and the `flows-inngest` module, which starts flows on events and at times.
+- To install and run: a machine with Alta OS ([install the app](/start/alta-os) and run its Setup), the OpenClaw runtime (this chart has two agents that talk to each other), and the `flows-inngest` module, which starts flows on events and at times.
 
 </Prereqs>
 

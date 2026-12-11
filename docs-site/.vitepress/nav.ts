@@ -19,7 +19,9 @@ const START: Item[] = [
   {
     text: t("Get started", "Démarrer"), items: [
       { text: t("Quickstart", "Démarrage rapide"), link: "/charts/quickstart" },
+      { text: t("Install Alta OS", "Installer Alta OS"), link: "/start/alta-os" },
       { text: t("Install the CLI", "Installer la CLI"), link: "/start/install" },
+      { text: t("From Alta OS to your first installed chart", "D'Alta OS à ton premier chart installé"), link: "/start/developer" },
       { text: t("Use with your agent", "Avec ton agent"), link: "/start/agents" },
       { text: t("How Alta works", "Comment marche Alta"), link: "/start/how-it-works" },
     ],

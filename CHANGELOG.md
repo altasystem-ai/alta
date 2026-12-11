@@ -10,6 +10,13 @@ On npm: `npm install --global @altasystem/cli` installs `alta`, and `npm install
 project ([Install the CLI](https://docs.altasystem.ai/start/install)). Each version is published from the
 repository's CI, with a provenance statement.
 
+### Docs
+
+- **Added** [Install Alta OS](https://docs.altasystem.ai/start/alta-os), the desktop app `alta` installs charts through, and
+  [From Alta OS to your first installed chart](https://docs.altasystem.ai/start/developer), the developer path end to end.
+- **Changed** the last step of [Your first chart in 5 minutes](https://docs.altasystem.ai/charts/quickstart) installs the chart folder
+  (`alta install ./morning-brief`) on a Mac running Alta OS, then upgrades and removes it.
+
 ## 0.3.0
 
 Charts for everyone: say what a chart needs of the network, publish it in a charts repository, sign it, check it,

@@ -29,7 +29,7 @@ Tu écris un Agent Chart : un dossier dont le `chart.json` dit ce dont un agent 
 
 ## Le moteur vérifie, le propriétaire décide
 
-Alta OS est le moteur qui tourne sur la machine du propriétaire. Son serveur connaît la machine : ses runtimes, ses agents, ses modules et ses automatisations. Un chart est une donnée : il nomme des exécuteurs, des vérifications et des types de réparation pris dans des listes fermées, écrites dans le code du moteur. Rien dans un chart ne s'exécute comme du code, et rien ne change sur la machine avant que le propriétaire accepte le plan. C'est pourquoi le chart d'un inconnu peut se lire, se vérifier et se prévoir sans risque.
+Alta OS est le moteur qui tourne sur la machine du propriétaire. Sur un Mac, c'est une seule app de bureau, Alta OS, avec son serveur dedans : vois [Installer Alta OS](/fr/start/alta-os). Son serveur connaît la machine : ses runtimes, ses agents, ses modules et ses automatisations. Un chart est une donnée : il nomme des exécuteurs, des vérifications et des types de réparation pris dans des listes fermées, écrites dans le code du moteur. Rien dans un chart ne s'exécute comme du code, et rien ne change sur la machine avant que le propriétaire accepte le plan. C'est pourquoi le chart d'un inconnu peut se lire, se vérifier et se prévoir sans risque.
 
 ## Ce que tu écris
 
@@ -55,7 +55,7 @@ Ton agent de code peut faire la même boucle avec le MCP auteur : il crée, écr
 
 ## Ce que ça implique pour toi
 
-- Commence par [Ton premier chart en 5 minutes](/fr/charts/quickstart).
+- Commence par [Ton premier chart en 5 minutes](/fr/charts/quickstart), ou prends tout le chemin, de l'app à un chart installé sur ton Mac : [D'Alta OS à ton premier chart installé](/fr/start/developer).
 - Lis [Preuves](/fr/charts/concepts/proofs) et [Réparations](/fr/charts/concepts/repairs) avant ton premier vrai chart.
 - Garde `alta lint` au vert : ce qu'il accepte, le moteur l'installe.
 

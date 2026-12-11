@@ -30,6 +30,10 @@ alta help
 
 Tu dois voir la liste des commandes : `chart`, `lint`, `package`, `install`, `status`, `repo`, `search`, `pull`… Ensuite, va à [Ton premier chart en 5 minutes](/fr/charts/quickstart).
 
+## Pour installer des charts sur ton Mac
+
+`alta chart new`, `alta lint`, `alta template` et `alta package` marchent seuls. `alta install`, `alta upgrade`, `alta status` et `alta uninstall` parlent au serveur de la machine : sur un Mac, c'est l'app Alta OS. Ouvre-la d'abord, et `alta` la trouve tout seul. Vois [Installer Alta OS](/fr/start/alta-os), puis tout le chemin dans [D'Alta OS à ton premier chart installé](/fr/start/developer).
+
 ## Sans installation globale
 
 Si tu ne peux pas installer globalement (pas de droits sur le dossier de npm, machine partagée), lance `alta` via `npx`. Chaque commande de cette doc marche pareil, avec `npx @altasystem/cli` à la place de `alta` :
@@ -58,5 +62,6 @@ npm uninstall --global @altasystem/cli
 
 <NextSteps :items="[
   { title: 'Ton premier chart en 5 minutes', text: 'Empaquette un agent et lis son plan d’installation.', link: '/fr/charts/quickstart', kind: 'tutorial' },
+  { title: 'Installer Alta OS', text: 'L’app de bureau par laquelle alta installe les charts.', link: '/fr/start/alta-os', kind: 'tutorial' },
   { title: 'La commande alta', text: 'Chaque commande, ses options et ses sorties.', link: '/fr/reference/cli/', kind: 'reference' },
 ]" />
