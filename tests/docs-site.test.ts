@@ -263,10 +263,10 @@ describe("the built site", () => {
     for (const [f, page] of Object.entries(html)) expect(page.includes('class="alta-term"'), f).toBe(f === "index.html" || f === "fr/index.html");
   });
 
-  it("links to the repository point at its main branch, and no page loads anything from a third party", () => {
+  it("links to the repository point at its main branch (or at a release of the app), and no page loads anything from a third party", () => {
     for (const [file, page] of Object.entries(html)) {
       for (const [, href] of page.matchAll(/href="(https:\/\/github\.com[^"]*)"/g))
-        expect(href, file).toMatch(/^https:\/\/github\.com\/altasystem-ai\/alta(\/(blob|tree|edit)\/main\/[\w./-]+|\/issues\/new\?.*)?$/);
+        expect(href, file).toMatch(/^https:\/\/github\.com\/altasystem-ai\/alta(\/(blob|tree|edit)\/main\/[\w./-]+|\/issues\/new\?.*|\/releases(\/latest|\/tag\/v\d+\.\d+\.\d+)?)?$/);
       expect([...page.matchAll(/<(?:script|link|img)[^>]+(?:src|href)="(https?:[^"]+)"/g)].map(m => m[1]), file).toEqual([]);
     }
   });

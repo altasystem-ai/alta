@@ -1,17 +1,18 @@
 ---
 title: Your first chart in 5 minutes
 type: tutorial
-description: "Create an Agent Chart, lint it, package it, and read the plan its install shows. Nothing on your machine is changed."
+description: "Create an Agent Chart, lint it, package it, read the plan its install shows, then install it on a Mac running Alta OS."
 ---
 
 # Your first chart in 5 minutes
 
-You will package a small agent. At the end you will have one folder, a clean `alta lint`, an archive with its digest, and the plan the owner sees before anything is installed. Nothing on your machine is changed.
+You will package a small agent. At the end you will have one folder, a clean `alta lint`, an archive with its digest, and the plan the owner sees before anything is installed. Until the last step, nothing on your machine is changed; the last one installs the agent on your Mac, if Alta OS runs there.
 
 <Prereqs time="5 minutes">
 
 - Node 20 or later.
 - The `alta` command: [install the CLI](/start/install).
+- For the last step only: the [Alta OS app](/start/alta-os), open, with its Setup done.
 
 </Prereqs>
 
@@ -106,10 +107,12 @@ alta package morning-brief
 
 <Step title="Install it" id="install-it">
 
-On a machine running Alta OS, `alta install` asks that machine's server for the plan. Without `--yes` it only prints it: the values, the sign-ins, each part with how it is undone, and the proofs. With `--yes`, each part runs as planned, in order, and nothing else.
+This step needs the [Alta OS app](/start/alta-os) open on your Mac, with its Setup done: an agent chart requires the chart `alta-os`, which the Setup installs. `alta` finds the app's server by itself.
+
+Give `alta install` the folder, with `./` in front. It lints the folder, copies it to `~/.local/share/alta/charts/local/morning-brief/` and asks Alta OS for the plan. Without `--yes` it only prints it: the values, the sign-ins, each part with how it is undone, and the proofs.
 
 ```sh [Terminal]
-alta install morning-brief
+alta install ./morning-brief
 ```
 
 <!-- example: docs-site/.generated/chart-quickstart/install.txt -->
@@ -124,7 +127,16 @@ In an app built on Alta OS, the same plan is shown as steps. The first one is th
 (drawn from the CLI)
 ```
 
-`alta status` then shows each release of the machine, in sync or not and working or not, and `alta uninstall` undoes each part in reverse order.
+With `--yes`, each part runs as planned, in order, and nothing else; then each proof is checked.
+
+```sh [Terminal]
+alta install ./morning-brief --yes
+alta status morning-brief
+```
+
+`alta status morning-brief` shows the release, in sync or not and working or not. It is also on the **System** page of the Alta OS app.
+
+To change the agent, edit its files, raise `"version"` in `chart.json` (for example to `0.1.1`), and run `alta upgrade ./morning-brief`, then the same with `--yes`: a new revision. To remove it, `alta uninstall ./morning-brief --yes` undoes each part in reverse order. The whole loop, step by step: [From Alta OS to your first installed chart](/start/developer).
 
 </Step>
 
@@ -133,6 +145,7 @@ In an app built on Alta OS, the same plan is shown as steps. The first one is th
 ## What you built
 
 - A folder anyone can install, on a Mac or on a server with no screen.
+- A release on your own Mac, that you can upgrade and remove.
 - An install where every change waits for a yes, and every step is proven.
 
 <NextSteps :items="[

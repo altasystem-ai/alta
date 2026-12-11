@@ -29,7 +29,7 @@ You write an Agent Chart: one folder whose `chart.json` says what an agent needs
 
 ## The engine checks, the owner decides
 
-Alta OS is the engine that runs on the owner's machine. Its server knows the machine: its runtimes, agents, modules and automations. A chart is data: it names executors, checks and repair kinds from closed lists that live in the engine's code. Nothing in a chart runs as code, and nothing changes on the machine before the owner agrees to the plan. That is why a stranger's chart can be safe to read, lint and plan.
+Alta OS is the engine that runs on the owner's machine. On a Mac it is one desktop app, Alta OS, with its server inside: see [Install Alta OS](/start/alta-os). Its server knows the machine: its runtimes, agents, modules and automations. A chart is data: it names executors, checks and repair kinds from closed lists that live in the engine's code. Nothing in a chart runs as code, and nothing changes on the machine before the owner agrees to the plan. That is why a stranger's chart can be safe to read, lint and plan.
 
 ## What you write
 
@@ -55,7 +55,7 @@ Your coding agent can do the same loop through the author MCP: it scaffolds, wri
 
 ## What it means for you
 
-- Start with [Your first chart in 5 minutes](/charts/quickstart).
+- Start with [Your first chart in 5 minutes](/charts/quickstart), or take the whole path, from the app to a chart installed on your Mac: [From Alta OS to your first installed chart](/start/developer).
 - Read [Proofs](/charts/concepts/proofs) and [Repairs](/charts/concepts/repairs) before your first real chart.
 - Keep `alta lint` green: what it accepts, the engine installs.
 
