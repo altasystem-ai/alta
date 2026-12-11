@@ -17,7 +17,8 @@ import { EXECUTORS, paramKind, paramValues, type Capability, type ExecutorInfo }
 import { paramProblems, looksSecret } from "../runs/inputs";
 import { defaultFlow, FLOW_NEEDS, signinArgsProblems, signinTool, SIGNIN_TOOL_IDS, type SigninFlow } from "../runs/signin";
 import { CHART_ID, checkSource, type ChartSource } from "./catalog";
-import { CHART_EVENT_NAME, EVENT_KEY, MAX_CHART_EVENTS, MAX_EVENT_KEYS, type ChartEventDecl } from "../events/events";
+import { CHART_EVENT_NAME, chartOfEvent, EVENT_KEY, MAX_CHART_EVENTS, MAX_EVENT_KEYS, type ChartEventDecl } from "../events/events";
+import { checkFlow } from "../flows/flow";
 import { isRange, isVersion } from "./semver";
 import { holds, isRef, refOf, valueFits, valueProblems, whenProblems, type Value, type When } from "./values";
 import { REPAIR_KIND_IDS, repairKind, type Repair } from "./repairs";
@@ -45,6 +46,10 @@ export const reservedPrefix = (id: string): string | undefined => RESERVED_PREFI
 
 /** The connection executors a sign-in may use: they declare `secret` and connect an account or a device. */
 export const SIGNIN_EXECUTORS = ["signin.cli", "setup.other-signin", "channel.connect", "channel.pair-approve", "connector.connect", "tablet.pair"] as const;
+/** A flow a chart ships: the folder `flows/<flow id>` of the chart. */
+export const CHART_FLOW = /^flows\/([a-z][a-z0-9-]{1,40})$/;
+export const MAX_CHART_FLOWS = 8;
+
 /** `{{name}}` marks the engine replaces in an agent's text files when it renders the workspace. */
 export const RENDER_NAMES = ["owner_slug", "owner_display", "language", "timezone", "home", "agents", "engine", "os_repo", "model_primary", "template_ref", "telegram_group", "telegram_topic"] as const;
 export const HOOK_KINDS = ["value", "section", "record", "addendum", "extend"] as const;
@@ -243,6 +248,8 @@ export interface Chart {
   automations?: Automation[];
   /** The events its agents and programs say (alta-event-0.1): each is `chart.<chart id>.<name>` on the machine. */
   events?: ChartEventDecl[];
+  /** The flows it ships (alta-flow-0.1): folders of the chart, `flows/<flow id>`, each added by a part `flow.add`. */
+  flows?: string[];
   services?: Service[];
   uses?: string[];
   /** Local models the chart pulls (the targets of its `model.pull` repairs). */
@@ -288,7 +295,7 @@ export const formatChartProblem = (p: ChartProblem) => `${p.field || "chart"}: $
 export const chartRuleOf = (line: string) => /\(([a-z][a-z0-9-]*\.[a-z0-9-]+)\)$/.exec(line)?.[1];
 
 const KEYS: Record<string, readonly string[]> = {
-  chart: ["$comment", "schema", "id", "version", "kind", "status", "title", "summary", "why", "author", "license", "price", "origin", "verified", "source", "privacy", "locality", "external", "publisher", "homepage", "keywords", "categories", "icon", "changes", "support", "resources", "requires", "capabilities", "needs", "values", "signins", "agents", "skills", "automations", "events", "services", "uses", "models", "hooks", "package", "parts", "proofs", "repairs", "runtime", "main", "extensions", "review"],
+  chart: ["$comment", "schema", "id", "version", "kind", "status", "title", "summary", "why", "author", "license", "price", "origin", "verified", "source", "privacy", "locality", "external", "publisher", "homepage", "keywords", "categories", "icon", "changes", "support", "resources", "requires", "capabilities", "needs", "values", "signins", "agents", "skills", "automations", "events", "flows", "services", "uses", "models", "hooks", "package", "parts", "proofs", "repairs", "runtime", "main", "extensions", "review"],
   value: ["$comment", "kind", "label", "hint", "required", "default", "from", "min", "max", "pattern", "choices"],
   signin: ["$comment", "use", "args", "proof", "why", "optional", "when", "requires"],
   agent: ["$comment", "id", "name", "summary", "emoji", "role", "domain", "files", "model", "fallbacks", "channel", "permissions", "wake", "watch", "instance", "when", "engine"],
@@ -896,6 +903,32 @@ export function chartProblems(input: unknown, env: ChartEnv = {}): ChartProblem[
     if (facts.size > MAX_EVENT_KEYS) say("chart.events", at, `at most ${MAX_EVENT_KEYS} facts`);
   });
 
+  // ---- flows (alta-flow-0.1): folders of the chart, each added to the machine by a part `flow.add`
+  if (c.flows !== undefined && (!Array.isArray(c.flows) || !c.flows.length || c.flows.length > MAX_CHART_FLOWS)) say("chart.flows", "flows", `a list of 1 to ${MAX_CHART_FLOWS} folders, each flows/<flow id>`);
+  const shippedFlows = new Set<string>();
+  const addParts = (Array.isArray(c.parts) ? c.parts : []).filter(p => isObj(p) && p.do === "flow.add");
+  (Array.isArray(c.flows) ? c.flows : []).forEach((f, i) => {
+    const at = `flows[${i}]`;
+    const id = typeof f === "string" ? CHART_FLOW.exec(f)?.[1] : undefined;
+    if (!id) { say("chart.flows", at, "a folder of the chart: flows/<flow id>"); return; }
+    if (shippedFlows.has(id)) say("chart.flows", at, `${id} is listed twice`);
+    shippedFlows.add(id);
+    if (!addParts.some(p => isObj(p.args) && p.args.flow === id)) say("chart.flows", at, `no part adds this flow: write a part { "do": "flow.add", "args": { "flow": "${id}" } }`);
+    if (!env.files) return;
+    const file = env.files[`${f}/flow.json`];
+    if (!file || typeof file.text !== "string") { say("chart.flows", at, `${f}/flow.json is not in the chart folder`); return; }
+    let flow: Record<string, unknown>;
+    try { flow = JSON.parse(file.text) as Record<string, unknown>; } catch { say("chart.flows", at, `${f}/flow.json is not JSON`); return; }
+    if (flow?.id !== id) say("chart.flows", at, `the flow's id is ${String(flow?.id)}, its folder says ${id}`);
+    if (flow?.chart !== undefined && flow.chart !== c.id) say("chart.flows", at, `the flow names the chart ${String(flow.chart)}: a flow a chart ships names that chart, or none`);
+    const inside = Object.keys(env.files).filter(k => k.startsWith(`${f}/`)).map(k => k.slice(f.length + 1));
+    for (const problem of checkFlow(flow, { files: inside, agents: (Array.isArray(c.agents) ? c.agents : []).map(a => String((a as { id?: unknown })?.id)) }).slice(0, 5)) say("chart.flows", at, `${f}/flow.json: ${problem}`);
+    // An event of this chart the flow says or starts on is one the chart declares.
+    const named = [...(Array.isArray(flow?.on) ? flow.on : []).map(o => (o as { event?: unknown })?.event), ...(Array.isArray(flow?.steps) ? flow.steps : []).flatMap(s => (Array.isArray((s as { emits?: unknown })?.emits) ? (s as { emits: { event?: unknown }[] }).emits.map(e => e?.event) : []))];
+    for (const n of new Set(named)) if (chartOfEvent(n) === c.id && !eventNames.has(String(n).slice(`chart.${c.id}.`.length))) say("chart.flows", at, `the flow names the event ${String(n)}, which this chart does not declare in events`);
+  });
+  addParts.forEach(p => { if (!isObj(p.args) || typeof p.args.flow !== "string" || !shippedFlows.has(p.args.flow)) say("chart.flows", `parts.${String(p.id)}`, "flow.add adds a flow the chart lists in flows"); });
+
   // ---- services, uses, models
   const services = Array.isArray(c.services) ? c.services : [];
   const own = new Map<string, Service>();
@@ -1146,7 +1179,7 @@ export function chartProblems(input: unknown, env: ChartEnv = {}): ChartProblem[
       case "content": must(isObj(c.extensions) && Object.keys(c.extensions).some(k => k !== "$comment"), "extensions", "a content chart carries its data in one extension at least (\"extensions\": { \"<app id>\": { … } })"); break;
     }
     if (c.kind === "runtime" && c.runtime === undefined) say("chart.runtime", "runtime", "a runtime chart names the runtime it installs: \"runtime\": \"<id>\"");
-    if (dataKind) for (const k of ["agents", "automations", "events", "services", "signins", "skills", "needs", "hooks", "repairs", "models", "uses", "runtime", "main"] as const) if (has(k)) say("chart.data-only", k, `a content chart is data for an app: it has no ${k} and writes nothing on the machine`);
+    if (dataKind) for (const k of ["agents", "automations", "events", "flows", "services", "signins", "skills", "needs", "hooks", "repairs", "models", "uses", "runtime", "main"] as const) if (has(k)) say("chart.data-only", k, `a content chart is data for an app: it has no ${k} and writes nothing on the machine`);
   }
 
   // ---- extensions: the envelope here, what is inside by the app that registered it (never widens the chart)

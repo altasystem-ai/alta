@@ -328,6 +328,11 @@ as it is (`alta-flow approve <folder>`: the sha256 of every file, since a script
 asks again (`flow.approve`). A flow from someone else is read before it is approved, as a program would be. A flow
 that starts on an event (`on`, §3.1) is approved the same way, even with no script.
 
+**A flow a chart ships.** A chart lists its flows in `flows` and adds each one with a part `flow.add`
+([alta-chart-0.1](alta-chart-0.1) §9): the part's plan card lists the flow's files with their sha256 and what
+starts it, and the owner's agreement there is the approval. The check `flow { id }` holds while the flow is on the
+machine, valid and approved as its files are now.
+
 **A run says what happens.** Each time a run is saved, what moved since is said as events (alta-event-0.1 §3): the
 run started, a step started, an agent answered, failed or refused, a person is asked, the run ended.
 

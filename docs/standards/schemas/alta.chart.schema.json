@@ -471,6 +471,17 @@
       },
       "description": "Its automations, all created off."
     },
+    "flows": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^flows\\/([a-z][a-z0-9-]{1,40})$"
+      },
+      "minItems": 1,
+      "maxItems": 8,
+      "uniqueItems": true,
+      "description": "The flows it ships, 1 to 8: folders of the chart, `flows/<flow id>`, each with a `flow.json` (alta.flow/0.1). A part `flow.add` adds each one to the machine, with the owner's approval of its files."
+    },
     "events": {
       "type": "array",
       "items": {
@@ -1959,6 +1970,7 @@
             "memory.import",
             "agent.create",
             "agent.archive",
+            "flow.add",
             "service.restart",
             "model.pull",
             "signin.refresh",

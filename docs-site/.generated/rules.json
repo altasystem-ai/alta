@@ -685,6 +685,11 @@
   "summary": "`main` is not `{ \"name\": … }`, or its `name` is neither a Text with English nor a reference to one text value."
  },
  {
+  "id": "chart.flows",
+  "space": "protocol",
+  "summary": "A flow the chart ships is malformed: its folder is not `flows/<flow id>`, its `flow.json` is missing or not valid, it names another chart, no part `flow.add` adds it, or it names an event of the chart that `events` does not declare."
+ },
+ {
   "id": "chart.events",
   "space": "protocol",
   "summary": "An event the chart declares is malformed: its name, a name used twice, or a fact that is not a short word."
