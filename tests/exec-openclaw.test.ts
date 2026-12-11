@@ -292,9 +292,9 @@ describe("agent.render-main", () => {
     expect(none.detail).toMatch(/nor in OpenClaw's config/);
     await planAndRun("agent.render-main", { name: "Nova" });
     expect(await check({ type: "identity" })).toBe("pass");
-    // OpenClaw missing: said, never a pass.
+    // OpenClaw that does not answer: said, never a pass, and never a drift either (it tells nothing of the name).
     const r = await runCheck({ type: "identity" }, { home, openclaw: join(home, "no-openclaw") });
-    expect(r).toMatchObject({ status: "fail" });
+    expect(r).toMatchObject({ status: "unverifiable" });
     expect(r.detail).toMatch(/did not answer/);
   });
 
