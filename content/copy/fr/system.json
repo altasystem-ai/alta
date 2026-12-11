@@ -58,6 +58,7 @@
  "system.check.script": "La vérification {name} réussit",
  "system.check.agent": "L'agent {id} est dans le runtime",
  "system.check.flow": "Le flow {id} est sur cette machine, approuvé",
+ "system.check.mcp": "Le serveur MCP {server} est branché au runtime",
  "system.check.chart": "Le chart {id} est installé",
  "system.check.chart.version": "Le chart {id} est installé en version {version}",
  "system.check.need": "Le fournisseur de {id} répond",

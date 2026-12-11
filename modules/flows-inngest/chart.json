@@ -1,7 +1,7 @@
 {
   "schema": "alta.chart/0.1",
   "id": "flows-inngest",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "kind": "module",
   "title": {
     "en": "Flows engine",
@@ -219,6 +219,21 @@
         ],
         "accounts": []
       }
+    }
+  },
+  "mcp": {
+    "events": {
+      "title": {
+        "en": "Say an event of this machine",
+        "fr": "Dire un événement de cette machine"
+      },
+      "from": {
+        "alta": "events"
+      },
+      "tools": [
+        "event_emit",
+        "event_names"
+      ]
     }
   },
   "parts": [
