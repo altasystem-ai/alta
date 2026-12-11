@@ -1,6 +1,6 @@
 {
   "name": "@altasystem/sdk",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "description": "The Agent Charts protocol: types and validators of charts, steps, checks, values, needs, indexes, attestations and runtimes; JSON Schemas; chart skeletons; deterministic packing. Alta World's formats in @altasystem/sdk/world.",
   "license": "Apache-2.0",
   "author": "Cervantes Technology (Alta System)",

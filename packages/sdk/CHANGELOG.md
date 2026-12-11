@@ -1,5 +1,18 @@
 # @altasystem/sdk
 
+## 0.7.0
+
+### Minor Changes
+
+- 55266de: The executor `database.create { name, database, feature? }`: a chart creates its own database in the Postgres the owner's need `database` is bound to.
+
+### Patch Changes
+
+- c5b0542: `alta lint` warns (`chart.render-engine`) when an agent file of a community chart holds an engine render mark
+  (`agents`, `engine`, `os_repo`, `model_primary`, `template_ref`, `telegram_group`, `telegram_topic`): only a machine the
+  engine set up fills it. The owner marks (`owner_slug`, `owner_display`, `language`, `timezone`, `home`) are now filled
+  on every machine when a revision is installed, upgraded or rolled back, and kept in its release record.
+
 ## 0.6.0
 
 ### Minor Changes
