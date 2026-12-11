@@ -103,6 +103,7 @@ four facts are accepted on any chart's event, whatever the chart lists.
 ### Not proposed
 
 - No schedule (`cron`) in a flow: an automation of a chart or the owner's own scheduler says a `custom.` event.
+  (Changed by RFC 0014: a trigger may be a `schedule`.)
 - No expression language in `when`: equality on facts. Inngest's own functions remain for anything richer.
 - No name outside its own: a chart adds events only under `chart.<its id>.`, and a flow adds none.
 

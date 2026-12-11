@@ -499,3 +499,64 @@ describe("a step says an event when it is done (emits)", () => {
     expect(fromEvent({ ...again, id: "other" }, again.on[0], said[1].data)).toMatchObject({ depth: 1 });
   });
 });
+
+describe("how a flow's starts are paced, and a start at a time (on: quiet, limit, key, schedule)", () => {
+  const home = mkdtempSync(join(tmpdir(), "alta-ev-pace-"));
+  const check = (on: unknown) => checkFlow(smallFlow(home, { on: [on] }).flow, { files: ["briefs/draft.md"] }).join("\n");
+  const ev = { event: "custom.shop.order", inputs: { topic: { from: "order" } } };
+  it("the validator: what goes together, and the ranges the engines hold", async () => {
+    for (const ok of [
+      { ...ev, quiet: "30m" }, { ...ev, quiet: "7d", key: "customer" }, { ...ev, limit: { runs: 10, per: "1h" } },
+      { ...ev, limit: { runs: 1, per: "24h", over: "drop" }, key: "customer" }, { ...ev, batch: { max: 5, wait: "10s" }, key: "customer", limit: { runs: 2, per: "1m" } },
+      { schedule: "0 8 * * 1-5", tz: "Europe/Paris", inputs: { topic: "the morning" } }, { schedule: "*/15 * * * *", inputs: { topic: "x" } }, { schedule: "0 9 1 jan,jul mon", inputs: { topic: "x" } },
+    ]) expect(check(ok), JSON.stringify(ok)).toBe("");
+    expect(check({ ...ev, quiet: "8d" })).toMatch(/1s to 7d \(flow\.on-pace\)/);
+    expect(check({ ...ev, quiet: "30m", batch: { max: 5, wait: "10s" } })).toMatch(/one or the other/);
+    expect(check({ ...ev, limit: { runs: 0, per: "1h" } })).toMatch(/flow\.on-pace/);
+    expect(check({ ...ev, limit: { runs: 1, per: "2d", over: "drop" } })).toMatch(/24h with over: drop/);
+    expect(check({ ...ev, limit: { runs: 1, per: "1h", over: "drop" }, batch: { max: 5, wait: "10s" } })).toMatch(/never drops/);
+    expect(check({ ...ev, limit: { runs: 1, per: "1h", burst: 3 } })).toMatch(/flow\.on-pace/);
+    expect(check({ ...ev, key: "customer" })).toMatch(/key goes with quiet, limit or batch/);
+    expect(check({ event: "audio.received", inputs: { topic: { from: "audio" } }, quiet: "1m", key: "nothing" })).toMatch(/key must be a fact of audio\.received/);
+    expect(check({ schedule: "0 8 * *", inputs: { topic: "x" } })).toMatch(/five cron fields/);
+    expect(check({ schedule: "0 8 * * *; rm", inputs: { topic: "x" } })).toMatch(/five cron fields/);
+    expect(check({ schedule: "0 8 * * *", tz: "TZ=x 1", inputs: { topic: "x" } })).toMatch(/time zone name/);
+    expect(check({ schedule: "0 8 * * *", event: "custom.shop.order", inputs: { topic: "x" } })).toMatch(/not both/);
+    expect(check({ schedule: "0 8 * * *", quiet: "1m", inputs: { topic: "x" } })).toMatch(/quiet is for a start on an event/);
+    expect(check({ schedule: "0 8 * * *", inputs: { topic: { from: "order" } } })).toMatch(/a schedule carries no fact/);
+    expect(check({ schedule: "0 8 * * *" })).toMatch(/the input topic is required/);
+    expect(check({ ...ev, tz: "Europe/Paris" })).toMatch(/tz is for a schedule/);
+    const sdk = await import("../packages/sdk/src/index");
+    const schema = (on: unknown) => sdk.validateSchema(sdk.schemaFor("alta.flow/0.1")!, smallFlow(home, { on: [on] }).flow);
+    expect(schema({ ...ev, quiet: "30m", key: "customer", limit: { runs: 3, per: "1h", over: "drop" } })).toEqual([]);
+    expect(schema({ schedule: "0 8 * * 1-5", tz: "Europe/Paris", inputs: { topic: "x" } })).toEqual([]);
+    expect(schema({ inputs: { topic: "x" } }).length).toBeGreaterThan(0);
+    expect(schema({ ...ev, limit: { runs: 3 } }).length).toBeGreaterThan(0);
+  });
+
+  it("what Inngest is told: debounce, throttle or rate limit, each with the key; a cron with its time zone", async () => {
+    const { triggerOptions } = await import("../runners/inngest/function.mjs" as any);
+    expect(triggerOptions({ event: "custom.shop.order", when: { paid: true }, quiet: "30m", key: "customer" })).toEqual({
+      triggers: [{ event: "alta/custom.shop.order", if: "event.data.paid == true" }], debounce: { period: "30m", key: "event.data.customer" },
+    });
+    expect(triggerOptions({ event: "custom.shop.order", limit: { runs: 10, per: "1h" } })).toEqual({ triggers: [{ event: "alta/custom.shop.order" }], throttle: { limit: 10, period: "1h" } });
+    expect(triggerOptions({ event: "custom.shop.order", limit: { runs: 1, per: "24h", over: "drop" }, key: "customer" })).toEqual({ triggers: [{ event: "alta/custom.shop.order" }], rateLimit: { limit: 1, period: "24h", key: "event.data.customer" } });
+    expect(triggerOptions({ event: "audio.received", batch: { max: 5, wait: "10s" }, key: "from" })).toEqual({ triggers: [{ event: "alta/audio.received" }], batchEvents: { maxSize: 5, timeout: "10s", key: "event.data.from" } });
+    expect(triggerOptions({ schedule: "0 8 * * 1-5", tz: "Europe/Paris" })).toEqual({ triggers: [{ cron: "TZ=Europe/Paris 0 8 * * 1-5" }] });
+    expect(triggerOptions({ schedule: "0 8 * * 1-5" })).toEqual({ triggers: [{ cron: "0 8 * * 1-5" }] });
+  });
+
+  it("a start at a time prepares a run with the values of the flow, and says its cause", async () => {
+    const h = mkdtempSync(join(tmpdir(), "alta-ev-sched-"));
+    process.env.ALTA_FLOWS_HOME = join(h, "flows");
+    const { folder } = smallFlow(h, { on: [{ schedule: "0 8 * * 1-5", inputs: { topic: "the morning" } }] });
+    const { startFromEvent, SCHEDULE } = await import("../server/flows/triggers.mjs" as any);
+    const { approve, loadRun } = await import("../server/flows/store.mjs" as any);
+    expect(startFromEvent({ flowId: "small", folder, index: 0, events: [{ id: "schedule-1", name: SCHEDULE, data: {} }], runId: "20261211-dddddd" })).toMatchObject({ started: false });   // not approved yet
+    approve(folder);
+    expect(startFromEvent({ flowId: "small", folder, index: 0, events: [{ id: "schedule-1", name: SCHEDULE, data: {} }], runId: "20261211-dddddd" })).toEqual({ started: true, run: "20261211-dddddd" });
+    expect(loadRun("20261211-dddddd")).toMatchObject({ inputs: { topic: "the morning" }, cause: { event: "schedule", depth: 1 } });
+    // an event never starts the trigger of a schedule
+    expect(startFromEvent({ flowId: "small", folder, index: 0, events: [{ id: "e-000001", name: "custom.shop.order", data: {} }], runId: "20261211-eeeeee" })).toMatchObject({ started: false });
+  });
+});

@@ -33,7 +33,7 @@ import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { answerOf, doStep, F, R } from "../../server/flows/execute.mjs";
 import { loadRun, newRunId, runDir, runFlow, saveEngineRef, saveRun, takeAnswers } from "../../server/flows/store.mjs";
-import { startFromEvent } from "../../server/flows/triggers.mjs";
+import { SCHEDULE, startFromEvent } from "../../server/flows/triggers.mjs";
 import { scoreVerdict } from "./score.mjs";
 
 export const START = "alta/flow.start";
@@ -229,11 +229,13 @@ export const whenExpression = when => Object.entries(when ?? {}).map(([k, v]) =>
  * The handler of the function of one trigger of a flow: prepares the run, then starts it. `folderOf(flow id)`: where
  * the flow is (default: the flows of this machine). Exported for tests.
  */
-export function triggerHandler(flowId, index, { folderOf } = {}) {
+export function triggerHandler(flowId, index, { folderOf, schedule = false } = {}) {
   return async ({ event, events, step }) => {
     const runId = await step.run("id", () => newRunId());
-    // With a batch, Inngest gives every event of it in `events`; without, the one event.
-    const all = (Array.isArray(events) && events.length ? events : [event]).map(e => ({ id: e.id, name: String(e.name ?? "").replace(/^alta\//, ""), data: e.data }));
+    // With a batch, Inngest gives every event of it in `events`; without, the one event. A schedule's tick carries
+    // nothing of ours: it is told as the event `schedule`, with no fact.
+    const all = schedule ? [{ id: `schedule-${runId}`, name: SCHEDULE, data: {} }]
+      : (Array.isArray(events) && events.length ? events : [event]).map(e => ({ id: e.id, name: String(e.name ?? "").replace(/^alta\//, ""), data: e.data }));
     const r = await step.run("prepare", () => startFromEvent({ flowId, ...(folderOf ? { folder: folderOf(flowId) } : {}), index, events: all, runId }));
     if (!r.started) return r;
     const sent = await step.sendEvent("start", { name: START, data: { run: runId, flow: flowId } });
@@ -243,21 +245,35 @@ export function triggerHandler(flowId, index, { folderOf } = {}) {
   };
 }
 
-/** One Inngest function per event the flow starts on. */
+/**
+ * What Inngest is told of one trigger of a flow (alta-flow-0.1 §3.1, §8.2): its trigger (an event with the `when`
+ * filter, or a cron), and how its starts are paced. `quiet` is Inngest's debounce, `limit` its throttle (the events
+ * beyond wait) or its rate limit (they start nothing), `key` the key of each. Pure; exported for tests.
+ */
+export function triggerOptions(t) {
+  if (t.schedule !== undefined) return { triggers: [{ cron: t.tz ? `TZ=${t.tz} ${t.schedule}` : t.schedule }] };
+  const expr = whenExpression(t.when);
+  const key = t.key ? { key: `event.data.${t.key}` } : {};
+  const over = t.limit?.over ?? "wait";
+  return {
+    triggers: [{ event: `alta/${t.event}`, ...(expr ? { if: expr } : {}) }],
+    ...(t.batch ? { batchEvents: { maxSize: t.batch.max, timeout: t.batch.wait, ...key } } : {}),
+    ...(t.quiet ? { debounce: { period: t.quiet, ...key } } : {}),
+    ...(t.limit ? { [over === "drop" ? "rateLimit" : "throttle"]: { limit: t.limit.runs, period: t.limit.per, ...key } } : {}),
+  };
+}
+
+/** One Inngest function per event or schedule the flow starts on. */
 export function triggerFunctions(inngest, flow, opts = {}) {
-  return (flow.on ?? []).map((t, i) => {
-    const expr = whenExpression(t.when);
-    return inngest.createFunction(
-      {
-        id: `alta-flow-${flow.id}-on-${i + 1}`,
-        name: `${flow.title?.en ?? flow.id}: on ${t.event}`,
-        retries: RETRIES,
-        triggers: [{ event: `alta/${t.event}`, ...(expr ? { if: expr } : {}) }],
-        ...(t.batch ? { batchEvents: { maxSize: t.batch.max, timeout: t.batch.wait } } : {}),
-      },
-      triggerHandler(flow.id, i, opts),
-    );
-  });
+  return (flow.on ?? []).map((t, i) => inngest.createFunction(
+    {
+      id: `alta-flow-${flow.id}-on-${i + 1}`,
+      name: `${flow.title?.en ?? flow.id}: ${t.schedule !== undefined ? `at ${t.schedule}` : `on ${t.event}`}`,
+      retries: RETRIES,
+      ...triggerOptions(t),
+    },
+    triggerHandler(flow.id, i, { ...opts, schedule: t.schedule !== undefined }),
+  ));
 }
 
 /** The Inngest function of a flow alone (its limited services' functions are `opts.services`). */
