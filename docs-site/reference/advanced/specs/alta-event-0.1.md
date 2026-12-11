@@ -9,7 +9,8 @@ type: "reference"
 
 Code: [`core/events/events.ts`](/reference/advanced/core-api/events-events) (the catalog, `checkEvent`, `checkEventData`), [`core/events/run-events.ts`](/reference/advanced/core-api/events-run-events) (what a run
 says as it moves), [`server/events/emit.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/events/emit.mjs) (the journal and the send to Inngest), [`server/events/runs.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/events/runs.mjs),
-[`server/events/cli.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/events/cli.mjs) (the `alta-event` command), [`docs/standards/schemas/alta.event.schema.json`](https://github.com/altasystem-ai/alta/blob/main/docs/standards/schemas/alta.event.schema.json). Tests:
+[`server/events/cli.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/events/cli.mjs) (the `alta-event` command), [`server/routes/events.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/routes/events.mjs) (the route),
+`packages/sdk/src/node.ts` (`emit` of `@altasystem/sdk/node`), [`docs/standards/schemas/alta.event.schema.json`](https://github.com/altasystem-ai/alta/blob/main/docs/standards/schemas/alta.event.schema.json). Tests:
 [`tests/events.test.ts`](https://github.com/altasystem-ai/alta/blob/main/tests/events.test.ts). Example: [`examples/flow/voice-memo`](https://github.com/altasystem-ai/alta/tree/main/examples/flow/voice-memo), [`examples/chart-team/studio`](https://github.com/altasystem-ai/alta/tree/main/examples/chart-team/studio) (a chart that declares events). Proposal: RFC 0013 (`rfcs/0013-events.md`).
 
 Status: **alpha**. This format can still change before its 1.0; a change follows the versioning rules of the project
@@ -91,8 +92,8 @@ Nothing else adds a name: the engine's catalog grows in code, by an RFC.
   (`<run>.<step>[@<item>]#<attempt>.<what>`), so a move seen twice is one event. Source `flows`.
 - **A mission** (an agent sent with written instructions) says `agent.asked`, then `agent.answered` or
  A server started as a demo says none.
-- **An agent, an automation or a program of a chart** says the events its chart declares with the command of §5,
-  with the chart's id as `--source`.
+- **An agent, an automation or a program of a chart** says the events its chart declares: with the command of §5
+  (the chart's id as `--source`), or from its code with the route and the SDK function of §6.
 - **A program of the owner** says the events it knows of with the command of §5: the program that fetches recordings
   says `audio.received`, the one that transcribes says `audio.transcribed`. The engine does not listen to a
   microphone or a channel by itself.
@@ -142,7 +143,44 @@ alta-event emit audio.transcribed audio=memo-0412 file=/Users/me/memos/memo-0412
 alta-event emit chart.shop-team.order.paid order=o-1042 total=30 --source shop-team
 ```
 
-## 6. What an event is not
+## 6. From a program: the route and the SDK
+
+A program does not need a command line, and never needs Inngest's own client or key: it tells the server of the
+owner's machine, which checks the event, keeps it and gives it to Inngest as §4 says.
+
+```
+GET  /api/events?name=<name or its start>&n=<1…200>   { events: Event[] }, oldest first, 50 by default
+GET  /api/events/names                                { events: { <name>: { title, needs, may, chart? } } }
+POST /api/events   { name, data?, id?, source? }      201 { event, sent: true | false | null }
+```
+
+Behind the server's token (`X-Alta-Token`) and its exact Host and Origin checks, like every route. `POST` accepts a
+chart's event, a `custom.` one and the events of the catalog a program says (`audio.…`). The events the engine
+computes itself (`flow.…`, `agent.…`, `person.…`) are refused (403): a program cannot say that a run ended. The rest
+is §1 and §2: a name no installed chart declares, a fact it does not list or a value that is not a fact is refused
+(400, with `problems`), and nothing is kept. `source` is the chart's id by default for a chart's event, else `api`.
+`sent` is `null` where no Inngest is known, `false` when it did not answer now (the event is kept and goes later). A
+server started as a demo keeps nothing and refuses (403).
+
+**From Node**, `emit` of `@altasystem/sdk/node` calls that route:
+
+```js
+import { emit } from "@altasystem/sdk/node";
+
+const said = await emit("order.paid", { order: "o-1042", total: 30 }, { chart: "shop-team", id: "order-o-1042.paid" });
+if (!said.ok) console.error(said.error, said.problems);
+```
+
+`emit(name, data?, { chart?, id?, source? })` returns `{ ok: true, event, sent }` or `{ ok: false, error, problems?,
+status? }`, and never throws: an event that cannot be said never stops the work it tells of. With `chart`, the name is
+the one the chart declares (`order.paid`) and the full name is built. It finds the server by itself: `ALTA_SERVER` and
+`ALTA_TOKEN` when the environment gives both, else the server this machine runs now, named in
+`~/.local/share/alta/server.json` (a file only the user reads, a loopback address only). The token goes in a header
+to that server, never in a URL, and is never returned.
+
+Any other language sends the same `POST`, or runs the command of §5.
+
+## 7. What an event is not
 
 - Not a log: no message, no output. The run's folder keeps those (alta-flow-0.1 §7).
 - Not a command: an event starts a flow only when the flow says so in `on` and the owner approved it.

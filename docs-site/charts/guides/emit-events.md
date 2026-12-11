@@ -30,13 +30,38 @@ alta lint ./studio
 
 ## 2. Say an event
 
-Once the chart is installed, an agent, an automation or a program of the chart says the event with the events command, on a machine where the flows engine is installed:
+Once the chart is installed, an agent, an automation or a program of the chart says the event. Your code needs no client and no key of the flows engine: it tells the owner's machine, which checks the event against what your chart declares, keeps it and passes it on.
+
+**From Node**, with `emit` of the SDK:
+
+```js [scripts/publish.mjs]
+import { emit } from "@altasystem/sdk/node";
+
+const said = await emit("draft.ready", { draft: "fire-safety", file: "/Users/me/drafts/fire-safety.md", words: 612 }, { chart: "studio" });
+if (!said.ok) console.error(said.error);
+```
+
+`emit` finds the server of the machine by itself and never throws: when nothing can be said (the app is closed, the chart does not declare the name), it returns `{ ok: false, error }` and your program goes on. `{ id: "draft-fire-safety.ready" }` makes the same fact said twice count once.
+
+**From any other language**, send the same request to the machine's server. While it runs, the server keeps its address and its token in `~/.local/share/alta/server.json`, a file only the owner's account reads. The token goes in the header `X-Alta-Token`, never in an address or on a command line:
+
+```py [scripts/publish.py]
+import json, os, urllib.request
+
+server = json.load(open(os.path.expanduser("~/.local/share/alta/server.json")))
+body = {"name": "chart.studio.draft.ready", "data": {"draft": "fire-safety", "words": 612}}
+request = urllib.request.Request(server["url"] + "/api/events", json.dumps(body).encode(), method="POST",
+    headers={"X-Alta-Token": server["token"], "Origin": server["url"], "Content-Type": "application/json"})
+print(json.load(urllib.request.urlopen(request))["event"]["id"])
+```
+
+**From a terminal or a shell script**, with the events command, on a machine where the flows engine is installed:
 
 ```sh [Terminal]
 flows-inngest event emit chart.studio.draft.ready draft=fire-safety file=/Users/me/drafts/fire-safety.md words=612 --source studio
 ```
 
-A value that reads as a number, `true` or `false` is one; anything else is a text of 500 characters at most. The command refuses an event your chart does not declare and a fact it does not list, so what you declared is what listeners get. `--id <id>` makes the same fact said twice count once.
+A value that reads as a number, `true` or `false` is one; anything else is a text of 500 characters at most. Each of the three ways refuses an event your chart does not declare and a fact it does not list, so what you declared is what listeners get. `--id <id>` makes the same fact said twice count once.
 
 To let an agent say it, write the command in the agent's own instructions (a file of `agents/<id>/`), and allow the agent the tool `shell.run`.
 

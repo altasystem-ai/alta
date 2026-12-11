@@ -85,6 +85,14 @@ automations and programs say it with the events command; the emitter accepts a `
 chart declares it, with the facts that chart lists. A flow starts on it with `on`. The declaration is data: the
 catalog of the engine stays closed, and a chart adds names only under its own id, for as long as it is installed.
 
+### 8. Saying an event from a program
+
+A chart's code does not use Inngest's client: it would hold Inngest's event key (a secret in downloaded code), say
+names no chart declared, skip the journal and the outbox, and tie the chart to one engine. It tells the machine
+instead, three ways that end in the same emitter: the command (`alta-event emit`), a route of the owner's server
+(`POST /api/events`, behind its token; the engine's own events are refused there), and a function of the SDK for
+Node that calls the route and never throws (`emit` of `@altasystem/sdk/node`, alta-event-0.1 §6).
+
 ### Not proposed
 
 - No schedule (`cron`) in a flow: an automation of a chart or the owner's own scheduler says a `custom.` event.
@@ -101,6 +109,7 @@ not use it is read as before.
 
 1. The install card does not list the events a chart says yet, and a flow cannot require the chart that says the
    event it starts on.
-2. A `POST /api/events` for programs that are not on the machine (a hosted channel): with the server's token rules.
+2. A flow's step that says an event when it ends (`emits`), and a tool `event.emit` a chart grants its agent: today a
+   script calls the SDK or the command, and an agent needs `shell.run`.
 3. The flows console does not show a flow's triggers or a run's cause yet.
 4. Should `on` also be heard without Inngest (the server reading the journal)? Today: no.

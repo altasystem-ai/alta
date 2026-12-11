@@ -30,13 +30,38 @@ alta lint ./studio
 
 ## 2. Émets un événement
 
-Une fois le chart installé, un agent, un automatisme ou un programme du chart dit l'événement avec la commande des événements, sur une machine où le moteur de flows est installé :
+Une fois le chart installé, un agent, un automatisme ou un programme du chart dit l'événement. Ton code n'a besoin d'aucun client ni d'aucune clé du moteur de flows : il le dit à la machine du propriétaire, qui vérifie l'événement par rapport à ce que ton chart déclare, le garde et le transmet.
+
+**Depuis Node**, avec `emit` du SDK :
+
+```js [scripts/publish.mjs]
+import { emit } from "@altasystem/sdk/node";
+
+const said = await emit("draft.ready", { draft: "fire-safety", file: "/Users/me/drafts/fire-safety.md", words: 612 }, { chart: "studio" });
+if (!said.ok) console.error(said.error);
+```
+
+`emit` trouve seul le serveur de la machine et ne lève jamais d'erreur : quand rien ne peut être dit (l'app est fermée, le chart ne déclare pas ce nom), il renvoie `{ ok: false, error }` et ton programme continue. `{ id: "draft-fire-safety.ready" }` fait qu'un même fait dit deux fois compte une fois.
+
+**Depuis un autre langage**, envoie la même requête au serveur de la machine. Tant qu'il tourne, le serveur garde son adresse et son jeton dans `~/.local/share/alta/server.json`, un fichier que seul le compte du propriétaire lit. Le jeton va dans l'en-tête `X-Alta-Token`, jamais dans une adresse ni sur une ligne de commande :
+
+```py [scripts/publish.py]
+import json, os, urllib.request
+
+server = json.load(open(os.path.expanduser("~/.local/share/alta/server.json")))
+body = {"name": "chart.studio.draft.ready", "data": {"draft": "fire-safety", "words": 612}}
+request = urllib.request.Request(server["url"] + "/api/events", json.dumps(body).encode(), method="POST",
+    headers={"X-Alta-Token": server["token"], "Origin": server["url"], "Content-Type": "application/json"})
+print(json.load(urllib.request.urlopen(request))["event"]["id"])
+```
+
+**Depuis un terminal ou un script shell**, avec la commande des événements, sur une machine où le moteur de flows est installé :
 
 ```sh [Terminal]
 flows-inngest event emit chart.studio.draft.ready draft=fire-safety file=/Users/me/drafts/fire-safety.md words=612 --source studio
 ```
 
-Une valeur qui se lit comme un nombre, `true` ou `false` en est un ; tout le reste est un texte de 500 caractères au plus. La commande refuse un événement que ton chart ne déclare pas et un fait qu'il ne liste pas : ce que tu as déclaré est ce que reçoivent ceux qui écoutent. `--id <id>` fait qu'un même fait dit deux fois compte une fois.
+Une valeur qui se lit comme un nombre, `true` ou `false` en est un ; tout le reste est un texte de 500 caractères au plus. Chacune des trois façons refuse un événement que ton chart ne déclare pas et un fait qu'il ne liste pas : ce que tu as déclaré est ce que reçoivent ceux qui écoutent. `--id <id>` fait qu'un même fait dit deux fois compte une fois.
 
 Pour qu'un agent l'émette, écris la commande dans les instructions de l'agent (un fichier de `agents/<id>/`), et autorise-lui l'outil `shell.run`.
 
