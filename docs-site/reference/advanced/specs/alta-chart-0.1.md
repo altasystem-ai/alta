@@ -1005,7 +1005,8 @@ Rules:
 - Agent text files may hold <code v-pre>{{name}}</code> marks from the closed list of render names (`owner_slug`, `owner_display`,
   `language`, `timezone`, `home`, `agents`, `engine`, `os_repo`, `model_primary`, `template_ref`, `telegram_group`,
   `telegram_topic`). The engine replaces them when it renders the workspace. They are plain replacement in **text
-  files**, never in `chart.json`, never with logic (`chart.render-name`).
+  files** (and an automation's message), never in `chart.json`, never with logic (`chart.render-name`). What each
+  becomes is below ("Render marks").
 - An automation is always created **off**. Only a part that runs `automation.enable` turns it on, with a plan card
   (`chart.automation-enabled`).
 - `schedule` is required unless the automation has an `x-<runtime>` block that starts it; such an automation is
@@ -1041,6 +1042,40 @@ Rules:
   agent's fillers are `agents/<id>/hooks.json`, with `agent` in place of `tool`). The values the owner chooses for a
   chart's `values` sit next to it, in `overlays/<chart id>/values.json` (`{ "<value id>": "..." }`). A filler never
   removes chart text, never re-allows a denied tool (`chart.hook`).
+
+### Render marks
+
+The values of the marks are read once per revision, when the revision is recorded (install, upgrade, rollback; a
+provider change keeps those of the revision before), and kept in its release record as `render` (section 14). Every
+later render of that revision (the runtime's `agent.render`, the comparison of `FilesEdited`) uses the kept values, so
+the same revision always writes the same text; a changed name, language or zone reaches the agents with the next
+revision. They come first from the machine's config (`~/.config/alta/system.toml`, as the engine reads it), then from
+the owner profile (the engine's answers file and the system chart's values, the keys `from: "owner.<key>"` reads).
+
+**The owner marks always get a value**, with the engine's fallbacks, so a machine whose setup wrote nothing yet still
+gets readable text:
+
+| Mark | Value | When nothing is known |
+|---|---|---|
+| `owner_slug` | `ALTA_OWNER`, else system.toml `owner`, else the profile's `slug` (`^[a-z0-9]+$`) | `owner` |
+| `owner_display` | system.toml `display_name`, else the profile's `display_name` | the owner slug |
+| `language` | system.toml `language`, else the profile's `language` (a language's name, such as `French`) | the name of the locale's language (`LC_ALL`, `LC_MESSAGES`, `LANG`, else the system's), `English` when unknown |
+| `timezone` | system.toml `timezone`, else the profile's `timezone` (an IANA name) | `TZ`, else `~/.config/alta/timezone`, else the system's zone, else `UTC` |
+| `home` | the owner's home folder | (always known) |
+
+**An engine mark gets a value only on a machine the engine set up**; otherwise it is left out of `render` and the
+mark stays as written in the agent's file. A community chart that uses one gets a warning from `alta lint`
+(`chart.render-engine`); Alta's own charts (origin `alta`) are rendered by the engine, which always knows them.
+
+| Mark | Value, when known |
+|---|---|
+| `engine` | system.toml `engine` (`~` expanded) |
+| `agents` | the `agents` folder beside the engine's folder (`<engine>/../agents` when the engine is a folder named `engine` next to one), else `<engine>/agents` |
+| `os_repo` | system.toml `os_repo` (`~` expanded) |
+| `template_ref` | system.toml `engine_version` |
+| `model_primary` | system.toml `default_model`, else the answers file's `default_model` |
+| `telegram_group` | system.toml `telegram_group`; `none` when system.toml says `telegram = "skip"` |
+| `telegram_topic` | `none` when system.toml says `telegram = "skip"`; a topic is the engine's own, per agent, never known otherwise |
 
 ### The main agent
 
@@ -1642,7 +1677,8 @@ Mapping (`toCondition`, [`core/charts/conditions.ts`](/reference/advanced/core-a
 The release's condition is the worst of its parts and proofs, in the order `Failed`, `Drifted`, `Repairing`,
 `Blocked`, `NeedsInput`, `Planned`, `Running`, `Unknown`, `Ready`. The release record is
 `~/.local/state/alta/charts/<id>/release.json`: `{ chart, version, revision, digest, values, valuesDigest, installedAt,
-conditions, reason, replaced?, from?, kept, pinned?, pinReason?, bindings?, runtime? }`, mode 600, never a secret. `bindings`
+conditions, reason, replaced?, from?, kept, pinned?, pinReason?, bindings?, render, runtime? }`, mode 600, never a secret.
+`render` holds what the render marks of its agents' files become (section 9, "Render marks"). `bindings`
 maps each need to the provider bound (`{ "mind": "claude" }`); the providers of every record are the machine's connected
 providers. `runtime` is `{ id, version, adapter, target }` (alta-runtime §9). It is the current
 revision; `revision` starts at 1 and grows with each upgrade, rollback or provider change; the previous record goes to
@@ -1909,6 +1945,7 @@ object accepts.
 | `chart.size` | a file or the chart is too large |
 | `chart.no-template` | <code v-pre>{{</code>, `${` or `<%` in `chart.json` |
 | `chart.render-name` | a <code v-pre>{{name}}</code> in an agent file that is not a render name |
+| `chart.render-engine` | (warning) an agent file of a community chart holds an engine mark, which only a machine the engine set up fills (section 9, "Render marks") |
 | `chart.need-kind` | a need that is not an object or `true`, an id whose kind is not known and no `kind`, a `kind` that contradicts the id (a warning when it repeats it), a `"need:<id>"` of the wrong kind |
 | `chart.need-accept` | `accept` or `prefer` names a provider that is not of the need's kind |
 | `chart.need-feature` | a feature that is not in the closed list of the need's kind |

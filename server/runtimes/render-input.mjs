@@ -13,8 +13,9 @@
 //   owner            the owner label the adapter writes on the agent and its automations (alta-runtime §3.2): the
 //                    chart's id and the release's revision; only the server gives it, never a chart
 //   name             the agent's name (Text), when the chart gives one
-//   files            its text files, `{{name}}` marks replaced by the release's render values and `home` (a mark with
-//                    no value is left as it is), paths relative to its workspace, in the chart's order
+//   files            its text files, `{{name}}` marks replaced by the release's render values (read when the revision
+//                    was recorded, server/lib/render-values.mjs) and `home`; an engine mark the machine did not know is
+//                    left as it is (alta-chart §9, "Render marks"), paths relative to its workspace, in the chart's order
 //   model            the model its entry resolves to (`{ id }`, or a `$value` of the release); absent: the runtime's
 //   tools            its permissions.tools as Alta tools { allow, deny }; absent when the chart gives none
 //   exec             its permissions.exec: allowlist → { mode: "allowlist", programs }, deny → { mode: "allowlist",

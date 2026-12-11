@@ -695,6 +695,12 @@ An agent file holds a render mark (a name between double braces) that is not a r
 
 **Fix:** Use owner_slug, owner_display, language, timezone, home, agents, engine, os_repo, model_primary, template_ref, telegram_group or telegram_topic.
 
+### `chart.render-engine` {#chart-render-engine}
+
+An agent file of a community chart holds an engine render mark (agents, engine, os_repo, model_primary, template_ref, telegram_group, telegram_topic): only a machine the engine set up gives it a value, elsewhere the mark stays as written (a warning).
+
+**Fix:** Use the owner marks, which every machine fills (owner_slug, owner_display, language, timezone, home), or write the text without the mark.
+
 ### `chart.value-kind` {#chart-value-kind}
 
 A value has an unknown kind, is a secret, or is malformed.

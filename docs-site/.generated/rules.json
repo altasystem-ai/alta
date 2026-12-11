@@ -550,6 +550,11 @@
   "summary": "An agent file holds a render mark (a name between double braces) that is not a render name."
  },
  {
+  "id": "chart.render-engine",
+  "space": "protocol",
+  "summary": "An agent file of a community chart holds an engine render mark (agents, engine, os_repo, model_primary, template_ref, telegram_group, telegram_topic): only a machine the engine set up gives it a value, elsewhere the mark stays as written (a warning)."
+ },
+ {
   "id": "chart.value-kind",
   "space": "protocol",
   "summary": "A value has an unknown kind, is a secret, or is malformed."

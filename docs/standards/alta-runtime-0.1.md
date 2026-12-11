@@ -181,7 +181,8 @@ RenderInput {
   name?: Text                                   the agent's name: its chart entry's `name`; for the runtime's own
                                                 main agent (`agent: "main"`, executor agent.render-main), a string:
                                                 the system chart's `main.name` resolved (alta-chart §9, "The main agent")
-  files: { path, text }[]                       its chart files, render marks replaced, paths relative to its workspace
+  files: { path, text }[]                       its chart files, render marks replaced by the release's `render` values
+                                                (alta-chart §9, "Render marks"), paths relative to its workspace
   model?: string                                the model id its mind resolves to; absent, the runtime's default
   tools?: { allow: AltaTool[], deny: AltaTool[] } Alta tools (section 6), never a runtime's own names; absent only
                                                 when the chart gives the agent no permissions (the runtime's default)

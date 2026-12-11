@@ -67,15 +67,16 @@ export function sources() {
   return { answers, owner: { ...one("slug"), ...one("display_name", "display-name"), ...one("language"), ...one("timezone"), ...N.ownerFromAnswers(answers) } };
 }
 
-/** The top-level string keys of ~/.config/alta/system.toml (before any [table]); {} when it cannot be read. */
-function machineKeys() {
+/** The top-level string (and integer, as a string) keys of ~/.config/alta/system.toml (before any [table]); {} when it
+ *  cannot be read. */
+export function machineKeys() {
   let text = "";
   try { text = readFileSync(join(HOME, ".config/alta/system.toml"), "utf8"); } catch { return {}; }
   const out = {};
   for (const line of text.split("\n")) {
     if (/^\s*\[/.test(line)) break;
-    const m = /^\s*([a-z_]+)\s*=\s*"([^"\\]*)"\s*$/.exec(line);
-    if (m) out[m[1]] = m[2];
+    const m = /^\s*([a-z_]+)\s*=\s*(?:"([^"\\]*)"|(-?\d+))\s*(?:#.*)?$/.exec(line);
+    if (m) out[m[1]] = m[2] ?? m[3];
   }
   return out;
 }
