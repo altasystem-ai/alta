@@ -61,9 +61,15 @@ print(json.load(urllib.request.urlopen(request))["event"]["id"])
 flows-inngest event emit chart.studio.draft.ready draft=fire-safety file=/Users/me/drafts/fire-safety.md words=612 --source studio
 ```
 
-A value that reads as a number, `true` or `false` is one; anything else is a text of 500 characters at most. Each of the three ways refuses an event your chart does not declare and a fact it does not list, so what you declared is what listeners get. `--id <id>` makes the same fact said twice count once.
+A value that reads as a number, `true` or `false` is one; anything else is a text of 500 characters at most. Each of these ways refuses an event your chart does not declare and a fact it does not list, so what you declared is what listeners get. `--id <id>` makes the same fact said twice count once.
 
-To let an agent say it, write the command in the agent's own instructions (a file of `agents/<id>/`), and allow the agent the tool `shell.run`.
+**From an agent**, with a tool, not a shell. Allow the agent the tool `mcp.alta.event_emit` in `chart.json`, and tell it when to use it in its own instructions (a file of `agents/<id>/`):
+
+```json [chart.json: an agent]
+"permissions": { "tools": { "allow": ["fs.read", "fs.write", "mcp.alta.event_emit"], "deny": ["shell.run"] } }
+```
+
+The tool takes the event's full name and its facts, and refuses what your chart does not declare. It comes from the events server of the machine, which the owner registers once in the runtime as the MCP server `alta`, with the command `flows-inngest event mcp`.
 
 ```sh [Terminal]
 flows-inngest event list chart.studio     # the latest events of the chart

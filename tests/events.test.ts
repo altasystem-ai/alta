@@ -560,3 +560,42 @@ describe("how a flow's starts are paced, and a start at a time (on: quiet, limit
     expect(startFromEvent({ flowId: "small", folder, index: 0, events: [{ id: "e-000001", name: "custom.shop.order", data: {} }], runId: "20261211-eeeeee" })).toMatchObject({ started: false });
   });
 });
+
+describe("an agent says an event with a tool (alta-event mcp)", () => {
+  it("event_emit says a chart's or a custom event and refuses the engine's; event_names lists what is declared", () => {
+    const home = mkdtempSync(join(tmpdir(), "alta-ev-mcp-"));
+    const folder = join(home, "charts/shop-team");
+    mkdirSync(folder, { recursive: true });
+    writeFileSync(join(folder, "chart.json"), JSON.stringify(chart()));
+    mkdirSync(join(home, ".local/state/alta/charts/shop-team"), { recursive: true });
+    writeFileSync(join(home, ".local/state/alta/charts/shop-team/release.json"), JSON.stringify({ chart: "shop-team", version: "0.1.0", folder }));
+    const env: Record<string, string> = { ...(process.env as Record<string, string>), ALTA_USER_HOME: home };
+    for (const k of ["INNGEST_EVENT_KEY", "INNGEST_DEV", "ALTA_EVENTS", "ALTA_FLOWS_HOME", "ALTA_EVENTS_HOME"]) delete env[k];
+    const call = (id: number, name: string, args: unknown) => JSON.stringify({ jsonrpc: "2.0", id, method: "tools/call", params: { name, arguments: args } });
+    const input = [
+      JSON.stringify({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "t", version: "0" } } }),
+      JSON.stringify({ jsonrpc: "2.0", id: 2, method: "tools/list" }),
+      call(3, "event_emit", { name: "chart.shop-team.order.paid", data: { order: "o-9", total: 12 }, id: "order-o-9.paid" }),
+      call(4, "event_emit", { name: "chart.shop-team.order.paid", data: { order: "o-9", card: "4242" } }),
+      call(5, "event_emit", { name: "chart.shop-team.order.lost", data: {} }),
+      call(6, "event_emit", { name: "flow.run.done", data: { run: "r", flow: "f" } }),
+      call(7, "event_emit", { name: "audio.received", data: { audio: "a" } }),
+      call(8, "event_emit", { name: "custom.shop.ping", data: {}, argv: ["x"] }),
+      call(9, "event_names", {}),
+    ].join("\n") + "\n";
+    const r = spawnSync(process.execPath, [CLI, "mcp", "--source", "scribe"], { env, input, encoding: "utf8" });
+    const out = Object.fromEntries(r.stdout.trim().split("\n").map(l => JSON.parse(l)).map(m => [m.id, m.result]));
+    expect(out[1].serverInfo.name).toBe("alta-events");
+    expect(out[2].tools.map((t: any) => t.name)).toEqual(["event_emit", "event_names"]);
+    expect(out[2].tools[0].description).toMatch(/Never give the words of a message, the content of a file, or a secret/);
+    expect(out[3]).toMatchObject({ isError: false, structuredContent: { id: "order-o-9.paid", name: "chart.shop-team.order.paid", sent: null } });
+    expect(out[4].isError).toBe(true);
+    expect(JSON.stringify(out[4])).toMatch(/data\.card/);
+    expect(JSON.stringify(out[5])).toMatch(/no chart installed on this machine declares this event/);
+    for (const n of [6, 7]) { expect(out[n].isError).toBe(true); expect(out[n].content[0].text).toMatch(/said by the engine/); }
+    expect(out[8].isError).toBe(true);
+    expect(out[9].structuredContent.events).toEqual([{ name: "chart.shop-team.order.paid", title: "An order was paid", needs: ["order"], may: ["total", "file"] }]);
+    const kept = readFileSync(join(home, ".local/state/alta/events/events.jsonl"), "utf8").trim().split("\n").map(l => JSON.parse(l));
+    expect(kept.map((e: any) => [e.name, e.source, e.id])).toEqual([["chart.shop-team.order.paid", "scribe", "order-o-9.paid"]]);
+  });
+});

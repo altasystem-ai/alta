@@ -10,6 +10,7 @@
 //   alta-event list [name] [-n 20] [--json]   the latest events of the journal (a name, or the start of one: `agent`)
 //   alta-event names                the catalog, then the events of the charts installed here: each name and its facts
 //   alta-event flush                give Inngest the events it has not taken yet
+//   alta-event mcp [--source <name>]   serve the events tools for agents over MCP, on stdio (server/events/mcp.mjs)
 // Never give a secret, a password or the words of a message as a value: an event is read by every listener.
 
 import { declaredEvents, E, emit, eventsHome, flush, recent, toInngest } from "./emit.mjs";
@@ -62,7 +63,14 @@ switch (cmd) {
     out(r ? `${r.sent} given to Inngest, ${r.left} waiting` : "Inngest is not installed on this machine: the events stay in the journal");
     break;
   }
+  case "mcp": {
+    // The same tools for an agent, over MCP on stdio (mcp.mjs): what a runtime starts as the server `alta`.
+    const { createServer, serveStdio } = await import("../lib/mcp.mjs");
+    const { eventsProfile } = await import("./mcp.mjs");
+    await serveStdio(createServer(eventsProfile(source !== "cli" && E.EVENT_SOURCE.test(source) ? { source } : {})));
+    break;
+  }
   default:
-    out("alta-event emit | list | names | flush  (see the head of server/events/cli.mjs)");
+    out("alta-event emit | list | names | flush | mcp  (see the head of server/events/cli.mjs)");
     process.exit(cmd ? 2 : 0);
 }

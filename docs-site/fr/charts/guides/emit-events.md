@@ -61,9 +61,15 @@ print(json.load(urllib.request.urlopen(request))["event"]["id"])
 flows-inngest event emit chart.studio.draft.ready draft=fire-safety file=/Users/me/drafts/fire-safety.md words=612 --source studio
 ```
 
-Une valeur qui se lit comme un nombre, `true` ou `false` en est un ; tout le reste est un texte de 500 caractères au plus. Chacune des trois façons refuse un événement que ton chart ne déclare pas et un fait qu'il ne liste pas : ce que tu as déclaré est ce que reçoivent ceux qui écoutent. `--id <id>` fait qu'un même fait dit deux fois compte une fois.
+Une valeur qui se lit comme un nombre, `true` ou `false` en est un ; tout le reste est un texte de 500 caractères au plus. Chacune de ces façons refuse un événement que ton chart ne déclare pas et un fait qu'il ne liste pas : ce que tu as déclaré est ce que reçoivent ceux qui écoutent. `--id <id>` fait qu'un même fait dit deux fois compte une fois.
 
-Pour qu'un agent l'émette, écris la commande dans les instructions de l'agent (un fichier de `agents/<id>/`), et autorise-lui l'outil `shell.run`.
+**Depuis un agent**, avec un outil, pas un shell. Autorise à l'agent l'outil `mcp.alta.event_emit` dans `chart.json`, et dis-lui quand s'en servir dans ses propres instructions (un fichier de `agents/<id>/`) :
+
+```json [chart.json : un agent]
+"permissions": { "tools": { "allow": ["fs.read", "fs.write", "mcp.alta.event_emit"], "deny": ["shell.run"] } }
+```
+
+L'outil prend le nom complet de l'événement et ses faits, et refuse ce que ton chart ne déclare pas. Il vient du serveur d'événements de la machine, que le propriétaire enregistre une fois dans le runtime comme serveur MCP `alta`, avec la commande `flows-inngest event mcp`.
 
 ```sh [Terminal]
 flows-inngest event list chart.studio     # les derniers événements du chart

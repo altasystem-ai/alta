@@ -29,7 +29,8 @@ after the worker restarts. `scripts/install.sh` on a machine installed before th
 ```sh
 flows-inngest status      # the three services, the store, the flows served
 flows-inngest dashboard   # the address of Inngest's interface
-flows-inngest event emit <name> key=value …   # say an event of this machine (alta-event: emit | list | names | flush)
+flows-inngest event emit <name> key=value …   # say an event of this machine (alta-event: emit | list | names | flush | mcp)
+flows-inngest event mcp                        # the events tools for agents, over MCP: what a runtime starts as the server `alta`
 flows-inngest flow list   # the flows of this machine (alta-flow: add | approve | start | status | answer | …)
 scripts/install.sh [--dry-run] [--no-service] [--store auto|postgres|sqlite]
 scripts/check.sh [--install-only]
