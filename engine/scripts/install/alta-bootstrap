@@ -68,8 +68,13 @@ Options
   --plan --apply --check --self-test   same as the modes above
   --answers FILE     owner answers as JSON (or TOML when FILE ends in .toml), asked in chat by the onboarding agent:
                      slug, group, company, display_name, language, timezone, default_model, telegram (-100... or
-                     "skip"), channel ("telegram" or "none"), embeddings ("ollama", "openai" or "voyage"). No secret ever: a key naming a token or password is refused
+                     "skip"), channel ("telegram" or "none"), embeddings ("ollama", "openai" or "voyage"), database ("own" or
+                     "existing"). No secret ever: a key naming a token or password is refused
   --channel C        telegram (default) or none: none records telegram = "skip" (O7), so O8 and every step 5 SKIP
+  --database D       own or existing: where the brain keeps its data (S3 postgres; the need database of the chart
+                     alta-os). own = a Postgres that is Alta's own, beside any other. existing = the Postgres already
+                     answering on the loopback. Also ALTA_DATABASE or answers database. Unset: the address file once
+                     the database is set up; before that, own when no Postgres answers, a NEED when one does
   --embeddings E     ollama, openai or voyage: the brain's embedding provider (S3 embeddings; the need embeddings of the
                      chart alta-os). ollama = local Ollama on loopback (LaunchAgent ai.altasystem.ollama, the Mac's one
                      Ollama: Homebrew's own `brew services` job is stopped and its plist archived; qwen3-embedding:0.6b
@@ -92,16 +97,19 @@ question it cannot ask becomes a "need" (with --json) and a FAIL line.
 
 System phase (first, needs no owner value; known issues in alta-system/install docs/known-issues.md): S1 creates
 <runtime home>/agents/main/agent/workshop-skills/ before the first skills mirror (X6) · S2 renders every engine LaunchAgent
-template with absolute paths and checks it with plutil -lint, read-only (X1) · S3 gbrain on a native Postgres
-(decision gbrain-store = homebrew-postgres, card a041b54c; no Docker in the default install): Homebrew postgresql@N and
-pgvector (brew install), N = the lowest major pgvector ships the extension for (`brew info --json=v2 pgvector` build
-dependencies, postgresql@18 when brew cannot say), started with brew services (Homebrew's own LaunchAgent
-homebrew.mxcl.postgresql@N); another Homebrew Postgres running on 5432 is stopped when it holds no data (at most an
-empty gbrain) and is a FAIL, never touched, when it holds data; the server answering on 5432 must be major N;
-listening on localhost:5432 only (nothing may listen on 0.0.0.0:5432, checked with lsof), database gbrain owned by the
-owner's macOS user (loopback trust, no password), CREATE EXTENSION vector in it; the brain via gbrain init with
-GBRAIN_DATABASE_URL=postgresql://<user>@127.0.0.1:5432/gbrain by environment (never argv); gate: `gbrain engine status
---json` effective_engine postgres AND a redacted database_url on 127.0.0.1:5432/gbrain (never ~/.gbrain/config.json)
+template with absolute paths and checks it with plutil -lint, read-only (X1) · S3 gbrain on the Postgres the owner's
+need `database` is bound to (RFC 0015; no Docker in the default install). The address file (alta-database) says which
+once it is set up; before that, --database own|existing, and with none: Alta's own when no Postgres answers on the
+loopback, a NEED when one does. own: the server and pgvector (Homebrew postgresql@N and pgvector, N = the lowest major
+pgvector ships the extension for per `brew info --json=v2 pgvector`, postgresql@18 when brew cannot say; apt or dnf:
+the distribution's packages), Alta's own cluster in ~/.local/share/alta/postgres (initdb as the owner, loopback trust,
+no password) run by its own service ai.altasystem.postgres on 127.0.0.1 only, on 5432 when free, else the first free
+port up to 5442 (nothing may listen beyond the loopback on it, checked with lsof); Homebrew's own service of the
+formula is never started, stopped or read, and a Postgres the owner already runs is left as it is. existing: nothing
+of that Postgres is stopped or reconfigured; one that asks for a password is a NEED (`alta-database set`, which keeps
+in the keychain the password of a role it makes for Alta). Then, in both: database gbrain, CREATE EXTENSION vector in
+it; the brain via gbrain init with GBRAIN_DATABASE_URL by environment (never argv, never printed with a password); gate: `gbrain engine status
+--json` effective_engine postgres AND a redacted database_url on that Postgres, database gbrain (never ~/.gbrain/config.json)
 AND vector present AND `gbrain doctor --alert` green, anything else is a NEED; then one shared
 `gbrain serve --http` per system: installs and loads ai.altasystem.gbrain-mcp when the Gateway has no stdio gbrain
 entry, never edits that entry and never mints or reads a token (G1, G9); then, after the gate, `gbrain autopilot --install
@@ -316,7 +324,7 @@ ANSWERS = {}   # --answers FILE: owner values given by the onboarding agent (cha
 NEEDS = []     # stops that need the owner or the onboarding agent (--json "need")
 ASKS = []      # plan: owner values apply would record, with their defaults (--json "ask")
 ANSWER_KEYS = {"slug", "group", "company", "hosting", "display_name", "language", "timezone", "default_model", "telegram", "channel",
-               "embeddings"}
+               "embeddings", "database"}
 CHANNELS = ("telegram", "none")
 
 
@@ -362,6 +370,8 @@ def load_answers(path):
         return f"answers file {path}: channel must be one of {', '.join(CHANNELS)}"
     if out.get("embeddings") not in (None,) + EMBED_CHOICES:
         return f"answers file {path}: embeddings must be one of {', '.join(EMBED_CHOICES)}"
+    if out.get("database") not in (None, "own", "existing"):
+        return f"answers file {path}: database must be one of own, existing"
     return out
 
 
@@ -3485,9 +3495,23 @@ def pg_user():
     return pwd.getpwuid(os.getuid()).pw_name
 
 
+def pg_shown():
+    """The brain's address as a person may read it: never a password in it."""
+    return f"postgresql://{PG_STATE['role'] or pg_user()}@{PG_HOST}:{PG_PORT}/{PG_DB}"
+
+
 def pg_target():
-    """The brain's URL: no password (Homebrew initdb trusts the owner's user on the local socket and 127.0.0.1 only)."""
-    return f"postgresql://{pg_user()}@{PG_HOST}:{PG_PORT}/{PG_DB}"
+    """The brain's URL for gbrain init, given in its environment only (never an argument, never printed: pg_shown is
+    what a line says). Alta's own Postgres trusts the owner's user on 127.0.0.1: no password. An existing one that
+    asks for a password: the one Alta made, read from `alta-database env` (the keychain), which gbrain then keeps in
+    its own config file of mode 600."""
+    if not PG_STATE["secret"]:
+        return pg_shown()
+    rc, out, _ = adb("env")
+    m = re.match(r"PGPASSWORD=([A-Za-z0-9_-]+)\s*$", out) if rc == 0 else None
+    if not m:
+        raise StepFail("the password Alta keeps for its database could not be read (alta-database env): run `alta-database set` again")
+    return f"postgresql://{PG_STATE['role']}:{m.group(1)}@{PG_HOST}:{PG_PORT}/{PG_DB}"
 
 
 PG_CHOICE = {}
@@ -3500,7 +3524,7 @@ def brew_env():
 
 def pg_distro():
     """True on a Linux whose packages come from apt or dnf (not Homebrew): the brain's Postgres is the distribution's
-    binaries running the owner's own cluster as a systemd --user service (s3_postgres_linux)."""
+    binaries (s3_postgres_own)."""
     return P.NAME == "linux" and P.pkg_manager() in ("apt", "dnf")
 
 
@@ -3548,19 +3572,6 @@ def lsof_bin():
     return os.environ.get("ALTA_BOOTSTRAP_LSOF", "/usr/sbin/lsof")
 
 
-def pg_data_dir(formula=None):
-    """The data folder brew services starts formula's cluster from (<brew prefix>/var/<formula>), or None when it
-    cannot be known (a fake brew without ALTA_BOOTSTRAP_PG_DATA)."""
-    d = os.environ.get("ALTA_BOOTSTRAP_PG_DATA")
-    if d:
-        return d
-    if os.environ.get("ALTA_BOOTSTRAP_BREW"):
-        return None
-    b = brew_bin()
-    return os.path.join(os.path.dirname(os.path.dirname(os.path.realpath(b))), "var", formula or pg_formula()) \
-        if os.path.isabs(b) else None
-
-
 def formula_installed(f):
     b = brew_bin()
     if not os.access(b, os.X_OK):
@@ -3580,55 +3591,19 @@ def pg_sql(db, sql, timeout=60, formula=None):
                 str(PG_PORT), "-d", db, "-c", sql], timeout=timeout)
 
 
-def pg_other_services():
-    """Homebrew Postgres formulae other than pg_formula() that `brew services list --json` reports as running (a
-    previous run's postgresql@17 holds 5432 and has no pgvector build)."""
-    b = brew_bin()
-    if not os.access(b, os.X_OK):
-        return []
-    rc, out, _ = run([b, "services", "list", "--json"], env=brew_env(), timeout=60)
-    try:
-        data = json.loads(out) if rc == 0 else []
-    except ValueError:
-        data = []
-    return [str(s["name"]) for s in data if isinstance(s, dict) and PG_FORMULA_RE.fullmatch(str(s.get("name") or ""))
-            and s["name"] != pg_formula() and s.get("status") in ("started", "scheduled")]
-
-
-def pg_cluster_empty(formula):
-    """(True, detail) when the cluster of `formula` holds nothing but the system databases and at most an EMPTY gbrain
-    (no table, view or sequence); (False, detail) when it holds data; (None, error) when it cannot be read. SELECTs only."""
-    rc, out, err = pg_sql("postgres", "SELECT datname FROM pg_database WHERE NOT datistemplate AND datname <> 'postgres' "
-                          "ORDER BY 1", formula=formula)
-    if rc != 0:
-        return None, f"cannot read it ({(err or out).strip()[:120]})"
-    dbs = out.split()
-    other = [d for d in dbs if d != PG_DB]
-    if other:
-        return False, f"it holds the database{'s' if len(other) > 1 else ''} {', '.join(other[:5])}"
-    if PG_DB not in dbs:
-        return True, f"it has no database {PG_DB}"
-    rc, out, err = pg_sql(PG_DB, "SELECT count(*) FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE "
-                          "c.relkind IN ('r', 'p', 'v', 'm', 'S') AND n.nspname NOT IN ('pg_catalog', 'information_schema') "
-                          "AND n.nspname NOT LIKE 'pg\\_toast%'", formula=formula)
-    n = out.strip()
-    if rc != 0 or not n.isdigit():
-        return None, f"cannot read its database {PG_DB} ({(err or out).strip()[:120]})"
-    if int(n):
-        return False, f"its database {PG_DB} holds {n} tables"
-    return True, f"its database {PG_DB} is empty"
+def pg_listeners(port):
+    """The local addresses something listens on for that TCP port (lsof -F n: n127.0.0.1:5432, n[::1]:5432, n*:5432;
+    ss on Linux). [] when nothing does."""
+    if P.NAME == "linux":
+        return P.tcp_listen_addrs(port)
+    rc, out, _ = run([lsof_bin(), "-nP", f"-iTCP:{port}", "-sTCP:LISTEN", "-Fn"], timeout=30)
+    return [ln[1:].rsplit(":", 1)[0] for ln in out.splitlines() if ln.startswith("n")]
 
 
 def pg_listen_problems():
-    """Every TCP listener on PG_PORT that is not loopback (lsof -F n: n127.0.0.1:5432, n[::1]:5432, n*:5432; ss on
-    Linux)."""
-    if P.NAME == "linux":
-        addrs = P.tcp_listen_addrs(PG_PORT)
-    else:
-        rc, out, _ = run([lsof_bin(), "-nP", f"-iTCP:{PG_PORT}", "-sTCP:LISTEN", "-Fn"], timeout=30)
-        addrs = [ln[1:].rsplit(":", 1)[0] for ln in out.splitlines() if ln.startswith("n")]
+    """Every TCP listener on PG_PORT that is not loopback."""
     bad = []
-    for addr in addrs:
+    for addr in pg_listeners(PG_PORT):
         if addr.startswith("127.") or addr in ("[::1]", "localhost"):
             continue
         a = "0.0.0.0" if addr in ("*", "0.0.0.0", "[::]") else addr
@@ -3650,115 +3625,291 @@ def pg_wait(up=True, formula=None):
         time.sleep(step)
 
 
+DB_CHOICES = ("own", "existing")
+PG_FIRST_PORT, PG_LAST_PORT = 5432, 5442
+PG_STATE = {"role": None, "secret": False}   # the role and whether a kept password goes with it (an existing Postgres)
+
+
+def adb(*argv, stdin=None, timeout=120):
+    """alta-database (the one program that knows where the owner's database is, RFC 0015), with the psql of this
+    install. (rc, out, err); its output never holds a secret (`env` is not called here: see pg_target)."""
+    env = dict(os.environ)
+    env.setdefault("ALTA_PGBIN", os.path.dirname(pg_bin("psql")))
+    return run([sys.executable, os.path.join(ENGINE, "scripts", "install", "alta-database"), *argv], env=env,
+               input_text=stdin, timeout=timeout)
+
+
+def db_address():
+    """The address file as alta-database reads it ({provider, host, port, role, password}), or None."""
+    rc, out, _ = adb("address", "--json")
+    try:
+        a = json.loads(out) if rc == 0 else None
+    except ValueError:
+        a = None
+    return a if isinstance(a, dict) and a.get("provider") in DB_CHOICES else None
+
+
+def db_found():
+    """The Postgres servers on the loopback that are not Alta's own: [{port, trust}] (read only)."""
+    rc, out, _ = adb("found", "--json")
+    try:
+        return list((json.loads(out) or {}).get("found") or []) if rc == 0 else []
+    except (ValueError, AttributeError):
+        return []
+
+
+def pg_use(addr):
+    """This run talks to the Postgres of the address: its port, its role."""
+    global PG_PORT
+    PG_PORT = int(addr["port"])
+    PG_STATE["role"] = addr.get("role") or None
+    PG_STATE["secret"] = addr.get("password") == "keychain"
+
+
+def pg_free_port():
+    """The first port from 5432 to 5442 nothing listens on (Alta's own Postgres takes it), or None."""
+    for p in range(PG_FIRST_PORT, PG_LAST_PORT + 1):
+        if not pg_listeners(p):
+            return p
+    return None
+
+
 def s3_postgres(opts, ctx):
-    """The brain's store on every system (decision gbrain-store = homebrew-postgres): Homebrew postgresql@N + pgvector,
-    N = the lowest major pgvector ships the extension for (pg_formula()), started with brew services (Homebrew's
-    LaunchAgent), listening on localhost:5432 only (nothing on 0.0.0.0), database gbrain owned by the owner's user,
-    vector extension in it. Another Homebrew Postgres running on 5432 (a previous run's postgresql@17) is stopped only
-    when it holds no data (no database but an empty gbrain); one with data is a FAIL and is never touched. plan and
-    check only read (brew info/list/services list, pg_isready, lsof, SELECT); a rerun keeps what is there."""
-    if pg_distro():
-        return s3_postgres_linux(opts, ctx)
+    """The brain's store (RFC 0015): the Postgres the owner's need `database` is bound to. The address file says which
+    once it is set up. Before that: `--database own|existing` (ALTA_DATABASE, the answers key `database`); with none,
+    Alta's own when no Postgres answers on the loopback, and a NEED when one does (the part never picks by itself).
+    own: s3_postgres_own. existing: s3_postgres_existing. plan and check only read."""
     w = "S3 postgres"
     apply = opts["mode"] == "apply"
-    brew = brew_bin()
+    choice = (opts.get("database") or os.environ.get("ALTA_DATABASE") or ANSWERS.get("database") or "").strip().lower() or None
+    addr = db_address()
+    if addr:
+        if choice and choice != addr["provider"]:
+            R.line("FAIL", w, f"the database of this machine is already set up ({addr['provider']}, {PG_HOST}:{addr['port']}): "
+                   f"moving it to --database {choice} is not supported")
+            S3["pg"] = "blocked"
+            return "fail"
+        pg_use(addr)
+        return s3_postgres_existing(opts, addr["port"]) if addr["provider"] == "existing" else s3_postgres_own(opts, addr["port"])
+    mine = own_service_port()
+    found = [x for x in db_found() if x.get("port") != mine]
+    if mine and choice != "existing":
+        return s3_postgres_own(opts, mine)   # Alta's own, set up half way by an earlier run: finished, on its port
+    if found and not choice:
+        p = found[0]["port"]
+        need("database", f"a Postgres already answers on {PG_HOST}:{p}: use it (existing: the database {PG_DB} is added "
+             f"to it, nothing else of it changes) or install Alta's own beside it, on another port (own)",
+             answer="--database own or --database existing (answers: database = own | existing)")
+        S3["pg"] = "blocked"
+        return "fail" if apply else "diff"
+    if choice == "existing":
+        if not found:
+            R.line("FAIL", w, f"--database existing: no Postgres answers on {PG_HOST} (ports {PG_FIRST_PORT} to "
+                   f"{PG_LAST_PORT}); start it, or choose --database own")
+            S3["pg"] = "blocked"
+            return "fail"
+        return s3_postgres_existing(opts, found[0]["port"])
+    port = pg_free_port()
+    if port is None:
+        R.line("FAIL", w, f"no free port from {PG_FIRST_PORT} to {PG_LAST_PORT} on {PG_HOST} for Alta's own Postgres")
+        S3["pg"] = "blocked"
+        return "fail"
+    return s3_postgres_own(opts, port)
+
+
+def s3_postgres_existing(opts, port):
+    """The Postgres already on the machine: nothing of it is stopped, moved or reconfigured. The database gbrain is
+    added to it, with vector. One that asks for a password is a NEED: `alta-database set` (the sign-in step) first."""
+    global PG_PORT
+    w = "S3 postgres"
+    apply = opts["mode"] == "apply"
+    PG_PORT = int(port)
+    where = f"the Postgres already on this machine ({PG_HOST}:{port})"
+    if adb("check", "existing", "--name", PG_DB, "--feature", "vector")[0] == 0:
+        pg_use(db_address())
+        R.line("OK", w, f"{where}: it lets Alta in, database {PG_DB} with vector")
+        S3["pg"] = "ok"
+        return "ok"
+    R.line("DIFF", w, f"use {where}: add the database {PG_DB} with vector to it (nothing else of it changes)")
+    if not apply:
+        S3["pg"] = "planned"
+        return "diff"
+    rc, out, _ = adb("use", "existing", "--port", str(port))
+    if rc != 0:
+        if "no-access" in out:
+            need("postgres_password", f"{where} asks for a password: `alta-database set` reads it on its standard input "
+                 "(the password of the role postgres, or role:password), uses it once to create a role for Alta and "
+                 "does not keep it; then re-run", answer="alta-database set, then re-run")
+        else:
+            R.line("FAIL", w, f"{where} does not answer any more; start it, then re-run")
+        S3["pg"] = "blocked"
+        return "fail"
+    rc, out, err = adb("create", PG_DB, "--feature", "vector")
+    if rc != 0:
+        R.line("FAIL", w, f"the database {PG_DB} with vector could not be made in {where}"
+               + (": pgvector is not installed for that Postgres; install it there, or choose --database own"
+                  if "no-feature" in out else f": {(err or out).strip()[:200]}"))
+        S3["pg"] = "blocked"
+        return "fail"
+    pg_use(db_address())
+    R.line("OK", w, f"{where}: database {PG_DB} with vector added (role {PG_STATE['role']}"
+           + (", its password in the keychain" if PG_STATE["secret"] else ", no password") + ")")
+    S3["pg"] = "ok"
+    return "ok"
+
+
+PG_SERVICE = "ai.altasystem.postgres"                       # Alta's own Postgres: a LaunchAgent, a systemd --user unit
+
+
+def own_data_dir():
+    """The data folder of Alta's own Postgres: ~/.local/share/alta/postgres."""
+    return os.path.join(os.environ.get("XDG_DATA_HOME") or os.path.join(HOME, ".local", "share"), "alta", "postgres")
+
+
+def own_initdb(data):
+    """initdb an EMPTY cluster as the owner: UTF8, trust on the loopback for the owner, peer on the socket. (rc, out, err)."""
+    if pg_distro():
+        return P.pg_initdb(data, pg_user())
+    os.makedirs(os.path.dirname(data), exist_ok=True)
+    return run([pg_bin("initdb"), "-D", data, "-U", pg_user(), "-E", "UTF8", "--locale=C", "--auth-local=peer",
+                "--auth-host=trust"], env=brew_env(), timeout=300)
+
+
+def own_service_plist(data, port, home=None, bindir=None):
+    """The service of Alta's own Postgres: the server on 127.0.0.1 only, on its port, its socket in its data folder.
+    home, bindir: the selftest's (the file a run in that home writes)."""
+    if pg_distro() and home is None:
+        return P.pg_service_plist(PG_SERVICE, data, PG_HOST, port)
+    logs = os.path.join(home, "Library", "Logs", "alta-postgres") if home else os.path.join(P.logs_dir(), "alta-postgres")
+    prog = os.path.join(bindir, "postgres") if bindir else pg_bin("postgres")
+    return {"Label": PG_SERVICE, "ProgramArguments": [prog, "-D", data, "-h", PG_HOST, "-p", str(port), "-k", data],
+            "RunAtLoad": True, "KeepAlive": True, "ThrottleInterval": 5, "EnvironmentVariables": {"LC_ALL": "C"},
+            "StandardOutPath": os.path.join(logs, "stdout.log"), "StandardErrorPath": os.path.join(logs, "stderr.log")}
+
+
+def own_service_port():
+    """The port Alta's own Postgres was given, read from its service file; None when there is none. A run stopped
+    between the start of that Postgres and the address file finds it here (and never takes it for the owner's)."""
+    import plistlib
+    try:
+        with open(os.path.join(LA_DIR, PG_SERVICE + ".plist"), "rb") as f:
+            argv = [str(x) for x in plistlib.load(f).get("ProgramArguments") or []]
+        return int(argv[argv.index("-p") + 1])
+    except (OSError, ValueError, IndexError, AttributeError, plistlib.InvalidFileException):
+        return None
+
+
+def s3_postgres_own(opts, port):
+    """Alta's own Postgres on every system: the server and pgvector (Homebrew postgresql@N + pgvector, N = the lowest
+    major pgvector ships the extension for; apt or dnf: the distribution's packages, Debian's main cluster turned off
+    first), its own cluster in ~/.local/share/alta/postgres (initdb as the owner, trust on 127.0.0.1), run by its own
+    service ai.altasystem.postgres on 127.0.0.1 only, on `port` (5432 when free, else the first free one up to 5442),
+    then the address file and the shared tail (pg_finish). Homebrew's own service of that formula is never started,
+    stopped or read: a Postgres the owner already runs is left as it is. plan and check only read."""
+    global PG_PORT
+    w = "S3 postgres"
+    apply = opts["mode"] == "apply"
+    PG_PORT = int(port)
+    distro = pg_distro()
     pgf = pg_formula()
-    formulae = (pgf, "pgvector")
-    later = [f"start it: brew services start {pgf} (homebrew.mxcl.{pgf}, {PG_HOST}:{PG_PORT}, localhost only)",
-             f"createdb {PG_DB} (owner {pg_user()})", f"CREATE EXTENSION vector in {PG_DB}"]
+    what = (f"PostgreSQL {P.pg_major()}" if P.pg_major() else "PostgreSQL") if distro else f"Homebrew {pgf}"
+    data = own_data_dir()
+    shown = short(data)
+    unit = f"{PG_SERVICE} ({PG_HOST}:{PG_PORT}, localhost only)"
+    later = [f"start it: {unit}", f"createdb {PG_DB} (owner {pg_user()})", f"CREATE EXTENSION vector in {PG_DB}"]
     status = "ok"
-    stale = pg_other_services()
-    for f in stale:
-        empty, detail = pg_cluster_empty(f)
-        if not empty:
-            R.line("FAIL", w, f"Homebrew {f} runs on {PG_HOST}:{PG_PORT} and {detail}: pgvector has no build for it "
-                   f"(it supports {pgf}), and alta-bootstrap never stops or changes a Postgres "
-                   + ("that holds data. Move that data to " + pgf + " (pg_dump, or pg_upgrade) or stop " + f
-                      if empty is False else "it cannot read. Check it, or stop " + f)
-                   + f" yourself (brew services stop {f}), then re-run")
-            S3["pg"] = "blocked"
-            return "fail"
-        R.line("DIFF", w, f"stop {f} (brew services stop {f}): pgvector has no build for it and {detail}; its data "
-               "folder is kept")
-        if not apply:
-            continue
-        rc, out, err = run([brew, "services", "stop", f], env=brew_env(), timeout=120)
-        if rc != 0 or not pg_wait(up=False, formula=f):
-            R.line("FAIL", w, f"brew services stop {f} (exit {rc}: {(err or out).strip()[:120]}): it still answers on "
-                   f"{PG_HOST}:{PG_PORT}; stop it with brew services stop {f}, then re-run")
-            S3["pg"] = "blocked"
-            return "fail"
-        R.line("OK", w, f"{f} stopped (empty; data folder kept, formula still installed)")
-        status = "changed"
-    missing = [f for f in formulae if not formula_installed(f)]
-    if stale and not apply:   # 5432 still answers with the old major: the rest is planned, not read from it
-        if missing:
-            R.line("DIFF", w, f"brew install {' '.join(missing)}")
-        for x in later:
+
+    def planned(lines):
+        for x in lines:
             R.line("DIFF", w, x)
         S3["pg"] = "planned"
         return "diff"
+
+    def blocked(kind, text, **how):
+        (need("postgres", text, **how) if kind == "need" else R.line("FAIL", w, text))
+        S3["pg"] = "blocked"
+        return "fail"
+
+    if distro:
+        if not P.pg_packages():
+            return blocked("need", "cannot tell which PostgreSQL the distribution ships (apt-cache depends postgresql gave "
+                           "no postgresql-N): install postgresql-N and postgresql-N-pgvector by hand, then re-run",
+                           answer="re-run once they are installed")
+        missing = P.pg_missing()
+        how = f"install {' '.join(missing)}" + (" (Debian's default main cluster turned off first)" if P.pkg_manager() == "apt" else "")
+    else:
+        missing = [f for f in (pgf, "pgvector") if not formula_installed(f)]
+        how = f"brew install {' '.join(missing)}"
     if missing:
-        R.line("DIFF", w, f"brew install {' '.join(missing)}")
+        R.line("DIFF", w, how)
         if not apply:
-            for x in later:
-                R.line("DIFF", w, x)
-            S3["pg"] = "planned"
-            return "diff"
-        if not os.access(brew, os.X_OK):
-            need("postgres", f"Homebrew not found (install.sh installs it first): cannot install {' '.join(missing)}, "
-                 "then re-run", answer="re-run once brew works")
-            S3["pg"] = "blocked"
-            return "fail"
-        R.line("INFO", w, f"installing {' '.join(missing)} with Homebrew")
-        rc, out, err = run([brew, "install", "--quiet"] + missing, env=brew_env(), timeout=1800)
-        if rc != 0 or [f for f in formulae if not formula_installed(f)]:
-            tail = ((err or out).strip().splitlines() or [""])[-1]
-            need("postgres", f"brew install {' '.join(missing)} failed (exit {rc}: {tail[:200]}), then re-run",
-                 answer="re-run once the install works")
-            S3["pg"] = "blocked"
-            return "fail"
-    if not pg_ready():
-        data = pg_data_dir(pgf)
-        if not missing and data and not os.path.isfile(os.path.join(data, "PG_VERSION")):
-            R.line("DIFF", w, f"create its data folder {data.replace(HOME, '~', 1)} (missing): brew postinstall {pgf} "
-                   "(initdb, empty)")
-        R.line("DIFF", w, later[0])
-        if not apply:
-            for x in later[1:]:
-                R.line("DIFF", w, x)
-            S3["pg"] = "planned"
-            return "diff"
-        # Formula installed but its data folder gone (deleted by hand after a test, the reference Mac mini 2026-12-02): brew
-        # services starts nothing and says nothing. Homebrew's own postinstall runs initdb into an empty folder only.
-        if data and not os.path.isfile(os.path.join(data, "PG_VERSION")):
-            if os.path.isdir(data) and os.listdir(data):
-                R.line("FAIL", w, f"{data} exists without PG_VERSION and is not empty: alta-bootstrap never touches it; "
-                       "move it aside, then re-run")
-                S3["pg"] = "blocked"
-                return "fail"
-            rc, out, err = run([brew, "postinstall", pgf], env=brew_env(), timeout=300)
-            if not os.path.isfile(os.path.join(data, "PG_VERSION")):
-                R.line("FAIL", w, f"brew postinstall {pgf} (exit {rc}) did not create {data}: "
-                       f"{script_failure(out, err)[:200]}; run `brew postinstall {pgf}`, then re-run")
-                S3["pg"] = "blocked"
-                return "fail"
-            R.line("OK", w, f"{pgf} data folder created (initdb)")
-        rc, out, err = run([brew, "services", "start", pgf], env=brew_env(), timeout=120)
-        if rc != 0:
-            # a service launchd still holds in an error state (it crashed when its data folder went: the reference Mac mini
-            # 2026-12-02) makes `start` exit 1 and never runs it; `restart` unloads and loads it again
-            rc, out, err = run([brew, "services", "restart", pgf], env=brew_env(), timeout=120)
-        if not pg_wait():
-            R.line("FAIL", w, f"brew services start {pgf} (exit {rc}): Postgres does not answer on "
-                   f"{PG_HOST}:{PG_PORT} within {os.environ.get('ALTA_BOOTSTRAP_PG_WAIT', '60')}s; look with "
-                   f"`brew services info {pgf}`")
-            S3["pg"] = "blocked"
-            return "fail"
+            return planned([f"create Alta's own cluster in {shown} (initdb, empty)"] + later)
+        R.line("INFO", w, f"installing {' '.join(missing)}")
+        if distro:
+            ok, detail = P.pg_install(missing)
+            if not ok or P.pg_missing():
+                return blocked("need", f"{detail or 'install of ' + ' '.join(missing) + ' did not complete'}: install them "
+                               "by hand, then re-run", answer="re-run once they are installed")
+            PG_CHOICE["formula"] = pgf = f"postgresql@{P.pg_major()}"
+            what = f"PostgreSQL {P.pg_major()}"
+        else:
+            brew = brew_bin()
+            if not os.access(brew, os.X_OK):
+                return blocked("need", f"Homebrew not found (install.sh installs it first): cannot install "
+                               f"{' '.join(missing)}, then re-run", answer="re-run once brew works")
+            rc, out, err = run([brew, "install", "--quiet"] + missing, env=brew_env(), timeout=1800)
+            if rc != 0 or [f for f in (pgf, "pgvector") if not formula_installed(f)]:
+                tail = ((err or out).strip().splitlines() or [""])[-1]
+                return blocked("need", f"brew install {' '.join(missing)} failed (exit {rc}: {tail[:200]}), then re-run",
+                               answer="re-run once the install works")
         status = "changed"
-    return pg_finish(w, apply, status, pgf, later, f"set listen_addresses = 'localhost' in the {pgf} postgresql.conf, "
-                     f"restart it with brew services restart {pgf}", f"Homebrew {pgf}", "`brew services list` shows the "
-                     "Homebrew ones; otherwise Postgres.app or another install")
+    if not os.path.isfile(os.path.join(data, "PG_VERSION")):
+        R.line("DIFF", w, f"create Alta's own cluster in {shown} (initdb, empty)")
+        if not apply:
+            return planned(later)
+        if os.path.isdir(data) and os.listdir(data):
+            return blocked("fail", f"{data} exists without PG_VERSION and is not empty: alta-bootstrap never touches it; "
+                           "move it aside, then re-run")
+        rc, out, err = own_initdb(data)
+        if rc != 0 or not os.path.isfile(os.path.join(data, "PG_VERSION")):
+            return blocked("fail", f"initdb {shown} (exit {rc}): {script_failure(out, err)[:200]}")
+        R.line("OK", w, f"cluster created in {shown} (initdb)")
+        status = "changed"
+    dst = os.path.join(LA_DIR, PG_SERVICE + ".plist")
+    import plistlib
+    text = plistlib.dumps(own_service_plist(data, PG_PORT)).decode("utf-8")
+    try:
+        same = open(dst, encoding="utf-8").read() == text
+    except OSError:
+        same = False
+    loaded = svc_loaded(PG_SERVICE)
+    if not same or not loaded or not pg_ready():
+        if not loaded and pg_ready():   # something else took the port since it was chosen: nothing starts over it
+            return blocked("fail", f"something else answers on {PG_HOST}:{PG_PORT} and it is not {PG_SERVICE}: re-run "
+                           "(another port is chosen)")
+        R.line("DIFF", w, later[0] if not loaded else f"update {PG_SERVICE} (its command changed, or it does not answer) and restart it")
+        if not apply:
+            return planned(later[1:])
+        os.makedirs(LA_DIR, exist_ok=True)
+        os.makedirs(os.path.dirname(own_service_plist(data, PG_PORT)["StandardOutPath"]), exist_ok=True)
+        with open(dst, "w", encoding="utf-8") as f:
+            f.write(text)
+        rc, out, err = (0, "", "") if loaded and same else P.service_bootstrap(dst)
+        if loaded:
+            svc_restart(PG_SERVICE)
+        if not pg_wait():
+            return blocked("fail", f"{PG_SERVICE} (exit {rc}: {(err or out).strip()[:120]}): Postgres does not answer on "
+                           f"{PG_HOST}:{PG_PORT} within {os.environ.get('ALTA_BOOTSTRAP_PG_WAIT', '60')}s; look in "
+                           f"{short(os.path.dirname(own_service_plist(data, PG_PORT)['StandardErrorPath']))}")
+        status = "changed"
+    if apply:
+        rc, out, err = adb("use", "own", "--port", str(PG_PORT))
+        if rc != 0:
+            return blocked("fail", f"the address file could not be written for {PG_HOST}:{PG_PORT} ({(out or err).strip()[:120]})")
+    pg_use({"port": PG_PORT, "role": pg_user(), "password": "none"})
+    return pg_finish(w, apply, status, pgf, later, f"{PG_SERVICE} listens on {PG_HOST} only; stop what else does", what,
+                     f"it is not {PG_SERVICE}")
+
 
 
 def pg_finish(w, apply, status, pgf, later, listen_fix, what, others):
@@ -3817,105 +3968,6 @@ def pg_finish(w, apply, status, pgf, later, listen_fix, what, others):
     return "ok"
 
 
-PG_SERVICE = "ai.altasystem.postgres"                       # S3 on Linux (apt/dnf): the owner's cluster, systemd --user
-
-
-def s3_postgres_linux(opts, ctx):
-    """S3 postgres on a Linux with apt or dnf (decision 2026-12-03, option B): the distribution's server + pgvector
-    packages (apt: Debian's default main cluster turned off first, so no system cluster listens), the owner's own
-    cluster in ~/.local/share/alta/postgres (initdb as the owner, trust on 127.0.0.1 like Homebrew's), run by the
-    systemd --user service ai.altasystem.postgres on 127.0.0.1:5432 only, then the shared tail (pg_finish). A cluster
-    already on 5432 (a system one, another install) is never stopped or changed: pg_finish names it. plan and check
-    only read."""
-    w = "S3 postgres"
-    apply = opts["mode"] == "apply"
-    major = P.pg_major()
-    pgf = f"postgresql@{major}" if major else "postgresql"
-    what = f"PostgreSQL {major}" if major else "PostgreSQL"
-    data = P.pg_data_dir()
-    short = data.replace(HOME, "~", 1)
-    unit = f"{PG_SERVICE} (systemd --user, {PG_HOST}:{PG_PORT}, localhost only)"
-    later = [f"start it: {unit}", f"createdb {PG_DB} (owner {pg_user()})", f"CREATE EXTENSION vector in {PG_DB}"]
-    status = "ok"
-
-    def planned(lines):
-        for x in lines:
-            R.line("DIFF", w, x)
-        S3["pg"] = "planned"
-        return "diff"
-
-    pkgs = P.pg_packages()
-    if not pkgs:
-        need("postgres", "cannot tell which PostgreSQL the distribution ships (apt-cache depends postgresql gave no "
-             "postgresql-N): install postgresql-N and postgresql-N-pgvector by hand, then re-run",
-             answer="re-run once they are installed")
-        S3["pg"] = "blocked"
-        return "fail"
-    missing = P.pg_missing()
-    if missing:
-        R.line("DIFF", w, f"install {' '.join(missing)}" + (" (Debian's default main cluster turned off first)"
-                                                              if P.pkg_manager() == "apt" else ""))
-        if not apply:
-            return planned([f"create the owner's cluster in {short} (initdb)"] + later)
-        R.line("INFO", w, f"installing {' '.join(missing)}")
-        ok, detail = P.pg_install(missing)
-        if not ok or P.pg_missing():
-            need("postgres", f"{detail or 'install of ' + ' '.join(missing) + ' did not complete'}: install them by "
-                 "hand, then re-run", answer="re-run once they are installed")
-            S3["pg"] = "blocked"
-            return "fail"
-        major = P.pg_major()
-        pgf, what = f"postgresql@{major}", f"PostgreSQL {major}"
-        PG_CHOICE["formula"] = pgf
-        status = "changed"
-    if not os.path.isfile(os.path.join(data, "PG_VERSION")):
-        R.line("DIFF", w, f"create the owner's cluster in {short} (initdb, empty)")
-        if not apply:
-            return planned(later)
-        if os.path.isdir(data) and os.listdir(data):
-            R.line("FAIL", w, f"{data} exists without PG_VERSION and is not empty: alta-bootstrap never touches it; "
-                   "move it aside, then re-run")
-            S3["pg"] = "blocked"
-            return "fail"
-        rc, out, err = P.pg_initdb(data, pg_user())
-        if rc != 0 or not os.path.isfile(os.path.join(data, "PG_VERSION")):
-            R.line("FAIL", w, f"initdb {short} (exit {rc}): {script_failure(out, err)[:200]}")
-            S3["pg"] = "blocked"
-            return "fail"
-        R.line("OK", w, f"cluster created in {short} (initdb)")
-        status = "changed"
-    dst = os.path.join(LA_DIR, PG_SERVICE + ".plist")
-    import plistlib
-    text = plistlib.dumps(P.pg_service_plist(PG_SERVICE, data, PG_HOST, PG_PORT)).decode("utf-8")
-    try:
-        same = open(dst, encoding="utf-8").read() == text
-    except OSError:
-        same = False
-    loaded = svc_loaded(PG_SERVICE)
-    if not same or not loaded:
-        if not loaded and pg_ready():   # something else answers on 5432: pg_finish names it, nothing starts over it
-            return pg_finish(w, apply, status, pgf, later, f"it is not {PG_SERVICE}", what,
-                             "`systemctl list-units 'postgresql*'` shows a system cluster")
-        R.line("DIFF", w, later[0] if not loaded else f"update {PG_SERVICE} (its command changed) and restart it")
-        if not apply:
-            return planned(later[1:])
-        os.makedirs(LA_DIR, exist_ok=True)
-        with open(dst, "w", encoding="utf-8") as f:
-            f.write(text)
-        rc, out, err = P.service_bootstrap(dst)
-        if loaded:
-            svc_restart(PG_SERVICE)
-        if not pg_wait():
-            R.line("FAIL", w, f"{PG_SERVICE} (exit {rc}: {(err or out).strip()[:120]}): Postgres does not answer on "
-                   f"{PG_HOST}:{PG_PORT} within {os.environ.get('ALTA_BOOTSTRAP_PG_WAIT', '60')}s; look with "
-                   f"`journalctl --user -u {PG_SERVICE}` and {os.path.join(P.logs_dir(), 'postgres')}")
-            S3["pg"] = "blocked"
-            return "fail"
-        status = "changed"
-    return pg_finish(w, apply, status, pgf, later, f"{PG_SERVICE} listens on {PG_HOST} only; stop what else does",
-                     what, "`systemctl list-units 'postgresql*'` shows a system cluster")
-
-
 DB_URL_RE = re.compile(r"^postgres(?:ql)?://(?:[^@/?]*@)?(\[[^\]]*\]|[^/:?]*)(?::(\d+))?(?:/([^?]*))?(?:\?|$)", re.I)
 
 
@@ -3971,7 +4023,7 @@ def brain_gate(status):
     database_url on 127.0.0.1:5432/gbrain (the native Homebrew Postgres). Never reads the raw config."""
     eng = str(status.get("effective_engine") or "")
     url = status.get("database_url") if isinstance(status.get("database_url"), str) else ""
-    where = f"the native Postgres {PG_HOST}:{PG_PORT}/{PG_DB}"
+    where = f"the Postgres of this machine {PG_HOST}:{PG_PORT}/{PG_DB}"
     if eng != "postgres":
         return False, (f"gbrain runs on {eng or 'an unknown engine'} (gbrain engine status --json): the shared serve "
                        f"needs {where} ({'' if pg_distro() else 'Homebrew '}{pg_formula()}, known issue G1); move the brain there (gbrain "
@@ -4012,7 +4064,7 @@ def s3_brain(opts, ctx):
         S3["brain"] = "nogbrain"
         return "ok"
     if not brain_configured(prog):
-        R.line("DIFF", w, f"create the brain: gbrain init --non-interactive, GBRAIN_DATABASE_URL={pg_target()} by "
+        R.line("DIFF", w, f"create the brain: gbrain init --non-interactive, GBRAIN_DATABASE_URL={pg_shown()} by "
                "environment")
         if not apply or S3.get("pg") != "ok":
             S3["brain"] = "planned"
@@ -4826,7 +4878,7 @@ def main(argv):
         elif a in ("-h", "--help"):
             print(__doc__)
             return 0
-        elif a in ("--agent", "--slug", "--group", "--answers", "--channel", "--embeddings", "--part", "--section"):
+        elif a in ("--agent", "--slug", "--group", "--answers", "--channel", "--embeddings", "--database", "--part", "--section"):
             opts[a[2:]] = next(it, None)
         elif a == "--steps":
             opts["steps"] = [x.strip().upper() for x in (next(it, "") or "").split(",") if x.strip()]
@@ -5308,6 +5360,9 @@ def run_main(opts):
     if opts.get("agent") and opts["agent"] not in CORE_AGENTS:
         print(f"unknown core agent {opts['agent']} ({', '.join(CORE_AGENTS)})", file=sys.stderr)
         return 64
+    if opts.get("database") is not None and opts["database"] not in ("own", "existing"):
+        print(f"--database takes own, existing, not {opts['database']!r}", file=sys.stderr)
+        return 64
     if opts.get("embeddings") is not None and opts["embeddings"] not in EMBED_CHOICES:
         print(f"--embeddings takes {', '.join(EMBED_CHOICES)}, not {opts['embeddings']!r}", file=sys.stderr)
         return 64
@@ -5592,16 +5647,38 @@ save(); print("shim: unsupported " + " ".join(a), file=sys.stderr); sys.exit(2)
 
 
 SHIM_LAUNCHCTL = r'''#!/usr/bin/env python3
+# Fake launchctl. ai.altasystem.postgres (Alta's own Postgres) is the fake Postgres of $BOOTSTRAP_FAKE_STATE.pg: loaded
+# while that state says running (absent = running); bootstrap and kickstart start it on the port of its plist unless
+# never_starts, bootout stops it.
 import json, os, plistlib, sys
 S = os.environ["BOOTSTRAP_FAKE_STATE"] + ".launchd"
+PGS, PGL = os.environ["BOOTSTRAP_FAKE_STATE"] + ".pg", "ai.altasystem.postgres"
 st = json.load(open(S)) if os.path.exists(S) else {"loaded": [], "calls": []}
 a = sys.argv[1:]; st["calls"].append(a); rc = 0
-if a[0] == "print": rc = 0 if a[1].rsplit("/", 1)[-1] in st["loaded"] else 113
-elif a[0] == "bootstrap": st["loaded"].append(plistlib.load(open(a[2], "rb"))["Label"])
-elif a[0] == "kickstart": rc = 0 if a[-1].rsplit("/", 1)[-1] in st["loaded"] else 113
+def pg(change=None):
+    p = json.load(open(PGS)) if os.path.exists(PGS) else {"installed": ["postgresql@18", "pgvector"], "running": True,
+                                                            "service": "postgresql@18", "db": True, "vector": True}
+    if change is not None:
+        change(p); json.dump(p, open(PGS, "w"))
+    return p
+def pg_start(port=None):
+    def f(p):
+        if port: p["port"] = port
+        if not p.get("never_starts"): p["running"] = True
+    pg(f)
+def loaded(lbl): return bool(pg().get("running")) or lbl in st["loaded"] if lbl == PGL else lbl in st["loaded"]
+if a[0] == "print": rc = 0 if loaded(a[1].rsplit("/", 1)[-1]) else 113
+elif a[0] == "bootstrap":
+    d = plistlib.load(open(a[2], "rb")); st["loaded"].append(d["Label"])
+    if d["Label"] == PGL:
+        argv = d["ProgramArguments"]; pg_start(int(argv[argv.index("-p") + 1]))
+elif a[0] == "kickstart":
+    lbl = a[-1].rsplit("/", 1)[-1]; rc = 0 if loaded(lbl) else 113
+    if lbl == PGL and rc == 0: pg_start()
 elif a[0] == "bootout":
-    lbl = a[1].rsplit("/", 1)[-1]; rc = 0 if lbl in st["loaded"] else 113
+    lbl = a[1].rsplit("/", 1)[-1]; rc = 0 if loaded(lbl) else 113
     st["loaded"] = [x for x in st["loaded"] if x != lbl]
+    if lbl == PGL: pg(lambda p: p.update(running=False))
 else: rc = 2
 json.dump(st, open(S, "w")); sys.exit(rc)
 '''
@@ -5780,12 +5857,12 @@ json.dump(st, open(O, "w")); sys.exit(rc)
 '''
 
 SHIM_BREW = r'''#!/usr/bin/env python3
-# Fake brew. Postgres (state $BOOTSTRAP_FAKE_STATE.pg, absent = postgresql@18 + pgvector installed and running):
-# info --json=v2 pgvector (build deps = pgvector_deps, default @18 and @19, as homebrew-core pgvector 0.8.7_1; info_fail),
-# list --versions, install <formulae> (unless pg_brew_fail), services list --json / start / stop. "service" is the
-# formula whose cluster answers on 5432 while "running"; db / vector / tables / other_dbs describe that cluster, and
-# starting another formula brings up a fresh, empty cluster. Add-on supabase (state .docker): `install --cask
-# docker-desktop` puts Docker.app and the docker CLI in place (unless brew_fail).
+# Fake brew. Postgres (state $BOOTSTRAP_FAKE_STATE.pg, absent = postgresql@18 + pgvector installed, Alta's own cluster
+# running): info --json=v2 pgvector (build deps = pgvector_deps, default @18 and @19, as homebrew-core pgvector 0.8.7_1;
+# info_fail), list --versions, install <formulae> (unless pg_brew_fail). Nothing else: `brew services` and `brew
+# postinstall` exit 2 (Alta's own Postgres has its own service and its own data folder, Homebrew's are never used).
+# Add-on supabase (state .docker): `install --cask docker-desktop` puts Docker.app and the docker CLI in place (unless
+# brew_fail).
 import json, os, shutil, sys
 a = sys.argv[1:]
 PG_DEFAULT = {"installed": ["postgresql@18", "pgvector"], "running": True, "service": "postgresql@18", "db": True,
@@ -5808,22 +5885,6 @@ if "--cask" not in a:
         want = [x for x in a[1:] if not x.startswith("-")]
         if st.get("pg_brew_fail"): print("Error: Download failed: " + want[0], file=sys.stderr); rc = 1
         else: st["installed"] = sorted(set(st.get("installed", []) + want))
-    elif a[:3] == ["services", "list", "--json"]:
-        print(json.dumps([{"name": f, "status": "started" if st.get("running") and f == st["service"]
-                           and not st.get("service_hidden") else "none"}
-                          for f in st.get("installed", []) if f.startswith("postgresql")]))
-    elif a[:2] == ["services", "start"] and st.get("errored"):
-        rc = 1   # loaded in launchd with an error: start refuses until a restart
-    elif a[:2] in (["services", "start"], ["services", "restart"]):
-        st.pop("errored", None)
-        if a[2] != st["service"]:   # another major: its own data folder, initdb'd empty
-            st.update({"service": a[2], "db": False, "vector": False, "tables": 0, "other_dbs": []})
-        if not st.get("never_starts"): st["running"] = True
-    elif a[:2] == ["services", "stop"]:
-        if a[2] == st["service"] and not st.get("never_stops"): st["running"] = False
-    elif a[:1] == ["postinstall"] and os.environ.get("ALTA_BOOTSTRAP_PG_DATA"):
-        os.makedirs(os.environ["ALTA_BOOTSTRAP_PG_DATA"], exist_ok=True)
-        open(os.path.join(os.environ["ALTA_BOOTSTRAP_PG_DATA"], "PG_VERSION"), "w").write("18\n")
     else:
         rc = 2
     json.dump(st, open(S, "w")); sys.exit(rc)
@@ -5843,49 +5904,114 @@ json.dump(st, open(S, "w"))
 '''
 
 SHIM_PG = r'''#!/usr/bin/env python3
-# Fake psql / createdb / pg_isready (by basename) on the state $BOOTSTRAP_FAKE_STATE.pg (absent = postgresql@18 running,
-# database gbrain with vector). The cluster answering is st["service"]'s; CREATE EXTENSION vector works only when
-# pgvector is installed AND that major is one pgvector builds for (the rc18 regression: postgresql@17).
-# Records every call (argv, PGPASSWORD seen) in st["calls"].
-import json, os, sys
+# Fake psql / createdb / pg_isready / initdb (by basename) on the state $BOOTSTRAP_FAKE_STATE.pg (absent = Alta's own
+# Postgres, postgresql@18, running on 5432, database gbrain with vector).
+# Alta's own cluster: st["service"] is its major, st["port"] its port (5432), it answers while st["running"]; db / vector /
+# tables / other_dbs describe it; CREATE EXTENSION vector works only when pgvector is installed AND that major is one
+# pgvector builds for. initdb makes a fresh, empty one (unless initdb_fail).
+# st["foreign"]: the Postgres servers the owner already runs, [{port, trust, password, pgvector, dbs, vector, alta}]:
+# trust lets anyone in with no password; else the role postgres with `password`, or the role alta with the password a
+# `DO $alta$ ... PASSWORD '<made>'` gave it (kept in "alta"). Only a superuser (trust, or postgres) creates an extension.
+# A statement is read from -c or, with `-f -`, from standard input. Records every call (argv, the port, PGPASSWORD seen,
+# the statement unless it holds a password) in st["calls"].
+import json, os, re, sys
 S = os.environ["BOOTSTRAP_FAKE_STATE"] + ".pg"
 st = json.load(open(S)) if os.path.exists(S) else {"installed": ["postgresql@18", "pgvector"], "running": True,
                                                      "service": "postgresql@18", "db": True, "vector": True}
 st.setdefault("service", "postgresql@18")
 me = os.path.basename(sys.argv[0]); a = sys.argv[1:]
-st.setdefault("calls", []).append({"tool": me, "argv": a, "pgpassword": "PGPASSWORD" in os.environ})
+def opt(k, d=None): return a[a.index(k) + 1] if k in a else d
+port = int(opt("-p", "5432"))
+sql = (opt("-c") if "-c" in a else sys.stdin.read() if "-f" in a else "") if me == "psql" else ""
+sql = sql.strip()
+st.setdefault("calls", []).append({"tool": me, "argv": a, "port": port, "pgpassword": "PGPASSWORD" in os.environ,
+                                   "sql": "" if "PASSWORD" in sql else sql})
 def done(text="", rc=0, err=""):
     json.dump(st, open(S, "w")); sys.stdout.write(text); sys.stderr.write(err); sys.exit(rc)
+deps = st.get("pgvector_deps", ["postgresql@18", "postgresql@19"])
+if me == "initdb":
+    d = opt("-D")
+    if st.get("initdb_fail"): done("", 1, "initdb: error: could not create directory")
+    if os.path.exists(os.path.join(d, "PG_VERSION")): done("", 1, "initdb: error: directory exists but is not empty")
+    pgs = [f for f in st.get("installed", []) if f.startswith("postgresql@")]
+    svc = ([f for f in pgs if f in deps] or pgs or ["postgresql@18"])[0]
+    os.makedirs(d, exist_ok=True); open(os.path.join(d, "PG_VERSION"), "w").write(svc.split("@")[1] + "\n")
+    st.update({"service": svc, "db": False, "vector": False, "tables": 0, "other_dbs": []}); done()
 svc = st["service"]
-up = st.get("running") and svc in st.get("installed", [])
-if me == "pg_isready": done("", 0 if up else 2)
-if not up: done("", 2, "could not connect to server: Connection refused")
+own = st.get("running") and svc in st.get("installed", []) and port == st.get("port", 5432)
+f = None if own else next((x for x in st.get("foreign", []) if x["port"] == port), None)
+if me == "pg_isready": done("", 0 if own or f else 2)
+if not own and not f: done("", 2, "could not connect to server: Connection refused")
+m = re.search(r"pg_database WHERE datname = '(\w+)'", sql)
+if f:
+    user, pw = opt("-U", ""), os.environ.get("PGPASSWORD")
+    admin = f.get("trust") or (user == "postgres" and pw is not None and pw == f.get("password"))
+    if not admin and not (user == "alta" and pw is not None and pw == f.get("alta")):
+        done("", 2, "psql: error: FATAL:  password authentication failed for user \"%s\"" % user)
+    dbs, vec = f.setdefault("dbs", []), f.setdefault("vector", [])
+    db = opt("-d", "postgres")
+    if db != "postgres" and db not in dbs: done("", 2, "FATAL: database \"%s\" does not exist" % db)
+    if sql == "SELECT 1": done("1\n")
+    if "rolcreaterole" in sql: done("t\n" if admin else "f\n")
+    if sql.startswith("DO $alta$"):
+        f["alta"] = re.search(r"PASSWORD '([^']+)'", sql).group(1); done()
+    if "pg_available_extensions" in sql: done("1\n" if f.get("pgvector", True) else "")
+    if m: done("1\n" if m.group(1) in dbs else "")
+    c = re.match(r'CREATE DATABASE "(\w+)"', sql)
+    if c:
+        if c.group(1) in dbs: done("", 1, "ERROR:  database already exists")
+        dbs.append(c.group(1))
+        if 'TEMPLATE "alta_template"' in sql and "alta_template" in vec: vec.append(c.group(1))
+        done()
+    if sql.startswith("ALTER DATABASE"): done()
+    if "CREATE EXTENSION" in sql:
+        if db in vec: done()
+        if not f.get("pgvector", True): done("", 1, "ERROR:  extension \"vector\" is not available")
+        if not admin: done("", 1, "ERROR:  permission denied to create extension \"vector\"")
+        vec.append(db); done()
+    if "FROM pg_extension" in sql: done("1\n" if db in vec else "")
+    done("", 2, "fake pg (foreign): unexpected " + sql[:80])
 if me == "createdb":
     if st.get("db"): done("", 1, "database \"gbrain\" already exists")
     st["db"] = True; done()
 if me == "psql":
-    db, sql = a[a.index("-d") + 1], a[a.index("-c") + 1]
+    db = opt("-d", "postgres")
     if db == "gbrain" and not st.get("db"): done("", 2, "FATAL: database \"gbrain\" does not exist")
+    if sql == "SELECT 1": done("1\n")
     if sql == "SHOW server_version_num": done("%d0002\n" % int(svc.split("@")[1]))
     if "SELECT datname FROM pg_database" in sql:
         done("".join(d + "\n" for d in sorted((["gbrain"] if st.get("db") else []) + st.get("other_dbs", []))))
-    if "FROM pg_database" in sql: done("1\n" if st.get("db") else "")
+    if m: done("1\n" if (st.get("db") if m.group(1) == "gbrain" else m.group(1) in st.get("other_dbs", [])) else "")
     if "FROM pg_class" in sql: done("%d\n" % st.get("tables", 0))
-    if "FROM pg_extension" in sql: done(("1" if st.get("vector") else "0") + "\n")
+    if "pg_available_extensions" in sql: done("1\n" if "pgvector" in st.get("installed", []) and svc in deps else "")
+    if "count(*) FROM pg_extension" in sql: done(("1" if st.get("vector") else "0") + "\n")
+    if "FROM pg_extension" in sql: done("1\n" if st.get("vector") else "")
+    c = re.match(r'CREATE DATABASE "(\w+)"', sql)
+    if c:
+        if c.group(1) == "gbrain": st["db"] = True
+        else: st.setdefault("other_dbs", []).append(c.group(1))
+        done()
     if "CREATE EXTENSION" in sql:
-        if "pgvector" not in st.get("installed", []) or svc not in st.get("pgvector_deps", ["postgresql@18", "postgresql@19"]):
+        if "pgvector" not in st.get("installed", []) or svc not in deps:
             done("", 1, "ERROR:  could not open extension control file \"/opt/homebrew/share/%s/extension/vector.control\": "
                         "No such file or directory" % svc)
-        st["vector"] = True; done()
+        if db == "gbrain": st["vector"] = True
+        done()
 done("", 2, "fake pg: unexpected " + me + " " + " ".join(a))
 '''
 
 SHIM_LSOF = r'''#!/usr/bin/env python3
-# Fake lsof -F n for port 5432: st["listen"] (default loopback) while Postgres runs; exit 1 when nothing listens.
-import json, os, sys
+# Fake lsof -F n for -iTCP:<port>: Alta's own Postgres while it runs on that port (st["listen"], default loopback), a
+# Postgres of the owner (st["foreign"], loopback); exit 1 when nothing listens there.
+import json, os, re, sys
 S = os.environ["BOOTSTRAP_FAKE_STATE"] + ".pg"
 st = json.load(open(S)) if os.path.exists(S) else {"installed": ["postgresql@18", "pgvector"], "running": True}
-addrs = st.get("listen", ["127.0.0.1:5432", "[::1]:5432"]) if st.get("running") else []
+port = next((int(m.group(1)) for x in sys.argv[1:] if (m := re.fullmatch(r"-iTCP:(\d+)", x))), 5432)
+addrs = []
+if st.get("running") and port == st.get("port", 5432):
+    addrs = [x.rsplit(":", 1)[0] + ":%d" % port for x in st.get("listen", ["127.0.0.1:5432", "[::1]:5432"])]
+elif any(x["port"] == port for x in st.get("foreign", [])):
+    addrs = ["127.0.0.1:%d" % port]
 if not addrs: sys.exit(1)
 print("p4242\nf7\n" + "".join("n" + x + "\n" for x in addrs), end="")
 '''
@@ -6156,11 +6282,25 @@ def selftest(section=None):
         os.chmod(p, 0o755)
     os.makedirs(os.path.join(home, ".local", "bin"))
 
-    def fake_gbrain(h, engine="postgres", url="postgresql://***@127.0.0.1:5432/gbrain", brain=True, stack=False):
-        """S3 needs gbrain and a brain; the native Postgres is the fake pg tools' (state .pg absent = installed, running,
+    def fake_gbrain(h, engine="postgres", url="postgresql://***@127.0.0.1:5432/gbrain", brain=True, stack=False, own_pg=True):
+        """S3 needs gbrain and a brain; Postgres is the fake pg tools' (state .pg absent = Alta's own, installed, running,
         database gbrain with vector). Default: gbrain installed, a brain on 127.0.0.1:5432/gbrain. brain=False: a fresh
-        Mac. stack=True: an installed Supabase stack for the add-on (the fake docker answers healthy unless its state
-        says otherwise)."""
+        Mac. own_pg: what a finished install of Alta's own Postgres leaves in the home (its data folder, its service
+        file, the address file); False: none of it. stack=True: an installed Supabase stack for the add-on (the fake
+        docker answers healthy unless its state says otherwise)."""
+        if own_pg:
+            import plistlib
+            import pwd
+            data = os.path.join(h, ".local", "share", "alta", "postgres")
+            for d in (data, os.path.join(h, "Library", "LaunchAgents"), os.path.join(h, ".config", "alta")):
+                os.makedirs(d, exist_ok=True)
+            open(os.path.join(data, "PG_VERSION"), "w").write("18\n")
+            open(os.path.join(h, "Library", "LaunchAgents", PG_SERVICE + ".plist"), "w", encoding="utf-8").write(
+                plistlib.dumps(own_service_plist(data, 5432, home=h, bindir=bindir)).decode("utf-8"))
+            fd = os.open(os.path.join(h, ".config", "alta", "database.toml"), os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+            os.write(fd, (f'provider = "own"\nhost = "127.0.0.1"\nport = 5432\nrole = "{pwd.getpwuid(os.getuid()).pw_name}"\n'
+                          'password = "none"\n').encode())
+            os.close(fd)
         os.makedirs(os.path.join(h, ".bun", "bin"), exist_ok=True)
         open(os.path.join(h, ".bun", "bin", "gbrain"), "w").write(SHIM_GBRAIN)
         os.chmod(os.path.join(h, ".bun", "bin", "gbrain"), 0o755)
@@ -6181,7 +6321,7 @@ def selftest(section=None):
             os.write(fd, f"COMPOSE_FILE={SUPABASE_COMPOSE_FILE}\nPOSTGRES_PASSWORD={FAKE_PG_PW}\nPOSTGRES_DB=postgres\n".encode())
             os.close(fd)
     for name, body in (("docker", SHIM_DOCKER), ("brew", SHIM_BREW), ("open", SHIM_OPEN), ("psql", SHIM_PG), ("ollama", SHIM_OLLAMA),
-                       ("createdb", SHIM_PG), ("pg_isready", SHIM_PG), ("lsof", SHIM_LSOF), ("security", SHIM_SECURITY)):
+                       ("createdb", SHIM_PG), ("pg_isready", SHIM_PG), ("initdb", SHIM_PG), ("lsof", SHIM_LSOF), ("security", SHIM_SECURITY)):
         open(os.path.join(bindir, name), "w").write(body)
         os.chmod(os.path.join(bindir, name), 0o755)
     # a local stand-in for github.com/supabase/supabase: docker/ at the pinned tag, key scripts that print keys (G7)
@@ -6221,6 +6361,7 @@ def selftest(section=None):
            "FAKE_DOCKER_SHIM": os.path.join(bindir, "docker"), "ALTA_BOOTSTRAP_DOCKER_POLL": "0.1",
            "ALTA_BOOTSTRAP_PG_BIN": bindir, "ALTA_BOOTSTRAP_LSOF": os.path.join(bindir, "lsof"),
            "ALTA_BOOTSTRAP_PG_WAIT": "2", "ALTA_BOOTSTRAP_PG_POLL": "0.1",
+           "ALTA_DATABASE_PORTS": "5432-5434", "ALTA_DATABASE_KEYCHAIN": "file",
            "ALTA_BOOTSTRAP_RELOAD_TIMEOUT": "5", "GIT_CEILING_DIRECTORIES": tmp, "TMPDIR": tmp,
            "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.invalid",
            "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@example.invalid",
@@ -6344,6 +6485,8 @@ def selftest(section=None):
         leak_marks = (FAKE_PG_PW, urllib.parse.quote(FAKE_PG_PW, safe=""), "GENKEY-PRINTED-SECRET", "GENKEY-STDERR-SECRET",
                       "AUTHKEY-PRINTED-SECRET", "CONFIG-PRINTED-SECRET")
         s3_outs = []
+        s3_secrets = []
+        import plistlib
         import pwd
         me_user = pwd.getpwuid(os.getuid()).pw_name
         native_url = f"postgresql://{me_user}@127.0.0.1:5432/gbrain"
@@ -6351,6 +6494,8 @@ def selftest(section=None):
         def s3_home(name, docker=None, pg=None, **fg):
             h, s = os.path.join(tmp, "home-s3-" + name), os.path.join(tmp, "state-s3-" + name + ".json")
             os.makedirs(os.path.join(h, ".local", "bin"))
+            # Alta's own Postgres is set up in this home unless the state says a Mac with no formula, or setup: False
+            fg.setdefault("own_pg", pg is None or pg.pop("setup", bool(pg.get("installed"))))
             fake_gbrain(h, **fg)
             json.dump({"groups": {}, "projects": {}, "git_base": gitbase, "config": {"mcp": {"servers": {}}, "agents": {"entries": {}}},
                        "approvals": {"version": 1, "agents": {}}, "jobs": []}, open(s, "w"))
@@ -6562,45 +6707,60 @@ def selftest(section=None):
         t("embeddings: an answers file with embeddings cloud is refused (exit 64)",
           rc == 64 and "embeddings must be one of ollama, openai, voyage" in out, out[-200:])
 
-        # formula installed, its data folder deleted by hand (the reference Mac mini 2026-12-02): brew postinstall (initdb) first
-        h, s = s3_home("pg-nodata", pg={"installed": ["postgresql@18", "pgvector"], "running": False, "db": False,
-                                        "vector": False})
-        _pgd = os.path.join(h, "pgdata-gone")
-        rc, out = s3_run("plan", h, s, extra={"ALTA_BOOTSTRAP_PG_DATA": _pgd})
-        t("S3 postgres, data folder missing: plan shows brew postinstall (initdb), writes nothing",
-          re.search(r"^  DIFF  S3 postgres +create its data folder .*brew postinstall postgresql@18 \(initdb, empty\)", out, re.M)
-          and not os.path.exists(_pgd), out[-500:])
-        rc, out = s3_run("apply", h, s, extra={"ALTA_BOOTSTRAP_PG_DATA": _pgd})
-        _br = [b["argv"][:2] for b in json.load(open(s + ".pg"))["brew"] if b["argv"][:1] in (["postinstall"], ["services"])
-               and b["argv"][1:2] != ["list"]]
-        t("S3 postgres, data folder missing: apply runs brew postinstall before brew services start",
-          re.search(r"^  OK    S3 postgres +postgresql@18 data folder created \(initdb\)", out, re.M)
-          and os.path.isfile(os.path.join(_pgd, "PG_VERSION"))
-          and _br[:2] == [["postinstall", "postgresql@18"], ["services", "start"]], out[-500:] + str(_br))
+        def own_data(h):
+            return os.path.join(h, ".local", "share", "alta", "postgres")
 
-        # the service still loaded in launchd with an error after it crashed (data folder gone): start exits 1, restart runs it
-        h, s = s3_home("pg-errored", pg={"installed": ["postgresql@18", "pgvector"], "running": False, "db": False,
-                                         "vector": False, "errored": True})
+        def db_addr(h):   # the address file of that home, as written (no secret is ever in it)
+            p = os.path.join(h, ".config", "alta", "database.toml")
+            return open(p).read() if os.path.exists(p) else ""
+
+        def brew_other(s):   # brew is asked for formulae only: never `brew services`, never `brew postinstall`
+            return [b["argv"] for b in pgs(s)["brew"] if b["argv"][:1] in (["services"], ["postinstall"])]
+
+        # formulae installed, no cluster of Alta's yet: initdb in Alta's own data folder, its own service, the address file
+        h, s = s3_home("own-nocluster", pg={"installed": ["postgresql@18", "pgvector"], "running": False, "db": False,
+                                            "vector": False, "setup": False}, brain=False)
+        rc, out = s3_run("plan", h, s)
+        t("S3 postgres, no cluster yet: plan shows the initdb in Alta's own data folder and its own service, writes nothing",
+          re.search(r"^  DIFF  S3 postgres +create Alta's own cluster in ~/\.local/share/alta/postgres \(initdb, empty\)", out, re.M)
+          and re.search(rf"^  DIFF  S3 postgres +start it: {re.escape(PG_SERVICE)} \(127\.0\.0\.1:5432, localhost only\)", out, re.M)
+          and not os.path.exists(own_data(h)) and not db_addr(h) and not loads(PG_SERVICE, s), out[-700:])
         rc, out = s3_run("apply", h, s)
-        _br = [b["argv"][:2] for b in json.load(open(s + ".pg"))["brew"] if b["argv"][:1] == ["services"]
-               and b["argv"][1:2] != ["list"]]
-        t("S3 postgres, service errored in launchd: apply restarts it after start exits 1, then goes on",
-          _br[:2] == [["services", "start"], ["services", "restart"]]
-          and not re.search(r"^  FAIL  S3 postgres", out, re.M), out[-500:] + str(_br))
+        t("S3 postgres, no cluster yet: apply runs initdb, loads ai.altasystem.postgres once, writes the address (own, 5432, no password)",
+          re.search(r"^  OK    S3 postgres +cluster created in ~/\.local/share/alta/postgres \(initdb\)", out, re.M)
+          and os.path.isfile(os.path.join(own_data(h), "PG_VERSION")) and len(loads(PG_SERVICE, s)) == 1
+          and 'provider = "own"' in db_addr(h) and "port = 5432" in db_addr(h) and 'password = "none"' in db_addr(h)
+          and not brew_other(s) and re.search(r"^  OK    S3 postgres +postgresql@18 \+ pgvector set up on 127\.0\.0\.1:5432", out, re.M),
+          out[-700:] + db_addr(h))
+        t("S3 postgres: the service file of Alta's own Postgres is the server on 127.0.0.1 only, in its own data folder",
+          (lambda a: a[1:] == ["-D", own_data(h), "-h", "127.0.0.1", "-p", "5432", "-k", own_data(h)])(
+              plistlib.load(open(os.path.join(h, "Library", "LaunchAgents", PG_SERVICE + ".plist"), "rb"))["ProgramArguments"]))
+
+        # a data folder that is not a cluster and not empty is never touched
+        h, s = s3_home("own-junkdata", pg={"installed": ["postgresql@18", "pgvector"], "running": False, "db": False,
+                                           "vector": False, "setup": False}, brain=False)
+        os.makedirs(own_data(h))
+        open(os.path.join(own_data(h), "notes.txt"), "w").write("mine\n")
+        rc, out = s3_run("apply", h, s)
+        t("S3 postgres: a data folder with files and no PG_VERSION -> FAIL, never touched, no initdb, no service",
+          rc != 0 and re.search(r"^  FAIL  S3 postgres .*exists without PG_VERSION and is not empty", out, re.M)
+          and os.listdir(own_data(h)) == ["notes.txt"] and not any(c["tool"] == "initdb" for c in pgs(s).get("calls", []))
+          and not loads(PG_SERVICE, s), out[-500:])
 
         # fresh Mac: no Postgres, no brain
         h, s = s3_home("native-fresh", pg={"installed": [], "running": False, "db": False, "vector": False}, brain=False)
         rc, out = s3_run("plan", h, s)
-        t("S3 native fresh: plan proposes brew install postgresql@18 pgvector, brew services start, createdb, vector, the brain",
+        t("S3 native fresh: plan proposes brew install postgresql@18 pgvector, Alta's own cluster and service, createdb, vector, the brain",
           rc == 0 and re.search(r"^  DIFF  S3 postgres +brew install postgresql@18 pgvector$", out, re.M)
-          and re.search(r"^  DIFF  S3 postgres +start it: brew services start postgresql@18 \(homebrew\.mxcl\.postgresql@18, "
-                        r"127\.0\.0\.1:5432, localhost only\)", out, re.M)
+          and re.search(r"^  DIFF  S3 postgres +create Alta's own cluster in ~/\.local/share/alta/postgres \(initdb, empty\)", out, re.M)
+          and re.search(rf"^  DIFF  S3 postgres +start it: {re.escape(PG_SERVICE)} \(127\.0\.0\.1:5432, localhost only\)", out, re.M)
           and re.search(rf"^  DIFF  S3 postgres +createdb gbrain \(owner {re.escape(me_user)}\)", out, re.M)
           and re.search(r"^  DIFF  S3 postgres +CREATE EXTENSION vector in gbrain", out, re.M)
           and re.search(rf"^  DIFF  S3 brain +create the brain: gbrain init --non-interactive, GBRAIN_DATABASE_URL="
                         rf"{re.escape(native_url)} by environment", out, re.M), out[-1200:])
-        t("S3 native fresh: plan installs, starts and creates nothing (brew info/list/services list only, no psql write, no gbrain init, no docker)",
-          all(brew_ro(b) for b in pgs(s)["brew"])
+        t("S3 native fresh: plan installs, starts and creates nothing (brew info/list only, no initdb, no psql write, no gbrain init, no docker)",
+          all(brew_ro(b) for b in pgs(s)["brew"]) and not loads(PG_SERVICE, s) and not os.path.exists(own_data(h))
+          and not any(c["tool"] == "initdb" for c in pgs(s).get("calls", []))
           and not any(c["tool"] == "createdb" for c in pgs(s).get("calls", []))
           and not any(c["argv"][:1] == ["init"] for c in gb_calls(h)) and not os.path.exists(s + ".docker")
           and not re.search(r"docker|supabase", out, re.I), str(pgs(s))[:500])
@@ -6611,10 +6771,10 @@ def selftest(section=None):
         p = pgs(s)
         inits = [c for c in gb_calls(h) if c["argv"][:1] == ["init"]]
         init_url = open(os.path.join(h, ".gbrain-fake-init-url")).read() if os.path.exists(os.path.join(h, ".gbrain-fake-init-url")) else ""
-        t("S3 native fresh: apply installs both formulae once (no auto-update), starts the service, creates gbrain and vector",
+        t("S3 native fresh: apply installs both formulae once (no auto-update), starts Alta's own service (never brew services), creates gbrain and vector",
           [b["argv"] for b in p["brew"] if b["argv"][:1] == ["install"]] == [["install", "--quiet", "postgresql@18", "pgvector"]]
           and all(b["no_update"] == "1" for b in p["brew"])
-          and [b["argv"] for b in p["brew"] if b["argv"][:1] == ["services"] and not brew_ro(b)] == [["services", "start", "postgresql@18"]]
+          and not brew_other(s) and len(loads(PG_SERVICE, s)) == 1 and 'provider = "own"' in db_addr(h)
           and [c["argv"] for c in p["calls"] if c["tool"] == "createdb"] == [["-h", "127.0.0.1", "-p", "5432", "gbrain"]]
           and any(c["tool"] == "psql" and "CREATE EXTENSION IF NOT EXISTS vector" in c["argv"] for c in p["calls"])
           and all("127.0.0.1" in c["argv"] and not c["pgpassword"] for c in p["calls"] if c["tool"] == "psql")
@@ -6637,7 +6797,7 @@ def selftest(section=None):
         rc, out = s3_run("apply", h, s)
         p = pgs(s)
         t("S3 native rerun: Postgres, database, vector and brain kept (no install, no start, no createdb, no CREATE, no init)",
-          all(re.search(rf"^  OK    {w}", out, re.M) for w in ("S3 postgres", "S3 brain", "S3 gbrain serve"))
+          len(loads(PG_SERVICE, s)) == 1 and not any(c["tool"] == "initdb" for c in p["calls"][nc:]) and all(re.search(rf"^  OK    {w}", out, re.M) for w in ("S3 postgres", "S3 brain", "S3 gbrain serve"))
           and not re.search(r"^  DIFF  S3", out, re.M)
           and all(brew_ro(b) for b in p["brew"][nb:])
           and not any(c["tool"] == "createdb" or any("CREATE" in x for x in c["argv"]) for c in p["calls"][nc:])
@@ -6687,7 +6847,7 @@ def selftest(section=None):
           re.search(rf"^  OK    S3 gbrain autopilot {GBRAIN_AUTOPILOT} present and loaded", out, re.M)
           and len(loads(GBRAIN_AUTOPILOT, s)) == 1 and len(autopilot_installs(h)) == 1, out[-900:])
         h, s = s3_home("ap-present")
-        os.makedirs(os.path.join(h, "Library", "LaunchAgents"))
+        os.makedirs(os.path.join(h, "Library", "LaunchAgents"), exist_ok=True)
         import plistlib
         plistlib.dump({"Label": GBRAIN_AUTOPILOT, "ProgramArguments": ["/bin/true"]}, open(la_path(h, GBRAIN_AUTOPILOT), "wb"))
         ap_before = open(la_path(h, GBRAIN_AUTOPILOT), "rb").read()
@@ -6724,15 +6884,21 @@ def selftest(section=None):
         # stopped service -> plan proposes the start, apply starts it once
         h, s = s3_home("native-stopped", pg={"installed": ["postgresql@18", "pgvector"], "running": False, "db": True,
                                              "vector": True})
+        rc, out = s3_run("plan", h, s)
+        t("S3 native: a stopped service -> plan proposes the start of ai.altasystem.postgres, starts nothing",
+          re.search(rf"^  DIFF  S3 postgres +start it: {re.escape(PG_SERVICE)} \(127\.0\.0\.1:5432", out, re.M)
+          and not loads(PG_SERVICE, s) and not pgs(s)["running"], out[-700:])
         rc, out = s3_run("apply", h, s)
-        t("S3 native: a stopped service -> apply starts it with brew services (no install) and goes on",
-          [b["argv"][:2] for b in pgs(s)["brew"] if not brew_ro(b)] == [["services", "start"]]
+        t("S3 native: a stopped service -> apply loads ai.altasystem.postgres (no install, no initdb, no brew services) and goes on",
+          len(loads(PG_SERVICE, s)) == 1 and all(brew_ro(b) for b in pgs(s)["brew"])
+          and not any(c["tool"] == "initdb" for c in pgs(s)["calls"])
           and re.search(r"^  OK    S3 postgres ", out, re.M) and re.search(r"^== owner", out, re.M), out[-700:])
         h, s = s3_home("native-nostart", pg={"installed": ["postgresql@18", "pgvector"], "running": False,
                                              "never_starts": True})
         rc, out = s3_run("apply", h, s)
-        t("S3 native: Postgres never answers -> bounded wait, FAIL with brew services info, no brain step, no serve",
-          rc != 0 and re.search(r"^  FAIL  S3 postgres .*does not answer on 127\.0\.0\.1:5432 within 2s", out, re.M)
+        t("S3 native: Postgres never answers -> bounded wait, FAIL naming the service and its logs, no brain step, no serve",
+          rc != 0 and re.search(rf"^  FAIL  S3 postgres +{re.escape(PG_SERVICE)} .*does not answer on 127\.0\.0\.1:5432 within 2s; "
+                                r"look in ~/Library/Logs/alta-postgres", out, re.M)
           and not re.search(r"^  \S+ +S3 brain", out, re.M) and no_serve(h, s), out[-600:])
 
         # brew install fails / no Homebrew -> NEED postgres, nothing after
@@ -6740,7 +6906,7 @@ def selftest(section=None):
         rc, out = s3_run("apply", h, s)
         t("S3 native: brew install fails -> NEED postgres with the reason, no start, no brain, no serve",
           rc != 0 and re.search(r"^  NEED  postgres .*brew install postgresql@18 pgvector failed \(exit 1: Error: Download failed", out, re.M)
-          and not any(b["argv"][:1] == ["services"] and not brew_ro(b) for b in pgs(s)["brew"])
+          and not brew_other(s) and not loads(PG_SERVICE, s) and not os.path.exists(own_data(h))
           and not any(c["argv"][:1] == ["init"] for c in gb_calls(h)) and no_serve(h, s), out[-600:])
         h, s = s3_home("native-nobrew", pg={"installed": [], "running": False}, brain=False)
         rc, out = s3_run("apply", h, s, {"ALTA_BOOTSTRAP_BREW": os.path.join(h, "no-brew")})
@@ -6766,62 +6932,151 @@ def selftest(section=None):
         t("S3 pgvector majors: the fake models the extension per major (a pgvector built for @17 only makes @17 work)",
           re.search(r"^  OK    S3 postgres +postgresql@17 \+ pgvector set up", out, re.M), out[-900:])
 
-        # the M4 Pro state after rc17: postgresql@17 running on 5432 (brew services), empty gbrain, no vector, no brain
-        m4 = {"installed": ["pgvector", "postgresql@17"], "running": True, "service": "postgresql@17", "db": True,
-              "vector": False, "tables": 0}
-        h, s = s3_home("pg17-empty", pg=dict(m4), brain=False)
-        rc, out = s3_run("plan", h, s)
-        t("S3 empty @17 left by rc17: plan proposes stopping it, then installing and starting @18, createdb, vector",
-          re.search(r"^  DIFF  S3 postgres +stop postgresql@17 \(brew services stop postgresql@17\): pgvector has no build for "
-                    r"it and its database gbrain is empty; its data folder is kept", out, re.M)
-          and re.search(r"^  DIFF  S3 postgres +brew install postgresql@18$", out, re.M)
-          and re.search(r"^  DIFF  S3 postgres +start it: brew services start postgresql@18 ", out, re.M)
-          and re.search(r"^  DIFF  S3 postgres +CREATE EXTENSION vector in gbrain", out, re.M)
-          and all(brew_ro(b) for b in pgs(s)["brew"]) and pgs(s)["running"] and pgs(s)["service"] == "postgresql@17"
-          and not any("CREATE" in " ".join(c["argv"]) for c in pgs(s)["calls"]), out[-1200:])
-        rc, out = s3_run("apply", h, s)
-        p = pgs(s)
-        order = [b["argv"] for b in p["brew"] if not brew_ro(b)]
-        t("S3 empty @17: apply stops @17, installs @18 only (pgvector kept), starts @18, then createdb and vector on @18",
-          order == [["services", "stop", "postgresql@17"], ["install", "--quiet", "postgresql@18"],
-                    ["services", "start", "postgresql@18"]]
-          and p["service"] == "postgresql@18" and p["running"] and p["db"] and p["vector"]
-          and re.search(r"^  OK    S3 postgres +postgresql@17 stopped \(empty; data folder kept", out, re.M)
-          and re.search(r"^  OK    S3 postgres +postgresql@18 \+ pgvector set up on 127\.0\.0\.1:5432", out, re.M)
-          and re.search(r"^  OK    S3 brain ", out, re.M), str(order) + out[-1200:])
-        rc, out = s3_run("check", h, s)
-        t("S3 empty @17: after apply, check shows no S3 drift (@17 stays installed and stopped)",
-          not re.search(r"^  (DIFF|FAIL|NEED)  S3", out, re.M) and "postgresql@17" in pgs(s)["installed"], out[-700:])
-        h, s = s3_home("pg17-nogbrain", pg=dict(m4, db=False), brain=False)
-        rc, out = s3_run("apply", h, s)
-        t("S3 @17 without a gbrain database is empty too: stopped, @18 set up",
-          pgs(s)["service"] == "postgresql@18"
-          and re.search(r"^  OK    S3 postgres +postgresql@17 stopped", out, re.M), out[-900:])
-
-        # an @17 that holds data is never stopped, changed or replaced
-        for name, extra, why in (("pg17-data", {"tables": 12}, r"its database gbrain holds 12 tables"),
-                                 ("pg17-otherdb", {"other_dbs": ["myapp"]}, r"it holds the database myapp")):
-            h, s = s3_home(name, pg=dict(m4, **extra), brain=False)
-            for mode in ("plan", "apply"):
-                rc, out = s3_run(mode, h, s)
-                p = pgs(s)
-                t(f"S3 @17 with data ({name}) {mode}: FAIL naming it, no stop, no install, no start, no write, no brain",
-                  rc != 0 and re.search(rf"^  FAIL  S3 postgres +Homebrew postgresql@17 runs on 127\.0\.0\.1:5432 and {why}: "
-                                        r"pgvector has no build for it \(it supports postgresql@18\), and alta-bootstrap never "
-                                        r"stops or changes a Postgres that holds data", out, re.M)
-                  and all(brew_ro(b) for b in p["brew"]) and p["service"] == "postgresql@17" and p["running"]
-                  and not any(c["tool"] == "createdb" or "CREATE" in " ".join(c["argv"]) for c in p["calls"])
-                  and not any(c["argv"][:1] == ["init"] for c in gb_calls(h)), out[-900:])
-
         _selftest_lap(clock, "6b'' 5432 old major")
-        # 5432 held by an old major that brew services does not report (Postgres.app, a manual pg_ctl): FAIL, never vector
-        h, s = s3_home("pg17-hidden", pg=dict(m4, service_hidden=True, installed=["pgvector", "postgresql@17", "postgresql@18"]),
-                       brain=False)
+        # Alta's own cluster answers with a major pgvector has no build for: FAIL, never vector
+        h, s = s3_home("pg17-own", pg={"installed": ["pgvector", "postgresql@17", "postgresql@18"], "running": True,
+                                       "service": "postgresql@17", "db": True, "vector": False, "tables": 0}, brain=False)
         rc, out = s3_run("apply", h, s)
-        t("S3 version guard: Postgres 17 answering on 5432 outside brew services -> FAIL, no createdb, no CREATE EXTENSION",
+        t("S3 version guard: Postgres 17 answering on Alta's port -> FAIL, no createdb, no CREATE EXTENSION",
           rc != 0 and re.search(r"^  FAIL  S3 postgres +the Postgres answering on 127\.0\.0\.1:5432 is version 17, not "
                                 r"Homebrew postgresql@18", out, re.M)
           and not any(c["tool"] == "createdb" or "CREATE" in " ".join(c["argv"]) for c in pgs(s)["calls"]), out[-900:])
+
+        _selftest_lap(clock, "6b'' a Postgres already there")
+        # RFC 0015: a Postgres the owner already runs. The part never picks by itself; nothing of that Postgres is stopped,
+        # moved or reconfigured; one that asks for a password gets it through `alta-database set`, never from this program.
+        def theirs(**kw):
+            return {"installed": [], "running": False, "db": False, "vector": False,
+                    "foreign": [dict({"port": 5432, "trust": True, "pgvector": True, "dbs": [], "vector": []}, **kw)]}
+
+        def their(s):
+            return pgs(s)["foreign"][0]
+
+        def writes(s, port=5432):   # every write the fake Postgres on that port saw
+            return [c for c in pgs(s).get("calls", []) if c.get("port") == port
+                    and (c["tool"] == "createdb" or re.match(r"CREATE|ALTER|DO|DROP", c.get("sql", "")))]
+
+        for _bad in ("mine", "sqlite"):
+            rc, out = bs("plan", "--database", _bad, extra={"HOME": h, "BOOTSTRAP_FAKE_STATE": s}, drop=nodrop)
+            t(f"database: --database {_bad} is refused: it takes own or existing (exit 64)",
+              rc == 64 and "--database takes own, existing" in out, out[-200:])
+
+        h, s = s3_home("db-found", pg=theirs(), brain=False)
+        for mode in ("plan", "apply"):
+            rc, out = s3_run(mode, h, s)
+            t(f"S3 database, a Postgres found and no choice ({mode}): NEED database (use it, or Alta's own beside it), nothing "
+              "installed, created or started",
+              (mode == "plan" or rc != 0)
+              and re.search(r"^  NEED  database +a Postgres already answers on 127\.0\.0\.1:5432: use it \(existing.*"
+                            r"or install Alta's own beside it, on another port \(own\)", out, re.M)
+              and all(brew_ro(b) for b in pgs(s).get("brew", [])) and not writes(s) and not loads(PG_SERVICE, s)
+              and not db_addr(h) and not os.path.exists(own_data(h))
+              and not any(c["argv"][:1] == ["init"] for c in gb_calls(h)) and no_serve(h, s), out[-900:])
+
+        h, s = s3_home("db-existing-trust", pg=theirs(dbs=["myapp"]), brain=False)
+        rc, out = s3_run("plan", h, s, addon=("--database", "existing"))
+        t("S3 database existing: plan proposes adding the database gbrain with vector to it, writes nothing",
+          rc == 0 and re.search(r"^  DIFF  S3 postgres +use the Postgres already on this machine \(127\.0\.0\.1:5432\): add the "
+                                r"database gbrain with vector to it \(nothing else of it changes\)", out, re.M)
+          and not writes(s) and not db_addr(h), out[-700:])
+        rc, out = s3_run("apply", h, s, addon=("--database", "existing"))
+        init_url = open(os.path.join(h, ".gbrain-fake-init-url")).read() if os.path.exists(os.path.join(h, ".gbrain-fake-init-url")) else ""
+        t("S3 database existing, no password: gbrain with vector added to it, nothing installed, no service of Alta's, the brain on it",
+          re.search(rf"^  OK    S3 postgres +the Postgres already on this machine \(127\.0\.0\.1:5432\): database gbrain with "
+                    rf"vector added \(role {re.escape(me_user)}, no password\)", out, re.M)
+          and their(s)["dbs"] == ["myapp", "gbrain"] and their(s)["vector"] == ["gbrain"]
+          and all(brew_ro(b) for b in pgs(s).get("brew", [])) and not loads(PG_SERVICE, s) and not os.path.exists(own_data(h))
+          and 'provider = "existing"' in db_addr(h) and 'password = "none"' in db_addr(h) and init_url == native_url
+          and not any(c["pgpassword"] for c in pgs(s)["calls"])
+          and re.search(r"^  OK    S3 brain ", out, re.M) and re.search(r"^== owner", out, re.M), out[-1200:] + init_url)
+        nw = len(writes(s))
+        rc, out = s3_run("apply", h, s)
+        t("S3 database existing rerun (no option: the address file decides): kept, no write",
+          re.search(r"^  OK    S3 postgres +the Postgres already on this machine \(127\.0\.0\.1:5432\): it lets Alta in, database "
+                    r"gbrain with vector", out, re.M) and len(writes(s)) == nw and not re.search(r"^  (DIFF|FAIL|NEED)  S3 (postgres|brain)", out, re.M),
+          out[-900:])
+        rc, out = s3_run("plan", h, s, addon=("--database", "own"))
+        t("S3 database: the database of a machine does not move (existing -> own is refused)",
+          rc != 0 and re.search(r"^  FAIL  S3 postgres +the database of this machine is already set up \(existing, 127\.0\.0\.1:5432\): "
+                                r"moving it to --database own is not supported", out, re.M), out[-600:])
+
+        h, s = s3_home("db-existing-pw", pg=theirs(trust=False, password="OWNER-PG-SECRET"), brain=False)
+        _af = os.path.join(tmp, "answers-db-existing.json")
+        json.dump({"database": "existing"}, open(_af, "w"))
+        rc, out = s3_run("apply", h, s, addon=("--answers", _af))
+        t("S3 database existing, it asks for a password (answers file): NEED postgres_password naming alta-database set, nothing created",
+          rc != 0 and re.search(r"^  NEED  postgres_password +the Postgres already on this machine \(127\.0\.0\.1:5432\) asks for a "
+                                r"password: `alta-database set` reads it on its standard input", out, re.M)
+          and not writes(s) and not db_addr(h) and not any(c["argv"][:1] == ["init"] for c in gb_calls(h)) and no_serve(h, s),
+          out[-900:])
+        _dbenv = dict(env, HOME=h, BOOTSTRAP_FAKE_STATE=s, ALTA_PGBIN=bindir)
+        _adb = os.path.join(ENGINE, "scripts", "install", "alta-database")
+        rc, _o, _e = bs1(_adb, ["set"], _dbenv, notty=True, inp="WRONG-PG-SECRET\n")
+        t("S3 database existing: alta-database set refuses a wrong password and keeps nothing",
+          rc == 1 and not db_addr(h) and not os.path.exists(os.path.join(h, ".config", "alta", "database.key")), _o + _e)
+        rc, _o, _e = bs1(_adb, ["set"], _dbenv, notty=True, inp="OWNER-PG-SECRET\n")
+        made = their(s).get("alta") or "?"
+        _kf = os.path.join(h, ".config", "alta", "database.key")
+        t("S3 database existing: alta-database set (the typed password on stdin) makes the role alta, keeps its made password in a "
+          "file of mode 600, never the typed one",
+          rc == 0 and 'role = "alta"' in db_addr(h) and 'password = "keychain"' in db_addr(h)
+          and os.path.exists(_kf) and oct(os.stat(_kf).st_mode & 0o777) == "0o600" and open(_kf).read().strip() == made
+          and "OWNER-PG-SECRET" not in db_addr(h) + open(_kf).read() + _o + _e and made not in db_addr(h) + _o + _e, _o + _e)
+        rc, out = s3_run("apply", h, s, addon=("--answers", _af))
+        init_url = open(os.path.join(h, ".gbrain-fake-init-url")).read() if os.path.exists(os.path.join(h, ".gbrain-fake-init-url")) else ""
+        t("S3 database existing, with a password: gbrain with vector made as the role alta, the brain on it; the password only in "
+          "environments (never an argument, never printed)",
+          re.search(r"^  OK    S3 postgres +the Postgres already on this machine \(127\.0\.0\.1:5432\): database gbrain with "
+                    r"vector added \(role alta, its password in the keychain\)", out, re.M)
+          and "gbrain" in their(s)["dbs"] and "gbrain" in their(s)["vector"]
+          and init_url == f"postgresql://alta:{made}@127.0.0.1:5432/gbrain"
+          and re.search(r"^  DIFF  S3 brain +create the brain: gbrain init --non-interactive, GBRAIN_DATABASE_URL="
+                        r"postgresql://alta@127\.0\.0\.1:5432/gbrain by environment", out, re.M)
+          and made not in out and "OWNER-PG-SECRET" not in out
+          and not any(made in " ".join(c["argv"]) or "OWNER-PG-SECRET" in " ".join(c["argv"]) for c in pgs(s)["calls"])
+          and not any(made in " ".join(c["argv"]) for c in gb_calls(h))
+          and re.search(r"^  OK    S3 brain ", out, re.M) and re.search(r"^== owner", out, re.M), out[-1200:])
+        s3_secrets = [made, "OWNER-PG-SECRET"]
+
+        h, s = s3_home("db-existing-novector", pg=theirs(pgvector=False), brain=False)
+        rc, out = s3_run("apply", h, s, extra={"ALTA_DATABASE": "existing"})
+        t("S3 database existing without pgvector (ALTA_DATABASE): FAIL saying to install it there or choose own, no brain",
+          rc != 0 and re.search(r"^  FAIL  S3 postgres +the database gbrain with vector could not be made in the Postgres already "
+                                r"on this machine \(127\.0\.0\.1:5432\): pgvector is not installed for that Postgres", out, re.M)
+          and not any(c["argv"][:1] == ["init"] for c in gb_calls(h)) and no_serve(h, s), out[-700:])
+
+        h, s = s3_home("db-existing-none", pg={"installed": [], "running": False}, brain=False)
+        rc, out = s3_run("apply", h, s, addon=("--database", "existing"))
+        t("S3 database existing with no Postgres on the machine: FAIL, nothing installed",
+          rc != 0 and re.search(r"^  FAIL  S3 postgres +--database existing: no Postgres answers on 127\.0\.0\.1", out, re.M)
+          and all(brew_ro(b) for b in pgs(s).get("brew", [])), out[-500:])
+
+        h, s = s3_home("db-own-beside", pg=theirs(dbs=["myapp"]), brain=False)
+        rc, out = s3_run("plan", h, s, addon=("--database", "own"))
+        t("S3 database own beside a Postgres found: plan gives Alta's own the next free port (5433)",
+          rc == 0 and re.search(rf"^  DIFF  S3 postgres +start it: {re.escape(PG_SERVICE)} \(127\.0\.0\.1:5433, localhost only\)", out, re.M)
+          and re.search(r"GBRAIN_DATABASE_URL=postgresql://[^@]+@127\.0\.0\.1:5433/gbrain", out), out[-900:])
+        rc, out = s3_run("apply", h, s, addon=("--database", "own"))
+        init_url = open(os.path.join(h, ".gbrain-fake-init-url")).read() if os.path.exists(os.path.join(h, ".gbrain-fake-init-url")) else ""
+        t("S3 database own beside a Postgres found: Alta's own on 5433, the brain on it; the Postgres on 5432 sees no write",
+          re.search(r"^  OK    S3 postgres +postgresql@18 \+ pgvector set up on 127\.0\.0\.1:5433 \(localhost only", out, re.M)
+          and pgs(s)["port"] == 5433 and pgs(s)["db"] and pgs(s)["vector"] and their(s)["dbs"] == ["myapp"] and not their(s)["vector"]
+          and not writes(s, 5432) and "port = 5433" in db_addr(h) and 'provider = "own"' in db_addr(h)
+          and init_url == native_url.replace(":5432/", ":5433/")
+          and re.search(r"^  OK    S3 brain +brain on postgres at postgresql://\*\*\*@127\.0\.0\.1:5433/gbrain", out, re.M)
+          and re.search(r"^== owner", out, re.M), out[-1200:] + init_url)
+        rc, out = s3_run("check", h, s)
+        t("S3 database own beside a Postgres found: check shows no S3 drift and asks nothing (the address file decides)",
+          not re.search(r"^  (DIFF|FAIL|NEED)  S3", out, re.M) and not re.search(r"^  NEED  database", out, re.M), out[-700:])
+
+        # a run stopped between the start of Alta's own Postgres and the address file: finished with no question
+        h, s = s3_home("db-own-halfway")
+        os.remove(os.path.join(h, ".config", "alta", "database.toml"))
+        rc, out = s3_run("apply", h, s)
+        t("S3 database: Alta's own Postgres without its address file is never taken for the owner's (no NEED), the file is written",
+          not re.search(r"^  NEED  database", out, re.M) and re.search(r"^  OK    S3 postgres +postgresql@18 \+ pgvector running "
+                                                                        r"on 127\.0\.0\.1:5432", out, re.M)
+          and 'provider = "own"' in db_addr(h), out[-900:])
 
         # something on 0.0.0.0:5432 (or a LAN address) -> FAIL, no brain step, no serve
         for name, addr in (("native-exposed", "*:5432"), ("native-lan", "192.168.1.20:5432")):
@@ -6849,7 +7104,7 @@ def selftest(section=None):
             h, s = s3_home(name, url=url)
             rc, out = s3_run("apply", h, s)
             t(f"S3 gate: engine postgres at {url} -> NEED gbrain_postgres, shared serve neither installed nor loaded",
-              rc != 0 and re.search(r"^  NEED  gbrain_postgres .*not on the native Postgres 127\.0\.0\.1:5432/gbrain", out, re.M)
+              rc != 0 and re.search(r"^  NEED  gbrain_postgres .*not on the Postgres of this machine 127\.0\.0\.1:5432/gbrain", out, re.M)
               and not re.search(r"^== owner", out, re.M) and no_serve(h, s), out[-600:])
         # add-on supabase (--with supabase): Docker installed by bootstrap, the stack in ~/alta_system/supabase, G8 prep,
         # docker-autostart; the brain stays on the native Postgres
@@ -7022,7 +7277,7 @@ def selftest(section=None):
         t("supabase: a non-empty folder without docker-compose.yml -> FAIL, left as it is",
           rc != 0 and re.search(r"^  FAIL  supabase stack .*never overwritten", out, re.M)
           and os.listdir(os.path.join(h, "alta_system", "supabase")) == ["notes.txt"], out[-500:])
-        leaks = [m for m in leak_marks for o in s3_outs if m in o]
+        leaks = [m for m in leak_marks + tuple(s3_secrets) for o in s3_outs if m in o]
         t("S3 and add-on: no secret in any output (DB password raw or URL-encoded, key-script output, compose config)",
           not leaks, str(leaks[:3]))
 
