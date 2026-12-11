@@ -1,24 +1,32 @@
-# The Mac app and its DMG: `npm run dist` (builds the game first) → dist-app/Alta World-<version>-arm64.dmg.
-# Apple silicon only, like Alta OS. `npm run dist` runs scripts/dist-mac.mjs, which builds with this file as is (ad hoc
-# signature, no notarization) when the Mac has no Developer ID identity, and adds the Developer ID identity, the
-# hardened runtime, build/entitlements.mac.plist and notarization on top of it when it has (docs/SIGNING.md).
-# An ad hoc DMG downloaded from the Internet is stopped by Gatekeeper once, then System Settings > Privacy & Security >
-# "Open Anyway".
-appId: ai.altasystem.world
-productName: Alta World
+# The Mac app of Alta OS and its DMG: `npm run dist` (builds Alta OS's page and the apps' pages first) →
+# dist-app/Alta-OS-<version>-arm64.dmg. Apple silicon only. `npm run dist` runs scripts/dist-mac.mjs, which builds with
+# this file as is (ad hoc signature, no notarization) when the Mac has no Developer ID identity, and adds the Developer
+# ID identity, the hardened runtime, build/entitlements.mac.plist and notarization on top of it when it has
+# (docs/SIGNING.md). An ad hoc DMG downloaded from the Internet is stopped by Gatekeeper once, then System Settings >
+# Privacy & Security > "Open Anyway".
+#
+# The apps for Alta OS (rfcs/0017) are part of the build: apps/ of this repository, and build/apps/, where
+# scripts/apps-compose.mjs copies the app folders listed in ALTA_APPS (an app built elsewhere, such as Alta Company),
+# packed next to them (extraResources, below).
+appId: ai.altasystem.os
+productName: Alta OS
 copyright: Alta System
 directories:
   output: dist-app
   buildResources: build
 extraMetadata:
-  main: shell/main.cjs
-# The server reads dist/, content/ and universes/ with fs and runs programs: no asar for now (PLAN-DMG §4).
+  main: desktop/shell/main.cjs
+# The server reads its pages, content/ and universes/ with fs and runs programs: no asar.
 asar: false
 files:
   - package.json
-  - shell/main.cjs
-  - shell/capabilities.cjs
+  - desktop/shell/main.cjs
+  - desktop/shell/capabilities.cjs
+  # Alta OS's page, served at `/`.
+  - desktop/ui-dist/**/*
   - server/**/*
+  # The apps for Alta OS: their manifests and pages (Alta World's page is dist/, which apps/world/view links to).
+  - apps/**/*
   - dist/**/*
   - content/**/*
   - universes/**/*
@@ -37,11 +45,16 @@ files:
   - "!**/.DS_Store"
   # The run engine loads the core's rules (core/runs, core/platform…) as TypeScript at run time (Node type stripping).
   - core/**/*.ts
+# The apps built elsewhere (ALTA_APPS, copied to build/apps/ by scripts/apps-compose.mjs), next to apps/ in the app
+# (no asar: the app's files are Contents/Resources/app/).
+extraResources:
+  - from: build/apps
+    to: app/apps
 mac:
   target:
     - target: dmg
       arch: [arm64]
-  category: public.app-category.games
+  category: public.app-category.utilities
   icon: build/icon.png
   # Ad hoc signature ("-"): Apple silicon refuses an unsigned binary; no certificate is needed for this one.
   # scripts/dist-mac.mjs replaces these four with the Developer ID ones when the Mac has the certificate.
@@ -50,7 +63,7 @@ mac:
   gatekeeperAssess: false
   minimumSystemVersion: "13.0"
   extendInfo:
-    NSMicrophoneUsageDescription: "A quest card can record your voice for a few seconds (you press the button). The sound stays on this Mac."
+    NSMicrophoneUsageDescription: "A setup card can record a voice for a few seconds, after a press on its button. The sound stays on this Mac."
     NSAppleEventsUsageDescription: "Alta asks another app to do something only when you agreed to a step that needs it (for example, quit an app so it can restart)."
 # Where releases go: GitHub Releases of the public repository, as a draft the owner reviews and publishes by hand.
 # Nothing is ever published from a local `npm run dist` (scripts/dist-mac.mjs passes --publish never); the owner
@@ -62,6 +75,6 @@ publish:
     repo: alta
     releaseType: draft
 dmg:
-  title: "Alta World"
-  artifactName: "Alta-World-${version}-arm64.${ext}"
+  title: "Alta OS"
+  artifactName: "Alta-OS-${version}-arm64.${ext}"
   writeUpdateInfo: false

@@ -135,7 +135,7 @@ du `.p8` n'est lu que par `notarytool` (son chemin, le Key ID et l'Issuer ID son
 ## 4. Ce que le runtime renforcé autorise (`build/entitlements.mac.plist`)
 
 - `cs.allow-jit`, `cs.allow-unsigned-executable-memory` : V8, pour les fenêtres et pour le serveur du jeu, qui est le
-  même binaire Electron lancé comme Node (`ELECTRON_RUN_AS_NODE`, `shell/main.cjs`).
+  même binaire Electron lancé comme Node (`ELECTRON_RUN_AS_NODE`, `desktop/shell/main.cjs`).
 - `device.audio-input` : une carte de quête enregistre la voix (sinon le micro est refusé quoi que le joueur réponde).
 - `automation.apple-events` : des scripts d'Alta OS lancés par le serveur envoient des Apple Events avec `osascript` ;
   macOS demande une fois (texte `NSAppleEventsUsageDescription` dans `electron-builder.yml`).

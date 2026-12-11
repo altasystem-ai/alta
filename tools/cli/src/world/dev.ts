@@ -142,7 +142,8 @@ export async function dev(dir: string, opts: { cwd?: string; port?: number; prep
   const port = opts.port ?? await freePort(DEV_PORT, DEV_PORT + 20);
   if (port === undefined) { opts.err(`no free port between ${DEV_PORT} and ${DEV_PORT + 20}: pass one with --port <n>`); return 1; }
   if (opts.port !== undefined && !(await portFree(opts.port))) { opts.err(`port ${opts.port} is already in use on 127.0.0.1: pass another with --port <n>, or leave --port out to take a free one`); return 1; }
-  const child = spawn(process.execPath, [join(stage.dir, "server", "server.mjs"), "--demo", "--port", String(port)], { cwd: stage.dir, env: { ...process.env, ...stageEnv(stage.dir) }, stdio: ["ignore", "pipe", "pipe"] });
+  // The staged game is the page at `/` (--ui): an author looks at the game alone, without Alta OS's page around it.
+  const child = spawn(process.execPath, [join(stage.dir, "server", "server.mjs"), "--demo", "--port", String(port), "--ui", join(stage.dir, "dist")], { cwd: stage.dir, env: { ...process.env, ...stageEnv(stage.dir) }, stdio: ["ignore", "pipe", "pipe"] });
   child.stdout.on("data", (c: unknown) => opts.out(String(c).trimEnd()));
   child.stderr.on("data", (c: unknown) => opts.err(String(c).trimEnd()));
   const stop = () => child.kill();

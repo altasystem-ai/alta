@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// Builds the Mac app and its DMG (`npm run dist`, after `npm run build`), signed as well as this Mac allows:
+// Builds the Mac app of Alta OS and its DMG (`npm run dist`, after `npm run build`), signed as well as this Mac allows.
+// First, the apps built elsewhere (ALTA_APPS) are put next to this repository's (scripts/apps-compose.mjs):
 //
 //   Developer ID identity + App Store Connect key  → Developer ID, hardened runtime, app and DMG notarized + stapled
 //   Developer ID identity only                     → Developer ID, hardened runtime, not notarized
@@ -15,6 +16,8 @@ import { join } from "node:path";
 import { ROOT, childEnv, decide, describeKeyFile, findIdentities, loadSigningEnv } from "./signing-lib.mjs";
 
 const dirOnly = process.argv.includes("--dir");
+const composed = spawnSync(process.execPath, [join(ROOT, "scripts", "apps-compose.mjs")], { stdio: "inherit" });
+if (composed.status !== 0) process.exit(composed.status ?? 1);
 const { values, error: envError } = loadSigningEnv();
 const plan = decide({ values, identities: findIdentities(), envError, keyFile: describeKeyFile(values) });
 
@@ -75,7 +78,7 @@ if (r.status !== 0) process.exit(r.status ?? 1);
 // The DMG: electron-builder signed it (dmg.sign) but notarizes only the app. Submit it, wait, staple it.
 if (plan.mode === "notarized" && !dirOnly) {
   const version = JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8")).version;
-  const dmg = join(ROOT, "dist-app", `Alta-World-${version}-arm64.dmg`);
+  const dmg = join(ROOT, "dist-app", `Alta-OS-${version}-arm64.dmg`);
   const auth = ["--key", values.APPLE_API_KEY, "--key-id", values.APPLE_API_KEY_ID, "--issuer", values.APPLE_API_ISSUER];
   console.log("Notarizing the DMG (Apple usually answers in a few minutes)…");
   let out;

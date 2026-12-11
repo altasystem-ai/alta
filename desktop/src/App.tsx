@@ -1,0 +1,68 @@
+// Alta OS's page: the left bar and the page shown (Setup, System, Flows, or an app for Alta OS in its frame, by the
+// address's hash), inside the UI library's provider (theme `alta`, the system's light or dark, words that address
+// nobody, neutral words: no quest, world or game). An app's own page speaks as it says (its manifest's `register`).
+import { useCallback, useEffect, useState } from "react";
+import { configure } from "@altasystem/ui";
+import { Sidebar } from "./chrome/Sidebar";
+import { SetupPage } from "./setup/SetupPage";
+import { SystemPage } from "./system/SystemPage";
+import { FlowsPage } from "./flows/FlowsPage";
+import { AppPage } from "./apps/AppPage";
+import { loadApps, type App as AltaApp } from "./apps/apps";
+import { appRouteOf, chartOf, flowsRouteOf, pageOf, stepOf, type AppRoute, type FlowsRoute, type Page } from "./chrome/pages";
+import { firstLang, type Lang } from "./i18n/strings";
+import type { Session } from "./journey/session";
+
+declare module "react" {
+  // eslint-disable-next-line @typescript-eslint/no-namespace
+  namespace JSX {
+    interface IntrinsicElements {
+      "alta-provider": React.DetailedHTMLProps<React.HTMLAttributes<HTMLElement>, HTMLElement> & { theme?: string; scheme?: string; motion?: string; register?: string; words?: string };
+    }
+  }
+}
+
+/** The language the page starts in: the one picked in this tab, else the system's. */
+export const startLang = (): Lang => (sessionStorage.getItem("alta-os.lang") as Lang | null) ?? firstLang();
+
+export function App({ session }: { session: Session }) {
+  const [lang, setLang] = useState<Lang>(startLang);
+  const [page, setPage] = useState<Page>(() => pageOf(location.hash));
+  const [chart, setChart] = useState<string | undefined>(() => chartOf(location.hash));
+  const [step, setStep] = useState<string | undefined>(() => stepOf(location.hash));
+  const [flows, setFlows] = useState<FlowsRoute>(() => flowsRouteOf(location.hash) ?? { tab: "runs" });
+  const [appRoute, setAppRoute] = useState<AppRoute | undefined>(() => appRouteOf(location.hash));
+  const [shownNav, setShownNav] = useState<string | undefined>();
+  const [apps, setApps] = useState<AltaApp[]>([]);
+  useEffect(() => { loadApps(session.token).then(setApps); }, [session]);
+  useEffect(() => {
+    const on = () => {
+      setPage(pageOf(location.hash)); setChart(chartOf(location.hash)); setStep(stepOf(location.hash));
+      setFlows(flowsRouteOf(location.hash) ?? { tab: "runs" });
+      setAppRoute(appRouteOf(location.hash)); setShownNav(undefined);
+    };
+    addEventListener("hashchange", on);
+    return () => removeEventListener("hashchange", on);
+  }, []);
+  const go = useCallback((p: Page, c?: string, st?: string) => { location.hash = c ? (st ? `${p}/${c}/${st}` : `${p}/${c}`) : p; }, []);
+  useEffect(() => {
+    document.documentElement.lang = lang;
+    sessionStorage.setItem("alta-os.lang", lang);
+    configure({ client: session.client, lang });
+  }, [lang, session]);
+  const onNav = useCallback((id: string) => setShownNav(id), []);
+  const app = appRoute ? apps.find(a => a.id === appRoute.app) : undefined;
+  const current = page === "app" && appRoute && app ? { app: app.id, nav: shownNav ?? appRoute.nav ?? app.nav[0]?.id ?? "" } : undefined;
+  const motion = matchMedia("(prefers-reduced-motion: reduce)").matches ? "off" : undefined;
+  return (
+    <alta-provider theme="alta" scheme="auto" register="impersonal" words="neutral" motion={motion}>
+      <div className="shell">
+        <Sidebar lang={lang} setLang={setLang} demo={session.demo} page={page} apps={apps} current={current} />
+        {page === "app" && appRoute ? <AppPage app={app} route={appRoute} lang={lang} token={session.token} onNav={onNav} />
+          : page === "system" ? <SystemPage session={session} lang={lang} go={go} />
+          : page === "flows" ? <FlowsPage session={session} lang={lang} route={flows} />
+          : <SetupPage key={`${chart ?? ""}/${step ?? ""}`} session={session} lang={lang} chart={chart} step={step} go={go} />}
+      </div>
+    </alta-provider>
+  );
+}

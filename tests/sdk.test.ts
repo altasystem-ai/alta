@@ -284,7 +284,7 @@ describe("the package", () => {
     const pkg = json(join(ROOT, "packages", "sdk", "package.json"));
     expect(pkg.dependencies ?? {}).toEqual({});
     expect(pkg.name).toBe("@altasystem/sdk");
-    expect(pkg.private).toBe(true); // ready to publish, not published (questions 9 and 39)
+    expect(pkg.private).toBeUndefined(); // published by release.yml
   });
   it("type-checks, builds into one module per entry, and runs from the build", async () => {
     for (const p of ["packages/sdk/tsconfig.json", "tools/cli/tsconfig.json"]) {

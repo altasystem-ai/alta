@@ -1,0 +1,331 @@
+{
+  "schema": "alta.onboarding/0.3",
+  "narrator": "guide",
+  "beats": [
+    {
+      "id": "assistant",
+      "kind": "quest",
+      "quest": "core.wake",
+      "only": [
+        "consent",
+        "part:base",
+        "part:machine",
+        "need:mind",
+        "part:mind",
+        "value:name"
+      ],
+      "say": {
+        "en": "Then OpenClaw, its tools and the AI it thinks with.",
+        "fr": "Ensuite OpenClaw, ses outils et l'IA avec laquelle il pense."
+      },
+      "steps": {
+        "consent": {
+          "title": {
+            "en": "What the setup asks for",
+            "fr": "Ce que l'installation demande"
+          }
+        },
+        "part-base": {
+          "title": {
+            "en": "Prepare this Mac",
+            "fr": "Préparer ce Mac"
+          },
+          "hint": {
+            "en": "Homebrew, Git, Python and Node. If macOS asks for the account password, it does so in its own window: this app never sees it.",
+            "fr": "Homebrew, Git, Python et Node. Si macOS demande le mot de passe du compte, c'est dans sa propre fenêtre : cette app ne le voit jamais."
+          }
+        },
+        "part-machine": {
+          "title": {
+            "en": "Install OpenClaw and its tools",
+            "fr": "Installer OpenClaw et ses outils"
+          },
+          "hint": {
+            "en": "OpenClaw, the command line tools and the folders it works in.",
+            "fr": "OpenClaw, les outils en ligne de commande et les dossiers dans lesquels il travaille."
+          }
+        },
+        "need-mind": {
+          "title": {
+            "en": "Choose the AI",
+            "fr": "Choisir l'IA"
+          },
+          "hint": {
+            "en": "The AI the assistant thinks with. Claude is recommended.",
+            "fr": "L'IA avec laquelle l'assistant réfléchit. Claude est recommandé."
+          },
+          "choices": {
+            "claude": {
+              "label": {
+                "en": "Claude",
+                "fr": "Claude"
+              },
+              "hint": {
+                "en": "With a Claude account, in the browser.",
+                "fr": "Avec un compte Claude, dans le navigateur."
+              }
+            },
+            "codex": {
+              "label": {
+                "en": "ChatGPT (Codex)",
+                "fr": "ChatGPT (Codex)"
+              },
+              "hint": {
+                "en": "With a ChatGPT account, in the browser.",
+                "fr": "Avec un compte ChatGPT, dans le navigateur."
+              }
+            },
+            "local": {
+              "label": {
+                "en": "A local model",
+                "fr": "Un modèle local"
+              },
+              "hint": {
+                "en": "Ollama and a model on this Mac: everything stays here.",
+                "fr": "Ollama et un modèle sur ce Mac : tout reste ici."
+              }
+            }
+          }
+        },
+        "signin-need-claude": {
+          "title": {
+            "en": "Sign in to Claude",
+            "fr": "Se connecter à Claude"
+          },
+          "hint": {
+            "en": "With a Claude account, in the browser.",
+            "fr": "Avec un compte Claude, dans le navigateur."
+          }
+        },
+        "signin-need-codex": {
+          "title": {
+            "en": "Sign in to ChatGPT (Codex)",
+            "fr": "Se connecter à ChatGPT (Codex)"
+          },
+          "hint": {
+            "en": "With a ChatGPT account, in the browser.",
+            "fr": "Avec un compte ChatGPT, dans le navigateur."
+          }
+        },
+        "part-bind-need-mind": {
+          "title": {
+            "en": "Connect OpenClaw to the chosen AI",
+            "fr": "Brancher OpenClaw sur l'IA choisie"
+          },
+          "hint": {
+            "en": "OpenClaw then uses this account.",
+            "fr": "OpenClaw utilise alors ce compte."
+          }
+        },
+        "part-mind": {
+          "title": {
+            "en": "Finish the assistant",
+            "fr": "Terminer l'assistant"
+          },
+          "hint": {
+            "en": "The main agent and the service that keeps it running.",
+            "fr": "L'agent principal et le service qui le fait tourner."
+          }
+        },
+        "value-name": {
+          "title": {
+            "en": "Name the assistant",
+            "fr": "Nommer l'assistant"
+          }
+        },
+        "part-main": {
+          "title": {
+            "en": "Give the assistant its name",
+            "fr": "Donner son nom à l'assistant"
+          },
+          "hint": {
+            "en": "The name goes into OpenClaw's settings.",
+            "fr": "Le nom va dans les réglages d'OpenClaw."
+          }
+        }
+      }
+    },
+    {
+      "id": "team",
+      "kind": "quest",
+      "quest": "core.settle",
+      "only": [
+        "part:memory",
+        "value:slug",
+        "part:agents",
+        "part:map",
+        "part:modules"
+      ],
+      "say": {
+        "en": "A memory on this Mac, the four agents of the team, and the guard that watches over them.",
+        "fr": "Une mémoire sur ce Mac, les quatre agents de l'équipe, et le gardien qui veille sur eux."
+      },
+      "steps": {
+        "part-memory": {
+          "title": {
+            "en": "Memory (gbrain)",
+            "fr": "Mémoire (gbrain)"
+          },
+          "hint": {
+            "en": "A database and a search index on this Mac, with local embeddings.",
+            "fr": "Une base de données et un index de recherche sur ce Mac, avec des embeddings locaux."
+          }
+        },
+        "value-slug": {
+          "title": {
+            "en": "A short name for the owner",
+            "fr": "Un nom court pour le propriétaire"
+          },
+          "hint": {
+            "en": "Lowercase letters and digits, such as a first name. The agents' files use it.",
+            "fr": "Des minuscules et des chiffres, comme un prénom. Les fichiers des agents l'utilisent."
+          }
+        },
+        "part-agents": {
+          "title": {
+            "en": "The four agents",
+            "fr": "Les quatre agents"
+          },
+          "hint": {
+            "en": "Four agents, each with its own workspace.",
+            "fr": "Quatre agents, chacun avec son espace de travail."
+          }
+        },
+        "part-map": {
+          "title": {
+            "en": "The guard",
+            "fr": "Le gardien"
+          },
+          "hint": {
+            "en": "The map of what runs on this Mac and its vital signs, then the guard: every 5 minutes it checks that everything works, repairs only what is allowed, and reports it.",
+            "fr": "La carte de ce qui tourne sur ce Mac et ses signes vitaux, puis le gardien : toutes les 5 minutes, il vérifie que tout marche, ne répare que ce qui est permis, et le signale."
+          }
+        },
+        "part-modules": {
+          "title": {
+            "en": "Turn on the automations",
+            "fr": "Allumer les automatisations"
+          },
+          "hint": {
+            "en": "The task boards, the rhythm and every automation of the system, turned on once.",
+            "fr": "Les tableaux de tâches, le rythme et chaque automatisation du système, allumés une fois."
+          }
+        }
+      }
+    },
+    {
+      "id": "flows",
+      "kind": "quest",
+      "quest": "core.flows",
+      "host": "local",
+      "only": [
+        "consent",
+        "part:install"
+      ],
+      "say": {
+        "en": "Then the flows engine: it keeps each run of a flow going, step by step, even after a restart.",
+        "fr": "Ensuite le moteur des flows : il fait avancer chaque run d'un flow, étape par étape, même après un redémarrage."
+      },
+      "steps": {
+        "consent": {
+          "title": {
+            "en": "What the flows engine asks for",
+            "fr": "Ce que le moteur des flows demande"
+          }
+        },
+        "part-install": {
+          "title": {
+            "en": "The flows engine",
+            "fr": "Le moteur des flows"
+          },
+          "hint": {
+            "en": "Inngest, on this Mac only. It keeps its runs in the database the memory already uses, in a base of its own.",
+            "fr": "Inngest, sur ce Mac seulement. Il garde ses runs dans la base de données que la mémoire utilise déjà, dans une base à part."
+          }
+        }
+      }
+    },
+    {
+      "id": "agents",
+      "kind": "quest",
+      "quest": "core.team",
+      "only": [
+        "consent",
+        "need:mind",
+        "need:channel",
+        "ready"
+      ],
+      "say": {
+        "en": "Then the team: the four agents that keep this Mac running, as a chart of their own.",
+        "fr": "Ensuite l'équipe : les quatre agents qui font tourner ce Mac, comme une chart à part entière."
+      },
+      "steps": {
+        "consent": {
+          "title": {
+            "en": "What the team asks for",
+            "fr": "Ce que l'équipe demande"
+          }
+        },
+        "need-mind": {
+          "title": {
+            "en": "The team's model",
+            "fr": "Le modèle de l'équipe"
+          },
+          "hint": {
+            "en": "The model the four agents think with. The assistant's own is a good choice.",
+            "fr": "Le modèle avec lequel pensent les quatre agents. Celui de l'assistant est un bon choix."
+          }
+        },
+        "need-channel": {
+          "title": {
+            "en": "Where the team reaches the owner",
+            "fr": "Où l'équipe joint le propriétaire"
+          }
+        }
+      }
+    },
+    {
+      "id": "voice",
+      "kind": "quest",
+      "quest": "core.hear",
+      "host": "local",
+      "only": [
+        "consent",
+        "part:model",
+        "part:connect"
+      ],
+      "say": {
+        "en": "Last, voice: recordings are transcribed on this Mac.",
+        "fr": "Enfin, la voix : les enregistrements sont transcrits sur ce Mac."
+      },
+      "steps": {
+        "consent": {
+          "title": {
+            "en": "What voice asks for",
+            "fr": "Ce que la voix demande"
+          }
+        },
+        "part-model": {
+          "title": {
+            "en": "The speech model",
+            "fr": "Le modèle de parole"
+          },
+          "hint": {
+            "en": "About 550 MB, on this Mac: nothing leaves it.",
+            "fr": "Environ 550 Mo, sur ce Mac : rien n'en sort."
+          }
+        },
+        "part-connect": {
+          "title": {
+            "en": "Transcription on this Mac",
+            "fr": "La transcription sur ce Mac"
+          },
+          "hint": {
+            "en": "OpenClaw transcribes voice notes with this model.",
+            "fr": "OpenClaw transcrit les messages vocaux avec ce modèle."
+          }
+        }
+      }
+    }
+  ]
+}

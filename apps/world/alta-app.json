@@ -1,0 +1,15 @@
+{
+  "schema": "alta.app/0.1",
+  "id": "alta.world",
+  "name": { "en": "Alta World", "fr": "Alta World" },
+  "summary": {
+    "en": "A 2D game that draws this machine as a world: its agents, modules and automations become places and characters.",
+    "fr": "Un jeu en 2D qui dessine cette machine comme un monde : ses agents, modules et automatisations deviennent des lieux et des personnages."
+  },
+  "version": "0.1.0",
+  "view": "view/index.html",
+  "icon": "icon.svg",
+  "nav": [{ "id": "world", "label": { "en": "World", "fr": "Monde" }, "path": "#" }],
+  "register": "familiar",
+  "docs": "https://docs.altasystem.ai/world/"
+}
