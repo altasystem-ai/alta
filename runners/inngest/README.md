@@ -28,7 +28,7 @@ bound runtime of Alta OS: OpenClaw, Hermes) or `claude` (Claude Code on this mac
 The module `flows-inngest` (`modules/flows-inngest/`) does all of this: Inngest at a pinned version, its keys, its
 store, its queue, and three services that serve the flows of the machine. By hand:
 
-`inngest start` keeps its history (SQLite by default) and needs keys. It keeps its queue and its runs in progress in a
+`inngest start` keeps its history in a database (the module gives it one in the machine's Postgres, `INNGEST_POSTGRES_URI`) and needs keys. It keeps its queue and its runs in progress in a
 Redis: give it one (`INNGEST_REDIS_URI`, a Valkey or a Redis with `appendonly yes`), else it holds them in memory and
 a restart loses the runs in progress (Inngest 1.53.0 does not write them to its store):
 

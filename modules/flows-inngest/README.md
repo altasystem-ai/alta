@@ -12,15 +12,15 @@ and tests: it keeps its runs on disk but is not durable.
 |---|---|
 | The Inngest server, version pinned in `lib.sh`, checked by its sha256 | `~/.local/share/alta/flows-inngest/<version>/inngest` |
 | The worker's packages (the Inngest SDK, from its lock file; installed again when the lock file changes) | `runners/inngest/node_modules` of the checkout, or of the copy of Alta OS a Mac app made (`~/alta_system/alta-os`) |
-| Its store | a database `inngest` in the machine's Postgres (127.0.0.1:5432, next to the brain's, never inside it) when the memory part installed one; else `~/.local/state/alta/flows/inngest/` (SQLite). Chosen once |
+| Its store | a database `inngest` in the machine's Postgres: the one the need `database` is bound to, Alta's own or the one already on the machine (next to the brain's database, never inside it). `alta-database` knows its address; Inngest reads it at each start, the password (when there is one) in its environment. A machine with no database yet: the install fails and names the memory part |
 | The queue: Valkey from Homebrew, or the `valkey-server` or `redis-server` the machine already has | its file (append-only) in `~/.local/state/alta/flows/queue/` |
 | The address, two keys and the queue's password, made on the machine | `~/.local/state/alta/flows/inngest.env`, mode 600 |
 | The command | `~/.local/bin/flows-inngest` |
 | Three LaunchAgents, 127.0.0.1 only | `ai.altasystem.flows-queue` (port 8287), `ai.altasystem.flows-inngest` (port 8288: API and dashboard), `ai.altasystem.flows-worker` (port 3939) |
 
-**Why a queue.** Inngest keeps its history in its store (Postgres or SQLite) but its queue and the state of its runs
+**Why a queue.** Inngest keeps its history in its store (Postgres) but its queue and the state of its runs
 in progress in a Redis. Without one it holds them in memory, and Inngest 1.53.0 never writes them to its store
-(checked: its table `queue_snapshot_chunks` stays empty, on Postgres and on SQLite): a restart of Inngest or of the
+(checked: its table `queue_snapshot_chunks` stays empty): a restart of Inngest or of the
 machine then loses every run in progress. With the queue a run goes on after Inngest is stopped, even killed, and
 after the worker restarts. `scripts/install.sh` on a machine installed before the queue adds it and restarts Inngest.
 
@@ -32,7 +32,7 @@ flows-inngest dashboard   # the address of Inngest's interface
 flows-inngest event emit <name> key=value …   # say an event of this machine (alta-event: emit | list | names | flush | mcp)
 flows-inngest event mcp                        # the events tools for agents, over MCP: the server `alta`, which the module's install registers in the runtime
 flows-inngest flow list   # the flows of this machine (alta-flow: add | approve | start | status | answer | …)
-scripts/install.sh [--dry-run] [--no-service] [--store auto|postgres|sqlite]
+scripts/install.sh [--dry-run] [--no-service]
 scripts/check.sh [--install-only]
 tests/selftest.sh         # temp HOME, fakes, no network
 ```

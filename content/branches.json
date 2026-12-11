@@ -1681,9 +1681,23 @@
       "parts": [
        "install"
       ],
+      "needs": [
+       "database"
+      ],
       "ready": true
      },
      "steps": [
+      {
+       "id": "need-database",
+       "title": {
+        "en": "Choose where its runs are kept",
+        "fr": "Choisis où ses runs sont gardés"
+       },
+       "hint": {
+        "en": "The database server already chosen for the memory is used again",
+        "fr": "Le serveur de base de données déjà choisi pour la mémoire est repris"
+       }
+      },
       {
        "id": "part-install",
        "title": {

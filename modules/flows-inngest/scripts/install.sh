@@ -1,12 +1,12 @@
 #!/bin/zsh
-# scripts/install.sh [--dry-run] [--no-service] [--store auto|postgres|sqlite] [--link-dir DIR]   (module flows-inngest)
+# scripts/install.sh [--dry-run] [--no-service] [--link-dir DIR]   (module flows-inngest)
 #
 # Idempotent installer of the engine of flows (Inngest, self-hosted on this machine):
 #   1. the Inngest server, at its pinned version, downloaded from its release and checked by its sha256
 #   2. the worker's packages (runners/inngest of this checkout: the Inngest SDK), as its lock file says
-#   3. the store: a database of its own, "inngest", in the machine's Postgres when the memory part installed one
-#      (127.0.0.1:5432, next to the brain's database, never inside it); else Inngest's own SQLite file. Chosen once: a
-#      machine keeps the store it has (its runs in progress live there)
+#   3. the store: a database of its own, "inngest", in the Postgres the owner's need `database` is bound to (the
+#      memory part sets it up; alta-database knows its address), next to the brain's database, never inside it.
+#      A machine with no database yet: FAIL, nothing installed
 #   4. the queue: Valkey (from Homebrew), or a Redis the machine already has. Inngest keeps its runs in progress
 #      there, in a file of the flows home: without it a restart of Inngest or of the machine loses them
 #   5. the settings: an event key, a signing key and the queue's password made here, in <flows home>/inngest.env (0600)
@@ -18,12 +18,11 @@
 set -euo pipefail
 ROOT=${0:A:h:h}
 source $ROOT/lib.sh
-LINKDIR=$HOME/.local/bin; DRY=0; SERVICE=1; STORE=auto
+LINKDIR=$HOME/.local/bin; DRY=0; SERVICE=1
 while (( $# )); do
   case $1 in
     --dry-run) DRY=1 ;;
     --no-service) SERVICE=0 ;;
-    --store) shift; STORE=${1:?--store needs auto, postgres or sqlite}; [[ $STORE == (auto|postgres|sqlite) ]] || { print -u2 "install.sh: --store is auto, postgres or sqlite"; exit 2; } ;;
     --link-dir) shift; LINKDIR=${1:?--link-dir needs a path} ;;
     -h|--help) sed -n '2,17p' $0; exit 0 ;;
     *) print -u2 "install.sh: unknown argument $1"; exit 2 ;;
@@ -63,23 +62,15 @@ else print "INSTALL worker packages (the Inngest SDK, as $runner/package-lock.js
   (( DRY )) || fi_lock_sha $runner > $runner/node_modules/.alta-lock
 fi
 
-# 3 · the store, chosen once
-have=""; [[ -f $FI_ENV ]] && { [[ -n $(fi_env ALTA_INNGEST_POSTGRES_URI) ]] && have=postgres || have=sqlite; }
-if [[ -n $have ]]; then
-  [[ $STORE != auto && $STORE != $have ]] && print "WARN this machine's flows engine already keeps its state in $have: kept (its runs in progress live there)"
-  store=$have
-elif [[ $STORE == sqlite ]]; then store=sqlite
-elif fi_pg_there; then store=postgres
-elif [[ $STORE == postgres ]]; then print "FAIL no Postgres with the brain's database answers on $FI_PG_HOST:$FI_PG_PORT: install the memory part first, or use --store sqlite"; exit 1
-else store=sqlite; fi
-if [[ $store == postgres ]]; then
-  if fi_pg_db_there; then print "KEEP database $FI_PG_DB (Postgres on $FI_PG_HOST:$FI_PG_PORT)"
-  else print "CREATE database $FI_PG_DB in the machine's Postgres ($FI_PG_HOST:$FI_PG_PORT), next to $FI_PG_BRAIN"
-    run $(fi_pgbin)/createdb -h $FI_PG_HOST -p $FI_PG_PORT $FI_PG_DB || { print "FAIL the database $FI_PG_DB could not be created"; exit 1; }
-  fi
-else print "$([[ -d $FI_SQLITE ]] && print KEEP || print USE) Inngest's own SQLite file ($FI_SQLITE): this machine has no Postgres with the brain's database"
-  run mkdir -p $FI_SQLITE
-fi
+# 3 · the store: a database of its own in the owner's Postgres
+word=$(fi_db_check) && dbrc=0 || dbrc=$?
+if (( dbrc == 0 )); then print "KEEP database $FI_DB (the machine's Postgres, port $(fi_db_port))"
+elif [[ $word == no-database ]]; then
+  print "CREATE database $FI_DB in the machine's Postgres (port $(fi_db_port)), next to the brain's"
+  if (( DRY )); then print "  would run: alta-database create $FI_DB"
+  else fi_adb create $FI_DB >/dev/null || { print "FAIL the database $FI_DB could not be created"; exit 1; }; fi
+elif [[ $word == no-address ]]; then print "FAIL this machine has no database yet: the memory part sets it up (install it first), then run this again"; exit 1
+else print "FAIL $(fi_db_why $word)"; exit 1; fi
 
 # 4 · the queue's program
 if qbin=$(fi_queue_bin); then print "KEEP queue program ($qbin)"
@@ -105,7 +96,6 @@ else
       { print "INNGEST_BASE_URL=http://127.0.0.1:$FI_PORT"
         print "INNGEST_EVENT_KEY=$($FI_OPENSSL rand -hex 16)"
         print "INNGEST_SIGNING_KEY=$($FI_OPENSSL rand -hex 32)"
-        if [[ $store == postgres ]]; then print "ALTA_INNGEST_POSTGRES_URI=$(fi_pg_uri)"; fi
       } > $FI_ENV.tmp && mv $FI_ENV.tmp $FI_ENV )
     [[ -n $(fi_env INNGEST_EVENT_KEY) && -n $(fi_env INNGEST_SIGNING_KEY) ]] || { print "FAIL the keys could not be made (openssl)"; exit 1; }
   fi

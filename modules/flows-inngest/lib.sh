@@ -13,7 +13,6 @@ FI_WORKER_PORT=${ALTA_FLOW_WORKER_PORT:-3939}           # the worker that does t
 FI_QUEUE_PORT=${ALTA_FLOWS_QUEUE_PORT:-8287}            # the queue (Valkey or Redis) Inngest keeps its runs in progress in, 127.0.0.1 only
 FI_STATE=${ALTA_FLOWS_HOME:-$HOME/.local/state/alta/flows}   # the flows home (server/flows/store.mjs)
 FI_ENV=$FI_STATE/inngest.env                            # keys and addresses, 0600; read by both services and by the server
-FI_SQLITE=$FI_STATE/inngest                             # Inngest's own state when the machine has no Postgres
 FI_DATA=${ALTA_FLOWS_INNGEST_DATA:-$HOME/.local/share/alta/flows-inngest}
 FI_BIN=$FI_DATA/$FI_VERSION/inngest
 FI_QUEUE_DIR=$FI_STATE/queue                            # the queue's own file (append-only), so a run in progress survives a restart
@@ -22,8 +21,8 @@ FI_SERVER=ai.altasystem.flows-inngest
 FI_WORKER=ai.altasystem.flows-worker
 FI_AGENTS=$HOME/Library/LaunchAgents
 FI_LOGS=$HOME/Library/Logs
-# The machine's Postgres (the one the memory part installs, with the brain's database): Inngest gets a database of its own.
-FI_PG_HOST=127.0.0.1; FI_PG_PORT=${ALTA_PG_PORT:-5432}; FI_PG_DB=inngest; FI_PG_BRAIN=gbrain
+# The database the owner's need `database` is bound to (the memory part sets it up): Inngest gets a database of its own.
+FI_DB=inngest
 
 # overridable commands (tests)
 FI_CURL=${ALTA_CURL:-/usr/bin/curl}
@@ -43,22 +42,29 @@ fi_platform() {
   esac
 }
 fi_sha() { local e; for e in $FI_ARCHIVES; do [[ $(fi_field $e 1) == $1 ]] && { fi_field $e 2; return 0; }; done; return 1; }
-# the folder of psql and createdb: the newest Homebrew postgresql@N, else the PATH's
-fi_pgbin() {
-  [[ -n ${ALTA_PGBIN:-} ]] && { print -r -- $ALTA_PGBIN; return; }
-  local d; for d in /opt/homebrew/opt/postgresql@*/bin(NOn) /usr/local/opt/postgresql@*/bin(NOn); do [[ -x $d/psql ]] && { print -r -- $d; return; }; done
-  local p=$(command -v psql 2>/dev/null); [[ -n $p ]] && print -r -- ${p:h}
-}
-fi_psql() { local b=$(fi_pgbin); [[ -n $b ]] || return 1; $b/psql -X -h $FI_PG_HOST -p $FI_PG_PORT -d postgres -Atc "$1" 2>/dev/null; }
-# the machine's Postgres answers on the loopback and holds the brain's database: it is the one the memory part installed
-fi_pg_there() { [[ $(fi_psql "select 1 from pg_database where datname = '$FI_PG_BRAIN'") == 1 ]]; }
-fi_pg_db_there() { [[ $(fi_psql "select 1 from pg_database where datname = '$FI_PG_DB'") == 1 ]]; }
-fi_pg_uri() { print -r -- "postgres://$(id -un)@$FI_PG_HOST:$FI_PG_PORT/$FI_PG_DB?sslmode=disable"; }
 # one value of the settings file; never printed by install or check when it is a key
 fi_env() { [[ -f $FI_ENV ]] && sed -nE "s/^$1=(.*)\$/\\1/p" $FI_ENV | head -1; }
 fi_bin_ok() { [[ -x $FI_BIN && $(cat $FI_BIN.sha256 2>/dev/null) == $(fi_sha $(fi_platform)) ]]; }
 # the engine's checkout: ALTA_ENGINE, else the machine's settings (a leading ~ there is the home)
 fi_engine() { local e=${ALTA_ENGINE:-$(sed -nE 's/^engine[[:space:]]*=[[:space:]]*"(.*)"/\1/p' ${XDG_CONFIG_HOME:-$HOME/.config}/alta/system.toml 2>/dev/null | head -1)}; print -r -- ${e/#\~\//$HOME/}; }
+# alta-database: the one program that knows where the owner's database is and how Alta gets in (no secret in what it
+# prints, except `env`, read here into the environment of the program started next and never shown)
+fi_adb() { local b=${ALTA_DATABASE_BIN:-$(fi_engine)/scripts/install/alta-database}; [[ -x $b ]] || return 3; $b "$@"; }
+# own or existing: the provider of the address file; nothing when the machine has no database yet
+fi_db_provider() { fi_adb address 2>/dev/null | sed -nE 's/^provider = (own|existing)$/\1/p' | head -1; }
+fi_db_port() { fi_adb address 2>/dev/null | sed -nE 's/^port = ([0-9]+)$/\1/p' | head -1; }
+# Inngest's database is there and lets Alta in; else one word on standard output (alta-database check), or no-address
+fi_db_check() { local p=$(fi_db_provider); [[ -n $p ]] || { print no-address; return 1; }; fi_adb check $p --name $FI_DB; }
+# what a word of fi_db_check means, for a person
+fi_db_why() {
+  case $1 in
+    no-address) print "this machine has no database yet (the memory part sets it up)" ;;
+    no-answer) print "the machine's Postgres does not answer" ;;
+    no-access) print "the machine's Postgres does not let Alta in (its password changed: alta-database set)" ;;
+    no-database) print "the database $FI_DB is missing (install the module again)" ;;
+    *) print "the machine's Postgres is not usable (${1:-no answer from alta-database})" ;;
+  esac
+}
 fi_runner() { print -r -- ${ALTA_FLOW_RUNNER:-${$(fi_engine):h}/runners/inngest}; }
 # The queue's program: Valkey, or a Redis the machine already has. Inngest keeps its queue and the state of its runs
 # in progress there; without it Inngest holds them in memory only, and a restart loses them (seen on Inngest 1.53.0).
