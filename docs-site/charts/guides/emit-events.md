@@ -94,6 +94,23 @@ A flow names the event in `on` and takes its inputs from the event's facts:
 
 The owner approves a flow that starts by itself before it runs (`flows-inngest flow approve <id>`). Each `draft.ready` then starts one run, with the file as its input `draft`. With `"batch": { "max": 10, "wait": "60s" }`, events that come together start one run.
 
+To pace the starts, the trigger says so:
+
+| In the trigger | What it does |
+|---|---|
+| `"batch": { "max": 10, "wait": "60s" }` | One run for the events that come together, with all of them. |
+| `"quiet": "30m"` | One run once no such event came for 30 minutes, with the last one. |
+| `"limit": { "runs": 10, "per": "1h" }` | At most 10 starts per hour; the events beyond wait their turn. With `"over": "drop"`, they start nothing. |
+| `"key": "draft"` | One count per value of that fact: each draft has its own `quiet`, `limit` and `batch`. |
+
+A flow also starts at a time, with a schedule instead of an event:
+
+```json [flow.json: on]
+"on": [
+  { "schedule": "0 8 * * 1-5", "tz": "Europe/Paris", "inputs": { "topic": "the morning brief" } }
+]
+```
+
 ## 5. What stays out of an event
 
 - The words of a message, an agent's answer, the content of a file: give a path (`file`) instead, and the listener reads it.

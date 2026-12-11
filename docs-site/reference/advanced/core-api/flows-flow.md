@@ -198,15 +198,67 @@ An event that starts a run of the flow by itself (alta-event-0.1), on an engine 
 
 ```ts
 interface FlowTrigger {
-  /** The event's name: one of the catalog, or `custom.<name>`. */
-  event: string;
+  /** The event's name: one of the catalog, `custom.<name>`, or a chart's `chart.<chart id>.<name>`. This or `schedule`. */
+  event?: string;
+  /** A time instead of an event: five cron fields (minute hour day month weekday), `0 8 * * 1-5`. */
+  schedule?: string;
+  /** The time zone of `schedule` (an IANA name, `Europe/Paris`); the engine's own without it. */
+  tz?: string;
   /** Only an event that holds these facts, each one equal. */
   when?: Record<string, EventValue>;
   /** What the run starts with, per input: a value written here, or `{ from }` a fact of the event. */
   inputs?: Record<string, string | string[] | { from: string }>;
   /** One run for several events: the run starts once `max` events came, or `wait` after the first one. */
   batch?: { max: number; wait: string };
+  /** One run once no such event came for this long, with the last event's facts: 1s to 7d. Never with `batch`. */
+  quiet?: string;
+  /** At most `runs` starts per `per`. `over`: the events beyond wait their turn (`wait`, the default) or start nothing (`drop`). */
+  limit?: { runs: number; per: string; over?: "wait" | "drop" };
+  /** A fact of the event: each of its values has its own `quiet`, `limit` and `batch` (one per customer, say). */
+  key?: string;
 }
+```
+
+### `LIMIT_OVER` <Badge type="info" text="const" />
+
+How a trigger's `limit` treats the events beyond it (closed).
+
+```ts
+const LIMIT_OVER = ["wait", "drop"] as const
+```
+
+### `MAX_QUIET_MS` <Badge type="info" text="const" />
+
+```ts
+const MAX_QUIET_MS = 7 * 24 * 3600_000
+```
+
+### `MAX_LIMIT_RUNS` <Badge type="info" text="const" />
+
+```ts
+const MAX_LIMIT_RUNS = 1000
+```
+
+### `MAX_LIMIT_PER_MS` <Badge type="info" text="const" />
+
+`limit.per`: up to 7d when the events wait, 24h when they are dropped (what the engines hold).
+
+```ts
+const MAX_LIMIT_PER_MS = { wait: 7 * 24 * 3600_000, drop: 24 * 3600_000 } as const
+```
+
+### `CRON` <Badge type="info" text="const" />
+
+Five cron fields: minute, hour, day of the month, month, day of the week. Numbers, names, `*`, lists, ranges, steps.
+
+```ts
+const CRON = /^(\*|[0-9A-Za-z,\-]+)(\/[0-9]{1,2})?( (\*|[0-9A-Za-z,\-]+)(\/[0-9]{1,2})?){4}$/
+```
+
+### `TIME_ZONE` <Badge type="info" text="const" />
+
+```ts
+const TIME_ZONE = /^[A-Za-z_]{2,20}(\/[A-Za-z0-9_+\-]{1,30}){0,2}$/
 ```
 
 ### `Flow` <Badge type="info" text="interface" />

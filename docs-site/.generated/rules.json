@@ -1250,6 +1250,16 @@
   "summary": "`on` is malformed: an event that is not in the catalog of alta-event-0.1 and not `custom.<name>`, a `when` or a `from` that names something the event does not carry, a required input the event does not give, or a file written as a path."
  },
  {
+  "id": "flow.on-schedule",
+  "space": "protocol",
+  "summary": "A start at a time is malformed: `schedule` is not five cron fields, `tz` is not a time zone name, or it has a field of a start on an event (`when`, `batch`, `quiet`, `limit`, `key`)."
+ },
+ {
+  "id": "flow.on-pace",
+  "space": "protocol",
+  "summary": "`quiet`, `limit` or `key` of a start is malformed, or two of them cannot go together: `quiet` with `batch`, `over: \"drop\"` with `batch`, a `key` with nothing to pace."
+ },
+ {
   "id": "flow.service",
   "space": "protocol",
   "summary": "A service is malformed, or a step names a service the flow does not declare."

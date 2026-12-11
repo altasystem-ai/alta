@@ -59,7 +59,7 @@ Flow {
   title: Text, summary?: Text            Text: { en, fr?, … }
   chart?: <chart id>                     the chart whose agents do the agent steps
   inputs: { <name>: Input }
-  on?: Trigger[]                         1 to 8: the events that start a run without a person (§3.1)
+  on?: Trigger[]                         1 to 8: the events and the times that start a run without a person (§3.1)
   services?: Service[]
   steps: Step[]                          1 to 64
   outputs?: <name>[]                     what the run delivers
@@ -71,12 +71,17 @@ Input {
   accept?: string[]                      file, files: extensions, lower case, no dot
   choices?: { id, label: Text }[]        choice, choices
 }
-Trigger {
-  event: <event name>                    a name of the catalog of alta-event-0.1, custom.<name>, or a chart's
+Trigger {                                an event, or a schedule: one of the two
+  event?: <event name>                   a name of the catalog of alta-event-0.1, custom.<name>, or a chart's
                                          event chart.<chart id>.<name>
+  schedule?: <cron>                      five fields, minute hour day month weekday: "0 8 * * 1-5"
+  tz?: <time zone>                       of the schedule: "Europe/Paris"
   when?: { <fact>: string | number | boolean }   only an event that holds these facts, each one equal
   inputs?: { <name>: string | string[] | { from: <fact> } }   what the run starts with, per input
   batch?: { max: 2…100, wait: Duration (1s to 60s) }   one run for several events
+  quiet?: Duration (1s to 7d)            one run once no such event came for this long, with the last one's facts
+  limit?: { runs: 1…1000, per: Duration, over?: "wait" | "drop" }   at most `runs` starts per `per`
+  key?: <fact>                           each value of this fact has its own quiet, limit and batch
 }
 Service {                                an online service a step calls (an external API)
   id, title: Text
@@ -114,11 +119,24 @@ ended.
   whichever comes first, with the events that may start it. An input of kind `files` or `choices` given `from` gets
   the fact of every event, each value once, in the order they came (five recordings: five files); an input that takes
   one value gets the first event's. The run's `cause` names the first event and says how many there were (`events`).
+- **`quiet`: wait for the end of a burst.** The run starts once no event of the trigger came for that long, with
+  the facts of the last one: thirty saves of the same file start one run, after the last save. Never with `batch`
+  (a batch keeps every event, `quiet` keeps the last).
+- **`limit`: no more than so many starts.** At most `runs` runs start per `per` (1s to 7d). The events beyond wait
+  their turn, oldest first (`over: "wait"`, the default), or start nothing (`over: "drop"`, with `per` of 24h at
+  most, never with `batch`).
+- **`key`: one count per value.** With `"key": "customer"`, each customer has its own `quiet`, its own `limit` and
+  its own `batch`. The key is a fact of the event.
+- **`schedule`: a time instead of an event.** `{ "schedule": "0 8 * * 1-5", "tz": "Europe/Paris", "inputs": { … } }`
+  starts a run at 8:00 from Monday to Friday. Five cron fields (numbers, names, `*`, lists, ranges, steps); the
+  inputs are values written in the flow, so a flow that needs a file does not start at a time. The run's `cause`
+  names the event `schedule`. None of `when`, `batch`, `quiet`, `limit`, `key` goes with it.
 - **The owner approves it.** A flow with `on` is approved as a flow with scripts is (§7), scripts or not, and any
   change asks again: nothing starts work on the machine without the owner's yes.
 - **Loops end.** The run keeps `cause: { event, id, depth }` (§6). An event of a run of this flow never starts it
   again, and after five runs that started one another, nothing more starts (`fromEvent` of `core/flows/run.ts`).
-- **An engine listens, or nothing does.** Only an engine with the capability `start.event` (§8) starts runs on events:
+- **An engine listens, or nothing does.** Only an engine with the capability `start.event` (§8) starts runs on events
+  and at times, and holds `quiet`, `limit` and `key`:
   Inngest does, with one function per trigger (§8.2); the local engine does not. A flow with `on` is still started
   by a person on any engine.
 
@@ -334,7 +352,8 @@ FlowEngine {
 | `local` | `server/flows/engine.json` | no (state on disk, `resume`) | yes | no | yes | yes | no | no | no |
 | `inngest` | `runners/inngest/engine.json` | yes | yes | yes | yes | yes | yes | no | yes |
 
-`start.event`: the engine starts a run by itself when an event the flow names in `on` happens (§3.1).
+`start.event`: the engine starts a run by itself when an event the flow names in `on` happens, or at the time of a
+`schedule`, and paces the starts as the trigger says (§3.1).
 
 **Other workflow tools.** n8n, Make, Zapier or a client's own orchestrator are not engines: a flow calls one as a
 **service** (§3) from a script step, and such a tool starts a run or answers a step through the API (§12).
@@ -375,7 +394,9 @@ A service's limit is held in that process, over the runs it moves: a ready step 
 
 - a flow that names events in `on` (§3.1) has one more function per trigger, `alta-flow-<id>-on-<n>`, triggered by
   the event `alta/<event name>` with the trigger's `when` as Inngest's own filter and its `batch` as Inngest's
-  `batchEvents` (`maxSize`, `timeout`): it prepares a run as a start by a
+  `batchEvents` (`maxSize`, `timeout`), its `quiet` as Inngest's `debounce` (`period`), its `limit` as Inngest's
+  `throttle` (the events beyond wait) or `rateLimit` (`over: "drop"`), each with `key` as `event.data.<fact>`, and a
+  `schedule` as a `cron` trigger (`TZ=<tz> <schedule>`): it prepares a run as a start by a
   person does, then sends `alta/flow.start`. It starts nothing for a flow that is not approved as it is now.
 
 The worker also gives Inngest the events of the machine it has not taken yet (alta-event-0.1 §4), each time it looks.

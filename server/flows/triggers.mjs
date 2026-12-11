@@ -7,6 +7,8 @@ import { flowProblems } from "./local.mjs";
 import { libraryDir, loadRun, prepareRun, readFlowFolder, saveRun } from "./store.mjs";
 
 const R = await core("flows/run.ts");
+/** What a run started at a time names as its cause: no event of the catalog, no fact. */
+export const SCHEDULE = "schedule";
 
 /**
  * Starts the run `runId` of the flow in `folder` (default: the flow `flowId` of this machine) for its trigger number
@@ -21,7 +23,7 @@ export function startFromEvent({ flowId, folder = libraryDir(flowId), index, eve
   const { flow } = readFlowFolder(folder);
   const t = flow.on?.[index];
   const first = events[0];
-  if (!t || !first || events.some(e => e.name !== t.event)) return { started: false, why: "the flow no longer starts on this event" };
+  if (!t || !first || events.some(e => e.name !== (t.schedule !== undefined ? SCHEDULE : t.event))) return { started: false, why: "the flow no longer starts on this event" };
   const from = R.fromEvents(flow, t, events.map(e => e.data ?? {}));
   if (from.skip) return { started: false, why: from.skip };
   const given = prepareRun(runId, folder, flow, from.inputs);

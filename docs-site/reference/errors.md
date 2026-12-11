@@ -1579,6 +1579,18 @@ A choice input has no choices, a choice has no unique id, or a non-choice input 
 
 **Fix:** Write `"on": [{ "event": "audio.transcribed", "when": { "lang": "fr" }, "inputs": { "memo": { "from": "file" } } }]`, with every required input in `inputs`.
 
+### `flow.on-schedule` {#flow-on-schedule}
+
+A start at a time is malformed: `schedule` is not five cron fields, `tz` is not a time zone name, or it has a field of a start on an event (`when`, `batch`, `quiet`, `limit`, `key`).
+
+**Fix:** Write `{ "schedule": "0 8 * * 1-5", "tz": "Europe/Paris", "inputs": { … } }` with values written in the flow.
+
+### `flow.on-pace` {#flow-on-pace}
+
+`quiet`, `limit` or `key` of a start is malformed, or two of them cannot go together: `quiet` with `batch`, `over: "drop"` with `batch`, a `key` with nothing to pace.
+
+**Fix:** Write `"quiet": "30m"`, or `"limit": { "runs": 10, "per": "1h" }`, and a `key` that is a fact of the event.
+
 ### `flow.service` {#flow-service}
 
 A service is malformed, or a step names a service the flow does not declare.

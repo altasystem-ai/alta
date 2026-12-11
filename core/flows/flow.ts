@@ -106,15 +106,34 @@ export interface FlowService {
 
 /** An event that starts a run of the flow by itself (alta-event-0.1), on an engine that can (`start.event`). */
 export interface FlowTrigger {
-  /** The event's name: one of the catalog, or `custom.<name>`. */
-  event: string;
+  /** The event's name: one of the catalog, `custom.<name>`, or a chart's `chart.<chart id>.<name>`. This or `schedule`. */
+  event?: string;
+  /** A time instead of an event: five cron fields (minute hour day month weekday), `0 8 * * 1-5`. */
+  schedule?: string;
+  /** The time zone of `schedule` (an IANA name, `Europe/Paris`); the engine's own without it. */
+  tz?: string;
   /** Only an event that holds these facts, each one equal. */
   when?: Record<string, EventValue>;
   /** What the run starts with, per input: a value written here, or `{ from }` a fact of the event. */
   inputs?: Record<string, string | string[] | { from: string }>;
   /** One run for several events: the run starts once `max` events came, or `wait` after the first one. */
   batch?: { max: number; wait: string };
+  /** One run once no such event came for this long, with the last event's facts: 1s to 7d. Never with `batch`. */
+  quiet?: string;
+  /** At most `runs` starts per `per`. `over`: the events beyond wait their turn (`wait`, the default) or start nothing (`drop`). */
+  limit?: { runs: number; per: string; over?: "wait" | "drop" };
+  /** A fact of the event: each of its values has its own `quiet`, `limit` and `batch` (one per customer, say). */
+  key?: string;
 }
+/** How a trigger's `limit` treats the events beyond it (closed). */
+export const LIMIT_OVER = ["wait", "drop"] as const;
+export const MAX_QUIET_MS = 7 * 24 * 3600_000;
+export const MAX_LIMIT_RUNS = 1000;
+/** `limit.per`: up to 7d when the events wait, 24h when they are dropped (what the engines hold). */
+export const MAX_LIMIT_PER_MS = { wait: 7 * 24 * 3600_000, drop: 24 * 3600_000 } as const;
+/** Five cron fields: minute, hour, day of the month, month, day of the week. Numbers, names, `*`, lists, ranges, steps. */
+export const CRON = /^(\*|[0-9A-Za-z,\-]+)(\/[0-9]{1,2})?( (\*|[0-9A-Za-z,\-]+)(\/[0-9]{1,2})?){4}$/;
+export const TIME_ZONE = /^[A-Za-z_]{2,20}(\/[A-Za-z0-9_+\-]{1,30}){0,2}$/;
 
 export interface Flow {
   schema: typeof FLOW_SCHEMA;
@@ -150,7 +169,7 @@ const SERVICE_KEYS = new Set(["$comment", "id", "title", "hosts", "data", "secre
 export const MAX_AT_ONCE = 64;
 
 const FLOW_KEYS = new Set(["$comment", "schema", "id", "version", "title", "summary", "chart", "inputs", "on", "services", "steps", "outputs"]);
-const TRIGGER_KEYS = new Set(["$comment", "event", "when", "inputs", "batch"]);
+const TRIGGER_KEYS = new Set(["$comment", "event", "schedule", "tz", "when", "inputs", "batch", "quiet", "limit", "key"]);
 /** A batch holds 2 to MAX_BATCH events, and waits MAX_BATCH_WAIT_MS at most for them. */
 export const MAX_BATCH = 100;
 export const MAX_BATCH_WAIT_MS = 60_000;
@@ -269,10 +288,38 @@ export function checkFlow(f: unknown, env: FlowEnv = {}): string[] {
     const at = `on.${n + 1}`;
     if (!t || typeof t !== "object" || Array.isArray(t)) { p.push(`${at}: must be { event, when?, inputs? } (flow.on)`); continue; }
     for (const k of Object.keys(t)) if (!TRIGGER_KEYS.has(k)) p.push(`${at}.${k}: unknown key (flow.unknown-key)`);
-    if (!isEventName(t.event)) { p.push(`${at}: event must be a name of the catalog of alta-event-0.1, or custom.<name> (flow.on)`); continue; }
-    const facts = eventKeys(t.event);
+    const timed = t.schedule !== undefined;
+    if (timed) {
+      if (t.event !== undefined) { p.push(`${at}: an event or a schedule, not both (flow.on)`); continue; }
+      if (typeof t.schedule !== "string" || !CRON.test(t.schedule)) p.push(`${at}: schedule is five cron fields, minute hour day month weekday: 0 8 * * 1-5 (flow.on-schedule)`);
+      if (t.tz !== undefined && (typeof t.tz !== "string" || !TIME_ZONE.test(t.tz))) p.push(`${at}: tz is a time zone name: Europe/Paris (flow.on-schedule)`);
+      for (const k of ["when", "batch", "quiet", "limit", "key"] as const) if (t[k] !== undefined) p.push(`${at}: ${k} is for a start on an event (flow.on-schedule)`);
+    } else {
+      if (t.tz !== undefined) p.push(`${at}: tz is for a schedule (flow.on-schedule)`);
+      if (!isEventName(t.event)) { p.push(`${at}: event must be a name of the catalog of alta-event-0.1, custom.<name>, or chart.<chart id>.<name> (flow.on)`); continue; }
+    }
+    const facts = timed ? [] : eventKeys(t.event as string);
     const fact = (k: unknown) => typeof k === "string" && EVENT_KEY.test(k) && (!facts || facts.includes(k));
-    const whatFacts = facts ? `a fact of ${t.event}: ${facts.join(", ")}` : `a short word (${EVENT_KEY.source})`;
+    const whatFacts = timed ? "nothing: a schedule carries no fact" : facts ? `a fact of ${t.event}: ${facts.join(", ")}` : `a short word (${EVENT_KEY.source})`;
+    if (!timed) {
+      if (t.quiet !== undefined) {
+        const ms = durationMs(t.quiet);
+        if (ms === null || ms > MAX_QUIET_MS) p.push(`${at}: quiet is a duration from 1s to 7d (flow.on-pace)`);
+        if (t.batch !== undefined) p.push(`${at}: quiet starts one run with the last event, batch one run with all of them: one or the other (flow.on-pace)`);
+      }
+      if (t.limit !== undefined) {
+        const l = t.limit as unknown as Record<string, unknown>;
+        const over = l && typeof l === "object" && l.over !== undefined ? l.over : "wait";
+        const ms = l && typeof l === "object" ? durationMs(l.per) : null;
+        if (!l || typeof l !== "object" || Array.isArray(l) || Object.keys(l).some(k => !["runs", "per", "over"].includes(k)) || !Number.isInteger(l.runs) || (l.runs as number) < 1 || (l.runs as number) > MAX_LIMIT_RUNS || !(LIMIT_OVER as readonly unknown[]).includes(over) || ms === null || ms > MAX_LIMIT_PER_MS[over as "wait" | "drop"])
+          p.push(`${at}: limit is { runs: 1 to ${MAX_LIMIT_RUNS}, per: 1s to 7d (24h with over: drop), over?: wait | drop } (flow.on-pace)`);
+        else if (over === "drop" && t.batch !== undefined) p.push(`${at}: a batch never drops events: limit.over is wait with batch (flow.on-pace)`);
+      }
+      if (t.key !== undefined) {
+        if (!fact(t.key)) p.push(`${at}: key must be ${whatFacts} (flow.on-pace)`);
+        else if (t.quiet === undefined && t.limit === undefined && t.batch === undefined) p.push(`${at}: key goes with quiet, limit or batch (flow.on-pace)`);
+      }
+    }
     if (t.when !== undefined) {
       if (!t.when || typeof t.when !== "object" || Array.isArray(t.when) || !Object.keys(t.when).length) p.push(`${at}: when is an object of facts the event must hold (flow.on)`);
       else for (const [k, v] of Object.entries(t.when)) {

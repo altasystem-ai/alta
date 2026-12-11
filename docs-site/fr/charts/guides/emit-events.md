@@ -94,6 +94,23 @@ Un flow nomme l'événement dans `on` et prend ses entrées dans les faits de l'
 
 Le propriétaire approuve un flow qui démarre tout seul avant qu'il tourne (`flows-inngest flow approve <id>`). Chaque `draft.ready` démarre alors un run, avec le fichier comme entrée `draft`. Avec `"batch": { "max": 10, "wait": "60s" }`, les événements arrivés ensemble démarrent un seul run.
 
+Pour régler le rythme des démarrages, le déclencheur le dit :
+
+| Dans le déclencheur | Ce que ça fait |
+|---|---|
+| `"batch": { "max": 10, "wait": "60s" }` | Un run pour les événements qui arrivent ensemble, avec tous. |
+| `"quiet": "30m"` | Un run quand aucun événement de ce type n'est arrivé depuis 30 minutes, avec le dernier. |
+| `"limit": { "runs": 10, "per": "1h" }` | Au plus 10 démarrages par heure ; les événements en trop attendent leur tour. Avec `"over": "drop"`, ils ne démarrent rien. |
+| `"key": "draft"` | Un compte par valeur de ce fait : chaque brouillon a son propre `quiet`, `limit` et `batch`. |
+
+Un flow démarre aussi à une heure donnée, avec un horaire à la place d'un événement :
+
+```json [flow.json : on]
+"on": [
+  { "schedule": "0 8 * * 1-5", "tz": "Europe/Paris", "inputs": { "topic": "the morning brief" } }
+]
+```
+
 ## 5. Ce qui reste hors d'un événement
 
 - Les mots d'un message, la réponse d'un agent, le contenu d'un fichier : donne un chemin (`file`) à la place, et celui qui écoute le lit.
