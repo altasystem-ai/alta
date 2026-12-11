@@ -5,7 +5,7 @@
 
 import type { Flow } from "../flows/flow";
 import type { Run, StepRun } from "../flows/run";
-import type { EventValue } from "./events";
+import { MAX_EVENT_TEXT, type EventValue } from "./events";
 
 export interface RunEvent { id: string; name: string; at: string; data: Record<string, EventValue> }
 
@@ -53,6 +53,16 @@ export function runEvents(flow: Flow, before: Run | null, after: Run): RunEvent[
       if (step.by === "human") say(`${at}.answered`, "person.answered", ended, { ...here, ask: step.ask, ms: took, verdict });
       else say(`${at}.done`, "flow.step.done", ended, { ...here, by: step.by, agent: step.agent, ms: took, verdict });
       if (agent) say(`${at}.agent-answered`, "agent.answered", ended, { ...agent, ms: took, verdict });
+      // What the step says of its own when it is done (`emits`): the flow's facts, and where it comes from.
+      if (now.state === "done") for (const [n, e] of (step.emits ?? []).entries()) {
+        const facts: Record<string, EventValue | undefined> = {};
+        for (const [k, v] of Object.entries(e.data ?? {})) {
+          if (typeof v !== "object") { facts[k] = v; continue; }
+          const got = step.each === v.from ? now.item : after.inputs[v.from];
+          if (typeof got === "string") facts[k] = got.slice(0, MAX_EVENT_TEXT);
+        }
+        say(`${at}.emit-${n}`, e.event, ended, { ...facts, run: after.id, flow: after.flow.id, step: now.step, depth });
+      }
     } else if (now.state === "failed" || failedTry) {
       const error = now.error?.slice(0, 300);
       if (step.by !== "human") say(`${at}.failed`, "flow.step.failed", ended, { ...here, by: step.by, agent: step.agent, ms: took, error, again: failedTry });

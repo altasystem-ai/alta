@@ -354,6 +354,7 @@ export const RULES: RuleInfo[] = [
     ["flow.reads", "A step reads a name no input or earlier step gives.", "Read inputs, or what a step written before it (in its `after`, directly or not) writes."],
     ["flow.writes", "A name is written by two steps, is an input's name, or a person who gives files or text writes nothing.", "Give each output one step that writes it, under a name of its own."],
     ["flow.verdict", "A verdict sends the work back to a step that does not come before it, or to a review; or a review has no verdict.", "Write `verdict: { \"back\": \"<earlier step>\", \"max\": 3 }`."],
+    ["flow.emits", "`emits` is malformed: an event that is not a chart's (`chart.<chart id>.<name>`) and not `custom.<name>`, a fact that is not a short value, or a `from` that names no text or choice input of the flow.", "Write `\"emits\": [{ \"event\": \"chart.studio.draft.ready\", \"data\": { \"draft\": { \"from\": \"topic\" }, \"kind\": \"course\" } }]` on the step that ends the work."],
     ["flow.retry", "`retry` is malformed, or on a human step.", "Write `retry: { \"times\": 2, \"wait\": \"1m\" }` (0 to 5 times) on an agent or script step."],
     ["flow.needs", "`needs` lists something that is not a runtime capability, or is on a step that is not an agent's.", "Use the capabilities of alta-runtime-0.1 §2.1, on agent steps."],
     ["flow.tools", "`tools` lists something that is not an Alta tool.", "Use the Alta tools of alta-runtime-0.1 §6 (`fs.read`, `shell.run`, …)."],

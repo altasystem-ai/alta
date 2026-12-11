@@ -1883,6 +1883,13 @@
   "anchor": "flow-verdict"
  },
  {
+  "id": "flow.emits",
+  "standard": "flow",
+  "space": "protocol",
+  "summary": "`emits` is malformed: an event that is not a chart's (`chart.<chart id>.<name>`) and not `custom.<name>`, a fact that is not a short value, or a `from` that names no text or choice input of the flow.",
+  "anchor": "flow-emits"
+ },
+ {
   "id": "flow.retry",
   "standard": "flow",
   "space": "protocol",

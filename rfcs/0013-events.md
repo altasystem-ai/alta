@@ -93,6 +93,13 @@ instead, three ways that end in the same emitter: the command (`alta-event emit`
 (`POST /api/events`, behind its token; the engine's own events are refused there), and a function of the SDK for
 Node that calls the route and never throws (`emit` of `@altasystem/sdk/node`, alta-event-0.1 §6).
 
+### 9. A step says an event when it is done: `emits`
+
+`Step.emits: [{ event, data? }]` (alta-flow-0.1 §4, rule `flow.emits`): no code. The event is a chart's or a
+`custom.` one; a fact is written in the flow or taken from a text or choice input. It is computed with the run's
+other events (`runEvents`), so both engines say it, once, and it carries `run`, `flow`, `step` and `depth`: these
+four facts are accepted on any chart's event, whatever the chart lists.
+
 ### Not proposed
 
 - No schedule (`cron`) in a flow: an automation of a chart or the owner's own scheduler says a `custom.` event.
@@ -109,7 +116,6 @@ not use it is read as before.
 
 1. The install card does not list the events a chart says yet, and a flow cannot require the chart that says the
    event it starts on.
-2. A flow's step that says an event when it ends (`emits`), and a tool `event.emit` a chart grants its agent: today a
-   script calls the SDK or the command, and an agent needs `shell.run`.
+2. A tool `event.emit` a chart grants its agent: today an agent needs `shell.run` to say an event outside a flow.
 3. The flows console does not show a flow's triggers or a run's cause yet.
 4. Should `on` also be heard without Inngest (the server reading the journal)? Today: no.

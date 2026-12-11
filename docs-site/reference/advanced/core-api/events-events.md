@@ -118,6 +118,14 @@ How many runs may follow one another, each started by an event of the one before
 const MAX_EVENT_DEPTH = 5
 ```
 
+### `RUN_FACTS` <Badge type="info" text="const" />
+
+Where an event a run says comes from: the facts the engine adds to it, whatever its chart lists (loops end on them).
+
+```ts
+const RUN_FACTS = ["run", "flow", "step", "depth"] as const
+```
+
 ### `EventKind` <Badge type="info" text="interface" />
 
 ```ts
@@ -174,10 +182,18 @@ Is this a name an event may have: one of the catalog, a `custom.` name, or a cha
 const isEventName = (name: unknown): name is string => …
 ```
 
-### `saidByEngine` <Badge type="info" text="const" />
+### `isSayable` <Badge type="info" text="const" />
 
 The facts an event of this name may carry, or null for a `custom.` or a chart's name (any key, here). 
- The events the engine computes itself (a run's, an agent's, a person's): never said by a program from outside.
+ Can a step of a flow say this event when it ends (`emits`)? A chart's or a `custom.` one: never one of the catalog.
+
+```ts
+const isSayable = (name: unknown): name is string => …
+```
+
+### `saidByEngine` <Badge type="info" text="const" />
+
+The events the engine computes itself (a run's, an agent's, a person's): never said by a program from outside.
 
 ```ts
 const saidByEngine = (name: unknown): boolean => …

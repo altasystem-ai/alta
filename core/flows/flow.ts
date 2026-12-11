@@ -8,7 +8,7 @@
 import { RUNTIME_CAPABILITIES } from "../runtimes/runtime";
 import { isAltaTool } from "../runtimes/tools";
 import { isVersion } from "../charts/semver";
-import { EVENT_KEY, eventKeys, isEventName, MAX_EVENT_TEXT, type EventValue } from "../events/events";
+import { EVENT_KEY, eventKeys, isEventName, isSayable, MAX_EVENT_KEYS, MAX_EVENT_TEXT, RUN_FACTS, type EventValue } from "../events/events";
 
 export const FLOW_SCHEMA = "alta.flow/0.1";
 
@@ -44,6 +44,10 @@ export const SCRIPT_RUNNERS: Record<string, string> = { mjs: "node", js: "node",
 export const STEP_SPENDS = ["none", "model", "service"] as const;
 export type StepSpends = (typeof STEP_SPENDS)[number];
 
+/** An event a step says when it is done. A fact is written in the flow, or taken from an input of the run. */
+export interface StepEmit { event: string; data?: Record<string, EventValue | { from: string }> }
+export const MAX_EMITS = 4;
+
 export interface FlowStep {
   id: string;
   title: FlowText;
@@ -58,6 +62,8 @@ export interface FlowStep {
   retry?: { times: number; wait?: string };
   /** by human: what the person is asked. */
   ask?: StepAsk;
+  /** The events the engine says when the step is done (alta-event-0.1): a chart's or a `custom.` one, with its facts. */
+  emits?: StepEmit[];
   /** by human: who is asked ("the client"). Shown to people only; the engine never reads it. */
   to?: FlowText;
   /** The instructions, a Markdown file of the flow's folder (`briefs/<step>.md`), given to the agent or shown to the person. */
@@ -151,7 +157,7 @@ export const MAX_BATCH_WAIT_MS = 60_000;
 /** The most events a flow may start on. */
 export const MAX_TRIGGERS = 8;
 const INPUT_KEYS = new Set(["$comment", "kind", "label", "hint", "required", "accept", "choices"]);
-const STEP_KEYS = new Set(["$comment", "id", "title", "by", "agent", "run", "service", "retry", "ask", "to", "brief", "after", "each", "when", "reads", "writes", "verdict", "needs", "tools", "spends", "timeout"]);
+const STEP_KEYS = new Set(["$comment", "id", "title", "by", "agent", "run", "service", "retry", "ask", "to", "emits", "brief", "after", "each", "when", "reads", "writes", "verdict", "needs", "tools", "spends", "timeout"]);
 
 /** Milliseconds of a duration (`30m`, `2h`, `7d`), or null. */
 export function durationMs(d: unknown): number | null {
@@ -357,6 +363,27 @@ export function checkFlow(f: unknown, env: FlowEnv = {}): string[] {
     if (s.service !== undefined) {
       if (s.by === "human") p.push(`${at}: a human step calls no service (flow.service)`);
       else if (!serviceIds.has(s.service)) p.push(`${at}: service ${s.service} is not in the flow's services (flow.service)`);
+    }
+    if (s.emits !== undefined) {
+      if (!Array.isArray(s.emits) || !s.emits.length || s.emits.length > MAX_EMITS) p.push(`${at}: emits is a list of 1 to ${MAX_EMITS} events (flow.emits)`);
+      for (const [n, e] of (Array.isArray(s.emits) ? s.emits : []).entries()) {
+        const ea = `${at}: emits[${n}]`;
+        if (!e || typeof e !== "object" || Array.isArray(e)) { p.push(`${ea}: must be { event, data? } (flow.emits)`); continue; }
+        for (const k of Object.keys(e)) if (!["$comment", "event", "data"].includes(k)) p.push(`${ea}: unknown key ${k} (flow.emits)`);
+        if (!isSayable(e.event)) p.push(`${ea}: event is a chart's event (chart.<chart id>.<name>) or custom.<name>; the events of the catalog are said by the engine (flow.emits)`);
+        if (e.data === undefined) continue;
+        if (!e.data || typeof e.data !== "object" || Array.isArray(e.data) || Object.keys(e.data).length > MAX_EVENT_KEYS - RUN_FACTS.length) { p.push(`${ea}: data is an object of at most ${MAX_EVENT_KEYS - RUN_FACTS.length} facts (flow.emits)`); continue; }
+        for (const [k, v] of Object.entries(e.data)) {
+          if (!EVENT_KEY.test(k)) p.push(`${ea}: ${k} is not a fact's name (${EVENT_KEY.source}) (flow.emits)`);
+          else if ((RUN_FACTS as readonly string[]).includes(k)) p.push(`${ea}: ${k} is a fact the engine adds itself (flow.emits)`);
+          else if (v && typeof v === "object") {
+            const from = (v as { from?: unknown }).from;
+            const input = typeof from === "string" && Object.hasOwn(flow.inputs ?? {}, from) ? flow.inputs[from] : undefined;
+            if (Object.keys(v).length !== 1 || !input) p.push(`${ea}: ${k} is { from: <an input of the flow> } (flow.emits)`);
+            else if (!(input.kind === "text" || input.kind === "choice" || (input.kind === "choices" && s.each === from))) p.push(`${ea}: ${k} takes a text or a choice input, or the input of the step's each (its item); never a file (flow.emits)`);
+          } else if (!(typeof v === "boolean" || (typeof v === "number" && Number.isFinite(v)) || (typeof v === "string" && v.length > 0 && v.length <= MAX_EVENT_TEXT))) p.push(`${ea}: ${k} is a text of ${MAX_EVENT_TEXT} characters at most, a number, or true or false (flow.emits)`);
+        }
+      }
     }
     if (s.retry !== undefined) {
       const r = s.retry;
