@@ -18,13 +18,10 @@ is proven by a read-only check; what is safe to fix is repaired and reported, ev
 
 ## Quickstart: your first chart
 
-You need Node 20 or later and git. The `alta` command is not on npm yet: install it from this repository.
+You need Node 20 or later. The `alta` command is on npm as [`@altasystem/cli`](https://www.npmjs.com/package/@altasystem/cli).
 
 ```sh
-git clone https://github.com/altasystem-ai/alta.git
-cd alta
-npm install
-npm install --global ./tools/cli      # puts `alta` on your path; or prefix each command with `npm run alta --`
+npm install --global @altasystem/cli   # puts `alta` on your path; or run each command with `npx @altasystem/cli`
 
 alta chart new morning-brief --kind agent   # one folder: chart.json, a README, the agent's files
 alta lint morning-brief                     # the engine's rules, each problem with its fix and a link
