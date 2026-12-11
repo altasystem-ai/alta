@@ -51,3 +51,4 @@ RFC's header table.
 | [0012](0012-charts-ship-flows.md) | A chart ships its flows; a flow is started by what arrives | draft |
 | [0013](0013-events.md) | Events of the machine, and a flow that starts on one | draft |
 | [0014](0014-flow-starts.md) | How a flow's starts are paced, and a start at a time | draft |
+| [0015](0015-database-need.md) | A `database` need: the store a chart keeps its data in | draft |
