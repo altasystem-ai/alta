@@ -166,6 +166,9 @@
       ]
     }
   ],
+  "flows": [
+    "flows/review-draft"
+  ],
   "parts": [
     {
       "id": "writer",
@@ -213,6 +216,23 @@
           "type": "automation",
           "key": "studio-review",
           "enabled": true
+        }
+      ]
+    },
+    {
+      "id": "review-flow",
+      "do": "flow.add",
+      "args": {
+        "flow": "review-draft"
+      },
+      "requires": [
+        "editor"
+      ],
+      "undo": "auto",
+      "proof": [
+        {
+          "type": "flow",
+          "id": "review-draft"
         }
       ]
     }

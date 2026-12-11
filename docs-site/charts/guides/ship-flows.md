@@ -1,0 +1,63 @@
+---
+title: Ship a flow with your chart
+type: guide
+description: "Put a flow in your chart's folder, list it, and add it with a part: the install adds and approves it, and the flow reacts to the events your chart says."
+---
+
+# Ship a flow with your chart
+
+A **flow** is work that goes through steps done by agents, scripts and people. When a flow goes with your chart (it uses your agents, it reacts to your events), ship it in the chart: the owner installs one thing, and agrees once.
+
+## 1. Put the flow in the chart's folder
+
+```text [studio/]
+chart.json
+agents/…
+flows/review-draft/flow.json
+flows/review-draft/briefs/notes.md
+```
+
+The folder's name is the flow's id. In `flow.json`, `chart` is your chart's id (or absent), and the agent steps name agents of your chart.
+
+## 2. List it and add it with a part
+
+```json [chart.json]
+"flows": ["flows/review-draft"],
+"parts": [
+  { "id": "editor", "do": "agent.create", "args": { "agent": "editor" }, "undo": "archive", "proof": [{ "type": "agent", "id": "editor" }] },
+  { "id": "review-flow", "do": "flow.add", "args": { "flow": "review-draft" }, "requires": ["editor"], "undo": "auto",
+    "proof": [{ "type": "flow", "id": "review-draft" }] }
+]
+```
+
+The part comes after the parts that create the agents the flow uses. At install, its card lists every file of the flow with its fingerprint and says what starts the flow. Agreeing approves those files: a flow with scripts, or one that starts by itself, then runs without a second question. If a file changes later, the proof fails and the step asks again.
+
+## 3. React to your chart's events
+
+The flow starts on an event your chart declares, and says another when its work is done:
+
+```json [flows/review-draft/flow.json]
+"on": [
+  { "event": "chart.studio.draft.ready", "quiet": "10m", "key": "draft", "inputs": { "draft": { "from": "file" } } }
+],
+"steps": [
+  { "id": "notes", "by": "agent", "agent": "editor", "brief": "briefs/notes.md", "reads": ["draft"], "writes": ["notes"] },
+  { "id": "approve", "by": "human", "ask": "review", "after": ["notes"], "reads": ["notes"], "verdict": { "back": "notes" },
+    "emits": [{ "event": "chart.studio.review.done", "data": { "drafts": 1 } }] }
+]
+```
+
+Both events are in the chart's `events`. A flow that starts by itself needs the flows engine that listens to events on the owner's machine.
+
+## 4. Check it
+
+```sh [Terminal]
+alta lint ./studio
+```
+
+`alta lint` reads the flow too (`chart.flows`): the flow is valid, each listed flow has its part, and every event of your chart the flow names is declared.
+
+<NextSteps :items="[
+  { title: 'Say what happens with events', text: 'Declare events, say them from code, a flow or a terminal, and pace the starts.', link: '/charts/guides/emit-events', kind: 'guide' },
+  { title: 'alta.flow/0.1', text: 'The format of a flow: steps, verdicts, triggers.', link: '/reference/advanced/specs/alta-flow-0.1', kind: 'reference' },
+]" />

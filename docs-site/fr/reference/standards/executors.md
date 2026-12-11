@@ -54,6 +54,7 @@ Ce qu'une étape peut faire sur la machine du propriétaire : `run.do` nomme l'u
 | [`memory.import`](#memory-import) | Imports notes into the agent's memory (an Obsidian vault, read only). | carte de plan | macos | non |
 | [`agent.create`](#agent-create) | Creates an agent of an installed Agent Chart: its text files go into its own workspace, then the runtime adds it with the tools the chart allows; undone by moving it to the archive. | carte de plan | macos, linux | oui |
 | [`agent.archive`](#agent-archive) | Puts an agent of a chart away: its workspace moves to the archive (never deleted) and the runtime no longer lists it. | carte de plan | macos, linux | oui |
+| [`flow.add`](#flow-add) | Adds a flow the chart ships (`flows/<id>/`) to the flows of the machine and keeps the owner's approval of its files; the card lists them, and what starts the flow. Undone by removing the flow; its runs stay. | carte de plan | macos, linux | oui |
 | [`service.restart`](#service-restart) | Restarts a service an installed chart owns, by its registered label (`launchctl kickstart -k` or `systemctl --user restart`). A repair a grant may run. | carte de plan | macos, linux | oui |
 | [`model.pull`](#model-pull) | Downloads a local model with Ollama (`ollama pull`), as a job that goes on in the background. A repair a grant may run. | carte de plan | macos, linux | oui |
 | [`signin.refresh`](#signin-refresh) | Renews a tool's session with its own refresh command: same account, nothing typed. Only tools that have one. A repair a grant may run. | carte de plan | macos, linux | oui |
@@ -665,6 +666,21 @@ Puts an agent of a chart away: its workspace moves to the archive (never deleted
 
 ```json
 "run":  { "do": "agent.archive", "args": { "agent": { "input": "agent" }} }
+```
+
+## `flow.add` {#flow-add}
+
+Adds a flow the chart ships (`flows/<id>/`) to the flows of the machine and keeps the owner's approval of its files; the card lists them, and what starts the flow. Undone by removing the flow; its runs stay.
+
+| Argument | Sorte | Valeurs ou bornes | Requis |
+|---|---|---|---|
+| `chart` | text | `^[a-z][a-z0-9-]{1,40}$` | non |
+| `flow` | text | `^[a-z][a-z0-9-]{1,40}$` | oui |
+
+**Carte** carte de plan · **Écrit** oui · **Annuler** par le moteur · **Capacité** `install` (`--allow-install`) · **Systèmes** macos, linux · hébergé
+
+```json
+"run":  { "do": "flow.add", "args": { "flow": { "input": "flow" }} }
 ```
 
 ## `service.restart` {#service-restart}

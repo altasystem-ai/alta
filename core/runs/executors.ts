@@ -290,6 +290,11 @@ export const EXECUTORS: readonly ExecutorInfo[] = [
     args: { chart: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,40}$", required: false }, agent: { kind: "text", pattern: "^[a-z][a-z0-9-]{0,31}$" } } },
   { id: "agent.archive", cap: "install", os: MAC_LINUX, hosted: true, writes: true, undo: "none",
     args: { chart: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,40}$", required: false }, agent: { kind: "text", pattern: "^[a-z][a-z0-9-]{0,31}$" } } },
+  // A chart's flow (alta-chart-0.1 §9, `flows`; alta-flow-0.1 §7): flow.add copies the folder `flows/<flow>` of an
+  // installed chart into the flows of the machine and keeps the owner's approval of its files as they are (the plan
+  // card lists them with their sha256, and the events and times the flow starts on). Its undo removes the flow; its
+  // runs stay. `chart` is filled by the install plan of the chart.
+  { id: "flow.add", cap: "install", os: MAC_LINUX, hosted: true, writes: true, undo: "auto", args: { chart: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,40}$", required: false }, flow: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,40}$" } } },
   // The repairs a grant may run (core/charts/repairs.ts): each restarts or renews what is already there, never widens.
   // service.restart: `launchctl kickstart -k gui/<uid>/<label>` or `systemctl --user restart <unit>`, the label read
   // from the services registry (only the owner chart's service). model.pull: `ollama pull <model>`, as a job.
