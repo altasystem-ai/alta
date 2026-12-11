@@ -23,5 +23,9 @@ description = "tests/ui-secret.test.ts: a marker string that must never appear i
 regexes = ['''S3CR3T-7f1d9a-marker''']
 
 [[allowlists]]
+description = "tests/e2e/database-existing.write.spec.ts: the fake password of the fake Postgres, which must appear in no argv, URL or answer."
+regexes = ['''^pg-e2e-Never_kept\.0123456789$''']
+
+[[allowlists]]
 description = "Dependencies, build output and Python bytecode caches (written by the engine tests) are not the repository's own text."
 paths = ['''(^|/)node_modules/''', '''(^|/)__pycache__/''', '''^dist/''', '''^docs-site/\.vitepress/(dist|cache)/''', '''^test-results/''', '''^playwright-report/''']
