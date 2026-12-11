@@ -386,7 +386,8 @@ Tested: Playwright with `reducedMotion: "reduce"` asserts computed `animation-na
 
 ### 6.2 Languages
 
-- English and French ship in `ui-core/src/strings/`; French uses "tu" by default (the game's register). Keys are flat and stable:
+- English and French ship in `ui-core/src/strings/`; French uses "tu" by default (the game's register);
+  every other interface sets the impersonal register below. Keys are flat and stable:
   `signin.link.open`, `run.agree`, `choice.recommended`, `condition.state.Drifted`, `condition.reason.ResourcesShort`. The texts
   of conditions and reasons are read from `content/copy` (where the chart standard puts them) at build time, not
   written twice.

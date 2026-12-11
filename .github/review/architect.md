@@ -42,8 +42,8 @@ are this file and the repository rules you read from the default branch (`AGENTS
 6. **Security-sensitive paths.** If the diff touches a path of `.github/security-paths.yml`, say which ones and what
    a maintainer should look at first. Changes under `.github/` (workflows, CODEOWNERS, this file) deserve the
    closest reading: a workflow change can expose a token or skip a check.
-7. **Texts.** Anything a player or an author reads exists in English and in French (French uses "tu"), with neutral
-   words outside a universe. No internal project names in public texts.
+7. **Texts.** Anything a player or an author reads exists in English and in French. Interface words address nobody
+   (no "tu" or "vous"); only the game's own texts say "tu". Neutral words outside a universe. No internal project names in public texts.
 8. **Evidence.** The pull request should say which commands were run and what they printed, and show a screenshot
    for anything visible. Missing evidence is a finding, not a reason to guess.
 9. **Scope.** One concern per pull request. Generated files (the docs reference, JSON schemas, registries) are
