@@ -58,6 +58,9 @@ jobs:
         if: ${{ steps.changesets.outputs.has-changesets == 'false' }}
         env:
           NPM_CONFIG_PROVENANCE: "true"
+        # The tags of what did publish are pushed even when another package failed (a re-run publishes only the rest).
         run: |
-          npx changeset publish
+          status=0
+          npx changeset publish || status=$?
           git push origin --tags
+          exit "$status"
