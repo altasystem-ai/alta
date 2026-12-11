@@ -412,7 +412,7 @@ async function drive(s: Server, uid: string, io: ChartIO, timeoutMs: number, rew
   const last = { at: 0 };
   let g = await freshGame(s, last, uid);
   const q = questOf(g, uid);
-  if (!q && undo.length) { io.err(`the server does not hold the release plan ${uid}`); return 1; }
+  if (!q) { io.err(`the server does not hold the release plan ${uid}`); return 1; }
   const passes = (c: Json | undefined) => !!c && g.checks?.[checkKey(c)]?.status === "pass";
   for (const step of q.steps as Json[]) {
     if (step.kind === "choice") continue; // the owner's yes: --yes
