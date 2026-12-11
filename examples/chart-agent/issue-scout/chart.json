@@ -1,0 +1,88 @@
+{
+  "schema": "alta.chart/0.1",
+  "id": "issue-scout",
+  "version": "0.1.0",
+  "kind": "agent",
+  "title": { "en": "Issue scout", "fr": "Éclaireur de tickets" },
+  "summary": {
+    "en": "An agent that reads GitHub issues through the GitHub MCP server and says which ones need a person first.",
+    "fr": "Un agent qui lit les tickets GitHub par le serveur MCP de GitHub et dit lesquels demandent quelqu'un d'abord."
+  },
+  "author": "someone",
+  "license": "MIT",
+  "price": "free",
+  "origin": "community",
+  "source": {
+    "git": "https://git.example.org/someone/issue-scout",
+    "commit": "0123456789abcdef0123456789abcdef01234567",
+    "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+  },
+  "locality": "cloud",
+  "external": {
+    "services": [
+      {
+        "id": "npm",
+        "name": "npm",
+        "purpose": { "en": "Downloads the GitHub MCP server once, at its pinned version.", "fr": "Télécharge le serveur MCP de GitHub une fois, à sa version épinglée." },
+        "hosts": ["registry.npmjs.org"],
+        "phase": ["install"]
+      },
+      {
+        "id": "github",
+        "name": "GitHub",
+        "purpose": { "en": "The MCP server reads the issues of the repositories the Scout is asked about.", "fr": "Le serveur MCP lit les tickets des dépôts sur lesquels l'Éclaireur est interrogé." },
+        "hosts": ["api.github.com"],
+        "phase": ["run"],
+        "account": "free",
+        "data": ["identifiers"]
+      }
+    ]
+  },
+  "support": { "platforms": [{ "os": "macos" }, { "os": "linux" }], "hosted": "ok" },
+  "requires": { "charts": [{ "id": "alta-os", "version": ">=0.1.0 <1.0.0" }] },
+  "capabilities": ["install"],
+  "needs": { "mind": {} },
+  "mcp": {
+    "github": {
+      "title": { "en": "GitHub issues and pull requests", "fr": "Les tickets et pull requests de GitHub" },
+      "from": { "npm": "@modelcontextprotocol/server-github", "version": "2025.4.8" },
+      "env": { "GITHUB_PERSONAL_ACCESS_TOKEN": "secret:token" },
+      "secrets": {
+        "token": {
+          "label": { "en": "A GitHub token that can read issues", "fr": "Un jeton GitHub qui peut lire les tickets" },
+          "hint": { "en": "github.com, Settings, Developer settings, fine-grained token with read access to issues.", "fr": "github.com, Settings, Developer settings, jeton à portée fine avec la lecture des tickets." }
+        }
+      },
+      "tools": ["list_issues", "get_issue", "search_issues", "get_issue_comments"]
+    }
+  },
+  "agents": [
+    {
+      "id": "scout",
+      "name": { "en": "Scout", "fr": "Éclaireur" },
+      "summary": { "en": "Says which issues need a person first.", "fr": "Dit quels tickets demandent quelqu'un d'abord." },
+      "files": ["SOUL.md", "AGENTS.md"],
+      "model": "need:mind",
+      "permissions": {
+        "tools": {
+          "allow": ["mcp.github.list_issues", "mcp.github.get_issue", "mcp.github.search_issues", "mcp.github.get_issue_comments"],
+          "deny": ["fs.write", "fs.edit", "shell.run", "web.browse"]
+        }
+      }
+    }
+  ],
+  "parts": [
+    {
+      "id": "agent",
+      "do": "agent.create",
+      "args": { "agent": "scout" },
+      "requires": ["need:mind"],
+      "undo": "archive",
+      "proof": [{ "type": "agent", "id": "scout" }]
+    }
+  ],
+  "proofs": {
+    "installed": [{ "type": "agent", "id": "scout" }, { "type": "mcp", "server": "github" }],
+    "ready": [{ "type": "agent", "id": "scout" }, { "type": "mcp", "server": "github" }]
+  }
+}

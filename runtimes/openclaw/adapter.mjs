@@ -18,6 +18,7 @@
 //   repair            runtime.recover                            exec/recover.mjs
 //   send              agent.message                              exec/agent-message.mjs
 //   config.set        runtime.config-set (a `settings` path)     exec/config-set.mjs
+//   mcp.set           mcp.add | mcp.remove (an MCP server)       exec/mcp-set.mjs
 //   read              runtime.read                               exec/read.mjs
 //   locate            { agent }                                  exec/agent-chart.mjs (one folder: home = work)
 //   check             { type, … }                                checks/*.mjs
@@ -42,6 +43,7 @@ import channelConnect, { botToken } from "./exec/channel-connect.mjs";
 import channelPair from "./exec/channel-pair.mjs";
 import configSet from "./exec/config-set.mjs";
 import mainName from "./exec/main-name.mjs";
+import mcpSet, { remove as mcpRemove } from "./exec/mcp-set.mjs";
 import mindBind from "./exec/mind-bind.mjs";
 import read from "./exec/read.mjs";
 import recover from "./exec/recover.mjs";
@@ -52,6 +54,7 @@ import agentCheck from "./checks/agent.mjs";
 import channelCheck, { forget as forgetChannels } from "./checks/channel.mjs";
 import configCheck from "./checks/config.mjs";
 import identityCheck, { configNamed, identityName } from "./checks/identity.mjs";
+import mcpCheck from "./checks/mcp.mjs";
 import modelCheck, { forget as forgetModels, lastModel, LOCAL_PROVIDERS, verdict } from "./checks/model.mjs";
 import permissionCheck, { forget as forgetNodes, KEYS, macNode } from "./checks/permission.mjs";
 import skillCheck, { skillLister } from "./checks/skill.mjs";
@@ -77,6 +80,7 @@ const EXECUTORS = {
   "runtime.bind": mindBind,
   "runtime.recover": recover, "agent.message": agentMessage,
   "runtime.config-set": configSet, "runtime.read": read, "transcription.connect": transcriptionConnect,
+  "mcp.add": mcpSet, "mcp.remove": mcpRemove,
 };
 
 /** JSON with its object keys sorted, at every depth: one text for one value. */
@@ -88,8 +92,8 @@ export const planIntegrity = (card, probe) => createHash("sha256").update(canoni
 
 const fail = msg => { throw Object.assign(new Error(msg), { code: "RuntimeLacksVerb" }); };
 
-/** The executors that take the verb's whole input (agent.render's RenderInput), not only the step's arguments. */
-const WHOLE = new Set(["agent.create"]);
+/** The executors that take the verb's whole input (agent.render's RenderInput, mcp.set's McpInput), not only the step's arguments. */
+const WHOLE = new Set(["agent.create", "mcp.add", "mcp.remove"]);
 /** The fields of an input that are the dispatcher's envelope, not the verb's own. */
 const ENVELOPE = ["step", "probe", "planIntegrity", "result", "kept"];
 
@@ -160,7 +164,7 @@ function verb(steps, pick) {
 }
 
 /** The read-only checks OpenClaw answers (alta-runtime §4): { type, … } → { status, detail }. */
-const CHECKS = { agent: agentCheck, channel: channelCheck, config: configCheck, identity: identityCheck, model: modelCheck, permission: permissionCheck, skill: skillCheck, transcription: transcriptionCheck };
+const CHECKS = { agent: agentCheck, channel: channelCheck, config: configCheck, identity: identityCheck, mcp: mcpCheck, model: modelCheck, permission: permissionCheck, skill: skillCheck, transcription: transcriptionCheck };
 const defaultSkills = skillLister(program);
 
 async function check(i, ctx = {}) {
@@ -198,6 +202,8 @@ const verbs = {
       : i.kind !== "channel" ? null : i.args?.code !== undefined ? ["channel.pair-approve", { channel: i.provider, code: i.args.code }] : ["channel.connect", { channel: i.provider }]),
   repair: verb(["runtime.recover"], i => [i.kind, i.args ?? {}]),
   send: verb(["agent.message"], i => ["agent.message", { agent: i.agent, text: i.text }]),
+  // McpInput (§3): one MCP server of an installed chart, resolved by the server; its secrets only in ctx.secrets.
+  "mcp.set": verb(["mcp.add", "mcp.remove"], i => [i.state === "off" ? "mcp.remove" : "mcp.add", { chart: i.chart, server: i.server }]),
   "config.set": verb(["runtime.config-set"], i => ["runtime.config-set", { path: i.path, value: i.value }]),
   read: verb(["runtime.read"], i => ["runtime.read", { what: i.what }]),
   locate: (i, ctx) => locate(i, ctx),

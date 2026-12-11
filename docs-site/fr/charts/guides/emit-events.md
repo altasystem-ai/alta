@@ -69,7 +69,7 @@ Une valeur qui se lit comme un nombre, `true` ou `false` en est un ; tout le res
 "permissions": { "tools": { "allow": ["fs.read", "fs.write", "mcp.alta.event_emit"], "deny": ["shell.run"] } }
 ```
 
-L'outil prend le nom complet de l'événement et ses faits, et refuse ce que ton chart ne déclare pas. Il vient du serveur d'événements de la machine, que le propriétaire enregistre une fois dans le runtime comme serveur MCP `alta`, avec la commande `flows-inngest event mcp`.
+L'outil prend le nom complet de l'événement et ses faits, et refuse ce que ton chart ne déclare pas. Il vient du serveur d'événements de la machine, que le module `flows-inngest` (0.3.0 et après) déclare comme serveur MCP `alta` : il s'installe avec le module, avec sa carte de plan et sa preuve. Vois [Serveurs MCP](/fr/charts/guides/mcp-servers).
 
 ```sh [Terminal]
 flows-inngest event list chart.studio     # les derniers événements du chart

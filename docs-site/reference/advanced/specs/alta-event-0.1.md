@@ -202,9 +202,10 @@ event_names {}                      the events the installed charts declare, eac
 - An agent never says an event of the engine's catalog (`flow.…`, `agent.…`, `person.…`, `audio.…`): refused.
 - The tool's own description tells the agent what a fact is, and never to give the words of a message, the content
   of a file or a secret. The source of the events is `agent`, or the name given with `--source`.
-- The server is registered once in the runtime, by the owner, as a command: `alta-event mcp` in a checkout,
-  `flows-inngest event mcp` where the module is installed. A chart cannot register it: nothing a chart ships is run
-  as an MCP server.
+- The server is registered in the runtime by the chart `flows-inngest` (from 0.3.0), which declares it in its `mcp`
+  as Alta's own server (`"from": { "alta": "events" }`, alta-chart-0.1 §10a): its install step connects it, its proof
+  is `mcp { server: "alta" }`, its removal takes it away. A chart whose agents use the tools requires `flows-inngest`.
+  By hand, in a checkout: the command `alta-event mcp`. Only Alta's own charts name Alta's own server.
 
 ```json
 "permissions": { "tools": { "allow": ["fs.read", "mcp.alta.event_emit"], "deny": ["shell.run"] } }

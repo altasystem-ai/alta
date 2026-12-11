@@ -40,7 +40,7 @@
       },
       {
         "id": "flows-inngest",
-        "version": ">=0.2.0"
+        "version": ">=0.3.0"
       }
     ]
   },
@@ -80,6 +80,32 @@
         ]
       }
     ]
+  },
+  "mcp": {
+    "linear": {
+      "title": {
+        "en": "The tickets in Linear",
+        "fr": "Les tickets dans Linear"
+      },
+      "from": {
+        "url": "https://mcp.linear.app/mcp"
+      },
+      "headers": {
+        "Authorization": "Bearer secret:key"
+      },
+      "secrets": {
+        "key": {
+          "label": {
+            "en": "A Linear API key",
+            "fr": "Une clé d'API Linear"
+          },
+          "hint": {
+            "en": "Linear, Settings, Security & access, Personal API keys.",
+            "fr": "Linear, Settings, Security & access, Personal API keys."
+          }
+        }
+      }
+    }
   },
   "agents": [
     {
