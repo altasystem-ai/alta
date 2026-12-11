@@ -47,7 +47,7 @@ the part that applies the need.
 
 | Provider | Kind | Local | Features | Service | Sign-ins | Proof | Repairs |
 |---|---|---|---|---|---|---|---|
-| `postgres-own` | database | yes; about 1 GB of disk | vector | none | none | `database { provider: postgres-own }` | `service.restart { id: postgres }` |
+| `postgres-own` | database | yes; about 1 GB of disk | vector | none | none | `database { provider: postgres-own }` | none in this version (open question 6) |
 | `postgres-existing` | database | yes; only on a machine where a Postgres answers on the loopback (`has: ["postgres"]`) | vector when that Postgres has the extension | none | `signin.cli` postgres, flow `secret` | `database { provider: postgres-existing }` | `signin.again` |
 
 - **`postgres-own`**: a Postgres that is Alta's own. Its own data folder (`~/.local/share/alta/postgres`), its own
@@ -128,10 +128,12 @@ these failed, never the password. Sentence: "The database answers." / « La base
 - `alta-step memory` takes `--database own|existing` (the word of the need, the answers key `database`). With
   none, on a machine where a Postgres that is not Alta's answers, the part stops with a `need` (`database`): it
   never picks one by itself.
-- `flows-inngest` declares `"needs": { "database": { "optional": true } }` and is applied with
-  `"database": "need:database"`. Bound: its runs are in the database `inngest` there, and a database that does not
-  answer is a FAIL that says so. Not bound (the owner has no database): its own SQLite file, said in the plan
-  card. The connection error is never hidden.
+- `flows-inngest` declares `"needs": { "database": {} }` and is applied with `"database": "need:database"`: its
+  runs are in the database `inngest` of the owner's Postgres, and a database that does not answer is a FAIL that
+  says so. The connection error is never hidden. The module no longer picks SQLite by itself: `postgres-own` can
+  always be installed, so a machine with no database gets one. SQLite stays in two cases only, both said in the
+  plan card: a machine whose flows engine already keeps its runs in a SQLite file (kept: its runs in progress live
+  there; moving them is open question 5), and `--store sqlite`, asked on purpose (the module's own tests).
 
 ## Rules
 
@@ -206,5 +208,9 @@ The sign-in step, only when that Postgres asks for a password: "Password of the 
 3. Moving an installed machine from one provider to the other (dump and restore) is not in this RFC: changing the
    binding of an installed chart is refused with a sentence that says so.
 4. A database on another machine (the owner's server) is a third provider, later.
+5. Moving the runs of a machine whose flows engine is on SQLite into Postgres: Inngest has no tool for it; the
+   proposal is to wait for no run in progress, then start on Postgres with an empty history.
+6. A repair that restarts Alta's own Postgres (`service.restart`): the repair reads a service of the chart
+   (`services`), and the provider's service belongs to no chart. It needs a service a provider's row carries.
 
 ## Changes during comment
