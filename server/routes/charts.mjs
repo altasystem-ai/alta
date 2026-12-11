@@ -11,7 +11,9 @@
 //                                     ALTA_CHARTS, local, or a repository's name)
 //   POST /api/charts/install          { id, values?, grants?, replaceEdited? } → { ok, chart, version, revision, quest }
 //                                     capability install; grants: the repairs the owner ticked in "Repairs I allow"
-//                                     (none by default); refused (409) when pinned, lower, or its agent files edited
+//                                     (none by default); refused (409) when pinned, lower, or its agent files edited,
+//                                     and when this server would not serve its plan (PlanNotServed: nothing recorded;
+//                                     the same for a rollback and a removal)
 //   POST /api/charts/consent          { id } → { ok, chart, version, revision, written }   capability install: the
 //                                     `consent` step of the install plan writes revision 1 of the release (values
 //                                     filled by `from`, needs answered with no question); nothing when installed
@@ -40,8 +42,8 @@
 import { readBody, send } from "../http.mjs";
 import { describeHost } from "../lib/mode.mjs";
 import { installedChart, release } from "../lib/charts.mjs";
-import { admit, answer, catalog, change, changePlan, consent, forget, history, markRemoving, pin, rollback, rollbackPlan, template, unpin } from "../lib/releases.mjs";
-import { freshen } from "../game.mjs";
+import { NOT_SERVED, admit, answer, catalog, change, changePlan, consent, forget, history, markRemoving, pin, rollback, rollbackPlan, template, unpin } from "../lib/releases.mjs";
+import { freshen, servesPlan } from "../game.mjs";
 import { count } from "../lib/telemetry.mjs";
 import { refreshSoon, refreshSystem } from "../system/refresh.mjs";
 
@@ -61,6 +63,10 @@ function changed() {
   refreshSoon();
 }
 const idOf = b => String(b?.id ?? "");
+/** A rollback or a removal is refused before anything is written when no client could drive its plan. */
+async function drivable(id) {
+  if (release(id) && !(await servesPlan(id))) throw Object.assign(new Error(NOT_SERVED(id)), { status: 409, body: { error: NOT_SERVED(id), reason: "PlanNotServed" } });
+}
 const revOf = b => (b?.revision === undefined || b?.revision === null ? undefined : b.revision);
 
 export default [
@@ -70,7 +76,7 @@ export default [
     return { chart: id, current: release(id)?.revision ?? null, releases: history(id) };
   }) },
   { method: "POST", path: "/api/charts/template", handler: (req, res) => reply(res, async () => { const b = await readBody(req); return template({ id: idOf(b), values: b.values ?? {}, bindings: b.bindings, localOnly: b.localOnly === true }, describeHost()); }) },
-  { method: "POST", path: "/api/charts/install", cap: "install", handler: (req, res) => reply(res, async () => { const b = await readBody(req); const r = await admit({ id: idOf(b), values: b.values ?? {}, grants: b.grants ?? [], replaceEdited: b.replaceEdited === true, bindings: b.bindings, localOnly: b.localOnly === true }, describeHost()); changed(); count("chart.installed", { locality: installedChart(idOf(b))?.chart?.locality }); return r; }) },
+  { method: "POST", path: "/api/charts/install", cap: "install", handler: (req, res) => reply(res, async () => { const b = await readBody(req); const r = await admit({ id: idOf(b), values: b.values ?? {}, grants: b.grants ?? [], replaceEdited: b.replaceEdited === true, bindings: b.bindings, localOnly: b.localOnly === true }, describeHost(), { drivable: servesPlan }); changed(); count("chart.installed", { locality: installedChart(idOf(b))?.chart?.locality }); return r; }) },
   { method: "POST", path: "/api/charts/consent", cap: "install", handler: (req, res) => reply(res, async () => { const r = await consent({ id: idOf(await readBody(req)) }, describeHost()); if (r.written) { changed(); count("chart.installed", { locality: installedChart(r.chart)?.chart?.locality }); } return r; }) },
   { method: "POST", path: "/api/charts/answer", cap: "install", handler: (req, res) => reply(res, async () => {
     const b = await readBody(req);
@@ -85,9 +91,9 @@ export default [
     return r;
   }) },
   { method: "POST", path: "/api/charts/rollback/plan", handler: (req, res) => reply(res, async () => { const b = await readBody(req); return rollbackPlan({ id: idOf(b), revision: revOf(b) }, describeHost()); }) },
-  { method: "POST", path: "/api/charts/rollback", cap: "install", handler: (req, res) => reply(res, async () => { const b = await readBody(req); const r = rollback({ id: idOf(b), revision: revOf(b), replaceEdited: b.replaceEdited === true }, describeHost()); changed(); return r; }) },
+  { method: "POST", path: "/api/charts/rollback", cap: "install", handler: (req, res) => reply(res, async () => { const b = await readBody(req); await drivable(idOf(b)); const r = rollback({ id: idOf(b), revision: revOf(b), replaceEdited: b.replaceEdited === true }, describeHost()); changed(); return r; }) },
   { method: "POST", path: "/api/charts/pin", cap: "install", handler: (req, res) => reply(res, async () => { const b = await readBody(req); const r = pin(idOf(b), b.reason); changed(); return r; }) },
   { method: "POST", path: "/api/charts/unpin", cap: "install", handler: (req, res) => reply(res, async () => { const r = unpin(idOf(await readBody(req))); changed(); return r; }) },
-  { method: "POST", path: "/api/charts/remove", cap: "install", handler: (req, res) => reply(res, async () => { const r = markRemoving(idOf(await readBody(req))); changed(); return r; }) },
+  { method: "POST", path: "/api/charts/remove", cap: "install", handler: (req, res) => reply(res, async () => { const id = idOf(await readBody(req)); await drivable(id); const r = markRemoving(id); changed(); return r; }) },
   { method: "POST", path: "/api/charts/forget", cap: "install", handler: (req, res) => reply(res, async () => { const r = forget(idOf(await readBody(req))); changed(); return r; }) },
 ];

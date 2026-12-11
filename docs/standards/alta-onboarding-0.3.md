@@ -126,8 +126,8 @@ the game file: the client asks for it with the game (`GET /api/game?install=<cha
 not have left out), and the server serves it (`catalogInstall`, `server/lib/releases.mjs`, rendered by `server/game.mjs`): before the chart
 has a release, rendered from the catalog for this machine, its `consent` first; the consent writes revision 1
 (`POST /api/charts/consent`, as a `from` quest's does), and from then on the quest is the release's (`installedCharts`),
-asked or not. A chart a `from` quest renders is installed by that quest instead: the server serves no install quest for
-it. `journey()`'s store asks for the charts its beats play (`guideInstalls`), and its proofs ask for the quest's chart
+asked or not. A chart a `from` quest renders is installed by that quest instead: the game file shows no install quest for it,
+but asked, the server serves it all the same, installed or not (the plan of its release: an upgrade drives it). `journey()`'s store asks for the charts its beats play (`guideInstalls`), and its proofs ask for the quest's chart
 (`installQuestChart`, `core/quests/from-chart.ts`). An interface uses it to show "the plan" of a chart its system view
 lists as available (alta-system-1, the row's action `{ chart, do: "install" }`): a guide of one beat over that quest.
 
