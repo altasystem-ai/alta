@@ -25,6 +25,9 @@ alta flow answer <run> excerpts@en --files ./clip-en.mp4
 alta flow answer <run> client-review@nl-be no "the intro is cut"
 ```
 
+The chart installs on a Mac with Alta OS (it requires `flows-inngest`). On Linux, or without Alta OS, the same flow
+runs with Claude Code doing the agent steps and no install: see "Run it without Alta OS" in the guide.
+
 Without `profiles`, the first step asks a person for the profile of each language (avatar, voice, address, imposed
 words).
 

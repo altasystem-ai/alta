@@ -257,7 +257,7 @@ change and fix every problem. Then install it, start a run with
 fails until the run ends.
 ```
 
-To remove it all: `alta uninstall course-localization-crew --yes` archives the agents. The flow and its runs stay on the machine; `flows-inngest flow remove course-localization` takes the flow off.
+To remove it all: `alta uninstall course-localization-crew --yes` archives the agents and takes the flows off the machine. The runs stay, each in its folder.
 
 <NextSteps :items="[
   { title: 'Ship flows and triggers', text: 'Start a flow on an event of the chart, or at a time.', link: '/charts/guides/ship-flows', kind: 'guide' },

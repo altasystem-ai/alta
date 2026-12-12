@@ -62,7 +62,7 @@ export function installability(c: Chart, host: Host, setup?: Setup): { ok: true 
 }
 
 /** The undo of a part as another executor of the closed list, when there is one. */
-const INVERSE: Record<string, string> = { "agent.create": "agent.archive", "mcp.add": "mcp.remove", "automation.enable": "automation.disable", "automation.disable": "automation.enable" };
+const INVERSE: Record<string, string> = { "agent.create": "agent.archive", "flow.add": "flow.remove", "mcp.add": "mcp.remove", "automation.enable": "automation.disable", "automation.disable": "automation.enable" };
 
 /** A step title for a part, from its own title or from what its executor does. */
 export function partTitle(p: ChartPart, args: Record<string, unknown>, undo = false): T2 {
@@ -76,6 +76,7 @@ export function partTitle(p: ChartPart, args: Record<string, unknown>, undo = fa
     case "workflow.install": return t(`Install ${x}`, `Installer ${x}`);
     case "skill.install": return t(`Add the skill ${x}`, `Ajouter la compétence ${x}`);
     case "flow.add": return t(`Add the flow ${x}`, `Ajouter le flow ${x}`);
+    case "flow.remove": return t(`Take the flow ${x} off this machine`, `Retirer le flow ${x} de cette machine`);
     case "mcp.add": return t(`Connect the MCP server ${x}`, `Brancher le serveur MCP ${x}`);
     case "mcp.remove": return t(`Take the MCP server ${x} away`, `Retirer le serveur MCP ${x}`);
     case "model.pull": return t(`Download the model ${x}`, `Télécharger le modèle ${x}`);
@@ -573,7 +574,7 @@ export function installPlan(chart: Chart, o: PlanOptions = {}): InstallPlan {
     const args = resolveRefs(p.args as Record<string, unknown>, chosen);
     const held = ownedByPart(p, args, c);
     if (held && o.keep?.[ownedKey(held)]) continue;   // another installed chart declares it too: it stays
-    if (inv === "agent.archive" || inv === "mcp.remove") args.chart = c.id;
+    if (inv === "agent.archive" || inv === "mcp.remove" || inv === "flow.remove") args.chart = c.id;
     undo.push({ id: `undo-${p.id}`, kind: "action", title: partTitle(p, args, true), run: { do: inv, args } } as Step);
   }
   return {
