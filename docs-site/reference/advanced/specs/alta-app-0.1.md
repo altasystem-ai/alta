@@ -8,7 +8,7 @@ type: "reference"
 <p class="generated-note">Generated from <a href="https://github.com/altasystem-ai/alta/blob/main/docs/standards/alta-app-0.1.md"><code>docs/standards/alta-app-0.1.md</code></a> · <code>npm run docs:gen</code></p>
 
 Code: [`core/apps/app.ts`](/reference/advanced/core-api/apps-app) (types, `checkApp`, `checkApps`), [`server/lib/apps.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/lib/apps.mjs) (the apps of a server, the files of
-`/apps/<app id>/`), [`server/routes/apps.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/routes/apps.mjs) (`GET /api/apps`), `desktop/src/apps/` (the left bar, the frame, the
+`/apps/<app id>/`), [`server/routes/apps.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/routes/apps.mjs) (`GET /api/apps`), `desktop/src/apps/` (the Apps page, the frame, the
 messages), [`scripts/apps-compose.mjs`](https://github.com/altasystem-ai/alta/blob/main/scripts/apps-compose.mjs) (the apps built elsewhere, into the Mac app). Tests: [`tests/apps.test.ts`](https://github.com/altasystem-ai/alta/blob/main/tests/apps.test.ts),
 `desktop/tests/apps.test.ts`. Proposal: RFC 0017 (`rfcs/0017-alta-os-app-and-apps.md`).
 
@@ -41,7 +41,7 @@ reads the machine and acts on it through the routes of Alta OS, with the same pl
 | `requires` | `{ alta: string }` | optional: a range of versions of Alta OS, such as `>=0.1` (`app.version`) |
 | `view` | string | the page's entry, a path inside the folder to an `.html` file: `view/index.html` (`app.view`) |
 | `icon` | string | optional: a path inside the folder to an `.svg` file of at most 16 KB, drawn in the text's colour; absent, the app's first letter (`app.icon`) |
-| `nav` | list | 1 to 8 entries, shown under the app's name in the left bar, in this order (`app.nav`) |
+| `nav` | list | 1 to 8 entries, shown under Apps in the left bar while the app is open, in this order (`app.nav`) |
 | `nav[].id` | string | `/^[a-z][a-z0-9-]{0,31}$/`, unique in the app |
 | `nav[].label` | `{ en, fr }` | 1 to 32 characters each |
 | `nav[].path` | string | the hash the entry opens in the app's page: `#` or `#<something>` |
@@ -74,7 +74,8 @@ segment. The manifest is data: nothing in it is run, and it adds nothing to a cl
   (`app.duplicate`), stop the build.
 - **A server** reads the folders of its `apps/` and those given with `--app DIR` (repeatable; ignored with
   `--packaged`). An app that fails `checkApp` (its page included) is left out and said in the log; two apps with one id
-  stop the start (exit 2).
+  stop the start (exit 2). From a copy of the repository, `npm run app -- --app=DIR` opens the Mac app's window with
+  that folder's app too.
 - **Nothing is downloaded.** An app is part of the build: it is never installed from a repository, a chart or a file at
   run time.
 - `alta lint` checks an `alta-app.json` with its folder; a page that is not built yet is a warning there.
@@ -95,7 +96,8 @@ server), the gateway's signature in hosted mode. An app's page has exactly the r
 
 ## 5. The frame and its messages
 
-Alta OS's page shows an app's page in a frame that fills the content area:
+Alta OS's **Apps** page (`#apps`) shows each app the server serves as a card that opens it, the apps still to come,
+and how to add one. It shows an app's page in a frame that fills the content area:
 `/apps/<app id>/?t=<token>&lang=<en|fr>&theme=<light|dark><nav path>`. Its own addresses are `#app/<app id>` and
 `#app/<app id>/<nav id>`.
 

@@ -61,7 +61,7 @@ Pour installer ton propre chart d'agent, les étapes jusqu'à **Donner son nom �
 
 **Système** montre ce qui tourne sur le Mac, par type : charts, agents, skills, automatisations, connexions. Chaque ligne dit son rôle, d'où elle vient, si elle est conforme (comme installée) et si elle fonctionne. Un clic ouvre le détail à droite. Quand il reste quelque chose à faire, son action ouvre l'installation sur cette étape.
 
-Un chart que tu installes avec `alta install` apparaît ici comme une release. La page **Flows** liste les flows du Mac et leurs runs. Les apps construites sur Alta OS viennent après ces pages, sous **Apps**.
+Un chart que tu installes avec `alta install` apparaît ici comme une release. La page **Flows** liste les flows du Mac et leurs runs. La page **Apps** liste les apps construites sur Alta OS, celles à venir, et comment [en ajouter une](#apps).
 
 </Step>
 
@@ -104,6 +104,31 @@ npm run app -- --actions
 ```
 
 `npm run app -- --demo` montre à la place une machine de démo, et ne lit rien de chez toi. Lancée depuis le dépôt, l'app utilise le dépôt lui-même : elle ne copie pas le moteur dans `~/alta_system/alta-os`.
+
+## Ajouter une app {#apps}
+
+Une app pour Alta OS ajoute ses propres pages à la fenêtre, à côté d'Installation, Système et Flows. Elle lit la machine par Alta OS et agit dessus avec les mêmes cartes de plan et le même accord. Une app est un dossier :
+
+```text
+mon-app/
+  alta-app.json      le manifeste : son id, son nom, son résumé, sa version et ses entrées
+  icon.svg           son icône (facultative)
+  view/index.html    sa page, construite par le build de l'app
+```
+
+Le manifeste suit le format [alta.app/0.1 (en anglais)](/reference/advanced/specs/alta-app-0.1). `alta lint` le vérifie avec son dossier, comme un chart :
+
+```sh [Terminal]
+alta lint mon-app
+```
+
+Puis, depuis le dépôt, ouvre Alta OS avec l'app :
+
+```sh [Terminal]
+npm run app -- --app=mon-app
+```
+
+L'app apparaît sur la page **Apps** ; un clic ouvre sa page dans la fenêtre. `--app` peut être donné plusieurs fois. L'app Mac construite ne lit que les apps construites dedans.
 
 <NextSteps :items="[
   { title: 'D’Alta OS à ton premier chart installé', text: 'Tout le chemin, de l’app à un chart que tu changes et retires.', link: '/fr/start/quickstart', kind: 'tutorial' },

@@ -1,4 +1,4 @@
-// Alta OS's page: the left bar and the page shown (Setup, System, Flows, or an app for Alta OS in its frame, by the
+// Alta OS's page: the left bar and the page shown (Setup, System, Flows, Apps, or an app for Alta OS in its frame, by the
 // address's hash), inside the UI library's provider (theme `alta`, the system's light or dark, words that address
 // nobody, neutral words: no quest, world or game). An app's own page speaks as it says (its manifest's `register`).
 import { useCallback, useEffect, useState } from "react";
@@ -8,6 +8,7 @@ import { SetupPage } from "./setup/SetupPage";
 import { SystemPage } from "./system/SystemPage";
 import { FlowsPage } from "./flows/FlowsPage";
 import { AppPage } from "./apps/AppPage";
+import { AppsPage } from "./apps/AppsPage";
 import { loadApps, type App as AltaApp } from "./apps/apps";
 import { appRouteOf, chartOf, flowsRouteOf, pageOf, stepOf, type AppRoute, type FlowsRoute, type Page } from "./chrome/pages";
 import { firstLang, type Lang } from "./i18n/strings";
@@ -61,6 +62,7 @@ export function App({ session }: { session: Session }) {
         {page === "app" && appRoute ? <AppPage app={app} route={appRoute} lang={lang} token={session.token} onNav={onNav} />
           : page === "system" ? <SystemPage session={session} lang={lang} go={go} />
           : page === "flows" ? <FlowsPage session={session} lang={lang} route={flows} />
+          : page === "apps" ? <AppsPage lang={lang} apps={apps} />
           : <SetupPage key={`${chart ?? ""}/${step ?? ""}`} session={session} lang={lang} chart={chart} step={step} go={go} />}
       </div>
     </alta-provider>

@@ -1,9 +1,11 @@
-// The modules a person opens by the address's hash: Setup by default, System on #system, Flows on #flows.
+// The modules a person opens by the address's hash: Setup by default, System on #system, Flows on #flows, Apps on #apps.
 import { expect, it } from "vitest";
 import { PAGES, pageOf } from "../src/chrome/pages";
 
-it("opens Setup by default, System on #system and Flows on #flows", () => {
-  expect(PAGES).toEqual(["setup", "system", "flows", "app"]);
+it("opens Setup by default, System on #system, Flows on #flows and Apps on #apps", () => {
+  expect(PAGES).toEqual(["setup", "system", "flows", "apps", "app"]);
+  expect(pageOf("#apps")).toBe("apps");
+  expect(pageOf("#app/alta.world")).toBe("app");
   expect(pageOf("")).toBe("setup");
   expect(pageOf("#system")).toBe("system");
   expect(pageOf("#flows")).toBe("flows");

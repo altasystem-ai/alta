@@ -1,5 +1,6 @@
-// The pages a person can open, by the address's hash: Setup by default, System on #system, Flows on #flows, and an app
-// for Alta OS on #app/<app id>[/<nav id>] (rfcs/0017).
+// The pages a person can open, by the address's hash: Setup by default, System on #system, Flows on #flows, Apps on
+// #apps (the apps for Alta OS, those to come, how to add one), and an app for Alta OS on #app/<app id>[/<nav id>]
+// (rfcs/0017).
 // `#setup/<chart>` is Setup over one chart's install (System's "See the plan"): the guide of one beat over its install
 // quest. `#setup/<chart>/<step>` is Setup over that one step of the chart (a todo of System: do the step again), in the
 // quest that serves it.
@@ -7,7 +8,7 @@
 // Flows: `#flows` the list; `#flows/<flow>` a flow on its runs, `#flows/<flow>/graph` on its graph;
 // `#flows/<flow>/runs/<run>` a run on its graph, `…/runs/<run>/engine` on the engine's own page, `…/runs/<run>/step/<key>`
 // on its graph with that instance open (a row of "Waiting for an answer"). Ids are encoded as URI components.
-export const PAGES = ["setup", "system", "flows", "app"] as const;
+export const PAGES = ["setup", "system", "flows", "apps", "app"] as const;
 export type Page = (typeof PAGES)[number];
 export const pageOf = (hash: string): Page => {
   const p = hash.slice(1).split("/")[0];

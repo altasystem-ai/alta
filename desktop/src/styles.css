@@ -28,19 +28,17 @@ body {
   display: flex; align-items: center; gap: 10px; min-height: 36px; padding: 6px 8px;
   color: var(--aui-color-ink); text-decoration: none; border-left: 2px solid transparent;
 }
+.nav-item[aria-current="true"] { font-weight: 500; }
 .nav-item[aria-current="page"] { background: var(--aui-color-surface-2); border-left-color: var(--aui-color-ink); font-weight: 500; }
 .nav-item[aria-current="page"]:focus-visible { outline: 2px solid var(--aui-color-focus); outline-offset: 2px; }
 .nav-item[aria-disabled="true"] { color: var(--aui-color-muted); opacity: .55; cursor: default; }
-.nav-group {
-  margin: 20px 8px 6px; font-size: 11px; text-transform: uppercase; letter-spacing: var(--aui-tracking-eyebrow, .14em);
-  color: var(--aui-color-muted);
-}
 .glyph { flex: none; }
 /* An app for Alta OS: its own icon (an SVG the server serves), else its first letter in a square. */
 .app-letter { display: inline-grid; place-items: center; width: 18px; height: 18px; border: 1.5px solid currentColor; font-size: 11px; font-weight: 600; line-height: 1; }
 .app-icon { display: inline-block; width: 18px; height: 18px; background: currentColor; mask: no-repeat center / contain; -webkit-mask: no-repeat center / contain; }
-.nav-app-name { display: flex; align-items: center; gap: 10px; margin: 6px 0 2px; padding: 0 10px; font-weight: 500; }
-.nav-sub { padding-left: 38px; }
+/* The app open, under Apps. */
+.nav-subs { margin-top: 2px; }
+.nav-sub { min-height: 32px; padding-left: 36px; font-size: 14px; }
 .sidebar-foot { margin-top: auto; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 8px; }
 .demo-badge {
   margin: 0; padding: 2px 8px; font-size: 11px; text-transform: uppercase; letter-spacing: .12em;
@@ -75,6 +73,72 @@ h1 { margin: 0; font-family: var(--aui-font-display); font-weight: var(--aui-tit
 .system-list { margin-top: 32px; }
 /* The drawer sits over the right edge: the page leaves it its room while it is open. */
 .system:has(alta-system-list[data-drawer="open"]) .page { padding-right: calc(var(--aui-system-drawer-width, 440px) + 48px); max-width: calc(1040px + var(--aui-system-drawer-width, 440px)); }
+
+/* ---------------------------------------------------------------- the Apps page */
+.apps-section { margin-top: 48px; }
+.apps-h2 {
+  display: flex; align-items: center; gap: 12px; margin: 0 0 16px; font-size: 12px; font-weight: 500;
+  text-transform: uppercase; letter-spacing: var(--aui-tracking-eyebrow, .14em); color: var(--aui-color-muted);
+}
+.apps-h2::after { content: ""; flex: 1; height: 1px; background: var(--aui-color-line); }
+.apps-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
+.apps-grid > li { display: flex; }
+.apps-card {
+  flex: 1; display: flex; flex-direction: column; min-height: 100%; color: var(--aui-color-ink); text-decoration: none;
+  background: var(--aui-color-surface); border: 1px solid var(--aui-color-line-strong);
+}
+.apps-card-art {
+  position: relative; display: grid; place-items: center; height: 132px; overflow: hidden;
+  border-bottom: 1px solid var(--aui-color-line);
+  /* A quiet grid behind the mark: the tiles an app adds to Alta OS. */
+  background-color: var(--aui-color-surface-2);
+  background-image:
+    linear-gradient(var(--aui-color-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--aui-color-line) 1px, transparent 1px);
+  background-size: 22px 22px; background-position: center center;
+}
+.apps-card-art .glyph { position: relative; padding: 14px; box-sizing: content-box; background: var(--aui-color-canvas); border: 1px solid var(--aui-color-ink); }
+.apps-card-art .app-icon, .apps-card-art .app-letter { width: 44px; height: 44px; font-size: 22px; }
+.apps-card-body { flex: 1; display: flex; flex-direction: column; gap: 8px; padding: 18px 20px 20px; }
+.apps-card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.apps-card-name { margin: 0; font-family: var(--aui-font-display); font-size: 20px; font-weight: 500; letter-spacing: -.01em; line-height: 1.2; }
+.apps-card-version { font-size: 12px; color: var(--aui-color-muted); font-variant-numeric: tabular-nums; }
+.apps-card-summary { margin: 0; font-size: 14px; color: var(--aui-color-ink-soft); }
+.apps-card-foot { margin-top: auto; padding-top: 8px; font-size: 13px; }
+.apps-badge {
+  flex: none; padding: 1px 8px; font-size: 11px; text-transform: uppercase; letter-spacing: .12em;
+  border: 1px dashed var(--aui-color-line-strong); color: var(--aui-color-ink-soft);
+}
+/* Coming: the mark drawn in a dashed square, quieter. */
+.apps-card-soon .apps-card-art .glyph { border-style: dashed; border-color: var(--aui-color-line-strong); color: var(--aui-color-ink-soft); }
+.apps-card-live { cursor: pointer; transition: border-color .15s, background-color .15s; }
+.apps-card-live:hover { border-color: var(--aui-color-ink); }
+.apps-card-live:hover .apps-card-open { text-decoration: underline; text-underline-offset: 3px; }
+.apps-card-live:focus-visible { outline: 2px solid var(--aui-color-focus); outline-offset: 2px; }
+.apps-card-open { font-weight: 600; }
+.apps-link { color: var(--aui-color-ink); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--aui-color-line-strong); }
+.apps-link:hover { text-decoration-color: var(--aui-color-ink); }
+.apps-link:focus-visible { outline: 2px solid var(--aui-color-focus); outline-offset: 2px; }
+.apps-link-strong { font-weight: 600; }
+
+.apps-add { padding: 0; }
+.apps-add-lead { margin: 0 0 24px; max-width: 62ch; color: var(--aui-color-ink-soft); }
+.apps-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; border: 1px solid var(--aui-color-line-strong); }
+.apps-steps > li { display: grid; grid-template-columns: 56px minmax(0, 1fr); background: var(--aui-color-surface); }
+.apps-steps > li + li { border-top: 1px solid var(--aui-color-line); }
+.apps-step-n {
+  display: grid; place-items: start center; padding-top: 18px; font-family: var(--aui-font-display); font-size: 20px; font-weight: 300;
+  border-right: 1px solid var(--aui-color-line); color: var(--aui-color-muted);
+}
+.apps-steps > li > div { padding: 16px 20px 18px; min-width: 0; }
+.apps-steps p { margin: 0; font-size: 14px; }
+.apps-cmd, .apps-tree {
+  margin: 10px 0 0; padding: 10px 14px; overflow-x: auto; font-family: var(--aui-font-mono, ui-monospace, "SF Mono", Menlo, monospace);
+  font-size: 13px; line-height: 1.6; background: var(--aui-color-ink); color: var(--aui-color-canvas); border-radius: 0;
+}
+.apps-tree { background: var(--aui-color-canvas); color: var(--aui-color-ink-soft); border: 1px solid var(--aui-color-line); }
+.apps-cmd-prompt { margin-right: 10px; opacity: .5; user-select: none; }
+.apps-links { display: flex; flex-wrap: wrap; gap: 8px 28px; margin: 20px 0 0; font-size: 14px; }
 
 /* ---------------------------------------------------------------- the journey (the library's element) */
 .journey { margin-top: 32px; }

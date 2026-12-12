@@ -1,5 +1,5 @@
 // The Mac app of Alta OS (desktop/shell/main.cjs) with the fake programs and a temporary home: the window loads Alta
-// OS's page from the app's own server, the token leaves the address, the left bar lists the apps, Alta World's page
+// OS's page from the app's own server, the token leaves the address, the Apps page lists the apps, Alta World's page
 // opens in its frame (same origin) and plays, nothing outside the origin loads, and quitting leaves no process.
 // ALTA_SHELL_APP=<path to the built .app> runs the same test on the built app (npm run dist).
 import { _electron as electron, expect, test } from "@playwright/test";
@@ -35,10 +35,14 @@ test("the app opens Alta OS, shows Alta World in its frame, locks both to its or
   expect(url.searchParams.get("t")).toBeNull();
   await expect(page.locator("#setup")).toBeVisible();
 
-  // the left bar lists Alta World; its page opens in a frame of the same origin, with the token, and the game runs
-  const world = page.locator('a.nav-item[href="#app/alta.world"]');
-  await expect(world).toBeVisible();
-  await world.click();
+  // the left bar opens the Apps page: Alta World is coming, Alta Company too, with how to add an app
+  await page.locator('a.nav-item[href="#apps"]').click();
+  await expect(page.locator('#apps .apps-card-soon[data-app="alta.world"]')).toBeVisible();
+  await expect(page.locator('#apps .apps-card-soon[data-app="alta.company"]')).toBeVisible();
+  await expect(page.locator("#apps .apps-cmd")).toHaveCount(2);
+  // its page opens in a frame of the same origin, with the token, and the game runs; the left bar shows it under Apps
+  await page.evaluate(() => { location.hash = "#app/alta.world"; });
+  const world = page.locator('a.nav-sub[href="#app/alta.world"]');
   const frame = page.frameLocator(".app-frame iframe");
   const src = new URL(await page.locator(".app-frame iframe").getAttribute("src") ?? "", url.origin);
   expect([src.origin, src.pathname]).toEqual([url.origin, "/apps/alta.world/"]);
