@@ -107,11 +107,11 @@
         "tools": {
           "allow": [
             "fs.read",
+            "fs.write",
             "agent.send",
             "channel.send"
           ],
           "deny": [
-            "fs.write",
             "shell.run",
             "web.browse",
             "secrets.use"

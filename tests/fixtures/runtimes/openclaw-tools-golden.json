@@ -202,11 +202,11 @@
    "agents[1]": {
     "allow": [
      "read",
+     "write",
      "sessions_send",
      "message"
     ],
     "deny": [
-     "write",
      "exec",
      "browser",
      "secrets"

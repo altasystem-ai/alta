@@ -942,6 +942,16 @@ export function chartProblems(input: unknown, env: ChartEnv = {}): ChartProblem[
     // An event of this chart the flow says or starts on is one the chart declares.
     const named = [...(Array.isArray(flow?.on) ? flow.on : []).map(o => (o as { event?: unknown })?.event), ...(Array.isArray(flow?.steps) ? flow.steps : []).flatMap(s => (Array.isArray((s as { emits?: unknown })?.emits) ? (s as { emits: { event?: unknown }[] }).emits.map(e => e?.event) : []))];
     for (const n of new Set(named)) if (chartOfEvent(n) === c.id && !eventNames.has(String(n).slice(`chart.${c.id}.`.length))) say("chart.flows", at, `the flow names the event ${String(n)}, which this chart does not declare in events`);
+    // An agent step's tools are tools its agent may use: a step that needs fs.write from an agent that denies it fails every run.
+    for (const st of Array.isArray(flow?.steps) ? flow.steps as Record<string, unknown>[] : []) {
+      if (st?.by !== "agent" || !Array.isArray(st.tools)) continue;
+      const agent = (Array.isArray(c.agents) ? c.agents : []).find(a => (a as { id?: unknown })?.id === st.agent) as { permissions?: { tools?: { allow?: unknown; deny?: unknown } } } | undefined;
+      const tp = agent?.permissions?.tools;
+      if (!tp) continue;
+      const allow = Array.isArray(tp.allow) ? tp.allow as string[] : null, deny = Array.isArray(tp.deny) ? tp.deny as string[] : [];
+      const refused = (st.tools as unknown[]).filter(t => typeof t === "string" && (deny.includes(t) || (allow && !allow.includes(t))));
+      if (refused.length) say("chart.flows", at, `${f}/flow.json: the step ${String(st.id)} needs ${refused.join(", ")}, which the agent ${String(st.agent)} may not use (its permissions.tools): allow it on the agent, or take it off the step`);
+    }
   });
   addParts.forEach(p => { if (!isObj(p.args) || typeof p.args.flow !== "string" || !shippedFlows.has(p.args.flow)) say("chart.flows", `parts.${String(p.id)}`, "flow.add adds a flow the chart lists in flows"); });
 

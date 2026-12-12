@@ -1004,7 +1004,7 @@
   "id": "chart.flows",
   "standard": "chart",
   "space": "protocol",
-  "summary": "A flow the chart ships is malformed: its folder is not `flows/<flow id>`, its `flow.json` is missing or not valid, it names another chart, no part `flow.add` adds it, or it names an event of the chart that `events` does not declare.",
+  "summary": "A flow the chart ships is malformed: its folder is not `flows/<flow id>`, its `flow.json` is missing or not valid, it names another chart, no part `flow.add` adds it, it names an event of the chart that `events` does not declare, or an agent step needs a tool its agent's `permissions.tools` refuses.",
   "anchor": "chart-flows"
  },
  {

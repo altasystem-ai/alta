@@ -895,9 +895,9 @@ An agent names `mcp.<server>.<tool>` with a server this chart does not declare (
 
 ### `chart.flows` {#chart-flows}
 
-A flow the chart ships is malformed: its folder is not `flows/<flow id>`, its `flow.json` is missing or not valid, it names another chart, no part `flow.add` adds it, or it names an event of the chart that `events` does not declare.
+A flow the chart ships is malformed: its folder is not `flows/<flow id>`, its `flow.json` is missing or not valid, it names another chart, no part `flow.add` adds it, it names an event of the chart that `events` does not declare, or an agent step needs a tool its agent's `permissions.tools` refuses.
 
-**Fix:** List the folder in `flows`, keep a valid `flow.json` in it, and add a part `{ "do": "flow.add", "args": { "flow": "<flow id>" } }`.
+**Fix:** List the folder in `flows`, keep a valid `flow.json` in it, add a part `{ "do": "flow.add", "args": { "flow": "<flow id>" } }`, and give each agent the tools its steps need.
 
 ### `chart.events` {#chart-events}
 
