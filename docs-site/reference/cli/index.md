@@ -25,6 +25,7 @@ type: "index"
 | [`alta verify`](/reference/cli/verify) | recomputes the tree digest, checks it is the one an attestation signed and who signed it (offline); prints the chart's risk level; exit 1 if not verified |
 | [`alta attest`](/reference/cli/attest) | for publishers and reviewers: signs a statement that names the chart's id, version and tree digest; writes `<id>`-`<version>`.`<type>`.intoto.json |
 | [`alta repairs`](/reference/cli/repairs) | what is repaired when a release's proof fails: the machine's policy (auto: a safe repair runs by itself and is reported; ask: every repair is asked), and the repairs you allow under ask |
+| [`alta flow`](/reference/cli/flow) | the flows of this machine and their runs, through its server: start a run, follow it step by step, answer the step that waits for a person, cancel it |
 | [`alta runtime`](/reference/cli/runtime) | the runtimes agents run on: the adapters of the registry and what each can do, a skeleton adapter, the conformance charts against an adapter |
 | [`alta publish`](/reference/cli/publish) | dry run: checks the folder is committed and pushed, prints the source block; sends nothing |
 | [`alta schemas`](/reference/cli/schemas) | writes the JSON Schemas (default docs/standards/schemas/) |

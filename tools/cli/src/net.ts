@@ -4,7 +4,7 @@
 //     no user name or password in an address, no redirect to another host, a size limit, a timeout, ETag; the only
 //     identifying header is the user agent `alta-cli/<version>`. Never called by anything else. Telemetry (opt-in, off
 //     until answered) is not here: core/telemetry/telemetry.ts.
-//   - the machine's own server (install, upgrade, uninstall, repairs): its token from ALTA_TOKEN, never an argument.
+//   - the machine's own server (install, upgrade, uninstall, repairs, flow): its token from ALTA_TOKEN, never an argument.
 
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -75,9 +75,13 @@ export async function remoteGet(address: string, o: { limit: number; etag?: stri
 // ------------------------------------------------------------------ the machine's own server
 
 type Json = Record<string, any>;
-export interface Server { base: string; get: (p: string) => Promise<{ status: number; body: Json }>; post: (p: string, b: unknown) => Promise<{ status: number; body: Json }> }
+export interface Server {
+  base: string; get: (p: string) => Promise<{ status: number; body: Json }>; post: (p: string, b: unknown) => Promise<{ status: number; body: Json }>;
+  /** PUT a file as it is (a Blob from fs.openAsBlob: read as it is sent, never whole in memory). */
+  put: (p: string, file: Blob) => Promise<{ status: number; body: Json }>;
+}
 
-/** A client of the machine's server (install, upgrade, uninstall, repairs), or the sentence that says what is missing. */
+/** A client of the machine's server (install, upgrade, uninstall, repairs, flow), or the sentence that says what is missing. */
 export function server(url: string | undefined): Server | string {
   let token = process.env.ALTA_TOKEN;
   // Not told where: the server running on this Mac (the desktop app or play.sh) says so in a file only this user
@@ -93,12 +97,14 @@ export function server(url: string | undefined): Server | string {
   const origin = base.origin;
   const H = { "X-Alta-Token": token, Origin: origin, "Content-Type": "application/json" };
   const call = async (method: string, p: string, b?: unknown) => {
-    const r = await fetch(origin + p, { method, headers: H, ...(b === undefined ? {} : { body: JSON.stringify(b) }) });
+    const r = b instanceof Blob
+      ? await fetch(origin + p, { method, headers: { ...H, "Content-Type": "application/octet-stream" }, body: b })
+      : await fetch(origin + p, { method, headers: H, ...(b === undefined ? {} : { body: JSON.stringify(b) }) });
     let body: Json = {};
     try { body = await r.json() as Json; } catch { /* no body */ }
     return { status: r.status, body };
   };
-  return { base: origin, get: p => call("GET", p), post: (p, b) => call("POST", p, b) };
+  return { base: origin, get: p => call("GET", p), post: (p, b) => call("POST", p, b), put: (p, f) => call("PUT", p, f) };
 }
 
 /** The server this Mac runs now, from ~/.local/share/alta/server.json: only a loopback address, only a live process. */

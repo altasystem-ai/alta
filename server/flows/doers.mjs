@@ -70,7 +70,9 @@ export async function doScript({ flowDir, step, secret, input, timeoutMs, parse,
   const env = { PATH: process.env.PATH ?? "/usr/bin:/bin", HOME: process.env.HOME ?? "", LANG: process.env.LANG ?? "C.UTF-8",
     ALTA_FLOW_RUN: input.run, ALTA_FLOW_STEP: input.step, ALTA_FLOW_DIR: input.dir, ...(input.item ? { ALTA_FLOW_ITEM: input.item } : {}),
     // The flow's own settings: the engine's variables named FLOW_* (never a secret: those go through a service).
-    ...Object.fromEntries(Object.entries(process.env).filter(([k]) => /^FLOW_[A-Z0-9_]+$/.test(k))) };
+    ...Object.fromEntries(Object.entries(process.env).filter(([k]) => /^FLOW_[A-Z0-9_]+$/.test(k))),
+    // In the Mac app the server's own program is the app (Electron): it runs a script as Node only when told so.
+    ...(exe === process.execPath && process.versions.electron ? { ELECTRON_RUN_AS_NODE: "1" } : {}) };
   if (secret) {
     const v = secretValue(secret);
     if (!v) return { ok: false, final: true, error: `the secret ${secret} is not set (environment or ${join(flowsHome(), "secrets.env")})` };

@@ -165,7 +165,7 @@ const SPECS: [string, string][] = [["alta-chart-0.1", "alta.chart/0.1"], ["alta-
   ["runs-routes-checks", "runs, routes, checks"], ["hosted-mode", "hosted mode"],
   ["alta-control-0.1", "alta.control/0.1"], ["alta-install-0.1", "alta.install/0.1"], ["alta-server-0.1", "alta.server/0.1"], ["test-fakes", "test fakes"]];
 
-const CLI_VERBS = ["chart", "lint", "package", "template", "install", "upgrade", "rollback", "uninstall", "status", "repo", "search", "pull", "repairs", "runtime", "publish", "verify", "attest", "schemas", "telemetry"];
+const CLI_VERBS = ["chart", "lint", "package", "template", "install", "upgrade", "rollback", "uninstall", "status", "repo", "search", "pull", "repairs", "flow", "runtime", "publish", "verify", "attest", "schemas", "telemetry"];
 const CLI_COMMANDS: Item[] = CLI_VERBS.map(v => ({ text: t(`alta ${v}`, `alta ${v}`), link: `/reference/cli/${v}` }));
 
 const REFERENCE: Item[] = [
