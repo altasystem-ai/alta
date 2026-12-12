@@ -61,7 +61,7 @@ To install your own agent chart, the steps up to **Give the assistant its name**
 
 **System** shows what runs on the Mac, by kind: charts, agents, skills, automations, connections. Each row says its role, where it comes from, whether it is as installed (sync) and whether it works (health). A click opens the details on the right. When something is left to do, its action opens the Setup on that step.
 
-A chart you install with `alta install` appears here as a release. The **Flows** page lists the flows of the Mac and their runs. Apps built on Alta OS appear after these pages, under **Apps**.
+A chart you install with `alta install` appears here as a release. The **Flows** page lists the flows of the Mac and their runs. The **Apps** page lists the apps built on Alta OS, those to come, and how to [add one](#apps).
 
 </Step>
 
@@ -104,6 +104,31 @@ npm run app -- --actions
 ```
 
 `npm run app -- --demo` shows a demo machine instead, and reads nothing of yours. A run from a checkout uses the checkout itself: it does not copy the engine to `~/alta_system/alta-os`.
+
+## Add an app {#apps}
+
+An app for Alta OS adds pages of its own to the window, next to Setup, System and Flows. It reads the machine through Alta OS and acts on it with the same plan cards and the same agreement. An app is a folder:
+
+```text
+my-app/
+  alta-app.json      the manifest: its id, name, summary, version and entries
+  icon.svg           its icon (optional)
+  view/index.html    its page, built by the app's own build
+```
+
+The manifest follows the format [alta.app/0.1](/reference/advanced/specs/alta-app-0.1). `alta lint` checks it with its folder, like a chart:
+
+```sh [Terminal]
+alta lint my-app
+```
+
+Then, from the checkout, open Alta OS with the app:
+
+```sh [Terminal]
+npm run app -- --app=my-app
+```
+
+The app appears on the **Apps** page; a click opens its page in the window. `--app` can be given more than once. The built Mac app reads only the apps built into it.
 
 <NextSteps :items="[
   { title: 'Quickstart', text: 'Create a chart and install it on a Mac.', link: '/start/quickstart', kind: 'tutorial' },

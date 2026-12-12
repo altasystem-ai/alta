@@ -17,6 +17,7 @@
 //   npm run app                    from this checkout (buttons that write stay off: see capabilities.cjs)
 //   npm run app -- --demo          the demo state (reads nothing of this Mac)
 //   npm run app -- --actions       with the install buttons on (careful: they act on this Mac)
+//   npm run app -- --app=<folder>  with an app for Alta OS from that folder too (repeatable, from where npm ran; the built app ignores it)
 //
 // Environment (tests): ALTA_USER_HOME, ALTA_SANDBOX, ALTA_BIN_PATH, ALTA_FAKES_DIR... go to the server as they are.
 // ALTA_SHELL_HIDDEN=1 keeps the window hidden (automated runs), ALTA_SHELL_QUIT_AFTER_MS quits by itself,
@@ -63,6 +64,7 @@ function startServer() {
   const args = ['--port', '0', ...capabilityFlags({ packaged: app.isPackaged, argv })];
   if (app.isPackaged || argv.includes('--packaged')) args.push('--packaged');
   if (argv.includes('--demo')) args.push('--demo');
+  if (!app.isPackaged) for (const a of argv) if (a.startsWith('--app=') && a.length > 6) args.push('--app', path.resolve(process.env.INIT_CWD || process.cwd(), a.slice(6)));
   openLog();
   writeLog(`${new Date().toISOString()} ${NAME} ${app.getVersion()} starts the server: ${args.join(' ')}\n`);
   return new Promise((resolve, reject) => {

@@ -40,3 +40,14 @@ describe("an app's frame", () => {
     expect(toApp({ type: "lang", lang: "fr" })).toEqual({ alta: "app/0.1", type: "lang", lang: "fr" });
   });
 });
+
+describe("the Apps page", () => {
+  it("shows Alta World and Alta Company as coming, each with its docs in both languages", async () => {
+    const { COMING, guideUrl, SPEC_URL } = await import("../src/apps/AppsPage");
+    expect(COMING.map(c => c.id)).toEqual(["alta.world", "alta.company"]);
+    for (const c of COMING) for (const lang of ["en", "fr"] as const) expect(c.docs[lang]).toMatch(/^https:\/\/docs\.altasystem\.ai\/(world|company)\//);
+    expect(guideUrl("en")).toBe("https://docs.altasystem.ai/start/alta-os#apps");
+    expect(guideUrl("fr")).toBe("https://docs.altasystem.ai/fr/start/alta-os#apps");
+    expect(SPEC_URL).toBe("https://docs.altasystem.ai/reference/advanced/specs/alta-app-0.1");
+  });
+});

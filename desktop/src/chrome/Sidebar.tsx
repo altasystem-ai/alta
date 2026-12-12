@@ -1,10 +1,13 @@
-// The left bar of Alta OS: its name, its own pages (Setup, System, Flows), then one group per app for Alta OS that the
-// server serves (GET /api/apps, rfcs/0017): the app's name and its entries. And the language.
+// The left bar of Alta OS: its name, its pages (Setup, System, Flows, Apps), and the language. Apps opens the Apps page
+// (the apps for Alta OS, those to come, how to add one); while an app with several entries is open, its entries follow
+// under Apps.
 import { tr, textIn, type Key, type Lang } from "../i18n/strings";
 import { appHash, type Page } from "./pages";
 import type { App } from "../apps/apps";
 
-const PAGES_SHOWN: { page: Page; key: Key }[] = [{ page: "setup", key: "nav.setup" }, { page: "system", key: "nav.system" }, { page: "flows", key: "nav.flows" }];
+const PAGES_SHOWN: { page: Page; key: Key }[] = [
+  { page: "setup", key: "nav.setup" }, { page: "system", key: "nav.system" }, { page: "flows", key: "nav.flows" }, { page: "apps", key: "nav.apps" },
+];
 
 function Glyph({ name }: { name: string }) {
   // Plain line glyphs in the alta look: 1.5 px strokes, square ends.
@@ -13,6 +16,8 @@ function Glyph({ name }: { name: string }) {
     "nav.system": "M3 4h14v9H3z M7 17h6 M10 13v4",
     // Two steps joined: a box, a line down and across, another box.
     "nav.flows": "M3 3h6v5H3z M11 12h6v5h-6z M6 8v6.5h5",
+    // Three tiles and a plus: the apps, and room for one more.
+    "nav.apps": "M3 3h6v6H3z M11 3h6v6h-6z M3 11h6v6H3z M14 11.5v5 M11.5 14h5",
   };
   return (
     <svg className="glyph" viewBox="0 0 20 20" width="18" height="18" aria-hidden="true">
@@ -21,15 +26,11 @@ function Glyph({ name }: { name: string }) {
   );
 }
 
-/** An app's icon (its own SVG, served by the server, drawn in the text's colour as a mask), else its first letter. */
-function AppMark({ app, lang }: { app: App; lang: Lang }) {
-  if (app.icon) return <span className="glyph app-icon" aria-hidden="true" style={{ maskImage: `url("${app.icon}")`, WebkitMaskImage: `url("${app.icon}")` }} />;
-  return <span className="glyph app-letter" aria-hidden="true">{textIn(app.name, lang).replace(/^Alta\s+/, "").slice(0, 1)}</span>;
-}
-
 export function Sidebar({ lang, setLang, demo, page, apps, current }: {
   lang: Lang; setLang(l: Lang): void; demo: boolean; page: Page; apps: App[]; current?: { app: string; nav: string };
 }) {
+  const open = current ? apps.find(a => a.id === current.app) : undefined;
+  const isOn = (p: Page) => page === p || (p === "apps" && page === "app");
   return (
     <aside className="sidebar">
       <div className="brand">
@@ -40,41 +41,32 @@ export function Sidebar({ lang, setLang, demo, page, apps, current }: {
         <ul className="nav">
           {PAGES_SHOWN.map(n => (
             <li key={n.page}>
-              <a className="nav-item" aria-current={page === n.page ? "page" : undefined} href={`#${n.page}`}>
+              <a className="nav-item" aria-current={isOn(n.page) ? (page === "app" ? "true" : "page") : undefined} href={`#${n.page}`}>
                 <Glyph name={n.key} />
                 <span>{tr(lang, n.key)}</span>
               </a>
+              {n.page === "apps" && open && (
+                <ul className="nav nav-subs">
+                  {open.nav.length > 1
+                    ? open.nav.map(e => (
+                      <li key={e.id}>
+                        <a className="nav-item nav-sub" aria-current={current?.nav === e.id ? "page" : undefined} href={appHash({ app: open.id, nav: e.id })}>
+                          <span>{textIn(open.name, lang)} · {textIn(e.label, lang)}</span>
+                        </a>
+                      </li>
+                    ))
+                    : (
+                      <li>
+                        <a className="nav-item nav-sub" aria-current="page" href={appHash({ app: open.id })}>
+                          <span>{textIn(open.name, lang)}</span>
+                        </a>
+                      </li>
+                    )}
+                </ul>
+              )}
             </li>
           ))}
         </ul>
-        {apps.length > 0 && <p className="nav-group">{tr(lang, "nav.apps")}</p>}
-        {apps.map(a => (
-          <div key={a.id} className="nav-app">
-            {a.nav.length === 1 ? (
-              <ul className="nav">
-                <li>
-                  <a className="nav-item" aria-current={current?.app === a.id ? "page" : undefined} href={appHash({ app: a.id })} title={textIn(a.summary, lang)}>
-                    <AppMark app={a} lang={lang} />
-                    <span>{textIn(a.name, lang)}</span>
-                  </a>
-                </li>
-              </ul>
-            ) : (
-              <>
-                <p className="nav-app-name"><AppMark app={a} lang={lang} /><span>{textIn(a.name, lang)}</span></p>
-                <ul className="nav">
-                  {a.nav.map(n => (
-                    <li key={n.id}>
-                      <a className="nav-item nav-sub" aria-current={current?.app === a.id && current.nav === n.id ? "page" : undefined} href={appHash({ app: a.id, nav: n.id })}>
-                        <span>{textIn(n.label, lang)}</span>
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-              </>
-            )}
-          </div>
-        ))}
       </nav>
       <div className="sidebar-foot">
         {demo && <p className="demo-badge" title={tr(lang, "demo.note")}>{tr(lang, "demo.badge")}</p>}
