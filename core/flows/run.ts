@@ -365,17 +365,27 @@ export function agentMessage(flow: Flow, run: Run, key: string, dir: string, bri
 /** The outcome in the last line of an agent's answer or a script's output: `{"verdict":…,"comment":…,"note":…}`, or
  *  `{"refused":"why"}` when it will not do the work. */
 export function parseAnswer(text: string, wantsVerdict: boolean): Outcome {
-  const last = String(text ?? "").trim().split("\n").map(l => l.trim()).filter(Boolean).reverse();
+  const read = (raw: string): Outcome | undefined => {
+    let j: any;
+    try { j = JSON.parse(raw); } catch { return undefined; }
+    if (!j || typeof j !== "object" || Array.isArray(j)) return undefined;
+    if (typeof j.refused === "string" && j.refused.trim()) return { ok: false, refused: true, error: j.refused.trim().slice(0, 300) };
+    const verdict = j.verdict === "yes" || j.verdict === "no" ? j.verdict : undefined;
+    if (wantsVerdict && !verdict) return { ok: false, error: "the answer gives no verdict" };
+    return { ok: true, ...(verdict ? { verdict } : {}), ...(typeof j.comment === "string" ? { comment: j.comment } : {}), ...(typeof j.note === "string" ? { note: j.note } : {}) };
+  };
+  const whole = String(text ?? "").trim().replace(/\s*```\s*$/, "");
+  const last = whole.split("\n").map(l => l.trim()).filter(Boolean).reverse();
   for (const l of last.slice(0, 5)) {
     const m = /\{.*\}\s*$/.exec(l.replace(/^```(json)?|```$/g, ""));
-    if (!m) continue;
-    try {
-      const j = JSON.parse(m[0]);
-      if (typeof j.refused === "string" && j.refused.trim()) return { ok: false, refused: true, error: j.refused.trim().slice(0, 300) };
-      const verdict = j.verdict === "yes" || j.verdict === "no" ? j.verdict : undefined;
-      if (wantsVerdict && !verdict) return { ok: false, error: "the answer gives no verdict" };
-      return { ok: true, ...(verdict ? { verdict } : {}), ...(typeof j.comment === "string" ? { comment: j.comment } : {}), ...(typeof j.note === "string" ? { note: j.note } : {}) };
-    } catch { /* the next line */ }
+    const o = m && read(m[0]);
+    if (o) return o;
+  }
+  // A model that wrote the object over several lines: the last object the answer ends with.
+  for (let at = whole.lastIndexOf("{"), n = 0; at >= 0 && n < 20; at = whole.lastIndexOf("{", at - 1), n++) {
+    const o = read(whole.slice(at));
+    if (o) return o;
+    if (at === 0) break;
   }
   return wantsVerdict ? { ok: false, error: "the answer gives no verdict" } : { ok: true };
 }

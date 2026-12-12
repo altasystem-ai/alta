@@ -9,6 +9,8 @@ import { childEnv, openclaw } from "../lib/oc.mjs";
 export const AGENTS = new Set(["main", "architect", "operator", "reviewer", "guardian"]);
 export const MAX_TEXT = 4000;
 export const TIMEOUT_MS = 180000;
+/** How long this turn may take: the time its sender allows (`timeoutMs`, a flow's step and its `timeout`), else 3 minutes; 48 hours at most. */
+export const limitMs = a => (Number.isFinite(a?.timeoutMs) && a.timeoutMs > 0 ? Math.min(a.timeoutMs, 48 * 3600 * 1000) : TIMEOUT_MS);
 /** A session key the turn may name (`--session-key`, scoped to the agent): one argv word, no option, no space. */
 export const SESSION = /^[A-Za-z0-9][A-Za-z0-9:@._-]{0,199}$/;
 
@@ -60,8 +62,9 @@ export default {
       const end = r => { if (!settled) { settled = true; clearTimeout(timer); resolve(r); } };
       // A session key of its own (a flow's step) keeps the turn out of the agent's main session and of every other turn.
       const session = typeof a.session === "string" && SESSION.test(a.session) ? ["--session-key", a.session] : [];
+      const limit = limitMs(a);
       const child = spawn(openclaw(), ["agent", "--agent", a.agent, ...session, "--message-file", "-", "--json"], { env: childEnv(), stdio: ["pipe", "pipe", "pipe"], signal });
-      const timer = setTimeout(() => { child.kill("SIGTERM"); end({ ok: false, error: "the agent did not answer" }); }, TIMEOUT_MS);
+      const timer = setTimeout(() => { child.kill("SIGTERM"); end({ ok: false, error: `the agent did not answer in ${Math.round(limit / 1000)} s` }); }, limit);
       child.stdout.on("data", c => { size += c.length; if (size <= 8 * 1024 * 1024) out += c; });
       child.on("error", () => end({ ok: false, error: "the agent did not answer" }));
       child.stderr.on("data", c => { err = (err + c).slice(-4000); });
