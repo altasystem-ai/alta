@@ -57,10 +57,10 @@ Modules with `layer: alta-engine` in the owner MANIFEST (split modules: only the
 | agent-operator | `agents/operator/` | the Operator's hands, template, runbooks, pulse-anomaly and disk-cleanup automations |
 | agent-reviewer (split) | `agents/reviewer/` | the Reviewer's charter, template, daily input collector and merge hands |
 | agent-memory | `agents/memory/` (definition) | the Memory agent template (its chart entry, persona, state-verify trigger) |
-| state (split) | `agents/memory/state-act` | STATE map and verify; the collections list `state/collections.toml` stays with the owner |
+| state (split) | `agents/memory/state-act` | STATE map and verify; the collections every machine has are in `state/collections.toml` |
 | agent-guardian | `agents/guardian/` | the Guardian's hands and template (its chart entry, persona, night-plan and over-budget automations) |
 
-Not in the engine (owner layer): the architect-os charter, rules registry and inbox; `alta.lock`; `state/collections.toml`;
+Not in the engine (owner layer): the architect-os charter, rules registry and inbox; `alta.lock`;
 the decision registry `decisions/registry.toml` (the `decision-cache` script `scripts/run/decision-cache.py` is in the engine).
 
 Files in `launchagents/` are templates: replace `{{OWNER_HOME}}` with your home directory before loading them.

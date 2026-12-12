@@ -25,7 +25,7 @@ Verbs
 
 Markers: OK, WARN, FAIL, PROPOSE, DRY. Exit: 0 ok or warnings, 1 a FAIL, 2 usage or config error.
 
-Alta Engine code: no owner values here. Instance data: <repo>/state/collections.toml (fixed path). State:
+Alta Engine code: no owner values here. The collections: <engine>/state/collections.toml (fixed path, shipped). State:
 ~/.local/share/alta-state (fixed path) (runs.jsonl = ledger of map/verify/propose-retention runs, proposals/).
 """
 import ast, fnmatch, glob, json, os, re, stat, sys, time
@@ -202,6 +202,13 @@ def xp(p):
     return p if os.path.isabs(p) else os.path.join(REPO, p)
 
 
+def runtime_home_expanded(text):
+    """{{RUNTIME_HOME}} replaced by the runtime's folder (engine/lib/alta_runtime.py), as alta-backup does."""
+    sys.path.insert(0, os.path.join(REPO, "lib"))
+    import alta_runtime as RT
+    return RT.expand_home(text)
+
+
 def read_text(path):
     with safe_open(path) as f:
         return f.read()
@@ -263,6 +270,7 @@ def load(path=None):
     cols = data["collection"]
     del _PRIVATE_ROOTS[:]
     for c in cols:
+        c["path"] = runtime_home_expanded(c["path"])
         c["_path"] = os.path.expanduser(c["path"]) if c.get("kind", "dir") != "remote" else None
         if c["privacy"] == "private":
             _PRIVATE_ROOTS.append(os.path.realpath(c["_path"]))
@@ -294,11 +302,9 @@ def manifest_ids(s):
 
 
 def read_lines(path):
-    """The scope lines, {{RUNTIME_HOME}} expanded (engine/lib/alta_runtime.py) as alta-backup does."""
-    sys.path.insert(0, os.path.join(REPO, "lib"))
-    import alta_runtime as RT
+    """The scope lines, {{RUNTIME_HOME}} expanded."""
     try:
-        return [RT.expand_home(l.strip()) for l in read_text(path).splitlines() if l.strip() and not l.strip().startswith("#")]
+        return [runtime_home_expanded(l.strip()) for l in read_text(path).splitlines() if l.strip() and not l.strip().startswith("#")]
     except OSError:
         return None
 
@@ -791,6 +797,12 @@ def selftest():
                 pass
             except OSError:
                 failures.append("instance collections file unreadable")
+            # the shipped list: valid, every collection covered by the shipped backup scope, the runtime's folder expanded
+            s, cols = load()
+            t("shipped collections: covered by the shipped backup scope",
+              [c["id"] for c in cols if coverage(c, load_scope(s))[1] != "OK"] == [])
+            t("shipped collections: {{RUNTIME_HOME}} expanded", not any("{{" in c["path"] for c in cols))
+            _WRITE_ROOTS.append(tmp)
             s, cols = load(cpath)
             t("private root registered", _under(os.path.join(home, "journal", "x"), _PRIVATE_ROOTS))
             # 2 the guard refuses private content, in any mode, and through a symlink
