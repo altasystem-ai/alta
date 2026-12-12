@@ -235,16 +235,16 @@ Quand une étape échoue, `alta flow status <run>` dit laquelle et pourquoi. Tou
 
 ## Le faire tourner sans Alta OS
 
-Sur Linux, ou sur un Mac sans Alta OS, le même flow tourne avec la commande du moteur, et Claude Code fait les étapes d'agent : pas de runtime, pas d'`alta install`. Il faut Node 22, la commande `claude` connectée, et un clone du dépôt (la commande est `server/flows/cli.mjs`).
+Sur Linux, ou sur un Mac sans Alta OS, le même flow tourne avec la commande du moteur, et Claude Code fait les étapes d'agent : pas de runtime, pas d'`alta install`. Il faut Node 22, la commande `claude` connectée, et un clone du dépôt, où `npm run flow` est la commande du moteur.
 
 ```sh [Terminal]
 git clone https://github.com/altasystem-ai/alta && cd alta && npm install
 export ALTA_FLOW_AGENTS=claude
-node server/flows/cli.mjs check ../course-localization-crew/flows/course-localization
-node server/flows/cli.mjs approve ../course-localization-crew/flows/course-localization
-node server/flows/cli.mjs start ../course-localization-crew/flows/course-localization languages=en script=./lecon-1.md --engine local
-node server/flows/cli.mjs status <run>
-node server/flows/cli.mjs answer <run> text-review@en yes
+npm run -s flow -- check ../course-localization-crew/flows/course-localization
+npm run -s flow -- approve ../course-localization-crew/flows/course-localization
+npm run -s flow -- start ../course-localization-crew/flows/course-localization languages=en script=./lecon-1.md --engine local
+npm run -s flow -- status <run>
+npm run -s flow -- answer <run> text-review@en yes
 ```
 
 Chaque étape d'agent est un `claude -p` dans le dossier du run. L'agent est celui du chart où se trouve le flow : son `SOUL.md` et son `AGENTS.md` passent en tête du message, ses outils sont les `tools` de l'étape, et son modèle est celui que son besoin épingle (un modèle `anthropic/` ; un agent épinglé à un autre fournisseur fait échouer l'étape, Claude Code ne fait tourner que des modèles Claude).
