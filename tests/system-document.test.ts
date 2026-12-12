@@ -130,6 +130,17 @@ describe("checkSystem", () => {
   it("an object's summary, in English and French, is valid", () => {
     expect(checkSystem(edit(d => { d.releases[0].objects[0].summary = { en: "Writes the brief.", fr: "Écrit le point." }; }))).toEqual([]);
   });
+  it("a release rolled up past an automation that never ran is valid: the check reads the same objects as rollUp", () => {
+    const d = example(), r = d.releases[0];
+    r.objects = [
+      { ...r.objects.find((o: any) => o.kind === "proof" && !o.sync), health: "healthy" },
+      { ...r.objects.find((o: any) => o.kind === "automation"), sync: "synced", health: "unknown" },
+    ].map(({ reason, message, lastRepair, ...o }: any) => o);
+    d.releases[0] = withAxes(r);
+    d.todo = []; d.totals = undefined;
+    expect(d.releases[0].health).toBe("healthy");
+    expect(checkSystem(d).filter((p: string) => p.includes("the worst of"))).toEqual([]);
+  });
   it("the example of RFC 0004 §4 and an empty document are valid", () => {
     expect(checkSystem(example())).toEqual([]);
     expect(checkSystem(emptyDocument("m-x7k2p9", T))).toEqual([]);
