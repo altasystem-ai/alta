@@ -84,6 +84,7 @@ const CHARTS: Item[] = [
       { text: t("Install MCP servers", "Installer des serveurs MCP"), link: "/charts/guides/mcp-servers" },
       { text: t("Emit events", "Émettre des événements"), link: "/charts/guides/emit-events" },
       { text: t("Ship flows and triggers", "Livrer des flows et des déclencheurs"), link: "/charts/guides/ship-flows" },
+      { text: t("Port a flow built with Claude agents", "Porter un flow fait avec des agents Claude"), link: "/charts/guides/flow-from-claude-agents" },
       { text: t("Own a database", "Posséder une base de données"), link: "/charts/guides/own-database" },
     ],
   },

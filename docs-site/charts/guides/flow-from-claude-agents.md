@@ -1,0 +1,243 @@
+---
+title: Port a flow built with Claude agents
+type: guide
+description: "From subagents and a script that chains them to a chart that ships a flow: each subagent becomes an agent of the chart, each call a step, and the run goes step by step on Inngest, started and followed with alta flow."
+---
+
+# Port a flow built with Claude agents
+
+You have work that already runs with Claude agents: a few subagents (`.claude/agents/*.md`), and a script or a command that calls them in order, waits for a person here and there, and starts again when a check says no. This page turns it into a **chart that ships a flow**. The work is the same; what changes is who keeps it going: the flows engine (Inngest, on the machine) runs each step, tries a failed call again, waits days for a person without holding a process, and shows every run.
+
+The complete example is in the repository, under `examples/chart-flow/course-localization-team/`: seven agents and one flow that take a video course to other languages. It passes `alta lint`, installs with `alta install`, and its scripts are stubs to replace one by one.
+
+<Prereqs time="45 minutes">
+
+- A Mac with Alta OS and its Setup done up to **The flows engine**: [Install Alta OS](/start/alta-os). `alta status` then lists `alta-os` and `flows-inngest`.
+- The `alta` command, 0.9.0 or later: [Install the CLI](/start/install).
+- The [Quickstart](/start/quickstart): `alta chart new`, `alta lint`, `alta install`.
+
+</Prereqs>
+
+## What becomes what
+
+| With Claude agents | In the chart | Where |
+| --- | --- | --- |
+| A subagent, `.claude/agents/translator.md` | An agent of the chart | `agents/translator/SOUL.md` (who it is), `AGENTS.md` (how it works), and its entry in `chart.json` |
+| The prompt written for one call | A **brief**: the instruction of one step | `flows/<flow>/briefs/translate.md` |
+| The script that chains the calls | The **steps** of the flow, linked by what they read and write | `flows/<flow>/flow.json` |
+| `for lang in …` | `"each": "languages"`: one instance of the step per choice | the step |
+| "Ask me before going on" | A step done by a person: `"by": "human"` | the step |
+| "If the check fails, translate again" | `"verdict": { "back": "<step>" }` | the step that checks |
+| `try` / `sleep` / `retry` around an API call | `"retry": { "times": 2, "wait": "1m" }` | the step |
+| A helper in Node, Python or shell | A step done by a script: `"by": "script"` | `flows/<flow>/scripts/` |
+| An API key in `.env` | The **secret** of a service the flow declares | `services` in `flow.json`, its value on the machine |
+| One run of the script | A **run**, with its inputs, its folder and its history | `alta flow start` |
+
+A step never calls another step. It says what it reads and what it writes; the engine starts it when what it reads is there.
+
+## 1. Create the chart
+
+```sh [Terminal]
+alta chart new course-localization-team --kind team
+```
+
+The folder to reach:
+
+```text [course-localization-team/]
+chart.json
+agents/translator-a/SOUL.md, AGENTS.md        one folder per agent
+agents/editor/…
+flows/course-localization/flow.json           the flow: its folder's name is its id
+flows/course-localization/briefs/translate.md one instruction per agent step
+flows/course-localization/scripts/avatar.mjs  one file per script step
+```
+
+## 2. Turn each subagent into an agent
+
+Move the body of each subagent's file into `agents/<id>/SOUL.md`: who the agent is and how it judges. Keep what is true for every call; what is said for one call goes into a brief (step 3). In `AGENTS.md`, say how it works inside a flow:
+
+```md [agents/translator-a/AGENTS.md]
+- Each message is one step of the flow: the instruction, then what to read and where to write.
+- Read only the files the message names. Write only in the folders it names.
+- End the answer with the line of JSON the message asks for, and nothing after it.
+```
+
+Declare it in `chart.json`, with the tools it may use, and create it with a part:
+
+```json [chart.json]
+"needs": { "mind": { "features": ["tools"] } },
+"agents": [
+  { "id": "translator-a", "name": { "en": "Translator A", "fr": "Traducteur A" },
+    "summary": { "en": "Translates the script, close to the source.", "fr": "Traduit le script, au plus près de la source." },
+    "files": ["SOUL.md", "AGENTS.md"], "model": "need:mind",
+    "permissions": { "tools": { "allow": ["fs.read", "fs.write"], "deny": ["shell.run", "web.browse"] } } }
+],
+"parts": [
+  { "id": "translator-a", "do": "agent.create", "args": { "agent": "translator-a" }, "requires": ["need:mind"],
+    "undo": "archive", "proof": [{ "type": "agent", "id": "translator-a" }] }
+]
+```
+
+`need:mind` is the AI the owner chose in the Setup (Claude with its sign-in, ChatGPT, or a local model). The agents of a chart run on the machine's runtime; the tools of a subagent (`Read`, `Write`, `Bash`) become Alta's (`fs.read`, `fs.write`, `shell.run`): the list is in the [chart reference](/charts/reference).
+
+## 3. Turn the script into steps
+
+Read the script that chains the calls, and write one step per call. Three kinds of step:
+
+```json [flows/course-localization/flow.json]
+{
+  "schema": "alta.flow/0.1",
+  "id": "course-localization",
+  "version": "0.1.0",
+  "title": { "en": "Localize a video course", "fr": "Localiser un cours vidéo" },
+  "chart": "course-localization-team",
+  "inputs": {
+    "languages": { "kind": "choices", "label": { "en": "Target languages", "fr": "Langues cibles" },
+      "choices": [ { "id": "en", "label": { "en": "English", "fr": "Anglais" } }, { "id": "nl-be", "label": { "en": "Flemish", "fr": "Flamand" } } ] },
+    "script": { "kind": "file", "accept": ["md", "txt"], "label": { "en": "Script with timecodes", "fr": "Script avec timecodes" } }
+  },
+  "services": [
+    { "id": "heygen", "title": { "en": "HeyGen (avatar and voice)", "fr": "HeyGen (avatar et voix)" }, "hosts": ["api.heygen.com"],
+      "data": ["prompts", "media"], "secret": "HEYGEN_API_KEY", "spends": "service", "limit": { "atOnce": 3 } }
+  ],
+  "steps": [
+    { "id": "translate-a", "title": { "en": "Translate (model A)", "fr": "Traduire (modèle A)" },
+      "by": "agent", "agent": "translator-a", "brief": "briefs/translate.md", "each": "languages",
+      "reads": ["script"], "writes": ["draft-a"], "tools": ["fs.read", "fs.write"],
+      "spends": "model", "timeout": "30m", "retry": { "times": 2, "wait": "1m" } },
+
+    { "id": "pick", "title": { "en": "Keep the best translation", "fr": "Garder la meilleure traduction" },
+      "by": "agent", "agent": "editor", "brief": "briefs/pick.md", "each": "languages",
+      "after": ["translate-a", "translate-b", "translate-c"], "reads": ["draft-a", "draft-b", "draft-c"], "writes": ["text"],
+      "tools": ["fs.read", "fs.write"], "spends": "model", "timeout": "30m" },
+
+    { "id": "text-review", "title": { "en": "Approve the texts", "fr": "Valider les textes" },
+      "by": "human", "ask": "review", "each": "languages",
+      "after": ["pick"], "reads": ["text"], "verdict": { "back": "pick", "max": 5 }, "timeout": "7d" },
+
+    { "id": "avatar", "title": { "en": "Generate the avatar", "fr": "Générer l'avatar" },
+      "by": "script", "run": "scripts/avatar.mjs", "service": "heygen", "each": "languages",
+      "after": ["text-review"], "reads": ["text"], "writes": ["avatar-video"],
+      "spends": "service", "timeout": "1h", "retry": { "times": 2, "wait": "5s" } }
+  ],
+  "outputs": ["avatar-video"]
+}
+```
+
+- **A step done by an agent** (`"by": "agent"`). The engine sends the agent the brief, then the list of what to read and the folders to write in, as absolute paths. The agent must leave a file in each folder of `writes`, and end its answer with one line of JSON: `{"note": "…"}`, or `{"verdict": "yes"}` / `{"verdict": "no", "comment": "…"}` when the step has a `verdict`.
+- **A step done by a person** (`"by": "human"`). The run waits, for days if needed. `"ask": "review"` takes a yes, or a no with a comment; `"files"` takes files; `"text"` takes a text.
+- **A step done by a script** (`"by": "script"`). Step 4.
+
+What links them:
+
+- `reads` and `writes` name what goes from step to step. A name that no step writes is an input of the run.
+- `each` makes one instance of the step per chosen value: `translate-a@en`, `translate-a@nl-be`. They run side by side.
+- `after` waits for other steps. `when` skips a step: `"when": { "input": "script", "is": "absent" }` transcribes only when no script was given.
+- `verdict.back` is the loop: a no sends the work back to the named step, with the comment, at most `max` times.
+- `retry` tries a failed step again. `timeout` ends a step that takes too long.
+
+Every field is in the format [alta.flow/0.1](/reference/advanced/specs/alta-flow-0.1).
+
+## 4. Keep the code as scripts
+
+A step done by a script runs one file of the flow's folder: `node` for `.mjs` and `.js`, `python3` for `.py`, `sh` for `.sh`. It receives one JSON document on standard input, and writes its results as files:
+
+```js [flows/course-localization/scripts/avatar.mjs]
+import { readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+
+const step = JSON.parse(readFileSync(0, "utf8"));
+// step.item        "en"                       the instance, when the step has `each`
+// step.inputs      { languages: ["en", …] }   the choices and texts of the run
+// step.reads       { text: "<path>" }         what the step reads
+// step.writes      { "avatar-video": "<folder>" }
+// step.comments    what was said when the step is done again
+const text = readFileSync(join(step.reads.text, "text.md"), "utf8");
+const key = process.env.HEYGEN_API_KEY;        // the secret of the step's service, and no other
+// … call the service, wait for the video …
+writeFileSync(join(step.writes["avatar-video"], "avatar.mp4"), video);
+console.log(JSON.stringify({ note: "avatar generated" }));   // the last line of output: the outcome
+```
+
+Exit 0 is success; any other code fails the step, and its `retry` decides what follows. The script sees a small environment: `PATH`, `HOME`, the run and the step, and the secret of its own service. A secret is never written in the flow: its value is one line `HEYGEN_API_KEY=…` in `~/.local/state/alta/flows/secrets.env` on the machine (readable by its owner only).
+
+## 5. Ship the flow in the chart
+
+```json [chart.json]
+"requires": { "charts": [ { "id": "alta-os", "version": ">=0.5.0" }, { "id": "flows-inngest", "version": ">=0.4.0" } ] },
+"flows": ["flows/course-localization"],
+"parts": [
+  … the agent.create parts …,
+  { "id": "flow", "do": "flow.add", "args": { "flow": "course-localization" },
+    "requires": ["translator-a", "translator-b", "translator-c", "editor"],
+    "undo": "auto", "proof": [{ "type": "flow", "id": "course-localization" }] }
+]
+```
+
+The part `flow.add` comes after the parts that create the agents the flow uses. More in [Ship flows and triggers](/charts/guides/ship-flows).
+
+## 6. Check and install
+
+```sh [Terminal]
+alta lint course-localization-team
+alta template course-localization-team
+alta install ./course-localization-team --yes
+alta status course-localization-team
+```
+
+`alta lint` reads the chart and its flow: every step names an agent of the chart, a brief or a script that exists, and what it reads is written by a step or given as an input. `alta install` creates the agents and adds the flow to the machine with its scripts, as the plan shows them.
+
+## 7. Start a run and follow it
+
+```sh [Terminal]
+alta flow list
+alta flow show course-localization
+alta flow start course-localization languages=en,nl-be script=./lesson-1.md --title "Lesson 1"
+alta flow status <run> --watch
+```
+
+`alta flow start` prints the id of the run. A file input takes a path; a choices input takes `a,b`. The run goes on Inngest: each step is tried, kept and shown in Inngest's own interface, whose address `alta flow status` prints. In the Alta OS app, the **Flows** page shows the same flow, its runs, the graph of its steps and what waits for a person.
+
+When a step waits for a person, `alta flow status` says which, and the command that answers it:
+
+```sh [Terminal]
+alta flow answer <run> text-review@en yes
+alta flow answer <run> text-review@nl-be no "Use 'je', never 'u'"
+```
+
+A no sends the work back to `pick` for that language only, with the comment; the other language goes on.
+
+Each run has its folder, `~/.local/state/alta/flows/runs/<run>/`: `inputs/`, `work/<name>@<item>/` (what the steps wrote) and `logs/` (the output of each script and each agent).
+
+## 8. Change it
+
+Change a brief, a script or a step, raise `version` in `chart.json` (and in `flow.json`), then:
+
+```sh [Terminal]
+alta lint course-localization-team
+alta upgrade ./course-localization-team --yes
+```
+
+A run that already started keeps the flow it started with; the next run takes the new one.
+
+## Hand it to a coding agent
+
+Your coding agent can do this port. Give it the docs and the checks ([Use with an AI agent](/start/agents)):
+
+```text [Prompt]
+Read https://docs.altasystem.ai/llms.txt, then
+https://docs.altasystem.ai/charts/guides/flow-from-claude-agents.md
+and https://docs.altasystem.ai/reference/advanced/specs/alta-flow-0.1.md.
+Port the flow in ./claude-version (subagents in .claude/agents,
+chained by run.sh) to a chart in ./course-localization-team that
+ships one flow. Run `alta lint course-localization-team` after every
+change and fix every problem. Then install it, start a run with
+`alta flow start`, follow it with `alta flow status`, and fix what
+fails until the run ends.
+```
+
+<NextSteps :items="[
+  { title: 'Ship flows and triggers', text: 'Start a flow on an event of the chart, or at a time.', link: '/charts/guides/ship-flows', kind: 'guide' },
+  { title: 'alta flow', text: 'Start, follow and answer the runs from a terminal.', link: '/reference/cli/flow', kind: 'reference' },
+  { title: 'alta.flow/0.1', text: 'The format of a flow: inputs, steps, verdicts, services, runs.', link: '/reference/advanced/specs/alta-flow-0.1', kind: 'reference' },
+]" />
