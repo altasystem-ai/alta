@@ -57,6 +57,19 @@ alta lint ./studio
 
 `alta lint` reads the flow too (`chart.flows`): the flow is valid, each listed flow has its part, and every event of your chart the flow names is declared.
 
+## 5. Run it
+
+Once the chart is installed (`alta install ./studio --yes`), the flow is on the machine:
+
+```sh [Terminal]
+alta flow list                               # the flows, and what waits for a person
+alta flow start review-draft draft=./post.md # a file input takes a path
+alta flow status <run> --watch               # step by step, until it ends or asks a person
+alta flow answer <run> approve yes           # or: no "<what to change>"
+```
+
+The **Flows** page of Alta OS shows the same runs. A complete port, from agents chained by a script to a flow with scripts, loops and people, is in [Port a flow built with Claude agents](/charts/guides/flow-from-claude-agents).
+
 <NextSteps :items="[
   { title: 'Say what happens with events', text: 'Declare events, say them from code, a flow or a terminal, and pace the starts.', link: '/charts/guides/emit-events', kind: 'guide' },
   { title: 'alta.flow/0.1', text: 'The format of a flow: steps, verdicts, triggers.', link: '/reference/advanced/specs/alta-flow-0.1', kind: 'reference' },

@@ -44,10 +44,12 @@ reports before you stop.
 
 Its tools: `genres` (what can be made), `docs` (the guides, standards and examples), `schema`, `executors` and `checks` (the closed lists of actions and proofs), `step` (check steps on their own while writing them), `scaffold`, `list`, `read`, `write`, `check` and `pack` (a dry run that writes nothing).
 
+The author server is not in the npm package yet: it runs from a checkout of the repository (`git clone https://github.com/altasystem-ai/alta.git`, then `npm install` in it). Without a checkout, go to the next step: the CLI checks the same rules.
+
 <template #code>
 
 ```sh [Terminal]
-claude mcp add alta-author -- alta mcp --author --root .
+claude mcp add alta-author -- node ~/alta/tools/cli/bin/alta.mjs mcp --author --root .
 ```
 
 </template>

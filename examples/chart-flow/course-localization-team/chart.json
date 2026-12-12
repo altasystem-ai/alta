@@ -1,0 +1,478 @@
+{
+  "schema": "alta.chart/0.1",
+  "id": "course-localization-team",
+  "version": "0.1.0",
+  "kind": "team",
+  "title": {
+    "en": "Course localization team",
+    "fr": "Équipe de localisation de cours"
+  },
+  "summary": {
+    "en": "Seven agents and one flow that take a video course to other languages: translated three times, the best text kept, checked, approved by people, packaged per language.",
+    "fr": "Sept agents et un flow qui portent un cours vidéo dans d'autres langues : traduit trois fois, le meilleur texte gardé, contrôlé, validé par des personnes, empaqueté par langue."
+  },
+  "author": "someone",
+  "license": "MIT",
+  "keywords": [
+    "course",
+    "translation",
+    "video",
+    "flow"
+  ],
+  "categories": [
+    "media",
+    "work"
+  ],
+  "price": "free",
+  "origin": "community",
+  "locality": "cloud",
+  "support": {
+    "platforms": [
+      {
+        "os": "macos"
+      },
+      {
+        "os": "linux"
+      }
+    ]
+  },
+  "requires": {
+    "charts": [
+      {
+        "id": "alta-os",
+        "version": ">=0.5.0"
+      },
+      {
+        "id": "flows-inngest",
+        "version": ">=0.4.0"
+      }
+    ]
+  },
+  "capabilities": [
+    "install"
+  ],
+  "external": {
+    "services": [
+      {
+        "id": "heygen",
+        "name": "HeyGen",
+        "purpose": {
+          "en": "Generates the talking avatar and its voice for each language.",
+          "fr": "Génère l'avatar parlant et sa voix pour chaque langue."
+        },
+        "homepage": "https://www.heygen.com",
+        "hosts": [
+          "api.heygen.com"
+        ],
+        "phase": [
+          "run"
+        ],
+        "account": "paid",
+        "data": [
+          "prompts",
+          "files"
+        ]
+      }
+    ]
+  },
+  "needs": {
+    "mind": {
+      "features": [
+        "tools"
+      ]
+    }
+  },
+  "agents": [
+    {
+      "id": "translator-a",
+      "name": {
+        "en": "Translator A",
+        "fr": "Traducteur A"
+      },
+      "summary": {
+        "en": "Translates the script, close to the source.",
+        "fr": "Traduit le script, au plus près de la source."
+      },
+      "files": [
+        "SOUL.md",
+        "AGENTS.md"
+      ],
+      "model": "need:mind",
+      "permissions": {
+        "tools": {
+          "allow": [
+            "fs.read",
+            "fs.write"
+          ],
+          "deny": [
+            "media.see",
+            "shell.run",
+            "web.browse"
+          ]
+        }
+      }
+    },
+    {
+      "id": "translator-b",
+      "name": {
+        "en": "Translator B",
+        "fr": "Traducteur B"
+      },
+      "summary": {
+        "en": "Translates the script the way a native speaker would say it.",
+        "fr": "Traduit le script comme le dirait un locuteur natif."
+      },
+      "files": [
+        "SOUL.md",
+        "AGENTS.md"
+      ],
+      "model": "need:mind",
+      "permissions": {
+        "tools": {
+          "allow": [
+            "fs.read",
+            "fs.write"
+          ],
+          "deny": [
+            "media.see",
+            "shell.run",
+            "web.browse"
+          ]
+        }
+      }
+    },
+    {
+      "id": "translator-c",
+      "name": {
+        "en": "Translator C",
+        "fr": "Traducteur C"
+      },
+      "summary": {
+        "en": "Translates the script for the voice: short sentences, easy to say.",
+        "fr": "Traduit le script pour la voix : phrases courtes, faciles à dire."
+      },
+      "files": [
+        "SOUL.md",
+        "AGENTS.md"
+      ],
+      "model": "need:mind",
+      "permissions": {
+        "tools": {
+          "allow": [
+            "fs.read",
+            "fs.write"
+          ],
+          "deny": [
+            "media.see",
+            "shell.run",
+            "web.browse"
+          ]
+        }
+      }
+    },
+    {
+      "id": "editor",
+      "name": {
+        "en": "Editor",
+        "fr": "Éditeur"
+      },
+      "summary": {
+        "en": "Compares the three translations and keeps the best text.",
+        "fr": "Compare les trois traductions et garde le meilleur texte."
+      },
+      "files": [
+        "SOUL.md",
+        "AGENTS.md"
+      ],
+      "model": "need:mind",
+      "permissions": {
+        "tools": {
+          "allow": [
+            "fs.read",
+            "fs.write"
+          ],
+          "deny": [
+            "media.see",
+            "shell.run",
+            "web.browse"
+          ]
+        }
+      }
+    },
+    {
+      "id": "motion-reader",
+      "name": {
+        "en": "Motion reader",
+        "fr": "Lecteur de mouvement"
+      },
+      "summary": {
+        "en": "Reads the gestures and the motion design of the source video.",
+        "fr": "Relève les gestes et les effets de motion design de la vidéo d'origine."
+      },
+      "files": [
+        "SOUL.md",
+        "AGENTS.md"
+      ],
+      "model": "need:mind",
+      "permissions": {
+        "tools": {
+          "allow": [
+            "fs.read",
+            "fs.write",
+            "media.see",
+            "shell.run"
+          ],
+          "deny": [
+            "web.browse"
+          ]
+        }
+      }
+    },
+    {
+      "id": "language-checker",
+      "name": {
+        "en": "Language checker",
+        "fr": "Contrôleur de langue"
+      },
+      "summary": {
+        "en": "Checks the language of the texts against the profile.",
+        "fr": "Contrôle la langue des textes par rapport au profil."
+      },
+      "files": [
+        "SOUL.md",
+        "AGENTS.md"
+      ],
+      "model": "need:mind",
+      "permissions": {
+        "tools": {
+          "allow": [
+            "fs.read"
+          ],
+          "deny": [
+            "fs.write",
+            "media.see",
+            "shell.run",
+            "web.browse"
+          ]
+        }
+      }
+    },
+    {
+      "id": "video-checker",
+      "name": {
+        "en": "Video checker",
+        "fr": "Contrôleur vidéo"
+      },
+      "summary": {
+        "en": "Checks the edited video against the source.",
+        "fr": "Contrôle la vidéo montée par rapport à l'origine."
+      },
+      "files": [
+        "SOUL.md",
+        "AGENTS.md"
+      ],
+      "model": "need:mind",
+      "permissions": {
+        "tools": {
+          "allow": [
+            "fs.read",
+            "media.see",
+            "shell.run"
+          ],
+          "deny": [
+            "fs.write",
+            "web.browse"
+          ]
+        }
+      }
+    }
+  ],
+  "parts": [
+    {
+      "id": "translator-a",
+      "do": "agent.create",
+      "args": {
+        "agent": "translator-a"
+      },
+      "requires": [
+        "need:mind"
+      ],
+      "undo": "archive",
+      "proof": [
+        {
+          "type": "agent",
+          "id": "translator-a"
+        }
+      ]
+    },
+    {
+      "id": "translator-b",
+      "do": "agent.create",
+      "args": {
+        "agent": "translator-b"
+      },
+      "requires": [
+        "need:mind"
+      ],
+      "undo": "archive",
+      "proof": [
+        {
+          "type": "agent",
+          "id": "translator-b"
+        }
+      ]
+    },
+    {
+      "id": "translator-c",
+      "do": "agent.create",
+      "args": {
+        "agent": "translator-c"
+      },
+      "requires": [
+        "need:mind"
+      ],
+      "undo": "archive",
+      "proof": [
+        {
+          "type": "agent",
+          "id": "translator-c"
+        }
+      ]
+    },
+    {
+      "id": "editor",
+      "do": "agent.create",
+      "args": {
+        "agent": "editor"
+      },
+      "requires": [
+        "need:mind"
+      ],
+      "undo": "archive",
+      "proof": [
+        {
+          "type": "agent",
+          "id": "editor"
+        }
+      ]
+    },
+    {
+      "id": "motion-reader",
+      "do": "agent.create",
+      "args": {
+        "agent": "motion-reader"
+      },
+      "requires": [
+        "need:mind"
+      ],
+      "undo": "archive",
+      "proof": [
+        {
+          "type": "agent",
+          "id": "motion-reader"
+        }
+      ]
+    },
+    {
+      "id": "language-checker",
+      "do": "agent.create",
+      "args": {
+        "agent": "language-checker"
+      },
+      "requires": [
+        "need:mind"
+      ],
+      "undo": "archive",
+      "proof": [
+        {
+          "type": "agent",
+          "id": "language-checker"
+        }
+      ]
+    },
+    {
+      "id": "video-checker",
+      "do": "agent.create",
+      "args": {
+        "agent": "video-checker"
+      },
+      "requires": [
+        "need:mind"
+      ],
+      "undo": "archive",
+      "proof": [
+        {
+          "type": "agent",
+          "id": "video-checker"
+        }
+      ]
+    },
+    {
+      "id": "flow",
+      "do": "flow.add",
+      "args": {
+        "flow": "course-localization"
+      },
+      "requires": [
+        "translator-a",
+        "translator-b",
+        "translator-c",
+        "editor",
+        "motion-reader",
+        "language-checker",
+        "video-checker"
+      ],
+      "undo": "auto",
+      "proof": [
+        {
+          "type": "flow",
+          "id": "course-localization"
+        }
+      ]
+    }
+  ],
+  "proofs": {
+    "ready": [
+      {
+        "type": "agent",
+        "id": "translator-a"
+      },
+      {
+        "type": "agent",
+        "id": "translator-b"
+      },
+      {
+        "type": "agent",
+        "id": "translator-c"
+      },
+      {
+        "type": "agent",
+        "id": "editor"
+      },
+      {
+        "type": "agent",
+        "id": "motion-reader"
+      },
+      {
+        "type": "agent",
+        "id": "language-checker"
+      },
+      {
+        "type": "agent",
+        "id": "video-checker"
+      },
+      {
+        "type": "flow",
+        "id": "course-localization"
+      }
+    ]
+  },
+  "source": {
+    "git": "https://git.example.org/someone/course-localization-team",
+    "commit": "0123456789abcdef0123456789abcdef01234567",
+    "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+  },
+  "flows": [
+    "flows/course-localization"
+  ]
+}

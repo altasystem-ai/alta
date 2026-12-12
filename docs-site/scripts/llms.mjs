@@ -20,11 +20,13 @@ export const LLMS_SITES = {
       "Start with the Quickstart. To write a chart, run `alta chart new`, then `alta lint` after every change: what `alta lint` accepts, the engine installs. Never invent a field, an executor or a check type: the reference lists every one. `alta help --json` and `alta lint --json` print the same facts for a program.",
       "`alta install` without `--yes` only prints the plan. Run it with `--yes` only after the owner of the machine has read the plan and agreed.",
     ],
-    first: ["start/quickstart.md", "start/alta-os.md", "start/install.md", "start/how-it-works.md", "start/agents.md", "charts/index.md", "charts/concepts/overview.md", "charts/tour.md", ...["anatomy", "values", "needs", "sign-ins", "parts", "dependencies", "proofs", "repairs", "conditions", "locality", "trust"].map(c => `charts/concepts/${c}.md`),
+    first: ["start/quickstart.md", "start/alta-os.md", "start/install.md", "start/how-it-works.md", "start/agents.md", "charts/index.md", "charts/concepts/overview.md", "charts/tour.md", "charts/guides/flow-from-claude-agents.md", "charts/guides/ship-flows.md", "reference/advanced/specs/alta-flow-0.1.md", ...["anatomy", "values", "needs", "sign-ins", "parts", "dependencies", "proofs", "repairs", "conditions", "locality", "trust"].map(c => `charts/concepts/${c}.md`),
       "marketplace/index.md", "marketplace/find-and-install.md", "marketplace/publish.md", "runtimes/index.md", "runtimes/write-an-adapter.md", "ui/index.md", "ui/quickstart.md",
       "reference/index.md", "reference/cli/index.md", "reference/standards/chart.md", "reference/errors.md"],
     sections: [["Get started", /^(start\/|troubleshooting)/], ["Charts", /^(charts|recipes)\//], ["Registry", /^marketplace\//], ["Extend", /^(runtimes|ui)\//], ["Reference", /^reference\/(?!advanced\/)/]],
     optionalPages: /^(index|changelog|contribute\/)/,
+    // The format of a flow is a specification an author's agent needs whole: listed with the charts, in English.
+    also: { "reference/advanced/specs/alta-flow-0.1.md": "Charts" },
     optional: [`Core API and specifications`, `${DOCS_URL}/reference/advanced/`, "the generated reference of the code, in English."],
   },
   world: {
@@ -101,7 +103,7 @@ export function cleanPage(md, rel, site = "docs") {
 /** Writes the .md of every page into `outDir`, and the indexes. `pages` are the site's source paths (`guides/x.md`);
  *  `site` is the id of a space (sites.mjs). */
 export function writeLlms(outDir, pages, site = "docs") {
-  const { dir, base: BASE, title, summary, sections: SECTIONS, enOnly, optional, instructions = [], first = [], optionalPages } = llmsOf(site);
+  const { dir, base: BASE, title, summary, sections: SECTIONS, enOnly, optional, instructions = [], first = [], optionalPages, also = {} } = llmsOf(site);
   const done = [];
   for (const rel of pages) {
     if (rel.startsWith("_") || rel.includes("/_")) continue;
@@ -114,13 +116,13 @@ export function writeLlms(outDir, pages, site = "docs") {
     done.push({ rel, ...page });
   }
   for (const [lang, prefix] of [["en", ""], ["fr", "fr/"]]) {
-    const mine = done.filter(p => (lang === "fr" ? p.rel.startsWith("fr/") : !p.rel.startsWith("fr/")) && !enOnly.test(p.rel));
+    const mine = done.filter(p => (lang === "fr" ? p.rel.startsWith("fr/") : !p.rel.startsWith("fr/")) && (!enOnly.test(p.rel) || (lang === "en" && p.rel in also)));
     const lines = [`# ${title}${lang === "fr" ? " (français)" : ""}`, "", `> ${summary}`, "", ...(lang === "en" ? instructions.flatMap(l => [l, ""]) : [])];
     // The pages an agent reads first lead their section (`first`, in that order); the others follow by path.
     const rank = p => { const i = first.indexOf(p.rel.slice(prefix.length)); return i < 0 ? first.length : i; };
     const line = p => `- [${p.title}](${BASE}/${p.rel})${p.description ? `: ${p.description}` : ""}`;
     for (const [name, re] of SECTIONS) {
-      const ps = mine.filter(p => re.test(p.rel.slice(prefix.length))).sort((a, b) => rank(a) - rank(b));
+      const ps = mine.filter(p => (also[p.rel] ?? (re.test(p.rel.slice(prefix.length)) ? name : "")) === name).sort((a, b) => rank(a) - rank(b));
       if (!ps.length) continue;
       lines.push(`## ${name}`, "", ...ps.map(line), "");
     }
