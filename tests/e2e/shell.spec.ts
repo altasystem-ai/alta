@@ -39,7 +39,7 @@ test("the app opens Alta OS, shows Alta World in its frame, locks both to its or
   await page.locator('a.nav-item[href="#apps"]').click();
   await expect(page.locator('#apps .apps-card-soon[data-app="alta.world"]')).toBeVisible();
   await expect(page.locator('#apps .apps-card-soon[data-app="alta.company"]')).toBeVisible();
-  await expect(page.locator("#apps .apps-cmd")).toHaveCount(2);
+  await expect(page.locator("#apps .how-cmd")).toHaveCount(2);
   // its page opens in a frame of the same origin, with the token, and the game runs; the left bar shows it under Apps
   await page.evaluate(() => { location.hash = "#app/alta.world"; });
   const world = page.locator('a.nav-sub[href="#app/alta.world"]');

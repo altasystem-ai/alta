@@ -51,3 +51,12 @@ describe("the Apps page", () => {
     expect(SPEC_URL).toBe("https://docs.altasystem.ai/reference/advanced/specs/alta-app-0.1");
   });
 });
+
+describe("the Flows page with no flow", () => {
+  it("links the guide to ship flows in a chart, in both languages, and the format", async () => {
+    const { guideUrl, SPEC_URL } = await import("../src/flows/FlowsEmpty");
+    expect(guideUrl("en")).toBe("https://docs.altasystem.ai/charts/guides/ship-flows");
+    expect(guideUrl("fr")).toBe("https://docs.altasystem.ai/fr/charts/guides/ship-flows");
+    expect(SPEC_URL).toBe("https://docs.altasystem.ai/reference/advanced/specs/alta-flow-0.1");
+  });
+});
