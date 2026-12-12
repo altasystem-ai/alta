@@ -504,7 +504,7 @@
         "config",
         "set",
         "agents.entries.editor.tools",
-        "{\"allow\":[\"read\",\"sessions_send\",\"message\"],\"deny\":[\"write\",\"exec\",\"browser\",\"secrets\"]}",
+        "{\"allow\":[\"read\",\"write\",\"sessions_send\",\"message\"],\"deny\":[\"exec\",\"browser\",\"secrets\"]}",
         "--strict-json"
       ],
       [
