@@ -6,7 +6,8 @@
 // address (chrome/pages.ts: #flows, #flows/<flow>[/graph], #flows/<flow>/runs/<run>[/engine | /step/<key>]).
 //
 // It reads Alta OS's server (GET /api/flows…, `flowsSource`); a server without the routes (404) and the demo show the
-// library's example flows instead, and the page says so.
+// library's example flows instead, and the page says so. A machine with no flow gets what a flow is and how to add one
+// (./FlowsEmpty.tsx) instead of the list.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { flowGraph, flowsLiveOrDemo, flowsSource, t, textIn, type FlowDetail, type FlowsIndex, type FlowsSource, type RunDetail } from "@altasystem/ui-core";
 import { flowsDemo } from "@altasystem/ui-core/testing";
@@ -15,6 +16,7 @@ import { tr, type Lang } from "../i18n/strings";
 import { flowsHash, type FlowsRoute } from "../chrome/pages";
 import { AltaElement } from "./AltaElement";
 import { FlowCanvas } from "./FlowCanvas";
+import { FlowsEmpty } from "./FlowsEmpty";
 
 type Go = (r: Partial<FlowsRoute>) => void;
 type Refreshable = HTMLElement & { refresh(): Promise<void>; detail?: RunDetail };
@@ -37,6 +39,8 @@ export function FlowsPage({ session, lang, route }: { session: Session; lang: La
 
   const notice = (example || index?.demo) && <p className="notice flows-notice" role="note">{tr(lang, "flows.demo")}</p>;
   const startFlow = useCallback((flow?: string) => { if (flow) setStarting(flow); }, []);
+  // No flow on the machine (the real list, not the example): what a flow is and how to add one, instead of the list.
+  const empty = !!index && !index.demo && !example && index.flows.length === 0;
 
   let view;
   if (!route.flow) {
@@ -46,11 +50,11 @@ export function FlowsPage({ session, lang, route }: { session: Session; lang: La
         <h1>{tr(lang, "flows.title")}</h1>
         <p className="lead">{tr(lang, "flows.lead")}</p>
         {notice}
-        <AltaElement key={seen} tag="alta-flow-list" className="flows-block" attrs={{ noheading: true }} props={{ source }} on={{
+        {empty ? <FlowsEmpty lang={lang} /> : <AltaElement key={seen} tag="alta-flow-list" className="flows-block" attrs={{ noheading: true }} props={{ source }} on={{
           "alta-flow-open": (d: { flow: string }) => go({ flow: d.flow }),
           "alta-run-open": (d: { run: string; flow: string; key?: string }) => go({ flow: d.flow, run: d.run, key: d.key }),
           "alta-flow-start": (d: { flow: string }) => startFlow(d.flow),
-        }} />
+        }} />}
       </div>
     );
   } else if (!route.run) {
