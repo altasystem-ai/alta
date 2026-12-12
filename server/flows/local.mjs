@@ -3,9 +3,10 @@
 // without Inngest, and the reference the Inngest runner is tested against. A process that stops leaves its runs on
 // disk; `resume()` picks them up (a step that was running is tried again: steps must be safe to run twice).
 
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { answerOf, answerProblem, doStep, F, keepAnswer, R } from "./execute.mjs";
-import { loadRun, newRunId, prepareRun, readFlowFolder, runDir, runFlow, saveRun, unapproved, listRuns } from "./store.mjs";
+import { secretProblems } from "./doers.mjs";
+import { libraryDir, loadRun, newRunId, prepareRun, readFlowFolder, runDir, runFlow, saveRun, unapproved, listRuns } from "./store.mjs";
 
 const now = () => new Date().toISOString();
 
@@ -13,8 +14,14 @@ const now = () => new Date().toISOString();
 export function flowProblems(folder) {
   const { flow, files } = readFlowFolder(folder);
   const p = F.checkFlow(flow, { files });
-  if (!p.length) for (const s of unapproved(folder, flow)) p.push(`${s}: not approved as it is now (alta-flow approve ${folder}) (flow.approve)`);
+  if (!p.length) for (const s of unapproved(folder, flow)) p.push(`${s}: not approved as it is now (${approveHint(folder, flow)}) (flow.approve)`);
   return p;
+}
+
+/** The command that approves a flow: `alta flow approve <id>` for a flow of the machine, else the developer's command on its folder. */
+export function approveHint(folder, flow) {
+  const lib = libraryDir(flow?.id);
+  return lib && resolve(lib) === resolve(folder) ? `alta flow approve ${flow.id}` : `alta-flow approve ${folder}`;
 }
 
 /**
@@ -95,6 +102,8 @@ export function createLocalEngine({ agents } = {}) {
       const problems = flowProblems(folder);
       if (problems.length) throw new Error(problems.join("\n"));
       const { flow } = readFlowFolder(folder);
+      const missing = secretProblems(flow);
+      if (missing.length) throw new Error(missing.join("\n"));
       const p = R.checkInputs(flow, inputs);
       if (p.length) throw new Error(`inputs: ${p.join("; ")}`);
       const tp = R.titleProblem(title);

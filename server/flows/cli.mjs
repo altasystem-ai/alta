@@ -18,7 +18,8 @@
 // the other commands follow the engine the run started on. Inngest: INNGEST_BASE_URL (http://127.0.0.1:8288),
 // INNGEST_EVENT_KEY (dev), or the module's <flows home>/inngest.env.
 
-import { createLocalEngine, flowProblems } from "./local.mjs";
+import { approveHint, createLocalEngine, flowProblems } from "./local.mjs";
+import { secretProblems } from "./doers.mjs";
 import { F, R, answerProblem, keepAnswer } from "./execute.mjs";
 import { addFlow, approve, listLibrary, listRuns, loadRun, newRunId, prepareRun, readFlowFolder, removeFlow, resolveFlowFolder, runDir, runFlow, saveEngineRef, saveRun, unapproved, writeAnswer } from "./store.mjs";
 import { defaultEngine, notServed, sendEvent } from "./inngest.mjs";
@@ -83,14 +84,14 @@ switch (cmd) {
     out(`${added.replaced ? "replaced" : "added"} ${flow.id} ${flow.version}  ${added.dir}`);
     for (const x of p) out(`error    ${x}`);
     const todo = p.length ? [] : unapproved(added.dir, flow);
-    if (todo.length) out(`approve  its scripts before it may start: alta-flow approve ${flow.id}`);
+    if (todo.length) out(`approve  its scripts before it may start: alta flow approve ${flow.id}`);
     break;
   }
   case "remove": {
     const id = rest[0] ?? fail("remove <id>", 2);
     let gone;
     try { gone = removeFlow(id); } catch (e) { fail(String(e.message)); }
-    if (!gone) fail(`${id}: not a flow of this machine (alta-flow list)`);
+    if (!gone) fail(`${id}: not a flow of this machine (alta flow list)`);
     out(`removed ${id} (its runs stay)`);
     break;
   }
@@ -113,7 +114,7 @@ switch (cmd) {
     for (const x of p) out(`error    ${x}`);
     for (const x of w) out(`warning  ${x}`);
     const todo = p.length ? [] : unapproved(folder, flow);
-    if (todo.length) out(`approve  ${todo.length} file(s) changed since the owner approved this flow's scripts: ${todo.slice(0, 3).join(", ")}${todo.length > 3 ? ", …" : ""} (alta-flow approve ${folder})`);
+    if (todo.length) out(`approve  ${todo.length} file(s) changed since the owner approved this flow's scripts: ${todo.slice(0, 3).join(", ")}${todo.length > 3 ? ", …" : ""} (${approveHint(folder, flow)})`);
     if (!p.length) out(`${flow.id} ${flow.version}: ${flow.steps.length} steps, valid`);
     process.exit(p.length ? 1 : 0);
   }
@@ -131,6 +132,8 @@ switch (cmd) {
     if (engineName === "inngest") {
       const p = flowProblems(folder);
       if (p.length) fail(p.join("\n"));
+      const sp = secretProblems(flow);
+      if (sp.length) fail(`not started:\n${sp.join("\n")}`);
       const ip = R.checkInputs(flow, inputs);
       if (ip.length) fail(`inputs: ${ip.join("; ")}`);
       const tp = R.titleProblem(title);
@@ -190,6 +193,6 @@ switch (cmd) {
     break;
   }
   default:
-    out("alta-flow add | remove | list | check | approve | start | status | answer | cancel | resume  (see the head of server/flows/cli.mjs)");
+    out("alta-flow add | remove | list | check | approve | start | status | answer | cancel | resume  (see the head of server/flows/cli.mjs; alta flow list | show | start | runs | status | answer | cancel | approve, through the server)");
     process.exit(cmd ? 2 : 0);
 }

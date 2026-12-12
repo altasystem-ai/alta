@@ -1,7 +1,7 @@
 // One instance of a step, done: the bridge between the pure run rules (core/flows/run.ts) and the doers. Both engines
 // (local.mjs here, runners/inngest/) call `doStep` for an agent or a script step, and `answerOf` for a person's answer.
 
-import { readdirSync, readFileSync } from "node:fs";
+import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { core } from "../lib/core.mjs";
 import { doAgent, doScript } from "./doers.mjs";
@@ -29,13 +29,29 @@ export async function doStep({ flow, flowDir, dir, run, key, agents, signal }) {
     }
     if (step.by === "agent") {
       const brief = readFileSync(join(flowDir, step.brief), "utf8");
-      const text = R.agentMessage(flow, run, key, dir, brief);
-      return written(await doAgent({ via: agents, chart: flow.chart, step, input, text, timeoutMs, parse, signal }), input);
+      const text = R.agentMessage(flow, run, key, dir, brief, filesIn);
+      return written(await doAgent({ via: agents, chart: flow.chart, step, input, text, session: R.sessionOf(run, key), timeoutMs, parse, signal }), input);
     }
     return { ok: false, error: `${key}: a person's step is not done by the engine` };
   } catch (e) {
     return { ok: false, error: String(e?.message ?? e) };
   }
+}
+
+/** The files under a folder, relative names, sorted (dot files left out); null when the path is not a folder. */
+export function filesIn(folder) {
+  try { if (!statSync(folder).isDirectory()) return null; } catch { return null; }
+  const out = [];
+  const walk = (d, rel) => {
+    for (const e of readdirSync(d, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
+      if (e.name.startsWith(".")) continue;
+      if (e.isDirectory()) walk(join(d, e.name), `${rel}${e.name}/`);
+      else if (e.isFile()) out.push(`${rel}${e.name}`);
+      if (out.length > 10000) return;
+    }
+  };
+  walk(folder, "");
+  return out;
 }
 
 /**

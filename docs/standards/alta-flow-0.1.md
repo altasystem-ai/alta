@@ -213,12 +213,23 @@ The engine sends the agent one message, through the bound runtime (`send`, [alta
 ---
 Flow: <id> <version> · run <run id> · step <step> (<item>) · round <n>
 Choices of this run: - <input>: <value>
-Read:  - <name>: <absolute path>
+Read:  - <name>: <absolute path>  (files: <file>, <file>, … and <n> more)
+       - <name>:                      a step of each item, read by a join: one line per item
+         - <item>: <absolute path>  (files: …)
 Write your results as files in these folders (create them): - <name>: <absolute path>
 This step is done again. What was said about the earlier rounds: - round <n>, <instance>: <comment>
 End your answer with one line of JSON: {"verdict":"yes"} … | {"note":"…"}
 When this work cannot or must not be done, do none of it and end with this line instead: {"refused":"why"}.
 ```
+
+Each folder a step reads comes with the files in it when the message is sent: relative names, sorted, dot files left
+out, at most 50 per folder (`… and <n> more` beyond), `(empty)` for an empty folder; a file input is its path alone.
+An agent's tools read files, not folders: it reads what is listed.
+
+**One session per instance.** Each instance is sent in an agent session of its own, never the agent's main session:
+the session key `flow:<run id>:<step>[@<item>]:r<round>:a<attempt>` (the `session` of `send`, alta-runtime §3). An
+agent then never reads what another step, another run or an earlier attempt said to it, and two instances sent to
+the same agent at once never share a session. The key is the same when an engine replays the same attempt.
 
 The last line of the answer is its outcome (§5.3). The agent is allowed the step's `tools`; a runtime that cannot give
 them, or lacks a capability of `needs`, cannot run the step.
@@ -248,8 +259,9 @@ nothing under <name>`): a step is never done with nothing in it.
 
 **A refusal.** A step that will not do its work (it is not allowed to, the request is not its own to carry out) ends
 with `{"refused": "why"}` instead. The step fails at once with that reason and `refused: true`, and is never tried
-again, whatever its `retry`: asking again does not change a no. The run fails with the reason, and the event
-`agent.refused` says it (alta-event-0.1 §2).
+again, whatever its `retry`: asking again does not change a no. The run fails with `<instance> refused: <why>`
+(an agent's refusal adds `(whole answer: logs/<file>)`, the agent's full answer kept in the run's `logs/`, §7), and the
+event `agent.refused` says it (alta-event-0.1 §2).
 
 ### 5.4 A human step
 
@@ -301,7 +313,8 @@ runs/<run id>/run.json                 the Run, written whole and atomically
 runs/<run id>/flow/                    the flow's folder, copied at start: a run never changes flow midway
 runs/<run id>/inputs/<name>/           the files given at start, copied
 runs/<run id>/work/<name>[@<item>]/    what the steps write
-runs/<run id>/logs/                    the output of each script and agent
+runs/<run id>/logs/                    the output of each script and agent, mode 600: <step>[@<item>].r<round>.<script | agent>.<ms>.log
+                                       (an agent's: the message sent, then its reply or the error)
 runs/<run id>/answers/                 a person's answer waiting for an engine that runs elsewhere
 runs/<run id>/engine.json              what an engine that runs elsewhere said of the run (Inngest: its event and run ids)
 inngest.env                            written by the module flows-inngest (§8.2): Inngest's address and its two keys, mode 600
@@ -311,13 +324,19 @@ approvals.json                         the flows whose scripts the owner agreed 
 secrets.env                            NAME=value, 0600: the services' secrets when not in the environment
 ```
 
+**Secrets are checked at start.** A script step whose service names a `secret` gets it from the engine's
+environment, else from `secrets.env` (a line `NAME=value`, mode 600). A run of a flow whose secret is in neither (the
+starting process's environment, or the file, which every engine reads) does not start: the command line, the API and
+the local engine refuse it with one line per missing secret, its service and where to put it. A secret that went
+missing after the start still fails its step with the same words.
+
 **The flows on the machine.** `alta-flow add <folder>` copies a flow's folder into `flows/<id>/` (it replaces the flow
 of the same id; symbolic links and dot files are left out; the ids `runs` and `uploads` are kept for the API's paths),
 `alta-flow remove <id>` takes it off (its runs stay), `alta-flow list` lists them. Every command that takes a folder
 takes the id of a flow of the machine too. A run still copies the flow it starts with.
 
 **Scripts are code: the owner approves them.** A flow with a script step runs only once the owner approved its folder
-as it is (`alta-flow approve <folder>`: the sha256 of every file, since a script may import its neighbours). Any change
+as it is (`alta flow approve <id>`, or `alta-flow approve <folder>`: the sha256 of every file, since a script may import its neighbours). Any change
 asks again (`flow.approve`). A flow from someone else is read before it is approved, as a program would be. A flow
 that starts on an event (`on`, §3.1) is approved the same way, even with no script.
 
@@ -380,8 +399,9 @@ A service's limit is held in that process, over the runs it moves: a ready step 
   as it is ready and kept until it ends, beside the others: a fast branch goes on while a slow step runs;
 - a retry waits with `step.sleep`, beside the others;
 - while a person is asked, one `step.waitForEvent("alta/flow.answer", { if: run })` waits beside the steps, after the
-  answers already given were read (`answers/`), so an early answer is never lost and a person is heard while agents
-  and scripts run;
+  answers already given were read (`answers/`), and `answers/` is read again 1 s, 5 s and 30 s after the wait is
+  armed (an answer sent between the first read and the moment Inngest armed the wait is an event nobody waits for;
+  its file is not lost): an early answer is never lost and a person is heard while agents and scripts run;
 - the loop runs inside the SDK's `group.parallel` in race mode, so that Inngest calls the function again when any of
   them ends (its default waits for all the steps found together);
 - a step of a service that has a limit is one `step.invoke` of the service's own function,
@@ -467,7 +487,7 @@ never needs a capability; every action needs **`flows`**, given when the server 
 
 ```
 GET  /api/flows                          FlowsIndex { flows: FlowSummary[], engines, asking: AskingRow[], can: { write }, demo? }
-GET  /api/flows/<id>                     FlowDetail { flow, files, problems, warnings, unapproved, summary }
+GET  /api/flows/<id>                     FlowDetail { flow, files, problems, warnings, unapproved, secrets, secretsPlace, summary }
 GET  /api/flows/<id>/file?path=<path>    FileView { path, size, text?, truncated?, binary? }: a file of the flow's folder
 GET  /api/flows/<id>/digests             { files: { <path>: sha256 } }: what an approval covers
 GET  /api/flows/runs?flow=<id>           RunsIndex { runs: RunSummary[] }, newest first
@@ -477,6 +497,8 @@ POST /api/flows/<id>/runs                { inputs, title?, engine? } → 201 { r
                                          or { error: "engine not available", engine }
                                          or { error: "flow not served", engine, why }: the engine's worker does not serve
                                          this flow yet (a few seconds after it is added or approved); nothing started
+                                         or { error: "secret not set", secrets: FlowSecret[], problems, place }: a secret
+                                         its script steps need is not set on the machine (§7); nothing started
 PUT  /api/flows/uploads/<file name>      the file as it is, streamed to uploads/<random>/<name>, ≤ 8 GB → 201 { path, size }
 POST /api/flows/runs/<run>/answer        { key, decision?, comment?, text?, files?, by? } → { run: RunSummary }
 POST /api/flows/runs/<run>/cancel        → { run: RunSummary }
@@ -491,6 +513,8 @@ RunSummary  { id, title?, flow: { id, version }, state, engine?, error?, started
               progress: { done, total }            instances done or skipped / all instances
               asking }                             instances waiting for a person
 AskingRow   { run, runTitle?, flow, flowTitle, key, step, item?, title, ask, to?, since }   oldest first
+FlowSecret  { name, service, set }                 a secret a script step's service names; `set`: in the server's
+                                                   environment or secrets.env; never its value. secretsPlace: that file
 Engine      { id, title, available, default?, dashboard? }   default: the engine a run starts on when none is asked;
                                                           dashboard: the engine's own interface, when it answers
 ```

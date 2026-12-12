@@ -105,7 +105,9 @@ describe("what a run says as it moves", () => {
     expect(new Set(events.map((e: any) => e.id)).size).toBe(events.length);
     expect(events.every((e: any) => e.source === "flows" && e.data.run === run.id && e.data.flow === "small")).toBe(true);
     const agents = events.filter((e: any) => e.name.startsWith("agent.") || e.name.startsWith("person.") || e.name.startsWith("flow.run.")).map((e: any) => [e.name, e.data.agent ?? e.data.ask ?? "", e.data.verdict ?? e.data.error ?? e.data.reason ?? ""].filter(Boolean).join(" "));
-    expect(agents).toEqual([
+    // A refusal names where the agent's whole answer is kept (alta-flow §5.3): the file's name carries the time.
+    const kept = (x: string) => x.replace(/ \(whole answer: logs\/draft\.r3\.agent\.\d+\.log\)$/, " (whole answer: logs/draft.r3.agent.<ms>.log)");
+    expect(agents.map(kept)).toEqual([
       "flow.run.started",
       "agent.asked architect", "agent.failed architect the model is busy",
       "agent.asked architect", "agent.answered architect",
@@ -113,8 +115,8 @@ describe("what a run says as it moves", () => {
       "agent.asked architect", "agent.answered architect",
       "agent.asked reviewer", "agent.answered reviewer yes",
       "person.asked review", "person.answered review no",
-      "agent.asked architect", "agent.refused architect this is not my work",
-      "flow.run.failed draft: this is not my work",
+      "agent.asked architect", "agent.refused architect this is not my work (whole answer: logs/draft.r3.agent.<ms>.log)",
+      "flow.run.failed draft refused: this is not my work (whole answer: logs/draft.r3.agent.<ms>.log)",
     ]);
     const failedTry = events.find((e: any) => e.name === "agent.failed");
     expect(failedTry.data).toMatchObject({ again: true, via: "flow", step: "draft", attempt: 1, chart: "my-team" });

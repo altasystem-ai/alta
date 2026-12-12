@@ -4,7 +4,7 @@
 
 import { spawn } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import { flowsHome } from "./store.mjs";
 
 const MAX_OUT = 1024 * 1024;
@@ -30,6 +30,33 @@ export function secretValue(name) {
     if (m && m[1] === name) return m[2].replace(/^["']|["']$/g, "");
   }
   return undefined;
+}
+
+/** Where a secret goes when it is not in the engine's environment (shown to the owner: the default path with `~`). */
+export const secretsPlace = () => {
+  const file = join(flowsHome(), "secrets.env");
+  const home = process.env.HOME;
+  return home && file.startsWith(home + "/") ? `~${file.slice(home.length)}` : file;
+};
+
+/**
+ * The secrets a flow's steps need (alta-flow §7): one per service that names a `secret` and that a script step uses, with
+ * whether it is set here (this process's environment, else `secrets.env`). Never the value.
+ */
+export function flowSecrets(flow) {
+  const used = new Set((flow.steps ?? []).filter(s => s.by === "script").map(s => s.service).filter(Boolean));
+  const out = [];
+  for (const sv of flow.services ?? []) {
+    if (!sv.secret || !used.has(sv.id) || out.some(x => x.name === sv.secret)) continue;
+    out.push({ name: sv.secret, service: sv.id, set: !!secretValue(sv.secret) });
+  }
+  return out;
+}
+
+/** Why a run of the flow cannot start for want of a secret, one line per missing secret (empty: none missing). */
+export function secretProblems(flow) {
+  return flowSecrets(flow).filter(x => !x.set).map(x =>
+    `the secret ${x.name} (service ${x.service}) is not set: add a line ${x.name}=<value> to ${secretsPlace()} (mode 600), or set it in the engine's environment`);
 }
 
 /** Runs a child with a constant argv, the text on standard input, a time limit; keeps its output in `log`. */
@@ -75,7 +102,7 @@ export async function doScript({ flowDir, step, secret, input, timeoutMs, parse,
     ...(exe === process.execPath && process.versions.electron ? { ELECTRON_RUN_AS_NODE: "1" } : {}) };
   if (secret) {
     const v = secretValue(secret);
-    if (!v) return { ok: false, final: true, error: `the secret ${secret} is not set (environment or ${join(flowsHome(), "secrets.env")})` };
+    if (!v) return { ok: false, final: true, error: `the secret ${secret} is not set: add a line ${secret}=<value> to ${secretsPlace()} (mode 600), or set it in the engine's environment` };
     env[secret] = v;
   }
   const r = await runChild([exe, path], { cwd: input.dir, env, stdin: JSON.stringify(input), timeoutMs, log: logFile(input.dir, input, "script"), signal });
@@ -94,21 +121,31 @@ const CLAUDE_TOOLS = { "fs.read": ["Read", "Glob", "Grep"], "fs.write": ["Write"
  *   step's `tools` translated, working in the run's folder;
  * - a function `(agent, text, ctx) => Promise<{ ok, reply?, error? }>`, for tests and for other engines.
  */
-export async function doAgent({ via = process.env.ALTA_FLOW_AGENTS ?? "runtime", chart, step, input, text, timeoutMs, parse, signal }) {
+export async function doAgent({ via = process.env.ALTA_FLOW_AGENTS ?? "runtime", chart, step, input, text, session, timeoutMs, parse, signal }) {
   makeWrites(input);
-  let r;
+  let r, log = null;
   try {
-    if (typeof via === "function") r = await via(step.agent, text, { chart, step, input, signal });
+    if (typeof via === "function") r = await via(step.agent, text, { chart, step, input, session, signal });
     else if (via === "claude") {
       const tools = [...new Set((step.tools ?? ["fs.read", "fs.write"]).flatMap(t => CLAUDE_TOOLS[t] ?? []))];
       const argv = [process.env.ALTA_FLOW_CLAUDE ?? "claude", "-p", "--output-format", "text", "--add-dir", input.dir, ...(tools.length ? ["--allowedTools", tools.join(",")] : [])];
-      const c = await runChild(argv, { cwd: input.dir, env: process.env, stdin: text, timeoutMs, log: logFile(input.dir, input, "agent"), signal });
+      log = logFile(input.dir, input, "agent");
+      const c = await runChild(argv, { cwd: input.dir, env: process.env, stdin: text, timeoutMs, log, signal });
       r = c.code === 0 ? { ok: true, reply: c.out } : { ok: false, error: tail(c.err) || "claude did not answer" };
     } else if (via === "runtime") {
       const rt = await import("../runtimes/index.mjs");
-      r = await rt.call(rt.boundRuntime(chart), "send", { agent: step.agent, text }, "apply", { signal });
+      r = await rt.call(rt.boundRuntime(chart), "send", { agent: step.agent, text, ...(session ? { session } : {}) }, "apply", { signal });
     } else r = { ok: false, error: `unknown agent doer ${via}` };
   } catch (e) { r = { ok: false, error: String(e?.message ?? e) }; }
+  // What was sent and what came back is kept in the run's logs/ (§7), as for Claude Code and scripts.
+  if (!log) {
+    log = logFile(input.dir, input, "agent");
+    const said = r?.ok ? `--- reply\n${String(r.reply ?? "")}` : `--- error\n${String(r?.error ?? "the agent did not answer")}`;
+    try { writeFileSync(log, `agent ${step.agent}${session ? ` · session ${session}` : ""}\n--- message\n${text}\n${said}\n`, { mode: 0o600 }); } catch {}
+  }
   if (!r?.ok) return { ok: false, error: r?.error ?? "the agent did not answer" };
-  return parse(String(r.reply ?? ""));
+  const outcome = parse(String(r.reply ?? ""));
+  // A refusal says where the agent's whole answer is: a weak model may refuse for no good reason.
+  if (outcome.refused) return { ...outcome, error: `${outcome.error} (whole answer: logs/${basename(log)})` };
+  return outcome;
 }

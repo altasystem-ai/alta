@@ -9,6 +9,8 @@ import { childEnv, openclaw } from "../lib/oc.mjs";
 export const AGENTS = new Set(["main", "architect", "operator", "reviewer", "guardian"]);
 export const MAX_TEXT = 4000;
 export const TIMEOUT_MS = 180000;
+/** A session key the turn may name (`--session-key`, scoped to the agent): one argv word, no option, no space. */
+export const SESSION = /^[A-Za-z0-9][A-Za-z0-9:@._-]{0,199}$/;
 
 /**
  * The agent's words in what `openclaw agent --json` prints. OpenClaw 2026.12.4 keeps them in `result.payloads[].text`
@@ -56,7 +58,9 @@ export default {
     return new Promise(resolve => {
       let out = "", err = "", size = 0, settled = false;
       const end = r => { if (!settled) { settled = true; clearTimeout(timer); resolve(r); } };
-      const child = spawn(openclaw(), ["agent", "--agent", a.agent, "--message-file", "-", "--json"], { env: childEnv(), stdio: ["pipe", "pipe", "pipe"], signal });
+      // A session key of its own (a flow's step) keeps the turn out of the agent's main session and of every other turn.
+      const session = typeof a.session === "string" && SESSION.test(a.session) ? ["--session-key", a.session] : [];
+      const child = spawn(openclaw(), ["agent", "--agent", a.agent, ...session, "--message-file", "-", "--json"], { env: childEnv(), stdio: ["pipe", "pipe", "pipe"], signal });
       const timer = setTimeout(() => { child.kill("SIGTERM"); end({ ok: false, error: "the agent did not answer" }); }, TIMEOUT_MS);
       child.stdout.on("data", c => { size += c.length; if (size <= 8 * 1024 * 1024) out += c; });
       child.on("error", () => end({ ok: false, error: "the agent did not answer" }));

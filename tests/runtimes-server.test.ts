@@ -421,3 +421,19 @@ describe("agent.message: the agent's words in OpenClaw's JSON", () => {
     expect(parse("just words\n")).toBe("just words");
   });
 });
+
+describe("send: a session of its own", () => {
+  it("OpenClaw gets --session-key when the input names a session, its main session otherwise; a bad key is left out", async () => {
+    const { spawnSync } = await import("node:child_process");
+    const env = { ...process.env, ...sandboxEnv(undefined, { FAKE_OPENCLAW_REPLY: "{agent} in {session}" }) };
+    const ROOT = join(__dirname, "..");
+    const script = `const rt = await import(${JSON.stringify(join(ROOT, "server/runtimes/index.mjs"))});
+      const out = [];
+      for (const session of ["flow:20261212-abcdef:translate@nl-be:r1:a1", undefined, "--evil option"])
+        out.push((await rt.call("openclaw", "send", { agent: "main", text: "hi", ...(session ? { session } : {}) }, "apply")).reply);
+      console.log(JSON.stringify(out));`;
+    const r = spawnSync(process.execPath, ["--input-type=module", "-e", script], { env, encoding: "utf8", cwd: ROOT });
+    expect(r.stderr).toBe("");
+    expect(JSON.parse(r.stdout.trim().split("\n").at(-1)!)).toEqual(["main in flow:20261212-abcdef:translate@nl-be:r1:a1", "main in main", "main in main"]);
+  });
+});

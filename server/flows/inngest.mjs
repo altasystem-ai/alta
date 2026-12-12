@@ -78,7 +78,7 @@ export async function notServed(flowId, { waitMs = Math.max(0, Number(process.en
       flows = j.flows;
     } catch { return null; }
     if (flows.includes(flowId)) return null;
-    if (now() >= until) return `the worker does not serve the flow ${flowId}: it serves a flow that is valid and approved as it is now, a few seconds after it is added (alta-flow list, alta-flow approve)`;
+    if (now() >= until) return `the worker does not serve the flow ${flowId}: it serves a flow that is valid and approved as it is now, a few seconds after it is added (alta flow list, alta flow approve ${flowId})`;
     await new Promise(res => setTimeout(res, everyMs));
   }
 }

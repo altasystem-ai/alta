@@ -231,7 +231,7 @@ export function settle(flow: Flow, run: Run, key: string, outcome: Outcome, now:
     const again = !outcome.final && !outcome.refused && !!s.retry && tries <= s.retry.times;
     steps[key] = { ...r, tries, error: String(outcome.error).slice(0, 500), ...(outcome.refused ? { refused: true as const } : {}), state: again ? "waiting" : "failed", endedAt: now };
     const next: Run = { ...run, steps };
-    if (!again) return withState(flow, { ...next, state: "failed", error: `${key}: ${steps[key].error}`, endedAt: now });
+    if (!again) return withState(flow, { ...next, state: "failed", error: outcome.refused ? `${key} refused: ${steps[key].error}` : `${key}: ${steps[key].error}`, endedAt: now });
     return withState(flow, next);
   }
   if (s.verdict && outcome.verdict === "no") {
@@ -328,15 +328,31 @@ export function scriptInput(flow: Flow, run: Run, key: string, dir: string) {
   };
 }
 
-/** The message an agent gets for an instance (alta-flow §5.1): its brief, then what it reads and writes, then the comments. */
-export function agentMessage(flow: Flow, run: Run, key: string, dir: string, brief: string): string {
+/** The most files listed under one folder an agent reads (alta-flow §5.1). */
+export const MAX_LISTED = 50;
+
+/** The message an agent gets for an instance (alta-flow §5.1): its brief, then what it reads and writes, then the comments.
+ *  `filesIn(folder)`: the files in a folder it reads, relative names, at send time (null: not a folder, shown as is). */
+export function agentMessage(flow: Flow, run: Run, key: string, dir: string, brief: string, filesIn?: (folder: string) => string[] | null): string {
   const r = run.steps[key];
   const s = stepOf(flow, r.step);
   const io = scriptInput(flow, run, key, dir);
+  // An agent's tools read files, not folders: each folder it reads comes with the files in it at send time (§5.1).
+  const withFiles = (p: string) => {
+    const names = filesIn?.(p);
+    if (!names) return p;
+    if (!names.length) return `${p}  (empty)`;
+    const shown = names.slice(0, MAX_LISTED).join(", ");
+    return `${p}  (files: ${shown}${names.length > MAX_LISTED ? ` … and ${names.length - MAX_LISTED} more` : ""})`;
+  };
+  const readLines = Object.entries(io.reads).flatMap(([k, v]): string[] =>
+    typeof v === "string" ? [`- ${k}: ${withFiles(v)}`]
+      : Array.isArray(v) ? [`- ${k}: ${(v as string[]).join(", ")}`]
+        : [`- ${k}:`, ...Object.entries(v as Record<string, string>).map(([item, p]) => `  - ${item}: ${withFiles(p)}`)]);
   const lines = [brief.trim(), "", `---`, `Flow: ${flow.id} ${flow.version} · run ${run.id} · step ${r.step}${r.item ? ` (${r.item})` : ""} · round ${r.round}`];
   const choices = Object.entries(io.inputs);
   if (choices.length) lines.push("", "Choices of this run:", ...choices.map(([k, v]) => `- ${k}: ${Array.isArray(v) ? v.join(", ") : v}`));
-  if (Object.keys(io.reads).length) lines.push("", "Read:", ...Object.entries(io.reads).map(([k, v]) => `- ${k}: ${typeof v === "string" ? v : JSON.stringify(v)}`));
+  if (readLines.length) lines.push("", "Read:", ...readLines);
   if (Object.keys(io.writes).length) lines.push("", "Write your results as files in these folders (create them):", ...Object.entries(io.writes).map(([k, v]) => `- ${k}: ${v}`));
   if (r.comments.length) lines.push("", "This step is done again. What was said about the earlier rounds:", ...r.comments.map(c => `- round ${c.round}, ${c.from}: ${c.text}`));
   lines.push("", s.verdict
@@ -362,4 +378,14 @@ export function parseAnswer(text: string, wantsVerdict: boolean): Outcome {
     } catch { /* the next line */ }
   }
   return wantsVerdict ? { ok: false, error: "the answer gives no verdict" } : { ok: true };
+}
+
+/**
+ * The agent session an instance's message goes to (alta-flow §5.1): one of its own for each run, instance, round and
+ * attempt, so that no step reads what another step, another run or an earlier attempt said to the same agent, and two
+ * instances sent at once never share a session. Deterministic: an engine that replays a step sends it to the same one.
+ */
+export function sessionOf(run: Run, key: string): string {
+  const r = run.steps[key];
+  return `flow:${run.id}:${key}:r${r.round}:a${r.attempt}`;
 }
