@@ -262,7 +262,7 @@ export async function guardOnce({ caps = {}, now = Date.now(), run = runRepair, 
     ...(target ? { object: S.objectId(target, chart.id, "proof", S.proofLocalId("alive", proof.id)), target } : {}), policy,
   });
   const runs = ledgerLines(500).filter(l => l.result === "ran" || l.result === "failed").map(l => ({ at: Date.parse(l.at), chart: l.chart, repair: l.repair, kind: l.kind }));
-  const env = { home: HOME, map: readJson(MAP), bridges: null, skills: async () => null };
+  const env = { home: HOME, map: readJson(MAP), bridges: null };
   const out = [];
   let pausedNow = !!grants.paused;
   for (const id of Object.keys(installed())) {

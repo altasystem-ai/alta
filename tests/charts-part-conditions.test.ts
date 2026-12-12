@@ -66,6 +66,13 @@ describe("the parts' conditions, written by the run engine", () => {
     expect(PART_CONDITION_KEY.test("need-mind")).toBe(false);
   });
 
+  it("a skill proof is read when the part ends: the runtime's own list answers (never left Unknown)", async () => {
+    const tag = { ...C.partTag(QUEST, step("part-agent")), check: { type: "skill", name: "no-such-skill" } };
+    await C.partEnded(tag, { state: "ok" });
+    expect(rel().conditions["part-agent"]).toMatchObject({ state: "Failed", reason: "ProofFails" });
+    install();
+  });
+
   it("a part runs: Running; its proof passes: Ready", async () => {
     const tag = C.partTag(QUEST, step("part-agent"));
     C.partStarted(tag);
