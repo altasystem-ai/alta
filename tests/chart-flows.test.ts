@@ -30,6 +30,8 @@ describe("the validator (chart.flows)", () => {
     expect(problems(c, withFlow(f => ({ ...f, id: "renamed" })))).toMatch(/its folder says review-draft/);
     expect(problems(c, withFlow(f => ({ ...f, on: [{ event: "chart.studio.draft.lost", inputs: { draft: { from: "file" } } }] })))).toMatch(/chart\.studio\.draft\.lost, which this chart does not declare/);
     expect(problems(c, withFlow(f => ({ ...f, steps: [{ ...f.steps[0], agent: "nobody" }, f.steps[1]] })))).toMatch(/flow\.json: .*nobody/);
+    const denies = { ...c, agents: c.agents.map((a: any) => a.id === "editor" ? { ...a, permissions: { tools: { allow: ["fs.read"], deny: ["fs.write"] } } } : a) };
+    expect(problems(denies)).toMatch(/the step notes needs fs\.write, which the agent editor may not use/);
     const { ["flows/review-draft/flow.json"]: _gone, ...without } = files;
     expect(problems(c, without)).toMatch(/flow\.json is not in the chart folder/);
     expect(checkChart({ ...c, kind: "content", flows: c.flows }, {}).join("\n")).toMatch(/it has no flows/);
