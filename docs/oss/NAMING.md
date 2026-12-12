@@ -13,7 +13,7 @@ organisation name on the code host, the domain, and run a trademark search.
 
 | Name | Rationale | Watch out |
 |---|---|---|
-| **Agent Charts** (no new name) | already in the docs, descriptive, searchable; tag line "Package an agent once. Anyone installs it, with a yes." | "charts" evokes Helm: fine as a comparison, not as a name |
+| **Agent Charts** (no new name) | already in the docs, descriptive, searchable; tag line "Package an agent once. It runs anywhere, and keeps running." | "charts" evokes Helm: fine as a comparison, not as a name |
 | Portolan | a portolan is a sailors' chart of harbours: charts, the ocean universe, where it is safe to dock | unusual word, spelling |
 | Chartroom | where charts are kept and read: fits the catalogue | long |
 | Bosun | the crew member who keeps the ship's equipment working: fits repairs and grants | a few developer tools use it |

@@ -405,7 +405,7 @@ export const HELP = {
   exitCodes: [{ code: 0, meaning: "ok" }, { code: 1, meaning: "problems found" }, { code: 2, meaning: "bad usage" }, { code: 3, meaning: "not in this version" }],
 };
 
-const usageText = () => `alta ${SDK_VERSION}: package an agent once; anyone installs it, with a yes
+const usageText = () => `alta ${SDK_VERSION}: package an agent once; it runs anywhere, and keeps running
 
 ${HELP.commands.filter(c => !c.space || c.space === "protocol").map(c => `  ${c.usage}${c.aliases ? `   (alias: ${c.aliases.join(", ")})` : ""}\n        ${c.summary}`).join("\n")}
 ${GROUPS.map(g => `  alta ${g.verb} <${g.commands.map(c => c.verb.split(" ")[1]).join("|")}> …\n        an app's commands (alta ${g.verb} help lists them)`).join("\n")}

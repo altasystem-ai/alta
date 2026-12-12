@@ -1,7 +1,7 @@
 {
   "name": "@altasystem/cli",
   "version": "0.8.0",
-  "description": "alta: package an agent once; anyone installs it, with a yes (chart new, lint, package, install, status, repairs).",
+  "description": "alta: package an agent once; it runs anywhere, and keeps running (chart new, lint, package, install, status, repairs).",
   "license": "Apache-2.0",
   "author": "Cervantes Technology (Alta System)",
   "homepage": "https://docs.altasystem.ai/reference/cli/",

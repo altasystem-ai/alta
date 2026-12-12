@@ -1,14 +1,14 @@
 ---
 title: Agent Charts
 type: index
-description: "The package format for personal agents. One folder says what an agent needs; the owner installs it step by step, and agrees to each one."
+description: "The package format for personal agents. One folder says what an agent needs; Alta OS installs it, proves that each part works, and repairs what breaks."
 ---
 
 # Agent Charts
 
-**Package an agent once. Anyone installs it, with a yes.**
+**Package an agent once. It runs anywhere, and keeps running.**
 
-An Agent Chart is one folder that says what your agent needs: a model, accounts, memory, a machine big enough. Alta OS turns it into steps the owner follows. Nothing is written until they agree, and every step is proven by the machine.
+An Agent Chart is one folder that says what your agent needs: a model, accounts, memory, a machine big enough. Alta OS installs it, proves that each part works, and repairs what breaks.
 
 ```sh [Terminal]
 alta chart new morning-brief --kind agent
@@ -23,7 +23,7 @@ A package plus your values gives a running system: package managers made that or
 | | |
 |---|---|
 | **No templates** | A chart is typed data. Values are referenced by name (`"$hour"`), never pasted into text. There are no loops and no conditions to debug. |
-| **Nothing runs by itself** | Every change shows a plan first. The owner says yes, or it does not happen. |
+| **It repairs itself** | When a proof fails, the engine fixes what the chart declared as repairable, and reports it. |
 | **Proof, not promises** | A step is done when a read-only check passes. "Installed", "ready" and "still alive" are three different proofs. |
 
 ## One file to read

@@ -4,7 +4,7 @@ type: landing
 title: Alta OS developer docs
 titleTemplate: false
 markdownStyles: false
-description: Package an agent once; anyone installs it, with a yes. Agent Charts for Alta OS, created, checked, published and installed with one command, alta.
+description: Package an agent once; it runs anywhere, and keeps running. Agent Charts for Alta OS, created, checked, published and installed with one command, alta.
 ---
 
 <div class="alta-landing">
@@ -12,8 +12,8 @@ description: Package an agent once; anyone installs it, with a yes. Agent Charts
 <section class="alta-hero" aria-labelledby="hero-title">
 <div class="alta-hero-text">
 <p class="alta-eyebrow"><b>CLI</b> alta 0.8 · Agent Charts for Alta OS</p>
-<h1 id="hero-title">Package an agent once. <em>Anyone installs it, with a yes.</em></h1>
-<p class="alta-hero-lead">An Agent Chart is one folder that says what an agent needs. The <code>alta</code> command creates it, checks it and installs it on a machine running Alta OS, one agreed step at a time.</p>
+<h1 id="hero-title">Package an agent once. <em>It runs anywhere, and keeps running.</em></h1>
+<p class="alta-hero-lead">An Agent Chart is one folder that says what an agent needs. The <code>alta</code> command creates it and checks it. Alta OS installs it on a Mac or a server, proves that each part works, and repairs what breaks.</p>
 <div class="alta-cmd alta-hero-cmd"><code><span class="alta-cmd-prompt" aria-hidden="true">$ </span>npm install --global @altasystem/cli</code><CopyButton text="npm install --global @altasystem/cli" /></div>
 <div class="alta-hero-actions">
 <a class="alta-btn is-brand" href="/start/quickstart">Quickstart <span class="arrow">→</span></a>

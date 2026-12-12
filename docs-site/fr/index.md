@@ -4,7 +4,7 @@ type: landing
 title: Docs développeur d'Alta OS
 titleTemplate: false
 markdownStyles: false
-description: Empaquette un agent une fois ; chacun l'installe, avec un oui. Des Agent Charts pour Alta OS, créés, vérifiés, publiés et installés avec une seule commande, alta.
+description: Empaqueter un agent une fois ; il tourne partout, et continue de tourner. Des Agent Charts pour Alta OS, créés, vérifiés, publiés et installés avec une seule commande, alta.
 ---
 
 <div class="alta-landing">
@@ -13,7 +13,7 @@ description: Empaquette un agent une fois ; chacun l'installe, avec un oui. Des 
 <div class="alta-hero-text">
 <p class="alta-eyebrow"><b>CLI</b> alta 0.8 · écris un chart, publie-le, branche un runtime</p>
 <h1 id="hero-title">Construis pour Alta OS, <em>depuis ton terminal</em>.</h1>
-<p class="alta-hero-lead">Empaquette un agent une fois ; chacun l'installe, avec un oui. Un Agent Chart est un dossier qui dit ce dont un agent a besoin. <code>alta</code> le crée, le vérifie avec les mêmes règles que le moteur, et l'installe sur une machine, une étape acceptée à la fois.</p>
+<p class="alta-hero-lead">Empaqueter un agent une fois ; il tourne partout, et continue de tourner. Un Agent Chart est un dossier qui dit ce dont un agent a besoin. <code>alta</code> le crée, le vérifie avec les mêmes règles que le moteur, et l'installe sur une machine, une étape acceptée à la fois.</p>
 <div class="alta-cmd alta-hero-cmd"><code><span class="alta-cmd-prompt" aria-hidden="true">$ </span>alta chart new morning-brief --kind agent</code><CopyButton text="alta chart new morning-brief --kind agent" /></div>
 <div class="alta-hero-actions">
 <a class="alta-btn is-brand" href="/fr/start/quickstart">Ton premier chart en 5 minutes <span class="arrow">→</span></a>

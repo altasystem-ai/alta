@@ -1,7 +1,7 @@
 ---
 title: How the registry works
 type: concept
-description: "Charts that are not on your machine come from repositories: each one publishes an index, your machine searches it offline, downloads a chart only when you ask, checks it, and installs it with your yes."
+description: "Charts that are not on your machine come from repositories: each one publishes an index, your machine searches it offline, downloads a chart only when you ask, checks it, and installs it."
 ---
 
 # How the registry works
