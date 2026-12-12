@@ -1,4 +1,4 @@
-// Memory · state verify: condition trigger (module daemon-memory). Read-only: one exec of state-act.
+// Daemon · state verify: condition trigger (module daemon-memory). Read-only: one exec of state-act.
 // Fires only on a WARN/FAIL not seen in the last 24 h (state.seen). No model call when every collection is OK.
 const DEDUPE_MS = 24 * 3600e3;
 const st = trigger.state || {};

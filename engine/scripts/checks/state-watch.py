@@ -7,7 +7,7 @@ holder never only watches itself.
 
 check (default, read-only):
   schema         `state-act check` exits 0 (state/collections.toml schema, source guard, backup scope).   FAIL if not
-  memory-verify  the Memory agent's automation ("Memory · state verify") is installed, enabled, was evaluated or run
+  memory-verify  the Memory agent's automation ("Daemon · state verify") is installed, enabled, was evaluated or run
                  within max_age_h (default 26 h), its last run did not fail and it has no consecutive errors.   FAIL if not
   memory-index   the memory index job of the OpenClaw memory plugin (name prefix "Memory Dreaming") is enabled, ran
                  within max_age_h and its last run did not fail. Not installed = WARN (optional plugin).
@@ -29,7 +29,7 @@ import alta_runtime as RT  # noqa: E402  where the runtime lives and its program
 HOME = os.path.expanduser("~")
 ENV = dict(os.environ, PATH=":".join([f"{HOME}/.local/bin", *RT.runtime_bins(), "/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin"]))
 RT.select_profile(ENV)   # the runtime started here is the profile's install
-DEFAULTS = {"verify_job": "Memory · state verify", "index_job_prefix": "Memory Dreaming", "max_age_h": 26}
+DEFAULTS = {"verify_job": "Daemon · state verify", "index_job_prefix": "Memory Dreaming", "max_age_h": 26}
 LABEL = "src:state-watch"
 
 
@@ -143,7 +143,7 @@ def watch(rows, dry=False, lister=None, runner=None):
     title = "State watch: " + ", ".join(r[1] for r in fails) + " (Memory holder, R-043)"
     notes = ("Source: state-watch.py watch (watch matrix R-043: main is the controller of the STATE holder, Memory "
              "(core)). Failing lines: " + "; ".join(f"{r[1]}: {r[2]}" for r in fails) + ". Check the Memory agent "
-             "(`openclaw automations runs <Memory · state verify id>`, `state-act verify`), fix or re-enable it, then "
+             "(`openclaw automations runs <Daemon · state verify id>`, `state-act verify`), fix or re-enable it, then "
              "close this card; later failures add no card while it is open.")
     cmd = ["openclaw", "workboard", "create", title, "--agent", "main", "--priority", "high",
            "--labels", f"module:state,{LABEL}", "--notes", notes, "--json"]

@@ -1,0 +1,51 @@
+# The memory collections every Alta OS machine has: what state-act maps and verifies (tools/daemon-memory/state-act).
+# One [[collection]] per place Alta keeps something worth keeping. Only what the install always creates is listed, so a
+# missing path is a real failure. Fields: `state-act --help`; "{{RUNTIME_HOME}}" is the runtime's folder.
+
+[[collection]]
+id = "alta-system"
+path = "~/alta_system"
+tier = "long-term"
+module = "core"
+privacy = "personal"
+writer = "the owner and the agents"
+backup = "scope"
+walk = "none"
+
+[[collection]]
+id = "runtime-home"
+path = "{{RUNTIME_HOME}}"
+tier = "fast"
+module = "core"
+privacy = "private"
+writer = "the runtime"
+backup = "scope"
+walk = "shallow"
+
+[[collection]]
+id = "brain-config"
+path = "~/.gbrain"
+tier = "fast"
+module = "daemon-memory"
+privacy = "private"
+writer = "gbrain"
+backup = "scope"
+
+[[collection]]
+id = "brain-database"
+path = "postgres:gbrain"
+kind = "remote"
+tier = "long-term"
+module = "daemon-memory"
+privacy = "personal"
+writer = "gbrain"
+backup = "dump:gbrain-postgres"
+
+[[collection]]
+id = "alta-config"
+path = "~/.config/alta"
+tier = "long-term"
+module = "core"
+privacy = "private"
+writer = "the owner and the Alta install"
+backup = "scope"
