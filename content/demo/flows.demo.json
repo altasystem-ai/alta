@@ -1147,8 +1147,8 @@
     },
     "course-localization:scripts/course.mjs": {
       "path": "scripts/course.mjs",
-      "size": 583,
-      "text": "// Translate the lessons, quizzes and activities of the Rise export (reads.scorm) into step.item, keeping the imposed words.\n// STUB: writes a placeholder. Replace with the real work; keep the contract of scripts/step.mjs.\nimport { step, write, done } from \"./step.mjs\";\n\nwrite(\"course-text\", \"course.json\", JSON.stringify({ todo: \"Translate the lessons, quizzes and activities of the Rise export (reads.scorm) into step.item, keeping the imposed words.\", step: step.step, item: step.item ?? null, round: step.round, reads: step.reads }, null, 2));\ndone(\"course translated (stub)\");\n"
+      "size": 779,
+      "text": "// Translate the lessons, quizzes and activities of the Rise export (reads.scorm) into step.item, keeping the imposed words.\n// STUB: the real work reads the Rise export and translates every lesson. This one writes a course of one lesson that\n// holds the approved text of the language, so the steps after it have a course to read. Replace it with the real\n// work; keep the contract of scripts/step.mjs.\nimport { existsSync, readFileSync } from \"node:fs\";\nimport { join } from \"node:path\";\nimport { step, write, done } from \"./step.mjs\";\n\nconst file = join(step.reads.text ?? \"\", \"text.md\");\nconst text = existsSync(file) ? readFileSync(file, \"utf8\") : \"\";\nwrite(\"course-text\", \"course.md\", `# Lesson 1 (${step.item ?? \"course\"})\\n\\n${text}`);\ndone(\"course translated (stub)\");\n"
     },
     "course-localization:scripts/edit.mjs": {
       "path": "scripts/edit.mjs",
@@ -6123,7 +6123,7 @@
       "briefs/translate.md": "8ad5a51af5c6b29227a78d96b32c10891ef206cc60b87094ac77e7b33f492c3e",
       "flow.json": "562a80d59572591e861c5d3820d65b922a3738f23cdc3052abf3c0a543f317ce",
       "scripts/avatar.mjs": "e4e30dc645d18e6180c6584cc98f90d6aac9a8bb8facac401ee43efd8c407984",
-      "scripts/course.mjs": "abf3923fab0fd13b4c9b6c368a6244db165dd122ea218d692875e3bf5a7504b3",
+      "scripts/course.mjs": "6c33105e888935c319c21d66de5b545b8e4d6d615d121c24488a51a85bdb9b1d",
       "scripts/edit.mjs": "ca3e234e0011dca29258a21e9c94a01f50d719e6c66c9b32e87a58af83545ba1",
       "scripts/package.mjs": "0034935524a9b76a83f380e593f84f7a6ea6eed0eb7ec3a3d990613127705119",
       "scripts/step.mjs": "2060a5910964f6005cfac595da64baaab34712f5332bb5965ba0399b32a1f982",

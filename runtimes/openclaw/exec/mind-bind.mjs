@@ -80,25 +80,34 @@ async function bindLocal({ log, progress, signal } = {}) {
 /** Providers OpenClaw binds without asking anything: run by the server under a pseudo-terminal on a Mac. */
 export const QUIET = new Set(["claude"]);
 const LOGIN_MS = 120_000, GATEWAY_MS = 45_000;
+const BUSY = /schema lock held|retry when it finishes/i, BUSY_WAIT_MS = 20_000, BUSY_TRIES = 3;
 
 /**
  * The quiet bind: gateway stop, the login, gateway start, each under a pseudo-terminal. Resolves the run's result
  * when the login succeeded, else null (the Gateway is started again first) so the caller opens a Terminal window.
  */
-export async function bindQuietly(path, c, { log, progress, signal, os = PLATFORM } = {}) {
+export async function bindQuietly(path, c, { log, progress, signal, os = PLATFORM, run = runInPty, waitMs = BUSY_WAIT_MS } = {}) {
   const step = async (args, timeoutMs) => {
-    const r = await runInPty(path, args, { os, timeoutMs, signal, onLine: l => log?.(l, { program: "openclaw" }) });
+    let busy = false;
+    const r = await run(path, args, { os, timeoutMs, signal, onLine: l => { if (BUSY.test(l)) busy = true; log?.(l, { program: "openclaw" }); } });
     if (!r) return null;
     const ok = r.code === 0 && !r.timedOut && !r.aborted;
     log?.(`${shown("openclaw", args)}: ${ok ? "done" : r.timedOut ? "timed out" : `exit ${r.code}`}`);
-    return { ok, aborted: r.aborted };
+    return { ok, aborted: r.aborted, busy: !ok && busy };
   };
   progress?.("pause"); // the phases of runtime.bind (core/runs/phases.ts BIND_PHASES)
   const stop = await step(["gateway", "stop", "--force"], GATEWAY_MS);
   if (!stop) return null; // no pseudo-terminal here
   progress?.("connect");
   // Cancelled: no login, but the Gateway is started again all the same.
-  const login = signal?.aborted ? null : await step(c.args, LOGIN_MS);
+  let login = signal?.aborted ? null : await step(c.args, LOGIN_MS);
+  // OpenClaw's own upkeep of its state holds a lock for a moment after an install ("schema lock held by
+  // sqlite-maintenance ... retry when it finishes"): the login is run again once it is over, three times at most.
+  for (let again = 0; login?.busy && again < BUSY_TRIES && !signal?.aborted; again++) {
+    log?.("OpenClaw is busy with its own upkeep: the sign-in is tried again in a moment");
+    await new Promise(r => setTimeout(r, waitMs));
+    login = await step(c.args, LOGIN_MS);
+  }
   progress?.("restart");
   const start = stop.ok ? await step(["gateway", "start"], GATEWAY_MS) : null;
   if (!start?.ok) await step(["gateway", "restart"], GATEWAY_MS);
