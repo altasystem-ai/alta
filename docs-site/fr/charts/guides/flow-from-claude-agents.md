@@ -251,6 +251,8 @@ change and fix every problem. Then install it, start a run with
 fails until the run ends.
 ```
 
+Pour tout retirer : `alta uninstall course-localization-team --yes` archive les agents. Le flow et ses runs restent sur la machine ; `flows-inngest flow remove course-localization` retire le flow.
+
 <NextSteps :items="[
   { title: 'Livrer un flow avec ton chart', text: 'Lancer un flow sur un événement du chart, ou à heure fixe.', link: '/fr/charts/guides/ship-flows', kind: 'guide' },
   { title: 'alta flow', text: 'Lancer, suivre et répondre aux runs depuis un terminal.', link: '/fr/reference/cli/flow', kind: 'reference' },
