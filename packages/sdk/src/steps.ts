@@ -58,6 +58,7 @@ export const EXECUTOR_GUIDE: Readonly<Record<string, string>> = {
   "automation.disable": "Turns an automation off, through the runtime; undone by turning it on.",
   "flow.add": "Adds a flow the chart ships (`flows/<id>/`) to the flows of the machine and keeps the owner's approval of its files; the card lists them, and what starts the flow. Undone by removing the flow; its runs stay.",
   "mcp.add": "Connects an MCP server the chart declares (`mcp`) to the runtime, under its name: a pinned npm or PyPI package the runtime starts, an online address, or Alta's own server. The secrets it asks are typed at the step and go to the runtime's secret store. Undone by putting back what was there and taking those secrets away.",
+  "flow.remove": "Takes a flow the chart added off the flows of the machine when the chart is removed. Its runs stay.",
   "mcp.remove": "Takes an MCP server the chart connected away from the runtime, with the secrets it wrote, when the chart is removed. A server the chart did not register stays.",
   "skill.install": "Installs a skill by its `@owner/name` from the runtime's skill registry, through the runtime.",
   "setup.brew": "Installs Homebrew, in a Terminal window the owner watches (it asks for the Mac's password once).",

@@ -118,7 +118,7 @@ if (main && !GUARD) server.listen(PORT, BIND, () => {
   findControlUi();
   // The runs of flows a stopped server left on the local engine go on (never in demo).
   resumeFlows();
-  console.log(CAPS.ask ? "The game may send your words to your agents (--allow-ask)." : "The game does not send anything to your agents (start with --allow-ask to allow it).");
+  console.log(CAPS.ask ? "This server may send words typed in its pages to the agents (--allow-ask)." : "This server sends nothing to the agents (start it with --allow-ask to allow it).");
   const others = Object.entries(CAPS).filter(([k, v]) => v && k !== "ask").map(([k]) => k);
   if (others.length) console.log(`Also allowed: ${others.join(", ")} (mode ${MODE})`);
   // --open-at '#app/alta.world': where the opened page starts (a hash of Alta OS's page).

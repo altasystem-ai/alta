@@ -55,6 +55,7 @@ Ce qu'une étape peut faire sur la machine du propriétaire : `run.do` nomme l'u
 | [`agent.create`](#agent-create) | Creates an agent of an installed Agent Chart: its text files go into its own workspace, then the runtime adds it with the tools the chart allows; undone by moving it to the archive. | carte de plan | macos, linux | oui |
 | [`agent.archive`](#agent-archive) | Puts an agent of a chart away: its workspace moves to the archive (never deleted) and the runtime no longer lists it. | carte de plan | macos, linux | oui |
 | [`flow.add`](#flow-add) | Adds a flow the chart ships (`flows/<id>/`) to the flows of the machine and keeps the owner's approval of its files; the card lists them, and what starts the flow. Undone by removing the flow; its runs stay. | carte de plan | macos, linux | oui |
+| [`flow.remove`](#flow-remove) | Takes a flow the chart added off the flows of the machine when the chart is removed. Its runs stay. | carte de plan | macos, linux | oui |
 | [`mcp.add`](#mcp-add) | Connects an MCP server the chart declares (`mcp`) to the runtime, under its name: a pinned npm or PyPI package the runtime starts, an online address, or Alta's own server. The secrets it asks are typed at the step and go to the runtime's secret store. Undone by putting back what was there and taking those secrets away. | carte de plan | macos, linux | oui |
 | [`mcp.remove`](#mcp-remove) | Takes an MCP server the chart connected away from the runtime, with the secrets it wrote, when the chart is removed. A server the chart did not register stays. | carte de plan | macos, linux | oui |
 | [`service.restart`](#service-restart) | Restarts a service an installed chart owns, by its registered label (`launchctl kickstart -k` or `systemctl --user restart`). A repair a grant may run. | carte de plan | macos, linux | oui |
@@ -688,6 +689,21 @@ Adds a flow the chart ships (`flows/<id>/`) to the flows of the machine and keep
 
 ```json
 "run":  { "do": "flow.add", "args": { "flow": { "input": "flow" }} }
+```
+
+## `flow.remove` {#flow-remove}
+
+Takes a flow the chart added off the flows of the machine when the chart is removed. Its runs stay.
+
+| Argument | Sorte | Valeurs ou bornes | Requis |
+|---|---|---|---|
+| `chart` | text | `^[a-z][a-z0-9-]{1,40}$` | non |
+| `flow` | text | `^[a-z][a-z0-9-]{1,40}$` | oui |
+
+**Carte** carte de plan · **Écrit** oui · **Annuler** impossible · **Capacité** `install` (`--allow-install`) · **Systèmes** macos, linux · hébergé
+
+```json
+"run":  { "do": "flow.remove", "args": { "flow": { "input": "flow" }} }
 ```
 
 ## `mcp.add` {#mcp-add}

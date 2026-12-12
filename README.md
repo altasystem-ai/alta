@@ -97,7 +97,7 @@ Apps built on the engine live in their own folders; `tests/layers.test.ts` names
   plan, the read-only proofs, the machine's state document, two runtime adapters and their conformance tests.
 - Real but off by default: executors that write (install, setup, sign-in). They are tested against fake programs;
   each is turned on by a server flag (`--allow-<capability>`) and still asks before it runs.
-- Not there yet: a signed public chart index and marketplace, packages on npm, paid charts. Designs are
+- Not there yet: a signed public chart index and marketplace, paid charts. Designs are
   in [`docs/oss/`](docs/oss/) and [`ROADMAP.md`](ROADMAP.md).
 
 ## Checks

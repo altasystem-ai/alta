@@ -30,9 +30,6 @@
     "platforms": [
       {
         "os": "macos"
-      },
-      {
-        "os": "linux"
       }
     ]
   },

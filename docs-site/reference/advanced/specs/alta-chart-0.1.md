@@ -1029,7 +1029,8 @@ Rules:
   of those files (alta-flow-0.1 §7), so a flow with scripts or with `on` runs without a second question, and a file
   that changes later asks again (the proof `flow` fails). The proof `flow` also fails while the machine's copy is not
   the one the release's chart ships (compared by sha256 with its kept copy): an upgrade that changes the flow runs
-  this part again, which replaces the machine's copy and approves it. The undo removes the flow; its runs stay. The validator
+  this part again, which replaces the machine's copy and approves it. The chart's removal runs `flow.remove`, which takes
+  the flow off the machine; its runs stay. The validator
   reads the folder (`chart.flows`): the flow is valid, its id is its folder's, it names this chart or none, its agent
   steps name agents of the chart, each listed flow has its `flow.add` part, and an event of this chart the flow says
   (`emits`) or starts on (`on`) is one the chart declares in `events`. So a chart ships, in one folder, the agents,
@@ -2063,7 +2064,7 @@ Added in code with the standard, each documented on its own page, with a fake in
 |---|---|
 | executors | `mcp.add { server, secret1…4 }`, `mcp.remove { server }` (section 10a) |
 | checks | `mcp { server }`: an MCP server is registered in the runtime, on (section 10a) |
-| executors | `flow.add { flow }`, `agent.create { agent }`, `agent.archive { agent }`, `service.restart { id }`, `model.pull { model }`, `signin.refresh { tool }`, `channel.reconnect { channel }` |
+| executors | `flow.add { flow }`, `flow.remove { flow }`, `agent.create { agent }`, `agent.archive { agent }`, `service.restart { id }`, `model.pull { model }`, `signin.refresh { tool }`, `channel.reconnect { channel }` |
 | executor fields | `job?: boolean`, `repair?: "auto"` (may run under a grant; refused with `secret`, `sudo`, `pay`, `forge`) |
 | checks | `agent { id }`, `chart { id, version? }` (and `chart { id, value }`, `chart { id, need }`: an answer of the install is in the release record), `service { id }` (by the registry, next to `service { url }`), `embeddings { provider }` (the memory's embeddings model is on the machine), `automation { key, ranWithinHours? }`, a `cheap` flag per type |
 | capabilities | `repair` |

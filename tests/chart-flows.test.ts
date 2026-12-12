@@ -39,6 +39,11 @@ describe("the validator (chart.flows)", () => {
     expect(step?.run).toEqual({ do: "flow.add", args: { flow: "review-draft", chart: "studio" } });
     expect(step?.title).toMatchObject({ en: "Add the flow review-draft", fr: "Ajouter le flow review-draft" });
   });
+  it("the removal plan takes each flow off the machine", () => {
+    const step = installPlan(studio()).remove.steps.find(s => s.id === "undo-review-flow");
+    expect(step?.run).toEqual({ do: "flow.remove", args: { flow: "review-draft", chart: "studio" } });
+    expect(step?.title).toMatchObject({ en: "Take the flow review-draft off this machine" });
+  });
 });
 
 describe("flow.add and the check flow", () => {
@@ -77,6 +82,15 @@ describe("flow.add and the check flow", () => {
     expect((await ex.run(a, {})).error).toMatch(/names the chart another/);
     expect(await ex.undo(a)).toEqual({ ok: true });
     expect((await check({ type: "flow", id: "review-draft" }, {})).status).toBe("fail");
+    // flow.remove, the chart's removal: takes the flow off, and says so when it is already gone
+    const rm = (await import("../server/exec/flow-remove.mjs" as any)).default;
+    expect(rm.validate(a)).toEqual([]);
+    writeFileSync(join(folder, "flows/review-draft/flow.json"), flowText());
+    expect(await ex.run(a, {})).toEqual({ ok: true });
+    expect(rm.plan(a, await rm.probe(a)).body.en).toMatch(/leaves the flows of this machine\. Its runs stay/);
+    expect(await rm.run(a, {})).toEqual({ ok: true });
+    expect(existsSync(join(HOME, ".local/state/alta/flows/flows/review-draft"))).toBe(false);
+    expect(rm.plan(a, await rm.probe(a)).body.en).toMatch(/not there any more/);
     expect((await check({ type: "flow", id: "../x" }, {})).status).toBe("unverifiable");
   });
   it("through the runs engine: a plan card, the owner's agreement, then the run; refused without the install capability", async () => {

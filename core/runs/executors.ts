@@ -297,6 +297,9 @@ export const EXECUTORS: readonly ExecutorInfo[] = [
   // card lists them with their sha256, and the events and times the flow starts on). Its undo removes the flow; its
   // runs stay. `chart` is filled by the install plan of the chart.
   { id: "flow.add", cap: "install", os: MAC_LINUX, hosted: true, writes: true, undo: "auto", args: { chart: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,40}$", required: false }, flow: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,40}$" } } },
+  // The inverse of flow.add in a chart's removal: the flow leaves the flows of the machine; its runs
+  // stay, each with its own copy.
+  { id: "flow.remove", cap: "install", os: MAC_LINUX, hosted: true, writes: true, undo: "none", args: { chart: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,40}$", required: false }, flow: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,40}$" } } },
   // An MCP server a chart declares (alta-chart-0.1 §10a, `mcp`): mcp.add registers it in the bound runtime under its
   // name, from the installed chart and its release (server/runtimes/mcp-input.mjs); the secrets the server asks are
   // typed in the page (secret1 … secret4, in the order of its `secrets`) and go to the runtime's own secret store, never

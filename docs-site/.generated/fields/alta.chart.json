@@ -1387,6 +1387,7 @@
       "agent.create",
       "agent.archive",
       "flow.add",
+      "flow.remove",
       "mcp.add",
       "mcp.remove",
       "service.restart",
