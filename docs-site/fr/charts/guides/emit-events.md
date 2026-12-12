@@ -98,7 +98,7 @@ Un flow nomme l'événement dans `on` et prend ses entrées dans les faits de l'
 ]
 ```
 
-Le propriétaire approuve un flow qui démarre tout seul avant qu'il tourne (`flows-inngest flow approve <id>`). Chaque `draft.ready` démarre alors un run, avec le fichier comme entrée `draft`. Avec `"batch": { "max": 10, "wait": "60s" }`, les événements arrivés ensemble démarrent un seul run.
+Le propriétaire approuve un flow qui démarre tout seul avant qu'il tourne (`alta flow approve <id>`). Chaque `draft.ready` démarre alors un run, avec le fichier comme entrée `draft`. Avec `"batch": { "max": 10, "wait": "60s" }`, les événements arrivés ensemble démarrent un seul run.
 
 Pour régler le rythme des démarrages, le déclencheur le dit :
 

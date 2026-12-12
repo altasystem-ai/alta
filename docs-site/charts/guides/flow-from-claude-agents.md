@@ -78,7 +78,9 @@ Declare it in `chart.json`, with the tools it may use, and create it with a part
 ]
 ```
 
-`need:mind` is the AI the owner chose in the Setup (Claude with its sign-in, ChatGPT, or a local model). The agents of a chart run on the machine's runtime; the tools of a subagent (`Read`, `Write`, `Bash`) become Alta's (`fs.read`, `fs.write`, `shell.run`): the list is in the [chart reference](/charts/reference).
+An agent's id is its name on the whole machine, next to the agents of the other charts: pick ids of your own (`translator-a`, not `reviewer`).
+
+`need:mind` is the AI the owner chose in the Setup (Claude with its sign-in, ChatGPT, or a local model). The agents of a chart run on the machine's runtime; the tools of a subagent (`Read`, `Write`, `Bash`) become Alta's (`fs.read`, `fs.write`, `shell.run`): the list is in the [chart reference](/charts/reference). Every agent step thinks with that AI: a flow written for Claude gives the same work when the owner chose Claude in the Setup, and a small local model may not follow a long brief.
 
 ## 3. Turn the script into steps
 
@@ -125,6 +127,13 @@ Read the script that chains the calls, and write one step per call. Three kinds 
 ```
 
 - **A step done by an agent** (`"by": "agent"`). The engine sends the agent the brief, then the list of what to read and the folders to write in, as absolute paths. The agent must leave a file in each folder of `writes`, and end its answer with one line of JSON: `{"note": "…"}`, or `{"verdict": "yes"}` / `{"verdict": "no", "comment": "…"}` when the step has a `verdict`.
+  A brief says what to do and names the files: what the step reads is a folder per name, and the next step must know which file to open.
+
+  ```md [flows/course-localization/briefs/translate.md]
+  Translate the script into the language of this step. Keep the timecodes and the line breaks.
+  Write the translation as `text.md` in the folder given for your output.
+  ```
+
 - **A step done by a person** (`"by": "human"`). The run waits, for days if needed. `"ask": "review"` takes a yes, or a no with a comment; `"files"` takes files; `"text"` takes a text.
 - **A step done by a script** (`"by": "script"`). Step 4.
 
@@ -134,7 +143,7 @@ What links them:
 - `each` makes one instance of the step per chosen value: `translate-a@en`, `translate-a@nl-be`. They run side by side.
 - `after` waits for other steps. `when` skips a step: `"when": { "input": "script", "is": "absent" }` transcribes only when no script was given.
 - `verdict.back` is the loop: a no sends the work back to the named step, with the comment, at most `max` times.
-- `retry` tries a failed step again. `timeout` ends a step that takes too long.
+- `retry` tries a failed step again: give one to every agent step and every call to a service. `timeout` ends a step that takes too long.
 
 Every field is in the format [alta.flow/0.1](/reference/advanced/specs/alta-flow-0.1).
 
@@ -159,7 +168,9 @@ writeFileSync(join(step.writes["avatar-video"], "avatar.mp4"), video);
 console.log(JSON.stringify({ note: "avatar generated" }));   // the last line of output: the outcome
 ```
 
-Exit 0 is success; any other code fails the step, and its `retry` decides what follows. The script sees a small environment: `PATH`, `HOME`, the run and the step, and the secret of its own service. A secret is never written in the flow: its value is one line `HEYGEN_API_KEY=…` in `~/.local/state/alta/flows/secrets.env` on the machine (readable by its owner only).
+Exit 0 is success; any other code fails the step, and its `retry` decides what follows. The script sees a small environment: `PATH`, `HOME`, the run and the step, and the secret of its own service. A secret is never written in the flow. Its value is one line `HEYGEN_API_KEY=…` in `~/.local/state/alta/flows/secrets.env` on the machine, a file only its owner reads (`chmod 600`). `alta flow show` lists the secrets a flow needs and whether each is set; a run does not start while one is missing.
+
+The service is declared twice: in `services` of `flow.json` (what the step may call, and its secret), and in `external.services` of `chart.json` (what the owner reads before installing).
 
 ## 5. Ship the flow in the chart
 
@@ -209,6 +220,8 @@ A no sends the work back to `pick` for that language only, with the comment; the
 
 Each run has its folder, `~/.local/state/alta/flows/runs/<run>/`: `inputs/`, `work/<name>@<item>/` (what the steps wrote) and `logs/` (the output of each script and each agent).
 
+When a step fails, `alta flow status <run>` says which one and why. The whole exchange is in `logs/` of the run: the message each agent received and its answer, the output of each script.
+
 ## 8. Change it
 
 Change a brief, a script or a step, raise `version` in `chart.json` (and in `flow.json`), then:
@@ -218,7 +231,7 @@ alta lint course-localization-team
 alta upgrade ./course-localization-team --yes
 ```
 
-A run that already started keeps the flow it started with; the next run takes the new one.
+The upgrade writes the agents whose files changed, replaces the flow on the machine and removes what the new version no longer has. A run that already started keeps the flow it started with; the next run takes the new one.
 
 ## Hand it to a coding agent
 

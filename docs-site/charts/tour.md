@@ -438,13 +438,13 @@ flows-inngest event emit chart.support-desk.ticket.triaged ticket=SUP-42 priorit
 Two minutes later (`quiet`), a run of `answer-ticket` starts. Follow it, then answer the owner's step:
 
 ```sh [Terminal]
-flows-inngest flow status                      # the runs, and the one waiting for a person
-flows-inngest flow answer <run> approve yes    # or: no "Too long, get to the point."
+alta flow runs                                # the runs, and the one waiting for a person
+alta flow answer <run> approve yes    # or: no "Too long, get to the point."
 flows-inngest event list chart.support-desk    # ticket.triaged, puis reply.approved
 flows-inngest dashboard                        # the address of Inngest's interface, run by run
 ```
 
-A no sends the run back to the `draft` step with your comment. The Friday flow can also be started by hand: `flows-inngest flow start weekly-digest period="the last 7 days"`.
+A no sends the run back to the `draft` step with your comment. The Friday flow can also be started by hand: `alta flow start weekly-digest period="the last 7 days"`.
 
 To remove the chart: `alta uninstall support-desk` undoes each part in reverse order. The runs stay.
 

@@ -44,10 +44,12 @@ problème signalé avant de t'arrêter.
 
 Ses outils : `genres` (ce qu'on peut faire), `docs` (les guides, standards et exemples), `schema`, `executors` et `checks` (les listes fermées d'actions et de preuves), `step` (vérifier des étapes seules pendant qu'il les écrit), `scaffold`, `list`, `read`, `write`, `check` et `pack` (un essai à blanc qui n'écrit rien).
 
+Le serveur auteur n'est pas encore dans le paquet npm : il se lance depuis une copie du dépôt (`git clone https://github.com/altasystem-ai/alta.git`, puis `npm install` dedans). Sans copie du dépôt, passe à l'étape suivante : la CLI vérifie les mêmes règles.
+
 <template #code>
 
 ```sh [Terminal]
-claude mcp add alta-author -- alta mcp --author --root .
+claude mcp add alta-author -- node ~/alta/tools/cli/bin/alta.mjs mcp --author --root .
 ```
 
 </template>

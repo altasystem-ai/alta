@@ -98,7 +98,7 @@ A flow names the event in `on` and takes its inputs from the event's facts:
 ]
 ```
 
-The owner approves a flow that starts by itself before it runs (`flows-inngest flow approve <id>`). Each `draft.ready` then starts one run, with the file as its input `draft`. With `"batch": { "max": 10, "wait": "60s" }`, events that come together start one run.
+The owner approves a flow that starts by itself before it runs (`alta flow approve <id>`). Each `draft.ready` then starts one run, with the file as its input `draft`. With `"batch": { "max": 10, "wait": "60s" }`, events that come together start one run.
 
 To pace the starts, the trigger says so:
 

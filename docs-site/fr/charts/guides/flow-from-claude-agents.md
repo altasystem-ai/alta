@@ -78,7 +78,9 @@ Déclare-le dans `chart.json`, avec les outils qu'il peut utiliser, et crée-le 
 ]
 ```
 
-`need:mind` est l'IA que le propriétaire a choisie dans l'Installation (Claude avec sa connexion, ChatGPT, ou un modèle local). Les agents d'un chart tournent sur le runtime de la machine ; les outils d'un sous-agent (`Read`, `Write`, `Bash`) deviennent ceux d'Alta (`fs.read`, `fs.write`, `shell.run`) : la liste est dans la [référence des charts](/fr/charts/reference).
+L'id d'un agent est son nom sur toute la machine, à côté des agents des autres charts : choisis des ids à toi (`translator-a`, pas `reviewer`).
+
+`need:mind` est l'IA que le propriétaire a choisie dans l'Installation (Claude avec sa connexion, ChatGPT, ou un modèle local). Les agents d'un chart tournent sur le runtime de la machine ; les outils d'un sous-agent (`Read`, `Write`, `Bash`) deviennent ceux d'Alta (`fs.read`, `fs.write`, `shell.run`) : la liste est dans la [référence des charts](/fr/charts/reference). Chaque étape d'agent réfléchit avec cette IA : un flow écrit pour Claude donne le même travail quand le propriétaire a choisi Claude dans l'Installation, et un petit modèle local peut ne pas suivre un long brief.
 
 ## 3. Fais du script des étapes
 
@@ -125,6 +127,13 @@ Lis le script qui enchaîne les appels, et écris une étape par appel. Trois so
 ```
 
 - **Une étape faite par un agent** (`"by": "agent"`). Le moteur envoie à l'agent le brief, puis la liste de ce qu'il lit et les dossiers où écrire, en chemins absolus. L'agent doit laisser un fichier dans chaque dossier de `writes`, et finir sa réponse par une ligne de JSON : `{"note": "…"}`, ou `{"verdict": "yes"}` / `{"verdict": "no", "comment": "…"}` quand l'étape a un `verdict`.
+  Un brief dit quoi faire et nomme les fichiers : ce que l'étape lit est un dossier par nom, et l'étape suivante doit savoir quel fichier ouvrir.
+
+  ```md [flows/course-localization/briefs/translate.md]
+  Translate the script into the language of this step. Keep the timecodes and the line breaks.
+  Write the translation as `text.md` in the folder given for your output.
+  ```
+
 - **Une étape faite par une personne** (`"by": "human"`). Le run attend, des jours s'il le faut. `"ask": "review"` prend un oui, ou un non avec un commentaire ; `"files"` prend des fichiers ; `"text"` prend un texte.
 - **Une étape faite par un script** (`"by": "script"`). Étape 4.
 
@@ -134,7 +143,7 @@ Ce qui les lie :
 - `each` fait une instance de l'étape par valeur choisie : `translate-a@en`, `translate-a@nl-be`. Elles tournent côte à côte.
 - `after` attend d'autres étapes. `when` saute une étape : `"when": { "input": "script", "is": "absent" }` ne transcrit que si aucun script n'est donné.
 - `verdict.back` est la boucle : un non renvoie le travail à l'étape nommée, avec le commentaire, au plus `max` fois.
-- `retry` retente une étape qui a échoué. `timeout` arrête une étape trop longue.
+- `retry` retente une étape qui a échoué : donnes-en un à chaque étape d'agent et à chaque appel d'un service. `timeout` arrête une étape trop longue.
 
 Chaque champ est dans le format [alta.flow/0.1](/reference/advanced/specs/alta-flow-0.1).
 
@@ -159,7 +168,9 @@ writeFileSync(join(step.writes["avatar-video"], "avatar.mp4"), video);
 console.log(JSON.stringify({ note: "avatar generated" }));   // la dernière ligne de sortie : le résultat
 ```
 
-Un code de sortie 0 est un succès ; tout autre code fait échouer l'étape, et son `retry` décide de la suite. Le script voit un petit environnement : `PATH`, `HOME`, le run et l'étape, et le secret de son propre service. Un secret n'est jamais écrit dans le flow : sa valeur est une ligne `HEYGEN_API_KEY=…` dans `~/.local/state/alta/flows/secrets.env` sur la machine (lisible par son propriétaire seulement).
+Un code de sortie 0 est un succès ; tout autre code fait échouer l'étape, et son `retry` décide de la suite. Le script voit un petit environnement : `PATH`, `HOME`, le run et l'étape, et le secret de son propre service. Un secret n'est jamais écrit dans le flow. Sa valeur est une ligne `HEYGEN_API_KEY=…` dans `~/.local/state/alta/flows/secrets.env` sur la machine, un fichier que seul son propriétaire lit (`chmod 600`). `alta flow show` liste les secrets dont un flow a besoin et dit si chacun est là ; un run ne démarre pas tant qu'il en manque un.
+
+Le service est déclaré deux fois : dans `services` de `flow.json` (ce que l'étape peut appeler, et son secret), et dans `external.services` de `chart.json` (ce que le propriétaire lit avant d'installer).
 
 ## 5. Livre le flow dans le chart
 
@@ -209,6 +220,8 @@ Un non renvoie le travail à `pick` pour cette langue seulement, avec le comment
 
 Chaque run a son dossier, `~/.local/state/alta/flows/runs/<run>/` : `inputs/`, `work/<nom>@<item>/` (ce que les étapes ont écrit) et `logs/` (la sortie de chaque script et de chaque agent).
 
+Quand une étape échoue, `alta flow status <run>` dit laquelle et pourquoi. Tout l'échange est dans `logs/` du run : le message reçu par chaque agent et sa réponse, la sortie de chaque script.
+
 ## 8. Change-le
 
 Change un brief, un script ou une étape, monte `version` dans `chart.json` (et dans `flow.json`), puis :
@@ -218,7 +231,7 @@ alta lint course-localization-team
 alta upgrade ./course-localization-team --yes
 ```
 
-Un run déjà lancé garde le flow avec lequel il a démarré ; le run suivant prend le nouveau.
+La mise à niveau réécrit les agents dont les fichiers ont changé, remplace le flow sur la machine et retire ce que la nouvelle version n'a plus. Un run déjà lancé garde le flow avec lequel il a démarré ; le run suivant prend le nouveau.
 
 ## Confie-le à un agent de code
 

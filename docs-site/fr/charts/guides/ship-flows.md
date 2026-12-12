@@ -57,6 +57,19 @@ alta lint ./studio
 
 `alta lint` lit aussi le flow (`chart.flows`) : le flow est valide, chaque flow listé a sa partie, et chaque événement de ton chart que le flow nomme est déclaré.
 
+## 5. Lance-le
+
+Une fois le chart installé (`alta install ./studio --yes`), le flow est sur la machine :
+
+```sh [Terminal]
+alta flow list                               # les flows, et ce qui attend une personne
+alta flow start review-draft draft=./post.md # une entrée fichier prend un chemin
+alta flow status <run> --watch               # étape par étape, jusqu'à la fin ou jusqu'à une personne
+alta flow answer <run> approve yes           # ou : no "<ce qu'il faut changer>"
+```
+
+La page **Flows** d'Alta OS montre les mêmes runs. Un portage complet, d'agents enchaînés par un script à un flow avec des scripts, des boucles et des personnes, est dans [Porter un flow fait avec des agents Claude](/fr/charts/guides/flow-from-claude-agents).
+
 <NextSteps :items="[
   { title: 'Dire ce qui se passe avec des événements', text: 'Déclarer des événements, les dire depuis du code, un flow ou un terminal, et régler le rythme des démarrages.', link: '/fr/charts/guides/emit-events', kind: 'guide' },
   { title: 'alta.flow/0.1', text: 'Le format d\'un flow : étapes, verdicts, déclencheurs (en anglais).', link: '/reference/advanced/specs/alta-flow-0.1', kind: 'reference' },
