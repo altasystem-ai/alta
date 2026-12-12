@@ -134,7 +134,7 @@ export async function doAgent({ via = process.env.ALTA_FLOW_AGENTS ?? "runtime",
       r = c.code === 0 ? { ok: true, reply: c.out } : { ok: false, error: tail(c.err) || "claude did not answer" };
     } else if (via === "runtime") {
       const rt = await import("../runtimes/index.mjs");
-      r = await rt.call(rt.boundRuntime(chart), "send", { agent: step.agent, text, ...(session ? { session } : {}) }, "apply", { signal });
+      r = await rt.call(rt.boundRuntime(chart), "send", { agent: step.agent, text, ...(session ? { session } : {}), timeoutMs }, "apply", { signal });
     } else r = { ok: false, error: `unknown agent doer ${via}` };
   } catch (e) { r = { ok: false, error: String(e?.message ?? e) }; }
   // What was sent and what came back is kept in the run's logs/ (§7), as for Claude Code and scripts.

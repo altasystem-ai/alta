@@ -166,7 +166,7 @@ has three modes, as a part has (alta-chart §11): `plan` (reads the live state, 
 | `automation.set` | yes | `{ chart, agent, key, state: "on" \| "off" \| "once", owner?: Owner }` | same |
 | `check` | no | `{ type, … }` one check of the closed list the adapter answers (section 4) | `{ status: "pass" \| "fail" \| "unverifiable", detail }` |
 | `repair` | yes | `{ kind, args }` one repair kind of its `repairs` | plan, apply, check as above |
-| `send` | yes | `{ agent, text, session? }` (the text arrives on standard input of the runtime, never in argv; `session`: a key of the agent's session the turn goes to, e.g. one per step of a flow, absent for its main session; an adapter that has no sessions may ignore it) | `Result` |
+| `send` | yes | `{ agent, text, session?, timeoutMs? }` (the text arrives on standard input of the runtime, never in argv; `session`: a key of the agent's session the turn goes to, e.g. one per step of a flow, absent for its main session; an adapter that has no sessions may ignore it; `timeoutMs`: how long the sender waits for the answer, e.g. the `timeout` of a flow's step, 3 minutes when absent) | `Result` |
 | `mcp.set` | yes | `McpInput` (below); `state: "off"` takes the server away; a secret only in `ctx.secrets` | plan, apply, check as above |
 | `observe` | no | `{}` | `Observe` (section 3.2): every agent, automation and skill the runtime holds on the target |
 
