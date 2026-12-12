@@ -18,6 +18,7 @@
 //   alta verify <dir|archive>  checks who signed these exact files (offline), and shows the chart's risk level
 //   alta attest <dir> --key …  signs a statement about a chart (for publishers; the key is read from a file)
 //   alta repairs policy|list…  the machine's repair policy and the repairs you allow in advance (through its server)
+//   alta flow list|start|status|answer…   the flows of this machine and their runs: start, follow, answer (through its server)
 //   alta runtime list|new|test the runtimes agents run on: the registry's adapters, a skeleton adapter, the conformance charts
 //   alta telemetry on|off|status   anonymous usage counts: off until you answer (docs/oss/TELEMETRY.md)
 //
@@ -49,6 +50,7 @@ import { attest, repoSign } from "./attest";
 import { verify } from "./verify";
 import { search } from "./search";
 import { repairs } from "./repairs";
+import { flow } from "./flow";
 import { repoRoot } from "./repo";
 import { telemetryCommand } from "./telemetry";
 import { runtimeList, runtimeNew, runtimeTest } from "./runtime";
@@ -61,7 +63,7 @@ export const EXIT = { ok: 0, problems: 1, usage: 2, notYet: 3 } as const;
 export const REPO_CONTENT = ["content", "universes", "examples", "modules", "agents", "engine/chart.json", "apps"];
 
 /** The verbs of `alta`; ALIASES name the same command. */
-export const VERBS = ["chart", "lint", "package", "template", "install", "upgrade", "rollback", "uninstall", "status", "repo", "search", "pull", "verify", "attest", "repairs", "runtime", "publish", "schemas", "telemetry", "help", "version"] as const;
+export const VERBS = ["chart", "lint", "package", "template", "install", "upgrade", "rollback", "uninstall", "status", "repo", "search", "pull", "verify", "attest", "repairs", "flow", "runtime", "publish", "schemas", "telemetry", "help", "version"] as const;
 export const ALIASES: Readonly<Record<string, string>> = { check: "lint", pack: "package" };
 /** Verbs kept for later, each with what is missing. Disjoint from VERBS. */
 export const RESERVED_VERBS: Readonly<Record<string, string>> = {
@@ -341,6 +343,34 @@ export const COMMANDS: readonly CommandSpec[] = [
       { title: "Take it back", command: "alta repairs revoke alta-os restart-ollama", server: true },
     ],
     docs: `${DOCS_URL}/reference/cli/repairs` },
+  { verb: "flow", usage: "alta flow list | show <flow> | start <flow> [name=value…] [--title <words>] [--engine local|inngest] | runs [<flow>] | status <run> [--watch] | answer <run> <step[@item]> yes | no \"<comment>\" | --text \"<text>\" | --files <path>… [--by <name>] | cancel <run> | approve <flow> [--yes] [--json] [--server <url>]",
+    summary: "the flows of this machine and their runs, through its server: start a run, follow it step by step, answer the step that waits for a person, cancel it",
+    args: [
+      { name: "list|show|start|runs|status|answer|cancel|approve", required: true, description: "list: the flows of this machine (id, version, steps, runs, problems or files to approve), its engines, then every step that waits for a person. show: one flow: its inputs (name, kind, required, choices), its steps (who does each: agent, script or person; each, after), its problems, warnings and files to approve. start: start a run with its inputs; a file input is a local path, sent to the server first (read as it is sent, whatever its size). runs: the runs, newest first. status: one run step by step (○ waiting, ✱ running, ? asking, ✓ done, – skipped, ✗ failed), with what a waiting step asks, of whom, and the exact command that answers it. answer: answer a step that waits for a person: a review (yes, or no with what to change), a text or files. cancel: stop a run. approve: the files of a flow and their sha256 as the server reads them now; with --yes, approve these exact files (a flow a chart ships is approved when the chart is installed: this is for a flow whose files changed since)." },
+      { name: "flow|run", required: false, description: "show, start, approve: a flow id (alta flow list); runs: one flow only. status, answer, cancel: a run id (alta flow runs)." },
+      { name: "name=value…", required: false, description: "start: the inputs. choices and files take a,b. file and files take local paths. answer: the step (step@item for a step run per item), then yes, or no \"<comment>\" (what to change), or the paths after --files." },
+    ],
+    options: [
+      { name: "title", type: "string", description: "start: a few words that name the run." },
+      { name: "engine", type: "string", description: "start: local (inside the machine's server) or inngest. Absent: the engine the server marks as default (Inngest where its module is installed and answers, else local)." },
+      { name: "watch", type: "flag", description: "status: print the run again each time it changes, until it ends (exit 0 done, 1 failed or cancelled) or waits for a person (exit 0)." },
+      { name: "text", type: "string", description: "answer: the text a step asks for." },
+      { name: "files", type: "flag", description: "answer: the files a step asks for: the local paths that follow, each sent to the server first." },
+      { name: "by", type: "string", description: "answer: who answers, a name kept with the answer." },
+      { name: "yes", type: "flag", description: "approve: approve the files shown. Without it, nothing changes." },
+      JSON_OPT("the server's document"),
+      SERVER_OPTS[0],
+    ],
+    examples: [
+      { title: "The flows of this machine, and what waits for a person", command: "alta flow list", server: "read" },
+      { title: "One flow: its inputs and its steps", command: "alta flow show translate-review", server: "read" },
+      { title: "Start a run: the file is sent to the server first", command: "alta flow start translate-review source=./notes.md languages=en,nl --title \"Release notes\"", server: true },
+      { title: "Follow it until it ends or asks a person", command: "alta flow status 20261212-k3f9q2 --watch", server: "read" },
+      { title: "Approve one language", command: "alta flow answer 20261212-k3f9q2 approve@en yes", server: true },
+      { title: "Send the other back with a comment", command: "alta flow answer 20261212-k3f9q2 approve@nl no \"keep the product names in English\"", server: true },
+      { title: "The runs, for a script", command: "alta flow runs --json", server: "read" },
+    ],
+    docs: `${DOCS_URL}/reference/cli/flow` },
   { verb: "runtime", usage: "alta runtime list [--json] | new <id> | test <id> [--live] [--json]",
     summary: "the runtimes agents run on: the adapters of the registry and what each can do, a skeleton adapter, the conformance charts against an adapter",
     args: [
@@ -602,6 +632,11 @@ export async function main(argv: string[], io: IO = { out: s => process.stdout.w
   if (verb === "repairs") {
     const [sub, ...words] = pos;
     return repairs(sub, words, { json: !!opt.json, server: str(opt.server) }, io);
+  }
+
+  if (verb === "flow") {
+    const [sub, ...words] = pos;
+    return flow(sub, words, { json: !!opt.json, server: str(opt.server), title: str(opt.title), engine: str(opt.engine), watch: !!opt.watch, text: str(opt.text), files: !!opt.files, by: str(opt.by), yes: !!opt.yes }, io);
   }
 
   if (verb === "publish") {

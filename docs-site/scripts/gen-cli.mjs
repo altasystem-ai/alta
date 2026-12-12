@@ -21,6 +21,7 @@ const T = {
     noServer: "Talks to the machine's server (ALTA_TOKEN set): it prints the plan, then each change and the proofs.",
     noServerRead: "Reads the machine's state document from its server (GET /api/system), with the time it was computed; it changes nothing.",
     noNet: "Reaches the repository's address (the only commands that use the network): it prints what it fetched and checked.",
+    noServerFlow: "Talks to the machine's server (its flows API, /api/flows/…): it prints what the server answers.",
     sdk: f => `The same from TypeScript, with <code>${f}</code> from <code>@altasystem/sdk</code>; run it with <code>node example.mjs</code>.`,
     codes: { 0: "ok", 1: "problems found", 2: "bad usage", 3: "not in this version" }, mcp: "The author MCP server: [MCP setup](/reference/mcp/setup).", note: "",
     group: links => `An app's commands, in its own docs: ${links}.`,
@@ -36,6 +37,7 @@ const T = {
     noServer: "Parle au serveur de la machine (ALTA_TOKEN défini) : affiche le plan, puis chaque changement et les preuves.",
     noServerRead: "Lit le document d'état de la machine sur son serveur (GET /api/system), avec l'heure où il a été calculé ; ne change rien.",
     noNet: "Contacte l'adresse du dépôt (les seules commandes qui utilisent le réseau) : affiche ce qu'elle a récupéré et vérifié.",
+    noServerFlow: "Parle au serveur de la machine (son API des flows, /api/flows/…) : affiche ce que le serveur répond.",
     sdk: f => `La même chose en TypeScript, avec <code>${f}</code> de <code>@altasystem/sdk</code> ; lance-le avec <code>node example.mjs</code>.`,
     codes: { 0: "ok", 1: "problèmes trouvés", 2: "mauvais usage", 3: "pas dans cette version" }, mcp: "Le serveur MCP auteur : [installation du MCP](/fr/reference/mcp/setup).",
     note: "Les descriptions et les sorties sont en anglais, comme la CLI.",
@@ -48,11 +50,13 @@ const T = {
 const SEE = { "world new": ["/quickstart", `${DOCS_URL}/reference/cli/lint`], "world dev": ["/quickstart", `${DOCS_URL}/reference/cli/lint`], "world template": [`${DOCS_URL}/reference/cli/template`, "/concepts/from-chart-to-quests"],
   lint: ["/reference/errors", "/recipes/ci-github-actions"], chart: ["/reference/cli/lint", "/reference/cli/template"], template: ["/reference/cli/install", "/reference/cli/lint"], install: ["/reference/cli/template", "/reference/cli/status"], upgrade: ["/reference/cli/install", "/reference/cli/status"], uninstall: ["/reference/cli/install", "/reference/cli/status"], status: ["/reference/cli/install"], repo: ["/marketplace/add-a-repository", "/marketplace/run-a-repository", "/reference/cli/search", "/reference/cli/pull"],
   search: ["/marketplace/find-and-install", "/reference/cli/pull", "/reference/cli/repo"], pull: ["/marketplace/find-and-install", "/reference/cli/install", "/reference/cli/search"], package: ["/marketplace/publish", "/recipes/chart-digest"],
+  flow: ["/charts/guides/ship-flows"],
   publish: ["/marketplace/publish", "/marketplace/review", "/recipes/pin-commit"], schemas: ["/recipes/editor-schemas"], runtime: ["/runtimes/", "/runtimes/write-an-adapter", "/runtimes/reference"] };
 const SEE_TEXT = { "/quickstart": ["Quickstart", "Démarrage rapide"], "/reference/cli/lint": ["alta lint", "alta lint"], [`${DOCS_URL}/reference/cli/lint`]: ["alta lint", "alta lint"], [`${DOCS_URL}/reference/cli/template`]: ["alta template", "alta template"], "/concepts/from-chart-to-quests": ["How the game renders a chart", "Comment le jeu montre un chart"], "/reference/cli/template": ["alta template", "alta template"], "/reference/cli/install": ["alta install", "alta install"], "/reference/cli/status": ["alta status", "alta status"], "/reference/cli/search": ["alta search", "alta search"], "/reference/cli/pull": ["alta pull", "alta pull"], "/reference/cli/repo": ["alta repo", "alta repo"], "/reference/errors": ["Errors", "Erreurs"],
   "/recipes/ci-github-actions": ["Check a repository in GitHub Actions", "Vérifier un dépôt dans GitHub Actions"], "/marketplace/publish": ["Publish a chart", "Publier un chart"], "/marketplace/review": ["How charts are reviewed", "Comment les charts sont relus"], "/marketplace/find-and-install": ["Find and install a chart", "Trouver et installer un chart"], "/marketplace/add-a-repository": ["Add a repository", "Ajouter un dépôt"], "/marketplace/run-a-repository": ["Run a charts repository", "Tenir un dépôt de charts"],
   "/recipes/chart-digest": ["Compute a chart's digest", "Calculer l'empreinte d'un chart"], "/recipes/pin-commit": ["Pin a commit and fill source", "Épingler un commit et remplir source"],
   "/recipes/editor-schemas": ["Get autocomplete in an editor", "Autocomplétion dans ton éditeur"],
+  "/charts/guides/ship-flows": ["Ship flows and triggers", "Livrer un flow avec ton chart"],
   "/runtimes/": ["Runtimes", "Runtimes"], "/runtimes/write-an-adapter": ["Write an adapter", "Écrire ton adaptateur"], "/runtimes/reference": ["Adapter reference", "La référence alta.runtime/0.1"] };
 
 const cell = s => String(s).replace(/\|/g, "\\|").replace(/\n/g, " ").replace(/(?<!`)<[^>\s]+>(?!`)/g, m => `\`${m}\``);
@@ -108,7 +112,7 @@ function commandPage(help, c, outs, lang) {
   const example = e => {
     const r = outs[e.command], lines = [`<p class="alta-api-caption">${e.title}</p>\n`, "```sh [Terminal]", e.command, "```\n"];
     if (r) lines.push(`\`\`\`${/^[{[]/.test(r.out) ? "json" : "text"} [${t.out}${r.code ? ` · exit ${r.code}` : ""}]`, r.out || "(nothing)", "```\n");
-    else lines.push(`<p class="alta-api-caption is-note">${e.server === "read" ? t.noServerRead : e.server ? t.noServer : e.network ? t.noNet : t.noOut}</p>\n`);
+    else lines.push(`<p class="alta-api-caption is-note">${e.server && c.verb === "flow" ? t.noServerFlow : e.server === "read" ? t.noServerRead : e.server ? t.noServer : e.network ? t.noNet : t.noOut}</p>\n`);
     return lines;
   };
   const json = c.examples.filter(e => / --json\b/.test(e.command)), cli = c.examples.filter(e => !json.includes(e));

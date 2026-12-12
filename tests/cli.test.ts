@@ -34,7 +34,7 @@ async function alta(argv: string[], cwd = ROOT) {
 
 describe("verbs", () => {
   it("the author verbs, and nothing that writes to the machine", () => {
-    expect([...VERBS]).toEqual(["chart", "lint", "package", "template", "install", "upgrade", "rollback", "uninstall", "status", "repo", "search", "pull", "verify", "attest", "repairs", "runtime", "publish", "schemas", "telemetry", "help", "version"]);
+    expect([...VERBS]).toEqual(["chart", "lint", "package", "template", "install", "upgrade", "rollback", "uninstall", "status", "repo", "search", "pull", "verify", "attest", "repairs", "flow", "runtime", "publish", "schemas", "telemetry", "help", "version"]);
     for (const v of ["new", "dev"]) expect((VERBS as readonly string[]).includes(v), v).toBe(false);
     expect(ALIASES).toEqual({ check: "lint", pack: "package" });
     expect(Object.keys(RESERVED_VERBS).sort()).toEqual(["mcp"]);
@@ -445,7 +445,7 @@ describe("alta.game/0.3 for authors", () => {
   it("alta help --json: every command with its examples and page, the standards it reads, the MCP", async () => {
     const h = JSON.parse((await alta(["help", "--json"])).out);
     expect(h.schema).toBe("alta.help/1");
-    expect(h.commands.map((c: { verb: string }) => c.verb)).toEqual(["chart", "lint", "package", "template", "install", "upgrade", "rollback", "uninstall", "status", "repo", "search", "pull", "verify", "attest", "repairs", "runtime", "publish", "schemas", "telemetry", "mcp", "world new", "world dev", "world template"]);
+    expect(h.commands.map((c: { verb: string }) => c.verb)).toEqual(["chart", "lint", "package", "template", "install", "upgrade", "rollback", "uninstall", "status", "repo", "search", "pull", "verify", "attest", "repairs", "flow", "runtime", "publish", "schemas", "telemetry", "mcp", "world new", "world dev", "world template"]);
     for (const c of h.commands) {
       expect(c.examples.length, c.verb).toBeGreaterThan(0);
       expect(c.docs, c.verb).toMatch(c.space === "world" ? /^https:\/\/docs\.altasystem\.ai\/world\/reference\/cli\/world-/ : /^https:\/\/docs\.altasystem\.ai\/reference\/(cli|mcp)\//);
