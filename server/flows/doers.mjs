@@ -5,7 +5,7 @@
 import { spawn } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
-import { flowsHome } from "./store.mjs";
+import { CHART_COPY, chartCopy, flowsHome } from "./store.mjs";
 
 const MAX_OUT = 1024 * 1024;
 const tail = (s, n = 400) => String(s).trim().split("\n").slice(-3).join(" ").slice(-n);
@@ -63,7 +63,7 @@ export function secretProblems(flow) {
 export function runChild(argv, { cwd, env, stdin, timeoutMs, log, signal }) {
   return new Promise(resolve => {
     let out = "", err = "", done = false;
-    const finish = r => { if (done) return; done = true; clearTimeout(timer); if (log) { try { writeFileSync(log, `$ ${argv.join(" ")}\n--- stdout\n${out}\n--- stderr\n${err}\n--- ${JSON.stringify(r)}\n`, { mode: 0o600 }); } catch {} } resolve(r); };
+    const finish = r => { if (done) return; done = true; clearTimeout(timer); if (log) { try { writeFileSync(log, `$ ${argv.join(" ")}\n--- message\n${stdin ?? ""}\n--- stdout\n${out}\n--- stderr\n${err}\n--- ${JSON.stringify(r)}\n`, { mode: 0o600 }); } catch {} } resolve(r); };
     let child;
     try { child = spawn(argv[0], argv.slice(1), { cwd, env, stdio: ["pipe", "pipe", "pipe"], signal }); }
     catch (e) { return finish({ code: -1, out, err: String(e?.message ?? e) }); }
@@ -115,22 +115,42 @@ const CLAUDE_TOOLS = { "fs.read": ["Read", "Glob", "Grep"], "fs.write": ["Write"
   "web.fetch": ["WebFetch"], "web.search": ["WebSearch"] };
 
 /**
+ * Who an agent of the flow's chart is, for the `claude` doer: its files (SOUL.md, AGENTS.md…), said before each message,
+ * and its Claude model, from the chart the copy of the flow carries (store.mjs `CHART_COPY`). A model pinned to another
+ * provider cannot run in Claude Code: an error, never a silent change of model.
+ */
+export function claudeAgent(flowDir, id) {
+  const chart = chartCopy(flowDir);
+  const agent = chart?.agents?.find(a => a?.id === id);
+  if (!agent) return { preamble: "" };
+  const m = typeof agent.model === "string" ? (agent.model.startsWith("need:") ? chart.needs?.[agent.model.slice(5)]?.model : undefined) : agent.model?.id;
+  if (m && !m.startsWith("anthropic/")) return { error: `the agent ${id} is pinned to ${m}: Claude Code runs Claude models only (run the flow on the machine's runtime, or call that model from a script step)` };
+  const files = (agent.files ?? []).flatMap(f => {
+    try { return [`## ${f}\n\n${readFileSync(join(flowDir, CHART_COPY, "agents", id, f), "utf8").trim()}`]; } catch { return []; }
+  });
+  return { ...(m ? { model: m.slice("anthropic/".length) } : {}), preamble: files.length ? `# Who you are: ${id}\n\n${files.join("\n\n")}\n\n---\n\n` : "" };
+}
+
+/**
  * An agent step. `via` says how the agent is reached:
  * - "runtime": the bound runtime's verb `send` (alta-runtime §3), as a mission is sent, whatever the adapter;
  * - "claude": Claude Code on this machine (`claude -p`), the message on standard input, its tools limited to the
  *   step's `tools` translated, working in the run's folder;
  * - a function `(agent, text, ctx) => Promise<{ ok, reply?, error? }>`, for tests and for other engines.
  */
-export async function doAgent({ via = process.env.ALTA_FLOW_AGENTS ?? "runtime", chart, step, input, text, session, timeoutMs, parse, signal }) {
+export async function doAgent({ via = process.env.ALTA_FLOW_AGENTS ?? "runtime", chart, flowDir, step, input, text, session, timeoutMs, parse, signal }) {
   makeWrites(input);
   let r, log = null;
   try {
     if (typeof via === "function") r = await via(step.agent, text, { chart, step, input, session, signal });
     else if (via === "claude") {
+      const who = flowDir ? claudeAgent(flowDir, step.agent) : { preamble: "" };
+      if (who.error) return { ok: false, final: true, error: who.error };
       const tools = [...new Set((step.tools ?? ["fs.read", "fs.write"]).flatMap(t => CLAUDE_TOOLS[t] ?? []))];
-      const argv = [process.env.ALTA_FLOW_CLAUDE ?? "claude", "-p", "--output-format", "text", "--add-dir", input.dir, ...(tools.length ? ["--allowedTools", tools.join(",")] : [])];
+      const argv = [process.env.ALTA_FLOW_CLAUDE ?? "claude", "-p", "--output-format", "text", "--add-dir", input.dir,
+        ...(who.model ? ["--model", who.model] : []), ...(tools.length ? ["--allowedTools", tools.join(",")] : [])];
       log = logFile(input.dir, input, "agent");
-      const c = await runChild(argv, { cwd: input.dir, env: process.env, stdin: text, timeoutMs, log, signal });
+      const c = await runChild(argv, { cwd: input.dir, env: process.env, stdin: who.preamble + text, timeoutMs, log, signal });
       r = c.code === 0 ? { ok: true, reply: c.out } : { ok: false, error: tail(c.err) || "claude did not answer" };
     } else if (via === "runtime") {
       const rt = await import("../runtimes/index.mjs");

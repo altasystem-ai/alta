@@ -76,7 +76,7 @@ const binary = size => ({ binary: true, size });
 function defaultWrite(name, r) {
   const item = r.item ? ` (${r.item})` : "";
   const what = {
-    "draft-a": "Traduction, modèle A", "draft-b": "Traduction, modèle B", "draft-c": "Traduction, modèle C", text: "Texte retenu",
+    "draft-a": "Traduction fidèle", "draft-b": "Traduction native", "draft-c": "Traduction pour la voix", text: "Texte retenu",
     motion: "Gestes et effets relevés", "avatar-video": "Vidéo de l'avatar", "course-text": "Cours écrit traduit", "video-out": "Vidéo montée",
     delivery: "Paquet SCORM", transcript: "Transcription", profile: "Profil de langue", clips: "Extraits de films",
   }[name] ?? name;

@@ -234,6 +234,16 @@ the same agent at once never share a session. The key is the same when an engine
 The last line of the answer is its outcome (§5.3). The agent is allowed the step's `tools`; a runtime that cannot give
 them, or lacks a capability of `needs`, cannot run the step.
 
+**Through Claude Code** (`ALTA_FLOW_AGENTS=claude`, no runtime needed). The engine runs `claude -p` in the run's
+folder, the message on standard input, its tools limited to the step's `tools` (`fs.read` → `Read`, `Glob`, `Grep`;
+`fs.write` → `Write`; `fs.edit` → `Edit`; `shell.run` → `Bash`; `web.fetch`, `web.search`). The agent is the one of
+the flow's chart, read from the copy of the chart the run's flow carries (§7): its `files` come first in the message,
+under `# Who you are: <id>` and one `## <file>` heading each, then `---`, then the message above. Its model is the
+model its need pins (`"need:<id>"` with `model`) or its own (`{ "id": "provider/model" }`), given as `--model`; an
+agent on an `anthropic/` model runs on it, an agent left free runs on Claude Code's default, and an agent pinned to
+another provider fails the step at once (Claude Code runs Claude models only). A flow with no chart next to it sends
+the message alone.
+
 ### 5.2 A script step
 
 `<interpreter> <flow folder>/<run>`, in the run's folder, with a constant argv (`node` for `.mjs`/`.js`, `python3` for
@@ -311,14 +321,16 @@ that ended has `asking: 0` in its summary and no row in the index's `asking` (§
 ```
 runs/<run id>/run.json                 the Run, written whole and atomically
 runs/<run id>/flow/                    the flow's folder, copied at start: a run never changes flow midway
+runs/<run id>/flow/.chart/             its chart's chart.json and agents/, when the flow sits in its chart (<chart>/flows/<id>/,
+                                       the chart's id the flow's `chart`) or its copy already holds them: who each agent is
 runs/<run id>/inputs/<name>/           the files given at start, copied
 runs/<run id>/work/<name>[@<item>]/    what the steps write
 runs/<run id>/logs/                    the output of each script and agent, mode 600: <step>[@<item>].r<round>.<script | agent>.<ms>.log
-                                       (an agent's: the message sent, then its reply or the error)
+                                       (the message sent, the script's input or the agent's message, then the output, the reply or the error)
 runs/<run id>/answers/                 a person's answer waiting for an engine that runs elsewhere
 runs/<run id>/engine.json              what an engine that runs elsewhere said of the run (Inngest: its event and run ids)
 inngest.env                            written by the module flows-inngest (§8.2): Inngest's address and its two keys, mode 600
-flows/<flow id>/                       the flows the owner added (`alta-flow add`): a copy of each flow's folder
+flows/<flow id>/                       the flows the owner added (`alta-flow add`): a copy of each flow's folder, with its .chart/
 uploads/<random>/<name>                files a page sent to the server (§12), given then as inputs or answers
 approvals.json                         the flows whose scripts the owner agreed to run, file by file (sha256)
 secrets.env                            NAME=value, 0600: the services' secrets when not in the environment

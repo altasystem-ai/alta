@@ -21,7 +21,7 @@
 import { approveHint, createLocalEngine, flowProblems } from "./local.mjs";
 import { secretProblems } from "./doers.mjs";
 import { F, R, answerProblem, keepAnswer } from "./execute.mjs";
-import { addFlow, approve, listLibrary, listRuns, loadRun, newRunId, prepareRun, readFlowFolder, removeFlow, resolveFlowFolder, runDir, runFlow, saveEngineRef, saveRun, unapproved, writeAnswer } from "./store.mjs";
+import { addFlow, approve, chartAgentIds, everApproved, listLibrary, listRuns, loadRun, newRunId, prepareRun, readFlowFolder, removeFlow, resolveFlowFolder, runDir, runFlow, saveEngineRef, saveRun, unapproved, writeAnswer } from "./store.mjs";
 import { defaultEngine, notServed, sendEvent } from "./inngest.mjs";
 
 const args = process.argv.slice(2);
@@ -34,6 +34,8 @@ process.stdout.on("error", e => { if (e.code === "EPIPE") process.exit(0); throw
 const out = s => process.stdout.write(s + "\n");
 const fail = (s, code = 1) => { process.stderr.write(s + "\n"); process.exit(code); };
 
+// The language of the step titles: French when the system speaks it (LANG fr_*), else English.
+const LANG = /^fr/i.test(process.env.LANG ?? "") ? "fr" : "en";
 const MARK = { waiting: "○", running: "✱", asking: "?", done: "✓", skipped: "–", failed: "✗" };
 function show(run) {
   const { flow } = runFlow(run.id);
@@ -44,7 +46,7 @@ function show(run) {
     const r = run.steps[key];
     const s = flow.steps.find(x => x.id === r.step);
     const extra = [r.round > 1 ? `round ${r.round}` : "", r.note ?? "", r.error ? `error: ${r.error}` : "", r.state === "asking" ? `(${s.ask})` : ""].filter(Boolean).join(" · ");
-    out(`  ${MARK[r.state]} ${key.padEnd(24)} ${s.title.fr ?? s.title.en}${extra ? `  ${extra}` : ""}`);
+    out(`  ${MARK[r.state]} ${key.padEnd(24)} ${s.title[LANG] ?? s.title.en}${extra ? `  ${extra}` : ""}`);
   }
   out(`  folder: ${runDir(run.id)}`);
 }
@@ -109,12 +111,13 @@ switch (cmd) {
   case "check": {
     const folder = folderOf(rest[0] ?? fail("check <folder | id>", 2));
     const { flow, files } = readFlowFolder(folder);
-    const p = F.checkFlow(flow, { files });
-    const w = F.flowWarnings(flow, { files });
+    const agents = chartAgentIds(folder, flow) ?? undefined;
+    const p = F.checkFlow(flow, { files, agents });
+    const w = F.flowWarnings(flow, { files, agents });
     for (const x of p) out(`error    ${x}`);
     for (const x of w) out(`warning  ${x}`);
     const todo = p.length ? [] : unapproved(folder, flow);
-    if (todo.length) out(`approve  ${todo.length} file(s) changed since the owner approved this flow's scripts: ${todo.slice(0, 3).join(", ")}${todo.length > 3 ? ", …" : ""} (${approveHint(folder, flow)})`);
+    if (todo.length) out(`approve  ${todo.length} file(s) ${everApproved(flow) ? "changed since the owner approved this flow's scripts" : "not approved yet"}: ${todo.slice(0, 3).join(", ")}${todo.length > 3 ? ", …" : ""} (${approveHint(folder, flow)})`);
     if (!p.length) out(`${flow.id} ${flow.version}: ${flow.steps.length} steps, valid`);
     process.exit(p.length ? 1 : 0);
   }
