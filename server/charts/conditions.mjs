@@ -75,7 +75,7 @@ export async function partEnded(tag, { state, job } = {}, { check } = {}) {
   if (!tag.check) return write(tag, "Unknown");
   let res;
   try {
-    res = check ? await check(tag.check) : await (await import("../checks/index.mjs")).runCheck(tag.check, { home: HOME, map: systemMap(), bridges: null, skills: async () => null, chart: tag.chart });
+    res = check ? await check(tag.check) : await (await import("../checks/index.mjs")).runCheck(tag.check, { home: HOME, map: systemMap(), bridges: null, chart: tag.chart });
   } catch { res = { status: "unverifiable" }; }
   if (res?.status === "pass") return write(tag, "Ready");
   if (res?.status === "fail") return write(tag, "Failed", "ProofFails");

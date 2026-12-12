@@ -185,6 +185,24 @@ describe("the server's document against the fake runtimes", () => {
     await round();
   });
 
+  it("a Ready part whose proof cannot be read keeps its last reading for an hour, then is unknown", async () => {
+    const before = (await round()).at;
+    const busy = async (c: any) => ({ status: c.type === "automation" ? "unverifiable" : "pass" });
+    now -= 1800_000;   // half an hour later
+    await round(busy);
+    expect(obj("clock", "proof/part/daily")).toMatchObject({ sync: "synced", health: "healthy", readAt: before });
+    await round(busy);
+    expect(obj("clock", "proof/part/daily")).toMatchObject({ sync: "unknown", health: "unknown" });
+    await round();
+    expect(obj("clock", "proof/part/daily")).toMatchObject({ sync: "synced", health: "healthy" });
+  });
+
+  it("the guard job waits longer for a program than the app does", async () => {
+    const { patience } = await import("../server/checks/run.mjs" as any);
+    expect(patience(["node", "server/server.mjs"])).toBe(1);
+    expect(patience(["node", "server/server.mjs", "--guard-once", "--allow-repair"])).toBe(6);
+  });
+
   it("a part already there at the install (no condition, its step never ran): the guard reads it, Ready, and the chart is read", async () => {
     const f = join(state, "charts", "clock", "release.json"), rec = JSON.parse(readFileSync(f, "utf8"));
     const { "part-daily": _, ...rest } = rec.conditions;
