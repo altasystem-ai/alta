@@ -15,7 +15,11 @@ VM=$1; CLAUDE=${2:-}; SSH=${VM_SSH:-$HOME/.alta-vm-test/ssh}
 if [[ $CLAUDE == --claude ]]; then
   security find-generic-password -s alta-test-claude-token -a alta-vm-test -w 2>/dev/null | "$SSH" "$VM" '
     read -r t; [ -n "$t" ] || { echo "no test token: run scripts/vm-test/claude-test-token.sh on the Mac first" >&2; exit 1; }
-    launchctl setenv CLAUDE_CODE_OAUTH_TOKEN "$t"
+    # Into the login (gui) session, where the app opened by `open` gets its environment: a plain `launchctl setenv`
+    # from SSH lands in the SSH session only, and the app'"'"'s server never sees the token (`claude auth status`: loggedIn
+    # false, the sign-in step waits for a browser). asuser needs root: the VM is prepared with --sudo-free.
+    sudo -n launchctl asuser "$(id -u)" sudo -u "$(id -un)" launchctl setenv CLAUDE_CODE_OAUTH_TOKEN "$t" \
+      || launchctl setenv CLAUDE_CODE_OAUTH_TOKEN "$t"
     [ -f ~/.claude.json ] || echo "{\"hasCompletedOnboarding\": true}" > ~/.claude.json
     echo "Claude test token set in the VM session"'
 fi
