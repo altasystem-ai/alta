@@ -1,15 +1,15 @@
 {
   "schema": "alta.chart/0.1",
-  "id": "course-localization-team",
+  "id": "course-localization-crew",
   "version": "0.1.0",
   "kind": "team",
   "title": {
-    "en": "Course localization team",
+    "en": "Course localization crew",
     "fr": "Équipe de localisation de cours"
   },
   "summary": {
-    "en": "Seven agents and one flow that take a video course to other languages: translated three times, the best text kept, checked, approved by people, packaged per language.",
-    "fr": "Sept agents et un flow qui portent un cours vidéo dans d'autres langues : traduit trois fois, le meilleur texte gardé, contrôlé, validé par des personnes, empaqueté par langue."
+    "en": "Five agents and one flow that take a video course to other languages: translated three times, the best text kept, checked, approved by people, packaged per language.",
+    "fr": "Cinq agents et un flow qui portent un cours vidéo dans d'autres langues : traduit trois fois, le meilleur texte gardé, contrôlé, validé par des personnes, empaqueté par langue."
   },
   "author": "someone",
   "license": "MIT",
@@ -105,7 +105,6 @@
             "fs.write"
           ],
           "deny": [
-            "media.see",
             "shell.run",
             "web.browse"
           ]
@@ -134,7 +133,6 @@
             "fs.write"
           ],
           "deny": [
-            "media.see",
             "shell.run",
             "web.browse"
           ]
@@ -163,7 +161,6 @@
             "fs.write"
           ],
           "deny": [
-            "media.see",
             "shell.run",
             "web.browse"
           ]
@@ -192,37 +189,7 @@
             "fs.write"
           ],
           "deny": [
-            "media.see",
             "shell.run",
-            "web.browse"
-          ]
-        }
-      }
-    },
-    {
-      "id": "motion-reader",
-      "name": {
-        "en": "Motion reader",
-        "fr": "Lecteur de mouvement"
-      },
-      "summary": {
-        "en": "Reads the gestures and the motion design of the source video.",
-        "fr": "Relève les gestes et les effets de motion design de la vidéo d'origine."
-      },
-      "files": [
-        "SOUL.md",
-        "AGENTS.md"
-      ],
-      "model": "need:mind",
-      "permissions": {
-        "tools": {
-          "allow": [
-            "fs.read",
-            "fs.write",
-            "media.see",
-            "shell.run"
-          ],
-          "deny": [
             "web.browse"
           ]
         }
@@ -249,39 +216,9 @@
             "fs.read"
           ],
           "deny": [
-            "fs.write",
-            "media.see",
             "shell.run",
-            "web.browse"
-          ]
-        }
-      }
-    },
-    {
-      "id": "video-checker",
-      "name": {
-        "en": "Video checker",
-        "fr": "Contrôleur vidéo"
-      },
-      "summary": {
-        "en": "Checks the edited video against the source.",
-        "fr": "Contrôle la vidéo montée par rapport à l'origine."
-      },
-      "files": [
-        "SOUL.md",
-        "AGENTS.md"
-      ],
-      "model": "need:mind",
-      "permissions": {
-        "tools": {
-          "allow": [
-            "fs.read",
-            "media.see",
-            "shell.run"
-          ],
-          "deny": [
-            "fs.write",
-            "web.browse"
+            "web.browse",
+            "fs.write"
           ]
         }
       }
@@ -357,23 +294,6 @@
       ]
     },
     {
-      "id": "motion-reader",
-      "do": "agent.create",
-      "args": {
-        "agent": "motion-reader"
-      },
-      "requires": [
-        "need:mind"
-      ],
-      "undo": "archive",
-      "proof": [
-        {
-          "type": "agent",
-          "id": "motion-reader"
-        }
-      ]
-    },
-    {
       "id": "language-checker",
       "do": "agent.create",
       "args": {
@@ -391,23 +311,6 @@
       ]
     },
     {
-      "id": "video-checker",
-      "do": "agent.create",
-      "args": {
-        "agent": "video-checker"
-      },
-      "requires": [
-        "need:mind"
-      ],
-      "undo": "archive",
-      "proof": [
-        {
-          "type": "agent",
-          "id": "video-checker"
-        }
-      ]
-    },
-    {
       "id": "flow",
       "do": "flow.add",
       "args": {
@@ -418,9 +321,7 @@
         "translator-b",
         "translator-c",
         "editor",
-        "motion-reader",
-        "language-checker",
-        "video-checker"
+        "language-checker"
       ],
       "undo": "auto",
       "proof": [
@@ -451,15 +352,7 @@
       },
       {
         "type": "agent",
-        "id": "motion-reader"
-      },
-      {
-        "type": "agent",
         "id": "language-checker"
-      },
-      {
-        "type": "agent",
-        "id": "video-checker"
       },
       {
         "type": "flow",
@@ -468,7 +361,7 @@
     ]
   },
   "source": {
-    "git": "https://git.example.org/someone/course-localization-team",
+    "git": "https://git.example.org/someone/course-localization-crew",
     "commit": "0123456789abcdef0123456789abcdef01234567",
     "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
   },

@@ -1,8 +1,8 @@
 # Course localization team (example chart that ships a flow)
 
-Seven agents and one flow, `course-localization`: from a script or a video to one video and one SCORM package per
-language. Three agents translate, one keeps the best text, a person approves it, scripts make the avatar, the written
-course, the edit and the package, two agents check, the client approves. The flow is the one of
+Five agents and one flow, `course-localization`: from a script or a video to one video and one SCORM package per
+language. Three agents translate, one keeps the best text, a person approves it, scripts read the source video, make the avatar, the written
+course, the edit and the package, an agent checks the language, a script checks the video, the client approves. The flow is the one of
 `examples/flow/course-localization`, shipped by a chart with the agents it names.
 
 The guide that builds it step by step: https://docs.altasystem.ai/charts/guides/flow-from-claude-agents
@@ -11,8 +11,8 @@ The scripts are stubs: each writes a placeholder (`flows/course-localization/scr
 Replace them one by one with the real work.
 
 ```sh
-alta lint examples/chart-flow/course-localization-team
-alta install ./examples/chart-flow/course-localization-team --yes
+alta lint examples/chart-flow/course-localization-crew
+alta install ./examples/chart-flow/course-localization-crew --yes
 
 # the avatar step calls a service with a secret; for the stub, any value does
 echo 'HEYGEN_API_KEY=stub' >> ~/.local/state/alta/flows/secrets.env && chmod 600 ~/.local/state/alta/flows/secrets.env

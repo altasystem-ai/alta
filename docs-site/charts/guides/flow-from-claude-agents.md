@@ -8,7 +8,7 @@ description: "From subagents and a script that chains them to a chart that ships
 
 You have work that already runs with Claude agents: a few subagents (`.claude/agents/*.md`), and a script or a command that calls them in order, waits for a person here and there, and starts again when a check says no. This page turns it into a **chart that ships a flow**. The work is the same; what changes is who keeps it going: the flows engine (Inngest, on the machine) runs each step, tries a failed call again, waits days for a person without holding a process, and shows every run.
 
-The complete example is in the repository, under `examples/chart-flow/course-localization-team/`: seven agents and one flow that take a video course to other languages. It passes `alta lint`, installs with `alta install`, and its scripts are stubs to replace one by one.
+The complete example is in the repository, under `examples/chart-flow/course-localization-crew/`: five agents and one flow that take a video course to other languages. It passes `alta lint`, installs with `alta install`, and its scripts are stubs to replace one by one.
 
 <Prereqs time="45 minutes">
 
@@ -38,12 +38,12 @@ A step never calls another step. It says what it reads and what it writes; the e
 ## 1. Create the chart
 
 ```sh [Terminal]
-alta chart new course-localization-team --kind team
+alta chart new course-localization-crew --kind team
 ```
 
 The folder to reach:
 
-```text [course-localization-team/]
+```text [course-localization-crew/]
 chart.json
 agents/translator-a/SOUL.md, AGENTS.md        one folder per agent
 agents/editor/…
@@ -92,7 +92,7 @@ Read the script that chains the calls, and write one step per call. Three kinds 
   "id": "course-localization",
   "version": "0.1.0",
   "title": { "en": "Localize a video course", "fr": "Localiser un cours vidéo" },
-  "chart": "course-localization-team",
+  "chart": "course-localization-crew",
   "inputs": {
     "languages": { "kind": "choices", "label": { "en": "Target languages", "fr": "Langues cibles" },
       "choices": [ { "id": "en", "label": { "en": "English", "fr": "Anglais" } }, { "id": "nl-be", "label": { "en": "Flemish", "fr": "Flamand" } } ] },
@@ -136,6 +136,8 @@ Read the script that chains the calls, and write one step per call. Three kinds 
 
 - **A step done by a person** (`"by": "human"`). The run waits, for days if needed. `"ask": "review"` takes a yes, or a no with a comment; `"files"` takes files; `"text"` takes a text.
 - **A step done by a script** (`"by": "script"`). Step 4.
+
+A step that must look at an image or a video is a script for now: the OpenClaw runtime gives its agents no tool to see media, so the script cuts the frames and calls a model that sees them.
 
 What links them:
 
@@ -190,10 +192,10 @@ The part `flow.add` comes after the parts that create the agents the flow uses. 
 ## 6. Check and install
 
 ```sh [Terminal]
-alta lint course-localization-team
-alta template course-localization-team
-alta install ./course-localization-team --yes
-alta status course-localization-team
+alta lint course-localization-crew
+alta template course-localization-crew
+alta install ./course-localization-crew --yes
+alta status course-localization-crew
 ```
 
 `alta lint` reads the chart and its flow: every step names an agent of the chart, a brief or a script that exists, and what it reads is written by a step or given as an input. `alta install` creates the agents and adds the flow to the machine with its scripts, as the plan shows them.
@@ -227,8 +229,8 @@ When a step fails, `alta flow status <run>` says which one and why. The whole ex
 Change a brief, a script or a step, raise `version` in `chart.json` (and in `flow.json`), then:
 
 ```sh [Terminal]
-alta lint course-localization-team
-alta upgrade ./course-localization-team --yes
+alta lint course-localization-crew
+alta upgrade ./course-localization-crew --yes
 ```
 
 The upgrade writes the agents whose files changed, and replaces the flow on the machine; its plan marks each part kept, changed, new or removed. A part the new version no longer has is listed, not undone: `alta uninstall` then `alta install` removes it. A run that already started keeps the flow it started with; the next run takes the new one.
@@ -242,12 +244,14 @@ Read https://docs.altasystem.ai/llms.txt, then
 https://docs.altasystem.ai/charts/guides/flow-from-claude-agents.md
 and https://docs.altasystem.ai/reference/advanced/specs/alta-flow-0.1.md.
 Port the flow in ./claude-version (subagents in .claude/agents,
-chained by run.sh) to a chart in ./course-localization-team that
-ships one flow. Run `alta lint course-localization-team` after every
+chained by run.sh) to a chart in ./course-localization-crew that
+ships one flow. Run `alta lint course-localization-crew` after every
 change and fix every problem. Then install it, start a run with
 `alta flow start`, follow it with `alta flow status`, and fix what
 fails until the run ends.
 ```
+
+To remove it all: `alta uninstall course-localization-crew --yes` archives the agents. The flow and its runs stay on the machine; `flows-inngest flow remove course-localization` takes the flow off.
 
 <NextSteps :items="[
   { title: 'Ship flows and triggers', text: 'Start a flow on an event of the chart, or at a time.', link: '/charts/guides/ship-flows', kind: 'guide' },
