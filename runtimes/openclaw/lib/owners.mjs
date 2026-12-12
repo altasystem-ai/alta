@@ -112,6 +112,21 @@ function agentsOf(list, labels) {
   return out.sort(byName("agent"));
 }
 
+/**
+ * A job's last run: { at, ok }. A job with a trigger looks first and runs only when there is something to do; OpenClaw
+ * keeps the last run's status until it runs again. When that status is the trigger's own failure and the trigger has
+ * looked well since (no error in a row), the failure is over: the last good look is the last run (as engine/scripts/run/pulse.py
+ * `recovered_trigger_job` reads it). An agent's run that failed stays failed until the next run.
+ */
+function lastRunOf(j) {
+  const s = j.state ?? {}, at = iso(s.lastRunAtMs);
+  if (!at) return null;
+  const status = s.lastRunStatus ?? s.lastStatus;
+  if (status === "error" && j.trigger && !(s.consecutiveErrors > 0) && s.lastTriggerEvalAtMs > s.lastRunAtMs + (s.lastDurationMs ?? 0)
+    && /trigger evaluation failed|interrupted by gateway restart/i.test(String(s.lastError ?? ""))) return { at: iso(s.lastTriggerEvalAtMs), ok: true };
+  return { at, ok: status === "ok" ? true : status === "error" ? false : UNKNOWN };
+}
+
 /** Every job of OpenClaw's cron, named by its declaration key (else its id), with its state, last run and next. */
 function automationsOf(jobs, labels) {
   if (!jobs) return UNKNOWN;
@@ -125,11 +140,10 @@ function automationsOf(jobs, labels) {
     if (!key) return UNKNOWN;
     seen.add(id(key));
     const state = j.enabled === true ? "on" : j.enabled === false ? "off" : UNKNOWN;
-    const at = iso(j.state?.lastRunAtMs), next = iso(j.state?.nextRunAtMs);
-    const status = j.state?.lastRunStatus ?? j.state?.lastStatus;
+    const lastRun = lastRunOf(j), next = iso(j.state?.nextRunAtMs);
     out.push({
       key, ...(agent ? { agent } : {}), ...(declared && labels.automations[declared] ? { owner: labels.automations[declared] } : {}), state,
-      ...(at ? { lastRun: { at, ok: status === "ok" ? true : status === "error" ? false : UNKNOWN } } : {}),
+      ...(lastRun ? { lastRun } : {}),
       ...(next && state === "on" ? { next } : {}),
     });
   }
