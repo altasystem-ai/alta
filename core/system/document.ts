@@ -359,7 +359,7 @@ export function systemProblems(doc: unknown): SystemProblem[] {
     if (!healthOk) say("system.status", `${at}.health`, HEALTH_STATUSES.join(", "));
     if (!Array.isArray(r.objects)) { say("system.format", `${at}.objects`, "a list"); return; }
 
-    const good: Pick<SystemObject, "sync" | "health">[] = [];
+    const good: Pick<SystemObject, "kind" | "sync" | "health" | "reason">[] = [];
     r.objects.forEach((o, j) => {
       const oat = `${at}.objects[${j}]`;
       if (!isObj(o)) { say("system.format", oat, "an object"); return; }
@@ -381,7 +381,7 @@ export function systemProblems(doc: unknown): SystemProblem[] {
       else if (!inList(SYNC_STATUSES, o.sync)) say("system.status", `${oat}.sync`, SYNC_STATUSES.join(", "));
       else if (kindOk && !withSync) say("system.status", `${oat}.sync`, `an ${parts?.role ?? "alive"} proof has no sync: leave it out`);
       if (!inList(HEALTH_STATUSES, o.health)) say("system.status", `${oat}.health`, HEALTH_STATUSES.join(", "));
-      else good.push({ sync: inList(SYNC_STATUSES, o.sync) ? o.sync as SyncStatus : undefined, health: o.health as HealthStatus });
+      else good.push({ kind: o.kind as SystemObject["kind"], ...(o.reason !== undefined ? { reason: o.reason as Reason } : {}), sync: inList(SYNC_STATUSES, o.sync) ? o.sync as SyncStatus : undefined, health: o.health as HealthStatus });
       reason(o.reason, `${oat}.reason`);
       message(o.message, `${oat}.message`);
       date(o.since, `${oat}.since`);

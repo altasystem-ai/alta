@@ -329,7 +329,8 @@ export async function guardOnce({ caps = {}, now = Date.now(), run = runRepair, 
   try {
     const w = await writeSystem({ guard: st, round: out, now, repair: machinePolicy, journal: ledgerLines(2000), ...(observe ? { observe } : {}) });
     if (w.written) st.objects = objectStates(w.doc);
-  } catch {}
+    else if (!w.stale) console.error(`guard: the system document was not written: ${(w.problems ?? []).slice(0, 3).join("; ")}`);
+  } catch (e) { console.error(`guard: the system document was not written: ${e.message}`); }
   writePrivate(statePath(), st);
   // Telling (RFC 0004 §5h, server/charts/tell.mjs): the round's lines to the owner; a failure never stops the round.
   try { await (await import("./tell.mjs")).tellRound({ now, guard: st, ...(send !== undefined ? { send } : {}) }); } catch {}
