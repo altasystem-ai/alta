@@ -6,7 +6,7 @@ description: "Charts, agents, skills, automations, events, flows, packages and a
 
 # How it fits together
 
-A **chart** is the package that holds everything else: the agents, the skills they are given, the automations that wake them, the events they say and the flows that react to them. Alta OS installs it part by part, each after the owner agrees, then runs it: the runtime runs the agents, the flow engine moves the runs. Apps built on Alta OS read what is installed and show it.
+A **chart** is the package that holds everything else: the agents, the skills they are given, the automations that wake them, the events they say and the flows that react to them. Alta OS installs it part by part, proves each part, then runs it and repairs what breaks: the runtime runs the agents, the flow engine moves the runs. Apps built on Alta OS read what is installed and show it.
 
 <svg class="alta-diagram" viewBox="0 0 680 540" role="img" aria-labelledby="oc-title-en">
   <title id="oc-title-en">How a chart nests everything: an app reads the machine; a chart holds agents, skills, automations, packages, extensions, flows and events; its parts install them on the machine, whose runtime runs the agents and whose flow engine moves the runs.</title>
@@ -148,7 +148,7 @@ At work:
 
 - **Data, not code.** A chart and a flow are JSON: no templates, no loops. A flow's scripts run only once approved, file by file.
 - **Closed lists.** Executors, check types, repair kinds and the event catalog are added in code, never by a downloaded file.
-- **Nothing without a yes.** Every write goes through a plan card. A new version that widens what the chart may do asks again.
+- **Every write has a plan.** Every write goes through a plan card. A new version that widens what the chart may do asks again.
 - **The protocol knows no app.** A chart never names an app. What an app shows of a chart goes through its extension, which the app checks.
 
 See also: [Anatomy of a chart](/charts/concepts/anatomy), [Needs](/charts/concepts/needs), [Parts](/charts/concepts/parts), [Proofs](/charts/concepts/proofs), [What a runtime is](/runtimes/).

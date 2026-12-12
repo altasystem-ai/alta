@@ -24,7 +24,7 @@ Not sure? Open an issue and ask. A question is never a wrong issue.
 ## What every change shares
 
 - **The standard comes first.** What the engine, the CLI or the server does with a chart, an index or a runtime adapter is written in a standard, and checked by the same code everywhere. If a standard can say what you need, use its fields. If it cannot, change the standard first.
-- **Nothing runs without a yes.** An action that changes a person's machine is an executor from a closed list: it shows a plan, runs after the person agrees, and never takes a shell string.
+- **Actions come from a closed list.** An action that changes a person's machine is an executor from a closed list: it shows a plan, runs after the person agrees, and never takes a shell string.
 - **Tests use fakes.** No test writes to a real home folder, runs a real installer or signs in for real.
 - **Two languages.** Every text an owner or an author reads exists in English and in French. The French of these docs says "tu"; the words of an interface address nobody (no "tu", no "vous").
 - **One concern per pull request**, and at most five open at a time.

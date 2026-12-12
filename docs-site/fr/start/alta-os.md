@@ -1,7 +1,7 @@
 ---
 title: Installer Alta OS
 type: tutorial
-description: "Installe l'app Alta OS sur un Mac : télécharge-la, ouvre-la, fais son installation une étape acceptée à la fois, et vois ce qui tourne sur la machine. La commande alta la trouve toute seule."
+description: "Installe l'app Alta OS sur un Mac : télécharge-la, ouvre-la, fais son installation, et vois ce qui tourne sur la machine. La commande alta la trouve toute seule."
 ---
 
 # Installer Alta OS
@@ -43,7 +43,7 @@ Si macOS refuse quand même de l'ouvrir, ouvre **Réglages Système > Confidenti
 
 <Step title="Fais l'installation" id="installation">
 
-La page Installation liste ses étapes dans l'ordre, de la première à la dernière, avec où chacune en est (**Fait**, **Déjà en place**, **Maintenant**, **À faire**, **Plus tard**). Un clic sur l'étape marquée **Maintenant** ouvre sa carte à droite : ce qu'elle va faire, et un bouton. **Rien ne tourne avant que tu l'acceptes.** Quand macOS a besoin du mot de passe du compte, il le demande dans sa propre fenêtre : l'app ne le voit jamais. Une étape qui échoue le dit sur sa carte ; **Ce que le programme a dit** déplie sa sortie, et **Réessayer** la relance.
+La page Installation liste ses étapes dans l'ordre, de la première à la dernière, avec où chacune en est (**Fait**, **Déjà en place**, **Maintenant**, **À faire**, **Plus tard**). Un clic sur l'étape marquée **Maintenant** ouvre sa carte à droite : ce qu'elle va faire, et un bouton. L'étape tourne quand on clique sur son bouton. Quand macOS a besoin du mot de passe du compte, il le demande dans sa propre fenêtre : l'app ne le voit jamais. Une étape qui échoue le dit sur sa carte ; **Ce que le programme a dit** déplie sa sortie, et **Réessayer** la relance.
 
 | Étapes | Ce qu'elles installent |
 | --- | --- |
@@ -61,7 +61,7 @@ Pour installer ton propre chart d'agent, les étapes jusqu'à **Donner son nom �
 
 **Système** montre ce qui tourne sur le Mac, par type : charts, agents, skills, automatisations, connexions. Chaque ligne dit son rôle, d'où elle vient, si elle est conforme (comme installée) et si elle fonctionne. Un clic ouvre le détail à droite. Quand il reste quelque chose à faire, son action ouvre l'installation sur cette étape.
 
-Un chart que tu installes avec `alta install` apparaît ici comme une release. La page **Flows** liste les flows du Mac et leurs runs. La page **Apps** liste les apps construites sur Alta OS, celles à venir, et comment [en ajouter une](#apps).
+Un chart que tu installes avec `alta install` apparaît ici comme une release. La page **Flows** liste les flows du Mac et leurs runs. La page **Apps** liste les apps construites sur Alta OS, celles à venir, et comment [en ajouter une](#apps). **Alta Company**, l'espace de travail d'une équipe et de ses agents, y figure sous **Bientôt**, avec un lien vers [sa documentation](/company/fr/).
 
 </Step>
 
@@ -131,7 +131,7 @@ npm run app -- --app=mon-app
 L'app apparaît sur la page **Apps** ; un clic ouvre sa page dans la fenêtre. `--app` peut être donné plusieurs fois. L'app Mac construite ne lit que les apps construites dedans.
 
 <NextSteps :items="[
-  { title: 'D’Alta OS à ton premier chart installé', text: 'Tout le chemin, de l’app à un chart que tu changes et retires.', link: '/fr/start/quickstart', kind: 'tutorial' },
+  { title: 'Démarrage rapide', text: 'Crée un chart et installe-le sur un Mac.', link: '/fr/start/quickstart', kind: 'tutorial' },
   { title: 'Installer la CLI', text: 'La commande alta, depuis npm.', link: '/fr/start/install', kind: 'tutorial' },
   { title: 'Comment marche Alta', text: 'D’un dossier sur ton disque à un agent sur une machine.', link: '/fr/start/how-it-works', kind: 'concept' },
 ]" />

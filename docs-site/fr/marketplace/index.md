@@ -1,7 +1,7 @@
 ---
 title: Comment marche la marketplace
 type: concept
-description: "Les charts qui ne sont pas sur ta machine viennent de dépôts : chacun publie un index, ta machine le cherche hors ligne, ne télécharge un chart que quand tu le demandes, le vérifie, et l'installe avec ton oui."
+description: "Les charts qui ne sont pas sur ta machine viennent de dépôts : chacun publie un index, ta machine le cherche hors ligne, ne télécharge un chart que quand tu le demandes, le vérifie, et l'installe."
 ---
 
 # Comment marche la marketplace

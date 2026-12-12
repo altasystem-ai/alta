@@ -149,7 +149,7 @@ test("in French, addressing nobody: the words, an available chart and its plan",
   await expect(titles(page).first()).toHaveText("À faire · 1");
   await expect(page.locator('alta-system-list [data-part="read"]')).toHaveText(/^Lu le .* · démo$/);
   await expect(drawer(page).locator('[data-part="condition"]')).toHaveText("Pas installé.");
-  await expect(drawer(page).locator('[data-part="action-note"]')).toHaveText("Rien ne démarre sans accord.");
+  await expect(drawer(page).locator('[data-part="action-note"]')).toHaveText("Le plan s'ouvre d'abord : il liste chaque changement.");
   await drawer(page).locator('[data-part="action"]').click();
   await expect(page.locator('[data-test="said"]')).toHaveText(JSON.stringify({ chart: "local-voice", do: "install" }));
   await drawer(page).locator('[data-part="close"]').click();

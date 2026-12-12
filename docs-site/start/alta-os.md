@@ -1,7 +1,7 @@
 ---
 title: Install Alta OS
 type: tutorial
-description: "Install the Alta OS app on a Mac: download it, open it, run its Setup one agreed step at a time, and see what runs on the machine. The alta command finds it by itself."
+description: "Install the Alta OS app on a Mac: download it, open it, run its Setup, and see what runs on the machine. The alta command finds it by itself."
 ---
 
 # Install Alta OS
@@ -43,7 +43,7 @@ If macOS still refuses to open it, open **System Settings > Privacy & Security**
 
 <Step title="Run the Setup" id="setup">
 
-The Setup page lists its steps in order, from the first to the last, with where each one stands (**Done**, **Already in place**, **Now**, **To do**, **Later**). A click on the step marked **Now** opens its card on the right: what it will do, and a button. **Nothing runs before you agree to it.** When macOS needs the account password, it asks in its own window: the app never sees it. A step that fails says so on its card; **What the program said** unfolds its output, and **Try again** runs it again.
+The Setup page lists its steps in order, from the first to the last, with where each one stands (**Done**, **Already in place**, **Now**, **To do**, **Later**). A click on the step marked **Now** opens its card on the right: what it will do, and a button. The step runs when its button is clicked. When macOS needs the account password, it asks in its own window: the app never sees it. A step that fails says so on its card; **What the program said** unfolds its output, and **Try again** runs it again.
 
 | Steps | What they install |
 | --- | --- |
@@ -61,7 +61,7 @@ To install your own agent chart, the steps up to **Give the assistant its name**
 
 **System** shows what runs on the Mac, by kind: charts, agents, skills, automations, connections. Each row says its role, where it comes from, whether it is as installed (sync) and whether it works (health). A click opens the details on the right. When something is left to do, its action opens the Setup on that step.
 
-A chart you install with `alta install` appears here as a release. The **Flows** page lists the flows of the Mac and their runs. The **Apps** page lists the apps built on Alta OS, those to come, and how to [add one](#apps).
+A chart you install with `alta install` appears here as a release. The **Flows** page lists the flows of the Mac and their runs. The **Apps** page lists the apps built on Alta OS, those to come, and how to [add one](#apps). **Alta Company**, the workspace of a team and its agents, is listed there under **Coming soon**, with a link to [its documentation](/company/).
 
 </Step>
 

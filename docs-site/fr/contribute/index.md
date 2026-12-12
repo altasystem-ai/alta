@@ -24,7 +24,7 @@ Pas sûr ? Ouvre une issue et pose ta question. Une question n'est jamais une ma
 ## Ce que chaque changement a en commun
 
 - **Le standard d'abord.** Ce que le moteur, la CLI ou le serveur fait d'un chart, d'un index ou d'un adaptateur de runtime est écrit dans un standard, et vérifié par le même code partout. Si un standard peut dire ce dont tu as besoin, utilise ses champs. S'il ne peut pas, change d'abord le standard.
-- **Rien ne tourne sans un oui.** Une action qui change la machine d'une personne est un exécuteur d'une liste fermée : elle montre un plan, tourne après l'accord de la personne, et ne prend jamais une commande shell en texte.
+- **Les actions viennent d'une liste fermée.** Une action qui change la machine d'une personne est un exécuteur d'une liste fermée : elle montre un plan, tourne après l'accord de la personne, et ne prend jamais une commande shell en texte.
 - **Les tests utilisent des faux.** Aucun test n'écrit dans un vrai dossier personnel, ne lance un vrai installeur ni ne se connecte pour de vrai.
 - **Deux langues.** Chaque texte qu'un propriétaire ou un auteur lit existe en anglais et en français. Le français de cette doc dit « tu » ; les mots d'une interface ne s'adressent à personne (ni « tu », ni « vous »).
 - **Un sujet par pull request**, et cinq ouvertes au plus à la fois.
