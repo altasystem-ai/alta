@@ -252,7 +252,7 @@ may be the outcome (§5.3). Its output is kept in `logs/` of the run.
 
 ### 5.3 The outcome
 
-The last line of an agent's answer or a script's output: `{"verdict": "yes" | "no", "comment": "…", "note": "…"}`.
+The last line of an agent's answer or a script's output: `{"verdict": "yes" | "no", "comment": "…", "note": "…"}`. An object written over several lines, or inside a code fence, at the end of the answer is read the same way.
 A step with a verdict must give one, else it failed; any other step may give a short `note` shown to people.
 An agent's or a script's step that names `writes` must leave a file in each of them, else it failed (`the step wrote
 nothing under <name>`): a step is never done with nothing in it.

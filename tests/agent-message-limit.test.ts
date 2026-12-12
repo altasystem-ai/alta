@@ -10,3 +10,14 @@ describe("agent.message: how long a turn may take", () => {
     expect(limitMs({ timeoutMs: 30 * 24 * 3600 * 1000 })).toBe(48 * 3600 * 1000);
   });
 });
+
+import { parseAnswer } from "../core/flows/run";
+
+describe("a step's outcome", () => {
+  it("is read from an object written over several lines, fenced or not", () => {
+    expect(parseAnswer('Checked.\n{\n  "verdict": "yes",\n  "comment": "all good"\n}', true)).toEqual({ ok: true, verdict: "yes", comment: "all good" });
+    expect(parseAnswer('Done.\n```json\n{\n  "note": "written"\n}\n```', false)).toEqual({ ok: true, note: "written" });
+    expect(parseAnswer('{"verdict":"no","comment":"use u"}', true)).toEqual({ ok: true, verdict: "no", comment: "use u" });
+    expect(parseAnswer("no json here", true)).toEqual({ ok: false, error: "the answer gives no verdict" });
+  });
+});
