@@ -27,3 +27,14 @@ alta flow answer <run> client-review@nl-be no "the intro is cut"
 
 Without `profiles`, the first step asks a person for the profile of each language (avatar, voice, address, imposed
 words).
+
+## A flow that starts on a refusal
+
+The chart ships a second flow, `refusal-review`. It names the engine's event `agent.refused` in `on`: each time an
+agent of this machine refuses its work, a run starts by itself and the `editor` agent writes `analysis.md` (what was
+asked, why it was refused, what to change). Installing the chart adds and approves it:
+
+```sh
+alta flow runs refusal-review          # one run per refusal
+flows-inngest event list agent.refused # the refusals of this machine
+```

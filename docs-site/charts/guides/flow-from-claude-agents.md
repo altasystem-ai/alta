@@ -235,6 +235,12 @@ alta upgrade ./course-localization-crew --yes
 
 The upgrade writes the agents whose files changed, and replaces the flow on the machine; its plan marks each part kept, changed, new or removed. A part the new version no longer has is listed, not undone: `alta uninstall` then `alta install` removes it. A run that already started keeps the flow it started with; the next run takes the new one.
 
+## 9. React to what happens
+
+Every run says what happens as events: a step failed, an agent refused, a run ended. A second flow of the chart starts
+on one of them by itself, for example an agent that reads each refusal and writes what to change. The example ships it
+as `refusal-review`; [Emit events](/charts/guides/emit-events#_5-start-a-flow-on-what-the-engine-says) shows how.
+
 ## Hand it to a coding agent
 
 Your coding agent can do this port. Give it the docs and the checks ([Use with an AI agent](/start/agents)):

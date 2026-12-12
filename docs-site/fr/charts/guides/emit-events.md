@@ -117,7 +117,33 @@ Un flow démarre aussi à une heure donnée, avec un horaire à la place d'un é
 ]
 ```
 
-## 5. Ce qui reste hors d'un événement
+## 5. Démarre un flow sur ce que dit le moteur
+
+Le moteur émet ses propres événements, sans code de ta part : un run a démarré, fini ou échoué (`flow.run.…`), une
+étape aussi (`flow.step.…`), un agent a reçu du travail, a répondu, a échoué ou a refusé (`agent.…`), une personne a
+été sollicitée ou a répondu (`person.…`). `flows-inngest event names` les liste avec leurs faits. Un flow démarre sur
+l'un d'eux comme sur l'événement d'un chart. Celui-ci confie chaque refus d'un agent à un autre agent, qui écrit quoi
+changer :
+
+```json [flow.json : on]
+"inputs": {
+  "agent": { "kind": "text", "label": { "en": "Agent that refused", "fr": "Agent qui a refusé" } },
+  "reason": { "kind": "text", "label": { "en": "Its reason", "fr": "Sa raison" } }
+},
+"on": [
+  { "event": "agent.refused", "inputs": { "agent": { "from": "agent" }, "reason": { "from": "reason" } } }
+],
+"steps": [
+  { "id": "analyse", "by": "agent", "agent": "editor", "brief": "briefs/analyse.md", "writes": ["analysis"] }
+]
+```
+
+`when` n'en garde qu'une partie : `"when": { "flow": "course-localization" }` pour les refus d'un seul flow,
+`"when": { "agent": "translator-a" }` pour un seul agent. La même forme marche sur `flow.run.failed` (fait `error`) ou
+`flow.step.failed`. Un run démarré par un flow ne redémarre jamais ce flow, donc un refus pendant l'analyse ne boucle
+pas. L'exemple `examples/chart-flow/course-localization-crew` livre ce flow sous le nom `refusal-review`.
+
+## 6. Ce qui reste hors d'un événement
 
 - Les mots d'un message, la réponse d'un agent, le contenu d'un fichier : donne un chemin (`file`) à la place, et celui qui écoute le lit.
 - Un secret, un jeton, un mot de passe.

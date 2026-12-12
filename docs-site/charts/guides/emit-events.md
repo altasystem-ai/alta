@@ -117,7 +117,32 @@ A flow also starts at a time, with a schedule instead of an event:
 ]
 ```
 
-## 5. What stays out of an event
+## 5. Start a flow on what the engine says
+
+The engine says its own events, with no code of yours: a run started, ended or failed (`flow.run.…`), a step too
+(`flow.step.…`), an agent was asked, answered, failed or refused (`agent.…`), a person was asked or answered
+(`person.…`). `flows-inngest event names` lists them with their facts. A flow starts on one as on a chart's event. This
+one hands each refusal of an agent to another agent, which writes what to change:
+
+```json [flow.json: on]
+"inputs": {
+  "agent": { "kind": "text", "label": { "en": "Agent that refused", "fr": "Agent qui a refusé" } },
+  "reason": { "kind": "text", "label": { "en": "Its reason", "fr": "Sa raison" } }
+},
+"on": [
+  { "event": "agent.refused", "inputs": { "agent": { "from": "agent" }, "reason": { "from": "reason" } } }
+],
+"steps": [
+  { "id": "analyse", "by": "agent", "agent": "editor", "brief": "briefs/analyse.md", "writes": ["analysis"] }
+]
+```
+
+`when` keeps only some of them: `"when": { "flow": "course-localization" }` for the refusals of one flow,
+`"when": { "agent": "translator-a" }` for one agent. The same shape works on `flow.run.failed` (fact `error`) or
+`flow.step.failed`. A run a flow started never starts that flow again, so a refusal inside the analysis does not loop.
+The example `examples/chart-flow/course-localization-crew` ships this flow as `refusal-review`.
+
+## 6. What stays out of an event
 
 - The words of a message, an agent's answer, the content of a file: give a path (`file`) instead, and the listener reads it.
 - A secret, a token, a password.

@@ -1,7 +1,7 @@
 {
   "schema": "alta.chart/0.1",
   "id": "course-localization-crew",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "kind": "team",
   "title": {
     "en": "Course localization crew",
@@ -330,6 +330,23 @@
           "id": "course-localization"
         }
       ]
+    },
+    {
+      "id": "refusal-review",
+      "do": "flow.add",
+      "args": {
+        "flow": "refusal-review"
+      },
+      "requires": [
+        "editor"
+      ],
+      "undo": "auto",
+      "proof": [
+        {
+          "type": "flow",
+          "id": "refusal-review"
+        }
+      ]
     }
   ],
   "proofs": {
@@ -357,6 +374,10 @@
       {
         "type": "flow",
         "id": "course-localization"
+      },
+      {
+        "type": "flow",
+        "id": "refusal-review"
       }
     ]
   },
@@ -366,6 +387,7 @@
     "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
   },
   "flows": [
-    "flows/course-localization"
+    "flows/course-localization",
+    "flows/refusal-review"
   ]
 }
