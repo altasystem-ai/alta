@@ -231,7 +231,7 @@ alta lint course-localization-team
 alta upgrade ./course-localization-team --yes
 ```
 
-The upgrade writes the agents whose files changed, replaces the flow on the machine and removes what the new version no longer has. A run that already started keeps the flow it started with; the next run takes the new one.
+The upgrade writes the agents whose files changed, and replaces the flow on the machine; its plan marks each part kept, changed, new or removed. A part the new version no longer has is listed, not undone: `alta uninstall` then `alta install` removes it. A run that already started keeps the flow it started with; the next run takes the new one.
 
 ## Hand it to a coding agent
 

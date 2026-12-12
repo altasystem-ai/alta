@@ -231,7 +231,7 @@ alta lint course-localization-team
 alta upgrade ./course-localization-team --yes
 ```
 
-La mise à niveau réécrit les agents dont les fichiers ont changé, remplace le flow sur la machine et retire ce que la nouvelle version n'a plus. Un run déjà lancé garde le flow avec lequel il a démarré ; le run suivant prend le nouveau.
+La mise à niveau réécrit les agents dont les fichiers ont changé, et remplace le flow sur la machine ; son plan marque chaque partie gardée, changée, nouvelle ou retirée. Une partie que la nouvelle version n'a plus est listée, pas défaite : `alta uninstall` puis `alta install` la retire. Un run déjà lancé garde le flow avec lequel il a démarré ; le run suivant prend le nouveau.
 
 ## Confie-le à un agent de code
 
