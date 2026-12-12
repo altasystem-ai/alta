@@ -70,6 +70,25 @@ It ends on one of these, in `~/.alta-vm-test/runs/<vm>/drive.log` (outside `test
 The log has one line per thing seen (`now: <quest> · <step> · <what the guide says>`) and per click, so it reads as the
 path a person took.
 
+## Alta OS: the Setup page
+
+`drive.mjs` plays the game's prologue. For Alta OS, `drive-setup.mjs` plays its **Setup** page instead (same tunnel,
+same VM from `prepare-vm.sh` and `install-app.sh`):
+
+```sh
+node scripts/vm-test/drive-setup.mjs --vm <vm> --mind claude --name Ada --until part-install --out ~/.alta-vm-test/runs/<vm>
+```
+
+It takes the step marked Now, opens its card in the panel, picks the choice asked (`--mind`, `--channel`), types the
+name, presses the card's button, and logs each step with its duration (`drive-setup.log`, a screenshot on each
+change). A failed step gets one Try again; the second failure stops the run with what the program said. `--until`
+stops once that step is done (`part-install`: the flows engine); `--skip-voice` stops at the voice steps.
+
+Known limit of the Claude way: the test token reaches Claude Code (`claude auth status`: loggedIn), but OpenClaw's
+`models auth login --provider anthropic --method cli` does not take a token from the environment ("Claude CLI is not
+authenticated on this host"), so "Connect OpenClaw to the chosen AI" waits there. The local way needs a VM with 16 GB
+of memory (`tart set <vm> --memory 16384`): below that, the chart offers Claude and ChatGPT only.
+
 ## What it does not test
 
 - **The browser sign-in at claude.ai.** A person signs in there; a script cannot, and should not, with anyone's
