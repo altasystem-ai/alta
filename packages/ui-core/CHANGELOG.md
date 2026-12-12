@@ -1,5 +1,11 @@
 # @altasystem/ui-core
 
+## 0.3.1
+
+### Patch Changes
+
+- 1c3e996: The note beside the action of the system drawer says what the button opens: the plan, which lists every change.
+
 ## 0.3.0
 
 No changes in this release.

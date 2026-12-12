@@ -1,5 +1,12 @@
 # @altasystem/ui
 
+## 0.3.1
+
+### Patch Changes
+
+- Updated dependencies [1c3e996]
+  - @altasystem/ui-core@0.3.1
+
 ## 0.3.0
 
 ### Minor Changes
