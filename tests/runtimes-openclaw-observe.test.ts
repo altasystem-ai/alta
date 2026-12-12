@@ -134,6 +134,22 @@ describe("observe on OpenClaw: what it holds, from a chart or not", () => {
     writeFileSync(f, JSON.stringify(saved));
   });
 
+  it("a trigger that failed, then looked well again: its last good look is the last run; an agent's failed run stays failed", async () => {
+    const src = join(home, ".fake-openclaw-cron.json"), saved = readFileSync(src, "utf8");
+    const at = Date.UTC(2026, 11, 12, 5), look = at + 3600_000;
+    const last = async (state: any) => {
+      const jobs = JSON.parse(readFileSync(src, "utf8"));
+      Object.assign(jobs.find((j: any) => j.declarationKey === "sunrise.daily"), { trigger: { script: "x" }, state: { lastRunAtMs: at, lastDurationMs: 160, lastRunStatus: "error", lastTriggerEvalAtMs: look, ...state } });
+      writeFileSync(src, JSON.stringify(jobs));
+      return (await R.observe("openclaw")).automations.find((x: any) => x.key === "sunrise.daily").lastRun;
+    };
+    const denied = "cron trigger evaluation failed (internal_error): Error: exec denied";
+    expect(await last({ consecutiveErrors: 0, lastError: denied })).toEqual({ at: new Date(look).toISOString(), ok: true });
+    expect(await last({ consecutiveErrors: 3, lastError: denied })).toEqual({ at: new Date(at).toISOString(), ok: false });
+    expect(await last({ consecutiveErrors: 0, lastError: "the model did not answer" })).toEqual({ at: new Date(at).toISOString(), ok: false });
+    writeFileSync(src, saved);
+  });
+
   it("\"unknown\" where OpenClaw cannot tell: a command that fails, a labels file that cannot be read", async () => {
     process.env.FAKE_OPENCLAW_FAIL = "cron";
     try {
