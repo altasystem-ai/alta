@@ -21,7 +21,7 @@ export function chartHead(id: string, kind: string) {
   return {
     schema: "alta.chart/0.1", id, version: "0.1.0", kind,
     title: L(title(id), title(id)),
-    summary: L("Replace this summary: what the owner gets, in one sentence.", "Résumé à remplacer : ce que le propriétaire obtient, en une phrase."),
+    summary: L(`A new ${kind} chart: its author has not described it yet.`, "Un nouveau chart : son auteur ne l'a pas encore décrit."),
     author: "you", license: "MIT", price: "free",
     origin: "community",
     ...(kind === "agent" || kind === "team" ? { privacy: "personal" } : {}),

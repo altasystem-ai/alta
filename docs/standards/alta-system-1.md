@@ -36,15 +36,18 @@ with the read-only verb `observe` (or takes its last answer, as above), and comp
 `core/system/sync.ts`). Where the runtime answers `"unknown"`, agents, automations and skills are `sync: unknown`
 (`NotObserved`). Their health comes from the proofs that name them, the alive proofs and the checks of the parts'
 `check` (`agent { id }`, `automation { key }`, `skill { name }`); `missing` when they are not there; one that no
-proof names is `unknown` (with `NotObserved` while it was not observed): never `healthy` without a proof. A
+proof names is `unknown` (with `NotObserved` while it was not observed): never `healthy` without a proof. An
+`identity` check names the main agent. An automation's last run is a proof too: failed, it is `degraded`
+(`LastRunFailed`), whatever its other proofs say; ended well, with no other proof, `healthy`. A
 connection takes its health from its provider's alive proof, which its chart carries or the installed system chart
 (kind `system`) does. An alive proof that has read `unverifiable` at every reading for 24 hours is `unknown` with
 the reason `Unreadable` and a `message` that says since when (`unreadable since <ISO date>`; alta-chart §13, "The
 decision"); a `pass` or a `fail` clears it. Each guard round also reads the `check` of every part whose install is done (its `proof`
 list, read only, every 15 minutes) and keeps the reading in its state (`parts`). Done means the part's step ran: its
-condition is there and no longer under way. A part with no condition was never applied (a guide that leaves it out, or
-a part the install has not reached yet): it is not read, has nothing to drift from, and is listed `unknown`
-(`NotObserved`). A part whose last run left it `Failed` (its apply, its job or its proof failed) or `Unknown` (its
+condition is there and no longer under way. A part with no condition (its step never ran) is read at every round: when
+every check passes it is there already (the install found it "already there"), and the guard writes it `Ready`; otherwise
+it is not applied (a guide that leaves it out, or a part the install has not reached yet): it has nothing to drift from,
+and is listed `unknown` (`NotObserved`). A part whose last run left it `Failed` (its apply, its job or its proof failed) or `Unknown` (its
 proof unverifiable, its job lost) is read at every round, whatever applied it since (the install, a repair, the
 engine's own command), and the guard writes its condition by the reading: every check passes, `Ready`; one fails,
 `Failed` (its reason kept when it was `Failed`, else `ProofFails`); unverifiable, unchanged. Its `part/<id>` proof
@@ -160,6 +163,7 @@ reasons of a difference (`SYNC_REASONS`):
 | `ObjectExtra` | seen with this chart's owner label, wanted by no revision in place | from its proofs |
 | `PartDrift` | a part's `check` answers `drift` | from its proofs |
 | `NotObserved` | the runtime answered `"unknown"` for it: `sync` is `unknown`, never `synced` | from its proofs |
+| `LastRunFailed` | an automation whose last run failed: a health reason, its `sync` is not touched | `degraded` |
 
 ### Sync: what is wanted against what is seen
 
@@ -223,7 +227,9 @@ put side by side.
 
 - `sync` in the order `out-of-sync`, `unknown`, `synced`. An object with no sync (an `alive`, `ready` or `installed`
   proof) counts for health only.
-- `health` in the order `degraded`, `missing`, `progressing`, `unknown`, `healthy`.
+- `health` in the order `degraded`, `missing`, `progressing`, `unknown`, `healthy`. An agent, a skill or an automation
+  that was read, is `synced`, and that nothing proves yet (`unknown` with no reason: no proof names it, it never ran)
+  does not count when another object does.
 - With no object to count (an empty release, or no object with a sync), the axis is `unknown`: nothing was read.
 - An `observedRevision` lower than `revision` (an upgrade or a rollback under way, its objects still those of the
   older revision) counts as one more `progressing` in health: a `degraded` or `missing` object still wins. A higher

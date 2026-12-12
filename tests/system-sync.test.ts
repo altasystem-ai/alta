@@ -151,6 +151,19 @@ describe("the server's document against the fake runtimes", () => {
     cron(true);
   });
 
+  it("an automation whose last run failed is degraded (LastRunFailed), though its part's check passes", async () => {
+    const f = join(home, ".fake-openclaw-cron.json"), kept = readFileSync(f, "utf8"), jobs = JSON.parse(kept);
+    const job = jobs.find((j: any) => j.declarationKey === "clock-daily");
+    const ran = async (lastRunStatus: string) => { job.state = { ...job.state, lastRunAtMs: 1796994052534, lastRunStatus }; writeFileSync(f, JSON.stringify(jobs)); await round(); };
+    await ran("error");
+    expect(obj("clock", "automation/clock-daily")).toMatchObject({ sync: "synced", health: "degraded", reason: "LastRunFailed", lastRun: { ok: false } });
+    expect(release("clock")).toMatchObject({ sync: "synced", health: "degraded" });
+    await ran("ok");
+    expect(obj("clock", "automation/clock-daily")).toMatchObject({ sync: "synced", health: "healthy" });
+    writeFileSync(f, kept);
+    await round();
+  });
+
   it("a release a revision ahead of its labels: observedRevision, progressing; the agent's label is a difference", async () => {
     install("clock", 3, "openclaw");
     await round();
@@ -168,6 +181,18 @@ describe("the server's document against the fake runtimes", () => {
     await round(async (c: any) => ({ status: c.type === "automation" ? "fail" : "pass" }));
     expect(obj("clock", "proof/part/daily")).toMatchObject({ sync: "unknown", health: "unknown", reason: "NotObserved" });
     expect(doc().todo.some((t: any) => t.step === "part-daily")).toBe(false);
+    writeFileSync(f, JSON.stringify(rec));
+    await round();
+  });
+
+  it("a part already there at the install (no condition, its step never ran): the guard reads it, Ready, and the chart is read", async () => {
+    const f = join(state, "charts", "clock", "release.json"), rec = JSON.parse(readFileSync(f, "utf8"));
+    const { "part-daily": _, ...rest } = rec.conditions;
+    writeFileSync(f, JSON.stringify({ ...rec, conditions: rest }));
+    const d = await round();
+    expect(JSON.parse(readFileSync(f, "utf8")).conditions["part-daily"]).toEqual({ state: "Ready", since: d.at });
+    expect(obj("clock", "proof/part/daily")).toMatchObject({ sync: "synced", health: "healthy", readAt: d.at });
+    expect(release("clock")).toMatchObject({ sync: "synced", health: "healthy" });
     writeFileSync(f, JSON.stringify(rec));
     await round();
   });

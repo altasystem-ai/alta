@@ -152,9 +152,23 @@ const SYNC_REASONS = ["ObjectMissing", "ObjectModified", "ObjectExtra", "PartDri
 type SyncReason = (typeof SYNC_REASONS)[number];
 ```
 
+### `RUN_REASONS` <Badge type="info" text="const" />
+
+The reasons of a health the runtime's answer gives: an automation whose last run failed.
+
+```ts
+const RUN_REASONS = ["LastRunFailed"] as const
+```
+
+### `RunReason` <Badge type="info" text="type" />
+
+```ts
+type RunReason = (typeof RUN_REASONS)[number];
+```
+
 ### `SYSTEM_REASONS` <Badge type="info" text="const" />
 
-Every reason the document may carry: the closed list of alta-chart §14 and the reasons of a difference.
+Every reason the document may carry: the closed list of alta-chart §14, the reasons of a difference and of a run.
 
 ```ts
 const SYSTEM_REASONS: readonly Reason[]
@@ -163,7 +177,7 @@ const SYSTEM_REASONS: readonly Reason[]
 ### `Reason` <Badge type="info" text="type" />
 
 ```ts
-type Reason = ConditionReason | SyncReason;
+type Reason = ConditionReason | SyncReason | RunReason;
 ```
 
 ### `PROOF_ROLES` <Badge type="info" text="const" />
@@ -384,10 +398,12 @@ function worstHealth(list: readonly (HealthStatus | undefined)[]): HealthStatus
 ### `rollUp` <Badge type="info" text="function" />
 
 A release's axes: the worst of its objects'. An object with no sync (an `alive` or `ready` proof) counts for health
-only. An `observedRevision` lower than `revision` (an upgrade or a rollback under way) counts as `progressing`.
+only. An agent, a skill or an automation that was read, is as wanted, and that nothing proves yet (`unknown` with no
+reason: no proof names it, it never ran) says nothing of the release's health when another object does. An
+`observedRevision` lower than `revision` (an upgrade or a rollback under way) counts as `progressing`.
 
 ```ts
-function rollUp(release: Pick<SystemRelease, "revision" | "observedRevision"> & { objects: readonly Pick<SystemObject, "sync" | "health">[] }): { sync: SyncStatus; health: HealthStatus }
+function rollUp(release: Pick<SystemRelease, "revision" | "observedRevision"> & { objects: readonly (Pick<SystemObject, "sync" | "health"> & Partial<Pick<SystemObject, "kind" | "reason">>)[] }): { sync: SyncStatus; health: HealthStatus }
 ```
 
 ### `withAxes` <Badge type="info" text="function" />

@@ -148,8 +148,10 @@ const UNDER_WAY = ["Planned", "Running", "Repairing", "NeedsInput", "Blocked", "
 const SETTLING = ["Failed", "Unknown"];
 
 /**
- * Reads the parts' `check` of every installed chart (RFC 0004 §2, "proof"): each part that holds, has a `proof` list
- * and whose install was tried (a part never applied has no condition and is not read). A part `Ready` (or `Drifted`)
+ * Reads the parts' `check` of every installed chart (RFC 0004 §2, "proof"): each part that holds and has a `proof`
+ * list. A part with no condition (its step was never run: the install found it "already there", or it is not applied)
+ * is read at every round: every check passes, it is there, `Ready`; otherwise it is not applied, nothing is kept and
+ * nothing has drifted. A part `Ready` (or `Drifted`)
  * is read on the default period; a part `Failed` or `Unknown` at every round, and its condition follows the reading:
  * every check passes, `Ready`; one fails, `Failed` (its reason kept when it was already `Failed`, else `ProofFails`);
  * unverifiable, unchanged. Writes `st.parts` (when each part was last read); a part no longer there is forgotten.
@@ -161,13 +163,11 @@ async function readParts(st, now, read) {
     if (!chart) continue;
     for (const p of B.withMainPart(chart)) {
       if (!V.holds(p.when, chosen) || !Array.isArray(p.proof) || !p.proof.length) continue;
-      // Only a part whose install step ran: one never applied (a guide that leaves it out, or a part not reached yet
-      // while the install goes on) has no condition and nothing to drift from.
       const step = `part-${p.id}`;
       const cond = record.conditions?.[step];
       const key = `${record.chart}/${p.id}`;
-      if (!cond?.state || UNDER_WAY.includes(cond.state)) continue;
-      const settling = SETTLING.includes(cond.state);
+      if (UNDER_WAY.includes(cond?.state)) continue;
+      const settling = !cond?.state || SETTLING.includes(cond.state);
       const old = st.parts?.[key];
       if (!settling && old?.lastAt && now - old.lastAt < DEFAULT_EVERY_S * 1000 - 30_000) { kept[key] = old; continue; }
       const checks = [];
@@ -177,6 +177,7 @@ async function readParts(st, now, read) {
         checks.push(r?.status === "pass" ? "pass" : r?.status === "fail" ? "fail" : "unverifiable");
       }
       const status = checks.includes("fail") ? "drift" : checks.every(x => x === "pass") ? "ok" : "unknown";
+      if (!cond?.state && status !== "ok") continue;   // not applied: a guide left it out, or the install has not reached it
       kept[key] = { status, lastAt: now, checks };
       if (!settling) continue;
       const revision = { revision: record.revision ?? 1, now: at };

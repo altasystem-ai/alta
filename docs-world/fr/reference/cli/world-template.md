@@ -264,8 +264,8 @@ alta world template my-agent --json
           "fr": "Installer My Agent"
         },
         "summary": {
-          "en": "Replace this summary: what the owner gets, in one sentence.",
-          "fr": "Résumé à remplacer : ce que le propriétaire obtient, en une phrase."
+          "en": "A new agent chart: its author has not described it yet.",
+          "fr": "Un nouveau chart : son auteur ne l'a pas encore décrit."
         },
         "reward": {
           "xp": 40

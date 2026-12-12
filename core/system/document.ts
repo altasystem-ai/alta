@@ -55,9 +55,13 @@ export type TodoNeed = (typeof TODO_NEEDS)[number];
 export const SYNC_REASONS = ["ObjectMissing", "ObjectModified", "ObjectExtra", "PartDrift", "NotObserved"] as const;
 export type SyncReason = (typeof SYNC_REASONS)[number];
 
-/** Every reason the document may carry: the closed list of alta-chart §14 and the reasons of a difference. */
-export const SYSTEM_REASONS: readonly Reason[] = [...CONDITION_REASONS, ...SYNC_REASONS];
-export type Reason = ConditionReason | SyncReason;
+/** The reasons of a health the runtime's answer gives: an automation whose last run failed. */
+export const RUN_REASONS = ["LastRunFailed"] as const;
+export type RunReason = (typeof RUN_REASONS)[number];
+
+/** Every reason the document may carry: the closed list of alta-chart §14, the reasons of a difference and of a run. */
+export const SYSTEM_REASONS: readonly Reason[] = [...CONDITION_REASONS, ...SYNC_REASONS, ...RUN_REASONS];
+export type Reason = ConditionReason | SyncReason | RunReason;
 
 /**
  * What a proof object's local id starts with: the proof's role (`alive/<id>`, `ready/<n>`, `installed/<n>`, n from
@@ -179,13 +183,17 @@ export function worstHealth(list: readonly (HealthStatus | undefined)[]): Health
 
 /**
  * A release's axes: the worst of its objects'. An object with no sync (an `alive` or `ready` proof) counts for health
- * only. An `observedRevision` lower than `revision` (an upgrade or a rollback under way) counts as `progressing`.
+ * only. An agent, a skill or an automation that was read, is as wanted, and that nothing proves yet (`unknown` with no
+ * reason: no proof names it, it never ran) says nothing of the release's health when another object does. An
+ * `observedRevision` lower than `revision` (an upgrade or a rollback under way) counts as `progressing`.
  */
-export function rollUp(release: Pick<SystemRelease, "revision" | "observedRevision"> & { objects: readonly Pick<SystemObject, "sync" | "health">[] }): { sync: SyncStatus; health: HealthStatus } {
+export function rollUp(release: Pick<SystemRelease, "revision" | "observedRevision"> & { objects: readonly (Pick<SystemObject, "sync" | "health"> & Partial<Pick<SystemObject, "kind" | "reason">>)[] }): { sync: SyncStatus; health: HealthStatus } {
   const moving = release.observedRevision !== undefined && release.observedRevision < release.revision;
+  const silent = (o: (typeof release.objects)[number]) =>
+    o.health === "unknown" && o.sync === "synced" && !o.reason && (o.kind === "agent" || o.kind === "skill" || o.kind === "automation");
   return {
     sync: worstSync(release.objects.map(o => o.sync)),
-    health: worstHealth([...release.objects.map(o => o.health), ...(moving ? ["progressing" as const] : [])]),
+    health: worstHealth([...release.objects.filter(o => !silent(o)).map(o => o.health), ...(moving ? ["progressing" as const] : [])]),
   };
 }
 
