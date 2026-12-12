@@ -44,8 +44,8 @@
     { "id": "text-review", "title": { "en": "3. Approve the texts", "fr": "3. Valider les textes" }, "by": "human", "ask": "review", "to": { "en": "the language reviewer", "fr": "la relectrice" }, "each": "languages",
       "after": ["pick"], "reads": ["text"], "verdict": { "back": "pick", "max": 5 }, "timeout": "7d" },
 
-    { "id": "motion", "title": { "en": "4. Read gestures and motion design", "fr": "4. Extraire gestes et effets" }, "by": "agent", "agent": "motion-reader", "brief": "briefs/motion.md",
-      "reads": ["video"], "writes": ["motion"], "needs": ["agent.files"], "tools": ["fs.read", "fs.write", "media.see", "shell.run"], "spends": "model", "timeout": "1h" },
+    { "id": "motion", "title": { "en": "4. Read gestures and motion design", "fr": "4. Extraire gestes et effets" }, "by": "script", "run": "scripts/motion.mjs",
+      "reads": ["video"], "writes": ["motion"], "timeout": "1h" },
 
     { "id": "avatar", "title": { "en": "5. Generate the avatar with its voice", "fr": "5. Générer l'avatar avec la voix" }, "by": "script", "run": "scripts/avatar.mjs", "service": "heygen",
       "each": "languages", "after": ["text-review"], "reads": ["text", "profile", "profiles"], "writes": ["avatar-video"], "spends": "service", "timeout": "1h", "retry": { "times": 2, "wait": "5s" } },
@@ -60,9 +60,8 @@
     { "id": "check-language", "title": { "en": "9. Check the language", "fr": "9. Contrôler la langue" }, "by": "agent", "agent": "language-checker", "brief": "briefs/check-language.md",
       "each": "languages", "after": ["edit", "course"], "reads": ["text", "course-text", "profile", "profiles"], "verdict": { "back": "pick", "max": 3 },
       "tools": ["fs.read"], "spends": "model", "timeout": "30m" },
-    { "id": "check-video", "title": { "en": "9. Check the video", "fr": "9. Contrôler la vidéo" }, "by": "agent", "agent": "video-checker", "brief": "briefs/check-video.md",
-      "each": "languages", "after": ["check-language"], "reads": ["video-out", "motion"], "verdict": { "back": "edit", "max": 3 },
-      "tools": ["fs.read", "media.see", "shell.run"], "spends": "model", "timeout": "30m" },
+    { "id": "check-video", "title": { "en": "9. Check the video", "fr": "9. Contrôler la vidéo" }, "by": "script", "run": "scripts/check-video.mjs",
+      "each": "languages", "after": ["check-language"], "reads": ["video-out", "motion"], "verdict": { "back": "edit", "max": 3 }, "timeout": "30m" },
 
     { "id": "client-review", "title": { "en": "10. Client approval", "fr": "10. Validation de la cliente" }, "by": "human", "ask": "review", "to": { "en": "the client", "fr": "la cliente" }, "each": "languages",
       "after": ["check-video"], "reads": ["video-out", "course-text"], "verdict": { "back": "edit", "max": 5 }, "timeout": "14d" },

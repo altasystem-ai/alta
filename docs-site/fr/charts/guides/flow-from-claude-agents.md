@@ -8,7 +8,7 @@ description: "Des sous-agents et du script qui les enchaîne à un chart qui liv
 
 Tu as un travail qui tourne déjà avec des agents Claude : quelques sous-agents (`.claude/agents/*.md`), et un script ou une commande qui les appelle dans l'ordre, attend une personne ici ou là, et recommence quand un contrôle dit non. Cette page en fait un **chart qui livre un flow**. Le travail est le même ; ce qui change, c'est qui le fait avancer : le moteur de flows (Inngest, sur la machine) lance chaque étape, retente un appel qui échoue, attend une personne pendant des jours sans garder un processus, et montre chaque run.
 
-L'exemple complet est dans le dépôt, sous `examples/chart-flow/course-localization-team/` : sept agents et un flow qui portent un cours vidéo dans d'autres langues. Il passe `alta lint`, s'installe avec `alta install`, et ses scripts sont des bouchons à remplacer un par un.
+L'exemple complet est dans le dépôt, sous `examples/chart-flow/course-localization-team/` : cinq agents et un flow qui portent un cours vidéo dans d'autres langues. Il passe `alta lint`, s'installe avec `alta install`, et ses scripts sont des bouchons à remplacer un par un.
 
 <Prereqs time="45 minutes">
 
@@ -136,6 +136,8 @@ Lis le script qui enchaîne les appels, et écris une étape par appel. Trois so
 
 - **Une étape faite par une personne** (`"by": "human"`). Le run attend, des jours s'il le faut. `"ask": "review"` prend un oui, ou un non avec un commentaire ; `"files"` prend des fichiers ; `"text"` prend un texte.
 - **Une étape faite par un script** (`"by": "script"`). Étape 4.
+
+Une étape qui doit regarder une image ou une vidéo est un script pour l'instant : le runtime OpenClaw ne donne à ses agents aucun outil pour voir un média, donc le script découpe les images et appelle un modèle qui les voit.
 
 Ce qui les lie :
 

@@ -8,7 +8,7 @@ description: "From subagents and a script that chains them to a chart that ships
 
 You have work that already runs with Claude agents: a few subagents (`.claude/agents/*.md`), and a script or a command that calls them in order, waits for a person here and there, and starts again when a check says no. This page turns it into a **chart that ships a flow**. The work is the same; what changes is who keeps it going: the flows engine (Inngest, on the machine) runs each step, tries a failed call again, waits days for a person without holding a process, and shows every run.
 
-The complete example is in the repository, under `examples/chart-flow/course-localization-team/`: seven agents and one flow that take a video course to other languages. It passes `alta lint`, installs with `alta install`, and its scripts are stubs to replace one by one.
+The complete example is in the repository, under `examples/chart-flow/course-localization-team/`: five agents and one flow that take a video course to other languages. It passes `alta lint`, installs with `alta install`, and its scripts are stubs to replace one by one.
 
 <Prereqs time="45 minutes">
 
@@ -136,6 +136,8 @@ Read the script that chains the calls, and write one step per call. Three kinds 
 
 - **A step done by a person** (`"by": "human"`). The run waits, for days if needed. `"ask": "review"` takes a yes, or a no with a comment; `"files"` takes files; `"text"` takes a text.
 - **A step done by a script** (`"by": "script"`). Step 4.
+
+A step that must look at an image or a video is a script for now: the OpenClaw runtime gives its agents no tool to see media, so the script cuts the frames and calls a model that sees them.
 
 What links them:
 
