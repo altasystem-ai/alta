@@ -1027,7 +1027,9 @@ Rules:
   "<flow id>" }] }`, after the parts that create the agents its steps name. The plan card of that part lists every
   file of the flow with its sha256 and the events and times the flow starts on; the owner's agreement is the approval
   of those files (alta-flow-0.1 §7), so a flow with scripts or with `on` runs without a second question, and a file
-  that changes later asks again (the proof `flow` fails). The undo removes the flow; its runs stay. The validator
+  that changes later asks again (the proof `flow` fails). The proof `flow` also fails while the machine's copy is not
+  the one the release's chart ships (compared by sha256 with its kept copy): an upgrade that changes the flow runs
+  this part again, which replaces the machine's copy and approves it. The undo removes the flow; its runs stay. The validator
   reads the folder (`chart.flows`): the flow is valid, its id is its folder's, it names this chart or none, its agent
   steps name agents of the chart, each listed flow has its `flow.add` part, and an event of this chart the flow says
   (`emits`) or starts on (`on`) is one the chart declares in `events`. So a chart ships, in one folder, the agents,
@@ -1691,10 +1693,15 @@ Mapping (`toCondition`, [`core/charts/conditions.ts`](/reference/advanced/core-a
 The release's condition is the worst of its parts and proofs, in the order `Failed`, `Drifted`, `Repairing`,
 `Blocked`, `NeedsInput`, `Planned`, `Running`, `Unknown`, `Ready`. The release record is
 `~/.local/state/alta/charts/<id>/release.json`: `{ chart, version, revision, digest, values, valuesDigest, installedAt,
-conditions, reason, replaced?, from?, kept, pinned?, pinReason?, bindings?, render, runtime? }`, mode 600, never a secret.
+conditions, reason, replaced?, from?, kept, pinned?, pinReason?, bindings?, render, runtime?, labels? }`, mode 600, never a secret.
 `render` holds what the render marks of its agents' files become (section 9, "Render marks"). `bindings`
 maps each need to the provider bound (`{ "mind": "claude" }`); the providers of every record are the machine's connected
-providers. `runtime` is `{ id, version, adapter, target }` (alta-runtime §9). It is the current
+providers. `runtime` is `{ id, version, adapter, target }` (alta-runtime §9). `labels` maps each object the revision kept from an
+earlier one without writing it again (`"agent/<id>"`, `"automation/<key>"`, `"skill/<id>"`) to the revision its owner
+label still carries (alta-runtime §3.2): an upgrade or a rollback carries every object the revision before wanted,
+except an agent whose files it writes again; a provider change carries them all. The sync of the machine's document
+takes that label as the release's own: an upgrade that changes nothing in an agent leaves it synced at the new
+revision. It is the current
 revision; `revision` starts at 1 and grows with each upgrade, rollback or provider change; the previous record goes to
 the archive.
 
@@ -1841,7 +1848,12 @@ first need that places it. An app's own formats may name these selectors (alta-w
 one); nothing reads them from a step id. Only a generated step has `selector` (rule `step.selector`).
 
 Uninstall runs each part's `undo` in reverse order; a part with `undo: "none"` says so before the yes. An upgrade shows
-the difference between the two plans and, when `widens()` is true, the consent again. A provider changed after
+the difference between the two plans and, when `widens()` is true, the consent again: each part of the new chart is
+`kept`, `changed` (the part differs, an agent's files or a shipped flow's files differ) or `new` against the installed
+revision, and each part of the installed revision the new chart no longer has is `removed` (`changes` in the answer of
+`POST /api/charts/template`). An upgrade runs a part whose proof fails and an agent whose files change; it does not
+undo a removed part in this version: what it made stays, and the machine's document lists an object of it that
+carries the chart's label as no longer wanted (`ObjectExtra`); uninstalling, then installing the new version, undoes it. A provider changed after
 `Ready` shows its own plan under the need step (§14), what it adds to what leaves the machine included, and is
 written only once the owner agrees. A rollback is the install plan of
 the revision gone back to, from its kept copy and with its values, with its own consent step; the refusals of §14

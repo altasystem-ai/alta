@@ -437,6 +437,20 @@ async function drive(s: Server, uid: string, io: ChartIO, timeoutMs: number, rew
   return 0;
 }
 
+/**
+ * What an upgrade changes against the installed revision, part by part (the template's `changes`): kept, changed, new,
+ * removed. A removed part's objects stay on the machine: this version of the command does not undo them.
+ */
+export function changeLines(ch: Json | null | undefined, rel: Json, id: string): string[] {
+  if (!ch) return [`against revision ${rel.revision}: not compared (the files of the installed version are not kept here)`];
+  const row = (word: string, ids: string[]) => (ids.length ? [`  ${word.padEnd(8)} ${ids.join(", ")}`] : []);
+  const removed = (ch.removed ?? []) as Json[];
+  const lines = [`against revision ${rel.revision} (${rel.version}), part by part:`, ...row("kept", ch.kept ?? []), ...row("changed", ch.changed ?? []), ...row("new", ch.added ?? []),
+    ...row("removed", removed.map(p => `${p.id} (${p.do}${p.agent ? ` ${p.agent}` : ""})`))];
+  if (removed.length) lines.push(`  what the removed parts made stays on this machine (\`alta status\` lists it as no longer wanted): the upgrade does not undo it; \`alta uninstall ${id} --yes\` then \`alta install ${id} --yes\` undoes every part, then installs this version`);
+  return lines;
+}
+
 /** The agent files edited by hand since they were installed, as lines; the hint says how to go on. */
 function editedLines(e: Json | undefined, verb: string, id: string, replace: boolean): { lines: string[]; stop: boolean } {
   if (!e || e.state !== "edited") return { lines: e?.state === "unknown" ? ["installed files: not compared (the files of the installed version were not kept here)"] : [], stop: false };
@@ -481,6 +495,7 @@ export async function install(arg: string, o: { values?: string; yes?: boolean; 
   io.out(planLines(t.body.chart, t.body.values, sectionOf(t.body.plan), t.body.installable, s.base, t.body.bindings ?? {}).join("\n"));
   const rewrite = (t.body.rewrite ?? []) as string[];
   if (rewrite.length) io.out(`written again (the new version changes their files): ${rewrite.map(x => x.replace(/^part-/, "")).join(", ")}`);
+  if (o.upgrade) io.out(changeLines(t.body.changes, rel!, id).join("\n"));
   const ed = editedLines(t.body.edited, o.upgrade ? "upgrade" : "install", id, !!o.replaceEdited);
   if (ed.lines.length) (ed.stop ? io.err : io.out)(ed.lines.join("\n"));
   if (ed.stop) return 1;

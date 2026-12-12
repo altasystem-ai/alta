@@ -128,6 +128,23 @@ export function installedChart(id) {
   return { chart: B.expandChart(raw, releaseBindings(raw, r), { carries: carriesFor(raw) }), raw, folder: r.folder, release: r };
 }
 
+/**
+ * The installed chart that ships the flow `flowId` (alta-chart §9 `flows`: "flows/<id>"), and that flow's folder in
+ * the release's own copy of the chart (its kept copy, else its folder): `{ chart, dir }` or null. Read only.
+ */
+export function shippingChart(flowId) {
+  for (const id of releaseIds()) {
+    const r = release(id);
+    const root = [r.kept, r.folder].find(f => typeof f === "string" && existsSync(join(f, "chart.json")));
+    if (!root) continue;
+    const raw = readJson(join(root, "chart.json"));
+    if (raw?.id !== id || !Array.isArray(raw.flows) || !raw.flows.includes(`flows/${flowId}`)) continue;
+    const dir = inside(root, `flows/${flowId}`);
+    if (dir && existsSync(join(dir, "flow.json"))) return { chart: id, dir };
+  }
+  return null;
+}
+
 /** A path inside `folder` (never outside it), or null. */
 export function inside(folder, rel) {
   const root = resolve(folder), p = resolve(root, String(rel ?? ""));
