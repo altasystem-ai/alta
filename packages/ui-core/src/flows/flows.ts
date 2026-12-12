@@ -78,8 +78,13 @@ export interface FlowDetail {
   flow: Flow;
   files: string[];
   problems: string[]; warnings: string[]; unapproved: string[];
+  /** The secrets its script steps need, and whether each is set on the machine (never the value). Absent in demo. */
+  secrets?: FlowSecret[];
+  /** Where a missing secret goes: a line NAME=value in this file, mode 600. */
+  secretsPlace?: string;
   summary: FlowSummary;
 }
+export interface FlowSecret { name: string; service: string; set: boolean }
 export interface FileView { path: string; size: number; text?: string; truncated?: boolean; binary?: boolean }
 export interface RunsIndex { runs: RunSummary[] }
 export interface RunDetail {

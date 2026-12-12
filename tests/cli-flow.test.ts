@@ -3,7 +3,7 @@
 // translate-review, the fake `claude` of tests/fakes/flow-agent as every agent, the local engine. A real run is started
 // with a file sent from this side, followed, answered step by step until it is done; then a run is cancelled.
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -30,6 +30,19 @@ beforeAll(async () => {
   const env = sandboxEnv(home, { ALTA_FLOWS_HOME: join(home, "flows"), ALTA_FLOW_AGENTS: "claude", ALTA_FLOW_CLAUDE: FAKE_CLAUDE, INNGEST_BASE_URL: "http://127.0.0.1:9" });
   const r = spawnSync(process.execPath, [join(ROOT, "server/flows/cli.mjs"), "add", EXAMPLE], { env: { ...process.env, ...env }, encoding: "utf8" });
   expect(r.status).toBe(0);
+  // A flow whose script step uses a service with a secret that is not set on the machine.
+  const voiced = join(home, "voiced");
+  mkdirSync(join(voiced, "scripts"), { recursive: true });
+  writeFileSync(join(voiced, "scripts/say.mjs"), "process.stdout.write('{\"note\":\"said\"}');\n");
+  writeFileSync(join(voiced, "flow.json"), JSON.stringify({
+    schema: "alta.flow/0.1", id: "voiced", version: "0.1.0", title: { en: "Voiced", fr: "Voix" }, inputs: {},
+    services: [{ id: "voice", title: { en: "Voice" }, hosts: ["api.example.com"], data: ["prompts"], secret: "FLOWTEST_CLI_KEY" }],
+    steps: [{ id: "say", title: { en: "Say" }, by: "script", run: "scripts/say.mjs", service: "voice", timeout: "1m" }],
+  }));
+  for (const verb of ["add", "approve"]) {
+    const v = spawnSync(process.execPath, [join(ROOT, "server/flows/cli.mjs"), verb, verb === "add" ? voiced : "voiced"], { env: { ...process.env, ...env }, encoding: "utf8" });
+    expect(v.status).toBe(0);
+  }
   spawnSync("mkdir", ["-p", work]);
   writeFileSync(join(work, "notes.md"), "# Notes\none two three four\n");
   process.env.ALTA_TOKEN = "test-token";
@@ -165,6 +178,26 @@ describe("alta flow approve, then a run from start to done", () => {
     expect(again.code).toBe(EXIT.problems);
     expect(again.err).toContain("not cancelled: the run is cancelled");
   }, 30000);
+});
+
+describe("alta flow: a secret the flow needs", () => {
+  it("show says it is not set and where it goes; start refuses before anything starts, as the server does", async () => {
+    const place = join(home, "flows", "secrets.env");
+    const shown = await alta("flow", "show", "voiced");
+    expect(shown.out).toContain(`secret   FLOWTEST_CLI_KEY (service voice): not set; add a line FLOWTEST_CLI_KEY=<value> to ${place} (mode 600)`);
+    expect(shown.out).not.toContain("start a run:");
+    const r = await alta("flow", "start", "voiced");
+    expect(r.code).toBe(EXIT.problems);
+    expect(r.err).toBe(`not started: voiced needs a secret that is not set on this machine:\n  FLOWTEST_CLI_KEY (service voice)\nadd one line NAME=value for each to ${place} (mode 600: chmod 600 <file>), then start again`);
+    const api = await fetch(`${srv.base}/api/flows/voiced/runs`, { method: "POST", headers: { "X-Alta-Token": "test-token", Origin: srv.base, "Content-Type": "application/json" }, body: JSON.stringify({ inputs: {}, engine: "local" }) });
+    expect(api.status).toBe(409);
+    const b = await api.json();
+    expect(b).toMatchObject({ error: "secret not set", secrets: [{ name: "FLOWTEST_CLI_KEY", service: "voice", set: false }], place });
+    expect(JSON.stringify(b)).not.toContain("=abc");
+    const detail = await (await fetch(`${srv.base}/api/flows/voiced`, { headers: { "X-Alta-Token": "test-token" } })).json();
+    expect(detail.secrets).toEqual([{ name: "FLOWTEST_CLI_KEY", service: "voice", set: false }]);
+    expect((await (await fetch(`${srv.base}/api/flows/runs?flow=voiced`, { headers: { "X-Alta-Token": "test-token" } })).json()).runs).toEqual([]);
+  });
 });
 
 describe("alta flow without a server", () => {

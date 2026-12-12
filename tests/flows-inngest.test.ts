@@ -15,7 +15,7 @@ const tick = () => new Promise<void>(r => setImmediate(r));
  * A fake Inngest: `invoke()` replays the handler until it returns or only waits for an event (and for the steps named
  * in `leave`, which take long: they go on, and a later call finds them); `send()` delivers an event to the waiting step. `scores` gives the handler a `step.score` and keeps what it wrote.
  */
-function fakeInngest(handler: (ctx: any) => Promise<any>, event: any, opts: { scores?: boolean } = {}) {
+function fakeInngest(handler: (ctx: any) => Promise<any>, event: any, opts: { scores?: boolean; onWait?: () => void } = {}) {
   const memo = new Map<string, { v: unknown; seq: number }>();
   const ran: string[] = [];
   const scores: { id: string; name: string; value: number | boolean }[] = [];
@@ -59,6 +59,7 @@ function fakeInngest(handler: (ctx: any) => Promise<any>, event: any, opts: { sc
           once(id);
           if (memo.has(id)) return replayed(id);
           waiting = { id, event: o.event };
+          opts.onWait?.();
           return new Promise(() => {});
         },
       };
@@ -225,6 +226,35 @@ describe("the Inngest runner", () => {
     await scoreVerdict(step, flow, run, "check@en", { ok: false, error: "x" });
     await scoreVerdict({ score: async () => { throw new Error("no such API"); } }, flow, run, "check@en", { ok: true, verdict: "yes" });
     expect(wrote).toHaveLength(3);
+  });
+});
+
+describe("an answer given as the runner starts to wait", () => {
+  it("is taken from answers/ even when its event came before the wait was armed", async () => {
+    const home = mkdtempSync(join(tmpdir(), "alta-flows-inngest-early-"));
+    process.env.ALTA_FLOWS_HOME = join(home, "flows");
+    const store = await import("../server/flows/store.mjs" as any);
+    const { R } = await import("../server/flows/execute.mjs" as any);
+    const { handler } = await import("../runners/inngest/function.mjs" as any);
+    store.approve(EXAMPLE);
+    const { flow } = store.readFlowFolder(EXAMPLE);
+    const src = join(home, "t.md");
+    writeFileSync(src, "one two three\n");
+    const id = "20261212-earlya";
+    store.saveRun({ ...R.startRun(flow, id, store.prepareRun(id, EXAMPLE, flow, { source: src, languages: ["en"] }), "2026-12-12T00:00:00.000Z"), engine: "inngest" });
+    const agents = async (agent: string, _text: string, ctx: any) => {
+      if (agent === "translator") { writeFileSync(join(ctx.input.writes.draft, "text.md"), "en"); return { ok: true, reply: '{"note":"ok"}' }; }
+      return { ok: true, reply: '{"verdict":"yes"}' };
+    };
+    // The answer's file is written after the peek, as the wait is armed; its event was sent before: nobody gets it.
+    let given = false;
+    const onWait = () => { if (!given) { given = true; store.writeAnswer(id, "approve@en", { decision: "yes" }); } };
+    const inngest = fakeInngest(handler({ agents }), { data: { run: id, flow: flow.id } }, { onWait });
+    const end = await inngest.invoke();
+    expect(given).toBe(true);
+    expect(end).toEqual({ done: true, result: { run: id, state: "done" } });
+    expect(store.loadRun(id).steps["approve@en"]).toMatchObject({ state: "done", verdict: "yes" });
+    expect(inngest.ran.some((s: string) => s.startsWith("ask-look-"))).toBe(true);
   });
 });
 

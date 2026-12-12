@@ -7,7 +7,8 @@
 // first thing that happens moves the run. Each turn of the loop:
 //   1. the instances ready to start begin; the run is saved (a single writer: the `save-*` steps). A step that failed
 //      and may retry first waits its `retry.wait` as an Inngest sleep, beside the others, never a busy wait;
-//   2. answers already given by people are taken (`peek-*`);
+//   2. answers already given by people are taken (`peek-*`), and again a few seconds after a wait for a person is
+//      armed (`ask-look-*`): an answer sent just before Inngest armed the wait is an event lost, its file is not;
 //   3. every running agent or script step is one `step.run`, started once and kept until it ends; while a person is
 //      asked, one `step.waitForEvent("alta/flow.answer")` waits beside them;
 //   4. the first of them to end (a step, a person's answer, the end of a retry's wait) is settled and saved, and the
@@ -58,6 +59,9 @@ function keepOutcome(id, key, attempt, done) {
 // How long the flow's function waits between two looks at the outcomes: 1, 2, 5, then 10 minutes.
 const LOOK_S = Number(process.env.ALTA_FLOW_LOOK) > 0 ? Number(process.env.ALTA_FLOW_LOOK) : 60;
 const lookAfter = i => LOOK_S * 1000 * [1, 2, 5, 10][Math.min(i, 3)];
+
+// When the flow's function looks at answers/ again after it starts to wait for a person: 1 s, 5 s, 30 s.
+const ASK_LOOKS = [1000, 5000, 30000];
 
 /** The handler of a limited service's function: does one instance of a step, as the flow's function would. Exported for tests. */
 export function serviceHandler({ agents } = {}) {
@@ -150,12 +154,19 @@ export function handler({ agents, services = {}, failed } = {}) {
           inflight.set(`do:${key}`, doing.then(done => ({ done })));
           if (limited) look(key, snapshot.steps[key].attempt, 0);
         }
-        if (asking.length && !waiter) waiter = step.waitForEvent(`answer-${++n}`, { event: ANSWER, timeout: "30d", if: `async.data.run == "${id}"` }).then(answer => ({ answer }));
+        if (asking.length && !waiter) {
+          const w = ++n;
+          waiter = step.waitForEvent(`answer-${w}`, { event: ANSWER, timeout: "30d", if: `async.data.run == "${id}"` }).then(answer => ({ answer }));
+          // An answer sent between the peek above and the moment Inngest arms this wait is an event nobody waits for;
+          // its file is in answers/. A few looks once the wait is armed take it (an early answer is never lost).
+          ASK_LOOKS.forEach((ms, i) => inflight.set(`asklook:${w}:${i}`, step.sleep(`ask-look-${w}-${i}`, ms).then(() => ({ askLook: `asklook:${w}:${i}` }))));
+        }
       }
       const going = [...inflight.values(), ...(asking.length && waiter ? [waiter] : [])];
       if (!going.length) break;
       // 4. The first to end moves the run.
       const first = await Promise.race(going);
+      if (first.askLook) { inflight.delete(first.askLook); continue; }   // the next turn peeks at answers/
       if (first.wake) { inflight.delete(`wake:${first.wake}`); rested.add(first.mark); continue; }
       if (first.look) {
         const { look: key, attempt, i } = first;

@@ -77,5 +77,6 @@ EOF
     shift
     export ALTA_FLOWS_HOME=$FI_STATE PATH=$HOME/.local/bin:${FI_NODE:h}:$PATH
     exec $FI_NODE $cli "$@" ;;
-  *) sed -n '2,14p' $0; exit 2 ;;
+  help|-h|--help) sed -n '2,13p' $0 | sed -E 's/^# ?//'; exit 0 ;;
+  *) sed -n '2,13p' $0 | sed -E 's/^# ?//'; exit 2 ;;
 esac

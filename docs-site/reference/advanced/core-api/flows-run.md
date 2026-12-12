@@ -281,12 +281,21 @@ What a script gets on its standard input, as JSON (alta-flow §5.2). Paths are a
 function scriptInput(flow: Flow, run: Run, key: string, dir: string)
 ```
 
+### `MAX_LISTED` <Badge type="info" text="const" />
+
+The most files listed under one folder an agent reads (alta-flow §5.1).
+
+```ts
+const MAX_LISTED = 50
+```
+
 ### `agentMessage` <Badge type="info" text="function" />
 
 The message an agent gets for an instance (alta-flow §5.1): its brief, then what it reads and writes, then the comments.
+ `filesIn(folder)`: the files in a folder it reads, relative names, at send time (null: not a folder, shown as is).
 
 ```ts
-function agentMessage(flow: Flow, run: Run, key: string, dir: string, brief: string): string
+function agentMessage(flow: Flow, run: Run, key: string, dir: string, brief: string, filesIn?: (folder: string) => string[] | null): string
 ```
 
 ### `parseAnswer` <Badge type="info" text="function" />
@@ -296,4 +305,14 @@ The outcome in the last line of an agent's answer or a script's output: `{"verdi
 
 ```ts
 function parseAnswer(text: string, wantsVerdict: boolean): Outcome
+```
+
+### `sessionOf` <Badge type="info" text="function" />
+
+The agent session an instance's message goes to (alta-flow §5.1): one of its own for each run, instance, round and
+attempt, so that no step reads what another step, another run or an earlier attempt said to the same agent, and two
+instances sent at once never share a session. Deterministic: an engine that replays a step sends it to the same one.
+
+```ts
+function sessionOf(run: Run, key: string): string
 ```

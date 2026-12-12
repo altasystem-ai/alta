@@ -190,7 +190,7 @@ export function resolveFlowFolder(arg) {
   if (existsSync(join(arg, "flow.json"))) return arg;
   const dir = libraryDir(arg);
   if (dir) return dir;
-  throw new Error(`${arg}: neither a flow folder nor a flow of this machine (alta-flow list)`);
+  throw new Error(`${arg}: neither a flow folder nor a flow of this machine (alta flow list)`);
 }
 
 // What an engine that runs elsewhere said about a run (Inngest: the id of the start event, to link to its own page).

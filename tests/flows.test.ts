@@ -369,7 +369,7 @@ describe("the flows of the machine", () => {
     const add = cli("add", EXAMPLE);
     expect(add.status).toBe(0);
     expect(add.stdout).toMatch(/^added translate-review 0\.1\.0/);
-    expect(add.stdout).toMatch(/alta-flow approve translate-review/);
+    expect(add.stdout).toMatch(/alta flow approve translate-review/);
     expect(cli("list").stdout).toMatch(/translate-review\s+0\.1\.0\s+5 steps\s+scripts to approve/);
     expect(cli("approve", "translate-review").status).toBe(0);
     expect(cli("list").stdout).toMatch(/translate-review.*ready/);
@@ -382,5 +382,98 @@ describe("the flows of the machine", () => {
     expect(cli("remove", "translate-review").stdout).toMatch(/removed translate-review/);
     expect(cli("remove", "translate-review").status).toBe(1);
     expect(cli("start", "translate-review", `source=${text}`, "languages=en").stderr).toMatch(/neither a flow folder/);
+  });
+});
+
+describe("an agent step: what it is sent, where, and what is kept", () => {
+  it("lists the files of each folder it reads, sends each instance to its own session, keeps the exchange, names a refusal", async () => {
+    const home = mkdtempSync(join(tmpdir(), "alta-flows-agent-"));
+    process.env.ALTA_FLOWS_HOME = join(home, "flows");
+    const folder = join(home, "two");
+    mkdirSync(join(folder, "briefs"), { recursive: true });
+    writeFileSync(join(folder, "briefs/do.md"), "Do it.\n");
+    writeFileSync(join(folder, "flow.json"), JSON.stringify({
+      schema: "alta.flow/0.1", id: "two", version: "0.1.0", title: { en: "Two" }, chart: "my-team",
+      inputs: { langs: { kind: "choices", label: { en: "Languages" }, choices: ["en", "nl-be"].map(id => ({ id, label: { en: id } })) } },
+      steps: [
+        { id: "draft", title: { en: "Draft" }, by: "agent", agent: "main", brief: "briefs/do.md", each: "langs", writes: ["draft"], timeout: "1m" },
+        { id: "pick", title: { en: "Pick" }, by: "agent", agent: "main", brief: "briefs/do.md", after: ["draft"], reads: ["draft"], timeout: "1m" },
+      ],
+    }));
+    const { createLocalEngine } = await import("../server/flows/local.mjs" as any);
+    const sessions: string[] = [];
+    let pickText = "";
+    const agent = async (_id: string, text: string, ctx: any) => {
+      sessions.push(ctx.session);
+      if (ctx.input.step === "draft") { writeFileSync(join(ctx.input.writes.draft, "text.md"), "words"); return { ok: true, reply: 'done\n{"note":"drafted"}' }; }
+      pickText = text;
+      return { ok: true, reply: 'I looked at both drafts and will not pick.\n{"refused":"not my work"}' };
+    };
+    const engine = createLocalEngine({ agents: agent });
+    const run = engine.start({ folder, inputs: { langs: ["en", "nl-be"] }, id: "20261212-agentx" });
+    await engine.idle(run.id);
+    const dir = engine.dirOf(run.id);
+    // 1. Each folder read comes with its files.
+    expect(pickText).toContain(`- draft:\n  - en: ${dir}/work/draft@en  (files: text.md)\n  - nl-be: ${dir}/work/draft@nl-be  (files: text.md)`);
+    // 2. One session per instance, round and attempt.
+    expect(sessions.sort()).toEqual([`flow:${run.id}:draft@en:r1:a1`, `flow:${run.id}:draft@nl-be:r1:a1`, `flow:${run.id}:pick:r1:a1`]);
+    // 3. A refusal says which step refused, why, and where the whole answer is.
+    const now = engine.get(run.id);
+    expect(now.state).toBe("failed");
+    expect(now.error).toMatch(/^pick refused: not my work \(whole answer: logs\/pick\.r1\.agent\.\d+\.log\)$/);
+    // 4. The message and the reply are kept, readable by the owner only.
+    const { readdirSync, statSync } = await import("node:fs");
+    const logs = readdirSync(join(dir, "logs"));
+    expect(logs.filter(f => /^draft@(en|nl-be)\.r1\.agent\.\d+\.log$/.test(f))).toHaveLength(2);
+    const pickLog = join(dir, "logs", logs.find(f => f.startsWith("pick.r1.agent."))!);
+    expect(statSync(pickLog).mode & 0o777).toBe(0o600);
+    const kept = readFileSync(pickLog, "utf8");
+    expect(kept).toContain(`session flow:${run.id}:pick:r1:a1`);
+    expect(kept).toContain("--- message\nDo it.");
+    expect(kept).toContain("I looked at both drafts and will not pick.");
+  });
+
+  it("lists at most 50 files under a name", () => {
+    const flow = example();
+    let run = startRun(flow, "20261212-listed", { source: "/tmp/a.md", languages: ["en"] }, T);
+    run = settle(flow, begin(flow, run, "measure", T), "measure", { ok: true }, T);
+    run = settle(flow, begin(flow, run, "translate@en", T), "translate@en", { ok: true }, T);
+    const many = Array.from({ length: 60 }, (_, i) => `part-${String(i).padStart(2, "0")}.md`);
+    const msg = agentMessage(flow, run, "check@en", "/runs/x", "Check.", p => (p.endsWith("draft@en") ? many : null));
+    expect(msg).toContain("- source: /tmp/a.md\n");
+    expect(msg).toContain("- draft: /runs/x/work/draft@en  (files: part-00.md, ");
+    expect(msg).toContain("part-49.md … and 10 more)");
+    expect(msg).not.toContain("part-50.md");
+  });
+});
+
+describe("a secret a script step needs", () => {
+  it("is checked when a run starts: the run is refused, naming the secret and where it goes", async () => {
+    const home = mkdtempSync(join(tmpdir(), "alta-flows-secret-"));
+    process.env.ALTA_FLOWS_HOME = join(home, "flows");
+    delete process.env.FLOWTEST_VOICE_KEY;
+    const folder = join(home, "voiced");
+    mkdirSync(join(folder, "scripts"), { recursive: true });
+    writeFileSync(join(folder, "scripts/say.mjs"), "process.stdout.write(process.env.FLOWTEST_VOICE_KEY ? '{\"note\":\"said\"}' : 'no key');\n");
+    writeFileSync(join(folder, "flow.json"), JSON.stringify({
+      schema: "alta.flow/0.1", id: "voiced", version: "0.1.0", title: { en: "Voiced" }, inputs: {},
+      services: [{ id: "voice", title: { en: "Voice" }, hosts: ["api.example.com"], data: ["prompts"], secret: "FLOWTEST_VOICE_KEY" }],
+      steps: [{ id: "say", title: { en: "Say" }, by: "script", run: "scripts/say.mjs", service: "voice", timeout: "1m" }],
+    }));
+    const store = await import("../server/flows/store.mjs" as any);
+    const { createLocalEngine } = await import("../server/flows/local.mjs" as any);
+    const { flowSecrets } = await import("../server/flows/doers.mjs" as any);
+    store.approve(folder);
+    const { flow } = store.readFlowFolder(folder);
+    expect(flowSecrets(flow)).toEqual([{ name: "FLOWTEST_VOICE_KEY", service: "voice", set: false }]);
+    const engine = createLocalEngine({});
+    expect(() => engine.start({ folder, inputs: {}, id: "20261212-secret" }))
+      .toThrow(`the secret FLOWTEST_VOICE_KEY (service voice) is not set: add a line FLOWTEST_VOICE_KEY=<value> to ${join(home, "flows", "secrets.env")} (mode 600)`);
+    expect(store.listRuns()).toEqual([]);
+    writeFileSync(join(home, "flows", "secrets.env"), "FLOWTEST_VOICE_KEY=abc\n", { mode: 0o600 });
+    expect(flowSecrets(flow)[0].set).toBe(true);
+    const run = engine.start({ folder, inputs: {}, id: "20261212-secre2" });
+    await engine.idle(run.id);
+    expect(engine.get(run.id).steps.say).toMatchObject({ state: "done", note: "said" });
   });
 });

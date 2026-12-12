@@ -130,8 +130,10 @@ async function show(s: Server, id: string, o: FlowOptions, io: ChartIO): Promise
   for (const p of b.problems ?? []) lines.push(`error    ${p}`);
   for (const w of b.warnings ?? []) lines.push(`warning  ${w}`);
   if (b.unapproved?.length) lines.push(`approve  ${b.unapproved.length} file(s) changed since they were approved: ${b.unapproved.join(", ")} (alta flow approve ${f.id})`);
+  for (const x of (b.secrets ?? []) as Json[]) lines.push(x.set ? `secret   ${x.name} (service ${x.service}): set` : `secret   ${x.name} (service ${x.service}): not set; add a line ${x.name}=<value> to ${b.secretsPlace ?? "secrets.env"} (mode 600)`);
+  const unset = ((b.secrets ?? []) as Json[]).filter(x => !x.set);
   const example = inputs.filter(([, i]) => i.required !== false).map(([k, i]) => `${k}=${i.kind === "file" ? "./file" : i.kind === "files" ? "./a,./b" : Array.isArray(i.choices) ? (i.kind === "choices" ? i.choices.slice(0, 2) : i.choices.slice(0, 1)).map((c: Json) => c.id).join(",") : "\"…\""}`);
-  if (!b.problems?.length && !b.unapproved?.length) lines.push("", `start a run: alta flow start ${f.id}${example.length ? ` ${example.join(" ")}` : ""}`);
+  if (!b.problems?.length && !b.unapproved?.length && !unset.length) lines.push("", `start a run: alta flow start ${f.id}${example.length ? ` ${example.join(" ")}` : ""}`);
   io.out(lines.join("\n"));
   return b.problems?.length ? 1 : 0;
 }
@@ -214,6 +216,10 @@ async function upload(s: Server, path: string, io: ChartIO): Promise<string | nu
 
 const notApproved = (id: string, files: string[]) => `not started: ${files.length} file(s) of ${id} changed since they were approved: ${files.join(", ")}\nsee them, then approve them: alta flow approve ${id}`;
 
+const secretsMissing = (id: string, unset: Json[], place?: string) =>
+  `not started: ${id} needs ${unset.length === 1 ? "a secret that is" : `${unset.length} secrets that are`} not set on this machine:\n${unset.map(x => `  ${x.name} (service ${x.service})`).join("\n")}\n`
+  + `add one line NAME=value for each to ${place ?? "~/.local/state/alta/flows/secrets.env"} (mode 600: chmod 600 <file>), then start again`;
+
 async function start(s: Server, id: string, pairs: string[], o: FlowOptions, io: ChartIO): Promise<number> {
   const d = await s.get(`/api/flows/${id}`);
   if (d.status === 404) { io.err(`${id}: not a flow of this machine (alta flow list)`); return 1; }
@@ -222,6 +228,8 @@ async function start(s: Server, id: string, pairs: string[], o: FlowOptions, io:
   // Refused before any file is sent: a flow with problems, or files not approved (the server says the same at start).
   if (d.body.problems?.length) { io.err(`not started: ${id} has problems:\n  ${d.body.problems.join("\n  ")}`); return 1; }
   if (d.body.unapproved?.length) { io.err(notApproved(id, d.body.unapproved)); return 1; }
+  const unset = ((d.body.secrets ?? []) as Json[]).filter(x => !x.set);
+  if (unset.length) { io.err(secretsMissing(id, unset, d.body.secretsPlace)); return 1; }
   const kinds = (f.inputs ?? {}) as Record<string, Json>;
   const inputs: Record<string, string | string[]> = {};
   for (const p of pairs) {
@@ -248,6 +256,7 @@ async function start(s: Server, id: string, pairs: string[], o: FlowOptions, io:
   if (r.status === 409) {
     const b = r.body;
     if (b.error === "not approved") io.err(notApproved(id, b.unapproved ?? []));
+    else if (b.error === "secret not set") io.err(secretsMissing(id, ((b.secrets ?? []) as Json[]).filter(x => !x.set), b.place));
     else if (b.error === "engine not available") io.err(`not started: the engine ${b.engine} does not answer on this machine (start it, or pass --engine local)`);
     else if (b.error === "flow not served") io.err(`not started: the engine ${b.engine} does not serve ${id} yet${b.why ? ` (${b.why})` : ""}; try again in a few seconds`);
     else io.err(`not started: ${why(b)}`);

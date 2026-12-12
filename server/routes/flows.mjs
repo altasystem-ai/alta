@@ -34,6 +34,7 @@ import { ROOT } from "../lib/paths.mjs";
 import { FAKES, SANDBOX } from "../lib/sandbox.mjs";
 import { answerProblem, F, keepAnswer, R } from "../flows/execute.mjs";
 import { createLocalEngine } from "../flows/local.mjs";
+import { flowSecrets, secretProblems, secretsPlace } from "../flows/doers.mjs";
 import { defaultEngine, inngestAvailable, inngestDashboard, inngestRunOf, inngestRunPage, notServed, sendEvent } from "../flows/inngest.mjs";
 import { approve, libraryDir, listFiles, listLibrary, listRuns, loadEngineRef, loadRun, newRunId, prepareRun, readFlowFolder, runDir, saveEngineRef, saveRun, scriptDigests, unapproved, uploadsHome, writeAnswer } from "../flows/store.mjs";
 import { askingRows, fileView, flowSummary, MAX_FILE_VIEW, newestFirst, runSummary } from "../flows/views.mjs";
@@ -141,6 +142,7 @@ function flowDetail(id) {
   const runs = listRuns().filter(r => r.flow?.id === id);
   return {
     flow: entry.flow, files: entry.files, problems: entry.problems, warnings: F.flowWarnings(entry.flow, { files: entry.files }), unapproved: entry.unapproved,
+    secrets: flowSecrets(entry.flow), secretsPlace: secretsPlace(),
     summary: flowSummary({ flow: entry.flow, problems: entry.problems, unapproved: entry.unapproved, runs }),
   };
 }
@@ -208,6 +210,9 @@ async function start(req, res, id) {
       if (real) given.push(real); else p.push(`${name}: ${f} is not a file sent to this server (PUT /api/flows/uploads/<name>)`);
     }
   }
+  // A secret a script step needs is checked before anything starts (the engine's worker reads the same secrets.env).
+  const secrets = flowSecrets(flow);
+  if (secrets.some(x => !x.set)) return send(res, 409, { error: "secret not set", secrets, problems: secretProblems(flow), place: secretsPlace() });
   const engineId = body.engine ?? await defaultEngine();
   if (!["local", "inngest"].includes(engineId)) p.push(`engine: local or inngest`);
   if (p.length) return bad(res, p);
