@@ -1,0 +1,89 @@
+{
+  "schema": "alta.flow/0.1",
+  "id": "refusal-review",
+  "version": "0.1.0",
+  "title": {
+    "en": "Review a refusal",
+    "fr": "Analyser un refus"
+  },
+  "summary": {
+    "en": "When an agent refuses its work, another agent reads why and writes what to change.",
+    "fr": "Quand un agent refuse son travail, un autre agent lit pourquoi et écrit quoi changer."
+  },
+  "chart": "course-localization-crew",
+  "inputs": {
+    "agent": {
+      "kind": "text",
+      "label": {
+        "en": "Agent that refused",
+        "fr": "Agent qui a refusé"
+      }
+    },
+    "reason": {
+      "kind": "text",
+      "label": {
+        "en": "Its reason",
+        "fr": "Sa raison"
+      }
+    },
+    "step": {
+      "kind": "text",
+      "required": false,
+      "label": {
+        "en": "Step",
+        "fr": "Étape"
+      }
+    },
+    "run": {
+      "kind": "text",
+      "required": false,
+      "label": {
+        "en": "Run",
+        "fr": "Lancement"
+      }
+    }
+  },
+  "on": [
+    {
+      "event": "agent.refused",
+      "inputs": {
+        "agent": {
+          "from": "agent"
+        },
+        "reason": {
+          "from": "reason"
+        },
+        "step": {
+          "from": "step"
+        },
+        "run": {
+          "from": "run"
+        }
+      }
+    }
+  ],
+  "steps": [
+    {
+      "id": "analyse",
+      "title": {
+        "en": "Analyse the refusal",
+        "fr": "Analyser le refus"
+      },
+      "by": "agent",
+      "agent": "editor",
+      "brief": "briefs/analyse.md",
+      "writes": [
+        "analysis"
+      ],
+      "tools": [
+        "fs.read",
+        "fs.write"
+      ],
+      "spends": "model",
+      "timeout": "15m"
+    }
+  ],
+  "outputs": [
+    "analysis"
+  ]
+}
