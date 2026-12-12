@@ -112,7 +112,7 @@ alta chart inspect my-agent
 
 ```text [Sortie]
 my-agent 0.1.0 (agent)  My Agent
-  Replace this summary: what the owner gets, in one sentence.
+  A new agent chart: its author has not described it yet.
 read from:    this folder
 publisher:    you
 license:      MIT
@@ -141,7 +141,7 @@ alta chart inspect my-agent --files
 
 ```text [Sortie]
 my-agent 0.1.0 (agent)  My Agent
-  Replace this summary: what the owner gets, in one sentence.
+  A new agent chart: its author has not described it yet.
 read from:    this folder
 publisher:    you
 license:      MIT
@@ -159,11 +159,11 @@ requires:     alta-os >=0.1.0 <1.0.0
 parts:        agent (agent.create)
 ready when:   agent my-agent
 
-files (4, tree digest 64e8f9105a8ad920fbd5a8aff23b9abac9ce0104cea0589e7fe89ad114055384):
+files (4, tree digest 5af8c0443e0762e28c793ff63e3905b3b9475c7b77ba5cd89a562b21e4bec1df):
   README.md                                    184  310cd55acbf3
   agents/my-agent/AGENTS.md                     96  fd3bd50964a0
   agents/my-agent/SOUL.md                      134  9dec2143f833
-  chart.json                                  2093  7acd4c540b45
+  chart.json                                  2074  63cc1b684db2
 ```
 
 <p class="alta-api-caption">Plan its install on a runtime</p>

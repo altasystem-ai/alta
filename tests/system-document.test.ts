@@ -37,8 +37,8 @@ describe("the conditions of alta-chart §14 give health", () => {
     for (const s of ["Drifted", "Failed"] as const) expect(healthOf(s)).toBe("degraded");
     for (const s of ["Unknown", "Unsupported"] as const) expect(healthOf(s)).toBe("unknown");
   });
-  it("the reasons are those of §14 and the five reasons of a difference", () => {
-    expect(SYSTEM_REASONS).toEqual([...CONDITION_REASONS, ...SYNC_REASONS]);
+  it("the reasons are those of §14, the five reasons of a difference and the one of a run", () => {
+    expect(SYSTEM_REASONS).toEqual([...CONDITION_REASONS, ...SYNC_REASONS, "LastRunFailed"]);
     expect(SYNC_REASONS).toEqual(["ObjectMissing", "ObjectModified", "ObjectExtra", "PartDrift", "NotObserved"]);
     for (const r of SYNC_REASONS) expect(CONDITION_REASONS as readonly string[]).not.toContain(r);
   });
@@ -67,6 +67,15 @@ describe("roll-up", () => {
     expect(rollUp({ revision: 4, observedRevision: 3, objects: [{ sync: "synced", health: "healthy" }] }).health).toBe("progressing");
     expect(rollUp({ revision: 4, observedRevision: 3, objects: [{ sync: "synced", health: "degraded" }] }).health).toBe("degraded");
   });
+  it("what was read and nothing proves yet says nothing of the release's health; alone, or with a reason, it does", () => {
+    const never = { kind: "automation", sync: "synced", health: "unknown" } as const;
+    expect(rollUp({ revision: 1, objects: [{ kind: "proof", health: "healthy" }, never] })).toEqual({ sync: "synced", health: "healthy" });
+    expect(rollUp({ revision: 1, objects: [never] }).health).toBe("unknown");
+    expect(rollUp({ revision: 1, objects: [{ kind: "proof", health: "healthy" }, { ...never, sync: "unknown", reason: "NotObserved" }] })).toEqual({ sync: "unknown", health: "unknown" });
+    expect(rollUp({ revision: 1, objects: [{ kind: "proof", health: "healthy" }, { kind: "connection", sync: "synced", health: "unknown" }] }).health).toBe("unknown");
+    expect(rollUp({ revision: 1, objects: [{ kind: "proof", health: "healthy" }, { ...never, health: "degraded", reason: "LastRunFailed" }] }).health).toBe("degraded");
+  });
+
   it("withAxes computes the release's two statuses", () => {
     const { sync: _s, health: _h, ...r } = example().releases[0];
     expect(withAxes(r)).toMatchObject({ sync: "synced", health: "degraded" });

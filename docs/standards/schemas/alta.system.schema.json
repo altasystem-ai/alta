@@ -214,7 +214,8 @@
                     "ObjectModified",
                     "ObjectExtra",
                     "PartDrift",
-                    "NotObserved"
+                    "NotObserved",
+                    "LastRunFailed"
                   ],
                   "description": "Why, as one word of the closed list: a reason of a condition or of a difference (`ObjectMissing`, `ObjectModified`, `ObjectExtra`, `PartDrift`, `NotObserved`). That of the axis that is not fine, health first."
                 },
@@ -533,7 +534,8 @@
               "ObjectModified",
               "ObjectExtra",
               "PartDrift",
-              "NotObserved"
+              "NotObserved",
+              "LastRunFailed"
             ],
             "description": "Why, as one reason of the closed list."
           },

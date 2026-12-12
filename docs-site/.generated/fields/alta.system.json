@@ -469,7 +469,8 @@
       "ObjectModified",
       "ObjectExtra",
       "PartDrift",
-      "NotObserved"
+      "NotObserved",
+      "LastRunFailed"
      ]
     },
     {
@@ -742,7 +743,8 @@
       "ObjectModified",
       "ObjectExtra",
       "PartDrift",
-      "NotObserved"
+      "NotObserved",
+      "LastRunFailed"
      ]
     },
     {

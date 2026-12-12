@@ -78,13 +78,13 @@ alta package my-agent
 
 ```text [Sortie]
 packaged 4 files into my-agent.alta.tar (7168 bytes)
-  archive sha256: e83ac6e6698815646e57172efb8aac72a9e7eaafe94d7777537a8bff21ee984f
-  tree digest (the source.sha256 of a chart): 64e8f9105a8ad920fbd5a8aff23b9abac9ce0104cea0589e7fe89ad114055384
+  archive sha256: d55b4ce7e299554895fcff23df1f7ef07c53962cc7496ddfea9714f66b760b4d
+  tree digest (the source.sha256 of a chart): 5af8c0443e0762e28c793ff63e3905b3b9475c7b77ba5cd89a562b21e4bec1df
   source block (the commit and the address come from `alta publish`):
     {
       "git": "https://<your repository>",
       "commit": "<full commit of the push>",
-      "sha256": "64e8f9105a8ad920fbd5a8aff23b9abac9ce0104cea0589e7fe89ad114055384"
+      "sha256": "5af8c0443e0762e28c793ff63e3905b3b9475c7b77ba5cd89a562b21e4bec1df"
     }
 ```
 
@@ -112,8 +112,8 @@ alta package my-agent --json
   "schema": "alta.pack/1",
   "archive": "my-agent.alta.tar",
   "bytes": 7168,
-  "sha256": "e83ac6e6698815646e57172efb8aac72a9e7eaafe94d7777537a8bff21ee984f",
-  "tree": "64e8f9105a8ad920fbd5a8aff23b9abac9ce0104cea0589e7fe89ad114055384",
+  "sha256": "d55b4ce7e299554895fcff23df1f7ef07c53962cc7496ddfea9714f66b760b4d",
+  "tree": "5af8c0443e0762e28c793ff63e3905b3b9475c7b77ba5cd89a562b21e4bec1df",
   "files": [
     {
       "path": "README.md",
@@ -132,14 +132,14 @@ alta package my-agent --json
     },
     {
       "path": "chart.json",
-      "size": 2093,
-      "sha256": "7acd4c540b45cd7ce907a486e7ba5519c2f2688fefb9ff16b95219031883b5da"
+      "size": 2074,
+      "sha256": "63cc1b684db28aed4282c14d7fdee4b468f8d607a5dd05697bcc56cc3018a12b"
     }
   ],
   "source": {
     "git": "https://<your repository>",
     "commit": "<full commit of the push>",
-    "sha256": "64e8f9105a8ad920fbd5a8aff23b9abac9ce0104cea0589e7fe89ad114055384"
+    "sha256": "5af8c0443e0762e28c793ff63e3905b3b9475c7b77ba5cd89a562b21e4bec1df"
   }
 }
 ```

@@ -106,8 +106,9 @@ export function proofHealth(proof, entry, row, now = Date.now()) {
   return { status: "degraded", reason: entry.incident?.stop ?? "ProofFails", readAt };
 }
 
-/** Does an alive proof's check name this object (`agent { id }`, `automation { key }`, `skill { name }`)? */
+/** Does a proof's check name this object (`agent { id }`, `automation { key }`, `skill { name }`; `identity`: the main agent)? */
 const names = (check, kind, id) =>
+  (check?.type === "identity" && kind === "agent" && id === "main") ||
   check?.type === kind && String(kind === "agent" ? check.id : kind === "automation" ? check.key : check.name) === id;
 
 /** The guard's reading of one part's `check` (`guard.parts["<chart>/<part>"]`): { status, lastAt, checks }, or null. */
@@ -242,7 +243,8 @@ export function buildDocument({ target, at, repair = S.DEFAULT_REPAIR_POLICY, al
     const later = (a, b) => (!a ? b : !b ? a : Date.parse(a) >= Date.parse(b) ? a : b);
 
     // An agent, an automation or a skill: compared with what the runtime holds (core/system/sync.ts); its health from
-    // the proofs that name it, `missing` when it is not there, else `unknown` (never `healthy` without a proof).
+    // the proofs that name it, `missing` when it is not there, else `unknown` (never `healthy` without a proof). An
+    // automation's last run is one: failed, `degraded` (`LastRunFailed`) whatever its other proofs say; ended well, `healthy`.
     const wanted = [];
     const runtimeObject = (w, title, summary) => {
       wanted.push(w);
@@ -251,7 +253,9 @@ export function buildDocument({ target, at, repair = S.DEFAULT_REPAIR_POLICY, al
       if (key && claimed.has(runtime)) claimed.get(runtime).add(key);
       const h = namedHealth(w.kind, w.local);
       const health = cmp.missing ? { status: "missing", reason: "ObjectMissing" }
+        : cmp.lastRun?.ok === false ? { status: "degraded", reason: "LastRunFailed" }
         : h ? healthOfProof(h)
+        : cmp.lastRun?.ok === true ? { status: "healthy" }
         : cmp.read ? { status: "unknown" } : { status: "unknown", reason: "NotObserved" };
       const readAt = later(h?.readAt, cmp.read ? seenAt : undefined);
       add(w.kind, w.local, title, cmp.sync, health, {

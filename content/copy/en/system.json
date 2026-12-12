@@ -12,6 +12,7 @@
  "system.reason.ObjectExtra": "Its chart no longer asks for it.",
  "system.reason.PartDrift": "Its part is no longer as it was installed.",
  "system.reason.NotObserved": "The runtime cannot tell its state.",
+ "system.reason.LastRunFailed": "Its last run failed.",
  "system.check.answer": "The question {key} has an answer",
  "system.check.entity": "{id} is {state}",
  "system.check.world": "At least {min} {kind} on the map",
