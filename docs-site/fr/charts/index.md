@@ -6,7 +6,7 @@ description: "Le format de paquet des agents personnels. Un dossier dit ce dont 
 
 # Agent Charts
 
-**Empaquette un agent une fois. N'importe qui l'installe, avec un oui.**
+**Empaqueter un agent une fois. Il tourne partout, et continue de tourner.**
 
 Un Agent Chart est un dossier qui dit ce dont ton agent a besoin : un modèle, des comptes, une mémoire, une machine assez grande. Alta OS en fait des étapes que le propriétaire suit. Rien n'est écrit avant son accord, et chaque étape est prouvée par la machine.
 

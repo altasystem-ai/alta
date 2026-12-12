@@ -1,6 +1,6 @@
 # @altasystem/cli
 
-`alta`: package an agent once; anyone installs it, with a yes. The command for authors of Agent Charts and Alta
+`alta`: package an agent once; it runs anywhere, and keeps running. The command for authors of Agent Charts and Alta
 content: create a chart from a skeleton, lint it, see what installing it does, package it into a deterministic
 archive, then install, upgrade, uninstall and check the releases of a machine through that machine's own server.
 

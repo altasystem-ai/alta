@@ -21,7 +21,7 @@ By the end of this page, an agent you packaged yourself runs on your Mac, and `a
 
 Download the app from the [Alta OS 0.2.0 release](https://github.com/altasystem-ai/alta/releases/tag/v0.2.0), drag it to Applications and open it.
 
-The app opens on its **Setup** page. Run the steps up to **Give the assistant its name**. Each step waits for your yes. The later steps can wait.
+The app opens on its **Setup** page. Run the steps up to **Give the assistant its name**. The later steps can wait.
 
 Keep the app open: `alta` installs charts through it. Details: [Install Alta OS](/start/alta-os).
 
