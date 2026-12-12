@@ -300,8 +300,7 @@ export function ioOf(flow: Flow, run: Run, key: string): StepIO {
   for (const name of s.reads ?? []) {
     if (flow.inputs[name]) { if (!isAbsent(run.inputs[name])) reads[name] = run.inputs[name]; continue; }
     const w = writer.get(name)!;
-    if (run.steps[keyOf(w.id, w.each && s.each === w.each ? r.item : undefined)]?.state === "skipped" && !w.each) continue;
-    if (w.each && s.each === w.each) reads[name] = `work/${name}@${r.item}`;
+    if (w.each && s.each === w.each) { if (run.steps[keyOf(w.id, r.item)]?.state !== "skipped") reads[name] = `work/${name}@${r.item}`; }
     else if (w.each) reads[name] = Object.fromEntries(itemsOf(flow, run, w).filter(i => run.steps[keyOf(w.id, i)]?.state !== "skipped").map(i => [i!, `work/${name}@${i}`]));
     else if (run.steps[w.id]?.state !== "skipped") reads[name] = `work/${name}`;
   }

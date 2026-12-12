@@ -1,6 +1,6 @@
 // alta.flow/0.1 and alta.run/0.1: the flow's rules, the run's rules (order, items, joins, the verdict loop, retry), and
 // the local engine on the example flow with its real scripts and a fake agent, in a temporary home.
-import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, existsSync, symlinkSync, cpSync } from "node:fs";
+import { mkdtempSync, mkdirSync, readdirSync, readFileSync, writeFileSync, existsSync, symlinkSync, cpSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -165,6 +165,18 @@ describe("a run", () => {
     expect(ready(f, run)).toEqual(["use"]);
     expect(ioOf(f, run, "use").reads).toEqual({ script: "/s.md" });
     expect(settle(f, run, "use", { ok: true }, T)).toBe(run);
+  });
+
+  it("leaves out what a skipped instance of the same item would have written", () => {
+    const f = flowOf({ inputs: {
+      langs: { kind: "choices", label: { en: "L" }, choices: [{ id: "en", label: { en: "en" } }] },
+      profiles: { kind: "file", required: false, label: { en: "P" } } }, steps: [
+      { id: "profile", title: { en: "P" }, by: "human", ask: "text", each: "langs", when: { input: "profiles", is: "absent" }, writes: ["profile"] },
+      { id: "use", title: { en: "U" }, by: "script", run: "u.sh", each: "langs", after: ["profile"], reads: ["profile"] },
+    ] });
+    const run = startRun(f, "20261209-bbbbbc", { langs: ["en"], profiles: "/p.json" }, T);
+    expect(run.steps["profile@en"].state).toBe("skipped");
+    expect(ioOf(f, run, "use@en").reads).toEqual({});
   });
 
   it("ignores an outcome once the run ended: a step stopped by a cancel leaves the run cancelled", () => {
@@ -382,6 +394,52 @@ describe("the flows of the machine", () => {
     expect(cli("remove", "translate-review").stdout).toMatch(/removed translate-review/);
     expect(cli("remove", "translate-review").status).toBe(1);
     expect(cli("start", "translate-review", `source=${text}`, "languages=en").stderr).toMatch(/neither a flow folder/);
+  });
+});
+
+describe("an agent step through Claude Code", () => {
+  it("says who the agent is, runs it on its pinned Claude model, and refuses a model of another provider", async () => {
+    const home = mkdtempSync(join(tmpdir(), "alta-flows-claude-"));
+    process.env.ALTA_FLOWS_HOME = join(home, "flows");
+    // A fake `claude` that keeps its arguments and what it read, then writes and answers.
+    const fake = join(home, "claude");
+    writeFileSync(fake, `#!/usr/bin/env node
+const fs = require("node:fs"); let t = ""; process.stdin.on("data", c => (t += c)); process.stdin.on("end", () => {
+  fs.appendFileSync(${JSON.stringify(join(home, "calls.txt"))}, JSON.stringify({ argv: process.argv.slice(2), text: t }) + "\\n");
+  const m = /Write your results[^\\n]*\\n- [a-z-]+: (\\S+)/.exec(t); if (m) { fs.mkdirSync(m[1], { recursive: true }); fs.writeFileSync(m[1] + "/text.md", "x"); }
+  console.log('{"note":"ok"}'); });
+`, { mode: 0o755 });
+    process.env.ALTA_FLOW_CLAUDE = fake;
+    const chart = join(home, "my-team");
+    mkdirSync(join(chart, "agents/main"), { recursive: true });
+    mkdirSync(join(chart, "flows/two/briefs"), { recursive: true });
+    writeFileSync(join(chart, "agents/main/SOUL.md"), "You translate close to the source.\n");
+    const chartJson = (model: string) => writeFileSync(join(chart, "chart.json"), JSON.stringify({ id: "my-team",
+      needs: { "mind-deep": { model } }, agents: [{ id: "main", files: ["SOUL.md"], model: "need:mind-deep" }] }));
+    chartJson("anthropic/claude-opus-4-5");
+    writeFileSync(join(chart, "flows/two/briefs/do.md"), "Do it.\n");
+    writeFileSync(join(chart, "flows/two/flow.json"), JSON.stringify({
+      schema: "alta.flow/0.1", id: "two", version: "0.1.0", title: { en: "Two" }, chart: "my-team", inputs: {},
+      steps: [{ id: "draft", title: { en: "Draft" }, by: "agent", agent: "main", brief: "briefs/do.md", writes: ["draft"], timeout: "1m" }],
+    }));
+    const { createLocalEngine } = await import("../server/flows/local.mjs" as any);
+    const engine = createLocalEngine({ agents: "claude" });
+    const run = engine.start({ folder: join(chart, "flows/two"), inputs: {}, id: "20261212-claude" });
+    await engine.idle(run.id);
+    expect(engine.get(run.id).state).toBe("done");
+    const call = JSON.parse(readFileSync(join(home, "calls.txt"), "utf8").trim());
+    expect(call.argv.join(" ")).toContain("--model claude-opus-4-5");
+    const log = readdirSync(join(engine.dirOf(run.id), "logs")).find((f: string) => f.includes(".agent."));
+    expect(readFileSync(join(engine.dirOf(run.id), "logs", log), "utf8")).toContain("--- message\n# Who you are: main");
+    expect(call.text).toMatch(/^# Who you are: main\n\n## SOUL\.md\n\nYou translate close to the source\.\n\n---\n\nDo it\./);
+    // A flow of the machine keeps the chart's copy: a run started from it still knows its agents.
+    const store = await import("../server/flows/store.mjs" as any);
+    expect(existsSync(join(store.addFlow(join(chart, "flows/two")).dir, ".chart/agents/main/SOUL.md"))).toBe(true);
+    chartJson("openai/gpt-5");
+    const other = engine.start({ folder: join(chart, "flows/two"), inputs: {}, id: "20261212-claudf" });
+    await engine.idle(other.id);
+    expect(engine.get(other.id).steps.draft.error).toMatch(/pinned to openai\/gpt-5: Claude Code runs Claude models only/);
+    delete process.env.ALTA_FLOW_CLAUDE;
   });
 });
 

@@ -1,6 +1,7 @@
 // Where flows and runs are kept on the machine (docs/standards/alta-flow-0.1.md §7). One folder per run:
 //   <state>/runs/<run id>/run.json      the Run (alta.run/0.1), written whole, atomically
 //   <state>/runs/<run id>/flow/         a copy of the flow's folder as it was at start (a run never changes flow midway)
+//   <state>/runs/<run id>/flow/.chart/  its chart's chart.json and agents/, when the flow sits in its chart (§7)
 //   <state>/runs/<run id>/inputs/<name>/ the files given at start, copied
 //   <state>/runs/<run id>/work/<name>[@item]/ what the steps write
 //   <state>/flows/<flow id>/            the flows the owner added (alta-flow add): a copy of each flow's folder
@@ -79,6 +80,8 @@ export function approve(dir) {
   writeJson(approvalsPath(), all);
   return all[approvalKey(flow)];
 }
+/** Whether the owner ever approved this version of the flow. */
+export const everApproved = flow => !!readJson(approvalsPath(), {})[approvalKey(flow)];
 /** Files of the flow that the owner has not approved as they are now (empty: approved, or no script to run). */
 export function unapproved(dir, flow) {
   const ok = readJson(approvalsPath(), {})[approvalKey(flow)]?.scripts ?? {};
@@ -86,12 +89,40 @@ export function unapproved(dir, flow) {
   return [...Object.entries(now).filter(([p, h]) => ok[p] !== h).map(([p]) => p), ...Object.keys(now).length ? Object.keys(ok).filter(p => !(p in now)).map(p => `${p} (removed)`) : []];
 }
 
+// The agents of the flow's chart go with each copy of the flow (alta-flow §7): an engine that reaches the agents itself
+// (the `claude` doer) reads who each agent is and its model there. They come from the chart the flow sits in
+// (<chart>/flows/<id>/, its chart.json naming the flow's `chart`), or from the copy a flow of the machine already holds.
+export const CHART_COPY = ".chart";
+function chartFolder(flowFolder, flow) {
+  const kept = join(flowFolder, CHART_COPY);
+  if (existsSync(join(kept, "chart.json"))) return kept;
+  const up = resolve(flowFolder, "..", "..");
+  const c = readJson(join(up, "chart.json"), null);
+  return flow.chart && c?.id === flow.chart ? up : null;
+}
+function copyChart(flowFolder, flow, to) {
+  const from = chartFolder(flowFolder, flow);
+  if (!from || resolve(from) === resolve(to, CHART_COPY)) return;
+  mkdirSync(join(to, CHART_COPY), { recursive: true });
+  cpSync(join(from, "chart.json"), join(to, CHART_COPY, "chart.json"));
+  if (existsSync(join(from, "agents"))) cpSync(join(from, "agents"), join(to, CHART_COPY, "agents"), { recursive: true, filter: src => !lstatSync(src).isSymbolicLink() });
+}
+/** The ids of the agents of the flow's chart, when the chart is next to the flow or in its copy (null: not known). */
+export function chartAgentIds(flowFolder, flow) {
+  const from = chartFolder(resolve(flowFolder), flow);
+  const c = from && readJson(join(from, "chart.json"), null);
+  return Array.isArray(c?.agents) ? c.agents.map(a => a?.id).filter(Boolean) : null;
+}
+/** The chart a copy of a flow carries (`.chart/chart.json`), or null. */
+export const chartCopy = flowDir => readJson(join(flowDir, CHART_COPY, "chart.json"), null);
+
 /** Creates a run's folder: the flow copied, the given files copied under inputs/; returns the inputs with their new paths. */
 export function prepareRun(id, flowFolder, flow, inputs) {
   const dir = runDir(id);
   if (existsSync(dir)) throw new Error(`run ${id} exists`);
   mkdirSync(join(dir, "work"), { recursive: true, mode: 0o700 });
   cpSync(flowFolder, join(dir, "flow"), { recursive: true, filter: src => !basename(src).startsWith(".") });
+  copyChart(flowFolder, flow, join(dir, "flow"));
   const out = {};
   for (const [name, v] of Object.entries(inputs)) {
     const kind = flow.inputs?.[name]?.kind;
@@ -150,6 +181,7 @@ export function addFlow(folder) {
   if (resolve(to) === dir) return { id: flow.id, dir: to, replaced: false };
   const tmp = `${to}.${process.pid}.${randomBytes(3).toString("hex")}.tmp`;
   cpSync(dir, tmp, { recursive: true, filter: src => !basename(src).startsWith(".") || src === dir ? !lstatSync(src).isSymbolicLink() : false });
+  copyChart(dir, flow, tmp);
   const replaced = existsSync(to);
   if (replaced) rmSync(to, { recursive: true, force: true });
   renameSync(tmp, to);

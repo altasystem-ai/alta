@@ -393,8 +393,8 @@
           {
             "id": "translate-a",
             "title": {
-              "en": "3. Translate (model A)",
-              "fr": "3. Traduire (modèle A)"
+              "en": "3. Translate, close to the source",
+              "fr": "3. Traduire au plus près de la source"
             },
             "by": "agent",
             "agent": "translator-a",
@@ -427,8 +427,8 @@
           {
             "id": "translate-b",
             "title": {
-              "en": "3. Translate (model B)",
-              "fr": "3. Traduire (modèle B)"
+              "en": "3. Translate as a native speaker says it",
+              "fr": "3. Traduire comme le dit un natif"
             },
             "by": "agent",
             "agent": "translator-b",
@@ -461,8 +461,8 @@
           {
             "id": "translate-c",
             "title": {
-              "en": "3. Translate (model C)",
-              "fr": "3. Traduire (modèle C)"
+              "en": "3. Translate for the voice",
+              "fr": "3. Traduire pour la voix"
             },
             "by": "agent",
             "agent": "translator-c",
@@ -1137,8 +1137,8 @@
     },
     "course-localization:flow.json": {
       "path": "flow.json",
-      "size": 8200,
-      "text": "{\n  \"$comment\": \"From a script or a video to a course in several languages: ten stages, each a step done by a script, an agent or a person, linked by what they read and write, with retries and loops back. The scripts are stubs that write placeholders: replace each one with the real work (Rise, SCORM, the avatar and film services).\",\n  \"schema\": \"alta.flow/0.1\",\n  \"id\": \"course-localization\",\n  \"version\": \"0.1.0\",\n  \"title\": { \"en\": \"Localize a video course\", \"fr\": \"Localiser un cours vidéo\" },\n  \"summary\": { \"en\": \"Script or video in, one video and one SCORM package per language out, checked by agents and approved by people.\", \"fr\": \"Un script ou une vidéo en entrée, une vidéo et un paquet SCORM par langue en sortie, vérifiés par des agents et validés par des personnes.\" },\n  \"chart\": \"course-localization-team\",\n  \"inputs\": {\n    \"languages\": { \"kind\": \"choices\", \"label\": { \"en\": \"Target languages\", \"fr\": \"Langues cibles\" }, \"choices\": [\n      { \"id\": \"en\", \"label\": { \"en\": \"English\", \"fr\": \"Anglais\" } },\n      { \"id\": \"de\", \"label\": { \"en\": \"German\", \"fr\": \"Allemand\" } },\n      { \"id\": \"nl-nl\", \"label\": { \"en\": \"Dutch (Netherlands)\", \"fr\": \"Néerlandais (Pays-Bas)\" } },\n      { \"id\": \"nl-be\", \"label\": { \"en\": \"Flemish\", \"fr\": \"Flamand\" } },\n      { \"id\": \"es\", \"label\": { \"en\": \"Spanish\", \"fr\": \"Espagnol\" } }\n    ] },\n    \"profiles\": { \"kind\": \"file\", \"required\": false, \"accept\": [\"json\"], \"label\": { \"en\": \"Language profiles (avatar, voice, address, imposed words)\", \"fr\": \"Profils de langue (avatar, voix, tu ou vous, mots imposés)\" } },\n    \"script\": { \"kind\": \"file\", \"required\": false, \"accept\": [\"md\", \"txt\", \"docx\", \"srt\", \"vtt\"], \"label\": { \"en\": \"Script with timecodes\", \"fr\": \"Script avec timecodes\" } },\n    \"video\": { \"kind\": \"file\", \"accept\": [\"mp4\", \"mov\"], \"label\": { \"en\": \"Source video\", \"fr\": \"Vidéo d'origine\" } },\n    \"scorm\": { \"kind\": \"file\", \"accept\": [\"zip\"], \"label\": { \"en\": \"Course exported from Rise (SCORM)\", \"fr\": \"Cours exporté de Rise (SCORM)\" } }\n  },\n  \"services\": [\n    { \"id\": \"heygen\", \"title\": { \"en\": \"HeyGen (avatar and voice)\", \"fr\": \"HeyGen (avatar et voix)\" }, \"hosts\": [\"api.heygen.com\"], \"data\": [\"prompts\", \"media\"], \"secret\": \"HEYGEN_API_KEY\", \"spends\": \"service\", \"limit\": { \"atOnce\": 3 } }\n  ],\n  \"steps\": [\n    { \"id\": \"profile\", \"title\": { \"en\": \"1. Avatar and language\", \"fr\": \"1. Avatar et langue\" }, \"by\": \"human\", \"ask\": \"text\", \"to\": { \"en\": \"the project lead\", \"fr\": \"la cheffe de projet\" }, \"each\": \"languages\",\n      \"when\": { \"input\": \"profiles\", \"is\": \"absent\" }, \"brief\": \"briefs/profile.md\", \"writes\": [\"profile\"], \"timeout\": \"7d\" },\n\n    { \"id\": \"transcribe\", \"title\": { \"en\": \"2. Transcribe the source video\", \"fr\": \"2. Transcrire la vidéo d'origine\" }, \"by\": \"script\", \"run\": \"scripts/transcribe.mjs\",\n      \"when\": { \"input\": \"script\", \"is\": \"absent\" }, \"reads\": [\"video\"], \"writes\": [\"transcript\"], \"timeout\": \"2h\" },\n\n    { \"id\": \"translate-a\", \"title\": { \"en\": \"3. Translate (model A)\", \"fr\": \"3. Traduire (modèle A)\" }, \"by\": \"agent\", \"agent\": \"translator-a\", \"brief\": \"briefs/translate.md\",\n      \"each\": \"languages\", \"after\": [\"profile\", \"transcribe\"], \"reads\": [\"script\", \"transcript\", \"profile\", \"profiles\"], \"writes\": [\"draft-a\"],\n      \"tools\": [\"fs.read\", \"fs.write\"], \"spends\": \"model\", \"timeout\": \"30m\", \"retry\": { \"times\": 2, \"wait\": \"1m\" } },\n    { \"id\": \"translate-b\", \"title\": { \"en\": \"3. Translate (model B)\", \"fr\": \"3. Traduire (modèle B)\" }, \"by\": \"agent\", \"agent\": \"translator-b\", \"brief\": \"briefs/translate.md\",\n      \"each\": \"languages\", \"after\": [\"profile\", \"transcribe\"], \"reads\": [\"script\", \"transcript\", \"profile\", \"profiles\"], \"writes\": [\"draft-b\"],\n      \"tools\": [\"fs.read\", \"fs.write\"], \"spends\": \"model\", \"timeout\": \"30m\", \"retry\": { \"times\": 2, \"wait\": \"1m\" } },\n    { \"id\": \"translate-c\", \"title\": { \"en\": \"3. Translate (model C)\", \"fr\": \"3. Traduire (modèle C)\" }, \"by\": \"agent\", \"agent\": \"translator-c\", \"brief\": \"briefs/translate.md\",\n      \"each\": \"languages\", \"after\": [\"profile\", \"transcribe\"], \"reads\": [\"script\", \"transcript\", \"profile\", \"profiles\"], \"writes\": [\"draft-c\"],\n      \"tools\": [\"fs.read\", \"fs.write\"], \"spends\": \"model\", \"timeout\": \"30m\", \"retry\": { \"times\": 2, \"wait\": \"1m\" } },\n    { \"id\": \"pick\", \"title\": { \"en\": \"3. Keep the best translation\", \"fr\": \"3. Garder la meilleure traduction\" }, \"by\": \"agent\", \"agent\": \"editor\", \"brief\": \"briefs/pick.md\",\n      \"each\": \"languages\", \"after\": [\"translate-a\", \"translate-b\", \"translate-c\"], \"reads\": [\"draft-a\", \"draft-b\", \"draft-c\", \"profile\", \"profiles\"], \"writes\": [\"text\"],\n      \"tools\": [\"fs.read\", \"fs.write\"], \"spends\": \"model\", \"timeout\": \"30m\" },\n    { \"id\": \"text-review\", \"title\": { \"en\": \"3. Approve the texts\", \"fr\": \"3. Valider les textes\" }, \"by\": \"human\", \"ask\": \"review\", \"to\": { \"en\": \"the language reviewer\", \"fr\": \"la relectrice\" }, \"each\": \"languages\",\n      \"after\": [\"pick\"], \"reads\": [\"text\"], \"verdict\": { \"back\": \"pick\", \"max\": 5 }, \"timeout\": \"7d\" },\n\n    { \"id\": \"motion\", \"title\": { \"en\": \"4. Read gestures and motion design\", \"fr\": \"4. Extraire gestes et effets\" }, \"by\": \"agent\", \"agent\": \"motion-reader\", \"brief\": \"briefs/motion.md\",\n      \"reads\": [\"video\"], \"writes\": [\"motion\"], \"needs\": [\"agent.files\"], \"tools\": [\"fs.read\", \"fs.write\", \"media.see\", \"shell.run\"], \"spends\": \"model\", \"timeout\": \"1h\" },\n\n    { \"id\": \"avatar\", \"title\": { \"en\": \"5. Generate the avatar with its voice\", \"fr\": \"5. Générer l'avatar avec la voix\" }, \"by\": \"script\", \"run\": \"scripts/avatar.mjs\", \"service\": \"heygen\",\n      \"each\": \"languages\", \"after\": [\"text-review\"], \"reads\": [\"text\", \"profile\", \"profiles\"], \"writes\": [\"avatar-video\"], \"spends\": \"service\", \"timeout\": \"1h\", \"retry\": { \"times\": 2, \"wait\": \"5s\" } },\n    { \"id\": \"excerpts\", \"title\": { \"en\": \"6. Record the film excerpts\", \"fr\": \"6. Enregistrer les extraits de films\" }, \"by\": \"human\", \"ask\": \"files\", \"to\": { \"en\": \"the video editor\", \"fr\": \"le monteur\" }, \"brief\": \"briefs/excerpts.md\",\n      \"each\": \"languages\", \"after\": [\"transcribe\"], \"reads\": [\"script\", \"transcript\"], \"writes\": [\"clips\"], \"timeout\": \"7d\" },\n    { \"id\": \"course\", \"title\": { \"en\": \"7. Translate the written course\", \"fr\": \"7. Traduire les cours écrits\" }, \"by\": \"script\", \"run\": \"scripts/course.mjs\",\n      \"each\": \"languages\", \"after\": [\"text-review\"], \"reads\": [\"scorm\", \"text\", \"profile\", \"profiles\"], \"writes\": [\"course-text\"], \"timeout\": \"1h\" },\n\n    { \"id\": \"edit\", \"title\": { \"en\": \"8. Edit the video\", \"fr\": \"8. Monter la vidéo\" }, \"by\": \"script\", \"run\": \"scripts/edit.mjs\",\n      \"each\": \"languages\", \"after\": [\"avatar\", \"excerpts\", \"motion\"], \"reads\": [\"avatar-video\", \"clips\", \"motion\"], \"writes\": [\"video-out\"], \"timeout\": \"2h\" },\n\n    { \"id\": \"check-language\", \"title\": { \"en\": \"9. Check the language\", \"fr\": \"9. Contrôler la langue\" }, \"by\": \"agent\", \"agent\": \"language-checker\", \"brief\": \"briefs/check-language.md\",\n      \"each\": \"languages\", \"after\": [\"edit\", \"course\"], \"reads\": [\"text\", \"course-text\", \"profile\", \"profiles\"], \"verdict\": { \"back\": \"pick\", \"max\": 3 },\n      \"tools\": [\"fs.read\"], \"spends\": \"model\", \"timeout\": \"30m\" },\n    { \"id\": \"check-video\", \"title\": { \"en\": \"9. Check the video\", \"fr\": \"9. Contrôler la vidéo\" }, \"by\": \"agent\", \"agent\": \"video-checker\", \"brief\": \"briefs/check-video.md\",\n      \"each\": \"languages\", \"after\": [\"check-language\"], \"reads\": [\"video-out\", \"motion\"], \"verdict\": { \"back\": \"edit\", \"max\": 3 },\n      \"tools\": [\"fs.read\", \"media.see\", \"shell.run\"], \"spends\": \"model\", \"timeout\": \"30m\" },\n\n    { \"id\": \"client-review\", \"title\": { \"en\": \"10. Client approval\", \"fr\": \"10. Validation de la cliente\" }, \"by\": \"human\", \"ask\": \"review\", \"to\": { \"en\": \"the client\", \"fr\": \"la cliente\" }, \"each\": \"languages\",\n      \"after\": [\"check-video\"], \"reads\": [\"video-out\", \"course-text\"], \"verdict\": { \"back\": \"edit\", \"max\": 5 }, \"timeout\": \"14d\" },\n    { \"id\": \"package\", \"title\": { \"en\": \"10. One SCORM package per language\", \"fr\": \"10. Un SCORM par langue\" }, \"by\": \"script\", \"run\": \"scripts/package.mjs\",\n      \"each\": \"languages\", \"after\": [\"client-review\"], \"reads\": [\"scorm\", \"course-text\", \"video-out\"], \"writes\": [\"delivery\"], \"timeout\": \"30m\" }\n  ],\n  \"outputs\": [\"delivery\"]\n}\n"
+      "size": 8259,
+      "text": "{\n  \"$comment\": \"From a script or a video to a course in several languages: ten stages, each a step done by a script, an agent or a person, linked by what they read and write, with retries and loops back. The scripts are stubs that write placeholders: replace each one with the real work (Rise, SCORM, the avatar and film services).\",\n  \"schema\": \"alta.flow/0.1\",\n  \"id\": \"course-localization\",\n  \"version\": \"0.1.0\",\n  \"title\": { \"en\": \"Localize a video course\", \"fr\": \"Localiser un cours vidéo\" },\n  \"summary\": { \"en\": \"Script or video in, one video and one SCORM package per language out, checked by agents and approved by people.\", \"fr\": \"Un script ou une vidéo en entrée, une vidéo et un paquet SCORM par langue en sortie, vérifiés par des agents et validés par des personnes.\" },\n  \"chart\": \"course-localization-team\",\n  \"inputs\": {\n    \"languages\": { \"kind\": \"choices\", \"label\": { \"en\": \"Target languages\", \"fr\": \"Langues cibles\" }, \"choices\": [\n      { \"id\": \"en\", \"label\": { \"en\": \"English\", \"fr\": \"Anglais\" } },\n      { \"id\": \"de\", \"label\": { \"en\": \"German\", \"fr\": \"Allemand\" } },\n      { \"id\": \"nl-nl\", \"label\": { \"en\": \"Dutch (Netherlands)\", \"fr\": \"Néerlandais (Pays-Bas)\" } },\n      { \"id\": \"nl-be\", \"label\": { \"en\": \"Flemish\", \"fr\": \"Flamand\" } },\n      { \"id\": \"es\", \"label\": { \"en\": \"Spanish\", \"fr\": \"Espagnol\" } }\n    ] },\n    \"profiles\": { \"kind\": \"file\", \"required\": false, \"accept\": [\"json\"], \"label\": { \"en\": \"Language profiles (avatar, voice, address, imposed words)\", \"fr\": \"Profils de langue (avatar, voix, tu ou vous, mots imposés)\" } },\n    \"script\": { \"kind\": \"file\", \"required\": false, \"accept\": [\"md\", \"txt\", \"docx\", \"srt\", \"vtt\"], \"label\": { \"en\": \"Script with timecodes\", \"fr\": \"Script avec timecodes\" } },\n    \"video\": { \"kind\": \"file\", \"accept\": [\"mp4\", \"mov\"], \"label\": { \"en\": \"Source video\", \"fr\": \"Vidéo d'origine\" } },\n    \"scorm\": { \"kind\": \"file\", \"accept\": [\"zip\"], \"label\": { \"en\": \"Course exported from Rise (SCORM)\", \"fr\": \"Cours exporté de Rise (SCORM)\" } }\n  },\n  \"services\": [\n    { \"id\": \"heygen\", \"title\": { \"en\": \"HeyGen (avatar and voice)\", \"fr\": \"HeyGen (avatar et voix)\" }, \"hosts\": [\"api.heygen.com\"], \"data\": [\"prompts\", \"media\"], \"secret\": \"HEYGEN_API_KEY\", \"spends\": \"service\", \"limit\": { \"atOnce\": 3 } }\n  ],\n  \"steps\": [\n    { \"id\": \"profile\", \"title\": { \"en\": \"1. Avatar and language\", \"fr\": \"1. Avatar et langue\" }, \"by\": \"human\", \"ask\": \"text\", \"to\": { \"en\": \"the project lead\", \"fr\": \"la cheffe de projet\" }, \"each\": \"languages\",\n      \"when\": { \"input\": \"profiles\", \"is\": \"absent\" }, \"brief\": \"briefs/profile.md\", \"writes\": [\"profile\"], \"timeout\": \"7d\" },\n\n    { \"id\": \"transcribe\", \"title\": { \"en\": \"2. Transcribe the source video\", \"fr\": \"2. Transcrire la vidéo d'origine\" }, \"by\": \"script\", \"run\": \"scripts/transcribe.mjs\",\n      \"when\": { \"input\": \"script\", \"is\": \"absent\" }, \"reads\": [\"video\"], \"writes\": [\"transcript\"], \"timeout\": \"2h\" },\n\n    { \"id\": \"translate-a\", \"title\": { \"en\": \"3. Translate, close to the source\", \"fr\": \"3. Traduire au plus près de la source\" }, \"by\": \"agent\", \"agent\": \"translator-a\", \"brief\": \"briefs/translate.md\",\n      \"each\": \"languages\", \"after\": [\"profile\", \"transcribe\"], \"reads\": [\"script\", \"transcript\", \"profile\", \"profiles\"], \"writes\": [\"draft-a\"],\n      \"tools\": [\"fs.read\", \"fs.write\"], \"spends\": \"model\", \"timeout\": \"30m\", \"retry\": { \"times\": 2, \"wait\": \"1m\" } },\n    { \"id\": \"translate-b\", \"title\": { \"en\": \"3. Translate as a native speaker says it\", \"fr\": \"3. Traduire comme le dit un natif\" }, \"by\": \"agent\", \"agent\": \"translator-b\", \"brief\": \"briefs/translate.md\",\n      \"each\": \"languages\", \"after\": [\"profile\", \"transcribe\"], \"reads\": [\"script\", \"transcript\", \"profile\", \"profiles\"], \"writes\": [\"draft-b\"],\n      \"tools\": [\"fs.read\", \"fs.write\"], \"spends\": \"model\", \"timeout\": \"30m\", \"retry\": { \"times\": 2, \"wait\": \"1m\" } },\n    { \"id\": \"translate-c\", \"title\": { \"en\": \"3. Translate for the voice\", \"fr\": \"3. Traduire pour la voix\" }, \"by\": \"agent\", \"agent\": \"translator-c\", \"brief\": \"briefs/translate.md\",\n      \"each\": \"languages\", \"after\": [\"profile\", \"transcribe\"], \"reads\": [\"script\", \"transcript\", \"profile\", \"profiles\"], \"writes\": [\"draft-c\"],\n      \"tools\": [\"fs.read\", \"fs.write\"], \"spends\": \"model\", \"timeout\": \"30m\", \"retry\": { \"times\": 2, \"wait\": \"1m\" } },\n    { \"id\": \"pick\", \"title\": { \"en\": \"3. Keep the best translation\", \"fr\": \"3. Garder la meilleure traduction\" }, \"by\": \"agent\", \"agent\": \"editor\", \"brief\": \"briefs/pick.md\",\n      \"each\": \"languages\", \"after\": [\"translate-a\", \"translate-b\", \"translate-c\"], \"reads\": [\"draft-a\", \"draft-b\", \"draft-c\", \"profile\", \"profiles\"], \"writes\": [\"text\"],\n      \"tools\": [\"fs.read\", \"fs.write\"], \"spends\": \"model\", \"timeout\": \"30m\" },\n    { \"id\": \"text-review\", \"title\": { \"en\": \"3. Approve the texts\", \"fr\": \"3. Valider les textes\" }, \"by\": \"human\", \"ask\": \"review\", \"to\": { \"en\": \"the language reviewer\", \"fr\": \"la relectrice\" }, \"each\": \"languages\",\n      \"after\": [\"pick\"], \"reads\": [\"text\"], \"verdict\": { \"back\": \"pick\", \"max\": 5 }, \"timeout\": \"7d\" },\n\n    { \"id\": \"motion\", \"title\": { \"en\": \"4. Read gestures and motion design\", \"fr\": \"4. Extraire gestes et effets\" }, \"by\": \"agent\", \"agent\": \"motion-reader\", \"brief\": \"briefs/motion.md\",\n      \"reads\": [\"video\"], \"writes\": [\"motion\"], \"needs\": [\"agent.files\"], \"tools\": [\"fs.read\", \"fs.write\", \"media.see\", \"shell.run\"], \"spends\": \"model\", \"timeout\": \"1h\" },\n\n    { \"id\": \"avatar\", \"title\": { \"en\": \"5. Generate the avatar with its voice\", \"fr\": \"5. Générer l'avatar avec la voix\" }, \"by\": \"script\", \"run\": \"scripts/avatar.mjs\", \"service\": \"heygen\",\n      \"each\": \"languages\", \"after\": [\"text-review\"], \"reads\": [\"text\", \"profile\", \"profiles\"], \"writes\": [\"avatar-video\"], \"spends\": \"service\", \"timeout\": \"1h\", \"retry\": { \"times\": 2, \"wait\": \"5s\" } },\n    { \"id\": \"excerpts\", \"title\": { \"en\": \"6. Record the film excerpts\", \"fr\": \"6. Enregistrer les extraits de films\" }, \"by\": \"human\", \"ask\": \"files\", \"to\": { \"en\": \"the video editor\", \"fr\": \"le monteur\" }, \"brief\": \"briefs/excerpts.md\",\n      \"each\": \"languages\", \"after\": [\"transcribe\"], \"reads\": [\"script\", \"transcript\"], \"writes\": [\"clips\"], \"timeout\": \"7d\" },\n    { \"id\": \"course\", \"title\": { \"en\": \"7. Translate the written course\", \"fr\": \"7. Traduire les cours écrits\" }, \"by\": \"script\", \"run\": \"scripts/course.mjs\",\n      \"each\": \"languages\", \"after\": [\"text-review\"], \"reads\": [\"scorm\", \"text\", \"profile\", \"profiles\"], \"writes\": [\"course-text\"], \"timeout\": \"1h\" },\n\n    { \"id\": \"edit\", \"title\": { \"en\": \"8. Edit the video\", \"fr\": \"8. Monter la vidéo\" }, \"by\": \"script\", \"run\": \"scripts/edit.mjs\",\n      \"each\": \"languages\", \"after\": [\"avatar\", \"excerpts\", \"motion\"], \"reads\": [\"avatar-video\", \"clips\", \"motion\"], \"writes\": [\"video-out\"], \"timeout\": \"2h\" },\n\n    { \"id\": \"check-language\", \"title\": { \"en\": \"9. Check the language\", \"fr\": \"9. Contrôler la langue\" }, \"by\": \"agent\", \"agent\": \"language-checker\", \"brief\": \"briefs/check-language.md\",\n      \"each\": \"languages\", \"after\": [\"edit\", \"course\"], \"reads\": [\"text\", \"course-text\", \"profile\", \"profiles\"], \"verdict\": { \"back\": \"pick\", \"max\": 3 },\n      \"tools\": [\"fs.read\"], \"spends\": \"model\", \"timeout\": \"30m\" },\n    { \"id\": \"check-video\", \"title\": { \"en\": \"9. Check the video\", \"fr\": \"9. Contrôler la vidéo\" }, \"by\": \"agent\", \"agent\": \"video-checker\", \"brief\": \"briefs/check-video.md\",\n      \"each\": \"languages\", \"after\": [\"check-language\"], \"reads\": [\"video-out\", \"motion\"], \"verdict\": { \"back\": \"edit\", \"max\": 3 },\n      \"tools\": [\"fs.read\", \"media.see\", \"shell.run\"], \"spends\": \"model\", \"timeout\": \"30m\" },\n\n    { \"id\": \"client-review\", \"title\": { \"en\": \"10. Client approval\", \"fr\": \"10. Validation de la cliente\" }, \"by\": \"human\", \"ask\": \"review\", \"to\": { \"en\": \"the client\", \"fr\": \"la cliente\" }, \"each\": \"languages\",\n      \"after\": [\"check-video\"], \"reads\": [\"video-out\", \"course-text\"], \"verdict\": { \"back\": \"edit\", \"max\": 5 }, \"timeout\": \"14d\" },\n    { \"id\": \"package\", \"title\": { \"en\": \"10. One SCORM package per language\", \"fr\": \"10. Un SCORM par langue\" }, \"by\": \"script\", \"run\": \"scripts/package.mjs\",\n      \"each\": \"languages\", \"after\": [\"client-review\"], \"reads\": [\"scorm\", \"course-text\", \"video-out\"], \"writes\": [\"delivery\"], \"timeout\": \"30m\" }\n  ],\n  \"outputs\": [\"delivery\"]\n}\n"
     },
     "course-localization:scripts/avatar.mjs": {
       "path": "scripts/avatar.mjs",
@@ -1709,8 +1709,8 @@
           {
             "id": "translate-a",
             "title": {
-              "en": "3. Translate (model A)",
-              "fr": "3. Traduire (modèle A)"
+              "en": "3. Translate, close to the source",
+              "fr": "3. Traduire au plus près de la source"
             },
             "by": "agent",
             "agent": "translator-a",
@@ -1743,8 +1743,8 @@
           {
             "id": "translate-b",
             "title": {
-              "en": "3. Translate (model B)",
-              "fr": "3. Traduire (modèle B)"
+              "en": "3. Translate as a native speaker says it",
+              "fr": "3. Traduire comme le dit un natif"
             },
             "by": "agent",
             "agent": "translator-b",
@@ -1777,8 +1777,8 @@
           {
             "id": "translate-c",
             "title": {
-              "en": "3. Translate (model C)",
-              "fr": "3. Traduire (modèle C)"
+              "en": "3. Translate for the voice",
+              "fr": "3. Traduire pour la voix"
             },
             "by": "agent",
             "agent": "translator-c",
@@ -2677,8 +2677,8 @@
           {
             "id": "translate-a",
             "title": {
-              "en": "3. Translate (model A)",
-              "fr": "3. Traduire (modèle A)"
+              "en": "3. Translate, close to the source",
+              "fr": "3. Traduire au plus près de la source"
             },
             "by": "agent",
             "agent": "translator-a",
@@ -2711,8 +2711,8 @@
           {
             "id": "translate-b",
             "title": {
-              "en": "3. Translate (model B)",
-              "fr": "3. Traduire (modèle B)"
+              "en": "3. Translate as a native speaker says it",
+              "fr": "3. Traduire comme le dit un natif"
             },
             "by": "agent",
             "agent": "translator-b",
@@ -2745,8 +2745,8 @@
           {
             "id": "translate-c",
             "title": {
-              "en": "3. Translate (model C)",
-              "fr": "3. Traduire (modèle C)"
+              "en": "3. Translate for the voice",
+              "fr": "3. Traduire pour la voix"
             },
             "by": "agent",
             "agent": "translator-c",
@@ -3512,8 +3512,8 @@
           {
             "id": "translate-a",
             "title": {
-              "en": "3. Translate (model A)",
-              "fr": "3. Traduire (modèle A)"
+              "en": "3. Translate, close to the source",
+              "fr": "3. Traduire au plus près de la source"
             },
             "by": "agent",
             "agent": "translator-a",
@@ -3546,8 +3546,8 @@
           {
             "id": "translate-b",
             "title": {
-              "en": "3. Translate (model B)",
-              "fr": "3. Traduire (modèle B)"
+              "en": "3. Translate as a native speaker says it",
+              "fr": "3. Traduire comme le dit un natif"
             },
             "by": "agent",
             "agent": "translator-b",
@@ -3580,8 +3580,8 @@
           {
             "id": "translate-c",
             "title": {
-              "en": "3. Translate (model C)",
-              "fr": "3. Traduire (modèle C)"
+              "en": "3. Translate for the voice",
+              "fr": "3. Traduire pour la voix"
             },
             "by": "agent",
             "agent": "translator-c",
@@ -4290,8 +4290,8 @@
           {
             "id": "translate-a",
             "title": {
-              "en": "3. Translate (model A)",
-              "fr": "3. Traduire (modèle A)"
+              "en": "3. Translate, close to the source",
+              "fr": "3. Traduire au plus près de la source"
             },
             "by": "agent",
             "agent": "translator-a",
@@ -4324,8 +4324,8 @@
           {
             "id": "translate-b",
             "title": {
-              "en": "3. Translate (model B)",
-              "fr": "3. Traduire (modèle B)"
+              "en": "3. Translate as a native speaker says it",
+              "fr": "3. Traduire comme le dit un natif"
             },
             "by": "agent",
             "agent": "translator-b",
@@ -4358,8 +4358,8 @@
           {
             "id": "translate-c",
             "title": {
-              "en": "3. Translate (model C)",
-              "fr": "3. Traduire (modèle C)"
+              "en": "3. Translate for the voice",
+              "fr": "3. Traduire pour la voix"
             },
             "by": "agent",
             "agent": "translator-c",
@@ -5267,8 +5267,8 @@
           {
             "id": "translate-a",
             "title": {
-              "en": "3. Translate (model A)",
-              "fr": "3. Traduire (modèle A)"
+              "en": "3. Translate, close to the source",
+              "fr": "3. Traduire au plus près de la source"
             },
             "by": "agent",
             "agent": "translator-a",
@@ -5301,8 +5301,8 @@
           {
             "id": "translate-b",
             "title": {
-              "en": "3. Translate (model B)",
-              "fr": "3. Traduire (modèle B)"
+              "en": "3. Translate as a native speaker says it",
+              "fr": "3. Traduire comme le dit un natif"
             },
             "by": "agent",
             "agent": "translator-b",
@@ -5335,8 +5335,8 @@
           {
             "id": "translate-c",
             "title": {
-              "en": "3. Translate (model C)",
-              "fr": "3. Traduire (modèle C)"
+              "en": "3. Translate for the voice",
+              "fr": "3. Traduire pour la voix"
             },
             "by": "agent",
             "agent": "translator-c",
@@ -5737,33 +5737,33 @@
     },
     "20261208-incend:work/draft-a@de/text.md": {
       "path": "work/draft-a@de/text.md",
-      "size": 38,
-      "text": "# Traduction, modèle A (de)\n\nTour 1.\n"
+      "size": 35,
+      "text": "# Traduction fidèle (de)\n\nTour 1.\n"
     },
     "20261208-incend:work/draft-a@en/text.md": {
       "path": "work/draft-a@en/text.md",
-      "size": 38,
-      "text": "# Traduction, modèle A (en)\n\nTour 1.\n"
+      "size": 35,
+      "text": "# Traduction fidèle (en)\n\nTour 1.\n"
     },
     "20261208-incend:work/draft-b@de/text.md": {
       "path": "work/draft-b@de/text.md",
-      "size": 38,
-      "text": "# Traduction, modèle B (de)\n\nTour 1.\n"
+      "size": 34,
+      "text": "# Traduction native (de)\n\nTour 1.\n"
     },
     "20261208-incend:work/draft-b@en/text.md": {
       "path": "work/draft-b@en/text.md",
-      "size": 38,
-      "text": "# Traduction, modèle B (en)\n\nTour 1.\n"
+      "size": 34,
+      "text": "# Traduction native (en)\n\nTour 1.\n"
     },
     "20261208-incend:work/draft-c@de/text.md": {
       "path": "work/draft-c@de/text.md",
-      "size": 38,
-      "text": "# Traduction, modèle C (de)\n\nTour 1.\n"
+      "size": 40,
+      "text": "# Traduction pour la voix (de)\n\nTour 1.\n"
     },
     "20261208-incend:work/draft-c@en/text.md": {
       "path": "work/draft-c@en/text.md",
-      "size": 38,
-      "text": "# Traduction, modèle C (en)\n\nTour 1.\n"
+      "size": 40,
+      "text": "# Traduction pour la voix (en)\n\nTour 1.\n"
     },
     "20261208-incend:work/motion/text.md": {
       "path": "work/motion/text.md",
@@ -5812,18 +5812,18 @@
     },
     "20261205-gestes:work/draft-a@nl-nl/text.md": {
       "path": "work/draft-a@nl-nl/text.md",
-      "size": 41,
-      "text": "# Traduction, modèle A (nl-nl)\n\nTour 1.\n"
+      "size": 38,
+      "text": "# Traduction fidèle (nl-nl)\n\nTour 1.\n"
     },
     "20261205-gestes:work/draft-b@nl-nl/text.md": {
       "path": "work/draft-b@nl-nl/text.md",
-      "size": 41,
-      "text": "# Traduction, modèle B (nl-nl)\n\nTour 1.\n"
+      "size": 37,
+      "text": "# Traduction native (nl-nl)\n\nTour 1.\n"
     },
     "20261205-gestes:work/draft-c@nl-nl/text.md": {
       "path": "work/draft-c@nl-nl/text.md",
-      "size": 41,
-      "text": "# Traduction, modèle C (nl-nl)\n\nTour 1.\n"
+      "size": 43,
+      "text": "# Traduction pour la voix (nl-nl)\n\nTour 1.\n"
     },
     "20261205-gestes:work/motion/text.md": {
       "path": "work/motion/text.md",
@@ -5922,33 +5922,33 @@
     },
     "20261201-accueil:work/draft-a@en/text.md": {
       "path": "work/draft-a@en/text.md",
-      "size": 38,
-      "text": "# Traduction, modèle A (en)\n\nTour 1.\n"
+      "size": 35,
+      "text": "# Traduction fidèle (en)\n\nTour 1.\n"
     },
     "20261201-accueil:work/draft-a@es/text.md": {
       "path": "work/draft-a@es/text.md",
-      "size": 38,
-      "text": "# Traduction, modèle A (es)\n\nTour 1.\n"
+      "size": 35,
+      "text": "# Traduction fidèle (es)\n\nTour 1.\n"
     },
     "20261201-accueil:work/draft-b@en/text.md": {
       "path": "work/draft-b@en/text.md",
-      "size": 38,
-      "text": "# Traduction, modèle B (en)\n\nTour 1.\n"
+      "size": 34,
+      "text": "# Traduction native (en)\n\nTour 1.\n"
     },
     "20261201-accueil:work/draft-b@es/text.md": {
       "path": "work/draft-b@es/text.md",
-      "size": 38,
-      "text": "# Traduction, modèle B (es)\n\nTour 1.\n"
+      "size": 34,
+      "text": "# Traduction native (es)\n\nTour 1.\n"
     },
     "20261201-accueil:work/draft-c@en/text.md": {
       "path": "work/draft-c@en/text.md",
-      "size": 38,
-      "text": "# Traduction, modèle C (en)\n\nTour 1.\n"
+      "size": 40,
+      "text": "# Traduction pour la voix (en)\n\nTour 1.\n"
     },
     "20261201-accueil:work/draft-c@es/text.md": {
       "path": "work/draft-c@es/text.md",
-      "size": 38,
-      "text": "# Traduction, modèle C (es)\n\nTour 1.\n"
+      "size": 40,
+      "text": "# Traduction pour la voix (es)\n\nTour 1.\n"
     },
     "20261201-accueil:work/motion/text.md": {
       "path": "work/motion/text.md",
@@ -6057,33 +6057,33 @@
     },
     "20261207-distance:work/draft-a@en/text.md": {
       "path": "work/draft-a@en/text.md",
-      "size": 38,
-      "text": "# Traduction, modèle A (en)\n\nTour 1.\n"
+      "size": 35,
+      "text": "# Traduction fidèle (en)\n\nTour 1.\n"
     },
     "20261207-distance:work/draft-a@nl-be/text.md": {
       "path": "work/draft-a@nl-be/text.md",
-      "size": 41,
-      "text": "# Traduction, modèle A (nl-be)\n\nTour 1.\n"
+      "size": 38,
+      "text": "# Traduction fidèle (nl-be)\n\nTour 1.\n"
     },
     "20261207-distance:work/draft-b@en/text.md": {
       "path": "work/draft-b@en/text.md",
-      "size": 38,
-      "text": "# Traduction, modèle B (en)\n\nTour 1.\n"
+      "size": 34,
+      "text": "# Traduction native (en)\n\nTour 1.\n"
     },
     "20261207-distance:work/draft-b@nl-be/text.md": {
       "path": "work/draft-b@nl-be/text.md",
-      "size": 41,
-      "text": "# Traduction, modèle B (nl-be)\n\nTour 1.\n"
+      "size": 37,
+      "text": "# Traduction native (nl-be)\n\nTour 1.\n"
     },
     "20261207-distance:work/draft-c@en/text.md": {
       "path": "work/draft-c@en/text.md",
-      "size": 38,
-      "text": "# Traduction, modèle C (en)\n\nTour 1.\n"
+      "size": 40,
+      "text": "# Traduction pour la voix (en)\n\nTour 1.\n"
     },
     "20261207-distance:work/draft-c@nl-be/text.md": {
       "path": "work/draft-c@nl-be/text.md",
-      "size": 41,
-      "text": "# Traduction, modèle C (nl-be)\n\nTour 1.\n"
+      "size": 43,
+      "text": "# Traduction pour la voix (nl-be)\n\nTour 1.\n"
     },
     "20261207-distance:work/motion/text.md": {
       "path": "work/motion/text.md",
@@ -6121,7 +6121,7 @@
       "briefs/pick.md": "4ef3aa46499d19f4ee0b92161484559160ea1dec8865a8287c550f1cb585ce15",
       "briefs/profile.md": "613860bd3f40f02ce5c33a307da9fb014b25930dc6658527294a28003f70ccc4",
       "briefs/translate.md": "8ad5a51af5c6b29227a78d96b32c10891ef206cc60b87094ac77e7b33f492c3e",
-      "flow.json": "562a80d59572591e861c5d3820d65b922a3738f23cdc3052abf3c0a543f317ce",
+      "flow.json": "5297eb82baa795512174b70cd947cf63dbef8f05e0e46176a99096a0aa3e8767",
       "scripts/avatar.mjs": "e4e30dc645d18e6180c6584cc98f90d6aac9a8bb8facac401ee43efd8c407984",
       "scripts/course.mjs": "abf3923fab0fd13b4c9b6c368a6244db165dd122ea218d692875e3bf5a7504b3",
       "scripts/edit.mjs": "ca3e234e0011dca29258a21e9c94a01f50d719e6c66c9b32e87a58af83545ba1",

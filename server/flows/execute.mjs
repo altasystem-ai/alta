@@ -30,7 +30,7 @@ export async function doStep({ flow, flowDir, dir, run, key, agents, signal }) {
     if (step.by === "agent") {
       const brief = readFileSync(join(flowDir, step.brief), "utf8");
       const text = R.agentMessage(flow, run, key, dir, brief, filesIn);
-      return written(await doAgent({ via: agents, chart: flow.chart, step, input, text, session: R.sessionOf(run, key), timeoutMs, parse, signal }), input);
+      return written(await doAgent({ via: agents, chart: flow.chart, flowDir, step, input, text, session: R.sessionOf(run, key), timeoutMs, parse, signal }), input);
     }
     return { ok: false, error: `${key}: a person's step is not done by the engine` };
   } catch (e) {

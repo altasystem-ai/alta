@@ -12,7 +12,7 @@ L'exemple complet est dans le dépôt, sous `examples/chart-flow/course-localiza
 
 <Prereqs time="45 minutes">
 
-- Un Mac avec Alta OS et son Installation faite jusqu'à **Le moteur de flows** : [Installer Alta OS](/fr/start/alta-os). `alta status` liste alors `alta-os` et `flows-inngest`.
+- Un Mac avec Alta OS et son Installation faite jusqu'à **Le moteur de flows** : [Installer Alta OS](/fr/start/alta-os). `alta status` liste alors `alta-os` et `flows-inngest`. Sur Linux, ou sans Alta OS : [Le faire tourner sans Alta OS](#le-faire-tourner-sans-alta-os).
 - La commande `alta`, 0.9.0 ou plus : [Installer la CLI](/fr/start/install).
 - Le [Démarrage rapide](/fr/start/quickstart) : `alta chart new`, `alta lint`, `alta install`.
 
@@ -80,7 +80,16 @@ Déclare-le dans `chart.json`, avec les outils qu'il peut utiliser, et crée-le 
 
 L'id d'un agent est son nom sur toute la machine, à côté des agents des autres charts : choisis des ids à toi (`translator-a`, pas `reviewer`).
 
-`need:mind` est l'IA que le propriétaire a choisie dans l'Installation (Claude avec sa connexion, ChatGPT, ou un modèle local). Les agents d'un chart tournent sur le runtime de la machine ; les outils d'un sous-agent (`Read`, `Write`, `Bash`) deviennent ceux d'Alta (`fs.read`, `fs.write`, `shell.run`) : la liste est dans la [référence des charts](/fr/charts/reference). Chaque étape d'agent réfléchit avec cette IA : un flow écrit pour Claude donne le même travail quand le propriétaire a choisi Claude dans l'Installation, et un petit modèle local peut ne pas suivre un long brief.
+`need:mind` est l'IA que le propriétaire a choisie dans l'Installation (Claude avec sa connexion, ChatGPT, ou un modèle local). Les agents d'un chart tournent sur le runtime de la machine ; les outils d'un sous-agent (`Read`, `Write`, `Bash`) deviennent ceux d'Alta (`fs.read`, `fs.write`, `shell.run`) : la liste est dans la [référence des charts](/fr/charts/reference). Un agent sur `need:mind` réfléchit avec cette IA : un flow écrit pour Claude donne le même travail quand le propriétaire a choisi Claude dans l'Installation, et un petit modèle local peut ne pas suivre un long brief.
+
+Pour mettre les agents sur des modèles différents, donne à chacun un besoin à lui, épinglé à un modèle, et nomme-le sur l'agent :
+
+```json [chart.json]
+"needs": { "mind-fast": { "model": "anthropic/claude-haiku-4-5" }, "mind-deep": { "model": "anthropic/claude-sonnet-4-6" } },
+"agents": [ { "id": "translator-a", "model": "need:mind-deep", … }, { "id": "translator-c", "model": "need:mind-fast", … } ]
+```
+
+Un modèle qu'aucun runtime n'offre (DeepL, Gemini, Mistral) s'appelle depuis une étape faite par un script, sa clé étant le secret d'un service (étape 4) : trois traductions par trois fournisseurs sont trois étapes de script, puis une étape d'agent qui choisit.
 
 ## 3. Fais du script des étapes
 
@@ -103,7 +112,7 @@ Lis le script qui enchaîne les appels, et écris une étape par appel. Trois so
       "data": ["prompts", "media"], "secret": "HEYGEN_API_KEY", "spends": "service", "limit": { "atOnce": 3 } }
   ],
   "steps": [
-    { "id": "translate-a", "title": { "en": "Translate (model A)", "fr": "Traduire (modèle A)" },
+    { "id": "translate-a", "title": { "en": "Translate, close to the source", "fr": "Traduire au plus près de la source" },
       "by": "agent", "agent": "translator-a", "brief": "briefs/translate.md", "each": "languages",
       "reads": ["script"], "writes": ["draft-a"], "tools": ["fs.read", "fs.write"],
       "spends": "model", "timeout": "30m", "retry": { "times": 2, "wait": "1m" } },
@@ -223,6 +232,26 @@ Un non renvoie le travail à `pick` pour cette langue seulement, avec le comment
 Chaque run a son dossier, `~/.local/state/alta/flows/runs/<run>/` : `inputs/`, `work/<nom>@<item>/` (ce que les étapes ont écrit) et `logs/` (la sortie de chaque script et de chaque agent).
 
 Quand une étape échoue, `alta flow status <run>` dit laquelle et pourquoi. Tout l'échange est dans `logs/` du run : le message reçu par chaque agent et sa réponse, la sortie de chaque script.
+
+## Le faire tourner sans Alta OS
+
+Sur Linux, ou sur un Mac sans Alta OS, le même flow tourne avec la commande du moteur, et Claude Code fait les étapes d'agent : pas de runtime, pas d'`alta install`. Il faut Node 22, la commande `claude` connectée, et un clone du dépôt (la commande est `server/flows/cli.mjs`).
+
+```sh [Terminal]
+git clone https://github.com/altasystem-ai/alta && cd alta && npm install
+export ALTA_FLOW_AGENTS=claude
+node server/flows/cli.mjs check ../course-localization-crew/flows/course-localization
+node server/flows/cli.mjs approve ../course-localization-crew/flows/course-localization
+node server/flows/cli.mjs start ../course-localization-crew/flows/course-localization languages=en script=./lecon-1.md --engine local
+node server/flows/cli.mjs status <run>
+node server/flows/cli.mjs answer <run> text-review@en yes
+```
+
+Chaque étape d'agent est un `claude -p` dans le dossier du run. L'agent est celui du chart où se trouve le flow : son `SOUL.md` et son `AGENTS.md` passent en tête du message, ses outils sont les `tools` de l'étape, et son modèle est celui que son besoin épingle (un modèle `anthropic/` ; un agent épinglé à un autre fournisseur fait échouer l'étape, Claude Code ne fait tourner que des modèles Claude).
+
+Un run ne démarre pas tant qu'un secret de ses services manque, même avec les scripts factices de l'exemple : mets d'abord `HEYGEN_API_KEY=…` dans `~/.local/state/alta/flows/secrets.env` (étape 4).
+
+`--engine local` fait les étapes dans la commande : le run avance tant qu'une commande tourne, et s'arrête à une étape qui attend une personne jusqu'à `answer`. Pour des runs qui durent des jours, survivent à un redémarrage et s'affichent dans un tableau de bord, fais-le tourner sur Inngest : les commandes sont dans `runners/inngest/README.md` (`npx inngest-cli dev`, puis `node worker.mjs <dossier du flow>` avec `ALTA_FLOW_AGENTS=claude`, puis `start … --engine inngest`).
 
 ## 8. Change-le
 
