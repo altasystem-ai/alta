@@ -8,7 +8,8 @@
 //              `alta pull` downloaded and verified (~/.local/share/alta/charts/<repo>/<id>/)
 //   release    ~/.local/state/alta/charts/<id>/release.json, mode 600: { chart, version, revision, digest, values,
 //              valuesDigest, installedAt, conditions, folder, kept, reason, replaced?, from?, pinned?, pinReason?,
-//              render, removing?, runtime? }: the current revision (`render`: what its agents' render marks become,
+//              render, removing?, runtime?, labels? }: the current revision (`labels`: the revision whose owner label
+//              each object kept from an earlier revision still carries) (`render`: what its agents' render marks become,
 //              read when the revision is recorded, server/lib/render-values.mjs); a release replaced or removed goes to
 //              the archive first. `runtime` { id, version?, adapter } is the runtime the chart is bound to
 //              (alta-runtime §9): written at install from the adapter's `detect` and manifest, kept by an upgrade and a
@@ -365,14 +366,69 @@ export function editedFiles(r) {
  */
 function rewriteSteps(before, c, folder) {
   if (!before) return [];
+  const changed = rewrittenAgents(before, c, folder);
+  return (c.parts ?? []).filter(p => p.do === "agent.create" && changed.has(String(p.args?.agent))).map(p => `part-${p.id}`);
+}
+
+/** The agents of `c` whose files differ from those the installed revision wrote (every agent when those are unknown). */
+function rewrittenAgents(before, c, folder) {
   const src = sourceOf(before);
   const old = src ? readJson(join(src, "chart.json")) : null;
   // The installed files with the render values they were written with; the new ones with this machine's values now,
   // which the new revision keeps (a changed name, language or zone writes the files again).
   const render = { home: HOME, ...(before.render ?? {}) }, next = renderValues();
   const same = a => { const o = (old?.agents ?? []).find(x => x.id === a.id); return !!o && K.canonicalJson(agentTexts(src, o, render)) === K.canonicalJson(agentTexts(folder, a, next)); };
-  const changed = new Set((c.agents ?? []).filter(a => !same(a)).map(a => a.id));
-  return (c.parts ?? []).filter(p => p.do === "agent.create" && changed.has(String(p.args?.agent))).map(p => `part-${p.id}`);
+  return new Set((c.agents ?? []).filter(a => !same(a)).map(a => a.id));
+}
+
+const skillName = s => (typeof s?.slug === "string" ? s.slug : typeof s?.ref === "string" ? s.ref.split("/").pop() : null);
+/** The runtime objects a chart wants, as the owner labels name them: `"<kind>/<name>"`. */
+const labelKeys = c => [...(c?.agents ?? []).map(a => `agent/${a.id}`), ...(c?.kind === "system" && c?.main ? ["agent/main"] : []),
+  ...(c?.automations ?? []).map(a => `automation/${a.key}`), ...(c?.skills ?? []).map(skillName).filter(Boolean).map(x => `skill/${x}`)];
+
+/**
+ * The release record's `labels` for a new revision (alta-chart §14): for each object the new revision keeps from the
+ * one before without writing it again (it was wanted before; an agent whose files the new revision changes is written
+ * again), the revision its owner label still carries: the one before's, or the one it already carried. Nothing for a
+ * first install.
+ */
+function carriedLabels(before, c, rewritten = new Set()) {
+  if (!before) return undefined;
+  const src = sourceOf(before) ?? before.folder;
+  const was = new Set(labelKeys(typeof src === "string" ? readJson(join(src, "chart.json")) : null));
+  const prev = before.labels && typeof before.labels === "object" ? before.labels : {};
+  const out = {};
+  for (const k of labelKeys(c)) {
+    if (!was.has(k) || (k.startsWith("agent/") && rewritten.has(k.slice(6)))) continue;
+    out[k] = Number.isInteger(prev[k]) ? prev[k] : before.revision ?? 1;
+  }
+  return Object.keys(out).length ? out : undefined;
+}
+
+/**
+ * What a new revision changes, part by part, against the installed one (read only): `{ kept, changed, added, removed }`,
+ * part ids. `changed`: the part itself differs, or it creates an agent whose files the new revision writes again (or
+ * ships a flow whose files differ). `removed`: parts of the installed revision the new chart no longer has; what they
+ * made stays until it is removed (the plan says so). Null when the installed files are not here.
+ */
+function partChanges(before, c, folder) {
+  const src = sourceOf(before);
+  const old = src ? readJson(join(src, "chart.json")) : null;
+  if (!old) return null;
+  const rewritten = rewrittenAgents(before, c, folder);
+  const was = new Map((old.parts ?? []).map(p => [p.id, p]));
+  const flowSame = f => { try { return digest(join(src, "flows", f)) === digest(join(folder, "flows", f)); } catch { return false; } };
+  const out = { kept: [], changed: [], added: [], removed: [] };
+  for (const p of c.parts ?? []) {
+    const o = was.get(p.id);
+    if (!o) { out.added.push(p.id); continue; }
+    const differs = K.canonicalJson(o) !== K.canonicalJson(p) || (p.do === "agent.create" && rewritten.has(String(p.args?.agent)))
+      || (p.do === "flow.add" && !flowSame(String(p.args?.flow ?? "")));
+    out[differs ? "changed" : "kept"].push(p.id);
+  }
+  const now = new Set((c.parts ?? []).map(p => p.id));
+  for (const p of old.parts ?? []) if (!now.has(p.id)) out.removed.push({ id: p.id, do: p.do, ...(p.args?.agent ? { agent: p.args.agent } : {}) });
+  return out;
 }
 
 /** Refuses a new revision before anything is written: a pinned release, a lower version, agent files edited by hand. */
@@ -430,7 +486,7 @@ export function template({ id, values = {}, bindings: picked, localOnly }, host)
     ...(r ? {
       release: { version: r.version, revision: r.revision ?? 1, values: r.values ?? {}, digest: r.digest ?? "", ...(r.removing ? { removing: true } : {}), ...(r.pinned ? { pinned: true, pinReason: r.pinReason ?? "" } : {}) },
       ...(refusal ? { refused: refusal } : {}),
-      edited: editedFiles(r), rewrite: rewriteSteps(r, c, folder),
+      edited: editedFiles(r), rewrite: rewriteSteps(r, c, folder), changes: partChanges(r, c, folder),
     } : {}) };
 }
 
@@ -460,7 +516,8 @@ export async function admit({ id, values = {}, grants = [], replaceEdited = fals
   const d = digest(folder);
   const kept = keepVersion(id, c.version, folder, d);
   const bound = B.bindingIds(bindings);
-  const rec = record(id, before, { version: c.version, digest: d, values: V.withDefaults(c.values, values), ...(Object.keys(bound).length ? { bindings: bound } : {}), folder, kept, reason: before ? "upgrade" : "install",
+  const labels = carriedLabels(before, c, before ? rewrittenAgents(before, c, folder) : undefined);
+  const rec = record(id, before, { ...(labels ? { labels } : {}), version: c.version, digest: d, values: V.withDefaults(c.values, values), ...(Object.keys(bound).length ? { bindings: bound } : {}), folder, kept, reason: before ? "upgrade" : "install",
     ...(runtime ? { runtime } : {}) });
   const now = rec.installedAt;
   for (const s of c.services ?? []) writePrivate(serviceFile(s.id), { id: s.id, owner: id, label: s.label, ...(s.port ? { port: s.port, protocol: s.protocol ?? "http" } : {}), since: now });
@@ -610,8 +667,10 @@ export async function change({ id, need, provider, revision }, host) {
   if (revision !== (r.revision ?? 1)) throw err(409, `${id} is at revision ${r.revision ?? 1} now: look at the plan again`, { reason: "Stale" });
   if ((r.bindings?.[n]) === p) return { ok: true, chart: id, version: r.version, revision: r.revision ?? 1, written: false, need: n, provider: p };
   if (c.kind === "system") { const o = N.ownerAnswer(kind, p); if (o) writeOwner(o); }
-  const { conditions, replaced, from, installedAt, revision: was, ...keep } = r;
-  const rec = record(id, r, { ...keep, bindings: { ...(r.bindings ?? {}), [n]: p }, reason: "change" });
+  const { conditions, replaced, from, installedAt, revision: was, labels: _labels, ...keep } = r;
+  // A provider change writes no agent file: every object keeps the label it carries.
+  const labels = carriedLabels(r, c);
+  const rec = record(id, r, { ...keep, ...(labels ? { labels } : {}), bindings: { ...(r.bindings ?? {}), [n]: p }, reason: "change" });
   return { ok: true, chart: id, version: rec.version, revision: rec.revision, written: true, from: was ?? 1, need: n, provider: p };
 }
 
@@ -651,7 +710,8 @@ export function rollback({ id, revision, replaceEdited = false }, host) {
   const { c } = vet({ id, values: target.values ?? {} }, host, folder);
   refuseOwned(c);
   guardRevision(r, c, "rollback", replaceEdited === true);
-  const rec = record(id, r, { version: c.version, digest: target.digest, values: V.withDefaults(c.values, target.values ?? {}), ...(r.bindings ? { bindings: r.bindings } : {}), folder, kept: folder, reason: "rollback", from: target.revision,
+  const labels = carriedLabels(r, c, rewrittenAgents(r, c, folder));
+  const rec = record(id, r, { ...(labels ? { labels } : {}), version: c.version, digest: target.digest, values: V.withDefaults(c.values, target.values ?? {}), ...(r.bindings ? { bindings: r.bindings } : {}), folder, kept: folder, reason: "rollback", from: target.revision,
     ...(r.runtime ? { runtime: r.runtime } : {}) });
   return { ok: true, chart: id, version: c.version, revision: rec.revision, from: target.revision, quest: `core.${id}.rollback` };
 }

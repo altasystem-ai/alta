@@ -3,17 +3,18 @@
 // per object, on a closed list of fields. Pure: no disk, no clock, no network. The server (server/system/document.mjs)
 // gives it the wanted objects of each release and the answer of the release's bound runtime.
 //
-//   compareObject(w, seen, owner)     one wanted agent, skill or automation against the answer: its sync, the compared
+//   compareObject(w, seen, owner, carried?)  one wanted agent, skill or automation against the answer: its sync, the compared
 //                                     field on both sides, `missing` when it is not there, an automation's last run
 //   extraObjects(chart, wanted, seen) what the answer lists with this chart's owner label and the release no longer
 //                                     wants (`ObjectExtra`)
-//   observedRevision(owner, seen)     the revision this chart's labelled objects carry, when it is not the release's
+//   observedRevision(owner, seen, carried?)  the revision this chart's labelled objects carry, when it is neither the
+//                                     release's nor the one `carried` (the record's `labels`) says the object keeps
 //   outsideObjects(seen, claimed)     what the answer lists with no owner label (`outside`), except what a release
 //                                     claims by its name
 //
 // The compared fields (RFC 0004 §2), and nothing else (an agent's files, tools and model are not compared):
-//   agent        present; its owner label names this chart and revision (a label of another chart or another
-//                revision: `ObjectModified`)
+//   agent        present; its owner label names this chart and revision, or the revision that last wrote it when
+//                later revisions kept it (`carried`) (a label of another chart or another revision: `ObjectModified`)
 //   skill        present; its version, when the chart pins one (a version the runtime does not give: `unknown`)
 //   automation   present; `on` or `off`, "on" only when a part of the chart turns it on (`automation.enable`)
 // The rules shared by every kind:
@@ -95,8 +96,17 @@ function find(kind: ObservedKind, entries: Entry[], local: string, chart: string
 
 const notObserved = (read: boolean, extra: Partial<Compare> = {}): Compare => ({ sync: { status: "unknown", reason: "NotObserved" }, read, ...extra });
 
+/**
+ * The revisions whose owner label an object kept from an earlier revision still carries (the release record's
+ * `labels`, alta-chart §14): `"<kind>/<name>"` → revision. An upgrade, a rollback or a provider change that does not
+ * write an object again leaves its label at the revision that last wrote it.
+ */
+export type CarriedLabels = Readonly<Record<string, number>>;
+/** Whether a label's revision is the release's, or the one the object was last written for. */
+const labelOk = (rev: number, owner: Owner, carried: CarriedLabels | undefined, key: string) => rev === owner.revision || (!!carried && carried[key] === rev);
+
 /** One wanted object against the answer of its release's runtime. `owner`: the release's own label. */
-export function compareObject(w: WantedObject, seen: Observe | undefined, owner: Owner): Compare {
+export function compareObject(w: WantedObject, seen: Observe | undefined, owner: Owner, carried?: CarriedLabels): Compare {
   const entries = list(seen, w.kind);
   const onOff = w.kind === "automation" ? { wanted: (w.on ? "on" : "off") as Compared } : {};
   if (entries === "unknown") return notObserved(false, onOff);
@@ -107,7 +117,7 @@ export function compareObject(w: WantedObject, seen: Observe | undefined, owner:
   if (w.kind === "agent") {
     const o = e.owner;
     if (o && o.chart !== owner.chart) return { sync: { status: "out-of-sync", reason: "ObjectModified", message: `labelled for the chart ${o.chart}` }, read: true };
-    if (o && o.revision !== owner.revision) return { sync: { status: "out-of-sync", reason: "ObjectModified", message: `written for revision ${o.revision}, not ${owner.revision}` }, read: true };
+    if (o && !labelOk(o.revision, owner, carried, `agent/${w.local}`)) return { sync: { status: "out-of-sync", reason: "ObjectModified", message: `written for revision ${o.revision}, not ${owner.revision}` }, read: true };
     return { sync: { status: "synced" }, read: true };
   }
 
@@ -154,12 +164,17 @@ export function extraObjects(chart: string, wanted: readonly Pick<WantedObject, 
  * the release's: the oldest one that differs (an upgrade or a rollback under way, RFC 0004 §4). Undefined when every
  * label names the release's revision, or none was read.
  */
-export function observedRevision(owner: Owner, seen: Observe | undefined): number | undefined {
+export function observedRevision(owner: Owner, seen: Observe | undefined, carried?: CarriedLabels): number | undefined {
   const other = new Set<number>();
   for (const kind of KINDS) {
     const entries = list(seen, kind);
     if (entries === "unknown") continue;
-    for (const e of entries) if (e.owner?.chart === owner.chart && presentOf(kind, e) && e.owner.revision !== owner.revision) other.add(e.owner.revision);
+    for (const e of entries) {
+      if (e.owner?.chart !== owner.chart || !presentOf(kind, e)) continue;
+      const n = nameOf(kind, e), m = kind === "automation" ? ENGINE_JOB.exec(n) : null;
+      if (labelOk(e.owner.revision, owner, carried, `${kind}/${n}`) || (m && labelOk(e.owner.revision, owner, carried, `${kind}/${m[1]}-${m[2]}`))) continue;
+      other.add(e.owner.revision);
+    }
   }
   return other.size ? Math.min(...other) : undefined;
 }

@@ -331,7 +331,11 @@ that starts on an event (`on`, §3.1) is approved the same way, even with no scr
 **A flow a chart ships.** A chart lists its flows in `flows` and adds each one with a part `flow.add`
 ([alta-chart-0.1](alta-chart-0.1) §9): the part's plan card lists the flow's files with their sha256 and what
 starts it, and the owner's agreement there is the approval. The check `flow { id }` holds while the flow is on the
-machine, valid and approved as its files are now.
+machine, valid and approved as its files are now, and, for a flow an installed chart ships, while the machine's copy
+is the one the release's chart ships (the same files, by sha256, compared with the release's kept copy of the chart).
+So an upgrade that changes the flow runs its `flow.add` part again: the plan card shows the files as they are now,
+and the yes replaces the machine's copy and approves it. The Inngest worker follows the flows of the machine (§8.2):
+the next run reads the new copy, without a restart.
 
 **A run says what happens.** Each time a run is saved, what moved since is said as events (alta-event-0.1 §3): the
 run started, a step started, an agent answered, failed or refused, a person is asked, the run ended.

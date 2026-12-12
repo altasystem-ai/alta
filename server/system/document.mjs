@@ -180,6 +180,8 @@ export function buildDocument({ target, at, repair = S.DEFAULT_REPAIR_POLICY, al
     const answer = answerOf(runtime);
     const seenAt = readOf(runtime);
     const owner = { chart: id, revision: record.revision };
+    // The revision each object kept from an earlier revision was last written for (alta-chart §14 `labels`).
+    const carried = record.labels && typeof record.labels === "object" && !Array.isArray(record.labels) ? record.labels : undefined;
 
     // The install under way: each object's condition is the worst of the steps that create it, while not Ready.
     const conds = stepConditions(record);
@@ -248,7 +250,7 @@ export function buildDocument({ target, at, repair = S.DEFAULT_REPAIR_POLICY, al
     const wanted = [];
     const runtimeObject = (w, title, summary) => {
       wanted.push(w);
-      const cmp = Y.compareObject(w, answer, owner);
+      const cmp = Y.compareObject(w, answer, owner, carried);
       const key = Y.claimKey(w.kind, answer, w.local, id);
       if (key && claimed.has(runtime)) claimed.get(runtime).add(key);
       const h = namedHealth(w.kind, w.local);
@@ -324,7 +326,7 @@ export function buildDocument({ target, at, repair = S.DEFAULT_REPAIR_POLICY, al
       else add("proof", local, title, { status: "unknown" }, { status: "unknown" }, readAt);
     }
 
-    const observedRevision = Y.observedRevision(owner, answer);
+    const observedRevision = Y.observedRevision(owner, answer, carried);
     return S.withAxes({ chart: id, version: record.version, revision: record.revision, ...(record.pinned === true ? { pinned: true } : {}), ...(observedRevision !== undefined ? { observedRevision } : {}), target, objects });
   });
 
