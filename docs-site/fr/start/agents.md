@@ -94,7 +94,7 @@ alta template morning-brief
 Les outils d'auteur ne touchent jamais la machine hors de leur dossier racine. Un agent qui travaille sur la machine d'un propriétaire ne peut que proposer des actions ; le propriétaire accepte chaque plan. Voir [Jetons, capacités et accord](/fr/reference/mcp/consent).
 
 <NextSteps :items="[
-  { title: 'Ton premier chart en 5 minutes', text: 'Empaquette un agent et lis son plan d’installation.', link: '/fr/start/quickstart', kind: 'tutorial' },
+  { title: 'Démarrage rapide', text: 'Crée un chart et installe-le sur un Mac.', link: '/fr/start/quickstart', kind: 'tutorial' },
   { title: 'MCP', text: 'Les outils pour auteurs, et la suite.', link: '/fr/reference/mcp/', kind: 'reference' },
   { title: 'Empaqueter un agent', text: 'Un vrai agent, avec une connexion, un horaire et une réparation.', link: '/fr/charts/guides/agent', kind: 'guide' },
 ]" />

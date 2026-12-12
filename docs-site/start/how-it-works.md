@@ -1,12 +1,12 @@
 ---
 title: "How Alta works"
 type: concept
-description: "From a folder on your disk to an agent running on an owner's machine: write a chart, lint it, package and publish it; the owner agrees to a plan, and the engine proves and repairs what it installed."
+description: "From a folder on your disk to an agent running on an owner's machine: write a chart once, lint it, package and publish it; any machine with Alta OS installs it, and the engine proves and repairs what it installed."
 ---
 
 # How Alta works
 
-You write an Agent Chart: one folder whose `chart.json` says what an agent needs. `alta lint` checks it with the engine's rules, `alta package` and `alta publish` pin it to a commit and a digest, and an owner installs it by agreeing to a plan. From then on, the engine proves that each part works and repairs what it is allowed to.
+You write an Agent Chart: one folder whose `chart.json` says what an agent needs. `alta lint` checks it with the engine's rules, `alta package` and `alta publish` pin it to a commit and a digest, and any machine with Alta OS installs it from that one folder. From then on, the engine proves that each part works and repairs what breaks, within what it is allowed to do.
 
 <svg class="alta-diagram" viewBox="0 0 480 300" role="img" aria-labelledby="hw-title-en">
   <title id="hw-title-en">From the folder to the machine: a chart is checked by alta lint, its install is previewed with alta template, or it is packaged and published, and an owner installs it after agreeing to the plan.</title>

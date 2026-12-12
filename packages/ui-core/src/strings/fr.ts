@@ -434,7 +434,7 @@ export const fr: Record<StringKey, string> = {
   "system.onoff.unknown": "inconnu",
   "system.action.install": "Voir le plan",
   "system.action.step": "Ouvrir l'étape",
-  "system.action.note": "Rien ne démarre sans ton accord.",
+  "system.action.note": "Le plan s'ouvre d'abord : il liste chaque changement.",
   // the Flows console (flows, runs, a step, starting a run): words that address nobody
   "flows.title": "Flows",
   "flows.lead": "Les suites d'étapes installées sur cette machine : chacune est faite par un agent, un script ou une personne.",

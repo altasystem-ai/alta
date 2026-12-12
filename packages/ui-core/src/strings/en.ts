@@ -450,7 +450,7 @@ export const en = {
   "system.onoff.unknown": "unknown",
   "system.action.install": "See the plan",
   "system.action.step": "Open the step",
-  "system.action.note": "Nothing runs before you agree.",
+  "system.action.note": "The plan opens first: it lists every change.",
   // the Flows console (flows, runs, a step, starting a run): words that address nobody
   "flows.title": "Flows",
   "flows.lead": "The chains of steps installed on this machine: each step is done by an agent, a script or a person.",

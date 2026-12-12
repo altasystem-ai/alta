@@ -6,7 +6,7 @@ description: "Charts, agents, skills, automatisations, événements, flows, pack
 
 # Comment tout s'imbrique
 
-Un **chart** est le paquet qui contient tout le reste : les agents, les skills qui leur sont donnés, les automatisations qui les réveillent, les événements qu'ils disent et les flows qui y réagissent. Alta OS l'installe partie par partie, chacune après l'accord du propriétaire, puis le fait tourner : le runtime fait tourner les agents, le moteur de flows fait avancer les runs. Les apps construites sur Alta OS lisent ce qui est installé et l'affichent.
+Un **chart** est le paquet qui contient tout le reste : les agents, les skills qui leur sont donnés, les automatisations qui les réveillent, les événements qu'ils disent et les flows qui y réagissent. Alta OS l'installe partie par partie, prouve chaque partie, puis le fait tourner et répare ce qui casse : le runtime fait tourner les agents, le moteur de flows fait avancer les runs. Les apps construites sur Alta OS lisent ce qui est installé et l'affichent.
 
 <svg class="alta-diagram" viewBox="0 0 680 540" role="img" aria-labelledby="oc-title-fr">
   <title id="oc-title-fr">Comment un chart contient tout : une app lit la machine ; un chart contient agents, skills, automatisations, packages, extensions, flows et événements ; ses parties les installent sur la machine, dont le runtime fait tourner les agents et dont le moteur de flows fait avancer les runs.</title>
@@ -148,7 +148,7 @@ Au travail :
 
 - **Des données, pas du code.** Un chart et un flow sont du JSON : aucun gabarit, aucune boucle. Les scripts d'un flow ne tournent qu'une fois approuvés, fichier par fichier.
 - **Des listes fermées.** Exécuteurs, types de vérification, types de réparation et catalogue d'événements s'ajoutent dans le code, jamais par un fichier téléchargé.
-- **Rien sans un oui.** Chaque écriture passe par une carte de plan. Une nouvelle version qui élargit ce que le chart peut faire redemande l'accord.
+- **Chaque écriture a un plan.** Chaque écriture passe par une carte de plan. Une nouvelle version qui élargit ce que le chart peut faire redemande l'accord.
 - **Le protocole ne connaît aucune app.** Un chart ne nomme jamais une app. Ce qu'une app montre d'un chart passe par son extension, que l'app vérifie.
 
 Voir aussi : [Anatomie d'un chart](/fr/charts/concepts/anatomy), [Besoins](/fr/charts/concepts/needs), [Parties](/fr/charts/concepts/parts), [Preuves](/fr/charts/concepts/proofs), [Ce qu'est un runtime](/fr/runtimes/).

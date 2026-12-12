@@ -28,11 +28,11 @@ Cette ligne ajoute une commande `alta` à ton chemin. Pour la mettre à jour, re
 alta help
 ```
 
-Tu dois voir la liste des commandes : `chart`, `lint`, `package`, `install`, `status`, `repo`, `search`, `pull`… Ensuite, va à [Ton premier chart en 5 minutes](/fr/start/quickstart).
+Tu dois voir la liste des commandes : `chart`, `lint`, `package`, `install`, `status`, `repo`, `search`, `pull`… Ensuite, va à [Démarrage rapide](/fr/start/quickstart).
 
 ## Pour installer des charts sur ton Mac
 
-`alta chart new`, `alta lint`, `alta template` et `alta package` marchent seuls. `alta install`, `alta upgrade`, `alta status` et `alta uninstall` parlent au serveur de la machine : sur un Mac, c'est l'app Alta OS. Ouvre-la d'abord, et `alta` la trouve tout seul. Vois [Installer Alta OS](/fr/start/alta-os), puis tout le chemin dans [D'Alta OS à ton premier chart installé](/fr/start/quickstart).
+`alta chart new`, `alta lint`, `alta template` et `alta package` marchent seuls. `alta install`, `alta upgrade`, `alta status` et `alta uninstall` parlent au serveur de la machine : sur un Mac, c'est l'app Alta OS. Ouvre-la d'abord, et `alta` la trouve tout seul. Vois [Installer Alta OS](/fr/start/alta-os), puis le [Démarrage rapide](/fr/start/quickstart).
 
 ## Sans installation globale
 
@@ -61,7 +61,7 @@ npm uninstall --global @altasystem/cli
 ```
 
 <NextSteps :items="[
-  { title: 'Ton premier chart en 5 minutes', text: 'Empaquette un agent et lis son plan d’installation.', link: '/fr/start/quickstart', kind: 'tutorial' },
+  { title: 'Démarrage rapide', text: 'Crée un chart et installe-le sur un Mac.', link: '/fr/start/quickstart', kind: 'tutorial' },
   { title: 'Installer Alta OS', text: 'L’app de bureau par laquelle alta installe les charts.', link: '/fr/start/alta-os', kind: 'tutorial' },
   { title: 'La commande alta', text: 'Chaque commande, ses options et ses sorties.', link: '/fr/reference/cli/', kind: 'reference' },
 ]" />

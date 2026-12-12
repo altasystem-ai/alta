@@ -41,5 +41,5 @@ Tout ce qui, sur les charts, est exact plutôt qu'expliqué : le format, les com
 
 <NextSteps :items="[
   { title: 'Anatomie d’un chart', text: 'Chaque section, sur une page.', link: '/fr/charts/concepts/anatomy', kind: 'concept' },
-  { title: 'Ton premier chart en 5 minutes', text: 'Créer, vérifier, empaqueter, installer.', link: '/fr/start/quickstart', kind: 'guide' },
+  { title: 'Démarrage rapide', text: 'Créer, vérifier, empaqueter, installer.', link: '/fr/start/quickstart', kind: 'guide' },
 ]" />

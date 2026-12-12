@@ -60,7 +60,7 @@ Voici un chart entier, tel que `alta chart new` l'écrit. Il demande un choix, c
 
 ## Par où commencer
 
-- [Ton premier chart en 5 minutes](/fr/start/quickstart) : crée un chart, vérifie-le, vois le plan de son installation.
+- [Démarrage rapide](/fr/start/quickstart) : crée un chart, vérifie-le, vois le plan de son installation.
 - [Empaqueter un agent](/fr/charts/guides/agent) : de bout en bout, avec une connexion et un horaire.
 - [Si tu viens de Helm](/fr/charts/guides/from-helm) : les mêmes idées, côte à côte.
 

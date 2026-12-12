@@ -3,8 +3,9 @@
 Alta OS is an engine that installs, proves and repairs what runs on a person's own machine: AI agents, their skills,
 automations and sign-ins, on a runtime such as OpenClaw or Hermes. What it installs is described in **Agent Charts**,
 an open package format: one folder with a `chart.json` that says what an agent needs, checked by the same rules
-everywhere. A chart is data, never code. Nothing changes on the machine before its owner agrees to a plan; every part
-is proven by a read-only check; what is safe to fix is repaired and reported, everything else is asked.
+everywhere. Package an agent once and it runs anywhere: the same folder installs on a Mac or a server, on any runtime the
+engine knows. Once installed, it keeps running: every part is proven by a read-only check, and what breaks is
+repaired and reported. A chart is data, never code.
 
 - Docs: [docs.altasystem.ai](https://docs.altasystem.ai)
 - The Agent Charts standard: [docs/standards/alta-chart-0.1.md](docs/standards/alta-chart-0.1.md) and its

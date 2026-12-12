@@ -6,7 +6,7 @@ description: "Un vrai chart d'équipe, de bout en bout : deux agents, des outils
 
 # Déploie ton premier chart avec Alta
 
-[Ton premier chart en 5 minutes](/fr/start/quickstart) montre la forme d'un chart. Ici, tu construis un chart qui travaille vraiment : un **support client**. Toutes les heures, un agent lit les nouveaux tickets dans Linear par son serveur MCP et les trie. Chaque ticket trié devient un événement. Un flow démarre sur chaque ticket urgent : un agent prépare la réponse, un script la vérifie, le propriétaire la valide. Le vendredi, un second flow fait le bilan de la semaine.
+[Démarrage rapide](/fr/start/quickstart) montre la forme d'un chart. Ici, tu construis un chart qui travaille vraiment : un **support client**. Toutes les heures, un agent lit les nouveaux tickets dans Linear par son serveur MCP et les trie. Chaque ticket trié devient un événement. Un flow démarre sur chaque ticket urgent : un agent prépare la réponse, un script la vérifie, le propriétaire la valide. Le vendredi, un second flow fait le bilan de la semaine.
 
 Le dossier entier est dans les exemples du dépôt, sous `examples/chart-team/support-desk/`, et passe `alta lint`.
 

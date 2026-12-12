@@ -1,12 +1,12 @@
 ---
 title: "Comment marche Alta"
 type: concept
-description: "D'un dossier sur ton disque à un agent qui tourne sur la machine d'un propriétaire : écrire un chart, le vérifier, l'empaqueter et le publier ; le propriétaire accepte un plan, et le moteur prouve et répare ce qu'il a installé."
+description: "D'un dossier sur ton disque à un agent qui tourne sur la machine d'un propriétaire : écrire un chart une fois, le vérifier, l'empaqueter et le publier ; toute machine avec Alta OS l'installe, et le moteur prouve et répare ce qu'il a installé."
 ---
 
 # Comment marche Alta
 
-Tu écris un Agent Chart : un dossier dont le `chart.json` dit ce dont un agent a besoin. `alta lint` le vérifie avec les règles du moteur, `alta package` et `alta publish` l'épinglent à un commit et à une empreinte, et un propriétaire l'installe en acceptant un plan. Ensuite, le moteur prouve que chaque partie marche et répare ce qu'il a le droit de réparer.
+Tu écris un Agent Chart : un dossier dont le `chart.json` dit ce dont un agent a besoin. `alta lint` le vérifie avec les règles du moteur, `alta package` et `alta publish` l'épinglent à un commit et à une empreinte, et toute machine avec Alta OS l'installe depuis ce seul dossier. Ensuite, le moteur prouve que chaque partie marche et répare ce qui casse, dans la limite de ce qu'il a le droit de faire.
 
 <svg class="alta-diagram" viewBox="0 0 480 300" role="img" aria-labelledby="hw-title-fr">
   <title id="hw-title-fr">Du dossier à la machine : un chart est vérifié par alta lint, son installation est prévue avec alta template, ou il est empaqueté et publié, et un propriétaire l'installe après avoir accepté le plan.</title>
@@ -55,12 +55,12 @@ Ton agent de code peut faire la même boucle avec le MCP auteur : il crée, écr
 
 ## Ce que ça implique pour toi
 
-- Commence par [Ton premier chart en 5 minutes](/fr/start/quickstart), ou prends tout le chemin, de l'app à un chart installé sur ton Mac : [D'Alta OS à ton premier chart installé](/fr/start/quickstart).
+- Commence par le [Démarrage rapide](/fr/start/quickstart) : de l'app à un chart installé sur ton Mac.
 - Lis [Preuves](/fr/charts/concepts/proofs) et [Réparations](/fr/charts/concepts/repairs) avant ton premier vrai chart.
 - Garde `alta lint` au vert : ce qu'il accepte, le moteur l'installe.
 
 <NextSteps :items="[
-  { title: 'Ton premier chart en 5 minutes', text: 'Empaquette un agent et lis son plan d’installation.', link: '/fr/start/quickstart', kind: 'tutorial' },
+  { title: 'Démarrage rapide', text: 'Crée un chart et installe-le sur un Mac.', link: '/fr/start/quickstart', kind: 'tutorial' },
   { title: 'Si tu connais Kubernetes', text: 'Nœuds, sondes, opérateurs, Helm : ce que chacun est ici.', link: '/fr/start/kubernetes', kind: 'concept' },
   { title: 'Avec ton agent', text: 'Donne la doc et les outils à ton agent de code.', link: '/fr/start/agents', kind: 'guide' },
 ]" />

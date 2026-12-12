@@ -52,7 +52,6 @@ export const enImpersonal: Table = {
   "signin.phone.leadAuto": "Scan it and sign in on the phone: this moves on by itself.",
   "chain.word": "Confirmed by hand",
   "chain.sending": "Sending the answer…",
-  "system.action.note": "Nothing runs without agreement.",
 };
 
 /** French that addresses nobody: no tu, vous or imperative (instructions in the infinitive), no "je". */
@@ -129,7 +128,6 @@ export const frImpersonal: Table = {
   "journey.error": "Le serveur n'a pas répondu. Nouvel essai possible dans un instant.",
   "journey.loading": "Lecture de l'état des choses…",
   "system.error": "Le serveur n'a pas répondu. Nouvel essai possible dans un instant.",
-  "system.action.note": "Rien ne démarre sans accord.",
 };
 
 /** Neutral words in English: no quest, no world, no game. */
