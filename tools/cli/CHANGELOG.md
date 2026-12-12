@@ -1,5 +1,29 @@
 # @altasystem/cli
 
+## 0.9.0
+
+### Minor Changes
+
+- a7700bc: `alta flow` starts, follows and answers the runs of a machine's flows from a terminal, through the machine's server (its flows API): `list`, `show`, `start <flow> name=value…` (a file input is a local path, streamed to the server first), `runs`, `status <run> [--watch]` (each step with its mark, what a waiting step asks and the exact command that answers it), `answer <run> <step[@item]> yes | no "<comment>" | --text | --files`, `cancel`, and `approve <flow> [--yes]` for a flow whose files changed since they were approved. `--json` prints the server's document.
+
+### Patch Changes
+
+- 7c83467: An installed chart no longer shows "Not read" because of a part that was already there when it was installed: the guard
+  reads it. An automation whose last run failed shows as broken (`LastRunFailed`). A new chart's summary says that its
+  author has not described it yet, instead of an instruction.
+- 8d85983: `alta help` and the package description say what a chart is for: package an agent once; it runs anywhere, and keeps running.
+- be6325e: `alta flow show` lists the secrets a flow's script steps need and whether each is set on the machine (never its value),
+  and `alta flow start` refuses a flow whose secret is missing before anything starts, naming each secret and the file
+  it goes in (`~/.local/state/alta/flows/secrets.env`, a line NAME=value, mode 600).
+- 839017e: `alta upgrade` of a chart that ships a flow runs its `flow.add` part again when the flow's files changed (the proof
+  `flow` compares the machine's copy with the release's chart), so the machine gets the new flow, approved. Agents an
+  upgrade keeps stay "As wanted" at the new revision instead of "written for revision 1, not 2". The plan says, part by
+  part, what is kept, changed, new or removed against the installed revision.
+- 5ecb49f: `alta upgrade <chart> --yes` drives every part of the new revision of a chart the setup installed (one a quest of the
+  game plays with `from`): it asks the server for the chart's install plan by name instead of stopping at "the server
+  does not hold the release plan". `alta uninstall` stops before archiving a record whose undo plan the server does not
+  serve. The server records no revision whose plan it would not serve (`PlanNotServed`).
+
 ## 0.8.0
 
 ### Patch Changes

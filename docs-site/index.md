@@ -11,7 +11,7 @@ description: Package an agent once; it runs anywhere, and keeps running. Agent C
 
 <section class="alta-hero" aria-labelledby="hero-title">
 <div class="alta-hero-text">
-<p class="alta-eyebrow"><b>CLI</b> alta 0.8 · Agent Charts for Alta OS</p>
+<p class="alta-eyebrow"><b>CLI</b> alta 0.9 · Agent Charts for Alta OS</p>
 <h1 id="hero-title">Package an agent once. <em>It runs anywhere, and keeps running.</em></h1>
 <p class="alta-hero-lead">An Agent Chart is one folder that says what an agent needs. The <code>alta</code> command creates it and checks it. Alta OS installs it on a Mac or a server, proves that each part works, and repairs what breaks.</p>
 <div class="alta-cmd alta-hero-cmd"><code><span class="alta-cmd-prompt" aria-hidden="true">$ </span>npm install --global @altasystem/cli</code><CopyButton text="npm install --global @altasystem/cli" /></div>

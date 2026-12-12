@@ -1,6 +1,6 @@
 {
   "name": "@altasystem/ui-core",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Alta UI, headless: the state machines of the chart standard's flows, the client of the owner's server, the words in English and French. No DOM, no dependency.",
   "private": true,
   "license": "Apache-2.0",

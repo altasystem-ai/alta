@@ -11,7 +11,7 @@ description: Empaqueter un agent une fois ; il tourne partout, et continue de to
 
 <section class="alta-hero" aria-labelledby="hero-title">
 <div class="alta-hero-text">
-<p class="alta-eyebrow"><b>CLI</b> alta 0.8 · Agent Charts pour Alta OS</p>
+<p class="alta-eyebrow"><b>CLI</b> alta 0.9 · Agent Charts pour Alta OS</p>
 <h1 id="hero-title">Empaqueter un agent une fois. <em>Il tourne partout, et continue de tourner.</em></h1>
 <p class="alta-hero-lead">Un Agent Chart est un dossier qui dit ce dont un agent a besoin. La commande <code>alta</code> le crée et le vérifie. Alta OS l'installe sur un Mac ou un serveur, prouve que chaque partie marche, et répare ce qui casse.</p>
 <div class="alta-cmd alta-hero-cmd"><code><span class="alta-cmd-prompt" aria-hidden="true">$ </span>npm install --global @altasystem/cli</code><CopyButton text="npm install --global @altasystem/cli" /></div>
