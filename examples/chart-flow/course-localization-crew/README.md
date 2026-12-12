@@ -11,8 +11,8 @@ The scripts are stubs: each writes a placeholder (`flows/course-localization/scr
 Replace them one by one with the real work.
 
 ```sh
-alta lint examples/chart-flow/course-localization-team
-alta install ./examples/chart-flow/course-localization-team --yes
+alta lint examples/chart-flow/course-localization-crew
+alta install ./examples/chart-flow/course-localization-crew --yes
 
 # the avatar step calls a service with a secret; for the stub, any value does
 echo 'HEYGEN_API_KEY=stub' >> ~/.local/state/alta/flows/secrets.env && chmod 600 ~/.local/state/alta/flows/secrets.env

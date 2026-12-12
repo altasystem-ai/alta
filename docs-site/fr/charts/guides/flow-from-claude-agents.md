@@ -8,7 +8,7 @@ description: "Des sous-agents et du script qui les enchaîne à un chart qui liv
 
 Tu as un travail qui tourne déjà avec des agents Claude : quelques sous-agents (`.claude/agents/*.md`), et un script ou une commande qui les appelle dans l'ordre, attend une personne ici ou là, et recommence quand un contrôle dit non. Cette page en fait un **chart qui livre un flow**. Le travail est le même ; ce qui change, c'est qui le fait avancer : le moteur de flows (Inngest, sur la machine) lance chaque étape, retente un appel qui échoue, attend une personne pendant des jours sans garder un processus, et montre chaque run.
 
-L'exemple complet est dans le dépôt, sous `examples/chart-flow/course-localization-team/` : cinq agents et un flow qui portent un cours vidéo dans d'autres langues. Il passe `alta lint`, s'installe avec `alta install`, et ses scripts sont des bouchons à remplacer un par un.
+L'exemple complet est dans le dépôt, sous `examples/chart-flow/course-localization-crew/` : cinq agents et un flow qui portent un cours vidéo dans d'autres langues. Il passe `alta lint`, s'installe avec `alta install`, et ses scripts sont des bouchons à remplacer un par un.
 
 <Prereqs time="45 minutes">
 
@@ -38,12 +38,12 @@ Une étape n'appelle jamais une autre étape. Elle dit ce qu'elle lit et ce qu'e
 ## 1. Crée le chart
 
 ```sh [Terminal]
-alta chart new course-localization-team --kind team
+alta chart new course-localization-crew --kind team
 ```
 
 Le dossier à obtenir :
 
-```text [course-localization-team/]
+```text [course-localization-crew/]
 chart.json
 agents/translator-a/SOUL.md, AGENTS.md        un dossier par agent
 agents/editor/…
@@ -92,7 +92,7 @@ Lis le script qui enchaîne les appels, et écris une étape par appel. Trois so
   "id": "course-localization",
   "version": "0.1.0",
   "title": { "en": "Localize a video course", "fr": "Localiser un cours vidéo" },
-  "chart": "course-localization-team",
+  "chart": "course-localization-crew",
   "inputs": {
     "languages": { "kind": "choices", "label": { "en": "Target languages", "fr": "Langues cibles" },
       "choices": [ { "id": "en", "label": { "en": "English", "fr": "Anglais" } }, { "id": "nl-be", "label": { "en": "Flemish", "fr": "Flamand" } } ] },
@@ -192,10 +192,10 @@ La partie `flow.add` vient après les parties qui créent les agents que le flow
 ## 6. Vérifie et installe
 
 ```sh [Terminal]
-alta lint course-localization-team
-alta template course-localization-team
-alta install ./course-localization-team --yes
-alta status course-localization-team
+alta lint course-localization-crew
+alta template course-localization-crew
+alta install ./course-localization-crew --yes
+alta status course-localization-crew
 ```
 
 `alta lint` lit le chart et son flow : chaque étape nomme un agent du chart, un brief ou un script qui existe, et ce qu'elle lit est écrit par une étape ou donné en entrée. `alta install` crée les agents et ajoute le flow à la machine avec ses scripts, tels que le plan les montre.
@@ -229,8 +229,8 @@ Quand une étape échoue, `alta flow status <run>` dit laquelle et pourquoi. Tou
 Change un brief, un script ou une étape, monte `version` dans `chart.json` (et dans `flow.json`), puis :
 
 ```sh [Terminal]
-alta lint course-localization-team
-alta upgrade ./course-localization-team --yes
+alta lint course-localization-crew
+alta upgrade ./course-localization-crew --yes
 ```
 
 La mise à niveau réécrit les agents dont les fichiers ont changé, et remplace le flow sur la machine ; son plan marque chaque partie gardée, changée, nouvelle ou retirée. Une partie que la nouvelle version n'a plus est listée, pas défaite : `alta uninstall` puis `alta install` la retire. Un run déjà lancé garde le flow avec lequel il a démarré ; le run suivant prend le nouveau.
@@ -244,14 +244,14 @@ Read https://docs.altasystem.ai/llms.txt, then
 https://docs.altasystem.ai/charts/guides/flow-from-claude-agents.md
 and https://docs.altasystem.ai/reference/advanced/specs/alta-flow-0.1.md.
 Port the flow in ./claude-version (subagents in .claude/agents,
-chained by run.sh) to a chart in ./course-localization-team that
-ships one flow. Run `alta lint course-localization-team` after every
+chained by run.sh) to a chart in ./course-localization-crew that
+ships one flow. Run `alta lint course-localization-crew` after every
 change and fix every problem. Then install it, start a run with
 `alta flow start`, follow it with `alta flow status`, and fix what
 fails until the run ends.
 ```
 
-Pour tout retirer : `alta uninstall course-localization-team --yes` archive les agents. Le flow et ses runs restent sur la machine ; `flows-inngest flow remove course-localization` retire le flow.
+Pour tout retirer : `alta uninstall course-localization-crew --yes` archive les agents. Le flow et ses runs restent sur la machine ; `flows-inngest flow remove course-localization` retire le flow.
 
 <NextSteps :items="[
   { title: 'Livrer un flow avec ton chart', text: 'Lancer un flow sur un événement du chart, ou à heure fixe.', link: '/fr/charts/guides/ship-flows', kind: 'guide' },

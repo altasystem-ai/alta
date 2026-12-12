@@ -1,10 +1,10 @@
 {
   "schema": "alta.chart/0.1",
-  "id": "course-localization-team",
+  "id": "course-localization-crew",
   "version": "0.1.0",
   "kind": "team",
   "title": {
-    "en": "Course localization team",
+    "en": "Course localization crew",
     "fr": "Équipe de localisation de cours"
   },
   "summary": {
@@ -361,7 +361,7 @@
     ]
   },
   "source": {
-    "git": "https://git.example.org/someone/course-localization-team",
+    "git": "https://git.example.org/someone/course-localization-crew",
     "commit": "0123456789abcdef0123456789abcdef01234567",
     "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
   },
