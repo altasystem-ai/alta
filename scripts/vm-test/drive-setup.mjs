@@ -155,9 +155,9 @@ while (!stop) {
     if (cont && await cont.isEnabled()) await click(cont, "Continue");
     await page.waitForTimeout(2500); continue;
   }
-  const input = await vis('alta-step-chain input:not([type=hidden]):not([type=checkbox]):not([type=radio]), alta-step-chain textarea', panel);
+  const input = await vis('alta-step-chain input:not([type=hidden]):not([type=checkbox]):not([type=radio]):visible, alta-step-chain textarea:visible', panel);
   if (input && !(await input.inputValue().catch(() => "x"))) {
-    const v = cur.step.includes("name") ? NAME : null;
+    const v = cur.step.includes("slug") ? NAME.toLowerCase().replace(/[^a-z0-9]/g, "") : cur.step.includes("name") ? NAME : null;
     if (v) { log("  fill", cur.step, v); await input.fill(v); await page.waitForTimeout(300); await input.press("Enter"); await page.waitForTimeout(1500); continue; }
   }
   const action = await vis('alta-step-chain [data-part="step"][aria-current="step"] [data-part="action"], alta-step-chain [data-part="action"]', panel);

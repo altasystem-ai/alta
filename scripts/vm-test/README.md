@@ -84,16 +84,16 @@ name, presses the card's button, and logs each step with its duration (`drive-se
 change). A failed step gets one Try again; the second failure stops the run with what the program said. `--until`
 stops once that step is done (`part-install`: the flows engine); `--skip-voice` stops at the voice steps.
 
-Known limit of the Claude way: the test token reaches Claude Code (`claude auth status`: loggedIn), but OpenClaw's
-`models auth login --provider anthropic --method cli` does not take a token from the environment ("Claude CLI is not
-authenticated on this host"), so "Connect OpenClaw to the chosen AI" waits there. The local way needs a VM with 16 GB
+The Claude way stores the test token as Claude Code's own credentials in the VM (`~/.claude/.credentials.json`,
+`claudeAiOauth`): OpenClaw clears `CLAUDE_CODE_OAUTH_TOKEN` before it asks `claude auth status`, so a token in the
+environment alone left "Connect OpenClaw to the chosen AI" on "Claude CLI is not authenticated on this host". The local way needs a VM with 16 GB
 of memory (`tart set <vm> --memory 16384`): below that, the chart offers Claude and ChatGPT only.
 
 ## What it does not test
 
 - **The browser sign-in at claude.ai.** A person signs in there; a script cannot, and should not, with anyone's
   account. The Claude way starts from Claude Code already signed in with your test token
-  (`launchctl setenv CLAUDE_CODE_OAUTH_TOKEN` in the VM's session, and `hasCompletedOnboarding` in `~/.claude.json`, as
+  (the token in `~/.claude/.credentials.json` in the VM, mode 600, and `hasCompletedOnboarding` in `~/.claude.json`, as
   Claude Code's first run writes it). Everything after (OpenClaw on Claude, the Daemon answering) is real.
   The sign-in card itself is tested with fakes (`tests/ui/signin.spec.ts`, `tests/e2e/signin.write.spec.ts`).
 - **Gatekeeper's first-launch question** ("downloaded from the Internet, open it?"): `spctl` checks the app is accepted,
