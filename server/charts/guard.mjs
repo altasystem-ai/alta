@@ -147,6 +147,9 @@ const UNDER_WAY = ["Planned", "Running", "Repairing", "NeedsInput", "Blocked", "
  */
 const SETTLING = ["Failed", "Unknown"];
 
+/** How long a part's last reading stands while its proof cannot be read (a program too slow, a runtime restarting). */
+const KEEP_READING_MS = 3600 * 1000;
+
 /**
  * Reads the parts' `check` of every installed chart (RFC 0004 §2, "proof"): each part that holds and has a `proof`
  * list. A part with no condition (its step was never run: the install found it "already there", or it is not applied)
@@ -154,7 +157,8 @@ const SETTLING = ["Failed", "Unknown"];
  * nothing has drifted. A part `Ready` (or `Drifted`)
  * is read on the default period; a part `Failed` or `Unknown` at every round, and its condition follows the reading:
  * every check passes, `Ready`; one fails, `Failed` (its reason kept when it was already `Failed`, else `ProofFails`);
- * unverifiable, unchanged. Writes `st.parts` (when each part was last read); a part no longer there is forgotten.
+ * unverifiable, unchanged. A `Ready` part whose proof cannot be read keeps its last reading for an hour, read again at
+ * every round, then is `unknown`. Writes `st.parts` (when each part was last read); a part no longer there is forgotten.
  */
 async function readParts(st, now, read) {
   const kept = {};
@@ -178,6 +182,7 @@ async function readParts(st, now, read) {
       }
       const status = checks.includes("fail") ? "drift" : checks.every(x => x === "pass") ? "ok" : "unknown";
       if (!cond?.state && status !== "ok") continue;   // not applied: a guide left it out, or the install has not reached it
+      if (!settling && status === "unknown" && old && old.status !== "unknown" && now - old.lastAt < KEEP_READING_MS) { kept[key] = old; continue; }
       kept[key] = { status, lastAt: now, checks };
       if (!settling) continue;
       const revision = { revision: record.revision ?? 1, now: at };
