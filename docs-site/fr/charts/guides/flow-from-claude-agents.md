@@ -181,6 +181,16 @@ writeFileSync(join(step.writes["avatar-video"], "avatar.mp4"), video);
 console.log(JSON.stringify({ note: "avatar generated" }));   // la dernière ligne de sortie : le résultat
 ```
 
+Un script `.sh` lit le même document ; sans `jq`, Node (présent sur toute machine qui fait tourner le moteur) en tire les chemins :
+
+```sh [flows/course-localization/scripts/edit.sh]
+step=$(cat)
+get() { printf '%s' "$step" | node -e 'let s="";process.stdin.on("data",c=>s+=c).on("end",()=>{let v=JSON.parse(s);for(const k of process.argv[1].split("."))v=v?.[k];console.log(v??"")})' "$1"; }
+out=$(get writes.video-out)
+ffmpeg -y -i "$(get reads.avatar-video)/avatar.mp4" -c copy "$out/video.mp4" >&2
+echo '{"note":"video edited"}'
+```
+
 Un code de sortie 0 est un succès ; tout autre code fait échouer l'étape, et son `retry` décide de la suite. Le script voit un petit environnement : `PATH`, `HOME`, le run et l'étape, et le secret de son propre service. Un secret n'est jamais écrit dans le flow. Sa valeur est une ligne `HEYGEN_API_KEY=…` dans `~/.local/state/alta/flows/secrets.env` sur la machine, un fichier que seul son propriétaire lit (`chmod 600`). `alta flow show` liste les secrets dont un flow a besoin et dit si chacun est là ; un run ne démarre pas tant qu'il en manque un.
 
 Le service est déclaré deux fois : dans `services` de `flow.json` (ce que l'étape peut appeler, et son secret), et dans `external.services` de `chart.json` (ce que le propriétaire lit avant d'installer). Une étape nomme un service et reçoit son seul secret : une voix d'ElevenLabs puis un avatar de HeyGen font deux étapes, la seconde lisant ce que la première a écrit. Les `hosts` d'un service disent où vont ses données, pour que le propriétaire le lise ; le moteur ne bloque pas les autres hôtes.

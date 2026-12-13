@@ -19,10 +19,11 @@
 // the other commands follow the engine the run started on. Inngest: INNGEST_BASE_URL (http://127.0.0.1:8288),
 // INNGEST_EVENT_KEY (dev), or the module's <flows home>/inngest.env.
 
+import { resolve } from "node:path";
 import { approveHint, createLocalEngine, flowProblems } from "./local.mjs";
 import { claudeProblems, secretProblems } from "./doers.mjs";
 import { F, R, answerProblem, keepAnswer } from "./execute.mjs";
-import { addFlow, approve, replaceRunFlow, writeRetry, chartAgentIds, everApproved, loadEngineRef, listLibrary, listRuns, loadRun, newRunId, prepareRun, readFlowFolder, removeFlow, resolveFlowFolder, runDir, runFlow, saveEngineRef, saveRun, unapproved, writeAnswer } from "./store.mjs";
+import { addFlow, approve, libraryDir, replaceRunFlow, writeRetry, chartAgentIds, everApproved, loadEngineRef, listLibrary, listRuns, loadRun, newRunId, prepareRun, readFlowFolder, removeFlow, resolveFlowFolder, runDir, runFlow, saveEngineRef, saveRun, unapproved, writeAnswer } from "./store.mjs";
 import { defaultEngine, inngestRunPage, notServed, sendEvent } from "./inngest.mjs";
 
 const args = process.argv.slice(2);
@@ -64,7 +65,9 @@ function show(run) {
     const s = flow.steps.find(x => x.id === r.step);
     // In a run that ended, an instance still running or asking was stopped (alta-flow §6): never shown as moving.
     const state = ENDED.includes(run.state) && (r.state === "running" || r.state === "asking") ? "stopped" : r.state;
-    const extra = [r.round > 1 ? `round ${r.round}` : "", r.note ?? "", r.error ? `error: ${r.error}` : "", state === "stopped" ? "stopped" : ""].filter(Boolean).join(" · ");
+    // a person asked again (the work came back after a later no): said, so a re-ask is never taken for the first ask
+    const again = s.by === "human" && state === "asking" && r.attempt > 1 ? `asked again (time ${r.attempt})` : "";
+    const extra = [r.round > 1 ? `round ${r.round}` : "", again, r.state === "done" ? (r.note ?? "") : "", r.error ? `error: ${r.error}` : "", state === "stopped" ? "stopped" : ""].filter(Boolean).join(" · ");
     out(`  ${MARK[state]} ${key.padEnd(24)} ${s.title[LANG] ?? s.title.en}${extra ? `  ${extra}` : ""}`);
     if (state === "asking") out(`      asks ${s.ask}${s.to ? ` of ${s.to[LANG] ?? s.to.en}` : ""}: ${answerHint(run.id, key, s.ask)}`);
   }
@@ -102,14 +105,25 @@ const engine = createLocalEngine({ agents: process.env.ALTA_FLOW_AGENTS });
  * An agent step needs someone to do it: Claude Code (ALTA_FLOW_AGENTS=claude) or the machine's runtime. Without
  * either, said at once, never after the agent steps waited out their tries.
  */
-async function agentsProblem(flow) {
-  if (process.env.ALTA_FLOW_AGENTS || !flow.steps.some(s => s.by === "agent")) return [];
+async function agentsProblem(flow, on = engineName) {
+  // On Inngest, the worker does the steps (its own ALTA_FLOW_AGENTS): this command does none.
+  if (on === "inngest" || process.env.ALTA_FLOW_AGENTS || !flow.steps.some(s => s.by === "agent")) return [];
   const { runtimeOnMachine } = await import("../runtimes/index.mjs");
   return runtimeOnMachine() ? [] : ["no agent runtime on this machine: export ALTA_FLOW_AGENTS=claude to have Claude Code do the agent steps (flow.agent)"];
 }
 switch (cmd) {
   case "add": {
     const folder = rest[0] ?? fail("add <folder>", 2);
+    // A flow the machine serves, approved, is never replaced by files not approved yet: the worker would stop serving
+    // it, and the runs that wait on it would wait for nothing, until the next approve.
+    try {
+      const { flow: next } = readFlowFolder(folder);
+      const served = libraryDir(next.id);
+      if (served && resolve(served) !== resolve(folder) && everApproved(next, served) && !unapproved(served, readFlowFolder(served).flow).length) {
+        const todo = unapproved(folder, next);
+        if (todo.length) fail(`${next.id}: the machine serves an approved copy; ${todo.length} file(s) of ${folder} are not approved as they are now (${todo.slice(0, 3).join(", ")}${todo.length > 3 ? ", …" : ""}). Approve them first, then add: npx alta-flow approve ${folder} && npx alta-flow add ${folder}`);
+      }
+    } catch {}
     let added;
     try { added = addFlow(folder); } catch (e) { fail(String(e.message)); }
     const { flow, files } = readFlowFolder(added.dir);
@@ -117,7 +131,7 @@ switch (cmd) {
     out(`${added.replaced ? "replaced" : "added"} ${flow.id} ${flow.version}  ${added.dir}`);
     for (const x of p) out(`error    ${x}`);
     const todo = p.length ? [] : unapproved(added.dir, flow);
-    if (todo.length) out(`approve  its scripts before it may start: alta flow approve ${flow.id}`);
+    if (todo.length) out(`approve  its scripts before it may start: ${approveHint(added.dir, flow)}`);
     break;
   }
   case "remove": {
@@ -143,11 +157,13 @@ switch (cmd) {
     const folder = folderOf(rest[0] ?? fail("check <folder | id>", 2));
     const { flow, files } = readFlowFolder(folder);
     const agents = chartAgentIds(folder, flow) ?? undefined;
-    const p = [...F.checkFlow(flow, { files, agents }), ...(process.env.ALTA_FLOW_AGENTS === "claude" ? claudeProblems(folder, flow).map(x => `${x} (flow.agent)`) : []), ...await agentsProblem(flow)];
+    const p = [...F.checkFlow(flow, { files, agents }), ...(process.env.ALTA_FLOW_AGENTS === "claude" ? claudeProblems(folder, flow).map(x => `${x} (flow.agent)`) : [])];
     const w = F.flowWarnings(flow, { files, agents });
     for (const x of p) out(`error    ${x}`);
     for (const x of w) out(`warning  ${x}`);
     for (const x of secretProblems(flow)) out(`secret   ${x}`);
+    // who does the agent steps is the engine's matter, not the flow's: said, never an error of the flow
+    for (const x of await agentsProblem(flow, "local")) out(`agents   ${x.replace(/ \(flow\.agent\)$/, "")} (on Inngest, the worker's own setting counts)`);
     const todo = p.length ? [] : unapproved(folder, flow);
     if (todo.length) out(`approve  ${todo.length} file(s) ${everApproved(flow, folder) ? "changed since the owner approved this flow's scripts" : "not approved yet"}: ${todo.slice(0, 3).join(", ")}${todo.length > 3 ? ", …" : ""} (${approveHint(folder, flow)})`);
     if (!p.length) out(`${flow.id} ${flow.version}: ${flow.steps.length} steps, valid`);
@@ -232,7 +248,7 @@ switch (cmd) {
       catch (e) { fail(`${key}: not taken yet: ${String(e.message)}, then give the answer again`); }
       out(`${key}: answer sent`);
     } else {
-      const ap = await agentsProblem(flow);
+      const ap = await agentsProblem(flow, "local");
       if (ap.length) fail(ap.join("\n"));
       try { await engine.answer(id, key, answer); } catch (e) { fail(String(e.message)); }
       await engine.idle(id);
@@ -261,7 +277,7 @@ switch (cmd) {
       out(`${id}: taken up again by its engine (npx alta-flow status ${id})`);
       break;
     }
-    if (before.engine !== "inngest") { const ap = await agentsProblem(runFlow(id).flow); if (ap.length) fail(ap.join("\n")); }
+    if (before.engine !== "inngest") { const ap = await agentsProblem(runFlow(id).flow, "local"); if (ap.length) fail(ap.join("\n")); }
     let run;
     try { run = engine.retry(id); } catch (e) { fail(String(e.message)); }
     if (before.engine === "inngest") {

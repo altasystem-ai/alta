@@ -545,6 +545,17 @@ describe("the flows of the machine", () => {
     expect(cli("list").stdout).toMatch(/translate-review\s+0\.1\.0\s+5 steps\s+scripts to approve/);
     expect(cli("approve", "translate-review").status).toBe(0);
     expect(cli("list").stdout).toMatch(/translate-review.*ready/);
+    // a changed folder never replaces the approved, served flow before it is approved itself
+    const changed = join(home, "changed");
+    cpSync(EXAMPLE, changed, { recursive: true });
+    writeFileSync(join(changed, "scripts/bundle.mjs"), readFileSync(join(changed, "scripts/bundle.mjs"), "utf8") + "\n// changed\n");
+    const refused = cli("add", changed);
+    expect(refused.status).toBe(1);
+    expect(refused.stderr).toMatch(/the machine serves an approved copy; 5 file\(s\) of .*changed are not approved as they are now \(briefs\/check\.md, .*\)\. Approve them first, then add: npx alta-flow approve .*changed && npx alta-flow add/);
+    expect(cli("list").stdout).toMatch(/translate-review.*ready/);
+    expect(cli("approve", changed).status).toBe(0);
+    expect(cli("add", changed).stdout).not.toMatch(/approve  its scripts/);
+    expect(cli("list").stdout).toMatch(/translate-review.*ready/);
     const text = join(home, "text.md");
     writeFileSync(text, "one two three\n");
     const started = cli("start", "translate-review", `source=${text}`, "languages=en", "--title", "Fiche sécurité");
