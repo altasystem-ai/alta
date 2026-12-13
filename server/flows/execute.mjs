@@ -5,6 +5,7 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { core } from "../lib/core.mjs";
 import { doAgent, doScript } from "./doers.mjs";
+import { changedInRun } from "./store.mjs";
 
 const F = await core("flows/flow.ts");
 const R = await core("flows/run.ts");
@@ -22,6 +23,9 @@ export async function doStep({ flow, flowDir, dir, run, key, agents, signal }) {
     const step = flow.steps.find(s => s.id === r.step);
     const timeoutMs = F.durationMs(step.timeout) ?? DEFAULT_TIMEOUT_MS;
     const parse = text => R.parseAnswer(text, !!step.verdict);
+    // What runs is the run's copy of the flow, as it was when the run took it: a file changed there since never runs.
+    const changed = changedInRun(run.id);
+    if (changed.length) return { ok: false, final: true, error: `the run's copy of the flow changed since it was taken (${changed.slice(0, 5).join(", ")}): it does not run; npx alta-flow retry ${run.id} --flow <folder> takes the flow again, approved` };
     const input = R.scriptInput(flow, run, key, dir);
     // Folder times may be kept to the second: a file written in the second the step began counts as written by it.
     const since = Math.floor(Date.now() / 1000) * 1000;

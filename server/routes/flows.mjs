@@ -37,7 +37,7 @@ import { answerProblem, F, keepAnswer, R } from "../flows/execute.mjs";
 import { createLocalEngine } from "../flows/local.mjs";
 import { flowSecrets, secretProblems, secretsPlace } from "../flows/doers.mjs";
 import { defaultEngine, inngestAvailable, inngestDashboard, inngestRunOf, inngestRunPage, notServed, sendEvent } from "../flows/inngest.mjs";
-import { approve, libraryDir, listFiles, listLibrary, listRuns, loadEngineRef, loadRun, newRunId, prepareRun, readFlowFolder, runDir, saveEngineRef, saveRun, scriptDigests, unapproved, uploadsHome, writeAnswer } from "../flows/store.mjs";
+import { approve, libraryDir, listFiles, listLibrary, listRuns, loadEngineRef, loadRun, newRunId, prepareRun, readFlowFolder, runDir, saveEngineRef, saveRun, scriptDigests, unapproved, uploadsHome, writeAnswer, writeRetry } from "../flows/store.mjs";
 import { askingRows, fileView, flowSummary, MAX_FILE_VIEW, newestFirst, runSummary } from "../flows/views.mjs";
 
 export const DEMO_FLOWS = join(ROOT, "content/demo/flows.demo.json");
@@ -288,7 +288,14 @@ async function cancel(res, id) {
 async function retry(res, id) {
   const run = loadRun(id);
   if (!run) return notFound(res, `run ${id}`);
-  if (run.state !== "failed") return send(res, 409, { error: `the run is ${run.state}: only a failed run is taken up again` });
+  const problem = R.retryProblem(run);
+  if (problem) return send(res, 409, { error: problem });
+  if (run.engine === "inngest" && run.state === "asking") {
+    writeRetry(id);
+    try { await sendEvent("alta/flow.answer", { run: id, key: "_retry" }); }
+    catch (e) { return send(res, 502, { error: "Inngest did not take the run up again; it is kept and taken at its next turn", reason: String(e.message).slice(0, 300) }); }
+    return send(res, 200, { run: runSummary(run) });
+  }
   const next = local().retry(id);
   if (run.engine === "inngest") {
     try { await sendEvent("alta/flow.start", { run: id, flow: next.flow.id }); }

@@ -251,7 +251,10 @@ folder, the message on standard input, its tools limited to the step's `tools` (
 the flow's chart, read from the copy of the chart the run's flow carries (§7): its `files` come first in the message,
 under `# Who you are: <id>` and one `## <file>` heading each, then `---`, then the message above. Its model is the
 model its need pins (`"need:<id>"` with `model`) or its own (`{ "id": "provider/model" }`), given as `--model`; an
-agent on an `anthropic/` model runs on it, an agent left free runs on Claude Code's default. Claude Code is started
+agent on an `anthropic/` model runs on it, an agent left free runs on Claude Code's default. Only the step's tools
+exist in the session (`--tools`, and `--allowedTools` so that they run without a prompt); the file tools stay in the
+run's folder, and no settings file, MCP server, hook or CLAUDE.md of the machine's Claude Code is loaded
+(`--restricted`, `--strict-mcp-config`): an agent does the same on every machine. Claude Code is started
 with only what reaches its model from the engine's environment: `PATH`, `HOME`, `USER`, `LOGNAME`, `SHELL`, `LANG`,
 `LC_*`, `TERM`, `TZ`, `TMPDIR`, `XDG_*`, the proxy and certificate variables, every `ANTHROPIC_*` and `CLAUDE_*`,
 `AWS_*` when `CLAUDE_CODE_USE_BEDROCK` is set, `GOOGLE_*`, `CLOUD_ML_*` and `VERTEX_*` when `CLAUDE_CODE_USE_VERTEX`
@@ -336,11 +339,19 @@ that ended has `asking: 0` in its summary and no row in the index's `asking` (§
 `cancelled` is refused with the run's state (the command line exits non-zero, the API answers 409), never kept: a
 failed run is taken up again first.
 
-**A failed run is taken up again from where it failed** (`retryRun`; `alta-flow retry <run>`, `alta flow retry <run>`,
-`POST /api/flows/runs/<run>/retry`). Each failed instance, and each one stopped while it ran, waits again with its
-tries back to 0; what was done stays done, so a paid step is not done twice. The run goes back to `running` on the
-engine it started on (Inngest: a new `alta/flow.start` for the same run, whose function reads the run as it is). A
-cancelled run is never taken up again.
+**A run is taken up again from the steps that failed** (`retryRun`, `retryProblem`; `alta-flow retry <run>`,
+`alta flow retry <run>`, `POST /api/flows/runs/<run>/retry`). A failed run can be; so can a run that waits for people
+while one of its instances failed, so a language that failed goes again while the others wait for their review. A run
+with steps still running is taken up once they end; a done or cancelled run never. Each failed instance (and, in a
+run that failed, each one stopped while it ran) waits again with its tries back to 0; what was done stays done, so a
+paid step is not done twice, and what waits for a person still waits. The run goes on on the engine it started on.
+On Inngest, a failed run is a new `alta/flow.start` for the same run, whose function reads the run as it is; a run
+that waits for people is held by its function, so the command line leaves `answers/_retry.json` and sends
+`alta/flow.answer` with the key `_retry` (never a step's key), and the function takes the run up itself.
+
+**A corrected flow** (`alta-flow retry <run> --flow <folder>`): a failed run takes the flow of `<folder>` in place of
+its copy, so a script corrected and approved again runs on the next try. Only the same flow (same id), with the same
+steps (same ids, same `each`), approved as it is now; the run's `flow.version` becomes the new one.
 
 ## 7. On the machine
 
@@ -348,7 +359,12 @@ cancelled run is never taken up again.
 
 ```
 runs/<run id>/run.json                 the Run, written whole and atomically
-runs/<run id>/flow/                    the flow's folder, copied at start: a run never changes flow midway
+runs/<run id>/flow/                    the flow's folder, copied at start: a run never changes flow midway (but by
+                                       `retry --flow`, §6)
+runs/<run id>/flow.sha256.json         the sha256 of every file of that copy, written when the run takes it; before each
+                                       agent or script step the copy is checked against it, and a step of a copy changed
+                                       since (by hand, or by an agent writing in the run's folder) fails at once and is
+                                       not tried again: what runs is only what the owner approved
 runs/<run id>/flow/.chart/             its chart's chart.json and agents/, when the flow sits in its chart (<chart>/flows/<id>/,
                                        the chart's id the flow's `chart`) or its copy already holds them: who each agent is
 runs/<run id>/inputs/<name>/           the files given at start, copied (cloned where the disk can: APFS, Btrfs, XFS); every
@@ -513,8 +529,9 @@ a script that calls a sandbox as a service (§3).
 ## 10. What a flow is not
 
 - Not an install: what a flow's agents and programs need is installed by a chart (its parts, needs, sign-ins).
-- Not a schedule: a person, a program of the owner, an automation of a chart or an event the flow names (`on`, §3.1)
-  starts a run; a flow holds no clock.
+- Not a scheduler of its own: a run starts when a person, a program of the owner, an automation of a chart, an event
+  the flow names or a `schedule` trigger (`on`, §3.1) starts it; the engine keeps the clock of a schedule, never the
+  flow's steps.
 - Not code: a flow is data; its scripts are files the owner approved, run with a constant argv.
 
 ## 11. Validator

@@ -60,7 +60,9 @@ npx alta-flow add <flow folder> && npx alta-flow approve <flow id>   # the worke
 journalctl --user -u alta-flows-worker -f                            # what the worker says
 ```
 
-Run these from the clone's root. The command line needs the same `INNGEST_BASE_URL` and `INNGEST_EVENT_KEY`: with this file it has them. `--host 127.0.0.1` matters: without it the
+Run these from the clone's root. Claude Code's key goes in the same file (`ANTHROPIC_API_KEY=…`): the worker reads it,
+and Claude Code is the only one that gets it. Without `INNGEST_POSTGRES_URI`, Inngest keeps its history in a SQLite
+file of its own; add `INNGEST_POSTGRES_URI=postgres://…` to the file to keep it in Postgres. The command line needs the same `INNGEST_BASE_URL` and `INNGEST_EVENT_KEY`: with this file it has them. `--host 127.0.0.1` matters: without it the
 Inngest server listens on every address. Its API and dashboard and the worker then listen on 127.0.0.1 only; in
 version 1.53 the Inngest server still opens three ports on every address (its connect gateway, 8289, and two internal
 gRPC ports, 50052 and 50053), so keep the machine behind its firewall. Reach it from another machine through a private

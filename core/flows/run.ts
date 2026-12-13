@@ -266,13 +266,26 @@ export function cancel(run: Run, now: string): Run {
 }
 
 /**
- * A failed run goes on from where it failed (alta-flow §6): each failed instance, and each one stopped while it ran,
- * waits again with its tries back to 0; what was done stays done and is not paid again. Only a failed run: a cancelled
- * run stays cancelled, a run that did not fail is left as it is.
+ * Why a run cannot be taken up again now (null: it can). A failed run can; so can a run that waits for people while one
+ * of its instances failed (a language that failed is taken up again while the others wait for their review). A run
+ * with steps still running is taken up once they end; a cancelled or done run never.
+ */
+export function retryProblem(run: Run): string | null {
+  if (run.state === "failed") return null;
+  if (run.state === "asking" && Object.values(run.steps).some(x => x.state === "failed")) return null;
+  if (run.state === "running" && Object.values(run.steps).some(x => x.state === "failed")) return "the run still has steps running: take it up again once they end";
+  return `the run is ${run.state}: only a run with a failed step is taken up again`;
+}
+
+/**
+ * A run goes on from where it failed (alta-flow §6): each failed instance, and in a run that failed each one stopped
+ * while it ran, waits again with its tries back to 0; what was done stays done and is not paid again, and what waits
+ * for a person still waits. A run `retryProblem` refuses is left as it is.
  */
 export function retryRun(flow: Flow, run: Run): Run {
-  if (run.state !== "failed") return run;
-  const steps = Object.fromEntries(Object.entries(run.steps).map(([k, x]) => [k, x.state === "failed" || x.state === "running"
+  if (retryProblem(run)) return run;
+  const ended = run.state === "failed";
+  const steps = Object.fromEntries(Object.entries(run.steps).map(([k, x]) => [k, x.state === "failed" || (ended && x.state === "running")
     ? { ...x, state: "waiting" as StepState, tries: 0, error: undefined, refused: undefined, endedAt: undefined } : x]));
   return withState(flow, { ...run, state: "running", steps, error: undefined, endedAt: undefined });
 }

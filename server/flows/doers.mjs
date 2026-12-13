@@ -8,7 +8,15 @@ import { basename, join } from "node:path";
 import { CHART_COPY, chartCopy, chartFolder, flowsHome } from "./store.mjs";
 
 const MAX_OUT = 1024 * 1024;
-const tail = (s, n = 400) => String(s).trim().split("\n").slice(-3).join(" ").slice(-n);
+/**
+ * What a failed program said, in one line: from its last error line when it has one (a Node stack ends with the
+ * runtime's own frames and its version, which say nothing of the cause), else its last three lines.
+ */
+export const tail = (s, n = 400) => {
+  const lines = String(s).trim().split("\n");
+  const at = lines.findLastIndex(l => /^\s*(\w*Error|Exception|Traceback|error)\b[:\s]/i.test(l) && !/^\s+at /.test(l));
+  return (at >= 0 ? lines.slice(at, at + 2) : lines.slice(-3)).map(l => l.trim()).join(" ").slice(-n);
+};
 
 /** The program that starts a script, from its extension (closed, SCRIPT_RUNNERS of core/flows/flow.ts). */
 export function interpreter(path) {
@@ -187,7 +195,11 @@ export async function doAgent({ via = process.env.ALTA_FLOW_AGENTS ?? "runtime",
       const dropped = (step.tools ?? []).filter(t => !CLAUDE_TOOLS[t]);
       if (dropped.length) return { ok: false, final: true, error: `Claude Code is not given ${dropped.join(", ")}: take it off the step, or run the flow on the machine's runtime` };
       const tools = [...new Set((step.tools ?? ["fs.read", "fs.write"]).flatMap(t => CLAUDE_TOOLS[t] ?? []))];
+      // Only the step's tools exist (--tools), allowed without a prompt (--allowedTools); the file tools stay in the
+      // run's folder and no settings, MCP server or hook of the machine's Claude Code is loaded (--restricted,
+      // --strict-mcp-config): an agent does what its step says, the same on every machine.
       const argv = [process.env.ALTA_FLOW_CLAUDE ?? "claude", "-p", "--output-format", "text", "--add-dir", input.dir,
+        "--restricted", "--strict-mcp-config", "--tools", tools.join(","),
         ...(who.model ? ["--model", who.model] : []), ...(tools.length ? ["--allowedTools", tools.join(",")] : [])];
       log = logFile(input.dir, input, "agent");
       const c = await runChild(argv, { cwd: input.dir, env: claudeEnv(), stdin: who.preamble + text, timeoutMs, log, signal });
