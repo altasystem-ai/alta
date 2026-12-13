@@ -154,6 +154,22 @@ export function claudeAgent(flowDir, id) {
 }
 
 /**
+ * The environment Claude Code is started with (alta-flow §5.1): what it needs to reach its model, and nothing else of
+ * the engine's. A service's secret, a token of the machine or a cloud key the engine holds never reaches an agent (nor
+ * its shell). Kept: the system's few (PATH, HOME, LANG, …), the proxy and certificate ones, every ANTHROPIC_* and
+ * CLAUDE_*, the cloud's own when Claude Code is set to go through it (AWS_* for Bedrock, GOOGLE_* and CLOUD_ML_* for
+ * Vertex), and the names the owner lists in ALTA_FLOW_AGENT_ENV (comma-separated).
+ */
+export function claudeEnv(from = process.env) {
+  const base = new Set(["PATH", "HOME", "USER", "LOGNAME", "SHELL", "LANG", "TERM", "TZ", "TMPDIR",
+    "HTTPS_PROXY", "HTTP_PROXY", "NO_PROXY", "https_proxy", "http_proxy", "no_proxy", "NODE_EXTRA_CA_CERTS", "SSL_CERT_FILE"]);
+  const extra = new Set(String(from.ALTA_FLOW_AGENT_ENV ?? "").split(",").map(x => x.trim()).filter(Boolean));
+  const keep = k => base.has(k) || extra.has(k) || /^(ANTHROPIC|CLAUDE)_/.test(k) || /^(LC|XDG)_/.test(k)
+    || (!!from.CLAUDE_CODE_USE_BEDROCK && /^AWS_/.test(k)) || (!!from.CLAUDE_CODE_USE_VERTEX && /^(GOOGLE|CLOUD_ML|VERTEX)_/.test(k));
+  return Object.fromEntries(Object.entries(from).filter(([k, v]) => v !== undefined && keep(k)));
+}
+
+/**
  * An agent step. `via` says how the agent is reached:
  * - "runtime": the bound runtime's verb `send` (alta-runtime §3), as a mission is sent, whatever the adapter;
  * - "claude": Claude Code on this machine (`claude -p`), the message on standard input, its tools limited to the
@@ -174,7 +190,7 @@ export async function doAgent({ via = process.env.ALTA_FLOW_AGENTS ?? "runtime",
       const argv = [process.env.ALTA_FLOW_CLAUDE ?? "claude", "-p", "--output-format", "text", "--add-dir", input.dir,
         ...(who.model ? ["--model", who.model] : []), ...(tools.length ? ["--allowedTools", tools.join(",")] : [])];
       log = logFile(input.dir, input, "agent");
-      const c = await runChild(argv, { cwd: input.dir, env: process.env, stdin: who.preamble + text, timeoutMs, log, signal });
+      const c = await runChild(argv, { cwd: input.dir, env: claudeEnv(), stdin: who.preamble + text, timeoutMs, log, signal });
       r = c.code === 0 ? { ok: true, reply: c.out } : { ok: false, error: tail(c.err) || "claude did not answer" };
     } else if (via === "runtime") {
       const rt = await import("../runtimes/index.mjs");

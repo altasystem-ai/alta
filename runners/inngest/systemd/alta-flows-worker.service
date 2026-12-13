@@ -1,16 +1,19 @@
 # The worker that serves the flows of this machine (alta-flow add) to Inngest, as a systemd user service (Linux).
 # WorkingDirectory is the clone of the repository; ALTA_FLOW_AGENTS=claude has Claude Code do the agent steps.
+# A user service starts with a short PATH: the README's setup writes the PATH that finds node and claude here.
 [Unit]
 Description=Alta flows worker for Inngest
 After=alta-inngest.service
-Requires=alta-inngest.service
+Wants=alta-inngest.service
+StartLimitIntervalSec=0
 
 [Service]
 EnvironmentFile=%h/.local/state/alta/flows/inngest.env
 Environment=ALTA_FLOW_AGENTS=claude
+Environment=PATH=/usr/local/bin:/usr/bin:/bin
 WorkingDirectory=%h/altacross/alta
 ExecStart=/usr/bin/env node runners/inngest/worker.mjs
-Restart=on-failure
+Restart=always
 RestartSec=5
 
 [Install]

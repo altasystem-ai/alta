@@ -215,9 +215,11 @@ export function descendants(flow: Flow, id: string): Set<string> {
 }
 
 /**
- * The outcome of an instance. A failure is tried again while the step's `retry` allows, then fails the run. A no from a
- * step with a verdict sends the work back: the step `back` (same item) runs again, one round more, with the comment;
- * it and everything after it go back to waiting. After `max` rounds without a yes, the run fails. An outcome for an
+ * The outcome of an instance. A failure is tried again while the step's `retry` allows, then the instance fails: what
+ * waits for it stays waiting, everything else goes on (another item, another branch), and the run fails once nothing
+ * else can move. A no from a step with a verdict sends the work back: the step `back` (same item) runs again, one round
+ * more, with the comment; it and everything after it go back to waiting. After `max` rounds without a yes, the instance
+ * fails the same way. An outcome for an
  * instance that is no longer running or asking (it was sent back meanwhile), or for a run that ended (a step stopped
  * by a cancel ends in an error: the run stays cancelled), is ignored.
  */
@@ -230,9 +232,8 @@ export function settle(flow: Flow, run: Run, key: string, outcome: Outcome, now:
     const tries = r.tries + 1;
     const again = !outcome.final && !outcome.refused && !!s.retry && tries <= s.retry.times;
     steps[key] = { ...r, tries, error: String(outcome.error).slice(0, 500), ...(outcome.refused ? { refused: true as const } : {}), state: again ? "waiting" : "failed", endedAt: now };
-    const next: Run = { ...run, steps };
-    if (!again) return withState(flow, { ...next, state: "failed", error: outcome.refused ? `${key} refused: ${steps[key].error}` : `${key}: ${steps[key].error}`, endedAt: now });
-    return withState(flow, next);
+    const error = again ? run.error : run.error ?? (outcome.refused ? `${key} refused: ${steps[key].error}` : `${key}: ${steps[key].error}`);
+    return withState(flow, { ...run, steps, ...(error ? { error } : {}) });
   }
   if (s.verdict && outcome.verdict === "no") {
     const back = stepOf(flow, s.verdict.back);
@@ -242,7 +243,7 @@ export function settle(flow: Flow, run: Run, key: string, outcome: Outcome, now:
     const comment: RunComment = { round: target.round, from: key, text: String(outcome.comment ?? "").slice(0, 4000) || "(no comment)", at: now };
     if (target.round >= max) {
       steps[key] = { ...r, state: "failed", verdict: "no", error: `${max} rounds without a yes`, endedAt: now };
-      return withState(flow, { ...run, steps, state: "failed", error: `${key}: ${max} rounds without a yes`, endedAt: now });
+      return withState(flow, { ...run, steps, error: run.error ?? `${key}: ${max} rounds without a yes` });
     }
     const again = new Set([back.id, ...descendants(flow, back.id)]);
     for (const [k, x] of Object.entries(steps)) {
@@ -285,10 +286,12 @@ export function stop(run: Run, error: string, now: string): Run {
 function withState(flow: Flow, run: Run): Run {
   if (TERMINAL.includes(run.state)) return run;
   const all = Object.values(run.steps);
-  if (all.some(x => x.state === "failed")) return { ...run, state: "failed" };
   if (all.every(x => x.state === "done" || x.state === "skipped")) return { ...run, state: "done", endedAt: run.endedAt ?? lastEnd(all) };
   const moving = all.some(x => x.state === "running") || readyKeys(flow, run).length > 0 || all.some(x => x.state === "waiting" && x.tries > 0);
-  return { ...run, state: !moving && all.some(x => x.state === "asking") ? "asking" : "running" };
+  const asking = all.some(x => x.state === "asking");
+  // A failed instance holds back only what waits for it: the run fails once nothing else runs or waits for a person.
+  if (!moving && !asking && all.some(x => x.state === "failed")) return { ...run, state: "failed", endedAt: lastEnd(all) };
+  return { ...run, state: !moving && asking ? "asking" : "running" };
 }
 const lastEnd = (all: StepRun[]) => all.map(x => x.endedAt ?? "").sort().pop() || undefined;
 

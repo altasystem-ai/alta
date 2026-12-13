@@ -6,7 +6,7 @@
   "type": "module",
   "license": "FSL-1.1-ALv2",
   "engines": {
-    "node": ">=22.6"
+    "node": ">=22.18"
   },
   "bin": {
     "alta-flow-worker": "worker.mjs"

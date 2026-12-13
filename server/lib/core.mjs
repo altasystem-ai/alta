@@ -6,6 +6,9 @@ import nodeModule from "node:module";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
+// Type stripping is on by default from Node 22.18 (and 23.6): an older Node says so in one line, not with a stack.
+if (!process.features?.typescript) throw new Error(`Node ${process.versions.node} cannot read the engine's TypeScript: Node 22.18 or later is needed (node --version)`);
+
 export const CORE = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "core");
 const CORE_URL = pathToFileURL(CORE).href;
 if (typeof nodeModule.registerHooks === "function" && !globalThis.__worldCoreHook) {

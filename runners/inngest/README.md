@@ -40,25 +40,33 @@ INNGEST_BASE_URL=http://127.0.0.1:8288 node worker.mjs <flow folder>... &
 ```
 
 On Linux, `systemd/` holds two user services that keep both running and start them with the machine. They read the
-flows home's `inngest.env`, which `alta-flow` reads too:
+flows home's `inngest.env`, which `alta-flow` reads too. Inngest is installed once beside them, so a start needs no
+network. The Redis comes first (a Valkey or a Redis of the system, `appendonly yes`): without it Inngest stops at once,
+and systemd starts it again every 5 seconds until it answers.
 
 ```sh
 mkdir -p ~/.local/state/alta/flows && umask 077
 printf 'INNGEST_BASE_URL=http://127.0.0.1:8288\nINNGEST_EVENT_KEY=%s\nINNGEST_SIGNING_KEY=%s\nINNGEST_REDIS_URI=redis://127.0.0.1:6379\n' \
   "$(openssl rand -hex 16)" "$(openssl rand -hex 32)" > ~/.local/state/alta/flows/inngest.env
+npm install --prefix ~/.local/share/alta/inngest inngest-cli@1.53.0
 mkdir -p ~/.config/systemd/user && cp runners/inngest/systemd/*.service ~/.config/systemd/user/
-# edit WorkingDirectory in alta-flows-worker.service when the clone is not ~/altacross/alta
+# the worker's PATH must find node and claude: this writes the PATH of this shell
+sed -i "s|^Environment=PATH=.*|Environment=PATH=$PATH|" ~/.config/systemd/user/alta-flows-worker.service
+# and its WorkingDirectory is this clone
+sed -i "s|^WorkingDirectory=.*|WorkingDirectory=$PWD|" ~/.config/systemd/user/alta-flows-worker.service
 systemctl --user daemon-reload && systemctl --user enable --now alta-inngest alta-flows-worker
 loginctl enable-linger "$USER"     # keep them running when nobody is logged in
 npx alta-flow add <flow folder> && npx alta-flow approve <flow id>   # the worker follows the flows of the machine
+journalctl --user -u alta-flows-worker -f                            # what the worker says
 ```
 
-The command line needs the same `INNGEST_BASE_URL` and `INNGEST_EVENT_KEY`: with this file it has them. `--host 127.0.0.1` matters: without it the
+Run these from the clone's root. The command line needs the same `INNGEST_BASE_URL` and `INNGEST_EVENT_KEY`: with this file it has them. `--host 127.0.0.1` matters: without it the
 Inngest server listens on every address. Its API and dashboard and the worker then listen on 127.0.0.1 only; in
 version 1.53 the Inngest server still opens three ports on every address (its connect gateway, 8289, and two internal
 gRPC ports, 50052 and 50053), so keep the machine behind its firewall. Reach it from another machine through a private
 network (Tailscale), never an open port. Secrets of the services go
-in the worker's environment or in `~/.local/state/alta/flows/secrets.env` (0600). Keep the queue, Inngest and the worker under launchd
+in `~/.local/state/alta/flows/secrets.env` (0600): each script step gets only its own service's secret, and Claude
+Code gets only what reaches its model (`ANTHROPIC_*`, `CLAUDE_*`, the proxy), never the worker's other variables. Keep the queue, Inngest and the worker under launchd
 (macOS) or systemd so they start with the machine.
 
 ## Files

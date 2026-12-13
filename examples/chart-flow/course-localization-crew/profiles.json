@@ -1,0 +1,5 @@
+{
+  "en": { "avatar": "anna-office", "voice": "en-GB-female-1", "address": "you", "variant": "British English", "words": ["Altacross"] },
+  "nl-be": { "avatar": "anna-office", "voice": "nl-BE-female-2", "address": "u", "variant": "Flemish", "words": ["Altacross", "e-learning"] },
+  "de": { "avatar": "anna-office", "voice": "de-DE-female-1", "address": "Sie", "variant": "Germany", "words": ["Altacross"] }
+}

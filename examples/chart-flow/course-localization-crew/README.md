@@ -30,7 +30,10 @@ The chart installs on a Mac with Alta OS (it requires `flows-inngest`). On Linux
 runs with Claude Code doing the agent steps and no install: see "Run it without Alta OS" in the guide.
 
 Without `profiles`, the first step asks a person for the profile of each language (avatar, voice, address, imposed
-words).
+words). [`profiles.json`](profiles.json) is a sample: one object per language id of the flow's `languages` choices,
+with `avatar` and `voice` (the ids your avatar service knows), `address` (the form of address the texts use),
+`variant` and `words` (the words kept exactly as written). The engine does not read it: the agents read it as given,
+and `scripts/avatar.mjs` reads it to pick the avatar and the voice. Add the fields your own steps need.
 
 ## A flow that starts on a refusal
 

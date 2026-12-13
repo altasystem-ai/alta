@@ -191,10 +191,14 @@ reads names and writes names; the engine never looks inside what they write.
   after it does not wait for it, and a name it would write is left out of what a reader gets.
 - **Verdicts: the loop back.** A step with `verdict` says yes or no. On no, the step `back` (the same item) runs again,
   one round more, with the comment; it and every step after it go back to waiting and run again. After `max` rounds
-  without a yes, the run fails. A human `review` always has a verdict; `back` is never a review. A step that is sent back
+  without a yes, that instance fails (below). A human `review` always has a verdict; `back` is never a review. A step that is sent back
   sees every comment of the earlier rounds.
-- **Retry.** A failed agent or script step is tried again `retry.times` times, `retry.wait` apart, then the run fails.
+- **Retry.** A failed agent or script step is tried again `retry.times` times, `retry.wait` apart, then it fails.
   A failure no retry can fix (a missing secret, a missing file of the flow) fails at once.
+- **A failure holds back only what waits for it.** An instance that fails for good leaves the steps after it waiting;
+  everything else goes on: the other items, the other branches, and the people asked still answer. The run's `error`
+  names the first failure at once; the run becomes `failed` when nothing else runs, can start or waits for a person.
+  With `each: "languages"`, one language that fails never stops the others.
 - **Saying an event.** A step with `emits` says each of its events once it is done (never when it fails, never for a
   skipped step; a step with `each` says them once per item). A fact is a value written in the flow, or
   `{ "from": "<input>" }`: a text or choice input of the run, or the step's own item with the input of its `each`;
@@ -247,7 +251,12 @@ folder, the message on standard input, its tools limited to the step's `tools` (
 the flow's chart, read from the copy of the chart the run's flow carries (§7): its `files` come first in the message,
 under `# Who you are: <id>` and one `## <file>` heading each, then `---`, then the message above. Its model is the
 model its need pins (`"need:<id>"` with `model`) or its own (`{ "id": "provider/model" }`), given as `--model`; an
-agent on an `anthropic/` model runs on it, an agent left free runs on Claude Code's default. What Claude Code cannot
+agent on an `anthropic/` model runs on it, an agent left free runs on Claude Code's default. Claude Code is started
+with only what reaches its model from the engine's environment: `PATH`, `HOME`, `USER`, `LOGNAME`, `SHELL`, `LANG`,
+`LC_*`, `TERM`, `TZ`, `TMPDIR`, `XDG_*`, the proxy and certificate variables, every `ANTHROPIC_*` and `CLAUDE_*`,
+`AWS_*` when `CLAUDE_CODE_USE_BEDROCK` is set, `GOOGLE_*`, `CLOUD_ML_*` and `VERTEX_*` when `CLAUDE_CODE_USE_VERTEX`
+is set, and the names listed in `ALTA_FLOW_AGENT_ENV` (comma-separated). A service's secret or another token of the
+engine never reaches an agent, nor the shell it may be given. What Claude Code cannot
 do is refused before any step runs (`alta-flow check`, and the start): a step tool outside that list (an MCP server's,
 `web.browse`, `agent.send`, `media.see`), never dropped silently, and an agent pinned to another provider (Claude Code
 runs Claude models only). A flow with no chart next to it sends the message alone.
@@ -272,12 +281,13 @@ may be the outcome (§5.3). Its output is kept in `logs/` of the run.
 
 The last line of an agent's answer or a script's output: `{"verdict": "yes" | "no", "comment": "…", "note": "…"}`. An object written over several lines, or inside a code fence, at the end of the answer is read the same way.
 A step with a verdict must give one, else it failed; any other step may give a short `note` shown to people.
-An agent's or a script's step that names `writes` must leave a file in each of them, else it failed (`the step wrote
-nothing under <name>`): a step is never done with nothing in it.
+An agent's or a script's step that names `writes` must leave in each of them a file written since it began, else it
+failed (`the step wrote nothing new under <name>`): a step is never done with nothing in it. A step sent back finds
+its last round's files in place, to start from them; leaving them untouched is not doing the work again.
 
 **A refusal.** A step that will not do its work (it is not allowed to, the request is not its own to carry out) ends
 with `{"refused": "why"}` instead. The step fails at once with that reason and `refused: true`, and is never tried
-again, whatever its `retry`: asking again does not change a no. The run fails with `<instance> refused: <why>`
+again, whatever its `retry`: asking again does not change a no. Its `error` is `<instance> refused: <why>`, and the run's
 (an agent's refusal adds `(whole answer: logs/<file>)`, the agent's full answer kept in the run's `logs/`, §7), and the
 event `agent.refused` says it (alta-event-0.1 §2).
 
@@ -316,11 +326,15 @@ cancel leaves the run cancelled), `retryAfter`, `cancel`, `stop` (the engine its
 does the steps; it decides nothing else. `asking` means the run waits for people only.
 
 **A run that ended stops its steps.** `cancel` changes only the run's `state` (and `endedAt`): an instance that was
-`running` or `asking` keeps that state in the document, as a failure of another instance leaves the others. A page
+`running` or `asking` keeps that state in the document. A page
 never shows such an instance as moving: in a run that ended (`done`, `failed`, `cancelled`), an instance `running`
 or `asking` is shown **stopped** ("Stopped", "Arrêtée"), a quiet state, not a failure (`shownState` of
 `@altasystem/ui-core`, used by `flowGraph` and the step panel), and it is never counted as waiting for someone: a run
 that ended has `asking: 0` in its summary and no row in the index's `asking` (§12).
+
+**A run that ended refuses an answer.** A person's answer to an instance of a run that is `done`, `failed` or
+`cancelled` is refused with the run's state (the command line exits non-zero, the API answers 409), never kept: a
+failed run is taken up again first.
 
 **A failed run is taken up again from where it failed** (`retryRun`; `alta-flow retry <run>`, `alta flow retry <run>`,
 `POST /api/flows/runs/<run>/retry`). Each failed instance, and each one stopped while it ran, waits again with its
