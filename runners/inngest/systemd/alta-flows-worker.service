@@ -1,0 +1,17 @@
+# The worker that serves the flows of this machine (alta-flow add) to Inngest, as a systemd user service (Linux).
+# WorkingDirectory is the clone of the repository; ALTA_FLOW_AGENTS=claude has Claude Code do the agent steps.
+[Unit]
+Description=Alta flows worker for Inngest
+After=alta-inngest.service
+Requires=alta-inngest.service
+
+[Service]
+EnvironmentFile=%h/.local/state/alta/flows/inngest.env
+Environment=ALTA_FLOW_AGENTS=claude
+WorkingDirectory=%h/altacross/alta
+ExecStart=/usr/bin/env node runners/inngest/worker.mjs
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target
