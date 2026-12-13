@@ -484,9 +484,15 @@ A service's limit is held in that process, over the runs it moves: a ready step 
 - **a run Inngest lost is taken up again** ([`server/flows/heal.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/flows/heal.mjs), by the worker at start then every minute): Inngest
   gives up on a function after its retries, so a worker away for a few minutes leaves a run that still goes on with
   no function behind it. For each such run of a flow it serves, the worker asks Inngest (`GET /v1/events/<id>/runs`
-  for the run's start event, `engine.json`): when none of its runs goes on (failed, cancelled or completed) or Inngest
-  never started one within 3 minutes, it sends `alta/flow.start` again for the same run. The new function reads the
-  run as it is; what was done stays done;
+  for the run's start event, `engine.json`; a run listed with no end is asked itself, `GET /v1/runs/<id>`, since
+  `inngest start` lists a run that goes on as completed there): when none of its runs goes on (failed, cancelled or
+  completed and ended) or Inngest never started one within 3 minutes, it sends `alta/flow.start` again for the same
+  run. The new function reads the run as it is; what was done stays done. A run whose function goes on is never
+  started twice. A run the engine only stopped (`stop`, no step of its own failed: the function gave up while the
+  worker was away) is taken up the same way, its running steps waiting again, at most 3 times before a person runs
+  `retry`; a function that fails after a newer one took its run up leaves the run alone (its start event is not the
+  one in `engine.json`). An answer still in `answers/` 3 minutes after it was given (Inngest did not answer then) is
+  told again to the function that goes on. `ALTA_FLOW_WORKER_HEAL` sets how often, in seconds (60; 0 never);
 - the service's function also keeps what a step gave in the run's folder (`outcomes/<key>#<attempt>.json`), and the
   flow's function looks there while it waits (after 1, 2, 5, then every 10 minutes): Inngest tells that an invoked
   function ended with an event, which is lost when Inngest stops at that moment. A step that ended is never done twice;

@@ -173,3 +173,20 @@ describe("versioning and publishing", () => {
     expect(targetsOf(json("packages/sdk/package.json"))).toEqual(expect.arrayContaining(["dist/index.js", "dist/node.js", "dist/schemas/*", "package.json"]));
   });
 });
+
+describe("the lock files", () => {
+  it("agree with the manifests, so a clone's `npm ci` leaves them as they are", () => {
+    const lock = json("package-lock.json");
+    const root = json("package.json");
+    expect(lock.packages[""].bin).toEqual(root.bin);
+    expect(lock.packages[""].engines).toEqual(root.engines);
+    for (const dir of [...Object.keys(PACKAGES), "desktop"]) {
+      if (!existsSync(join(ROOT, dir, "package.json"))) continue;
+      expect(lock.packages[dir]?.version, dir).toBe(json(`${dir}/package.json`).version);
+      expect(lock.packages[dir]?.peerDependencies, dir).toEqual(json(`${dir}/package.json`).peerDependencies);
+    }
+    const runner = json("runners/inngest/package-lock.json");
+    expect(runner.packages[""].engines).toEqual(json("runners/inngest/package.json").engines);
+    expect(text("scripts/oss/version-packages.mjs")).toContain('"--package-lock-only"');
+  });
+});

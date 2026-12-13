@@ -123,6 +123,7 @@ switch (cmd) {
       const was = served ? readFlowFolder(served).flow : null;
       if (served && resolve(served) !== resolve(folder) && everApproved(was, served) && !unapproved(served, was).length) {
         const todo = unapproved(folder, next);
+        if (todo.length && next.version !== was.version && !everApproved(next, folder)) fail(`${next.id}: the machine serves ${was.version}, approved; ${next.version} is a new version, not approved yet. Approve it first, then add: npx alta-flow approve ${folder} && npx alta-flow add ${folder}`);
         if (todo.length) fail(`${next.id}: the machine serves an approved copy; ${todo.length} file(s) of ${folder} are not approved as they are now (${todo.slice(0, 3).join(", ")}${todo.length > 3 ? ", …" : ""}). Approve them first, then add: npx alta-flow approve ${folder} && npx alta-flow add ${folder}`);
       }
     } catch {}
@@ -228,7 +229,9 @@ switch (cmd) {
     }
     // Oldest first, so the run started last is the last line.
     const runs = listRuns().sort((a, b) => String(a.startedAt).localeCompare(String(b.startedAt)) || a.id.localeCompare(b.id));
-    for (const r of runs) out(`${r.id}  ${String(r.startedAt ?? "").slice(0, 16).replace("T", " ")}  ${r.flow.id} ${r.flow.version}  ${r.state}${r.title ? `  ${r.title}` : ""}`);
+    // the version of the run's own copy of the flow: `retry --flow` replaces it while an engine holds the run
+    const versionOf = r => { try { return runFlow(r.id).flow.version; } catch { return r.flow.version; } };
+    for (const r of runs) out(`${r.id}  ${String(r.startedAt ?? "").slice(0, 16).replace("T", " ")}  ${r.flow.id} ${versionOf(r)}  ${r.state}${r.title ? `  ${r.title}` : ""}`);
     break;
   }
   case "answer": {
