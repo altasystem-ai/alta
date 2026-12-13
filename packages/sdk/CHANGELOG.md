@@ -1,5 +1,12 @@
 # @altasystem/sdk
 
+## 0.9.1
+
+### Patch Changes
+
+- f2db1a6: `alta flow retry <run>`: a failed run goes on from the step that failed; what was done stays done.
+- 44ed86e: `alta lint` says when an agent step of a shipped flow needs a tool its agent's `permissions.tools` refuses (`chart.flows`).
+
 ## 0.9.0
 
 ### Patch Changes
