@@ -414,6 +414,37 @@ describe("what runs is what was approved; a run is taken up again", () => {
   });
 });
 
+describe("a run Inngest lost", () => {
+  it("is started again when its function gave up, never while one goes on, and not before a start had its time", async () => {
+    const home = mkdtempSync(join(tmpdir(), "alta-flows-heal-"));
+    process.env.ALTA_FLOWS_HOME = join(home, "flows");
+    const store = await import("../server/flows/store.mjs" as any);
+    const { healRuns } = await import("../server/flows/heal.mjs" as any);
+    const flow = example();
+    const mk = (id: string, state: string, event?: string, flowId = flow.id) => {
+      store.saveRun({ ...startRun(flow, id, { source: "/tmp/a.md", languages: ["en"] }, new Date().toISOString()), flow: { id: flowId, version: "0.1.0" }, state, engine: "inngest" });
+      if (event) store.saveEngineRef(id, { engine: "inngest", event });
+    };
+    mk("20261213-lost01", "asking", "evlost01");
+    mk("20261213-alive1", "asking", "evalive1");
+    mk("20261213-fresh1", "running");                 // just sent, no event id yet
+    mk("20261213-endedd", "done", "evended1");
+    mk("20261213-other1", "asking", "evother1", "other-flow");
+    const runsOf = async (ev: string) => (ev === "evlost01" ? [{ id: "r1", status: "Failed" }] : ev === "evalive1" ? [{ id: "r2", status: "Running" }] : []);
+    const sent: any[] = [];
+    const send = async (name: string, data: any) => { sent.push({ name, data }); return [`ev-new-${data.run}`]; };
+    const said = await healRuns({ served: [flow.id], runsOf, send });
+    expect(sent).toEqual([{ name: "alta/flow.start", data: { run: "20261213-lost01", flow: flow.id } }]);
+    expect(said).toEqual(["20261213-lost01: taken up again (its Inngest run failed)"]);
+    expect(store.loadEngineRef("20261213-lost01").event).toBe("ev-new-20261213-lost01");
+    // three minutes later, the run Inngest never started is lost too
+    const later = await healRuns({ served: [flow.id], runsOf, send, now: Date.now() + 4 * 60_000 });
+    expect(later).toContain("20261213-fresh1: taken up again (Inngest never started it)");
+    // Inngest does not answer: nothing is done
+    expect(await healRuns({ served: [flow.id], runsOf: async () => null, send, now: Date.now() + 4 * 60_000 })).toEqual([]);
+  });
+});
+
 describe("a failed program's last words", () => {
   it("are its error line, not the runtime's own frames", async () => {
     const { tail } = await import("../server/flows/doers.mjs" as any);
@@ -429,6 +460,7 @@ describe("Claude Code's environment", () => {
       HEYGEN_API_KEY: "secret", GITHUB_TOKEN: "gh", AWS_SECRET_ACCESS_KEY: "aws", LC_ALL: "C", MY_VAR: "x", ALTA_FLOW_AGENT_ENV: "MY_VAR" });
     expect(Object.keys(env).sort()).toEqual(["ANTHROPIC_API_KEY", "CLAUDE_CODE_OAUTH_TOKEN", "HOME", "HTTPS_PROXY", "LC_ALL", "MY_VAR", "PATH"]);
     expect(Object.keys(claudeEnv({ CLAUDE_CODE_USE_BEDROCK: "1", AWS_REGION: "eu-west-1", GITHUB_TOKEN: "gh" })).sort()).toEqual(["AWS_REGION", "CLAUDE_CODE_USE_BEDROCK"]);
+    expect(Object.keys(claudeEnv({ CLAUDE_CODE_SESSION_ID: "s", CLAUDE_CODE_MESSAGING_TOKEN: "m", CLAUDE_CODE_REMOTE: "1", CLAUDE_CODE_MAX_OUTPUT_TOKENS: "8000", CLAUDE_CONFIG_DIR: "/c" })).sort()).toEqual(["CLAUDE_CODE_MAX_OUTPUT_TOKENS", "CLAUDE_CONFIG_DIR"]);
   });
 });
 
@@ -553,6 +585,10 @@ describe("the flows of the machine", () => {
     expect(refused.status).toBe(1);
     expect(refused.stderr).toMatch(/the machine serves an approved copy; 5 file\(s\) of .*changed are not approved as they are now \(briefs\/check\.md, .*\)\. Approve them first, then add: npx alta-flow approve .*changed && npx alta-flow add/);
     expect(cli("list").stdout).toMatch(/translate-review.*ready/);
+    const raised = join(home, "raised");
+    cpSync(EXAMPLE, raised, { recursive: true });
+    writeFileSync(join(raised, "flow.json"), readFileSync(join(raised, "flow.json"), "utf8").replace('"version": "0.1.0"', '"version": "0.2.0"'));
+    expect(cli("add", raised).stderr).toMatch(/the machine serves an approved copy/);
     expect(cli("approve", changed).status).toBe(0);
     expect(cli("add", changed).stdout).not.toMatch(/approve  its scripts/);
     expect(cli("list").stdout).toMatch(/translate-review.*ready/);

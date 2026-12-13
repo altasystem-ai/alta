@@ -69,6 +69,7 @@ function show(run) {
     const again = s.by === "human" && state === "asking" && r.attempt > 1 ? `asked again (time ${r.attempt})` : "";
     const extra = [r.round > 1 ? `round ${r.round}` : "", again, r.state === "done" ? (r.note ?? "") : "", r.error ? `error: ${r.error}` : "", state === "stopped" ? "stopped" : ""].filter(Boolean).join(" · ");
     out(`  ${MARK[state]} ${key.padEnd(24)} ${s.title[LANG] ?? s.title.en}${extra ? `  ${extra}` : ""}`);
+    if (state === "failed" && run.state !== "cancelled") out(`      once the cause is fixed: npx alta-flow retry ${run.id}   (a corrected script: --flow <folder | id>)`);
     if (state === "asking") out(`      asks ${s.ask}${s.to ? ` of ${s.to[LANG] ?? s.to.en}` : ""}: ${answerHint(run.id, key, s.ask)}`);
   }
   out(`  folder: ${runDir(run.id)}`);
@@ -119,7 +120,8 @@ switch (cmd) {
     try {
       const { flow: next } = readFlowFolder(folder);
       const served = libraryDir(next.id);
-      if (served && resolve(served) !== resolve(folder) && everApproved(next, served) && !unapproved(served, readFlowFolder(served).flow).length) {
+      const was = served ? readFlowFolder(served).flow : null;
+      if (served && resolve(served) !== resolve(folder) && everApproved(was, served) && !unapproved(served, was).length) {
         const todo = unapproved(folder, next);
         if (todo.length) fail(`${next.id}: the machine serves an approved copy; ${todo.length} file(s) of ${folder} are not approved as they are now (${todo.slice(0, 3).join(", ")}${todo.length > 3 ? ", …" : ""}). Approve them first, then add: npx alta-flow approve ${folder} && npx alta-flow add ${folder}`);
       }
@@ -237,7 +239,7 @@ switch (cmd) {
     const { flow } = runFlow(id);
     const r = run.steps[key] ?? fail(`${key}: no such step in the run (status ${id})`);
     if (ENDED.includes(run.state)) fail(`the run is ${run.state}: an answer is no longer taken${run.state === "failed" ? ` (npx alta-flow retry ${id} takes it up again)` : ""}`);
-    if (r.state !== "asking") fail(`${key} is ${r.state}, not waiting for an answer`);
+    if (r.state !== "asking") fail(r.state === "waiting" ? `${key} is not asked yet: it waits for the steps before it (npx alta-flow status ${id})` : `${key} is ${r.state}, not waiting for an answer`);
     const problem = answerProblem(flow.steps.find(s => s.id === r.step), answer);
     if (problem) fail(problem);
     if ((run.engine ?? "local") === "inngest") {
@@ -268,6 +270,12 @@ switch (cmd) {
     const from = at >= 0 ? (rest[at + 1] ?? fail("retry <run> --flow <folder>", 2)) : null;
     const before = loadRun(id) ?? fail(`no run ${id}`);
     const problem = R.retryProblem(before);
+    // a run that waits for people and has no failed step takes the corrected flow for what comes next: nothing to retry
+    if (from && problem && before.state === "asking") {
+      try { replaceRunFlow(id, resolveFlowFolder(from)); } catch (e) { fail(String(e.message)); }
+      out(`${id}: its next steps run the corrected flow (what was done stays)`);
+      break;
+    }
     if (problem) fail(problem);
     if (from) { try { replaceRunFlow(id, resolveFlowFolder(from)); } catch (e) { fail(String(e.message)); } }
     // On Inngest, a run that waits for people is held by its function: it is told, and takes the run up itself.

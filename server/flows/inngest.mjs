@@ -113,6 +113,19 @@ export async function inngestRunOf(eventId, { timeoutMs = 1500 } = {}) {
   } catch { return null; }
 }
 
+/** The runs an event started, as Inngest says them ({ id, status }: Running, Completed, Failed, Cancelled…), or null
+ *  when Inngest does not answer. */
+export async function inngestRunsOf(eventId, { timeoutMs = 3000 } = {}) {
+  if (!/^[A-Za-z0-9_-]{6,64}$/.test(String(eventId ?? ""))) return null;
+  try {
+    const key = setting("INNGEST_SIGNING_KEY");
+    const r = await fetch(`${inngestBase()}/v1/events/${eventId}/runs`, { headers: key ? { authorization: `Bearer ${key}` } : {}, signal: AbortSignal.timeout(timeoutMs) });
+    if (!r.ok) return null;
+    const data = (await r.json())?.data;
+    return Array.isArray(data) ? data.map(x => ({ id: String(x?.run_id ?? ""), status: String(x?.status ?? ""), endedAt: x?.ended_at ?? null })) : null;
+  } catch { return null; }
+}
+
 // Inngest's own interface (checked on `inngest dev` 1.53): `/runs?showAllRuns=true` lists every run (plain `/runs`
 // shows a start page while no function was invoked from it), `last=30d` widens its default window of one day,
 // `search` takes an expression on the start event, `/run?runID=<id>` shows one run with its trace.

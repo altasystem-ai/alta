@@ -288,6 +288,14 @@ alta upgrade ./course-localization-crew --yes
 
 The upgrade writes the agents whose files changed, and replaces the flow on the machine; its plan marks each part kept, changed, new or removed. A part the new version no longer has is listed, not undone: `alta uninstall` then `alta install` removes it. A run that already started keeps the flow it started with; the next run takes the new one.
 
+Without Alta OS, the engine's own command does the same, from the clone, in this order (the served flow never stops):
+
+```sh [Terminal]
+npx alta-flow approve ../course-localization-crew/flows/course-localization
+npx alta-flow add ../course-localization-crew/flows/course-localization
+npx alta-flow retry <run> --flow course-localization     # a run already going takes it too
+```
+
 ## 9. React to what happens
 
 Every run says what happens as events: a step failed, an agent refused, a run ended. A second flow of the chart starts
