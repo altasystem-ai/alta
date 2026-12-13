@@ -235,23 +235,36 @@ When a step fails, `alta flow status <run>` says which one and why. The whole ex
 
 ## Run it without Alta OS
 
-On Linux, or on a Mac without Alta OS, the same flow runs with the engine's own command, and Claude Code does the agent steps: no runtime, no `alta install`. What it takes: Node 22, the `claude` command signed in, and a clone of the repository, where `npm run flow` is the engine's command.
+On Linux, or on a Mac without Alta OS, the same flow runs with the engine's own command, `alta-flow`, and Claude Code does the agent steps: no runtime, no `alta install`. What it takes: Node 20 or later, the `claude` command signed in, and a clone of the repository, where `npx alta-flow` runs the command. Put the clone, the chart and the course's files side by side:
 
 ```sh [Terminal]
-git clone https://github.com/altasystem-ai/alta && cd alta && npm install
+mkdir altacross && cd altacross
+git clone https://github.com/altasystem-ai/alta && (cd alta && npm install)
+cp -R alta/examples/chart-flow/course-localization-crew .      # your chart, here the example
+cd alta
 export ALTA_FLOW_AGENTS=claude
-npm run -s flow -- check ../course-localization-crew/flows/course-localization
-npm run -s flow -- approve ../course-localization-crew/flows/course-localization
-npm run -s flow -- start ../course-localization-crew/flows/course-localization languages=en script=./lesson-1.md --engine local
-npm run -s flow -- status <run>
-npm run -s flow -- answer <run> text-review@en yes
+F=../course-localization-crew/flows/course-localization
+npx alta-flow check $F
+npx alta-flow approve $F
+npx alta-flow start $F languages=en,nl-be video=../course.mp4 scorm=../course.zip script=../lesson-1.md --engine local
+npx alta-flow status <run>
+npx alta-flow answer <run> text-review@en yes
 ```
 
-Each agent step is one `claude -p` in the run's folder. The agent is the one of the chart the flow sits in: its `SOUL.md` and `AGENTS.md` come first in the message, its tools are the step's `tools`, and its model is the one its need pins (an `anthropic/` model; an agent pinned to another provider fails the step, Claude Code runs Claude models only).
+A path given as an input is read from the folder the command runs in (here `alta/`), and the file is copied into the run. Each agent step is one `claude -p` in the run's folder. The agent is the one of the chart the flow sits in: its `SOUL.md` and `AGENTS.md` come first in the message, its tools are the step's `tools` (files, shell and web: a tool of an MCP server is not given to Claude Code, and `check` refuses such a step), and its model is the one its need pins (an `anthropic/` model; `check` refuses an agent pinned to another provider, Claude Code runs Claude models only).
 
 A run does not start while a secret of its services is missing, even with the example's stub scripts: put `HEYGEN_API_KEY=…` in `~/.local/state/alta/flows/secrets.env` first (step 4).
 
-`--engine local` runs the steps inside the command: the run moves while a command runs, and stops at a step that waits for a person until `answer`. For runs that last days, survive a restart and show in a dashboard, run it on Inngest: the commands are in `runners/inngest/README.md` (`npx inngest-cli dev`, then `node worker.mjs <flow folder>` with `ALTA_FLOW_AGENTS=claude`, then `start … --engine inngest`).
+`--engine local` runs the steps inside the command that is running: `start`, then each `answer`, return only once the run waits for a person again, ends or fails. That is fine to try a flow; with steps of 10 to 30 minutes it holds the terminal. For real work, run it on Inngest: each run survives a restart, waits days for a person without holding a process, and shows in a dashboard.
+
+```sh [Terminal]
+(cd runners/inngest && npm install)
+DO_NOT_TRACK=1 npx --yes inngest-cli@1.53.0 dev --no-discovery -u http://127.0.0.1:3939/api/inngest &
+INNGEST_DEV=1 ALTA_FLOW_AGENTS=claude node runners/inngest/worker.mjs $F &
+npx alta-flow start $F languages=en video=../course.mp4 scorm=../course.zip --engine inngest
+```
+
+The dashboard is at http://127.0.0.1:8288. On a server, keep Inngest and the worker running as services: `runners/inngest/README.md` has the commands.
 
 ## 8. Change it
 

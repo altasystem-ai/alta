@@ -5,7 +5,7 @@
 import { spawn } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
-import { CHART_COPY, chartCopy, flowsHome } from "./store.mjs";
+import { CHART_COPY, chartCopy, chartFolder, flowsHome } from "./store.mjs";
 
 const MAX_OUT = 1024 * 1024;
 const tail = (s, n = 400) => String(s).trim().split("\n").slice(-3).join(" ").slice(-n);
@@ -119,11 +119,33 @@ const CLAUDE_TOOLS = { "fs.read": ["Read", "Glob", "Grep"], "fs.write": ["Write"
  * and its Claude model, from the chart the copy of the flow carries (store.mjs `CHART_COPY`). A model pinned to another
  * provider cannot run in Claude Code: an error, never a silent change of model.
  */
+const modelOf = (chart, agent) => typeof agent?.model === "string" ? (agent.model.startsWith("need:") ? chart?.needs?.[agent.model.slice(5)]?.model : undefined) : agent?.model?.id;
+
+/**
+ * What stops a flow from running through Claude Code, before any step runs: a step tool Claude Code is not given (an MCP
+ * server's, a browser, a message to another agent: it would be dropped silently), an agent pinned to a model of another
+ * provider. `folder`: the flow's folder (its chart next to it) or a copy (its .chart/).
+ */
+export function claudeProblems(folder, flow) {
+  const from = chartFolder(folder, flow);
+  let chart = null;
+  try { chart = from ? JSON.parse(readFileSync(join(from, "chart.json"), "utf8")) : null; } catch {}
+  const p = [];
+  for (const s of flow?.steps ?? []) {
+    if (s?.by !== "agent") continue;
+    const other = (s.tools ?? []).filter(t => !CLAUDE_TOOLS[t]);
+    if (other.length) p.push(`${s.id}: Claude Code is not given ${other.join(", ")} (it gets ${Object.keys(CLAUDE_TOOLS).join(", ")}): take it off the step, or run the flow on the machine's runtime`);
+    const m = modelOf(chart, chart?.agents?.find(a => a?.id === s.agent));
+    if (m && !m.startsWith("anthropic/")) p.push(`${s.id}: the agent ${s.agent} is pinned to ${m}: Claude Code runs Claude models only (pin an anthropic/ model, or call that model from a script step)`);
+  }
+  return [...new Set(p)];
+}
+
 export function claudeAgent(flowDir, id) {
   const chart = chartCopy(flowDir);
   const agent = chart?.agents?.find(a => a?.id === id);
   if (!agent) return { preamble: "" };
-  const m = typeof agent.model === "string" ? (agent.model.startsWith("need:") ? chart.needs?.[agent.model.slice(5)]?.model : undefined) : agent.model?.id;
+  const m = modelOf(chart, agent);
   if (m && !m.startsWith("anthropic/")) return { error: `the agent ${id} is pinned to ${m}: Claude Code runs Claude models only (run the flow on the machine's runtime, or call that model from a script step)` };
   const files = (agent.files ?? []).flatMap(f => {
     try { return [`## ${f}\n\n${readFileSync(join(flowDir, CHART_COPY, "agents", id, f), "utf8").trim()}`]; } catch { return []; }
@@ -146,6 +168,8 @@ export async function doAgent({ via = process.env.ALTA_FLOW_AGENTS ?? "runtime",
     else if (via === "claude") {
       const who = flowDir ? claudeAgent(flowDir, step.agent) : { preamble: "" };
       if (who.error) return { ok: false, final: true, error: who.error };
+      const dropped = (step.tools ?? []).filter(t => !CLAUDE_TOOLS[t]);
+      if (dropped.length) return { ok: false, final: true, error: `Claude Code is not given ${dropped.join(", ")}: take it off the step, or run the flow on the machine's runtime` };
       const tools = [...new Set((step.tools ?? ["fs.read", "fs.write"]).flatMap(t => CLAUDE_TOOLS[t] ?? []))];
       const argv = [process.env.ALTA_FLOW_CLAUDE ?? "claude", "-p", "--output-format", "text", "--add-dir", input.dir,
         ...(who.model ? ["--model", who.model] : []), ...(tools.length ? ["--allowedTools", tools.join(",")] : [])];

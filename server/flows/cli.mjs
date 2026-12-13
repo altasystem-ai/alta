@@ -19,7 +19,7 @@
 // INNGEST_EVENT_KEY (dev), or the module's <flows home>/inngest.env.
 
 import { approveHint, createLocalEngine, flowProblems } from "./local.mjs";
-import { secretProblems } from "./doers.mjs";
+import { claudeProblems, secretProblems } from "./doers.mjs";
 import { F, R, answerProblem, keepAnswer } from "./execute.mjs";
 import { addFlow, approve, chartAgentIds, everApproved, listLibrary, listRuns, loadRun, newRunId, prepareRun, readFlowFolder, removeFlow, resolveFlowFolder, runDir, runFlow, saveEngineRef, saveRun, unapproved, writeAnswer } from "./store.mjs";
 import { defaultEngine, notServed, sendEvent } from "./inngest.mjs";
@@ -36,7 +36,10 @@ const fail = (s, code = 1) => { process.stderr.write(s + "\n"); process.exit(cod
 
 // The language of the step titles: French when the system speaks it (LANG fr_*), else English.
 const LANG = /^fr/i.test(process.env.LANG ?? "") ? "fr" : "en";
-const MARK = { waiting: "○", running: "✱", asking: "?", done: "✓", skipped: "–", failed: "✗" };
+const MARK = { waiting: "○", running: "✱", asking: "?", done: "✓", skipped: "–", failed: "✗", stopped: "■" };
+const ENDED = ["done", "failed", "cancelled"];
+/** The command that answers a waiting instance, as a person types it. */
+const answerHint = (run, key, ask) => ask === "review" ? `alta-flow answer ${run} ${key} yes   (or: no "<what to change>")` : ask === "text" ? `alta-flow answer ${run} ${key} --text "<text>"` : `alta-flow answer ${run} ${key} --files <path>…`;
 function show(run) {
   const { flow } = runFlow(run.id);
   out(`${run.id}${run.title ? `  "${run.title}"` : ""}  ${flow.id} ${flow.version}  ${run.state}${run.error ? `: ${run.error}` : ""}`);
@@ -45,8 +48,11 @@ function show(run) {
   for (const key of keys) {
     const r = run.steps[key];
     const s = flow.steps.find(x => x.id === r.step);
-    const extra = [r.round > 1 ? `round ${r.round}` : "", r.note ?? "", r.error ? `error: ${r.error}` : "", r.state === "asking" ? `(${s.ask})` : ""].filter(Boolean).join(" · ");
-    out(`  ${MARK[r.state]} ${key.padEnd(24)} ${s.title[LANG] ?? s.title.en}${extra ? `  ${extra}` : ""}`);
+    // In a run that ended, an instance still running or asking was stopped (alta-flow §6): never shown as moving.
+    const state = ENDED.includes(run.state) && (r.state === "running" || r.state === "asking") ? "stopped" : r.state;
+    const extra = [r.round > 1 ? `round ${r.round}` : "", r.note ?? "", r.error ? `error: ${r.error}` : "", state === "stopped" ? "stopped" : ""].filter(Boolean).join(" · ");
+    out(`  ${MARK[state]} ${key.padEnd(24)} ${s.title[LANG] ?? s.title.en}${extra ? `  ${extra}` : ""}`);
+    if (state === "asking") out(`      asks ${s.ask}${s.to ? ` of ${s.to[LANG] ?? s.to.en}` : ""}: ${answerHint(run.id, key, s.ask)}`);
   }
   out(`  folder: ${runDir(run.id)}`);
 }
@@ -112,7 +118,7 @@ switch (cmd) {
     const folder = folderOf(rest[0] ?? fail("check <folder | id>", 2));
     const { flow, files } = readFlowFolder(folder);
     const agents = chartAgentIds(folder, flow) ?? undefined;
-    const p = F.checkFlow(flow, { files, agents });
+    const p = [...F.checkFlow(flow, { files, agents }), ...(process.env.ALTA_FLOW_AGENTS === "claude" ? claudeProblems(folder, flow).map(x => `${x} (flow.agent)`) : [])];
     const w = F.flowWarnings(flow, { files, agents });
     for (const x of p) out(`error    ${x}`);
     for (const x of w) out(`warning  ${x}`);
@@ -144,7 +150,9 @@ switch (cmd) {
       const why = await notServed(flow.id);
       if (why) fail(why);
       const id = newRunId();
-      const run = saveRun({ ...R.startRun(flow, id, prepareRun(id, folder, flow, inputs), new Date().toISOString(), { title }), engine: "inngest" });
+      let given;
+      try { given = prepareRun(id, folder, flow, inputs); } catch (e) { fail(String(e.message)); }
+      const run = saveRun({ ...R.startRun(flow, id, given, new Date().toISOString(), { title }), engine: "inngest" });
       const ids = await send("alta/flow.start", { run: run.id, flow: flow.id });
       if (ids?.[0]) saveEngineRef(run.id, { engine: "inngest", event: ids[0] });
       show(run);

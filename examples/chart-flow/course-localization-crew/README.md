@@ -2,8 +2,9 @@
 
 Five agents and one flow, `course-localization`: from a script or a video to one video and one SCORM package per
 language. Three agents translate, one keeps the best text, a person approves it, scripts read the source video, make the avatar, the written
-course, the edit and the package, an agent checks the language, a script checks the video, the client approves. The flow is the one of
-`examples/flow/course-localization`, shipped by a chart with the agents it names.
+course, the edit and the package, an agent checks the language, a script checks the video, the client approves.
+`examples/flow/course-localization` is the same work as a flow on its own, for a runtime whose agents see images and
+videos (its motion and video checks are agent steps); this chart does them with scripts, which every engine runs.
 
 The guide that builds it step by step: https://docs.altasystem.ai/charts/guides/flow-from-claude-agents
 

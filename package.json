@@ -9,6 +9,9 @@
     "tools/cli",
     "desktop"
   ],
+  "bin": {
+    "alta-flow": "server/flows/cli.mjs"
+  },
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build && node scripts/neutral-words.mjs && npm run build -w desktop",
@@ -30,7 +33,6 @@
     "alta": "node tools/cli/bin/alta.mjs",
     "check:content": "node tools/cli/bin/alta.mjs lint --repo",
     "runtimes:gen": "node tools/gen-runtimes-registry.mjs",
-    "flow": "node server/flows/cli.mjs",
     "docs:ref": "npm run docs:gen",
     "docs:gen": "node docs-site/scripts/gen-all.mjs",
     "docs:shots": "node docs-site/scripts/gen-shots.mjs",
