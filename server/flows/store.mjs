@@ -15,6 +15,9 @@ import { constants, copyFileSync, cpSync, existsSync, lstatSync, mkdirSync, read
 import { homedir } from "node:os";
 import { basename, join, relative, resolve, sep } from "node:path";
 import { tellRun } from "../events/runs.mjs";
+import { core } from "../lib/core.mjs";
+
+const R = await core("flows/run.ts");
 
 export const flowsHome = () => process.env.ALTA_FLOWS_HOME ?? join(process.env.ALTA_USER_HOME ?? homedir(), ".local/state/alta/flows");
 export const runDir = id => join(flowsHome(), "runs", id);
@@ -72,20 +75,28 @@ export function scriptDigests(dir, flow) {
 
 export const approvalsPath = () => join(flowsHome(), "approvals.json");
 const approvalKey = flow => `${flow.id}@${flow.version}`;
-/** The owner agrees to run the scripts of this flow, as they are now. */
+// approvals.json: { "<id>@<version>": { "<folder, absolute>": { scripts: { <file>: <sha256> }, at } } }. An approval
+// is of a folder as it is: approving a corrected copy elsewhere (the developer's folder) never takes it from the copy
+// the machine serves (`alta-flow add`), and the other way round.
+const approvalOf = (flow, dir) => readJson(approvalsPath(), {})[approvalKey(flow)]?.[resolve(dir)];
+/** The owner agrees to run the scripts of this flow's folder, as they are now. */
 export function approve(dir) {
   const { flow } = readFlowFolder(dir);
+  return keepApproval(flow, dir, scriptDigests(dir, flow));
+}
+function keepApproval(flow, dir, scripts) {
   mkdirSync(flowsHome(), { recursive: true, mode: 0o700 });
   const all = readJson(approvalsPath(), {});
-  all[approvalKey(flow)] = { scripts: scriptDigests(dir, flow), at: new Date().toISOString() };
+  const key = approvalKey(flow);
+  all[key] = { ...(all[key] ?? {}), [resolve(dir)]: { scripts, at: new Date().toISOString() } };
   writeJson(approvalsPath(), all);
-  return all[approvalKey(flow)];
+  return all[key][resolve(dir)];
 }
-/** Whether the owner ever approved this version of the flow. */
-export const everApproved = flow => !!readJson(approvalsPath(), {})[approvalKey(flow)];
-/** Files of the flow that the owner has not approved as they are now (empty: approved, or no script to run). */
+/** Whether the owner ever approved this version of the flow, in this folder (or, without a folder, anywhere). */
+export const everApproved = (flow, dir) => dir ? !!approvalOf(flow, dir) : !!readJson(approvalsPath(), {})[approvalKey(flow)];
+/** Files of the flow's folder that the owner has not approved as they are now (empty: approved, or no script to run). */
 export function unapproved(dir, flow) {
-  const ok = readJson(approvalsPath(), {})[approvalKey(flow)]?.scripts ?? {};
+  const ok = approvalOf(flow, dir)?.scripts ?? {};
   const now = scriptDigests(dir, flow);
   return [...Object.entries(now).filter(([p, h]) => ok[p] !== h).map(([p]) => p), ...Object.keys(now).length ? Object.keys(ok).filter(p => !(p in now)).map(p => `${p} (removed)`) : []];
 }
@@ -169,14 +180,15 @@ export function changedInRun(id) {
 }
 
 /**
- * A failed run takes the flow of `flowFolder` in place of its copy (`alta-flow retry <run> --flow <folder>`): a script
+ * A run with a failed step (core/flows/run.ts `retryProblem`) takes the flow of `flowFolder` in place of its copy (`alta-flow retry <run> --flow <folder>`): a script
  * corrected and approved again runs on the next try. The same flow (same id) with the same steps (same ids, same
  * `each`), approved as it is now; what was done stays done.
  */
 export function replaceRunFlow(id, flowFolder) {
   const run = loadRun(id);
   if (!run) throw new Error(`no run ${id}`);
-  if (run.state !== "failed") throw new Error(`the run is ${run.state}: a run takes a new copy of its flow only once it failed`);
+  const why = R.retryProblem(run);
+  if (why) throw new Error(why);
   const { flow } = readFlowFolder(flowFolder);
   const { flow: was } = runFlow(id);
   if (flow.id !== was.id) throw new Error(`${flowFolder} holds the flow ${flow.id}, the run is of ${was.id}`);
@@ -252,9 +264,12 @@ export function addFlow(folder) {
   cpSync(dir, tmp, { recursive: true, filter: src => !basename(src).startsWith(".") || src === dir ? !lstatSync(src).isSymbolicLink() : false });
   copyChart(dir, flow, tmp);
   const replaced = existsSync(to);
+  // A folder approved as it is now stays approved as the machine's copy: the same files, the same yes.
+  const approved = !unapproved(dir, flow).length && everApproved(flow, dir);
   if (replaced) rmSync(to, { recursive: true, force: true });
   renameSync(tmp, to);
-  return { id: flow.id, dir: to, replaced };
+  if (approved) keepApproval(flow, to, scriptDigests(to, flow));
+  return { id: flow.id, dir: to, replaced, approved };
 }
 
 /** Removes a flow from the machine (its runs stay, with their own copy). */

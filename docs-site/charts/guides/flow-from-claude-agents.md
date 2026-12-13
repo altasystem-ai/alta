@@ -169,10 +169,12 @@ import { join } from "node:path";
 const step = JSON.parse(readFileSync(0, "utf8"));
 // step.item        "en"                       the instance, when the step has `each`
 // step.inputs      { languages: ["en", …] }   the choices and texts of the run
-// step.reads       { text: "<path>" }         what the step reads
+// step.reads       { text: "<folder>", profiles: "<file>" }
+//                  a step's output is the folder it wrote; a file given at start is the file's path
 // step.writes      { "avatar-video": "<folder>" }
 // step.comments    what was said when the step is done again
 const text = readFileSync(join(step.reads.text, "text.md"), "utf8");
+const profiles = step.reads.profiles ? JSON.parse(readFileSync(step.reads.profiles, "utf8")) : {};
 const key = process.env.HEYGEN_API_KEY;        // the secret of the step's service, and no other
 // … call the service, wait for the video …
 writeFileSync(join(step.writes["avatar-video"], "avatar.mp4"), video);
@@ -231,7 +233,7 @@ A no sends the work back to `pick` for that language only, with the comment; the
 
 Each run has its folder, `~/.local/state/alta/flows/runs/<run>/`: `inputs/`, `work/<name>@<item>/` (what the steps wrote) and `logs/` (the output of each script and each agent).
 
-When a step fails, `alta flow status <run>` says which one and why. The whole exchange is in `logs/` of the run: the message each agent received and its answer, the output of each script. Once the cause is fixed (a service back up), `alta flow retry <run>` takes the run up again from the step that failed: what was done stays done, so an avatar already generated is not paid twice. A language that fails holds back only its own next steps: the other languages go on and their reviews still wait for an answer. `retry` works at once, while the others wait, and takes up only what failed. A run runs its own copy of the flow, checked before each step: a script corrected afterwards does not reach it. With the engine's own command, `npx alta-flow retry <run> --flow <folder>` gives a failed run the corrected flow once approved (same id, same steps); otherwise start a new run.
+When a step fails, `alta flow status <run>` says which one and why. The whole exchange is in `logs/` of the run: the message each agent received and its answer, the output of each script. Once the cause is fixed (a service back up), `alta flow retry <run>` takes the run up again from the step that failed: what was done stays done, so an avatar already generated is not paid twice. A language that fails holds back only its own next steps: the other languages go on and their reviews still wait for an answer. `retry` works at once, while the others wait, and takes up only what failed. A run runs its own copy of the flow, checked before each step: a script corrected afterwards does not reach it. With the engine's own command, `npx alta-flow retry <run> --flow <folder>` gives the run the corrected flow once that folder is approved (same id, same steps), also while the other languages wait; otherwise start a new run.
 
 ## Run it without Alta OS
 
@@ -263,7 +265,7 @@ INNGEST_DEV=1 ALTA_FLOW_AGENTS=claude node runners/inngest/worker.mjs $F &
 npx alta-flow start $F languages=en video=../course.mp4 scorm=../course.zip profiles=../course-localization-crew/profiles.json --engine inngest
 ```
 
-The dashboard is at http://127.0.0.1:8288, and `npx alta-flow status <run>` prints the page of the run. `--host 127.0.0.1` keeps it on this machine. On a server, use an API key for Claude Code (`ANTHROPIC_API_KEY`, in the worker's environment) rather than a login. On a Linux server, `runners/inngest/systemd/` has two user services that keep Inngest and the worker running and start them with the machine; `runners/inngest/README.md` shows how to set them up.
+The dashboard is at http://127.0.0.1:8288, and `npx alta-flow status <run>` prints the page of the run. `--host 127.0.0.1` keeps it on this machine. On a server, follow `runners/inngest/README.md` rather than the commands above: `inngest start` with its Redis instead of `inngest dev` (which keeps runs in memory), and a worker that serves the flows added with `npx alta-flow add`. The chart's `support.platforms` and `requires` are for `alta install`; `alta-flow` does not read them. Use an API key for Claude Code (`ANTHROPIC_API_KEY`, in the worker's environment) rather than a login. On a Linux server, `runners/inngest/systemd/` has two user services that keep Inngest and the worker running and start them with the machine; `runners/inngest/README.md` shows how to set them up.
 
 ## 8. Change it
 

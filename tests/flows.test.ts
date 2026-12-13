@@ -401,6 +401,9 @@ describe("what runs is what was approved; a run is taken up again", () => {
     expect(now.state).toBe("asking");
     expect(now.steps["translate@nl"]).toMatchObject({ state: "failed", error: "the service is down" });
     expect(() => engine.retry("20261213-nothere")).toThrow(/no run/);
+    // the corrected flow is taken while en waits for its review
+    store.replaceRunFlow(run.id, folder);
+    expect(store.changedInRun(run.id)).toEqual([]);
     down = false;
     engine.retry(run.id);
     await engine.idle(run.id);
@@ -509,9 +512,17 @@ describe("the flows of the machine", () => {
     expect(store.resolveFlowFolder("translate-review")).toBe(join(home, "flows/flows/translate-review"));
     expect(store.resolveFlowFolder(EXAMPLE)).toBe(EXAMPLE);
     expect(() => store.resolveFlowFolder("nothing-here")).toThrow(/neither a flow folder/);
-    // The approval is by sha256: approving the original approves the copy, which holds the same files.
-    store.approve(EXAMPLE);
-    expect(store.unapproved(added.dir, store.readFlowFolder(added.dir).flow)).toEqual([]);
+    // An approval is of a folder as it is: approving the original after the add leaves the copy to approve; an add of
+    // an approved folder keeps its yes for the copy; approving a corrected original never takes it from the copy.
+    const copyFlow = () => store.readFlowFolder(added.dir).flow;
+    store.approve(src);
+    expect(store.unapproved(added.dir, copyFlow()).length).toBeGreaterThan(0);
+    expect(store.addFlow(src).approved).toBe(true);
+    expect(store.unapproved(added.dir, copyFlow())).toEqual([]);
+    writeFileSync(join(src, "briefs/check.md"), "Check it again.\n");
+    store.approve(src);
+    expect(store.unapproved(added.dir, copyFlow())).toEqual([]);
+    expect(store.unapproved(src, store.readFlowFolder(src).flow)).toEqual([]);
     // Ids that are words of the API's paths are refused.
     const runs = join(home, "runs-flow");
     mkdirSync(runs);

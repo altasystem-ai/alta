@@ -149,7 +149,7 @@ switch (cmd) {
     for (const x of w) out(`warning  ${x}`);
     for (const x of secretProblems(flow)) out(`secret   ${x}`);
     const todo = p.length ? [] : unapproved(folder, flow);
-    if (todo.length) out(`approve  ${todo.length} file(s) ${everApproved(flow) ? "changed since the owner approved this flow's scripts" : "not approved yet"}: ${todo.slice(0, 3).join(", ")}${todo.length > 3 ? ", …" : ""} (${approveHint(folder, flow)})`);
+    if (todo.length) out(`approve  ${todo.length} file(s) ${everApproved(flow, folder) ? "changed since the owner approved this flow's scripts" : "not approved yet"}: ${todo.slice(0, 3).join(", ")}${todo.length > 3 ? ", …" : ""} (${approveHint(folder, flow)})`);
     if (!p.length) out(`${flow.id} ${flow.version}: ${flow.steps.length} steps, valid`);
     process.exit(p.length ? 1 : 0);
   }
@@ -227,7 +227,9 @@ switch (cmd) {
     if ((run.engine ?? "local") === "inngest") {
       await keepAnswer({ flow, run, key, dir: runDir(id), answer });
       writeAnswer(id, key, answer);
-      await send("alta/flow.answer", { run: id, key });
+      // Inngest down: the run still waits for this answer; it is given again once Inngest runs.
+      try { await sendEvent("alta/flow.answer", { run: id, key }); }
+      catch (e) { fail(`${key}: not taken yet: ${String(e.message)}, then give the answer again`); }
       out(`${key}: answer sent`);
     } else {
       const ap = await agentsProblem(flow);

@@ -53,7 +53,9 @@ export async function sendEvent(name, data, { id, ts } = {}) {
   const key = setting("INNGEST_EVENT_KEY") ?? "dev";
   // `id`: Inngest keeps one event per id (a send tried twice counts once); `ts`: when it happened, in ms.
   const body = { name, data, ...(id ? { id } : {}), ...(Number.isFinite(ts) ? { ts } : {}) };
-  const r = await fetch(`${inngestBase()}/e/${encodeURIComponent(key)}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body), signal: AbortSignal.timeout(sendTimeoutMs()) });
+  let r;
+  try { r = await fetch(`${inngestBase()}/e/${encodeURIComponent(key)}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body), signal: AbortSignal.timeout(sendTimeoutMs()) }); }
+  catch (e) { throw new Error(`Inngest at ${inngestBase()} does not answer (${String(e?.cause?.code ?? e?.message ?? e)}): start it again (systemctl --user status alta-inngest on a Linux server)`); }
   if (!r.ok) throw new Error(`Inngest refused the event ${name}: ${r.status} ${(await r.text()).slice(0, 300)}`);
   try { return (await r.json())?.ids ?? []; } catch { return []; }
 }

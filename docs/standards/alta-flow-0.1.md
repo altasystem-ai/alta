@@ -268,6 +268,11 @@ runs Claude models only). A flow with no chart next to it sends the message alon
   "writes": { <name>: folder }, "comments": [ { round, from, text, at } ], "dir" }
 ```
 
+What a name of `reads` gives: a name another step writes is the **folder** that step wrote (`work/<name>[@<item>]/`;
+a join gets one folder per item); an input is its value: a `file` input the **file's own path**
+(`inputs/<name>/<file>`), a `files` input a list of paths, a `text` its text, a choice its id. A name left out (a
+skipped writer, an input not given) is absent.
+
 Its environment holds `PATH`, `HOME`, `LANG`, `ALTA_FLOW_RUN`, `ALTA_FLOW_STEP`, `ALTA_FLOW_ITEM`, `ALTA_FLOW_DIR`, and
 the secret of its service when it has one, and the engine's variables named `FLOW_*` (the flow's own settings, never a
 secret): nothing else of the engine's environment. Exit 0 is success; its last line
@@ -342,8 +347,8 @@ On Inngest, a failed run is a new `alta/flow.start` for the same run, whose func
 that waits for people is held by its function, so the command line leaves `answers/_retry.json` and sends
 `alta/flow.answer` with the key `_retry` (never a step's key), and the function takes the run up itself.
 
-**A corrected flow** (`alta-flow retry <run> --flow <folder>`): a failed run takes the flow of `<folder>` in place of
-its copy, so a script corrected and approved again runs on the next try. Only the same flow (same id), with the same
+**A corrected flow** (`alta-flow retry <run> --flow <folder | id>`): a run with a failed step (`retryProblem`) takes the
+flow of `<folder>` in place of its copy, also while other items wait for people, so a script corrected and approved again runs on the next try. Only the same flow (same id), with the same
 steps (same ids, same `each`), approved as it is now; the run's `flow.version` becomes the new one.
 
 ## 7. On the machine
@@ -370,7 +375,10 @@ runs/<run id>/engine.json              what an engine that runs elsewhere said o
 inngest.env                            written by the module flows-inngest (§8.2): Inngest's address and its two keys, mode 600
 flows/<flow id>/                       the flows the owner added (`alta-flow add`): a copy of each flow's folder, with its .chart/
 uploads/<random>/<name>                files a page sent to the server (§12), given then as inputs or answers
-approvals.json                         the flows whose scripts the owner agreed to run, file by file (sha256)
+approvals.json                         the flows whose scripts the owner agreed to run, file by file (sha256), per flow
+                                       version and per folder: approving a corrected copy elsewhere never takes the yes
+                                       from the copy the machine serves; `add` of a folder approved as it is now keeps
+                                       its yes for the machine's copy
 secrets.env                            NAME=value, 0600: the services' secrets when not in the environment
 ```
 
