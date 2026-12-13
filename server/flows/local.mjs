@@ -129,6 +129,16 @@ export function createLocalEngine({ agents } = {}) {
       loop(id);
       return next;
     },
+    /** Takes a failed run up again from where it failed (core/flows/run.ts `retryRun`); its steps then move by themselves. */
+    retry(id) {
+      const run = loadRun(id);
+      if (!run) throw new Error(`no run ${id}`);
+      if (run.state !== "failed") throw new Error(`the run is ${run.state}: only a failed run is taken up again`);
+      const { flow } = runFlow(id);
+      const next = saveRun(R.retryRun(flow, run));
+      if ((run.engine ?? "local") === "local") loop(id);
+      return next;
+    },
     cancel(id) {
       const run = loadRun(id);
       if (!run) throw new Error(`no run ${id}`);

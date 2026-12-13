@@ -231,7 +231,7 @@ A no sends the work back to `pick` for that language only, with the comment; the
 
 Each run has its folder, `~/.local/state/alta/flows/runs/<run>/`: `inputs/`, `work/<name>@<item>/` (what the steps wrote) and `logs/` (the output of each script and each agent).
 
-When a step fails, `alta flow status <run>` says which one and why. The whole exchange is in `logs/` of the run: the message each agent received and its answer, the output of each script.
+When a step fails, `alta flow status <run>` says which one and why. The whole exchange is in `logs/` of the run: the message each agent received and its answer, the output of each script. Once the cause is fixed (a service back up, a script corrected and approved again), `alta flow retry <run>` takes the run up again from the step that failed: what was done stays done, so an avatar already generated is not paid twice.
 
 ## Run it without Alta OS
 

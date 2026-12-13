@@ -246,6 +246,16 @@ The person stops a run.
 function cancel(run: Run, now: string): Run
 ```
 
+### `retryRun` <Badge type="info" text="function" />
+
+A failed run goes on from where it failed (alta-flow §6): each failed instance, and each one stopped while it ran,
+waits again with its tries back to 0; what was done stays done and is not paid again. Only a failed run: a cancelled
+run stays cancelled, a run that did not fail is left as it is.
+
+```ts
+function retryRun(flow: Flow, run: Run): Run
+```
+
 ### `stop` <Badge type="info" text="function" />
 
 The engine itself cannot go on (what moves the run failed for good): the run ends failed, with what the engine says.

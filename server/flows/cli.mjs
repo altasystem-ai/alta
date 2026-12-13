@@ -13,6 +13,7 @@
 //   alta-flow answer <run> <step> yes | no "<comment>"   a person's review
 //   alta-flow answer <run> <step> --files <path>...      a person gives files
 //   alta-flow answer <run> <step> --text "<text>"        a person gives a text
+//   alta-flow retry <run>                          take a failed run up again from the step that failed (what was done stays)
 //   alta-flow cancel <run>
 // start --engine local | inngest (default: inngest where the module flows-inngest is installed and answers, else local);
 // the other commands follow the engine the run started on. Inngest: INNGEST_BASE_URL (http://127.0.0.1:8288),
@@ -195,6 +196,18 @@ switch (cmd) {
     const id = rest[0] ?? fail("cancel <run>", 2);
     if (loadRun(id)?.engine === "inngest") await send("alta/flow.cancel", { run: id });
     show(engine.cancel(id));
+    break;
+  }
+  case "retry": {
+    const id = rest[0] ?? fail("retry <run>", 2);
+    const before = loadRun(id) ?? fail(`no run ${id}`);
+    let run;
+    try { run = engine.retry(id); } catch (e) { fail(String(e.message)); }
+    if (before.engine === "inngest") {
+      const ids = await send("alta/flow.start", { run: id, flow: run.flow.id });
+      if (ids?.[0]) saveEngineRef(id, { engine: "inngest", event: ids[0] });
+    } else await engine.idle(id);
+    show(engine.get(id));
     break;
   }
   case "resume": {

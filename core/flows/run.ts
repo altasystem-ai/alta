@@ -264,6 +264,18 @@ export function cancel(run: Run, now: string): Run {
   return { ...run, state: "cancelled", endedAt: now };
 }
 
+/**
+ * A failed run goes on from where it failed (alta-flow §6): each failed instance, and each one stopped while it ran,
+ * waits again with its tries back to 0; what was done stays done and is not paid again. Only a failed run: a cancelled
+ * run stays cancelled, a run that did not fail is left as it is.
+ */
+export function retryRun(flow: Flow, run: Run): Run {
+  if (run.state !== "failed") return run;
+  const steps = Object.fromEntries(Object.entries(run.steps).map(([k, x]) => [k, x.state === "failed" || x.state === "running"
+    ? { ...x, state: "waiting" as StepState, tries: 0, error: undefined, refused: undefined, endedAt: undefined } : x]));
+  return withState(flow, { ...run, state: "running", steps, error: undefined, endedAt: undefined });
+}
+
 /** The engine itself cannot go on (what moves the run failed for good): the run ends failed, with what the engine says. */
 export function stop(run: Run, error: string, now: string): Run {
   if (TERMINAL.includes(run.state)) return run;
