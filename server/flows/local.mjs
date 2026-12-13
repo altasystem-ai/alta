@@ -5,7 +5,7 @@
 
 import { join, resolve } from "node:path";
 import { answerOf, answerProblem, doStep, F, keepAnswer, R } from "./execute.mjs";
-import { secretProblems } from "./doers.mjs";
+import { claudeProblems, secretProblems } from "./doers.mjs";
 import { chartAgentIds, libraryDir, loadRun, newRunId, prepareRun, readFlowFolder, runDir, runFlow, saveRun, unapproved, listRuns } from "./store.mjs";
 
 const now = () => new Date().toISOString();
@@ -14,6 +14,7 @@ const now = () => new Date().toISOString();
 export function flowProblems(folder) {
   const { flow, files } = readFlowFolder(folder);
   const p = F.checkFlow(flow, { files, agents: chartAgentIds(folder, flow) ?? undefined });
+  if (process.env.ALTA_FLOW_AGENTS === "claude") p.push(...claudeProblems(folder, flow).map(x => `${x} (flow.agent)`));
   if (!p.length) for (const s of unapproved(folder, flow)) p.push(`${s}: not approved as it is now (${approveHint(folder, flow)}) (flow.approve)`);
   return p;
 }

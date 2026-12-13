@@ -9,12 +9,12 @@ the run are the same as the local engine's (`core/flows/run.ts`).
 
 ```sh
 cd runners/inngest && npm install
-alta-flow approve ../../examples/flow/translate-review          # node ../../server/flows/cli.mjs approve …
+node ../../server/flows/cli.mjs approve ../../examples/flow/translate-review   # alta-flow, the engine's command (npx alta-flow at the clone's root)
 DO_NOT_TRACK=1 npx --yes inngest-cli@1.53.0 dev --no-discovery -u http://127.0.0.1:3939/api/inngest &
 INNGEST_DEV=1 ALTA_FLOW_AGENTS=claude node worker.mjs ../../examples/flow/translate-review &
-alta-flow start ../../examples/flow/translate-review source=texte.md languages=en,nl --engine inngest
-alta-flow status <run>
-alta-flow answer <run> approve@en no "trop formel"
+node ../../server/flows/cli.mjs start ../../examples/flow/translate-review source=texte.md languages=en,nl --engine inngest
+node ../../server/flows/cli.mjs status <run>
+node ../../server/flows/cli.mjs answer <run> approve@en no "trop formel"
 ```
 
 The dashboard is at http://127.0.0.1:8288. The server's flows API links to it (alta-flow §12): every run at

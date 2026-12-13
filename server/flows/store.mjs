@@ -10,7 +10,7 @@
 // <state> is ALTA_FLOWS_HOME, else ~/.local/state/alta/flows (ALTA_USER_HOME replaces the home folder in tests).
 
 import { createHash, randomBytes } from "node:crypto";
-import { cpSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { constants, copyFileSync, cpSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, join, relative, resolve, sep } from "node:path";
 import { tellRun } from "../events/runs.mjs";
@@ -93,7 +93,7 @@ export function unapproved(dir, flow) {
 // (the `claude` doer) reads who each agent is and its model there. They come from the chart the flow sits in
 // (<chart>/flows/<id>/, its chart.json naming the flow's `chart`), or from the copy a flow of the machine already holds.
 export const CHART_COPY = ".chart";
-function chartFolder(flowFolder, flow) {
+export function chartFolder(flowFolder, flow) {
   const kept = join(flowFolder, CHART_COPY);
   if (existsSync(join(kept, "chart.json"))) return kept;
   const up = resolve(flowFolder, "..", "..");
@@ -116,10 +116,22 @@ export function chartAgentIds(flowFolder, flow) {
 /** The chart a copy of a flow carries (`.chart/chart.json`), or null. */
 export const chartCopy = flowDir => readJson(join(flowDir, CHART_COPY, "chart.json"), null);
 
-/** Creates a run's folder: the flow copied, the given files copied under inputs/; returns the inputs with their new paths. */
+/**
+ * Creates a run's folder: the flow copied, the given files copied under inputs/; returns the inputs with their new paths.
+ * Every file is checked before anything is written, and a copy that fails leaves no folder behind. A file is cloned where
+ * the disk can (APFS, Btrfs, XFS: a video of several GB takes no time and no space until one side changes), else copied.
+ */
 export function prepareRun(id, flowFolder, flow, inputs) {
   const dir = runDir(id);
   if (existsSync(dir)) throw new Error(`run ${id} exists`);
+  for (const [name, v] of Object.entries(inputs)) {
+    const kind = flow.inputs?.[name]?.kind;
+    if (kind !== "file" && kind !== "files") continue;
+    for (const p of Array.isArray(v) ? v : [v]) { const src = resolve(p); if (!existsSync(src) || !statSync(src).isFile()) throw new Error(`${name}: no file ${p}`); }
+  }
+  try { return fillRun(dir, flowFolder, flow, inputs); } catch (e) { rmSync(dir, { recursive: true, force: true }); throw e; }
+}
+function fillRun(dir, flowFolder, flow, inputs) {
   mkdirSync(join(dir, "work"), { recursive: true, mode: 0o700 });
   cpSync(flowFolder, join(dir, "flow"), { recursive: true, filter: src => !basename(src).startsWith(".") });
   copyChart(flowFolder, flow, join(dir, "flow"));
@@ -129,7 +141,7 @@ export function prepareRun(id, flowFolder, flow, inputs) {
     if (kind !== "file" && kind !== "files") { out[name] = v; continue; }
     const into = join(dir, "inputs", name);
     mkdirSync(into, { recursive: true });
-    const copy = p => { const src = resolve(p); if (!existsSync(src) || !statSync(src).isFile()) throw new Error(`${name}: no file ${p}`); const to = join(into, basename(src)); cpSync(src, to); return to; };
+    const copy = p => { const src = resolve(p); const to = join(into, basename(src)); copyFileSync(src, to, constants.COPYFILE_FICLONE); return to; };
     out[name] = Array.isArray(v) ? v.map(copy) : copy(v);
   }
   return out;

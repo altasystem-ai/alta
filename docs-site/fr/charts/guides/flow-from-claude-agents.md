@@ -235,23 +235,36 @@ Quand une étape échoue, `alta flow status <run>` dit laquelle et pourquoi. Tou
 
 ## Le faire tourner sans Alta OS
 
-Sur Linux, ou sur un Mac sans Alta OS, le même flow tourne avec la commande du moteur, et Claude Code fait les étapes d'agent : pas de runtime, pas d'`alta install`. Il faut Node 22, la commande `claude` connectée, et un clone du dépôt, où `npm run flow` est la commande du moteur.
+Sur Linux, ou sur un Mac sans Alta OS, le même flow tourne avec la commande du moteur, `alta-flow`, et Claude Code fait les étapes d'agent : pas de runtime, pas d'`alta install`. Il faut Node 20 ou plus récent, la commande `claude` connectée, et un clone du dépôt, où `npx alta-flow` lance la commande. Mets côte à côte le clone, le chart et les fichiers du cours :
 
 ```sh [Terminal]
-git clone https://github.com/altasystem-ai/alta && cd alta && npm install
+mkdir altacross && cd altacross
+git clone https://github.com/altasystem-ai/alta && (cd alta && npm install)
+cp -R alta/examples/chart-flow/course-localization-crew .      # ton chart, ici l'exemple
+cd alta
 export ALTA_FLOW_AGENTS=claude
-npm run -s flow -- check ../course-localization-crew/flows/course-localization
-npm run -s flow -- approve ../course-localization-crew/flows/course-localization
-npm run -s flow -- start ../course-localization-crew/flows/course-localization languages=en script=./lecon-1.md --engine local
-npm run -s flow -- status <run>
-npm run -s flow -- answer <run> text-review@en yes
+F=../course-localization-crew/flows/course-localization
+npx alta-flow check $F
+npx alta-flow approve $F
+npx alta-flow start $F languages=en,nl-be video=../cours.mp4 scorm=../cours.zip script=../lecon-1.md --engine local
+npx alta-flow status <run>
+npx alta-flow answer <run> text-review@en yes
 ```
 
-Chaque étape d'agent est un `claude -p` dans le dossier du run. L'agent est celui du chart où se trouve le flow : son `SOUL.md` et son `AGENTS.md` passent en tête du message, ses outils sont les `tools` de l'étape, et son modèle est celui que son besoin épingle (un modèle `anthropic/` ; un agent épinglé à un autre fournisseur fait échouer l'étape, Claude Code ne fait tourner que des modèles Claude).
+Un chemin donné en entrée se lit depuis le dossier où tourne la commande (ici `alta/`), et le fichier est copié dans le run. Chaque étape d'agent est un `claude -p` dans le dossier du run. L'agent est celui du chart où se trouve le flow : son `SOUL.md` et son `AGENTS.md` passent en tête du message, ses outils sont les `tools` de l'étape (fichiers, shell et web : un outil d'un serveur MCP n'est pas donné à Claude Code, et `check` refuse une telle étape), et son modèle est celui que son besoin épingle (un modèle `anthropic/` ; `check` refuse un agent épinglé à un autre fournisseur, Claude Code ne fait tourner que des modèles Claude).
 
 Un run ne démarre pas tant qu'un secret de ses services manque, même avec les scripts factices de l'exemple : mets d'abord `HEYGEN_API_KEY=…` dans `~/.local/state/alta/flows/secrets.env` (étape 4).
 
-`--engine local` fait les étapes dans la commande : le run avance tant qu'une commande tourne, et s'arrête à une étape qui attend une personne jusqu'à `answer`. Pour des runs qui durent des jours, survivent à un redémarrage et s'affichent dans un tableau de bord, fais-le tourner sur Inngest : les commandes sont dans `runners/inngest/README.md` (`npx inngest-cli dev`, puis `node worker.mjs <dossier du flow>` avec `ALTA_FLOW_AGENTS=claude`, puis `start … --engine inngest`).
+`--engine local` fait les étapes dans la commande en cours : `start`, puis chaque `answer`, ne rendent la main qu'une fois que le run attend de nouveau une personne, se termine ou échoue. C'est bien pour essayer un flow ; avec des étapes de 10 à 30 minutes, cela bloque le terminal. Pour le vrai travail, fais-le tourner sur Inngest : chaque run survit à un redémarrage, attend une personne des jours sans garder de processus, et s'affiche dans un tableau de bord.
+
+```sh [Terminal]
+(cd runners/inngest && npm install)
+DO_NOT_TRACK=1 npx --yes inngest-cli@1.53.0 dev --no-discovery -u http://127.0.0.1:3939/api/inngest &
+INNGEST_DEV=1 ALTA_FLOW_AGENTS=claude node runners/inngest/worker.mjs $F &
+npx alta-flow start $F languages=en video=../cours.mp4 scorm=../cours.zip --engine inngest
+```
+
+Le tableau de bord est sur http://127.0.0.1:8288. Sur un serveur, garde Inngest et le worker en marche comme services : `runners/inngest/README.md` donne les commandes.
 
 ## 8. Change-le
 

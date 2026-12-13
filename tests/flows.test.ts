@@ -443,6 +443,35 @@ const fs = require("node:fs"); let t = ""; process.stdin.on("data", c => (t += c
   });
 });
 
+describe("starting through Claude Code: what is refused before a step runs", () => {
+  it("a tool Claude Code is not given, an agent on another provider's model; a missing file leaves no run folder", async () => {
+    const home = mkdtempSync(join(tmpdir(), "alta-flows-claude-check-"));
+    process.env.ALTA_FLOWS_HOME = join(home, "flows");
+    const chart = join(home, "crew");
+    mkdirSync(join(chart, "flows/one/briefs"), { recursive: true });
+    writeFileSync(join(chart, "chart.json"), JSON.stringify({ id: "crew", needs: { "mind-x": { model: "openai/gpt-5" } },
+      agents: [{ id: "a", model: "need:mind" }, { id: "b", model: "need:mind-x" }] }));
+    writeFileSync(join(chart, "flows/one/briefs/do.md"), "Do it.\n");
+    const flow = { schema: "alta.flow/0.1", id: "one", version: "0.1.0", title: { en: "One" }, chart: "crew",
+      inputs: { video: { kind: "file", label: { en: "V" } } },
+      steps: [
+        { id: "look", title: { en: "L" }, by: "agent", agent: "a", brief: "briefs/do.md", reads: ["video"], tools: ["fs.read", "mcp.glossary.lookup"], timeout: "1m" },
+        { id: "say", title: { en: "S" }, by: "agent", agent: "b", brief: "briefs/do.md", after: ["look"], timeout: "1m" },
+      ] };
+    writeFileSync(join(chart, "flows/one/flow.json"), JSON.stringify(flow));
+    const { claudeProblems } = await import("../server/flows/doers.mjs" as any);
+    const p = claudeProblems(join(chart, "flows/one"), flow).join("\n");
+    expect(p).toMatch(/look: Claude Code is not given mcp\.glossary\.lookup/);
+    expect(p).toMatch(/say: the agent b is pinned to openai\/gpt-5/);
+    const store = await import("../server/flows/store.mjs" as any);
+    expect(() => store.prepareRun("20261213-nofile", join(chart, "flows/one"), flow, { video: join(home, "nope.mp4") })).toThrow(/video: no file/);
+    expect(existsSync(store.runDir("20261213-nofile"))).toBe(false);
+    writeFileSync(join(home, "v.mp4"), "frames");
+    const given = store.prepareRun("20261213-isfile", join(chart, "flows/one"), flow, { video: join(home, "v.mp4") });
+    expect(readFileSync(given.video, "utf8")).toBe("frames");
+  });
+});
+
 describe("an agent step: what it is sent, where, and what is kept", () => {
   it("lists the files of each folder it reads, sends each instance to its own session, keeps the exchange, names a refusal", async () => {
     const home = mkdtempSync(join(tmpdir(), "alta-flows-agent-"));

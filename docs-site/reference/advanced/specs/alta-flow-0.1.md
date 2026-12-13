@@ -247,9 +247,10 @@ folder, the message on standard input, its tools limited to the step's `tools` (
 the flow's chart, read from the copy of the chart the run's flow carries (§7): its `files` come first in the message,
 under `# Who you are: <id>` and one `## <file>` heading each, then `---`, then the message above. Its model is the
 model its need pins (`"need:<id>"` with `model`) or its own (`{ "id": "provider/model" }`), given as `--model`; an
-agent on an `anthropic/` model runs on it, an agent left free runs on Claude Code's default, and an agent pinned to
-another provider fails the step at once (Claude Code runs Claude models only). A flow with no chart next to it sends
-the message alone.
+agent on an `anthropic/` model runs on it, an agent left free runs on Claude Code's default. What Claude Code cannot
+do is refused before any step runs (`alta-flow check`, and the start): a step tool outside that list (an MCP server's,
+`web.browse`, `agent.send`, `media.see`), never dropped silently, and an agent pinned to another provider (Claude Code
+runs Claude models only). A flow with no chart next to it sends the message alone.
 
 ### 5.2 A script step
 
@@ -330,7 +331,8 @@ runs/<run id>/run.json                 the Run, written whole and atomically
 runs/<run id>/flow/                    the flow's folder, copied at start: a run never changes flow midway
 runs/<run id>/flow/.chart/             its chart's chart.json and agents/, when the flow sits in its chart (<chart>/flows/<id>/,
                                        the chart's id the flow's `chart`) or its copy already holds them: who each agent is
-runs/<run id>/inputs/<name>/           the files given at start, copied
+runs/<run id>/inputs/<name>/           the files given at start, copied (cloned where the disk can: APFS, Btrfs, XFS); every
+                                       file is checked first, and a start that fails leaves no folder
 runs/<run id>/work/<name>[@<item>]/    what the steps write
 runs/<run id>/logs/                    the output of each script and agent, mode 600: <step>[@<item>].r<round>.<script | agent>.<ms>.log
                                        (the message sent, the script's input or the agent's message, then the output, the reply or the error)
