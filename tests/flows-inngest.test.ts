@@ -327,6 +327,14 @@ describe("a service's limit on Inngest", () => {
     await made[1].cfg.onFailure({ event: { data: { event: { data: { run: id3, flow: flow.id } } } }, error: new Error("Unable to reach SDK URL") });
     expect(store.loadRun(id3)).toMatchObject({ state: "failed", error: "the engine stopped: Unable to reach SDK URL" });
     await made[1].cfg.onFailure({ event: { data: {} }, error: new Error("x") });   // no run named: nothing, no throw
+    // A function that failed after its run was taken up again by a newer one leaves the run to that one.
+    const id6 = "20261210-limit6";
+    store.saveRun({ ...R.startRun(flow, id6, store.prepareRun(id6, folder, flow, { langs: ["en"] }), "2026-12-10T00:00:00.000Z"), engine: "inngest" });
+    store.saveEngineRef(id6, { engine: "inngest", event: "ev-newer1" });
+    await made[1].cfg.onFailure({ event: { data: { event: { id: "ev-older1", data: { run: id6, flow: flow.id } } } }, error: new Error("Unable to reach SDK URL") });
+    expect(store.loadRun(id6).state).not.toBe("failed");
+    await made[1].cfg.onFailure({ event: { data: { event: { id: "ev-newer1", data: { run: id6, flow: flow.id } } } }, error: new Error("Unable to reach SDK URL") });
+    expect(store.loadRun(id6).state).toBe("failed");
 
     // A run that failed is a function that failed in Inngest's own interface: the handler throws what the worker makes
     // (the SDK's NonRetriableError), after the run file said why.

@@ -443,6 +443,77 @@ describe("a run Inngest lost", () => {
     // Inngest does not answer: nothing is done
     expect(await healRuns({ served: [flow.id], runsOf: async () => null, send, now: Date.now() + 4 * 60_000 })).toEqual([]);
   });
+
+  it("takes up a run the engine only stopped, a few times, and tells a function going on the answers it never had", async () => {
+    const home = mkdtempSync(join(tmpdir(), "alta-flows-heal2-"));
+    process.env.ALTA_FLOWS_HOME = join(home, "flows");
+    const store = await import("../server/flows/store.mjs" as any);
+    const { healRuns, STOPS } = await import("../server/flows/heal.mjs" as any);
+    const folder = join(home, "f");
+    mkdirSync(folder, { recursive: true });
+    const flow = example();
+    writeFileSync(join(folder, "flow.json"), JSON.stringify(flow));
+    writeFileSync(join(home, "a.md"), "# a\n");
+    const mk = (id: string, run: (r: any) => any) => {
+      const r = startRun(flow, id, store.prepareRun(id, folder, flow, { source: join(home, "a.md"), languages: ["en"] }), new Date().toISOString());
+      store.saveRun(run({ ...r, engine: "inngest" }));
+      store.saveEngineRef(id, { engine: "inngest", event: `ev-${id.slice(-6)}` });
+    };
+    // stopped by the engine while a step ran: the step goes again, the run is taken up
+    mk("20261213-stopd1", r => ({ ...r, state: "failed", error: "the engine stopped: Unable to reach SDK URL", steps: { ...r.steps, [Object.keys(r.steps)[0]]: { ...Object.values(r.steps)[0] as any, state: "running" } } }));
+    // a step of its own failed: a person retries it, never the worker
+    mk("20261213-stepf1", r => ({ ...r, state: "failed", error: "the engine stopped: x", steps: { ...r.steps, [Object.keys(r.steps)[0]]: { ...Object.values(r.steps)[0] as any, state: "failed" } } }));
+    // waits for a person, its function goes on, an answer was left while Inngest did not answer
+    mk("20261213-waits1", r => ({ ...r, state: "asking" }));
+    store.writeAnswer("20261213-waits1", "approve@en", { yes: true });
+    const runsOf = async (ev: string) => (ev === "ev-waits1" || ev.startsWith("ev-new-") ? [{ id: "r1", status: "Running" }] : [{ id: "r0", status: "Failed" }]);
+    const sent: any[] = [];
+    const send = async (name: string, data: any) => { sent.push({ name, data }); return [`ev-new-${sent.length}`]; };
+    // the answer is just given: its own send may still be on its way
+    await healRuns({ served: [flow.id], runsOf, send });
+    expect(sent.map(x => [x.name, x.data.run])).toEqual([["alta/flow.start", "20261213-stopd1"]]);
+    const back = store.loadRun("20261213-stopd1");
+    expect(back.state).toBe("running");
+    expect(back.error).toBeUndefined();
+    expect(Object.values(back.steps).some((x: any) => x.state === "running")).toBe(false);
+    expect(store.loadEngineRef("20261213-stopd1").stops).toBe(1);
+    expect(store.loadRun("20261213-stepf1").state).toBe("failed");
+    sent.length = 0;
+    const said = await healRuns({ served: [flow.id], runsOf, send, now: Date.now() + 4 * 60_000 });
+    expect(sent).toContainEqual({ name: "alta/flow.answer", data: { run: "20261213-waits1", key: "approve@en" } });
+    expect(sent.filter(x => x.name === "alta/flow.start").map(x => x.data.run)).toEqual([]);   // stopd1 runs again: its new function is not lost
+    expect(said).toContain("20261213-waits1: approve@en told again to its function");
+    // stopped again and again: left for a person after STOPS times
+    for (let i = 1; i <= STOPS + 1; i++) {
+      store.saveRun({ ...store.loadRun("20261213-stopd1"), state: "failed", error: "the engine stopped: again" });
+      await healRuns({ served: [flow.id], runsOf: async () => [{ id: "r", status: "Failed" }], send, now: Date.now() + 4 * 60_000 });
+    }
+    expect(store.loadRun("20261213-stopd1").state).toBe("failed");
+    expect(store.loadEngineRef("20261213-stopd1").stops).toBe(STOPS);
+  });
+
+  it("never counts as lost a run Inngest lists as completed while it has not ended", async () => {
+    const http = await import("node:http");
+    const server = http.createServer((req, res) => {
+      res.setHeader("content-type", "application/json");
+      if (req.url === "/v1/events/evlive01/runs") return res.end(JSON.stringify({ data: [{ run_id: "run-live-1", status: "Completed", ended_at: null }, { run_id: "run-done-1", status: "Completed", ended_at: "2026-12-13T10:00:00Z" }] }));
+      if (req.url === "/v1/runs/run-live-1") return res.end(JSON.stringify({ data: { run_id: "run-live-1", status: "Running", ended_at: null } }));
+      res.statusCode = 404; res.end("{}");
+    });
+    await new Promise<void>(r => server.listen(0, "127.0.0.1", () => r()));
+    const before = process.env.INNGEST_BASE_URL;
+    process.env.INNGEST_BASE_URL = `http://127.0.0.1:${(server.address() as any).port}`;
+    try {
+      const { inngestRunsOf } = await import("../server/flows/inngest.mjs" as any);
+      expect(await inngestRunsOf("evlive01")).toEqual([
+        { id: "run-live-1", status: "Running", endedAt: null },
+        { id: "run-done-1", status: "Completed", endedAt: "2026-12-13T10:00:00Z" },
+      ]);
+    } finally {
+      server.close();
+      if (before === undefined) delete process.env.INNGEST_BASE_URL; else process.env.INNGEST_BASE_URL = before;
+    }
+  });
 });
 
 describe("a failed program's last words", () => {
@@ -588,7 +659,7 @@ describe("the flows of the machine", () => {
     const raised = join(home, "raised");
     cpSync(EXAMPLE, raised, { recursive: true });
     writeFileSync(join(raised, "flow.json"), readFileSync(join(raised, "flow.json"), "utf8").replace('"version": "0.1.0"', '"version": "0.2.0"'));
-    expect(cli("add", raised).stderr).toMatch(/the machine serves an approved copy/);
+    expect(cli("add", raised).stderr).toMatch(/the machine serves 0.1.0, approved; 0.2.0 is a new version, not approved yet/);
     expect(cli("approve", changed).status).toBe(0);
     expect(cli("add", changed).stdout).not.toMatch(/approve  its scripts/);
     expect(cli("list").stdout).toMatch(/translate-review.*ready/);

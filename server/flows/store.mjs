@@ -237,6 +237,14 @@ export function writeAnswer(id, key, answer) {
   mkdirSync(join(runDir(id), "answers"), { recursive: true, mode: 0o700 });
   writeJson(answerPath(id, key), { key, answer, at: new Date().toISOString() });
 }
+/** The answers (and the retry mark) left for a run that its engine has not taken yet: [{ key, at }], oldest first. */
+export function waitingAnswers(id) {
+  const dir = join(runDir(id), "answers");
+  if (!existsSync(dir)) return [];
+  return readdirSync(dir).filter(n => n.endsWith(".json"))
+    .map(n => ({ key: n.slice(0, -5), at: Date.parse(readJson(join(dir, n), {})?.at) || 0 }))
+    .sort((a, b) => a.at - b.at);
+}
 /** Takes the answers waiting for these instances (each is read once: its file is renamed `.taken`). */
 export function takeAnswers(id, keys) {
   const out = [];

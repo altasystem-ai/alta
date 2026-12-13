@@ -8,7 +8,7 @@ the run are the same as the local engine's (`core/flows/run.ts`).
 ## While building (one machine)
 
 ```sh
-cd runners/inngest && npm install
+cd runners/inngest && npm ci
 node ../../server/flows/cli.mjs approve ../../examples/flow/translate-review   # alta-flow, the engine's command (npx alta-flow at the clone's root)
 DO_NOT_TRACK=1 npx --yes inngest-cli@1.53.0 dev --no-discovery -u http://127.0.0.1:3939/api/inngest &
 INNGEST_DEV=1 ALTA_FLOW_AGENTS=claude node worker.mjs ../../examples/flow/translate-review &
@@ -53,7 +53,7 @@ mkdir -p ~/.local/state/alta/flows && umask 077
 printf 'INNGEST_BASE_URL=http://127.0.0.1:8288\nINNGEST_EVENT_KEY=%s\nINNGEST_SIGNING_KEY=%s\nINNGEST_REDIS_URI=redis://127.0.0.1:6379\n' \
   "$(openssl rand -hex 16)" "$(openssl rand -hex 32)" > ~/.local/state/alta/flows/inngest.env
 npm install --prefix ~/.local/share/alta/inngest inngest-cli@1.53.0
-(cd runners/inngest && npm install)    # the worker's own packages (the Inngest SDK)
+(cd runners/inngest && npm ci)    # the worker's own packages (the Inngest SDK)
 mkdir -p ~/.config/systemd/user && cp runners/inngest/systemd/*.service ~/.config/systemd/user/
 # the worker's PATH must find node and claude: this writes the PATH of this shell
 sed -i "s|^Environment=PATH=.*|Environment=PATH=$PATH|" ~/.config/systemd/user/alta-flows-worker.service
@@ -80,11 +80,11 @@ npx alta-flow status <run> --watch                       # each waiting step wit
 npx alta-flow answer <run> text-review@en yes
 # a script fails: correct it in its folder, then
 npx alta-flow approve <flow folder> && npx alta-flow add <flow folder>   # the served flow never stops
-npx alta-flow retry <run> --flow <flow id>              # the failed steps go again with the corrected copy
+npx alta-flow retry <run> --flow <flow id>              # the failed steps go again with the corrected copy (a folder works too)
 ```
 
 `add` refuses to replace an approved flow with files not approved yet: the worker would stop serving it, and its
-waiting runs with it. A run keeps its own copy of the flow until `retry --flow`. To update Alta: `git pull && npm install && (cd runners/inngest && npm install)`
+waiting runs with it. A run keeps its own copy of the flow until `retry --flow`. To update Alta: `git pull && npm ci && (cd runners/inngest && npm ci)`
 in the clone, then `systemctl --user restart alta-flows-worker`. A flow whose `version` you raised goes the same way
 (approve, then add). A run that waits for people takes a corrected script for its next steps with
 `retry <run> --flow <id>` too. Start the worker from a clean shell: Claude Code gets the worker's `ANTHROPIC_*` and
@@ -97,6 +97,17 @@ gRPC ports, 50052 and 50053), so keep the machine behind its firewall. Reach it 
 network (Tailscale), never an open port. Secrets of the services go
 in `~/.local/state/alta/flows/secrets.env` (0600): each script step gets only its own service's secret, and Claude
 Code gets only what reaches its model (`ANTHROPIC_*`, `CLAUDE_*`, the proxy), never the worker's other variables. Keep the queue, Inngest and the worker under launchd
+
+When the worker comes back after a stop, it takes up by itself the runs whose Inngest function gave up meanwhile: what
+was done stays done, a paid step is not redone, and an answer given while Inngest was down is told again. It looks at
+start, then every minute (`ALTA_FLOW_WORKER_HEAL=<seconds>`, `0` never).
+
+What grows on disk, and what to keep. Each run keeps its folder in `~/.local/state/alta/flows/runs/<run>` (its inputs
+are copied there: a full copy of a video on ext4); remove the folders of runs done or cancelled once their deliveries
+are copied out. Inngest keeps its history in `~/.inngest/main.db`, and the queue's append-only file grows until Redis
+rewrites it (`valkey-cli BGREWRITEAOF`, or `auto-aof-rewrite-percentage` in its configuration). To back up: the whole
+`~/.local/state/alta/flows/` (settings, secrets, approvals, flows, runs), `~/.inngest/main.db` and the queue's folder,
+both taken while they are stopped, and the charts in their own git repository.
 (macOS) or systemd so they start with the machine.
 
 ## Files

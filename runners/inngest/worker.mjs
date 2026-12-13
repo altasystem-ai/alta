@@ -9,7 +9,7 @@
 //   node runners/inngest/worker.mjs <flow folder>...      these folders only (or ALTA_FLOWS=<folder>:<folder>); each
 //                                                         must be valid and approved, or the worker does not start
 //   env: ALTA_FLOW_WORKER_PORT (3939), ALTA_FLOW_AGENTS (runtime | claude), ALTA_FLOW_WORKER_WATCH (seconds, 5),
-//        ALTA_FLOW_SCORES=0 (no score written for a verdict), ALTA_FLOW_WORKER_HEAL (seconds, 60: how often a run
+//        ALTA_FLOW_SCORES=0 (no score written for a verdict), ALTA_FLOW_WORKER_HEAL (seconds, 60, 0 never: how often a run
 //        that Inngest lost is looked for and taken up again),
 //        INNGEST_DEV=1, or INNGEST_BASE_URL + INNGEST_SIGNING_KEY + INNGEST_EVENT_KEY for `inngest start`. Where the
 //        module flows-inngest is installed, the three come from <flows home>/inngest.env when the environment has none.
@@ -102,16 +102,19 @@ if (folders.length) {
 setInterval(() => { flush().catch(() => {}); }, watchMs).unref?.();
 
 // A run whose Inngest function gave up while this worker was away is taken up again (server/flows/heal.mjs): at start,
-// then every ALTA_FLOW_WORKER_HEAL seconds (60).
-const healMs = Math.max(5, Number(process.env.ALTA_FLOW_WORKER_HEAL ?? 60)) * 1000;
+// then every ALTA_FLOW_WORKER_HEAL seconds (60, from 5 to a day; 0 never).
+const healSeconds = Number(process.env.ALTA_FLOW_WORKER_HEAL ?? 60);
+const healMs = healSeconds === 0 ? 0 : Math.min(86_400, Math.max(5, Number.isFinite(healSeconds) ? healSeconds : 60)) * 1000;
 let healing = false;
 const heal = async () => {
   if (healing || !registered.length) return;
   healing = true;
   try { for (const line of await healRuns({ served: registered })) say(line); } catch (e) { say(`heal failed: ${e.message}`); } finally { healing = false; }
 };
-setInterval(() => { heal(); }, healMs).unref?.();
-setTimeout(() => { heal(); }, Math.min(healMs, 15_000)).unref?.();
+if (healMs) {
+  setInterval(() => { heal(); }, healMs).unref?.();
+  setTimeout(() => { heal(); }, Math.min(healMs, 15_000)).unref?.();
+}
 
 http.createServer((req, res) => {
   // What a check reads: the worker is up and which flows it serves. Nothing else of the machine.

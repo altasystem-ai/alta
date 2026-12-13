@@ -122,7 +122,20 @@ export async function inngestRunsOf(eventId, { timeoutMs = 3000 } = {}) {
     const r = await fetch(`${inngestBase()}/v1/events/${eventId}/runs`, { headers: key ? { authorization: `Bearer ${key}` } : {}, signal: AbortSignal.timeout(timeoutMs) });
     if (!r.ok) return null;
     const data = (await r.json())?.data;
-    return Array.isArray(data) ? data.map(x => ({ id: String(x?.run_id ?? ""), status: String(x?.status ?? ""), endedAt: x?.ended_at ?? null })) : null;
+    if (!Array.isArray(data)) return null;
+    const runs = data.map(x => ({ id: String(x?.run_id ?? ""), status: String(x?.status ?? ""), endedAt: x?.ended_at ?? null }));
+    // `inngest start` 1.53 lists a run that still goes on as "Completed" here, with no end: the run itself says.
+    for (const x of runs) {
+      if (x.endedAt) continue;
+      if (!/^[A-Za-z0-9_-]{6,64}$/.test(x.id)) { x.status = "Running"; continue; }
+      const one = await fetch(`${inngestBase()}/v1/runs/${x.id}`, { headers: key ? { authorization: `Bearer ${key}` } : {}, signal: AbortSignal.timeout(timeoutMs) });
+      if (!one.ok) return null;
+      const d = (await one.json())?.data;
+      x.endedAt = d?.ended_at ?? null;
+      x.status = String(d?.status ?? "Running");
+      if (!x.endedAt && x.status === "Completed") x.status = "Running";   // completed with no end: not ended
+    }
+    return runs;
   } catch { return null; }
 }
 

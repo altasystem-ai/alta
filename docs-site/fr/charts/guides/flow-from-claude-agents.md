@@ -243,7 +243,7 @@ Un non renvoie le travail à `pick` pour cette langue seulement, avec le comment
 
 Chaque run a son dossier, `~/.local/state/alta/flows/runs/<run>/` : `inputs/`, `work/<nom>@<item>/` (ce que les étapes ont écrit) et `logs/` (la sortie de chaque script et de chaque agent).
 
-Quand une étape échoue, `alta flow status <run>` dit laquelle et pourquoi. Tout l'échange est dans `logs/` du run : le message reçu par chaque agent et sa réponse, la sortie de chaque script. Une fois la cause réglée (un service revenu), `alta flow retry <run>` reprend le run à l'étape qui a échoué : ce qui est fait reste fait, donc un avatar déjà généré n'est pas payé deux fois. Une langue qui échoue ne retient que ses propres étapes suivantes : les autres langues continuent et leurs relectures attendent toujours une réponse. `retry` marche tout de suite, pendant que les autres attendent, et ne reprend que ce qui a échoué. Un run fait tourner sa propre copie du flow, vérifiée avant chaque étape : un script corrigé après coup ne l'atteint pas. Avec la commande du moteur, `npx alta-flow retry <run> --flow <dossier>` donne au run le flow corrigé une fois ce dossier approuvé (même id, mêmes étapes), y compris pendant que les autres langues attendent ; sinon, lancer un nouveau run.
+Quand une étape échoue, `alta flow status <run>` dit laquelle et pourquoi. Tout l'échange est dans `logs/` du run : le message reçu par chaque agent et sa réponse, la sortie de chaque script. Une fois la cause réglée (un service revenu), `alta flow retry <run>` reprend le run à l'étape qui a échoué : ce qui est fait reste fait, donc un avatar déjà généré n'est pas payé deux fois. Une langue qui échoue ne retient que ses propres étapes suivantes : les autres langues continuent et leurs relectures attendent toujours une réponse. `retry` marche tout de suite, pendant que les autres attendent, et ne reprend que ce qui a échoué. Un run fait tourner sa propre copie du flow, vérifiée avant chaque étape : un script corrigé après coup ne l'atteint pas. Avec la commande du moteur, `npx alta-flow retry <run> --flow <dossier>` donne au run le flow corrigé une fois ce dossier approuvé (même id, mêmes étapes ; `--flow <id du flow>` prend la copie ajoutée à la machine), y compris pendant que les autres langues attendent ; sinon, lancer un nouveau run.
 
 ## Le faire tourner sans Alta OS
 
@@ -251,7 +251,7 @@ Sur Linux, ou sur un Mac sans Alta OS, le même flow tourne avec la commande du 
 
 ```sh [Terminal]
 mkdir altacross && cd altacross     # mets ici les fichiers du cours : cours.mp4, cours.zip, lecon-1.md
-git clone https://github.com/altasystem-ai/alta && (cd alta && npm install)
+git clone https://github.com/altasystem-ai/alta && (cd alta && npm ci)
 cp -R alta/examples/chart-flow/course-localization-crew .      # ton chart, ici l'exemple
 cd alta
 export ALTA_FLOW_AGENTS=claude
@@ -269,7 +269,7 @@ Un chemin donné en entrée se lit depuis le dossier où tourne la commande (ici
 `--engine local` fait les étapes dans la commande en cours : `start`, puis chaque `answer`, ne rendent la main qu'une fois que le run attend de nouveau une personne, se termine ou échoue. C'est bien pour essayer un flow ; avec des étapes de 10 à 30 minutes, cela bloque le terminal. Pour le vrai travail, fais-le tourner sur Inngest : chaque run survit à un redémarrage, attend une personne des jours sans garder de processus, et s'affiche dans un tableau de bord.
 
 ```sh [Terminal]
-(cd runners/inngest && npm install)
+(cd runners/inngest && npm ci)
 DO_NOT_TRACK=1 npx --yes inngest-cli@1.53.0 dev --host 127.0.0.1 --no-discovery -u http://127.0.0.1:3939/api/inngest &
 INNGEST_DEV=1 ALTA_FLOW_AGENTS=claude node runners/inngest/worker.mjs $F &
 npx alta-flow start $F languages=en video=../cours.mp4 scorm=../cours.zip profiles=../course-localization-crew/profiles.json --engine inngest

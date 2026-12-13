@@ -33,7 +33,7 @@
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { answerOf, doStep, F, R } from "../../server/flows/execute.mjs";
-import { loadRun, newRunId, runDir, runFlow, saveEngineRef, saveRun, takeAnswers, takeRetry } from "../../server/flows/store.mjs";
+import { loadEngineRef, loadRun, newRunId, runDir, runFlow, saveEngineRef, saveRun, takeAnswers, takeRetry } from "../../server/flows/store.mjs";
 import { SCHEDULE, startFromEvent } from "../../server/flows/triggers.mjs";
 import { scoreVerdict } from "./score.mjs";
 
@@ -298,7 +298,7 @@ export function flowFunction(inngest, flow, opts = {}) {
       name: flow.title?.en ?? flow.id,
       retries: RETRIES,
       // `event.data.event` is the start event of the function that failed
-      onFailure: async ({ event, error }) => { stopped(event?.data?.event?.data?.run, error ?? event?.data?.error); },
+      onFailure: async ({ event, error }) => { stopped(event?.data?.event?.data?.run, error ?? event?.data?.error, event?.data?.event?.id); },
       triggers: [{ event: START, if: `event.data.flow == "${flow.id}"` }],
       cancelOn: [{ event: CANCEL, if: "async.data.run == event.data.run" }],
     },
@@ -306,9 +306,14 @@ export function flowFunction(inngest, flow, opts = {}) {
   );
 }
 
-/** Marks a run failed on disk when its Inngest function failed for good (the function's `onFailure`). */
-export function stopped(id, error) {
+/**
+ * Marks a run failed on disk when its Inngest function failed for good (the function's `onFailure`). `eventId`: the start
+ * event of that function; a run a newer function holds (taken up again since, alta-flow §8.2) is left as it is.
+ */
+export function stopped(id, error, eventId) {
   const run = id ? loadRun(id) : null;
+  const holder = id ? loadEngineRef(id)?.event : null;
+  if (eventId && holder && holder !== eventId) return null;
   return run ? saveRun(R.stop(run, String(error?.message ?? error ?? "the Inngest function failed"), iso())) : null;
 }
 
