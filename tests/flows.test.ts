@@ -1,6 +1,6 @@
 // alta.flow/0.1 and alta.run/0.1: the flow's rules, the run's rules (order, items, joins, the verdict loop, retry), and
 // the local engine on the example flow with its real scripts and a fake agent, in a temporary home.
-import { mkdtempSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync, existsSync, symlinkSync, cpSync } from "node:fs";
+import { mkdtempSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync, existsSync, symlinkSync, cpSync, utimesSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -127,8 +127,33 @@ describe("a run", () => {
     run = step(run, "check@en", { ok: true, verdict: "no", comment: "still" });
     run = step(run, "translate@en", { ok: true });
     run = step(run, "check@en", { ok: true, verdict: "no", comment: "again" });
-    expect(run.state).toBe("failed");
+    expect(run.steps["check@en"].state).toBe("failed");
     expect(run.error).toBe("check@en: 3 rounds without a yes");
+    // nl still moves: the run fails once it has nothing left to do
+    expect(run.state).toBe("running");
+    expect(ready(flow, run)).toEqual(["translate@nl"]);
+  });
+
+  it("a failed item holds back only its own steps: the others go on, the run fails when nothing else can move", () => {
+    let run = step(start(), "measure", { ok: true });
+    run = step(run, "translate@en", { ok: false, error: "overloaded", final: true });
+    expect(run.steps["translate@en"].state).toBe("failed");
+    expect(run.error).toBe("translate@en: overloaded");
+    expect(run.state).toBe("running");
+    expect(ready(flow, run)).toEqual(["translate@nl"]);
+    run = step(run, "translate@nl", { ok: true });
+    run = step(run, "check@nl", { ok: true, verdict: "yes" });
+    run = begin(flow, run, "approve@nl", T);
+    expect(run.state).toBe("asking");
+    run = settle(flow, run, "approve@nl", { ok: true, verdict: "yes" }, T);
+    expect(run.steps["approve@nl"].state).toBe("done");
+    expect(run.steps.bundle.state).toBe("waiting");
+    expect(run.state).toBe("failed");
+    expect(run.endedAt).toBe(T);
+    const again = retryRun(flow, run);
+    expect(again.state).toBe("running");
+    expect(ready(flow, again)).toEqual(["translate@en"]);
+    expect(again.steps["check@nl"].state).toBe("done");
   });
 
   it("a person's no sends the work back too; the run waits for people as asking", () => {
@@ -271,12 +296,56 @@ describe("a step that names writes", () => {
     const a = bad.start({ folder, inputs: {}, id: "20261210-eeeeee" });
     await bad.idle(a.id);
     expect(bad.get(a.id).state).toBe("failed");
-    expect(bad.get(a.id).steps.draft).toMatchObject({ state: "failed", error: "the step wrote nothing under draft" });
+    expect(bad.get(a.id).steps.draft).toMatchObject({ state: "failed", error: "the step wrote nothing new under draft" });
     expect(bad.get(a.id).steps.polish.state).toBe("waiting");
     const good = createLocalEngine({ agents: wrote(true) });
     const b = good.start({ folder, inputs: {}, id: "20261210-ffffff" });
     await good.idle(b.id);
     expect(good.get(b.id).state).toBe("done");
+  });
+
+  it("sent back, it must write again: last round's files left as they were are not the work done; an ended run takes no answer", async () => {
+    const home = mkdtempSync(join(tmpdir(), "alta-flows-again-"));
+    process.env.ALTA_FLOWS_HOME = join(home, "flows");
+    const folder = join(home, "again");
+    mkdirSync(join(folder, "briefs"), { recursive: true });
+    writeFileSync(join(folder, "briefs/write.md"), "Write the draft.\n");
+    writeFileSync(join(folder, "flow.json"), JSON.stringify({
+      schema: "alta.flow/0.1", id: "again", version: "0.1.0", title: { en: "Again" }, chart: "my-team", inputs: {},
+      steps: [
+        { id: "draft", title: { en: "Draft" }, by: "agent", agent: "main", brief: "briefs/write.md", writes: ["draft"], timeout: "1m" },
+        { id: "review", title: { en: "Review" }, by: "human", ask: "review", after: ["draft"], reads: ["draft"], verdict: { back: "draft", max: 3 }, timeout: "1d" },
+      ],
+      outputs: ["draft"],
+    }));
+    const { createLocalEngine } = await import("../server/flows/local.mjs" as any);
+    let calls = 0;
+    const engine = createLocalEngine({ agents: async (_id: string, _text: string, ctx: any) => {
+      calls++;
+      if (calls === 1) for (const d of Object.values(ctx.input.writes) as string[]) writeFileSync(join(d, "text.md"), "words");
+      return { ok: true, reply: "done" };
+    } });
+    const run = engine.start({ folder, inputs: {}, id: "20261210-gggggg" });
+    await engine.idle(run.id);
+    expect(engine.get(run.id).state).toBe("asking");
+    const old = new Date(Date.now() - 60_000);
+    utimesSync(join(engine.dirOf(run.id), "work/draft/text.md"), old, old);
+    await engine.answer(run.id, "review", { decision: "no", comment: "shorter" });
+    await engine.idle(run.id);
+    expect(calls).toBe(2);
+    expect(engine.get(run.id).steps.draft).toMatchObject({ state: "failed", round: 2, error: "the step wrote nothing new under draft" });
+    expect(engine.get(run.id).state).toBe("failed");
+    await expect(engine.answer(run.id, "review", { decision: "yes" })).rejects.toThrow(/the run is failed/);
+  });
+});
+
+describe("Claude Code's environment", () => {
+  it("keeps what reaches the model, never the engine's other secrets", async () => {
+    const { claudeEnv } = await import("../server/flows/doers.mjs" as any);
+    const env = claudeEnv({ PATH: "/bin", HOME: "/h", ANTHROPIC_API_KEY: "k", CLAUDE_CODE_OAUTH_TOKEN: "t", HTTPS_PROXY: "http://p",
+      HEYGEN_API_KEY: "secret", GITHUB_TOKEN: "gh", AWS_SECRET_ACCESS_KEY: "aws", LC_ALL: "C", MY_VAR: "x", ALTA_FLOW_AGENT_ENV: "MY_VAR" });
+    expect(Object.keys(env).sort()).toEqual(["ANTHROPIC_API_KEY", "CLAUDE_CODE_OAUTH_TOKEN", "HOME", "HTTPS_PROXY", "LC_ALL", "MY_VAR", "PATH"]);
+    expect(Object.keys(claudeEnv({ CLAUDE_CODE_USE_BEDROCK: "1", AWS_REGION: "eu-west-1", GITHUB_TOKEN: "gh" })).sort()).toEqual(["AWS_REGION", "CLAUDE_CODE_USE_BEDROCK"]);
   });
 });
 

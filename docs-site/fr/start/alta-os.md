@@ -88,7 +88,7 @@ Pour retirer l'app, quitte-la et mets **Alta OS** d'Applications à la Corbeille
 
 ## Depuis le dépôt
 
-Pour travailler sur Alta OS lui-même, lance l'app depuis une copie du dépôt. Il faut Node 20 ou plus.
+Pour travailler sur Alta OS lui-même, lance l'app depuis une copie du dépôt. Il faut Node 22.18 ou plus.
 
 ```sh [Terminal]
 git clone https://github.com/altasystem-ai/alta.git

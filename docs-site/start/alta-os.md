@@ -88,7 +88,7 @@ To remove the app, quit it and move **Alta OS** from Applications to the Trash. 
 
 ## From a checkout
 
-To work on Alta OS itself, run the app from a copy of the repository. Node 20 or later is needed.
+To work on Alta OS itself, run the app from a copy of the repository. Node 22.18 or later is needed.
 
 ```sh [Terminal]
 git clone https://github.com/altasystem-ai/alta.git

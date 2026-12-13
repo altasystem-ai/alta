@@ -180,7 +180,9 @@ switch (cmd) {
   }
   case "status": {
     if (rest[0]) { const run = loadRun(rest[0]) ?? fail(`no run ${rest[0]}`); show(run); break; }
-    for (const r of listRuns()) out(`${r.id}  ${r.flow.id} ${r.flow.version}  ${r.state}`);
+    // Oldest first, so the run started last is the last line.
+    const runs = listRuns().sort((a, b) => String(a.startedAt).localeCompare(String(b.startedAt)) || a.id.localeCompare(b.id));
+    for (const r of runs) out(`${r.id}  ${String(r.startedAt ?? "").slice(0, 16).replace("T", " ")}  ${r.flow.id} ${r.flow.version}  ${r.state}${r.title ? `  ${r.title}` : ""}`);
     break;
   }
   case "answer": {
@@ -190,6 +192,7 @@ switch (cmd) {
     const run = loadRun(id) ?? fail(`no run ${id}`);
     const { flow } = runFlow(id);
     const r = run.steps[key] ?? fail(`${key}: no such step in the run (status ${id})`);
+    if (ENDED.includes(run.state)) fail(`the run is ${run.state}: an answer is no longer taken${run.state === "failed" ? ` (alta-flow retry ${id} takes it up again)` : ""}`);
     if (r.state !== "asking") fail(`${key} is ${r.state}, not waiting for an answer`);
     const problem = answerProblem(flow.steps.find(s => s.id === r.step), answer);
     if (problem) fail(problem);

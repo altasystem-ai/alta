@@ -23,6 +23,9 @@ export async function doStep({ flow, flowDir, dir, run, key, agents, signal }) {
     const timeoutMs = F.durationMs(step.timeout) ?? DEFAULT_TIMEOUT_MS;
     const parse = text => R.parseAnswer(text, !!step.verdict);
     const input = R.scriptInput(flow, run, key, dir);
+    // Folder times may be kept to the second: a file written in the second the step began counts as written by it.
+    const since = Math.floor(Date.now() / 1000) * 1000;
+    const written = outcome => wroteSince(outcome, input, since);
     if (step.by === "script") {
       const secret = step.service ? flow.services?.find(s => s.id === step.service)?.secret : undefined;
       return written(await doScript({ flowDir, step, secret, input, timeoutMs, parse, signal }), input);
@@ -55,13 +58,16 @@ export function filesIn(folder) {
 }
 
 /**
- * A step that says it is done has written what it names (alta-flow §6): each of its `writes` holds a file. An agent that
- * may not write, or a script that forgot, is a failed attempt with its reason, never a step done with nothing in it.
+ * A step that says it is done has written what it names (alta-flow §6): each of its `writes` holds a file written since
+ * the step began. A step sent back finds its last round's files in place, to start from them; leaving them as they were
+ * is not doing the work again. An agent that may not write, or a script that forgot, is a failed attempt with its
+ * reason, never a step done with nothing new in it.
  */
-function written(outcome, input) {
+function wroteSince(outcome, input, since) {
   if (!outcome?.ok) return outcome;
-  const empty = Object.entries(input.writes ?? {}).filter(([, d]) => { try { return !readdirSync(d).length; } catch { return true; } }).map(([name]) => name);
-  return empty.length ? { ok: false, error: `the step wrote nothing under ${empty.join(", ")}` } : outcome;
+  const fresh = d => (filesIn(d) ?? []).some(f => { try { return statSync(join(d, f)).mtimeMs >= since; } catch { return false; } });
+  const stale = Object.entries(input.writes ?? {}).filter(([, d]) => !fresh(d)).map(([name]) => name);
+  return stale.length ? { ok: false, error: `the step wrote nothing new under ${stale.join(", ")}` } : outcome;
 }
 
 /**

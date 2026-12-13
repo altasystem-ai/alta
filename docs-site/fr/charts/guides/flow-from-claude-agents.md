@@ -231,11 +231,11 @@ Un non renvoie le travail à `pick` pour cette langue seulement, avec le comment
 
 Chaque run a son dossier, `~/.local/state/alta/flows/runs/<run>/` : `inputs/`, `work/<nom>@<item>/` (ce que les étapes ont écrit) et `logs/` (la sortie de chaque script et de chaque agent).
 
-Quand une étape échoue, `alta flow status <run>` dit laquelle et pourquoi. Tout l'échange est dans `logs/` du run : le message reçu par chaque agent et sa réponse, la sortie de chaque script. Une fois la cause réglée (un service revenu, un script corrigé et approuvé à nouveau), `alta flow retry <run>` reprend le run à l'étape qui a échoué : ce qui est fait reste fait, donc un avatar déjà généré n'est pas payé deux fois.
+Quand une étape échoue, `alta flow status <run>` dit laquelle et pourquoi. Tout l'échange est dans `logs/` du run : le message reçu par chaque agent et sa réponse, la sortie de chaque script. Une fois la cause réglée (un service revenu, un script corrigé et approuvé à nouveau), `alta flow retry <run>` reprend le run à l'étape qui a échoué : ce qui est fait reste fait, donc un avatar déjà généré n'est pas payé deux fois. Une langue qui échoue ne retient que ses propres étapes suivantes : les autres langues continuent, leurs relectures attendent toujours une réponse, et le run échoue quand plus rien d'autre ne peut avancer. `retry` reprend alors seulement ce qui a échoué.
 
 ## Le faire tourner sans Alta OS
 
-Sur Linux, ou sur un Mac sans Alta OS, le même flow tourne avec la commande du moteur, `alta-flow`, et Claude Code fait les étapes d'agent : pas de runtime, pas d'`alta install`. Il faut Node 20 ou plus récent, la commande `claude` connectée, et un clone du dépôt, où `npx alta-flow` lance la commande. Mets côte à côte le clone, le chart et les fichiers du cours :
+Sur Linux, ou sur un Mac sans Alta OS, le même flow tourne avec la commande du moteur, `alta-flow`, et Claude Code fait les étapes d'agent : pas de runtime, pas d'`alta install`. Il faut Node 22.18 ou plus récent (le moteur lit son TypeScript directement), la commande `claude` connectée, et un clone du dépôt, où `npx alta-flow` lance la commande. Mets côte à côte le clone, le chart et les fichiers du cours :
 
 ```sh [Terminal]
 mkdir altacross && cd altacross
@@ -247,12 +247,12 @@ F=../course-localization-crew/flows/course-localization
 npx alta-flow check $F
 npx alta-flow approve $F
 mkdir -p ~/.local/state/alta/flows && echo 'HEYGEN_API_KEY=stub' >> ~/.local/state/alta/flows/secrets.env && chmod 600 ~/.local/state/alta/flows/secrets.env
-npx alta-flow start $F languages=en,nl-be video=../cours.mp4 scorm=../cours.zip script=../lecon-1.md profiles=../profils.json --engine local
+npx alta-flow start $F languages=en,nl-be video=../cours.mp4 scorm=../cours.zip script=../lecon-1.md profiles=../course-localization-crew/profiles.json --engine local
 npx alta-flow status <run>
 npx alta-flow answer <run> text-review@en yes
 ```
 
-Un chemin donné en entrée se lit depuis le dossier où tourne la commande (ici `alta/`), et le fichier est copié dans le run : cloné sans coût sur APFS (Mac), Btrfs ou XFS, copié en entier sur ext4. Sans `profiles`, la première étape de chaque langue demande son profil à une personne (`npx alta-flow answer <run> profile@en --text "…"`). La ligne du secret sert au script d'avatar factice de l'exemple : toute valeur convient, la vraie est ta clé HeyGen. Chaque étape d'agent est un `claude -p` dans le dossier du run. L'agent est celui du chart où se trouve le flow : son `SOUL.md` et son `AGENTS.md` passent en tête du message, ses outils sont les `tools` de l'étape (fichiers, shell et web : un outil d'un serveur MCP n'est pas donné à Claude Code, et `check` refuse une telle étape), et son modèle est celui que son besoin épingle (un modèle `anthropic/` ; `check` refuse un agent épinglé à un autre fournisseur, Claude Code ne fait tourner que des modèles Claude).
+Un chemin donné en entrée se lit depuis le dossier où tourne la commande (ici `alta/`), et le fichier est copié dans le run : cloné sans coût sur APFS (Mac), Btrfs ou XFS, copié en entier sur ext4. Le `profiles.json` de l'exemple contient un objet par langue (`avatar`, `voice`, `address`, `variant`, `words`) : les agents le lisent tel quel et le script d'avatar y prend l'avatar et la voix, donc les champs sont à ton choix. Sans `profiles`, la première étape de chaque langue demande son profil à une personne (`npx alta-flow answer <run> profile@en --text "…"`). La ligne du secret sert au script d'avatar factice de l'exemple : toute valeur convient, la vraie est ta clé HeyGen. Chaque étape d'agent est un `claude -p` dans le dossier du run. L'agent est celui du chart où se trouve le flow : son `SOUL.md` et son `AGENTS.md` passent en tête du message, ses outils sont les `tools` de l'étape (fichiers, shell et web : un outil d'un serveur MCP n'est pas donné à Claude Code, et `check` refuse une telle étape), et son modèle est celui que son besoin épingle (un modèle `anthropic/` ; `check` refuse un agent épinglé à un autre fournisseur, Claude Code ne fait tourner que des modèles Claude). Claude Code ne reçoit de l'environnement que ce qui sert à joindre son modèle (`ANTHROPIC_*`, `CLAUDE_*`, le proxy ; d'autres avec `ALTA_FLOW_AGENT_ENV=NOM,…`) : une clé de service ou un jeton de la machine n'atteint jamais un agent. Les étapes d'agent de l'exemple nomment le service `claude`, dont le `limit.atOnce` de 4 garde au plus quatre `claude -p` en même temps sur tous les runs, donc dix langues ne lancent jamais trente agents d'un coup.
 
 `--engine local` fait les étapes dans la commande en cours : `start`, puis chaque `answer`, ne rendent la main qu'une fois que le run attend de nouveau une personne, se termine ou échoue. C'est bien pour essayer un flow ; avec des étapes de 10 à 30 minutes, cela bloque le terminal. Pour le vrai travail, fais-le tourner sur Inngest : chaque run survit à un redémarrage, attend une personne des jours sans garder de processus, et s'affiche dans un tableau de bord.
 
@@ -260,7 +260,7 @@ Un chemin donné en entrée se lit depuis le dossier où tourne la commande (ici
 (cd runners/inngest && npm install)
 DO_NOT_TRACK=1 npx --yes inngest-cli@1.53.0 dev --host 127.0.0.1 --no-discovery -u http://127.0.0.1:3939/api/inngest &
 INNGEST_DEV=1 ALTA_FLOW_AGENTS=claude node runners/inngest/worker.mjs $F &
-npx alta-flow start $F languages=en video=../cours.mp4 scorm=../cours.zip profiles=../profils.json --engine inngest
+npx alta-flow start $F languages=en video=../cours.mp4 scorm=../cours.zip profiles=../course-localization-crew/profiles.json --engine inngest
 ```
 
 Le tableau de bord est sur http://127.0.0.1:8288, et `npx alta-flow status <run>` affiche la page du run. `--host 127.0.0.1` le garde sur cette machine. Sur un serveur Linux, `runners/inngest/systemd/` contient deux services utilisateur qui gardent Inngest et le worker en marche et les démarrent avec la machine ; `runners/inngest/README.md` montre comment les installer.

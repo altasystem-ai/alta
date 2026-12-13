@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // A fake `claude -p` for the flows (ALTA_FLOW_AGENTS=claude ALTA_FLOW_CLAUDE=<this file>): reads the step's message on
 // standard input, writes `text.md` in every folder the message asks it to write in, and ends with the JSON line the
-// flow asks for. A step that asks a verdict says no the first time it sees a run's item when FAKE_FLOW_NO=1, then yes.
+// flow asks for. A step that asks a verdict says no the first time it sees a run's item when CLAUDE_FAKE_NO=1, then yes.
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -20,8 +20,8 @@ process.stdin.on("end", () => {
   }
   if (text.includes('"verdict"')) {
     const run = /run (\S+) ·/.exec(text)?.[1] ?? "run";
-    const seen = join(process.env.ALTA_USER_HOME ?? tmpdir(), `.fake-flow-no-${run}-${item}`);
-    const no = process.env.FAKE_FLOW_NO === "1" && !existsSync(seen);
+    const seen = join(tmpdir(), `.fake-flow-no-${run}-${item}`);
+    const no = process.env.CLAUDE_FAKE_NO === "1" && !existsSync(seen);
     if (no) writeFileSync(seen, "");
     console.log(no ? 'Checked.\n{"verdict":"no","comment":"the title is missing"}' : 'Checked.\n{"verdict":"yes"}');
   } else console.log(`Done.\n{"note":"wrote ${item || "it"}"}`);

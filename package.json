@@ -9,6 +9,7 @@
     "tools/cli",
     "desktop"
   ],
+  "engines": { "node": ">=22.18" },
   "bin": {
     "alta-flow": "server/flows/cli.mjs"
   },

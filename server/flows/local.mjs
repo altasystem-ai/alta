@@ -119,6 +119,7 @@ export function createLocalEngine({ agents } = {}) {
       const run = loadRun(id);
       if (!run) throw new Error(`no run ${id}`);
       const { flow } = runFlow(id);
+      if (["done", "failed", "cancelled"].includes(run.state)) throw new Error(`the run is ${run.state}: an answer is no longer taken`);
       const r = run.steps[key];
       if (!r || r.state !== "asking") throw new Error(`${key} is not waiting for an answer`);
       const step = flow.steps.find(s => s.id === r.step);

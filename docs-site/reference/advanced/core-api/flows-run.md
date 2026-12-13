@@ -228,9 +228,11 @@ function descendants(flow: Flow, id: string): Set<string>
 
 ### `settle` <Badge type="info" text="function" />
 
-The outcome of an instance. A failure is tried again while the step's `retry` allows, then fails the run. A no from a
-step with a verdict sends the work back: the step `back` (same item) runs again, one round more, with the comment;
-it and everything after it go back to waiting. After `max` rounds without a yes, the run fails. An outcome for an
+The outcome of an instance. A failure is tried again while the step's `retry` allows, then the instance fails: what
+waits for it stays waiting, everything else goes on (another item, another branch), and the run fails once nothing
+else can move. A no from a step with a verdict sends the work back: the step `back` (same item) runs again, one round
+more, with the comment; it and everything after it go back to waiting. After `max` rounds without a yes, the instance
+fails the same way. An outcome for an
 instance that is no longer running or asking (it was sent back meanwhile), or for a run that ended (a step stopped
 by a cancel ends in an error: the run stays cancelled), is ignored.
 
