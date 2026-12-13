@@ -60,14 +60,31 @@ sed -i "s|^Environment=PATH=.*|Environment=PATH=$PATH|" ~/.config/systemd/user/a
 sed -i "s|^WorkingDirectory=.*|WorkingDirectory=$PWD|" ~/.config/systemd/user/alta-flows-worker.service
 systemctl --user daemon-reload && systemctl --user enable --now alta-inngest alta-flows-worker
 loginctl enable-linger "$USER"     # keep them running when nobody is logged in
-npx alta-flow add <flow folder> && npx alta-flow approve <flow id>   # the worker follows the flows of the machine
-journalctl --user -u alta-flows-worker -f                            # what the worker says
+npx alta-flow approve <flow folder> && npx alta-flow add <flow folder>   # the worker follows the flows of the machine
+curl -s http://127.0.0.1:3939/health                                    # the flows it serves
+journalctl --user -u alta-flows-worker -f                               # what the worker says
 ```
 
-Run these from the clone's root. To update: `git pull && npm install` in the clone, then
-`systemctl --user restart alta-flows-worker`. A flow you changed: `npx alta-flow add <folder>` (an approved folder stays
-approved as the machine's copy, else `npx alta-flow approve <id>`); a run already going keeps its own copy, and a run
-whose step failed takes the corrected copy with `npx alta-flow retry <run> --flow <id>`. Claude Code's key goes in the same file (`ANTHROPIC_API_KEY=…`): the worker reads it,
+Run these from the clone's root. Without systemd (a container), each unit is one command: load the file
+(`set -a; . ~/.local/state/alta/flows/inngest.env; set +a`), then run its `ExecStart` from its `WorkingDirectory`
+(Inngest from `$HOME`, where it keeps `.inngest/main.db`), with `ALTA_FLOW_AGENTS=claude` for the worker. Inngest's log
+says `using external redis` when it found the queue.
+
+A day on the server, from the clone (the command line reads `inngest.env`; on Inngest it does no step itself, so it
+needs no `ALTA_FLOW_AGENTS`):
+
+```sh
+npx alta-flow start <flow id> languages=en,nl-be video=/srv/course/course.mp4 --engine inngest   # prints the run's id
+npx alta-flow status <run> --watch                       # each waiting step with the command that answers it
+npx alta-flow answer <run> text-review@en yes
+# a script fails: correct it in its folder, then
+npx alta-flow approve <flow folder> && npx alta-flow add <flow folder>   # the served flow never stops
+npx alta-flow retry <run> --flow <flow id>              # the failed steps go again with the corrected copy
+```
+
+`add` refuses to replace an approved flow with files not approved yet: the worker would stop serving it, and its
+waiting runs with it. A run keeps its own copy of the flow until `retry --flow`. To update Alta: `git pull && npm install`
+in the clone, then `systemctl --user restart alta-flows-worker`. Claude Code's key goes in the same file (`ANTHROPIC_API_KEY=…`): the worker reads it,
 and Claude Code is the only one that gets it. Without `INNGEST_POSTGRES_URI`, Inngest keeps its history in a SQLite
 file of its own; add `INNGEST_POSTGRES_URI=postgres://…` to the file to keep it in Postgres. The command line needs the same `INNGEST_BASE_URL` and `INNGEST_EVENT_KEY`: with this file it has them. `--host 127.0.0.1` matters: without it the
 Inngest server listens on every address. Its API and dashboard and the worker then listen on 127.0.0.1 only; in
