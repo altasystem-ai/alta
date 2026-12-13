@@ -7,6 +7,7 @@
 //   alta flow runs [<flow>]                 the runs, newest first
 //   alta flow status <run> [--watch]        one run step by step, with the exact command that answers a waiting step
 //   alta flow answer <run> <step[@item]> yes | no "<comment>" | --text "<text>" | --files <path>…
+//   alta flow retry <run>
 //   alta flow cancel <run>
 //   alta flow approve <flow> [--yes]        the files of a flow and their sha256; with --yes, approves them as shown
 //
@@ -24,7 +25,7 @@ type Json = Record<string, any>;
 const en = (t: unknown) => (t && typeof t === "object" ? String((t as Json).en ?? (t as Json).fr ?? "") : String(t ?? ""));
 /** An instance of a run: a step's id, `@` and its item for a step run per item. */
 const KEY = new RegExp(`^${NAME.source.slice(1, -1)}(@.{1,200})?$`);
-export const SUBS = ["list", "show", "start", "runs", "status", "answer", "cancel", "approve"] as const;
+export const SUBS = ["list", "show", "start", "runs", "status", "answer", "retry", "cancel", "approve"] as const;
 export const MARK: Record<string, string> = { waiting: "○", running: "✱", asking: "?", done: "✓", skipped: "–", failed: "✗" };
 const TERMINAL = ["done", "failed", "cancelled"];
 const day = (s: unknown) => (typeof s === "string" ? s.slice(0, 16).replace("T", " ") : "");
@@ -34,14 +35,14 @@ const q = (s: string) => (/^[\w@.,:/=+-]+$/.test(s) ? s : `"${s.replace(/(["\\$`
 export interface FlowOptions { json?: boolean; server?: string; title?: string; engine?: string; watch?: boolean; text?: string; files?: boolean; by?: string; yes?: boolean; intervalMs?: number }
 
 export async function flow(sub: string | undefined, words: string[], o: FlowOptions, io: ChartIO): Promise<number> {
-  const usage = () => { io.err("usage: alta flow list | show <flow> | start <flow> [name=value…] [--title <words>] [--engine local|inngest] | runs [<flow>] | status <run> [--watch] | answer <run> <step[@item]> yes | no \"<comment>\" | --text \"<text>\" | --files <path>… | cancel <run> | approve <flow> [--yes]"); return 2; };
+  const usage = () => { io.err("usage: alta flow list | show <flow> | start <flow> [name=value…] [--title <words>] [--engine local|inngest] | runs [<flow>] | status <run> [--watch] | answer <run> <step[@item]> yes | no \"<comment>\" | --text \"<text>\" | --files <path>… | retry <run> | cancel <run> | approve <flow> [--yes]"); return 2; };
   if (!sub || !(SUBS as readonly string[]).includes(sub)) return usage();
   const [first, ...more] = words;
   const n = words.length;
-  if ((sub === "list" && n) || ((sub === "show" || sub === "status" || sub === "cancel" || sub === "approve") && n !== 1) || (sub === "runs" && n > 1)) return usage();
+  if ((sub === "list" && n) || ((sub === "show" || sub === "status" || sub === "retry" || sub === "cancel" || sub === "approve") && n !== 1) || (sub === "runs" && n > 1)) return usage();
   if ((sub === "start" || sub === "answer") && !first) return usage();
   if (["show", "start", "approve", "runs"].includes(sub) && first !== undefined && !FLOW_ID.test(first)) { io.err(`${first}: not a flow id (alta flow list)`); return 2; }
-  if (["status", "answer", "cancel"].includes(sub) && !RUN_ID.test(first)) { io.err(`${first}: not a run id (alta flow runs)`); return 2; }
+  if (["status", "answer", "retry", "cancel"].includes(sub) && !RUN_ID.test(first)) { io.err(`${first}: not a run id (alta flow runs)`); return 2; }
   if (o.engine !== undefined && (sub !== "start" || !["local", "inngest"].includes(o.engine))) { io.err("--engine: local or inngest, for alta flow start"); return 2; }
   if (o.title !== undefined && sub !== "start") return usage();
   if (o.watch && sub !== "status") return usage();
@@ -57,6 +58,7 @@ export async function flow(sub: string | undefined, words: string[], o: FlowOpti
       case "runs": return await runs(s, first, o, io);
       case "status": return await status(s, first, o, io);
       case "answer": return await answer(s, first, more, o, io);
+      case "retry": return await retry(s, first, o, io);
       case "cancel": return await cancel(s, first, o, io);
       default: return await approve(s, first, o, io);
     }
@@ -296,6 +298,17 @@ async function answer(s: Server, id: string, rest: string[], o: FlowOptions, io:
   // On Inngest the answer is an event: the worker takes it a moment later, so the run still reads as before.
   if (run.engine === "inngest") { io.out(`${key}: answer sent; the Inngest worker takes it in a few seconds\nfollow it: alta flow status ${id}`); return 0; }
   io.out(`${key}: answer taken; the run is ${run.state} (${run.progress?.done ?? 0}/${run.progress?.total ?? 0} done${run.asking ? `, ${run.asking} waiting for a person` : ""})\nfollow it: alta flow status ${id}${TERMINAL.includes(run.state) ? "" : " --watch"}`);
+  return 0;
+}
+
+/** A failed run goes on from the step that failed; what was done stays done. */
+async function retry(s: Server, id: string, o: FlowOptions, io: ChartIO): Promise<number> {
+  const r = await s.post(`/api/flows/runs/${id}/retry`, {});
+  if (r.status === 404) { io.err(`${id}: no such run on this machine (alta flow runs)`); return 1; }
+  if (r.status === 409) { io.err(`not taken up again: ${why(r.body)}`); return 1; }
+  if (r.status !== 200) return refused(s, r, io);
+  if (o.json) { json(io, r.body); return 0; }
+  io.out(`${id} goes on from where it failed  (${r.body.run?.progress?.done ?? 0}/${r.body.run?.progress?.total ?? 0} done): alta flow status ${id} --watch`);
   return 0;
 }
 

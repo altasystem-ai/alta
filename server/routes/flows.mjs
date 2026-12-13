@@ -9,6 +9,7 @@
 //   GET  /api/flows/runs/<run>/file?path=    FileView of flow/…, work/… or inputs/… of the run's folder
 //   POST /api/flows/runs/<run>/answer        { key, decision?, comment?, text?, files?, by? } → { run: RunSummary }
 //   POST /api/flows/runs/<run>/cancel        → { run: RunSummary }
+//   POST /api/flows/runs/<run>/retry         → { run: RunSummary }: a failed run goes on from where it failed
 //   PUT  /api/flows/uploads/<file name>      raw body, streamed to <state>/uploads/<random>/<name>, ≤ 8 GB → 201 { path }
 //   GET  /api/flows/<id>                     FlowDetail
 //   GET  /api/flows/<id>/file?path=          FileView of a file of the flow's folder
@@ -284,6 +285,18 @@ async function cancel(res, id) {
   return send(res, 200, { run: runSummary(local().cancel(id)) });
 }
 
+async function retry(res, id) {
+  const run = loadRun(id);
+  if (!run) return notFound(res, `run ${id}`);
+  if (run.state !== "failed") return send(res, 409, { error: `the run is ${run.state}: only a failed run is taken up again` });
+  const next = local().retry(id);
+  if (run.engine === "inngest") {
+    try { await sendEvent("alta/flow.start", { run: id, flow: next.flow.id }); }
+    catch (e) { return send(res, 502, { error: "Inngest did not take the run up again", reason: String(e.message).slice(0, 300) }); }
+  }
+  return send(res, 200, { run: runSummary(next) });
+}
+
 async function approveFlow(req, res, id) {
   const dir = libraryDir(id);
   if (!dir) return notFound(res, `flow ${id} on this machine`);
@@ -345,6 +358,7 @@ export default [
   } },
   { method: "POST", path: "/api/flows/runs/:run/answer", cap: "flows", handler: async (req, res, url, { run }) => (DEMO ? off(res) : okRun(res, run) && answer(req, res, run)) },
   { method: "POST", path: "/api/flows/runs/:run/cancel", cap: "flows", handler: async (req, res, url, { run }) => (DEMO ? off(res) : okRun(res, run) && cancel(res, run)) },
+  { method: "POST", path: "/api/flows/runs/:run/retry", cap: "flows", handler: async (req, res, url, { run }) => (DEMO ? off(res) : okRun(res, run) && retry(res, run)) },
   { method: "PUT", path: "/api/flows/uploads/", prefix: true, cap: "flows", handler: async (req, res, url) => (DEMO ? off(res) : upload(req, res, url)) },
   { method: "GET", path: "/api/flows/:id", handler: async (req, res, url, { id }) => {
     if (!okId(res, id)) return;

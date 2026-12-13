@@ -304,7 +304,7 @@ StepRun {
 The rules are the functions of `core/flows/run.ts`, pure: `startRun` (instances, skips, the title: `titleProblem`), `ready` (what may start),
 `fromEvent` (what an event starts, §3.1), `begin`, `settle` (an outcome: done, retried, failed, refused, or sent back; ignored once the run ended, so a step stopped by a
 cancel leaves the run cancelled), `retryAfter`, `cancel`, `stop` (the engine itself cannot go on: the run ends
-`failed` with what the engine says), `ioOf` and `scriptInput`
+`failed` with what the engine says), `retryRun` (below), `ioOf` and `scriptInput`
 (where an instance reads and writes), `agentMessage` and `parseAnswer` (§5). An engine keeps the run, calls them, and
 does the steps; it decides nothing else. `asking` means the run waits for people only.
 
@@ -314,6 +314,12 @@ never shows such an instance as moving: in a run that ended (`done`, `failed`, `
 or `asking` is shown **stopped** ("Stopped", "Arrêtée"), a quiet state, not a failure (`shownState` of
 `@altasystem/ui-core`, used by `flowGraph` and the step panel), and it is never counted as waiting for someone: a run
 that ended has `asking: 0` in its summary and no row in the index's `asking` (§12).
+
+**A failed run is taken up again from where it failed** (`retryRun`; `alta-flow retry <run>`, `alta flow retry <run>`,
+`POST /api/flows/runs/<run>/retry`). Each failed instance, and each one stopped while it ran, waits again with its
+tries back to 0; what was done stays done, so a paid step is not done twice. The run goes back to `running` on the
+engine it started on (Inngest: a new `alta/flow.start` for the same run, whose function reads the run as it is). A
+cancelled run is never taken up again.
 
 ## 7. On the machine
 
@@ -480,8 +486,8 @@ a script that calls a sandbox as a service (§3).
 
 `alta-flow` (`node server/flows/cli.mjs`): `add <folder>`, `remove <id>`, `list`, `check <folder | id>`,
 `approve <folder | id>`, `start <folder | id> name=value… [--title "<a few words>"] [--engine local|inngest]` (without `--engine`: §8.2),
-`status [run]`, `answer <run> <step> yes | no "<comment>" | --files <path>… | --text "<text>"`, `cancel <run>`,
-`resume`. A choices or files input takes `name=a,b`.
+`status [run]`, `answer <run> <step> yes | no "<comment>" | --files <path>… | --text "<text>"`, `retry <run>`,
+`cancel <run>`, `resume`. A choices or files input takes `name=a,b`.
 
 ## 10. What a flow is not
 
@@ -520,6 +526,7 @@ POST /api/flows/<id>/runs                { inputs, title?, engine? } → 201 { r
 PUT  /api/flows/uploads/<file name>      the file as it is, streamed to uploads/<random>/<name>, ≤ 8 GB → 201 { path, size }
 POST /api/flows/runs/<run>/answer        { key, decision?, comment?, text?, files?, by? } → { run: RunSummary }
 POST /api/flows/runs/<run>/cancel        → { run: RunSummary }
+POST /api/flows/runs/<run>/retry         → { run: RunSummary }: a failed run goes on from where it failed; 409 when it did not fail
 POST /api/flows/<id>/approve             { files } as /digests gave them → { unapproved: [] }; 409 { error, files } when the folder
                                          changed since: `files` are its digests now
 ```

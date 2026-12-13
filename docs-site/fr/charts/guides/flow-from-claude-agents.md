@@ -231,7 +231,7 @@ Un non renvoie le travail à `pick` pour cette langue seulement, avec le comment
 
 Chaque run a son dossier, `~/.local/state/alta/flows/runs/<run>/` : `inputs/`, `work/<nom>@<item>/` (ce que les étapes ont écrit) et `logs/` (la sortie de chaque script et de chaque agent).
 
-Quand une étape échoue, `alta flow status <run>` dit laquelle et pourquoi. Tout l'échange est dans `logs/` du run : le message reçu par chaque agent et sa réponse, la sortie de chaque script.
+Quand une étape échoue, `alta flow status <run>` dit laquelle et pourquoi. Tout l'échange est dans `logs/` du run : le message reçu par chaque agent et sa réponse, la sortie de chaque script. Une fois la cause réglée (un service revenu, un script corrigé et approuvé à nouveau), `alta flow retry <run>` reprend le run à l'étape qui a échoué : ce qui est fait reste fait, donc un avatar déjà généré n'est pas payé deux fois.
 
 ## Le faire tourner sans Alta OS
 

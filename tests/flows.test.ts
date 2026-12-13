@@ -1,12 +1,12 @@
 // alta.flow/0.1 and alta.run/0.1: the flow's rules, the run's rules (order, items, joins, the verdict loop, retry), and
 // the local engine on the example flow with its real scripts and a fake agent, in a temporary home.
-import { mkdtempSync, mkdirSync, readdirSync, readFileSync, writeFileSync, existsSync, symlinkSync, cpSync } from "node:fs";
+import { mkdtempSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync, existsSync, symlinkSync, cpSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { checkFlow, flowWarnings, durationMs, type Flow } from "../core/flows/flow";
-import { startRun, ready, begin, settle, cancel, stop, depsOf, ioOf, parseAnswer, agentMessage, checkInputs, retryAfter, scriptInput, titleProblem, type Run } from "../core/flows/run";
+import { startRun, ready, begin, settle, cancel, stop, retryRun, depsOf, ioOf, parseAnswer, agentMessage, checkInputs, retryAfter, scriptInput, titleProblem, type Run } from "../core/flows/run";
 
 const EXAMPLE = join(__dirname, "../examples/flow/translate-review");
 const example = (): Flow => JSON.parse(readFileSync(join(EXAMPLE, "flow.json"), "utf8"));
@@ -469,6 +469,59 @@ describe("starting through Claude Code: what is refused before a step runs", () 
     writeFileSync(join(home, "v.mp4"), "frames");
     const given = store.prepareRun("20261213-isfile", join(chart, "flows/one"), flow, { video: join(home, "v.mp4") });
     expect(readFileSync(given.video, "utf8")).toBe("frames");
+  });
+});
+
+describe("a failed run taken up again", () => {
+  it("retryRun: the failed and stopped instances wait again, what was done stays done; a cancelled run stays", () => {
+    const f = flowOf({ steps: [
+      { id: "a", title: { en: "A" }, by: "script", run: "a.sh" },
+      { id: "b", title: { en: "B" }, by: "script", run: "b.sh" },
+      { id: "c", title: { en: "C" }, by: "script", run: "c.sh", after: ["a", "b"] },
+    ] });
+    let run = startRun(f, "20261213-retryx", {}, T);
+    run = begin(f, begin(f, run, "a", T), "b", T);
+    run = settle(f, run, "a", { ok: true, note: "paid" }, T);
+    run = settle(f, run, "b", { ok: false, error: "the service fell" }, T);
+    expect(run.state).toBe("failed");
+    const again = retryRun(f, run);
+    expect(again.state).toBe("running");
+    expect(again.error).toBeUndefined();
+    expect(again.steps.a).toMatchObject({ state: "done", note: "paid" });
+    expect(again.steps.b).toMatchObject({ state: "waiting", tries: 0 });
+    expect(again.steps.b.error).toBeUndefined();
+    expect(ready(f, again)).toEqual(["b"]);
+    expect(retryRun(f, cancel(startRun(f, "20261213-retryy", {}, T), T)).state).toBe("cancelled");
+  });
+
+  it("the local engine and alta-flow retry go on from the step that failed", async () => {
+    const home = mkdtempSync(join(tmpdir(), "alta-flows-retry-"));
+    process.env.ALTA_FLOWS_HOME = join(home, "flows");
+    const folder = join(home, "two");
+    mkdirSync(join(folder, "scripts"), { recursive: true });
+    // fails while the file "down" exists, as a service that is down
+    writeFileSync(join(folder, "scripts/call.mjs"), `import { existsSync, readFileSync, writeFileSync } from "node:fs";
+const s = JSON.parse(readFileSync(0, "utf8"));
+if (existsSync(${JSON.stringify(join(home, "down"))})) { console.error("down"); process.exit(1); }
+writeFileSync(s.writes.out + "/x.txt", "ok");
+console.log(JSON.stringify({ note: "called" }));
+`);
+    writeFileSync(join(folder, "flow.json"), JSON.stringify({ schema: "alta.flow/0.1", id: "two", version: "0.1.0", title: { en: "Two" }, inputs: {},
+      steps: [{ id: "call", title: { en: "Call" }, by: "script", run: "scripts/call.mjs", writes: ["out"], timeout: "1m" }] }));
+    const store = await import("../server/flows/store.mjs" as any);
+    store.approve(folder);
+    writeFileSync(join(home, "down"), "");
+    const { createLocalEngine } = await import("../server/flows/local.mjs" as any);
+    const engine = createLocalEngine({});
+    const run = engine.start({ folder, inputs: {}, id: "20261213-retryz" });
+    await engine.idle(run.id);
+    expect(engine.get(run.id).state).toBe("failed");
+    expect(() => engine.retry("20261213-nothere")).toThrow(/no run/);
+    rmSync(join(home, "down"));
+    engine.retry(run.id);
+    await engine.idle(run.id);
+    expect(engine.get(run.id)).toMatchObject({ state: "done", steps: { call: { state: "done", note: "called" } } });
+    expect(() => engine.retry(run.id)).toThrow(/the run is done/);
   });
 });
 
