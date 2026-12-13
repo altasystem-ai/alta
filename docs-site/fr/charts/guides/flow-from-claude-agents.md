@@ -169,10 +169,12 @@ import { join } from "node:path";
 const step = JSON.parse(readFileSync(0, "utf8"));
 // step.item        "en"                       l'instance, quand l'étape a `each`
 // step.inputs      { languages: ["en", …] }   les choix et textes du run
-// step.reads       { text: "<path>" }         ce que l'étape lit
+// step.reads       { text: "<folder>", profiles: "<file>" }
+//                  la sortie d'une étape est le dossier qu'elle a écrit ; un fichier donné au départ est son chemin
 // step.writes      { "avatar-video": "<folder>" }
 // step.comments    ce qui a été dit quand l'étape est refaite
 const text = readFileSync(join(step.reads.text, "text.md"), "utf8");
+const profiles = step.reads.profiles ? JSON.parse(readFileSync(step.reads.profiles, "utf8")) : {};
 const key = process.env.HEYGEN_API_KEY;        // le secret du service de l'étape, et aucun autre
 // … appeler le service, attendre la vidéo …
 writeFileSync(join(step.writes["avatar-video"], "avatar.mp4"), video);
@@ -231,7 +233,7 @@ Un non renvoie le travail à `pick` pour cette langue seulement, avec le comment
 
 Chaque run a son dossier, `~/.local/state/alta/flows/runs/<run>/` : `inputs/`, `work/<nom>@<item>/` (ce que les étapes ont écrit) et `logs/` (la sortie de chaque script et de chaque agent).
 
-Quand une étape échoue, `alta flow status <run>` dit laquelle et pourquoi. Tout l'échange est dans `logs/` du run : le message reçu par chaque agent et sa réponse, la sortie de chaque script. Une fois la cause réglée (un service revenu), `alta flow retry <run>` reprend le run à l'étape qui a échoué : ce qui est fait reste fait, donc un avatar déjà généré n'est pas payé deux fois. Une langue qui échoue ne retient que ses propres étapes suivantes : les autres langues continuent et leurs relectures attendent toujours une réponse. `retry` marche tout de suite, pendant que les autres attendent, et ne reprend que ce qui a échoué. Un run fait tourner sa propre copie du flow, vérifiée avant chaque étape : un script corrigé après coup ne l'atteint pas. Avec la commande du moteur, `npx alta-flow retry <run> --flow <dossier>` donne à un run en échec le flow corrigé une fois approuvé (même id, mêmes étapes) ; sinon, lancer un nouveau run.
+Quand une étape échoue, `alta flow status <run>` dit laquelle et pourquoi. Tout l'échange est dans `logs/` du run : le message reçu par chaque agent et sa réponse, la sortie de chaque script. Une fois la cause réglée (un service revenu), `alta flow retry <run>` reprend le run à l'étape qui a échoué : ce qui est fait reste fait, donc un avatar déjà généré n'est pas payé deux fois. Une langue qui échoue ne retient que ses propres étapes suivantes : les autres langues continuent et leurs relectures attendent toujours une réponse. `retry` marche tout de suite, pendant que les autres attendent, et ne reprend que ce qui a échoué. Un run fait tourner sa propre copie du flow, vérifiée avant chaque étape : un script corrigé après coup ne l'atteint pas. Avec la commande du moteur, `npx alta-flow retry <run> --flow <dossier>` donne au run le flow corrigé une fois ce dossier approuvé (même id, mêmes étapes), y compris pendant que les autres langues attendent ; sinon, lancer un nouveau run.
 
 ## Le faire tourner sans Alta OS
 
@@ -263,7 +265,7 @@ INNGEST_DEV=1 ALTA_FLOW_AGENTS=claude node runners/inngest/worker.mjs $F &
 npx alta-flow start $F languages=en video=../cours.mp4 scorm=../cours.zip profiles=../course-localization-crew/profiles.json --engine inngest
 ```
 
-Le tableau de bord est sur http://127.0.0.1:8288, et `npx alta-flow status <run>` affiche la page du run. `--host 127.0.0.1` le garde sur cette machine. Sur un serveur, donne à Claude Code une clé d'API (`ANTHROPIC_API_KEY`, dans l'environnement du worker) plutôt qu'une connexion. Sur un serveur Linux, `runners/inngest/systemd/` contient deux services utilisateur qui gardent Inngest et le worker en marche et les démarrent avec la machine ; `runners/inngest/README.md` montre comment les installer.
+Le tableau de bord est sur http://127.0.0.1:8288, et `npx alta-flow status <run>` affiche la page du run. `--host 127.0.0.1` le garde sur cette machine. Sur un serveur, suis `runners/inngest/README.md` plutôt que les commandes ci-dessus : `inngest start` avec son Redis au lieu d'`inngest dev` (qui garde les runs en mémoire), et un worker qui sert les flows ajoutés avec `npx alta-flow add`. Les `support.platforms` et `requires` du chart servent à `alta install` ; `alta-flow` ne les lit pas. Donne à Claude Code une clé d'API (`ANTHROPIC_API_KEY`, dans l'environnement du worker) plutôt qu'une connexion. Sur un serveur Linux, `runners/inngest/systemd/` contient deux services utilisateur qui gardent Inngest et le worker en marche et les démarrent avec la machine ; `runners/inngest/README.md` montre comment les installer.
 
 ## 8. Change-le
 

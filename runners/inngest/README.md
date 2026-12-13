@@ -45,6 +45,10 @@ network. The Redis comes first (a Valkey or a Redis of the system, `appendonly y
 and systemd starts it again every 5 seconds until it answers.
 
 ```sh
+# the queue: Valkey (or redis-server), on 127.0.0.1, written to disk
+sudo apt install valkey-server        # Debian 13 / Ubuntu 24.10 or later; else: sudo apt install redis-server
+echo 'appendonly yes' | sudo tee -a /etc/valkey/valkey.conf   # /etc/redis/redis.conf for redis-server
+sudo systemctl enable --now valkey-server && valkey-cli ping   # PONG
 mkdir -p ~/.local/state/alta/flows && umask 077
 printf 'INNGEST_BASE_URL=http://127.0.0.1:8288\nINNGEST_EVENT_KEY=%s\nINNGEST_SIGNING_KEY=%s\nINNGEST_REDIS_URI=redis://127.0.0.1:6379\n' \
   "$(openssl rand -hex 16)" "$(openssl rand -hex 32)" > ~/.local/state/alta/flows/inngest.env
@@ -60,7 +64,10 @@ npx alta-flow add <flow folder> && npx alta-flow approve <flow id>   # the worke
 journalctl --user -u alta-flows-worker -f                            # what the worker says
 ```
 
-Run these from the clone's root. Claude Code's key goes in the same file (`ANTHROPIC_API_KEY=…`): the worker reads it,
+Run these from the clone's root. To update: `git pull && npm install` in the clone, then
+`systemctl --user restart alta-flows-worker`. A flow you changed: `npx alta-flow add <folder>` (an approved folder stays
+approved as the machine's copy, else `npx alta-flow approve <id>`); a run already going keeps its own copy, and a run
+whose step failed takes the corrected copy with `npx alta-flow retry <run> --flow <id>`. Claude Code's key goes in the same file (`ANTHROPIC_API_KEY=…`): the worker reads it,
 and Claude Code is the only one that gets it. Without `INNGEST_POSTGRES_URI`, Inngest keeps its history in a SQLite
 file of its own; add `INNGEST_POSTGRES_URI=postgres://…` to the file to keep it in Postgres. The command line needs the same `INNGEST_BASE_URL` and `INNGEST_EVENT_KEY`: with this file it has them. `--host 127.0.0.1` matters: without it the
 Inngest server listens on every address. Its API and dashboard and the worker then listen on 127.0.0.1 only; in

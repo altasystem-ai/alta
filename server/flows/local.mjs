@@ -22,7 +22,7 @@ export function flowProblems(folder) {
 /** The command that approves a flow: `alta flow approve <id>` for a flow of the machine, else the developer's command on its folder. */
 export function approveHint(folder, flow) {
   const lib = libraryDir(flow?.id);
-  return lib && resolve(lib) === resolve(folder) ? `alta flow approve ${flow.id}` : `npx alta-flow approve ${folder}`;
+  return lib && resolve(lib) === resolve(folder) ? `alta flow approve ${flow.id}, or npx alta-flow approve ${flow.id} in the clone without Alta OS` : `npx alta-flow approve ${folder}`;
 }
 
 /**
