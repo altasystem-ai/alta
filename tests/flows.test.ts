@@ -531,7 +531,7 @@ describe("Claude Code's environment", () => {
       HEYGEN_API_KEY: "secret", GITHUB_TOKEN: "gh", AWS_SECRET_ACCESS_KEY: "aws", LC_ALL: "C", MY_VAR: "x", ALTA_FLOW_AGENT_ENV: "MY_VAR" });
     expect(Object.keys(env).sort()).toEqual(["ANTHROPIC_API_KEY", "CLAUDE_CODE_OAUTH_TOKEN", "HOME", "HTTPS_PROXY", "LC_ALL", "MY_VAR", "PATH"]);
     expect(Object.keys(claudeEnv({ CLAUDE_CODE_USE_BEDROCK: "1", AWS_REGION: "eu-west-1", GITHUB_TOKEN: "gh" })).sort()).toEqual(["AWS_REGION", "CLAUDE_CODE_USE_BEDROCK"]);
-    expect(Object.keys(claudeEnv({ CLAUDE_CODE_SESSION_ID: "s", CLAUDE_CODE_MESSAGING_TOKEN: "m", CLAUDE_CODE_REMOTE: "1", CLAUDE_CODE_MAX_OUTPUT_TOKENS: "8000", CLAUDE_CONFIG_DIR: "/c" })).sort()).toEqual(["CLAUDE_CODE_MAX_OUTPUT_TOKENS", "CLAUDE_CONFIG_DIR"]);
+    expect(Object.keys(claudeEnv({ CLAUDE_CODE_SESSION_ID: "s", CLAUDE_CODE_MESSAGING_TOKEN: "m", CLAUDE_CODE_REMOTE: "1", CLAUDE_CODE_MAX_OUTPUT_TOKENS: "8000", CLAUDE_CONFIG_DIR: "/c", CLAUDE_CODE_ACCOUNT_UUID: "a", CLAUDE_CODE_ORGANIZATION_UUID: "o", CLAUDE_CODE_CHILD_SESSION: "1", CLAUDE_PID: "9", CLAUDE_EFFORT: "high", CLAUDE_CODE_DEBUG: "1" })).sort()).toEqual(["CLAUDE_CODE_MAX_OUTPUT_TOKENS", "CLAUDE_CONFIG_DIR"]);
   });
 });
 
@@ -597,6 +597,22 @@ describe("the flows of the machine", () => {
   const CLI = join(__dirname, "../server/flows/cli.mjs");
   const FAKE_CLAUDE = join(__dirname, "fakes/flow-agent/claude");
 
+  it("keeps an answer given while Inngest does not answer, and says nothing is to be given again", async () => {
+    const home = mkdtempSync(join(tmpdir(), "alta-flows-down-"));
+    process.env.ALTA_FLOWS_HOME = join(home, "flows");
+    const store = await import("../server/flows/store.mjs" as any);
+    const flow = example();
+    writeFileSync(join(home, "a.md"), "one\n");
+    const id = "20261213-down01";
+    const r = startRun(flow, id, store.prepareRun(id, EXAMPLE, flow, { source: join(home, "a.md"), languages: ["en"] }), new Date().toISOString());
+    store.saveRun({ ...r, engine: "inngest", state: "asking", steps: { ...r.steps, "approve@en": { ...r.steps["approve@en"], state: "asking" } } });
+    const env = { ...process.env, ALTA_FLOWS_HOME: join(home, "flows"), ALTA_USER_HOME: home, INNGEST_BASE_URL: "http://127.0.0.1:9", INNGEST_EVENT_KEY: "k" };
+    const a = spawnSync(process.execPath, [CLI, "answer", id, "approve@en", "yes"], { env, encoding: "utf8" });
+    expect(a.status).toBe(0);
+    expect(a.stdout).toMatch(/approve@en: answer kept, not sent yet: Inngest at http:\/\/127\.0\.0\.1:9 does not answer .*\. The run takes the answer by itself once Inngest and the worker run again; nothing to give again\./);
+    expect(store.waitingAnswers(id).map((x: any) => x.key)).toEqual(["approve@en"]);
+  });
+
   it("adds, lists, replaces and removes a flow; resolves an id or a folder", async () => {
     const home = mkdtempSync(join(tmpdir(), "alta-flows-lib-"));
     process.env.ALTA_FLOWS_HOME = join(home, "flows");
@@ -654,12 +670,18 @@ describe("the flows of the machine", () => {
     writeFileSync(join(changed, "scripts/bundle.mjs"), readFileSync(join(changed, "scripts/bundle.mjs"), "utf8") + "\n// changed\n");
     const refused = cli("add", changed);
     expect(refused.status).toBe(1);
-    expect(refused.stderr).toMatch(/the machine serves an approved copy; 5 file\(s\) of .*changed are not approved as they are now \(briefs\/check\.md, .*\)\. Approve them first, then add: npx alta-flow approve .*changed && npx alta-flow add/);
+    expect(refused.stderr).toMatch(/the machine serves an approved copy; .*changed is not approved as it is now \(1 file\(s\) differ from the served copy: scripts\/bundle\.mjs\)\. Approve it first, then add: npx alta-flow approve .*changed && npx alta-flow add/);
     expect(cli("list").stdout).toMatch(/translate-review.*ready/);
     const raised = join(home, "raised");
     cpSync(EXAMPLE, raised, { recursive: true });
     writeFileSync(join(raised, "flow.json"), readFileSync(join(raised, "flow.json"), "utf8").replace('"version": "0.1.0"', '"version": "0.2.0"'));
     expect(cli("add", raised).stderr).toMatch(/the machine serves 0.1.0, approved; 0.2.0 is a new version, not approved yet/);
+    // a new version: what changed since the version approved before comes first
+    writeFileSync(join(raised, "scripts/bundle.mjs"), readFileSync(join(raised, "scripts/bundle.mjs"), "utf8") + "\n// v2\n");
+    expect(cli("check", raised).stdout).toMatch(/approve  version 0\.2\.0 is new, 2 file\(s\) changed since 0\.1\.0: flow\.json, scripts\/bundle\.mjs/);
+    const bumped = cli("approve", raised).stdout;
+    expect(bumped).toMatch(/translate-review 0\.2\.0: 2 file\(s\) changed since 0\.1\.0: flow\.json, scripts\/bundle\.mjs/);
+    expect(bumped).toMatch(/approved 3 file\(s\) unchanged since 0\.1\.0/);
     expect(cli("approve", changed).status).toBe(0);
     expect(cli("add", changed).stdout).not.toMatch(/approve  its scripts/);
     expect(cli("list").stdout).toMatch(/translate-review.*ready/);

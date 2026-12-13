@@ -256,9 +256,12 @@ exist in the session (`--tools`, and `--allowedTools` so that they run without a
 run's folder, and no settings file, MCP server, hook or CLAUDE.md of the machine's Claude Code is loaded
 (`--restricted`, `--strict-mcp-config`): an agent does the same on every machine. Claude Code is started
 with only what reaches its model from the engine's environment: `PATH`, `HOME`, `USER`, `LOGNAME`, `SHELL`, `LANG`,
-`LC_*`, `TERM`, `TZ`, `TMPDIR`, `XDG_*`, the proxy and certificate variables, every `ANTHROPIC_*` and `CLAUDE_*` but those of a
-Claude Code session the engine itself was started from (`CLAUDE_CODE_SESSION*`, `CLAUDE_CODE_REMOTE*`, `*_TOKEN` but
-`CLAUDE_CODE_OAUTH_TOKEN`, …),
+`LC_*`, `TERM`, `TZ`, `TMPDIR`, `XDG_*`, the proxy and certificate variables, every `ANTHROPIC_*`, the `CLAUDE_*` that set
+Claude Code's login, provider and limits (`CLAUDE_CONFIG_DIR`, `CLAUDE_CODE_OAUTH_TOKEN`, `CLAUDE_CODE_USE_BEDROCK`,
+`CLAUDE_CODE_USE_VERTEX`, `CLAUDE_CODE_USE_FOUNDRY`, their `CLAUDE_CODE_SKIP_*_AUTH`, `CLAUDE_CODE_MAX_OUTPUT_TOKENS`,
+`CLAUDE_CODE_API_KEY_HELPER_TTL_MS`, `CLAUDE_CODE_CLIENT_CERT`, `CLAUDE_CODE_CLIENT_KEY`,
+`CLAUDE_CODE_CLIENT_KEY_PASSPHRASE`, `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC`, `CLAUDE_CODE_SUBAGENT_MODEL`), never
+the other `CLAUDE_*` of a Claude Code session the engine itself was started from,
 `AWS_*` when `CLAUDE_CODE_USE_BEDROCK` is set, `GOOGLE_*`, `CLOUD_ML_*` and `VERTEX_*` when `CLAUDE_CODE_USE_VERTEX`
 is set, and the names listed in `ALTA_FLOW_AGENT_ENV` (comma-separated). A service's secret or another token of the
 engine never reaches an agent, nor the shell it may be given. What Claude Code cannot
@@ -523,7 +526,8 @@ machine's firewall or a private network keeps them closed.
 them: a flow added, changed, approved or removed is served or dropped within a few seconds, and the worker registers
 again with the Inngest server by itself, and tries again until it is known there (Inngest may start after it). A flow that is not valid, or whose scripts are not approved as they are now,
 is not served. With folders on its command line it serves those only. `GET /health` on its port answers
-`{ worker: "alta-flows", flows: [ids] }`: the flows the Inngest server was told of. Inngest starts nothing for an
+`{ worker: "alta-flows", flows: [ids], versions: { id: version } }`: the flows the Inngest server was told of, and
+the version of each; the worker's log says `served: <id> <version>` when a new version of a flow is added. Inngest starts nothing for an
 event no function answers, so a **start** first waits for the worker to serve its flow (15 s at most) and is refused
 when it does not (`flow not served`): a run is never left waiting for a function that is not there.
 
