@@ -92,6 +92,25 @@ function keepApproval(flow, dir, scripts) {
   writeJson(approvalsPath(), all);
   return all[key][resolve(dir)];
 }
+/**
+ * The owner's last approval of this flow in this folder, whatever its version: { version, scripts, at } or null. What
+ * changed since is what a new version asks the owner to look at.
+ */
+export function lastApproval(flow, dir) {
+  let last = null;
+  for (const [key, byDir] of Object.entries(readJson(approvalsPath(), {}))) {
+    const at = key.lastIndexOf("@");
+    const a = byDir?.[resolve(dir)];
+    if (key.slice(0, at) === flow.id && a && (!last || String(a.at) > String(last.at))) last = { version: key.slice(at + 1), ...a };
+  }
+  return last;
+}
+/** Files of the folder that differ from the owner's last approval of this flow, whatever its version. */
+export function changedSince(dir, flow, last = lastApproval(flow, dir)) {
+  const ok = last?.scripts ?? {};
+  const now = scriptDigests(dir, flow);
+  return [...Object.entries(now).filter(([p, h]) => ok[p] !== h).map(([p]) => p), ...Object.keys(ok).filter(p => !(p in now)).map(p => `${p} (removed)`)];
+}
 /** Whether the owner ever approved this version of the flow, in this folder (or, without a folder, anywhere). */
 export const everApproved = (flow, dir) => dir ? !!approvalOf(flow, dir) : !!readJson(approvalsPath(), {})[approvalKey(flow)];
 /** Files of the flow's folder that the owner has not approved as they are now (empty: approved, or no script to run). */

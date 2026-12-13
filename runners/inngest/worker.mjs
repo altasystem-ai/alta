@@ -14,7 +14,7 @@
 //        INNGEST_DEV=1, or INNGEST_BASE_URL + INNGEST_SIGNING_KEY + INNGEST_EVENT_KEY for `inngest start`. Where the
 //        module flows-inngest is installed, the three come from <flows home>/inngest.env when the environment has none.
 //
-// GET /health answers { worker: "alta-flows", flows: [ids] }: the flows Inngest was told of (a check reads it, and a
+// GET /health answers { worker: "alta-flows", flows: [ids], versions: { id: version } }: the flows Inngest was told of (a check reads it, and a
 // start waits for its flow there, server/flows/inngest.mjs `notServed`).
 // A flow of the machine that is not valid, or whose scripts are not approved as they are now, is not served (a line
 // says why): Inngest starts nothing for an event no function answers, so a run of it is refused until it is served.
@@ -48,6 +48,8 @@ let mark = null;
 let served = [];
 // What the Inngest server was told of: `served` once a sync went through (or at once where nothing is synced from here).
 let registered = [];
+// The version of each flow served (GET /health).
+const versions = {};
 // Where each flow given on the command line is (the flows of this machine are found by their id).
 const given = new Map();
 function build(flows) {
@@ -74,17 +76,24 @@ if (folders.length) {
     const { flow } = readFlowFolder(folder);
     flows.push(flow);
     given.set(flow.id, folder);
+    versions[flow.id] = flow.version;
     say(`flow ${flow.id} ${flow.version}: ${flow.steps.length} steps`);
   }
   build(flows);
   registered = served;
 } else {
+  // The version each flow of the machine has now: a new one is said in the log as soon as it is added (its runs take it
+  // at their next step, `retry --flow` for a run going on), even when nothing Inngest knows of changed.
+  let seen = "";
   const follow = async first => {
     const now = servable(listLibrary());
+    const named = now.flows.map(f => `${f.id} ${versions[f.id] = f.version}`).join(", ");
+    if (named !== seen && mark !== null && now.mark === mark) say(`served: ${named}`);
+    seen = named;
     if (now.mark === mark) return;
     mark = now.mark;
     build(now.flows);
-    say(`serving ${now.flows.length} flow(s) of this machine${now.flows.length ? `: ${now.flows.map(f => f.id).join(", ")}` : ""}`);
+    say(`serving ${now.flows.length} flow(s) of this machine${now.flows.length ? `: ${named}` : ""}`);
     for (const s of now.skipped) say(`not served: ${s.id}: ${s.why}`);
     // Until Inngest knows of the change, a flow that just came is not said to be served; one that left is gone at once.
     registered = registered.filter(id => served.includes(id));
@@ -118,7 +127,7 @@ if (healMs) {
 
 http.createServer((req, res) => {
   // What a check reads: the worker is up and which flows it serves. Nothing else of the machine.
-  if (req.method === "GET" && req.url === "/health") { res.writeHead(200, { "content-type": "application/json" }); return res.end(JSON.stringify({ worker: "alta-flows", flows: registered })); }
+  if (req.method === "GET" && req.url === "/health") { res.writeHead(200, { "content-type": "application/json" }); return res.end(JSON.stringify({ worker: "alta-flows", flows: registered, versions: Object.fromEntries(registered.map(id => [id, versions[id]])) })); }
   if (!req.url?.startsWith("/api/inngest")) { res.writeHead(404); return res.end(); }
   if (!handler) { res.writeHead(503, { "content-type": "application/json" }); return res.end(JSON.stringify({ error: "no flow to serve yet" })); }
   return handler(req, res);

@@ -66,10 +66,27 @@ curl -s http://127.0.0.1:3939/health                                    # the fl
 journalctl --user -u alta-flows-worker -f                               # what the worker says
 ```
 
-Run these from the clone's root. Without systemd (a container), each unit is one command: load the file
-(`set -a; . ~/.local/state/alta/flows/inngest.env; set +a`), then run its `ExecStart` from its `WorkingDirectory`
-(Inngest from `$HOME`, where it keeps `.inngest/main.db`), with `ALTA_FLOW_AGENTS=claude` for the worker. Inngest's log
-says `using external redis` when it found the queue.
+Run these from the clone's root. Inngest's log says `using external redis` when it found the queue.
+
+Without root or systemd (a container, a shared host), the same three run as the user, from the clone's root, each with
+only the variables it needs (`env -i`), and a log of its own:
+
+```sh
+mkdir -p ~/.local/state/alta/redis ~/.local/state/alta/logs
+redis-server --bind 127.0.0.1 --port 6379 --appendonly yes --dir ~/.local/state/alta/redis --daemonize yes \
+  --pidfile ~/.local/state/alta/redis/redis.pid --logfile ~/.local/state/alta/logs/redis.log
+E=~/.local/state/alta/flows/inngest.env
+(cd ~ && nohup env -i HOME="$HOME" PATH="$PATH" DO_NOT_TRACK=1 sh -c "set -a; . $E; set +a; exec ~/.local/share/alta/inngest/node_modules/.bin/inngest start --host 127.0.0.1 -u http://127.0.0.1:3939/api/inngest" \
+  >> ~/.local/state/alta/logs/inngest.log 2>&1 &)
+nohup env -i HOME="$HOME" PATH="$PATH" ALTA_FLOW_AGENTS=claude sh -c "set -a; . $E; set +a; exec node runners/inngest/worker.mjs" \
+  >> ~/.local/state/alta/logs/worker.log 2>&1 &
+```
+
+Put the same lines in a `@reboot` line of `crontab -e` (with `cd` to the clone first) so they start with the machine.
+To stop them: `redis-cli shutdown`, then `kill` the PIDs of `inngest start` and of the worker.
+
+To look at a run on Inngest by hand, ask the run itself (`GET /v1/runs/<id>`): in version 1.53, the list of an event's
+runs (`GET /v1/events/<id>/runs`) shows a run that goes on as `Completed`, with no `ended_at`.
 
 A day on the server, from the clone (the command line reads `inngest.env`; on Inngest it does no step itself, so it
 needs no `ALTA_FLOW_AGENTS`):
@@ -88,7 +105,7 @@ waiting runs with it. A run keeps its own copy of the flow until `retry --flow`.
 in the clone, then `systemctl --user restart alta-flows-worker`. A flow whose `version` you raised goes the same way
 (approve, then add). A run that waits for people takes a corrected script for its next steps with
 `retry <run> --flow <id>` too. Start the worker from a clean shell: Claude Code gets the worker's `ANTHROPIC_*` and
-`CLAUDE_*` settings. Claude Code's key goes in the same file (`ANTHROPIC_API_KEY=…`): the worker reads it,
+Claude Code login settings (`CLAUDE_CONFIG_DIR`, `CLAUDE_CODE_OAUTH_TOKEN`, `CLAUDE_CODE_USE_BEDROCK`, …). Claude Code's key goes in the same file (`ANTHROPIC_API_KEY=…`): the worker reads it,
 and Claude Code is the only one that gets it. Without `INNGEST_POSTGRES_URI`, Inngest keeps its history in a SQLite
 file of its own; add `INNGEST_POSTGRES_URI=postgres://…` to the file to keep it in Postgres. The command line needs the same `INNGEST_BASE_URL` and `INNGEST_EVENT_KEY`: with this file it has them. `--host 127.0.0.1` matters: without it the
 Inngest server listens on every address. Its API and dashboard and the worker then listen on 127.0.0.1 only; in
@@ -96,7 +113,8 @@ version 1.53 the Inngest server still opens three ports on every address (its co
 gRPC ports, 50052 and 50053), so keep the machine behind its firewall. Reach it from another machine through a private
 network (Tailscale), never an open port. Secrets of the services go
 in `~/.local/state/alta/flows/secrets.env` (0600): each script step gets only its own service's secret, and Claude
-Code gets only what reaches its model (`ANTHROPIC_*`, `CLAUDE_*`, the proxy), never the worker's other variables. Keep the queue, Inngest and the worker under launchd
+Code gets only what reaches its model (`ANTHROPIC_*`, the `CLAUDE_*` of its login, provider and limits, the proxy), never the worker's other variables. Keep the queue, Inngest and the worker under launchd
+(macOS) or systemd so they start with the machine.
 
 When the worker comes back after a stop, it takes up by itself the runs whose Inngest function gave up meanwhile: what
 was done stays done, a paid step is not redone, and an answer given while Inngest was down is told again. It looks at
@@ -108,7 +126,6 @@ are copied out. Inngest keeps its history in `~/.inngest/main.db`, and the queue
 rewrites it (`valkey-cli BGREWRITEAOF`, or `auto-aof-rewrite-percentage` in its configuration). To back up: the whole
 `~/.local/state/alta/flows/` (settings, secrets, approvals, flows, runs), `~/.inngest/main.db` and the queue's folder,
 both taken while they are stopped, and the charts in their own git repository.
-(macOS) or systemd so they start with the machine.
 
 ## Files
 

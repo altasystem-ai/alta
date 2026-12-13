@@ -23,7 +23,7 @@ import { resolve } from "node:path";
 import { approveHint, createLocalEngine, flowProblems } from "./local.mjs";
 import { claudeProblems, secretProblems } from "./doers.mjs";
 import { F, R, answerProblem, keepAnswer } from "./execute.mjs";
-import { addFlow, approve, libraryDir, replaceRunFlow, writeRetry, chartAgentIds, everApproved, loadEngineRef, listLibrary, listRuns, loadRun, newRunId, prepareRun, readFlowFolder, removeFlow, resolveFlowFolder, runDir, runFlow, saveEngineRef, saveRun, unapproved, writeAnswer } from "./store.mjs";
+import { addFlow, approve, changedSince, lastApproval, libraryDir, replaceRunFlow, writeRetry, chartAgentIds, everApproved, loadEngineRef, listLibrary, listRuns, loadRun, newRunId, prepareRun, readFlowFolder, removeFlow, resolveFlowFolder, runDir, runFlow, saveEngineRef, saveRun, unapproved, writeAnswer } from "./store.mjs";
 import { defaultEngine, inngestRunPage, notServed, sendEvent } from "./inngest.mjs";
 
 const args = process.argv.slice(2);
@@ -112,6 +112,12 @@ async function agentsProblem(flow, on = engineName) {
   const { runtimeOnMachine } = await import("../runtimes/index.mjs");
   return runtimeOnMachine() ? [] : ["no agent runtime on this machine: export ALTA_FLOW_AGENTS=claude to have Claude Code do the agent steps (flow.agent)"];
 }
+/** A version of this flow not approved yet: the owner's approval of an earlier one, in this folder or the served copy. */
+function priorApproval(flow, folder) {
+  if (everApproved(flow, folder)) return null;
+  const served = libraryDir(flow.id);
+  return lastApproval(flow, folder) ?? (served && resolve(served) !== resolve(folder) ? lastApproval(flow, served) : null);
+}
 switch (cmd) {
   case "add": {
     const folder = rest[0] ?? fail("add <folder>", 2);
@@ -124,7 +130,8 @@ switch (cmd) {
       if (served && resolve(served) !== resolve(folder) && everApproved(was, served) && !unapproved(served, was).length) {
         const todo = unapproved(folder, next);
         if (todo.length && next.version !== was.version && !everApproved(next, folder)) fail(`${next.id}: the machine serves ${was.version}, approved; ${next.version} is a new version, not approved yet. Approve it first, then add: npx alta-flow approve ${folder} && npx alta-flow add ${folder}`);
-        if (todo.length) fail(`${next.id}: the machine serves an approved copy; ${todo.length} file(s) of ${folder} are not approved as they are now (${todo.slice(0, 3).join(", ")}${todo.length > 3 ? ", …" : ""}). Approve them first, then add: npx alta-flow approve ${folder} && npx alta-flow add ${folder}`);
+        const differ = changedSince(folder, next, lastApproval(was, served));
+        if (todo.length) fail(`${next.id}: the machine serves an approved copy; ${folder} is not approved as it is now (${differ.length ? `${differ.length} file(s) differ from the served copy: ${differ.slice(0, 3).join(", ")}${differ.length > 3 ? ", …" : ""}` : "the same files, never approved in this folder"}). Approve it first, then add: npx alta-flow approve ${folder} && npx alta-flow add ${folder}`);
       }
     } catch {}
     let added;
@@ -168,14 +175,23 @@ switch (cmd) {
     // who does the agent steps is the engine's matter, not the flow's: said, never an error of the flow
     for (const x of await agentsProblem(flow, "local")) out(`agents   ${x.replace(/ \(flow\.agent\)$/, "")} (on Inngest, the worker's own setting counts)`);
     const todo = p.length ? [] : unapproved(folder, flow);
-    if (todo.length) out(`approve  ${todo.length} file(s) ${everApproved(flow, folder) ? "changed since the owner approved this flow's scripts" : "not approved yet"}: ${todo.slice(0, 3).join(", ")}${todo.length > 3 ? ", …" : ""} (${approveHint(folder, flow)})`);
+    const prior = todo.length ? priorApproval(flow, folder) : null;
+    const shown = prior ? changedSince(folder, flow, prior) : todo;
+    if (todo.length) out(`approve  ${prior ? `version ${flow.version} is new, ${shown.length} file(s) changed since ${prior.version}` : `${todo.length} file(s) ${everApproved(flow, folder) ? "changed since the owner approved this flow's scripts" : "not approved yet"}`}${shown.length ? `: ${shown.slice(0, 3).join(", ")}${shown.length > 3 ? ", …" : ""}` : ""} (${approveHint(folder, flow)})`);
     if (!p.length) out(`${flow.id} ${flow.version}: ${flow.steps.length} steps, valid`);
     process.exit(p.length ? 1 : 0);
   }
   case "approve": {
     const folder = folderOf(rest[0] ?? fail("approve <folder | id>", 2));
+    const { flow } = readFlowFolder(folder);
+    // a new version: what changed since the version approved before comes first, the rest in one line
+    const before = priorApproval(flow, folder);
+    const changed = before ? changedSince(folder, flow, before) : null;
     const a = approve(folder);
-    for (const [path, sha] of Object.entries(a.scripts)) out(`approved ${path}  ${sha.slice(0, 12)}…`);
+    if (changed) out(`${flow.id} ${flow.version}: ${changed.length} file(s) changed since ${before.version}${changed.length ? `: ${changed.join(", ")}` : ""}`);
+    for (const [path, sha] of Object.entries(a.scripts)) if (!changed || changed.includes(path)) out(`approved ${path}  ${sha.slice(0, 12)}…`);
+    const same = changed ? Object.keys(a.scripts).filter(p => !changed.includes(p)).length : 0;
+    if (same) out(`approved ${same} file(s) unchanged since ${before.version}`);
     if (!Object.keys(a.scripts).length) out("this flow runs no script");
     break;
   }
@@ -248,10 +264,9 @@ switch (cmd) {
     if ((run.engine ?? "local") === "inngest") {
       await keepAnswer({ flow, run, key, dir: runDir(id), answer });
       writeAnswer(id, key, answer);
-      // Inngest down: the run still waits for this answer; it is given again once Inngest runs.
-      try { await sendEvent("alta/flow.answer", { run: id, key }); }
-      catch (e) { fail(`${key}: not taken yet: ${String(e.message)}, then give the answer again`); }
-      out(`${key}: answer sent`);
+      // Inngest down: the answer is kept in the run; the worker tells it again once Inngest runs (alta-flow §8.2).
+      try { await sendEvent("alta/flow.answer", { run: id, key }); out(`${key}: answer sent`); }
+      catch (e) { out(`${key}: answer kept, not sent yet: ${String(e.message).replace(/: start it again/, ". Start it again")}. The run takes the answer by itself once Inngest and the worker run again; nothing to give again.`); }
     } else {
       const ap = await agentsProblem(flow, "local");
       if (ap.length) fail(ap.join("\n"));
