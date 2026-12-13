@@ -248,11 +248,21 @@ The person stops a run.
 function cancel(run: Run, now: string): Run
 ```
 
+### `retryProblem` <Badge type="info" text="function" />
+
+Why a run cannot be taken up again now (null: it can). A failed run can; so can a run that waits for people while one
+of its instances failed (a language that failed is taken up again while the others wait for their review). A run
+with steps still running is taken up once they end; a cancelled or done run never.
+
+```ts
+function retryProblem(run: Run): string | null
+```
+
 ### `retryRun` <Badge type="info" text="function" />
 
-A failed run goes on from where it failed (alta-flow §6): each failed instance, and each one stopped while it ran,
-waits again with its tries back to 0; what was done stays done and is not paid again. Only a failed run: a cancelled
-run stays cancelled, a run that did not fail is left as it is.
+A run goes on from where it failed (alta-flow §6): each failed instance, and in a run that failed each one stopped
+while it ran, waits again with its tries back to 0; what was done stays done and is not paid again, and what waits
+for a person still waits. A run `retryProblem` refuses is left as it is.
 
 ```ts
 function retryRun(flow: Flow, run: Run): Run

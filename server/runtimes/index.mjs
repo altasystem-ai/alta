@@ -88,6 +88,11 @@ function firstInstalled() {
 export const forgetInstalled = () => { installedFirst = undefined; };
 
 /** The machine's runtime: the one recorded (an installed runtime chart), else the first installed, else the registry's first. */
+/** The runtime this machine has (recorded or installed), or null: nothing could do an agent step through `send`. */
+export function runtimeOnMachine() {
+  return ordered().find(id => release(`runtime-${id}`)) ?? firstInstalled() ?? null;
+}
+
 export function machineRuntime() {
   const all = ordered();
   const recorded = all.find(id => release(`runtime-${id}`));

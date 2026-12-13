@@ -22,7 +22,7 @@ export function flowProblems(folder) {
 /** The command that approves a flow: `alta flow approve <id>` for a flow of the machine, else the developer's command on its folder. */
 export function approveHint(folder, flow) {
   const lib = libraryDir(flow?.id);
-  return lib && resolve(lib) === resolve(folder) ? `alta flow approve ${flow.id}` : `alta-flow approve ${folder}`;
+  return lib && resolve(lib) === resolve(folder) ? `alta flow approve ${flow.id}` : `npx alta-flow approve ${folder}`;
 }
 
 /**
@@ -130,11 +130,12 @@ export function createLocalEngine({ agents } = {}) {
       loop(id);
       return next;
     },
-    /** Takes a failed run up again from where it failed (core/flows/run.ts `retryRun`); its steps then move by themselves. */
+    /** Takes a run up again from the steps that failed (core/flows/run.ts `retryRun`); its steps then move by themselves. */
     retry(id) {
       const run = loadRun(id);
       if (!run) throw new Error(`no run ${id}`);
-      if (run.state !== "failed") throw new Error(`the run is ${run.state}: only a failed run is taken up again`);
+      const problem = R.retryProblem(run);
+      if (problem) throw new Error(problem);
       const { flow } = runFlow(id);
       const next = saveRun(R.retryRun(flow, run));
       if ((run.engine ?? "local") === "local") loop(id);

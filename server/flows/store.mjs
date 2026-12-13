@@ -2,6 +2,7 @@
 //   <state>/runs/<run id>/run.json      the Run (alta.run/0.1), written whole, atomically
 //   <state>/runs/<run id>/flow/         a copy of the flow's folder as it was at start (a run never changes flow midway)
 //   <state>/runs/<run id>/flow/.chart/  its chart's chart.json and agents/, when the flow sits in its chart (§7)
+//   <state>/runs/<run id>/flow.sha256.json  the sha256 of every file of that copy: checked before each step
 //   <state>/runs/<run id>/inputs/<name>/ the files given at start, copied
 //   <state>/runs/<run id>/work/<name>[@item]/ what the steps write
 //   <state>/flows/<flow id>/            the flows the owner added (alta-flow add): a copy of each flow's folder
@@ -36,12 +37,12 @@ export function newRunId(now = new Date()) {
   return `${d}-${randomBytes(4).toString("base64url").toLowerCase().replace(/[^a-z0-9]/g, "").padEnd(6, "x").slice(0, 6)}`;
 }
 
-/** Every file of a folder, relative, with `/` (no symlink followed, no dot folder but the folder itself). */
-export function listFiles(dir) {
+/** Every file of a folder, relative, with `/` (no symlink followed; dot files and folders left out unless `dot`). */
+export function listFiles(dir, { dot = false } = {}) {
   const out = [];
   const walk = d => {
     for (const e of readdirSync(d, { withFileTypes: true })) {
-      if (e.name.startsWith(".")) continue;
+      if (e.name.startsWith(".") && !dot) continue;
       const p = join(d, e.name);
       if (e.isDirectory()) walk(p); else if (e.isFile()) out.push(relative(dir, p).split(sep).join("/"));
     }
@@ -133,8 +134,7 @@ export function prepareRun(id, flowFolder, flow, inputs) {
 }
 function fillRun(dir, flowFolder, flow, inputs) {
   mkdirSync(join(dir, "work"), { recursive: true, mode: 0o700 });
-  cpSync(flowFolder, join(dir, "flow"), { recursive: true, filter: src => !basename(src).startsWith(".") });
-  copyChart(flowFolder, flow, join(dir, "flow"));
+  copyFlow(dir, flowFolder, flow);
   const out = {};
   for (const [name, v] of Object.entries(inputs)) {
     const kind = flow.inputs?.[name]?.kind;
@@ -145,6 +145,63 @@ function fillRun(dir, flowFolder, flow, inputs) {
     out[name] = Array.isArray(v) ? v.map(copy) : copy(v);
   }
   return out;
+}
+
+/** The flow's folder copied into the run's, its chart with it, and the sha256 of each file of the copy kept beside it. */
+function copyFlow(dir, flowFolder, flow) {
+  cpSync(flowFolder, join(dir, "flow"), { recursive: true, filter: src => !basename(src).startsWith(".") });
+  copyChart(flowFolder, flow, join(dir, "flow"));
+  writeJson(join(dir, "flow.sha256.json"), copyDigests(dir));
+}
+const copyDigests = dir => Object.fromEntries(listFiles(join(dir, "flow"), { dot: true }).map(f => [f, sha256(join(dir, "flow", f))]));
+
+/**
+ * The files of a run's copy of its flow that changed since the run took it (empty: none). The copy is what runs: a
+ * script, a brief or an agent's file changed there (by hand, or by an agent that writes in the run's folder) would run
+ * what the owner never approved, so a step of such a run fails before it starts (alta-flow §7).
+ */
+export function changedInRun(id) {
+  const dir = runDir(id);
+  const kept = readJson(join(dir, "flow.sha256.json"), null);
+  if (!kept) return ["flow.sha256.json"];
+  const now = copyDigests(dir);
+  return [...new Set([...Object.keys(kept), ...Object.keys(now)])].filter(f => kept[f] !== now[f]).sort();
+}
+
+/**
+ * A failed run takes the flow of `flowFolder` in place of its copy (`alta-flow retry <run> --flow <folder>`): a script
+ * corrected and approved again runs on the next try. The same flow (same id) with the same steps (same ids, same
+ * `each`), approved as it is now; what was done stays done.
+ */
+export function replaceRunFlow(id, flowFolder) {
+  const run = loadRun(id);
+  if (!run) throw new Error(`no run ${id}`);
+  if (run.state !== "failed") throw new Error(`the run is ${run.state}: a run takes a new copy of its flow only once it failed`);
+  const { flow } = readFlowFolder(flowFolder);
+  const { flow: was } = runFlow(id);
+  if (flow.id !== was.id) throw new Error(`${flowFolder} holds the flow ${flow.id}, the run is of ${was.id}`);
+  const shape = f => f.steps.map(s => `${s.id}/${s.each ?? ""}`).sort().join(",");
+  if (shape(flow) !== shape(was)) throw new Error("the steps differ from the run's (ids or each): start a new run");
+  const missing = unapproved(flowFolder, flow);
+  if (missing.length) throw new Error(`${missing.join(", ")}: not approved as it is now (npx alta-flow approve ${flowFolder})`);
+  const dir = runDir(id);
+  rmSync(join(dir, "flow"), { recursive: true, force: true });
+  copyFlow(dir, flowFolder, flow);
+  return saveRun({ ...run, flow: { id: flow.id, version: flow.version } });
+}
+
+// A run on Inngest that waits for people is taken up again by its function, which holds the run: the command line
+// leaves this mark, then tells the function (the event of an answer, key `_retry`: never a step's key).
+const retryMark = id => join(runDir(id), "answers", "_retry.json");
+export function writeRetry(id) {
+  mkdirSync(join(runDir(id), "answers"), { recursive: true, mode: 0o700 });
+  writeJson(retryMark(id), { at: new Date().toISOString() });
+}
+export function takeRetry(id) {
+  const p = retryMark(id);
+  if (!existsSync(p)) return false;
+  renameSync(p, `${p}.${Date.now()}.taken`);
+  return true;
 }
 
 /** Keeps the run as it is now, and says what moved since it was last kept (the run's events, server/events/runs.mjs). */

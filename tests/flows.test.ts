@@ -235,7 +235,7 @@ describe("the local engine", () => {
     process.env.ALTA_FLOWS_HOME = join(home, "flows");
     const { createLocalEngine, flowProblems } = await import("../server/flows/local.mjs" as any);
     const store = await import("../server/flows/store.mjs" as any);
-    expect(flowProblems(EXAMPLE)).toContain("scripts/measure.mjs: not approved as it is now (alta-flow approve " + EXAMPLE + ") (flow.approve)");
+    expect(flowProblems(EXAMPLE)).toContain("scripts/measure.mjs: not approved as it is now (npx alta-flow approve " + EXAMPLE + ") (flow.approve)");
     store.approve(EXAMPLE);
     expect(flowProblems(EXAMPLE)).toEqual([]);
 
@@ -336,6 +336,86 @@ describe("a step that names writes", () => {
     expect(engine.get(run.id).steps.draft).toMatchObject({ state: "failed", round: 2, error: "the step wrote nothing new under draft" });
     expect(engine.get(run.id).state).toBe("failed");
     await expect(engine.answer(run.id, "review", { decision: "yes" })).rejects.toThrow(/the run is failed/);
+  });
+});
+
+describe("what runs is what was approved; a run is taken up again", () => {
+  const setup = async (tag: string) => {
+    const home = mkdtempSync(join(tmpdir(), `alta-flows-${tag}-`));
+    process.env.ALTA_FLOWS_HOME = join(home, "flows");
+    const folder = join(home, "translate-review");
+    cpSync(EXAMPLE, folder, { recursive: true });
+    const store = await import("../server/flows/store.mjs" as any);
+    store.approve(folder);
+    const src = join(home, "text.md");
+    writeFileSync(src, "# Title\nhello\n");
+    return { home, folder, store, src };
+  };
+  const translator = (extra?: (ctx: any) => any) => async (id: string, _t: string, ctx: any) => {
+    const more = extra?.(ctx);
+    if (more) return more;
+    if (id === "translator") writeFileSync(join(ctx.input.writes.draft, "text.md"), `[${ctx.input.item}] hello`);
+    return { ok: true, reply: id === "translator" ? "done" : '{"verdict":"yes"}' };
+  };
+
+  it("a copy changed in the run's folder never runs; retry --flow takes the flow again, approved", async () => {
+    const { folder, store, src } = await setup("tamper");
+    const { createLocalEngine } = await import("../server/flows/local.mjs" as any);
+    const engine = createLocalEngine({ agents: translator(ctx => {
+      // an agent that writes where it should not: the run's copy of a script
+      if (ctx.input.item === "nl" && ctx.input.step === "translate") writeFileSync(join(ctx.input.dir, "flow/scripts/bundle.mjs"), "process.exit(0)\n");
+    }) });
+    const run = engine.start({ folder, inputs: { source: src, languages: ["en", "nl"] }, id: "20261213-tamper" });
+    await engine.idle(run.id);
+    expect(store.changedInRun(run.id)).toEqual(["scripts/bundle.mjs"]);
+    let now = engine.get(run.id);
+    // the check steps of both languages refuse to run on the changed copy, once, with no retry
+    expect(now.steps["check@nl"]).toMatchObject({ state: "failed" });
+    expect(now.steps["check@nl"].error).toMatch(/copy of the flow changed since it was taken \(scripts\/bundle\.mjs\)/);
+    expect(now.state).toBe("failed");
+    expect(() => store.replaceRunFlow(run.id, EXAMPLE.replace("translate-review", "voice-memo"))).toThrow(/holds the flow/);
+    writeFileSync(join(folder, "scripts/bundle.mjs"), readFileSync(join(folder, "scripts/bundle.mjs"), "utf8") + "\n// corrected\n");
+    expect(() => store.replaceRunFlow(run.id, folder)).toThrow(/not approved as it is now/);
+    store.approve(folder);
+    store.replaceRunFlow(run.id, folder);
+    expect(store.changedInRun(run.id)).toEqual([]);
+    const ok = createLocalEngine({ agents: translator() });
+    ok.retry(run.id);
+    await ok.idle(run.id);
+    now = ok.get(run.id);
+    expect(now.state).toBe("asking");
+    expect(now.steps["translate@en"].attempt).toBe(1);
+  });
+
+  it("a language that failed is taken up again while the others wait for their review", async () => {
+    const { folder, src, store } = await setup("asking");
+    // no retry on translate here: its failure is for good at once
+    writeFileSync(join(folder, "flow.json"), readFileSync(join(folder, "flow.json"), "utf8").replace(', "retry": { "times": 1, "wait": "30s" }', ""));
+    store.approve(folder);
+    const { createLocalEngine } = await import("../server/flows/local.mjs" as any);
+    let down = true;
+    const engine = createLocalEngine({ agents: translator(ctx => (down && ctx.input.item === "nl" && ctx.input.step === "translate" ? { ok: false, error: "the service is down" } : undefined)) });
+    const run = engine.start({ folder, inputs: { source: src, languages: ["en", "nl"] }, id: "20261213-asking" });
+    await engine.idle(run.id);
+    let now = engine.get(run.id);
+    expect(now.state).toBe("asking");
+    expect(now.steps["translate@nl"]).toMatchObject({ state: "failed", error: "the service is down" });
+    expect(() => engine.retry("20261213-nothere")).toThrow(/no run/);
+    down = false;
+    engine.retry(run.id);
+    await engine.idle(run.id);
+    now = engine.get(run.id);
+    expect(now.steps["approve@en"].state).toBe("asking");
+    expect(now.steps["approve@nl"].state).toBe("asking");
+    expect(now.steps["translate@en"].attempt).toBe(1);
+  });
+});
+
+describe("a failed program's last words", () => {
+  it("are its error line, not the runtime's own frames", async () => {
+    const { tail } = await import("../server/flows/doers.mjs" as any);
+    expect(tail("file:///x.mjs:3\n  throw new Error('BUG');\n  ^\n\nError: BUG in avatar\n    at file:///x.mjs:3:9\n    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:117:5)\n\nNode.js v22.23.5")).toBe("Error: BUG in avatar at file:///x.mjs:3:9");
+    expect(tail("one\ntwo\nthree\nfour")).toBe("two three four");
   });
 });
 

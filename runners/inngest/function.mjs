@@ -33,7 +33,7 @@
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { answerOf, doStep, F, R } from "../../server/flows/execute.mjs";
-import { loadRun, newRunId, runDir, runFlow, saveEngineRef, saveRun, takeAnswers } from "../../server/flows/store.mjs";
+import { loadRun, newRunId, runDir, runFlow, saveEngineRef, saveRun, takeAnswers, takeRetry } from "../../server/flows/store.mjs";
 import { SCHEDULE, startFromEvent } from "../../server/flows/triggers.mjs";
 import { scoreVerdict } from "./score.mjs";
 
@@ -129,8 +129,10 @@ export function handler({ agents, services = {}, failed } = {}) {
       const asking = Object.keys(run.steps).filter(k => run.steps[k].state === "asking");
       // 2. Answers already there.
       if (asking.length) {
-        const given = await step.run(`peek-${++n}`, () => takeAnswers(id, asking));
-        let took = false;
+        // A person took the run up again while others are asked (alta-flow retry): its failed steps wait again.
+        const { again, given } = await step.run(`peek-${++n}`, () => ({ again: takeRetry(id), given: takeAnswers(id, asking) }));
+        if (again) run = R.retryRun(flow, run);
+        let took = again;
         for (const a of given) if (run.steps[a.key]?.state === "asking") { await settle(a.key, answerOf(stepOf(a.key), a.answer), a.at); took = true; }
         if (took) { await save("peek"); continue; }
       }
@@ -194,6 +196,7 @@ export function handler({ agents, services = {}, failed } = {}) {
       waiter = null;
       const key = first.answer?.data?.key;
       if (!key) continue;   // the wait ended with no answer (30 days): wait again
+      if (key === "_retry") continue;   // the next turn's peek takes it
       const given = await step.run(`take-${++n}`, () => takeAnswers(id, [key]));
       let took = false;
       for (const a of given) if (run.steps[a.key]?.state === "asking") { await settle(a.key, answerOf(stepOf(a.key), a.answer), a.at); took = true; }
