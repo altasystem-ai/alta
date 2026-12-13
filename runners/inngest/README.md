@@ -2,7 +2,7 @@
 
 Runs flows (`alta.flow/0.1`, [docs/standards/alta-flow-0.1.md](../../docs/standards/alta-flow-0.1.md)) on
 [Inngest](https://www.inngest.com): one durable function per flow. A run survives a restart of the worker or of the
-machine, waits days for a person without holding a process, and shows each step in Inngest's dashboard. The rules of
+machine (a worker away longer than Inngest's retries: it takes the run up again when it is back), waits days for a person without holding a process, and shows each step in Inngest's dashboard. The rules of
 the run are the same as the local engine's (`core/flows/run.ts`).
 
 ## While building (one machine)
@@ -53,6 +53,7 @@ mkdir -p ~/.local/state/alta/flows && umask 077
 printf 'INNGEST_BASE_URL=http://127.0.0.1:8288\nINNGEST_EVENT_KEY=%s\nINNGEST_SIGNING_KEY=%s\nINNGEST_REDIS_URI=redis://127.0.0.1:6379\n' \
   "$(openssl rand -hex 16)" "$(openssl rand -hex 32)" > ~/.local/state/alta/flows/inngest.env
 npm install --prefix ~/.local/share/alta/inngest inngest-cli@1.53.0
+(cd runners/inngest && npm install)    # the worker's own packages (the Inngest SDK)
 mkdir -p ~/.config/systemd/user && cp runners/inngest/systemd/*.service ~/.config/systemd/user/
 # the worker's PATH must find node and claude: this writes the PATH of this shell
 sed -i "s|^Environment=PATH=.*|Environment=PATH=$PATH|" ~/.config/systemd/user/alta-flows-worker.service
@@ -83,8 +84,11 @@ npx alta-flow retry <run> --flow <flow id>              # the failed steps go ag
 ```
 
 `add` refuses to replace an approved flow with files not approved yet: the worker would stop serving it, and its
-waiting runs with it. A run keeps its own copy of the flow until `retry --flow`. To update Alta: `git pull && npm install`
-in the clone, then `systemctl --user restart alta-flows-worker`. Claude Code's key goes in the same file (`ANTHROPIC_API_KEY=…`): the worker reads it,
+waiting runs with it. A run keeps its own copy of the flow until `retry --flow`. To update Alta: `git pull && npm install && (cd runners/inngest && npm install)`
+in the clone, then `systemctl --user restart alta-flows-worker`. A flow whose `version` you raised goes the same way
+(approve, then add). A run that waits for people takes a corrected script for its next steps with
+`retry <run> --flow <id>` too. Start the worker from a clean shell: Claude Code gets the worker's `ANTHROPIC_*` and
+`CLAUDE_*` settings. Claude Code's key goes in the same file (`ANTHROPIC_API_KEY=…`): the worker reads it,
 and Claude Code is the only one that gets it. Without `INNGEST_POSTGRES_URI`, Inngest keeps its history in a SQLite
 file of its own; add `INNGEST_POSTGRES_URI=postgres://…` to the file to keep it in Postgres. The command line needs the same `INNGEST_BASE_URL` and `INNGEST_EVENT_KEY`: with this file it has them. `--host 127.0.0.1` matters: without it the
 Inngest server listens on every address. Its API and dashboard and the worker then listen on 127.0.0.1 only; in

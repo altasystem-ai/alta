@@ -288,6 +288,14 @@ alta upgrade ./course-localization-crew --yes
 
 La mise à niveau réécrit les agents dont les fichiers ont changé, et remplace le flow sur la machine ; son plan marque chaque partie gardée, changée, nouvelle ou retirée. Une partie que la nouvelle version n'a plus est listée, pas défaite : `alta uninstall` puis `alta install` la retire. Un run déjà lancé garde le flow avec lequel il a démarré ; le run suivant prend le nouveau.
 
+Sans Alta OS, la commande du moteur fait la même chose, depuis le clone, dans cet ordre (le flow servi ne s'arrête jamais) :
+
+```sh [Terminal]
+npx alta-flow approve ../course-localization-crew/flows/course-localization
+npx alta-flow add ../course-localization-crew/flows/course-localization
+npx alta-flow retry <run> --flow course-localization     # un run déjà lancé le prend aussi
+```
+
 ## 9. Réagis à ce qui se passe
 
 Chaque run dit ce qui se passe sous forme d'événements : une étape a échoué, un agent a refusé, un run est fini. Un

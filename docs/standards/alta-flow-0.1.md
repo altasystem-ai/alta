@@ -249,7 +249,9 @@ exist in the session (`--tools`, and `--allowedTools` so that they run without a
 run's folder, and no settings file, MCP server, hook or CLAUDE.md of the machine's Claude Code is loaded
 (`--restricted`, `--strict-mcp-config`): an agent does the same on every machine. Claude Code is started
 with only what reaches its model from the engine's environment: `PATH`, `HOME`, `USER`, `LOGNAME`, `SHELL`, `LANG`,
-`LC_*`, `TERM`, `TZ`, `TMPDIR`, `XDG_*`, the proxy and certificate variables, every `ANTHROPIC_*` and `CLAUDE_*`,
+`LC_*`, `TERM`, `TZ`, `TMPDIR`, `XDG_*`, the proxy and certificate variables, every `ANTHROPIC_*` and `CLAUDE_*` but those of a
+Claude Code session the engine itself was started from (`CLAUDE_CODE_SESSION*`, `CLAUDE_CODE_REMOTE*`, `*_TOKEN` but
+`CLAUDE_CODE_OAUTH_TOKEN`, …),
 `AWS_*` when `CLAUDE_CODE_USE_BEDROCK` is set, `GOOGLE_*`, `CLOUD_ML_*` and `VERTEX_*` when `CLAUDE_CODE_USE_VERTEX`
 is set, and the names listed in `ALTA_FLOW_AGENT_ENV` (comma-separated). A service's secret or another token of the
 engine never reaches an agent, nor the shell it may be given. What Claude Code cannot
@@ -348,7 +350,8 @@ that waits for people is held by its function, so the command line leaves `answe
 `alta/flow.answer` with the key `_retry` (never a step's key), and the function takes the run up itself.
 
 **A corrected flow** (`alta-flow retry <run> --flow <folder | id>`): a run with a failed step (`retryProblem`) takes the
-flow of `<folder>` in place of its copy, also while other items wait for people, so a script corrected and approved again runs on the next try. Only the same flow (same id), with the same
+flow of `<folder>` in place of its copy, also while other items wait for people (a run that waits for people with no
+failed step takes it too, for its next steps and the rounds sent back), so a script corrected and approved again runs on the next try. Only the same flow (same id), with the same
 steps (same ids, same `each`), approved as it is now; the run's `flow.version` becomes the new one.
 
 ## 7. On the machine
@@ -471,6 +474,12 @@ A service's limit is held in that process, over the runs it moves: a ready step 
   of the flow, and shows the steps that wait for their turn;
 - `alta/flow.cancel` stops the function, and the calls that wait for a service. The run file is written only by the
   function's `save-*` steps;
+- **a run Inngest lost is taken up again** (`server/flows/heal.mjs`, by the worker at start then every minute): Inngest
+  gives up on a function after its retries, so a worker away for a few minutes leaves a run that still goes on with
+  no function behind it. For each such run of a flow it serves, the worker asks Inngest (`GET /v1/events/<id>/runs`
+  for the run's start event, `engine.json`): when none of its runs goes on (failed, cancelled or completed) or Inngest
+  never started one within 3 minutes, it sends `alta/flow.start` again for the same run. The new function reads the
+  run as it is; what was done stays done;
 - the service's function also keeps what a step gave in the run's folder (`outcomes/<key>#<attempt>.json`), and the
   flow's function looks there while it waits (after 1, 2, 5, then every 10 minutes): Inngest tells that an invoked
   function ended with an event, which is lost when Inngest stops at that moment. A step that ended is never done twice;

@@ -187,7 +187,8 @@ export function changedInRun(id) {
 export function replaceRunFlow(id, flowFolder) {
   const run = loadRun(id);
   if (!run) throw new Error(`no run ${id}`);
-  const why = R.retryProblem(run);
+  // a run with a failed step, or one that waits for people: its next steps (a round sent back too) take the new copy
+  const why = run.state === "asking" ? null : R.retryProblem(run);
   if (why) throw new Error(why);
   const { flow } = readFlowFolder(flowFolder);
   const { flow: was } = runFlow(id);
@@ -310,6 +311,6 @@ export function resolveFlowFolder(arg) {
 }
 
 // What an engine that runs elsewhere said about a run (Inngest: the id of the start event, to link to its own page).
-const engineRefPath = id => join(runDir(id), "engine.json");
+export const engineRefPath = id => join(runDir(id), "engine.json");
 export const saveEngineRef = (id, ref) => writeJson(engineRefPath(id), ref);
 export const loadEngineRef = id => readJson(engineRefPath(id), null);

@@ -172,7 +172,9 @@ export function claudeEnv(from = process.env) {
   const base = new Set(["PATH", "HOME", "USER", "LOGNAME", "SHELL", "LANG", "TERM", "TZ", "TMPDIR",
     "HTTPS_PROXY", "HTTP_PROXY", "NO_PROXY", "https_proxy", "http_proxy", "no_proxy", "NODE_EXTRA_CA_CERTS", "SSL_CERT_FILE"]);
   const extra = new Set(String(from.ALTA_FLOW_AGENT_ENV ?? "").split(",").map(x => x.trim()).filter(Boolean));
-  const keep = k => base.has(k) || extra.has(k) || /^(ANTHROPIC|CLAUDE)_/.test(k) || /^(LC|XDG)_/.test(k)
+  // the settings of Claude Code, never those of a Claude Code session the engine was started from (its id, its tokens)
+  const session = k => /^CLAUDE_CODE_(SESSION|REMOTE|ENTRYPOINT|MESSAGING|SSE|IDE|CONTAINER|ACTION)/.test(k) || (/_TOKEN$/.test(k) && k !== "CLAUDE_CODE_OAUTH_TOKEN" && k.startsWith("CLAUDE_"));
+  const keep = k => base.has(k) || extra.has(k) || (/^(ANTHROPIC|CLAUDE)_/.test(k) && !session(k)) || /^(LC|XDG)_/.test(k)
     || (!!from.CLAUDE_CODE_USE_BEDROCK && /^AWS_/.test(k)) || (!!from.CLAUDE_CODE_USE_VERTEX && /^(GOOGLE|CLOUD_ML|VERTEX)_/.test(k));
   return Object.fromEntries(Object.entries(from).filter(([k, v]) => v !== undefined && keep(k)));
 }
