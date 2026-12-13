@@ -1,0 +1,15 @@
+# The Inngest server for Alta flows, as a systemd user service (Linux). Its settings are the flows home's inngest.env,
+# which alta-flow reads too: INNGEST_BASE_URL, INNGEST_EVENT_KEY, INNGEST_SIGNING_KEY, INNGEST_REDIS_URI (README).
+[Unit]
+Description=Inngest server for Alta flows
+After=network-online.target
+
+[Service]
+EnvironmentFile=%h/.local/state/alta/flows/inngest.env
+Environment=DO_NOT_TRACK=1
+ExecStart=/usr/bin/env npx --yes inngest-cli@1.53.0 start --host 127.0.0.1 -u http://127.0.0.1:3939/api/inngest
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target

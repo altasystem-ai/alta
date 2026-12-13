@@ -13,7 +13,7 @@ The complete example is in the repository, under `examples/chart-flow/course-loc
 <Prereqs time="45 minutes">
 
 - A Mac with Alta OS and its Setup done up to **The flows engine**: [Install Alta OS](/start/alta-os). `alta status` then lists `alta-os` and `flows-inngest`. On Linux, or without Alta OS: [Run it without Alta OS](#run-it-without-alta-os).
-- The `alta` command, 0.9.0 or later: [Install the CLI](/start/install).
+- The `alta` command, 0.9.1 or later: [Install the CLI](/start/install).
 - The [Quickstart](/start/quickstart): `alta chart new`, `alta lint`, `alta install`.
 
 </Prereqs>
@@ -181,7 +181,7 @@ console.log(JSON.stringify({ note: "avatar generated" }));   // the last line of
 
 Exit 0 is success; any other code fails the step, and its `retry` decides what follows. The script sees a small environment: `PATH`, `HOME`, the run and the step, and the secret of its own service. A secret is never written in the flow. Its value is one line `HEYGEN_API_KEY=…` in `~/.local/state/alta/flows/secrets.env` on the machine, a file only its owner reads (`chmod 600`). `alta flow show` lists the secrets a flow needs and whether each is set; a run does not start while one is missing.
 
-The service is declared twice: in `services` of `flow.json` (what the step may call, and its secret), and in `external.services` of `chart.json` (what the owner reads before installing).
+The service is declared twice: in `services` of `flow.json` (what the step may call, and its secret), and in `external.services` of `chart.json` (what the owner reads before installing). A step names one service and gets its one secret: a voice from ElevenLabs then an avatar from HeyGen are two steps, the second reading what the first wrote. The `hosts` of a service say where its data goes, for the owner to read; the engine does not block other hosts.
 
 ## 5. Ship the flow in the chart
 
@@ -246,25 +246,24 @@ export ALTA_FLOW_AGENTS=claude
 F=../course-localization-crew/flows/course-localization
 npx alta-flow check $F
 npx alta-flow approve $F
-npx alta-flow start $F languages=en,nl-be video=../course.mp4 scorm=../course.zip script=../lesson-1.md --engine local
+mkdir -p ~/.local/state/alta/flows && echo 'HEYGEN_API_KEY=stub' >> ~/.local/state/alta/flows/secrets.env && chmod 600 ~/.local/state/alta/flows/secrets.env
+npx alta-flow start $F languages=en,nl-be video=../course.mp4 scorm=../course.zip script=../lesson-1.md profiles=../profiles.json --engine local
 npx alta-flow status <run>
 npx alta-flow answer <run> text-review@en yes
 ```
 
-A path given as an input is read from the folder the command runs in (here `alta/`), and the file is copied into the run. Each agent step is one `claude -p` in the run's folder. The agent is the one of the chart the flow sits in: its `SOUL.md` and `AGENTS.md` come first in the message, its tools are the step's `tools` (files, shell and web: a tool of an MCP server is not given to Claude Code, and `check` refuses such a step), and its model is the one its need pins (an `anthropic/` model; `check` refuses an agent pinned to another provider, Claude Code runs Claude models only).
-
-A run does not start while a secret of its services is missing, even with the example's stub scripts: put `HEYGEN_API_KEY=…` in `~/.local/state/alta/flows/secrets.env` first (step 4).
+A path given as an input is read from the folder the command runs in (here `alta/`), and the file is copied into the run: cloned at no cost on APFS (Mac), Btrfs or XFS, a full copy on ext4. Without `profiles`, the first step of each language asks a person for its profile (`npx alta-flow answer <run> profile@en --text "…"`). The secret line is for the example's stub avatar script: any value does, the real one is your HeyGen key. Each agent step is one `claude -p` in the run's folder. The agent is the one of the chart the flow sits in: its `SOUL.md` and `AGENTS.md` come first in the message, its tools are the step's `tools` (files, shell and web: a tool of an MCP server is not given to Claude Code, and `check` refuses such a step), and its model is the one its need pins (an `anthropic/` model; `check` refuses an agent pinned to another provider, Claude Code runs Claude models only).
 
 `--engine local` runs the steps inside the command that is running: `start`, then each `answer`, return only once the run waits for a person again, ends or fails. That is fine to try a flow; with steps of 10 to 30 minutes it holds the terminal. For real work, run it on Inngest: each run survives a restart, waits days for a person without holding a process, and shows in a dashboard.
 
 ```sh [Terminal]
 (cd runners/inngest && npm install)
-DO_NOT_TRACK=1 npx --yes inngest-cli@1.53.0 dev --no-discovery -u http://127.0.0.1:3939/api/inngest &
+DO_NOT_TRACK=1 npx --yes inngest-cli@1.53.0 dev --host 127.0.0.1 --no-discovery -u http://127.0.0.1:3939/api/inngest &
 INNGEST_DEV=1 ALTA_FLOW_AGENTS=claude node runners/inngest/worker.mjs $F &
-npx alta-flow start $F languages=en video=../course.mp4 scorm=../course.zip --engine inngest
+npx alta-flow start $F languages=en video=../course.mp4 scorm=../course.zip profiles=../profiles.json --engine inngest
 ```
 
-The dashboard is at http://127.0.0.1:8288. On a server, keep Inngest and the worker running as services: `runners/inngest/README.md` has the commands.
+The dashboard is at http://127.0.0.1:8288, and `npx alta-flow status <run>` prints the page of the run. `--host 127.0.0.1` keeps it on this machine. On a Linux server, `runners/inngest/systemd/` has two user services that keep Inngest and the worker running and start them with the machine; `runners/inngest/README.md` shows how to set them up.
 
 ## 8. Change it
 

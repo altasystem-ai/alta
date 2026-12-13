@@ -13,7 +13,7 @@ L'exemple complet est dans le dépôt, sous `examples/chart-flow/course-localiza
 <Prereqs time="45 minutes">
 
 - Un Mac avec Alta OS et son Installation faite jusqu'à **Le moteur de flows** : [Installer Alta OS](/fr/start/alta-os). `alta status` liste alors `alta-os` et `flows-inngest`. Sur Linux, ou sans Alta OS : [Le faire tourner sans Alta OS](#le-faire-tourner-sans-alta-os).
-- La commande `alta`, 0.9.0 ou plus : [Installer la CLI](/fr/start/install).
+- La commande `alta`, 0.9.1 ou plus : [Installer la CLI](/fr/start/install).
 - Le [Démarrage rapide](/fr/start/quickstart) : `alta chart new`, `alta lint`, `alta install`.
 
 </Prereqs>
@@ -181,7 +181,7 @@ console.log(JSON.stringify({ note: "avatar generated" }));   // la dernière lig
 
 Un code de sortie 0 est un succès ; tout autre code fait échouer l'étape, et son `retry` décide de la suite. Le script voit un petit environnement : `PATH`, `HOME`, le run et l'étape, et le secret de son propre service. Un secret n'est jamais écrit dans le flow. Sa valeur est une ligne `HEYGEN_API_KEY=…` dans `~/.local/state/alta/flows/secrets.env` sur la machine, un fichier que seul son propriétaire lit (`chmod 600`). `alta flow show` liste les secrets dont un flow a besoin et dit si chacun est là ; un run ne démarre pas tant qu'il en manque un.
 
-Le service est déclaré deux fois : dans `services` de `flow.json` (ce que l'étape peut appeler, et son secret), et dans `external.services` de `chart.json` (ce que le propriétaire lit avant d'installer).
+Le service est déclaré deux fois : dans `services` de `flow.json` (ce que l'étape peut appeler, et son secret), et dans `external.services` de `chart.json` (ce que le propriétaire lit avant d'installer). Une étape nomme un service et reçoit son seul secret : une voix d'ElevenLabs puis un avatar de HeyGen font deux étapes, la seconde lisant ce que la première a écrit. Les `hosts` d'un service disent où vont ses données, pour que le propriétaire le lise ; le moteur ne bloque pas les autres hôtes.
 
 ## 5. Livre le flow dans le chart
 
@@ -246,25 +246,24 @@ export ALTA_FLOW_AGENTS=claude
 F=../course-localization-crew/flows/course-localization
 npx alta-flow check $F
 npx alta-flow approve $F
-npx alta-flow start $F languages=en,nl-be video=../cours.mp4 scorm=../cours.zip script=../lecon-1.md --engine local
+mkdir -p ~/.local/state/alta/flows && echo 'HEYGEN_API_KEY=stub' >> ~/.local/state/alta/flows/secrets.env && chmod 600 ~/.local/state/alta/flows/secrets.env
+npx alta-flow start $F languages=en,nl-be video=../cours.mp4 scorm=../cours.zip script=../lecon-1.md profiles=../profils.json --engine local
 npx alta-flow status <run>
 npx alta-flow answer <run> text-review@en yes
 ```
 
-Un chemin donné en entrée se lit depuis le dossier où tourne la commande (ici `alta/`), et le fichier est copié dans le run. Chaque étape d'agent est un `claude -p` dans le dossier du run. L'agent est celui du chart où se trouve le flow : son `SOUL.md` et son `AGENTS.md` passent en tête du message, ses outils sont les `tools` de l'étape (fichiers, shell et web : un outil d'un serveur MCP n'est pas donné à Claude Code, et `check` refuse une telle étape), et son modèle est celui que son besoin épingle (un modèle `anthropic/` ; `check` refuse un agent épinglé à un autre fournisseur, Claude Code ne fait tourner que des modèles Claude).
-
-Un run ne démarre pas tant qu'un secret de ses services manque, même avec les scripts factices de l'exemple : mets d'abord `HEYGEN_API_KEY=…` dans `~/.local/state/alta/flows/secrets.env` (étape 4).
+Un chemin donné en entrée se lit depuis le dossier où tourne la commande (ici `alta/`), et le fichier est copié dans le run : cloné sans coût sur APFS (Mac), Btrfs ou XFS, copié en entier sur ext4. Sans `profiles`, la première étape de chaque langue demande son profil à une personne (`npx alta-flow answer <run> profile@en --text "…"`). La ligne du secret sert au script d'avatar factice de l'exemple : toute valeur convient, la vraie est ta clé HeyGen. Chaque étape d'agent est un `claude -p` dans le dossier du run. L'agent est celui du chart où se trouve le flow : son `SOUL.md` et son `AGENTS.md` passent en tête du message, ses outils sont les `tools` de l'étape (fichiers, shell et web : un outil d'un serveur MCP n'est pas donné à Claude Code, et `check` refuse une telle étape), et son modèle est celui que son besoin épingle (un modèle `anthropic/` ; `check` refuse un agent épinglé à un autre fournisseur, Claude Code ne fait tourner que des modèles Claude).
 
 `--engine local` fait les étapes dans la commande en cours : `start`, puis chaque `answer`, ne rendent la main qu'une fois que le run attend de nouveau une personne, se termine ou échoue. C'est bien pour essayer un flow ; avec des étapes de 10 à 30 minutes, cela bloque le terminal. Pour le vrai travail, fais-le tourner sur Inngest : chaque run survit à un redémarrage, attend une personne des jours sans garder de processus, et s'affiche dans un tableau de bord.
 
 ```sh [Terminal]
 (cd runners/inngest && npm install)
-DO_NOT_TRACK=1 npx --yes inngest-cli@1.53.0 dev --no-discovery -u http://127.0.0.1:3939/api/inngest &
+DO_NOT_TRACK=1 npx --yes inngest-cli@1.53.0 dev --host 127.0.0.1 --no-discovery -u http://127.0.0.1:3939/api/inngest &
 INNGEST_DEV=1 ALTA_FLOW_AGENTS=claude node runners/inngest/worker.mjs $F &
-npx alta-flow start $F languages=en video=../cours.mp4 scorm=../cours.zip --engine inngest
+npx alta-flow start $F languages=en video=../cours.mp4 scorm=../cours.zip profiles=../profils.json --engine inngest
 ```
 
-Le tableau de bord est sur http://127.0.0.1:8288. Sur un serveur, garde Inngest et le worker en marche comme services : `runners/inngest/README.md` donne les commandes.
+Le tableau de bord est sur http://127.0.0.1:8288, et `npx alta-flow status <run>` affiche la page du run. `--host 127.0.0.1` le garde sur cette machine. Sur un serveur Linux, `runners/inngest/systemd/` contient deux services utilisateur qui gardent Inngest et le worker en marche et les démarrent avec la machine ; `runners/inngest/README.md` montre comment les installer.
 
 ## 8. Change-le
 

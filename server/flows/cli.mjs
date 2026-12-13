@@ -22,8 +22,8 @@
 import { approveHint, createLocalEngine, flowProblems } from "./local.mjs";
 import { claudeProblems, secretProblems } from "./doers.mjs";
 import { F, R, answerProblem, keepAnswer } from "./execute.mjs";
-import { addFlow, approve, chartAgentIds, everApproved, listLibrary, listRuns, loadRun, newRunId, prepareRun, readFlowFolder, removeFlow, resolveFlowFolder, runDir, runFlow, saveEngineRef, saveRun, unapproved, writeAnswer } from "./store.mjs";
-import { defaultEngine, notServed, sendEvent } from "./inngest.mjs";
+import { addFlow, approve, chartAgentIds, everApproved, loadEngineRef, listLibrary, listRuns, loadRun, newRunId, prepareRun, readFlowFolder, removeFlow, resolveFlowFolder, runDir, runFlow, saveEngineRef, saveRun, unapproved, writeAnswer } from "./store.mjs";
+import { defaultEngine, inngestRunPage, notServed, sendEvent } from "./inngest.mjs";
 
 const args = process.argv.slice(2);
 const flagAt = args.indexOf("--engine");
@@ -37,6 +37,18 @@ const fail = (s, code = 1) => { process.stderr.write(s + "\n"); process.exit(cod
 
 // The language of the step titles: French when the system speaks it (LANG fr_*), else English.
 const LANG = /^fr/i.test(process.env.LANG ?? "") ? "fr" : "en";
+const HELP = `alta-flow: check, approve, start and follow flows on this machine
+  add <folder>                       add the flow to this machine (replaces the same id)
+  remove <id>                        take it off this machine (its runs stay)
+  list                               the flows of this machine
+  check <folder | id>                the flow's rules, its warnings, and its files not yet approved
+  approve <folder | id>              agree to run its files as they are now
+  start <folder | id> name=value... [--title "<words>"] [--engine local|inngest]
+  status [run]                       the runs, or one run step by step
+  answer <run> <step[@item]> yes | no "<comment>" | --text "<text>" | --files <path>...
+  retry <run>                        a failed run goes on from the step that failed
+  cancel <run>
+  resume                             the local engine picks up the runs a stopped process left`;
 const MARK = { waiting: "○", running: "✱", asking: "?", done: "✓", skipped: "–", failed: "✗", stopped: "■" };
 const ENDED = ["done", "failed", "cancelled"];
 /** The command that answers a waiting instance, as a person types it. */
@@ -56,6 +68,7 @@ function show(run) {
     if (state === "asking") out(`      asks ${s.ask}${s.to ? ` of ${s.to[LANG] ?? s.to.en}` : ""}: ${answerHint(run.id, key, s.ask)}`);
   }
   out(`  folder: ${runDir(run.id)}`);
+  if (run.engine === "inngest") out(`  engine's page: ${inngestRunPage(run.id, loadEngineRef(run.id)?.runID)}`);
 }
 
 async function send(name, data) {
@@ -217,6 +230,6 @@ switch (cmd) {
     break;
   }
   default:
-    out("alta-flow add | remove | list | check | approve | start | status | answer | cancel | resume  (see the head of server/flows/cli.mjs; alta flow list | show | start | runs | status | answer | cancel | approve, through the server)");
+    out(HELP);
     process.exit(cmd ? 2 : 0);
 }
