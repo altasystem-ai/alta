@@ -375,6 +375,7 @@ export const RULES: RuleInfo[] = [
     ["flow.spends", "`spends` is not none, model or service.", "Write what the step may cost: `none`, `model` or `service`."],
     ["flow.timeout", "A timeout is not a duration, or an agent or script step has none (a warning).", "Write `90s`, `30m`, `2h` or `7d`."],
     ["flow.outputs", "An output is written by no step, or the flow names no output (a warning).", "List in `outputs` names that steps write."],
+    ["flow.skills", "A name of `skills` is written by no step, by a step that runs once per item, or is listed twice.", "List in `skills` names written by a step with no `each`: the folder holds a SKILL.md."],
     ["flow.approve", "The flow runs scripts and its folder changed since the owner approved it.", "Read the changes, then run `alta-flow approve <folder>`."],
   ]),
   // The manifest of an app for Alta OS (core/apps/app.ts `checkApp`, alta.app/0.1, rfcs/0017): the server leaves out an

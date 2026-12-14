@@ -33,7 +33,7 @@ Every exported type, constant and function of the protocol's and the engine's fi
 | [`core/events/run-events.ts`](./events-run-events) | 2 | What a run says as it moves (alta-event-0.1 §3): |
 | [`core/flows/engine.ts`](./flows-engine) | 6 | alta.flow-engine/0.1: |
 | [`core/flows/flow.ts`](./flows-flow) | 51 | alta.flow/0.1: |
-| [`core/flows/run.ts`](./flows-run) | 35 | The run of a flow (alta.run/0.1, docs/standards/alta-flow-0.1.md §6): |
+| [`core/flows/run.ts`](./flows-run) | 38 | The run of a flow (alta.run/0.1, docs/standards/alta-flow-0.1.md §6): |
 | [`core/install/alta-os.ts`](./install-alta-os) | 15 | The contract of the single Alta OS install script (`alta.install/0.1`), shared by the Mac (native, no Docker) and the cloud image (its Dockerfile runs the same script): |
 | [`core/platform/entities.ts`](./platform-entities) | 4 | What a machine has, by kind, and the roles of its agents: |
 | [`core/platform/platform.ts`](./platform-platform) | 31 | Compatibility by operating system (PLAN-V2 §2.6): |
@@ -51,6 +51,7 @@ Every exported type, constant and function of the protocol's and the engine's fi
 | [`core/runtimes/runtime.ts`](./runtimes-runtime) | 16 | The runtime and its adapter (alta.runtime/0.1, docs/standards/alta-runtime-0.1.md): |
 | [`core/runtimes/select.ts`](./runtimes-select) | 7 | Which runtime a chart is installed on (alta-runtime §5.1): |
 | [`core/runtimes/tools.ts`](./runtimes-tools) | 17 | The Alta tools (alta-runtime §6): |
+| [`core/skills/store.ts`](./skills-store) | 18 | The skills made on this machine (docs/standards/alta-skill-0.1.md, RFC 0025): |
 | [`core/steps/checks.ts`](./steps-checks) | 32 | Checks, the proofs of a step or a chart, and the closed list of their types. |
 | [`core/steps/step.ts`](./steps-step) | 28 | Steps, what a chart's install plan, or any file that holds steps, asks of the owner, one at a time. |
 | [`core/steps/text.ts`](./steps-text) | 3 | The words of a step, a check or a chart, in the reader's language. |

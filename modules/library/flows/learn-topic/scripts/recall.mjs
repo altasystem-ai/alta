@@ -2,7 +2,7 @@
 // stands. The steps after read it, so a subject learned again adds to what is there.
 import { cpSync, existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
-import { done, folder, libraryRoot, readJson, slugOf, step, writeJson } from "./lib.mjs";
+import { done, folder, learnedSkill, libraryRoot, readJson, slugOf, step, writeJson } from "./lib.mjs";
 
 const input = step();
 const out = folder(input.writes.known);
@@ -10,7 +10,7 @@ const topic = String(input.inputs.topic ?? "").trim();
 const slug = slugOf(topic);
 const root = libraryRoot();
 const topicFile = join(root, "topics", slug, "topic.json");
-const before = existsSync(topicFile) ? readJson(topicFile) : { books: [], revision: 0 };
+const before = existsSync(topicFile) ? readJson(topicFile) : { books: [] };
 
 const books = [];
 folder(join(out, "notes"));
@@ -20,10 +20,10 @@ for (const b of before.books ?? []) {
   cpSync(note, join(out, "notes", `${b.id}.md`));
   books.push(b);
 }
-const current = join(root, "skills", slug, "revisions", String(before.revision ?? 0));
-const hasSkill = (before.revision ?? 0) > 0 && existsSync(join(current, "SKILL.md"));
-if (hasSkill) cpSync(current, join(out, "skill"), { recursive: true });
+// The skill as it stands is the machine's (the engine kept it when an earlier run ended), under the subject's name.
+const skill = learnedSkill(slug);
+if (skill) cpSync(skill.dir, join(out, "skill"), { recursive: true });
 const inbox = existsSync(join(root, "inbox")) ? readdirSync(join(root, "inbox")).filter(f => /\.(epub|pdf|txt)$/i.test(f)) : [];
 
-writeJson(join(out, "known.json"), { topic, slug, revision: hasSkill ? before.revision : 0, books, inbox });
-done(books.length ? `${books.length} books already noted, skill at revision ${hasSkill ? before.revision : 0}` : "nothing yet on this subject");
+writeJson(join(out, "known.json"), { topic, slug, revision: skill?.revision ?? 0, books, inbox });
+done(books.length ? `${books.length} books already noted, skill at revision ${skill?.revision ?? 0}` : "nothing yet on this subject");

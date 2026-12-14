@@ -20,7 +20,8 @@ An agent that answers on a subject needs more than a prompt: it needs what the b
 | Check the note against the book (once per book) | the agent `library-reviewer`, read only | yes, or no with what to change: the note is written again |
 | Join the notes | `librarian` | what the books agree on, where they differ, a path |
 | Write the skill, then check it | `librarian`, then `library-reviewer` | `SKILL.md`, one reference per book, ten test questions |
-| Keep it in the library | a script | the notes beside their books, the skill as a new revision |
+| Keep it in the library | a script | the notes beside their books, the subject's list of books |
+| Keep the skill | the machine, when the run ends | the skill as a new revision in the machine's skills |
 
 The steps "once per book" run on a list the flow itself wrote: the step that chooses the books leaves `items.json`, and the steps after it have `"each": "list"` ([a list a step writes](./flow-from-claude-agents)).
 
@@ -59,12 +60,20 @@ The search takes a copy only where it may: the public domain, an open licence, o
 inbox/                               files you gave
 books/<book>/chapters/               the text of a book, split into chapters
 books/<book>/notes/<subject>.md      the reading note of a book for a subject
-topics/<subject>/topic.json          the books of the subject, and the skill's revision
+topics/<subject>/topic.json          the books of the subject
 topics/<subject>/synthesis.md        what the books agree on, where they differ, a path
-skills/<subject>/revisions/<n>/      the skill: SKILL.md, references/, revision.json
+```
+
+The skill itself is kept by the machine, with the other skills made on it: the flow names it in `skills`, and when the run ends the folder becomes the next revision of the skill of that name.
+
+```
+~/.local/share/alta/skills/<subject>/skill.json        its revisions, the one in use, the agents that have it
+~/.local/share/alta/skills/<subject>/revisions/<n>/    SKILL.md, references/
 ```
 
 Start the flow again on the same subject with other books: the notes already written are kept, the new books are added, and the skill gets its next revision. The earlier revisions stay.
+
+An agent gets the skill with the step `skill.give` (`{ "skill": "qigong", "agent": "guide" }`): a plan card says which revision goes into which agent's folder, and nothing is copied before the agreement. A new revision is never given by itself.
 
 ## 6. The text of a book is untrusted
 

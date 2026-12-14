@@ -367,6 +367,7 @@ written in the dispatcher).
 | `runtime.install`, `runtime.update` | `runtime.install`, `runtime.update` |
 | `agent.create`, `agent.archive` | `agent.render`, `agent.remove` |
 | `skill.install` | `agent.render` with `skills` only (the step's agent, `main` by default), and the `owner` label of the chart whose part it is |
+| `skill.give` | `agent.render` with `skills: [{ id, dir }]` only: a skill made on the machine, `dir` the folder of its revision in the store. The adapter copies it into the agent's own skills (`main` too) |
 | `agent.render-main` | `agent.render { agent: "main", name }`: the runtime's own main agent's name only |
 | `automation.enable`, `automation.disable`, `automation.run` | `automation.set` `on`, `off`, `once` (the automation's agent) |
 | `runtime.bind { kind, provider }` | `bind { kind, provider }` (a mind the owner signed in to: the runtime then thinks with it) |

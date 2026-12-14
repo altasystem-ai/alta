@@ -20,7 +20,8 @@ Un agent qui répond sur un sujet a besoin de plus qu'un prompt : il lui faut ce
 | Vérifier la fiche contre le livre (une fois par livre) | l'agent `library-reviewer`, en lecture seule | oui, ou non avec ce qu'il faut changer : la fiche est réécrite |
 | Croiser les fiches | `librarian` | ce sur quoi les livres s'accordent, où ils divergent, un parcours |
 | Écrire le skill, puis le vérifier | `librarian`, puis `library-reviewer` | `SKILL.md`, une référence par livre, dix questions de test |
-| Le garder dans la bibliothèque | un script | les fiches à côté de leurs livres, le skill comme nouvelle révision |
+| Le garder dans la bibliothèque | un script | les fiches à côté de leurs livres, la liste des livres du sujet |
+| Garder le skill | la machine, à la fin du run | le skill comme nouvelle révision dans les skills de la machine |
 
 Les étapes « une fois par livre » tournent sur une liste que le flow a écrite lui-même : l'étape qui choisit les livres laisse `items.json`, et les étapes suivantes ont `"each": "list"` ([une liste écrite par une étape](./flow-from-claude-agents)).
 
@@ -59,12 +60,20 @@ La recherche ne prend un exemplaire que là où elle le peut : le domaine public
 inbox/                               les fichiers que tu as donnés
 books/<livre>/chapters/              le texte d'un livre, découpé en chapitres
 books/<livre>/notes/<sujet>.md       la fiche de lecture d'un livre pour un sujet
-topics/<sujet>/topic.json            les livres du sujet, et la révision du skill
+topics/<sujet>/topic.json            les livres du sujet
 topics/<sujet>/synthesis.md          ce sur quoi les livres s'accordent, où ils divergent, un parcours
-skills/<sujet>/revisions/<n>/        le skill : SKILL.md, references/, revision.json
+```
+
+Le skill lui-même est gardé par la machine, avec les autres skills fabriqués sur elle : le flow le nomme dans `skills`, et à la fin du run le dossier devient la révision suivante du skill de ce nom.
+
+```
+~/.local/share/alta/skills/<sujet>/skill.json        ses révisions, celle en service, les agents qui l'ont
+~/.local/share/alta/skills/<sujet>/revisions/<n>/    SKILL.md, references/
 ```
 
 Relance le flow sur le même sujet avec d'autres livres : les fiches déjà écrites sont gardées, les nouveaux livres s'ajoutent, et le skill reçoit sa révision suivante. Les révisions précédentes restent.
+
+Un agent reçoit le skill par l'étape `skill.give` (`{ "skill": "qigong", "agent": "guide" }`) : une carte de plan dit quelle révision va dans le dossier de quel agent, et rien n'est copié avant l'accord. Une nouvelle révision n'est jamais donnée toute seule.
 
 ## 6. Le texte d'un livre n'est pas fiable
 

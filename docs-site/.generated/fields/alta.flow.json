@@ -940,6 +940,14 @@
      "type": "string[]",
      "required": false,
      "description": "What the run delivers: names written by steps."
+    },
+    {
+     "name": "skills",
+     "anchor": "flow-skills",
+     "depth": 0,
+     "type": "string[]",
+     "required": false,
+     "description": "Names written by steps that are skill folders (a SKILL.md and its text files): when the run ends done, the machine keeps each one as a new revision of that skill."
     }
    ]
   }

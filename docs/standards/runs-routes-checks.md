@@ -55,7 +55,7 @@ a run's milestones from the card alone. The executor only names, while it runs, 
 Active in this version: `agent.message` (`server/exec/agent-message.mjs`), `signin.cli` and its alias `llm.signin`
 (`server/exec/signin-cli.mjs`), and
 the runtime's executors, routed to the adapter of the bound runtime ([alta-runtime-0.1](alta-runtime-0.1.md) §4; today OpenClaw, see [OpenClaw executors](#openclaw-executors)): `runtime.bind`, `runtime.config-set`, `channel.connect`,
-`channel.pair-approve`, `skill.install`, `automation.enable`, `automation.disable`, `automation.run`,
+`channel.pair-approve`, `skill.install`, `skill.give`, `automation.enable`, `automation.disable`, `automation.run`,
 `agent.render-main`, `runtime.read`, and the voice executors `voice.hear`, `voice.make`, `voice.say` (see Recordings and voices).
 Declared, file to come (an absent file is "not in this version"):
 
@@ -64,6 +64,7 @@ Declared, file to come (an absent file is "not in this version"):
 | `workflow.install` | install | macOS, Linux | yes | yes | plan | command | `id`: a module chart of `modules/` |
 | `automation.enable`, `automation.disable` | install | macOS, Linux | yes | yes | plan | auto | `key` (text). `automation.enable` is a repair (`repair: "auto"`): the guard's sync repair of a missing automation that spends nothing (alta-chart §13) |
 | `skill.install` | install | macOS, Linux | yes | yes | plan | none (OpenClaw has no uninstall command) | `ref` (`@owner/slug`), `chart` (optional: the chart whose part installs it, added by the server; the runtime labels the skill with it). A repair (`repair: "auto"`): the guard's sync repair of a missing skill (alta-chart §13) |
+| `skill.give` | install | macOS, Linux | yes | yes | plan | none (giving an earlier revision puts it back; the folder replaced goes to the archive) | `skill`: the name of a skill made on this machine ([alta-skill-0.1](alta-skill-0.1.md)); `agent`: an agent id, or `main`; `revision` (optional: the skill's current one). The bound runtime's verb `agent.render` with `skills: [{ id, dir }]` only; the store then notes who has which revision |
 | `setup.base` | setup | macOS | no | yes | plan | none | none. Runs `engine/install-alta-os.sh` from the app's copy of Alta OS (`~/alta_system/alta-os`): Homebrew, git, Python 3.13, Node. The Mac password goes to `sudo` through macOS's own dialog (`SUDO_ASKPASS`, secret way `tool`): the page never sees it. Asked once: the script runs on a pseudo-terminal of its own (`/usr/bin/script`, no window), so every `sudo` of the install shares one timestamp, kept alive by the script. While the dialog is open, `GET /api/runs/waiting` says so (never what is typed); the Mac app steps aside so the dialog is in front, and the page shows a banner. Long (`progress`, 5 minutes to an hour): the run answers once the preflight is past and returns `{ ok: true, job, running }`; the install goes on as a job (`server/lib/jobs.mjs`, `job` a random id) and every view of the run says `running` while it goes, then `running: false` once it ended well, or reads as `failed` with the installer's FAIL line once it ended badly. The page follows it, checks the step's proof (`bin`) the moment it ends, or shows the failure card. No window opens (no `opened`): the page never offers "Open it again" for it |
 | `setup.fresh-start` | setup | macOS | no | yes | plan | command | none. A clean start on a Mac that already has an install: `alta-fresh-start apply --backup <name>` (engine/STEPS.md §7) stops its services, dumps then renames its database aside, moves its folders and LaunchAgent files to `~/Alta Backups/<name>/`, the folder its plan named; nothing deleted. Undo: `alta-fresh-start restore <backup>` |
 | `setup.brew`, `setup.machine` (macOS), `setup.alta-os` (and Linux) | setup | see left | no | yes | plan | none | `password` (secret, optional): the Mac password typed in the card, else sudo asks it in a Terminal window |
@@ -539,6 +540,7 @@ are the engine's; the table also holds the areas of the apps the server serves, 
 | host | `/api/host` | | H1 |
 | capture | `/api/capture/:planId` (POST), `/api/capture/said/:id` | the plan's executor's | V |
 | system | `/api/system` (GET) | | C |
+| skills | `/api/skills` (GET): the skills made on this machine ([alta-skill-0.1](alta-skill-0.1.md)), read only | | C |
 
 `GET /api/system` (`server/routes/system.mjs`) answers this machine's [alta.system/1](alta-system-1.md) document,
 read only, with no capability and no parameter: `200` the document as last written to `~/.local/state/alta/system.json`

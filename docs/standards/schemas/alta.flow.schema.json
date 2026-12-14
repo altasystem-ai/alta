@@ -729,6 +729,14 @@
         "pattern": "^[a-z][a-z0-9-]{0,31}$"
       },
       "description": "What the run delivers: names written by steps."
+    },
+    "skills": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9-]{0,31}$"
+      },
+      "description": "Names written by steps that are skill folders (a SKILL.md and its text files): when the run ends done, the machine keeps each one as a new revision of that skill."
     }
   },
   "required": [

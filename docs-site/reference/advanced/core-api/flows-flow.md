@@ -323,6 +323,9 @@ interface Flow {
   steps: FlowStep[];
   /** What the run delivers: names written by steps. */
   outputs?: string[];
+  /** Names written by steps that are skill folders (a SKILL.md and its text files): when the run ends done, the
+   *  engine keeps each one in the machine's store of skills, as a new revision (alta-skill-0.1). */
+  skills?: string[];
 }
 ```
 

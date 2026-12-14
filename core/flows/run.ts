@@ -53,12 +53,19 @@ export interface Run {
   /** The lists its steps wrote, by name (the flow's `each` on a name a step writes): the items the steps of each one
    *  run for, in the order written. A name is absent until its step is done. */
   lists?: Record<string, ListItem[]>;
+  /** The skills the engine kept when the run ended done (the flow's `skills`): the name written, the skill's name in
+   *  the machine's store and the revision it became. */
+  skills?: KeptSkill[];
   /** The event that started it, when no person did (the flow's `on`): its name, its id, and how many runs deep. */
   cause?: RunCause;
   error?: string;
   startedAt: string;
   endedAt?: string;
 }
+
+export interface KeptSkill { name: string; skill: string; revision: number }
+/** What keeping one skill folder gave (server/skills/store.mjs `keepSkill`). */
+export type Kept = { name: string } & ({ ok: true; slug: string; revision: number } | { ok: false; error: string });
 
 export interface RunCause { event: string; id: string; depth: number; /** How many events started it together (a trigger's `batch`), when more than one. */ events?: number }
 
@@ -319,6 +326,17 @@ export function retryRun(flow: Flow, run: Run): Run {
   const steps = Object.fromEntries(Object.entries(run.steps).map(([k, x]) => [k, x.state === "failed" || (ended && x.state === "running")
     ? { ...x, state: "waiting" as StepState, tries: 0, error: undefined, refused: undefined, endedAt: undefined } : x]));
   return withState(flow, { ...run, state: "running", steps, error: undefined, endedAt: undefined });
+}
+
+/**
+ * A run that ended done, once the engine tried to keep the skills its flow names: with them, or failed when one could
+ * not be kept (nothing of the steps is lost: the run's folder still holds what they wrote).
+ */
+export function delivered(run: Run, kept: Kept[], now: string): Run {
+  if (run.state !== "done" || !kept.length) return run;
+  const bad = kept.find(k => !k.ok);
+  if (bad && !bad.ok) return { ...run, state: "failed", error: `the skill ${bad.name} was not kept: ${String(bad.error).slice(0, 300)}`, endedAt: now };
+  return { ...run, skills: kept.map(k => (k.ok ? { name: k.name, skill: k.slug, revision: k.revision } : null)).filter((k): k is KeptSkill => k !== null) };
 }
 
 /** The engine itself cannot go on (what moves the run failed for good): the run ends failed, with what the engine says. */

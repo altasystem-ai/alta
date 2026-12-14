@@ -364,6 +364,7 @@ const FLOW: Schema = obj({
     needs: arr({ enum: [...RUNTIME_CAPABILITIES] }), tools: arr(str()), spends: { enum: [...STEP_SPENDS] }, timeout: str({ pattern: FLOW_DURATION.source }),
   }, ["id", "title", "by"], { additionalProperties: false }), { minItems: 1, maxItems: FLOW_MAX_STEPS }),
   outputs: arr(FLOW_NAME_S()),
+  skills: arr(FLOW_NAME_S()),
 }, ["schema", "id", "version", "title", "inputs", "steps"], { additionalProperties: false });
 
 // An event of the machine (alta.event/0.1, docs/standards/alta-event-0.1.md); `checkEvent` is the reference: the
