@@ -10,6 +10,8 @@
 //   create   1. its text files are written into <home>/workspace-<agent>/ (a workspace already there is moved
 //               to the archive first, never deleted)
 //            2. openclaw agents add <agent> --workspace <dir> [--model <id>] --non-interactive --json
+//               then each skill of the input ({ id, dir }: a folder of the installed chart) is copied to
+//               <home>/workspace-<agent>/skills/<id>/, where OpenClaw reads an agent's own skills
 //            3. openclaw agents set-identity --agent <agent> --name <name> --json
 //            4. openclaw config set agents.entries.<agent>.tools {"allow":[…],"deny":[…],"agentToAgent":{"send":[…]},
 //               "message"?:{…}} --strict-json: OpenClaw's own tool names (the units of the server `alta` written with
@@ -39,7 +41,7 @@
 // policy on the cut name, so a longer unit is refused rather than written (it would match nothing).
 
 import { randomBytes } from "node:crypto";
-import { existsSync, readdirSync, statSync } from "node:fs";
+import { existsSync, lstatSync, readdirSync, statSync } from "node:fs";
 import { cp, mkdir, rename, writeFile } from "node:fs/promises";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { HOME } from "../../../server/lib/paths.mjs";
@@ -117,6 +119,23 @@ async function writeFiles(files, dir) {
     await writeFile(to, text, { mode: 0o600 });
   }
   return [...left];
+}
+
+/** The input's skills that can be copied: { id, dir }, `id` a slug and `dir` an absolute folder. */
+const SKILL = /^[a-z0-9][a-z0-9-]{0,63}$/;
+const skillsOf = a => (Array.isArray(a?.skills) ? a.skills : []).filter(k => typeof k?.id === "string" && SKILL.test(k.id) && typeof k?.dir === "string" && resolve(k.dir) === k.dir);
+
+/** Copies the agent's own skills into `dir`/skills/<id>/; the ids copied. */
+async function writeSkills(skills, dir) {
+  const done = [];
+  for (const k of skills) {
+    if (!existsSync(join(k.dir, "SKILL.md"))) continue;
+    const to = join(dir, "skills", k.id);
+    await mkdir(dirname(to), { recursive: true, mode: 0o700 });
+    await cp(k.dir, to, { recursive: true, dereference: false, filter: src => !lstatSync(src).isSymbolicLink() });
+    done.push(k.id);
+  }
+  return done;
 }
 
 /** `openclaw cron add …` for one automation of the input (created off), or null for a `when` OpenClaw is not given. */
@@ -221,7 +240,7 @@ const create = {
   async probe(a) {
     const error = errorOf(a);
     const units = error ? [] : unitProblems(Object.values(agentConfig(a).tools).filter(Array.isArray).flat());
-    return { ...(error ? { error } : units.length ? { error: units.join("; ") } : { name: a.name, model: modelOf(a), files: a.files.length }),
+    return { ...(error ? { error } : units.length ? { error: units.join("; ") } : { name: a.name, model: modelOf(a), files: a.files.length, skills: skillsOf(a).length }),
       listed: await agentListed(a.agent), workspace: existsSync(workspace(a.agent)) };
   },
   plan(a, probe) {
@@ -230,8 +249,8 @@ const create = {
       summary: `Create the agent ${a.agent}`,
       title: say(`Create the agent ${probe?.name?.en ?? a.agent}`, `Créer l'agent ${probe?.name?.fr ?? a.agent}`),
       body: say(
-        `Its ${probe?.files ?? 0} text files go into its own folder, then OpenClaw adds the agent with the tools its chart allows.${probe?.workspace ? " The folder already there goes to the archive first." : ""}`,
-        `Ses ${probe?.files ?? 0} fichiers texte vont dans son propre dossier, puis OpenClaw ajoute l'agent avec les outils que son chart permet.${probe?.workspace ? " Le dossier déjà là part d'abord aux archives." : ""}`),
+        `Its ${probe?.files ?? 0} text files${probe?.skills ? ` and ${probe.skills} skills` : ""} go into its own folder, then OpenClaw adds the agent with the tools its chart allows.${probe?.workspace ? " The folder already there goes to the archive first." : ""}`,
+        `Ses ${probe?.files ?? 0} fichiers texte${probe?.skills ? ` et ${probe.skills} compétences` : ""} vont dans son propre dossier, puis OpenClaw ajoute l'agent avec les outils que son chart permet.${probe?.workspace ? " Le dossier déjà là part d'abord aux archives." : ""}`),
       command: shown(addArgs(a.agent, shownWorkspace(a.agent), probe?.model)),
       writes: [`${shownWorkspace(a.agent)}/`, "OpenClaw's list of agents"],
       reversible: true,
@@ -252,6 +271,8 @@ const create = {
     await mkdir(dir, { recursive: true, mode: 0o700 });
     const left = await writeFiles(a.files, dir);
     if (left.length) log?.(`render marks left as they are: ${left.join(", ")}`);
+    const skills = await writeSkills(skillsOf(a), dir);
+    if (skills.length) log?.(`skills copied: ${skills.join(", ")}`);
     if (!(await agentListed(a.agent, signal))) {
       const r = await ocJson(addArgs(a.agent, dir, modelOf(a)), { signal, timeout: 120000 });
       if (!r.ok) return { ok: false, error: why(r, "openclaw agents add failed") };

@@ -2103,6 +2103,15 @@
           },
           "description": "Keys of the chart's automations that wake it."
         },
+        "skills": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+          },
+          "uniqueItems": true,
+          "description": "The chart's own skills it gets in its workspace: slugs of `skills` entries { slug, path }."
+        },
         "watch": {
           "type": "object",
           "description": "Alta's five-function wiring (Alta's charts only)."

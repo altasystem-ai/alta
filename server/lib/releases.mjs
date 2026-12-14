@@ -492,8 +492,32 @@ function rewrittenAgents(before, c, folder) {
   // The installed files with the render values they were written with; the new ones with this machine's values now,
   // which the new revision keeps (a changed name, language or zone writes the files again).
   const render = { home: HOME, ...(before.render ?? {}) }, next = renderValues(SP.isScope(before.space) ? before.space : releaseScope(before.chart) ?? MACHINE);
-  const same = a => { const o = (old?.agents ?? []).find(x => x.id === a.id); return !!o && K.canonicalJson(agentTexts(src, o, render)) === K.canonicalJson(agentTexts(folder, a, next)); };
+  const same = a => { const o = (old?.agents ?? []).find(x => x.id === a.id); return !!o && K.canonicalJson(agentTexts(src, o, render)) === K.canonicalJson(agentTexts(folder, a, next)) && skillsDigest(src, old, o) === skillsDigest(folder, c, a); };
   return new Set((c.agents ?? []).filter(a => !same(a)).map(a => a.id));
+}
+
+/** The sha256 of the chart's own skills an agent gets (`agents[].skills`, alta-chart §9): their slugs and every file in
+ *  their folders, so a new revision that changes a skill writes the agent again. Empty when it gets none. */
+function skillsDigest(folder, chart, a) {
+  const h = createHash("sha256");
+  for (const slug of Array.isArray(a?.skills) ? a.skills : []) {
+    const decl = (chart?.skills ?? []).find(x => x?.slug === slug && typeof x?.path === "string");
+    h.update(`skill ${slug}\0`);
+    if (!decl || typeof folder !== "string") continue;
+    const root = join(folder, decl.path);
+    const walk = (dir, depth) => {
+      let names = [];
+      try { names = readdirSync(dir).sort(); } catch { return; }
+      for (const n of names) {
+        const p = join(dir, n);
+        const st = lstatSync(p);
+        if (st.isDirectory() && depth < 8) walk(p, depth + 1);
+        else if (st.isFile()) h.update(`${relative(root, p)}\0`).update(readFileSync(p)).update("\0");
+      }
+    };
+    walk(root, 0);
+  }
+  return h.digest("hex");
 }
 
 const skillName = s => (typeof s?.slug === "string" ? s.slug : typeof s?.ref === "string" ? s.ref.split("/").pop() : null);

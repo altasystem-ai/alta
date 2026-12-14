@@ -203,7 +203,11 @@ RenderInput {
                                                 when the chart gives the agent no permissions (the runtime's default)
   exec?: { mode: "allowlist" | "ask" | "full", programs?: string[] }   a chart's `deny` is an allowlist with no program
   skills?: { id, dir? }[]                       skills to give it: `dir` an absolute folder the server unpacked; no
-                                                `dir`, `id` is a reference the runtime fetches from its own hub
+                                                `dir`, `id` is a reference the runtime fetches from its own hub. With
+                                                `files`: the chart's own skills its entry lists (alta-chart §9,
+                                                `agents[].skills`), each `{ id: slug, dir }`, copied into the agent's
+                                                own skills (OpenClaw: <workspace>/skills/<id>/; Hermes:
+                                                <profile>/skills/<id>/)
   automations?: { key, title: Text, when: { cron, tz? } | { every }, text, optional }[]
                                                 its automations, created off; `text` the message, render marks replaced,
                                                 trimmed, 4000 characters at most; a daily HH:MM is a cron in the owner's

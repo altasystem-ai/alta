@@ -1,10 +1,10 @@
 # Modules (Alta OS)
 
 Every optional Alta module, and the packages they use. Each folder is one chart: `<id>/chart.json`
-(`alta.chart/0.1`, [docs/standards/alta-chart-0.1.md](../docs/standards/alta-chart-0.1.md)), kind `module` or
-`package`. A client turns each module on or off; the list they choose from is the set of module charts here. A
-folder may also hold a chart of a space (kind `agent` or `team`, e.g. `marketing-machine`): it is installed into a
-space by the space installer, never by `alta-bootstrap`, and `engine/lib/alta_chart.py` leaves it out of the modules.
+(`alta.chart/0.1`, [docs/standards/alta-chart-0.1.md](../docs/standards/alta-chart-0.1.md)), kind `module`,
+`package`, `agent` or `team`. The engine reads only the modules and the packages; an agent or a team is installed by
+its chart's parts (`agent.create`), never by the engine. A client turns each module on or off; the list they
+choose from is the set of module charts here.
 `alta-bootstrap --with <id>` (or `alta-step modules`) installs one, with what it requires, from this checkout. The
 contract with the Engine is [`INTERFACE.md`](INTERFACE.md); the Engine reads the charts with
 `engine/lib/alta_chart.py`. The packages `google-tools`, `remarkable-tools`, `library-tools` and `local-tts` are named so no id is
@@ -37,7 +37,7 @@ Rules that follow:
 
 ```
 INTERFACE.md              how alta-bootstrap resolves and installs a module from this folder
-<id>/chart.json           the chart: kind module, package or agent, version, requires.charts, values, hooks, support,
+<id>/chart.json           the chart: kind module, package, agent or team, version, requires.charts, values, hooks, support,
                           package.scripts (install / check / checkArgs / selftest per OS)
 <id>/scripts/install.sh   idempotent; links commands into ~/.local/bin, copies skills; never deletes (archives)
 <id>/scripts/check.sh     read-only, offline; prints OK / WARN / FAIL lines then END; exit 0 = no FAIL
@@ -63,6 +63,7 @@ fresh-HOME install of a module is `engine/tests/test_bootstrap_full_workflow.py`
 | `local-transcription` | ready | whisper-cli from the machine part of Alta OS; the runtime turns it on (`transcription.connect`) |
 | `flows-inngest` | ready | node and Homebrew (the machine part); Valkey from Homebrew for its queue, unless the machine has it or a Redis; the machine's database (the need `database`, which the memory part sets up): Inngest gets a database of its own in it |
 | `library` | ready | package `library-tools` 0.2 (Python 3.10 or later); the flows of Alta OS; a mind for its three agents (`librarian`, `library-reader`, `library-reviewer`) |
+| `spirit-guide` (an agent chart) | ready | a mind; a channel for the morning and evening messages. Its skills carry the dates of the moon, computed by the Engine's `alta_rhythm` (`tests/lunar-table.py`) |
 
 ## Agent charts
 
@@ -72,6 +73,7 @@ An agent chart (kind `agent`) is installed by the owner's server, once per space
 | id | status | needs |
 |---|---|---|
 | [`team-lead`](team-lead/README.md) | ready | a mind and a channel; the flows of Alta OS with Inngest (`flows-inngest`) for the weekly report and the questions to the owner. The lead of a space (`space.roles.lead`) |
+| `marketing-machine` | ready | a mind and a channel; the flows of Alta OS with Inngest (`flows-inngest`); a lead in its space (`space.requires: ["lead"]`); for each mission turned on, its accounts (Search Console, Meta, the AI assistants' keys, a site to write to) |
 
 `draft` means listed but refused by `alta-bootstrap` until its dependencies are released.
 
