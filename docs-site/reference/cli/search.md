@@ -125,6 +125,18 @@ alta search --kind agent --json
       "tier": "official",
       "installable": true,
       "installableVersion": "0.1.0"
+    },
+    {
+      "repo": "modules",
+      "chart": "spirit-guide",
+      "version": "0.1.0",
+      "kind": "agent",
+      "summary": "A guide to talk with about meditation, yoga, qigong and Joe Dispenza's work, which helps keep a daily practice and follows the cycles of the moon.",
+      "title": "Spirit guide",
+      "locality": "local-first",
+      "tier": "official",
+      "installable": true,
+      "installableVersion": "0.1.0"
     }
   ]
 }
