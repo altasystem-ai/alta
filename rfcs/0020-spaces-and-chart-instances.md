@@ -741,3 +741,8 @@ Wave 3, the slices wired to each other (the server, the OpenClaw adapter, the ch
   The need step's "change" is `POST /api/charts/answer { id, space, need, talk }`, before Ready only, to a group of
   the space of the provider the need is bound to. A group added later changes no release. The pages do not show
   "change" yet: the route is there for them.
+- **One definition with RFC 0029 (projects)**, recorded in both: a git folder a space works on (the site's folder of
+  `marketing-machine`, named by its block `marketing-machine/site`) follows the rules of a project's `path` (absolute,
+  real, inside the home, not hidden, the top of its git work tree), and is named by a project id once RFC 0029 is
+  implemented; the routes `/api/spaces/<space>/talk` and `/api/spaces/<space>/projects` follow one pattern; a project
+  chart declares no flow, so a flow's name stays `<space>--<id>`.
