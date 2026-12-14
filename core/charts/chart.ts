@@ -28,6 +28,7 @@ import { altaToolFor, isAltaTool, toolsFloor } from "../runtimes/tools";
 import { RUNTIME_NEED_KEYS } from "../runtimes/select";
 import { extensionProblems, type ExtensionValidator } from "./extensions";
 import { mcpParts, mcpProblems, mcpWidenings, type McpServers } from "./mcp";
+import { chartRequires, chartRoles, chartSpaceProblems, chartUses, type ChartSpace } from "../spaces/spaces";
 import { candidates, checkNeedRefs, fitting, inferredKind, isNeedRef, MAX_SITES, mindOfModel, NEED_FEATURES, NEED_ID, NEED_KEYS, NEED_KINDS, needKindOf, needRefOf, needsOf, provider, PROVIDERS, providersOf, resolveCheckNeeds, withCheckArg, sitesOf, type NeedDecl, type NeedKind, type NeedOf } from "./needs";
 
 export const CHART_SCHEMA = "alta.chart/0.1";
@@ -56,7 +57,7 @@ export const MAX_CHART_FLOWS = 8;
  * marks"): the owner marks always get a value on any machine; an engine mark only on a machine the engine set up, else
  * it stays as written (`chart.render-engine`, a warning in a community chart).
  */
-export const OWNER_RENDER_NAMES = ["owner_slug", "owner_display", "language", "timezone", "home"] as const;
+export const OWNER_RENDER_NAMES = ["owner_slug", "owner_display", "language", "timezone", "home", "space", "space_title"] as const;
 export const ENGINE_RENDER_NAMES = ["agents", "engine", "os_repo", "model_primary", "template_ref", "telegram_group", "telegram_topic"] as const;
 export const RENDER_NAMES = [...OWNER_RENDER_NAMES, ...ENGINE_RENDER_NAMES] as const;
 export const HOOK_KINDS = ["value", "section", "record", "addendum", "extend"] as const;
@@ -297,6 +298,8 @@ export interface Chart {
   main?: MainAgent;
   /** Data for apps, by app id (§3a): read by the app that registers it, never by the protocol; never run. */
   extensions?: Record<string, Record<string, unknown>>;
+  /** Installed per space or once per machine, and the roles it gives its agents in its space (§3b, RFC 0020). */
+  space?: ChartSpace;
   review?: { reviewer?: { at: string; verdict: "pass" | "warn"; note?: Text }; guardian?: { at: string; touches: string[] } };
 }
 
@@ -327,7 +330,7 @@ export const formatChartProblem = (p: ChartProblem) => `${p.field || "chart"}: $
 export const chartRuleOf = (line: string) => /\(([a-z][a-z0-9-]*\.[a-z0-9-]+)\)$/.exec(line)?.[1];
 
 const KEYS: Record<string, readonly string[]> = {
-  chart: ["$comment", "schema", "id", "version", "kind", "status", "title", "summary", "why", "author", "license", "price", "origin", "verified", "source", "privacy", "locality", "external", "publisher", "homepage", "keywords", "categories", "icon", "changes", "previews", "support", "resources", "requires", "capabilities", "needs", "values", "signins", "agents", "skills", "automations", "events", "flows", "services", "uses", "models", "hooks", "package", "mcp", "parts", "proofs", "repairs", "runtime", "main", "extensions", "review"],
+  chart: ["$comment", "schema", "id", "version", "kind", "status", "title", "summary", "why", "author", "license", "price", "origin", "verified", "source", "privacy", "locality", "external", "publisher", "homepage", "keywords", "categories", "icon", "changes", "previews", "support", "resources", "requires", "capabilities", "needs", "values", "signins", "agents", "skills", "automations", "events", "flows", "services", "uses", "models", "hooks", "package", "mcp", "parts", "proofs", "repairs", "runtime", "main", "extensions", "review", "space"],
   value: ["$comment", "kind", "label", "hint", "required", "default", "from", "suggest", "min", "max", "pattern", "choices"],
   signin: ["$comment", "use", "args", "proof", "why", "optional", "when", "requires"],
   preview: PREVIEW_KEYS,
@@ -1267,6 +1270,8 @@ export function chartProblems(input: unknown, env: ChartEnv = {}): ChartProblem[
   for (const x of mcpProblems(c, { values: (isObj(c.values) ? c.values : {}) as Record<string, Value>, needs: needs as never })) (x.level === "warning" ? warn : say)(x.rule, x.field, x.msg);
   for (const x of externalProblems(c, { dataKind, mustDeclare: c.privacy === "shareable" || c.origin === "community", executors })) (x.level === "warning" ? warn : say)(x.rule, x.field, x.msg);
   if (c.review?.guardian && !Array.isArray(c.review.guardian.touches)) say("chart.kind", "review.guardian.touches", "a list");
+  // ---- space: the scope, the roles, what a space bounds, the names (§3b)
+  for (const x of chartSpaceProblems(c)) say(x.rule, x.field, x.msg);
   return out;
 }
 
@@ -1398,6 +1403,10 @@ export function widenings(old: Chart, next: Chart): string[] {
   add("agent", (old.agents ?? []).map(a => a.id), (next.agents ?? []).map(a => a.id));
   out.push(...externalWidenings(old, next));
   out.push(...mcpWidenings(old, next));
+  // A new role, a role required, a shared server used (§3b): the consent again.
+  add("role", Object.entries(chartRoles(old)).map(([r, a]) => `${r}:${a}`), Object.entries(chartRoles(next)).map(([r, a]) => `${r}:${a}`));
+  add("requires role", chartRequires(old), chartRequires(next));
+  add("uses", chartUses(old), chartUses(next));
   // A new need, a wider accept, or another pinned provider: the consent again (a need bound by the owner's choice
   // follows the owner, a new version never widens it in the background).
   const on = needsOf(old), nn = needsOf(next);

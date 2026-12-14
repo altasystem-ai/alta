@@ -52,7 +52,7 @@ export function systemDemo(o: { fail?: boolean; empty?: boolean; unread?: boolea
   const wait = <T>(x: () => T) => new Promise<T>((ok, ko) => setTimeout(() => { try { ok(x()); } catch (e) { ko(e); } }, o.delay ?? 0));
   const boom = () => { throw Object.assign(new Error("network"), { code: "network", status: 0 }); };
   return {
-    system: () => wait(() => (o.fail ? boom() : o.unread ? null : o.empty ? { ...DEMO_SYSTEM, releases: [], todo: [], outside: [] } : structuredClone(DEMO_SYSTEM))),
+    system: () => wait(() => (o.fail ? boom() : o.unread ? null : o.empty ? { ...DEMO_SYSTEM, spaces: DEMO_SYSTEM.spaces.map(s => ({ ...s, sync: "unknown" as const, health: "unknown" as const, roles: {} })), releases: [], todo: [], outside: [] } : structuredClone(DEMO_SYSTEM))),
     charts: () => wait(() => (o.fail ? boom() : structuredClone(o.empty || o.unread ? DEMO_CATALOG.filter(c => !c.installed) : DEMO_CATALOG))),
     mode: () => "demo",
   };

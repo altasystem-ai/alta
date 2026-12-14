@@ -172,7 +172,7 @@ describe("the parts' conditions, written by the run engine", () => {
         releases: [{ record, chart: CHART, raw: CHART, chosen: {} }] });
       expect(checkSystem(d)).toEqual([]);
       const r = d.releases[0];
-      return { r, by: Object.fromEntries(r.objects.map((o: any) => [o.id.split("/").slice(2).join("/"), o])) };
+      return { r, by: Object.fromEntries(r.objects.map((o: any) => [o.id.split("/").slice(3).join("/"), o])) };
     };
     C.partStarted(tag);
     let { r, by } = doc();

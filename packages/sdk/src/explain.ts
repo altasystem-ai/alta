@@ -32,6 +32,7 @@ export interface Problem {
 export const GUIDES: Record<string, string> = {
   chart: "docs/standards/alta-chart-0.1.md", catalog: "docs/standards/alta-chart-0.1.md", license: "docs/standards/alta-chart-0.1.md",
   index: "docs/standards/alta-index-0.1.md", repos: "docs/standards/alta-index-0.1.md", system: "docs/standards/alta-system-1.md",
+  spaces: "docs/standards/alta-spaces-0.1.md",
   flow: "docs/standards/alta-flow-0.1.md", app: "docs/standards/alta-app-0.1.md", platform: "docs/standards/platform.md", resources: "docs/standards/resources.md", unknown: "docs/standards/README.md",
   signin: "docs/standards/runs-routes-checks.md", runs: "docs/standards/runs-routes-checks.md", steps: "docs/standards/runs-routes-checks.md",
 };
@@ -189,6 +190,10 @@ const CHART_RULES: Rule[] = [
 const SYSTEM_RULES: Rule[] = [
   [/^(\S*): .* \((system\.[a-z0-9-]+)\)$/s, (m, c) => ({ field: m[1] === "document" ? c.base : at(c, m[1]), rule: m[2] })],
 ];
+/** A spaces file's problems end with their rule: "<field>: <message> (spaces.<rule>)", "spaces" for the whole (core/spaces/spaces.ts). */
+const SPACES_RULES: Rule[] = [
+  [/^(\S*): .* \((spaces\.[a-z0-9-]+)\)$/s, (m, c) => ({ field: m[1] === "document" ? c.base : at(c, m[1]), rule: m[2] })],
+];
 /** Rules any kind may give (a file, the shape); an app adds its own with `registerExplain({ common })`. */
 const COMMON_RULES: Rule[] = [
   [/^not found: /, (_, c) => ({ field: c.base, rule: "file.found" })],
@@ -216,7 +221,7 @@ const FLOW_RULES: Rule[] = [[/\((flow\.[a-z-]+)\)$/, (m, c) => ({ field: flowFie
 const APP_RULES: Rule[] = [[/\((app\.[a-z-]+)\)$/, (m, c) => ({ field: at(c, /^([A-Za-z]+(?:\[\d+\])?(?:\.[A-Za-z]+)?)/.exec(m.input ?? "")?.[1] ?? ""), rule: m[1] })]];
 
 const TABLES: Record<string, Rule[]> = {
-  steps: STEP_RULES, chart: CHART_RULES, catalog: CATALOG_RULES, license: LICENSE_RULES, index: INDEX_RULES, repos: REPOS_RULES, system: SYSTEM_RULES, flow: FLOW_RULES, app: APP_RULES, unknown: [],
+  steps: STEP_RULES, chart: CHART_RULES, catalog: CATALOG_RULES, license: LICENSE_RULES, index: INDEX_RULES, repos: REPOS_RULES, system: SYSTEM_RULES, spaces: SPACES_RULES, flow: FLOW_RULES, app: APP_RULES, unknown: [],
 };
 
 /** A way to locate a message before the tables of its kind (a document nested in another): undefined when it does not apply. */

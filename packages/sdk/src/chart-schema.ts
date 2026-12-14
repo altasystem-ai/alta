@@ -11,6 +11,7 @@ import { REPAIR_KIND_IDS } from "../../../core/charts/repairs";
 import { EXECUTOR_IDS } from "../../../core/runs/executors";
 import { RUNTIME_ID } from "../../../core/runtimes/runtime";
 import { MCP_TOOL, TOOL_IDS } from "../../../core/runtimes/tools";
+import { MACHINE_KINDS, MAX_ROLES, MCP_SHARES, SCOPES, SPACE_ROLE } from "../../../core/spaces/spaces";
 import { ALTA_MCP, MAX_MCP, MAX_MCP_ARGS, MAX_MCP_SECRETS, MAX_MCP_TOOLS, MCP_SERVER, MCP_TOOL_NAME, MCP_TRANSPORTS } from "../../../core/charts/mcp";
 import { AGENT_ROLES, ENTITY_KINDS } from "../../../core/platform/entities";
 import { EXTENSION_ID, EXTENSION_MAX_BYTES, MAX_EXTENSIONS } from "../../../core/charts/extensions";
@@ -259,8 +260,15 @@ export const CHART_ROOT: Schema = {
         secrets: d("What the owner gives at install (a key, a token), 4 at most: typed at the server's step, kept in the runtime's secret store, never in the chart or a value.", { type: "object", maxProperties: MAX_MCP_SECRETS, propertyNames: { pattern: "^[a-z][a-z0-9-]{0,31}$" }, additionalProperties: obj({ label: text("What to paste"), hint: text("Where to find it") }, ["label"]) }),
         tools: d("The tools it gives: when written, an agent's `mcp.<server>.<tool>` must name one.", arr(str({ pattern: MCP_TOOL_NAME.source }), { minItems: 1, maxItems: MAX_MCP_TOOLS, uniqueItems: true })),
         when: d("Only when a value is one of a list.", ref("when")),
+        share: d("`space`: registered once per space under `<space>--<server>`, its secrets asked once; another instance of the space uses it with `space.uses`. A chart of space scope only.", { enum: [...MCP_SHARES] }),
       }, ["from"]),
     }),
+    space: d(`Installed per space or once per machine, and the roles its agents hold in their space (alta-chart §3b). A ${MACHINE_KINDS.join(", ")} chart is always of the machine scope.`, obj({
+      scope: d("`space` (default for an agent or a team chart with no services and no hooks): one instance per space; `machine` (default otherwise): one install per machine.", { enum: [...SCOPES] }),
+      roles: d(`The role each of 1 to ${MAX_ROLES} of its agents holds in its space, by role: \`lead\` (the one agent that speaks for the space) or a word of the author's; never \`member\`.`, { type: "object", minProperties: 1, maxProperties: MAX_ROLES, propertyNames: { pattern: SPACE_ROLE.source }, additionalProperties: str({ pattern: "^[a-z][a-z0-9-]{0,31}$" }) }),
+      requires: d("Roles another instance of the same space must hold before this one installs.", arr(str({ pattern: SPACE_ROLE.source }), { minItems: 1, maxItems: MAX_ROLES, uniqueItems: true })),
+      uses: d("Shared MCP servers of the space that another instance declares (`share: \"space\"`): `mcp:<server>`.", arr(str({ pattern: "^mcp:[a-z][a-z0-9-]{0,27}$" }), { minItems: 1, maxItems: 8, uniqueItems: true })),
+    }, [], { additionalProperties: false })),
     runtime: d("A runtime chart only: the id of the runtime it installs (`alta runtime list`).", str({ pattern: RUNTIME_ID.source })),
     main: d("A system chart only: the runtime's own main agent, which the runtime already has; the chart never creates nor removes it.", obj({
       name: d("Its name: a reference \"$<id>\" to a text value, or a name in English and French.", { anyOf: [str({ pattern: "^\\$[a-z][a-z0-9-]{0,31}$" }), ref("text2")] }),

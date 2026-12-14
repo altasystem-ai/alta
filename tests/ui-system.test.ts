@@ -18,7 +18,8 @@ import copyFr from "../content/copy/fr/system.json";
 import conditionsFr from "../content/copy/fr/conditions.json";
 
 const view = () => systemView(DEMO_SYSTEM, DEMO_CATALOG);
-const K = (chart: string, kind: string, id: string) => `maya-mac/${chart}/${kind}/${id}`;
+/** An object's id: its release's space (or `machine`) comes after the machine's name. */
+const K = (chart: string, kind: string, id: string) => `maya-mac/${demoDoc.releases.find(r => r.chart === chart)?.space ?? "machine"}/${chart}/${kind}/${id}`;
 
 describe("the demo: the demo machine's document, as it is", () => {
   it("is content/demo/system.demo.json unchanged, valid by checkSystem", () => {
@@ -91,8 +92,8 @@ describe("systemView(): charts and objects, grouped", () => {
     // A degraded object with no todo of its own: shown as it is, not "to do", no action; its reason's todo is the chart's.
     Object.assign(doc.releases[0].objects.find(o => o.id.endsWith("connection/channel"))!, { health: "degraded", reason: "SigninMissing" });
     doc.releases[0].health = "degraded";
-    doc.todo.push({ chart: "alta-os", step: "signin-need-telegram", title: { en: "Sign in again", fr: "Se reconnecter" }, why: "SigninMissing", needs: "person" },
-      { chart: "alta-os", step: "need-mind", title: { en: "Choose a mind", fr: "Choisir un esprit" }, why: "NeedUnmet", needs: "person" });
+    doc.todo.push({ chart: "alta-os", space: "machine", step: "signin-need-telegram", title: { en: "Sign in again", fr: "Se reconnecter" }, why: "SigninMissing", needs: "person" },
+      { chart: "alta-os", space: "machine", step: "need-mind", title: { en: "Choose a mind", fr: "Choisir un esprit" }, why: "NeedUnmet", needs: "person" });
     expect(checkSystem(doc)).toEqual([]);
     const v = systemView(doc, DEMO_CATALOG);
     expect(itemOf(v, K("alta-os", "connection", "channel"))).toMatchObject({ health: "degraded", group: "installed" });

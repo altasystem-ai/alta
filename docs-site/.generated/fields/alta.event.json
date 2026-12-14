@@ -196,6 +196,15 @@
      "bounds": "matches `^[a-z][a-z0-9-]{1,31}$`"
     },
     {
+     "name": "space",
+     "anchor": "event-space",
+     "depth": 0,
+     "type": "string",
+     "required": false,
+     "description": "The space it happened in (a space id), set by the emitter from the run, the agent's instance or the program's `--space`; absent: the machine scope. Never a fact of `data`.",
+     "bounds": "matches `^(?!(?:machine|all|any|spaces|charts|member)$)(?!.*--)[a-z][a-z0-9-]{0,30}[a-z0-9]$`"
+    },
+    {
      "name": "data",
      "anchor": "event-data",
      "depth": 0,

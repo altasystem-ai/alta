@@ -758,6 +758,12 @@
           "when": {
             "$ref": "#/$defs/when",
             "description": "Only when a value is one of a list."
+          },
+          "share": {
+            "enum": [
+              "space"
+            ],
+            "description": "`space`: registered once per space under `<space>--<server>`, its secrets asked once; another instance of the space uses it with `space.uses`. A chart of space scope only."
           }
         },
         "required": [
@@ -766,6 +772,59 @@
         "additionalProperties": false
       },
       "description": "The MCP servers it gives its agents (`mcp.<server>.<tool>`), 1 to 8, by server id: each is installed by a generated part `mcp-<server>` (executor `mcp.add`), proven by `mcp { server }`, and removed with the chart."
+    },
+    "space": {
+      "type": "object",
+      "properties": {
+        "$comment": {
+          "type": "string",
+          "description": "A note for people; ignored and never shown."
+        },
+        "scope": {
+          "enum": [
+            "space",
+            "machine"
+          ],
+          "description": "`space` (default for an agent or a team chart with no services and no hooks): one instance per space; `machine` (default otherwise): one install per machine."
+        },
+        "roles": {
+          "type": "object",
+          "minProperties": 1,
+          "maxProperties": 4,
+          "propertyNames": {
+            "pattern": "^[a-z][a-z0-9-]{1,31}$"
+          },
+          "additionalProperties": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]{0,31}$"
+          },
+          "description": "The role each of 1 to 4 of its agents holds in its space, by role: `lead` (the one agent that speaks for the space) or a word of the author's; never `member`."
+        },
+        "requires": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]{1,31}$"
+          },
+          "minItems": 1,
+          "maxItems": 4,
+          "uniqueItems": true,
+          "description": "Roles another instance of the same space must hold before this one installs."
+        },
+        "uses": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^mcp:[a-z][a-z0-9-]{0,27}$"
+          },
+          "minItems": 1,
+          "maxItems": 8,
+          "uniqueItems": true,
+          "description": "Shared MCP servers of the space that another instance declares (`share: \"space\"`): `mcp:<server>`."
+        }
+      },
+      "additionalProperties": false,
+      "description": "Installed per space or once per machine, and the roles its agents hold in their space (alta-chart §3b). A system, runtime, package, skill chart is always of the machine scope."
     },
     "runtime": {
       "type": "string",

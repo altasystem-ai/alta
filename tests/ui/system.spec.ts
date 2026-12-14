@@ -14,7 +14,8 @@ const open = async (page: Page, q = "") => {
 };
 const list = (page: Page) => page.locator("alta-system-list");
 const drawer = (page: Page) => page.locator("alta-system-drawer");
-const K = (chart: string, kind: string, id: string) => `maya-mac/${chart}/${kind}/${id}`;
+/** An object's id: the demo machine's agents are in the space `default`, its other charts of the machine scope. */
+const K = (chart: string, kind: string, id: string) => `maya-mac/${chart === "core-agents" ? "default" : "machine"}/${chart}/${kind}/${id}`;
 const row = (page: Page, key: string) => page.locator(`alta-system-list [data-part="row"][data-key="${key}"]`);
 const titles = (page: Page) => page.locator('alta-system-list [data-part="group-title"]');
 /** Changes the view shown, as a page would give another one. */
@@ -234,7 +235,7 @@ const observed = async (page: Page, q: string, open: string) => {
   }, [doc, open, process.cwd()] as const);
 };
 const open_ = open;
-const M = (kind: string, id: string) => `m-test01/morning-brief/${kind}/${id}`;
+const M = (kind: string, id: string) => `m-test01/default/morning-brief/${kind}/${id}`;
 
 test("the server's sync states: modified, missing, extra, wanted and seen; outside on a company's page only", async ({ page }) => {
   await observed(page, "&tab=agent", M("agent", "brief"));

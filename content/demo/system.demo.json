@@ -4,16 +4,18 @@
   "target": "maya-mac",
   "repair": "auto",
   "alert": { "status": "none" },
+  "spaces": [{ "id": "default", "title": "This machine", "sync": "synced", "health": "healthy", "roles": {} }],
   "releases": [
     {
       "chart": "alta-os",
+      "space": "machine",
       "version": "0.9.0",
       "revision": 3,
       "target": "maya-mac",
       "objects": [
         {
           "kind": "agent",
-          "id": "maya-mac/alta-os/agent/main",
+          "id": "maya-mac/machine/alta-os/agent/main",
           "title": {
             "en": "Main agent",
             "fr": "Agent principal"
@@ -24,7 +26,7 @@
         },
         {
           "kind": "connection",
-          "id": "maya-mac/alta-os/connection/mind",
+          "id": "maya-mac/machine/alta-os/connection/mind",
           "title": {
             "en": "Its mind",
             "fr": "Son esprit"
@@ -35,7 +37,7 @@
         },
         {
           "kind": "connection",
-          "id": "maya-mac/alta-os/connection/channel",
+          "id": "maya-mac/machine/alta-os/connection/channel",
           "title": {
             "en": "Its chat channel",
             "fr": "Son canal de discussion"
@@ -46,7 +48,7 @@
         },
         {
           "kind": "connection",
-          "id": "maya-mac/alta-os/connection/embeddings",
+          "id": "maya-mac/machine/alta-os/connection/embeddings",
           "title": {
             "en": "How it indexes its memory",
             "fr": "Comment il indexe sa mémoire"
@@ -57,7 +59,7 @@
         },
         {
           "kind": "proof",
-          "id": "maya-mac/alta-os/proof/ready/1",
+          "id": "maya-mac/machine/alta-os/proof/ready/1",
           "title": {
             "en": "The mind part is installed",
             "fr": "La partie mind est installée"
@@ -67,7 +69,7 @@
         },
         {
           "kind": "proof",
-          "id": "maya-mac/alta-os/proof/ready/2",
+          "id": "maya-mac/machine/alta-os/proof/ready/2",
           "title": {
             "en": "The memory part is installed",
             "fr": "La partie memory est installée"
@@ -77,7 +79,7 @@
         },
         {
           "kind": "proof",
-          "id": "maya-mac/alta-os/proof/ready/3",
+          "id": "maya-mac/machine/alta-os/proof/ready/3",
           "title": {
             "en": "The agents part is installed",
             "fr": "La partie agents est installée"
@@ -87,7 +89,7 @@
         },
         {
           "kind": "proof",
-          "id": "maya-mac/alta-os/proof/alive/ollama-up",
+          "id": "maya-mac/machine/alta-os/proof/alive/ollama-up",
           "title": {
             "en": "Ollama answers",
             "fr": "Ollama répond"
@@ -107,7 +109,7 @@
         },
         {
           "kind": "proof",
-          "id": "maya-mac/alta-os/proof/alive/need-ollama",
+          "id": "maya-mac/machine/alta-os/proof/alive/need-ollama",
           "title": {
             "en": "The embeddings model is there",
             "fr": "Le modèle d'embeddings est là"
@@ -126,13 +128,14 @@
     },
     {
       "chart": "briefing",
+      "space": "machine",
       "version": "0.2.0",
       "revision": 1,
       "target": "maya-mac",
       "objects": [
         {
           "kind": "skill",
-          "id": "maya-mac/briefing/skill/morning-briefing",
+          "id": "maya-mac/machine/briefing/skill/morning-briefing",
           "title": {
             "en": "Morning briefing",
             "fr": "Morning briefing"
@@ -143,7 +146,7 @@
         },
         {
           "kind": "skill",
-          "id": "maya-mac/briefing/skill/bedtime-briefing",
+          "id": "maya-mac/machine/briefing/skill/bedtime-briefing",
           "title": {
             "en": "Bedtime briefing",
             "fr": "Bedtime briefing"
@@ -154,7 +157,7 @@
         },
         {
           "kind": "connection",
-          "id": "maya-mac/briefing/connection/mind",
+          "id": "maya-mac/machine/briefing/connection/mind",
           "title": {
             "en": "Its mind",
             "fr": "Son esprit"
@@ -165,7 +168,7 @@
         },
         {
           "kind": "connection",
-          "id": "maya-mac/briefing/connection/channel",
+          "id": "maya-mac/machine/briefing/connection/channel",
           "title": {
             "en": "Its chat channel",
             "fr": "Son canal de discussion"
@@ -176,7 +179,7 @@
         },
         {
           "kind": "proof",
-          "id": "maya-mac/briefing/proof/ready/1",
+          "id": "maya-mac/machine/briefing/proof/ready/1",
           "title": {
             "en": "The briefs reach the tablet",
             "fr": "Les points arrivent sur la tablette"
@@ -189,7 +192,7 @@
         },
         {
           "kind": "proof",
-          "id": "maya-mac/briefing/proof/part/install",
+          "id": "maya-mac/machine/briefing/proof/part/install",
           "title": {
             "en": "The briefs are as installed",
             "fr": "Les points sont tels qu'installés"
@@ -204,13 +207,14 @@
     },
     {
       "chart": "core-agents",
+      "space": "default",
       "version": "0.5.1",
       "revision": 2,
       "target": "maya-mac",
       "objects": [
         {
           "kind": "agent",
-          "id": "maya-mac/core-agents/agent/guardian",
+          "id": "maya-mac/default/core-agents/agent/guardian",
           "title": {
             "en": "Guardian (core)",
             "fr": "Guardian (cœur)"
@@ -221,7 +225,7 @@
         },
         {
           "kind": "agent",
-          "id": "maya-mac/core-agents/agent/operator",
+          "id": "maya-mac/default/core-agents/agent/operator",
           "title": {
             "en": "Operator (core)",
             "fr": "Operator (cœur)"
@@ -232,7 +236,7 @@
         },
         {
           "kind": "agent",
-          "id": "maya-mac/core-agents/agent/reviewer",
+          "id": "maya-mac/default/core-agents/agent/reviewer",
           "title": {
             "en": "Reviewer (core)",
             "fr": "Reviewer (cœur)"
@@ -243,7 +247,7 @@
         },
         {
           "kind": "agent",
-          "id": "maya-mac/core-agents/agent/architect",
+          "id": "maya-mac/default/core-agents/agent/architect",
           "title": {
             "en": "Architect (core)",
             "fr": "Architect (cœur)"
@@ -254,7 +258,7 @@
         },
         {
           "kind": "automation",
-          "id": "maya-mac/core-agents/automation/guardian-night-plan",
+          "id": "maya-mac/default/core-agents/automation/guardian-night-plan",
           "title": {
             "en": "Guardian · night plan",
             "fr": "Guardian · plan de nuit"
@@ -270,7 +274,7 @@
         },
         {
           "kind": "automation",
-          "id": "maya-mac/core-agents/automation/guardian-over-budget",
+          "id": "maya-mac/default/core-agents/automation/guardian-over-budget",
           "title": {
             "en": "Guardian · operator over budget",
             "fr": "Guardian · Operator au-delà de son budget"
@@ -286,7 +290,7 @@
         },
         {
           "kind": "automation",
-          "id": "maya-mac/core-agents/automation/operator-pulse-anomaly",
+          "id": "maya-mac/default/core-agents/automation/operator-pulse-anomaly",
           "title": {
             "en": "Operator · pulse anomaly",
             "fr": "Operator · anomalie du pouls"
@@ -302,7 +306,7 @@
         },
         {
           "kind": "automation",
-          "id": "maya-mac/core-agents/automation/operator-disk-cleanup",
+          "id": "maya-mac/default/core-agents/automation/operator-disk-cleanup",
           "title": {
             "en": "Operator · disk cleanup",
             "fr": "Operator · ménage du disque"
@@ -318,7 +322,7 @@
         },
         {
           "kind": "automation",
-          "id": "maya-mac/core-agents/automation/reviewer-daily",
+          "id": "maya-mac/default/core-agents/automation/reviewer-daily",
           "title": {
             "en": "Reviewer · daily review",
             "fr": "Reviewer · relecture du jour"
@@ -334,7 +338,7 @@
         },
         {
           "kind": "automation",
-          "id": "maya-mac/core-agents/automation/reviewer-weekly",
+          "id": "maya-mac/default/core-agents/automation/reviewer-weekly",
           "title": {
             "en": "Reviewer · weekly review",
             "fr": "Reviewer · relecture de la semaine"
@@ -350,7 +354,7 @@
         },
         {
           "kind": "automation",
-          "id": "maya-mac/core-agents/automation/reviewer-monthly",
+          "id": "maya-mac/default/core-agents/automation/reviewer-monthly",
           "title": {
             "en": "Reviewer · monthly review",
             "fr": "Reviewer · relecture du mois"
@@ -366,7 +370,7 @@
         },
         {
           "kind": "connection",
-          "id": "maya-mac/core-agents/connection/mind",
+          "id": "maya-mac/default/core-agents/connection/mind",
           "title": {
             "en": "Its mind",
             "fr": "Son esprit"
@@ -377,7 +381,7 @@
         },
         {
           "kind": "connection",
-          "id": "maya-mac/core-agents/connection/channel",
+          "id": "maya-mac/default/core-agents/connection/channel",
           "title": {
             "en": "Its chat channel",
             "fr": "Son canal de discussion"
@@ -388,7 +392,7 @@
         },
         {
           "kind": "proof",
-          "id": "maya-mac/core-agents/proof/installed/1",
+          "id": "maya-mac/default/core-agents/proof/installed/1",
           "title": {
             "en": "The core agents are installed",
             "fr": "Les agents du cœur sont installés"
@@ -398,7 +402,7 @@
         },
         {
           "kind": "proof",
-          "id": "maya-mac/core-agents/proof/ready/1",
+          "id": "maya-mac/default/core-agents/proof/ready/1",
           "title": {
             "en": "Guardian exists",
             "fr": "Guardian existe"
@@ -408,7 +412,7 @@
         },
         {
           "kind": "proof",
-          "id": "maya-mac/core-agents/proof/ready/2",
+          "id": "maya-mac/default/core-agents/proof/ready/2",
           "title": {
             "en": "Operator exists",
             "fr": "Operator existe"
@@ -418,7 +422,7 @@
         },
         {
           "kind": "proof",
-          "id": "maya-mac/core-agents/proof/ready/3",
+          "id": "maya-mac/default/core-agents/proof/ready/3",
           "title": {
             "en": "Reviewer exists",
             "fr": "Reviewer existe"
@@ -428,7 +432,7 @@
         },
         {
           "kind": "proof",
-          "id": "maya-mac/core-agents/proof/ready/4",
+          "id": "maya-mac/default/core-agents/proof/ready/4",
           "title": {
             "en": "Architect exists",
             "fr": "Architect existe"
@@ -438,7 +442,7 @@
         },
         {
           "kind": "proof",
-          "id": "maya-mac/core-agents/proof/alive/guardian-present",
+          "id": "maya-mac/default/core-agents/proof/alive/guardian-present",
           "title": {
             "en": "Guardian is there",
             "fr": "Guardian est là"
@@ -449,7 +453,7 @@
         },
         {
           "kind": "proof",
-          "id": "maya-mac/core-agents/proof/alive/operator-present",
+          "id": "maya-mac/default/core-agents/proof/alive/operator-present",
           "title": {
             "en": "Operator is there",
             "fr": "Operator est là"
@@ -460,7 +464,7 @@
         },
         {
           "kind": "proof",
-          "id": "maya-mac/core-agents/proof/alive/reviewer-present",
+          "id": "maya-mac/default/core-agents/proof/alive/reviewer-present",
           "title": {
             "en": "Reviewer is there",
             "fr": "Reviewer est là"
@@ -471,7 +475,7 @@
         },
         {
           "kind": "proof",
-          "id": "maya-mac/core-agents/proof/alive/architect-present",
+          "id": "maya-mac/default/core-agents/proof/alive/architect-present",
           "title": {
             "en": "Architect is there",
             "fr": "Architect est là"
@@ -482,7 +486,7 @@
         },
         {
           "kind": "proof",
-          "id": "maya-mac/core-agents/proof/alive/night-plan-ran",
+          "id": "maya-mac/default/core-agents/proof/alive/night-plan-ran",
           "title": {
             "en": "The night plan ran",
             "fr": "Le plan de nuit a tourné"
@@ -493,7 +497,7 @@
         },
         {
           "kind": "proof",
-          "id": "maya-mac/core-agents/proof/alive/daily-review-ran",
+          "id": "maya-mac/default/core-agents/proof/alive/daily-review-ran",
           "title": {
             "en": "The daily review ran",
             "fr": "La relecture du jour a tourné"
@@ -508,13 +512,14 @@
     },
     {
       "chart": "google",
+      "space": "machine",
       "version": "0.3.1",
       "revision": 1,
       "target": "maya-mac",
       "objects": [
         {
           "kind": "proof",
-          "id": "maya-mac/google/proof/ready/1",
+          "id": "maya-mac/machine/google/proof/ready/1",
           "title": {
             "en": "Google mail and calendar answers",
             "fr": "Mail et agenda Google répond"
@@ -525,7 +530,7 @@
         },
         {
           "kind": "proof",
-          "id": "maya-mac/google/proof/part/install",
+          "id": "maya-mac/machine/google/proof/part/install",
           "title": {
             "en": "Google mail and calendar is as installed",
             "fr": "Mail et agenda Google est tel qu'installé"
@@ -540,13 +545,14 @@
     },
     {
       "chart": "rhythms",
+      "space": "machine",
       "version": "0.1.0",
       "revision": 1,
       "target": "maya-mac",
       "objects": [
         {
           "kind": "skill",
-          "id": "maya-mac/rhythms/skill/rhythms",
+          "id": "maya-mac/machine/rhythms/skill/rhythms",
           "title": {
             "en": "Rhythms",
             "fr": "Rhythms"
@@ -557,7 +563,7 @@
         },
         {
           "kind": "skill",
-          "id": "maya-mac/rhythms/skill/rhythm-planning",
+          "id": "maya-mac/machine/rhythms/skill/rhythm-planning",
           "title": {
             "en": "Rhythm planning",
             "fr": "Rhythm planning"
@@ -568,7 +574,7 @@
         },
         {
           "kind": "skill",
-          "id": "maya-mac/rhythms/skill/rhythm-checkin",
+          "id": "maya-mac/machine/rhythms/skill/rhythm-checkin",
           "title": {
             "en": "Rhythm checkin",
             "fr": "Rhythm checkin"
@@ -579,7 +585,7 @@
         },
         {
           "kind": "skill",
-          "id": "maya-mac/rhythms/skill/rhythm-scorecard",
+          "id": "maya-mac/machine/rhythms/skill/rhythm-scorecard",
           "title": {
             "en": "Rhythm scorecard",
             "fr": "Rhythm scorecard"
@@ -590,7 +596,7 @@
         },
         {
           "kind": "skill",
-          "id": "maya-mac/rhythms/skill/rhythm-cleanup",
+          "id": "maya-mac/machine/rhythms/skill/rhythm-cleanup",
           "title": {
             "en": "Rhythm cleanup",
             "fr": "Rhythm cleanup"
@@ -601,7 +607,7 @@
         },
         {
           "kind": "skill",
-          "id": "maya-mac/rhythms/skill/rhythm-quarterly",
+          "id": "maya-mac/machine/rhythms/skill/rhythm-quarterly",
           "title": {
             "en": "Rhythm quarterly",
             "fr": "Rhythm quarterly"
@@ -612,7 +618,7 @@
         },
         {
           "kind": "skill",
-          "id": "maya-mac/rhythms/skill/rhythm-charter",
+          "id": "maya-mac/machine/rhythms/skill/rhythm-charter",
           "title": {
             "en": "Rhythm charter",
             "fr": "Rhythm charter"
@@ -623,7 +629,7 @@
         },
         {
           "kind": "proof",
-          "id": "maya-mac/rhythms/proof/ready/1",
+          "id": "maya-mac/machine/rhythms/proof/ready/1",
           "title": {
             "en": "Rhythms answers",
             "fr": "Rythmes répond"
@@ -634,7 +640,7 @@
         },
         {
           "kind": "proof",
-          "id": "maya-mac/rhythms/proof/part/install",
+          "id": "maya-mac/machine/rhythms/proof/part/install",
           "title": {
             "en": "Rhythms is as installed",
             "fr": "Rythmes est tel qu'installé"
@@ -649,13 +655,14 @@
     },
     {
       "chart": "sunrise",
+      "space": "machine",
       "version": "0.1.0",
       "revision": 1,
       "target": "maya-mac",
       "objects": [
         {
           "kind": "proof",
-          "id": "maya-mac/sunrise/proof/installed/1",
+          "id": "maya-mac/machine/sunrise/proof/installed/1",
           "title": {
             "en": "Sunrise is installed",
             "fr": "Lever du soleil est installé"
@@ -665,7 +672,7 @@
         },
         {
           "kind": "proof",
-          "id": "maya-mac/sunrise/proof/ready/1",
+          "id": "maya-mac/machine/sunrise/proof/ready/1",
           "title": {
             "en": "Sunrise answers",
             "fr": "Lever du soleil répond"
@@ -676,7 +683,7 @@
         },
         {
           "kind": "proof",
-          "id": "maya-mac/sunrise/proof/part/install",
+          "id": "maya-mac/machine/sunrise/proof/part/install",
           "title": {
             "en": "Sunrise is as installed",
             "fr": "Lever du soleil est tel qu'installé"
@@ -700,6 +707,7 @@
   "todo": [
     {
       "chart": "briefing",
+      "space": "machine",
       "step": "ready-1",
       "title": {
         "en": "Link the tablet",

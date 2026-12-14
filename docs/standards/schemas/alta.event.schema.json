@@ -28,6 +28,11 @@
       "pattern": "^[a-z][a-z0-9-]{1,31}$",
       "description": "Who says so: `flows`, `missions`, or the short name a program gives itself."
     },
+    "space": {
+      "type": "string",
+      "pattern": "^(?!(?:machine|all|any|spaces|charts|member)$)(?!.*--)[a-z][a-z0-9-]{0,30}[a-z0-9]$",
+      "description": "The space it happened in (a space id), set by the emitter from the run, the agent's instance or the program's `--space`; absent: the machine scope. Never a fact of `data`."
+    },
     "data": {
       "type": "object",
       "maxProperties": 24,

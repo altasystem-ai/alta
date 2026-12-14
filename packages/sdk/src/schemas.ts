@@ -27,6 +27,7 @@ import { CHART_EVENT, CUSTOM_EVENT, EVENT_ID, EVENT_KEY, EVENT_NAMES, EVENT_SCHE
 import {
   SYSTEM_FORMAT, SYNC_STATUSES, HEALTH_STATUSES, REPAIR_POLICIES, ALERT_STATUSES, ALERT_PROVIDER_ID, OBJECT_KINDS, OUTSIDE_KINDS, TODO_NEEDS, SYSTEM_REASONS, REPAIR_RESULTS, TARGET_ID, TODO_STEP,
 } from "../../../core/system/document";
+import { RESERVED_SPACE_IDS, MAX_SPACE_SITES, MAX_SPACES, MAX_TALK, SPACE_ID_PATTERN, SPACE_ROLE, SPACE_TITLE_MAX, SPACES_FORMAT, TALK_FOR, TALK_ID } from "../../../core/spaces/spaces";
 
 export type Schema = { [k: string]: unknown };
 
@@ -281,14 +282,23 @@ const RUNTIME: Schema = obj({
 // release's axes as the roll-up of its objects, `wanted` equal to `seen` on a synced object) are its own.
 const SYS_DATE = "^\\d{4}-\\d{2}-\\d{2}T";
 const SYS_SEGMENT = "[A-Za-z0-9][A-Za-z0-9._:-]{0,63}";
-const SYS_OBJECT_ID = `^[a-z][a-z0-9-]{0,31}/[a-z][a-z0-9-]{1,40}/(?:(?:${OBJECT_KINDS.filter(k => k !== "proof").join("|")})/${SYS_SEGMENT}|proof/(?:(?:alive|part)/${SYS_SEGMENT}|(?:ready|installed)/[1-9][0-9]{0,3}))$`;
+// A scope: a space id, or `machine` (RFC 0020).
+const scopeUntil = (end: string) => `(?:machine|(?!(?:${RESERVED_SPACE_IDS.join("|")})${end})(?![^/]*--)[a-z][a-z0-9-]{0,30}[a-z0-9])`;
+const SYS_SCOPE = scopeUntil("/");
+const SYS_OBJECT_ID = `^[a-z][a-z0-9-]{0,31}/${SYS_SCOPE}/[a-z][a-z0-9-]{1,40}/(?:(?:${OBJECT_KINDS.filter(k => k !== "proof").join("|")})/${SYS_SEGMENT}|proof/(?:(?:alive|part)/${SYS_SEGMENT}|(?:ready|installed)/[1-9][0-9]{0,3}))$`;
 const SYS_TEXT = (): Schema => obj({ en: str({ pattern: "\\S" }), fr: str({ pattern: "\\S" }) }, ["en", "fr"], { additionalProperties: false });
 const SYS_REPAIR_ID = "^[a-z][a-z0-9-]{0,40}$";
 const SYS_COMPARED = (): Schema => ({ anyOf: [{ type: "boolean" }, str({ pattern: "^[A-Za-z0-9][A-Za-z0-9._+-]{0,63}$" })] });
 const SYSTEM: Schema = obj({
   format: { const: SYSTEM_FORMAT }, at: str({ pattern: SYS_DATE }), target: str({ pattern: TARGET_ID.source }), repair: { enum: [...REPAIR_POLICIES] }, alert: obj({ status: { enum: [...ALERT_STATUSES] }, provider: str({ pattern: ALERT_PROVIDER_ID.source }) }, ["status"], { additionalProperties: false }),
+  spaces: arr(obj({
+    id: str({ pattern: SPACE_ID_PATTERN }), title: str({ pattern: "^[^\\u0000-\\u001f]*\\S[^\\u0000-\\u001f]*$", maxLength: SPACE_TITLE_MAX }),
+    sync: { enum: [...SYNC_STATUSES] }, health: { enum: [...HEALTH_STATUSES] },
+    roles: { type: "object", propertyNames: { pattern: SPACE_ROLE.source }, additionalProperties: obj({ chart: str({ pattern: CHART_ID }), agent: str({ minLength: 1 }) }, ["chart", "agent"], { additionalProperties: false }) },
+    missing: arr(obj({ chart: str({ pattern: CHART_ID }), role: str({ pattern: SPACE_ROLE.source }) }, ["chart", "role"], { additionalProperties: false }), { minItems: 1 }),
+  }, ["id", "title", "sync", "health", "roles"], { additionalProperties: false }), { minItems: 1 }),
   releases: arr(obj({
-    chart: str({ pattern: CHART_ID }), version: str({ pattern: VERSION }), revision: { type: "integer", minimum: 1 }, pinned: { const: true },
+    chart: str({ pattern: CHART_ID }), space: str({ pattern: `^${scopeUntil("$")}$` }), version: str({ pattern: VERSION }), revision: { type: "integer", minimum: 1 }, pinned: { const: true },
     observedRevision: { type: "integer", minimum: 1 }, target: str({ pattern: TARGET_ID.source }),
     sync: { enum: [...SYNC_STATUSES] }, health: { enum: [...HEALTH_STATUSES] },
     objects: arr({
@@ -309,12 +319,26 @@ const SYSTEM: Schema = obj({
         when({ properties: { id: { pattern: "/proof/(alive|ready|installed)/" } }, required: ["id"] }, { not: { required: ["sync"] } }),
       ],
     }),
-  }, ["chart", "version", "revision", "target", "sync", "health", "objects"], { additionalProperties: false })),
+  }, ["chart", "space", "version", "revision", "target", "sync", "health", "objects"], { additionalProperties: false })),
   outside: arr(obj({ kind: { enum: [...OUTSIDE_KINDS] }, id: str({ pattern: "\\S", maxLength: 128 }), name: str({ pattern: "\\S", maxLength: 128 }) }, ["kind", "id"], { additionalProperties: false })),
   todo: arr(obj({
-    chart: str({ pattern: CHART_ID }), step: str({ pattern: TODO_STEP.source }), title: SYS_TEXT(), why: { enum: [...SYSTEM_REASONS] }, needs: { enum: [...TODO_NEEDS] },
-  }, ["chart", "step", "title", "why", "needs"], { additionalProperties: false })),
-}, ["format", "at", "target", "repair", "alert", "releases", "todo"], { additionalProperties: false });
+    chart: str({ pattern: CHART_ID }), space: str({ pattern: `^${scopeUntil("$")}$` }), step: str({ pattern: TODO_STEP.source }), title: SYS_TEXT(), why: { enum: [...SYSTEM_REASONS] }, needs: { enum: [...TODO_NEEDS] },
+  }, ["chart", "space", "step", "title", "why", "needs"], { additionalProperties: false })),
+}, ["format", "at", "target", "repair", "alert", "spaces", "releases", "todo"], { additionalProperties: false });
+
+// The spaces of a machine (alta.spaces/0.1, docs/standards/alta-spaces-0.1.md); `checkSpaces` is the reference: `default`
+// first, ids listed once, a binding's provider of its kind, a channel group's provider a channel are its own.
+const SPACES_DATE = "^\\d{4}-\\d{2}-\\d{2}T";
+const SPACES_TITLE = (): Schema => str({ pattern: "^[^\\u0000-\\u001f]*\\S[^\\u0000-\\u001f]*$", maxLength: SPACE_TITLE_MAX });
+const SPACES: Schema = obj({
+  format: { const: SPACES_FORMAT },
+  spaces: arr(obj({
+    id: str({ pattern: SPACE_ID_PATTERN }), title: SPACES_TITLE(), createdAt: str({ pattern: SPACES_DATE }),
+    bindings: { type: "object", propertyNames: { enum: [...NEED_KINDS] }, additionalProperties: str({ pattern: "^[a-z][a-z0-9-]{0,31}$" }) },
+    talk: arr(obj({ id: str({ pattern: TALK_ID.source }), title: SPACES_TITLE(), provider: str({ pattern: "^[a-z][a-z0-9-]{0,31}$" }), for: { enum: [...TALK_FOR] } }, ["id", "title", "provider", "for"], { additionalProperties: false }), { minItems: 1, maxItems: MAX_TALK }),
+    sites: arr(obj({ host: str({ pattern: "^[a-z0-9.-]+\\.[a-z0-9-]{2,63}$" }), at: str({ pattern: SPACES_DATE }) }, ["host", "at"], { additionalProperties: false }), { maxItems: MAX_SPACE_SITES }),
+  }, ["id", "title", "createdAt"], { additionalProperties: false }), { minItems: 1, maxItems: MAX_SPACES }),
+}, ["format", "spaces"], { additionalProperties: false });
 
 // The name of an event: one of the catalog, or `custom.` then one to three words (alta-event-0.1 §2).
 const EVENT_NAME_PATTERN = `^(${EVENT_NAMES.map(n => n.replace(/\./g, "\\.")).join("|")}|${CUSTOM_EVENT.source.replace(/^\^|\$$/g, "")}|${CHART_EVENT.source.replace(/^\^|\$$/g, "")})$`;
@@ -370,7 +394,7 @@ const FLOW: Schema = obj({
 // facts each name of the catalog carries are its own.
 const EVENT: Schema = obj({
   schema: { const: EVENT_SCHEMA }, id: str({ pattern: EVENT_ID.source }), name: str({ pattern: EVENT_NAME_PATTERN }),
-  at: str({ format: "date-time" }), source: str({ pattern: EVENT_SOURCE.source }),
+  at: str({ format: "date-time" }), source: str({ pattern: EVENT_SOURCE.source }), space: str({ pattern: SPACE_ID_PATTERN }),
   data: { type: "object", maxProperties: MAX_EVENT_KEYS, propertyNames: { pattern: EVENT_KEY.source }, additionalProperties: EVENT_VALUE() },
 }, ["schema", "id", "name", "at", "source", "data"], { additionalProperties: false });
 
@@ -389,6 +413,7 @@ export const SCHEMAS: Record<string, Schema> = {
   "alta.repos": document("alta.repos", "alta.repos/0.1: the repositories a machine reads charts from (repos.json)", REPOS, {}),
   "alta.flow": document("alta.flow", "alta.flow/0.1: a flow of work (flow.json of a flow folder)", FLOW, {}),
   "alta.event": document("alta.event", "alta.event/0.1: an event of the machine (a line of the events journal)", EVENT, {}),
+  "alta.spaces": document("alta.spaces", "alta.spaces/0.1: the spaces of a machine (spaces.json)", SPACES, {}),
   "alta.system": document("alta.system", "alta.system/1: the state of a machine, per installed chart and per object, on two axes (system.json)", SYSTEM, {}),
 };
 export interface SchemaField {

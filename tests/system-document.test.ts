@@ -14,17 +14,18 @@ const T0 = "2026-12-01T08:00:00Z";
 /** The example of RFC 0004 §4, whole. */
 const example = (): SystemDocument => ({
   format: "alta.system/1", at: T, target: "mac-mini", repair: "auto", alert: { status: "ready", provider: "telegram" },
+  spaces: [{ id: "default", title: "This machine", sync: "synced", health: "degraded", roles: {} }],
   releases: [{
-    chart: "morning-brief", version: "1.2.0", revision: 3, target: "mac-mini", sync: "synced", health: "degraded",
+    chart: "morning-brief", space: "default", version: "1.2.0", revision: 3, target: "mac-mini", sync: "synced", health: "degraded",
     objects: [
-      { kind: "agent", id: "mac-mini/morning-brief/agent/brief", title: { en: "Morning brief", fr: "Point du matin" }, sync: "synced", health: "healthy", since: T0 },
-      { kind: "automation", id: "mac-mini/morning-brief/automation/daily", title: { en: "Every morning at 8", fr: "Chaque matin à 8 h" },
+      { kind: "agent", id: "mac-mini/default/morning-brief/agent/brief", title: { en: "Morning brief", fr: "Point du matin" }, sync: "synced", health: "healthy", since: T0 },
+      { kind: "automation", id: "mac-mini/default/morning-brief/automation/daily", title: { en: "Every morning at 8", fr: "Chaque matin à 8 h" },
         sync: "synced", health: "healthy", since: T0, wanted: "on", seen: "on", lastRun: { at: "2026-12-07T07:00:04Z", ok: true } },
-      { kind: "proof", id: "mac-mini/morning-brief/proof/alive/channel", title: { en: "Telegram answers", fr: "Telegram répond" },
+      { kind: "proof", id: "mac-mini/default/morning-brief/proof/alive/channel", title: { en: "Telegram answers", fr: "Telegram répond" },
         health: "degraded", reason: "SigninMissing", message: "token refused", since: "2026-12-07T11:35:00Z", repairs: ["reconnect-channel"] },
     ],
   }],
-  todo: [{ chart: "morning-brief", step: "signin-need-telegram", why: "SigninMissing", needs: "person", title: { en: "Reconnect Telegram", fr: "Rebrancher Telegram" } }],
+  todo: [{ chart: "morning-brief", space: "default", step: "signin-need-telegram", why: "SigninMissing", needs: "person", title: { en: "Reconnect Telegram", fr: "Rebrancher Telegram" } }],
 });
 const rules = (d: unknown) => systemProblems(d).map(p => p.rule);
 const edit = (f: (d: any) => void) => { const d: any = example(); f(d); return d; };
@@ -100,20 +101,22 @@ describe("the one state shape, flattened on an object", () => {
 });
 
 describe("object ids", () => {
-  it("<target>/<chart>/<kind>/<local id>, read back", () => {
-    expect(objectId("mac-mini", "morning-brief", "agent", "brief")).toBe("mac-mini/morning-brief/agent/brief");
-    expect(parseObjectId("mac-mini/morning-brief/agent/brief")).toEqual({ target: "mac-mini", chart: "morning-brief", kind: "agent", local: "brief" });
-    expect(parseObjectId("m-x7k2p9/morning-brief/automation/brief.daily")?.local).toBe("brief.daily");
+  it("<target>/<space or machine>/<chart>/<kind>/<local id>, read back", () => {
+    expect(objectId("mac-mini", "default", "morning-brief", "agent", "brief")).toBe("mac-mini/default/morning-brief/agent/brief");
+    expect(parseObjectId("mac-mini/default/morning-brief/agent/brief")).toEqual({ target: "mac-mini", scope: "default", chart: "morning-brief", kind: "agent", local: "brief" });
+    expect(objectId("mac-mini", "machine", "flows-inngest", "proof", "alive/up")).toBe("mac-mini/machine/flows-inngest/proof/alive/up");
+    expect(parseObjectId("mac-mini/atelier-nord/social-posts/agent/writer")).toMatchObject({ scope: "atelier-nord", chart: "social-posts" });
+    expect(parseObjectId("m-x7k2p9/default/morning-brief/automation/brief.daily")?.local).toBe("brief.daily");
   });
   it("a proof's local id is its role and its id", () => {
     for (const [role, id] of [["alive", "channel"], ["ready", 1], ["installed", 2], ["part", "agent"]] as const) {
-      const full = objectId("mac-mini", "morning-brief", "proof", proofLocalId(role, id));
+      const full = objectId("mac-mini", "default", "morning-brief", "proof", proofLocalId(role, id));
       expect(parseObjectId(full)).toMatchObject({ kind: "proof", role, local: `${role}/${id}` });
     }
   });
   it("refuses what does not follow the grammar", () => {
-    for (const bad of ["mac-mini/morning-brief/agent", "Mac/morning-brief/agent/a", "mac-mini/morning-brief/robot/a", "mac-mini/morning-brief/agent/a/b",
-      "mac-mini/morning-brief/proof/channel", "mac-mini/morning-brief/proof/ready/x", "mac-mini/morning-brief/proof/other/x", "mac-mini/morning-brief/agent/../x", 3])
+    for (const bad of ["mac-mini/default/morning-brief/agent", "Mac/default/morning-brief/agent/a", "mac-mini/default/morning-brief/robot/a", "mac-mini/default/morning-brief/agent/a/b",
+      "mac-mini/default/morning-brief/proof/channel", "mac-mini/default/morning-brief/proof/ready/x", "mac-mini/default/morning-brief/proof/other/x", "mac-mini/default/morning-brief/agent/../x", "mac-mini/morning-brief/agent/brief", "mac-mini/all/morning-brief/agent/brief", "mac-mini/a--b/morning-brief/agent/brief", 3])
       expect(parseObjectId(bad)).toBeNull();
   });
 });
@@ -137,6 +140,7 @@ describe("checkSystem", () => {
       { ...r.objects.find((o: any) => o.kind === "automation"), sync: "synced", health: "unknown" },
     ].map(({ reason, message, lastRepair, ...o }: any) => o);
     d.releases[0] = withAxes(r);
+    d.spaces[0].health = d.releases[0].health;
     d.todo = []; d.totals = undefined;
     expect(d.releases[0].health).toBe("healthy");
     expect(checkSystem(d).filter((p: string) => p.includes("the worst of"))).toEqual([]);
@@ -161,7 +165,7 @@ describe("checkSystem", () => {
     expect(rules(edit(d => { d.releases[0].objects[0].summary = "Writes the brief."; }))).toEqual(["system.format"]);
     expect(rules(edit(d => { d.releases[0].objects[2].message = "x".repeat(201); }))).toEqual(["system.format"]);
     expect(rules(edit(d => { d.releases[0].objects[2].message = "two\nlines"; }))).toEqual(["system.format"]);
-    expect(rules(edit(d => { d.releases[0].objects[1].wanted = { cron: "0 8 * * *" }; d.releases[0].objects[1].sync = "out-of-sync"; d.releases[0].sync = "out-of-sync"; }))).toEqual(["system.format"]);
+    expect(rules(edit(d => { d.releases[0].objects[1].wanted = { cron: "0 8 * * *" }; d.releases[0].objects[1].sync = "out-of-sync"; d.releases[0].sync = "out-of-sync"; d.spaces[0].sync = "out-of-sync"; }))).toEqual(["system.format"]);
     expect(rules(edit(d => { d.todo = undefined; }))).toEqual(["system.format"]);
   });
   it("system.key: an unknown key, at any level", () => {
@@ -193,19 +197,19 @@ describe("checkSystem", () => {
     expect(rules(edit(d => { delete d.releases[0].objects[0].sync; }))).toEqual(["system.status"]);
     expect(rules(edit(d => { d.releases[0].objects[2].sync = "synced"; }))).toEqual(["system.status"]);
     expect(rules(edit(d => {
-      d.releases[0].objects.push({ kind: "proof", id: "mac-mini/morning-brief/proof/part/agent", title: { en: "The agent", fr: "L'agent" }, sync: "out-of-sync", health: "healthy", reason: "PartDrift", since: T });
-      d.releases[0].sync = "out-of-sync";
+      d.releases[0].objects.push({ kind: "proof", id: "mac-mini/default/morning-brief/proof/part/agent", title: { en: "The agent", fr: "L'agent" }, sync: "out-of-sync", health: "healthy", reason: "PartDrift", since: T });
+      d.releases[0].sync = "out-of-sync"; d.spaces[0].sync = "out-of-sync";
     }))).toEqual([]);
     expect(rules(edit(d => {
-      d.releases[0].objects.push({ kind: "proof", id: "mac-mini/morning-brief/proof/part/agent", title: { en: "The agent", fr: "L'agent" }, health: "healthy", since: T });
+      d.releases[0].objects.push({ kind: "proof", id: "mac-mini/default/morning-brief/proof/part/agent", title: { en: "The agent", fr: "L'agent" }, health: "healthy", since: T });
     }))).toEqual(["system.status"]);
   });
   it("system.id: the machine's name, an id of the wrong grammar, of another release or kind, twice", () => {
     expect(rules(edit(d => { d.target = "Mac Mini"; }))).toEqual(["system.id"]);
     expect(rules(edit(d => { d.releases[0].objects[0].id = "brief"; }))).toEqual(["system.id"]);
-    expect(rules(edit(d => { d.releases[0].objects[0].id = "studio/morning-brief/agent/brief"; }))).toEqual(["system.id"]);
-    expect(rules(edit(d => { d.releases[0].objects[0].id = "mac-mini/other-chart/agent/brief"; }))).toEqual(["system.id"]);
-    expect(rules(edit(d => { d.releases[0].objects[0].id = "mac-mini/morning-brief/skill/brief"; }))).toEqual(["system.id"]);
+    expect(rules(edit(d => { d.releases[0].objects[0].id = "studio/default/morning-brief/agent/brief"; }))).toEqual(["system.id"]);
+    expect(rules(edit(d => { d.releases[0].objects[0].id = "mac-mini/default/other-chart/agent/brief"; }))).toEqual(["system.id"]);
+    expect(rules(edit(d => { d.releases[0].objects[0].id = "mac-mini/default/morning-brief/skill/brief"; }))).toEqual(["system.id"]);
     expect(rules(edit(d => { d.releases[0].objects[1].id = d.releases[0].objects[0].id; d.releases[0].objects[1].kind = "agent"; delete d.releases[0].objects[1].lastRun; delete d.releases[0].objects[1].wanted; delete d.releases[0].objects[1].seen; }))).toEqual(["system.id"]);
     expect(rules(edit(d => { d.releases.push(structuredClone(d.releases[0])); }))).toEqual(expect.arrayContaining(["system.id"]));
   });
@@ -215,7 +219,7 @@ describe("checkSystem", () => {
   });
   it("system.diff: wanted and seen differ on a synced object", () => {
     expect(rules(edit(d => { d.releases[0].objects[1].seen = "off"; }))).toEqual(["system.diff"]);
-    expect(rules(edit(d => { const o = d.releases[0].objects[1]; o.seen = "off"; o.sync = "out-of-sync"; o.reason = "ObjectModified"; d.releases[0].sync = "out-of-sync"; }))).toEqual([]);
+    expect(rules(edit(d => { const o = d.releases[0].objects[1]; o.seen = "off"; o.sync = "out-of-sync"; o.reason = "ObjectModified"; d.releases[0].sync = "out-of-sync"; d.spaces[0].sync = "out-of-sync"; }))).toEqual([]);
   });
   it("outside: what runs outside any chart, with no state", () => {
     expect(checkSystem(edit(d => { d.outside = [{ kind: "agent", id: "scratch", name: "Scratch" }, { kind: "automation", id: "job-1" }]; }))).toEqual([]);

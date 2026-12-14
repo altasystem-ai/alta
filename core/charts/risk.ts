@@ -12,6 +12,7 @@ import { candidates, needService, needsOf, provider, siteService, sitesOf, type 
 import { grantable, repairKind, repairWords, type Repair } from "./repairs";
 import { EXECUTORS } from "../runs/executors";
 import { mcpHost, mcpOf, mcpSource, mcpWay } from "./mcp";
+import { chartScope } from "../spaces/spaces";
 
 export type RiskLevel = "low" | "medium" | "high";
 export const RISK_LEVELS: readonly RiskLevel[] = ["low", "medium", "high"];
@@ -25,6 +26,7 @@ export const RISK_RULES = [
   { id: "risk.cloud-model", level: "high" },
   { id: "risk.owner-browser", level: "high" },
   { id: "risk.mcp-code", level: "high" },
+  { id: "risk.space-shell", level: "high" },
   { id: "risk.install", level: "medium" },
   { id: "risk.signin", level: "medium" },
   { id: "risk.channel", level: "medium" },
@@ -125,6 +127,9 @@ export function riskOf(chart: Chart | Loose, tables: RiskTables = {}, bindings?:
   const servers = Object.entries(mcpOf(c)).filter(([, s]) => s && typeof s === "object");
   const code = servers.filter(([, s]) => mcpWay(s) === "npm" || mcpWay(s) === "pypi").map(([id, s]) => `${id}: ${mcpSource(s)}`);
   if (code.length) say("risk.mcp-code", `It runs MCP servers downloaded from a package registry on this machine (${list(code)}).`, `Il fait tourner sur cette machine des serveurs MCP téléchargés depuis un registre de paquets (${list(code)}).`);
+  // A space is not a sandbox (RFC 0020 §6): an agent of a space that runs programs runs them as the owner.
+  const shell = chartScope(c) === "space" ? agents.filter(a => a?.permissions?.exec?.mode === "allowlist" || allowed(a).includes("shell.run")).map(a => a.id) : [];
+  if (shell.length) say("risk.space-shell", `Can read the files of every space on this machine (${list(shell)}).`, `Peut lire les fichiers de tous les espaces de cette machine (${list(shell)}).`);
   if (caps.includes("install")) say("risk.install", "It installs programs on this machine.", "Il installe des programmes sur cette machine.");
   const signins = [...Object.entries(c.signins ?? {}).filter(([, s]) => s && s.optional !== true).map(([id]) => id), ...needSignins];
   if (signins.length) say("risk.signin", `It needs a sign-in (${list(signins)}).`, `Il demande une connexion (${list(signins)}).`);

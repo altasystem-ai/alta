@@ -717,7 +717,7 @@ chart.json holds a template mark (double braces, a dollar brace or an angle perc
 
 An agent file holds a render mark (a name between double braces) that is not a render name.
 
-**Fix:** Use owner_slug, owner_display, language, timezone, home, agents, engine, os_repo, model_primary, template_ref, telegram_group or telegram_topic.
+**Fix:** Use owner_slug, owner_display, language, timezone, home, space, space_title, agents, engine, os_repo, model_primary, template_ref, telegram_group or telegram_topic.
 
 ### `chart.render-engine` {#chart-render-engine}
 
@@ -907,9 +907,9 @@ An MCP server of `mcp` is malformed: its id, where it comes from (`from`: an npm
 
 ### `chart.mcp-alta` {#chart-mcp-alta}
 
-An MCP server uses Alta's own (`from: { alta }`, or the id `alta`) in a chart that is not Alta's own, or gives Alta's own server more than its name.
+An MCP server uses Alta's own (`from: { alta }`, or the id `alta`) in a chart that is not Alta's own, or gives Alta's own server more than its name; or a server id starts with `alta-`, or an agent names `mcp.alta-<…>.<tool>` (the runtime name of an instance's Alta server).
 
-**Fix:** Only Alta's own charts write `"from": { "alta": "events" }`; any other server takes an id of its own.
+**Fix:** Only Alta's own charts write `"from": { "alta": "events" }`; any other server takes an id of its own; an agent names `mcp.alta.<tool>`, and the server resolves it to its instance's.
 
 ### `chart.mcp-secret` {#chart-mcp-secret}
 
@@ -1541,6 +1541,24 @@ A key the manifest does not have.
 
 **Fix:** Remove it, or check its spelling.
 
+### `chart.space` {#chart-space}
+
+`space` is malformed: an unknown key or scope, `space` scope on a system, runtime, package or skill chart or on one with `services` or `hooks`, a role that is not a word (or `member`), more than 4 roles, a role naming an unknown agent, one agent with two roles, `requires` naming a role the chart holds, `roles`, `requires` or `uses` on a chart of the machine scope, a `uses` that is not `mcp:<server>`, or a server's `share` that is not `space`.
+
+**Fix:** Write `"space": { "roles": { "lead": "<agent id>" } }` on an agent or team chart, or `"space": { "scope": "machine" }` without roles.
+
+### `chart.space-cross` {#chart-space-cross}
+
+A chart of space scope names an MCP server the machine registers for every agent (`gbrain`), or a chart of the machine scope says `share` on a server.
+
+**Fix:** Use the space's own knowledge tools in a chart of space scope; write `share` only in a chart of space scope.
+
+### `chart.name-dash` {#chart-name-dash}
+
+An agent id, an automation key, an MCP server id, a role or a flow id holds `--`.
+
+**Fix:** Write one dash: `--` separates a space from a name in the runtime.
+
 ## The state of a machine {#standard-system}
 
 Standard: [The state of a machine](/reference/advanced/specs/alta-system-1)
@@ -1565,9 +1583,9 @@ A value outside its closed list (a sync or health status, a reason, `repair`, `a
 
 ### `system.id` {#system-id}
 
-A machine's name that is not one, an object id that is not `<target>/<chart>/<kind>/<local id>`, that does not start with its release's target and chart, names another kind or appears twice, or one chart listed twice on one machine.
+A machine's name that is not one, an object id that is not `<target>/<space or machine>/<chart>/<kind>/<local id>`, that does not start with its release's target, space and chart, names another kind or appears twice, or one chart listed twice in one space of one machine.
 
-**Fix:** Build the id from the release's `target` and `chart`, the object's `kind` and its local id (a proof: `alive/<id>`, `ready/<n>`, `installed/<n>` or `part/<part id>`).
+**Fix:** Build the id from the release's `target`, `space` and `chart`, the object's `kind` and its local id (a proof: `alive/<id>`, `ready/<n>`, `installed/<n>` or `part/<part id>`).
 
 ### `system.todo-step` {#system-todo-step}
 
@@ -1580,6 +1598,28 @@ A todo's `step` is not a step id of the chart's install plan, or one chart and s
 A `synced` object whose `wanted` and `seen` differ.
 
 **Fix:** Make the object `out-of-sync` with the reason of the difference, or give it the same `wanted` and `seen`.
+
+### `system.space` {#system-space}
+
+The document's `spaces` or a `space`: its shape, a space listed twice, `default` missing or not first, a release or todo of a space not listed, a role whose holder is not a release of that space, one agent holding two roles, a missing role that is held, or a space whose axes are not the worst of its releases'.
+
+**Fix:** Fix the server that wrote it: `checkSystem` refuses it, and the server never serves it.
+
+## Spaces {#standard-spaces}
+
+Standard: [Spaces](/reference/advanced/specs/alta-spaces-0.1)
+
+### `spaces.format` {#spaces-format}
+
+The spaces file is malformed: its `format`, a title (one line, 1 to 60 characters), a date, `bindings` (a need kind and a provider of that kind), `talk` (1 to 4 channel groups), `sites`, more than 16 spaces, or `default` missing or not first.
+
+**Fix:** Let the server write the file: `alta space add`, `alta space rename` and `alta space remove` change it.
+
+### `spaces.id` {#spaces-id}
+
+A space id outside the grammar (a lower-case letter, then 1 to 31 lower-case letters, digits or dashes), ending with a dash, holding `--`, reserved (machine, all, any, spaces, charts, member), or listed twice.
+
+**Fix:** Choose another id, such as `atelier-nord`.
 
 ## Flows {#standard-flow}
 

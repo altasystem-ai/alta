@@ -118,7 +118,9 @@ space?: {
 
 Kinds `system`, `runtime`, `package` and `skill` are always `machine`; `module` and `content` may say `space`; a chart
 that lists `services` (one owner per port and label on a machine, alta-chart §9) or `hooks` is `machine` (rule
-`chart.space`).
+`chart.space`). With no `scope`, an agent or team chart whose agents allow a machine-wide MCP server (`gbrain`, §6) is
+`machine` too, so that a chart written before spaces stays valid; with `"scope": "space"` it is refused
+(`chart.space-cross`).
 
 **Identity.** An instance is `<space>/<chart>`, written so in routes, the command line and the machine's document
 (`atelier-nord/social-posts`); a chart of the machine scope is `machine/<chart>`. A space holds one instance of a chart
@@ -171,7 +173,7 @@ until that one is removed (409, `RoleNeeded`), as alta-chart §7 rule 5 does for
   "author": "Example", "license": "MIT", "price": "free", "origin": "community", "locality": "cloud",
   "space": { "roles": { "marketing": "writer" }, "requires": ["lead"] },
   "needs": { "mind": {}, "channel": {}, "browser": { "sites": ["www.instagram.com"] } },
-  "values": { "tone": { "kind": "text", "label": { "en": "Tone of the posts", "fr": "Ton des publications" }, "max": 80 } },
+  "values": { "style": { "kind": "text", "label": { "en": "Style of the posts", "fr": "Style des publications" }, "max": 80 } },
   "agents": [{ "id": "writer", "name": { "en": "Posts writer", "fr": "Rédaction des publications" },
     "files": ["SOUL.md", "AGENTS.md"], "model": "need:mind", "channel": "need:channel",
     "permissions": { "tools": { "allow": ["fs.read", "fs.write", "web.browse", "mcp.alta.event_emit"],
@@ -470,7 +472,8 @@ With only `default`, nothing says "space": the catalog says "Add". `alta status`
   and loses its sessions. Bare names cost one set shared with the machine scope, which "One owner per object" guards.
 - **The word.** "workspace" is the runtime's folder of an agent, "profile" a runtime install (written "runtime
   profile" here) and RFC 0021's set of blocks, "tenant" says a customer. "space" is already used in the SDK for a
-  documentation space (`packages/sdk/src/rules.ts`, type `Space`); that type is renamed `DocsSpace` with this change.
+  documentation space (`packages/sdk/src/rules.ts`, type `Space`); that type keeps its name (see "Changes during
+  comment").
 - **Do nothing**: charts copied under another id per activity. Events and files mix, and upgrades break.
 
 ## Implementation and examples
@@ -514,3 +517,33 @@ page `docs/standards/alta-spaces-0.1.md`. Examples: `examples/spaces/spaces.json
    until then these tools are narrowed in every space as soon as a second space exists.
 
 ## Changes during comment
+
+Wave 1 (the formats) was implemented; these changes follow the code:
+
+- **The default scope keeps today's charts valid.** As written, an agent chart that allows `mcp.gbrain.*` (the
+  example `morning-brief`, the flow example `voice-tasks`) became of space scope by default, then refused by
+  `chart.space-cross`, against "a chart without `space` stays valid" (Compatibility). `chartScope` now gives the
+  machine scope, with no `scope`, to an agent or team chart that lists `services` or `hooks` or whose agents allow a
+  machine-wide server (`machineMcpNamed`); `chart.space-cross` refuses it only with an explicit `"scope": "space"`.
+  Section 3 says so.
+- **The example value `tone` is `style`.** "Ton des publications" is refused by `chart.texts-address` ("ton" is a
+  form of "tu"); the example `examples/chart-agent/social-posts` says « Style des publications ». Section 3 follows.
+- **The SDK type `Space` keeps its name.** It is exported by `@altasystem/sdk` and names a documentation space; the
+  new code names its types `Space`, `Spaces` and `SpaceChart` in `core/spaces/spaces.ts`, which `rules.ts` does not
+  import, so nothing collides. Renaming an exported type would break its callers for no gain.
+- **Where the refused examples live.** Each new rule has a refused example under `examples/spaces/_refused/` (a
+  folder whose name starts with `_` is skipped by `alta lint` of the repository); `tests/spaces.test.ts` checks the
+  rule each one gives.
+- **The spaces file's whole-file problems** are reported with the field `document` (`formatSpacesProblem`), so that
+  `alta lint --explain` finds their rule.
+- **`sha256` moved to `core/platform/sha256.ts`**, so that `altaServerName` (protocol layer) computes the same digest
+  as the SDK's packs; `packages/sdk/src/pack.ts` keeps its exported `sha256`.
+- **The examples leave `requires.alta` unset**: no published version of the engine reads `space` yet; the field is set
+  when that version is known.
+- **Left to wave 2** (they run programs or change a machine's files): the routes `/api/spaces*` and `space` on
+  `/api/charts/*`, the spaces file on disk and `migrateSpaces`, the release records under `spaces/<space>/`, the
+  guard's keys, the owner label's `space`, the runtime names given to adapters (`render-input.mjs`, `mcp-input.mjs`,
+  the OpenClaw grammar and groups), Alta's server per instance (`server/alta-mcp/`, `alta.connect`,
+  `alta.disconnect`, `alta-mcp`), the render of the marks `space` and `space_title`, `bind` rule 4 with a space's
+  `bindings`, the channel groups, `space` on runs (`alta.run/0.1`), on the grants file and in the SDK's `emit`, and the
+  pages and commands that group by space. The validators of wave 1 already accept and check what they will write.

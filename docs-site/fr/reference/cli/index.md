@@ -48,4 +48,5 @@ type: "index"
 | repos | `alta.repos/0.1` | `alta.repos/0.1` |
 | system | `alta.system/1` | `alta.system/1` |
 | flow | `alta.flow/0.1` | `alta.flow/0.1` |
+| spaces | `alta.spaces/0.1` | `alta.spaces/0.1` |
 | app | `alta.app/0.1` | `alta.app/0.1` |

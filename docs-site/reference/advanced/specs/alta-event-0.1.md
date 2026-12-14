@@ -30,9 +30,15 @@ Event {
   name: <a name of the catalog> | custom.<name> | chart.<chart id>.<name>
   at: ISO 8601                                 when it happened
   source: ^[a-z][a-z0-9-]{1,31}$               who says so: flows, missions, or the name a program gives itself
+  space?: <space id>                           the space it happened in; absent for the machine scope
   data: { <key>: string | number | boolean }   the facts: 24 keys at most, a text of 500 characters at most
 }
 ```
+
+**The space** ([alta-spaces-0.1](alta-spaces-0.1)) is a field of the envelope, never a fact: a key `space` in
+`data` is refused. `space` is a space id; given the machine's spaces, `checkEvent` refuses a space the machine does
+not have, and, given its instances, an event `chart.<chart id>.<name>` said in a space where that chart has no
+instance. An event of the machine scope has no `space`.
 
 A key matches `^[a-z][A-Za-z0-9]{0,31}$`. **An event holds facts, never content**: who, which run, which step, how
 long, a path. Never the words of a message, an agent's answer, a comment, the content of a file, a secret. A listener

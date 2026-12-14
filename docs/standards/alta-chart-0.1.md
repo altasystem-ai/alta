@@ -222,6 +222,54 @@ Every rule is `chart.extension` (an error), but one:
 The extensions known in this repository, each specified on its app's page: `alta.world`
 ([alta-world-extension-0.1](alta-world-extension-0.1.md)).
 
+## 3b. Space
+
+Code: `core/spaces/spaces.ts` (`chartScope`, `chartSpaceProblems`, the roles of a space), `core/spaces/space-id.ts`.
+Proposal: RFC 0020 (`rfcs/0020-spaces-and-chart-instances.md`). The spaces of a machine are their own file
+([alta-spaces-0.1](alta-spaces-0.1.md)).
+
+A machine holds one or more **spaces**: named partitions, each with its chart instances, its connections and its place
+to talk. A chart says whether it is installed once per space or once per machine, and the role its agents hold in
+their space, in one optional top-level field:
+
+```
+space?: {
+  scope?: "space" | "machine"      default: "space" for kinds agent and team (see Scope), "machine" for every other kind
+  roles?: { <role>: <agent id> }   1 to 4; a role is ^[a-z][a-z0-9-]{1,31}$, no "--", never "member"
+  requires?: <role>[]              roles another instance of the same space holds before this one installs
+  uses?: "mcp:<server>"[]          shared MCP servers of the space another instance declares (section 10a)
+}
+```
+
+- **Scope.** A `system`, `runtime`, `package` or `skill` chart is always of the machine scope. A chart that lists
+  `services` (one owner per port and label on a machine, section 9) or `hooks` is of the machine scope by default, and
+  may not say `space`. A `module` or `content` chart may say `"scope": "space"`. An agent or team chart whose agents allow an
+  MCP server the machine registers for every agent (`gbrain`, the machine's memory) is of the machine scope by
+  default, so a chart written before spaces stays valid; with `"scope": "space"` it is refused (`chart.space-cross`):
+  what it would read was written by agents of every space.
+- **An instance** is one install of a chart in one space, written `<space>/<chart>` (`atelier-nord/social-posts`); a
+  chart of the machine scope is `machine/<chart>`. A space holds one instance of a chart id at most.
+- **Roles.** A role is held by one agent of a space at most, and one agent holds one role at most. `lead` is the only
+  word with a meaning: the agent that speaks for the space to the owner. Every other agent of the space is a
+  **member**. The other words are the author's: they name an agent so that another chart can address it by role.
+  `space.roles` is apart from `agents[].role` (section 9). A chart with `requires: ["lead"]` is greyed in the catalog
+  of a space with no lead (`Blocked`, reason `RoleMissing`); a role another instance holds is refused at consent
+  (`RoleTaken`); an instance whose role another instance requires is not removed (`RoleNeeded`).
+- **Names.** `--` separates a space from a name in the runtime (`atelier-nord--writer`): an agent id, an automation
+  key, an MCP server id, a role or a flow id never holds `--` (`chart.name-dash`). The chart always names its own ids;
+  the server resolves them to runtime names (`runtimeName`): the id as written in the machine scope and in the space
+  `default`, `<space>--<id>` in any other space. The Alta server of an instance is `alta-` and the first 10 hex digits
+  of `sha256("<space or machine>/<chart>")` (`altaServerName`), so a chart never names `mcp.alta-<…>` (`chart.mcp-alta`).
+- **Changing the scope** in a new version is refused as an upgrade (`ScopeChanged`): remove, then install. A new role,
+  a new `requires` or a new `uses` is a widening (section 8).
+
+```json
+"space": { "roles": { "marketing": "writer" }, "requires": ["lead"], "uses": ["mcp:posts"] }
+```
+
+Examples: `examples/chart-agent/space-lead` (the lead, which declares a shared server), `examples/chart-agent/social-posts`
+(a member that requires a lead and uses the shared server).
+
 ## 4. Values
 
 What the owner chooses. Values are asked once, at install (the install dialog, or the value steps of the install
@@ -764,7 +812,8 @@ Pre-release versions only match a range that names a pre-release of the same `MA
 
 Resolution (`resolve(chart, installed, catalog)`, pure):
 
-1. One version of a chart id is installed at a time. No side by side.
+1. One version of a chart id is installed at a time in each space, and one in the machine scope (section 3b). No side
+   by side in one space.
 2. An installed version that satisfies the range is kept. Otherwise the highest version of the catalog that satisfies
    it is proposed, as its own install, first.
 3. A cycle is refused (`chart.requires-cycle`). A chart that requires itself is refused.
@@ -836,6 +885,7 @@ providers bound. A need's sign-ins, its channel and its service count as if the 
 | `risk.net-tool` | medium | an agent allows a tool that reaches the network where it chooses (the Alta tools of the column Net: `web.browse`, `web.search`, `web.fetch`, `channel.send`, `media.make`) |
 | `risk.run-service` | medium | a service of `external` with the phase `run` |
 | `risk.mcp-code` | high | an MCP server from a package registry (`mcp.<server>.from.npm` or `.pypi`, section 10a): its code runs on the machine with the agents' calls |
+| `risk.space-shell` | high | a chart of space scope (section 3b) whose agent allows `shell.run` or runs programs (`exec.mode: "allowlist"`): it runs them as the owner, and can read the files of every space. Its words: "Can read the files of every space on this machine." / « Peut lire les fichiers de tous les espaces de cette machine. » |
 | `risk.mcp-online` | medium | an MCP server at an online address (`mcp.<server>.from.url`, not the loopback): it receives what the agents send it |
 
 `high` if any high rule holds, else `medium` if any rule holds, else `low`. A content chart is always `low`, and
@@ -1131,6 +1181,8 @@ gets readable text:
 | `language` | system.toml `language`, else the profile's `language` (a language's name, such as `French`) | the name of the locale's language (`LC_ALL`, `LC_MESSAGES`, `LANG`, else the system's), `English` when unknown |
 | `timezone` | system.toml `timezone`, else the profile's `timezone` (an IANA name) | `TZ`, else `~/.config/alta/timezone`, else the system's zone, else `UTC` |
 | `home` | the owner's home folder | (always known) |
+| `space` | the id of the instance's space (section 3b); `machine` for a chart of the machine scope | (always known) |
+| `space_title` | the title of the instance's space when the revision is recorded; `This machine` for the machine scope | (always known) |
 
 **An engine mark gets a value only on a machine the engine set up**; otherwise it is left out of `render` and the
 mark stays as written in the agent's file. A community chart that uses one gets a warning from `alta lint`
@@ -1227,6 +1279,7 @@ mcp?: {                                         1 to 8, by server id ^[a-z][a-z0
     secrets?: { <id>: { label: Text, hint?: Text } }    what the owner gives at install, 4 at most
     tools?:   string[]                          the tools it gives; written, an agent may name only those
     when?:    When
+    share?:   "space"                           registered once per space, its secrets asked once (below)
   }
 }
 ```
@@ -1269,7 +1322,16 @@ the runtime hid, such as a key, is typed again); the removal never takes away a 
 
 **Names checked.** An agent that names `mcp.<server>.<tool>` with a server no `mcp` of the chart declares is a
 warning (`chart.mcp-tool`): the owner would register it by hand. The servers Alta's own charts register (`alta`,
-`gbrain`) are known. A tool its server does not list in `tools` is an error.
+`gbrain`) are known. A tool its server does not list in `tools` is an error. A server another instance of the space
+declares with `share: "space"`, named in `space.uses` (section 3b), counts as declared.
+
+**A server shared by a space** (`share: "space"`, a chart of space scope only, `chart.space-cross`): it is registered
+once per space under `<space>--<server>`, with its secrets asked once; it belongs to the space, not to the chart.
+Another instance of the space uses it with `"space": { "uses": ["mcp:<server>"] }`; with no instance that declares it
+in the space, that chart is `Blocked` (`ConnectionMissing`). An instance that declares the same server id another way
+(`from`, `args`, `env`, `headers` or `secrets`) is refused at consent (`ConnectionDiffers`). Alta's own server is never
+shared: it is registered once per instance. A server id never starts with `alta-`, and an agent never names
+`mcp.alta-<…>.<tool>`: that is the runtime name of an instance's Alta server (`chart.mcp-alta`).
 
 Rules: `chart.mcp` (the shape, an unpinned version, an address that is not https, a kind that installs no server: a
 content, skill or runtime chart), `chart.mcp-alta` (Alta's own servers in another chart, or the id `alta`),
@@ -1725,7 +1787,9 @@ Reasons (closed, each with English and French words in `content/copy`, rule `con
 `RuntimeLacks` (`Blocked`: the runtime lacks a capability a required part needs, or cannot refuse a tool),
 `RuntimeDegraded` (the release is installed without an optional part the runtime cannot carry; its state stays the one
 of its proofs), `Unreadable` (`Unknown`: an `alive` proof has read `unverifiable` at every reading for 24 hours;
-section 13, "The decision").
+section 13, "The decision"), `RoleMissing` (`Blocked`: a role the chart requires is held by no other instance of its
+space, section 3b), `RoleTaken` (a role the chart would take is held by another instance of its space), `ConnectionMissing`
+(`Blocked`: a shared server of `space.uses` that no instance of the space declares).
 
 Mapping (`toCondition`, `core/charts/conditions.ts`):
 
@@ -2067,9 +2131,12 @@ object accepts.
 | `chart.agent` | an agent without files, model or permissions; a file that is missing |
 | `chart.events` | an event declared with a bad name, a name used twice, or a fact that is not a short word |
 | `chart.mcp` | an MCP server of `mcp` malformed: its id, its source (an npm or PyPI package pinned to an exact version, an https address, Alta's own), its arguments, variables or headers, its tools; or a chart kind that installs none |
-| `chart.mcp-alta` | Alta's own MCP server (`from: { alta }`, or the id `alta`) in a chart that is not Alta's own, or given more than its name |
+| `chart.mcp-alta` | Alta's own MCP server (`from: { alta }`, or the id `alta`) in a chart that is not Alta's own, or given more than its name; a server id that starts with `alta-`; an agent that names `mcp.alta-<…>.<tool>` |
 | `chart.mcp-secret` | a secret written in the chart (a literal that looks like a key, a secret in the arguments or the address), a secret named and not declared, or declared and never used |
-| `chart.mcp-tool` | an agent names `mcp.<server>.<tool>` with a server the chart does not declare (warning), or a tool its server does not list in `tools` (error) |
+| `chart.mcp-tool` | an agent names `mcp.<server>.<tool>` with a server the chart does not declare nor uses (`space.uses`, warning), or a tool its server does not list in `tools` (error) |
+| `chart.space` | `space` malformed (section 3b): an unknown key or scope, `space` scope on a system, runtime, package or skill chart or with `services` or `hooks`, a role that is not a word or is `member`, more than 4 roles, a role naming an unknown agent, one agent with two roles, `requires` naming a role the chart holds, `roles`, `requires` or `uses` on a chart of the machine scope, a `uses` that is not `mcp:<server>`, a `share` that is not `space` |
+| `chart.space-cross` | a chart of space scope names a server the machine registers for every agent (`gbrain`); a chart of the machine scope says `share` |
+| `chart.name-dash` | an agent id, automation key, MCP server id, role or flow id holds `--` |
 | `chart.flows` | a flow that is not a folder `flows/<flow id>` with a valid `flow.json`, that names another chart, that no `flow.add` part adds, that names an event of the chart `events` does not declare, or whose agent step needs a tool its agent's `permissions.tools` refuses |
 | `chart.automation` | bad key, schedule, or an agent that is not in the chart |
 | `chart.automation-enabled` | an automation that asks to be created on |
@@ -2149,6 +2216,11 @@ Added in code with the standard, each documented on its own page, with a fake in
 | condition reasons | `Unreadable` (section 13, "The decision") |
 | kinds | `content` in place of the three data-only kinds of before (section 3, RFC 0007) |
 | fields | `extensions`, and its registry of validators in code (section 3a, RFC 0007); five fields that only one app read left the chart for that app's extension, `alta.world` (alta-world-extension-0.1) |
+| fields | `space { scope, roles, requires, uses }` (section 3b) and `mcp.<server>.share` (section 10a), RFC 0020 |
+| render marks | `space`, `space_title` (section 9, "Render marks") |
+| condition reasons | `RoleMissing`, `RoleTaken`, `ConnectionMissing` (section 3b) |
+| refusals | `SpaceMissing`, `SpaceExists`, `RoleTaken`, `RoleNeeded`, `ConnectionDiffers`, `ScopeChanged` (`SPACE_REFUSALS`, section 3b) |
+| risk rules | `risk.space-shell` (section 8, "Risk level") |
 
 ## 20. Command line
 

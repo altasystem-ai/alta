@@ -91,7 +91,7 @@ marks"): the owner marks always get a value on any machine; an engine mark only 
 it stays as written (`chart.render-engine`, a warning in a community chart).
 
 ```ts
-const OWNER_RENDER_NAMES = ["owner_slug", "owner_display", "language", "timezone", "home"] as const
+const OWNER_RENDER_NAMES = ["owner_slug", "owner_display", "language", "timezone", "home", "space", "space_title"] as const
 ```
 
 ### `ENGINE_RENDER_NAMES` <Badge type="info" text="const" />
@@ -495,6 +495,8 @@ interface Chart {
   main?: MainAgent;
   /** Data for apps, by app id (§3a): read by the app that registers it, never by the protocol; never run. */
   extensions?: Record<string, Record<string, unknown>>;
+  /** Installed per space or once per machine, and the roles it gives its agents in its space (§3b, RFC 0020). */
+  space?: ChartSpace;
   review?: { reviewer?: { at: string; verdict: "pass" | "warn"; note?: Text }; guardian?: { at: string; touches: string[] } };
 }
 ```

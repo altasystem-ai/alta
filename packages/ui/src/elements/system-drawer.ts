@@ -5,7 +5,7 @@
 // item in the same drawer. It is open only while `item` names an item of its view; Escape and the close button close
 // it (`alta-system-close`). Its action is an event (`alta-system-action`): the page plays the step or shows the plan.
 //
-//   el.view = systemView(doc, catalog); el.setAttribute("item", "mac-mini/note-keeper/agent/keeper")
+//   el.view = systemView(doc, catalog); el.setAttribute("item", "mac-mini/default/note-keeper/agent/keeper")
 import {
   HEALTH_MARK, SYNC_MARK, hasKey, itemOf, statusWord, systemReasonWords, textOf, type HealthStatus, type StringKey, type SyncStatus,
   type SystemItem, type SystemReason as Reason, type SystemView, type Todo,

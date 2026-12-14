@@ -10,6 +10,7 @@ import { checkCatalog, checkLicense } from "../../../core/charts/catalog";
 import { checkIndex } from "../../../core/charts/index-format";
 import { checkRepos } from "../../../core/charts/repos";
 import { checkSystem } from "../../../core/system/document";
+import { checkSpaces } from "../../../core/spaces/spaces";
 import { checkChart, chartWarnings, type Chart, type ChartFile } from "../../../core/charts/chart";
 import { checkFlow, flowWarnings, type Flow } from "../../../core/flows/flow";
 import { checkApp } from "../../../core/apps/app";
@@ -31,6 +32,7 @@ export const KINDS: KindInfo[] = [
   { kind: "repos", schemas: ["alta.repos/0.1"], title: "the repositories a machine reads charts from (repos.json)", guide: "docs/standards/alta-index-0.1.md", space: "protocol" },
   { kind: "system", schemas: ["alta.system/1"], key: "format", title: "the state of a machine (system.json)", guide: "docs/standards/alta-system-1.md", space: "protocol" },
   { kind: "flow", schemas: ["alta.flow/0.1"], title: "flow of work (flow.json of a flow folder)", guide: "docs/standards/alta-flow-0.1.md", space: "protocol" },
+  { kind: "spaces", schemas: ["alta.spaces/0.1"], key: "format", title: "the spaces of a machine (spaces.json)", guide: "docs/standards/alta-spaces-0.1.md", space: "protocol" },
   { kind: "app", schemas: ["alta.app/0.1"], title: "app for Alta OS (alta-app.json of an app folder)", guide: "docs/standards/alta-app-0.1.md", space: "protocol" },
 ];
 export const kindInfo = (k: Kind) => KINDS.find(x => x.kind === k)!;
@@ -94,6 +96,8 @@ const CHECKERS: Record<string, Checker> = {
   repos: doc => ({ problems: checkRepos(doc), warnings: [] }),
   // The state of a machine, as the server writes it: its own check, the one the server runs before serving it.
   system: doc => ({ problems: checkSystem(doc), warnings: [] }),
+  // The spaces of a machine, as the server writes them (RFC 0020).
+  spaces: doc => ({ problems: checkSpaces(doc), warnings: [] }),
   flow: (doc, env) => {
     const fenv = { files: env.flowFiles, agents: env.flowAgents };
     const problems = checkFlow(doc, fenv);

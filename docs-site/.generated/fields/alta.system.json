@@ -221,6 +221,113 @@
      "bounds": "matches `^[a-z][a-z0-9-]{0,31}$`"
     },
     {
+     "name": "spaces",
+     "anchor": "system-spaces",
+     "depth": 0,
+     "type": "object[]",
+     "required": true,
+     "description": "The spaces of the machine, `default` always listed, first: each one's axes, who holds each role, and what is missing.",
+     "bounds": "at least 1 items"
+    },
+    {
+     "name": "spaces.id",
+     "anchor": "system-spaces-id",
+     "depth": 1,
+     "type": "string",
+     "required": true,
+     "description": "The space's id: a lower-case letter, then 1 to 31 lower-case letters, digits or dashes; never `--`, never a reserved word.",
+     "bounds": "matches `^(?!(?:machine|all|any|spaces|charts|member)$)(?!.*--)[a-z][a-z0-9-]{0,30}[a-z0-9]$`"
+    },
+    {
+     "name": "spaces.title",
+     "anchor": "system-spaces-title",
+     "depth": 1,
+     "type": "string",
+     "required": true,
+     "description": "The owner's own name for the space, one line, 60 characters at most, shown as written.",
+     "bounds": "at most 60 characters, matches `^[^\\u0000-\\u001f]*\\S[^\\u0000-\\u001f]*$`"
+    },
+    {
+     "name": "spaces.sync",
+     "anchor": "system-spaces-sync",
+     "depth": 1,
+     "type": "enum",
+     "required": true,
+     "description": "The worst sync of its releases, in the roll-up order of the releases; `unknown` with none.",
+     "values": [
+      "synced",
+      "out-of-sync",
+      "unknown"
+     ]
+    },
+    {
+     "name": "spaces.health",
+     "anchor": "system-spaces-health",
+     "depth": 1,
+     "type": "enum",
+     "required": true,
+     "description": "The worst health of its releases, in the roll-up order of the releases; `unknown` with none.",
+     "values": [
+      "healthy",
+      "progressing",
+      "degraded",
+      "missing",
+      "unknown"
+     ]
+    },
+    {
+     "name": "spaces.roles",
+     "anchor": "system-spaces-roles",
+     "depth": 1,
+     "type": "map of object",
+     "required": true,
+     "description": "Who holds each role an instance of the space declares, by role: `lead` and the author's words."
+    },
+    {
+     "name": "spaces.roles.<id>.chart",
+     "anchor": "system-spaces-roles-chart",
+     "depth": 2,
+     "type": "string",
+     "required": true,
+     "description": "The chart of the instance whose agent holds the role.",
+     "bounds": "matches `^[a-z][a-z0-9-]{1,40}$`"
+    },
+    {
+     "name": "spaces.roles.<id>.agent",
+     "anchor": "system-spaces-roles-agent",
+     "depth": 2,
+     "type": "string",
+     "required": true,
+     "description": "The agent that holds the role, by its id in its chart."
+    },
+    {
+     "name": "spaces.missing",
+     "anchor": "system-spaces-missing",
+     "depth": 1,
+     "type": "object[]",
+     "required": false,
+     "description": "Optional: each role an instance requires and no instance of the space holds; that instance is greyed in the catalog.",
+     "bounds": "at least 1 items"
+    },
+    {
+     "name": "spaces.missing.chart",
+     "anchor": "system-spaces-missing-chart",
+     "depth": 2,
+     "type": "string",
+     "required": true,
+     "description": "The chart of the instance that requires the role.",
+     "bounds": "matches `^[a-z][a-z0-9-]{1,40}$`"
+    },
+    {
+     "name": "spaces.missing.role",
+     "anchor": "system-spaces-missing-role",
+     "depth": 2,
+     "type": "string",
+     "required": true,
+     "description": "The role no instance holds.",
+     "bounds": "matches `^[a-z][a-z0-9-]{1,31}$`"
+    },
+    {
      "name": "releases",
      "anchor": "system-releases",
      "depth": 0,
@@ -236,6 +343,16 @@
      "required": true,
      "description": "The chart's id.",
      "bounds": "matches `^[a-z][a-z0-9-]{1,40}$`",
+     "when": "when `pinned` is `true`"
+    },
+    {
+     "name": "releases.space",
+     "anchor": "system-releases-space",
+     "depth": 1,
+     "type": "string",
+     "required": true,
+     "description": "The space of the instance, or `machine` for a chart installed once per machine.",
+     "bounds": "matches `^(?:machine|(?!(?:machine|all|any|spaces|charts|member)$)(?![^/]*--)[a-z][a-z0-9-]{0,30}[a-z0-9])$`",
      "when": "when `pinned` is `true`"
     },
     {
@@ -346,8 +463,8 @@
      "depth": 2,
      "type": "string",
      "required": true,
-     "description": "`<target>/<chart>/<kind>/<local id>`, unique across machines. A proof's local id is `alive/<id>`, `ready/<n>`, `installed/<n>` (n from 1) or `part/<part id>`.",
-     "bounds": "matches `^[a-z][a-z0-9-]{0,31}/[a-z][a-z0-9-]{1,40}/(?:(?:agent|skill|automation|connection)/[A-Za-z0-9][A-Za-z0-9._:-]{0,63}|proof/(?:(?:alive|part)/[A-Za-z0-9][A-Za-z0-9._:-]{0,63}|(?:ready|installed)/[1-9][0-9]{0,3}))$`"
+     "description": "`<target>/<space or machine>/<chart>/<kind>/<local id>`, unique across machines. A proof's local id is `alive/<id>`, `ready/<n>`, `installed/<n>` (n from 1) or `part/<part id>`.",
+     "bounds": "matches `^[a-z][a-z0-9-]{0,31}/(?:machine|(?!(?:machine|all|any|spaces|charts|member)/)(?![^/]*--)[a-z][a-z0-9-]{0,30}[a-z0-9])/[a-z][a-z0-9-]{1,40}/(?:(?:agent|skill|automation|connection)/[A-Za-z0-9][A-Za-z0-9._:-]{0,63}|proof/(?:(?:alive|part)/[A-Za-z0-9][A-Za-z0-9._:-]{0,63}|(?:ready|installed)/[1-9][0-9]{0,3}))$`"
     },
     {
      "name": "releases.objects.title",
@@ -466,6 +583,9 @@
       "RuntimeLacks",
       "RuntimeDegraded",
       "Unreadable",
+      "RoleMissing",
+      "RoleTaken",
+      "ConnectionMissing",
       "ObjectMissing",
       "ObjectModified",
       "ObjectExtra",
@@ -670,6 +790,15 @@
      "bounds": "matches `^[a-z][a-z0-9-]{1,40}$`"
     },
     {
+     "name": "todo.space",
+     "anchor": "system-todo-space",
+     "depth": 1,
+     "type": "string",
+     "required": true,
+     "description": "The space of the instance the todo is for, or `machine`.",
+     "bounds": "matches `^(?:machine|(?!(?:machine|all|any|spaces|charts|member)$)(?![^/]*--)[a-z][a-z0-9-]{0,30}[a-z0-9])$`"
+    },
+    {
      "name": "todo.step",
      "anchor": "system-todo-step",
      "depth": 1,
@@ -741,6 +870,9 @@
       "RuntimeLacks",
       "RuntimeDegraded",
       "Unreadable",
+      "RoleMissing",
+      "RoleTaken",
+      "ConnectionMissing",
       "ObjectMissing",
       "ObjectModified",
       "ObjectExtra",

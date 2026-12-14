@@ -29,7 +29,7 @@ export const MAX_MCP_ARGS = 16;
 export const MAX_MCP_TOOLS = 64;
 export const MCP_SECRET_ARGS = ["secret1", "secret2", "secret3", "secret4"] as const;
 export const MCP_TRANSPORTS = ["streamable-http", "sse"] as const;
-export const MCP_KEYS = ["title", "from", "args", "env", "headers", "secrets", "tools", "when"] as const;
+export const MCP_KEYS = ["title", "from", "args", "env", "headers", "secrets", "tools", "when", "share"] as const;
 const NPM = /^(@[a-z0-9][a-z0-9._-]{0,99}\/)?[a-z0-9][a-z0-9._-]{0,99}$/;
 const PYPI = /^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$/;
 const ENV_NAME = /^[A-Z][A-Z0-9_]{0,63}$/;
@@ -57,6 +57,8 @@ export interface McpServer {
   /** online address only: literals, "$<value>", "secret:<id>" or "Bearer secret:<id>". */
   headers?: Record<string, string>;
   secrets?: Record<string, McpSecret>;
+  /** `space`: registered once per space under `<space>--<server>`, its secrets asked once (RFC 0020 §9). */
+  share?: "space";
   /** The tools it gives: when written, an agent's `mcp.<server>.<tool>` must be one of them. */
   tools?: string[];
   when?: When;
@@ -180,7 +182,7 @@ export interface McpProblem { rule: string; field: string; msg: string; level?: 
  * chart's; `kind`: its kind (a content, skill or runtime chart has none); `values`, `needs`: for the `when`s and the
  * "$<value>" references.
  */
-export function mcpProblems(c: { mcp?: unknown; origin?: unknown; kind?: unknown; values?: unknown; agents?: unknown }, o: { values: Record<string, Value>; needs?: Record<string, never> }): McpProblem[] {
+export function mcpProblems(c: { mcp?: unknown; origin?: unknown; kind?: unknown; values?: unknown; agents?: unknown; space?: unknown }, o: { values: Record<string, Value>; needs?: Record<string, never> }): McpProblem[] {
   const out: McpProblem[] = [];
   const say = (rule: string, field: string, msg: string) => out.push({ rule, field, msg });
   const warn = (rule: string, field: string, msg: string) => out.push({ rule, field, msg, level: "warning" });
@@ -197,6 +199,7 @@ export function mcpProblems(c: { mcp?: unknown; origin?: unknown; kind?: unknown
       const at = `mcp.${id}`;
       if (!MCP_SERVER.test(id)) { say("chart.mcp", at, `a server id is ${MCP_SERVER.source}: lower-case letters, digits, -`); continue; }
       if (id === ALTA_SERVER) { say("chart.mcp-alta", at, `"${ALTA_SERVER}" is the name of Alta's own servers: write "from": { "alta": "events" } under another id`); continue; }
+      if (id.startsWith(`${ALTA_SERVER}-`)) { say("chart.mcp-alta", at, `${id}: a server id that starts with ${ALTA_SERVER}- is the runtime name of an instance's Alta server: choose another id`); continue; }
       if (!isObj(s)) { say("chart.mcp", at, "{ from, args?, env?, headers?, secrets?, tools?, title?, when? }"); continue; }
       for (const k of Object.keys(s)) if (!(MCP_KEYS as readonly string[]).includes(k) && k !== "$comment") say("chart.unknown-key", `${at}.${k}`, `unknown key ${k}`);
       if (s.title !== undefined && !bothLangs(s.title)) say("chart.texts", `${at}.title`, "title in English and French");
@@ -223,7 +226,7 @@ export function mcpProblems(c: { mcp?: unknown; origin?: unknown; kind?: unknown
         only(["alta"]);
         if (c.origin !== "alta") say("chart.mcp-alta", `${at}.from`, "Alta's own servers are only for Alta's own charts");
         if (!(ALTA_MCP as readonly unknown[]).includes(f.alta)) say("chart.mcp-alta", `${at}.from.alta`, `one of Alta's own servers: ${ALTA_MCP.join(", ")}`);
-        if (s.args !== undefined || s.env !== undefined || s.headers !== undefined || s.secrets !== undefined) say("chart.mcp-alta", at, "Alta's own server takes nothing more");
+        if (s.args !== undefined || s.env !== undefined || s.headers !== undefined || s.secrets !== undefined || s.share !== undefined) say("chart.mcp-alta", at, "Alta's own server takes nothing more (never shared: it is registered per instance)");
       }
       if (way !== "url" && s.headers !== undefined) say("chart.mcp", `${at}.headers`, "headers are for an online server (url): a server the runtime starts takes env");
       const name = mcpName(id, s as unknown as McpServer);
@@ -280,12 +283,16 @@ export function mcpProblems(c: { mcp?: unknown; origin?: unknown; kind?: unknown
   // tool a declared server does not give is an error when the server lists its tools.
   const declared = mcpOf(c);
   const byName = new Map(Object.entries(declared).filter(([, s]) => isObj(s)).map(([id, s]) => [mcpName(id, s), s]));
+  // A shared server of the space another instance declares (`space.uses: ["mcp:<server>"]`, RFC 0020 §9) counts as declared.
+  const uses = new Set(isObj(c.space) && Array.isArray(c.space.uses) ? c.space.uses.flatMap(u => { const m = typeof u === "string" ? /^mcp:([a-z][a-z0-9-]{0,27})$/.exec(u) : null; return m ? [m[1]] : []; }) : []);
   agents.forEach((a, i) => {
     for (const k of ["allow", "deny"] as const) {
       const said = new Set<string>();
       for (const [server, tool] of mcpToolsNamed(a?.permissions?.tools?.[k])) {
         const s = byName.get(server);
         const field = `agents[${i}].permissions.tools.${k}`;
+        if (server.startsWith(`${ALTA_SERVER}-`)) { say("chart.mcp-alta", field, `mcp.${server}.${tool}: ${server} is the runtime name of an instance's Alta server; name mcp.${ALTA_SERVER}.${tool}, the server resolves it to the instance's`); continue; }
+        if (!s && uses.has(server)) continue;
         if (!s) {
           if (k === "allow" && !said.has(server) && !(KNOWN_MCP as readonly string[]).includes(server)) { said.add(server); warn("chart.mcp-tool", field, `mcp.${server}.${tool}: no server ${server} in this chart's mcp, so the owner registers it by hand; declare it in mcp (or require the chart that does)`); }
           continue;

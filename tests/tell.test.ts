@@ -18,7 +18,7 @@ const M = 60_000, H = 60 * M;
 const T = Date.parse("2026-12-08T03:00:00Z");
 const ledger = () => { try { return readFileSync(join(HOME, ".local/share/lifecycle/guardian/actions.jsonl"), "utf8").trim().split("\n").map(l => JSON.parse(l)); } catch { return []; } };
 const systemDoc = () => JSON.parse(readFileSync(join(HOME, ".local/state/alta/system.json"), "utf8"));
-const proofObject = (proof: string) => `${TARGET}/alta-os/proof/alive/${proof}`;
+const proofObject = (proof: string) => `${TARGET}/machine/alta-os/proof/alive/${proof}`;
 
 function setup(language: string) {
   const d = join(HOME, ".local/state/alta/charts/alta-os");

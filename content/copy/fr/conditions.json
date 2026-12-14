@@ -37,5 +37,8 @@
  "condition.reason.RuntimeMissing": "Aucun moteur capable de le faire tourner n'est installé ou disponible ici.",
  "condition.reason.RuntimeLacks": "Le moteur de cette machine ne sait pas faire une chose dont il a besoin.",
  "condition.reason.RuntimeDegraded": "Installé sans une partie que le moteur ne sait pas porter.",
- "condition.reason.Unreadable": "Sa vérification ne se lit plus depuis plus d'un jour."
+ "condition.reason.Unreadable": "Sa vérification ne se lit plus depuis plus d'un jour.",
+ "condition.reason.RoleMissing": "Demande un agent de l'espace qui tient un rôle requis. En ajouter un d'abord.",
+ "condition.reason.RoleTaken": "Un autre agent de l'espace a déjà ce rôle.",
+ "condition.reason.ConnectionMissing": "A besoin d'une connexion de l'espace qu'aucun chart de l'espace ne déclare. En ajouter un d'abord."
 }

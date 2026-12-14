@@ -212,7 +212,7 @@ async function reapplyMissing(st, { caps, now, run, paused, policy, runs, about 
     for (const p of B.withMainPart(chart)) if (V.holds(p.when, chosen)) for (const k of T.createdBy(p)) if (!partOf.has(k)) partOf.set(k, p);
     for (const [oid, o] of Object.entries(st.objects ?? {})) {
       const at = S.parseObjectId(oid);
-      if (!at || at.chart !== record.chart || at.kind === "connection" || o?.sync !== "out-of-sync" || o?.reason !== "ObjectMissing") continue;
+      if (!at || at.chart !== record.chart || at.scope !== S.releaseScope(chart, record) || at.kind === "connection" || o?.sync !== "out-of-sync" || o?.reason !== "ObjectMissing") continue;
       const p = partOf.get(`${at.kind}/${at.local}`);
       if (!p) continue;
       const spends = p.do === "automation.enable" && (chart.automations ?? []).some(a => a.key === p.args?.key && a.spends === "model");
@@ -258,8 +258,8 @@ export async function guardOnce({ caps = {}, now = Date.now(), run = runRepair, 
     ledger({ marker: "WARN", result: "asked", reason: "policy", problem: policyProblem, policy: machinePolicy, ...(target ? { target } : {}) }, now);
   if (policyProblem) st.policyProblem = policyProblem; else delete st.policyProblem;
   // The fields every journal line of a proof carries (RFC 0004 §5g): its object, the policy that applied, the machine.
-  const about = (chart, proof, policy) => ({
-    ...(target ? { object: S.objectId(target, chart.id, "proof", S.proofLocalId("alive", proof.id)), target } : {}), policy,
+  const about = (chart, proof, policy, record) => ({
+    ...(target ? { object: S.objectId(target, S.releaseScope(chart, record), chart.id, "proof", S.proofLocalId("alive", proof.id)), target } : {}), policy,
   });
   const runs = ledgerLines(500).filter(l => l.result === "ran" || l.result === "failed").map(l => ({ at: Date.parse(l.at), chart: l.chart, repair: l.repair, kind: l.kind }));
   const env = { home: HOME, map: readJson(MAP), bridges: null };
@@ -287,7 +287,7 @@ export async function guardOnce({ caps = {}, now = Date.now(), run = runRepair, 
       const before = ps.incident;
       const inc = R.nextIncident(before, id, proof.id, passed, now);
       const policy = R.proofPolicy(ic.chart, proof.id, machinePolicy);
-      const tags = about(ic.chart, proof, policy);
+      const tags = about(ic.raw ?? ic.chart, proof, policy, ic.release);
       if (!inc) {
         if (before?.lastRun) ledger({ marker: "OK", chart: id, proof: proof.id, repair: before.lastRun.repair, kind: before.lastRun.kind, result: "fixed", ms: now - before.openedAt, class: R.repairClass(before.lastRun.kind), ...tags }, now);
         st.proofs[key] = { failures: 0, incident: null, lastAt: now };

@@ -4,6 +4,8 @@
 // a program of the owner emits the ones it knows of (a recording came in, it was transcribed) and its own, under
 // `custom.`; a chart declares the ones its agents and programs say, under `chart.<chart id>.` (alta-chart-0.1 §9). A flow may start on an event (`on`, alta-flow-0.1 §3.1). Pure: no disk, no clock, no network.
 
+import { isSpaceId } from "../spaces/space-id";
+
 export const EVENT_SCHEMA = "alta.event/0.1";
 
 export type EventValue = string | number | boolean;
@@ -16,6 +18,8 @@ export interface AltaEvent {
   at: string;
   /** Who says so: `flows`, `missions`, or the short name a program gives itself. */
   source: string;
+  /** The space it happened in (RFC 0020 §7), set by the emitter, never a fact of `data`; absent: the machine scope. */
+  space?: string;
   data: Record<string, EventValue>;
 }
 
@@ -118,11 +122,13 @@ export function checkEventData(name: unknown, data: unknown, declared?: Declared
   if (!data || typeof data !== "object" || Array.isArray(data)) return ["data must be an object"];
   const p: string[] = [];
   const keys = Object.keys(data);
+  if (Object.hasOwn(data, "space")) p.push("data.space: the space of an event is a field of the envelope (space), never a fact");
   if (keys.length > MAX_EVENT_KEYS) p.push(`data: at most ${MAX_EVENT_KEYS} keys`);
   const kind = Object.hasOwn(EVENTS, name) ? EVENTS[name] : declared && Object.hasOwn(declared, name) ? declared[name] : null;
   const known = kind ? new Set([...kind.needs, ...kind.may, ...(isChartEvent(name) ? RUN_FACTS : [])]) : null;
   for (const k of keys) {
     const v = (data as Record<string, unknown>)[k];
+    if (k === "space") continue;
     if (!EVENT_KEY.test(k)) p.push(`data.${k}: a key is a short word (${EVENT_KEY.source})`);
     else if (known && !known.has(k)) p.push(`data.${k}: not a fact of ${name} (${[...known].join(", ")})`);
     else if (!isValue(v)) p.push(`data.${k}: a text of ${MAX_EVENT_TEXT} characters at most, a number, or true or false`);
@@ -131,13 +137,25 @@ export function checkEventData(name: unknown, data: unknown, declared?: Declared
   return p;
 }
 
-/** Problems of an event (empty = valid). `declared`: as `checkEventData`. */
-export function checkEvent(e: unknown, declared?: DeclaredEvents): string[] {
+/**
+ * What the machine holds of its spaces, for the space of an event: the spaces of the spaces file, and the instances
+ * (`<space>/<chart>`). When given, an event of a space no longer there is refused, and a `chart.<chart id>.` event of a
+ * space only when that chart has an instance in that space (RFC 0020 §7).
+ */
+export interface EventScope { spaces?: readonly string[]; instances?: readonly string[] }
+
+/** Problems of an event (empty = valid). `declared`: as `checkEventData`; `scope`: as `EventScope`. */
+export function checkEvent(e: unknown, declared?: DeclaredEvents, scope?: EventScope): string[] {
   const ev = e as AltaEvent;
   if (!ev || typeof ev !== "object" || Array.isArray(ev)) return ["the event must be an object"];
   const p: string[] = [];
   if (ev.schema !== EVENT_SCHEMA) p.push(`schema must be ${EVENT_SCHEMA}`);
-  for (const k of Object.keys(ev)) if (!["schema", "id", "name", "at", "source", "data"].includes(k)) p.push(`${k}: unknown key`);
+  for (const k of Object.keys(ev)) if (!["schema", "id", "name", "at", "source", "space", "data"].includes(k)) p.push(`${k}: unknown key`);
+  if (ev.space !== undefined) {
+    if (!isSpaceId(ev.space)) p.push("space must be a space id (absent for the machine scope)");
+    else if (scope?.spaces && !scope.spaces.includes(ev.space)) p.push(`space: ${ev.space} is not a space of this machine`);
+    else if (scope?.instances && isChartEvent(ev.name) && !scope.instances.includes(`${ev.space}/${chartOfEvent(ev.name)}`)) p.push(`space: the chart ${chartOfEvent(ev.name)} has no instance in ${ev.space}`);
+  }
   if (typeof ev.id !== "string" || !EVENT_ID.test(ev.id)) p.push(`id must match ${EVENT_ID.source}`);
   if (typeof ev.at !== "string" || Number.isNaN(Date.parse(ev.at))) p.push("at must be a date (ISO 8601)");
   if (typeof ev.source !== "string" || !EVENT_SOURCE.test(ev.source)) p.push(`source must match ${EVENT_SOURCE.source}`);

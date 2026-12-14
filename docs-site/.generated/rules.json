@@ -727,7 +727,7 @@
  {
   "id": "chart.mcp-alta",
   "space": "protocol",
-  "summary": "An MCP server uses Alta's own (`from: { alta }`, or the id `alta`) in a chart that is not Alta's own, or gives Alta's own server more than its name."
+  "summary": "An MCP server uses Alta's own (`from: { alta }`, or the id `alta`) in a chart that is not Alta's own, or gives Alta's own server more than its name; or a server id starts with `alta-`, or an agent names `mcp.alta-<…>.<tool>` (the runtime name of an instance's Alta server)."
  },
  {
   "id": "chart.mcp-secret",
@@ -1527,7 +1527,7 @@
  {
   "id": "system.id",
   "space": "protocol",
-  "summary": "A machine's name that is not one, an object id that is not `<target>/<chart>/<kind>/<local id>`, that does not start with its release's target and chart, names another kind or appears twice, or one chart listed twice on one machine."
+  "summary": "A machine's name that is not one, an object id that is not `<target>/<space or machine>/<chart>/<kind>/<local id>`, that does not start with its release's target, space and chart, names another kind or appears twice, or one chart listed twice in one space of one machine."
  },
  {
   "id": "system.todo-step",
@@ -1538,6 +1538,36 @@
   "id": "system.diff",
   "space": "protocol",
   "summary": "A `synced` object whose `wanted` and `seen` differ."
+ },
+ {
+  "id": "chart.space",
+  "space": "protocol",
+  "summary": "`space` is malformed: an unknown key or scope, `space` scope on a system, runtime, package or skill chart or on one with `services` or `hooks`, a role that is not a word (or `member`), more than 4 roles, a role naming an unknown agent, one agent with two roles, `requires` naming a role the chart holds, `roles`, `requires` or `uses` on a chart of the machine scope, a `uses` that is not `mcp:<server>`, or a server's `share` that is not `space`."
+ },
+ {
+  "id": "chart.space-cross",
+  "space": "protocol",
+  "summary": "A chart of space scope names an MCP server the machine registers for every agent (`gbrain`), or a chart of the machine scope says `share` on a server."
+ },
+ {
+  "id": "chart.name-dash",
+  "space": "protocol",
+  "summary": "An agent id, an automation key, an MCP server id, a role or a flow id holds `--`."
+ },
+ {
+  "id": "spaces.format",
+  "space": "protocol",
+  "summary": "The spaces file is malformed: its `format`, a title (one line, 1 to 60 characters), a date, `bindings` (a need kind and a provider of that kind), `talk` (1 to 4 channel groups), `sites`, more than 16 spaces, or `default` missing or not first."
+ },
+ {
+  "id": "spaces.id",
+  "space": "protocol",
+  "summary": "A space id outside the grammar (a lower-case letter, then 1 to 31 lower-case letters, digits or dashes), ending with a dash, holding `--`, reserved (machine, all, any, spaces, charts, member), or listed twice."
+ },
+ {
+  "id": "system.space",
+  "space": "protocol",
+  "summary": "The document's `spaces` or a `space`: its shape, a space listed twice, `default` missing or not first, a release or todo of a space not listed, a role whose holder is not a release of that space, one agent holding two roles, a missing role that is held, or a space whose axes are not the worst of its releases'."
  },
  {
   "id": "env.game",

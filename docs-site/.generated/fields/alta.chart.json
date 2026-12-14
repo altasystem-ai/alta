@@ -2546,6 +2546,71 @@
      "description": "Only when a value is one of a list."
     },
     {
+     "name": "mcp.<id>.share",
+     "anchor": "chart-mcp-share",
+     "depth": 1,
+     "type": "enum",
+     "required": false,
+     "description": "`space`: registered once per space under `<space>--<server>`, its secrets asked once; another instance of the space uses it with `space.uses`. A chart of space scope only.",
+     "values": [
+      "space"
+     ]
+    },
+    {
+     "name": "space",
+     "anchor": "chart-space",
+     "depth": 0,
+     "type": "object",
+     "required": false,
+     "description": "Installed per space or once per machine, and the roles its agents hold in their space (alta-chart §3b). A system, runtime, package, skill chart is always of the machine scope."
+    },
+    {
+     "name": "space.$comment",
+     "anchor": "chart-space-comment",
+     "depth": 1,
+     "type": "string",
+     "required": false,
+     "description": "A note for people; ignored and never shown."
+    },
+    {
+     "name": "space.scope",
+     "anchor": "chart-space-scope",
+     "depth": 1,
+     "type": "enum",
+     "required": false,
+     "description": "`space` (default for an agent or a team chart with no services and no hooks): one instance per space; `machine` (default otherwise): one install per machine.",
+     "values": [
+      "space",
+      "machine"
+     ]
+    },
+    {
+     "name": "space.roles",
+     "anchor": "chart-space-roles",
+     "depth": 1,
+     "type": "map of string",
+     "required": false,
+     "description": "The role each of 1 to 4 of its agents holds in its space, by role: `lead` (the one agent that speaks for the space) or a word of the author's; never `member`."
+    },
+    {
+     "name": "space.requires",
+     "anchor": "chart-space-requires",
+     "depth": 1,
+     "type": "string[]",
+     "required": false,
+     "description": "Roles another instance of the same space must hold before this one installs.",
+     "bounds": "1 to 4 items"
+    },
+    {
+     "name": "space.uses",
+     "anchor": "chart-space-uses",
+     "depth": 1,
+     "type": "string[]",
+     "required": false,
+     "description": "Shared MCP servers of the space that another instance declares (`share: \"space\"`): `mcp:<server>`.",
+     "bounds": "1 to 8 items"
+    },
+    {
      "name": "runtime",
      "anchor": "chart-runtime",
      "depth": 0,

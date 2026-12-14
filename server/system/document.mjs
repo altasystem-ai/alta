@@ -157,7 +157,7 @@ const createdBy = p => T.createdBy(p ?? {});
  *   journal   the repairs journal's lines (guard.mjs `ledgerLines`): each object's `lastRepair` (tell.mjs `lastRepairs`)
  * The caller checks it (`checkSystem`) before anything reads it.
  */
-export function buildDocument({ target, at, repair = S.DEFAULT_REPAIR_POLICY, alert = { status: "none" }, releases, guard, round = [], observed = [], journal = [] }) {
+export function buildDocument({ target, at, repair = S.DEFAULT_REPAIR_POLICY, alert = { status: "none" }, spaces = S.DEFAULT_SPACES, releases, guard, round = [], observed = [], journal = [] }) {
   const answerOf = runtime => observed.find(o => o.runtime === runtime)?.answer;
   const atMs = Date.parse(at);
   const readOf = runtime => observed.find(o => o.runtime === runtime)?.at ?? at;
@@ -173,6 +173,8 @@ export function buildDocument({ target, at, repair = S.DEFAULT_REPAIR_POLICY, al
 
   const docReleases = [...releases].sort((a, b) => (a.record.chart < b.record.chart ? -1 : 1)).map(({ record, chart, raw, chosen, runtime, skillNames = {} }) => {
     const id = record.chart;
+    // The space of the instance (RFC 0020): a record written before spaces is read as default or the machine scope.
+    const scope = S.releaseScope(raw ?? chart, record);
     const objects = [];
     const seen = new Set();
     const alive = (chart?.proofs?.alive ?? []).filter(p => V.holds(p.when, chosen));
@@ -202,7 +204,7 @@ export function buildDocument({ target, at, repair = S.DEFAULT_REPAIR_POLICY, al
     };
 
     const add = (kind, local, title, sync, health, extra = {}) => {
-      const oid = S.objectId(target, id, kind, local);
+      const oid = S.objectId(target, scope, id, kind, local);
       if (!S.parseObjectId(oid) || seen.has(oid)) return;
       seen.add(oid);
       health = installing(`${kind}/${local}`) ?? health;
@@ -327,7 +329,7 @@ export function buildDocument({ target, at, repair = S.DEFAULT_REPAIR_POLICY, al
     }
 
     const observedRevision = Y.observedRevision(owner, answer, carried);
-    return S.withAxes({ chart: id, version: record.version, revision: record.revision, ...(record.pinned === true ? { pinned: true } : {}), ...(observedRevision !== undefined ? { observedRevision } : {}), target, objects });
+    return S.withAxes({ chart: id, space: scope, version: record.version, revision: record.revision, ...(record.pinned === true ? { pinned: true } : {}), ...(observedRevision !== undefined ? { observedRevision } : {}), target, objects });
   });
 
   // What is left to do (RFC 0004 §6, core/system/todo.ts): the guard's stops and requests, the differences, the
@@ -340,14 +342,17 @@ export function buildDocument({ target, at, repair = S.DEFAULT_REPAIR_POLICY, al
     }
     // The guard's sync repair (RFC 0004 lot 4e): what it puts back by itself is no todo.
     const sync = guard?.sync?.state && typeof guard.sync.state === "object" ? { reapply: { state: guard.sync.state, tried: Object.keys(guard.sync.tried ?? {}) } } : {};
-    return { chart, raw, record, chosen, objects: docReleases.find(d => d.chart === record.chart)?.objects ?? [], incidents, ...sync };
+    const space = S.releaseScope(raw ?? chart, record);
+    return { chart, raw, record, chosen, space, objects: docReleases.find(d => d.chart === record.chart && d.space === space)?.objects ?? [], incidents, ...sync };
   }));
 
   // What the runtimes hold with no owner label and no release claims (RFC 0004 §4 `outside`): listed, never a state.
   const outside = observed.flatMap(o => Y.outsideObjects(o.answer, claimed.get(o.runtime)))
     .filter((x, i, all) => all.findIndex(y => y.kind === x.kind && y.id === x.id) === i);
 
-  return { ...S.emptyDocument(target, at, repair, alert), releases: docReleases, ...(outside.length ? { outside } : {}), todo };
+  // The spaces (RFC 0020 §11): their axes from their releases, who holds each role, what is missing.
+  const rowsOfSpaces = S.spaceRows(spaces, docReleases, releases.map(r => r.raw ?? r.chart).filter(Boolean));
+  return { ...S.emptyDocument(target, at, repair, alert), spaces: rowsOfSpaces, releases: docReleases, ...(outside.length ? { outside } : {}), todo };
 }
 
 /** The guard's `objects` from a document (RFC 0004 §5f): per object id, `{ sync?, health, reason?, since }`. */

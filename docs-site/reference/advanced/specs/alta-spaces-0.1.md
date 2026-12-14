@@ -1,0 +1,148 @@
+---
+title: "alta.spaces/0.1: the spaces of a machine"
+type: "reference"
+---
+
+# alta.spaces/0.1: the spaces of a machine
+
+<p class="generated-note">Generated from <a href="https://github.com/altasystem-ai/alta/blob/main/docs/standards/alta-spaces-0.1.md"><code>docs/standards/alta-spaces-0.1.md</code></a> · <code>npm run docs:gen</code></p>
+
+Code: [`core/spaces/space-id.ts`](/reference/advanced/core-api/spaces-space-id) (the id of a space), [`core/spaces/spaces.ts`](/reference/advanced/core-api/spaces-spaces) (the file, `spacesProblems`, `checkSpaces`,
+the scope of a chart, `chartSpaceProblems`, the runtime names `runtimeName` and `altaServerName`, the checks of roles
+and connections), [`core/system/document.ts`](/reference/advanced/core-api/system-document) (a space in the machine's document), [`core/events/events.ts`](/reference/advanced/core-api/events-events) (the `space`
+of an event), [`docs/standards/schemas/alta.spaces.schema.json`](https://github.com/altasystem-ai/alta/blob/main/docs/standards/schemas/alta.spaces.schema.json). Tests: [`tests/spaces.test.ts`](https://github.com/altasystem-ai/alta/blob/main/tests/spaces.test.ts). Examples:
+[`examples/spaces/spaces.json`](https://github.com/altasystem-ai/alta/blob/main/examples/spaces/spaces.json), [`examples/system/system-spaces.json`](https://github.com/altasystem-ai/alta/blob/main/examples/system/system-spaces.json), [`examples/chart-agent/space-lead`](https://github.com/altasystem-ai/alta/tree/main/examples/chart-agent/space-lead),
+[`examples/chart-agent/social-posts`](https://github.com/altasystem-ai/alta/tree/main/examples/chart-agent/social-posts); refused ones in [`examples/spaces/_refused/`](https://github.com/altasystem-ai/alta/tree/main/examples/spaces/_refused). Proposal: RFC 0020
+(`rfcs/0020-spaces-and-chart-instances.md`).
+
+Status: **alpha**. This format can still change before its 1.0; a change follows the versioning rules of the project
+and is announced in the changelog.
+
+A machine holds one or more **spaces**: named partitions, each with its chart instances, its connections and its place
+to talk. The protocol never says what a space is for: its title is the owner's own word. A machine where the owner
+never made another space has one space, `default`.
+
+## 1. Words
+
+| Word | Meaning |
+|---|---|
+| space | a named partition of one machine; its id never changes |
+| scope | where a chart is installed: in a space (`space`) or once per machine (`machine`) ([alta-chart-0.1](alta-chart-0.1) §3b) |
+| instance | one install of a chart in one scope, written `<space or machine>/<chart>` |
+| role | a word a chart gives one of its agents in its space (`space.roles`): `lead`, or a word of the author's |
+| lead | the agent that speaks for its space to the owner |
+| member | every other agent of a space; `member` is never given as a role |
+| runtime name | the name an object of an instance takes in the runtime (section 5) |
+
+## 2. The id of a space
+
+```
+SpaceId: ^[a-z][a-z0-9-]{1,31}$, with no "--" and no "-" at the end
+         reserved: machine (the machine scope), all, any, spaces, charts, member
+         default: always exists, always first
+```
+
+`isSpaceId` ([`core/spaces/space-id.ts`](/reference/advanced/core-api/spaces-space-id)) says whether a word is a space id; `spaceIdProblem` says why it is not.
+
+## 3. The file
+
+The spaces are one file, written only by the server, atomically, mode 600: `~/.config/alta/spaces.json`.
+
+```
+Spaces { format: "alta.spaces/0.1", spaces: Space[] }        1 to 16 spaces; the first is "default"
+Space {
+  id: SpaceId                                   never changes once written
+  title: string                                 the owner's own name for it: one line, 1 to 60 characters
+  createdAt: ISO date
+  bindings?: { <need kind>: <provider id> }     the space's default provider per need kind
+  talk?: Talk[]                                 its channel groups, 1 to 4
+  sites?: { host, at: ISO date }[]              the sites signed in to in the space's browser, 64 at most
+}
+Talk { id: ^[a-z][a-z0-9-]{0,31}$, title: string, provider: <channel provider id>, for: "lead" | "members" | "all" }
+```
+
+```json
+{ "format": "alta.spaces/0.1",
+  "spaces": [
+    { "id": "default", "title": "This machine", "createdAt": "2026-03-02T09:00:00Z" },
+    { "id": "atelier-nord", "title": "Atelier Nord", "createdAt": "2026-12-14T10:12:00Z",
+      "bindings": { "channel": "telegram" },
+      "talk": [{ "id": "main", "title": "Atelier Nord", "provider": "telegram", "for": "all" }],
+      "sites": [{ "host": "www.instagram.com", "at": "2026-12-14T10:40:00Z" }] }
+  ] }
+```
+
+- A binding names a need kind and a provider of that kind ([alta-chart-0.1](alta-chart-0.1) §4a). A group's
+  provider is a channel provider. A site is one host, no wildcard.
+- The file never holds a secret, a group's address or a site's session: those stay in the runtime and the browser.
+- The server writes `default` the first time it starts, with the title "This machine" (« Cette machine » in French),
+  which the owner may change. `default` is never removed.
+- `alta lint` detects the file by its `format` and checks it (`checkSpaces`).
+
+## 4. A chart's scope and roles
+
+A chart says its scope and the roles of its agents in its field `space` ([alta-chart-0.1](alta-chart-0.1) §3b):
+
+- A `system`, `runtime`, `package` or `skill` chart is always of the machine scope.
+- An `agent` or `team` chart is of space scope by default, unless it lists `services` or `hooks` or its agents allow
+  a server the machine registers for every agent (`gbrain`): those are of the machine scope, so that a chart written
+  before spaces stays valid. Every other kind is of the machine scope unless it says `"scope": "space"`
+  (`chartScope`).
+- An instance is `<space>/<chart>` (`atelier-nord/social-posts`), or `machine/<chart>` (`instanceId`,
+  `parseInstanceId`). A space holds one instance of a chart id at most.
+- A role is held by one agent of a space at most, and an agent holds one role at most. A chart that `requires` a role
+  waits until another instance of its space holds it.
+- A server of a chart with `mcp.<server>.share: "space"` is registered once for its space; another instance names it
+  in `space.uses` (`mcp:<server>`).
+
+What the server checks of a space before an install, an upgrade or a removal, pure functions over the instances of the
+space, each read from its chart (`SpaceChart { id, kind, space, mcp }`):
+
+| Function | Answer | Said as |
+|---|---|---|
+| `rolesTaken` | the roles a chart would take that another instance of its space holds | refusal `RoleTaken`, condition reason `RoleTaken` |
+| `rolesMissing` | the roles a chart requires that no other instance of its space holds | condition `Blocked`, reason `RoleMissing` |
+| `rolesNeeded` | the roles of an instance that another instance of its space requires | refusal `RoleNeeded` (a removal) |
+| `connectionsMissing` | the shared servers a chart uses that no instance of its space declares | condition `Blocked`, reason `ConnectionMissing` |
+| `connectionsDiffer` | the shared servers a chart declares another way than an instance of its space | refusal `ConnectionDiffers` |
+| `scopeChanged` | a new version whose scope differs from the installed one | refusal `ScopeChanged` |
+
+The refusals (`SPACE_REFUSALS`) are `SpaceMissing` (a space is needed and none is given, or it does not exist),
+`SpaceExists` (a space with that id exists), `RoleTaken`, `RoleNeeded`, `ConnectionDiffers` and `ScopeChanged`.
+
+## 5. Names in the runtime
+
+The runtime knows no space. Each object of an instance takes a **runtime name** (`runtimeName`):
+
+| Scope | An agent, an automation key, an MCP server |
+|---|---|
+| the machine scope, and the space `default` | the id as written (`writer`) |
+| any other space | `<space>--<id>` (`atelier-nord--writer`) |
+
+- A space id has no `--`, and an agent id, an automation key, an MCP server id, a role or a flow id never holds one
+  (`chart.name-dash`): a runtime name says its space without doubt (`spaceOfRuntimeName`).
+- A runtime name of an agent matches `^[a-z][a-z0-9-]{0,65}$` (32 + 2 + 32).
+- **Alta's own server** of an instance is `alta-` and the first 10 hex digits of `sha256("<space or machine>/<chart>")`
+  (`altaServerName`): `atelier-nord/social-posts` is `alta-5b6da94d4a`, `machine/flows-inngest` is `alta-0d5c4c777b`.
+  A chart never names a server id that starts with `alta-` (`chart.mcp-alta`).
+
+## 6. In the other formats
+
+- **The machine's document** ([alta-system-1](alta-system-1)) lists every space with its two axes, the roll-up of
+  its releases, who holds each role and the roles missing; every release and todo says its `space` (a space id or
+  `machine`), and an object's id holds it (`<target>/<space or machine>/<chart>/<kind>/<local id>`).
+- **An event** ([alta-event-0.1](alta-event-0.1) §1) says the space it happened in, in its envelope, never in
+  `data`.
+- **A chart** says its scope and roles, and may use the render marks `space` and `space_title`
+  ([alta-chart-0.1](alta-chart-0.1) §3b, §9).
+
+## 7. Rules
+
+| Id | Says | Fix |
+|---|---|---|
+| `spaces.format` | the file: its `format`, an unknown key, a title (one line, 1 to 60), a date, `bindings`, `talk`, `sites`, more than 16 spaces, `default` missing or not first | Let the server write the file |
+| `spaces.id` | a space id outside the grammar, reserved, holding `--`, ending with `-`, or listed twice | Choose another id |
+
+The rules of a chart's `space` (`chart.space`, `chart.space-cross`, `chart.name-dash`, `chart.mcp-alta`) are on
+[alta-chart-0.1](alta-chart-0.1); `system.space` is on [alta-system-1](alta-system-1). Each rule has its fix
+and its anchor on the errors page (`packages/sdk/src/rules.ts`).

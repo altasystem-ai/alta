@@ -95,7 +95,7 @@ const MCP_TRANSPORTS = ["streamable-http", "sse"] as const
 ### `MCP_KEYS` <Badge type="info" text="const" />
 
 ```ts
-const MCP_KEYS = ["title", "from", "args", "env", "headers", "secrets", "tools", "when"] as const
+const MCP_KEYS = ["title", "from", "args", "env", "headers", "secrets", "tools", "when", "share"] as const
 ```
 
 ### `McpFrom` <Badge type="info" text="type" />
@@ -127,6 +127,8 @@ interface McpServer {
   /** online address only: literals, "$<value>", "secret:<id>" or "Bearer secret:<id>". */
   headers?: Record<string, string>;
   secrets?: Record<string, McpSecret>;
+  /** `space`: registered once per space under `<space>--<server>`, its secrets asked once (RFC 0020 §9). */
+  share?: "space";
   /** The tools it gives: when written, an agent's `mcp.<server>.<tool>` must be one of them. */
   tools?: string[];
   when?: When;
@@ -277,7 +279,7 @@ chart's; `kind`: its kind (a content, skill or runtime chart has none); `values`
 "$&lt;value&gt;" references.
 
 ```ts
-function mcpProblems(c: { mcp?: unknown; origin?: unknown; kind?: unknown; values?: unknown; agents?: unknown }, o: { values: Record<string, Value>; needs?: Record<string, never> }): McpProblem[]
+function mcpProblems(c: { mcp?: unknown; origin?: unknown; kind?: unknown; values?: unknown; agents?: unknown; space?: unknown }, o: { values: Record<string, Value>; needs?: Record<string, never> }): McpProblem[]
 ```
 
 ### `McpNetUse` <Badge type="info" text="interface" />
