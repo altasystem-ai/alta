@@ -465,8 +465,8 @@ describe("a check argument \"need:<id>\" names the provider that need is bound t
     const os = JSON.parse(readFileSync(join(ROOT, "engine/chart.json"), "utf8")) as Chart;
     expect(chartProblems(os).filter(p => p.level !== "warning")).toEqual([]);
     const check = (mind: string) => (chartToQuests(os, { host: REF_HOSTS.local, setup: { picked: { mind } } }).quests[0].steps as any[]).find(s => s.id === "part-mind").check;
-    expect(check("claude")).toEqual({ type: "all", of: [{ type: "part", id: "mind", inputs: { model: "claude" } }, { type: "model", mind: "claude" }] });
-    expect(check("local")).toEqual({ type: "all", of: [{ type: "part", id: "mind", inputs: { model: "local" } }, { type: "model", mind: "local" }] });
+    expect(check("claude")).toEqual({ type: "all", of: [{ type: "part", id: "mind", inputs: { model: "claude" } }, { type: "model", mind: "claude", primary: true }] });
+    expect(check("local")).toEqual({ type: "all", of: [{ type: "part", id: "mind", inputs: { model: "local" } }, { type: "model", mind: "local", primary: true }] });
   });
 });
 
