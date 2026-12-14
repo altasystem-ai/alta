@@ -249,7 +249,7 @@ function vet({ id, values = {}, bindings, localOnly, partial = false }, host, ke
   for (const [need, p] of Object.entries(bindings ?? {})) {
     const b = N.bind(c, w, host)[need];
     if (!b) throw err(400, `bindings: ${need} is not a need of ${id}`);
-    if (!b.candidates.includes(p)) throw err(400, `bindings: ${p} cannot be bound to ${need} here (${b.candidates.join(", ") || "none"})`);
+    if (!N.canPick(b, p)) throw err(400, `bindings: ${p} cannot be bound to ${need} here (${b.candidates.join(", ") || "none"})`);
   }
   // At the consent a value may still wait for its step (partial): only the answers given are checked.
   const vp = V.chosenProblems(c.values, values).filter(x => !partial || !/: a value is needed$/.test(x));
@@ -645,8 +645,8 @@ export async function answer({ id, value, answer: x, need, provider }, host) {
     const n = String(need), p = String(provider ?? "");
     const b = N.bind(c, ownerSetup(), host)[n];
     if (!b) throw err(400, `${n} is not a need of ${id}`);
-    if (!b.candidates.includes(p)) throw err(400, `${p} cannot be bound to ${n} here (${b.candidates.join(", ") || "none"})`);
-    if (c.kind === "system") { const o = N.ownerAnswer(b.kind, p); if (o) writeOwner(o); }
+    if (!N.canPick(b, p)) throw err(400, `${p} cannot be bound to ${n} here (${b.candidates.join(", ") || "none"})`);
+    if (c.kind === "system" && p !== N.NO_PROVIDER) { const o = N.ownerAnswer(b.kind, p); if (o) writeOwner(o); }
     fields.bindings = { ...(r.bindings ?? {}), [n]: p };
   }
   const rec = { ...r, ...fields, ...(fields.values ? { valuesDigest: valuesDigest(fields.values) } : {}) };
@@ -673,7 +673,7 @@ async function changeOf({ id, need, provider }, host) {
   const n = String(need ?? ""), p = String(provider ?? "");
   const b = N.bind(c, ownerSetup(), host)[n];
   if (!b) throw err(400, `${n} is not a need of ${id}`);
-  if (!b.candidates.includes(p)) throw err(400, `${p} cannot be bound to ${n} here (${b.candidates.join(", ") || "none"})`);
+  if (!N.canPick(b, p)) throw err(400, `${p} cannot be bound to ${n} here (${b.candidates.join(", ") || "none"})`);
   if (!(await isReady(id))) return { r, n, p, ready: false };
   const no = K.revisionRefusal(r, r.version, "change");
   if (no) throw err(409, no.detail, { reason: no.refusal, ...(r.pinReason ? { pinReason: r.pinReason } : {}) });
@@ -709,7 +709,7 @@ export async function change({ id, need, provider, revision }, host) {
   if (!Number.isInteger(revision)) throw err(400, "revision: the current revision the plan was made for");
   if (revision !== (r.revision ?? 1)) throw err(409, `${id} is at revision ${r.revision ?? 1} now: look at the plan again`, { reason: "Stale" });
   if ((r.bindings?.[n]) === p) return { ok: true, chart: id, version: r.version, revision: r.revision ?? 1, written: false, need: n, provider: p };
-  if (c.kind === "system") { const o = N.ownerAnswer(kind, p); if (o) writeOwner(o); }
+  if (c.kind === "system" && p !== N.NO_PROVIDER) { const o = N.ownerAnswer(kind, p); if (o) writeOwner(o); }
   const { conditions, replaced, from, installedAt, revision: was, labels: _labels, ...keep } = r;
   // A provider change writes no agent file: every object keeps the label it carries.
   const labels = carriedLabels(r, c);

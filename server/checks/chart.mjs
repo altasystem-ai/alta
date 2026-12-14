@@ -2,8 +2,9 @@
 // release.json (docs/standards/alta-chart-0.1.md §14), at a version in the range when one is given.
 // chart { id, value }: the release holds an answer to that value that passes the value's rules (a value step); for an
 // optional value (`required: false`) an empty answer counts: the owner left it out.
-// chart { id, need }: the release holds a binding for that need; for a chart of kind system, the owner's default of the
-// need's kind counts too (a need step, RFC 0003 §7). Read only; the result never carries a value.
+// chart { id, need }: the release holds a binding for that need (an optional need is never owed: it passes); for a
+// chart of kind system, the owner's default of the need's kind counts too (a need step, RFC 0003 §7).
+// Read only; the result never carries a value.
 
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -40,6 +41,8 @@ export default async function chart(k, env, via = "") {
     const need = N.needsOf(c)[n];
     if (!KEY.test(n) || !need) return { status: "unverifiable", detail: `${n} is not a need of ${id}${via}` };
     if (N.provider(r.bindings?.[n])) return { status: "pass", detail: `${id}: ${n} is bound${via}` };
+    // An optional need is never owed: unticked (`none`) or left out until a provider is there, the chart works.
+    if (need.optional) return { status: "pass", detail: `${id}: ${n} is not used${via}` };
     const own = c.kind === "system" ? N.ownerFromAnswers(readJson(join(home, ".config", "alta", "onboarding.json")))[need.kind] : undefined;
     if (own && N.candidates(need, [own]).some(p => p.id === own)) return { status: "pass", detail: `${id}: ${n} goes with your default${via}` };
     return { status: "fail", detail: `${id}: ${n} is not chosen yet${via}` };

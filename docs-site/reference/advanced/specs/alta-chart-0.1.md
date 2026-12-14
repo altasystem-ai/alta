@@ -331,7 +331,7 @@ Need {
   prefer?: string[]                 the recommendation order when the owner must choose
   default?: "<provider id>"         a candidate bound with no question when the owner has no default of the kind
   reuse?: "ask"                     ask each time, even when the owner has a default ("owner" is the default)
-  optional?: true                   the chart works without it; it never asks for a connection of its own (rule 2 below)
+  optional?: true                   the chart works without it; it asks for no connection by itself (rule 2 below)
   sites?: string[]                  a browser only: the sites where the agent must be signed in (host names)
 }
 ```
@@ -548,13 +548,15 @@ first rule that applies:
    local ones only. The owner's own pick, when it is a
    candidate, is bound before rule 3 (rule 0).
 2. **None**: the chart is greyed with its reason, never hidden ("Asks for a mind with vision; none can."): condition
-   `Blocked`, reason `NeedUnmet` (§14). An optional need is left out instead. **An optional need never asks for a
-   connection of its own**: after rule 0, its candidates are only those already connected (or that need no
+   `Blocked`, reason `NeedUnmet` (§14). An optional need is left out instead. **An optional need asks for no
+   connection by itself**: after rule 0, its candidates are only those already connected (or that need no
    connection) and those another need of the same chart goes with (bound, or to connect; the needs that are not
    optional are bound first); with none, it is left out too ("Asks for a channel with push not connected yet."). A
    provider whose sign-ins are those of a provider already connected (the same tool: the OpenAI API key of the memory
-   also speaks the briefs) counts as connected.
-   Rules 3 to 6 then read those candidates.
+   also speaks the briefs) counts as connected. Rules 3 to 6 then read those candidates. Left out that way, its need step is still asked, unticked: "Not used"
+   (`none`) first and recommended, then its candidates. The owner who ticks it picks a provider (rule 0), whose
+   connection then comes like any pick's. An optional need always offers `none`; picked, the release keeps
+   `bindings.<need>: "none"` and the need is left out whatever is connected (rule 0).
 3. **One candidate** (pinned): bound when connected, else a connection step. An opt-in provider that is not the
    owner's default is asked instead (`choose`).
 4. **The owner's choice**: the owner's default of that kind is a candidate (and the need does not say `reuse: "ask"`):

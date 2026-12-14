@@ -119,7 +119,8 @@ const NEED_TITLE: Readonly<Record<NeedKind, T2>>
 
 ### `answeredBinding` <Badge type="info" text="const" />
 
-Is a binding answered with no question (rules 0, 3, 4, 4b of `bind`)? Rules 5 and 6 ask, preselected.
+Is a binding answered with no question (rules 0, 3, 4, 4b of `bind`)? Rules 5 and 6 ask, preselected; so does an
+optional need left out because none of its providers is connected (rule 2): unticked, the owner may tick it.
 
 ```ts
 const answeredBinding = (b: Binding): boolean => …

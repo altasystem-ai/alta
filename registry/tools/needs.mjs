@@ -166,6 +166,8 @@ var t = (en, fr) => ({
 	fr
 });
 /** The closed table of providers. Order is the engine's recommendation order. */
+/** The pick of an optional need the owner leaves unticked: no provider (a release's `bindings`, a need step's choice). */
+var NO_PROVIDER = "none";
 var PROVIDERS = [
 	{
 		id: "claude",
@@ -852,7 +854,7 @@ function unmetReason(n, host, localOnly) {
 	if (short.length) return t(`Asks for ${what.en} this machine is too small for (${[...new Set(short)].join(", ")}).`, `Demande ${what.fr} trop grand pour cette machine (${[...new Set(short)].join(", ")}).`);
 	return t(`Asks for ${what.en} this machine cannot run.`, `Demande ${what.fr} que cette machine ne peut pas faire tourner.`);
 }
-/** Why an optional need is left out when none of its candidates is connected: it never asks for a connection itself. */
+/** Why an optional need is left out when none of its candidates is connected: it asks for no connection by itself. */
 function notConnectedReason(n) {
 	const what = NEED_WHAT[n.kind];
 	const feat = n.features?.length ? t(` with ${listOf(n.features, "en")}`, ` avec ${listOf(n.features, "fr")}`) : t("", "");
@@ -895,10 +897,11 @@ function hostCarries(p, host) {
 * a candidate: bound, no question; 4b. the need's `default` is a candidate (the machine can carry it) and none of the
 * rules before applies: bound, no question (RFC 0005 §1); 5. another candidate already connected: proposed, preselected, one question;
 * 6. nothing connected: a choice, recommended first by `prefer` then by the engine, then the connection.
-* The owner's own pick (`setup.picked`) comes before 3 when it is a candidate. An optional need never asks for a
-* connection of its own: rules 3 to 6 keep only its candidates already connected (or that need none, or whose sign-ins
-* are those of a connected provider) and those another
-* need of the chart goes with (bound, or to connect); with none, it is left out (`skip`, "not connected yet").
+* The owner's own pick (`setup.picked`) comes before 3 when it is a candidate. An optional need asks for no connection
+* by itself: rules 3 to 6 keep only its candidates already connected (or that need none, or whose sign-ins are
+* those of a connected provider) and those another need of the chart goes with (bound, or to connect); with none, it
+* is left out (`skip`, "not connected yet"), unticked: the owner who ticks it picks a provider (rule 0), connected
+* then like any pick. `none`, picked: left out (rule 0).
 */
 function bind(chart, setup = {}, machine) {
 	const out = {};
@@ -941,6 +944,15 @@ function bind(chart, setup = {}, machine) {
 			continue;
 		}
 		const pick = setup.picked?.[n.id];
+		if (n.optional && pick === "none") {
+			out[n.id] = {
+				...base,
+				status: "skip",
+				rule: 0,
+				reason: t("Not used.", "Non utilisé.")
+			};
+			continue;
+		}
 		const picked = fit.find((p) => p.id === pick);
 		if (picked) {
 			out[n.id] = decided(picked, 0);
@@ -996,6 +1008,8 @@ function bind(chart, setup = {}, machine) {
 	}
 	return Object.fromEntries(all.map((n) => [n.id, out[n.id]]));
 }
+/** Can the owner pick `p` for this need: one of its candidates, or `none` for an optional need (left unticked). */
+var canPick = (b, p) => b.candidates.includes(p) || b.optional && p === "none";
 /** The provider each need goes with (bound, to connect, or preselected), as the `chosen` map keys "need:<id>". */
 function bindingValues(b) {
 	return Object.fromEntries(Object.values(b).filter((x) => x.provider && x.status !== "unmet" && x.status !== "skip").map((x) => [`need:${x.need}`, x.provider]));
@@ -1118,4 +1132,4 @@ function needService(needId, p, optional = false) {
 		need: needId
 	};
 }
-export { ALERT_PROVIDERS, MAX_SITES, NEED_DATA, NEED_FEATURES, NEED_ID, NEED_KEYS, NEED_KINDS, NEED_WHY, PROVIDERS, PROVIDER_IDS, RUNTIME_BOUND_MINDS, alertProvider, bind, bindingLines, bindingValues, bindingWords, bindsRuntime, candidates, checkNeedRefs, factsWords, fitting, hostCarries, inferredKind, isNeedRef, mindOfModel, needKindOf, needRefOf, needService, needsOf, ownerAnswer, ownerFromAnswers, provider, providerWord, providersOf, resolveCheckNeeds, siteService, siteSignins, sitesOf, tooBig, withCheckArg };
+export { ALERT_PROVIDERS, MAX_SITES, NEED_DATA, NEED_FEATURES, NEED_ID, NEED_KEYS, NEED_KINDS, NEED_WHY, NO_PROVIDER, PROVIDERS, PROVIDER_IDS, RUNTIME_BOUND_MINDS, alertProvider, bind, bindingLines, bindingValues, bindingWords, bindsRuntime, canPick, candidates, checkNeedRefs, factsWords, fitting, hostCarries, inferredKind, isNeedRef, mindOfModel, needKindOf, needRefOf, needService, needsOf, ownerAnswer, ownerFromAnswers, provider, providerWord, providersOf, resolveCheckNeeds, siteService, siteSignins, sitesOf, tooBig, withCheckArg };
