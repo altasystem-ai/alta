@@ -738,7 +738,9 @@
       "channel",
       "browser",
       "embeddings",
-      "database"
+      "database",
+      "speech",
+      "transcription"
      ]
     },
     {

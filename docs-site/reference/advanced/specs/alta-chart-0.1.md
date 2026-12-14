@@ -94,7 +94,7 @@ Chart {
 | `id` | string `^[a-z][a-z0-9-]{1,40}$` | yes | `chart.id`; `tests`, `docs`, `index` are reserved |
 | `version` | semver `MAJOR.MINOR.PATCH[-pre][+build]` | yes | `chart.version` |
 | `kind` | closed list, below | yes | `chart.kind` |
-| `status` | `"ready"` \| `"draft"` (default `ready`) | no | a draft is listed, checked, and refused at install (`chart.status`) |
+| `status` | `"ready"` \| `"draft"` \| `"soon"` (default `ready`) | no | a draft is listed, checked, and refused at install (`chart.status`); a chart that is `soon` is announced: listed with its title, summary and icon (`chart.soon`), never installable, refused by the server (reason `Soon`, RFC 0019) |
 | `title`, `summary` | Text (`en` and `fr`) | yes | `chart.texts` |
 | `why` | Text | no | |
 | `author`, `license` | string | yes | `chart.author`, `chart.license` |
@@ -110,6 +110,7 @@ Chart {
 | `categories` | `Category[]` | no | 3 at most, from the closed list below (`chart.categories`) |
 | `icon` | path | no | a `.png` or `.webp` file of the chart, 256 KB at most; never SVG, it can carry script (`chart.icon`) |
 | `changes` | Text | no | what changed in this version, in plain words (`chart.changes`) |
+| `previews` | `Preview[]` | no | what the chart makes, shown before it is added: 1 to 6, below (`chart.previews`, RFC 0019) |
 | `source` | `{ git, ref?, commit, sha256 }` | community: yes | https, full 40-hex commit, 64-hex digest of the chart tree (`chart.source`, `chart.community-source`) |
 | `support` | `Support` of [platform](platform) | yes | `support.*` rules, unchanged |
 | `resources` | `Resources` of [resources](resources) | no | section 6 |
@@ -152,6 +153,25 @@ installing. All are optional; a chart without them stays valid.
 - The price stays `free` or `paid` here; an amount never appears in a chart.
 - A signature is never in `chart.json`: a file cannot sign the folder it is part of. Signatures travel next to the
   chart.
+
+### Previews
+
+```
+previews: Preview[]                 1 to 6
+Preview {
+  file: path                        a file of the chart: .png or .webp (512 KB at most), .opus or .mp3 (1 MB, about 30 s)
+  caption: Text                     what it shows, in a sentence that addresses nobody
+  when?: When                       shown only while a value is one of a list, or a need is bound to one of its providers
+}
+```
+
+A catalog shows a chart's previews before it is added, beside its questions: the page the briefs make, a few seconds of
+a voice. `when` is the condition of section 4 ("Conditions on a value"): the preview follows the answer being given
+(`{ "value": "delivery-target", "is": ["remarkable"] }`, `{ "need": "speech", "is": ["qwen3-tts"] }`), and a preview
+without `when` is always shown. Like `icon`, a preview is a file of the chart folder that is shown or played, never run:
+no SVG, no address. The validator checks that the file exists, its type and its size; a `when` that names an unknown
+value or need is refused (`chart.when`). A chart without previews is shown with what it does through the day (its
+`automations`) and what it takes of the machine (`resources`).
 
 ### Kinds (closed)
 
@@ -294,8 +314,8 @@ never a condition written in the chart.
 
 ## 4a. Needs
 
-A chart says what it **needs** ("a mind", "a channel", "a browser", "embeddings", "a database") instead of naming
-Claude, Telegram, Chrome, Ollama or Postgres. The owner binds each kind
+A chart says what it **needs** ("a mind", "a channel", "a browser", "embeddings", "a database", "a voice", "a
+transcription") instead of naming Claude, Telegram, Chrome, Ollama, Postgres, a speech model or whisper. The owner binds each kind
 once to a provider (their onboarding choices), and every chart reuses that binding unless it says otherwise. The
 agents, parts and proofs name the need (`"need:mind"`); the engine binds it. Code: [`core/charts/needs.ts`](/reference/advanced/core-api/charts-needs) (the table
 and `bind`, pure) and [`core/charts/bindings.ts`](/reference/advanced/core-api/charts-bindings) (what a binding adds to the chart, pure).
@@ -303,7 +323,7 @@ and `bind`, pure) and [`core/charts/bindings.ts`](/reference/advanced/core-api/c
 ```
 needs: { <id>: Need | true }        id: ^[a-z][a-z0-9-]{0,31}$, the same shape as a value id
 Need {
-  kind?: "mind" | "channel" | "browser" | "embeddings" | "database"   only for a free id: the kind comes from the id
+  kind?: "mind" | "channel" | "browser" | "embeddings" | "database" | "speech" | "transcription"   only for a free id
   why?: Text                        the sentence of the consent step; default: one per kind
   accept?: string[]                 the providers allowed; absent: every provider of the kind
   model?: "provider/model"          a mind pinned to one model; excludes accept
@@ -320,7 +340,7 @@ Need {
 one of its candidates (its kind, inside `accept`; never with `model`: `chart.need-default-provider`), bound by rule 4b
 below when the owner has no default of the kind; on a machine that cannot carry it, rule 5 or 6 asks.
 
-**The kind comes from the id.** `mind`, `channel`, `browser`, `embeddings` and `database` are their own kind; `mind-deep` or `channel-alerts`
+**The kind comes from the id.** `mind`, `channel`, `browser`, `embeddings`, `database`, `speech` and `transcription` are their own kind; `mind-deep` or `channel-alerts`
 (`<kind>-<anything>`) take the kind of their prefix. `kind` is written only for a free id (`"notify": { "kind":
 "channel" }`); a kind that repeats what the id says is a warning, one that contradicts it an error (`chart.need-kind`).
 Several needs of one kind are allowed (`mind-fast`, `mind-deep`).
@@ -338,7 +358,10 @@ none in this version; a database `vector` (the extension `vector` can be created
 for its messages." / « Il a besoin d'un canal pour ses messages. »; a browser "It needs a browser signed in to the
 sites it uses." / « Il a besoin d'un navigateur connecté aux sites qu'il utilise. »; embeddings "It needs a way to
 index its memory for search." / « Il a besoin d'un moyen d'indexer sa mémoire pour la recherche. »; a database "It needs a
-database to keep its data." / « Il a besoin d'une base de données pour garder ses données. »
+database to keep its data." / « Il a besoin d'une base de données pour garder ses données. »; speech "It needs a voice
+to read its texts aloud." / « Il a besoin d'une voix pour lire ses textes à voix haute. »; transcription "It needs a
+way to turn voice notes into text." / « Il a besoin d'un moyen de transformer les messages vocaux en texte. » Speech
+and transcription have no feature in this version.
 
 ### Embeddings
 
@@ -359,6 +382,22 @@ cette machine · changer ».
 new provider applies the part again: the memory is then indexed again, and with a cloud provider that costs money
 (the part's plan card says both). The provider's row carries the proof (`need-ollama`, ...) and its repairs; the need
 step of a `system` chart writes the engine's answers key `embeddings` (`owner.embeddings`).
+
+### Speech and transcription
+
+```json
+"needs": { "speech": { "optional": true, "prefer": ["qwen3-tts", "openai-speech"] } }
+"needs": { "transcription": { "prefer": ["whisper", "openai-transcription"] } }
+```
+
+A voice that reads a text aloud (`speech`), and voice notes turned into text (`transcription`), on this machine or
+online (RFC 0019). `qwen3-tts` is the voice server of the chart `local-voice`, on the loopback only; it asks for 16 GB of
+memory, so a smaller machine keeps it in the question, greyed with what is missing, and recommends the online one.
+`whisper` is the model of the chart `local-transcription` (about 550 MB), bound into the runtime by
+`transcription.connect`. Online, the OpenAI API, with a key signed in like the embeddings one (flow `secret`): the text
+to read (`prompts`) or the recording (`audio`) leaves the machine. The consent lines: "Read aloud with a voice on this
+machine" / « Lu à voix haute avec une voix sur cette machine »; "Voice notes transcribed on this machine" / « Messages
+vocaux transcrits sur cette machine ».
 
 ### A database
 
@@ -466,6 +505,10 @@ from a chart.
 | `postgres-own` | database | yes | vector | none | none | `database { provider: postgres-own }` | `service.restart { id: postgres }` |
 | `postgres-existing` | database | yes; only where a Postgres was found on the machine (`found`) | vector | none | `signin.cli` postgres, flow `secret` (a password, only when that Postgres asks for one) | `database { provider: postgres-existing }` | `signin.again` |
 | `voyage` | embeddings | no | none | Voyage AI (`api.voyageai.com`), paid, files | `signin.cli` voyage, flow `secret` (a key) | `embeddings { provider: voyage }` | `signin.again` |
+| `qwen3-tts` | speech | yes; needs 16 GB of memory and 4 GB of disk | none | none | none | `service { url: http://127.0.0.1:8797/ }` (the server of `local-voice`) | none |
+| `openai-speech` | speech | no | none | OpenAI API (`api.openai.com`), paid, prompts | `signin.cli` openai, flow `secret` (a key) | `signin { tool: openai }` | `signin.again` |
+| `whisper` | transcription | yes; about 600 MB of disk | none | none | none | `transcription { local: true }` | none |
+| `openai-transcription` | transcription | no | none | OpenAI API (`api.openai.com`), paid, audio | `signin.cli` openai, flow `secret` (a key) | `signin { tool: openai }` | `signin.again` |
 
 - `agent-chrome`: the agent's own Chrome profile on the Mac, apart from the owner's: no popup, the owner signs in
   once per site in that profile. The default on a Mac.
@@ -480,8 +523,8 @@ from a chart.
   propriétaire : il peut voir et utiliser chaque site connecté, et l'historique. » It raises the risk
   (`risk.owner-browser`, high, §8).
 
-A provider's id is unique across kinds: `openai` is the embeddings API with a key, `codex` the mind through a ChatGPT
-sign-in.
+A provider's id is unique across kinds: `openai` is the embeddings API with a key, `openai-speech` and
+`openai-transcription` the same API for a voice and for voice notes, `codex` the mind through a ChatGPT sign-in.
 
 A provider the guard can alert on by itself, with no runtime, says the `channel` word of the owner's alert file
 (`alert`, section 13 "Telling"): `telegram` is `telegram-bot`. The others have none (`inbox` is the local inbox).
@@ -1965,7 +2008,9 @@ object accepts.
 | `chart.id` | malformed or reserved id, or different from the folder name |
 | `chart.version` | not a semver |
 | `chart.kind` | unknown kind, or a section the kind must or must not have |
-| `chart.status` | not `ready` or `draft` |
+| `chart.status` | not `ready`, `draft` or `soon` |
+| `chart.soon` | a chart that is `soon` has no `icon` |
+| `chart.previews` | `previews` is empty or holds more than 6, or a file is not a picture or a sound of the chart folder, or too large |
 | `chart.texts` | `title` or `summary` without English and French (the chart's, an agent's `name` and `summary`, a skill's or a proof's `title`) |
 | `chart.texts-address` | a Text that says tu or vous in French (an error), or you or your in English (a warning): a chart's text addresses nobody ([Texts address nobody](#texts-address-nobody)) |
 | `chart.author`, `chart.license`, `chart.price` | missing, or an amount in the chart |
@@ -2090,7 +2135,7 @@ Added in code with the standard, each documented on its own page, with a fake in
 | capabilities | `repair` |
 | sign-in table | `refresh?: { argv }` on a tool's row |
 | executor fields | `net?: "install" \| "run"`, `hosts?: string[]`: whether and where it reaches the network (section 8) |
-| needs | `NEED_KINDS` (`mind`, `channel`, `browser`, `embeddings`, `database`), `NEED_FEATURES` per kind, `PROVIDERS` (`claude`, `codex`, `local`, `telegram`, `inbox`, `agent-chrome`, `vm-chromium`, `owner-chrome`, `ollama`, `openai`, `voyage`, `postgres-own`, `postgres-existing`), in [`core/charts/needs.ts`](/reference/advanced/core-api/charts-needs) (section 4a) |
+| needs | `NEED_KINDS` (`mind`, `channel`, `browser`, `embeddings`, `database`, `speech`, `transcription`), `NEED_FEATURES` per kind, `PROVIDERS` (`claude`, `codex`, `local`, `telegram`, `inbox`, `agent-chrome`, `vm-chromium`, `owner-chrome`, `ollama`, `openai`, `voyage`, `postgres-own`, `postgres-existing`, `qwen3-tts`, `openai-speech`, `whisper`, `openai-transcription`), in [`core/charts/needs.ts`](/reference/advanced/core-api/charts-needs) (section 4a) |
 | machine facts | `FOUND` (`postgres`): what was found on the machine, in `Host.found`, and what is known of it in `Host.facts`; a provider may ask for one (`found`) |
 | executors | `database.create { name, database, feature? }`: the chart's own database in the Postgres the need is bound to |
 | checks | `database { provider, feature?, name? }`: the database a need is bound to answers and lets Alta in |

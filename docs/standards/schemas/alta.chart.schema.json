@@ -41,9 +41,10 @@
     "status": {
       "enum": [
         "ready",
-        "draft"
+        "draft",
+        "soon"
       ],
-      "description": "`ready` (default) or `draft` (refused at install)."
+      "description": "`ready` (default), `draft` (listed, refused at install) or `soon` (announced: listed, never installable; needs an `icon`)."
     },
     "title": {
       "$ref": "#/$defs/text2",
@@ -299,6 +300,39 @@
       "$ref": "#/$defs/text2",
       "description": "What changed in this version, in plain words, in English and French: { \"en\": …, \"fr\": … }."
     },
+    "previews": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "$comment": {
+            "type": "string",
+            "description": "A note for people; ignored and never shown."
+          },
+          "file": {
+            "type": "string",
+            "pattern": "^[^/].*\\.(png|webp|opus|mp3)$",
+            "description": "A file of the chart folder: .png, .webp, .opus or .mp3 (never SVG or an address)."
+          },
+          "caption": {
+            "$ref": "#/$defs/text2",
+            "description": "What the preview shows, in English and French: { \"en\": …, \"fr\": … }."
+          },
+          "when": {
+            "$ref": "#/$defs/when",
+            "description": "Shown only while a value is one of a list, or a need is bound to one of its providers."
+          }
+        },
+        "required": [
+          "file",
+          "caption"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1,
+      "maxItems": 6,
+      "description": "What the chart makes, shown before it is added: 1 to 6 files of the chart, each a .png or .webp picture (512 KB at most) or an .opus or .mp3 sound (1 MB, about 30 seconds). Shown or played, never run."
+    },
     "support": {
       "$ref": "#/$defs/support",
       "description": "Where it runs: systems, hosted, needs."
@@ -421,7 +455,7 @@
       "additionalProperties": {
         "$ref": "#/$defs/need"
       },
-      "description": "What it needs (a mind, a channel, a browser, embeddings, a database), by id; the kind comes from the id (`mind`, `channel`, `browser`, `embeddings`, `database`, `<kind>-<name>`). `runtime` narrows the runtime it runs on."
+      "description": "What it needs (a mind, a channel, a browser, embeddings, a database, a voice, a transcription), by id; the kind comes from the id (`mind`, `channel`, `browser`, `embeddings`, `database`, `speech`, `transcription`, `<kind>-<name>`). `runtime` narrows the runtime it runs on."
     },
     "values": {
       "type": "object",
@@ -1165,11 +1199,15 @@
                   "openai",
                   "voyage",
                   "postgres-own",
-                  "postgres-existing"
+                  "postgres-existing",
+                  "qwen3-tts",
+                  "openai-speech",
+                  "whisper",
+                  "openai-transcription"
                 ]
               },
               "minItems": 1,
-              "description": "The providers for which it holds (claude, codex, local, telegram, inbox, agent-chrome, vm-chromium, owner-chrome, ollama, openai, voyage, postgres-own, postgres-existing). Absent: whenever the need is bound, to any provider."
+              "description": "The providers for which it holds (claude, codex, local, telegram, inbox, agent-chrome, vm-chromium, owner-chrome, ollama, openai, voyage, postgres-own, postgres-existing, qwen3-tts, openai-speech, whisper, openai-transcription). Absent: whenever the need is bound, to any provider."
             }
           },
           "required": [
@@ -1198,9 +1236,11 @@
                 "channel",
                 "browser",
                 "embeddings",
-                "database"
+                "database",
+                "speech",
+                "transcription"
               ],
-              "description": "The kind (mind, channel, browser, embeddings, database). Only when the id does not say it: \"mind\", \"channel\", \"browser\", \"embeddings\", \"database\" and \"<kind>-<name>\" do."
+              "description": "The kind (mind, channel, browser, embeddings, database, speech, transcription). Only when the id does not say it: \"mind\", \"channel\", \"browser\", \"embeddings\", \"database\", \"speech\", \"transcription\" and \"<kind>-<name>\" do."
             },
             "why": {
               "$ref": "#/$defs/text2",
@@ -1222,11 +1262,15 @@
                   "openai",
                   "voyage",
                   "postgres-own",
-                  "postgres-existing"
+                  "postgres-existing",
+                  "qwen3-tts",
+                  "openai-speech",
+                  "whisper",
+                  "openai-transcription"
                 ]
               },
               "minItems": 1,
-              "description": "The providers allowed (absent: all of its kind): claude, codex, local, telegram, inbox, agent-chrome, vm-chromium, owner-chrome, ollama, openai, voyage, postgres-own, postgres-existing."
+              "description": "The providers allowed (absent: all of its kind): claude, codex, local, telegram, inbox, agent-chrome, vm-chromium, owner-chrome, ollama, openai, voyage, postgres-own, postgres-existing, qwen3-tts, openai-speech, whisper, openai-transcription."
             },
             "model": {
               "type": "string",
@@ -1269,7 +1313,11 @@
                   "openai",
                   "voyage",
                   "postgres-own",
-                  "postgres-existing"
+                  "postgres-existing",
+                  "qwen3-tts",
+                  "openai-speech",
+                  "whisper",
+                  "openai-transcription"
                 ]
               },
               "minItems": 1,
@@ -1289,7 +1337,11 @@
                 "openai",
                 "voyage",
                 "postgres-own",
-                "postgres-existing"
+                "postgres-existing",
+                "qwen3-tts",
+                "openai-speech",
+                "whisper",
+                "openai-transcription"
               ],
               "description": "A candidate bound with no question when the owner has no default of the kind (a provider of its kind, inside `accept`; never with `model`). `prefer` recommends (asked, preselected); `default` decides (bound, shown with \"change\")."
             },

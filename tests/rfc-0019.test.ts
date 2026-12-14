@@ -1,0 +1,119 @@
+// RFC 0019: what a catalog shows of a chart before it is added. `previews` (pictures and short sounds of the chart,
+// following the choice being made), the need kinds `speech` and `transcription` with their providers, and a chart
+// announced with `status: "soon"` (listed, never installable).
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import { chartProblems, previewKind } from "../core/charts/chart";
+import { bind, bindingWords, NEED_DATA, NEED_KINDS, NEED_WHY, needService, provider, providersOf } from "../core/charts/needs";
+import { installability } from "../core/charts/plan";
+import { REF_HOSTS, type Host } from "../core/platform/platform";
+import { checkProblems } from "../core/steps/checks";
+import { CHART_ROOT } from "../packages/sdk/src/chart-schema";
+import { RULES } from "../packages/sdk/src/rules";
+
+const ROOT = join(import.meta.dirname, "..");
+const brief = (): any => JSON.parse(readFileSync(join(ROOT, "examples/chart-agent/morning-brief/chart.json"), "utf8"));
+const rules = (c: unknown, env = {}) => [...new Set(chartProblems(c as never, env).filter(p => p.level !== "warning").map(p => p.rule))];
+/** With the folder's files given, only the rules of previews (the example's other files are not listed). */
+const fileRules = (c: unknown, env = {}) => rules(c, env).filter(r => r === "chart.previews");
+const target = { kind: "choice", label: { en: "Where", fr: "Où" }, default: "paper", choices: [{ id: "paper", label: { en: "Paper", fr: "Papier" } }, { id: "phone", label: { en: "Phone", fr: "Téléphone" } }] };
+const msgs = (c: unknown, env = {}) => chartProblems(c as never, env).filter(p => p.rule === "chart.previews" || p.rule === "chart.when").map(p => `${p.field}: ${p.msg}`);
+const host = (gb: number): Host => ({ ...REF_HOSTS.local, machine: { memory: gb * 2 ** 30, disk: 200 * 2 ** 30 } }) as Host;
+const files = (extra: Record<string, number>) => ({ "chart.json": { size: 10 }, ...Object.fromEntries(Object.entries(extra).map(([k, size]) => [k, { size }])) });
+const caption = { en: "The morning brief.", fr: "Le point du matin." };
+
+describe("previews", () => {
+  it("a picture or a sound of the chart folder, with a caption in both languages", () => {
+    const c = { ...brief(), previews: [{ file: "previews/morning.png", caption }, { file: "previews/voice.opus", caption }] };
+    expect(rules(c)).toEqual([]);
+    expect(fileRules(c, { files: files({ "previews/morning.png": 200_000, "previews/voice.opus": 400_000 }) })).toEqual([]);
+    expect(previewKind("a.webp")).toBe("image");
+    expect(previewKind("a.mp3")).toBe("audio");
+    expect(previewKind("a.svg")).toBeUndefined();
+  });
+  it("never SVG, an address, a path that leaves the folder, a missing or too large file", () => {
+    for (const file of ["a.svg", "https://example.com/a.png", "../a.png", "/a.png", "a.wav"]) expect(rules({ ...brief(), previews: [{ file, caption }] }), file).toContain("chart.previews");
+    const one = (file: string, size: number) => fileRules({ ...brief(), previews: [{ file, caption }] }, { files: files({ [file]: size }) });
+    expect(one("a.png", 513 * 1024)).toContain("chart.previews");
+    expect(one("a.png", 512 * 1024)).toEqual([]);
+    expect(one("a.mp3", 1025 * 1024)).toContain("chart.previews");
+    expect(fileRules({ ...brief(), previews: [{ file: "b.png", caption }] }, { files: files({}) })).toContain("chart.previews");
+  });
+  it("1 to 6, each { file, caption, when? } and nothing else", () => {
+    expect(rules({ ...brief(), previews: [] })).toContain("chart.previews");
+    expect(rules({ ...brief(), previews: Array.from({ length: 7 }, (_, i) => ({ file: `p${i}.png`, caption })) })).toContain("chart.previews");
+    expect(rules({ ...brief(), previews: [{ file: "a.png" }] })).toContain("chart.texts");
+    expect(rules({ ...brief(), previews: [{ file: "a.png", caption: { en: "x" } }] })).toContain("chart.texts");
+    expect(rules({ ...brief(), previews: [{ file: "a.png", caption, url: "x" }] })).toContain("chart.unknown-key");
+  });
+  it("when follows a value or a need; an unknown value or need is refused", () => {
+    const withTarget = { ...brief(), values: { ...brief().values, target } };
+    expect(rules({ ...withTarget, previews: [{ file: "a.png", caption, when: { value: "target", is: ["paper"] } }] })).toEqual([]);
+    expect(rules({ ...withTarget, previews: [{ file: "a.png", caption, when: { value: "target", is: ["tablet"] } }] })).toContain("chart.when");
+    expect(rules({ ...brief(), previews: [{ file: "a.png", caption, when: { need: "channel", is: ["telegram"] } }] })).toEqual([]);
+    expect(msgs({ ...brief(), previews: [{ file: "a.png", caption, when: { value: "nope", is: ["x"] } }] }).join()).toMatch(/nope/);
+    expect(rules({ ...brief(), previews: [{ file: "a.png", caption, when: { need: "speech" } }] })).toContain("chart.when");
+    expect(rules({ ...brief(), previews: [{ file: "a.png", caption, when: { need: "channel", is: ["ollama"] } }] })).toContain("chart.when");
+  });
+  it("a caption addresses nobody", () => {
+    expect(rules({ ...brief(), previews: [{ file: "a.png", caption: { en: "The brief.", fr: "Ton point du matin." } }] })).toContain("chart.texts-address");
+  });
+});
+
+describe("the kinds speech and transcription", () => {
+  it("are kinds of the closed list, with their own why and what leaves the machine", () => {
+    expect(NEED_KINDS).toContain("speech");
+    expect(NEED_KINDS).toContain("transcription");
+    expect(NEED_WHY.speech.en).toMatch(/voice/);
+    expect(NEED_DATA.speech).toBe("prompts");
+    expect(NEED_DATA.transcription).toBe("audio");
+  });
+  it("speech: a voice on this machine first, OpenAI online; transcription: whisper first, OpenAI online", () => {
+    expect(providersOf("speech").map(p => p.id)).toEqual(["qwen3-tts", "openai-speech"]);
+    expect(providersOf("transcription").map(p => p.id)).toEqual(["whisper", "openai-transcription"]);
+    expect(provider("qwen3-tts")).toMatchObject({ local: true, resources: { memory: "16Gi", disk: "4Gi" }, signins: [] });
+    expect(provider("whisper")).toMatchObject({ local: true, proof: { type: "transcription", local: true } });
+    for (const id of ["openai-speech", "openai-transcription"]) {
+      const p = provider(id)!;
+      expect(p).toMatchObject({ local: false, service: { hosts: ["api.openai.com"], account: "paid" }, proof: { type: "signin", tool: "openai" } });
+      expect(p.signins).toEqual([expect.objectContaining({ id: `need-${id}`, use: "signin.cli", args: { tool: "openai", flow: "secret" } })]);
+      expect(p.repairs).toEqual([{ id: `need-${id}-again`, kind: "signin.again", args: { signin: `need-${id}` } }]);
+    }
+    for (const p of [...providersOf("speech"), ...providersOf("transcription")]) if (p.proof) expect(checkProblems(p.id, p.proof), p.id).toEqual([]);
+    expect(needService("speech", provider("openai-speech")!)).toMatchObject({ data: ["prompts"], account: "paid" });
+    expect(needService("transcription", provider("openai-transcription")!)).toMatchObject({ data: ["audio"] });
+  });
+  it("bind recommends the voice on this machine from 16 GB, and keeps it greyed below", () => {
+    const c = { needs: { speech: { prefer: ["qwen3-tts", "openai-speech"] } } };
+    expect(bind(c, {}, host(24)).speech).toMatchObject({ status: "choose", provider: "qwen3-tts", candidates: ["qwen3-tts", "openai-speech"] });
+    expect(bind(c, {}, host(8)).speech).toMatchObject({ provider: "openai-speech", candidates: ["openai-speech"], tooBig: ["qwen3-tts"] });
+    expect(bindingWords(bind(c, {}, host(24)).speech).en).toBe("Read aloud with a voice on this machine");
+    expect(bindingWords({ ...bind(c, {}, host(24)).speech, provider: "whisper", kind: "transcription" }).fr).toBe("Messages vocaux transcrits sur cette machine");
+  });
+  it("a chart declares them like any need", () => {
+    expect(rules({ ...brief(), needs: { ...brief().needs, speech: { optional: true, prefer: ["qwen3-tts", "openai-speech"] }, transcription: { prefer: ["whisper", "openai-transcription"] } } })).toEqual([]);
+    expect(rules({ ...brief(), needs: { speech: { prefer: ["whisper"] } } })).not.toEqual([]);
+  });
+});
+
+describe("status soon", () => {
+  it("is listed, needs an icon, and is never installable", () => {
+    const c = { ...brief(), status: "soon" };
+    expect(rules(c)).toContain("chart.soon");
+    expect(rules({ ...c, icon: "icon.png" })).toEqual([]);
+    expect(rules({ ...brief(), status: "later" })).toContain("chart.status");
+    expect(installability({ ...c, icon: "icon.png" } as never, host(24))).toMatchObject({ ok: false, reason: "Soon" });
+    expect(installability({ ...brief(), status: "draft" } as never, host(24))).toMatchObject({ ok: false, reason: "Draft" });
+  });
+});
+
+describe("the SDK", () => {
+  it("the schema knows previews and soon, and every new rule has a fix", () => {
+    const props = (CHART_ROOT as { properties: Record<string, any> }).properties;
+    expect(props.previews).toBeDefined();
+    expect(props.status.enum).toEqual(["ready", "draft", "soon"]);
+    const ids = new Map(RULES.map(r => [r.id, r]));
+    for (const id of ["chart.previews", "chart.soon"]) expect(ids.get(id)?.fix, id).toBeTruthy();
+  });
+});

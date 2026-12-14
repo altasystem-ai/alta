@@ -8,7 +8,7 @@ outline: [2,3]
 
 <p class="generated-note">Generated from the exports of <a href="https://github.com/altasystem-ai/alta/blob/main/core/charts/needs.ts"><code>core/charts/needs.ts</code></a> · <code>npm run docs:gen</code></p>
 
-Needs of alta.chart/0.1 (docs/standards/alta-chart-0.1.md, "Needs"): a chart says it needs "a mind", "a channel", "a browser", "embeddings" (a way to index its memory) or "a database" instead of naming Claude, Telegram, Chrome, Ollama or Postgres. The owner binds each kind once to a provider (their onboarding choices) and every chart reuses that binding unless it says otherwise. Agents, parts and proofs name the need ("need:mind"); the engine binds. Providers are a closed table here (like the sign-in tools): their services, sign-ins, proofs and repairs come from their row, never from a chart. Pure: no disk, no network.
+Needs of alta.chart/0.1 (docs/standards/alta-chart-0.1.md, "Needs"): a chart says it needs "a mind", "a channel", "a browser", "embeddings" (a way to index its memory), "a database", "speech" (a voice that reads text aloud) or "transcription" (voice notes turned into text) instead of naming Claude, Telegram, Chrome, Ollama or Postgres. The owner binds each kind once to a provider (their onboarding choices) and every chart reuses that binding unless it says otherwise. Agents, parts and proofs name the need ("need:mind"); the engine binds. Providers are a closed table here (like the sign-in tools): their services, sign-ins, proofs and repairs come from their row, never from a chart. Pure: no disk, no network.
 
 **Standards that cite this file**: [alta.chart/0.1: the Agent Chart](/reference/advanced/specs/alta-chart-0.1) · [alta.system/1: the state of a machine](/reference/advanced/specs/alta-system-1) · [Resources: what a step, a choice or an executor needs of the machine](/reference/advanced/specs/resources) · [Executors, run engine, routes, checks](/reference/advanced/specs/runs-routes-checks)
 
@@ -17,7 +17,7 @@ Needs of alta.chart/0.1 (docs/standards/alta-chart-0.1.md, "Needs"): a chart say
 ### `NEED_KINDS` <Badge type="info" text="const" />
 
 ```ts
-const NEED_KINDS = ["mind", "channel", "browser", "embeddings", "database"] as const
+const NEED_KINDS = ["mind", "channel", "browser", "embeddings", "database", "speech", "transcription"] as const
 ```
 
 ### `NeedKind` <Badge type="info" text="type" />
@@ -102,7 +102,7 @@ const NEED_WHY: Readonly<Record<NeedKind, Text>>
 What leaves the machine through a provider of each kind (external.services `data`); for a browser, through its sites.
 
 ```ts
-const NEED_DATA: Readonly<Record<NeedKind, "prompts" | "messages" | "browsing" | "files">>
+const NEED_DATA: Readonly<Record<NeedKind, "prompts" | "messages" | "browsing" | "files" | "audio">>
 ```
 
 ### `ProviderSignin` <Badge type="info" text="interface" />

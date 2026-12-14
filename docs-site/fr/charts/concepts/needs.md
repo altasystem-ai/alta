@@ -37,7 +37,7 @@ Une cinquantaine de lignes en moins, et un propriétaire dont la machine pense a
 
 ## Écrire un besoin
 
-- **La sorte vient du nom.** `mind`, `channel` et `browser` sont leur propre sorte ; `mind-deep` ou `channel-alerts` prennent la sorte de leur premier mot. N'écris `"kind"` que pour un nom à toi : `"notify": { "kind": "channel" }`.
+- **La sorte vient du nom.** `mind`, `channel`, `browser`, `embeddings`, `database`, `speech` (une voix qui lit à voix haute) et `transcription` (les messages vocaux transformés en texte) sont leur propre sorte ; `mind-deep` ou `channel-alerts` prennent la sorte de leur premier mot. N'écris `"kind"` que pour un nom à toi : `"notify": { "kind": "channel" }`.
 - **`{}` (ou `true`) est large** : n'importe quel fournisseur de cette sorte, et le choix du propriétaire est repris.
 - **Contraint** : `accept` liste les fournisseurs permis, `features` ce que le fournisseur doit offrir. Un esprit : `tools`, `vision`, `long-context`, `json`. Un canal : `push` (il peut écrire en premier), `reply`, `files`, `voice`, `buttons`. Un navigateur : `downloads`, `uploads`, `headful` (une fenêtre sur l'écran du propriétaire).
 - **Un navigateur nomme ses sites** : `"browser": { "sites": ["mail.google.com"] }`, les noms d'hôte où l'agent doit être connecté. Chacun est une étape de connexion que fait le propriétaire et un service en ligne sur l'étape d'accord ([Connecter ton agent à un site](/fr/charts/guides/browser-signin)).

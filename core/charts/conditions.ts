@@ -12,7 +12,7 @@ export type ConditionState = (typeof CONDITION_STATES)[number];
 export const CONDITION_REASONS = [
   "OsNotListed", "ArchNotListed", "HostedNo", "NeedsMissing", "ResourcesShort", "RequiresMissing", "PartFirst", "SigninFirst",
   "CapabilityOff", "ServiceOwned", "ValueMissing", "SigninMissing", "AnswerMissing", "Busy", "JobLost", "ProofFails",
-  "RepairGaveUp", "RepairFlapping", "RepairsPaused", "ApplyFailed", "JobFailed", "EngineSilent", "Draft", "NeedUnmet",
+  "RepairGaveUp", "RepairFlapping", "RepairsPaused", "ApplyFailed", "JobFailed", "EngineSilent", "Draft", "Soon", "NeedUnmet",
   "RuntimeMissing", "RuntimeLacks", "RuntimeDegraded", "Unreadable",
 ] as const;
 export type ConditionReason = (typeof CONDITION_REASONS)[number];

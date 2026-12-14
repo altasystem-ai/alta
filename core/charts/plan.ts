@@ -49,6 +49,9 @@ export type Installed = Record<string, string>;
 
 /** Can this chart be installed here, and if not, why (a condition reason and one line). `setup`: the owner's setup on this machine (a need no provider fits greys it). */
 export function installability(c: Chart, host: Host, setup?: Setup): { ok: true } | { ok: false; reason: ConditionReason; detail: string } {
+  // A draft is listed and checked, an announced chart is listed: neither is installed (RFC 0019).
+  if (c.status === "draft") return { ok: false, reason: "Draft", detail: "a draft" };
+  if (c.status === "soon") return { ok: false, reason: "Soon", detail: "announced, not ready yet" };
   const s = supports(c.support as never, host);
   if (!s.ok) {
     const reason: ConditionReason = s.reason === "os" ? "OsNotListed" : s.reason === "arch" ? "ArchNotListed" : s.reason === "hosted" ? "HostedNo" : "NeedsMissing";
@@ -248,6 +251,8 @@ export const NEED_TITLE: Readonly<Record<NeedKind, T2>> = {
   browser: t("The browser it uses", "Le navigateur qu'il utilise"),
   embeddings: t("How it indexes its memory", "Comment il indexe sa mémoire"),
   database: t("Where it keeps its data", "Où il garde ses données"),
+  speech: t("The voice it reads aloud with", "La voix avec laquelle il lit à voix haute"),
+  transcription: t("How it turns voice notes into text", "Comment il transforme les messages vocaux en texte"),
 };
 
 /** One provider in a need step's words: "Thinks with the Claude subscription". */
@@ -258,7 +263,9 @@ function providerLine(p: Provider, facts?: FoundFacts): T2 {
   const base = seen ? seen : p.kind === "mind" ? t(`Thinks with ${ph.en}`, `Pense avec ${ph.fr}`)
     : p.kind === "channel" ? t(`Sends its messages ${ph.en}`, `Envoie ses messages ${ph.fr}`)
     : p.kind === "embeddings" ? t(`Indexes its memory ${ph.en}`, `Indexe sa mémoire ${ph.fr}`)
-    : p.kind === "database" ? t(`Keeps its data ${ph.en}`, `Garde ses données ${ph.fr}`) : t(`Uses ${ph.en}`, `Utilise ${ph.fr}`);
+    : p.kind === "database" ? t(`Keeps its data ${ph.en}`, `Garde ses données ${ph.fr}`)
+    : p.kind === "speech" ? t(`Reads aloud ${ph.en}`, `Lit à voix haute ${ph.fr}`)
+    : p.kind === "transcription" ? t(`Transcribes voice notes ${ph.en}`, `Transcrit les messages vocaux ${ph.fr}`) : t(`Uses ${ph.en}`, `Utilise ${ph.fr}`);
   const c = p.consent as T2 | undefined;
   return c ? t(`${base.en}. ${c.en}`, `${base.fr}. ${c.fr}`) : base;
 }

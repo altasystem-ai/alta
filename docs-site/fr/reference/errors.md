@@ -465,9 +465,15 @@ The kind is unknown, or the chart lacks a section its kind must have (or has one
 
 ### `chart.status` {#chart-status}
 
-`status` is not ready or draft.
+`status` is not ready, draft or soon.
 
-**Réparer :** Write `"status": "draft"` while you work on it, or leave it out.
+**Réparer :** Write `"status": "draft"` while you work on it, `"soon"` to announce it before it is ready, or leave it out.
+
+### `chart.soon` {#chart-soon}
+
+A chart announced with `"status": "soon"` has no `icon`: a catalog lists it with its title, summary and icon.
+
+**Réparer :** Add a small .png or .webp in the chart folder and name it in `icon`.
 
 ### `chart.texts` {#chart-texts}
 
@@ -672,6 +678,12 @@ A service's `when` names an unknown value or a choice that value does not have.
 `icon` is not a .png or .webp file of the chart, or is larger than 256 KB.
 
 **Réparer :** Put a small .png or .webp in the chart folder and name its path; never SVG (it can carry script).
+
+### `chart.previews` {#chart-previews}
+
+`previews` is empty or has more than 6 entries, or a preview's file is not a .png or .webp picture (512 KB at most) or an .opus or .mp3 sound (1 MB at most, about 30 seconds) of the chart folder.
+
+**Réparer :** List 1 to 6 previews, each `{ "file": "previews/morning.png", "caption": { "en": …, "fr": … } }` with a file of the folder; never SVG or an address. Add `when` to follow a choice.
 
 ### `chart.changes` {#chart-changes}
 

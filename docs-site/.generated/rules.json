@@ -357,7 +357,12 @@
  {
   "id": "chart.status",
   "space": "protocol",
-  "summary": "`status` is not ready or draft."
+  "summary": "`status` is not ready, draft or soon."
+ },
+ {
+  "id": "chart.soon",
+  "space": "protocol",
+  "summary": "A chart announced with `\"status\": \"soon\"` has no `icon`: a catalog lists it with its title, summary and icon."
  },
  {
   "id": "chart.texts",
@@ -528,6 +533,11 @@
   "id": "chart.icon",
   "space": "protocol",
   "summary": "`icon` is not a .png or .webp file of the chart, or is larger than 256 KB."
+ },
+ {
+  "id": "chart.previews",
+  "space": "protocol",
+  "summary": "`previews` is empty or has more than 6 entries, or a preview's file is not a .png or .webp picture (512 KB at most) or an .opus or .mp3 sound (1 MB at most, about 30 seconds) of the chart folder."
  },
  {
   "id": "chart.changes",
