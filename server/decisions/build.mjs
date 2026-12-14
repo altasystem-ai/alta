@@ -20,6 +20,7 @@ import { pickItemsOf } from "../flows/execute.mjs";
 import { listRuns, loadRun, onRunSaved, runDir, runFlow } from "../flows/store.mjs";
 import { askingRows } from "../flows/views.mjs";
 import { systemPath } from "../system/document.mjs";
+import { listSpaces } from "../spaces/paths.mjs";
 import { A, flowOf, readAgreements, usesOf } from "./agreements.mjs";
 import { maybeTell, readNotify } from "./notify.mjs";
 import { journal, journalLines, keepAnswered, queuePath, readJson, takeAnswered, writePrivate } from "./store.mjs";
@@ -109,10 +110,14 @@ export const readQueue = (home = HOME) => readJson(queuePath(home), null);
 export async function buildOnce(deps = {}, now = new Date().toISOString(), home = HOME) {
   const previous = readQueue(home);
   const target = readTarget(home).target ?? previous?.target ?? "local-machine";
-  const steps = stepSources();
-  const todos = todoSources();
+  // A source of a space no longer on the machine is gone (RFC 0020 §10): its item closes as `gone`, even when the
+  // removal of an instance of it did not close it (a run of the space still waiting, a todo or a block left behind).
+  const here = new Set(listSpaces(home).map(s => s.id));
+  const onMachine = x => x?.space === undefined || x.space === null || x.space === "machine" || here.has(x.space);
+  const steps = stepSources().filter(onMachine);
+  const todos = todoSources().filter(onMachine);
   let blocks = [];
-  try { blocks = (await deps.blocks?.()) ?? []; } catch {}
+  try { blocks = ((await deps.blocks?.()) ?? []).filter(onMachine); } catch {}
   const { settings } = readNotify(home);
   const blank = { perDay: settings.perDay, quiet: settings.quiet, gap: settings.gap, used: 0 };
 

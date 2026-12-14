@@ -180,7 +180,10 @@ POST /api/spaces/<space>/remove       { digest }      200 { removed }   capabili
 - The plan of a space's removal lists its instances, members first and the lead last, each removed with its own plan
   (`POST /api/charts/remove { id, space }`), then the space's own steps: its folders moved to the archive, then the
   space leaves the file. `digest` is the sha256 of the plan as canonical JSON. The removal itself is refused while an
-  instance is left (`InstancesLeft`).
+  instance is left (`InstancesLeft`). Once the space left the file, its standing agreements end (journaled `ended`,
+  alta-decisions-0.1 §3) and its open decisions close as `gone` at the next build of the queue (their sources name a
+  space no longer on the machine), even those an instance's own removal left; `removed.agreementsEnded` says how many
+  agreements ended.
 - `alta status --space <id>` shows one space; with two spaces or more, `alta status` groups the releases by space.
 
 **Once, at the first start of a server that reads spaces** (`migrateSpaces`, idempotent; never in a demo): the file is

@@ -141,6 +141,21 @@ export function endInstance(space, chart, now = new Date().toISOString(), home =
   return gone.length;
 }
 
+/**
+ * A removed space loses its agreements (RFC 0020 §10, alta-decisions-0.1 §3): each agreement of an instance of that
+ * space leaves the file, journaled `ended`, even one whose instance's own removal did not end it. Returns how many.
+ */
+export function endSpace(space, now = new Date().toISOString(), home = HOME) {
+  if (typeof space !== "string" || !space || space === "machine") return 0;
+  const { doc, problems } = readAgreements(home);
+  if (problems.length || !Array.isArray(doc?.agreements)) return 0;
+  const gone = doc.agreements.filter(x => x.space === space);
+  if (!gone.length) return 0;
+  writePrivate(agreementsPath(home), { ...doc, agreements: doc.agreements.filter(x => !gone.includes(x)) });
+  for (const a of gone) journal("ended", a, { at: now }, home);
+  return gone.length;
+}
+
 /** Stops them all at once, or lets them answer again. */
 export function setPaused(paused, home = HOME) {
   const { doc, problems } = readAgreements(home);

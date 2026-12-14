@@ -202,7 +202,8 @@ as it is, and `agreementProblems` (at the give and at each use) adds `NEVER_UNDE
 - an answer other than yes: an agreement never refuses, never comments, never picks;
 - a `todo` (a plan card is its own yes; a repair has its grant), a `block` (only the owner confirms), a sign-in, a
   secret, a code;
-- an item of another space or another instance; a removed instance loses its agreements.
+- an item of another space or another instance; a removed instance loses its agreements, and so does a removed space
+  (every agreement that names it, journaled `ended`).
 
 **Rules.** Explicit: given from the item by the owner, who opens the limits (no default is ticked); the page sends back
 the digest it was shown. A chart cannot give one; `agreeable` only lets the owner offer it. Visible: each with its
@@ -265,7 +266,8 @@ a second) and every minute (a run saved by another process, a digest whose time 
 
 1. reads the sources: the `asking` instances of the runs that have not ended (with the run's `space`, the flow's
    `chart`, a pick's `count` from its `items.json`), the `todo` of the machine's document, the profile blocks that wait
-   (given by the knowledge store);
+   (given by the knowledge store); a source whose `space` is no longer in the spaces file is left out, so its item
+   closes as `gone` (or `done` for a todo) by the engine;
 2. builds the queue from them and the queue it wrote last, closing an item with the answer noted for it
    (`~/.local/state/alta/decisions/answered.jsonl`: `{ id, outcome, by, agreement?, picked?, at }`, written by the
    flows route, `alta-flow answer` and the agreements, taken by the build; a note whose item is still open waits for
