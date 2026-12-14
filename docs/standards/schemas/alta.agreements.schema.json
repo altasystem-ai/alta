@@ -1,0 +1,282 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "alta.agreements.schema.json",
+  "title": "alta.agreements/0.1: the owner's standing agreements, a yes with limits to one review of a flow (agreements.json)",
+  "type": "object",
+  "properties": {
+    "schema": {
+      "const": "alta.agreements/0.1",
+      "description": "The standard: `alta.agreements/0.1`."
+    },
+    "paused": {
+      "type": "boolean",
+      "description": "`true` stops every agreement at once; nothing they answered is undone."
+    },
+    "agreements": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^a_[a-z0-9]{6,16}$",
+            "description": "Its id: `a_` then 6 to 16 lower-case letters or digits."
+          },
+          "space": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]{1,31}$",
+            "description": "The space of the instance. Absent: the machine scope."
+          },
+          "chart": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]{1,40}$",
+            "description": "The chart of the instance."
+          },
+          "flow": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]{1,40}$",
+            "description": "The flow's id."
+          },
+          "step": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]{0,31}$",
+            "description": "The review it answers: a human step that asks review, marked agreeable."
+          },
+          "answer": {
+            "const": "yes",
+            "description": "Always `yes`: an agreement never refuses, comments or picks."
+          },
+          "limits": {
+            "type": "object",
+            "properties": {
+              "uses": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 20,
+                "description": "At most this many answers, 1 to 20, in any window of `per`."
+              },
+              "per": {
+                "enum": [
+                  "1d",
+                  "7d",
+                  "30d"
+                ],
+                "description": "The window: `1d`, `7d` or `30d`."
+              }
+            },
+            "required": [
+              "uses",
+              "per"
+            ],
+            "additionalProperties": false,
+            "description": "How often it may answer."
+          },
+          "until": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T",
+            "description": "When it ends, 90 days after `givenAt` at most."
+          },
+          "digest": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$",
+            "description": "The sha256 of the flow's approval when it was given: a new version or a file approved again voids it."
+          },
+          "givenAt": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T",
+            "description": "When the owner gave it, as an ISO date and time."
+          }
+        },
+        "required": [
+          "id",
+          "chart",
+          "flow",
+          "step",
+          "answer",
+          "limits",
+          "until",
+          "digest",
+          "givenAt"
+        ],
+        "additionalProperties": false
+      },
+      "description": "The agreements the owner gave, from the queue."
+    }
+  },
+  "required": [
+    "schema",
+    "paused",
+    "agreements"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "text": {
+      "description": "A text in each language: `{ \"en\": \"…\", \"fr\": \"…\" }`. Write both languages.",
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "textRequired": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      },
+      "minProperties": 1,
+      "description": "A text in each language, at least one: `{ \"en\": \"…\", \"fr\": \"…\" }`."
+    },
+    "os": {
+      "enum": [
+        "macos",
+        "linux",
+        "windows"
+      ],
+      "description": "A system: `macos`, `linux` or `windows`."
+    },
+    "resources": {
+      "type": "object",
+      "properties": {
+        "cpu": {
+          "anyOf": [
+            {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 1024
+            },
+            {
+              "type": "string",
+              "pattern": "^\\d+(\\.\\d+)?m?$"
+            }
+          ],
+          "description": "Cores: `4`, `\"4\"`, or `\"500m\"` for half a core."
+        },
+        "memory": {
+          "anyOf": [
+            {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            {
+              "type": "string",
+              "pattern": "^\\d+(\\.\\d+)?(Ki|Mi|Gi|Ti|Pi|k|K|M|G|T|P)?$"
+            }
+          ],
+          "description": "Total memory, a quantity like Kubernetes: `\"16Gi\"`, `\"512Mi\"`, or decimal `\"16G\"`."
+        },
+        "disk": {
+          "anyOf": [
+            {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            {
+              "type": "string",
+              "pattern": "^\\d+(\\.\\d+)?(Ki|Mi|Gi|Ti|Pi|k|K|M|G|T|P)?$"
+            }
+          ],
+          "description": "Free space on the volume of the owner's home, a quantity like `\"20Gi\"`."
+        },
+        "gpu": {
+          "const": true,
+          "description": "`true`: a GPU the models can use (Apple Silicon's unified memory counts)."
+        },
+        "arch": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "arm64",
+              "x64"
+            ]
+          },
+          "minItems": 1,
+          "description": "The processor families it runs on: `arm64`, `x64`."
+        }
+      },
+      "additionalProperties": false,
+      "minProperties": 1,
+      "description": "What it needs of the machine, written like Kubernetes resources, any subset: `cpu` (cores), `memory` and `disk` (quantities such as `\"16Gi\"`), `gpu`, `arch`. Where the machine has less, the owner reads what is missing."
+    },
+    "support": {
+      "type": "object",
+      "properties": {
+        "platforms": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "os": {
+                "$ref": "#/$defs/os",
+                "description": "The system."
+              },
+              "arch": {
+                "type": "array",
+                "items": {
+                  "enum": [
+                    "arm64",
+                    "x64"
+                  ]
+                },
+                "minItems": 1,
+                "description": "The processors it runs on (`arm64`, `x64`). Absent: all of them."
+              },
+              "min": {
+                "type": "string",
+                "pattern": "^\\d+(\\.\\d+){0,3}$",
+                "description": "The oldest version of the system it needs, e.g. `14` or `13.5`.",
+                "examples": [
+                  "14"
+                ]
+              }
+            },
+            "required": [
+              "os"
+            ]
+          },
+          "minItems": 1,
+          "description": "The systems it runs on, at least one."
+        },
+        "hosted": {
+          "enum": [
+            "ok",
+            "limited",
+            "no"
+          ],
+          "description": "Whether it works on a hosted machine: `ok` (needs `linux` in the platforms), `limited` (needs a note for linux) or `no`. Absent: `ok` when linux is listed and nothing is needed, else `no`."
+        },
+        "needs": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "gui",
+              "audio",
+              "gpu",
+              "keychain",
+              "sudo",
+              "terminal",
+              "local-device"
+            ]
+          },
+          "description": "What it needs from the machine: `gui`, `audio`, `gpu`, `keychain`, `sudo`, `terminal`, `local-device`. A hosted machine never has `gui`, `audio`, `keychain` or `local-device`."
+        },
+        "notes": {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "#/$defs/os"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/text"
+          },
+          "description": "A short note for the owner, per system (only for the systems it supports), e.g. what is limited there."
+        }
+      },
+      "required": [
+        "platforms"
+      ],
+      "description": "Where this content can be played: the systems, whether it works on a hosted machine, and what it needs from the machine. Absent: everywhere."
+    }
+  },
+  "description": "The owner's standing agreements: each a yes to one review of one flow of one chart instance, within limits, until a date."
+}

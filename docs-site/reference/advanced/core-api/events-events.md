@@ -193,7 +193,7 @@ const isSayable = (name: unknown): name is string => …
 
 ### `saidByEngine` <Badge type="info" text="const" />
 
-The events the engine computes itself (a run's, an agent's, a person's): never said by a program from outside.
+The events the engine computes itself (a run's, an agent's, a person's, a decision's): never said by a program from outside.
 
 ```ts
 const saidByEngine = (name: unknown): boolean => …

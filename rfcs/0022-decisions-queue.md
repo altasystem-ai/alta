@@ -88,7 +88,7 @@ Decision {
   since: ISO date
   reminded: 0 | 1 | 2                  how many digests named it again (§5)
   later?: ISO date                     the owner put it aside until then: no reminder before
-  ref: { run, key } | { chart, step } | { space, block }    where its detail is read and where it is answered;
+  ref: { run, flow, key } | { chart, step } | { space, block }    where its detail is read and where it is answered;
                                        block: the block key
 }
 Closed {
@@ -145,7 +145,7 @@ The step named by `items` leaves in its folder one file `items.json`:
 
 ```json
 { "items": [
-  { "id": "idea-1", "title": "Behind the scenes of the spring collection", "file": "ideas/idea-1.md" },
+  { "id": "idea-1", "title": "Behind the scenes of the spring collection", "file": "idea-1.md" },
   { "id": "idea-2", "title": "Three ways to wear the linen shirt" }
 ] }
 ```
@@ -161,7 +161,7 @@ The answer is `POST /api/flows/runs/<run>/answer { key, picked: [<id>], comment?
 than `max`. The step writes `picked.json` in its first `writes` folder:
 
 ```json
-{ "picked": [{ "id": "idea-1", "title": "…", "file": "ideas/idea-1.md" }], "left": ["idea-2"], "comment": "…" }
+{ "picked": [{ "id": "idea-1", "title": "…", "file": "idea-1.md" }], "left": ["idea-2"], "comment": "…" }
 ```
 
 A step after it reads that folder like any other (alta-flow-0.1 §5.1, §5.2). With `verdict`, keeping nothing is a no:
@@ -191,7 +191,7 @@ File: `~/.config/alta/agreements.json`, mode 600, written only by the server aft
       "answer": "yes",
       "limits": { "uses": 3, "per": "7d" },
       "until": "2027-01-31T23:59:59Z",
-      "digest": "sha256 of the flow as the owner approved it (its approval in approvals.json)",
+      "digest": "9c56cc51b374c3ba189210d5b6d4bf57790d351c96c47c02190ecf1e430635ab",
       "givenAt": "2026-12-14T10:02:00Z"
     }
   ]
@@ -206,7 +206,8 @@ Agreement {
   answer: "yes"                         the only value
   limits: { uses: 1…20, per: "1d" | "7d" | "30d" }    at most `uses` answers in any window of `per`
   until: ISO date                       required; 90 days after givenAt at most
-  digest: sha256                        of the flow's approval (alta-flow-0.1 §7, approvals.json)
+  digest: 64 hex                        sha256 of approvalText(the files of the flow's approval, alta-flow-0.1 §7,
+                                        approvals.json): one line "<path> <sha256>" per file, sorted by path
   givenAt: ISO date
 }
 ```
@@ -330,7 +331,7 @@ Answers keep their routes (flows, runs, RFC 0021). `alta decisions [--space <id>
 | `flow.ask` (widened) | error | a human step does not say what it asks (review, files, text, pick), or an agent step has `ask` | Write `"ask": "review"`, `"files"`, `"text"` or `"pick"` on a human step. |
 | `flow.pick` | error | a `pick` step without `items`, `items` naming no name an earlier step writes, `min` above `max`, a pick with no `writes`, or `items` or `pick` on another step | Write `"ask": "pick", "items": "ideas", "pick": { "max": 5 }, "writes": ["kept"]`. |
 | `flow.agreeable` | error | `agreeable` on a step that is not a human `review`, or on a review whose run goes on, before the next human step, into a step that `spends: "service"` | Mark only a review whose next steps spend no paid service, or remove `agreeable`. |
-| `chart.owner-channel` | warning | an agent of a space chart that does not hold the role `lead` (a member, RFC 0020 §4) allows `channel.send` or has a `channel` | Let the lead speak to the owner; ask through a flow's human step. |
+| `chart.owner-channel` | warning | in a space chart that gives roles (`space.roles`), an agent that does not hold the role `lead` (a member, RFC 0020 §4) allows `channel.send`, has a `channel` or lists `permissions.channels` | Let the lead speak to the owner; ask through a flow's human step. |
 | `agreements.schema`, `agreements.agreement`, `agreements.digest` | error | the file: its schema; an agreement's shape, an `until` past 90 days, an answer other than yes, an unknown instance, flow or step, a step that is not agreeable; a digest that no longer matches | Give agreements from the queue, never by hand; take back the one named. |
 | `decisions.format`, `decisions.key`, `decisions.status`, `decisions.id` | error | the queue file: a field's shape, an unknown key, a value outside its closed list, an id that does not match its kind or appears twice | Built by the server only: report it. |
 
@@ -360,8 +361,8 @@ refuses to write over it (409) until the owner repairs or removes it, as for gra
   todo's yes is its own plan card; a block's confirm writes a block. An agreement adds no executor, no tool, no
   capability, and its floor is the grant's (alta-chart-0.1 §13) plus §4.
 - **A malicious author** may mark every review `agreeable`: the owner still gives each agreement, bounded in count
-  and time, and never past a paid service or a new destination of data. A long `items.json` is cut to 50 items of 120
-  characters; its titles are shown as text, never as markup, and never leave the machine.
+  and time, and never past a paid service or a new destination of data. A longer `items.json` (more than 50 items, a title
+  over 120 characters) is refused and fails the step that wrote it; its titles are shown as text, never as markup, and never leave the machine.
 - **No content in the queue, the events or the messages:** the queue holds the chart's words and counts; a message to
   the phone holds counts and spaces' titles. An agent cannot put words on the owner's phone through the queue.
 - **Spaces stay apart.** An item, an agreement and an event carry their space; an agreement answers only its own
@@ -418,8 +419,9 @@ The words address nobody (no "you", no "tu", no "vous"), in English and French, 
 
 `core/decisions/queue.ts` (`decisionQueue`, `checkDecisions`), `core/decisions/agreements.ts` (`agreementProblems`,
 `checkAgreements`, `agreementDue`), `core/decisions/notify.ts` (the digest, `nextMessage`, reminders),
-`core/flows/flow.ts` (`pick`, `items`, `agreeable`, `flow.pick`, `flow.agreeable`), `core/flows/run.ts` (`StepRun.by`,
-`answerProblem` with `picked`), `core/events/events.ts` (the two names, `picked`), `server/decisions/` (build, store,
+`core/flows/flow.ts` (`pick`, `items`, `agreeable`, `flow.pick`, `flow.agreeable`), `core/flows/run.ts` (`StepRun.by`),
+`core/flows/pick.ts` (`items.json`, `pickProblem`, `picked.json`; `server/flows/execute.mjs` `answerProblem` calls it),
+`core/charts/owner-channel.ts` (`chart.owner-channel`), `docs/standards/alta-decisions-0.1.md`, `core/events/events.ts` (the two names, `picked`), `server/decisions/` (build, store,
 agree, notify through `pulse.py tell`), `server/routes/decisions.mjs`, `server/flows/views.mjs` (`space`, `count`),
 `server/routes/flows.mjs` (`by`), the SDK (rules, schemas `alta.decisions`, `alta.agreements`), the CLI. Example:
 `examples/flow/weekly-posts` (ideas, a pick, drafts, an agreeable review). Tests: `tests/decisions.test.ts`,
@@ -451,3 +453,27 @@ that confirms, writes or declines, disputes of a block (§5), a step that waits 
    owner's channels, counted against `per_day` as information first, enforced later.
 
 ## Changes during comment
+
+Wave 1 (the format layer) was implemented on 2026-12-14; the code differed from the text in these places, and the text
+above now says what was built:
+
+- **A step's `ref` names its flow:** `{ run, flow, key }`, not `{ run, key }`. The events' `flow` fact (§6) and the
+  match of an agreement (same space, chart, flow, step, §4) need the flow, and a run id alone does not give it without
+  reading the run.
+- **`chart.owner-channel` warns only in a chart that gives roles (`space.roles`).** As first written, every agent or
+  team chart with a channel was a "space chart" with no lead, so every single agent with a channel was warned, and the
+  repository's example charts failed `alta lint --strict`. A chart that gives no role is installed as before (its
+  channel binds to the owner's own, RFC 0020 §8). `permissions.channels` counts too, beside `channel.send` and `channel`.
+- **`answerProblem` is not in `core/flows/run.ts`:** it lives in `server/flows/execute.mjs`. The pure rules of a pick
+  are in `core/flows/pick.ts` (`itemsProblems`, `readItems`, `itemsError`, `pickProblem`, `pickedOf`, `pickOutcome`);
+  calling them from `answerProblem`, the routes and `alta-flow answer --pick` is wave 2.
+- **A long `items.json` is refused, not cut** (Security), so that §3's "1 to 50" and "a malformed file fails the step"
+  hold; `file` is relative to the folder of the step that wrote the file (`idea-1.md`, not `ideas/idea-1.md`).
+- **The digest is defined:** the sha256 (hex) of `approvalText`, one line `<path> <sha256>` per approved file, sorted.
+- **The budget:** `quiet` with equal ends means no quiet hours; `gap` is 1m to 24h; an item put aside is not counted in
+  a digest until its date; `Notify.next` is absent when nothing waits for a message.
+- **`decision.*` names join `saidByEngine`** (refused at `POST /api/events` and to agents, as §6 says).
+- **"Spends on a paid service"** (`flow.agreeable`, §4) is the step's `spends: "service"`, or, when the step says no
+  `spends`, the `spends: "service"` of the service it calls.
+- The page is `docs/standards/alta-decisions-0.1.md` (both formats and the budget); the pick, `agreeable` and
+  `StepRun.by` are in alta-flow-0.1, the two events and `picked` in alta-event-0.1.

@@ -50,7 +50,7 @@ refused.
 | `agent.failed` | it did not: no answer, an error, nothing written | the same | the same, and `ms`, `error`, `again` (true: the step is tried again) |
 | `agent.refused` | it said it will not do the work (alta-flow-0.1 §5.3) | the same | the same, and `ms`, `reason` |
 | `person.asked` | a run waits for a person | `run`, `flow`, `step`, `ask` | `item`, `round`, `attempt`, `depth` |
-| `person.answered` | the person answered | the same | the same, and `ms`, `verdict` |
+| `person.answered` | the person answered | the same | the same, and `ms`, `verdict`, `picked` (a pick: how many items were kept) |
 | `flow.run.started` | a run started | `run`, `flow` | `version`, `engine`, `depth`, `cause` (the event that started it) |
 | `flow.run.done` | a run ended, its work done | `run`, `flow` | `version`, `engine`, `depth`, `ms` |
 | `flow.run.failed` | a run failed | `run`, `flow` | the same, and `error` |
@@ -58,6 +58,8 @@ refused.
 | `flow.step.started` | an agent's or a script's step started | `run`, `flow`, `step`, `by` | `item`, `round`, `attempt`, `agent`, `depth` |
 | `flow.step.done` | it is done | the same | the same, and `ms`, `verdict` |
 | `flow.step.failed` | it failed | the same | the same, and `ms`, `error`, `again` |
+| `decision.opened` | an item enters the owner's queue of decisions ([alta-decisions-0.1](alta-decisions-0.1) §5) | `decision`, `kind`, `ask` | `chart`, `run`, `flow`, `step`, `count` |
+| `decision.closed` | an item leaves it | `decision`, `kind`, `outcome`, `by` | the same, and `agreement`, `picked`, `ms` |
 | `audio.received` | a recording came in | `audio` (its id) | `from` (where from: a channel), `file`, `seconds`, `bytes`, `kind` |
 | `audio.transcribed` | a recording was transcribed | `audio` | `from`, `file` (the transcript), `seconds`, `chars`, `lang`, `by`, `ms` |
 

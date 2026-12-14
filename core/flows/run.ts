@@ -14,6 +14,10 @@ export type StepState = "waiting" | "running" | "asking" | "done" | "skipped" | 
 export type RunState = "running" | "asking" | "done" | "failed" | "cancelled";
 
 export interface RunComment { round: number; from: string; text: string; at: string }
+/** Who answered a human step (closed): the owner's page, the command line, or a standing agreement of the owner. Set
+ *  by the server from where the answer came, never from the answer's body. */
+export const ANSWERED_BY = ["owner", "cli", "agreement"] as const;
+export type AnsweredBy = (typeof ANSWERED_BY)[number];
 export interface StepRun {
   step: string;
   item?: string;
@@ -32,6 +36,8 @@ export interface StepRun {
   error?: string;
   /** The step said it will not do the work (`{"refused":"why"}`): `error` holds why. Never tried again. */
   refused?: true;
+  /** A human step: who answered it (absent: not said, as in a run kept before). */
+  by?: AnsweredBy;
   startedAt?: string;
   endedAt?: string;
 }
@@ -249,13 +255,14 @@ export function settle(flow: Flow, run: Run, key: string, outcome: Outcome, now:
     for (const [k, x] of Object.entries(steps)) {
       if (!again.has(x.step) || x.state === "skipped") continue;
       if (r.item !== undefined && x.item !== undefined && x.item !== r.item && back.each) continue;
-      const reset: StepRun = { ...x, state: "waiting", tries: 0, verdict: undefined, note: undefined, error: undefined, refused: undefined, startedAt: undefined, endedAt: undefined };
+      const reset: StepRun = { ...x, state: "waiting", tries: 0, verdict: undefined, note: undefined, error: undefined, refused: undefined, by: undefined, startedAt: undefined, endedAt: undefined };
       steps[k] = k === backKey ? { ...reset, round: x.round + 1, comments: [...x.comments, comment] } : reset;
     }
     return withState(flow, { ...run, steps });
   }
+  const by = s.by === "human" && (ANSWERED_BY as readonly string[]).includes(outcome.by ?? "") ? { by: outcome.by as AnsweredBy } : {};
   steps[key] = { ...r, state: "done", tries: 0, endedAt: now, error: undefined,
-    ...(outcome.verdict ? { verdict: outcome.verdict } : {}), ...(outcome.note ? { note: String(outcome.note).slice(0, 300) } : {}) };
+    ...(outcome.verdict ? { verdict: outcome.verdict } : {}), ...(outcome.note ? { note: String(outcome.note).slice(0, 300) } : {}), ...by };
   return withState(flow, { ...run, steps });
 }
 

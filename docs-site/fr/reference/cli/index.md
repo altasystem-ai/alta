@@ -49,3 +49,5 @@ type: "index"
 | system | `alta.system/1` | `alta.system/1` |
 | flow | `alta.flow/0.1` | `alta.flow/0.1` |
 | app | `alta.app/0.1` | `alta.app/0.1` |
+| decisions | `alta.decisions/0.1` | `alta.decisions/0.1` |
+| agreements | `alta.agreements/0.1` | `alta.agreements/0.1` |

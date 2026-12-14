@@ -929,6 +929,12 @@ A flow the chart ships is malformed: its folder is not `flows/<flow id>`, its `f
 
 **Fix:** List the folder in `flows`, keep a valid `flow.json` in it, add a part `{ "do": "flow.add", "args": { "flow": "<flow id>" } }`, and give each agent the tools its steps need.
 
+### `chart.owner-channel` {#chart-owner-channel}
+
+An agent of a space chart that gives roles (`space.roles`) and that does not hold `lead` (a member) may write to the owner on a channel (`channel.send`, a `channel`, `permissions.channels`), outside the budget of messages about decisions (a warning).
+
+**Fix:** Let the lead speak to the owner; ask the owner through a flow's human step.
+
 ### `chart.events` {#chart-events}
 
 An event the chart declares is malformed: its name, a name used twice, or a fact that is not a short word.
@@ -1719,9 +1725,9 @@ A script step does not run a file of the flow's folder ending in .mjs, .js, .py 
 
 ### `flow.ask` {#flow-ask}
 
-A human step does not say what it asks (review, files, text), or an agent step has `ask`.
+A human step does not say what it asks (review, files, text, pick), or an agent step has `ask`.
 
-**Fix:** Write `"ask": "review"`, `"files"` or `"text"` on a human step.
+**Fix:** Write `"ask": "review"`, `"files"`, `"text"` or `"pick"` on a human step.
 
 ### `flow.to` {#flow-to}
 
@@ -1819,11 +1825,73 @@ An output is written by no step, or the flow names no output (a warning).
 
 **Fix:** List in `outputs` names that steps write.
 
+### `flow.pick` {#flow-pick}
+
+A pick is malformed: no `items`, `items` naming no name an earlier step writes, `min` above `max`, no `writes`, or `items` or `pick` on a step that does not ask pick.
+
+**Fix:** Write `"ask": "pick", "items": "ideas", "pick": { "max": 5 }, "writes": ["kept"]`, with the step that writes `ideas` in its `after`.
+
+### `flow.agreeable` {#flow-agreeable}
+
+`agreeable` is on a step that is not a human review, or on a review whose run goes on, before the next human step, into a step that spends on a paid service.
+
+**Fix:** Mark only a review whose next steps spend no paid service, or remove `agreeable`.
+
 ### `flow.approve` {#flow-approve}
 
 The flow runs scripts and its folder changed since the owner approved it.
 
 **Fix:** Read the changes, then run `alta-flow approve <folder>`.
+
+## The owner's queue of decisions {#standard-decisions}
+
+Standard: [The owner's queue of decisions](/reference/advanced/specs/alta-decisions-0.1)
+
+### `decisions.format` {#decisions-format}
+
+A field of the queue of decisions has the wrong shape: `format`, a date, a space or chart id, a title, a subject, a count, `needs`, `agreeable`, `reminded`, `later`, a `ref` or `notify`.
+
+**Fix:** The queue is built by the server only: report it, with the file.
+
+### `decisions.key` {#decisions-key}
+
+A key the queue, an item, a closed item, a `ref` or `notify` does not have.
+
+**Fix:** The queue is built by the server only: report it, with the file.
+
+### `decisions.status` {#decisions-status}
+
+A value outside its closed list (a kind, an ask, an outcome, a closer, `needs`), or one its kind does not allow.
+
+**Fix:** The queue is built by the server only: report it, with the file.
+
+### `decisions.id` {#decisions-id}
+
+An item's id that does not match its kind, its space or its `ref`, or an id open twice.
+
+**Fix:** The queue is built by the server only: report it, with the file.
+
+## Standing agreements {#standard-agreements}
+
+Standard: [Standing agreements](/reference/advanced/specs/alta-decisions-0.1)
+
+### `agreements.schema` {#agreements-schema}
+
+The file is not `alta.agreements/0.1`, or its `paused` or `agreements` is missing or of the wrong shape.
+
+**Fix:** Give agreements from the queue, never by hand: remove the file to start again.
+
+### `agreements.agreement` {#agreements-agreement}
+
+An agreement is malformed: its id, its space, chart, flow or step, an answer other than yes, its limits, an `until` past 90 days after `givenAt`, an unknown instance, flow or step, or a step that is not a review marked agreeable.
+
+**Fix:** Give agreements from the queue, never by hand; take back the one named.
+
+### `agreements.digest` {#agreements-digest}
+
+The flow changed since the agreement was given: its approval's digest is not the one the agreement holds, so it is void.
+
+**Fix:** Take back the agreement named, and give a new one from the queue once the new flow is approved.
 
 ## Apps for Alta OS {#standard-app}
 

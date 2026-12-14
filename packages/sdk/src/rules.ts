@@ -217,6 +217,7 @@ export const RULES: RuleInfo[] = [
     ["chart.mcp-secret", "An MCP server holds a secret in the chart (a literal that looks like a key, a secret in its arguments or address), names a secret it does not declare, or declares one it never uses.", "Declare it in the server's `secrets` and write `\"secret:<id>\"` as the whole value of a variable (`env`) or a header (`headers`): the owner types it at install, and it goes to the runtime's secret store."],
     ["chart.mcp-tool", "An agent names `mcp.<server>.<tool>` with a server this chart does not declare (a warning: the owner would register it by hand), or a tool its server does not list in `tools` (an error).", "Declare the server in `mcp` (or require the chart that does), and name only the tools it lists."],
     ["chart.flows", "A flow the chart ships is malformed: its folder is not `flows/<flow id>`, its `flow.json` is missing or not valid, it names another chart, no part `flow.add` adds it, it names an event of the chart that `events` does not declare, or an agent step needs a tool its agent's `permissions.tools` refuses.", "List the folder in `flows`, keep a valid `flow.json` in it, add a part `{ \"do\": \"flow.add\", \"args\": { \"flow\": \"<flow id>\" } }`, and give each agent the tools its steps need."],
+    ["chart.owner-channel", "An agent of a space chart that gives roles (`space.roles`) and that does not hold `lead` (a member) may write to the owner on a channel (`channel.send`, a `channel`, `permissions.channels`), outside the budget of messages about decisions (a warning).", "Let the lead speak to the owner; ask the owner through a flow's human step."],
     ["chart.events", "An event the chart declares is malformed: its name, a name used twice, or a fact that is not a short word.", "Write `\"events\": [{ \"name\": \"order.paid\", \"title\": { \"en\": \"An order was paid\", \"fr\": \"Une commande a été payée\" }, \"needs\": [\"order\"], \"may\": [\"total\"] }]`."],
     ["chart.automation", "An automation has a bad key, schedule or message, or names an agent the chart does not have.", "Write `{ key, title, agent, schedule, message: \"automations/<key>.message.md\", spends }`."],
     ["chart.automation-enabled", "An automation asks to be created on.", "Remove `enabled`; a part that runs `automation.enable` turns it on, with a plan card."],
@@ -358,7 +359,7 @@ export const RULES: RuleInfo[] = [
     ["flow.step-by", "A step's `by` is not agent, script or human, or a step has a field of another kind.", "Write `\"by\": \"agent\"`, `\"script\"` or `\"human\"`, with the fields of that kind only."],
     ["flow.agent", "An agent step names no agent, an agent its chart does not have, or a human step names one.", "Name an agent of the flow's chart on agent steps only."],
     ["flow.run", "A script step does not run a file of the flow's folder ending in .mjs, .js, .py or .sh.", "Put the script in the flow's folder (`scripts/<name>.mjs`) and name it in `run`."],
-    ["flow.ask", "A human step does not say what it asks (review, files, text), or an agent step has `ask`.", "Write `\"ask\": \"review\"`, `\"files\"` or `\"text\"` on a human step."],
+    ["flow.ask", "A human step does not say what it asks (review, files, text, pick), or an agent step has `ask`.", "Write `\"ask\": \"review\"`, `\"files\"`, `\"text\"` or `\"pick\"` on a human step."],
     ["flow.to", "`to` is on a step that is not a person's, or is not a text with English.", "Say who is asked on a human step only: `\"to\": { \"en\": \"the client\", \"fr\": \"la cliente\" }`."],
     ["flow.brief", "An agent step has no brief, or the brief is not a .md file of the flow's folder.", "Write the agent's instructions in `briefs/<step>.md` and name the file in `brief`."],
     ["flow.after", "`after` names a step that does not exist.", "Name steps of this flow in `after`."],
@@ -375,6 +376,8 @@ export const RULES: RuleInfo[] = [
     ["flow.spends", "`spends` is not none, model or service.", "Write what the step may cost: `none`, `model` or `service`."],
     ["flow.timeout", "A timeout is not a duration, or an agent or script step has none (a warning).", "Write `90s`, `30m`, `2h` or `7d`."],
     ["flow.outputs", "An output is written by no step, or the flow names no output (a warning).", "List in `outputs` names that steps write."],
+    ["flow.pick", "A pick is malformed: no `items`, `items` naming no name an earlier step writes, `min` above `max`, no `writes`, or `items` or `pick` on a step that does not ask pick.", "Write `\"ask\": \"pick\", \"items\": \"ideas\", \"pick\": { \"max\": 5 }, \"writes\": [\"kept\"]`, with the step that writes `ideas` in its `after`."],
+    ["flow.agreeable", "`agreeable` is on a step that is not a human review, or on a review whose run goes on, before the next human step, into a step that spends on a paid service.", "Mark only a review whose next steps spend no paid service, or remove `agreeable`."],
     ["flow.approve", "The flow runs scripts and its folder changed since the owner approved it.", "Read the changes, then run `alta-flow approve <folder>`."],
   ]),
   // The manifest of an app for Alta OS (core/apps/app.ts `checkApp`, alta.app/0.1, rfcs/0017): the server leaves out an
@@ -391,6 +394,17 @@ export const RULES: RuleInfo[] = [
     ["app.register", "`register` is not impersonal or familiar.", "Leave it out (impersonal: the words address nobody), or write `\"familiar\"` for an app whose own page speaks familiarly (French \"tu\")."],
     ["app.docs", "`docs` is not an https address.", "Write the https address of the app's space of the docs, or remove `docs`."],
     ["app.duplicate", "Two apps of one build or one server have the same id.", "Give each app its own id."],
+  ]),
+  ...rows("decisions", [
+    ["decisions.format", "A field of the queue of decisions has the wrong shape: `format`, a date, a space or chart id, a title, a subject, a count, `needs`, `agreeable`, `reminded`, `later`, a `ref` or `notify`.", "The queue is built by the server only: report it, with the file."],
+    ["decisions.key", "A key the queue, an item, a closed item, a `ref` or `notify` does not have.", "The queue is built by the server only: report it, with the file."],
+    ["decisions.status", "A value outside its closed list (a kind, an ask, an outcome, a closer, `needs`), or one its kind does not allow.", "The queue is built by the server only: report it, with the file."],
+    ["decisions.id", "An item's id that does not match its kind, its space or its `ref`, or an id open twice.", "The queue is built by the server only: report it, with the file."],
+  ]),
+  ...rows("agreements", [
+    ["agreements.schema", "The file is not `alta.agreements/0.1`, or its `paused` or `agreements` is missing or of the wrong shape.", "Give agreements from the queue, never by hand: remove the file to start again."],
+    ["agreements.agreement", "An agreement is malformed: its id, its space, chart, flow or step, an answer other than yes, its limits, an `until` past 90 days after `givenAt`, an unknown instance, flow or step, or a step that is not a review marked agreeable.", "Give agreements from the queue, never by hand; take back the one named."],
+    ["agreements.digest", "The flow changed since the agreement was given: its approval's digest is not the one the agreement holds, so it is void.", "Take back the agreement named, and give a new one from the queue once the new flow is approved."],
   ]),
   ...rows("system", [
     ["system.format", "A field of the state document has the wrong shape: `format`, a date, a list, a chart id, a version, a revision (an integer from 1; `observedRevision` left out when it equals `revision`), `pinned`, a text in English and French, a `message` (one line, 200 characters at most), `wanted` or `seen`, `lastRun`, `repairs`, `lastRepair` or an `outside` entry.", "Write the field as the table of the standard says: `\"format\": \"alta.system/1\"`, ISO dates, `{ \"en\": …, \"fr\": … }` for a title, `true`, `false` or one short word for `wanted` and `seen`."],

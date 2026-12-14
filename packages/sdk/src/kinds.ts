@@ -13,6 +13,8 @@ import { checkSystem } from "../../../core/system/document";
 import { checkChart, chartWarnings, type Chart, type ChartFile } from "../../../core/charts/chart";
 import { checkFlow, flowWarnings, type Flow } from "../../../core/flows/flow";
 import { checkApp } from "../../../core/apps/app";
+import { checkDecisions } from "../../../core/decisions/queue";
+import { checkAgreements } from "../../../core/decisions/agreements";
 import { explain, type Problem } from "./explain";
 import type { Space } from "./rules";
 
@@ -32,6 +34,8 @@ export const KINDS: KindInfo[] = [
   { kind: "system", schemas: ["alta.system/1"], key: "format", title: "the state of a machine (system.json)", guide: "docs/standards/alta-system-1.md", space: "protocol" },
   { kind: "flow", schemas: ["alta.flow/0.1"], title: "flow of work (flow.json of a flow folder)", guide: "docs/standards/alta-flow-0.1.md", space: "protocol" },
   { kind: "app", schemas: ["alta.app/0.1"], title: "app for Alta OS (alta-app.json of an app folder)", guide: "docs/standards/alta-app-0.1.md", space: "protocol" },
+  { kind: "decisions", schemas: ["alta.decisions/0.1"], key: "format", title: "the owner's queue of decisions (decisions.json)", guide: "docs/standards/alta-decisions-0.1.md", space: "protocol" },
+  { kind: "agreements", schemas: ["alta.agreements/0.1"], title: "the owner's standing agreements (agreements.json)", guide: "docs/standards/alta-decisions-0.1.md", space: "protocol" },
 ];
 export const kindInfo = (k: Kind) => KINDS.find(x => x.kind === k)!;
 
@@ -94,6 +98,10 @@ const CHECKERS: Record<string, Checker> = {
   repos: doc => ({ problems: checkRepos(doc), warnings: [] }),
   // The state of a machine, as the server writes it: its own check, the one the server runs before serving it.
   system: doc => ({ problems: checkSystem(doc), warnings: [] }),
+  // The owner's queue of decisions and standing agreements, as the server writes them: the checks the server runs.
+  // On their own, an agreement's instance, flow and approval are not known here: the server checks them.
+  decisions: doc => ({ problems: checkDecisions(doc), warnings: [] }),
+  agreements: doc => ({ problems: checkAgreements(doc), warnings: [] }),
   flow: (doc, env) => {
     const fenv = { files: env.flowFiles, agents: env.flowAgents };
     const problems = checkFlow(doc, fenv);

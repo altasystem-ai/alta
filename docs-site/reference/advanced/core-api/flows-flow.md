@@ -82,7 +82,7 @@ type StepBy = (typeof STEP_BY)[number];
 What a person is asked at a human step (closed).
 
 ```ts
-const STEP_ASKS = ["review", "files", "text"] as const
+const STEP_ASKS = ["review", "files", "text", "pick"] as const
 ```
 
 ### `StepAsk` <Badge type="info" text="type" />
@@ -144,6 +144,12 @@ interface FlowStep {
   retry?: { times: number; wait?: string };
   /** by human: what the person is asked. */
   ask?: StepAsk;
+  /** ask pick: the name an earlier step writes, whose folder holds `items.json`, the items the person keeps some of. */
+  items?: string;
+  /** ask pick: how many items may be kept (default min 0, max all). */
+  pick?: { min?: number; max?: number };
+  /** ask review: a standing agreement of the owner may answer it yes (decisions, alta-decisions-0.1 §3). */
+  agreeable?: true;
   /** The events the engine says when the step is done (alta-event-0.1): a chart's or a `custom.` one, with its facts. */
   emits?: StepEmit[];
   /** by human: who is asked ("the client"). Shown to people only; the engine never reads it. */
@@ -372,6 +378,14 @@ The most events a flow may start on.
 const MAX_TRIGGERS = 8
 ```
 
+### `MAX_PICK` <Badge type="info" text="const" />
+
+The most items a pick proposes (its `items.json`), and so the bounds of `pick.min` and `pick.max`.
+
+```ts
+const MAX_PICK = 50
+```
+
 ### `durationMs` <Badge type="info" text="function" />
 
 Milliseconds of a duration (`30m`, `2h`, `7d`), or null.
@@ -386,6 +400,23 @@ Everything the steps of a flow depend on, transitively: `ancestors(flow).get(id)
 
 ```ts
 function ancestors(flow: Pick<Flow, "steps">): Map<string, Set<string>>
+```
+
+### `spendsService` <Badge type="info" text="function" />
+
+Does this step spend on a paid online service: its own `spends`, or the `spends` of the service it calls?
+
+```ts
+function spendsService(flow: Pick<Flow, "services">, s: FlowStep): boolean
+```
+
+### `untilNextHuman` <Badge type="info" text="function" />
+
+The steps a run goes on into after `id`, before the next human step: every step after it (transitively, by `after`)
+reached without passing through a human step. What a yes to `id` lets happen with no other person asked.
+
+```ts
+function untilNextHuman(flow: Pick<Flow, "steps">, id: string): FlowStep[]
 ```
 
 ### `FlowEnv` <Badge type="info" text="interface" />
