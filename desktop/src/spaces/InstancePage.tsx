@@ -9,15 +9,15 @@
 //   address in the tab Decisions); the flows (GET /api/flows: those whose `space` and `chart` say so, linked to the
 //   Flows page); the documents (GET …/documents?by=<chart>, grouped by kind, linked to their address in the tab
 //   Knowledge); the threads (GET /api/threads?space=: those it opened or answered, linked into the tab Threads); its
-//   values (GET /api/charts?space= and /api/charts/history?id=&space=). Read only: a value of an instance of a space
-//   and its removal are changed where the Charts page changes them, whose addresses carry no space yet.
+//   values (GET /api/charts?space= and /api/charts/history?id=&space=). A value of an instance of a space and its
+//   removal are changed where the Charts page changes them, at addresses that carry the space (chartsHash).
 // Words: strings-instance.ts. It may use frame.tsx (Frame, Back) to look like the other pages of spaces.
 import { useEffect, useState, type ReactNode } from "react";
 import {
   chartDetailOf, documentsByKind, fullDate, instanceDecisions, instanceFlows, kindWord, sideOf, stateWord, statusWord, threadLine, threadsOfChart, whenWords,
   type ChartDetail, type Decision, type DocumentRow, type FlowSummary, type Thread,
 } from "@altasystem/ui-core";
-import { flowsHash, spacesHash } from "../chrome/pages";
+import { chartsHash, flowsHash, spacesHash } from "../chrome/pages";
 import { textIn, type Lang } from "../i18n/strings";
 import { Frame } from "./frame";
 import type { InstanceProps } from "./props";
@@ -113,11 +113,12 @@ export function InstancePage({ lang, source, space, system, example, chart, inst
               <>
                 <p className="instance-small">{t(lang, "settings.note")}</p>
                 <dl className="spaces-rows">
-                  {d.settings.map(s => <div key={s.id} data-setting={s.id}><dt>{textIn(s.label, lang)}</dt><dd>{textIn(s.value, lang)}</dd></div>)}
+                  {d.settings.map(s => <div key={s.id} data-setting={s.id}><dt>{textIn(s.label, lang)}</dt><dd>{textIn(s.value, lang)}{!example && s.valueId && <> <a data-change={s.valueId} href={chartsHash({ chart, act: "change", value: s.valueId, space: space.id })}>{t(lang, "settings.change")}</a></>}</dd></div>)}
                 </dl>
               </>
             )}
           </Section>
+          {!example && instance && <p className="instance-small"><a data-remove={chart} href={chartsHash({ chart, act: "remove", space: space.id })}>{t(lang, "remove")}</a></p>}
         </div>
       </div>
     </Frame>

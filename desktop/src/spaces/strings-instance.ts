@@ -32,6 +32,8 @@ const EN = {
   "settings.title": "Its settings",
   "settings.none": "No value to set for this chart.",
   "settings.note": "The values its release holds in this space.",
+  "settings.change": "Change",
+  "remove": "Remove from this space",
 };
 
 const FR: Record<keyof typeof EN, string> = {
@@ -65,6 +67,8 @@ const FR: Record<keyof typeof EN, string> = {
   "settings.title": "Ses réglages",
   "settings.none": "Aucune valeur à régler pour cette chart.",
   "settings.note": "Les valeurs que sa version installée garde dans cet espace.",
+  "settings.change": "Changer",
+  "remove": "Retirer de cet espace",
 };
 
 export type Key = keyof typeof EN;
