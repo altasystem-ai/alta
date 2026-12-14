@@ -332,8 +332,8 @@ const WRAPPED = Symbol.for("alta.journeyClient");
  * them, generically. A plan's `saves` (an input the step keeps) is written into the save once the run is agreed; a step
  * proven by its own run (a `seen` key that is not a scene) is marked when its run ends well; `prove` reads the server
  * again (proveFromGame). Wrapping twice changes nothing. `shipped` (JourneyOptions): the release of a chart the
- * interface ships is written right before the first step of it the person agrees to or answers, since its consent
- * step is not shown.
+ * interface ships is written right before the first step of it the person agrees to or answers (or whose plan needs it), since its
+ * consent step is not shown.
  */
 export function journeyClient(base: AltaClient, o: Pick<JourneyOptions, "shipped"> = {}): AltaClient {
   if ((base as unknown as Record<symbol, unknown>)[WRAPPED]) return base;
@@ -363,10 +363,14 @@ export function journeyClient(base: AltaClient, o: Pick<JourneyOptions, "shipped
     ...base,
     async chartAnswer(a) { await release(a.id); return base.chartAnswer(a); },
     async plan(t) {
-      const p = await base.plan(t);
+      let p = await base.plan(t);
+      const chart = o.shipped?.length && "quest" in t ? await chartOf(t.quest) : undefined;
+      // A plan made from the chart's release (the MCP servers it gives) is blocked until there is one: installing the
+      // interface is the agreement to a chart it ships, so the release is written and the plan asked again.
+      if (p.card?.blocked && chart && !said.has(chart) && o.shipped!.includes(chart)) { await release(chart); p = await base.plan(t); }
       if (p.saves) saves.set(p.planId, p.saves);
       planTarget.set(p.planId, t);
-      if (o.shipped?.length && "quest" in t) { const chart = await chartOf(t.quest); if (chart) planChart.set(p.planId, chart); }
+      if (chart) planChart.set(p.planId, chart);
       return p;
     },
     async agree(planId, how) {

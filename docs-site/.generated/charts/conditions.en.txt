@@ -1,6 +1,6 @@
 | State | What the owner reads |
 | --- | --- |
-| `Unknown` | Not read yet |
+| `Unknown` | Not checked yet |
 | `Unsupported` | Not for this machine |
 | `Blocked` | Waiting for something else first |
 | `NeedsInput` | Needs an answer |

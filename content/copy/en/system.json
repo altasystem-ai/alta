@@ -1,7 +1,7 @@
 {
  "system.sync.synced": "As wanted",
  "system.sync.out-of-sync": "Not as wanted",
- "system.sync.unknown": "Not read",
+ "system.sync.unknown": "Not checked yet",
  "system.health.healthy": "Works",
  "system.health.progressing": "In progress",
  "system.health.degraded": "Broken",
@@ -11,7 +11,7 @@
  "system.reason.ObjectModified": "It was changed outside of its chart.",
  "system.reason.ObjectExtra": "Its chart no longer asks for it.",
  "system.reason.PartDrift": "Its part is no longer as it was installed.",
- "system.reason.NotObserved": "The runtime cannot tell its state.",
+ "system.reason.NotObserved": "Nothing has been able to check it yet. The guard checks every 5 minutes.",
  "system.reason.LastRunFailed": "Its last run failed.",
  "system.check.answer": "The question {key} has an answer",
  "system.check.entity": "{id} is {state}",

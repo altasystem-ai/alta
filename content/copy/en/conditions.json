@@ -1,5 +1,5 @@
 {
- "condition.state.Unknown": "Not read yet",
+ "condition.state.Unknown": "Not checked yet",
  "condition.state.Unsupported": "Not for this machine",
  "condition.state.Blocked": "Waiting for something else first",
  "condition.state.NeedsInput": "Needs an answer",

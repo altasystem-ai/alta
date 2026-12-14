@@ -1,6 +1,6 @@
 | État | Ce que la personne lit |
 | --- | --- |
-| `Unknown` | Pas encore lu |
+| `Unknown` | Pas encore vérifié |
 | `Unsupported` | Pas pour cette machine |
 | `Blocked` | Attend autre chose d'abord |
 | `NeedsInput` | Attend une réponse |

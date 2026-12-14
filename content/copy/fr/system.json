@@ -1,7 +1,7 @@
 {
  "system.sync.synced": "Comme voulu",
  "system.sync.out-of-sync": "Pas comme voulu",
- "system.sync.unknown": "Non lu",
+ "system.sync.unknown": "Pas encore vérifié",
  "system.health.healthy": "Fonctionne",
  "system.health.progressing": "En cours",
  "system.health.degraded": "En panne",
@@ -11,7 +11,7 @@
  "system.reason.ObjectModified": "Il a été modifié en dehors de son chart.",
  "system.reason.ObjectExtra": "Son chart ne le demande plus.",
  "system.reason.PartDrift": "Sa partie n'est plus comme à l'installation.",
- "system.reason.NotObserved": "Le runtime ne peut pas dire son état.",
+ "system.reason.NotObserved": "Rien n'a encore pu le vérifier. Le gardien vérifie toutes les 5 minutes.",
  "system.reason.LastRunFailed": "Sa dernière exécution a échoué.",
  "system.check.answer": "La question {key} a une réponse",
  "system.check.entity": "{id} est {state}",

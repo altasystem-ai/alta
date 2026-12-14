@@ -7,6 +7,7 @@
  */
 
 import type { Chart } from "../charts/chart";
+import { mcpParts } from "../charts/mcp";
 import { needsOf, PROVIDERS, candidates } from "../charts/needs";
 import { installPlan, type PlanOptions, type PlanSelector } from "../charts/plan";
 import { isGeneratedStepId } from "../charts/plan-ids";
@@ -94,7 +95,8 @@ export function expandFrom(game: Game, resolve: ChartResolver): Game {
 /** What a chart declares that `from` may name, by list. */
 function declared(chart: Chart): Record<"parts" | "signins" | "needs" | "values", Set<string>> {
   return {
-    parts: new Set((chart.parts ?? []).map(p => p.id)),
+    // The MCP servers it gives are parts too (alta-chart §10a): a quest that leaves one out leaves the agents without it.
+    parts: new Set([...(chart.parts ?? []), ...mcpParts(chart)].map(p => p.id)),
     signins: new Set(Object.keys(chart.signins ?? {})),
     needs: new Set(Object.keys(needsOf(chart))),
     values: new Set(Object.keys(chart.values ?? {})),
