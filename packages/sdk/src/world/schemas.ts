@@ -107,6 +107,7 @@ const ONB_DEFS: Record<string, Schema> = {
       size: { type: "number", minimum: 0 }, minutes: { type: "number", minimum: 0 },
     }, ["id", "title", "steps"]), { minItems: 1 }),
     card: obj({ icon: STEP_REF(), name: STEP_REF(), kind: STEP_REF(), facts: arr(obj({ label: ref("textRequired"), steps: arr(STEP_REF(), { minItems: 1 }) }, ["label", "steps"])) }, ["name", "facts"]),
+    answers: arr(obj({ step: STEP_REF(), is: str({ minLength: 1 }), as: STEP_REF() }, ["step"])),
     time: ref("textRequired"),
   }, ["questions", "install"]),
   onboarding: {

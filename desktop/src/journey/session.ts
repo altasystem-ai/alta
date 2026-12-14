@@ -31,7 +31,9 @@ type ServedQuest = { uid?: string; from?: { chart?: string }; steps?: { id?: str
 export function stepGuide(game: unknown, chart: string, step: string): unknown {
   const quests = ((game as { game?: { branches?: { quests?: ServedQuest[] }[] } })?.game?.branches ?? []).flatMap(b => b.quests ?? []);
   const q = quests.find(x => (x.uid === `core.${chart}.install` || x.from?.chart === chart) && (x.steps ?? []).some(s => s.id === step));
-  return q ? { schema: "alta.onboarding/0.3", beats: [{ id: chart, kind: "quest", quest: q.uid, only: [step] }] } : undefined;
+  // A need (`need-<id>`) goes with what follows from its answer: the sign-in, the pairing.
+  const need = /^need-(.+)$/.exec(step);
+  return q ? { schema: "alta.onboarding/0.3", beats: [{ id: chart, kind: "quest", quest: q.uid, only: [need ? `need:${need[1]}` : step] }] } : undefined;
 }
 /**
  * The charts a chart's install asks for first and that have no release yet (its `requires-<id>` steps, alta-chart §15),

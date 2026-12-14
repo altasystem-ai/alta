@@ -245,7 +245,7 @@ export const EXECUTORS: readonly ExecutorInfo[] = [
     args: { path: CONFIG_PATHS, value: { kind: "text", max: 500 } } },
   // Opens a pane of System Settings, or an app: changes nothing, so no card.
   { id: "mac.open-pane", cap: null, os: ["macos"], hosted: false, writes: false, needs: ["gui"], card: "none", args: { pane: PANES } },
-  { id: "app.open", cap: null, os: ["macos"], hosted: false, writes: false, needs: ["gui"], card: "none", args: { app: ["runtime", "alta"] } },
+  { id: "app.open", cap: null, os: ["macos"], hosted: false, writes: false, needs: ["gui"], card: "none", args: { app: ["runtime", "chat", "alta"] } },
   // Telegram: the bot token typed in the card (standard input or a 0600 file), or in a Terminal window; WhatsApp: the
   // channel's own login. `--token <value>` is never used (argv).
   { id: "channel.connect", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, net: "run", hosts: CHANNEL_NET_HOSTS, undo: "command", secret: { via: ["tool", "page", "terminal"] },

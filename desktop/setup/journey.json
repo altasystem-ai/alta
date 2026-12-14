@@ -353,7 +353,12 @@
         "steps": [
           "team/part-agents",
           "team/part-map",
-          "team/part-modules"
+          "team/part-modules",
+          "agents/part-bind-need-mind",
+          "agents/ready-1",
+          "agents/ready-2",
+          "agents/ready-3",
+          "agents/ready-4"
         ],
         "minutes": 6
       },
@@ -441,7 +446,17 @@
     "time": {
       "en": "20 minutes to 1 hour",
       "fr": "20 minutes à 1 heure"
-    }
+    },
+    "answers": [
+      {
+        "step": "agents/need-mind",
+        "as": "assistant/need-mind"
+      },
+      {
+        "step": "agents/need-channel",
+        "is": "inbox"
+      }
+    ]
   },
   "beats": [
     {
@@ -664,8 +679,8 @@
                 "fr": "Sur ce Mac"
               },
               "hint": {
-                "en": "Free, and nothing leaves the Mac. Uses 6 GB of disk and up to 5 GB of memory.",
-                "fr": "Gratuit, et rien ne sort du Mac. Occupe 6 Go de disque et jusqu'à 5 Go de mémoire vive."
+                "en": "Free, nothing leaves the Mac. Uses 6 GB of disk and up to 5 GB of RAM.",
+                "fr": "Gratuit, rien ne sort du Mac. Occupe 6 Go de disque et jusqu'à 5 Go de mémoire vive."
               }
             },
             "openai": {
@@ -674,8 +689,8 @@
                 "fr": "En ligne, avec OpenAI"
               },
               "hint": {
-                "en": "Very light for the Mac. Notes are sent to OpenAI, which charges by use.",
-                "fr": "Très léger pour le Mac. Les notes sont envoyées à OpenAI, qui facture à l'usage."
+                "en": "Light for the Mac. Notes are sent to OpenAI, billed by use.",
+                "fr": "Léger pour le Mac. Les notes sont envoyées à OpenAI, facturé à l'usage."
               }
             },
             "voyage": {
@@ -684,8 +699,8 @@
                 "fr": "En ligne, avec Voyage AI"
               },
               "hint": {
-                "en": "Very light for the Mac. Notes are sent to Voyage AI, which charges by use.",
-                "fr": "Très léger pour le Mac. Les notes sont envoyées à Voyage AI, qui facture à l'usage."
+                "en": "Light for the Mac. Notes are sent to Voyage AI, billed by use.",
+                "fr": "Léger pour le Mac. Les notes sont envoyées à Voyage AI, facturé à l'usage."
               }
             }
           }

@@ -221,6 +221,8 @@ const helpers = {
   installed: () => { try { return existsSync(program()); } catch { return false; } },
   /** The runtime's own app on this Mac, for app.open { app: "runtime" }. */
   app: { name: "OpenClaw", bundle: "OpenClaw.app", id: "ai.openclaw.mac" },
+  /** The runtime's own page to talk to the agent, for app.open { app: "chat" }: the argv that opens it in the browser. */
+  chat: { name: "OpenClaw", argv: ["dashboard"] },
   /** The main agent's name shown in the game, read from the runtime's files. */
   identityName, configNamed, identityMd,
   lastModel, verdict, LOCAL_PROVIDERS, skillLister, botToken, macNode, KEYS,

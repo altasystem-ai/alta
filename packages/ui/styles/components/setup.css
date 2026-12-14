@@ -1,0 +1,116 @@
+/* <alta-setup> (docs/ui/COMPONENTS.md §24): a guide as a few screens. On the left what is being made, on the right a
+   drawer with one screen at a time, its width set by its edge (--aui-setup-drawer). Tokens only, :where() only. */
+@layer aui.base {
+  :where([data-aui="setup"]) { display: grid; grid-template-columns: minmax(0, 1fr); height: 100%; min-height: 0; color: var(--aui-color-ink); font-family: var(--aui-font-body); }
+  :where([data-aui="setup"]:is([data-state="questions"], [data-state="review"], [data-state="install"])) { grid-template-columns: minmax(0, 1fr) 0 minmax(0, var(--aui-setup-drawer, 620px)); }
+  :where([data-aui="setup"]:is([data-state="start"], [data-state="done"])) { display: none; }
+  :where([data-aui="setup"]) :where([data-part="note"]) { margin: 0; align-self: center; justify-self: center; color: var(--aui-color-ink-soft); }
+  :where([data-aui="setup"]) :where([data-part="retry"]) { align-self: start; justify-self: center; }
+
+  /* What is being made. */
+  :where([data-aui="setup"]) :where([data-part="made"]) { display: flex; flex-direction: column; gap: var(--aui-space-5); min-width: 0; min-height: 0; overflow-y: auto; padding: 40px 44px; }
+  :where([data-aui="setup"]) :where([data-part="heading"]) { margin: 0; font-family: var(--aui-font-display); font-size: 22px; font-weight: var(--aui-weight-normal); line-height: 1.2; letter-spacing: 0; }
+  :where([data-aui="setup"]) :where([data-part="card"]) {
+    display: flex; flex-direction: column; align-items: center; gap: var(--aui-space-2); margin-block: auto 0; padding: 44px 36px 20px; box-sizing: border-box;
+    width: 100%; max-width: 560px; margin-inline: auto; border: var(--aui-border) solid var(--aui-color-line); border-radius: calc(var(--aui-choice-radius) * 1.7); background: var(--aui-color-surface);
+  }
+  :where([data-aui="setup"]) :where([data-part="card-icon"], [data-part="row-icon"]) {
+    flex: none; display: grid; place-items: center; box-sizing: border-box; border: var(--aui-border) solid var(--aui-color-line); background: var(--aui-color-surface-2); color: var(--aui-color-ink);
+  }
+  :where([data-aui="setup"]) :where([data-part="card-icon"]) { width: 132px; height: 132px; border-radius: 32px; font-size: 60px; font-weight: var(--aui-weight-light); }
+  :where([data-aui="setup"]) :where([data-part="card-icon"]) > svg { display: block; width: 76px; height: 76px; }
+  :where([data-aui="setup"]) :where([data-part="card-icon"][data-empty]) { border-style: dashed; border-color: var(--aui-color-line-strong); background: none; }
+  :where([data-aui="setup"]) :where([data-part="card-name"]) { margin: var(--aui-space-4) 0 0; max-width: 100%; overflow-wrap: anywhere; text-align: center; font-family: var(--aui-font-display); font-size: 32px; font-weight: var(--aui-weight-light); line-height: 1.15; }
+  :where([data-aui="setup"]) :where([data-part="card-name"][data-empty]) { color: var(--aui-color-muted); }
+  :where([data-aui="setup"]) :where([data-part="card-kind"]) { margin: 0; min-height: 24px; color: var(--aui-color-ink-soft); }
+  :where([data-aui="setup"]) :where([data-part="facts"]) { width: 100%; margin: var(--aui-space-4) 0 0; }
+  :where([data-aui="setup"]) :where([data-part="fact"]) { display: flex; align-items: center; justify-content: space-between; gap: var(--aui-space-4); min-height: 64px; border-top: var(--aui-border) solid var(--aui-color-line); }
+  :where([data-aui="setup"]) :where([data-part="fact-label"]) { color: var(--aui-color-muted); }
+  :where([data-aui="setup"]) :where([data-part="fact-value"]) { display: flex; align-items: center; gap: var(--aui-space-3); margin: 0; min-width: 0; text-align: end; font-size: 17px; }
+  :where([data-aui="setup"]) :where([data-part="fact-words"]) { overflow-wrap: anywhere; }
+  :where([data-aui="setup"]) :where([data-part="fact-words"][data-empty]) { font-size: var(--aui-text-sm); color: var(--aui-color-muted); }
+  :where([data-aui="setup"]) :where([data-part="fact-icon"]) { flex: none; display: grid; place-items: center; width: 24px; height: 24px; }
+  :where([data-aui="setup"]) :where([data-part="fact-icon"]) > svg { display: block; width: 24px; height: 24px; }
+  :where([data-aui="setup"]) :where([data-part="machine"]) { display: flex; flex-direction: column; width: 100%; max-width: 560px; margin: 0 auto auto; font-size: var(--aui-text-md); color: var(--aui-color-muted); }
+  :where([data-aui="setup"]) :where([data-part="machine-size"]) { color: var(--aui-color-ink-soft); }
+
+  /* The drawer and its edge. */
+  :where([data-aui="setup"]) :where([data-part="sizer"]) { position: relative; z-index: 1; width: 13px; margin-inline-start: -6px; cursor: col-resize; touch-action: none; }
+  :where([data-aui="setup"]) :where([data-part="sizer"])::after { content: ""; position: absolute; inset-inline-start: 3px; top: calc(50% - 22px); width: 7px; height: 44px; border-radius: 4px; background: var(--aui-color-line-strong); }
+  :where([data-aui="setup"]) :where([data-part="sizer"]:hover)::after { background: var(--aui-color-ink); }
+  :where([data-aui="setup"]) :where([data-part="drawer"]) { display: flex; flex-direction: column; min-width: 0; min-height: 0; padding: 40px 44px 28px; box-sizing: border-box; border-inline-start: var(--aui-border) solid var(--aui-color-line); background: var(--aui-color-surface); }
+  :where([data-aui="setup"]) :where([data-part="segments"]) { flex: none; display: flex; gap: 6px; }
+  :where([data-aui="setup"]) :where([data-part="segment"]) { flex: 1; height: 4px; border-radius: 2px; background: color-mix(in srgb, var(--aui-color-ink) 18%, transparent); transition: background-color var(--aui-dur-base) var(--aui-ease-standard); }
+  :where([data-aui="setup"]) :where([data-part="segment"][data-on]) { background: var(--aui-color-ink); }
+  :where([data-aui="setup"]) :where([data-part="count"]) { flex: none; margin: 14px 0 0; color: var(--aui-color-muted); }
+  :where([data-aui="setup"]) :where([data-part="drawer"]) > :where([data-part="title"]) { flex: none; margin: 14px 0 10px; font-family: var(--aui-font-display); font-size: 34px; font-weight: var(--aui-weight-light); line-height: 1.15; letter-spacing: -.01em; }
+  :where([data-aui="setup"]) :where([data-part="title"]:focus) { outline: none; }
+  :where([data-aui="setup"]) :where([data-part="drawer"]) > :where([data-part="lead"]) { flex: none; margin: 0; font-size: 16px; color: var(--aui-color-ink-soft); }
+  /* The inner margin leaves the focus rings their room. */
+  :where([data-aui="setup"]) :where([data-part="body"]) { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: var(--aui-space-4); margin: 20px -6px 0; padding: 6px; overflow-y: auto; }
+  :where([data-aui="setup"]) :where([data-part="body"]) > * { flex: none; }
+  :where([data-aui="setup"]) :where([data-part="foot"]) { flex: none; display: flex; align-items: center; gap: var(--aui-space-5); padding-top: 20px; }
+  :where([data-aui="setup"]) :where([data-part="foot"]) > :where([data-variant="primary"]) { min-height: 52px; padding: 0 30px; font-size: 16px; }
+  :where([data-aui="setup"]) :where([data-part="foot"]) > :where([data-part="back"], [data-part="details"]) { margin-inline-start: auto; min-height: 44px; font-size: var(--aui-text-md); }
+  :where([data-aui="setup"]) :where([data-part="weight"]) { margin: 0; color: var(--aui-color-ink-soft); }
+  :where([data-aui="setup"]) :where([data-part="subhead"]) { margin: var(--aui-space-2) 0 calc(var(--aui-space-2) * -1); font-family: inherit; font-size: var(--aui-text-md); font-weight: var(--aui-weight-normal); color: var(--aui-color-muted); }
+
+  /* A short text to type. */
+  :where([data-aui="setup"]) :where([data-part="field"]) { display: flex; flex-direction: column; gap: 10px; margin-bottom: var(--aui-space-5); }
+  :where([data-aui="setup"]) :where([data-part="field-label"]) { font-size: 20px; }
+  :where([data-aui="setup"]) :where([data-part="field-input"]) {
+    box-sizing: border-box; width: 100%; height: 60px; padding: 0 20px; border: var(--aui-border) solid var(--aui-color-line-strong); border-radius: var(--aui-choice-radius);
+    background: var(--aui-color-canvas); color: inherit; font: inherit; font-size: 22px;
+  }
+  :where([data-aui="setup"]) :where([data-part="field-input"]:focus) { border-color: var(--aui-color-ink); }
+  :where([data-aui="setup"]) :where([data-part="field-hint"]) { margin: 0; color: var(--aui-color-ink-soft); }
+  :where([data-aui="setup"]) :where([data-part="field-hint"][data-bad]) { color: var(--aui-color-bad); }
+  :where([data-aui="setup"]) :where([data-part="ideas"]) { display: flex; flex-wrap: wrap; gap: var(--aui-space-2); }
+  :where([data-aui="setup"]) :where([data-part="idea"]) { min-height: 40px; padding: 0 18px; border: var(--aui-border) solid var(--aui-color-line); border-radius: 20px; background: none; color: inherit; font: inherit; cursor: pointer; }
+  :where([data-aui="setup"]) :where([data-part="idea"]:hover, [data-part="idea"][aria-pressed="true"]) { border-color: var(--aui-color-ink); }
+
+  /* The lines of the install. */
+  :where([data-aui="setup"]) :where([data-part="rows"]) { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+  :where([data-aui="setup"]) :where([data-part="row"]) { display: flex; align-items: center; gap: 14px; min-height: 54px; padding: 6px 0; box-sizing: border-box; }
+  :where([data-aui="setup"]) :where([data-part="row"] + [data-part="row"]) { border-top: var(--aui-border) solid var(--aui-color-line); }
+  :where([data-aui="setup"]) :where([data-part="row-icon"]) { width: 38px; height: 38px; border-radius: 10px; }
+  :where([data-aui="setup"]) :where([data-part="row-icon"]) > svg { display: block; width: 20px; height: 20px; }
+  :where([data-aui="setup"]) :where([data-part="row-words"]) { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.4; }
+  :where([data-aui="setup"]) :where([data-part="row-title"]) { font-size: 16px; font-weight: var(--aui-weight-medium); }
+  :where([data-aui="setup"]) :where([data-part="row-why"]) { font-size: var(--aui-text-sm); color: var(--aui-color-ink-soft); }
+  :where([data-aui="setup"]) :where([data-part="row-state"]) { flex: none; font-size: var(--aui-text-sm); color: var(--aui-color-ink-soft); }
+  :where([data-aui="setup"]) :where([data-part="row"][data-state="todo"]) :where([data-part="row-title"]) { color: var(--aui-color-ink-soft); font-weight: var(--aui-weight-normal); }
+  :where([data-aui="setup"]) :where([data-part="row"][data-state="todo"]) :where([data-part="row-icon"]) { opacity: .6; }
+  :where([data-aui="setup"]) :where([data-part="row"][data-state="now"], [data-part="row"][data-state="bad"]) :where([data-part="row-state"]) { color: var(--aui-color-ink); }
+  :where([data-aui="setup"]) :where([data-part="switch"]) { flex: none; position: relative; width: 50px; height: 30px; padding: 0; border: 0; border-radius: 15px; background: color-mix(in srgb, var(--aui-color-ink) 32%, transparent); cursor: pointer; transition: background-color var(--aui-dur-fast) var(--aui-ease-standard); }
+  :where([data-aui="setup"]) :where([data-part="switch"])::after { content: ""; position: absolute; inset-block-start: 3px; inset-inline-start: 3px; width: 24px; height: 24px; border-radius: 50%; background: var(--aui-color-surface); transition: transform var(--aui-dur-fast) var(--aui-ease-standard); }
+  :where([data-aui="setup"]) :where([data-part="switch"][aria-checked="true"]) { background: var(--aui-color-ink); }
+  :where([data-aui="setup"]) :where([data-part="switch"][aria-checked="true"])::after { transform: translateX(20px); }
+  :where([data-aui="setup"]) :where([data-part="asked"], [data-part="trouble"], [data-part="wait"]) { display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 16px 18px; border-radius: var(--aui-choice-radius); background: var(--aui-color-surface-2); color: var(--aui-color-ink-soft); }
+  :where([data-aui="setup"]) :where([data-part="wait"]) { color: var(--aui-color-ink); font-size: 16px; }
+  :where([data-aui="setup"]) :where([data-part="asked-title"], [data-part="trouble-title"]) { margin: 0 0 2px; font-family: inherit; font-size: 16px; font-weight: var(--aui-weight-medium); color: var(--aui-color-ink); }
+  :where([data-aui="setup"]) :where([data-part="asked-line"], [data-part="trouble-why"], [data-part="trouble-text"]) { margin: 0; overflow-wrap: anywhere; }
+  :where([data-aui="setup"]) :where([data-part="refused"]) { margin: 0; color: var(--aui-color-bad); }
+
+  /* The install going. */
+  :where([data-aui="setup"]) :where([data-part="meter"]) { display: flex; align-items: baseline; gap: 14px; }
+  :where([data-aui="setup"]) :where([data-part="percent"]) { font-family: var(--aui-font-display); font-size: 46px; font-weight: var(--aui-weight-light); line-height: 1; font-variant-numeric: tabular-nums; }
+  :where([data-aui="setup"]) :where([data-part="left"]) { color: var(--aui-color-ink-soft); }
+  :where([data-aui="setup"]) :where([data-part="bar"]) { height: 6px; border-radius: 3px; overflow: hidden; background: color-mix(in srgb, var(--aui-color-ink) 14%, transparent); }
+  :where([data-aui="setup"]) :where([data-part="fill"]) { display: block; height: 100%; border-radius: 3px; background: var(--aui-color-ink); transition: width var(--aui-dur-slow) var(--aui-ease-standard); }
+  :where([data-aui="setup"]) :where([data-part="log"]) { margin: 0; max-height: 220px; overflow: auto; padding: 14px 16px; box-sizing: border-box; background: var(--aui-color-surface-2); color: var(--aui-color-ink-soft); font-family: var(--aui-font-mono); font-size: var(--aui-text-code); line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
+  :where([data-aui="setup"]) :where([data-part="after"]) { margin: 0; color: var(--aui-color-ink-soft); }
+
+  /* Low or narrow windows: the card gives its room away first. */
+  @media (max-height: 800px) {
+    :where([data-aui="setup"]) :where([data-part="made"], [data-part="drawer"]) { padding-block: 28px 20px; }
+    :where([data-aui="setup"]) :where([data-part="card"]) { padding-block: 28px 12px; }
+    :where([data-aui="setup"]) :where([data-part="card-icon"]) { width: 96px; height: 96px; border-radius: 24px; }
+    :where([data-aui="setup"]) :where([data-part="card-icon"]) > svg { width: 56px; height: 56px; }
+  }
+  @media (max-width: 900px) {
+    :where([data-aui="setup"][data-state]) { grid-template-columns: minmax(0, 1fr); }
+    :where([data-aui="setup"]) :where([data-part="made"], [data-part="sizer"]) { display: none; }
+    :where([data-aui="setup"]) :where([data-part="drawer"]) { border: 0; padding-inline: 24px; }
+  }
+}

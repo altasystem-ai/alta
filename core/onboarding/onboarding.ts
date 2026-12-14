@@ -107,6 +107,11 @@ export interface GuideScreens {
   install: InstallRow[];
   /** What is being made, drawn beside the questions as they are answered. */
   card?: { icon?: StepRef; name: StepRef; kind?: StepRef; facts: { label: Text; steps: StepRef[] }[] };
+  /**
+   * The questions the guide answers without asking: a fixed answer (`is`), or the one given to another question (`as`).
+   * Any other question a screen does not show keeps its step: it is asked when the install reaches it.
+   */
+  answers?: { step: StepRef; is?: string; as?: StepRef }[];
   /** How long the install takes, in words. */
   time?: Text;
 }
@@ -335,6 +340,12 @@ export function screensProblems(o: Onboarding): string[] {
     for (const k of ["size", "minutes"] as const) if (r?.[k] !== undefined && !(typeof r[k] === "number" && r[k]! >= 0)) p.push(`${at}: ${k} must be a number`);
   });
   if (s.card !== undefined) { ref("screens.card", s.card?.name); for (const f of s.card?.facts ?? []) { text("screens.card: label", f?.label, true); for (const x of f?.steps ?? []) ref("screens.card", x); } for (const k of ["icon", "kind"] as const) if (s.card?.[k] !== undefined) ref("screens.card", s.card[k]); }
+  for (const a of s.answers ?? []) {
+    ref("screens.answers", a?.step);
+    if ((typeof a?.is === "string") === (a?.as !== undefined)) p.push(`screens.answers: ${a?.step} takes is (an answer) or as (another question)`);
+    if (a?.as !== undefined) ref("screens.answers", a.as);
+    if (asked.has(a?.step)) p.push(`screens.answers: ${a.step} is asked`);
+  }
   text("screens.time", s.time);
   return p;
 }

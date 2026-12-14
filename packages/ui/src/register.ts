@@ -17,6 +17,7 @@ import { AltaUnlockTags } from "./elements/unlock-tags";
 import { AltaAchievementToast } from "./elements/achievement-toast";
 import { AltaQuestRail } from "./elements/quest-rail";
 import { AltaJourney } from "./elements/journey";
+import { AltaSetup } from "./elements/setup";
 import { AltaTerminal } from "./elements/terminal";
 import { AltaSystemList } from "./elements/system-list";
 import { AltaSystemDrawer } from "./elements/system-drawer";
@@ -45,6 +46,7 @@ export const ELEMENTS: [string, CustomElementConstructor][] = [
   ["alta-achievement-toast", AltaAchievementToast],
   ["alta-quest-rail", AltaQuestRail],
   ["alta-journey", AltaJourney],
+  ["alta-setup", AltaSetup],
   ["alta-terminal", AltaTerminal],
   ["alta-system-list", AltaSystemList],
   ["alta-system-drawer", AltaSystemDrawer],

@@ -1,99 +1,152 @@
-// The Setup screen: Alta Company's words around the UI library's <alta-journey>, which reads the guide
-// (setup/journey.json) through the page's client, lists every step with its state and plays the current one
-// (plan card, agreement, run with its progress, sign-in, choice, proof). Nothing is decided here.
-import { useEffect, useRef, useState } from "react";
-import type { JourneyView } from "@altasystem/ui-core";
-import { JOURNEY, SHIPPED, chartGuide, installGuide, missingRequires, stepGuide, type Session } from "../journey/session";
-import { tr, textIn, type Lang } from "../i18n/strings";
+// The Setup page: what Alta OS gives an agent, the setup itself (the UI library's <alta-setup> over the guide
+// setup/journey.json: the questions, one install, the sign-in), then the agent ready. `#setup/<chart>` is one chart's
+// install (./ChartSetup).
+import { useCallback, useEffect, useRef, useState } from "react";
+import { iconSvg } from "@altasystem/ui";
+import { JOURNEY, SHIPPED, type Session } from "../journey/session";
+import { tr, type Lang } from "../i18n/strings";
+import type { Page } from "../chrome/pages";
+import { ChartSetup } from "./ChartSetup";
 
-type JourneyEl = HTMLElement & {
-  onboarding?: unknown;
-  shipped?: readonly string[];
-  view?: JourneyView;
-  journey?: { get(): { game?: { caps?: Record<string, boolean> } } };
-};
-type Beat = { id: string; quest?: string; say?: { en?: string; fr?: string } };
+type Go = (page: Page, chart?: string, step?: string) => void;
+type Made = { name?: string; icon?: string; facts: { label: string; value: string }[] };
+type SetupEl = HTMLElement & { onboarding?: unknown; shipped?: readonly string[]; made: Made; begin(): void; journey?: { get(): { game?: { caps?: Record<string, boolean> } } } };
 
-export function SetupPage({ session, lang, chart, step, go }: { session: Session; lang: Lang; chart?: string; step?: string; go?(page: "setup"): void }) {
-  // One step of a chart (a todo of System), one chart's install (System's "See the plan"), else the whole setup. The
-  // step's guide needs the served game (which quest serves the step; the chart's install quest asked, which a chart
-  // the setup played is served only on ask); until it is read, nothing is drawn.
-  // A chart's install plays first the charts it requires that are not installed yet (sunrise before briefing): each
-  // has its own install quest, asked with the game until no new one shows.
-  const [guide, setGuide] = useState<unknown>(() => (chart ? undefined : JOURNEY));
-  useEffect(() => {
-    if (!chart) return;
-    let gone = false;
-    (async () => {
-      if (step) return stepGuide(await session.client.game(true, [chart]), chart, step) ?? chartGuide(chart);
-      let first: string[] = [];
-      for (let i = 0; i < 4; i++) {
-        const next = missingRequires(await session.client.game(true, [...first, chart]), chart);
-        if (next.join() === first.join()) break;
-        first = next;
-      }
-      return installGuide(chart, first);
-    })().then(g => { if (!gone) setGuide(g); }, () => { if (!gone) setGuide(chartGuide(chart)); });
-    return () => { gone = true; };
-  }, [session, chart, step]);
+export function SetupPage(p: { session: Session; lang: Lang; chart?: string; step?: string; go: Go }) {
+  return p.chart ? <ChartSetup {...p} chart={p.chart} /> : <FirstSetup session={p.session} lang={p.lang} go={p.go} />;
+}
+
+/** An icon of the library's set. */
+function Icon({ name, size }: { name: string; size: number }) {
+  const box = useRef<HTMLSpanElement>(null);
+  useEffect(() => { const s = iconSvg(name); if (s) { s.setAttribute("width", String(size)); s.setAttribute("height", String(size)); box.current?.replaceChildren(s); } }, [name, size]);
+  return <span className="setup-icon" ref={box} aria-hidden="true" />;
+}
+
+function FirstSetup({ session, lang, go }: { session: Session; lang: Lang; go: Go }) {
   const box = useRef<HTMLDivElement>(null);
-  const el = useRef<JourneyEl | null>(null);
-  const [missing, setMissing] = useState<Beat[]>([]);
+  const el = useRef<SetupEl | null>(null);
+  const [phase, setPhase] = useState("loading");
+  const [made, setMade] = useState<Made>({ facts: [] });
   const [writesOff, setWritesOff] = useState(false);
+  const words = useRef(lang);
+  words.current = lang;
 
-  // Made once: the element keeps its runs while the page re-renders around it.
+  // Made once: the element keeps its install while the page re-renders around it.
   useEffect(() => {
-    if (!guide) return;
-    const j = document.createElement("alta-journey") as JourneyEl;
-    j.setAttribute("play", "");
-    j.setAttribute("hide-skipped", "");
-    j.setAttribute("panel", "");
-    const onChange = () => {
-      // A chart the server serves no install for (one the setup itself installs, or not in its catalog): the setup.
-      if (chart && j.view?.missing?.includes(chart)) { go?.("setup"); return; }
-      const beats = (guide as { beats: Beat[] }).beats;
-      setMissing((j.view?.missing ?? []).map(id => beats.find(b => b.id === id)).filter((b): b is Beat => !!b));
-      setWritesOff(!session.demo && j.journey?.get().game?.caps?.setup === false);
+    const s = document.createElement("alta-setup") as SetupEl;
+    const onPhase = (e: Event) => {
+      setPhase((e as CustomEvent<{ phase: string }>).detail.phase);
+      setMade(s.made);
+      setWritesOff(!session.demo && s.journey?.get().game?.caps?.setup === false);
     };
-    j.addEventListener("alta-journey-change", onChange);
-    if (guide === JOURNEY) j.shipped = SHIPPED;
-    j.onboarding = guide;
-    box.current!.append(j);
-    el.current = j;
-    // The step panel is fixed on the right edge, over the page: the page leaves it its width while it shows.
-    const main = box.current!.closest<HTMLElement>(".main");
-    const fit = () => {
-      const r = j.querySelector<HTMLElement>("alta-quest-rail");
-      const b = r?.getBoundingClientRect();
-      const shown = !!r && !r.hidden && r.getAttribute("aria-hidden") !== "true" && !!b && b.width > 0 && b.right >= window.innerWidth - 1;
-      main?.style.setProperty("--alta-panel", shown ? `${Math.ceil(b!.width)}px` : "0px");
+    // The person is elsewhere while it installs: the system says that something is needed.
+    const onNeed = (e: Event) => {
+      if (session.demo || document.hasFocus() || typeof Notification === "undefined") return;
+      const body = (e as CustomEvent<{ title: string }>).detail.title;
+      void Notification.requestPermission().then(p => { if (p === "granted") new Notification(tr(words.current, "setup.needed"), { body }).onclick = () => window.focus(); });
     };
-    const sizes = new ResizeObserver(fit);
-    const seen = new MutationObserver(() => { const r = j.querySelector("alta-quest-rail"); if (r) sizes.observe(r); fit(); });
-    seen.observe(j, { childList: true, subtree: true, attributes: true, attributeFilter: ["hidden", "aria-hidden", "style", "data-state", "data-size"] });
-    window.addEventListener("resize", fit);
-    fit();
-    return () => {
-      sizes.disconnect(); seen.disconnect(); window.removeEventListener("resize", fit);
-      j.removeEventListener("alta-journey-change", onChange); j.remove(); el.current = null;
-    };
-  }, [session, chart, guide]);
-
-  useEffect(() => { el.current?.setAttribute("heading", tr(lang, "setup.steps")); }, [lang]);
+    s.addEventListener("alta-setup-change", onPhase);
+    s.addEventListener("alta-setup-need", onNeed);
+    s.shipped = SHIPPED;
+    s.onboarding = JOURNEY;
+    s.setAttribute("heading", tr(words.current, "setup.title"));
+    box.current!.append(s);
+    el.current = s;
+    return () => { s.removeEventListener("alta-setup-change", onPhase); s.removeEventListener("alta-setup-need", onNeed); s.remove(); el.current = null; };
+  }, [session]);
+  useEffect(() => { el.current?.setAttribute("heading", tr(lang, "setup.title")); if (el.current) setMade(el.current.made); }, [lang]);
 
   return (
-    <main className="main" id="setup">
-      <div className="page">
-        <p className="eyebrow">{tr(lang, "nav.setup")}{session.demo ? ` · ${tr(lang, "demo.note")}` : ""}</p>
-        <h1>{tr(lang, "setup.title")}</h1>
-        <p className="lead">{tr(lang, "setup.lead")}</p>
-        {chart && <p className="notice" role="note">{tr(lang, step ? "setup.step" : "setup.chart", { chart })} <a href="#setup">{tr(lang, "setup.all")}</a></p>}
-                {writesOff && <p className="notice" role="note">{tr(lang, "setup.writesOff")}</p>}
-        {missing.map(b => (
-          <p key={b.id} className="notice" role="note">{tr(lang, "setup.missing", { what: textIn(b.say, lang), quest: b.quest ?? "" })}</p>
-        ))}
-        <div className="journey" ref={box} />
-      </div>
+    <main className="main setup" id="setup" data-phase={phase}>
+      {session.demo && <p className="setup-demo">{tr(lang, "demo.note")}</p>}
+      {writesOff && <p className="notice setup-off" role="note">{tr(lang, "setup.writesOff")}</p>}
+      {phase === "start" && <Welcome lang={lang} start={() => el.current?.begin()} />}
+      {phase === "done" && <Ready session={session} lang={lang} made={made} go={go} />}
+      <div className="setup-screens" ref={box} hidden={phase === "start" || phase === "done"} />
     </main>
+  );
+}
+
+const PARTS = [["memory", "setup.memory", "setup.memoryText"], ["team", "setup.team", "setup.teamText"], ["flow", "setup.flow", "setup.flowText"], ["pulse", "setup.pulse", "setup.pulseText"]] as const;
+
+/** The first page: the agent in the middle, what Alta OS puts around it. */
+function Welcome({ lang, start }: { lang: Lang; start(): void }) {
+  return (
+    <div className="welcome">
+      <header>
+        <h1>{tr(lang, "setup.head")}</h1>
+        <p className="lead">{tr(lang, "setup.headLead")}</p>
+      </header>
+      <div className="welcome-grid">
+        <section className="welcome-agent">
+          <span className="setup-tile"><Icon name="openclaw" size={76} /></span>
+          <h2>{tr(lang, "setup.agent")}</h2>
+          <p>{tr(lang, "setup.agentText")}</p>
+        </section>
+        {PARTS.map(([icon, title, text]) => (
+          <section key={icon} className="welcome-part">
+            <h2><Icon name={icon} size={26} />{tr(lang, title)}</h2>
+            <p>{tr(lang, text)}</p>
+          </section>
+        ))}
+        <section className="welcome-store">
+          <Icon name="apps" size={24} />
+          <h2>{tr(lang, "setup.store")}</h2>
+          <p>{tr(lang, "setup.storeText")}</p>
+        </section>
+      </div>
+      <div className="setup-go">
+        <button type="button" className="setup-button" onClick={start}>{tr(lang, "setup.start")}</button>
+        <p>{tr(lang, "setup.startNote")}</p>
+      </div>
+    </div>
+  );
+}
+
+/** The last page: the agent is there. Its conversation first, the rest for later. */
+function Ready({ session, lang, made, go }: { session: Session; lang: Lang; made: Made; go: Go }) {
+  const [state, setState] = useState<"" | "opening" | "failed">("");
+  const agent = made.name ?? tr(lang, "ready.agent"), person = made.facts.at(-1)?.value;
+  const hello = useCallback(async () => {
+    setState("opening");
+    try {
+      const plan = await session.client.plan({ executor: "app.open", args: { app: "chat" } });
+      let run = await session.client.agree(plan.planId, { executor: plan.executor });
+      for (let i = 0; run.state === "running" && i < 60; i++) { await new Promise(r => setTimeout(r, 500)); run = await session.client.run(run.id); }
+      setState(run.state === "ok" ? "" : "failed");
+    } catch { setState("failed"); }
+  }, [session]);
+  const next = [
+    ["telegram", "ready.phone", "ready.phoneLink", () => go("setup", "core-agents", "need-channel")],
+    ["mac", "ready.system", "ready.systemLink", () => go("system")],
+    ["apps", "ready.apps", "ready.appsLink", () => go("apps")],
+  ] as const;
+  return (
+    <div className="ready">
+      <header className="ready-head">
+        <span className="setup-tile"><Icon name={made.icon ?? "openclaw"} size={84} /></span>
+        <div>
+          <h1>{tr(lang, "ready.title", { agent })}</h1>
+          <p className="lead">{person ? tr(lang, "ready.lead", { agent, person }) : tr(lang, "ready.leadPlain")}</p>
+        </div>
+      </header>
+      <div className="setup-go">
+        <button type="button" className="setup-button" disabled={state === "opening"} onClick={() => void hello()}>{state === "opening" ? tr(lang, "ready.opening") : tr(lang, "ready.hello", { agent })}</button>
+        <p role="status">{state === "failed" ? tr(lang, "ready.helloFailed", { agent }) : tr(lang, "ready.helloNote")}</p>
+      </div>
+      <section>
+        <h2 className="ready-next">{tr(lang, "ready.next")}</h2>
+        <ul className="ready-cards">
+          {next.map(([icon, title, link, open]) => (
+            <li key={icon}><button type="button" onClick={open}>
+              <span className="setup-tile setup-tile-s"><Icon name={icon} size={24} /></span>
+              <span className="ready-words"><span className="ready-title">{tr(lang, title, { agent })}</span><span className="ready-link">{tr(lang, link)}</span></span>
+            </button></li>
+          ))}
+        </ul>
+      </section>
+      <p className="ready-care">{tr(lang, "ready.care")}</p>
+    </div>
   );
 }

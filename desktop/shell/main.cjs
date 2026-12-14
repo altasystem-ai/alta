@@ -5,7 +5,7 @@
 // - the server is our child: a free port (--port 0), its address comes back over IPC, never from its output;
 // - the app holds no install logic: every action is a step the server plans, shows, runs after the person agrees, and
 //   proves;
-// - the session is in memory, every permission is refused but the microphone for the page's own origin (an app's frame
+// - the session is in memory, every permission is refused but the microphone and notifications for the page's own origin (an app's frame
 //   included: same origin), every request outside the page's origin is cancelled (but in a frame of the page, the
 //   engine's own interface on this Mac: an http page on 127.0.0.1 / localhost, the Flows screen's "Details in
 //   <engine>"), navigation is locked, a link opens in the person's browser (https, or http on this Mac: an engine's
@@ -171,8 +171,8 @@ function open(url) {
   const ses = session.fromPartition('alta-os'); // in memory: nothing on disk; each launch has a fresh token
   // The microphone, for the page's own origin only (a card that records your voice asks first); nothing else.
   ses.setPermissionRequestHandler((wc, permission, callback, details) =>
-    callback(permission === 'media' && (details.mediaTypes || []).every(t => t === 'audio') && new URL(wc.getURL()).origin === origin));
-  ses.setPermissionCheckHandler((_wc, permission, requestingOrigin) => permission === 'media' && requestingOrigin === origin);
+    callback((permission === 'notifications' || (permission === 'media' && (details.mediaTypes || []).every(t => t === 'audio'))) && new URL(wc.getURL()).origin === origin));
+  ses.setPermissionCheckHandler((_wc, permission, requestingOrigin) => (permission === 'media' || permission === 'notifications') && requestingOrigin === origin);
   ses.webRequest.onBeforeRequest((details, callback) => {
     let allowed = false;
     try {

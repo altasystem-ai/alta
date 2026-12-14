@@ -57,7 +57,7 @@ describe("the closed tables", () => {
     for (const p of Object.values<any>(pane.PANES)) expect(p.url).toMatch(pane.URL_OK);
     expect(pane.PANES.microphone.url).toBe("x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone");
     expect(pane.PANES.speech.url).toBe("x-apple.systempreferences:com.apple.preference.security?Privacy_SpeechRecognition");
-    for (const a of Object.values<any>(app.APPS)) expect(a.id).toMatch(app.ID_OK);
+    for (const [k, a] of Object.entries<any>(app.APPS)) if (k !== "chat") expect(a.id).toMatch(app.ID_OK);
   });
 });
 
@@ -207,6 +207,18 @@ describe("mac.open-pane and app.open", () => {
     expect((await e.run(q.planId, { agree: true, wait: true })).state).toBe("failed");
     expect(since(n).filter(c => c.bin === "open").map(c => c.argv)).toEqual([["-b", "ai.openclaw.mac"]]);
     await expect(e.plan("app.open", { app: "Terminal" })).rejects.toMatchObject({ status: 400 });
+  });
+
+  it("app.open { app: chat } runs the runtime's own constant argv, and never says what it printed", async () => {
+    const e = engine({});
+    const n = calls(home).length;
+    const p = await e.plan("app.open", { app: "chat" });
+    expect(p.card.command).toBe("openclaw dashboard");
+    expect(p.card.blocked).toBeUndefined();
+    const r = await e.run(p.planId, { agree: true, wait: true });
+    expect(r.result).toMatchObject({ ok: true, opened: true, app: "chat" });
+    expect(JSON.stringify(r)).not.toContain("token");
+    expect(since(n).filter(c => c.bin === "openclaw").map(c => c.argv)).toContainEqual(["dashboard"]);
   });
 
   it("a hosted machine: 409 before any probe, for both", async () => {

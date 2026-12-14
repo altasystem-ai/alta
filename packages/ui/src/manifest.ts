@@ -238,6 +238,25 @@ export const MANIFEST: ComponentEntry[] = [
     files: ["src/elements/journey.ts", "styles/components/journey.css"],
   },
   {
+    name: "setup", tag: "alta-setup", mvp: false,
+    states: ["loading", "start", "questions", "review", "install", "done", "error"],
+    data: {
+      "drawer:screen": ["question", "review", "install", "signin"], "segment:on": [""], "row:state": ["done", "now", "todo", "bad"], "row:row": [],
+      "card-icon:empty": [""], "card-name:empty": [""], "fact-words:empty": [""], "field-hint:bad": [""],
+    },
+    events: ["alta-setup-change", "alta-setup-need"],
+    parts: [
+      "note", "retry", "made", "heading", "card", "card-icon", "card-name", "card-kind", "facts", "fact", "fact-label", "fact-value", "fact-words", "fact-icon",
+      "machine", "machine-name", "machine-size", "sizer", "drawer", "segments", "segment", "count", "title", "lead", "body", "foot", "next", "back",
+      "subhead", "choices", "field", "field-label", "field-input", "field-hint", "ideas", "idea", "rows", "row", "row-icon", "row-words", "row-title", "row-why",
+      "row-state", "switch", "asked", "asked-title", "asked-line", "refused", "install", "weight", "meter", "percent", "left", "bar", "fill", "wait",
+      "trouble", "trouble-title", "trouble-why", "trouble-text", "try", "details", "log", "signin", "after",
+    ],
+    nests: ["choice-group", "signin"],
+    strings: ["setup.", "journey.loading", "journey.error", "journey.retry", "run.percent"],
+    files: ["src/elements/setup.ts", "styles/components/setup.css"],
+  },
+  {
     name: "terminal", tag: "alta-terminal", mvp: false,
     states: ["idle", "live", "ended"],
     data: { "line:mark": ["ok", "fail", "warn", "cmd", "plain"] },

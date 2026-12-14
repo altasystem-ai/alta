@@ -1,0 +1,621 @@
+// <alta-setup>: a guide played as a few screens (alta-onboarding 0.3, `screens`; docs/ui/COMPONENTS.md §24), for the
+// setup of an interface that ships its own charts. The questions come first, one screen each; then one list of
+// everything that is installed, agreed to once; then the install, which goes on by itself, step after step, and stops
+// only where the person is needed (a sign-in, a system window). What is being made is drawn on the left and fills up;
+// the drawer on the right holds one screen at a time and can be resized.
+//
+//   el.shipped = ["my-chart"]     the charts the interface ships (their one agreement is the Install button)
+//   el.onboarding = guide         the guide, with `screens`
+//   el.begin()                    from `start` (the page shows its own welcome) to the first question
+//
+// It draws nothing in the phases `start` and `done`: the page has its own words there. `alta-setup-change` tells the
+// phase, `alta-setup-need` that the person is needed now (the page may send a notification).
+//
+// The agreement: every plan is still asked and still says what it does (the details), and it is agreed to by the
+// Install button, only for the charts in `shipped`: a step of another chart waits for its own card. A plan that asks
+// for a secret is never agreed to here. A step that fails is tried again by itself, later each time.
+import { cardText, reportLine } from "../../../../core/runs/card";
+import { splitHosts } from "../../../../core/runs/signin";
+import type { Choice } from "../../../../core/quests/standard";
+import {
+  answersOf, cardOf, createJourneyStore, createRunStore, createSigninStore, failLines, fieldOf, fieldProblem, givenAnswer, journeyClient, nextOf, proposed,
+  questionsOf, refOfStep, releaseOf, rowsOf, runNow, screensOf, textOf, weightOf,
+  type AltaClient, type Asked, type AskedScreen, type GuideScreens, type JourneyE, type JourneyS, type JourneyStep, type RowView, type RunE, type RunS,
+  type SetupPhase, type SigninFlow, type SigninS, type SigninStores, type Store, type StringKey, type Text,
+} from "../../../ui-core/src/index";
+import { AltaElement } from "../base";
+import { iconTile } from "../icons";
+
+interface Trouble { ref: string; title: string; why?: string; /** When the next try starts by itself; absent: it waits for the person. */ at?: number }
+
+/** Minutes between two tries of a step that failed, in milliseconds; after the last one it waits for the person. */
+const RETRY_MS = [8_000, 30_000, 120_000];
+const DRAWER = { key: "alta.setup.drawer", min: 460, max: 900, normal: 620, step: 24 } as const;
+/** The clients whose install was agreed to in this page: coming back to the screen goes on with it. */
+const going = new WeakSet<object>();
+
+export class AltaSetup extends AltaElement {
+  static component = "setup";
+  static get observedAttributes() { return ["lang", "heading"]; }
+  private _onboarding?: unknown;
+  private _shipped?: readonly string[];
+  private _journey?: Store<JourneyS, JourneyE>;
+  private offJourney?: () => void;
+  private api?: AltaClient;
+  private base?: object;
+  private phase: SetupPhase = "loading";
+  private lastPhase?: SetupPhase;
+  /** The question screen in front. */
+  private at = 0;
+  private picks: Record<string, string> = {};
+  private on: Record<string, boolean> = {};
+  private problem?: { ref: string; text: string };
+  /** The answers on their way to the server, one after the other; `sendFailed`: one was refused. */
+  private queue: Promise<void> = Promise.resolve();
+  private sending = 0;
+  private sendFailed = false;
+  // ---- the install
+  private reading = false;
+  private seenGame?: unknown;
+  private step?: JourneyStep;
+  private run?: Store<RunS, RunE>;
+  private signin?: SigninStores;
+  private offStep?: () => void;
+  private tries = new Map<string, number>();
+  private trouble?: Trouble;
+  private timer?: ReturnType<typeof setTimeout>;
+  private clock?: ReturnType<typeof setInterval>;
+  private asking?: Asked;
+  private details = false;
+  private top = 0;
+  private focusTitle = false;
+  private width = DRAWER.normal as number;
+
+  get onboarding(): unknown { return this._onboarding; }
+  set onboarding(o: unknown) { this._onboarding = o; this.drop(); if (this.connected) this.attach(); }
+  get shipped(): readonly string[] | undefined { return this._shipped; }
+  set shipped(ids: readonly string[] | undefined) { this._shipped = ids; this.drop(); if (this.connected) this.attach(); }
+  /** The journey's store (the page may read it). */
+  get journey(): Store<JourneyS, JourneyE> | undefined { return this._journey; }
+  get setupPhase(): SetupPhase { return this.phase; }
+  /** What was made, in words: the page's last screen says it. */
+  get made(): { name?: string; kind?: string; icon?: string; facts: { label: string; value: string }[] } {
+    const g = this.guide, v = this.view;
+    if (!g || !v) return { facts: [] };
+    const c = cardOf(g, v, this.answers), say = (t: string | Text | undefined) => (t === undefined ? undefined : typeof t === "string" ? t : textOf(t, this.langOf));
+    return { name: say(c.name), kind: say(c.kind), icon: c.icon, facts: c.facts.map(f => ({ label: textOf(f.label, this.langOf), value: f.values.map(x => say(x)).join(", ") })) };
+  }
+  /** From the page's welcome to the first question. */
+  begin() { if (this.phase === "start") this.go("questions"); }
+
+  private get guide(): GuideScreens | undefined { return screensOf(this._onboarding); }
+  private get view() { return this._journey?.get().view; }
+  private get answers() { return this.view ? answersOf(this.view, this.picks) : {}; }
+  private get screens(): AskedScreen[] { return this.guide && this.view ? questionsOf(this.guide, this.view, this.hostNow) : []; }
+  private get hostNow() { return this._journey?.get().game?.host ?? this.hostOf; }
+  private get rows(): RowView[] { return this.guide && this.view ? rowsOf(this.guide, this.view, this.answers, this.on) : []; }
+
+  protected onConnect() {
+    try { const w = Number(localStorage.getItem(DRAWER.key)); if (w) this.width = this.clamp(w); } catch {}
+    this.attach();
+  }
+  protected onDisconnect() { this.drop(); }
+
+  private drop() {
+    this.offJourney?.(); this.offJourney = undefined;
+    this._journey?.stop(); this._journey = undefined;
+    this.stopStep(); clearTimeout(this.timer); clearInterval(this.clock); this.clock = undefined;
+    this.phase = "loading"; this.lastPhase = undefined; this.trouble = undefined; this.asking = undefined; this.tries.clear(); this.top = 0; this.reading = false;
+  }
+  private attach() {
+    const client = this.clientOf;
+    if (this._journey || !client || !this.guide) return;
+    this.base = client;
+    this.api = journeyClient(client, { shipped: this._shipped });
+    this._journey = createJourneyStore({ client, onboarding: this._onboarding, shipped: this._shipped });
+    this.offJourney = this._journey.subscribe(() => this.read());
+    this.requestRender();
+  }
+
+  // ------------------------------------------------------------------ the phases
+
+  /** The journey was read again. */
+  private read() {
+    const s = this._journey?.get();
+    if (!s) return;
+    if (this.phase === "loading" && s.view) this.enter();
+    else if (this.phase === "loading" && s.state === "error") this.phase = "error";
+    else if (this.phase === "error" && s.state !== "error" && s.view) { this.phase = "loading"; this.enter(); }
+    if (this.reading && (s.game !== this.seenGame || s.state === "error")) {
+      this.reading = false;
+      if (s.state === "error") this.fail(this.step ? refOfStep(this.step) : "", this.t("setup.trouble.server"));
+      else this.drive();
+    }
+    this.requestRender();
+  }
+  /** Where this machine stands when the screen opens. */
+  private enter() {
+    const g = this.guide!, v = this.view!, save = this._journey!.get().save?.answers ?? {};
+    for (const r of g.install) if (r.optional && !r.optional.answer) { const k = save[`answers.setup.${r.id}`]; if (k !== undefined) this.on[r.id] = k === "yes"; }
+    const screens = this.screens;
+    if (!nextOf(g, v, this.rows)) { this.go("done"); return; }
+    const first = screens[0];
+    if (first && !first.asks.every(a => a.step.state === "done")) { this.at = 0; this.go("start"); return; }
+    const open = screens.findIndex(x => x.asks.some(a => a.shown && a.step.state !== "done" && a.step.answer === undefined));
+    if (open >= 0) { this.at = open; this.go("questions"); return; }
+    if (this.base && going.has(this.base)) { this.go("install"); this.drive(); return; }
+    this.go("review");
+  }
+  private go(p: SetupPhase) {
+    this.phase = p; this.problem = undefined; this.focusTitle = p !== "start" && p !== "done" && this.lastPhase !== undefined;
+    // The seconds before the next try are said as they pass.
+    if (p === "install" && !this.clock) this.clock = setInterval(() => { if (this.trouble?.at) this.requestRender(); }, 1000);
+    if (p !== "install") { clearInterval(this.clock); this.clock = undefined; }
+    if (p !== this.lastPhase) { this.lastPhase = p; queueMicrotask(() => this.emit("alta-setup-change", { phase: p })); }
+    this.requestRender();
+  }
+
+  // ------------------------------------------------------------------ the answers
+
+  private pickOf(a: Asked): string | undefined { return this.picks[refOfStep(a.step)] ?? proposed(a, this.hostNow); }
+
+  /** Sends an answer after the ones before it: to the chart's release, else into the save. */
+  private send(step: JourneyStep, value: string) {
+    if (step.state === "done" && step.answer === value) return;
+    const r = releaseOf(step.def), api = this.api!;
+    this.sending++;
+    this.queue = this.queue.then(async () => {
+      if (r && "need" in r) await api.chartAnswer({ id: r.chart, need: r.need, provider: value });
+      else if (r && "value" in r) await api.chartAnswer({ id: r.chart, value: r.value, answer: value });
+      else if (step.def.saves) this._journey?.send({ type: "answer", key: step.def.saves, value });
+    }).catch(() => { this.sendFailed = true; }).finally(() => {
+      this.sending--;
+      if (!this.sending) this._journey?.send({ type: "refresh", fresh: true });
+      this.requestRender();
+    });
+  }
+
+  private next = () => {
+    const s = this.screens[this.at];
+    if (!s) return;
+    if (!this.settle(s.asks)) return;
+    if (this.at + 1 < this.screens.length) { this.at++; this.go("questions"); } else this.go("review");
+  };
+  /** Keeps and sends the answers of these questions; false when one is not right yet. */
+  private settle(asks: Asked[]): boolean {
+    for (const a of asks) if (a.shown) {
+      const f = fieldOf(a.step), v = this.pickOf(a)?.trim();
+      const p = f ? fieldProblem(f, v) : v ? null : { key: "values.problem.required" as StringKey };
+      if (p) {
+        const ref = refOfStep(a.step);
+        this.problem = { ref, text: "text" in p && p.text ? textOf(p.text, this.langOf) : this.t(p.key, "vars" in p ? p.vars : undefined) };
+        this.requestRender();
+        queueMicrotask(() => this.nodes.get(`f:${ref}`)?.focus());
+        return false;
+      }
+    }
+    for (const a of asks) {
+      const v = this.pickOf(a)?.trim();
+      if (v === undefined || v === "") continue;
+      this.picks[refOfStep(a.step)] = v;
+      this.send(a.step, v);
+    }
+    return true;
+  }
+  private back = () => {
+    if (this.phase === "review") { this.at = this.screens.length - 1; this.go("questions"); }
+    else if (this.at > 0) { this.at--; this.go("questions"); }
+    else this.go("start");
+  };
+  /** An answer was refused: every one is sent again. */
+  private resend = () => {
+    this.sendFailed = false;
+    for (const s of this.screens) for (const a of s.asks) { const v = this.pickOf(a); if (v) this.send({ ...a.step, state: "todo" }, v); }
+  };
+
+  // ------------------------------------------------------------------ the install
+
+  private install = () => {
+    if (this.sending || this.sendFailed) return;
+    for (const r of this.rows) if (r.row.optional) {
+      this.on[r.row.id] = r.on;
+      const ref = r.row.optional.answer, s = ref && this.view?.steps.find(x => refOfStep(x) === ref);
+      if (s) { this.picks[ref] = String(r.on); this.send(s, String(r.on)); }
+      else this._journey?.send({ type: "answer", key: `answers.setup.${r.row.id}`, value: r.on ? "yes" : "no" });
+    }
+    if (this.base) going.add(this.base);
+    this.go("install");
+    void this.queue.then(() => this.reread());
+  };
+  private reread() {
+    if (!this._journey) return;
+    this.reading = true; this.seenGame = this._journey.get().game;
+    this._journey.send({ type: "refresh", fresh: true });
+  }
+  private stopStep() {
+    this.offStep?.(); this.offStep = undefined;
+    this.run?.stop(); this.run = undefined;
+    this.signin?.stop(); this.signin = undefined;
+  }
+
+  /** Does the next step of the guide: nothing while one goes, waits for its next try, or the journey is being read. */
+  private drive() {
+    const g = this.guide, v = this.view;
+    if (this.phase !== "install" || !g || !v || this.reading || this.run || this.signin || this.trouble || this.asking) return;
+    const step = nextOf(g, v, this.rows);
+    this.step = step ?? undefined;
+    if (!step) { if (this.base) going.delete(this.base); this.go("done"); return; }
+    const ref = refOfStep(step);
+    if (step.off) { this.fail(ref, this.t("setup.trouble.off"), false); return; }
+    if (step.kind === "value") {
+      const given = givenAnswer(g, step, this.answers, this.hostNow);
+      if (given === undefined) { this.asking = { ask: { step: ref }, step, shown: true }; this.focusTitle = true; this.need("question", step); this.requestRender(); return; }
+      if (this.tries.has(ref)) { this.fail(ref); return; }
+      this.tries.set(ref, 1);
+      this.sendFailed = false;
+      this.send(step, given);
+      void this.queue.then(() => { if (this.sendFailed) { this.sendFailed = false; this.fail(ref, this.t("setup.trouble.server")); } else this.reread(); });
+      return;
+    }
+    // A proof, or a step whose turn has not come on the server: read again, a little later each time.
+    if (step.state === "locked" || !step.def.run) { this.fail(ref, undefined, true, true); return; }
+    if (step.kind === "signin") this.startSignin(step); else this.startRun(step);
+    this.requestRender();
+  }
+
+  private ended(ref: string) {
+    this.stopStep();
+    // Done here and not proven when read again: the same step comes back, counted as a try.
+    if (this.tries.has(ref)) this.tries.set(ref, (this.tries.get(ref) ?? 0) + 1); else this.tries.set(ref, 1);
+    if ((this.tries.get(ref) ?? 0) > 2) { this.fail(ref); return; }
+    this.reread();
+  }
+
+  private startRun(step: JourneyStep) {
+    const ref = refOfStep(step);
+    const store = createRunStore({ client: this.api!, target: { quest: step.quest, step: step.step }, auto: true });
+    this.run = store;
+    let agreed = 0;
+    const on = (s: RunS) => {
+      if (this.run !== store) return;
+      switch (s.state) {
+        case "planned": case "already":
+          // Agreed to by the Install button; a plan that asks for a secret, or that keeps coming back, waits for the person.
+          if (s.plan?.secretIds?.length || s.secretsComing || ++agreed > 4) { this.fail(ref, undefined, false); return; }
+          store.send({ type: "agree" }); break;
+        case "missing": store.send({ type: "install-first" }); break;
+        case "stale": store.send({ type: "plan" }); break;
+        case "blocked": this.fail(ref, cardText(s.plan?.card.blocked as never, this.langOf) || undefined); return;
+        case "off": this.fail(ref, this.t("setup.trouble.off"), false); return;
+        case "unavailable": this.fail(ref, this.t("setup.trouble.version"), false); return;
+        case "failed": case "cancelled": this.fail(ref, failLines(s.run)[0]); return;
+        case "refused": case "plan-error": this.fail(ref, s.problems?.[0]); return;
+        case "done": this.ended(ref); return;
+        case "waiting": if (s.wait) this.need(s.wait, step); break;
+      }
+      if (s.state === "proving" && (s.proof === "late" || s.proof === "unverifiable") && !s.wait) { this.fail(ref, this.t("setup.trouble.proof")); return; }
+      this.requestRender();
+    };
+    this.offStep = store.subscribe(on);
+    on(store.get());
+  }
+
+  private startSignin(step: JourneyStep) {
+    const ref = refOfStep(step), a = step.def.run?.args ?? {};
+    const stores = createSigninStore({
+      client: this.api!, tool: String(a.tool), flow: a.flow as SigninFlow | undefined, hosts: splitHosts(a.hosts as string | undefined),
+      target: { quest: step.quest, step: step.step }, host: this.hostNow, auto: true,
+    });
+    this.signin = stores; this.focusTitle = true;
+    let last = "";
+    const on = (s: SigninS) => {
+      if (this.signin !== stores) return;
+      if (s.state === "done") { this.ended(ref); return; }
+      // The page is prepared without a click; a key has its own field and its own button.
+      if (s.state === "ready" && last !== "ready" && s.flow !== "secret") queueMicrotask(() => stores.run.send({ type: "agree" }));
+      if (s.state !== last && (s.state === "waiting" || s.state === "ready" && s.flow === "secret")) this.need("signin", step);
+      last = s.state;
+      this.requestRender();
+    };
+    this.offStep = stores.signin.subscribe(on);
+    on(stores.signin.get());
+  }
+
+  private needed = "";
+  private need(kind: "signin" | "question" | "dialog" | "window", step: JourneyStep) {
+    const k = `${kind}:${refOfStep(step)}`;
+    if (this.needed === k) return;
+    this.needed = k;
+    this.emit("alta-setup-need", { kind, title: kind === "dialog" ? this.t("setup.wait.dialog") : kind === "window" ? this.t("setup.wait.window") : textOf(step.title, this.langOf) });
+  }
+
+  /** The step stopped: tried again by itself after a moment (`auto`), else it waits for the person. `quiet`: it is only read again. */
+  private fail(ref: string, why?: string, auto = true, quiet = false) {
+    this.stopStep();
+    const n = this.tries.get(ref) ?? 0;
+    this.tries.set(ref, n + 1);
+    const wait = quiet && n < 3 ? 2_000 * (n + 1) : RETRY_MS[quiet ? n - 3 : n];
+    const row = this.rowOf(ref);
+    const timed = auto && wait !== undefined;
+    if (quiet && n < 3) { clearTimeout(this.timer); this.timer = setTimeout(() => this.reread(), wait); return; }
+    this.trouble = { ref, title: row ? textOf(row.row.title, this.langOf) : this.step ? textOf(this.step.title, this.langOf) : "", ...(why ? { why } : {}), ...(timed ? { at: Date.now() + wait } : {}) };
+    clearTimeout(this.timer);
+    if (timed) this.timer = setTimeout(() => this.again(), wait);
+    else if (this.step) this.need("question", this.step);
+    this.requestRender();
+  }
+  private again() { clearTimeout(this.timer); this.trouble = undefined; this.requestRender(); this.reread(); }
+  private tryNow = () => { if (this.trouble) this.tries.delete(this.trouble.ref); this.again(); };
+  private rowOf(ref: string): RowView | undefined { return this.rows.filter(r => r.on && r.row.steps.includes(ref)).find(r => r.steps.length === 0 || r.state !== "done") ?? this.rows.find(r => r.on && r.row.steps.includes(ref)); }
+
+  // ------------------------------------------------------------------ drawing
+
+  protected render() {
+    const g = this.guide, v = this.view;
+    this.setState(this.phase);
+    if (this.phase === "loading" || this.phase === "error" || !g || !v) {
+      const bad = this.phase === "error";
+      const note = this.node("note", "p", "note", { role: "status" });
+      this.text(note, this.t(bad ? "journey.error" : "journey.loading"));
+      const retry = bad ? this.button("retry", "retry", () => this._journey?.send({ type: "refresh", fresh: true })) : null;
+      if (retry) this.text(retry, this.t("journey.retry"));
+      this.root([note, retry]);
+      return;
+    }
+    if (this.phase === "start" || this.phase === "done") { this.root([]); return; }
+    this.style.setProperty("--aui-setup-drawer", `${this.width}px`);
+    this.root([this.madeCard(g), this.sizer(), this.drawer(g)]);
+    if (this.focusTitle) { this.focusTitle = false; const h = this.nodes.get("title"); queueMicrotask(() => h?.focus({ preventScroll: true })); const b = this.nodes.get("body"); if (b) b.scrollTop = 0; }
+  }
+
+  /** On the left: what is being made, filled by the answers already given, and the machine it goes on. */
+  private madeCard(g: GuideScreens): HTMLElement {
+    const lang = this.langOf, until = this.phase === "questions" ? g.questions.indexOf(this.screens[this.at]?.screen) : Infinity;
+    const c = cardOf(g, this.view!, this.answers, until);
+    const say = (t: string | Text) => (typeof t === "string" ? t : textOf(t, lang));
+    const box = this.node("made", "section", "made");
+    const heading = this.getAttribute("heading");
+    const h = heading ? this.node("heading", "h1", "heading") : null;
+    if (h) this.text(h, heading!);
+    const card = this.node("card", "div", "card");
+    const icon = this.node("card-icon", "span", "card-icon", { "aria-hidden": "true" });
+    const name = c.name === undefined ? this.t("setup.card.agent") : say(c.name);
+    this.data("empty", c.name === undefined, icon);
+    if (c.name === undefined) { icon.replaceChildren(); delete icon.dataset.icon; } else iconTile(icon, c.icon, name);
+    const title = this.node("card-name", "p", "card-name"); this.text(title, name); this.data("empty", c.name === undefined, title);
+    const kind = this.node("card-kind", "p", "card-kind"); this.text(kind, c.kind ? say(c.kind) : "");
+    const facts = this.node("facts", "dl", "facts");
+    this.kids(facts, c.facts.map((f, i) => {
+      const row = this.node(`fact${i}`, "div", "fact"), dt = this.node(`fact${i}t`, "dt", "fact-label"), dd = this.node(`fact${i}d`, "dd", "fact-value");
+      this.text(dt, textOf(f.label, lang));
+      const words = f.values.map((x, k) => { const w = say(x); return k && typeof x !== "string" ? w.charAt(0).toLocaleLowerCase(lang) + w.slice(1) : w; }).join(", ");
+      const w = this.node(`fact${i}w`, "span", "fact-words"); this.text(w, words || this.t("setup.card.later")); this.data("empty", !words, w);
+      const mark = f.icon ? iconTile(this.node(`fact${i}i`, "span", "fact-icon", { "aria-hidden": "true" }), f.icon, words) : null;
+      this.kids(dd, [w, mark]); this.kids(row, [dt, dd]);
+      return row;
+    }));
+    this.kids(card, [icon, title, kind, facts]);
+    const host = this.hostNow, m = host?.machine;
+    const mac = this.node("machine", "p", "machine"), GB = 2 ** 30;
+    const size = [m?.memory ? this.t("setup.machine.memory", { n: Math.round(m.memory / GB) }) : "", m?.disk ? this.t("setup.machine.disk", { n: Math.round(m.disk / GB) }) : ""].filter(Boolean).join(", ");
+    const mt = this.node("machine-name", "span", "machine-name"), ms = this.node("machine-size", "span", "machine-size");
+    this.text(mt, this.t(host?.os === "macos" ? "setup.machine.mac" : "setup.machine")); this.text(ms, size);
+    this.kids(mac, [mt, size ? ms : null]);
+    this.kids(box, [h, card, mac]);
+    return box;
+  }
+
+  private clamp(w: number) { return Math.max(DRAWER.min, Math.min(DRAWER.max, Math.round(w), Math.max(DRAWER.min, (this.clientWidth || 1200) - 340))); }
+  private resize(w: number, keep = true) { this.width = this.clamp(w); if (keep) try { localStorage.setItem(DRAWER.key, String(this.width)); } catch {} this.requestRender(); }
+  /** The drawer's edge: dragged, or moved with the arrows; a double click puts its size back. */
+  private sizer(): HTMLElement {
+    const fresh = !this.nodes.has("sizer");
+    const s = this.node("sizer", "div", "sizer", { role: "separator", "aria-orientation": "vertical", tabindex: "0" });
+    if (fresh) {
+      s.addEventListener("pointerdown", e => {
+        e.preventDefault(); s.setPointerCapture(e.pointerId);
+        const x = e.clientX, w = this.width;
+        const move = (m: PointerEvent) => this.resize(w + (x - m.clientX), false);
+        const up = () => { s.removeEventListener("pointermove", move); s.removeEventListener("pointerup", up); s.removeEventListener("pointercancel", up); this.resize(this.width); };
+        s.addEventListener("pointermove", move); s.addEventListener("pointerup", up); s.addEventListener("pointercancel", up);
+      });
+      s.addEventListener("dblclick", () => this.resize(DRAWER.normal));
+      s.addEventListener("keydown", e => {
+        const d = e.key === "ArrowLeft" ? DRAWER.step : e.key === "ArrowRight" ? -DRAWER.step : 0;
+        if (d) { e.preventDefault(); this.resize(this.width + d); }
+      });
+    }
+    this.attr(s, "aria-label", this.t("setup.resize"));
+    this.attr(s, "aria-valuenow", this.width); this.attr(s, "aria-valuemin", DRAWER.min); this.attr(s, "aria-valuemax", DRAWER.max);
+    return s;
+  }
+
+  private drawer(g: GuideScreens): HTMLElement {
+    const d = this.node("drawer", "section", "drawer");
+    const screens = this.screens, total = screens.length + 2, at = this.phase === "questions" ? this.at : screens.length;
+    const bar = this.node("segments", "div", "segments", { "aria-hidden": "true" });
+    this.forget("seg", new Set(Array.from({ length: total }, (_, i) => `seg${i}`)));
+    this.kids(bar, Array.from({ length: total }, (_, i) => { const s = this.node(`seg${i}`, "span", "segment"); this.data("on", i <= at, s); return s; }));
+    const count = this.node("count", "p", "count"); this.text(count, this.t("setup.step", { n: at + 1, total }));
+    const title = this.node("title", "h2", "title", { tabindex: "-1", id: `${this.uid}-t` });
+    const lead = this.node("lead", "p", "lead");
+    this.attr(d, "aria-labelledby", title.id);
+    const body = this.node("body", "div", "body"), foot = this.node("foot", "div", "foot");
+    const x = this.phase === "questions" ? this.drawQuestions(screens[this.at]) : this.phase === "review" ? this.drawReview(g) : this.drawInstall(g);
+    this.text(title, x.title); this.text(lead, x.lead ?? "");
+    this.kids(body, x.body); this.kids(foot, x.foot);
+    this.data("screen", x.screen, d);
+    this.kids(d, [bar, count, title, x.lead ? lead : null, body, x.foot.some(Boolean) ? foot : null]);
+    return d;
+  }
+
+  private drawQuestions(s: AskedScreen | undefined): Drawn {
+    const lang = this.langOf;
+    if (!s) return { screen: "question", title: "", body: [], foot: [] };
+    const go = this.button("next", "next", () => this.advance()); this.text(go, this.t("setup.continue")); this.data("variant", "primary", go);
+    return { screen: "question", title: textOf(s.screen.title, lang), lead: s.screen.lead ? textOf(s.screen.lead, lang) : undefined, body: s.asks.filter(a => a.shown).flatMap((a, i) => this.question(a, i)), foot: [go, this.backButton()] };
+  }
+  private advance() {
+    if (!this.asking) { this.next(); return; }
+    // A question that turned up during the install.
+    const a = this.asking;
+    if (!this.settle([a])) return;
+    this.asking = undefined;
+    this.tries.set(refOfStep(a.step), 1);
+    void this.queue.then(() => this.reread());
+  }
+  private backButton() { const b = this.button("back", "back", this.back); this.text(b, this.t("setup.back")); this.data("variant", "link", b); return b; }
+
+  private question(a: Asked, i: number): HTMLElement[] {
+    const ref = refOfStep(a.step), lang = this.langOf, out: HTMLElement[] = [];
+    if (a.ask.heading) { const h = this.node(`h:${ref}`, "h3", "subhead"); this.text(h, textOf(a.ask.heading, lang)); out.push(h); }
+    const f = fieldOf(a.step);
+    if (!f) {
+      const key = `c:${ref}`, fresh = !this.nodes.has(key);
+      const c = this.custom<HTMLElement & { choices?: Choice[]; host?: unknown; current?: string }>(key, "alta-choice-group", "choices");
+      if (fresh) {
+        c.setAttribute("density", "brief"); c.setAttribute("held", "");
+        const v = this.pickOf(a); if (v) c.setAttribute("value", v);
+        c.addEventListener("alta-choice-mark", e => { this.picks[ref] = (e as CustomEvent).detail.id; this.requestRender(); });
+      }
+      this.attr(c, "even", i > 0);
+      this.attr(c, "label", textOf(a.ask.heading ?? a.step.title, lang));
+      c.choices = a.step.def.choices as Choice[]; c.host = this.hostNow;
+      out.push(c);
+      return out;
+    }
+    const box = this.node(`q:${ref}`, "div", "field"), id = `${this.uid}-f${i}`;
+    const label = this.node(`l:${ref}`, "label", "field-label", { for: id }); this.text(label, textOf(a.step.title, lang));
+    const fresh = !this.nodes.has(`f:${ref}`);
+    const input = this.node(`f:${ref}`, "input", "field-input", { type: "text", autocomplete: "off", spellcheck: "false", maxlength: String((f as { max?: number }).max ?? 80) });
+    const value = this.pickOf(a) ?? "";
+    if (fresh) {
+      input.addEventListener("input", () => { this.picks[ref] = input.value; if (this.problem?.ref === ref) this.problem = undefined; this.requestRender(); });
+      input.addEventListener("keydown", e => { if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); this.advance(); } });
+    }
+    input.id = id;
+    if (input.value !== value) input.value = value;
+    const bad = this.problem?.ref === ref ? this.problem.text : undefined;
+    const hint = this.node(`n:${ref}`, "p", "field-hint", { id: `${id}-h` });
+    this.text(hint, bad ?? (a.step.hint ? textOf(a.step.hint, lang) : "")); this.data("bad", !!bad, hint); this.attr(hint, "role", bad ? "alert" : null);
+    this.attr(input, "aria-describedby", hint.id); this.attr(input, "aria-invalid", bad ? "true" : null);
+    const ideas = a.ask.ideas?.length ? this.node(`i:${ref}`, "div", "ideas") : null;
+    if (ideas) this.kids(ideas, a.ask.ideas!.map(x => { const b = this.button(`i:${ref}:${x}`, "idea", () => { this.picks[ref] = x; this.problem = undefined; this.requestRender(); }); this.text(b, x); this.attr(b, "aria-pressed", String(value === x)); return b; }));
+    this.kids(box, [label, input, hint, ideas]);
+    return [...out, box];
+  }
+
+  /** One line of the install: its tile, its name, what it is for, and on the right its switch or its state. */
+  private line(r: RowView, key: string, right: HTMLElement | null, under: (HTMLElement | null)[] = []): HTMLElement {
+    const lang = this.langOf, k = `${key}:${r.row.id}`;
+    const li = this.node(k, "li", "row");
+    li.dataset.row = r.row.id;
+    const tile = iconTile(this.node(`${k}i`, "span", "row-icon", { "aria-hidden": "true" }), r.row.icon, textOf(r.row.title, lang));
+    const words = this.node(`${k}w`, "span", "row-words"), title = this.node(`${k}t`, "span", "row-title");
+    this.text(title, textOf(r.row.title, lang));
+    this.kids(words, [title, ...under]);
+    this.kids(li, [tile, words, right]);
+    return li;
+  }
+
+  private drawReview(_g: GuideScreens): Drawn {
+    const lang = this.langOf, rows = this.rows;
+    const why = (r: RowView) => { if (!r.row.why) return null; const w = this.node(`r:${r.row.id}y`, "span", "row-why"); this.text(w, textOf(r.row.why, lang)); return w; };
+    const there = (r: RowView) => { if (r.state !== "done") return null; const s = this.node(`r:${r.row.id}s`, "span", "row-state"); this.text(s, this.t("setup.row.done")); return s; };
+    const list = this.node("list", "ul", "rows");
+    this.kids(list, rows.filter(r => !r.optional && !r.account).map(r => this.line(r, "r", there(r), [why(r)])));
+    const options = rows.filter(r => r.optional);
+    const oh = options.length ? this.node("optional", "h3", "subhead") : null; if (oh) this.text(oh, this.t("setup.optional"));
+    const ol = options.length ? this.node("options", "ul", "rows") : null;
+    if (ol) this.kids(ol, options.map(r => {
+      const sw = this.button(`r:${r.row.id}x`, "switch", () => { const now = this.rows.find(x => x.row.id === r.row.id); this.on[r.row.id] = !now?.on; this.requestRender(); });
+      this.attr(sw, "role", "switch"); this.attr(sw, "aria-checked", String(r.on)); this.attr(sw, "aria-label", textOf(r.row.title, lang));
+      return this.line(r, "r", there(r) && !r.row.optional?.answer ? there(r) : sw, [why(r)]);
+    }));
+    const asks = rows.filter(r => r.on && r.row.asks && r.state !== "done");
+    const box = this.node("asked", "div", "asked"), ah = this.node("asked-title", "h3", "asked-title"); this.text(ah, this.t("setup.asked"));
+    const rest = this.node("asked-rest", "p", "asked-line"); this.text(rest, this.t("setup.asked.rest"));
+    this.kids(box, [ah, ...asks.map(r => { const p = this.node(`a:${r.row.id}`, "p", "asked-line"); this.text(p, textOf(r.row.asks, lang)); return p; }), rest]);
+    const bad = this.sendFailed ? this.node("refused", "p", "refused", { role: "alert" }) : null;
+    if (bad) this.text(bad, this.t("setup.refused"));
+    const some = rows.some(r => r.on && r.state === "done" && !r.account && r.row.id !== rows[0]?.row.id);
+    const go = this.button("install", "install", () => (this.sendFailed ? this.resend() : this.install()));
+    this.text(go, this.t(this.sendFailed ? "setup.again" : this.sending ? "setup.preparing" : some ? "setup.resume" : "setup.install"));
+    this.data("variant", "primary", go); this.attr(go, "aria-disabled", this.sending ? "true" : null);
+    const note = this.node("weight", "p", "weight"), w = weightOf(rows), time = this.guide?.time;
+    const size = w.mb >= 950 ? this.t("setup.size.gb", { n: Math.round(w.mb / 1000) }) : w.mb ? this.t("setup.size.mb", { n: Math.round(w.mb / 50) * 50 }) : "";
+    this.text(note, [size, time ? textOf(time, lang) : ""].filter(Boolean).join(", "));
+    return { screen: "review", title: this.t("setup.review.title"), lead: this.t("setup.review.lead"), body: [list, oh, ol, box, bad], foot: [go, note, this.backButton()] };
+  }
+
+  private drawInstall(g: GuideScreens): Drawn {
+    const lang = this.langOf;
+    if (this.asking) {
+      const go = this.button("next", "next", () => this.advance()); this.text(go, this.t("setup.continue")); this.data("variant", "primary", go);
+      const s = this.asking.step;
+      return { screen: "question", title: textOf(s.title, lang), lead: s.hint && !fieldOf(s) ? textOf(s.hint, lang) : undefined, body: this.question(this.asking, 0), foot: [go] };
+    }
+    const sg = this.signin?.signin.get();
+    if (this.signin && this.step && sg && !["idle", "planning"].includes(sg.state)) {
+      const el = this.custom<HTMLElement & { stores?: unknown }>("signin", "alta-signin", "signin");
+      if (el.stores !== this.signin) {
+        // A new flow: a new element, which wires itself to it once.
+        this.nodes.delete("signin");
+        const s = this.custom<HTMLElement & { stores?: unknown }>("signin", "alta-signin", "signin");
+        s.setAttribute("tool", String(this.step.def.run?.args?.tool)); s.setAttribute("signin", this.step.step); s.setAttribute("density", "brief");
+        s.stores = this.signin;
+      }
+      const after = this.node("signin-after", "p", "after"); this.text(after, this.t("setup.signin.after"));
+      return { screen: "signin", title: textOf(this.step.title, lang), lead: this.step.hint ? textOf(this.step.hint, lang) : undefined, body: [this.nodes.get("signin")!, after], foot: [] };
+    }
+    const rows = this.rows.filter(r => r.on);
+    const s = this.run?.get(), now = this.step ? this.rowOf(refOfStep(this.step)) : undefined;
+    const part = Math.max(0, Math.min(1, (runNow(s, lang).percent ?? 0) / 100));
+    const share = (r: RowView) => (r.state === "done" ? 1 : !r.steps.length ? 0 : (r.steps.filter(x => x.state === "done").length + (r === now ? part : 0)) / r.steps.length);
+    const w = weightOf(rows), gone = rows.reduce((n, r) => n + share(r) * (r.row.minutes ?? 1), 0);
+    this.top = Math.max(this.top, Math.min(99, Math.round((gone / (w.total || 1)) * 100)));
+    const left = Math.max(1, Math.round(w.total - gone));
+    const head = this.node("meter", "div", "meter"), pct = this.node("percent", "span", "percent"), rest = this.node("left", "span", "left");
+    this.text(pct, this.t("run.percent", { n: this.top })); this.text(rest, this.trouble ? "" : this.t(left > 1 ? "setup.left" : "setup.leftOne", { n: left }));
+    this.kids(head, [pct, rest]);
+    const bar = this.node("bar", "div", "bar", { role: "progressbar", "aria-valuemin": "0", "aria-valuemax": "100" }), fill = this.node("fill", "span", "fill");
+    this.attr(bar, "aria-valuenow", this.top); this.attr(bar, "aria-label", this.t("setup.install.title")); fill.style.width = `${this.top}%`; this.kids(bar, [fill]);
+
+    const wait = s?.state === "waiting" && s.wait ? this.node("wait", "p", "wait", { role: "status" }) : null;
+    if (wait) this.text(wait, this.t(s!.wait === "dialog" ? "setup.wait.dialog" : "setup.wait.window"));
+    const list = this.node("going", "ul", "rows");
+    this.kids(list, rows.map(r => {
+      const current = r === now, bad = current && !!this.trouble, k = `g:${r.row.id}`;
+      const state = this.node(`${k}s`, "span", "row-state");
+      this.text(state, r.state === "done" ? this.t(r.account ? "setup.row.connected" : "setup.row.done") : bad ? this.t("setup.row.stopped") : current ? this.t("setup.row.now") : "");
+      // What it does now, in words; a sign-in still to come says when.
+      const doing = current && !bad ? runNow(s, lang).title : undefined;
+      const sub = doing ? this.node(`${k}d`, "span", "row-why") : null; if (sub) this.text(sub, doing!);
+      const li = this.line(r, "g", state, [sub]);
+      this.data("state", r.state === "done" ? "done" : bad ? "bad" : current ? "now" : "todo", li);
+      this.attr(li, "aria-current", current ? "step" : null);
+      return li;
+    }));
+
+    let trouble: HTMLElement | null = null, now_: HTMLElement | null = null;
+    if (this.trouble) {
+      const tr = this.trouble;
+      trouble = this.node("trouble", "div", "trouble", { role: "status" });
+      const h = this.node("trouble-title", "h3", "trouble-title"); this.text(h, this.t("setup.trouble.title", { what: tr.title }));
+      const why = tr.why ? this.node("trouble-why", "p", "trouble-why") : null; if (why) this.text(why, tr.why!);
+      const p = this.node("trouble-text", "p", "trouble-text"), secs = tr.at ? Math.max(1, Math.ceil((tr.at - Date.now()) / 1000)) : 0;
+      this.text(p, tr.at ? this.t("setup.trouble.auto", { n: secs }) : this.t("setup.trouble.wait"));
+      this.kids(trouble, [h, why, p]);
+      const b = this.button("try", "try", this.tryNow); this.text(b, this.t("setup.trouble.now")); this.data("variant", "quiet", b); now_ = b;
+    }
+    const lines = (s?.run?.log ?? []).slice(-12).map(l => reportLine(l.msg).text).filter(Boolean);
+    const more = this.button("details", "details", () => { this.details = !this.details; this.requestRender(); });
+    this.text(more, this.t(this.details ? "setup.details.hide" : "setup.details")); this.data("variant", "link", more); this.attr(more, "aria-expanded", String(this.details));
+    const log = this.details ? this.node("log", "pre", "log", { tabindex: "0" }) : null;
+    if (log) { const all = [s?.plan?.card.command ? `$ ${cardText(s.plan.card.command as never, lang)}` : "", ...lines].filter(Boolean).join("\n"); this.text(log, all || this.t("terminal.empty")); }
+    void g;
+    return { screen: "install", title: this.t("setup.install.title"), lead: this.t(this.trouble && !this.trouble.at ? "setup.install.stopped" : "setup.install.lead"), body: [wait, head, bar, trouble, list, log], foot: [now_, more] };
+  }
+}
+
+interface Drawn { screen: "question" | "review" | "install" | "signin"; title: string; lead?: string; body: (HTMLElement | null)[]; foot: (HTMLElement | null)[] }
