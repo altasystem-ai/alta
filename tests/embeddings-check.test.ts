@@ -40,8 +40,8 @@ describe("the check embeddings { provider }", () => {
 
   it("is in the standard: three providers, the local one's model the one alta-os and the engine pull, cheap", () => {
     expect(EMBEDDINGS_MODELS).toEqual({ ollama: MODEL });
-    // alta-os needs embeddings, ollama by default: the provider's row carries the model, the proof and its repairs.
-    expect(chart.needs.embeddings).toEqual({ default: "ollama" });
+    // alta-os needs embeddings, the local one first, else an online one: the provider's row carries the model, the proof and its repairs.
+    expect(chart.needs.embeddings).toEqual({ prefer: ["ollama", "openai"] });
     expect(chart.models).toBeUndefined();
     expect(provider("ollama")).toMatchObject({ kind: "embeddings", models: [MODEL], proof: { type: "embeddings", provider: "ollama" } });
     expect(provider("ollama")!.repairs.find(r => r.id === "need-ollama-pull")).toMatchObject({ kind: "model.pull", args: { model: MODEL } });
@@ -49,7 +49,7 @@ describe("the check embeddings { provider }", () => {
     const x = expandChart(chart, bind(chart, {}));
     expect(x.models).toEqual([MODEL]);
     expect(x.proofs.alive.find((p: any) => p.id === "need-ollama")).toMatchObject({ check: { type: "embeddings", provider: "ollama" }, repair: ["need-ollama-pull", "need-ollama-restart"] });
-    expect(chart.proofs.alive.map((p: any) => p.id)).toEqual(["ollama-up", "ollama-up-mind"]);
+    expect(chart.proofs.alive.map((p: any) => p.id)).toEqual(["ollama-up", "ollama-up-mind", "openclaw-up"]);
     expect(CHEAP_CHECKS).toContain("embeddings");
     expect(checkProblems("x", { type: "embeddings", provider: "ollama" })).toEqual([]);
     expect(checkProblems("x", { type: "embeddings", provider: "openai" })).toEqual([]);

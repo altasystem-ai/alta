@@ -68,7 +68,7 @@ describe("POST /api/charts/change/plan and /api/charts/change: a new revision af
 
   it("before Ready: the need step's answer rewrites revision 1 (unchanged); the plan says in place, the agreement NotReady", async () => {
     expect((await post(srv!, "/api/charts/consent", { id: "alta-os" })).status).toBe(200);
-    for (const [need, provider] of [["mind", "local"], ["channel", "inbox"], ["mind", "claude"]]) expect((await post(srv!, "/api/charts/answer", { id: "alta-os", need, provider })).body).toMatchObject({ revision: 1 });
+    for (const [need, provider] of [["mind", "local"], ["channel", "inbox"], ["embeddings", "ollama"], ["mind", "claude"]]) expect((await post(srv!, "/api/charts/answer", { id: "alta-os", need, provider })).body).toMatchObject({ revision: 1 });
     for (const [value, answer] of Object.entries(VALUES)) expect((await post(srv!, "/api/charts/answer", { id: "alta-os", value, answer })).status).toBe(200);
     expect(rel()).toMatchObject({ revision: 1, reason: "install", bindings: { mind: "claude", channel: "inbox" } });
     // The history record of revision 1 follows while it is not Ready, bindings included.

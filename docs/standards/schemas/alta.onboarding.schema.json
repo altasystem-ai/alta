@@ -657,7 +657,8 @@
       "required": [
         "questions",
         "install"
-      ]
+      ],
+      "description": "How an app shows the guide as a few screens instead of a list of steps."
     },
     "onboarding": {
       "type": "object",

@@ -54,7 +54,7 @@ import { dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { randomBytes } from "node:crypto";
 import { HOME, MAP } from "../lib/paths.mjs";
-import { installedChart, release } from "../lib/charts.mjs";
+import { installedChart, release, releaseBindings } from "../lib/charts.mjs";
 import { installed, setPartCondition } from "../lib/releases.mjs";
 import { core } from "../lib/core.mjs";
 import { runCheck } from "../checks/index.mjs";
@@ -269,7 +269,11 @@ export async function guardOnce({ caps = {}, now = Date.now(), run = runRepair, 
     const ic = installedChart(id);
     if (!ic || release(id)?.removing) continue;
     const digests = Object.fromEntries((ic.chart.repairs ?? []).map(r => [r.id, repairDigest(ic.chart, r.id)]));
+    // A proof with a `when` is read only while its answer or its provider holds (alta-chart §13): no Ollama is awaited
+    // for a memory searched online.
+    const chosen = B.withBindings(V.withDefaults(ic.raw.values, ic.release.values ?? {}), releaseBindings(ic.raw, ic.release));
     for (const proof of ic.chart.proofs?.alive ?? []) {
+      if (!V.holds(proof.when, chosen)) continue;
       const key = `${id}/${proof.id}`;
       const ps = st.proofs[key] ?? { failures: 0, incident: null, lastAt: 0 };
       const every = (C.durationS(proof.every) ?? DEFAULT_EVERY_S) * 1000;

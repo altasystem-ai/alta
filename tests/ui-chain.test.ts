@@ -78,7 +78,7 @@ describe("step chain: Wake your Daemon", () => {
   });
   it("a chart's step: its answer goes to the release (consent, need, value), proven by its check; done, a need or a value may change", () => {
     const chain = chainSteps(WAKE.steps, { done: ["film", "consent"] });
-    expect(chain.map(s => s.id)).toEqual(["film", "consent", "part-base", "part-machine", "need-mind", "signin-need-claude", "part-bind-need-mind", "part-mind", "value-name", "part-main"]);
+    expect(chain.map(s => s.id)).toEqual(["film", "consent", "part-base", "value-apps", "value-remote", "value-agent", "part-machine", "need-mind", "signin-need-claude", "part-bind-need-mind", "part-mind", "value-name", "part-main"]);
     expect(chain.find(s => s.id === "film")?.proof).toBe("word");
     expect(chain.find(s => s.id === "consent")).toMatchObject({ kind: "consent", proof: "machine", release: { chart: "alta-os", consent: true } });
     expect(chain.find(s => s.id === "consent")?.change).toBeUndefined();

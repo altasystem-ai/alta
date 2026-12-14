@@ -29,20 +29,22 @@ const CONSENT = pass({ type: "chart", id: OS });
 const WAKE_DONE = {
   ...CONSENT, ...pass({ type: "bin", name: "python3.13" }), ...pass({ type: "part", id: "machine" }), ...pass({ type: "chart", id: OS, need: "mind" }),
   ...pass({ type: "signin", tool: "claude" }), ...pass({ type: "model", mind: "claude" }), ...pass({ type: "part", id: "mind" }), ...MIND("claude"),
-  ...pass({ type: "chart", id: OS, value: "name" }), ...pass({ type: "identity" }),
+  ...pass({ type: "chart", id: OS, value: "agent" }), ...pass({ type: "chart", id: OS, value: "name" }), ...pass({ type: "identity" }),
 };
+/** What the settling beat shows, in order. */
+const SETTLE = ["need-embeddings", "value-memory", "part-memory", "value-display-name", "part-agents"];
 
 describe("journey(): the steps of a guide, in order, with their state", () => {
   it("nothing done: the chart's consent is current, the film is not there; the generated steps carry the guide's words", () => {
     const v = journey(GUIDE, answer(), {});
     expect(v.steps.map(s => `${s.beat}/${s.step}`)).toEqual([
-      "wake/consent", "wake/part-base", "wake/part-machine", "wake/need-mind", "wake/signin-need-claude", "wake/part-bind-need-mind",
-      "wake/part-mind", "wake/value-name", "wake/part-main", "settle/part-memory", "settle/value-slug", "settle/part-agents",
+      "wake/consent", "wake/part-base", "wake/value-agent", "wake/part-machine", "wake/need-mind", "wake/signin-need-claude", "wake/part-bind-need-mind",
+      "wake/part-mind", "wake/value-name", "wake/part-main", ...SETTLE.map(x => `settle/${x}`),
       "voice/consent", "voice/part-model", "voice/part-connect",
     ]);
     expect(v.current?.step).toBe("consent");
     expect(v.current?.kind).toBe("consent");
-    expect([v.done, v.total, v.complete]).toEqual([0, 15, false]);
+    expect([v.done, v.total, v.complete]).toEqual([0, 18, false]);
     expect(v.steps.find(s => s.step === "need-mind")).toMatchObject({ kind: "value", title: { en: "Choose the model" }, change: true });
     expect(v.steps.find(s => s.step === "part-base")?.kind).toBe("part");
     expect(v.steps.find(s => s.step === "value-name")).toMatchObject({ kind: "value", title: { en: "Name your assistant", fr: "Nomme ton assistant" } });
@@ -51,9 +53,9 @@ describe("journey(): the steps of a guide, in order, with their state", () => {
     expect(JSON.stringify(v.steps.map(s => s.title))).not.toMatch(/the game|le jeu/);
   });
   it("a need picked brings its provider's steps (the server renders them), checks that pass are done, the current step moves on", () => {
-    const checks = { ...CONSENT, ...pass({ type: "bin", name: "python3.13" }), ...pass({ type: "part", id: "machine" }), ...pass({ type: "chart", id: OS, need: "mind" }) };
+    const checks = { ...CONSENT, ...pass({ type: "bin", name: "python3.13" }), ...pass({ type: "part", id: "machine" }), ...pass({ type: "chart", id: OS, value: "agent" }), ...pass({ type: "chart", id: OS, need: "mind" }) };
     const v = journey(GUIDE, answer(checks, local, { picked: { mind: "codex" } }), {});
-    expect(ids(v, "done")).toEqual(["consent", "part-base", "part-machine", "need-mind"]);
+    expect(ids(v, "done")).toEqual(["consent", "part-base", "value-agent", "part-machine", "need-mind"]);
     expect(v.current?.step).toBe("signin-need-codex");
     expect(v.current?.kind).toBe("signin");
     expect(v.steps.map(s => s.step)).not.toContain("signin-need-claude");
@@ -62,28 +64,28 @@ describe("journey(): the steps of a guide, in order, with their state", () => {
   });
   it("a check that fails is said; every step proven: complete", () => {
     const all = {
-      ...WAKE_DONE, ...pass({ type: "part", id: "memory", inputs: { embeddings: "ollama", database: "postgres-own" } }), ...pass({ type: "chart", id: OS, value: "slug" }), ...pass({ type: "part", id: "agents", inputs: { channel: "inbox" } }),
+      ...WAKE_DONE, ...pass({ type: "part", id: "memory", inputs: { embeddings: "ollama", database: "postgres-own" } }), ...pass({ type: "chart", id: OS, need: "embeddings" }), ...pass({ type: "chart", id: OS, value: "memory" }), ...pass({ type: "chart", id: OS, value: "display-name" }), ...pass({ type: "part", id: "agents", inputs: { channel: "inbox" } }),
       ...pass({ type: "chart", id: "local-transcription" }), ...pass({ type: "chart", id: OS, version: ">=0.5.0" }), ...pass({ type: "module", id: "local-transcription" }),
       [checkKey({ type: "transcription", local: true })]: { status: "fail" as const, detail: "no" },
     };
-    const release = { picked: { mind: "claude" }, values: { name: "Nova", slug: "ada" } };
+    const release = { picked: { mind: "claude", embeddings: "ollama" }, values: { name: "Nova", "display-name": "Ada" } };
     const v = journey(GUIDE, answer(all, local, release), {});
     expect(v.current).toMatchObject({ beat: "voice", step: "part-connect", failing: true });
     const done = journey(GUIDE, answer({ ...all, ...pass({ type: "transcription", local: true }) }, local, release), {});
-    expect([done.complete, done.current, done.done, done.total]).toEqual([true, undefined, 15, 15]);
+    expect([done.complete, done.current, done.done, done.total]).toEqual([true, undefined, 18, 18]);
     expect(done.steps.find(s => s.step === "value-name")).toMatchObject({ answer: "Nova", change: true });
   });
   it("a hosted machine: the same chart, without the Mac's own part; the local beat is skipped", () => {
     const v = journey(GUIDE, answer({}, REF_HOSTS["hosted-paid"]), {});
     expect(v.steps.map(s => s.step)).not.toContain("part-base");
     expect(v.steps.filter(s => s.beat === "voice").every(s => s.state === "skipped")).toBe(true);
-    expect(v.steps.filter(s => s.beat === "settle").map(s => s.step)).toEqual(["part-memory", "value-slug", "part-agents"]);
+    expect(v.steps.filter(s => s.beat === "settle").map(s => s.step)).toEqual(SETTLE);
     expect(v.current?.step).toBe("consent");
   });
   it("`only` respects the quests' locks: a step of a locked quest is locked, never current, and says what comes first", () => {
     // core.settle and core.hear require core.wake: locked while the guide's wake steps are not done.
     const v = journey(GUIDE, answer(), {});
-    expect(ids(v, "locked")).toEqual(["part-memory", "value-slug", "part-agents", "consent", "part-model", "part-connect"]);
+    expect(ids(v, "locked")).toEqual([...SETTLE, "consent", "part-model", "part-connect"]);
     expect(v.steps.find(s => s.step === "part-memory")?.after).toEqual([{ en: "What the setup asks for", fr: expect.any(String) }]);
     // core.wake itself requires core.launch, a quest this guide does not play: it does not lock it.
     expect(v.steps.find(s => s.step === "consent")?.state).toBe("current");
@@ -97,7 +99,7 @@ describe("journey(): the steps of a guide, in order, with their state", () => {
   it("a lock opens once the guide is over with the quest it waits for, even if that quest is not done (the film left out)", () => {
     const v = journey(GUIDE, answer(WAKE_DONE, local, { picked: { mind: "claude" }, values: { name: "Nova" } }), {});
     expect(ids(v, "locked")).toEqual([]);
-    expect(v.current?.step).toBe("part-memory");
+    expect(v.current?.step).toBe("need-embeddings");
     // The name not given yet: still locked, and it says which step comes first.
     const { [checkKey({ type: "chart", id: OS, value: "name" } as never)]: _, [checkKey({ type: "identity" })]: __, ...noName } = WAKE_DONE;
     const w = journey(GUIDE, answer(noName, local, { picked: { mind: "claude" } }), {});
@@ -131,11 +133,11 @@ describe("journey(): the steps of a guide, in order, with their state", () => {
     expect(mind[0]).toMatchObject({ label: { en: "A Claude subscription", fr: "Un abonnement Claude" }, hint: { en: "Sign in with the Claude account, in the browser" }, recommended: true });
     // Only the label is given for local: its hint and its needs stay the served step's.
     expect(mind[2]).toMatchObject({ label: { en: "A model on this machine" }, resources: expect.any(Object) });
-    const slug = (v.steps.find(s => s.step === "value-slug")!.def.inputs as { id: string; label: unknown; hint: unknown; pattern: string; saves: string }[])[0];
-    expect(slug).toMatchObject({ id: "slug", label: { fr: "Nom court du propriétaire" }, hint: { en: "Lowercase letters and digits, no space" }, saves: "values.slug" });
+    const owner = (v.steps.find(s => s.step === "value-display-name")!.def.inputs as { id: string; label: unknown; hint: unknown; pattern: string; saves: string }[])[0];
+    expect(owner).toMatchObject({ id: "display-name", label: { fr: "Nom du propriétaire" }, hint: { en: "How the assistant says hello" }, saves: "values.display-name" });
     // The chain gets the same words.
     const chain = journeyChainSteps(journey(GUIDE, answer(), {}), "settle", "en");
-    expect((chain.find(s => s.id === "value-slug")!.inputs as { label: { en: string } }[])[0].label.en).toBe("Short name of the owner");
+    expect((chain.find(s => s.id === "value-display-name")!.inputs as { label: { en: string } }[])[0].label.en).toBe("Name of the owner");
     // The quests themselves are not changed.
     const quest = GAME.branches.flatMap((b: { quests: unknown[] }) => b.quests).find((q: { uid: string }) => q.uid === "core.wake");
     expect(quest.steps.find((s: { id: string }) => s.id === "need-mind").choices.find((c: { id: string }) => c.id === "claude").label.en).toBe("My Claude subscription");
@@ -147,7 +149,7 @@ describe("journey(): the steps of a guide, in order, with their state", () => {
     const checks = { ...CONSENT, ...pass({ type: "chart", id: OS, need: "mind" }) };
     const v = journey(GUIDE, answer(checks, local, { picked: { mind: "claude" } }), {});
     const steps = journeyChainSteps(v, "wake", "fr");
-    expect(steps.map(s => s.id)).toEqual(["consent", "part-base", "part-machine", "need-mind", "signin-need-claude", "part-bind-need-mind", "part-mind", "value-name", "part-main"]);
+    expect(steps.map(s => s.id)).toEqual(["consent", "part-base", "value-agent", "part-machine", "need-mind", "signin-need-claude", "part-bind-need-mind", "part-mind", "value-name", "part-main"]);
     expect(steps.find(s => s.id === "consent")).toMatchObject({ kind: "consent", done: true, proof: "machine", release: { chart: OS, consent: true } });
     expect(steps.find(s => s.id === "need-mind")).toMatchObject({ kind: "value", done: true, value: "Un abonnement Claude", answer: "claude", proof: "machine", release: { chart: OS, need: "mind" }, change: true });
     expect(steps.find(s => s.id === "value-name")).toMatchObject({ kind: "value", release: { chart: OS, value: "name" }, title: { en: "Name your assistant" } });
@@ -257,32 +259,31 @@ describe("the journey store", () => {
     store.stop();
   });
   it("a need the guide does not show gets the chart's recommended answer once its quest is open, sent once", async () => {
-    // examples/journey/onboarding.json shows part:memory, value:slug and part:agents of core.settle, not need:channel
-    // nor need:embeddings (bound to its default, ollama, with no question), nor need:database (Alta's own Postgres).
+    // examples/journey/onboarding.json shows need:embeddings, value:memory, part:memory, value:display-name and part:agents
+    // of core.settle, not need:channel nor need:database (Alta's own Postgres).
     const closed = journey(GUIDE, answer(), {});
     expect(closed.binds).toEqual([]);   // core.settle is locked until core.wake is over: no release to answer yet
     const open = journey(GUIDE, answer(WAKE_DONE), {});
     expect(open.steps.map(x => x.step)).not.toContain("need-channel");
-    expect(open.binds).toEqual([{ chart: OS, need: "embeddings", provider: "ollama" }, { chart: OS, need: "database", provider: "postgres-own" }, { chart: OS, need: "channel", provider: "inbox" }]);
+    expect(open.binds).toEqual([{ chart: OS, need: "database", provider: "postgres-own" }, { chart: OS, need: "channel", provider: "inbox" }]);
     const s = fakeServer(answer(WAKE_DONE));
     const store = createJourneyStore({ client: s.client, onboarding: GUIDE });
     await settled(store, () => s.calls.filter(c => c.path.startsWith("/api/game")).length >= 2);
     const sent = s.calls.filter(c => c.path === "/api/charts/answer");
     expect(sent).toEqual([
-      { method: "POST", path: "/api/charts/answer", body: { id: OS, need: "embeddings", provider: "ollama" } },
       { method: "POST", path: "/api/charts/answer", body: { id: OS, need: "database", provider: "postgres-own" } },
       { method: "POST", path: "/api/charts/answer", body: { id: OS, need: "channel", provider: "inbox" } },
     ]);
     store.send({ type: "refresh" });
     await settled(store, () => s.calls.filter(c => c.path.startsWith("/api/game")).length >= 3);
-    expect(s.calls.filter(c => c.path === "/api/charts/answer")).toHaveLength(3);
+    expect(s.calls.filter(c => c.path === "/api/charts/answer")).toHaveLength(2);
     store.stop();
   });
   it("a chart the interface ships: no consent step, its release written right before the first step started", async () => {
     const shipped = [OS, "local-transcription"];
     const v = journey(GUIDE, answer(), {}, { shipped });
     expect(v.steps.map(x => x.step)).not.toContain("consent");
-    expect([v.current?.step, v.total, v.agree]).toEqual(["part-base", 13, []]);
+    expect([v.current?.step, v.total, v.agree]).toEqual(["part-base", 16, []]);
     expect(v.steps.find(x => x.step === "part-memory")?.after).toEqual([expect.objectContaining({ en: expect.not.stringContaining("asks for") })]);
     // Another chart's consent stays: only those named in code are left out.
     expect(journey(GUIDE, answer(), {}, { shipped: ["other"] }).current?.step).toBe("consent");

@@ -30,15 +30,8 @@ const game0 = (): Game => {
 const charts = (id: string) => (id === "alta-os" ? os() : undefined);
 const MAC: Host = { ...REF_HOSTS.local, machine: { cores: 12, memory: 64 * 2 ** 30, disk: 500 * 2 ** 30 } as never };
 
-/** The fixture: two quests that install alta-os together; the chart's values (when it has some) go to the second, `name` to the first. */
-function fixture(): QuestFragment {
-  const f = json("tests/fixtures/quests-from/alta-os.json") as QuestFragment;
-  const values = Object.keys(os().values ?? {});
-  if (values.includes("name")) f.quests[0].from!.values = ["name"];
-  const rest = values.filter(v => v !== "name");
-  if (rest.length) f.quests[1].from!.values = rest;
-  return f;
-}
+/** The fixture: two quests that install alta-os together, each with the values its parts read. */
+const fixture = (): QuestFragment => json("tests/fixtures/quests-from/alta-os.json");
 const ids = (q: QuestDef) => q.steps.map(s => s.id);
 const quest = (from: QuestDef["from"], steps: unknown[] = [], extra: Partial<QuestDef> = {}): QuestDef =>
   ({ id: "q", uid: "core.q", act: 1, giver: "daemon", title: { en: "Q", fr: "Q" }, reward: { xp: 10 }, steps, from, ...extra }) as QuestDef;

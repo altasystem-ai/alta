@@ -120,6 +120,7 @@ export const WORLD_FIELD_DESCRIPTIONS: Record<string, string> = {
   "onboarding.schema": "The standard: `alta.onboarding/0.3` (0.2 and 0.1 are still read).",
   "onboarding.narrator": "Who speaks, by agent role.",
   "onboarding.beats": "The beats, in order, at least one.",
+  screens: "How an app shows the guide as a few screens instead of a list of steps.",
   "onboarding.screens": "The guide as a few screens: the questions first, then one list of what is installed, agreed to once.",
   "screens.questions": "The screens of questions, in order, all answered before anything is installed.",
   "screens.questions.id": "The screen's id, unique in the guide.",

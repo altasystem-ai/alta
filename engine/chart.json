@@ -186,6 +186,7 @@
         "en": "The agent that runs on the machine",
         "fr": "L'agent qui tourne sur la machine"
       },
+      "default": "openclaw",
       "choices": [
         {
           "id": "openclaw",
@@ -251,6 +252,7 @@
         "en": "Where what the agents learn is kept",
         "fr": "Où est gardé ce que les agents apprennent"
       },
+      "default": "gbrain",
       "choices": [
         {
           "id": "gbrain",

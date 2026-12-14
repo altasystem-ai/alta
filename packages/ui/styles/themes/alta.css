@@ -67,6 +67,10 @@
     --aui-step-mark-size: 10px;
     --aui-step-mark-radius: 0px;
     --aui-choice-radius: 14px;
+    --aui-setup-card-radius: 24px;
+    --aui-setup-icon-radius: 32px;
+    --aui-setup-tile-radius: 10px;
+    --aui-setup-pill-radius: 999px;
     --aui-choice-icon-radius: 12px;
     --aui-rail-bg: #ffffff;
     --aui-rail-ink: #0a0a0a;

@@ -12,12 +12,12 @@
   :where([data-aui="setup"]) :where([data-part="heading"]) { margin: 0; font-family: var(--aui-font-display); font-size: 22px; font-weight: var(--aui-weight-normal); line-height: 1.2; letter-spacing: 0; }
   :where([data-aui="setup"]) :where([data-part="card"]) {
     display: flex; flex-direction: column; align-items: center; gap: var(--aui-space-2); margin-block: auto 0; padding: 44px 36px 20px; box-sizing: border-box;
-    width: 100%; max-width: 560px; margin-inline: auto; border: var(--aui-border) solid var(--aui-color-line); border-radius: calc(var(--aui-choice-radius) * 1.7); background: var(--aui-color-surface);
+    width: 100%; max-width: 560px; margin-inline: auto; border: var(--aui-border) solid var(--aui-color-line); border-radius: var(--aui-setup-card-radius); background: var(--aui-color-surface);
   }
   :where([data-aui="setup"]) :where([data-part="card-icon"], [data-part="row-icon"]) {
     flex: none; display: grid; place-items: center; box-sizing: border-box; border: var(--aui-border) solid var(--aui-color-line); background: var(--aui-color-surface-2); color: var(--aui-color-ink);
   }
-  :where([data-aui="setup"]) :where([data-part="card-icon"]) { width: 132px; height: 132px; border-radius: 32px; font-size: 60px; font-weight: var(--aui-weight-light); }
+  :where([data-aui="setup"]) :where([data-part="card-icon"]) { width: 132px; height: 132px; border-radius: var(--aui-setup-icon-radius); font-size: 60px; font-weight: var(--aui-weight-light); }
   :where([data-aui="setup"]) :where([data-part="card-icon"]) > svg { display: block; width: 76px; height: 76px; }
   :where([data-aui="setup"]) :where([data-part="card-icon"][data-empty]) { border-style: dashed; border-color: var(--aui-color-line-strong); background: none; }
   :where([data-aui="setup"]) :where([data-part="card-name"]) { margin: var(--aui-space-4) 0 0; max-width: 100%; overflow-wrap: anywhere; text-align: center; font-family: var(--aui-font-display); font-size: 32px; font-weight: var(--aui-weight-light); line-height: 1.15; }
@@ -36,11 +36,11 @@
 
   /* The drawer and its edge. */
   :where([data-aui="setup"]) :where([data-part="sizer"]) { position: relative; z-index: 1; width: 13px; margin-inline-start: -6px; cursor: col-resize; touch-action: none; }
-  :where([data-aui="setup"]) :where([data-part="sizer"])::after { content: ""; position: absolute; inset-inline-start: 3px; top: calc(50% - 22px); width: 7px; height: 44px; border-radius: 4px; background: var(--aui-color-line-strong); }
+  :where([data-aui="setup"]) :where([data-part="sizer"])::after { content: ""; position: absolute; inset-inline-start: 3px; top: calc(50% - 22px); width: 7px; height: 44px; border-radius: var(--aui-setup-pill-radius); background: var(--aui-color-line-strong); }
   :where([data-aui="setup"]) :where([data-part="sizer"]:hover)::after { background: var(--aui-color-ink); }
   :where([data-aui="setup"]) :where([data-part="drawer"]) { display: flex; flex-direction: column; min-width: 0; min-height: 0; padding: 40px 44px 28px; box-sizing: border-box; border-inline-start: var(--aui-border) solid var(--aui-color-line); background: var(--aui-color-surface); }
   :where([data-aui="setup"]) :where([data-part="segments"]) { flex: none; display: flex; gap: 6px; }
-  :where([data-aui="setup"]) :where([data-part="segment"]) { flex: 1; height: 4px; border-radius: 2px; background: color-mix(in srgb, var(--aui-color-ink) 18%, transparent); transition: background-color var(--aui-dur-base) var(--aui-ease-standard); }
+  :where([data-aui="setup"]) :where([data-part="segment"]) { flex: 1; height: 4px; border-radius: var(--aui-setup-pill-radius); background: color-mix(in srgb, var(--aui-color-ink) 18%, transparent); transition: background-color var(--aui-dur-base) var(--aui-ease-standard); }
   :where([data-aui="setup"]) :where([data-part="segment"][data-on]) { background: var(--aui-color-ink); }
   :where([data-aui="setup"]) :where([data-part="count"]) { flex: none; margin: 14px 0 0; color: var(--aui-color-muted); }
   :where([data-aui="setup"]) :where([data-part="drawer"]) > :where([data-part="title"]) { flex: none; margin: 14px 0 10px; font-family: var(--aui-font-display); font-size: 34px; font-weight: var(--aui-weight-light); line-height: 1.15; letter-spacing: -.01em; }
@@ -66,14 +66,14 @@
   :where([data-aui="setup"]) :where([data-part="field-hint"]) { margin: 0; color: var(--aui-color-ink-soft); }
   :where([data-aui="setup"]) :where([data-part="field-hint"][data-bad]) { color: var(--aui-color-bad); }
   :where([data-aui="setup"]) :where([data-part="ideas"]) { display: flex; flex-wrap: wrap; gap: var(--aui-space-2); }
-  :where([data-aui="setup"]) :where([data-part="idea"]) { min-height: 40px; padding: 0 18px; border: var(--aui-border) solid var(--aui-color-line); border-radius: 20px; background: none; color: inherit; font: inherit; cursor: pointer; }
+  :where([data-aui="setup"]) :where([data-part="idea"]) { min-height: 40px; padding: 0 18px; border: var(--aui-border) solid var(--aui-color-line); border-radius: var(--aui-setup-pill-radius); background: none; color: inherit; font: inherit; cursor: pointer; }
   :where([data-aui="setup"]) :where([data-part="idea"]:hover, [data-part="idea"][aria-pressed="true"]) { border-color: var(--aui-color-ink); }
 
   /* The lines of the install. */
   :where([data-aui="setup"]) :where([data-part="rows"]) { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
   :where([data-aui="setup"]) :where([data-part="row"]) { display: flex; align-items: center; gap: 14px; min-height: 48px; padding: 4px 0; box-sizing: border-box; }
   :where([data-aui="setup"]) :where([data-part="row"] + [data-part="row"]) { border-top: var(--aui-border) solid var(--aui-color-line); }
-  :where([data-aui="setup"]) :where([data-part="row-icon"]) { width: 38px; height: 38px; border-radius: 10px; }
+  :where([data-aui="setup"]) :where([data-part="row-icon"]) { width: 38px; height: 38px; border-radius: var(--aui-setup-tile-radius); }
   :where([data-aui="setup"]) :where([data-part="row-icon"]) > svg { display: block; width: 20px; height: 20px; }
   :where([data-aui="setup"]) :where([data-part="row-words"]) { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.4; }
   :where([data-aui="setup"]) :where([data-part="row-title"]) { font-size: 16px; font-weight: var(--aui-weight-medium); }
@@ -82,7 +82,7 @@
   :where([data-aui="setup"]) :where([data-part="row"][data-state="todo"]) :where([data-part="row-title"]) { color: var(--aui-color-ink-soft); font-weight: var(--aui-weight-normal); }
   :where([data-aui="setup"]) :where([data-part="row"][data-state="todo"]) :where([data-part="row-icon"]) { opacity: .6; }
   :where([data-aui="setup"]) :where([data-part="row"][data-state="now"], [data-part="row"][data-state="bad"]) :where([data-part="row-state"]) { color: var(--aui-color-ink); }
-  :where([data-aui="setup"]) :where([data-part="switch"]) { flex: none; position: relative; width: 50px; height: 30px; padding: 0; border: 0; border-radius: 15px; background: color-mix(in srgb, var(--aui-color-ink) 32%, transparent); cursor: pointer; transition: background-color var(--aui-dur-fast) var(--aui-ease-standard); }
+  :where([data-aui="setup"]) :where([data-part="switch"]) { flex: none; position: relative; width: 50px; height: 30px; padding: 0; border: 0; border-radius: var(--aui-setup-pill-radius); background: color-mix(in srgb, var(--aui-color-ink) 32%, transparent); cursor: pointer; transition: background-color var(--aui-dur-fast) var(--aui-ease-standard); }
   :where([data-aui="setup"]) :where([data-part="switch"])::after { content: ""; position: absolute; inset-block-start: 3px; inset-inline-start: 3px; width: 24px; height: 24px; border-radius: 50%; background: var(--aui-color-surface); transition: transform var(--aui-dur-fast) var(--aui-ease-standard); }
   :where([data-aui="setup"]) :where([data-part="switch"][aria-checked="true"]) { background: var(--aui-color-ink); }
   :where([data-aui="setup"]) :where([data-part="switch"][aria-checked="true"])::after { transform: translateX(20px); }
@@ -96,8 +96,8 @@
   :where([data-aui="setup"]) :where([data-part="meter"]) { display: flex; align-items: baseline; gap: 14px; }
   :where([data-aui="setup"]) :where([data-part="percent"]) { font-family: var(--aui-font-display); font-size: 46px; font-weight: var(--aui-weight-light); line-height: 1; font-variant-numeric: tabular-nums; }
   :where([data-aui="setup"]) :where([data-part="left"]) { color: var(--aui-color-ink-soft); }
-  :where([data-aui="setup"]) :where([data-part="bar"]) { height: 6px; border-radius: 3px; overflow: hidden; background: color-mix(in srgb, var(--aui-color-ink) 14%, transparent); }
-  :where([data-aui="setup"]) :where([data-part="fill"]) { display: block; height: 100%; border-radius: 3px; background: var(--aui-color-ink); transition: width var(--aui-dur-slow) var(--aui-ease-standard); }
+  :where([data-aui="setup"]) :where([data-part="bar"]) { height: 6px; border-radius: var(--aui-setup-pill-radius); overflow: hidden; background: color-mix(in srgb, var(--aui-color-ink) 14%, transparent); }
+  :where([data-aui="setup"]) :where([data-part="fill"]) { display: block; height: 100%; border-radius: var(--aui-setup-pill-radius); background: var(--aui-color-ink); transition: width var(--aui-dur-slow) var(--aui-ease-standard); }
   :where([data-aui="setup"]) :where([data-part="log"]) { margin: 0; max-height: 220px; overflow: auto; padding: 14px 16px; box-sizing: border-box; background: var(--aui-color-surface-2); color: var(--aui-color-ink-soft); font-family: var(--aui-font-mono); font-size: var(--aui-text-code); line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
   :where([data-aui="setup"]) :where([data-part="after"]) { margin: 0; color: var(--aui-color-ink-soft); }
 
@@ -114,7 +114,7 @@
   @media (max-height: 800px) {
     :where([data-aui="setup"]) :where([data-part="made"], [data-part="drawer"]) { padding-block: 28px 20px; }
     :where([data-aui="setup"]) :where([data-part="card"]) { padding-block: 28px 12px; }
-    :where([data-aui="setup"]) :where([data-part="card-icon"]) { width: 96px; height: 96px; border-radius: 24px; }
+    :where([data-aui="setup"]) :where([data-part="card-icon"]) { width: 96px; height: 96px; border-radius: var(--aui-setup-card-radius); }
     :where([data-aui="setup"]) :where([data-part="card-icon"]) > svg { width: 56px; height: 56px; }
     :where([data-aui="setup"]) :where([data-part="card-name"]) { margin-top: var(--aui-space-2); font-size: 26px; }
     :where([data-aui="setup"]) :where([data-part="facts"]) { margin-top: var(--aui-space-2); }

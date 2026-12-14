@@ -20,13 +20,14 @@ const L = (en: string) => ({ en, fr: en });
 const CHART = {
   ...json("engine/chart.json"),
   values: {
+    ...Object.fromEntries(["agent", "memory", "apps", "remote", "display-name"].map(id => [id, json("engine/chart.json").values[id]])),
     name: { kind: "text", label: { en: "Its name", fr: "Son nom" }, max: 40 },
     slug: { kind: "text", label: { en: "Short name", fr: "Nom court" }, from: "answers.slug" },
     tone: { kind: "choice", label: { en: "Tone", fr: "Ton" }, default: "warm", choices: [{ id: "warm", label: L("Warm") }, { id: "dry", label: L("Dry") }] },
   },
 } as unknown as Chart;
-const WAKE_FROM = { chart: "alta-os", parts: ["base", "machine", "mind"], needs: ["mind"], values: ["name"] };
-const SETTLE_FROM = { chart: "alta-os", parts: ["memory", "agents", "map", "modules"], needs: ["channel"], values: ["slug", "tone"], ready: true as const };
+const WAKE_FROM = { chart: "alta-os", parts: ["base", "machine", "mind"], needs: ["mind"], values: ["agent", "apps", "remote", "name"] };
+const SETTLE_FROM = { chart: "alta-os", parts: ["memory", "agents", "map", "modules"], needs: ["channel"], values: ["memory", "slug", "display-name", "tone"], ready: true as const };
 
 /** The real game with core.wake and core.settle as `from` quests: the film stays an own step of core.wake, which gives
  *  the need step its own words. */
