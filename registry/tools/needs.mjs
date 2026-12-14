@@ -784,11 +784,16 @@ function bind(chart, setup = {}, machine) {
 		const fit = fitting(n, machine, !!setup.localOnly, enabled);
 		const ids = fit.map((p) => p.id);
 		const big = tooBig(n, machine, !!setup.localOnly, enabled).map((p) => p.id);
+		const facts = Object.fromEntries(fit.flatMap((p) => (p.found ?? []).flatMap((w) => {
+			const f = machine?.facts?.[w];
+			return f ? [[p.id, f]] : [];
+		})));
 		const base = {
 			need: n.id,
 			kind: n.kind,
 			candidates: ids,
 			...big.length ? { tooBig: big } : {},
+			...Object.keys(facts).length ? { facts } : {},
 			optional: n.optional,
 			...n.kind === "browser" ? { sites: sitesOf(n) } : {}
 		};
@@ -884,6 +889,26 @@ function bindingWords(b) {
 	return b.kind === "mind" ? t(`Thinking with ${ph.en}`, `Réflexion avec ${ph.fr}`) : t(`Messages sent ${ph.en}`, `Messages envoyés ${ph.fr}`);
 }
 /**
+* Something already on the machine in words, with what is known of it: "PostgreSQL 18, installed with Homebrew, on port
+* 5432". Undefined when nothing is known.
+*/
+function factsWords(name, f) {
+	if (!f || !f.version && !f.by && !f.port) return void 0;
+	const head = f.version ? `${name} ${f.version}` : name;
+	return {
+		en: [
+			head,
+			f.by && `installed with ${f.by}`,
+			f.port && `on port ${f.port}`
+		].filter(Boolean).join(", "),
+		fr: [
+			head,
+			f.by && `installé avec ${f.by}`,
+			f.port && `sur le port ${f.port}`
+		].filter(Boolean).join(", ")
+	};
+}
+/**
 * One line per need for the consent step: "- Thinking with the Claude subscription · change". `words` false: no
 * "· change" (an interface that draws a Change control on the need step itself, RFC 0003 "How it is shown").
 */
@@ -963,4 +988,4 @@ function needService(needId, p, optional = false) {
 		need: needId
 	};
 }
-export { ALERT_PROVIDERS, MAX_SITES, NEED_DATA, NEED_FEATURES, NEED_ID, NEED_KEYS, NEED_KINDS, NEED_WHY, PROVIDERS, PROVIDER_IDS, RUNTIME_BOUND_MINDS, alertProvider, bind, bindingLines, bindingValues, bindingWords, bindsRuntime, candidates, checkNeedRefs, fitting, hostCarries, inferredKind, isNeedRef, mindOfModel, needKindOf, needRefOf, needService, needsOf, ownerAnswer, ownerFromAnswers, provider, providerWord, providersOf, resolveCheckNeeds, siteService, siteSignins, sitesOf, tooBig, withCheckArg };
+export { ALERT_PROVIDERS, MAX_SITES, NEED_DATA, NEED_FEATURES, NEED_ID, NEED_KEYS, NEED_KINDS, NEED_WHY, PROVIDERS, PROVIDER_IDS, RUNTIME_BOUND_MINDS, alertProvider, bind, bindingLines, bindingValues, bindingWords, bindsRuntime, candidates, checkNeedRefs, factsWords, fitting, hostCarries, inferredKind, isNeedRef, mindOfModel, needKindOf, needRefOf, needService, needsOf, ownerAnswer, ownerFromAnswers, provider, providerWord, providersOf, resolveCheckNeeds, siteService, siteSignins, sitesOf, tooBig, withCheckArg };

@@ -51,6 +51,23 @@ describe("what is found on the machine", () => {
     expect(ports).toEqual([5432]);
   });
 
+  it("says which Postgres it is from its command line: the version, what installed it; only the port when nothing is known", async () => {
+    const F = await import("../server/lib/found.mjs");
+    for (const [command, said] of [
+      ["/opt/homebrew/opt/postgresql@18/bin/postgres -D /opt/homebrew/var/postgresql@18", { version: "18", by: "Homebrew" }],
+      ["/usr/local/Cellar/postgresql@14/14.5/bin/postgres -D /usr/local/var/postgres", { version: "14", by: "Homebrew" }],
+      ["/usr/local/opt/postgresql/bin/postgres -D /usr/local/var/postgres", { by: "Homebrew" }],
+      ["/Applications/Postgres.app/Contents/Versions/17/bin/postgres -D /Users/ana/Library/x -p 5432", { version: "17", by: "Postgres.app" }],
+      ["/Library/PostgreSQL/16/bin/postgres -D /Library/PostgreSQL/16/data", { version: "16", by: "EDB" }],
+      ["/Applications/Docker.app/Contents/MacOS/com.docker.backend services", { by: "Docker" }],
+      ["/usr/lib/postgresql/16/bin/postgres -D /var/lib/postgresql/16/main", { version: "16" }],
+      ["/Users/ana/src/pg/bin/postgres -D /Users/ana/data", {}],
+    ] as const) expect(F.postgresOf(command), command).toEqual(said);
+    const read = (pids: number[]) => ({ listening: async () => pids, commands: async () => [{ pid: 7, command: "/opt/homebrew/opt/postgresql@18/bin/postgres -D /x" }, { pid: 8, command: "/bin/other" }] });
+    expect(await F.postgresFacts(5432, read([7]))).toEqual({ port: 5432, version: "18", by: "Homebrew" });
+    expect(await F.postgresFacts(5432, read([]))).toEqual({ port: 5432 });
+  });
+
   it("probes nothing of the real machine in the sandbox: only ALTA_HOST_FOUND counts", async () => {
     const F = await import("../server/lib/found.mjs");
     const before = process.env.ALTA_HOST_FOUND;

@@ -6,7 +6,7 @@
 
 import type { Text } from "../steps/text";
 import type { Check } from "../steps/checks";
-import type { Host } from "../platform/platform";
+import type { Found, FoundFacts, Host } from "../platform/platform";
 import { missing, type Resources } from "../platform/resources";
 
 export const NEED_KINDS = ["mind", "channel", "browser", "embeddings", "database"] as const;
@@ -370,6 +370,8 @@ export interface Binding {
   candidates: string[];
   /** The providers only this machine's resources leave out: shown greyed, never bound. */
   tooBig?: string[];
+  /** What is known of a candidate already on the machine (`Host.facts`), per provider id: said on its choice. */
+  facts?: Record<string, FoundFacts>;
   /** The rule of `bind` that decided (0: the owner's own pick). */
   rule: 0 | 2 | 3 | 4 | "4b" | 5 | 6;
   optional: boolean;
@@ -504,7 +506,8 @@ export function bind(chart: { needs?: unknown }, setup: Setup = {}, machine?: Ho
     const fit = fitting(n, machine, !!setup.localOnly, enabled);
     const ids = fit.map(p => p.id);
     const big = tooBig(n, machine, !!setup.localOnly, enabled).map(p => p.id);
-    const base = { need: n.id, kind: n.kind, candidates: ids, ...(big.length ? { tooBig: big } : {}), optional: n.optional, ...(n.kind === "browser" ? { sites: sitesOf(n) } : {}) };
+    const facts = Object.fromEntries(fit.flatMap(p => (p.found ?? []).flatMap(w => { const f = machine?.facts?.[w as Found]; return f ? [[p.id, f]] : []; }))) as Record<string, FoundFacts>;
+    const base = { need: n.id, kind: n.kind, candidates: ids, ...(big.length ? { tooBig: big } : {}), ...(Object.keys(facts).length ? { facts } : {}), optional: n.optional, ...(n.kind === "browser" ? { sites: sitesOf(n) } : {}) };
     const decided = (p: Provider, rule: Binding["rule"]): Binding => ({ ...base, provider: p.id, status: ready(p) ? "bound" : "connect", rule });
     if (!fit.length) { out[n.id] = { ...base, status: n.optional ? "skip" : "unmet", rule: 2, reason: unmetReason(n, machine, !!setup.localOnly) }; continue; }
     const pick = setup.picked?.[n.id];
@@ -553,6 +556,19 @@ export function bindingWords(b: Binding): Text {
   if (b.kind === "embeddings") return t(`Memory indexed ${ph.en}`, `Mémoire indexée ${ph.fr}`);
   if (b.kind === "database") return t(`Data kept ${ph.en}`, `Données gardées ${ph.fr}`);
   return b.kind === "mind" ? t(`Thinking with ${ph.en}`, `Réflexion avec ${ph.fr}`) : t(`Messages sent ${ph.en}`, `Messages envoyés ${ph.fr}`);
+}
+
+/**
+ * Something already on the machine in words, with what is known of it: "PostgreSQL 18, installed with Homebrew, on port
+ * 5432". Undefined when nothing is known.
+ */
+export function factsWords(name: string, f: FoundFacts | undefined): { en: string; fr: string } | undefined {
+  if (!f || (!f.version && !f.by && !f.port)) return undefined;
+  const head = f.version ? `${name} ${f.version}` : name;
+  return {
+    en: [head, f.by && `installed with ${f.by}`, f.port && `on port ${f.port}`].filter(Boolean).join(", "),
+    fr: [head, f.by && `installé avec ${f.by}`, f.port && `sur le port ${f.port}`].filter(Boolean).join(", "),
+  };
 }
 
 /**

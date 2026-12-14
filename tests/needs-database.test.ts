@@ -9,7 +9,7 @@ import { calls, sandboxEnv } from "./helpers/server";
 import { chartProblems, CHEAP_CHECKS } from "../core/charts/chart";
 import { bind, bindingLines, ownerAnswer, ownerFromAnswers, resolveCheckNeeds, NEED_FEATURES, NEED_KINDS, NEED_WHY, needService, provider, providersOf } from "../core/charts/needs";
 import { expandChart } from "../core/charts/bindings";
-import { answeredBinding } from "../core/charts/plan";
+import { answeredBinding, needStep } from "../core/charts/plan";
 import { signinTool } from "../core/runs/signin";
 import { DATABASE_PROVIDERS, checkFix, checkProblems } from "../core/steps/checks";
 import { FOUND, REF_HOSTS, type Host } from "../core/platform/platform";
@@ -63,6 +63,16 @@ describe("the kind database", () => {
     expect(bind(chart(), { picked: { database: "postgres-existing" } }, withPg).database).toMatchObject({ provider: "postgres-existing", rule: 0 });
     // That default on a machine with no such Postgres any more: not a candidate, Alta's own.
     expect(bind(chart(), { owner: { database: "postgres-existing" } }, bare).database).toMatchObject({ provider: "postgres-own" });
+  });
+
+  it("its choice says which Postgres it is, with what is known of it", () => {
+    const hint = (facts?: Host["facts"]) => (needStep("x", bind(chart(), {}, { ...withPg, ...(facts ? { facts } : {}) }).database)!.choices as { id: string; hint: { en: string; fr: string } }[]).find(c => c.id === "postgres-existing")!.hint;
+    expect(hint({ postgres: { port: 5432, version: "18", by: "Homebrew" } })).toEqual({
+      en: "PostgreSQL 18, installed with Homebrew, on port 5432. A database is added to that Postgres; nothing else of it is changed.",
+      fr: "PostgreSQL 18, installé avec Homebrew, sur le port 5432. Une base est ajoutée à ce Postgres ; rien d'autre n'y est modifié.",
+    });
+    expect(hint({ postgres: { port: 5433 } }).en).toMatch(/^PostgreSQL, on port 5433\. /);
+    expect(hint().en).toMatch(/^Keeps its data in the Postgres already on this machine\. /);
   });
 
   it("the owner's default is kept in the engine's words", () => {

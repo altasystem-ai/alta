@@ -31,7 +31,7 @@ function homeWithPostgres() {
   writeFileSync(join(HOME, ".fake-claude-login"), "");
   writeFileSync(join(HOME, ".fake-openclaw-models.json"), JSON.stringify({ defaultModel: "anthropic/claude-opus-5-5", resolvedDefault: "anthropic/claude-opus-5-5",
     auth: { runtimeAuthRoutes: [{ provider: "anthropic", runtime: "claude-cli", authProvider: "claude-cli", status: "indeterminate" }], providersWithOAuth: [] } }));
-  writeFileSync(join(HOME, ".fake-host-found.json"), JSON.stringify({ found: ["postgres"] }));
+  writeFileSync(join(HOME, ".fake-host-found.json"), JSON.stringify({ found: ["postgres"], facts: { postgres: { port: 5432, version: "18", by: "Homebrew" } } }));
   writeFileSync(join(HOME, ".fake-database.json"), JSON.stringify({ provider: "existing", answers: true, access: false, password: PASSWORD, databases: [], features: ["vector"] }));
 }
 
@@ -54,6 +54,7 @@ test("a Postgres already on the machine: the question, its password in a secret 
   await expect(need).toBeVisible({ timeout: 20_000 });
   await expect(need.locator('[data-part="choice"]')).toHaveCount(2);
   await expect(need.locator('[data-part="choice"]').first()).toHaveAttribute("data-choice", "postgres-own");
+  await expect(need.locator('[data-choice="postgres-existing"]')).toContainText("PostgreSQL 18, installed with Homebrew, on port 5432");
   expect(release()?.bindings?.database).toBeUndefined();
   await page.screenshot({ path: "test-results/database-1-question.png" });
   await pick(need, "postgres-existing");
