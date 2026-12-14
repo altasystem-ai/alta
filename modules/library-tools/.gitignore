@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+# never in this repository: book files, extracted text, a library, private state
+_sources/
+chapters/
+*.epub
+*.pdf
+*.azw*
+*.mobi
+spend.jsonl
+last-search.json

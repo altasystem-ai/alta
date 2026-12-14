@@ -200,6 +200,7 @@ reads names and writes names; the engine never looks inside what they write.
 
   At most 100 items (a list with none is a list too); each `id` matches `^[a-z][a-z0-9-]{0,31}$` (it names a folder of the run:
   `work/<name>@<id>/`), each once; `title` is one line of 120 characters at most, shown to people in place of the id.
+  An item may carry other keys (an author, a year): they are the flow's own, read by its steps, never by the engine.
   A step done without that file, or with a file that is not such a list, failed (a retry, or a round more, may write
   it right). The run keeps the list in `lists` (§6); until it is written, the steps of its items have no instance and
   what comes after them waits. An empty list, or a list whose step was skipped, gives them no instance: what comes

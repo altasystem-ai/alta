@@ -1,0 +1,4 @@
+# What the commands import beyond the standard library. No AGPL package: EPUB files are read with zipfile.
+pyyaml>=6
+pypdf>=4
+beautifulsoup4>=4.12
