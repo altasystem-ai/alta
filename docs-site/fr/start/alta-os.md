@@ -48,12 +48,12 @@ La fenêtre s'ouvre sur l'accueil. **Commencer** lance l'installation : quelques
 | Écran | Ce qu'il demande |
 | --- | --- |
 | Quel agent installer sur ce Mac ? | OpenClaw aujourd'hui. Les autres sont annoncés par **Bientôt**. |
-| Avec quelle IA doit-il réfléchir ? | Un abonnement Claude, un abonnement ChatGPT, ou un modèle qui tourne sur le Mac avec Ollama, sans connexion à faire. |
-| Choisir sa mémoire | gbrain, et où sa recherche travaille : sur le Mac (proposé à partir de 16 Go de mémoire) ou en ligne avec une clé OpenAI ou Voyage AI. Quand une base Postgres tourne déjà sur le Mac, l'écran demande s'il faut l'utiliser ou en installer une séparée. |
+| Avec quelle IA doit-il réfléchir ? | Un abonnement Claude, un abonnement ChatGPT, ou un modèle qui tourne sur le Mac avec Ollama, sans connexion à faire. La connexion vient juste après la réponse, dans le navigateur ; Claude Code ou Codex, qui la fait, est d'abord téléchargé s'il manque. |
+| Choisir sa mémoire | gbrain, et où sa recherche travaille : sur le Mac (proposé à partir de 16 Go de mémoire) ou en ligne avec une clé OpenAI ou Voyage AI, demandée juste après. Quand une base Postgres tourne déjà sur le Mac, l'écran demande s'il faut l'utiliser ou en installer une séparée. |
 | Les présentations | Le nom de l'agent, et le nom qu'il donne à son propriétaire. |
 | Prêt à installer | Chaque programme par son nom, avec sa taille et sa durée. Les messages vocaux, Google Chrome et Obsidian, et Tailscale ont un interrupteur. |
 
-**Installer** vaut accord pour toute la liste. L'installation avance ensuite seule et montre où elle en est. Elle ne s'arrête que si quelque chose est nécessaire, et dit quoi : le mot de passe du Mac, que macOS demande dans sa propre fenêtre (l'app ne le voit jamais), la connexion à l'IA, ou une clé. Quand la fenêtre est en arrière-plan, une notification le signale.
+**Installer** vaut accord pour toute la liste. L'installation avance ensuite seule et montre où elle en est. Elle ne s'arrête que si quelque chose est nécessaire, et dit quoi : le plus souvent le mot de passe du Mac, que macOS demande dans sa propre fenêtre (l'app ne le voit jamais). Quand la fenêtre est en arrière-plan, une notification le signale.
 
 Une étape qui échoue est relancée seule trois fois, puis attend avec un bouton **Réessayer**. **Voir le détail** donne ce que chaque programme a écrit. Tu peux quitter l'app pendant l'installation : elle reprend au même endroit la fois suivante.
 

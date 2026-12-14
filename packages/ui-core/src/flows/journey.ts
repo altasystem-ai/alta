@@ -240,7 +240,7 @@ export function journey(onboarding: Onboarding | unknown, game: GameAnswer, save
       const def = inGuideWords(stepLike(s, os), own);
       const title = (own?.title ?? s.title) as Text, hint = (own?.hint ?? s.hint) as Text | undefined;
       // A chart's step: its answer is the release's, read on the step as served (before the guide's words).
-      const answer = releaseOf(s as QuestStepLike) ? releaseAnswerOf(s as QuestStepLike) : s.saves ? save?.answers?.[s.saves] : sv?.answer;
+      const answer = releaseOf(s as QuestStepLike) ? releaseAnswerOf(s as QuestStepLike, !!sv && doneStatus(sv.status)) : s.saves ? save?.answers?.[s.saves] : sv?.answer;
       const state: JourneyStepState = !sv ? "skipped" : doneStatus(sv.status) ? "done" : lock ? "locked" : "todo";
       const cap = state === "todo" || state === "locked" ? capOf(def) : null;
       const already = state === "done" && !!sv && byProof(sv) && (o.already === "all" || !!o.already?.has(`${b.id}/${s.id}`));

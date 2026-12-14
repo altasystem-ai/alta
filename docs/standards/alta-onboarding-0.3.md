@@ -190,7 +190,7 @@ Screens {
                asks: { step: StepRef, heading?: Text, ideas?: string[] }[] }[]
   install:   { id, icon?: string, title: Text, why?: Text, steps: StepRef[],
                when?: { step: StepRef, is: string[] },  shown only for these answers
-               asks?: Text,                             what it asks of the person, said before anything starts
+               asks?: Text,                             what it asks of the person, said beforehand
                optional?: { on: boolean, answer?: StepRef },
                size?: number (MB), minutes?: number }[]
   card?:     { icon?: StepRef, name: StepRef, kind?: StepRef, facts: { label: Text, steps: StepRef[] }[] }
@@ -210,8 +210,12 @@ StepRef = "<beat id>/<step id>"
 - `answers` gives an answer with no question: a fixed one (`is`), or the one given to another question (`as`). A
   question that no screen shows and that has no such answer is asked when the install reaches it.
 - `screens` names steps the guide plays; it runs nothing and grants nothing. The single agreement holds for the charts
-  the interface ships itself (`shipped`): any other chart's `consent` is shown first, with everything it asks for. A
-  sign-in, the password of the machine and a key are still asked at their own moment, each on its own screen.
+  the interface ships itself (`shipped`): any other chart's `consent` is shown first, with everything it asks for.
+- A sign-in or a key that an answer brings (a `signin-…` step of an install line whose `when` names that question) is
+  asked right after that question, on its own screen, so the install has nothing left to wait for but a window of the
+  system. The question says so before it is answered, in the words of the line's `asks`: what is downloaded, what opens.
+  Its program is installed first when it is missing. One that cannot be made yet (its program comes with the install)
+  is asked when the install reaches it.
 
 ## Validation
 

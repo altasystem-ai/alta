@@ -230,6 +230,8 @@ export class AltaSignin extends AltaElement {
       this.text(lead, this.t(page ? "signin.key.paste" : `signin.ready.${ready}`, { who, host, tool: card.signin.product }));
       out.push(lead);
     }
+    // What was typed is validated, like a pasted code.
+    this.attr(ag, "cta", s?.flow === "secret" ? this.t("signin.code.submit") : null);
     if (s?.flow === "secret") {
       const f = this.custom("code-field", "alta-secret-field", "code-field") as unknown as SecretLike;
       const what = card?.signin?.secret === "password" ? "password" : "secret";

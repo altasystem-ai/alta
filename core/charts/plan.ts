@@ -309,8 +309,13 @@ export function valueStep(chartId: string, id: string, v: Value, given?: unknown
   const answered = given !== undefined && given !== "";
   const hint = answered ? (() => { const w = valueWords(v, given); return words ? t(`${w.en} · change`, `${w.fr} · changer`) : w; })() : v.hint as T2 | undefined;
   const base = { id: `value-${id}`, title: v.label, ...(hint ? { hint } : {}), saves, check };
-  if (v.kind === "choice") return { ...base, kind: "choice", choices: v.choices } as Step;
-  if (v.kind === "boolean") return { ...base, kind: "choice", choices: [{ id: "true", label: t("Yes", "Oui") }, { id: "false", label: t("No", "Non") }] } as Step;
+  if (v.kind === "choice" || v.kind === "boolean") {
+    const all: NonNullable<Step["choices"]> = v.kind === "choice" ? v.choices ?? [] : [{ id: "true", label: t("Yes", "Oui") }, { id: "false", label: t("No", "Non") }];
+    // The answer it has (its default when none was given) first, as a need's provider; answered, none is recommended.
+    const now = String(answered ? given : v.default ?? ""), mine = all.find(c => c.id === now);
+    const choices = (mine ? [mine, ...all.filter(c => c !== mine)] : all).map(({ recommended, ...c }) => (recommended && !answered ? { ...c, recommended } : c));
+    return { ...base, kind: "choice", choices } as Step;
+  }
   const input = { ...valueInput(id, v), saves, ...(answered ? { default: given } : v.default !== undefined ? { default: v.default } : {}) } as unknown as Input;
   return { ...base, kind: "action", inputs: [input] } as Step;
 }

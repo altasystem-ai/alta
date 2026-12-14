@@ -139,7 +139,7 @@ export const WORLD_FIELD_DESCRIPTIONS: Record<string, string> = {
   "screens.install.when": "The line is shown only for some answers.",
   "screens.install.when.step": "The step whose answer is read.",
   "screens.install.when.is": "The answers that show the line.",
-  "screens.install.asks": "What this line asks of the person while it installs, said before it starts.",
+  "screens.install.asks": "What this line asks of the person, said beforehand: a sign-in with the question that brings it, the rest before the install starts.",
   "screens.install.optional": "The person may leave the line out.",
   "screens.install.optional.on": "Whether it is proposed on.",
   "screens.install.optional.answer": "The yes or no step of the chart that keeps the answer.",

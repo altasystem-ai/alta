@@ -800,6 +800,11 @@ question), `made` (read only: the name, the icon and the facts of the card). Att
 and kept in the details. A plan that asks for a secret, or a step of another chart, waits for its own card. A step
 that fails is tried again by itself after 8 seconds, 30 seconds and 2 minutes, then waits for "Try again".
 
+**Sign-ins.** A sign-in or a key an answer brings comes right after that question, before the next one: its program is
+installed first when it is missing, then `alta-signin` is drawn alone on the screen. What will be downloaded and opened
+is written under the question (the `asks` of its install line), and its Continue button agrees to it. A sign-in that
+cannot be made yet is left to the install.
+
 **Accessibility.** One heading per screen, focused when the screen changes; the drawer's handle is a `separator` moved
 with the arrow keys (460 to 900 px, kept on this browser); the progress is a `progressbar` with its percentage in
 words; the part to install is a list, each state a word.

@@ -79,7 +79,8 @@ uses them needs a reader of this version.
 - `screens` cannot hide what a chart from a catalog asks for: its `consent` step is shown as before. One agreement for
   the whole list exists only for the charts an interface ships itself, which it names in code (`shipped`). The server
   still plans and checks each action, and runs none that its owner has not enabled.
-- A sign-in, a password of the machine and a key are still asked at their own moment, each on its own screen.
+- A sign-in or a key that an answer brings is asked right after that answer, on its own screen; the password of the
+  machine is asked by the system, in its own window, when the install needs it.
 
 ## How it is shown
 

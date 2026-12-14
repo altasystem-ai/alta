@@ -1656,7 +1656,7 @@
               },
               "asks": {
                 "$ref": "#/$defs/textRequired",
-                "description": "What this line asks of the person while it installs, said before it starts."
+                "description": "What this line asks of the person, said beforehand: a sign-in with the question that brings it, the rest before the install starts."
               },
               "optional": {
                 "type": "object",

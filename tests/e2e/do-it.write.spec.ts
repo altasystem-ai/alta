@@ -149,7 +149,7 @@ test("Install it first: the missing program's own card, then the step's card aga
   await expect.poll(() => stepState(page, "codex"), { timeout: 20_000 }).toBe("done");
 
   const calls = readCalls();
-  expect(calls.some(c => c.bin === "brew" && c.argv.join(" ") === "install --cask codex")).toBe(true);
+  expect(calls.some(c => c.bin === "curl" && c.argv.at(-1) === "https://chatgpt.com/codex/install.sh")).toBe(true);
   expect(calls.some(c => c.bin === "codex" && c.argv.join(" ") === "login --device-auth")).toBe(true);
   expect(real(errors)).toEqual([]);
 });

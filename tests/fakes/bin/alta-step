@@ -61,7 +61,7 @@ function opts(rest) {
   for (let i = 0; i < rest.length; i++) {
     const a = rest[i];
     if (a === "--json" || a === "--company" || a === "--untested-platform" || a === "--secrets-stdin") o.flags[a] = true;
-    else if (["--answers", "--with", "--steps", "--slug", "--group", "--channel", "--embeddings", "--database", "--model"].includes(a)) {
+    else if (["--answers", "--with", "--steps", "--slug", "--group", "--channel", "--embeddings", "--database", "--model", "--apps"].includes(a)) {
       if (i + 1 >= rest.length || rest[i + 1].startsWith("--")) return { error: `${a} needs a value` };
       o[a.slice(2)] = rest[++i];
     } else return { error: `unknown argument ${a}` };

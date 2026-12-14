@@ -98,6 +98,12 @@
   :where([data-aui="setup"]) :where([data-part="left"]) { color: var(--aui-color-ink-soft); }
   :where([data-aui="setup"]) :where([data-part="bar"]) { height: 6px; border-radius: var(--aui-setup-pill-radius); overflow: hidden; background: color-mix(in srgb, var(--aui-color-ink) 14%, transparent); }
   :where([data-aui="setup"]) :where([data-part="fill"]) { display: block; height: 100%; border-radius: var(--aui-setup-pill-radius); background: var(--aui-color-ink); transition: width var(--aui-dur-slow) var(--aui-ease-standard); }
+  /* A download whose length is not known: the bar comes and goes. */
+  :where([data-aui="setup"]) :where([data-part="getting"]) { margin: 0; color: var(--aui-color-ink); }
+  :where([data-aui="setup"]) :where([data-part="getting-bar"]) { height: 6px; border-radius: var(--aui-setup-pill-radius); overflow: hidden; background: color-mix(in srgb, var(--aui-color-ink) 14%, transparent); }
+  :where([data-aui="setup"]) :where([data-part="getting-fill"]) { display: block; width: 34%; height: 100%; border-radius: var(--aui-setup-pill-radius); background: var(--aui-color-ink); animation: aui-setup-busy var(--aui-dur-pulse) var(--aui-ease-standard) infinite alternate; }
+  @keyframes aui-setup-busy { from { transform: translateX(0); } to { transform: translateX(194%); } }
+  @media (prefers-reduced-motion: reduce) { :where([data-aui="setup"]) :where([data-part="getting-fill"]) { animation: none; width: 100%; opacity: .4; } }
   :where([data-aui="setup"]) :where([data-part="log"]) { margin: 0; max-height: 220px; overflow: auto; padding: 14px 16px; box-sizing: border-box; background: var(--aui-color-surface-2); color: var(--aui-color-ink-soft); font-family: var(--aui-font-mono); font-size: var(--aui-text-code); line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
   :where([data-aui="setup"]) :where([data-part="after"]) { margin: 0; color: var(--aui-color-ink-soft); }
 

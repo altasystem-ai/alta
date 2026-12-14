@@ -134,13 +134,22 @@ const KEYS = ["openai", "voyage", "postgres", "telegram"];
 
 function fakeClient(o: { slow?: boolean }, machineDid: (step: string) => void): FakeClient {
   let planned = "";
+  /** The programs a sign-in needs, downloaded by this demo: missing the first time, as on a new Mac. */
+  const got = new Set<string>(), PROGRAM: Record<string, string> = { claude: "Claude Code", codex: "Codex" };
   const runStep: Record<string, string> = {};
   const k = o.slow ? 3 : 1;
   const signin = (step: string) => step.replace(/^signin-(need-)?/, "");
   const sc: Scenario = {
     plan: (t: Target, n) => {
+      if ("executor" in t && t.executor === "pkg.install") {
+        planned = `pkg-${t.args?.pkg}`;
+        return { status: 200, json: { planId: `plan-${planned}-${n}`, executor: "pkg.install", card: { title: L("Install", "Installer"), items: [{ name: PROGRAM[String(t.args?.pkg)], what: L("the program", "le programme") }], phases: [phase("download", "Downloading", "Téléchargement"), phase("install", "Installing", "Installation")], ways: ["page"] } } };
+      }
       planned = "step" in t ? t.step : "";
       const tool = signin(planned);
+      if (planned.startsWith("signin-") && PROGRAM[tool] && !got.has(tool)) {
+        return { status: 200, json: { planId: `plan-${planned}-${n}`, executor: "signin.cli", card: { ...signinCard(tool), missing: { pkg: tool, executor: "pkg.install", args: { pkg: tool } } } } };
+      }
       const card = CARDS[planned] ?? (planned.startsWith("signin-") ? signinCard(tool, KEYS.includes(tool) ? "secret" : tool === "codex" ? "device-code" : "link-code") : BASE_CARD);
       return { status: 200, json: { planId: `plan-${planned}-${n}`, executor: planned.startsWith("signin-") ? "signin.cli" : "setup.alta-apply", card } };
     },
@@ -164,6 +173,7 @@ function fakeClient(o: { slow?: boolean }, machineDid: (step: string) => void): 
         const p = phases[at];
         return { id, executor: "setup", state: "running", progress: { phase: p.id, percent: Math.round(((at + 0.5) / phases.length) * 100) }, log: [{ at: "", msg: typeof p.title === "string" ? p.title : p.title.en }] } satisfies RunView;
       }
+      if (step.startsWith("pkg-")) got.add(step.slice(4));
       machineDid(step);
       const last = phases[phases.length - 1];
       return { id, executor: "setup", state: "ok", progress: { phase: last.id, percent: 100 }, result: { ok: true } } satisfies RunView;

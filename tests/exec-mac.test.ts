@@ -41,7 +41,7 @@ describe("the closed tables", () => {
     expect(pkg.argv.download(pkg.PACKAGES.claude, "/tmp/x/install.sh")).toEqual(
       ["-fsSL", "--proto", "=https", "--proto-redir", "=https", "--tlsv1.2", "--max-time", "300", "-o", "/tmp/x/install.sh", "https://claude.ai/install.sh"]);
     expect(pkg.argv.script(pkg.PACKAGES.claude, "/tmp/x/install.sh")).toEqual(["/tmp/x/install.sh"]);
-    expect(pkg.argv.install(pkg.PACKAGES.codex)).toEqual(["install", "--cask", "codex"]);
+    expect(pkg.PACKAGES.codex).toMatchObject({ kind: "script", script: { url: "https://chatgpt.com/codex/install.sh", env: { CODEX_NON_INTERACTIVE: "1" } } });
     expect(pkg.argv.install(pkg.PACKAGES["whisper-cpp"])).toEqual(["install", "--formula", "whisper.cpp"]);
     expect(pkg.argv.install(pkg.PACKAGES.gogcli)).toEqual(["install", "--formula", "gogcli"]);
     expect(pkg.argv.install(pkg.PACKAGES.restic)).toEqual(["install", "--formula", "restic"]);
@@ -126,9 +126,9 @@ describe("pkg.install", () => {
   it("a failed install fails the run, in words", async () => {
     process.env.FAKE_BREW_FAIL = "install";
     const e = engine();
-    const p = await e.plan("pkg.install", { pkg: "codex" });
+    const p = await e.plan("pkg.install", { pkg: "ffmpeg" });
     const r = await e.run(p.planId, { agree: true, wait: true });
-    expect(r).toMatchObject({ state: "failed", result: { ok: false, error: "Homebrew could not install Codex" } });
+    expect(r).toMatchObject({ state: "failed", result: { ok: false, error: "Homebrew could not install FFmpeg" } });
   });
 
   it("rmapi comes from its maker's GitHub release: pinned SHA-256 checked before unpacking, into ~/.local/bin", async () => {

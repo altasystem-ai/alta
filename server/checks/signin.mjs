@@ -11,7 +11,7 @@ import { existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { HOME } from "../lib/paths.mjs";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { programPath } from "../exec/terminal.mjs";
+import { signinProgram } from "../lib/signin-program.mjs";
 import { run } from "./run.mjs";
 
 const CORE = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "core");
@@ -23,7 +23,7 @@ export default async function signin(k) {
   const id = k.tool ?? k.mind;
   const t = S.signinTool(id);
   if (!t) return { status: "unverifiable", detail: `signin: unknown tool ${String(id)}` };
-  const path = programPath(t.program);
+  const path = signinProgram(t);
   if (!path) return { status: "fail", detail: `${t.product} is not installed on this machine (no ${t.program} command)`, reason: "not-installed" };
   if (t.status.read === "file") {
     const ok = (t.status.files ?? []).some(f => existsSync(f.startsWith("~/") ? join(HOME, f.slice(2)) : f));

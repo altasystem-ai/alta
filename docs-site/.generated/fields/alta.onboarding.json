@@ -570,7 +570,7 @@
      "depth": 1,
      "type": "text",
      "required": false,
-     "description": "What this line asks of the person while it installs, said before it starts."
+     "description": "What this line asks of the person, said beforehand: a sign-in with the question that brings it, the rest before the install starts."
     },
     {
      "name": "install.optional",

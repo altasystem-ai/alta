@@ -209,6 +209,13 @@ describe("the value step", () => {
     expect(valueStep("c", "size", { kind: "choice", label: L("Size"), choices: [{ id: "s", label: L("S") }, { id: "l", label: L("L"), recommended: true }] }))
       .toMatchObject({ id: "value-size", kind: "choice", saves: "values.size", choices: [{ id: "s" }, { id: "l", recommended: true }], check: { type: "chart", id: "c", value: "size" } });
     expect(valueStep("c", "on", { kind: "boolean", label: L("On") }).choices!.map(c => [c.id, c.label])).toEqual([["true", { en: "Yes", fr: "Oui" }], ["false", { en: "No", fr: "Non" }]]);
+    // Answered, or with a default: that answer first; answered, none is recommended.
+    const ids = (s: any) => s.choices.map((c: any) => [c.id, !!c.recommended]);
+    const size = { kind: "choice", label: L("Size"), choices: [{ id: "s", label: L("S"), recommended: true }, { id: "l", label: L("L") }] } as any;
+    expect(ids(valueStep("c", "size", size, "l"))).toEqual([["l", false], ["s", false]]);
+    expect(ids(valueStep("c", "size", { ...size, default: "s" }))).toEqual([["s", true], ["l", false]]);
+    expect(ids(valueStep("c", "on", { kind: "boolean", label: L("On"), default: false } as any))).toEqual([["false", false], ["true", false]]);
+    expect(ids(valueStep("c", "on", { kind: "boolean", label: L("On"), default: false } as any, true))).toEqual([["true", false], ["false", false]]);
     const t = valueStep("c", "hour", { kind: "text", label: L("At what time?"), hint: L("HH:MM"), default: "07:30", pattern: "^[0-9:]{5}$" }) as any;
     expect(t).toMatchObject({ kind: "action", title: L("At what time?"), hint: L("HH:MM"), inputs: [{ id: "hour", kind: "text", pattern: "^[0-9:]{5}$", default: "07:30", saves: "values.hour" }] });
     expect(t.run).toBeUndefined();

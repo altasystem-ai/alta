@@ -246,6 +246,9 @@ const plugin = ({ addVariant }) => {
   addVariant("aui-part-foot", '& [data-part="foot"]');
   addVariant("aui-part-footer", '& [data-part="footer"]');
   addVariant("aui-part-form", '& [data-part="form"]');
+  addVariant("aui-part-getting", '& [data-part="getting"]');
+  addVariant("aui-part-getting-bar", '& [data-part="getting-bar"]');
+  addVariant("aui-part-getting-fill", '& [data-part="getting-fill"]');
   addVariant("aui-part-group", '& [data-part="group"]');
   addVariant("aui-part-group-title", '& [data-part="group-title"]');
   addVariant("aui-part-handle", '& [data-part="handle"]');

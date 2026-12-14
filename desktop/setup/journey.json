@@ -177,8 +177,8 @@
         "id": "claude",
         "icon": "claude",
         "title": {
-          "en": "Sign-in to Claude",
-          "fr": "Connexion à Claude"
+          "en": "Claude",
+          "fr": "Claude"
         },
         "steps": [
           "assistant/signin-need-claude",
@@ -191,17 +191,21 @@
           ]
         },
         "asks": {
-          "en": "Once OpenClaw is installed: the sign-in to Claude, with a code to paste.",
-          "fr": "Une fois OpenClaw installé : la connexion à Claude, avec un code à coller."
+          "en": "The sign-in to Claude, in the browser. Claude Code, the program of Anthropic that makes it, is downloaded first if it is missing (about 400 MB).",
+          "fr": "La connexion à Claude, dans le navigateur. Claude Code, le programme d'Anthropic qui la fait, est d'abord téléchargé s'il manque (environ 400 Mo)."
         },
-        "minutes": 2
+        "minutes": 2,
+        "why": {
+          "en": "What the agent thinks with",
+          "fr": "Ce avec quoi l'agent réfléchit"
+        }
       },
       {
         "id": "codex",
         "icon": "codex",
         "title": {
-          "en": "Sign-in to ChatGPT",
-          "fr": "Connexion à ChatGPT"
+          "en": "ChatGPT",
+          "fr": "ChatGPT"
         },
         "steps": [
           "assistant/signin-need-codex",
@@ -214,10 +218,14 @@
           ]
         },
         "asks": {
-          "en": "Once OpenClaw is installed: the sign-in to ChatGPT, with a code to type.",
-          "fr": "Une fois OpenClaw installé : la connexion à ChatGPT, avec un code à saisir."
+          "en": "The sign-in to ChatGPT, in the browser. Codex, the program of OpenAI that makes it, is downloaded first if it is missing (about 150 MB).",
+          "fr": "La connexion à ChatGPT, dans le navigateur. Codex, le programme d'OpenAI qui la fait, est d'abord téléchargé s'il manque (environ 150 Mo)."
         },
-        "minutes": 2
+        "minutes": 2,
+        "why": {
+          "en": "What the agent thinks with",
+          "fr": "Ce avec quoi l'agent réfléchit"
+        }
       },
       {
         "id": "local",
@@ -246,8 +254,8 @@
         "id": "openai-key",
         "icon": "openai",
         "title": {
-          "en": "OpenAI key",
-          "fr": "Clé OpenAI"
+          "en": "OpenAI",
+          "fr": "OpenAI"
         },
         "steps": [
           "team/signin-need-openai"
@@ -259,17 +267,21 @@
           ]
         },
         "asks": {
-          "en": "For the online memory: a key created on the OpenAI site.",
-          "fr": "Pour la mémoire en ligne : une clé créée sur le site d'OpenAI."
+          "en": "An OpenAI key, to create on the OpenAI site. The next screen has the link.",
+          "fr": "Une clé OpenAI, à créer sur le site d'OpenAI. L'écran suivant donne le lien."
         },
-        "minutes": 2
+        "minutes": 2,
+        "why": {
+          "en": "Reads the notes for the memory",
+          "fr": "Lit les notes pour la mémoire"
+        }
       },
       {
         "id": "voyage-key",
         "icon": "cloud",
         "title": {
-          "en": "Voyage AI key",
-          "fr": "Clé Voyage AI"
+          "en": "Voyage AI",
+          "fr": "Voyage AI"
         },
         "steps": [
           "team/signin-need-voyage"
@@ -281,10 +293,14 @@
           ]
         },
         "asks": {
-          "en": "For the online memory: a key created on the Voyage AI site.",
-          "fr": "Pour la mémoire en ligne : une clé créée sur le site de Voyage AI."
+          "en": "A Voyage AI key, to create on the Voyage AI site. The next screen has the link.",
+          "fr": "Une clé Voyage AI, à créer sur le site de Voyage AI. L'écran suivant donne le lien."
         },
-        "minutes": 2
+        "minutes": 2,
+        "why": {
+          "en": "Reads the notes for the memory",
+          "fr": "Lit les notes pour la mémoire"
+        }
       },
       {
         "id": "memory",
@@ -534,8 +550,8 @@
                 "fr": "Claude"
               },
               "hint": {
-                "en": "Works with a Claude account. The sign-in comes later, in the browser.",
-                "fr": "Marche avec un compte Claude. La connexion vient plus tard, dans le navigateur."
+                "en": "Works with a Claude account. The sign-in comes next, in the browser.",
+                "fr": "Marche avec un compte Claude. La connexion vient juste après, dans le navigateur."
               }
             },
             "codex": {

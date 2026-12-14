@@ -19,7 +19,8 @@
 //
 // The Homebrew names were read with `brew info --json=v2 <name>` on macOS 27.2 with Homebrew 7.0.19 (December 2026):
 //   claude       script https://claude.ai/install.sh → claude (~/.local/bin); the cask claude-code is not used (above)
-//   codex        cask  codex                → codex         (no formula of that name)
+//   codex        script https://chatgpt.com/codex/install.sh → codex (~/.local/bin); it asks nothing with
+//                CODEX_NON_INTERACTIVE=1, checks the SHA-256 of what it downloads, and keeps it in ~/.codex/packages
 //   ollama       formula ollama             → ollama
 //   whisper-cpp  formula whisper.cpp        → whisper-cli   (`whisper-cpp` is only its old name)
 //   gogcli       formula gogcli             → gog           (homebrew/core, the same gogcli sources as the tap; the
@@ -59,8 +60,10 @@ const MAC = ["macos"], MAC_LINUX = ["macos", "linux"];
 /** pkg → how Homebrew installs it. The keys are the `pkg` values of the executor table (server/runs/registry.mjs). */
 export const PACKAGES = {
   claude: { what: { en: "the Claude command line", fr: "la ligne de commande de Claude" }, label: "Claude Code", kind: "script", bin: "claude", os: MAC,
-    script: { url: "https://claude.ai/install.sh", maker: "Anthropic", dest: ".local/bin", undo: "rm -f ~/.local/bin/claude && rm -rf ~/.local/share/claude" } },
-  codex: { what: { en: "the ChatGPT command line", fr: "la ligne de commande de ChatGPT" }, label: "Codex", kind: "cask", token: "codex", bin: "codex", os: MAC },
+    script: { url: "https://claude.ai/install.sh", maker: "Anthropic", dest: ".local/bin", files: "~/.local/share/claude", updates: true, undo: "rm -f ~/.local/bin/claude && rm -rf ~/.local/share/claude" } },
+  codex: { what: { en: "the ChatGPT command line", fr: "la ligne de commande de ChatGPT" }, label: "Codex", kind: "script", bin: "codex", os: MAC,
+    script: { url: "https://chatgpt.com/codex/install.sh", maker: "OpenAI", dest: ".local/bin", files: "~/.codex/packages", env: { CODEX_NON_INTERACTIVE: "1" },
+      undo: "rm -f ~/.local/bin/codex && rm -rf ~/.codex/packages" } },
   ollama: { what: { en: "runs models on this machine", fr: "fait tourner des modèles ici" }, label: "Ollama", kind: "formula", token: "ollama", bin: "ollama", os: MAC_LINUX },
   "whisper-cpp": { what: { en: "turns speech into text", fr: "transforme la voix en texte" }, label: "whisper.cpp", kind: "formula", token: "whisper.cpp", bin: "whisper-cli", os: MAC_LINUX },
   gogcli: { what: { en: "reaches a Google account", fr: "accède à un compte Google" }, label: "gog (Google command line)", kind: "formula", token: "gogcli", bin: "gog", os: MAC },
@@ -127,18 +130,18 @@ const rank = (phase, within) => (phase === "install" ? 100 : 0) + within;
 const SHOWN_LINE = /^(==> |🍺|Error:|Warning:)/;
 const clean = l => l.replace(/\x1b\[[0-9;]*m/g, "").replace(/[^\x20-\x7e -￿]/g, "").slice(0, 200);
 
-/** The card of a maker's installer (Claude Code): no Homebrew, nothing in /opt/homebrew, no admin password. */
+/** The card of a maker's installer (Claude Code, Codex): no Homebrew, nothing in /opt/homebrew, no admin password. */
 function planScript(p, probe) {
   const command = shownScript(p), where = `~/${p.script.dest}/${p.bin}`, host = new URL(p.script.url).host;
   return {
     summary: `Run ${p.script.maker}'s installer: ${command}`,
     title: { en: `Install ${p.label}`, fr: `Installer ${p.label}` },
     body: {
-      en: `${p.script.maker}'s own installer (${host}) downloads ${p.label}, checks it, and puts it in the home folder (${where}). No Homebrew, no Mac password, and it keeps itself up to date. It adds the ${p.bin} command.`,
-      fr: `L'installeur d'${p.script.maker} lui-même (${host}) télécharge ${p.label}, le vérifie et le range dans le dossier personnel (${where}). Ni Homebrew, ni mot de passe du Mac, et il se met à jour tout seul. Ça ajoute la commande ${p.bin}.`,
+      en: `${p.script.maker}'s own installer (${host}) downloads ${p.label}, checks it, and puts it in the home folder (${where}). No Homebrew, no Mac password${p.script.updates ? ", and it keeps itself up to date" : ""}. It adds the ${p.bin} command.`,
+      fr: `L'installeur d'${p.script.maker} lui-même (${host}) télécharge ${p.label}, le vérifie et le range dans le dossier personnel (${where}). Ni Homebrew, ni mot de passe du Mac${p.script.updates ? ", et il se met à jour tout seul" : ""}. Ça ajoute la commande ${p.bin}.`,
     },
     command,
-    writes: [`${p.label} in ~/.local/bin and ~/.local/share/claude, by ${p.script.maker}'s installer`],
+    writes: [`${p.label} in ~/.local/bin and ${p.script.files}, by ${p.script.maker}'s installer`],
     reversible: true,
     undo: { how: "command", command: p.script.undo, text: { en: `To remove it later: ${p.script.undo}`, fr: `Pour l'enlever plus tard : ${p.script.undo}` } },
     items: [{ name: p.label, what: p.what, ...(probe?.installed ? { done: true } : {}) }],
@@ -196,7 +199,8 @@ function spawnLines(file, args, { env, cwd, signal, timeoutMs, line }) {
 
 // The installer's own lines (Anthropic's: "Setting up Claude Code...", "✔ Claude Code successfully installed!",
 // "Version: …", "Location: …") and the share of the work done when one is seen.
-const SCRIPT_STAGES = [[/setting up|installing/i, 30], [/successfully installed|installation complete/i, 90]];
+// (OpenAI's: "==> Installing Codex CLI", "==> Downloading Codex CLI", "Codex CLI … installed successfully.")
+const SCRIPT_STAGES = [[/setting up|installing|downloading/i, 30], [/successfully installed|installed successfully|installation complete/i, 90]];
 
 /** The maker's installer: download the script to a private file, then bash runs that file. */
 async function runScript(a, p, { signal, log, progress }) {
@@ -205,7 +209,7 @@ async function runScript(a, p, { signal, log, progress }) {
   const dir = mkdtempSync(join(tmpdir(), "alta-install-"));
   const file = join(dir, "install.sh");
   // HOME is the server's home (ALTA_USER_HOME in tests): the installer writes only under it.
-  const env = childEnv({ HOME, NO_COLOR: "1" });
+  const env = childEnv({ HOME, NO_COLOR: "1", ...p.script.env });
   delete env.ELECTRON_RUN_AS_NODE;
   try {
     log(`downloading ${p.script.url}`);

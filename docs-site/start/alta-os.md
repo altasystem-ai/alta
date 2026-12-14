@@ -48,12 +48,12 @@ If macOS still refuses to open it, open **System Settings > Privacy & Security**
 | Screen | What it asks |
 | --- | --- |
 | Which agent should run on this Mac? | OpenClaw today. The others are announced as **Soon**. |
-| Which AI should it think with? | A Claude subscription, a ChatGPT subscription, or a model that runs on the Mac with Ollama, with nothing to sign in to. |
-| Choose its memory | gbrain, and where its search works: on the Mac (proposed from 16 GB of memory) or online with an OpenAI or Voyage AI key. When a Postgres database already runs on the Mac, the screen asks whether to use it or to install a separate one. |
+| Which AI should it think with? | A Claude subscription, a ChatGPT subscription, or a model that runs on the Mac with Ollama, with nothing to sign in to. The sign-in comes right after the answer, in the browser; Claude Code or Codex, which makes it, is downloaded first when it is missing. |
+| Choose its memory | gbrain, and where its search works: on the Mac (proposed from 16 GB of memory) or online with an OpenAI or Voyage AI key, asked right after. When a Postgres database already runs on the Mac, the screen asks whether to use it or to install a separate one. |
 | Time for introductions | The name of the agent, and the name it calls its owner. |
 | Ready to install | Every program by name, with its size and how long it takes. Voice messages, Google Chrome and Obsidian, and Tailscale have a switch. |
 
-**Install** agrees to the whole list. The install then goes on by itself and shows how far it is. It stops only when something is needed, and says what: the password of the Mac, which macOS asks in its own window (the app never sees it), the sign-in to the AI, or a key. When the window is in the background, a notification says so.
+**Install** agrees to the whole list. The install then goes on by itself and shows how far it is. It stops only when something is needed, and says what: most often the password of the Mac, which macOS asks in its own window (the app never sees it). When the window is in the background, a notification says so.
 
 A step that fails is tried again by itself three times, then waits with a **Try again** button. **Show the details** gives what each program wrote. The app can be quit during the install: it goes on from the same place the next time.
 
