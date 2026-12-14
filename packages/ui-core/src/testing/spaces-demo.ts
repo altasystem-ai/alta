@@ -34,6 +34,7 @@ export function spacesDemo(o: { delay?: number } = {}): SpacesSource {
     profile: space => wait(() => (space === DEMO_KNOWLEDGE.space ? DEMO_KNOWLEDGE.profile : known(space) ? { space, blocks: {} } : noSpace(space))),
     documents: (space, q = {}) => wait(() => (space === DEMO_KNOWLEDGE.space
       ? DEMO_KNOWLEDGE.rows.filter(r => (!q.kind || r.kind === q.kind) && (!q.about || (r.about ?? []).includes(q.about)) && (!q.status || r.status === q.status)
+        && (!q.by || r.by === q.by) && (!q.thread || r.thread === q.thread)
         && (!q.q || `${r.title} ${r.excerpt}`.toLowerCase().includes(q.q.toLowerCase()))).slice(0, q.n ?? 50)
       : known(space) ? [] : noSpace(space))),
     document: (space, id) => wait(() => {

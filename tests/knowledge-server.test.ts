@@ -332,7 +332,12 @@ describe("the demo", () => {
     expect(p.blocks.voice.state).toBe("empty");
     expect(p.blocks["marketing-machine/budget"].state).toBe("empty");
     const docs = await (await fetch(srv.base + "/api/spaces/bakery/documents", { headers: T })).json();
-    expect(docs.rows).toHaveLength(3);
+    // Three documents of its agents and the result of its closed thread (by the engine).
+    expect(docs.rows).toHaveLength(4);
+    const byThread = await (await fetch(srv.base + "/api/spaces/bakery/documents?thread=th-k3v9q2m7x1pa", { headers: T })).json();
+    expect(byThread.rows.map((x: { id: string; kind: string; thread: string }) => [x.id, x.kind, x.thread])).toEqual([["d-20261214-t4r7nd", "thread.result", "th-k3v9q2m7x1pa"]]);
+    const byChart = await (await fetch(srv.base + "/api/spaces/bakery/documents?by=team-lead", { headers: T })).json();
+    expect(byChart.rows.map((x: { id: string }) => x.id)).toEqual(["d-20261213-q8m2rt", "d-20261207-w1r8ka"]);
     const r = await fetch(srv.base + "/api/spaces/bakery/profile/offer", { method: "POST", headers: { ...T, Origin: srv.base, "Content-Type": "application/json" }, body: JSON.stringify({ do: "confirm", rev: 4 }) });
     expect(r.status).toBe(403);
   });

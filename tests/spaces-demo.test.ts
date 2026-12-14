@@ -68,7 +68,9 @@ describe("a demo server", () => {
     expect((await get("/api/threads/th-000000000000")).status).toBe(404);
   });
   it("serves the knowledge of the space", async () => {
-    expect((await get("/api/spaces/bakery/documents")).body.rows).toHaveLength(3);
+    // Three documents of its agents, and the result of its closed thread.
+    expect((await get("/api/spaces/bakery/documents")).body.rows).toHaveLength(4);
+    expect((await get("/api/spaces/bakery/documents?thread=th-k3v9q2m7x1pa")).body.rows.map((r: { id: string }) => r.id)).toEqual(["d-20261214-t4r7nd"]);
     expect((await get("/api/spaces/bakery/documents/d-20261214-k3p9qa")).body.header.kind).toBe("marketing-machine.article");
   });
   it("changes nothing", async () => {

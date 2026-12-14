@@ -79,7 +79,7 @@
           "by": "to",
           "at": "2026-12-14T09:12:40Z",
           "ms": 518000,
-          "chars": 145
+          "chars": 93
         }
       ],
       "result": {
@@ -118,7 +118,7 @@
         "n": 4,
         "by": "to",
         "at": "2026-12-14T09:12:40Z",
-        "text": "Done: the article is in the result, about 700 words, with a short version for the newsletter.\n{\"thread\":\"done\",\"note\":\"Two versions, one short.\"}"
+        "text": "Done: the article is in the result, about 700 words, with a short version for the newsletter."
       }
     ],
     "th-p7w2n5c8r4ze": [

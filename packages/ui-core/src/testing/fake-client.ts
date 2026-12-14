@@ -258,4 +258,5 @@ export { DEMO_FLOWS, flowsDemo, runSummary } from "./flows-demo";
 export { DEMO_DECISIONS, DEMO_KNOWLEDGE, DEMO_SPACE, DEMO_THREADS, spacesDemo } from "./spaces-demo";
 export { knowledgeDemo } from "./spaces-knowledge-demo";
 export { decisionsDemo } from "./spaces-decisions-demo";
+export { spacesThreadsDemo } from "./spaces-threads-demo";
 export type { FlowsDemoOptions } from "./flows-demo";

@@ -686,8 +686,11 @@ POST /api/flows/<id>/approve             { files } as /digests gave them → { u
 ```
 
 ```
-FlowSummary { id, version, title, summary?, steps, by: { agent, script, human }, problems, unapproved,
-              runs: { total, running, asking, failed, done, cancelled }, last?: RunSummary }
+FlowSummary { id, version, title, summary?, key?, space?, chart?, steps, by: { agent, script, human }, problems,
+              unapproved, runs: { total, running, asking, failed, done, cancelled }, last?: RunSummary }
+                                                   key: `<space>--<id>`, its id in these routes, for a flow of a space
+                                                   other than default; space: that space; chart: the flow's `chart`
+                                                   (with space, the instance whose flow it is)
 RunSummary  { id, title?, flow: { id, version }, state, engine?, error?, startedAt, endedAt?,
               progress: { done, total }            instances done or skipped / all instances
               asking }                             instances waiting for a person

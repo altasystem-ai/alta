@@ -62,6 +62,10 @@ interface SearchQuery {
   about?: string;
   /** Only documents written at or after this time (ISO 8601). */
   since?: string;
+  /** Only documents written by this chart, `owner` or `engine` (their `by`). */
+  by?: string;
+  /** Only the documents of this thread (a `thread.result`). */
+  thread?: string;
   n?: number;
 }
 ```

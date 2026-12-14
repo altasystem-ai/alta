@@ -52,6 +52,12 @@ export interface FlowsIndex {
 }
 export interface FlowSummary {
   id: string; version: string; title: FlowsText; summary?: FlowsText;
+  /** `<space>--<id>`: its id in the routes, for a flow of a space other than default (RFC 0020 §7). */
+  key?: string;
+  /** The space of the instance whose flow it is; absent: default or the machine. */
+  space?: string;
+  /** The flow's `chart`: the chart whose agents do its agent steps. */
+  chart?: string;
   steps: number;
   by: { agent: number; script: number; human: number };
   /** checkFlow: not empty = it cannot start. */
