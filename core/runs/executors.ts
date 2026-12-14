@@ -209,6 +209,9 @@ export const EXECUTORS: readonly ExecutorInfo[] = [
       embeddings: { kind: "choice" as const, values: ["ollama", "openai", "voyage"], required: false },
       // The word of the provider the need `database` is bound to (RFC 0015): Alta's own Postgres, or the one already there.
       database: { kind: "choice" as const, values: ["own", "existing"], required: false },
+      // Machine part: Chrome and Obsidian (default yes), Tailscale (default yes); a no leaves them out.
+      apps: { kind: "boolean" as const, required: false },
+      remote: { kind: "boolean" as const, required: false },
       // The answers of the engine's answers file (never a secret), and the modules or the add-on of --with.
       with: { kind: "text" as const, pattern: "^[a-z][a-z0-9-]{1,31}(,[a-z][a-z0-9-]{1,31}){0,15}$", required: false },
       slug: { kind: "text" as const, pattern: "^[a-z][a-z0-9]{0,31}$", required: false },

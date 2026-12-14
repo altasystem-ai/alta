@@ -422,7 +422,7 @@ function consentOf(chart: Chart, c: Chart, bindings: Record<string, Binding>, ch
 export function planConsent(chart: Chart, o: PlanOptions = {}): PlanConsent {
   const bindings = o.bindings ?? bind(chart, o.setup ?? {}, o.host);
   const c = expandChart(chart, bindings, { carries: o.carries, runtime: o.runtime });
-  const given = { ...prefilled(chart.values as never, o.sources), ...(o.values ?? {}) };
+  const given = { ...prefilled(chart.values as never, o.sources, o.values), ...(o.values ?? {}) };
   const chosen = withBindings(withDefaults(c.values as never, given), bindings);
   const { signins: _s, ...consent } = consentOf(chart, c, bindings, chosen, o);
   return consent;
@@ -433,7 +433,7 @@ function installSteps(chart: Chart, o: PlanOptions) {
   const bindings = o.bindings ?? bind(chart, o.setup ?? {}, o.host);
   const c = expandChart(chart, bindings, { carries: o.carries, runtime: o.runtime });
   // What `from` fills is answered at the consent; the release's own values come over it.
-  const given = { ...prefilled(chart.values as never, o.sources), ...(o.values ?? {}) };
+  const given = { ...prefilled(chart.values as never, o.sources, o.values), ...(o.values ?? {}) };
   const chosen = withBindings(withDefaults(c.values as never, given), bindings);
   const installed = o.installed ?? {};
   const title = c.title as T2;
@@ -643,7 +643,7 @@ export function changePlan(chart: Chart, o: PlanOptions & { bindings: Record<str
   const after = installSteps(chart, { ...o, bindings: next });
   const steps = after.steps.filter(st => st.run && st.id !== `need-${need}` && before.get(st.id) !== same(st))
     .map(st => ({ id: st.id, title: st.title as T2, again: before.has(st.id) }));
-  const given = { ...prefilled(chart.values as never, o.sources), ...(o.values ?? {}) };
+  const given = { ...prefilled(chart.values as never, o.sources, o.values), ...(o.values ?? {}) };
   const services = (b: Record<string, Binding>) => servicesFor(chart, withBindings(withDefaults(chart.values as never, given), b));
   const was = services(o.bindings), now = services(next);
   const title = chart.title as T2, w = bindingWords(next[need]) as T2;

@@ -64,6 +64,7 @@ alta-step <part> plan|apply|check [--answers FILE] [--with IDS] [--steps IDS] [-
   in `--answers FILE` (JSON, or TOML for a `.toml` file; keys: slug, group, company, display_name, language,
   timezone, default_model, telegram, channel, embeddings, database, hosting; no secret ever) and run the same command again.
 - `--with` takes module ids in `modules` and the add-on `supabase` in `memory`; anywhere else it is a usage error. `ALTA_HOSTING=later` is set when unset: the owner's repos stay on this machine.
+- `--apps` (the `machine` part only) names the apps of H4: `tailscale-app`, `google-chrome`, `obsidian`, separated by commas, or `none`. Without it, all three.
 - The human report reaches stderr line by line while the part runs (alta-step streams alta-bootstrap's report), so a
   caller can show live progress; the JSON object still comes once, at the end, on stdout. Each sub-step starts with a
   line `== step <id>` (its id as in the table above; the agents part says `O1`, `M1`, `O7`, then `1` to `8` for each

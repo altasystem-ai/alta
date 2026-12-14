@@ -20,7 +20,7 @@ import { CHART_ID, checkSource, type ChartSource } from "./catalog";
 import { CHART_EVENT_NAME, chartOfEvent, EVENT_KEY, MAX_CHART_EVENTS, MAX_EVENT_KEYS, type ChartEventDecl } from "../events/events";
 import { checkFlow } from "../flows/flow";
 import { isRange, isVersion } from "./semver";
-import { holds, isRef, refOf, valueFits, valueProblems, whenProblems, type Value, type When } from "./values";
+import { fromsOf, holds, isRef, refOf, valueFits, valueProblems, valueSource, whenProblems, type Value, type When } from "./values";
 import { REPAIR_KIND_IDS, repairKind, type Repair } from "./repairs";
 import { externalProblems, externalWidenings, hostProblems, httpsUrlProblem, type External, type Locality } from "./external";
 import { RUNTIME_IDS, RUNTIMES, runtimeById } from "../runtimes/registry";
@@ -597,6 +597,7 @@ export function chartProblems(input: unknown, env: ChartEnv = {}): ChartProblem[
     unknownKeys(v, "value", `values.${id}`);
     for (const x of valueProblems(id, v)) say(x.rule, x.field, x.msg);
     if (v?.kind === "choice" && Array.isArray(v.choices)) choiceRules(`values.${id}`, v, say);
+    for (const o of fromsOf(v).map(valueSource)) if (o !== undefined && (o === id || !Object.hasOwn(values, o))) say("chart.value-from", `values.${id}.from`, `values.${o} is not another value of this chart`);
   }
   // ---- needs
   const needs: Record<string, NeedOf> = needsOf(c);
@@ -686,7 +687,7 @@ export function chartProblems(input: unknown, env: ChartEnv = {}): ChartProblem[
     const ids = v?.kind === "choice" && Array.isArray(v.choices) ? v.choices.map(x => x?.id) : [];
     for (const k of NEED_KINDS) {
       const words = providersOf(k).flatMap(p => [p.id, p.word]);
-      if (ids.filter(x => words.includes(x)).length >= 2 || v?.from === (k === "mind" ? "answers.default_model" : `answers.${k}`)) warn("chart.need-instead", `values.${id}`, `this value picks a ${k}: declare "needs": { "${k}": {} } and write "need:${k}" where it is used`);
+      if (ids.filter(x => words.includes(x)).length >= 2 || fromsOf(v).includes(k === "mind" ? "answers.default_model" : `answers.${k}`)) warn("chart.need-instead", `values.${id}`, `this value picks a ${k}: declare "needs": { "${k}": {} } and write "need:${k}" where it is used`);
     }
   }
   const needOf = (field: string, ref: unknown, kind?: NeedKind): NeedOf | undefined => {

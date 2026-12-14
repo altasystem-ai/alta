@@ -173,10 +173,10 @@
       "en": "For now I write to you here, in the game. Telegram comes later, in its own quest."
      }
     },
-    "value-slug": {
+    "value-display-name": {
      "say": {
-      "fr": "Donne-moi un nom court pour toi, en minuscules.",
-      "en": "Give me a short name for you, in lowercase."
+      "fr": "Mon équipe écrit des documents pour toi. Quel nom doit-elle y mettre ?",
+      "en": "My team writes documents for you. What name should it put on them?"
      }
     },
     "part-agents": {
@@ -195,12 +195,6 @@
      "say": {
       "fr": "Enfin, mon rythme quotidien. Après ça, je suis chez moi.",
       "en": "Last, my daily rhythm. After this, I'm at home."
-     }
-    },
-    "value-display-name": {
-     "say": {
-      "fr": "Mon équipe écrit des documents pour toi. Quel nom doit-elle y mettre ?",
-      "en": "My team writes documents for you. What name should it put on them?"
      }
     },
     "value-language": {

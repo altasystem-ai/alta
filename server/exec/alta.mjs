@@ -113,8 +113,8 @@ export const PART_ITEMS = {
   machine: {
     duration: t("5 to 15 min", "5 à 15 min"), size: t("about 1 GB", "environ 1 Go"),
     items: [
-      { ids: ["H3"], name: t("Command line tools", "Outils en ligne de commande"), what: t("git, Node, Python and others", "git, Node, Python et d'autres") },
-      { ids: ["H4"], name: t("A few apps", "Quelques apps"), what: t("the ones the system uses", "celles que le système utilise") },
+      { ids: ["H3"], name: t("Command line tools", "Outils en ligne de commande"), what: t("gh, uv, jq, ripgrep, Ollama, ffmpeg, whisper.cpp, restic", "gh, uv, jq, ripgrep, Ollama, ffmpeg, whisper.cpp, restic") },
+      { ids: ["H4"], name: "Google Chrome, Obsidian, Tailscale", what: t("the web, notes, remote access", "le web, les notes, l'accès à distance") },
       { ids: ["R5", "R6"], name: "OpenClaw", what: t("the app and its command line", "l'app et sa ligne de commande") },
       { ids: ["H2"], name: t("Power settings", "Alimentation"), what: t("never sleeps on power", "jamais en veille sur secteur") },
       { ids: ["H1", "H5", "H6", "S4", "S1", "S2"], name: t("Alta's folders and commands", "Dossiers et commandes d'Alta"), what: t("in the home folder", "dans le dossier personnel") },
@@ -164,6 +164,9 @@ export const PART_ITEMS = {
   },
 };
 
+/** The apps the machine part can install, by the engine's name (engine/lib/alta_machine.py CASKS_GUI). */
+export const APP_NAMES = { "google-chrome": "Google Chrome", obsidian: "Obsidian", "tailscale-app": "Tailscale" };
+
 /** The sub-step id of a report line's `where` ("R10 openclaw-in" → "R10"). */
 const subId = where => String(where ?? "").split(/\s+/)[0];
 
@@ -171,7 +174,7 @@ const subId = where => String(where ?? "").split(/\s+/)[0];
  * The card's items of a part, from its plan's report lines when there is one: an item whose lines are all OK is
  * `done`; an item the plan only notes (SKIP, NOTE: not chosen, not asked) is left out. Without a plan, the whole list.
  */
-export function partItems(part, steps = null) {
+export function partItems(part, steps = null, apps = undefined) {
   const spec = PART_ITEMS[part];
   if (!spec) return [];
   const out = [];
@@ -179,8 +182,11 @@ export function partItems(part, steps = null) {
     const lines = (steps ?? []).filter(s => it.ids.includes(subId(s.where)));
     if (steps && lines.length && lines.every(s => s.kind === "SKIP" || s.kind === "NOTE")) continue;
     if (!steps && it.ids.includes("X")) continue;
+    // The apps are named: the chosen ones, none when none was.
+    if (it.ids.includes("H4") && apps && !apps.length) continue;
+    const names = it.ids.includes("H4") ? (apps ?? Object.keys(APP_NAMES)).map(x => APP_NAMES[x]).join(", ") : it.name;
     const done = !!steps && lines.length > 0 && lines.every(s => s.kind === "OK");
-    out.push({ name: it.name, what: it.what, ...(done ? { done: true } : {}) });
+    out.push({ name: names, what: it.what, ...(done ? { done: true } : {}) });
   }
   return out;
 }
