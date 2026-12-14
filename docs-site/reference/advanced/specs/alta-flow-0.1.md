@@ -226,7 +226,9 @@ reads names and writes names; the engine never looks inside what they write.
   ```
 
   At most 100 items (a list with none is a list too); each `id` matches `^[a-z][a-z0-9-]{0,31}$` (it names a folder of the run:
-  `work/<name>@<id>/`), each once; `title` is one line of 120 characters at most, shown to people in place of the id.
+  `work/<name>@<id>/`), each once; `title` is one line of 120 characters at most, shown to people in place of the id;
+  `file`, optional, a relative path of that folder (the rules of a file view, §12). A pick reads the same file
+  (§5.4), with its own bounds on top: 1 to 50 items, each with a title.
   A step done without that file, or with a file that is not such a list, failed (a retry, or a round more, may write
   it right). The run keeps the list in `lists` (§6); until it is written, the steps of its items have no instance and
   what comes after them waits. An empty list, or a list whose step was skipped, gives them no instance: what comes
@@ -359,7 +361,7 @@ event `agent.refused` says it (alta-event-0.1 §2).
 The run waits (`asking`). `review`: the person says yes, or no with a comment (required). `files`: the person gives
 files, copied into the step's first `writes` folder. `text`: the person writes a text, kept as `text.md` there.
 `pick`: the person keeps some of the items the step named by `items` proposed in its `items.json` (1 to 50 items,
-each `{ id, title, file? }`); the step writes `picked.json` (`{ picked, left, comment? }`) in its first `writes` folder,
+each `{ id, title, file? }`, the grammar of a list, §4); the step writes `picked.json` (`{ picked, left, comment? }`) in its first `writes` folder,
 and a step after it reads that folder like any other. A missing or malformed `items.json` fails the step that wrote it
 (`<step instance> wrote no valid items.json under <name>`): both engines check it when that step says it is done
 ([`server/flows/execute.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/flows/execute.mjs)), and the step's note says how many were kept (`<kept> of <proposed> kept`, `pickNote`),

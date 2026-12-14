@@ -3,7 +3,7 @@
 // `picked.json` holds, `StepRun.by`, and the example `examples/flow/weekly-posts`.
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
-import { checkFlow, flowWarnings, spendsService, untilNextHuman, type Flow } from "../core/flows/flow";
+import { checkFlow, flowWarnings, listItems, spendsService, untilNextHuman, type Flow } from "../core/flows/flow";
 import { itemsProblems, readItems, itemsError, pickBounds, pickProblem, pickedOf, pickOutcome, type PickItem } from "../core/flows/pick";
 import { ANSWERED_BY, begin, ready, settle, startRun } from "../core/flows/run";
 import { validate } from "../packages/sdk/src/kinds";
@@ -103,7 +103,7 @@ describe("items.json, the answer, picked.json", () => {
     expect(readItems({ items })).toEqual(items);
     expect(itemsProblems({ items: [] })).toEqual(["items: a list of 1 to 50 items"]);
     expect(itemsProblems({ items: Array.from({ length: 51 }, (_, i) => ({ id: `i${i}`, title: "x" })) })).toEqual(["items: a list of 1 to 50 items"]);
-    expect(itemsProblems({ items: [{ id: "A", title: "x" }] })).toEqual([`items[0].id: must match ^[a-z0-9][a-z0-9-]{0,63}$`]);
+    expect(itemsProblems({ items: [{ id: "A", title: "x" }] })).toEqual([`items[0].id: must match ^[a-z][a-z0-9-]{0,31}$`]);
     expect(itemsProblems({ items: [{ id: "a", title: "x" }, { id: "a", title: "y" }] })).toEqual(["items[1].id: a is listed twice"]);
     expect(itemsProblems({ items: [{ id: "a", title: "x".repeat(121) }] })).toHaveLength(1);
     expect(itemsProblems({ items: [{ id: "a", title: "two\nlines" }] })).toHaveLength(1);
@@ -111,6 +111,15 @@ describe("items.json, the answer, picked.json", () => {
     expect(itemsProblems({ items: [{ id: "a", title: "x", more: 1 }] })).toEqual(["items[0].more: unknown key"]);
     expect(readItems("nope")).toBeNull();
     expect(itemsError("ideas", "ideas")).toBe("ideas wrote no valid items.json under ideas");
+  });
+  it("is the file of a list too (RFC 0024): one grammar, the pick's bounds on top", () => {
+    expect(listItems({ items })).toEqual({ items });
+    expect(itemsProblems({ items: [{ id: "a".repeat(33), title: "x" }] })).toHaveLength(1);
+    expect(listItems({ items: [{ id: "a".repeat(33) }] })).toHaveProperty("problem");
+    expect(listItems({ items: [{ id: "a", file: "../x.md" }] })).toHaveProperty("problem");
+    // a list may have no title and no item; a pick may not
+    expect(listItems({ items: [{ id: "a" }] })).toEqual({ items: [{ id: "a" }] });
+    expect(itemsProblems({ items: [{ id: "a" }] })).toHaveLength(1);
   });
   it("refuses an unknown or repeated id, too few, too many", () => {
     expect(pickBounds({}, 3)).toEqual({ min: 0, max: 3 });

@@ -116,10 +116,12 @@ folder:
 ] }
 ```
 
-`items`: 1 to 50; `id` matches `^[a-z0-9][a-z0-9-]{0,63}$`, once each; `title` one line, 120 characters at most;
+`items`: 1 to 50; `id` matches `^[a-z][a-z0-9-]{0,31}$`, once each; `title` one line, 120 characters at most;
 `file` optional, a relative path of that folder (the rules of a file view, alta-flow-0.1 §12). `itemsProblems` says
 what is wrong; a missing or malformed file fails the step that wrote it (`itemsError`: `<step instance> wrote no
-valid items.json under <name>`), so the owner is never asked to choose among nothing.
+valid items.json under <name>`), so the owner is never asked to choose among nothing. It is the file of a list a
+step's `each` runs over (alta-flow-0.1 §4, `listItems`), with the same grammar; a pick adds its bounds (1 to 50 items,
+each with a title).
 
 The answer is `{ picked: [<id>], comment? }`. `pickProblem` refuses an unknown or repeated id, fewer than `min`, more
 than `max` (default 0 and all the items). With a `verdict`, keeping nothing is a no: the comment is required, and

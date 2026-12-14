@@ -150,7 +150,7 @@ The step named by `items` leaves in its folder one file `items.json`:
 ] }
 ```
 
-`items`: 1 to 50; `id` matches `^[a-z0-9][a-z0-9-]{0,63}$`, once each; `title` one line, 120 characters at most;
+`items`: 1 to 50; `id` matches `^[a-z][a-z0-9-]{0,31}$`, once each; `title` one line, 120 characters at most;
 `file` optional, a relative path of that folder (the rules of a file view, alta-flow-0.1 §12). A missing or malformed
 `items.json` fails the step that wrote it (`<step instance> wrote no valid items.json under <name>`), so the owner is
 never asked to choose among nothing. The page shows the titles and opens a file on demand; the queue shows only
@@ -501,3 +501,12 @@ Wave 2 (the server, the engines, the command line) was implemented on 2026-12-14
   take it as it is.
 - **`alta decisions notify --interval 2h`**, not `--gap`: the command line's words stay clear of the word the help
   test keeps out of an author's view; the key of `[notify]` and of the route stays `gap`.
+
+Merged with RFC 0024 (a step's `each` over a list another step writes), which names the same file:
+
+- **One `items.json`, one grammar.** A list (`listItems`, `core/flows/flow.ts`) and a pick's items (`itemsProblems`,
+  `core/flows/pick.ts`) are the same file in the folder of a name: `{ "items": [{ "id", "title"?, "file"? }] }`, each
+  id a name (`^[a-z][a-z0-9-]{0,31}$`, once each), `file` a relative path of the folder. The pick's id was
+  `^[a-z0-9][a-z0-9-]{0,63}$`; it takes the list's grammar, because a list's id names a folder of the run
+  (`work/<name>@<id>/`), so that one file can be both picked from and gone through. A pick keeps its own bounds on top:
+  1 to 50 items, each with a title; a list takes 0 to 100, titles optional.

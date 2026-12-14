@@ -53,11 +53,16 @@ export const MAX_EMITS = 4;
 export const LIST_FILE = "items.json";
 export const MAX_LIST_ITEMS = 100;
 export const MAX_ITEM_TITLE = 120;
-export interface ListItem { id: string; title?: string }
+export interface ListItem { id: string; title?: string; file?: string }
+/** A file of the list's folder an item names: a relative path inside the folder, no `..`, no absolute path, no dot folder. */
+export const isListFile = (p: unknown) => typeof p === "string" && p.length > 0 && p.length <= 240 && !p.startsWith("/") && !/^[A-Za-z]:/.test(p)
+  && !p.includes("\\") && p.split("/").every(seg => seg.length > 0 && seg !== "." && seg !== ".." && !seg.startsWith("."));
 
 /**
- * The items of a list as its step wrote them (`{ "items": [{ "id", "title"? }] }`), or why they are not a list: each
- * id a name (it is a folder's name in the run), each once, 100 at most. No item is a list too: its steps do not run.
+ * The items of a list as its step wrote them (`{ "items": [{ "id", "title"?, "file"? }] }`), or why they are not a
+ * list: each id a name (it is a folder's name in the run), each once, 100 at most; `file` a relative path of the
+ * folder. No item is a list too: its steps do not run. A pick (`ask: "pick"`, alta-flow §5.4) reads the same file with
+ * its own bounds on top: 1 to 50 items, each with a title (`itemsProblems`).
  */
 export function listItems(doc: unknown): { items: ListItem[] } | { problem: string } {
   const raw = (doc as { items?: unknown } | null)?.items;
@@ -69,8 +74,10 @@ export function listItems(doc: unknown): { items: ListItem[] } | { problem: stri
     if (!x || typeof x !== "object" || typeof x.id !== "string" || !NAME.test(x.id)) return { problem: `${LIST_FILE}: each item has an id matching ${NAME.source}` };
     if (seen.has(x.id)) return { problem: `${LIST_FILE}: the id ${x.id} is used twice` };
     if (x.title !== undefined && (typeof x.title !== "string" || !x.title.trim() || x.title.length > MAX_ITEM_TITLE || /[\u0000-\u001f\u007f]/.test(x.title))) return { problem: `${LIST_FILE}: the title of ${x.id} is one line of ${MAX_ITEM_TITLE} characters at most` };
+    const file = (x as { file?: unknown }).file;
+    if (file !== undefined && !isListFile(file)) return { problem: `${LIST_FILE}: the file of ${x.id} is a relative path of the folder` };
     seen.add(x.id);
-    items.push({ id: x.id, ...(x.title !== undefined ? { title: x.title.trim() } : {}) });
+    items.push({ id: x.id, ...(x.title !== undefined ? { title: x.title.trim() } : {}), ...(file !== undefined ? { file: file as string } : {}) });
   }
   return { items };
 }

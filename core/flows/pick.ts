@@ -4,13 +4,17 @@
 // what an answer means. No disk, no clock.
 
 import type { FlowStep } from "./flow";
-import { MAX_PICK } from "./flow";
+import { isListFile, LIST_FILE, MAX_PICK, NAME } from "./flow";
 import type { Outcome } from "./run";
 
 /** The file the step named by `items` leaves in its folder, and the one a pick writes in its first `writes` folder. */
-export const ITEMS_FILE = "items.json";
+export const ITEMS_FILE = LIST_FILE;
 export const PICKED_FILE = "picked.json";
-export const ITEM_ID = /^[a-z0-9][a-z0-9-]{0,63}$/;
+/**
+ * The id of an item: a name, as in a list a step's `each` runs over (`listItems`, RFC 0024): the same file, the same
+ * grammar, so that one `items.json` can be both picked from and gone through.
+ */
+export const ITEM_ID = NAME;
 export const MAX_ITEM_TITLE = 120;
 export const MAX_PICK_COMMENT = 4000;
 
@@ -19,9 +23,8 @@ export interface PickAnswer { picked: string[]; comment?: string }
 /** What `picked.json` holds: the items kept, in the order of `items.json`, the ids left, and the comment. */
 export interface Picked { picked: PickItem[]; left: string[]; comment?: string }
 
-/** A relative path inside the folder: no `..`, no absolute path, no dot folder (the rules of a file view, alta-flow §12). */
-const isRelative = (p: unknown) => typeof p === "string" && p.length > 0 && p.length <= 240 && !p.startsWith("/") && !/^[A-Za-z]:/.test(p)
-  && !p.includes("\\") && p.split("/").every(seg => seg.length > 0 && seg !== "." && seg !== ".." && !seg.startsWith("."));
+/** A relative path inside the folder (the rules of a file view, alta-flow §12): the same as a list's (`isListFile`). */
+const isRelative = isListFile;
 
 /** The problems of the content of an `items.json` (empty = it can be offered). */
 export function itemsProblems(doc: unknown): string[] {

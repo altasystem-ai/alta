@@ -19,7 +19,7 @@ A pick (alta-flow-0.1 §5.4): a human step that asks a person to keep some of th
 The file the step named by `items` leaves in its folder, and the one a pick writes in its first `writes` folder.
 
 ```ts
-const ITEMS_FILE = "items.json"
+const ITEMS_FILE = LIST_FILE
 ```
 
 ### `PICKED_FILE` <Badge type="info" text="const" />
@@ -30,8 +30,11 @@ const PICKED_FILE = "picked.json"
 
 ### `ITEM_ID` <Badge type="info" text="const" />
 
+The id of an item: a name, as in a list a step's `each` runs over (`listItems`, RFC 0024): the same file, the same
+grammar, so that one `items.json` can be both picked from and gone through.
+
 ```ts
-const ITEM_ID = /^[a-z0-9][a-z0-9-]{0,63}$/
+const ITEM_ID = NAME
 ```
 
 ### `MAX_ITEM_TITLE` <Badge type="info" text="const" />

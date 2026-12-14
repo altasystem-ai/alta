@@ -150,13 +150,23 @@ const MAX_ITEM_TITLE = 120
 ### `ListItem` <Badge type="info" text="interface" />
 
 ```ts
-interface ListItem { id: string; title?: string }
+interface ListItem { id: string; title?: string; file?: string }
+```
+
+### `isListFile` <Badge type="info" text="const" />
+
+A file of the list's folder an item names: a relative path inside the folder, no `..`, no absolute path, no dot folder.
+
+```ts
+const isListFile = (p: unknown) => …
 ```
 
 ### `listItems` <Badge type="info" text="function" />
 
-The items of a list as its step wrote them (`{ "items": [{ "id", "title"? }] }`), or why they are not a list: each
-id a name (it is a folder's name in the run), each once, 100 at most. No item is a list too: its steps do not run.
+The items of a list as its step wrote them (`{ "items": [{ "id", "title"?, "file"? }] }`), or why they are not a
+list: each id a name (it is a folder's name in the run), each once, 100 at most; `file` a relative path of the
+folder. No item is a list too: its steps do not run. A pick (`ask: "pick"`, alta-flow §5.4) reads the same file with
+its own bounds on top: 1 to 50 items, each with a title (`itemsProblems`).
 
 ```ts
 function listItems(doc: unknown): { items: ListItem[] } | { problem: string }
