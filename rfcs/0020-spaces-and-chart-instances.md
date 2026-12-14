@@ -1,0 +1,516 @@
+# RFC 0020: Spaces, and a chart installed once per space
+
+| | |
+|---|---|
+| State | draft |
+| Format | `alta.spaces/0.1` (new); `alta.chart/0.1` (`space`, `mcp.<server>.share`, render marks `space` and `space_title`, new); `alta.system/1` (`spaces`, `releases[].space`, `todo[].space`, object ids); `alta.event/0.1` (`space`, new); `alta.run/0.1` (`space`, new); `alta.runtime/0.1` (`Owner.space`, runtime names, `RenderInput.alta`); `alta.grants/0.1` (`space`); Alta's own MCP server registered per instance (executors `alta.connect`, `alta.disconnect`, check `alta-mcp`, new) |
+| Issue | none (asked by the owner on 2026-12-14) |
+| Authors | the maintainers |
+
+## Problem
+
+An owner runs several separate activities on one Mac, each with its own agents: one that speaks for the activity,
+others that do the work, each from its own chart. Today a machine has one of everything:
+
+- A chart is installed once per machine: "One version of a chart id is installed at a time" (alta-chart-0.1 §7,
+  rule 1), its release record is `~/.local/state/alta/charts/<id>/release.json` (§14), and the machine's document
+  refuses two releases with the same `chart` and `target` (alta-system-1 §3, `system.id`). The same writer chart cannot
+  serve two activities with two sets of values.
+- An agent's name in the runtime is its chart's `agents[].id` (`runtimes/openclaw/exec/agent-chart.mjs`: `openclaw
+  agents add <agent>`, workspace `<home>/workspace-<agent>/`), and "two installed charts never own the same one"
+  (alta-chart §9, "One owner per object"). A second install of the chart is refused (`ObjectOwned`).
+- An event (alta-event-0.1 §1), a run (alta-flow-0.1 §6), an owner label (alta-runtime-0.1 §3.2) and an object id of
+  the machine's document (alta-system-1 §5) say which chart, never on behalf of which activity.
+- The owner's default provider per kind is one per machine (alta-chart §4a, `bind` rule 4), and so is the channel.
+
+So nothing can say "this agent works for this activity and only this one", and nothing keeps one activity's agents,
+events and files away from another's. The file the owner wanted to write: install `social-posts` twice, once for each
+activity, each with its own values, its own browser sessions and its own place to talk.
+
+## Proposal
+
+### 1. Words
+
+| Word | Meaning |
+|---|---|
+| space | a named partition of the machine: its chart instances, its knowledge (RFC 0021), its connections, its place to talk |
+| chart instance | one install of a chart release in one space; "instance" alone (the flow standard's instance, one run of a step, alta-flow-0.1 §1, is written "step instance") |
+| machine scope | what is installed once per machine and belongs to no space: the system chart, runtimes, modules, packages, skills |
+| lead | the role of the one agent of a space that speaks for the space to the owner |
+| member | every other agent of a space: one that holds no role, or a role other than `lead` |
+| role | a word a chart gives one of its agents in its space: `lead`, or a word of the author's (`marketing`); `space.roles`, apart from `agents[].role` (§4) |
+
+The protocol never says what a space is for. "Company" is the owner's word, never a field or a value. These words mean
+the same in RFCs 0021 to 0023, which take them from here, with four more: **knowledge**, **profile**, **block** and
+**document** are RFC 0021's (a space's profile of blocks, and its documents), **decision** is RFC 0022's, and
+**thread** RFC 0023's. "Profile" alone is always the space's; the runtime's (alta-runtime-0.1 §2.3) is written
+"runtime profile", a browser's "browser profile". "Document" alone is always a document of a space's knowledge;
+`alta.system/1` is always "the machine's document".
+
+### 2. A space, and where its files live
+
+```
+SpaceId: ^[a-z][a-z0-9-]{1,31}$, with no "--" and no "-" at the end
+         reserved: machine (the machine scope), all, any, member, spaces, charts; default (below) always exists
+```
+
+The spaces are one file, written only by the server, atomically, mode 600: `~/.config/alta/spaces.json`.
+
+```
+Spaces { format: "alta.spaces/0.1", spaces: Space[] }        1 to 16 spaces; the first is "default"
+Space {
+  id: SpaceId                      never changes once written
+  title: string                    the owner's own name for it: one line, 1 to 60 characters, shown as written
+  createdAt: ISO date
+  bindings?: { <need kind>: <provider id> }   the space's default provider per kind (section 9)
+  talk?: Talk[]                    its channel groups, 1 to 4 (section 8)
+  sites?: { host, at: ISO date }[] the sites signed in to in the space's browser (section 9)
+}
+```
+
+```json
+{ "format": "alta.spaces/0.1",
+  "spaces": [
+    { "id": "default", "title": "This machine", "createdAt": "2026-03-02T09:00:00Z" },
+    { "id": "atelier-nord", "title": "Atelier Nord", "createdAt": "2026-12-14T10:12:00Z",
+      "bindings": { "channel": "telegram" },
+      "talk": [{ "id": "main", "title": "Atelier Nord", "provider": "telegram", "for": "all" }],
+      "sites": [{ "host": "www.instagram.com", "at": "2026-12-14T10:40:00Z" }] }
+  ] }
+```
+
+Every file of a space is under a folder named by its id, and only there:
+
+```
+~/.config/alta/spaces.json                                    the spaces (above)
+~/.local/state/alta/spaces/<space>/charts/<chart>/release.json        an instance's release record (alta-chart §14)
+~/.local/state/alta/spaces/<space>/charts/<chart>/releases/<n>.json   its history
+~/.local/state/alta/spaces/<space>/charts/<chart>/alta-token.json     the hash of its token for Alta's server (§6)
+~/.local/state/alta/spaces/<space>/threads.json                       whether its threads are paused (RFC 0023)
+~/.local/share/alta/spaces/<space>/knowledge/                 what the space knows (RFC 0021)
+~/.local/share/alta/spaces/<space>/threads/                   the threads between its agents (RFC 0023)
+~/.local/state/alta/flows/spaces/<space>/<flow id>/           a flow an instance added (section 7)
+~/.local/share/archive/<date>/spaces/<space>/                 what a removal puts away (section 10)
+```
+
+The release records of the machine scope stay where they are (`~/.local/state/alta/charts/<chart>/`, with its
+`alta-token.json`). RFCs 0021 to 0023 keep their files only under these folders. The kept copies
+of a chart's versions (`~/.local/share/alta/charts/.versions/<id>/<version>/`) are shared: two instances of one version
+are the same files. `spaces` becomes a reserved flow id, like `runs` and `uploads` (alta-flow §7).
+
+**The single-space machine.** `default` exists on every machine: the server writes it on first start (title "This
+machine" / « Cette machine », which the owner may rename) and never removes it. A machine where the owner never made
+another space has one space, and every route, command and page that takes a space takes `default` when none is given.
+With two spaces or more, a route that installs a chart of space scope without `space` answers 400 `SpaceMissing`.
+
+### 3. A chart instance
+
+**Scope.** A chart says whether it is installed per space or once per machine, in a new top-level field:
+
+```
+space?: {
+  scope?: "space" | "machine"      default "space" for kinds agent and team, "machine" for every other kind
+  roles?: { <role>: <agent id> }   1 to 4; role ^[a-z][a-z0-9-]{1,31}$, no "--"; "lead" is the only word with a meaning
+  requires?: <role>[]              roles another instance of the same space must hold before this one installs
+  uses?: "mcp:<server>"[]          a shared MCP server of the space another instance declares (section 9)
+}
+```
+
+Kinds `system`, `runtime`, `package` and `skill` are always `machine`; `module` and `content` may say `space`; a chart
+that lists `services` (one owner per port and label on a machine, alta-chart §9) or `hooks` is `machine` (rule
+`chart.space`).
+
+**Identity.** An instance is `<space>/<chart>`, written so in routes, the command line and the machine's document
+(`atelier-nord/social-posts`); a chart of the machine scope is `machine/<chart>`. A space holds one instance of a chart
+id at most: alta-chart §7 rule 1 becomes "one version of a chart id per space, and one in the machine scope".
+
+**The release record** of an instance (alta-chart §14) keeps its shape and gains `space` (a space id, or `machine`):
+its values, bindings, conditions, render values, revision and history are the instance's own. `requires.charts` is
+resolved in the scope of the chart required: `flows-inngest` once on the machine, a chart of space scope in the same
+space; a machine chart that requires a chart of space scope is refused (`chart.space`).
+
+**Routes and commands.** Every `/api/charts/*` route that takes `{ id }` takes `space` too; `alta install <chart>
+--space <id>`, `alta status --space <id>`, `alta uninstall <chart> --space <id>`. The spaces themselves:
+
+```
+POST /api/spaces                      { id, title }   201 { space }     capability install; 409 SpaceExists
+POST /api/spaces/<space>/title        { title }       200 { space }
+POST /api/spaces/<space>/remove/plan  {}              200 { plan }      read only (section 10)
+POST /api/spaces/<space>/remove       { digest }      200 { removed }   capability install; 409 Stale
+alta space add <id> --title "<title>" | alta space list | alta space rename <id> "<title>" | alta space remove <id>
+```
+
+Behind the token and the exact Host and Origin checks, like every route; a demo server refuses them (403). Every route
+about one space is under `/api/spaces/<space>/` (RFC 0021 adds `profile` and `documents` there); a route that lists
+across spaces takes `?space=<id>` (`/api/events`, `/api/flows`, RFC 0022's `/api/decisions`, RFC 0023's `/api/threads`).
+
+### 4. Roles: lead and members
+
+A chart gives a role to one of its agents with `space.roles`. A role is held by one agent of a space at most: the
+consent of an instance whose role another instance of the space holds is refused before anything is written (409,
+reason `RoleTaken`, naming the holder). An agent that holds no role, or a role other than `lead`, is a member;
+`member` is never given as a role (it is reserved: a peer of RFC 0023 may say `member` for "any member").
+
+`lead` says one thing in this standard: this agent speaks for the space to the owner. Its channel binds to the space's
+group for the lead (§8); a member's agent that writes on a channel is flagged by RFC 0022 (`chart.owner-channel`),
+whose budget counts what the engine sends the owner. Which roles open threads with which is RFC 0023's. The other
+words are the author's: they name an agent so that another chart can address it by role rather than by chart (RFC
+0023, `role:<role>`), and mean nothing to the engine. `space.roles` is apart from `agents[].role` (alta-chart-0.1 §9,
+`AgentRole`, a closed list of an app's characters, `AGENT_ROLES` in `core/platform/entities.ts`), which this RFC
+leaves alone; RFCs 0021 to 0023 never mean `agents[].role` by "role".
+
+`space.requires: ["lead"]` greys the chart in the catalog of a space with no lead, never hidden: condition `Blocked`,
+reason `RoleMissing` (new, alta-chart §14). Removing an instance whose role another instance requires is refused
+until that one is removed (409, `RoleNeeded`), as alta-chart §7 rule 5 does for `requires.charts`.
+`social-posts/chart.json`, shortened (`support`, `external` and its sources left out):
+
+```json
+{ "schema": "alta.chart/0.1", "id": "social-posts", "version": "0.1.0", "kind": "agent",
+  "title": { "en": "Social posts", "fr": "Publications sociales" },
+  "summary": { "en": "Writes the posts of the week and prepares them.", "fr": "Écrit les publications de la semaine et les prépare." },
+  "author": "Example", "license": "MIT", "price": "free", "origin": "community", "locality": "cloud",
+  "space": { "roles": { "marketing": "writer" }, "requires": ["lead"] },
+  "needs": { "mind": {}, "channel": {}, "browser": { "sites": ["www.instagram.com"] } },
+  "values": { "tone": { "kind": "text", "label": { "en": "Tone of the posts", "fr": "Ton des publications" }, "max": 80 } },
+  "agents": [{ "id": "writer", "name": { "en": "Posts writer", "fr": "Rédaction des publications" },
+    "files": ["SOUL.md", "AGENTS.md"], "model": "need:mind", "channel": "need:channel",
+    "permissions": { "tools": { "allow": ["fs.read", "fs.write", "web.browse", "mcp.alta.event_emit"],
+                                "deny": ["shell.run", "secrets.use"] }, "channels": ["need:channel"] } }],
+  "events": [{ "name": "post.ready", "title": { "en": "A post is ready", "fr": "Une publication est prête" }, "needs": ["post"] }],
+  "parts": [{ "id": "writer", "do": "agent.create", "args": { "agent": "writer" }, "undo": "archive",
+              "proof": [{ "type": "agent", "id": "writer" }] }],
+  "proofs": { "ready": [{ "type": "agent", "id": "writer" }] },
+  "capabilities": ["install"], "requires": { "alta": ">=0.2.0" } }
+```
+
+`SOUL.md` may say "the posts of {{space_title}}": two render marks are added to the closed list (alta-chart §9,
+"Render marks"), `space` (the id) and `space_title` (the title when the revision is recorded), both always known.
+
+### 5. Names in the runtime
+
+The runtime knows no space. The server gives each object of an instance its **runtime name**:
+
+| Scope | Runtime name of an agent, an automation key, an MCP server | Workspace (OpenClaw) |
+|---|---|---|
+| machine, and the space `default` | the id as written (`writer`) | `<home>/workspace-writer/` |
+| any other space | `<space>--<id>` (`atelier-nord--writer`) | `<home>/workspace-atelier-nord--writer/` |
+| Alta's own MCP server of an instance (§6), in every scope | `alta-<10 hex of sha256("<space or machine>/<chart>")>` (`alta-3f9a0c71e2`) | none |
+
+- Unambiguous by construction: a space id has no `--`, and an agent id, an automation key, an MCP server id, a role
+  and a flow id may no longer hold one (rule `chart.name-dash`). The bare names (the machine scope and `default`)
+  form one set: "One owner per object" holds across both, as today; each other space is a set of its own.
+- The chart still names its own ids: a part's `{ "agent": "writer" }`, a check's `agent { id: "writer" }`, an
+  automation's `agent`, a tool `mcp.linear.list_issues`. The server resolves them to runtime names before it routes
+  a step (as it resolves `need:` words, alta-chart §4a), so an adapter receives `agent: "atelier-nord--writer"` and
+  tools naming `mcp.atelier-nord--linear.list_issues`.
+- **The owner label** (alta-runtime §3.2) becomes `Owner { chart, revision, space? }`, `space` absent for the machine
+  scope. The adapter writes and returns it as it does today; the sync of the machine's document matches an object to the
+  release of the same space and chart.
+- **The adapter's grammar** of an agent name widens from `^[a-z][a-z0-9-]{0,31}$` to `^[a-z][a-z0-9-]{0,65}$`
+  (32 + 2 + 32). `OBJECT_NAME` of `observe` already takes 128 characters.
+- `RenderInput`, `McpInput`, `automation.set` and a skill install keep their fields; `agent`, `key` and `name` carry
+  the runtime name, `owner` the label with its space. `RenderInput` gains `alta?: string`, the runtime name of the
+  instance's Alta server (§6). No verb is added.
+
+### 6. What a space bounds
+
+An agent of a space reaches what its space holds and nothing of another space:
+
+- **Files.** `fs.*` stay inside its workspace (alta-runtime §6). Its space's knowledge and threads are reached only
+  through Alta's own MCP server (below), never by a path.
+- **Alta's own MCP server, one registration per instance.** This is the one way Alta knows who calls a tool, for every
+  tool Alta serves to agents: the events (`event_emit`, `event_names`, alta-event-0.1 §7), the knowledge (RFC 0021)
+  and the threads (RFC 0023). The owner's server serves them all over MCP (streamable HTTP on the loopback,
+  `server/alta-mcp/`). Each instance whose agents allow one of them (`mcp.alta.<tool>`, or an Alta tool its RFC maps
+  to this server) gets a generated part `alta` (executor `alta.connect`, capability `install`), before its own parts.
+  It calls `mcp.set` (alta-runtime §3) with `http` (`http://127.0.0.1:<the server's port>/mcp`, header `Authorization:
+  Bearer` + a secret) under the instance's runtime name of §5, and a token made for that instance (32 random bytes),
+  given once in `ctx.secrets` and kept in the runtime's secret store like any MCP secret (alta-chart §10a); the server
+  keeps only its hash (`alta-token.json`, §2). **The token tells the server the space and the instance**; no tool
+  takes a space or a chart, so no call can name another space. At `agent.render` the adapter writes, for every unit of
+  the server `alta` (`alta__event_emit`, and the units its manifest maps Alta tools to), the instance's server instead
+  (`RenderInput.alta`): an agent's allowlist switches on its own instance's units only, and the runtime's per-agent
+  tool switches keep it from another instance's. Its proof is the check `alta-mcp {}` (the runtime holds the server,
+  the server holds a token for the instance); `alta.disconnect` takes it away with the instance and the token stops
+  working at once. A chart of the machine scope gets one too: its token names no space, its events carry none, and the
+  tools of RFCs 0021 and 0023 refuse it.
+- **Which agent calls.** The token names the instance, not the agent. A tool that records an author (RFC 0021's
+  `knowledge.write` and `knowledge.propose`, RFC 0023's `thread.open` and `thread.read`) takes `as?: <agent id>`,
+  required when more than one agent of the instance allows that tool; the server checks that it is an agent of the
+  instance that allows the tool, and records it as given. So agents of one instance that allow the same tool can speak
+  as one another through it (never as an agent of another instance or space): an author who wants an agent kept apart
+  gives the tool to that agent only (open question 3). RFCs 0021 to 0023 add no identity scheme of their own.
+- **It is the system chart's.** Alta's server belongs to the chart `alta-os`, which every machine has, not to the
+  module `flows-inngest` (alta-event-0.1 §7 today): the tools need no Inngest, and `flows-inngest` stops declaring
+  `from: { alta: "events" }`. What does need Inngest is a flow started on an event (alta-flow §3.1, §8 `start.event`).
+  The tools answer only while the owner's server runs; otherwise they answer "the machine's server is not running"
+  and the proof fails (open question 6).
+- **Shared stores of the machine.** A chart of space scope may not name an MCP server a machine chart registers for
+  every agent (`gbrain`, the machine's memory) (`chart.space-cross`, error): what it would read was written by agents
+  of every space. The space's knowledge (RFC 0021) is the store of a space.
+- **Other agents.** `agent.start`, `agent.send` and `agent.wait` (alta-runtime §6, column Multi) are meant for the
+  agents of one chart (capability `multi-agent`). On a machine of one space they are as today. Once a second space
+  exists, an adapter gives them only where the runtime limits their targets to the instance's runtime names (RFC 0023
+  §10), else they are narrowed in every space, `default` included (`RuntimeDegraded`): an agent of `default` could
+  otherwise reach `atelier-nord--writer`. Agents of two instances talk through threads (RFC 0023), never these tools.
+- **A database.** The need `database` (RFC 0015) gives one database per instance (`<space>_<chart>`, `-` written `_`).
+- **What is not bounded.** Every agent runs as the same user of the same machine. An agent of a space chart that
+  runs programs (`shell.run`; with `exec.mode: "allowlist"`, origin `alta` only, alta-chart §8) runs them as the owner
+  and can read every space's files: it is allowed, the consent says so ("How it is shown") and the risk takes
+  `risk.space-shell` (high).
+
+### 7. Events and runs carry the space
+
+**The event** (alta-event-0.1 §1) gains one field of the envelope:
+
+```
+Event { schema, id, name, at, source, space?: SpaceId, data }     space absent: the machine scope
+```
+
+`space` is never a fact: a key `space` in `data` is refused. The emitter sets it, from:
+
+| Who says it | Its space |
+|---|---|
+| a run (alta-event §3) | the run's `space` |
+| a mission | the space of the agent sent |
+| an agent, with `event_emit` | the space its instance's token names (section 6) |
+| a program | `--space <id>` of `alta-event emit`, `space` of `POST /api/events`, `{ space }` of `emit` of the SDK; a script step of a run gets `ALTA_SPACE` in its environment, and the command and the SDK take it when none is given |
+
+A `chart.<chart id>.<name>` event with a space is accepted only when that chart has an instance in that space; a
+space no longer in the spaces file is refused. Inngest receives `space` beside `source` in the event's data. `alta-event
+list --space <id>`, `GET /api/events?space=<id>`.
+
+**The run** (alta.run/0.1, alta-flow §6) gains `space?` (absent: the machine scope). A flow an instance adds
+(`flow.add`) is kept at `flows/spaces/<space>/<flow id>/`; its runs carry the instance's space, its agent steps name
+the instance's agents, and its `on` hears only events of its space (Inngest's filter adds `event.data.space`). A flow
+of the machine scope hears every event, as the owner's own. The flows API (alta-flow §12) gives `space` on every run,
+flow and asking row (`AskingRow.space?`), and `GET /api/flows?space=<id>` filters; the queue of RFC 0022 reads it from
+there. A flow that starts on an event, of the machine or of a space, needs Inngest (`start.event`, alta-flow §8).
+
+### 8. The place to talk
+
+A space has 1 to 4 **channel groups**, its `talk`:
+
+```
+Talk { id: ^[a-z][a-z0-9-]{0,31}$, title: string, provider: <channel provider id>, for: "lead" | "members" | "all" }
+```
+
+- Each group is connected once, with the steps its provider's row generates (`channel.connect`, then
+  `channel.pair-approve`), run for the space; the adapter keeps the group under the runtime name `<space>--<talk id>`
+  (`bind { kind: "channel", provider, args: { group } }`, alta-runtime §3). The group's own address stays in the
+  runtime, never in the spaces file, a release or the machine's document.
+- A channel need of an instance is bound to a group of its space: the lead's agents to the first group `for` `lead`
+  or `all`, a member's to the first `members` or `all`. The need step shows it and "change" lists the space's groups.
+  The release keeps it in a new field `talk: { <need id>: <talk id> }`.
+- With no `talk`, its channel needs bind as today (the owner's default), and the step says the messages go to the
+  machine's channel. `inbox` needs nothing to connect; the inbox shows a message with its space.
+- An adapter that cannot keep several groups of one provider answers the bind `unsupported`; a second group of that
+  provider is then refused with the reason.
+
+### 9. Connections shared by a space
+
+What a space has signed in to once, its instances use, and no instance of another space sees:
+
+- **Defaults per kind.** `bind` (alta-chart §4a) reads the space's `bindings` before the owner's default: rule 4
+  becomes "the space's choice, else the owner's choice". The answer of a need step of the lead's instance becomes
+  the space's default of that kind (as a system chart's answer becomes the owner's, alta-chart §14).
+- **A browser per space.** A browser provider keeps one browser profile per space (`agent-chrome`: a Chrome profile of
+  the space's own; `vm-chromium`: one per space). A site step (alta-chart §4a, "A browser and its sites") is done once
+  per space: when the owner says a site is signed in, the server adds it to the space's `sites`, and the site step of
+  every other instance of the space for that host is done. The proof stays the owner's word in this version.
+- **A shared MCP server.** `mcp.<server>.share: "space"` (new, alta-chart §10a): the server is registered once per
+  space, under `<space>--<server>`, with its secrets asked once; it belongs to the space, not to the chart. Another
+  instance uses it by `space.uses: ["mcp:<server>"]`, and its agents may name `mcp.<server>.<tool>` within its
+  `tools`; with no instance that declares it in the space, the chart is `Blocked`, reason `ConnectionMissing` (new).
+  An instance that declares the same server id with another `from`, `args`, `env`, `headers` or `secrets` is refused
+  at consent (409 `ConnectionDiffers`). The server is taken away with the last instance that declares or uses it.
+  Alta's own server is never shared: it is registered per instance (section 6).
+- **Accounts of sign-in tools are not split.** A `signin.cli` tool (`gh`, `wacli`, …) and `connector.connect` keep
+  one account per machine; a mind's subscription is the owner's. A chart whose account must differ per space
+  connects it through an MCP server with its own secret (per instance, or shared by the space). Splitting a sign-in
+  tool per space is left to a later RFC (Open questions).
+
+### 10. Removal
+
+- **An instance**: its removal plan (alta-chart §15), with `space`. Refused while it holds a role another instance
+  requires (`RoleNeeded`). A shared server it declares and another instance uses stays (its undo left out, as `keep`
+  does for an owned object, §9). Its Alta server goes (`alta.disconnect`); what the other RFCs keep of it: the
+  knowledge it wrote stays the space's (RFC 0021 §9, `NoDeclarer`), its waiting threads close as `stopped` and stay
+  in the space's folder (RFC 0023 §9), its standing agreements end and its open decisions close as `gone` (RFC 0022).
+- **A space**: `POST /api/spaces/remove/plan` computes, read only, the removal plan of each instance (members first,
+  the lead last), then the space's own steps: each shared MCP server taken away, each channel group unbound, the
+  database of RFC 0021's search by meaning dropped (rebuilt from the documents if needed), the browser profile and the
+  space's folders (its knowledge and threads with them) moved to `~/.local/share/archive/<date>/spaces/<space>/`.
+  Each step keeps
+  its own plan card and the owner's yes; the space leaves the spaces file once its last step is done. Nothing an
+  agent or the owner wrote is deleted. `default` is never removed (its instances may be).
+
+### 11. The machine's document
+
+`alta.system/1` gains the spaces, and every release, todo and object says its space:
+
+```
+spaces: [ {
+  id: SpaceId, title: string
+  sync, health                            the worst of its releases', in the roll-up order of §3; unknown with none
+  roles: { <role>: { chart, agent } }     who holds each role an instance of it declares
+  missing?: [ { chart, role } ]           a role an instance requires and no instance holds
+} ]                                        default always listed, first
+releases[].space: SpaceId | "machine"     required
+todo[].space:     SpaceId | "machine"     required
+object id: <target>/<space or machine>/<chart>/<kind>/<local id>    mac-mini/atelier-nord/social-posts/agent/writer
+```
+
+`system.id` refuses one chart listed twice in one space and target (no longer on one target). A page shows a space's
+state, lead, missing roles and todos from the machine's document, never from the spaces file. What it never holds (§8)
+is unchanged: no group address, no site session, no text of the knowledge (RFC 0021 adds the states a page needs).
+
+**The grants file** (alta-chart §13) gains `space` on a grant (absent for the machine scope): a grant allows one repair
+of one instance. The guard loop, repairs and alerts read instances as they read releases.
+
+### Not proposed
+
+- Two instances of one chart in one space; moving an instance (remove it, install it in the other space).
+- A space spanning targets, or a runtime install (runtime profile) per space (Alternatives).
+
+## Rules
+
+| Id | Level | Says | Fix |
+|---|---|---|---|
+| `chart.space` | error | `space` is malformed: an unknown key or scope, `space` scope on a system, runtime, package or skill chart or with `services` or `hooks`, a role that is not a word, more than 4 roles, a role naming an unknown agent, one agent with two roles, `requires` naming a role the chart holds, `roles`, `requires` or `uses` on a machine chart, a `uses` that is not `mcp:<server>` | Write `"space": { "roles": { "lead": "<agent id>" } }` on an agent or team chart, or `"scope": "machine"` without roles |
+| `chart.space-cross` | error | a chart of space scope names a machine-wide MCP server (`gbrain`); a machine chart says `share` | Use the space's knowledge tools (RFC 0021); `share` only on a chart of space scope |
+| `chart.mcp-alta` | error | (widened) as today, and an `mcp` server id that starts with `alta-`, or an agent that names `mcp.alta-<…>.<tool>` (an instance's runtime name of Alta's server) | Name `mcp.alta.<tool>` or the Alta tool; the server resolves it to the instance's |
+| `chart.name-dash` | error | an agent id, automation key, MCP server id, role or flow id holds `--` | Write one dash: `--` separates a space from a name in the runtime |
+| `spaces.format` | error | the spaces file: its `format`, a title (one line, 1 to 60), a date, `bindings`, `talk`, `sites`, more than 16 spaces, `default` missing or not first | Let the server write the file; `alta space` changes it |
+| `spaces.id` | error | a space id outside the grammar, reserved, holding `--`, or listed twice | Choose another id |
+| `system.space` | error | the document's `spaces`: its shape, a space listed twice, `default` missing, a release, todo or object of a space not listed, a role whose holder is not a release of that space, a role held twice, a space's axes that are not the roll-up of its releases | Fix the server that wrote it (`checkSystem`) |
+| `system.id` | error | as today, with the scope segment of the object id and uniqueness per space | unchanged |
+
+Each has its fix and its anchor on the errors page (`packages/sdk/src/rules.ts`). `chart.mcp-tool` counts a server of
+`space.uses` as declared; `chart.render-name` takes `space` and `space_title`. `alta lint` detects the spaces file by
+its `format` (`checkSpaces`, `core/spaces/spaces.ts`). The event validator (`checkEvent`) refuses a malformed `space`
+and a key `space` in `data`. New condition reasons, with words in `content/copy/<lang>/conditions.json`: `RoleMissing`,
+`RoleTaken`, `ConnectionMissing`. New refusals: `SpaceMissing`, `SpaceExists`, `RoleNeeded`, `ConnectionDiffers`,
+`ScopeChanged`. New risk reason: `risk.space-shell` (high). New executors `alta.connect`, `alta.disconnect` and check
+`alta-mcp`, in code (`server/alta-mcp/`).
+
+## Compatibility
+
+Not additive, and migrated once:
+
+- **Charts.** A chart without `space` stays valid: an agent or team chart is of space scope, every other kind of the
+  machine scope. A chart that uses `space`, `share`, the new render marks or a role sets `requires.alta` to the first
+  version that reads them (older readers refuse the key, `chart.unknown-key`). An id with `--` (none in this
+  repository) becomes an error. Changing `scope` in a new version is refused as an upgrade (409 `ScopeChanged`):
+  remove, then install.
+- **The machine, once, at the first start of a server of this version** (`migrateSpaces`, idempotent): it writes the
+  spaces file with `default`; moves each release record of space scope with its history from `charts/<chart>/` to
+  `spaces/default/charts/<chart>/` and adds `space`; rewrites the guard's object keys to the new ids. Runtime objects
+  are not touched: `default` keeps bare names, so no agent, workspace, session or automation is re-created. An owner
+  label with no `space` is read as the release of that chart in `default` or the machine scope, whichever exists, and
+  is written with its space at the next render. The single `alta` server `flows-inngest` registered is taken away
+  once each instance whose agents allow `mcp.alta.*` has its own (`alta.connect`, then `agent.render` with
+  `RenderInput.alta`): one upgrade of `alta-os`, then of `flows-inngest`, which no longer declares it (the owner of
+  the object changes, `core/charts/owners.ts`). A chart that required `flows-inngest` only for the events tools no
+  longer needs to.
+- **Readers.** The machine's document, the event, the run and the grants file change shape: the apps and the CLI of this
+  repository move with the change; no older reader is supported (the project's rule while it is built).
+- **Widening.** A new role, `requires`, `uses` or a shared server is a widening (alta-chart §8): the consent again.
+
+## Security and privacy
+
+- **The owner chooses the space**, at install; a chart cannot name a space, see another space's id, or choose its
+  runtime names. An agent's space comes from its instance's token for Alta's server (§6) and from its runtime name,
+  both set by the server, never from a tool's argument or an event's data. Within one instance, the agent named by
+  `as` is checked but not proven (§6, open question 3).
+- **A malicious community chart** in one space cannot read another's knowledge or threads (their tools are bound to
+  the space), say an event in another space, send to another space's agents (section 6), reach a shared server of
+  another space, or take a role it was not given at consent. It can claim `lead`: the consent says so, and the owner
+  sees it in the space. It cannot claim a role another instance holds.
+- **Not a sandbox.** Spaces are partitions kept by the engine and the runtime's tool switches, not by the operating
+  system: an agent allowed a full shell crosses them, and the consent says so.
+- **What leaves the machine** is unchanged: a space adds no service. A shared server's account is said at the consent
+  of the instance that declares it and of each that uses it.
+- **What is revealed.** A space's title may name the owner's business: it stays in the spaces file (mode 600), the
+  document behind the token and the agents' files that use `space_title`. Events and runtime names carry only the id.
+
+## How it is shown
+
+Interface text addresses nobody, in both languages:
+
+| Where | English | French |
+|---|---|---|
+| a new space | "New space" · "Name" · "Spaces keep agents, files and connections apart." | « Nouvel espace » · « Nom » · « Les espaces gardent les agents, les fichiers et les connexions à part. » |
+| the catalog | "Add to Atelier Nord" | « Ajouter à Atelier Nord » |
+| consent, a lead | "Leads the space: the one agent that reports to the owner." | « Mène l'espace : le seul agent qui rend compte au propriétaire. » |
+| consent, a role | "Takes the role marketing in Atelier Nord." | « Prend le rôle marketing dans Atelier Nord. » |
+| `RoleMissing` | "Needs an agent that leads the space. Add one first." | « Demande un agent qui mène l'espace. En ajouter un d'abord. » |
+| `RoleTaken` | "Another agent of the space already has this role: Director." | « Un autre agent de l'espace a déjà ce rôle : Directeur. » |
+| a shared server | "Uses the space's MCP server instagram, connected by Director." | « Utilise le serveur MCP instagram de l'espace, branché par Directeur. » |
+| Alta's tools | plan card: "Connect Alta's tools for Social posts in Atelier Nord" | « Brancher les outils d'Alta pour Publications sociales dans Atelier Nord » |
+| a full shell | "Can read the files of every space on this machine." | « Peut lire les fichiers de tous les espaces de cette machine. » |
+| a channel group | "Messages in the group Atelier Nord" | « Messages dans le groupe Atelier Nord » |
+| removing a space | "Remove Atelier Nord: 4 charts removed, its files kept in the archive." | « Retirer Atelier Nord : 4 charts retirés, ses fichiers gardés dans l'archive. » |
+
+With only `default`, nothing says "space": the catalog says "Add". `alta status` groups releases by space.
+
+## Alternatives
+
+- **A runtime install per space** (an OpenClaw runtime profile per space, alta-runtime §2.3). Hard walls, but one
+  server serves one runtime profile, the owner would sign in to each mind and pair each channel once per space, and
+  threads between spaces' agents would need nothing to refuse them. Kept for later as an option of a space.
+- **One machine per space** (targets, alta-runtime §3.1). The owner has one Mac; only `local` is a target today.
+- **A value `space` in each chart.** Every author writes it; release path, label and events stay one per chart.
+- **A name for Alta's server readable by a person** (`alta-<space>--<chart>`, up to 70 characters). The hash keeps
+  it short (15) whatever the ids; the owner never sees it.
+- **One Alta server per space**, or one per feature (events, knowledge, threads). Per space, the server could not
+  tell which chart calls (RFC 0021's chart blocks, RFC 0023's peers need it); per feature, three tokens and three
+  registrations for one identity.
+- **Prefixing every space, `default` included.** One rule, but every existing agent is re-created under a new name
+  and loses its sessions. Bare names cost one set shared with the machine scope, which "One owner per object" guards.
+- **The word.** "workspace" is the runtime's folder of an agent, "profile" a runtime install (written "runtime
+  profile" here) and RFC 0021's set of blocks, "tenant" says a customer. "space" is already used in the SDK for a
+  documentation space (`packages/sdk/src/rules.ts`, type `Space`); that type is renamed `DocsSpace` with this change.
+- **Do nothing**: charts copied under another id per activity. Events and files mix, and upgrades break.
+
+## Implementation and examples
+
+`core/spaces/spaces.ts` (the file, `checkSpaces`, `runtimeName`, the reserved ids), `core/charts/chart.ts` (`space`,
+the rules), `core/charts/owners.ts` (owner sets per scope), `core/charts/needs.ts` (rule 4 with the space),
+`core/charts/plan.ts` (roles, `uses`, shared servers, removal of a space), `core/charts/mcp.ts` (`share`),
+`core/system/document.ts` and `sync.ts` (`spaces`, ids, labels), `core/events/events.ts` (`space`),
+`core/flows/run.ts` (`space`), `server/lib/releases.mjs` (paths, `migrateSpaces`), `server/routes/spaces.mjs`,
+`server/runtimes/render-input.mjs` and `mcp-input.mjs` (runtime names, `alta`), `server/alta-mcp/` (Alta's server over
+HTTP, the tokens, `alta.connect`, `alta.disconnect`, `alta-mcp`; the events tools move there from
+`server/events/mcp.mjs`), `engine/chart.json` and `modules/flows-inngest/chart.json`, the OpenClaw adapter (agent
+grammar, label, groups), the SDK schemas and rules, the format pages (alta-chart §3, §4a, §7, §9, §10a, §14;
+alta-system-1 §1, §3, §5, §6; alta-event-0.1 §1, §4 to §7; alta-flow §6, §7, §12; alta-runtime-0.1 §3, §3.2) and a new
+page `docs/standards/alta-spaces-0.1.md`. Examples: `examples/spaces/spaces.json`,
+`examples/chart-agent/social-posts`, `examples/chart-agent/space-lead`, `examples/system/system-spaces.json`. Tests:
+`tests/spaces.test.ts`, `tests/system-document.test.ts`, the e2e of two spaces in the demo
+(`content/demo/system.demo.json`, with `ALTA_SANDBOX=1` and the fake `openclaw`).
+
+## Open questions
+
+1. **Bare names for `default`.** Recommended: yes (above). The cost is that `default` and the machine scope share one
+   set of names; the gain is that no existing agent is re-created.
+2. **OpenClaw's own limits on an agent id** (66 characters here; not read in its sources). Recommended: verify before
+   `accepted`; if refused, the adapter maps a short name (`s<6 letters>-<agent>`) to it, as it maps automations.
+3. **Which agent of an instance really called a tool.** The token proves the instance; `as` names an agent of it,
+   checked, not proven. Consequence: in a chart of several agents that allow the same Alta tool, one can write a
+   document or open a thread as another of the same chart. Recommended: accept for this version (the owner consented
+   to all of them at once, and the consent lists who allows which tool), and drop `as` for a proven agent once a
+   runtime tells an MCP server which agent calls (OpenClaw: not documented).
+4. **A sign-in tool per space** (two GitHub accounts). Recommended: not in this RFC; the MCP route covers it now, and
+   an `account` argument of `signin.cli` tools comes with its own RFC when a tool supports it.
+5. **Do machine flows hear every space?** Recommended: yes, they are the owner's own; a later `on[].space` may narrow.
+6. **The owner's server must run** for Alta's tools to answer (events, knowledge, threads). Recommended: yes, as the
+   flows API does; the tool says so and the proof `alta-mcp` fails until it runs. A later service of `alta-os` may
+   keep it up.
+7. **How many spaces.** Recommended: 16, the bound of the file; a machine's resources are the real limit.
+8. **Several channel groups of one Telegram bot.** Recommended: the adapter keeps one group per talk entry with the
+   same bot; until it does, a space has one group and the others are refused with the reason.
+9. **Limiting `agent.send` to one instance** on OpenClaw. Recommended: RFC 0023 §10 checks what the runtime offers;
+   until then these tools are narrowed in every space as soon as a second space exists.
+
+## Changes during comment

@@ -56,3 +56,7 @@ RFC's header table.
 | [0017](0017-alta-os-app-and-apps.md) | One desktop app, Alta OS; Alta World and Alta Company are apps on it (`alta.app/0.1`) | draft |
 | [0018](0018-guide-screens.md) | A setup as a few screens, and choices that show what is coming | draft |
 | [0019](0019-chart-previews-speech-soon.md) | What a catalog shows before a chart is added: previews, a voice and a transcription, and charts to come (`previews`, `speech`, `transcription`, `soon`) | accepted |
+| [0020](0020-spaces-and-chart-instances.md) | Spaces, and a chart installed once per space | draft |
+| [0021](0021-space-knowledge.md) | What a space knows: a profile of blocks the owner confirms, and documents its agents share | draft |
+| [0022](0022-decisions-queue.md) | One queue of decisions, standing agreements with limits, and a budget of messages to the owner | draft |
+| [0023](0023-agent-threads.md) | Threads between agents of different charts in the same space | draft |
