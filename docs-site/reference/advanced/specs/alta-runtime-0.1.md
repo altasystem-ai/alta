@@ -291,7 +291,7 @@ observe {} → Observe {
                                lastRun?: { at: ISO date, ok: boolean | "unknown" }, next?: ISO date } ]
   skills:      "unknown" | [ { id, agent?, owner?: Owner, present: boolean, version?: string } ]
 }
-Owner { chart: "<chart id>", revision: number }
+Owner { chart: "<chart id>", revision: number, space?: "<space id>" }
 ```
 
 - **A closed answer.** These keys and no other (`OBSERVE_KINDS`, [`core/runtimes/observe.ts`](/reference/advanced/core-api/runtimes-observe)). A runtime that cannot
@@ -302,7 +302,9 @@ Owner { chart: "<chart id>", revision: number }
   input is always `{}`: the answer is never filtered by chart. The adapter does not know what a chart contains and
   never reads a release record: the server compares.
 - **The owner label.** Each agent, automation or skill a chart created carries `Owner`: the chart's id and the release
-  revision it was last written for. The server gives it, from the release record: `owner` in `RenderInput` (the agent
+  revision it was last written for, and the space of the instance (`space`, a space id of
+  [alta-spaces-0.1](alta-spaces-0.1); absent for the machine scope). A label with no `space` is read as the release
+  of that chart in `default` or the machine scope, whichever exists. The server gives it, from the release record: `owner` in `RenderInput` (the agent
   and its automations), in `automation.set` (the chart that declares that key) and in a skill install (the chart whose
   part runs it). The adapter writes it when it
   creates or changes the object (`agent.render`, an automation of `RenderInput`, `automation.set`, a skill install
@@ -324,7 +326,7 @@ Rules of an answer (`observeProblems`, rule ids `observe.*`; the conformance, `o
 |---|---|
 | `observe.key` | a key outside the closed answer, an item, an owner label or a last run |
 | `observe.shape` | a list missing, a list that is neither a list nor `"unknown"`, a field of the wrong type, a name that is not one word |
-| `observe.owner` | an owner label whose `chart` is not a chart id or whose `revision` is not a whole number from 1 |
+| `observe.owner` | an owner label whose `chart` is not a chart id, whose `revision` is not a whole number from 1, or whose `space` is not a space id |
 | `observe.date` | `lastRun.at` or `next` that is not an ISO 8601 date and time with its zone |
 | `observe.duplicate` | the same object listed twice |
 | `observe.stable` | (conformance) two answers in a row differ |

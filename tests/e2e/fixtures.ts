@@ -62,7 +62,9 @@ export async function resetSave(request: APIRequestContext, s: ServerName = "dem
  * (the owner profile its need answers write): its consent and its answers start again.
  */
 export function forgetRelease(id = "alta-os", home = process.env.ALTA_E2E_WRITE_HOME!) {
+  // The machine scope's record, or the one of the space default (RFC 0020 §2).
   rmSync(join(home, ".local/state/alta/charts", id), { recursive: true, force: true });
+  rmSync(join(home, ".local/state/alta/spaces/default/charts", id), { recursive: true, force: true });
   rmSync(join(home, ".config/alta/onboarding.json"), { force: true });
 }
 

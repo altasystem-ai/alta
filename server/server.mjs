@@ -79,6 +79,14 @@ if (main) {
   const placed = ensureServerDir();
   if (placed.wrote) console.log(`The guard job runs the server in ${placed.dir} (server_dir in ~/.config/alta/system.toml).`);
   else if (placed.problem && !DEMO) console.error(placed.problem);
+  // Spaces (RFC 0020): the spaces file and the release records of space scope under `default`, migrated once.
+  if (!DEMO) {
+    try {
+      const { migrateSpaces } = await import("./spaces/migrate.mjs");
+      const m = migrateSpaces();
+      if (m.moved.length) console.log(`Spaces: ${m.moved.join(", ")} moved to the space default.`);
+    } catch (e) { console.error(`Spaces could not be migrated: ${e.message}`); }
+  }
   if (GUARD) {
     // The guard loop: read the alive proofs, run only what the owner granted (with --allow-repair), write the ledger.
     const { guardOnce } = await import("./charts/guard.mjs");

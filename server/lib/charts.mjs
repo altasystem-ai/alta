@@ -1,6 +1,9 @@
 // Where an installed Agent Chart is kept on this machine (docs/standards/alta-chart-0.1.md §14, §9), read only here:
 //
-//   ~/.local/state/alta/charts/<id>/release.json     { chart, version, digest, values, installedAt, conditions, folder }
+//   ~/.local/state/alta/charts/<id>/release.json     a chart of the machine scope: { chart, space: "machine", version,
+//                                                    digest, values, installedAt, conditions, folder }
+//   ~/.local/state/alta/spaces/<space>/charts/<id>/release.json   an instance of a chart of space scope in one space
+//                                                    (RFC 0020 §2, §3): the same record, `space` its space id
 //   ~/.local/state/alta/services/<id>.json           { id, owner, label, port, since }   one owner per service
 //   ~/.local/share/archive/<date>/                   where anything replaced or removed goes (never deleted)
 //
@@ -13,9 +16,11 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, resolve, sep } from "node:path";
 import { HOME } from "./paths.mjs";
 import { core } from "./core.mjs";
+import { DEFAULT_SPACE, spaceState } from "../spaces/paths.mjs";
 
 const N = await core("charts/needs.ts");
 const B = await core("charts/bindings.ts");
+const SP = await core("spaces/spaces.ts");
 
 export const STATE = () => join(HOME, ".local/state/alta");
 export const CHART_ID = /^[a-z][a-z0-9-]{1,40}$/;
@@ -23,18 +28,57 @@ export const SERVICE_ID = /^[a-z][a-z0-9-]{1,31}$/;
 
 const readJson = f => { try { return JSON.parse(readFileSync(f, "utf8")); } catch { return null; } };
 
-export const releasePath = id => join(STATE(), "charts", id, "release.json");
-/** The release record of an installed chart, or null. */
-export function release(id) {
-  if (!CHART_ID.test(String(id ?? ""))) return null;
-  const r = readJson(releasePath(id));
+/** The scope of the machine (RFC 0020 §1): what is installed once per machine and belongs to no space. */
+export const MACHINE = SP.MACHINE_SCOPE;
+/** The folder of the release records of one scope: `machine`, or a space id. */
+export const chartsDir = scope => (scope === MACHINE ? join(STATE(), "charts") : join(spaceState(scope, HOME), "charts"));
+/** The scopes the server reads releases from, the machine first: `machine`, then each space folder on disk. */
+export function scopes() {
+  let dirs = [];
+  try { dirs = readdirSync(join(STATE(), "spaces")).filter(SP.isSpaceId).sort((a, b) => (a === DEFAULT_SPACE ? -1 : b === DEFAULT_SPACE ? 1 : a < b ? -1 : 1)); } catch {}
+  return [MACHINE, ...(dirs.includes(DEFAULT_SPACE) ? [] : [DEFAULT_SPACE]), ...dirs];
+}
+const isScopeWord = x => x === MACHINE || SP.isSpaceId(x);
+const readRecord = (id, scope) => {
+  if (!CHART_ID.test(String(id ?? "")) || !isScopeWord(scope)) return null;
+  const r = readJson(join(chartsDir(scope), id, "release.json"));
   return r && typeof r === "object" && r.chart === id ? r : null;
+};
+/**
+ * The scope an installed chart's release is in: `space` when given and it holds one (a chart of the machine scope
+ * named with a space is still found in the machine scope), else the machine scope, else `default`. Null: not installed.
+ */
+export function releaseScope(id, space) {
+  if (space !== undefined && space !== null && space !== MACHINE) return readRecord(id, space) ? space : readRecord(id, MACHINE) ? MACHINE : null;
+  if (readRecord(id, MACHINE)) return MACHINE;
+  if (space === MACHINE) return null;
+  return readRecord(id, DEFAULT_SPACE) ? DEFAULT_SPACE : null;
+}
+/**
+ * Where a release record is: in `scope` when given (`machine` or a space id), else where the chart is installed (the
+ * machine scope, then `default`), else `default` (a record not written yet of a chart of space scope).
+ */
+export const releasePath = (id, scope) => join(chartsDir(scope ?? releaseScope(id) ?? DEFAULT_SPACE), id, "release.json");
+/** The release record of an installed chart (in `space`, or as `releaseScope` finds it), or null. */
+export function release(id, space) {
+  const scope = releaseScope(id, space);
+  return scope ? readRecord(id, scope) : null;
 }
 
-/** The installed chart ids. */
+/** Every installed instance: [{ scope, id }], the machine scope first, then each space. */
+export function instances() {
+  const out = [];
+  for (const scope of scopes()) {
+    let ids = [];
+    try { ids = readdirSync(chartsDir(scope)).filter(id => readRecord(id, scope)); } catch {}
+    for (const id of ids.sort()) out.push({ scope, id });
+  }
+  return out;
+}
+
+/** The installed chart ids (every scope, each id once). */
 function releaseIds() {
-  const dir = join(STATE(), "charts");
-  try { return readdirSync(dir).filter(id => CHART_ID.test(id) && release(id)); } catch { return []; }
+  return [...new Set(instances().map(x => x.id))];
 }
 
 /**
@@ -44,7 +88,7 @@ function releaseIds() {
  */
 export function ownerSetup({ picked, localOnly, except } = {}) {
   const answers = readJson(answersPath()) ?? {};
-  const connected = [...new Set(releaseIds().filter(id => id !== except).flatMap(id => Object.values(release(id)?.bindings ?? {})).filter(x => typeof x === "string"))];
+  const connected = [...new Set(instances().filter(x => x.id !== except).flatMap(x => Object.values(readRecord(x.id, x.scope)?.bindings ?? {})).filter(x => typeof x === "string"))];
   return { owner: N.ownerFromAnswers(answers), connected, ...(localOnly ? { localOnly: true } : {}), ...(picked && typeof picked === "object" ? { picked } : {}) };
 }
 
@@ -132,7 +176,7 @@ export function releaseBindings(chart, r, host) {
 /** The release record of the installed system chart (the one whose chart file has kind `system`), or null. */
 export function systemRelease() {
   for (const id of releaseIds()) {
-    const r = release(id);
+    const r = release(id, MACHINE);
     if (typeof r?.folder === "string" && readJson(join(r.folder, "chart.json"))?.kind === "system") return r;
   }
   return null;
@@ -152,8 +196,8 @@ export function carriesFor(chart) {
  * The chart.json of an installed chart and its folder: { chart, raw, folder, release } or null. `chart` is the chart
  * with its needs bound (core/charts/bindings.ts: the provider's proofs, sign-ins and repairs); `raw` is the file.
  */
-export function installedChart(id) {
-  const r = release(id);
+export function installedChart(id, space) {
+  const r = release(id, space);
   if (!r || typeof r.folder !== "string") return null;
   const raw = readJson(join(r.folder, "chart.json"));
   if (raw?.id !== id) return null;
@@ -165,14 +209,14 @@ export function installedChart(id) {
  * the release's own copy of the chart (its kept copy, else its folder): `{ chart, dir }` or null. Read only.
  */
 export function shippingChart(flowId) {
-  for (const id of releaseIds()) {
-    const r = release(id);
+  for (const { id, scope } of instances()) {
+    const r = readRecord(id, scope);
     const root = [r.kept, r.folder].find(f => typeof f === "string" && existsSync(join(f, "chart.json")));
     if (!root) continue;
     const raw = readJson(join(root, "chart.json"));
     if (raw?.id !== id || !Array.isArray(raw.flows) || !raw.flows.includes(`flows/${flowId}`)) continue;
     const dir = inside(root, `flows/${flowId}`);
-    if (dir && existsSync(join(dir, "flow.json"))) return { chart: id, dir };
+    if (dir && existsSync(join(dir, "flow.json"))) return { chart: id, dir, ...(scope !== MACHINE ? { space: scope } : {}) };
   }
   return null;
 }

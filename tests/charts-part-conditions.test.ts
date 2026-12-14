@@ -3,6 +3,7 @@
 // tag): Running at the start, Ready when the step's proof passes, Failed with its reason otherwise; a run again after
 // Failed starts over; nothing for a need, a value or a sign-in step; the machine's document reads them. In a temporary
 // home with the fakes, ALTA_SANDBOX=1; the proofs are fakes, no repair runs.
+import { releaseFile } from "./helpers/releases";
 import { mkdirSync, mkdtempSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -197,7 +198,7 @@ describe("the run engine tags a part step's run: through the server, with the fa
   const senv = sandboxEnv(undefined, { ALTA_CHARTS: join(ROOT, "examples/chart-agent") });
   let srv: Running | undefined, base = "", H: Record<string, string> = {};
   const post = async (path: string, body: unknown) => { const r = await fetch(base + path, { method: "POST", headers: H, body: JSON.stringify(body) }); return { status: r.status, body: await r.json() }; };
-  const conds = () => JSON.parse(readFileSync(join(senv.ALTA_USER_HOME, ".local/state/alta/charts/video-editor/release.json"), "utf8")).conditions;
+  const conds = () => JSON.parse(readFileSync(releaseFile(senv.ALTA_USER_HOME, "video-editor"), "utf8")).conditions;
   const settle = async (want: (c: any) => boolean) => {
     for (let i = 0; i < 100; i++) { const c = conds(); if (want(c)) return c; await new Promise(r => setTimeout(r, 100)); }
     return conds();

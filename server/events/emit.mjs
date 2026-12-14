@@ -18,7 +18,8 @@ import { homedir } from "node:os";
 import { join, resolve } from "node:path";
 import { core } from "../lib/core.mjs";
 import { inngestInstalled, sendEvent } from "../flows/inngest.mjs";
-import { release, STATE } from "../lib/charts.mjs";
+import { instances, MACHINE, release } from "../lib/charts.mjs";
+import { listSpaces } from "../spaces/paths.mjs";
 
 const E = await core("events/events.ts");
 export { E };
@@ -49,9 +50,8 @@ export const toInngest = () => !off() && (inngestInstalled() || !!process.env.IN
 export function declaredEvents() {
   const out = {};
   try {
-    const dir = join(STATE(), "charts");
-    for (const id of existsSync(dir) ? readdirSync(dir) : []) {
-      const r = release(id);
+    for (const { id, scope } of instances()) {
+      const r = release(id, scope);
       if (!r || typeof r.folder !== "string") continue;
       let chart;
       try { chart = JSON.parse(readFileSync(join(r.folder, "chart.json"), "utf8")); } catch { continue; }
@@ -68,10 +68,20 @@ const fileOf = id => join(outboxDir(), `${id.replace(/[^A-Za-z0-9._-]/g, "_")}.j
  * Says an event. Returns `{ ok: true, event }`, or `{ ok: false, problems }` when it is not one (nothing is kept).
  * `id`: give one when the same fact may be said twice (a retry), so that it counts once.
  */
-export function emit(name, data = {}, { source = "alta", id, at } = {}) {
-  const event = { schema: E.EVENT_SCHEMA, id: id ?? newEventId(), name, at: at ?? new Date().toISOString(), source, data };
+/**
+ * What the machine holds of its spaces, for the space of an event (RFC 0020 §7): the spaces of the spaces file and the
+ * instances `<space>/<chart>`.
+ */
+export function eventScope() {
+  return { spaces: listSpaces().map(x => x.id), instances: instances().filter(x => x.scope !== MACHINE).map(x => `${x.scope}/${x.id}`) };
+}
+
+export function emit(name, data = {}, { source = "alta", id, at, space } = {}) {
+  // `space`: the space it happened in (RFC 0020 §7), set by the emitter from the run, the token or the caller; absent:
+  // the machine scope. Never a fact of `data`.
+  const event = { schema: E.EVENT_SCHEMA, id: id ?? newEventId(), name, at: at ?? new Date().toISOString(), source, ...(space !== undefined && space !== null ? { space } : {}), data };
   // A chart's event is one an installed chart declares, with the facts it lists; nothing else adds a name.
-  const problems = E.checkEvent(event, E.isChartEvent(name) ? declaredEvents() : undefined);
+  const problems = E.checkEvent(event, E.isChartEvent(name) ? declaredEvents() : undefined, event.space !== undefined ? eventScope() : undefined);
   if (problems.length) return { ok: false, problems };
   if (off()) return { ok: true, event, kept: false };
   try {
@@ -89,8 +99,8 @@ export function emit(name, data = {}, { source = "alta", id, at } = {}) {
 }
 
 /** Says several events of one source; never throws (the engine's own events: a run never waits on them). */
-export function emitAll(events, source) {
-  for (const e of events) try { emit(e.name, e.data, { source, id: e.id, at: e.at }); } catch {}
+export function emitAll(events, source, { space } = {}) {
+  for (const e of events) try { emit(e.name, e.data, { source, id: e.id, at: e.at, space: e.space ?? space }); } catch {}
 }
 
 let flushing = null;
@@ -116,7 +126,8 @@ export function flush() {
         let event;
         try { event = JSON.parse(readFileSync(path, "utf8")); } catch { continue; }   // gone (another process sent it) or being written
         try {
-          await sendEvent(inngestName(event.name), { ...event.data, source: event.source }, { id: event.id, ts: Date.parse(event.at) });
+          // Inngest receives `space` beside `source` (a flow of a space hears only its space's events, RFC 0020 §7).
+          await sendEvent(inngestName(event.name), { ...event.data, source: event.source, ...(event.space ? { space: event.space } : {}) }, { id: event.id, ts: Date.parse(event.at) });
           rmSync(path, { force: true });
           sent++;
         } catch { down = true; left++; }
@@ -127,15 +138,15 @@ export function flush() {
   return flushing;
 }
 
-/** The latest events of the journal, newest last: `{ name?, limit? }`. */
-export function recent({ name, limit = 50 } = {}) {
+/** The latest events of the journal, newest last: `{ name?, limit?, space? }` (`space`: of that space only). */
+export function recent({ name, limit = 50, space } = {}) {
   const out = [];
   for (const file of [join(eventsHome(), "events.1.jsonl"), journalPath()]) {
     let text;
     try { text = readFileSync(file, "utf8"); } catch { continue; }
     for (const line of text.split("\n")) {
       if (!line) continue;
-      try { const e = JSON.parse(line); if (!name || e.name === name || e.name.startsWith(`${name}.`)) out.push(e); } catch {}
+      try { const e = JSON.parse(line); if ((!name || e.name === name || e.name.startsWith(`${name}.`)) && (!space || e.space === space)) out.push(e); } catch {}
     }
   }
   return out.slice(-Math.max(1, Math.min(1000, limit)));

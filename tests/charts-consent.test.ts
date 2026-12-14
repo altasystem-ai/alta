@@ -1,6 +1,7 @@
 // The release of a chart installed through its generated quest (RFC 0003 §7; docs/standards/alta-chart-0.1.md §14):
 // written at the consent step, then each value step and need step writes its answer into it; a need of a `system`
 // chart also becomes the owner's default in the engine's answers file. In a temporary home with the fakes.
+import { chartState, releaseFile } from "./helpers/releases";
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -12,7 +13,7 @@ describe("the consent writes the release; answers rewrite it until Ready", () =>
   const env = sandboxEnv(undefined, { ALTA_CHARTS: join(ROOT, "examples/chart-agent") });
   let srv: Running | undefined, base = "", H: Record<string, string> = {};
   const post = async (path: string, body: unknown) => { const r = await fetch(base + path, { method: "POST", headers: H, body: JSON.stringify(body) }); return { status: r.status, body: await r.json() }; };
-  const rel = (id: string) => JSON.parse(readFileSync(join(env.ALTA_USER_HOME, `.local/state/alta/charts/${id}/release.json`), "utf8"));
+  const rel = (id: string) => JSON.parse(readFileSync(releaseFile(env.ALTA_USER_HOME, id), "utf8"));
   const game = async () => { await new Promise(r => setTimeout(r, 2100)); return (await (await fetch(`${base}/api/game?fresh=1`, { headers: H })).json()); };
   const checkOf = (g: any, c: any) => g.checks[JSON.stringify(Object.keys(c).sort().reduce((o: any, k) => ({ ...o, [k]: c[k] }), {}))];
   const answers = () => join(env.ALTA_USER_HOME, ".config/alta/onboarding.json");
@@ -43,7 +44,7 @@ describe("the consent writes the release; answers rewrite it until Ready", () =>
     const c = await post("/api/charts/consent", { id: "video-editor" });
     expect(c.status, JSON.stringify(c.body)).toBe(200);
     expect(c.body).toMatchObject({ chart: "video-editor", revision: 1, written: true });
-    const file = join(env.ALTA_USER_HOME, ".local/state/alta/charts/video-editor/release.json");
+    const file = releaseFile(env.ALTA_USER_HOME, "video-editor");
     expect(statSync(file).mode & 0o777).toBe(0o600);
     // The value has a default: written at the consent, shown with "change" (alta-chart §4). The mind is asked (nothing
     // connected): not in the record.
@@ -62,7 +63,7 @@ describe("the consent writes the release; answers rewrite it until Ready", () =>
     // "change" before Ready: the same revision, rewritten (and its history record with it).
     expect((await post("/api/charts/answer", { id: "video-editor", need: "mind", provider: "claude" })).body).toMatchObject({ revision: 1 });
     expect(rel("video-editor")).toMatchObject({ revision: 1, values: { rushes: "~/Movies/Alta/rushes" }, bindings: { mind: "claude" } });
-    const h = JSON.parse(readFileSync(join(env.ALTA_USER_HOME, ".local/state/alta/charts/video-editor/releases/1.json"), "utf8"));
+    const h = JSON.parse(readFileSync(join(chartState(env.ALTA_USER_HOME, "video-editor"), "releases/1.json"), "utf8"));
     expect(h.values).toEqual({ rushes: "~/Movies/Alta/rushes" });
     // Not a system chart: the owner's default is left alone.
     expect(JSON.parse(readFileSync(answers(), "utf8"))).toEqual({ language: "French" });

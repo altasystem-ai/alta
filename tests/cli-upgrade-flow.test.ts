@@ -74,7 +74,7 @@ describe("alta upgrade <folder> of a chart that ships a flow", () => {
     expect(readFileSync(brief, "utf8")).toMatch(/three lines/);
     expect(json(join(flows, "flows/review-draft/flow.json")).version).toBe("0.2.0");
     expect(json(join(flows, "approvals.json"))["review-draft@0.2.0"]).toBeTruthy();
-    const rec = json(join(home, ".local/state/alta/charts/studio/release.json"));
+    const rec = json(join(home, ".local/state/alta/spaces/default/charts/studio/release.json"));
     expect(rec).toMatchObject({ version: "0.2.0", revision: 2, labels: { "agent/writer": 1, "agent/editor": 1 } });
 
     const doc = await system();

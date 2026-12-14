@@ -2,7 +2,7 @@
 // agent's text files becomes on this machine. They are read when a revision is recorded (install, upgrade, rollback)
 // and kept in the release record as `render`, so every later render of that revision writes the same text.
 //
-//   renderValues()            → { owner_slug, owner_display, language, timezone, home, …the engine marks this machine
+//   renderValues(scope)       → { owner_slug, owner_display, language, timezone, home, space, space_title, …the engine marks this machine
 //                               knows }, read from the owner profile, ~/.config/alta/system.toml and the environment
 //   renderValuesOf(inputs)    → the same, from given inputs (pure: what the tests and renderValues use)
 //
@@ -17,6 +17,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { HOME } from "./paths.mjs";
 import { machineKeys, sources } from "./charts.mjs";
+import { DEFAULT_SPACE, listSpaces } from "../spaces/paths.mjs";
 
 /** Language codes to the language's name, as the engine's setup proposes it (alta-bootstrap LANG_NAMES). */
 export const LANG_NAMES = {
@@ -69,8 +70,18 @@ export function renderValuesOf({ profile = {}, toml = {}, env = {}, home = HOME,
   return out;
 }
 
-/** The render values of this machine, now: what a new revision keeps in its release record. */
-export function renderValues() {
+/**
+ * The render values of this machine, now, for an instance in `scope` (a space id, or `machine`): what a new revision
+ * keeps in its release record. `space` and `space_title` (alta-chart §9, "Render marks"): the space's id and its title
+ * in the spaces file now; `machine` and "This machine" for the machine scope.
+ */
+export function renderValues(scope = "machine") {
+  const space = typeof scope === "string" && scope ? scope : "machine";
+  const title = space === "machine" ? "This machine" : (listSpaces(HOME).find(x => x.id === space)?.title || (space === DEFAULT_SPACE ? "This machine" : space));
+  return { ...machineRenderValues(), space, space_title: title };
+}
+
+function machineRenderValues() {
   let tzFile, intl = {};
   try { tzFile = readFileSync(join(HOME, ".config/alta/timezone"), "utf8"); } catch {}
   try { intl = Intl.DateTimeFormat().resolvedOptions(); } catch {}

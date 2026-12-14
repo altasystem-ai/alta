@@ -547,3 +547,29 @@ Wave 1 (the formats) was implemented; these changes follow the code:
   `alta.disconnect`, `alta-mcp`), the render of the marks `space` and `space_title`, `bind` rule 4 with a space's
   `bindings`, the channel groups, `space` on runs (`alta.run/0.1`), on the grants file and in the SDK's `emit`, and the
   pages and commands that group by space. The validators of wave 1 already accept and check what they will write.
+
+Wave 2, the owner's server (`server/spaces/`, `server/routes/spaces.mjs`, the release records, the events and runs);
+these changes follow the code:
+
+- **Three refusals are added**: `SpacesFull` (409, a 17th space), `InstancesLeft` (409, `POST /api/spaces/<space>/remove`
+  while an instance of the space is still installed: each is removed with its own plan first, members then the lead)
+  and `DefaultSpace` (409, a removal plan of `default`). `SPACE_REFUSALS` and alta-spaces-0.1 §4 list them.
+- **The removal of a space** is two calls, as section 10 says each step keeps its own yes: the plan lists the instances
+  to remove (each through `POST /api/charts/remove { id, space }`) and the space's own steps; `remove` runs only those
+  own steps (its folders to the archive, then it leaves the file). The shared servers and the channel groups are not
+  in the plan yet: nothing registers them per space in this version.
+- **The machine scope's records say so**: a release record gains `space: "machine"` too, not only a space id, so that
+  every record says its scope (alta-chart §14).
+- **The routes of a space take its id in the path** (`/api/spaces/<space>/remove/plan`), as section 3 writes them;
+  section 10's `/api/spaces/remove/plan` is that route.
+- **The render mark `space_title` of the machine scope** is "This machine" (alta-chart §9 already said so).
+- **The guard reads and repairs the instances of the machine scope and of `default` only** (their objects keep bare
+  names): an instance of another space is in the machine's document and its grants carry its space, but its proofs and
+  repairs wait for the runtime names given to adapters (`render-input.mjs`, `mcp-input.mjs`), which this wave does not
+  write. For the same reason a chart's generated install quest (`core.<chart>.install`) is served for the machine scope
+  and `default`; an instance of another space is recorded (consent, values, needs) and listed, and its parts are driven
+  once the steps carry runtime names.
+- **A script step of a run of a space** gets the run's space as `space` in its input (`alta.flow-step/0.1`) and as
+  `ALTA_SPACE` in its environment (alta-flow §5, §6).
+- **Readers of a release record that are not the server** (the checks `chart` and `need`, the engine's hooks
+  `alta_hooks.values_path`, `alta status --history`) read the machine scope's record, else `default`'s.

@@ -8,7 +8,7 @@ outline: [2,3]
 
 <p class="generated-note">Generated from the exports of <a href="https://github.com/altasystem-ai/alta/blob/main/core/charts/owners.ts"><code>core/charts/owners.ts</code></a> · <code>npm run docs:gen</code></p>
 
-What an installed chart owns on a machine (docs/standards/alta-chart-0.1.md, "One owner per object"): the agents it declares, its automations (by key) and the MCP servers it connects (by their name in the runtime, the shared Alta server left out). Two installed charts never own the same object: an install that would is refused before anything is recorded, naming the owner and how to rename; a removal never undoes an object another installed chart also declares. Services have their own registry (alta-chart §9, `services`). Pure: the caller reads the releases.
+What an installed chart owns on a machine (docs/standards/alta-chart-0.1.md, "One owner per object"): the agents it declares, its automations (by key) and the MCP servers it connects (by their name in the runtime, the shared Alta server left out). Two installed charts never own the same object: an install that would is refused before anything is recorded, naming the owner and how to rename; a removal never undoes an object another installed chart also declares. With spaces (RFC 0020 §5) "installed" means "in the same set of runtime names" (`nameSet`). Services have their own registry (alta-chart §9, `services`). Pure: the caller reads the releases.
 
 **Standards that cite this file**: [alta.chart/0.1: the Agent Chart](/reference/advanced/specs/alta-chart-0.1)
 
@@ -40,6 +40,23 @@ An object a chart would own that another installed chart owns already.
 
 ```ts
 interface OwnerConflict extends Owned { owner: string }
+```
+
+### `nameSet` <Badge type="info" text="const" />
+
+The set of runtime names an instance's objects are in (RFC 0020 §5): the machine scope and `default` share one set
+(bare names, ""), every other space is a set of its own. "One owner per object" holds within one set.
+
+```ts
+const nameSet = (scope: string): string => …
+```
+
+### `sameNameSet` <Badge type="info" text="const" />
+
+Whether two instances' objects can collide: their scopes are in one set of runtime names.
+
+```ts
+const sameNameSet = (a: string, b: string): boolean => …
 ```
 
 ### `ownedKey` <Badge type="info" text="const" />

@@ -163,7 +163,7 @@ const KEEP_READING_MS = 3600 * 1000;
 async function readParts(st, now, read) {
   const kept = {};
   const at = new Date(now).toISOString();
-  for (const { record, chart, chosen } of installedReleases()) {
+  for (const { record, chart, chosen } of guardedReleases()) {
     if (!chart) continue;
     for (const p of B.withMainPart(chart)) {
       if (!V.holds(p.when, chosen) || !Array.isArray(p.proof) || !p.proof.length) continue;
@@ -186,14 +186,22 @@ async function readParts(st, now, read) {
       kept[key] = { status, lastAt: now, checks };
       if (!settling) continue;
       const revision = { revision: record.revision ?? 1, now: at };
-      if (status === "ok") setPartCondition(record.chart, step, { state: "Ready" }, revision);
-      else if (status === "drift" && cond.state !== "Failed") setPartCondition(record.chart, step, { state: "Failed", reason: "ProofFails" }, revision);
+      const where = { ...revision, ...(record.space ? { space: record.space } : {}) };
+      if (status === "ok") setPartCondition(record.chart, step, { state: "Ready" }, where);
+      else if (status === "drift" && cond.state !== "Failed") setPartCondition(record.chart, step, { state: "Failed", reason: "ProofFails" }, where);
     }
   }
   st.parts = kept;
 }
 
 const VALUE_REF = /^\$[a-z][a-z0-9_]*$/;
+
+/**
+ * The releases the guard reads and repairs: those of the machine scope and of `default`, whose objects keep their bare
+ * names in the runtime (RFC 0020 §5). An instance of another space is in the machine's document; its proofs and
+ * repairs wait for its steps to be routed with runtime names (`<space>--<id>`).
+ */
+const guardedReleases = () => installedReleases().filter(x => !x.record.space || x.record.space === "machine" || x.record.space === "default");
 
 /**
  * The sync repair of one round (RFC 0004 lot 4e). Reads `st.objects` (the last document's states), writes `st.sync`:
@@ -206,7 +214,7 @@ async function reapplyMissing(st, { caps, now, run, paused, policy, runs, about 
   const tried = Object.fromEntries(Object.entries(sync.tried ?? {}).filter(([, at]) => Number.isFinite(at) && at > day));
   const asked = {};
   const state = { capOn: !!caps.repair, paused, policy, recentRuns: runs.filter(r => r.at > day).length, busy: busy(now) };
-  for (const { record, chart, chosen } of installedReleases()) {
+  for (const { record, chart, chosen } of guardedReleases()) {
     if (!chart) continue;
     const partOf = new Map();
     for (const p of B.withMainPart(chart)) if (V.holds(p.when, chosen)) for (const k of T.createdBy(p)) if (!partOf.has(k)) partOf.set(k, p);
@@ -295,7 +303,7 @@ export async function guardOnce({ caps = {}, now = Date.now(), run = runRepair, 
         continue;
       }
       if (inc.failures === (proof.grace ?? R.REPAIR_RULES.grace) && !inc.counted) { st.incidents.push({ at: now, chart: id, proof: proof.id }); inc.counted = true; }
-      const decision = R.decideRepair(inc, ic.chart, grants, { runs, incidents: st.incidents }, { capOn: !!caps.repair, paused: pausedNow, busy: busy(now), digests, policy: machinePolicy }, now);
+      const decision = R.decideRepair(inc, ic.chart, R.grantsOfScope(grants, S.releaseScope(ic.raw ?? ic.chart, ic.release)), { runs, incidents: st.incidents }, { capOn: !!caps.repair, paused: pausedNow, busy: busy(now), digests, policy: machinePolicy }, now);
       const row = { chart: id, proof: proof.id, status: res.status, decision: decision.do };
       // A stop sets the object's reason until the incident closes; a run or another request clears it, a wait keeps it.
       const stop = R.stopReason(decision);

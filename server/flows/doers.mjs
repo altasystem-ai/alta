@@ -104,6 +104,8 @@ export async function doScript({ flowDir, step, secret, input, timeoutMs, parse,
   makeWrites(input);
   const env = { PATH: process.env.PATH ?? "/usr/bin:/bin", HOME: process.env.HOME ?? "", LANG: process.env.LANG ?? "C.UTF-8",
     ALTA_FLOW_RUN: input.run, ALTA_FLOW_STEP: input.step, ALTA_FLOW_DIR: input.dir, ...(input.item ? { ALTA_FLOW_ITEM: input.item } : {}),
+    // The run's space (RFC 0020 §7): what `alta-event emit` and the SDK's `emit` say when none is given.
+    ...(input.space ? { ALTA_SPACE: input.space } : {}),
     // The flow's own settings: the engine's variables named FLOW_* (never a secret: those go through a service).
     ...Object.fromEntries(Object.entries(process.env).filter(([k]) => /^FLOW_[A-Z0-9_]+$/.test(k))),
     // In the Mac app the server's own program is the app (Electron): it runs a script as Node only when told so.

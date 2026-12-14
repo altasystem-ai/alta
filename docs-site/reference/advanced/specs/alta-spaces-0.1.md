@@ -10,7 +10,9 @@ type: "reference"
 Code: [`core/spaces/space-id.ts`](/reference/advanced/core-api/spaces-space-id) (the id of a space), [`core/spaces/spaces.ts`](/reference/advanced/core-api/spaces-spaces) (the file, `spacesProblems`, `checkSpaces`,
 the scope of a chart, `chartSpaceProblems`, the runtime names `runtimeName` and `altaServerName`, the checks of roles
 and connections), [`core/system/document.ts`](/reference/advanced/core-api/system-document) (a space in the machine's document), [`core/events/events.ts`](/reference/advanced/core-api/events-events) (the `space`
-of an event), [`docs/standards/schemas/alta.spaces.schema.json`](https://github.com/altasystem-ai/alta/blob/main/docs/standards/schemas/alta.spaces.schema.json). Tests: [`tests/spaces.test.ts`](https://github.com/altasystem-ai/alta/blob/main/tests/spaces.test.ts). Examples:
+of an event), [`docs/standards/schemas/alta.spaces.schema.json`](https://github.com/altasystem-ai/alta/blob/main/docs/standards/schemas/alta.spaces.schema.json); on the owner's server [`server/spaces/`](https://github.com/altasystem-ai/alta/tree/main/server/spaces) (the file on disk,
+the migration, where a space's files are) and [`server/routes/spaces.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/routes/spaces.mjs). Tests: [`tests/spaces.test.ts`](https://github.com/altasystem-ai/alta/blob/main/tests/spaces.test.ts),
+[`tests/spaces-server.test.ts`](https://github.com/altasystem-ai/alta/blob/main/tests/spaces-server.test.ts). Examples:
 [`examples/spaces/spaces.json`](https://github.com/altasystem-ai/alta/blob/main/examples/spaces/spaces.json), [`examples/system/system-spaces.json`](https://github.com/altasystem-ai/alta/blob/main/examples/system/system-spaces.json), [`examples/chart-agent/space-lead`](https://github.com/altasystem-ai/alta/tree/main/examples/chart-agent/space-lead),
 [`examples/chart-agent/social-posts`](https://github.com/altasystem-ai/alta/tree/main/examples/chart-agent/social-posts); refused ones in [`examples/spaces/_refused/`](https://github.com/altasystem-ai/alta/tree/main/examples/spaces/_refused). Proposal: RFC 0020
 (`rfcs/0020-spaces-and-chart-instances.md`).
@@ -108,7 +110,9 @@ space, each read from its chart (`SpaceChart { id, kind, space, mcp }`):
 | `scopeChanged` | a new version whose scope differs from the installed one | refusal `ScopeChanged` |
 
 The refusals (`SPACE_REFUSALS`) are `SpaceMissing` (a space is needed and none is given, or it does not exist),
-`SpaceExists` (a space with that id exists), `RoleTaken`, `RoleNeeded`, `ConnectionDiffers` and `ScopeChanged`.
+`SpaceExists` (a space with that id exists), `SpacesFull` (16 spaces already), `RoleTaken`, `RoleNeeded`,
+`ConnectionDiffers`, `ScopeChanged`, `InstancesLeft` (a space whose charts are not all removed yet) and `DefaultSpace`
+(`default` is never removed).
 
 ## 5. Names in the runtime
 
@@ -136,7 +140,49 @@ The runtime knows no space. Each object of an instance takes a **runtime name** 
 - **A chart** says its scope and roles, and may use the render marks `space` and `space_title`
   ([alta-chart-0.1](alta-chart-0.1) §3b, §9).
 
-## 7. Rules
+## 7. On the owner's server
+
+**Where a space's files are** ([`server/spaces/paths.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/spaces/paths.mjs)):
+
+```
+~/.config/alta/spaces.json                                         the spaces (section 3)
+~/.local/state/alta/charts/<chart>/release.json                    an instance of the machine scope (alta-chart §14)
+~/.local/state/alta/spaces/<space>/charts/<chart>/release.json     an instance of a space, with its releases/<n>.json
+~/.local/state/alta/spaces/<space>/                                what the server keeps about a space
+~/.local/share/alta/spaces/<space>/                                what the agents and the owner wrote for it
+~/.local/share/archive/<date>/spaces/<space>/                      what a removal puts away (nothing is deleted)
+```
+
+A release record says its scope in `space` (a space id, or `machine`). A record replaced or removed of an instance of a
+space other than `default` goes to `~/.local/share/archive/<date>/spaces/<space>/alta-charts/<chart>/`.
+
+**The routes**, behind the server's token and the exact Host and Origin checks; a demo server refuses them (403):
+
+```
+POST /api/spaces                      { id, title }   201 { space }     capability install; 409 SpaceExists, SpacesFull
+POST /api/spaces/<space>/title        { title }       200 { space }     capability install
+POST /api/spaces/<space>/remove/plan  {}              200 { plan }      read only
+POST /api/spaces/<space>/remove       { digest }      200 { removed }   capability install; 409 Stale, InstancesLeft
+```
+
+- Every `/api/charts/*` route that takes `{ id }` takes `space` (a space id, or `machine`); `GET /api/charts` and
+  `GET /api/charts/history` take `?space=<id>`. A chart of the machine scope is found there whatever space is named; a
+  chart of space scope is installed in the space named, else `default`; with two spaces or more, an install or its
+  consent that names none answers 400 `SpaceMissing`. The catalog of a space says each chart's `scope`, and `blocked`
+  (`Blocked`, `RoleMissing` or `ConnectionMissing`) when its space lacks what it needs: greyed, never hidden.
+- The plan of a space's removal lists its instances, members first and the lead last, each removed with its own plan
+  (`POST /api/charts/remove { id, space }`), then the space's own steps: its folders moved to the archive, then the
+  space leaves the file. `digest` is the sha256 of the plan as canonical JSON. The removal itself is refused while an
+  instance is left (`InstancesLeft`).
+- `alta status --space <id>` shows one space; with two spaces or more, `alta status` groups the releases by space.
+
+**Once, at the first start of a server that reads spaces** (`migrateSpaces`, idempotent; never in a demo): the file is
+written with `default`; each release record of a chart of space scope moves with its history to
+`spaces/default/charts/<chart>/` and gains `space: "default"`, a record of the machine scope gains `space: "machine"`;
+a grant of a chart moved gains `space: "default"`; the guard's object keys get the scope segment. No runtime object is
+touched: `default` keeps bare names.
+
+## 8. Rules
 
 | Id | Says | Fix |
 |---|---|---|

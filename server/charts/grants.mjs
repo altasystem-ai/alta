@@ -3,7 +3,8 @@
 // file renamed). A chart never writes it; nothing is ticked by default, Alta's own charts included.
 //
 //   readGrants()                 the file, or an empty one; a file that fails checkGrants is used as empty (nothing runs)
-//   grantRepair(chart, repair)   one repair of one installed chart, of a kind that can be granted, for its current digest
+//   grantRepair(chart, repair, space?)  one repair of one installed instance (its `space`, absent for the machine
+//                                scope), of a kind that can be granted, for its current digest
 //   revokeRepair(chart, repair)  takes it back
 //   setPaused(true|false)        "Pause automatic repairs" / resume
 //   repairsOf(chart)             each repair of an installed chart: kind, class, policy, grantable, granted, void (its digest changed)
@@ -26,7 +27,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { HOME } from "../lib/paths.mjs";
-import { installedChart } from "../lib/charts.mjs";
+import { installedChart, releaseScope } from "../lib/charts.mjs";
 import { core } from "../lib/core.mjs";
 import { onlyTarget, parseTopBool, parseTopString, systemTomlPath } from "../lib/target.mjs";
 import { assertSandbox } from "../lib/sandbox.mjs";
@@ -68,16 +69,24 @@ export function repairPolicy(chart, repairId, machine) {
   return proofs.some(a => R.proofPolicy(chart, a.id, machine) === "ask") ? "ask" : machine;
 }
 
+/** The `space` of a grant of an instance in `scope` (absent for the machine scope). */
+const spaceField = scope => (scope && scope !== "machine" ? { space: scope } : {});
+/** Whether a grant is of the instance of `chartId` in `scope`. */
+const ofInstance = (x, chartId, scope) => x.chart === chartId && (x.space ?? "machine") === (scope ?? "machine");
+/** The scope of an installed chart (where its release is), `scope` when given. */
+const scopeOf = (chartId, scope) => scope ?? installedChart(String(chartId ?? ""))?.release?.space ?? releaseScope(String(chartId ?? "")) ?? "machine";
+
 /** Each repair of an installed chart, as the page and `alta repairs list` show it: its class and the policy that applies. */
-export function repairsOf(chartId, g = readGrants(), machine = readPolicy().policy) {
-  const ic = installedChart(chartId);
+export function repairsOf(chartId, g = readGrants(), machine = readPolicy().policy, space) {
+  const scope = scopeOf(chartId, space);
+  const ic = installedChart(chartId, scope);
   if (!ic) return [];
   return (ic.chart.repairs ?? []).map(r => {
     const k = R.repairKind(r.kind);
     const digest = repairDigest(ic.chart, r.id);
-    const held = g.grants.find(x => x.chart === chartId && x.repair === r.id);
+    const held = g.grants.find(x => ofInstance(x, chartId, scope) && x.repair === r.id);
     return {
-      chart: chartId, repair: r.id, kind: r.kind, class: k?.class ?? null, policy: repairPolicy(ic.chart, r.id, machine),
+      chart: chartId, ...spaceField(scope), repair: r.id, kind: r.kind, class: k?.class ?? null, policy: repairPolicy(ic.chart, r.id, machine),
       title: r.title ?? null, suggested: r.suggest === true,
       grantable: k?.grant === "yes", ...(k?.grant === "not-yet" ? { later: true } : {}),
       granted: !!held && held.digest === digest && held.kind === r.kind,
@@ -88,22 +97,24 @@ export function repairsOf(chartId, g = readGrants(), machine = readPolicy().poli
 }
 
 /** The owner ticks one box: one repair of one installed chart. */
-export function grantRepair(chartId, repairId) {
-  const ic = installedChart(String(chartId ?? ""));
+export function grantRepair(chartId, repairId, space) {
+  const scope = scopeOf(chartId, space);
+  const ic = installedChart(String(chartId ?? ""), scope);
   if (!ic) throw err(404, `the chart ${chartId} is not installed`);
   const r = (ic.chart.repairs ?? []).find(x => x.id === repairId);
   if (!r) throw err(404, `the chart ${chartId} has no repair ${repairId}`);
   if (!R.grantable(r.kind)) throw err(409, `${r.kind} is always asked: it cannot be allowed in advance`, { kind: r.kind });
   const g = readGrants();
-  const grants = g.grants.filter(x => !(x.chart === chartId && x.repair === repairId));
-  const grant = { id: `g_${randomBytes(5).toString("hex")}`, chart: chartId, repair: repairId, kind: r.kind, digest: repairDigest(ic.chart, repairId), grantedAt: new Date().toISOString(), expiresAt: null };
+  const grants = g.grants.filter(x => !(ofInstance(x, chartId, scope) && x.repair === repairId));
+  const grant = { id: `g_${randomBytes(5).toString("hex")}`, chart: chartId, ...spaceField(scope), repair: repairId, kind: r.kind, digest: repairDigest(ic.chart, repairId), grantedAt: new Date().toISOString(), expiresAt: null };
   write({ ...(g.broken ? { broken: true } : {}), schema: R.GRANTS_SCHEMA, paused: !!g.paused, grants: [...grants, grant] });
   return { ok: true, grant };
 }
 
-export function revokeRepair(chartId, repairId) {
+export function revokeRepair(chartId, repairId, space) {
+  const scope = scopeOf(chartId, space);
   const g = readGrants();
-  const grants = g.grants.filter(x => !(x.chart === chartId && x.repair === repairId));
+  const grants = g.grants.filter(x => !(ofInstance(x, chartId, scope) && x.repair === repairId));
   if (grants.length === g.grants.length) throw err(404, `no grant for ${chartId} ${repairId}`);
   write({ ...(g.broken ? { broken: true } : {}), schema: R.GRANTS_SCHEMA, paused: !!g.paused, grants });
   return { ok: true, chart: chartId, repair: repairId };
@@ -115,10 +126,11 @@ export function setPaused(paused) {
   return { ok: true, paused: !!paused };
 }
 
-/** A removed chart loses its grants. */
-export function dropChart(chartId) {
+/** A removed instance loses its grants. */
+export function dropChart(chartId, space) {
+  const scope = scopeOf(chartId, space);
   const g = readGrants();
-  const grants = g.grants.filter(x => x.chart !== chartId);
+  const grants = g.grants.filter(x => !ofInstance(x, chartId, scope));
   if (grants.length !== g.grants.length) write({ schema: R.GRANTS_SCHEMA, paused: !!g.paused, grants });
 }
 

@@ -223,7 +223,7 @@ describe("the roles of a space", () => {
     expect(scopeChanged({ kind: "agent" }, { kind: "agent", space: { scope: "machine" } })).toBe(true);
     expect(scopeChanged({ kind: "agent" }, { kind: "agent", space: { roles: { lead: "x1" } } })).toBe(false);
     for (const r of ["RoleMissing", "RoleTaken", "ConnectionMissing"]) expect(CONDITION_REASONS as readonly string[]).toContain(r);
-    expect(SPACE_REFUSALS).toEqual(["SpaceMissing", "SpaceExists", "RoleTaken", "RoleNeeded", "ConnectionDiffers", "ScopeChanged"]);
+    expect(SPACE_REFUSALS).toEqual(["SpaceMissing", "SpaceExists", "SpacesFull", "RoleTaken", "RoleNeeded", "ConnectionDiffers", "ScopeChanged", "InstancesLeft", "DefaultSpace"]);
   });
 });
 
