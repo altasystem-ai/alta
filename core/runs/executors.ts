@@ -315,6 +315,15 @@ export const EXECUTORS: readonly ExecutorInfo[] = [
   // the chart registered itself).
   { id: "mcp.remove", cap: "install", os: MAC_LINUX, hosted: true, writes: true, undo: "none",
     args: { chart: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,40}$", required: false }, server: { kind: "text", pattern: "^[a-z][a-z0-9-]{0,27}$" } } },
+  // Alta's own MCP server for one instance (RFC 0020 §6): alta.connect makes a token for the instance (32 random bytes;
+  // the server keeps only its hash, alta-token.json) and registers the server in the bound runtime under the instance's
+  // runtime name (`alta-<10 hex>`), over HTTP on the loopback, the token in the runtime's secret store. Its undo, and
+  // alta.disconnect in a removal, take the server and the token away. `chart` is filled by the install plan; `space`
+  // names the instance's space (absent: the chart's scope, `default` for a chart of space scope).
+  { id: "alta.connect", cap: "install", os: MAC_LINUX, hosted: true, writes: true, undo: "auto",
+    args: { chart: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,40}$", required: false }, space: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$", required: false } } },
+  { id: "alta.disconnect", cap: "install", os: MAC_LINUX, hosted: true, writes: true, undo: "none",
+    args: { chart: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,40}$", required: false }, space: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$", required: false } } },
   // The repairs a grant may run (core/charts/repairs.ts): each restarts or renews what is already there, never widens.
   // service.restart: `launchctl kickstart -k gui/<uid>/<label>` or `systemctl --user restart <unit>`, the label read
   // from the services registry (only the owner chart's service). model.pull: `ollama pull <model>`, as a job.

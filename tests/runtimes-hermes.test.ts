@@ -209,7 +209,8 @@ describe("agent.render (a RenderInput), locate and agent.remove", () => {
     const m = JSON.parse(readFileSync(join(ROOT, "runtimes/hermes/runtime.json"), "utf8"));
     expect(AG.toolsFor({ allow: [], deny: ["memory.use"] }, { ...m, tools: { ...m.tools, always: ["memory.use"] } }).unenforceable).toEqual(["memory.use"]);
     // an MCP tool takes Hermes' own name
-    expect(AG.toolsFor({ allow: [], deny: ["mcp.docs.search"] }, m).mcpOff).toEqual({ docs: ["search"] });
+    // (the tools of Alta's own server the manifest maps are off too, for an agent that allows none of them)
+    expect(AG.toolsFor({ allow: [], deny: ["mcp.docs.search"] }, m).mcpOff).toEqual({ alta: ["knowledge_read", "knowledge_search", "knowledge_write", "knowledge_propose", "thread_open", "thread_read"], docs: ["search"] });
   });
   it("reads the real Hermes' YAML config (block lists, as v0.23.6 writes them) without a YAML library", async () => {
     installed();

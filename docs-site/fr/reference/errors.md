@@ -909,9 +909,9 @@ An MCP server of `mcp` is malformed: its id, where it comes from (`from`: an npm
 
 ### `chart.mcp-alta` {#chart-mcp-alta}
 
-An MCP server uses Alta's own (`from: { alta }`, or the id `alta`) in a chart that is not Alta's own, or gives Alta's own server more than its name; or a server id starts with `alta-`, or an agent names `mcp.alta-<…>.<tool>` (the runtime name of an instance's Alta server).
+An MCP server names Alta's own (`from: { alta }`, or the id `alta`), which no chart declares: the engine registers it for each instance whose agents allow its tools; or a server id starts with `alta-`, or an agent names `mcp.alta-<…>.<tool>` (the runtime name of an instance's Alta server).
 
-**Réparer :** Only Alta's own charts write `"from": { "alta": "events" }`; any other server takes an id of its own; an agent names `mcp.alta.<tool>`, and the server resolves it to its instance's.
+**Réparer :** Remove the server and allow `mcp.alta.<tool>` (or the Alta tool) on the agent: the generated part `alta` connects the instance's own server. Any other server takes an id of its own.
 
 ### `chart.mcp-secret` {#chart-mcp-secret}
 

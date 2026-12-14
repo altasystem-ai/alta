@@ -23,11 +23,11 @@ const rules = (c: any) => lint(c).map(p => /\(([a-z.-]+)\)$/.exec(p)?.[1]);
 const withServer = (change: (s: any) => any) => { const c = scout(); c.mcp.github = change(c.mcp.github); return c; };
 
 describe("the validator", () => {
-  it("the example passes; Alta's own flows engine registers the events server", () => {
+  it("the example passes; no chart declares Alta's own server (the engine registers it per instance)", () => {
     expect(lint(scout())).toEqual([]);
     expect(chartWarnings(scout(), { files: readChartFolder(SCOUT) })).toEqual([]);
     const flows = JSON.parse(readFileSync(join(ROOT, "modules/flows-inngest/chart.json"), "utf8"));
-    expect(flows.mcp.events.from).toEqual({ alta: "events" });
+    expect(flows.mcp).toBeUndefined();
   });
   it("each way a server is wrong is said", () => {
     expect(rules(withServer(s => ({ ...s, from: { npm: s.from.npm, version: "^2025.4.8" } })))).toContain("chart.mcp");
@@ -40,7 +40,7 @@ describe("the validator", () => {
     expect(rules(withServer(s => ({ ...s, env: { GITHUB_PERSONAL_ACCESS_TOKEN: "secret:nope" } })))).toContain("chart.mcp-secret");
     expect(rules(withServer(s => ({ ...s, env: {} })))).toContain("chart.mcp-secret");
     expect(rules(withServer(s => ({ ...s, env: { ...s.env, PATH: "/tmp" } })))).toContain("chart.mcp");
-    // Alta's own servers are Alta's charts' only.
+    // Alta's own server is no chart's: the engine registers it per instance.
     expect(rules(withServer(() => ({ from: { alta: "events" } })))).toContain("chart.mcp-alta");
     const c = scout(); c.mcp = { alta: c.mcp.github };
     expect(rules(c)).toContain("chart.mcp-alta");
@@ -89,7 +89,7 @@ describe("the install plan, the consent, the risk", () => {
   it("the spec a runtime registers: values resolved, each secret named by its argument", () => {
     const c = { mcp: { docs: { from: { url: "https://mcp.example.com/mcp" }, headers: { Authorization: "Bearer secret:key", "X-Team": "$team" }, secrets: { key: { label: { en: "K", fr: "K" } } } } } };
     expect(mcpSpec(c, "docs", { team: "core" })).toMatchObject({ name: "docs", way: "url", headers: { Authorization: { secret: "secret1", prefix: "Bearer " }, "X-Team": "core" } });
-    expect(mcpSpec({ mcp: { events: { from: { alta: "events" } } } }, "events")).toMatchObject({ name: "alta", way: "alta" });
+    expect(mcpSpec({ mcp: { events: { from: { alta: "events" } } } }, "events")).toBeUndefined();
   });
 });
 

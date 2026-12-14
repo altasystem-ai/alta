@@ -2,7 +2,8 @@
 // back as a header on every API call (local mode) or a header signed by the gateway on every request (hosted mode,
 // lib/mode.mjs), exact Origin for every POST and PUT and a JSON body for every POST, a bounded body, a strict CSP; Alta
 // OS's page (desktop/ui-dist, or the folder given with --ui) served as static files at `/`, and each app's page under
-// /apps/<app id>/ (lib/apps.mjs, rfcs/0017).
+// /apps/<app id>/ (lib/apps.mjs, rfcs/0017). POST /mcp is Alta's own MCP server for the agents (alta-mcp/server.mjs):
+// loopback only, with an instance's token, never the page's.
 
 import { randomBytes, timingSafeEqual } from "node:crypto";
 import { existsSync, statSync } from "node:fs";
@@ -13,6 +14,8 @@ import { appFile } from "./lib/apps.mjs";
 import { CAPS, turnedOff } from "./lib/caps.mjs";
 import { HOSTED, hostOk, originOk, signedOk } from "./lib/mode.mjs";
 import { inngestBase } from "./flows/inngest.mjs";
+import { DEMO } from "./lib/args.mjs";
+import { MCP_PATH, mcpHandler } from "./alta-mcp/server.mjs";
 
 export const TOKEN = process.env.ALTA_TOKEN ?? randomBytes(24).toString("base64url");
 
@@ -73,8 +76,12 @@ export function matcher(path, prefix = false) {
  */
 export function handler(routes) {
   const table = routes.map(r => ({ ...r, match: matcher(r.path, r.prefix) }));
+  const altaMcp = mcpHandler();
   return async (req, res) => {
     try {
+      // Alta's own MCP server (RFC 0020 §6): the runtime's agents, on the loopback, with an instance's token; its own
+      // checks (alta-mcp/server.mjs), never the page's token. A demo server serves none.
+      if (String(req.url ?? "").split("?")[0] === MCP_PATH) return DEMO ? send(res, 403, { error: "demo" }) : await altaMcp(req, res);
       if (!hostOk(req.headers.host)) return send(res, 403, { error: "host" });
       // Hosted: nothing is served without the gateway's signature, static files included.
       if (HOSTED && !signedOk(req)) return send(res, 403, { error: "gateway" });

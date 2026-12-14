@@ -28,7 +28,7 @@ import { RUNTIME_IDS, RUNTIMES, runtimeById } from "../runtimes/registry";
 import { altaToolFor, isAltaTool, toolsFloor } from "../runtimes/tools";
 import { RUNTIME_NEED_KEYS } from "../runtimes/select";
 import { extensionProblems, type ExtensionValidator } from "./extensions";
-import { mcpParts, mcpProblems, mcpWidenings, type McpServers } from "./mcp";
+import { altaPart, mcpParts, mcpProblems, mcpWidenings, type McpServers } from "./mcp";
 import { chartRequires, chartRoles, chartSpaceProblems, chartUses, type ChartSpace } from "../spaces/spaces";
 import { knowledgeProblems, knowledgeToolFor, knowledgeWidenings, requirableBlocks, type Knowledge } from "./knowledge";
 import { THREAD_MCP_NAMES, threadsProblems, threadsWidenings } from "./threads";
@@ -1154,6 +1154,8 @@ export function chartProblems(input: unknown, env: ChartEnv = {}): ChartProblem[
   parts.forEach(p => addCap(p?.do));
   // The generated part of each MCP server (§10a) runs mcp.add.
   mcpParts(c).forEach(p => addCap(p.do));
+  // The generated part `alta` (RFC 0020 §6) runs alta.connect.
+  addCap(altaPart(c)?.do);
   Object.values(signins).forEach(s => addCap(s?.use));
   const repairs = Array.isArray(c.repairs) ? c.repairs : [];
   repairs.forEach(r => { const k = repairKind(r?.kind); if (k && k.executor !== "part" && k.executor !== "signin") addCap(k.executor); });

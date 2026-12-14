@@ -3,7 +3,7 @@
 Code: `core/events/events.ts` (the catalog, `checkEvent`, `checkEventData`), `core/events/run-events.ts` (what a run
 says as it moves), `server/events/emit.mjs` (the journal and the send to Inngest), `server/events/runs.mjs`,
 `server/events/cli.mjs` (the `alta-event` command), `server/routes/events.mjs` (the route),
-`packages/sdk/src/node.ts` (`emit` of `@altasystem/sdk/node`), `server/events/mcp.mjs` (the tools for agents), `docs/standards/schemas/alta.event.schema.json`. Tests:
+`packages/sdk/src/node.ts` (`emit` of `@altasystem/sdk/node`), `server/alta-mcp/tools/events.mjs` (the tools for agents, on Alta's own MCP server), `docs/standards/schemas/alta.event.schema.json`. Tests:
 `tests/events.test.ts`. Example: `examples/flow/voice-memo`, `examples/chart-team/studio` (a chart that declares events). Proposal: RFC 0013 (`rfcs/0013-events.md`).
 
 Status: **alpha**. This format can still change before its 1.0; a change follows the versioning rules of the project
@@ -147,7 +147,6 @@ alta-event emit <name> [key=value ...] [--source <name>] [--id <id>] [--json]
 alta-event list [name] [-n 20] [--json]     the latest events (a name, or the start of one: agent)
 alta-event names                            the catalog
 alta-event flush                            give Inngest what it has not taken yet
-alta-event mcp [--source <name>]            serve the tools for agents over MCP, on stdio (§7)
 ```
 
 `node server/events/cli.mjs` in a checkout; on a machine where the module `flows-inngest` is installed, the same
@@ -200,10 +199,9 @@ Any other language sends the same `POST`, or runs the command of §5.
 
 ## 7. From an agent: the tools
 
-An agent says an event with a tool, not with a shell. `alta-event mcp` (`server/events/mcp.mjs`) serves two tools
-over MCP on stdio; the runtime the agents run on starts it as the MCP server **`alta`**, so the tools are the Alta
-tools `mcp.alta.event_emit` and `mcp.alta.event_names` (alta-runtime-0.1 §6), which a chart allows its agent like any
-tool, and which the install's consent shows:
+An agent says an event with a tool, not with a shell. Alta's own MCP server ([alta-spaces-0.1](alta-spaces-0.1.md) §8,
+`server/alta-mcp/tools/events.mjs`) serves two tools, the Alta tools `mcp.alta.event_emit` and `mcp.alta.event_names`
+(alta-runtime-0.1 §6), which a chart allows its agent like any tool, and which the install's consent shows:
 
 ```
 event_emit { name, data?, id? }     says chart.<chart id>.<name> (declared by an installed chart) or custom.<name>
@@ -212,13 +210,15 @@ event_names {}                      the events the installed charts declare, eac
 
 - `event_emit` goes through the emitter of §4: the same checks, the journal, the send to Inngest. It answers the
   event's `id`, or the problems (a name no installed chart declares, a fact it does not list) as a tool error.
+- **The space** of the event is the one the caller's token names: the server registers Alta's server once per chart
+  instance, with a token of its own, so an agent never says an event in another space; no argument names one. A chart
+  of the machine scope says events of the machine scope.
 - An agent never says an event of the engine's catalog (`flow.…`, `agent.…`, `person.…`, `audio.…`, `knowledge.…`): refused.
 - The tool's own description tells the agent what a fact is, and never to give the words of a message, the content
-  of a file or a secret. The source of the events is `agent`, or the name given with `--source`.
-- The server is registered in the runtime by the chart `flows-inngest` (from 0.3.0), which declares it in its `mcp`
-  as Alta's own server (`"from": { "alta": "events" }`, alta-chart-0.1 §10a): its install step connects it, its proof
-  is `mcp { server: "alta" }`, its removal takes it away. A chart whose agents use the tools requires `flows-inngest`.
-  By hand, in a checkout: the command `alta-event mcp`. Only Alta's own charts name Alta's own server.
+  of a file or a secret. The source of the events is `agent`.
+- The server is the system chart's, not a module's: no chart declares it. A chart whose agents allow one of its tools
+  gets the generated part `alta` (executor `alta.connect`, proof `alta-mcp`, alta-chart-0.1 §10a), and needs no
+  other chart for it; the tools answer while the owner's server runs.
 
 ```json
 "permissions": { "tools": { "allow": ["fs.read", "mcp.alta.event_emit"], "deny": ["shell.run"] } }

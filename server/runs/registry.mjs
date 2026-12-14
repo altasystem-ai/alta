@@ -147,6 +147,11 @@ export const EXECUTORS = [
       secret1: { kind: "secret", required: false }, secret2: { kind: "secret", required: false }, secret3: { kind: "secret", required: false }, secret4: { kind: "secret", required: false } } },
   { id: "mcp.remove", file: "mcp-remove.mjs", lot: "C", cap: "install", os: MAC_LINUX, hosted: true, writes: true, undo: "none",
     args: { chart: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,40}$", required: false }, server: { kind: "text", pattern: "^[a-z][a-z0-9-]{0,27}$" } } },
+  // Alta's own MCP server for one instance (RFC 0020 §6): the token, then mcp.set of the bound runtime (server/alta-mcp/).
+  { id: "alta.connect", file: "alta-connect.mjs", lot: "C", cap: "install", os: MAC_LINUX, hosted: true, writes: true, undo: "auto",
+    args: { chart: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,40}$", required: false }, space: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$", required: false } } },
+  { id: "alta.disconnect", file: "alta-disconnect.mjs", lot: "C", cap: "install", os: MAC_LINUX, hosted: true, writes: true, undo: "none",
+    args: { chart: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,40}$", required: false }, space: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$", required: false } } },
   { id: "service.restart", file: "service-restart.mjs", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, lot: "C", undo: "none", repair: "auto",
     args: { id: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$" } } },
   { id: "database.create", file: "database-create.mjs", cap: "setup", os: MAC_LINUX, hosted: false, writes: true, lot: "C", undo: "none",

@@ -65,7 +65,7 @@ export function installability(c: Chart, host: Host, setup?: Setup): { ok: true 
 }
 
 /** The undo of a part as another executor of the closed list, when there is one. */
-const INVERSE: Record<string, string> = { "agent.create": "agent.archive", "flow.add": "flow.remove", "mcp.add": "mcp.remove", "automation.enable": "automation.disable", "automation.disable": "automation.enable" };
+const INVERSE: Record<string, string> = { "agent.create": "agent.archive", "flow.add": "flow.remove", "mcp.add": "mcp.remove", "alta.connect": "alta.disconnect", "automation.enable": "automation.disable", "automation.disable": "automation.enable" };
 
 /** A step title for a part, from its own title or from what its executor does. */
 export function partTitle(p: ChartPart, args: Record<string, unknown>, undo = false): T2 {
@@ -82,6 +82,8 @@ export function partTitle(p: ChartPart, args: Record<string, unknown>, undo = fa
     case "flow.remove": return t(`Take the flow ${x} off this machine`, `Retirer le flow ${x} de cette machine`);
     case "mcp.add": return t(`Connect the MCP server ${x}`, `Brancher le serveur MCP ${x}`);
     case "mcp.remove": return t(`Take the MCP server ${x} away`, `Retirer le serveur MCP ${x}`);
+    case "alta.connect": return t("Connect Alta's tools", "Brancher les outils d'Alta");
+    case "alta.disconnect": return t("Take Alta's tools away", "Retirer les outils d'Alta");
     case "model.pull": return t(`Download the model ${x}`, `Télécharger le modèle ${x}`);
     case "pkg.install": return t(`Install ${x}`, `Installer ${x}`);
     default: return t(`Do: ${p.id}`, `Faire : ${p.id}`);
@@ -486,7 +488,7 @@ function installSteps(chart: Chart, o: PlanOptions) {
   const platforms = (c.support?.platforms ?? []).map(x => x.os);
   const partStep = (p: ChartPart) => {
     const args = resolveRefs(p.args as Record<string, unknown>, chosen);
-    if (p.do === "agent.create" || p.do === "agent.archive" || p.do === "skill.install" || p.do === "flow.add" || p.do === "mcp.add") args.chart = c.id;
+    if (p.do === "agent.create" || p.do === "agent.archive" || p.do === "skill.install" || p.do === "flow.add" || p.do === "mcp.add" || p.do === "alta.connect") args.chart = c.id;
     // The secrets an MCP server asks are typed at its step (§10a): one input each, feeding secret1 … secret4.
     const secrets = p.do === "mcp.add" ? mcpSecrets(mcpOf(c)[String(p.args?.server ?? "")] as McpServer) : [];
     for (const x of secrets) args[x.arg] = { input: x.arg };
@@ -594,7 +596,7 @@ export function installPlan(chart: Chart, o: PlanOptions = {}): InstallPlan {
     const args = resolveRefs(p.args as Record<string, unknown>, chosen);
     const held = ownedByPart(p, args, c);
     if (held && o.keep?.[ownedKey(held)]) continue;   // another installed chart declares it too: it stays
-    if (inv === "agent.archive" || inv === "mcp.remove" || inv === "flow.remove") args.chart = c.id;
+    if (inv === "agent.archive" || inv === "mcp.remove" || inv === "flow.remove" || inv === "alta.disconnect") args.chart = c.id;
     undo.push({ id: `undo-${p.id}`, kind: "action", title: partTitle(p, args, true), run: { do: inv, args } } as Step);
   }
   return {
