@@ -57,3 +57,4 @@ RFC's header table.
 | [0018](0018-guide-screens.md) | A setup as a few screens, and choices that show what is coming | draft |
 | [0019](0019-chart-previews-speech-soon.md) | What a catalog shows before a chart is added: previews, a voice and a transcription, and charts to come (`previews`, `speech`, `transcription`, `soon`) | accepted |
 | [0024](0024-each-over-a-list.md) | A step per item of a list a step writes (`each` on a name a step writes, `items.json`) | draft |
+| [0029](0029-projects.md) | Projects: the folders a space works on, and charts installed once per project (`projects`, scope `project`, kits) | draft |
