@@ -1,0 +1,303 @@
+{
+  "schema": "alta.chart/0.1",
+  "id": "doctor",
+  "version": "0.1.0",
+  "kind": "agent",
+  "title": {
+    "en": "Doctor",
+    "fr": "Docteur"
+  },
+  "summary": {
+    "en": "An adviser in Chinese medicine, qigong, Ayurveda, acupuncture and herbs.",
+    "fr": "Un conseiller en médecine chinoise, qigong, ayurveda, acupuncture et plantes."
+  },
+  "why": {
+    "en": "The traditional medicines are vast and scattered. An agent that knows them answers questions, suggests practices that fit the person and the season, and says the known interactions of a plant with a treatment. It is not a physician: a serious sign goes to a physician, and a prescribed treatment is never changed.",
+    "fr": "Les médecines traditionnelles sont vastes et éparses. Un agent qui les connaît répond aux questions, propose des pratiques adaptées à la personne et à la saison, et signale les interactions connues d'une plante avec un traitement. Il n'est pas médecin : un signe sérieux va à un médecin, et un traitement prescrit n'est jamais modifié."
+  },
+  "author": "Alta",
+  "license": "LicenseRef-Proprietary",
+  "price": "free",
+  "origin": "alta",
+  "privacy": "personal",
+  "locality": "local-first",
+  "keywords": [
+    "health",
+    "qigong",
+    "ayurveda",
+    "chinese-medicine",
+    "acupuncture",
+    "herbs"
+  ],
+  "categories": [
+    "assistant"
+  ],
+  "support": {
+    "platforms": [
+      {
+        "os": "macos"
+      },
+      {
+        "os": "linux"
+      }
+    ],
+    "hosted": "ok"
+  },
+  "resources": {
+    "cpu": 1,
+    "memory": "1Gi",
+    "disk": "1Gi"
+  },
+  "requires": {
+    "charts": [
+      {
+        "id": "alta-os",
+        "version": ">=0.1.0"
+      }
+    ]
+  },
+  "capabilities": [
+    "install"
+  ],
+  "needs": {
+    "mind": {},
+    "channel": {
+      "features": [
+        "reply"
+      ]
+    }
+  },
+  "values": {
+    "morning-note": {
+      "kind": "boolean",
+      "label": {
+        "en": "A morning practice note",
+        "fr": "Une note de pratique le matin"
+      },
+      "hint": {
+        "en": "One short practice for the day (qigong, breathing, a point, a routine), on the channel.",
+        "fr": "Une courte pratique pour la journée (qigong, respiration, un point, une routine), sur le canal."
+      },
+      "default": false
+    },
+    "hour": {
+      "kind": "text",
+      "label": {
+        "en": "At what time?",
+        "fr": "À quelle heure ?"
+      },
+      "default": "07:00",
+      "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+    }
+  },
+  "skills": [
+    {
+      "slug": "chinese-medicine",
+      "path": "skills/chinese-medicine",
+      "title": {
+        "en": "Chinese medicine",
+        "fr": "Médecine chinoise"
+      }
+    },
+    {
+      "slug": "qigong",
+      "path": "skills/qigong",
+      "title": {
+        "en": "Qigong",
+        "fr": "Qigong"
+      }
+    },
+    {
+      "slug": "ayurveda",
+      "path": "skills/ayurveda",
+      "title": {
+        "en": "Ayurveda",
+        "fr": "Ayurveda"
+      }
+    },
+    {
+      "slug": "acupressure",
+      "path": "skills/acupressure",
+      "title": {
+        "en": "Acupuncture and acupressure",
+        "fr": "Acupuncture et acupression"
+      }
+    },
+    {
+      "slug": "herbs",
+      "path": "skills/herbs",
+      "title": {
+        "en": "Herbs",
+        "fr": "Plantes"
+      }
+    },
+    {
+      "slug": "herb-safety",
+      "path": "skills/herb-safety",
+      "title": {
+        "en": "Safety, interactions and contraindications",
+        "fr": "Sécurité, interactions et contre-indications"
+      }
+    }
+  ],
+  "agents": [
+    {
+      "id": "doctor",
+      "name": {
+        "en": "Doctor",
+        "fr": "Docteur"
+      },
+      "summary": {
+        "en": "Answers on the traditional medicines, suggests practices and says the known interactions.",
+        "fr": "Répond sur les médecines traditionnelles, propose des pratiques et signale les interactions connues."
+      },
+      "role": "operator",
+      "files": [
+        "SOUL.md",
+        "IDENTITY.md",
+        "AGENTS.md"
+      ],
+      "skills": [
+        "chinese-medicine",
+        "qigong",
+        "ayurveda",
+        "acupressure",
+        "herbs",
+        "herb-safety"
+      ],
+      "model": "need:mind",
+      "channel": "need:channel",
+      "permissions": {
+        "tools": {
+          "allow": [
+            "fs.read",
+            "fs.write",
+            "fs.edit",
+            "web.search",
+            "web.fetch",
+            "channel.send"
+          ],
+          "deny": [
+            "shell.run",
+            "web.browse",
+            "secrets.use"
+          ]
+        },
+        "channels": [
+          "need:channel"
+        ]
+      },
+      "wake": [
+        "doctor-morning"
+      ],
+      "instance": [
+        "profile"
+      ]
+    }
+  ],
+  "automations": [
+    {
+      "key": "doctor-morning",
+      "title": {
+        "en": "Morning practice note",
+        "fr": "Note de pratique du matin"
+      },
+      "agent": "doctor",
+      "schedule": {
+        "daily": "$hour"
+      },
+      "message": "automations/doctor-morning.message.md",
+      "spends": "model",
+      "when": {
+        "value": "morning-note",
+        "is": [
+          true
+        ]
+      }
+    }
+  ],
+  "parts": [
+    {
+      "id": "agent",
+      "do": "agent.create",
+      "args": {
+        "agent": "doctor"
+      },
+      "requires": [
+        "need:mind",
+        "need:channel"
+      ],
+      "undo": "archive",
+      "proof": [
+        {
+          "type": "agent",
+          "id": "doctor"
+        }
+      ]
+    },
+    {
+      "id": "morning",
+      "do": "automation.enable",
+      "args": {
+        "key": "doctor-morning"
+      },
+      "requires": [
+        "agent"
+      ],
+      "undo": "auto",
+      "when": {
+        "value": "morning-note",
+        "is": [
+          true
+        ]
+      },
+      "proof": [
+        {
+          "type": "automation",
+          "key": "doctor-morning",
+          "enabled": true
+        }
+      ]
+    }
+  ],
+  "proofs": {
+    "installed": [
+      {
+        "type": "agent",
+        "id": "doctor"
+      }
+    ],
+    "ready": [
+      {
+        "type": "agent",
+        "id": "doctor"
+      },
+      {
+        "type": "need",
+        "id": "channel"
+      }
+    ],
+    "alive": [
+      {
+        "id": "morning-sent",
+        "title": {
+          "en": "The morning note went out",
+          "fr": "La note du matin est partie"
+        },
+        "check": {
+          "type": "automation",
+          "key": "doctor-morning",
+          "ranWithinHours": 26
+        },
+        "every": "1h",
+        "when": {
+          "value": "morning-note",
+          "is": [
+            true
+          ]
+        },
+        "part": "morning"
+      }
+    ]
+  }
+}
