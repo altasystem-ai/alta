@@ -2283,7 +2283,7 @@ that already thinks with a local model and has Telegram paired, there is no sign
 
 ### A module chart (Alta's own, with scripts)
 
-`modules/sunrise/chart.json`, converted from the engine's former module file:
+A small module that gives the sunrise time (an example; Alta's own modules are in `modules/`):
 
 ```json
 {

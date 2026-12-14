@@ -127,7 +127,9 @@ export function chartGuideOf(game: unknown, ids: readonly string[], catalog: rea
         const input = s.inputs?.[0];
         const given = input?.default ?? v?.default;
         if (s.choices?.length) questions.push({ id: `${id}-${s.id}`, title: ct(v?.label ?? s.title ?? s.id), ...(v?.why ? { lead: ct(v.why) } : {}), asks: [{ step: ref }] });
-        else if (given !== undefined && given !== null && (given !== "" || input?.required === false || v?.required === false)) answers.push({ step: ref, is: String(given) });
+        // A value with a default, or one the chart does not require, is answered for the owner (changed on its page).
+        else if (input?.required === false || v?.required === false) answers.push({ step: ref, is: String(given ?? "") });
+        else if (given !== undefined && given !== null && given !== "") answers.push({ step: ref, is: String(given) });
         else questions.push({ id: `${id}-${s.id}`, title: ct(v?.label ?? s.title ?? s.id), asks: [{ step: ref }] });
       } else if (s.id.startsWith("signin-")) {
         signins.push({ id: `${id}-${s.id}`, icon: "key", title: ct(s.title ?? s.id), steps: [ref], asks: ct(s.title ?? s.id), minutes: 2 });

@@ -82,7 +82,6 @@ alta search brief
 CHART                    VERSION    KIND        LOCALITY        REPO           SUMMARY
 briefing                 0.2.0      module      cloud           modules        Morning and bedtime A5 briefs and the morning podcast, delivered to the tablet, annotations watched.
 people-digest            0.2.0      module      cloud           modules        Daily private people digest from read-only WhatsApp history and an optional social cache, for the brief.
-sunrise                  0.1.0      module      local           modules        Sunrise and sunset for the next wake-up at the owner's current place (bedtime brief, wake-up planning).
 ```
 
 <p class="alta-api-caption">Charts that run with the network off</p>
@@ -99,7 +98,6 @@ local-transcription      0.1.0      module      local           modules        V
 local-tts                0.2.0      package     local           modules        Turn a long text into one audio file (Opus, MP3 or WAV) with a local OpenAI-compatible TTS server.
 local-voice              0.1.0      module      local           modules        The Daemon's own voice, made and spoken on this Mac (Qwen3-TTS, local): a preset, a described voice, or the owner's own.
 rhythms                  0.1.0      module      local           modules        Maintenance checkpoints on a fixed calendar: Planning, Check-in, Scorecard, Cleanup, quarterly and charter reviews, proposed to the owner.
-sunrise                  0.1.0      module      local           modules        Sunrise and sunset for the next wake-up at the owner's current place (bedtime brief, wake-up planning).
 alta-os                  0.9.0      system      local           engine         The base of Alta: the Mac's base programs, the machine, the mind, the memory, the agents, the map and the modules, each a part to plan, apply and check.
 ```
 

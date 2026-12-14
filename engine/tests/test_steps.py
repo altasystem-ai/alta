@@ -14,7 +14,7 @@
    engine's standard input only (never argv or env) and refuses a name it does not take or a line that is not JSON.
 6. the real alta-bootstrap: no whole run (plan/apply/check without --part: exit 64), unknown part, --with outside
    modules, a --steps id of another part, the removed install verb and --machine (64); a module this host is not
-   listed for is refused before anything else (exit 65); --part modules plan --with sunrise resolves the in-repo
+   listed for is refused before anything else (exit 65); --part modules plan --with rhythms resolves the in-repo
    module on macOS.
 Temp HOME only, no network, nothing installed; alta-bootstrap is only run in modes that write nothing.
 Usage: python3 engine/tests/test_steps.py
@@ -75,17 +75,17 @@ t("list: requires form a chain to machine, none for machine",
   and req.get("map") == ["agents"] and req.get("modules") == ["agents"], req)
 t("list: nothing applied in a fresh HOME", all(p["applied"] is None for p in (j or {}).get("parts", [])))
 mods = {os.path.basename(m["path"]): m for m in (j or {}).get("modules", [])}   # folder: google is a workflow and a package
-t("list: every module with its platforms (sunrise macOS, supported here)",
-  len(mods) >= 12 and mods.get("sunrise", {}).get("platforms", {}).get("os") == ["macos"]
-  and mods["sunrise"]["supported"] is True, sorted(mods))
+t("list: every module with its platforms (rhythms macOS, supported here)",
+  len(mods) >= 12 and mods.get("rhythms", {}).get("platforms", {}).get("os") == ["macos"]
+  and mods["rhythms"]["supported"] is True, sorted(mods))
 t("list: local-voice is arm64 only (an Intel Mac host: not supported, reason given)",
   step(["list", "--json"], h, ALTA_PLATFORM_OS="macos", ALTA_ARCH="x64")[1]["modules"] and
   not {os.path.basename(m["path"]): m for m in step(["list", "--json"], h, ALTA_PLATFORM_OS="macos", ALTA_ARCH="x64")[1]
        ["modules"]}["local-voice"]["supported"])
 t("list: the four core agents with their platforms",
   sorted(a["id"] for a in (j or {}).get("agents", [])) == ["architect", "guardian", "operator", "reviewer"])
-t("list: every module carries the locality its chart declares (sunrise local, google cloud)",
-  {m["id"]: m.get("locality") for m in (j or {}).get("modules", [])}.get("sunrise") == "local"
+t("list: every module carries the locality its chart declares (rhythms local, google cloud)",
+  {m["id"]: m.get("locality") for m in (j or {}).get("modules", [])}.get("rhythms") == "local"
   and {m["id"]: m.get("locality") for m in (j or {}).get("modules", [])}.get("google") == "cloud",
   [(m["id"], m.get("locality")) for m in (j or {}).get("modules", [])])
 rc, jl, so, se = step(["list", "--json"], h, ALTA_PLATFORM_OS="linux", ALTA_ARCH="x64")
@@ -94,11 +94,11 @@ t("list on Linux: no part and no module claims it",
   and "only on macos" in jl["modules"][0]["why"], so[-500:])
 rc, _, so, se = step(["list"], h)
 t("list (human): one line per part", rc == 0 and so.count("\n") >= 6 and so.startswith("machine"), so)
-t("list (human): a module line says its locality", any(l.startswith("module sunrise") and " local " in l for l in so.splitlines()), so)
+t("list (human): a module line says its locality", any(l.startswith("module rhythms") and " local " in l for l in so.splitlines()), so)
 
 # 2. usage
 for args, why in ((["machine"], "no mode"), (["nope", "plan"], "unknown part"), (["machine", "plan", "--bogus"], "unknown argument"),
-                  (["machine", "plan", "--with", "sunrise"], "--with outside modules"), ([], "nothing")):
+                  (["machine", "plan", "--with", "rhythms"], "--with outside modules"), ([], "nothing")):
     rc, j, so, se = step(args, h)
     t(f"usage: {why} -> exit 64", rc == 64, so + se)
 
@@ -219,9 +219,9 @@ t("apply ok: the marker keeps the inputs it was applied with (--model), and only
   json.load(open(mk("mind"))).get("inputs") == {"model": "local"} and mark.get("inputs") == {}, open(mk("mind")).read())
 rc, j, so, se = step(["agents", "apply"], hm, script=FSTEP, ALTA_PLATFORM_OS="macos")
 t("agents apply without memory: blocked, missing [memory]", rc == 4 and j["missing"] == ["memory"], so)
-rc, j, so, se = step(["modules", "plan", "--with", "sunrise", "--steps", "W"], hm, script=FSTEP, ALTA_PLATFORM_OS="macos")
+rc, j, so, se = step(["modules", "plan", "--with", "rhythms", "--steps", "W"], hm, script=FSTEP, ALTA_PLATFORM_OS="macos")
 t("modules plan --with: passed through (plan is never blocked; missing listed)",
-  rc == 0 and calls()[-1]["argv"][-4:] == ["--with", "sunrise", "--steps", "W"] and j["missing"] == ["agents"], so + se)
+  rc == 0 and calls()[-1]["argv"][-4:] == ["--with", "rhythms", "--steps", "W"] and j["missing"] == ["agents"], so + se)
 rc, j, so, se = step(["machine", "plan", "--untested-platform"], hm, script=FSTEP, ALTA_PLATFORM_OS="linux")
 t("--untested-platform: a Linux host runs the part anyway", rc == 0 and j["status"] == "ok" and j["host"]["os"] == "linux", so + se)
 rc, j, so, se = step(["list", "--json"], hm, script=FSTEP)
@@ -271,17 +271,17 @@ t("without --secrets-stdin: the engine's standard input stays closed (nothing re
 hr = home("real")
 for args, why in ((["plan"], "plan without --part (no whole run)"), (["apply", "--yes"], "apply without --part"),
                   (["check"], "check without --part"), (["plan", "--part", "everything"], "unknown part"),
-                  (["plan", "--part", "machine", "--with", "sunrise"], "--with outside modules"),
+                  (["plan", "--part", "machine", "--with", "rhythms"], "--with outside modules"),
                   (["plan", "--part", "machine", "--steps", "O1"], "a --steps id of another part"),
                   (["plan", "--part", "agents", "--steps", "O1"], "--steps on agents"),
                   (["install"], "the removed install verb"), (["plan", "--machine"], "the removed --machine")):
     rc, j, so, se = step(args + ["--non-interactive"], hr, script=BOOT, ALTA_PLATFORM_OS="macos")
     t(f"alta-bootstrap: {why} -> exit 64", rc == 64, (so + se)[-600:])
 t("alta-bootstrap: the refusals wrote nothing", os.listdir(hr) == [], os.listdir(hr))
-rc, j, so, se = step(["plan", "--part", "modules", "--with", "sunrise", "--json", "--non-interactive"], hr, script=BOOT,
+rc, j, so, se = step(["plan", "--part", "modules", "--with", "rhythms", "--json", "--non-interactive"], hr, script=BOOT,
                      ALTA_PLATFORM_OS="linux")
 t("alta-bootstrap: a module this host is not listed for -> exit 65 before anything else",
-  rc == 65 and j and any("sunrise" in s["text"] and "only on macos" in s["text"] for s in j["steps"]), (so + se)[-800:])
+  rc == 65 and j and any("rhythms" in s["text"] and "only on macos" in s["text"] for s in j["steps"]), (so + se)[-800:])
 rc, j, so, se = step(["plan", "--part", "modules", "--with", "local-voice", "--json", "--non-interactive"], hr, script=BOOT,
                      ALTA_PLATFORM_OS="macos", ALTA_ARCH="x64")
 t("alta-bootstrap: an arm64-only module on an Intel Mac -> exit 65", rc == 65, (so + se)[-800:])

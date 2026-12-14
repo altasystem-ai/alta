@@ -12,7 +12,7 @@ const ROOT = join(__dirname, "..");
 const chart = (id: string) => JSON.parse(readFileSync(join(ROOT, "modules", id, "chart.json"), "utf8")) as Chart;
 const HOST = { os: "macos", arch: "arm64", mode: "local", has: ["audio"], machine: { cpu: 8, memory: 64 * 2 ** 30, disk: 500 * 2 ** 30, gpu: true } } as const;
 /** GET /api/game with the install quests of these charts, as the server renders them. */
-const served = (ids: string[]) => ({ game: { branches: [{ id: "core", quests: ids.flatMap(id => chartToQuests(chart(id), { host: HOST as never, change: "control", installed: { "alta-os": "0.5.0", sunrise: "0.1.0" } }).quests) }] } });
+const served = (ids: string[]) => ({ game: { branches: [{ id: "core", quests: ids.flatMap(id => chartToQuests(chart(id), { host: HOST as never, change: "control", installed: { "alta-os": "0.5.0" } }).quests) }] } });
 
 describe("catalogView", () => {
   const v = catalogView(DEMO_CATALOG, DEMO_SYSTEM);
@@ -23,7 +23,7 @@ describe("catalogView", () => {
   it("puts forward one addable chart with a sentence on why, and lists the others not added", () => {
     expect(v.suggested && addable(v.suggested) && !!v.suggested.why).toBe(true);
     expect(v.cards.every(c => c.listed && !c.installed)).toBe(true);
-    expect(v.cards.map(c => c.id)).not.toContain("sunrise");
+    expect(v.cards.map(c => c.id)).not.toContain("google-tools");
     expect(v.total).toBe(v.cards.length);
   });
   it("filters by category and searches the words, accents ignored", () => {
@@ -86,7 +86,7 @@ describe("chartDetailOf", () => {
     expect(d.health).toBe(DEMO_SYSTEM.releases.find(r => r.chart === "briefing")!.health);
     expect(d.settings.find(s => s.id === "delivery-target")?.value).toEqual({ en: "iPad", fr: "iPad" });
     expect(d.settings.find(s => s.need === "mind")).toBeTruthy();
-    expect(d.comesWith.map(c => c.id)).toEqual(["sunrise"]);
+    expect(d.comesWith.map(c => c.id)).toEqual([]);
     expect(d.lately.slice(0, 2).map(l => l.kind)).toEqual(["upgrade", "install"]);
   });
 });

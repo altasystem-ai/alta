@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Full fresh-HOME apply of every part, one command each (engine/STEPS.md), with real sunrise; service/API adapters
+"""Full fresh-HOME apply of every part, one command each (engine/STEPS.md), with a real module (external-drive-ingest); service/API adapters
 are the bootstrap selftest's. The machine-library steps (H, R, G, V, Y) are tests/test_bootstrap_machine.py's: here the
 machine part runs S4, S1, S2, the memory part S3 and X, the modules part W, M2, M3; the mind part has no fake here.
 Usage: python3 tests/test_bootstrap_full_workflow.py ENGINE WORKFLOWS PROOF_DIR
@@ -76,7 +76,7 @@ env.update({"ALTA_OLLAMA_URL": f"http://127.0.0.1:{osrv.server_address[1]}/" + u
             "ALTA_OLLAMA_RETRY_SLEEP": "0.1", "ALTA_PULL_POLL": "0.05"})
 common = ["apply", "--yes", "--non-interactive", "--slug", "proofowner", "--channel", "none", "--embeddings", "ollama"]
 PARTS = (("machine", ["--steps", "S4,S1,S2"]), ("memory", ["--steps", "S3,X"]), ("agents", []), ("map", []),
-         ("modules", ["--steps", "W,M2,M3", "--with", "sunrise"]))
+         ("modules", ["--steps", "W,M2,M3", "--with", "external-drive-ingest"]))
 live = Path.home() / "Library/LaunchAgents"
 before = {str(p): p.read_bytes() for p in live.glob("*.plist")}
 out, rcs = "", []
@@ -97,16 +97,16 @@ log = ("FULL BOOTSTRAP: " + " ".join(cmd) + "\n"
 print(log, end="")
 assert before == {str(p): p.read_bytes() for p in live.glob("*.plist")}, "live plists changed"
 assert r.returncode == 0 and len(rcs) == len(PARTS), "a part failed; see bootstrap.log"
-link = home / ".local/bin/sunrise.py"
-assert link.resolve() == workflows / "sunrise/sunrise.py"
+link = home / ".local/bin/external-drive-ingest.sh"
+assert link.resolve() == workflows / "external-drive-ingest/external-drive-ingest.sh"
 manifest = home / "alta_system/proofowner-os/core/MANIFEST.yaml"
-assert "alta-system/workflows/sunrise" in manifest.read_text()
+assert "alta-system/workflows/external-drive-ingest" in manifest.read_text()
 assert (home / ".config/alta/system.toml").exists()
 assert (home / ".openclaw/workspace-reviewer/AGENTS.md").is_file()
 assert "== modules" in r.stdout
 # the modules apply refreshes the system map at once (the game reads the new module from it)
 assert "OK    modules map" in r.stdout, "the modules apply did not refresh the map"
-result = ("PASS full fresh-HOME apply of every part --with sunrise; owner selection + link + agents/modules verified\n"
+result = ("PASS full fresh-HOME apply of every part --with external-drive-ingest; owner selection + link + agents/modules verified\n"
           "PASS live LaunchAgents unchanged; services/API simulated, no real launchctl invoked\n")
 with (proof / "bootstrap.log").open("a") as f:
     f.write(result)

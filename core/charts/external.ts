@@ -95,7 +95,7 @@ export const NET_BY_ARG: Readonly<Record<string, readonly { arg: string; values:
       "flows-inngest": { net: "install", hosts: ["github.com", "release-assets.githubusercontent.com", "objects.githubusercontent.com", "registry.npmjs.org"] },
       // modules/briefing: the brief is written by a model, with mail, calendar, weather and news, and delivered.
       briefing: { net: "run" },
-      sunrise: { net: null }, rhythms: { net: null }, "people-digest": { net: null }, "external-drive-ingest": { net: null },
+      rhythms: { net: null }, "people-digest": { net: null }, "external-drive-ingest": { net: null },
     },
   }],
   "backup.init": [{ arg: "connector", values: { "local-disk": { net: null } } }],

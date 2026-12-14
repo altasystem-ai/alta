@@ -20,6 +20,7 @@ for b in $ROOT/blocks/*(/); do
   o=$(HOME=$T/home ALTA_OS_REPO=$T/core ALTA_SYSTEM_TOML=$T/system.toml /usr/bin/python3 -I $ROOT/brief-compose.py contract $b 2>&1) \
     && say OK "contract ${b:t}" || say FAIL "contract ${b:t}: $(print -r -- $o | grep -m1 FAIL)"
 done
+out=$(zsh $ROOT/tests/sunrise-selftest.sh 2>&1) && say OK "sunrise-selftest.sh ($(print -r -- $out | grep -c '^ok') ok)" || { say FAIL "sunrise-selftest.sh"; print -r -- $out | grep '^FAIL' | head -5; }
 /usr/bin/python3 -I $ROOT/podcast-episode.py --help >/dev/null 2>&1 && say OK "podcast-episode.py --help" || say FAIL "podcast-episode.py --help"
 print "END selftest fail=$f"
 (( f == 0 ))

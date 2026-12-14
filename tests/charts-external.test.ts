@@ -30,7 +30,7 @@ const service = (o: Record<string, unknown> = {}) => ({ id: "svc", name: "Svc", 
 describe("Alta's own charts and the examples", () => {
   it("every one says its locality and passes", () => {
     for (const p of ["engine", "examples/chart-agent/morning-brief", "examples/chart-agent/video-editor", "examples/chart-team/studio",
-      ...["briefing", "external-drive-ingest", "flows-inngest", "google", "google-tools", "ipad", "local-tts", "local-voice", "people-digest", "remarkable", "remarkable-tools", "rhythms", "sunrise"].map(m => `modules/${m}`)]) {
+      ...["briefing", "external-drive-ingest", "flows-inngest", "google", "google-tools", "ipad", "local-tts", "local-voice", "people-digest", "remarkable", "remarkable-tools", "rhythms"].map(m => `modules/${m}`)]) {
       const c = load(p);
       expect(c.locality, p).toMatch(/^(local|local-first|cloud)$/);
       expect(checkChart(c, { files: readChartFolder(join(ROOT, p)) }), p).toEqual([]);
@@ -58,7 +58,7 @@ describe("Alta's own charts and the examples", () => {
     delete c.locality; delete c.external;
     expect(errors(c)).toEqual([]);
     expect(warnings(c).map(w => w.rule)).toContain("chart.locality-required");
-    const s = load("modules/sunrise");
+    const s = load("modules/rhythms");
     delete s.locality;
     expect(errors(s)).toEqual([]);
     expect(warnings(s).map(w => w.rule)).toEqual(["chart.locality-required"]);
@@ -95,7 +95,7 @@ describe("the rules", () => {
   });
   it("chart.locality-first: a required run-time service, or nothing online at all", () => {
     expect(rules({ ...editor(), external: { services: [service()] } })).toContain("chart.locality-first");
-    const s = load("modules/sunrise");
+    const s = load("modules/rhythms");
     expect(rules({ ...s, locality: "local-first" })).toContain("chart.locality-first");
     // A network tool alone (message) is enough for local-first.
     const e = editor();
@@ -181,7 +181,7 @@ describe("the floor, row by row", () => {
     const v = load("modules/local-voice");
     expect(floor(v).level).toBe("local");
     expect(netUses(v, {}).map(u => u.phase)).toEqual(["install"]);
-    expect(floor(load("modules/sunrise")).level).toBe("local");
+    expect(floor(load("modules/rhythms")).level).toBe("local");
   });
   it("a sign-in: cloud when required, local-first when optional", () => {
     const c = brief();
@@ -252,7 +252,7 @@ describe("widening", () => {
     const req = clone(b);
     req.external.services.find((s: any) => s.id === "weather").required = true;
     expect(widenings(b, req)).toContain("required weather");
-    const s = load("modules/sunrise");
+    const s = load("modules/rhythms");
     expect(widenings(s, { ...s, locality: "cloud" })).toContain("locality local → cloud");
     expect(widens(old, clone(old))).toBe(false);
   });
@@ -285,7 +285,7 @@ describe("how the consent step says it", () => {
     expect(v.fr).toContain("Seulement pour l'installer.");
   });
   it("a chart that says nothing: its author did not say", () => {
-    const c = load("modules/sunrise");
+    const c = load("modules/rhythms");
     delete c.locality; delete c.external;
     expect((chartToQuests(c).quests[0].steps[0].hint as { en: string }).en).toContain(LOCALITY_WORDS.undeclared.en);
   });

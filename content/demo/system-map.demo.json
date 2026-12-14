@@ -44,14 +44,6 @@
    }
   },
   {
-   "id": "sunrise",
-   "kind": "workflow",
-   "prov": "example",
-   "src": {
-    "file": "examples/catalogue.json"
-   }
-  },
-  {
    "id": "ipad",
    "kind": "workflow",
    "prov": "example",
@@ -113,21 +105,6 @@
    "src": {
     "file": "examples/maya/MANIFEST.yaml",
     "key": "modules.rhythms"
-   }
-  },
-  {
-   "owner": "maya",
-   "module": "sunrise",
-   "state": "running",
-   "prov": "example",
-   "check": {
-    "check": "ok",
-    "measured_at": null
-   },
-   "missing": [],
-   "src": {
-    "file": "examples/maya/MANIFEST.yaml",
-    "key": "modules.sunrise"
    }
   }
  ],
