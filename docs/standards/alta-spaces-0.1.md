@@ -131,7 +131,8 @@ The runtime knows no space. Each object of an instance takes a **runtime name** 
   names from it in what it hands the adapter (`RenderInput.agent` and its automations' keys, `McpInput.name`,
   alta-runtime-0.1 §3), and the owner label carries the space. The proofs of the plan name the runtime names too
   (`runtimeCheck`: `agent { id }`, `automation { key }`, `mcp { server }`, and each check of an `all`). A chart writes
-  only its ids, never a runtime name, and never `space`.
+  only its ids, never a runtime name, and never `space`. The guard reads every instance the same way, and keeps its
+  readings under `guardKey` (`<chart>/<id>` in the machine scope and in `default`, `<space>/<chart>/<id>` elsewhere).
 - **Alta's own server** of an instance is `alta-` and the first 10 hex digits of `sha256("<space or machine>/<chart>")`
   (`altaServerName`): `atelier-nord/social-posts` is `alta-5b6da94d4a`, `machine/flows-inngest` is `alta-0d5c4c777b`.
   A chart never names a server id that starts with `alta-` (`chart.mcp-alta`).

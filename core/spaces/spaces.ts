@@ -386,6 +386,14 @@ export function runtimeCheck<K extends { type?: unknown }>(scope: string | undef
   if (x.type === "all" && Array.isArray(x.of)) return { ...x, of: x.of.map(c => runtimeCheck(scope, c)) };
   return k;
 }
+/**
+ * The key of an instance's proof or part in the guard's state and in a round (`<chart>/<local>`, RFC 0020 §5): bare in
+ * the machine scope and in `default`, as before spaces; `<space>/<chart>/<local>` in another space, so that two
+ * instances of one chart never share a reading, an incident or a failure count.
+ */
+export function guardKey(scope: string | undefined, chart: string, local: string): string {
+  return !scope || scope === MACHINE_SCOPE || scope === DEFAULT_SPACE ? `${chart}/${local}` : `${scope}/${chart}/${local}`;
+}
 /** The runtime name of the Alta server of one instance: `alta-` and the first 10 hex digits of sha256("<scope>/<chart>"). */
 export function altaServerName(scope: string, chart: string): string {
   return `alta-${sha256(instanceId(scope, chart)).slice(0, 10)}`;

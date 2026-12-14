@@ -617,7 +617,12 @@ threads); these changes follow the code:
   automations' keys and `McpInput.name` are runtime names, and the owner label carries `space`. The grammar is 64
   characters for an agent or an automation key, 30 for a chart's own MCP server (open question 2), refused at the
   consent as `NameTooLong` (a 10th entry of `SPACE_REFUSALS`). The check `agent { id }` takes a runtime name (64
-  characters). The guard and the generated install quest still serve the machine scope and `default` only (the note
-  above): reading and repairing an instance of another space needs proof keys that carry the space.
+  characters).
+- **The guard reads every instance.** Its proofs and parts are read with the runtime names (`runtimeCheck`), and kept
+  under `guardKey`: `<chart>/<id>` in the machine scope and in `default` (as before), `<space>/<chart>/<id>` in another
+  space; a round's rows and the journal's lines carry `space` there, and the machine's document and the telling read
+  the same keys. A sync repair of a part gets the instance's `space`; an automation rerun its runtime name. The
+  generated install quest (`core.<chart>.install`) is still served for the machine scope and `default` only (the note
+  above): its uid names no space, and the conditions its steps write go to the record that uid finds.
 - **Removing an instance ends what it holds in its space**: its threads are stopped and its agreements (RFC 0022) end,
   journaled `ended`; removing a space stops its threads before its folders go to the archive.

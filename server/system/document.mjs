@@ -54,6 +54,7 @@ const R = await core("charts/repairs.ts");
 const W = await core("system/titles.ts");
 const C = await core("charts/conditions.ts");
 const T = await core("system/todo.ts");
+const SP = await core("spaces/spaces.ts");
 const Y = await core("system/sync.ts");
 
 export const systemPath = () => join(HOME, ".local/state/alta/system.json");
@@ -146,7 +147,7 @@ const createdBy = p => T.createdBy(p ?? {});
  *   releases  [{ record, chart, raw, chosen, skillNames? }]: the release record, the chart with its needs bound, the
  *             chart file, the chosen values with the bindings (what a `when` reads), the names the chart's own skills
  *             write in their SKILL.md (by slug)
- *   guard     the guard's state: `{ proofs: { "<chart>/<proof id>": { failures, incident, lastAt, unreadableSince? } },
+ *   guard     the guard's state: `{ proofs: { "<chart>/<proof id>" (`<space>/<chart>/<proof id>` outside default, guardKey): { failures, incident, lastAt, unreadableSince? } },
  *             objects?: { "<object id>": { sync?, health, reason?, since } } }`: `since` is kept while an object's
  *             statuses and reason are the same (RFC 0004 §5f)
  *             parts?: { "<chart>/<part id>": { status: "ok" | "drift" | "unknown", lastAt, checks } }: the parts'
@@ -170,7 +171,8 @@ export function buildDocument({ target, at, repair = S.DEFAULT_REPAIR_POLICY, al
   const system = releases.find(r => (r.raw ?? r.chart)?.kind === "system");
   const before = guard?.objects && typeof guard.objects === "object" ? guard.objects : {};
   const entries = guard?.proofs ?? {};
-  const rows = new Map(round.map(x => [`${x.chart}/${x.proof}`, x]));
+  // Keyed as the guard keys them: `<space>/` before an instance of a space other than default (RFC 0020 §5).
+  const rows = new Map(round.map(x => [SP.guardKey(x.space, x.chart, x.proof), x]));
 
   const docReleases = [...releases].sort((a, b) => (a.record.chart < b.record.chart ? -1 : a.record.chart > b.record.chart ? 1 : String(a.record.space ?? "") < String(b.record.space ?? "") ? -1 : 1)).map(({ record, chart, raw, chosen, runtime, skillNames = {} }) => {
     const id = record.chart;
@@ -179,7 +181,8 @@ export function buildDocument({ target, at, repair = S.DEFAULT_REPAIR_POLICY, al
     const objects = [];
     const seen = new Set();
     const alive = (chart?.proofs?.alive ?? []).filter(p => V.holds(p.when, chosen));
-    const aliveHealth = new Map(alive.map(p => [p.id, proofHealth(p, entries[`${id}/${p.id}`], rows.get(`${id}/${p.id}`), atMs)]));
+    const key = local => SP.guardKey(scope, id, local);
+    const aliveHealth = new Map(alive.map(p => [p.id, proofHealth(p, entries[key(p.id)], rows.get(key(p.id)), atMs)]));
     const answer = answerOf(runtime);
     const seenAt = readOf(runtime);
     // The owner label of the instance (alta-runtime §3.2): its space, absent for the machine scope (RFC 0020 §5).
@@ -222,7 +225,7 @@ export function buildDocument({ target, at, repair = S.DEFAULT_REPAIR_POLICY, al
     // A part's `check` as last read: the guard's reading, or the release record's `Ready` condition when it is newer
     // (the run engine writes it when the part's step proof passed, so every check passed then).
     const partRead = (pid, p) => {
-      const r = partReading(readings, `${id}/${pid}`);
+      const r = partReading(readings, key(pid));
       const c = record.conditions?.[`part-${pid}`];
       const since = c?.state === "Ready" && typeof c.since === "string" ? Date.parse(c.since) : NaN;
       if (Number.isFinite(since) && (!r || since > r.lastAt)) return { status: "ok", lastAt: since, checks: (p.proof ?? []).map(() => "pass") };
@@ -298,9 +301,9 @@ export function buildDocument({ target, at, repair = S.DEFAULT_REPAIR_POLICY, al
       if (p.proof) {
         const proofId = `need-${p.id}`;
         const own = alive.find(x => x.id === proofId);
-        const carrier = own || !system ? id : system.record.chart;
+        const carrier = own || !system ? key(proofId) : SP.guardKey(S.releaseScope(system.raw ?? system.chart, system.record), system.record.chart, proofId);
         const proof = own ?? (system?.chart?.proofs?.alive ?? []).find(x => x.id === proofId);
-        h = proofHealth(proof, entries[`${carrier}/${proofId}`], rows.get(`${carrier}/${proofId}`), atMs);
+        h = proofHealth(proof, entries[carrier], rows.get(carrier), atMs);
       }
       add("connection", need, p.label, { status: "synced" }, healthOfProof(h), h.readAt ? { readAt: h.readAt } : {});
     }
@@ -319,7 +322,7 @@ export function buildDocument({ target, at, repair = S.DEFAULT_REPAIR_POLICY, al
       const local = S.proofLocalId("part", pid);
       const c = installingCond(`proof/part/${pid}`);
       // Its last reading, when the guard read it since (a part `Failed` is read at every round: its `readAt`).
-      const seenAt = c && Array.isArray(p.proof) && p.proof.length ? partReading(readings, `${id}/${pid}`)?.lastAt : undefined;
+      const seenAt = c && Array.isArray(p.proof) && p.proof.length ? partReading(readings, key(pid))?.lastAt : undefined;
       if (c) { add("proof", local, title, c.state === "Drifted" ? { status: "out-of-sync", reason: "PartDrift" } : { status: "unknown" }, { status: "unknown" }, seenAt ? { readAt: iso(seenAt) } : {}); continue; }
       if (!Array.isArray(p.proof) || !p.proof.length) continue;
       const r = partRead(pid, p);
@@ -339,7 +342,7 @@ export function buildDocument({ target, at, repair = S.DEFAULT_REPAIR_POLICY, al
   const todo = T.todos([...releases].filter(r => r.chart).sort((a, b) => (a.record.chart < b.record.chart ? -1 : 1)).map(({ record, chart, raw, chosen }) => {
     const incidents = {};
     for (const p of chart.proofs?.alive ?? []) {
-      const inc = entries[`${record.chart}/${p.id}`]?.incident;
+      const inc = entries[SP.guardKey(S.releaseScope(raw ?? chart, record), record.chart, p.id)]?.incident;
       if (inc) incidents[p.id] = { ...(inc.stop ? { stop: inc.stop } : {}), ...(inc.asked ? { asked: inc.asked } : {}) };
     }
     // The guard's sync repair (RFC 0004 lot 4e): what it puts back by itself is no todo.

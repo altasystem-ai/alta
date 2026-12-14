@@ -455,6 +455,16 @@ Any other check, and every check in the machine scope and in `default`, is retur
 function runtimeCheck<K extends { type?: unknown }>(scope: string | undefined, k: K): K
 ```
 
+### `guardKey` <Badge type="info" text="function" />
+
+The key of an instance's proof or part in the guard's state and in a round (`<chart>/<local>`, RFC 0020 §5): bare in
+the machine scope and in `default`, as before spaces; `<space>/<chart>/<local>` in another space, so that two
+instances of one chart never share a reading, an incident or a failure count.
+
+```ts
+function guardKey(scope: string | undefined, chart: string, local: string): string
+```
+
 ### `altaServerName` <Badge type="info" text="function" />
 
 The runtime name of the Alta server of one instance: `alta-` and the first 10 hex digits of sha256("&lt;scope&gt;/&lt;chart&gt;").
