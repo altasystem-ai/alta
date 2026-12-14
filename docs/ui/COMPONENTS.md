@@ -794,7 +794,9 @@ signin"`; `row`: `data-state="done | now | todo | bad"`.
 a window of the system, a step that keeps failing): the page may send a notification.
 
 **Props.** `onboarding` (the guide), `shipped` (the charts the interface ships), `begin()` (from `start` to the first
-question), `made` (read only: the name, the icon and the facts of the card). Attribute: `heading`.
+question), `made` (read only: the name, the icon and the facts of the card). Attribute: `heading`. Slot `made`: the
+page's own view in place of the card of what is being made (a chart's `alta-chart-preview`); it is given `answers`
+(by step) and `host` at each draw.
 
 **The agreement.** The Install button agrees to the steps of the charts in `shipped` only. Every plan is still asked
 and kept in the details. A plan that asks for a secret, or a step of another chart, waits for its own card. A step
@@ -808,6 +810,61 @@ cannot be made yet is left to the install.
 **Accessibility.** One heading per screen, focused when the screen changes; the drawer's handle is a `separator` moved
 with the arrow keys (460 to 900 px, kept on this browser); the progress is a `progressbar` with its percentage in
 words; the part to install is a list, each state a word.
+
+## 27. Chart catalog `alta-chart-catalog`
+
+**Purpose.** What the agent can do next: the charts added on this machine, the one chart put forward, and the catalog
+by category (RFC 0019).
+
+**Renders.** `catalogView()` of `@altasystem/ui-core` over a `SystemSource`: the system document (alta.system/1) for
+the state of each chart added, in a word; `GET /api/charts` for the cards (`title`, `summary`, `why`, `icon`,
+`categories`, `status`, `off`). The suggested chart is the first listed, not added, addable chart with a `why`. A card
+says in one grey line why this machine cannot take it (`off`, the server's sentence), else what it connects, else its
+size, else the service it goes through. An announced chart (`status: "soon"`) is dashed and cannot be added. Icons are
+read with the token (`SystemSource.file`) and shown from a blob.
+
+**States.** Host: `loading | ready | error`. `card`: `data-soon`, `data-off`; `line`: `data-line="off | signins |
+size | service | local"`; `mac-word`: `data-health`.
+
+**Events.** `alta-chart-add` `{ chart }` (the big card's button, an addable card), `alta-chart-open` `{ chart }` (a
+chart added), `alta-chart-system` (the link to System), `alta-chart-filter` `{ category }`.
+
+**Props.** `source` (a `SystemSource`), `refresh()`, `view` (read only). Attributes: `agent` (the main agent's name:
+"Add to Nova"), `category`.
+
+**Accessibility.** The filters are a group of toggle buttons (`aria-pressed`); the search is a labelled search field;
+a card that cannot be added is `aria-disabled`.
+
+## 28. Chart preview `alta-chart-preview`
+
+**Purpose.** What a chart makes, beside the questions that add it, in place of the agent's card.
+
+**Renders.** The chart's `previews` whose `when` holds for the answers given so far (each value's default otherwise),
+the first one shown with its caption and, when several hold, a button per preview. Without previews: what it takes of
+this machine (`resources` against `host.machine`, as bars), what goes online (`external.services`), what comes with
+it (`requires.charts`). It runs nothing.
+
+**States.** Host: `previews | takes | empty`. `gauge`: `data-resource="disk | memory"`, `data-short`.
+
+**Props.** `chart` (a row of `GET /api/charts`), `source`, `answers` (by step, as `alta-setup` gives them), `catalog`
+(for the names of what comes with it), `host`.
+
+## 29. Chart page `alta-chart-detail`
+
+**Purpose.** The page of a chart added: its state, its settings, what came with it, what it did lately, its version.
+
+**Renders.** `chartDetailOf(row, doc, history, catalog)`: the state is the document's; the settings are the release's
+values (each value's label and the chosen choice's label) and its needs (their provider, with "Change"); "Comes with"
+names each required chart with its state; "Lately" lists the revisions (`GET /api/charts/history`) and the repairs
+the guard made, newest first. No automatic-update switch: a chart changes version only when its owner upgrades it.
+
+**States.** Host: `empty | ready`. `state`, `row-words`: `data-health`; `late`: `data-kind="install | upgrade |
+change | rollback | repair"`.
+
+**Events.** `alta-chart-change` `{ chart, need }`, `alta-chart-remove` `{ chart }`. The page plays the change (the
+need's step) and the removal (the chart's remove quest).
+
+**Props.** `detail`, `source`. Attribute: `agent` ("Remove from Nova").
 
 ---
 

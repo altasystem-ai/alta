@@ -18,6 +18,7 @@ import {
 } from "../../../../core/system/document";
 import type { ChartListing } from "../../../../core/charts/listing";
 import type { ConditionReason } from "../../../../core/charts/conditions";
+import type { Binding } from "../../../../core/charts/needs";
 import type { Text } from "../model";
 import { AltaError, callerOver, fetchTransport, type ClientOptions, type Transport } from "../client";
 
@@ -48,6 +49,9 @@ export interface CatalogChart {
   /** The chart's agents (`{ id, name, summary? }`; a system chart's main agent last, `main`, without a summary): what
    *  an available chart would bring, and the grey line of an installed agent when its object has no `summary`. */
   agents?: { id: string; name: Text; summary?: Text }[];
+  /** Its values as the chart declares them, and its needs bound for this machine (RFC 0018). */
+  values?: Record<string, unknown>;
+  needs?: Record<string, Binding>;
   /** Whether it can be added on this machine, and why not. */
   installable?: { ok: true } | { ok: false; reason: ConditionReason; detail: string };
 }

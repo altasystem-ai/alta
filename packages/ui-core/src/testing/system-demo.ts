@@ -18,6 +18,7 @@ import remarkable from "../../../../modules/remarkable/chart.json";
 import localTranscription from "../../../../modules/local-transcription/chart.json";
 import driveIngest from "../../../../modules/external-drive-ingest/chart.json";
 import { listingOf } from "../../../../core/charts/listing";
+import { bind } from "../../../../core/charts/needs";
 import type { Host } from "../../../../core/platform/platform";
 import type { SystemDocument } from "../../../../core/system/document";
 import type { ListedChart, SystemSource } from "../flows/system";
@@ -28,7 +29,7 @@ export const DEMO_SYSTEM = doc as SystemDocument;
 
 type ChartJson = {
   id: string; version: string; kind: string; origin?: string; title?: Text; summary?: Text;
-  agents?: { id: string; name?: Text; summary?: Text }[]; main?: { name?: unknown };
+  agents?: { id: string; name?: Text; summary?: Text }[]; main?: { name?: unknown }; values?: Record<string, unknown>; needs?: unknown;
 };
 /** The demo's Mac (64 GB, Apple silicon): what the catalog says this machine can take. */
 const DEMO_HOST: Host = { os: "macos", arch: "arm64", mode: "local", has: ["gui", "audio", "keychain", "terminal", "local-device", "sudo"], machine: { cpu: 12, memory: 64 * 2 ** 30, disk: 900 * 2 ** 30, gpu: true } };
@@ -41,6 +42,7 @@ function row(c: ChartJson): ListedChart {
   return {
     id: c.id, version: c.version, kind: c.kind, origin: c.origin ?? "community", ...(c.title ? { title: c.title } : {}),
     ...(c.summary ? { summary: c.summary } : {}), ...(have ? { installed: have } : {}), agents, ...listingOf(c, DEMO_HOST),
+    ...(c.values ? { values: c.values } : {}), ...(c.needs ? { needs: bind(c as never, {}, DEMO_HOST) } : {}),
   };
 }
 

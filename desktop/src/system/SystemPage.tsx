@@ -1,7 +1,7 @@
 // The System screen: what runs on this Mac, by chart and by object (agents, skills, automations, connections, proofs),
 // each with its two states (in sync? does it work?), and what runs outside any chart. The UI library's
 // <alta-system-list> draws it; here, only Alta Company's words around it and what an action does: it opens Setup over
-// that chart's install.
+// that chart's install, or the Charts page's drawer for a chart not added yet.
 //
 // It reads the system state document (alta.system/1) and the catalog from Alta OS's server (GET /api/system and
 // GET /api/charts). While the server has no GET /api/system yet (it answers 404), and in the demo, the page shows the
@@ -26,9 +26,11 @@ export function SystemPage({ session, lang, go }: { session: Session; lang: Lang
       : liveOrDemo(systemSource({ token: session.token }), systemDemo(), mode => setExample(mode === "demo"));
     // An action is the page's: a step of a chart's install opens Setup; the plan and a repair stay there too.
     // The row's action names its chart ({ chart, do, step? }): a todo (`do: "step"`) opens Setup over that one step;
-    // an available chart (`do: "install"`), Setup over its install (its plan, then its steps).
+    // an available chart (`do: "install"`), the Charts page's drawer that adds it.
     const onAction = (e: Event) => {
       const d = (e as CustomEvent<{ chart?: string; do?: string; step?: string }>).detail;
+      // An available chart is added from the Charts page's drawer: its questions, one agreement, its install.
+      if (d?.do === "install" && d.chart) { location.hash = `#charts/${d.chart}/add`; return; }
       go("setup", d?.chart, d?.do === "step" ? d.step : undefined);
     };
     el.addEventListener("alta-system-action", onAction);

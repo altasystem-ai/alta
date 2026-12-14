@@ -1,0 +1,187 @@
+// The Charts view: what the agent can do next (the catalog of GET /api/charts, RFC 0019), what each chart added does on
+// this machine (the system state document alta.system/1), and the guide that adds one (alta-onboarding 0.3 `screens`).
+// Pure: no DOM, no I/O. The view never computes a state: an installed chart's state is the document's, a chart this
+// machine cannot take says the reason the server wrote (`off`), a provider too big for it stays greyed (RFC 0018).
+import { CHART_CATEGORIES, type ChartCategory } from "../../../../core/charts/chart";
+import { parseBytes } from "../../../../core/platform/resources";
+import { PROVIDERS } from "../../../../core/charts/needs";
+import { NEED_TITLE } from "../../../../core/charts/plan";
+import type { ReleaseRecord } from "../../../../core/charts/catalog";
+import type { GuideScreens, InstallRow, QuestionScreen } from "../../../../core/onboarding/onboarding";
+import type { HealthStatus, SyncStatus, SystemDocument, SystemRelease } from "../../../../core/system/document";
+import type { Text } from "../model";
+import type { Text as CoreText } from "../../../../core/steps/text";
+
+/** A text of the chart or of the served quest, as the guide's format types it. */
+const ct = (t: unknown) => t as CoreText;
+import type { ListedChart } from "./system";
+
+export { CHART_CATEGORIES, type ChartCategory };
+
+// ------------------------------------------------------------------ the catalog
+
+/** A chart added on this machine, as the catalog lists it on top: its state is the document's. */
+export interface OnMac { id: string; title: Text; icon?: string; health: HealthStatus; sync: SyncStatus; repairedAt?: string }
+/** What the card says under its sentence, in one grey line (a key of the library's words and its values). */
+export interface CardLine { key: "off" | "signins" | "size" | "service" | "local"; text?: Text; n?: number; name?: string; bytes?: number }
+export interface CatalogView {
+  onMac: OnMac[];
+  /** The one chart put forward: listed, not added, addable here, with a sentence on why. */
+  suggested?: ListedChart;
+  /** The categories some card has, in the format's order, each with its count (before the search). */
+  categories: { id: ChartCategory; n: number }[];
+  /** All cards (listed and not added) before the filter. */
+  total: number;
+  /** The cards shown: the filter and the search applied, the addable first, then the greyed, then those announced. */
+  cards: ListedChart[];
+}
+
+const said = (t: Text, lang: string): string => (typeof t === "string" ? t : (lang.startsWith("fr") ? t?.fr ?? t?.en : t?.en) ?? "");
+const norm = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+/** Whether a card can be added here: ready, not greyed by the machine, the server says it is installable. */
+export const addable = (c: ListedChart): boolean => (c.status ?? "ready") === "ready" && !c.off && c.installable?.ok !== false;
+const rank = (c: ListedChart) => (addable(c) ? 0 : c.status === "soon" ? 2 : 1);
+
+/** The catalog as the page shows it, for a category (absent: all) and a search. */
+export function catalogView(charts: readonly ListedChart[], doc: SystemDocument | null | undefined, o: { category?: string; query?: string; lang?: string } = {}): CatalogView {
+  const lang = o.lang ?? "en";
+  const byId = new Map(charts.map(c => [c.id, c]));
+  const releases = doc?.releases ?? [];
+  const added = new Set([...releases.map(r => r.chart), ...charts.filter(c => c.installed).map(c => c.id)]);
+  const onMac = releases.filter(r => byId.get(r.chart)?.listed).map((r): OnMac => {
+    const c = byId.get(r.chart)!;
+    const repairedAt = lastRepair(r);
+    return { id: r.chart, title: c.title ?? r.chart, ...(c.icon ? { icon: c.icon } : {}), health: r.health, sync: r.sync, ...(repairedAt ? { repairedAt } : {}) };
+  });
+  const listed = charts.filter(c => c.listed && !added.has(c.id));
+  const suggested = listed.find(c => addable(c) && c.why);
+  const categories = CHART_CATEGORIES.map(id => ({ id, n: listed.filter(c => c.categories?.includes(id)).length })).filter(x => x.n > 0);
+  const q = norm(o.query?.trim() ?? "");
+  const cards = listed
+    .filter(c => !o.category || c.categories?.includes(o.category as ChartCategory))
+    .filter(c => !q || [c.title, c.summary, c.why].some(t => t && norm(said(t, lang)).includes(q)))
+    .map((c, i) => [c, i] as const)
+    .sort((a, b) => rank(a[0]) - rank(b[0]) || a[1] - b[1])
+    .map(([c]) => c);
+  return { onMac, ...(suggested ? { suggested } : {}), categories, total: listed.length, cards };
+}
+
+/** The last repair the guard made on one of a release's objects (an ISO date), if any. */
+function lastRepair(r: SystemRelease): string | undefined {
+  return r.objects.map(o => o.lastRepair).filter(l => l && l.result === "fixed").map(l => l!.at).sort().at(-1);
+}
+
+/** The grey line of a card: why not here, else what it connects, else what it takes of the disk, else where it goes online. */
+export function cardLine(c: ListedChart): CardLine {
+  if (c.off) return { key: "off", text: c.off };
+  if (c.signins?.length) return { key: "signins", n: c.signins.length, name: c.signins[0].tool ?? c.signins[0].id };
+  const disk = c.resources?.disk !== undefined ? parseBytes(c.resources.disk) : null;
+  if (disk) return { key: "size", bytes: disk };
+  const online = c.services?.find(s => s.required !== false);
+  if (online) return { key: "service", name: online.name };
+  return { key: "local" };
+}
+
+/** A size said the way a person reads it: "4 GB", "600 MB" (rounded). */
+export function sizeWords(bytes: number, lang: string): string {
+  // Charts declare sizes in binary units ("4Gi", "600Mi"): said back as written.
+  const gb = bytes / 2 ** 30, fr = lang.startsWith("fr");
+  if (gb >= 1) { const n = gb >= 10 ? Math.round(gb) : Math.round(gb * 10) / 10; return `${fr ? String(n).replace(".", ",") : n} ${fr ? "Go" : "GB"}`; }
+  return `${Math.max(1, Math.round(bytes / 2 ** 20 / 10) * 10)} ${fr ? "Mo" : "MB"}`;
+}
+
+// ------------------------------------------------------------------ the guide that adds a chart
+
+type ServedStep = { id: string; kind?: string; title?: Text; hint?: Text; choices?: unknown[]; inputs?: { default?: unknown; required?: boolean }[]; run?: { do?: string } };
+type ServedGame = { game?: { branches?: { quests?: { uid: string; steps?: ServedStep[] }[] }[] } };
+
+/** The served install quest of a chart (`core.<id>.install`), or undefined. */
+export function installQuestOf(game: unknown, id: string): ServedStep[] | undefined {
+  for (const b of (game as ServedGame)?.game?.branches ?? []) for (const q of b.quests ?? []) if (q.uid === `core.${id}.install`) return q.steps ?? [];
+  return undefined;
+}
+
+/**
+ * The guide that adds `ids` (the charts it requires first, the chart last) as screens: one question per choice the
+ * owner makes (a value with choices, a need this machine leaves open), the other values answered with their default
+ * and the needs already bound with their provider; then one list of what is installed, agreed to once (the charts
+ * are passed as `shipped`: the Add button is their agreement), then the install. Undefined while a quest is not served.
+ */
+export function chartGuideOf(game: unknown, ids: readonly string[], catalog: readonly ListedChart[]): unknown {
+  const beats = ids.map(id => ({ id, kind: "quest", quest: `core.${id}.install` }));
+  const questions: QuestionScreen[] = [], install: InstallRow[] = [], answers: NonNullable<GuideScreens["answers"]> = [];
+  for (const id of ids) {
+    const steps = installQuestOf(game, id);
+    if (!steps) return undefined;
+    const c = catalog.find(x => x.id === id);
+    const parts: string[] = [], signins: InstallRow[] = [];
+    for (const s of steps) {
+      const ref = `${id}/${s.id}`;
+      if (s.id.startsWith("need-")) {
+        const b = c?.needs?.[s.id.slice(5)];
+        const open = (s.choices?.length ?? 0) > 1 && (!b || b.status === "choose");
+        if (open) questions.push({ id: `${id}-${s.id}`, title: ct(s.title ?? s.id), ...(s.hint ? { lead: ct(s.hint) } : {}), asks: [{ step: ref }] });
+        else if (b?.provider) answers.push({ step: ref, is: b.provider });
+      } else if (s.id.startsWith("value-")) {
+        const v = c?.values?.[s.id.slice(6)] as { label?: Text; why?: Text; default?: unknown; required?: boolean } | undefined;
+        const input = s.inputs?.[0];
+        const given = input?.default ?? v?.default;
+        if (s.choices?.length) questions.push({ id: `${id}-${s.id}`, title: ct(v?.label ?? s.title ?? s.id), ...(v?.why ? { lead: ct(v.why) } : {}), asks: [{ step: ref }] });
+        else if (given !== undefined && given !== null && (given !== "" || input?.required === false || v?.required === false)) answers.push({ step: ref, is: String(given) });
+        else questions.push({ id: `${id}-${s.id}`, title: ct(v?.label ?? s.title ?? s.id), asks: [{ step: ref }] });
+      } else if (s.id.startsWith("signin-")) {
+        signins.push({ id: `${id}-${s.id}`, icon: "key", title: ct(s.title ?? s.id), steps: [ref], asks: ct(s.title ?? s.id), minutes: 2 });
+      } else if (s.kind === "action" || s.run) parts.push(ref);
+    }
+    const disk = c?.resources?.disk !== undefined ? parseBytes(c.resources.disk) : null;
+    if (parts.length) install.push({ id, title: ct(c?.title ?? id), ...(c?.summary ? { why: ct(c.summary) } : {}), steps: parts, ...(disk ? { size: Math.round(disk / 1e6) } : {}) });
+    install.push(...signins);
+  }
+  return { schema: "alta.onboarding/0.3", beats, screens: { questions, install, ...(answers.length ? { answers } : {}) } satisfies GuideScreens };
+}
+
+// ------------------------------------------------------------------ the page of a chart added
+
+export interface DetailSetting { id: string; label: Text; value: Text; /** A need: its provider can be changed (a plan, then the owner's yes). */ need?: string }
+export interface DetailLately { at: string; kind: "install" | "upgrade" | "change" | "rollback" | "repair"; version?: string; repair?: string }
+export interface ChartDetail {
+  id: string; title: Text; summary?: Text; icon?: string; version?: string; pinned?: boolean;
+  /** The document's two axes for the release; absent when the document does not list it yet. */
+  health?: HealthStatus; sync?: SyncStatus;
+  settings: DetailSetting[];
+  comesWith: { id: string; title: Text; health?: HealthStatus }[];
+  lately: DetailLately[];
+}
+
+/** What the page of an added chart shows: its state, its settings as the release keeps them, what came with it, its history. */
+export function chartDetailOf(c: ListedChart, doc: SystemDocument | null | undefined, history: readonly ReleaseRecord[] = [], catalog: readonly ListedChart[] = []): ChartDetail {
+  const rel = doc?.releases.find(r => r.chart === c.id);
+  const current = [...history].sort((a, b) => a.revision - b.revision).at(-1);
+  const chosen = current?.values ?? {};
+  const settings: DetailSetting[] = [];
+  for (const [id, raw] of Object.entries(c.values ?? {})) {
+    const v = raw as { kind?: string; label?: Text; default?: unknown; choices?: { id: string; label?: Text }[] };
+    const x = chosen[id] ?? v.default;
+    if (x === undefined || x === null || x === "" || !v.label) continue;
+    const ch = v.choices?.find(o => o.id === String(x));
+    settings.push({ id, label: v.label, value: ch?.label ?? (typeof x === "boolean" ? { en: x ? "On" : "Off", fr: x ? "Oui" : "Non" } : String(x)) });
+  }
+  for (const [need, b] of Object.entries(c.needs ?? {})) {
+    const p = current?.bindings?.[need] ?? b.provider;
+    if (p) settings.push({ id: `need:${need}`, label: NEED_TITLE[b.kind] ?? need, value: PROVIDERS.find(x => x.id === p)?.label ?? p, need });
+  }
+  const byId = new Map(catalog.map(x => [x.id, x]));
+  const comesWith = (c.comesWith ?? []).filter(r => r.id !== "alta-os").map(r => {
+    const h = doc?.releases.find(x => x.chart === r.id)?.health;
+    return { id: r.id, title: byId.get(r.id)?.title ?? r.id, ...(h ? { health: h } : {}) };
+  });
+  const lately: DetailLately[] = [
+    ...history.map(h => ({ at: h.date, kind: (h.reason === "change" || h.reason === "rollback" || h.reason === "upgrade" ? h.reason : "install") as DetailLately["kind"], version: h.version })),
+    ...(rel?.objects ?? []).flatMap(o => (o.lastRepair && o.lastRepair.result === "fixed" ? [{ at: o.lastRepair.at, kind: "repair" as const, repair: o.lastRepair.kind }] : [])),
+  ].filter(l => l.at).sort((a, b) => (a.at < b.at ? 1 : -1)).slice(0, 6);
+  return {
+    id: c.id, title: c.title ?? c.id, ...(c.summary ? { summary: c.summary } : {}), ...(c.icon ? { icon: c.icon } : {}),
+    ...(rel?.version ?? c.installed ? { version: rel?.version ?? c.installed } : {}), ...(rel?.pinned ? { pinned: true } : {}),
+    ...(rel ? { health: rel.health, sync: rel.sync } : {}), settings, comesWith, lately,
+  };
+}

@@ -6,6 +6,7 @@
 // field and the field cleared in the same tick, put in the JSON body of that one request, and nowhere else. A secret
 // is never sent to another origin, nor over plain HTTP off loopback (error `secret-origin`, nothing sent). Errors are
 // built from the status and the server's `error` word only, never from the request.
+import type { ReleaseRecord } from "../../../core/charts/catalog";
 import type { PlanCard, RunProgress, SigninLive } from "../../../core/runs/card";
 import { isSecretHandle, safeSecretTarget, takeSecret } from "./secret";
 import type { Text } from "./model";
@@ -112,6 +113,12 @@ export interface AltaClient {
   chartChangePlan(a: { id: string; need: string; provider: string }): Promise<ChartChangePlan>;
   /** The owner agrees to that plan (capability install): the new revision is written; `revision` is the plan's `from.revision`. */
   chartChange(a: { id: string; need: string; provider: string; revision: number }): Promise<ChartAnswered>;
+  /** Read only: a chart's revisions (GET /api/charts/history), oldest first. */
+  chartHistory?(id: string): Promise<{ chart: string; current: number | null; releases: ReleaseRecord[] }>;
+  /** The owner asks to remove a chart (capability install): its remove quest (`quest`) undoes what it made, step by step. */
+  chartRemove?(id: string): Promise<{ ok: true; chart: string; quest: string }>;
+  /** After its remove quest: its release goes to the archive (capability install). */
+  chartForget?(id: string): Promise<{ ok: true; chart: string }>;
 }
 /** What POST /api/charts/consent, /api/charts/answer and /api/charts/change answer. */
 export interface ChartAnswered { ok?: boolean; chart?: string; revision?: number; written?: boolean; [k: string]: unknown }
@@ -222,5 +229,8 @@ export function clientOver(transport: Transport, o: { token?: () => string; page
     chartAnswer: a => call<ChartAnswered>("POST", "/api/charts/answer", a),
     chartChangePlan: a => call<ChartChangePlan>("POST", "/api/charts/change/plan", a),
     chartChange: a => call<ChartAnswered>("POST", "/api/charts/change", a),
+    chartHistory: id => call("GET", `/api/charts/history?id=${enc(id)}`),
+    chartRemove: id => call("POST", "/api/charts/remove", { id }),
+    chartForget: id => call("POST", "/api/charts/forget", { id }),
   };
 }
