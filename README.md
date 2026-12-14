@@ -32,8 +32,11 @@ they call. Alta OS installs all of it, connects it and keeps it running.
 ## For developers: Agent Charts
 
 What Alta OS installs is described in an **Agent Chart**: one folder with a `chart.json` that says what an agent
-needs. The same folder installs on any machine and any runtime Alta OS knows. A chart is data, never code, and the
-same rules check it everywhere.
+needs. The same folder installs on any machine and any runtime Alta OS knows.
+
+The folder can carry code the agent runs: skills, flows and their scripts, MCP servers. What is declarative is the
+install itself: `chart.json` describes each part as data, with no install script and no templating, and Alta OS
+installs it with its own steps. Every file is pinned by its digest and the same rules check the chart everywhere.
 
 ```sh
 npm install --global @altasystem/cli        # Node 20 or later
