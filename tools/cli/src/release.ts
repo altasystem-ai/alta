@@ -93,6 +93,9 @@ export function planLines(c: Chart, values: Json, plan: { steps: unknown[]; undo
     const id = String(s.id).slice(5), u = undo.get(id);
     return `  ${id.padEnd(20)} ${s.run?.do ?? ""}${argsText(s.run?.args)}${u ? `   undo: ${u.run?.do}` : "   no undo"}`;
   }));
+  // What an upgrade takes away: a part of the installed revision this version no longer has (its inverse runs).
+  const retire = of("retire-");
+  if (retire.length) lines.push("taken away:", ...retire.map(s => `  ${String(s.id).padEnd(20)} ${s.run?.do ?? ""}${argsText(s.run?.args)}`));
   const proofs = steps.filter(s => s.check && (String(s.id).startsWith("part-") || String(s.id).startsWith("ready-")));
   if (proofs.length) lines.push("proofs:", ...[...new Set(proofs.map(s => checkText(s.check)))].map(x => `  ${x}`));
   // What the consent step says of repairs (RFC 0004 section 5c): what runs by itself and is reported, what is always
@@ -486,7 +489,10 @@ export function changeLines(ch: Json | null | undefined, rel: Json, id: string):
   const removed = (ch.removed ?? []) as Json[];
   const lines = [`against revision ${rel.revision} (${rel.version}), part by part:`, ...row("kept", ch.kept ?? []), ...row("changed", ch.changed ?? []), ...row("new", ch.added ?? []),
     ...row("removed", removed.map(p => `${p.id} (${p.do}${p.agent ? ` ${p.agent}` : ""})`))];
-  if (removed.length) lines.push(`  what the removed parts made stays on this machine (\`alta status\` lists it as no longer wanted): the upgrade does not undo it; \`alta uninstall ${id} --yes\` then \`alta install ${id} --yes\` undoes every part, then installs this version`);
+  const retired = new Set(((ch.retired ?? []) as string[]));
+  const stays = removed.filter(p => !retired.has(String(p.id)));
+  if (retired.size) lines.push(`  taken away by the upgrade, each with its own step: ${[...retired].join(", ")}`);
+  if (stays.length) lines.push(`  what ${stays.map(p => p.id).join(", ")} made stays on this machine (\`alta status\` lists it as no longer wanted): the upgrade has no step to undo it; \`alta uninstall ${id} --yes\` then \`alta install ${id} --yes\` undoes every part, then installs this version`);
   return lines;
 }
 

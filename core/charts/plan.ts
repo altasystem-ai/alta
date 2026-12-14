@@ -68,6 +68,8 @@ export function installability(c: Chart, host: Host, setup?: Setup): { ok: true 
 }
 
 /** The undo of a part as another executor of the closed list, when there is one. */
+/** The executor that undoes a part's executor, when there is one (a removal's `undo-<id>`, an upgrade's `retire-<id>`). */
+export const inverseOf = (executor: string): string | undefined => INVERSE[executor];
 const INVERSE: Record<string, string> = { "agent.create": "agent.archive", "flow.add": "flow.remove", "mcp.add": "mcp.remove", "alta.connect": "alta.disconnect", "automation.enable": "automation.disable", "automation.disable": "automation.enable" };
 
 /** A step title for a part, from its own title or from what its executor does. */
@@ -252,6 +254,10 @@ export interface PlanOptions {
   /** The space the chart is installed in (RFC 0020): the consent names it in what the chart reads of its knowledge; a
    *  space other than `default` goes in the `space` argument of the steps of its parts (their runtime names, §5). */
   space?: string;
+  /** The parts of the revision this one replaces (an upgrade, a rollback) that this chart no longer has, generated
+   *  parts included (an MCP server's `mcp-<id>`), with that revision's arguments: each one whose executor has an inverse
+   *  becomes a step `retire-<id>` that takes away what it made (alta-chart §15, "An upgrade takes away a removed part"). */
+  retired?: ChartPart[];
   /** The space blocks some chart of that space declares: a read of another block gets a line that says no chart fills it. */
   filledBlocks?: readonly string[];
 }
@@ -620,6 +626,18 @@ function installSteps(chart: Chart, o: PlanOptions) {
   for (const n of Object.keys(needsOf(chart))) placeNeed(n);
   for (const id of Object.keys(values)) placeValue(id);
   for (const [id] of signins) placeSignin(id);
+
+  // 4. What a removed part of the revision replaced made, taken away (its inverse, with that revision's arguments): it
+  // comes with the consent of the new revision. A part whose undo is `none`, or whose executor has no inverse, stays.
+  owner = "consent";
+  for (const p of o.retired ?? []) {
+    const inv = INVERSE[p.do];
+    if (!inv || p.undo === "none" || expanded.has(p.id)) continue;
+    const args = { ...(p.args as Record<string, unknown> ?? {}) };
+    if (inv === "agent.archive" || inv === "mcp.remove" || inv === "flow.remove" || inv === "alta.disconnect") args.chart = c.id;
+    if (args.chart && o.space && o.space !== "default") args.space = o.space;
+    push({ id: `retire-${p.id}`, kind: "action", title: partTitle(p, args, true), run: { do: inv, args } } as Step);
+  }
 
   // 5. Ready: one check per proof; a chart with none is ready once installed.
   const ready = (c.proofs?.ready ?? []).filter(x => !("when" in (x as object)) || holds((x as { when?: never }).when, chosen));

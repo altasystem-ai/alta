@@ -101,6 +101,7 @@ describe("alta upgrade <folder> of a chart that ships a flow", () => {
     });
     const plan = await alta("upgrade", "./studio", "--server", base);
     expect(plan.out, plan.err).toMatch(/removed {2}review \(automation\.enable\)/);
-    expect(plan.out).toMatch(/the upgrade does not undo it/);
+    expect(plan.out).toMatch(/taken away by the upgrade, each with its own step: review/);
+    expect(plan.out).toMatch(/retire-review/);
   }, 60_000);
 });

@@ -2021,7 +2021,11 @@ an app's page, a dashboard, a phone):
    then the chart's own sign-ins it requires; then the value step of each value its `args` reference, the value it can be made from
    (`from: "values.<id>"`) right before it;
 3. the need, value and sign-in steps not placed yet, in that order;
-4. the `ready-<n>` steps.
+4. in a new revision (an upgrade, a rollback), a step `retire-<part id>` for each part of the revision it replaces
+   that this chart no longer has (a generated part included, such as `mcp-<server>`) and whose executor has an
+   inverse (`agent.create`, `flow.add`, `mcp.add`, `alta.connect`, `automation.enable`, `automation.disable`), unless
+   its undo is `none`: the inverse, with that revision's arguments (selector `consent`);
+5. the `ready-<n>` steps.
 
 For `alta-os` on a Mac with nothing connected: `consent`, `requires-runtime-openclaw` (until the part `machine` has
 written the runtime's release), `part-base`, `part-machine`, `need-mind`, `signin-need-claude`, `part-bind-need-mind`,
@@ -2039,9 +2043,15 @@ Uninstall runs each part's `undo` in reverse order; a part with `undo: "none"` s
 the difference between the two plans and, when `widens()` is true, the consent again: each part of the new chart is
 `kept`, `changed` (the part differs, an agent's files or a shipped flow's files differ) or `new` against the installed
 revision, and each part of the installed revision the new chart no longer has is `removed` (`changes` in the answer of
-`POST /api/charts/template`). An upgrade runs a part whose proof fails and an agent whose files change; it does not
-undo a removed part in this version: what it made stays, and the machine's document lists an object of it that
-carries the chart's label as no longer wanted (`ObjectExtra`); uninstalling, then installing the new version, undoes it. A provider changed after
+`POST /api/charts/template`). An upgrade runs a part whose proof fails and an agent whose files change. **An upgrade
+takes away a removed part**: each removed part whose executor has an inverse becomes a step `retire-<part id>` (the
+order above), with its own plan card and the owner's yes, run with the arguments of the revision replaced (read from its
+kept copy; an MCP server's input is resolved from that copy's `mcp`, and a server that copy declares
+`from: { alta: … }`, the way Alta's own charts registered theirs before RFC 0020, is the runtime's `alta`). The
+inverse removes only what the chart registered (an MCP server another chart or the owner registered under the name
+stays, and the card says so). A removed part with no inverse, or whose revision's files are not kept here, stays: the
+machine's document lists an object of it that carries the chart's label as no longer wanted (`ObjectExtra`);
+uninstalling, then installing the new version, undoes it. A provider changed after
 `Ready` shows its own plan under the need step (§14), what it adds to what leaves the machine included, and is
 written only once the owner agrees. A rollback is the install plan of
 the revision gone back to, from its kept copy and with its values, with its own consent step; the refusals of §14

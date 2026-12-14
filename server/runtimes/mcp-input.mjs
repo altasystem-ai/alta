@@ -17,7 +17,9 @@
 //
 // Read only. Never a secret: the release keeps none.
 
-import { installedChart, MACHINE } from "../lib/charts.mjs";
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { chartsDir, installedChart, MACHINE } from "../lib/charts.mjs";
 import { bin } from "../lib/bins.mjs";
 import { core } from "../lib/core.mjs";
 import { ownerLabel } from "./render-input.mjs";
@@ -29,15 +31,39 @@ const SERVER_ID = /^[a-z][a-z0-9-]{0,27}$/;
 /** A program's absolute path on this machine, else its bare name (the runtime's own PATH then finds it, or fails). */
 const program = name => { try { return bin(name); } catch { return name; } };
 
-export function mcpInput({ chart, server, space } = {}) {
+const readJson = f => { try { return JSON.parse(readFileSync(f, "utf8")); } catch { return null; } };
+
+/**
+ * A server of the revision the release replaced that its chart no longer declares (an upgrade takes it away: the step
+ * `retire-mcp-<id>`, alta-chart §15): its declaration in that revision's kept copy, or null.
+ */
+function retiredServer(c, server, scope) {
+  if (Object.hasOwn(M.mcpOf(c.raw), server)) return null;
+  const was = c.release.replaced?.revision;
+  if (!Number.isInteger(was)) return null;
+  const h = readJson(join(chartsDir(scope), c.release.chart ?? c.raw.id, "releases", `${was}.json`));
+  const old = typeof h?.kept === "string" && existsSync(join(h.kept, "chart.json")) ? readJson(join(h.kept, "chart.json")) : null;
+  const def = old?.id === c.raw.id ? M.mcpOf(old)[server] : undefined;
+  return def && typeof def === "object" ? { chart: old, def } : null;
+}
+
+export function mcpInput({ chart, server, space, state } = {}) {
   if (!chart) return { chart, server, error: "no chart named" };
   if (typeof server !== "string" || !SERVER_ID.test(server)) return { chart, server, error: "no server named" };
   const c = installedChart(chart, space);
   if (!c) return { chart, server, error: `the chart ${chart} is not installed${space ? ` in ${space}` : ""}` };
+  const scope0 = SP.chartScope(c.raw) === "machine" ? MACHINE : SP.isScope(c.release.space) ? c.release.space : SP.DEFAULT_SPACE;
+  // Taking away a server the revision replaced declared (`state: "off"`): its name is all the runtime needs. A server
+  // registered the way Alta's own charts did before RFC 0020 §6 (`from: { alta: … }`) was registered as `alta`.
+  const gone = state === "off" ? retiredServer(c, server, scope0) : null;
+  if (gone) {
+    const legacy = gone.def.from && typeof gone.def.from === "object" && "alta" in gone.def.from;
+    const name = SP.runtimeName(scope0, legacy ? M.ALTA_SERVER : server);
+    return { chart, server, owner: ownerLabel({ ...c.release, chart }), name, secrets: [] };
+  }
   const spec = M.mcpSpec(c.chart, server, c.release.values ?? {});
   if (!spec) return { chart, server, error: `the chart ${chart} has no MCP server ${server} with these values` };
-  const scope = SP.chartScope(c.raw) === "machine" ? MACHINE : SP.isScope(c.release.space) ? c.release.space : SP.DEFAULT_SPACE;
-  const name = SP.runtimeName(scope, spec.name);
+  const name = SP.runtimeName(scope0, spec.name);
   if (name.length > SP.RUNTIME_SERVER_MAX) return { chart, server, error: `${name} is longer than the runtime takes for an MCP server (${SP.RUNTIME_SERVER_MAX})` };
   const words = new Map(M.mcpSecrets(M.mcpOf(c.chart)[server]).map(x => [x.arg, x.label]));
   const out = { chart, server, owner: ownerLabel({ ...c.release, chart }), name, secrets: spec.secrets.map(x => ({ arg: x.arg, label: words.get(x.arg) })) };

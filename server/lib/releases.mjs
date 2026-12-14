@@ -539,7 +539,32 @@ function partChanges(before, c, folder) {
   }
   const now = new Set((c.parts ?? []).map(p => p.id));
   for (const p of old.parts ?? []) if (!now.has(p.id)) out.removed.push({ id: p.id, do: p.do, ...(p.args?.agent ? { agent: p.args.agent } : {}) });
+  // A generated part gone too (an MCP server's `mcp-<id>`, the instance's Alta server), and those the upgrade takes away.
+  const gen = new Set(B.withMainPart(c).map(p => p.id));
+  for (const p of B.withMainPart(old)) if (!gen.has(p.id) && !out.removed.some(x => x.id === p.id)) out.removed.push({ id: p.id, do: p.do });
+  out.retired = retiredParts(before, c).filter(p => P.inverseOf(p.do) && p.undo !== "none").map(p => p.id);
   return out;
+}
+
+/**
+ * The parts a revision had that `c` no longer has (generated parts included: an MCP server's `mcp-<id>`, the instance's
+ * Alta server), with that revision's arguments (its values resolved), read from the revision's kept copy: what an
+ * upgrade (or a rollback) takes away with its steps `retire-<id>` (core/charts/plan.ts `retired`). `rec`: the history
+ * record or the release of that revision; empty when its files are not kept here.
+ */
+function retiredParts(rec, c) {
+  const folder = [rec?.kept, rec?.folder].find(f => typeof f === "string" && existsSync(join(f, "chart.json")) && (!rec.digest || digest(f) === rec.digest));
+  const old = folder ? readJson(join(folder, "chart.json")) : null;
+  if (!old || old.id !== c?.id) return [];
+  const now = new Set(B.withMainPart(c).map(p => p.id));
+  const chosen = V.withDefaults(old.values, rec.values ?? {});
+  return B.withMainPart(old).filter(p => !now.has(p.id) && V.holds(p.when, chosen)).map(p => ({ ...p, args: V.resolveRefs(p.args ?? {}, chosen) }));
+}
+/** The parts the revision a release replaced had and its chart no longer has (retiredParts), or none. */
+function retiredSince(r, c, scope) {
+  const was = r?.replaced?.revision;
+  if (!Number.isInteger(was)) return [];
+  return retiredParts(history(r.chart, scope).find(x => x.revision === was), c);
 }
 
 /** Refuses a new revision before anything is written: a pinned release, a lower version, agent files edited by hand. */
@@ -602,7 +627,7 @@ export function template({ id, values = {}, bindings: picked, localOnly, space }
   return { chart: c, space: scope, values: all, digest: digest(folder), from: catalogFrom(id) ?? null, installable: P.installability(c, host, ownerSetup({ picked, localOnly })),
     ...(blocked ? { blocked: { state: "Blocked", ...blocked } } : {}),
     ...(c.needs ? { bindings } : {}),
-    plan: P.installPlan(c, { values: all, installed: installed(scope), bindings, carries, runtime: boundRuntime(id) ?? undefined, sources: sources(), host, repairPolicy, keep, ...spacePlanOptions(c, scope) }),
+    plan: P.installPlan(c, { values: all, installed: installed(scope), bindings, carries, runtime: boundRuntime(id) ?? undefined, sources: sources(), host, repairPolicy, keep, ...spacePlanOptions(c, scope), ...(r ? { retired: retiredParts(r, c) } : {}) }),
     ...(Object.keys(keep).length ? { kept: Object.entries(keep).map(([k, owner]) => ({ kind: k.slice(0, k.indexOf(":")), id: k.slice(k.indexOf(":") + 1), owner })) } : {}),
     ...(refusal && !r ? { refused: refusal } : {}),
     repairPolicy, repairs: repairChoices(B.expandChart(c, bindings, { carries }), repairPolicy),
@@ -875,7 +900,7 @@ export function rollbackPlan({ id, revision, space }, host) {
   const owned = ownerConflicts(c, scope);
   return { chart: c, space: scope, values: all, installable: P.installability(c, host),
     from: { revision: r.revision ?? 1, version: r.version }, to: { revision: target.revision, version: target.version },
-    plan: P.installPlan(c, { values: all, installed: installed(scope), rollback: { from: r.version }, bindings: releaseBindings(c, r, host), carries: carriesFor(c), runtime: boundRuntime(id) ?? undefined, repairPolicy: readPolicy().policy, keep: keepOnRemove(c, scope), ...spacePlanOptions(c, scope) }),
+    plan: P.installPlan(c, { values: all, installed: installed(scope), rollback: { from: r.version }, bindings: releaseBindings(c, r, host), carries: carriesFor(c), runtime: boundRuntime(id) ?? undefined, repairPolicy: readPolicy().policy, keep: keepOnRemove(c, scope), ...spacePlanOptions(c, scope), retired: retiredParts(r, c) }),
     ...(owned.length ? { refused: { reason: "ObjectOwned", detail: OWN.conflictDetail(id, owned), owned } } : no ? { refused: { reason: no.refusal, detail: no.detail } } : {}),
     edited: editedFiles(r), rewrite: rewriteSteps(r, c, folder) };
 }
@@ -1025,7 +1050,7 @@ export function installedCharts(host) {
     if (!c || c.id !== id) continue;
     const have = installed(scope === MACHINE ? DEFAULT_SPACE : scope);
     const back = r.reason === "rollback" && typeof r.replaced?.version === "string" ? { rollback: { from: r.replaced.version } } : {};
-    out.push({ chart: c, removing: !!r.removing, options: { change: "control", values: r.values, installed: have, ...back, bindings: releaseBindings(c, r, host), carries: carriesFor(c), runtime: boundRuntime(id) ?? undefined, sources: src, ...(host ? { host } : {}), repairPolicy, keep: keepOnRemove(c, scope), ...spacePlanOptions(c, scope) } });
+    out.push({ chart: c, removing: !!r.removing, options: { change: "control", values: r.values, installed: have, ...back, bindings: releaseBindings(c, r, host), carries: carriesFor(c), runtime: boundRuntime(id) ?? undefined, sources: src, ...(host ? { host } : {}), repairPolicy, keep: keepOnRemove(c, scope), ...spacePlanOptions(c, scope), retired: retiredSince(r, c, scope) } });
   }
   return out;
 }
