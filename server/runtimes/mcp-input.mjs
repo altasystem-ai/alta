@@ -71,7 +71,7 @@ export function mcpInput({ chart, server, space, state } = {}) {
   const words = new Map(M.mcpSecrets(M.mcpOf(c.chart)[server]).map(x => [x.arg, x.label]));
   const shared = M.mcpOf(c.chart)[server]?.share === "space";
   const agents = shared ? null : (c.chart.agents ?? []).filter(a => typeof a?.id === "string" && a.id !== "main"
-    && (a.permissions?.tools?.allow ?? []).some(t => typeof t === "string" && t.startsWith(`mcp.${server}.`) && !(a.permissions?.tools?.deny ?? []).includes(t))).map(a => SP.runtimeName(scope, a.id));
+    && (a.permissions?.tools?.allow ?? []).some(t => typeof t === "string" && t.startsWith(`mcp.${server}.`) && !(a.permissions?.tools?.deny ?? []).includes(t))).map(a => SP.runtimeName(scope0, a.id));
   const out = { chart, server, owner: ownerLabel({ ...c.release, chart }), name, ...(agents ? { agents } : {}), secrets: spec.secrets.map(x => ({ arg: x.arg, label: words.get(x.arg) })) };
   if (spec.way === "url") return { ...out, http: { url: spec.url, transport: spec.transport, headers: spec.headers } };
   const run = spec.way === "npm"
