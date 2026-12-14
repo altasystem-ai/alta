@@ -271,6 +271,8 @@ export function checkProblems(at: string, c: Check): string[] {
   if (c.type === "bin" && !BIN_NAME.test(String(c.name ?? ""))) p.push(`${at}: bin check needs a program name`);
   if (c.type === "permission" && !(PERMISSIONS as readonly unknown[]).includes(c.name)) p.push(`${at}: permission check needs name ${PERMISSIONS.join(", ")}`);
   if (c.type === "channel" && (!CHANNEL_ID.test(String(c.id ?? "")) || (c.state !== undefined && !(CHANNEL_STATES as readonly unknown[]).includes(c.state)))) p.push(`${at}: channel check needs an id and a state of ${CHANNEL_STATES.join(", ")}`);
+  // A channel group of a space (RFC 0020 §8): its runtime name, `<talk id>` in default, `<space>--<talk id>` elsewhere.
+  if (c.type === "channel" && c.group !== undefined && (typeof c.group !== "string" || !/^[a-z][a-z0-9-]{0,63}$/.test(c.group))) p.push(`${at}: a channel check's group is the runtime name of a channel group of a space`);
   if (c.type === "account") {
     const scopes = ACCOUNT_SCOPES[String(c.service)];
     if (!scopes || (c.scope !== undefined && !scopes.includes(String(c.scope)))) p.push(`${at}: account check needs service ${Object.keys(ACCOUNT_SCOPES).join(", ")} and a scope it has`);
@@ -288,7 +290,10 @@ export function checkProblems(at: string, c: Check): string[] {
     if (!ok) p.push(`${at}: part check takes inputs { ${PART_INPUTS.join(" | ")}: a word or "need:<id>" }, at least one`);
   }
   if (c.type === "mcp" && !/^[a-z0-9][a-z0-9_-]{0,31}$/.test(String(c.server ?? ""))) p.push(`${at}: mcp check needs a server name`);
-  if (c.type === "alta-mcp" && (Object.keys(c).some(k => k !== "type" && k !== "chart") || (c.chart !== undefined && !/^[a-z][a-z0-9-]{1,40}$/.test(String(c.chart))))) p.push(`${at}: alta-mcp check takes nothing, or the chart id when it is not the chart's own proof`);
+  if (c.type === "alta-mcp" && (Object.keys(c).some(k => k !== "type" && k !== "chart" && k !== "space") || (c.chart !== undefined && !/^[a-z][a-z0-9-]{1,40}$/.test(String(c.chart))))) p.push(`${at}: alta-mcp check takes nothing, or the chart id when it is not the chart's own proof (and the space of the instance)`);
+  // The space of the instance a check reads (RFC 0020 §5): the engine sets it on the steps of an instance of a space
+  // other than default; a space id, never `machine` (a check with no space reads the machine scope, then default).
+  if ((c.type === "chart" || c.type === "need" || c.type === "alta-mcp") && c.space !== undefined && (typeof c.space !== "string" || !/^[a-z][a-z0-9-]{1,31}$/.test(c.space) || c.space.includes("--") || c.space === "machine")) p.push(`${at}: a check's space is a space id`);
   if (c.type === "flow" && !/^[a-z][a-z0-9-]{1,40}$/.test(String(c.id ?? ""))) p.push(`${at}: flow check needs a flow id`);
   // An agent id, or its runtime name in a space other than default (`<space>--<id>`, 64 characters at most; RFC 0020 §5).
   if (c.type === "agent" && !/^[a-z][a-z0-9-]{0,63}$/.test(String(c.id ?? ""))) p.push(`${at}: agent check needs an agent id`);

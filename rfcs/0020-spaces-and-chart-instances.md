@@ -626,3 +626,42 @@ threads); these changes follow the code:
   above): its uid names no space, and the conditions its steps write go to the record that uid finds.
 - **Removing an instance ends what it holds in its space**: its threads are stopped and its agreements (RFC 0022) end,
   journaled `ended`; removing a space stops its threads before its folders go to the archive.
+
+Wave 3, the server (what wave 2 left open); these changes follow the code:
+
+- **The install quest of an instance in any space.** Its uid names the space outside the machine scope and `default`:
+  `core.<space>.<chart>.install` (and `.remove`, `.rollback`); a client asks for the plan of an instance not installed
+  yet as `install=<space>/<chart>`. The conditions its part steps write go to that instance's record, and the guard
+  and the checks read the same record. The note of wave 2 that served it for the machine scope and `default` only no
+  longer holds.
+- **A check that reads an instance's record names its space.** `chart`, `need` and `alta-mcp` take `space?` (a space
+  id, never `machine`); the plan of an instance of a space other than `default` sets it on each of its checks
+  (`runtimeCheck`), so that two instances' results never share a key. A chart never writes it.
+- **An upgrade takes away a removed part.** A part of the revision replaced that the new one no longer has (a
+  generated part included, such as `mcp-<id>`) becomes a step `retire-<id>` of the upgrade, with its inverse executor
+  and its own card. The server Alta's own charts registered as `alta` before section 6 (`from: { alta }`,
+  `flows-inngest` 0.4.x) is taken away that way, read from the kept copy of the old revision (Compatibility): no
+  shim, and a revision with no kept copy keeps its server until the owner takes it away by hand.
+- **The guard's daily cap and flapping count one instance**: the space and the chart, not the chart alone; the circuit
+  breaker stays machine-wide.
+- **Removing a space ends its standing agreements** (RFC 0022) and closes its open decisions as `gone`, even when
+  the removal of an instance did not; the removal's answer counts them (`removed.agreementsEnded`).
+- **`alta space add|list|rename|remove`, and `--space <id>` on `alta install` and `alta uninstall`**, through the
+  routes of wave 2.
+- **Rule 4 of `bind` reads the space's `bindings`** first (section 9): `ownerSetup({ space })`; the answer of a need
+  step of the instance that holds `lead` is written there (`setSpaceBinding`), never `none`. A chart of the machine
+  scope reads the owner's defaults.
+- **The channel groups at the server's level** (section 8): `talkFor` and `talkOfInstance` give each channel need bound
+  to the group's provider its group; the release keeps `talk`; the need's connection steps take `space` and `talk`
+  (new optional arguments of `channel.connect` and `channel.pair-approve`), the bind reaches the adapter with
+  `args: { group: <runtime name> }`, and their proofs read `channel { id, group }` (a new optional field). A group
+  already connected passes its proof: it is connected once per space. Not done: a route or a command that adds a group
+  to the spaces file, the need step's "change" among the space's groups, `unsupported` for a second group, and the
+  adapter's side (it must keep the group and answer the check with it).
+- **A shared server is one server of the space** (section 9): two instances that declare it the same way are no
+  conflict of "One owner per object"; the instance installed first registers it, the step `part-mcp-<server>` of each
+  one after it is a check with no secret asked (`sharedHeld`), and a removal leaves it while another instance
+  declares it. Not done, because the runtime contract does not say it yet: the server stays labelled with the chart
+  that registered it (alta-runtime §3.2 has no owner label for an object of a space), so an adapter that takes away
+  only what its chart registered keeps it when that chart is removed first; and an instance that only `uses` it does
+  not keep it on the removal of the last one that declares it (the users are then `Blocked`, `ConnectionMissing`).

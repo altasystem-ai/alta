@@ -35,14 +35,13 @@ interface ChartQuestsOptions extends PlanOptions {
 }
 ```
 
-### `installQuestChart` <Badge type="info" text="function" />
+### export … <Badge type="info" text="re-export" />
 
-The chart whose generated install quest a uid names (`core.<chart>.install`, the branch the server renders installs
-in), or undefined. A guide may play it for any chart of the server's catalog, installed or not: the client asks for it
-(GET /api/game?install=&lt;chart&gt;) and the server renders it, its consent first (alta-onboarding-0.3, "A chart's install").
+The uids of an instance's generated quests are the protocol's generated uids (core/charts/plan-uid.ts): the engine
+reads them too.
 
 ```ts
-function installQuestChart(uid: unknown): string | undefined
+export { planUidOf as chartQuestOf, planUid as chartQuestUid, installUidChart as installQuestChart } from "../charts/plan-uid";
 ```
 
 ### `chartToQuests` <Badge type="info" text="function" />
@@ -67,7 +66,7 @@ An install plan as the game's quests: install, then rollback when the plan has o
 the game's words for its generated steps, by id (chartWords).
 
 ```ts
-function planToQuests(plan: InstallPlan, o: Pick<ChartQuestsOptions, "branch" | "act" | "removing"> = {}, words: Readonly<Record<string, StepWords>> = {}): QuestFragment
+function planToQuests(plan: InstallPlan, o: Pick<ChartQuestsOptions, "branch" | "act" | "removing" | "space"> = {}, words: Readonly<Record<string, StepWords>> = {}): QuestFragment
 ```
 
 ### `fromSelectors` <Badge type="info" text="function" />

@@ -169,7 +169,7 @@ has three modes, as a part has (alta-chart §11): `plan` (reads the live state, 
 | `agent.render` | yes | `RenderInput` (below) | same |
 | `agent.remove` | yes | `{ chart, agent }` (moves the workspace to the archive) | same |
 | `locate` | no | `{ agent? }` | `{ runtime: { home, profile? }, home?, work?, files?: { path, at }[] }`: where the runtime keeps its state (`runtime`, section 2.3) and, with an agent, where the agent's own folder (`home`), its working folder (`work`) and each of its chart files are, absolute; one folder on a runtime that has one |
-| `bind` | yes | `{ kind: "mind" \| "channel" \| "browser" \| "transcription", provider, agent?, args? }`; a secret only in `ctx.secrets` | same |
+| `bind` | yes | `{ kind: "mind" \| "channel" \| "browser" \| "transcription", provider, agent?, args? }`; a secret only in `ctx.secrets`. A channel group of a space (alta-spaces-0.1 §3): `args.group`, its runtime name (`<space>--<talk id>`, the talk id alone in `default`), kept as its own group; the check `channel { id, group }` reads that group. An adapter that cannot keep several groups of one provider answers `unsupported` | same |
 | `automation.set` | yes | `{ chart, agent, key, state: "on" \| "off" \| "once", owner?: Owner }` | same |
 | `check` | no | `{ type, … }` one check of the closed list the adapter answers (section 4) | `{ status: "pass" \| "fail" \| "unverifiable", detail }` |
 | `repair` | yes | `{ kind, args }` one repair kind of its `repairs` | plan, apply, check as above |

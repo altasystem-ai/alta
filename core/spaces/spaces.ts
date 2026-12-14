@@ -44,6 +44,24 @@ export interface Space {
 }
 export interface Spaces { format: typeof SPACES_FORMAT; spaces: Space[] }
 
+/**
+ * The channel group of its space an instance's channel needs go to (RFC 0020 §8): the lead's instance, the first group
+ * `for` `lead` or `all`; a member's, the first `for` `members` or `all`. Undefined when the space has none for it.
+ */
+export function talkFor(talk: readonly Talk[] | undefined, lead: boolean): Talk | undefined {
+  return (talk ?? []).find(g => g.for === "all" || g.for === (lead ? "lead" : "members"));
+}
+
+/**
+ * The release's `talk` (RFC 0020 §8): `<need id>` → `<talk id>` for each channel need bound to the provider of the
+ * instance's group. A need bound to another provider (`inbox`, …) keeps no group.
+ */
+export function talkOfInstance(talk: readonly Talk[] | undefined, lead: boolean, bindings: Readonly<Record<string, { kind: string; provider?: string; status: string }>>): Record<string, string> {
+  const g = talkFor(talk, lead);
+  if (!g) return {};
+  return Object.fromEntries(Object.entries(bindings).filter(([, b]) => b.kind === "channel" && b.provider === g.provider && (b.status === "bound" || b.status === "connect" || b.status === "choose")).map(([n]) => [n, g.id]));
+}
+
 /** The file of a machine where the owner never made a space: `default` alone. */
 export const defaultSpaces = (createdAt: string, title: string = DEFAULT_SPACE_TITLE.en): Spaces =>
   ({ format: SPACES_FORMAT, spaces: [{ id: DEFAULT_SPACE, title, createdAt }] });
@@ -383,6 +401,8 @@ export function runtimeCheck<K extends { type?: unknown }>(scope: string | undef
   if (x.type === "agent") return { ...x, id: named(x.id) };
   if (x.type === "automation") return { ...x, key: named(x.key) };
   if (x.type === "mcp") return { ...x, server: named(x.server) };
+  // A check that reads an instance's record reads the one of this space (its result is keyed apart from default's).
+  if (x.type === "chart" || x.type === "need" || x.type === "alta-mcp") return (x as { space?: unknown }).space === undefined ? { ...x, space: scope } : k;
   if (x.type === "all" && Array.isArray(x.of)) return { ...x, of: x.of.map(c => runtimeCheck(scope, c)) };
   return k;
 }

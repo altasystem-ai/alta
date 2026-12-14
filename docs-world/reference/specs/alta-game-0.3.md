@@ -174,7 +174,11 @@ sets `fromBlocked: { reason, detail }` on the quest it serves (`reason`: `OsNotL
 file and the schemas do not list it. A chart that
 a `from` quest names is installed by those quests: the game adds no generated install quest
 (`<branch>.<chart>.install`) for it unless that quest is asked (`GET /api/game?install=<chart>`; a plan of one of its
-steps asks for it by its uid). The generated install quest stays the plan of the chart's release: an upgrade, the CLI
+steps asks for it by its uid). An instance of a space other than `default` ([alta-spaces-0.1](https://docs.altasystem.ai/reference/advanced/specs/alta-spaces-0.1))
+has quests whose uid names its space, `<branch>.<space>.<chart>.install` (and `.remove`, `.rollback`;
+`chartQuestUid`, core/quests/from-chart.ts), asked with `install=<space>/<chart>`, and always served (a `from` quest
+plays the machine scope's or `default`'s instance only); a part step of such a quest writes its condition into that
+instance's record. The generated install quest stays the plan of the chart's release: an upgrade, the CLI
 and a todo of the system view ask for it and drive every part of it, whatever installed the chart. Its `consent` writes the chart's release record (revision 1, `POST /api/charts/consent`), so
 the chart is one of the `releases` of the machine's document ([alta-system-1](https://docs.altasystem.ai/reference/advanced/specs/alta-system-1)) and the objects it
 wants are its own, not `outside`. A chart with no part of its own, whose objects a part of another chart creates (the

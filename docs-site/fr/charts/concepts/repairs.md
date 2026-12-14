@@ -35,7 +35,7 @@ Se reconnecter, appairer un appareil, rappliquer une partie ou tout ce qui deman
 4. La preuve passe : l'incident se ferme. Seule la preuve décide, jamais le code de sortie du programme.
 5. Plus rien à essayer : la release est `Drifted` avec la raison `RepairGaveUp`, et on demande une fois au propriétaire.
 
-Des plafonds par jour, une preuve qui clignote (trois incidents dans la journée) et un disjoncteur pour toute la machine arrêtent les réparations automatiques jusqu'à ce que le propriétaire regarde.
+Des plafonds par jour et une preuve qui clignote (trois incidents dans la journée), comptés tous deux par instance de chart, et un disjoncteur pour toute la machine arrêtent les réparations automatiques jusqu'à ce que le propriétaire regarde.
 
 ## Qui fait quoi
 

@@ -39,7 +39,7 @@ Ce qu'une étape peut prouver : `check.type` nomme l'un d'eux. Une vérification
 | [`model`](#model) | the runtime's default model thinks with that mind. | le serveur du propriétaire, en lisant la machine | 0.2 |
 | [`bin`](#bin) | the program is installed (and, for a known one, its version command answers). | le serveur du propriétaire, en lisant la machine | 0.3 |
 | [`permission`](#permission) | the runtime's app on this Mac has that permission. | le serveur du propriétaire, en lisant la machine | 0.3 |
-| [`channel`](#channel) | the channel has an account (`configured`), and no pairing request waits (`paired`). | le serveur du propriétaire, en lisant la machine | 0.3 |
+| [`channel`](#channel) | the channel has an account (`configured`), and no pairing request waits (`paired`); with `group`, for that group of the space. | le serveur du propriétaire, en lisant la machine | 0.3 |
 | [`account`](#account) | the account is connected (with that scope). | le serveur du propriétaire, en lisant la machine | 0.3 |
 | [`backup`](#backup) | a backup younger than `maxAgeHours` exists (and its restore test passed). | le serveur du propriétaire, en lisant la machine | 0.3 |
 | [`part`](#part) | the install engine says that part is done (its marker), applied with these `inputs` when given: a part applied with another provider is to apply again. | le serveur du propriétaire, en lisant la machine | 0.3 |
@@ -209,6 +209,7 @@ Passe quand : the runtime holds the chart's own Alta server (its tools: events, 
 | Champ | Ce que c'est | Requis |
 |---|---|---|
 | `chart` | the installed chart, when the proof is not that chart's own | non |
+| `space` | the space of the instance read (a space id); the engine sets it on the steps of an instance outside `default` | non |
 
 **Répondu par** le serveur du propriétaire, en lisant la machine · **Depuis** 0.3
 
@@ -238,6 +239,7 @@ Passe quand : that Agent Chart is installed on this machine (at a version in the
 |---|---|---|
 | `id` | a chart id | oui |
 | `version` | a version range, e.g. `^1.2.0` | non |
+| `space` | the space of the instance read (a space id); the engine sets it on the steps of an instance outside `default` | non |
 
 **Répondu par** le serveur du propriétaire, en lisant la machine · **Depuis** 0.3
 
@@ -253,6 +255,7 @@ Passe quand : the provider the need is bound to answers its own proof (signed in
 |---|---|---|
 | `id` | the id of a need of the chart (`mind`, `channel`) | oui |
 | `chart` | the chart that declares it, when the proof is not that chart's own | non |
+| `space` | the space of the instance read (a space id); the engine sets it on the steps of an instance outside `default` | non |
 
 **Répondu par** le serveur du propriétaire, en lisant la machine · **Depuis** 0.3
 
@@ -391,12 +394,13 @@ Passe quand : the runtime's app on this Mac has that permission.
 
 ## `channel` {#channel}
 
-Passe quand : the channel has an account (`configured`), and no pairing request waits (`paired`).
+Passe quand : the channel has an account (`configured`), and no pairing request waits (`paired`); with `group`, for that group of the space.
 
 | Champ | Ce que c'est | Requis |
 |---|---|---|
 | `id` | a chat channel, e.g. `telegram` | oui |
 | `state` | `configured` (default) or `paired` | non |
+| `group` | a channel group of a space, by its runtime name (`<space>--<talk id>`; set by the engine) | non |
 
 **Répondu par** le serveur du propriétaire, en lisant la machine · **Depuis** 0.3
 

@@ -99,7 +99,8 @@ export function startChartUpdates({ every = 6 * 60 * 60 * 1000, first = 30_000 }
 
 /** A rollback or a removal is refused before anything is written when no client could drive its plan. */
 async function drivable(id, space) {
-  if (release(id, space) && !(await servesPlan(id))) throw Object.assign(new Error(NOT_SERVED(id)), { status: 409, body: { error: NOT_SERVED(id), reason: "PlanNotServed" } });
+  const scope = releaseScope(id, space);
+  if (scope && !(await servesPlan(id, scope))) throw Object.assign(new Error(NOT_SERVED(id, scope)), { status: 409, body: { error: NOT_SERVED(id, scope), reason: "PlanNotServed" } });
 }
 const revOf = b => (b?.revision === undefined || b?.revision === null ? undefined : b.revision);
 

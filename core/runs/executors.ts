@@ -164,6 +164,11 @@ const ALTA_APPLY_HOSTS = [...BASE_HOSTS, "api.github.com", "bun.sh", "astral.sh"
 const CLAUDE_SIGNIN_HOSTS = ["claude.ai", "claude.com", "platform.claude.com", "console.anthropic.com", "api.anthropic.com"] as const;
 const OPENAI_SIGNIN_HOSTS = ["auth.openai.com", "api.openai.com", "chatgpt.com"] as const;
 const CHANNEL_NET_HOSTS = ["api.telegram.org", "web.whatsapp.com", "*.whatsapp.net"] as const;
+/** A channel group of a space (RFC 0020 §8): the space and the group's id; the adapter keeps it as `<space>--<talk id>`. */
+const TALK_ARGS = {
+  space: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$", required: false },
+  talk: { kind: "text", pattern: "^[a-z][a-z0-9-]{0,31}$", required: false },
+} as const;
 
 export const EXECUTORS: readonly ExecutorInfo[] = [
   { id: "agent.message", cap: "ask", os: MAC_LINUX, hosted: true, writes: true, net: "run" },
@@ -249,9 +254,9 @@ export const EXECUTORS: readonly ExecutorInfo[] = [
   // Telegram: the bot token typed in the card (standard input or a 0600 file), or in a Terminal window; WhatsApp: the
   // channel's own login. `--token <value>` is never used (argv).
   { id: "channel.connect", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, net: "run", hosts: CHANNEL_NET_HOSTS, undo: "command", secret: { via: ["tool", "page", "terminal"] },
-    args: { channel: CHANNELS, token: { kind: "secret", required: false } } },
+    args: { channel: CHANNELS, token: { kind: "secret", required: false }, ...TALK_ARGS } },
   { id: "channel.pair-approve", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, undo: "none",
-    args: { channel: CHANNELS, code: { kind: "text", max: 16, pattern: "^[A-Za-z0-9][A-Za-z0-9-]{0,15}$" } } },
+    args: { channel: CHANNELS, code: { kind: "text", max: 16, pattern: "^[A-Za-z0-9][A-Za-z0-9-]{0,15}$" }, ...TALK_ARGS } },
   // The owner's alert channel (alta-chart §13, "Telling"): ~/.config/alta/alert.json written from the provider a need
   // is bound to (the chart alta-os, its need `alert`), the destination the engine recorded, the token a reference to
   // where Alta keeps it. Nothing sent, nothing typed; the undo puts back the file before. `provider` is any provider id

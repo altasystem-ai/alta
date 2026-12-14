@@ -93,6 +93,9 @@ export function planLines(c: Chart, values: Json, plan: { steps: unknown[]; undo
     const id = String(s.id).slice(5), u = undo.get(id);
     return `  ${id.padEnd(20)} ${s.run?.do ?? ""}${argsText(s.run?.args)}${u ? `   undo: ${u.run?.do}` : "   no undo"}`;
   }));
+  // What an upgrade takes away: a part of the installed revision this version no longer has (its inverse runs).
+  const retire = of("retire-");
+  if (retire.length) lines.push("taken away:", ...retire.map(s => `  ${String(s.id).padEnd(20)} ${s.run?.do ?? ""}${argsText(s.run?.args)}`));
   const proofs = steps.filter(s => s.check && (String(s.id).startsWith("part-") || String(s.id).startsWith("ready-")));
   if (proofs.length) lines.push("proofs:", ...[...new Set(proofs.map(s => checkText(s.check)))].map(x => `  ${x}`));
   // What the consent step says of repairs (RFC 0004 section 5c): what runs by itself and is reported, what is always
@@ -231,7 +234,7 @@ function statusHistory(id: string, o: { json?: boolean; space?: string }, io: Ch
  * a sentence; inside a line it loses its final full stop.
  */
 const COPY = { en: { ...conditionsEn, ...systemEn } as Record<string, string> };
-const statusWord = (type: "sync" | "health", status: string) => statusWords(type, status as SyncStatus & HealthStatus, COPY)?.en ?? status;
+export const statusWord = (type: "sync" | "health", status: string) => statusWords(type, status as SyncStatus & HealthStatus, COPY)?.en ?? status;
 const reasonWord = (reason: string) => (reasonWords(reason as Reason, COPY)?.en ?? reason).replace(/\.$/, "");
 const NEEDS_WORDS: Readonly<Record<string, string>> = { person: "a person must act", money: "it costs money", data: "it touches data" };
 
@@ -398,8 +401,17 @@ const checkKey = (c: Json) => JSON.stringify(Object.keys(c).sort().reduce((o: Js
 export const why = (b: Json) => String(b?.error ?? b?.message ?? "refused") + (Array.isArray(b?.problems) ? `\n  ${b.problems.map((p: unknown) => (typeof p === "string" ? p : JSON.stringify(p))).join("\n  ")}` : "");
 const pause = (ms: number) => new Promise(r => setTimeout(r, ms));
 
-/** The chart whose generated install quest a uid names (`core.<chart>.install`): the server serves it when asked. */
-const askedChart = (uid: string) => /^core\.([a-z0-9][a-z0-9-]{0,63})\.install$/.exec(uid)?.[1];
+/** The instance whose generated install quest a uid names (`core.<chart>.install`, or `core.<space>.<chart>.install` in
+ *  a space other than default, as `<space>/<chart>`): the server serves it when asked. */
+const askedChart = (uid: string) => { const m = /^core\.(?:([a-z][a-z0-9-]{1,31})\.)?([a-z0-9][a-z0-9-]{0,63})\.install$/.exec(uid); return m ? (m[1] ? `${m[1]}/${m[2]}` : m[2]) : undefined; };
+const SPACE_ID = /^[a-z][a-z0-9-]{1,31}$/;
+/** `--space <id>`: the body field every chart route takes (RFC 0020 §3), or a usage problem. */
+function spaceField(space: string | undefined, io: ChartIO): { space?: string } | null {
+  if (space === undefined) return {};
+  if (!SPACE_ID.test(space)) { io.err(`--space ${space}: a space id, or machine`); return null; }
+  return { space };
+}
+const inSpace = (sp: { space?: string }) => (sp.space ? ` --space ${sp.space}` : "");
 
 /** The served game, its checks read again; `uid`: the quest to drive, asked by its chart when it is an install quest
  *  (a chart a `from` quest plays, such as one the setup installed, has it served only when asked). */
@@ -477,7 +489,10 @@ export function changeLines(ch: Json | null | undefined, rel: Json, id: string):
   const removed = (ch.removed ?? []) as Json[];
   const lines = [`against revision ${rel.revision} (${rel.version}), part by part:`, ...row("kept", ch.kept ?? []), ...row("changed", ch.changed ?? []), ...row("new", ch.added ?? []),
     ...row("removed", removed.map(p => `${p.id} (${p.do}${p.agent ? ` ${p.agent}` : ""})`))];
-  if (removed.length) lines.push(`  what the removed parts made stays on this machine (\`alta status\` lists it as no longer wanted): the upgrade does not undo it; \`alta uninstall ${id} --yes\` then \`alta install ${id} --yes\` undoes every part, then installs this version`);
+  const retired = new Set(((ch.retired ?? []) as string[]));
+  const stays = removed.filter(p => !retired.has(String(p.id)));
+  if (retired.size) lines.push(`  taken away by the upgrade, each with its own step: ${[...retired].join(", ")}`);
+  if (stays.length) lines.push(`  what ${stays.map(p => p.id).join(", ")} made stays on this machine (\`alta status\` lists it as no longer wanted): the upgrade has no step to undo it; \`alta uninstall ${id} --yes\` then \`alta install ${id} --yes\` undoes every part, then installs this version`);
   return lines;
 }
 
@@ -491,7 +506,9 @@ function editedLines(e: Json | undefined, verb: string, id: string, replace: boo
 
 /** `alta install|upgrade <chart | folder> [--values FILE] [--yes] [--replace-edited] [--server URL] [--timeout S]`.
  *  A folder is linted and copied to ~/.local/share/alta/charts/local/<id>/ first (local.ts). */
-export async function install(arg: string, o: { values?: string; yes?: boolean; server?: string; timeout?: number; upgrade?: boolean; replaceEdited?: boolean; bind?: string[] | string; localOnly?: boolean }, io: ChartIO): Promise<number> {
+export async function install(arg: string, o: { values?: string; yes?: boolean; server?: string; timeout?: number; upgrade?: boolean; replaceEdited?: boolean; bind?: string[] | string; localOnly?: boolean; space?: string }, io: ChartIO): Promise<number> {
+  const sp = spaceField(o.space, io);
+  if (!sp) return 2;
   const s = server(o.server);
   if (typeof s === "string") { io.err(s); return 2; }
   const v = readValues(o.values, io);
@@ -504,13 +521,14 @@ export async function install(arg: string, o: { values?: string; yes?: boolean; 
     id = c.id; copied = c.digest;
   }
   let t;
-  try { t = await s.post("/api/charts/template", { id }); } catch { io.err(`no server answers at ${s.base}: start it, or give --server`); return 2; }
+  try { t = await s.post("/api/charts/template", { id, ...sp }); } catch { io.err(`no server answers at ${s.base}: start it, or give --server`); return 2; }
   if (t.status !== 200) { io.err(`${id}: ${why(t.body)}${t.status === 404 && !copied ? folderHint(id, io.cwd, verb) : ""}`); return 1; }
   if (copied) { const w = copyProblem(id, copied, t.body); if (w) { io.err(w); return 1; } }
   const rel = t.body.release as Json | undefined;
-  if (rel?.removing) { io.err(`${id} is being uninstalled: finish with \`alta uninstall ${id} --yes\``); return 1; }
-  if (!o.upgrade && rel) { io.err(`${id} ${rel.version} is installed here (revision ${rel.revision}): \`alta upgrade ${id}\` makes a new revision`); return 1; }
-  if (o.upgrade && !rel) { io.err(`${id} is not installed here: \`alta install ${id}\``); return 1; }
+  const where = t.body.space && t.body.space !== "machine" && t.body.space !== "default" ? ` in ${t.body.space}` : "";
+  if (rel?.removing) { io.err(`${id} is being uninstalled${where}: finish with \`alta uninstall ${id}${inSpace(sp)} --yes\``); return 1; }
+  if (!o.upgrade && rel) { io.err(`${id} ${rel.version} is installed${where || " here"} (revision ${rel.revision}): \`alta upgrade ${id}${inSpace(sp)}\` makes a new revision`); return 1; }
+  if (o.upgrade && !rel) { io.err(`${id} is not installed${where || " here"}: \`alta install ${id}${inSpace(sp)}\``); return 1; }
   // A pinned release is never upgraded, not even with --yes: it is skipped with its reason.
   if (rel?.pinned) { io.err(`${id} skipped: pinned at ${rel.version}${rel.pinReason ? ` (${rel.pinReason})` : ""}; \`alta chart unpin ${id}\` first`); return 1; }
   // An upgrade keeps the release's values; --values changes some of them.
@@ -518,7 +536,7 @@ export async function install(arg: string, o: { values?: string; yes?: boolean; 
   const b = parseBinds(o.bind);
   if (b.error) { io.err(b.error); return 2; }
   const need = { ...(b.picked ? { bindings: b.picked } : {}), ...(o.localOnly ? { localOnly: true } : {}) };
-  t = await s.post("/api/charts/template", { id, values, ...need });
+  t = await s.post("/api/charts/template", { id, values, ...need, ...sp });
   if (t.status !== 200) { io.err(`${id}: ${why(t.body)}`); return 1; }
   if (t.body.refused) { io.err(`${id}: ${t.body.refused.detail}`); return 1; }
   if (o.upgrade) io.out(`upgrade ${id}: revision ${rel!.revision} (${rel!.version}) → revision ${Number(rel!.revision) + 1} (${t.body.chart.version})`);
@@ -533,9 +551,9 @@ export async function install(arg: string, o: { values?: string; yes?: boolean; 
   const missing = ((t.body.plan?.install?.steps ?? []) as Json[]).filter(x => String(x.id).startsWith("requires-")).map(x => String(x.check?.id));
   if (missing.length) { io.err(`\n${id} requires ${missing.join(", ")}, not installed here: ${missing.map(m => `alta install ${m}`).join(", then ")}, first`); return 1; }
   if (!o.yes) { io.out(`\n${copied ? "Nothing installed (only the copy above was made)" : "Nothing changed"}. Run it again with --yes to ${o.upgrade ? "upgrade" : "install"}: each part runs as planned above, nothing else.`); return 0; }
-  const a = await s.post("/api/charts/install", { id, values, ...need, ...(o.replaceEdited ? { replaceEdited: true } : {}) });
+  const a = await s.post("/api/charts/install", { id, values, ...need, ...sp, ...(o.replaceEdited ? { replaceEdited: true } : {}) });
   if (a.status !== 200) { io.err(`${id}: ${why(a.body)}`); return 1; }
-  io.out(`\nrelease ${id} ${a.body.version}, revision ${a.body.revision}: recorded`);
+  io.out(`\nrelease ${id} ${a.body.version}, revision ${a.body.revision}${a.body.space && a.body.space !== "machine" && a.body.space !== "default" ? ` in ${a.body.space}` : ""}: recorded`);
   return drive(s, a.body.quest, io, (o.timeout ?? 600) * 1000, rewrite);
 }
 
@@ -578,26 +596,29 @@ export async function pinRelease(id: string, o: { pin: boolean; reason?: string;
 
 /** `alta uninstall <chart | folder> [--yes] [--server URL]`: each part's undo, then the release goes to the archive.
  *  A folder gives the id its chart.json says; nothing is copied. */
-export async function uninstall(arg: string, o: { yes?: boolean; server?: string; timeout?: number }, io: ChartIO): Promise<number> {
+export async function uninstall(arg: string, o: { yes?: boolean; server?: string; timeout?: number; space?: string }, io: ChartIO): Promise<number> {
   const id = chartIdOf(arg, io);
   if (!id) return 2;
+  const sp = spaceField(o.space, io);
+  if (!sp) return 2;
   const s = server(o.server);
   if (typeof s === "string") { io.err(s); return 2; }
   let t;
-  try { t = await s.post("/api/charts/template", { id }); } catch { io.err(`no server answers at ${s.base}: start it, or give --server`); return 2; }
+  try { t = await s.post("/api/charts/template", { id, ...sp }); } catch { io.err(`no server answers at ${s.base}: start it, or give --server`); return 2; }
   if (t.status !== 200) { io.err(`${id}: ${why(t.body)}`); return 1; }
+  if (!t.body.release) { io.err(`${id} is not installed${sp.space ? ` in ${sp.space}` : " here"}`); return 1; }
   const undo = ((t.body.plan?.remove?.steps ?? []) as Json[]);
   // What another installed chart declares too stays in place: the plan leaves its undo out (core/charts/owners.ts).
   const kept = ((t.body.kept ?? []) as Json[]).map(k => `  kept: the ${k.kind === "mcp" ? "MCP server" : k.kind} ${k.id}, the chart ${k.owner} declares it too`);
-  io.out([`uninstall ${id}:`, ...(undo.length ? undo.map(u => `  ${String(u.id).slice(5).padEnd(20)} ${u.run?.do}${argsText(u.run?.args)}`) : ["  nothing to undo"]), ...kept, "  then the release record goes to the archive (nothing is deleted)"].join("\n"));
+  io.out([`uninstall ${id}${t.body.space && t.body.space !== "machine" && t.body.space !== "default" ? ` from ${t.body.space}` : ""}:`, ...(undo.length ? undo.map(u => `  ${String(u.id).slice(5).padEnd(20)} ${u.run?.do}${argsText(u.run?.args)}`) : ["  nothing to undo"]), ...kept, "  then the release record goes to the archive (nothing is deleted)"].join("\n"));
   if (!o.yes) { io.out("\nNothing changed. Run it again with --yes to uninstall."); return 0; }
-  const m = await s.post("/api/charts/remove", { id });
+  const m = await s.post("/api/charts/remove", { id, ...sp });
   if (m.status !== 200) { io.err(`${id}: ${why(m.body)}`); return 1; }
   const q = questOf(await freshGame(s, { at: 0 }, m.body.quest), m.body.quest);
   // Never archive a record whose undo did not run.
   if (!q && undo.length) { io.err(`the server does not hold the removal plan ${m.body.quest}: nothing undone, the release stays (\`alta status\`)`); return 1; }
   for (const step of (q?.steps ?? []) as Json[]) if (step.run && !(await runStep(s, m.body.quest, step, io, (o.timeout ?? 600) * 1000))) return 1;
-  const f = await s.post("/api/charts/forget", { id });
+  const f = await s.post("/api/charts/forget", { id, ...sp });
   if (f.status !== 200) { io.err(`${id}: ${why(f.body)}`); return 1; }
   io.out(`release ${id}: uninstalled, its record archived`);
   return 0;

@@ -17,6 +17,9 @@ const runtimeAgent = a => (SP.isSpaceId(a.space) ? SP.runtimeName(a.space, a.age
 const fields = a => ({ chart: a.chart, agent: runtimeAgent(a) });
 const render = a => ({ chart: a.chart, agent: runtimeAgent(a), ...renderInput({ chart: a.chart, agent: a.agent, space: a.space }) });
 
+/** What the bound runtime's `agent.render` receives for a step `agent.create` (its runtime name, owner label, alta). */
+export const renderOf = render;
+
 export default {
   ids: ["agent.create", "agent.archive"],
   byId: { "agent.create": routed("agent.create", "agent.render", render), "agent.archive": routed("agent.archive", "agent.remove", fields) },

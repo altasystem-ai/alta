@@ -10,23 +10,32 @@
 //                                                                           steps, the plan's digest
 //   POST /api/spaces/<space>/remove       { digest }      200 { removed }   capability install; 409 Stale,
 //                                                                           409 InstancesLeft; `default` never (409);
-//                                                                           its threads stop before its folders go
+//                                                                           its threads stop before its folders go;
+//                                                                           then its agreements end and its open
+//                                                                           decisions close as `gone`
 
 import { readBody, send } from "../http.mjs";
 import { DEMO } from "../lib/args.mjs";
 import { addSpace, removePlan, removeSpace, renameSpace } from "../spaces/store.mjs";
 import { refreshSoon, refreshSystem } from "../system/refresh.mjs";
 import { threads } from "../threads/index.mjs";
+import { endSpace } from "../decisions/agreements.mjs";
+import { queueSoon } from "../decisions/build.mjs";
 
 /**
  * The removal of a space, once the owner agreed to its plan: a thread still open in it is stopped (its folder then goes
  * to the archive with the others: knowledge/, threads/, the state of its knowledge and threads, its instances' records
  * and tokens). Nothing stops when the removal is refused (a stale plan, an instance left).
  */
-async function remove(space, digest) {
+export async function remove(space, digest) {
   const { plan } = removePlan(space);
   if (digest === plan.digest && !plan.instances.length) await threads.stopSpace(space);
-  return removeSpace(space, digest);
+  const r = removeSpace(space, digest);
+  // Once it left the spaces file: its standing agreements end, and its open decisions close as `gone` at the build
+  // that follows (its sources are no longer on the machine), whatever its instances' removals left (RFC 0020 §10).
+  const ended = endSpace(space);
+  queueSoon();
+  return { removed: { ...r.removed, agreementsEnded: ended } };
 }
 
 const reply = async (res, fn, status = 200) => {

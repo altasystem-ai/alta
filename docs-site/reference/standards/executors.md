@@ -440,6 +440,8 @@ Connects a chat channel (Telegram, WhatsApp): the bot token typed in the card, o
 |---|---|---|---|
 | `channel` | choice | `telegram`, `whatsapp` | yes |
 | `token` | secret |  | no |
+| `space` | text | `^[a-z][a-z0-9-]{1,31}$` | no |
+| `talk` | text | `^[a-z][a-z0-9-]{0,31}$` | no |
 
 **Card** plan card · **Writes** yes · **Undo** a command the card shows · **Capability** `setup` (`--allow-setup`) · **Runs on** macos, linux · hosted · **Secret** tool, page, terminal
 
@@ -455,6 +457,8 @@ Approves the pairing code a chat channel sent, through the runtime.
 |---|---|---|---|
 | `channel` | choice | `telegram`, `whatsapp` | yes |
 | `code` | text | at most 16 characters, `^[A-Za-z0-9][A-Za-z0-9-]{0,15}$` | yes |
+| `space` | text | `^[a-z][a-z0-9-]{1,31}$` | no |
+| `talk` | text | `^[a-z][a-z0-9-]{0,31}$` | no |
 
 **Card** plan card · **Writes** yes · **Undo** not possible · **Capability** `setup` (`--allow-setup`) · **Runs on** macos, linux · hosted
 

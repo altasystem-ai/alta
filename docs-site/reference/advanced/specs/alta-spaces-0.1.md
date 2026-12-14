@@ -80,6 +80,15 @@ Talk { id: ^[a-z][a-z0-9-]{0,31}$, title: string, provider: <channel provider id
 - The server writes `default` the first time it starts, with the title "This machine" (« Cette machine » in French),
   which the owner may change. `default` is never removed.
 - `alta lint` detects the file by its `format` and checks it (`checkSpaces`).
+- **A space's bindings.** `bind` (alta-chart-0.1 §4a, rule 4) reads the space's choice of a kind before the owner's
+  default. The server writes `bindings.<kind>` when a need step of the instance that holds the role `lead` is
+  answered (`setSpaceBinding`); `none` is never written.
+- **A channel group.** An instance's channel needs bound to the group's provider go to the first group `for` `lead`
+  or `all` (the lead's instance) or `members` or `all` (a member's) (`talkFor`, `talkOfInstance`); its release keeps
+  `talk: { <need id>: <talk id> }`. The need's connection steps (`channel.connect`, `channel.pair-approve`) then take
+  `space` and `talk`, the adapter keeps the group under `runtimeName(space, talk id)` (the bind's `args.group`,
+  alta-runtime-0.1 §3), and their proofs read `channel { id, group }`. A group already connected passes its proof:
+  it is connected once per space. No route adds a group to the file in this version.
 
 ## 4. A chart's scope and roles
 
@@ -119,7 +128,7 @@ The refusals (`SPACE_REFUSALS`) are `SpaceMissing` (a space is needed and none i
 
 The runtime knows no space. Each object of an instance takes a **runtime name** (`runtimeName`):
 
-| Scope | An agent, an automation key, an MCP server |
+| Scope | An agent, an automation key, an MCP server, a channel group |
 |---|---|
 | the machine scope, and the space `default` | the id as written (`writer`) |
 | any other space | `<space>--<id>` (`atelier-nord--writer`) |
@@ -137,9 +146,16 @@ The runtime knows no space. Each object of an instance takes a **runtime name** 
   `mcp.add`, `mcp.remove`, `alta.connect`, `alta.disconnect`) the argument `space`; the server resolves the runtime
   names from it in what it hands the adapter (`RenderInput.agent` and its automations' keys, `McpInput.name`,
   alta-runtime-0.1 §3), and the owner label carries the space. The proofs of the plan name the runtime names too
-  (`runtimeCheck`: `agent { id }`, `automation { key }`, `mcp { server }`, and each check of an `all`). A chart writes
-  only its ids, never a runtime name, and never `space`. The guard reads every instance the same way, and keeps its
-  readings under `guardKey` (`<chart>/<id>` in the machine scope and in `default`, `<space>/<chart>/<id>` elsewhere).
+  (`runtimeCheck`: `agent { id }`, `automation { key }`, `mcp { server }`, and each check of an `all`), and every
+  check of the plan that reads an instance's record names its space (`chart { id, space }`, `need { id, chart, space }`,
+  `alta-mcp { chart, space }`: the consent's record, a value or a need answered, a chart required there), so that two
+  instances' results never share a key. A chart writes only its ids, never a runtime name, and never `space`. The
+  guard reads every instance the same way, and keeps its readings under `guardKey` (`<chart>/<id>` in the machine scope
+  and in `default`, `<space>/<chart>/<id>` elsewhere).
+- **The plan of an instance is named by its instance.** A client asks for the install plan of an instance not
+  installed yet as `<space>/<chart>` (a bare `<chart>` is the machine scope's or `default`'s), and an app that renders
+  the plans keeps them apart by instance; a part step of an instance's plan writes its condition into that instance's
+  record, never into the record of the same chart in another space.
 - **Alta's own server** of an instance is `alta-` and the first 10 hex digits of `sha256("<space or machine>/<chart>")`
   (`altaServerName`): `atelier-nord/social-posts` is `alta-5b6da94d4a`, `machine/flows-inngest` is `alta-0d5c4c777b`.
   A chart never names a server id that starts with `alta-` (`chart.mcp-alta`).
@@ -187,7 +203,10 @@ POST /api/spaces/<space>/remove       { digest }      200 { removed }   capabili
 - The plan of a space's removal lists its instances, members first and the lead last, each removed with its own plan
   (`POST /api/charts/remove { id, space }`), then the space's own steps: its folders moved to the archive, then the
   space leaves the file. `digest` is the sha256 of the plan as canonical JSON. The removal itself is refused while an
-  instance is left (`InstancesLeft`).
+  instance is left (`InstancesLeft`). Once the space left the file, its standing agreements end (journaled `ended`,
+  alta-decisions-0.1 §3) and its open decisions close as `gone` at the next build of the queue (their sources name a
+  space no longer on the machine), even those an instance's own removal left; `removed.agreementsEnded` says how many
+  agreements ended.
 - `alta status --space <id>` shows one space; with two spaces or more, `alta status` groups the releases by space.
 
 **Once, at the first start of a server that reads spaces** (`migrateSpaces`, idempotent; never in a demo): the file is
