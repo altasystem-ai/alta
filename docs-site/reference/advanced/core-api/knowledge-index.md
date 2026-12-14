@@ -30,6 +30,8 @@ One row of the index: what a list or a search shows of a document, never its who
 interface IndexRow {
   id: string; title: string; kind: string; by: string; agent?: string; at: string;
   confirmed: boolean; about?: string[]; supersedes?: string; disputes?: string;
+  /** The thread whose result it is (a `thread.result`, from its header): a page links a thread to it. */
+  thread?: string;
   /** The size of its text (a file of the owner: of the file). */
   bytes: number;
   /** Its path in the knowledge folder: `documents/<yyyy>/<id>.md`. */

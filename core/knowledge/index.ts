@@ -11,6 +11,8 @@ export const EXCERPT_CHARS = 300;
 export interface IndexRow {
   id: string; title: string; kind: string; by: string; agent?: string; at: string;
   confirmed: boolean; about?: string[]; supersedes?: string; disputes?: string;
+  /** The thread whose result it is (a `thread.result`, from its header): a page links a thread to it. */
+  thread?: string;
   /** The size of its text (a file of the owner: of the file). */
   bytes: number;
   /** Its path in the knowledge folder: `documents/<yyyy>/<id>.md`. */
@@ -30,6 +32,7 @@ export function indexRow(h: DocumentHeader, body: string, bytes?: number): Index
   return {
     id: h.id, title: h.title, kind: h.kind, by: h.by, ...(h.agent ? { agent: h.agent } : {}), at: h.at, confirmed: h.confirmed === true,
     ...(h.about ? { about: h.about } : {}), ...(h.supersedes ? { supersedes: h.supersedes } : {}), ...(h.disputes ? { disputes: h.disputes } : {}),
+    ...(h.thread ? { thread: h.thread } : {}),
     bytes: bytes ?? new TextEncoder().encode(body).length, path: documentPath(h.id), excerpt: excerptOf(body),
   };
 }

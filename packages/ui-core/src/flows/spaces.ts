@@ -50,7 +50,7 @@ export interface SpaceProfile { space: string; blocks: Record<string, ProfileBlo
 /** A row of `GET /api/spaces/<space>/documents`: never a whole text. */
 export type DocumentRow = IndexedRow;
 /** The filters of `GET /api/spaces/<space>/documents`. */
-export interface DocumentQuery { q?: string; kind?: string; about?: string; since?: string; status?: DocumentStatus; n?: number }
+export interface DocumentQuery { q?: string; kind?: string; about?: string; since?: string; by?: string; thread?: string; status?: DocumentStatus; n?: number }
 /** One document (`GET /api/spaces/<space>/documents/<id>`): its header (never its seal), its status, its text. */
 export interface DocumentView { header: Omit<DocumentHeader, "seal">; status: DocumentStatus; body: string }
 

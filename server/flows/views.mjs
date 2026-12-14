@@ -50,6 +50,8 @@ export function flowSummary({ flow, problems, unapproved, runs, key, space }) {
     id: flow.id, version: flow.version, title: flow.title, ...(flow.summary ? { summary: flow.summary } : {}),
     // A flow of a space other than default (RFC 0020 §7): its key in the library, `<space>--<id>`, and its space.
     ...(key && key !== flow.id ? { key } : {}), ...(space ? { space } : {}),
+    // The chart whose agents do its agent steps (the flow's `chart`): with `space`, the instance whose flow it is.
+    ...(typeof flow.chart === "string" ? { chart: flow.chart } : {}),
     steps: steps.length,
     by: { agent: steps.filter(s => s?.by === "agent").length, script: steps.filter(s => s?.by === "script").length, human: steps.filter(s => s?.by === "human").length },
     problems, unapproved,

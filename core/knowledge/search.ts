@@ -35,6 +35,10 @@ export interface SearchQuery {
   about?: string;
   /** Only documents written at or after this time (ISO 8601). */
   since?: string;
+  /** Only documents written by this chart, `owner` or `engine` (their `by`). */
+  by?: string;
+  /** Only the documents of this thread (a `thread.result`). */
+  thread?: string;
   n?: number;
 }
 
@@ -56,7 +60,8 @@ export function searchRows(index: WordIndex, rows: readonly IndexedRow[], q: Sea
   const since = q.since ? Date.parse(q.since) : undefined;
   const scored = rows
     .filter(r => r.status !== "replaced")
-    .filter(r => (!q.kind || r.kind === q.kind) && (!q.about || (r.about ?? []).includes(q.about)) && (since === undefined || Date.parse(r.at) >= since))
+    .filter(r => (!q.kind || r.kind === q.kind) && (!q.about || (r.about ?? []).includes(q.about)) && (!q.by || r.by === q.by) && (!q.thread || r.thread === q.thread)
+      && (since === undefined || Date.parse(r.at) >= since))
     .map(r => {
       const hits = terms.map(t => (Object.hasOwn(index, t) ? index[t][r.id] ?? 0 : 0));
       return { r, matched: hits.filter(h => h > 0).length, count: hits.reduce((a, b) => a + b, 0) };

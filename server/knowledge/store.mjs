@@ -384,16 +384,18 @@ export function indexedRows(store, { decls = store.decls(), profile = readProfil
 /** A row as a list or a search shows it: never its path. */
 const shownRow = ({ path: _p, ...r }) => r;
 
-/** GET …/documents and the tool knowledge.search: `{ q?, kind?, about?, since?, status?, n? }`. */
+/** GET …/documents and the tool knowledge.search: `{ q?, kind?, about?, since?, by?, thread?, status?, n? }` (`by`, `thread`: the route's). */
 export function searchDocuments(store, q = {}, { now } = {}) {
-  const query = { ...(q.q ? { q: q.q } : {}), ...(q.kind ? { kind: q.kind } : {}), ...(q.about ? { about: q.about } : {}), ...(q.since ? { since: q.since } : {}), ...(q.n !== undefined ? { n: q.n } : {}) };
+  const query = { ...(q.q ? { q: q.q } : {}), ...(q.kind ? { kind: q.kind } : {}), ...(q.about ? { about: q.about } : {}), ...(q.since ? { since: q.since } : {}),
+    ...(q.by ? { by: q.by } : {}), ...(q.thread ? { thread: q.thread } : {}), ...(q.n !== undefined ? { n: q.n } : {}) };
   const problem = W.queryProblem(query);
   if (problem) return refuse(400, "BadInput", problem);
   if (q.status !== undefined && !D.DOCUMENT_STATUSES.includes(q.status)) return refuse(400, "BadInput", `status: ${D.DOCUMENT_STATUSES.join(", ")}`);
   const { rows, words } = rowsAndWords(store);
   const all = indexedRows(store, { rows, now });
   if (q.status === "replaced") {
-    const list = all.filter(r => r.status === "replaced" && (!query.kind || r.kind === query.kind) && (!query.about || (r.about ?? []).includes(query.about)));
+    const list = all.filter(r => r.status === "replaced" && (!query.kind || r.kind === query.kind) && (!query.about || (r.about ?? []).includes(query.about))
+      && (!query.by || r.by === query.by) && (!query.thread || r.thread === query.thread));
     return { ok: true, rows: list.slice(0, query.n ?? W.SEARCH_N.default).map(shownRow) };
   }
   const base = q.status ? all.filter(r => r.status === q.status) : all;

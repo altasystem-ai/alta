@@ -20,7 +20,7 @@
           {"key": "marketing-machine/budget", "title": {"en": "Budget, accounts and competitors", "fr": "Budget, comptes et concurrents"}, "scope": "chart", "state": "empty", "since": "2026-12-01T09:00:00Z"},
           {"key": "marketing-machine/site", "title": {"en": "The site", "fr": "Le site"}, "scope": "chart", "state": "empty", "since": "2026-12-01T09:00:00Z"}
         ],
-        "documents": {"total": 3, "stale": 0, "disputed": 0, "bytes": 534},
+        "documents": {"total": 4, "stale": 0, "disputed": 0, "bytes": 741},
         "search": "words"
       }
     }

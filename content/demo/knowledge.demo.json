@@ -204,6 +204,18 @@
   },
   "rows": [
     {
+      "id": "d-20261214-t4r7nd",
+      "title": "An article: why sourdough keeps longer",
+      "kind": "thread.result",
+      "by": "engine",
+      "at": "2026-12-14T09:12:40Z",
+      "confirmed": false,
+      "thread": "th-k3v9q2m7x1pa",
+      "bytes": 207,
+      "excerpt": "Two versions, one short. - /Users/maya/.local/share/alta/spaces/bakery/threads/th-k3v9q2m7x1pa/result/article.md - /Users/maya/.local/share/alta/spaces/bakery/threads/th-k3v9q2m7x1pa/result/article-short.md",
+      "status": "current"
+    },
+    {
       "id": "d-20261214-k3p9qa",
       "title": "Article: why sourdough keeps longer",
       "kind": "marketing-machine.article",
@@ -251,6 +263,21 @@
     }
   ],
   "documents": {
+    "d-20261214-t4r7nd": {
+      "header": {
+        "schema": "alta.document/0.1",
+        "id": "d-20261214-t4r7nd",
+        "title": "An article: why sourdough keeps longer",
+        "kind": "thread.result",
+        "source": "thread",
+        "by": "engine",
+        "at": "2026-12-14T09:12:40Z",
+        "confirmed": false,
+        "thread": "th-k3v9q2m7x1pa"
+      },
+      "status": "current",
+      "body": "Two versions, one short.\n- /Users/maya/.local/share/alta/spaces/bakery/threads/th-k3v9q2m7x1pa/result/article.md\n- /Users/maya/.local/share/alta/spaces/bakery/threads/th-k3v9q2m7x1pa/result/article-short.md\n"
+    },
     "d-20261214-k3p9qa": {
       "header": {
         "schema": "alta.document/0.1",
