@@ -1,5 +1,5 @@
 // The System view's demo source: the demo machine's document as it is (content/demo/system.demo.json, alta.system/1,
-// the one `alta --demo` serves: Maya's Mac, six charts installed, a proof repaired last night, a todo, an agent made by
+// the one `alta --demo` serves: Maya's Mac, seven charts installed (two of them in the example space `bakery`), a proof repaired last night, a todo, an agent made by
 // hand outside any chart) and a catalog read from the charts' own chart.json, as GET /api/charts lists them, with two
 // charts only available. Nothing here changes the document; nothing talks to a server. The view says it is the demo.
 //
@@ -16,6 +16,8 @@ import ipad from "../../../../modules/ipad/chart.json";
 import remarkable from "../../../../modules/remarkable/chart.json";
 import localTranscription from "../../../../modules/local-transcription/chart.json";
 import driveIngest from "../../../../modules/external-drive-ingest/chart.json";
+import teamLead from "../../../../modules/team-lead/chart.json";
+import marketingMachine from "../../../../modules/marketing-machine/chart.json";
 import { listingOf } from "../../../../core/charts/listing";
 import { bind } from "../../../../core/charts/needs";
 import type { Host } from "../../../../core/platform/platform";
@@ -45,8 +47,8 @@ function row(c: ChartJson): ListedChart {
   };
 }
 
-/** The demo's catalog: the six installed charts, then the ones only available. */
-export const DEMO_CATALOG: ListedChart[] = ([altaOs, briefing, coreAgents, google, rhythms, localVoice, peopleDigest, ipad, remarkable, localTranscription, driveIngest] as unknown as ChartJson[]).map(row);
+/** The demo's catalog: the installed charts (the two of the space bakery among them), then the ones only available. */
+export const DEMO_CATALOG: ListedChart[] = ([altaOs, briefing, coreAgents, google, rhythms, teamLead, marketingMachine, localVoice, peopleDigest, ipad, remarkable, localTranscription, driveIngest] as unknown as ChartJson[]).map(row);
 
 /** The demo's source. `delay` (ms) makes the loading state visible. */
 export function systemDemo(o: { fail?: boolean; empty?: boolean; unread?: boolean; delay?: number } = {}): SystemSource {

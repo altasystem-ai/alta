@@ -71,14 +71,14 @@ describe("every value has words", () => {
 describe("systemView(): charts and objects, grouped", () => {
   it("one item per chart (installed and available) and per object; the counts, with or without what runs outside", () => {
     const v = view();
-    expect(tabCounts(v)).toEqual({ chart: 11, agent: 5, skill: 9, automation: 7, connection: 7, proof: 22 });
-    expect(tabCounts(v, { outside: true }).agent).toBe(6);
+    expect(tabCounts(v)).toEqual({ chart: 13, agent: 7, skill: 9, automation: 8, connection: 7, proof: 22 });
+    expect(tabCounts(v, { outside: true }).agent).toBe(8);
     expect(Object.keys(tabCounts(v))).toEqual([...SYSTEM_TABS]);
     expect(new Set(v.items.map(i => i.key)).size).toBe(v.items.length);
   });
   it("\"to do\" is \"has a todo\": the chart of the todo, and the object its step names exactly", () => {
     expect(tabGroups(view(), "chart").map(x => [x.group, x.items.map(i => i.id)])).toEqual([
-      ["todo", ["briefing"]], ["installed", ["alta-os", "core-agents", "google", "rhythms"]], ["available", ["local-voice", "people-digest", "ipad", "remarkable", "local-transcription", "external-drive-ingest"]],
+      ["todo", ["briefing"]], ["installed", ["alta-os", "core-agents", "google", "rhythms", "team-lead", "marketing-machine"]], ["available", ["local-voice", "people-digest", "ipad", "remarkable", "local-transcription", "external-drive-ingest"]],
     ]);
     expect(tabGroups(view(), "proof").find(g => g.group === "todo")!.items.map(i => i.key)).toEqual([K("briefing", "proof", "ready/1")]);
     expect(tabGroups(view(), "agent", { outside: true }).map(x => x.group)).toEqual(["installed", "outside"]);
@@ -160,7 +160,7 @@ describe("the sources", () => {
   it("the demo answers a valid document and the catalog; loadSystem reads both", async () => {
     const v = await loadSystem(systemDemo());
     expect(v).toMatchObject({ target: "maya-mac", at: DEMO_SYSTEM.at, demo: true });
-    expect(tabCounts(v).chart).toBe(11);
+    expect(tabCounts(v).chart).toBe(13);
   });
   it("fails as a server that does not answer; refuses a document checkSystem refuses", async () => {
     await expect(loadSystem(systemDemo({ fail: true }))).rejects.toMatchObject({ code: "network" });

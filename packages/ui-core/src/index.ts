@@ -63,6 +63,14 @@ export type {
   FlowsText, GraphEdge, GraphItem, GraphNode, InstanceView, Run as FlowRun, RunDetail, RunsIndex, RunSummary, StartBody, StepBy,
   RunState as FlowRunState, StepRun as FlowStepRun, StepState as FlowStepState, ShownStepState as FlowShownStepState,
 } from "./flows/flows";
+// The pages of spaces: the spaces of the machine's document, the owner's gestures on a space, and the reads of a space's
+// knowledge, decisions and threads (alta-spaces-0.1, alta-knowledge-0.1, alta-decisions-0.1, alta-thread-0.1).
+export { DEFAULT_SPACE, LEAD_ROLE, SPACE_TITLE_MAX, TALK_FOR, TALK_ID, channelProviders, isSpaceId, spaceInstances, spaceIdFrom, spacesSource, spacesSourceOver, spacesView, waitingCount } from "./flows/spaces";
+export type {
+  Closed as DecisionClosed, Decision, Decisions, DocumentHeader, DocumentQuery, DocumentRow, DocumentStatus, DocumentView, InstanceAgent, InstanceRow, ProfileBlock, Space,
+  SpaceProfile, SpaceRemovePlan, SpaceRemoved, SpaceRow, SpacesSource, SpacesView, SystemSpace, Talk, TalkFor, Thread, ThreadResultState, ThreadView, ThreadsList, Waiting,
+  BlockState, BlockReason,
+} from "./flows/spaces";
 // A secret field registers itself here; nothing exported reads a field (takeSecret stays inside the package).
 export { bindSecret, isSecretHandle, safeSecretTarget, unbindSecret } from "./secret";
 // QR codes for a link a phone opens instead (the sign-in panel), no dependency.

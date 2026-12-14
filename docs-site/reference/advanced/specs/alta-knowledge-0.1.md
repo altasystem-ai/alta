@@ -407,7 +407,8 @@ machine scope: it has no space), `NoKnowledge`, `NotDeclared`, `EngineKind`, `No
 
 `POST …/profile/<key>` is the route that closes a `block` item of the owner's queue (RFC 0022 §2); `decline` also
 answers a dispute (§5). A gesture that names an old `rev` is refused (409) with the block as it is now. A server
-started as a demo serves the demo machine's knowledge and keeps nothing. The command line reads the same routes: `alta
+started as a demo serves the demo machine's knowledge and keeps nothing: the space `bakery` of its machine's document,
+its profile and documents in [`content/demo/space/`](https://github.com/altasystem-ai/alta/tree/main/content/demo/space), declared by the charts `team-lead` and `marketing-machine`. The command line reads the same routes: `alta
 knowledge show <space>`, `alta knowledge search <space> <words>`, `alta knowledge confirm <space> <block>`, `alta
 knowledge reindex <space>`.
 

@@ -43,7 +43,7 @@ describe("the queue in alta lint", () => {
     expect(lint(edit(d => { d.open[1].kind = "nope"; }))).toContain("decisions.status open[1].kind");
     expect(lint(edit(d => { d.open[2].id = "block:acme:offer"; }))).toEqual(["decisions.id open[2].id", "decisions.id open[2].id"]);
     expect(lint(edit(d => { d.open[1].ref.key = "review"; }))).toEqual(["decisions.id open[1].id"]);
-    expect(lint(edit(d => { d.open.push({ ...d.open[0] }); }))).toEqual(["decisions.id open[3].id"]);
+    expect(lint(edit(d => { d.open.push({ ...d.open[0] }); d.waiting.total++; }))).toEqual(["decisions.id open[3].id"]);
     expect(lint(edit(d => { d.open[1].reminded = 3; }))).toEqual(["decisions.format open[1].reminded"]);
     expect(lint(edit(d => { d.open[2].later = "2026-12-30T00:00:00Z"; }))).toEqual(["decisions.format open[2].later"]);
     expect(lint(edit(d => { d.open[1].agreeable = true; }))).toEqual(["decisions.format open[1].agreeable"]);
@@ -55,6 +55,10 @@ describe("the queue in alta lint", () => {
     expect(lint(edit(d => { delete d.closed[0].agreement; }))).toEqual(["decisions.format closed[0].agreement"]);
     expect(lint(edit(d => { d.notify.perDay = 13; }))).toEqual(["decisions.format notify.perDay"]);
     expect(lint(edit(d => { d.notify.quiet = "9pm-8am"; }))).toEqual(["decisions.format notify.quiet"]);
+    expect(lint(edit(d => { d.waiting.total = 3; }))).toEqual(["decisions.format waiting"]);
+    expect(lint(edit(d => { d.waiting.spaces = { studio: 1 }; }))).toEqual(["decisions.format waiting"]);
+    expect(lint(edit(d => { d.waiting.spaces = { acme: 0 }; }))).toEqual(["decisions.format waiting"]);
+    expect(lint(edit(d => { delete d.waiting; }))).toEqual(["decisions.format waiting"]);
     expect(validate("nope", {}, "decisions").problems.map(p => p.rule)).toEqual(["decisions.format"]);
   });
 
@@ -188,6 +192,19 @@ describe("decisionQueue", () => {
     expect(putAside(q, "step:nope-nope:x", T(11), T(10))).toEqual({ error: "not-open" });
     expect(putAside(q, q.open[0].id, T(10, 0, 22), T(10))).toEqual({ error: "bad-date" });
     expect(putAside(q, q.open[0].id, T(9), T(10))).toEqual({ error: "bad-date" });
+  });
+
+  it("waiting: the open items not put aside, in all and by space, written by every build, put aside and filter", () => {
+    const q = decisionQueue(sources(), null, T(10));
+    const bySpace = (sp?: string) => q.open.filter(d => !d.later && (sp === undefined || d.space === sp)).length;
+    expect(q.waiting.total).toBe(bySpace());
+    for (const [sp, n] of Object.entries(q.waiting.spaces)) expect(n, sp).toBe(bySpace(sp));
+    const aside = putAside(q, "step:wk51-acme-posts:choose", T(9, 0, 15), T(10));
+    if (!("queue" in aside)) throw new Error("not put aside");
+    expect(aside.queue.waiting.total).toBe(q.waiting.total - 1);
+    expect(checkDecisions(aside.queue)).toEqual([]);
+    const acme = queueOfSpace(q, "acme");
+    expect(acme.waiting).toEqual({ total: q.waiting.spaces.acme, spaces: { acme: q.waiting.spaces.acme } });
   });
 });
 

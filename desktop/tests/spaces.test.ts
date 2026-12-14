@@ -1,0 +1,91 @@
+// The pages of spaces: every file of words (the shell's and each part's) has the same keys in English and French and
+// addresses nobody; the list is the document's spaces, each with its instances and the queue's count; an id is
+// proposed from a title; the demo source answers the example space and refuses every change.
+import { describe, expect, it } from "vitest";
+import { addressWords } from "@alta/core/charts/chart";
+import { spaceIdFrom, spacesView, waitingCount, isSpaceId, AltaError } from "@altasystem/ui-core";
+import { DEMO_DECISIONS, DEMO_SPACE, DEMO_SYSTEM, spacesDemo } from "@altasystem/ui-core/testing";
+import { t as shell } from "../src/spaces/strings";
+import { t as knowledge } from "../src/spaces/strings-knowledge";
+import { t as decisions } from "../src/spaces/strings-decisions";
+import { t as threads } from "../src/spaces/strings-threads";
+import { t as instance } from "../src/spaces/strings-instance";
+import { t as add } from "../src/spaces/strings-add";
+
+const FILES = { shell, knowledge, decisions, threads, instance, add };
+const W = (words: string) => `(?<![\\p{L}])(${words})(?![\\p{L}])`;
+const FR_MORE = new RegExp(`-toi${W("")}|(?<![\\p{L}])[Jj]'(?=\\p{L})|${W("[Jj]e|Ajoute|Ajoutez|Choisis|Choisissez|Crée|Créez|Écris|Écrivez|Ouvre|Ouvrez|Retire|Retirez")}`, "u");
+
+describe("the words of the pages of spaces", () => {
+  for (const [name, w] of Object.entries(FILES)) {
+    it(`${name}: the same keys in both languages, none empty, nobody addressed`, () => {
+      const en = w.tables.en as Record<string, string>, fr = w.tables.fr as Record<string, string>;
+      expect(Object.keys(fr).sort()).toEqual(Object.keys(en).sort());
+      for (const k of Object.keys(en)) {
+        expect(en[k].trim(), k).not.toBe("");
+        expect(fr[k].trim(), k).not.toBe("");
+        const a = addressWords({ en: en[k], fr: fr[k] });
+        expect([...a.en, ...a.fr, ...(fr[k].match(FR_MORE) ?? [])], `${name} ${k}`).toEqual([]);
+      }
+    });
+  }
+  it("fill their {names}", () => {
+    expect(shell("fr", "row.many", { n: 3 })).toBe("3 décisions");
+    expect(shell("en", "remove.title", { title: "Corner Bakery" })).toBe("Remove Corner Bakery");
+  });
+});
+
+describe("the list of spaces", () => {
+  it("is the document's spaces, default first, each with its instances (the lead first) and the queue's count", () => {
+    const v = spacesView(DEMO_SYSTEM, DEMO_DECISIONS);
+    expect(v.waiting).toBe(DEMO_DECISIONS.waiting.total);
+    expect(v.spaces.map(s => s.id)).toEqual(["default", DEMO_SPACE]);
+    const bakery = v.spaces[1];
+    expect(bakery).toMatchObject({ title: "Corner Bakery", waiting: 2, removable: true });
+    expect(bakery.instances.map(i => [i.chart, i.lead, i.roles])).toEqual([["team-lead", true, ["lead"]], ["marketing-machine", false, []]]);
+    expect(bakery.instances[0].agents).toEqual([{ id: "director", title: { en: "Ada", fr: "Ada" } }]);
+    expect(v.spaces[0]).toMatchObject({ removable: false, waiting: 0 });
+    expect(v.spaces[0].instances.map(i => i.chart)).toEqual(["core-agents"]);
+  });
+  it("without a queue, says nothing of what waits", () => {
+    const v = spacesView(DEMO_SYSTEM, null);
+    expect(v.waiting).toBeUndefined();
+    expect(v.spaces[1].waiting).toBeUndefined();
+    expect(waitingCount(null)).toBeUndefined();
+    expect(waitingCount(DEMO_DECISIONS, "bakery")).toBe(2);
+    expect(waitingCount(DEMO_DECISIONS, "nowhere")).toBe(0);
+  });
+});
+
+describe("an id proposed from a title", () => {
+  it("follows the grammar of a space id, and steps aside for a reserved or taken one", () => {
+    const cases: [string, string][] = [
+      ["Corner Bakery", "corner-bakery"], ["Atelier Nord", "atelier-nord"], ["Café  Crème!", "cafe-creme"], ["  --Été 2027--  ", "ete-2027"],
+      ["42 rue du Port", "rue-du-port"], ["A", ""], ["!!!", ""], ["Machine", "machine-2"], ["x".repeat(40), "x".repeat(32)],
+    ];
+    for (const [title, id] of cases) {
+      expect(spaceIdFrom(title), title).toBe(id);
+      if (id) expect(isSpaceId(id), id).toBe(true);
+    }
+    expect(spaceIdFrom("Corner Bakery", ["corner-bakery"])).toBe("corner-bakery-2");
+    expect(spaceIdFrom("Default", ["default"])).toBe("default-2");
+  });
+});
+
+describe("the demo's source", () => {
+  it("answers the example space and refuses every change as the demo server does", async () => {
+    const s = spacesDemo();
+    expect(s.mode()).toBe("demo");
+    expect((await s.decisions("bakery"))?.waiting).toEqual({ total: 2, spaces: { bakery: 2 } });
+    expect((await s.threads("bakery")).threads.map(x => x.state)).toEqual(["waiting", "closed"]);
+    const closed = (await s.threads("bakery", { state: "closed" })).threads[0];
+    expect((await s.thread(closed.id)).turns).toHaveLength(4);
+    expect(Object.values((await s.profile("bakery")).blocks).map(b => b.state)).toEqual(expect.arrayContaining(["confirmed", "proposed", "empty"]));
+    expect(await s.documents("bakery")).toHaveLength(3);
+    expect((await s.document("bakery", "d-20261214-k3p9qa")).header.kind).toBe("marketing-machine.article");
+    for (const f of [() => s.add("atelier", "Atelier"), () => s.rename("bakery", "B"), () => s.removePlan("bakery"), () => s.remove("bakery", "x"), () => s.talk("bakery", { id: "main", title: "B", provider: "telegram", for: "all" })]) {
+      await expect(f()).rejects.toBeInstanceOf(AltaError);
+      await expect(f()).rejects.toMatchObject({ status: 403, code: "turned off" });
+    }
+  });
+});

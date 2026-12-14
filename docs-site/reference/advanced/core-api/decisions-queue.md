@@ -200,8 +200,27 @@ interface Decisions {
   target: string;
   open: Decision[];
   closed: Closed[];
+  /** How many open items wait for the owner now: those not put aside (no `later`), in all and by space. */
+  waiting: Waiting;
   notify: Notify;
 }
+```
+
+### `Waiting` <Badge type="info" text="interface" />
+
+The open items not put aside, counted by the server when it writes the queue (a page reads them, never counts):
+`total` every one, `spaces` those of each space that has one (the machine scope's are in `total` only).
+
+```ts
+interface Waiting { total: number; spaces: Record<string, number> }
+```
+
+### `waitingOf` <Badge type="info" text="function" />
+
+The `waiting` of a list of open items: those with no `later` (a build drops a `later` that passed).
+
+```ts
+function waitingOf(open: readonly Pick<Decision, "space" | "later">[]): Waiting
 ```
 
 ### `AGREEMENT_ID` <Badge type="info" text="const" />

@@ -9,7 +9,12 @@
 // Flows: `#flows` the list; `#flows/<flow>` a flow on its runs, `#flows/<flow>/graph` on its graph;
 // `#flows/<flow>/runs/<run>` a run on its graph, `…/runs/<run>/engine` on the engine's own page, `…/runs/<run>/step/<key>`
 // on its graph with that instance open (a row of "Waiting for an answer"). Ids are encoded as URI components.
-export const PAGES = ["setup", "system", "charts", "flows", "apps", "app"] as const;
+//
+// Spaces: `#spaces` the list; `#spaces/<space>` one space on its tab Team, `…/knowledge`, `…/decisions`, `…/threads`
+// its other tabs; `…/knowledge/<document>` a document, `…/threads/<thread>` a thread, `…/decisions/<decision>` a
+// decision open (its id URI-encoded); `…/agents/<chart>` the page of one instance; `…/add` and `…/add/<chart>` adding a
+// chart to the space. `#decisions` every decision that waits, all spaces, and `#decisions/<decision>` one open.
+export const PAGES = ["setup", "system", "charts", "flows", "spaces", "decisions", "apps", "app"] as const;
 export type Page = (typeof PAGES)[number];
 export const pageOf = (hash: string): Page => {
   const p = hash.slice(1).split("/")[0];
@@ -67,3 +72,58 @@ export function appRouteOf(hash: string): AppRoute | undefined {
   return m ? { app: m[1], ...(m[2] ? { nav: m[2] } : {}) } : undefined;
 }
 export const appHash = (r: AppRoute) => `#app/${r.app}${r.nav ? `/${r.nav}` : ""}`;
+
+/** The tabs of one space. */
+export const SPACE_TABS = ["team", "knowledge", "decisions", "threads"] as const;
+export type SpaceTab = (typeof SPACE_TABS)[number];
+/**
+ * What `#spaces…` opens: the list; one space on a tab, maybe with one document, thread or decision open; the page of
+ * one instance; or adding a chart to the space (maybe one chart picked).
+ */
+export type SpacesRoute =
+  | { view: "list" }
+  | { view: "space"; space: string; tab: SpaceTab; doc?: string; thread?: string; decision?: string }
+  | { view: "instance"; space: string; chart: string }
+  | { view: "add"; space: string; chart?: string };
+const SPACE_SEG = "([a-z][a-z0-9-]{1,31})";
+const CHART_SEG = "([a-z0-9][a-z0-9-]{0,63})";
+const SPACES = new RegExp(`^#spaces(?:/${SPACE_SEG}(?:/(?:(knowledge|threads|decisions)(?:/${SEG})?|agents/${CHART_SEG}|(add)(?:/${CHART_SEG})?|team))?)?/?$`);
+/** The spaces route of a hash; undefined when the hash is not a spaces one. A spaces hash this page does not know: the list. */
+export function spacesRouteOf(hash: string): SpacesRoute | undefined {
+  const m = SPACES.exec(hash);
+  if (!m) return pageOf(hash) === "spaces" ? { view: "list" } : undefined;
+  const [, space, tab, item, chart, add, addChart] = m;
+  if (!space) return { view: "list" };
+  if (chart) return { view: "instance", space, chart };
+  if (add) return { view: "add", space, ...(addChart ? { chart: addChart } : {}) };
+  if (!tab) return { view: "space", space, tab: "team" };
+  const t = tab as Exclude<SpaceTab, "team">;
+  const one = dec(item);
+  if (item !== undefined && one === undefined) return { view: "space", space, tab: t };
+  const key = t === "knowledge" ? "doc" : t === "threads" ? "thread" : "decision";
+  return { view: "space", space, tab: t, ...(one !== undefined ? { [key]: one } : {}) };
+}
+/** The hash of a spaces route (the inverse of spacesRouteOf). */
+export function spacesHash(r: SpacesRoute): string {
+  const e = encodeURIComponent;
+  if (r.view === "list") return "#spaces";
+  const base = `#spaces/${r.space}`;
+  if (r.view === "instance") return `${base}/agents/${r.chart}`;
+  if (r.view === "add") return `${base}/add${r.chart ? `/${r.chart}` : ""}`;
+  if (r.tab === "team") return base;
+  const one = r.tab === "knowledge" ? r.doc : r.tab === "threads" ? r.thread : r.decision;
+  return `${base}/${r.tab}${one !== undefined ? `/${e(one)}` : ""}`;
+}
+
+/** What `#decisions…` opens: every decision that waits, all spaces, maybe one open (its id URI-encoded). */
+export interface DecisionsRoute { decision?: string }
+const DECISIONS = new RegExp(`^#decisions(?:/${SEG})?/?$`);
+/** The decisions route of a hash; undefined when the hash is not a decisions one. */
+export function decisionsRouteOf(hash: string): DecisionsRoute | undefined {
+  const m = DECISIONS.exec(hash);
+  if (!m) return pageOf(hash) === "decisions" ? {} : undefined;
+  const d = dec(m[1]);
+  return d !== undefined ? { decision: d } : {};
+}
+/** The hash of a decisions route (the inverse of decisionsRouteOf). */
+export const decisionsHash = (r: DecisionsRoute = {}) => (r.decision !== undefined ? `#decisions/${encodeURIComponent(r.decision)}` : "#decisions");

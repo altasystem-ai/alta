@@ -31,8 +31,8 @@ const change = (page: Page, key: string, patch: Record<string, unknown>, object?
 test("the tabs, the groups, when it was read, a row that opens the drawer, its todo, its links and its action", async ({ page }) => {
   await open(page, "&theme=alta&scheme=light");
   await expect(list(page)).toHaveAttribute("data-state", "ready");
-  await expect(page.getByRole("tab")).toHaveText(["Charts8", "Agents6", "Skills9", "Automations7", "Connections7", "Proofs25"]);
-  await expect(titles(page)).toHaveText(["To do · 1", "Installed · 5", "Available · 2"]);
+  await expect(page.getByRole("tab")).toHaveText(["Charts13", "Agents8", "Skills9", "Automations8", "Connections7", "Proofs22"]);
+  await expect(titles(page)).toHaveText(["To do · 1", "Installed · 6", "Available · 6"]);
   // The demo says it is the demo, with when its document was computed.
   await expect(page.locator('alta-system-list [data-part="read"]')).toHaveAttribute("data-flag", "demo");
   await expect(page.locator('alta-system-list [data-part="read"]')).toHaveText(/^Read .*2026.* · demo$/);
@@ -124,7 +124,7 @@ test("the arrows move between the tabs; what the runtime has not read yet says s
   await expect(drawer(page).locator('[data-part="axes"]')).toHaveCount(0);
 
   await open(page, "&game&tab=agent");
-  await expect(page.getByRole("tab", { name: /Agents/ })).toHaveText("Agents5");
+  await expect(page.getByRole("tab", { name: /Agents/ })).toHaveText("Agents7");
   await expect(row(page, "outside/agent/scratch")).toHaveCount(0);
 });
 
@@ -180,7 +180,7 @@ test("without a server: the error and its retry; a bare machine: only what is av
   await expect(list(page)).toHaveAttribute("data-state", "error");
   await expect(page.locator('alta-system-list [data-part="error"]')).toHaveText("Le serveur n'a pas répondu. Nouvel essai possible dans un instant.");
   await open(page, "&empty");
-  await expect(titles(page)).toHaveText(["Available · 2"]);
+  await expect(titles(page)).toHaveText(["Available · 6"]);
   await page.getByRole("tab", { name: /Agents/ }).click();
   await expect(page.locator('alta-system-list [data-part="empty"]')).toHaveText("Nothing here yet.");
   await open(page, "&unread");

@@ -312,6 +312,33 @@
       "maxItems": 200,
       "description": "The items closed in the last 7 days, newest first, 200 at most."
     },
+    "waiting": {
+      "type": "object",
+      "properties": {
+        "total": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "The open items with no `later`, every space and the machine scope together."
+        },
+        "spaces": {
+          "type": "object",
+          "propertyNames": {
+            "pattern": "^[a-z][a-z0-9-]{1,31}$"
+          },
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "description": "The same, by space: each space that has one, with its count."
+        }
+      },
+      "required": [
+        "total",
+        "spaces"
+      ],
+      "additionalProperties": false,
+      "description": "How many open items wait for the owner now (those not put aside), counted by the server: a page reads it, never counts."
+    },
     "notify": {
       "type": "object",
       "properties": {
@@ -358,6 +385,7 @@
     "target",
     "open",
     "closed",
+    "waiting",
     "notify"
   ],
   "additionalProperties": false,

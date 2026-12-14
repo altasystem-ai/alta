@@ -70,6 +70,8 @@ Decisions {
   target: <machine name>               alta-system-1 §5
   open: Decision[]                     oldest first
   closed: Closed[]                     the last 7 days, newest first, 200 at most
+  waiting: { total, spaces: { <space id>: n } }   the open items not put aside, counted by the server (a page's
+                                       count of decisions that wait, in all and by space, is read here, never counted)
   notify: Notify                       §5
 }
 Decision {

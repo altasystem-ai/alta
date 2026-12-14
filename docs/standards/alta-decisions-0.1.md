@@ -33,6 +33,9 @@ Decisions {
   target: <machine name>               alta-system-1 §5
   open: Decision[]                     oldest first
   closed: Closed[]                     the last 7 days, newest first, 200 at most
+  waiting: { total, spaces: { <space id>: n } }
+                                       the open items not put aside (no later): every one, and those of each
+                                       space that has one (waitingOf); a page reads them, never counts
   notify: Notify                       §4
 }
 Decision {
@@ -102,6 +105,12 @@ else by the engine: `done` for a todo, `gone` for a step or a block. Closed item
 
 **Putting aside.** `putAside(q, id, until, now)`: an open item's `later`, after now and 7 days ahead at most;
 `not-open` for an id the queue does not hold open.
+
+**What waits.** `waiting` is `waitingOf(open)`, written with every build, every item put aside and every queue of one
+space (`queueOfSpace`): the open items with no `later` (a build drops a `later` that passed, so between two builds,
+a minute apart at most, an item put aside counts again only at the next one). It is what a page or a command line
+shows as "decisions that wait": they read it, never count `open`. A `waiting` that is not `waitingOf(open)` is
+refused (`decisions.format`).
 
 ## 2. Accepting a subset: `ask: "pick"`
 

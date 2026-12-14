@@ -7,9 +7,48 @@
 //   GET  /api/threads/<id>                                      { thread, turns: [{ n, by, at, text }] }
 //   POST /api/threads/<id>/stop                                 { thread }: closed as `stopped`
 //   POST /api/threads/pause { space, paused }                   { space, paused }
+//
+// In demo (`--demo`), the reads answer from content/demo/threads.demo.json (the threads of the example space `bakery`)
+// and stopping or pausing answers 403: a demo moves, stops and pauses nothing.
 
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { readBody, send } from "../http.mjs";
+import { DEMO } from "../lib/args.mjs";
+import { ROOT } from "../lib/paths.mjs";
 import { threads } from "../threads/index.mjs";
+
+export const DEMO_THREADS = join(ROOT, "content/demo/threads.demo.json");
+
+/**
+ * The demo's relay: the threads of content/demo/threads.demo.json, listed and counted as the engine lists them
+ * (`today` and `stopped` against the day the demo is read), never moved. Stopping or pausing is refused (403).
+ */
+export function demoRelay(file = DEMO_THREADS, now = () => new Date()) {
+  const read = () => { try { return JSON.parse(readFileSync(file, "utf8")); } catch { return { threads: [], turns: {} }; } };
+  const refuse = () => { throw Object.assign(new Error("turned off"), { status: 403 }); };
+  return {
+    demo: true,
+    list({ space = "default", state, n = 50 } = {}) {
+      const all = (read().threads ?? []).filter(t => t.space === space);
+      const today = now().toISOString().slice(0, 10);
+      const counts = {
+        waiting: all.filter(t => t.state === "waiting").length,
+        today: all.filter(t => t.opened.startsWith(today)).length,
+        stopped: all.filter(t => t.result?.state === "stopped" && t.closed?.startsWith(today)).length,
+        paused: false,
+      };
+      return { threads: all.filter(t => !state || t.state === state).slice(0, n), counts };
+    },
+    get(id) {
+      const d = read();
+      const thread = (d.threads ?? []).find(t => t.id === id);
+      return thread ? { thread, turns: d.turns?.[id] ?? [] } : null;
+    },
+    stop: refuse,
+    pause: refuse,
+  };
+}
 
 const SPACE = /^[a-z][a-z0-9-]{1,31}$/;
 const ID = /^th-[a-z0-9]{12}$/;
@@ -26,6 +65,7 @@ export function threadRoutes(relay = threads) {
     { method: "POST", path: "/api/threads/pause", handler: async (req, res) => {
       const b = await readBody(req, 4 * 1024);
       if (!SPACE.test(String(b?.space ?? "")) || typeof b?.paused !== "boolean") return send(res, 400, { error: "bad request" });
+      if (relay.demo) return send(res, 403, { error: "turned off", demo: true });
       return send(res, 200, relay.pause(b.space, b.paused));
     } },
     { method: "GET", path: "/api/threads/:id", handler: (req, res, url, p) => {
@@ -39,4 +79,4 @@ export function threadRoutes(relay = threads) {
   ];
 }
 
-export default threadRoutes();
+export default threadRoutes(DEMO ? demoRelay() : threads);

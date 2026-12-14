@@ -1,7 +1,7 @@
-// Alta OS's page: the left bar and the page shown (Setup, System, Charts, Flows, Apps, or an app for Alta OS in its frame, by the
+// Alta OS's page: the left bar and the page shown (Setup, System, Charts, Flows, Spaces and the decisions, Apps, or an app for Alta OS in its frame, by the
 // address's hash), inside the UI library's provider (theme `alta`, the system's light or dark, words that address
 // nobody, neutral words: no quest, world or game). An app's own page speaks as it says (its manifest's `register`).
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { configure } from "@altasystem/ui";
 import { Sidebar } from "./chrome/Sidebar";
 import { SetupPage } from "./setup/SetupPage";
@@ -11,7 +11,13 @@ import { ChartsPage } from "./charts/ChartsPage";
 import { AppPage } from "./apps/AppPage";
 import { AppsPage } from "./apps/AppsPage";
 import { loadApps, type App as AltaApp } from "./apps/apps";
-import { appRouteOf, chartOf, chartsRouteOf, flowsRouteOf, pageOf, stepOf, type AppRoute, type ChartsRoute, type FlowsRoute, type Page } from "./chrome/pages";
+import { SpacesPage } from "./spaces/SpacesPage";
+import { DecisionsPage } from "./spaces/DecisionsPage";
+import { spacesSourceOf, useWaiting } from "./spaces/source";
+import {
+  appRouteOf, chartOf, chartsRouteOf, decisionsRouteOf, flowsRouteOf, pageOf, spacesRouteOf, stepOf,
+  type AppRoute, type ChartsRoute, type DecisionsRoute, type FlowsRoute, type Page, type SpacesRoute,
+} from "./chrome/pages";
 import { firstLang, type Lang } from "./i18n/strings";
 import type { Session } from "./journey/session";
 
@@ -34,15 +40,22 @@ export function App({ session }: { session: Session }) {
   const [step, setStep] = useState<string | undefined>(() => stepOf(location.hash));
   const [flows, setFlows] = useState<FlowsRoute>(() => flowsRouteOf(location.hash) ?? { tab: "runs" });
   const [charts, setCharts] = useState<ChartsRoute>(() => chartsRouteOf(location.hash));
+  const [spaces, setSpaces] = useState<SpacesRoute>(() => spacesRouteOf(location.hash) ?? { view: "list" });
+  const [decisions, setDecisions] = useState<DecisionsRoute>(() => decisionsRouteOf(location.hash) ?? {});
   const [appRoute, setAppRoute] = useState<AppRoute | undefined>(() => appRouteOf(location.hash));
   const [shownNav, setShownNav] = useState<string | undefined>();
   const [apps, setApps] = useState<AltaApp[]>([]);
   useEffect(() => { loadApps(session.token).then(setApps); }, [session]);
+  // The routes of spaces, decisions, knowledge and threads (or the demo's), and what waits as the queue counts it.
+  const spacesSource = useMemo(() => spacesSourceOf(session), [session]);
+  const waiting = useWaiting(spacesSource);
   useEffect(() => {
     const on = () => {
       setPage(pageOf(location.hash)); setChart(chartOf(location.hash)); setStep(stepOf(location.hash));
       setFlows(flowsRouteOf(location.hash) ?? { tab: "runs" });
       setCharts(chartsRouteOf(location.hash));
+      setSpaces(spacesRouteOf(location.hash) ?? { view: "list" });
+      setDecisions(decisionsRouteOf(location.hash) ?? {});
       setAppRoute(appRouteOf(location.hash)); setShownNav(undefined);
     };
     addEventListener("hashchange", on);
@@ -61,11 +74,13 @@ export function App({ session }: { session: Session }) {
   return (
     <alta-provider theme="alta" scheme="auto" register="impersonal" words="neutral" motion={motion}>
       <div className="shell">
-        <Sidebar lang={lang} setLang={setLang} demo={session.demo} page={page} apps={apps} current={current} token={session.token} />
+        <Sidebar lang={lang} setLang={setLang} demo={session.demo} page={page} apps={apps} current={current} token={session.token} waiting={waiting} />
         {page === "app" && appRoute ? <AppPage app={app} route={appRoute} lang={lang} token={session.token} onNav={onNav} />
           : page === "system" ? <SystemPage session={session} lang={lang} go={go} />
           : page === "charts" ? <ChartsPage key={charts.chart ? `${charts.chart}/${charts.act ?? ""}` : ""} session={session} lang={lang} route={charts} />
           : page === "flows" ? <FlowsPage session={session} lang={lang} route={flows} />
+          : page === "spaces" ? <SpacesPage session={session} lang={lang} route={spaces} source={spacesSource} />
+          : page === "decisions" ? <DecisionsPage lang={lang} source={spacesSource} route={decisions} example={spacesSource.mode() === "demo"} go={hash => { location.hash = hash; }} />
           : page === "apps" ? <AppsPage lang={lang} apps={apps} />
           : <SetupPage key={`${chart ?? ""}/${step ?? ""}`} session={session} lang={lang} chart={chart} step={step} go={go} />}
       </div>

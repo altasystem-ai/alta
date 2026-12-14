@@ -295,8 +295,12 @@ describe("the demo", () => {
     const q = await call("GET", "/api/decisions", undefined, {}, demo.base);
     expect(q.status).toBe(200);
     expect(q.body.format).toBe("alta.decisions/0.1");
-    const acme = await call("GET", "/api/decisions?space=acme", undefined, {}, demo.base);
-    expect(acme.body.open.every((d: any) => d.space === "acme")).toBe(true);
+    const bakery = await call("GET", "/api/decisions?space=bakery", undefined, {}, demo.base);
+    expect(bakery.body.open.length).toBeGreaterThan(0);
+    expect(bakery.body.open.every((d: any) => d.space === "bakery")).toBe(true);
+    // What waits, as the server counts it: the item put aside is not counted.
+    expect(q.body.waiting).toEqual({ total: 3, spaces: { bakery: 2 } });
+    expect(bakery.body.waiting).toEqual({ total: 2, spaces: { bakery: 2 } });
     for (const p of ["/api/decisions/later", "/api/decisions/notify", "/api/agreements/revoke", "/api/agreements/pause"])
       expect((await call("POST", p, {}, {}, demo.base)).status, p).toBe(403);
   });

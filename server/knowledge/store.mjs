@@ -15,7 +15,7 @@
 // `{ ok: false, status, code, message, ... }`; the routes and the tools say it as it is. Nothing here logs a text.
 //
 // A store is opened for one space (`openSpace`), or as the demo machine's (`openDemo`: the knowledge of
-// examples/space, read only, sealed with the examples' key).
+// content/demo/space, read only, sealed with the demo's key).
 
 import { randomBytes } from "node:crypto";
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
@@ -87,16 +87,21 @@ export function openSpace(space, { home = HOME, extra = [] } = {}) {
   };
 }
 
-/** The demo machine's knowledge: the example space's profile and documents, read only, sealed with the examples' key. */
-export const DEMO_DIR = join(ROOT, "examples/space");
+/**
+ * The demo machine's knowledge: the profile and documents of its example space (content/demo/space, the space `bakery`
+ * of content/demo/system.demo.json), declared by the two charts installed there in the demo (team-lead, its lead, and
+ * marketing-machine), read only, sealed with the demo's key.
+ */
+export const DEMO_DIR = join(ROOT, "content/demo/space");
+const DEMO_CHARTS = ["team-lead", "marketing-machine"].map(id => join(ROOT, "modules", id, "chart.json"));
 export const DEMO_KEY = "the key of the examples, never a real one";
 export function openDemo(space) {
-  const profile = readJson(join(DEMO_DIR, "knowledge/profile.json"));
-  const charts = ["director", "marketing"].map(id => readJson(join(DEMO_DIR, id, "chart.json"))).filter(Boolean);
+  const profile = readJson(join(DEMO_DIR, "profile.json"));
+  const charts = DEMO_CHARTS.map(readJson).filter(Boolean);
   const mine = profile?.space === space;
   return {
     space, home: null, readOnly: true, demo: true,
-    dir: mine ? join(DEMO_DIR, "knowledge") : null,
+    dir: mine ? DEMO_DIR : null,
     stateFile: null,
     secret: () => DEMO_KEY,
     decls: () => {

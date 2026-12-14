@@ -15,7 +15,7 @@
 //   POST /api/spaces/<space>/documents/<id>             { do: confirm | unconfirm | stale | remove }
 //   POST /api/spaces/<space>/reindex                    {} → { documents, problems }: the index rebuilt from the headers
 //
-// A space that is not one of the machine's answers 404. A demo serves the example space's knowledge (examples/space,
+// A space that is not one of the machine's answers 404. A demo serves the example space's knowledge (content/demo/space,
 // the space `bakery`) and keeps nothing: every POST and PUT answers 403.
 
 import { readBody, send } from "../http.mjs";

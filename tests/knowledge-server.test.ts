@@ -325,8 +325,12 @@ describe("the demo", () => {
   it("serves the example space's knowledge and keeps nothing", async () => {
     const T = { "X-Alta-Token": "test-token" };
     const p = await (await fetch(srv.base + "/api/spaces/bakery/profile", { headers: T })).json();
-    expect(p.blocks.offer).toMatchObject({ state: "confirmed", change: true });
-    expect(p.blocks["marketing/channels"].state).toBe("empty");
+    // The three states: confirmed (its seal holds with the demo's key), proposed, empty; a chart block too.
+    expect(p.blocks.offer).toMatchObject({ state: "confirmed" });
+    expect(p.blocks.offer.change).toBeUndefined();
+    expect(p.blocks.audience).toMatchObject({ state: "proposed" });
+    expect(p.blocks.voice.state).toBe("empty");
+    expect(p.blocks["marketing-machine/budget"].state).toBe("empty");
     const docs = await (await fetch(srv.base + "/api/spaces/bakery/documents", { headers: T })).json();
     expect(docs.rows).toHaveLength(3);
     const r = await fetch(srv.base + "/api/spaces/bakery/profile/offer", { method: "POST", headers: { ...T, Origin: srv.base, "Content-Type": "application/json" }, body: JSON.stringify({ do: "confirm", rev: 4 }) });

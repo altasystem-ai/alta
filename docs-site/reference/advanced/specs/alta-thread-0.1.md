@@ -286,6 +286,10 @@ POST /api/threads/pause { space, paused: boolean }   { space, paused }
 `counts`: `waiting` the threads waiting now, `today` the threads opened today, `stopped` the threads stopped today
 (UTC), `paused` the pause of the space (`~/.local/state/alta/spaces/<space>/threads.json`).
 
+A server started as a demo (`--demo`) reads no thread of the machine: the two `GET` routes answer from
+[`content/demo/threads.demo.json`](https://github.com/altasystem-ai/alta/blob/main/content/demo/threads.demo.json) (the threads of the demo machine's example space `bakery`, counted the same way, never
+paused), and `stop` and `pause` answer 403 `turned off`.
+
 ## 9. Rules
 
 | Id | Level | Says |
