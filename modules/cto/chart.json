@@ -1,0 +1,658 @@
+{
+  "schema": "alta.chart/0.1",
+  "id": "cto",
+  "version": "0.1.0",
+  "kind": "team",
+  "title": {
+    "en": "CTO",
+    "fr": "CTO"
+  },
+  "summary": {
+    "en": "A development team for one project: an orchestrator, an architect, a developer, a reviewer, a reflector and an advisor, each on the model chosen for it.",
+    "fr": "Une équipe de développement pour un projet : un orchestrateur, un architecte, un développeur, un relecteur, un réflecteur et un conseiller, chacun sur le modèle choisi pour lui."
+  },
+  "why": {
+    "en": "Every deliverable goes through a brief, a fresh review and a written report; the decisions and the lessons stay in the project's files, and each role thinks on the tier of model its work asks for.",
+    "fr": "Chaque livrable passe par un brief, une relecture à froid et un compte rendu écrit ; les décisions et les leçons restent dans les fichiers du projet, et chaque rôle pense avec le niveau de modèle que son travail demande."
+  },
+  "author": "Alta",
+  "license": "FSL-1.1-ALv2",
+  "price": "free",
+  "origin": "alta",
+  "keywords": [
+    "development",
+    "team",
+    "code-review",
+    "architecture",
+    "adr"
+  ],
+  "categories": [
+    "developer",
+    "work"
+  ],
+  "icon": "icon.png",
+  "locality": "local-first",
+  "support": {
+    "platforms": [
+      {
+        "os": "macos"
+      },
+      {
+        "os": "linux"
+      }
+    ],
+    "hosted": "ok"
+  },
+  "requires": {
+    "charts": [
+      {
+        "id": "alta-os",
+        "version": ">=0.9.0"
+      }
+    ]
+  },
+  "capabilities": [
+    "install"
+  ],
+  "needs": {
+    "mind-cto": {
+      "tier": "strong",
+      "prefer": [
+        "claude",
+        "codex",
+        "gemini"
+      ],
+      "why": {
+        "en": "The orchestrator talks with the owner, splits the work and writes the briefs: a strong model.",
+        "fr": "L'orchestrateur parle avec le propriétaire, découpe le travail et écrit les briefs : un modèle fort."
+      }
+    },
+    "mind-architect": {
+      "tier": "strong",
+      "prefer": [
+        "claude",
+        "codex",
+        "gemini"
+      ],
+      "why": {
+        "en": "The architect holds the architecture and its decisions: a strong model.",
+        "fr": "L'architecte tient l'architecture et ses décisions : un modèle fort."
+      }
+    },
+    "mind-developer": {
+      "tier": "mid",
+      "prefer": [
+        "claude",
+        "codex",
+        "gemini"
+      ],
+      "why": {
+        "en": "The developer writes the code and its tests, task by task: a mid model, and a stronger one on the third attempt of a review.",
+        "fr": "Le développeur écrit le code et ses tests, tâche par tâche : un modèle moyen, et un plus fort à la troisième tentative d'une relecture."
+      }
+    },
+    "mind-reviewer": {
+      "tier": "strong",
+      "prefer": [
+        "claude",
+        "codex",
+        "gemini"
+      ],
+      "why": {
+        "en": "The reviewer judges every deliverable against its brief: a strong model that stays the same, so its verdicts can be compared.",
+        "fr": "Le relecteur juge chaque livrable par rapport à son brief : un modèle fort qui ne change pas, pour comparer ses verdicts."
+      }
+    },
+    "mind-reflector": {
+      "tier": "strong",
+      "prefer": [
+        "claude",
+        "codex",
+        "gemini"
+      ],
+      "why": {
+        "en": "The reflector draws the lessons of each task: a strong model.",
+        "fr": "Le réflecteur tire les leçons de chaque tâche : un modèle fort."
+      }
+    },
+    "mind-advisor": {
+      "tier": "strongest",
+      "prefer": [
+        "claude",
+        "codex",
+        "gemini"
+      ],
+      "why": {
+        "en": "The advisor is consulted when an agent is stuck: the strongest model.",
+        "fr": "Le conseiller est consulté quand un agent bloque : le modèle le plus fort."
+      }
+    },
+    "channel": {
+      "why": {
+        "en": "The orchestrator answers the owner and reports on this channel.",
+        "fr": "L'orchestrateur répond au propriétaire et rend compte sur ce canal."
+      }
+    }
+  },
+  "values": {
+    "project": {
+      "kind": "path",
+      "label": {
+        "en": "The folder of the project's repository",
+        "fr": "Le dossier du dépôt du projet"
+      },
+      "hint": {
+        "en": "The team works in this folder: its files go in agents-structure/, the rest is the product.",
+        "fr": "L'équipe travaille dans ce dossier : ses fichiers vont dans agents-structure/, le reste est le produit."
+      }
+    }
+  },
+  "agents": [
+    {
+      "id": "cto",
+      "name": {
+        "en": "CTO",
+        "fr": "CTO"
+      },
+      "emoji": "🧭",
+      "summary": {
+        "en": "Talks with the owner, keeps the plan and the decisions, writes the briefs, hands the work to the team and reports back. Writes no product code.",
+        "fr": "Parle avec le propriétaire, tient le plan et les décisions, écrit les briefs, confie le travail à l'équipe et rend compte. N'écrit pas de code du produit."
+      },
+      "files": [
+        "SOUL.md",
+        "IDENTITY.md",
+        "AGENTS.md"
+      ],
+      "model": "need:mind-cto",
+      "channel": "need:channel",
+      "permissions": {
+        "tools": {
+          "allow": [
+            "fs.read",
+            "fs.write",
+            "fs.edit",
+            "agent.send",
+            "channel.send"
+          ],
+          "deny": [
+            "shell.run",
+            "web.browse",
+            "secrets.use"
+          ]
+        },
+        "channels": [
+          "need:channel"
+        ]
+      }
+    },
+    {
+      "id": "architect",
+      "name": {
+        "en": "Architect",
+        "fr": "Architecte"
+      },
+      "emoji": "🏛️",
+      "role": "architect",
+      "summary": {
+        "en": "Holds the architecture of the project: its decisions (ADRs) and the scoping of each module before any code.",
+        "fr": "Tient l'architecture du projet : ses décisions (ADR) et le cadrage de chaque module avant tout code."
+      },
+      "files": [
+        "SOUL.md",
+        "IDENTITY.md",
+        "AGENTS.md"
+      ],
+      "model": "need:mind-architect",
+      "permissions": {
+        "tools": {
+          "allow": [
+            "fs.read",
+            "fs.write",
+            "fs.edit",
+            "agent.send"
+          ],
+          "deny": [
+            "shell.run",
+            "web.browse",
+            "secrets.use"
+          ]
+        }
+      }
+    },
+    {
+      "id": "developer",
+      "name": {
+        "en": "Developer",
+        "fr": "Développeur"
+      },
+      "emoji": "🛠️",
+      "role": "operator",
+      "summary": {
+        "en": "Writes the code and the tests of one brief at a time in the project's repository, runs the checks and hands in the changes for review.",
+        "fr": "Écrit le code et les tests d'un brief à la fois dans le dépôt du projet, lance les vérifications et remet les changements à relire."
+      },
+      "files": [
+        "SOUL.md",
+        "IDENTITY.md",
+        "AGENTS.md"
+      ],
+      "model": "need:mind-developer",
+      "permissions": {
+        "tools": {
+          "allow": [
+            "fs.read",
+            "fs.write",
+            "fs.edit",
+            "shell.run",
+            "agent.send"
+          ],
+          "deny": [
+            "web.browse",
+            "secrets.use"
+          ]
+        }
+      }
+    },
+    {
+      "id": "reviewer",
+      "name": {
+        "en": "Reviewer",
+        "fr": "Relecteur"
+      },
+      "emoji": "🔎",
+      "role": "reviewer",
+      "summary": {
+        "en": "Reviews every deliverable with fresh eyes against its brief and returns a verdict, accepted or rejected, with its findings. Changes nothing.",
+        "fr": "Relit chaque livrable avec un regard neuf par rapport à son brief et rend un verdict, accepté ou refusé, avec ses remarques. Ne modifie rien."
+      },
+      "files": [
+        "SOUL.md",
+        "IDENTITY.md",
+        "AGENTS.md"
+      ],
+      "model": "need:mind-reviewer",
+      "permissions": {
+        "tools": {
+          "allow": [
+            "fs.read"
+          ],
+          "deny": [
+            "fs.write",
+            "fs.edit",
+            "shell.run",
+            "web.browse",
+            "agent.send",
+            "memory.use",
+            "secrets.use"
+          ]
+        }
+      }
+    },
+    {
+      "id": "reflector",
+      "name": {
+        "en": "Reflector",
+        "fr": "Réflecteur"
+      },
+      "emoji": "🪞",
+      "summary": {
+        "en": "Reads each finished task and the owner's feedback and proposes a few concrete lessons for the agents.",
+        "fr": "Lit chaque tâche terminée et les retours du propriétaire, et propose quelques leçons concrètes pour les agents."
+      },
+      "files": [
+        "SOUL.md",
+        "IDENTITY.md",
+        "AGENTS.md"
+      ],
+      "model": "need:mind-reflector",
+      "permissions": {
+        "tools": {
+          "allow": [
+            "fs.read",
+            "fs.write"
+          ],
+          "deny": [
+            "fs.edit",
+            "shell.run",
+            "web.browse",
+            "agent.send",
+            "secrets.use"
+          ]
+        }
+      }
+    },
+    {
+      "id": "advisor",
+      "name": {
+        "en": "Advisor",
+        "fr": "Conseiller"
+      },
+      "emoji": "🦉",
+      "summary": {
+        "en": "Advises an agent that is stuck on a clear task: the likely cause, the way forward, how to check it. Never decides in the owner's place.",
+        "fr": "Conseille un agent bloqué sur une tâche claire : la cause probable, la marche à suivre, comment la vérifier. Ne décide jamais à la place du propriétaire."
+      },
+      "files": [
+        "SOUL.md",
+        "IDENTITY.md",
+        "AGENTS.md"
+      ],
+      "model": "need:mind-advisor",
+      "permissions": {
+        "tools": {
+          "allow": [
+            "fs.read"
+          ],
+          "deny": [
+            "fs.write",
+            "fs.edit",
+            "shell.run",
+            "web.browse",
+            "agent.send",
+            "memory.use",
+            "secrets.use"
+          ]
+        }
+      }
+    }
+  ],
+  "skills": [
+    {
+      "slug": "project-onboarding",
+      "path": "skills/project-onboarding",
+      "title": {
+        "en": "Project onboarding",
+        "fr": "Lancement du projet"
+      }
+    },
+    {
+      "slug": "module-kickoff",
+      "path": "skills/module-kickoff",
+      "title": {
+        "en": "Module kickoff",
+        "fr": "Cadrage d'un module"
+      }
+    },
+    {
+      "slug": "adr",
+      "path": "skills/adr",
+      "title": {
+        "en": "Architecture decision record",
+        "fr": "Décision d'architecture (ADR)"
+      }
+    },
+    {
+      "slug": "disagreement-check",
+      "path": "skills/disagreement-check",
+      "title": {
+        "en": "Disagreement check",
+        "fr": "Vérification par désaccord"
+      }
+    },
+    {
+      "slug": "maintain-team",
+      "path": "skills/maintain-team",
+      "title": {
+        "en": "Maintaining the team",
+        "fr": "Entretien de l'équipe"
+      }
+    },
+    {
+      "slug": "evaluate-model",
+      "path": "skills/evaluate-model",
+      "title": {
+        "en": "Evaluating a model",
+        "fr": "Évaluation d'un modèle"
+      }
+    }
+  ],
+  "parts": [
+    {
+      "id": "cto",
+      "do": "agent.create",
+      "args": {
+        "agent": "cto"
+      },
+      "requires": [
+        "need:mind-cto",
+        "need:channel"
+      ],
+      "undo": "archive",
+      "proof": [
+        {
+          "type": "agent",
+          "id": "cto"
+        }
+      ]
+    },
+    {
+      "id": "architect",
+      "do": "agent.create",
+      "args": {
+        "agent": "architect"
+      },
+      "requires": [
+        "need:mind-architect",
+        "cto"
+      ],
+      "undo": "archive",
+      "proof": [
+        {
+          "type": "agent",
+          "id": "architect"
+        }
+      ]
+    },
+    {
+      "id": "developer",
+      "do": "agent.create",
+      "args": {
+        "agent": "developer"
+      },
+      "requires": [
+        "need:mind-developer",
+        "architect"
+      ],
+      "undo": "archive",
+      "proof": [
+        {
+          "type": "agent",
+          "id": "developer"
+        }
+      ]
+    },
+    {
+      "id": "reviewer",
+      "do": "agent.create",
+      "args": {
+        "agent": "reviewer"
+      },
+      "requires": [
+        "need:mind-reviewer",
+        "developer"
+      ],
+      "undo": "archive",
+      "proof": [
+        {
+          "type": "agent",
+          "id": "reviewer"
+        }
+      ]
+    },
+    {
+      "id": "reflector",
+      "do": "agent.create",
+      "args": {
+        "agent": "reflector"
+      },
+      "requires": [
+        "need:mind-reflector",
+        "reviewer"
+      ],
+      "undo": "archive",
+      "proof": [
+        {
+          "type": "agent",
+          "id": "reflector"
+        }
+      ]
+    },
+    {
+      "id": "advisor",
+      "do": "agent.create",
+      "args": {
+        "agent": "advisor"
+      },
+      "requires": [
+        "need:mind-advisor",
+        "reflector"
+      ],
+      "undo": "archive",
+      "proof": [
+        {
+          "type": "agent",
+          "id": "advisor"
+        }
+      ]
+    }
+  ],
+  "proofs": {
+    "installed": [
+      {
+        "type": "agent",
+        "id": "cto"
+      },
+      {
+        "type": "agent",
+        "id": "architect"
+      },
+      {
+        "type": "agent",
+        "id": "developer"
+      },
+      {
+        "type": "agent",
+        "id": "reviewer"
+      },
+      {
+        "type": "agent",
+        "id": "reflector"
+      },
+      {
+        "type": "agent",
+        "id": "advisor"
+      }
+    ],
+    "ready": [
+      {
+        "type": "agent",
+        "id": "cto"
+      },
+      {
+        "type": "agent",
+        "id": "architect"
+      },
+      {
+        "type": "agent",
+        "id": "developer"
+      },
+      {
+        "type": "agent",
+        "id": "reviewer"
+      },
+      {
+        "type": "agent",
+        "id": "reflector"
+      },
+      {
+        "type": "agent",
+        "id": "advisor"
+      },
+      {
+        "type": "need",
+        "id": "channel"
+      }
+    ],
+    "alive": [
+      {
+        "id": "cto-present",
+        "title": {
+          "en": "The agent cto is there",
+          "fr": "L'agent cto est là"
+        },
+        "check": {
+          "type": "agent",
+          "id": "cto"
+        },
+        "every": "1h",
+        "part": "cto"
+      },
+      {
+        "id": "architect-present",
+        "title": {
+          "en": "The agent architect is there",
+          "fr": "L'agent architect est là"
+        },
+        "check": {
+          "type": "agent",
+          "id": "architect"
+        },
+        "every": "1h",
+        "part": "architect"
+      },
+      {
+        "id": "developer-present",
+        "title": {
+          "en": "The agent developer is there",
+          "fr": "L'agent developer est là"
+        },
+        "check": {
+          "type": "agent",
+          "id": "developer"
+        },
+        "every": "1h",
+        "part": "developer"
+      },
+      {
+        "id": "reviewer-present",
+        "title": {
+          "en": "The agent reviewer is there",
+          "fr": "L'agent reviewer est là"
+        },
+        "check": {
+          "type": "agent",
+          "id": "reviewer"
+        },
+        "every": "1h",
+        "part": "reviewer"
+      },
+      {
+        "id": "reflector-present",
+        "title": {
+          "en": "The agent reflector is there",
+          "fr": "L'agent reflector est là"
+        },
+        "check": {
+          "type": "agent",
+          "id": "reflector"
+        },
+        "every": "1h",
+        "part": "reflector"
+      },
+      {
+        "id": "advisor-present",
+        "title": {
+          "en": "The agent advisor is there",
+          "fr": "L'agent advisor est là"
+        },
+        "check": {
+          "type": "agent",
+          "id": "advisor"
+        },
+        "every": "1h",
+        "part": "advisor"
+      }
+    ]
+  }
+}
