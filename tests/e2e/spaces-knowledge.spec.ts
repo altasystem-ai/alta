@@ -59,11 +59,11 @@ test.describe("on the demo machine", () => {
   test("the documents: the route's search by words, the filters, a document open, a gesture refused by the server", async ({ page }) => {
     const errors = errorsOf(page);
     await open(page, "#spaces/bakery/knowledge");
-    await expect(rows(page)).toHaveCount(3);
-    await expect(page.locator('[data-part="counts"]')).toContainText("3 documents in the space");
+    await expect(rows(page)).toHaveCount(4);
+    await expect(page.locator('[data-part="counts"]')).toContainText("4 documents in the space");
     await page.locator('.kn-search input[name="q"]').fill("article acidity");
     await page.locator(".kn-search").getByRole("button", { name: "Search" }).click();
-    await expect(rows(page)).toHaveCount(1);
+    await expect(rows(page)).toHaveCount(2);
     await expect(rows(page).first()).toContainText("Article: why sourdough keeps longer");
     await page.locator('.kn-search input[name="q"]').fill("");
     await page.locator(".kn-search").getByRole("button", { name: "Search" }).click();
@@ -94,7 +94,7 @@ test.describe("on the demo machine", () => {
     await expect(page.locator('.kn [data-part="example"]').first()).toHaveText("An example space: nothing can be changed here.");
     await expect(block(page, "audience").getByRole("button", { name: "Confirm" })).toBeDisabled();
     await expect(page.getByRole("button", { name: "Add a note" })).toBeDisabled();
-    await expect(rows(page)).toHaveCount(3);
+    await expect(rows(page)).toHaveCount(4);
     expect(errors).toEqual([]);
   });
 });
