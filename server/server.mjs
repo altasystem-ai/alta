@@ -35,6 +35,7 @@ import { routes } from "./routes/index.mjs";
 import { answerStep, resumeFlows } from "./routes/flows.mjs";
 import { startDecisions } from "./decisions/build.mjs";
 import { channelSender, ownerLang, ownerZone } from "./charts/tell.mjs";
+import { threads } from "./threads/index.mjs";
 import { findControlUi } from "./game.mjs";
 import { ensureAltaOs, repointToCopy } from "./lib/alta-os.mjs";
 import { setShell } from "./lib/sysdialog.mjs";
@@ -138,6 +139,9 @@ if (main && !GUARD) server.listen(PORT, BIND, () => {
   // The owner's queue of decisions (alta-decisions-0.1): built now, then when a source moves and every minute; the
   // digest leaves through the owner's alert channel when the budget allows it (never in demo, never in the sandbox).
   if (!DEMO) startDecisions({ answer: answerStep, send: channelSender(), tz: () => ownerZone() ?? Intl.DateTimeFormat().resolvedOptions().timeZone, lang: ownerLang });
+  // The threads between agents that were waiting go on (with --allow-ask); a closed one older than 90 days is archived.
+  threads.resume();
+  setInterval(() => threads.sweep(), 24 * 3600 * 1000).unref();
   console.log(CAPS.ask ? "This server may send words typed in its pages to the agents (--allow-ask)." : "This server sends nothing to the agents (start it with --allow-ask to allow it).");
   const others = Object.entries(CAPS).filter(([k, v]) => v && k !== "ask").map(([k]) => k);
   if (others.length) console.log(`Also allowed: ${others.join(", ")} (mode ${MODE})`);

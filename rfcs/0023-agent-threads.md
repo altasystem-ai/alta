@@ -434,3 +434,31 @@ Changes made while implementing the format layer (wave 1), where the code and th
 - **The tools' map.** `thread.open` and `thread.read` are in `TOOLS` (column Peer, after the column Multi). The
   OpenClaw and Hermes manifests map them to `thread_open` and `thread_read` of the server `alta` (RFC 0020 §6, with the
   knowledge tools); an adapter that does not map them narrows them (alta-runtime §6, rule 3).
+
+Changes made while implementing the relay (wave 2), where the code and this text had to agree:
+
+- **Turn 1 is the opener's text**, kept by `thread.open` with its files in `files/1/`; `thread.answered` is said for
+  it too (a turn was kept).
+- **One retry also covers an answer the engine cannot keep**: a last line that is `invalid`, a text that looks like a
+  secret, an empty reply, or a turn `nextThread` refuses (`done` by the opener of a task, a `files` task with no new
+  file). The second message says why; a second such answer closes the thread as `failed` with that reason. A turn's
+  wait gets five seconds of grace before `expired`.
+- **The result folder of a turn** is `<work>/threads/<thread id>/result/` in the receiver's own working folder; a file
+  that was not there before the turn is new, and is copied to the thread's `result/`. Earlier turns are copied to
+  `<work>/threads/<thread id>/turns/<n>.md`.
+- **The closing message** is not sent when the opener closed the thread itself (`done` or `refused`), when the owner
+  stopped it, or while the space is paused.
+- **Routes.** `space` of `GET /api/threads` defaults to `default` and `n` to 50; `counts.today` counts the threads
+  opened today and `counts.stopped` those stopped today (UTC); `POST /api/threads/<id>/stop` answers `{ thread }` and
+  `POST /api/threads/pause` `{ space, paused }`. None needs a capability: they send no word to an agent.
+- **Refusals** of the tools are `{ code, message }`, the codes listed in alta-thread-0.1 §8 (the reasons of `mayTalk`,
+  and `TurnedOff`, `NoPeer`, `PeerAmbiguous`, `AgentAmbiguous`, …); `thread.read` also says `paused` and
+  `running: false`.
+- **The conformance chart** is two charts, `runtimes/conformance/threads/threads-lead` and `threads-member`, with the
+  entry `threads` of `expect.json`: `alta runtime test` checks they pass lint and that each Peer tool is narrowed or
+  mapped to the unit of Alta's own server (`tools.mcp` with the server `alta`). The live check that an agent of one
+  instance cannot reach another instance's units comes with the per-instance registration of Alta's server.
+- **Consent.** The lines of §"How it is shown" are `threadsConsentLines` (`core/charts/threads.ts`), part of the
+  consent step's words and of `PlanConsent.threads`; the agents of the space reached now come from the option
+  `threads` of `PlanOptions` (`server/threads/index.mjs` `consentPeers` builds it from the release records of a space).
+  "Can ask:" is written "Can ask for work from:" in every case.

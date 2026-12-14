@@ -402,6 +402,29 @@ async function liveConformance(id: string, dir: string, m: RuntimeManifest, expe
   }
 }
 
+/**
+ * The threads (expect.json `threads`, RFC 0023): the two charts of runtimes/conformance/threads pass lint, and each Alta
+ * tool of the column Peer is narrowed by the manifest (left out of its map) or mapped to the unit of Alta's own server
+ * of the instance, never to another unit.
+ */
+export async function threadsConformance(dir: string, m: RuntimeManifest, expect: Json, say: (chart: string, what: string, ok: boolean, detail: string) => void): Promise<void> {
+  const e = expect.threads;
+  if (!isObj(e) || !Array.isArray(e.charts)) return;
+  const base = join(dir, "threads");
+  const lint = await check(e.charts.map((c: string) => join(base, c)), { cwd: base });
+  for (const c of e.charts as string[]) {
+    const f = lint.files.find(x => x.path === c);
+    say("threads", `lint ${c}`, !!f?.ok, f?.ok ? "passes alta lint" : (f?.problems ?? []).map(p => p.message ?? p.rule).join("; ") || "not found");
+  }
+  const tools = (m as unknown as Json).tools ?? {};
+  for (const [tool, unit] of Object.entries((e.units ?? {}) as Record<string, string>)) {
+    const mapped = isObj(tools.map) ? tools.map[tool] : undefined;
+    const want = typeof tools.mcp === "string" ? tools.mcp.replace("{server}", "alta").replace("{tool}", unit) : undefined;
+    const ok = mapped === undefined || (want !== undefined && mapped === want);
+    say("threads", tool, ok, mapped === undefined ? "narrowed: left out of the map (the agent answers threads, it opens none)" : ok ? `mapped to ${mapped}, Alta's own server` : `mapped to ${String(mapped)}, not to ${want ?? "a unit of Alta's own server"}`);
+  }
+}
+
 export async function runtimeTest(id: string | undefined, o: { json?: boolean; live?: boolean }, io: RuntimeIO): Promise<number> {
   if (!id || !RUNTIME_ID.test(id)) { io.err("alta runtime test <id>: the id of an adapter (alta runtime list)"); return 2; }
   const found = findManifest(id, io.cwd);
@@ -448,6 +471,7 @@ export async function runtimeTest(id: string | undefined, o: { json?: boolean; l
         }
       }
     }
+    await threadsConformance(dir, m, expect as unknown as Json, say);
     // The adapter's own code: only with the sandbox on (a temporary home, the fakes only).
     const file = found.dir ? join(found.dir, "adapter.mjs") : undefined;
     if (!file || !existsSync(file)) say("-", "adapter", false, `no adapter.mjs next to runtimes/${id}/runtime.json`);

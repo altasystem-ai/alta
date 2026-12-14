@@ -12,7 +12,10 @@ Code: [`core/threads/thread.ts`](/reference/advanced/core-api/threads-thread) (t
 field `agents[].threads`: `threadsProblems`, `threadsWidenings`, `outwardAnswerers`), [`core/spaces/spaces.ts`](/reference/advanced/core-api/spaces-spaces) (`chartScope`),
 [`core/runtimes/tools.ts`](/reference/advanced/core-api/runtimes-tools) (the Alta tools `thread.open` and `thread.read`, column Peer), [`core/events/events.ts`](/reference/advanced/core-api/events-events)
 (`thread.opened`, `thread.answered`, `thread.closed`), [`core/spaces/space-id.ts`](/reference/advanced/core-api/spaces-space-id) (the id of a space),
-[`docs/standards/schemas/alta.thread.schema.json`](https://github.com/altasystem-ai/alta/blob/main/docs/standards/schemas/alta.thread.schema.json). Tests: [`tests/threads.test.ts`](https://github.com/altasystem-ai/alta/blob/main/tests/threads.test.ts), [`tests/chart-threads.test.ts`](https://github.com/altasystem-ai/alta/blob/main/tests/chart-threads.test.ts).
+[`docs/standards/schemas/alta.thread.schema.json`](https://github.com/altasystem-ai/alta/blob/main/docs/standards/schemas/alta.thread.schema.json); the relay: [`server/threads/`](https://github.com/altasystem-ai/alta/tree/main/server/threads) (`relay.mjs`, `store.mjs`), the routes
+[`server/routes/threads.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/routes/threads.mjs), the tools [`server/alta-mcp/tools/threads.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/alta-mcp/tools/threads.mjs). Tests: [`tests/threads.test.ts`](https://github.com/altasystem-ai/alta/blob/main/tests/threads.test.ts),
+[`tests/chart-threads.test.ts`](https://github.com/altasystem-ai/alta/blob/main/tests/chart-threads.test.ts), [`tests/threads-relay.test.ts`](https://github.com/altasystem-ai/alta/blob/main/tests/threads-relay.test.ts), [`tests/threads-consent.test.ts`](https://github.com/altasystem-ai/alta/blob/main/tests/threads-consent.test.ts); conformance:
+`runtimes/conformance/threads`.
 Examples: [`examples/threads/lead`](https://github.com/altasystem-ai/alta/tree/main/examples/threads/lead), [`examples/threads/writer`](https://github.com/altasystem-ai/alta/tree/main/examples/threads/writer) (the two sides of a thread), [`examples/threads/thread.json`](https://github.com/altasystem-ai/alta/blob/main/examples/threads/thread.json)
 (a thread file). Proposal: RFC 0023 (`rfcs/0023-agent-threads.md`), on the spaces of RFC 0020.
 
@@ -238,7 +241,51 @@ lead's chart may start on `thread.closed` with `"when": { "task": "post.draft", 
 - **Reach the owner**, **cross a space**, be opened by a page, a flow file or an event, or be read by an agent that is
   not part of it.
 
-## 8. Rules
+## 8. The relay and the owner's view
+
+The engine's server relays a thread only when it was started with the capability `ask` (`--allow-ask`, the one agent
+messages need), never as a demo: otherwise `thread.open` is refused (`TurnedOff`) and no thread moves.
+
+- **Turn 1 is the opener's text.** `thread.open` keeps it as turn 1 (with the files given, copied to `files/1/`), says
+  `thread.opened` and `thread.answered` (turn 1), then sends it to the receiver. Each answer is the next turn.
+- **Its own folders only.** Before each turn the engine copies into the agent's own working folder (the runtime's
+  `locate`): `<work>/threads/<thread id>/turns/<n>.md`, `files/<n>/` and an empty `result/`. A `files` task is done
+  once a file that was not there before the turn is in `<work>/threads/<thread id>/result/`; the engine copies it to
+  the thread's `result/`. The files an opener gives must be regular files inside its own folders, 25 MB in all.
+- **One retry.** An answer the engine cannot keep (no answer, a last line that is `invalid`, a text that looks like a
+  secret, an empty reply, a turn the format refuses such as `done` with no new file) is asked once more, the message
+  saying why; a second one closes the thread as `failed` with that reason. A turn not answered within its wait (and five
+  seconds of grace) closes it as `expired`.
+- **The closing message.** When a thread closes, the opener gets one last message with the result (its files copied
+  to `<work>/threads/<thread id>/result/`); its answer is kept in `turns/close.md`. It gets none when it closed the
+  thread itself (`done` or `refused`), when the owner stopped it, or while the space is paused.
+- **The depth.** A thread opened by an agent while the engine waits for its answer to a turn of another thread is that
+  thread's child (`parent`, `depth` one more), and its chain is the agents of the threads above it.
+- **Stop, pause, removal.** Stopping closes a waiting thread as `stopped` and drops the answer of the turn in flight.
+  A paused space opens and moves no thread; resuming it moves its waiting threads again, as does a start of the
+  server. Removing an instance stops its waiting threads.
+- **The archive.** A closed thread older than 90 days goes to `~/.local/share/archive/<date>/spaces/<space>/threads/`.
+
+A refusal of `thread.open` or `thread.read` is `{ code, message }`: a reason of `mayTalk` (§1), or `TurnedOff`,
+`NoInstance`, `NoAgent`, `AgentAmbiguous` (several agents of the instance allow the tool: say which with `as`),
+`BadTo`, `NoPeer` (no agent of the space is `to`), `PeerAmbiguous` (`to` names several agents that would answer),
+`BadTurn`, `BadTask`, `BadFiles`, `TooManyFiles`, `TooLarge`, `NoFolders`, `NoThread`. `thread.read` without `thread`
+also says `paused: true` when the owner paused the space and `running: false` when threads do not run.
+
+The owner's routes, behind the server's token and its Host and Origin checks; none needs a capability:
+
+```
+GET  /api/threads?space=<id>&state=waiting|closed&n=1…200   space default `default`, n default 50
+                                        { threads: Thread[] (newest first), counts: { waiting, today, stopped, paused } }
+GET  /api/threads/<id>                  { thread: Thread, turns: [{ n, by, at, text }] }
+POST /api/threads/<id>/stop             { thread }: closed as `stopped`
+POST /api/threads/pause { space, paused: boolean }   { space, paused }
+```
+
+`counts`: `waiting` the threads waiting now, `today` the threads opened today, `stopped` the threads stopped today
+(UTC), `paused` the pause of the space (`~/.local/state/alta/spaces/<space>/threads.json`).
+
+## 9. Rules
 
 | Id | Level | Says |
 |---|---|---|
@@ -255,7 +302,7 @@ lead's chart may start on `thread.closed` with `"when": { "task": "post.draft", 
 
 Each rule has its fix and its anchor on the errors page (`packages/sdk/src/rules.ts`).
 
-## 9. What this standard adds to the closed lists
+## 10. What this standard adds to the closed lists
 
 | List | Addition |
 |---|---|
@@ -263,4 +310,5 @@ Each rule has its fix and its anchor on the errors page (`packages/sdk/src/rules
 | chart fields | `agents[].threads` |
 | Alta tools | `thread.open`, `thread.read` (column Peer) |
 | events | `thread.opened`, `thread.answered`, `thread.closed` |
+| routes | `GET /api/threads`, `GET /api/threads/<id>`, `POST /api/threads/<id>/stop`, `POST /api/threads/pause` |
 | risk reasons | `risk.threads-outward` (medium) |
