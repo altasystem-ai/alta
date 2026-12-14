@@ -1379,7 +1379,7 @@ in the space, that chart is `Blocked` (`ConnectionMissing`). An instance that de
 (`from`, `args`, `env`, `headers` or `secrets`) is refused at consent (`ConnectionDiffers`). Two instances that
 declare it the same way own one server, never a conflict ("One owner per object"): the instance of the space installed
 first registers it; the step `part-mcp-<server>` of each one installed after it is a check (`mcp { server }`, "Use the
-space's MCP server <server>"), with no secret asked; a removal leaves the server in place while another instance
+space's MCP server `<server>`"), with no secret asked; a removal leaves the server in place while another instance
 declares it. Alta's own server is never
 shared: it is registered once per instance. A server id never starts with `alta-`, and an agent never names
 `mcp.alta-<…>.<tool>`: that is the runtime name of an instance's Alta server (`chart.mcp-alta`).
