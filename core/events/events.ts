@@ -59,7 +59,7 @@ const STEP_MAY = ["item", "round", "attempt", "agent", "depth"] as const;
 const AGENT = ["agent", "via"] as const;
 const AGENT_MAY = ["run", "flow", "step", "item", "round", "attempt", "mission", "chart", "depth"] as const;
 
-// An item of the owner's queue of decisions (alta-decisions-0.1 §6): its id and kind, never its words.
+// An item of the owner's queue of decisions (alta-decisions-0.1 §5): its id and kind, never its words.
 const DECISION = ["decision", "kind", "ask"] as const;
 const DECISION_MAY = ["chart", "run", "flow", "step", "count"] as const;
 

@@ -123,3 +123,19 @@ one or more is a yes and keeping none a no, which sends the work back with the c
 ```ts
 function pickOutcome(step: Pick<FlowStep, "verdict">, items: readonly PickItem[], answer: PickAnswer): Outcome & { ok: true }
 ```
+
+### `pickNote` <Badge type="info" text="const" />
+
+The note a pick leaves on its step instance: "&lt;kept&gt; of &lt;proposed&gt; kept".
+
+```ts
+const pickNote = (kept: number, of: number) => …
+```
+
+### `keptOf` <Badge type="info" text="function" />
+
+How many items a pick kept, read back from its note (the fact `picked` of `person.answered`); undefined for another note.
+
+```ts
+function keptOf(note: unknown): number | undefined
+```

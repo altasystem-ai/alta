@@ -13,6 +13,7 @@
 //   alta-flow answer <run> <step> yes | no "<comment>"   a person's review
 //   alta-flow answer <run> <step> --files <path>...      a person gives files
 //   alta-flow answer <run> <step> --text "<text>"        a person gives a text
+//   alta-flow answer <run> <step> --pick id,id ["<comment>"]   a person keeps some of the items proposed
 //   alta-flow retry <run> [--flow <folder>]        take a run up again from the steps that failed (what was done stays)
 //   alta-flow cancel <run>
 // start --engine local | inngest (default: inngest where the module flows-inngest is installed and answers, else local);
@@ -22,7 +23,8 @@
 import { resolve } from "node:path";
 import { approveHint, createLocalEngine, flowProblems } from "./local.mjs";
 import { claudeProblems, secretProblems } from "./doers.mjs";
-import { F, R, answerProblem, keepAnswer } from "./execute.mjs";
+import { F, R, answerProblem, keepAnswer, prepareAnswer } from "./execute.mjs";
+import { noteAnswer } from "../decisions/store.mjs";
 import { addFlow, approve, changedSince, lastApproval, libraryDir, replaceRunFlow, writeRetry, chartAgentIds, everApproved, loadEngineRef, listLibrary, listRuns, loadRun, newRunId, prepareRun, readFlowFolder, removeFlow, resolveFlowFolder, runDir, runFlow, saveEngineRef, saveRun, unapproved, writeAnswer } from "./store.mjs";
 import { defaultEngine, inngestRunPage, notServed, sendEvent } from "./inngest.mjs";
 
@@ -46,7 +48,7 @@ const HELP = `alta-flow: check, approve, start and follow flows on this machine
   approve <folder | id>              agree to run its files as they are now
   start <folder | id> name=value... [--title "<words>"] [--engine local|inngest]
   status [run [--watch]]             the runs, or one run step by step; --watch follows it until it ends
-  answer <run> <step[@item]> yes | no "<comment>" | --text "<text>" | --files <path>...
+  answer <run> <step[@item]> yes | no "<comment>" | --text "<text>" | --files <path>... | --pick <id,id> ["<comment>"]
   retry <run> [--flow <folder>]      the steps that failed go again, what was done stays; --flow takes the flow
                                      of <folder> (corrected and approved) in place of the run's copy
   cancel <run>
@@ -54,7 +56,7 @@ const HELP = `alta-flow: check, approve, start and follow flows on this machine
 const MARK = { waiting: "○", running: "✱", asking: "?", done: "✓", skipped: "–", failed: "✗", stopped: "■" };
 const ENDED = ["done", "failed", "cancelled"];
 /** The command that answers a waiting instance, as a person types it. */
-const answerHint = (run, key, ask) => ask === "review" ? `npx alta-flow answer ${run} ${key} yes   (or: no "<what to change>")` : ask === "text" ? `npx alta-flow answer ${run} ${key} --text "<text>"` : `npx alta-flow answer ${run} ${key} --files <path>…`;
+const answerHint = (run, key, ask) => ask === "review" ? `npx alta-flow answer ${run} ${key} yes   (or: no "<what to change>")` : ask === "pick" ? `npx alta-flow answer ${run} ${key} --pick <id,id>   (the ids of items.json)` : ask === "text" ? `npx alta-flow answer ${run} ${key} --text "<text>"` : `npx alta-flow answer ${run} ${key} --files <path>…`;
 function show(run) {
   const { flow } = runFlow(run.id);
   out(`${run.id}${run.title ? `  "${run.title}"` : ""}  ${flow.id} ${flow.version}  ${run.state}${run.error ? `: ${run.error}` : ""}`);
@@ -97,8 +99,9 @@ function parseInputs(flow, pairs) {
 function parseAnswerArgs(list) {
   if (list[0] === "--files") return { files: list.slice(1) };
   if (list[0] === "--text") return { text: list.slice(1).join(" ") };
+  if (list[0] === "--pick" && list.length >= 2) return { picked: list[1].split(",").filter(Boolean), ...(list.length > 2 ? { comment: list.slice(2).join(" ") } : {}) };
   if (list[0] === "yes" || list[0] === "no") return { decision: list[0], ...(list.length > 1 ? { comment: list.slice(1).join(" ") } : {}) };
-  fail("answer: yes | no \"<comment>\" | --files <path>... | --text \"<text>\"", 2);
+  fail("answer: yes | no \"<comment>\" | --files <path>... | --text \"<text>\" | --pick <id,id> [\"<comment>\"]", 2);
 }
 
 const engine = createLocalEngine({ agents: process.env.ALTA_FLOW_AGENTS });
@@ -254,17 +257,21 @@ switch (cmd) {
   case "answer": {
     const [id, key, ...a] = rest;
     if (!id || !key) fail("answer <run> <step> ...", 2);
-    const answer = parseAnswerArgs(a);
+    const given = parseAnswerArgs(a);
     const run = loadRun(id) ?? fail(`no run ${id}`);
     const { flow } = runFlow(id);
     const r = run.steps[key] ?? fail(`${key}: no such step in the run (status ${id})`);
     if (ENDED.includes(run.state)) fail(`the run is ${run.state}: an answer is no longer taken${run.state === "failed" ? ` (npx alta-flow retry ${id} takes it up again)` : ""}`);
     if (r.state !== "asking") fail(r.state === "waiting" ? `${key} is not asked yet: it waits for the steps before it (npx alta-flow status ${id})` : `${key} is ${r.state}, not waiting for an answer`);
+    // Who answers is where the answer comes from: this command (never an option of it).
+    const answer = prepareAnswer({ flow, run, key, dir: runDir(id), answer: given, by: "cli" });
+    const ask = flow.steps.find(s => s.id === r.step)?.ask;
     const problem = answerProblem(flow.steps.find(s => s.id === r.step), answer);
     if (problem) fail(problem);
     if ((run.engine ?? "local") === "inngest") {
       await keepAnswer({ flow, run, key, dir: runDir(id), answer });
       writeAnswer(id, key, answer);
+      noteAnswer({ run: id, key, ask, answer, by: "cli" });
       // Inngest down: the answer is kept in the run; the worker tells it again once Inngest runs (alta-flow §8.2).
       try { await sendEvent("alta/flow.answer", { run: id, key }); out(`${key}: answer sent`); }
       catch (e) { out(`${key}: answer kept, not sent yet: ${String(e.message).replace(/: start it again/, ". Start it again")}. The run takes the answer by itself once Inngest and the worker run again; nothing to give again.`); }
@@ -272,6 +279,7 @@ switch (cmd) {
       const ap = await agentsProblem(flow, "local");
       if (ap.length) fail(ap.join("\n"));
       try { await engine.answer(id, key, answer); } catch (e) { fail(String(e.message)); }
+      noteAnswer({ run: id, key, ask, answer, by: "cli" });
       await engine.idle(id);
       show(engine.get(id));
     }

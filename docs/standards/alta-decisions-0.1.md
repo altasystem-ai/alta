@@ -11,8 +11,8 @@ builder `decisionQueue` and `buildDecisions`, `putAside`), `core/decisions/agree
 0022 (`rfcs/0022-decisions-queue.md`).
 
 Status: **alpha**. This format can still change before its 1.0; a change follows the versioning rules of the project
-and is announced in the changelog. The server's routes, the writing of the files and the sending of messages are not
-built yet: this page is the format they follow.
+and is announced in the changelog. The server builds, writes and serves the queue, keeps the agreements and sends the
+digests (`server/decisions/`, `server/routes/decisions.mjs`, §7); tests: `tests/decisions-server.test.ts`.
 
 A machine may hold several spaces, each with its agents. Each of them may need the owner: a person's step of a flow,
 a step of a chart's install plan to do again, a profile block to confirm. This page says how they make **one queue**,
@@ -178,7 +178,10 @@ Agreement {
 ```
 
 `approvalText(files)` is one line `<path> <sha256>` per approved file, sorted by path: a new version of the flow, or
-any file of it approved again, changes the digest and voids the agreement.
+any file of it approved again, changes the digest and voids the agreement. The files are those of the flow's approval
+([alta-flow-0.1](alta-flow-0.1.md) §7, `scriptDigests`); a flow that needs no approval (no script, no `on`) is covered
+by every file of its folder, so that a new version still changes the digest. A flow with a file that waits for the
+owner's approval has no digest: no agreement is given on it, and one given before is void.
 
 **When it answers.** `agreementDue(agreement, { uses, now, digest, paused })`: not while `paused` (`paused`), not once
 the digest differs from the flow's approval now (`void`), not after `until` (`ended`), not once it answered `uses`
@@ -252,7 +255,59 @@ Two names of the catalog ([alta-event-0.1](alta-event-0.1.md) §2), computed by 
 | `decision.opened` | an item enters the queue | `decision`, `kind`, `ask` | `chart`, `run`, `flow`, `step`, `count` |
 | `decision.closed` | an item leaves it | `decision`, `kind`, `outcome`, `by` | the same, and `agreement`, `picked`, `ms` |
 
-## 6. Validator
+## 6. On the machine
+
+`server/decisions/build.mjs` builds the queue at the server's start, when a source moves in its process (a run saved,
+the machine's document written, an answer, an agreement given or taken back, the budget changed; once per burst within
+a second) and every minute (a run saved by another process, a digest whose time came), one build at a time. Each build:
+
+1. reads the sources: the `asking` instances of the runs that have not ended (with the run's `space`, the flow's
+   `chart`, a pick's `count` from its `items.json`), the `todo` of the machine's document, the profile blocks that wait
+   (given by the knowledge store);
+2. builds the queue from them and the queue it wrote last, closing an item with the answer noted for it
+   (`~/.local/state/alta/decisions/answered.jsonl`: `{ id, outcome, by, agreement?, picked?, at }`, written by the
+   flows route, `alta-flow answer` and the agreements, taken by the build; a note whose item is still open waits for
+   the next build, a day at most);
+3. applies the agreements: each due agreement answers its step yes through the same path as the owner's answer, with
+   `by: "agreement"`, and the queue is built again without that step, so its item opens and closes in the same build;
+   a use over the limit (`over`, once per step instance), a void and an end (once each) are journaled;
+4. sends a digest when `nextMessage` says one may leave, through the owner's alert channel and the engine's sender
+   (alta-chart-0.1 §13 "Telling"; with none, nothing leaves and no reminder is counted); `notify.json` keeps when
+   messages left;
+5. writes the queue when `checkDecisions` finds nothing, and says its events.
+
+An agreement whose flow changed is shown `void` (`GET /api/agreements`, `alta agreements list`) and journaled once; it
+never answers again, and the others are not touched. A run of an older version of the flow than the one agreed is asked
+as usual.
+
+## 7. Routes and command line
+
+All behind the server's token and exact Host and Origin checks (`server/routes/decisions.mjs`).
+
+```
+GET  /api/decisions[?space=<id>]                    the queue as last written; 404 { reason: "NoQueue" } before the first build
+POST /api/decisions/later { id, until }             puts an open item aside, 7 days at most; 404 for an item not open
+POST /api/decisions/notify { perDay?, quiet?, gap? } writes [notify] of system.toml, nothing else of the file
+GET  /api/agreements                                { paused, agreements: [{ …Agreement, used, void?, ended? }], problems? }
+GET  /api/agreements/offer?chart=&flow=&step=[&space=]   { digest?, problems }: the digest a give sends back, and why
+                                                    an agreement may not be given on this step (agreementProblems)
+POST /api/agreements/give { space?, chart, flow, step, limits, until, digest }   capability flows; 400 for a malformed
+                                                    body; 409 { problems }, or { error: "changed", digest } when the
+                                                    flow's approval changed since it was shown
+POST /api/agreements/revoke { id } | /pause | /resume   never a capability
+```
+
+Answers keep their own routes: the flows API (`POST /api/flows/runs/<run>/answer`, `by` set by the server,
+[alta-flow-0.1](alta-flow-0.1.md) §12), the plan cards, the profile of a space. A file of agreements that fails
+`agreementsProblems` is never used and never written over (409). With `--demo`, the queue is
+`content/demo/decisions.demo.json` and every action answers 403 `turned off`.
+
+`alta decisions [--space <id>] [--json]`, `alta decisions later <id> <1d…7d>`, `alta decisions notify [--per-day n]
+[--quiet HH:MM-HH:MM] [--interval 2h]`, `alta agreements list | give <space>/<chart> <flow> <step> --uses n --per 7d
+--until <date> | revoke <id> | pause | resume` (`machine/<chart>` for the machine scope). `give` reads the digest from
+`/api/agreements/offer` first.
+
+## 8. Validator
 
 `checkDecisions` and `checkAgreements` give `<field>: <message> (<rule>)`; `alta lint` detects the queue by its
 `format` and the agreements by their `schema`.

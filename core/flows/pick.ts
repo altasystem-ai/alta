@@ -96,7 +96,15 @@ export function pickedOf(items: readonly PickItem[], answer: PickAnswer): Picked
  */
 export function pickOutcome(step: Pick<FlowStep, "verdict">, items: readonly PickItem[], answer: PickAnswer): Outcome & { ok: true } {
   const kept = pickedOf(items, answer);
-  const note = `${kept.picked.length} of ${items.length} kept`;
+  const note = pickNote(kept.picked.length, items.length);
   if (!step.verdict) return { ok: true, note, ...(kept.comment ? { comment: kept.comment } : {}) };
   return { ok: true, verdict: kept.picked.length ? "yes" : "no", note, ...(kept.comment ? { comment: kept.comment } : {}) };
+}
+
+/** The note a pick leaves on its step instance: "<kept> of <proposed> kept". */
+export const pickNote = (kept: number, of: number) => `${kept} of ${of} kept`;
+/** How many items a pick kept, read back from its note (the fact `picked` of `person.answered`); undefined for another note. */
+export function keptOf(note: unknown): number | undefined {
+  const m = typeof note === "string" ? /^(\d{1,2}) of \d{1,2} kept$/.exec(note) : null;
+  return m ? Number(m[1]) : undefined;
 }

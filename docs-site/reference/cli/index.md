@@ -27,6 +27,8 @@ type: "index"
 | [`alta repairs`](/reference/cli/repairs) | what is repaired when a release's proof fails: the machine's policy (auto: a safe repair runs by itself and is reported; ask: every repair is asked), and the repairs you allow under ask |
 | [`alta flow`](/reference/cli/flow) | the flows of this machine and their runs, through its server: start a run, follow it step by step, answer the step that waits for a person, take a failed run up again, cancel it |
 | [`alta knowledge`](/reference/cli/knowledge) | what a space knows, through the machine's server: the blocks of its profile and their states, its documents, a search by words, the owner's confirmation of a proposed block |
+| [`alta decisions`](/reference/cli/decisions) | what waits for the owner, every space together (a person's step of a flow, a step of an install to do again, a profile block to confirm), as the machine's server wrote it; put an item aside; the budget of messages outside the apps |
+| [`alta agreements`](/reference/cli/agreements) | standing agreements: the owner's yes, given once, to one review of one flow of one instance, at most so many times per window and until a date; never past a payment, a sign-in or a new destination of data |
 | [`alta runtime`](/reference/cli/runtime) | the runtimes agents run on: the adapters of the registry and what each can do, a skeleton adapter, the conformance charts against an adapter |
 | [`alta publish`](/reference/cli/publish) | dry run: checks the folder is committed and pushed, prints the source block; sends nothing |
 | [`alta schemas`](/reference/cli/schemas) | writes the JSON Schemas (default docs/standards/schemas/) |

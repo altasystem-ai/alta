@@ -37,6 +37,7 @@ export const TABLE = [
   { file: "flows.mjs", paths: ["/api/flows"], lot: "C" },              // flows and their runs; actions need --allow-flows (cap per route)
   { file: "events.mjs", paths: ["/api/events"], lot: "C" },            // the machine's events: read, and say one a chart declares
   { file: "spaces.mjs", paths: ["/api/spaces"], lot: "C" },            // the spaces of the machine (RFC 0020): make, rename, remove
+  { file: "decisions.mjs", paths: ["/api/decisions", "/api/agreements"], lot: "C" },  // the owner's queue of decisions and standing agreements
   { file: "apps.mjs", paths: ["/api/apps"], lot: "C" },                // the apps for Alta OS of this server (rfcs/0017); read only
   { file: "update.mjs", paths: ["/api/update"], lot: "C" },            // the Mac app's own updates: off outside the built app
   { file: "knowledge.mjs", paths: ["/api/spaces/"], lot: "C" },       // what a space knows: its profile and documents (rfcs/0021)

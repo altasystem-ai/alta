@@ -334,7 +334,9 @@ files, copied into the step's first `writes` folder. `text`: the person writes a
 `pick`: the person keeps some of the items the step named by `items` proposed in its `items.json` (1 to 50 items,
 each `{ id, title, file? }`); the step writes `picked.json` (`{ picked, left, comment? }`) in its first `writes` folder,
 and a step after it reads that folder like any other. A missing or malformed `items.json` fails the step that wrote it
-(`<step instance> wrote no valid items.json under <name>`). With a `verdict`, keeping nothing is a no, with a comment:
+(`<step instance> wrote no valid items.json under <name>`): both engines check it when that step says it is done
+(`server/flows/execute.mjs`), and the step's note says how many were kept (`<kept> of <proposed> kept`, `pickNote`),
+which `person.answered` carries as `picked`. With a `verdict`, keeping nothing is a no, with a comment:
 the step `back` runs again. The rules are `itemsProblems`, `pickProblem`, `pickedOf` and `pickOutcome`
 ([alta-decisions-0.1](alta-decisions-0.1.md) §2).
 
@@ -589,7 +591,7 @@ a script that calls a sandbox as a service (§3).
 
 `alta-flow` (`node server/flows/cli.mjs`): `add <folder>`, `remove <id>`, `list`, `check <folder | id>`,
 `approve <folder | id>`, `start <folder | id> name=value… [--title "<a few words>"] [--engine local|inngest]` (without `--engine`: §8.2),
-`status [run]`, `answer <run> <step> yes | no "<comment>" | --files <path>… | --text "<text>"`, `retry <run>`,
+`status [run]`, `answer <run> <step> yes | no "<comment>" | --files <path>… | --text "<text>" | --pick <id,id> ["<comment>"]`, `retry <run>`,
 `cancel <run>`, `resume`. A choices or files input takes `name=a,b`.
 
 ## 10. What a flow is not
@@ -631,7 +633,8 @@ POST /api/flows/<id>/runs                { inputs, title?, engine? } → 201 { r
                                          or { error: "secret not set", secrets: FlowSecret[], problems, place }: a secret
                                          its script steps need is not set on the machine (§7); nothing started
 PUT  /api/flows/uploads/<file name>      the file as it is, streamed to uploads/<random>/<name>, ≤ 8 GB → 201 { path, size }
-POST /api/flows/runs/<run>/answer        { key, decision?, comment?, text?, files?, picked?, by? } → { run: RunSummary }
+POST /api/flows/runs/<run>/answer        { key, decision?, comment?, text?, files?, picked? } → { run: RunSummary };
+                                         400 for a `by` in the body: who answered is the server's to say
 POST /api/flows/runs/<run>/cancel        → { run: RunSummary }
 POST /api/flows/runs/<run>/retry         → { run: RunSummary }: a failed run goes on from where it failed; 409 when it did not fail
 POST /api/flows/<id>/approve             { files } as /digests gave them → { unapproved: [] }; 409 { error, files } when the folder
@@ -644,15 +647,23 @@ FlowSummary { id, version, title, summary?, steps, by: { agent, script, human },
 RunSummary  { id, title?, flow: { id, version }, state, engine?, error?, startedAt, endedAt?,
               progress: { done, total }            instances done or skipped / all instances
               asking }                             instances waiting for a person
-AskingRow   { run, runTitle?, flow, flowTitle, key, step, item?, title, ask?, block?, to?, since, count? }   oldest first;
-                                                   count: a pick, how many items are proposed; block: an agent step
-                                                   held for a block of its space (§3.2, the key it waits for), no ask
+AskingRow   { run, runTitle?, flow, flowTitle, key, step, item?, title, ask?, block?, to?, since, count?, space? }
+                                                   oldest first; count: a pick, how many items are proposed; block: an
+                                                   agent step held for a block of its space (§3.2, the key it waits
+                                                   for), no ask; space: the run's
 FlowSecret  { name, service, set }                 a secret a script step's service names; `set`: in the server's
                                                    environment or secrets.env; never its value. secretsPlace: that file
 Engine      { id, title, available, default?, dashboard? }   default: the engine a run starts on when none is asked;
                                                           dashboard: the engine's own interface, when it answers
 ```
 
+- **Who answered.** The server sets `StepRun.by` (§6) from where the answer came, never from the body: a page of a
+  browser (it always sends `Sec-Fetch-Site`, which a page cannot take off) is `owner`, any other program holding the
+  token (`alta flow answer`) is `cli`; `alta-flow answer` writes `cli` itself, and a standing agreement of the owner
+  `agreement` ([alta-decisions-0.1](alta-decisions-0.1.md) §3). This tells a page from the command line; it is not a
+  proof of the owner's gesture.
+- **A pick** takes `picked` (the ids kept) and `comment?`; the server reads the items from the `items.json` the step
+  chooses among, refuses an answer `pickProblem` refuses (400), and writes `picked.json` (§5.4).
 - **Files stay in their folder.** A file view takes a relative path, never `..`, an absolute path, a dot folder or a
   symbolic link on the way; it gives the text of a UTF-8 file, at most 256 KB (`truncated` beyond), else `binary`.
 - **A file a page gives is a file it sent.** A file input of a run and a person's `files` are paths the server gave
