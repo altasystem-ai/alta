@@ -4,17 +4,16 @@
 // A choice announced for later (`soon`) is shown greyed with "Soon". When one choice names an icon, each has its tile: the
 // mark of the set (icons.ts), else the first letter of its label.
 // Density `brief` (the panel on demand): the recommended one large, the others small under "Other choices", those for later
-// under "Soon"; the choice is marked by its frame and "Continue" settles it.
+// under "Soon"; the choice is marked by its frame and "Continue" settles it. `even`: no large one, cards of one size.
+// `held`: no "Continue" of its own, the page settles what is marked (`current`, `alta-choice-mark`).
 import type { Choice } from "../../../../core/quests/standard";
 import { choiceRows, duration, groupState, textOf, type ChoiceRow } from "../../../ui-core/src/index";
 import { AltaElement } from "../base";
-import { iconPaths } from "../icons";
-
-const SVG = "http://www.w3.org/2000/svg";
+import { iconTile } from "../icons";
 
 export class AltaChoiceGroup extends AltaElement {
   static component = "choice-group";
-  static get observedAttributes() { return ["lang", "value", "label", "columns", "locked", "density"]; }
+  static get observedAttributes() { return ["lang", "value", "label", "columns", "locked", "density", "even", "held"]; }
   choices: Choice[] = [];
   private picking?: string;
   private rows: ChoiceRow[] = [];
@@ -22,6 +21,9 @@ export class AltaChoiceGroup extends AltaElement {
   /** Brief: the choice marked, not yet settled by "Continue". */
   private marked?: string;
   get brief(): boolean { return this.getAttribute("density") === "brief"; }
+
+  /** Brief: the choice in front now, settled or not (`held`: the page settles it with its own button). */
+  get current(): string | undefined { return this.marked && this.rows.some(r => r.choice.id === this.marked && r.state !== "off") ? this.marked : undefined; }
 
   get value(): string | undefined { return this.getAttribute("value") ?? undefined; }
   set value(v: string | undefined) { if (v) this.setAttribute("value", v); else this.removeAttribute("value"); }
@@ -32,7 +34,7 @@ export class AltaChoiceGroup extends AltaElement {
     const brief = this.brief;
     this.data("density", brief ? "brief" : null);
     // Brief: the recommended one is marked first, else the answer already given.
-    if (brief && this.marked === undefined) this.marked = this.value ?? (this.choices.find(c => c.recommended)?.id);
+    if (brief && this.marked === undefined) this.marked = this.value ?? choiceRows(this.choices, this.hostOf, undefined).find(r => r.choice.recommended && !r.off)?.choice.id;
     const value = brief ? this.marked : this.picking ?? this.value;
     this.rows = choiceRows(this.choices, this.hostOf, value, locked);
     this.setState(groupState(value, { locked, picking: !!this.picking }));
@@ -46,7 +48,9 @@ export class AltaChoiceGroup extends AltaElement {
     const icons = this.rows.some(r => r.choice.icon);
     this.data("icons", icons ? true : null);
     const current = this.rows.find(r => r.choice.id === (this.focusId ?? value)) ?? this.rows.find(r => r.state !== "off") ?? this.rows[0];
-    const rank = (r: ChoiceRow): "lead" | "other" | "soon" => r.off === "soon" ? "soon" : r.choice.recommended && !r.off ? "lead" : "other";
+    const even = this.hasAttribute("even");
+    this.data("even", brief && even ? true : null);
+    const rank = (r: ChoiceRow): "lead" | "other" | "soon" => r.off === "soon" ? "soon" : even ? "other" : r.choice.recommended && !r.off ? "lead" : "other";
     const lead = brief && this.rows.some(r => rank(r) === "lead");
     this.data("lead", lead ? true : null);
     const cards = this.rows.map(r => {
@@ -97,7 +101,7 @@ export class AltaChoiceGroup extends AltaElement {
     let note: HTMLElement | null = null;
     if (locked && value) { note = this.node("locked-note", "p", "note"); this.text(note, this.t("choice.locked")); }
     let go: HTMLButtonElement | null = null;
-    if (brief && !locked) {
+    if (brief && !locked && !this.hasAttribute("held")) {
       go = this.button("continue", "continue", () => this.settle());
       this.data("variant", "primary", go);
       this.text(go, this.t("panel.continue"));
@@ -110,19 +114,7 @@ export class AltaChoiceGroup extends AltaElement {
   /** The tile of a choice: its mark, else the first letter of its label. */
   private tile(key: string, name: string | undefined, label: string): HTMLElement {
     const box = this.node(key, "span", "icon", { "aria-hidden": "true" });
-    const paths = iconPaths(name), want = paths ? name! : `=${[...label.trim()][0]?.toUpperCase() ?? ""}`;
-    if (box.dataset.icon === want) return box;
-    box.dataset.icon = want;
-    if (!paths) { box.textContent = want.slice(1); return box; }
-    const svg = document.createElementNS(SVG, "svg");
-    svg.setAttribute("viewBox", "0 0 24 24");
-    for (const [d, fill] of paths) {
-      const p = document.createElementNS(SVG, "path");
-      p.setAttribute("d", d); p.setAttribute("fill", fill ?? "currentColor"); p.setAttribute("fill-rule", "evenodd");
-      svg.append(p);
-    }
-    box.replaceChildren(svg);
-    return box;
+    return iconTile(box, name, label);
   }
 
   /** Brief: "Continue" settles the marked choice (the page may veto it, as a pick). */
@@ -155,7 +147,7 @@ export class AltaChoiceGroup extends AltaElement {
     const r = this.rows.find(x => x.choice.id === id);
     if (!r) return;
     if (r.state === "off") { this.emit("alta-choice-off", { id, reason: r.off }); return; }
-    if (this.brief) { if (!this.hasAttribute("locked")) { this.marked = id; this.focusId = id; this.requestRender(); } return; }
+    if (this.brief) { if (!this.hasAttribute("locked")) { this.marked = id; this.focusId = id; this.requestRender(); this.emit("alta-choice-mark", { id }); } return; }
     if (this.hasAttribute("locked") || this.value === id || this.picking) return;
     if (!this.emit("alta-pick", { id }, true)) return;
     this.picking = id;

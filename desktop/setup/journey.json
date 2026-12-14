@@ -1,6 +1,448 @@
 {
   "schema": "alta.onboarding/0.3",
   "narrator": "guide",
+  "screens": {
+    "questions": [
+      {
+        "id": "agent",
+        "title": {
+          "en": "Which agent should run on this Mac?",
+          "fr": "Quel agent installer sur ce Mac ?"
+        },
+        "lead": {
+          "en": "The agent is the program that answers messages and does the work.",
+          "fr": "L'agent est le programme qui répond aux messages et fait le travail."
+        },
+        "asks": [
+          {
+            "step": "assistant/value-agent"
+          }
+        ]
+      },
+      {
+        "id": "mind",
+        "title": {
+          "en": "Which AI should it think with?",
+          "fr": "Avec quelle IA doit-il réfléchir ?"
+        },
+        "lead": {
+          "en": "The agent needs an AI to understand and answer. An existing account is enough.",
+          "fr": "L'agent a besoin d'une IA pour comprendre et répondre. Un compte existant suffit."
+        },
+        "asks": [
+          {
+            "step": "assistant/need-mind"
+          }
+        ]
+      },
+      {
+        "id": "memory",
+        "title": {
+          "en": "Choose its memory",
+          "fr": "Choisir sa mémoire"
+        },
+        "lead": {
+          "en": "So the agent remembers people, projects and past conversations.",
+          "fr": "Pour que l'agent se souvienne des personnes, des projets et des conversations passées."
+        },
+        "asks": [
+          {
+            "step": "team/value-memory"
+          },
+          {
+            "step": "team/need-embeddings",
+            "heading": {
+              "en": "Where should the memory do its work?",
+              "fr": "Où la mémoire doit-elle travailler ?"
+            }
+          },
+          {
+            "step": "team/need-database",
+            "heading": {
+              "en": "A Postgres database already runs on this Mac",
+              "fr": "Une base Postgres tourne déjà sur ce Mac"
+            }
+          }
+        ]
+      },
+      {
+        "id": "names",
+        "title": {
+          "en": "Time for introductions",
+          "fr": "Les présentations"
+        },
+        "lead": {
+          "en": "These names are used in conversations. Both can be changed later.",
+          "fr": "Ces noms servent dans les conversations. Les deux pourront changer plus tard."
+        },
+        "asks": [
+          {
+            "step": "assistant/value-name",
+            "ideas": [
+              "Nova",
+              "Atlas",
+              "Iris",
+              "Milo"
+            ]
+          },
+          {
+            "step": "team/value-display-name"
+          }
+        ]
+      }
+    ],
+    "card": {
+      "icon": "assistant/value-agent",
+      "name": "assistant/value-name",
+      "kind": "assistant/value-agent",
+      "facts": [
+        {
+          "label": {
+            "en": "AI",
+            "fr": "IA"
+          },
+          "steps": [
+            "assistant/need-mind"
+          ]
+        },
+        {
+          "label": {
+            "en": "Memory",
+            "fr": "Mémoire"
+          },
+          "steps": [
+            "team/value-memory",
+            "team/need-embeddings"
+          ]
+        },
+        {
+          "label": {
+            "en": "Speaks to",
+            "fr": "Parle à"
+          },
+          "steps": [
+            "team/value-display-name"
+          ]
+        }
+      ]
+    },
+    "install": [
+      {
+        "id": "tools",
+        "icon": "terminal",
+        "title": {
+          "en": "Homebrew, Git, Python, Node",
+          "fr": "Homebrew, Git, Python, Node"
+        },
+        "why": {
+          "en": "The tools all of this needs",
+          "fr": "Les outils dont tout le reste a besoin"
+        },
+        "steps": [
+          "assistant/part-base"
+        ],
+        "asks": {
+          "en": "Right away: the Mac's password, in a macOS window.",
+          "fr": "Tout de suite : le mot de passe du Mac, dans une fenêtre macOS."
+        },
+        "size": 900,
+        "minutes": 10
+      },
+      {
+        "id": "openclaw",
+        "icon": "openclaw",
+        "title": {
+          "en": "OpenClaw",
+          "fr": "OpenClaw"
+        },
+        "why": {
+          "en": "The agent",
+          "fr": "L'agent"
+        },
+        "steps": [
+          "assistant/part-machine"
+        ],
+        "when": {
+          "step": "assistant/value-agent",
+          "is": [
+            "openclaw"
+          ]
+        },
+        "size": 1200,
+        "minutes": 8
+      },
+      {
+        "id": "claude",
+        "icon": "claude",
+        "title": {
+          "en": "Sign-in to Claude",
+          "fr": "Connexion à Claude"
+        },
+        "steps": [
+          "assistant/signin-need-claude",
+          "assistant/part-bind-need-mind",
+          "assistant/part-mind",
+          "assistant/part-main"
+        ],
+        "when": {
+          "step": "assistant/need-mind",
+          "is": [
+            "claude"
+          ]
+        },
+        "asks": {
+          "en": "Once OpenClaw is installed: the sign-in to Claude, with a code to paste.",
+          "fr": "Une fois OpenClaw installé : la connexion à Claude, avec un code à coller."
+        },
+        "minutes": 5
+      },
+      {
+        "id": "codex",
+        "icon": "codex",
+        "title": {
+          "en": "Sign-in to ChatGPT",
+          "fr": "Connexion à ChatGPT"
+        },
+        "steps": [
+          "assistant/signin-need-codex",
+          "assistant/part-bind-need-mind",
+          "assistant/part-mind",
+          "assistant/part-main"
+        ],
+        "when": {
+          "step": "assistant/need-mind",
+          "is": [
+            "codex"
+          ]
+        },
+        "asks": {
+          "en": "Once OpenClaw is installed: the sign-in to ChatGPT, with a code to type.",
+          "fr": "Une fois OpenClaw installé : la connexion à ChatGPT, avec un code à saisir."
+        },
+        "minutes": 5
+      },
+      {
+        "id": "local",
+        "icon": "ollama",
+        "title": {
+          "en": "The AI on this Mac, with Ollama",
+          "fr": "L'IA sur ce Mac, avec Ollama"
+        },
+        "why": {
+          "en": "What the agent thinks with",
+          "fr": "Ce avec quoi l'agent réfléchit"
+        },
+        "steps": [
+          "assistant/part-bind-need-mind",
+          "assistant/part-mind",
+          "assistant/part-main"
+        ],
+        "when": {
+          "step": "assistant/need-mind",
+          "is": [
+            "local"
+          ]
+        },
+        "size": 5200,
+        "minutes": 12
+      },
+      {
+        "id": "openai-key",
+        "icon": "openai",
+        "title": {
+          "en": "OpenAI key",
+          "fr": "Clé OpenAI"
+        },
+        "steps": [
+          "team/signin-need-openai"
+        ],
+        "when": {
+          "step": "team/need-embeddings",
+          "is": [
+            "openai"
+          ]
+        },
+        "asks": {
+          "en": "For the online memory: a key created on the OpenAI site.",
+          "fr": "Pour la mémoire en ligne : une clé créée sur le site d'OpenAI."
+        },
+        "minutes": 2
+      },
+      {
+        "id": "voyage-key",
+        "icon": "cloud",
+        "title": {
+          "en": "Voyage AI key",
+          "fr": "Clé Voyage AI"
+        },
+        "steps": [
+          "team/signin-need-voyage"
+        ],
+        "when": {
+          "step": "team/need-embeddings",
+          "is": [
+            "voyage"
+          ]
+        },
+        "asks": {
+          "en": "For the online memory: a key created on the Voyage AI site.",
+          "fr": "Pour la mémoire en ligne : une clé créée sur le site de Voyage AI."
+        },
+        "minutes": 2
+      },
+      {
+        "id": "memory",
+        "icon": "memory",
+        "title": {
+          "en": "gbrain, with Postgres and Ollama",
+          "fr": "gbrain, avec Postgres et Ollama"
+        },
+        "why": {
+          "en": "Its memory, on this Mac",
+          "fr": "Sa mémoire, sur ce Mac"
+        },
+        "steps": [
+          "team/signin-need-postgres",
+          "team/part-memory"
+        ],
+        "when": {
+          "step": "team/need-embeddings",
+          "is": [
+            "ollama"
+          ]
+        },
+        "size": 6000,
+        "minutes": 12
+      },
+      {
+        "id": "memory-online",
+        "icon": "memory",
+        "title": {
+          "en": "gbrain, with Postgres",
+          "fr": "gbrain, avec Postgres"
+        },
+        "why": {
+          "en": "Its memory, stored on this Mac",
+          "fr": "Sa mémoire, rangée sur ce Mac"
+        },
+        "steps": [
+          "team/signin-need-postgres",
+          "team/part-memory"
+        ],
+        "when": {
+          "step": "team/need-embeddings",
+          "is": [
+            "openai",
+            "voyage"
+          ]
+        },
+        "size": 400,
+        "minutes": 6
+      },
+      {
+        "id": "team",
+        "icon": "team",
+        "title": {
+          "en": "Operator, Reviewer, Guardian, Architect",
+          "fr": "Opérateur, Relecteur, Gardien, Architecte"
+        },
+        "why": {
+          "en": "Four helper agents that organize, check, protect and build",
+          "fr": "Quatre agents qui organisent, vérifient, protègent et construisent"
+        },
+        "steps": [
+          "team/part-agents",
+          "team/part-map",
+          "team/part-modules"
+        ],
+        "minutes": 6
+      },
+      {
+        "id": "flows",
+        "icon": "flow",
+        "title": {
+          "en": "Inngest",
+          "fr": "Inngest"
+        },
+        "why": {
+          "en": "Runs automations, even after a restart",
+          "fr": "Fait tourner les automatisations, même après un redémarrage"
+        },
+        "steps": [
+          "flows/part-install"
+        ],
+        "size": 150,
+        "minutes": 2
+      },
+      {
+        "id": "voice",
+        "icon": "mic",
+        "title": {
+          "en": "Voice messages, with whisper.cpp",
+          "fr": "Messages vocaux, avec whisper.cpp"
+        },
+        "why": {
+          "en": "Turns speech into text on this Mac, 550 MB",
+          "fr": "Transforme la voix en texte sur ce Mac, 550 Mo"
+        },
+        "steps": [
+          "voice/part-model",
+          "voice/part-connect"
+        ],
+        "optional": {
+          "on": true
+        },
+        "size": 550,
+        "minutes": 4
+      },
+      {
+        "id": "apps",
+        "icon": "apps",
+        "title": {
+          "en": "Google Chrome, Obsidian",
+          "fr": "Google Chrome, Obsidian"
+        },
+        "why": {
+          "en": "For the web and for notes",
+          "fr": "Pour le web et pour les notes"
+        },
+        "steps": [
+          "assistant/part-machine"
+        ],
+        "optional": {
+          "on": true,
+          "answer": "assistant/value-apps"
+        },
+        "size": 600,
+        "minutes": 2
+      },
+      {
+        "id": "remote",
+        "icon": "web",
+        "title": {
+          "en": "Tailscale",
+          "fr": "Tailscale"
+        },
+        "why": {
+          "en": "Remote access. Asks for the password again, and an account",
+          "fr": "Accès à distance. Redemande le mot de passe, et un compte"
+        },
+        "steps": [
+          "assistant/part-machine"
+        ],
+        "optional": {
+          "on": false,
+          "answer": "assistant/value-remote"
+        },
+        "size": 100,
+        "minutes": 1
+      }
+    ],
+    "time": {
+      "en": "20 minutes to 1 hour",
+      "fr": "20 minutes à 1 heure"
+    }
+  },
   "beats": [
     {
       "id": "assistant",
@@ -9,6 +451,8 @@
       "only": [
         "part:base",
         "value:agent",
+        "value:apps",
+        "value:remote",
         "part:machine",
         "need:mind",
         "part:mind",
@@ -31,12 +475,26 @@
         },
         "value-agent": {
           "title": {
-            "en": "Choose the agent",
-            "fr": "Choisir l'agent"
+            "en": "The agent",
+            "fr": "L'agent"
           },
           "hint": {
             "en": "The agent that runs on this Mac. OpenClaw is ready, others come soon.",
             "fr": "L'agent qui tourne sur ce Mac. OpenClaw est prêt, d'autres arrivent bientôt."
+          },
+          "choices": {
+            "openclaw": {
+              "hint": {
+                "en": "Answers messages, uses the apps and files of this Mac, and works day and night.",
+                "fr": "Répond aux messages, se sert des apps et des fichiers de ce Mac, et travaille jour et nuit."
+              }
+            },
+            "hermes": {
+              "label": {
+                "en": "Hermes",
+                "fr": "Hermes"
+              }
+            }
           }
         },
         "part-machine": {
@@ -65,28 +523,28 @@
                 "fr": "Claude"
               },
               "hint": {
-                "en": "With a Claude account, in the browser.",
-                "fr": "Avec un compte Claude, dans le navigateur."
+                "en": "Works with a Claude account. The sign-in comes later, in the browser.",
+                "fr": "Marche avec un compte Claude. La connexion vient plus tard, dans le navigateur."
               }
             },
             "codex": {
               "label": {
-                "en": "ChatGPT (Codex)",
-                "fr": "ChatGPT (Codex)"
+                "en": "ChatGPT",
+                "fr": "ChatGPT"
               },
               "hint": {
-                "en": "With a ChatGPT account, in the browser.",
-                "fr": "Avec un compte ChatGPT, dans le navigateur."
+                "en": "With a ChatGPT account.",
+                "fr": "Avec un compte ChatGPT."
               }
             },
             "local": {
               "label": {
-                "en": "A local model",
-                "fr": "Un modèle local"
+                "en": "On this Mac",
+                "fr": "Sur ce Mac"
               },
               "hint": {
-                "en": "Ollama and a model on this Mac: everything stays here.",
-                "fr": "Ollama et un modèle sur ce Mac : tout reste ici."
+                "en": "Free and private, with Ollama. Slower.",
+                "fr": "Gratuit et privé, avec Ollama. Plus lent."
               }
             }
           }
@@ -133,8 +591,12 @@
         },
         "value-name": {
           "title": {
-            "en": "Name the assistant",
-            "fr": "Nommer l'assistant"
+            "en": "The agent is called",
+            "fr": "L'agent s'appelle"
+          },
+          "hint": {
+            "en": "Any name works.",
+            "fr": "N'importe quel nom convient."
           }
         },
         "part-main": {
@@ -154,10 +616,11 @@
       "kind": "quest",
       "quest": "core.settle",
       "only": [
+        "value:memory",
         "need:embeddings",
         "need:database",
         "part:memory",
-        "value:slug",
+        "value:display-name",
         "part:agents",
         "part:map",
         "part:modules"
@@ -167,6 +630,24 @@
         "fr": "Une mémoire sur ce Mac, les quatre agents de l'équipe, et le gardien qui veille sur eux."
       },
       "steps": {
+        "value-memory": {
+          "title": {
+            "en": "Choose its memory",
+            "fr": "Choisir sa mémoire"
+          },
+          "hint": {
+            "en": "So the agent remembers people, projects and past conversations.",
+            "fr": "Pour que l'agent se souvienne des personnes, des projets et des conversations passées."
+          },
+          "choices": {
+            "gbrain": {
+              "hint": {
+                "en": "The agent searches it before each answer. The notes are stored on this Mac.",
+                "fr": "L'agent la consulte avant chaque réponse. Les notes sont rangées sur ce Mac."
+              }
+            }
+          }
+        },
         "need-embeddings": {
           "title": {
             "en": "Where the memory works",
@@ -259,16 +740,6 @@
             "fr": "gbrain, avec sa base Postgres. L'agent la consulte avant chaque réponse."
           }
         },
-        "value-slug": {
-          "title": {
-            "en": "A short name for the owner",
-            "fr": "Un nom court pour le propriétaire"
-          },
-          "hint": {
-            "en": "Lowercase letters and digits, such as a first name. The agents' files use it.",
-            "fr": "Des minuscules et des chiffres, comme un prénom. Les fichiers des agents l'utilisent."
-          }
-        },
         "part-agents": {
           "title": {
             "en": "The four agents",
@@ -297,6 +768,16 @@
           "hint": {
             "en": "The task boards, the rhythm and every automation of the system, turned on once.",
             "fr": "Les tableaux de tâches, le rythme et chaque automatisation du système, allumés une fois."
+          }
+        },
+        "value-display-name": {
+          "title": {
+            "en": "My name is",
+            "fr": "Je m'appelle"
+          },
+          "hint": {
+            "en": "How the agent will say hello. A first name or a nickname is fine.",
+            "fr": "Le nom que l'agent emploiera pour dire bonjour. Un prénom ou un surnom suffit."
           }
         }
       }
