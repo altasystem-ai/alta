@@ -4,8 +4,8 @@ Default date: the next wake-up (today before noon local time, else tomorrow).
 Place: the phone's location via `openclaw nodes location get --node <node>` when a node is configured, else the
 cached place file {"name","lat","lon","tz"} (default ~/.local/share/bedtime-briefing/location.json, override
 SUNRISE_LOCATION). A phone fix refreshes that cache, so the next background run reuses it.
-Node: SUNRISE_NODE, else the owner's param `node` (`alta-hook param sunrise node`, set in overlays/sunrise/values.json
-of the owner's core repo), else none (cache only). Time zone of the output: the place's "tz", else local time.
+Node: SUNRISE_NODE, else the owner's param `node` (`alta-hook param sunrise node`, chosen in Alta OS, kept in
+the chart's release record), else none (cache only). Time zone of the output: the place's "tz", else local time.
 NOAA algorithm, no dependencies.
 Prints one line: SUNRISE <date> <HH:MM> sunset <HH:MM> place=<name> source=<phone|config>  (or SUNRISE_UNKNOWN <reason>)."""
 import json, math, os, re, shutil, subprocess, sys, datetime as dt

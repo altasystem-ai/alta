@@ -6,7 +6,8 @@ deliver to the owner's tablet (reMarkable by default through the remarkable pack
 `bedtime-briefing`. Module folder `~/alta_system/alta-os/modules/briefing`.
 
 Owner parts never live here. They come from the owner's core repo (`$ALTA_OS_REPO`):
-- `overlays/briefing/values.json`: values (timezone, language, journal folder, score log...);
+- the values (timezone, language, journal folder, score log...) are chosen in Alta OS and kept in the chart's release
+  record (`~/.local/state/alta/charts/briefing/release.json`);
 - `overlays/briefing/hooks.json`: hook fillers (title, evening-trend, evening-log, passion-status, passion-log,
   evening-routine);
 - `overlays/briefing/hooks/<cmd>`: the filler executables; `scripts/install.sh` links each as `~/.local/bin/<cmd>`;

@@ -1116,7 +1116,8 @@ Rules:
   hook points). A chart declares them; only the owner fills them, in `overlays/<chart id>/hooks.json` of their own
   core repository (`{ schema: 1, tool, contract_checked: { point: n }, hooks: { point: { command } } }`; a core
   agent's fillers are `agents/<id>/hooks.json`, with `agent` in place of `tool`). The values the owner chooses for a
-  chart's `values` sit next to it, in `overlays/<chart id>/values.json` (`{ "<value id>": "..." }`). A filler never
+  chart's `values` are those of its release record (section 14, field `values`), which the runtime's `alta-hook param`
+  reads. A filler never
   removes chart text, never re-allows a denied tool (`chart.hook`).
 
 ### Render marks

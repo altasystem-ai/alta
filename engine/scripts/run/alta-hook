@@ -5,15 +5,15 @@
                                            section -> "## <heading>" + body, or nothing when skipped;
                                            value   -> one line (the hook's, or the declared default);
                                            record  -> the hook's OK/STATUS/ALERT/FAIL lines, or "FAIL <tool>.<point> ..."
-  alta-hook param <tool> <name>            a value the tool reads (overlays/<tool>/values.json, machine config, default)
+  alta-hook param <tool> <name>            a value the tool reads (its release record, machine config, default)
   alta-hook list [<tool>]                  hook points and whether the owner fills them
   alta-hook check [<tool>] [--agent ID] [--no-approvals]
-                                           read-only contract test of overlays/<tool>/hooks.json and values.json;
+                                           read-only contract test of overlays/<tool>/hooks.json and its values;
                                            never runs a hook;
                                            exit 1 on any FAIL
 A tool declares its points in its chart (<tool>/chart.json, field hooks). Fillers: overlays/<tool>/hooks.json
-{"schema": 1, "tool": "<tool>", "contract_checked": {point: n}, "hooks": {point: {"command": [...]}}} and the chosen
-values overlays/<tool>/values.json {"<value id>": "..."}.
+{"schema": 1, "tool": "<tool>", "contract_checked": {point: n}, "hooks": {point: {"command": [...]}}}. The values chosen
+in Alta OS: ~/.local/state/alta/charts/<tool>/release.json, field values {"<value id>": "..."}.
 Agents (R-053 amendment 2026-11-28): <tool> = agent-<id>. Declarations: engine.hooks of the agent's entry in the team
 chart core-agents (agents/chart.json), when "run" (run through alta-hook run agent-<id> <point>, kinds as above) or
 when "render" (addendum | extend, read by alta-bootstrap step 1). Fillers: <core>/agents/<id>/hooks.json
@@ -195,7 +195,9 @@ def selftest():
     wjson(os.path.join(tools, "fake", "chart.json"), fake_chart())
     regp = os.path.join(core, "overlays", "fake", "hooks.json")
     wjson(regp, fake_registry())
-    wjson(os.path.join(core, "overlays", "fake", "values.json"), {"folder": "/Journal"})
+    relp = os.path.join(home, ".local", "state", "alta", "charts", "fake", "release.json")
+    os.makedirs(os.path.dirname(relp))
+    wjson(relp, {"chart": "fake", "values": {"folder": "/Journal"}})
     for name, body in FAKE_SCRIPTS.items():
         p = os.path.join(core, "scripts", "fake", name)
         open(p, "w").write(body); os.chmod(p, 0o755)
@@ -276,7 +278,7 @@ def selftest():
          "fakeowner morning 2026-11-25\n", 1, contains=False)
     # values
     rc, out, _ = run("param", "fake", "folder")
-    ok("value from the owner's overlays/<tool>/values.json", rc == 0 and out == "/Journal\n", out)
+    ok("value from the chart's release record (values)", rc == 0 and out == "/Journal\n", out)
     open(st, "w").write('schema = 1\nowner = "fakeowner"\ntimezone = "Europe/Paris"\n')
     rc, out, _ = run("param", "fake", "zone")
     ok("value from the machine config (from owner.timezone)", rc == 0 and out == "Europe/Paris\n", out)
@@ -293,10 +295,10 @@ def selftest():
     wjson(regp, reg)
     rc, out, _ = run("check", "fake")
     ok("check: clean registry exits 0", rc == 0, out)
-    wjson(os.path.join(core, "overlays", "fake", "values.json"), {"folder": "/Journal", "nosuch": "x"})
+    wjson(relp, {"chart": "fake", "values": {"folder": "/Journal", "nosuch": "x"}})
     rc, out, _ = run("check", "fake")
     ok("check: a value the chart does not declare FAILs", rc == 1 and "sets value nosuch" in out, out)
-    wjson(os.path.join(core, "overlays", "fake", "values.json"), {"folder": "/Journal"})
+    wjson(relp, {"chart": "fake", "values": {"folder": "/Journal"}})
     wjson(regp, dict(reg, hooks=dict(reg["hooks"], undeclared={"command": ["fake-good.sh"]})))
     rc, out, _ = run("check", "fake")
     ok("check: undeclared point FAILs", rc == 1 and "does not declare" in out, out)

@@ -36,8 +36,9 @@ folder.
 - `id` is the folder name. `status` (`ready` or `draft`) is optional, `ready` by default.
 - `requires.charts`: `alta-os` (the Engine, `engine/chart.json`) first, then the modules installed before this one.
 - `values` are the owner's values (dashes in ids; the Engine's `alta-hook param <id> <name>` reads them, underscores
-  or dashes). The owner fills them in `overlays/<id>/values.json` of their core repo, and the hook commands in
-  `overlays/<id>/hooks.json`.
+  or dashes). The owner chooses them in Alta OS, which keeps them in the chart's release record
+  (`~/.local/state/alta/charts/<id>/release.json`, field `values`); the hook commands go in `overlays/<id>/hooks.json`
+  of their core repo.
 - `package.scripts.<os>`: the scripts run on that system. `install` is idempotent and never deletes (archives);
   `check` is read-only and offline, prints OK / WARN / FAIL lines then END, exit 0 = no FAIL; `checkArgs` are passed
   to the check bootstrap runs (a structural check on a fresh machine); `selftest` runs with a temp HOME, no network.
