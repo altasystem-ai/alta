@@ -63,6 +63,7 @@ fresh-HOME install of a module is `engine/tests/test_bootstrap_full_workflow.py`
 | `local-transcription` | ready | whisper-cli from the machine part of Alta OS; the runtime turns it on (`transcription.connect`) |
 | `flows-inngest` | ready | node and Homebrew (the machine part); Valkey from Homebrew for its queue, unless the machine has it or a Redis; the machine's database (the need `database`, which the memory part sets up): Inngest gets a database of its own in it |
 | `library` | ready | package `library-tools` 0.2 (Python 3.10 or later); the flows of Alta OS; a mind for its three agents (`librarian`, `library-reader`, `library-reviewer`) |
+| `spirit-guide` (an agent chart) | ready | a mind; a channel for the morning and evening messages. Its skills carry the dates of the moon, computed by the Engine's `alta_rhythm` (`tests/lunar-table.py`) |
 
 `draft` means listed but refused by `alta-bootstrap` until its dependencies are released.
 
@@ -74,6 +75,7 @@ with the chart's own skills (`agents[].skills`, RFC 0027).
 | id | status | what it is |
 |---|---|---|
 | `doctor` | ready | an adviser in Chinese medicine, qigong, Ayurveda, acupuncture and herbs; not a physician |
+| `spirit-guide` | ready | a spiritual guide: meditation, yoga, qigong, the moon's cycles |
 
 ## Working on this repo
 

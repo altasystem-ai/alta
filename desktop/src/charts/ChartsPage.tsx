@@ -94,15 +94,19 @@ function ChartAdd({ session, lang, source, agent, chart }: P & { chart: string }
       setRow(c);
       // A chart this machine cannot take (or not ready yet) is not added: the page says why.
       if (!addable(c)) { setBlocked(true); return; }
-      // The charts it requires that are not installed come first, each with its own install quest.
+      // The charts it requires that are not installed come first, each with its own install quest. The guide reads
+      // the steps of the install quests and the releases, not the proofs: the game the server keeps is enough (no
+      // check run again), and the last one read already serves those quests. The drawer's journey proves the steps.
       let first: string[] = [];
+      let game = await session.client.game(false, [chart]);
       for (let i = 0; i < 4; i++) {
-        const next = missingRequires(await session.client.game(true, [...first, chart]), chart);
+        const next = missingRequires(game, chart);
         if (next.join() === first.join()) break;
         first = next;
+        game = await session.client.game(false, [...first, chart]);
       }
       const ids = [...first, chart];
-      const guide = chartGuideOf(await session.client.game(true, ids), ids, catalog);
+      const guide = chartGuideOf(game, ids, catalog);
       if (gone) return;
       if (!guide) { setMissing(true); return; }
       const s = document.createElement("alta-setup") as SetupEl;

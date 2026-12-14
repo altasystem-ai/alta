@@ -175,6 +175,16 @@ describe("the workflows hold the repository's rules", () => {
     expect(rulesOf(mutate("ai-review.yml", "vars.AI_REVIEW_ENABLED == 'true' && ", ""))).toContain("R6");
   });
 
+  it("the self-hosted Mac takes no fork code and blocks no merge", () => {
+    const ci = wf("ci.yml").doc;
+    expect(String(ci.jobs["engine-macos"]["runs-on"])).toMatch(/head\.repo\.full_name == github\.repository.*alta-mini.*'macos-latest'/);
+    expect(ci.jobs["ci-ok"].needs).not.toContain("engine-macos");
+    expect(ci.jobs["ci-ok"].needs).toContain("engine");
+    expect(rulesOf(mutate("ci.yml", "github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository", "true"))).toContain("R13");
+    expect(rulesOf(mutate("ci.yml", "engine, e2e, secrets", "engine, engine-macos, e2e, secrets"))).toContain("R13");
+    expect(rulesOf(mutate("cla.yml", "runs-on: ubuntu-latest", "runs-on: [self-hosted, alta-mini]"))).toContain("R13");
+  });
+
   it("event text never reaches a shell, checkouts drop their token, jobs time out and stay off on a private repo", () => {
     expect(rulesOf(mutate("cla.yml", 'run: node scripts/ci/check-cla.mjs "$BASE_SHA" "$HEAD_SHA"', "run: echo ${{ github.event.pull_request.title }}"))).toContain("R7");
     expect(rulesOf(mutate("cla.yml", "persist-credentials: false", "persist-credentials: true"))).toContain("R8");
