@@ -1,5 +1,5 @@
 // A flow or a step that requires blocks of its space (alta-knowledge-0.1 §7), as the flow engines read it: the space is
-// the one the flow's chart is installed in, the profile is read through `blocksHold` (core/knowledge/profile.ts), the
+// the run's (`Run.space`, the space of the instance that added the flow), else the one the flow's chart is installed in, the profile is read through `blocksHold` (core/knowledge/profile.ts), the
 // seal checked. Every engine (the local one, the Inngest runner, a start by an event) calls these two functions.
 
 import { core } from "../lib/core.mjs";
@@ -11,12 +11,12 @@ const P = await core("knowledge/profile.ts");
 
 /**
  * The names of `requires.blocks` that do not hold for a flow of the chart `chart`, in the requirement's order (empty:
- * it holds). A chart installed in no space holds none of them.
+ * it holds). `space`: the run's space. A chart installed in no space holds none of them.
  */
-export function waitingBlocks(chart, blocks, { home = HOME } = {}) {
+export function waitingBlocks(chart, blocks, { home = HOME, space: given } = {}) {
   const names = Object.keys(blocks ?? {});
   if (!names.length) return [];
-  const space = typeof chart === "string" ? spaceOfChart(chart, home) : null;
+  const space = typeof chart === "string" ? spaceOfChart(chart, home, given) : null;
   if (!space) return names;
   return blocksWaiting(openSpace(space, { home }), chart, blocks);
 }

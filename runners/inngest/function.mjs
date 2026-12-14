@@ -71,14 +71,14 @@ const lookAfter = i => LOOK_S * 1000 * [1, 2, 5, 10][Math.min(i, 3)];
 export function blockStates(flow, run, ready) {
   const release = [], hold = {};
   for (const k of Object.keys(run.steps).filter(x => R.heldForBlocks(run.steps[x]))) {
-    const waiting = waitingBlocks(flow.chart, R.stepRequires(flow, k, run));
+    const waiting = waitingBlocks(flow.chart, R.stepRequires(flow, k, run), { space: run.space });
     // Released once every block holds; held again when the first block it waits for is another one (its note).
     if (!waiting.length || run.steps[k].note !== `block:${waiting[0]}`) release.push(k);
     if (waiting.length && run.steps[k].note !== `block:${waiting[0]}`) hold[k] = waiting;
   }
   for (const k of ready) {
     const req = R.stepRequires(flow, k, run);
-    const waiting = req ? waitingBlocks(flow.chart, req) : [];
+    const waiting = req ? waitingBlocks(flow.chart, req, { space: run.space }) : [];
     if (waiting.length) hold[k] = waiting;
   }
   return { release, hold };

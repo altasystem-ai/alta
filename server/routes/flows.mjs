@@ -43,6 +43,7 @@ import { defaultEngine, inngestAvailable, inngestDashboard, inngestRunOf, innges
 import { approve, libraryDir, listFiles, listLibrary, listRuns, loadEngineRef, loadRun, newRunId, prepareRun, readFlowFolder, runDir, saveEngineRef, saveRun, scriptDigests, unapproved, uploadsHome, writeAnswer, writeRetry } from "../flows/store.mjs";
 import { askingRows, fileView, flowSummary, MAX_FILE_VIEW, newestFirst, runSummary } from "../flows/views.mjs";
 import { flowWaitLines } from "../knowledge/requires.mjs";
+import { flowSpace } from "../lib/charts.mjs";
 import { onBlockChange } from "../knowledge/store.mjs";
 
 export const DEMO_FLOWS = join(ROOT, "content/demo/flows.demo.json");
@@ -223,7 +224,8 @@ async function start(req, res, id) {
   const secrets = flowSecrets(flow);
   if (secrets.some(x => !x.set)) return send(res, 409, { error: "secret not set", secrets, problems: secretProblems(flow), place: secretsPlace() });
   // A flow whose `requires` does not hold does not start: one line per block (alta-knowledge-0.1 §7).
-  const waits = flowWaitLines(flow);
+  const space = flowSpace(flow);   // the space of the instance that added the flow (RFC 0020 §7)
+  const waits = flowWaitLines(flow, { space });
   if (waits.length) return send(res, 409, { error: "waits for blocks", reason: "BlocksWaiting", lines: waits, problems: waits.map(l => l.en) });
   const engineId = body.engine ?? await defaultEngine();
   if (!["local", "inngest"].includes(engineId)) p.push(`engine: local or inngest`);
@@ -235,7 +237,7 @@ async function start(req, res, id) {
     const why = await notServed(flow.id);
     if (why) return send(res, 409, { error: "flow not served", engine: "inngest", why });
     const rid = newRunId();
-    run = saveRun({ ...R.startRun(flow, rid, prepareRun(rid, dir, flow, inputs), new Date().toISOString(), { title }), engine: "inngest" });
+    run = saveRun({ ...R.startRun(flow, rid, prepareRun(rid, dir, flow, inputs), new Date().toISOString(), { title, ...(space ? { space } : {}) }), engine: "inngest" });
     try {
       const ids = await sendEvent("alta/flow.start", { run: rid, flow: flow.id });
       if (ids?.[0]) saveEngineRef(rid, { engine: "inngest", event: ids[0] });
@@ -243,7 +245,7 @@ async function start(req, res, id) {
       run = saveRun({ ...run, state: "failed", error: String(e.message).slice(0, 300), endedAt: new Date().toISOString() });
     }
   } else {
-    try { run = local().start({ folder: dir, inputs, title }); }
+    try { run = local().start({ folder: dir, inputs, title, space }); }
     catch (e) { return bad(res, String(e.message).split("\n")); }
   }
   forget(given);

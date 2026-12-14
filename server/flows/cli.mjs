@@ -27,6 +27,7 @@ import { F, R, answerProblem, keepAnswer, prepareAnswer } from "./execute.mjs";
 import { noteAnswer } from "../decisions/store.mjs";
 import { addFlow, approve, changedSince, lastApproval, libraryDir, replaceRunFlow, writeRetry, chartAgentIds, everApproved, loadEngineRef, listLibrary, listRuns, loadRun, newRunId, prepareRun, readFlowFolder, removeFlow, resolveFlowFolder, runDir, runFlow, saveEngineRef, saveRun, unapproved, writeAnswer } from "./store.mjs";
 import { defaultEngine, inngestRunPage, notServed, sendEvent } from "./inngest.mjs";
+import { flowSpace } from "../lib/charts.mjs";
 
 const args = process.argv.slice(2);
 const flagAt = args.indexOf("--engine");
@@ -219,7 +220,8 @@ switch (cmd) {
       const id = newRunId();
       let given;
       try { given = prepareRun(id, folder, flow, inputs); } catch (e) { fail(String(e.message)); }
-      const run = saveRun({ ...R.startRun(flow, id, given, new Date().toISOString(), { title }), engine: "inngest" });
+      const space = flowSpace(flow);   // the space of the instance that added the flow (RFC 0020 §7)
+      const run = saveRun({ ...R.startRun(flow, id, given, new Date().toISOString(), { title, ...(space ? { space } : {}) }), engine: "inngest" });
       const ids = await send("alta/flow.start", { run: run.id, flow: flow.id });
       if (ids?.[0]) saveEngineRef(run.id, { engine: "inngest", event: ids[0] });
       show(run);
