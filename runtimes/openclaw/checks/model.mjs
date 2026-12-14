@@ -85,6 +85,9 @@ const pass = detail => ({ status: "pass", detail }), fail = detail => ({ status:
 export function verdict(mind, j, o = {}) {
   if (!["claude", "codex", "gemini", "local"].includes(mind)) return { status: "unverifiable", detail: `model: unknown mind ${String(mind)}` };
   if (!o.primary && mind === "local") {
+    // The runtime's default model is already a local one (the system's own mind): it thinks with it.
+    const dflt = String(j?.resolvedDefault ?? j?.defaultModel ?? "");
+    if (LOCAL_PROVIDERS.has(dflt.split("/")[0])) return pass("OpenClaw thinks with a local model");
     if (o.local === true) return pass("OpenClaw can think with a local model: Ollama serves it");
     if (o.local === false) return fail("The local model is not downloaded yet");
     return { status: "unverifiable", detail: "Ollama does not answer: whether the local model is there cannot be told" };
@@ -123,8 +126,8 @@ export default async function model(k, env) {
   const o = { primary };
   if (k?.mind === "gemini") o.key = await geminiKey();
   if (k?.mind === "local" && !primary) o.local = await localServed();
-  // A sign-in read from OpenClaw (claude, codex, or a default model): its status; Gemini's key and a local model
-  // without primary need nothing of OpenClaw.
-  const needs = primary || k?.mind === "claude" || k?.mind === "codex";
+  // A sign-in read from OpenClaw (claude, codex, or a default model, a local one included): its status; Gemini's key
+  // without primary needs nothing of OpenClaw.
+  const needs = primary || k?.mind === "claude" || k?.mind === "codex" || k?.mind === "local";
   return verdict(k?.mind, needs ? await status(env.openclaw) : null, o);
 }
