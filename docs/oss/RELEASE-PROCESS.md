@@ -61,8 +61,15 @@ the worlds on `*.altaworlds.com`. DNS is the owner's.
   `gh release create v<version> "dist-app/Alta-OS-<version>-arm64.dmg" --repo altasystem-ai/alta --draft`,
   check the draft, publish it. (The `publish` block lets electron-builder do the upload itself with `--publish always`
   and a `GH_TOKEN`, but only through `scripts/dist-mac.mjs`, which adds the signing: never from the bare config.)
-  There is no in-app updater yet: an update is a new DMG from the Releases page (an updater needs the `zip` target
-  and `electron-updater`, not added).
+  **The app updates itself from that release** (`server/lib/update.mjs`): it reads the published releases of the
+  repository (never a draft or a prerelease) at start and every six hours, and keeps those tagged `v<x.y.z>` that
+  carry `Alta-OS-<x.y.z>-arm64.dmg`. A newer one shows a card at the foot of the left bar; on a press it downloads the
+  DMG, refuses it unless its size and sha256 are those GitHub announces for the asset, takes its `Alta OS.app` out,
+  checks its bundle id, its version and its signature (the same Developer ID team as the running app, when the
+  running app has one), then on a second press quits, puts the new app in place of the old one (the old one comes
+  back if that fails) and opens again. So a release is ready for the updater when its tag is `v<version>`, the
+  version in `package.json` is that version, and the DMG keeps its name. An app opened from the DMG or translocated by
+  macOS cannot replace itself: the card links to the release instead.
 
 ## Versions and promises
 
