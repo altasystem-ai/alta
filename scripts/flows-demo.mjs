@@ -183,6 +183,48 @@ const RUNS = [
   },
 ];
 
+// ---- the flows of the demo's space ----------------------------------------------------------------------------------
+//
+// Two flows of the example space (content/demo/system.demo.json: `bakery`, its member marketing-machine), each with one
+// run that waits on a pick: what the demo's queue of decisions points to (content/demo/decisions.demo.json), so that a
+// decision opened in the demo shows what it offers.
+
+const SPACE = "bakery";
+const P = await core("flows/pick.ts");
+function readSpaceFlow(id) {
+  const dir = join(ROOT, "modules/marketing-machine/flows", id);
+  return { id: `${SPACE}--${id}`, dir, files: listFiles(dir), flow: JSON.parse(readFileSync(join(dir, "flow.json"), "utf8")) };
+}
+const items = list => ({ "items.json": text(`${JSON.stringify({ items: list.map(([id, title]) => ({ id, title, file: `${id}.md` })) }, null, 2)}\n`),
+  ...Object.fromEntries(list.map(([id, title, body]) => [`${id}.md`, text(`# ${title}\n\n${body}\n`)])) });
+const FIXES = [
+  ["home-title", "/ · Title of the page · Position 9", "Now: Corner Bakery. Proposed: Corner Bakery: sourdough bread and pastries, delivered within 5 km."],
+  ["brunch-description", "/brunch-box · Description · Position 14", "Now: none. Proposed: The Sunday brunch box for four: bread, pastries, jam. Ordered by Friday noon."],
+  ["bread-title", "/bread · Title of the page · Position 12", "Now: Our bread. Proposed: Sourdough bread baked each morning."],
+  ["delivery-heading", "/delivery · First heading · Position 18", "Now: Delivery. Proposed: Bread delivered within 5 km, Tuesday to Sunday."],
+  ["contact-description", "/contact · Description · Position 21", "Now: none. Proposed: Opening hours, address and phone of the shop."],
+  ["pastries-title", "/pastries · Title of the page · Position 16", "Now: Pastries. Proposed: Pastries of the day, made with butter from the region."],
+];
+const ADS = [["brunch-december", "Brunch box, December · 6 € a day · paused", "Audience: families within 5 km. Text: The Sunday brunch box, ordered by Friday noon. Created paused."]];
+const SPACE_RUNS = [
+  {
+    // The monthly audit: the fixes are found, the owner picks which ones are written.
+    id: "wk51-bakery-seo", flow: "seo-audit", title: "Week 51", start: Date.parse("2026-12-14T07:40:00Z"), inputs: {},
+    policy: (key, r, s) => ({
+      locate: ok(5 * MIN, "the site's folder found"), "read-site": ok(12 * MIN, "14 pages read"),
+      audit: { ...ok(15 * MIN, "6 fixes proposed"), writes: name => (name === "fixes" ? items(FIXES) : { "text.md": text("# SEO audit, week 51\n\n14 pages read, 6 fixes proposed.\n") }) },
+    })[s.id] ?? null,
+  },
+  {
+    // An ad drafted: it is created paused, and the owner says whether it goes online.
+    id: "wk51-bakery-ads", flow: "ads-create", title: "Brunch box, December", start: Date.parse("2026-12-14T08:35:00Z"), inputs: {},
+    policy: (key, r, s) => ({
+      prepare: ok(15 * MIN, "one ad specified"),
+      create: { ...ok(10 * MIN, "1 ad created, paused"), writes: () => items(ADS) },
+    })[s.id] ?? null,
+  },
+];
+
 // ---- the document ------------------------------------------------------------------------------------------------
 
 /** The demo document, `{ index, flows, files, runs, runFiles, digests }`. */
@@ -202,29 +244,52 @@ export function buildDemo() {
     for (const p of paths) runFiles[`${run.id}:${p}`] = viewOf(p, files[p]);
     run.__files = paths;
   }
+  // The runs of the space's flows, and what each pick that waits offers (as GET /api/flows/runs/<run>/pick gives it).
+  const spaceFlows = ["seo-audit", "ads-create"].map(readSpaceFlow);
+  const flowOfRun = new Map(runs.map(r => [r.id, course.flow]));
+  const picks = {};
+  for (const spec of SPACE_RUNS) {
+    const flow = spaceFlows.find(f => f.flow.id === spec.flow).flow;
+    const files = {};
+    let run = { ...R.startRun(flow, spec.id, spec.inputs, iso(spec.start), { title: spec.title, space: SPACE }), engine: "local" };
+    ({ run } = simulate(flow, run, { start: spec.start, policy: spec.policy, files }));
+    runs.push(run);
+    flowOfRun.set(run.id, flow);
+    const paths = Object.keys(files).sort();
+    for (const p of paths) runFiles[`${run.id}:${p}`] = viewOf(p, files[p]);
+    run.__files = paths;
+    for (const [key, r] of Object.entries(run.steps)) {
+      const step = flow.steps.find(s => s.id === r.step);
+      if (r.state !== "asking" || step.ask !== "pick") continue;
+      const folder = `work/${step.items}`;
+      const list = P.readItems(JSON.parse(files[`${folder}/${P.ITEMS_FILE}`].text));
+      picks[`${run.id}:${key}`] = { key, folder, items: list, ...P.pickBounds(step, list.length), verdict: !!step.verdict };
+    }
+  }
 
   // Approved: course-localization (as if the owner had read it); translate-review not yet, so its files are to approve.
-  const info = examples.map(e => {
+  const info = [...examples, ...spaceFlows].map(e => {
     const problems = F.checkFlow(e.flow, { files: e.files });
     const digests = scriptDigests(e.dir, e.flow);
-    return { ...e, problems, digests, unapproved: e.id === "translate-review" ? Object.keys(digests) : [] };
+    return { ...e, problems, digests, unapproved: e.id === "translate-review" ? Object.keys(digests) : [], ...(e.id !== e.flow.id ? { space: SPACE } : {}) };
   });
   const clean = ({ __files, ...run }) => run;
-  const summaries = Object.fromEntries(info.map(e => [e.id, flowSummary({ flow: e.flow, problems: e.problems, unapproved: e.unapproved, runs: runs.filter(r => r.flow.id === e.id).map(clean) })]));
+  const summaries = Object.fromEntries(info.map(e => [e.id, flowSummary({ flow: e.flow, problems: e.problems, unapproved: e.unapproved, key: e.id, space: e.space, runs: runs.filter(r => (r.space ? `${r.space}--${r.flow.id}` : r.flow.id) === e.id).map(clean) })]));
 
   return {
     $comment: "Built by scripts/flows-demo.mjs from examples/flow and core/flows/run.ts; do not edit by hand.",
     index: {
       flows: info.map(e => summaries[e.id]),
       engines: ENGINES.map(e => ({ id: e.id, title: e.title, available: e.id === "local" })),
-      asking: askingRows(runs.map(run => ({ run: clean(run), flow: course.flow }))),
+      asking: askingRows(runs.map(run => ({ run: clean(run), flow: flowOfRun.get(run.id) })), { countOf: (run, key) => picks[`${run.id}:${key}`]?.items.length }),
       can: { write: false },
       demo: true,
     },
     flows: Object.fromEntries(info.map(e => [e.id, { flow: e.flow, files: e.files, problems: e.problems, warnings: F.flowWarnings(e.flow, { files: e.files }), unapproved: e.unapproved, summary: summaries[e.id] }])),
     files: Object.fromEntries(info.flatMap(e => e.files.map(f => [`${e.id}:${f}`, fileView(f, readFileSync(join(e.dir, f)))]))),
-    runs: Object.fromEntries(newestFirst(runs).map(run => [run.id, { run: clean(run), flow: course.flow, summary: runSummary(clean(run)), files: run.__files }])),
+    runs: Object.fromEntries(newestFirst(runs).map(run => [run.id, { run: clean(run), flow: flowOfRun.get(run.id), summary: runSummary(clean(run)), files: run.__files }])),
     runFiles,
+    picks,
     digests: Object.fromEntries(info.map(e => [e.id, e.digests])),
   };
 }

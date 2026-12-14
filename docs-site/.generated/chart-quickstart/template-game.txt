@@ -8,4 +8,4 @@ core.morning-brief.install  Install Morning Brief
   ready-1                  check   Morning Brief: proven  [achievement: agent morning-brief]
 
 core.morning-brief.remove  Remove Morning Brief
-  undo-agent               action  Put the agent morning-brief away  [runs agent.archive]
+  undo-agent               action  Put the agent morning-brief away  [runs agent.archive]  [achievement: chart morning-brief]

@@ -697,7 +697,9 @@ function installSteps(chart: Chart, o: PlanOptions) {
 export function installPlan(chart: Chart, o: PlanOptions = {}): InstallPlan {
   const { c, chosen, title, steps } = installSteps(chart, o);
 
-  // The removal: each part's inverse, in reverse order.
+  // The removal: each part's inverse, in reverse order. A step is proven by its own run: the release being removed
+  // notes each step that ran and ended well (`chart { id, undone }`, alta-chart §15).
+  const undone = (step: string) => ({ type: "chart", id: c.id, undone: step, ...(o.space && o.space !== "default" ? { space: o.space } : {}) });
   const undo: Step[] = [];
   for (const p of [...partOrder(c, chosen, o.host)].reverse()) {
     const inv = INVERSE[p.do];
@@ -708,12 +710,12 @@ export function installPlan(chart: Chart, o: PlanOptions = {}): InstallPlan {
     if (inv === "agent.archive" || inv === "mcp.remove" || inv === "flow.remove" || inv === "alta.disconnect") args.chart = c.id;
     if (args.chart && o.space && o.space !== "default") args.space = o.space;
     spacedKey(o.space, inv, args);
-    undo.push({ id: `undo-${p.id}`, kind: "action", title: partTitle(p, args, true), run: { do: inv, args } } as Step);
+    undo.push({ id: `undo-${p.id}`, kind: "action", title: partTitle(p, args, true), run: { do: inv, args }, check: undone(`undo-${p.id}`) } as Step);
   }
   // The last instance that uses a server of the space takes it away (RFC 0020 §9): its declarer was removed before it.
   for (const server of o.usedLast ?? []) {
     const args: Record<string, unknown> = { chart: c.id, server, ...(o.space && o.space !== "default" ? { space: o.space } : {}) };
-    undo.push({ id: `undo-uses-${server}`, kind: "action", title: t(`Take the space's MCP server ${server} away`, `Retirer le serveur MCP ${server} de l'espace`), run: { do: "mcp.remove", args } } as Step);
+    undo.push({ id: `undo-uses-${server}`, kind: "action", title: t(`Take the space's MCP server ${server} away`, `Retirer le serveur MCP ${server} de l'espace`), run: { do: "mcp.remove", args }, check: undone(`undo-uses-${server}`) } as Step);
   }
   return {
     chart: c.id, version: c.version, title, ...(c.summary ? { summary: c.summary as T2 } : {}),

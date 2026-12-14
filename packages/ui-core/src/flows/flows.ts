@@ -81,7 +81,11 @@ export interface AskingRow {
   title: FlowsText; ask: "review" | "files" | "text" | "pick"; to?: FlowsText; since: string;
   /** pick: how many items are proposed. */
   count?: number;
+  /** The space of the run's instance; absent: default or the machine. */
+  space?: string;
 }
+/** The flow of a row that waits as the routes name it: its key, `<space>--<id>`, in a space other than default. */
+export const askingFlow = (a: Pick<AskingRow, "flow" | "space">): string => (a.space && a.space !== "default" ? `${a.space}--${a.flow}` : a.flow);
 export interface FlowDetail {
   flow: Flow;
   files: string[];

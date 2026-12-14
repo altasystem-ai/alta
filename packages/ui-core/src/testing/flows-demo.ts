@@ -67,7 +67,9 @@ export function flowsDemo(o: FlowsDemoOptions = {}): FlowsSource {
   const unapproved = new Map(ids.map(id => [id, [...DOC.flows[id].unapproved]]));
   const detailOf = (id: string) => { if (!ids.includes(id)) throw new AltaError(404, `no flow ${id} on this machine`); return DOC.flows[id]; };
   const runOf = (id: string) => { const r = runs.get(id); if (!r) throw new AltaError(404, `no run ${id}`); return r; };
-  const mine = (flow: string) => [...runs.values()].filter(d => d.run.flow.id === flow).map(d => runSummary(d.run));
+  // A flow of a space is kept under its key, `<space>--<id>` (alta-flow-0.1 §12), and so are its runs counted.
+  const keyOfRun = (r: Run) => { const sp = (r as Run & { space?: string }).space; return sp ? `${sp}--${r.flow.id}` : r.flow.id; };
+  const mine = (flow: string) => [...runs.values()].filter(d => keyOfRun(d.run) === flow).map(d => runSummary(d.run));
 
   const summary = (id: string): FlowSummary => {
     const { flow, problems } = detailOf(id);
@@ -76,6 +78,7 @@ export function flowsDemo(o: FlowsDemoOptions = {}): FlowsSource {
     const last = newestFirst(list)[0];
     return {
       id: flow.id, version: flow.version, title: flow.title as FlowSummary["title"], ...(flow.summary ? { summary: flow.summary as FlowSummary["title"] } : {}),
+      ...(id !== flow.id ? { key: id, space: id.slice(0, id.length - flow.id.length - 2) } : {}), ...(typeof (flow as Flow & { chart?: string }).chart === "string" ? { chart: (flow as Flow & { chart?: string }).chart } : {}),
       steps: flow.steps.length,
       by: { agent: flow.steps.filter(s => s.by === "agent").length, script: flow.steps.filter(s => s.by === "script").length, human: flow.steps.filter(s => s.by === "human").length },
       problems: [...problems], unapproved: [...(unapproved.get(id) ?? [])],
@@ -89,7 +92,8 @@ export function flowsDemo(o: FlowsDemoOptions = {}): FlowsSource {
       if (!s) return [];
       return [{
         run: run.id, ...(run.title ? { runTitle: run.title } : {}), flow: flow.id, flowTitle: flow.title as AskingRow["flowTitle"], key, step: s.id,
-        ...(x.item !== undefined ? { item: x.item } : {}), title: s.title as AskingRow["title"], ask: s.ask ?? "review", ...(s.to ? { to: s.to as AskingRow["to"] } : {}), since: x.startedAt ?? run.startedAt,
+        ...(x.item !== undefined ? { item: x.item } : {}), title: s.title as AskingRow["title"], ask: s.ask ?? "review", ...(s.to ? { to: s.to as AskingRow["to"] } : {}),
+        ...(typeof (run as Run & { space?: string }).space === "string" ? { space: (run as Run & { space?: string }).space } : {}), since: x.startedAt ?? run.startedAt,
       }];
     })).sort((a, b) => a.since.localeCompare(b.since) || a.key.localeCompare(b.key));
 

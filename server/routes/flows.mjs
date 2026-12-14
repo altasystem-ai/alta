@@ -423,8 +423,8 @@ export default [
   { method: "GET", path: "/api/flows/runs/:run/pick", handler: async (req, res, url, { run }) => {
     if (!okRun(res, run)) return;
     const key = url.searchParams.get("key") ?? "";
-    // The demo's runs have no pick: nothing to offer.
-    const v = DEMO ? null : pickView(run, key);
+    // The demo's picks are built with its runs (scripts/flows-demo.mjs).
+    const v = DEMO ? demo().picks?.[`${run}:${key}`] ?? null : pickView(run, key);
     return v ? send(res, 200, v) : notFound(res, `pick ${key} in the run`);
   } },
   { method: "POST", path: "/api/flows/runs/:run/answer", cap: "flows", handler: async (req, res, url, { run }) => (DEMO ? off(res) : okRun(res, run) && answer(req, res, run)) },

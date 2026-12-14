@@ -18,7 +18,7 @@ export interface Check { type: string; [k: string]: unknown }
 // 0.3 types: bin {name}, permission {name}, channel {id, state?}, account {service, scope?, live?}, backup {maxAgeHours?,
 // restoreTested?}, host {mode}, part {id} (a part of the Alta install is applied), fresh {} (the fresh start's marker:
 // a previous install was set aside, or the install's clean-start note; engine/STEPS.md §7).
-// Agent Charts: agent {id}, chart {id, version? | value? | need?}, service {id} (next to {url}), automation {key, ranWithinHours?}.
+// Agent Charts: agent {id}, chart {id, version? | value? | need? | undone?}, service {id} (next to {url}), automation {key, ranWithinHours?}.
 // Runtimes (alta-runtime §4): runtime {id, state?: installed | alive}.
 // Voice (alta-runtime §4): transcription {local: true} (the bound runtime transcribes voice notes on this machine).
 // Telling (alta-chart §13, RFC 0004 §5h): alert {provider} (the owner's alert channel file names that provider).
@@ -29,6 +29,8 @@ export const PERMISSIONS = ["microphone", "speech", "accessibility", "screen", "
 /** Accounts an `account` check reads, and the scopes it can ask for. */
 export const ACCOUNT_SCOPES: Readonly<Record<string, readonly string[]>> = { google: ["gmail", "calendar"] };
 export const CHANNEL_STATES = ["configured", "paired"] as const;
+/** The id of a step of a chart's removal (core/charts/plan.ts: `undo-<part id>`, `undo-uses-<server>`), as `chart { id, undone }` names it. */
+export const UNDO_STEP = /^undo-[a-z0-9][a-z0-9-]{0,63}$/;
 /** A program name of a `bin` check (found by the server's lib/bins.mjs). */
 export const BIN_NAME = /^[a-z0-9][a-z0-9._+-]{0,63}$/;
 /** The parts of the Alta install a `part` check reads (engine/STEPS.md; the executors' ALTA_PARTS). */
@@ -150,6 +152,7 @@ export function checkFix(c: Check, r: Pick<CheckResult, "status" | "detail" | "r
       // A value or a need of an installed chart: answered in its own step, not by installing anything.
       if (c.value !== undefined) return fx("This answer is not given yet. Give it in its step above,", "Cette réponse n'est pas encore donnée. La donner dans son étape au-dessus,");
       if (c.need !== undefined) return fx("This choice is not made yet. Make it in its step above,", "Ce choix n'est pas encore fait. Le faire dans son étape au-dessus,");
+      if (c.undone !== undefined) return fx("This step of the removal has not run yet. Run it with its step above,", "Cette étape du retrait n'a pas encore tourné. La lancer avec son étape au-dessus,");
       return fx(`${name || "A chart"} is not installed yet. Install it first,`, `${name || "Un chart"} n'est pas encore installé. L'installer d'abord,`);
     case "backup":
       if (c.restoreTested === true) return fx("The restore test has not passed yet. Run it with its step above,", "Le test de restauration n'est pas encore passé. Le lancer avec son étape au-dessus,");
@@ -304,6 +307,8 @@ export function checkProblems(at: string, c: Check): string[] {
   if (c.type === "chart" && ((c.value !== undefined && c.need !== undefined)
     || (c.value !== undefined && !/^[a-z][a-z0-9-]{0,31}$/.test(String(c.value))) || (c.need !== undefined && !/^[a-z][a-z0-9-]{0,31}$/.test(String(c.need)))
     || ((c.value !== undefined || c.need !== undefined) && c.version !== undefined))) p.push(`${at}: chart check takes value or need (an id of the chart), one of them, and no version with it`);
+  // chart { id, undone }: a step of the chart's removal ran and ended well; the release being removed keeps it (alta-chart §15).
+  if (c.type === "chart" && c.undone !== undefined && (!UNDO_STEP.test(String(c.undone)) || c.value !== undefined || c.need !== undefined || c.version !== undefined)) p.push(`${at}: chart check takes undone (the id of a step of the chart's removal, undo-…) alone, with no value, need or version`);
   if (c.type === "need" && (!/^[a-z][a-z0-9-]{0,31}$/.test(String(c.id ?? "")) || (c.chart !== undefined && !/^[a-z][a-z0-9-]{1,40}$/.test(String(c.chart))))) p.push(`${at}: need check needs the id of a need of the chart (and the chart id when it is not the chart's own proof)`);
   if (c.type === "runtime" && (!/^[a-z][a-z0-9-]{1,31}$/.test(String(c.id ?? "")) || (c.state !== undefined && c.state !== "installed" && c.state !== "alive"))) p.push(`${at}: runtime check needs a runtime id, and a state installed or alive when given`);
   if (c.type === "embeddings" && !(EMBEDDINGS_PROVIDERS as readonly unknown[]).includes(c.provider)) p.push(`${at}: embeddings check needs provider ${EMBEDDINGS_PROVIDERS.join(", ")}`);

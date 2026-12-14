@@ -160,6 +160,18 @@ test.describe("on a machine of its own", () => {
     await expect(journey).toContainText("Take the flow week off this machine", { timeout: 15_000 });
     await journey.getByRole("button", { name: "Go ahead" }).click();
     await expect.poll(() => existsSync(join(home, ".local/state/alta/flows/spaces/atelier/week")), { timeout: 15_000 }).toBe(false);
+    // Each step of the removal is proven by its own run (the release notes it), so the quest goes on to its end: the
+    // instance is forgotten and the page is back on the space, where only the lead is left.
+    await expect.poll(() => release("marketing-machine")?.undone?.["undo-flow-week"], { timeout: 15_000 }).toBeTruthy();
+    for (const until = Date.now() + 90_000; release("marketing-machine") && Date.now() < until;) {
+      const go = journey.getByRole("button", { name: /^(Go ahead|Install)$/ });
+      if (await go.isVisible().catch(() => false)) await go.click().catch(() => undefined);
+      await page.waitForTimeout(400);
+    }
+    await expect.poll(() => release("marketing-machine"), { timeout: 20_000 }).toBeNull();
+    await expect(page).toHaveURL(/#spaces\/atelier$/, { timeout: 15_000 });
+    await expect(page.locator('[data-chart="team-lead"]')).toBeVisible();
+    await expect(page.locator('[data-chart="marketing-machine"]')).toHaveCount(0);
 
     // The Charts page: a chart of space scope, on a machine of two spaces, asks which space first.
     await page.goto(`${BASE}/?t=${TOKEN}#charts/spirit-guide/add`);

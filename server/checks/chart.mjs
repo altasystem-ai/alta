@@ -7,6 +7,8 @@
 // optional value (`required: false`) an empty answer counts: the owner left it out.
 // chart { id, need }: the release holds a binding for that need (an optional need is never owed: it passes); for a
 // chart of kind system, the owner's default of the need's kind counts too (a need step, RFC 0003 §7).
+// chart { id, undone }: the release, being removed, notes that this step of its removal (`undo-…`) ran and ended well
+// (written by the run engine, server/charts/conditions.mjs `undoEnded`): the proof of a step of the remove quest.
 // Read only; the result never carries a value.
 
 import { readFileSync } from "node:fs";
@@ -22,6 +24,7 @@ const V = await core("charts/values.ts");
 const N = await core("charts/needs.ts");
 const ID = /^[a-z][a-z0-9-]{1,40}$/;
 const KEY = /^[a-z][a-z0-9-]{0,31}$/;
+const UNDO = /^undo-[a-z0-9][a-z0-9-]{0,63}$/;
 const readJson = f => { try { return JSON.parse(readFileSync(f, "utf8")); } catch { return null; } };
 
 export default async function chart(k, env, via = "") {
@@ -30,6 +33,12 @@ export default async function chart(k, env, via = "") {
   const home = env?.home ?? HOME;
   const r = readJson(releaseFile(id, { home, space: k.space ?? env?.space }));
   if (!r || r.chart !== id || typeof r.version !== "string") return { status: "fail", detail: `the chart ${id} is not installed${via}` };
+  if (k.undone !== undefined) {
+    const step = String(k.undone);
+    if (!UNDO.test(step)) return { status: "unverifiable", detail: `chart: not a step of a removal${via}` };
+    const at = r.removing === true && r.undone && typeof r.undone === "object" ? r.undone[step] : undefined;
+    return typeof at === "string" ? { status: "pass", detail: `${id}: this step of its removal ran${via}` } : { status: "fail", detail: `${id}: this step of its removal has not run${via}` };
+  }
   if (k.value !== undefined || k.need !== undefined) {
     const c = typeof r.folder === "string" ? readJson(join(r.folder, "chart.json")) : null;
     if (!c || c.id !== id) return { status: "unverifiable", detail: `the files of ${id} are not here${via}` };

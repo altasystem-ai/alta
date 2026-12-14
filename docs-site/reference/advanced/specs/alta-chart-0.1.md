@@ -2065,7 +2065,11 @@ sign-in of the chart's own `signins`) and `ready` (every `ready-<n>`). A sign-in
 first need that places it. An app's own formats may name these selectors (alta-world-extension-0.1, section 3, for
 one); nothing reads them from a step id. Only a generated step has `selector` (rule `step.selector`).
 
-Uninstall runs each part's `undo` in reverse order; a part with `undo: "none"` says so before the yes. An upgrade shows
+Uninstall runs each part's `undo` in reverse order; a part with `undo: "none"` says so before the yes. Each step of the
+removal (`undo-<part id>`, and `undo-uses-<server>` for a server of a space its last user takes away) is proven by its
+own run: when the run ends well, the release being removed notes the step (`undone["<step id>"]`: when), and the step's
+proof `chart { id, undone: "<step id>" }` passes; a step is never done by a tick. Once every step is proven the release
+is forgotten (archived). An upgrade shows
 the difference between the two plans and, when `widens()` is true, the consent again: each part of the new chart is
 `kept`, `changed` (the part differs, an agent's files or a shipped flow's files differ) or `new` against the installed
 revision, and each part of the installed revision the new chart no longer has is `removed` (`changes` in the answer of

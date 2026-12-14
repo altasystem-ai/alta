@@ -44,7 +44,7 @@ test.describe("on the demo machine", () => {
     await expect(pick.locator(".decisions-row-title")).toHaveText("Keep the fixes to write");
     await expect(pick.locator(".decisions-row-subject")).toHaveText("Week 51");
     await expect(pick.locator('[data-part="chart"]')).toHaveText("marketing-machine");
-    await expect(row(page, "step:wk51-bakery-ads:golive").locator('[data-part="agreeable"]')).toHaveText("an agreement may answer it");
+    await expect(row(page, "step:wk51-bakery-ads:golive").locator(".decisions-row-ask")).toHaveText("Choose among 1");
     const todo = row(page, "todo:machine/briefing:ready-1");
     await expect(todo.locator('[data-part="reminded"]')).toHaveText("reminded once");
     await expect(todo.locator('[data-part="needs"]')).toHaveText("needs a person");
@@ -53,7 +53,7 @@ test.describe("on the demo machine", () => {
     // Closed, and how, as the queue says it.
     const closed = page.locator('[data-part="closed"] li');
     await expect(closed).toHaveCount(2);
-    await expect(closed.nth(0).locator('[data-part="outcome"]')).toContainText("Closed: Yes, by the standing agreement a_7hq2m4");
+    await expect(closed.nth(0).locator('[data-part="outcome"]')).toContainText("Closed: Chosen, by the owner, from a page");
     await expect(closed.nth(1).locator('[data-part="outcome"]')).toContainText("Closed: Chosen, by the owner, from a page");
     // The budget of messages outside the apps.
     await expect(page.locator('[data-part="notify-line"]')).toContainText("4 a day at most, none between 21:00 and 08:00, 2h apart at least (1 sent today).");
@@ -80,8 +80,11 @@ test.describe("on the demo machine", () => {
     const open = page.locator(".decisions-open");
     await expect(open.locator(".decisions-open-title")).toHaveText("Keep the fixes to write");
     await expect(open.locator(".decisions-open-subject")).toHaveText("Week 51");
-    // The demo's runs hold none of the queue's steps: the server's words, as written.
-    await expect(page.locator('[data-part="detail-failed"]')).toHaveText("The detail of this step could not be read: Refused by the server: no run wk51-bakery-seo.");
+    // The demo holds the run of the step: what its pick offers shows, six fixes; answering is refused by the demo server.
+    await expect(page.locator('[data-part="detail-failed"]')).toHaveCount(0);
+    const items = page.locator('[data-part="pick-form"] li[data-item]');
+    await expect(items).toHaveCount(6);
+    await expect(items.first()).toContainText("/ · Title of the page · Position 9");
     await page.locator('[data-part="later-box"] button[data-days="3"]').click();
     await expect(page.locator('[data-part="later-box"] [data-part="refused"]')).toContainText("Refused by the server: turned off");
     // A block is confirmed in the space's knowledge; a to-do is done in Setup.
@@ -91,7 +94,7 @@ test.describe("on the demo machine", () => {
     await expect(page.locator('[data-part="todo"] a')).toHaveAttribute("href", "#setup/briefing/ready-1");
     // A closed one says how it closed; an unknown one says so.
     await page.goto(demo(`#decisions/${encodeURIComponent("step:wk50-bakery-ads:golive")}`));
-    await expect(page.locator('[data-part="closed-as"]')).toContainText("Closed: Yes, by the standing agreement a_7hq2m4");
+    await expect(page.locator('[data-part="closed-as"]')).toContainText("Closed: Chosen, by the owner, from a page");
     await page.goto(demo(`#decisions/${encodeURIComponent("step:nothing:here")}`));
     await expect(page.locator('[data-part="missing"]')).toHaveText("No decision step:nothing:here in the queue.");
     await page.locator(".spaces-back", { hasText: "All decisions" }).click();

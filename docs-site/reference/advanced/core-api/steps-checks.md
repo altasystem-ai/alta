@@ -42,6 +42,14 @@ const ACCOUNT_SCOPES: Readonly<Record<string, readonly string[]>>
 const CHANNEL_STATES = ["configured", "paired"] as const
 ```
 
+### `UNDO_STEP` <Badge type="info" text="const" />
+
+The id of a step of a chart's removal (core/charts/plan.ts: `undo-<part id>`, `undo-uses-<server>`), as `chart { id, undone }` names it.
+
+```ts
+const UNDO_STEP = /^undo-[a-z0-9][a-z0-9-]{0,63}$/
+```
+
 ### `BIN_NAME` <Badge type="info" text="const" />
 
 A program name of a `bin` check (found by the server's lib/bins.mjs).

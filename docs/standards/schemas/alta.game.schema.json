@@ -681,6 +681,11 @@
                         "type": "string",
                         "pattern": "^[a-z][a-z0-9-]{0,31}$",
                         "description": "A need of the chart (`chart`): passes when its provider is chosen (the release's binding, or the owner's default for a system chart)."
+                      },
+                      "undone": {
+                        "type": "string",
+                        "pattern": "^undo-[a-z0-9][a-z0-9-]{0,63}$",
+                        "description": "A step of the chart's removal (`chart`, `undo-…`): passes when the release being removed notes that the step ran and ended well."
                       }
                     },
                     "not": {

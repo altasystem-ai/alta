@@ -1029,6 +1029,20 @@ export function setPartCondition(id, step, { state, reason }, { revision, now = 
   return c;
 }
 
+/**
+ * A step of a chart's removal ran and ended well: the release being removed notes it (`undone["undo-…"]`: when), which
+ * is what proves that step (`chart { id, undone }`). Nothing when the release is gone or is not being removed.
+ */
+export function setUndone(id, step, { space, now = new Date().toISOString() } = {}) {
+  const scope = releaseScope(id, SP.isScope(space) ? space : undefined);
+  const r = scope ? release(id, scope) : null;
+  if (!r || !r.removing || !/^undo-[a-z0-9][a-z0-9-]{0,63}$/.test(String(step))) return null;
+  const all = r.undone && typeof r.undone === "object" && !Array.isArray(r.undone) ? r.undone : {};
+  if (all[step]) return all[step];
+  writePrivate(releasePath(id, scope), { ...r, undone: { ...all, [step]: now } });
+  return now;
+}
+
 /** The owner asks to remove a chart: its remove quest appears. */
 export function markRemoving(id, space) {
   const scope = scopeOfInstalled(id, space);
