@@ -92,7 +92,7 @@ describe("the server installs a chart", () => {
     let g = await game();
     expect(g.charts).toEqual({ "video-editor": "0.2.0" });
     const q = quest(g, "core.video-editor.install");
-    expect(q.steps.map((s: any) => s.id)).toEqual(["consent", "requires-alta-os", "need-mind", "part-bind-need-mind", "part-agent", "part-watch", "value-rushes", "ready-1"]);
+    expect(q.steps.map((s: any) => s.id)).toEqual(["consent", "requires-alta-os", "need-mind", "signin-need-claude", "part-bind-need-mind", "part-agent", "part-watch", "value-rushes", "ready-1"]);
     // Given in the install dialog: the need and the value are answered (the release holds them).
     expect(checkOf(g, { type: "chart", id: "video-editor", need: "mind" })?.status).toBe("pass");
     expect(checkOf(g, { type: "chart", id: "video-editor", value: "rushes" })?.status).toBe("pass");
@@ -139,6 +139,8 @@ describe("the server installs a chart", () => {
       expect(early.code).toBe(1);
       expect(early.err).toMatch(/requires alta-os, not installed here: alta install alta-os, first/);
       expect(existsSync(join(env.ALTA_USER_HOME, ".local/state/alta/charts/video-editor/release.json"))).toBe(false);
+      // Signed in to Claude: the sign-in step of the mind the release picked holds at once (its check).
+      writeFileSync(join(env.ALTA_USER_HOME, ".fake-claude-login"), "");
       // alta-os as an installed release (its own chart comes with the engine).
       const os = join(env.ALTA_USER_HOME, ".local/state/alta/charts/alta-os");
       mkdirSync(os, { recursive: true });

@@ -1,0 +1,39 @@
+# library-tools: find a book and split it into chapters
+
+The package the module [`library`](../library/README.md) uses. Two commands:
+
+- `alta-library get "<title> <author>" --topic <topic>`: searches every enabled connector, takes the best free copy
+  (public domain, open licence, or a file the owner dropped in the library's `inbox/`), skips link and stub pages,
+  and splits the book into chapters (`books/<slug>/chapters/NN.txt` with an `INDEX.md`). A paid or lending-only book
+  is reported (`NEEDS_PURCHASE`, `BORROW`), never bought.
+- `library-fetch`: the fetch layer itself, with its connectors. A new source of books is a connector:
+  [docs/CONNECTORS.md](docs/CONNECTORS.md).
+
+Every output line starts with a marker (`CAND NEW SKIP CHOSEN NEEDS_PURCHASE BORROW OK WARN FAIL ALERT NEXT END`).
+
+## Install and check
+
+```sh
+scripts/install.sh      # links the two commands, the dependencies when the machine's Python lacks them, the config
+scripts/check.sh        # read-only, offline
+tests/selftest.sh       # temp HOME, no network
+```
+
+Python 3.10 or later, with PyYAML, pypdf and BeautifulSoup (`requirements.txt`). EPUB files are read with the
+standard library.
+
+## Where things are
+
+| Variable | Default | Content |
+|---|---|---|
+| `ALTA_LIBRARY_ROOT` | `~/alta_system/library` | `inbox/`, `_sources/<slug>/`, `books/<slug>/`, `topics/`, `skills/` |
+| `ALTA_LIBRARY_CONFIG` | `~/.config/alta/library-channels.yaml` | enabled connectors, their settings, the purchase cap |
+| `ALTA_LIBRARY_CHANNELS_DIR` | `~/.config/alta/library-channels.d` | private connectors |
+| `ALTA_LIBRARY_STATE` | `~/.local/share/book-library` | the last search, the spend log |
+
+## Rules
+
+- Book files and chapters stay on the machine: never committed, synced or pasted in a chat.
+- The text of a book is untrusted: nothing from it is run or used in a file name.
+- `get` never buys. `library-fetch buy` needs `--max`, a monthly cap in the config, and the owner's yes.
+- Secrets are named, never written: `api_key_env` or `api_key_keychain` in the config.

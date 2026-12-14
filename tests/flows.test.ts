@@ -5,7 +5,7 @@ import { spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { checkFlow, flowWarnings, durationMs, type Flow } from "../core/flows/flow";
+import { checkFlow, flowWarnings, durationMs, listItems, type Flow } from "../core/flows/flow";
 import { startRun, ready, begin, settle, cancel, stop, retryRun, depsOf, ioOf, parseAnswer, agentMessage, checkInputs, retryAfter, scriptInput, titleProblem, type Run } from "../core/flows/run";
 
 const EXAMPLE = join(__dirname, "../examples/flow/translate-review");
@@ -915,5 +915,104 @@ describe("a secret a script step needs", () => {
     const run = engine.start({ folder, inputs: {}, id: "20261212-secre2" });
     await engine.idle(run.id);
     expect(engine.get(run.id).steps.say).toMatchObject({ state: "done", note: "said" });
+  });
+});
+
+// RFC 0024: a step runs once per item of a list an earlier step writes (alta-flow-0.1 §4).
+describe("a list a step writes", () => {
+  const LIST = join(__dirname, "../examples/flow/reading-list");
+  const flow = JSON.parse(readFileSync(join(LIST, "flow.json"), "utf8")) as Flow;
+  const withSteps = (change: (steps: any[]) => void) => { const f = JSON.parse(JSON.stringify(flow)); change(f.steps); return checkFlow(f); };
+  const items = [{ id: "a", title: "A" }, { id: "b" }];
+
+  it("the example is valid; each names a choices input or a list written once, before, by an agent or a script", () => {
+    expect(checkFlow(flow)).toEqual([]);
+    expect(withSteps(s => { s[1].each = "nothing"; })).toEqual(expect.arrayContaining([expect.stringMatching(/each names an unknown input or list nothing \(flow\.each\)/)]));
+    expect(withSteps(s => { s[1].after = []; s[1].reads = []; })).toEqual(expect.arrayContaining([expect.stringMatching(/does not come before it/)]));
+    expect(withSteps(s => { s[0] = { id: "find", title: { en: "F" }, by: "human", ask: "files", writes: ["list"] }; })).toEqual(expect.arrayContaining([expect.stringMatching(/written by a person/)]));
+    expect(withSteps(s => { s[1].verdict = { back: "find" }; })).toEqual(expect.arrayContaining([expect.stringMatching(/never to the step that writes the list/)]));
+  });
+
+  it("what a list holds", () => {
+    expect(listItems({ items })).toEqual({ items });
+    expect(listItems({ items: [] })).toEqual({ items: [] });
+    expect(listItems([])).toHaveProperty("problem");
+    expect(listItems({ items: [{ id: "A b" }] })).toHaveProperty("problem");
+    expect(listItems({ items: [{ id: "a" }, { id: "a" }] })).toMatchObject({ problem: expect.stringMatching(/twice/) });
+    expect(listItems({ items: Array.from({ length: 101 }, (_, i) => ({ id: `i${i}` })) })).toMatchObject({ problem: expect.stringMatching(/at most 100/) });
+  });
+
+  it("the items' instances come when the list is written; what comes after waits for them", () => {
+    let run = startRun(flow, "20261214-llllll", { texts: ["/tmp/a.txt"] }, T);
+    expect(Object.keys(run.steps)).toEqual(["find", "digest"]);
+    expect(ready(flow, run)).toEqual(["find"]);
+    run = settle(flow, begin(flow, run, "find", T), "find", { ok: true, items: { list: items } }, T);
+    expect(run.lists).toEqual({ list: items });
+    expect(Object.keys(run.steps).sort()).toEqual(["digest", "find", "note@a", "note@b"]);
+    expect(ready(flow, run)).toEqual(["note@a", "note@b"]);
+    expect(depsOf(flow, run, "digest")).toEqual(["note@a", "note@b"]);
+    run = settle(flow, begin(flow, run, "note@a", T), "note@a", { ok: true }, T);
+    run = settle(flow, begin(flow, run, "note@b", T), "note@b", { ok: false, error: "unreadable" }, T);
+    expect(run.state).toBe("failed");
+    expect(run.steps.digest.state).toBe("waiting");
+  });
+
+  it("an empty list gives no instance, and the run goes on", () => {
+    let run = startRun(flow, "20261214-eeeeee", { texts: ["/tmp/a.txt"] }, T);
+    run = settle(flow, begin(flow, run, "find", T), "find", { ok: true, items: { list: [] } }, T);
+    expect(ready(flow, run)).toEqual(["digest"]);
+    run = settle(flow, begin(flow, run, "digest", T), "digest", { ok: true }, T);
+    expect(run.state).toBe("done");
+  });
+
+  it("a no that goes back to the step that writes the list takes the items away; the new list brings its own", () => {
+    const f = JSON.parse(JSON.stringify(flow)) as Flow;
+    f.steps.splice(1, 0, { id: "agree", title: { en: "Agree" }, by: "human", ask: "review", after: ["find"], reads: ["list"], verdict: { back: "find" } } as any);
+    f.steps[2].after = ["agree"];
+    expect(checkFlow(f)).toEqual([]);
+    let run = startRun(f, "20261214-bbbbbb", { texts: ["/tmp/a.txt"] }, T);
+    run = settle(f, begin(f, run, "find", T), "find", { ok: true, items: { list: items } }, T);
+    expect(ready(f, run)).toEqual(["agree"]);
+    run = settle(f, begin(f, run, "agree", T), "agree", { ok: true, verdict: "no", comment: "one more" }, T);
+    expect(run.lists).toBeUndefined();
+    expect(Object.keys(run.steps).sort()).toEqual(["agree", "digest", "find"]);
+    expect(run.steps.find).toMatchObject({ state: "waiting", round: 2 });
+    run = settle(f, begin(f, run, "find", T), "find", { ok: true, items: { list: [{ id: "c" }] } }, T);
+    expect(Object.keys(run.steps).sort()).toEqual(["agree", "digest", "find", "note@c"]);
+  });
+
+  it("the local engine runs the example: one note per text, then the digest", async () => {
+    const home = mkdtempSync(join(tmpdir(), "alta-flows-list-"));
+    process.env.ALTA_FLOWS_HOME = join(home, "flows");
+    const { createLocalEngine } = await import("../server/flows/local.mjs" as any);
+    const store = await import("../server/flows/store.mjs" as any);
+    store.approve(LIST);
+    writeFileSync(join(home, "Tao One.txt"), "The way that can be told\nis not the eternal way.\n");
+    writeFileSync(join(home, "second.txt"), "Stand like a tree.\n");
+    const engine = createLocalEngine();
+    const run = engine.start({ folder: LIST, inputs: { texts: [join(home, "Tao One.txt"), join(home, "second.txt")] }, id: "20261214-rrrrrr" });
+    await engine.idle(run.id);
+    const now = engine.get(run.id);
+    expect(now.error).toBeUndefined();
+    expect(now.state).toBe("done");
+    expect(now.lists).toEqual({ list: [{ id: "tao-one", title: "Tao One" }, { id: "second", title: "second" }] });
+    expect(Object.keys(now.steps).sort()).toEqual(["digest", "find", "note@second", "note@tao-one"]);
+    expect(readFileSync(engine.file(run.id, "work/digest/digest.md"), "utf8")).toContain("# tao-one\n\n- First line: The way that can be told\n- Words: 11");
+  });
+
+  it("a step done without its list failed", async () => {
+    const home = mkdtempSync(join(tmpdir(), "alta-flows-nolist-"));
+    process.env.ALTA_FLOWS_HOME = join(home, "flows");
+    const folder = join(home, "reading-list");
+    cpSync(LIST, folder, { recursive: true });
+    writeFileSync(join(folder, "scripts/find.mjs"), 'import { readFileSync, writeFileSync } from "node:fs";\nconst i = JSON.parse(readFileSync(0, "utf8"));\nwriteFileSync(i.writes.list + "/items.json", JSON.stringify({ items: [{ id: "Not A Name" }] }));\n');
+    const { createLocalEngine } = await import("../server/flows/local.mjs" as any);
+    const store = await import("../server/flows/store.mjs" as any);
+    store.approve(folder);
+    writeFileSync(join(home, "a.txt"), "a\n");
+    const engine = createLocalEngine();
+    const run = engine.start({ folder, inputs: { texts: [join(home, "a.txt")] }, id: "20261214-nnnnnn" });
+    await engine.idle(run.id);
+    expect(engine.get(run.id)).toMatchObject({ state: "failed", error: expect.stringMatching(/find: list: items\.json: each item has an id/) });
   });
 });

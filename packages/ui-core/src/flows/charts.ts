@@ -90,9 +90,14 @@ export function sizeWords(bytes: number, lang: string): string {
   return `${Math.max(1, Math.round(bytes / 2 ** 20 / 10) * 10)} ${fr ? "Mo" : "MB"}`;
 }
 
+/** The sign-in steps a need's step brings with each of these providers once it is picked (`signin-<id>`). */
+export function providerSigninSteps(providers: readonly string[]): string[] {
+  return providers.flatMap(id => (PROVIDERS.find(x => x.id === id)?.signins ?? []).map(ps => `signin-${ps.id}`));
+}
+
 // ------------------------------------------------------------------ the guide that adds a chart
 
-type ServedStep = { id: string; kind?: string; title?: Text; hint?: Text; choices?: unknown[]; inputs?: { default?: unknown; required?: boolean }[]; run?: { do?: string } };
+type ServedStep = { id: string; kind?: string; title?: Text; hint?: Text; choices?: unknown[]; inputs?: { default?: unknown; required?: boolean }[]; run?: { do?: string }; selector?: string };
 type ServedGame = { game?: { branches?: { quests?: { uid: string; steps?: ServedStep[] }[] }[] } };
 
 /** The served install quest of a chart (`core.<id>.install`), or undefined. */
@@ -115,6 +120,15 @@ export function chartGuideOf(game: unknown, ids: readonly string[], catalog: rea
     if (!steps) return undefined;
     const c = catalog.find(x => x.id === id);
     const parts: string[] = [], signins: InstallRow[] = [];
+    // A need asked: each provider it offers brings its own sign-ins, said only once that provider is picked (`when`):
+    // the sign-in of an answer just given is not served yet, its line comes from the guide alone.
+    const asked = new Map<string, string>(), said = new Set<string>();
+    const signinRow = (stepId: string, title: Text, need?: string): InstallRow => {
+      const p = need !== undefined ? PROVIDERS.find(x => x.signins.some(ps => `signin-${ps.id}` === stepId)) : undefined;
+      const on = need !== undefined ? asked.get(need) : undefined;
+      said.add(stepId);
+      return { id: `${id}-${stepId}`, icon: "key", title: ct(title), steps: [`${id}/${stepId}`], asks: ct(title), minutes: 2, ...(p && on ? { when: { step: on, is: [p.id] } } : {}) };
+    };
     for (const s of steps) {
       const ref = `${id}/${s.id}`;
       if (s.id.startsWith("need-")) {
@@ -122,8 +136,13 @@ export function chartGuideOf(game: unknown, ids: readonly string[], catalog: rea
         // Asked: a choice the machine leaves open, or an optional need none of whose providers is connected yet
         // (unticked: "Not used" first; ticked, its provider's connection comes with it).
         const open = (s.choices?.length ?? 0) > 1 && (!b || b.status === "choose" || (b.status === "skip" && b.rule === 2));
-        if (open) questions.push({ id: `${id}-${s.id}`, title: ct(s.title ?? s.id), ...(s.hint ? { lead: ct(s.hint) } : {}), asks: [{ step: ref }] });
-        else if (b?.provider) answers.push({ step: ref, is: b.provider });
+        if (open) {
+          questions.push({ id: `${id}-${s.id}`, title: ct(s.title ?? s.id), ...(s.hint ? { lead: ct(s.hint) } : {}), asks: [{ step: ref }] });
+          asked.set(s.id.slice(5), ref);
+          for (const ch of (s.choices ?? []) as { id: string }[]) for (const ps of PROVIDERS.find(x => x.id === ch.id)?.signins ?? []) {
+            if (!steps.some(x => x.id === `signin-${ps.id}`)) signins.push(signinRow(`signin-${ps.id}`, ps.why, s.id.slice(5)));
+          }
+        } else if (b?.provider) answers.push({ step: ref, is: b.provider });
       } else if (s.id.startsWith("value-")) {
         const v = c?.values?.[s.id.slice(6)] as { label?: Text; why?: Text; default?: unknown; required?: boolean } | undefined;
         const input = s.inputs?.[0];
@@ -136,7 +155,8 @@ export function chartGuideOf(game: unknown, ids: readonly string[], catalog: rea
         else if (given !== undefined && given !== null && given !== "") answers.push({ step: ref, is: String(given) });
         else questions.push({ id: `${id}-${s.id}`, title: ct(v?.label ?? s.title ?? s.id), asks: [{ step: ref }] });
       } else if (s.id.startsWith("signin-")) {
-        signins.push({ id: `${id}-${s.id}`, icon: "key", title: ct(s.title ?? s.id), steps: [ref], asks: ct(s.title ?? s.id), minutes: 2 });
+        if (said.has(s.id)) continue;
+        signins.push(signinRow(s.id, s.title ?? { en: s.id, fr: s.id }, s.selector?.startsWith("need:") ? s.selector.slice(5) : undefined));
       } else if (s.kind === "action" || s.run) parts.push(ref);
     }
     const disk = c?.resources?.disk !== undefined ? parseBytes(c.resources.disk) : null;

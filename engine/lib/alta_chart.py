@@ -185,6 +185,9 @@ def module(folder):
     d["install"] = install
     if params:
         d["params"] = params
+    # The needs a tool reads the binding of (alta-hook need <tool> <need>): their ids only.
+    if isinstance(c.get("needs"), dict) and c["needs"]:
+        d["needs"] = sorted(c["needs"])
     if c.get("hooks"):
         d["hooks"] = {k: _hook(h) for k, h in c["hooks"].items()}
     d["platforms"] = platforms(c, scripts)

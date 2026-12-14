@@ -46,7 +46,10 @@ export function ChartSetup({ session, lang, chart, step, go }: { session: Sessio
     const j = document.createElement("alta-journey") as JourneyEl;
     j.setAttribute("play", "");
     j.setAttribute("hide-skipped", "");
-    j.setAttribute("panel", "");
+    // One step of a chart asked to change (a need's or a value's Change on its page): reopened once it is done, played
+    // under the list (the panel's brief view holds only the step to do now).
+    if (step && /^(need|value)-/.test(step)) j.setAttribute("change", step);
+    else j.setAttribute("panel", "");
     const onChange = () => {
       // A chart the server serves no install for (one the setup itself installs, or not in its catalog): the setup.
       if (j.view?.missing?.includes(chart)) { go?.("setup"); return; }

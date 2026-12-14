@@ -152,6 +152,7 @@ What links them:
 
 - `reads` and `writes` name what goes from step to step. A name that no step writes is an input of the run.
 - `each` makes one instance of the step per chosen value: `translate-a@en`, `translate-a@nl-be`. They run side by side.
+- `each` also takes what an earlier step writes, when the items are found during the run (the books on a subject, the pages of a site): `"each": "books"`, where a step before has `"writes": ["books"]` and leaves `items.json` in that folder, `{ "items": [{ "id": "tao-of-health", "title": "The Tao of Health" }] }`, 100 items at most. The step then runs once per item, `note@tao-of-health`, and reads the folder `books` to find what its item is. The example `examples/flow/reading-list` runs with scripts only.
 - `after` waits for other steps. `when` skips a step: `"when": { "input": "script", "is": "absent" }` transcribes only when no script was given.
 - `verdict.back` is the loop: a no sends the work back to the named step, with the comment, at most `max` times.
 - `retry` tries a failed step again: give one to every agent step and every call to a service. `timeout` ends a step that takes too long.

@@ -607,7 +607,7 @@
           "each": {
             "type": "string",
             "pattern": "^[a-z][a-z0-9-]{0,31}$",
-            "description": "A choices input: the step runs once per chosen item."
+            "description": "A choices input, or a list an earlier step writes (a name of its `writes`, with `items.json` in its folder): the step runs once per item."
           },
           "when": {
             "type": "object",

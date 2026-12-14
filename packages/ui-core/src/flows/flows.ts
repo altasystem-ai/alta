@@ -241,7 +241,7 @@ export const START_NODE = "@start";
 /** A row holds at most this many steps when a step of it can be drawn lower (see flowGraph). */
 export const ROW_MAX = 3;
 
-export interface GraphItem { item: string; key: string; state: ShownStepState }
+export interface GraphItem { item: string; key: string; state: ShownStepState; /** The item's own words, when its list gives some. */ title?: string }
 export interface GraphNode {
   id: string;
   /** The start node: what a person gives at start (the flow's inputs). */
@@ -293,7 +293,7 @@ export function aggregateState(states: readonly ShownStepState[]): ShownStepStat
  * step it feeds). Inside a row, the flow's order, the row centred. Forward edges along `after` (a step with no
  * `after` comes from the start node); loop-back edges from a step with a verdict to its `back`, each in its lane.
  */
-export function flowGraph(flow: Pick<Flow, "steps">, run?: Pick<Run, "steps" | "state">): FlowGraph {
+export function flowGraph(flow: Pick<Flow, "steps">, run?: Pick<Run, "steps" | "state" | "lists">): FlowGraph {
   const steps = flow.steps as FlowStepView[];
   const ids = new Set(steps.map(s => s.id));
   const after = (s: FlowStep) => (s.after ?? []).filter(a => ids.has(a));
@@ -343,7 +343,10 @@ export function flowGraph(flow: Pick<Flow, "steps">, run?: Pick<Run, "steps" | "
       const n: GraphNode = { id, step: s, title: s.title as FlowsText, by: s.by, ...(who ? { who } : {}), ...(s.each ? { each: s.each } : {}), ...at };
       if (run) {
         const mine = Object.entries(run.steps).filter(([, r]) => r.step === id);
-        if (s.each) n.items = mine.map(([key, r]) => ({ item: r.item ?? "", key, state: shownState(r.state, run.state) }));
+        if (s.each) n.items = mine.map(([key, r]) => {
+          const title = run.lists?.[s.each!]?.find(i => i.id === r.item)?.title;
+          return { item: r.item ?? "", key, state: shownState(r.state, run.state), ...(title ? { title } : {}) };
+        });
         else if (mine[0]) n.key = mine[0][0];
         n.state = aggregateState(mine.map(([, r]) => shownState(r.state, run.state)));
         n.idle = mine.every(([, r]) => r.state === "waiting" && !r.attempt);
@@ -381,17 +384,28 @@ export function flowGraph(flow: Pick<Flow, "steps">, run?: Pick<Run, "steps" | "
 /** The input values of a step with `each`, in the run's order (`languages: ["en", "nl-be"]`). */
 export interface InstanceView { key: string; step: string; item?: string; run: StepRun }
 /** The instances of a step in a run, in the run's order of its items. */
-export function instancesOf(run: Pick<Run, "steps" | "inputs">, step: FlowStep): InstanceView[] {
-  const order = step.each && Array.isArray(run.inputs[step.each]) ? (run.inputs[step.each] as string[]) : [];
+export function instancesOf(run: Pick<Run, "steps" | "inputs" | "lists">, step: FlowStep): InstanceView[] {
+  const order = !step.each ? [] : Array.isArray(run.inputs[step.each]) ? (run.inputs[step.each] as string[]) : (run.lists?.[step.each] ?? []).map(i => i.id);
   return Object.entries(run.steps).filter(([, r]) => r.step === step.id)
     .sort(([, a], [, b]) => order.indexOf(a.item ?? "") - order.indexOf(b.item ?? ""))
     .map(([key, r]) => ({ key, step: r.step, ...(r.item !== undefined ? { item: r.item } : {}), run: r }));
 }
-/** The label of an item: its choice's label in the flow's input (`nl-be` → "Flemish"), else the id. */
-export function itemLabel(flow: Pick<Flow, "inputs">, step: Pick<FlowStep, "each">, item: string | undefined, lang: string): string {
+/** The label of an item: its choice's label in the flow's input (`nl-be` → "Flemish"), the title its list gives it
+ *  in the run (`lists`, for a list a step wrote), else the id. */
+export function itemLabel(flow: Pick<Flow, "inputs">, step: Pick<FlowStep, "each">, item: string | undefined, lang: string, lists?: Run["lists"]): string {
   if (item === undefined) return "";
   const c = step.each ? flow.inputs[step.each]?.choices?.find(x => x.id === item) : undefined;
-  return c ? textIn(c.label as FlowsText, lang) : item;
+  if (c) return textIn(c.label as FlowsText, lang);
+  return (step.each ? lists?.[step.each]?.find(x => x.id === item)?.title : undefined) ?? item;
+}
+/** The words of what a step runs once for each of: the label of its input, or the title of the step that writes its
+ *  list (a list has no words of its own), else the name. */
+export function eachWords(flow: Pick<Flow, "inputs" | "steps">, each: string | undefined, lang: string): string {
+  if (!each) return "";
+  const input = flow.inputs[each];
+  if (input) return textIn(input.label as FlowsText, lang) || each;
+  const w = flow.steps.find(s => s.writes?.includes(each));
+  return (w && textIn(w.title as FlowsText, lang)) || each;
 }
 /** How many tries a step has in a round: 1, plus its retries. */
 export const triesAllowed = (step: Pick<FlowStep, "retry">) => 1 + (step.retry?.times ?? 0);
