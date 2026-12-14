@@ -11,7 +11,7 @@
 //   el.source = …; run="rn-cours-incendie-0412"; step="avatar"; item="en"            (in a run)
 //   or the page gives el.detail (FlowDetail) / el.runDetail (RunDetail) it already read
 import {
-  START_NODE, byWord, durationWords, fullDate, instancesOf, itemLabel, pollEvery, shownState, stateWord, textIn, triesAllowed, whoWords,
+  START_NODE, byWord, durationWords, fullDate, instancesOf, itemLabel, eachWords, pollEvery, shownState, stateWord, textIn, triesAllowed, whoWords,
   type FileView, type Flow, type FlowDetail, type FlowStepView, type FlowsSource, type RunDetail, type FlowStepRun, type FlowRunState,
 } from "../../../ui-core/src/index";
 import { AltaError } from "../../../ui-core/src/client";
@@ -164,7 +164,7 @@ export class AltaFlowStep extends AltaElement {
     const list = instancesOf(run.run, step);
     const want = this.getAttribute("item");
     const inst = list.find(i => i.item === want) ?? list.find(i => i.run.state === "asking" || i.run.state === "running" || i.run.state === "failed") ?? list[0];
-    const tabs = step.each && list.length ? this.tabs(flow, step, list.map(i => ({ item: i.item ?? "", r: i.run })), inst?.item, run.run.state, lang) : null;
+    const tabs = step.each && list.length ? this.tabs(flow, step, list.map(i => ({ item: i.item ?? "", r: i.run })), inst?.item, run.run.state, lang, run.run.lists) : null;
     const toggle = this.button("step-toggle", "step-toggle", () => { this.showStep = !this.showStep; this.requestRender(); });
     this.data("variant", "link", toggle);
     this.attr(toggle, "aria-expanded", this.showStep ? "true" : "false");
@@ -172,7 +172,7 @@ export class AltaFlowStep extends AltaElement {
     this.root([
       head, tabs,
       inst ? this.instance(flow, step, inst.key, inst.run, run.run.state, lang) : null,
-      inst ? this.comments(inst.run, flow, lang) : null,
+      inst ? this.comments(inst.run, flow, lang, run.run.lists) : null,
       inst && shownState(inst.run.state, run.run.state) === "asking" && this.canWrite ? this.form(step, inst.key, run, lang) : this.answer.sent ? this.sentLine() : null,
       inst ? this.filesOf("read", step.reads ?? [], step, inst.item, run, lang) : null,
       inst ? this.filesOf("written", step.writes ?? [], step, inst.item, run, lang) : null,
@@ -197,7 +197,7 @@ export class AltaFlowStep extends AltaElement {
     const rows: Fact[] = [
       ["by", this.t("flows.fact.by"), whoWords(step, lang)],
       ...(step.ask ? [["ask", this.t("flows.fact.ask"), this.t(`flows.ask.${step.ask}`)] as Fact] : []),
-      ...(step.each ? [["each", this.t("flows.fact.each"), this.t("flows.fact.eachValue", { input: input(step.each) })] as Fact] : []),
+      ...(step.each ? [["each", this.t("flows.fact.each"), this.t("flows.fact.eachValue", { input: eachWords(flow, step.each, lang) })] as Fact] : []),
       ...(step.after?.length ? [["after", this.t("flows.fact.after"), step.after.map(title).join(", ")] as Fact] : []),
       ...(step.when ? [["when", this.t("flows.fact.when"), this.t(`flows.when.${step.when.is}`, { input: input(step.when.input) })] as Fact] : []),
       ...(step.reads?.length ? [["reads", this.t("flows.fact.reads"), step.reads.join(", ")] as Fact] : []),
@@ -292,7 +292,7 @@ export class AltaFlowStep extends AltaElement {
 
   // ------------------------------------------------------------------ in a run
 
-  private tabs(flow: Flow, step: FlowStepView, list: { item: string; r: FlowStepRun }[], current: string | undefined, runState: FlowRunState, lang: string): HTMLElement {
+  private tabs(flow: Flow, step: FlowStepView, list: { item: string; r: FlowStepRun }[], current: string | undefined, runState: FlowRunState, lang: string, lists?: RunDetail["run"]["lists"]): HTMLElement {
     const bar = this.node("tabs", "div", "tabs", { role: "tablist" });
     const keep = new Set<string>();
     this.kids(bar, list.map(({ item, r }) => {
@@ -304,7 +304,7 @@ export class AltaFlowStep extends AltaElement {
       const shown = shownState(r.state, runState);
       this.data("state", shown, b);
       const w = this.node(`tab-w:${item}`, "span", "tab-word");
-      this.text(w, itemLabel(flow, step, item, lang));
+      this.text(w, itemLabel(flow, step, item, lang, lists));
       const s = this.node(`tab-s:${item}`, "span", "tab-state");
       this.text(s, stateWord(shown, lang));
       this.kids(b, [w, s]);
@@ -349,7 +349,7 @@ export class AltaFlowStep extends AltaElement {
     return sec;
   }
 
-  private comments(r: FlowStepRun, flow: Flow, lang: string): HTMLElement | null {
+  private comments(r: FlowStepRun, flow: Flow, lang: string, lists?: RunDetail["run"]["lists"]): HTMLElement | null {
     if (!r.comments.length) return null;
     const sec = this.node("comments", "section", "comments");
     const h = this.node("comments-title", "h3", "section-title");
@@ -362,7 +362,7 @@ export class AltaFlowStep extends AltaElement {
       const from = this.node(k("from"), "span", "comment-from");
       const [stepId, item] = c.from.split("@");
       const s = flow.steps.find(x => x.id === stepId);
-      const who = s ? [textIn(s.title, lang), item ? itemLabel(flow, s, item, lang) : ""].filter(Boolean).join(" · ") : c.from;
+      const who = s ? [textIn(s.title, lang), item ? itemLabel(flow, s, item, lang, lists) : ""].filter(Boolean).join(" · ") : c.from;
       this.text(from, this.t("flows.comment.from", { round: c.round, from: who }));
       const text = this.node(k("text"), "p", "comment-text");
       this.text(text, c.text);

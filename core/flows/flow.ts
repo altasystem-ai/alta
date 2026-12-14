@@ -48,6 +48,43 @@ export type StepSpends = (typeof STEP_SPENDS)[number];
 export interface StepEmit { event: string; data?: Record<string, EventValue | { from: string }> }
 export const MAX_EMITS = 4;
 
+/** A list a step writes for the steps that run once per item of it (`each`): the file `items.json` of its folder. */
+export const LIST_FILE = "items.json";
+export const MAX_LIST_ITEMS = 100;
+export const MAX_ITEM_TITLE = 120;
+export interface ListItem { id: string; title?: string }
+
+/**
+ * The items of a list as its step wrote them (`{ "items": [{ "id", "title"? }] }`), or why they are not a list: each
+ * id a name (it is a folder's name in the run), each once, 100 at most. No item is a list too: its steps do not run.
+ */
+export function listItems(doc: unknown): { items: ListItem[] } | { problem: string } {
+  const raw = (doc as { items?: unknown } | null)?.items;
+  if (!doc || typeof doc !== "object" || Array.isArray(doc) || !Array.isArray(raw)) return { problem: `${LIST_FILE} is { "items": [{ "id", "title"? }] }` };
+  if (raw.length > MAX_LIST_ITEMS) return { problem: `${LIST_FILE} holds ${raw.length} items: at most ${MAX_LIST_ITEMS}` };
+  const items: ListItem[] = [];
+  const seen = new Set<string>();
+  for (const x of raw as { id?: unknown; title?: unknown }[]) {
+    if (!x || typeof x !== "object" || typeof x.id !== "string" || !NAME.test(x.id)) return { problem: `${LIST_FILE}: each item has an id matching ${NAME.source}` };
+    if (seen.has(x.id)) return { problem: `${LIST_FILE}: the id ${x.id} is used twice` };
+    if (x.title !== undefined && (typeof x.title !== "string" || !x.title.trim() || x.title.length > MAX_ITEM_TITLE || /[\u0000-\u001f\u007f]/.test(x.title))) return { problem: `${LIST_FILE}: the title of ${x.id} is one line of ${MAX_ITEM_TITLE} characters at most` };
+    seen.add(x.id);
+    items.push({ id: x.id, ...(x.title !== undefined ? { title: x.title.trim() } : {}) });
+  }
+  return { items };
+}
+
+/** The names a flow's steps write as lists: those a step's `each` names, with the step that writes each one. */
+export function listsOf(flow: Pick<Flow, "inputs" | "steps">): Map<string, string> {
+  const out = new Map<string, string>();
+  for (const s of flow.steps ?? []) {
+    if (typeof s?.each !== "string" || Object.hasOwn(flow.inputs ?? {}, s.each)) continue;
+    const w = flow.steps.find(x => Array.isArray(x?.writes) && x.writes.includes(s.each!));
+    if (w) out.set(s.each, w.id);
+  }
+  return out;
+}
+
 export interface FlowStep {
   id: string;
   title: FlowText;
@@ -70,7 +107,8 @@ export interface FlowStep {
   brief?: string;
   /** Steps that must be done (or skipped) first. */
   after?: string[];
-  /** One instance of the step per item chosen in this input (kind `choices`): one per language, say. */
+  /** One instance of the step per item: of an input of kind `choices` (one per language, say), or of a list an
+   *  earlier step writes (a name of its `writes`, whose folder holds `items.json`: one per book found, say). */
   each?: string;
   /** The step exists only when this input was given, or only when it was left out. */
   when?: { input: string; is: "given" | "absent" };
@@ -426,8 +464,9 @@ export function checkFlow(f: unknown, env: FlowEnv = {}): string[] {
           else if (v && typeof v === "object") {
             const from = (v as { from?: unknown }).from;
             const input = typeof from === "string" && Object.hasOwn(flow.inputs ?? {}, from) ? flow.inputs[from] : undefined;
+            if (Object.keys(v).length === 1 && typeof from === "string" && from === s.each && !input) continue;   // its item of a list
             if (Object.keys(v).length !== 1 || !input) p.push(`${ea}: ${k} is { from: <an input of the flow> } (flow.emits)`);
-            else if (!(input.kind === "text" || input.kind === "choice" || (input.kind === "choices" && s.each === from))) p.push(`${ea}: ${k} takes a text or a choice input, or the input of the step's each (its item); never a file (flow.emits)`);
+            else if (!(input.kind === "text" || input.kind === "choice" || (input.kind === "choices" && s.each === from))) p.push(`${ea}: ${k} takes a text or a choice input, or the input or the list of the step's each (its item); never a file (flow.emits)`);
           } else if (!(typeof v === "boolean" || (typeof v === "number" && Number.isFinite(v)) || (typeof v === "string" && v.length > 0 && v.length <= MAX_EVENT_TEXT))) p.push(`${ea}: ${k} is a text of ${MAX_EVENT_TEXT} characters at most, a number, or true or false (flow.emits)`);
         }
       }
@@ -456,8 +495,12 @@ export function checkFlow(f: unknown, env: FlowEnv = {}): string[] {
       else for (const a of s.after) if (!ids.has(a)) p.push(`${at}: after names an unknown step ${a} (flow.after)`); else if (a === s.id) p.push(`${at}: a step cannot come after itself (flow.after-cycle)`);
     }
     if (s.each !== undefined) {
-      if (!inputIds.has(s.each)) p.push(`${at}: each names an unknown input ${s.each} (flow.each)`);
-      else if (inputs![s.each].kind !== "choices") p.push(`${at}: each names an input of kind choices (flow.each)`);
+      const lw = typeof s.each === "string" && !inputIds.has(s.each) ? steps.find(x => x.id === writer.get(s.each!)) : undefined;
+      if (inputIds.has(s.each)) { if (inputs![s.each].kind !== "choices") p.push(`${at}: each names an input of kind choices, or a list a step writes (flow.each)`); }
+      else if (!lw) p.push(`${at}: each names an unknown input or list ${s.each} (flow.each)`);
+      else if (!(anc.get(s.id) ?? new Set()).has(lw.id)) p.push(`${at}: each names the list ${s.each}, written by ${lw.id}, which does not come before it (add it to after) (flow.each)`);
+      else if (lw.each) p.push(`${at}: each names the list ${s.each}, written once per ${lw.each}: a list is written once (flow.each)`);
+      else if (lw.by === "human") p.push(`${at}: each names the list ${s.each}, written by a person: a list is written by an agent or a script (flow.each)`);
     }
     if (s.when !== undefined) {
       if (!s.when || !inputIds.has(s.when.input) || !["given", "absent"].includes(s.when.is)) p.push(`${at}: when is { input: <input id>, is: given | absent } (flow.when)`);
@@ -482,6 +525,7 @@ export function checkFlow(f: unknown, env: FlowEnv = {}): string[] {
       else {
         const b = steps.find(x => x.id === v.back)!;
         if (b.each && b.each !== s.each) p.push(`${at}: verdict.back ${v.back} runs once per ${b.each}; this step must run per ${b.each} too (flow.each)`);
+        if (s.each && !inputIds.has(s.each) && b.each !== s.each) p.push(`${at}: runs once per item of the list ${s.each}: its verdict sends the work back to a step of the same list, never to the step that writes the list or one before it (flow.each)`);
         if (b.by === "human" && b.ask === "review") p.push(`${at}: verdict.back cannot send the work back to a review (flow.verdict)`);
       }
       if (v && v.max !== undefined && (!Number.isInteger(v.max) || v.max < 1 || v.max > MAX_ROUNDS)) p.push(`${at}: verdict.max is a whole number from 1 to ${MAX_ROUNDS} (flow.verdict)`);

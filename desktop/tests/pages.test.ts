@@ -75,6 +75,11 @@ it("#setup/<chart>/<step> is Setup over that one step, in the quest the server s
   ] }] } };
   expect(stepGuide(game, "local-transcription", "part-model")).toEqual({ schema: "alta.onboarding/0.3", beats: [{ id: "local-transcription", kind: "quest", quest: "core.hear", only: ["part-model"], steps: { "part-model": { title: { en: "The speech model", fr: "Le modèle de parole" }, hint: expect.any(Object) } } }] });
   expect(stepGuide(game, "briefing", "part-schedule")).toMatchObject({ beats: [{ quest: "core.briefing.install", only: ["part-schedule"] }] });
+  // A need of a chart's own install quest (no `from`): its steps by id, and the sign-in each provider brings once picked.
+  const own = { game: { branches: [{ quests: [{ uid: "core.briefing.install", steps: [
+    { id: "need-speech", selector: "need:speech", choices: [{ id: "none" }, { id: "openai-speech" }] }, { id: "value-language", selector: "value:language" },
+  ] }] }] } };
+  expect(stepGuide(own, "briefing", "need-speech")).toMatchObject({ beats: [{ quest: "core.briefing.install", only: ["need-speech", "signin-need-openai-speech"] }] });
   expect(stepGuide(game, "local-transcription", "part-nothing")).toBeUndefined();
   expect(stepGuide({}, "alta-os", "part-base")).toBeUndefined();
 });
