@@ -27,6 +27,14 @@ describe("the consent writes the release; answers rewrite it until Ready", () =>
   });
   afterAll(() => srv?.stop());
 
+  it("a provider a chart's need step picks is connected then: its sign-in comes right after the step", async () => {
+    expect((await post("/api/charts/consent", { id: "issue-scout" })).status).toBe(200);
+    expect((await post("/api/charts/answer", { id: "issue-scout", need: "mind", provider: "claude" })).status).toBe(200);
+    const q = (await game()).game.branches.flatMap((b: any) => b.quests).find((x: any) => x.uid === "core.issue-scout.install");
+    const ids = q.steps.map((s: any) => s.id);
+    expect(ids.indexOf("signin-need-claude")).toBe(ids.indexOf("need-mind") + 1);
+  }, 20_000);
+
   it("the core agents' chart is admitted: its links to files of its own folder are those files", async () => {
     // agents/automations/*.md and *.trigger.js link to ../<agent>/automation/… inside the same folder.
     const c = await post("/api/charts/consent", { id: "core-agents" });

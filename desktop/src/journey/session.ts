@@ -4,7 +4,7 @@
 // tab only and taken out of the address bar. Without a token (vite dev, the built page opened alone) the page plays
 // the demo: nothing talks to a server. Everything else (reading the journey, proving a step, keeping answers) is the
 // library's: <alta-journey> over `journeyClient`.
-import { createAltaClient, type AltaClient } from "@altasystem/ui-core";
+import { createAltaClient, providerSigninSteps, type AltaClient } from "@altasystem/ui-core";
 import file from "../../setup/journey.json";
 
 /** The guide of the Setup screen (alta.onboarding/0.3). */
@@ -38,7 +38,11 @@ export function stepGuide(game: unknown, chart: string, step: string): unknown {
   // The setup's own words for the steps it plays here.
   const words = (file.beats as { quest?: string; steps?: Record<string, unknown> }[]).find(b => b.quest === q?.uid)?.steps ?? {};
   const steps = Object.fromEntries(Object.entries(words).filter(([id]) => shown.has(id)));
-  return q ? { schema: "alta.onboarding/0.3", beats: [{ id: chart, kind: "quest", quest: q.uid, only: [only], ...(Object.keys(steps).length ? { steps } : {}) }] } : undefined;
+  // A selector is read against a quest a guide renders from a chart (`from`, RFC 0003); a chart's own install quest is
+  // named by its step ids, with the sign-in each provider of the need's step brings once it is picked (served then).
+  const picks = need ? ((q?.steps ?? []).find(s => s.id === step) as { choices?: { id: string }[] } | undefined)?.choices?.map(c => c.id) ?? [] : [];
+  const named = q?.from ? [only] : [...new Set([...(q?.steps ?? []).map(s => s.id).filter(id => shown.has(id)), ...providerSigninSteps(picks)])];
+  return q ? { schema: "alta.onboarding/0.3", beats: [{ id: chart, kind: "quest", quest: q.uid, only: named, ...(Object.keys(steps).length ? { steps } : {}) }] } : undefined;
 }
 /**
  * The charts a chart's install asks for first and that have no release yet (its `requires-<id>` steps, alta-chart §15),
