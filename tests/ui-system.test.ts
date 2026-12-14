@@ -28,9 +28,9 @@ describe("the demo: the demo machine's document, as it is", () => {
   it("the shapes are the core's, re-exported", () => {
     expect(HEALTH_STATUSES).toBe(CORE_HEALTH);
   });
-  it("its catalog is the charts' own: every installed chart in it, at its version, and two only available", () => {
+  it("its catalog is the charts' own: every installed chart in it, at its version, and the ones only available", () => {
     for (const r of DEMO_SYSTEM.releases) expect(DEMO_CATALOG.find(c => c.id === r.chart)).toMatchObject({ version: r.version, installed: r.version });
-    expect(DEMO_CATALOG.filter(c => !c.installed).map(c => c.id)).toEqual(["local-voice", "people-digest"]);
+    expect(DEMO_CATALOG.filter(c => !c.installed).map(c => c.id)).toEqual(["local-voice", "people-digest", "ipad", "remarkable", "local-transcription", "external-drive-ingest"]);
     expect(DEMO_CATALOG.find(c => c.id === "alta-os")!.agents!.at(-1)).toEqual({ id: "main", name: { en: "Main agent", fr: "Agent principal" } });
   });
 });
@@ -70,14 +70,14 @@ describe("every value has words", () => {
 describe("systemView(): charts and objects, grouped", () => {
   it("one item per chart (installed and available) and per object; the counts, with or without what runs outside", () => {
     const v = view();
-    expect(tabCounts(v)).toEqual({ chart: 8, agent: 5, skill: 9, automation: 7, connection: 7, proof: 25 });
+    expect(tabCounts(v)).toEqual({ chart: 12, agent: 5, skill: 9, automation: 7, connection: 7, proof: 25 });
     expect(tabCounts(v, { outside: true }).agent).toBe(6);
     expect(Object.keys(tabCounts(v))).toEqual([...SYSTEM_TABS]);
     expect(new Set(v.items.map(i => i.key)).size).toBe(v.items.length);
   });
   it("\"to do\" is \"has a todo\": the chart of the todo, and the object its step names exactly", () => {
     expect(tabGroups(view(), "chart").map(x => [x.group, x.items.map(i => i.id)])).toEqual([
-      ["todo", ["briefing"]], ["installed", ["alta-os", "core-agents", "google", "rhythms", "sunrise"]], ["available", ["local-voice", "people-digest"]],
+      ["todo", ["briefing"]], ["installed", ["alta-os", "core-agents", "google", "rhythms", "sunrise"]], ["available", ["local-voice", "people-digest", "ipad", "remarkable", "local-transcription", "external-drive-ingest"]],
     ]);
     expect(tabGroups(view(), "proof").find(g => g.group === "todo")!.items.map(i => i.key)).toEqual([K("briefing", "proof", "ready/1")]);
     expect(tabGroups(view(), "agent", { outside: true }).map(x => x.group)).toEqual(["installed", "outside"]);
@@ -159,7 +159,7 @@ describe("the sources", () => {
   it("the demo answers a valid document and the catalog; loadSystem reads both", async () => {
     const v = await loadSystem(systemDemo());
     expect(v).toMatchObject({ target: "maya-mac", at: DEMO_SYSTEM.at, demo: true });
-    expect(tabCounts(v).chart).toBe(8);
+    expect(tabCounts(v).chart).toBe(12);
   });
   it("fails as a server that does not answer; refuses a document checkSystem refuses", async () => {
     await expect(loadSystem(systemDemo({ fail: true }))).rejects.toMatchObject({ code: "network" });
