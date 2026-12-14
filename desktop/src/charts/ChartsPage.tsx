@@ -3,10 +3,14 @@
 // drawer (<alta-setup> over the guide chartGuideOf makes: its questions, one agreement, the install), with what the
 // chart makes on the left (<alta-chart-preview>) in place of the agent's card; `#charts/<chart>` is the page of a
 // chart added (<alta-chart-detail>), and `#charts/<chart>/remove` plays its remove quest. Nothing is decided here.
+// A chart of space scope on a machine of several spaces is added in a space: `#charts/<chart>/add` then asks which one
+// and leads to `#spaces/<space>/add/<chart>`, which plays this same drawer for that space (`ChartAdd` with `into`). The
+// removal and a value's change of an instance of a space carry it: `…/remove?space=<space>`, `…/change/<v>?space=<space>`.
 import { useEffect, useRef, useState } from "react";
-import { addable, chartDetailOf, chartGuideOf, textOf, valueEditOf, valuesWith, type ValueEdit, type ListedChart, type SystemSource, type ChartDetail } from "@altasystem/ui-core";
+import { addable, chartDetailOf, chartGuideOf, instanceKey, questSpace, requiresInSpace, spaceClient, textOf, valueEditOf, valuesWith, type AltaClient, type ValueEdit, type ListedChart, type SpaceChart, type SystemSource, type ChartDetail } from "@altasystem/ui-core";
 import { missingRequires, type Session } from "../journey/session";
-import { chartsHash, type ChartsRoute } from "../chrome/pages";
+import { chartsHash, spacesHash, type ChartsRoute } from "../chrome/pages";
+import { t as tAdd } from "../spaces/strings-add";
 import { tr, type Lang } from "../i18n/strings";
 import { chartsSource } from "./source";
 
@@ -31,13 +35,25 @@ export function ChartsPage({ session, lang, route }: { session: Session; lang: L
   const agent = useAgent(session);
   const p = { session, lang, source: source.current, agent, example };
   if (route.chart && route.act === "add") return <ChartAdd key={route.chart} {...p} chart={route.chart} />;
-  if (route.chart && route.act === "remove") return <ChartRemove key={route.chart} {...p} chart={route.chart} />;
-  if (route.chart && route.act === "change" && route.value) return <ChartValue key={`${route.chart}/${route.value}`} {...p} chart={route.chart} value={route.value} />;
+  if (route.chart && route.act === "remove") return <ChartRemove key={`${route.chart}/${route.space ?? ""}`} {...p} chart={route.chart} space={route.space} />;
+  if (route.chart && route.act === "change" && route.value) return <ChartValue key={`${route.chart}/${route.value}/${route.space ?? ""}`} {...p} chart={route.chart} value={route.value} space={route.space} />;
   if (route.chart) return <ChartDetailPage key={route.chart} {...p} chart={route.chart} />;
   return <Catalog {...p} />;
 }
 
 type P = { session: Session; lang: Lang; source: SystemSource; agent?: string; example: boolean };
+
+/** The client of the requests about an instance: the session's, or the same naming the space of the instance. */
+const clientIn = (session: Session, space?: string): AltaClient => (space ? spaceClient(session.client, space, { token: () => session.token ?? "" }) : session.client);
+/** Where a page about an instance of a space goes back to: the space's Team tab; else the Charts page. */
+const backOf = (chart: string, space?: string) => (space ? spacesHash({ view: "space", space, tab: "team" }) : chartsHash({ chart }));
+
+/**
+ * The drawer played for one space (AddChart.tsx): the space's catalog, its client (the space named in every request),
+ * the words of its one agreement ("Add to <space>"), where it closes to, what it does once done, and what the page
+ * adds on the left beside what the chart makes (the channel group of the space).
+ */
+export interface AddIn { space: string; title: string; charts(): Promise<SpaceChart[]>; client: AltaClient; close: string; done(): void; made?: HTMLElement }
 
 function Catalog({ lang, source, agent, example }: P) {
   const box = useRef<HTMLDivElement>(null);
@@ -75,67 +91,82 @@ type SetupEl = HTMLElement & { onboarding?: unknown; shipped?: readonly string[]
 type PreviewEl = HTMLElement & { chart?: ListedChart; source?: SystemSource; catalog?: readonly ListedChart[] };
 
 /** Adds a chart: its questions, one agreement (the Add button), then its install, the charts it requires first. */
-function ChartAdd({ session, lang, source, agent, chart }: P & { chart: string }) {
+export function ChartAdd({ session, lang, source, agent, chart, into }: P & { chart: string; into?: AddIn }) {
   const box = useRef<HTMLDivElement>(null);
   const [phase, setPhase] = useState("loading");
   const [row, setRow] = useState<ListedChart>();
   const [missing, setMissing] = useState(false);
   const [writesOff, setWritesOff] = useState(false);
   const [blocked, setBlocked] = useState(false);
+  const [spaces, setSpaces] = useState<{ id: string; title: string }[]>();
   const shown = useRef<HTMLElement[]>([]);
   useEffect(() => { for (const n of shown.current) n.setAttribute("lang", lang); }, [lang]);
   useEffect(() => {
     let gone = false, el: SetupEl | undefined;
     (async () => {
-      const catalog = await source.charts();
+      const catalog: SpaceChart[] = into ? await into.charts() : await source.charts();
       const c = catalog.find(x => x.id === chart);
       if (gone) return;
       if (!c) { setMissing(true); return; }
       setRow(c);
       // A chart this machine cannot take (or not ready yet) is not added: the page says why.
       if (!addable(c)) { setBlocked(true); return; }
+      // A chart of space scope on a machine of several spaces goes in one of them, named (400 SpaceMissing without):
+      // the page asks which, from the machine's document. With `default` alone, it goes there (alta-spaces-0.1 §3).
+      if (!into && c.scope && c.scope !== "machine") {
+        const doc = await source.system().catch(() => null);
+        if (gone) return;
+        if (doc && doc.spaces.length > 1) { setSpaces(doc.spaces.map(x => ({ id: x.id, title: x.title }))); return; }
+      }
       // The charts it requires that are not installed come first, each with its own install quest. The guide reads
       // the steps of the install quests and the releases, not the proofs: the game the server keeps is enough (no
       // check run again), and the last one read already serves those quests. The drawer's journey proves the steps.
+      // In a space, each chart is asked as its instance (`<space>/<chart>`, a chart of the machine scope bare).
+      const key = (id: string) => (into ? instanceKey(id, catalog.find(x => x.id === id)?.scope) : id);
+      const requires = (g: unknown) => (into ? requiresInSpace(g, chart, into.space, catalog) : missingRequires(g, chart));
       let first: string[] = [];
-      let game = await session.client.game(false, [chart]);
+      let game = await session.client.game(false, [key(chart)]);
       for (let i = 0; i < 4; i++) {
-        const next = missingRequires(game, chart);
+        const next = requires(game);
         if (next.join() === first.join()) break;
         first = next;
-        game = await session.client.game(false, [...first, chart]);
+        game = await session.client.game(false, [...first, chart].map(key));
       }
       const ids = [...first, chart];
-      const guide = chartGuideOf(game, ids, catalog);
+      const guide = chartGuideOf(game, ids, catalog, into ? questSpace(catalog, into.space) : undefined);
       if (gone) return;
       if (!guide) { setMissing(true); return; }
       const s = document.createElement("alta-setup") as SetupEl;
       const preview = document.createElement("alta-chart-preview") as PreviewEl;
       preview.dataset.slot = "made";
       preview.chart = c; preview.source = source; preview.catalog = catalog;
-      s.append(preview);
+      if (into) (s as unknown as { client: AltaClient }).client = into.client;
+      if (into?.made) { const made = document.createElement("div"); made.dataset.slot = "made"; made.className = "charts-made"; preview.removeAttribute("data-slot"); made.append(preview, into.made); s.append(made); }
+      else s.append(preview);
       for (const n of [s, preview]) n.setAttribute("lang", document.documentElement.lang || "en");
       shown.current = [s, preview];
       s.addEventListener("alta-setup-change", e => {
         const ph = (e as CustomEvent<{ phase: string }>).detail.phase;
         if (ph === "start") { s.begin(); return; }
+        if (ph === "done" && into) { into.done(); return; }
         setPhase(ph);
         setWritesOff(!session.demo && s.journey?.get().game?.caps?.setup === false);
       });
       // Adding a chart from the catalog is the agreement to it and to the charts it requires: one Add button.
-      (s as unknown as { strings: unknown }).strings = addWords(agent);
+      (s as unknown as { strings: unknown }).strings = addWords(into?.title ?? agent);
       s.shipped = ids;
       s.onboarding = guide;
       box.current?.append(s);
       el = s;
     })().catch(() => { if (!gone) setMissing(true); });
     return () => { gone = true; el?.remove(); };
-  }, [session, source, chart]);
-  useEffect(() => { const s = shown.current[0] as unknown as { strings?: unknown } | undefined; if (s) { s.strings = addWords(agent); shown.current[0].setAttribute("lang", lang); } }, [agent, lang]);
+  }, [session, source, chart, into]);
+  useEffect(() => { const s = shown.current[0] as unknown as { strings?: unknown } | undefined; if (s) { s.strings = addWords(into?.title ?? agent); shown.current[0].setAttribute("lang", lang); } }, [agent, lang, into]);
   const name = row ? textOf(row.title as never, lang) : chart;
+  const close = into?.close ?? "#charts";
   return (
     <main className="main setup charts-add" id="charts" data-phase={phase}>
-      <a className="link charts-close" href="#charts">{tr(lang, "charts.close")}</a>
+      <a className="link charts-close" href={close}>{tr(lang, "charts.close")}</a>
       {writesOff && <p className="notice setup-off" role="note">{tr(lang, "setup.writesOff")}</p>}
       {missing && <div className="page"><p className="notice" role="note">{tr(lang, "charts.missing")}</p></div>}
       {blocked && row && (
@@ -143,10 +174,21 @@ function ChartAdd({ session, lang, source, agent, chart }: P & { chart: string }
           <p className="eyebrow">{tr(lang, "nav.charts")}</p>
           <h1>{name}</h1>
           <p className="notice" role="note">{row.off ? textOf(row.off as never, lang) : tr(lang, "charts.notYet")}</p>
-          <p><a className="link" href="#charts">{tr(lang, "charts.back")}</a></p>
+          <p><a className="link" href={close}>{tr(lang, "charts.back")}</a></p>
         </div>
       )}
-      {phase === "done" && (
+      {spaces && row && (
+        <div className="page charts-done charts-spaces">
+          <p className="eyebrow">{tr(lang, "nav.charts")}</p>
+          <h1>{tAdd(lang, "pick.title", { chart: name })}</h1>
+          <p className="lead">{tAdd(lang, "pick.lead")}</p>
+          <ul className="charts-space-list">
+            {spaces.map(x => <li key={x.id} data-space={x.id}><a className="spaces-button space-add-open" href={spacesHash({ view: "add", space: x.id, chart })}>{x.title}</a></li>)}
+          </ul>
+          <p><a className="link" href="#spaces">{tAdd(lang, "pick.spaces")}</a> · <a className="link" href="#charts">{tr(lang, "charts.back")}</a></p>
+        </div>
+      )}
+      {phase === "done" && !into && (
         <div className="page charts-done">
           <p className="eyebrow">{tr(lang, "nav.charts")}</p>
           <h1>{tr(lang, "charts.added", { chart: name })}</h1>
@@ -154,7 +196,7 @@ function ChartAdd({ session, lang, source, agent, chart }: P & { chart: string }
           <p><a className="setup-button charts-open" href={chartsHash({ chart })}>{tr(lang, "charts.open")}</a></p>
         </div>
       )}
-      <div className="setup-screens" ref={box} hidden={phase === "done" || missing || blocked} />
+      <div className="setup-screens" ref={box} hidden={phase === "done" || missing || blocked || !!spaces} />
     </main>
   );
 }
@@ -218,7 +260,7 @@ function ChartDetailPage({ session, lang, source, agent, example, chart }: P & {
 type JourneyEl = HTMLElement & { onboarding?: unknown; view?: { complete?: boolean; missing?: string[] } };
 
 /** Removes a chart: asked once, then its remove quest undoes what it made, each step with its plan; then it is forgotten. */
-function ChartRemove({ session, lang, chart }: P & { chart: string }) {
+function ChartRemove({ session, lang, chart, space }: P & { chart: string; space?: string }) {
   const box = useRef<HTMLDivElement>(null);
   const [asked, setAsked] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -226,31 +268,32 @@ function ChartRemove({ session, lang, chart }: P & { chart: string }) {
     if (!asked) return;
     let gone = false, j: JourneyEl | undefined;
     (async () => {
-      const r = await session.client.chartRemove?.(chart);
+      const client = clientIn(session, space);
+      const r = await client.chartRemove?.(chart);
       if (gone || !r) return;
       j = document.createElement("alta-journey") as JourneyEl;
       j.setAttribute("play", "");
       j.setAttribute("hide-skipped", "");
       j.addEventListener("alta-journey-change", async () => {
         if (!j?.view?.complete) return;
-        await session.client.chartForget?.(chart).catch(() => undefined);
-        goTo("#charts");
+        await client.chartForget?.(chart).catch(() => undefined);
+        goTo(space ? backOf(chart, space) : "#charts");
       });
       j.onboarding = { schema: "alta.onboarding/0.3", beats: [{ id: chart, kind: "quest", quest: r.quest }] };
       box.current?.append(j);
     })().catch(() => { if (!gone) setFailed(true); });
     return () => { gone = true; j?.remove(); };
-  }, [session, chart, asked]);
+  }, [session, chart, asked, space]);
   return (
-    <main className="main charts" id="charts">
+    <main className="main charts" id="charts" data-space={space}>
       <div className="page">
-        <p className="eyebrow"><a className="link" href="#charts">{tr(lang, "charts.back")}</a> / <a className="link" href={chartsHash({ chart })}>{chart}</a></p>
+        <p className="eyebrow">{space ? <a className="link" href={backOf(chart, space)}>{space}</a> : <a className="link" href="#charts">{tr(lang, "charts.back")}</a>} / <a className="link" href={space ? spacesHash({ view: "instance", space, chart }) : chartsHash({ chart })}>{chart}</a></p>
         {!asked && (
           <div className="charts-remove">
             <p className="lead">{tr(lang, "charts.removeAsk", { chart })}</p>
             <p className="charts-remove-acts">
               <button type="button" className="setup-button" onClick={() => setAsked(true)}>{tr(lang, "charts.removeYes")}</button>
-              <a className="link" href={chartsHash({ chart })}>{tr(lang, "charts.removeNo")}</a>
+              <a className="link" href={space ? spacesHash({ view: "instance", space, chart }) : chartsHash({ chart })}>{tr(lang, "charts.removeNo")}</a>
             </p>
           </div>
         )}
@@ -264,7 +307,9 @@ function ChartRemove({ session, lang, chart }: P & { chart: string }) {
 type ChoiceEl = HTMLElement & { choices?: unknown[] };
 
 /** Changes one value of a chart added: the value asked, then a new revision of its release and its install quest. */
-function ChartValue({ session, lang, source, chart, value }: P & { chart: string; value: string }) {
+function ChartValue({ session, lang, source, chart, value, space }: P & { chart: string; value: string; space?: string }) {
+  const client = clientIn(session, space);
+  const after = space ? spacesHash({ view: "instance", space, chart }) : chartsHash({ chart });
   const [edit, setEdit] = useState<ValueEdit | null>();
   const [name, setName] = useState<unknown>();
   const [picked, setPicked] = useState("");
@@ -276,7 +321,7 @@ function ChartValue({ session, lang, source, chart, value }: P & { chart: string
     let gone = false;
     (async () => {
       const c = (await source.charts()).find(x => x.id === chart);
-      const history = !session.demo && session.client.chartHistory ? (await session.client.chartHistory(chart).catch(() => null))?.releases ?? [] : [];
+      const history = !session.demo && client.chartHistory ? (await client.chartHistory(chart).catch(() => null))?.releases ?? [] : [];
       if (gone) return;
       const e = c ? valueEditOf(c, value, history) : undefined;
       setName(c?.title);
@@ -284,7 +329,7 @@ function ChartValue({ session, lang, source, chart, value }: P & { chart: string
       if (e) setPicked(e.now);
     })().catch(() => { if (!gone) setEdit(null); });
     return () => { gone = true; };
-  }, [session, source, chart, value]);
+  }, [session, source, chart, value, space]);
   // A choice (or on and off) is the library's choice group; text and numbers are a field.
   useEffect(() => {
     if (!edit || (edit.kind !== "choice" && edit.kind !== "boolean") || phase !== "ask") return;
@@ -302,15 +347,15 @@ function ChartValue({ session, lang, source, chart, value }: P & { chart: string
     if (!edit) return;
     if (edit.required && picked === "") { setProblem(tr(lang, "charts.valueNeeded")); return; }
     if (edit.pattern && !new RegExp(edit.pattern).test(picked)) { setProblem(tr(lang, "charts.valueBad")); return; }
-    if (picked === edit.now) { goTo(chartsHash({ chart })); return; }
+    if (picked === edit.now) { goTo(after); return; }
     setProblem(undefined);
     setPhase("run");
     try {
-      const r = await session.client.chartInstall?.({ id: chart, values: valuesWith(edit, picked) });
+      const r = await client.chartInstall?.({ id: chart, values: valuesWith(edit, picked) });
       if (!r) throw new Error("no install");
       const j = document.createElement("alta-journey") as JourneyEl;
       j.setAttribute("play", ""); j.setAttribute("hide-skipped", "");
-      j.addEventListener("alta-journey-change", () => { if (j.view?.complete) goTo(chartsHash({ chart })); });
+      j.addEventListener("alta-journey-change", () => { if (j.view?.complete) goTo(after); });
       j.onboarding = { schema: "alta.onboarding/0.3", beats: [{ id: chart, kind: "quest", quest: r.quest }] };
       box.current?.append(j);
     } catch (e) {
@@ -322,7 +367,7 @@ function ChartValue({ session, lang, source, chart, value }: P & { chart: string
   return (
     <main className="main charts" id="charts">
       <div className="page charts-value">
-        <p className="eyebrow"><a className="link" href="#charts">{tr(lang, "charts.back")}</a> / <a className="link" href={chartsHash({ chart })}>{title}</a></p>
+        <p className="eyebrow">{space ? <a className="link" href={backOf(chart, space)}>{space}</a> : <a className="link" href="#charts">{tr(lang, "charts.back")}</a>} / <a className="link" href={after}>{title}</a></p>
         {edit === null && <p className="notice" role="note">{tr(lang, "charts.missing")}</p>}
         {edit && (
           <>
@@ -339,7 +384,7 @@ function ChartValue({ session, lang, source, chart, value }: P & { chart: string
                 {problem && <p className="notice" role="alert">{problem}</p>}
                 <p className="charts-remove-acts">
                   <button type="button" className="setup-button" onClick={() => void save()}>{tr(lang, "charts.valueSave")}</button>
-                  <a className="link" href={chartsHash({ chart })}>{tr(lang, "charts.valueCancel")}</a>
+                  <a className="link" href={after}>{tr(lang, "charts.valueCancel")}</a>
                 </p>
                 <p className="charts-value-note">{tr(lang, "charts.valueNote")}</p>
               </>

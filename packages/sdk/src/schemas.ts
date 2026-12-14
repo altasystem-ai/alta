@@ -315,6 +315,11 @@ const SYSTEM: Schema = obj({
       documents: obj({ total: { type: "integer", minimum: 0 }, stale: { type: "integer", minimum: 0 }, disputed: { type: "integer", minimum: 0 }, bytes: { type: "integer", minimum: 0 } }, ["total", "stale", "disputed", "bytes"], { additionalProperties: false }),
       search: { enum: [...KNOWLEDGE_SEARCH] }, full: { const: true },
     }, ["blocks", "documents", "search"], { additionalProperties: false }),
+    // Its channel groups as the spaces file names them (alta-system-1 §3a), never a group's address.
+    talk: arr(obj({
+      id: str({ pattern: TALK_ID.source }), title: str({ pattern: "^[^\\u0000-\\u001f]*\\S[^\\u0000-\\u001f]*$", maxLength: SPACE_TITLE_MAX }),
+      provider: str({ pattern: "^[a-z][a-z0-9-]{0,31}$" }), for: { enum: [...TALK_FOR] },
+    }, ["id", "title", "provider", "for"], { additionalProperties: false }), { minItems: 1, maxItems: MAX_TALK }),
   }, ["id", "title", "sync", "health", "roles"], { additionalProperties: false }), { minItems: 1 }),
   releases: arr(obj({
     chart: str({ pattern: CHART_ID }), space: str({ pattern: `^${scopeUntil("$")}$` }), version: str({ pattern: VERSION }), revision: { type: "integer", minimum: 1 }, pinned: { const: true },
@@ -440,11 +445,15 @@ const DECISIONS: Schema = obj({
   closed: arr(obj({
     ...DEC_COMMON(), outcome: { enum: [...DECISION_OUTCOMES] }, by: { enum: [...DECISION_BY] }, agreement: str({ pattern: AGREEMENT_ID.source }), at: str({ pattern: DEC_DATE }),
   }, ["id", "kind", "title", "outcome", "by", "at"], { additionalProperties: false }), { maxItems: DECISIONS_MAX_CLOSED }),
+  waiting: obj({
+    total: { type: "integer", minimum: 0 },
+    spaces: { type: "object", propertyNames: { pattern: SPACE_ID.source }, additionalProperties: { type: "integer", minimum: 1 } },
+  }, ["total", "spaces"], { additionalProperties: false }),
   notify: obj({
     perDay: { type: "integer", minimum: 0, maximum: DECISIONS_MAX_PER_DAY }, quiet: str({ pattern: DECISIONS_QUIET.source }), gap: str({ pattern: DECISIONS_GAP.source }),
     used: { type: "integer", minimum: 0 }, next: str({ pattern: DEC_DATE }),
   }, ["perDay", "quiet", "gap", "used"], { additionalProperties: false }),
-}, ["format", "at", "target", "open", "closed", "notify"], { additionalProperties: false });
+}, ["format", "at", "target", "open", "closed", "waiting", "notify"], { additionalProperties: false });
 
 // The owner's standing agreements (alta.agreements/0.1, docs/standards/alta-decisions-0.1.md); `checkAgreements` is the
 // reference: an end within 90 days of the give, the instance, the flow, the step and its approval are its own.

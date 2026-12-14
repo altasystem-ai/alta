@@ -107,6 +107,19 @@ describe("the queue", () => {
     expect(ev).toContain(`"decision":"step:${run}:choose"`);
   });
 
+  it("says what a pick offers, as the engine reads it: its items, their folder, its bounds; 404 for an instance that is not a pick", async () => {
+    const v = await get(`/api/flows/runs/${run}/pick?key=choose`);
+    expect(v).toMatchObject({ status: 200, body: {
+      key: "choose", folder: "work/ideas", min: 1, max: 2, verdict: false,
+      items: [{ id: "idea-1", title: "Spring collection", file: "idea-1.md" }, { id: "idea-2", title: "Linen shirt" }, { id: "idea-3", title: "Behind the scenes" }],
+    } });
+    // An item's file is read with the run's file view, under the folder given.
+    expect((await get(`/api/flows/runs/${run}/file?path=${encodeURIComponent(`${v.body.folder}/idea-1.md`)}`)).body.text).toBe("one\n");
+    expect((await get(`/api/flows/runs/${run}/pick?key=ideas`)).status).toBe(404);
+    expect((await get(`/api/flows/runs/${run}/pick?key=nothing`)).status).toBe(404);
+    expect((await get(`/api/flows/runs/${run}/pick`)).status).toBe(404);
+  });
+
   it("refuses a pick out of its bounds, then keeps a subset: picked.json, by owner, closed as picked", async () => {
     const answer = (body: unknown) => call("POST", `/api/flows/runs/${run}/answer`, body, PAGE);
     expect((await answer({ key: "choose", picked: ["idea-9"] })).body.problems[0]).toMatch(/idea-9 is not one of the items/);
@@ -295,8 +308,12 @@ describe("the demo", () => {
     const q = await call("GET", "/api/decisions", undefined, {}, demo.base);
     expect(q.status).toBe(200);
     expect(q.body.format).toBe("alta.decisions/0.1");
-    const acme = await call("GET", "/api/decisions?space=acme", undefined, {}, demo.base);
-    expect(acme.body.open.every((d: any) => d.space === "acme")).toBe(true);
+    const bakery = await call("GET", "/api/decisions?space=bakery", undefined, {}, demo.base);
+    expect(bakery.body.open.length).toBeGreaterThan(0);
+    expect(bakery.body.open.every((d: any) => d.space === "bakery")).toBe(true);
+    // What waits, as the server counts it: the item put aside is not counted.
+    expect(q.body.waiting).toEqual({ total: 3, spaces: { bakery: 2 } });
+    expect(bakery.body.waiting).toEqual({ total: 2, spaces: { bakery: 2 } });
     for (const p of ["/api/decisions/later", "/api/decisions/notify", "/api/agreements/revoke", "/api/agreements/pause"])
       expect((await call("POST", p, {}, {}, demo.base)).status, p).toBe(403);
   });

@@ -1,0 +1,337 @@
+{
+  "$comment": "Built by scripts/knowledge-demo.mjs from content/demo/space (the demo server's answers on a fixed clock); do not edit by hand.",
+  "space": "bakery",
+  "profile": {
+    "space": "bakery",
+    "blocks": {
+      "offer": {
+        "key": "offer",
+        "title": {
+          "en": "Offer",
+          "fr": "Offre"
+        },
+        "scope": "space",
+        "state": "confirmed",
+        "rev": 3,
+        "confirmed": {
+          "text": "Sourdough bread and pastries, sold in the shop and delivered within 5 km. The brunch box on Sunday is the product to push first.",
+          "at": "2026-12-09T08:02:11Z",
+          "by": "owner",
+          "rev": 3
+        },
+        "declared": [
+          "team-lead"
+        ],
+        "max": 1500,
+        "hint": {
+          "en": "What the space sells: products or services, prices, what to push first.",
+          "fr": "Ce que l'espace vend : produits ou services, prix, ce qui est à pousser en premier."
+        },
+        "ask": {
+          "en": "What is sold, at what price, and what should be pushed first?",
+          "fr": "Qu'est-ce qui est vendu, à quel prix, et que faut-il pousser en premier ?"
+        }
+      },
+      "audience": {
+        "key": "audience",
+        "title": {
+          "en": "Audience",
+          "fr": "Cible"
+        },
+        "scope": "space",
+        "state": "proposed",
+        "rev": 1,
+        "proposed": {
+          "text": "Families of the neighbourhood on weekends, and offices nearby for lunch on weekdays.",
+          "by": "team-lead",
+          "agent": "director",
+          "at": "2026-12-13T17:40:00Z",
+          "why": "Said in the interview of 13 December.",
+          "from": [
+            "d-20261213-q8m2rt"
+          ]
+        },
+        "declared": [
+          "team-lead"
+        ],
+        "max": 1500,
+        "hint": {
+          "en": "Who buys and who decides: the kinds of customers, and the share of the sales each one makes.",
+          "fr": "Qui achète et qui décide : les types de clients, et la part du chiffre que fait chacun."
+        },
+        "ask": {
+          "en": "Who buys, and what share of the sales does each kind of customer make?",
+          "fr": "Qui achète, et quelle part du chiffre fait chaque type de client ?"
+        }
+      },
+      "positioning": {
+        "key": "positioning",
+        "title": {
+          "en": "Positioning",
+          "fr": "Positionnement"
+        },
+        "scope": "space",
+        "state": "empty",
+        "rev": 0,
+        "declared": [
+          "team-lead"
+        ],
+        "max": 1500,
+        "hint": {
+          "en": "What sets the offer apart, and the competitors it is compared with.",
+          "fr": "Ce qui distingue l'offre, et les concurrents auxquels elle est comparée."
+        },
+        "ask": {
+          "en": "What sets the offer apart, and who are the competitors?",
+          "fr": "Qu'est-ce qui distingue l'offre, et qui sont les concurrents ?"
+        }
+      },
+      "goals": {
+        "key": "goals",
+        "title": {
+          "en": "Goals",
+          "fr": "Objectifs"
+        },
+        "scope": "space",
+        "state": "empty",
+        "rev": 0,
+        "declared": [
+          "team-lead"
+        ],
+        "max": 1500,
+        "hint": {
+          "en": "The goal of the next 90 days, and the figure that measures it.",
+          "fr": "L'objectif des 90 prochains jours, et le chiffre qui le mesure."
+        },
+        "ask": {
+          "en": "What is the goal of the next 90 days, and which figure measures it?",
+          "fr": "Quel est l'objectif des 90 prochains jours, et quel chiffre le mesure ?"
+        }
+      },
+      "voice": {
+        "key": "voice",
+        "title": {
+          "en": "Voice and rules",
+          "fr": "Style et règles"
+        },
+        "scope": "space",
+        "state": "empty",
+        "rev": 2,
+        "declined": {
+          "at": "2026-12-12T09:00:00Z",
+          "by": "director"
+        },
+        "declared": [
+          "team-lead"
+        ],
+        "max": 800,
+        "hint": {
+          "en": "How every published text sounds: the form of address, the length of sentences, the words to avoid.",
+          "fr": "La façon dont sonne chaque texte publié : la forme d'adresse, la longueur des phrases, les mots à éviter."
+        },
+        "ask": {
+          "en": "How should the published texts sound, and what must they never say?",
+          "fr": "Quel style pour les textes publiés, et que ne doivent-ils jamais dire ?"
+        }
+      },
+      "material": {
+        "key": "material",
+        "title": {
+          "en": "Material",
+          "fr": "Matière"
+        },
+        "scope": "space",
+        "state": "empty",
+        "rev": 0,
+        "declared": [
+          "team-lead"
+        ],
+        "max": 1500,
+        "hint": {
+          "en": "Where the photos, testimonials and brand files are, and what must not be reused.",
+          "fr": "Où sont les photos, les témoignages et les fichiers de la marque, et ce qui ne doit pas être réutilisé."
+        },
+        "ask": {
+          "en": "Where are the photos and testimonials, and what must not be reused?",
+          "fr": "Où sont les photos et les témoignages ? Que ne faut-il pas réutiliser ?"
+        }
+      },
+      "marketing-machine/budget": {
+        "key": "marketing-machine/budget",
+        "title": {
+          "en": "Budget, accounts and competitors",
+          "fr": "Budget, comptes et concurrents"
+        },
+        "scope": "chart",
+        "state": "empty",
+        "rev": 0,
+        "declared": [
+          "marketing-machine"
+        ],
+        "max": 1500,
+        "hint": {
+          "en": "The monthly ad budget and its currency, the ids of the Meta ad account and of the Instagram and TikTok accounts, and the competitors' accounts to watch.",
+          "fr": "Le budget mensuel de publicité et sa devise, les identifiants du compte publicitaire Meta et des comptes Instagram et TikTok, et les comptes des concurrents à suivre."
+        },
+        "ask": {
+          "en": "What may be spent on ads each month, on which accounts, and which competitors are worth watching?",
+          "fr": "Combien peut être dépensé en publicité chaque mois, sur quels comptes, et quels concurrents valent d'être suivis ?"
+        }
+      },
+      "marketing-machine/site": {
+        "key": "marketing-machine/site",
+        "title": {
+          "en": "The site",
+          "fr": "Le site"
+        },
+        "scope": "chart",
+        "state": "empty",
+        "rev": 0,
+        "declared": [
+          "marketing-machine"
+        ],
+        "max": 600,
+        "hint": {
+          "en": "The address of the site, the absolute path of the git folder that holds its source, the folder of its articles in it, and the Search Console property.",
+          "fr": "L'adresse du site, le chemin absolu du dossier git qui tient sa source, le dossier de ses articles dedans, et la propriété Search Console."
+        },
+        "ask": {
+          "en": "Where is the source of the site kept (a git folder on this machine), and where do its articles go?",
+          "fr": "Où est gardée la source du site (un dossier git sur cette machine), et où vont ses articles ?"
+        }
+      }
+    }
+  },
+  "rows": [
+    {
+      "id": "d-20261214-t4r7nd",
+      "title": "An article: why sourdough keeps longer",
+      "kind": "thread.result",
+      "by": "engine",
+      "at": "2026-12-14T09:12:40Z",
+      "confirmed": false,
+      "thread": "th-k3v9q2m7x1pa",
+      "bytes": 207,
+      "excerpt": "Two versions, one short. - /Users/maya/.local/share/alta/spaces/bakery/threads/th-k3v9q2m7x1pa/result/article.md - /Users/maya/.local/share/alta/spaces/bakery/threads/th-k3v9q2m7x1pa/result/article-short.md",
+      "status": "current"
+    },
+    {
+      "id": "d-20261214-k3p9qa",
+      "title": "Article: why sourdough keeps longer",
+      "kind": "marketing-machine.article",
+      "by": "marketing-machine",
+      "agent": "marketer",
+      "at": "2026-12-14T09:12:00Z",
+      "confirmed": false,
+      "about": [
+        "offer"
+      ],
+      "bytes": 231,
+      "excerpt": "# Why sourdough keeps longer A slow rise gives the crumb its acidity, and the acidity keeps the bread fresh for three to four days. The article explains the method of the bakery, the flour it uses, and how to keep a loaf at home.",
+      "status": "current"
+    },
+    {
+      "id": "d-20261213-q8m2rt",
+      "title": "What the owner said about Sundays",
+      "kind": "team-lead.decision-note",
+      "by": "team-lead",
+      "agent": "director",
+      "at": "2026-12-13T17:35:00Z",
+      "confirmed": false,
+      "about": [
+        "offer",
+        "audience"
+      ],
+      "bytes": 152,
+      "excerpt": "\"From January, a brunch box every Sunday: bread, two pastries, butter and jam, 18 euros. Families come on weekends; the offices nearby come for lunch.\"",
+      "status": "current"
+    },
+    {
+      "id": "d-20261207-w1r8ka",
+      "title": "Weekly report, week 49",
+      "kind": "team-lead.weekly-report",
+      "by": "team-lead",
+      "agent": "director",
+      "at": "2026-12-07T18:00:00Z",
+      "confirmed": false,
+      "about": [
+        "offer"
+      ],
+      "bytes": 151,
+      "excerpt": "Bread sold out three days out of six. Two customers asked for a brunch box on Sunday. Next week: try the brunch box on Sunday, with a post on Friday.",
+      "status": "current"
+    }
+  ],
+  "documents": {
+    "d-20261214-t4r7nd": {
+      "header": {
+        "schema": "alta.document/0.1",
+        "id": "d-20261214-t4r7nd",
+        "title": "An article: why sourdough keeps longer",
+        "kind": "thread.result",
+        "source": "thread",
+        "by": "engine",
+        "at": "2026-12-14T09:12:40Z",
+        "confirmed": false,
+        "thread": "th-k3v9q2m7x1pa"
+      },
+      "status": "current",
+      "body": "Two versions, one short.\n- /Users/maya/.local/share/alta/spaces/bakery/threads/th-k3v9q2m7x1pa/result/article.md\n- /Users/maya/.local/share/alta/spaces/bakery/threads/th-k3v9q2m7x1pa/result/article-short.md\n"
+    },
+    "d-20261214-k3p9qa": {
+      "header": {
+        "schema": "alta.document/0.1",
+        "id": "d-20261214-k3p9qa",
+        "title": "Article: why sourdough keeps longer",
+        "kind": "marketing-machine.article",
+        "source": "agent",
+        "by": "marketing-machine",
+        "agent": "marketer",
+        "at": "2026-12-14T09:12:00Z",
+        "confirmed": false,
+        "about": [
+          "offer"
+        ]
+      },
+      "status": "current",
+      "body": "# Why sourdough keeps longer\n\nA slow rise gives the crumb its acidity, and the acidity keeps the bread fresh for three to four days. The article\nexplains the method of the bakery, the flour it uses, and how to keep a loaf at home.\n"
+    },
+    "d-20261213-q8m2rt": {
+      "header": {
+        "schema": "alta.document/0.1",
+        "id": "d-20261213-q8m2rt",
+        "title": "What the owner said about Sundays",
+        "kind": "team-lead.decision-note",
+        "source": "agent",
+        "by": "team-lead",
+        "agent": "director",
+        "at": "2026-12-13T17:35:00Z",
+        "confirmed": false,
+        "about": [
+          "offer",
+          "audience"
+        ]
+      },
+      "status": "current",
+      "body": "\"From January, a brunch box every Sunday: bread, two pastries, butter and jam, 18 euros. Families come on weekends;\nthe offices nearby come for lunch.\"\n"
+    },
+    "d-20261207-w1r8ka": {
+      "header": {
+        "schema": "alta.document/0.1",
+        "id": "d-20261207-w1r8ka",
+        "title": "Weekly report, week 49",
+        "kind": "team-lead.weekly-report",
+        "source": "agent",
+        "by": "team-lead",
+        "agent": "director",
+        "at": "2026-12-07T18:00:00Z",
+        "confirmed": false,
+        "about": [
+          "offer"
+        ]
+      },
+      "status": "current",
+      "body": "Bread sold out three days out of six. Two customers asked for a brunch box on Sunday.\n\nNext week: try the brunch box on Sunday, with a post on Friday.\n"
+    }
+  }
+}

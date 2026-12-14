@@ -506,6 +506,55 @@
      "description": "Optional, `true`: a limit of the space is reached; an agent's new document is refused."
     },
     {
+     "name": "spaces.talk",
+     "anchor": "system-spaces-talk",
+     "depth": 1,
+     "type": "object[]",
+     "required": false,
+     "description": "The space's channel groups, 1 to 4, as its file of spaces holds them: where its agents write. Never the group's own address.",
+     "bounds": "1 to 4 items"
+    },
+    {
+     "name": "spaces.talk.id",
+     "anchor": "system-spaces-talk-id",
+     "depth": 2,
+     "type": "string",
+     "required": true,
+     "description": "The group's id in the space.",
+     "bounds": "matches `^[a-z][a-z0-9-]{0,31}$`"
+    },
+    {
+     "name": "spaces.talk.title",
+     "anchor": "system-spaces-talk-title",
+     "depth": 2,
+     "type": "string",
+     "required": true,
+     "description": "The group's name, one line.",
+     "bounds": "at most 60 characters, matches `^[^\\u0000-\\u001f]*\\S[^\\u0000-\\u001f]*$`"
+    },
+    {
+     "name": "spaces.talk.provider",
+     "anchor": "system-spaces-talk-provider",
+     "depth": 2,
+     "type": "string",
+     "required": true,
+     "description": "The channel provider of the group, such as `telegram`.",
+     "bounds": "matches `^[a-z][a-z0-9-]{0,31}$`"
+    },
+    {
+     "name": "spaces.talk.for",
+     "anchor": "system-spaces-talk-for",
+     "depth": 2,
+     "type": "enum",
+     "required": true,
+     "description": "Which agents of the space write there: `lead`, `members` or `all`.",
+     "values": [
+      "lead",
+      "members",
+      "all"
+     ]
+    },
+    {
      "name": "releases",
      "anchor": "system-releases",
      "depth": 0,

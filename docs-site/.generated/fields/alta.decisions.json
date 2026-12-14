@@ -557,6 +557,31 @@
      "bounds": "matches `^\\d{4}-\\d{2}-\\d{2}T`"
     },
     {
+     "name": "waiting",
+     "anchor": "decisions-waiting",
+     "depth": 0,
+     "type": "object",
+     "required": true,
+     "description": "How many open items wait for the owner now (those not put aside), counted by the server: a page reads it, never counts."
+    },
+    {
+     "name": "waiting.total",
+     "anchor": "decisions-waiting-total",
+     "depth": 1,
+     "type": "integer",
+     "required": true,
+     "description": "The open items with no `later`, every space and the machine scope together.",
+     "bounds": "at least 0"
+    },
+    {
+     "name": "waiting.spaces",
+     "anchor": "decisions-waiting-spaces",
+     "depth": 1,
+     "type": "map of integer",
+     "required": true,
+     "description": "The same, by space: each space that has one, with its count."
+    },
+    {
      "name": "notify",
      "anchor": "decisions-notify",
      "depth": 0,

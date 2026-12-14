@@ -8,14 +8,14 @@
 //   POST /api/spaces/<space>/profile/<key>              { do: confirm | write | decline | clear, rev, text? } → { block }
 //                                                        (a chart block: /profile/<chart>/<block>); 409 StaleRev with the
 //                                                        block as it is now
-//   GET  /api/spaces/<space>/documents?q=&kind=&about=&since=&status=&n=   { rows }
+//   GET  /api/spaces/<space>/documents?q=&kind=&about=&since=&by=&thread=&status=&n=   { rows }
 //   GET  /api/spaces/<space>/documents/<id>             { header, status, body }; ?file=1: the file the owner added
 //   POST /api/spaces/<space>/documents                  { kind: "owner.note", title, body, about? } → 201 { id }
 //   PUT  /api/spaces/<space>/files/<name>?title=&note=  the file as it is, ≤ 25 MB → 201 { id }
 //   POST /api/spaces/<space>/documents/<id>             { do: confirm | unconfirm | stale | remove }
 //   POST /api/spaces/<space>/reindex                    {} → { documents, problems }: the index rebuilt from the headers
 //
-// A space that is not one of the machine's answers 404. A demo serves the example space's knowledge (examples/space,
+// A space that is not one of the machine's answers 404. A demo serves the example space's knowledge (content/demo/space,
 // the space `bakery`) and keeps nothing: every POST and PUT answers 403.
 
 import { readBody, send } from "../http.mjs";
@@ -59,7 +59,7 @@ export default [
   { method: "GET", path: "/api/spaces/:space/documents", handler: (req, res, url, { space }) => {
     const store = storeOf(space);
     if (!store) return noSpace(res, space);
-    const q = Object.fromEntries(["q", "kind", "about", "since", "status"].map(k => [k, url.searchParams.get(k) ?? undefined]).filter(([, v]) => v !== undefined));
+    const q = Object.fromEntries(["q", "kind", "about", "since", "by", "thread", "status"].map(k => [k, url.searchParams.get(k) ?? undefined]).filter(([, v]) => v !== undefined));
     if (url.searchParams.has("n")) q.n = Number(url.searchParams.get("n"));
     return answer(res, searchDocuments(store, q));
   } },

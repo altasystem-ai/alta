@@ -3,7 +3,7 @@
 // Its format, its checks and the refusals are the core's (core/spaces/spaces.ts); this module reads and writes it.
 //
 //   readSpaces(home)                the file when it passes `checkSpaces`, else null (a broken file is never written over)
-//   spacesOfDocument(home)          [{ id, title }] for the machine's document: the file's, else `default` with its title
+//   spacesOfDocument(home)          [{ id, title, talk? }] for the machine's document: the file's, else `default` with its title
 //   ensureSpaces(home, now)         writes the file with `default` when there is none (the first start)
 //   addSpace({ id, title })         a new space (409 SpaceExists, 409 SpacesFull, 400 a bad id or title)
 //   renameSpace(id, title)          the owner's new title (an id never changes)
@@ -37,7 +37,7 @@ const broken = home => existsSync(spacesFile(home)) && !readSpaces(home);
 /** The spaces the machine's document lists: the file's ids and titles, else `default` and its first title. */
 export function spacesOfDocument(home = HOME) {
   const doc = readSpaces(home);
-  return doc ? doc.spaces.map(s => ({ id: s.id, title: s.title })) : [{ id: DEFAULT_SPACE, title: SP.DEFAULT_SPACE_TITLE.en }];
+  return doc ? doc.spaces.map(s => ({ id: s.id, title: s.title, ...(s.talk?.length ? { talk: s.talk } : {}) })) : [{ id: DEFAULT_SPACE, title: SP.DEFAULT_SPACE_TITLE.en }];
 }
 
 /** Writes the file, checked, atomically, mode 600. */

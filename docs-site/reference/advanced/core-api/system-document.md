@@ -351,6 +351,8 @@ interface SystemSpace {
   missing?: { chart: string; role: string }[];
   /** What the space knows (RFC 0021, alta-knowledge-0.1 §9): the states of its blocks and counts, never a text. */
   knowledge?: SpaceKnowledge;
+  /** Its channel groups as the spaces file names them (alta-spaces-0.1 §3): never a group's address. */
+  talk?: Talk[];
 }
 ```
 
@@ -438,7 +440,7 @@ no other instance of the space holds.
 
 ```ts
 function spaceRows(
-  spaces: readonly { id: string; title: string }[],
+  spaces: readonly { id: string; title: string; talk?: readonly Talk[] }[],
   releases: readonly Pick<SystemRelease, "chart" | "space" | "sync" | "health">[],
   charts: readonly { id: string; space?: unknown }[],
 ): SystemSpace[]

@@ -64,5 +64,6 @@
       "at": "2026-12-08T11:20:00Z"
     }
   ],
+  "waiting": { "total": 2, "spaces": { "acme": 1 } },
   "notify": { "perDay": 4, "quiet": "21:00-08:00", "gap": "2h", "used": 1, "next": "2026-12-14T12:05:00Z" }
 }

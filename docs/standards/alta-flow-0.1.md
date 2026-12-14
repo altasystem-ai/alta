@@ -661,6 +661,8 @@ GET  /api/flows/<id>/digests             { files: { <path>: sha256 } }: what an 
 GET  /api/flows/runs?flow=<id>           RunsIndex { runs: RunSummary[] }, newest first
 GET  /api/flows/runs/<run>               RunDetail { run, flow, summary, files, dashboard? }
 GET  /api/flows/runs/<run>/file?path=    FileView of flow/…, work/… or inputs/… of the run's folder
+GET  /api/flows/runs/<run>/pick?key=     PickView { key, folder, items, min, max, verdict }: what a pick instance offers;
+                                         404 for an instance that is not a pick or whose items.json is not valid
 POST /api/flows/<id>/runs                { inputs, title?, engine? } → 201 { run: RunSummary }; 409 { error: "not approved", unapproved }
                                          or { error: "engine not available", engine }
                                          or { error: "flow not served", engine, why }: the engine's worker does not serve
@@ -677,8 +679,11 @@ POST /api/flows/<id>/approve             { files } as /digests gave them → { u
 ```
 
 ```
-FlowSummary { id, version, title, summary?, steps, by: { agent, script, human }, problems, unapproved,
-              runs: { total, running, asking, failed, done, cancelled }, last?: RunSummary }
+FlowSummary { id, version, title, summary?, key?, space?, chart?, steps, by: { agent, script, human }, problems,
+              unapproved, runs: { total, running, asking, failed, done, cancelled }, last?: RunSummary }
+                                                   key: `<space>--<id>`, its id in these routes, for a flow of a space
+                                                   other than default; space: that space; chart: the flow's `chart`
+                                                   (with space, the instance whose flow it is)
 RunSummary  { id, title?, flow: { id, version }, state, engine?, error?, startedAt, endedAt?,
               progress: { done, total }            instances done or skipped / all instances
               asking }                             instances waiting for a person
@@ -698,7 +703,11 @@ Engine      { id, title, available, default?, dashboard? }   default: the engine
   `agreement` ([alta-decisions-0.1](alta-decisions-0.1.md) §3). This tells a page from the command line; it is not a
   proof of the owner's gesture.
 - **A pick** takes `picked` (the ids kept) and `comment?`; the server reads the items from the `items.json` the step
-  chooses among, refuses an answer `pickProblem` refuses (400), and writes `picked.json` (§5.4).
+  chooses among, refuses an answer `pickProblem` refuses (400), and writes `picked.json` (§5.4). A page reads what it
+  offers from `/pick`, never from the folder itself: `items` as the engine reads them (`pickItemsOf`), `folder` the
+  run's relative folder they are in (`work/<items>`, or `work/<items>@<item>` when the step that wrote it went through
+  the same list; an item's `file` is read with the file view at `<folder>/<file>`), `min` and `max` as `pickBounds`
+  gives them, `verdict` true when keeping nothing is a no that needs a comment. With `--demo` it answers 404.
 - **Files stay in their folder.** A file view takes a relative path, never `..`, an absolute path, a dot folder or a
   symbolic link on the way; it gives the text of a UTF-8 file, at most 256 KB (`truncated` beyond), else `binary`.
 - **A file a page gives is a file it sent.** A file input of a run and a person's `files` are paths the server gave

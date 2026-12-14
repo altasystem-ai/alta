@@ -263,6 +263,48 @@
             ],
             "additionalProperties": false,
             "description": "Optional: what the space knows (alta-knowledge-0.1 §9), the states of its blocks and counts of its documents, never a text; absent when no chart of the space declares knowledge and it keeps nothing."
+          },
+          "talk": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9-]{0,31}$",
+                  "description": "The group's id in the space."
+                },
+                "title": {
+                  "type": "string",
+                  "pattern": "^[^\\u0000-\\u001f]*\\S[^\\u0000-\\u001f]*$",
+                  "maxLength": 60,
+                  "description": "The group's name, one line."
+                },
+                "provider": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9-]{0,31}$",
+                  "description": "The channel provider of the group, such as `telegram`."
+                },
+                "for": {
+                  "enum": [
+                    "lead",
+                    "members",
+                    "all"
+                  ],
+                  "description": "Which agents of the space write there: `lead`, `members` or `all`."
+                }
+              },
+              "required": [
+                "id",
+                "title",
+                "provider",
+                "for"
+              ],
+              "additionalProperties": false
+            },
+            "minItems": 1,
+            "maxItems": 4,
+            "description": "The space's channel groups, 1 to 4, as its file of spaces holds them: where its agents write. Never the group's own address."
           }
         },
         "required": [

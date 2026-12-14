@@ -17,7 +17,7 @@ const served = (ids: string[]) => ({ game: { branches: [{ id: "core", quests: id
 describe("catalogView", () => {
   const v = catalogView(DEMO_CATALOG, DEMO_SYSTEM);
   it("lists on this Mac the charts added that the catalog lists, with the document's state", () => {
-    expect(v.onMac.map(m => m.id)).toEqual(["briefing", "google", "rhythms"]);
+    expect(v.onMac.map(m => m.id)).toEqual(["briefing", "google", "rhythms", "team-lead", "marketing-machine"]);
     expect(v.onMac.find(m => m.id === "briefing")?.health).toBe(DEMO_SYSTEM.releases.find(r => r.chart === "briefing")!.health);
   });
   it("puts forward one addable chart with a sentence on why, and lists the others not added", () => {

@@ -105,7 +105,26 @@ export interface Decisions {
   target: string;
   open: Decision[];
   closed: Closed[];
+  /** How many open items wait for the owner now: those not put aside (no `later`), in all and by space. */
+  waiting: Waiting;
   notify: Notify;
+}
+/**
+ * The open items not put aside, counted by the server when it writes the queue (a page reads them, never counts):
+ * `total` every one, `spaces` those of each space that has one (the machine scope's are in `total` only).
+ */
+export interface Waiting { total: number; spaces: Record<string, number> }
+
+/** The `waiting` of a list of open items: those with no `later` (a build drops a `later` that passed). */
+export function waitingOf(open: readonly Pick<Decision, "space" | "later">[]): Waiting {
+  const spaces: Record<string, number> = {};
+  let total = 0;
+  for (const d of open) {
+    if (d.later) continue;
+    total++;
+    if (d.space) spaces[d.space] = (spaces[d.space] ?? 0) + 1;
+  }
+  return { total, spaces: Object.fromEntries(Object.entries(spaces).sort(([a], [b]) => a.localeCompare(b))) };
 }
 
 // ---------------------------------------------------------------- ids
@@ -146,7 +165,7 @@ export interface DecisionsProblem { rule: DecisionsRule; field: string; msg: str
 export const formatDecisionsProblem = (p: DecisionsProblem) => `${p.field || "document"}: ${p.msg} (${p.rule})`;
 
 const KEYS = {
-  document: ["format", "at", "target", "open", "closed", "notify"],
+  document: ["format", "at", "target", "open", "closed", "waiting", "notify"],
   decision: ["id", "kind", "space", "chart", "title", "subject", "ask", "count", "needs", "agreeable", "since", "reminded", "later", "ref"],
   closed: ["id", "kind", "space", "chart", "title", "subject", "outcome", "by", "agreement", "at"],
   notify: ["perDay", "quiet", "gap", "used", "next"],
@@ -245,6 +264,18 @@ export function decisionsProblems(doc: unknown): DecisionsProblem[] {
     if (x.agreement !== undefined && (typeof x.agreement !== "string" || !AGREEMENT_ID.test(x.agreement))) say("decisions.id", `${at}.agreement`, `an agreement's id (${AGREEMENT_ID.source})`);
     if ((x.agreement !== undefined) !== (x.by === "agreement")) say("decisions.format", `${at}.agreement`, "an item closed by an agreement names it, and only that one");
     date(x.at, `${at}.at`);
+  }
+
+  const w = doc.waiting;
+  if (!isObj(w) || !Number.isInteger(w.total) || (w.total as number) < 0 || !isObj(w.spaces)
+    || Object.entries(w.spaces).some(([k, v]) => !isSpaceId(k) || !Number.isInteger(v) || (v as number) < 1)) say("decisions.format", "waiting", "{ total, spaces: { <space id>: count } }");
+  else {
+    keys(w, ["total", "spaces"], "waiting");
+    if (Array.isArray(doc.open) && doc.open.every(x => isObj(x) && (x.space === undefined || isSpaceId(x.space)))) {
+      const want = waitingOf(doc.open as Pick<Decision, "space" | "later">[]);
+      const got = Object.entries(w.spaces as Record<string, number>).sort(([a], [b]) => a.localeCompare(b));
+      if (w.total !== want.total || JSON.stringify(got) !== JSON.stringify(Object.entries(want.spaces))) say("decisions.format", "waiting", "the open items with no later, in all and by space");
+    }
   }
 
   const n = doc.notify;
@@ -404,7 +435,7 @@ export function buildDecisions(sources: DecisionSources, previous: Decisions | n
     .sort((a, b) => b.at.localeCompare(a.at))
     .slice(0, MAX_CLOSED);
 
-  return { queue: { format: DECISIONS_FORMAT, at: now, target: sources.target, open, closed, notify: sources.notify }, events };
+  return { queue: { format: DECISIONS_FORMAT, at: now, target: sources.target, open, closed, waiting: waitingOf(open), notify: sources.notify }, events };
 }
 
 /** The queue from its sources (`buildDecisions` without its events). */
@@ -412,7 +443,8 @@ export const decisionQueue = (sources: DecisionSources, previous: Decisions | nu
 
 /** Only the items of one space (`GET /api/decisions?space=<id>`): the same queue, filtered by the server. */
 export function queueOfSpace(q: Decisions, space: string): Decisions {
-  return { ...q, open: q.open.filter(d => d.space === space), closed: q.closed.filter(c => c.space === space) };
+  const open = q.open.filter(d => d.space === space);
+  return { ...q, open, closed: q.closed.filter(c => c.space === space), waiting: waitingOf(open) };
 }
 
 /**
@@ -426,6 +458,6 @@ export function putAside(q: Decisions, id: string, until: string, now: string): 
   if (!isDate(until) || t <= n || t - n > MAX_LATER_DAYS * DAY) return { error: "bad-date" };
   const open = q.open.slice();
   open[i] = { ...open[i], later: new Date(t).toISOString() };
-  return { queue: { ...q, open } };
+  return { queue: { ...q, open, waiting: waitingOf(open) } };
 }
 

@@ -63,6 +63,23 @@ export type {
   FlowsText, GraphEdge, GraphItem, GraphNode, InstanceView, Run as FlowRun, RunDetail, RunsIndex, RunSummary, StartBody, StepBy,
   RunState as FlowRunState, StepRun as FlowStepRun, StepState as FlowStepState, ShownStepState as FlowShownStepState,
 } from "./flows/flows";
+// The pages of spaces: the spaces of the machine's document, the owner's gestures on a space, and the reads of a space's
+// knowledge, decisions and threads (alta-spaces-0.1, alta-knowledge-0.1, alta-decisions-0.1, alta-thread-0.1).
+export { DEFAULT_SPACE, LEAD_ROLE, SPACE_TITLE_MAX, TALK_FOR, TALK_ID, channelProviders, isSpaceId, spaceInstances, spaceIdFrom, spacesSource, spacesSourceOver, spacesView, waitingCount } from "./flows/spaces";
+export type {
+  Closed as DecisionClosed, Decision, Decisions, DocumentHeader, DocumentQuery, DocumentRow, DocumentStatus, DocumentView, InstanceAgent, InstanceRow, ProfileBlock, Space,
+  SpaceProfile, SpaceRemovePlan, SpaceRemoved, SpaceRow, SpacesSource, SpacesView, SystemSpace, Talk, TalkFor, Thread, ThreadResultState, ThreadView, ThreadsList, Waiting,
+  BlockState, BlockReason,
+} from "./flows/spaces";
+export { blockPath, heldRows, knowledgeSource, knowledgeSourceOver } from "./flows/spaces-knowledge";
+export type { BlockGesture, DocumentGesture, HeldRow, KnowledgeSource, OwnerFile, OwnerNote } from "./flows/spaces-knowledge";
+export * from "./flows/spaces-decisions";
+// The tab Threads of a space and the page of one instance (alta-thread-0.1 §8, the flows, documents and values of an instance).
+export { documentsByKind, flowOfInstance, instanceDecisions, instanceFlows, kindWord, resultDocument, sideOf, spacesThreadsSource, spacesThreadsSourceOver, threadGestures, threadLine, threadsInOrder, threadsOfChart } from "./flows/spaces-threads";
+export type { SpacesThreadsSource, ThreadLine, ThreadSide } from "./flows/spaces-threads";
+// Adding a chart to a space, and the client of the setup for one space (alta-spaces-0.1 §7).
+export { addRows, instanceKey, questSpace, requiresInSpace, spaceCatalogSource, spaceCatalogSourceOver, spaceClient, spaceTalk, whyNot } from "./flows/spaces-add";
+export type { AddRow, AddWhy, SpaceCatalogSource, SpaceChart, TalkPick } from "./flows/spaces-add";
 // A secret field registers itself here; nothing exported reads a field (takeSecret stays inside the package).
 export { bindSecret, isSecretHandle, safeSecretTarget, unbindSecret } from "./secret";
 // QR codes for a link a phone opens instead (the sign-in panel), no dependency.

@@ -4,7 +4,27 @@
   "target": "maya-mac",
   "repair": "auto",
   "alert": { "status": "none" },
-  "spaces": [{ "id": "default", "title": "This machine", "sync": "synced", "health": "healthy", "roles": {} }],
+  "spaces": [
+    { "id": "default", "title": "This machine", "sync": "synced", "health": "healthy", "roles": {} },
+    {
+      "id": "bakery", "title": "Corner Bakery", "sync": "synced", "health": "healthy",
+      "roles": { "lead": { "chart": "team-lead", "agent": "director" } },
+      "knowledge": {
+        "blocks": [
+          {"key": "offer", "title": {"en": "Offer", "fr": "Offre"}, "scope": "space", "state": "confirmed", "since": "2026-12-09T08:02:11Z"},
+          {"key": "audience", "title": {"en": "Audience", "fr": "Cible"}, "scope": "space", "state": "proposed", "since": "2026-12-13T17:40:00Z"},
+          {"key": "positioning", "title": {"en": "Positioning", "fr": "Positionnement"}, "scope": "space", "state": "empty", "since": "2026-12-01T09:00:00Z"},
+          {"key": "goals", "title": {"en": "Goals", "fr": "Objectifs"}, "scope": "space", "state": "empty", "since": "2026-12-01T09:00:00Z"},
+          {"key": "voice", "title": {"en": "Voice and rules", "fr": "Style et règles"}, "scope": "space", "state": "empty", "since": "2026-12-12T09:00:00Z"},
+          {"key": "material", "title": {"en": "Material", "fr": "Matière"}, "scope": "space", "state": "empty", "since": "2026-12-01T09:00:00Z"},
+          {"key": "marketing-machine/budget", "title": {"en": "Budget, accounts and competitors", "fr": "Budget, comptes et concurrents"}, "scope": "chart", "state": "empty", "since": "2026-12-01T09:00:00Z"},
+          {"key": "marketing-machine/site", "title": {"en": "The site", "fr": "Le site"}, "scope": "chart", "state": "empty", "since": "2026-12-01T09:00:00Z"}
+        ],
+        "documents": {"total": 4, "stale": 0, "disputed": 0, "bytes": 741},
+        "search": "words"
+      }
+    }
+  ],
   "releases": [
     {
       "chart": "alta-os",
@@ -648,6 +668,52 @@
           "sync": "synced",
           "health": "healthy",
           "since": "2026-11-28T10:00:00Z"
+        }
+      ],
+      "sync": "synced",
+      "health": "healthy"
+    },
+    {
+      "chart": "team-lead",
+      "space": "bakery",
+      "version": "0.1.0",
+      "revision": 1,
+      "target": "maya-mac",
+      "objects": [
+        {
+          "kind": "agent",
+          "id": "maya-mac/bakery/team-lead/agent/director",
+          "title": { "en": "Ada", "fr": "Ada" },
+          "sync": "synced",
+          "health": "healthy",
+          "since": "2026-12-01T09:20:00Z"
+        },
+        {
+          "kind": "automation",
+          "id": "maya-mac/bakery/team-lead/automation/report-monday",
+          "title": { "en": "Weekly report, asked on Monday", "fr": "Rapport de la semaine, demandé le lundi" },
+          "sync": "synced",
+          "health": "healthy",
+          "since": "2026-12-01T09:20:00Z"
+        }
+      ],
+      "sync": "synced",
+      "health": "healthy"
+    },
+    {
+      "chart": "marketing-machine",
+      "space": "bakery",
+      "version": "0.1.0",
+      "revision": 1,
+      "target": "maya-mac",
+      "objects": [
+        {
+          "kind": "agent",
+          "id": "maya-mac/bakery/marketing-machine/agent/marketer",
+          "title": { "en": "Iris", "fr": "Iris" },
+          "sync": "synced",
+          "health": "healthy",
+          "since": "2026-12-02T10:05:00Z"
         }
       ],
       "sync": "synced",

@@ -15,7 +15,7 @@
 // `{ ok: false, status, code, message, ... }`; the routes and the tools say it as it is. Nothing here logs a text.
 //
 // A store is opened for one space (`openSpace`), or as the demo machine's (`openDemo`: the knowledge of
-// examples/space, read only, sealed with the examples' key).
+// content/demo/space, read only, sealed with the demo's key).
 
 import { randomBytes } from "node:crypto";
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
@@ -87,16 +87,21 @@ export function openSpace(space, { home = HOME, extra = [] } = {}) {
   };
 }
 
-/** The demo machine's knowledge: the example space's profile and documents, read only, sealed with the examples' key. */
-export const DEMO_DIR = join(ROOT, "examples/space");
+/**
+ * The demo machine's knowledge: the profile and documents of its example space (content/demo/space, the space `bakery`
+ * of content/demo/system.demo.json), declared by the two charts installed there in the demo (team-lead, its lead, and
+ * marketing-machine), read only, sealed with the demo's key.
+ */
+export const DEMO_DIR = join(ROOT, "content/demo/space");
+const DEMO_CHARTS = ["team-lead", "marketing-machine"].map(id => join(ROOT, "modules", id, "chart.json"));
 export const DEMO_KEY = "the key of the examples, never a real one";
 export function openDemo(space) {
-  const profile = readJson(join(DEMO_DIR, "knowledge/profile.json"));
-  const charts = ["director", "marketing"].map(id => readJson(join(DEMO_DIR, id, "chart.json"))).filter(Boolean);
+  const profile = readJson(join(DEMO_DIR, "profile.json"));
+  const charts = DEMO_CHARTS.map(readJson).filter(Boolean);
   const mine = profile?.space === space;
   return {
     space, home: null, readOnly: true, demo: true,
-    dir: mine ? join(DEMO_DIR, "knowledge") : null,
+    dir: mine ? DEMO_DIR : null,
     stateFile: null,
     secret: () => DEMO_KEY,
     decls: () => {
@@ -379,16 +384,18 @@ export function indexedRows(store, { decls = store.decls(), profile = readProfil
 /** A row as a list or a search shows it: never its path. */
 const shownRow = ({ path: _p, ...r }) => r;
 
-/** GET …/documents and the tool knowledge.search: `{ q?, kind?, about?, since?, status?, n? }`. */
+/** GET …/documents and the tool knowledge.search: `{ q?, kind?, about?, since?, by?, thread?, status?, n? }` (`by`, `thread`: the route's). */
 export function searchDocuments(store, q = {}, { now } = {}) {
-  const query = { ...(q.q ? { q: q.q } : {}), ...(q.kind ? { kind: q.kind } : {}), ...(q.about ? { about: q.about } : {}), ...(q.since ? { since: q.since } : {}), ...(q.n !== undefined ? { n: q.n } : {}) };
+  const query = { ...(q.q ? { q: q.q } : {}), ...(q.kind ? { kind: q.kind } : {}), ...(q.about ? { about: q.about } : {}), ...(q.since ? { since: q.since } : {}),
+    ...(q.by ? { by: q.by } : {}), ...(q.thread ? { thread: q.thread } : {}), ...(q.n !== undefined ? { n: q.n } : {}) };
   const problem = W.queryProblem(query);
   if (problem) return refuse(400, "BadInput", problem);
   if (q.status !== undefined && !D.DOCUMENT_STATUSES.includes(q.status)) return refuse(400, "BadInput", `status: ${D.DOCUMENT_STATUSES.join(", ")}`);
   const { rows, words } = rowsAndWords(store);
   const all = indexedRows(store, { rows, now });
   if (q.status === "replaced") {
-    const list = all.filter(r => r.status === "replaced" && (!query.kind || r.kind === query.kind) && (!query.about || (r.about ?? []).includes(query.about)));
+    const list = all.filter(r => r.status === "replaced" && (!query.kind || r.kind === query.kind) && (!query.about || (r.about ?? []).includes(query.about))
+      && (!query.by || r.by === query.by) && (!query.thread || r.thread === query.thread));
     return { ok: true, rows: list.slice(0, query.n ?? W.SEARCH_N.default).map(shownRow) };
   }
   const base = q.status ? all.filter(r => r.status === q.status) : all;

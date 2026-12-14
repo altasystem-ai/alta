@@ -13,6 +13,7 @@
           "en": "Script or video in, one video and one SCORM package per language out, checked by agents and approved by people.",
           "fr": "Un script ou une vidéo en entrée, une vidéo et un paquet SCORM par langue en sortie, vérifiés par des agents et validés par des personnes."
         },
+        "chart": "course-localization-team",
         "steps": 16,
         "by": {
           "agent": 7,
@@ -57,6 +58,7 @@
           "en": "A script counts the words, an agent translates per language, a second agent checks, a person approves.",
           "fr": "Un script compte les mots, un agent traduit par langue, un second agent vérifie, une personne valide."
         },
+        "chart": "translate-team",
         "steps": 5,
         "by": {
           "agent": 2,
@@ -822,6 +824,7 @@
           "en": "Script or video in, one video and one SCORM package per language out, checked by agents and approved by people.",
           "fr": "Un script ou une vidéo en entrée, une vidéo et un paquet SCORM par langue en sortie, vérifiés par des agents et validés par des personnes."
         },
+        "chart": "course-localization-team",
         "steps": 16,
         "by": {
           "agent": 7,
@@ -1069,6 +1072,7 @@
           "en": "A script counts the words, an agent translates per language, a second agent checks, a person approves.",
           "fr": "Un script compte les mots, un agent traduit par langue, un second agent vérifie, une personne valide."
         },
+        "chart": "translate-team",
         "steps": 5,
         "by": {
           "agent": 2,
