@@ -58,8 +58,11 @@ the worlds on `*.altaworlds.com`. DNS is the owner's.
 - **Mac app** (`electron-builder.yml`, `publish`: GitHub Releases of `altasystem-ai/alta`, as a draft): a local
   `npm run dist` never publishes (`--publish never`). To publish a release, on the owner's Mac with the Developer ID
   identity: `npm run dist` (signed and notarized), then
-  `gh release create v<version> "dist-app/Alta-OS-<version>-arm64.dmg" --repo altasystem-ai/alta --draft`,
-  check the draft, publish it. (The `publish` block lets electron-builder do the upload itself with `--publish always`
+  `shasum -a 256 Alta-OS-<version>-arm64.dmg > Alta-OS-<version>-arm64.dmg.sha256` (in `dist-app/`), then
+  `gh release create v<version> "dist-app/Alta-OS-<version>-arm64.dmg" "dist-app/Alta-OS-<version>-arm64.dmg.sha256"
+  --repo altasystem-ai/alta --draft --title "Alta OS <version> (alpha)"`, check the draft, publish it. While Alta OS is
+  in alpha, the title says so ("(alpha)"), but the release is never marked as a prerelease: the updater below skips
+  prereleases. (The `publish` block lets electron-builder do the upload itself with `--publish always`
   and a `GH_TOKEN`, but only through `scripts/dist-mac.mjs`, which adds the signing: never from the bare config.)
   **The app updates itself from that release** (`server/lib/update.mjs`): it reads the published releases of the
   repository (never a draft or a prerelease) at start and every six hours, and keeps those tagged `v<x.y.z>` that
