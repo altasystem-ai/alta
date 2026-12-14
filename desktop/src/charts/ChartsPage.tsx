@@ -4,7 +4,7 @@
 // chart makes on the left (<alta-chart-preview>) in place of the agent's card; `#charts/<chart>` is the page of a
 // chart added (<alta-chart-detail>), and `#charts/<chart>/remove` plays its remove quest. Nothing is decided here.
 import { useEffect, useRef, useState } from "react";
-import { chartDetailOf, chartGuideOf, textOf, type ListedChart, type SystemSource } from "@altasystem/ui-core";
+import { addable, chartDetailOf, chartGuideOf, textOf, type ListedChart, type SystemSource } from "@altasystem/ui-core";
 import { missingRequires, type Session } from "../journey/session";
 import { chartsHash, type ChartsRoute } from "../chrome/pages";
 import { tr, type Lang } from "../i18n/strings";
@@ -80,6 +80,7 @@ function ChartAdd({ session, lang, source, agent, chart }: P & { chart: string }
   const [row, setRow] = useState<ListedChart>();
   const [missing, setMissing] = useState(false);
   const [writesOff, setWritesOff] = useState(false);
+  const [blocked, setBlocked] = useState(false);
   const shown = useRef<HTMLElement[]>([]);
   useEffect(() => { for (const n of shown.current) n.setAttribute("lang", lang); }, [lang]);
   useEffect(() => {
@@ -90,6 +91,8 @@ function ChartAdd({ session, lang, source, agent, chart }: P & { chart: string }
       if (gone) return;
       if (!c) { setMissing(true); return; }
       setRow(c);
+      // A chart this machine cannot take (or not ready yet) is not added: the page says why.
+      if (!addable(c)) { setBlocked(true); return; }
       // The charts it requires that are not installed come first, each with its own install quest.
       let first: string[] = [];
       for (let i = 0; i < 4; i++) {
@@ -130,6 +133,14 @@ function ChartAdd({ session, lang, source, agent, chart }: P & { chart: string }
       <a className="link charts-close" href="#charts">{tr(lang, "charts.close")}</a>
       {writesOff && <p className="notice setup-off" role="note">{tr(lang, "setup.writesOff")}</p>}
       {missing && <div className="page"><p className="notice" role="note">{tr(lang, "charts.missing")}</p></div>}
+      {blocked && row && (
+        <div className="page charts-done">
+          <p className="eyebrow">{tr(lang, "nav.charts")}</p>
+          <h1>{name}</h1>
+          <p className="notice" role="note">{row.off ? textOf(row.off as never, lang) : tr(lang, "charts.notYet")}</p>
+          <p><a className="link" href="#charts">{tr(lang, "charts.back")}</a></p>
+        </div>
+      )}
       {phase === "done" && (
         <div className="page charts-done">
           <p className="eyebrow">{tr(lang, "nav.charts")}</p>
@@ -138,7 +149,7 @@ function ChartAdd({ session, lang, source, agent, chart }: P & { chart: string }
           <p><a className="setup-button charts-open" href={chartsHash({ chart })}>{tr(lang, "charts.open")}</a></p>
         </div>
       )}
-      <div className="setup-screens" ref={box} hidden={phase === "done" || missing} />
+      <div className="setup-screens" ref={box} hidden={phase === "done" || missing || blocked} />
     </main>
   );
 }

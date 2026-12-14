@@ -212,9 +212,8 @@ export class AltaChartCatalog extends AltaElement {
     const p = this.node(key, "span", "line");
     const l = cardLine(c), lang = this.langOf;
     this.data("line", l.key, p);
-    const signin = c.signins?.[0];
-    // A sign-in is named by the service it opens (its id, else its tool), else by its id.
-    const named = signin && (c.services?.find(s => s.id === signin.id) ?? c.services?.find(s => s.id === signin.tool))?.name;
+    // A sign-in is named by the service it opens (the listing's `service`), else by its tool or its id.
+    const named = c.signins?.[0]?.service;
     const name = named ?? (l.name ? l.name.charAt(0).toUpperCase() + l.name.slice(1) : "");
     this.text(p, l.key === "off" ? textOf(l.text as never, lang)
       : l.key === "signins" ? (l.n === 1 ? this.t("charts.line.signin", { name }) : this.t("charts.line.signins", { n: l.n ?? 0 }))
