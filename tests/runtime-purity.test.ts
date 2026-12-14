@@ -35,7 +35,10 @@ const EXCEPTIONS: Record<string, [string, string][]> = {
   "agents/chart.json": [
     ["x-openclaw", "the core agents' trigger automations exist only on this runtime (alta-runtime §7)"],
   ],
-  "engine/chart.json": [["runtime-openclaw", "the base of a machine installs the default runtime's chart until the player picks a runtime"]],
+  "engine/chart.json": [
+    ["runtime-openclaw", "the base of a machine installs the default runtime's chart until the player picks a runtime"],
+    ["", "the value `agent`: the owner chooses the agent by its name, among those ready and those announced"],
+  ],
   "modules/briefing/chart.json": [["", OPENCLAW_MODULE]],
   "modules/google-tools/chart.json": [["", OPENCLAW_MODULE]],
   "modules/people-digest/chart.json": [["", OPENCLAW_MODULE]],

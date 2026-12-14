@@ -3,7 +3,8 @@
 // tab stop, arrows move, Space or Enter picks; the pick settles after a short pause (`pick`), then `alta-picked`.
 // A choice announced for later (`soon`) is shown greyed with "Soon". When one choice names an icon, each has its tile: the
 // mark of the set (icons.ts), else the first letter of its label.
-// Density `brief` (the panel on demand): one card per line, the choice is marked and "Continue" settles it.
+// Density `brief` (the panel on demand): the recommended one large, the others small under "Other choices", those for later
+// under "Soon"; the choice is marked by its frame and "Continue" settles it.
 import type { Choice } from "../../../../core/quests/standard";
 import { choiceRows, duration, groupState, textOf, type ChoiceRow } from "../../../ui-core/src/index";
 import { AltaElement } from "../base";
@@ -45,19 +46,23 @@ export class AltaChoiceGroup extends AltaElement {
     const icons = this.rows.some(r => r.choice.icon);
     this.data("icons", icons ? true : null);
     const current = this.rows.find(r => r.choice.id === (this.focusId ?? value)) ?? this.rows.find(r => r.state !== "off") ?? this.rows[0];
+    const rank = (r: ChoiceRow): "lead" | "other" | "soon" => r.off === "soon" ? "soon" : r.choice.recommended && !r.off ? "lead" : "other";
+    const lead = brief && this.rows.some(r => rank(r) === "lead");
+    this.data("lead", lead ? true : null);
     const cards = this.rows.map(r => {
       const id = r.choice.id, k = `c:${id}`;
       for (const s of ["", "m", "i", "l", "h", "w", "t", "k", "x"]) keep.add(k + s);
       const card = this.button(k, "choice", () => this.pick(id));
       card.dataset.choice = id;
       card.dataset.state = r.state;
+      this.data("rank", brief ? rank(r) : null, card);
       this.data("off", r.off ?? null, card);
       this.data("short", r.short?.join(" ") ?? null, card);
       this.attr(card, "role", "radio");
       this.attr(card, "aria-checked", String(value === id));
       this.attr(card, "aria-disabled", r.state === "off" || locked ? "true" : null);
       card.tabIndex = r === current ? 0 : -1;
-      const med = this.node(`${k}m`, "span", "medallion", { "aria-hidden": "true" });
+      const med = brief ? null : this.node(`${k}m`, "span", "medallion", { "aria-hidden": "true" });
       const text = this.node(`${k}x`, "span", "choice-text");
       const name = this.node(`${k}l`, "span", "choice-label"); this.text(name, textOf(r.choice.label, lang));
       // Announced for later: what it is stays said, the tag says when.
@@ -67,15 +72,24 @@ export class AltaChoiceGroup extends AltaElement {
       if (why) this.text(why, textOf(r.why, lang) || this.t("choice.off"));
       const tile = icons ? this.tile(`${k}i`, r.choice.icon, textOf(r.choice.label, lang)) : null;
       this.attr(card, "aria-describedby", why?.id ?? null);
+      this.attr(card, "aria-label", brief && soon ? `${textOf(r.choice.label, lang)}, ${this.t("choice.soon")}` : null);
       this.kids(text, [name, hint, why]);
-      const tag = soon || (r.choice.recommended && !r.off) ? this.node(`${k}t`, "span", "tag") : null;
+      // Brief: "Soon" is the heading over those cards.
+      const tag = (soon && !brief) || (r.choice.recommended && !r.off) ? this.node(`${k}t`, "span", "tag") : null;
       if (tag) { tag.dataset.tag = soon ? "soon" : "recommended"; this.text(tag, this.t(soon ? "choice.soon" : "choice.recommended")); }
       const tick = value === id ? this.node(`${k}k`, "span", "tick", { "aria-hidden": "true" }) : null;
       this.kids(card, [med, tile, text, tag, tick, ...(this.slotted(`choice:${id}`) ?? [])]);
       return card;
     });
     this.forget("c:", keep);
-    this.kids(group, cards);
+    const ranked = (k: string) => cards.filter(c => c.dataset.rank === k);
+    const part = (k: "other" | "soon", words: "choice.others" | "choice.soon") => {
+      const list = ranked(k);
+      if (!list.length || (k === "other" && !lead)) return list;
+      const h = this.node(`h:${k}`, "p", "choice-heading", { "aria-hidden": "true" }); this.text(h, this.t(words));
+      return [h, ...list];
+    };
+    this.kids(group, brief ? [...ranked("lead"), ...part("other", "choice.others"), ...part("soon", "choice.soon")] : cards);
     if (!group.dataset.keys) {
       group.dataset.keys = "1";
       group.addEventListener("keydown", e => this.onKey(e));
