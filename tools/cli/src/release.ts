@@ -171,18 +171,27 @@ export function template(dir: string, o: { host?: string; values?: string; json?
   return 0;
 }
 
-const stateDir = () => join(process.env.ALTA_USER_HOME ?? homedir(), ".local/state/alta/charts");
+/**
+ * The folder of a chart's release records (RFC 0020 §2): the machine scope's when it holds one, else the space's
+ * (`default` when none is named).
+ */
+const releaseDir = (id: string, space?: string): string => {
+  const state = join(process.env.ALTA_USER_HOME ?? homedir(), ".local/state/alta");
+  const machine = join(state, "charts", id);
+  if (space === "machine" || (!space && existsSync(join(machine, "release.json")))) return machine;
+  return join(state, "spaces", space || "default", "charts", id);
+};
 
 const readJson = (f: string): unknown => { try { return JSON.parse(readFileSync(f, "utf8")); } catch { return null; } };
 
 /** The revisions of a release, read from its records (older installs from release.json and the archive). */
-export function releaseRecords(id: string): { current: Json | null; releases: ReleaseRecord[] } {
-  const dir = join(stateDir(), id), recs = join(dir, "releases");
+export function releaseRecords(id: string, space?: string): { current: Json | null; releases: ReleaseRecord[] } {
+  const dir = releaseDir(id, space), recs = join(dir, "releases");
   const records = existsSync(recs) ? (readdirSync(recs) as string[]).filter(f => /^\d+\.json$/.test(f)).map(f => readJson(join(recs, f))) : [];
   const archived: unknown[] = [];
   const arch = join(process.env.ALTA_USER_HOME ?? homedir(), ".local/share/archive");
   if (existsSync(arch)) for (const day of readdirSync(arch) as string[]) {
-    const d = join(arch, day, "alta-charts", id);
+    const d = join(arch, day, ...(space && space !== "machine" && space !== "default" ? ["spaces", space] : []), "alta-charts", id);
     if (existsSync(d)) for (const f of readdirSync(d) as string[]) if (/^release\..*\.json$/.test(f)) archived.push(readJson(join(d, f)));
   }
   const current = readJson(join(dir, "release.json")) as Json | null;
@@ -190,9 +199,9 @@ export function releaseRecords(id: string): { current: Json | null; releases: Re
 }
 
 /** `alta status --history <chart> [--json]`: each revision of a release, the current one marked. */
-function statusHistory(id: string, o: { json?: boolean }, io: ChartIO): number {
+function statusHistory(id: string, o: { json?: boolean; space?: string }, io: ChartIO): number {
   if (!CHART_ID.test(id)) { io.err("--history: a chart id"); return 2; }
-  const { current, releases } = releaseRecords(id);
+  const { current, releases } = releaseRecords(id, o.space);
   if (!releases.length) { io.err(`no release of ${id} on this machine`); return 1; }
   const cur = Number(current?.revision ?? 0);
   if (o.json) {
@@ -252,8 +261,9 @@ function differs(o: Json): string {
 }
 
 /** The lines of a document: one per release, or one per object of one release, or the todos. */
-export function systemLines(doc: Json, o: { chart?: string; todo?: boolean }, now = Date.now()): string[] {
-  const releases = (doc.releases ?? []) as Json[], todo = (doc.todo ?? []) as Json[], outside = (doc.outside ?? []) as Json[];
+export function systemLines(doc: Json, o: { chart?: string; todo?: boolean; space?: string }, now = Date.now()): string[] {
+  const inSpace = (x: Json) => !o.space || x.space === o.space;
+  const releases = ((doc.releases ?? []) as Json[]).filter(inSpace), todo = ((doc.todo ?? []) as Json[]).filter(inSpace), outside = (doc.outside ?? []) as Json[];
   const head = `${doc.target}: read at ${utc(String(doc.at))} (${ageWords(String(doc.at), now)}); repairs: ${doc.repair}`;
   if (o.todo) {
     const list = todo.filter(t => !o.chart || t.chart === o.chart);
@@ -269,9 +279,23 @@ export function systemLines(doc: Json, o: { chart?: string; todo?: boolean }, no
         ...objects.map(x => [String(x.kind), en(x.title), x.sync ? statusWord("sync", x.sync) : "-", statusWord("health", x.health), utc(String(x.since)), differs(x)])]) : ["no object read yet"]),
       ...(todo.some(t => t.chart === o.chart) ? [`${todo.filter(t => t.chart === o.chart).length} to do: alta status ${o.chart} --todo`] : [])];
   }
+  const row = (r: Json) => [String(r.chart), String(r.version), rev(r), statusWord("sync", r.sync), statusWord("health", r.health), r.pinned ? "pinned" : ""];
+  // Grouped by space (RFC 0020 §11, "How it is shown"): with `default` alone, nothing says "space".
+  const spaces = (doc.spaces ?? []) as Json[];
+  if (spaces.length > 1 || o.space) {
+    const groups = [...spaces.filter(inSpace).map(x => ({ id: String(x.id), head: `${x.title} (${x.id}): ${statusWord("sync", x.sync)}, ${statusWord("health", x.health)}${x.roles?.lead ? `; lead ${x.roles.lead.chart}` : ""}${(x.missing ?? []).length ? `; missing ${(x.missing as Json[]).map(m => `${m.role} (${m.chart})`).join(", ")}` : ""}` })),
+      ...(o.space && o.space !== "machine" ? [] : [{ id: "machine", head: "machine" }])];
+    const lines = [head];
+    for (const g of groups) {
+      const mine = releases.filter(r => r.space === g.id);
+      if (g.id === "machine" && !mine.length) continue;
+      lines.push("", g.head, ...(mine.length ? columns([["CHART", "VERSION", "REV", "SYNC", "HEALTH", ""], ...mine.map(row)]).map(l => `  ${l}`) : ["  no chart in this space"]));
+    }
+    return [...lines, ...(outside.length ? [`outside any chart: ${outside.map(x => `${x.name ?? x.id} (${x.kind})`).join(", ")}`] : []), ...(todo.length ? [`${todo.length} to do: alta status --todo`] : [])];
+  }
   return [head,
     ...(releases.length ? columns([["CHART", "VERSION", "REV", "SYNC", "HEALTH", ""],
-      ...releases.map(r => [String(r.chart), String(r.version), rev(r), statusWord("sync", r.sync), statusWord("health", r.health), r.pinned ? "pinned" : ""])]) : ["no release on this machine"]),
+      ...releases.map(row)]) : ["no release on this machine"]),
     ...(outside.length ? [`outside any chart: ${outside.map(x => `${x.name ?? x.id} (${x.kind})`).join(", ")}`] : []),
     ...(todo.length ? [`${todo.length} to do: alta status --todo`] : [])];
 }
@@ -289,9 +313,10 @@ function chartIdOf(arg: string, io: ChartIO): string | undefined {
   return f.id;
 }
 
-export async function status(arg: string | undefined, o: { json?: boolean; history?: string; todo?: boolean; server?: string }, io: ChartIO): Promise<number> {
+export async function status(arg: string | undefined, o: { json?: boolean; history?: string; todo?: boolean; server?: string; space?: string }, io: ChartIO): Promise<number> {
   const id = arg === undefined ? undefined : chartIdOf(arg, io);
   if (arg !== undefined && !id) return 2;
+  if (o.space !== undefined && !/^[a-z][a-z0-9-]{1,31}$/.test(o.space)) { io.err(`--space ${o.space}: a space id, or machine`); return 2; }
   if (o.history !== undefined) {
     const h = chartIdOf(o.history, io);
     if (!h) return 2;
@@ -307,9 +332,10 @@ export async function status(arg: string | undefined, o: { json?: boolean; histo
   if (r.status === 404 && r.body?.reason === "NoDocument") { io.err("no state document for this machine yet: the next guard round writes it"); return 1; }
   if (r.status !== 200) { io.err(`${s.base}: ${why(r.body)}`); return 1; }
   const doc = r.body;
-  if (id && !((doc.releases ?? []) as Json[]).some(x => x.chart === id)) { io.err(`no release of ${id} on this machine`); return 1; }
+  if (o.space && o.space !== "machine" && !((doc.spaces ?? []) as Json[]).some(x => x.id === o.space)) { io.err(`no space ${o.space} on this machine`); return 1; }
+  if (id && !((doc.releases ?? []) as Json[]).some(x => x.chart === id && (!o.space || x.space === o.space))) { io.err(`no release of ${id} ${o.space ? `in ${o.space}` : "on this machine"}`); return 1; }
   if (o.json) { io.out(JSON.stringify(doc, null, 2)); return 0; }
-  io.out(systemLines(doc, { chart: id, todo: o.todo }).join("\n"));
+  io.out(systemLines(doc, { chart: id, todo: o.todo, space: o.space }).join("\n"));
   return 0;
 }
 

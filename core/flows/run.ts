@@ -3,6 +3,7 @@
 // engine of the server and the Inngest runner, RFC 0011) keeps a Run, asks `ready()` what may start, calls `begin()`,
 // does the step its own way, and gives the outcome to `settle()`, so a flow runs the same way on both.
 
+import { isSpaceId } from "../spaces/space-id";
 import { ancestors, DEFAULT_ROUNDS, durationMs, type Flow, type FlowStep, type FlowTrigger } from "./flow";
 import { eventMatches, MAX_EVENT_DEPTH } from "../events/events";
 
@@ -58,6 +59,8 @@ export interface Run {
   steps: Record<string, StepRun>;
   /** The event that started it, when no person did (the flow's `on`): its name, its id, and how many runs deep. */
   cause?: RunCause;
+  /** The space of the instance whose flow it is (RFC 0020 §7); absent: the machine scope. */
+  space?: string;
   error?: string;
   startedAt: string;
   endedAt?: string;
@@ -157,13 +160,14 @@ export function titleProblem(title: unknown): string | null {
 }
 
 /** A new run: every instance waiting, or skipped when its `when` does not hold. `title`: a few words shown instead of the id. */
-export function startRun(flow: Flow, id: string, inputs: Record<string, InputValue>, now: string, opts: { title?: string; cause?: RunCause } = {}): Run {
+export function startRun(flow: Flow, id: string, inputs: Record<string, InputValue>, now: string, opts: { title?: string; cause?: RunCause; space?: string } = {}): Run {
   if (!RUN_ID.test(id)) throw new Error(`run id must match ${RUN_ID.source}`);
+  if (opts.space !== undefined && !isSpaceId(opts.space)) throw new Error("space: a space id (absent for the machine scope)");
   const problems = checkInputs(flow, inputs);
   if (problems.length) throw new Error(`inputs: ${problems.join("; ")}`);
   const tp = titleProblem(opts.title);
   if (tp) throw new Error(tp);
-  const run: Run = { schema: RUN_SCHEMA, id, flow: { id: flow.id, version: flow.version }, ...(opts.title !== undefined ? { title: opts.title.trim() } : {}), inputs, state: "running", steps: {}, ...(opts.cause ? { cause: opts.cause } : {}), startedAt: now };
+  const run: Run = { schema: RUN_SCHEMA, id, flow: { id: flow.id, version: flow.version }, ...(opts.title !== undefined ? { title: opts.title.trim() } : {}), inputs, state: "running", steps: {}, ...(opts.cause ? { cause: opts.cause } : {}), ...(opts.space !== undefined ? { space: opts.space } : {}), startedAt: now };
   for (const s of flow.steps) {
     const given = s.when ? !isAbsent(inputs[s.when.input]) : true;
     const skip = s.when ? (s.when.is === "given" ? !given : given) : false;
@@ -353,7 +357,7 @@ export function scriptInput(flow: Flow, run: Run, key: string, dir: string) {
     typeof v === "string" ? abs(v) : Array.isArray(v) ? v.map(abs) : Object.fromEntries(Object.entries(v).map(([k, x]) => [k, abs(x)]));
   return {
     schema: "alta.flow-step/0.1",
-    run: run.id, flow: run.flow, step: r.step, ...(r.item !== undefined ? { item: r.item } : {}), round: r.round,
+    run: run.id, flow: run.flow, ...(run.space !== undefined ? { space: run.space } : {}), step: r.step, ...(r.item !== undefined ? { item: r.item } : {}), round: r.round,
     inputs: Object.fromEntries(Object.entries(run.inputs).filter(([k]) => flow.inputs[k].kind === "choice" || flow.inputs[k].kind === "choices" || flow.inputs[k].kind === "text")),
     reads: Object.fromEntries(Object.entries(io.reads).map(([k, v]) => [k, deep(v)])),
     writes: Object.fromEntries(Object.entries(io.writes).map(([k, v]) => [k, abs(v)])),

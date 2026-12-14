@@ -1,13 +1,15 @@
 #!/usr/bin/env node
 // alta-event: say and read the events of this machine (docs/standards/alta-event-0.1.md §5).
 //
-//   alta-event emit <name> [key=value ...] [--source <name>] [--id <id>]
+//   alta-event emit <name> [key=value ...] [--source <name>] [--id <id>] [--space <id>]
 //                                   say an event: a name of the catalog (alta-event names), custom.<name>, or
 //                                   chart.<chart id>.<name> for an event an installed chart declares. A value
 //                                   that reads as a number, true or false is one; anything else is a text. The event
 //                                   is kept in the journal and given to Inngest where it is installed (waited for a
-//                                   few seconds; kept for later when Inngest does not answer).
-//   alta-event list [name] [-n 20] [--json]   the latest events of the journal (a name, or the start of one: `agent`)
+//                                   few seconds; kept for later when Inngest does not answer). `--space`: the space it
+//                                   happened in (RFC 0020 §7), else ALTA_SPACE of the environment, else none.
+//   alta-event list [name] [-n 20] [--space <id>] [--json]   the latest events of the journal (a name, or the start
+//                                   of one: `agent`; `--space`: of one space only)
 //   alta-event names                the catalog, then the events of the charts installed here: each name and its facts
 //   alta-event flush                give Inngest the events it has not taken yet
 //   alta-event mcp [--source <name>]   serve the events tools for agents over MCP, on stdio (server/events/mcp.mjs)
@@ -20,6 +22,7 @@ const take = flag => { const i = args.indexOf(flag); return i >= 0 ? args.splice
 const json = (() => { const i = args.indexOf("--json"); if (i < 0) return false; args.splice(i, 1); return true; })();
 const source = take("--source") ?? "cli";
 const id = take("--id");
+const space = take("--space");
 const n = Number(take("-n") ?? 20);
 const [cmd, ...rest] = args;
 process.stdout.on("error", e => { if (e.code === "EPIPE") process.exit(0); throw e; });
@@ -38,14 +41,15 @@ switch (cmd) {
       if (i < 1) fail(`${p}: write key=value`, 2);
       data[p.slice(0, i)] = value(p.slice(i + 1));
     }
-    const r = emit(name, data, { source, ...(id ? { id } : {}) });
+    const said = space ?? (process.env.ALTA_SPACE || undefined);
+    const r = emit(name, data, { source, ...(id ? { id } : {}), ...(said ? { space: said } : {}) });
     if (!r.ok) fail(r.problems.join("\n"));
     const sent = toInngest() ? await flush() : null;
     out(json ? JSON.stringify(r.event) : `${line(r.event)}\n  ${r.event.id}${sent ? (sent.left ? "  kept for Inngest (it does not answer now)" : "  given to Inngest") : ""}`);
     break;
   }
   case "list": {
-    const events = recent({ name: rest[0], limit: Number.isFinite(n) ? n : 20 });
+    const events = recent({ name: rest[0], space, limit: Number.isFinite(n) ? n : 20 });
     if (json) out(JSON.stringify(events));
     else if (!events.length) out(`no event yet in ${eventsHome()}`);
     else for (const e of events) out(line(e));

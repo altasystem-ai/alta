@@ -10,6 +10,7 @@
 //
 // Pure: no disk, no network.
 
+import { isSpaceId } from "../spaces/space-id";
 import { CHART_ID } from "../charts/catalog";
 import type { RuntimeProblem } from "./runtime";
 
@@ -18,7 +19,7 @@ export const UNKNOWN = "unknown" as const;
 export type Unknown = typeof UNKNOWN;
 
 /** The owner label: the chart that created the object, and the release revision it was last written for. */
-export interface Owner { chart: string; revision: number }
+export interface Owner { chart: string; revision: number; /** The space of the instance (RFC 0020 §5); absent for the machine scope. */ space?: string }
 
 export interface ObservedAgent { agent: string; owner?: Owner; present: boolean }
 export interface ObservedAutomation {
@@ -57,8 +58,9 @@ const isObj = (x: unknown): x is Record<string, unknown> => !!x && typeof x === 
 const isName = (x: unknown) => typeof x === "string" && OBJECT_NAME.test(x);
 
 function ownerProblems(o: unknown, at: string, say: (id: string, at: string, msg: string) => void) {
-  if (!isObj(o)) { say("observe.owner", at, "an owner label is { chart, revision }"); return; }
-  for (const k of Object.keys(o)) if (k !== "chart" && k !== "revision") say("observe.key", `${at}.${k}`, `unknown key ${k}; an owner label is { chart, revision }`);
+  if (!isObj(o)) { say("observe.owner", at, "an owner label is { chart, revision, space? }"); return; }
+  for (const k of Object.keys(o)) if (k !== "chart" && k !== "revision" && k !== "space") say("observe.key", `${at}.${k}`, `unknown key ${k}; an owner label is { chart, revision, space? }`);
+  if (o.space !== undefined && !isSpaceId(o.space)) say("observe.owner", `${at}.space`, "a space id (absent for the machine scope)");
   if (typeof o.chart !== "string" || !CHART_ID.test(o.chart)) say("observe.owner", `${at}.chart`, "a chart id");
   if (typeof o.revision !== "number" || !Number.isInteger(o.revision) || o.revision < 1) say("observe.owner", `${at}.revision`, "a release revision, a whole number from 1");
 }

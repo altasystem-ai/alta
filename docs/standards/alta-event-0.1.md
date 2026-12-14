@@ -143,8 +143,8 @@ event of a run never starts the same flow again, and an event five runs deep sta
 ## 5. Command line
 
 ```
-alta-event emit <name> [key=value ...] [--source <name>] [--id <id>] [--json]
-alta-event list [name] [-n 20] [--json]     the latest events (a name, or the start of one: agent)
+alta-event emit <name> [key=value ...] [--source <name>] [--id <id>] [--space <id>] [--json]
+alta-event list [name] [-n 20] [--space <id>] [--json]     the latest events (a name, or the start of one: agent)
 alta-event names                            the catalog
 alta-event flush                            give Inngest what it has not taken yet
 alta-event mcp [--source <name>]            serve the tools for agents over MCP, on stdio (§7)
@@ -167,9 +167,9 @@ A program does not need a command line, and never needs Inngest's own client or 
 owner's machine, which checks the event, keeps it and gives it to Inngest as §4 says.
 
 ```
-GET  /api/events?name=<name or its start>&n=<1…200>   { events: Event[] }, oldest first, 50 by default
+GET  /api/events?name=<name or its start>&n=<1…200>&space=<id>   { events: Event[] }, oldest first, 50 by default
 GET  /api/events/names                                { events: { <name>: { title, needs, may, chart? } } }
-POST /api/events   { name, data?, id?, source? }      201 { event, sent: true | false | null }
+POST /api/events   { name, data?, id?, source?, space? }   201 { event, sent: true | false | null }
 ```
 
 Behind the server's token (`X-Alta-Token`) and its exact Host and Origin checks, like every route. `POST` accepts a
@@ -178,7 +178,9 @@ computes itself (`flow.…`, `agent.…`, `person.…`, `knowledge.…`, `decisi
 is §1 and §2: a name no installed chart declares, a fact it does not list or a value that is not a fact is refused
 (400, with `problems`), and nothing is kept. `source` is the chart's id by default for a chart's event, else `api`.
 `sent` is `null` where no Inngest is known, `false` when it did not answer now (the event is kept and goes later). A
-server started as a demo keeps nothing and refuses (403).
+server started as a demo keeps nothing and refuses (403). `space` is the space the event happened in (§1): a space of
+the spaces file, and for a chart's event a space where that chart has an instance (else 400); `?space=` lists the events
+of one space. Inngest receives `space` beside `source` in the event's data. The events of a run carry the run's `space`.
 
 **From Node**, `emit` of `@altasystem/sdk/node` calls that route:
 
@@ -189,9 +191,10 @@ const said = await emit("order.paid", { order: "o-1042", total: 30 }, { chart: "
 if (!said.ok) console.error(said.error, said.problems);
 ```
 
-`emit(name, data?, { chart?, id?, source? })` returns `{ ok: true, event, sent }` or `{ ok: false, error, problems?,
+`emit(name, data?, { chart?, id?, source?, space? })` returns `{ ok: true, event, sent }` or `{ ok: false, error, problems?,
 status? }`, and never throws: an event that cannot be said never stops the work it tells of. With `chart`, the name is
-the one the chart declares (`order.paid`) and the full name is built. It finds the server by itself: `ALTA_SERVER` and
+the one the chart declares (`order.paid`) and the full name is built. `space` is `ALTA_SPACE` of the environment when
+not given (a script step of a run of a space gets it), else none. It finds the server by itself: `ALTA_SERVER` and
 `ALTA_TOKEN` when the environment gives both, else the server this machine runs now, named in
 `~/.local/share/alta/server.json` (a file only the user reads, a loopback address only). The token goes in a header
 to that server, never in a URL, and is never returned.

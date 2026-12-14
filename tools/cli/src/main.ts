@@ -221,10 +221,11 @@ export const COMMANDS: readonly CommandSpec[] = [
     options: [{ name: "yes", type: "flag", description: "The owner's yes. Without it, nothing changes." }, ...SERVER_OPTS],
     examples: [{ title: "Uninstall a release", command: "alta uninstall morning-brief --yes", server: true }],
     docs: `${DOCS_URL}/reference/cli/uninstall` },
-  { verb: "status", usage: "alta status [<chart|folder>] [--todo] [--json] [--server <url>] | --history <chart> [--json]",
+  { verb: "status", usage: "alta status [<chart|folder>] [--space <id>] [--todo] [--json] [--server <url>] | --history <chart> [--space <id>] [--json]",
     summary: "this machine's state from its server: per release, then per object with what differs, sync (as installed?) and health (does it work?), with the time it was read; --todo: what is left to do; --history: each revision of one release (read only)",
     args: [{ name: "chart|folder", required: false, description: "One release: one line per object, with what differs. A chart folder: the release of the id its chart.json says." }],
     options: [
+      { name: "space", type: "string", description: "One space only (its id, or machine for what is installed once per machine). With two spaces or more, the releases are grouped by space." },
       { name: "todo", type: "flag", description: "What is left to do: each todo's title, its reason and why it is not done by itself." },
       { name: "history", type: "string", description: "Each revision of this release: its version, date, why it was made (install, upgrade, rollback), its digest, and whether its files are kept for a rollback. Read from this machine's records, not from the server." },
       JSON_OPT("the state document as the server serves it (alta.system/1), or the history (alta.history/1)"),
@@ -597,7 +598,7 @@ export async function main(argv: string[], io: IO = { out: s => process.stdout.w
 
   if (verb === "status") {
     if (pos.length > 1) return usage();
-    return status(pos[0], { json: !!opt.json, history: str(opt.history), todo: !!opt.todo, server: str(opt.server) }, io);
+    return status(pos[0], { json: !!opt.json, history: str(opt.history), todo: !!opt.todo, server: str(opt.server), space: str(opt.space) }, io);
   }
 
   if (verb === "repo") {

@@ -22,7 +22,7 @@ This machine's state from its server: per release, then per object with what dif
 <div class="alta-usage">
 
 ```text
-alta status [<chart|folder>] [--todo] [--json] [--server <url>] | --history <chart> [--json]
+alta status [<chart|folder>] [--space <id>] [--todo] [--json] [--server <url>] | --history <chart> [--space <id>] [--json]
 ```
 
 </div>
@@ -43,6 +43,7 @@ alta status [<chart|folder>] [--todo] [--json] [--server <url>] | --history <cha
 
 | Nom | Type | Défaut | Description |
 |---|---|---|---|
+| `--space` | *string* |  | One space only (its id, or machine for what is installed once per machine). With two spaces or more, the releases are grouped by space. |
 | `--todo` | *flag* |  | What is left to do: each todo's title, its reason and why it is not done by itself. |
 | `--history` | *string* |  | Each revision of this release: its version, date, why it was made (install, upgrade, rollback), its digest, and whether its files are kept for a rollback. Read from this machine's records, not from the server. |
 | `--json` | *flag* |  | Print the state document as the server serves it (alta.system/1), or the history (alta.history/1) as JSON. |

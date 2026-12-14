@@ -1652,7 +1652,8 @@ Rules of the grant:
   with `alta repairs grant`. A grant is the owner's override of `ask`: under `auto` it adds nothing to the class
   `safe` and cannot allow another class. Every box is unticked, Alta's own charts included. A chart cannot tick it, `suggest` only
   adds the words "suggested by the author". There is no "allow all".
-- **Scoped.** Chart id, repair id, kind and the `digest` of the declaration. A new chart version whose declaration of
+- **Scoped.** Chart id, `space` (the space of the instance, [alta-spaces-0.1](alta-spaces-0.1); absent for a chart
+  of the machine scope: a grant allows one repair of one instance), repair id, kind and the `digest` of the declaration. A new chart version whose declaration of
   that repair or of its target changed makes the grant void: the box is unticked again and the owner is told.
 - **Visible.** Every grant is listed by `alta repairs list` (and `GET /api/repairs`) with the date it was given, and
   the Guardian reports them (`guardian-act repairs`). No renderer has a panel for them yet.
@@ -1677,7 +1678,7 @@ Rules of the grant:
   `GET /api/repairs`, `alta repairs list` and `alta repairs policy` show this switch as the machine's, read from
   `system.toml` (`allowRepair`), never from the flags of the server that answers: a value that is not `true` or
   `false` is off, with its problem.
-- A removed chart loses its grants. A grant never moves to another machine.
+- A removed instance loses its grants. A grant never moves to another machine.
 
 ### What the owner agrees to at install
 
@@ -1861,8 +1862,11 @@ Mapping (`toCondition`, [`core/charts/conditions.ts`](/reference/advanced/core-a
 
 The release's condition is the worst of its parts and proofs, in the order `Failed`, `Drifted`, `Repairing`,
 `Blocked`, `NeedsInput`, `Planned`, `Running`, `Unknown`, `Ready`. The release record is
-`~/.local/state/alta/charts/<id>/release.json`: `{ chart, version, revision, digest, values, valuesDigest, installedAt,
+`~/.local/state/alta/charts/<id>/release.json` for a chart of the machine scope, and
+`~/.local/state/alta/spaces/<space>/charts/<id>/release.json` for an instance of a chart of space scope (section 3b,
+[alta-spaces-0.1](alta-spaces-0.1) §7): `{ chart, space, version, revision, digest, values, valuesDigest, installedAt,
 conditions, reason, replaced?, from?, kept, pinned?, pinReason?, bindings?, render, runtime?, labels? }`, mode 600, never a secret.
+`space` is the instance's scope: a space id, or `machine`.
 `render` holds what the render marks of its agents' files become (section 9, "Render marks"). `bindings`
 maps each need to the provider bound (`{ "mind": "claude" }`); the providers of every record are the machine's connected
 providers. `runtime` is `{ id, version, adapter, target }` (alta-runtime §9). `labels` maps each object the revision kept from an
@@ -1899,7 +1903,7 @@ asked. A part with no key has not run in this revision: its proof says what it i
 
 ### Release history
 
-Each revision also has its own record, `~/.local/state/alta/charts/<id>/releases/<revision>.json` (mode 600, never
+Each revision also has its own record, `releases/<revision>.json` beside the release record (mode 600, never
 rewritten once the release is `Ready`; before, a value step's answer or "change" rewrites the current revision, below): `{ chart, revision, version, digest, valuesDigest, values, bindings?, date, reason, from?, kept }`. `reason` is
 `install`, `upgrade`, `rollback` (`from`: the revision gone back to) or `change` (a need bound to another provider
 after `Ready`, below). `bindings` is the revision's own (need id → provider id), as in the release record; a record

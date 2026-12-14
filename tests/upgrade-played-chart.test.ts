@@ -23,7 +23,7 @@ describe("a chart a from quest installed (the Setup route), then `alta upgrade` 
   const branches = join(work, "branches.json");
   const env = sandboxEnv(undefined, { ALTA_CHARTS: charts, ALTA_BRANCHES: branches });
   const home = env.ALTA_USER_HOME;
-  const state = join(home, `.local/state/alta/charts/${ID}`);
+  const state = join(home, `.local/state/alta/spaces/default/charts/${ID}`);
   let srv: Running | undefined, base = "", H: Record<string, string> = {};
   const was: Record<string, string | undefined> = {};
   const alta = async (...argv: string[]) => {

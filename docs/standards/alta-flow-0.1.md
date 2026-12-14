@@ -295,7 +295,7 @@ runs Claude models only). A flow with no chart next to it sends the message alon
 `.py`, `sh` for `.sh`). Standard input is one JSON document:
 
 ```
-{ "schema": "alta.flow-step/0.1", "run", "flow": { id, version }, "step", "item"?, "round",
+{ "schema": "alta.flow-step/0.1", "run", "flow": { id, version }, "space"?, "step", "item"?, "round",
   "inputs": { <choice and text inputs> }, "reads": { <name>: path | paths | { <item>: path } },
   "writes": { <name>: folder }, "comments": [ { round, from, text, at } ], "dir" }
 ```
@@ -305,7 +305,10 @@ a join gets one folder per item); an input is its value: a `file` input the **fi
 (`inputs/<name>/<file>`), a `files` input a list of paths, a `text` its text, a choice its id. A name left out (a
 skipped writer, an input not given) is absent.
 
-Its environment holds `PATH`, `HOME`, `LANG`, `ALTA_FLOW_RUN`, `ALTA_FLOW_STEP`, `ALTA_FLOW_ITEM`, `ALTA_FLOW_DIR`, and
+`space` is the run's space (§6), absent for the machine scope.
+
+Its environment holds `PATH`, `HOME`, `LANG`, `ALTA_FLOW_RUN`, `ALTA_FLOW_STEP`, `ALTA_FLOW_ITEM`, `ALTA_FLOW_DIR`,
+`ALTA_SPACE` (the run's space, when it has one: `alta-event emit` and the SDK's `emit` take it), and
 the secret of its service when it has one, and the engine's variables named `FLOW_*` (the flow's own settings, never a
 secret): nothing else of the engine's environment. Exit 0 is success; its last line
 may be the outcome (§5.3). Its output is kept in `logs/` of the run.
@@ -352,6 +355,8 @@ Run {
   engine?: string                        the engine that moves it; another never touches it
   steps: { <step>[@<item>]: StepRun }
   cause?: { event, id, depth, events? }  the event that started it, when no person did (§3.1); events: how many, in a batch
+  space?: SpaceId                        the space of the instance whose flow it is (RFC 0020 §7, alta-spaces-0.1); its
+                                         events carry it; absent: the machine scope
   error?, startedAt, endedAt?
 }
 StepRun {

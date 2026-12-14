@@ -432,10 +432,11 @@ function altaServerName(scope: string, chart: string): string
 
 The refusals of a route about a space or an instance (409 or 400, `reason`): a space not named on a machine of two
 spaces or more, a space id taken, a role another instance holds, a role another instance requires, a shared server
-declared another way, a scope changed by an upgrade.
+declared another way, a scope changed by an upgrade; a machine of 16 spaces, a space whose instances are not removed
+yet, a removal of `default`.
 
 ```ts
-const SPACE_REFUSALS = ["SpaceMissing", "SpaceExists", "RoleTaken", "RoleNeeded", "ConnectionDiffers", "ScopeChanged"] as const
+const SPACE_REFUSALS = ["SpaceMissing", "SpaceExists", "SpacesFull", "RoleTaken", "RoleNeeded", "ConnectionDiffers", "ScopeChanged", …
 ```
 
 ### `SpaceRefusal` <Badge type="info" text="type" />

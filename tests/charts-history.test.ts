@@ -63,7 +63,7 @@ describe("history, rollback, pin, edited files, inspect: through the server and 
   let base = "", H: Record<string, string> = {};
   const post = async (path: string, body: unknown) => { const r = await fetch(base + path, { method: "POST", headers: H, body: JSON.stringify(body) }); return { status: r.status, body: await r.json() }; };
   const soul = () => readFileSync(join(home, ".openclaw/workspace-editor/SOUL.md"), "utf8");
-  const release = () => JSON.parse(readFileSync(join(home, ".local/state/alta/charts/video-editor/release.json"), "utf8"));
+  const release = () => JSON.parse(readFileSync(join(home, ".local/state/alta/spaces/default/charts/video-editor/release.json"), "utf8"));
   const setVersion = (version: string, line: string) => {
     const c = JSON.parse(readFileSync(join(chart, "chart.json"), "utf8"));
     writeFileSync(join(chart, "chart.json"), JSON.stringify({ ...c, version }, null, 2) + "\n");
@@ -142,7 +142,7 @@ describe("history, rollback, pin, edited files, inspect: through the server and 
     const h = JSON.parse(hist.out);
     expect(h.current).toBe(3);
     expect(h.releases.map((r: any) => [r.revision, r.version, r.reason, r.kept])).toEqual([[1, "1.0.0", "install", true], [2, "1.1.0", "upgrade", true], [3, "1.0.0", "rollback", true]]);
-    expect(readdirSync(join(home, ".local/state/alta/charts/video-editor/releases")).sort()).toEqual(["1.json", "2.json", "3.json"]);
+    expect(readdirSync(join(home, ".local/state/alta/spaces/default/charts/video-editor/releases")).sort()).toEqual(["1.json", "2.json", "3.json"]);
     expect((await alta("status", "--history", "video-editor")).out).toMatch(/3 \* +1\.0\.0 .* rollback to 1/);
 
     // The game holds the rollback quest.

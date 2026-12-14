@@ -109,6 +109,8 @@ interface Run {
   steps: Record<string, StepRun>;
   /** The event that started it, when no person did (the flow's `on`): its name, its id, and how many runs deep. */
   cause?: RunCause;
+  /** The space of the instance whose flow it is (RFC 0020 §7); absent: the machine scope. */
+  space?: string;
   error?: string;
   startedAt: string;
   endedAt?: string;
@@ -200,7 +202,7 @@ function titleProblem(title: unknown): string | null
 A new run: every instance waiting, or skipped when its `when` does not hold. `title`: a few words shown instead of the id.
 
 ```ts
-function startRun(flow: Flow, id: string, inputs: Record<string, InputValue>, now: string, opts: { title?: string; cause?: RunCause } = {}): Run
+function startRun(flow: Flow, id: string, inputs: Record<string, InputValue>, now: string, opts: { title?: string; cause?: RunCause; space?: string } = {}): Run
 ```
 
 ### `depsOf` <Badge type="info" text="function" />

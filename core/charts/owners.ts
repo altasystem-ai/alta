@@ -2,10 +2,14 @@
 // declares, its automations (by key) and the MCP servers it connects (by their name in the runtime, the shared Alta
 // server left out). Two installed charts never own the same object: an install that would is refused before anything
 // is recorded, naming the owner and how to rename; a removal never undoes an object another installed chart also
-// declares. Services have their own registry (alta-chart §9, `services`). Pure: the caller reads the releases.
+// declares. With spaces (RFC 0020 §5) "installed" means "in the same set of runtime names" (`nameSet`). Services have their own registry (alta-chart §9, `services`). Pure: the caller reads the releases.
 
 import type { Chart, ChartPart } from "./chart";
 import { ALTA_SERVER, mcpName, mcpOf, type McpServer } from "./mcp";
+import { DEFAULT_SPACE } from "../spaces/space-id";
+
+/** The machine scope's word (RFC 0020 §1), as core/spaces/spaces.ts names it. */
+const MACHINE_SCOPE = "machine";
 
 export const OWNED_KINDS = ["agent", "automation", "mcp"] as const;
 export type OwnedKind = (typeof OWNED_KINDS)[number];
@@ -13,6 +17,14 @@ export type OwnedKind = (typeof OWNED_KINDS)[number];
 export interface Owned { kind: OwnedKind; id: string }
 /** An object a chart would own that another installed chart owns already. */
 export interface OwnerConflict extends Owned { owner: string }
+
+/**
+ * The set of runtime names an instance's objects are in (RFC 0020 §5): the machine scope and `default` share one set
+ * (bare names, ""), every other space is a set of its own. "One owner per object" holds within one set.
+ */
+export const nameSet = (scope: string): string => (scope === MACHINE_SCOPE || scope === DEFAULT_SPACE ? "" : scope);
+/** Whether two instances' objects can collide: their scopes are in one set of runtime names. */
+export const sameNameSet = (a: string, b: string): boolean => nameSet(a) === nameSet(b);
 
 /** `<kind>:<id>`, the key of an owned object (the plan's `keep`). */
 export const ownedKey = (o: Owned) => `${o.kind}:${o.id}`;
