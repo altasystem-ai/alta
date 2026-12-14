@@ -110,12 +110,22 @@ function offersItems(flow, key, outcome, input) {
  * null when there is none or it is not valid.
  */
 export function pickItemsOf(flow, run, key, dir) {
+  const folder = pickFolderOf(flow, run, key);
+  if (!folder) return null;
+  try { return P.readItems(JSON.parse(readFileSync(join(dir, folder, P.ITEMS_FILE), "utf8"))); } catch { return null; }
+}
+
+/**
+ * The folder of the run a pick instance chooses among, relative to the run's folder (`work/<items>`, or
+ * `work/<items>@<item>` when the step that wrote it went through the same list), or null for an instance that is not a pick.
+ */
+export function pickFolderOf(flow, run, key) {
   const r = run.steps[key];
   const step = flow.steps.find(s => s.id === r?.step);
   if (!step || step.ask !== "pick" || !step.items) return null;
   const writer = flow.steps.find(s => (s.writes ?? []).includes(step.items));
   const per = writer?.each && step.each === writer.each && r.item !== undefined ? `@${r.item}` : "";
-  try { return P.readItems(JSON.parse(readFileSync(join(dir, "work", `${step.items}${per}`, P.ITEMS_FILE), "utf8"))); } catch { return null; }
+  return `work/${step.items}${per}`;
 }
 
 /**

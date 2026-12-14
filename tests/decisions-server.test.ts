@@ -107,6 +107,19 @@ describe("the queue", () => {
     expect(ev).toContain(`"decision":"step:${run}:choose"`);
   });
 
+  it("says what a pick offers, as the engine reads it: its items, their folder, its bounds; 404 for an instance that is not a pick", async () => {
+    const v = await get(`/api/flows/runs/${run}/pick?key=choose`);
+    expect(v).toMatchObject({ status: 200, body: {
+      key: "choose", folder: "work/ideas", min: 1, max: 2, verdict: false,
+      items: [{ id: "idea-1", title: "Spring collection", file: "idea-1.md" }, { id: "idea-2", title: "Linen shirt" }, { id: "idea-3", title: "Behind the scenes" }],
+    } });
+    // An item's file is read with the run's file view, under the folder given.
+    expect((await get(`/api/flows/runs/${run}/file?path=${encodeURIComponent(`${v.body.folder}/idea-1.md`)}`)).body.text).toBe("one\n");
+    expect((await get(`/api/flows/runs/${run}/pick?key=ideas`)).status).toBe(404);
+    expect((await get(`/api/flows/runs/${run}/pick?key=nothing`)).status).toBe(404);
+    expect((await get(`/api/flows/runs/${run}/pick`)).status).toBe(404);
+  });
+
   it("refuses a pick out of its bounds, then keeps a subset: picked.json, by owner, closed as picked", async () => {
     const answer = (body: unknown) => call("POST", `/api/flows/runs/${run}/answer`, body, PAGE);
     expect((await answer({ key: "choose", picked: ["idea-9"] })).body.problems[0]).toMatch(/idea-9 is not one of the items/);

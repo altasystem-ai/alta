@@ -73,6 +73,7 @@ export type {
 } from "./flows/spaces";
 export { blockPath, heldRows, knowledgeSource, knowledgeSourceOver } from "./flows/spaces-knowledge";
 export type { BlockGesture, DocumentGesture, HeldRow, KnowledgeSource, OwnerFile, OwnerNote } from "./flows/spaces-knowledge";
+export * from "./flows/spaces-decisions";
 // A secret field registers itself here; nothing exported reads a field (takeSecret stays inside the package).
 export { bindSecret, isSecretHandle, safeSecretTarget, unbindSecret } from "./secret";
 // QR codes for a link a phone opens instead (the sign-in panel), no dependency.
