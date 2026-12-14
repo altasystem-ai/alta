@@ -117,8 +117,17 @@ function Ready({ session, lang, made, go }: { session: Session; lang: Lang; made
       setState(run.state === "ok" ? "" : "failed");
     } catch { setState("failed"); }
   }, [session]);
+  // Telegram is the answer to a question of the team's chart: given here, then its steps (the bot, the phone) follow.
+  const telegram = useCallback(async () => {
+    const a = { id: "core-agents", need: "channel", provider: "telegram" };
+    try {
+      const p = await session.client.chartChangePlan(a);
+      await session.client.chartChange({ ...a, revision: p.from.revision });
+    } catch { await session.client.chartAnswer(a).catch(() => undefined); }
+    go("setup", a.id, "need-channel");
+  }, [session, go]);
   const next = [
-    ["telegram", "ready.phone", "ready.phoneLink", () => go("setup", "core-agents", "need-channel")],
+    ["telegram", "ready.phone", "ready.phoneLink", () => void telegram()],
     ["mac", "ready.system", "ready.systemLink", () => go("system")],
     ["apps", "ready.apps", "ready.appsLink", () => go("apps")],
   ] as const;

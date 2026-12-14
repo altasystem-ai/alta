@@ -78,6 +78,8 @@ const CARDS: Record<string, PlanCard> = {
     phases: [phase("engine", "Installing Inngest", "Installation d'Inngest"), phase("service", "Starting the service", "Démarrage du service")],
     duration: L("1 to 3 min", "1 à 3 min"), ways: ["page"],
   },
+  "signin-need-telegram": { title: L("Connect the bot", "Relier le bot"), items: [{ name: "Telegram", what: L("the bot of this agent", "le bot de cet agent") }], duration: L("a few seconds", "quelques secondes"), ways: ["page"] },
+  "signin-need-telegram-pair": { title: L("Connect the phone", "Relier le téléphone"), items: [{ name: "Telegram", what: L("this phone only", "ce téléphone seulement") }], duration: L("a few seconds", "quelques secondes"), ways: ["page"] },
   "part-model": {
     title: L("The speech model", "Le modèle de parole"),
     items: [{ name: "Whisper", what: L("a speech model on this Mac", "un modèle de parole sur ce Mac") }],
@@ -120,6 +122,10 @@ export function demoClient(o: { slow?: boolean; memory?: number } = {}): AltaCli
       else { release.values = { ...release.values, [a.value]: String(a.answer) }; passCheck({ type: "chart", id: a.id, value: a.value } as Check); }
       return { ok: true, chart: a.id, revision: 1 };
     },
+    chartChange: async a => {
+      release.picked = { ...release.picked, [a.need]: a.provider };
+      return { ok: true, chart: a.id, revision: 2, written: true };
+    },
   };
 }
 
@@ -135,7 +141,7 @@ function fakeClient(o: { slow?: boolean }, machineDid: (step: string) => void): 
     plan: (t: Target, n) => {
       planned = "step" in t ? t.step : "";
       const tool = signin(planned);
-      const card = planned.startsWith("signin-") ? signinCard(tool, KEYS.includes(tool) ? "secret" : tool === "codex" ? "device-code" : "link-code") : CARDS[planned] ?? BASE_CARD;
+      const card = CARDS[planned] ?? (planned.startsWith("signin-") ? signinCard(tool, KEYS.includes(tool) ? "secret" : tool === "codex" ? "device-code" : "link-code") : BASE_CARD);
       return { status: 200, json: { planId: `plan-${planned}-${n}`, executor: planned.startsWith("signin-") ? "signin.cli" : "setup.alta-apply", card } };
     },
     views: (n, id, c) => {

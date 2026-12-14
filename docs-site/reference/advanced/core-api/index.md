@@ -27,7 +27,7 @@ Every exported type, constant and function of the protocol's and the engine's fi
 | [`core/charts/repos.ts`](./charts-repos) | 12 | The repositories a machine reads charts from (alta.repos/0.1, docs/standards/alta-index-0.1.md §7): |
 | [`core/charts/risk.ts`](./charts-risk) | 10 | The risk level of a chart (docs/standards/alta-chart-0.1.md §8, "Risk level"): |
 | [`core/charts/semver.ts`](./charts-semver) | 10 | Versions and ranges of alta.chart/0.1 (docs/standards/alta-chart-0.1.md §7). |
-| [`core/charts/values.ts`](./charts-values) | 21 | Values of alta.chart/0.1 (docs/standards/alta-chart-0.1.md §4): |
+| [`core/charts/values.ts`](./charts-values) | 25 | Values of alta.chart/0.1 (docs/standards/alta-chart-0.1.md §4): |
 | [`core/events/events.ts`](./events-events) | 31 | alta.event/0.1: |
 | [`core/events/run-events.ts`](./events-run-events) | 2 | What a run says as it moves (alta-event-0.1 §3): |
 | [`core/flows/engine.ts`](./flows-engine) | 6 | alta.flow-engine/0.1: |

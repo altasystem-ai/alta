@@ -622,6 +622,33 @@
           ],
           "description": "What is being made, drawn beside the questions as they are answered."
         },
+        "answers": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "step": {
+                "type": "string",
+                "pattern": "^[^/]+/[^/]+$",
+                "description": "The question, `<beat>/<step>`."
+              },
+              "is": {
+                "type": "string",
+                "minLength": 1,
+                "description": "The answer."
+              },
+              "as": {
+                "type": "string",
+                "pattern": "^[^/]+/[^/]+$",
+                "description": "Another question: the same answer."
+              }
+            },
+            "required": [
+              "step"
+            ]
+          },
+          "description": "Questions the guide answers without asking."
+        },
         "time": {
           "$ref": "#/$defs/textRequired",
           "description": "How long the install takes, in words."

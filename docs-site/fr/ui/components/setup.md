@@ -1,0 +1,72 @@
+---
+title: "alta-setup"
+type: "reference"
+description: ""
+---
+
+
+# `<alta-setup>`
+
+
+
+[Tous les composants](/fr/ui/components/)
+
+## États
+
+La liste fermée que prend `data-state` sur l'élément.
+
+- <span id="state-loading"></span>`loading`
+- <span id="state-start"></span>`start`
+- <span id="state-questions"></span>`questions`
+- <span id="state-review"></span>`review`
+- <span id="state-install"></span>`install`
+- <span id="state-done"></span>`done`
+- <span id="state-error"></span>`error`
+
+## Autres attributs
+
+Sur l'élément, ou sur une partie (`partie: attribut`). Une liste de valeurs est fermée.
+
+| Attribut | Sur | Valeurs |
+|---|---|---|
+| `data-screen` | `drawer` | `question`, `review`, `install`, `signin` |
+| `data-on` | `segment` | présent ou absent |
+| `data-state` | `row` | `done`, `now`, `todo`, `bad` |
+| `data-row` | `row` | libre |
+| `data-empty` | `card-icon` | présent ou absent |
+| `data-empty` | `card-name` | présent ou absent |
+| `data-empty` | `fact-words` | présent ou absent |
+| `data-bad` | `field-hint` | présent ou absent |
+
+## Événements
+
+Émis sur l'élément, ils remontent. Écoute-les avec `addEventListener`.
+
+- <span id="event-alta-setup-change"></span>`alta-setup-change`
+- <span id="event-alta-setup-need"></span>`alta-setup-need`
+
+## Parties
+
+Chaque nœud stylable, en `[data-part="…"]`.
+
+`note` · `retry` · `made` · `heading` · `card` · `card-icon` · `card-name` · `card-kind` · `facts` · `fact` · `fact-label` · `fact-value` · `fact-words` · `fact-icon` · `machine` · `machine-name` · `machine-size` · `sizer` · `drawer` · `segments` · `segment` · `count` · `title` · `lead` · `body` · `foot` · `next` · `back` · `subhead` · `choices` · `field` · `field-label` · `field-input` · `field-hint` · `ideas` · `idea` · `rows` · `row` · `row-icon` · `row-words` · `row-title` · `row-why` · `row-state` · `switch` · `asked` · `asked-title` · `asked-line` · `refused` · `install` · `weight` · `meter` · `percent` · `left` · `bar` · `fill` · `wait` · `trouble` · `trouble-title` · `trouble-why` · `trouble-text` · `try` · `details` · `log` · `signin` · `after`
+
+## Dessine en lui-même
+
+[`<alta-choice-group>`](/fr/ui/components/choice-group) · [`<alta-signin>`](/fr/ui/components/signin)
+
+## Le styliser
+
+```css
+[data-aui="setup"][data-state="error"] [data-part="note"] { /* … */ }
+```
+
+## Mots qu'il lit
+
+Clés des tables de textes (à surcharger sur `<alta-provider>`).
+
+`setup.` · `journey.loading` · `journey.error` · `journey.retry` · `run.percent`
+
+## Fichiers
+
+`packages/ui/src/elements/setup.ts` · `packages/ui/styles/components/setup.css`

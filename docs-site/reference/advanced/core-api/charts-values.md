@@ -57,7 +57,9 @@ interface Value {
   hint?: Text;
   required?: boolean;
   default?: string | number | boolean;
-  from?: string;
+  /** Where the answer is read with no question, the first that has one: `answers.<key>`, `owner.<key>`, or
+   * `values.<id>`, another value of the chart, made to fit this one (a short name from a full name, RFC 0018). */
+  from?: string | string[];
   min?: number; max?: number; pattern?: string;
   choices?: Choice[];
 }
@@ -92,6 +94,32 @@ const refOf = (v: unknown): string | undefined => …
 
 ```ts
 const isRef = (v: unknown) => …
+```
+
+### `fromsOf` <Badge type="info" text="const" />
+
+The sources a value is read from, in order.
+
+```ts
+const fromsOf = (v: Value | undefined): string[] => …
+```
+
+### `valueSource` <Badge type="info" text="const" />
+
+The value id a source names ("values.display-name" → "display-name"), or undefined.
+
+```ts
+const valueSource = (f: unknown): string | undefined => …
+```
+
+### `fitted` <Badge type="info" text="function" />
+
+A text made to fit a value's rules, for a value read from another one: as it is, else its first word, else all of
+it, in plain lowercase letters and digits, else the same with a 1 (a reserved word), else `owner`. Undefined when
+none of them fits.
+
+```ts
+function fitted(id: string, v: Value, text: unknown): string | undefined
 ```
 
 ### `valueInput` <Badge type="info" text="function" />
@@ -166,7 +194,16 @@ passes the value's rules, else its `default` (RFC 0003 §2, alta-chart §4: writ
 "change"). Never a secret (a value never is one).
 
 ```ts
-function prefilled(values: Record<string, Value> | undefined, src: ValueSources = {}): Record<string, unknown>
+function prefilled(values: Record<string, Value> | undefined, src: ValueSources = {}, given: Record<string, unknown> = {}): Record<string, unknown>
+```
+
+### `afterAnswer` <Badge type="info" text="function" />
+
+The chart's values after one answer: the values made from it (`from: "values.<id>"`) are made with it, or again when
+they still are what the answer before had made. One the owner answered on its own stays.
+
+```ts
+function afterAnswer(values: Record<string, Value> | undefined, before: Record<string, unknown>, id: string, answer: unknown): Record<string, unknown>
 ```
 
 ### `answerProblems` <Badge type="info" text="function" />

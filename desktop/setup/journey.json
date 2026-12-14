@@ -844,8 +844,28 @@
         },
         "need-channel": {
           "title": {
-            "en": "Where the team reaches the owner",
-            "fr": "Où l'équipe joint le propriétaire"
+            "en": "Messages on a phone",
+            "fr": "Les messages sur un téléphone"
+          }
+        },
+        "signin-need-telegram": {
+          "title": {
+            "en": "Connect a Telegram bot",
+            "fr": "Relier un bot Telegram"
+          },
+          "hint": {
+            "en": "In Telegram, open @BotFather, send /newbot and pick a name. It answers with a token: copy it, then paste it here.",
+            "fr": "Dans Telegram, ouvrir @BotFather, envoyer /newbot et choisir un nom. Il répond avec un jeton : le copier, puis le coller ici."
+          }
+        },
+        "signin-need-telegram-pair": {
+          "title": {
+            "en": "Connect the phone",
+            "fr": "Relier le téléphone"
+          },
+          "hint": {
+            "en": "In Telegram, open the new bot and send it any message. It answers with a code: paste it here. No other phone can then talk to the agent.",
+            "fr": "Dans Telegram, ouvrir le nouveau bot et lui envoyer un message. Il répond avec un code : le coller ici. Aucun autre téléphone ne pourra parler à l'agent."
           }
         }
       }

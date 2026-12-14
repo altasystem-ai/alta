@@ -366,6 +366,12 @@ The beat plays a scene that does not exist.
 
 **Réparer :** Use the id of a scene of your cinematics file.
 
+### `onboarding.screens` {#onboarding-screens}
+
+The guide's `screens` are malformed: every step is written `<quest beat>/<step>` and is one the beat shows, each question is asked once, each line of `install` has an id, a title and at least one step.
+
+**Réparer :** Name steps as `"assistant/need-mind"` (the beat's id, then the step's), give each screen and each line its own id.
+
 ### `beat.only` {#beat-only}
 
 `only` must list steps of the beat's quest, once each, in the quest's order, on a quest beat; a step with a line in `steps` must be in it. A selector (`part:<id>`, `need:<id>`, `value:<id>`, `signin:<id>`, `ready`) is only for a quest with `from`, naming something its `from` names; a required value with neither `from` nor `default` cannot be left out.

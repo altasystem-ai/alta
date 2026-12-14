@@ -241,6 +241,56 @@
         }
       ]
     },
+    "memory": {
+      "kind": "choice",
+      "label": {
+        "en": "The memory",
+        "fr": "La mémoire"
+      },
+      "hint": {
+        "en": "Where what the agents learn is kept",
+        "fr": "Où est gardé ce que les agents apprennent"
+      },
+      "choices": [
+        {
+          "id": "gbrain",
+          "icon": "memory",
+          "label": {
+            "en": "gbrain",
+            "fr": "gbrain"
+          },
+          "hint": {
+            "en": "Searched before each answer. The notes are stored on the machine.",
+            "fr": "Consultée avant chaque réponse. Les notes sont rangées sur la machine."
+          },
+          "recommended": true
+        },
+        {
+          "id": "mem0",
+          "label": {
+            "en": "Mem0",
+            "fr": "Mem0"
+          },
+          "soon": true
+        },
+        {
+          "id": "letta",
+          "label": {
+            "en": "Letta",
+            "fr": "Letta"
+          },
+          "soon": true
+        },
+        {
+          "id": "zep",
+          "label": {
+            "en": "Zep",
+            "fr": "Zep"
+          },
+          "soon": true
+        }
+      ]
+    },
     "name": {
       "kind": "text",
       "label": {
@@ -264,16 +314,23 @@
         "fr": "Des minuscules et des chiffres, comme un prénom"
       },
       "pattern": "^(?!(alta|altasystem)$)[a-z][a-z0-9]{0,31}$",
-      "from": "answers.slug"
+      "from": [
+        "answers.slug",
+        "values.display-name"
+      ]
     },
     "display-name": {
       "kind": "text",
       "label": {
-        "en": "The owner's name, as shown in documents",
-        "fr": "Le nom du propriétaire, tel qu'il apparaît dans les documents"
+        "en": "The owner's name",
+        "fr": "Le nom du propriétaire"
       },
       "max": 80,
-      "from": "answers.display_name"
+      "from": "answers.display_name",
+      "hint": {
+        "en": "What the agents call them, as shown in documents",
+        "fr": "Comment les agents l'appellent, tel qu'il apparaît dans les documents"
+      }
     },
     "language": {
       "kind": "text",
@@ -282,7 +339,10 @@
         "fr": "La langue que les agents utilisent avec le propriétaire"
       },
       "max": 40,
-      "from": "answers.language"
+      "from": [
+        "answers.language",
+        "owner.language"
+      ]
     },
     "timezone": {
       "kind": "text",
@@ -295,7 +355,34 @@
         "fr": "Comme Europe/Paris"
       },
       "pattern": "^(UTC|[A-Za-z_]+(/[A-Za-z0-9_+-]+)+)$",
-      "from": "answers.timezone"
+      "from": [
+        "answers.timezone",
+        "owner.timezone"
+      ]
+    },
+    "apps": {
+      "kind": "boolean",
+      "label": {
+        "en": "Google Chrome and Obsidian",
+        "fr": "Google Chrome et Obsidian"
+      },
+      "hint": {
+        "en": "For the web and for notes",
+        "fr": "Pour le web et pour les notes"
+      },
+      "default": true
+    },
+    "remote": {
+      "kind": "boolean",
+      "label": {
+        "en": "Tailscale",
+        "fr": "Tailscale"
+      },
+      "hint": {
+        "en": "Remote access. Asks for the password again, and an account",
+        "fr": "Accès à distance. Redemande le mot de passe, et un compte"
+      },
+      "default": false
     }
   },
   "main": {
@@ -318,6 +405,20 @@
       "label": {
         "macos": "ai.altasystem.postgres",
         "linux": "ai.altasystem.postgres"
+      }
+    },
+    {
+      "id": "openclaw",
+      "label": {
+        "macos": "ai.openclaw.gateway",
+        "linux": "openclaw-gateway"
+      },
+      "port": 18789,
+      "when": {
+        "value": "agent",
+        "is": [
+          "openclaw"
+        ]
       }
     }
   ],
@@ -358,7 +459,9 @@
       },
       "do": "setup.alta-apply",
       "args": {
-        "part": "machine"
+        "part": "machine",
+        "apps": "$apps",
+        "remote": "$remote"
       },
       "when": {
         "value": "agent",
@@ -435,7 +538,13 @@
             "database": "need:database"
           }
         }
-      ]
+      ],
+      "when": {
+        "value": "memory",
+        "is": [
+          "gbrain"
+        ]
+      }
     },
     {
       "id": "agents",
@@ -447,7 +556,8 @@
       "args": {
         "part": "agents",
         "channel": "need:channel",
-        "slug": "$slug"
+        "slug": "$slug",
+        "display_name": "$display-name"
       },
       "requires": [
         "mind",
@@ -582,6 +692,28 @@
           "restart-ollama"
         ],
         "part": "mind"
+      },
+      {
+        "id": "openclaw-up",
+        "title": {
+          "en": "OpenClaw",
+          "fr": "OpenClaw"
+        },
+        "when": {
+          "value": "agent",
+          "is": [
+            "openclaw"
+          ]
+        },
+        "check": {
+          "type": "service",
+          "id": "openclaw"
+        },
+        "every": "5m",
+        "repair": [
+          "restart-openclaw"
+        ],
+        "part": "machine"
       }
     ]
   },
@@ -591,6 +723,18 @@
       "kind": "service.restart",
       "args": {
         "id": "ollama"
+      },
+      "suggest": true
+    },
+    {
+      "id": "restart-openclaw",
+      "kind": "service.restart",
+      "args": {
+        "id": "openclaw"
+      },
+      "title": {
+        "en": "Restart OpenClaw",
+        "fr": "Relancer OpenClaw"
       },
       "suggest": true
     }

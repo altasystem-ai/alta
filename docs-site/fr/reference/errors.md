@@ -729,9 +729,9 @@ A value's default looks like a secret.
 
 ### `chart.value-from` {#chart-value-from}
 
-`from` names an unknown key.
+`from` names an unknown key, or a value the chart does not have.
 
-**Réparer :** Use `answers.<key>` (slug, language, timezone, display_name, channel, embeddings, default_model) or `owner.<key>` (slug, display_name, language, timezone, mind, channel).
+**Réparer :** Use `values.<id>` (another text value of the chart), `answers.<key>` (slug, language, timezone, display_name, channel, embeddings, default_model) or `owner.<key>` (slug, display_name, language, timezone, mind, channel).
 
 ### `chart.need-kind` {#chart-need-kind}
 

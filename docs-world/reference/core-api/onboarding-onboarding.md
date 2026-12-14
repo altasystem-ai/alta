@@ -89,7 +89,70 @@ interface Cutscene { video?: string; title: Text; recap: Text[] }
 ### `Onboarding` <Badge type="info" text="interface" />
 
 ```ts
-interface Onboarding { schema: "alta.onboarding/0.1" | "alta.onboarding/0.2" | "alta.onboarding/0.3"; narrator: string; beats: Beat[]; cutscenes?: Record<string, Cutscene> }
+interface Onboarding { schema: "alta.onboarding/0.1" | "alta.onboarding/0.2" | "alta.onboarding/0.3"; narrator: string; beats: Beat[]; cutscenes?: Record<string, Cutscene>; screens?: GuideScreens }
+```
+
+### `StepRef` <Badge type="info" text="type" />
+
+0.3 (RFC 0018): a step of the guide, by its beat: `<beat>/<step>`.
+
+```ts
+type StepRef = string;
+```
+
+### `ScreenAsk` <Badge type="info" text="interface" />
+
+One question of a screen: a choice or a text the chart asks, with what the guide adds to it.
+
+```ts
+interface ScreenAsk { step: StepRef; /** A line over the question, when the screen has several. */ heading?: Text; /** Names proposed under a text. */ ideas?: string[] }
+```
+
+### `QuestionScreen` <Badge type="info" text="interface" />
+
+One screen of questions, all answered before anything is installed.
+
+```ts
+interface QuestionScreen { id: string; title: Text; lead?: Text; asks: ScreenAsk[] }
+```
+
+### `InstallRow` <Badge type="info" text="interface" />
+
+One line of what is installed: a name a person knows, and the steps behind it.
+
+```ts
+interface InstallRow {
+  id: string; icon?: string; title: Text; why?: Text; steps: StepRef[];
+  /** Shown only when the answer of a step is one of these. */
+  when?: { step: StepRef; is: string[] };
+  /** What this line asks of the person while it installs, said before anything starts. */
+  asks?: Text;
+  /** The person may leave it out: `on`, what is proposed. With `answer`, the yes or no goes to that step (a boolean value). */
+  optional?: { on: boolean; answer?: StepRef };
+  /** Its download in megabytes and its time in minutes, both estimates. */
+  size?: number; minutes?: number;
+}
+```
+
+### `GuideScreens` <Badge type="info" text="interface" />
+
+How an interface draws the guide as a few screens (RFC 0018): the questions first, then one list of everything that is
+installed, agreed to once, then the install, which goes on by itself and stops only where the person is needed.
+
+```ts
+interface GuideScreens {
+  questions: QuestionScreen[];
+  install: InstallRow[];
+  /** What is being made, drawn beside the questions as they are answered. */
+  card?: { icon?: StepRef; name: StepRef; kind?: StepRef; facts: { label: Text; steps: StepRef[] }[] };
+  /**
+   * The questions the guide answers without asking: a fixed answer (`is`), or the one given to another question (`as`).
+   * Any other question a screen does not show keeps its step: it is asked when the install reaches it.
+   */
+  answers?: { step: StepRef; is?: string; as?: StepRef }[];
+  /** How long the install takes, in words. */
+  time?: Text;
+}
 ```
 
 ### `AUTO_PROOFS` <Badge type="info" text="const" />
@@ -268,6 +331,14 @@ A variant named after a host mode is ignored.
 
 ```ts
 function onboardingFor(files: Record<string, unknown>, universe: string, variant?: string | null): { path: string; onboarding: unknown } | null
+```
+
+### `screensProblems` <Badge type="info" text="function" />
+
+Problems of the guide's screens (RFC 0018): every step named is one a beat of the guide can show, each asked or installed once.
+
+```ts
+function screensProblems(o: Onboarding): string[]
 ```
 
 ### `checkOnboarding` <Badge type="info" text="function" />

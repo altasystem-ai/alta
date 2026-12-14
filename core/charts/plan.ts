@@ -144,7 +144,7 @@ function askedInputs(exId: string, given: Record<string, unknown>): { inputs: In
     if (exId === "signin.cli" && k === "token" && given.flow !== "secret") continue; // only the secret flow takes one
     const kind = paramKind(s);
     const optional = (s as { required?: boolean }).required === false;
-    if (kind === "secret") inputs.push({ id: k, kind: "secret", ...(optional ? { required: false } : {}), label: t("Paste it here (sent to this machine only, never kept)", "À coller ici (envoyé à cette machine seulement, jamais gardé)") } as Input);
+    if (kind === "secret") inputs.push({ id: k, kind: "secret", ...(optional ? { required: false } : {}), label: t("Paste it here", "À coller ici") } as Input);
     else if (optional) continue;
     // The account's address (connector.connect): typed at the sign-in itself, so an account already connected asks
     // nothing. Never a value of the chart.
