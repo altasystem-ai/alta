@@ -102,7 +102,9 @@ def main(repo):
     for n in charts:
         visit(n, [])
     ready = sum(1 for c in mods.values() if (c.get("status") or "ready") == "ready")
-    print(f"OK charts: {len(mods)} modules ({ready} ready), {len(charts) - len(mods)} packages")
+    pkgs = sum(1 for c in charts.values() if c.get("kind") == "package")
+    agents = len(charts) - len(mods) - pkgs
+    print(f"OK charts: {len(mods)} modules ({ready} ready), {pkgs} packages, {agents} agents and teams")
 
 
 if __name__ == "__main__":

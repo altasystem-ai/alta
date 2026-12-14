@@ -66,6 +66,15 @@ fresh-HOME install of a module is `engine/tests/test_bootstrap_full_workflow.py`
 
 `draft` means listed but refused by `alta-bootstrap` until its dependencies are released.
 
+## Agents
+
+Agent charts: one agent each, created in the runtime by the chart's part `agent.create` (never by `alta-bootstrap`),
+with the chart's own skills (`agents[].skills`, RFC 0027).
+
+| id | status | what it is |
+|---|---|---|
+| `doctor` | ready | an adviser in Chinese medicine, qigong, Ayurveda, acupuncture and herbs; not a physician |
+
 ## Working on this repo
 
 - Branch `build/<date>-<topic>`, never push `main`: the Reviewer merges (R-054).
