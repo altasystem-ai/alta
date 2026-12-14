@@ -113,7 +113,20 @@ alta search --kind agent --json
 ```json [Output]
 {
   "schema": "alta.search/1",
-  "charts": []
+  "charts": [
+    {
+      "repo": "modules",
+      "chart": "doctor",
+      "version": "0.1.0",
+      "kind": "agent",
+      "summary": "An adviser in Chinese medicine, qigong, Ayurveda, acupuncture and herbs.",
+      "title": "Doctor",
+      "locality": "local-first",
+      "tier": "official",
+      "installable": true,
+      "installableVersion": "0.1.0"
+    }
+  ]
 }
 ```
 
