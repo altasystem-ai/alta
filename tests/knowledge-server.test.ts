@@ -31,12 +31,17 @@ async function call(name: string, c: ReturnType<typeof ctx>, args: Record<string
 }
 const events = () => { const f = join(home, "events/events.jsonl"); return existsSync(f) ? readFileSync(f, "utf8").trim().split("\n").filter(Boolean).map(l => JSON.parse(l)) : []; };
 
+// A release record lives under its space (RFC 0020 §2): moving a chart to another space here takes its record out of
+// the one before, so that each chart of these tests has one instance.
 function install(id: string, space: string, at: string, folder = join(EX, id)) {
-  const dir = join(home, ".local/state/alta/charts", id);
+  uninstall(id);
+  const dir = join(home, ".local/state/alta/spaces", space, "charts", id);
   mkdirSync(dir, { recursive: true });
   writeFileSync(join(dir, "release.json"), JSON.stringify({ chart: id, version: "0.1.0", revision: 1, folder, installedAt: at, space }));
 }
-function uninstall(id: string) { rmSync(join(home, ".local/state/alta/charts", id), { recursive: true, force: true }); }
+function uninstall(id: string) {
+  for (const space of ["default", "bakery", "atelier"]) rmSync(join(home, ".local/state/alta/spaces", space, "charts", id), { recursive: true, force: true });
+}
 
 beforeAll(() => {
   mkdirSync(join(home, ".config/alta"), { recursive: true });

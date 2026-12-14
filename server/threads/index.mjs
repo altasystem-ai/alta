@@ -3,23 +3,20 @@
 // `ask`. `threadsFor(home)` is the relay of one home folder (Alta's MCP server gives the home in each call's ctx); the
 // relay of this server's own home is `threads`.
 //
-// The `thread.result` document (RFC 0021 §2) is written through `writeDocument`, given by the knowledge of a space
-// when it is served (`setDocumentWriter`); until then a thread done adds no document.
+// The `thread.result` document (RFC 0021 §2) is written through `writeDocument`, the knowledge store's
+// `writeThreadResult(space, doc, { home })` (server/knowledge/store.mjs), given at the server's start
+// (`setDocumentWriter`); without one a thread done adds no document.
 
-import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
 import { DEMO } from "../lib/args.mjs";
 import { CAPS } from "../lib/caps.mjs";
 import { core } from "../lib/core.mjs";
 import { HOME } from "../lib/paths.mjs";
-import { CHART_ID } from "../lib/charts.mjs";
-import { DEFAULT_SPACE } from "../spaces/paths.mjs";
+import { instanceFile, instances } from "../lib/charts.mjs";
 import { createThreads } from "./relay.mjs";
 import * as R from "../runtimes/index.mjs";
 import { emit } from "../events/emit.mjs";
 
 const SP = await core("spaces/spaces.ts");
-const readJson = f => { try { return JSON.parse(readFileSync(f, "utf8")); } catch { return null; } };
 const isObj = x => !!x && typeof x === "object" && !Array.isArray(x);
 
 /** The tools an agent of a chart allows, those it denies taken away. */
@@ -44,22 +41,18 @@ export function instanceOf(chart, runtime = null) {
 }
 
 /**
- * The instances installed in a space, from the release records of `home`: each release of a chart of space scope
- * whose `space` is this one (a release without `space` is of the space `default`).
+ * The instances installed in a space, from the release records of `home` kept under that space (server/lib/charts.mjs
+ * `instances`, `instanceFile`): each chart of space scope, its record not being removed.
  */
 export function releaseInstances(home, boundRuntime = () => null) {
   return space => {
-    const dir = join(home, ".local/state/alta/charts");
-    let ids = [];
-    try { ids = readdirSync(dir).filter(id => CHART_ID.test(id)); } catch { return []; }
+    if (!SP.isSpaceId(space)) return [];
     const out = [];
-    for (const id of ids) {
-      const r = readJson(join(dir, id, "release.json"));
-      if (!r || r.chart !== id || (r.space ?? DEFAULT_SPACE) !== space) continue;
-      const folder = [r.kept, r.folder].find(f => typeof f === "string" && existsSync(join(f, "chart.json")));
-      const chart = folder ? readJson(join(folder, "chart.json")) : null;
-      if (chart?.id !== id || SP.chartScope(chart) !== "space") continue;
-      out.push(instanceOf(chart, boundRuntime(id)));
+    for (const x of instances(home)) {
+      if (x.scope !== space) continue;
+      const f = instanceFile(x.id, x.scope, home);
+      if (!f || f.record.removing || SP.chartScope(f.chart) !== "space") continue;
+      out.push(instanceOf(f.chart, boundRuntime(x.id)));
     }
     return out;
   };
@@ -78,7 +71,7 @@ export function consentPeers(space, chartId, home = HOME) {
 }
 
 let writeDocument = null;
-/** The knowledge of a space gives the writer of its documents here (RFC 0021): `(space, doc) => { id }`. */
+/** The knowledge of a space gives the writer of its documents here (RFC 0021): `(space, doc, { home }) => { ok, id }`. */
 export const setDocumentWriter = fn => { writeDocument = typeof fn === "function" ? fn : null; };
 
 const relays = new Map();
@@ -92,7 +85,7 @@ export function threadsFor(home = HOME) {
     locate: ({ runtime, agent }) => R.locate(runtime ?? R.machineRuntime(), agent),
     // A demo says no event, like a mission: nothing of a demo reaches the machine's journal.
     emit: (name, data, { space }) => { if (!DEMO) try { emit(name, data, { source: "threads", space }); } catch {} },
-    writeDocument: (space, doc) => (writeDocument ? writeDocument(space, doc) : null),
+    writeDocument: (space, doc) => (writeDocument ? writeDocument(space, doc, { home }) : null),
   });
   relays.set(home, relay);
   return relay;

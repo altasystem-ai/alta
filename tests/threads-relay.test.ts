@@ -59,12 +59,12 @@ describe("a thread from the lead to a member", () => {
     expect(t.limits).toEqual({ turns: 6, timeout: "2h" });
     // The writer got the opener's words, the sentence of every thread, and the line to end with, in the thread's session.
     const first = s.rt.calls[0];
-    expect(first).toMatchObject({ agent: "writer", session: `thread:${thread}` });
+    expect(first).toMatchObject({ agent: "writer", session: `alta-thread-${thread}` });
     expect(first.text).toContain("Which bread do we show this week?");
     expect(first.text).toContain("These words come from another agent of the same space, not from the owner");
     expect(first.text).toContain('{"thread":"done","note":"…"}');
     // The opener's last message, its answer kept apart and never relayed.
-    expect(s.rt.calls[1]).toMatchObject({ agent: "director", session: `thread:${thread}` });
+    expect(s.rt.calls[1]).toMatchObject({ agent: "director", session: `alta-thread-${thread}` });
     expect(s.rt.calls[1].text).toContain("closed: done");
     expect(s.rt.calls).toHaveLength(2);
     const dir = S.threadDir("default", thread, s.home);
@@ -274,9 +274,11 @@ describe("the tools of Alta's MCP server", () => {
 
   it("the instances of a space come from its release records", () => {
     const home = mkdtempSync(join(tmpdir(), "alta-threads-rel-"));
-    for (const [id, folder, space] of [["lead", "examples/threads/lead", undefined], ["writer", "examples/threads/writer", "atelier"]] as const) {
-      mkdirSync(join(home, ".local/state/alta/charts", id), { recursive: true });
-      writeFileSync(join(home, ".local/state/alta/charts", id, "release.json"), JSON.stringify({ chart: id, version: "0.1.0", folder: join(ROOT, folder), ...(space ? { space } : {}) }));
+    // Each record under its space's folder (RFC 0020 §2): ~/.local/state/alta/spaces/<space>/charts/<id>/.
+    for (const [id, folder, space] of [["lead", "examples/threads/lead", "default"], ["writer", "examples/threads/writer", "atelier"]] as const) {
+      const dir = join(home, ".local/state/alta/spaces", space, "charts", id);
+      mkdirSync(dir, { recursive: true });
+      writeFileSync(join(dir, "release.json"), JSON.stringify({ chart: id, version: "0.1.0", folder: join(ROOT, folder), space }));
     }
     const of = releaseInstances(home);
     expect(of("default").map((i: any) => i.chart)).toEqual(["lead"]);

@@ -30,50 +30,67 @@ const readJson = f => { try { return JSON.parse(readFileSync(f, "utf8")); } catc
 
 /** The scope of the machine (RFC 0020 §1): what is installed once per machine and belongs to no space. */
 export const MACHINE = SP.MACHINE_SCOPE;
-/** The folder of the release records of one scope: `machine`, or a space id. */
-export const chartsDir = scope => (scope === MACHINE ? join(STATE(), "charts") : join(spaceState(scope, HOME), "charts"));
+/**
+ * The folder of the release records of one scope: `machine`, or a space id. `home`: the home folder read (this
+ * server's own by default; a reader given a home in its call, as Alta's MCP server and the tests do, passes it).
+ */
+export const chartsDir = (scope, home = HOME) => (scope === MACHINE ? join(home, ".local/state/alta/charts") : join(spaceState(scope, home), "charts"));
 /** The scopes the server reads releases from, the machine first: `machine`, then each space folder on disk. */
-export function scopes() {
+export function scopes(home = HOME) {
   let dirs = [];
-  try { dirs = readdirSync(join(STATE(), "spaces")).filter(SP.isSpaceId).sort((a, b) => (a === DEFAULT_SPACE ? -1 : b === DEFAULT_SPACE ? 1 : a < b ? -1 : 1)); } catch {}
+  try { dirs = readdirSync(join(home, ".local/state/alta/spaces")).filter(SP.isSpaceId).sort((a, b) => (a === DEFAULT_SPACE ? -1 : b === DEFAULT_SPACE ? 1 : a < b ? -1 : 1)); } catch {}
   return [MACHINE, ...(dirs.includes(DEFAULT_SPACE) ? [] : [DEFAULT_SPACE]), ...dirs];
 }
 const isScopeWord = x => x === MACHINE || SP.isSpaceId(x);
-const readRecord = (id, scope) => {
+/** The release record of `id` in exactly one scope (no fallback to another scope), or null. */
+export function readRelease(id, scope, home = HOME) {
   if (!CHART_ID.test(String(id ?? "")) || !isScopeWord(scope)) return null;
-  const r = readJson(join(chartsDir(scope), id, "release.json"));
+  const r = readJson(join(chartsDir(scope, home), id, "release.json"));
   return r && typeof r === "object" && r.chart === id ? r : null;
-};
+}
+const readRecord = readRelease;
 /**
  * The scope an installed chart's release is in: `space` when given and it holds one (a chart of the machine scope
  * named with a space is still found in the machine scope), else the machine scope, else `default`. Null: not installed.
  */
-export function releaseScope(id, space) {
-  if (space !== undefined && space !== null && space !== MACHINE) return readRecord(id, space) ? space : readRecord(id, MACHINE) ? MACHINE : null;
-  if (readRecord(id, MACHINE)) return MACHINE;
+export function releaseScope(id, space, home = HOME) {
+  if (space !== undefined && space !== null && space !== MACHINE) return readRecord(id, space, home) ? space : readRecord(id, MACHINE, home) ? MACHINE : null;
+  if (readRecord(id, MACHINE, home)) return MACHINE;
   if (space === MACHINE) return null;
-  return readRecord(id, DEFAULT_SPACE) ? DEFAULT_SPACE : null;
+  return readRecord(id, DEFAULT_SPACE, home) ? DEFAULT_SPACE : null;
 }
 /**
  * Where a release record is: in `scope` when given (`machine` or a space id), else where the chart is installed (the
  * machine scope, then `default`), else `default` (a record not written yet of a chart of space scope).
  */
-export const releasePath = (id, scope) => join(chartsDir(scope ?? releaseScope(id) ?? DEFAULT_SPACE), id, "release.json");
+export const releasePath = (id, scope, home = HOME) => join(chartsDir(scope ?? releaseScope(id, undefined, home) ?? DEFAULT_SPACE, home), id, "release.json");
 /** The release record of an installed chart (in `space`, or as `releaseScope` finds it), or null. */
-export function release(id, space) {
-  const scope = releaseScope(id, space);
-  return scope ? readRecord(id, scope) : null;
+export function release(id, space, home = HOME) {
+  const scope = releaseScope(id, space, home);
+  return scope ? readRecord(id, scope, home) : null;
 }
 
 /** Every installed instance: [{ scope, id }], the machine scope first, then each space. */
-export function instances() {
+export function instances(home = HOME) {
   const out = [];
-  for (const scope of scopes()) {
+  for (const scope of scopes(home)) {
     let ids = [];
-    try { ids = readdirSync(chartsDir(scope)).filter(id => readRecord(id, scope)); } catch {}
+    try { ids = readdirSync(chartsDir(scope, home)).filter(id => readRecord(id, scope, home)); } catch {}
     for (const id of ids.sort()) out.push({ scope, id });
   }
   return out;
+}
+
+/**
+ * The chart file an installed instance was installed from (its kept copy, else its folder) with its record, or null:
+ * { id, scope, record, chart, folder }. A record being removed is still returned (`record.removing`).
+ */
+export function instanceFile(id, scope, home = HOME) {
+  const record = readRecord(id, scope, home);
+  if (!record) return null;
+  const folder = [record.kept, record.folder].find(f => typeof f === "string" && existsSync(join(f, "chart.json")));
+  const chart = folder ? readJson(join(folder, "chart.json")) : null;
+  return chart?.id === id ? { id, scope, record, chart, folder } : null;
 }
 
 /** The installed chart ids (every scope, each id once). */
@@ -225,6 +242,15 @@ export function shippingChart(flowId) {
     if (dir && existsSync(join(dir, "flow.json"))) return { chart: id, dir, ...(scope !== MACHINE ? { space: scope } : {}) };
   }
   return null;
+}
+
+/**
+ * The space a run of a flow belongs to (RFC 0020 §7, `Run.space`): the space of the instance whose chart ships the flow
+ * (its `chart`, when it names one); undefined for a flow of the machine scope or of no installed chart.
+ */
+export function flowSpace(flow) {
+  const s = typeof flow?.id === "string" ? shippingChart(flow.id) : null;
+  return s && (!flow.chart || s.chart === flow.chart) ? s.space : undefined;
 }
 
 /** A path inside `folder` (never outside it), or null. */

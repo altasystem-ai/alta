@@ -12,7 +12,8 @@ import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { HOME } from "../lib/paths.mjs";
-import { listSpaces, spaceState } from "../spaces/paths.mjs";
+import { listSpaces } from "../spaces/paths.mjs";
+import { chartsDir } from "../lib/charts.mjs";
 import { CHART_ID, MACHINE, SCOPE, instanceDir } from "./instance.mjs";
 
 export const TOKEN_FILE = "alta-token.json";
@@ -60,8 +61,7 @@ export const hasToken = (scope, chart, home = HOME) => readRecord(tokenPath(scop
 /** The scopes whose instances may hold a token: the machine scope and each space of the spaces file. */
 const scopes = home => [MACHINE, ...listSpaces(home).map(s => s.id).filter(id => SCOPE.test(String(id)) && id !== MACHINE)];
 const chartsIn = (scope, home) => {
-  const dir = scope === MACHINE ? join(home, ".local/state/alta/charts") : join(spaceState(scope, home), "charts");
-  try { return readdirSync(dir).filter(id => CHART_ID.test(id)); } catch { return []; }
+  try { return readdirSync(chartsDir(scope, home)).filter(id => CHART_ID.test(id)); } catch { return []; }
 };
 
 /**

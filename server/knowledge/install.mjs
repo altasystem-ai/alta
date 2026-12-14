@@ -2,22 +2,24 @@
 // chart of the space declares with another `max` refuses the install (409 `BlockConflict`, naming the first chart), and
 // the consent says what the chart reads, proposes and writes, in the space it goes to. Read only.
 
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { core } from "../lib/core.mjs";
 import { HOME } from "../lib/paths.mjs";
+import { MACHINE, releaseScope } from "../lib/charts.mjs";
+import { DEFAULT_SPACE } from "../spaces/paths.mjs";
 import { installedInSpace } from "./charts.mjs";
 
 const K = await core("charts/knowledge.ts");
-const S = await core("system/document.ts");
+const SP = await core("spaces/spaces.ts");
 
-const readJson = f => { try { return JSON.parse(readFileSync(f, "utf8")); } catch { return null; } };
-
-/** The space a chart goes to: its release's when installed, else its scope's (`default` for a chart of space scope); null for the machine. */
+/**
+ * The space a chart goes to when the caller names none: the space of its release when installed (the machine scope,
+ * then `default`, server/lib/charts.mjs `releaseScope`), else `default` for a chart of space scope; null for the
+ * machine scope. The install routes always name the space (server/lib/releases.mjs).
+ */
 export function installSpace(chart, home = HOME) {
-  const record = typeof chart?.id === "string" ? readJson(join(home, ".local/state/alta/charts", chart.id, "release.json")) : null;
-  const scope = S.releaseScope(chart, record?.chart === chart?.id ? record : null);
-  return scope === "machine" ? null : scope;
+  if (typeof chart?.id !== "string" || SP.chartScope(chart) === "machine") return null;
+  const scope = releaseScope(chart.id, undefined, home) ?? DEFAULT_SPACE;
+  return scope === MACHINE ? null : scope;
 }
 
 /** The refusal of an install whose space block disagrees with another chart's of the space, or null. */

@@ -1,60 +1,51 @@
 // The charts of a space and what they declare of its knowledge (alta-knowledge-0.1 §1, §3): read from the release
 // records and each installed chart's own file. Read only.
 //
-// The space of an instance is its release record's `space`, else the chart's scope as a record written before spaces
-// is read (`releaseScope`, core/system/document.ts). Where the release records are kept is the spaces' business
-// (RFC 0020); this file reads them in one place, `installedInSpace`.
+// The space of an instance is the scope its release record is kept under (RFC 0020 §2): the release records are read
+// through server/lib/charts.mjs (`instances`, `instanceFile`), never by hand.
 
-import { readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
 import { core } from "../lib/core.mjs";
 import { HOME } from "../lib/paths.mjs";
+import { CHART_ID, instanceFile, instances, MACHINE, releaseScope } from "../lib/charts.mjs";
 
-const S = await core("system/document.ts");
 const K = await core("charts/knowledge.ts");
 const P = await core("knowledge/profile.ts");
 
-const CHART_ID = /^[a-z][a-z0-9-]{1,40}$/;
-const readJson = f => { try { return JSON.parse(readFileSync(f, "utf8")); } catch { return null; } };
-
 /**
  * The charts installed in a space, in the order they were installed: `[{ id, chart, record }]`, `chart` the chart's
- * own file (chart.json of the release's folder).
+ * own file (chart.json of the release's kept copy, else its folder). A record being removed is left out.
  */
 export function installedInSpace(space, home = HOME) {
-  const dir = join(home, ".local/state/alta/charts");
+  if (!space || space === MACHINE) return [];
   const out = [];
-  let ids = [];
-  try { ids = readdirSync(dir).filter(id => CHART_ID.test(id)); } catch { return out; }
-  for (const id of ids) {
-    const record = readJson(join(dir, id, "release.json"));
-    if (!record || record.chart !== id || typeof record.folder !== "string" || record.removing) continue;
-    const chart = readJson(join(record.folder, "chart.json"));
-    if (!chart || chart.id !== id) continue;
-    if (S.releaseScope(chart, record) !== space) continue;
-    out.push({ id, chart, record });
+  for (const x of instances(home)) {
+    if (x.scope !== space) continue;
+    const f = instanceFile(x.id, x.scope, home);
+    if (!f || f.record.removing) continue;
+    out.push({ id: x.id, chart: f.chart, record: f.record });
   }
   const at = r => (typeof r.record.firstInstalledAt === "string" ? r.record.firstInstalledAt : typeof r.record.installedAt === "string" ? r.record.installedAt : "");
   return out.sort((a, b) => (at(a) < at(b) ? -1 : at(a) > at(b) ? 1 : a.id < b.id ? -1 : 1));
 }
 
-/** The space a chart is installed in, or null (not installed, or of the machine scope). */
-export function spaceOfChart(id, home = HOME) {
+/**
+ * The space an installed chart is in, or null (not installed, or of the machine scope). `space`: the space a caller
+ * knows (a run's, a token's): it is that space when the chart is installed there. Without it, the chart's only
+ * instance: null when it is installed in two spaces or more (the caller must say which).
+ */
+export function spaceOfChart(id, home = HOME, space) {
   if (!CHART_ID.test(String(id ?? ""))) return null;
-  const record = readJson(join(home, ".local/state/alta/charts", id, "release.json"));
-  if (!record || record.chart !== id || typeof record.folder !== "string") return null;
-  const chart = readJson(join(record.folder, "chart.json"));
-  const scope = S.releaseScope(chart, record);
-  return scope === "machine" ? null : scope;
+  if (space) { const s = releaseScope(id, space, home); return s && s !== MACHINE ? s : null; }
+  const where = instances(home).filter(x => x.id === id).map(x => x.scope);
+  if (where.includes(MACHINE) || where.length !== 1) return null;
+  return where[0];
 }
 
-/** The chart file of an installed chart, or null. */
-export function installedChart(id, home = HOME) {
+/** The chart file of an installed chart (in `space`, else where `releaseScope` finds it), or null. */
+export function installedChart(id, home = HOME, space) {
   if (!CHART_ID.test(String(id ?? ""))) return null;
-  const record = readJson(join(home, ".local/state/alta/charts", id, "release.json"));
-  if (!record || record.chart !== id || typeof record.folder !== "string") return null;
-  const chart = readJson(join(record.folder, "chart.json"));
-  return chart?.id === id ? chart : null;
+  const scope = releaseScope(id, space, home);
+  return scope ? instanceFile(id, scope, home)?.chart ?? null : null;
 }
 
 /**

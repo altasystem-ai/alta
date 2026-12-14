@@ -3,14 +3,14 @@
 // chart with the tools of Alta's server each allows. The token alone tells the space and the chart (tokens.mjs); nothing
 // here takes them from an agent.
 //
-//   ~/.local/state/alta/charts/<chart>/                    a chart of the machine scope
-//   ~/.local/state/alta/spaces/<space>/charts/<chart>/     an instance of a space (server/spaces/paths.mjs)
+// The folders and records are the release records' own (server/lib/charts.mjs `chartsDir`, `readRelease`): a chart of the
+// machine scope, or an instance of a space.
 
-import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { HOME } from "../lib/paths.mjs";
 import { core } from "../lib/core.mjs";
-import { DEFAULT_SPACE, spaceState } from "../spaces/paths.mjs";
+import { chartsDir, instanceFile, readRelease } from "../lib/charts.mjs";
+import { DEFAULT_SPACE } from "../spaces/paths.mjs";
 
 const S = await core("spaces/spaces.ts");
 const M = await core("charts/mcp.ts");
@@ -19,19 +19,15 @@ export const MACHINE = S.MACHINE_SCOPE;
 export const CHART_ID = /^[a-z][a-z0-9-]{1,40}$/;
 export const SCOPE = /^[a-z][a-z0-9-]{1,31}$/;
 
-const readJson = f => { try { return JSON.parse(readFileSync(f, "utf8")); } catch { return null; } };
-
 /** The folder of an instance's records: its release record, its history, its token's record. */
-export const instanceDir = (scope, chart, home = HOME) =>
-  scope === MACHINE ? join(home, ".local/state/alta/charts", chart) : join(spaceState(scope, home), "charts", chart);
+export const instanceDir = (scope, chart, home = HOME) => join(chartsDir(scope, home), chart);
 
 /** The release record of an instance and its chart file, or null: { release, chart, folder }. */
 export function instanceChart(scope, chart, home = HOME) {
   if (!SCOPE.test(String(scope ?? "")) || !CHART_ID.test(String(chart ?? ""))) return null;
-  const release = readJson(join(instanceDir(scope, chart, home), "release.json"));
-  if (!release || release.chart !== chart || typeof release.folder !== "string") return null;
-  const raw = readJson(join(release.folder, "chart.json"));
-  return raw?.id === chart ? { release, chart: raw, folder: release.folder } : null;
+  if (!readRelease(chart, scope, home)) return null;
+  const f = instanceFile(chart, scope, home);
+  return f ? { release: f.record, chart: f.chart, folder: f.folder } : null;
 }
 
 /**
