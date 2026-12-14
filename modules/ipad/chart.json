@@ -11,10 +11,19 @@
     "en": "Deliver PDFs to the owner's iPad through iCloud Drive and pull the Apple Pencil annotations back.",
     "fr": "Envoie des PDF sur l'iPad du propriétaire par iCloud Drive et récupère les annotations à l'Apple Pencil."
   },
+  "why": {
+    "en": "Documents reach the iPad as PDFs, and what is written on them with the Apple Pencil comes back.",
+    "fr": "Les documents arrivent sur l'iPad en PDF, et ce qui y est écrit à l'Apple Pencil revient."
+  },
   "author": "Alta",
   "license": "FSL-1.1-ALv2",
   "price": "free",
   "origin": "alta",
+  "categories": [
+    "writing",
+    "home"
+  ],
+  "icon": "icon.png",
   "locality": "cloud",
   "external": {
     "services": [

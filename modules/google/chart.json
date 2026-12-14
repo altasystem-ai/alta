@@ -11,10 +11,16 @@
     "en": "Gmail and Google Calendar for every agent, whatever the model: read mail, drafts, events (alta-google MCP).",
     "fr": "Gmail et Google Agenda pour chaque agent, quel que soit le modèle : lire les mails, les brouillons, les événements."
   },
+  "why": {
+    "en": "The agents read mail and the calendar to prepare the day, whatever mind they think with.",
+    "fr": "Les agents lisent le courrier et l'agenda pour préparer la journée, quel que soit l'esprit avec lequel ils pensent."
+  },
   "author": "Alta",
   "license": "FSL-1.1-ALv2",
   "price": "free",
   "origin": "alta",
+  "categories": ["assistant", "work"],
+  "icon": "icon.png",
   "locality": "cloud",
   "external": {
     "services": [

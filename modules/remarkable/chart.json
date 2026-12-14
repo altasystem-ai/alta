@@ -11,10 +11,16 @@
     "en": "reMarkable in Alta: send, pull, create and redraw skills, the watcher and night-writes automations.",
     "fr": "reMarkable dans Alta : envoyer, récupérer, créer et redessiner, avec l'observateur et les écritures de nuit."
   },
+  "why": {
+    "en": "Pages go to the reMarkable and handwritten notes come back, read by the agent.",
+    "fr": "Les pages partent sur la reMarkable et les notes manuscrites reviennent, lues par l'agent."
+  },
   "author": "Alta",
   "license": "FSL-1.1-ALv2",
   "price": "free",
   "origin": "alta",
+  "categories": ["writing", "home"],
+  "icon": "icon.png",
   "locality": "cloud",
   "external": {
     "services": [

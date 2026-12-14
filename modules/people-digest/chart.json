@@ -11,10 +11,19 @@
     "en": "Daily private people digest from read-only WhatsApp history and an optional social cache, for the brief.",
     "fr": "Un résumé privé quotidien des proches, à partir de l'historique WhatsApp en lecture seule, pour le point du jour."
   },
+  "why": {
+    "en": "A short private digest of close ones' news, for the morning brief.",
+    "fr": "Un court résumé privé des nouvelles des proches, pour le point du matin."
+  },
   "author": "Alta",
   "license": "FSL-1.1-ALv2",
   "price": "free",
   "origin": "alta",
+  "categories": [
+    "assistant",
+    "home"
+  ],
+  "icon": "icon.png",
   "locality": "cloud",
   "external": {
     "services": [

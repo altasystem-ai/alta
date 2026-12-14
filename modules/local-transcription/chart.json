@@ -11,10 +11,18 @@
     "en": "Voice notes turned into text on this machine (whisper, local): nothing said leaves it.",
     "fr": "Les messages vocaux transformés en texte sur cette machine (whisper, en local) : rien de ce qui est dit n'en sort."
   },
+  "why": {
+    "en": "Voice notes become text on this machine: nothing said leaves it.",
+    "fr": "Les messages vocaux deviennent du texte sur cette machine : rien de ce qui est dit n'en sort."
+  },
   "author": "Alta",
   "license": "FSL-1.1-ALv2",
   "price": "free",
   "origin": "alta",
+  "categories": [
+    "assistant"
+  ],
+  "icon": "icon.png",
   "locality": "local",
   "external": {
     "services": [
@@ -47,6 +55,9 @@
         "fr": "whisper-cli vient avec la partie « machine » d'Alta OS (whisper.cpp) ; ce module télécharge son modèle, environ 550 Mo, une fois."
       }
     }
+  },
+  "resources": {
+    "disk": "600Mi"
   },
   "requires": {
     "charts": [

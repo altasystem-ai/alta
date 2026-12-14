@@ -32,6 +32,7 @@ Value ids are written with dashes in a chart (`journal-folder`); the engine's pa
 """
 import json
 import os
+import re
 
 CHART = "chart.json"
 SCHEMA = "alta.chart/0.1"
@@ -170,6 +171,11 @@ def module(folder):
             p["default"] = v["default"]
         if v.get("pattern"):
             p["pattern"] = v["pattern"]
+        elif v.get("kind") == "choice" and isinstance(v.get("choices"), list):
+            # A choice: one of its ids (a value chosen in the chart's release is never anything else).
+            ids = [x.get("id") for x in v["choices"] if isinstance(x, dict) and isinstance(x.get("id"), str)]
+            if ids:
+                p["pattern"] = "^(" + "|".join(re.escape(x) for x in ids) + ")$"
         if str(v.get("from", "")).startswith("owner."):
             p["from_system"] = v["from"][6:]
         params[vid.replace("-", "_")] = p
