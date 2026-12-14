@@ -36,6 +36,7 @@ import { resumeFlows } from "./routes/flows.mjs";
 import { findControlUi } from "./game.mjs";
 import { ensureAltaOs, repointToCopy } from "./lib/alta-os.mjs";
 import { setShell } from "./lib/sysdialog.mjs";
+import { startUpdates } from "./lib/updater.mjs";
 import { writeHandshake } from "./lib/handshake.mjs";
 
 export { cleanSave } from "./save.mjs";
@@ -109,6 +110,8 @@ if (main && !GUARD) server.listen(PORT, BIND, () => {
   if (ipc) ipc({ type: "server-ready", port, url: link });
   // The app is told when macOS's password dialog of a background install opens or closes, to step aside (sysdialog).
   if (ipc && !HOSTED) setShell(ipc);
+  // The Mac app's updates (lib/updater.mjs): checked now and then; the app quits for the swap when asked over IPC.
+  startUpdates(ipc && !HOSTED ? ipc : null);
   // `alta install` finds this server through a 0600 file (lib/handshake.mjs); never for a hosted machine or a test.
   if (!HOSTED && process.env.ALTA_SANDBOX !== "1") {
     try { writeHandshake(HOME, { port, token: TOKEN }); } catch (e) { console.error(`alta cannot find this server: ${e.message}`); }

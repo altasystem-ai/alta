@@ -1,9 +1,10 @@
 // The left bar of Alta OS: its name, its pages (Setup, System, Flows, Apps), and the language. Apps opens the Apps page
 // (the apps for Alta OS, those to come, how to add one); while an app with several entries is open, its entries follow
-// under Apps.
+// under Apps. At the foot, the Mac app's version and its updates (UpdateCard).
 import { tr, textIn, type Key, type Lang } from "../i18n/strings";
 import { appHash, type Page } from "./pages";
 import type { App } from "../apps/apps";
+import { UpdateCard } from "./UpdateCard";
 
 const PAGES_SHOWN: { page: Page; key: Key }[] = [
   { page: "setup", key: "nav.setup" }, { page: "system", key: "nav.system" }, { page: "flows", key: "nav.flows" }, { page: "apps", key: "nav.apps" },
@@ -26,8 +27,8 @@ function Glyph({ name }: { name: string }) {
   );
 }
 
-export function Sidebar({ lang, setLang, demo, page, apps, current }: {
-  lang: Lang; setLang(l: Lang): void; demo: boolean; page: Page; apps: App[]; current?: { app: string; nav: string };
+export function Sidebar({ lang, setLang, demo, page, apps, current, token }: {
+  lang: Lang; setLang(l: Lang): void; demo: boolean; page: Page; apps: App[]; current?: { app: string; nav: string }; token?: string;
 }) {
   const open = current ? apps.find(a => a.id === current.app) : undefined;
   const isOn = (p: Page) => page === p || (p === "apps" && page === "app");
@@ -68,6 +69,7 @@ export function Sidebar({ lang, setLang, demo, page, apps, current }: {
           ))}
         </ul>
       </nav>
+      {!demo && <UpdateCard lang={lang} token={token} />}
       <div className="sidebar-foot">
         {demo && <p className="demo-badge" title={tr(lang, "demo.note")}>{tr(lang, "demo.badge")}</p>}
         <div className="lang" role="group" aria-label={tr(lang, "lang.label")}>

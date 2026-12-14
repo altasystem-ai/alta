@@ -58,7 +58,7 @@ export function App({ session }: { session: Session }) {
   return (
     <alta-provider theme="alta" scheme="auto" register="impersonal" words="neutral" motion={motion}>
       <div className="shell">
-        <Sidebar lang={lang} setLang={setLang} demo={session.demo} page={page} apps={apps} current={current} />
+        <Sidebar lang={lang} setLang={setLang} demo={session.demo} page={page} apps={apps} current={current} token={session.token} />
         {page === "app" && appRoute ? <AppPage app={app} route={appRoute} lang={lang} token={session.token} onNav={onNav} />
           : page === "system" ? <SystemPage session={session} lang={lang} go={go} />
           : page === "flows" ? <FlowsPage session={session} lang={lang} route={flows} />

@@ -12,7 +12,10 @@
 //   interface);
 // - sandbox, context isolation, no Node in the page;
 // - quitting stops the server and everything it started (its process group): no process is left behind;
-// - while macOS's password dialog of an install is open, the window steps aside so the dialog is in front.
+// - while macOS's password dialog of an install is open, the window steps aside so the dialog is in front;
+// - an update of the app is the server's (server/lib/update.mjs): once the person asked for it and the new version is
+//   downloaded and checked, the server asks the app to quit ({ type: "update-quit" }); a program of its own then puts
+//   the new app in place and opens it.
 //
 //   npm run app                    from this checkout (buttons that write stay off: see capabilities.cjs)
 //   npm run app -- --demo          the demo state (reads nothing of this Mac)
@@ -80,6 +83,7 @@ function startServer() {
       if (m && m.type === 'server-ready') { clearTimeout(t); try { resolve(checkUrl(m.url)); } catch (e) { reject(e); } }
       else if (m && m.type === 'system-dialog') systemDialog(!!m.waiting);
       else if (m && m.type === 'system-dialog-show') showSystemDialog();
+      else if (m && m.type === 'update-quit') { writeLog(`${new Date().toISOString()} quits for the update\n`); app.quit(); }
     });
     server.once('exit', code => {
       clearTimeout(t);

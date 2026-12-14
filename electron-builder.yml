@@ -71,8 +71,9 @@ mac:
     NSAppleEventsUsageDescription: "Alta asks another app to do something only when you agreed to a step that needs it (for example, quit an app so it can restart)."
 # Where releases go: GitHub Releases of the public repository, as a draft the owner reviews and publishes by hand.
 # Nothing is ever published from a local `npm run dist` (scripts/dist-mac.mjs passes --publish never); the owner
-# uploads the signed DMG to a draft release (docs/oss/RELEASE-PROCESS.md). The app has no in-app updater yet: its
-# update feed is the Releases page.
+# uploads the signed DMG to a draft release (docs/oss/RELEASE-PROCESS.md). The app updates itself from the published
+# releases (server/lib/update.mjs): a release tagged v<version> whose asset is the DMG named below, checked against
+# the sha256 GitHub gives for it; no zip target and no electron-updater are needed.
 publish:
   - provider: github
     owner: altasystem-ai
