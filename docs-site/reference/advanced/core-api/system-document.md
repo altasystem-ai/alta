@@ -349,6 +349,38 @@ interface SystemSpace {
   roles: Record<string, RoleHolder>;
   /** A role an instance requires and no instance of the space holds. */
   missing?: { chart: string; role: string }[];
+  /** What the space knows (RFC 0021, alta-knowledge-0.1 §9): the states of its blocks and counts, never a text. */
+  knowledge?: SpaceKnowledge;
+}
+```
+
+### `KNOWLEDGE_SEARCH` <Badge type="info" text="const" />
+
+The ways a space's documents are searched (alta-knowledge-0.1 §4).
+
+```ts
+const KNOWLEDGE_SEARCH = ["words", "meaning"] as const
+```
+
+### `SpaceBlock` <Badge type="info" text="interface" />
+
+One block of a space's profile, as the machine's document says it: its state, never its text.
+
+```ts
+interface SpaceBlock { key: string; title: Text; scope: "space" | "chart"; state: BlockState; change?: true; reason?: BlockReason; since: string }
+```
+
+### `SpaceKnowledge` <Badge type="info" text="interface" />
+
+The knowledge of a space (alta-knowledge-0.1 §9): built by the server from the profile and the index.
+
+```ts
+interface SpaceKnowledge {
+  blocks: SpaceBlock[];
+  documents: { total: number; stale: number; disputed: number; bytes: number };
+  search: (typeof KNOWLEDGE_SEARCH)[number];
+  /** A limit of the space is reached: an agent's new document is refused (alta-knowledge-0.1 §5). */
+  full?: true;
 }
 ```
 

@@ -10,7 +10,7 @@ outline: [2,3]
 
 alta.profile/0.1: the profile of a space (docs/standards/alta-knowledge-0.1.md §1). A few short blocks about the space (or about one chart's work in it), each empty, proposed by an agent, or confirmed by the owner. The file is written by the owner's server only; this module says what the file may hold (`checkProfile`), what state a block is in (`blockState`, the one function every page and engine reads), whether a flow's or a step's requirement holds (`blocksHold`), and what a gesture does to a block (`applyGesture`). Pure: no disk, no clock, no keychain (the key of the seal is a parameter).
 
-**Standards that cite this file**: [alta.flow/0.1: a flow of work](/reference/advanced/specs/alta-flow-0.1) · [alta.knowledge/0.1: what a space knows](/reference/advanced/specs/alta-knowledge-0.1)
+**Standards that cite this file**: [alta.flow/0.1: a flow of work](/reference/advanced/specs/alta-flow-0.1) · [alta.knowledge/0.1: what a space knows](/reference/advanced/specs/alta-knowledge-0.1) · [alta.system/1: the state of a machine](/reference/advanced/specs/alta-system-1)
 
 ## Exports
 

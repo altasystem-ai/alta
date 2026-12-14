@@ -344,8 +344,10 @@ GET  /api/spaces/<space>/profile                      { blocks: { <key>: { title
 POST /api/spaces/<space>/profile/<key>                { do: "confirm" | "write" | "decline" | "clear", rev, text? }
 GET  /api/spaces/<space>/documents?q=&kind=&status=&n= { rows }, the same rows as knowledge_search
 GET  /api/spaces/<space>/documents/<id>               { header, status, body }; a file with ?file=1
-POST /api/spaces/<space>/documents                    { kind: "owner.note", title, body } or a file upload
+POST /api/spaces/<space>/documents                    { kind: "owner.note", title, body, about? }
+PUT  /api/spaces/<space>/files/<name>?title=&note=    a file of the owner, as it is
 POST /api/spaces/<space>/documents/<id>               { do: "confirm" | "unconfirm" | "stale" | "remove" }
+POST /api/spaces/<space>/reindex                      {}: the index rebuilt from the headers
 ```
 
 `POST …/profile/<key>` is the route that closes a `block` item of the owner's queue (RFC 0022 §2); `decline` also
@@ -474,3 +476,22 @@ open questions 3 and 6.
   - The runtime manifests do not map the four tools yet: until they do, every adapter narrows them (alta-runtime-0.1
     §5.3), which the table of §6 shows.
   - `alta lint` checks a document given by its path, or every `.md` file under a folder named `knowledge`.
+- 2026-12-14, wave 2 (the owner's server: the store, the seal key, the routes, the four tools served per instance, the
+  flow engines, the install, the machine's document, `alta knowledge`; still no search by meaning). The code changed
+  the text on these points:
+  - A file of the owner is sent with `PUT /api/spaces/<space>/files/<name>?title=&note=` (the server takes JSON only in
+    a `POST`, a file as it is in a `PUT`, as for the flows' uploads); `note` is the text of its document.
+  - `POST /api/spaces/<space>/reindex` is the route `alta knowledge reindex` calls.
+  - A document's seal is made with `rev` 1 and the `at` of its header (a document is never rewritten); a confirmed
+    document whose seal does not hold is read as not confirmed.
+  - What the server counts (proposals per block and chart, documents per chart and day, the owner's stale marks and the
+    time of the owner's last gesture on each block and document) is `~/.local/state/alta/spaces/<space>/knowledge.json`.
+  - On Linux, and on every test or sandboxed machine, the seal key is `~/.config/alta/knowledge.key`, mode 600.
+  - `knowledge` on a space of the machine's document is absent when no chart of the space declares knowledge and the
+    space keeps no block nor document; `since` of an empty block is when the space's knowledge was made, or the last
+    gesture on it.
+  - A person's start refused for blocks is `409 BlocksWaiting` with its `lines`; a held step is not answered as a
+    person's step (`409 BlocksWaiting`); the flows' list of what waits shows a held step with `block` instead of `ask`
+    (alta-flow-0.1 §12). The Inngest runner wakes on `knowledge.block.confirmed` and `knowledge.block.proposed`, and
+    reads the profile at least once a week.
+  - The consent's knowledge lines are a field of the consent (`knowledge`, `PlanConsent`) and part of its text.

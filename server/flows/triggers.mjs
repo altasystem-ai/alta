@@ -5,6 +5,7 @@
 import { core } from "../lib/core.mjs";
 import { flowProblems } from "./local.mjs";
 import { libraryDir, loadRun, prepareRun, readFlowFolder, saveRun } from "./store.mjs";
+import { flowWaitLines } from "../knowledge/requires.mjs";
 
 const R = await core("flows/run.ts");
 /** What a run started at a time names as its cause: no event of the catalog, no fact. */
@@ -24,6 +25,9 @@ export function startFromEvent({ flowId, folder = libraryDir(flowId), index, eve
   const t = flow.on?.[index];
   const first = events[0];
   if (!t || !first || events.some(e => e.name !== (t.schedule !== undefined ? SCHEDULE : t.event))) return { started: false, why: "the flow no longer starts on this event" };
+  // A flow whose `requires` does not hold starts nothing, and says why (alta-knowledge-0.1 §7).
+  const waits = flowWaitLines(flow);
+  if (waits.length) return { started: false, why: waits.map(l => l.en).join(" ") };
   const from = R.fromEvents(flow, t, events.map(e => e.data ?? {}));
   if (from.skip) return { started: false, why: from.skip };
   const given = prepareRun(runId, folder, flow, from.inputs);

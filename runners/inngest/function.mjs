@@ -36,11 +36,14 @@ import { answerOf, doStep, F, R } from "../../server/flows/execute.mjs";
 import { loadEngineRef, loadRun, newRunId, runDir, runFlow, saveEngineRef, saveRun, takeAnswers, takeRetry } from "../../server/flows/store.mjs";
 import { SCHEDULE, startFromEvent } from "../../server/flows/triggers.mjs";
 import { scoreVerdict } from "./score.mjs";
+import { waitingBlocks } from "../../server/knowledge/requires.mjs";
 
 export const START = "alta/flow.start";
 export const ANSWER = "alta/flow.answer";
 export const CANCEL = "alta/flow.cancel";
 export const SERVICE = "alta/flow.service";
+/** What wakes a step held for blocks of its space (alta-knowledge-0.1 §7): a block confirmed, or proposed. */
+export const BLOCK_EVENTS = ["alta/knowledge.block.confirmed", "alta/knowledge.block.proposed"];
 const TERMINAL = ["done", "failed", "cancelled"];
 const iso = t => new Date(t ?? Date.now()).toISOString();
 
@@ -59,6 +62,27 @@ function keepOutcome(id, key, attempt, done) {
 // How long the flow's function waits between two looks at the outcomes: 1, 2, 5, then 10 minutes.
 const LOOK_S = Number(process.env.ALTA_FLOW_LOOK) > 0 ? Number(process.env.ALTA_FLOW_LOOK) : 60;
 const lookAfter = i => LOOK_S * 1000 * [1, 2, 5, 10][Math.min(i, 3)];
+
+/**
+ * The blocks of a space the instances of a run wait for (alta-knowledge-0.1 §7): `release`, the held instances whose
+ * blocks now hold; `hold`, the ready instances (`ready`) whose step requires blocks that do not hold, with them. Read
+ * in a step of its own, so that a replay of the function sees what was read then. Exported for tests.
+ */
+export function blockStates(flow, run, ready) {
+  const release = [], hold = {};
+  for (const k of Object.keys(run.steps).filter(x => R.heldForBlocks(run.steps[x]))) {
+    const waiting = waitingBlocks(flow.chart, R.stepRequires(flow, k, run));
+    // Released once every block holds; held again when the first block it waits for is another one (its note).
+    if (!waiting.length || run.steps[k].note !== `block:${waiting[0]}`) release.push(k);
+    if (waiting.length && run.steps[k].note !== `block:${waiting[0]}`) hold[k] = waiting;
+  }
+  for (const k of ready) {
+    const req = R.stepRequires(flow, k, run);
+    const waiting = req ? waitingBlocks(flow.chart, req) : [];
+    if (waiting.length) hold[k] = waiting;
+  }
+  return { release, hold };
+}
 
 // When the flow's function looks at answers/ again after it starts to wait for a person: 1 s, 5 s, 30 s.
 const ASK_LOOKS = [1000, 5000, 30000];
@@ -110,6 +134,18 @@ export function handler({ agents, services = {}, failed } = {}) {
     // too: one found beside the wait for a person would be held back like the others.
     const loop = async () => {
     while (!TERMINAL.includes(run.state)) {
+      // 0. A step that requires blocks of its space waits for them (alta-knowledge-0.1 §7): held, or released.
+      const readyNow = R.ready(flow, run);
+      if (readyNow.some(k => R.stepRequires(flow, k, run)) || Object.values(run.steps).some(R.heldForBlocks)) {
+        const b = await step.run(`blocks-${++n}`, () => blockStates(flow, run, readyNow));
+        if (b.release.length || Object.keys(b.hold).length) {
+          const at = await step.run(`clock-${++n}`, () => iso());
+          for (const k of b.release) run = R.releaseBlocks(flow, run, k);
+          for (const [k, waiting] of Object.entries(b.hold)) run = R.holdForBlocks(flow, run, k, waiting, at);
+          await save("blocks");
+          continue;
+        }
+      }
       // 1. Begin what is ready. A step that failed and may retry first waits its `retry.wait`, beside the others.
       const begun = [], sleeps = [];
       for (const key of R.ready(flow, run)) {
@@ -126,7 +162,8 @@ export function handler({ agents, services = {}, failed } = {}) {
         for (const key of begun) run = R.begin(flow, run, key, at);
         await save("begin");
       }
-      const asking = Object.keys(run.steps).filter(k => run.steps[k].state === "asking");
+      const asking = Object.keys(run.steps).filter(k => run.steps[k].state === "asking" && !R.heldForBlocks(run.steps[k]));
+      const held = Object.keys(run.steps).some(k => R.heldForBlocks(run.steps[k]));
       // 2. Answers already there.
       if (asking.length) {
         // A person took the run up again while others are asked (alta-flow retry): its failed steps wait again.
@@ -163,12 +200,18 @@ export function handler({ agents, services = {}, failed } = {}) {
           // its file is in answers/. A few looks once the wait is armed take it (an early answer is never lost).
           ASK_LOOKS.forEach((ms, i) => inflight.set(`asklook:${w}:${i}`, step.sleep(`ask-look-${w}-${i}`, ms).then(() => ({ askLook: `asklook:${w}:${i}` }))));
         }
+        // A held step: a block confirmed or proposed wakes the loop, which reads the profile again (at most a week apart).
+        if (held && !inflight.has("block:0")) BLOCK_EVENTS.forEach((event, i) => {
+          const w = ++n;
+          inflight.set(`block:${i}`, step.waitForEvent(`block-${w}`, { event, timeout: "7d" }).then(() => ({ block: `block:${i}` })));
+        });
       }
       const going = [...inflight.values(), ...(asking.length && waiter ? [waiter] : [])];
       if (!going.length) break;
       // 4. The first to end moves the run.
       const first = await Promise.race(going);
       if (first.askLook) { inflight.delete(first.askLook); continue; }   // the next turn peeks at answers/
+      if (first.block) { inflight.delete("block:0"); inflight.delete("block:1"); continue; }   // the next turn reads the profile
       if (first.wake) { inflight.delete(`wake:${first.wake}`); rested.add(first.mark); continue; }
       if (first.look) {
         const { look: key, attempt, i } = first;

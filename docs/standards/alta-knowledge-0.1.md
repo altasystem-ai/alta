@@ -6,14 +6,16 @@ Code: `core/knowledge/profile.ts` (`alta.profile/0.1`, `checkProfile`, `blockSta
 `core/knowledge/search.ts` (the word index, `searchRows`), `core/knowledge/seal.ts` (the seal, `sealOf`, `sealHolds`),
 `core/charts/knowledge.ts` (the chart's `knowledge`, its rules, the widening, the consent lines), `core/flows/flow.ts`
 (`requires`), `core/runtimes/tools.ts` (the four tools), `core/events/events.ts` (the six events),
-`docs/standards/schemas/alta.profile.schema.json`, `docs/standards/schemas/alta.document.schema.json`. Tests:
-`tests/knowledge.test.ts`. Example: `examples/space/` (a lead chart and a member chart, a profile and three
+`docs/standards/schemas/alta.profile.schema.json`, `docs/standards/schemas/alta.document.schema.json`; on the owner's
+server, `server/knowledge/` (the store, the seal key, what the flow engines and the install read),
+`server/routes/knowledge.mjs` (§9), `server/alta-mcp/tools/knowledge.mjs` (§4), the command `alta knowledge`. Tests:
+`tests/knowledge.test.ts`, `tests/knowledge-server.test.ts`. Example: `examples/space/` (a lead chart and a member chart, a profile and three
 documents). Proposal: RFC 0021 (`rfcs/0021-space-knowledge.md`).
 
 Status: **alpha**. This format can still change before its 1.0; a change follows the versioning rules of the project
 and is announced in the changelog. The format, its validators and its pure functions are in code; the owner's server
 keeps the files, serves the routes of §9 and the tools of §4 through Alta's own MCP server of each chart instance
-(RFC 0020 §6).
+(RFC 0020 §6). Search by meaning (§4) is not in this version: `search` is always `words`.
 
 A **space** is a named partition of the machine: its chart instances, its folder, its place to talk (RFC 0020). What
 a space knows has two layers: a **profile**, a few short blocks the owner confirms one by one, and **documents**,
@@ -104,6 +106,11 @@ said to an agent, the result of a thread between agents (RFC 0023), a file the o
   words.json                      the word index of §4, rebuilt the same way
   removed/                        what the owner removed, kept 30 days
 ```
+
+What the server counts beside them is in `~/.local/state/alta/spaces/<space>/knowledge.json`, mode 600: the times of
+each chart's proposals of each block (the 3 in 7 days of §1), the documents each chart wrote today (§5), the documents
+the owner marked stale, and the time of the owner's last gesture on each block and document (what settles a dispute,
+§5). Never a text.
 
 Everything is mode 600 and written by the owner's server only. No agent workspace holds it, so `fs.read` and
 `fs.write` never reach it. The header is the lines between two `---` lines, one `key: value` per line, each value one
@@ -300,8 +307,10 @@ seal = "hs256:" + hex(HMAC-SHA256(key, JSON.stringify([space, key of the block o
 ```
 
 `rev` is the revision of the confirmation (kept in `confirmed.rev`; a later proposal raises the block's `rev`, never
-this one), `at` its time. The key is made by the server on the machine and kept in the owner's keychain (service
-`alta-knowledge`; on Linux a file of mode 600 in `~/.config/alta/`); the pure functions take it as a parameter. A
+this one), `at` its time. A document is never rewritten (a new version is a new document): its seal is made with
+`rev` 1, its text, and the `at` of its header; a document whose seal does not hold is read as not confirmed.
+The key is made by the server on the machine and kept in the owner's keychain (service `alta-knowledge`, account `seal`, written through `security -i` on its standard input; elsewhere, and on every test or
+sandboxed machine, `~/.config/alta/knowledge.key`, mode 600); the pure functions take it as a parameter. A
 `confirmed` whose seal does not hold is read as `proposed` (reason `SealInvalid`), and the machine's document says so.
 The seal stops a file edited by hand or by a program; it is not a boundary against a program that runs as the owner
 with the key's access, which no agent of a community chart can be (`exec.mode` is `deny` outside origin `alta`,
@@ -322,6 +331,14 @@ starts nothing and says why in the server's log of triggers. A step whose requir
 start is `asking` ([alta-flow-0.1](alta-flow-0.1.md) §6) with `note: "block:<key>"`: the run waits for the owner, as
 for a human step, and the step starts once the block holds (the server hears `knowledge.block.confirmed`). Every engine
 reads the profile through the same pure function, `blocksHold` (`core/knowledge/profile.ts`). Rule `flow.requires`.
+
+The space is the one the flow's chart is installed in; a chart installed in no space holds no block. A person's start
+refused this way is `409` with `reason: "BlocksWaiting"` and `lines` (each `{ en, fr }`). A held instance
+(`holdForBlocks`, `core/flows/run.ts`) counts no attempt; its note names the first block it still waits for; it is not
+answered like a person's step (`409 BlocksWaiting`), and the flows' list of what waits shows it with `block` instead of
+`ask` (alta-flow-0.1 §12). It waits again (`releaseBlocks`) once every block holds: the local engine looks when a block
+changes, the Inngest runner when it hears `knowledge.block.confirmed` or `knowledge.block.proposed`, and at least once a
+week.
 
 ## 8. Events
 
@@ -368,9 +385,17 @@ GET  /api/spaces/<space>/profile                      { blocks: { <key>: { title
 POST /api/spaces/<space>/profile/<key>                { do: "confirm" | "write" | "decline" | "clear", rev, text? }
 GET  /api/spaces/<space>/documents?q=&kind=&status=&n= { rows }, the same rows as knowledge_search
 GET  /api/spaces/<space>/documents/<id>               { header, status, body }; a file with ?file=1
-POST /api/spaces/<space>/documents                    { kind: "owner.note", title, body } or a file upload
+POST /api/spaces/<space>/documents                    { kind: "owner.note", title, body, about? } → 201 { id }
+PUT  /api/spaces/<space>/files/<name>?title=&note=    a file of the owner, its bytes as they are, ≤ 25 MB → 201 { id }
 POST /api/spaces/<space>/documents/<id>               { do: "confirm" | "unconfirm" | "stale" | "remove" }
+POST /api/spaces/<space>/reindex                      {} → { documents, problems }: the index rebuilt from the headers
 ```
+
+A file is sent with `PUT`, as every file this server takes (a `POST` carries JSON only); its extension says what it
+is, `note` is the text of its document (searched, with its title). A refusal is `{ error, reason }`: `StaleRev`,
+`NothingProposed`, `NoBlock`, `BadText`, `BadDocument`, `BadLink`, `NeverConfirmed`, `FileTooLarge`, `SpaceFull`.
+A tool's refusal is `{ code, message }` with the same reasons, and `NoKnowledge`, `NotDeclared`, `EngineKind`,
+`NotReadable`, `TooManyProposals`, `TooManyDocuments`.
 
 `POST …/profile/<key>` is the route that closes a `block` item of the owner's queue (RFC 0022 §2); `decline` also
 answers a dispute (§5). A gesture that names an old `rev` is refused (409) with the block as it is now. A server

@@ -437,3 +437,33 @@ export function sessionOf(run: Run, key: string): string {
   const r = run.steps[key];
   return `flow:${run.id}:${key}:r${r.round}:a${r.attempt}`;
 }
+
+// ---------------------------------------------------------------- a step that waits for blocks (alta-knowledge-0.1 §7)
+
+/** The note of an instance held because the blocks its step requires do not hold yet: `block:<key>`. */
+export const BLOCK_NOTE = /^block:(.+)$/;
+/** Is this instance held for blocks of its space (asking, note `block:<key>`), not for a person's answer? */
+export const heldForBlocks = (r: StepRun | undefined): boolean => !!r && r.state === "asking" && typeof r.note === "string" && BLOCK_NOTE.test(r.note);
+/** The blocks a step requires (`requires.blocks`), or undefined. */
+export const stepRequires = (flow: Flow, key: string, run: Run): Readonly<Record<string, "proposed" | "confirmed">> | undefined => {
+  const r = run.steps[key];
+  return r ? flow.steps.find(s => s.id === r.step)?.requires?.blocks : undefined;
+};
+
+/**
+ * A waiting instance whose step requires blocks that do not hold (`waiting`: their names, in the requirement's order)
+ * is held instead of begun: `asking`, with `note: "block:<first name>"`, as a step that waits for the owner. Nothing
+ * else changes: no attempt is counted, nothing is sent.
+ */
+export function holdForBlocks(flow: Flow, run: Run, key: string, waiting: readonly string[], now: string): Run {
+  const r = run.steps[key];
+  if (!r || r.state !== "waiting" || !waiting.length) return run;
+  return withState(flow, { ...run, steps: { ...run.steps, [key]: { ...r, state: "asking", note: `block:${waiting[0]}`, startedAt: now, endedAt: undefined } } });
+}
+
+/** A held instance whose blocks now hold waits again, to begin as any other (its note taken away). */
+export function releaseBlocks(flow: Flow, run: Run, key: string): Run {
+  const r = run.steps[key];
+  if (TERMINAL.includes(run.state) || !heldForBlocks(r)) return run;
+  return withState(flow, { ...run, steps: { ...run.steps, [key]: { ...r, state: "waiting", note: undefined, startedAt: undefined } } });
+}

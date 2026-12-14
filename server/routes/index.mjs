@@ -35,10 +35,11 @@ export const TABLE = [
   { file: "telemetry.mjs", paths: ["/api/telemetry"], lot: "D10" },     // the owner's telemetry answer: off until answered
   { file: "system.mjs", paths: ["/api/system"], lot: "C" },            // this machine's alta.system/1 document; read only
   { file: "flows.mjs", paths: ["/api/flows"], lot: "C" },              // flows and their runs; actions need --allow-flows (cap per route)
-  { file: "events.mjs", paths: ["/api/events"], lot: "C" },
-  { file: "spaces.mjs", paths: ["/api/spaces"], lot: "C" },            // the spaces of the machine (RFC 0020): make, rename, remove            // the machine's events: read, and say one a chart declares
+  { file: "events.mjs", paths: ["/api/events"], lot: "C" },            // the machine's events: read, and say one a chart declares
+  { file: "spaces.mjs", paths: ["/api/spaces"], lot: "C" },            // the spaces of the machine (RFC 0020): make, rename, remove
   { file: "apps.mjs", paths: ["/api/apps"], lot: "C" },                // the apps for Alta OS of this server (rfcs/0017); read only
   { file: "update.mjs", paths: ["/api/update"], lot: "C" },            // the Mac app's own updates: off outside the built app
+  { file: "knowledge.mjs", paths: ["/api/spaces/"], lot: "C" },       // what a space knows: its profile and documents (rfcs/0021)
 ];
 
 async function load(entry, ctx) {

@@ -20,13 +20,13 @@ Every exported type, constant and function of the protocol's and the engine's fi
 | [`core/charts/index-format.ts`](./charts-index-format) | 37 | The index of a chart repository (alta.index/0.1, docs/standards/alta-index-0.1.md): |
 | [`core/charts/knowledge.ts`](./charts-knowledge) | 26 | What a chart says of the knowledge of its space (alta-chart-0.1 §9b, docs/standards/alta-knowledge-0.1.md §3): |
 | [`core/charts/listing.ts`](./charts-listing) | 4 | What a catalog shows of a chart before it is added (RFC 0019): |
-| [`core/charts/mcp.ts`](./charts-mcp) | 40 | The MCP servers of a chart (docs/standards/alta-chart-0.1.md §10a): |
+| [`core/charts/mcp.ts`](./charts-mcp) | 36 | The MCP servers of a chart (docs/standards/alta-chart-0.1.md §10a): |
 | [`core/charts/needs.ts`](./charts-needs) | 50 | Needs of alta.chart/0.1 (docs/standards/alta-chart-0.1.md, "Needs"): |
 | [`core/charts/owner-channel.ts`](./charts-owner-channel) | 1 | Who may write to the owner (RFC 0022 §5, `chart.owner-channel`): |
-| [`core/charts/owners.ts`](./charts-owners) | 13 | What an installed chart owns on a machine (docs/standards/alta-chart-0.1.md, "One owner per object"): |
+| [`core/charts/owners.ts`](./charts-owners) | 11 | What an installed chart owns on a machine (docs/standards/alta-chart-0.1.md, "One owner per object"): |
 | [`core/charts/plan-ids.ts`](./charts-plan-ids) | 1 | The ids of the steps an install plan generates (core/charts/plan.ts). |
 | [`core/charts/plan.ts`](./charts-plan) | 22 |  |
-| [`core/charts/repairs.ts`](./charts-repairs) | 42 | Repairs of alta.chart/0.1 (docs/standards/alta-chart-0.1.md §13): |
+| [`core/charts/repairs.ts`](./charts-repairs) | 41 | Repairs of alta.chart/0.1 (docs/standards/alta-chart-0.1.md §13): |
 | [`core/charts/repos.ts`](./charts-repos) | 12 | The repositories a machine reads charts from (alta.repos/0.1, docs/standards/alta-index-0.1.md §7): |
 | [`core/charts/risk.ts`](./charts-risk) | 10 | The risk level of a chart (docs/standards/alta-chart-0.1.md §8, "Risk level"): |
 | [`core/charts/semver.ts`](./charts-semver) | 10 | Versions and ranges of alta.chart/0.1 (docs/standards/alta-chart-0.1.md §7). |
@@ -40,7 +40,7 @@ Every exported type, constant and function of the protocol's and the engine's fi
 | [`core/flows/engine.ts`](./flows-engine) | 6 | alta.flow-engine/0.1: |
 | [`core/flows/flow.ts`](./flows-flow) | 51 | alta.flow/0.1: |
 | [`core/flows/pick.ts`](./flows-pick) | 15 | A pick (alta-flow-0.1 §5.4): |
-| [`core/flows/run.ts`](./flows-run) | 37 | The run of a flow (alta.run/0.1, docs/standards/alta-flow-0.1.md §6): |
+| [`core/flows/run.ts`](./flows-run) | 42 | The run of a flow (alta.run/0.1, docs/standards/alta-flow-0.1.md §6): |
 | [`core/install/alta-os.ts`](./install-alta-os) | 15 | The contract of the single Alta OS install script (`alta.install/0.1`), shared by the Mac (native, no Docker) and the cloud image (its Dockerfile runs the same script): |
 | [`core/knowledge/document.ts`](./knowledge-document) | 26 | alta.document/0.1: |
 | [`core/knowledge/index.ts`](./knowledge-index) | 9 | The index of a space's documents (docs/standards/alta-knowledge-0.1.md §2, §5): |
@@ -63,14 +63,14 @@ Every exported type, constant and function of the protocol's and the engine's fi
 | [`core/runtimes/registry.ts`](./runtimes-registry) | 6 | The registry of runtimes (alta-runtime §2, §6): |
 | [`core/runtimes/runtime.ts`](./runtimes-runtime) | 16 | The runtime and its adapter (alta.runtime/0.1, docs/standards/alta-runtime-0.1.md): |
 | [`core/runtimes/select.ts`](./runtimes-select) | 7 | Which runtime a chart is installed on (alta-runtime §5.1): |
-| [`core/runtimes/tools.ts`](./runtimes-tools) | 21 | The Alta tools (alta-runtime §6): |
+| [`core/runtimes/tools.ts`](./runtimes-tools) | 18 | The Alta tools (alta-runtime §6): |
 | [`core/spaces/space-id.ts`](./spaces-space-id) | 4 | The id of a space (RFC 0020 §1): |
 | [`core/spaces/spaces.ts`](./spaces-spaces) | 64 | alta.spaces/0.1: |
 | [`core/steps/checks.ts`](./steps-checks) | 32 | Checks, the proofs of a step or a chart, and the closed list of their types. |
 | [`core/steps/step.ts`](./steps-step) | 28 | Steps, what a chart's install plan, or any file that holds steps, asks of the owner, one at a time. |
 | [`core/steps/text.ts`](./steps-text) | 3 | The words of a step, a check or a chart, in the reader's language. |
-| [`core/system/document.ts`](./system-document) | 70 | The state document of a machine, alta.system/1 (RFC 0004 §2 and §4): |
-| [`core/system/sync.ts`](./system-sync) | 10 | The sync axis of alta.system/1 (RFC 0004 §2, "Sync: |
+| [`core/system/document.ts`](./system-document) | 73 | The state document of a machine, alta.system/1 (RFC 0004 §2 and §4): |
+| [`core/system/sync.ts`](./system-sync) | 9 | The sync axis of alta.system/1 (RFC 0004 §2, "Sync: |
 | [`core/system/titles.ts`](./system-titles) | 13 | Words, not ids (RFC 0004 §7): |
 | [`core/system/todo.ts`](./system-todo) | 7 | `todo` of the state document alta.system/1 (RFC 0004 §6, docs/standards/alta-system-1.md §6): |
 | [`core/telemetry/telemetry.ts`](./telemetry-telemetry) | 24 | Telemetry (docs/oss/TELEMETRY.md): |

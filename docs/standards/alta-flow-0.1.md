@@ -644,8 +644,9 @@ FlowSummary { id, version, title, summary?, steps, by: { agent, script, human },
 RunSummary  { id, title?, flow: { id, version }, state, engine?, error?, startedAt, endedAt?,
               progress: { done, total }            instances done or skipped / all instances
               asking }                             instances waiting for a person
-AskingRow   { run, runTitle?, flow, flowTitle, key, step, item?, title, ask, to?, since, count? }   oldest first;
-                                                   count: a pick, how many items are proposed
+AskingRow   { run, runTitle?, flow, flowTitle, key, step, item?, title, ask?, block?, to?, since, count? }   oldest first;
+                                                   count: a pick, how many items are proposed; block: an agent step
+                                                   held for a block of its space (§3.2, the key it waits for), no ask
 FlowSecret  { name, service, set }                 a secret a script step's service names; `set`: in the server's
                                                    environment or secrets.env; never its value. secretsPlace: that file
 Engine      { id, title, available, default?, dashboard? }   default: the engine a run starts on when none is asked;

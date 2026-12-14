@@ -10,7 +10,7 @@ outline: [2,3]
 
 The run of a flow (alta.run/0.1, docs/standards/alta-flow-0.1.md §6): the state of one piece of work going through a flow, and the only rules that move it. Pure: no disk, no clock, no network. Each of the two engines (the local engine of the server and the Inngest runner, RFC 0011) keeps a Run, asks `ready()` what may start, calls `begin()`, does the step its own way, and gives the outcome to `settle()`, so a flow runs the same way on both.
 
-**Standards that cite this file**: [alta.flow/0.1: a flow of work](/reference/advanced/specs/alta-flow-0.1)
+**Standards that cite this file**: [alta.flow/0.1: a flow of work](/reference/advanced/specs/alta-flow-0.1) · [alta.knowledge/0.1: what a space knows](/reference/advanced/specs/alta-knowledge-0.1)
 
 ## Exports
 
@@ -356,4 +356,46 @@ instances sent at once never share a session. Deterministic: an engine that repl
 
 ```ts
 function sessionOf(run: Run, key: string): string
+```
+
+### `BLOCK_NOTE` <Badge type="info" text="const" />
+
+The note of an instance held because the blocks its step requires do not hold yet: `block:<key>`.
+
+```ts
+const BLOCK_NOTE = /^block:(.+)$/
+```
+
+### `heldForBlocks` <Badge type="info" text="const" />
+
+Is this instance held for blocks of its space (asking, note `block:<key>`), not for a person's answer?
+
+```ts
+const heldForBlocks = (r: StepRun | undefined): boolean => …
+```
+
+### `stepRequires` <Badge type="info" text="const" />
+
+The blocks a step requires (`requires.blocks`), or undefined.
+
+```ts
+const stepRequires = (flow: Flow, key: string, run: Run): Readonly<Record<string, "proposed" | "confirmed">> | undefined => …
+```
+
+### `holdForBlocks` <Badge type="info" text="function" />
+
+A waiting instance whose step requires blocks that do not hold (`waiting`: their names, in the requirement's order)
+is held instead of begun: `asking`, with `note: "block:<first name>"`, as a step that waits for the owner. Nothing
+else changes: no attempt is counted, nothing is sent.
+
+```ts
+function holdForBlocks(flow: Flow, run: Run, key: string, waiting: readonly string[], now: string): Run
+```
+
+### `releaseBlocks` <Badge type="info" text="function" />
+
+A held instance whose blocks now hold waits again, to begin as any other (its note taken away).
+
+```ts
+function releaseBlocks(flow: Flow, run: Run, key: string): Run
 ```

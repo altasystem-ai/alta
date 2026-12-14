@@ -30,7 +30,7 @@ export function askingRows(pairs) {
       const s = flow.steps.find(x => x.id === r.step);
       if (!s) continue;
       rows.push({ run: run.id, ...(run.title ? { runTitle: run.title } : {}), flow: flow.id, flowTitle: flow.title, key, step: r.step,
-        ...(r.item !== undefined ? { item: r.item } : {}), title: s.title, ask: s.ask, ...(s.to ? { to: s.to } : {}), since: r.startedAt ?? run.startedAt });
+        ...(r.item !== undefined ? { item: r.item } : {}), title: s.title, ...(/^block:/.test(r.note ?? "") && s.by !== "human" ? { block: r.note.slice(6) } : { ask: s.ask }), ...(s.to ? { to: s.to } : {}), since: r.startedAt ?? run.startedAt });
     }
   }
   return rows.sort((a, b) => String(a.since).localeCompare(String(b.since)) || a.key.localeCompare(b.key));

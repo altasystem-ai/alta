@@ -90,3 +90,15 @@ alta lint ./knowledge
 
 `alta lint` checks the declaration (`chart.knowledge`), the profile (`profile.format`) and the header of each document
 in a folder named `knowledge` (`document.header`). A complete space is in the repository, under `examples/space`.
+
+## 7. See it on a machine
+
+Once the chart is installed, the owner's server keeps the space's knowledge and the agents reach it through the tools
+of their own instance. What the space knows, and the owner's confirmation of a proposed block, are on the command line
+(the confirmation asks for a typed yes on a terminal):
+
+```sh [Terminal]
+alta knowledge show default
+alta knowledge search default brunch box
+alta knowledge confirm default offer
+```

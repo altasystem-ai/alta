@@ -38,6 +38,8 @@ import { ensureAltaOs, repointToCopy } from "./lib/alta-os.mjs";
 import { setShell } from "./lib/sysdialog.mjs";
 import { startUpdates } from "./lib/updater.mjs";
 import { writeHandshake } from "./lib/handshake.mjs";
+import { DEFAULT_SPACE } from "./spaces/paths.mjs";
+import { ensureKnowledge, openSpace } from "./knowledge/store.mjs";
 
 export { cleanSave } from "./save.mjs";
 
@@ -87,6 +89,8 @@ if (main) {
       if (m.moved.length) console.log(`Spaces: ${m.moved.join(", ")} moved to the space default.`);
     } catch (e) { console.error(`Spaces could not be migrated: ${e.message}`); }
   }
+  // What the space `default` knows (RFC 0021): an empty knowledge folder and profile at the first start (never in --demo).
+  if (!DEMO && !GUARD) { try { ensureKnowledge(openSpace(DEFAULT_SPACE)); } catch (e) { console.error(`the knowledge of the space ${DEFAULT_SPACE} could not be made: ${e.message}`); } }
   if (GUARD) {
     // The guard loop: read the alive proofs, run only what the owner granted (with --allow-repair), write the ledger.
     const { guardOnce } = await import("./charts/guard.mjs");

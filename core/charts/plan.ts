@@ -33,6 +33,7 @@ import { bind, bindingLines, bindingWords, checkNeedRefs, factsWords, needRefOf,
 import { allOf, bindingIds, bindPartId, boundProof, connects, expandChart, MAIN_PART_ID, withBindings, withMainPart } from "./bindings";
 import { satisfies } from "./semver";
 import { mcpLines, mcpOf, mcpSecrets, type McpServer } from "./mcp";
+import { knowledgeLines, type Knowledge } from "./knowledge";
 import { ownedByPart, ownedKey } from "./owners";
 import { holds, prefilled, fromsOf, refOf, resolveRefs, suggested, valueInput, valueSource, withDefaults, type ValueSources } from "./values";
 
@@ -244,6 +245,10 @@ export interface PlanOptions {
    * (core/charts/owners.ts `sharedWith`): the removal leaves them in place, never undoing what another chart owns.
    */
   keep?: Readonly<Record<string, string>>;
+  /** The space the chart is installed in (RFC 0020): the consent names it in what the chart reads of its knowledge. */
+  space?: string;
+  /** The space blocks some chart of that space declares: a read of another block gets a line that says no chart fills it. */
+  filledBlocks?: readonly string[];
 }
 
 /** The title of a need step, by kind. */
@@ -380,6 +385,14 @@ export interface PlanConsent {
   repairs: { en: string[]; fr: string[] };
   /** The MCP servers it connects to the agents (§10a): what runs, from where, and the secrets each asks. */
   mcp: { en: string[]; fr: string[] };
+  /** What its agents read, propose and write of the knowledge of the space (alta-knowledge-0.1 §3); empty when it declares none. */
+  knowledge: { en: string[]; fr: string[] };
+}
+
+/** The consent lines of a chart's knowledge (alta-knowledge-0.1 §3), in the space it is installed in. */
+function knowledgeConsent(c: Chart, o: PlanOptions): { en: string[]; fr: string[] } {
+  if (!c.knowledge) return { en: [], fr: [] };
+  return knowledgeLines(c as { id: string; knowledge?: Knowledge }, o.space, o.filledBlocks ? new Set(o.filledBlocks) : undefined);
 }
 
 /** The consent of a chart (the expanded chart `c`, its bindings and chosen values, as installSteps reads them). */
@@ -418,7 +431,9 @@ function consentOf(chart: Chart, c: Chart, bindings: Record<string, Binding>, ch
   // What the chart repairs by itself and reports, and what is always asked (RFC 0004 section 5c).
   const fix = repairLines(repairPlan(c, o.repairPolicy ?? "auto"));
   const fixEn = fix.en.length ? `\n\n${fix.en.join("\n")}` : "", fixFr = fix.fr.length ? `\n\n${fix.fr.join("\n")}` : "";
-  const netEn = `${needEn}\n\n${risk.en.join("\n")}${mcpEn}${net.en.length ? `\n\n${net.en.join("\n")}` : ""}${fixEn}`, netFr = `${needFr}\n\n${risk.fr.join("\n")}${mcpFr}${net.fr.length ? `\n\n${net.fr.join("\n")}` : ""}${fixFr}`;
+  const know = knowledgeConsent(c, o);
+  const knowEn = know.en.length ? `\n\n${know.en.join("\n")}` : "", knowFr = know.fr.length ? `\n\n${know.fr.join("\n")}` : "";
+  const netEn = `${needEn}\n\n${risk.en.join("\n")}${mcpEn}${knowEn}${net.en.length ? `\n\n${net.en.join("\n")}` : ""}${fixEn}`, netFr = `${needFr}\n\n${risk.fr.join("\n")}${mcpFr}${knowFr}${net.fr.length ? `\n\n${net.fr.join("\n")}` : ""}${fixFr}`;
   const consent: PlanConsent = {
     title: t("What this asks for", "Ce que ça demande") as T2,
     text: t(`Asked by ${title.en}: ${asks.join("; ") || "nothing on this machine"}. Each change shows its own card before it runs.${netEn}`,
@@ -429,6 +444,7 @@ function consentOf(chart: Chart, c: Chart, bindings: Record<string, Binding>, ch
     needLines: bound,
     online: net,
     mcp,
+    knowledge: know,
     repairs: fix,
   };
   return { ...consent, signins };

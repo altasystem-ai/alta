@@ -42,6 +42,7 @@ import { pulledRoots } from "./market.mjs";
 import { agentTexts as renderAgentTexts } from "./agent-texts.mjs";
 import { renderValues } from "./render-values.mjs";
 import { boundRuntime, locate, runtimeRecord } from "../runtimes/index.mjs";
+import { blockConflictOf, knowledgePlanOptions } from "../knowledge/install.mjs";
 
 const C = await core("charts/chart.ts");
 const P = await core("charts/plan.ts");
@@ -589,11 +590,12 @@ export function template({ id, values = {}, bindings: picked, localOnly, space }
   let inSpace = null;
   if (!r) try { refuseInSpace(c, scope); } catch (e) { inSpace = { reason: e.body.reason, detail: e.message }; }
   const blocked = spaceBlock(c, scope);
-  const refusal = owned.length ? { reason: "ObjectOwned", detail: OWN.conflictDetail(id, owned), owned } : inSpace ?? (no ? { reason: no.refusal, detail: no.detail } : null);
+  const blocks = blockConflictOf(c, { space: spaceOf(scope) });   // a space block another chart of the space declares otherwise (alta-knowledge-0.1 §1)
+  const refusal = owned.length ? { reason: "ObjectOwned", detail: OWN.conflictDetail(id, owned), owned } : inSpace ?? blocks ?? (no ? { reason: no.refusal, detail: no.detail } : null);
   return { chart: c, space: scope, values: all, digest: digest(folder), from: catalogFrom(id) ?? null, installable: P.installability(c, host, ownerSetup({ picked, localOnly })),
     ...(blocked ? { blocked: { state: "Blocked", ...blocked } } : {}),
     ...(c.needs ? { bindings } : {}),
-    plan: P.installPlan(c, { values: all, installed: installed(scope), bindings, carries, runtime: boundRuntime(id) ?? undefined, sources: sources(), host, repairPolicy, keep }),
+    plan: P.installPlan(c, { values: all, installed: installed(scope), bindings, carries, runtime: boundRuntime(id) ?? undefined, sources: sources(), host, repairPolicy, keep, ...knowledgePlanOptions(c, { space: spaceOf(scope) }) }),
     ...(Object.keys(keep).length ? { kept: Object.entries(keep).map(([k, owner]) => ({ kind: k.slice(0, k.indexOf(":")), id: k.slice(k.indexOf(":") + 1), owner })) } : {}),
     ...(refusal && !r ? { refused: refusal } : {}),
     repairPolicy, repairs: repairChoices(B.expandChart(c, bindings, { carries }), repairPolicy),
@@ -602,6 +604,15 @@ export function template({ id, values = {}, bindings: picked, localOnly, space }
       ...(refusal ? { refused: refusal } : {}),
       edited: editedFiles(r), rewrite: rewriteSteps(r, c, folder), changes: partChanges(r, c, folder),
     } : {}) };
+}
+
+/** The space of a scope for the knowledge of an install: null for the machine scope. */
+const spaceOf = scope => (scope === MACHINE ? null : scope);
+
+/** Refuses an install whose space block another chart of the space declares with another max (alta-knowledge-0.1 §1). */
+function refuseBlockConflict(c, scope) {
+  const b = blockConflictOf(c, { space: spaceOf(scope) });
+  if (b) throw err(409, b.detail, { reason: b.reason, chart: b.chart, block: b.block });
 }
 
 /** Why a release is not recorded when this server does not serve its plan (server/game.mjs servesPlan). */
@@ -621,6 +632,7 @@ export async function admit({ id, values = {}, grants = [], replaceEdited = fals
     if (held && held.owner !== id) throw err(409, `the service ${s.id} is owned by ${held.owner}`, { reason: "ServiceOwned", owner: held.owner });
   }
   refuseOwned(c, scope);
+  refuseBlockConflict(c, scope);
   const before = release(id, scope);
   if (before) refuseScopeChange(before, c);
   else refuseInSpace(c, scope);
@@ -661,6 +673,7 @@ export async function consent({ id, space }, host) {
   }
   refuseOwned(c, scope);
   refuseInSpace(c, scope);
+  refuseBlockConflict(c, scope);
   const runtime = await runtimeRecord(boundRuntime());
   const d = digest(folder);
   const kept = keepVersion(id, c.version, folder, d);
@@ -830,6 +843,7 @@ export function rollback({ id, revision, replaceEdited = false, space }, host) {
   const { r, scope, target, folder } = rollbackOf(id, revision, space);
   const { c } = vet({ id, values: target.values ?? {} }, host, folder);
   refuseOwned(c, scope);
+  refuseBlockConflict(c, scope);
   refuseScopeChange(r, c);
   guardRevision(r, c, "rollback", replaceEdited === true);
   const labels = carriedLabels(r, c, rewrittenAgents(r, c, folder));

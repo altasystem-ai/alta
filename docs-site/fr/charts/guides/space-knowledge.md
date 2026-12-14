@@ -93,3 +93,15 @@ alta lint ./knowledge
 
 `alta lint` vérifie la déclaration (`chart.knowledge`), le profil (`profile.format`) et l'en-tête de chaque document
 d'un dossier nommé `knowledge` (`document.header`). Un espace complet se trouve dans le dépôt, sous `examples/space`.
+
+## 7. Le voir sur une machine
+
+Une fois le chart installé, le serveur du propriétaire garde ce que sait l'espace, et les agents l'atteignent par les
+outils de leur propre instance. Ce que sait l'espace, et la confirmation par le propriétaire d'un bloc proposé, sont en
+ligne de commande (la confirmation demande de taper yes dans un terminal) :
+
+```sh [Terminal]
+alta knowledge show default
+alta knowledge search default brunch box
+alta knowledge confirm default offer
+```

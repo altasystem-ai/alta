@@ -28,6 +28,7 @@ type: "index"
 | [`alta attest`](/fr/reference/cli/attest) | for publishers and reviewers: signs a statement that names the chart's id, version and tree digest; writes `<id>`-`<version>`.`<type>`.intoto.json |
 | [`alta repairs`](/fr/reference/cli/repairs) | what is repaired when a release's proof fails: the machine's policy (auto: a safe repair runs by itself and is reported; ask: every repair is asked), and the repairs you allow under ask |
 | [`alta flow`](/fr/reference/cli/flow) | the flows of this machine and their runs, through its server: start a run, follow it step by step, answer the step that waits for a person, take a failed run up again, cancel it |
+| [`alta knowledge`](/fr/reference/cli/knowledge) | what a space knows, through the machine's server: the blocks of its profile and their states, its documents, a search by words, the owner's confirmation of a proposed block |
 | [`alta runtime`](/fr/reference/cli/runtime) | the runtimes agents run on: the adapters of the registry and what each can do, a skeleton adapter, the conformance charts against an adapter |
 | [`alta publish`](/fr/reference/cli/publish) | dry run: checks the folder is committed and pushed, prints the source block; sends nothing |
 | [`alta schemas`](/fr/reference/cli/schemas) | writes the JSON Schemas (default docs/standards/schemas/) |
