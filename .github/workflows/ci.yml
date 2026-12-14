@@ -302,11 +302,26 @@ jobs:
             echo "::warning title=No changeset::A published package changed. Add one with 'npm run changeset' (see .changeset/README.md), unless the change is invisible to its users."
           fi
 
+  # A chart of modules/ whose files change carries a new version: machines update a chart only to a newer one.
+  chart-versions:
+    name: chart-versions
+    needs: preflight
+    if: ${{ github.event_name == 'pull_request' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Changed charts have a new version
+        run: node scripts/ci/check-chart-versions.mjs HEAD^1 HEAD
+
   # The one required check. It does not wait on engine-macos (see the top of this file).
   ci-ok:
     name: ci-ok
     if: ${{ always() && (!github.event.repository.private || vars.CI_ON_PRIVATE == 'true') }}
-    needs: [preflight, build, unit, content, docs, engine, e2e, secrets, workflows, deps, changeset]
+    needs: [preflight, build, unit, content, docs, engine, e2e, secrets, workflows, deps, changeset, chart-versions]
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:

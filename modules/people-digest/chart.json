@@ -1,7 +1,7 @@
 {
   "schema": "alta.chart/0.1",
   "id": "people-digest",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "kind": "module",
   "title": {
     "en": "People digest",
