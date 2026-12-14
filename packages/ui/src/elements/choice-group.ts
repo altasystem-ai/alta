@@ -1,10 +1,15 @@
 // <alta-choice-group>: one answer among a few, as cards (docs/ui/COMPONENTS.md §9). A choice this machine cannot take
 // stays visible and reachable by keyboard, greyed with a lock mark and its reason in a sentence. A radio group: one
 // tab stop, arrows move, Space or Enter picks; the pick settles after a short pause (`pick`), then `alta-picked`.
-// Density `brief` (the panel on demand): one row per choice, the choice is marked and "Continue" settles it.
+// A choice announced for later (`soon`) is shown greyed with "Soon". When one choice names an icon, each has its tile: the
+// mark of the set (icons.ts), else the first letter of its label.
+// Density `brief` (the panel on demand): one card per line, the choice is marked and "Continue" settles it.
 import type { Choice } from "../../../../core/quests/standard";
 import { choiceRows, duration, groupState, textOf, type ChoiceRow } from "../../../ui-core/src/index";
 import { AltaElement } from "../base";
+import { iconPaths } from "../icons";
+
+const SVG = "http://www.w3.org/2000/svg";
 
 export class AltaChoiceGroup extends AltaElement {
   static component = "choice-group";
@@ -37,10 +42,12 @@ export class AltaChoiceGroup extends AltaElement {
     const label = this.getAttribute("label");
     this.attr(group, "aria-label", label);
     const keep = new Set<string>();
+    const icons = this.rows.some(r => r.choice.icon);
+    this.data("icons", icons ? true : null);
     const current = this.rows.find(r => r.choice.id === (this.focusId ?? value)) ?? this.rows.find(r => r.state !== "off") ?? this.rows[0];
     const cards = this.rows.map(r => {
       const id = r.choice.id, k = `c:${id}`;
-      for (const s of ["", "m", "l", "h", "w", "t", "k", "x"]) keep.add(k + s);
+      for (const s of ["", "m", "i", "l", "h", "w", "t", "k", "x"]) keep.add(k + s);
       const card = this.button(k, "choice", () => this.pick(id));
       card.dataset.choice = id;
       card.dataset.state = r.state;
@@ -53,14 +60,18 @@ export class AltaChoiceGroup extends AltaElement {
       const med = this.node(`${k}m`, "span", "medallion", { "aria-hidden": "true" });
       const text = this.node(`${k}x`, "span", "choice-text");
       const name = this.node(`${k}l`, "span", "choice-label"); this.text(name, textOf(r.choice.label, lang));
-      const hint = r.choice.hint && !r.off ? this.node(`${k}h`, "span", "choice-hint") : null; if (hint) this.text(hint, textOf(r.choice.hint, lang));
-      const why = r.off ? this.node(`${k}w`, "span", "choice-why", { id: `${this.uid}-w-${id}` }) : null;
+      // Announced for later: what it is stays said, the tag says when.
+      const soon = r.off === "soon";
+      const hint = r.choice.hint && (!r.off || soon) ? this.node(`${k}h`, "span", "choice-hint") : null; if (hint) this.text(hint, textOf(r.choice.hint, lang));
+      const why = r.off && !soon ? this.node(`${k}w`, "span", "choice-why", { id: `${this.uid}-w-${id}` }) : null;
       if (why) this.text(why, textOf(r.why, lang) || this.t("choice.off"));
+      const tile = icons ? this.tile(`${k}i`, r.choice.icon, textOf(r.choice.label, lang)) : null;
       this.attr(card, "aria-describedby", why?.id ?? null);
       this.kids(text, [name, hint, why]);
-      const tag = r.choice.recommended && !r.off ? this.node(`${k}t`, "span", "tag") : null; if (tag) this.text(tag, this.t("choice.recommended"));
+      const tag = soon || (r.choice.recommended && !r.off) ? this.node(`${k}t`, "span", "tag") : null;
+      if (tag) { tag.dataset.tag = soon ? "soon" : "recommended"; this.text(tag, this.t(soon ? "choice.soon" : "choice.recommended")); }
       const tick = value === id ? this.node(`${k}k`, "span", "tick", { "aria-hidden": "true" }) : null;
-      this.kids(card, [med, text, tag, tick, ...(this.slotted(`choice:${id}`) ?? [])]);
+      this.kids(card, [med, tile, text, tag, tick, ...(this.slotted(`choice:${id}`) ?? [])]);
       return card;
     });
     this.forget("c:", keep);
@@ -80,6 +91,24 @@ export class AltaChoiceGroup extends AltaElement {
       this.attr(go, "aria-disabled", ok && !this.picking ? null : "true");
     }
     this.root([group, note, go]);
+  }
+
+  /** The tile of a choice: its mark, else the first letter of its label. */
+  private tile(key: string, name: string | undefined, label: string): HTMLElement {
+    const box = this.node(key, "span", "icon", { "aria-hidden": "true" });
+    const paths = iconPaths(name), want = paths ? name! : `=${[...label.trim()][0]?.toUpperCase() ?? ""}`;
+    if (box.dataset.icon === want) return box;
+    box.dataset.icon = want;
+    if (!paths) { box.textContent = want.slice(1); return box; }
+    const svg = document.createElementNS(SVG, "svg");
+    svg.setAttribute("viewBox", "0 0 24 24");
+    for (const [d, fill] of paths) {
+      const p = document.createElementNS(SVG, "path");
+      p.setAttribute("d", d); p.setAttribute("fill", fill ?? "currentColor"); p.setAttribute("fill-rule", "evenodd");
+      svg.append(p);
+    }
+    box.replaceChildren(svg);
+    return box;
   }
 
   /** Brief: "Continue" settles the marked choice (the page may veto it, as a pick). */

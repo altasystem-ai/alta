@@ -87,6 +87,12 @@
       "en": "First I prepare this machine. If macOS asks for your password, it's in its own window: I never see it."
      }
     },
+    "value-agent": {
+     "say": {
+      "fr": "Choisis d'abord l'agent dans lequel je vis. OpenClaw est prêt, les autres arrivent.",
+      "en": "First choose the agent I live in. OpenClaw is ready, the others are coming."
+     }
+    },
     "part-machine": {
      "say": {
       "fr": "Maintenant OpenClaw, l'endroit où je vis, et ses outils. Tu lis la carte, tu dis oui.",

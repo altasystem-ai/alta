@@ -58,6 +58,8 @@ export const FIELD_DESCRIPTIONS: Record<string, string> = {
   "step.choices.label": "The option as the owner reads it.",
   "step.choices.hint": "One sentence under the label: what this option promises.",
   "step.choices.recommended": "Shows a \"Recommended\" tag. One option at most, never one that can be greyed.",
+  "step.choices.soon": "Announced, not ready yet: the option is shown greyed with \"Soon\" and cannot be picked.",
+  "step.choices.icon": "The icon beside the label: a name the interface knows (`claude`, `openclaw`, `telegram`…), else the first letter of the label.",
   "step.choices.host": "Shows the option only on this host: local, hosted, hosted-free or hosted-paid.",
   "step.choices.off": "Shows the option greyed on this host, with its reason: it cannot be picked there.",
   "step.choices.off.host": "The host where the option is greyed.",

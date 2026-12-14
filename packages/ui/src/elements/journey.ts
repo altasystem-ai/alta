@@ -157,7 +157,8 @@ export class AltaJourney extends AltaElement {
       if (line !== null) c.setAttribute("line", line); else c.removeAttribute("line");
       c.answers = { ...(s?.save?.answers ?? {}) };
       const at = ch ?? { beat: cur!.beat, quest: cur!.quest };
-      c.show({ id: at.quest, title: ch ? undefined : cur!.title }, journeyChainSteps(view, at.beat, lang));
+      // In the panel the header names the journey: the step's own title is right under it.
+      c.show({ id: at.quest, title: ch || this.hasAttribute("panel") ? undefined : cur!.title }, journeyChainSteps(view, at.beat, lang));
       if (ch && !ch.opened) { ch.opened = true; queueMicrotask(() => c.change(ch.step)); }
       play = this.hasAttribute("panel") ? this.panel(c) : c;
     }
@@ -172,9 +173,11 @@ export class AltaJourney extends AltaElement {
     if (!this.railEl) {
       const r = this.custom<HTMLElement & { chainElement?: HTMLElement | null }>("panel", "alta-quest-rail", "panel");
       r.setAttribute("mode", "on-demand");
+      r.setAttribute("persist", "alta-panel"); // its width, kept on this browser
       r.chainElement = c;
       this.railEl = r;
     }
+    this.railEl.setAttribute("heading", this.getAttribute("heading") ?? this.t("journey.label"));
     const seal = this.getAttribute("seal");
     if (seal !== null) this.railEl.setAttribute("seal", seal); else this.railEl.removeAttribute("seal");
     return this.railEl;

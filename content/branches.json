@@ -2328,6 +2328,7 @@
        "mind"
       ],
       "values": [
+       "agent",
        "name"
       ]
      },
@@ -2370,6 +2371,17 @@
        "hint": {
         "en": "Homebrew, git, Python and Node. macOS asks your password in its own window: the game never sees it",
         "fr": "Homebrew, git, Python et Node. macOS demande ton mot de passe dans sa propre fenêtre : le jeu ne le voit jamais"
+       }
+      },
+      {
+       "id": "value-agent",
+       "title": {
+        "en": "Choose the agent",
+        "fr": "Choisis l'agent"
+       },
+       "hint": {
+        "en": "The program your Daemon lives in. One today, others soon",
+        "fr": "Le programme dans lequel vit ton Daemon. Un seul aujourd'hui, d'autres bientôt"
        }
       },
       {

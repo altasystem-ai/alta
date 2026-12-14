@@ -1,6 +1,6 @@
 /* The `alta` theme: the Alta System look (docs/ui/DESIGN.md §4.2). Values copied from the Alta System design system,
    tokens.json version 2 (5 December 2026); every source value and what it feeds is listed in
-   docs/ui/alta-theme-source.md. Black, white and cream; radius 0 everywhere; no shadow, no blur, no gradient; 1 px
+   docs/ui/alta-theme-source.md. Black, white and cream; radius 0 everywhere but the cards of a choice; no shadow, no blur, no gradient; 1 px
    hairlines; Hanken Grotesk for the interface, Newsreader for the guide's voice (named, never bundled). Statuses are
    monochrome: a word and a mark in ink, and only a failure takes `critical`. Jour (light) by default, Nuit (dark)
    with data-aui-scheme="dark" or, without a scheme, the system's dark mode. Durations are never set here. */
@@ -66,6 +66,8 @@
     --aui-chip-ink: #48443e;
     --aui-step-mark-size: 10px;
     --aui-step-mark-radius: 0px;
+    --aui-choice-radius: 14px;
+    --aui-choice-icon-radius: 12px;
     --aui-rail-bg: #ffffff;
     --aui-rail-ink: #0a0a0a;
     --aui-rail-line: #dcd5c7;

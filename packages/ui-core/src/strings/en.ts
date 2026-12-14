@@ -155,6 +155,7 @@ export const en = {
 
   // choices
   "choice.recommended": "Recommended",
+  "choice.soon": "Soon",
   "choice.picked": "Chosen",
   "choice.off": "Not available here",
   "choice.off.host": "Not on this kind of machine.",

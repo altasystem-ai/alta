@@ -9,7 +9,7 @@
 
 import type { Text } from "../steps/text";
 import { appCheckType, checkProblems, PART_INPUTS, type Check } from "../steps/checks";
-import { choicesFor, type Step } from "../steps/step";
+import { choiceLookProblems, choicesFor, type Step } from "../steps/step";
 import { AGENT_ROLES, type AgentRole } from "../platform/entities";
 import { checkSupport, hostedLevel, HOST_CONDS, isHostCond, isPerOSTable, onHost, REF_HOST_IDS, REF_HOSTS, supports, type Host, type HostCond, type OS, type PerOS, type Support } from "../platform/platform";
 import { checkResources, missing, SMALLEST_MACHINE, type Resources } from "../platform/resources";
@@ -1313,6 +1313,7 @@ function choiceRules(field: string, v: Value, say: (rule: string, field: string,
     for (const x of cs) if (x.off && x.choice.recommended && !said.has(`off:${x.choice.id}`)) { said.add(`off:${x.choice.id}`); say("choice.recommended", `${field}.choices`, `${x.choice.id} is recommended but cannot be picked ${name}`); }
     if (cs.filter(x => x.choice.recommended).length > 1 && !said.has("rec")) { said.add("rec"); say("choice.recommended", `${field}.choices`, "two choices are recommended"); }
   }
+  for (const x of v.choices ?? []) for (const m of choiceLookProblems(x)) say(m.startsWith("soon") ? "choice.soon" : "choice.icon", `${field}.choices`, `${x.id}: ${m}`);
   for (const x of v.choices ?? []) if (x.host !== undefined && !onHost(x.host, REF_HOSTS.local) && !onHost(x.host, REF_HOSTS["hosted-free"]) && !onHost(x.host, REF_HOSTS["hosted-paid"])) say("choice.recommended", `${field}.choices`, `${x.id}: unknown host`);
 }
 

@@ -1,6 +1,6 @@
 // <alta-quest-rail>: the shell of the right-side panel (docs/ui/COMPONENTS.md §1). A header (eyebrow, progress, the
 // quest's title, the size control), a step chain in its body, unlock tags at its foot; it manages its own size and
-// knows nothing about runs. Sizes: normal (a width the person drags or moves by keys, 320 to 560 px), wide, full
+// knows nothing about runs. Sizes: normal (a width the person drags or moves by keys, 320 to 840 px), wide, full
 // screen (a modal dialog: focus kept inside, Escape returns), folded to a tab (the rest inert). Under 720 px it is a
 // bottom sheet whose grip cycles three heights.
 //
@@ -10,7 +10,7 @@
 // x of n" and "All steps", which opens every step with the size control). While a run goes it closes and a chip keeps
 // the progress in sight (title, percentage, the part now, the minutes left); the chip opens it again. A step proven
 // shows the seal for a moment (what it unlocked, at the end of the quest), then the panel closes. `seal` sets that
-// moment in ms (0: the seal stays until closed).
+// moment in ms (0: the seal stays until closed). It is 560 px wide at first and has the same handle.
 import {
   PANEL, RAIL, RAIL_SIZES, panelMachine, railMachine, railRead, railSaved, railWidth, run as start, runGlance, textOf,
   type ChainS, type PanelE, type PanelNeed, type PanelS, type RailS, type RailSize, type RunS, type Store, type StringKey, type Text, type UnlockItem,
@@ -96,7 +96,10 @@ export class AltaQuestRail extends AltaElement {
       let saved: ReturnType<typeof railRead> = {};
       try { saved = key ? railRead(localStorage.getItem(key)) : {}; } catch { /* storage refused: nothing kept */ }
       const attr = this.getAttribute("size") as RailSize | null;
+      // The panel on demand has no folded size: it closes instead.
+      if (this.onDemand && saved.size === "collapsed") delete saved.size;
       this.rail = start(railMachine, {
+        home: this.onDemand ? RAIL.panel : RAIL.normal,
         size: saved.size ?? (attr && (RAIL_SIZES as readonly string[]).includes(attr) ? attr : undefined),
         width: saved.width ?? (Number(this.getAttribute("width")) || undefined),
       });
@@ -141,7 +144,7 @@ export class AltaQuestRail extends AltaElement {
     this.ro?.disconnect(); this.ro = undefined;
     removeEventListener("resize", this.onResize);
   }
-  private onResize = () => { if (this.rail?.get().state === "wide") this.requestRender(); };
+  private onResize = () => { const s = this.rail?.get().state; if (s === "wide" || s === "normal") this.requestRender(); };
   private onLayout = () => {
     const narrow = this.getAttribute("placement") === "inline" && this.parentElement ? this.parentElement.clientWidth < RAIL.sheetBelow : !!this.mq?.matches;
     this.rail?.send({ type: "layout", sheet: narrow });
@@ -288,17 +291,7 @@ export class AltaQuestRail extends AltaElement {
     }
 
     // The handle: a separator that moves the width.
-    let handle: HTMLElement | null = null;
-    if (side && (s.state === "normal" || s.state === "wide")) {
-      const fresh = !this.nodes.has("handle");
-      handle = this.node("handle", "div", "handle", { role: "separator", "aria-orientation": "vertical", tabindex: "0" });
-      if (fresh) this.wireHandle(handle);
-      this.attr(handle, "aria-label", this.t("rail.handle"));
-      this.attr(handle, "aria-valuemin", String(RAIL.min));
-      this.attr(handle, "aria-valuemax", String(RAIL.max));
-      this.attr(handle, "aria-valuenow", String(s.width));
-      this.attr(handle, "aria-valuetext", this.t("rail.handleValue", { size: this.t(`rail.size.${s.state}` as StringKey), px: width }));
-    }
+    const handle = side && (s.state === "normal" || s.state === "wide") ? this.handle(s, s.state, width) : null;
 
     // Header: eyebrow · progress, the title, the size control.
     const header = this.node("header", "header");
@@ -408,6 +401,19 @@ export class AltaQuestRail extends AltaElement {
     return box;
   }
 
+  /** The handle on the rail's edge: a separator dragged or moved by keys. */
+  private handle(s: RailS, size: RailSize, width: number): HTMLElement {
+    const fresh = !this.nodes.has("handle");
+    const h = this.node("handle", "div", "handle", { role: "separator", "aria-orientation": "vertical", tabindex: "0" });
+    if (fresh) this.wireHandle(h);
+    this.attr(h, "aria-label", this.t("rail.handle"));
+    this.attr(h, "aria-valuemin", String(RAIL.min));
+    this.attr(h, "aria-valuemax", String(RAIL.max));
+    this.attr(h, "aria-valuenow", String(s.width));
+    this.attr(h, "aria-valuetext", this.t("rail.handleValue", { size: this.t(`rail.size.${size}` as StringKey), px: width }));
+    return h;
+  }
+
   // ------------------------------------------------------------------ on demand
 
   private renderOnDemand(s: RailS) {
@@ -440,7 +446,7 @@ export class AltaQuestRail extends AltaElement {
     this.data("placement", this.getAttribute("placement") === "inline" ? "inline" : "fixed");
     this.data("empty", null);
     const width = view === "chain" ? railWidth(s, innerWidth) : railWidth({ state: "normal", width: s.width }, innerWidth);
-    this.style.setProperty("--aui-rail-current", `${view === "chain" ? width : Math.min(width, RAIL.normal + 20)}px`);
+    this.style.setProperty("--aui-rail-current", `${width}px`);
     if (chain) { chain.setAttribute("voice", "outside"); if (view === "brief") chain.setAttribute("density", "brief"); else chain.removeAttribute("density"); }
 
     const questTitle = quest?.title ? textOf(quest.title, lang) : this.getAttribute("heading") ?? "";
@@ -450,7 +456,7 @@ export class AltaQuestRail extends AltaElement {
     this.attr(this, "aria-label", questTitle || this.t("rail.label"));
 
     // The page's camera moves with what the panel takes (nothing while it is closed).
-    const now = { size: s.state, width: open ? (view === "chain" ? width : Math.min(width, RAIL.normal + 20)) : 0, layout: s.layout };
+    const now = { size: s.state, width: open ? width : 0, layout: s.layout };
     if (!this.last || this.last.size !== now.size || this.last.width !== now.width || this.last.layout !== now.layout) {
       if (this.last) this.emit("alta-rail-size", { size: s.state, width: side ? now.width : 0 });
       this.last = now;
@@ -557,7 +563,10 @@ export class AltaQuestRail extends AltaElement {
       this.attr(grip, "aria-label", `${this.t("rail.grip")}: ${this.t(`rail.sheet.${s.sheet}` as StringKey)}`);
       this.kids(grip, [this.node("grip-bar", "span", null, { "aria-hidden": "true" })]);
     }
-    this.root([grip, header, body, footer, chip]);
+    // The handle, as on the rail: while the panel is open, beside the page (not in full screen).
+    const size = view === "chain" ? s.state : "normal";
+    const handle = side && open && (size === "normal" || size === "wide") ? this.handle(s, size, width) : null;
+    this.root([handle, grip, header, body, footer, chip]);
   }
 
   /** The seal of a step just proven: its mark, its title, a word; what the quest unlocked when it is the last; then closing. */

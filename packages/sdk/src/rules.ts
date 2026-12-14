@@ -115,6 +115,8 @@ export const RULES: RuleInfo[] = [
     ["choice.recommended", "A choice step shows \"Recommended\" on more than one of its choices on a host, or on a choice that cannot be picked there (greyed by `off`, or by `resources` on the smallest machine).", "Keep `\"recommended\": true` on one choice only, one that can be picked on every host and every machine where the step shows."],
     ["choice.host", "A choice names a host the engine does not know.", "Use local, hosted, hosted-free or hosted-paid in the choice's `host`."],
     ["choice.off", "A choice's `off` names an unknown host, or gives its reason without English and French.", "Write `\"off\": { \"host\": \"hosted-free\", \"why\": { \"en\": \"…\", \"fr\": \"…\" } }`."],
+    ["choice.soon", "A choice's `soon` is not true or false.", "Write `\"soon\": true` on a choice that is announced and cannot be picked yet, or leave it out."],
+    ["choice.icon", "A choice's `icon` is not a name.", "Write a name of lower-case letters, digits and dashes, such as `\"icon\": \"telegram\"`; a name the interface does not know shows the first letter of the label."],
     ["resources.field", "`resources` is not an object of known resources, or is empty.", "Name at least one of cpu, memory, disk, gpu or arch, e.g. `\"resources\": { \"memory\": \"16Gi\" }`."],
     ["resources.cpu", "`resources.cpu` is not a number of cores.", "Write cores as `4`, `\"4\"` or `\"500m\"` (half a core), at most 1024."],
     ["resources.memory", "`resources.memory` is not a quantity of memory.", "Write a quantity like Kubernetes: `\"16Gi\"`, `\"512Mi\"` (binary) or `\"16G\"` (decimal)."],

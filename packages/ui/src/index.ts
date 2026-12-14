@@ -14,6 +14,7 @@ export { AltaProofBadge, PROOF_ROLES } from "./elements/proof-badge";
 export { AltaCondition, CONDITION_SIZES } from "./elements/condition";
 export { AltaSecretField, SECRET_STATES } from "./elements/secret-field";
 export { AltaChoiceGroup } from "./elements/choice-group";
+export { ICONS } from "./icons";
 export { AltaResourceGate } from "./elements/resource-gate";
 export { AltaValuesForm } from "./elements/values-form";
 export { AltaSignin } from "./elements/signin";

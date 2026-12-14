@@ -29,6 +29,13 @@
   :where([data-aui="quest-rail"]) > :where([data-part="handle"]):where(:hover, :focus-visible)::after,
   :where([data-aui="quest-rail"][data-dragging]) > :where([data-part="handle"])::after { background: var(--aui-color-ink); width: 2px; }
   :where([data-aui="quest-rail"]) > :where([data-part="handle"]):focus-visible { outline: none; }
+  /* Its grip, always in sight: the panel can be made wider. */
+  :where([data-aui="quest-rail"]) > :where([data-part="handle"])::before {
+    content: ""; position: absolute; inset-block-start: 50%; inset-inline-start: 2px; width: 5px; height: 44px; translate: 0 -50%;
+    border-radius: var(--aui-radius-pill); background: var(--aui-color-line-strong);
+    transition: background-color var(--aui-dur-fast) var(--aui-ease-standard);
+  }
+  :where([data-aui="quest-rail"]) > :where([data-part="handle"]):where(:hover, :focus-visible)::before { background: var(--aui-color-ink); }
 
   /* Header. */
   :where([data-aui="quest-rail"]) > :where([data-part="header"]) { display: flex; flex-direction: column; gap: var(--aui-space-3); }

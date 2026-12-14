@@ -146,6 +146,7 @@ export const fr: Record<StringKey, string> = {
   "values.select": "Choisis…",
 
   "choice.recommended": "Recommandé",
+  "choice.soon": "Bientôt",
   "choice.picked": "Choisi",
   "choice.off": "Indisponible ici",
   "choice.off.host": "Pas sur ce genre de machine.",

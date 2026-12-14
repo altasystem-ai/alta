@@ -8,14 +8,15 @@
       "quest": "core.wake",
       "only": [
         "part:base",
+        "value:agent",
         "part:machine",
         "need:mind",
         "part:mind",
         "value:name"
       ],
       "say": {
-        "en": "Then OpenClaw, its tools and the AI it thinks with.",
-        "fr": "Ensuite OpenClaw, ses outils et l'IA avec laquelle il pense."
+        "en": "The agent, its tools and the AI it thinks with.",
+        "fr": "L'agent, ses outils et l'IA avec laquelle il pense."
       },
       "steps": {
         "part-base": {
@@ -28,14 +29,24 @@
             "fr": "Homebrew, Git, Python et Node. Si macOS demande le mot de passe du compte, c'est dans sa propre fenêtre : cette app ne le voit jamais."
           }
         },
-        "part-machine": {
+        "value-agent": {
           "title": {
-            "en": "Install OpenClaw and its tools",
-            "fr": "Installer OpenClaw et ses outils"
+            "en": "Choose the agent",
+            "fr": "Choisir l'agent"
           },
           "hint": {
-            "en": "OpenClaw, the command line tools and the folders it works in.",
-            "fr": "OpenClaw, les outils en ligne de commande et les dossiers dans lesquels il travaille."
+            "en": "The agent that runs on this Mac. OpenClaw is ready, others come soon.",
+            "fr": "L'agent qui tourne sur ce Mac. OpenClaw est prêt, d'autres arrivent bientôt."
+          }
+        },
+        "part-machine": {
+          "title": {
+            "en": "Install the agent and its tools",
+            "fr": "Installer l'agent et ses outils"
+          },
+          "hint": {
+            "en": "The agent, the command line tools and the folders it works in.",
+            "fr": "L'agent, les outils en ligne de commande et les dossiers dans lesquels il travaille."
           }
         },
         "need-mind": {
@@ -44,8 +55,8 @@
             "fr": "Choisir l'IA"
           },
           "hint": {
-            "en": "The AI the assistant thinks with. Claude is recommended.",
-            "fr": "L'IA avec laquelle l'assistant réfléchit. Claude est recommandé."
+            "en": "The AI the agent thinks with. Claude is recommended.",
+            "fr": "L'IA avec laquelle l'agent réfléchit. Claude est recommandé."
           },
           "choices": {
             "claude": {
@@ -102,12 +113,12 @@
         },
         "part-bind-need-mind": {
           "title": {
-            "en": "Connect OpenClaw to the chosen AI",
-            "fr": "Brancher OpenClaw sur l'IA choisie"
+            "en": "Connect the agent to the chosen AI",
+            "fr": "Brancher l'agent sur l'IA choisie"
           },
           "hint": {
-            "en": "OpenClaw then uses this account.",
-            "fr": "OpenClaw utilise alors ce compte."
+            "en": "The agent then uses this account.",
+            "fr": "L'agent utilise alors ce compte."
           }
         },
         "part-mind": {

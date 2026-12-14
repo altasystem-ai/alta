@@ -1,7 +1,7 @@
 {
   "schema": "alta.chart/0.1",
   "id": "alta-os",
-  "version": "0.8.0",
+  "version": "0.9.0",
   "kind": "system",
   "title": {
     "en": "Alta OS",
@@ -173,6 +173,71 @@
     }
   },
   "values": {
+    "agent": {
+      "kind": "choice",
+      "label": {
+        "en": "The agent",
+        "fr": "L'agent"
+      },
+      "hint": {
+        "en": "The agent that runs on the machine",
+        "fr": "L'agent qui tourne sur la machine"
+      },
+      "choices": [
+        {
+          "id": "openclaw",
+          "icon": "openclaw",
+          "label": {
+            "en": "OpenClaw",
+            "fr": "OpenClaw"
+          },
+          "hint": {
+            "en": "Lives on the computer, answers on its channels and uses its tools.",
+            "fr": "Vit sur l'ordinateur, répond sur ses messageries et se sert de ses outils."
+          },
+          "recommended": true
+        },
+        {
+          "id": "hermes",
+          "icon": "hermes",
+          "label": {
+            "en": "Hermes Agent",
+            "fr": "Hermes Agent"
+          },
+          "hint": {
+            "en": "By Nous Research, with a long memory.",
+            "fr": "Par Nous Research, avec une longue mémoire."
+          },
+          "soon": true
+        },
+        {
+          "id": "nanoclaw",
+          "icon": "nanoclaw",
+          "label": {
+            "en": "NanoClaw",
+            "fr": "NanoClaw"
+          },
+          "hint": {
+            "en": "Each agent in its own container.",
+            "fr": "Chaque agent dans son propre conteneur."
+          },
+          "soon": true
+        },
+        {
+          "id": "zeroclaw",
+          "icon": "zeroclaw",
+          "label": {
+            "en": "ZeroClaw",
+            "fr": "ZeroClaw"
+          },
+          "hint": {
+            "en": "Very light, for small machines.",
+            "fr": "Très léger, pour les petites machines."
+          },
+          "soon": true
+        }
+      ]
+    },
     "name": {
       "kind": "text",
       "label": {
@@ -291,6 +356,12 @@
       "do": "setup.alta-apply",
       "args": {
         "part": "machine"
+      },
+      "when": {
+        "value": "agent",
+        "is": [
+          "openclaw"
+        ]
       },
       "undo": "command",
       "proof": [

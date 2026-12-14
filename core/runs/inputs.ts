@@ -135,7 +135,7 @@ export function inputProblems(input: Input, value: unknown): string[] {
     }
     case "text": return textProblems(value, input, what);
     case "choice": {
-      const ids = (input.choices ?? []).map(c => c.id);
+      const ids = (input.choices ?? []).filter(c => !c.soon).map(c => c.id);
       return typeof value === "string" && ids.includes(value) ? [] : [`${what} must be one of ${ids.join(", ")}`];
     }
     case "email":

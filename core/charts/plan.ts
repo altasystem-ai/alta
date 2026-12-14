@@ -121,6 +121,9 @@ export function partRefs(c: Chart, p: ChartPart): { needs: string[]; values: str
   };
   walk((p.requires ?? []).filter(r => needRefOf(r) !== undefined));
   walk(p.args ?? {});
+  // A part that runs for some answers only comes after its question.
+  const w = p.when;
+  if (w && "value" in w && !values.includes(w.value)) values.push(w.value);
   const named = String(p.args?.agent ?? p.args?.key ?? "");
   if (p.do === "agent.create") {
     walk((c.agents ?? []).find(a => a.id === named));
@@ -275,7 +278,7 @@ export function needStep(chartId: string, b: Binding, words = true): Step | unde
   const ids = b.provider ? [b.provider, ...b.candidates.filter(x => x !== b.provider)] : b.candidates;
   const choices = ids.map(id => {
     const p = provider(id)!;
-    return { id, label: p.label, hint: providerLine(p), ...(p.resources ? { resources: p.resources } : {}), ...(!answered && id === b.provider ? { recommended: true } : {}) };
+    return { id, label: p.label, hint: providerLine(p), icon: id, ...(p.resources ? { resources: p.resources } : {}), ...(!answered && id === b.provider ? { recommended: true } : {}) };
   });
   const why = (needsOf({ needs: { [b.need]: { kind: b.kind } } })[b.need]?.why ?? NEED_TITLE[b.kind]) as T2;
   const chosen = provider(b.provider);
