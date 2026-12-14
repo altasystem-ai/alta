@@ -73,6 +73,9 @@ export const EXECUTORS = [
       channel: { kind: "choice", values: ["telegram", "none"], required: false },
       embeddings: { kind: "choice", values: ["ollama", "openai", "voyage"], required: false },
       database: { kind: "choice", values: ["own", "existing"], required: false },
+      // Machine part: Chrome and Obsidian (default yes), Tailscale (default yes); a no leaves them out.
+      apps: { kind: "boolean", required: false },
+      remote: { kind: "boolean", required: false },
       // The answers of the engine's answers file (never a secret), and the modules or the add-on of --with.
       with: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}(,[a-z][a-z0-9-]{1,31}){0,15}$", required: false },
       slug: { kind: "text", pattern: "^[a-z][a-z0-9]{0,31}$", required: false },
@@ -102,7 +105,7 @@ export const EXECUTORS = [
   { id: "runtime.config-set", file: "runtime-config-set.mjs", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, lot: "A", undo: "auto",
     args: { path: CONFIG_PATHS, value: { kind: "text", max: 500 } } },
   { id: "mac.open-pane", file: "mac-open.mjs", cap: null, os: ["macos"], hosted: false, writes: false, lot: "B", needs: ["gui"], card: "none", args: { pane: PANES } },
-  { id: "app.open", file: "app-open.mjs", cap: null, os: ["macos"], hosted: false, writes: false, lot: "B", needs: ["gui"], card: "none", args: { app: ["runtime", "alta"] } },
+  { id: "app.open", file: "app-open.mjs", cap: null, os: ["macos"], hosted: false, writes: false, lot: "B", needs: ["gui"], card: "none", args: { app: ["runtime", "chat", "alta"] } },
   { id: "channel.connect", file: "channel-connect.mjs", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, lot: "A", undo: "command", secret: { via: ["tool", "page", "terminal"] },
     args: { channel: CHANNELS, token: { kind: "secret", required: false } } },
   { id: "channel.pair-approve", file: "channel-pair.mjs", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, lot: "A", undo: "none",

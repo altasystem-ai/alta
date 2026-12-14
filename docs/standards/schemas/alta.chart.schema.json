@@ -1405,9 +1405,21 @@
           "description": "The value when the owner changes nothing."
         },
         "from": {
-          "type": "string",
-          "pattern": "^(answers|owner)\\.[a-z_]+$",
-          "description": "Prefilled from the owner's answers or profile: `answers.<key>` or `owner.<key>` (`owner.mind`, `owner.channel`: the owner's default provider)."
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^((answers|owner)\\.[a-z_]+|values\\.[a-z][a-z0-9-]{0,31})$"
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^((answers|owner)\\.[a-z_]+|values\\.[a-z][a-z0-9-]{0,31})$"
+              },
+              "minItems": 1
+            }
+          ],
+          "description": "Prefilled from the owner's answers or profile: `answers.<key>` or `owner.<key>` (`owner.mind`, `owner.channel`: the owner's default provider), or made from another text value, `values.<id>`. A list: the first that has an answer."
         },
         "min": {
           "type": "number",

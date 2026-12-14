@@ -9,6 +9,7 @@ import { checkOnboarding } from "@alta/core/onboarding/onboarding";
 import { allQuests, checkKey, upgradeGame, type Game } from "@alta/core/quests/standard";
 import { servedGame } from "@alta/packages/ui/harness/wake";
 import { journey, type GameAnswer } from "@altasystem/ui-core";
+import { SHIPPED } from "../src/journey/session";
 import journeyFile from "../setup/journey.json";
 
 const ALTA = join(__dirname, "..", "..");
@@ -34,7 +35,9 @@ describe("journey.json", () => {
     // Every provider of the mind picked in turn: a line for a generated step is for a step one of them serves.
     // And a Mac where a Postgres already runs, the owner picking it: its sign-in (the password) is served there only.
     const games = [...["claude", "codex", "local"].map(mind => served({ mind })),
-      servedGame({ ...MAC, found: ["postgres"] } as never, { picked: { mind: "claude", database: "postgres-existing" } })];
+      servedGame({ ...MAC, found: ["postgres"] } as never, { picked: { mind: "claude", database: "postgres-existing" } }),
+      // Each online search of the memory, for its key; Telegram, for its bot and its phone.
+      ...["openai", "voyage"].map(embeddings => served({ embeddings })), served({ channel: "telegram" })];
     for (const b of file.beats) {
       const qs = games.map(g => allQuests(g).find(x => x.q.uid === b.quest)?.q);
       expect(qs[0], `${b.id}: ${b.quest}`).toBeTruthy();
@@ -54,19 +57,19 @@ describe("journey.json", () => {
     const g = served({ mind: "claude", channel: "inbox" });
     const channel = allQuests(g).find(x => x.q.uid === "core.team")?.q.steps.find(s => s.id === "need-channel") as { choices?: { id: string }[] } | undefined;
     expect(channel?.choices?.map(c => c.id)).toContain("inbox");
-    const v = journey(file, { ...mac, game: g }, {});
+    const v = journey(file, { ...mac, game: g }, {}, { shipped: SHIPPED });
     const played = v.steps.map(s => `${s.beat}/${s.step}`);
     const wanted = [
-      "assistant/consent", "assistant/part-base", "assistant/part-machine", "assistant/need-mind", "assistant/signin-need-claude",
+      "assistant/part-base", "assistant/value-apps", "assistant/value-remote", "assistant/value-agent", "assistant/part-machine", "assistant/need-mind", "assistant/signin-need-claude",
       "assistant/part-bind-need-mind", "assistant/part-mind", "assistant/value-name", "assistant/part-main",
       // No Postgres on this Mac: Alta's own is bound with no question, the step shows it done; one found: it asks.
-      "team/need-database", "team/part-memory", "team/value-slug", "team/part-agents", "team/part-map", "team/part-modules",
+      "team/need-embeddings", "team/need-database", "team/value-memory", "team/part-memory", "team/value-display-name", "team/part-agents", "team/part-map", "team/part-modules",
       // The flows engine (chart flows-inngest), after the memory: it keeps its runs in the memory's Postgres.
-      "flows/consent", "flows/part-install",
-      // The four agents' own chart (core-agents): its consent writes the release, so System lists it installed.
-      "agents/consent", "agents/need-mind", "agents/signin-need-claude", "agents/part-bind-need-mind", "agents/need-channel",
+      "flows/part-install",
+      // The four agents' own chart (core-agents): its release, written at its first step, lists it in System.
+      "agents/need-mind", "agents/signin-need-claude", "agents/part-bind-need-mind", "agents/need-channel",
       "agents/ready-1", "agents/ready-2", "agents/ready-3", "agents/ready-4",
-      "voice/consent", "voice/part-model", "voice/part-connect",
+      "voice/part-model", "voice/part-connect",
     ];
     expect(played).toEqual(wanted);
   });
@@ -82,11 +85,12 @@ describe("journey.json", () => {
 describe("the journey, as the library reads it (ui-core `journey`)", () => {
 
   it("on a blank Mac: the first step is current, in its own words", () => {
-    const v = journey(file, mac, {});
+    const v = journey(file, mac, {}, { shipped: SHIPPED });
     expect(v.done).toBe(0);
-    // The chart's consent comes first (alta-onboarding-0.3: shown whenever a generated step of its quest is).
-    expect(v.current?.step).toBe("consent");
-    expect(v.steps.find(s => s.step === "value-name")?.title).toEqual({ en: "Name the assistant", fr: "Nommer l'assistant" });
+    // Alta OS's own charts: no list of what they ask for first, the Setup opens on its first step.
+    expect(v.steps.map(s => s.step)).not.toContain("consent");
+    expect(v.current?.step).toBe("part-base");
+    expect(v.steps.find(s => s.step === "value-name")?.title).toEqual({ en: "The agent is called", fr: "L'agent s'appelle" });
     expect(v.steps.find(s => s.step === "part-base")?.title).toEqual({ en: "Prepare this Mac", fr: "Préparer ce Mac" });
     expect(v.complete).toBe(false);
   });
@@ -94,7 +98,7 @@ describe("the journey, as the library reads it (ui-core `journey`)", () => {
   it("once Claude is chosen, the other minds are not needed", () => {
     // The pick goes to the chart's release; the need step is done when its chart check passes.
     const checks = { [checkKey({ type: "chart", id: "alta-os", need: "mind" } as never)]: { status: "pass" as const, detail: "ok" } };
-    const v = journey(file, { ...mac, game: served({ mind: "claude" }), checks }, {});
+    const v = journey(file, { ...mac, game: served({ mind: "claude" }), checks }, {}, { shipped: SHIPPED });
     const st = Object.fromEntries(v.steps.filter(s => s.beat === "assistant").map(s => [s.step, s.state]));
     expect(st["need-mind"]).toBe("done");
     expect(st["signin-need-claude"]).toBeDefined();
@@ -104,7 +108,7 @@ describe("the journey, as the library reads it (ui-core `journey`)", () => {
   });
 
   it("never says Daemon", () => {
-    const v = journey(file, mac, {});
+    const v = journey(file, mac, {}, { shipped: SHIPPED });
     for (const s of v.steps) expect(JSON.stringify(s.title)).not.toMatch(/daemon/i);
   });
 });

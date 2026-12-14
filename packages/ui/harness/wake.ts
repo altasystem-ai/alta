@@ -25,10 +25,15 @@ function find(o: unknown, uid: string): QuestDef | undefined {
   }
   return undefined;
 }
+/** The values the chart answers by its own default: taken at the consent, never asked (the fake server has no release
+ *  that would show them done, so their steps are left out here). */
+export const TAKEN = new Set(Object.entries(altaOs.values as Record<string, { default?: unknown }>).filter(([, v]) => v.default !== undefined).map(([id]) => id));
+const asked = (s: { check?: unknown }) => { const c = s.check as { type?: string; value?: string } | undefined; return !(c?.type === "chart" && c.value && TAKEN.has(c.value)); };
 /** A quest of the game as a server on a Mac serves it (the runtime chart counted there: the part machine installs it). */
 export function served(uid: string, consent = uid === "core.wake"): WakeQuest {
   const q = find(branches, uid)!;
-  return renderFrom(q, altaOs as unknown as Chart, { host: { os: "macos", arch: "arm64", mode: "local", has: [] }, installed: { "runtime-openclaw": "0.1.0" }, consent, change: "control" }) as unknown as WakeQuest;
+  const r = renderFrom(q, altaOs as unknown as Chart, { host: { os: "macos", arch: "arm64", mode: "local", has: [] }, installed: { "runtime-openclaw": "0.1.0" }, consent, change: "control" }) as unknown as WakeQuest;
+  return { ...r, steps: r.steps.filter(asked) };
 }
 export const WAKE = served("core.wake");
 

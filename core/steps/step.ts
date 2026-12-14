@@ -44,7 +44,18 @@ export interface Choice {
   hint?: Text;
   /** Shown with a "Recommended" tag. */
   recommended?: boolean;
+  /** Announced, not ready yet: shown greyed with "Soon" on every host, never picked, its answer refused (RFC 0018). */
+  soon?: boolean;
+  /**
+   * The icon beside the label: a name the renderer knows (a product's mark), lower-case letters, digits and dashes.
+   * A name it does not know shows the first letter of the label (RFC 0018).
+   */
+  icon?: string;
 }
+/** The form of a choice's `icon`. */
+export const CHOICE_ICON = /^[a-z][a-z0-9-]{0,31}$/;
+/** What a choice announced for later says. */
+export const SOON: Text = { en: "Soon", fr: "Bientôt" };
 
 export interface Step {
   id: string;
@@ -89,9 +100,18 @@ export interface Step {
   selector?: string | null;
 }
 
+/** Problems of a choice's `soon` and `icon` (RFC 0018), the same in every format with choices. */
+export function choiceLookProblems(c: Choice): string[] {
+  return [
+    ...(c.soon !== undefined && typeof c.soon !== "boolean" ? ["soon must be true or false"] : []),
+    ...(c.icon !== undefined && (typeof c.icon !== "string" || !CHOICE_ICON.test(c.icon)) ? ["icon is a name of 1 to 32 lower-case letters, digits and dashes"] : []),
+  ];
+}
+
 /** The choices of a step on this host: those it shows, each with the reason it cannot be picked here (`off`). */
 export function choicesFor(s: Step, host: Host | undefined): { choice: Choice; off?: Text }[] {
   return (s.choices ?? []).filter(c => onHost(c.host, host)).map(c => {
+    if (c.soon) return { choice: c, off: SOON };
     if (c.off && onHost(c.off.host, host)) return { choice: c, off: c.off.why };
     const short = missingResources(c.resources, host);
     return short.length ? { choice: c, off: shortText(short) } : { choice: c };
@@ -219,11 +239,14 @@ export function checkStep(q: StepOwner, s: Step, p: string[], v = 0.3, branchSup
     }
     if (c.resources !== undefined) for (const x of checkResources(c.resources)) p.push(`${at}: choice ${c.id}: ${x}`);
     if (c.recommended !== undefined && typeof c.recommended !== "boolean") p.push(`${at}: choice ${c.id}: recommended must be true or false`);
+    for (const x of choiceLookProblems(c)) p.push(`${at}: choice ${c.id}: ${x}`);
   }
   if (s.kind === "choice" && s.choices?.length) {
     // Every reference host and, when a choice needs resources, each of them as the smallest machine (one core, 1 GB of
     // memory, no free disk, no GPU). A problem the small machine shares with its reference host is said once.
     const small = s.choices.some(c => c.resources);
+    // A need's step is generated for one machine, its recommended provider picked among those it can carry (RFC 0018).
+    const perMachine = (s.check as { type?: string; need?: string } | null | undefined)?.type === "chart" && !!(s.check as { need?: string }).need;
     const hosts = REF_HOST_IDS.flatMap(id => [[id, id, REF_HOSTS[id]], ...(small ? [[id, `${id} as the smallest machine`, { ...REF_HOSTS[id], machine: SMALLEST_MACHINE }]] : [])] as [string, string, Host][]);
     const said = new Set<string>();
     const say = (k: string, msg: string) => { if (!said.has(k)) { said.add(k); p.push(msg); } };
@@ -231,7 +254,7 @@ export function checkStep(q: StepOwner, s: Step, p: string[], v = 0.3, branchSup
       if (!onHost(s.host, h)) continue;
       const cs = choicesFor(s, h);
       if (!cs.some(c => !c.off)) say(`none:${base}`, `${at}: no choice can be picked ${id}`);
-      for (const c of cs) if (c.off && c.choice.recommended) say(`off:${base}:${c.choice.id}`, `${at}: choice ${c.choice.id}: recommended but off ${id}`);
+      for (const c of cs) if (c.off && c.choice.recommended && !(perMachine && id !== base)) say(`off:${base}:${c.choice.id}`, `${at}: choice ${c.choice.id}: recommended but off ${id}`);
       // One "Recommended" per choice: two would leave the owner where they started.
       const rec = cs.filter(c => c.choice.recommended);
       if (rec.length > 1) say(`rec:${base}`, `${at}: choice ${rec[1].choice.id}: recommended twice on ${id} (${rec.map(c => c.choice.id).join(", ")})`);

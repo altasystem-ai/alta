@@ -41,7 +41,7 @@ describe("the closed tables", () => {
     expect(pkg.argv.download(pkg.PACKAGES.claude, "/tmp/x/install.sh")).toEqual(
       ["-fsSL", "--proto", "=https", "--proto-redir", "=https", "--tlsv1.2", "--max-time", "300", "-o", "/tmp/x/install.sh", "https://claude.ai/install.sh"]);
     expect(pkg.argv.script(pkg.PACKAGES.claude, "/tmp/x/install.sh")).toEqual(["/tmp/x/install.sh"]);
-    expect(pkg.argv.install(pkg.PACKAGES.codex)).toEqual(["install", "--cask", "codex"]);
+    expect(pkg.PACKAGES.codex).toMatchObject({ kind: "script", script: { url: "https://chatgpt.com/codex/install.sh", env: { CODEX_NON_INTERACTIVE: "1" } } });
     expect(pkg.argv.install(pkg.PACKAGES["whisper-cpp"])).toEqual(["install", "--formula", "whisper.cpp"]);
     expect(pkg.argv.install(pkg.PACKAGES.gogcli)).toEqual(["install", "--formula", "gogcli"]);
     expect(pkg.argv.install(pkg.PACKAGES.restic)).toEqual(["install", "--formula", "restic"]);
@@ -57,7 +57,7 @@ describe("the closed tables", () => {
     for (const p of Object.values<any>(pane.PANES)) expect(p.url).toMatch(pane.URL_OK);
     expect(pane.PANES.microphone.url).toBe("x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone");
     expect(pane.PANES.speech.url).toBe("x-apple.systempreferences:com.apple.preference.security?Privacy_SpeechRecognition");
-    for (const a of Object.values<any>(app.APPS)) expect(a.id).toMatch(app.ID_OK);
+    for (const [k, a] of Object.entries<any>(app.APPS)) if (k !== "chat") expect(a.id).toMatch(app.ID_OK);
   });
 });
 
@@ -126,9 +126,9 @@ describe("pkg.install", () => {
   it("a failed install fails the run, in words", async () => {
     process.env.FAKE_BREW_FAIL = "install";
     const e = engine();
-    const p = await e.plan("pkg.install", { pkg: "codex" });
+    const p = await e.plan("pkg.install", { pkg: "ffmpeg" });
     const r = await e.run(p.planId, { agree: true, wait: true });
-    expect(r).toMatchObject({ state: "failed", result: { ok: false, error: "Homebrew could not install Codex" } });
+    expect(r).toMatchObject({ state: "failed", result: { ok: false, error: "Homebrew could not install FFmpeg" } });
   });
 
   it("rmapi comes from its maker's GitHub release: pinned SHA-256 checked before unpacking, into ~/.local/bin", async () => {
@@ -207,6 +207,18 @@ describe("mac.open-pane and app.open", () => {
     expect((await e.run(q.planId, { agree: true, wait: true })).state).toBe("failed");
     expect(since(n).filter(c => c.bin === "open").map(c => c.argv)).toEqual([["-b", "ai.openclaw.mac"]]);
     await expect(e.plan("app.open", { app: "Terminal" })).rejects.toMatchObject({ status: 400 });
+  });
+
+  it("app.open { app: chat } runs the runtime's own constant argv, and never says what it printed", async () => {
+    const e = engine({});
+    const n = calls(home).length;
+    const p = await e.plan("app.open", { app: "chat" });
+    expect(p.card.command).toBe("openclaw dashboard");
+    expect(p.card.blocked).toBeUndefined();
+    const r = await e.run(p.planId, { agree: true, wait: true });
+    expect(r.result).toMatchObject({ ok: true, opened: true, app: "chat" });
+    expect(JSON.stringify(r)).not.toContain("token");
+    expect(since(n).filter(c => c.bin === "openclaw").map(c => c.argv)).toContainEqual(["dashboard"]);
   });
 
   it("a hosted machine: 409 before any probe, for both", async () => {

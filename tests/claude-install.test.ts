@@ -2,7 +2,7 @@
 // installer (never Homebrew's cask, whose quarantined binary Gatekeeper refused on a blank macOS 27), and the proof
 // finds `claude` in ~/.local/bin. The fakes of tests/fakes: curl writes a fake script, bash runs only that script and
 // puts a link to the fake claude in the test home's ~/.local/bin. Nothing is downloaded or installed on this machine.
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, symlinkSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, symlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -111,6 +111,17 @@ describe("Claude Code: Anthropic's installer, not Homebrew", () => {
     // The sign-in's card no longer says it is missing; the next install card says it is already there.
     expect((await e.plan("llm.signin", { mind: "claude" })).card.missing).toBeUndefined();
     expect((await e.plan("pkg.install", { pkg: "claude" })).card.already.en).toMatch(/already installed/);
+  });
+
+  it("Codex comes the same way, from OpenAI's installer, which asks nothing", async () => {
+    rmSync(join(fakes, "codex"));
+    const e = engine();
+    expect((await e.plan("llm.signin", { mind: "codex" })).card.missing).toMatchObject({ executor: "pkg.install", args: { pkg: "codex" } });
+    const p = await e.plan("pkg.install", { pkg: "codex" });
+    expect(p.card).toMatchObject({ command: "curl -fsSL https://chatgpt.com/codex/install.sh | bash", undo: { command: "rm -f ~/.local/bin/codex && rm -rf ~/.codex/packages" } });
+    const r = await e.run(p.planId, { agree: true, wait: true });
+    expect(r).toMatchObject({ state: "ok", result: { ok: true, pkg: "codex", installed: true } });
+    expect(await signin({ type: "signin", mind: "codex" })).toMatchObject({ status: "fail", detail: "not signed in to Codex yet" });
   });
 
   it("progress: the download, then the installer's own lines within the install phase", async () => {

@@ -40,6 +40,12 @@ The file itself.
 
 <FieldTable schema="alta.onboarding" object="beat" />
 
+### Screens {#screens}
+
+An app that is not the game can draw the guide as a few screens: the questions first, then one list of what is installed. It is optional, and the game does not read it.
+
+<FieldTable schema="alta.onboarding" object="screens" />
+
 ## Rules and errors
 
 Each rule `alta lint` applies to a guide, with its section on the [errors page](/reference/errors#standard-onboarding).

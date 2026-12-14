@@ -79,8 +79,30 @@ print -r -- "$KEY" | GBRAIN_HOME=$GBRAIN_HOME "$K" set openai >/dev/null 2>&1
 [[ -f $T/gh/.gbrain/config.json ]]; t "GBRAIN_HOME: the key goes to \$GBRAIN_HOME/.gbrain/config.json" $?
 GBRAIN_HOME=
 
+# with no Python (a Mac before the install): Perl does the same
+if perl -MJSON::PP -e 1 2>/dev/null; then
+  N=$T/nopy; mkdir -p $N
+  for c in bash cat mkdir uname perl; do ln -s "$(whence -p $c)" $N/$c; done
+  rm -f $CF
+  print -r -- "$KEY" | PATH=$N "$K" set openai >/dev/null 2>&1; rc=$?
+  t "no Python: set exits 0, file mode 600" $(( rc != 0 || $(mode $CF) != 600 )) "$rc"
+  PATH=$N "$K" status openai >/dev/null 2>&1; a=$?
+  PATH=$N "$K" status voyage >/dev/null 2>&1; b=$?
+  t "no Python: status openai 0, voyage 1" $(( a != 0 || b != 1 )) "$a $b"
+  print -r -- '{"engine": "postgres", "port": 5432, "deep": {"on": true}}' > $CF
+  print -r -- "$KEY2" | PATH=$N "$K" set voyage >/dev/null 2>&1
+  python3 -I -c '
+import json, sys
+d = json.load(open(sys.argv[1]))
+sys.exit(0 if d == {"engine": "postgres", "port": 5432, "deep": {"on": True}, "voyage_api_key": sys.argv[2]} else 1)' $CF $KEY2
+  t "no Python: every other key kept as it was" $?
+  print -r -- "not json" > $CF
+  print -r -- "$KEY" | PATH=$N "$K" set openai >/dev/null 2>&1; rc=$?
+  t "no Python: a broken config file is left as it is, exit 3" $(( rc != 3 )) "$rc"
+fi
+
 # the key is never in an argv: the Python child gets the path and the field name only
-grep -q '"$key"' $K && ! grep -qE 'PY[^|]*\$key' $K; t "the script hands the key to python on its standard input only" $?
+grep -q '"$key"' $K && ! grep -qE '(PY|PERL)"[^|]*\$key' $K; t "the script hands the key to python or perl on its standard input only" $?
 
 print "alta-memory-key: $pass passed, $failn failed"
 (( failn == 0 ))

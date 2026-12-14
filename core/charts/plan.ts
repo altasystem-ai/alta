@@ -34,7 +34,7 @@ import { allOf, bindingIds, bindPartId, boundProof, connects, expandChart, MAIN_
 import { satisfies } from "./semver";
 import { mcpLines, mcpOf, mcpSecrets, type McpServer } from "./mcp";
 import { ownedByPart, ownedKey } from "./owners";
-import { holds, prefilled, refOf, resolveRefs, valueInput, withDefaults, type ValueSources } from "./values";
+import { holds, prefilled, fromsOf, refOf, resolveRefs, valueInput, valueSource, withDefaults, type ValueSources } from "./values";
 
 type T2 = { en: string; fr: string };
 const t = (en: string, fr: string): T2 => ({ en, fr });
@@ -121,6 +121,9 @@ export function partRefs(c: Chart, p: ChartPart): { needs: string[]; values: str
   };
   walk((p.requires ?? []).filter(r => needRefOf(r) !== undefined));
   walk(p.args ?? {});
+  // A part that runs for some answers only comes after its question.
+  const w = p.when;
+  if (w && "value" in w && !values.includes(w.value)) values.push(w.value);
   const named = String(p.args?.agent ?? p.args?.key ?? "");
   if (p.do === "agent.create") {
     walk((c.agents ?? []).find(a => a.id === named));
@@ -141,7 +144,7 @@ function askedInputs(exId: string, given: Record<string, unknown>): { inputs: In
     if (exId === "signin.cli" && k === "token" && given.flow !== "secret") continue; // only the secret flow takes one
     const kind = paramKind(s);
     const optional = (s as { required?: boolean }).required === false;
-    if (kind === "secret") inputs.push({ id: k, kind: "secret", ...(optional ? { required: false } : {}), label: t("Paste it here (sent to this machine only, never kept)", "À coller ici (envoyé à cette machine seulement, jamais gardé)") } as Input);
+    if (kind === "secret") inputs.push({ id: k, kind: "secret", ...(optional ? { required: false } : {}), label: t("Paste it here", "À coller ici") } as Input);
     else if (optional) continue;
     // The account's address (connector.connect): typed at the sign-in itself, so an account already connected asks
     // nothing. Never a value of the chart.
@@ -272,10 +275,11 @@ export function needStep(chartId: string, b: Binding, words = true): Step | unde
   // The provider it goes with first, answered or proposed (`recommended`): a page reads the answer as the first choice
   // of a step that recommends none (ui-core `releaseAnswerOf`). Its "change" stays after Ready: the answer then goes
   // through a new revision (changePlan), never rewritten in place.
-  const ids = b.provider ? [b.provider, ...b.candidates.filter(x => x !== b.provider)] : b.candidates;
+  // Those this machine is too small for come last: their `resources` grey them, with what is missing.
+  const ids = [...(b.provider ? [b.provider, ...b.candidates.filter(x => x !== b.provider)] : b.candidates), ...(b.tooBig ?? [])];
   const choices = ids.map(id => {
     const p = provider(id)!;
-    return { id, label: p.label, hint: providerLine(p), ...(p.resources ? { resources: p.resources } : {}), ...(!answered && id === b.provider ? { recommended: true } : {}) };
+    return { id, label: p.label, hint: providerLine(p), icon: id, ...(p.resources ? { resources: p.resources } : {}), ...(!answered && id === b.provider ? { recommended: true } : {}) };
   });
   const why = (needsOf({ needs: { [b.need]: { kind: b.kind } } })[b.need]?.why ?? NEED_TITLE[b.kind]) as T2;
   const chosen = provider(b.provider);
@@ -305,8 +309,13 @@ export function valueStep(chartId: string, id: string, v: Value, given?: unknown
   const answered = given !== undefined && given !== "";
   const hint = answered ? (() => { const w = valueWords(v, given); return words ? t(`${w.en} · change`, `${w.fr} · changer`) : w; })() : v.hint as T2 | undefined;
   const base = { id: `value-${id}`, title: v.label, ...(hint ? { hint } : {}), saves, check };
-  if (v.kind === "choice") return { ...base, kind: "choice", choices: v.choices } as Step;
-  if (v.kind === "boolean") return { ...base, kind: "choice", choices: [{ id: "true", label: t("Yes", "Oui") }, { id: "false", label: t("No", "Non") }] } as Step;
+  if (v.kind === "choice" || v.kind === "boolean") {
+    const all: NonNullable<Step["choices"]> = v.kind === "choice" ? v.choices ?? [] : [{ id: "true", label: t("Yes", "Oui") }, { id: "false", label: t("No", "Non") }];
+    // The answer it has (its default when none was given) first, as a need's provider; answered, none is recommended.
+    const now = String(answered ? given : v.default ?? ""), mine = all.find(c => c.id === now);
+    const choices = (mine ? [mine, ...all.filter(c => c !== mine)] : all).map(({ recommended, ...c }) => (recommended && !answered ? { ...c, recommended } : c));
+    return { ...base, kind: "choice", choices } as Step;
+  }
   const input = { ...valueInput(id, v), saves, ...(answered ? { default: given } : v.default !== undefined ? { default: v.default } : {}) } as unknown as Input;
   return { ...base, kind: "action", inputs: [input] } as Step;
 }
@@ -418,7 +427,7 @@ function consentOf(chart: Chart, c: Chart, bindings: Record<string, Binding>, ch
 export function planConsent(chart: Chart, o: PlanOptions = {}): PlanConsent {
   const bindings = o.bindings ?? bind(chart, o.setup ?? {}, o.host);
   const c = expandChart(chart, bindings, { carries: o.carries, runtime: o.runtime });
-  const given = { ...prefilled(chart.values as never, o.sources), ...(o.values ?? {}) };
+  const given = { ...prefilled(chart.values as never, o.sources, o.values), ...(o.values ?? {}) };
   const chosen = withBindings(withDefaults(c.values as never, given), bindings);
   const { signins: _s, ...consent } = consentOf(chart, c, bindings, chosen, o);
   return consent;
@@ -429,7 +438,7 @@ function installSteps(chart: Chart, o: PlanOptions) {
   const bindings = o.bindings ?? bind(chart, o.setup ?? {}, o.host);
   const c = expandChart(chart, bindings, { carries: o.carries, runtime: o.runtime });
   // What `from` fills is answered at the consent; the release's own values come over it.
-  const given = { ...prefilled(chart.values as never, o.sources), ...(o.values ?? {}) };
+  const given = { ...prefilled(chart.values as never, o.sources, o.values), ...(o.values ?? {}) };
   const chosen = withBindings(withDefaults(c.values as never, given), bindings);
   const installed = o.installed ?? {};
   const title = c.title as T2;
@@ -527,9 +536,11 @@ function installSteps(chart: Chart, o: PlanOptions) {
     owner = before;
   };
   const values = (chart.values ?? {}) as Record<string, Value>;
-  const placeValue = (id: string) => {
+  const placeValue = (id: string, seen: string[] = []) => {
     const v = values[id];
-    if (!v || placed.has(`value-${id}`)) return;
+    if (!v || placed.has(`value-${id}`) || seen.includes(id)) return;
+    // The value it can be made from is asked first: once that one is answered, this one has its answer (RFC 0018).
+    for (const f of fromsOf(v)) { const x = valueSource(f); if (x !== undefined) placeValue(x, [...seen, id]); }
     owner = `value:${id}`;
     push(valueStep(c.id, id, v, given[id], words));
   };
@@ -639,7 +650,7 @@ export function changePlan(chart: Chart, o: PlanOptions & { bindings: Record<str
   const after = installSteps(chart, { ...o, bindings: next });
   const steps = after.steps.filter(st => st.run && st.id !== `need-${need}` && before.get(st.id) !== same(st))
     .map(st => ({ id: st.id, title: st.title as T2, again: before.has(st.id) }));
-  const given = { ...prefilled(chart.values as never, o.sources), ...(o.values ?? {}) };
+  const given = { ...prefilled(chart.values as never, o.sources, o.values), ...(o.values ?? {}) };
   const services = (b: Record<string, Binding>) => servicesFor(chart, withBindings(withDefaults(chart.values as never, given), b));
   const was = services(o.bindings), now = services(next);
   const title = chart.title as T2, w = bindingWords(next[need]) as T2;

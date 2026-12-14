@@ -74,6 +74,8 @@ export interface SigninTool {
   /** The proof (check `signin { tool }`): read only, never a token, an e-mail or an account name. `read: "file"`:
    *  one of `files` (~ is the home folder) exists; nothing is run and the file is never read. */
   status: { argv: readonly string[]; read: "json-loggedIn" | "json-authenticated" | "exit-0" | "file"; files?: readonly string[] };
+  /** Where its key is made, for a tool signed in to with a key: the page opens it above the field (https only). */
+  page?: string;
   /** The package of `pkg.install` that installs it (the card's "Install it first"). */
   pkg?: string;
   /**
@@ -153,12 +155,12 @@ export const SIGNIN_TOOLS: readonly SigninTool[] = [
     status: { argv: ["auth", "status", "--hostname", "github.com"], read: "exit-0" },
   },
   {
-    id: "openai", program: "alta-memory-key", label: { en: "OpenAI API", fr: "API OpenAI" }, product: "Alta",
+    id: "openai", program: "alta-memory-key", label: { en: "OpenAI API", fr: "API OpenAI" }, product: "Alta", page: "https://platform.openai.com/api-keys",
     ways: { secret: { argv: ["set", "openai"], minutes: 2 } },
     status: { argv: ["status", "openai"], read: "exit-0" },
   },
   {
-    id: "voyage", program: "alta-memory-key", label: { en: "Voyage AI", fr: "Voyage AI" }, product: "Alta",
+    id: "voyage", program: "alta-memory-key", label: { en: "Voyage AI", fr: "Voyage AI" }, product: "Alta", page: "https://dashboard.voyageai.com/",
     ways: { secret: { argv: ["set", "voyage"], minutes: 2 } },
     status: { argv: ["status", "voyage"], read: "exit-0" },
   },

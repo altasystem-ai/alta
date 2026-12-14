@@ -28,12 +28,27 @@ base=${base//[[:space:]]/}
 dir="$base/.gbrain"
 file="$dir/config.json"
 field="${provider}_api_key"
+# The key may be asked before anything is installed: on a Mac with no Python yet, /usr/bin/python3 only opens Apple's
+# "install the tools" dialog, so the Perl that comes with macOS does the same work there.
 PY=$(command -v python3.13 || command -v python3 || true)
-[ -n "$PY" ] || { echo "alta-memory-key: python3 is needed to read the memory's config file" >&2; exit 3; }
+if [ "$PY" = /usr/bin/python3 ] && [ "$(uname -s)" = Darwin ] && ! /usr/bin/xcode-select -p >/dev/null 2>&1; then PY=; fi
+PERL=
+[ -n "$PY" ] || PERL=$(command -v perl || true)
+[ -n "$PY$PERL" ] || { echo "alta-memory-key: python3 is needed to read the memory's config file" >&2; exit 3; }
 
 # Python reads the file and writes it; the key comes on its standard input, never in its argv or environment.
 if [ "$cmd" = status ]; then
   [ -f "$file" ] || exit 1
+  if [ -n "$PERL" ]; then
+    "$PERL" -MJSON::PP -e '
+my ($path, $field) = @ARGV;
+open(my $f, "<:raw", $path) or exit 1;
+my $cfg = eval { decode_json(join("", <$f>)) };
+my $v = ref($cfg) eq "HASH" ? $cfg->{$field} : undef;
+exit((defined $v && !ref($v) && $v =~ /\S/) ? 0 : 1);
+' "$file" "$field" </dev/null 2>/dev/null
+    exit $?
+  fi
   "$PY" -I -c '
 import json, sys
 try:
@@ -59,7 +74,27 @@ if ! [[ $key =~ ^[!-~]{20,200}$ ]]; then
   exit 1
 fi
 [ -d "$dir" ] || mkdir -m 700 -p "$dir" || { key=; echo "alta-memory-key: cannot create $dir" >&2; exit 3; }
-printf '%s' "$key" | "$PY" -I -c '
+if [ -n "$PERL" ]; then
+  printf '%s' "$key" | "$PERL" -MJSON::PP -MFcntl -e '
+my ($path, $field) = @ARGV;
+sub stop { print STDERR "alta-memory-key: $_[0]\n"; exit 3 }
+my $value = do { local $/; <STDIN> };
+my $cfg = {};
+if (-e $path) {
+    open(my $f, "<:raw", $path) or stop("the memory config file cannot be read: left as it is");
+    $cfg = eval { decode_json(join("", <$f>)) };
+    stop("the memory config file cannot be read: left as it is") if $@;
+    stop("the memory config file is not a JSON object: left as it is") if ref($cfg) ne "HASH";
+}
+$cfg->{$field} = $value;
+my $tmp = "$path.tmp-$$";
+my $text = JSON::PP->new->utf8->pretty->canonical->encode($cfg);
+my $out;
+my $ok = sysopen($out, $tmp, O_WRONLY | O_CREAT | O_TRUNC, 0600) && chmod(0600, $tmp) && print({$out} $text) && close($out) && rename($tmp, $path);
+if (!$ok) { unlink($tmp); stop("the memory config file cannot be written") }
+' "$file" "$field"
+else
+  printf '%s' "$key" | "$PY" -I -c '
 import json, os, sys
 path, field = sys.argv[1], sys.argv[2]
 value = sys.stdin.read()
@@ -90,6 +125,7 @@ except OSError:
     print("alta-memory-key: the memory config file cannot be written", file=sys.stderr)
     sys.exit(3)
 ' "$file" "$field"
+fi
 rc=$?
 key=
 [ $rc -eq 0 ] || exit $rc

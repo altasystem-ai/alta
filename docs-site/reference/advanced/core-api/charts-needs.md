@@ -354,6 +354,8 @@ interface Binding {
   provider?: string;
   /** Every provider the owner may pick, recommended first. */
   candidates: string[];
+  /** The providers only this machine's resources leave out: shown greyed, never bound. */
+  tooBig?: string[];
   /** The rule of `bind` that decided (0: the owner's own pick). */
   rule: 0 | 2 | 3 | 4 | "4b" | 5 | 6;
   optional: boolean;
@@ -390,6 +392,15 @@ Rule 1 for one need: the candidates that also fit this machine and the owner's p
 
 ```ts
 function fitting(n: NeedOf, host?: Host, localOnly = false, enabled: readonly string[] = []): Provider[]
+```
+
+### `tooBig` <Badge type="info" text="function" />
+
+The providers this machine is only too small for: they fit but for their `resources`. A need step keeps them in view,
+greyed with what is missing (RFC 0018); nothing ever binds them.
+
+```ts
+function tooBig(n: NeedOf, host?: Host, localOnly = false, enabled: readonly string[] = []): Provider[]
 ```
 
 ### `hostCarries` <Badge type="info" text="function" />

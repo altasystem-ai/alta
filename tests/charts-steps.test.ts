@@ -23,14 +23,11 @@ const step = (c: Chart, id: string, o: Parameters<typeof chartToQuests>[1] = {})
 const HAVE_RUNTIME = { "runtime-openclaw": "0.1.0" };
 
 // The order of RFC 0003 §3 for alta-os, as the RFC writes it: the main agent's name right after the part mind
-// (`value-name`, `part-main`), and `value-slug` before `part-agents` given that `agents` references `$slug`; when it
-// does not, `value-slug` is a value no part names and comes after the parts, in the chart's order of values.
-const RFC_ORDER = ["consent", "part-base", "part-machine", "need-mind", "signin-need-claude", "part-bind-need-mind", "part-mind", "value-name", "part-main",
-  "need-embeddings", "need-database", "part-memory", "need-channel", "value-slug", "part-agents", "part-map", "part-modules", "value-display-name", "value-language", "value-timezone", "ready-1", "ready-2", "ready-3"];
+// (`value-name`, `part-main`); the owner's name before `part-agents`, then the short name made from it (RFC 0018).
+const RFC_ORDER = ["consent", "part-base", "value-apps", "value-remote", "value-agent", "part-machine", "need-mind", "signin-need-claude", "part-bind-need-mind", "part-mind", "value-name", "part-main",
+  "need-embeddings", "need-database", "value-memory", "part-memory", "need-channel", "value-display-name", "value-slug", "part-agents", "part-map", "part-modules", "value-language", "value-timezone", "ready-1", "ready-2", "ready-3"];
 const expected = (c: Chart, drop: string[] = []) => {
-  const slugRead = JSON.stringify(c.parts.find(p => p.id === "agents")?.args ?? {}).includes('"$slug"');
-  const order = slugRead ? RFC_ORDER : RFC_ORDER.filter(id => id !== "value-slug").flatMap(id => id === "value-display-name" ? ["value-slug", id] : [id]);
-  return order.filter(id => !drop.includes(id) && (id.startsWith("value-") ? Object.hasOwn(c.values ?? {}, id.slice(6)) : id === "part-main" ? !!(c as any).main : true));
+  return RFC_ORDER.filter(id => !drop.includes(id) && (id.startsWith("value-") ? Object.hasOwn(c.values ?? {}, id.slice(6)) : id === "part-main" ? !!(c as any).main : true));
 };
 
 describe("alta-os: the generated install of RFC 0003", () => {
@@ -51,9 +48,9 @@ describe("alta-os: the generated install of RFC 0003", () => {
   });
 
   it("the main agent's name: value-name right before part-main, right after part-mind, on the Mac and on the hosted host", () => {
-    const tail = ["value-display-name", "value-language", "value-timezone", "ready-1", "ready-2", "ready-3"];
-    const mid = ["part-machine", "need-mind", "signin-need-claude", "part-bind-need-mind", "part-mind", "value-name", "part-main", "need-embeddings", "need-database", "part-memory",
-      "need-channel", "value-slug", "part-agents", "part-map", "part-modules", ...tail];
+    const tail = ["value-language", "value-timezone", "ready-1", "ready-2", "ready-3"];
+    const mid = ["value-apps", "value-remote", "value-agent", "part-machine", "need-mind", "signin-need-claude", "part-bind-need-mind", "part-mind", "value-name", "part-main", "need-embeddings", "need-database", "value-memory", "part-memory",
+      "need-channel", "value-display-name", "value-slug", "part-agents", "part-map", "part-modules", ...tail];
     expect(ids(os(), { host: REF_HOSTS.local, installed: HAVE_RUNTIME })).toEqual(["consent", "part-base", ...mid]);
     for (const h of ["hosted-free", "hosted-paid"] as const) expect(ids(os(), { host: REF_HOSTS[h], installed: HAVE_RUNTIME }), h).toEqual(["consent", ...mid]);
   });
@@ -118,9 +115,11 @@ describe("alta-os: the generated install of RFC 0003", () => {
 
   it("with the values the engine detects (from) and the slug the part agents reads: value steps in their place, answered ones say change", () => {
     const c = os() as any;
+    const { agent, memory, apps, remote } = c.values;
     c.values = {
+      agent, memory, apps, remote,
       name: { kind: "text", label: { en: "Its name", fr: "Son nom" }, max: 40 },
-      slug: { kind: "text", label: { en: "A short name for the owner", fr: "Un nom court pour le propriétaire" }, pattern: "^[a-z][a-z0-9]{0,31}$", from: "answers.slug" },
+      slug: { kind: "text", label: { en: "A short name for the owner", fr: "Un nom court pour le propriétaire" }, pattern: "^[a-z][a-z0-9]{0,31}$", from: ["answers.slug", "values.display-name"] },
       "display-name": { kind: "text", label: { en: "The owner's name", fr: "Le nom du propriétaire" }, max: 80, from: "answers.display_name" },
       language: { kind: "text", label: { en: "Language", fr: "Langue" }, max: 40, from: "answers.language" },
       timezone: { kind: "text", label: { en: "Timezone", fr: "Fuseau horaire" }, pattern: "^(UTC|[A-Za-z_]+(/[A-Za-z0-9_+-]+)+)$", from: "answers.timezone" },
@@ -129,7 +128,8 @@ describe("alta-os: the generated install of RFC 0003", () => {
     const sources = { answers: { slug: "ana", display_name: "Ana Lima", language: "French", timezone: "Europe/Paris" } };
     const o = { host: REF_HOSTS.local, installed: HAVE_RUNTIME, sources };
     const got = ids(c, o);
-    // The whole order of RFC 0003 §3: `value-name` right before `part-main`, `value-slug` right before `part-agents`.
+    // The whole order of RFC 0003 §3: `value-name` right before `part-main`, `value-slug` right before `part-agents`,
+    // the value it can be made from before it.
     expect(got).toEqual(RFC_ORDER.filter(id => id !== "requires-runtime-openclaw"));
     expect(step(c, "value-timezone", o)).toMatchObject({ kind: "action", saves: "values.timezone", check: { type: "chart", id: "alta-os", value: "timezone" },
       hint: { en: "Timezone: Europe/Paris · change", fr: "Fuseau horaire : Europe/Paris · changer" }, inputs: [{ id: "timezone", default: "Europe/Paris", saves: "values.timezone" }] });
@@ -139,7 +139,7 @@ describe("alta-os: the generated install of RFC 0003", () => {
     // here with the main agent's name, which no answer prefills.
     expect(checkFragment(chartToQuests(c, { ...o, values: { name: "Nova" } }), game0, { generated: true })).toEqual([]);
     // A detected answer that breaks the value's rules is not used: the step asks.
-    expect(prefilled(c.values, { answers: { slug: "Ana Lima" } })).toEqual({});
+    expect(prefilled(c.values, { answers: { slug: "Ana Lima" } })).toEqual({ agent: "openclaw", memory: "gbrain", apps: true, remote: false });
   });
   it("a value with a default is answered at the consent, an optional empty one too; only one with neither is asked", () => {
     const values: any = {
@@ -207,6 +207,13 @@ describe("the value step", () => {
     expect(valueStep("c", "size", { kind: "choice", label: L("Size"), choices: [{ id: "s", label: L("S") }, { id: "l", label: L("L"), recommended: true }] }))
       .toMatchObject({ id: "value-size", kind: "choice", saves: "values.size", choices: [{ id: "s" }, { id: "l", recommended: true }], check: { type: "chart", id: "c", value: "size" } });
     expect(valueStep("c", "on", { kind: "boolean", label: L("On") }).choices!.map(c => [c.id, c.label])).toEqual([["true", { en: "Yes", fr: "Oui" }], ["false", { en: "No", fr: "Non" }]]);
+    // Answered, or with a default: that answer first; answered, none is recommended.
+    const ids = (s: any) => s.choices.map((c: any) => [c.id, !!c.recommended]);
+    const size = { kind: "choice", label: L("Size"), choices: [{ id: "s", label: L("S"), recommended: true }, { id: "l", label: L("L") }] } as any;
+    expect(ids(valueStep("c", "size", size, "l"))).toEqual([["l", false], ["s", false]]);
+    expect(ids(valueStep("c", "size", { ...size, default: "s" }))).toEqual([["s", true], ["l", false]]);
+    expect(ids(valueStep("c", "on", { kind: "boolean", label: L("On"), default: false } as any))).toEqual([["false", false], ["true", false]]);
+    expect(ids(valueStep("c", "on", { kind: "boolean", label: L("On"), default: false } as any, true))).toEqual([["true", false], ["false", false]]);
     const t = valueStep("c", "hour", { kind: "text", label: L("At what time?"), hint: L("HH:MM"), default: "07:30", pattern: "^[0-9:]{5}$" }) as any;
     expect(t).toMatchObject({ kind: "action", title: L("At what time?"), hint: L("HH:MM"), inputs: [{ id: "hour", kind: "text", pattern: "^[0-9:]{5}$", default: "07:30", saves: "values.hour" }] });
     expect(t.run).toBeUndefined();

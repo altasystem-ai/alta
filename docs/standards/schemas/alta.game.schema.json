@@ -911,6 +911,15 @@
                     "type": "boolean",
                     "description": "Shows a \"Recommended\" tag. One option at most, never one that can be greyed."
                   },
+                  "soon": {
+                    "type": "boolean",
+                    "description": "Announced, not ready yet: the option is shown greyed with \"Soon\" and cannot be picked."
+                  },
+                  "icon": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9-]{0,31}$",
+                    "description": "The icon beside the label: a name the interface knows (`claude`, `telegram`…), else the first letter of the label."
+                  },
                   "host": {
                     "enum": [
                       "local",

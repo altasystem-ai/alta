@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// A fake bash for the tests, only for the fake installer the fake curl writes (pkg.install claude). It refuses any
+// A fake bash for the tests, only for the fake installers the fake curl writes (pkg.install claude, codex). It refuses any
 // other script, so nothing that wants a real bash runs this one by mistake. Like Anthropic's installer, it puts the
 // launcher in ~/.local/bin/claude (here a link to the fake claude) and a version under ~/.local/share/claude/versions,
 // in the test home ($HOME, which the game sets to its own home; it must be $ALTA_USER_HOME).
@@ -14,13 +14,24 @@ const argv = process.argv.slice(2);
 logCall("bash", argv);
 let text = "";
 try { text = readFileSync(argv[0] ?? "", "utf8"); } catch {}
-if (argv.length !== 1 || !text.includes("FAKE CLAUDE CODE INSTALLER")) { process.stderr.write("fake bash: only runs the fake Claude Code installer\n"); process.exit(2); }
+const codex = text.includes("FAKE CODEX INSTALLER");
+if (argv.length !== 1 || !(codex || text.includes("FAKE CLAUDE CODE INSTALLER"))) { process.stderr.write("fake bash: only runs the fake installers of Claude Code and Codex\n"); process.exit(2); }
 const home = process.env.HOME;
 if (!home || home !== process.env.ALTA_USER_HOME) { process.stderr.write("fake bash: HOME is not the test home\n"); process.exit(3); }
 const out = s => process.stdout.write(s + "\n");
-out("Setting up Claude Code...");
+out(codex ? "==> Installing Codex CLI" : "Setting up Claude Code...");
 await sleep(delayOf("bash", ""));
 if (fails("bash", "")) { process.stderr.write("Checksum verification failed\n"); process.exit(1); }
+if (codex) {
+  // Like OpenAI's: the launcher in ~/.local/bin/codex, the package under ~/.codex/packages; it asks nothing only when told so.
+  if (process.env.CODEX_NON_INTERACTIVE !== "1") { process.stderr.write("fake bash: the Codex installer would ask a question\n"); process.exit(4); }
+  mkdirSync(join(home, ".local/bin"), { recursive: true }); mkdirSync(join(home, ".codex/packages/standalone"), { recursive: true });
+  const link = join(home, ".local/bin/codex");
+  rmSync(link, { force: true });
+  symlinkSync(join(dirname(fileURLToPath(import.meta.url)), "codex"), link);
+  out("Codex CLI 0.150.0 installed successfully.");
+  process.exit(0);
+}
 const v = "2.1.332", bin = join(home, ".local/bin"), versions = join(home, ".local/share/claude/versions");
 mkdirSync(bin, { recursive: true }); mkdirSync(versions, { recursive: true });
 writeFileSync(join(versions, v), "fake\n");

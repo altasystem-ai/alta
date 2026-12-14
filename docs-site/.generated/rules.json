@@ -255,6 +255,16 @@
   "summary": "A choice's `off` names an unknown host, or gives its reason without English and French."
  },
  {
+  "id": "choice.soon",
+  "space": "protocol",
+  "summary": "A choice's `soon` is not true or false."
+ },
+ {
+  "id": "choice.icon",
+  "space": "protocol",
+  "summary": "A choice's `icon` is not a name."
+ },
+ {
   "id": "resources.field",
   "space": "protocol",
   "summary": "`resources` is not an object of known resources, or is empty."
@@ -567,7 +577,7 @@
  {
   "id": "chart.value-from",
   "space": "protocol",
-  "summary": "`from` names an unknown key."
+  "summary": "`from` names an unknown key, or a value the chart does not have."
  },
  {
   "id": "chart.need-kind",
@@ -1778,6 +1788,11 @@
   "id": "beat.scene",
   "space": "world",
   "summary": "The beat plays a scene that does not exist."
+ },
+ {
+  "id": "onboarding.screens",
+  "space": "world",
+  "summary": "The guide's `screens` are malformed: every step is written `<quest beat>/<step>` and is one the beat shows, each question is asked once, each line of `install` has an id, a title and at least one step."
  },
  {
   "id": "beat.only",

@@ -32,7 +32,10 @@ describe("the words address nobody", () => {
   it("the guide", () => {
     const all = texts(journeyFile);
     expect(all.length).toBeGreaterThan(20);
-    for (const [at, s] of all) expect(addressing(s), at).toEqual([]);
+    // The one line the person says of themself: the name field's own label, in front of what they type.
+    const said = all.filter(([, s]) => s.fr === "Je m'appelle");
+    expect(said.map(([at]) => at)).toEqual(["$.beats[1].steps.value-display-name.title"]);
+    for (const [at, s] of all.filter(x => !said.includes(x))) expect(addressing(s), at).toEqual([]);
   });
   it("the UI library's words, in the style the app sets", () => {
     const style = { register: "impersonal", words: "neutral" } as const;

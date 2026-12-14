@@ -170,15 +170,17 @@ export function releaseOf(step: Pick<QuestStepLike, "id" | "selector" | "check">
 /**
  * The answer a chart's step has now, read on the step as the server renders it (core/charts/plan.ts): a need answered
  * lists the provider it goes with first and recommends none (`needStep`; not answered, the proposed one is
- * `recommended`), a value's answer is its field's `default` (`valueStep`). Undefined when it has none.
+ * `recommended`), a typed value's answer is its field's `default`, a choice or a yes or no that is `done` lists its
+ * answer first (`valueStep`). Undefined when it has none.
  */
-export function releaseAnswerOf(step: Pick<QuestStepLike, "id" | "selector" | "check" | "choices" | "inputs">): string | undefined {
+export function releaseAnswerOf(step: Pick<QuestStepLike, "id" | "selector" | "check" | "choices" | "inputs">, done = false): string | undefined {
   const r = releaseOf(step);
   if (!r || "consent" in r) return undefined;
   if ("need" in r) {
     const choices = (step.choices ?? []) as { id: string; recommended?: boolean }[];
     return choices.length && !choices.some(c => c.recommended) ? choices[0].id : undefined;
   }
+  if (step.choices?.length) return done ? (step.choices[0] as { id: string }).id : undefined;
   const d = (step.inputs as { default?: unknown }[] | undefined)?.[0]?.default;
   return d === undefined || d === "" ? undefined : String(d);
 }
@@ -220,7 +222,7 @@ export function chainSteps(steps: QuestStepLike[], o: { answers?: Record<string,
   return steps.filter(s => applies(s, answers)).map(s => {
     const release = releaseOf(s, o.chart);
     // A chart's step: its answer is the release's, as the server renders the step (never the save's).
-    const answer = release ? releaseAnswerOf(s) : undefined;
+    const answer = release ? releaseAnswerOf(s, o.done?.includes(s.id)) : undefined;
     const value = release ? answer : s.saves ? answers[s.saves] : undefined;
     const kind = kindOf(s);
     return {

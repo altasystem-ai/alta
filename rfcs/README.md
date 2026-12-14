@@ -54,3 +54,4 @@ RFC's header table.
 | [0015](0015-database-need.md) | A `database` need: the store a chart keeps its data in | draft |
 | [0016](0016-chart-mcp-servers.md) | A chart declares its MCP servers, and installs them like any part | draft |
 | [0017](0017-alta-os-app-and-apps.md) | One desktop app, Alta OS; Alta World and Alta Company are apps on it (`alta.app/0.1`) | draft |
+| [0018](0018-guide-screens.md) | A setup as a few screens, and choices that show what is coming | draft |

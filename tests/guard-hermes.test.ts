@@ -60,7 +60,7 @@ describe("the guard on Hermes: a dead gateway is restarted once; a live one is r
     c.proofs.alive = c.proofs.alive.map((p: any) => (p.id === "runtime-alive" ? { ...p, repair: ["recover-runtime"] } : p));
     writeFileSync(join(wired, "chart.json"), JSON.stringify(c));
     install("runtime-hermes", wired);
-    install("alta-os", join(ROOT, "engine"), { bindings: { mind: "local", channel: "telegram" }, runtime: { id: "hermes" } });
+    install("alta-os", join(ROOT, "engine"), { bindings: { mind: "local", channel: "telegram", embeddings: "ollama" }, values: { agent: "hermes" }, runtime: { id: "hermes" } });
     install("core-agents", join(ROOT, "agents"), { runtime: { id: "hermes" } });
     mkdirSync(join(HOME, ".config/alta"), { recursive: true });
     writeFileSync(join(HOME, ".config/alta/system.toml"), `target = "m-test01"\n`);   // policy auto (the default)

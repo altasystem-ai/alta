@@ -86,7 +86,7 @@ describe("the whole install, part by part, from a virgin machine", () => {
 
   it("the card's short list: what the part installs, a few words each, what is already there ticked; chips", async () => {
     const p = await engine.plan("setup.alta-apply", { part: "machine" });
-    expect(p.card.items.map((i: any) => i.name.en ?? i.name)).toEqual(["Command line tools", "A few apps", "OpenClaw", "Power settings", "Alta's folders and commands"]);
+    expect(p.card.items.map((i: any) => i.name.en ?? i.name)).toEqual(["Command line tools", "Google Chrome, Obsidian, Tailscale", "OpenClaw", "Power settings", "Alta's folders and commands"]);
     expect(p.card.items.every((i: any) => i.what.en && i.what.fr)).toBe(true);
     expect(p.card.duration).toEqual({ en: "5 to 15 min", fr: "5 à 15 min" });
     expect(p.card.size.fr).toMatch(/Go/);

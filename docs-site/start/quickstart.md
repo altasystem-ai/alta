@@ -19,9 +19,9 @@ By the end of this page, an agent you packaged yourself runs on your Mac, and `a
 
 <Step title="Install Alta OS" id="install-alta-os">
 
-Download the app from the [Alta OS 0.2.4 release](https://github.com/altasystem-ai/alta/releases/tag/v0.2.4), drag it to Applications and open it.
+Download the app from the [Alta OS 0.2.5 release](https://github.com/altasystem-ai/alta/releases/tag/v0.2.5), drag it to Applications and open it.
 
-The app opens on its **Setup** page. Run the steps up to **Give the assistant its name**. The later steps can wait.
+The app opens on its **Setup** page. Answer its questions and let the install finish.
 
 Keep the app open: `alta` installs charts through it. Details: [Install Alta OS](/start/alta-os).
 
@@ -147,7 +147,7 @@ openclaw agent --agent morning-brief -m "Who are you?"
 | --- | --- |
 | It cannot reach a server | Open the Alta OS app, then run the command again. |
 | `morning-brief` is not a chart the machine knows | Add `./` in front of the folder: `./morning-brief`. |
-| The chart requires `alta-os` | Run the Setup of Alta OS up to **Give the assistant its name**. |
+| The chart requires `alta-os` | Finish the Setup of Alta OS. |
 | The id is already taken | Change `"id"` in `chart.json`: a chart of Alta OS itself has that id. |
 
 More cases: [Troubleshooting](/troubleshooting).

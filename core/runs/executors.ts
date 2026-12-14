@@ -209,6 +209,9 @@ export const EXECUTORS: readonly ExecutorInfo[] = [
       embeddings: { kind: "choice" as const, values: ["ollama", "openai", "voyage"], required: false },
       // The word of the provider the need `database` is bound to (RFC 0015): Alta's own Postgres, or the one already there.
       database: { kind: "choice" as const, values: ["own", "existing"], required: false },
+      // Machine part: Chrome and Obsidian (default yes), Tailscale (default yes); a no leaves them out.
+      apps: { kind: "boolean" as const, required: false },
+      remote: { kind: "boolean" as const, required: false },
       // The answers of the engine's answers file (never a secret), and the modules or the add-on of --with.
       with: { kind: "text" as const, pattern: "^[a-z][a-z0-9-]{1,31}(,[a-z][a-z0-9-]{1,31}){0,15}$", required: false },
       slug: { kind: "text" as const, pattern: "^[a-z][a-z0-9]{0,31}$", required: false },
@@ -242,7 +245,7 @@ export const EXECUTORS: readonly ExecutorInfo[] = [
     args: { path: CONFIG_PATHS, value: { kind: "text", max: 500 } } },
   // Opens a pane of System Settings, or an app: changes nothing, so no card.
   { id: "mac.open-pane", cap: null, os: ["macos"], hosted: false, writes: false, needs: ["gui"], card: "none", args: { pane: PANES } },
-  { id: "app.open", cap: null, os: ["macos"], hosted: false, writes: false, needs: ["gui"], card: "none", args: { app: ["runtime", "alta"] } },
+  { id: "app.open", cap: null, os: ["macos"], hosted: false, writes: false, needs: ["gui"], card: "none", args: { app: ["runtime", "chat", "alta"] } },
   // Telegram: the bot token typed in the card (standard input or a 0600 file), or in a Terminal window; WhatsApp: the
   // channel's own login. `--token <value>` is never used (argv).
   { id: "channel.connect", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, net: "run", hosts: CHANNEL_NET_HOSTS, undo: "command", secret: { via: ["tool", "page", "terminal"] },

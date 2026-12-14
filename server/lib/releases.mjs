@@ -597,7 +597,8 @@ export async function answer({ id, value, answer: x, need, provider }, host) {
     const p = V.answerProblems(c.values, v, x);
     if (p.length) throw err(400, "values", { problems: p });
     const kind = c.values[v].kind;
-    fields.values = { ...(r.values ?? {}), [v]: kind === "boolean" ? x === true || x === "true" : kind === "number" ? Number(x) : x };
+    // The values the chart makes from this one (`from: "values.<id>"`) follow it.
+    fields.values = V.afterAnswer(c.values, r.values ?? {}, v, kind === "boolean" ? x === true || x === "true" : kind === "number" ? Number(x) : x);
   } else {
     const n = String(need), p = String(provider ?? "");
     const b = N.bind(c, ownerSetup(), host)[n];

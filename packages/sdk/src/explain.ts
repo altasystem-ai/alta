@@ -85,6 +85,7 @@ export const STEP_RULES: Rule[] = [
   [/^([^\s/:]+)\/([^\s:]+): choice \S+: resources\.(field|cpu|memory|disk|gpu|arch)/, (m, c) => ({ field: join(stepPath(c, m[1], m[2]), "choices"), rule: `resources.${m[3]}`, guide: GUIDES.resources })],
   [/^([^\s/:]+)\/([^\s:]+): resources\.(field|cpu|memory|disk|gpu|arch)/, (m, c) => ({ field: join(stepPath(c, m[1], m[2]), "resources"), rule: `resources.${m[3]}`, guide: GUIDES.resources })],
   [/^([^\s/:]+)\/([^\s:]+): choice \S+: unknown host/, (m, c) => ({ field: join(stepPath(c, m[1], m[2]), "choices"), rule: "choice.host", guide: GUIDES.platform })],
+  [/^([^\s/:]+)\/([^\s:]+): choice \S+: (soon|icon) /, (m, c) => ({ field: join(stepPath(c, m[1], m[2]), "choices"), rule: `choice.${m[3]}` })],
   [/^([^\s/:]+)\/([^\s:]+): choice \S+: recommended/, (m, c) => ({ field: join(stepPath(c, m[1], m[2]), "choices"), rule: "choice.recommended" })],
   [/^([^\s/:]+)\/([^\s:]+): no choice can be picked/, (m, c) => ({ field: join(stepPath(c, m[1], m[2]), "choices"), rule: "choice.none-on-host", guide: GUIDES.platform })],
   [/^([^\s/:]+)\/([^\s:]+): unknown os/, (m, c) => ({ field: join(stepPath(c, m[1], m[2]), "os"), rule: "step.os", guide: GUIDES.platform })],

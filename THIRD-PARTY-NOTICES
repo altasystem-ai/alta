@@ -30,7 +30,14 @@ not by any of these licences.
    no runtime dependency. Copyright (c) 2009 Kazuhiko Arase (http://www.d-project.com/). Licence: MIT, as its
    header says. "QR Code" is a registered trademark of DENSO WAVE INCORPORATED.
 
-5. npm dependencies (summary)
+5. Product marks of the choice icons
+
+   packages/ui/src/icons.ts: the paths of the marks of Claude, OpenAI, Ollama, OpenClaw and Hermes Agent come from
+   Lobe Icons (@lobehub/icons-static-svg 1.107.0, MIT, Copyright (c) 2023 LobeHub, https://github.com/lobehub/lobe-icons);
+   those of Telegram and PostgreSQL from Simple Icons (CC0-1.0). The marks are trademarks of their owners: they only
+   name the product a choice stands for.
+
+6. npm dependencies (summary)
 
    From package-lock.json: 478 packages, all build-time or development dependencies of this repository (the root
    package.json has no runtime dependencies; the published packages' own dependencies are listed in their

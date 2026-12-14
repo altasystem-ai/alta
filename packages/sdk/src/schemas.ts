@@ -10,7 +10,7 @@
 // `validateSchema` is a small validator of the subset these schemas use (no dependency).
 
 import { CHECK_TYPE_IDS, ACCOUNT_SCOPES, BIN_NAME, CHANNEL_STATES, INSTALL_PARTS, PART_INPUTS, MINDS, EMBEDDINGS_PROVIDERS, DATABASE_PROVIDERS, DATABASE_FEATURES, DATABASE_NAME, PERMISSIONS, SIGNIN_MINDS } from "../../../core/steps/checks";
-import { STEP_KINDS, HUMAN_REASONS } from "../../../core/steps/step";
+import { CHOICE_ICON, STEP_KINDS, HUMAN_REASONS } from "../../../core/steps/step";
 import { ANSWER_REF, INPUT_ID, INPUT_KINDS, NOT_MAX, TEXT_CAP } from "../../../core/runs/inputs";
 import { OSES, ARCHES, NEEDS, HOST_CONDS } from "../../../core/platform/platform";
 import { EXECUTOR_IDS } from "../../../core/runs/executors";
@@ -115,7 +115,8 @@ export const stepDefs = (app: AppStepsSchema = {}): Record<string, Schema> => ({
         ],
       })),
       choices: nullable(arr(obj({
-        id: str(), label: ref("text"), hint: ref("text"), recommended: { type: "boolean" }, host: { enum: [...HOST_CONDS] },
+        id: str(), label: ref("text"), hint: ref("text"), recommended: { type: "boolean" }, soon: { type: "boolean" },
+        icon: str({ pattern: CHOICE_ICON.source }), host: { enum: [...HOST_CONDS] },
         off: obj({ host: { enum: [...HOST_CONDS] }, why: ref("text") }, ["host", "why"]),
         resources: ref("resources"),
       }, ["id"]))),

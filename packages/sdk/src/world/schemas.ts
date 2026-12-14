@@ -26,6 +26,8 @@ const WORLD_STEP_DEFS = stepDefs({
     { properties: { mission: { type: "null" } } })],
 });
 
+/** An id of a guide's screen or line, and a step of a guide named by its beat (`<beat>/<step>`). */
+const SCREEN_ID = () => str({ pattern: "^[a-z][a-z0-9-]{0,31}$" }), STEP_REF = () => str({ pattern: "^[^/]+/[^/]+$" });
 const QUEST_DEFS: Record<string, Schema> = {
   ...WORLD_STEP_DEFS,
   quest: {
@@ -93,11 +95,27 @@ const ONB_DEFS: Record<string, Schema> = {
       when({ properties: { kind: { const: "tour" } }, required: ["kind"] }, { required: ["stops"], properties: { stops: { minItems: 1 } } }),
     ],
   },
+  screens: obj({
+    questions: arr(obj({
+      id: SCREEN_ID(), title: ref("textRequired"), lead: ref("textRequired"),
+      asks: arr(obj({ step: STEP_REF(), heading: ref("textRequired"), ideas: arr(str({ minLength: 1 }), { minItems: 1 }) }, ["step"]), { minItems: 1 }),
+    }, ["id", "title", "asks"])),
+    install: arr(obj({
+      id: SCREEN_ID(), icon: str(), title: ref("textRequired"), why: ref("textRequired"), steps: arr(STEP_REF(), { minItems: 1 }),
+      when: obj({ step: STEP_REF(), is: arr(str(), { minItems: 1 }) }, ["step", "is"]),
+      asks: ref("textRequired"), optional: obj({ on: { type: "boolean" }, answer: STEP_REF() }, ["on"]),
+      size: { type: "number", minimum: 0 }, minutes: { type: "number", minimum: 0 },
+    }, ["id", "title", "steps"]), { minItems: 1 }),
+    card: obj({ icon: STEP_REF(), name: STEP_REF(), kind: STEP_REF(), facts: arr(obj({ label: ref("textRequired"), steps: arr(STEP_REF(), { minItems: 1 }) }, ["label", "steps"])) }, ["name", "facts"]),
+    answers: arr(obj({ step: STEP_REF(), is: str({ minLength: 1 }), as: STEP_REF() }, ["step"])),
+    time: ref("textRequired"),
+  }, ["questions", "install"]),
   onboarding: {
     ...obj({
       schema: { enum: ["alta.onboarding/0.1", "alta.onboarding/0.2", "alta.onboarding/0.3"] }, narrator: str(),
       beats: arr(ref("beat"), { minItems: 1 }),
       cutscenes: { type: "object", additionalProperties: obj({ title: ref("textRequired"), recap: arr(ref("textRequired"), { minItems: 1 }), video: str({ pattern: "^(/|https://)" }) }, ["title", "recap"]) },
+      screens: ref("screens"),
     }, ["schema", "beats"]),
   },
 };

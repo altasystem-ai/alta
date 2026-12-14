@@ -5,13 +5,14 @@ import type { Host } from "../../../../core/platform/platform";
 import { onHost } from "../../../../core/platform/platform";
 import { missing, shortText, type Resources, type Short } from "../../../../core/platform/resources";
 import type { Choice } from "../../../../core/quests/standard";
+import { SOON } from "../../../../core/steps/step";
 import type { Text } from "../model";
 
 export const CHOICE_GROUP_STATES = ["idle", "picking", "picked", "locked"] as const;
 export type ChoiceGroupState = (typeof CHOICE_GROUP_STATES)[number];
 export const CHOICE_STATES = ["available", "recommended", "picked", "dimmed", "off"] as const;
 export type ChoiceState = (typeof CHOICE_STATES)[number];
-export const OFF_REASONS = ["resources", "host", "os", "hosted"] as const;
+export const OFF_REASONS = ["resources", "host", "os", "hosted", "soon"] as const;
 export type OffReason = (typeof OFF_REASONS)[number];
 export const GATE_STATES = ["ok", "short", "unmeasured"] as const;
 export type GateState = (typeof GATE_STATES)[number];
@@ -41,7 +42,8 @@ export function choiceRows(choices: Choice[], host: Host | undefined, value: str
   for (const c of choices) {
     if (!onHost(c.host, host)) continue;
     let off: OffReason | undefined, why: Text | undefined, short: string[] | undefined;
-    if (c.off && onHost(c.off.host, host)) { off = c.off.host.startsWith("hosted") ? "hosted" : "host"; why = c.off.why; }
+    if (c.soon) { off = "soon"; why = SOON; }
+    else if (c.off && onHost(c.off.host, host)) { off = c.off.host.startsWith("hosted") ? "hosted" : "host"; why = c.off.why; }
     else {
       const g = gate(c.resources, host);
       if (g.state === "short") { off = "resources"; why = g.why; short = g.short.map(s => s.key); }

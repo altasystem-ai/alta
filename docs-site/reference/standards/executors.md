@@ -246,6 +246,8 @@ Reads what an install part would do (`alta-step <part> plan`); changes nothing.
 | `channel` | choice | `telegram`, `none` | no |
 | `embeddings` | choice | `ollama`, `openai`, `voyage` | no |
 | `database` | choice | `own`, `existing` | no |
+| `apps` | boolean |  | no |
+| `remote` | boolean |  | no |
 | `with` | text | `^[a-z][a-z0-9-]{1,31}(,[a-z][a-z0-9-]{1,31}){0,15}$` | no |
 | `slug` | text | `^[a-z][a-z0-9]{0,31}$` | no |
 | `group` | text | `^[a-z0-9][a-z0-9._-]{0,62}[a-z0-9]$` | no |
@@ -274,6 +276,8 @@ Applies an install part (`alta-step <part> apply`), with progress.
 | `channel` | choice | `telegram`, `none` | no |
 | `embeddings` | choice | `ollama`, `openai`, `voyage` | no |
 | `database` | choice | `own`, `existing` | no |
+| `apps` | boolean |  | no |
+| `remote` | boolean |  | no |
 | `with` | text | `^[a-z][a-z0-9-]{1,31}(,[a-z][a-z0-9-]{1,31}){0,15}$` | no |
 | `slug` | text | `^[a-z][a-z0-9]{0,31}$` | no |
 | `group` | text | `^[a-z0-9][a-z0-9._-]{0,62}[a-z0-9]$` | no |
@@ -303,6 +307,8 @@ Checks an install part (`alta-step <part> check`); changes nothing.
 | `channel` | choice | `telegram`, `none` | no |
 | `embeddings` | choice | `ollama`, `openai`, `voyage` | no |
 | `database` | choice | `own`, `existing` | no |
+| `apps` | boolean |  | no |
+| `remote` | boolean |  | no |
 | `with` | text | `^[a-z][a-z0-9-]{1,31}(,[a-z][a-z0-9-]{1,31}){0,15}$` | no |
 | `slug` | text | `^[a-z][a-z0-9]{0,31}$` | no |
 | `group` | text | `^[a-z0-9][a-z0-9._-]{0,62}[a-z0-9]$` | no |
@@ -415,7 +421,7 @@ Opens an app (the runtime's, Alta). Changes nothing: no card.
 
 | Argument | Kind | Values or bounds | Required |
 |---|---|---|---|
-| `app` | choice | `runtime`, `alta` | yes |
+| `app` | choice | `runtime`, `chat`, `alta` | yes |
 
 **Card** none (one click) · **Writes** no · **Undo** – · **Capability** none · **Runs on** macos · **Needs** gui
 

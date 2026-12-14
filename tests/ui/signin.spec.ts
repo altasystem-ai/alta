@@ -34,7 +34,7 @@ test("link and code: a real link to the tool's host, the code pasted once, then 
   await expect(signin(page)).toHaveAttribute("data-wait", "code");
   await page.locator('alta-signin [data-part="code-field"]').click();
   await page.keyboard.type(CODE);
-  await page.getByRole("button", { name: "Send the code" }).click();
+  await page.getByRole("button", { name: "Validate" }).click();
   await expect(page.getByText("Signed in", { exact: true })).toBeVisible({ timeout: 10_000 });
   await expect(signin(page)).toHaveAttribute("data-state", "done");
   // The code went once, to the input route, and is nowhere else.

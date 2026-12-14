@@ -424,6 +424,15 @@ FORMULAE = ("git", "gh", "uv", "gitleaks", "node", "python@3.13", "sqlite", "jq"
 # tailscale | chrome-real-browser (OpenClaw real browser) | obsidian. 1Password is optional: asked in the Alta window
 # (or here), installed at R13 only on a yes.
 CASKS_GUI = ("tailscale-app", "google-chrome", "obsidian")
+
+
+def chosen_apps():
+    """The apps of H4: those named in ALTA_APPS (`alta-step machine … --apps LIST`, "none" for none), else all of them."""
+    v = env("ALTA_APPS")
+    return CASKS_GUI if not v else tuple(c for c in CASKS_GUI if c in v.split(","))
+
+
+
 # Repaired to the standard 755 when not searchable (owner unchanged); any other PATH directory is only reported.
 PATH_REPAIRABLE = ("/usr/local", "/usr/local/bin")
 
@@ -490,9 +499,12 @@ def h4_apps(m):
     m.out.step("H4")
     if not P.DESKTOP_APPS:
         m.out.ok("desktop apps are not installed on Linux; if you want them: "
-                 + "; ".join(f"{c}: {P.pkg_hint(c, cask=True)}" for c in CASKS_GUI))
+                 + "; ".join(f"{c}: {P.pkg_hint(c, cask=True)}" for c in chosen_apps()))
         return
-    for c in CASKS_GUI:
+    apps = chosen_apps()
+    if not apps:
+        m.out.ok("no app chosen")
+    for c in apps:
         install_cask(m, c)
 
 

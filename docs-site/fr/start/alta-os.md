@@ -19,7 +19,7 @@ Alta OS est le moteur qui installe, prouve et répare les charts sur une machine
 
 <Step title="Télécharge-la" id="telecharge-la">
 
-Télécharge `Alta-OS-0.2.4-arm64.dmg` depuis la [version Alta OS 0.2.4](https://github.com/altasystem-ai/alta/releases/tag/v0.2.4) sur GitHub. L'app est signée avec un Developer ID et notarisée par Apple.
+Télécharge `Alta-OS-0.2.5-arm64.dmg` depuis la [version Alta OS 0.2.5](https://github.com/altasystem-ai/alta/releases/tag/v0.2.5) sur GitHub. L'app est signée avec un Developer ID et notarisée par Apple.
 
 </Step>
 
@@ -43,17 +43,21 @@ Si macOS refuse quand même de l'ouvrir, ouvre **Réglages Système > Confidenti
 
 <Step title="Fais l'installation" id="installation">
 
-La page Installation liste ses étapes dans l'ordre, de la première à la dernière, avec où chacune en est (**Fait**, **Déjà en place**, **Maintenant**, **À faire**, **Plus tard**). Un clic sur l'étape marquée **Maintenant** ouvre sa carte à droite : ce qu'elle va faire, et un bouton. L'étape tourne quand on clique sur son bouton. Quand macOS a besoin du mot de passe du compte, il le demande dans sa propre fenêtre : l'app ne le voit jamais. Une étape qui échoue le dit sur sa carte ; **Ce que le programme a dit** déplie sa sortie, et **Réessayer** la relance.
+La fenêtre s'ouvre sur l'accueil. **Commencer** lance l'installation : quelques questions, puis une seule installation.
 
-| Étapes | Ce qu'elles installent |
+| Écran | Ce qu'il demande |
 | --- | --- |
-| De **Ce que l'installation demande** à **Donner son nom à l'assistant** | Homebrew, Git, Python et Node ; le runtime OpenClaw et ses outils ; l'IA avec laquelle il réfléchit (Claude ou ChatGPT avec leur connexion, ou un modèle local avec Ollama, sans compte) ; l'agent principal et son nom. |
-| De **Où la mémoire garde ses données** à **Allumer les automatisations** | Une mémoire sur le Mac (une base Postgres : quand un Postgres tourne déjà sur le Mac, l'étape demande s'il faut l'utiliser ou en installer un à part pour Alta, à côté), quatre agents avec chacun son espace de travail, le gardien qui vérifie toutes les 5 minutes que tout marche, et les automatisations. |
-| **Le moteur des flows** | Le moteur des flows (Inngest, sur ce Mac seulement), qui fait avancer chaque run d'un flow étape par étape. |
-| **Ce que l'équipe demande** et les étapes qui suivent | Les quatre agents comme un chart à part, avec leur modèle et l'endroit où ils joignent le propriétaire (un bot Telegram). |
-| **Ce que la voix demande** et les étapes qui suivent | Un modèle de parole d'environ 550 Mo : les notes vocales sont transcrites sur le Mac. |
+| Quel agent installer sur ce Mac ? | OpenClaw aujourd'hui. Les autres sont annoncés par **Bientôt**. |
+| Avec quelle IA doit-il réfléchir ? | Un abonnement Claude, un abonnement ChatGPT, ou un modèle qui tourne sur le Mac avec Ollama, sans connexion à faire. La connexion vient juste après la réponse, dans le navigateur ; Claude Code ou Codex, qui la fait, est d'abord téléchargé s'il manque. |
+| Choisir sa mémoire | gbrain, et où sa recherche travaille : sur le Mac (proposé à partir de 16 Go de mémoire) ou en ligne avec une clé OpenAI ou Voyage AI, demandée juste après. Quand une base Postgres tourne déjà sur le Mac, l'écran demande s'il faut l'utiliser ou en installer une séparée. |
+| Les présentations | Le nom de l'agent, et le nom qu'il donne à son propriétaire. |
+| Prêt à installer | Chaque programme par son nom, avec sa taille et sa durée. Les messages vocaux, Google Chrome et Obsidian, et Tailscale ont un interrupteur. |
 
-Pour installer ton propre chart d'agent, les étapes jusqu'à **Donner son nom à l'assistant** suffisent : elles installent le runtime, l'IA et le chart `alta-os` dont les charts d'agent ont besoin. Les suivantes peuvent attendre.
+**Installer** vaut accord pour toute la liste. L'installation avance ensuite seule et montre où elle en est. Elle ne s'arrête que si quelque chose est nécessaire, et dit quoi : le plus souvent le mot de passe du Mac, que macOS demande dans sa propre fenêtre (l'app ne le voit jamais). Quand la fenêtre est en arrière-plan, une notification le signale.
+
+Une étape qui échoue est relancée seule trois fois, puis attend avec un bouton **Réessayer**. **Voir le détail** donne ce que chaque programme a écrit. Tu peux quitter l'app pendant l'installation : elle reprend au même endroit la fois suivante.
+
+À la fin, **Dire bonjour** ouvre une conversation avec l'agent dans le navigateur. La même page mène à Telegram, pour écrire à l'agent depuis un téléphone.
 
 </Step>
 

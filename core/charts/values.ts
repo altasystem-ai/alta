@@ -23,7 +23,9 @@ export interface Value {
   hint?: Text;
   required?: boolean;
   default?: string | number | boolean;
-  from?: string;
+  /** Where the answer is read with no question, the first that has one: `answers.<key>`, `owner.<key>`, or
+   * `values.<id>`, another value of the chart, made to fit this one (a short name from a full name, RFC 0018). */
+  from?: string | string[];
   min?: number; max?: number; pattern?: string;
   choices?: Choice[];
 }
@@ -40,6 +42,23 @@ const REF = /^\$([a-z][a-z0-9-]{0,31})$/;
 /** The value id of a reference ("$hour" → "hour"), or undefined when the string is not one. */
 export const refOf = (v: unknown): string | undefined => (typeof v === "string" ? REF.exec(v)?.[1] : undefined);
 export const isRef = (v: unknown) => refOf(v) !== undefined;
+
+/** The sources a value is read from, in order. */
+export const fromsOf = (v: Value | undefined): string[] => (v?.from === undefined ? [] : Array.isArray(v.from) ? v.from : [v.from]);
+/** The value id a source names ("values.display-name" → "display-name"), or undefined. */
+export const valueSource = (f: unknown): string | undefined => (typeof f === "string" ? /^values\.([a-z][a-z0-9-]{0,31})$/.exec(f)?.[1] : undefined);
+
+/**
+ * A text made to fit a value's rules, for a value read from another one: as it is, else its first word, else all of
+ * it, in plain lowercase letters and digits, else the same with a 1 (a reserved word), else `owner`. Undefined when
+ * none of them fits.
+ */
+export function fitted(id: string, v: Value, text: unknown): string | undefined {
+  if (typeof text !== "string" || !text.trim()) return undefined;
+  const plain = (s: string) => s.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]/g, "").replace(/^[0-9]+/, "").slice(0, Math.min(v.max ?? 32, 32));
+  const word = plain(text.trim().split(/\s+/)[0]), all = plain(text);
+  return [text.trim(), ...(word.length > 1 ? [word] : []), all, `${(word || all).slice(0, 31)}1`, "owner"].find(x => x !== "" && x !== "1" && !inputProblems(valueInput(id, v) as never, x).length);
+}
 
 /** The value as the input of a step (so a default is checked by the same rules as an owner's answer). */
 export function valueInput(id: string, v: Value): PlainInput {
@@ -58,11 +77,15 @@ export function valueProblems(id: string, v: Value): { rule: string; field: stri
   if ((v.kind as string) === "secret") { say("chart.value-kind", `${at}.kind`, "a value is never a secret: a secret is typed in the step that needs it"); return out; }
   if (!(VALUE_KINDS as readonly string[]).includes(v.kind)) { say("chart.value-kind", `${at}.kind`, `unknown kind ${String(v.kind)} (${VALUE_KINDS.join(", ")})`); return out; }
   if (!v.label || typeof v.label !== "object" || !v.label.en || !v.label.fr) say("chart.texts", `${at}.label`, "a label in English and French");
-  if (v.from !== undefined) {
-    const m = /^(answers|owner)\.([a-z_]+)$/.exec(String(v.from));
+  const froms = fromsOf(v);
+  if (Array.isArray(v.from) && !v.from.length) say("chart.value-from", `${at}.from`, "a source, or a list of them");
+  for (const f of froms) {
+    if (valueSource(f) !== undefined) continue;
+    const m = /^(answers|owner)\.([a-z_]+)$/.exec(String(f));
     const keys: readonly string[] = m?.[1] === "answers" ? ANSWER_KEYS : OWNER_KEYS;
-    if (!m || !keys.includes(m[2])) say("chart.value-from", `${at}.from`, `from names answers.<${ANSWER_KEYS.join("|")}> or owner.<${OWNER_KEYS.join("|")}>`);
+    if (!m || !keys.includes(m[2])) say("chart.value-from", `${at}.from`, `from names answers.<${ANSWER_KEYS.join("|")}>, owner.<${OWNER_KEYS.join("|")}> or values.<id>`);
   }
+  if (froms.some(f => valueSource(f) !== undefined) && v.kind !== "text") say("chart.value-from", `${at}.from`, "only a text value is made from another value");
   if (v.pattern !== undefined && (typeof v.pattern !== "string" || v.pattern.length > 200 || !v.pattern.startsWith("^") || !v.pattern.endsWith("$") || !safePattern(v.pattern))) say("chart.value-kind", `${at}.pattern`, "an anchored pattern (^…$), 200 characters at most");
   if (v.kind === "choice" && (!Array.isArray(v.choices) || !v.choices.length)) say("chart.value-kind", `${at}.choices`, "a choice value lists its choices");
   if (v.kind !== "choice" && v.choices !== undefined) say("chart.value-kind", `${at}.choices`, "only a choice value has choices");
@@ -150,16 +173,41 @@ export interface ValueSources { answers?: Record<string, unknown>; owner?: Recor
  * passes the value's rules, else its `default` (RFC 0003 §2, alta-chart §4: written at the consent, shown with
  * "change"). Never a secret (a value never is one).
  */
-export function prefilled(values: Record<string, Value> | undefined, src: ValueSources = {}): Record<string, unknown> {
+export function prefilled(values: Record<string, Value> | undefined, src: ValueSources = {}, given: Record<string, unknown> = {}): Record<string, unknown> {
   const out: Record<string, unknown> = {};
+  const later: [string, Value, string][] = [];
   for (const [id, v] of Object.entries(values ?? {})) {
-    const m = typeof v?.from === "string" ? /^(answers|owner)\.([a-z_]+)$/.exec(v.from) : null;
-    const x = m ? src[m[1] as "answers" | "owner"]?.[m[2]] : undefined;
-    if (x !== undefined && x !== null && x !== "" && typeof x !== "object" && !inputProblems(valueInput(id, v) as never, x).length) { out[id] = x; continue; }
+    let found = false;
+    for (const f of fromsOf(v)) {
+      const m = /^(answers|owner)\.([a-z_]+)$/.exec(String(f));
+      const x = m ? src[m[1] as "answers" | "owner"]?.[m[2]] : undefined;
+      if (x !== undefined && x !== null && x !== "" && typeof x !== "object" && !inputProblems(valueInput(id, v) as never, x).length) { out[id] = x; found = true; break; }
+    }
+    if (found) continue;
+    const other = fromsOf(v).map(valueSource).find(x => x !== undefined);
+    if (other) later.push([id, v, other]);
     // Else its `default`: the chart's own answer, taken at the consent and shown with "change" (an optional value's
     // empty default included). Only a value with no default and nothing to read is asked.
     if (v?.default === undefined) continue;
     if (v.default === "" ? v.required === false : !inputProblems(valueInput(id, v) as never, v.default).length) out[id] = v.default;
+  }
+  // Made from another value, once that one is answered (here or by the owner).
+  for (const [id, v, other] of later) { const x = fitted(id, v, given[other] ?? out[other]); if (x !== undefined) out[id] = x; }
+  return out;
+}
+
+/**
+ * The chart's values after one answer: the values made from it (`from: "values.<id>"`) are made with it, or again when
+ * they still are what the answer before had made. One the owner answered on its own stays.
+ */
+export function afterAnswer(values: Record<string, Value> | undefined, before: Record<string, unknown>, id: string, answer: unknown): Record<string, unknown> {
+  const out = { ...before, [id]: answer };
+  for (const [k, v] of Object.entries(values ?? {})) {
+    if (k === id || !fromsOf(v).some(f => valueSource(f) === id)) continue;
+    const now = before[k];
+    if (now !== undefined && now !== "" && now !== fitted(k, v, before[id])) continue;
+    const x = fitted(k, v, answer);
+    if (x !== undefined) out[k] = x;
   }
   return out;
 }

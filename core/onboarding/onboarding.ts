@@ -78,7 +78,43 @@ export interface Beat {
  *  so the player always learns what was just done and why it matters. Without a video, the recap plays as a
  *  narrated card. */
 export interface Cutscene { video?: string; title: Text; recap: Text[] }
-export interface Onboarding { schema: "alta.onboarding/0.1" | "alta.onboarding/0.2" | "alta.onboarding/0.3"; narrator: string; beats: Beat[]; cutscenes?: Record<string, Cutscene> }
+export interface Onboarding { schema: "alta.onboarding/0.1" | "alta.onboarding/0.2" | "alta.onboarding/0.3"; narrator: string; beats: Beat[]; cutscenes?: Record<string, Cutscene>; screens?: GuideScreens }
+
+/** 0.3 (RFC 0018): a step of the guide, by its beat: `<beat>/<step>`. */
+export type StepRef = string;
+/** One question of a screen: a choice or a text the chart asks, with what the guide adds to it. */
+export interface ScreenAsk { step: StepRef; /** A line over the question, when the screen has several. */ heading?: Text; /** Names proposed under a text. */ ideas?: string[] }
+/** One screen of questions, all answered before anything is installed. */
+export interface QuestionScreen { id: string; title: Text; lead?: Text; asks: ScreenAsk[] }
+/** One line of what is installed: a name a person knows, and the steps behind it. */
+export interface InstallRow {
+  id: string; icon?: string; title: Text; why?: Text; steps: StepRef[];
+  /** Shown only when the answer of a step is one of these. */
+  when?: { step: StepRef; is: string[] };
+  /** What this line asks of the person while it installs, said before anything starts. */
+  asks?: Text;
+  /** The person may leave it out: `on`, what is proposed. With `answer`, the yes or no goes to that step (a boolean value). */
+  optional?: { on: boolean; answer?: StepRef };
+  /** Its download in megabytes and its time in minutes, both estimates. */
+  size?: number; minutes?: number;
+}
+/**
+ * How an interface draws the guide as a few screens (RFC 0018): the questions first, then one list of everything that is
+ * installed, agreed to once, then the install, which goes on by itself and stops only where the person is needed.
+ */
+export interface GuideScreens {
+  questions: QuestionScreen[];
+  install: InstallRow[];
+  /** What is being made, drawn beside the questions as they are answered. */
+  card?: { icon?: StepRef; name: StepRef; kind?: StepRef; facts: { label: Text; steps: StepRef[] }[] };
+  /**
+   * The questions the guide answers without asking: a fixed answer (`is`), or the one given to another question (`as`).
+   * Any other question a screen does not show keeps its step: it is asked when the install reaches it.
+   */
+  answers?: { step: StepRef; is?: string; as?: StepRef }[];
+  /** How long the install takes, in words. */
+  time?: Text;
+}
 
 export const AUTO_PROOFS = new Set(["app-open", "hosted"]);
 export const ONBOARDING_SCHEMAS = ["alta.onboarding/0.1", "alta.onboarding/0.2", "alta.onboarding/0.3"] as const;
@@ -267,6 +303,53 @@ export function onboardingFor(files: Record<string, unknown>, universe: string, 
   return null;
 }
 
+/** Problems of the guide's screens (RFC 0018): every step named is one a beat of the guide can show, each asked or installed once. */
+export function screensProblems(o: Onboarding): string[] {
+  const s = o.screens as GuideScreens, p: string[] = [];
+  if (!s || typeof s !== "object" || !Array.isArray(s.questions) || !Array.isArray(s.install) || !s.install.length) return ["screens: questions and install are lists, install holds at least one line"];
+  const beats = new Map((o.beats ?? []).map(b => [b.id, b]));
+  const ref = (at: string, r: unknown) => {
+    const m = typeof r === "string" ? /^([^/]+)\/([^/]+)$/.exec(r) : null, b = m && beats.get(m[1]);
+    if (!m || !b || b.kind !== "quest") { p.push(`${at}: ${String(r)} is not <quest beat>/<step>`); return; }
+    // A step `only` leaves out by its own name is never shown; a generated one comes with a selector.
+    if (b.only && !b.only.includes(m[2]) && !isGeneratedStepId(m[2])) p.push(`${at}: ${r} is not in only`);
+  };
+  const asked = new Set<string>();
+  let ids = new Set<string>();
+  const id = (at: string, x: unknown) => { if (typeof x !== "string" || !/^[a-z][a-z0-9-]{0,31}$/.test(x) || ids.has(x)) p.push(`${at}: id missing, malformed or repeated`); else ids.add(x); };
+  const text = (at: string, x: unknown, need = false) => { if (x === undefined ? need : !isText(x)) p.push(`${at} must be a text`); };
+  s.questions.forEach((q, i) => {
+    const at = `screens.questions.${q?.id ?? i}`;
+    id(at, q?.id); text(`${at}: title`, q?.title, true); text(`${at}: lead`, q?.lead);
+    if (!Array.isArray(q?.asks) || !q.asks.length) { p.push(`${at}: asks nothing`); return; }
+    for (const a of q.asks) {
+      ref(at, a?.step); text(`${at}: heading`, a?.heading);
+      if (asked.has(a?.step)) p.push(`${at}: ${a.step} is asked twice`);
+      asked.add(a?.step);
+      if (a?.ideas !== undefined && (!Array.isArray(a.ideas) || !a.ideas.length || a.ideas.some(x => typeof x !== "string" || !x))) p.push(`${at}: ideas must be a list of names`);
+    }
+  });
+  ids = new Set();
+  s.install.forEach((r, i) => {
+    const at = `screens.install.${r?.id ?? i}`;
+    id(at, r?.id); text(`${at}: title`, r?.title, true); text(`${at}: why`, r?.why); text(`${at}: asks`, r?.asks);
+    if (!Array.isArray(r?.steps) || !r.steps.length) p.push(`${at}: names no step`);
+    else r.steps.forEach(x => ref(at, x));
+    if (r?.when !== undefined) { ref(`${at}: when`, r.when?.step); if (!Array.isArray(r.when?.is) || !r.when.is.length) p.push(`${at}: when lists at least one answer`); }
+    if (r?.optional !== undefined) { if (typeof r.optional?.on !== "boolean") p.push(`${at}: optional says on, true or false`); if (r.optional?.answer !== undefined) ref(`${at}: optional`, r.optional.answer); }
+    for (const k of ["size", "minutes"] as const) if (r?.[k] !== undefined && !(typeof r[k] === "number" && r[k]! >= 0)) p.push(`${at}: ${k} must be a number`);
+  });
+  if (s.card !== undefined) { ref("screens.card", s.card?.name); for (const f of s.card?.facts ?? []) { text("screens.card: label", f?.label, true); for (const x of f?.steps ?? []) ref("screens.card", x); } for (const k of ["icon", "kind"] as const) if (s.card?.[k] !== undefined) ref("screens.card", s.card[k]); }
+  for (const a of s.answers ?? []) {
+    ref("screens.answers", a?.step);
+    if ((typeof a?.is === "string") === (a?.as !== undefined)) p.push(`screens.answers: ${a?.step} takes is (an answer) or as (another question)`);
+    if (a?.as !== undefined) ref("screens.answers", a.as);
+    if (asked.has(a?.step)) p.push(`screens.answers: ${a.step} is asked`);
+  }
+  text("screens.time", s.time);
+  return p;
+}
+
 /**
  * Problems of an onboarding file, against the quests of the game (and the scene ids of the cinematics, when known).
  * Empty when it can be played. The 0.2 fields are refused in a 0.1 file. With `opts.game`, every beat played on a
@@ -340,6 +423,7 @@ export function checkOnboarding(o: any, questUids: Set<string>, sceneIds?: Set<s
       if (st.input && !/^[a-z0-9][a-z0-9.\-_]{0,79}$/.test(st.input.saves ?? "")) p.push(`${b.id}.${sid}: input.saves malformed`);
     }
   }
+  if (o.screens !== undefined) p.push(...(v3 ? screensProblems(o) : ["screens needs 0.3"]));
   // Every mode plays something, and a quest is played by one beat at most on a host (checked once the beats are sound).
   if (!p.length) for (const id of REF_HOST_IDS) {
     const host = REF_HOSTS[id], played = beatsFor(o, host);

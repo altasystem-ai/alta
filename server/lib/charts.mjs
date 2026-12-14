@@ -7,6 +7,7 @@
 // `folder` of a release is the chart folder it was installed from: a folder of this checkout for Alta's own charts, the
 // unpacked copy under ~/.local/share/alta/charts/<id>/<version>/ for a downloaded one. Nothing here writes.
 
+import { execFileSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, resolve, sep } from "node:path";
@@ -57,14 +58,32 @@ export const answersPath = () => join(HOME, ".config/alta/onboarding.json");
 export function sources() {
   const answers = readJson(answersPath()) ?? {};
   // The owner profile: the answers file first, then the system chart's own values (its release: slug, display-name,
-  // language, timezone), then the machine's system.toml, where the installer writes the same keys.
+  // language, timezone), then the machine's system.toml, where the installer writes the same keys, then what the
+  // system itself is set to (its language and its time zone).
   const sys = systemRelease()?.values ?? {};
   const toml = machineKeys();
+  const own = machineOwn();
   const one = (k, sysKey = k) => {
-    const x = [answers[k], sys[sysKey], toml[k]].find(v => typeof v === "string" && v !== "");
+    const x = [answers[k], sys[sysKey], toml[k], own[k]].find(v => typeof v === "string" && v !== "");
     return x === undefined ? {} : { [k]: x };
   };
   return { answers, owner: { ...one("slug"), ...one("display_name", "display-name"), ...one("language"), ...one("timezone"), ...N.ownerFromAnswers(answers) } };
+}
+
+/** The languages the engine names (engine/scripts/install/alta-bootstrap LANG_NAMES). */
+const LANGUAGES = { en: "English", fr: "French", de: "German", es: "Spanish", it: "Italian", pt: "Portuguese", nl: "Dutch", th: "Thai", ja: "Japanese", zh: "Chinese", ko: "Korean", ru: "Russian",
+  ar: "Arabic", sv: "Swedish", da: "Danish", no: "Norwegian", nb: "Norwegian", fi: "Finnish", pl: "Polish", tr: "Turkish", vi: "Vietnamese", id: "Indonesian", he: "Hebrew", hi: "Hindi" };
+let ownKeys;
+/** The language and the time zone this system is set to, as the engine's installer reads them. Read once, read only. */
+function machineOwn() {
+  if (ownKeys) return ownKeys;
+  let locale = process.env.ALTA_BOOTSTRAP_LOCALE;
+  if (locale === undefined && process.platform === "darwin" && process.env.ALTA_SANDBOX !== "1") {
+    try { locale = execFileSync("/usr/bin/defaults", ["read", "-g", "AppleLocale"], { encoding: "utf8", timeout: 5000, stdio: ["ignore", "pipe", "ignore"] }).trim(); } catch { /* not set */ }
+  }
+  locale ||= process.env.LANG ?? "";
+  const timezone = process.env.ALTA_BOOTSTRAP_TZ || Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+  return (ownKeys = { language: LANGUAGES[locale.split(/[_\-.@]/)[0].toLowerCase()] ?? "English", timezone });
 }
 
 /** The top-level string (and integer, as a string) keys of ~/.config/alta/system.toml (before any [table]); {} when it

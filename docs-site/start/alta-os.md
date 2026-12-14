@@ -19,7 +19,7 @@ Alta OS is the engine that installs, proves and repairs charts on a machine. On 
 
 <Step title="Download it" id="download">
 
-Download `Alta-OS-0.2.4-arm64.dmg` from the [Alta OS 0.2.4 release](https://github.com/altasystem-ai/alta/releases/tag/v0.2.4) on GitHub. The app is signed with a Developer ID and notarized by Apple.
+Download `Alta-OS-0.2.5-arm64.dmg` from the [Alta OS 0.2.5 release](https://github.com/altasystem-ai/alta/releases/tag/v0.2.5) on GitHub. The app is signed with a Developer ID and notarized by Apple.
 
 </Step>
 
@@ -43,17 +43,21 @@ If macOS still refuses to open it, open **System Settings > Privacy & Security**
 
 <Step title="Run the Setup" id="setup">
 
-The Setup page lists its steps in order, from the first to the last, with where each one stands (**Done**, **Already in place**, **Now**, **To do**, **Later**). A click on the step marked **Now** opens its card on the right: what it will do, and a button. The step runs when its button is clicked. When macOS needs the account password, it asks in its own window: the app never sees it. A step that fails says so on its card; **What the program said** unfolds its output, and **Try again** runs it again.
+**Start** begins the Setup: a few questions, then one install.
 
-| Steps | What they install |
+| Screen | What it asks |
 | --- | --- |
-| From **What the setup asks for** to **Give the assistant its name** | Homebrew, Git, Python and Node; the OpenClaw runtime and its tools; the AI it thinks with (Claude or ChatGPT with their sign-in, or a local model with Ollama, nothing to sign in); the main agent and its name. |
-| From **Where the memory keeps its data** to **Turn on the automations** | A memory on the Mac (a Postgres database: when one already runs on the Mac, the step asks whether to use it or to install a separate one for Alta beside it), four agents with their own workspaces, the guard that checks every 5 minutes that everything works, and the automations. |
-| **The flows engine** | The flows engine (Inngest, on this Mac only), which keeps each run of a flow going step by step. |
-| **What the team asks for** and the steps after it | The four agents as a chart of their own, with their model and where they reach the owner (a Telegram bot). |
-| **What voice asks for** and the steps after it | A speech model of about 550 MB: voice notes are transcribed on the Mac. |
+| Which agent should run on this Mac? | OpenClaw today. The others are announced as **Soon**. |
+| Which AI should it think with? | A Claude subscription, a ChatGPT subscription, or a model that runs on the Mac with Ollama, with nothing to sign in to. The sign-in comes right after the answer, in the browser; Claude Code or Codex, which makes it, is downloaded first when it is missing. |
+| Choose its memory | gbrain, and where its search works: on the Mac (proposed from 16 GB of memory) or online with an OpenAI or Voyage AI key, asked right after. When a Postgres database already runs on the Mac, the screen asks whether to use it or to install a separate one. |
+| Time for introductions | The name of the agent, and the name it calls its owner. |
+| Ready to install | Every program by name, with its size and how long it takes. Voice messages, Google Chrome and Obsidian, and Tailscale have a switch. |
 
-To install your own agent chart, the steps up to **Give the assistant its name** are enough: they install the runtime, the AI and the chart `alta-os` that agent charts require. The steps after it can wait.
+**Install** agrees to the whole list. The install then goes on by itself and shows how far it is. It stops only when something is needed, and says what: most often the password of the Mac, which macOS asks in its own window (the app never sees it). When the window is in the background, a notification says so.
+
+A step that fails is tried again by itself three times, then waits with a **Try again** button. **Show the details** gives what each program wrote. The app can be quit during the install: it goes on from the same place the next time.
+
+At the end, **Say hello** opens a conversation with the agent in the browser. The same page leads to Telegram, to write to the agent from a phone.
 
 </Step>
 

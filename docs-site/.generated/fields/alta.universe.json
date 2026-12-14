@@ -1861,6 +1861,311 @@
    ]
   },
   {
+   "object": "screens",
+   "anchor": "screens",
+   "description": "How an app shows the guide as a few screens instead of a list of steps.",
+   "fields": [
+    {
+     "name": "questions",
+     "anchor": "screens-questions",
+     "depth": 0,
+     "type": "object[]",
+     "required": true,
+     "description": "The screens of questions, in order, all answered before anything is installed."
+    },
+    {
+     "name": "questions.id",
+     "anchor": "screens-questions-id",
+     "depth": 1,
+     "type": "string",
+     "required": true,
+     "description": "The screen's id, unique in the guide.",
+     "bounds": "matches `^[a-z][a-z0-9-]{0,31}$`"
+    },
+    {
+     "name": "questions.title",
+     "anchor": "screens-questions-title",
+     "depth": 1,
+     "type": "text",
+     "required": true,
+     "description": "The question, as the screen's title."
+    },
+    {
+     "name": "questions.lead",
+     "anchor": "screens-questions-lead",
+     "depth": 1,
+     "type": "text",
+     "required": false,
+     "description": "One sentence under the title."
+    },
+    {
+     "name": "questions.asks",
+     "anchor": "screens-questions-asks",
+     "depth": 1,
+     "type": "object[]",
+     "required": true,
+     "description": "What the screen asks: at least one step.",
+     "bounds": "at least 1 items"
+    },
+    {
+     "name": "questions.asks.step",
+     "anchor": "screens-questions-asks-step",
+     "depth": 2,
+     "type": "string",
+     "required": true,
+     "description": "A choice or a text of the guide, `<beat>/<step>`.",
+     "bounds": "matches `^[^/]+/[^/]+$`"
+    },
+    {
+     "name": "questions.asks.heading",
+     "anchor": "screens-questions-asks-heading",
+     "depth": 2,
+     "type": "text",
+     "required": false,
+     "description": "A line over this question, when the screen has several."
+    },
+    {
+     "name": "questions.asks.ideas",
+     "anchor": "screens-questions-asks-ideas",
+     "depth": 2,
+     "type": "string[]",
+     "required": false,
+     "description": "Names proposed under a text.",
+     "bounds": "at least 1 items"
+    },
+    {
+     "name": "install",
+     "anchor": "screens-install",
+     "depth": 0,
+     "type": "object[]",
+     "required": true,
+     "description": "The lines of what is installed, in order, at least one.",
+     "bounds": "at least 1 items"
+    },
+    {
+     "name": "install.id",
+     "anchor": "screens-install-id",
+     "depth": 1,
+     "type": "string",
+     "required": true,
+     "description": "The line's id, unique in the guide.",
+     "bounds": "matches `^[a-z][a-z0-9-]{0,31}$`"
+    },
+    {
+     "name": "install.icon",
+     "anchor": "screens-install-icon",
+     "depth": 1,
+     "type": "string",
+     "required": false,
+     "description": "The icon beside it, a name the interface knows."
+    },
+    {
+     "name": "install.title",
+     "anchor": "screens-install-title",
+     "depth": 1,
+     "type": "text",
+     "required": true,
+     "description": "What is installed, by its name."
+    },
+    {
+     "name": "install.why",
+     "anchor": "screens-install-why",
+     "depth": 1,
+     "type": "text",
+     "required": false,
+     "description": "What it is for, in a few words."
+    },
+    {
+     "name": "install.steps",
+     "anchor": "screens-install-steps",
+     "depth": 1,
+     "type": "string[]",
+     "required": true,
+     "description": "The steps behind the line, `<beat>/<step>`.",
+     "bounds": "at least 1 items"
+    },
+    {
+     "name": "install.when",
+     "anchor": "screens-install-when",
+     "depth": 1,
+     "type": "object",
+     "required": false,
+     "description": "The line is shown only for some answers."
+    },
+    {
+     "name": "install.when.step",
+     "anchor": "screens-install-when-step",
+     "depth": 2,
+     "type": "string",
+     "required": true,
+     "description": "The step whose answer is read.",
+     "bounds": "matches `^[^/]+/[^/]+$`"
+    },
+    {
+     "name": "install.when.is",
+     "anchor": "screens-install-when-is",
+     "depth": 2,
+     "type": "string[]",
+     "required": true,
+     "description": "The answers that show the line.",
+     "bounds": "at least 1 items"
+    },
+    {
+     "name": "install.asks",
+     "anchor": "screens-install-asks",
+     "depth": 1,
+     "type": "text",
+     "required": false,
+     "description": "What this line asks of the person, said beforehand: a sign-in with the question that brings it, the rest before the install starts."
+    },
+    {
+     "name": "install.optional",
+     "anchor": "screens-install-optional",
+     "depth": 1,
+     "type": "object",
+     "required": false,
+     "description": "The person may leave the line out."
+    },
+    {
+     "name": "install.optional.on",
+     "anchor": "screens-install-optional-on",
+     "depth": 2,
+     "type": "boolean",
+     "required": true,
+     "description": "Whether it is proposed on."
+    },
+    {
+     "name": "install.optional.answer",
+     "anchor": "screens-install-optional-answer",
+     "depth": 2,
+     "type": "string",
+     "required": false,
+     "description": "The yes or no step of the chart that keeps the answer.",
+     "bounds": "matches `^[^/]+/[^/]+$`"
+    },
+    {
+     "name": "install.size",
+     "anchor": "screens-install-size",
+     "depth": 1,
+     "type": "number",
+     "required": false,
+     "description": "Its download, in megabytes (an estimate).",
+     "bounds": "at least 0"
+    },
+    {
+     "name": "install.minutes",
+     "anchor": "screens-install-minutes",
+     "depth": 1,
+     "type": "number",
+     "required": false,
+     "description": "Its time, in minutes (an estimate).",
+     "bounds": "at least 0"
+    },
+    {
+     "name": "card",
+     "anchor": "screens-card",
+     "depth": 0,
+     "type": "object",
+     "required": false,
+     "description": "What is being made, drawn beside the questions as they are answered."
+    },
+    {
+     "name": "card.icon",
+     "anchor": "screens-card-icon",
+     "depth": 1,
+     "type": "string",
+     "required": false,
+     "description": "The choice whose icon it wears.",
+     "bounds": "matches `^[^/]+/[^/]+$`"
+    },
+    {
+     "name": "card.name",
+     "anchor": "screens-card-name",
+     "depth": 1,
+     "type": "string",
+     "required": true,
+     "description": "The step that names it.",
+     "bounds": "matches `^[^/]+/[^/]+$`"
+    },
+    {
+     "name": "card.kind",
+     "anchor": "screens-card-kind",
+     "depth": 1,
+     "type": "string",
+     "required": false,
+     "description": "The choice said under its name.",
+     "bounds": "matches `^[^/]+/[^/]+$`"
+    },
+    {
+     "name": "card.facts",
+     "anchor": "screens-card-facts",
+     "depth": 1,
+     "type": "object[]",
+     "required": true,
+     "description": "Its lines."
+    },
+    {
+     "name": "card.facts.label",
+     "anchor": "screens-card-facts-label",
+     "depth": 2,
+     "type": "text",
+     "required": true,
+     "description": "What the line says."
+    },
+    {
+     "name": "card.facts.steps",
+     "anchor": "screens-card-facts-steps",
+     "depth": 2,
+     "type": "string[]",
+     "required": true,
+     "description": "The steps whose answers it shows.",
+     "bounds": "at least 1 items"
+    },
+    {
+     "name": "answers",
+     "anchor": "screens-answers",
+     "depth": 0,
+     "type": "object[]",
+     "required": false,
+     "description": "Questions the guide answers without asking."
+    },
+    {
+     "name": "answers.step",
+     "anchor": "screens-answers-step",
+     "depth": 1,
+     "type": "string",
+     "required": true,
+     "description": "The question, `<beat>/<step>`.",
+     "bounds": "matches `^[^/]+/[^/]+$`"
+    },
+    {
+     "name": "answers.is",
+     "anchor": "screens-answers-is",
+     "depth": 1,
+     "type": "string",
+     "required": false,
+     "description": "The answer."
+    },
+    {
+     "name": "answers.as",
+     "anchor": "screens-answers-as",
+     "depth": 1,
+     "type": "string",
+     "required": false,
+     "description": "Another question: the same answer.",
+     "bounds": "matches `^[^/]+/[^/]+$`"
+    },
+    {
+     "name": "time",
+     "anchor": "screens-time",
+     "depth": 0,
+     "type": "text",
+     "required": false,
+     "description": "How long the install takes, in words."
+    }
+   ]
+  },
+  {
    "object": "onboarding",
    "anchor": "onboarding",
    "description": "The guide: the beats a new player goes through, over the first quests.",
@@ -1929,6 +2234,15 @@
      "required": false,
      "description": "A video to play: a path served by the game (`/…`) or an `https://` address.",
      "bounds": "matches `^(/|https://)`"
+    },
+    {
+     "name": "screens",
+     "anchor": "onboarding-screens",
+     "depth": 0,
+     "type": "screens",
+     "ref": "screens",
+     "required": false,
+     "description": "The guide as a few screens: the questions first, then one list of what is installed, agreed to once."
     }
    ]
   },

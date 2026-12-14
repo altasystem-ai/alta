@@ -224,13 +224,14 @@ Value {
   label: Text, hint?: Text
   required?: boolean (default true)
   default?: string | number | boolean
-  from?: "answers.<key>" | "owner.<key>"       prefilled from the owner's answers or profile
+  from?: Source | Source[]                    answered with no question, by the first that has an answer
+         Source = "answers.<key>" | "owner.<key>" | "values.<id>"
   text:    min?, max?, pattern? (anchored, 200 characters at most)
   number:  min?, max?
   choice:  choices: Choice[]
   secret?: never
 }
-Choice { id, label: Text, hint?: Text, recommended?: boolean, resources?: Resources, host?: HostCond,
+Choice { id, label: Text, hint?: Text, recommended?: boolean, icon?: string, soon?: boolean, resources?: Resources, host?: HostCond,
          off?: { host, why: Text } }
 ```
 
@@ -240,12 +241,18 @@ Rules:
   default that looks like one (`looksSecret`) is refused (`chart.value-secret`).
 - `from` only names keys of the engine's answers file (`slug`, `language`, `timezone`, `display_name`, `channel`,
   `embeddings`, `default_model`) or of the owner profile, which also holds `owner.mind`, `owner.channel` and
-  `owner.embeddings` (the owner's default provider of each kind, section 4a) (`chart.value-from`).
+  `owner.embeddings` (the owner's default provider of each kind, section 4a) (`chart.value-from`). In a list, the first
+  source whose answer fits the value's rules wins (RFC 0018).
+- `from: "values.<id>"` makes a text value from another one: as it is when it fits, else its first word in plain
+  lowercase letters and digits ("Zoé Martin" gives `zoe`). It follows its source until the owner answers it directly.
 - A value never picks a provider: that is a need (section 4a). A choice of two providers, or a value read from
   `answers.default_model` or `answers.channel`, is a warning (`chart.need-instead`).
 - A `choice` follows the choice rules shared by every format with choices: at most one `recommended` per host, at
   least one choice that can be picked on every reference host and on the smallest machine (`choice.recommended`,
   `choice.none-on-host`).
+- `soon: true` announces an option that is not ready: shown greyed with "Soon", never picked, refused by the server as
+  an answer (`choice.soon`). `icon` names an icon of the interface (a lowercase id, never a path or an address); one
+  that does not have it shows the label's first letter (`choice.icon`).
 - A choice with `resources` is greyed where the machine is too small, with the sentence of `shortText()`.
 - A value whose `from` names an answer that is there and passes the value's rules is written into the release at the
   consent (`prefilled()`, [`core/charts/values.ts`](/reference/advanced/core-api/charts-values)): its step is answered with no question, shows the answer, and
@@ -1346,6 +1353,8 @@ Rules:
 - An `alive` check costs nothing: no model call, no network beyond `127.0.0.1` and the tools' own status commands
   (`chart.alive-cost`; the check table marks each type `cheap`).
 - A proof may name the repairs that can be tried for it (section 13). A proof without one asks the owner.
+- `when` on an `alive` proof that names a value (`{ "value": "agent", "is": ["openclaw"] }`): the guard reads the proof
+  only while the release holds one of these answers.
 - `when` on an `alive` proof that names a need (`{ "need": "mind", "is": ["local"] }`): the proof is read only
   while the release binds that need to a provider it lists (to any provider, without `is`). Otherwise the guard does not
   read it, runs none of its repairs, and the machine's document does not show it. Two `alive` proofs left with the same
@@ -1832,7 +1841,8 @@ an app's page, a dashboard, a phone):
    right before a part, the steps it waits for that are not placed yet: the need step of each need it requires or
    names in its `args`, then the sign-ins and site steps its provider generates, then `part-bind-need-<id>` (which
    also waits for the part's other requirements: a mind is bound into the runtime once the runtime is installed);
-   then the chart's own sign-ins it requires; then the value step of each value its `args` reference;
+   then the chart's own sign-ins it requires; then the value step of each value its `args` reference, the value it can be made from
+   (`from: "values.<id>"`) right before it;
 3. the need, value and sign-in steps not placed yet, in that order;
 4. the `ready-<n>` steps.
 
@@ -1987,7 +1997,7 @@ object accepts.
 | `chart.need-sites` | `sites` on a need that is not a browser; a site that is not a host name (scheme, port, path, address, wildcard, upper case), more than 8, or one listed twice; (warning) a browser need with no `sites` |
 | `chart.value-kind` | unknown value kind, or `secret` |
 | `chart.value-secret` | a default that looks like a secret |
-| `chart.value-from` | `from` names an unknown key |
+| `chart.value-from` | `from` names an unknown key or value |
 | `chart.value-default` | a default that does not fit its own kind, pattern or bounds |
 | `chart.ref-unknown` | `$name` is not a value, or `need:<id>` is not a need |
 | `chart.ref-kind` | the value's kind does not fit the argument |
@@ -2332,16 +2342,21 @@ that already thinks with a local model and has Telegram paired, there is no sign
 ```json
 {
   "services": [
-    { "id": "ollama", "label": { "macos": "ai.altasystem.ollama", "linux": "ollama.service" }, "port": 11434 }
+    { "id": "ollama", "label": { "macos": "ai.altasystem.ollama", "linux": "ollama.service" }, "port": 11434 },
+    { "id": "openclaw", "label": { "macos": "ai.openclaw.gateway", "linux": "openclaw-gateway" }, "port": 18789,
+      "when": { "value": "agent", "is": ["openclaw"] } }
   ],
   "proofs": {
     "ready": [{ "type": "part", "id": "memory" }],
     "alive": [
-      { "id": "ollama-up", "check": { "type": "service", "id": "ollama" }, "every": "5m", "repair": ["restart-ollama"], "part": "memory" }
+      { "id": "ollama-up", "check": { "type": "service", "id": "ollama" }, "every": "5m", "repair": ["restart-ollama"], "part": "memory" },
+      { "id": "openclaw-up", "when": { "value": "agent", "is": ["openclaw"] }, "check": { "type": "service", "id": "openclaw" },
+        "every": "5m", "repair": ["restart-openclaw"], "part": "machine" }
     ]
   },
   "repairs": [
-    { "id": "restart-ollama", "kind": "service.restart", "args": { "id": "ollama" }, "suggest": true }
+    { "id": "restart-ollama", "kind": "service.restart", "args": { "id": "ollama" }, "suggest": true },
+    { "id": "restart-openclaw", "kind": "service.restart", "args": { "id": "openclaw" }, "suggest": true }
   ]
 }
 ```
@@ -2376,14 +2391,14 @@ does not lower the declared floor: `alta-os` stays `"locality": "local"` ("can r
   "kind": "system",
   "values": {
     "name": { "kind": "text", "label": { "en": "Its name", "fr": "Son nom" }, "max": 40 },
-    "slug": { "kind": "text", "label": { "en": "A short name for the owner", "fr": "Un nom court pour le propriétaire" }, "pattern": "^[a-z][a-z0-9]{0,31}$", "from": "answers.slug" },
-    "display-name": { "kind": "text", "label": { "en": "The owner's name, as shown in documents", "fr": "Le nom du propriétaire, tel qu'il apparaît dans les documents" }, "max": 80, "from": "answers.display_name" },
-    "language": { "kind": "text", "label": { "en": "The language the agents use with the owner", "fr": "La langue que les agents utilisent avec le propriétaire" }, "max": 40, "from": "answers.language" },
-    "timezone": { "kind": "text", "label": { "en": "The owner's time zone", "fr": "Le fuseau horaire du propriétaire" }, "from": "answers.timezone" }
+    "slug": { "kind": "text", "label": { "en": "A short name for the owner", "fr": "Un nom court pour le propriétaire" }, "pattern": "^[a-z][a-z0-9]{0,31}$", "from": ["answers.slug", "values.display-name"] },
+    "display-name": { "kind": "text", "label": { "en": "The owner's name", "fr": "Le nom du propriétaire" }, "max": 80, "from": "answers.display_name" },
+    "language": { "kind": "text", "label": { "en": "The language the agents use with the owner", "fr": "La langue que les agents utilisent avec le propriétaire" }, "max": 40, "from": ["answers.language", "owner.language"] },
+    "timezone": { "kind": "text", "label": { "en": "The owner's time zone", "fr": "Le fuseau horaire du propriétaire" }, "from": ["answers.timezone", "owner.timezone"] }
   },
   "main": { "name": "$name", "requires": ["mind"] }
 }
 ```
 
-The engine detects `language`, `timezone` and `display_name` from the machine when it writes its answers; the
+The owner types one name: their short name is made from it. The engine detects `language`, `timezone` and `display_name` from the machine when it writes its answers; the
 values are prefilled from them. A value id is written with `-` (`display-name`); the answers key keeps its own `_`.

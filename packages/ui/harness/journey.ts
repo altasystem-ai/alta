@@ -10,7 +10,7 @@ import { allQuests, checkKey, type Check, type CheckResult } from "../../../core
 import { createJourneyStore, type AltaClient, type GameAnswer, type SaveAnswer, type Target } from "../../ui-core/src/index";
 import type { FakeClient } from "../../ui-core/src/testing/fake-client";
 import { LOCAL_MAC, questClient } from "./quest";
-import { servedGame, type FakeRelease } from "./wake";
+import { servedGame, TAKEN, type FakeRelease } from "./wake";
 import { h } from "./dom";
 import type { Params } from "./fixtures";
 
@@ -30,7 +30,9 @@ export function journeyFake(o: { proven?: [string, string][]; answers?: Record<s
     allQuests(game()).find(x => x.q.uid === quest)?.q.steps.find(s => s.id === step)?.check ?? undefined;
   const passCheck = (c: Check) => { state.checks[checkKey(c)] = { status: "pass", detail: "proven in the harness" }; };
   const pass = (quest: string, step: string) => { const c = checkOf(quest, step); if (c) passCheck(c); };
-  if (o.release?.consent) passCheck({ type: "chart", id: OS } as Check);
+  // The consent takes the values the chart answers by its own default, as the server does.
+  const consented = () => { passCheck({ type: "chart", id: OS } as Check); for (const v of TAKEN) passCheck({ type: "chart", id: OS, value: v } as Check); };
+  if (o.release?.consent) consented();
   for (const v of Object.keys(release.values ?? {})) passCheck({ type: "chart", id: OS, value: v } as Check);
   for (const n of Object.keys(release.picked ?? {})) passCheck({ type: "chart", id: OS, need: n } as Check);
   for (const [q, s] of o.proven ?? []) pass(q, s);
@@ -53,7 +55,7 @@ export function journeyFake(o: { proven?: [string, string][]; answers?: Record<s
     async storeSave(s) { state.save = s as SaveAnswer; return { ok: true }; },
     async chartConsent(id) {
       await base.chartConsent(id);
-      passCheck({ type: "chart", id } as Check);
+      if (id === OS) consented(); else passCheck({ type: "chart", id } as Check);
       return { ok: true, chart: id, revision: 1, written: true };
     },
     async chartAnswer(a) {

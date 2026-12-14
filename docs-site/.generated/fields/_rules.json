@@ -357,6 +357,20 @@
   "anchor": "choice-off"
  },
  {
+  "id": "choice.soon",
+  "standard": "steps",
+  "space": "protocol",
+  "summary": "A choice's `soon` is not true or false.",
+  "anchor": "choice-soon"
+ },
+ {
+  "id": "choice.icon",
+  "standard": "steps",
+  "space": "protocol",
+  "summary": "A choice's `icon` is not a name.",
+  "anchor": "choice-icon"
+ },
+ {
   "id": "resources.field",
   "standard": "steps",
   "space": "protocol",
@@ -794,7 +808,7 @@
   "id": "chart.value-from",
   "standard": "chart",
   "space": "protocol",
-  "summary": "`from` names an unknown key.",
+  "summary": "`from` names an unknown key, or a value the chart does not have.",
   "anchor": "chart-value-from"
  },
  {
@@ -2490,6 +2504,13 @@
   "space": "world",
   "summary": "The beat plays a scene that does not exist.",
   "anchor": "beat-scene"
+ },
+ {
+  "id": "onboarding.screens",
+  "standard": "onboarding",
+  "space": "world",
+  "summary": "The guide's `screens` are malformed: every step is written `<quest beat>/<step>` and is one the beat shows, each question is asked once, each line of `install` has an id, a title and at least one step.",
+  "anchor": "onboarding-screens"
  },
  {
   "id": "beat.only",

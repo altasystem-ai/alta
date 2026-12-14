@@ -333,6 +333,7 @@ alta world template my-agent --json
                   "en": "Thinks with the Claude subscription",
                   "fr": "Pense avec l'abonnement Claude"
                 },
+                "icon": "claude",
                 "recommended": true
               },
               {
@@ -344,7 +345,8 @@ alta world template my-agent --json
                 "hint": {
                   "en": "Thinks with the ChatGPT subscription",
                   "fr": "Pense avec l'abonnement ChatGPT"
-                }
+                },
+                "icon": "codex"
               },
               {
                 "id": "local",
@@ -356,6 +358,7 @@ alta world template my-agent --json
                   "en": "Thinks with a model on this machine",
                   "fr": "Pense avec un modèle sur cette machine"
                 },
+                "icon": "local",
                 "resources": {
                   "memory": "16Gi",
                   "disk": "10Gi"

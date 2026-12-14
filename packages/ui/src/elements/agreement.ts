@@ -82,7 +82,7 @@ export class AltaAgreement extends AltaElement {
     const verb = this.getAttribute("cta") || this.t(verbKey);
     const busy = state === "agreeing";
     const off = state !== "ready";
-    const fill = bad === 1 && !empty ? this.t("agree.fillField") : empty?.label && !bad ? this.t("agree.fill", { field: empty.dataset.phrase ?? empty.label }) : this.t("agree.fillSome");
+    const fill = bad === 1 && !empty ? this.t("agree.fillField") : empty && !bad && !empty.dataset.phrase ? this.t("agree.fillField") : empty?.label && !bad ? this.t("agree.fill", { field: empty.dataset.phrase ?? empty.label }) : this.t("agree.fillSome");
     this.text(action, busy ? this.t("agree.agreeing") : state === "invalid" ? fill : verb);
     // Never removed while it works: disabled for the hand, still reachable and named.
     this.attr(action, "aria-disabled", off ? "true" : null);

@@ -44,7 +44,7 @@ Dispatched on the element, bubbling. Listen with `addEventListener`.
 
 Every node you can style, as `[data-part="…"]`.
 
-`group` · `choice` · `medallion` · `choice-text` · `choice-label` · `choice-hint` · `choice-why` · `tag` · `tick` · `note` · `continue`
+`group` · `choice` · `choice-heading` · `medallion` · `icon` · `choice-text` · `choice-label` · `choice-hint` · `choice-why` · `tag` · `tick` · `note` · `continue`
 
 ## Slots
 

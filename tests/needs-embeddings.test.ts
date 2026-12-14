@@ -34,9 +34,9 @@ describe("the kind embeddings", () => {
     expect([...EMBEDDINGS_PROVIDERS]).toEqual(providersOf("embeddings").map(p => p.id));
     expect(new Set(PROVIDER_IDS).size).toBe(PROVIDER_IDS.length);
   });
-  it("ollama: local, about 1 GB of disk, its proof, the pull and the restart, its model", () => {
+  it("ollama: local, its room with its database, its proof, the pull and the restart, its model", () => {
     expect(provider("ollama")).toMatchObject({
-      local: true, word: "ollama", signins: [], resources: { disk: "1Gi" }, models: ["qwen3-embedding:0.6b"],
+      local: true, word: "ollama", signins: [], resources: { disk: "6Gi" }, models: ["qwen3-embedding:0.6b"],
       proof: { type: "embeddings", provider: "ollama" },
       repairs: [{ kind: "model.pull", args: { model: "qwen3-embedding:0.6b" } }, { kind: "service.restart", args: { id: "ollama" } }],
     });
@@ -138,9 +138,9 @@ describe("the owner's default embeddings: the engine's answers key embeddings", 
     }
     expect(ownerFromAnswers({ embeddings: "cloud" })).toEqual({});
     expect(ownerAnswer("embeddings", "claude")).toBeUndefined();
-    // The owner's default binds an alta-os install with no question (rule 4), before the chart's default (4b).
+    // The owner's default binds an alta-os install with no question (rule 4), before what the machine can carry (6).
     const os = JSON.parse(readFileSync(join(import.meta.dirname, "..", "engine/chart.json"), "utf8"));
     expect(bind(os, { owner: ownerFromAnswers({ embeddings: "voyage" }) }).embeddings).toMatchObject({ status: "bound", provider: "voyage", rule: 4 });
-    expect(bind(os, {}).embeddings).toMatchObject({ status: "bound", provider: "ollama", rule: "4b" });
+    expect(bind(os, {}).embeddings).toMatchObject({ status: "choose", provider: "ollama", rule: 6 });
   });
 });

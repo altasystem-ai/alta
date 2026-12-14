@@ -151,22 +151,29 @@ test("a blank machine, played in the guide: machine, OpenClaw, mind, sign-in, na
 
   // The home: one card per part, in the engine's order.
   await expect.poll(() => page.evaluate(() => (window as any).__world.rail), { timeout: 20_000 }).toBe("core.settle");
+  // Where the search of its memory works: on the machine, recommended when it has the room.
+  const search = now(page, "need-embeddings");
+  await expect(search).toBeVisible({ timeout: 20_000 });
+  await pick(search, "ollama");
   await doIt(page, "part-memory");
   // The channel: the local inbox (the game page shows it), nothing to install.
   const channel = now(page, "need-channel");
   await expect(channel).toBeVisible({ timeout: 20_000 });
   await pick(channel, "inbox");
-  // The owner's short name, a value of the chart: one kept for Alta itself is refused by its pattern, before anything
-  // runs, and nothing is kept.
-  const slugStep = now(page, "value-slug");
-  await expect(slugStep).toBeVisible({ timeout: 20_000 });
-  const slug = slugStep.locator("input").first();
-  await slug.fill("alta");
-  await slug.press("Enter");
-  await expect(slugStep.locator('[data-part="error"]').first()).toBeVisible();
-  await expect(now(page, "value-slug")).toBeVisible();
-  await shot(page, "guide-6-agents-kept-name");
-  await answer(page, "value-slug", "nova");
+  // The owner's name: the narrator asks for it in its own words; the short name the files use is made from it, with no
+  // question, one kept for Alta itself left out.
+  await expect(now(page, "value-display-name")).toBeVisible({ timeout: 20_000 });
+  await expect(page.locator("#gSay")).toHaveAttribute("data-full", "My team writes documents for you. What name should it put on them?");
+  await answer(page, "value-display-name", "Alta Owner", "guide-6-owner");
+  expect(release()?.values).toMatchObject({ "display-name": "Alta Owner", slug: "altaowner" });
+  // Changed from the step's Change button: the short name follows.
+  const rail = page.locator("#rail");
+  if (await rail.getAttribute("data-view") !== "chain") await rail.locator('[data-part="all-steps"]').click();
+  const shown = railStep(page, "value-display-name");
+  await shown.locator('[data-part="change"]').click();
+  await shown.locator("input").first().fill("Ada Owner");
+  await shown.locator("input").first().press("Enter");
+  await expect.poll(() => release()?.values, { timeout: 10_000 }).toMatchObject({ "display-name": "Ada Owner", slug: "ada" });
   // The team, once with a part that fails: the card says what blocked in words, not "run the command yourself".
   engineSwitch({ fail: "agents" });
   const agents = now(page, "part-agents");
@@ -189,32 +196,13 @@ test("a blank machine, played in the guide: machine, OpenClaw, mind, sign-in, na
   await aprog.locator('[data-part="retry"]').click();
   // Tried again: the failure leaves the narrator's bubble.
   await expect(page.locator("#gSay")).not.toHaveAttribute("data-full", failLine ?? "");
-  // The answer is kept in the release.
-  expect(release()?.values?.slug).toBe("nova");
   await shot(page, "guide-6-agents-card");
   const again = agents.locator('alta-agreement [data-part="action"]');
   if (await again.isVisible().catch(() => false)) await again.click();
   await proven(page, "part-agents", 40_000);
   await doIt(page, "part-map");
   await doIt(page, "part-modules");
-  // The owner's own words for the agents, values of the chart; then Ready proves itself.
-  // The owner's name: the narrator asks for it in its own words, then says the name given, and the new one once it is
-  // changed from the step's Change button (the release's answer, never a stale one).
-  await expect(now(page, "value-display-name")).toBeVisible({ timeout: 20_000 });
-  await expect(page.locator("#gSay")).toHaveAttribute("data-full", "My team writes documents for you. What name should it put on them?");
-  await answer(page, "value-display-name", "Nova Owner");
-  await expect(page.locator("#gSay")).toHaveAttribute("data-full", "Thank you, Nova Owner. Which language should my team speak with you?", { timeout: 10_000 });
-  const rail = page.locator("#rail");
-  if (await rail.getAttribute("data-view") !== "chain") await rail.locator('[data-part="all-steps"]').click();
-  const shown = railStep(page, "value-display-name");
-  await shown.locator('[data-part="change"]').click();
-  await shown.locator("input").first().fill("Ada Owner");
-  await shown.locator("input").first().press("Enter");
-  await expect.poll(() => release()?.values?.["display-name"], { timeout: 10_000 }).toBe("Ada Owner");
-  await expect(page.locator("#gSay")).toHaveAttribute("data-full", "Thank you, Ada Owner. Which language should my team speak with you?", { timeout: 10_000 });
-  await answer(page, "value-language", "English");
-  await expect(page.locator("#gSay")).toHaveAttribute("data-full", "And your time zone, Ada Owner, so your morning brief comes at the right hour.", { timeout: 10_000 });
-  await answer(page, "value-timezone", "Europe/Paris");
+  // The language and the time zone come from the machine, with no question; then Ready proves itself.
   await expect.poll(() => page.evaluate(() => (window as any).__world.eval.views.find((v: any) => v.quest.uid === (window as any).__world.rail)?.status)).toBe("done");
   await shot(page, "guide-7-home-done");
   await next(page);
@@ -225,7 +213,7 @@ test("a blank machine, played in the guide: machine, OpenClaw, mind, sign-in, na
   const steps = readCalls().slice(before).filter(c => c.bin === "alta-step" && c.argv[1] === "apply").map(c => c.argv[0]);
   expect(steps).toEqual(["machine", "mind", "memory", "agents", "agents", "map", "modules"]);
   const agentsCall = readCalls().slice(before).find(c => c.bin === "alta-step" && c.argv[0] === "agents" && c.argv[1] === "apply")!;
-  expect(agentsCall.argv).not.toContain("nova");
+  expect(agentsCall.argv).not.toContain("ada");
   expect(readCalls().slice(before).some(c => c.bin === "openclaw" && c.argv.join(" ") === "agents set-identity --agent main --name Nova --json")).toBe(true);
   expect(errors).toEqual([]);
 });

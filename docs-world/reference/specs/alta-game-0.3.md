@@ -186,7 +186,8 @@ core agents, `agents/chart.json`, made by the part `agents` of `alta-os`), is in
 A generated `choice` step that carries a server check (`consent` with `chart { id }`, `need-<id>` with
 `chart { id, need }`, a choice `value-<id>` with `chart { id, value }`) is done when that check passes, not when an
 answer is in the save: its answer is the release's. The served step says it: a need answered lists the provider it
-goes with first and recommends none; a typed value's field carries the answer as its `default`.
+goes with first and recommends none; a typed value's field carries the answer as its `default`; a choice value, or a yes
+or no, lists the answer it has first once the step is done.
 
 ```json
 { "id": "wake", "uid": "core.wake", "act": 1, "giver": "daemon", "main": true, "reward": { "xp": 60 },

@@ -30,7 +30,7 @@ describe("installPlan", () => {
   it("reads the charts of the repository", () => expect(all.length).toBeGreaterThan(5));
   // The values a chart asks with no default, answered as the owner would (a step that runs with a value's answer is
   // complete once the value is answered: its value step comes first).
-  const VALUES: Record<string, Record<string, unknown>> = { engine: { name: "Nova", slug: "nova" }, "examples/chart-team/studio": { folder: "~/Drafts" } };
+  const VALUES: Record<string, Record<string, unknown>> = { engine: { name: "Nova", slug: "ana", "display-name": "Ana" }, "examples/chart-team/studio": { folder: "~/Drafts" } };
   for (const p of all) it(`${p}: every step passes the step rules, on every reference host`, () => {
     const c = chartOf(p);
     for (const host of [undefined, REF_HOSTS.local, REF_HOSTS["hosted-free"]]) {

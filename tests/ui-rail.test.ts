@@ -14,18 +14,24 @@ describe("rail: sizes and width", () => {
     expect(railMachine.initial({ size: "nope" as never }).state).toBe("normal");
     expect(RAIL_SIZES).toEqual(["collapsed", "normal", "wide", "full"]);
   });
-  it("the width: dragged, nudged by 16 or 64, Home/End, Enter resets; always between 320 and 560; it makes the rail normal", () => {
+  it("the width: dragged, nudged by 16 or 64, Home/End, Enter resets; always between 320 and 840; it makes the rail normal", () => {
     expect(play([{ type: "width", px: 451.6 }]).width).toBe(452);
     expect(play([{ type: "width", px: 10 }]).width).toBe(320);
     expect(play([{ type: "nudge", by: 16 }]).width).toBe(396);
     expect(play([{ type: "nudge", by: -64 }]).width).toBe(320);
-    expect(play([{ type: "edge", to: "max" }]).width).toBe(560);
+    expect(play([{ type: "edge", to: "max" }]).width).toBe(840);
     expect(play([{ type: "edge", to: "min" }, { type: "reset" }]).width).toBe(380);
     expect(play([{ type: "size", size: "wide" }, { type: "nudge", by: 16 }]).state).toBe("normal");
     expect(clampWidth(Number.NaN)).toBe(380);
   });
+  it("the panel on demand starts at 560 px and resets there", () => {
+    const p = railMachine.initial({ home: RAIL.panel });
+    expect(p.width).toBe(560);
+    expect(play([{ type: "width", px: 700 }, { type: "reset" }], p).width).toBe(560);
+  });
   it("the width each size takes in a viewport", () => {
     expect(railWidth({ state: "normal", width: 440 }, 1440)).toBe(440);
+    expect(railWidth({ state: "normal", width: 800 }, 1000)).toBe(640); // the page keeps 360 px
     expect(railWidth({ state: "wide", width: 440 }, 1440)).toBe(720);
     expect(railWidth({ state: "wide", width: 440 }, 1000)).toBe(500);
     expect(railWidth({ state: "full", width: 440 }, 1440)).toBe(1440);
@@ -55,7 +61,7 @@ describe("rail: persist", () => {
     const s = play([{ type: "width", px: 470 }, { type: "size", size: "full" }]);
     expect(JSON.parse(railSaved(s))).toEqual({ size: "normal", width: 470 });
     expect(railRead(railSaved(play([{ type: "toggle" }])))).toEqual({ size: "collapsed", width: 380 });
-    expect(railRead('{"size":"full","width":9000}')).toEqual({ width: 560 });
+    expect(railRead('{"size":"full","width":9000}')).toEqual({ width: 840 });
     expect(railRead("not json")).toEqual({});
     expect(railRead(null)).toEqual({});
   });

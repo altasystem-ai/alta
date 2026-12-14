@@ -335,6 +335,18 @@ A choice's `off` names an unknown host, or gives its reason without English and 
 
 **Réparer :** Write `"off": { "host": "hosted-free", "why": { "en": "…", "fr": "…" } }`.
 
+### `choice.soon` {#choice-soon}
+
+A choice's `soon` is not true or false.
+
+**Réparer :** Write `"soon": true` on a choice that is announced and cannot be picked yet, or leave it out.
+
+### `choice.icon` {#choice-icon}
+
+A choice's `icon` is not a name.
+
+**Réparer :** Write a name of lower-case letters, digits and dashes, such as `"icon": "telegram"`; a name the interface does not know shows the first letter of the label.
+
 ### `resources.field` {#resources-field}
 
 `resources` is not an object of known resources, or is empty.
@@ -717,9 +729,9 @@ A value's default looks like a secret.
 
 ### `chart.value-from` {#chart-value-from}
 
-`from` names an unknown key.
+`from` names an unknown key, or a value the chart does not have.
 
-**Réparer :** Use `answers.<key>` (slug, language, timezone, display_name, channel, embeddings, default_model) or `owner.<key>` (slug, display_name, language, timezone, mind, channel).
+**Réparer :** Use `values.<id>` (another text value of the chart), `answers.<key>` (slug, language, timezone, display_name, channel, embeddings, default_model) or `owner.<key>` (slug, display_name, language, timezone, mind, channel).
 
 ### `chart.need-kind` {#chart-need-kind}
 

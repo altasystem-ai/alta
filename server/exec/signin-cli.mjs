@@ -27,7 +27,8 @@ import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { childEnv } from "../lib/bins.mjs";
 import { cleanLine, runProgram } from "./proc.mjs";
-import { openInTerminal, programPath, shown } from "./terminal.mjs";
+import { openInTerminal, shown } from "./terminal.mjs";
+import { signinProgram } from "../lib/signin-program.mjs";
 
 const CORE = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "core");
 const S = await import(pathToFileURL(join(CORE, "runs", "signin.ts")).href);
@@ -83,7 +84,7 @@ const make = id => ({
   },
   probe(a) {
     const { tool } = resolve(id, a);
-    const path = tool ? programPath(tool.program) : null;
+    const path = tool ? signinProgram(tool) : null;
     // A tool pkg.install knows gets the card's "Install it first"; another one is said blocked by the card itself.
     return { installed: !!path || !tool?.pkg, absent: !path };
   },
@@ -119,7 +120,7 @@ const make = id => ({
   },
   async run(a, ctx) {
     const { tool: t, flow, way, hosts } = resolve(id, a);
-    const path = programPath(t.program);
+    const path = signinProgram(t);
     if (!path) return { ok: false, error: `Error: ${t.product} is not installed on this machine` };
     if (ctx.way === "terminal" || flow === "tool-browser") {
       if (!terminalHere(ctx.env)) return { ok: false, error: "Error: there is no Terminal window on this machine: the sign-in happens in the page" };

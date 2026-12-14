@@ -1,6 +1,7 @@
 // The step chain of the UI library (packages/ui-core/src/flows/chain.ts): the transition table, the words of each
 // step, and the real "Wake your Daemon" quest read through it (its `when` steps coming in with the answer).
 import { describe, expect, it } from "vitest";
+import { valueStep } from "../core/charts/plan";
 import { CHAIN_STATES, chainMachine, chainSteps, changeable, kindOf, releaseAnswerOf, releaseOf, stepState, type ChainS, type ChainStep, type QuestStepLike } from "../packages/ui-core/src/index";
 import { trace } from "../packages/ui-core/src/machine";
 import { served } from "../packages/ui/harness/wake";
@@ -99,6 +100,11 @@ describe("step chain: Wake your Daemon", () => {
     const name = WAKE.steps.find(s => s.id === "value-name")!;
     expect(releaseAnswerOf(name)).toBeUndefined();
     expect(releaseAnswerOf({ ...name, inputs: [{ ...(name.inputs![0] as object), default: "Nova" }] })).toBe("Nova");
+    // A choice value says its answer once done: the first of its choices.
+    const agent = valueStep("alta-os", "agent", { kind: "choice", label: { en: "Agent", fr: "Agent" }, choices: [{ id: "x", label: { en: "X", fr: "X" } }, { id: "y", label: { en: "Y", fr: "Y" } }] }, "y") as unknown as QuestStepLike;
+    (agent as { selector?: string }).selector = "value:agent";
+    expect(releaseAnswerOf(agent)).toBeUndefined();
+    expect(releaseAnswerOf(agent, true)).toBe("y");
     const chain = chainSteps([{ ...name, inputs: [{ ...(name.inputs![0] as object), default: "Nova" }] }], { done: ["value-name"] });
     expect(chain[0]).toMatchObject({ value: "Nova", answer: "Nova", done: true });
   });

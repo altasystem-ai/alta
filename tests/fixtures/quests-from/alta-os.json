@@ -5,7 +5,7 @@
     {
       "id": "from-wake", "uid": "core.from-wake", "act": 1, "giver": "daemon", "main": true,
       "title": { "en": "Wake it up", "fr": "Réveille-le" }, "reward": { "xp": 60 },
-      "from": { "chart": "alta-os", "parts": ["base", "machine", "mind"], "needs": ["mind"] },
+      "from": { "chart": "alta-os", "parts": ["base", "machine", "mind"], "needs": ["mind"], "values": ["agent", "apps", "remote", "name"] },
       "steps": [
         { "id": "film", "kind": "check", "host": "local", "check": { "type": "seen", "key": "trailer" },
           "title": { "en": "Watch the film", "fr": "Regarde le film" } },
@@ -18,7 +18,7 @@
     {
       "id": "from-settle", "uid": "core.from-settle", "act": 1, "giver": "daemon", "requires": ["core.from-wake"],
       "title": { "en": "Settle in", "fr": "Installe-toi" }, "reward": { "xp": 60 },
-      "from": { "chart": "alta-os", "parts": ["memory", "agents", "alert", "map", "modules"], "needs": ["channel", "embeddings", "database", "alert"], "ready": true },
+      "from": { "chart": "alta-os", "parts": ["memory", "agents", "alert", "map", "modules"], "needs": ["channel", "embeddings", "database", "alert"], "values": ["memory", "slug", "display-name", "language", "timezone"], "ready": true },
       "steps": [
         { "id": "part-memory", "hint": { "en": "Its memory, on your machine.", "fr": "Sa mémoire, sur ta machine." } }
       ]

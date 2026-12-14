@@ -9,6 +9,11 @@ import file from "../../setup/journey.json";
 
 /** The guide of the Setup screen (alta.onboarding/0.3). */
 export const JOURNEY: unknown = file;
+/**
+ * The charts Alta OS ships and its Setup installs: installing the app is the agreement to them, so the Setup does not
+ * open on the list of what each asks for. A chart installed from System keeps that list (chartGuide, installGuide).
+ */
+export const SHIPPED: readonly string[] = ["alta-os", "flows-inngest", "core-agents", "local-transcription"];
 
 /**
  * The guide of one chart's install (System's "See the plan"): one beat over its generated install quest, which the
@@ -17,7 +22,7 @@ export const JOURNEY: unknown = file;
 export const chartGuide = (chart: string): unknown => ({
   schema: "alta.onboarding/0.3", beats: [{ id: chart, kind: "quest", quest: `core.${chart}.install` }],
 });
-type ServedQuest = { uid?: string; from?: { chart?: string }; steps?: { id?: string }[] };
+type ServedQuest = { uid?: string; from?: { chart?: string }; steps?: { id?: string; selector?: string }[] };
 /**
  * The guide of one step of a chart (a todo of System: do it again): one beat over the quest the server serves it in
  * (the chart's own install quest, or a quest whose `from` renders the chart, such as core.hear for local-transcription),
@@ -26,7 +31,14 @@ type ServedQuest = { uid?: string; from?: { chart?: string }; steps?: { id?: str
 export function stepGuide(game: unknown, chart: string, step: string): unknown {
   const quests = ((game as { game?: { branches?: { quests?: ServedQuest[] }[] } })?.game?.branches ?? []).flatMap(b => b.quests ?? []);
   const q = quests.find(x => (x.uid === `core.${chart}.install` || x.from?.chart === chart) && (x.steps ?? []).some(s => s.id === step));
-  return q ? { schema: "alta.onboarding/0.3", beats: [{ id: chart, kind: "quest", quest: q.uid, only: [step] }] } : undefined;
+  // A need (`need-<id>`) goes with what follows from its answer: the sign-in, the pairing.
+  const need = /^need-(.+)$/.exec(step);
+  const only = need ? `need:${need[1]}` : step;
+  const shown = new Set((q?.steps ?? []).filter(s => s.id === step || s.selector === only).map(s => s.id));
+  // The setup's own words for the steps it plays here.
+  const words = (file.beats as { quest?: string; steps?: Record<string, unknown> }[]).find(b => b.quest === q?.uid)?.steps ?? {};
+  const steps = Object.fromEntries(Object.entries(words).filter(([id]) => shown.has(id)));
+  return q ? { schema: "alta.onboarding/0.3", beats: [{ id: chart, kind: "quest", quest: q.uid, only: [only], ...(Object.keys(steps).length ? { steps } : {}) }] } : undefined;
 }
 /**
  * The charts a chart's install asks for first and that have no release yet (its `requires-<id>` steps, alta-chart §15),
@@ -75,5 +87,6 @@ export async function openSession(): Promise<Session> {
   const token = takeToken();
   if (token && !new URLSearchParams(location.search).has("demo")) return { demo: false, client: createAltaClient({ token }), token };
   const { demoClient } = await import("../demo/demo");
-  return { demo: true, client: demoClient({ slow: new URLSearchParams(location.search).has("slow") }) };
+  const q = new URLSearchParams(location.search);
+  return { demo: true, client: demoClient({ slow: q.has("slow"), memory: Number(q.get("memory")) || undefined }) };
 }

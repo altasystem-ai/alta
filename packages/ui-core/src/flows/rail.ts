@@ -5,7 +5,7 @@
 //   width (px)           → normal at px, kept between MIN and MAX (the handle, dragged or moved by keys)
 //   nudge (by)           → width + by (Left/Right 16 px, with Shift 64 px)
 //   edge (min | max)     → width MIN or MAX (Home/End)
-//   reset                → normal at DEFAULT (Enter or double click on the handle)
+//   reset                → normal at its own default width (Enter or double click on the handle)
 //   toggle               → collapsed ⇄ the size before
 //   exit                 → from full: the size before (Escape)
 //   layout (sheet)       → side ⇄ sheet (under 720 px)
@@ -17,12 +17,15 @@ export const RAIL_SIZES = ["collapsed", "normal", "wide", "full"] as const;
 export type RailSize = (typeof RAIL_SIZES)[number];
 export const SHEET_DETENTS = ["peek", "half", "full"] as const;
 export type SheetDetent = (typeof SHEET_DETENTS)[number];
-export const RAIL = { min: 320, max: 560, normal: 380, step: 16, bigStep: 64, wideMax: 720, sheetBelow: 720, tab: 56 } as const;
+/** Widths in CSS px: `normal` is the rail's default, `panel` the panel on demand's, `page` what the page keeps beside it. */
+export const RAIL = { min: 320, max: 840, normal: 380, panel: 560, page: 360, step: 16, bigStep: 64, wideMax: 720, sheetBelow: 720, tab: 56 } as const;
 
 export interface RailS {
   state: RailSize;
   /** The width of `normal`, in CSS px. */
   width: number;
+  /** The width `reset` goes back to. */
+  home: number;
   /** The size before full screen or folding. */
   prev: Exclude<RailSize, "collapsed" | "full">;
   layout: "side" | "sheet";
@@ -49,15 +52,15 @@ export function railWidth(s: Pick<RailS, "state" | "width">, vw: number): number
     case "collapsed": return RAIL.tab;
     case "wide": return Math.max(Math.min(RAIL.wideMax, Math.round(vw / 2)), s.width);
     case "full": return vw;
-    default: return Math.min(s.width, vw);
+    default: return Math.min(s.width, Math.max(RAIL.min, vw - RAIL.page), vw);
   }
 }
 
-export const railMachine: Machine<RailS, RailE, never, { size?: RailSize; width?: number; sheet?: boolean }> = {
+export const railMachine: Machine<RailS, RailE, never, { size?: RailSize; width?: number; home?: number; sheet?: boolean }> = {
   states: RAIL_SIZES,
   initial: i => ({
     state: i.size && (RAIL_SIZES as readonly string[]).includes(i.size) ? i.size : "normal",
-    width: clampWidth(i.width ?? RAIL.normal), prev: "normal", layout: i.sheet ? "sheet" : "side", sheet: "half", dragging: false,
+    width: clampWidth(i.width ?? i.home ?? RAIL.normal), home: clampWidth(i.home ?? RAIL.normal), prev: "normal", layout: i.sheet ? "sheet" : "side", sheet: "half", dragging: false,
   }),
   reduce(s, e) {
     const keep = (x: RailS): Exclude<RailSize, "collapsed" | "full"> => (x.state === "wide" ? "wide" : x.state === "normal" ? "normal" : x.prev);
@@ -72,7 +75,7 @@ export const railMachine: Machine<RailS, RailE, never, { size?: RailSize; width?
       }
       case "nudge": return railMachine.reduce(s, { type: "width", px: s.width + e.by });
       case "edge": return railMachine.reduce(s, { type: "width", px: e.to === "min" ? RAIL.min : RAIL.max });
-      case "reset": return railMachine.reduce(s, { type: "width", px: RAIL.normal });
+      case "reset": return railMachine.reduce(s, { type: "width", px: s.home });
       case "toggle": return { s: s.state === "collapsed" ? patch(s, { state: s.prev }) : patch(s, { state: "collapsed", prev: keep(s) }) };
       case "exit": return s.state === "full" ? { s: patch(s, { state: s.prev }) } : { s };
       case "layout": {

@@ -44,7 +44,7 @@ Sur l'élément, ou sur une partie (`partie: attribut`). Une liste de valeurs es
 
 Chaque nœud stylable, en `[data-part="…"]`.
 
-`group` · `choice` · `medallion` · `choice-text` · `choice-label` · `choice-hint` · `choice-why` · `tag` · `tick` · `note` · `continue`
+`group` · `choice` · `choice-heading` · `medallion` · `icon` · `choice-text` · `choice-label` · `choice-hint` · `choice-why` · `tag` · `tick` · `note` · `continue`
 
 ## Emplacements
 

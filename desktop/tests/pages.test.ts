@@ -73,7 +73,7 @@ it("#setup/<chart>/<step> is Setup over that one step, in the quest the server s
     { uid: "core.hear", from: { chart: "local-transcription" }, steps: [{ id: "consent" }, { id: "part-model" }, { id: "part-connect" }] },
     { uid: "core.briefing.install", steps: [{ id: "part-schedule" }] },
   ] }] } };
-  expect(stepGuide(game, "local-transcription", "part-model")).toEqual({ schema: "alta.onboarding/0.3", beats: [{ id: "local-transcription", kind: "quest", quest: "core.hear", only: ["part-model"] }] });
+  expect(stepGuide(game, "local-transcription", "part-model")).toEqual({ schema: "alta.onboarding/0.3", beats: [{ id: "local-transcription", kind: "quest", quest: "core.hear", only: ["part-model"], steps: { "part-model": { title: { en: "The speech model", fr: "Le modèle de parole" }, hint: expect.any(Object) } } }] });
   expect(stepGuide(game, "briefing", "part-schedule")).toMatchObject({ beats: [{ quest: "core.briefing.install", only: ["part-schedule"] }] });
   expect(stepGuide(game, "local-transcription", "part-nothing")).toBeUndefined();
   expect(stepGuide({}, "alta-os", "part-base")).toBeUndefined();

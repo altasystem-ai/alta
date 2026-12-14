@@ -95,6 +95,8 @@ interface SigninTool {
   /** The proof (check `signin { tool }`): read only, never a token, an e-mail or an account name. `read: "file"`:
    *  one of `files` (~ is the home folder) exists; nothing is run and the file is never read. */
   status: { argv: readonly string[]; read: "json-loggedIn" | "json-authenticated" | "exit-0" | "file"; files?: readonly string[] };
+  /** Where its key is made, for a tool signed in to with a key: the page opens it above the field (https only). */
+  page?: string;
   /** The package of `pkg.install` that installs it (the card's "Install it first"). */
   pkg?: string;
   /**

@@ -68,7 +68,30 @@ interface Choice {
   hint?: Text;
   /** Shown with a "Recommended" tag. */
   recommended?: boolean;
+  /** Announced, not ready yet: shown greyed with "Soon" on every host, never picked, its answer refused (RFC 0018). */
+  soon?: boolean;
+  /**
+   * The icon beside the label: a name the renderer knows (a product's mark), lower-case letters, digits and dashes.
+   * A name it does not know shows the first letter of the label (RFC 0018).
+   */
+  icon?: string;
 }
+```
+
+### `CHOICE_ICON` <Badge type="info" text="const" />
+
+The form of a choice's `icon`.
+
+```ts
+const CHOICE_ICON = /^[a-z][a-z0-9-]{0,31}$/
+```
+
+### `SOON` <Badge type="info" text="const" />
+
+What a choice announced for later says.
+
+```ts
+const SOON: Text
 ```
 
 ### `Step` <Badge type="info" text="interface" />
@@ -116,6 +139,14 @@ interface Step {
    */
   selector?: string | null;
 }
+```
+
+### `choiceLookProblems` <Badge type="info" text="function" />
+
+Problems of a choice's `soon` and `icon` (RFC 0018), the same in every format with choices.
+
+```ts
+function choiceLookProblems(c: Choice): string[]
 ```
 
 ### `choicesFor` <Badge type="info" text="function" />

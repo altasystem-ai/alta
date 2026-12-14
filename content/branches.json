@@ -2328,6 +2328,9 @@
        "mind"
       ],
       "values": [
+       "agent",
+       "apps",
+       "remote",
        "name"
       ]
      },
@@ -2370,6 +2373,39 @@
        "hint": {
         "en": "Homebrew, git, Python and Node. macOS asks your password in its own window: the game never sees it",
         "fr": "Homebrew, git, Python et Node. macOS demande ton mot de passe dans sa propre fenêtre : le jeu ne le voit jamais"
+       }
+      },
+      {
+       "id": "value-agent",
+       "title": {
+        "en": "Choose the agent",
+        "fr": "Choisis l'agent"
+       },
+       "hint": {
+        "en": "The program it lives in. One today, others soon",
+        "fr": "Le programme dans lequel il vit. Un seul aujourd'hui, d'autres bientôt"
+       }
+      },
+      {
+       "id": "value-apps",
+       "title": {
+        "en": "Google Chrome and Obsidian",
+        "fr": "Google Chrome et Obsidian"
+       },
+       "hint": {
+        "en": "For the web and for notes",
+        "fr": "Pour le web et pour les notes"
+       }
+      },
+      {
+       "id": "value-remote",
+       "title": {
+        "en": "Tailscale",
+        "fr": "Tailscale"
+       },
+       "hint": {
+        "en": "To reach this machine from elsewhere. It asks for an account",
+        "fr": "Pour joindre cette machine d'ailleurs. Il demande un compte"
        }
       },
       {
@@ -2550,6 +2586,7 @@
        "alert"
       ],
       "values": [
+       "memory",
        "slug",
        "display-name",
        "language",
@@ -2558,6 +2595,17 @@
       "ready": true
      },
      "steps": [
+      {
+       "id": "value-memory",
+       "title": {
+        "en": "Choose the memory",
+        "fr": "Choisis la mémoire"
+       },
+       "hint": {
+        "en": "What it uses to remember. One today, others soon",
+        "fr": "Ce qui lui sert à se souvenir. Une seule aujourd'hui, d'autres bientôt"
+       }
+      },
       {
        "id": "need-embeddings",
        "title": {
@@ -2599,21 +2647,21 @@
        }
       },
       {
-       "id": "value-slug",
+       "id": "value-display-name",
        "title": {
-        "en": "Give your short name",
-        "fr": "Donne ton nom court"
+        "en": "What do I call you?",
+        "fr": "Comment je t'appelle ?"
        },
        "hint": {
-        "en": "Lowercase letters and digits, no space: your first name, for example",
-        "fr": "Lettres minuscules et chiffres, sans espace : ton prénom, par exemple"
+        "en": "A first name or a nickname is fine",
+        "fr": "Un prénom ou un surnom suffit"
        },
        "inputs": [
         {
-         "id": "slug",
+         "id": "display-name",
          "label": {
-          "en": "Your short name",
-          "fr": "Ton nom court"
+          "en": "Your name",
+          "fr": "Ton nom"
          }
         }
        ]

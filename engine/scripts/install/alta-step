@@ -3,6 +3,7 @@
 
     alta-step list [--json]
     alta-step <part> plan|apply|check [--answers FILE] [--with IDS] [--steps IDS] [--slug SLUG] [--group GROUP]
+              [--apps LIST]
                                       [--company] [--channel telegram|none] [--embeddings ollama|openai|voyage]
                                       [--database own|existing] [--model local|claude|codex]
                                       [--untested-platform] [--secrets-stdin]
@@ -222,7 +223,7 @@ def cmd_part(pid, argv):
         return usage(f"{pid} needs a mode: plan, apply or check")
     mode, rest = argv[0], argv[1:]
     passthrough, untested, secrets_stdin, i = [], False, False, 0
-    takes_value = {"--answers", "--with", "--steps", "--slug", "--group", "--channel", "--embeddings", "--database", "--model"}
+    takes_value = {"--answers", "--with", "--steps", "--slug", "--group", "--channel", "--embeddings", "--database", "--model", "--apps"}
     while i < len(rest):
         a = rest[i]
         if a == "--untested-platform":
@@ -245,6 +246,8 @@ def cmd_part(pid, argv):
         i += 1
     if "--with" in passthrough and pid not in ("memory", "modules"):
         return usage("--with belongs to the modules part (module ids) or the memory part (the add-on supabase)")
+    if "--apps" in passthrough and pid != "machine":
+        return usage("--apps belongs to the machine part (tailscale-app, google-chrome, obsidian, or none)")
     secrets = {}
     if secrets_stdin:
         secrets, why = read_secrets(sys.stdin)
@@ -278,6 +281,10 @@ def cmd_part(pid, argv):
     if "--model" in passthrough:   # the machine library reads the model choice from ALTA_MODEL
         j = passthrough.index("--model")
         env["ALTA_MODEL"] = passthrough[j + 1]
+        del passthrough[j:j + 2]
+    if "--apps" in passthrough:   # the machine library reads the apps to install from ALTA_APPS
+        j = passthrough.index("--apps")
+        env["ALTA_APPS"] = passthrough[j + 1]
         del passthrough[j:j + 2]
     env["PYTHONUNBUFFERED"] = "1"   # the report reaches the caller line by line, as it happens
     argv_b = [sys.executable, BOOTSTRAP, mode, "--part", pid, "--json", "--non-interactive"] + \

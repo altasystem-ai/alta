@@ -4,9 +4,10 @@ import { test as base, expect, type APIRequestContext, type Locator, type Page }
 import { existsSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 
-// ALTA_E2E_PORTS=<demo>,<write>[,<flows>] moves the servers (default 8799,8798; the flows server takes the third
-// value, else the port just below the two: 8797), so two checkouts can run their tests at once.
-const [demoPort, writePort, flowsPort = Math.min(demoPort, writePort) - 1] = (process.env.ALTA_E2E_PORTS ?? "8799,8798").split(",").map(Number);
+// ALTA_E2E_PORTS=<demo>,<write>[,<flows>[,<setup>]] moves the servers (default 8799,8798; the flows server takes the
+// third value, else the port just below the two: 8797; the setup server the fourth, else two below the flows': 8795),
+// so two checkouts can run their tests at once.
+const [demoPort, writePort, flowsPort = Math.min(demoPort, writePort) - 1, setupPort = flowsPort - 2] = (process.env.ALTA_E2E_PORTS ?? "8799,8798").split(",").map(Number);
 export const SERVERS = {
   /** The demo state, read only. */
   demo: { port: demoPort, base: `http://127.0.0.1:${demoPort}`, token: "e2e-token" },
@@ -15,6 +16,9 @@ export const SERVERS = {
   /** The flows of a temporary home (the two example flows added), --allow-flows, agents played by the fake `claude`,
    *  and the UI library's harness built and served with --ui: the Flows console's elements over the real routes. */
   flows: { port: flowsPort, base: `http://127.0.0.1:${flowsPort}`, token: "e2e-flows-token" },
+  /** A blank Mac: an empty temporary home, the fake programs without Claude Code and Codex, every capability, and Alta
+   *  OS's own page (desktop/) built and served with --ui. */
+  setup: { port: setupPort, base: `http://127.0.0.1:${setupPort}`, token: "e2e-setup-token" },
 } as const;
 export type ServerName = keyof typeof SERVERS;
 
@@ -65,8 +69,8 @@ export function forgetRelease(id = "alta-os", home = process.env.ALTA_E2E_WRITE_
 /** The consent of alta-os and answers to its steps, as the game's steps write them (POST /api/charts/consent, /answer). */
 export async function answerChart(request: APIRequestContext, o: { needs?: Record<string, string>; values?: Record<string, string> } = {}, id = "alta-os") {
   expect((await api(request, "write", "POST", "/api/charts/consent", { id })).status).toBe(200);
-  for (const [need, provider] of Object.entries(o.needs ?? {})) expect((await api(request, "write", "POST", "/api/charts/answer", { id, need, provider })).status).toBe(200);
-  for (const [value, answer] of Object.entries(o.values ?? {})) expect((await api(request, "write", "POST", "/api/charts/answer", { id, value, answer })).status).toBe(200);
+  for (const [need, provider] of Object.entries(id === "alta-os" ? { embeddings: "ollama", ...o.needs } : o.needs ?? {})) expect((await api(request, "write", "POST", "/api/charts/answer", { id, need, provider })).status, need).toBe(200);
+  for (const [value, answer] of Object.entries(o.values ?? {})) expect((await api(request, "write", "POST", "/api/charts/answer", { id, value, answer })).status, value).toBe(200);
 }
 
 /** The fake programs' journal of the write server (its home is created by playwright.config.ts). */

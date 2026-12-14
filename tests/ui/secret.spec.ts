@@ -76,7 +76,7 @@ test("handed once to the client, in the body of one POST to the same origin, the
   await open(page, "c=secret-step");
   const agree = page.locator('alta-agreement [data-part="action"]');
   await expect(page.locator("alta-agreement")).toHaveAttribute("data-state", "invalid");
-  await expect(agree).toHaveText("Fill in Telegram bot token first");
+  await expect(agree).toHaveText("Fill in the field first");
   await type(page, "alta-secret-field", SECRET);
   await expect(page.locator("alta-agreement")).toHaveAttribute("data-state", "ready");
   await expect(agree).toHaveText("Turn on");

@@ -50,7 +50,7 @@ export const ALTA_PART_PHASES: Readonly<Record<string, readonly TablePhase[]>> =
   machine: [
     phase("settings", "Name and power settings", "Nom et alimentation", 0.5),
     phase("tools", "Command line tools", "Outils en ligne de commande", 4),
-    phase("apps", "A few apps", "Quelques apps", 3),
+    phase("apps", "Google Chrome, Obsidian or Tailscale, as chosen", "Google Chrome, Obsidian ou Tailscale, selon le choix", 3),
     phase("folders", "Folders and paths", "Dossiers et chemins", 0.5),
     ofRuntime("runtime", n => t(`${n.en}, the app and its command line`, `${n.fr}, l'app et sa ligne de commande`),
       "The agents' program, its app and command line", "Le programme des agents, son app et sa ligne de commande", 2),

@@ -33,6 +33,8 @@ describe("a cause that makes proofs unreadable makes one proof fail", () => {
   const ran: string[] = [];
   const run = async (r: { id: string }) => { ran.push(r.id); return { ok: true }; };
   let guard: any, runCheck: any, openclawModel: any, openclawChannel: any, ollama: Server, port = 0;
+  // The Gateway as alta-os watches it: the port of its service answers.
+  const registerOpenclaw = (p: number) => writeFileSync(join(HOME, ".local/state/alta/services/openclaw.json"), JSON.stringify({ id: "openclaw", owner: "alta-os", label: "ai.openclaw.gateway", port: p, since: "2026-12-05T09:00:00Z" }));
   const registerOllama = (p: number) => {
     mkdirSync(join(HOME, ".local/state/alta/services"), { recursive: true });
     writeFileSync(join(HOME, ".local/state/alta/services/ollama.json"), JSON.stringify({ id: "ollama", owner: "alta-os", label: "ai.altasystem.ollama", port: p, since: "2026-12-05T09:00:00Z" }));
@@ -42,10 +44,17 @@ describe("a cause that makes proofs unreadable makes one proof fail", () => {
     for (let i = 0; i < n; i++) all.push(await guard.guardOnce({ caps: { repair: true }, now: T + i * 300_000, run }));
     return all;
   };
+  const closedPort = async () => {
+    const dead = createServer();
+    await new Promise<void>(r => dead.listen(0, "127.0.0.1", () => r()));
+    const p = (dead.address() as any).port as number;
+    await new Promise<void>(r => dead.close(() => r()));
+    return p;
+  };
   const row = (rows: any[], proof: string) => rows.find((r: any) => r.proof === proof);
 
   beforeAll(async () => {
-    install("alta-os", join(ROOT, "engine"), { bindings: { mind: "local", channel: "telegram" } });
+    install("alta-os", join(ROOT, "engine"), { bindings: { mind: "local", channel: "telegram", embeddings: "ollama" } });
     install("runtime-openclaw", join(ROOT, "runtimes/openclaw/runtime-openclaw"));
     install("core-agents", join(ROOT, "agents"));
     mkdirSync(join(HOME, ".config/alta"), { recursive: true });
@@ -55,6 +64,7 @@ describe("a cause that makes proofs unreadable makes one proof fail", () => {
     await new Promise<void>(r => ollama.listen(0, "127.0.0.1", () => r()));
     port = (ollama.address() as any).port;
     registerOllama(port);
+    registerOpenclaw(port);
     guard = await import("../server/charts/guard.mjs" as any);
     runCheck = (await import("../server/checks/index.mjs" as any)).runCheck;
     // OpenClaw's model and channel checks cache its reading 5 s and retries 2 s apart: no cache between states, short retries.
@@ -63,7 +73,7 @@ describe("a cause that makes proofs unreadable makes one proof fail", () => {
     openclawChannel = await import("../runtimes/openclaw/checks/channel.mjs" as any);
   });
   afterAll(() => { ollama?.close(); });
-  afterEach(() => { delete process.env.FAKE_OPENCLAW_FAIL; delete process.env.FAKE_OLLAMA_FAIL; ran.length = 0; reset(); registerOllama(port); openclawModel.forget(); openclawChannel.forget(); });
+  afterEach(() => { delete process.env.FAKE_OPENCLAW_FAIL; delete process.env.FAKE_OLLAMA_FAIL; ran.length = 0; reset(); registerOllama(port); registerOpenclaw(port); openclawModel.forget(); openclawChannel.forget(); });
 
   it("the charts carry the proofs this test reads", async () => {
     const C = await import("../server/lib/charts.mjs" as any);
@@ -81,24 +91,22 @@ describe("a cause that makes proofs unreadable makes one proof fail", () => {
 
   it("OpenClaw installed, its Gateway not answering: runtime-alive fails and runtime.recover runs; the others are unverifiable and launch nothing", async () => {
     process.env.FAKE_OPENCLAW_FAIL = GATEWAY_DOWN;
+    registerOpenclaw(await closedPort());
     const rs = await rounds(2);
     expect(row(rs[0], "runtime-alive")).toMatchObject({ status: "fail", decision: "wait" });
     expect(row(rs[1], "runtime-alive")).toMatchObject({ status: "fail", decision: "run", result: "ran" });
     for (const p of ["guardian-present", "operator-present", "reviewer-present", "architect-present", "need-local", "need-telegram"]) {
       expect(row(rs[0], p), p).toEqual({ chart: expect.any(String), proof: p, status: "unverifiable" });
     }
-    expect(ran).toEqual(["recover-runtime"]);
+    // alta-os restarts the service it watches; a runtime chart installed on its own adds its own repair.
+    expect(ran).toEqual(["restart-openclaw", "recover-runtime"]);
     // The skill check (no chart carries one as an alive proof) answers the same way.
     const k = await runCheck({ type: "skill", name: "weather" }, { home: HOME, map: null, bridges: null, skills: async () => null, chart: "alta-os" });
     expect(k.status).toBe("unverifiable");
   });
 
   it("Ollama stopped: ollama-up fails and restart-ollama runs; need-ollama stays unverifiable, no pull", async () => {
-    const dead = createServer();
-    await new Promise<void>(r => dead.listen(0, "127.0.0.1", () => r()));
-    const closed = (dead.address() as any).port;
-    await new Promise<void>(r => dead.close(() => r()));
-    registerOllama(closed);
+    registerOllama(await closedPort());
     process.env.FAKE_OLLAMA_FAIL = "list";
     const rs = await rounds(2);
     expect(row(rs[0], "ollama-up")).toMatchObject({ status: "fail", decision: "wait" });
