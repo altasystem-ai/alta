@@ -1679,7 +1679,8 @@
      "from": {
       "chart": "flows-inngest",
       "parts": [
-       "install"
+       "install",
+       "mcp-events"
       ],
       "needs": [
        "database"
@@ -1707,6 +1708,17 @@
        "hint": {
         "en": "Inngest and its worker, on this machine only. Its state goes in the memory's database server, in a database of its own",
         "fr": "Inngest et son worker, sur cette machine seulement. Son état va dans le serveur de base de données de la mémoire, dans une base à lui"
+       }
+      },
+      {
+       "id": "part-mcp-events",
+       "title": {
+        "en": "Let your agents say what happens",
+        "fr": "Laisse tes agents dire ce qui arrive"
+       },
+       "hint": {
+        "en": "An event an agent says can start a flow",
+        "fr": "Un événement dit par un agent peut démarrer un flow"
        }
       }
      ]

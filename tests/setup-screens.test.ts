@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { checkOnboarding } from "../core/onboarding/onboarding";
+import { mcpParts } from "../core/charts/mcp";
 import { valueStep } from "../core/charts/plan";
 import { afterAnswer, answerProblems, prefilled, suggested, valueProblems, type Value } from "../core/charts/values";
 import { choicesFor } from "../core/steps/step";
@@ -44,6 +45,25 @@ describe("the questions of the setup Alta OS ships", () => {
     const rows = choicesFor(step.def as never, mac(8));
     expect(rows.map(r => r.choice.id)).toEqual(["openai", "voyage", "ollama"]);
     expect(rows[2].off?.en).toMatch(/16 GB of memory/);
+  });
+});
+
+describe("the setup leaves no part out", () => {
+  const PLACES = JSON.parse(readFileSync(join(ROOT, "content/branches.json"), "utf8")).branches.flatMap((b: any) => b.quests);
+  const charts: Record<string, any> = Object.fromEntries(["engine", "modules/flows-inngest", "modules/local-transcription"].map(f => [json(`${f}/chart.json`).id, json(`${f}/chart.json`)]));
+  it("every part of a chart it installs, the MCP servers' included, is played by a beat and has its line", () => {
+    const rows = new Set(G.install.flatMap((r: any) => r.steps));
+    for (const [id, chart] of Object.entries(charts)) {
+      const beats = GUIDE.beats.filter((b: any) => PLACES.find((q: any) => q.uid === b.quest)?.from?.chart === id);
+      expect(beats.length, id).toBeGreaterThan(0);
+      for (const p of [...mcpParts(chart), ...chart.parts] as { id: string; when?: { need?: string } }[]) {
+        // The alert channel: an optional need the setup does not ask for.
+        if (p.when?.need === "alert") continue;
+        const beat = beats.find((b: any) => b.only.includes(`part:${p.id}`));
+        expect(beat?.id, `${id}: part ${p.id}`).toBeDefined();
+        expect(rows, `${id}: line of ${p.id}`).toContain(`${beat.id}/part-${p.id}`);
+      }
+    }
   });
 });
 

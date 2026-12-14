@@ -203,8 +203,8 @@ need the chart are not run and a warning `env.charts` says so):
 - `quest.from-step`: an own step with `run`, `inputs`, `choices` or `saves`; an entry for a generated step that gives
   anything but words, a hint on `consent`, a step this quest does not render (on any machine), or a choice or input id
   the generated step does not have.
-- `quest.from-cover` (with the whole game): once a quest names a chart, each part, sign-in, need and value of it, and
-  `ready`, is named by exactly one quest.
+- `quest.from-cover` (with the whole game): once a quest names a chart, each part (the `mcp-<server>` part of each MCP
+  server it gives included), sign-in, need and value of it, and `ready`, is named by exactly one quest.
 - `quest.from-order` (with the whole game): more than one `from` quest of a chart that requires no other; a quest
   whose generated steps come after a step of another `from` quest of the same chart (in the install order the chart
   renders with no machine given: no host, no player's bindings; `consent` and `requires-<chart>` left out) without

@@ -386,7 +386,8 @@
           "fr": "Fait tourner les automatisations, même après un redémarrage"
         },
         "steps": [
-          "flows/part-install"
+          "flows/part-install",
+          "flows/part-mcp-events"
         ],
         "size": 150,
         "minutes": 2
@@ -823,13 +824,24 @@
       "quest": "core.flows",
       "host": "local",
       "only": [
-        "part:install"
+        "part:install",
+        "part:mcp-events"
       ],
       "say": {
         "en": "Then the flows engine: it keeps each run of a flow going, step by step, even after a restart.",
         "fr": "Ensuite le moteur des flows : il fait avancer chaque run d'un flow, étape par étape, même après un redémarrage."
       },
       "steps": {
+        "part-mcp-events": {
+          "title": {
+            "en": "The agents' events",
+            "fr": "Les événements des agents"
+          },
+          "hint": {
+            "en": "Connects the agents to the flows engine: an event an agent says can start a flow.",
+            "fr": "Relie les agents au moteur des flows : un événement dit par un agent peut démarrer un flow."
+          }
+        },
         "part-install": {
           "title": {
             "en": "The flows engine",

@@ -111,9 +111,9 @@ test("the arrows move between the tabs; what the runtime has not read yet says s
   const plan = K("core-agents", "automation", "guardian-night-plan");
   await change(page, plan, { sync: "unknown", health: "unknown", reason: "NotObserved" });
   // Neither axis read: said once.
-  await expect(row(page, plan).locator('[data-part="row-word"]')).toHaveText("Not read");
+  await expect(row(page, plan).locator('[data-part="row-word"]')).toHaveText("Not checked yet");
   await row(page, plan).click();
-  await expect(drawer(page).locator('[data-part="why-words"]')).toHaveText("The runtime cannot tell its state.");
+  await expect(drawer(page).locator('[data-part="why-words"]')).toHaveText("Nothing has been able to check it yet. The guard checks every 5 minutes.");
   await expect(drawer(page).locator('[data-part="action"]')).toHaveCount(0);
 
   // Outside any chart: no state, a note, never an action.

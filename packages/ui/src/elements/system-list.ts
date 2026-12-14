@@ -272,7 +272,7 @@ export class AltaSystemList extends AltaElement {
 }
 
 /** The words of a row: "available", or its sync then its health in the standard's words ("As wanted · Works"); once,
- *  the sync's ("Not read"), when neither axis is known; none outside any chart. */
+ *  the sync's ("Not checked yet"), when neither axis is known; none outside any chart. */
 export function wordOf(el: { t(key: StringKey, vars?: Record<string, string | number>): string; langOf: string }, i: { available?: true; sync?: SyncStatus; health?: HealthStatus }): string {
   if (i.available) return el.t("system.word.available");
   // Not known on either axis: said once (the states compared, not their words).
