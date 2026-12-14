@@ -47,6 +47,25 @@ describe("the uid of an instance's generated quest", () => {
   });
 });
 
+describe("an automation of an instance of a space", () => {
+  it("is named by its runtime name at its step, its removal and its retirement: <space>--<key>", async () => {
+    const { installPlan } = await import("../core/charts/plan");
+    const lead = json(join(ROOT, "modules/team-lead/chart.json"));
+    const keyOf = (steps: any[], id: string) => steps.find(s => s.id === id)?.run.args.key;
+    const values = { "report-day": "monday" };
+    expect(keyOf(installPlan(lead, { values }).install.steps, "part-report-monday")).toBe("report-monday");
+    expect(keyOf(installPlan(lead, { values, space: "default" }).install.steps, "part-report-monday")).toBe("report-monday");
+    const p = installPlan(lead, { values, space: "atelier-nord" });
+    expect(keyOf(p.install.steps, "part-report-monday")).toBe("atelier-nord--report-monday");
+    expect(keyOf(p.remove.steps, "undo-report-monday")).toBe("atelier-nord--report-monday");
+  });
+  it("a value that only contains sk- inside a word is not taken for a secret", async () => {
+    const { SECRETISH } = await import("../server/exec/args.mjs" as any);
+    expect(SECRETISH.test("ask-owner")).toBe(false);
+    expect(SECRETISH.test("sk-ant0123")).toBe(true);
+  });
+});
+
 describe("one chart installed in two spaces", () => {
   let R: any, G: any, C: any, T: any, engine: any, partTag: any, runCheck: any;
   const servers = () => { const f = join(HOME, ".fake-openclaw-config.json"); return existsSync(f) ? json(f)["mcp.servers"] ?? {} : {}; };
