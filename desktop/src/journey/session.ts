@@ -22,7 +22,7 @@ export const SHIPPED: readonly string[] = ["alta-os", "flows-inngest", "core-age
 export const chartGuide = (chart: string): unknown => ({
   schema: "alta.onboarding/0.3", beats: [{ id: chart, kind: "quest", quest: `core.${chart}.install` }],
 });
-type ServedQuest = { uid?: string; from?: { chart?: string }; steps?: { id?: string }[] };
+type ServedQuest = { uid?: string; from?: { chart?: string }; steps?: { id?: string; selector?: string }[] };
 /**
  * The guide of one step of a chart (a todo of System: do it again): one beat over the quest the server serves it in
  * (the chart's own install quest, or a quest whose `from` renders the chart, such as core.hear for local-transcription),
