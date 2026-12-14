@@ -1,0 +1,127 @@
+// A guide played as a few screens (RFC 0018): the `screens` of alta.onboarding/0.3 (core/onboarding), what they ask and
+// install on a machine (packages/ui-core/src/flows/screens.ts) with the guide Alta OS ships, a value made from another
+// one, an option announced (`soon`), and a key typed in the page, taken before anything is awaited.
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import { checkOnboarding } from "../core/onboarding/onboarding";
+import { afterAnswer, answerProblems, prefilled, type Value } from "../core/charts/values";
+import { choicesFor } from "../core/steps/step";
+import { REF_HOSTS, type Host } from "../core/platform/platform";
+import { answersOf, cardOf, journey, journeyClient, proposed, questionsOf, rowsOf, screensOf, weightOf, type AltaClient, type GameAnswer } from "../packages/ui-core/src/index";
+import { servedGame, type FakeRelease } from "../packages/ui/harness/wake";
+
+const ROOT = join(import.meta.dirname, "..");
+const json = (p: string) => JSON.parse(readFileSync(join(ROOT, p), "utf8"));
+const GUIDE = json("desktop/setup/journey.json");
+const G = screensOf(GUIDE)!;
+const SHIPPED = ["alta-os", "flows-inngest", "core-agents", "local-transcription"];
+const GiB = 2 ** 30;
+const mac = (memory: number, more: object = {}): Host => ({ ...REF_HOSTS.local, machine: { cores: 10, memory: memory * GiB, disk: 500 * GiB } as never, ...more });
+const view = (host: Host, release: FakeRelease = {}) =>
+  journey(GUIDE, { game: servedGame(host, release), checks: {}, proven: {}, host } as GameAnswer, {}, { shipped: SHIPPED });
+/** The answers once every screen is passed: what is picked, else what the screen proposes. */
+const answers = (host: Host, v: ReturnType<typeof view>, picks: Record<string, string> = {}) => {
+  const given = questionsOf(G, v, host).flatMap(q => q.asks.map(a => [a.ask.step, proposed(a, host)] as const)).filter((x): x is readonly [string, string] => x[1] !== undefined);
+  return answersOf(v, { ...Object.fromEntries(given), ...picks });
+};
+const asks = (host: Host) => questionsOf(G, view(host), host).map(q => [q.screen.id, q.asks.filter(a => a.shown).map(a => a.ask.step)]);
+
+describe("the questions of the setup Alta OS ships", () => {
+  it("four screens, each question once; a Postgres already there adds its own", () => {
+    expect(asks(mac(64))).toEqual([
+      ["agent", ["assistant/value-agent"]], ["mind", ["assistant/need-mind"]],
+      ["memory", ["team/value-memory", "team/need-embeddings"]], ["names", ["assistant/value-name", "team/value-display-name"]],
+    ]);
+    expect(asks(mac(64, { found: ["postgres"] }))[2]).toEqual(["memory", ["team/value-memory", "team/need-embeddings", "team/need-database"]]);
+  });
+  it("the memory's search is proposed by what the machine carries: on it from 16 GB, online under", () => {
+    const of = (m: number) => answers(mac(m), view(mac(m)))["team/need-embeddings"];
+    expect([of(8), of(16), of(64)]).toEqual(["openai", "ollama", "ollama"]);
+    // Too big for this machine: still shown, last, with what is missing.
+    const step = view(mac(8)).steps.find(s => s.step === "need-embeddings")!;
+    const rows = choicesFor(step.def as never, mac(8));
+    expect(rows.map(r => r.choice.id)).toEqual(["openai", "voyage", "ollama"]);
+    expect(rows[2].off?.en).toMatch(/16 GB of memory/);
+  });
+});
+
+describe("the lines of the install and the card", () => {
+  const lines = (picks: Record<string, string>, on: Record<string, boolean> = {}) => {
+    const host = mac(64), v = view(host, { picked: { mind: picks["assistant/need-mind"] ?? "claude", embeddings: picks["team/need-embeddings"] ?? "ollama" } });
+    return rowsOf(G, v, answers(host, v, picks), on);
+  };
+  it("follow the answers", () => {
+    expect(lines({}).map(r => r.row.id)).toEqual(["tools", "openclaw", "claude", "memory", "team", "flows", "voice", "apps", "remote"]);
+    const other = lines({ "assistant/need-mind": "codex", "team/need-embeddings": "openai" }).map(r => r.row.id);
+    expect(other).toEqual(["tools", "openclaw", "codex", "openai-key", "memory-online", "team", "flows", "voice", "apps", "remote"]);
+  });
+  it("a line left out weighs nothing", () => {
+    const all = weightOf(lines({})), less = weightOf(lines({}, { voice: false }));
+    expect(all.mb - less.mb).toBe(550);
+    expect(less.minutes).toBeLessThan(all.minutes);
+  });
+  it("the card says only what the screens already passed answered", () => {
+    const host = mac(64), v = view(host), a = answers(host, v, { "assistant/value-name": "Nova", "team/value-display-name": "Ana" });
+    expect(cardOf(G, v, a, 1)).toMatchObject({ icon: "openclaw", name: { en: "OpenClaw" } });
+    expect(cardOf(G, v, a, 1).facts.every(f => !f.values.length)).toBe(true);
+    const whole = cardOf(G, v, a);
+    expect(whole).toMatchObject({ name: "Nova", kind: { en: "OpenClaw" } });
+    expect(whole.facts.map(f => f.label)).toHaveLength(3);
+    expect(whole.facts[2].values).toEqual(["Ana"]);
+  });
+});
+
+describe("screens: the rules", () => {
+  const problems = (change: (s: any) => void) => {
+    const g = structuredClone(GUIDE); change(g.screens);
+    return checkOnboarding(g, new Set(g.beats.map((b: any) => b.quest)));
+  };
+  it("the guide passes; a step the guide does not play, a question asked twice, no line, an answer that is neither", () => {
+    expect(problems(() => {})).toEqual([]);
+    expect(problems(s => { s.questions[0].asks[0].step = "nowhere/value-agent"; })).toContainEqual(expect.stringMatching(/nowhere\/value-agent is not/));
+    expect(problems(s => { s.questions[1].asks.push(s.questions[0].asks[0]); })).toContainEqual(expect.stringMatching(/asked twice/));
+    expect(problems(s => { s.install = []; })).toContainEqual(expect.stringMatching(/at least one line/));
+    expect(problems(s => { s.answers.push({ step: "assistant/value-apps" }); })).toContainEqual(expect.stringMatching(/takes is .* or as/));
+  });
+  it("screens needs 0.3", () => {
+    expect(checkOnboarding({ ...structuredClone(GUIDE), schema: "alta.onboarding/0.2" }, new Set(GUIDE.beats.map((b: any) => b.quest)))).toContain("screens needs 0.3");
+  });
+});
+
+describe("a value made from another one, an option announced", () => {
+  const values = json("engine/chart.json").values as Record<string, Value>;
+  it("the short name comes from the owner's name, and follows it until answered on its own", () => {
+    expect(prefilled(values, { answers: { display_name: "Zoé Martin" } })).toMatchObject({ slug: "zoe" });
+    expect(prefilled(values, { answers: { display_name: "Alta" } }).slug).toBe("alta1"); // a reserved word
+    const first = afterAnswer(values, { "display-name": "Zoé Martin", slug: "zoe" }, "display-name", "Ana Lima");
+    expect(first).toMatchObject({ "display-name": "Ana Lima", slug: "ana" });
+    expect(afterAnswer(values, { "display-name": "Ana Lima", slug: "boss" }, "display-name", "Iris")).toMatchObject({ slug: "boss" });
+  });
+  it("an option that is `soon` is no answer", () => {
+    expect(answerProblems(values, "agent", "openclaw")).toEqual([]);
+    expect(answerProblems(values, "agent", "hermes").length).toBeGreaterThan(0);
+  });
+});
+
+describe("a key typed in the page", () => {
+  it("is taken in the tick of the agreement: nothing is read from the server between the two", async () => {
+    const order: string[] = [];
+    const host = mac(8);
+    const game = { game: servedGame(host, { picked: { embeddings: "openai" } }), checks: {}, proven: {}, host, charts: { "alta-os": "0.9.0" } };
+    const base = {
+      async game() { order.push("game"); return game; },
+      async plan() { return { planId: "p", executor: "signin.cli", card: {} }; },
+      async agree() { order.push("agree"); return { id: "r", executor: "signin.cli", state: "ok" }; },
+      async chartConsent() { order.push("consent"); return {}; },
+      async save() { return {}; },
+    } as unknown as AltaClient;
+    const c = journeyClient(base, { shipped: SHIPPED });
+    await c.plan({ quest: "core.settle", step: "signin-need-openai" });
+    order.length = 0;
+    const p = c.agree("p", { executor: "signin.cli" });
+    expect(order).toEqual(["agree"]);
+    await p;
+    expect(order).not.toContain("consent");
+  });
+});

@@ -29,6 +29,7 @@ Conventions for every entry:
 | 13 | NarratorLine | `alta-narrator-line` | a step's `why`, a sign-in's `why`, generated or overridden quest text | yes |
 | 14 | AchievementToast | `alta-achievement-toast` | a proof that turned `Ready` | yes |
 | 15 | RepairGrants | `alta-repair-grants` | `repairs` + `alta.grants/0.1` | after the chart work lands |
+| 24 | Setup | `alta-setup` | the `screens` of a guide (alta.onboarding/0.3) | no |
 | 16 | Provider | `alta-provider` | nothing: gives `client`, `lang`, `host`, theme to its descendants | yes |
 
 Renderers besides the game read the same components: a chart's page in the store, the docs' live examples, a future
@@ -370,6 +371,9 @@ recommended, resources, host, off }`. `ResourceGate` compares `resources` to the
 picked | dimmed | off"`, and when off `data-off="resources | host | os | hosted"` with `data-short="memory disk"`
 (the keys that are short). `ResourceGate` alone: `ok | short | unmeasured` (a resource that was not measured is
 never refused).
+
+A choice `soon` is off with the tag "Soon" (`data-off="soon"`), last, on one line. `data-even` on the group (two
+options or more that are all ready): cards of the same size, side by side.
 
 **Events.** `alta-pick` *(c)* `{ id }` (at the click), `alta-picked` `{ id }` (after the pick pause),
 `alta-choice-off` `{ id, reason }` (the person tried a greyed one: the reason is read out).
@@ -770,6 +774,35 @@ ended while it ran or asked, muted; never the answer form).
 **Accessibility.** Rows are buttons; marks are `aria-hidden` beside their word; the step panel is a labelled region
 whose heading takes the focus; the item tabs use `role="tab"`; the answer and start forms label every field and say
 their errors with `role="alert"`.
+
+---
+
+## 24. Setup `alta-setup`
+
+**Purpose.** The whole setup of a machine as a few screens, for an interface that ships its own charts: the questions,
+one list of what is installed with the single agreement, the install, the end. Beside the drawer, a card of what is
+being made fills in with each answer.
+
+**Renders.** The `screens` of a guide (alta.onboarding/0.3, "Screens") over the same `journey()` as `alta-journey`:
+the steps, their states and their proofs come from the server, never from the element.
+
+**States.** Host: `loading | start | questions | review | install | done | error`. In `start` and `done` it draws
+nothing: the page shows its own welcome and its own end. `drawer`: `data-screen="question | review | install |
+signin"`; `row`: `data-state="done | now | todo | bad"`.
+
+**Events.** `alta-setup-change` `{ phase }`; `alta-setup-need` `{ kind, title }` when the person is needed (a sign-in,
+a window of the system, a step that keeps failing): the page may send a notification.
+
+**Props.** `onboarding` (the guide), `shipped` (the charts the interface ships), `begin()` (from `start` to the first
+question), `made` (read only: the name, the icon and the facts of the card). Attribute: `heading`.
+
+**The agreement.** The Install button agrees to the steps of the charts in `shipped` only. Every plan is still asked
+and kept in the details. A plan that asks for a secret, or a step of another chart, waits for its own card. A step
+that fails is tried again by itself after 8 seconds, 30 seconds and 2 minutes, then waits for "Try again".
+
+**Accessibility.** One heading per screen, focused when the screen changes; the drawer's handle is a `separator` moved
+with the arrow keys (460 to 900 px, kept on this browser); the progress is a `progressbar` with its percentage in
+words; the part to install is a list, each state a word.
 
 ---
 

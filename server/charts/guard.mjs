@@ -269,8 +269,8 @@ export async function guardOnce({ caps = {}, now = Date.now(), run = runRepair, 
     const ic = installedChart(id);
     if (!ic || release(id)?.removing) continue;
     const digests = Object.fromEntries((ic.chart.repairs ?? []).map(r => [r.id, repairDigest(ic.chart, r.id)]));
-    // A proof with a `when` is read only while its answer or its provider holds (alta-chart §13): no Ollama is awaited
-    // for a memory searched online.
+    // A proof whose `when` names a value is read only while the release holds one of its answers (alta-chart §12):
+    // OpenClaw is not restarted where another agent was chosen.
     const chosen = B.withBindings(V.withDefaults(ic.raw.values, ic.release.values ?? {}), releaseBindings(ic.raw, ic.release));
     for (const proof of ic.chart.proofs?.alive ?? []) {
       if (!V.holds(proof.when, chosen)) continue;

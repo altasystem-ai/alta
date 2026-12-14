@@ -1863,7 +1863,7 @@
   {
    "object": "screens",
    "anchor": "screens",
-   "description": "",
+   "description": "How an app shows the guide as a few screens instead of a list of steps.",
    "fields": [
     {
      "name": "questions",

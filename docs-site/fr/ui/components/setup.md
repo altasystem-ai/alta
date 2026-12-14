@@ -1,13 +1,13 @@
 ---
 title: "alta-setup"
 type: "reference"
-description: ""
+description: "Toute l'installation d'une machine en quelques écrans : ses questions, ce qui sera installé et l'unique accord, l'installation avec son avancée, puis la fin. À côté, une carte de l'agent se remplit à chaque réponse. Il joue les `screens` d'un guide."
 ---
 
 
 # `<alta-setup>`
 
-
+Toute l'installation d'une machine en quelques écrans : ses questions, ce qui sera installé et l'unique accord, l'installation avec son avancée, puis la fin. À côté, une carte de l'agent se remplit à chaque réponse. Il joue les `screens` d'un guide.
 
 [Tous les composants](/fr/ui/components/)
 

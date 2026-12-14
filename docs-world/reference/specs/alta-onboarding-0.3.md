@@ -185,6 +185,41 @@ words. The answer saved is the same whatever words were shown.
 }
 ```
 
+## Screens
+
+`screens` (optional, RFC 0018) says how an interface draws the guide as a few screens instead of a list of steps: the
+questions first, then one list of everything that is installed, agreed to once, then the install, which goes on by
+itself and stops only where the person is needed. `<alta-setup>` of `@altasystem/ui` plays it.
+
+```
+Screens {
+  questions: { id, title: Text, lead?: Text,
+               asks: { step: StepRef, heading?: Text, ideas?: string[] }[] }[]
+  install:   { id, icon?: string, title: Text, why?: Text, steps: StepRef[],
+               when?: { step: StepRef, is: string[] },  shown only for these answers
+               asks?: Text,                             what it asks of the person, said before anything starts
+               optional?: { on: boolean, answer?: StepRef },
+               size?: number (MB), minutes?: number }[]
+  card?:     { icon?: StepRef, name: StepRef, kind?: StepRef, facts: { label: Text, steps: StepRef[] }[] }
+  answers?:  { step: StepRef, is?: string, as?: StepRef }[]
+  time?:     Text
+}
+StepRef = "<beat id>/<step id>"
+```
+
+- A question screen asks one step or a few that go together. A step whose answer leaves nothing to choose (a database
+  when none is found on the machine) is not shown.
+- An install line names the programs it installs. Its steps run in the guide's order; `size` and `minutes` are
+  estimates, used for the total and the progress.
+- `optional` draws a switch: `on` is what is proposed, `answer` the boolean step that gets the yes or no. Without
+  `answer`, a no leaves the line's steps out.
+- `card` is what is being made, drawn beside the questions and filled in by the answers.
+- `answers` gives an answer with no question: a fixed one (`is`), or the one given to another question (`as`). A
+  question that no screen shows and that has no such answer is asked when the install reaches it.
+- `screens` names steps the guide plays; it runs nothing and grants nothing. The single agreement holds for the charts
+  the interface ships itself (`shipped`): any other chart's `consent` is shown first, with everything it asks for. A
+  sign-in, the password of the machine and a key are still asked at their own moment, each on its own screen.
+
 ## Validation
 
 `checkOnboarding` refuses, in addition to the rules of 0.2 (rule ids of `alta lint` in brackets):
@@ -207,4 +242,6 @@ words. The answer saved is the same whatever words were shown.
    (`beat.step-choice`);
 8. the same for `inputs`, against the step's `inputs` (on a value step, the value's id) (`beat.step-input`);
 9. on a beat whose `only` names a selector or a generated step, a `hint` in `steps.consent`: the chart's consent keeps
-   its own, the list of what the chart asks for (`beat.consent-hint`).
+   its own, the list of what the chart asks for (`beat.consent-hint`);
+10. `screens` in a file that declares 0.1 or 0.2, with no install line, an id missing or repeated, a question asked
+   twice, or naming something that is not a step of a quest beat of the guide (`onboarding.screens`).
