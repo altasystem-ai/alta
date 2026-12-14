@@ -34,13 +34,14 @@ On the element, or on a part (`part: attribute`). A list of values is closed.
 Dispatched on the element, bubbling. Listen with `addEventListener`.
 
 - <span id="event-alta-chart-change"></span>`alta-chart-change`
+- <span id="event-alta-chart-updates"></span>`alta-chart-updates`
 - <span id="event-alta-chart-remove"></span>`alta-chart-remove`
 
 ## Parts
 
 Every node you can style, as `[data-part="…"]`.
 
-`head` · `tile` · `head-words` · `title` · `state` · `summary` · `columns` · `column` · `section` · `section-title` · `rows` · `row` · `row-label` · `row-value` · `row-words` · `change` · `none` · `lately` · `late` · `late-icon` · `late-words` · `late-what` · `late-at` · `remove`
+`head` · `tile` · `head-words` · `title` · `state` · `summary` · `columns` · `column` · `section` · `section-title` · `rows` · `row` · `row-label` · `row-value` · `row-words` · `change` · `switch` · `none` · `lately` · `late` · `late-icon` · `late-words` · `late-what` · `late-at` · `remove`
 
 ## Style it
 

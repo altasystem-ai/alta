@@ -73,6 +73,10 @@ A chart that is `soon` is announced: listed with its title, summary and icon, ne
 at install (condition reason `Soon`, "Announced: not ready yet." / « Annoncé : pas encore prêt. »). A `draft` is refused
 the same way (reason `Draft`), as the format already said.
 
+A chart that is `soon` is only its card: `capabilities`, `parts` and `proofs` are not required (nor the parts a kind
+asks for) until its first ready version. Alta OS keeps its announced charts in the `announced/` folder of the
+repository, apart from the modules the engine installs.
+
 ## Rules
 
 | Id | Level | Says |

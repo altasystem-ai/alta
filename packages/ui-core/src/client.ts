@@ -124,6 +124,8 @@ export interface AltaClient {
    * are all of them, the ones kept and the one changed. Its install quest (`quest`) then plays what follows.
    */
   chartInstall?(a: { id: string; values: Record<string, unknown> }): Promise<{ ok: true; chart: string; version: string; revision: number; quest: string }>;
+  /** Turns a chart's automatic updates off (its release is pinned at its version, with the reason) or on again. */
+  chartUpdates?(a: { id: string; on: boolean; reason: string }): Promise<{ ok: true; chart: string; version: string; pinned: boolean }>;
 }
 /** What POST /api/charts/consent, /api/charts/answer and /api/charts/change answer. */
 export interface ChartAnswered { ok?: boolean; chart?: string; revision?: number; written?: boolean; [k: string]: unknown }
@@ -238,5 +240,6 @@ export function clientOver(transport: Transport, o: { token?: () => string; page
     chartRemove: id => call("POST", "/api/charts/remove", { id }),
     chartForget: id => call("POST", "/api/charts/forget", { id }),
     chartInstall: a => call("POST", "/api/charts/install", a),
+    chartUpdates: ({ id, on, reason }) => call("POST", on ? "/api/charts/unpin" : "/api/charts/pin", on ? { id } : { id, reason }),
   };
 }

@@ -34,13 +34,14 @@ Sur l'élément, ou sur une partie (`partie: attribut`). Une liste de valeurs es
 Émis sur l'élément, ils remontent. Écoute-les avec `addEventListener`.
 
 - <span id="event-alta-chart-change"></span>`alta-chart-change`
+- <span id="event-alta-chart-updates"></span>`alta-chart-updates`
 - <span id="event-alta-chart-remove"></span>`alta-chart-remove`
 
 ## Parties
 
 Chaque nœud stylable, en `[data-part="…"]`.
 
-`head` · `tile` · `head-words` · `title` · `state` · `summary` · `columns` · `column` · `section` · `section-title` · `rows` · `row` · `row-label` · `row-value` · `row-words` · `change` · `none` · `lately` · `late` · `late-icon` · `late-words` · `late-what` · `late-at` · `remove`
+`head` · `tile` · `head-words` · `title` · `state` · `summary` · `columns` · `column` · `section` · `section-title` · `rows` · `row` · `row-label` · `row-value` · `row-words` · `change` · `switch` · `none` · `lately` · `late` · `late-icon` · `late-words` · `late-what` · `late-at` · `remove`
 
 ## Le styliser
 

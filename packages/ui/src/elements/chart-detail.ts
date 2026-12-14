@@ -1,8 +1,8 @@
 // <alta-chart-detail>: the page of a chart added on this machine (docs/ui/COMPONENTS.md §29). Its state in a word (the
 // system document's, alta.system/1), its settings as its release keeps them (a need's provider or a value can be
 // changed: the page asks, then plays it), what came with it and how each one is, what happened lately (its
-// revisions, the repairs the guard made), its version, and the way to remove it. It runs nothing: changing a
-// provider, removing the chart or opening another one are events for the page.
+// revisions, the repairs the guard made), its version and whether it updates itself, and the way to remove it. It runs nothing: changing a
+// provider, turning its updates on or off, removing the chart or opening another one are events for the page.
 //
 //   el.detail = chartDetailOf(row, doc, history, catalog)
 //   el.source = source       reads the chart's icon
@@ -116,7 +116,7 @@ export class AltaChartDetail extends AltaElement {
       if (icon.dataset.icon !== l.kind) { icon.dataset.icon = l.kind; const svg = iconSvg(LATELY_ICON[l.kind]); icon.replaceChildren(...(svg ? [svg] : [])); }
       const words = this.node(`late-w:${i}`, "span", "late-words");
       const what = this.node(`late-what:${i}`, "span", "late-what");
-      this.text(what, this.t(`charts.lately.${l.kind}` as StringKey, { version: l.version ?? "" }));
+      this.text(what, this.t(`charts.lately.${l.kind}${l.auto ? "Auto" : ""}` as StringKey, { version: l.version ?? "" }));
       const at = this.node(`late-at:${i}`, "time", "late-at");
       this.attr(at, "datetime", l.at);
       this.text(at, this.when(l.at));
@@ -129,9 +129,13 @@ export class AltaChartDetail extends AltaElement {
   }
 
   private version(d: ChartDetail): HTMLElement {
+    // Automatic updates: on unless the release is pinned; the switch asks the page to turn them on or off.
+    const on = !d.pinned;
+    const sw = this.button("updates-switch", "switch", () => this.emit("alta-chart-updates", { chart: d.id, on: !on }));
+    this.attr(sw, "role", "switch"); this.attr(sw, "aria-checked", String(on)); this.attr(sw, "aria-label", this.t("charts.detail.updates"));
     const rows = [
+      this.row("updates", this.t("charts.detail.updates"), this.t(on ? "charts.detail.updatesOn" : "charts.detail.updatesOff"), sw),
       ...(d.version ? [this.row("version", this.t("charts.detail.installed"), d.version)] : []),
-      ...(d.pinned ? [this.row("pinned", this.t("charts.detail.version"), this.t("charts.detail.pinned"))] : []),
     ];
     const s = this.section("version", "charts.detail.version", rows);
     const remove = this.button("remove", "remove", () => this.emit("alta-chart-remove", { chart: d.id }));

@@ -4,7 +4,7 @@
 // chart makes on the left (<alta-chart-preview>) in place of the agent's card; `#charts/<chart>` is the page of a
 // chart added (<alta-chart-detail>), and `#charts/<chart>/remove` plays its remove quest. Nothing is decided here.
 import { useEffect, useRef, useState } from "react";
-import { addable, chartDetailOf, chartGuideOf, textOf, valueEditOf, valuesWith, type ValueEdit, type ListedChart, type SystemSource } from "@altasystem/ui-core";
+import { addable, chartDetailOf, chartGuideOf, textOf, valueEditOf, valuesWith, type ValueEdit, type ListedChart, type SystemSource, type ChartDetail } from "@altasystem/ui-core";
 import { missingRequires, type Session } from "../journey/session";
 import { chartsHash, type ChartsRoute } from "../chrome/pages";
 import { tr, type Lang } from "../i18n/strings";
@@ -168,6 +168,7 @@ function ChartDetailPage({ session, lang, source, agent, example, chart }: P & {
   const [title, setTitle] = useState<unknown>();
   useEffect(() => {
     const d = document.createElement("alta-chart-detail") as DetailEl;
+    let gone = false;
     d.source = source;
     d.setAttribute("lang", document.documentElement.lang || "en");
     d.addEventListener("alta-chart-change", e => {
@@ -175,9 +176,16 @@ function ChartDetailPage({ session, lang, source, agent, example, chart }: P & {
       goTo(x.value ? chartsHash({ chart: x.chart, act: "change", value: x.value }) : `#setup/${x.chart}/need-${x.need}`);
     });
     d.addEventListener("alta-chart-remove", () => goTo(chartsHash({ chart, act: "remove" })));
+    // Automatic updates on or off: the release is unpinned or pinned, then the page shows what the server kept.
+    d.addEventListener("alta-chart-updates", e => {
+      const x = (e as CustomEvent<{ chart: string; on: boolean }>).detail;
+      const l = document.documentElement.lang === "fr" ? "fr" : "en";
+      void session.client.chartUpdates?.({ id: x.chart, on: x.on, reason: tr(l, "charts.updatesOffReason") })
+        .then(r => { const now = d.detail as ChartDetail | undefined; if (!gone && now) d.detail = { ...now, pinned: r.pinned || undefined }; })
+        .catch(() => { /* refused (capability off): the switch stays as the server keeps it */ });
+    });
     box.current!.append(d);
     el.current = d;
-    let gone = false;
     (async () => {
       const [doc, catalog] = await Promise.all([source.system().catch(() => null), source.charts()]);
       const c = catalog.find(x => x.id === chart);
