@@ -75,7 +75,6 @@ with the chart's own skills (`agents[].skills`, RFC 0027).
 | id | status | what it is |
 |---|---|---|
 | `doctor` | ready | an adviser in Chinese medicine, qigong, Ayurveda, acupuncture and herbs; not a physician |
-| `spirit-guide` | ready | a spiritual guide: meditation, yoga, qigong, the moon's cycles |
 
 ## Working on this repo
 
