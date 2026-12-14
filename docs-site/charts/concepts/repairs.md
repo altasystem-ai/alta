@@ -35,7 +35,7 @@ Signing in again, pairing a device, applying a part again or anything that asks 
 4. The proof passes: the incident closes. Only the proof decides, never the program's exit code.
 5. Nothing left to try: the release is `Drifted` with the reason `RepairGaveUp`, and the owner is asked once.
 
-Daily caps, a flapping proof (three incidents in a day) and a machine-wide circuit breaker stop automatic repairs until the owner looks.
+Daily caps and a flapping proof (three incidents in a day), both counted per chart instance, and a machine-wide circuit breaker stop automatic repairs until the owner looks.
 
 ## Who does what
 

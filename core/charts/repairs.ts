@@ -200,14 +200,17 @@ export interface Incident {
 }
 /** What happened before, read from the ledger and the guard's state. */
 export interface RepairHistory {
-  /** Automatic runs: one per run, on this machine. */
-  runs: { at: number; chart: string; repair: string; kind: RepairKind }[];
-  /** Incidents opened (this one included), per proof. */
-  incidents: { at: number; chart: string; proof: string }[];
+  /** Automatic runs: one per run, on this machine. `space`: the instance's space outside the machine scope and
+   *  `default` (RFC 0020 §5: those two share bare names), absent otherwise. */
+  runs: { at: number; chart: string; repair: string; kind: RepairKind; space?: string }[];
+  /** Incidents opened (this one included), per proof, with the same `space`. */
+  incidents: { at: number; chart: string; proof: string; space?: string }[];
 }
 export interface RepairState {
   /** The machine switch `--allow-repair`. */
   capOn: boolean;
+  /** The space of the instance whose incident this is (as in RepairHistory); its caps count its own runs only. */
+  space?: string;
   /** The owner paused every automatic repair (grants.json `paused`). */
   paused: boolean;
   /** Why the machine is busy, or null: an apply holds the engine's lock, a job of the chart runs, the owner has a run open on the same target. */
@@ -277,7 +280,9 @@ export function decideRepair(incident: Incident, chart: ChartLike, grants: Pick<
   if (!state.capOn) return { do: "ask", repairs: ids, reason: "switch-off" };
   if (state.paused) return { do: "ask", repairs: ids, reason: "paused" };
   const day = now - REPAIR_RULES.dayMs;
-  const opened = history.incidents.filter(i => i.chart === chart.id && i.proof === incident.proof && i.at > day).length;
+  // The daily cap and the flapping count one instance (its space and chart, RFC 0020 §11); the circuit breaker, the machine.
+  const mine = (x: { chart: string; space?: string }) => x.chart === chart.id && (x.space ?? undefined) === (state.space ?? undefined);
+  const opened = history.incidents.filter(i => mine(i) && i.proof === incident.proof && i.at > day).length;
   if (opened >= REPAIR_RULES.flapping) return { do: "ask", repairs: ids, reason: "flapping" };
   const recent = history.runs.filter(r => r.at > day);
   if (recent.length >= REPAIR_RULES.circuit) return { do: "ask", repairs: ids, reason: "circuit-breaker", pause: true };
@@ -297,7 +302,7 @@ export function decideRepair(incident: Incident, chart: ChartLike, grants: Pick<
     const a = incident.attempts[r.id] ?? { count: 0, last: 0 };
     if (a.count >= REPAIR_RULES.attempts) { tried = true; continue; }
     const cap = repairKind(r.kind)?.dailyCap ?? 6;
-    if (recent.filter(x => x.chart === chart.id && x.repair === r.id).length >= cap) { capped = true; continue; }
+    if (recent.filter(x => mine(x) && x.repair === r.id).length >= cap) { capped = true; continue; }
     const due = a.count === 0 ? now : a.last + REPAIR_RULES.backoffS[a.count] * 1000;
     if (now < due) return { do: "wait", until: due, reason: "backoff" };
     return { do: "run", repair: r, class: cls, ...(grant ? { grant } : {}), attempt: a.count + 1 };

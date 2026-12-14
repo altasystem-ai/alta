@@ -243,7 +243,7 @@ async function reapplyMissing(st, { caps, now, run, paused, policy, runs, about 
         const t0 = Date.now();
         const r = await run({ id: repair, kind: "part.reapply", executor: p.do, args: inSpace(args, p.do, scope) });
         tried[oid] = now;
-        runs.push({ at: now, chart: record.chart, repair, kind: "part.reapply" });
+        runs.push({ at: now, chart: record.chart, repair, kind: "part.reapply", ...(scope !== MACHINE && scope !== SP.DEFAULT_SPACE ? { space: scope } : {}) });
         state.recentRuns += 1;
         ledger({ marker: r?.ok ? "DONE" : "FAIL", chart: record.chart, repair, kind: "part.reapply", part: String(p.id), attempt: 1, result: r?.ok ? "ran" : "failed", ms: Date.now() - t0, class: d.class, ...tags }, now);
       } else if (d.do === "ask") {
@@ -277,7 +277,7 @@ export async function guardOnce({ caps = {}, now = Date.now(), run = runRepair, 
   const about = (chart, proof, policy, record) => ({
     ...(target ? { object: S.objectId(target, S.releaseScope(chart, record), chart.id, "proof", S.proofLocalId("alive", proof.id)), target } : {}), policy,
   });
-  const runs = ledgerLines(500).filter(l => l.result === "ran" || l.result === "failed").map(l => ({ at: Date.parse(l.at), chart: l.chart, repair: l.repair, kind: l.kind }));
+  const runs = ledgerLines(500).filter(l => l.result === "ran" || l.result === "failed").map(l => ({ at: Date.parse(l.at), chart: l.chart, repair: l.repair, kind: l.kind, ...(typeof l.space === "string" ? { space: l.space } : {}) }));
   const env = { home: HOME, map: readJson(MAP), bridges: null };
   const out = [];
   let pausedNow = !!grants.paused;
@@ -314,8 +314,8 @@ export async function guardOnce({ caps = {}, now = Date.now(), run = runRepair, 
         out.push({ chart: id, ...where, proof: proof.id, status: res.status });
         continue;
       }
-      if (inc.failures === (proof.grace ?? R.REPAIR_RULES.grace) && !inc.counted) { st.incidents.push({ at: now, chart: id, proof: proof.id }); inc.counted = true; }
-      const decision = R.decideRepair(inc, ic.chart, R.grantsOfScope(grants, S.releaseScope(ic.raw ?? ic.chart, ic.release)), { runs, incidents: st.incidents }, { capOn: !!caps.repair, paused: pausedNow, busy: busy(now), digests, policy: machinePolicy }, now);
+      if (inc.failures === (proof.grace ?? R.REPAIR_RULES.grace) && !inc.counted) { st.incidents.push({ at: now, chart: id, proof: proof.id, ...where }); inc.counted = true; }
+      const decision = R.decideRepair(inc, ic.chart, R.grantsOfScope(grants, S.releaseScope(ic.raw ?? ic.chart, ic.release)), { runs, incidents: st.incidents }, { capOn: !!caps.repair, paused: pausedNow, busy: busy(now), digests, policy: machinePolicy, ...where }, now);
       const row = { chart: id, ...where, proof: proof.id, status: res.status, decision: decision.do };
       // A stop sets the object's reason until the incident closes; a run or another request clears it, a wait keeps it.
       const stop = R.stopReason(decision);
@@ -329,7 +329,7 @@ export async function guardOnce({ caps = {}, now = Date.now(), run = runRepair, 
         const a = inc.attempts[decision.repair.id] ?? { count: 0, last: 0 };
         inc.attempts[decision.repair.id] = { count: a.count + 1, last: now };
         inc.lastRun = { repair: decision.repair.id, kind: decision.repair.kind, at: now };
-        runs.push({ at: now, chart: id, repair: decision.repair.id, kind: decision.repair.kind });
+        runs.push({ at: now, chart: id, repair: decision.repair.id, kind: decision.repair.kind, ...where });
         ledger({ marker: r.ok ? "DONE" : "FAIL", chart: id, repair: decision.repair.id, kind: decision.repair.kind, proof: proof.id, attempt: decision.attempt, result: r.ok ? "ran" : "failed", ms: Date.now() - t0, ...(decision.grant ? { grant: decision.grant.id } : {}), class: decision.class, ...tags }, now);
         row.result = r.ok ? "ran" : "failed";
       } else if (decision.do === "ask" && inc.asked !== decision.reason) {

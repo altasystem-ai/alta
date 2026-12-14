@@ -71,6 +71,24 @@ describe("decideRepair: every row of the table", () => {
     const older = runs.map(r => ({ ...r, at: r.at - REPAIR_RULES.dayMs }));
     expect(decideRepair(incident(), chart, G, { ...none, runs: older }, state(), T0 + 1)).toMatchObject({ do: "run" });
   });
+  it("daily cap and flapping count one instance: the same chart in another space has its own (RFC 0020 §11)", () => {
+    // Six runs of the repair by the instance of the space `atelier`: that instance is capped, the bare one is not.
+    const runs = Array.from({ length: 6 }, (_, k) => ({ at: T0 - k * 3_600_000, chart: "alta-os", repair: "restart-ollama", kind: "service.restart" as const, space: "atelier" }));
+    expect(decideRepair(incident(), chart, G, { ...none, runs }, state({ space: "atelier" }), T0 + 1)).toMatchObject({ do: "ask", reason: "daily-cap" });
+    expect(decideRepair(incident(), chart, G, { ...none, runs }, state(), T0 + 1)).toMatchObject({ do: "run" });
+    expect(decideRepair(incident(), chart, G, { ...none, runs }, state({ space: "nord" }), T0 + 1)).toMatchObject({ do: "run" });
+    // The bare instance's runs (machine scope or default) cap the bare one only.
+    const bare = runs.map(({ space: _s, ...r }) => r);
+    expect(decideRepair(incident(), chart, G, { ...none, runs: bare }, state(), T0 + 1)).toMatchObject({ do: "ask", reason: "daily-cap" });
+    expect(decideRepair(incident(), chart, G, { ...none, runs: bare }, state({ space: "atelier" }), T0 + 1)).toMatchObject({ do: "run" });
+    // Three incidents of the proof in one space: that instance flaps, the other does not.
+    const incidents = [0, 1, 2].map(k => ({ at: T0 - k * 3_600_000, chart: "alta-os", proof: "ollama-up", space: "atelier" }));
+    expect(decideRepair(incident(), chart, G, { runs: [], incidents }, state({ space: "atelier" }), T0)).toMatchObject({ do: "ask", reason: "flapping" });
+    expect(decideRepair(incident(), chart, G, { runs: [], incidents }, state(), T0)).toMatchObject({ do: "run" });
+    // The circuit breaker stays the machine's: ten runs in any spaces pause everything.
+    const ten = Array.from({ length: 10 }, (_, k) => ({ at: T0 - k * 60_000, chart: "alta-os", repair: "r", kind: "service.restart" as const, space: k % 2 ? "atelier" : "nord" }));
+    expect(decideRepair(incident(), chart, G, { ...none, runs: ten }, state(), T0)).toMatchObject({ reason: "circuit-breaker" });
+  });
   it("daily cap of automation.rerun is 1 (and it is never granted anyway)", async () => {
     const { repairKind } = await import("../core/charts/repairs");
     expect(repairKind("automation.rerun")).toMatchObject({ dailyCap: 1, grant: "never" });

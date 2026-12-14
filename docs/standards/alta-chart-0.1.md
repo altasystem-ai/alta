@@ -1738,8 +1738,8 @@ and the owner granted it. Under `auto`, a list with no `safe` repair is asked wi
 | Settle | after a run, wait the kind's settle time (30 s; `model.pull`: until its job ends), then read the proof again |
 | Backoff | the three attempts of a repair: at once, 1 minute later, 5 minutes after that |
 | Attempts | 3 per repair and per incident, then the next repair, then `give-up` |
-| Daily cap | 6 runs per repair id per 24 h; `automation.rerun`: 1 |
-| Flapping | 3 incidents of the same proof in 24 h: automatic repair of that proof stops until the owner looks |
+| Daily cap | 6 runs per repair id and per instance (its space and chart, RFC 0020) per 24 h; `automation.rerun`: 1 |
+| Flapping | 3 incidents of the same proof of one instance in 24 h: automatic repair of that proof stops until the owner looks |
 | Circuit breaker | 10 automatic runs on the machine in 24 h: `paused` is set, the owner is told |
 | Grace | an incident opens after 2 failures in a row |
 | Never while | an apply holds the engine's lock (`~/.local/state/alta/bootstrap/lock`), a job runs (`~/.local/state/alta/jobs`), or `paused`: wait 60 s. A run the owner has open in an app is not seen by the separate guard process |
