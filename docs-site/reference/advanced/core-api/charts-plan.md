@@ -142,7 +142,7 @@ and one input; the answer goes to the release (`saves: "values.<id>"`), proven b
 the answer already there (the release's, or what `from` fills): the step then shows it with "change".
 
 ```ts
-function valueStep(chartId: string, id: string, v: Value, given?: unknown, words = true): Step
+function valueStep(chartId: string, id: string, v: Value, given?: unknown, words = true, idea?: unknown): Step
 ```
 
 ### `PlanSelector` <Badge type="info" text="type" />

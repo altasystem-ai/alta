@@ -226,6 +226,8 @@ Value {
   default?: string | number | boolean
   from?: Source | Source[]                    answered with no question, by the first that has an answer
          Source = "answers.<key>" | "owner.<key>" | "values.<id>"
+  suggest?: Idea | Idea[]                     text: what the field starts with; the question is still asked
+         Idea = "computer.first_name" | "computer.full_name" | "answers.<key>" | "owner.<key>"
   text:    min?, max?, pattern? (anchored, 200 characters at most)
   number:  min?, max?
   choice:  choices: Choice[]
@@ -245,6 +247,11 @@ Rules:
   source whose answer fits the value's rules wins (RFC 0018).
 - `from: "values.<id>"` makes a text value from another one: as it is when it fits, else its first word in plain
   lowercase letters and digits ("Zoé Martin" gives `zoe`). It follows its source until the owner answers it directly.
+- `suggest` fills the field, it never answers: the question is asked with the suggestion in it, and nothing is kept
+  until the owner continues. `computer.full_name` is the name of the account open on the computer (macOS `id -F`, the
+  account's record on Linux), `computer.first_name` its first word; both are read on the machine when the plan is made,
+  and sent nowhere. In a list, the first source whose answer fits the value's rules wins; with none, the field starts empty.
+  Only a text value without `default` has one, and `computer.<key>` is never a `from` (`chart.value-suggest`).
 - A value never picks a provider: that is a need (section 4a). A choice of two providers, or a value read from
   `answers.default_model` or `answers.channel`, is a warning (`chart.need-instead`).
 - A `choice` follows the choice rules shared by every format with choices: at most one `recommended` per host, at
@@ -2000,6 +2007,7 @@ object accepts.
 | `chart.value-kind` | unknown value kind, or `secret` |
 | `chart.value-secret` | a default that looks like a secret |
 | `chart.value-from` | `from` names an unknown key or value |
+| `chart.value-suggest` | `suggest` names an unknown source, or is on a value that is not a text or has a `default` |
 | `chart.value-default` | a default that does not fit its own kind, pattern or bounds |
 | `chart.ref-unknown` | `$name` is not a value, or `need:<id>` is not a need |
 | `chart.ref-kind` | the value's kind does not fit the argument |

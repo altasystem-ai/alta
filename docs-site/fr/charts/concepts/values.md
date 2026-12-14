@@ -19,6 +19,28 @@ Un chart fait référence à une valeur par son nom : la chaîne entière est `"
 
 `when` montre ou utilise quelque chose seulement pour certaines réponses : `"when": { "value": "voice", "is": [true] }`, ou pour un besoin, `"when": { "need": "mind", "is": ["local"] }`.
 
+## Remplir une réponse depuis l'ordinateur
+
+Deux champs évitent de la saisie au propriétaire :
+
+- `suggest` remplit le champ, et la question est toujours posée : le propriétaire garde la suggestion ou écrit autre chose.
+- `from` répond sans poser la question, avec ce que la machine sait déjà. La réponse est montrée avec « changer ».
+
+```json
+"values": {
+  "display-name": { "kind": "text", "label": { "en": "My name is", "fr": "Je m'appelle" }, "suggest": "computer.first_name" },
+  "timezone": { "kind": "text", "label": { "en": "Time zone", "fr": "Fuseau horaire" }, "from": "owner.timezone" }
+}
+```
+
+| Source | Ce qu'elle lit | Où |
+|---|---|---|
+| `computer.first_name`, `computer.full_name` | Le nom du compte ouvert sur l'ordinateur | `suggest` |
+| `owner.language`, `owner.timezone` | La langue et le fuseau horaire du propriétaire, sinon de l'ordinateur | `suggest`, `from` |
+| `owner.display_name` | Le nom déjà donné à un autre chart | `suggest`, `from` |
+
+Dans une liste, la première source qui a une réponse gagne. Sans réponse, le champ commence vide. Toutes les sources sont dans la [référence](/fr/charts/reference).
+
 ## Donner les valeurs
 
 - Dans une app, chaque valeur est une question de l'installation.

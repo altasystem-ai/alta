@@ -16,6 +16,8 @@ export const VALUE_ID = /^[a-z][a-z0-9-]{0,31}$/;
 export const ANSWER_KEYS = ["slug", "language", "timezone", "display_name", "channel", "embeddings", "default_model"] as const;
 /** Keys of the owner profile (`from: "owner.<key>"`): `mind` and `channel` are the owner's default provider of each need kind. */
 export const OWNER_KEYS = ["slug", "display_name", "language", "timezone", "mind", "channel"] as const;
+/** What a `suggest` may read of the computer (`computer.<key>`): the name of the account that is open on it. */
+export const COMPUTER_KEYS = ["first_name", "full_name"] as const;
 
 export interface Value {
   kind: ValueKind;
@@ -26,6 +28,8 @@ export interface Value {
   /** Where the answer is read with no question, the first that has one: `answers.<key>`, `owner.<key>`, or
    * `values.<id>`, another value of the chart, made to fit this one (a short name from a full name, RFC 0018). */
   from?: string | string[];
+  /** What the field starts with, the first that has an answer: `computer.<key>`, `answers.<key>` or `owner.<key>`. Still asked. */
+  suggest?: string | string[];
   min?: number; max?: number; pattern?: string;
   choices?: Choice[];
 }
@@ -67,6 +71,22 @@ export function valueInput(id: string, v: Value): PlainInput {
     ...(v.choices ? { choices: v.choices } : {}) } as PlainInput;
 }
 
+const SOURCE = /^(answers|owner|computer)\.([a-z_]+)$/;
+/** What a source reads here, when it passes the value's rules. */
+function readSource(id: string, v: Value, source: string, src: ValueSources): unknown {
+  const m = SOURCE.exec(String(source));
+  const x = m ? src[m[1] as keyof ValueSources]?.[m[2]] : undefined;
+  return x !== undefined && x !== null && x !== "" && typeof x !== "object" && !inputProblems(valueInput(id, v) as never, x).length ? x : undefined;
+}
+
+/** The sources a value's field is filled from, in order. */
+export const suggestsOf = (v: Value | undefined): string[] => (v?.suggest === undefined ? [] : Array.isArray(v.suggest) ? v.suggest : [v.suggest]);
+/** What the field of a value starts with on this machine: the first `suggest` that has an answer and passes the value's rules. */
+export function suggested(id: string, v: Value, src: ValueSources = {}): unknown {
+  for (const s of suggestsOf(v)) { const x = readSource(id, v, s, src); if (x !== undefined) return x; }
+  return undefined;
+}
+
 /** Problems of one value declaration, each "values.<id>…: message (rule)". */
 export function valueProblems(id: string, v: Value): { rule: string; field: string; msg: string }[] {
   const at = `values.${id}`;
@@ -86,6 +106,14 @@ export function valueProblems(id: string, v: Value): { rule: string; field: stri
     if (!m || !keys.includes(m[2])) say("chart.value-from", `${at}.from`, `from names answers.<${ANSWER_KEYS.join("|")}>, owner.<${OWNER_KEYS.join("|")}> or values.<id>`);
   }
   if (froms.some(f => valueSource(f) !== undefined) && v.kind !== "text") say("chart.value-from", `${at}.from`, "only a text value is made from another value");
+  if (Array.isArray(v.suggest) && !v.suggest.length) say("chart.value-suggest", `${at}.suggest`, "a source, or a list of them");
+  for (const s of suggestsOf(v)) {
+    const m = SOURCE.exec(String(s));
+    const keys: readonly string[] = m?.[1] === "answers" ? ANSWER_KEYS : m?.[1] === "owner" ? OWNER_KEYS : COMPUTER_KEYS;
+    if (!m || !keys.includes(m[2])) say("chart.value-suggest", `${at}.suggest`, `suggest names computer.<${COMPUTER_KEYS.join("|")}>, answers.<${ANSWER_KEYS.join("|")}> or owner.<${OWNER_KEYS.join("|")}>`);
+  }
+  if (v.suggest !== undefined && v.kind !== "text") say("chart.value-suggest", `${at}.suggest`, "only a text value has a suggestion");
+  if (v.suggest !== undefined && v.default !== undefined) say("chart.value-suggest", `${at}.suggest`, "a value with a default is never asked: keep the default or the suggestion");
   if (v.pattern !== undefined && (typeof v.pattern !== "string" || v.pattern.length > 200 || !v.pattern.startsWith("^") || !v.pattern.endsWith("$") || !safePattern(v.pattern))) say("chart.value-kind", `${at}.pattern`, "an anchored pattern (^…$), 200 characters at most");
   if (v.kind === "choice" && (!Array.isArray(v.choices) || !v.choices.length)) say("chart.value-kind", `${at}.choices`, "a choice value lists its choices");
   if (v.kind !== "choice" && v.choices !== undefined) say("chart.value-kind", `${at}.choices`, "only a choice value has choices");
@@ -165,8 +193,9 @@ export function resolveRefs<T extends Record<string, unknown>>(args: T | undefin
   return out;
 }
 
-/** What `from` reads: the engine's answers file (`answers.<key>`) and the owner profile (`owner.<key>`). */
-export interface ValueSources { answers?: Record<string, unknown>; owner?: Record<string, unknown> }
+/** What `from` reads: the engine's answers file (`answers.<key>`) and the owner profile (`owner.<key>`); `suggest` reads the
+ *  computer too (`computer.<key>`). */
+export interface ValueSources { answers?: Record<string, unknown>; owner?: Record<string, unknown>; computer?: Record<string, unknown> }
 
 /**
  * The values answered without a question on this machine: each value whose `from` names an answer that is there and
@@ -179,9 +208,8 @@ export function prefilled(values: Record<string, Value> | undefined, src: ValueS
   for (const [id, v] of Object.entries(values ?? {})) {
     let found = false;
     for (const f of fromsOf(v)) {
-      const m = /^(answers|owner)\.([a-z_]+)$/.exec(String(f));
-      const x = m ? src[m[1] as "answers" | "owner"]?.[m[2]] : undefined;
-      if (x !== undefined && x !== null && x !== "" && typeof x !== "object" && !inputProblems(valueInput(id, v) as never, x).length) { out[id] = x; found = true; break; }
+      const x = String(f).startsWith("computer.") ? undefined : readSource(id, v, f, src);
+      if (x !== undefined) { out[id] = x; found = true; break; }
     }
     if (found) continue;
     const other = fromsOf(v).map(valueSource).find(x => x !== undefined);

@@ -89,6 +89,7 @@ export const CHART_DEFS: Record<string, Schema> = {
     required: d("False: the owner may leave it empty. Default true.", { type: "boolean" }),
     default: d("The value when the owner changes nothing.", literal),
     from: d("Prefilled from the owner's answers or profile: `answers.<key>` or `owner.<key>` (`owner.mind`, `owner.channel`: the owner's default provider), or made from another text value, `values.<id>`. A list: the first that has an answer.", (f => ({ anyOf: [f, arr(f, { minItems: 1 })] }))(str({ pattern: "^((answers|owner)\\.[a-z_]+|values\\.[a-z][a-z0-9-]{0,31})$" }))),
+    suggest: d("Text: what the field starts with; the question is still asked, and the owner keeps it or types another. `computer.first_name` or `computer.full_name` (the name of the account open on the computer), `answers.<key>` or `owner.<key>`. A list: the first that has an answer. Never with `default`.", (f => ({ anyOf: [f, arr(f, { minItems: 1 })] }))(str({ pattern: "^(computer\\.(first_name|full_name)|(answers|owner)\\.[a-z_]+)$" }))),
     min: d("Text: shortest length; number: lowest value.", { type: "number" }),
     max: d("Text: longest length; number: highest value.", { type: "number" }),
     pattern: d("Text: an anchored pattern (`^…$`), 200 characters at most.", str({ pattern: "^\\^.*\\$$", maxLength: 200 })),

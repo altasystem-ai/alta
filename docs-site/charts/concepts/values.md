@@ -19,6 +19,28 @@ A chart refers to a value by name: the whole string is `"$hour"`. It is never pa
 
 `when` shows or uses something only for some answers: `"when": { "value": "voice", "is": [true] }`, or for a need, `"when": { "need": "mind", "is": ["local"] }`.
 
+## Filling an answer from the computer
+
+Two fields save the owner some typing:
+
+- `suggest` fills the field, and the question is still asked: the owner keeps the suggestion or types something else.
+- `from` answers without asking, with what the machine already knows. The answer is shown with "change".
+
+```json
+"values": {
+  "display-name": { "kind": "text", "label": { "en": "My name is", "fr": "Je m'appelle" }, "suggest": "computer.first_name" },
+  "timezone": { "kind": "text", "label": { "en": "Time zone", "fr": "Fuseau horaire" }, "from": "owner.timezone" }
+}
+```
+
+| Source | What it reads | Where |
+|---|---|---|
+| `computer.first_name`, `computer.full_name` | The name of the account open on the computer | `suggest` |
+| `owner.language`, `owner.timezone` | The language and the time zone of the owner, else of the computer | `suggest`, `from` |
+| `owner.display_name` | The name already given to another chart | `suggest`, `from` |
+
+In a list, the first source that has an answer wins. With none, the field starts empty. All the sources are in the [reference](/charts/reference).
+
 ## Giving values
 
 - In an app, each value is a question of the install.
