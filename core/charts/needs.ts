@@ -189,7 +189,8 @@ export const PROVIDERS: readonly Provider[] = [
       { id: "need-ollama-pull", kind: "model.pull", args: { model: "qwen3-embedding:0.6b" } },
       { id: "need-ollama-restart", kind: "service.restart", args: { id: "ollama" } },
     ],
-    resources: { disk: "1Gi" }, phrase: t("on this machine", "sur cette machine"),
+    // Its embeddings model and the chat model the memory works with locally (qwen3:8b): 6 GB on disk, 5 GB once loaded.
+    resources: { memory: "16Gi", disk: "6Gi" }, phrase: t("on this machine", "sur cette machine"),
   },
   {
     id: "openai", kind: "embeddings", label: t("OpenAI API", "API OpenAI"), features: [], local: false, word: "openai",
@@ -367,6 +368,8 @@ export interface Binding {
   provider?: string;
   /** Every provider the owner may pick, recommended first. */
   candidates: string[];
+  /** The providers only this machine's resources leave out: shown greyed, never bound. */
+  tooBig?: string[];
   /** The rule of `bind` that decided (0: the owner's own pick). */
   rule: 0 | 2 | 3 | 4 | "4b" | 5 | 6;
   optional: boolean;
@@ -458,6 +461,16 @@ export function fitting(n: NeedOf, host?: Host, localOnly = false, enabled: read
     .sort((a, b) => order(a) - order(b));
 }
 
+/**
+ * The providers this machine is only too small for: they fit but for their `resources`. A need step keeps them in view,
+ * greyed with what is missing (RFC 0018); nothing ever binds them.
+ */
+export function tooBig(n: NeedOf, host?: Host, localOnly = false, enabled: readonly string[] = []): Provider[] {
+  if (!host) return [];
+  const fit = new Set(fitting(n, host, localOnly, enabled).map(p => p.id));
+  return fitting(n, undefined, localOnly, enabled).filter(p => !fit.has(p.id) && hostCarries({ ...p, resources: undefined }, host));
+}
+
 /** Can this host carry this provider: hosted or not, its system, a screen, its resources. */
 export function hostCarries(p: Provider, host: Host): boolean {
   if (host.mode === "hosted" && p.hosted === false) return false;
@@ -490,7 +503,8 @@ export function bind(chart: { needs?: unknown }, setup: Setup = {}, machine?: Ho
   for (const n of [...all.filter(x => !x.optional), ...all.filter(x => x.optional)]) {
     const fit = fitting(n, machine, !!setup.localOnly, enabled);
     const ids = fit.map(p => p.id);
-    const base = { need: n.id, kind: n.kind, candidates: ids, optional: n.optional, ...(n.kind === "browser" ? { sites: sitesOf(n) } : {}) };
+    const big = tooBig(n, machine, !!setup.localOnly, enabled).map(p => p.id);
+    const base = { need: n.id, kind: n.kind, candidates: ids, ...(big.length ? { tooBig: big } : {}), optional: n.optional, ...(n.kind === "browser" ? { sites: sitesOf(n) } : {}) };
     const decided = (p: Provider, rule: Binding["rule"]): Binding => ({ ...base, provider: p.id, status: ready(p) ? "bound" : "connect", rule });
     if (!fit.length) { out[n.id] = { ...base, status: n.optional ? "skip" : "unmet", rule: 2, reason: unmetReason(n, machine, !!setup.localOnly) }; continue; }
     const pick = setup.picked?.[n.id];

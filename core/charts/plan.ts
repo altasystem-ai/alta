@@ -275,7 +275,8 @@ export function needStep(chartId: string, b: Binding, words = true): Step | unde
   // The provider it goes with first, answered or proposed (`recommended`): a page reads the answer as the first choice
   // of a step that recommends none (ui-core `releaseAnswerOf`). Its "change" stays after Ready: the answer then goes
   // through a new revision (changePlan), never rewritten in place.
-  const ids = b.provider ? [b.provider, ...b.candidates.filter(x => x !== b.provider)] : b.candidates;
+  // Those this machine is too small for come last: their `resources` grey them, with what is missing.
+  const ids = [...(b.provider ? [b.provider, ...b.candidates.filter(x => x !== b.provider)] : b.candidates), ...(b.tooBig ?? [])];
   const choices = ids.map(id => {
     const p = provider(id)!;
     return { id, label: p.label, hint: providerLine(p), icon: id, ...(p.resources ? { resources: p.resources } : {}), ...(!answered && id === b.provider ? { recommended: true } : {}) };

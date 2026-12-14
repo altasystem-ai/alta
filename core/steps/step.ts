@@ -245,6 +245,8 @@ export function checkStep(q: StepOwner, s: Step, p: string[], v = 0.3, branchSup
     // Every reference host and, when a choice needs resources, each of them as the smallest machine (one core, 1 GB of
     // memory, no free disk, no GPU). A problem the small machine shares with its reference host is said once.
     const small = s.choices.some(c => c.resources);
+    // A need's step is generated for one machine, its recommended provider picked among those it can carry (RFC 0018).
+    const perMachine = (s.check as { type?: string; need?: string } | null | undefined)?.type === "chart" && !!(s.check as { need?: string }).need;
     const hosts = REF_HOST_IDS.flatMap(id => [[id, id, REF_HOSTS[id]], ...(small ? [[id, `${id} as the smallest machine`, { ...REF_HOSTS[id], machine: SMALLEST_MACHINE }]] : [])] as [string, string, Host][]);
     const said = new Set<string>();
     const say = (k: string, msg: string) => { if (!said.has(k)) { said.add(k); p.push(msg); } };
@@ -252,7 +254,7 @@ export function checkStep(q: StepOwner, s: Step, p: string[], v = 0.3, branchSup
       if (!onHost(s.host, h)) continue;
       const cs = choicesFor(s, h);
       if (!cs.some(c => !c.off)) say(`none:${base}`, `${at}: no choice can be picked ${id}`);
-      for (const c of cs) if (c.off && c.choice.recommended) say(`off:${base}:${c.choice.id}`, `${at}: choice ${c.choice.id}: recommended but off ${id}`);
+      for (const c of cs) if (c.off && c.choice.recommended && !(perMachine && id !== base)) say(`off:${base}:${c.choice.id}`, `${at}: choice ${c.choice.id}: recommended but off ${id}`);
       // One "Recommended" per choice: two would leave the owner where they started.
       const rec = cs.filter(c => c.choice.recommended);
       if (rec.length > 1) say(`rec:${base}`, `${at}: choice ${rec[1].choice.id}: recommended twice on ${id} (${rec.map(c => c.choice.id).join(", ")})`);

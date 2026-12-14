@@ -333,6 +333,18 @@ A choice's `off` names an unknown host, or gives its reason without English and 
 
 **Fix:** Write `"off": { "host": "hosted-free", "why": { "en": "…", "fr": "…" } }`.
 
+### `choice.soon` {#choice-soon}
+
+A choice's `soon` is not true or false.
+
+**Fix:** Write `"soon": true` on a choice that is announced and cannot be picked yet, or leave it out.
+
+### `choice.icon` {#choice-icon}
+
+A choice's `icon` is not a name.
+
+**Fix:** Write a name of lower-case letters, digits and dashes, such as `"icon": "telegram"`; a name the interface does not know shows the first letter of the label.
+
 ### `resources.field` {#resources-field}
 
 `resources` is not an object of known resources, or is empty.

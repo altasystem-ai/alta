@@ -154,6 +154,7 @@
       "kind": "quest",
       "quest": "core.settle",
       "only": [
+        "need:embeddings",
         "need:database",
         "part:memory",
         "value:slug",
@@ -166,6 +167,68 @@
         "fr": "Une mémoire sur ce Mac, les quatre agents de l'équipe, et le gardien qui veille sur eux."
       },
       "steps": {
+        "need-embeddings": {
+          "title": {
+            "en": "Where the memory works",
+            "fr": "Où la mémoire travaille"
+          },
+          "hint": {
+            "en": "The notes are stored on this Mac either way. The search that finds them runs here, or online.",
+            "fr": "Dans les deux cas, les notes sont rangées sur ce Mac. La recherche qui les retrouve tourne ici, ou en ligne."
+          },
+          "choices": {
+            "ollama": {
+              "label": {
+                "en": "On this Mac",
+                "fr": "Sur ce Mac"
+              },
+              "hint": {
+                "en": "Free, and nothing leaves the Mac. Uses 6 GB of disk and up to 5 GB of memory.",
+                "fr": "Gratuit, et rien ne sort du Mac. Occupe 6 Go de disque et jusqu'à 5 Go de mémoire vive."
+              }
+            },
+            "openai": {
+              "label": {
+                "en": "Online, with OpenAI",
+                "fr": "En ligne, avec OpenAI"
+              },
+              "hint": {
+                "en": "Very light for the Mac. Notes are sent to OpenAI, which charges by use.",
+                "fr": "Très léger pour le Mac. Les notes sont envoyées à OpenAI, qui facture à l'usage."
+              }
+            },
+            "voyage": {
+              "label": {
+                "en": "Online, with Voyage AI",
+                "fr": "En ligne, avec Voyage AI"
+              },
+              "hint": {
+                "en": "Very light for the Mac. Notes are sent to Voyage AI, which charges by use.",
+                "fr": "Très léger pour le Mac. Les notes sont envoyées à Voyage AI, qui facture à l'usage."
+              }
+            }
+          }
+        },
+        "signin-need-openai": {
+          "title": {
+            "en": "Connect OpenAI",
+            "fr": "Relier OpenAI"
+          },
+          "hint": {
+            "en": "A key created on the OpenAI site. It is separate from a ChatGPT subscription, and is kept on this Mac.",
+            "fr": "Une clé créée sur le site d'OpenAI. Elle est à part d'un abonnement ChatGPT, et reste sur ce Mac."
+          }
+        },
+        "signin-need-voyage": {
+          "title": {
+            "en": "Connect Voyage AI",
+            "fr": "Relier Voyage AI"
+          },
+          "hint": {
+            "en": "A key created on the Voyage AI site. It is kept on this Mac.",
+            "fr": "Une clé créée sur le site de Voyage AI. Elle reste sur ce Mac."
+          }
+        },
         "need-database": {
           "title": {
             "en": "Where the memory keeps its data",
@@ -192,8 +255,8 @@
             "fr": "Mémoire (gbrain)"
           },
           "hint": {
-            "en": "A database and a search index on this Mac, with local embeddings.",
-            "fr": "Une base de données et un index de recherche sur ce Mac, avec des embeddings locaux."
+            "en": "gbrain, with its Postgres database. The agent searches it before each answer.",
+            "fr": "gbrain, avec sa base Postgres. L'agent la consulte avant chaque réponse."
           }
         },
         "value-slug": {

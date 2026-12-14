@@ -357,6 +357,20 @@
   "anchor": "choice-off"
  },
  {
+  "id": "choice.soon",
+  "standard": "steps",
+  "space": "protocol",
+  "summary": "A choice's `soon` is not true or false.",
+  "anchor": "choice-soon"
+ },
+ {
+  "id": "choice.icon",
+  "standard": "steps",
+  "space": "protocol",
+  "summary": "A choice's `icon` is not a name.",
+  "anchor": "choice-icon"
+ },
+ {
   "id": "resources.field",
   "standard": "steps",
   "space": "protocol",

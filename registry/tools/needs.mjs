@@ -412,7 +412,10 @@ var PROVIDERS = [
 			kind: "service.restart",
 			args: { id: "ollama" }
 		}],
-		resources: { disk: "1Gi" },
+		resources: {
+			memory: "16Gi",
+			disk: "6Gi"
+		},
 		phrase: t("on this machine", "sur cette machine")
 	},
 	{
@@ -738,6 +741,18 @@ function fitting(n, host, localOnly = false, enabled = []) {
 	};
 	return candidates(n, enabled).filter((p) => !p.optIn || enabled.includes(p.id)).filter((p) => !(localOnly && (!p.local || sitesOf(n).length > 0))).filter((p) => !host || hostCarries(p, host)).sort((a, b) => order(a) - order(b));
 }
+/**
+* The providers this machine is only too small for: they fit but for their `resources`. A need step keeps them in view,
+* greyed with what is missing (RFC 0018); nothing ever binds them.
+*/
+function tooBig(n, host, localOnly = false, enabled = []) {
+	if (!host) return [];
+	const fit = new Set(fitting(n, host, localOnly, enabled).map((p) => p.id));
+	return fitting(n, void 0, localOnly, enabled).filter((p) => !fit.has(p.id) && hostCarries({
+		...p,
+		resources: void 0
+	}, host));
+}
 /** Can this host carry this provider: hosted or not, its system, a screen, its resources. */
 function hostCarries(p, host) {
 	if (host.mode === "hosted" && p.hosted === false) return false;
@@ -768,10 +783,12 @@ function bind(chart, setup = {}, machine) {
 	for (const n of [...all.filter((x) => !x.optional), ...all.filter((x) => x.optional)]) {
 		const fit = fitting(n, machine, !!setup.localOnly, enabled);
 		const ids = fit.map((p) => p.id);
+		const big = tooBig(n, machine, !!setup.localOnly, enabled).map((p) => p.id);
 		const base = {
 			need: n.id,
 			kind: n.kind,
 			candidates: ids,
+			...big.length ? { tooBig: big } : {},
 			optional: n.optional,
 			...n.kind === "browser" ? { sites: sitesOf(n) } : {}
 		};
@@ -946,4 +963,4 @@ function needService(needId, p, optional = false) {
 		need: needId
 	};
 }
-export { ALERT_PROVIDERS, MAX_SITES, NEED_DATA, NEED_FEATURES, NEED_ID, NEED_KEYS, NEED_KINDS, NEED_WHY, PROVIDERS, PROVIDER_IDS, RUNTIME_BOUND_MINDS, alertProvider, bind, bindingLines, bindingValues, bindingWords, bindsRuntime, candidates, checkNeedRefs, fitting, hostCarries, inferredKind, isNeedRef, mindOfModel, needKindOf, needRefOf, needService, needsOf, ownerAnswer, ownerFromAnswers, provider, providerWord, providersOf, resolveCheckNeeds, siteService, siteSignins, sitesOf, withCheckArg };
+export { ALERT_PROVIDERS, MAX_SITES, NEED_DATA, NEED_FEATURES, NEED_ID, NEED_KEYS, NEED_KINDS, NEED_WHY, PROVIDERS, PROVIDER_IDS, RUNTIME_BOUND_MINDS, alertProvider, bind, bindingLines, bindingValues, bindingWords, bindsRuntime, candidates, checkNeedRefs, fitting, hostCarries, inferredKind, isNeedRef, mindOfModel, needKindOf, needRefOf, needService, needsOf, ownerAnswer, ownerFromAnswers, provider, providerWord, providersOf, resolveCheckNeeds, siteService, siteSignins, sitesOf, tooBig, withCheckArg };

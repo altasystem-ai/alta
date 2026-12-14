@@ -171,5 +171,6 @@ Every `--aui-*` custom property and its neutral default. A theme (`galaxy`, `alt
 | `--aui-seal-bg` | `var(--aui-color-ok)` |
 | `--aui-seal-ink` | `var(--aui-color-surface)` |
 | `--aui-choice-radius` | `var(--aui-radius-lg)` |
+| `--aui-choice-icon-radius` | `var(--aui-radius-lg)` |
 | `--aui-bubble-radius` | `var(--aui-radius-lg)` |
 | `--aui-seal-ms` | `2500ms` |

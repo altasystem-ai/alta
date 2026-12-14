@@ -171,5 +171,6 @@ Chaque propriété `--aui-*` et sa valeur neutre par défaut. Un thème (`galaxy
 | `--aui-seal-bg` | `var(--aui-color-ok)` |
 | `--aui-seal-ink` | `var(--aui-color-surface)` |
 | `--aui-choice-radius` | `var(--aui-radius-lg)` |
+| `--aui-choice-icon-radius` | `var(--aui-radius-lg)` |
 | `--aui-bubble-radius` | `var(--aui-radius-lg)` |
 | `--aui-seal-ms` | `2500ms` |

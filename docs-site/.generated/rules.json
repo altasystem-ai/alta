@@ -255,6 +255,16 @@
   "summary": "A choice's `off` names an unknown host, or gives its reason without English and French."
  },
  {
+  "id": "choice.soon",
+  "space": "protocol",
+  "summary": "A choice's `soon` is not true or false."
+ },
+ {
+  "id": "choice.icon",
+  "space": "protocol",
+  "summary": "A choice's `icon` is not a name."
+ },
+ {
   "id": "resources.field",
   "space": "protocol",
   "summary": "`resources` is not an object of known resources, or is empty."

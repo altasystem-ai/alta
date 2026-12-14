@@ -145,6 +145,7 @@ const plugin = ({ addVariant }) => {
   addVariant("aui-part-chip-percent", '& [data-part="chip-percent"]');
   addVariant("aui-part-chip-title", '& [data-part="chip-title"]');
   addVariant("aui-part-choice", '& [data-part="choice"]');
+  addVariant("aui-part-choice-heading", '& [data-part="choice-heading"]');
   addVariant("aui-part-choice-hint", '& [data-part="choice-hint"]');
   addVariant("aui-part-choice-label", '& [data-part="choice-label"]');
   addVariant("aui-part-choice-text", '& [data-part="choice-text"]');

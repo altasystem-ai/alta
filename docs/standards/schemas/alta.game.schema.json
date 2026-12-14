@@ -918,7 +918,7 @@
                   "icon": {
                     "type": "string",
                     "pattern": "^[a-z][a-z0-9-]{0,31}$",
-                    "description": "The icon beside the label: a name the interface knows (`claude`, `openclaw`, `telegram`…), else the first letter of the label."
+                    "description": "The icon beside the label: a name the interface knows (`claude`, `telegram`…), else the first letter of the label."
                   },
                   "host": {
                     "enum": [

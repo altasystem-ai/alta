@@ -218,6 +218,7 @@
 @custom-variant aui-part-chip-percent (& [data-part="chip-percent"]);
 @custom-variant aui-part-chip-title (& [data-part="chip-title"]);
 @custom-variant aui-part-choice (& [data-part="choice"]);
+@custom-variant aui-part-choice-heading (& [data-part="choice-heading"]);
 @custom-variant aui-part-choice-hint (& [data-part="choice-hint"]);
 @custom-variant aui-part-choice-label (& [data-part="choice-label"]);
 @custom-variant aui-part-choice-text (& [data-part="choice-text"]);

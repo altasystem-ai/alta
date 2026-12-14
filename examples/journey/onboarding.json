@@ -5,7 +5,7 @@
       "id": "wake",
       "kind": "quest",
       "quest": "core.wake",
-      "only": ["consent", "part:base", "part:machine", "need:mind", "part:mind", "value:name"],
+      "only": ["consent", "part:base", "value:agent", "part:machine", "need:mind", "part:mind", "value:name"],
       "steps": {
         "consent": { "title": { "en": "What the setup asks for", "fr": "Ce que l'installation demande" } },
         "part-base": {
