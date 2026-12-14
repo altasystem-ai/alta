@@ -2,7 +2,7 @@
 
 Code: `core/threads/thread.ts` (the format, `checkThread`, `mayTalk`, `peerMatches`, `limitsOf`, `parseTo`,
 `readTurnEnd`, `turnProblems`, `secretProblem`, `nextThread`, `closeThread`), `core/charts/threads.ts` (the chart's
-field `agents[].threads`: `threadsProblems`, `threadsWidenings`, `installsInSpace`, `outwardAnswerers`),
+field `agents[].threads`: `threadsProblems`, `threadsWidenings`, `outwardAnswerers`), `core/spaces/spaces.ts` (`chartScope`),
 `core/runtimes/tools.ts` (the Alta tools `thread.open` and `thread.read`, column Peer), `core/events/events.ts`
 (`thread.opened`, `thread.answered`, `thread.closed`), `core/spaces/space-id.ts` (the id of a space),
 `docs/standards/schemas/alta.thread.schema.json`. Tests: `tests/threads.test.ts`, `tests/chart-threads.test.ts`.
@@ -76,9 +76,10 @@ Every reason is returned (`SpaceDiffers`, `SameChart`, `NotOpened`, `NotAnswered
 The answer carries the kind (`task` when a task is named) and the limits the thread takes: the opener's, with the
 task's own `timeout` when it has one (`limitsOf` fills the defaults).
 
-**Only a chart installed in a space declares threads** (`installsInSpace`: kinds `agent` and `team` by default, a chart
-that says `space.scope: "space"`; never a system, runtime, package, skill or content chart, nor one with `services`
-or `hooks`, RFC 0020 §3).
+**Only a chart installed in a space declares threads**: a chart whose scope is `space` (`chartScope`,
+[alta-spaces-0.1](alta-spaces-0.1.md)): kinds `agent` and `team` by default, a chart that says `space.scope: "space"`;
+never a system, runtime, package or skill chart, nor an agent or team chart that lists `services` or `hooks` without
+saying its scope.
 
 **Consent and widening.** The install step of a chart lists, per agent, whom it may ask, who may ask it and the tasks
 it takes. A new peer, a new task or a higher limit is a widening (`threadsWidenings`, alta-chart-0.1 §8): the consent

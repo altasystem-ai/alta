@@ -8,6 +8,7 @@
 import { RUNTIME_CAPABILITIES } from "../runtimes/runtime";
 import { isAltaTool } from "../runtimes/tools";
 import { isVersion } from "../charts/semver";
+import { BLOCK_KEY } from "../knowledge/profile";
 import { EVENT_KEY, eventKeys, isEventName, isSayable, MAX_EVENT_KEYS, MAX_EVENT_TEXT, RUN_FACTS, type EventValue } from "../events/events";
 
 export const FLOW_SCHEMA = "alta.flow/0.1";
@@ -101,8 +102,8 @@ export interface FlowStep {
 export interface FlowRequires { blocks: Record<string, "proposed" | "confirmed"> }
 /** The most blocks a flow or a step requires. */
 export const MAX_REQUIRED_BLOCKS = 8;
-/** A block a flow names: its id, or `<chart id>/<id>` for a block of one chart. */
-export const REQUIRED_BLOCK = /^(?:[a-z][a-z0-9-]{1,40}\/)?[a-z][a-z0-9-]{0,31}$/;
+/** A block a flow names: its id, or `<chart id>/<id>` for a block of one chart (a block's key, alta-knowledge-0.1 §1). */
+export const REQUIRED_BLOCK = BLOCK_KEY;
 
 /** An online service a step calls: what leaves the machine, and the secret it needs (read from the owner's store). */
 export interface FlowService {

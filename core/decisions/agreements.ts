@@ -8,6 +8,7 @@
 import { spendsService, untilNextHuman, type Flow } from "../flows/flow";
 import { CHART_ID } from "../charts/catalog";
 import { isSpaceId } from "../spaces/space-id";
+import { instanceId, MACHINE_SCOPE } from "../spaces/spaces";
 import { AGREEMENT_ID, isDate, type DecisionKind } from "./queue";
 
 export const AGREEMENTS_SCHEMA = "alta.agreements/0.1";
@@ -186,7 +187,7 @@ export function agreementsProblems(doc: unknown, env: AgreementsEnv = {}): Agree
     if (typeof a.digest !== "string" || !APPROVAL_DIGEST.test(a.digest)) bad("digest", "the sha256 of the flow's approval, 64 hex characters");
     if (!env.flowOf || typeof a.chart !== "string" || typeof a.flow !== "string" || typeof a.step !== "string") continue;
     const now = env.flowOf(a.space as string | undefined, a.chart, a.flow);
-    if (!now) { bad("flow", `no flow ${a.flow} of the instance ${a.space ?? "machine"}/${a.chart} on this machine`); continue; }
+    if (!now) { bad("flow", `no flow ${a.flow} of the instance ${instanceId(typeof a.space === "string" ? a.space : MACHINE_SCOPE, a.chart)} on this machine`); continue; }
     const step = now.flow.steps?.find(s => s?.id === a.step);
     if (!step) { bad("step", `no step ${a.step} in the flow ${a.flow}`); continue; }
     if (!(step.by === "human" && step.ask === "review" && step.agreeable === true)) bad("step", `${a.step} is not a review marked agreeable`);

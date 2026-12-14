@@ -201,8 +201,9 @@ For the lead of a space, and for a member that reads what the lead fills:
 `hint` says what the block holds, for the agent and for the owner; `ask` is the question the owner sees for an empty
 block. An agent reads the blocks its chart declares or lists in `reads` (`readableBlocks`), and every document of the
 space whose kind is not a chart block's (documents are the space's, the space is the boundary). Only a chart installed
-per space declares `knowledge`: an agent or a team chart (RFC 0020 §3; a module or content chart only with `space.scope:
-"space"`); a content or runtime chart has no agents and declares none (`chart.knowledge-kind`).
+per space declares `knowledge`: a chart whose scope is `space` (`chartScope`, [alta-spaces-0.1](alta-spaces-0.1.md): an
+agent or a team chart, a module chart only with `space.scope: "space"`); a content or runtime chart has no agents and
+declares none (`chart.knowledge-kind`).
 
 An agent that allows a knowledge tool needs the declaration: the consent shows what it reads and writes from it
 (`chart.knowledge-tool`). `knowledge.propose` needs a block in `blocks`, `knowledge.write` a kind in `writes`.

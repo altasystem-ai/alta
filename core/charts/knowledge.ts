@@ -7,6 +7,7 @@
 
 import { BLOCK_ID, BLOCK_MAX, blockKey, type BlockNeed } from "../knowledge/profile";
 import { BODY_MAX, KIND_NAME } from "../knowledge/document";
+import { chartScope } from "../spaces/spaces";
 
 export const KNOWLEDGE_SCOPES = ["space", "chart"] as const;
 export type KnowledgeScope = (typeof KNOWLEDGE_SCOPES)[number];
@@ -48,17 +49,6 @@ const intIn = (n: unknown, lo: number, hi: number) => Number.isInteger(n) && (n 
 /** The field of a chart that declares its knowledge, or undefined. */
 export const knowledgeOf = (c: unknown): Knowledge | undefined => (isObj(c) && isObj(c.knowledge) ? c.knowledge as Knowledge : undefined);
 
-/**
- * Is the chart installed once per space (RFC 0020 §3)? Kinds `agent` and `team` are by default; a `module` or `content`
- * chart only when it says `space.scope: "space"`; `system`, `runtime`, `package` and `skill` never.
- */
-export function perSpace(c: { kind?: unknown; space?: unknown }): boolean {
-  const scope = isObj(c.space) ? c.space.scope : undefined;
-  if (c.kind === "agent" || c.kind === "team") return scope !== "machine";
-  if (c.kind === "module" || c.kind === "content") return scope === "space";
-  return false;
-}
-
 type Say = (rule: string, field: string, msg: string) => void;
 interface AgentLike { id?: unknown; permissions?: { tools?: { allow?: unknown } } }
 
@@ -66,7 +56,7 @@ interface AgentLike { id?: unknown; permissions?: { tools?: { allow?: unknown } 
  * The problems of a chart's `knowledge` and of its agents' knowledge tools. `say` an error, `warn` a warning; each
  * with its rule and the field it is about.
  */
-export function knowledgeProblems(c: { id?: unknown; kind?: unknown; space?: unknown; knowledge?: unknown; agents?: unknown }, say: Say, warn: Say): void {
+export function knowledgeProblems(c: { id?: unknown; kind?: unknown; space?: unknown; services?: unknown; hooks?: unknown; knowledge?: unknown; agents?: unknown }, say: Say, warn: Say): void {
   const k = c.knowledge;
   const agents = (Array.isArray(c.agents) ? c.agents : []) as AgentLike[];
   const allowed = (a: AgentLike) => (Array.isArray(a?.permissions?.tools?.allow) ? (a.permissions!.tools!.allow as unknown[]).filter((t): t is string => typeof t === "string") : []);
@@ -79,7 +69,7 @@ export function knowledgeProblems(c: { id?: unknown; kind?: unknown; space?: unk
   }
   if (!isObj(k)) { say("chart.knowledge", "knowledge", "an object: { blocks?, reads?, writes? }"); return; }
   if (c.kind === "content" || c.kind === "runtime") say("chart.knowledge-kind", "knowledge", `a ${String(c.kind)} chart has no agents: it declares no knowledge`);
-  else if (!perSpace(c)) say("chart.knowledge-kind", "knowledge", `a ${String(c.kind)} chart is installed once per machine, not per space: only a chart installed per space has the knowledge of a space`);
+  else if (chartScope(c) !== "space") say("chart.knowledge-kind", "knowledge", `a ${String(c.kind)} chart is installed once per machine, not per space: only a chart installed per space has the knowledge of a space`);
   for (const key of Object.keys(k)) if (!(KNOWLEDGE_KEYS as readonly string[]).includes(key)) say("chart.unknown-key", `knowledge.${key}`, `unknown key ${key}; this object accepts blocks, reads, writes`);
   if (k.blocks === undefined && k.reads === undefined && k.writes === undefined) say("chart.knowledge", "knowledge", "declare at least one of blocks, reads, writes");
 

@@ -6,7 +6,8 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { checkChart, chartWarnings, widenings, type Chart } from "../core/charts/chart";
 import { riskOf } from "../core/charts/risk";
-import { installsInSpace, threadsWidenings } from "../core/charts/threads";
+import { threadsWidenings } from "../core/charts/threads";
+import { chartScope } from "../core/spaces/spaces";
 import { isAltaTool, multiTools, netTools, peerTools, TOOLS } from "../core/runtimes/tools";
 import { checkEventData, EVENTS, isSayable, saidByEngine } from "../core/events/events";
 import { readChartFolder } from "../packages/sdk/src/node";
@@ -62,15 +63,21 @@ describe("chart.threads", () => {
     expect(lint(c).filter(l => l.includes("chart.threads")).join()).toMatch(/post\.draft is used twice in the chart/);
   });
   it("only a chart installed in a space declares threads", () => {
-    expect(installsInSpace({ kind: "agent" })).toBe(true);
-    expect(installsInSpace({ kind: "team" })).toBe(true);
-    expect(installsInSpace({ kind: "module" })).toBe(false);
-    expect(installsInSpace({ kind: "module", space: { scope: "space" } })).toBe(true);
-    expect(installsInSpace({ kind: "agent", space: { scope: "machine" } })).toBe(false);
-    expect(installsInSpace({ kind: "system", space: { scope: "space" } })).toBe(false);
-    expect(installsInSpace({ kind: "agent", services: [{ id: "x" }] })).toBe(false);
+    // Installed in a space is RFC 0020's scope (core/spaces/spaces.ts `chartScope`).
+    expect(chartScope({ kind: "agent" })).toBe("space");
+    expect(chartScope({ kind: "team" })).toBe("space");
+    expect(chartScope({ kind: "module" })).toBe("machine");
+    expect(chartScope({ kind: "module", space: { scope: "space" } })).toBe("space");
+    expect(chartScope({ kind: "agent", space: { scope: "machine" } })).toBe("machine");
+    expect(chartScope({ kind: "system", space: { scope: "space" } })).toBe("machine");
+    expect(chartScope({ kind: "agent", services: [{ id: "x" }] })).toBe("machine");
+    const threadsLines = (c: ReturnType<typeof writer>) => lint(c).filter(l => l.endsWith("(chart.threads)")).join();
     const c = writer(); c.kind = "module";
-    expect(lint(c).filter(l => l.endsWith("(chart.threads)")).join()).toMatch(/only a chart installed in a space/);
+    expect(threadsLines(c)).toMatch(/only a chart installed in a space/);
+    const machine = writer(); (machine as any).space = { scope: "machine" };
+    expect(threadsLines(machine)).toMatch(/only a chart installed in a space/);
+    const module = writer(); module.kind = "module"; (module as any).space = { scope: "space" };
+    expect(threadsLines(module)).not.toMatch(/only a chart installed in a space/);
   });
 });
 

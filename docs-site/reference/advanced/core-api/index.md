@@ -18,11 +18,11 @@ Every exported type, constant and function of the protocol's and the engine's fi
 | [`core/charts/extensions.ts`](./charts-extensions) | 14 | Extensions (alta-chart §3a, RFC 0007): |
 | [`core/charts/external.ts`](./charts-external) | 36 | What a chart needs outside the machine (docs/standards/alta-chart-0.1.md §8, "External services and locality"): |
 | [`core/charts/index-format.ts`](./charts-index-format) | 37 | The index of a chart repository (alta.index/0.1, docs/standards/alta-index-0.1.md): |
-| [`core/charts/knowledge.ts`](./charts-knowledge) | 27 | What a chart says of the knowledge of its space (alta-chart-0.1 §9b, docs/standards/alta-knowledge-0.1.md §3): |
+| [`core/charts/knowledge.ts`](./charts-knowledge) | 26 | What a chart says of the knowledge of its space (alta-chart-0.1 §9b, docs/standards/alta-knowledge-0.1.md §3): |
 | [`core/charts/listing.ts`](./charts-listing) | 4 | What a catalog shows of a chart before it is added (RFC 0019): |
 | [`core/charts/mcp.ts`](./charts-mcp) | 36 | The MCP servers of a chart (docs/standards/alta-chart-0.1.md §10a): |
 | [`core/charts/needs.ts`](./charts-needs) | 50 | Needs of alta.chart/0.1 (docs/standards/alta-chart-0.1.md, "Needs"): |
-| [`core/charts/owner-channel.ts`](./charts-owner-channel) | 4 | Who may write to the owner (RFC 0022 §5, `chart.owner-channel`): |
+| [`core/charts/owner-channel.ts`](./charts-owner-channel) | 1 | Who may write to the owner (RFC 0022 §5, `chart.owner-channel`): |
 | [`core/charts/owners.ts`](./charts-owners) | 11 | What an installed chart owns on a machine (docs/standards/alta-chart-0.1.md, "One owner per object"): |
 | [`core/charts/plan-ids.ts`](./charts-plan-ids) | 1 | The ids of the steps an install plan generates (core/charts/plan.ts). |
 | [`core/charts/plan.ts`](./charts-plan) | 22 |  |
@@ -30,11 +30,11 @@ Every exported type, constant and function of the protocol's and the engine's fi
 | [`core/charts/repos.ts`](./charts-repos) | 12 | The repositories a machine reads charts from (alta.repos/0.1, docs/standards/alta-index-0.1.md §7): |
 | [`core/charts/risk.ts`](./charts-risk) | 10 | The risk level of a chart (docs/standards/alta-chart-0.1.md §8, "Risk level"): |
 | [`core/charts/semver.ts`](./charts-semver) | 10 | Versions and ranges of alta.chart/0.1 (docs/standards/alta-chart-0.1.md §7). |
-| [`core/charts/threads.ts`](./charts-threads) | 15 | What a chart says of its agents' threads (alta-chart-0.1 §9, `agents[].threads`; RFC 0023): |
+| [`core/charts/threads.ts`](./charts-threads) | 14 | What a chart says of its agents' threads (alta-chart-0.1 §9, `agents[].threads`; RFC 0023): |
 | [`core/charts/values.ts`](./charts-values) | 28 | Values of alta.chart/0.1 (docs/standards/alta-chart-0.1.md §4): |
 | [`core/decisions/agreements.ts`](./decisions-agreements) | 25 | Standing agreements, alta.agreements/0.1 (docs/standards/alta-decisions-0.1.md §3, RFC 0022 §4): |
 | [`core/decisions/notify.ts`](./decisions-notify) | 17 | The budget of messages to the owner about decisions (docs/standards/alta-decisions-0.1.md §4, RFC 0022 §5): |
-| [`core/decisions/queue.ts`](./decisions-queue) | 47 | The owner's queue of decisions, alta.decisions/0.1 (docs/standards/alta-decisions-0.1.md, RFC 0022 §2): |
+| [`core/decisions/queue.ts`](./decisions-queue) | 46 | The owner's queue of decisions, alta.decisions/0.1 (docs/standards/alta-decisions-0.1.md, RFC 0022 §2): |
 | [`core/events/events.ts`](./events-events) | 32 | alta.event/0.1: |
 | [`core/events/run-events.ts`](./events-run-events) | 2 | What a run says as it moves (alta-event-0.1 §3): |
 | [`core/flows/engine.ts`](./flows-engine) | 6 | alta.flow-engine/0.1: |
@@ -74,4 +74,4 @@ Every exported type, constant and function of the protocol's and the engine's fi
 | [`core/system/titles.ts`](./system-titles) | 13 | Words, not ids (RFC 0004 §7): |
 | [`core/system/todo.ts`](./system-todo) | 7 | `todo` of the state document alta.system/1 (RFC 0004 §6, docs/standards/alta-system-1.md §6): |
 | [`core/telemetry/telemetry.ts`](./telemetry-telemetry) | 24 | Telemetry (docs/oss/TELEMETRY.md): |
-| [`core/threads/thread.ts`](./threads-thread) | 47 | alta.thread/0.1 (docs/standards/alta-thread-0.1.md, RFC 0023): |
+| [`core/threads/thread.ts`](./threads-thread) | 48 | alta.thread/0.1 (docs/standards/alta-thread-0.1.md, RFC 0023): |

@@ -138,22 +138,13 @@ The field of a chart that declares its knowledge, or undefined.
 const knowledgeOf = (c: unknown): Knowledge | undefined => …
 ```
 
-### `perSpace` <Badge type="info" text="function" />
-
-Is the chart installed once per space (RFC 0020 §3)? Kinds `agent` and `team` are by default; a `module` or `content`
-chart only when it says `space.scope: "space"`; `system`, `runtime`, `package` and `skill` never.
-
-```ts
-function perSpace(c: { kind?: unknown; space?: unknown }): boolean
-```
-
 ### `knowledgeProblems` <Badge type="info" text="function" />
 
 The problems of a chart's `knowledge` and of its agents' knowledge tools. `say` an error, `warn` a warning; each
 with its rule and the field it is about.
 
 ```ts
-function knowledgeProblems(c: { id?: unknown; kind?: unknown; space?: unknown; knowledge?: unknown; agents?: unknown }, say: Say, warn: Say): void
+function knowledgeProblems(c: { id?: unknown; kind?: unknown; space?: unknown; services?: unknown; hooks?: unknown; knowledge?: unknown; agents?: unknown }, say: Say, warn: Say): void
 ```
 
 ### `readableBlocks` <Badge type="info" text="function" />

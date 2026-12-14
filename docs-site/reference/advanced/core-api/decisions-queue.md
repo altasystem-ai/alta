@@ -230,14 +230,6 @@ const GAP = /^([1-9][0-9]{0,2})(m|h)$/
 const MAX_PER_DAY = 12
 ```
 
-### `instanceOf` <Badge type="info" text="const" />
-
-The instance of a chart as RFC 0020 §3 writes it: `<space>/<chart>`, `machine/<chart>` for the machine scope.
-
-```ts
-const instanceOf = (space: string | undefined, chart: string) => …
-```
-
 ### `stepDecisionId` <Badge type="info" text="const" />
 
 ```ts
@@ -245,6 +237,8 @@ const stepDecisionId = (run: string, key: string) => …
 ```
 
 ### `todoDecisionId` <Badge type="info" text="const" />
+
+A todo's id: its instance as RFC 0020 §3 writes it (`<space>/<chart>`, `machine/<chart>`), and its step.
 
 ```ts
 const todoDecisionId = (space: string | undefined, chart: string, step: string) => …
@@ -331,7 +325,8 @@ interface StepSource {
 
 ### `TodoSource` <Badge type="info" text="interface" />
 
-A todo of the machine's document (alta-system-1 §6), with the space of its release.
+A todo of the machine's document (alta-system-1 §6), with the scope of its release as the document writes it: a
+ space id, or `machine` (or absent) for the machine scope.
 
 ```ts
 interface TodoSource { space?: string; chart: string; step: string; title: Text; needs: TodoNeed }

@@ -7,6 +7,7 @@
 import { CHART_ID } from "./catalog";
 import { isPeerRole, isThreadTimeout, ENGINE_LIMITS, TASK_NAME, TASK_RESULTS, THREAD_AGENT, THREAD_LIMITS, limitsOf, threadDurationS, type AgentThreads, type Peer } from "../threads/thread";
 import { MCP_TOOL, netTools } from "../runtimes/tools";
+import { chartScope } from "../spaces/spaces";
 
 export const THREADS_KEYS = ["$comment", "open", "answer", "tasks", "limits"] as const;
 export const PEER_KEYS = ["$comment", "role", "chart", "agent"] as const;
@@ -22,19 +23,6 @@ type Loose = Record<string, unknown>;
 const isObj = (x: unknown): x is Loose => !!x && typeof x === "object" && !Array.isArray(x);
 const bothLangs = (t: unknown) => isObj(t) && typeof t.en === "string" && !!t.en.trim() && typeof t.fr === "string" && !!t.fr.trim();
 const strings = (x: unknown): string[] => (Array.isArray(x) ? x.filter((s): s is string => typeof s === "string") : []);
-
-/**
- * Does RFC 0020 install this chart in a space: kinds agent and team by default, a module that says `space.scope:
- * "space"`; never a system, runtime, package or skill chart, nor one that lists services or hooks.
- */
-export function installsInSpace(c: { kind?: unknown; space?: unknown; services?: unknown; hooks?: unknown }): boolean {
-  if (["system", "runtime", "package", "skill", "content"].includes(String(c?.kind))) return false;
-  if ((Array.isArray(c?.services) && c.services.length) || (isObj(c?.hooks) && Object.keys(c.hooks).length)) return false;
-  const scope = isObj(c?.space) ? c.space.scope : undefined;
-  if (scope === "machine") return false;
-  if (scope === "space") return true;
-  return c?.kind === "agent" || c?.kind === "team";
-}
 
 /** A peer in one line, as the consent and the widening name it: `role:lead`, `chart:<id>`, `chart:<id>/<agent>`. */
 export const peerKey = (p: Peer) => (p?.role !== undefined ? `role:${p.role}` : p?.agent !== undefined ? `chart:${p.chart}/${p.agent}` : `chart:${p?.chart}`);
@@ -69,7 +57,7 @@ export function threadsProblems(c: { id?: unknown; kind?: unknown; space?: unkno
   };
   const agents = Array.isArray(c?.agents) ? c.agents : [];
   const taskNames = new Set<string>();
-  const inSpace = installsInSpace(c);
+  const inSpace = chartScope(c) === "space";
   agents.forEach((a, i) => {
     const at = `agents[${i}]`;
     const allowed = allowedOf(a);

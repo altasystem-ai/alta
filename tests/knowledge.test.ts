@@ -11,7 +11,8 @@ import { bodyProblems, checkDocument, checkDocumentHeader, documentStatus, parse
 import { documentCounts, documentPath, indexRow, indexRows, linkProblems } from "../core/knowledge/index";
 import { queryProblem, searchRows, wordIndex, words } from "../core/knowledge/search";
 import { hmacSha256, sealHolds, sealOf, sha256 } from "../core/knowledge/seal";
-import { blockConflict, knowledgeLines, knowledgeWidenings, perSpace, profileKey, readableBlocks, requirableBlocks } from "../core/charts/knowledge";
+import { blockConflict, knowledgeLines, knowledgeWidenings, profileKey, readableBlocks, requirableBlocks } from "../core/charts/knowledge";
+import { chartScope } from "../core/spaces/spaces";
 import { chartProblems, widenings, type Chart } from "../core/charts/chart";
 import { checkFlow } from "../core/flows/flow";
 import { checkEventData, EVENTS, saidByEngine } from "../core/events/events";
@@ -275,10 +276,13 @@ describe("a chart declares its knowledge (§3)", () => {
   it("chart.knowledge-kind: only a chart installed per space; never content or runtime", () => {
     expect(errors({ ...director(), kind: "module" })).toContain("chart.knowledge-kind");
     expect(errors({ ...director(), kind: "team" })).not.toContain("chart.knowledge-kind");
-    expect(perSpace({ kind: "agent" })).toBe(true);
-    expect(perSpace({ kind: "agent", space: { scope: "machine" } })).toBe(false);
-    expect(perSpace({ kind: "module", space: { scope: "space" } })).toBe(true);
-    expect(perSpace({ kind: "system" })).toBe(false);
+    // Installed per space is RFC 0020's scope (core/spaces/spaces.ts `chartScope`), read through the whole chart.
+    expect(chartScope({ kind: "agent" })).toBe("space");
+    expect(chartScope({ kind: "agent", space: { scope: "machine" } })).toBe("machine");
+    expect(chartScope({ kind: "module", space: { scope: "space" } })).toBe("space");
+    expect(chartScope({ kind: "system" })).toBe("machine");
+    expect(errors({ ...director(), space: { scope: "machine" } })).toContain("chart.knowledge-kind");
+    expect(errors({ ...director(), kind: "module", space: { scope: "space" } })).not.toContain("chart.knowledge-kind");
   });
   it("chart.knowledge-tool and chart.tool: a tool needs its declaration; never the MCP name", () => {
     const c = director();

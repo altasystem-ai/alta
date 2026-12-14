@@ -116,6 +116,13 @@ describe("decisionQueue", () => {
     expect(q.open[2].agreeable).toBe(true);
     expect(q.open[3]).toMatchObject({ kind: "todo", ask: "card", needs: "person", since: T(10) });
     expect(q.open[3].space).toBeUndefined();
+    // a todo of the machine's document says its scope as alta-system-1 writes it (`machine` or a space id)
+    const scoped = decisionQueue(sources({ todos: [
+      { space: "machine", chart: "morning-brief", step: "signin-mail", title: { en: "Sign in again" }, needs: "person" },
+      { space: "acme", chart: "social-posts", step: "need-channel", title: { en: "Choose a channel" }, needs: "person" },
+    ] }), null, T(10));
+    expect(checkDecisions(scoped)).toEqual([]);
+    expect(scoped.open.filter(d => d.kind === "todo").map(d => [d.id, d.space])).toEqual([["todo:acme/social-posts:need-channel", "acme"], ["todo:machine/morning-brief:signin-mail", undefined]]);
     // the step that waits for a block is not an item of its own
     expect(q.open.some(d => d.id.includes("brand-run-01"))).toBe(false);
   });

@@ -10,6 +10,7 @@ import { RUN_ID, MAX_RUN_TITLE } from "../flows/run";
 import { CHART_ID } from "../charts/catalog";
 import { TARGET_ID, TODO_NEEDS, TODO_STEP, type TodoNeed } from "../system/document";
 import { isSpaceId } from "../spaces/space-id";
+import { instanceId, MACHINE_SCOPE, parseInstanceId } from "../spaces/spaces";
 import { MAX_PICK } from "../flows/flow";
 import { BLOCK_KEY } from "../knowledge/profile";
 
@@ -116,10 +117,9 @@ export const QUIET = /^([01][0-9]|2[0-3]):([0-5][0-9])-([01][0-9]|2[0-3]):([0-5]
 export const GAP = /^([1-9][0-9]{0,2})(m|h)$/;
 export const MAX_PER_DAY = 12;
 
-/** The instance of a chart as RFC 0020 §3 writes it: `<space>/<chart>`, `machine/<chart>` for the machine scope. */
-export const instanceOf = (space: string | undefined, chart: string) => `${space ?? "machine"}/${chart}`;
 export const stepDecisionId = (run: string, key: string) => `step:${run}:${key}`;
-export const todoDecisionId = (space: string | undefined, chart: string, step: string) => `todo:${instanceOf(space, chart)}:${step}`;
+/** A todo's id: its instance as RFC 0020 §3 writes it (`<space>/<chart>`, `machine/<chart>`), and its step. */
+export const todoDecisionId = (space: string | undefined, chart: string, step: string) => `todo:${instanceId(space ?? MACHINE_SCOPE, chart)}:${step}`;
 export const blockDecisionId = (space: string, key: string) => `block:${space}:${key}`;
 
 /** What an id says, or null when it is none of the three shapes. */
@@ -130,9 +130,9 @@ export function parseDecisionId(id: unknown): { kind: "step"; run: string; key: 
   const [kind, a, b] = parts;
   if (kind === "step" && RUN_ID.test(a) && STEP_KEY.test(b)) return { kind, run: a, key: b };
   if (kind === "todo") {
-    const m = /^([a-z][a-z0-9-]{0,31})\/([a-z][a-z0-9-]{1,40})$/.exec(a);
-    if (!m || !CHART_ID.test(m[2]) || !TODO_STEP.test(b) || !(m[1] === "machine" || isSpaceId(m[1]))) return null;
-    return { kind, ...(m[1] === "machine" ? {} : { space: m[1] }), chart: m[2], step: b };
+    const i = parseInstanceId(a);
+    if (!i || !CHART_ID.test(i.chart) || !TODO_STEP.test(b)) return null;
+    return { kind, ...(i.scope === MACHINE_SCOPE ? {} : { space: i.scope }), chart: i.chart, step: b };
   }
   if (kind === "block" && isSpaceId(a) && BLOCK_KEY.test(b)) return { kind, space: a, key: b };
   return null;
@@ -278,7 +278,8 @@ export interface StepSource {
   /** The step waits for a block (`note: "block:<key>"`, RFC 0021 §7): the block's item stands for it. */
   waitsForBlock?: string;
 }
-/** A todo of the machine's document (alta-system-1 §6), with the space of its release. */
+/** A todo of the machine's document (alta-system-1 §6), with the scope of its release as the document writes it: a
+ *  space id, or `machine` (or absent) for the machine scope. */
 export interface TodoSource { space?: string; chart: string; step: string; title: Text; needs: TodoNeed }
 /** A profile block with a proposal, or a confirmed block a document disputes (RFC 0021 §1, §5). */
 export interface BlockSource { space: string; key: string; title: Text; chart?: string; since: string }
@@ -321,10 +322,13 @@ function fromSources(s: DecisionSources): Draft[] {
       since: x.since, ref: { run: x.run, flow: x.flow, key: x.key },
     });
   }
-  for (const t of s.todos) out.push({
-    id: todoDecisionId(t.space, t.chart, t.step), kind: "todo", ...(t.space ? { space: t.space } : {}), chart: t.chart,
-    title: words(t.title), ask: "card", needs: t.needs, ref: { chart: t.chart, step: t.step },
-  });
+  for (const t of s.todos) {
+    const space = t.space === MACHINE_SCOPE ? undefined : t.space;
+    out.push({
+      id: todoDecisionId(space, t.chart, t.step), kind: "todo", ...(space ? { space } : {}), chart: t.chart,
+      title: words(t.title), ask: "card", needs: t.needs, ref: { chart: t.chart, step: t.step },
+    });
+  }
   for (const b of s.blocks) out.push({
     id: blockDecisionId(b.space, b.key), kind: "block", space: b.space, ...(b.chart ? { chart: b.chart } : {}),
     title: words(b.title), ask: "confirm", since: b.since, ref: { space: b.space, block: b.key },

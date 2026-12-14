@@ -5,31 +5,15 @@
 // `permissions.channels`) bypasses that budget: a warning, never an error. A chart that gives no role is installed as
 // before (its channel binds to the owner's), and is not warned. Pure.
 
-/** The scope a chart is installed in (RFC 0020 §3): `space.scope`, else `space` for an agent or team chart. */
-export function chartScope(c: { kind?: unknown; space?: unknown }): "space" | "machine" {
-  const said = c.space && typeof c.space === "object" ? (c.space as { scope?: unknown }).scope : undefined;
-  if (said === "space" || said === "machine") return said;
-  return c.kind === "agent" || c.kind === "team" ? "space" : "machine";
-}
-
-/** The roles a chart gives its agents (`space.roles`, RFC 0020 §4), or null when it gives none. */
-export function rolesOf(c: { space?: unknown }): Record<string, unknown> | null {
-  const roles = c.space && typeof c.space === "object" ? (c.space as { roles?: unknown }).roles : undefined;
-  return roles && typeof roles === "object" && !Array.isArray(roles) && Object.keys(roles).length ? (roles as Record<string, unknown>) : null;
-}
-
-/** The agent that holds the role `lead` in the chart's `space.roles`, if any. */
-export function leadOf(c: { space?: unknown }): string | undefined {
-  const lead = rolesOf(c)?.lead;
-  return typeof lead === "string" ? lead : undefined;
-}
+import { chartRoles, chartScope, LEAD_ROLE } from "../spaces/spaces";
 
 /** The warnings of a space chart whose members may write to the owner directly: `<field>: <message> (chart.owner-channel)`. */
 export function ownerChannelWarnings(c: unknown): { rule: "chart.owner-channel"; field: string; msg: string; level: "warning" }[] {
   if (!c || typeof c !== "object" || Array.isArray(c)) return [];
-  const chart = c as { kind?: unknown; space?: unknown; agents?: unknown };
-  if (chartScope(chart) !== "space" || !rolesOf(chart) || !Array.isArray(chart.agents)) return [];
-  const lead = leadOf(chart);
+  const chart = c as { kind?: unknown; space?: unknown; services?: unknown; hooks?: unknown; agents?: unknown };
+  const roles = chartRoles(chart);
+  if (chartScope(chart) !== "space" || !Object.keys(roles).length || !Array.isArray(chart.agents)) return [];
+  const lead = roles[LEAD_ROLE];
   const out: { rule: "chart.owner-channel"; field: string; msg: string; level: "warning" }[] = [];
   chart.agents.forEach((a: any, i: number) => {
     if (!a || typeof a !== "object" || typeof a.id !== "string" || a.id === lead) return;

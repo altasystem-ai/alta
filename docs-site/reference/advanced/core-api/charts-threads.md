@@ -60,15 +60,6 @@ The MCP names an author may write by mistake for the two Alta tools (`chart.tool
 const THREAD_MCP_NAMES: Readonly<Record<string, string>>
 ```
 
-### `installsInSpace` <Badge type="info" text="function" />
-
-Does RFC 0020 install this chart in a space: kinds agent and team by default, a module that says `space.scope:
-"space"`; never a system, runtime, package or skill chart, nor one that lists services or hooks.
-
-```ts
-function installsInSpace(c: { kind?: unknown; space?: unknown; services?: unknown; hooks?: unknown }): boolean
-```
-
 ### `peerKey` <Badge type="info" text="const" />
 
 A peer in one line, as the consent and the widening name it: `role:lead`, `chart:<id>`, `chart:<id>/<agent>`.

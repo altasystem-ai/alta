@@ -198,10 +198,10 @@ const MAX_REQUIRED_BLOCKS = 8
 
 ### `REQUIRED_BLOCK` <Badge type="info" text="const" />
 
-A block a flow names: its id, or `<chart id>/<id>` for a block of one chart.
+A block a flow names: its id, or `<chart id>/<id>` for a block of one chart (a block's key, alta-knowledge-0.1 §1).
 
 ```ts
-const REQUIRED_BLOCK = /^(?:[a-z][a-z0-9-]{1,40}\/)?[a-z][a-z0-9-]{0,31}$/
+const REQUIRED_BLOCK = BLOCK_KEY
 ```
 
 ### `FlowService` <Badge type="info" text="interface" />

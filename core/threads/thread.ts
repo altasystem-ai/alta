@@ -7,6 +7,7 @@
 
 import { looksSecret } from "../runs/inputs";
 import { isSpaceId } from "../spaces/space-id";
+import { isRole, LEAD_ROLE, RESERVED_ROLES, SPACE_ROLE } from "../spaces/spaces";
 
 export const THREAD_SCHEMA = "alta.thread/0.1";
 export const THREAD_ID = /^th-[a-z0-9]{12}$/;
@@ -21,8 +22,10 @@ export type ThreadResultState = (typeof THREAD_RESULTS)[number];
 export type Side = "from" | "to";
 /** A task's name in the chart of the agent that takes it (`post.draft`). */
 export const TASK_NAME = /^[a-z][a-z0-9-]{0,31}(\.[a-z][a-z0-9-]{0,31})?$/;
-/** A role a peer names (RFC 0020 §4): `lead`, `member` (any member), or an author's word. */
-export const PEER_ROLE = /^[a-z][a-z0-9-]{1,31}$/;
+/** A role a peer names (RFC 0020 §4): `lead`, `member` (any member), or an author's word: the grammar of a role. */
+export const PEER_ROLE = SPACE_ROLE;
+/** The word a peer writes for any agent of the space that is not the lead (never given as a role). */
+export const MEMBER = RESERVED_ROLES[0];
 /** The id of a chart and of an agent, as a thread names them. */
 export const THREAD_CHART = /^[a-z][a-z0-9-]{1,40}$/;
 export const THREAD_AGENT = /^[a-z][a-z0-9-]{0,31}$/;
@@ -103,7 +106,7 @@ export function threadDurationS(d: unknown): number | null {
 /** Is it a wait a chart may set: 90 s to 48 h? */
 export const isThreadTimeout = (d: unknown): d is string => { const s = threadDurationS(d); return s !== null && s >= THREAD_LIMITS.timeout.min && s <= THREAD_LIMITS.timeout.max; };
 /** Is it a role a peer may name (`member` included)? */
-export const isPeerRole = (r: unknown): r is string => typeof r === "string" && PEER_ROLE.test(r) && !r.includes("--") && !r.endsWith("-");
+export const isPeerRole = (r: unknown): r is string => r === MEMBER || isRole(r);
 /** `<chart>/<agent>`: how an event and a page name an agent of a thread. */
 export const agentKey = (a: AgentRef) => `${a.chart}/${a.agent}`;
 
@@ -131,7 +134,7 @@ export function checkThread(input: unknown): string[] {
   if (t.schema !== THREAD_SCHEMA) { say("schema", `schema must be ${THREAD_SCHEMA}`, "schema"); return p; }
   for (const k of Object.keys(t)) if (!KEYS.includes(k)) say(k, `unknown key ${k}; a thread has ${KEYS.join(", ")}`, "key");
   if (typeof t.id !== "string" || !THREAD_ID.test(t.id)) say("id", `an id matches ${THREAD_ID.source}`, "field");
-  if (!isSpaceId(t.space) && t.space !== "default") say("space", "a space id (RFC 0020): lower-case letters, digits and dashes", "field");
+  if (!isSpaceId(t.space)) say("space", "a space id (RFC 0020): lower-case letters, digits and dashes", "field");
   if (!(THREAD_KINDS as readonly unknown[]).includes(t.kind)) say("kind", "ask or task", "field");
   if (t.kind === "task" && (typeof t.task !== "string" || !TASK_NAME.test(t.task))) say("task", `a task thread names its task (${TASK_NAME.source})`, "field");
   if (t.kind === "ask" && t.task !== undefined) say("task", "an ask names no task", "field");
@@ -236,7 +239,7 @@ export type Talk =
 /** Does a peer of a chart's list name this agent? `member` is every agent that is not the lead (RFC 0020 §4). */
 export function peerMatches(peer: Peer, end: Pick<ThreadEnd, "chart" | "agent" | "role">): boolean {
   if (!isObj(peer)) return false;
-  if (peer.role !== undefined) return peer.role === "member" ? end.role !== "lead" : end.role === peer.role;
+  if (peer.role !== undefined) return peer.role === MEMBER ? end.role !== LEAD_ROLE : end.role === peer.role;
   if (peer.chart !== undefined) return peer.chart === end.chart && (peer.agent === undefined || peer.agent === end.agent);
   return false;
 }

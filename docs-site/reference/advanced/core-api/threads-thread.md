@@ -82,10 +82,18 @@ const TASK_NAME = /^[a-z][a-z0-9-]{0,31}(\.[a-z][a-z0-9-]{0,31})?$/
 
 ### `PEER_ROLE` <Badge type="info" text="const" />
 
-A role a peer names (RFC 0020 §4): `lead`, `member` (any member), or an author's word.
+A role a peer names (RFC 0020 §4): `lead`, `member` (any member), or an author's word: the grammar of a role.
 
 ```ts
-const PEER_ROLE = /^[a-z][a-z0-9-]{1,31}$/
+const PEER_ROLE = SPACE_ROLE
+```
+
+### `MEMBER` <Badge type="info" text="const" />
+
+The word a peer writes for any agent of the space that is not the lead (never given as a role).
+
+```ts
+const MEMBER = RESERVED_ROLES[0]
 ```
 
 ### `THREAD_CHART` <Badge type="info" text="const" />
