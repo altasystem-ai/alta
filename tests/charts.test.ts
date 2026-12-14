@@ -58,17 +58,18 @@ describe("the examples are valid", () => {
 });
 
 describe("Alta's own charts", () => {
-  const folders = [...readdirSync(join(ROOT, "modules")).map(f => `modules/${f}`).filter(f => existsSync(join(ROOT, f, "chart.json"))), "agents", "engine"];
+  const folders = [...readdirSync(join(ROOT, "modules")).map(f => `modules/${f}`).filter(f => existsSync(join(ROOT, f, "chart.json"))), "agents", "engine", ...readdirSync(join(ROOT, "announced")).map(f => `announced/${f}`)];
   const charts = folders.map(f => ({ f, c: load(f) }));
   for (const { f, c } of charts) it(`${f} passes alta lint, with its files and the other charts`, () => {
     const errors = chartProblems(c, { files: readChartFolder(join(ROOT, f)), folder: basename(f), others: charts.filter(x => x.f !== f).map(x => x.c) } as never).filter(p => p.level !== "warning");
     expect(errors).toEqual([]);
   });
-  it("fourteen modules, the core agents and alta-os; the packages renamed so no id is used twice", () => {
-    expect(charts.map(x => x.c.id).sort()).toEqual(["alta-os", "briefing", "core-agents", "external-drive-ingest", "flows-inngest", "google", "google-tools", "ipad", "local-transcription", "local-tts", "local-voice", "people-digest", "remarkable", "remarkable-tools", "rhythms", "sunrise"]);
+  it("fourteen modules, two charts announced, the core agents and alta-os; the packages renamed so no id is used twice", () => {
+    expect(charts.map(x => x.c.id).sort()).toEqual(["alta-os", "briefing", "core-agents", "external-drive-ingest", "flows-inngest", "google", "google-tools", "ipad", "local-transcription", "local-tts", "local-voice", "notion", "people-digest", "remarkable", "remarkable-tools", "rhythms", "slack", "sunrise"]);
+    expect(charts.filter(x => x.c.status === "soon").map(x => x.c.id).sort()).toEqual(["notion", "slack"]);
   });
-  it("the workflows a step may install are the module charts", () => {
-    expect([...WORKFLOWS].sort()).toEqual(charts.filter(x => x.c.kind === "module").map(x => x.c.id).sort());
+  it("the workflows a step may install are the module charts that are ready", () => {
+    expect([...WORKFLOWS].sort()).toEqual(charts.filter(x => x.c.kind === "module" && x.c.status !== "soon").map(x => x.c.id).sort());
   });
   it("every module requires alta-os, and what it requires exists", () => {
     const ids = new Set(charts.map(x => x.c.id));
