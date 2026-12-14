@@ -89,7 +89,7 @@ export function cleanPage(md, rel, site = "docs") {
     .replace(/<template #json>/g, "**JSON:**\n").replace(/<template #sdk>/g, "**TypeScript SDK:**\n")
     .replace(/^<div class="alta-[\w -]+">\n|^<\/div>\n/gm, "")
     .replace(/<p class="alta-api-caption(?: is-note)?">(.*?)<\/p>/g, (_, s) => `*${s.replace(/<\/?code>/g, "`")}*`)
-    .replace(/<\/?(Steps|Step|Prereqs|TryIt|Callout|BeforeAfter|ToolTabs|template|StandardRules|Badge|CopyButton|HeroTerminal)\b[^>]*>\n?/g, "")
+    .replace(/<\/?(Steps|Step|Prereqs|TryIt|Callout|BeforeAfter|ToolTabs|template|StandardRules|Badge|CopyButton)\b[^>]*>\n?/g, "")
     .replace(/<p class="alta-lang-note">(.*?)<\/p>/g, "*$1*")
     .replace(/ \{#[\w-]+\}/g, "")
     .replace(/\]\((\/(?!\/)[^)\s]*)/g, (_, path) => `](${full(path)}`)

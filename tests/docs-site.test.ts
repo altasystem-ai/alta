@@ -258,8 +258,9 @@ describe("the built site", () => {
     expect(html["index.html"]).not.toContain("alta-space-accent");
   });
 
-  it("the landing's terminal is on the home pages only, never behind the docs' text", () => {
-    for (const [f, page] of Object.entries(html)) expect(page.includes('class="alta-term"'), f).toBe(f === "index.html" || f === "fr/index.html");
+  it("the landing's picture of the agent is on the home page only, and says in words what it shows", () => {
+    for (const [f, page] of Object.entries(html)) expect(page.includes('class="alta-orbit"'), f).toBe(f === "index.html");
+    expect(html["index.html"]).toMatch(/<figure class="alta-orbit" role="img" aria-label="[^"]+"/);
   });
 
   it("links to the repository point at its main branch (or at a release of the app), and no page loads anything from a third party", () => {
@@ -327,13 +328,8 @@ describe("the theme", () => {
   });
 
   it("moves only when the reader allows it", () => {
-    for (const name of ["alta-line", "alta-blink"]) {
-      const at = css.indexOf(`animation: ${name}`);
-      expect(at, name).toBeGreaterThan(-1);
-      expect(css.lastIndexOf("@media (prefers-reduced-motion: no-preference)", at), name).toBeGreaterThan(-1);
-    }
+    for (const m of css.matchAll(/animation: (?!none)[\w-]+/g)) expect(css.lastIndexOf("@media (prefers-reduced-motion: no-preference)", m.index), m[0]).toBeGreaterThan(-1);
     expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\)[^}]*animation: none !important/);
-    expect(readFileSync(join(SITE, ".vitepress/theme/components/HeroTerminal.vue"), "utf8")).toContain('aria-hidden="true"');
   });
 });
 
