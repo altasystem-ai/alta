@@ -340,7 +340,7 @@ export const FIELD_DESCRIPTIONS: Record<string, string> = {
   "flow.steps.to.en": "Who is asked, in English.",
   "flow.steps.brief": "The instructions, a Markdown file of the folder: given to the agent, or shown to the person.",
   "flow.steps.after": "The steps that must be done (or skipped) before this one starts.",
-  "flow.steps.each": "A choices input: the step runs once per chosen item.",
+  "flow.steps.each": "A choices input, or a list an earlier step writes (a name of its `writes`, with `items.json` in its folder): the step runs once per item.",
   "flow.steps.when": "The step exists only when an optional input was given, or only when it was left out.",
   "flow.steps.when.input": "The input, with `required: false`.",
   "flow.steps.when.is": "`given` or `absent`.",

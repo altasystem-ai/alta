@@ -152,6 +152,7 @@ Ce qui les lie :
 
 - `reads` et `writes` nomment ce qui passe d'étape en étape. Un nom qu'aucune étape n'écrit est une entrée du run.
 - `each` fait une instance de l'étape par valeur choisie : `translate-a@en`, `translate-a@nl-be`. Elles tournent côte à côte.
+- `each` prend aussi ce qu'une étape précédente écrit, quand les éléments sont trouvés pendant le run (les livres d'un sujet, les pages d'un site) : `"each": "books"`, où une étape d'avant a `"writes": ["books"]` et laisse `items.json` dans ce dossier, `{ "items": [{ "id": "tao-of-health", "title": "The Tao of Health" }] }`, 100 éléments au plus. L'étape tourne alors une fois par élément, `note@tao-of-health`, et lit le dossier `books` pour savoir quel est le sien. L'exemple `examples/flow/reading-list` tourne avec des scripts seulement.
 - `after` attend d'autres étapes. `when` saute une étape : `"when": { "input": "script", "is": "absent" }` ne transcrit que si aucun script n'est donné.
 - `verdict.back` est la boucle : un non renvoie le travail à l'étape nommée, avec le commentaire, au plus `max` fois.
 - `retry` retente une étape qui a échoué : donnes-en un à chaque étape d'agent et à chaque appel d'un service. `timeout` arrête une étape trop longue.

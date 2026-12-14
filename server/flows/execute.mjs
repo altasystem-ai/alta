@@ -29,7 +29,7 @@ export async function doStep({ flow, flowDir, dir, run, key, agents, signal }) {
     const input = R.scriptInput(flow, run, key, dir);
     // Folder times may be kept to the second: a file written in the second the step began counts as written by it.
     const since = Math.floor(Date.now() / 1000) * 1000;
-    const written = outcome => wroteSince(outcome, input, since);
+    const written = outcome => listsWritten(flow, step, dir, wroteSince(outcome, input, since));
     if (step.by === "script") {
       const secret = step.service ? flow.services?.find(s => s.id === step.service)?.secret : undefined;
       return written(await doScript({ flowDir, step, secret, input, timeoutMs, parse, signal }), input);
@@ -72,6 +72,26 @@ function wroteSince(outcome, input, since) {
   const fresh = d => (filesIn(d) ?? []).some(f => { try { return statSync(join(d, f)).mtimeMs >= since; } catch { return false; } });
   const stale = Object.entries(input.writes ?? {}).filter(([, d]) => !fresh(d)).map(([name]) => name);
   return stale.length ? { ok: false, error: `the step wrote nothing new under ${stale.join(", ")}` } : outcome;
+}
+
+/**
+ * A step that writes a list (a name a later step's `each` names, alta-flow §4) left `items.json` in its folder: the
+ * items go with its outcome, so the run's rules make one instance per item. A file that is missing or is not a list is
+ * a failed attempt with its reason: a retry, or a round more, may write it right.
+ */
+function listsWritten(flow, step, dir, outcome) {
+  if (!outcome?.ok) return outcome;
+  const items = {};
+  for (const [name, w] of F.listsOf(flow)) {
+    if (w !== step.id) continue;
+    let doc;
+    try { doc = JSON.parse(readFileSync(join(dir, "work", name, F.LIST_FILE), "utf8")); }
+    catch { return { ok: false, error: `the step wrote no list under ${name}: ${F.LIST_FILE} is missing or is not JSON` }; }
+    const got = F.listItems(doc);
+    if (got.problem) return { ok: false, error: `${name}: ${got.problem}` };
+    items[name] = got.items;
+  }
+  return Object.keys(items).length ? { ...outcome, items } : outcome;
 }
 
 /**

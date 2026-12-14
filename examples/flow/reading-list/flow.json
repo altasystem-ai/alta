@@ -1,0 +1,20 @@
+{
+  "$comment": "A step per item of a list a step writes (alta-flow-0.1 §4): `find` writes the list of the texts to read (items.json), `note` runs once per text, `digest` joins the notes. Scripts only: it runs with no agent and no model.",
+  "schema": "alta.flow/0.1",
+  "id": "reading-list",
+  "version": "0.1.0",
+  "title": { "en": "Note every text of a folder", "fr": "Faire une note de chaque texte d'un dossier" },
+  "summary": { "en": "Lists the texts given, writes one note per text, then one digest of the notes.", "fr": "Liste les textes donnés, écrit une note par texte, puis un condensé des notes." },
+  "inputs": {
+    "texts": { "kind": "files", "label": { "en": "The texts", "fr": "Les textes" }, "accept": ["txt", "md"] }
+  },
+  "steps": [
+    { "id": "find", "title": { "en": "List the texts", "fr": "Lister les textes" }, "by": "script", "run": "scripts/find.mjs",
+      "reads": ["texts"], "writes": ["list"], "timeout": "2m" },
+    { "id": "note", "title": { "en": "Note a text", "fr": "Noter un texte" }, "by": "script", "run": "scripts/note.mjs",
+      "after": ["find"], "each": "list", "reads": ["list"], "writes": ["notes"], "timeout": "2m" },
+    { "id": "digest", "title": { "en": "Gather the notes", "fr": "Réunir les notes" }, "by": "script", "run": "scripts/digest.mjs",
+      "after": ["note"], "reads": ["list", "notes"], "writes": ["digest"], "timeout": "2m" }
+  ],
+  "outputs": ["digest"]
+}

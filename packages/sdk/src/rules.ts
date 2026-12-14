@@ -363,7 +363,7 @@ export const RULES: RuleInfo[] = [
     ["flow.brief", "An agent step has no brief, or the brief is not a .md file of the flow's folder.", "Write the agent's instructions in `briefs/<step>.md` and name the file in `brief`."],
     ["flow.after", "`after` names a step that does not exist.", "Name steps of this flow in `after`."],
     ["flow.after-cycle", "The steps' `after` make a cycle.", "Remove one `after` of the cycle: a step that sends work back says so with `verdict.back`, not with `after`."],
-    ["flow.each", "`each` names an input that is not a choices input, or two steps read each other per different items.", "Run a step per item of a `choices` input, and read per item only from steps of the same `each`."],
+    ["flow.each", "`each` names neither a choices input nor a list written once, by an agent or a script step that comes before; or two steps read each other per different items; or a step of a list sends work back to the step that writes the list.", "Run a step per item of a `choices` input or of a name an earlier step writes (its folder holds `items.json`), read per item only from steps of the same `each`, and send work back only to a step of the same list."],
     ["flow.when", "`when` is malformed, or names a required input (always given).", "Write `{ \"input\": \"script\", \"is\": \"absent\" }` on an input with `required: false`."],
     ["flow.reads", "A step reads a name no input or earlier step gives.", "Read inputs, or what a step written before it (in its `after`, directly or not) writes."],
     ["flow.writes", "A name is written by two steps, is an input's name, or a person who gives files or text writes nothing.", "Give each output one step that writes it, under a name of its own."],
