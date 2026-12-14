@@ -43,6 +43,7 @@ import { agentTexts as renderAgentTexts } from "./agent-texts.mjs";
 import { renderValues } from "./render-values.mjs";
 import { boundRuntime, locate, runtimeRecord } from "../runtimes/index.mjs";
 import { blockConflictOf, knowledgePlanOptions } from "../knowledge/install.mjs";
+import { consentPeers } from "../threads/index.mjs";
 
 const C = await core("charts/chart.ts");
 const P = await core("charts/plan.ts");
@@ -595,7 +596,7 @@ export function template({ id, values = {}, bindings: picked, localOnly, space }
   return { chart: c, space: scope, values: all, digest: digest(folder), from: catalogFrom(id) ?? null, installable: P.installability(c, host, ownerSetup({ picked, localOnly })),
     ...(blocked ? { blocked: { state: "Blocked", ...blocked } } : {}),
     ...(c.needs ? { bindings } : {}),
-    plan: P.installPlan(c, { values: all, installed: installed(scope), bindings, carries, runtime: boundRuntime(id) ?? undefined, sources: sources(), host, repairPolicy, keep, ...knowledgePlanOptions(c, { space: spaceOf(scope) }) }),
+    plan: P.installPlan(c, { values: all, installed: installed(scope), bindings, carries, runtime: boundRuntime(id) ?? undefined, sources: sources(), host, repairPolicy, keep, ...spacePlanOptions(c, scope) }),
     ...(Object.keys(keep).length ? { kept: Object.entries(keep).map(([k, owner]) => ({ kind: k.slice(0, k.indexOf(":")), id: k.slice(k.indexOf(":") + 1), owner })) } : {}),
     ...(refusal && !r ? { refused: refusal } : {}),
     repairPolicy, repairs: repairChoices(B.expandChart(c, bindings, { carries }), repairPolicy),
@@ -608,6 +609,15 @@ export function template({ id, values = {}, bindings: picked, localOnly, space }
 
 /** The space of a scope for the knowledge of an install: null for the machine scope. */
 const spaceOf = scope => (scope === MACHINE ? null : scope);
+/**
+ * What the install plan's consent knows of the space an instance goes to (core/charts/plan.ts `PlanOptions`): the
+ * space and the blocks a chart of it fills (alta-knowledge-0.1 §3), the agents the chart's threads reach there now
+ * (RFC 0023 §9). Nothing for the machine scope.
+ */
+function spacePlanOptions(c, scope) {
+  if (scope === MACHINE) return {};
+  return { ...knowledgePlanOptions(c, { space: scope }), threads: consentPeers(scope, c.id) };
+}
 
 /** Refuses an install whose space block another chart of the space declares with another max (alta-knowledge-0.1 §1). */
 function refuseBlockConflict(c, scope) {
@@ -858,7 +868,7 @@ export function rollbackPlan({ id, revision, space }, host) {
   const owned = ownerConflicts(c, scope);
   return { chart: c, space: scope, values: all, installable: P.installability(c, host),
     from: { revision: r.revision ?? 1, version: r.version }, to: { revision: target.revision, version: target.version },
-    plan: P.installPlan(c, { values: all, installed: installed(scope), rollback: { from: r.version }, bindings: releaseBindings(c, r, host), carries: carriesFor(c), runtime: boundRuntime(id) ?? undefined, repairPolicy: readPolicy().policy, keep: keepOnRemove(c, scope) }),
+    plan: P.installPlan(c, { values: all, installed: installed(scope), rollback: { from: r.version }, bindings: releaseBindings(c, r, host), carries: carriesFor(c), runtime: boundRuntime(id) ?? undefined, repairPolicy: readPolicy().policy, keep: keepOnRemove(c, scope), ...spacePlanOptions(c, scope) }),
     ...(owned.length ? { refused: { reason: "ObjectOwned", detail: OWN.conflictDetail(id, owned), owned } } : no ? { refused: { reason: no.refusal, detail: no.detail } } : {}),
     edited: editedFiles(r), rewrite: rewriteSteps(r, c, folder) };
 }
@@ -986,7 +996,7 @@ export function catalogInstall(id, host) {
   const folder = catalogFolders().get(id);
   const c = folder && readJson(join(folder, "chart.json"));
   if (!c || c.id !== id) return null;
-  return { chart: c, options: { change: "control", installed: ownRuntime(c, installed()), setup: ownerSetup(), carries: carriesFor(c), sources: sources(), ...(host ? { host } : {}), repairPolicy: readPolicy().policy } };
+  return { chart: c, options: { change: "control", installed: ownRuntime(c, installed()), setup: ownerSetup(), carries: carriesFor(c), sources: sources(), ...(host ? { host } : {}), repairPolicy: readPolicy().policy, ...spacePlanOptions(c, scopeFor(c)) } };
 }
 
 /**
@@ -1000,7 +1010,7 @@ export function installedCharts(host) {
     const c = r && readJson(join(r.folder, "chart.json"));
     if (!c || c.id !== id) continue;
     const back = r.reason === "rollback" && typeof r.replaced?.version === "string" ? { rollback: { from: r.replaced.version } } : {};
-    out.push({ chart: c, removing: !!r.removing, options: { change: "control", values: r.values, installed: have, ...back, bindings: releaseBindings(c, r, host), carries: carriesFor(c), runtime: boundRuntime(id) ?? undefined, sources: src, ...(host ? { host } : {}), repairPolicy, keep: keepOnRemove(c, releaseScope(id)) } });
+    out.push({ chart: c, removing: !!r.removing, options: { change: "control", values: r.values, installed: have, ...back, bindings: releaseBindings(c, r, host), carries: carriesFor(c), runtime: boundRuntime(id) ?? undefined, sources: src, ...(host ? { host } : {}), repairPolicy, keep: keepOnRemove(c, releaseScope(id)), ...spacePlanOptions(c, releaseScope(id)) } });
   }
   return out;
 }

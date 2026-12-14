@@ -9,12 +9,25 @@
 //                                                                           (members, then the lead), the space's own
 //                                                                           steps, the plan's digest
 //   POST /api/spaces/<space>/remove       { digest }      200 { removed }   capability install; 409 Stale,
-//                                                                           409 InstancesLeft; `default` never (409)
+//                                                                           409 InstancesLeft; `default` never (409);
+//                                                                           its threads stop before its folders go
 
 import { readBody, send } from "../http.mjs";
 import { DEMO } from "../lib/args.mjs";
 import { addSpace, removePlan, removeSpace, renameSpace } from "../spaces/store.mjs";
 import { refreshSoon, refreshSystem } from "../system/refresh.mjs";
+import { threads } from "../threads/index.mjs";
+
+/**
+ * The removal of a space, once the owner agreed to its plan: a thread still open in it is stopped (its folder then goes
+ * to the archive with the others: knowledge/, threads/, the state of its knowledge and threads, its instances' records
+ * and tokens). Nothing stops when the removal is refused (a stale plan, an instance left).
+ */
+async function remove(space, digest) {
+  const { plan } = removePlan(space);
+  if (digest === plan.digest && !plan.instances.length) await threads.stopSpace(space);
+  return removeSpace(space, digest);
+}
 
 const reply = async (res, fn, status = 200) => {
   if (DEMO) return send(res, 403, { error: "the demo machine has no spaces to change" });
@@ -27,5 +40,5 @@ export default [
   { method: "POST", path: "/api/spaces", cap: "install", handler: (req, res) => reply(res, async () => { const b = await readBody(req); const r = addSpace({ id: b?.id, title: b?.title }); changed(); return r; }, 201) },
   { method: "POST", path: "/api/spaces/:space/title", cap: "install", handler: (req, res, url, p) => reply(res, async () => { const b = await readBody(req); const r = renameSpace(p.space, b?.title); changed(); return r; }) },
   { method: "POST", path: "/api/spaces/:space/remove/plan", handler: (req, res, url, p) => reply(res, async () => { await readBody(req); return removePlan(p.space); }) },
-  { method: "POST", path: "/api/spaces/:space/remove", cap: "install", handler: (req, res, url, p) => reply(res, async () => { const b = await readBody(req); const r = removeSpace(p.space, b?.digest); changed(); return r; }) },
+  { method: "POST", path: "/api/spaces/:space/remove", cap: "install", handler: (req, res, url, p) => reply(res, async () => { const b = await readBody(req); const r = await remove(p.space, b?.digest); changed(); return r; }) },
 ];

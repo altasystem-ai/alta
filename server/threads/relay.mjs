@@ -1,5 +1,5 @@
 // The relay of threads (RFC 0023, alta-thread-0.1 §8): a thread between two agents of one space, each turn one message
-// the engine sends with the runtime's verb `send` in a session of its own (`thread:<thread id>`), the answer to that
+// the engine sends with the runtime's verb `send` in a session of its own (`alta-thread-<thread id>`, `threadSession`), the answer to that
 // message being the next turn. The rules are the core's (core/threads/thread.ts: mayTalk, readTurnEnd, nextThread,
 // closeThread, turnProblems); this file holds what only the engine knows (the instances of a space, the counts of the
 // day, the pause, the turn an agent is in, the files a turn wrote) and does the work: the store, the sends, the
@@ -70,6 +70,7 @@ export function createThreads(deps = {}) {
 
   /** The agent of the caller's instance: the checked `as`, else the only one of its chart that allows `tool`. */
   function caller(ctx, tools) {
+    if (!ctx.space) throw refuse("NoSpace", "a chart of the machine scope has no space: a thread is between agents of one space");
     const mine = agentsOf(ctx.space).filter(a => a.chart === ctx.chart);
     if (!mine.length) throw refuse("NoInstance", `the chart ${ctx.chart} has no instance in this space`);
     if (ctx.agent) {
@@ -249,7 +250,7 @@ export function createThreads(deps = {}) {
     const started = Date.now();
     try {
       const r = await Promise.race([
-        Promise.resolve().then(() => sendTurn({ runtime: a.runtime, agent: SP.runtimeName(a.space, a.agent), text, session: `thread:${t.id}`, timeoutMs: ms }, { signal: ctl.signal })),
+        Promise.resolve().then(() => sendTurn({ runtime: a.runtime, agent: SP.runtimeName(a.space, a.agent), text, session: T.threadSession(t.id), timeoutMs: ms }, { signal: ctl.signal })),
         new Promise(res => ctl.signal.addEventListener("abort", () => res({ ok: false, error: timedOut ? "timed out" : "stopped" }), { once: true })),
       ]);
       const took = Date.now() - started;

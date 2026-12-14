@@ -73,6 +73,18 @@ export function noteAnswer({ run, key, ask, answer, by, agreement, at = new Date
   try { appendLine(answeredPath(home), { id: `step:${run}:${key}`, outcome, by, ...(agreement ? { agreement } : {}), ...(picked !== undefined ? { picked } : {}), at }); } catch {}
 }
 
+/**
+ * Notes the owner's gesture on a block the queue lists (`block:<space>:<key>`, alta-decisions-0.1 §2): a confirmation
+ * or a write is `confirmed`, a decline `declined`; a clear says nothing (the item goes when its source does). `event`:
+ * the knowledge's event of the gesture (server/knowledge/store.mjs `onBlockChange`), or its name.
+ */
+export function noteBlockAnswer({ space, key, event, at = new Date().toISOString() }, home = HOME) {
+  const name = typeof event === "string" ? event : event?.name;
+  const outcome = name === "knowledge.block.confirmed" ? "confirmed" : name === "knowledge.block.declined" ? "declined" : null;
+  if (!outcome || typeof space !== "string" || typeof key !== "string") return;
+  try { appendLine(answeredPath(home), { id: `block:${space}:${key}`, outcome, by: "owner", at }); } catch {}
+}
+
 /** Takes every answer noted (the file is renamed first: a note written meanwhile goes to a new file, never lost). */
 export function takeAnswered(home = HOME) {
   const p = answeredPath(home);

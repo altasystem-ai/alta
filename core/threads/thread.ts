@@ -11,6 +11,11 @@ import { isRole, LEAD_ROLE, RESERVED_ROLES, SPACE_ROLE } from "../spaces/spaces"
 
 export const THREAD_SCHEMA = "alta.thread/0.1";
 export const THREAD_ID = /^th-[a-z0-9]{12}$/;
+/**
+ * The session a thread's turns are sent in (the runtime's verb `send`, alta-runtime-0.1 §3): one per thread, lower
+ * case, without the marker `:thread:` (a runtime may read it as a suffix of another session: OpenClaw does).
+ */
+export const threadSession = (id: string) => `alta-thread-${id}`;
 export const THREAD_KINDS = ["ask", "task"] as const;
 export type ThreadKind = (typeof THREAD_KINDS)[number];
 export const THREAD_STATES = ["waiting", "closed"] as const;

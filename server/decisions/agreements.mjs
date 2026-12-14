@@ -125,6 +125,22 @@ export function revoke(id, now = new Date().toISOString(), home = HOME) {
   return { status: 200, body: { revoked: id } };
 }
 
+/**
+ * A removed instance loses its agreements (alta-decisions-0.1 §3): each agreement of the instance `space`/`chart`
+ * (`space` absent or `machine` for the machine scope) leaves the file, journaled `ended`. Returns how many ended; a
+ * file that is not valid is left as it is (its agreements are never used anyway).
+ */
+export function endInstance(space, chart, now = new Date().toISOString(), home = HOME) {
+  const { doc, problems } = readAgreements(home);
+  if (problems.length || !Array.isArray(doc?.agreements)) return 0;
+  const sp = space === "machine" ? undefined : space ?? undefined;
+  const gone = doc.agreements.filter(x => (x.space ?? undefined) === sp && x.chart === chart);
+  if (!gone.length) return 0;
+  writePrivate(agreementsPath(home), { ...doc, agreements: doc.agreements.filter(x => !gone.includes(x)) });
+  for (const a of gone) journal("ended", a, { at: now }, home);
+  return gone.length;
+}
+
 /** Stops them all at once, or lets them answer again. */
 export function setPaused(paused, home = HOME) {
   const { doc, problems } = readAgreements(home);

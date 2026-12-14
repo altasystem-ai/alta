@@ -33,16 +33,17 @@ import { ensureTarget, ensureServerDir } from "./lib/target.mjs";
 import { TOKEN, handler } from "./http.mjs";
 import { routes } from "./routes/index.mjs";
 import { answerStep, resumeFlows } from "./routes/flows.mjs";
-import { startDecisions } from "./decisions/build.mjs";
+import { queueSoon, startDecisions } from "./decisions/build.mjs";
+import { noteBlockAnswer } from "./decisions/store.mjs";
 import { channelSender, ownerLang, ownerZone } from "./charts/tell.mjs";
-import { threads } from "./threads/index.mjs";
+import { setDocumentWriter, threads } from "./threads/index.mjs";
 import { findControlUi } from "./game.mjs";
 import { ensureAltaOs, repointToCopy } from "./lib/alta-os.mjs";
 import { setShell } from "./lib/sysdialog.mjs";
 import { startUpdates } from "./lib/updater.mjs";
 import { writeHandshake } from "./lib/handshake.mjs";
 import { DEFAULT_SPACE } from "./spaces/paths.mjs";
-import { ensureKnowledge, openSpace } from "./knowledge/store.mjs";
+import { ensureKnowledge, onBlockChange, openSpace, waitingBlockSources, writeThreadResult } from "./knowledge/store.mjs";
 
 export { cleanSave } from "./save.mjs";
 
@@ -140,10 +141,19 @@ if (main && !GUARD) server.listen(PORT, BIND, () => {
   resumeFlows();
   // The owner's queue of decisions (alta-decisions-0.1): built now, then when a source moves and every minute; the
   // digest leaves through the owner's alert channel when the budget allows it (never in demo, never in the sandbox).
-  if (!DEMO) startDecisions({ answer: answerStep, send: channelSender(), tz: () => ownerZone() ?? Intl.DateTimeFormat().resolvedOptions().timeZone, lang: ownerLang });
+  // The profile blocks that wait for the owner are items of the queue (the knowledge store gives them); the owner's
+  // gesture on a block, through the profile's route or `alta knowledge confirm`, closes its item at the next build.
+  if (!DEMO) {
+    onBlockChange(e => { noteBlockAnswer(e); queueSoon(); });
+    startDecisions({ answer: answerStep, send: channelSender(), blocks: () => waitingBlockSources(), tz: () => ownerZone() ?? Intl.DateTimeFormat().resolvedOptions().timeZone, lang: ownerLang });
+  }
   // The threads between agents that were waiting go on (with --allow-ask); a closed one older than 90 days is archived.
-  threads.resume();
-  setInterval(() => threads.sweep(), 24 * 3600 * 1000).unref();
+  // A thread done adds its result to the knowledge of its space (never in demo: the demo writes nothing).
+  if (!DEMO) {
+    setDocumentWriter(writeThreadResult);
+    threads.resume();
+    setInterval(() => threads.sweep(), 24 * 3600 * 1000).unref();
+  }
   console.log(CAPS.ask ? "This server may send words typed in its pages to the agents (--allow-ask)." : "This server sends nothing to the agents (start it with --allow-ask to allow it).");
   const others = Object.entries(CAPS).filter(([k, v]) => v && k !== "ask").map(([k]) => k);
   if (others.length) console.log(`Also allowed: ${others.join(", ")} (mode ${MODE})`);

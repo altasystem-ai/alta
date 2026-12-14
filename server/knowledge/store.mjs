@@ -22,7 +22,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, s
 import { dirname, join } from "node:path";
 import { core } from "../lib/core.mjs";
 import { HOME, ROOT } from "../lib/paths.mjs";
-import { spaceHome, spaceState } from "../spaces/paths.mjs";
+import { listSpaces, spaceHome, spaceState } from "../spaces/paths.mjs";
 import { emit } from "../events/emit.mjs";
 import { declarations as declaredIn } from "./charts.mjs";
 import { sealKey } from "./key.mjs";
@@ -518,9 +518,11 @@ export function ownerFile(store, { name, title, note = "", bytes }, { now } = {}
 
 /**
  * The result of a thread that closed `done` (RFC 0023 §7): a document `thread.result` by the engine, never confirmed.
- * What the threads write through (`{ space, thread, title, body }`); answers `{ ok, id }`.
+ * The writer the threads are given (server/threads/index.mjs `setDocumentWriter`): `(space, { title, thread, body },
+ * { home, now })`, answers `{ ok, id }` or a refusal `{ ok: false, … }`. Only `title`, `thread` and `body` are read: the
+ * kind, the source and the author are the engine's, whatever the caller says.
  */
-export function writeThreadResult({ space, thread, title, body, home = HOME, now } = {}) {
+export function writeThreadResult(space, { thread, title, body } = {}, { home = HOME, now } = {}) {
   return addDocument(openSpace(space, { home }), { title, kind: "thread.result", source: "thread", by: "engine", thread }, body, { now, max: D.BODY_MAX.max });
 }
 
@@ -562,6 +564,32 @@ export function documentGesture(store, id, body, { now } = {}) {
     reindex(store);
   }
   return { ok: true, ...(body.do === "remove" ? { removed: id } : { document: readDocument(store, id, { now }) }) };
+}
+
+// ---------------------------------------------------------------- the owner's queue (alta-decisions-0.1 §2)
+
+/**
+ * The profile blocks that wait for the owner, every space of `home` together, as the queue of decisions reads them
+ * (`BlockSource`, core/decisions/queue.ts): a block with a proposal (a first text or a change), or a confirmed block a
+ * current document disputes. `{ space, key, title, chart?, since }`; `chart` the chart of a chart's own block.
+ */
+export function waitingBlockSources({ home = HOME, now } = {}) {
+  const out = [];
+  for (const { id: space } of listSpaces(home)) {
+    let store;
+    try { store = openSpace(space, { home }); } catch { continue; }
+    if (!store.dir || !existsSync(store.dir)) continue;
+    const decls = store.decls(), profile = readProfile(store), state = readState(store);
+    const views = blockViews(store, { decls, profile, state });
+    const disputed = new Set(indexedRows(store, { decls, profile, state, now: iso(now) }).filter(r => r.status === "disputed" && typeof r.disputes === "string").map(r => r.disputes));
+    for (const v of Object.values(views)) {
+      const waits = v.state === "proposed" || v.change || (v.state === "confirmed" && disputed.has(v.key));
+      if (!waits) continue;
+      const chart = v.scope === "chart" ? v.key.split("/")[0] : undefined;
+      out.push({ space, key: v.key, title: v.title, ...(chart ? { chart } : {}), since: v.proposed?.at ?? v.since });
+    }
+  }
+  return out;
 }
 
 // ---------------------------------------------------------------- the machine's document (§9)
