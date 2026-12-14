@@ -7,7 +7,8 @@ only rules that move it), `server/flows/` (the doers, the store, the local engin
 `tests/flows-api.test.ts`. Examples: `examples/flow/translate-review`, `examples/flow/course-localization`. Demo:
 `content/demo/flows.demo.json`, built by `scripts/flows-demo.mjs`. Proposals: RFC 0006 (`rfcs/0006-flows.md`), RFC 0010
 (`rfcs/0010-flows-console.md`: the flows on the machine, `title`, `to`, the API), RFC 0011 (`rfcs/0011-inngest-engine.md`:
-the engines are Inngest and the local one), RFC 0013 (`rfcs/0013-events.md`: events, `on`, a refusal).
+the engines are Inngest and the local one), RFC 0013 (`rfcs/0013-events.md`: events, `on`, a refusal), RFC 0024
+(`rfcs/0024-each-over-a-list.md`: a step per item of a list a step writes).
 
 Status: **alpha**. This format can still change before its 1.0; a change follows the versioning rules of the project
 and is announced in the changelog.
@@ -30,7 +31,8 @@ the work back. A flow names no runtime and no engine:
 | flow | the folder and its `flow.json` |
 | input | what a person gives to start a run: a file, files, a text, a choice, choices |
 | step | one stage of the work, done by an agent, a script or a person |
-| instance | one run of a step; a step with `each` has one instance per chosen item (`translate@en`) |
+| instance | one run of a step; a step with `each` has one instance per item (`translate@en`) |
+| list | the items a step found and wrote (`items.json`), for the steps that run once per item of it |
 | name | what a step writes and another reads (`draft`, `video-out`): a folder of the run |
 | verdict | a step that says yes or no; a no sends the work back to an earlier step, with a comment |
 | round | how many times a step was sent back, plus one |
@@ -153,7 +155,7 @@ Step {
   to?: Text                              by human: who is asked ("the client"); shown to people, never read by an engine
   service?: <service id>                 by agent or script: the online service it calls
   after?: <step id>[]                    what must be done (or skipped) first
-  each?: <input of kind choices>         one instance per chosen item
+  each?: <input of kind choices> | <name a step writes>   one instance per chosen item, or per item of a list
   when?: { input, is: "given" | "absent" }   on an input with required: false
   reads?: <name>[]                       inputs, or what a step before it writes
   writes?: <name>[]                      each name is written by one step only
@@ -180,6 +182,24 @@ reads names and writes names; the engine never looks inside what they write.
 - **Items.** A step with `each: "languages"` runs once per chosen language, as `translate@en`, `translate@nl`, …; it
   writes `work/<name>@<item>/`. A step of the same `each` after it waits for the same item only; a step without `each`
   after it waits for every item (a join) and reads one folder per item.
+- **A list a step writes.** `each` may also name what an earlier step writes: that step found the items (the books
+  on a subject, the pages of a site, the invoices of a month), and the steps after it run once per item, as with a
+  chosen input. The step that writes the list is an agent's or a script's, runs once (no `each` of its own) and comes
+  before; it leaves `items.json` in the folder of that name, with whatever else it writes there:
+
+  ```json
+  { "items": [ { "id": "tao-of-health", "title": "The Tao of Health" }, { "id": "eight-brocades" } ] }
+  ```
+
+  At most 100 items (a list with none is a list too); each `id` matches `^[a-z][a-z0-9-]{0,31}$` (it names a folder of the run:
+  `work/<name>@<id>/`), each once; `title` is one line of 120 characters at most, shown to people in place of the id.
+  A step done without that file, or with a file that is not such a list, failed (a retry, or a round more, may write
+  it right). The run keeps the list in `lists` (§6); until it is written, the steps of its items have no instance and
+  what comes after them waits. An empty list, or a list whose step was skipped, gives them no instance: what comes
+  after goes on. A step of a list reads the list's folder like any name (`reads`), to find what its item is. A
+  verdict that sends the work back to the step that writes the list, or before it, takes the items' instances away:
+  the step writes the list again, and they start again from the new one. A step of a list sends work back only to a
+  step of the same list (`flow.each`).
 - **Skipping.** A step whose `when` does not hold is skipped at start (`transcribe` when a script was given); a step
   after it does not wait for it, and a name it would write is left out of what a reader gets.
 - **Verdicts: the loop back.** A step with `verdict` says yes or no. On no, the step `back` (the same item) runs again,
@@ -194,7 +214,7 @@ reads names and writes names; the engine never looks inside what they write.
   With `each: "languages"`, one language that fails never stops the others.
 - **Saying an event.** A step with `emits` says each of its events once it is done (never when it fails, never for a
   skipped step; a step with `each` says them once per item). A fact is a value written in the flow, or
-  `{ "from": "<input>" }`: a text or choice input of the run, or the step's own item with the input of its `each`;
+  `{ "from": "<input>" }`: a text or choice input of the run, or the step's own item with the input or the list of its `each`;
   never a file, never what a step wrote (an event holds facts, not work). The engine adds `run`, `flow`, `step` and
   `depth`, so a flow that starts on the event (§3.1) is never the one that said it, and loops end. A chart's event is
   kept only while a chart that declares it is installed, with the facts it lists
@@ -313,6 +333,7 @@ Run {
   state: "running" | "asking" | "done" | "failed" | "cancelled"
   engine?: string                        the engine that moves it; another never touches it
   steps: { <step>[@<item>]: StepRun }
+  lists?: { <name>: { id, title? }[] }   the lists its steps wrote (§4), once written: the items, in their order
   cause?: { event, id, depth, events? }  the event that started it, when no person did (§3.1); events: how many, in a batch
   error?, startedAt, endedAt?
 }
@@ -325,6 +346,7 @@ StepRun {
 ```
 
 The rules are the functions of `core/flows/run.ts`, pure: `startRun` (instances, skips, the title: `titleProblem`), `ready` (what may start),
+`listItems` of `core/flows/flow.ts` (what a list holds; the engine reads `items.json` once the step ended and gives the items with its outcome, `Outcome.items`),
 `fromEvent` (what an event starts, §3.1), `begin`, `settle` (an outcome: done, retried, failed, refused, or sent back; ignored once the run ended, so a step stopped by a
 cancel leaves the run cancelled), `retryAfter`, `cancel`, `stop` (the engine itself cannot go on: the run ends
 `failed` with what the engine says), `retryRun` (below), `ioOf` and `scriptInput`
