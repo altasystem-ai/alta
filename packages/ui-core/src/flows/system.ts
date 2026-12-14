@@ -127,8 +127,8 @@ export interface SystemView {
 export interface SystemGroupView { group: SystemGroup; items: SystemItem[] }
 
 const chartKey = (id: string) => `chart:${id}`;
-/** The local id of an object id `<target>/<chart>/<kind>/<local id>` (a proof's local id may hold a slash). */
-export const localId = (id: string) => id.split("/").slice(3).join("/") || id;
+/** The local id of an object id `<target>/<space or machine>/<chart>/<kind>/<local id>` (a proof's local id may hold a slash). */
+export const localId = (id: string) => id.split("/").slice(4).join("/") || id;
 /**
  * The object a todo's step names exactly, by its local id (alta.system/1 §6): `part-<id>` the part's own proof
  * `part/<id>`, `ready-<n>` the proof `ready/<n>`, `need-<id>` the connection `<id>`. Any other step names no object.

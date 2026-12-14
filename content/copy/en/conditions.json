@@ -37,5 +37,8 @@
  "condition.reason.RuntimeMissing": "No runtime that can run it is installed or available here.",
  "condition.reason.RuntimeLacks": "The runtime of this machine cannot do something it needs.",
  "condition.reason.RuntimeDegraded": "Installed without a part the runtime cannot carry.",
- "condition.reason.Unreadable": "Its check has not been readable for more than a day."
+ "condition.reason.Unreadable": "Its check has not been readable for more than a day.",
+ "condition.reason.RoleMissing": "Needs an agent of the space with a role it requires. Add that one first.",
+ "condition.reason.RoleTaken": "Another agent of the space already has this role.",
+ "condition.reason.ConnectionMissing": "Uses a connection of the space that no chart of the space declares. Add that one first."
 }

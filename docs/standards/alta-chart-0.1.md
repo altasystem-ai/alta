@@ -70,6 +70,7 @@ Chart {
   values?
   signins?
   agents?, skills?, automations?, events?, flows?, services?, hooks?
+  knowledge?
   package?
   parts
   proofs
@@ -110,6 +111,7 @@ Chart {
 | `needs` | `{ <id>: Need \| true }` | no | a mind, a channel, a browser: what the chart needs, bound by the owner to a provider (section 4a, `chart.need-*`); `runtime`: section 4b |
 | `runtime` | runtime id | kind `runtime`: yes; else never | the adapter this chart installs (section 4b, `chart.runtime`) |
 | `main` | `{ name?, requires? }` | kind `system` only | the runtime's own main agent: described, never created nor removed (section 9, [The main agent](#the-main-agent), `chart.main-kind`, `chart.main-name`) |
+| `knowledge` | `{ blocks?, reads?, writes? }` | no | the knowledge of its space: the blocks of the profile its agents may propose, the blocks they read, the kinds of documents they write; a chart installed per space only (section 9, [alta-knowledge-0.1](alta-knowledge-0.1.md) §3, `chart.knowledge*`) |
 | `mcp` | `{ <server>: McpServer }` | no | the MCP servers it gives its agents, each installed, proven and removed by a generated part (section 10a, `chart.mcp*`) |
 | `extensions` | `{ <app id>: object }` | kind `content`: yes; else no | data for apps, by app id: checked by its app, never run, never widening the chart (section 3a, `chart.extension`) |
 
@@ -221,6 +223,54 @@ Every rule is `chart.extension` (an error), but one:
 
 The extensions known in this repository, each specified on its app's page: `alta.world`
 ([alta-world-extension-0.1](alta-world-extension-0.1.md)).
+
+## 3b. Space
+
+Code: `core/spaces/spaces.ts` (`chartScope`, `chartSpaceProblems`, the roles of a space), `core/spaces/space-id.ts`.
+Proposal: RFC 0020 (`rfcs/0020-spaces-and-chart-instances.md`). The spaces of a machine are their own file
+([alta-spaces-0.1](alta-spaces-0.1.md)).
+
+A machine holds one or more **spaces**: named partitions, each with its chart instances, its connections and its place
+to talk. A chart says whether it is installed once per space or once per machine, and the role its agents hold in
+their space, in one optional top-level field:
+
+```
+space?: {
+  scope?: "space" | "machine"      default: "space" for kinds agent and team (see Scope), "machine" for every other kind
+  roles?: { <role>: <agent id> }   1 to 4; a role is ^[a-z][a-z0-9-]{1,31}$, no "--", never "member"
+  requires?: <role>[]              roles another instance of the same space holds before this one installs
+  uses?: "mcp:<server>"[]          shared MCP servers of the space another instance declares (section 10a)
+}
+```
+
+- **Scope.** A `system`, `runtime`, `package` or `skill` chart is always of the machine scope. A chart that lists
+  `services` (one owner per port and label on a machine, section 9) or `hooks` is of the machine scope by default, and
+  may not say `space`. A `module` or `content` chart may say `"scope": "space"`. An agent or team chart whose agents allow an
+  MCP server the machine registers for every agent (`gbrain`, the machine's memory) is of the machine scope by
+  default, so a chart written before spaces stays valid; with `"scope": "space"` it is refused (`chart.space-cross`):
+  what it would read was written by agents of every space.
+- **An instance** is one install of a chart in one space, written `<space>/<chart>` (`atelier-nord/social-posts`); a
+  chart of the machine scope is `machine/<chart>`. A space holds one instance of a chart id at most.
+- **Roles.** A role is held by one agent of a space at most, and one agent holds one role at most. `lead` is the only
+  word with a meaning: the agent that speaks for the space to the owner. Every other agent of the space is a
+  **member**. The other words are the author's: they name an agent so that another chart can address it by role.
+  `space.roles` is apart from `agents[].role` (section 9). A chart with `requires: ["lead"]` is greyed in the catalog
+  of a space with no lead (`Blocked`, reason `RoleMissing`); a role another instance holds is refused at consent
+  (`RoleTaken`); an instance whose role another instance requires is not removed (`RoleNeeded`).
+- **Names.** `--` separates a space from a name in the runtime (`atelier-nord--writer`): an agent id, an automation
+  key, an MCP server id, a role or a flow id never holds `--` (`chart.name-dash`). The chart always names its own ids;
+  the server resolves them to runtime names (`runtimeName`): the id as written in the machine scope and in the space
+  `default`, `<space>--<id>` in any other space. The Alta server of an instance is `alta-` and the first 10 hex digits
+  of `sha256("<space or machine>/<chart>")` (`altaServerName`), so a chart never names `mcp.alta-<…>` (`chart.mcp-alta`).
+- **Changing the scope** in a new version is refused as an upgrade (`ScopeChanged`): remove, then install. A new role,
+  a new `requires` or a new `uses` is a widening (section 8).
+
+```json
+"space": { "roles": { "marketing": "writer" }, "requires": ["lead"], "uses": ["mcp:posts"] }
+```
+
+Examples: `examples/chart-agent/space-lead` (the lead, which declares a shared server), `examples/chart-agent/social-posts`
+(a member that requires a lead and uses the shared server).
 
 ## 4. Values
 
@@ -553,7 +603,9 @@ first rule that applies:
 3. **One candidate** (pinned): bound when connected, else a connection step. An opt-in provider that is not the
    owner's default is asked instead (`choose`).
 4. **The owner's choice**: the owner's default of that kind is a candidate (and the need does not say `reuse: "ask"`):
-   bound, no question.
+   bound, no question. For an instance of a space, the space's choice comes first: its `bindings` of that kind
+   (alta-spaces-0.1), else the owner's default. The answer of a need step of the instance that holds the role `lead`
+   becomes the space's choice of that kind (as a `system` chart's answer becomes the owner's, §14).
    4b. **The chart's default**: the need's `default` is a candidate (so the machine can carry it) and none of the rules
    before applies: bound, no question; the step shows the binding line and "change". A first install binds it
    silently; an owner whose default of the kind is another candidate is bound to theirs by rule 4.
@@ -768,7 +820,8 @@ Pre-release versions only match a range that names a pre-release of the same `MA
 
 Resolution (`resolve(chart, installed, catalog)`, pure):
 
-1. One version of a chart id is installed at a time. No side by side.
+1. One version of a chart id is installed at a time in each space, and one in the machine scope (section 3b). No side
+   by side in one space.
 2. An installed version that satisfies the range is kept. Otherwise the highest version of the catalog that satisfies
    it is proposed, as its own install, first.
 3. A cycle is refused (`chart.requires-cycle`). A chart that requires itself is refused.
@@ -808,7 +861,7 @@ permissions: {
 - The **floor** is the column Floor of the Alta tools (`shell.session`, `agent.spawn`, `runtime.admin`, `secrets.use`,
   `computer.use`), never a manifest's: never in `allow` of a community chart (`chart.tools-floor`).
 - A new version that adds a capability, a tool, an exec entry, a channel, a sign-in or a repair is a **widening**
-  (so is a new online service, below, a new MCP server or another source for one (section 10a), and a new need, an `accept` that grows or a model pinned to another provider:
+  (so is a new online service, below, a new MCP server or another source for one (section 10a), a new block, read or kind of `knowledge` (`knowledge block <key>`, `knowledge read <id>`, `knowledge kind <kind>`; a wider `max` is not one), and a new need, an `accept` that grows or a model pinned to another provider:
   `need <id>`, `need <id>:<provider>`). A repair (§13) is compared by its id, its kind and its target (its `args`),
   never by its kind alone: a second `service.restart` on another service, or a repair that now points at another
   service, model or key, is a widening (`repair <id>:<kind> <arg>=<value>`), even when the chart already declared
@@ -840,7 +893,9 @@ providers bound. A need's sign-ins, its channel and its service count as if the 
 | `risk.net-tool` | medium | an agent allows a tool that reaches the network where it chooses (the Alta tools of the column Net: `web.browse`, `web.search`, `web.fetch`, `channel.send`, `media.make`) |
 | `risk.run-service` | medium | a service of `external` with the phase `run` |
 | `risk.mcp-code` | high | an MCP server from a package registry (`mcp.<server>.from.npm` or `.pypi`, section 10a): its code runs on the machine with the agents' calls |
+| `risk.space-shell` | high | a chart of space scope (section 3b) whose agent allows `shell.run` or runs programs (`exec.mode: "allowlist"`): it runs them as the owner, and can read the files of every space. Its words: "Can read the files of every space on this machine." / « Peut lire les fichiers de tous les espaces de cette machine. » |
 | `risk.mcp-online` | medium | an MCP server at an online address (`mcp.<server>.from.url`, not the loopback): it receives what the agents send it |
+| `risk.threads-outward` | medium | an agent answers threads (`threads.answer`, §9) and allows a tool of the column Net or an MCP tool (Alta's own server excepted): "Another agent of the space can ask it for work, and it can reach the internet (writer)." / « Un autre agent de l'espace peut lui demander du travail, et il peut joindre Internet (writer). » |
 
 `high` if any high rule holds, else `medium` if any rule holds, else `low`. A content chart is always `low`, and
 extensions never count. A sign-in needs the capability `setup` too, but alone it is `risk.signin` (medium), not
@@ -1016,7 +1071,25 @@ agents: [ {
   watch?: { function, controller, mother, watches: string[] }     origin alta: the five-function wiring
   instance?: string[]                   paths that are the owner's data, never shipped
   when?: When
+  threads?: AgentThreads                whom it talks to in its space (below, RFC 0023)
 } ]
+
+AgentThreads {                          an agent of a chart installed in a space (RFC 0020)
+  open?:   Peer[]                       1 to 8: the agents it may open a thread with
+  answer?: Peer[]                       1 to 8: the agents that may open a thread with it
+  tasks?:  Task[]                       1 to 16: the work it takes; only with `answer`
+  limits?: { turns?: 2…12, perDay?: 1…50, timeout?: Duration (90s to 48h) }
+                                        for the threads it opens; only with `open`; default 6, 20 and 30m
+}
+Peer { role: "member" | <role> } | { chart: <chart id> } | { chart: <chart id>, agent: <agent id> }
+                                        `member`: any agent of the space that is not the lead; a role: the agent that
+                                        holds it in the space (RFC 0020 §4); a chart: its agents, in the same space
+Task {
+  name: ^[a-z][a-z0-9-]{0,31}(\.[a-z][a-z0-9-]{0,31})?$     unique in the chart: post.draft
+  title: Text, summary?: Text           what the work is; what to give with the request
+  result: "note" | "files"              a note of 500 characters, or files written in the thread's result folder
+  timeout?: Duration (90s to 48h)       how long one turn of this task may take; default the opener's
+}
 
 skills: [ ( { slug, path: "skills/<slug>" } | { ref: "@scope/name", version, sha256 } ) & { title?: Text } ]
 
@@ -1085,6 +1158,27 @@ Rules:
   with a fact its chart does not list, is refused. A flow starts on it with `on`
   ([alta-flow-0.1](alta-flow-0.1.md) §3.1). An event holds facts (an id, a count, a path), never the words of a
   message, the content of a file or a secret. A content chart declares none.
+- **The knowledge of a space is declared.** A chart installed per space (an agent or a team chart) lists in
+  `knowledge` the blocks of its space's profile its agents may propose (`blocks`: `space` blocks, met by id with other
+  charts of the space, or `chart` blocks, its own), the space blocks another chart declares that its agents read
+  (`reads`), and the kinds of documents they write (`writes`, `<chart id>.<kind>` on the machine). Its agents reach
+  them with the Alta tools `knowledge.read`, `knowledge.search`, `knowledge.write` and `knowledge.propose`, never by a
+  path; only the owner confirms a block. The format, the tools and the rules are on their own page,
+  [alta-knowledge-0.1](alta-knowledge-0.1.md) §3 (`chart.knowledge`, `chart.knowledge-kind`, `chart.knowledge-tool`,
+  `chart.knowledge-unused`). A new block, read or kind is a widening (section 8).
+- **Threads: both sides agree, or no thread.** An agent's `threads` says whom it may open a thread with (`open`),
+  who may open one with it (`answer`), and the work it takes (`tasks`), for agents of other charts installed in the
+  same space ([alta-thread-0.1](alta-thread-0.1.md)). The engine opens a thread only when the opener's `open` names the
+  receiver, the receiver's `answer` names the opener, both are in the same space and the task (when named) is the
+  receiver's (`mayTalk`, `core/threads/thread.ts`). A peer has one form: `{ "role" }`, `{ "chart" }` or `{ "chart",
+  "agent" }`, never the chart itself (`chart.threads`). Only a chart installed in a space declares `threads` (kinds
+  `agent` and `team`, or `space.scope: "space"`). The agent that declares `open` allows the Alta tool `thread.open`,
+  and only it; `thread.read` goes with `open` or `answer` (`chart.threads-tool`); `mcp.alta.thread_open` is not how
+  a chart names it (`chart.tool`). An agent that answers threads and allows a tool of the column Net or an MCP tool
+  is warned (`chart.threads-outward`) and raises the risk (`risk.threads-outward`): another chart's words reach a tool
+  that acts outside. A new peer, a new task or a higher limit is a widening (`threadsWidenings`,
+  `core/charts/threads.ts`). A turn is never the owner's answer: it approves nothing, spends nothing, publishes
+  nothing.
 - **A chart ships its flows.** A flow that goes with the chart lives in the chart's folder, `flows/<flow id>/` with
   its `flow.json`, its briefs and its scripts ([alta-flow-0.1](alta-flow-0.1.md) §2), and is listed in `flows`. A part
   adds it to the machine: `{ "do": "flow.add", "args": { "flow": "<flow id>" }, "proof": [{ "type": "flow", "id":
@@ -1144,6 +1238,8 @@ gets readable text:
 | `language` | system.toml `language`, else the profile's `language` (a language's name, such as `French`) | the name of the locale's language (`LC_ALL`, `LC_MESSAGES`, `LANG`, else the system's), `English` when unknown |
 | `timezone` | system.toml `timezone`, else the profile's `timezone` (an IANA name) | `TZ`, else `~/.config/alta/timezone`, else the system's zone, else `UTC` |
 | `home` | the owner's home folder | (always known) |
+| `space` | the id of the instance's space (section 3b); `machine` for a chart of the machine scope | (always known) |
+| `space_title` | the title of the instance's space when the revision is recorded; `This machine` for the machine scope | (always known) |
 
 **An engine mark gets a value only on a machine the engine set up**; otherwise it is left out of `render` and the
 mark stays as written in the agent's file. A community chart that uses one gets a warning from `alta lint`
@@ -1233,27 +1329,26 @@ mcp?: {                                         1 to 8, by server id ^[a-z][a-z0
     from:     { npm: "<package>", version: "<x.y.z>" }       a package the runtime starts (npx), pinned
             | { pypi: "<project>", version: "<x.y.z>" }      a package the runtime starts (uvx), pinned
             | { url: "https://…", transport?: "streamable-http" | "sse" }   an online server (http on 127.0.0.1 only)
-            | { alta: "events" }                              Alta's own server (origin alta only), registered as `alta`
     args?:    string[]                          a started server: literals or "$<value>", 16 at most; never a secret
     env?:     { <NAME>: string }                a started server: literals, "$<value>" or "secret:<id>"
     headers?: { <Name>: string }                an online server: literals, "$<value>", "secret:<id>" or "Bearer secret:<id>"
     secrets?: { <id>: { label: Text, hint?: Text } }    what the owner gives at install, 4 at most
     tools?:   string[]                          the tools it gives; written, an agent may name only those
     when?:    When
+    share?:   "space"                           registered once per space, its secrets asked once (below)
   }
 }
 ```
 
 **One generated part per server.** `mcp-<server>` (step `part-mcp-<server>`), executor `mcp.add { server }` (the
 install plan adds `chart`), placed before the chart's own parts, proven by `mcp { server }` with the name the runtime
-knows it by (`alta` for Alta's own servers, the id otherwise), undone by the runtime. The removal plan runs `mcp.remove
+knows it by, undone by the runtime. The removal plan runs `mcp.remove
 { server }`; an `alive` proof `mcp-<server>` (every hour) watches it and offers its step again when it fails. A chart
 that writes its own part `mcp-<server>` or its own proof of that id keeps its own. `mcp.add` needs the capability
 `install`, which `capabilities` must list (`chart.capabilities`).
 
 **What the runtime registers** (`mcpSpec`, `core/charts/mcp.ts`; the server's `server/runtimes/mcp-input.mjs`): npm,
-`npx -y <package>@<version> …args`; PyPI, `uvx <package>==<version> …args`; an address, as written; Alta's own
-`events`, this machine's `alta-event mcp` ([alta-event-0.1](alta-event-0.1.md) §7). Each `"$<value>"` is the release's
+`npx -y <package>@<version> …args`; PyPI, `uvx <package>==<version> …args`; an address, as written. Each `"$<value>"` is the release's
 value, as in a part's arguments; the value steps it names come right before the server's step.
 
 **Secrets.** A key or a token is never in the chart and never a value (`chart.value-secret`). It is a secret of the
@@ -1281,11 +1376,36 @@ registered by hand or by another chart is replaced only after the plan card says
 the runtime hid, such as a key, is typed again); the removal never takes away a server the chart did not register.
 
 **Names checked.** An agent that names `mcp.<server>.<tool>` with a server no `mcp` of the chart declares is a
-warning (`chart.mcp-tool`): the owner would register it by hand. The servers Alta's own charts register (`alta`,
-`gbrain`) are known. A tool its server does not list in `tools` is an error.
+warning (`chart.mcp-tool`): the owner would register it by hand. Alta's own server (`alta`, below) and the memory of
+`alta-os` (`gbrain`) are known. A tool its server does not list in `tools` is an error. A server another instance of the space
+declares with `share: "space"`, named in `space.uses` (section 3b), counts as declared.
+
+**A server shared by a space** (`share: "space"`, a chart of space scope only, `chart.space-cross`): it is registered
+once per space under `<space>--<server>`, with its secrets asked once; it belongs to the space, not to the chart.
+Another instance of the space uses it with `"space": { "uses": ["mcp:<server>"] }`; with no instance that declares it
+in the space, that chart is `Blocked` (`ConnectionMissing`). An instance that declares the same server id another way
+(`from`, `args`, `env`, `headers` or `secrets`) is refused at consent (`ConnectionDiffers`). Two instances that
+declare it the same way own one server, never a conflict ("One owner per object"): the instance of the space installed
+first registers it; the step `part-mcp-<server>` of each one installed after it is a check (`mcp { server }`, "Use the
+space's MCP server `<server>`"), with no secret asked; a removal leaves the server in place while another instance
+declares it. Alta's own server is never
+shared: it is registered once per instance. A server id never starts with `alta-`, and an agent never names
+`mcp.alta-<…>.<tool>`: that is the runtime name of an instance's Alta server (`chart.mcp-alta`).
+
+**Alta's own server** ([alta-spaces-0.1](alta-spaces-0.1.md) §8) is no chart's to declare: a chart whose agents allow
+one of its tools (`mcp.alta.<tool>`, such as `mcp.alta.event_emit`, or an Alta tool it serves: `knowledge.*`,
+`thread.open`, `thread.read`) gets a generated part `alta` (step `part-alta`), placed before every other part:
+executor `alta.connect` (capability `install`; the install plan adds `chart`), proven by `alta-mcp { chart }`, undone
+by the runtime; the removal plan runs `alta.disconnect`, and an `alive` proof `alta` (every hour) watches it. It
+registers, for this instance only, the owner's server at `http://127.0.0.1:<its port>/mcp` (streamable HTTP) under
+the instance's runtime name `alta-<10 hex>`, with a token made for the instance and kept in the runtime's secret store
+(the owner's server keeps only its digest). The token tells the server the space and the chart of each call: no tool
+takes either. At `agent.render` the adapter writes the units of the server `alta` with that name (`RenderInput.alta`,
+[alta-runtime-0.1](alta-runtime-0.1.md) §3). A chart that writes its own part `alta` keeps its own.
 
 Rules: `chart.mcp` (the shape, an unpinned version, an address that is not https, a kind that installs no server: a
-content, skill or runtime chart), `chart.mcp-alta` (Alta's own servers in another chart, or the id `alta`),
+content, skill or runtime chart), `chart.mcp-alta` (`from: { alta }`, the id `alta`, an id `alta-…`, or an agent
+naming `mcp.alta-<…>.<tool>`),
 `chart.mcp-secret` (a secret written, in the arguments, undeclared or unused), `chart.mcp-tool`.
 
 ```json
@@ -1553,7 +1673,8 @@ Rules of the grant:
   with `alta repairs grant`. A grant is the owner's override of `ask`: under `auto` it adds nothing to the class
   `safe` and cannot allow another class. Every box is unticked, Alta's own charts included. A chart cannot tick it, `suggest` only
   adds the words "suggested by the author". There is no "allow all".
-- **Scoped.** Chart id, repair id, kind and the `digest` of the declaration. A new chart version whose declaration of
+- **Scoped.** Chart id, `space` (the space of the instance, [alta-spaces-0.1](alta-spaces-0.1.md); absent for a chart
+  of the machine scope: a grant allows one repair of one instance), repair id, kind and the `digest` of the declaration. A new chart version whose declaration of
   that repair or of its target changed makes the grant void: the box is unticked again and the owner is told.
 - **Visible.** Every grant is listed by `alta repairs list` (and `GET /api/repairs`) with the date it was given, and
   the Guardian reports them (`guardian-act repairs`). No renderer has a panel for them yet.
@@ -1578,7 +1699,7 @@ Rules of the grant:
   `GET /api/repairs`, `alta repairs list` and `alta repairs policy` show this switch as the machine's, read from
   `system.toml` (`allowRepair`), never from the flags of the server that answers: a value that is not `true` or
   `false` is off, with its problem.
-- A removed chart loses its grants. A grant never moves to another machine.
+- A removed instance loses its grants. A grant never moves to another machine.
 
 ### What the owner agrees to at install
 
@@ -1631,8 +1752,8 @@ and the owner granted it. Under `auto`, a list with no `safe` repair is asked wi
 | Settle | after a run, wait the kind's settle time (30 s; `model.pull`: until its job ends), then read the proof again |
 | Backoff | the three attempts of a repair: at once, 1 minute later, 5 minutes after that |
 | Attempts | 3 per repair and per incident, then the next repair, then `give-up` |
-| Daily cap | 6 runs per repair id per 24 h; `automation.rerun`: 1 |
-| Flapping | 3 incidents of the same proof in 24 h: automatic repair of that proof stops until the owner looks |
+| Daily cap | 6 runs per repair id and per instance (its space and chart, RFC 0020) per 24 h; `automation.rerun`: 1 |
+| Flapping | 3 incidents of the same proof of one instance in 24 h: automatic repair of that proof stops until the owner looks |
 | Circuit breaker | 10 automatic runs on the machine in 24 h: `paused` is set, the owner is told |
 | Grace | an incident opens after 2 failures in a row |
 | Never while | an apply holds the engine's lock (`~/.local/state/alta/bootstrap/lock`), a job runs (`~/.local/state/alta/jobs`), or `paused`: wait 60 s. A run the owner has open in an app is not seen by the separate guard process |
@@ -1738,7 +1859,9 @@ Reasons (closed, each with English and French words in `content/copy`, rule `con
 `RuntimeLacks` (`Blocked`: the runtime lacks a capability a required part needs, or cannot refuse a tool),
 `RuntimeDegraded` (the release is installed without an optional part the runtime cannot carry; its state stays the one
 of its proofs), `Unreadable` (`Unknown`: an `alive` proof has read `unverifiable` at every reading for 24 hours;
-section 13, "The decision").
+section 13, "The decision"), `RoleMissing` (`Blocked`: a role the chart requires is held by no other instance of its
+space, section 3b), `RoleTaken` (a role the chart would take is held by another instance of its space), `ConnectionMissing`
+(`Blocked`: a shared server of `space.uses` that no instance of the space declares).
 
 Mapping (`toCondition`, `core/charts/conditions.ts`):
 
@@ -1760,8 +1883,13 @@ Mapping (`toCondition`, `core/charts/conditions.ts`):
 
 The release's condition is the worst of its parts and proofs, in the order `Failed`, `Drifted`, `Repairing`,
 `Blocked`, `NeedsInput`, `Planned`, `Running`, `Unknown`, `Ready`. The release record is
-`~/.local/state/alta/charts/<id>/release.json`: `{ chart, version, revision, digest, values, valuesDigest, installedAt,
-conditions, reason, replaced?, from?, kept, pinned?, pinReason?, bindings?, render, runtime?, labels? }`, mode 600, never a secret.
+`~/.local/state/alta/charts/<id>/release.json` for a chart of the machine scope, and
+`~/.local/state/alta/spaces/<space>/charts/<id>/release.json` for an instance of a chart of space scope (section 3b,
+[alta-spaces-0.1](alta-spaces-0.1.md) §7): `{ chart, space, version, revision, digest, values, valuesDigest, installedAt,
+conditions, reason, replaced?, from?, kept, pinned?, pinReason?, bindings?, talk?, render, runtime?, labels? }`, mode 600, never a secret.
+`space` is the instance's scope: a space id, or `machine`. `talk` maps each channel need that goes to a channel group
+of the space to that group's id (`{ "messages": "main" }`, alta-spaces-0.1 §3): written at the consent, kept by an
+upgrade; the need's connection steps then run for that group (§15).
 `render` holds what the render marks of its agents' files become (section 9, "Render marks"). `bindings`
 maps each need to the provider bound (`{ "mind": "claude" }`); the providers of every record are the machine's connected
 providers. `runtime` is `{ id, version, adapter, target }` (alta-runtime §9). `labels` maps each object the revision kept from an
@@ -1798,7 +1926,7 @@ asked. A part with no key has not run in this revision: its proof says what it i
 
 ### Release history
 
-Each revision also has its own record, `~/.local/state/alta/charts/<id>/releases/<revision>.json` (mode 600, never
+Each revision also has its own record, `releases/<revision>.json` beside the release record (mode 600, never
 rewritten once the release is `Ready`; before, a value step's answer or "change" rewrites the current revision, below): `{ chart, revision, version, digest, valuesDigest, values, bindings?, date, reason, auto?, from?, kept }`. `reason` is
 `install`, `upgrade`, `rollback` (`from`: the revision gone back to) or `change` (a need bound to another provider
 after `Ready`, below). `bindings` is the revision's own (need id → provider id), as in the release record; a record
@@ -1912,7 +2040,11 @@ an app's page, a dashboard, a phone):
    then the chart's own sign-ins it requires; then the value step of each value its `args` reference, the value it can be made from
    (`from: "values.<id>"`) right before it;
 3. the need, value and sign-in steps not placed yet, in that order;
-4. the `ready-<n>` steps.
+4. in a new revision (an upgrade, a rollback), a step `retire-<part id>` for each part of the revision it replaces
+   that this chart no longer has (a generated part included, such as `mcp-<server>`) and whose executor has an
+   inverse (`agent.create`, `flow.add`, `mcp.add`, `alta.connect`, `automation.enable`, `automation.disable`), unless
+   its undo is `none`: the inverse, with that revision's arguments (selector `consent`);
+5. the `ready-<n>` steps.
 
 For `alta-os` on a Mac with nothing connected: `consent`, `requires-runtime-openclaw` (until the part `machine` has
 written the runtime's release), `part-base`, `part-machine`, `need-mind`, `signin-need-claude`, `part-bind-need-mind`,
@@ -1930,9 +2062,15 @@ Uninstall runs each part's `undo` in reverse order; a part with `undo: "none"` s
 the difference between the two plans and, when `widens()` is true, the consent again: each part of the new chart is
 `kept`, `changed` (the part differs, an agent's files or a shipped flow's files differ) or `new` against the installed
 revision, and each part of the installed revision the new chart no longer has is `removed` (`changes` in the answer of
-`POST /api/charts/template`). An upgrade runs a part whose proof fails and an agent whose files change; it does not
-undo a removed part in this version: what it made stays, and the machine's document lists an object of it that
-carries the chart's label as no longer wanted (`ObjectExtra`); uninstalling, then installing the new version, undoes it. A provider changed after
+`POST /api/charts/template`). An upgrade runs a part whose proof fails and an agent whose files change. **An upgrade
+takes away a removed part**: each removed part whose executor has an inverse becomes a step `retire-<part id>` (the
+order above), with its own plan card and the owner's yes, run with the arguments of the revision replaced (read from its
+kept copy; an MCP server's input is resolved from that copy's `mcp`, and a server that copy declares
+`from: { alta: … }`, the way Alta's own charts registered theirs before RFC 0020, is the runtime's `alta`). The
+inverse removes only what the chart registered (an MCP server another chart or the owner registered under the name
+stays, and the card says so). A removed part with no inverse, or whose revision's files are not kept here, stays: the
+machine's document lists an object of it that carries the chart's label as no longer wanted (`ObjectExtra`);
+uninstalling, then installing the new version, undoes it. A provider changed after
 `Ready` shows its own plan under the need step (§14), what it adds to what leaves the machine included, and is
 written only once the owner agrees. A rollback is the install plan of
 the revision gone back to, from its kept copy and with its values, with its own consent step; the refusals of §14
@@ -2081,7 +2219,7 @@ object accepts.
 | `chart.runtime-extension` | an `x-<id>` block of an unknown runtime, or an automation that only that block starts, not `optional`, in a chart that accepts other runtimes |
 | `chart.requires-cycle` | charts that require each other |
 | `chart.capabilities` | the list differs from what the named executors need, or holds `forge` or `pay` |
-| `chart.tool` | `permissions.tools` names a tool that is not an Alta tool (the message names the one to write) |
+| `chart.tool` | `permissions.tools` names a tool that is not an Alta tool (the message names the one to write), or names a knowledge tool or `thread.open` or `thread.read` by its MCP name (`mcp.alta.knowledge_read`: write `knowledge.read`; `mcp.alta.thread_open`, `mcp.alta.thread_read`) |
 | `chart.tools-floor` | a community agent allowed a tool of the floor list |
 | `chart.exec-alta` | an exec allowlist outside origin `alta`, or a `bin` outside the agent's folder |
 | `chart.signin-use` | `use` is not a connection executor |
@@ -2089,11 +2227,22 @@ object accepts.
 | `chart.signin-hosted` | a required sign-in cannot be done on a hosted machine the chart says it supports |
 | `chart.agent` | an agent without files, model or permissions; a file that is missing |
 | `chart.events` | an event declared with a bad name, a name used twice, or a fact that is not a short word |
-| `chart.mcp` | an MCP server of `mcp` malformed: its id, its source (an npm or PyPI package pinned to an exact version, an https address, Alta's own), its arguments, variables or headers, its tools; or a chart kind that installs none |
-| `chart.mcp-alta` | Alta's own MCP server (`from: { alta }`, or the id `alta`) in a chart that is not Alta's own, or given more than its name |
+| `chart.knowledge` | `knowledge` malformed: an id, a block or kind twice, a scope, `max` or `fresh` out of range, a text without English or French, a block in both `blocks` and `reads`, `reads` naming a chart block ([alta-knowledge-0.1](alta-knowledge-0.1.md) §3) |
+| `chart.knowledge-kind` | a chart without agents (content, runtime) or one installed once per machine declares `knowledge` |
+| `chart.knowledge-tool` | an agent allows a knowledge tool and the chart declares no `knowledge`, `knowledge.propose` and no block, or `knowledge.write` and no kind |
+| `chart.knowledge-unused` | (warning) `knowledge` is declared and no agent allows a knowledge tool |
+| `chart.threads` | an agent's `threads` is malformed: a peer with none or two of its forms, `agent` without `chart`, a peer naming the chart itself or listed twice, an empty list or more than 8 peers, a limit out of range, a task name malformed or used twice in the chart, `result` not `note` or `files`, `tasks` without `answer`, `limits` without `open`, or `threads` on a chart not installed in a space |
+| `chart.threads-tool` | an agent allows `thread.open` without `threads.open`, declares `threads.open` without allowing `thread.open`, or allows `thread.read` with neither `open` nor `answer` |
+| `chart.threads-outward` | (warning) an agent that answers threads also allows a tool of the column Net or an MCP tool |
+| `chart.mcp` | an MCP server of `mcp` malformed: its id, its source (an npm or PyPI package pinned to an exact version, an https address), its arguments, variables or headers, its tools; or a chart kind that installs none |
+| `chart.mcp-alta` | a server that names Alta's own (`from: { alta }`, or the id `alta`: the engine registers it per instance); a server id that starts with `alta-`; an agent that names `mcp.alta-<…>.<tool>` |
 | `chart.mcp-secret` | a secret written in the chart (a literal that looks like a key, a secret in the arguments or the address), a secret named and not declared, or declared and never used |
-| `chart.mcp-tool` | an agent names `mcp.<server>.<tool>` with a server the chart does not declare (warning), or a tool its server does not list in `tools` (error) |
+| `chart.mcp-tool` | an agent names `mcp.<server>.<tool>` with a server the chart does not declare nor uses (`space.uses`, warning), or a tool its server does not list in `tools` (error) |
+| `chart.space` | `space` malformed (section 3b): an unknown key or scope, `space` scope on a system, runtime, package or skill chart or with `services` or `hooks`, a role that is not a word or is `member`, more than 4 roles, a role naming an unknown agent, one agent with two roles, `requires` naming a role the chart holds, `roles`, `requires` or `uses` on a chart of the machine scope, a `uses` that is not `mcp:<server>`, a `share` that is not `space` |
+| `chart.space-cross` | a chart of space scope names a server the machine registers for every agent (`gbrain`); a chart of the machine scope says `share` |
+| `chart.name-dash` | an agent id, automation key, MCP server id, role or flow id holds `--` |
 | `chart.flows` | a flow that is not a folder `flows/<flow id>` with a valid `flow.json`, that names another chart, that no `flow.add` part adds, that names an event of the chart `events` does not declare, or whose agent step needs a tool its agent's `permissions.tools` refuses |
+| `chart.owner-channel` | a warning: in a chart of space scope that gives roles (`space.roles`), an agent that does not hold `lead` may write to the owner on a channel (`channel.send`, a `channel`, `permissions.channels`), outside the budget of messages about decisions ([alta-decisions-0.1](alta-decisions-0.1.md) §4) |
 | `chart.automation` | bad key, schedule, or an agent that is not in the chart |
 | `chart.automation-enabled` | an automation that asks to be created on |
 | `chart.trigger-alta` | an `x-openclaw.trigger` file outside origin `alta` |
@@ -2156,7 +2305,7 @@ Added in code with the standard, each documented on its own page, with a fake in
 | executors | `database.create { name, database, feature? }`: the chart's own database in the Postgres the need is bound to |
 | checks | `database { provider, feature?, name? }`: the database a need is bound to answers and lets Alta in |
 | sign-in table | the tool `postgres` (program `alta-database`, flow `secret`) |
-| checks | `need { id, chart? }`: the proof of the provider bound to a need |
+| checks | `need { id, chart?, space? }`: the proof of the provider bound to a need (`space`: the instance's, set by the engine outside `default`, as on `chart` and `alta-mcp`) |
 | condition reasons | `NeedUnmet` |
 | kinds | `runtime` (section 4b, [alta-runtime-0.1](alta-runtime-0.1.md)) |
 | executors | `runtime.install { runtime }`, `runtime.update { runtime }`, `runtime.recover`, `runtime.config-set`, `runtime.read` (in place of `gateway.recover`, `openclaw.config-set`, `openclaw.read`) |
@@ -2171,7 +2320,15 @@ Added in code with the standard, each documented on its own page, with a fake in
 | locality | an optional need left unbound does not lower the declared floor |
 | condition reasons | `Unreadable` (section 13, "The decision") |
 | kinds | `content` in place of the three data-only kinds of before (section 3, RFC 0007) |
+| fields | `agents[].threads` (section 9, RFC 0023), and the Alta tools `thread.open` and `thread.read` (alta-runtime §6, column Peer) |
 | fields | `extensions`, and its registry of validators in code (section 3a, RFC 0007); five fields that only one app read left the chart for that app's extension, `alta.world` (alta-world-extension-0.1) |
+| fields | `space { scope, roles, requires, uses }` (section 3b) and `mcp.<server>.share` (section 10a), RFC 0020 |
+| render marks | `space`, `space_title` (section 9, "Render marks") |
+| condition reasons | `RoleMissing`, `RoleTaken`, `ConnectionMissing` (section 3b) |
+| refusals | `SpaceMissing`, `SpaceExists`, `RoleTaken`, `RoleNeeded`, `ConnectionDiffers`, `ScopeChanged` (`SPACE_REFUSALS`, section 3b) |
+| risk rules | `risk.space-shell` (section 8, "Risk level") |
+| executors | `alta.connect { chart, space? }`, `alta.disconnect { chart, space? }`: an instance's own Alta server (section 10a, RFC 0020 §6) |
+| checks | `alta-mcp { chart? }`: the runtime holds the instance's Alta server, and the owner's server a token for it (section 10a) |
 
 ## 20. Command line
 

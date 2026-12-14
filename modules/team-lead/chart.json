@@ -1,0 +1,905 @@
+{
+  "schema": "alta.chart/0.1",
+  "id": "team-lead",
+  "version": "0.1.0",
+  "kind": "agent",
+  "title": {
+    "en": "Director of a space",
+    "fr": "Direction d'un espace"
+  },
+  "summary": {
+    "en": "The lead agent of a space: it holds the profile of the space with the owner, hands work to the other agents of the space, and writes the weekly report.",
+    "fr": "L'agent responsable d'un espace : il tient le profil de l'espace avec le propriétaire, confie le travail aux autres agents de l'espace et écrit le rapport de la semaine."
+  },
+  "why": {
+    "en": "One voice for the space: the owner answers a few questions, confirms what is proposed, and reads one report a week. Nothing is confirmed, spent or published without the owner.",
+    "fr": "Une seule voix pour l'espace : le propriétaire répond à quelques questions, confirme ce qui est proposé et lit un rapport par semaine. Rien n'est confirmé, dépensé ni publié sans le propriétaire."
+  },
+  "author": "Alta",
+  "license": "FSL-1.1-ALv2",
+  "price": "free",
+  "origin": "alta",
+  "categories": [
+    "work"
+  ],
+  "locality": "local",
+  "space": {
+    "scope": "space",
+    "roles": {
+      "lead": "director"
+    }
+  },
+  "support": {
+    "platforms": [
+      {
+        "os": "macos"
+      },
+      {
+        "os": "linux"
+      }
+    ],
+    "notes": {
+      "macos": {
+        "en": "Needs the flows of Alta OS with Inngest (module flows-inngest) for the weekly report and the questions to the owner.",
+        "fr": "Il faut les flows d'Alta OS avec Inngest (module flows-inngest) pour le rapport de la semaine et les questions au propriétaire."
+      }
+    }
+  },
+  "requires": {
+    "charts": [
+      {
+        "id": "alta-os",
+        "version": ">=0.9.0"
+      }
+    ]
+  },
+  "capabilities": [
+    "install"
+  ],
+  "needs": {
+    "mind": {
+      "features": [
+        "tools"
+      ],
+      "why": {
+        "en": "To think: read the profile, propose its blocks, write the report.",
+        "fr": "Pour réfléchir : lire le profil, en proposer les blocs, écrire le rapport."
+      }
+    },
+    "channel": {
+      "why": {
+        "en": "To talk with the owner, for the space.",
+        "fr": "Pour parler avec le propriétaire, au nom de l'espace."
+      }
+    }
+  },
+  "values": {
+    "report-day": {
+      "kind": "choice",
+      "label": {
+        "en": "Day of the weekly report",
+        "fr": "Jour du rapport de la semaine"
+      },
+      "hint": {
+        "en": "The report is ready at about 08:00, owner's time, that day.",
+        "fr": "Le rapport est prêt vers 08:00, heure du propriétaire, ce jour-là."
+      },
+      "default": "monday",
+      "choices": [
+        {
+          "id": "monday",
+          "label": {
+            "en": "Monday",
+            "fr": "Lundi"
+          }
+        },
+        {
+          "id": "tuesday",
+          "label": {
+            "en": "Tuesday",
+            "fr": "Mardi"
+          }
+        },
+        {
+          "id": "wednesday",
+          "label": {
+            "en": "Wednesday",
+            "fr": "Mercredi"
+          }
+        },
+        {
+          "id": "thursday",
+          "label": {
+            "en": "Thursday",
+            "fr": "Jeudi"
+          }
+        },
+        {
+          "id": "friday",
+          "label": {
+            "en": "Friday",
+            "fr": "Vendredi"
+          }
+        },
+        {
+          "id": "saturday",
+          "label": {
+            "en": "Saturday",
+            "fr": "Samedi"
+          }
+        },
+        {
+          "id": "sunday",
+          "label": {
+            "en": "Sunday",
+            "fr": "Dimanche"
+          }
+        }
+      ]
+    }
+  },
+  "agents": [
+    {
+      "id": "director",
+      "name": {
+        "en": "Ada",
+        "fr": "Ada"
+      },
+      "summary": {
+        "en": "Holds the profile of the space with the owner, hands work to the members, and writes the weekly report.",
+        "fr": "Tient le profil de l'espace avec le propriétaire, confie le travail aux membres et écrit le rapport de la semaine."
+      },
+      "files": [
+        "SOUL.md",
+        "IDENTITY.md",
+        "AGENTS.md"
+      ],
+      "model": "need:mind",
+      "channel": "need:channel",
+      "permissions": {
+        "tools": {
+          "allow": [
+            "fs.read",
+            "fs.write",
+            "knowledge.read",
+            "knowledge.search",
+            "knowledge.write",
+            "knowledge.propose",
+            "thread.open",
+            "thread.read",
+            "mcp.alta.event_emit",
+            "mcp.alta.event_names"
+          ],
+          "deny": [
+            "shell.run",
+            "web.browse",
+            "web.search",
+            "web.fetch",
+            "channel.send",
+            "agent.send",
+            "secrets.use"
+          ]
+        },
+        "channels": [
+          "need:channel"
+        ]
+      },
+      "wake": [
+        "report-monday",
+        "report-tuesday",
+        "report-wednesday",
+        "report-thursday",
+        "report-friday",
+        "report-saturday",
+        "report-sunday"
+      ],
+      "threads": {
+        "open": [
+          {
+            "role": "member"
+          }
+        ],
+        "answer": [
+          {
+            "role": "member"
+          }
+        ],
+        "limits": {
+          "turns": 8,
+          "perDay": 6,
+          "timeout": "2h"
+        }
+      }
+    }
+  ],
+  "skills": [
+    {
+      "slug": "lead-interview",
+      "path": "skills/lead-interview",
+      "title": {
+        "en": "The interview of the owner",
+        "fr": "L'entretien avec le propriétaire"
+      }
+    },
+    {
+      "slug": "lead-handover",
+      "path": "skills/lead-handover",
+      "title": {
+        "en": "Handing work to a member",
+        "fr": "Confier du travail à un membre"
+      }
+    },
+    {
+      "slug": "lead-weekly-report",
+      "path": "skills/lead-weekly-report",
+      "title": {
+        "en": "The weekly report",
+        "fr": "Le rapport de la semaine"
+      }
+    },
+    {
+      "slug": "lead-decisions",
+      "path": "skills/lead-decisions",
+      "title": {
+        "en": "The decisions waiting",
+        "fr": "Les décisions en attente"
+      }
+    }
+  ],
+  "automations": [
+    {
+      "key": "report-monday",
+      "title": {
+        "en": "Weekly report, asked on Monday",
+        "fr": "Rapport de la semaine, demandé le lundi"
+      },
+      "agent": "director",
+      "schedule": {
+        "cron": "0 6 * * 1",
+        "tz": "owner"
+      },
+      "message": "automations/report-monday.message.md",
+      "spends": "model",
+      "when": {
+        "value": "report-day",
+        "is": [
+          "monday"
+        ]
+      }
+    },
+    {
+      "key": "report-tuesday",
+      "title": {
+        "en": "Weekly report, asked on Tuesday",
+        "fr": "Rapport de la semaine, demandé le mardi"
+      },
+      "agent": "director",
+      "schedule": {
+        "cron": "0 6 * * 2",
+        "tz": "owner"
+      },
+      "message": "automations/report-tuesday.message.md",
+      "spends": "model",
+      "when": {
+        "value": "report-day",
+        "is": [
+          "tuesday"
+        ]
+      }
+    },
+    {
+      "key": "report-wednesday",
+      "title": {
+        "en": "Weekly report, asked on Wednesday",
+        "fr": "Rapport de la semaine, demandé le mercredi"
+      },
+      "agent": "director",
+      "schedule": {
+        "cron": "0 6 * * 3",
+        "tz": "owner"
+      },
+      "message": "automations/report-wednesday.message.md",
+      "spends": "model",
+      "when": {
+        "value": "report-day",
+        "is": [
+          "wednesday"
+        ]
+      }
+    },
+    {
+      "key": "report-thursday",
+      "title": {
+        "en": "Weekly report, asked on Thursday",
+        "fr": "Rapport de la semaine, demandé le jeudi"
+      },
+      "agent": "director",
+      "schedule": {
+        "cron": "0 6 * * 4",
+        "tz": "owner"
+      },
+      "message": "automations/report-thursday.message.md",
+      "spends": "model",
+      "when": {
+        "value": "report-day",
+        "is": [
+          "thursday"
+        ]
+      }
+    },
+    {
+      "key": "report-friday",
+      "title": {
+        "en": "Weekly report, asked on Friday",
+        "fr": "Rapport de la semaine, demandé le vendredi"
+      },
+      "agent": "director",
+      "schedule": {
+        "cron": "0 6 * * 5",
+        "tz": "owner"
+      },
+      "message": "automations/report-friday.message.md",
+      "spends": "model",
+      "when": {
+        "value": "report-day",
+        "is": [
+          "friday"
+        ]
+      }
+    },
+    {
+      "key": "report-saturday",
+      "title": {
+        "en": "Weekly report, asked on Saturday",
+        "fr": "Rapport de la semaine, demandé le samedi"
+      },
+      "agent": "director",
+      "schedule": {
+        "cron": "0 6 * * 6",
+        "tz": "owner"
+      },
+      "message": "automations/report-saturday.message.md",
+      "spends": "model",
+      "when": {
+        "value": "report-day",
+        "is": [
+          "saturday"
+        ]
+      }
+    },
+    {
+      "key": "report-sunday",
+      "title": {
+        "en": "Weekly report, asked on Sunday",
+        "fr": "Rapport de la semaine, demandé le dimanche"
+      },
+      "agent": "director",
+      "schedule": {
+        "cron": "0 6 * * 0",
+        "tz": "owner"
+      },
+      "message": "automations/report-sunday.message.md",
+      "spends": "model",
+      "when": {
+        "value": "report-day",
+        "is": [
+          "sunday"
+        ]
+      }
+    }
+  ],
+  "events": [
+    {
+      "name": "brief.completed",
+      "title": {
+        "en": "Every block of the profile is at least proposed",
+        "fr": "Chaque bloc du profil est au moins proposé"
+      },
+      "needs": [
+        "blocks"
+      ]
+    },
+    {
+      "name": "report.requested",
+      "title": {
+        "en": "The members are asked for their part of the week",
+        "fr": "Les membres sont sollicités pour leur part de la semaine"
+      },
+      "needs": [
+        "week"
+      ]
+    },
+    {
+      "name": "report.sent",
+      "title": {
+        "en": "The weekly report is written",
+        "fr": "Le rapport de la semaine est écrit"
+      },
+      "needs": [
+        "week"
+      ]
+    },
+    {
+      "name": "decision.needed",
+      "title": {
+        "en": "A question waits for the owner",
+        "fr": "Une question attend le propriétaire"
+      },
+      "needs": [
+        "file"
+      ],
+      "may": [
+        "block"
+      ]
+    }
+  ],
+  "flows": [
+    "flows/weekly-report",
+    "flows/ask-owner"
+  ],
+  "knowledge": {
+    "blocks": [
+      {
+        "id": "offer",
+        "scope": "space",
+        "title": {
+          "en": "Offer",
+          "fr": "Offre"
+        },
+        "hint": {
+          "en": "What the space sells: products or services, prices, what to push first.",
+          "fr": "Ce que l'espace vend : produits ou services, prix, ce qui est à pousser en premier."
+        },
+        "ask": {
+          "en": "What is sold, at what price, and what should be pushed first?",
+          "fr": "Qu'est-ce qui est vendu, à quel prix, et que faut-il pousser en premier ?"
+        }
+      },
+      {
+        "id": "audience",
+        "scope": "space",
+        "title": {
+          "en": "Audience",
+          "fr": "Cible"
+        },
+        "hint": {
+          "en": "Who buys and who decides: the kinds of customers, and the share of the sales each one makes.",
+          "fr": "Qui achète et qui décide : les types de clients, et la part du chiffre que fait chacun."
+        },
+        "ask": {
+          "en": "Who buys, and what share of the sales does each kind of customer make?",
+          "fr": "Qui achète, et quelle part du chiffre fait chaque type de client ?"
+        }
+      },
+      {
+        "id": "positioning",
+        "scope": "space",
+        "title": {
+          "en": "Positioning",
+          "fr": "Positionnement"
+        },
+        "hint": {
+          "en": "What sets the offer apart, and the competitors it is compared with.",
+          "fr": "Ce qui distingue l'offre, et les concurrents auxquels elle est comparée."
+        },
+        "ask": {
+          "en": "What sets the offer apart, and who are the competitors?",
+          "fr": "Qu'est-ce qui distingue l'offre, et qui sont les concurrents ?"
+        }
+      },
+      {
+        "id": "goals",
+        "scope": "space",
+        "title": {
+          "en": "Goals",
+          "fr": "Objectifs"
+        },
+        "hint": {
+          "en": "The goal of the next 90 days, and the figure that measures it.",
+          "fr": "L'objectif des 90 prochains jours, et le chiffre qui le mesure."
+        },
+        "ask": {
+          "en": "What is the goal of the next 90 days, and which figure measures it?",
+          "fr": "Quel est l'objectif des 90 prochains jours, et quel chiffre le mesure ?"
+        }
+      },
+      {
+        "id": "voice",
+        "scope": "space",
+        "max": 800,
+        "title": {
+          "en": "Voice and rules",
+          "fr": "Style et règles"
+        },
+        "hint": {
+          "en": "How every published text sounds: the form of address, the length of sentences, the words to avoid.",
+          "fr": "La façon dont sonne chaque texte publié : la forme d'adresse, la longueur des phrases, les mots à éviter."
+        },
+        "ask": {
+          "en": "How should the published texts sound, and what must they never say?",
+          "fr": "Quel style pour les textes publiés, et que ne doivent-ils jamais dire ?"
+        }
+      },
+      {
+        "id": "material",
+        "scope": "space",
+        "title": {
+          "en": "Material",
+          "fr": "Matière"
+        },
+        "hint": {
+          "en": "Where the photos, testimonials and brand files are, and what must not be reused.",
+          "fr": "Où sont les photos, les témoignages et les fichiers de la marque, et ce qui ne doit pas être réutilisé."
+        },
+        "ask": {
+          "en": "Where are the photos and testimonials, and what must not be reused?",
+          "fr": "Où sont les photos et les témoignages ? Que ne faut-il pas réutiliser ?"
+        }
+      }
+    ],
+    "writes": [
+      {
+        "kind": "weekly-report",
+        "fresh": "8d",
+        "title": {
+          "en": "Weekly report",
+          "fr": "Rapport de la semaine"
+        }
+      },
+      {
+        "kind": "decision-note",
+        "title": {
+          "en": "Decision note",
+          "fr": "Note de décision"
+        }
+      },
+      {
+        "kind": "handover",
+        "fresh": "30d",
+        "title": {
+          "en": "Work handed over",
+          "fr": "Travail confié"
+        }
+      }
+    ]
+  },
+  "parts": [
+    {
+      "id": "agent",
+      "do": "agent.create",
+      "args": {
+        "agent": "director"
+      },
+      "requires": [
+        "need:mind",
+        "need:channel"
+      ],
+      "undo": "archive",
+      "proof": [
+        {
+          "type": "agent",
+          "id": "director"
+        }
+      ]
+    },
+    {
+      "id": "report-monday",
+      "do": "automation.enable",
+      "args": {
+        "key": "report-monday"
+      },
+      "requires": [
+        "agent"
+      ],
+      "undo": "auto",
+      "when": {
+        "value": "report-day",
+        "is": [
+          "monday"
+        ]
+      },
+      "proof": [
+        {
+          "type": "automation",
+          "key": "report-monday",
+          "enabled": true
+        }
+      ]
+    },
+    {
+      "id": "report-tuesday",
+      "do": "automation.enable",
+      "args": {
+        "key": "report-tuesday"
+      },
+      "requires": [
+        "agent"
+      ],
+      "undo": "auto",
+      "when": {
+        "value": "report-day",
+        "is": [
+          "tuesday"
+        ]
+      },
+      "proof": [
+        {
+          "type": "automation",
+          "key": "report-tuesday",
+          "enabled": true
+        }
+      ]
+    },
+    {
+      "id": "report-wednesday",
+      "do": "automation.enable",
+      "args": {
+        "key": "report-wednesday"
+      },
+      "requires": [
+        "agent"
+      ],
+      "undo": "auto",
+      "when": {
+        "value": "report-day",
+        "is": [
+          "wednesday"
+        ]
+      },
+      "proof": [
+        {
+          "type": "automation",
+          "key": "report-wednesday",
+          "enabled": true
+        }
+      ]
+    },
+    {
+      "id": "report-thursday",
+      "do": "automation.enable",
+      "args": {
+        "key": "report-thursday"
+      },
+      "requires": [
+        "agent"
+      ],
+      "undo": "auto",
+      "when": {
+        "value": "report-day",
+        "is": [
+          "thursday"
+        ]
+      },
+      "proof": [
+        {
+          "type": "automation",
+          "key": "report-thursday",
+          "enabled": true
+        }
+      ]
+    },
+    {
+      "id": "report-friday",
+      "do": "automation.enable",
+      "args": {
+        "key": "report-friday"
+      },
+      "requires": [
+        "agent"
+      ],
+      "undo": "auto",
+      "when": {
+        "value": "report-day",
+        "is": [
+          "friday"
+        ]
+      },
+      "proof": [
+        {
+          "type": "automation",
+          "key": "report-friday",
+          "enabled": true
+        }
+      ]
+    },
+    {
+      "id": "report-saturday",
+      "do": "automation.enable",
+      "args": {
+        "key": "report-saturday"
+      },
+      "requires": [
+        "agent"
+      ],
+      "undo": "auto",
+      "when": {
+        "value": "report-day",
+        "is": [
+          "saturday"
+        ]
+      },
+      "proof": [
+        {
+          "type": "automation",
+          "key": "report-saturday",
+          "enabled": true
+        }
+      ]
+    },
+    {
+      "id": "report-sunday",
+      "do": "automation.enable",
+      "args": {
+        "key": "report-sunday"
+      },
+      "requires": [
+        "agent"
+      ],
+      "undo": "auto",
+      "when": {
+        "value": "report-day",
+        "is": [
+          "sunday"
+        ]
+      },
+      "proof": [
+        {
+          "type": "automation",
+          "key": "report-sunday",
+          "enabled": true
+        }
+      ]
+    },
+    {
+      "id": "weekly-report",
+      "do": "flow.add",
+      "args": {
+        "flow": "weekly-report"
+      },
+      "requires": [
+        "agent"
+      ],
+      "undo": "auto",
+      "proof": [
+        {
+          "type": "flow",
+          "id": "weekly-report"
+        }
+      ]
+    },
+    {
+      "id": "ask-owner",
+      "do": "flow.add",
+      "args": {
+        "flow": "ask-owner"
+      },
+      "requires": [
+        "agent"
+      ],
+      "undo": "auto",
+      "proof": [
+        {
+          "type": "flow",
+          "id": "ask-owner"
+        }
+      ]
+    }
+  ],
+  "proofs": {
+    "installed": [
+      {
+        "type": "agent",
+        "id": "director"
+      }
+    ],
+    "ready": [
+      {
+        "type": "agent",
+        "id": "director"
+      },
+      {
+        "type": "need",
+        "id": "channel"
+      },
+      {
+        "type": "automation",
+        "key": "report-monday",
+        "enabled": true,
+        "when": {
+          "value": "report-day",
+          "is": [
+            "monday"
+          ]
+        }
+      },
+      {
+        "type": "automation",
+        "key": "report-tuesday",
+        "enabled": true,
+        "when": {
+          "value": "report-day",
+          "is": [
+            "tuesday"
+          ]
+        }
+      },
+      {
+        "type": "automation",
+        "key": "report-wednesday",
+        "enabled": true,
+        "when": {
+          "value": "report-day",
+          "is": [
+            "wednesday"
+          ]
+        }
+      },
+      {
+        "type": "automation",
+        "key": "report-thursday",
+        "enabled": true,
+        "when": {
+          "value": "report-day",
+          "is": [
+            "thursday"
+          ]
+        }
+      },
+      {
+        "type": "automation",
+        "key": "report-friday",
+        "enabled": true,
+        "when": {
+          "value": "report-day",
+          "is": [
+            "friday"
+          ]
+        }
+      },
+      {
+        "type": "automation",
+        "key": "report-saturday",
+        "enabled": true,
+        "when": {
+          "value": "report-day",
+          "is": [
+            "saturday"
+          ]
+        }
+      },
+      {
+        "type": "automation",
+        "key": "report-sunday",
+        "enabled": true,
+        "when": {
+          "value": "report-day",
+          "is": [
+            "sunday"
+          ]
+        }
+      },
+      {
+        "type": "flow",
+        "id": "weekly-report"
+      },
+      {
+        "type": "flow",
+        "id": "ask-owner"
+      }
+    ],
+    "alive": [
+      {
+        "id": "agent-there",
+        "title": {
+          "en": "The director is there",
+          "fr": "La direction est là"
+        },
+        "check": {
+          "type": "agent",
+          "id": "director"
+        },
+        "every": "1h"
+      }
+    ]
+  }
+}

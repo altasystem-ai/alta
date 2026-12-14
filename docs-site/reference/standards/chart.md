@@ -104,6 +104,18 @@ Something the chart's agents and programs say happened: a name and the facts it 
 
 <FieldTable schema="alta.chart" object="chartEvent" />
 
+### Thread peer {#threadpeer}
+
+An agent of the same space that an agent's `threads` names, in one of three forms. See [Agents that talk to each other](/charts/guides/agent-threads).
+
+<FieldTable schema="alta.chart" object="threadPeer" />
+
+### Thread task {#threadtask}
+
+A piece of work an agent takes in a thread from the agents it answers.
+
+<FieldTable schema="alta.chart" object="threadTask" />
+
 ### Service {#service}
 
 A long-running program of the chart, and how the engine sees it run.

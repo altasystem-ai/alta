@@ -948,7 +948,7 @@
   "id": "chart.tool",
   "standard": "chart",
   "space": "protocol",
-  "summary": "`permissions.tools` names a tool that is not an Alta tool (a runtime's own name, such as `read` or `exec`).",
+  "summary": "`permissions.tools` names a tool that is not an Alta tool (a runtime's own name, such as `read` or `exec`), or names a knowledge tool or `thread.open` or `thread.read` by its MCP name (`mcp.alta.knowledge_read`, `mcp.alta.thread_open`).",
   "anchor": "chart-tool"
  },
  {
@@ -1018,7 +1018,7 @@
   "id": "chart.mcp-alta",
   "standard": "chart",
   "space": "protocol",
-  "summary": "An MCP server uses Alta's own (`from: { alta }`, or the id `alta`) in a chart that is not Alta's own, or gives Alta's own server more than its name.",
+  "summary": "An MCP server names Alta's own (`from: { alta }`, or the id `alta`), which no chart declares: the engine registers it for each instance whose agents allow its tools; or a server id starts with `alta-`, or an agent names `mcp.alta-<…>.<tool>` (the runtime name of an instance's Alta server).",
   "anchor": "chart-mcp-alta"
  },
  {
@@ -1043,11 +1043,46 @@
   "anchor": "chart-flows"
  },
  {
+  "id": "chart.owner-channel",
+  "standard": "chart",
+  "space": "protocol",
+  "summary": "An agent of a space chart that gives roles (`space.roles`) and that does not hold `lead` (a member) may write to the owner on a channel (`channel.send`, a `channel`, `permissions.channels`), outside the budget of messages about decisions (a warning).",
+  "anchor": "chart-owner-channel"
+ },
+ {
   "id": "chart.events",
   "standard": "chart",
   "space": "protocol",
   "summary": "An event the chart declares is malformed: its name, a name used twice, or a fact that is not a short word.",
   "anchor": "chart-events"
+ },
+ {
+  "id": "chart.knowledge",
+  "standard": "chart",
+  "space": "protocol",
+  "summary": "`knowledge` is malformed: an id, a block or a kind twice, a `scope`, a `max` or a `fresh` out of range, a text without English or French, a block in both `blocks` and `reads`, or `reads` naming a chart block.",
+  "anchor": "chart-knowledge"
+ },
+ {
+  "id": "chart.knowledge-kind",
+  "standard": "chart",
+  "space": "protocol",
+  "summary": "A chart of a kind that has no agents (content, runtime), or one installed once per machine rather than per space, declares `knowledge`.",
+  "anchor": "chart-knowledge-kind"
+ },
+ {
+  "id": "chart.knowledge-tool",
+  "standard": "chart",
+  "space": "protocol",
+  "summary": "An agent allows a knowledge tool and the chart declares no `knowledge`, `knowledge.propose` and the chart declares no block, or `knowledge.write` and it declares no kind.",
+  "anchor": "chart-knowledge-tool"
+ },
+ {
+  "id": "chart.knowledge-unused",
+  "standard": "chart",
+  "space": "protocol",
+  "summary": "(warning) `knowledge` is declared and no agent allows a knowledge tool.",
+  "anchor": "chart-knowledge-unused"
  },
  {
   "id": "chart.automation",
@@ -1914,7 +1949,7 @@
   "id": "flow.ask",
   "standard": "flow",
   "space": "protocol",
-  "summary": "A human step does not say what it asks (review, files, text), or an agent step has `ask`.",
+  "summary": "A human step does not say what it asks (review, files, text, pick), or an agent step has `ask`.",
   "anchor": "flow-ask"
  },
  {
@@ -2030,6 +2065,27 @@
   "anchor": "flow-outputs"
  },
  {
+  "id": "flow.requires",
+  "standard": "flow",
+  "space": "protocol",
+  "summary": "`requires` is malformed, on a step that is not an agent's, on a flow without `chart`, or names a block its chart neither declares nor reads.",
+  "anchor": "flow-requires"
+ },
+ {
+  "id": "flow.pick",
+  "standard": "flow",
+  "space": "protocol",
+  "summary": "A pick is malformed: no `items`, `items` naming no name an earlier step writes, `min` above `max`, no `writes`, or `items` or `pick` on a step that does not ask pick.",
+  "anchor": "flow-pick"
+ },
+ {
+  "id": "flow.agreeable",
+  "standard": "flow",
+  "space": "protocol",
+  "summary": "`agreeable` is on a step that is not a human review, or on a review whose run goes on, before the next human step, into a step that spends on a paid service.",
+  "anchor": "flow-agreeable"
+ },
+ {
   "id": "flow.skills",
   "standard": "flow",
   "space": "protocol",
@@ -2121,6 +2177,69 @@
   "anchor": "app-duplicate"
  },
  {
+  "id": "document.header",
+  "standard": "knowledge",
+  "space": "protocol",
+  "summary": "`alta lint` on a document: the header's shape, a key it does not have, `confirmed: true` without a seal, an engine kind with `source: \"agent\"`, a text too large or one that looks like a secret.",
+  "anchor": "document-header"
+ },
+ {
+  "id": "profile.format",
+  "standard": "knowledge",
+  "space": "protocol",
+  "summary": "`alta lint` on `profile.json`: its shape, a text over its block's `max`, a `confirmed` without a seal.",
+  "anchor": "profile-format"
+ },
+ {
+  "id": "decisions.format",
+  "standard": "decisions",
+  "space": "protocol",
+  "summary": "A field of the queue of decisions has the wrong shape: `format`, a date, a space or chart id, a title, a subject, a count, `needs`, `agreeable`, `reminded`, `later`, a `ref` or `notify`.",
+  "anchor": "decisions-format"
+ },
+ {
+  "id": "decisions.key",
+  "standard": "decisions",
+  "space": "protocol",
+  "summary": "A key the queue, an item, a closed item, a `ref` or `notify` does not have.",
+  "anchor": "decisions-key"
+ },
+ {
+  "id": "decisions.status",
+  "standard": "decisions",
+  "space": "protocol",
+  "summary": "A value outside its closed list (a kind, an ask, an outcome, a closer, `needs`), or one its kind does not allow.",
+  "anchor": "decisions-status"
+ },
+ {
+  "id": "decisions.id",
+  "standard": "decisions",
+  "space": "protocol",
+  "summary": "An item's id that does not match its kind, its space or its `ref`, or an id open twice.",
+  "anchor": "decisions-id"
+ },
+ {
+  "id": "agreements.schema",
+  "standard": "agreements",
+  "space": "protocol",
+  "summary": "The file is not `alta.agreements/0.1`, or its `paused` or `agreements` is missing or of the wrong shape.",
+  "anchor": "agreements-schema"
+ },
+ {
+  "id": "agreements.agreement",
+  "standard": "agreements",
+  "space": "protocol",
+  "summary": "An agreement is malformed: its id, its space, chart, flow or step, an answer other than yes, its limits, an `until` past 90 days after `givenAt`, an unknown instance, flow or step, or a step that is not a review marked agreeable.",
+  "anchor": "agreements-agreement"
+ },
+ {
+  "id": "agreements.digest",
+  "standard": "agreements",
+  "space": "protocol",
+  "summary": "The flow changed since the agreement was given: its approval's digest is not the one the agreement holds, so it is void.",
+  "anchor": "agreements-digest"
+ },
+ {
   "id": "system.format",
   "standard": "system",
   "space": "protocol",
@@ -2145,7 +2264,7 @@
   "id": "system.id",
   "standard": "system",
   "space": "protocol",
-  "summary": "A machine's name that is not one, an object id that is not `<target>/<chart>/<kind>/<local id>`, that does not start with its release's target and chart, names another kind or appears twice, or one chart listed twice on one machine.",
+  "summary": "A machine's name that is not one, an object id that is not `<target>/<space or machine>/<chart>/<kind>/<local id>`, that does not start with its release's target, space and chart, names another kind or appears twice, or one chart listed twice in one space of one machine.",
   "anchor": "system-id"
  },
  {
@@ -2161,6 +2280,104 @@
   "space": "protocol",
   "summary": "A `synced` object whose `wanted` and `seen` differ.",
   "anchor": "system-diff"
+ },
+ {
+  "id": "chart.space",
+  "standard": "chart",
+  "space": "protocol",
+  "summary": "`space` is malformed: an unknown key or scope, `space` scope on a system, runtime, package or skill chart or on one with `services` or `hooks`, a role that is not a word (or `member`), more than 4 roles, a role naming an unknown agent, one agent with two roles, `requires` naming a role the chart holds, `roles`, `requires` or `uses` on a chart of the machine scope, a `uses` that is not `mcp:<server>`, or a server's `share` that is not `space`.",
+  "anchor": "chart-space"
+ },
+ {
+  "id": "chart.space-cross",
+  "standard": "chart",
+  "space": "protocol",
+  "summary": "A chart of space scope names an MCP server the machine registers for every agent (`gbrain`), or a chart of the machine scope says `share` on a server.",
+  "anchor": "chart-space-cross"
+ },
+ {
+  "id": "chart.name-dash",
+  "standard": "chart",
+  "space": "protocol",
+  "summary": "An agent id, an automation key, an MCP server id, a role or a flow id holds `--`.",
+  "anchor": "chart-name-dash"
+ },
+ {
+  "id": "spaces.format",
+  "standard": "spaces",
+  "space": "protocol",
+  "summary": "The spaces file is malformed: its `format`, a title (one line, 1 to 60 characters), a date, `bindings` (a need kind and a provider of that kind), `talk` (1 to 4 channel groups), `sites`, more than 16 spaces, or `default` missing or not first.",
+  "anchor": "spaces-format"
+ },
+ {
+  "id": "spaces.id",
+  "standard": "spaces",
+  "space": "protocol",
+  "summary": "A space id outside the grammar (a lower-case letter, then 1 to 31 lower-case letters, digits or dashes), ending with a dash, holding `--`, reserved (machine, all, any, spaces, charts, member), or listed twice.",
+  "anchor": "spaces-id"
+ },
+ {
+  "id": "system.space",
+  "standard": "system",
+  "space": "protocol",
+  "summary": "The document's `spaces` or a `space`: its shape, a space listed twice, `default` missing or not first, a release or todo of a space not listed, a role whose holder is not a release of that space, one agent holding two roles, a missing role that is held, or a space whose axes are not the worst of its releases'.",
+  "anchor": "system-space"
+ },
+ {
+  "id": "chart.threads",
+  "standard": "chart",
+  "space": "protocol",
+  "summary": "`threads` is malformed: a peer with none or two of its forms, `agent` without `chart`, a peer naming the chart itself, an empty list or more than 8 peers, a peer twice, a limit out of range, a task name malformed or used twice in the chart, `result` not `note` or `files`, `tasks` without `answer`, `limits` without `open`, or `threads` on a chart that is not installed in a space.",
+  "anchor": "chart-threads"
+ },
+ {
+  "id": "chart.threads-tool",
+  "standard": "chart",
+  "space": "protocol",
+  "summary": "An agent allows `thread.open` without `threads.open`, declares `threads.open` without allowing `thread.open`, or allows `thread.read` with neither `open` nor `answer`.",
+  "anchor": "chart-threads-tool"
+ },
+ {
+  "id": "chart.threads-outward",
+  "standard": "chart",
+  "space": "protocol",
+  "summary": "(warning) An agent that answers threads also allows a tool of the column Net (`web.*`, `channel.send`, `media.make`) or an MCP tool: another chart's words reach a tool that acts outside.",
+  "anchor": "chart-threads-outward"
+ },
+ {
+  "id": "thread.schema",
+  "standard": "thread",
+  "space": "protocol",
+  "summary": "The file is not a thread of this version, or not an object.",
+  "anchor": "thread-schema"
+ },
+ {
+  "id": "thread.key",
+  "standard": "thread",
+  "space": "protocol",
+  "summary": "A key the thread, a side, its limits, a turn or its result does not have.",
+  "anchor": "thread-key"
+ },
+ {
+  "id": "thread.field",
+  "standard": "thread",
+  "space": "protocol",
+  "summary": "A field of the thread is malformed: its id, space, kind and task, subject, a side (`from`, `to`, two charts), depth and parent, limits, a date, a turn's size or files, its result's state, note or files.",
+  "anchor": "thread-field"
+ },
+ {
+  "id": "thread.state",
+  "standard": "thread",
+  "space": "protocol",
+  "summary": "The state does not fit the fields: a result or a closing date on a waiting thread, `waiting` on a closed one or for the side that just wrote, a closed thread without its result, files on a result that is not `done`.",
+  "anchor": "thread-state"
+ },
+ {
+  "id": "thread.turns",
+  "standard": "thread",
+  "space": "protocol",
+  "summary": "The turns are not numbered from 1 in order, the opener does not write the first and the sides do not take turns, or there are more than `limits.turns`.",
+  "anchor": "thread-turns"
  },
  {
   "id": "env.game",

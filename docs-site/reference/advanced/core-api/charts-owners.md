@@ -8,7 +8,7 @@ outline: [2,3]
 
 <p class="generated-note">Generated from the exports of <a href="https://github.com/altasystem-ai/alta/blob/main/core/charts/owners.ts"><code>core/charts/owners.ts</code></a> · <code>npm run docs:gen</code></p>
 
-What an installed chart owns on a machine (docs/standards/alta-chart-0.1.md, "One owner per object"): the agents it declares, its automations (by key) and the MCP servers it connects (by their name in the runtime, the shared Alta server left out). Two installed charts never own the same object: an install that would is refused before anything is recorded, naming the owner and how to rename; a removal never undoes an object another installed chart also declares. Services have their own registry (alta-chart §9, `services`). Pure: the caller reads the releases.
+What an installed chart owns on a machine (docs/standards/alta-chart-0.1.md, "One owner per object"): the agents it declares, its automations (by key) and the MCP servers it connects (by their name in the runtime, the shared Alta server left out). Two installed charts never own the same object: an install that would is refused before anything is recorded, naming the owner and how to rename; a removal never undoes an object another installed chart also declares. With spaces (RFC 0020 §5) "installed" means "in the same set of runtime names" (`nameSet`). Services have their own registry (alta-chart §9, `services`). Pure: the caller reads the releases.
 
 **Standards that cite this file**: [alta.chart/0.1: the Agent Chart](/reference/advanced/specs/alta-chart-0.1)
 
@@ -40,6 +40,23 @@ An object a chart would own that another installed chart owns already.
 
 ```ts
 interface OwnerConflict extends Owned { owner: string }
+```
+
+### `nameSet` <Badge type="info" text="const" />
+
+The set of runtime names an instance's objects are in (RFC 0020 §5): the machine scope and `default` share one set
+(bare names, ""), every other space is a set of its own. "One owner per object" holds within one set.
+
+```ts
+const nameSet = (scope: string): string => …
+```
+
+### `sameNameSet` <Badge type="info" text="const" />
+
+Whether two instances' objects can collide: their scopes are in one set of runtime names.
+
+```ts
+const sameNameSet = (a: string, b: string): boolean => …
 ```
 
 ### `ownedKey` <Badge type="info" text="const" />
@@ -77,10 +94,31 @@ function ownerConflicts(c: Pick<Chart, "id" | "agents" | "automations" | "mcp">,
 
 ### `sharedWith` <Badge type="info" text="function" />
 
-`<kind>:<id>` → the other installed chart that declares it too: what a removal of `c` leaves in place.
+`<kind>:<id>` → the other installed chart that declares it too: what a removal of `c` leaves in place. A server two
+instances of a space declare with `share: "space"` is one server of the space (RFC 0020 §9): never a conflict, kept
+while one of them is installed.
 
 ```ts
-function sharedWith(c: Pick<Chart, "id" | "agents" | "automations" | "mcp">, others: readonly Pick<Chart, "id" | "agents" | "automations" | "mcp">[]): Record<string, string>
+function sharedWith(c: Pick<Chart, "id" | "agents" | "automations" | "mcp" | "space">, others: readonly Pick<Chart, "id" | "agents" | "automations" | "mcp" | "space">[]): Record<string, string>
+```
+
+### `usedLast` <Badge type="info" text="function" />
+
+The shared servers `c` uses that no other instance of its space (`others`) declares with `share: "space"` or uses:
+`c` is the last, so its removal takes them away (RFC 0020 §9, "taken away with the last instance that declares or
+uses it"). Normally empty: a server's declarer is removed last, as long as an instance uses it it keeps it.
+
+```ts
+function usedLast(c: Pick<Chart, "id" | "space">, others: readonly Pick<Chart, "id" | "mcp" | "space">[]): string[]
+```
+
+### `sharedHeld` <Badge type="info" text="function" />
+
+The servers `c` declares with `share: "space"` that one of `others` (the instances of its space installed before it)
+declares the same way: registered once per space, by the first; `c`'s own step only proves it is there.
+
+```ts
+function sharedHeld(c: Pick<Chart, "id" | "agents" | "automations" | "mcp">, others: readonly Pick<Chart, "id" | "agents" | "automations" | "mcp">[]): string[]
 ```
 
 ### `renameHint` <Badge type="info" text="function" />

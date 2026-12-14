@@ -34,6 +34,7 @@ import { installedChart, sources } from "../lib/charts.mjs";
 import { core } from "../lib/core.mjs";
 
 const R = await core("charts/repairs.ts");
+const SP = await core("spaces/spaces.ts");
 
 export const tellPath = () => join(HOME, ".local/state/alta/guard/tell.json");
 /** The hour (owner's time zone) from which the day's summary goes. */
@@ -240,8 +241,8 @@ export async function tellRound({ now = Date.now(), guard = {}, send = channelSe
     const kind = lineKind(l);
     if (kind !== "todo" && kind !== "stop") continue;
     if (l.result === "asked" && l.reason === "paused") continue;    // the owner's own pause, or a pause already told
-    const inc = guard?.proofs?.[`${l.chart}/${l.proof}`]?.incident;
-    const key = l.result === "paused" ? `pause@${l.at}` : `${l.chart}/${l.proof}@${inc?.openedAt ?? ms(l.at)}:${kind}`;
+    const inc = guard?.proofs?.[SP.guardKey(l.space, l.chart, l.proof)]?.incident;
+    const key = l.result === "paused" ? `pause@${l.at}` : `${SP.guardKey(l.space, l.chart, l.proof)}@${inc?.openedAt ?? ms(l.at)}:${kind}`;
     if (st.sent[key] || st.pending.some(p => p.key === key)) continue;
     st.pending.push({ key, about: kind, line: { at: l.at, chart: l.chart, proof: l.proof, object: l.object, target: l.target, result: l.result, reason: l.reason, class: l.class, repair: l.repair, kind: l.kind } });
   }

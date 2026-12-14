@@ -1,0 +1,148 @@
+{
+  "schema": "alta.chart/0.1",
+  "id": "knowledge-machine",
+  "version": "0.1.0",
+  "kind": "module",
+  "title": {
+    "en": "Director of a space",
+    "fr": "Direction d'un espace"
+  },
+  "summary": {
+    "en": "The lead of a space: it interviews the owner, proposes what the space sells and how it speaks, and writes a weekly report.",
+    "fr": "Le responsable d'un espace : il interroge le propriétaire, propose ce que l'espace vend et sa façon de parler, et écrit un rapport chaque semaine."
+  },
+  "author": "someone",
+  "license": "MIT",
+  "categories": [
+    "work"
+  ],
+  "price": "free",
+  "origin": "community",
+  "locality": "local",
+  "support": {
+    "platforms": [
+      {
+        "os": "macos"
+      },
+      {
+        "os": "linux"
+      }
+    ]
+  },
+  "capabilities": [
+    "install"
+  ],
+  "needs": {
+    "mind": {
+      "features": [
+        "tools"
+      ]
+    }
+  },
+  "agents": [
+    {
+      "id": "director",
+      "name": {
+        "en": "Director",
+        "fr": "Direction"
+      },
+      "summary": {
+        "en": "Keeps the profile of the space up to date with the owner.",
+        "fr": "Tient le profil de l'espace à jour avec le propriétaire."
+      },
+      "files": [
+        "SOUL.md",
+        "IDENTITY.md",
+        "AGENTS.md"
+      ],
+      "model": "need:mind",
+      "permissions": {
+        "tools": {
+          "allow": [
+            "fs.read",
+            "fs.write",
+            "knowledge.read",
+            "knowledge.search",
+            "knowledge.write",
+            "knowledge.propose"
+          ],
+          "deny": [
+            "shell.run",
+            "web.browse"
+          ]
+        }
+      }
+    }
+  ],
+  "knowledge": {
+    "blocks": [
+      {
+        "id": "offer",
+        "scope": "space",
+        "title": {
+          "en": "What is sold",
+          "fr": "Ce qui est vendu"
+        },
+        "ask": {
+          "en": "What is sold, to whom, at what price?",
+          "fr": "Qu'est-ce qui est vendu, à qui, à quel prix ?"
+        }
+      },
+      {
+        "id": "voice",
+        "scope": "space",
+        "max": 800,
+        "title": {
+          "en": "How it speaks",
+          "fr": "Sa façon de parler"
+        },
+        "hint": {
+          "en": "The tone of every text the space publishes, in a few lines.",
+          "fr": "La tonalité de chaque texte que l'espace publie, en quelques lignes."
+        }
+      }
+    ],
+    "writes": [
+      {
+        "kind": "weekly-report",
+        "fresh": "8d",
+        "title": {
+          "en": "Weekly report",
+          "fr": "Rapport de la semaine"
+        }
+      }
+    ]
+  },
+  "parts": [
+    {
+      "id": "agent",
+      "do": "agent.create",
+      "args": {
+        "agent": "director"
+      },
+      "requires": [
+        "need:mind"
+      ],
+      "undo": "archive",
+      "proof": [
+        {
+          "type": "agent",
+          "id": "director"
+        }
+      ]
+    }
+  ],
+  "proofs": {
+    "ready": [
+      {
+        "type": "agent",
+        "id": "director"
+      }
+    ]
+  },
+  "source": {
+    "git": "https://git.example.org/someone/knowledge-machine",
+    "commit": "0123456789abcdef0123456789abcdef01234567",
+    "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+  }
+}

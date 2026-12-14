@@ -85,7 +85,7 @@ describe("the server installs a chart", () => {
     const a = await post("/api/charts/install", { id: "video-editor", values: { rushes: "~/Movies/Alta/inbox" } });
     expect(a.status, JSON.stringify(a.body)).toBe(200);
     expect(a.body.quest).toBe("core.video-editor.install");
-    const rel = join(env.ALTA_USER_HOME, ".local/state/alta/charts/video-editor/release.json");
+    const rel = join(env.ALTA_USER_HOME, ".local/state/alta/spaces/default/charts/video-editor/release.json");
     expect(statSync(rel).mode & 0o777).toBe(0o600);
     expect(JSON.parse(readFileSync(rel, "utf8"))).toMatchObject({ chart: "video-editor", version: "0.2.0", values: { rushes: "~/Movies/Alta/inbox" } });
 
@@ -138,7 +138,7 @@ describe("the server installs a chart", () => {
       const early = await alta("install", "video-editor", "--server", base, "--yes");
       expect(early.code).toBe(1);
       expect(early.err).toMatch(/requires alta-os, not installed here: alta install alta-os, first/);
-      expect(existsSync(join(env.ALTA_USER_HOME, ".local/state/alta/charts/video-editor/release.json"))).toBe(false);
+      expect(existsSync(join(env.ALTA_USER_HOME, ".local/state/alta/spaces/default/charts/video-editor/release.json"))).toBe(false);
       // Signed in to Claude: the sign-in step of the mind the release picked holds at once (its check).
       writeFileSync(join(env.ALTA_USER_HOME, ".fake-claude-login"), "");
       // alta-os as an installed release (its own chart comes with the engine).
@@ -149,7 +149,7 @@ describe("the server installs a chart", () => {
       expect(plan.code, plan.err).toBe(0);
       expect(plan.out).toMatch(/parts:\n {2}bind-need-mind +runtime\.bind .*\n {2}agent +agent\.create/);
       expect(plan.out).toMatch(/Nothing changed/);
-      expect(existsSync(join(env.ALTA_USER_HOME, ".local/state/alta/charts/video-editor/release.json"))).toBe(false);
+      expect(existsSync(join(env.ALTA_USER_HOME, ".local/state/alta/spaces/default/charts/video-editor/release.json"))).toBe(false);
 
       const inst = await alta("install", "video-editor", "--values", join(d, "values.json"), "--server", base, "--yes");
       expect(inst.code, inst.out + inst.err).toBe(0);
@@ -163,7 +163,7 @@ describe("the server installs a chart", () => {
       expect(up.code, up.out + up.err).toBe(0);
       expect(up.out).toMatch(/revision 1 \(0\.2\.0\) → revision 2/);
       expect(up.out).toMatch(/part-agent: already there/);
-      expect(JSON.parse(readFileSync(join(env.ALTA_USER_HOME, ".local/state/alta/charts/video-editor/release.json"), "utf8"))).toMatchObject({ revision: 2, values: { rushes: "~/Movies/Alta/inbox" } });
+      expect(JSON.parse(readFileSync(join(env.ALTA_USER_HOME, ".local/state/alta/spaces/default/charts/video-editor/release.json"), "utf8"))).toMatchObject({ revision: 2, values: { rushes: "~/Movies/Alta/inbox" } });
 
       const un = await alta("uninstall", "video-editor", "--server", base, "--yes");
       expect(un.code, un.out + un.err).toBe(0);

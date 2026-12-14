@@ -2,14 +2,17 @@
 // needs to give one agent of an installed chart, resolved here from the chart and its release, so an adapter never
 // reads Alta's files and can run in another process.
 //
-//   renderInput({ chart, agent }) → RenderInput | { error }
-//   automationOwner(key)          → { chart, agent, owner } of the one installed chart whose automation has that key,
-//                                   or {}: the input of automation.set
-//   ownerLabel(release)           → the owner label of an installed chart's objects: { chart, revision }
-//   chartOwner(chart)             → the owner label of an installed chart, or undefined (not installed): what a skill
+//   renderInput({ chart, agent, space? }) → RenderInput | { error }
+//   automationOwner(key)          → { chart, agent, owner } of the one installed instance whose automation has that
+//                                   runtime name, or {}: the input of automation.set
+//   ownerLabel(release)           → the owner label of an installed chart's objects: { chart, revision, space? }
+//   chartOwner(chart, space?)     → the owner label of an installed chart, or undefined (not installed): what a skill
 //                                   install a chart's part runs carries (agent.render with `skills` only)
 //
-//   chart, agent     as asked
+//   space            the instance's space as the step names it (absent: the machine scope, else `default`)
+//   chart            as asked
+//   agent            the agent's runtime name (RFC 0020 §5): its id in the machine scope and in `default`,
+//                    `<space>--<id>` in any other space; the automations' keys likewise
 //   owner            the owner label the adapter writes on the agent and its automations (alta-runtime §3.2): the
 //                    chart's id and the release's revision; only the server gives it, never a chart
 //   name             the agent's name (Text), when the chart gives one
@@ -20,6 +23,11 @@
 //   tools            its permissions.tools as Alta tools { allow, deny }; absent when the chart gives none
 //   exec             its permissions.exec: allowlist → { mode: "allowlist", programs }, deny → { mode: "allowlist",
 //                    programs: [] }
+//   alta             the runtime name of the instance's own Alta server (`alta-<10 hex>`, RFC 0020 §6), when an agent of
+//                    the chart allows one of its tools: the adapter writes it for every unit of the server `alta`
+//                    (runtimes/lib/tools.mjs altaUnits), so the agent's switches name its own instance's server only
+//   instanceAgents   the runtime names of every agent of the instance, this one included (RFC 0020 §6, RFC 0023
+//                    §10): the only agents the runtime may let it send to or start, never one of another instance
 //   skills           the chart's own skills its entry lists (`agents[].skills`, alta-chart §9): { id: slug, dir }, `dir`
 //                    the absolute folder of the skill in the installed chart; absent when it lists none
 //   automations      the chart's automations this agent runs that the game creates: { key, title, when, text,
@@ -30,11 +38,15 @@
 //
 // Read only. Never a secret: the release keeps none.
 
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { HOME } from "../lib/paths.mjs";
-import { CHART_ID, inside, installedChart, STATE } from "../lib/charts.mjs";
+import { CHART_ID, inside, installedChart, instances, MACHINE } from "../lib/charts.mjs";
 import { agentTexts, RENDER } from "../lib/agent-texts.mjs";
+import { core } from "../lib/core.mjs";
+
+const SP = await core("spaces/spaces.ts");
+const MC = await core("charts/mcp.ts");
 
 /** The model an agent entry asks for, from the release's values; null leaves the runtime's default. */
 export function modelOf(entry, values = {}) {
@@ -77,21 +89,43 @@ function execOf(exec) {
   return null;
 }
 
-/** The owner label of an installed chart's objects (alta-runtime §3.2): its id and the release's current revision. */
-export const ownerLabel = release => ({ chart: release.chart, revision: Number.isInteger(release.revision) && release.revision >= 1 ? release.revision : 1 });
+/**
+ * The owner label of an installed chart's objects (alta-runtime §3.2): its id, the release's current revision, and its
+ * space when it is an instance of a space (`space` of the record; absent for the machine scope).
+ */
+export const ownerLabel = release => ({ chart: release.chart, revision: Number.isInteger(release.revision) && release.revision >= 1 ? release.revision : 1,
+  ...(SP.isSpaceId(release.space) ? { space: release.space } : {}) });
+
+/** The scope of an installed instance, as the record says it (a record from before spaces: the machine scope or `default`). */
+const scopeOfRecord = r => (SP.isScope(r?.space) ? r.space : SP.DEFAULT_SPACE);
 
 /** The owner label of an installed chart (alta-runtime §3.2), or undefined when it is not installed. */
-export function chartOwner(chart) {
+export function chartOwner(chart, space) {
   if (typeof chart !== "string" || !CHART_ID.test(chart)) return undefined;
-  const c = installedChart(chart);
+  const c = installedChart(chart, space);
   return c ? ownerLabel({ ...c.release, chart }) : undefined;
 }
 
-/** RenderInput for one agent of an installed chart, or { error } (no chart named, not installed, no such agent). */
-export function renderInput({ chart, agent } = {}) {
+/**
+ * The runtime name of an instance's Alta server (RFC 0020 §6), or undefined when no agent of the chart allows one of its
+ * tools. `space`: the instance's (absent: `default`); a chart of the machine scope is `machine`.
+ */
+export function altaOf(c, chart, space) {
+  if (!MC.altaToolsOf(c).length) return undefined;
+  return SP.altaServerName(SP.chartScope(c) === "machine" ? SP.MACHINE_SCOPE : space ?? SP.DEFAULT_SPACE, chart);
+}
+
+/**
+ * RenderInput for one agent of an installed instance, or { error } (no chart named, not installed there, no such agent,
+ * a runtime name too long for the runtime). `space`: the instance's (absent: the machine scope, else `default`).
+ */
+export function renderInput({ chart, agent, space } = {}) {
   if (!chart) return { error: "no chart named" };
-  const c = installedChart(chart);
-  if (!c) return { error: `the chart ${chart} is not installed` };
+  const c = installedChart(chart, space);
+  if (!c) return { error: `the chart ${chart} is not installed${space ? ` in ${space}` : ""}` };
+  const scope = SP.chartScope(c.raw) === "machine" ? MACHINE : scopeOfRecord(c.release);
+  const long = SP.runtimeNamesTooLong(scope, c.raw);
+  if (long.length) return { error: `${long[0].name} is longer than the runtime takes (${long[0].max})` };
   const entry = (c.chart.agents ?? []).find(x => x?.id === agent);
   if (!entry) return { error: `the chart ${chart} has no agent ${agent}` };
   const render = { home: HOME, ...(c.release.render ?? {}) };
@@ -110,10 +144,10 @@ export function renderInput({ chart, agent } = {}) {
     const when = whenOf(au, c.release);
     const text = when ? textOf(c.folder, au, render) : null;
     if (!when || text === null) continue;
-    automations.push({ key: au.key, ...(au.title ? { title: au.title } : {}), when, text, optional: au.optional === true });
+    automations.push({ key: SP.runtimeName(scope, au.key), ...(au.title ? { title: au.title } : {}), when, text, optional: au.optional === true });
   }
   return {
-    chart, agent, owner: ownerLabel({ ...c.release, chart }),
+    chart, agent: SP.runtimeName(scope, agent), owner: ownerLabel({ ...c.release, chart }),
     ...(entry.name ? { name: entry.name } : {}),
     files: Object.entries(files).map(([path, text]) => ({ path, text })),
     ...(model ? { model } : {}),
@@ -121,21 +155,23 @@ export function renderInput({ chart, agent } = {}) {
     ...(exec ? { exec } : {}),
     ...(skills.length ? { skills } : {}),
     ...(automations.length ? { automations } : {}),
+    instanceAgents: (c.chart.agents ?? []).map(x => x?.id).filter(id => typeof id === "string" && id !== "main").map(id => SP.runtimeName(scope, id)),
+    ...(altaOf(c.raw, chart, scope) ? { alta: altaOf(c.raw, chart, scope) } : {}),
   };
 }
 
 /**
- * The installed chart and agent of an automation, by its key (automation.set names them, §3): { chart, agent } when
- * exactly one installed chart declares it, else {} (an automation of the runtime that no chart declares).
+ * The installed instance and agent of an automation, by its runtime name (automation.set names them, §3): { chart,
+ * agent, owner } when exactly one installed instance declares it (`<space>--<key>` for an instance of a space other than
+ * `default`), else {} (an automation of the runtime that no chart declares). `agent` is the agent's runtime name.
  */
 export function automationOwner(key) {
   if (typeof key !== "string" || !key) return {};
-  let ids = [];
-  try { ids = readdirSync(join(STATE(), "charts")).filter(id => CHART_ID.test(id)).sort(); } catch { return {}; }
   const hits = [];
-  for (const id of ids) {
-    const c = installedChart(id);
-    for (const au of c?.chart?.automations ?? []) if (au?.key === key && typeof au.agent === "string") hits.push({ chart: id, agent: au.agent, owner: ownerLabel({ ...c.release, chart: id }) });
+  for (const { id, scope } of instances()) {
+    const c = installedChart(id, scope);
+    for (const au of c?.chart?.automations ?? []) if (typeof au?.key === "string" && SP.runtimeName(scope, au.key) === key && typeof au.agent === "string")
+      hits.push({ chart: id, agent: SP.runtimeName(scope, au.agent), owner: ownerLabel({ ...c.release, chart: id }) });
   }
   return hits.length === 1 ? hits[0] : {};
 }

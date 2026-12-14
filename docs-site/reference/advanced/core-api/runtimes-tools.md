@@ -8,9 +8,9 @@ outline: [2,3]
 
 <p class="generated-note">Generated from the exports of <a href="https://github.com/altasystem-ai/alta/blob/main/core/runtimes/tools.ts"><code>core/runtimes/tools.ts</code></a> · <code>npm run docs:gen</code></p>
 
-The Alta tools (alta-runtime §6): one closed vocabulary of tools for every runtime. An agent's `permissions.tools.allow` and `deny` name these; each adapter's manifest says which of its own units give each one (`tools.map`), and `translateTools` turns the chart's lists into the units the runtime switches on and off. The validator's floor, network and agent-to-agent lists come from this table, never from a manifest. Pure. runtimes/lib/tools.mjs is the same table and the same function in plain JavaScript, for the adapters (a test keeps the two in step).
+The Alta tools (alta-runtime §6): one closed vocabulary of tools for every runtime. An agent's `permissions.tools.allow` and `deny` name these; each adapter's manifest says which of its own units give each one (`tools.map`), and `translateTools` turns the chart's lists into the units the runtime switches on and off. The validator's floor, network, agent-to-agent and peer lists come from this table, never from a manifest. Pure. runtimes/lib/tools.mjs is the same table and the same function in plain JavaScript, for the adapters (a test keeps the two in step).
 
-**Standards that cite this file**: [alta.chart/0.1: the Agent Chart](/reference/advanced/specs/alta-chart-0.1) · [alta.runtime/0.1: the runtime and its adapter](/reference/advanced/specs/alta-runtime-0.1)
+**Standards that cite this file**: [alta.chart/0.1: the Agent Chart](/reference/advanced/specs/alta-chart-0.1) · [alta.knowledge/0.1: what a space knows](/reference/advanced/specs/alta-knowledge-0.1) · [alta.runtime/0.1: the runtime and its adapter](/reference/advanced/specs/alta-runtime-0.1) · [alta.spaces/0.1: the spaces of a machine](/reference/advanced/specs/alta-spaces-0.1) · [alta.thread/0.1: threads between agents of one space](/reference/advanced/specs/alta-thread-0.1)
 
 ## Exports
 
@@ -27,6 +27,8 @@ interface AltaTool {
   net?: true;
   /** It reaches another agent (`multi-agent`). */
   multi?: true;
+  /** It reaches an agent of another chart of the same space, through the engine (a thread, RFC 0023): no `multi-agent`. */
+  peer?: true;
   /** It acts only on the agent itself: only an inner tool may be in a manifest's `always`. */
   inner?: true;
 }
@@ -102,6 +104,14 @@ The tools that reach another agent.
 const multiTools = (): string[] => …
 ```
 
+### `peerTools` <Badge type="info" text="const" />
+
+The tools that reach an agent of another chart of the space through the engine (column Peer).
+
+```ts
+const peerTools = (): string[] => …
+```
+
 ### `altaToolFor` <Badge type="info" text="function" />
 
 The Alta tool to write in place of a name that is not one: a runtime's own unit that gives exactly one Alta tool
@@ -169,4 +179,32 @@ units of the denied tools (in the order of `deny`). For a map of one unit per to
 
 ```ts
 function nativeLists(tools: ToolLists, manifest: { tools?: Partial<ToolsBlock> | unknown }): { allow: string[]; deny: string[] }
+```
+
+### `ALTA_SERVER_WORD` <Badge type="info" text="const" />
+
+The name every manifest and every chart knows Alta's own MCP server by: `mcp.alta.<tool>`, units of the server `alta`.
+
+```ts
+const ALTA_SERVER_WORD = "alta"
+```
+
+### `ALTA_SERVED` <Badge type="info" text="const" />
+
+The Alta tools Alta's own server serves to the agents of an instance, each with its MCP tool name (the unit a manifest
+maps it to is that tool of the server `alta`). An agent that allows one of them, or an `mcp.alta.<tool>`, gets its
+instance's Alta server (the generated part `alta`, alta-chart §10a).
+
+```ts
+const ALTA_SERVED: Readonly<Record<string, string>>
+```
+
+### `altaUnits` <Badge type="info" text="function" />
+
+The units of an agent with the server `alta` written as its instance's (`RenderInput.alta`, alta-runtime §3): each
+unit that the manifest's MCP pattern reads as a tool of the server `alta` takes the server `alta` (`alta__event_emit` →
+`alta-3f9a0c71e2__event_emit`); every other unit is kept. Without a pattern, or without `alta`, the units as they are.
+
+```ts
+function altaUnits(units: readonly string[], manifest: { tools?: Partial<ToolsBlock> | unknown }, alta: string | undefined): string[]
 ```

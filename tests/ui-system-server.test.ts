@@ -40,7 +40,7 @@ it("reads the real route: not read yet, then the machine's document", async () =
   expect(after.unread).toBeUndefined();
   expect(after.demo).toBeUndefined();
   expect(after.target).toBe("maya-mac");
-  expect(itemOf(after, "maya-mac/briefing/proof/ready/1")).toMatchObject({ health: "degraded", group: "todo" });
+  expect(itemOf(after, "maya-mac/machine/briefing/proof/ready/1")).toMatchObject({ health: "degraded", group: "todo" });
 });
 
 it("without the token: an error, never the demo", async () => {

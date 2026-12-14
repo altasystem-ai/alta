@@ -38,7 +38,9 @@ interface TodoRelease {
   /** The chart file (its needs as written); the chart when absent. */
   raw?: { needs?: unknown } | null;
   /** The release record: what it was installed with, and its conditions per step of the install plan. */
-  record: { values?: Record<string, unknown>; bindings?: Record<string, unknown>; conditions?: unknown };
+  record: { values?: Record<string, unknown>; bindings?: Record<string, unknown>; conditions?: unknown; space?: unknown };
+  /** The space of the instance, or `machine` (RFC 0020): `releaseScope` of the chart and record when absent. */
+  space?: string;
   /** The chosen values with the bindings (what a reference `$<id>` reads); the record's values when absent. */
   chosen?: Record<string, unknown>;
   /** The release's objects in the document. */

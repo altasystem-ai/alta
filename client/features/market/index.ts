@@ -10,6 +10,7 @@ import { registerWindowTab, type App, type Feature } from "../../app/registry";
 import { poll } from "../../app/engine";
 import { renderPage, listBody, type PageActions } from "./page";
 import { M, install, loadDetail, loadList } from "./store";
+import { planUid } from "../../../core/charts/plan-uid";
 import "./market.css";
 
 let lastBody: HTMLElement | null = null;
@@ -28,7 +29,8 @@ function redrawList(app: App, a: PageActions) {
   old.replaceWith(listBody(app, a));
 }
 
-const questUid = (id: string) => `core.${id}.install`;
+/** The install quest of a chart the market installs: in `default` (core/charts/plan-uid.ts); the server's answer names it first. */
+const questUid = (id: string) => planUid(id);
 
 export const feature: Feature = {
   id: "market",

@@ -9,7 +9,7 @@
 import { statSync } from "node:fs";
 import { R } from "./execute.mjs";
 import { inngestRunsOf, sendEvent } from "./inngest.mjs";
-import { engineRefPath, listRuns, loadEngineRef, runFlow, saveEngineRef, saveRun, waitingAnswers } from "./store.mjs";
+import { engineRefPath, flowKey, listRuns, loadEngineRef, runFlow, saveEngineRef, saveRun, waitingAnswers } from "./store.mjs";
 
 /** How many times a run the engine stopped is taken up again by itself. */
 export const STOPS = 3;
@@ -50,7 +50,7 @@ export async function healRuns({ served, graceMs = 3 * 60_000, now = Date.now(),
       try { saveRun(R.retryRun(runFlow(run.id).flow, run)); } catch { continue; }
     }
     let ids;
-    try { ids = await send("alta/flow.start", { run: run.id, flow: run.flow.id }); } catch { continue; }
+    try { ids = await send("alta/flow.start", { run: run.id, flow: flowKey(run.flow.id, run.space) }); } catch { continue; }
     if (ids?.[0]) saveEngineRef(run.id, { engine: "inngest", event: ids[0], ...(stoppedOnly ? { stops: (ref?.stops ?? 0) + 1 } : ref?.stops ? { stops: ref.stops } : {}) });
     said.push(`${run.id}: taken up again (${last ? `its Inngest run ${last.status.toLowerCase()}` : "Inngest never started it"})`);
   }

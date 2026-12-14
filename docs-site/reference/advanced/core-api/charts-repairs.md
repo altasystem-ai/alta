@@ -139,6 +139,8 @@ One standing yes: one repair id of one chart, for the declaration it had when th
 interface Grant {
   id: string;
   chart: string;
+  /** The space of the instance the grant allows a repair of (RFC 0020 §11); absent for a chart of the machine scope. */
+  space?: string;
   repair: string;
   kind: RepairKind;
   /** sha256 of grantSubject(chart, repair): a new version that changes the repair or its target voids it. */
@@ -183,6 +185,14 @@ What a grant's digest is the sha256 of (the caller hashes it): null when the cha
 function grantSubject(chart: ChartLike, repairId: string): string | null
 ```
 
+### `grantsOfScope` <Badge type="info" text="const" />
+
+The grants of the instances of one scope (a space id, or `machine` for the grants with no `space`).
+
+```ts
+const grantsOfScope = (g: G, scope: string): G => …
+```
+
 ### `grantFor` <Badge type="info" text="function" />
 
 The owner's grant for this repair of this chart, if it still holds (same kind, same digest, grantable).
@@ -223,10 +233,11 @@ What happened before, read from the ledger and the guard's state.
 
 ```ts
 interface RepairHistory {
-  /** Automatic runs: one per run, on this machine. */
-  runs: { at: number; chart: string; repair: string; kind: RepairKind }[];
-  /** Incidents opened (this one included), per proof. */
-  incidents: { at: number; chart: string; proof: string }[];
+  /** Automatic runs: one per run, on this machine. `space`: the instance's space outside the machine scope and
+   *  `default` (RFC 0020 §5: those two share bare names), absent otherwise. */
+  runs: { at: number; chart: string; repair: string; kind: RepairKind; space?: string }[];
+  /** Incidents opened (this one included), per proof, with the same `space`. */
+  incidents: { at: number; chart: string; proof: string; space?: string }[];
 }
 ```
 
@@ -236,6 +247,8 @@ interface RepairHistory {
 interface RepairState {
   /** The machine switch `--allow-repair`. */
   capOn: boolean;
+  /** The space of the instance whose incident this is (as in RepairHistory); its caps count its own runs only. */
+  space?: string;
   /** The owner paused every automatic repair (grants.json `paused`). */
   paused: boolean;
   /** Why the machine is busy, or null: an apply holds the engine's lock, a job of the chart runs, the owner has a run open on the same target. */

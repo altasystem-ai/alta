@@ -156,10 +156,18 @@ describe("/api/flows: a run, from the start to the end", () => {
     expect((await call("POST", `/api/flows/runs/${runId}/answer`, { key: "approve@en", decision: "no" })).status).toBe(400);
     expect((await call("POST", `/api/flows/runs/${runId}/answer`, { key: "measure", decision: "yes" })).status).toBe(409);
     expect((await call("POST", `/api/flows/runs/${runId}/answer`, { key: "nothing", decision: "yes" })).status).toBe(400);
-    const a = await call("POST", `/api/flows/runs/${runId}/answer`, { key: "approve@en", decision: "yes", by: "Claire" });
+    // Who answered is the server's to say, never the body's.
+    const by = await call("POST", `/api/flows/runs/${runId}/answer`, { key: "approve@en", decision: "yes", by: "Claire" });
+    expect(by.status).toBe(400);
+    expect(by.body.problems[0]).toMatch(/^by: /);
+    // A page of a browser (Sec-Fetch-Site) is the owner's; another program is the command line.
+    const a = await call("POST", `/api/flows/runs/${runId}/answer`, { key: "approve@en", decision: "yes" }, { "Sec-Fetch-Site": "same-origin" });
     expect(a.status).toBe(200);
     expect(a.body.run.asking).toBe(1);
     await call("POST", `/api/flows/runs/${runId}/answer`, { key: "approve@nl", decision: "yes" });
+    const steps = (await get(`/api/flows/runs/${runId}`)).body.run.steps;
+    expect(steps["approve@en"].by).toBe("owner");
+    expect(steps["approve@nl"].by).toBe("cli");
     const d = await until(() => get(`/api/flows/runs/${runId}`), v => v.body?.run?.state === "done");
     expect(d.body.summary).toMatchObject({ state: "done", progress: { done: 8, total: 8 }, asking: 0 });
     expect(d.body.files).toEqual(expect.arrayContaining(["work/result/en.md", "work/result/nl.md"]));

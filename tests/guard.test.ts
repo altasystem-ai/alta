@@ -27,7 +27,7 @@ const TARGET = "m-test01";
 const systemToml = (text: string) => { mkdirSync(join(HOME, ".config/alta"), { recursive: true }); writeFileSync(join(HOME, ".config/alta/system.toml"), text); };
 const guardState = () => JSON.parse(readFileSync(join(HOME, ".local/state/alta/guard/state.json"), "utf8"));
 const systemDoc = () => JSON.parse(readFileSync(join(HOME, ".local/state/alta/system.json"), "utf8"));
-const proofObject = (proof: string) => `${TARGET}/alta-os/proof/alive/${proof}`;
+const proofObject = (proof: string) => `${TARGET}/machine/alta-os/proof/alive/${proof}`;
 const ledger = () => { try { return readFileSync(join(HOME, ".local/share/lifecycle/guardian/actions.jsonl"), "utf8").trim().split("\n").map(l => JSON.parse(l)); } catch { return []; } };
 
 // The repairs alta-os carries for the providers its needs may take (generated from core/charts/needs.ts): always asked.

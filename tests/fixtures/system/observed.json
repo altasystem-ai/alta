@@ -6,9 +6,11 @@
  "alert": {
   "status": "none"
  },
+ "spaces": [{ "id": "default", "title": "This machine", "sync": "out-of-sync", "health": "missing", "roles": {} }],
  "releases": [
   {
    "chart": "morning-brief",
+   "space": "default",
    "version": "1.2.0",
    "revision": 3,
    "pinned": true,
@@ -17,7 +19,7 @@
    "objects": [
     {
      "kind": "agent",
-     "id": "m-test01/morning-brief/agent/brief",
+     "id": "m-test01/default/morning-brief/agent/brief",
      "title": {
       "en": "Brief",
       "fr": "Brief"
@@ -35,7 +37,7 @@
     },
     {
      "kind": "skill",
-     "id": "m-test01/morning-brief/skill/summarize",
+     "id": "m-test01/default/morning-brief/skill/summarize",
      "title": {
       "en": "Summarize notes",
       "fr": "Summarize notes"
@@ -50,7 +52,7 @@
     },
     {
      "kind": "automation",
-     "id": "m-test01/morning-brief/automation/daily",
+     "id": "m-test01/default/morning-brief/automation/daily",
      "title": {
       "en": "Every morning",
       "fr": "Chaque matin"
@@ -69,7 +71,7 @@
     },
     {
      "kind": "agent",
-     "id": "m-test01/morning-brief/agent/old",
+     "id": "m-test01/default/morning-brief/agent/old",
      "title": {
       "en": "old",
       "fr": "old"
@@ -84,7 +86,7 @@
     },
     {
      "kind": "connection",
-     "id": "m-test01/morning-brief/connection/mind",
+     "id": "m-test01/default/morning-brief/connection/mind",
      "title": {
       "en": "Claude",
       "fr": "Claude"
@@ -96,7 +98,7 @@
     },
     {
      "kind": "connection",
-     "id": "m-test01/morning-brief/connection/channel",
+     "id": "m-test01/default/morning-brief/connection/channel",
      "title": {
       "en": "channel",
       "fr": "channel"
@@ -110,7 +112,7 @@
     },
     {
      "kind": "proof",
-     "id": "m-test01/morning-brief/proof/alive/ran",
+     "id": "m-test01/default/morning-brief/proof/alive/ran",
      "title": {
       "en": "The automation daily ran in the last 26 h",
       "fr": "L'automatisation daily a tourné dans les dernières 26 h"
@@ -124,7 +126,7 @@
     },
     {
      "kind": "proof",
-     "id": "m-test01/morning-brief/proof/alive/need-claude",
+     "id": "m-test01/default/morning-brief/proof/alive/need-claude",
      "title": {
       "en": "The sign-in to claude is done",
       "fr": "La connexion à claude est faite"
@@ -138,7 +140,7 @@
     },
     {
      "kind": "proof",
-     "id": "m-test01/morning-brief/proof/alive/need-telegram",
+     "id": "m-test01/default/morning-brief/proof/alive/need-telegram",
      "title": {
       "en": "The channel telegram is paired",
       "fr": "Le canal telegram est appairé"
@@ -153,7 +155,7 @@
     },
     {
      "kind": "proof",
-     "id": "m-test01/morning-brief/proof/part/bind-need-mind",
+     "id": "m-test01/default/morning-brief/proof/part/bind-need-mind",
      "title": {
       "en": "Connect OpenClaw to the Claude subscription",
       "fr": "Brancher OpenClaw sur l'abonnement Claude"
@@ -171,6 +173,7 @@
  "todo": [
   {
    "chart": "morning-brief",
+   "space": "default",
    "step": "need-channel",
    "title": {
     "en": "How it sends its messages",

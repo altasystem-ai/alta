@@ -1,0 +1,44 @@
+{
+  "$comment": "Two starts in one flow: each working day at 07:30 a draft is written from the queue of subjects; on Friday at 16:00 (the choice review) the drafts of the week are gathered, the owner keeps some, and only those are written to the articles folder of the site's git folder, on a new branch, never pushed.",
+  "schema": "alta.flow/0.1",
+  "id": "blog-daily",
+  "version": "0.1.0",
+  "title": { "en": "Blog: a draft a day, a review a week", "fr": "Blog : un brouillon par jour, une relecture par semaine" },
+  "summary": {
+    "en": "Writes a blog draft with a search aim each working day; on Friday, the drafts of the week are reviewed together and those kept go to the site's git folder.",
+    "fr": "Écrit un brouillon de blog avec une requête visée chaque jour ouvré ; le vendredi, les brouillons de la semaine se relisent ensemble et ceux gardés vont dans le dossier git du site."
+  },
+  "chart": "marketing-machine",
+  "requires": { "blocks": { "offer": "proposed", "audience": "proposed", "voice": "proposed" } },
+  "inputs": {
+    "subject": { "kind": "text", "required": false,
+      "label": { "en": "Subject", "fr": "Sujet" },
+      "hint": { "en": "A subject to write on now, in place of the first of the queue.", "fr": "Un sujet à écrire maintenant, à la place du premier de la file." } },
+    "review": { "kind": "choice", "required": false,
+      "label": { "en": "Review the week's drafts", "fr": "Relire les brouillons de la semaine" },
+      "hint": { "en": "Chosen: no draft is written; the drafts of the week are gathered for the owner to keep or leave.", "fr": "Choisi : aucun brouillon n'est écrit ; les brouillons de la semaine sont réunis pour que le propriétaire les garde ou les laisse." },
+      "choices": [{ "id": "week", "label": { "en": "The drafts of the week", "fr": "Les brouillons de la semaine" } }] }
+  },
+  "on": [
+    { "schedule": "30 7 * * 1-5" },
+    { "schedule": "0 16 * * 5", "inputs": { "review": "week" } }
+  ],
+  "steps": [
+    { "id": "draft", "title": { "en": "Write the draft of the day", "fr": "Écrire le brouillon du jour" }, "by": "agent", "agent": "marketer", "brief": "briefs/draft.md",
+      "when": { "input": "review", "is": "absent" }, "reads": ["subject"], "writes": ["article"],
+      "tools": ["fs.read", "fs.write", "knowledge.read", "knowledge.search", "knowledge.write"], "spends": "model", "timeout": "45m",
+      "retry": { "times": 1, "wait": "5m" },
+      "emits": [{ "event": "chart.marketing-machine.article.drafted" }] },
+    { "id": "gather", "title": { "en": "Gather the drafts of the week", "fr": "Réunir les brouillons de la semaine" }, "by": "agent", "agent": "marketer", "brief": "briefs/gather.md",
+      "when": { "input": "review", "is": "given" }, "writes": ["drafts", "target"],
+      "tools": ["fs.write", "knowledge.read", "knowledge.search"], "spends": "model", "timeout": "20m",
+      "requires": { "blocks": { "offer": "confirmed", "voice": "confirmed", "marketing-machine/site": "confirmed" } } },
+    { "id": "choose", "title": { "en": "Keep the articles to publish", "fr": "Garder les articles à publier" }, "by": "human", "ask": "pick", "items": "drafts",
+      "brief": "briefs/choose.md", "to": { "en": "the owner", "fr": "le propriétaire" }, "after": ["gather"],
+      "when": { "input": "review", "is": "given" }, "writes": ["kept"] },
+    { "id": "publish", "title": { "en": "Write the kept articles to the site's folder", "fr": "Écrire les articles gardés dans le dossier du site" }, "by": "script", "run": "scripts/publish.mjs",
+      "after": ["choose"], "when": { "input": "review", "is": "given" }, "reads": ["drafts", "kept", "target"], "writes": ["published"], "spends": "none", "timeout": "5m",
+      "emits": [{ "event": "chart.marketing-machine.article.published" }] }
+  ],
+  "outputs": ["article", "published"]
+}

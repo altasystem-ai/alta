@@ -8,9 +8,9 @@ outline: [2,3]
 
 <p class="generated-note">Generated from the exports of <a href="https://github.com/altasystem-ai/alta/blob/main/core/charts/mcp.ts"><code>core/charts/mcp.ts</code></a> · <code>npm run docs:gen</code></p>
 
-The MCP servers of a chart (docs/standards/alta-chart-0.1.md §10a): what a chart gives its agents as tools `mcp.<server>.<tool>` (alta-runtime §6), installed like any part. A chart never ships the server's code and never names a program to run: it names a package pinned on a public registry (npm, PyPI), an online address, or (Alta's own charts only) one of Alta's own servers. Each server becomes one generated part `mcp-<server>` (executor `mcp.add`, proof `mcp { server }`, undo by the runtime), so it is planned, agreed to, proven, repaired and removed the way every part is. What the owner must give (a key, a token) is a secret of the server, typed in the step's page and handed to the runtime's own secret store, never a value of the chart. Pure: no disk, no network.
+The MCP servers of a chart (docs/standards/alta-chart-0.1.md §10a): what a chart gives its agents as tools `mcp.<server>.<tool>` (alta-runtime §6), installed like any part. A chart never ships the server's code and never names a program to run: it names a package pinned on a public registry (npm, PyPI) or an online address. Alta's own server is never declared: the engine registers it once per instance whose agents allow one of its tools (the generated part `alta`, `altaPart`, RFC 0020 §6). Each server becomes one generated part `mcp-<server>` (executor `mcp.add`, proof `mcp { server }`, undo by the runtime), so it is planned, agreed to, proven, repaired and removed the way every part is. What the owner must give (a key, a token) is a secret of the server, typed in the step's page and handed to the runtime's own secret store, never a value of the chart. Pure: no disk, no network.
 
-**Standards that cite this file**: [alta.chart/0.1: the Agent Chart](/reference/advanced/specs/alta-chart-0.1)
+**Standards that cite this file**: [alta.chart/0.1: the Agent Chart](/reference/advanced/specs/alta-chart-0.1) · [alta.spaces/0.1: the spaces of a machine](/reference/advanced/specs/alta-spaces-0.1)
 
 ## Exports
 
@@ -30,25 +30,17 @@ A tool's name as the server gives it (the `<tool>` of `mcp.<server>.<tool>`).
 const MCP_TOOL_NAME = /^[a-z0-9][a-z0-9_-]*$/
 ```
 
-### `ALTA_MCP` <Badge type="info" text="const" />
-
-Alta's own MCP servers (closed, origin `alta` only): `events` is `alta-event mcp` (alta-event-0.1 §7).
-
-```ts
-const ALTA_MCP = ["events"] as const
-```
-
 ### `ALTA_SERVER` <Badge type="info" text="const" />
 
-The server name every runtime knows Alta's own servers by.
+The server name every chart and manifest knows Alta's own server by (`mcp.alta.<tool>`); each instance's is its own.
 
 ```ts
-const ALTA_SERVER = "alta"
+const ALTA_SERVER = ALTA_SERVER_WORD
 ```
 
 ### `KNOWN_MCP` <Badge type="info" text="const" />
 
-The servers Alta's own charts register (the memory of `alta-os`, Alta's own `alta`): named without a warning.
+The servers named without a warning: Alta's own (per instance, by the engine) and the memory of `alta-os`.
 
 ```ts
 const KNOWN_MCP = [ALTA_SERVER, "gbrain"] as const
@@ -95,7 +87,7 @@ const MCP_TRANSPORTS = ["streamable-http", "sse"] as const
 ### `MCP_KEYS` <Badge type="info" text="const" />
 
 ```ts
-const MCP_KEYS = ["title", "from", "args", "env", "headers", "secrets", "tools", "when"] as const
+const MCP_KEYS = ["title", "from", "args", "env", "headers", "secrets", "tools", "when", "share"] as const
 ```
 
 ### `McpFrom` <Badge type="info" text="type" />
@@ -104,8 +96,7 @@ const MCP_KEYS = ["title", "from", "args", "env", "headers", "secrets", "tools",
 type McpFrom =
   | { npm: string; version: string }
   | { pypi: string; version: string }
-  | { url: string; transport?: (typeof MCP_TRANSPORTS)[number] }
-  | { alta: (typeof ALTA_MCP)[number] };
+  | { url: string; transport?: (typeof MCP_TRANSPORTS)[number] };
 ```
 
 ### `McpSecret` <Badge type="info" text="interface" />
@@ -127,6 +118,8 @@ interface McpServer {
   /** online address only: literals, "$<value>", "secret:<id>" or "Bearer secret:<id>". */
   headers?: Record<string, string>;
   secrets?: Record<string, McpSecret>;
+  /** `space`: registered once per space under `<space>--<server>`, its secrets asked once (RFC 0020 §9). */
+  share?: "space";
   /** The tools it gives: when written, an agent's `mcp.<server>.<tool>` must be one of them. */
   tools?: string[];
   when?: When;
@@ -149,18 +142,18 @@ const mcpOf = (c: { mcp?: unknown }): McpServers => …
 
 ### `mcpWay` <Badge type="info" text="const" />
 
-How a server is run: from a registry (`npm`, `pypi`), at an address (`url`), or Alta's own (`alta`).
+How a server is run: from a registry (`npm`, `pypi`) or at an address (`url`).
 
 ```ts
-const mcpWay = (s: McpServer): "npm" | "pypi" | "url" | "alta" | undefined => …
+const mcpWay = (s: McpServer): "npm" | "pypi" | "url" | undefined => …
 ```
 
 ### `mcpName` <Badge type="info" text="const" />
 
-The name a runtime registers the server under: Alta's own servers are `alta`, every other its id.
+The name a runtime registers the server under: its id (a shared server's and an instance's runtime names are the server's).
 
 ```ts
-const mcpName = (id: string, s: McpServer): string => …
+const mcpName = (id: string, _s?: McpServer): string => …
 ```
 
 ### `mcpPartId` <Badge type="info" text="const" />
@@ -197,7 +190,7 @@ function mcpHost(s: McpServer): string | undefined
 
 ### `mcpSource` <Badge type="info" text="function" />
 
-What the server is, in words: "npm @scope/name 1.2.3", "PyPI name 1.2.3", "https://…", "Alta (events)".
+What the server is, in words: "npm @scope/name 1.2.3", "PyPI name 1.2.3", "https://…".
 
 ```ts
 function mcpSource(s: McpServer): string
@@ -233,16 +226,15 @@ function mcpSecrets(s: McpServer): { id: string; arg: string; label: Text; hint?
 
 What the runtime registers for one server, resolved from the chart and the release's values (the server builds it,
 `server/runtimes/mcp-input.mjs`; core keeps the rule): `{ name, way, … }` where every "$&lt;value&gt;" is replaced by the
-value and every "secret:&lt;id&gt;" by `{ secret: "<arg>" }`, the argument of the run that carries it. `alta` stays a
-word: the server resolves it to its own program. Undefined when the server is not declared or its `when` fails.
+value and every "secret:&lt;id&gt;" by `{ secret: "<arg>" }`, the argument of the run that carries it. Undefined when the
+server is not declared or its `when` fails.
 
 ```ts
 interface McpSpec {
   name: string;
-  way: "npm" | "pypi" | "url" | "alta";
+  way: "npm" | "pypi" | "url";
   package?: string; version?: string;
   url?: string; transport?: string;
-  alta?: string;
   args: string[];
   env: Record<string, string | { secret: string }>;
   headers: Record<string, string | { secret: string; prefix?: "Bearer " }>;
@@ -277,7 +269,7 @@ chart's; `kind`: its kind (a content, skill or runtime chart has none); `values`
 "$&lt;value&gt;" references.
 
 ```ts
-function mcpProblems(c: { mcp?: unknown; origin?: unknown; kind?: unknown; values?: unknown; agents?: unknown }, o: { values: Record<string, Value>; needs?: Record<string, never> }): McpProblem[]
+function mcpProblems(c: { mcp?: unknown; origin?: unknown; kind?: unknown; values?: unknown; agents?: unknown; space?: unknown }, o: { values: Record<string, Value>; needs?: Record<string, never> }): McpProblem[]
 ```
 
 ### `McpNetUse` <Badge type="info" text="interface" />
@@ -308,4 +300,48 @@ The consent step's lines for the servers that apply to these values: what runs, 
 
 ```ts
 function mcpLines(c: { mcp?: unknown }, chosen: Record<string, unknown> = {}): { en: string[]; fr: string[] }
+```
+
+### `ALTA_PART_ID` <Badge type="info" text="const" />
+
+The id of the generated part that connects an instance's Alta server.
+
+```ts
+const ALTA_PART_ID = "alta"
+```
+
+### `altaToolsOf` <Badge type="info" text="function" />
+
+The agents of a chart that allow a tool of Alta's own server, each with those tools as its agents write them
+(`mcp.alta.<tool>`, or an Alta tool Alta's server serves, `ALTA_SERVED`), a denied tool left out. Empty: the chart's
+instances get no Alta server.
+
+```ts
+function altaToolsOf(c: { agents?: unknown }): { agent: string; tools: string[] }[]
+```
+
+### `altaToolMatches` <Badge type="info" text="function" />
+
+Does an agent's tool (as the chart writes it) name the Alta tool `tool` of Alta's server (`knowledge.read`, or `mcp.alta.<name>`)?
+
+```ts
+function altaToolMatches(written: string, tool: string): boolean
+```
+
+### `altaPart` <Badge type="info" text="function" />
+
+The generated part `alta` of a chart whose agents allow a tool of Alta's own server (RFC 0020 §6): executor
+`alta.connect` (the install plan adds `chart`), proven by `alta-mcp { chart }`, undone by the runtime with the token
+taken away. Comes before the chart's own parts. Undefined when no agent allows one, or the chart has a part `alta`.
+
+```ts
+function altaPart(c: { id?: unknown; agents?: unknown; parts?: { id?: string }[] }): { id: string; title: Text; do: string; args: Record<string, string>; undo: "auto"; proof: Check[] } | undefined
+```
+
+### `altaAlive` <Badge type="info" text="function" />
+
+The alive proof of the generated part `alta` (the guard reads it; a failure offers the part's step again).
+
+```ts
+function altaAlive(c: { id?: unknown; agents?: unknown; parts?: { id?: string }[]; proofs?: { alive?: { id?: string }[] } }): { id: string; check: Check; every: "1h"; part: string }[]
 ```

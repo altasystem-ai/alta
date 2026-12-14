@@ -1,0 +1,286 @@
+{
+ "schema": "alta.spaces",
+ "title": "alta.spaces/0.1: the spaces of a machine (spaces.json)",
+ "description": "",
+ "objects": [
+  {
+   "object": "resources",
+   "anchor": "resources",
+   "description": "What it needs of the machine, written like Kubernetes resources, any subset: `cpu` (cores), `memory` and `disk` (quantities such as `\"16Gi\"`), `gpu`, `arch`. Where the machine has less, the owner reads what is missing.",
+   "fields": [
+    {
+     "name": "cpu",
+     "anchor": "resources-cpu",
+     "depth": 0,
+     "type": "number | string",
+     "required": false,
+     "description": "Cores: `4`, `\"4\"`, or `\"500m\"` for half a core.",
+     "bounds": "more than 0 to 1024"
+    },
+    {
+     "name": "memory",
+     "anchor": "resources-memory",
+     "depth": 0,
+     "type": "number | string",
+     "required": false,
+     "description": "Total memory, a quantity like Kubernetes: `\"16Gi\"`, `\"512Mi\"`, or decimal `\"16G\"`.",
+     "bounds": "more than 0"
+    },
+    {
+     "name": "disk",
+     "anchor": "resources-disk",
+     "depth": 0,
+     "type": "number | string",
+     "required": false,
+     "description": "Free space on the volume of the owner's home, a quantity like `\"20Gi\"`.",
+     "bounds": "more than 0"
+    },
+    {
+     "name": "gpu",
+     "anchor": "resources-gpu",
+     "depth": 0,
+     "type": "true",
+     "required": false,
+     "description": "`true`: a GPU the models can use (Apple Silicon's unified memory counts)."
+    },
+    {
+     "name": "arch",
+     "anchor": "resources-arch",
+     "depth": 0,
+     "type": "enum[]",
+     "required": false,
+     "description": "The processor families it runs on: `arm64`, `x64`.",
+     "values": [
+      "arm64",
+      "x64"
+     ],
+     "bounds": "at least 1 items"
+    }
+   ]
+  },
+  {
+   "object": "support",
+   "anchor": "support",
+   "description": "Where this content can be played: the systems, whether it works on a hosted machine, and what it needs from the machine. Absent: everywhere.",
+   "fields": [
+    {
+     "name": "platforms",
+     "anchor": "support-platforms",
+     "depth": 0,
+     "type": "object[]",
+     "required": true,
+     "description": "The systems it runs on, at least one.",
+     "bounds": "at least 1 items"
+    },
+    {
+     "name": "platforms.os",
+     "anchor": "support-platforms-os",
+     "depth": 1,
+     "type": "enum",
+     "required": true,
+     "description": "The system.",
+     "values": [
+      "macos",
+      "linux",
+      "windows"
+     ]
+    },
+    {
+     "name": "platforms.arch",
+     "anchor": "support-platforms-arch",
+     "depth": 1,
+     "type": "enum[]",
+     "required": false,
+     "description": "The processors it runs on (`arm64`, `x64`). Absent: all of them.",
+     "values": [
+      "arm64",
+      "x64"
+     ],
+     "bounds": "at least 1 items"
+    },
+    {
+     "name": "platforms.min",
+     "anchor": "support-platforms-min",
+     "depth": 1,
+     "type": "string",
+     "required": false,
+     "description": "The oldest version of the system it needs, e.g. `14` or `13.5`.",
+     "bounds": "matches `^\\d+(\\.\\d+){0,3}$`"
+    },
+    {
+     "name": "hosted",
+     "anchor": "support-hosted",
+     "depth": 0,
+     "type": "enum",
+     "required": false,
+     "description": "Whether it works on a hosted machine: `ok` (needs `linux` in the platforms), `limited` (needs a note for linux) or `no`. Absent: `ok` when linux is listed and nothing is needed, else `no`.",
+     "values": [
+      "ok",
+      "limited",
+      "no"
+     ]
+    },
+    {
+     "name": "needs",
+     "anchor": "support-needs",
+     "depth": 0,
+     "type": "enum[]",
+     "required": false,
+     "description": "What it needs from the machine: `gui`, `audio`, `gpu`, `keychain`, `sudo`, `terminal`, `local-device`. A hosted machine never has `gui`, `audio`, `keychain` or `local-device`.",
+     "values": [
+      "gui",
+      "audio",
+      "gpu",
+      "keychain",
+      "sudo",
+      "terminal",
+      "local-device"
+     ]
+    },
+    {
+     "name": "notes",
+     "anchor": "support-notes",
+     "depth": 0,
+     "type": "map of text",
+     "required": false,
+     "description": "A short note for the owner, per system (only for the systems it supports), e.g. what is limited there."
+    }
+   ]
+  },
+  {
+   "object": "spaces",
+   "anchor": "spaces",
+   "description": "",
+   "fields": [
+    {
+     "name": "format",
+     "anchor": "spaces-format",
+     "depth": 0,
+     "type": "\"alta.spaces/0.1\"",
+     "required": true,
+     "description": "The standard: `alta.spaces/0.1`."
+    },
+    {
+     "name": "spaces",
+     "anchor": "spaces-spaces",
+     "depth": 0,
+     "type": "object[]",
+     "required": true,
+     "description": "The spaces of the machine, 1 to 16, `default` first. Written by the server only (`alta space`), mode 600.",
+     "bounds": "1 to 16 items"
+    },
+    {
+     "name": "spaces.id",
+     "anchor": "spaces-spaces-id",
+     "depth": 1,
+     "type": "string",
+     "required": true,
+     "description": "The space's id, never changed once written: a lower-case letter, then 1 to 31 lower-case letters, digits or dashes; no `--`, no dash at the end, not machine, all, any, spaces, charts or member.",
+     "bounds": "matches `^(?!(?:machine|all|any|spaces|charts|member)$)(?!.*--)[a-z][a-z0-9-]{0,30}[a-z0-9]$`"
+    },
+    {
+     "name": "spaces.title",
+     "anchor": "spaces-spaces-title",
+     "depth": 1,
+     "type": "string",
+     "required": true,
+     "description": "The owner's own name for it: one line, 1 to 60 characters, shown as written.",
+     "bounds": "at most 60 characters, matches `^[^\\u0000-\\u001f]*\\S[^\\u0000-\\u001f]*$`"
+    },
+    {
+     "name": "spaces.createdAt",
+     "anchor": "spaces-spaces-createdat",
+     "depth": 1,
+     "type": "string",
+     "required": true,
+     "description": "When the space was made (ISO 8601).",
+     "bounds": "matches `^\\d{4}-\\d{2}-\\d{2}T`"
+    },
+    {
+     "name": "spaces.bindings",
+     "anchor": "spaces-spaces-bindings",
+     "depth": 1,
+     "type": "map of string",
+     "required": false,
+     "description": "The space's default provider per need kind (`{ \"channel\": \"telegram\" }`): read before the owner's default when a need of an instance of the space is bound."
+    },
+    {
+     "name": "spaces.talk",
+     "anchor": "spaces-spaces-talk",
+     "depth": 1,
+     "type": "object[]",
+     "required": false,
+     "description": "The space's channel groups, 1 to 4: where its agents write. The group's own address stays in the runtime.",
+     "bounds": "1 to 4 items"
+    },
+    {
+     "name": "spaces.talk.id",
+     "anchor": "spaces-spaces-talk-id",
+     "depth": 2,
+     "type": "string",
+     "required": true,
+     "description": "The group's id in the space: a lower-case letter, then letters, digits or dashes, 32 at most.",
+     "bounds": "matches `^[a-z][a-z0-9-]{0,31}$`"
+    },
+    {
+     "name": "spaces.talk.title",
+     "anchor": "spaces-spaces-talk-title",
+     "depth": 2,
+     "type": "string",
+     "required": true,
+     "description": "The group's name, one line, 60 characters at most.",
+     "bounds": "at most 60 characters, matches `^[^\\u0000-\\u001f]*\\S[^\\u0000-\\u001f]*$`"
+    },
+    {
+     "name": "spaces.talk.provider",
+     "anchor": "spaces-spaces-talk-provider",
+     "depth": 2,
+     "type": "string",
+     "required": true,
+     "description": "The channel provider of the group, such as `telegram`.",
+     "bounds": "matches `^[a-z][a-z0-9-]{0,31}$`"
+    },
+    {
+     "name": "spaces.talk.for",
+     "anchor": "spaces-spaces-talk-for",
+     "depth": 2,
+     "type": "enum",
+     "required": true,
+     "description": "Which agents of the space write there: `lead`, `members` or `all`.",
+     "values": [
+      "lead",
+      "members",
+      "all"
+     ]
+    },
+    {
+     "name": "spaces.sites",
+     "anchor": "spaces-spaces-sites",
+     "depth": 1,
+     "type": "object[]",
+     "required": false,
+     "description": "The sites signed in to in the space's own browser: a site step is done once per space.",
+     "bounds": "at most 64 items"
+    },
+    {
+     "name": "spaces.sites.host",
+     "anchor": "spaces-spaces-sites-host",
+     "depth": 2,
+     "type": "string",
+     "required": true,
+     "description": "The site's host name, such as `www.instagram.com`.",
+     "bounds": "matches `^[a-z0-9.-]+\\.[a-z0-9-]{2,63}$`"
+    },
+    {
+     "name": "spaces.sites.at",
+     "anchor": "spaces-spaces-sites-at",
+     "depth": 2,
+     "type": "string",
+     "required": true,
+     "description": "When the owner said it was signed in (ISO 8601).",
+     "bounds": "matches `^\\d{4}-\\d{2}-\\d{2}T`"
+    }
+   ]
+  }
+ ]
+}

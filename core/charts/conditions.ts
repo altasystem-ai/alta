@@ -14,6 +14,8 @@ export const CONDITION_REASONS = [
   "CapabilityOff", "ServiceOwned", "ValueMissing", "SigninMissing", "AnswerMissing", "Busy", "JobLost", "ProofFails",
   "RepairGaveUp", "RepairFlapping", "RepairsPaused", "ApplyFailed", "JobFailed", "EngineSilent", "Draft", "Soon", "NeedUnmet",
   "RuntimeMissing", "RuntimeLacks", "RuntimeDegraded", "Unreadable",
+  // A space (RFC 0020): a role another instance must hold, a role already held, a shared server no instance declares.
+  "RoleMissing", "RoleTaken", "ConnectionMissing",
 ] as const;
 export type ConditionReason = (typeof CONDITION_REASONS)[number];
 

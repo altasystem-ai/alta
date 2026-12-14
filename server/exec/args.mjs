@@ -14,7 +14,7 @@ import { SANDBOX } from "../lib/sandbox.mjs";
 
 const CONTROL = /[\u0000-\u0008\u000b-\u001f\u007f]/;
 const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@.]{2,}$/;
-export const SECRETISH = /(sk-[a-z0-9]|api[_-]?key|password|token=|secret=|\bghp_|\bxox[bp]-|-----BEGIN)/i;
+export const SECRETISH = /(\bsk-[a-z0-9]|api[_-]?key|password|token=|secret=|\bghp_|\bxox[bp]-|-----BEGIN)/i;
 
 const anchored = p => { try { return typeof p === "string" && p.startsWith("^") && p.endsWith("$") ? new RegExp(p, "u") : null; } catch { return null; } };
 

@@ -39,7 +39,7 @@ const CHART: any = {
     { id: "need-claude-again", kind: "signin.again", args: { signin: "need-claude" } },
   ],
 };
-const oid = (local: string) => `mac-mini/morning-brief/${local}`;
+const oid = (local: string) => `mac-mini/machine/morning-brief/${local}`;
 const degraded = (proof: string, reason = "ProofFails") => ({ kind: "proof" as const, id: oid(`proof/alive/${proof}`), health: "degraded" as const, reason: reason as any });
 const rel = (x: Partial<TodoRelease>): TodoRelease => ({ chart: CHART, record: { values: { city: "Paris" }, bindings: { mind: "claude", channel: "telegram" } }, objects: [], ...x });
 const steps = (r: TodoRelease) => releaseTodos(r).map(t => [t.step, t.why, t.needs]);
@@ -76,7 +76,7 @@ describe("the differences", () => {
       { kind: "proof" as const, id: oid("proof/part/schedule"), sync: "out-of-sync" as const, health: "healthy" as const, reason: "PartDrift" as const },
     ];
     const list = releaseTodos(rel({ objects }));
-    expect(list).toEqual([{ chart: "morning-brief", step: "part-schedule", title: { en: "Turn the morning brief on", fr: "Allumer le point du matin" }, why: "ObjectModified", needs: "person" }]);
+    expect(list).toEqual([{ chart: "morning-brief", space: "machine", step: "part-schedule", title: { en: "Turn the morning brief on", fr: "Allumer le point du matin" }, why: "ObjectModified", needs: "person" }]);
   });
   it("a missing object: its part again; money when it re-creates an automation that spends model calls", () => {
     const miss = (local: string) => ({ kind: "automation" as const, id: oid(`automation/${local}`), sync: "out-of-sync" as const, health: "missing" as const, reason: "ObjectMissing" as const });
@@ -119,7 +119,7 @@ describe("one todo per chart and step, with the step's words", () => {
     });
     const list = todos([r]);
     expect(list.map(t => [t.step, t.why])).toEqual([["part-agent", "RepairGaveUp"], ["value-city", "ValueMissing"]]);
-    const doc = { format: "alta.system/1", at: T0, target: "mac-mini", repair: "auto", alert: { status: "none" }, releases: [], todo: list };
+    const doc = { format: "alta.system/1", at: T0, target: "mac-mini", repair: "auto", alert: { status: "none" }, spaces: [{ id: "default", title: "This machine", sync: "unknown", health: "unknown", roles: {} }], releases: [], todo: list };
     expect(checkSystem(doc)).toEqual([]);
   });
   it("titles: a part's own or its executor's words, a need's, a value's label, a sign-in's why, ready", () => {

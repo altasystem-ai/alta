@@ -1,0 +1,37 @@
+{
+  "$comment": "An ad is prepared from a prepared-ad document (the event ad.drafted, or a start by a person), created PAUSED in the Meta ad account, and put online only when the owner keeps it in the pick, by a script step after it, and only on an account whose spending limit is set. The agent itself has no tool that reaches Meta.",
+  "schema": "alta.flow/0.1",
+  "id": "ads-create",
+  "version": "0.1.0",
+  "title": { "en": "Prepare a Meta ad, paused", "fr": "Préparer une pub Meta, en pause" },
+  "summary": {
+    "en": "Creates a prepared ad paused in the Meta ad account; it goes online only when the owner keeps it, on an account with a spending limit.",
+    "fr": "Crée une pub préparée en pause dans le compte publicitaire Meta ; elle passe en ligne seulement si le propriétaire la garde, sur un compte qui a un plafond de dépenses."
+  },
+  "chart": "marketing-machine",
+  "requires": { "blocks": { "offer": "proposed", "audience": "proposed", "voice": "proposed", "marketing-machine/budget": "proposed" } },
+  "inputs": {
+    "draft": { "kind": "text", "required": false,
+      "label": { "en": "Prepared ad", "fr": "Pub préparée" },
+      "hint": { "en": "The id of a prepared-ad document of the space: d-20261214-k3p9qa", "fr": "L'identifiant d'un document de pub préparée de l'espace : d-20261214-k3p9qa" } },
+    "brief": { "kind": "text", "required": false,
+      "label": { "en": "What the ad is about", "fr": "Le sujet de la pub" },
+      "hint": { "en": "When no prepared ad is named: the subject, for whom, until when.", "fr": "Quand aucune pub préparée n'est nommée : le sujet, pour qui, jusqu'à quand." } }
+  },
+  "on": [{ "event": "chart.marketing-machine.ad.drafted", "inputs": { "draft": { "from": "file" } }, "limit": { "runs": 5, "per": "24h", "over": "drop" } }],
+  "services": [
+    { "id": "meta-ads", "title": { "en": "Meta ad account", "fr": "Compte publicitaire Meta" }, "hosts": ["graph.facebook.com"], "data": ["prompts", "media"], "secret": "META_ADS_TOKEN", "spends": "service", "limit": { "atOnce": 1 } }
+  ],
+  "steps": [
+    { "id": "prepare", "title": { "en": "Prepare the ad", "fr": "Préparer la pub" }, "by": "agent", "agent": "marketer", "brief": "briefs/prepare.md",
+      "reads": ["draft", "brief"], "writes": ["spec"], "tools": ["fs.write", "knowledge.read", "knowledge.search", "knowledge.write"], "spends": "model", "timeout": "30m",
+      "requires": { "blocks": { "offer": "confirmed", "voice": "confirmed", "marketing-machine/budget": "confirmed" } } },
+    { "id": "create", "title": { "en": "Create the ad, paused", "fr": "Créer la pub, en pause" }, "by": "script", "run": "scripts/create.mjs", "service": "meta-ads",
+      "after": ["prepare"], "reads": ["spec"], "writes": ["created"], "spends": "none", "timeout": "5m" },
+    { "id": "golive", "title": { "en": "Put the ad online, or leave it paused", "fr": "Mettre la pub en ligne, ou la laisser en pause" }, "by": "human", "ask": "pick", "items": "created",
+      "pick": { "min": 0, "max": 1 }, "brief": "briefs/golive.md", "to": { "en": "the owner", "fr": "le propriétaire" }, "after": ["create"], "writes": ["answer"] },
+    { "id": "activate", "title": { "en": "Put the kept ad online", "fr": "Mettre en ligne la pub gardée" }, "by": "script", "run": "scripts/activate.mjs", "service": "meta-ads",
+      "after": ["golive"], "reads": ["spec", "created", "answer"], "writes": ["online"], "spends": "service", "timeout": "5m" }
+  ],
+  "outputs": ["created", "online"]
+}

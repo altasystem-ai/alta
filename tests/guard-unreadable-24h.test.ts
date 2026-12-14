@@ -26,7 +26,7 @@ function installAltaOs() {
 const guardState = () => JSON.parse(readFileSync(join(HOME, ".local/state/alta/guard/state.json"), "utf8"));
 const systemDoc = () => JSON.parse(readFileSync(join(HOME, ".local/state/alta/system.json"), "utf8"));
 const ledgerText = () => { try { return readFileSync(join(HOME, ".local/share/lifecycle/guardian/actions.jsonl"), "utf8"); } catch { return ""; } };
-const object = (proof: string) => systemDoc().releases.find((r: any) => r.chart === "alta-os").objects.find((o: any) => o.id === `${TARGET}/alta-os/proof/alive/${proof}`);
+const object = (proof: string) => systemDoc().releases.find((r: any) => r.chart === "alta-os").objects.find((o: any) => o.id === `${TARGET}/machine/alta-os/proof/alive/${proof}`);
 
 describe("a proof that cannot be read for 24 hours", () => {
   const unverifiable = async () => ({ status: "unverifiable" });

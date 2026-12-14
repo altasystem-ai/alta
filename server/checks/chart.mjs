@@ -1,5 +1,8 @@
-// chart { id, version? }: an Agent Chart is installed here: its release record ~/.local/state/alta/charts/<id>/
-// release.json (docs/standards/alta-chart-0.1.md §14), at a version in the range when one is given.
+// chart { id, version?, space? }: (`space`: the space whose instance is read, RFC 0020 §5; else env.space)
+// chart { id, version? }: an Agent Chart is installed here: its release record (docs/standards/alta-chart-0.1.md §14),
+// ~/.local/state/alta/charts/<id>/release.json for the machine scope, else the one of the space the check runs for
+// (`env.space`, `default` when none: ~/.local/state/alta/spaces/<space>/charts/<id>/release.json, RFC 0020 §2), at a
+// version in the range when one is given.
 // chart { id, value }: the release holds an answer to that value that passes the value's rules (a value step); for an
 // optional value (`required: false`) an empty answer counts: the owner left it out.
 // chart { id, need }: the release holds a binding for that need (an optional need is never owed: it passes); for a
@@ -10,6 +13,7 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { HOME } from "../lib/paths.mjs";
+import { releaseFile } from "../spaces/release-file.mjs";
 
 const CORE = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "core");
 const semver = await import(pathToFileURL(join(CORE, "charts", "semver.ts")).href);
@@ -24,7 +28,7 @@ export default async function chart(k, env, via = "") {
   const id = String(k.id ?? "");
   if (!ID.test(id)) return { status: "unverifiable", detail: "chart: not a chart id" };
   const home = env?.home ?? HOME;
-  const r = readJson(join(home, ".local", "state", "alta", "charts", id, "release.json"));
+  const r = readJson(releaseFile(id, { home, space: k.space ?? env?.space }));
   if (!r || r.chart !== id || typeof r.version !== "string") return { status: "fail", detail: `the chart ${id} is not installed${via}` };
   if (k.value !== undefined || k.need !== undefined) {
     const c = typeof r.folder === "string" ? readJson(join(r.folder, "chart.json")) : null;

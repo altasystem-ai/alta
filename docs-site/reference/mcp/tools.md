@@ -35,7 +35,7 @@ The server also serves the tools of the app `alta.world` (`world_genres`, `world
 
 | Name | Type | Required | Description |
 |---|---|---|---|
-| `name` | string (one of 15) | no |  |
+| `name` | string (one of 21) | no |  |
 
 ## `docs` {#docs}
 
@@ -43,7 +43,7 @@ The server also serves the tools of the app `alta.world` (`world_genres`, `world
 
 | Name | Type | Required | Description |
 |---|---|---|---|
-| `name` | string (one of 418) | no |  |
+| `name` | string (one of 478) | no |  |
 
 ## `executors` {#executors}
 
@@ -70,7 +70,7 @@ It gets back:
 
 ```text
 A step that does it: "kind": "action", "inputs" (a form), "run": { "do": <executor>, "args": { <name>: literal | { "input": id } | { "answer": "answers.<key>" } } }, and a read-only "check" that proves it.
-- channel.connect: Connects a chat channel (Telegram, WhatsApp): the bot token typed in the card, or the channel's own login. Args: channel (telegram|whatsapp), token (secret, optional). Card: plan; secret via tool, page, terminal; macos/linux, hosted too.
+- channel.connect: Connects a chat channel (Telegram, WhatsApp): the bot token typed in the card, or the channel's own login. Args: channel (telegram|whatsapp), token (secret, optional), space (text, optional), talk (text, optional). Card: plan; secret via tool, page, terminal; macos/linux, hosted too.
 ```
 
 ## `checks` {#checks}

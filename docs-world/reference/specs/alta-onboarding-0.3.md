@@ -132,9 +132,10 @@ guide file changes: it is a word of the journey's state, not a field.
 ### A chart's install
 
 A quest beat may play the generated install quest of any chart of the server's catalog, installed or not:
-`"quest": "core.<chart>.install"` (the branch the server renders installs in; alta-chart §15). Such a quest is not in
-the game file: the client asks for it with the game (`GET /api/game?install=<chart>,…`, at most 8, ids the catalog does
-not have left out), and the server serves it (`catalogInstall`, [`server/lib/releases.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/lib/releases.mjs), rendered by [`server/game.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/game.mjs)): before the chart
+`"quest": "core.<chart>.install"` (the branch the server renders installs in; alta-chart §15), or
+`"core.<space>.<chart>.install"` for its instance in a space other than `default` ([alta-spaces-0.1](https://docs.altasystem.ai/reference/advanced/specs/alta-spaces-0.1)
+§5). Such a quest is not in the game file: the client asks for it with the game (`GET /api/game?install=<chart>,…`, or
+`<space>/<chart>` for an instance of another space, at most 8, ids the catalog does not have left out), and the server serves it (`catalogInstall`, [`server/lib/releases.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/lib/releases.mjs), rendered by [`server/game.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/game.mjs)): before the chart
 has a release, rendered from the catalog for this machine, its `consent` first; the consent writes revision 1
 (`POST /api/charts/consent`, as a `from` quest's does), and from then on the quest is the release's (`installedCharts`),
 asked or not. A chart a `from` quest renders is installed by that quest instead: the game file shows no install quest for it,

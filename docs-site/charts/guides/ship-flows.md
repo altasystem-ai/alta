@@ -70,6 +70,21 @@ alta flow answer <run> approve yes           # or: no "<what to change>"
 
 The **Flows** page of Alta OS shows the same runs. A complete port, from agents chained by a script to a flow with scripts, loops and people, is in [Port a flow built with Claude agents](/charts/guides/flow-from-claude-agents).
 
+## 6. Let the owner keep some items, and offer a standing yes
+
+A step that proposes several things (ideas, titles, drafts) lists them in `items.json` in the folder it writes; the next human step asks `pick`, and the owner keeps some of them:
+
+```json [flows/weekly-posts/flow.json]
+{ "id": "choose", "by": "human", "ask": "pick", "items": "ideas", "pick": { "min": 1, "max": 5 },
+  "after": ["ideas"], "writes": ["kept"] },
+{ "id": "review-drafts", "by": "human", "ask": "review", "agreeable": true,
+  "after": ["drafts"], "reads": ["posts"], "verdict": { "back": "drafts" } }
+```
+
+`items.json` holds 1 to 50 items, `{ "id", "title", "file"? }`; the pick writes `picked.json` (the items kept, the ids left, the comment) for the steps after it. The owner's queue shows only how many items wait, never the items.
+
+`agreeable: true` on a review lets the owner answer it yes from then on, within limits they set (a count per day, week or month, and an end date within 90 days). A chart never gives that yes: it only allows the owner to offer it. `alta lint` refuses `agreeable` on a step that is not a review, and on a review followed, before the next person, by a step that spends on a paid service (`flow.agreeable`). A new version of the flow ends every such yes. The complete example is `examples/flow/weekly-posts`; the format is [alta.decisions/0.1](/reference/advanced/specs/alta-decisions-0.1).
+
 <NextSteps :items="[
   { title: 'Say what happens with events', text: 'Declare events, say them from code, a flow or a terminal, and pace the starts.', link: '/charts/guides/emit-events', kind: 'guide' },
   { title: 'alta.flow/0.1', text: 'The format of a flow: steps, verdicts, triggers.', link: '/reference/advanced/specs/alta-flow-0.1', kind: 'reference' },

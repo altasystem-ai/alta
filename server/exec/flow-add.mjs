@@ -7,21 +7,26 @@
 //          copy's files as they are now (as `alta-flow approve`): the owner's yes on the card is that approval
 //   undo   removes the flow from the machine; its runs stay, each with its own copy
 //
+// `space`: the instance's; a flow of a space other than default is kept apart, at ~/.local/state/alta/flows/spaces/
+// <space>/<flow>/ under the key `<space>--<flow>`, and hears only the events of its space (RFC 0020 §7).
+//
 // Nothing of the flow runs here. No program is started: the files are copied by this process, never a symbolic link.
 
 import { existsSync, lstatSync, realpathSync } from "node:fs";
 import { join, sep } from "node:path";
 import { core } from "../lib/core.mjs";
 import { release } from "../lib/charts.mjs";
-import { addFlow, approve, libraryDir, readFlowFolder, removeFlow, scriptDigests } from "../flows/store.mjs";
+import { addFlow, approve, flowKey, libraryDir, readFlowFolder, removeFlow, scriptDigests } from "../flows/store.mjs";
 import { argsProblems } from "./args.mjs";
 
 const F = await core("flows/flow.ts");
 const t = (en, fr) => ({ en, fr });
+const keyed = a => flowKey(a.flow, a.space);
+const where = a => (keyed(a) === a.flow ? `flows/${a.flow}` : `spaces/${a.space}/${a.flow}`);
 
 /** The flow's folder in the installed chart, read and checked: `{ dir, flow, files }` or `{ error: { en, fr } }`. */
 export function shipped(a) {
-  const r = release(a.chart);
+  const r = release(a.chart, a.space);
   if (!r || typeof r.folder !== "string") return { error: t(`The chart ${a.chart} is not installed on this machine.`, `Le chart ${a.chart} n'est pas installé sur cette machine.`) };
   const dir = join(r.folder, "flows", a.flow);
   try {
@@ -51,7 +56,7 @@ export default {
   validate(a) { return [...argsProblems("flow.add", a), ...(a?.chart === undefined ? ["chart is required"] : [])]; },
   async probe(a) {
     const s = shipped(a);
-    return s.error ? { error: s.error } : { title: s.flow.title, steps: s.flow.steps.length, files: s.files, starts: startsLines(s.flow), there: !!libraryDir(a.flow) };
+    return s.error ? { error: s.error } : { title: s.flow.title, steps: s.flow.steps.length, files: s.files, starts: startsLines(s.flow), there: !!libraryDir(keyed(a)) };
   },
   plan(a, probe) {
     const files = Object.entries(probe?.files ?? {});
@@ -66,10 +71,10 @@ export default {
         en: `The flow "${name}" (${probe?.steps ?? 0} steps) of the chart ${a.chart} is added to the flows of this machine.${begins("en")}${list("en")} Agreeing approves these files as they are; a change asks again.`,
         fr: `Le flow « ${nom} » (${probe?.steps ?? 0} étapes) du chart ${a.chart} est ajouté aux flows de cette machine.${begins("fr")}${list("fr")} Accepter approuve ces fichiers tels qu'ils sont ; un changement redemande l'accord.`,
       },
-      command: `alta-flow add flows/${a.flow} && alta-flow approve ${a.flow}`,
-      writes: [`~/.local/state/alta/flows/flows/${a.flow}/ (a copy of the chart's flow)`, "~/.local/state/alta/flows/approvals.json (the approval of its files, by sha256)"],
+      command: `alta-flow add flows/${a.flow} && alta-flow approve ${keyed(a)}`,
+      writes: [`~/.local/state/alta/flows/${where(a)}/ (a copy of the chart's flow)`, "~/.local/state/alta/flows/approvals.json (the approval of its files, by sha256)"],
       reversible: true,
-      undo: { how: "auto", command: `alta-flow remove ${a.flow}`, text: t("Removes the flow from this machine. Its runs stay.", "Retire le flow de cette machine. Ses runs restent.") },
+      undo: { how: "auto", command: `alta-flow remove ${keyed(a)}`, text: t("Removes the flow from this machine. Its runs stay.", "Retire le flow de cette machine. Ses runs restent.") },
     };
     if (probe?.error) card.blocked = probe.error;
     return card;
@@ -78,13 +83,13 @@ export default {
     const s = shipped(a);
     if (s.error) return { ok: false, error: s.error.en };
     try {
-      const added = addFlow(s.dir);
+      const added = addFlow(s.dir, { space: a.space });
       approve(added.dir);
       log?.(`${added.replaced ? "replaced" : "added"} ${added.id}`);
       return { ok: true };
     } catch (e) { return { ok: false, error: String(e?.message ?? e).slice(0, 300) }; }
   },
   async undo(a) {
-    try { removeFlow(a.flow); return { ok: true }; } catch (e) { return { ok: false, error: String(e?.message ?? e).slice(0, 300) }; }
+    try { removeFlow(keyed(a)); return { ok: true }; } catch (e) { return { ok: false, error: String(e?.message ?? e).slice(0, 300) }; }
   },
 };

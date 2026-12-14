@@ -1,0 +1,302 @@
+{
+ "schema": "alta.document",
+ "title": "alta.document/0.1: the header of a document of a space (the lines between two --- at the top of the file)",
+ "description": "The header of a document of a space: the lines between two `---` at the top of the file, one `key: value` each, each value one JSON value. Written by the owner's server.",
+ "objects": [
+  {
+   "object": "resources",
+   "anchor": "resources",
+   "description": "What it needs of the machine, written like Kubernetes resources, any subset: `cpu` (cores), `memory` and `disk` (quantities such as `\"16Gi\"`), `gpu`, `arch`. Where the machine has less, the owner reads what is missing.",
+   "fields": [
+    {
+     "name": "cpu",
+     "anchor": "resources-cpu",
+     "depth": 0,
+     "type": "number | string",
+     "required": false,
+     "description": "Cores: `4`, `\"4\"`, or `\"500m\"` for half a core.",
+     "bounds": "more than 0 to 1024"
+    },
+    {
+     "name": "memory",
+     "anchor": "resources-memory",
+     "depth": 0,
+     "type": "number | string",
+     "required": false,
+     "description": "Total memory, a quantity like Kubernetes: `\"16Gi\"`, `\"512Mi\"`, or decimal `\"16G\"`.",
+     "bounds": "more than 0"
+    },
+    {
+     "name": "disk",
+     "anchor": "resources-disk",
+     "depth": 0,
+     "type": "number | string",
+     "required": false,
+     "description": "Free space on the volume of the owner's home, a quantity like `\"20Gi\"`.",
+     "bounds": "more than 0"
+    },
+    {
+     "name": "gpu",
+     "anchor": "resources-gpu",
+     "depth": 0,
+     "type": "true",
+     "required": false,
+     "description": "`true`: a GPU the models can use (Apple Silicon's unified memory counts)."
+    },
+    {
+     "name": "arch",
+     "anchor": "resources-arch",
+     "depth": 0,
+     "type": "enum[]",
+     "required": false,
+     "description": "The processor families it runs on: `arm64`, `x64`.",
+     "values": [
+      "arm64",
+      "x64"
+     ],
+     "bounds": "at least 1 items"
+    }
+   ]
+  },
+  {
+   "object": "support",
+   "anchor": "support",
+   "description": "Where this content can be played: the systems, whether it works on a hosted machine, and what it needs from the machine. Absent: everywhere.",
+   "fields": [
+    {
+     "name": "platforms",
+     "anchor": "support-platforms",
+     "depth": 0,
+     "type": "object[]",
+     "required": true,
+     "description": "The systems it runs on, at least one.",
+     "bounds": "at least 1 items"
+    },
+    {
+     "name": "platforms.os",
+     "anchor": "support-platforms-os",
+     "depth": 1,
+     "type": "enum",
+     "required": true,
+     "description": "The system.",
+     "values": [
+      "macos",
+      "linux",
+      "windows"
+     ]
+    },
+    {
+     "name": "platforms.arch",
+     "anchor": "support-platforms-arch",
+     "depth": 1,
+     "type": "enum[]",
+     "required": false,
+     "description": "The processors it runs on (`arm64`, `x64`). Absent: all of them.",
+     "values": [
+      "arm64",
+      "x64"
+     ],
+     "bounds": "at least 1 items"
+    },
+    {
+     "name": "platforms.min",
+     "anchor": "support-platforms-min",
+     "depth": 1,
+     "type": "string",
+     "required": false,
+     "description": "The oldest version of the system it needs, e.g. `14` or `13.5`.",
+     "bounds": "matches `^\\d+(\\.\\d+){0,3}$`"
+    },
+    {
+     "name": "hosted",
+     "anchor": "support-hosted",
+     "depth": 0,
+     "type": "enum",
+     "required": false,
+     "description": "Whether it works on a hosted machine: `ok` (needs `linux` in the platforms), `limited` (needs a note for linux) or `no`. Absent: `ok` when linux is listed and nothing is needed, else `no`.",
+     "values": [
+      "ok",
+      "limited",
+      "no"
+     ]
+    },
+    {
+     "name": "needs",
+     "anchor": "support-needs",
+     "depth": 0,
+     "type": "enum[]",
+     "required": false,
+     "description": "What it needs from the machine: `gui`, `audio`, `gpu`, `keychain`, `sudo`, `terminal`, `local-device`. A hosted machine never has `gui`, `audio`, `keychain` or `local-device`.",
+     "values": [
+      "gui",
+      "audio",
+      "gpu",
+      "keychain",
+      "sudo",
+      "terminal",
+      "local-device"
+     ]
+    },
+    {
+     "name": "notes",
+     "anchor": "support-notes",
+     "depth": 0,
+     "type": "map of text",
+     "required": false,
+     "description": "A short note for the owner, per system (only for the systems it supports), e.g. what is limited there."
+    }
+   ]
+  },
+  {
+   "object": "document",
+   "anchor": "document",
+   "description": "The header of a document of a space: the lines between two `---` at the top of the file, one `key: value` each, each value one JSON value. Written by the owner's server.",
+   "fields": [
+    {
+     "name": "schema",
+     "anchor": "document-schema",
+     "depth": 0,
+     "type": "\"alta.document/0.1\"",
+     "required": true,
+     "description": "The standard: `alta.document/0.1`."
+    },
+    {
+     "name": "id",
+     "anchor": "document-id",
+     "depth": 0,
+     "type": "string",
+     "required": true,
+     "description": "The document's id, made by the server: `d-<yyyymmdd>-<6 letters or digits>`.",
+     "bounds": "matches `^d-[0-9]{8}-[a-z0-9]{6}$`"
+    },
+    {
+     "name": "title",
+     "anchor": "document-title",
+     "depth": 0,
+     "type": "string",
+     "required": true,
+     "description": "Its title, one line, 1 to 120 characters.",
+     "bounds": "at most 120 characters, matches `^[^\\r\\n]+$`"
+    },
+    {
+     "name": "kind",
+     "anchor": "document-kind",
+     "depth": 0,
+     "type": "enum | string",
+     "required": true,
+     "description": "Its kind: `<chart id>.<kind>` (a kind its chart declares in `knowledge.writes`), or one of the engine's: `owner.note`, `owner.file`, `owner.said`, `thread.result`."
+    },
+    {
+     "name": "source",
+     "anchor": "document-source",
+     "depth": 0,
+     "type": "enum",
+     "required": true,
+     "description": "Who wrote it: `agent`, `owner` or `thread` (the result of a thread between agents).",
+     "values": [
+      "agent",
+      "owner",
+      "thread"
+     ]
+    },
+    {
+     "name": "by",
+     "anchor": "document-by",
+     "depth": 0,
+     "type": "enum | string",
+     "required": true,
+     "description": "The chart whose agent wrote it, `owner`, or `engine` (a thread's result)."
+    },
+    {
+     "name": "agent",
+     "anchor": "document-agent",
+     "depth": 0,
+     "type": "string",
+     "required": false,
+     "description": "The agent of that chart its tool call named.",
+     "bounds": "matches `^[a-z][a-z0-9-]{0,31}$`"
+    },
+    {
+     "name": "at",
+     "anchor": "document-at",
+     "depth": 0,
+     "type": "string",
+     "required": true,
+     "description": "When it was written (ISO 8601).",
+     "bounds": "matches `^\\d{4}-\\d{2}-\\d{2}T`"
+    },
+    {
+     "name": "confirmed",
+     "anchor": "document-confirmed",
+     "depth": 0,
+     "type": "boolean",
+     "required": true,
+     "description": "True only when the owner confirmed it, with a seal; never for `owner.said` or `thread.result`."
+    },
+    {
+     "name": "seal",
+     "anchor": "document-seal",
+     "depth": 0,
+     "type": "string",
+     "required": false,
+     "description": "The seal of the owner's server on a confirmed document: `hs256:` and 64 hex digits.",
+     "bounds": "matches `^hs256:[0-9a-f]{64}$`"
+    },
+    {
+     "name": "about",
+     "anchor": "document-about",
+     "depth": 0,
+     "type": "string[]",
+     "required": false,
+     "description": "The blocks it is about, 1 to 8 keys.",
+     "bounds": "1 to 8 items"
+    },
+    {
+     "name": "supersedes",
+     "anchor": "document-supersedes",
+     "depth": 0,
+     "type": "string",
+     "required": false,
+     "description": "The id of the document of the same kind, by the same chart, that this one replaces.",
+     "bounds": "matches `^d-[0-9]{8}-[a-z0-9]{6}$`"
+    },
+    {
+     "name": "disputes",
+     "anchor": "document-disputes",
+     "depth": 0,
+     "type": "string",
+     "required": false,
+     "description": "A confirmed block (its key) or document (its id) this one says something else than; the confirmed text stays what every agent reads until the owner decides.",
+     "bounds": "matches `^d-[0-9]{8}-[a-z0-9]{6}$`"
+    },
+    {
+     "name": "run",
+     "anchor": "document-run",
+     "depth": 0,
+     "type": "string",
+     "required": false,
+     "description": "The run of a flow it was written in.",
+     "bounds": "matches `^[a-z0-9][a-z0-9-]{5,63}$`"
+    },
+    {
+     "name": "thread",
+     "anchor": "document-thread",
+     "depth": 0,
+     "type": "string",
+     "required": false,
+     "description": "The thread it is the result of (`th-<12 letters or digits>`).",
+     "bounds": "matches `^th-[a-z0-9]{12}$`"
+    },
+    {
+     "name": "file",
+     "anchor": "document-file",
+     "depth": 0,
+     "type": "string",
+     "required": false,
+     "description": "A file the owner added: `files/<the document's id>.<ext>` (pdf, png, jpg, webp, txt, md, csv).",
+     "bounds": "matches `^files/d-[0-9]{8}-[a-z0-9]{6}\\.(pdf|png|jpg|webp|txt|md|csv)$`"
+    }
+   ]
+  }
+ ]
+}

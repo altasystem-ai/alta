@@ -51,7 +51,14 @@
         "config",
         "set",
         "agents.entries.guardian.tools",
-        "{\"allow\":[\"exec\",\"sessions_send\",\"message\",\"workboard_list\",\"workboard_read\",\"workboard_create\",\"workboard_comment\"],\"deny\":[\"read\",\"write\",\"edit\",\"apply_patch\",\"process\",\"browser\",\"computer\",\"automations\",\"gateway\",\"openclaw\",\"secrets\",\"sessions_spawn\",\"sessions_create\",\"skill_workshop\",\"gbrain__remember\",\"gbrain__forget\",\"workboard_complete\",\"workboard_move\",\"workboard_block\",\"workboard_dispatch\",\"workboard_claim\",\"canvas\",\"nodes\",\"terminal\"]}",
+        "{\"allow\":[\"exec\",\"sessions_send\",\"message\",\"workboard_list\",\"workboard_read\",\"workboard_create\",\"workboard_comment\"],\"deny\":[\"read\",\"write\",\"edit\",\"apply_patch\",\"process\",\"browser\",\"computer\",\"automations\",\"gateway\",\"openclaw\",\"secrets\",\"sessions_spawn\",\"sessions_create\",\"skill_workshop\",\"gbrain__remember\",\"gbrain__forget\",\"workboard_complete\",\"workboard_move\",\"workboard_block\",\"workboard_dispatch\",\"workboard_claim\",\"canvas\",\"nodes\",\"terminal\"],\"agentToAgent\":{\"send\":[\"operator\",\"reviewer\",\"architect\"]}}",
+        "--strict-json"
+      ],
+      [
+        "config",
+        "set",
+        "agents.entries.guardian.subagents",
+        "{\"allowAgents\":[\"guardian\"]}",
         "--strict-json"
       ],
       [
@@ -130,7 +137,14 @@
         "config",
         "set",
         "agents.entries.operator.tools",
-        "{\"allow\":[\"read\",\"exec\",\"sessions_send\",\"message\",\"workboard_list\",\"workboard_read\",\"workboard_create\",\"workboard_comment\",\"workboard_block\"],\"deny\":[\"write\",\"edit\",\"apply_patch\",\"process\",\"browser\",\"computer\",\"automations\",\"gateway\",\"openclaw\",\"secrets\",\"sessions_spawn\",\"sessions_create\",\"skill_workshop\",\"gbrain__remember\",\"gbrain__forget\",\"workboard_complete\",\"workboard_move\",\"canvas\",\"nodes\"]}",
+        "{\"allow\":[\"read\",\"exec\",\"sessions_send\",\"message\",\"workboard_list\",\"workboard_read\",\"workboard_create\",\"workboard_comment\",\"workboard_block\"],\"deny\":[\"write\",\"edit\",\"apply_patch\",\"process\",\"browser\",\"computer\",\"automations\",\"gateway\",\"openclaw\",\"secrets\",\"sessions_spawn\",\"sessions_create\",\"skill_workshop\",\"gbrain__remember\",\"gbrain__forget\",\"workboard_complete\",\"workboard_move\",\"canvas\",\"nodes\"],\"agentToAgent\":{\"send\":[\"guardian\",\"reviewer\",\"architect\"]}}",
+        "--strict-json"
+      ],
+      [
+        "config",
+        "set",
+        "agents.entries.operator.subagents",
+        "{\"allowAgents\":[\"operator\"]}",
         "--strict-json"
       ]
     ],
@@ -188,7 +202,14 @@
         "config",
         "set",
         "agents.entries.reviewer.tools",
-        "{\"allow\":[\"read\",\"exec\",\"sessions_send\",\"message\",\"sessions_spawn\",\"agents_wait\",\"workboard_list\",\"workboard_read\",\"workboard_create\",\"workboard_comment\",\"workboard_block\",\"workboard_move\"],\"deny\":[\"write\",\"edit\",\"apply_patch\",\"process\",\"browser\",\"computer\",\"automations\",\"gateway\",\"openclaw\",\"secrets\",\"sessions_create\",\"skill_workshop\",\"gbrain__remember\",\"gbrain__forget\",\"workboard_complete\",\"canvas\",\"nodes\"]}",
+        "{\"allow\":[\"read\",\"exec\",\"sessions_send\",\"message\",\"sessions_spawn\",\"agents_wait\",\"workboard_list\",\"workboard_read\",\"workboard_create\",\"workboard_comment\",\"workboard_block\",\"workboard_move\"],\"deny\":[\"write\",\"edit\",\"apply_patch\",\"process\",\"browser\",\"computer\",\"automations\",\"gateway\",\"openclaw\",\"secrets\",\"sessions_create\",\"skill_workshop\",\"gbrain__remember\",\"gbrain__forget\",\"workboard_complete\",\"canvas\",\"nodes\"],\"agentToAgent\":{\"send\":[\"guardian\",\"operator\",\"architect\"]}}",
+        "--strict-json"
+      ],
+      [
+        "config",
+        "set",
+        "agents.entries.reviewer.subagents",
+        "{\"allowAgents\":[\"reviewer\",\"guardian\",\"operator\",\"architect\"]}",
         "--strict-json"
       ],
       [
@@ -309,7 +330,14 @@
         "config",
         "set",
         "agents.entries.architect.tools",
-        "{\"allow\":[\"read\",\"write\",\"edit\",\"apply_patch\",\"exec\",\"sessions_send\",\"message\",\"workboard_list\",\"workboard_read\",\"workboard_create\",\"workboard_comment\",\"workboard_block\",\"workboard_move\"],\"deny\":[\"process\",\"browser\",\"computer\",\"automations\",\"gateway\",\"openclaw\",\"secrets\",\"sessions_spawn\",\"sessions_create\",\"skill_workshop\",\"gbrain__remember\",\"gbrain__forget\",\"workboard_complete\",\"canvas\",\"nodes\",\"terminal\"]}",
+        "{\"allow\":[\"read\",\"write\",\"edit\",\"apply_patch\",\"exec\",\"sessions_send\",\"message\",\"workboard_list\",\"workboard_read\",\"workboard_create\",\"workboard_comment\",\"workboard_block\",\"workboard_move\"],\"deny\":[\"process\",\"browser\",\"computer\",\"automations\",\"gateway\",\"openclaw\",\"secrets\",\"sessions_spawn\",\"sessions_create\",\"skill_workshop\",\"gbrain__remember\",\"gbrain__forget\",\"workboard_complete\",\"canvas\",\"nodes\",\"terminal\"],\"agentToAgent\":{\"send\":[\"guardian\",\"operator\",\"reviewer\"]}}",
+        "--strict-json"
+      ],
+      [
+        "config",
+        "set",
+        "agents.entries.architect.subagents",
+        "{\"allowAgents\":[\"architect\"]}",
         "--strict-json"
       ]
     ],
@@ -372,7 +400,14 @@
         "config",
         "set",
         "agents.entries.keeper.tools",
-        "{\"allow\":[\"read\",\"message\"],\"deny\":[\"write\",\"edit\",\"exec\",\"browser\"]}",
+        "{\"allow\":[\"read\",\"message\"],\"deny\":[\"write\",\"edit\",\"exec\",\"browser\"],\"agentToAgent\":{\"send\":[]}}",
+        "--strict-json"
+      ],
+      [
+        "config",
+        "set",
+        "agents.entries.keeper.subagents",
+        "{\"allowAgents\":[\"keeper\"]}",
         "--strict-json"
       ]
     ],
@@ -438,7 +473,14 @@
         "config",
         "set",
         "agents.entries.writer.tools",
-        "{\"allow\":[\"read\",\"write\",\"sessions_send\"],\"deny\":[\"exec\",\"browser\",\"secrets\"]}",
+        "{\"allow\":[\"read\",\"write\",\"sessions_send\"],\"deny\":[\"exec\",\"browser\",\"secrets\"],\"agentToAgent\":{\"send\":[\"editor\"]}}",
+        "--strict-json"
+      ],
+      [
+        "config",
+        "set",
+        "agents.entries.writer.subagents",
+        "{\"allowAgents\":[\"writer\"]}",
         "--strict-json"
       ]
     ],
@@ -504,7 +546,14 @@
         "config",
         "set",
         "agents.entries.editor.tools",
-        "{\"allow\":[\"read\",\"write\",\"sessions_send\",\"message\"],\"deny\":[\"exec\",\"browser\",\"secrets\"]}",
+        "{\"allow\":[\"read\",\"write\",\"sessions_send\",\"message\"],\"deny\":[\"exec\",\"browser\",\"secrets\"],\"agentToAgent\":{\"send\":[\"writer\"]}}",
+        "--strict-json"
+      ],
+      [
+        "config",
+        "set",
+        "agents.entries.editor.subagents",
+        "{\"allowAgents\":[\"editor\"]}",
         "--strict-json"
       ],
       [
@@ -591,7 +640,14 @@
         "config",
         "set",
         "agents.entries.brief.tools",
-        "{\"allow\":[\"message\",\"gbrain__recall\",\"browser\"],\"deny\":[\"write\",\"edit\",\"exec\"]}",
+        "{\"allow\":[\"message\",\"gbrain__recall\",\"browser\"],\"deny\":[\"write\",\"edit\",\"exec\"],\"agentToAgent\":{\"send\":[]}}",
+        "--strict-json"
+      ],
+      [
+        "config",
+        "set",
+        "agents.entries.brief.subagents",
+        "{\"allowAgents\":[\"brief\"]}",
         "--strict-json"
       ],
       [
@@ -679,7 +735,14 @@
         "config",
         "set",
         "agents.entries.editor.tools",
-        "{\"allow\":[\"read\",\"write\",\"message\"],\"deny\":[\"browser\",\"secrets\",\"exec\"]}",
+        "{\"allow\":[\"read\",\"write\",\"message\"],\"deny\":[\"browser\",\"secrets\",\"exec\"],\"agentToAgent\":{\"send\":[]}}",
+        "--strict-json"
+      ],
+      [
+        "config",
+        "set",
+        "agents.entries.editor.subagents",
+        "{\"allowAgents\":[\"editor\"]}",
         "--strict-json"
       ],
       [
@@ -764,7 +827,14 @@
         "config",
         "set",
         "agents.entries.helper.tools",
-        "{\"allow\":[\"read\",\"message\"],\"deny\":[\"write\",\"edit\",\"exec\",\"browser\"]}",
+        "{\"allow\":[\"read\",\"message\"],\"deny\":[\"write\",\"edit\",\"exec\",\"browser\"],\"agentToAgent\":{\"send\":[]}}",
+        "--strict-json"
+      ],
+      [
+        "config",
+        "set",
+        "agents.entries.helper.subagents",
+        "{\"allowAgents\":[\"helper\"]}",
         "--strict-json"
       ]
     ],
@@ -830,7 +900,14 @@
         "config",
         "set",
         "agents.entries.helper.tools",
-        "{\"allow\":[\"read\",\"message\"],\"deny\":[\"write\",\"edit\",\"exec\",\"browser\"]}",
+        "{\"allow\":[\"read\",\"message\"],\"deny\":[\"write\",\"edit\",\"exec\",\"browser\"],\"agentToAgent\":{\"send\":[]}}",
+        "--strict-json"
+      ],
+      [
+        "config",
+        "set",
+        "agents.entries.helper.subagents",
+        "{\"allowAgents\":[\"helper\"]}",
         "--strict-json"
       ]
     ],
@@ -898,7 +975,14 @@
         "config",
         "set",
         "agents.entries.brief.tools",
-        "{\"allow\":[\"message\",\"gbrain__recall\"],\"deny\":[\"write\",\"edit\",\"exec\",\"browser\"]}",
+        "{\"allow\":[\"message\",\"gbrain__recall\"],\"deny\":[\"write\",\"edit\",\"exec\",\"browser\"],\"agentToAgent\":{\"send\":[]}}",
+        "--strict-json"
+      ],
+      [
+        "config",
+        "set",
+        "agents.entries.brief.subagents",
+        "{\"allowAgents\":[\"brief\"]}",
         "--strict-json"
       ]
     ],
@@ -961,7 +1045,14 @@
         "config",
         "set",
         "agents.entries.hello.tools",
-        "{\"allow\":[\"read\",\"message\"],\"deny\":[\"write\",\"edit\",\"exec\",\"browser\"]}",
+        "{\"allow\":[\"read\",\"message\"],\"deny\":[\"write\",\"edit\",\"exec\",\"browser\"],\"agentToAgent\":{\"send\":[]}}",
+        "--strict-json"
+      ],
+      [
+        "config",
+        "set",
+        "agents.entries.hello.subagents",
+        "{\"allowAgents\":[\"hello\"]}",
         "--strict-json"
       ]
     ],
@@ -1027,7 +1118,14 @@
         "config",
         "set",
         "agents.entries.clock.tools",
-        "{\"allow\":[\"read\",\"message\"],\"deny\":[\"write\",\"edit\",\"exec\",\"browser\"]}",
+        "{\"allow\":[\"read\",\"message\"],\"deny\":[\"write\",\"edit\",\"exec\",\"browser\"],\"agentToAgent\":{\"send\":[]}}",
+        "--strict-json"
+      ],
+      [
+        "config",
+        "set",
+        "agents.entries.clock.subagents",
+        "{\"allowAgents\":[\"clock\"]}",
         "--strict-json"
       ],
       [
@@ -1114,7 +1212,14 @@
         "config",
         "set",
         "agents.entries.caller.tools",
-        "{\"allow\":[\"read\",\"message\",\"sessions_send\"],\"deny\":[\"write\",\"edit\",\"exec\",\"browser\"]}",
+        "{\"allow\":[\"read\",\"message\",\"sessions_send\"],\"deny\":[\"write\",\"edit\",\"exec\",\"browser\"],\"agentToAgent\":{\"send\":[\"runner\"]}}",
+        "--strict-json"
+      ],
+      [
+        "config",
+        "set",
+        "agents.entries.caller.subagents",
+        "{\"allowAgents\":[\"caller\"]}",
         "--strict-json"
       ],
       [
@@ -1201,7 +1306,14 @@
         "config",
         "set",
         "agents.entries.runner.tools",
-        "{\"allow\":[\"read\",\"sessions_send\"],\"deny\":[\"write\",\"edit\",\"exec\",\"browser\"]}",
+        "{\"allow\":[\"read\",\"sessions_send\"],\"deny\":[\"write\",\"edit\",\"exec\",\"browser\"],\"agentToAgent\":{\"send\":[\"caller\"]}}",
+        "--strict-json"
+      ],
+      [
+        "config",
+        "set",
+        "agents.entries.runner.subagents",
+        "{\"allowAgents\":[\"runner\"]}",
         "--strict-json"
       ]
     ],

@@ -1,0 +1,39 @@
+{
+  "$comment": "Started two hours after the director says report.requested (the quiet of the trigger is the fixed wait): by then each member's own flow, started on the same event, has written its document of the week.",
+  "schema": "alta.flow/0.1",
+  "id": "weekly-report",
+  "version": "0.1.0",
+  "title": { "en": "Weekly report", "fr": "Rapport de la semaine" },
+  "summary": {
+    "en": "The director reads the documents of the week the members wrote, and writes the weekly report of the space.",
+    "fr": "La direction lit les documents de la semaine écrits par les membres, et écrit le rapport de la semaine de l'espace."
+  },
+  "chart": "team-lead",
+  "inputs": {
+    "week": {
+      "kind": "text",
+      "label": { "en": "Week", "fr": "Semaine" },
+      "hint": { "en": "The ISO week, such as 2026-W51.", "fr": "La semaine ISO, par exemple 2026-W51." }
+    }
+  },
+  "on": [
+    { "event": "chart.team-lead.report.requested", "inputs": { "week": { "from": "week" } }, "quiet": "2h" }
+  ],
+  "steps": [
+    {
+      "id": "write",
+      "title": { "en": "Write the weekly report", "fr": "Écrire le rapport de la semaine" },
+      "by": "agent",
+      "agent": "director",
+      "brief": "briefs/write.md",
+      "reads": ["week"],
+      "writes": ["report"],
+      "tools": ["fs.read", "fs.write", "knowledge.read", "knowledge.search", "knowledge.write"],
+      "spends": "model",
+      "timeout": "30m",
+      "retry": { "times": 1, "wait": "5m" },
+      "emits": [{ "event": "chart.team-lead.report.sent", "data": { "week": { "from": "week" } } }]
+    }
+  ],
+  "outputs": ["report"]
+}

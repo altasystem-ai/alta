@@ -39,6 +39,7 @@ What a step can do on the owner's machine: `run.do` names one of these, and noth
 | [`app.open`](#app-open) | Opens an app (the runtime's, Alta). Changes nothing: no card. | none (one click) | macos | no |
 | [`channel.connect`](#channel-connect) | Connects a chat channel (Telegram, WhatsApp): the bot token typed in the card, or the channel's own login. | plan card | macos, linux | yes |
 | [`channel.pair-approve`](#channel-pair-approve) | Approves the pairing code a chat channel sent, through the runtime. | plan card | macos, linux | yes |
+| [`channel.group`](#channel-group) | Routes a space's chat group to one agent, on the bot already connected: the whole group or one forum topic. The owner creates the group and adds the bot (a bot cannot create one); the card waits for the group's id until it is given. Undone by putting the routes before back. | plan card | macos, linux | yes |
 | [`alert.connect`](#alert-connect) | Sets the owner's alert channel (`~/.config/alta/alert.json`, mode 600) from the provider a need is bound to (`provider`, any provider id, such as `need:alert`): the guard then tells the owner there by itself, even when the runtime is down. For Telegram: the owner's group the install recorded, and a reference to where Alta keeps the bot token, never the token. A provider with no alert form: the card says so and the step is Unsupported, not a failure. Undone by putting the file before back. | plan card | macos, linux | yes |
 | [`transcription.connect`](#transcription-connect) | Lets the runtime transcribe voice notes on this machine, with whisper-cli and the voice model the module `local-transcription` installs. Keeps an audio model or a Talk voice already set; undone by putting the settings before back. | plan card | macos, linux | no |
 | [`connector.connect`](#connector-connect) | Connects a Google account: Google's page opens in the browser, the token goes to the Keychain. | plan card | macos | no |
@@ -56,8 +57,10 @@ What a step can do on the owner's machine: `run.do` names one of these, and noth
 | [`agent.archive`](#agent-archive) | Puts an agent of a chart away: its workspace moves to the archive (never deleted) and the runtime no longer lists it. | plan card | macos, linux | yes |
 | [`flow.add`](#flow-add) | Adds a flow the chart ships (`flows/<id>/`) to the flows of the machine and keeps the owner's approval of its files; the card lists them, and what starts the flow. Undone by removing the flow; its runs stay. | plan card | macos, linux | yes |
 | [`flow.remove`](#flow-remove) | Takes a flow the chart added off the flows of the machine when the chart is removed. Its runs stay. | plan card | macos, linux | yes |
-| [`mcp.add`](#mcp-add) | Connects an MCP server the chart declares (`mcp`) to the runtime, under its name: a pinned npm or PyPI package the runtime starts, an online address, or Alta's own server. The secrets it asks are typed at the step and go to the runtime's secret store. Undone by putting back what was there and taking those secrets away. | plan card | macos, linux | yes |
+| [`mcp.add`](#mcp-add) | Connects an MCP server the chart declares (`mcp`) to the runtime, under its name: a pinned npm or PyPI package the runtime starts, or an online address. The secrets it asks are typed at the step and go to the runtime's secret store. Undone by putting back what was there and taking those secrets away. | plan card | macos, linux | yes |
 | [`mcp.remove`](#mcp-remove) | Takes an MCP server the chart connected away from the runtime, with the secrets it wrote, when the chart is removed. A server the chart did not register stays. | plan card | macos, linux | yes |
+| [`alta.connect`](#alta-connect) | Connects Alta's own MCP server for one installed chart (the generated part `alta`, for a chart whose agents allow `mcp.alta.<tool>` or an Alta tool it serves): a token made for the chart in its space, kept in the runtime's secret store (the owner's server keeps only its hash), and the server registered under the instance's own name, on this machine only. Undone by taking the server and the token away. | plan card | macos, linux | yes |
+| [`alta.disconnect`](#alta-disconnect) | Takes Alta's own MCP server of an installed chart away from the runtime when the chart is removed; its token stops working at once. | plan card | macos, linux | yes |
 | [`service.restart`](#service-restart) | Restarts a service an installed chart owns, by its registered label (`launchctl kickstart -k` or `systemctl --user restart`). A repair a grant may run. | plan card | macos, linux | yes |
 | [`database.create`](#database-create) | Creates the chart's own database in the Postgres the owner's need `database` is bound to (`alta-database create <name>`), with the extension `vector` when `feature` asks for it. A second run keeps what is there; an undo never drops a database. | plan card | macos, linux | no |
 | [`model.pull`](#model-pull) | Downloads a local model with Ollama (`ollama pull`), as a job that goes on in the background. A repair a grant may run. | plan card | macos, linux | yes |
@@ -124,6 +127,7 @@ Installs a skill by its `@owner/name` from the runtime's skill registry, through
 |---|---|---|---|
 | `ref` | text | `^@[a-z0-9][a-z0-9-]{0,38}/[a-z0-9][a-z0-9-]{0,63}$` | yes |
 | `chart` | text | `^[a-z][a-z0-9-]{1,40}$` | no |
+| `space` | text | `^[a-z][a-z0-9-]{1,31}$` | no |
 
 **Card** plan card · **Writes** yes · **Undo** not possible · **Capability** `install` (`--allow-install`) · **Runs on** macos, linux · hosted
 
@@ -409,7 +413,7 @@ Changes one setting of the runtime, from the closed list of its manifest; the ol
 
 | Argument | Kind | Values or bounds | Required |
 |---|---|---|---|
-| `path` | choice | `cron.catch_up_missed`, `display.language`, `talk.provider`, `talk.speechLocale`, `update.channel`, `update.checkOnStart` | yes |
+| `path` | choice | `cron.catch_up_missed`, `display.language`, `talk.provider`, `talk.speechLocale`, `tools.sessions.visibility`, `update.channel`, `update.checkOnStart` | yes |
 | `value` | text | at most 500 characters | yes |
 
 **Card** plan card · **Writes** yes · **Undo** by the engine · **Capability** `setup` (`--allow-setup`) · **Runs on** macos, linux · hosted
@@ -454,6 +458,8 @@ Connects a chat channel (Telegram, WhatsApp): the bot token typed in the card, o
 |---|---|---|---|
 | `channel` | choice | `telegram`, `whatsapp` | yes |
 | `token` | secret |  | no |
+| `space` | text | `^[a-z][a-z0-9-]{1,31}$` | no |
+| `talk` | text | `^[a-z][a-z0-9-]{0,31}$` | no |
 
 **Card** plan card · **Writes** yes · **Undo** a command the card shows · **Capability** `setup` (`--allow-setup`) · **Runs on** macos, linux · hosted · **Secret** tool, page, terminal
 
@@ -469,11 +475,31 @@ Approves the pairing code a chat channel sent, through the runtime.
 |---|---|---|---|
 | `channel` | choice | `telegram`, `whatsapp` | yes |
 | `code` | text | at most 16 characters, `^[A-Za-z0-9][A-Za-z0-9-]{0,15}$` | yes |
+| `space` | text | `^[a-z][a-z0-9-]{1,31}$` | no |
+| `talk` | text | `^[a-z][a-z0-9-]{0,31}$` | no |
 
 **Card** plan card · **Writes** yes · **Undo** not possible · **Capability** `setup` (`--allow-setup`) · **Runs on** macos, linux · hosted
 
 ```json
 "run":  { "do": "channel.pair-approve", "args": { "channel": "telegram", "code": { "input": "code" }} }
+```
+
+## `channel.group` {#channel-group}
+
+Routes a space's chat group to one agent, on the bot already connected: the whole group or one forum topic. The owner creates the group and adds the bot (a bot cannot create one); the card waits for the group's id until it is given. Undone by putting the routes before back.
+
+| Argument | Kind | Values or bounds | Required |
+|---|---|---|---|
+| `channel` | choice | `telegram` | yes |
+| `group` | text | at most 64 characters, `^[a-z][a-z0-9-]{0,63}$` | yes |
+| `agent` | text | at most 64 characters, `^[a-z][a-z0-9-]{0,63}$` | yes |
+| `chat` | text | at most 24 characters, `^-[1-9][0-9]{4,20}$` | no |
+| `topic` | text | at most 10 characters, `^[1-9][0-9]{0,9}$` | no |
+
+**Card** plan card · **Writes** yes · **Undo** by the engine · **Capability** `setup` (`--allow-setup`) · **Runs on** macos, linux · hosted
+
+```json
+"run":  { "do": "channel.group", "args": { "channel": "telegram", "group": { "input": "group" }, "agent": { "input": "agent" }} }
 ```
 
 ## `alert.connect` {#alert-connect}
@@ -675,6 +701,7 @@ Creates an agent of an installed Agent Chart: its text files go into its own wor
 | Argument | Kind | Values or bounds | Required |
 |---|---|---|---|
 | `chart` | text | `^[a-z][a-z0-9-]{1,40}$` | no |
+| `space` | text | `^[a-z][a-z0-9-]{1,31}$` | no |
 | `agent` | text | `^[a-z][a-z0-9-]{0,31}$` | yes |
 
 **Card** plan card · **Writes** yes · **Undo** undefined · **Capability** `install` (`--allow-install`) · **Runs on** macos, linux · hosted
@@ -690,6 +717,7 @@ Puts an agent of a chart away: its workspace moves to the archive (never deleted
 | Argument | Kind | Values or bounds | Required |
 |---|---|---|---|
 | `chart` | text | `^[a-z][a-z0-9-]{1,40}$` | no |
+| `space` | text | `^[a-z][a-z0-9-]{1,31}$` | no |
 | `agent` | text | `^[a-z][a-z0-9-]{0,31}$` | yes |
 
 **Card** plan card · **Writes** yes · **Undo** not possible · **Capability** `install` (`--allow-install`) · **Runs on** macos, linux · hosted
@@ -705,6 +733,7 @@ Adds a flow the chart ships (`flows/<id>/`) to the flows of the machine and keep
 | Argument | Kind | Values or bounds | Required |
 |---|---|---|---|
 | `chart` | text | `^[a-z][a-z0-9-]{1,40}$` | no |
+| `space` | text | `^[a-z][a-z0-9-]{1,31}$` | no |
 | `flow` | text | `^[a-z][a-z0-9-]{1,40}$` | yes |
 
 **Card** plan card · **Writes** yes · **Undo** by the engine · **Capability** `install` (`--allow-install`) · **Runs on** macos, linux · hosted
@@ -720,6 +749,7 @@ Takes a flow the chart added off the flows of the machine when the chart is remo
 | Argument | Kind | Values or bounds | Required |
 |---|---|---|---|
 | `chart` | text | `^[a-z][a-z0-9-]{1,40}$` | no |
+| `space` | text | `^[a-z][a-z0-9-]{1,31}$` | no |
 | `flow` | text | `^[a-z][a-z0-9-]{1,40}$` | yes |
 
 **Card** plan card · **Writes** yes · **Undo** not possible · **Capability** `install` (`--allow-install`) · **Runs on** macos, linux · hosted
@@ -730,11 +760,12 @@ Takes a flow the chart added off the flows of the machine when the chart is remo
 
 ## `mcp.add` {#mcp-add}
 
-Connects an MCP server the chart declares (`mcp`) to the runtime, under its name: a pinned npm or PyPI package the runtime starts, an online address, or Alta's own server. The secrets it asks are typed at the step and go to the runtime's secret store. Undone by putting back what was there and taking those secrets away.
+Connects an MCP server the chart declares (`mcp`) to the runtime, under its name: a pinned npm or PyPI package the runtime starts, or an online address. The secrets it asks are typed at the step and go to the runtime's secret store. Undone by putting back what was there and taking those secrets away.
 
 | Argument | Kind | Values or bounds | Required |
 |---|---|---|---|
 | `chart` | text | `^[a-z][a-z0-9-]{1,40}$` | no |
+| `space` | text | `^[a-z][a-z0-9-]{1,31}$` | no |
 | `server` | text | `^[a-z][a-z0-9-]{0,27}$` | yes |
 | `secret1` | secret |  | no |
 | `secret2` | secret |  | no |
@@ -754,12 +785,43 @@ Takes an MCP server the chart connected away from the runtime, with the secrets 
 | Argument | Kind | Values or bounds | Required |
 |---|---|---|---|
 | `chart` | text | `^[a-z][a-z0-9-]{1,40}$` | no |
+| `space` | text | `^[a-z][a-z0-9-]{1,31}$` | no |
 | `server` | text | `^[a-z][a-z0-9-]{0,27}$` | yes |
 
 **Card** plan card · **Writes** yes · **Undo** not possible · **Capability** `install` (`--allow-install`) · **Runs on** macos, linux · hosted
 
 ```json
 "run":  { "do": "mcp.remove", "args": { "server": { "input": "server" }} }
+```
+
+## `alta.connect` {#alta-connect}
+
+Connects Alta's own MCP server for one installed chart (the generated part `alta`, for a chart whose agents allow `mcp.alta.<tool>` or an Alta tool it serves): a token made for the chart in its space, kept in the runtime's secret store (the owner's server keeps only its hash), and the server registered under the instance's own name, on this machine only. Undone by taking the server and the token away.
+
+| Argument | Kind | Values or bounds | Required |
+|---|---|---|---|
+| `chart` | text | `^[a-z][a-z0-9-]{1,40}$` | no |
+| `space` | text | `^[a-z][a-z0-9-]{1,31}$` | no |
+
+**Card** plan card · **Writes** yes · **Undo** by the engine · **Capability** `install` (`--allow-install`) · **Runs on** macos, linux · hosted
+
+```json
+"run":  { "do": "alta.connect", "args": { }}
+```
+
+## `alta.disconnect` {#alta-disconnect}
+
+Takes Alta's own MCP server of an installed chart away from the runtime when the chart is removed; its token stops working at once.
+
+| Argument | Kind | Values or bounds | Required |
+|---|---|---|---|
+| `chart` | text | `^[a-z][a-z0-9-]{1,40}$` | no |
+| `space` | text | `^[a-z][a-z0-9-]{1,31}$` | no |
+
+**Card** plan card · **Writes** yes · **Undo** not possible · **Capability** `install` (`--allow-install`) · **Runs on** macos, linux · hosted
+
+```json
+"run":  { "do": "alta.disconnect", "args": { }}
 ```
 
 ## `service.restart` {#service-restart}

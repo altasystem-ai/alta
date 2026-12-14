@@ -25,6 +25,7 @@ What a step can prove: `check.type` names one of these. A check only reads the m
 | [`service`](#service) | a local service answers on that address (127.0.0.1 only), or the chart service `id` is registered and answers on its port. | the owner's server, by reading the machine | 0.1 |
 | [`agent`](#agent) | that agent is in the runtime's list of agents. | the owner's server, by reading the machine | 0.3 |
 | [`mcp`](#mcp) | that MCP server is registered in the runtime and on. It reads the runtime's config only: it never starts the server. | the owner's server, by reading the machine | 0.3 |
+| [`alta-mcp`](#alta-mcp) | the runtime holds the chart's own Alta server (its tools: events, knowledge, threads) and the owner's server holds a token for it. It reads the runtime's config and the token's record only: never the token. | the owner's server, by reading the machine | 0.3 |
 | [`flow`](#flow) | that flow is among the flows of the machine, valid, and approved as its files are now. | the owner's server, by reading the machine | 0.3 |
 | [`chart`](#chart) | that Agent Chart is installed on this machine (at a version in the range, when given). | the owner's server, by reading the machine | 0.3 |
 | [`need`](#need) | the provider the need is bound to answers its own proof (signed in, paired, the local model there); a provider with no proof, such as the local inbox (`inbox`), always passes. | the owner's server, by reading the machine | 0.3 |
@@ -37,7 +38,7 @@ What a step can prove: `check.type` names one of these. A check only reads the m
 | [`model`](#model) | the runtime's default model thinks with that mind. | the owner's server, by reading the machine | 0.2 |
 | [`bin`](#bin) | the program is installed (and, for a known one, its version command answers). | the owner's server, by reading the machine | 0.3 |
 | [`permission`](#permission) | the runtime's app on this Mac has that permission. | the owner's server, by reading the machine | 0.3 |
-| [`channel`](#channel) | the channel has an account (`configured`), and no pairing request waits (`paired`). | the owner's server, by reading the machine | 0.3 |
+| [`channel`](#channel) | the channel has an account (`configured`), and no pairing request waits (`paired`); with `group`, for that group of the space. | the owner's server, by reading the machine | 0.3 |
 | [`account`](#account) | the account is connected (with that scope). | the owner's server, by reading the machine | 0.3 |
 | [`backup`](#backup) | a backup younger than `maxAgeHours` exists (and its restore test passed). | the owner's server, by reading the machine | 0.3 |
 | [`part`](#part) | the install engine says that part is done (its marker), applied with these `inputs` when given: a part applied with another provider is to apply again. | the owner's server, by reading the machine | 0.3 |
@@ -192,12 +193,27 @@ Passes when: that MCP server is registered in the runtime and on. It reads the r
 
 | Field | What it is | Required |
 |---|---|---|
-| `server` | the name the runtime knows the server by, e.g. `linear` (`alta` for Alta's own) | yes |
+| `server` | the name the runtime knows the server by, e.g. `linear` | yes |
 
 **Answered by** the owner's server, by reading the machine · **Since** 0.3
 
 ```json
 "check": { "type": "mcp", "server": "linear" }
+```
+
+## `alta-mcp` {#alta-mcp}
+
+Passes when: the runtime holds the chart's own Alta server (its tools: events, knowledge, threads) and the owner's server holds a token for it. It reads the runtime's config and the token's record only: never the token.
+
+| Field | What it is | Required |
+|---|---|---|
+| `chart` | the installed chart, when the proof is not that chart's own | no |
+| `space` | the space of the instance read (a space id); the engine sets it on the steps of an instance outside `default` | no |
+
+**Answered by** the owner's server, by reading the machine · **Since** 0.3
+
+```json
+"check": { "type": "alta-mcp" }
 ```
 
 ## `flow` {#flow}
@@ -222,6 +238,7 @@ Passes when: that Agent Chart is installed on this machine (at a version in the 
 |---|---|---|
 | `id` | a chart id | yes |
 | `version` | a version range, e.g. `^1.2.0` | no |
+| `space` | the space of the instance read (a space id); the engine sets it on the steps of an instance outside `default` | no |
 
 **Answered by** the owner's server, by reading the machine · **Since** 0.3
 
@@ -237,6 +254,7 @@ Passes when: the provider the need is bound to answers its own proof (signed in,
 |---|---|---|
 | `id` | the id of a need of the chart (`mind`, `channel`) | yes |
 | `chart` | the chart that declares it, when the proof is not that chart's own | no |
+| `space` | the space of the instance read (a space id); the engine sets it on the steps of an instance outside `default` | no |
 
 **Answered by** the owner's server, by reading the machine · **Since** 0.3
 
@@ -375,12 +393,13 @@ Passes when: the runtime's app on this Mac has that permission.
 
 ## `channel` {#channel}
 
-Passes when: the channel has an account (`configured`), and no pairing request waits (`paired`).
+Passes when: the channel has an account (`configured`), and no pairing request waits (`paired`); with `group`, for that group of the space.
 
 | Field | What it is | Required |
 |---|---|---|
 | `id` | a chat channel, e.g. `telegram` | yes |
 | `state` | `configured` (default) or `paired` | no |
+| `group` | a channel group of a space, by its runtime name (`<space>--<talk id>`; set by the engine) | no |
 
 **Answered by** the owner's server, by reading the machine · **Since** 0.3
 

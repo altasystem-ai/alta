@@ -30,7 +30,7 @@ describe("the state document in alta lint", () => {
     expect(lint(edit(d => { d.at = "today"; }))).toEqual(["system.format at"]);
     expect(lint(edit(d => { d.repair = "never"; }))).toEqual(["system.status repair"]);
     expect(lint(edit(d => { d.releases[0].sync = "synced"; }))).toEqual(["system.status releases[0].sync"]);
-    expect(lint(edit(d => { d.releases[0].objects[0].id = "mac-mini/other/agent/brief"; }))).toEqual(["system.id releases[0].objects[0].id"]);
+    expect(lint(edit(d => { d.releases[0].objects[0].id = "mac-mini/default/other/agent/brief"; }))).toEqual(["system.id releases[0].objects[0].id"]);
     expect(lint(edit(d => { d.releases[0].objects[4].sync = "synced"; }))).toEqual(["system.status releases[0].objects[4].sync"]);
     expect(lint(edit(d => { d.releases[0].objects[1].sync = "synced"; d.releases[0].objects[8].sync = "synced"; d.releases[0].sync = "synced"; })))
       .toEqual(["system.diff releases[0].objects[1].seen"]);
@@ -61,7 +61,7 @@ describe("the state document in alta lint", () => {
       d => { d.target = "Mac Mini"; },
       d => { d.releases[0].revision = 0; },
       d => { d.releases[0].objects[0].kind = "service"; },
-      d => { d.releases[0].objects[0].id = "mac-mini/morning-brief/proof/ready/x"; },
+      d => { d.releases[0].objects[0].id = "mac-mini/default/morning-brief/proof/ready/x"; },
       d => { d.releases[0].objects[0].title = { en: "Brief" }; },
       d => { delete d.releases[0].objects[0].sync; },
       d => { d.releases[0].objects[4].sync = "synced"; },

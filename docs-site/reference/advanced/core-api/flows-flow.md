@@ -10,7 +10,7 @@ outline: [2,3]
 
 alta.flow/0.1: a flow of work (docs/standards/alta-flow-0.1.md). A flow says how one piece of work (a course, a video, a report) goes from its inputs to its outputs: the steps, who does each one (an agent of a chart, or a person), what each step reads and writes, where a person or a checking agent says yes or no, and where a "no" sends the work back. It names no runtime and no engine: the agents run on the runtime their chart is bound to (alta-runtime-0.1), and the flow runs on any engine that follows the run rules of core/flows/run.ts (the local engine of the server, Inngest, ...). A flow is data: nothing in it is run as code, there is no templating.
 
-**Standards that cite this file**: [alta.flow/0.1: a flow of work](/reference/advanced/specs/alta-flow-0.1)
+**Standards that cite this file**: [alta.flow/0.1: a flow of work](/reference/advanced/specs/alta-flow-0.1) · [alta.knowledge/0.1: what a space knows](/reference/advanced/specs/alta-knowledge-0.1)
 
 ## Exports
 
@@ -82,7 +82,7 @@ type StepBy = (typeof STEP_BY)[number];
 What a person is asked at a human step (closed).
 
 ```ts
-const STEP_ASKS = ["review", "files", "text"] as const
+const STEP_ASKS = ["review", "files", "text", "pick"] as const
 ```
 
 ### `StepAsk` <Badge type="info" text="type" />
@@ -150,13 +150,23 @@ const MAX_ITEM_TITLE = 120
 ### `ListItem` <Badge type="info" text="interface" />
 
 ```ts
-interface ListItem { id: string; title?: string }
+interface ListItem { id: string; title?: string; file?: string }
+```
+
+### `isListFile` <Badge type="info" text="const" />
+
+A file of the list's folder an item names: a relative path inside the folder, no `..`, no absolute path, no dot folder.
+
+```ts
+const isListFile = (p: unknown) => …
 ```
 
 ### `listItems` <Badge type="info" text="function" />
 
-The items of a list as its step wrote them (`{ "items": [{ "id", "title"? }] }`), or why they are not a list: each
-id a name (it is a folder's name in the run), each once, 100 at most. No item is a list too: its steps do not run.
+The items of a list as its step wrote them (`{ "items": [{ "id", "title"?, "file"? }] }`), or why they are not a
+list: each id a name (it is a folder's name in the run), each once, 100 at most; `file` a relative path of the
+folder. No item is a list too: its steps do not run. A pick (`ask: "pick"`, alta-flow §5.4) reads the same file with
+its own bounds on top: 1 to 50 items, each with a title (`itemsProblems`).
 
 ```ts
 function listItems(doc: unknown): { items: ListItem[] } | { problem: string }
@@ -187,6 +197,12 @@ interface FlowStep {
   retry?: { times: number; wait?: string };
   /** by human: what the person is asked. */
   ask?: StepAsk;
+  /** ask pick: the name an earlier step writes, whose folder holds `items.json`, the items the person keeps some of. */
+  items?: string;
+  /** ask pick: how many items may be kept (default min 0, max all). */
+  pick?: { min?: number; max?: number };
+  /** ask review: a standing agreement of the owner may answer it yes (decisions, alta-decisions-0.1 §3). */
+  agreeable?: true;
   /** The events the engine says when the step is done (alta-event-0.1): a chart's or a `custom.` one, with its facts. */
   emits?: StepEmit[];
   /** by human: who is asked ("the client"). Shown to people only; the engine never reads it. */
@@ -213,7 +229,33 @@ interface FlowStep {
   spends?: StepSpends;
   /** How long the step may take before it fails (agent) or reminds (human): `30m`, `2h`, `7d`. */
   timeout?: string;
+  /** by agent: the blocks of the space's profile that must hold before the step starts; else it waits (alta-knowledge-0.1 §7). */
+  requires?: FlowRequires;
 }
+```
+
+### `FlowRequires` <Badge type="info" text="interface" />
+
+What must hold before a flow or a step starts (alta-knowledge-0.1 §7): blocks of the space's profile, each at least proposed or confirmed.
+
+```ts
+interface FlowRequires { blocks: Record<string, "proposed" | "confirmed"> }
+```
+
+### `MAX_REQUIRED_BLOCKS` <Badge type="info" text="const" />
+
+The most blocks a flow or a step requires.
+
+```ts
+const MAX_REQUIRED_BLOCKS = 8
+```
+
+### `REQUIRED_BLOCK` <Badge type="info" text="const" />
+
+A block a flow names: its id, or `<chart id>/<id>` for a block of one chart (a block's key, alta-knowledge-0.1 §1).
+
+```ts
+const REQUIRED_BLOCK = BLOCK_KEY
 ```
 
 ### `FlowService` <Badge type="info" text="interface" />
@@ -323,6 +365,8 @@ interface Flow {
   steps: FlowStep[];
   /** What the run delivers: names written by steps. */
   outputs?: string[];
+  /** The blocks of the space's profile that must hold for a run to start (alta-knowledge-0.1 §7). */
+  requires?: FlowRequires;
   /** Names written by steps that are skill folders (a SKILL.md and its text files): when the run ends done, the
    *  engine keeps each one in the machine's store of skills, as a new revision (alta-skill-0.1). */
   skills?: string[];
@@ -419,6 +463,14 @@ The most events a flow may start on.
 const MAX_TRIGGERS = 8
 ```
 
+### `MAX_PICK` <Badge type="info" text="const" />
+
+The most items a pick proposes (its `items.json`), and so the bounds of `pick.min` and `pick.max`.
+
+```ts
+const MAX_PICK = 50
+```
+
 ### `durationMs` <Badge type="info" text="function" />
 
 Milliseconds of a duration (`30m`, `2h`, `7d`), or null.
@@ -435,6 +487,23 @@ Everything the steps of a flow depend on, transitively: `ancestors(flow).get(id)
 function ancestors(flow: Pick<Flow, "steps">): Map<string, Set<string>>
 ```
 
+### `spendsService` <Badge type="info" text="function" />
+
+Does this step spend on a paid online service: its own `spends`, or the `spends` of the service it calls?
+
+```ts
+function spendsService(flow: Pick<Flow, "services">, s: FlowStep): boolean
+```
+
+### `untilNextHuman` <Badge type="info" text="function" />
+
+The steps a run goes on into after `id`, before the next human step: every step after it (transitively, by `after`)
+reached without passing through a human step. What a yes to `id` lets happen with no other person asked.
+
+```ts
+function untilNextHuman(flow: Pick<Flow, "steps">, id: string): FlowStep[]
+```
+
 ### `FlowEnv` <Badge type="info" text="interface" />
 
 ```ts
@@ -443,6 +512,8 @@ interface FlowEnv {
   agents?: readonly string[];
   /** The files of the flow's folder (paths relative to it). Absent: briefs are not checked. */
   files?: readonly string[];
+  /** The blocks its chart declares or reads (`requirableBlocks`, core/charts/knowledge.ts). Absent: the blocks of `requires` are not checked. */
+  blocks?: readonly string[];
 }
 ```
 

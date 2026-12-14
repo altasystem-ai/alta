@@ -10,7 +10,9 @@ export function servable(entries, problemsOf = flowProblems) {
     let problems;
     try { problems = e.error ? [e.error] : problemsOf(e.dir); } catch (err) { problems = [String(err?.message ?? err)]; }
     if (problems.length) { skipped.push({ id: e.id, why: problems[0] }); marks.push(`${e.id}:-`); continue; }
-    flows.push(e.flow);
+    // A flow of a space other than default is served under its key, `<space>--<id>` (RFC 0020 §7): two spaces may
+    // hold the same flow.
+    flows.push(e.id !== e.flow.id ? { ...e.flow, key: e.id } : e.flow);
     // The functions of a flow depend on its id, its title, the events it starts on and the limits of its services,
     // and nothing else of the file: the run reads its own copy.
     const limits = (e.flow.services ?? []).map(sv => [sv.id, sv.title?.en ?? "", sv.limit?.atOnce ?? null]);

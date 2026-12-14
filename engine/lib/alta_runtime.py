@@ -46,7 +46,7 @@ CAPABILITIES = ("agent.persistent", "agent.files", "skills", "schedule", "channe
                 "transcription")
 LEVELS = ("native", "assisted", "none")
 KEYS = ("$comment", "schema", "id", "title", "adapter", "runtime", "chart", "hosts", "local", "capabilities", "provides", "repairs", "installHosts",
-        "tools", "home", "profile", "bin", "settings", "extension")
+        "tools", "home", "profile", "bin", "settings", "separation", "extension")
 TOOL_KEYS = ("$comment", "map", "always", "mcp")
 PROFILE_KEYS = ("$comment", "home", "env")
 ENV_RE = re.compile(r"^[A-Z][A-Z0-9_]{1,63}$")
@@ -69,14 +69,17 @@ TOOLS = (
      _tool("code.run"),
      _tool("web.browse", net=1), _tool("web.search", net=1), _tool("web.fetch", net=1),
      _tool("channel.send", net=1),
-     _tool("agent.start", multi=1), _tool("agent.send", multi=1), _tool("agent.spawn", floor=1, multi=1), _tool("agent.wait", multi=1)]
+     _tool("agent.start", multi=1), _tool("agent.send", multi=1), _tool("agent.spawn", floor=1, multi=1), _tool("agent.wait", multi=1),
+     _tool("thread.open", peer=1), _tool("thread.read", peer=1)]
     + [_tool("board." + v) for v in _BOARD]
     + [_tool("schedule.manage"), _tool("skills.manage"),
        _tool("runtime.admin", floor=1),
        _tool("devices.use"), _tool("canvas.draw"),
        _tool("secrets.use", floor=1), _tool("computer.use", floor=1),
        _tool("media.see"), _tool("media.make", net=1), _tool("speech.say"),
-       _tool("memory.use", inner=1), _tool("todo.use", inner=1), _tool("owner.ask", inner=1), _tool("skills.read", inner=1)])
+       _tool("memory.use", inner=1), _tool("todo.use", inner=1), _tool("owner.ask", inner=1), _tool("skills.read", inner=1),
+       # The knowledge of the agent's space (alta-knowledge-0.1 §4), served by its instance's Alta server.
+       _tool("knowledge.read"), _tool("knowledge.search"), _tool("knowledge.write"), _tool("knowledge.propose")])
 TOOL_IDS = tuple(x["id"] for x in TOOLS)
 MCP_TOOL = re.compile(r"^mcp\.([a-z0-9][a-z0-9_-]*)\.([a-z0-9][a-z0-9_-]*)$")
 UNIT = re.compile(r"^[a-z][a-z0-9_.-]*$")
@@ -95,7 +98,10 @@ DEFAULT_TOOLS = {"map": {
     "board.comment": "workboard_comment", "board.move": "workboard_move", "board.block": "workboard_block",
     "board.claim": "workboard_claim", "board.complete": "workboard_complete", "board.dispatch": "workboard_dispatch",
     "schedule.manage": "automations", "skills.manage": "skill_workshop", "runtime.admin": ["gateway", "openclaw"],
-    "devices.use": "nodes", "canvas.draw": "canvas", "secrets.use": "secrets", "computer.use": "computer"
+    "devices.use": "nodes", "canvas.draw": "canvas", "secrets.use": "secrets", "computer.use": "computer",
+    "knowledge.read": "alta__knowledge_read", "knowledge.search": "alta__knowledge_search",
+    "knowledge.write": "alta__knowledge_write", "knowledge.propose": "alta__knowledge_propose",
+    "thread.open": "alta__thread_open", "thread.read": "alta__thread_read"
 }, "mcp": "{server}__{tool}"}
 
 
@@ -302,6 +308,18 @@ def check_manifest(m):
                 bad("runtime.home", "profile.home", "the home of a profile, absolute or under ~/, with {profile}")
             if "env" in prof and not (isinstance(prof["env"], str) and ENV_RE.match(prof["env"])):
                 bad("runtime.home", "profile.env", "a variable name such as <RUNTIME>_PROFILE")
+    # the machine-wide settings that keep spaces apart (alta-runtime §2.2a): each one of `settings`, a text value
+    sep = m.get("separation")
+    if sep is not None:
+        known = m.get("settings") if isinstance(m.get("settings"), list) else []
+        if not isinstance(sep, dict) or not sep:
+            bad("runtime.schema", "separation", "{ <path of settings>: <value> }, at least one")
+        else:
+            for k, v in sep.items():
+                if k not in known:
+                    bad("runtime.schema", f"separation.{k}", f"{k} is not one of its settings")
+                if not isinstance(v, str) or not v or len(v) > 500:
+                    bad("runtime.schema", f"separation.{k}", "a value, as runtime.config-set takes it (a text, 500 characters at most)")
     for k in m:
         if k not in KEYS:
             bad("runtime.unknown-key", k, f"unknown key {k}")

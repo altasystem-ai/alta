@@ -1,0 +1,48 @@
+{
+  "$comment": "How the director asks the owner while the owner is away: it writes the question in a file and says decision.needed; the question waits in the owner's queue of decisions (its reminders and its budget are the queue's), then the director keeps the answer.",
+  "schema": "alta.flow/0.1",
+  "id": "ask-owner",
+  "version": "0.1.0",
+  "title": { "en": "A question for the owner", "fr": "Une question pour le propriétaire" },
+  "summary": {
+    "en": "The director asks the owner one question in the decisions; the answer is kept as a decision note.",
+    "fr": "La direction pose une question au propriétaire dans les décisions ; la réponse est gardée comme note de décision."
+  },
+  "chart": "team-lead",
+  "inputs": {
+    "question": {
+      "kind": "file",
+      "accept": ["md", "txt"],
+      "label": { "en": "The question", "fr": "La question" },
+      "hint": { "en": "What is asked, why, and what the answer unblocks.", "fr": "Ce qui est demandé, pourquoi, et ce que la réponse débloque." }
+    }
+  },
+  "on": [
+    { "event": "chart.team-lead.decision.needed", "inputs": { "question": { "from": "file" } }, "limit": { "runs": 1, "per": "24h", "over": "drop" } }
+  ],
+  "steps": [
+    {
+      "id": "answer",
+      "title": { "en": "Answer the question", "fr": "Répondre à la question" },
+      "by": "human",
+      "ask": "text",
+      "to": { "en": "the owner", "fr": "le propriétaire" },
+      "reads": ["question"],
+      "writes": ["answer"]
+    },
+    {
+      "id": "record",
+      "title": { "en": "Keep the answer", "fr": "Garder la réponse" },
+      "by": "agent",
+      "agent": "director",
+      "brief": "briefs/record.md",
+      "after": ["answer"],
+      "reads": ["question", "answer"],
+      "writes": ["note"],
+      "tools": ["fs.read", "fs.write", "knowledge.read", "knowledge.write", "knowledge.propose"],
+      "spends": "model",
+      "timeout": "20m"
+    }
+  ],
+  "outputs": ["note"]
+}

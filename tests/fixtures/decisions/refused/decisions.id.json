@@ -1,0 +1,99 @@
+{
+  "format": "alta.decisions/0.1",
+  "at": "2026-12-14T10:05:00Z",
+  "target": "mac-mini",
+  "open": [
+    {
+      "id": "todo:machine/morning-brief:signin-mail",
+      "kind": "todo",
+      "chart": "morning-brief",
+      "title": {
+        "en": "Sign in to the mail again",
+        "fr": "Se reconnecter à la messagerie"
+      },
+      "ask": "card",
+      "needs": "person",
+      "since": "2026-12-12T07:00:00Z",
+      "reminded": 1,
+      "ref": {
+        "chart": "morning-brief",
+        "step": "signin-mail"
+      }
+    },
+    {
+      "id": "step:wk51-acme-posts:choose",
+      "kind": "step",
+      "space": "acme",
+      "chart": "social-posts",
+      "title": {
+        "en": "Choose the ideas",
+        "fr": "Choisir les idées"
+      },
+      "subject": "Week 51",
+      "ask": "pick",
+      "count": 10,
+      "since": "2026-12-14T08:12:00Z",
+      "reminded": 0,
+      "ref": {
+        "run": "wk51-acme-posts",
+        "flow": "weekly-posts",
+        "key": "choose"
+      }
+    },
+    {
+      "id": "block:acme:offer",
+      "kind": "block",
+      "space": "studio",
+      "title": {
+        "en": "What the studio offers",
+        "fr": "Ce que propose le studio"
+      },
+      "ask": "confirm",
+      "since": "2026-12-14T09:30:00Z",
+      "reminded": 0,
+      "later": "2026-12-16T09:00:00Z",
+      "ref": {
+        "space": "studio",
+        "block": "offer"
+      }
+    }
+  ],
+  "closed": [
+    {
+      "id": "step:wk50-acme-posts:review-drafts",
+      "kind": "step",
+      "space": "acme",
+      "chart": "social-posts",
+      "title": {
+        "en": "Review the drafts",
+        "fr": "Relire les brouillons"
+      },
+      "subject": "Week 50",
+      "outcome": "yes",
+      "by": "agreement",
+      "agreement": "a_7hq2m4",
+      "at": "2026-12-10T09:40:00Z"
+    },
+    {
+      "id": "step:wk50-acme-posts:choose",
+      "kind": "step",
+      "space": "acme",
+      "chart": "social-posts",
+      "title": {
+        "en": "Choose the ideas",
+        "fr": "Choisir les idées"
+      },
+      "subject": "Week 50",
+      "outcome": "picked",
+      "by": "owner",
+      "at": "2026-12-08T11:20:00Z"
+    }
+  ],
+  "notify": {
+    "perDay": 4,
+    "quiet": "21:00-08:00",
+    "gap": "2h",
+    "used": 1,
+    "next": "2026-12-14T12:05:00Z"
+  }
+}

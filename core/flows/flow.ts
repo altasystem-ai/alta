@@ -8,6 +8,7 @@
 import { RUNTIME_CAPABILITIES } from "../runtimes/runtime";
 import { isAltaTool } from "../runtimes/tools";
 import { isVersion } from "../charts/semver";
+import { BLOCK_KEY } from "../knowledge/profile";
 import { EVENT_KEY, eventKeys, isEventName, isSayable, MAX_EVENT_KEYS, MAX_EVENT_TEXT, RUN_FACTS, type EventValue } from "../events/events";
 
 export const FLOW_SCHEMA = "alta.flow/0.1";
@@ -36,7 +37,7 @@ export interface FlowInput {
 export const STEP_BY = ["agent", "script", "human"] as const;
 export type StepBy = (typeof STEP_BY)[number];
 /** What a person is asked at a human step (closed). */
-export const STEP_ASKS = ["review", "files", "text"] as const;
+export const STEP_ASKS = ["review", "files", "text", "pick"] as const;
 export type StepAsk = (typeof STEP_ASKS)[number];
 /** How a script is started (closed), from the extension of its file: `.mjs`/`.js` node, `.py` python3, `.sh` sh. */
 export const SCRIPT_RUNNERS: Record<string, string> = { mjs: "node", js: "node", py: "python3", sh: "sh" };
@@ -52,11 +53,16 @@ export const MAX_EMITS = 4;
 export const LIST_FILE = "items.json";
 export const MAX_LIST_ITEMS = 100;
 export const MAX_ITEM_TITLE = 120;
-export interface ListItem { id: string; title?: string }
+export interface ListItem { id: string; title?: string; file?: string }
+/** A file of the list's folder an item names: a relative path inside the folder, no `..`, no absolute path, no dot folder. */
+export const isListFile = (p: unknown) => typeof p === "string" && p.length > 0 && p.length <= 240 && !p.startsWith("/") && !/^[A-Za-z]:/.test(p)
+  && !p.includes("\\") && p.split("/").every(seg => seg.length > 0 && seg !== "." && seg !== ".." && !seg.startsWith("."));
 
 /**
- * The items of a list as its step wrote them (`{ "items": [{ "id", "title"? }] }`), or why they are not a list: each
- * id a name (it is a folder's name in the run), each once, 100 at most. No item is a list too: its steps do not run.
+ * The items of a list as its step wrote them (`{ "items": [{ "id", "title"?, "file"? }] }`), or why they are not a
+ * list: each id a name (it is a folder's name in the run), each once, 100 at most; `file` a relative path of the
+ * folder. No item is a list too: its steps do not run. A pick (`ask: "pick"`, alta-flow §5.4) reads the same file with
+ * its own bounds on top: 1 to 50 items, each with a title (`itemsProblems`).
  */
 export function listItems(doc: unknown): { items: ListItem[] } | { problem: string } {
   const raw = (doc as { items?: unknown } | null)?.items;
@@ -68,8 +74,10 @@ export function listItems(doc: unknown): { items: ListItem[] } | { problem: stri
     if (!x || typeof x !== "object" || typeof x.id !== "string" || !NAME.test(x.id)) return { problem: `${LIST_FILE}: each item has an id matching ${NAME.source}` };
     if (seen.has(x.id)) return { problem: `${LIST_FILE}: the id ${x.id} is used twice` };
     if (x.title !== undefined && (typeof x.title !== "string" || !x.title.trim() || x.title.length > MAX_ITEM_TITLE || /[\u0000-\u001f\u007f]/.test(x.title))) return { problem: `${LIST_FILE}: the title of ${x.id} is one line of ${MAX_ITEM_TITLE} characters at most` };
+    const file = (x as { file?: unknown }).file;
+    if (file !== undefined && !isListFile(file)) return { problem: `${LIST_FILE}: the file of ${x.id} is a relative path of the folder` };
     seen.add(x.id);
-    items.push({ id: x.id, ...(x.title !== undefined ? { title: x.title.trim() } : {}) });
+    items.push({ id: x.id, ...(x.title !== undefined ? { title: x.title.trim() } : {}), ...(file !== undefined ? { file: file as string } : {}) });
   }
   return { items };
 }
@@ -99,6 +107,12 @@ export interface FlowStep {
   retry?: { times: number; wait?: string };
   /** by human: what the person is asked. */
   ask?: StepAsk;
+  /** ask pick: the name an earlier step writes, whose folder holds `items.json`, the items the person keeps some of. */
+  items?: string;
+  /** ask pick: how many items may be kept (default min 0, max all). */
+  pick?: { min?: number; max?: number };
+  /** ask review: a standing agreement of the owner may answer it yes (decisions, alta-decisions-0.1 §3). */
+  agreeable?: true;
   /** The events the engine says when the step is done (alta-event-0.1): a chart's or a `custom.` one, with its facts. */
   emits?: StepEmit[];
   /** by human: who is asked ("the client"). Shown to people only; the engine never reads it. */
@@ -125,7 +139,16 @@ export interface FlowStep {
   spends?: StepSpends;
   /** How long the step may take before it fails (agent) or reminds (human): `30m`, `2h`, `7d`. */
   timeout?: string;
+  /** by agent: the blocks of the space's profile that must hold before the step starts; else it waits (alta-knowledge-0.1 §7). */
+  requires?: FlowRequires;
 }
+
+/** What must hold before a flow or a step starts (alta-knowledge-0.1 §7): blocks of the space's profile, each at least proposed or confirmed. */
+export interface FlowRequires { blocks: Record<string, "proposed" | "confirmed"> }
+/** The most blocks a flow or a step requires. */
+export const MAX_REQUIRED_BLOCKS = 8;
+/** A block a flow names: its id, or `<chart id>/<id>` for a block of one chart (a block's key, alta-knowledge-0.1 §1). */
+export const REQUIRED_BLOCK = BLOCK_KEY;
 
 /** An online service a step calls: what leaves the machine, and the secret it needs (read from the owner's store). */
 export interface FlowService {
@@ -188,6 +211,8 @@ export interface Flow {
   steps: FlowStep[];
   /** What the run delivers: names written by steps. */
   outputs?: string[];
+  /** The blocks of the space's profile that must hold for a run to start (alta-knowledge-0.1 §7). */
+  requires?: FlowRequires;
   /** Names written by steps that are skill folders (a SKILL.md and its text files): when the run ends done, the
    *  engine keeps each one in the machine's store of skills, as a new revision (alta-skill-0.1). */
   skills?: string[];
@@ -209,7 +234,7 @@ const SERVICE_KEYS = new Set(["$comment", "id", "title", "hosts", "data", "secre
 /** The most steps a service may let run together (`limit.atOnce`). */
 export const MAX_AT_ONCE = 64;
 
-const FLOW_KEYS = new Set(["$comment", "schema", "id", "version", "title", "summary", "chart", "inputs", "on", "services", "steps", "outputs", "skills"]);
+const FLOW_KEYS = new Set(["$comment", "schema", "id", "version", "title", "summary", "chart", "inputs", "on", "services", "steps", "outputs", "requires", "skills"]);
 const TRIGGER_KEYS = new Set(["$comment", "event", "schedule", "tz", "when", "inputs", "batch", "quiet", "limit", "key"]);
 /** A batch holds 2 to MAX_BATCH events, and waits MAX_BATCH_WAIT_MS at most for them. */
 export const MAX_BATCH = 100;
@@ -217,7 +242,9 @@ export const MAX_BATCH_WAIT_MS = 60_000;
 /** The most events a flow may start on. */
 export const MAX_TRIGGERS = 8;
 const INPUT_KEYS = new Set(["$comment", "kind", "label", "hint", "required", "accept", "choices"]);
-const STEP_KEYS = new Set(["$comment", "id", "title", "by", "agent", "run", "service", "retry", "ask", "to", "emits", "brief", "after", "each", "when", "reads", "writes", "verdict", "needs", "tools", "spends", "timeout"]);
+const STEP_KEYS = new Set(["$comment", "id", "title", "by", "agent", "run", "service", "retry", "ask", "items", "pick", "agreeable", "to", "emits", "brief", "after", "each", "when", "reads", "writes", "verdict", "needs", "tools", "spends", "timeout", "requires"]);
+/** The most items a pick proposes (its `items.json`), and so the bounds of `pick.min` and `pick.max`. */
+export const MAX_PICK = 50;
 
 /** Milliseconds of a duration (`30m`, `2h`, `7d`), or null. */
 export function durationMs(d: unknown): number | null {
@@ -273,11 +300,55 @@ function cycle(flow: Pick<Flow, "steps">): string[] | null {
   return null;
 }
 
+/** Does this step spend on a paid online service: its own `spends`, or the `spends` of the service it calls? */
+export function spendsService(flow: Pick<Flow, "services">, s: FlowStep): boolean {
+  if (s?.spends === "service") return true;
+  const sv = s?.service && Array.isArray(flow.services) ? flow.services.find(x => x?.id === s.service) : undefined;
+  return s?.spends === undefined && sv?.spends === "service";
+}
+
+/**
+ * The steps a run goes on into after `id`, before the next human step: every step after it (transitively, by `after`)
+ * reached without passing through a human step. What a yes to `id` lets happen with no other person asked.
+ */
+export function untilNextHuman(flow: Pick<Flow, "steps">, id: string): FlowStep[] {
+  const steps = flow.steps.filter(s => s && typeof s === "object" && typeof s.id === "string");
+  const out = new Map<string, FlowStep>();
+  const queue = [id];
+  while (queue.length) {
+    const at = queue.shift()!;
+    for (const s of steps) {
+      if (out.has(s.id) || s.id === id || !Array.isArray(s.after) || !s.after.includes(at)) continue;
+      if (s.by === "human") continue;
+      out.set(s.id, s);
+      queue.push(s.id);
+    }
+  }
+  return [...out.values()];
+}
+
 export interface FlowEnv {
   /** The agents of the flow's chart, by id. Absent: agent ids are not checked (a warning). */
   agents?: readonly string[];
   /** The files of the flow's folder (paths relative to it). Absent: briefs are not checked. */
   files?: readonly string[];
+  /** The blocks its chart declares or reads (`requirableBlocks`, core/charts/knowledge.ts). Absent: the blocks of `requires` are not checked. */
+  blocks?: readonly string[];
+}
+
+/** Problems of a `requires` (empty = valid), each ending with its rule. */
+function requiresProblems(at: string, r: unknown, blocks: ReadonlySet<string> | null, chart: string | undefined): string[] {
+  const p: string[] = [];
+  const o = r as Record<string, unknown>;
+  if (!o || typeof o !== "object" || Array.isArray(o) || Object.keys(o).some(k => k !== "blocks") || !o.blocks || typeof o.blocks !== "object" || Array.isArray(o.blocks)) return [`${at}: requires is { blocks: { <block>: proposed | confirmed } } (flow.requires)`];
+  const list = Object.entries(o.blocks as Record<string, unknown>);
+  if (!list.length || list.length > MAX_REQUIRED_BLOCKS) p.push(`${at}: requires names 1 to ${MAX_REQUIRED_BLOCKS} blocks (flow.requires)`);
+  for (const [k, v] of list) {
+    if (!REQUIRED_BLOCK.test(k)) p.push(`${at}: requires.blocks.${k}: a block id, or <chart id>/<block id> (flow.requires)`);
+    else if (blocks && !blocks.has(k)) p.push(`${at}: requires.blocks.${k}: a block the chart ${chart ?? ""} neither declares nor reads (knowledge) (flow.requires)`.replace("  (", " ("));
+    if (v !== "proposed" && v !== "confirmed") p.push(`${at}: requires.blocks.${k}: proposed (at least proposed) or confirmed (flow.requires)`);
+  }
+  return p;
 }
 
 /** Problems of a flow (empty = valid). Each message ends with its rule id in brackets. */
@@ -293,6 +364,11 @@ export function checkFlow(f: unknown, env: FlowEnv = {}): string[] {
   if (flow.summary !== undefined && !isText(flow.summary)) p.push("summary must be a text with en (flow.texts)");
   if (flow.chart !== undefined && (typeof flow.chart !== "string" || !/^[a-z][a-z0-9-]{1,40}$/.test(flow.chart))) p.push("chart must be a chart id (flow.chart)");
   if (JSON.stringify(flow).match(/\{\{|\$\{|<%/)) p.push("no template marks ({{, ${, <%) in a flow (flow.no-template)");
+  const blocks = env.blocks ? new Set(env.blocks) : null;
+  if (flow.requires !== undefined) {
+    if (!flow.chart) p.push("requires: a flow that waits for blocks of a space names its chart (flow.requires)");
+    p.push(...requiresProblems("requires", flow.requires, blocks, flow.chart));
+  }
 
   // Inputs.
   const inputs = flow.inputs && typeof flow.inputs === "object" && !Array.isArray(flow.inputs) ? flow.inputs : null;
@@ -487,6 +563,34 @@ export function checkFlow(f: unknown, env: FlowEnv = {}): string[] {
       if (s.to !== undefined && !isText(s.to)) p.push(`${at}: to says who is asked, a text with en (flow.to)`);
       if (s.ask === "review" && !s.verdict) p.push(`${at}: a review says where a no sends the work (verdict.back) (flow.verdict)`);
       if ((s.ask === "files" || s.ask === "text") && !(strings(s.writes) && s.writes.length)) p.push(`${at}: a person who gives files or a text writes them under a name (writes) (flow.writes)`);
+      if (s.ask === "pick") {
+        const w = typeof s.items === "string" ? writer.get(s.items) : undefined;
+        if (typeof s.items !== "string" || !NAME.test(s.items)) p.push(`${at}: a pick names in items what an earlier step writes (flow.pick)`);
+        else if (!w) p.push(`${at}: items ${s.items} is written by no step (flow.pick)`);
+        else if (!(anc.get(s.id) ?? new Set<string>()).has(w)) p.push(`${at}: items ${s.items}, written by ${w}, which does not come before it (add it to after) (flow.pick)`);
+        else {
+          const ws = steps.find(x => x.id === w)!;
+          if (ws.each && ws.each !== s.each) p.push(`${at}: items ${s.items} is written once per ${ws.each}; the pick must run per ${ws.each} too (flow.pick)`);
+        }
+        if (!(strings(s.writes) && s.writes.length)) p.push(`${at}: a pick writes what is kept under a name (writes) (flow.pick)`);
+        if (s.pick !== undefined) {
+          const k = s.pick as unknown as Record<string, unknown>;
+          const okMin = k?.min === undefined || (Number.isInteger(k.min) && (k.min as number) >= 0 && (k.min as number) <= MAX_PICK);
+          const okMax = k?.max === undefined || (Number.isInteger(k.max) && (k.max as number) >= 1 && (k.max as number) <= MAX_PICK);
+          if (!k || typeof k !== "object" || Array.isArray(k) || Object.keys(k).some(x => x !== "min" && x !== "max") || !okMin || !okMax)
+            p.push(`${at}: pick is { min?: 0 to ${MAX_PICK}, max?: 1 to ${MAX_PICK} } (flow.pick)`);
+          else if (k.min !== undefined && k.max !== undefined && (k.min as number) > (k.max as number)) p.push(`${at}: pick.min is above pick.max (flow.pick)`);
+        }
+      }
+    }
+    if (!(s.by === "human" && s.ask === "pick") && (s.items !== undefined || s.pick !== undefined)) p.push(`${at}: items and pick are for a human step that asks pick (flow.pick)`);
+    if (s.agreeable !== undefined) {
+      if (s.agreeable !== true) p.push(`${at}: agreeable is true, or left out (flow.agreeable)`);
+      else if (!(s.by === "human" && s.ask === "review")) p.push(`${at}: agreeable is for a human step that asks review (flow.agreeable)`);
+      else {
+        const paid = untilNextHuman({ steps }, s.id).filter(x => spendsService(flow, x)).map(x => x.id);
+        if (paid.length) p.push(`${at}: agreeable, but its run goes on before the next person into ${paid.join(", ")}, which spends on a paid service (flow.agreeable)`);
+      }
     }
     if (s.by !== "human" && s.to !== undefined) p.push(`${at}: to says who is asked, on a human step only (flow.to)`);
     if (s.brief !== undefined) {
@@ -539,6 +643,11 @@ export function checkFlow(f: unknown, env: FlowEnv = {}): string[] {
     if (s.tools !== undefined && (!strings(s.tools) || s.tools.some(t => !isAltaTool(t)))) p.push(`${at}: tools lists Alta tools (alta-runtime §6) (flow.tools)`);
     if (s.spends !== undefined && !(STEP_SPENDS as readonly string[]).includes(s.spends)) p.push(`${at}: spends must be one of ${STEP_SPENDS.join(", ")} (flow.spends)`);
     if (s.timeout !== undefined && durationMs(s.timeout) === null) p.push(`${at}: timeout is a duration like 90s, 30m, 2h or 7d (flow.timeout)`);
+    if (s.requires !== undefined) {
+      if (s.by !== "agent") p.push(`${at}: requires is for an agent step (flow.requires)`);
+      else if (!flow.chart) p.push(`${at}: a step that waits for blocks of a space is in a flow that names its chart (flow.requires)`);
+      p.push(...requiresProblems(at, s.requires, blocks, flow.chart));
+    }
   }
   for (const o of flow.outputs === undefined ? [] : strings(flow.outputs) ? flow.outputs : (p.push("outputs must be a list of names (flow.outputs)"), []))
     if (!writer.has(o)) p.push(`outputs: ${o} is written by no step (flow.outputs)`);

@@ -32,12 +32,18 @@ import { assertSandbox } from "./lib/sandbox.mjs";
 import { ensureTarget, ensureServerDir } from "./lib/target.mjs";
 import { TOKEN, handler } from "./http.mjs";
 import { routes } from "./routes/index.mjs";
-import { resumeFlows } from "./routes/flows.mjs";
+import { answerStep, resumeFlows } from "./routes/flows.mjs";
+import { queueSoon, startDecisions } from "./decisions/build.mjs";
+import { noteBlockAnswer } from "./decisions/store.mjs";
+import { channelSender, ownerLang, ownerZone } from "./charts/tell.mjs";
+import { setDocumentWriter, threads } from "./threads/index.mjs";
 import { findControlUi } from "./game.mjs";
 import { ensureAltaOs, repointToCopy } from "./lib/alta-os.mjs";
 import { setShell } from "./lib/sysdialog.mjs";
 import { startUpdates } from "./lib/updater.mjs";
 import { writeHandshake } from "./lib/handshake.mjs";
+import { DEFAULT_SPACE } from "./spaces/paths.mjs";
+import { ensureKnowledge, onBlockChange, openSpace, waitingBlockSources, writeThreadResult } from "./knowledge/store.mjs";
 
 export { cleanSave } from "./save.mjs";
 
@@ -79,6 +85,16 @@ if (main) {
   const placed = ensureServerDir();
   if (placed.wrote) console.log(`The guard job runs the server in ${placed.dir} (server_dir in ~/.config/alta/system.toml).`);
   else if (placed.problem && !DEMO) console.error(placed.problem);
+  // Spaces (RFC 0020): the spaces file and the release records of space scope under `default`, migrated once.
+  if (!DEMO) {
+    try {
+      const { migrateSpaces } = await import("./spaces/migrate.mjs");
+      const m = migrateSpaces();
+      if (m.moved.length) console.log(`Spaces: ${m.moved.join(", ")} moved to the space default.`);
+    } catch (e) { console.error(`Spaces could not be migrated: ${e.message}`); }
+  }
+  // What the space `default` knows (RFC 0021): an empty knowledge folder and profile at the first start (never in --demo).
+  if (!DEMO && !GUARD) { try { ensureKnowledge(openSpace(DEFAULT_SPACE)); } catch (e) { console.error(`the knowledge of the space ${DEFAULT_SPACE} could not be made: ${e.message}`); } }
   if (GUARD) {
     // The guard loop: read the alive proofs, run only what the owner granted (with --allow-repair), write the ledger.
     const { guardOnce } = await import("./charts/guard.mjs");
@@ -123,6 +139,21 @@ if (main && !GUARD) server.listen(PORT, BIND, () => {
   findControlUi();
   // The runs of flows a stopped server left on the local engine go on (never in demo).
   resumeFlows();
+  // The owner's queue of decisions (alta-decisions-0.1): built now, then when a source moves and every minute; the
+  // digest leaves through the owner's alert channel when the budget allows it (never in demo, never in the sandbox).
+  // The profile blocks that wait for the owner are items of the queue (the knowledge store gives them); the owner's
+  // gesture on a block, through the profile's route or `alta knowledge confirm`, closes its item at the next build.
+  if (!DEMO) {
+    onBlockChange(e => { noteBlockAnswer(e); queueSoon(); });
+    startDecisions({ answer: answerStep, send: channelSender(), blocks: () => waitingBlockSources(), tz: () => ownerZone() ?? Intl.DateTimeFormat().resolvedOptions().timeZone, lang: ownerLang });
+  }
+  // The threads between agents that were waiting go on (with --allow-ask); a closed one older than 90 days is archived.
+  // A thread done adds its result to the knowledge of its space (never in demo: the demo writes nothing).
+  if (!DEMO) {
+    setDocumentWriter(writeThreadResult);
+    threads.resume();
+    setInterval(() => threads.sweep(), 24 * 3600 * 1000).unref();
+  }
   console.log(CAPS.ask ? "This server may send words typed in its pages to the agents (--allow-ask)." : "This server sends nothing to the agents (start it with --allow-ask to allow it).");
   const others = Object.entries(CAPS).filter(([k, v]) => v && k !== "ask").map(([k]) => k);
   if (others.length) console.log(`Also allowed: ${others.join(", ")} (mode ${MODE})`);

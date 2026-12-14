@@ -1,55 +1,87 @@
 // The input of the verb `mcp.set` (docs/standards/alta-runtime-0.1.md §3, `McpInput`): one MCP server of an installed
 // chart (alta-chart-0.1 §10a), resolved here from the chart and its release, so an adapter never reads Alta's files.
 //
-//   mcpInput({ chart, server }) → McpInput | { chart, server, error }
+//   mcpInput({ chart, server, space? }) → McpInput | { chart, server, error }
 //
-//   chart, server   as asked (server: the id under the chart's `mcp`)
-//   owner           the chart's owner label { chart, revision } (alta-runtime §3.2)
-//   name            the name the runtime registers it under (`alta` for Alta's own)
+//   chart, server   as asked (server: the id under the chart's `mcp`); space: the instance's (absent: the machine
+//                   scope, else `default`)
+//   owner           the chart's owner label { chart, revision, space? } (alta-runtime §3.2); a server shared with the
+//                   space (`share: "space"`) carries the space's label too: `space` always, `share: "space"`
+//   name            the name the runtime registers it under: its runtime name (RFC 0020 §5), the id in the machine
+//                   scope and in `default`, `<space>--<id>` in another space (30 characters at most)
 //   stdio           a server the runtime starts: { command, args, env }. npm: `npx -y <package>@<version> …args`;
-//                   PyPI: `uvx <package>==<version> …args`; Alta's own `events`: this server's node and
-//                   `server/events/cli.mjs mcp`. The program is the absolute path found on this machine, else its name.
+//                   PyPI: `uvx <package>==<version> …args`. The program is the absolute path found on this machine,
+//                   else its name. (Alta's own server is no chart's: alta.connect gives its input, server/alta-mcp/.)
 //   http            an online server: { url, transport, headers }
+//   agents          the runtime names of the agents of the instance that allow one of its tools (`mcp.<id>.<tool>`):
+//                   a runtime that hands a server to every agent unless told gives it to
+//                   these only. Absent for a server shared with the space (`share: "space"`): other instances use it.
 //   secrets         [{ arg, label }]: the run's secret arguments (secret1 …) and their words. In `env` and `headers` a
 //                   value is a text, or { secret: "<arg>" } for a secret the run carries (ctx.secrets), never its value.
 //
 // Read only. Never a secret: the release keeps none.
 
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
-import { installedChart } from "../lib/charts.mjs";
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { chartsDir, installedChart, MACHINE } from "../lib/charts.mjs";
 import { bin } from "../lib/bins.mjs";
 import { core } from "../lib/core.mjs";
 import { ownerLabel } from "./render-input.mjs";
 
 const M = await core("charts/mcp.ts");
-const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
+const SP = await core("spaces/spaces.ts");
 const SERVER_ID = /^[a-z][a-z0-9-]{0,27}$/;
 
 /** A program's absolute path on this machine, else its bare name (the runtime's own PATH then finds it, or fails). */
 const program = name => { try { return bin(name); } catch { return name; } };
 
-/** Alta's own servers (closed: core/charts/mcp.ts ALTA_MCP): how this machine starts each. */
-const ALTA = {
-  events: () => ({ command: process.execPath, args: [join(ROOT, "server", "events", "cli.mjs"), "mcp"],
-    // In the Mac app the program is the app itself: without this word it would open its window instead of the server.
-    ...(process.versions.electron ? { env: { ELECTRON_RUN_AS_NODE: "1" } } : {}) }),
-};
+const readJson = f => { try { return JSON.parse(readFileSync(f, "utf8")); } catch { return null; } };
 
-export function mcpInput({ chart, server } = {}) {
+/**
+ * A server of the revision the release replaced that its chart no longer declares (an upgrade takes it away: the step
+ * `retire-mcp-<id>`, alta-chart §15): its declaration in that revision's kept copy, or null.
+ */
+function retiredServer(c, server, scope) {
+  if (Object.hasOwn(M.mcpOf(c.raw), server)) return null;
+  const was = c.release.replaced?.revision;
+  if (!Number.isInteger(was)) return null;
+  const h = readJson(join(chartsDir(scope), c.release.chart ?? c.raw.id, "releases", `${was}.json`));
+  const old = typeof h?.kept === "string" && existsSync(join(h.kept, "chart.json")) ? readJson(join(h.kept, "chart.json")) : null;
+  const def = old?.id === c.raw.id ? M.mcpOf(old)[server] : undefined;
+  return def && typeof def === "object" ? { chart: old, def } : null;
+}
+
+export function mcpInput({ chart, server, space, state } = {}) {
   if (!chart) return { chart, server, error: "no chart named" };
   if (typeof server !== "string" || !SERVER_ID.test(server)) return { chart, server, error: "no server named" };
-  const c = installedChart(chart);
-  if (!c) return { chart, server, error: `the chart ${chart} is not installed` };
+  const c = installedChart(chart, space);
+  if (!c) return { chart, server, error: `the chart ${chart} is not installed${space ? ` in ${space}` : ""}` };
+  const scope0 = SP.chartScope(c.raw) === "machine" ? MACHINE : SP.isScope(c.release.space) ? c.release.space : SP.DEFAULT_SPACE;
+  // Taking away a server the revision replaced declared (`state: "off"`): its name is all the runtime needs. A server
+  // registered the way Alta's own charts did before RFC 0020 §6 (`from: { alta: … }`) was registered as `alta`.
+  // Taking away a server of the space this instance only uses (`space.uses`), as the last one that uses it (RFC 0020
+  // §9, the step `undo-uses-<server>`): its name and the space's label are all the runtime needs.
+  if (state === "off" && !Object.hasOwn(M.mcpOf(c.raw), server) && SP.chartUses(c.raw).includes(server) && scope0 !== MACHINE)
+    return { chart, server, owner: { ...ownerLabel({ ...c.release, chart }), space: scope0, share: "space" }, name: SP.runtimeName(scope0, server), secrets: [] };
+  const gone = state === "off" ? retiredServer(c, server, scope0) : null;
+  if (gone) {
+    const legacy = gone.def.from && typeof gone.def.from === "object" && "alta" in gone.def.from;
+    const name = SP.runtimeName(scope0, legacy ? M.ALTA_SERVER : server);
+    return { chart, server, owner: ownerLabel({ ...c.release, chart }), name, secrets: [] };
+  }
   const spec = M.mcpSpec(c.chart, server, c.release.values ?? {});
   if (!spec) return { chart, server, error: `the chart ${chart} has no MCP server ${server} with these values` };
+  const name = SP.runtimeName(scope0, spec.name);
+  if (name.length > SP.RUNTIME_SERVER_MAX) return { chart, server, error: `${name} is longer than the runtime takes for an MCP server (${SP.RUNTIME_SERVER_MAX})` };
   const words = new Map(M.mcpSecrets(M.mcpOf(c.chart)[server]).map(x => [x.arg, x.label]));
-  const out = { chart, server, owner: ownerLabel({ ...c.release, chart }), name: spec.name, secrets: spec.secrets.map(x => ({ arg: x.arg, label: words.get(x.arg) })) };
+  const shared = M.mcpOf(c.chart)[server]?.share === "space";
+  const agents = shared ? null : (c.chart.agents ?? []).filter(a => typeof a?.id === "string" && a.id !== "main"
+    && (a.permissions?.tools?.allow ?? []).some(t => typeof t === "string" && t.startsWith(`mcp.${server}.`) && !(a.permissions?.tools?.deny ?? []).includes(t))).map(a => SP.runtimeName(scope0, a.id));
+  // A server of the space carries the space's label (alta-runtime §3.2): any instance of the space that declares or
+  // uses it may take it away, as the last one does.
+  const owner = shared && scope0 !== MACHINE ? { ...ownerLabel({ ...c.release, chart }), space: scope0, share: "space" } : ownerLabel({ ...c.release, chart });
+  const out = { chart, server, owner, name, ...(agents ? { agents } : {}), secrets: spec.secrets.map(x => ({ arg: x.arg, label: words.get(x.arg) })) };
   if (spec.way === "url") return { ...out, http: { url: spec.url, transport: spec.transport, headers: spec.headers } };
-  if (spec.way === "alta") {
-    const run = ALTA[spec.alta]?.();
-    return run ? { ...out, stdio: { env: {}, ...run } } : { ...out, error: `Alta has no MCP server ${spec.alta}` };
-  }
   const run = spec.way === "npm"
     ? { command: program("npx"), args: ["-y", `${spec.package}@${spec.version}`, ...spec.args] }
     : { command: program("uvx"), args: [`${spec.package}==${spec.version}`, ...spec.args] };
