@@ -510,3 +510,9 @@ Merged with RFC 0024 (a step's `each` over a list another step writes), which na
   `^[a-z0-9][a-z0-9-]{0,63}$`; it takes the list's grammar, because a list's id names a folder of the run
   (`work/<name>@<id>/`), so that one file can be both picked from and gone through. A pick keeps its own bounds on top:
   1 to 50 items, each with a title; a list takes 0 to 100, titles optional.
+
+Wave 3, spaces:
+
+- **Removing a space ends its agreements.** `POST /api/spaces/<space>/remove` ends every standing agreement of that
+  space (journaled `ended`), even one an instance's removal left, and the next build of the queue closes the open
+  decisions whose source is in a space no longer on the machine as `gone`.

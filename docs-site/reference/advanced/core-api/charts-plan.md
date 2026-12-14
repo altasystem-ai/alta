@@ -124,6 +124,12 @@ interface PlanOptions {
    *  parts included (an MCP server's `mcp-<id>`), with that revision's arguments: each one whose executor has an inverse
    *  becomes a step `retire-<id>` that takes away what it made (alta-chart §15, "An upgrade takes away a removed part"). */
   retired?: ChartPart[];
+  /** The servers this chart declares with `share: "space"` that an instance of its space installed before it registered
+   *  already (RFC 0020 §9, core/charts/owners.ts `sharedHeld`): each one's step proves it is there, with no secret asked. */
+  sharedHeld?: readonly string[];
+  /** The channel group of its space each channel need goes to (RFC 0020 §8, the release's `talk`): the provider's
+   *  connection steps run for that group (`space`, `talk`), each proven by `channel { id, group }`. */
+  talk?: Readonly<Record<string, string>>;
   /** The space blocks some chart of that space declares: a read of another block gets a line that says no chart fills it. */
   filledBlocks?: readonly string[];
 }

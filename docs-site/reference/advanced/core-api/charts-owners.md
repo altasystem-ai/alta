@@ -94,10 +94,21 @@ function ownerConflicts(c: Pick<Chart, "id" | "agents" | "automations" | "mcp">,
 
 ### `sharedWith` <Badge type="info" text="function" />
 
-`<kind>:<id>` → the other installed chart that declares it too: what a removal of `c` leaves in place.
+`<kind>:<id>` → the other installed chart that declares it too: what a removal of `c` leaves in place. A server two
+instances of a space declare with `share: "space"` is one server of the space (RFC 0020 §9): never a conflict, kept
+while one of them is installed.
 
 ```ts
 function sharedWith(c: Pick<Chart, "id" | "agents" | "automations" | "mcp">, others: readonly Pick<Chart, "id" | "agents" | "automations" | "mcp">[]): Record<string, string>
+```
+
+### `sharedHeld` <Badge type="info" text="function" />
+
+The servers `c` declares with `share: "space"` that one of `others` (the instances of its space installed before it)
+declares the same way: registered once per space, by the first; `c`'s own step only proves it is there.
+
+```ts
+function sharedHeld(c: Pick<Chart, "id" | "agents" | "automations" | "mcp">, others: readonly Pick<Chart, "id" | "agents" | "automations" | "mcp">[]): string[]
 ```
 
 ### `renameHint` <Badge type="info" text="function" />

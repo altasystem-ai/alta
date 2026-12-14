@@ -7,6 +7,8 @@
 //   ensureSpaces(home, now)         writes the file with `default` when there is none (the first start)
 //   addSpace({ id, title })         a new space (409 SpaceExists, 409 SpacesFull, 400 a bad id or title)
 //   renameSpace(id, title)          the owner's new title (an id never changes)
+//   spaceBindings(id)               the space's default provider per need kind (rule 4 of `bind`), {} when none
+//   setSpaceBinding(id, kind, p)    the need step of the lead's instance answered p: the space's default of that kind
 //   removePlan(id)                  read only: what removing a space does, and its digest
 //   removeSpace(id, digest)         the space's own steps, once its instances are removed: its folders to the archive,
 //                                   then it leaves the file (409 Stale, 409 InstancesLeft; `default` is never removed)
@@ -87,6 +89,26 @@ export function renameSpace(id, title, home = HOME) {
   const space = { ...s, title: t };
   writeSpaces({ ...doc, spaces: doc.spaces.map(x => (x.id === id ? space : x)) }, home);
   return { space };
+}
+
+/**
+ * The space's default provider of a need kind (RFC 0020 §9, rule 4 of `bind`): what the need step of its lead's
+ * instance answered. A provider of another kind, or a space not on this machine, is refused.
+ */
+export function setSpaceBinding(id, kind, provider, home = HOME) {
+  const doc = current(home);
+  const s = doc.spaces.find(x => x.id === id);
+  if (!s) throw err(404, `no space ${String(id)} on this machine`);
+  if (s.bindings?.[kind] === provider) return { space: s, written: false };
+  const space = { ...s, bindings: { ...(s.bindings ?? {}), [kind]: provider } };
+  writeSpaces({ ...doc, spaces: doc.spaces.map(x => (x.id === id ? space : x)) }, home);
+  return { space, written: true };
+}
+
+/** The defaults per need kind of a space (`bindings`), {} when it has none or the file is not there. */
+export function spaceBindings(id, home = HOME) {
+  const s = readSpaces(home)?.spaces.find(x => x.id === id);
+  return s?.bindings && typeof s.bindings === "object" ? { ...s.bindings } : {};
 }
 
 /** The instances of one space on disk: [{ chart, removing }] (their release records). */

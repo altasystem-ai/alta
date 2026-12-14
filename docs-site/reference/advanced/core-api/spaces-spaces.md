@@ -127,6 +127,24 @@ interface Space {
 interface Spaces { format: typeof SPACES_FORMAT; spaces: Space[] }
 ```
 
+### `talkFor` <Badge type="info" text="function" />
+
+The channel group of its space an instance's channel needs go to (RFC 0020 §8): the lead's instance, the first group
+`for` `lead` or `all`; a member's, the first `for` `members` or `all`. Undefined when the space has none for it.
+
+```ts
+function talkFor(talk: readonly Talk[] | undefined, lead: boolean): Talk | undefined
+```
+
+### `talkOfInstance` <Badge type="info" text="function" />
+
+The release's `talk` (RFC 0020 §8): `<need id>` → `<talk id>` for each channel need bound to the provider of the
+instance's group. A need bound to another provider (`inbox`, …) keeps no group.
+
+```ts
+function talkOfInstance(talk: readonly Talk[] | undefined, lead: boolean, bindings: Readonly<Record<string, { kind: string; provider?: string; status: string }>>): Record<string, string>
+```
+
 ### `defaultSpaces` <Badge type="info" text="const" />
 
 The file of a machine where the owner never made a space: `default` alone.

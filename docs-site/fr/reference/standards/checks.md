@@ -39,7 +39,7 @@ Ce qu'une étape peut prouver : `check.type` nomme l'un d'eux. Une vérification
 | [`model`](#model) | the runtime's default model thinks with that mind. | le serveur du propriétaire, en lisant la machine | 0.2 |
 | [`bin`](#bin) | the program is installed (and, for a known one, its version command answers). | le serveur du propriétaire, en lisant la machine | 0.3 |
 | [`permission`](#permission) | the runtime's app on this Mac has that permission. | le serveur du propriétaire, en lisant la machine | 0.3 |
-| [`channel`](#channel) | the channel has an account (`configured`), and no pairing request waits (`paired`). | le serveur du propriétaire, en lisant la machine | 0.3 |
+| [`channel`](#channel) | the channel has an account (`configured`), and no pairing request waits (`paired`); with `group`, for that group of the space. | le serveur du propriétaire, en lisant la machine | 0.3 |
 | [`account`](#account) | the account is connected (with that scope). | le serveur du propriétaire, en lisant la machine | 0.3 |
 | [`backup`](#backup) | a backup younger than `maxAgeHours` exists (and its restore test passed). | le serveur du propriétaire, en lisant la machine | 0.3 |
 | [`part`](#part) | the install engine says that part is done (its marker), applied with these `inputs` when given: a part applied with another provider is to apply again. | le serveur du propriétaire, en lisant la machine | 0.3 |
@@ -394,12 +394,13 @@ Passe quand : the runtime's app on this Mac has that permission.
 
 ## `channel` {#channel}
 
-Passe quand : the channel has an account (`configured`), and no pairing request waits (`paired`).
+Passe quand : the channel has an account (`configured`), and no pairing request waits (`paired`); with `group`, for that group of the space.
 
 | Champ | Ce que c'est | Requis |
 |---|---|---|
 | `id` | a chat channel, e.g. `telegram` | oui |
 | `state` | `configured` (default) or `paired` | non |
+| `group` | a channel group of a space, by its runtime name (`<space>--<talk id>`; set by the engine) | non |
 
 **Répondu par** le serveur du propriétaire, en lisant la machine · **Depuis** 0.3
 

@@ -610,7 +610,9 @@ first rule that applies:
 3. **One candidate** (pinned): bound when connected, else a connection step. An opt-in provider that is not the
    owner's default is asked instead (`choose`).
 4. **The owner's choice**: the owner's default of that kind is a candidate (and the need does not say `reuse: "ask"`):
-   bound, no question.
+   bound, no question. For an instance of a space, the space's choice comes first: its `bindings` of that kind
+   (alta-spaces-0.1), else the owner's default. The answer of a need step of the instance that holds the role `lead`
+   becomes the space's choice of that kind (as a `system` chart's answer becomes the owner's, §14).
    4b. **The chart's default**: the need's `default` is a candidate (so the machine can carry it) and none of the rules
    before applies: bound, no question; the step shows the binding line and "change". A first install binds it
    silently; an owner whose default of the kind is another candidate is bound to theirs by rule 4.
@@ -1381,7 +1383,11 @@ declares with `share: "space"`, named in `space.uses` (section 3b), counts as de
 once per space under `<space>--<server>`, with its secrets asked once; it belongs to the space, not to the chart.
 Another instance of the space uses it with `"space": { "uses": ["mcp:<server>"] }`; with no instance that declares it
 in the space, that chart is `Blocked` (`ConnectionMissing`). An instance that declares the same server id another way
-(`from`, `args`, `env`, `headers` or `secrets`) is refused at consent (`ConnectionDiffers`). Alta's own server is never
+(`from`, `args`, `env`, `headers` or `secrets`) is refused at consent (`ConnectionDiffers`). Two instances that
+declare it the same way own one server, never a conflict ("One owner per object"): the instance of the space installed
+first registers it; the step `part-mcp-<server>` of each one installed after it is a check (`mcp { server }`, "Use the
+space's MCP server <server>"), with no secret asked; a removal leaves the server in place while another instance
+declares it. Alta's own server is never
 shared: it is registered once per instance. A server id never starts with `alta-`, and an agent never names
 `mcp.alta-<…>.<tool>`: that is the runtime name of an instance's Alta server (`chart.mcp-alta`).
 
@@ -1879,8 +1885,10 @@ The release's condition is the worst of its parts and proofs, in the order `Fail
 `~/.local/state/alta/charts/<id>/release.json` for a chart of the machine scope, and
 `~/.local/state/alta/spaces/<space>/charts/<id>/release.json` for an instance of a chart of space scope (section 3b,
 [alta-spaces-0.1](alta-spaces-0.1) §7): `{ chart, space, version, revision, digest, values, valuesDigest, installedAt,
-conditions, reason, replaced?, from?, kept, pinned?, pinReason?, bindings?, render, runtime?, labels? }`, mode 600, never a secret.
-`space` is the instance's scope: a space id, or `machine`.
+conditions, reason, replaced?, from?, kept, pinned?, pinReason?, bindings?, talk?, render, runtime?, labels? }`, mode 600, never a secret.
+`space` is the instance's scope: a space id, or `machine`. `talk` maps each channel need that goes to a channel group
+of the space to that group's id (`{ "messages": "main" }`, alta-spaces-0.1 §3): written at the consent, kept by an
+upgrade; the need's connection steps then run for that group (§15).
 `render` holds what the render marks of its agents' files become (section 9, "Render marks"). `bindings`
 maps each need to the provider bound (`{ "mind": "claude" }`); the providers of every record are the machine's connected
 providers. `runtime` is `{ id, version, adapter, target }` (alta-runtime §9). `labels` maps each object the revision kept from an

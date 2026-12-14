@@ -36,6 +36,7 @@ import { basename, dirname, join, relative, sep } from "node:path";
 import { HOME, ROOT } from "./paths.mjs";
 import { answersPath, archiveSlot, carriesFor, CHART_ID, chartsDir, installedChart, instances, MACHINE, release, releaseBindings, releasePath, releaseScope, sources, ownerSetup, STATE } from "./charts.mjs";
 import { DEFAULT_SPACE, listSpaces } from "../spaces/paths.mjs";
+import { readSpaces, setSpaceBinding } from "../spaces/store.mjs";
 import { core } from "./core.mjs";
 import { dropChart, grantRepair, readPolicy } from "../charts/grants.mjs";
 import { pulledRoots } from "./market.mjs";
@@ -325,7 +326,7 @@ const refuseOwned = (c, scope) => {
  * A chart of the catalog (or the kept copy a rollback installs again: `kept`), checked for this machine and these
  * values, as `alta lint` checks it: { c, folder } or an error with its status.
  */
-function vet({ id, values = {}, bindings, localOnly, partial = false }, host, kept) {
+function vet({ id, values = {}, bindings, localOnly, partial = false, space }, host, kept) {
   if (!CHART_ID.test(String(id ?? ""))) throw err(400, "id: a chart id");
   if (!values || typeof values !== "object" || Array.isArray(values)) throw err(400, "values: an object");
   const folder = kept ?? catalogFolders().get(id);
@@ -336,7 +337,10 @@ function vet({ id, values = {}, bindings, localOnly, partial = false }, host, ke
   const problems = C.checkChart(c, { files: filesOf(folder), folder: kept ? id : basename(folder), others });
   if (problems.length) throw err(422, "this chart does not pass its check", { problems });
   if (bindings !== undefined && (!bindings || typeof bindings !== "object" || Array.isArray(bindings) || Object.values(bindings).some(x => typeof x !== "string"))) throw err(400, "bindings: an object of need id → provider");
-  const w = ownerSetup({ picked: bindings, localOnly: localOnly === true });
+  // In a space, the space's defaults per kind come first (rule 4 of `bind`, RFC 0020 §9); a chart of the machine scope
+  // reads the owner's.
+  const where = SP.chartScope(c) === "machine" ? MACHINE : spaceArg(space) && space !== MACHINE ? space : DEFAULT_SPACE;
+  const w = ownerSetup({ picked: bindings, localOnly: localOnly === true, space: where });
   const can = P.installability(c, host, w);
   if (!can.ok) throw err(409, can.detail, { reason: can.reason });
   for (const [need, p] of Object.entries(bindings ?? {})) {
@@ -608,7 +612,7 @@ function refuseScopeChange(before, c) {
 
 /** What installing does, read only: the chart, its values with defaults, and its install plan. */
 export function template({ id, values = {}, bindings: picked, localOnly, space }, host) {
-  const { c, folder, bindings } = vet({ id, values, bindings: picked, localOnly }, host);
+  const { c, folder, bindings } = vet({ id, values, bindings: picked, localOnly, space }, host);
   const all = V.withDefaults(c.values, values);
   const scope = scopeFor(c, spaceArg(space));
   const r = release(id, scope);
@@ -627,7 +631,7 @@ export function template({ id, values = {}, bindings: picked, localOnly, space }
   return { chart: c, space: scope, values: all, digest: digest(folder), from: catalogFrom(id) ?? null, installable: P.installability(c, host, ownerSetup({ picked, localOnly })),
     ...(blocked ? { blocked: { state: "Blocked", ...blocked } } : {}),
     ...(c.needs ? { bindings } : {}),
-    plan: P.installPlan(c, { values: all, installed: installed(scope), bindings, carries, runtime: boundRuntime(id) ?? undefined, sources: sources(), host, repairPolicy, keep, ...spacePlanOptions(c, scope), ...(r ? { retired: retiredParts(r, c) } : {}) }),
+    plan: P.installPlan(c, { values: all, installed: installed(scope), bindings, carries, runtime: boundRuntime(id) ?? undefined, sources: sources(), host, repairPolicy, keep, ...spacePlanOptions(c, scope, bindings), ...(r ? { retired: retiredParts(r, c) } : {}) }),
     ...(Object.keys(keep).length ? { kept: Object.entries(keep).map(([k, owner]) => ({ kind: k.slice(0, k.indexOf(":")), id: k.slice(k.indexOf(":") + 1), owner })) } : {}),
     ...(refusal && !r ? { refused: refusal } : {}),
     repairPolicy, repairs: repairChoices(B.expandChart(c, bindings, { carries }), repairPolicy),
@@ -645,9 +649,24 @@ const spaceOf = scope => (scope === MACHINE ? null : scope);
  * space and the blocks a chart of it fills (alta-knowledge-0.1 §3), the agents the chart's threads reach there now
  * (RFC 0023 §9). Nothing for the machine scope.
  */
-function spacePlanOptions(c, scope) {
+function spacePlanOptions(c, scope, bindings) {
   if (scope === MACHINE) return {};
-  return { space: scope, ...knowledgePlanOptions(c, { space: scope }), threads: consentPeers(scope, c.id) };
+  const held = OWN.sharedHeld(c, otherReleases(c.id, scope, { before: true }));
+  const talk = talkOf(c, scope, bindings);
+  return { space: scope, ...knowledgePlanOptions(c, { space: scope }), threads: consentPeers(scope, c.id), ...(held.length ? { sharedHeld: held } : {}), ...(Object.keys(talk).length ? { talk } : {}) };
+}
+
+/**
+ * The channel group of its space each channel need of an instance goes to (RFC 0020 §8): the release's `talk` when it
+ * has one, else from the space's groups and the needs' bindings. {} in the machine scope or a space with no group.
+ */
+function talkOf(c, scope, bindings) {
+  if (scope === MACHINE) return {};
+  const kept = release(c.id, scope)?.talk;
+  if (kept && typeof kept === "object") return kept;
+  if (!bindings) return {};
+  const groups = readSpaces()?.spaces.find(s => s.id === scope)?.talk;
+  return SP.talkOfInstance(groups, Object.hasOwn(SP.chartRoles(c), SP.LEAD_ROLE), bindings);
 }
 
 /** Refuses an install whose space block another chart of the space declares with another max (alta-knowledge-0.1 §1). */
@@ -665,7 +684,7 @@ export const NOT_SERVED = (id, scope) => `this server does not serve the plan of
  * and history records and keeps a copy of the chart folder; each change is then planned and agreed as a quest step.
  */
 export async function admit({ id, values = {}, grants = [], replaceEdited = false, bindings: picked, localOnly, space }, host, { drivable, auto = false } = {}) {
-  const { c, folder, bindings } = vet({ id, values, bindings: picked, localOnly }, host);
+  const { c, folder, bindings } = vet({ id, values, bindings: picked, localOnly, space }, host);
   const scope = scopeFor(c, spaceArg(space), { strict: true });
   const allow = chosenGrants(B.expandChart(c, bindings, { carries: carriesFor(c) }), grants);
   for (const s of c.services ?? []) {
@@ -687,7 +706,7 @@ export async function admit({ id, values = {}, grants = [], replaceEdited = fals
   const kept = keepVersion(id, c.version, folder, d);
   const bound = B.bindingIds(bindings);
   const labels = carriedLabels(before, c, before ? rewrittenAgents(before, c, folder) : undefined);
-  const rec = record(id, scope, before, { ...(labels ? { labels } : {}), version: c.version, digest: d, values: V.withDefaults(c.values, values), ...(Object.keys(bound).length ? { bindings: bound } : {}), folder, kept, reason: before ? "upgrade" : "install",
+  const rec = record(id, scope, before, { ...(labels ? { labels } : {}), version: c.version, digest: d, values: V.withDefaults(c.values, values), ...(Object.keys(bound).length ? { bindings: bound } : {}), ...(Object.keys(talkOf(c, scope, bindings)).length ? { talk: talkOf(c, scope, bindings) } : {}), folder, kept, reason: before ? "upgrade" : "install",
     ...(auto && before ? { auto: true } : {}), ...(runtime ? { runtime } : {}) });
   const now = rec.installedAt;
   for (const s of c.services ?? []) writePrivate(serviceFile(s.id), { id: s.id, owner: id, label: s.label, ...(s.port ? { port: s.port, protocol: s.protocol ?? "http" } : {}), since: now });
@@ -728,12 +747,12 @@ export async function updateDueCharts(host, { drivable } = {}) {
  * step. A chart already installed is left as it is (its install dialog was the consent).
  */
 export async function consent({ id, space }, host) {
-  const probe = vet({ id, values: {}, partial: true }, host);
+  const probe = vet({ id, values: {}, partial: true, space }, host);
   const scope = scopeFor(probe.c, spaceArg(space), { strict: true });
   const have = release(id, scope);
   if (have) return { ok: true, chart: id, space: scope, version: have.version, revision: have.revision ?? 1, written: false };
   const values = V.prefilled(probe.c.values, sources());
-  const { c, folder, bindings } = vet({ id, values, partial: true }, host);
+  const { c, folder, bindings } = vet({ id, values, partial: true, space }, host);
   for (const s of c.services ?? []) {
     const held = readJson(serviceFile(s.id));
     if (held && held.owner !== id) throw err(409, `the service ${s.id} is owned by ${held.owner}`, { reason: "ServiceOwned", owner: held.owner });
@@ -745,7 +764,8 @@ export async function consent({ id, space }, host) {
   const d = digest(folder);
   const kept = keepVersion(id, c.version, folder, d);
   const answered = B.bindingIds(Object.fromEntries(Object.entries(bindings).filter(([, b]) => P.answeredBinding(b))));
-  const rec = record(id, scope, null, { version: c.version, digest: d, values, ...(Object.keys(answered).length ? { bindings: answered } : {}), folder, kept, reason: "install", ...(runtime ? { runtime } : {}) });
+  const talk = talkOf(c, scope, bindings);
+  const rec = record(id, scope, null, { version: c.version, digest: d, values, ...(Object.keys(answered).length ? { bindings: answered } : {}), ...(Object.keys(talk).length ? { talk } : {}), folder, kept, reason: "install", ...(runtime ? { runtime } : {}) });
   for (const s of c.services ?? []) writePrivate(serviceFile(s.id), { id: s.id, owner: id, label: s.label, ...(s.port ? { port: s.port, protocol: s.protocol ?? "http" } : {}), since: rec.installedAt });
   return { ok: true, chart: id, space: scope, version: c.version, revision: rec.revision, written: true, quest: questOf(id, scope) };
 }
@@ -801,10 +821,12 @@ export async function answer({ id, value, answer: x, need, provider, space }, ho
     fields.values = V.afterAnswer(c.values, r.values ?? {}, v, kind === "boolean" ? x === true || x === "true" : kind === "number" ? Number(x) : x);
   } else {
     const n = String(need), p = String(provider ?? "");
-    const b = N.bind(c, ownerSetup(), host)[n];
+    const b = N.bind(c, ownerSetup({ space: scope }), host)[n];
     if (!b) throw err(400, `${n} is not a need of ${id}`);
     if (!N.canPick(b, p)) throw err(400, `${p} cannot be bound to ${n} here (${b.candidates.join(", ") || "none"})`);
     if (c.kind === "system" && p !== N.NO_PROVIDER) { const o = N.ownerAnswer(b.kind, p); if (o) writeOwner(o); }
+    // The lead's instance answers for its space: the provider becomes the space's default of the kind (RFC 0020 §9).
+    if (scope !== MACHINE && p !== N.NO_PROVIDER && Object.hasOwn(SP.chartRoles(c), SP.LEAD_ROLE)) setSpaceBinding(scope, b.kind, p);
     fields.bindings = { ...(r.bindings ?? {}), [n]: p };
   }
   const rec = { ...r, ...fields, ...(fields.values ? { valuesDigest: valuesDigest(fields.values) } : {}) };
@@ -829,7 +851,7 @@ async function changeOf({ id, need, provider, space }, host) {
   const c = readJson(join(r.folder ?? "", "chart.json"));
   if (c?.id !== id) throw err(409, `the files of ${id} are not here`);
   const n = String(need ?? ""), p = String(provider ?? "");
-  const b = N.bind(c, ownerSetup(), host)[n];
+  const b = N.bind(c, ownerSetup({ space: scope }), host)[n];
   if (!b) throw err(400, `${n} is not a need of ${id}`);
   if (!N.canPick(b, p)) throw err(400, `${p} cannot be bound to ${n} here (${b.candidates.join(", ") || "none"})`);
   if (!(await isReady(id, scope))) return { r, scope, n, p, ready: false };
@@ -894,13 +916,13 @@ function rollbackOf(id, revision, space) {
 /** What going back does, read only: the revision gone back to, its chart, values and plan, and the refusals. */
 export function rollbackPlan({ id, revision, space }, host) {
   const { r, scope, target, folder } = rollbackOf(id, revision, space);
-  const { c } = vet({ id, values: target.values ?? {} }, host, folder);
+  const { c } = vet({ id, values: target.values ?? {}, space: scope }, host, folder);
   const all = V.withDefaults(c.values, target.values ?? {});
   const no = K.revisionRefusal(r, c.version, "rollback");
   const owned = ownerConflicts(c, scope);
   return { chart: c, space: scope, values: all, installable: P.installability(c, host),
     from: { revision: r.revision ?? 1, version: r.version }, to: { revision: target.revision, version: target.version },
-    plan: P.installPlan(c, { values: all, installed: installed(scope), rollback: { from: r.version }, bindings: releaseBindings(c, r, host), carries: carriesFor(c), runtime: boundRuntime(id) ?? undefined, repairPolicy: readPolicy().policy, keep: keepOnRemove(c, scope), ...spacePlanOptions(c, scope), retired: retiredParts(r, c) }),
+    plan: P.installPlan(c, { values: all, installed: installed(scope), rollback: { from: r.version }, bindings: releaseBindings(c, r, host), carries: carriesFor(c), runtime: boundRuntime(id) ?? undefined, repairPolicy: readPolicy().policy, keep: keepOnRemove(c, scope), ...spacePlanOptions(c, scope, releaseBindings(c, r, host)), retired: retiredParts(r, c) }),
     ...(owned.length ? { refused: { reason: "ObjectOwned", detail: OWN.conflictDetail(id, owned), owned } } : no ? { refused: { reason: no.refusal, detail: no.detail } } : {}),
     edited: editedFiles(r), rewrite: rewriteSteps(r, c, folder) };
 }
@@ -908,7 +930,7 @@ export function rollbackPlan({ id, revision, space }, host) {
 /** The owner goes back to an earlier revision: a new revision with its version, its values and its kept files. */
 export function rollback({ id, revision, replaceEdited = false, space }, host) {
   const { r, scope, target, folder } = rollbackOf(id, revision, space);
-  const { c } = vet({ id, values: target.values ?? {} }, host, folder);
+  const { c } = vet({ id, values: target.values ?? {}, space: scope }, host, folder);
   refuseOwned(c, scope);
   refuseBlockConflict(c, scope);
   refuseScopeChange(r, c);
@@ -1033,7 +1055,7 @@ export function catalogInstall(id, host, space) {
   try { scope = scopeFor(c, space); } catch { return null; }
   const have = installed(scope === MACHINE ? DEFAULT_SPACE : scope);
   if (releaseScope(id, scope) === scope) return null;   // installed there: installedCharts serves it
-  return { chart: c, options: { change: "control", installed: ownRuntime(c, have), setup: ownerSetup(), carries: carriesFor(c), sources: sources(), ...(host ? { host } : {}), repairPolicy: readPolicy().policy, ...spacePlanOptions(c, scope) } };
+  return { chart: c, options: { change: "control", installed: ownRuntime(c, have), setup: ownerSetup({ space: scope }), carries: carriesFor(c), sources: sources(), ...(host ? { host } : {}), repairPolicy: readPolicy().policy, ...spacePlanOptions(c, scope, N.bind(c, ownerSetup({ space: scope }), host)) } };
 }
 
 /**
@@ -1050,7 +1072,7 @@ export function installedCharts(host) {
     if (!c || c.id !== id) continue;
     const have = installed(scope === MACHINE ? DEFAULT_SPACE : scope);
     const back = r.reason === "rollback" && typeof r.replaced?.version === "string" ? { rollback: { from: r.replaced.version } } : {};
-    out.push({ chart: c, removing: !!r.removing, options: { change: "control", values: r.values, installed: have, ...back, bindings: releaseBindings(c, r, host), carries: carriesFor(c), runtime: boundRuntime(id) ?? undefined, sources: src, ...(host ? { host } : {}), repairPolicy, keep: keepOnRemove(c, scope), ...spacePlanOptions(c, scope), retired: retiredSince(r, c, scope) } });
+    out.push({ chart: c, removing: !!r.removing, options: { change: "control", values: r.values, installed: have, ...back, bindings: releaseBindings(c, r, host), carries: carriesFor(c), runtime: boundRuntime(id) ?? undefined, sources: src, ...(host ? { host } : {}), repairPolicy, keep: keepOnRemove(c, scope), ...spacePlanOptions(c, scope, releaseBindings(c, r, host)), retired: retiredSince(r, c, scope) } });
   }
   return out;
 }

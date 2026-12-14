@@ -73,6 +73,15 @@ Talk { id: ^[a-z][a-z0-9-]{0,31}$, title: string, provider: <channel provider id
 - The server writes `default` the first time it starts, with the title "This machine" (« Cette machine » in French),
   which the owner may change. `default` is never removed.
 - `alta lint` detects the file by its `format` and checks it (`checkSpaces`).
+- **A space's bindings.** `bind` (alta-chart-0.1 §4a, rule 4) reads the space's choice of a kind before the owner's
+  default. The server writes `bindings.<kind>` when a need step of the instance that holds the role `lead` is
+  answered (`setSpaceBinding`); `none` is never written.
+- **A channel group.** An instance's channel needs bound to the group's provider go to the first group `for` `lead`
+  or `all` (the lead's instance) or `members` or `all` (a member's) (`talkFor`, `talkOfInstance`); its release keeps
+  `talk: { <need id>: <talk id> }`. The need's connection steps (`channel.connect`, `channel.pair-approve`) then take
+  `space` and `talk`, the adapter keeps the group under `runtimeName(space, talk id)` (the bind's `args.group`,
+  alta-runtime-0.1 §3), and their proofs read `channel { id, group }`. A group already connected passes its proof:
+  it is connected once per space. No route adds a group to the file in this version.
 
 ## 4. A chart's scope and roles
 
@@ -112,7 +121,7 @@ The refusals (`SPACE_REFUSALS`) are `SpaceMissing` (a space is needed and none i
 
 The runtime knows no space. Each object of an instance takes a **runtime name** (`runtimeName`):
 
-| Scope | An agent, an automation key, an MCP server |
+| Scope | An agent, an automation key, an MCP server, a channel group |
 |---|---|
 | the machine scope, and the space `default` | the id as written (`writer`) |
 | any other space | `<space>--<id>` (`atelier-nord--writer`) |

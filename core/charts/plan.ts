@@ -37,7 +37,7 @@ import { knowledgeLines, type Knowledge } from "./knowledge";
 import { threadsConsentLines, type ThreadsConsentOptions } from "./threads";
 import { ownedByPart, ownedKey } from "./owners";
 import { holds, prefilled, fromsOf, refOf, resolveRefs, suggested, valueInput, valueSource, withDefaults, type ValueSources } from "./values";
-import { runtimeCheck } from "../spaces/spaces";
+import { runtimeCheck, runtimeName } from "../spaces/spaces";
 
 type T2 = { en: string; fr: string };
 const t = (en: string, fr: string): T2 => ({ en, fr });
@@ -258,6 +258,12 @@ export interface PlanOptions {
    *  parts included (an MCP server's `mcp-<id>`), with that revision's arguments: each one whose executor has an inverse
    *  becomes a step `retire-<id>` that takes away what it made (alta-chart §15, "An upgrade takes away a removed part"). */
   retired?: ChartPart[];
+  /** The servers this chart declares with `share: "space"` that an instance of its space installed before it registered
+   *  already (RFC 0020 §9, core/charts/owners.ts `sharedHeld`): each one's step proves it is there, with no secret asked. */
+  sharedHeld?: readonly string[];
+  /** The channel group of its space each channel need goes to (RFC 0020 §8, the release's `talk`): the provider's
+   *  connection steps run for that group (`space`, `talk`), each proven by `channel { id, group }`. */
+  talk?: Readonly<Record<string, string>>;
   /** The space blocks some chart of that space declares: a read of another block gets a line that says no chart fills it. */
   filledBlocks?: readonly string[];
 }
@@ -536,6 +542,10 @@ function installSteps(chart: Chart, o: PlanOptions) {
   const expanded = new Map((c.parts ?? []).map(p => [p.id, p]));
   const platforms = (c.support?.platforms ?? []).map(x => x.os);
   const partStep = (p: ChartPart) => {
+    // A server of the space another instance registered (RFC 0020 §9): registered once, its secrets asked once.
+    const server = p.do === "mcp.add" ? String(p.args?.server ?? "") : "";
+    if (server && o.sharedHeld?.includes(server) && checkOf(p))
+      return { id: `part-${p.id}`, kind: "check", title: t(`Use the space's MCP server ${server}`, `Utiliser le serveur MCP ${server} de l'espace`), check: checkOf(p) } as Step;
     const args = resolveRefs(p.args as Record<string, unknown>, chosen);
     if (p.do === "agent.create" || p.do === "agent.archive" || p.do === "skill.install" || p.do === "flow.add" || p.do === "mcp.add" || p.do === "alta.connect") args.chart = c.id;
     // An instance of a space other than default: its executors name its runtime objects `<space>--<id>` (RFC 0020 §5).
@@ -560,11 +570,15 @@ function installSteps(chart: Chart, o: PlanOptions) {
   const checkOf = (p: ChartPart): Check | undefined => inSpace(stepCheck(ownParts.get(p.id)?.proof ?? p.proof, k => boundProof(chart, bindings, k)));
   const ownSignins = new Map(signins);
   const chartSignins = new Set(Object.keys(chart.signins ?? {}));
-  const placeSignin = (id: string) => {
-    const s = ownSignins.get(id);
+  const placeSignin = (id: string, group?: string) => {
+    // A channel group connects even when its provider is connected for the machine: the provider's row gives its steps.
+    const s = ownSignins.get(id) ?? (group ? Object.values(bindings).flatMap(b => provider(b.provider)?.signins ?? []).find(ps => ps.id === id) as (typeof signins)[number][1] | undefined : undefined);
     if (!s || placed.has(`signin-${id}`)) return;
-    for (const r of s.requires ?? []) if (r.startsWith("signin:")) placeSignin(r.slice(7));
+    for (const r of s.requires ?? []) if (r.startsWith("signin:")) placeSignin(r.slice(7), group);
     const args = resolveRefs(s.args as Record<string, unknown>, chosen);
+    // A channel group of the space (RFC 0020 §8): its connection names the group; its proof reads that group.
+    const grouped = group && (s.use === "channel.connect" || s.use === "channel.pair-approve");
+    if (grouped) { args.space = o.space ?? "default"; args.talk = group; }
     const asked = askedInputs(s.use, args);
     const before = owner;
     // A sign-in of the chart's own comes with itself; a provider's, with the need it is bound for.
@@ -578,7 +592,7 @@ function installSteps(chart: Chart, o: PlanOptions) {
       id: `signin-${id}`, kind: "action",
       ...(chartSignins.has(id) ? { title: signinTitle(s.use, s.args ?? {}, id), ...(s.why ? { hint: s.why as T2 } : {}) } : { title: (s.why as T2) ?? t(`Sign in: ${id}`, `Connexion : ${id}`) }),
       ...(asked.inputs.length ? { inputs: asked.inputs } : {}),
-      run: { do: s.use, args: { ...args, ...asked.args } }, check: s.proof,
+      run: { do: s.use, args: { ...args, ...asked.args } }, check: grouped && s.proof?.type === "channel" ? { ...s.proof, group: runtimeName(o.space ?? "default", group) } as Check : s.proof,
     } as Step);
     owner = before;
   };
@@ -591,7 +605,10 @@ function installSteps(chart: Chart, o: PlanOptions) {
     owner = `need:${n}`;
     push(st);
     // The provider's sign-ins (when it must be connected), then the sites of a browser, then the bind into the runtime.
-    if (connects(b)) for (const ps of provider(b.provider)?.signins ?? []) placeSignin(ps.id);
+    // A channel need that goes to a group of its space connects that group, once per space (RFC 0020 §8).
+    const group = b.kind === "channel" ? o.talk?.[n] : undefined;
+    if (group) for (const ps of provider(b.provider)?.signins ?? []) placeSignin(ps.id, group);
+    else if (connects(b)) for (const ps of provider(b.provider)?.signins ?? []) placeSignin(ps.id);
     // The sites of a browser need: the owner signs in to each one in the bound browser, by hand (`human: external`:
     // the password goes to the site only). No read-only check sees a browser session yet: the owner's word proves it.
     for (const x of siteSignins(b)) push({ id: `signin-${x.id}`, kind: "manual", human: "external", title: x.title, hint: x.hint } as Step);

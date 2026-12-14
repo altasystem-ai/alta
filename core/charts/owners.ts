@@ -55,14 +55,40 @@ export function ownedByPart(p: Pick<ChartPart, "do" | "args">, args: Record<stri
  * `others`: the first chart that declares an object is its owner.
  */
 export function ownerConflicts(c: Pick<Chart, "id" | "agents" | "automations" | "mcp">, others: readonly Pick<Chart, "id" | "agents" | "automations" | "mcp">[]): OwnerConflict[] {
-  const held = new Map<string, string>();
-  for (const o of others) if (o.id !== c.id) for (const x of ownedBy(o)) if (!held.has(ownedKey(x))) held.set(ownedKey(x), o.id);
-  return ownedBy(c).flatMap(x => { const owner = held.get(ownedKey(x)); return owner ? [{ ...x, owner }] : []; });
+  const mine = spaceShared(c);
+  return heldBy(c, others).filter(x => !(x.kind === "mcp" && mine.has(x.id) && x.shared)).map(({ shared: _s, ...x }) => x);
 }
 
-/** `<kind>:<id>` → the other installed chart that declares it too: what a removal of `c` leaves in place. */
+/** The servers a chart declares with `share: "space"` (RFC 0020 §9), by their runtime name. */
+const spaceShared = (c: Pick<Chart, "mcp">): Set<string> =>
+  new Set(Object.entries(mcpOf(c)).filter(([, s]) => (s as McpServer)?.share === "space").map(([id, s]) => mcpName(id, s as McpServer)));
+
+/** Every object of `c` one of `others` declares too, with whether that one shares it with the space (`share: "space"`). */
+function heldBy(c: Pick<Chart, "id" | "agents" | "automations" | "mcp">, others: readonly Pick<Chart, "id" | "agents" | "automations" | "mcp">[]): (OwnerConflict & { shared: boolean })[] {
+  const held = new Map<string, { owner: string; shared: boolean }>();
+  for (const o of others) if (o.id !== c.id) {
+    const shared = spaceShared(o);
+    for (const x of ownedBy(o)) if (!held.has(ownedKey(x))) held.set(ownedKey(x), { owner: o.id, shared: x.kind === "mcp" && shared.has(x.id) });
+  }
+  return ownedBy(c).flatMap(x => { const h = held.get(ownedKey(x)); return h ? [{ ...x, ...h }] : []; });
+}
+
+/**
+ * `<kind>:<id>` → the other installed chart that declares it too: what a removal of `c` leaves in place. A server two
+ * instances of a space declare with `share: "space"` is one server of the space (RFC 0020 §9): never a conflict, kept
+ * while one of them is installed.
+ */
 export function sharedWith(c: Pick<Chart, "id" | "agents" | "automations" | "mcp">, others: readonly Pick<Chart, "id" | "agents" | "automations" | "mcp">[]): Record<string, string> {
-  return Object.fromEntries(ownerConflicts(c, others).map(x => [ownedKey(x), x.owner]));
+  return Object.fromEntries(heldBy(c, others).map(x => [ownedKey(x), x.owner]));
+}
+
+/**
+ * The servers `c` declares with `share: "space"` that one of `others` (the instances of its space installed before it)
+ * declares the same way: registered once per space, by the first; `c`'s own step only proves it is there.
+ */
+export function sharedHeld(c: Pick<Chart, "id" | "agents" | "automations" | "mcp">, others: readonly Pick<Chart, "id" | "agents" | "automations" | "mcp">[]): string[] {
+  const mine = spaceShared(c);
+  return [...new Set(heldBy(c, others).filter(x => x.kind === "mcp" && x.shared && mine.has(x.id)).map(x => x.id))];
 }
 
 /** What to change in the chart `id` so that it owns its own object, in one line. */

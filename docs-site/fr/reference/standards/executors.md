@@ -441,6 +441,8 @@ Connects a chat channel (Telegram, WhatsApp): the bot token typed in the card, o
 |---|---|---|---|
 | `channel` | choice | `telegram`, `whatsapp` | oui |
 | `token` | secret |  | non |
+| `space` | text | `^[a-z][a-z0-9-]{1,31}$` | non |
+| `talk` | text | `^[a-z][a-z0-9-]{0,31}$` | non |
 
 **Carte** carte de plan · **Écrit** oui · **Annuler** une commande que la carte montre · **Capacité** `setup` (`--allow-setup`) · **Systèmes** macos, linux · hébergé · **Secret** tool, page, terminal
 
@@ -456,6 +458,8 @@ Approves the pairing code a chat channel sent, through the runtime.
 |---|---|---|---|
 | `channel` | choice | `telegram`, `whatsapp` | oui |
 | `code` | text | at most 16 characters, `^[A-Za-z0-9][A-Za-z0-9-]{0,15}$` | oui |
+| `space` | text | `^[a-z][a-z0-9-]{1,31}$` | non |
+| `talk` | text | `^[a-z][a-z0-9-]{0,31}$` | non |
 
 **Carte** carte de plan · **Écrit** oui · **Annuler** impossible · **Capacité** `setup` (`--allow-setup`) · **Systèmes** macos, linux · hébergé
 
