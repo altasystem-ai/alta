@@ -49,6 +49,7 @@ import { describeHost } from "../lib/mode.mjs";
 import { installedChart, release } from "../lib/charts.mjs";
 import { NOT_SERVED, admit, answer, catalog, catalogFile, change, changePlan, consent, forget, history, markRemoving, pin, rollback, rollbackPlan, template, unpin, updateDueCharts } from "../lib/releases.mjs";
 import { freshen, servesPlan } from "../game.mjs";
+import { driveAgreed } from "../charts/auto-drive.mjs";
 import { count } from "../lib/telemetry.mjs";
 import { refreshSoon, refreshSystem } from "../system/refresh.mjs";
 
@@ -78,6 +79,12 @@ export function startChartUpdates({ every = 6 * 60 * 60 * 1000, first = 30_000 }
       const rows = await updateDueCharts(describeHost(), { drivable: servesPlan });
       for (const r of rows) console.log(`chart ${r.id}: ${r.ok ? `updated ${r.from} → ${r.to}` : `not updated to ${r.to} (${r.error})`}`);
       if (rows.some(r => r.ok)) changed();
+      // The new revision asks nothing new: its steps run with the owner's earlier yes (charts/auto-drive.mjs).
+      for (const r of rows.filter(x => x.ok)) {
+        const d = await driveAgreed(r.id);
+        console.log(`chart ${r.id}: ${d.ran.length} step(s) ran by itself${d.stopped ? `, ${d.stopped.step} ${d.stopped.state}: it waits for the owner` : ""}`);
+        changed();
+      }
     } catch (e) { console.error(`chart updates: ${e.message}`); }
   };
   setTimeout(run, first).unref();

@@ -47,6 +47,14 @@ describe("updateDueCharts", () => {
     expect(releases.history("morning-brief").at(-1)).toMatchObject({ revision: 2, reason: "upgrade", auto: true });
     expect(await releases.updateDueCharts(mac)).toEqual([]);
   });
+  it("never updates in the background a version that asks for more (a widening): it waits for the owner", async () => {
+    const f = join(folder, "chart.json"), c = JSON.parse(readFileSync(f, "utf8"));
+    writeFileSync(f, JSON.stringify({ ...c, version: "1.2.0", capabilities: [...c.capabilities, "setup"] }, null, 2));
+    const [row] = await releases.updateDueCharts(mac);
+    expect(row).toMatchObject({ id: "morning-brief", from: "1.1.0", to: "1.2.0", ok: false, error: "Widens" });
+    expect(row.widens).toContain("capability setup");
+    expect(rel().version).toBe("1.1.0");
+  });
 });
 
 describe("the chart page", () => {

@@ -1830,8 +1830,11 @@ A new revision is refused, before anything is written, when:
 **Automatic updates.** A release that is not pinned updates itself: when the catalog of the machine offers a newer
 version of its chart, a server started with the `install` capability makes the upgrade, with the release's values and
 bindings (those the new version still declares; a new value takes its default, a new need is bound as at an install),
-a while after it starts and then every six hours. The history record says `"auto": true`; the parts of the new
-revision are then planned and agreed like any other. Pinning a release turns its automatic updates off (a chart's
+a while after it starts and then every six hours. The history record says `"auto": true`. A version that widens what
+the owner agreed to (`widenings`: a new capability, permission, agent, repair, sign-in, service or need) never updates in the
+background: it waits for the owner's update and its consent screen. A version that widens nothing asks nothing new,
+so the steps of its install plan run with the owner's earlier yes: each step that has a `run`, needs no input and
+whose proof fails, one after the other, until one does not succeed; that step then waits for the owner. Pinning a release turns its automatic updates off (a chart's
 page has the switch, which pins with a reason or unpins).
 
 **Written at the consent.** A chart installed through a renderer of its plan (its generated steps, or an app's steps that render them) gets its release
