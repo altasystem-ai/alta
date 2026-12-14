@@ -31,7 +31,9 @@ const program = name => { try { return bin(name); } catch { return name; } };
 
 /** Alta's own servers (closed: core/charts/mcp.ts ALTA_MCP): how this machine starts each. */
 const ALTA = {
-  events: () => ({ command: process.execPath, args: [join(ROOT, "server", "events", "cli.mjs"), "mcp"] }),
+  events: () => ({ command: process.execPath, args: [join(ROOT, "server", "events", "cli.mjs"), "mcp"],
+    // In the Mac app the program is the app itself: without this word it would open its window instead of the server.
+    ...(process.versions.electron ? { env: { ELECTRON_RUN_AS_NODE: "1" } } : {}) }),
 };
 
 export function mcpInput({ chart, server } = {}) {
@@ -46,7 +48,7 @@ export function mcpInput({ chart, server } = {}) {
   if (spec.way === "url") return { ...out, http: { url: spec.url, transport: spec.transport, headers: spec.headers } };
   if (spec.way === "alta") {
     const run = ALTA[spec.alta]?.();
-    return run ? { ...out, stdio: { ...run, env: {} } } : { ...out, error: `Alta has no MCP server ${spec.alta}` };
+    return run ? { ...out, stdio: { env: {}, ...run } } : { ...out, error: `Alta has no MCP server ${spec.alta}` };
   }
   const run = spec.way === "npm"
     ? { command: program("npx"), args: ["-y", `${spec.package}@${spec.version}`, ...spec.args] }

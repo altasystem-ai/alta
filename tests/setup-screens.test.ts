@@ -163,3 +163,21 @@ describe("a key typed in the page", () => {
     expect(order).not.toContain("consent");
   });
 });
+
+describe("a step whose plan is made from the chart's release", () => {
+  it("a shipped chart: its release is written, then the plan is asked again; another chart stays blocked", async () => {
+    const order: string[] = [];
+    let there = false;
+    const base = {
+      async game() { return { game: servedGame(mac(64)), checks: {}, proven: {}, host: mac(64), charts: {} }; },
+      async plan() { order.push("plan"); return { planId: "p", executor: "mcp.add", card: there ? {} : { blocked: "the chart flows-inngest is not installed" } }; },
+      async chartConsent(id: string) { order.push(`consent ${id}`); there = true; return {}; },
+    } as unknown as AltaClient;
+    const step = { quest: "core.flows", step: "part-mcp-events" };
+    expect((await journeyClient(base, { shipped: [] }).plan(step)).card.blocked).toBeDefined();
+    expect(order).toEqual(["plan"]);
+    order.length = 0;
+    expect((await journeyClient(base, { shipped: SHIPPED }).plan(step)).card.blocked).toBeUndefined();
+    expect(order).toEqual(["plan", "consent flows-inngest", "plan"]);
+  });
+});
