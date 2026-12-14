@@ -180,7 +180,7 @@ describe("the whole install, part by part, from a virgin machine", () => {
 
   it("map, then modules: every module of the index, and the list says every part is applied", async () => {
     expect((await play("setup.alta-apply", { part: "map" })).run.state).toBe("ok");
-    const all = "sunrise,ipad,remarkable,briefing,external-drive-ingest,people-digest,google,rhythms,local-voice";
+    const all = "ipad,remarkable,briefing,external-drive-ingest,people-digest,google,rhythms,local-voice";
     const { run } = await play("setup.alta-apply", { part: "modules", with: all });
     expect(run.state).toBe("ok");
     for (const id of ["machine", "mind", "memory", "agents", "map", "modules"]) expect((await check({ type: "part", id })).status, id).toBe("pass");
@@ -211,7 +211,7 @@ describe("arguments the server refuses", () => {
     expect(await bad("setup.alta-apply", { part: "agents", telegram: "12345" })).toEqual(["telegram does not have the expected form"]);
     expect(await bad("setup.alta-apply", { part: "agents", display_name: "sk-abc123456789" })).toEqual([expect.stringMatching(/^display_name.*secret/)]);
     expect(await bad("setup.alta-apply", { part: "agents", token: "x" })).toEqual(["unknown argument token"]);
-    expect(await bad("workflow.install", { id: "x" })).toEqual(["id must be one of sunrise, ipad, remarkable, briefing, external-drive-ingest, people-digest, google, rhythms, local-voice, local-transcription, flows-inngest"]);
+    expect(await bad("workflow.install", { id: "x" })).toEqual(["id must be one of ipad, remarkable, briefing, external-drive-ingest, people-digest, google, rhythms, local-voice, local-transcription, flows-inngest"]);
     expect(await bad("memory.import", { source: "obsidian", path: "/etc" })).toEqual(["path must start with ~/ or /Volumes/"]);
     expect(await bad("tablet.pair", { device: "remarkable", code: "abcdefgh" })).toEqual([expect.stringMatching(/^code.*secret/)]);
   });

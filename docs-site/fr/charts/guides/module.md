@@ -22,10 +22,10 @@ Un chart de la communauté ne livre jamais de script à lancer (<ErrorRef id="ch
 
 ## Les modules d'Alta
 
-Les modules d'Alta sont livrés avec Alta OS, et eux seuls peuvent porter des scripts. Voici le module sunrise, qui donne l'heure du prochain lever de soleil chez le propriétaire :
+Les modules d'Alta sont livrés avec Alta OS, et eux seuls peuvent porter des scripts. Voici le module d'import depuis un disque externe, qui importe photos, vidéos et sons d'un disque branché dans la bibliothèque du propriétaire :
 
-<!-- example: docs-site/.generated/charts/module-sunrise.json -->
-```json [modules/sunrise/chart.json]
+<!-- example: docs-site/.generated/charts/module-drive.json -->
+```json [modules/external-drive-ingest/chart.json]
 (drawn from the CLI)
 ```
 

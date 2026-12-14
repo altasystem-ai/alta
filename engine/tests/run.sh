@@ -138,7 +138,7 @@ selftest_part() {   # part, label
 }
 selftest_part core "the parts' steps against fakes"
 selftest_part services "S3 store, add-on supabase, S5 galaxy against fakes"
-selftest_part full "fresh-HOME apply --with sunrise"
+selftest_part full "fresh-HOME apply --with external-drive-ingest"
 
 after=$(fingerprint)
 if [[ $before != $after ]]; then fail+=("sandbox guard"); print "FAIL sandbox guard: the real ~/.openclaw, ~/Library/LaunchAgents or ~/.config/alta changed"

@@ -43,7 +43,6 @@ const EXCEPTIONS: Record<string, [string, string][]> = {
   "modules/google-tools/chart.json": [["", OPENCLAW_MODULE]],
   "modules/people-digest/chart.json": [["", OPENCLAW_MODULE]],
   "modules/rhythms/chart.json": [["", OPENCLAW_MODULE]],
-  "modules/sunrise/chart.json": [["", OPENCLAW_MODULE]],
 };
 
 function walk(dir: string): string[] {

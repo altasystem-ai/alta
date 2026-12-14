@@ -151,7 +151,7 @@ export async function tables() {
     });
     out[`.generated/charts/game-rendering.${lang}.txt`] = table([w.chart, w.game, w.how], rows);
   }
-  out[".generated/charts/module-sunrise.json"] = readFileSync(join(ROOT, "modules/sunrise/chart.json"), "utf8");
+  out[".generated/charts/module-drive.json"] = readFileSync(join(ROOT, "modules/external-drive-ingest/chart.json"), "utf8");
   out[".generated/charts/alta-os.json"] = readFileSync(join(ROOT, "engine/chart.json"), "utf8");
   return out;
 }

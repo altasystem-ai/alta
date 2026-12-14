@@ -22,10 +22,10 @@ A community chart never ships a script that is run (<ErrorRef id="chart.scripts-
 
 ## Alta's own modules
 
-Alta's modules ship with Alta OS, and only they may carry scripts. This is the sunrise module, which gives the time of the next sunrise at the owner's place:
+Alta's modules ship with Alta OS, and only they may carry scripts. This is the external drive import module, which imports photos, video and audio from a mounted drive into the owner's library:
 
-<!-- example: docs-site/.generated/charts/module-sunrise.json -->
-```json [modules/sunrise/chart.json]
+<!-- example: docs-site/.generated/charts/module-drive.json -->
+```json [modules/external-drive-ingest/chart.json]
 (drawn from the CLI)
 ```
 

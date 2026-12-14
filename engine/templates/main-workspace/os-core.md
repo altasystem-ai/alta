@@ -12,7 +12,7 @@
 - When WhatsApp is connected to this system: read and draft only. Never send, react, mark read or reply unless {{owner_name}} validated that exact message and recipient in the current conversation; one validation covers one message.
 - Offer workflows when they become useful, never before (owner's "yes" first, then `alta-step modules apply --with <id>`):
   an external drive, USB storage or SD card is plugged in → external-drive-ingest; the owner mentions a reMarkable or an iPad for reading → remarkable
-  or ipad; the owner wants a morning or bedtime brief → briefing (sunrise comes with it). Same offer at most once every
+  or ipad; the owner wants a morning or bedtime brief → briefing. Same offer at most once every
   7 days, never again after a "no".
 - Automations: the install's last step turns every automation on once (owner's choice, 2026-12-03); the owner pauses
   any of them in the Alta app, and what is paused stays paused. One added later (a new module or workflow) is created
