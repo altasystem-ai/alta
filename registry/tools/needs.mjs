@@ -111,6 +111,7 @@ var NEED_KEYS = [
 	"why",
 	"accept",
 	"model",
+	"tier",
 	"features",
 	"prefer",
 	"default",
@@ -118,6 +119,36 @@ var NEED_KEYS = [
 	"optional",
 	"sites"
 ];
+/**
+* How strong a model a mind need asks for (RFC 0028, closed): the agent is given the model of that tier of the
+* provider the need is bound to (`Provider.tiers`). A mind need with neither `tier` nor `model` takes `strong`.
+*/
+var MIND_TIERS = [
+	"light",
+	"mid",
+	"strong",
+	"strongest"
+];
+var DEFAULT_TIER = "strong";
+/** How the consent step names a tier, after the provider: "Thinking with the Claude subscription, a strong model". */
+var TIER_WORDS = {
+	light: {
+		en: "a light model",
+		fr: "un modèle léger"
+	},
+	mid: {
+		en: "a mid model",
+		fr: "un modèle moyen"
+	},
+	strong: {
+		en: "a strong model",
+		fr: "un modèle fort"
+	},
+	strongest: {
+		en: "the strongest model",
+		fr: "le modèle le plus fort"
+	}
+};
 /** A browser need lists at most this many sites (one sign-in step each). */
 var MAX_SITES = 8;
 /** The sentence the consent screen shows when a need has no `why`. */
@@ -182,6 +213,12 @@ var PROVIDERS = [
 		local: false,
 		word: "claude",
 		models: ["anthropic"],
+		tiers: {
+			light: "anthropic/claude-haiku-5-5",
+			mid: "anthropic/claude-sonnet-5-5",
+			strong: "anthropic/claude-opus-5-5",
+			strongest: "anthropic/claude-fable-5-2"
+		},
 		service: {
 			name: "Claude",
 			hosts: ["claude.ai", "api.anthropic.com"],
@@ -226,6 +263,12 @@ var PROVIDERS = [
 		local: false,
 		word: "codex",
 		models: ["openai", "openai-codex"],
+		tiers: {
+			light: "openai/gpt-6-luna",
+			mid: "openai/gpt-6-astra",
+			strong: "openai/gpt-6.1-sol",
+			strongest: "openai/gpt-6.2-sol"
+		},
 		service: {
 			name: "ChatGPT",
 			hosts: [
@@ -260,6 +303,55 @@ var PROVIDERS = [
 			args: { signin: "need-codex" }
 		}],
 		phrase: t("the ChatGPT subscription", "l'abonnement ChatGPT")
+	},
+	{
+		id: "gemini",
+		kind: "mind",
+		label: t("Gemini", "Gemini"),
+		features: [
+			"tools",
+			"vision",
+			"long-context",
+			"json"
+		],
+		local: false,
+		word: "gemini",
+		models: ["google"],
+		tiers: {
+			light: "google/gemini-3.5-flash-lite",
+			mid: "google/gemini-3.8-flash",
+			strong: "google/gemini-4-argon",
+			strongest: "google/gemini-4-argon"
+		},
+		service: {
+			name: "Gemini API",
+			hosts: ["generativelanguage.googleapis.com", "aistudio.google.com"],
+			account: "paid",
+			homepage: "https://aistudio.google.com"
+		},
+		signins: [{
+			id: "need-gemini",
+			use: "signin.cli",
+			args: {
+				tool: "gemini",
+				flow: "secret"
+			},
+			proof: {
+				type: "signin",
+				tool: "gemini"
+			},
+			why: t("Give the Gemini API key.", "Donner la clé de l'API Gemini.")
+		}],
+		proof: {
+			type: "signin",
+			tool: "gemini"
+		},
+		repairs: [{
+			id: "need-gemini-again",
+			kind: "signin.again",
+			args: { signin: "need-gemini" }
+		}],
+		phrase: t("the Gemini API", "l'API Gemini")
 	},
 	{
 		id: "local",
@@ -685,6 +777,18 @@ var ALERT_PROVIDERS = PROVIDERS.filter((p) => p.alert).map((p) => p.id);
 /** The provider of an alert file's `channel` word (telegram-bot → telegram); a channel no provider has: the word as is. */
 var alertProvider = (channel) => PROVIDERS.find((p) => p.alert === channel)?.id ?? channel;
 var providersOf = (kind) => PROVIDERS.filter((p) => p.kind === kind);
+/**
+* The model an agent whose need is bound to `providerId` is given (RFC 0028 §5): the need's pinned `model`, else the
+* provider's model of the need's tier (`strong` by default). Undefined for a provider with no tiers (a model on this
+* machine: the runtime resolves it) or that is not a mind.
+*/
+function tierModel(providerId, need = {}) {
+	if (typeof need.model === "string" && need.model) return need.model;
+	const p = provider(providerId);
+	if (!p || p.kind !== "mind" || !p.tiers) return void 0;
+	const tier = MIND_TIERS.includes(need.tier) ? need.tier : DEFAULT_TIER;
+	return p.tiers[tier];
+}
 var isObj = (x) => !!x && typeof x === "object" && !Array.isArray(x);
 /** The kind of a need: its `kind`, else its id (`mind`), else the prefix of its id (`mind-deep`). */
 function needKindOf(id, decl) {
@@ -923,7 +1027,8 @@ function bind(chart, setup = {}, machine) {
 			...big.length ? { tooBig: big } : {},
 			...Object.keys(facts).length ? { facts } : {},
 			optional: n.optional,
-			...n.kind === "browser" ? { sites: sitesOf(n) } : {}
+			...n.kind === "browser" ? { sites: sitesOf(n) } : {},
+			...n.kind === "mind" && typeof n.model === "string" ? { model: n.model } : n.kind === "mind" && MIND_TIERS.includes(n.tier) ? { tier: n.tier } : {}
 		};
 		const decided = (p, rule) => ({
 			...base,
@@ -1012,7 +1117,7 @@ function bindingValues(b) {
 	return Object.fromEntries(Object.values(b).filter((x) => x.provider && x.status !== "unmet" && x.status !== "skip").map((x) => [`need:${x.need}`, x.provider]));
 }
 /**
-* The words of one binding on the consent step: "Thinking with the Claude subscription". No subject: a chart's title is
+* The words of one binding on the consent step: "Thinking with the Claude subscription, a strong model". No subject: a chart's title is
 * singular or plural ("The core agents"), so the words never take a verb that agrees with it.
 */
 function bindingWords(b) {
@@ -1027,7 +1132,11 @@ function bindingWords(b) {
 	if (b.kind === "database") return t(`Data kept ${ph.en}`, `Données gardées ${ph.fr}`);
 	if (b.kind === "speech") return t(`Read aloud ${ph.en}`, `Lu à voix haute ${ph.fr}`);
 	if (b.kind === "transcription") return t(`Voice notes transcribed ${ph.en}`, `Messages vocaux transcrits ${ph.fr}`);
-	return b.kind === "mind" ? t(`Thinking with ${ph.en}`, `Réflexion avec ${ph.fr}`) : t(`Messages sent ${ph.en}`, `Messages envoyés ${ph.fr}`);
+	if (b.kind === "mind") {
+		const tw = p.tiers && !b.model ? TIER_WORDS[b.tier ?? "strong"] : void 0;
+		return tw ? t(`Thinking with ${ph.en}, ${tw.en}`, `Réflexion avec ${ph.fr}, ${tw.fr}`) : t(`Thinking with ${ph.en}`, `Réflexion avec ${ph.fr}`);
+	}
+	return t(`Messages sent ${ph.en}`, `Messages envoyés ${ph.fr}`);
 }
 /**
 * Something already on the machine in words, with what is known of it: "PostgreSQL 18, installed with Homebrew, on port
@@ -1129,4 +1238,4 @@ function needService(needId, p, optional = false) {
 		need: needId
 	};
 }
-export { ALERT_PROVIDERS, MAX_SITES, NEED_DATA, NEED_FEATURES, NEED_ID, NEED_KEYS, NEED_KINDS, NEED_WHY, NO_PROVIDER, PROVIDERS, PROVIDER_IDS, RUNTIME_BOUND_MINDS, alertProvider, bind, bindingLines, bindingValues, bindingWords, bindsRuntime, canPick, candidates, checkNeedRefs, factsWords, fitting, hostCarries, inferredKind, isNeedRef, mindOfModel, needKindOf, needRefOf, needService, needsOf, ownerAnswer, ownerFromAnswers, provider, providerWord, providersOf, resolveCheckNeeds, siteService, siteSignins, sitesOf, tooBig, withCheckArg };
+export { ALERT_PROVIDERS, DEFAULT_TIER, MAX_SITES, MIND_TIERS, NEED_DATA, NEED_FEATURES, NEED_ID, NEED_KEYS, NEED_KINDS, NEED_WHY, NO_PROVIDER, PROVIDERS, PROVIDER_IDS, RUNTIME_BOUND_MINDS, TIER_WORDS, alertProvider, bind, bindingLines, bindingValues, bindingWords, bindsRuntime, canPick, candidates, checkNeedRefs, factsWords, fitting, hostCarries, inferredKind, isNeedRef, mindOfModel, needKindOf, needRefOf, needService, needsOf, ownerAnswer, ownerFromAnswers, provider, providerWord, providersOf, resolveCheckNeeds, siteService, siteSignins, sitesOf, tierModel, tooBig, withCheckArg };

@@ -28,7 +28,7 @@ const MIND = (mind: string) => pass({ type: "all", of: [{ type: "part", id: "min
 const CONSENT = pass({ type: "chart", id: OS });
 const WAKE_DONE = {
   ...CONSENT, ...pass({ type: "bin", name: "python3.13" }), ...pass({ type: "part", id: "machine" }), ...pass({ type: "chart", id: OS, need: "mind" }),
-  ...pass({ type: "signin", tool: "claude" }), ...pass({ type: "model", mind: "claude" }), ...pass({ type: "part", id: "mind" }), ...MIND("claude"),
+  ...pass({ type: "signin", tool: "claude" }), ...pass({ type: "model", mind: "claude", primary: true }), ...pass({ type: "part", id: "mind" }), ...MIND("claude"),
   ...pass({ type: "chart", id: OS, value: "agent" }), ...pass({ type: "chart", id: OS, value: "name" }), ...pass({ type: "identity" }),
 };
 /** What the settling beat shows, in order. */

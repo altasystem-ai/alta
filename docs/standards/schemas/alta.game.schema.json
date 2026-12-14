@@ -363,12 +363,13 @@
                               "gh",
                               "openai",
                               "voyage",
+                              "gemini",
                               "postgres",
                               "wacli",
                               "rmapi",
                               "practice"
                             ],
-                            "description": "The sign-in tool whose sign-in the owner has on this machine (`signin`: claude, codex, gh, openai, voyage, practice), read only by the tool's own status command."
+                            "description": "The sign-in tool whose sign-in the owner has on this machine (`signin`: claude, codex, gh, openai, voyage, gemini, practice), read only by the tool's own status command."
                           }
                         }
                       },
@@ -387,7 +388,7 @@
                               "claude",
                               "codex"
                             ],
-                            "description": "The mind the owner is signed in to (`signin`: claude, codex) or that the agents think with (`model`: claude, codex, local)."
+                            "description": "The mind the owner is signed in to (`signin`: claude, codex) or that the agents think with (`model`: claude, codex, gemini, local)."
                           }
                         }
                       }
@@ -414,9 +415,14 @@
                         "enum": [
                           "claude",
                           "codex",
+                          "gemini",
                           "local"
                         ],
-                        "description": "The mind the owner is signed in to (`signin`: claude, codex) or that the agents think with (`model`: claude, codex, local)."
+                        "description": "The mind the owner is signed in to (`signin`: claude, codex) or that the agents think with (`model`: claude, codex, gemini, local)."
+                      },
+                      "primary": {
+                        "type": "boolean",
+                        "description": "`model` only: true when the runtime's default model must think with the mind (the bind of a system chart); absent or false, the runtime only has to be able to think with it."
                       }
                     }
                   }

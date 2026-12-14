@@ -213,7 +213,8 @@ describe("journey(): a guide that names what a from quest renders", () => {
   it("the beat is over once the steps its selectors show are done: the next quest opens", () => {
     const checks = {
       ...pass({ type: "part", id: "machine" }), ...pass({ type: "chart", id: "alta-os", need: "mind" }), ...pass({ type: "signin", tool: "claude" }),
-      ...pass({ type: "model", mind: "claude" }), ...pass({ type: "chart", id: "alta-os", value: "name" }), ...pass({ type: "identity" }),
+      // The system chart's bind makes the mind the runtime's default (RFC 0028 §4): its proof says primary.
+      ...pass({ type: "model", mind: "claude", primary: true }), ...pass({ type: "chart", id: "alta-os", value: "name" }), ...pass({ type: "identity" }),
       // The consent wrote the release (RFC 0003 §7): its record proves it, as the release proves the need and the value.
       ...pass({ type: "chart", id: "alta-os" }),
     };

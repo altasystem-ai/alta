@@ -8,7 +8,7 @@ import { engineRoots } from "./alta-os.mjs";
 import { SANDBOX } from "./sandbox.mjs";
 
 /** The engine's programs a sign-in runs that need nothing installed, by their path in the repository. */
-const ENGINE = { "alta-memory-key": "engine/scripts/brain/alta-memory-key" };
+const ENGINE = { "alta-memory-key": "engine/scripts/brain/alta-memory-key", "alta-mind-key": "engine/scripts/brain/alta-mind-key" };
 
 /** Full path of the tool's program, or null. In the test sandbox, only the one on the search path (the fake). */
 export function signinProgram(tool) {

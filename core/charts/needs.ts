@@ -159,8 +159,8 @@ export const PROVIDERS: readonly Provider[] = [
   {
     id: "codex", kind: "mind", label: t("ChatGPT", "ChatGPT"), features: ["tools", "vision", "long-context", "json"], local: false, word: "codex",
     models: ["openai", "openai-codex"],
-    // OpenClaw's docs/providers/openai/models.md as of 2026-12-14 (Luna lower cost, Astra the default, Sol the flagship);
-    // which of them a ChatGPT subscription exposes depends on the account.
+    // OpenAI's models as the bound runtime's provider page lists them on 2026-12-14 (Luna lower cost, Astra the default,
+    // Sol the flagship); which of them a ChatGPT subscription exposes depends on the account.
     tiers: { light: "openai/gpt-6-luna", mid: "openai/gpt-6-astra", strong: "openai/gpt-6.1-sol", strongest: "openai/gpt-6.2-sol" },
     service: { name: "ChatGPT", hosts: ["auth.openai.com", "chatgpt.com", "api.openai.com"], account: "paid", homepage: "https://chatgpt.com" },
     signins: [{ id: "need-codex", use: "signin.cli", args: { tool: "codex", flow: "device-code", hosts: "auth.openai.com" }, proof: { type: "signin", tool: "codex" } as Check,
@@ -170,12 +170,12 @@ export const PROVIDERS: readonly Provider[] = [
     phrase: t("the ChatGPT subscription", "l'abonnement ChatGPT"),
   },
   {
-    // RFC 0028: Gemini through a Gemini API key (OpenClaw's provider `google`, docs/providers/google.md of OpenClaw
-    // 2026.12). The key goes on standard input to `alta-mind-key set gemini`, which keeps it in the runtime's own
+    // RFC 0028: Gemini through a Gemini API key (the runtime's provider `google`, RFC 0028 §3). The key goes on standard input to `alta-mind-key set gemini`, which keeps it in the runtime's own
     // secret store; the bind then lets the runtime think with it.
     id: "gemini", kind: "mind", label: t("Gemini", "Gemini"), features: ["tools", "vision", "long-context", "json"], local: false, word: "gemini",
     models: ["google"],
-    // OpenClaw's docs/providers/google.md as of 2026-12-14: Gemini 4 Argon is the default and the most capable.
+    // Google's models as the bound runtime's provider page lists them on 2026-12-14: Gemini 4 Argon is the default and
+    // the most capable.
     tiers: { light: "google/gemini-3.5-flash-lite", mid: "google/gemini-3.8-flash", strong: "google/gemini-4-argon", strongest: "google/gemini-4-argon" },
     service: { name: "Gemini API", hosts: ["generativelanguage.googleapis.com", "aistudio.google.com"], account: "paid", homepage: "https://aistudio.google.com" },
     signins: [{ id: "need-gemini", use: "signin.cli", args: { tool: "gemini", flow: "secret" }, proof: { type: "signin", tool: "gemini" } as Check,
@@ -477,6 +477,10 @@ export interface Binding {
   reason?: Text;
   /** A browser: the sites where the agent must be signed in. */
   sites?: string[];
+  /** A mind whose need writes `tier` (RFC 0028): how strong a model; absent, `strong` (or the pinned `model`). */
+  tier?: MindTier;
+  /** A mind whose need pins a model: that model (the consent step then names no tier). */
+  model?: string;
 }
 
 /**
@@ -608,7 +612,8 @@ export function bind(chart: { needs?: unknown }, setup: Setup = {}, machine?: Ho
     const ids = fit.map(p => p.id);
     const big = tooBig(n, machine, !!setup.localOnly, enabled).map(p => p.id);
     const facts = Object.fromEntries(fit.flatMap(p => (p.found ?? []).flatMap(w => { const f = machine?.facts?.[w as Found]; return f ? [[p.id, f]] : []; }))) as Record<string, FoundFacts>;
-    const base = { need: n.id, kind: n.kind, candidates: ids, ...(big.length ? { tooBig: big } : {}), ...(Object.keys(facts).length ? { facts } : {}), optional: n.optional, ...(n.kind === "browser" ? { sites: sitesOf(n) } : {}) };
+    const base = { need: n.id, kind: n.kind, candidates: ids, ...(big.length ? { tooBig: big } : {}), ...(Object.keys(facts).length ? { facts } : {}), optional: n.optional, ...(n.kind === "browser" ? { sites: sitesOf(n) } : {}),
+      ...(n.kind === "mind" && typeof n.model === "string" ? { model: n.model } : n.kind === "mind" && (MIND_TIERS as readonly unknown[]).includes(n.tier) ? { tier: n.tier } : {}) };
     const decided = (p: Provider, rule: Binding["rule"]): Binding => ({ ...base, provider: p.id, status: ready(p) ? "bound" : "connect", rule });
     if (!fit.length) { out[n.id] = { ...base, status: n.optional ? "skip" : "unmet", rule: 2, reason: unmetReason(n, machine, !!setup.localOnly) }; continue; }
     const pick = setup.picked?.[n.id];
@@ -647,7 +652,7 @@ export function bindingValues(b: Record<string, Binding>): Record<string, string
 }
 
 /**
- * The words of one binding on the consent step: "Thinking with the Claude subscription". No subject: a chart's title is
+ * The words of one binding on the consent step: "Thinking with the Claude subscription, a strong model". No subject: a chart's title is
  * singular or plural ("The core agents"), so the words never take a verb that agrees with it.
  */
 export function bindingWords(b: Binding): Text {
@@ -664,7 +669,12 @@ export function bindingWords(b: Binding): Text {
   if (b.kind === "database") return t(`Data kept ${ph.en}`, `Données gardées ${ph.fr}`);
   if (b.kind === "speech") return t(`Read aloud ${ph.en}`, `Lu à voix haute ${ph.fr}`);
   if (b.kind === "transcription") return t(`Voice notes transcribed ${ph.en}`, `Messages vocaux transcrits ${ph.fr}`);
-  return b.kind === "mind" ? t(`Thinking with ${ph.en}`, `Réflexion avec ${ph.fr}`) : t(`Messages sent ${ph.en}`, `Messages envoyés ${ph.fr}`);
+  if (b.kind === "mind") {
+    // The tier after the provider (RFC 0028 §6), for a provider with tiers and a need that pins no model.
+    const tw = p.tiers && !b.model ? TIER_WORDS[b.tier ?? DEFAULT_TIER] as { en: string; fr: string } : undefined;
+    return tw ? t(`Thinking with ${ph.en}, ${tw.en}`, `Réflexion avec ${ph.fr}, ${tw.fr}`) : t(`Thinking with ${ph.en}`, `Réflexion avec ${ph.fr}`);
+  }
+  return t(`Messages sent ${ph.en}`, `Messages envoyés ${ph.fr}`);
 }
 
 /**

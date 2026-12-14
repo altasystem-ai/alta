@@ -121,7 +121,7 @@ privacy:      personal
 locality:     local-first
 risk:         medium
   - It installs programs on this machine.
-  - It needs a sign-in (Claude, ChatGPT).
+  - It needs a sign-in (Claude, ChatGPT, Gemini API).
   - An agent may reach the network where it chooses (channel.send).
   - It talks to online services while it runs (Claude).
 capabilities: install
@@ -150,7 +150,7 @@ privacy:      personal
 locality:     local-first
 risk:         medium
   - It installs programs on this machine.
-  - It needs a sign-in (Claude, ChatGPT).
+  - It needs a sign-in (Claude, ChatGPT, Gemini API).
   - An agent may reach the network where it chooses (channel.send).
   - It talks to online services while it runs (Claude).
 capabilities: install
@@ -178,7 +178,7 @@ runtime: My Agent will run on OpenClaw (openclaw)
   requires: agent.persistent, agent.files, permissions.tools
   result: ok
 needs:
-  Thinking with the Claude subscription · change
+  Thinking with the Claude subscription, a strong model · change
 risk:
   Risk: medium. The reasons are below.
   - It installs programs on this machine.

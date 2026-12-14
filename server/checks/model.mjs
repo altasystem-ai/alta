@@ -1,4 +1,4 @@
-// model { mind }: the runtime's default model thinks with that mind (claude, codex, local). Answered by the bound
+// model { mind }: the runtime's default model thinks with that mind (claude, codex, gemini, local); with `primary` (RFC 0028), the default model, else only that the runtime can think with it. Answered by the bound
 // runtime (alta-runtime §4); no profile, token or account leaves it.
 import { helpers } from "../runtimes/index.mjs";
 export { routedCheck as default } from "../runtimes/route.mjs";

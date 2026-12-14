@@ -327,6 +327,7 @@ Need {
   why?: Text                        the sentence of the consent step; default: one per kind
   accept?: string[]                 the providers allowed; absent: every provider of the kind
   model?: "provider/model"          a mind pinned to one model; excludes accept
+  tier?: "light" | "mid" | "strong" | "strongest"   a mind only: how strong a model; excludes model; default "strong"
   features?: string[]               what the provider must offer, closed list per kind
   prefer?: string[]                 the recommendation order when the owner must choose
   default?: "<provider id>"         a candidate bound with no question when the owner has no default of the kind
@@ -362,6 +363,16 @@ database to keep its data." / « Il a besoin d'une base de données pour garder 
 to read its texts aloud." / « Il a besoin d'une voix pour lire ses textes à voix haute. »; transcription "It needs a
 way to turn voice notes into text." / « Il a besoin d'un moyen de transformer les messages vocaux en texte. » Speech
 and transcription have no feature in this version.
+
+**A mind's tier** (closed, `MIND_TIERS`, RFC 0028). `tier` says how strong a model the agent needs, never which one:
+`light` (mechanical tasks: formats, names, checklists), `mid` (well-scoped tasks, volume), `strong` (everyday work,
+reviews, orchestration; the default) or `strongest` (the hardest problems, advice to the other agents). The agent that
+names the need (`"model": "need:mind-reviewer"`) is given the model of that tier of the provider the need is bound to
+(the provider's `tiers`, below); the owner still picks the provider. `tier` is only on a mind and never with `model`
+(`chart.need-tier`). The consent step names it after the provider (`TIER_WORDS`): "Thinking with the Claude
+subscription, a strong model" / « Réflexion avec l'abonnement Claude, un modèle fort »; "a light model" / « un modèle
+léger », "a mid model" / « un modèle moyen », "the strongest model" / « le modèle le plus fort ». A pinned need and a
+model on this machine name no tier.
 
 ### Embeddings
 
@@ -494,6 +505,7 @@ from a chart.
 |---|---|---|---|---|---|---|---|
 | `claude` | mind | no | tools, vision, long-context, json | Claude (`claude.ai`, `api.anthropic.com`), paid, prompts | `signin.cli` claude, link-code (`claude.ai`, `claude.com`, `platform.claude.com`); then bound into the runtime | `signin { tool: claude }` | `signin.again` |
 | `codex` | mind | no | tools, vision, long-context, json | ChatGPT (`auth.openai.com`, `chatgpt.com`, `api.openai.com`), paid, prompts | `signin.cli` codex, device-code; then bound into the runtime | `signin { tool: codex }` | `signin.again` |
+| `gemini` | mind | no | tools, vision, long-context, json | Gemini API (`generativelanguage.googleapis.com`, `aistudio.google.com`), paid, prompts | `signin.cli` gemini, flow `secret` (a Gemini API key); then bound into the runtime | `signin { tool: gemini }` | `signin.again` |
 | `local` | mind | yes | tools, json | none; needs 16 GB of memory and 10 GB of disk | none; bound into the runtime | `model { mind: local }` | none |
 | `telegram` | channel | no | push, reply, files, voice, buttons | Telegram (`api.telegram.org`), free, messages | `channel.connect`, then `channel.pair-approve` | `channel { id: telegram, state: paired }` | `channel.reconnect`, `channel.pair` |
 | `inbox` | channel | yes | reply, files, buttons | none: the local inbox, the messages a renderer on the machine shows; none of it leaves the machine | none | none (always met) | none |
@@ -533,7 +545,23 @@ A provider the guard can alert on by itself, with no runtime, says the `channel`
 
 The row order is the engine's recommendation order. A provider also says where it runs (`os`, `has`, `hosted: false`,
 `hostedOnly`): rule 1 keeps only those the machine can carry. A pinned `model` names its provider by its prefix (`anthropic/…`
-is `claude`, `openai/…` and `openai-codex/…` are `codex`, `ollama/…` is `local`).
+is `claude`, `openai/…` and `openai-codex/…` are `codex`, `google/…` is `gemini`, `ollama/…` is `local`).
+
+**The tiers of a provider** (`tiers`, RFC 0028). Each mind that is not local has one model per tier, a reference of
+the engine's naming (`provider/model`, the naming of a need's `model`), kept in code with the date it was read; a
+change is a change of the engine, never of a chart. `tierModel(provider, need)` gives the model of an agent whose need
+is bound to that provider: the need's pinned `model`, else the model of its tier (`strong` by default).
+
+| Provider | light | mid | strong | strongest |
+|---|---|---|---|---|
+| `claude` | `anthropic/claude-haiku-5-5` | `anthropic/claude-sonnet-5-5` | `anthropic/claude-opus-5-5` | `anthropic/claude-fable-5-2` |
+| `codex` | `openai/gpt-6-luna` | `openai/gpt-6-astra` | `openai/gpt-6.1-sol` | `openai/gpt-6.2-sol` |
+| `gemini` | `google/gemini-3.5-flash-lite` | `google/gemini-3.8-flash` | `google/gemini-4-argon` | `google/gemini-4-argon` |
+| `local` | none: a model on the machine is one model, every tier is that model |
+
+`gemini` is a mind for the agents of a chart. The runtime's own default mind, the one the system chart `alta-os`
+binds through the engine's install, stays `claude`, `codex` or `local` in this version: its mind need writes
+`"accept": ["claude", "codex", "local"]`.
 
 ### Binding: `bind(chart, setup, machine)`
 
@@ -588,10 +616,13 @@ before the install plan is drawn. The chart on disk never holds it.
   connected yet. A part's `"need:<id>"` requirement becomes the last of them (or the bind below, when there is one). A browser has none in its row: its
   sign-ins are one step per site (`siteSignins`, rendered after the chart's own sign-ins), and a part's
   `"need:browser"` requirement is met by their order.
-- **Bind**: every mind (`claude`, `codex`, `local`; `bindsRuntime`) is then bound into the runtime: one generated part
+- **Bind**: every mind (`claude`, `codex`, `gemini`, `local`; `bindsRuntime`) is then bound into the runtime: one generated part
   `bind-need-<id>` per need, `runtime.bind { kind: "mind", provider: "need:<id>" }` (the runtime's verb `bind`,
   [alta-runtime-0.1](alta-runtime-0.1) §3), after the provider's sign-ins when it has some, proven by
-  `{ "type": "model", "mind": "need:<id>" }` (the provider the need is bound to), undone by a command. It is generated
+  `{ "type": "model", "mind": "need:<id>" }` (the provider the need is bound to), undone by a command. Only a chart
+  of kind `system` adds `primary: true` to its arguments and its proof: the provider becomes the runtime's default
+  model. Another chart's bind lets the runtime think with the provider, its default unchanged, and each of its agents
+  is given its own model (RFC 0028; alta-runtime-0.1 §3, `RenderInput.model`). It is generated
   whenever the need goes with a mind, connected or not: once the runtime thinks with it, its proof holds and the step
   is done. Its title names the runtime from its manifest's `title` and the provider by its phrase: "Connect OpenClaw
   to the Claude subscription" / « Brancher OpenClaw sur l'abonnement Claude », "Connect OpenClaw to a model on this
@@ -1063,7 +1094,10 @@ Rules:
   (its id last). An agent's `summary` says in one sentence what it does. Both are optional; when written, they are a
   Text in English and French, like the chart's `title` and `summary` (`chart.texts`).
 - `model: "need:<id>"` names a mind need, `channel: "need:<id>"` a channel need (section 4a): the agent never names its
-  provider. The object forms are the pinned forms; they stay valid. For a core agent of origin `alta`, the engine maps a
+  provider. The agent is given the model of the provider its need is bound to, at the need's tier (`strong` by
+  default; a pinned need's `model`), so each agent of a team may think with its own mind: `mind-architect` on Claude,
+  `mind-developer` on ChatGPT ([alta-runtime-0.1](alta-runtime-0.1) §3, `RenderInput.model`). The object forms are
+  the pinned forms; they stay valid. For a core agent of origin `alta`, the engine maps a
   mind need to the agent's own decision `<agent id>-model` and a channel need to its channel answer.
 - Agent text files may hold <code v-pre>{{name}}</code> marks from the closed list of render names (`owner_slug`, `owner_display`,
   `language`, `timezone`, `home`, `agents`, `engine`, `os_repo`, `model_primary`, `template_ref`, `telegram_group`,
@@ -1887,7 +1921,7 @@ an app's page, a dashboard, a phone):
 | each value | a step `value-<id>`: a `choice` for a `choice` or `boolean` value, else an `action` with one input and no `run`; `saves: "values.<id>"` (only a generated step has it); answered at the consent when `from` fills it (shown with "change"); proven by `chart { id, value }` (an optional value, `required: false`, left empty is an answer: its step keeps `""`); or given at install (`--values`, the renderer's form) |
 | each sign-in whose `when` holds | runs `use`, with its `why`; its secret or one-time code is asked at that step, never as a value; proven by `proof` |
 | each provider bound and not connected yet | its sign-ins, generated from its row (`signin-need-claude`, `signin-need-telegram`, `signin-need-telegram-pair`), as above |
-| each mind need bound to a provider signed in to (`claude`, `codex`) | one generated part `bind-need-<id>` (step `part-bind-need-<id>`): `runtime.bind` "Connect OpenClaw to the Claude subscription", after the sign-ins, proven by `model { mind }` |
+| each mind need bound to a provider signed in to (`claude`, `codex`, `gemini`) | one generated part `bind-need-<id>` (step `part-bind-need-<id>`): `runtime.bind` "Connect OpenClaw to the Claude subscription", after the sign-ins, proven by `model { mind }` (with `primary: true` on a system chart) |
 | `main` of a system chart, with a name | one generated part `main` (step `part-main`): `agent.render-main { name }` "Name the main agent", requiring what `main.requires` names, proven by `identity` (section 9, "The main agent") |
 | each MCP server of `mcp` whose `when` holds | one generated part `mcp-<server>` (step `part-mcp-<server>`), before the chart's own parts: `mcp.add` "Connect the MCP server github", one secret input per secret it asks, proven by `mcp { server }` (section 10a) |
 | each part | its plan card, then "Yes" runs `apply`; the part's `proof` says it is done; `requires` gives the order and `Blocked` |
@@ -2055,6 +2089,7 @@ object accepts.
 | `chart.need-accept` | `accept` or `prefer` names a provider that is not of the need's kind |
 | `chart.need-feature` | a feature that is not in the closed list of the need's kind |
 | `chart.need-pin` | `model` on a channel, a model of a provider the engine does not know, or `model` with `accept` |
+| `chart.need-tier` | `tier` on a need that is not a mind, a tier outside `light`, `mid`, `strong`, `strongest`, or `tier` with `model` |
 | `chart.need-unreachable` | no provider has all the need asks for; (warning) no reference machine the chart supports can carry one |
 | `chart.need-instead` | (warning) a value that picks a provider: declare a need |
 | `chart.need-default` | (warning) `reuse: "owner"` or `optional: false`, the defaults |
@@ -2155,7 +2190,7 @@ Added in code with the standard, each documented on its own page, with a fake in
 | condition reasons | `NeedUnmet` |
 | kinds | `runtime` (section 4b, [alta-runtime-0.1](alta-runtime-0.1)) |
 | executors | `runtime.install { runtime }`, `runtime.update { runtime }`, `runtime.recover`, `runtime.config-set`, `runtime.read` (in place of `gateway.recover`, `openclaw.config-set`, `openclaw.read`) |
-| executors | `runtime.bind { kind: "mind", provider }` (the runtime's verb `bind`; generated for a mind need, section 4a) |
+| executors | `runtime.bind { kind: "mind", provider, primary? }` (the runtime's verb `bind`; generated for a mind need, section 4a; `primary` on a system chart only) |
 | checks | `runtime { id, state? }` |
 | condition reasons | `RuntimeMissing`, `RuntimeLacks`, `RuntimeDegraded` |
 | provider fields | `alert?: string`: the alert file's channel word of a provider the guard can alert on (`ALERT_PROVIDERS`, section 13) |

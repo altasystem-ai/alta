@@ -617,7 +617,12 @@
  {
   "id": "chart.need-pin",
   "space": "protocol",
-  "summary": "`model` is on a channel, is not provider/model of a known provider, or comes with `accept`."
+  "summary": "`model` is on a channel, is not provider/model of a known provider (anthropic, openai, google, ollama), or comes with `accept`."
+ },
+ {
+  "id": "chart.need-tier",
+  "space": "protocol",
+  "summary": "`tier` is on a need that is not a mind, is not one of light, mid, strong, strongest, or comes with `model`."
  },
  {
   "id": "chart.need-unreachable",

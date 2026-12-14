@@ -143,7 +143,7 @@ the chart's page reaches the agent at its next render, without a new install.
 ### 6. How it is shown
 
 The consent step's line of a mind need names the tier after the provider: "Thinking with the Claude subscription, a
-strong model" / « Pense avec l'abonnement Claude, un modèle fort ». "Change" still picks the provider; the tier is the
+strong model" / « Réflexion avec l'abonnement Claude, un modèle fort ». "Change" still picks the provider; the tier is the
 chart's. A chart's page lists, per agent, the provider its need is bound to.
 
 ## Rules
@@ -152,7 +152,10 @@ chart's. A chart's page lists, per agent, the provider its need is bound to.
 |---|---|---|---|
 | `chart.need-tier` | error | `tier` on a need that is not a mind, a tier outside the list, or `tier` with `model` | remove `tier`, or `model` |
 
-`chart.need-pin` accepts a `google/…` model (the provider `gemini`). Two mind needs or more still ask the runtime's
+`chart.need-pin` accepts a `google/…` model (the provider `gemini`). The runtime's own default mind, the one the system chart `alta-os` binds through the
+engine's install (`setup.alta-apply --model local|claude|codex`), stays `claude`, `codex` or `local` in this version:
+`alta-os`'s mind need writes `"accept": ["claude", "codex", "local"]`; `gemini` is a mind for the agents of the other
+charts. Two mind needs or more still ask the runtime's
 capability `mind.choice` (alta-runtime-0.1 §5).
 
 ## Compatibility

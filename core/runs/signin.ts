@@ -105,8 +105,8 @@ const CLAUDE_HOSTS = ["claude.ai", "claude.com", "platform.claude.com", "console
  *           kept by the memory in its own config, mode 600. `set <provider>` reads the key on its standard input and
  *           stores it; `status <provider>` exits 0 when a key is set (it never prints or reads it back).
  *   gemini  `alta-mind-key` (RFC 0028): the Gemini API key of the mind `gemini`. `set gemini` reads the key on its
- *           standard input and writes it in the runtime's own secret store (OpenClaw: `GEMINI_API_KEY=` in
- *           ~/.openclaw/.env, mode 600); `status gemini` exits 0 when a key is there (it never prints or reads it back).
+ *           standard input and writes it in the runtime's own secret store (the runtime's documented place for a
+ *           provider key, mode 600, RFC 0028 §3); `status gemini` exits 0 when a key is there (it never prints or reads it back).
  *   postgres  `alta-database`: the Postgres already on the machine, when the need `database` is bound to it (RFC 0015).
  *           `set` reads on its standard input the password of the role `postgres`, or `<role>:<password>`, uses it once
  *           to create a role for Alta with a password made on the machine, and keeps that one in the owner's keychain;

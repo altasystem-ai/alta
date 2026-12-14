@@ -93,8 +93,8 @@ describe("alta-os: the generated install of RFC 0003", () => {
   it("a local mind on a big Mac: no sign-in, the same bind into the runtime (proven by model { mind: local }), then the part mind", () => {
     const o = { host: BIG, installed: HAVE_RUNTIME, setup: { picked: { mind: "local" } } };
     expect(ids(os(), o)).toEqual(expected(os(), ["signin-need-claude"]));
-    expect(step(os(), "part-bind-need-mind", o).run).toEqual({ do: "runtime.bind", args: { kind: "mind", provider: "local" } });
-    expect(step(os(), "part-bind-need-mind", o).check).toEqual({ type: "model", mind: "local" });
+    expect(step(os(), "part-bind-need-mind", o).run).toEqual({ do: "runtime.bind", args: { kind: "mind", provider: "local", primary: true } });
+    expect(step(os(), "part-bind-need-mind", o).check).toEqual({ type: "model", mind: "local", primary: true });
     expect(step(os(), "part-mind", o).run.args).toEqual({ part: "mind", model: "local" });
     expect(step(os(), "part-mind", o).check).toEqual({ type: "all", of: [{ type: "part", id: "mind", inputs: { model: "local" } }, { type: "model", mind: "local" }] });
   });
@@ -161,14 +161,14 @@ describe("the need step, one rule of bind at a time", () => {
   const needOf = (c: Chart, setup: object, host: Host = REF_HOSTS.local) => needStep(c.id, bind(c, setup, host).mind)!;
   it("rule 6, nothing connected: asked, the recommended provider first and preselected", () => {
     const s = needOf(chart({ prefer: ["codex"] }), {});
-    expect(s.choices!.map(c => c.id)).toEqual(["codex", "claude", "local"]);
+    expect(s.choices!.map(c => c.id)).toEqual(["codex", "claude", "gemini", "local"]);
     expect(s.choices!.filter(c => c.recommended).map(c => c.id)).toEqual(["codex"]);
     expect(s.hint).toEqual({ en: "It needs a mind to think with.", fr: "Il a besoin d'un esprit pour penser." });
     expect(s.choices!.find(c => c.id === "local")!.resources).toEqual({ memory: "16Gi", disk: "10Gi" });
   });
   it("rule 5, another candidate connected: asked, that one preselected", () => {
     const s = needOf(chart(), { connected: ["codex"] });
-    expect(s.choices!.map(c => c.id)).toEqual(["codex", "claude", "local"]);
+    expect(s.choices!.map(c => c.id)).toEqual(["codex", "claude", "gemini", "local"]);
     expect(s.choices!.filter(c => c.recommended).map(c => c.id)).toEqual(["codex"]);
   });
   it("rule 4, the player's default: answered, with change", () => {

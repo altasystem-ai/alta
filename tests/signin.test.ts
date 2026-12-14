@@ -41,16 +41,16 @@ describe("the standard: signin, model, seen, run.args", () => {
       step({ id: "d", run: { do: "llm.signin", args: { mind: "local" } } }),
       step({ id: "e", run: { do: "llm.signin" } }),
       step({ id: "f", run: { do: "runtime.bind", args: { kind: "mind", provider: "claude", force: true } } }),
-      step({ id: "g", run: { do: "runtime.bind", args: { kind: "mind", provider: "gemini" } } }),
+      step({ id: "g", run: { do: "runtime.bind", args: { kind: "mind", provider: "mistral" } } }),
     ]));
     expect(p).toEqual([
-      "pack.q/a: signin check needs tool claude, codex, gh, openai, voyage, postgres, wacli, rmapi, practice (or mind claude or codex), one of them",
-      "pack.q/b: model check needs mind claude, codex, local",
+      "pack.q/a: signin check needs tool claude, codex, gh, openai, voyage, gemini, postgres, wacli, rmapi, practice (or mind claude or codex), one of them",
+      "pack.q/b: model check needs mind claude, codex, gemini, local",
       "pack.q/c: seen check needs a scene key",
       "pack.q/d: run.args of llm.signin: mind must be one of claude, codex",
       "pack.q/e: run.args of llm.signin: mind is required",
       "pack.q/f: run.args of runtime.bind: unknown argument force",
-      "pack.q/g: run.args of runtime.bind: provider must be one of claude, codex, local",
+      "pack.q/g: run.args of runtime.bind: provider must be one of claude, codex, gemini, local",
     ]);
     expect(runArgsProblems("agent.message", { anything: 1 })).toEqual([]);
   });

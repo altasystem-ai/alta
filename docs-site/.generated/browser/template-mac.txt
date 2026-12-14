@@ -1,5 +1,5 @@
 needs:
-  Thinking with the Claude subscription · change
+  Thinking with the Claude subscription, a strong model · change
   Browsing with a dedicated browser, signed in to mail.google.com and my.remarkable.com
 network:
   Needs online services to work.

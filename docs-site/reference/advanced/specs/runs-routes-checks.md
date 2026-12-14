@@ -303,6 +303,7 @@ play every flow; nothing in the tests signs in to a real account.
 | `runtime.bind` | `kind: "mind"`, `provider: "claude"` | only when the run below fails, or on Linux: the bound runtime's own command; OpenClaw: `openclaw models auth login --provider anthropic --method cli --set-default` | `model { mind: "claude" }` |
 | `runtime.bind` | `kind: "mind"`, `provider: "codex"` | OpenClaw: `openclaw models auth login --provider openai --set-default` | `model { mind: "codex" }` |
 | `runtime.bind` | `kind: "mind"`, `provider: "local"` | OpenClaw: `ollama pull <model>` when Ollama answers and lacks it, then `openclaw models set ollama/<model>` | `model { mind: "local" }` |
+| `runtime.bind` | `kind: "mind"`, `provider: "gemini"` | OpenClaw: a restart of the Gateway so it reads the key `alta-mind-key set gemini` wrote | `model { mind: "gemini" }` |
 
 `runtime.bind` is the runtime's verb `bind { kind, provider }` ([alta-runtime-0.1](alta-runtime-0.1) §3), routed to
 the bound runtime's adapter ([`server/exec/runtime-bind.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/exec/runtime-bind.mjs)): the adapter draws the card and runs its own command. A
@@ -311,7 +312,10 @@ binding adds"); a step may name it. Its `provider` is the closed list of the min
 (`bindsRuntime` in [`core/charts/needs.ts`](/reference/advanced/core-api/charts-needs): every mind): signing in is not enough, the runtime must then think with that
 account; a model on this machine is bound the same way, so changing the mind always binds the new one. Its proof is
 `model { mind: "need:<id>" }`, resolved to the provider the need is bound to: after a change of provider the step is to
-do again.
+do again. `primary` (a boolean, default `false`, RFC 0028 §4): with `true` the provider becomes the runtime's default
+model (`--set-default` in the OpenClaw commands above, `openclaw models set` for `local`), and the proof carries
+`primary: true` too; without it the runtime can think with the provider, its default model unchanged. Only the bind
+part of a chart of kind `system` passes it.
 
 For `provider: "local"` (OpenClaw) nothing is asked and no terminal is needed: the model is the one the engine's part
 `mind` picks (`ALTA_LOCAL_MODEL`, else `qwen3:14b` from 32 GB of memory, `qwen3:8b` from 16 GB, `qwen3:4b` below).
@@ -676,6 +680,13 @@ name that entry. The SDK describes an app's kind with `registerStepKind(def, inf
 | `model { mind: "claude" }` | `openclaw models status --json`: default model `anthropic/…` and a runtime route `anthropic` → `claude-cli` | the default model is not Claude, or not through the Claude Code sign-in |
 | `model { mind: "codex" }` | default model `openai/…` with an OpenAI runtime route or OAuth profile | the default model is not ChatGPT (Codex), or has no ChatGPT sign-in |
 | `model { mind: "local" }` | default model of a local provider (ollama, lmstudio, omlx, vllm, sglang, llama.cpp, apple-fm) | the default model is not a local one |
+| `model { mind: "gemini" }` | the runtime has the Gemini API key (OpenClaw: the line `GEMINI_API_KEY=` of `~/.openclaw/.env`; the key is never read back); with `primary`, also a default model `google/…` | no Gemini API key in the runtime, or (with `primary`) the default model is not Gemini |
+
+`primary` (RFC 0028, `true` or `false`, default `false`): with `primary: true` the rows above read the runtime's
+**default** model, as written; without it the check reads only that the runtime can think with the mind (a route or a
+profile for `anthropic` and `openai`, the key for `google`, a local provider serving for `local`), its default model
+whatever it is. Only the bind part a chart of kind `system` generates passes `primary: true` (alta-chart §4a, "What a
+binding adds"). Like every check it never returns a model name, a profile, an account or a key.
 
 A chart's proof may write the mind as `"need:<id>"` (`model { mind: "need:mind" }`): the server reads the provider that
 need is bound to (alta-chart §4a, "References"). `all { of: [ … ] }` (1 to 16 checks, never nested) passes when each

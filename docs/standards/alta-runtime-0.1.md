@@ -162,7 +162,7 @@ has three modes, as a part has (alta-chart §11): `plan` (reads the live state, 
 | `agent.render` | yes | `RenderInput` (below) | same |
 | `agent.remove` | yes | `{ chart, agent }` (moves the workspace to the archive) | same |
 | `locate` | no | `{ agent? }` | `{ runtime: { home, profile? }, home?, work?, files?: { path, at }[] }`: where the runtime keeps its state (`runtime`, section 2.3) and, with an agent, where the agent's own folder (`home`), its working folder (`work`) and each of its chart files are, absolute; one folder on a runtime that has one |
-| `bind` | yes | `{ kind: "mind" \| "channel" \| "browser" \| "transcription", provider, agent?, args? }`; a secret only in `ctx.secrets` | same |
+| `bind` | yes | `{ kind: "mind" \| "channel" \| "browser" \| "transcription", provider, primary?, agent?, args? }`; a secret only in `ctx.secrets`; `primary` (a mind, default `false`, below) | same |
 | `automation.set` | yes | `{ chart, agent, key, state: "on" \| "off" \| "once", owner?: Owner }` | same |
 | `check` | no | `{ type, … }` one check of the closed list the adapter answers (section 4) | `{ status: "pass" \| "fail" \| "unverifiable", detail }` |
 | `repair` | yes | `{ kind, args }` one repair kind of its `repairs` | plan, apply, check as above |
@@ -183,7 +183,7 @@ RenderInput {
                                                 the system chart's `main.name` resolved (alta-chart §9, "The main agent")
   files: { path, text }[]                       its chart files, render marks replaced by the release's `render` values
                                                 (alta-chart §9, "Render marks"), paths relative to its workspace
-  model?: string                                the model id its mind resolves to; absent, the runtime's default
+  model?: string                                the model id its mind resolves to (below); absent, the runtime's default
   tools?: { allow: AltaTool[], deny: AltaTool[] } Alta tools (section 6), never a runtime's own names; absent only
                                                 when the chart gives the agent no permissions (the runtime's default)
   exec?: { mode: "allowlist" | "ask" | "full", programs?: string[] }   a chart's `deny` is an allowlist with no program
@@ -196,6 +196,29 @@ RenderInput {
                                                 §7) is not in the list
 }
 ```
+
+**`bind { kind: "mind", provider, primary }`** (RFC 0028 §4). With `primary: true` the runtime's default model becomes
+the provider's (its `strong` tier, or the model of the machine for `local`): only the bind part of a chart of kind
+`system` passes it, so one chart decides what the runtime thinks with by default. With `primary` absent or `false`
+the runtime can think with the provider, its default model unchanged: several minds live in one runtime, and each
+agent is given its own (`RenderInput.model`). For OpenClaw: `claude` and `codex` the same login without
+`--set-default`, `gemini` a restart of the Gateway so it reads the key (`alta-mind-key`), `local` the model downloaded
+when missing.
+
+**`RenderInput.model`** is resolved by the server for every form of a chart's `agents[].model` (RFC 0028 §5):
+
+| `agents[].model` | `RenderInput.model` |
+|---|---|
+| `{ "id": "provider/model" }` | that id |
+| `{ "from": "$value" }` | the value, when set |
+| `"need:<id>"`, the need pinned with `model` | the need's `model` |
+| `"need:<id>"`, bound to `claude`, `codex` or `gemini` | the bound provider's model of the need's tier (`tiers[<tier, else "strong">]`, alta-chart §4a; `tierModel`) |
+| `"need:<id>"`, bound to `local` | `ollama/<the model of the machine>` (the rule of the engine's part `mind`) |
+| `"need:<id>"`, not bound (an optional need left out) | absent: the runtime's default |
+| `{ "decision": … }` | absent |
+
+The bindings are the release's, so a change of provider on the chart's page reaches the agent at its next render,
+without a new install.
 
 `McpInput` is one MCP server of an installed chart (alta-chart §10a), resolved by the server
 (`server/runtimes/mcp-input.mjs`) from the chart and its release:
@@ -358,7 +381,7 @@ written in the dispatcher).
 | `skill.install` | `agent.render` with `skills` only (the step's agent, `main` by default), and the `owner` label of the chart whose part it is |
 | `agent.render-main` | `agent.render { agent: "main", name }`: the runtime's own main agent's name only |
 | `automation.enable`, `automation.disable`, `automation.run` | `automation.set` `on`, `off`, `once` (the automation's agent) |
-| `runtime.bind { kind, provider }` | `bind { kind, provider }` (a mind the owner signed in to: the runtime then thinks with it) |
+| `runtime.bind { kind, provider, primary? }` | `bind { kind, provider, primary }` (a mind: the runtime then can think with it; with `primary`, its default model) |
 | `channel.connect`, `channel.pair-approve`, `channel.reconnect` | `bind { kind: "channel" }` |
 | `transcription.connect` | `bind { kind: "transcription", provider: "local" }`: the server adds where the program and the model are (`program`, `model`) and the owner's speech locale (`locale`), so the adapter reads no file of Alta |
 | `agent.message` | `send` |

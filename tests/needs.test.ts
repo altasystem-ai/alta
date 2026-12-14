@@ -28,7 +28,7 @@ const big: Host = { ...REF_HOSTS.local, machine: { memory: 32 * 2 ** 30, disk: 5
 
 describe("the provider table", () => {
   it("is closed, and every provider is of a known kind; remote ones bring their service, local ones none", () => {
-    expect(PROVIDERS.map(p => p.id)).toEqual(["claude", "codex", "local", "telegram", "inbox", "agent-chrome", "vm-chromium", "owner-chrome", "ollama", "openai", "voyage", "postgres-own", "postgres-existing", "qwen3-tts", "openai-speech", "whisper", "openai-transcription"]);
+    expect(PROVIDERS.map(p => p.id)).toEqual(["claude", "codex", "gemini", "local", "telegram", "inbox", "agent-chrome", "vm-chromium", "owner-chrome", "ollama", "openai", "voyage", "postgres-own", "postgres-existing", "qwen3-tts", "openai-speech", "whisper", "openai-transcription"]);
     for (const p of PROVIDERS) {
       expect(NEED_KINDS).toContain(p.kind);
       expect(!!p.service, p.id).toBe(!p.local);
@@ -45,9 +45,9 @@ describe("the provider table", () => {
   });
   it("candidates follow accept, features and a pinned model", () => {
     const ids = (n: object) => candidates({ kind: "mind", ...n } as never).map(p => p.id);
-    expect(ids({})).toEqual(["claude", "codex", "local"]);
+    expect(ids({})).toEqual(["claude", "codex", "gemini", "local"]);
     expect(ids({ accept: ["local", "codex"] })).toEqual(["codex", "local"]);
-    expect(ids({ features: ["vision"] })).toEqual(["claude", "codex"]);
+    expect(ids({ features: ["vision"] })).toEqual(["claude", "codex", "gemini"]);
     expect(ids({ model: "anthropic/claude-sonnet-4-6" })).toEqual(["claude"]);
     expect(candidates({ kind: "channel", features: ["push"] } as never).map(p => p.id)).toEqual(["telegram"]);
   });
@@ -81,11 +81,11 @@ describe("bind: the first rule that applies", () => {
     expect(bind(chart({ mind: { accept: ["claude", "codex"] } }), { owner: { mind: "local" }, connected: ["codex"] }).mind).toMatchObject({ status: "choose", provider: "codex", rule: 5 });
   });
   it("rule 6: nothing connected, the owner chooses, prefer first, then the table's order", () => {
-    expect(bind(chart({ mind: {} })).mind).toMatchObject({ status: "choose", provider: "claude", rule: 6, candidates: ["claude", "codex", "local"] });
-    expect(bind(chart({ mind: { prefer: ["local"] } }), {}, big).mind).toMatchObject({ provider: "local", rule: 6, candidates: ["local", "claude", "codex"] });
+    expect(bind(chart({ mind: {} })).mind).toMatchObject({ status: "choose", provider: "claude", rule: 6, candidates: ["claude", "codex", "gemini", "local"] });
+    expect(bind(chart({ mind: { prefer: ["local"] } }), {}, big).mind).toMatchObject({ provider: "local", rule: 6, candidates: ["local", "claude", "codex", "gemini"] });
   });
   it("rule 1 and the player's own pick: the machine, the hosted machine and 100% local narrow the candidates; a pick comes first", () => {
-    expect(bind(chart({ mind: {} }), {}, small).mind.candidates).toEqual(["claude", "codex"]);
+    expect(bind(chart({ mind: {} }), {}, small).mind.candidates).toEqual(["claude", "codex", "gemini"]);
     expect(bind(chart({ mind: {}, channel: {} }), { localOnly: true }, big)).toMatchObject({ mind: { provider: "local", rule: 3 }, channel: { provider: "inbox", rule: 3 } });
     expect(bind(chart({ mind: {} }), { owner: { mind: "claude" }, picked: { mind: "local" } }, big).mind).toMatchObject({ status: "bound", provider: "local", rule: 0 });
     // A pick that is not a candidate is ignored.
@@ -94,8 +94,8 @@ describe("bind: the first rule that applies", () => {
   it("the consent words say each binding, with change when there is a choice", () => {
     const b = bind(chart({ mind: {}, channel: { features: ["push"] } }));
     expect(bindingLines(b)).toEqual({
-      en: ["- Thinking with the Claude subscription · change", "- Messages sent on Telegram"],
-      fr: ["- Réflexion avec l'abonnement Claude · changer", "- Messages envoyés sur Telegram"],
+      en: ["- Thinking with the Claude subscription, a strong model · change", "- Messages sent on Telegram"],
+      fr: ["- Réflexion avec l'abonnement Claude, un modèle fort · changer", "- Messages envoyés sur Telegram"],
     });
   });
 });
@@ -161,7 +161,7 @@ describe("locality and risk from needs", () => {
   it("risk: the catalogue reads the worst case, the consent step the providers bound", () => {
     const editor = load("examples/chart-agent/video-editor");
     const worst = riskOf(editor);
-    expect(worst.reasons.find(r => r.rule === "risk.signin")!.en).toBe("It needs a sign-in (Claude, ChatGPT).");
+    expect(worst.reasons.find(r => r.rule === "risk.signin")!.en).toBe("It needs a sign-in (Claude, ChatGPT, Gemini API).");
     const local = riskOf(editor, {}, { mind: "local" });
     expect(local.reasons.map(r => r.rule)).not.toContain("risk.signin");
     expect(local.reasons.map(r => r.rule)).not.toContain("risk.run-service");
@@ -190,8 +190,8 @@ describe("a chart from lint to quests", () => {
     // browser, which no part names, after the parts.
     expect(steps.map(s => s.id)).toEqual(["consent", "requires-alta-os", "need-mind", "signin-need-claude", "part-bind-need-mind", "need-channel", "signin-need-telegram", "signin-need-telegram-pair",
       "value-hour", "part-agent", "part-schedule", "need-browser", "signin-need-browser-site-1", "ready-1", "ready-2"]);
-    expect(steps[0].hint.en).toContain("- Thinking with the Claude subscription · change");
-    expect(steps[0].hint.fr).toContain("- Réflexion avec l'abonnement Claude · changer");
+    expect(steps[0].hint.en).toContain("- Thinking with the Claude subscription, a strong model · change");
+    expect(steps[0].hint.fr).toContain("- Réflexion avec l'abonnement Claude, un modèle fort · changer");
     expect(steps.find(s => s.id === "signin-need-telegram-pair")).toMatchObject({ inputs: [{ id: "code", kind: "text" }] });
   });
   it("a world that already has what it needs: no sign-in step at all", () => {
@@ -363,13 +363,16 @@ describe("a mind signed in to is bound into the runtime: one generated step", ()
     expect(claude.args.hosts).toBe("claude.ai,claude.com,platform.claude.com");
     // core.wake renders alta-os (RFC 0003 §4): its steps are the chart's, built from the same provider rows.
     const os = JSON.parse(readFileSync(join(ROOT, "engine/chart.json"), "utf8")) as Chart;
-    for (const p of PROVIDERS.filter(p => p.kind === "mind" && p.signins.length)) {
+    // alta-os is the system chart: its mind is the runtime's default (primary), among the minds the engine's install takes.
+    const osMinds = (os.needs as { mind: { accept: string[] } }).mind.accept;
+    expect(osMinds).toEqual(["claude", "codex", "local"]);
+    for (const p of PROVIDERS.filter(p => p.kind === "mind" && p.signins.length && osMinds.includes(p.id))) {
       const steps = chartToQuests(os, { host: REF_HOSTS.local, setup: { picked: { mind: p.id } } }).quests[0].steps;
       const step = (id: string) => steps.find(s => s.id === id)!;
       expect(step("need-mind").choices!.find(c => c.id === "local")!.resources).toEqual(local.resources);
       expect(step(`signin-need-${p.id}`).run).toEqual({ do: p.signins[0].use, args: p.signins[0].args });
-      expect(step("part-bind-need-mind").run).toEqual({ do: "runtime.bind", args: { kind: "mind", provider: p.id } });
-      expect(step("part-bind-need-mind").check).toEqual({ type: "model", mind: p.id });
+      expect(step("part-bind-need-mind").run).toEqual({ do: "runtime.bind", args: { kind: "mind", provider: p.id, primary: true } });
+      expect(step("part-bind-need-mind").check).toEqual({ type: "model", mind: p.id, primary: true });
     }
     // The agents part takes the bound channel: never "none" written in a quest.
     const game = JSON.parse(readFileSync(join(ROOT, "content/branches.json"), "utf8"));

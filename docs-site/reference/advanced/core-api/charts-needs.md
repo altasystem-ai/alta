@@ -43,7 +43,36 @@ const NEED_ID = /^[a-z][a-z0-9-]{0,31}$/
 ### `NEED_KEYS` <Badge type="info" text="const" />
 
 ```ts
-const NEED_KEYS = ["$comment", "kind", "why", "accept", "model", "features", "prefer", "default", "reuse", "optional", "sites"] as const
+const NEED_KEYS = ["$comment", "kind", "why", "accept", "model", "tier", "features", "prefer", "default", "reuse", "optional", "sites"] as const
+```
+
+### `MIND_TIERS` <Badge type="info" text="const" />
+
+How strong a model a mind need asks for (RFC 0028, closed): the agent is given the model of that tier of the
+provider the need is bound to (`Provider.tiers`). A mind need with neither `tier` nor `model` takes `strong`.
+
+```ts
+const MIND_TIERS = ["light", "mid", "strong", "strongest"] as const
+```
+
+### `MindTier` <Badge type="info" text="type" />
+
+```ts
+type MindTier = (typeof MIND_TIERS)[number];
+```
+
+### `DEFAULT_TIER` <Badge type="info" text="const" />
+
+```ts
+const DEFAULT_TIER: MindTier
+```
+
+### `TIER_WORDS` <Badge type="info" text="const" />
+
+How the consent step names a tier, after the provider: "Thinking with the Claude subscription, a strong model".
+
+```ts
+const TIER_WORDS: Readonly<Record<MindTier, Text>>
 ```
 
 ### `MAX_SITES` <Badge type="info" text="const" />
@@ -64,6 +93,8 @@ interface Need {
   why?: Text;
   accept?: string[];
   model?: string;
+  /** A mind only, never with `model`: how strong a model the agent needs (RFC 0028). */
+  tier?: MindTier;
   features?: string[];
   prefer?: string[];
   /** A candidate bound with no question when the owner has no default of the kind (rule 4b of `bind`, RFC 0005 §1). */
@@ -128,6 +159,11 @@ interface Provider {
    * (the targets of its `model.pull` repair), added to the chart's `models` when its row is carried.
    */
   models?: readonly string[];
+  /**
+   * A mind that is not local: the model of each tier (RFC 0028), a reference of the engine's naming ("provider/model",
+   * the naming of a need's `model`). Read from each provider's own model list; a change is a change of the engine.
+   */
+  tiers?: Readonly<Record<MindTier, string>>;
   /** Not local: the online service, generated in `external.services` when it is bound. */
   service?: { name: string; hosts: readonly string[]; account: "none" | "free" | "paid"; homepage?: string };
   /** What connects it, in order (each a generated sign-in step). Empty: nothing to connect. */
@@ -232,6 +268,16 @@ const alertProvider = (channel: string): string => …
 
 ```ts
 const providersOf = (kind: NeedKind) => …
+```
+
+### `tierModel` <Badge type="info" text="function" />
+
+The model an agent whose need is bound to `providerId` is given (RFC 0028 §5): the need's pinned `model`, else the
+provider's model of the need's tier (`strong` by default). Undefined for a provider with no tiers (a model on this
+machine: the runtime resolves it) or that is not a mind.
+
+```ts
+function tierModel(providerId: unknown, need: { model?: unknown; tier?: unknown } = {}): string | undefined
 ```
 
 ### `needKindOf` <Badge type="info" text="function" />
@@ -372,6 +418,10 @@ interface Binding {
   reason?: Text;
   /** A browser: the sites where the agent must be signed in. */
   sites?: string[];
+  /** A mind whose need writes `tier` (RFC 0028): how strong a model; absent, `strong` (or the pinned `model`). */
+  tier?: MindTier;
+  /** A mind whose need pins a model: that model (the consent step then names no tier). */
+  model?: string;
 }
 ```
 
@@ -456,7 +506,7 @@ function bindingValues(b: Record<string, Binding>): Record<string, string>
 
 ### `bindingWords` <Badge type="info" text="function" />
 
-The words of one binding on the consent step: "Thinking with the Claude subscription". No subject: a chart's title is
+The words of one binding on the consent step: "Thinking with the Claude subscription, a strong model". No subject: a chart's title is
 singular or plural ("The core agents"), so the words never take a verb that agrees with it.
 
 ```ts
