@@ -23,6 +23,22 @@
     "assistant"
   ],
   "icon": "icon.png",
+  "previews": [
+    {
+      "file": "previews/morning.png",
+      "caption": {
+        "en": "The morning brief: the day, the mail that matters, the news and the to-dos, on one A5 page.",
+        "fr": "Le point du matin : la journée, les mails qui comptent, les nouvelles et les choses à faire, sur une page A5."
+      }
+    },
+    {
+      "file": "previews/evening.png",
+      "caption": {
+        "en": "The evening brief: the day in a few lines, questions for the night, and tomorrow.",
+        "fr": "Le point du soir : la journée en quelques lignes, des questions pour la nuit, et demain."
+      }
+    }
+  ],
   "locality": "cloud",
   "external": {
     "services": [

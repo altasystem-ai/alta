@@ -1,0 +1,8 @@
+/* The A5 page of the briefs: briefing-render.sh wraps each body.html in it (the previews of the chart too). */
+@page{size:A5;margin:13mm 12mm}
+body{font-family:-apple-system,Helvetica,Arial,sans-serif;font-size:11pt;line-height:1.42;color:#171916}
+h1{font-size:18pt;margin:0 0 2pt}.sub{color:#595D55;font-size:9.5pt;margin-bottom:8pt}
+h2{font-size:12.5pt;border-bottom:1.5px solid #3454F5;padding-bottom:2pt;margin:12pt 0 5pt;page-break-after:avoid}
+ul{padding-left:13pt;margin:3pt 0}li{margin:3pt 0}.why{color:#595D55;font-style:italic}
+.ck li{list-style:none;margin-left:-13pt}.box{border:1px solid #171916;padding:6pt 8pt;margin-top:8pt}
+.flag{font-weight:700;color:#F65C35}.foot{margin-top:12pt;font-size:8pt;color:#595D55}

@@ -1,5 +1,5 @@
 #!/bin/zsh
-# briefing-render.sh [--no-upload] <body.html> <title> [folder] : wrap body in the A5 reMarkable template, render PDF with headless Chrome, upload to [folder] (default /Alta). Prints the PDF path.
+# briefing-render.sh [--no-upload] <body.html> <title> [folder] : wrap body in the A5 reMarkable template (brief.css), render PDF with headless Chrome, upload to [folder] (default /Alta). Prints the PDF path.
 # --no-upload (dry run, off by default): render only, never call rmapi, works offline; prints the PDF path and a NOUPLOAD note on stderr.
 # ALTA_RMAPI (tests only): rmapi binary to call, default ~/.local/bin/rmapi.
 # BRIEFING_DELIVERY_TARGET (optional; unset or "remarkable" = the rmapi put below, unchanged): another module id hands
@@ -10,13 +10,7 @@ NOUP=0; [ "${1:-}" = "--no-upload" ] && { NOUP=1; shift; }
 B="$1"; T="$2"; F="${3:-/Alta}"; D=$(cd "$(dirname "$B")" && pwd); P="$D/$T.pdf"
 cat > "$D/full.html" <<HTML
 <!doctype html><html lang="fr"><meta charset="utf-8"><style>
-@page{size:A5;margin:13mm 12mm}
-body{font-family:-apple-system,Helvetica,Arial,sans-serif;font-size:11pt;line-height:1.42;color:#171916}
-h1{font-size:18pt;margin:0 0 2pt}.sub{color:#595D55;font-size:9.5pt;margin-bottom:8pt}
-h2{font-size:12.5pt;border-bottom:1.5px solid #3454F5;padding-bottom:2pt;margin:12pt 0 5pt;page-break-after:avoid}
-ul{padding-left:13pt;margin:3pt 0}li{margin:3pt 0}.why{color:#595D55;font-style:italic}
-.ck li{list-style:none;margin-left:-13pt}.box{border:1px solid #171916;padding:6pt 8pt;margin-top:8pt}
-.flag{font-weight:700;color:#F65C35}.foot{margin-top:12pt;font-size:8pt;color:#595D55}
+$(cat "${0:A:h}/brief.css")
 </style><body>
 $(cat "$B")
 </body></html>
