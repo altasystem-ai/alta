@@ -16,6 +16,10 @@ Owner parts never live here. They come from the owner's core repo (`$ALTA_OS_REP
 Hooks and params run through the Engine's `alta-hook` (`alta-hook run briefing <point>`, `alta-hook param briefing
 <name>`); it finds this module's `chart.json` in the modules checkout.
 
+The podcast's voice is the need `speech` (`alta-hook need briefing speech`): `openai-speech` speaks online with the
+OpenAI API (`openai-speech.py`, the key of the sign-in `openai`), a local voice speaks through `tts-synth.sh`
+(local-tts, pointed at local-voice).
+
     scripts/install.sh [--dry-run] [--no-skills]   # link commands + owner fillers, copy skills
     scripts/check.sh [--no-selftest]               # read-only
     zsh tests/selftest.sh                          # offline, temp HOME

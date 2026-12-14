@@ -423,7 +423,8 @@ a candidate: bound, no question; 4b. the need's `default` is a candidate (the ma
 rules before applies: bound, no question (RFC 0005 §1); 5. another candidate already connected: proposed, preselected, one question;
 6. nothing connected: a choice, recommended first by `prefer` then by the engine, then the connection.
 The owner's own pick (`setup.picked`) comes before 3 when it is a candidate. An optional need never asks for a
-connection of its own: rules 3 to 6 keep only its candidates already connected (or that need none) and those another
+connection of its own: rules 3 to 6 keep only its candidates already connected (or that need none, or whose sign-ins
+are those of a connected provider) and those another
 need of the chart goes with (bound, or to connect); with none, it is left out (`skip`, "not connected yet").
 
 ```ts

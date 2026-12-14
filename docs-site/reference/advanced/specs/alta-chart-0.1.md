@@ -551,7 +551,9 @@ first rule that applies:
    `Blocked`, reason `NeedUnmet` (§14). An optional need is left out instead. **An optional need never asks for a
    connection of its own**: after rule 0, its candidates are only those already connected (or that need no
    connection) and those another need of the same chart goes with (bound, or to connect; the needs that are not
-   optional are bound first); with none, it is left out too ("Asks for a channel with push not connected yet.").
+   optional are bound first); with none, it is left out too ("Asks for a channel with push not connected yet."). A
+   provider whose sign-ins are those of a provider already connected (the same tool: the OpenAI API key of the memory
+   also speaks the briefs) counts as connected.
    Rules 3 to 6 then read those candidates.
 3. **One candidate** (pinned): bound when connected, else a connection step. An opt-in provider that is not the
    owner's default is asked instead (`choose`).
@@ -1117,7 +1119,7 @@ Rules:
   core repository (`{ schema: 1, tool, contract_checked: { point: n }, hooks: { point: { command } } }`; a core
   agent's fillers are `agents/<id>/hooks.json`, with `agent` in place of `tool`). The values the owner chooses for a
   chart's `values` are those of its release record (section 14, field `values`), which the runtime's `alta-hook param`
-  reads. A filler never
+  reads; the provider bound to each of its `needs` is the record's `bindings`, which `alta-hook need` reads. A filler never
   removes chart text, never re-allows a denied tool (`chart.hook`).
 
 ### Render marks
