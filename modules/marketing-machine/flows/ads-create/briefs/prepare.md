@@ -1,0 +1,30 @@
+Prepare the ad, to be created paused in the Meta ad account.
+
+Read, with `knowledge.read`, the confirmed blocks `offer`, `audience`, `voice`, `material` and
+`marketing-machine/budget`, and the prepared-ad document named by the choice `draft` when given (else the choice
+`brief`).
+
+Refuse, writing nothing, when:
+
+- the block budget does not say a spending limit is set on the ad account itself:
+  `{"refused":"Set a spending limit on the Meta ad account, and say so in the block budget."}`;
+- the block budget names no ad account or no Facebook page: say which in the refusal;
+- the ad would spend more this month than the monthly budget of the block allows, after what the last ads review
+  says was spent.
+
+Write `spec/ad.json`:
+
+```json
+{ "adAccount": "act_1234567890", "pageId": "1234567890", "name": "Business gift boxes · before the 23rd",
+  "objective": "OUTCOME_TRAFFIC", "currency": "EUR", "dailyBudget": 1500, "endTime": "2026-12-23T23:00:00+0100",
+  "maxTotal": 13500, "monthlyBudget": 60000,
+  "targeting": { "geo_locations": { "countries": ["FR"] }, "age_min": 25, "age_max": 65 },
+  "link": "https://shop.example/gift-boxes", "message": "…", "headline": "…", "imageUrl": "https://shop.example/img/boxes.jpg" }
+```
+
+Amounts are in the currency's smallest unit (cents). `maxTotal` is `dailyBudget` times the days until `endTime`.
+`imageUrl` is an image already online on the space's site, named in `material`, never one `material` says not to
+reuse. The text follows `voice`, claims nothing `offer` does not support, and fits Meta's ad policies.
+
+Write the ad as a document with `knowledge.write`, kind `ad-draft` (`supersedes` the draft read, when there is one):
+who it is for, the text, the budget, the dates, and that it is created paused. End with `{"note":"<name>"}`.

@@ -337,13 +337,19 @@ def agent(agents_dir, aid):
 def manifests(root):
     """Every module, package and core agent of an Alta OS repo, as the engine reads it: a list of dicts {kind ("module" or
     "agent"), id, path (the folder, relative to root), chart (its chart.json, relative), data (module() or agent()),
-    folder, error (None, or why the chart could not be read)}."""
+    folder, error (None, or why the chart could not be read)}. An agent or team chart kept in modules/ (a chart of a
+    space, installed by the owner's server, never by alta-bootstrap) is not a module: it is left out, as in charts()."""
     out = []
     mods = os.path.join(root, "modules")
     for name in sorted(os.listdir(mods)) if os.path.isdir(mods) else []:
         d = os.path.join(mods, name)
         if name.startswith(".") or not os.path.isfile(os.path.join(d, CHART)):
             continue
+        try:
+            if (load(d) or {}).get("kind") in ("agent", "team"):
+                continue
+        except ChartError:
+            pass
         row = {"kind": "module", "id": None, "path": os.path.join("modules", name),
                "chart": os.path.join("modules", name, CHART), "folder": d, "data": None, "error": None}
         try:

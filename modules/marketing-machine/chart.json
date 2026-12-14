@@ -1,0 +1,940 @@
+{
+  "$comment": "The marketing member of a space: one agent, one recipe per mission (a skill, a flow, a source, an event, a switch). Every write to the site and every spend is a script step after a step the owner answers; the agent itself has no tool that reaches the network.",
+  "schema": "alta.chart/0.1",
+  "id": "marketing-machine",
+  "version": "0.1.0",
+  "kind": "agent",
+  "title": {
+    "en": "Marketing",
+    "fr": "Marketing"
+  },
+  "summary": {
+    "en": "A marketing member of a space: audits the site, drafts blog articles, follows the brand in AI answers, reviews and prepares Meta ads, reads the social media accounts, and hands its part of the week to the lead.",
+    "fr": "Un membre marketing d'un espace : audite le site, rédige des articles de blog, suit la marque dans les réponses des IA, revoit et prépare les pubs Meta, lit les comptes des réseaux sociaux, et remet sa part de la semaine au responsable."
+  },
+  "why": {
+    "en": "Marketing work that rests on what the space confirmed, with the source of every figure, where nothing is published or spent before the owner keeps it.",
+    "fr": "Un travail de marketing qui repose sur ce que l'espace a confirmé, avec la source de chaque chiffre, où rien n'est publié ni dépensé avant que le propriétaire le garde."
+  },
+  "author": "Alta",
+  "license": "FSL-1.1-ALv2",
+  "price": "free",
+  "origin": "alta",
+  "categories": [
+    "work",
+    "writing"
+  ],
+  "keywords": [
+    "marketing",
+    "seo",
+    "blog",
+    "ads",
+    "social-media"
+  ],
+  "locality": "cloud",
+  "external": {
+    "services": [
+      {
+        "id": "openai",
+        "name": "OpenAI",
+        "purpose": {
+          "en": "Receives the questions of the AI visibility check, each week (about 20). Paid by use, on an OpenAI API key: a few cents a week.",
+          "fr": "Reçoit les questions du suivi de visibilité dans les IA, chaque semaine (environ 20). Payant à l'usage, sur une clé d'API OpenAI : quelques centimes par semaine."
+        },
+        "homepage": "https://platform.openai.com",
+        "hosts": [
+          "api.openai.com"
+        ],
+        "phase": [
+          "run"
+        ],
+        "account": "paid",
+        "data": [
+          "prompts"
+        ],
+        "when": {
+          "value": "ai-visibility",
+          "is": [
+            true
+          ]
+        }
+      },
+      {
+        "id": "anthropic",
+        "name": "Anthropic",
+        "purpose": {
+          "en": "Receives the questions of the AI visibility check, each week (about 20). Paid by use, on an Anthropic API key apart from any subscription: a few cents a week.",
+          "fr": "Reçoit les questions du suivi de visibilité dans les IA, chaque semaine (environ 20). Payant à l'usage, sur une clé d'API Anthropic à part de tout abonnement : quelques centimes par semaine."
+        },
+        "homepage": "https://console.anthropic.com",
+        "hosts": [
+          "api.anthropic.com"
+        ],
+        "phase": [
+          "run"
+        ],
+        "account": "paid",
+        "data": [
+          "prompts"
+        ],
+        "when": {
+          "value": "ai-visibility",
+          "is": [
+            true
+          ]
+        }
+      },
+      {
+        "id": "perplexity",
+        "name": "Perplexity",
+        "purpose": {
+          "en": "Receives the questions of the AI visibility check, each week (about 20). Paid by use, on a Perplexity API key: a few cents a week.",
+          "fr": "Reçoit les questions du suivi de visibilité dans les IA, chaque semaine (environ 20). Payant à l'usage, sur une clé d'API Perplexity : quelques centimes par semaine."
+        },
+        "homepage": "https://www.perplexity.ai",
+        "hosts": [
+          "api.perplexity.ai"
+        ],
+        "phase": [
+          "run"
+        ],
+        "account": "paid",
+        "data": [
+          "prompts"
+        ],
+        "when": {
+          "value": "ai-visibility",
+          "is": [
+            true
+          ]
+        }
+      },
+      {
+        "id": "meta-ads",
+        "name": "Meta",
+        "purpose": {
+          "en": "Reads the campaigns, their spend and their results in the Meta ad account, once a week. Free to read; a token of the account is pasted once.",
+          "fr": "Lit les campagnes, leur dépense et leurs résultats dans le compte publicitaire Meta, une fois par semaine. Lecture gratuite ; un jeton du compte se colle une fois."
+        },
+        "homepage": "https://business.facebook.com",
+        "hosts": [
+          "graph.facebook.com"
+        ],
+        "phase": [
+          "run"
+        ],
+        "account": "free",
+        "data": [
+          "identifiers",
+          "usage"
+        ],
+        "when": {
+          "value": "ads-review",
+          "is": [
+            true
+          ]
+        }
+      },
+      {
+        "id": "meta-ads-create",
+        "name": "Meta",
+        "purpose": {
+          "en": "Creates each prepared ad paused in the Meta ad account, then puts it online when the owner keeps it. An ad online spends the ad account's money, within the spending limit set on the account.",
+          "fr": "Crée chaque pub préparée en pause dans le compte publicitaire Meta, puis la met en ligne quand le propriétaire la garde. Une pub en ligne dépense l'argent du compte publicitaire, dans la limite du plafond posé sur le compte."
+        },
+        "homepage": "https://business.facebook.com",
+        "hosts": [
+          "graph.facebook.com"
+        ],
+        "phase": [
+          "run"
+        ],
+        "account": "paid",
+        "data": [
+          "prompts",
+          "identifiers",
+          "images"
+        ],
+        "when": {
+          "value": "ads-create",
+          "is": [
+            true
+          ]
+        }
+      },
+      {
+        "id": "instagram",
+        "name": "Instagram",
+        "purpose": {
+          "en": "Reads the week's posts and figures of the company's Instagram account. Free; a token of the account is pasted once.",
+          "fr": "Lit les publications et les chiffres de la semaine du compte Instagram de l'entreprise. Gratuit ; un jeton du compte se colle une fois."
+        },
+        "homepage": "https://developers.facebook.com/docs/instagram-platform",
+        "hosts": [
+          "graph.facebook.com"
+        ],
+        "phase": [
+          "run"
+        ],
+        "account": "free",
+        "data": [
+          "identifiers",
+          "usage"
+        ],
+        "when": {
+          "value": "social-performance",
+          "is": [
+            true
+          ]
+        }
+      },
+      {
+        "id": "tiktok",
+        "name": "TikTok",
+        "purpose": {
+          "en": "Reads the week's videos and figures of the company's TikTok account. Free; a token of the account is pasted once.",
+          "fr": "Lit les vidéos et les chiffres de la semaine du compte TikTok de l'entreprise. Gratuit ; un jeton du compte se colle une fois."
+        },
+        "homepage": "https://developers.tiktok.com",
+        "hosts": [
+          "open.tiktokapis.com"
+        ],
+        "phase": [
+          "run"
+        ],
+        "account": "free",
+        "data": [
+          "identifiers",
+          "usage"
+        ],
+        "when": {
+          "value": "social-performance",
+          "is": [
+            true
+          ]
+        }
+      },
+      {
+        "id": "instagram-watch",
+        "name": "Instagram",
+        "purpose": {
+          "en": "Reads the public posts of the competitors' Instagram business accounts, once a week, through the company's own Instagram account. Free.",
+          "fr": "Lit les publications publiques des comptes Instagram professionnels des concurrents, une fois par semaine, par le compte Instagram de l'entreprise. Gratuit."
+        },
+        "homepage": "https://developers.facebook.com/docs/instagram-platform",
+        "hosts": [
+          "graph.facebook.com"
+        ],
+        "phase": [
+          "run"
+        ],
+        "account": "free",
+        "data": [
+          "identifiers"
+        ],
+        "when": {
+          "value": "social-watch",
+          "is": [
+            true
+          ]
+        }
+      }
+    ]
+  },
+  "support": {
+    "platforms": [
+      {
+        "os": "macos"
+      },
+      {
+        "os": "linux"
+      }
+    ]
+  },
+  "requires": {
+    "charts": [
+      {
+        "id": "alta-os",
+        "version": ">=0.5.0"
+      },
+      {
+        "id": "flows-inngest",
+        "version": "^0.5.0"
+      }
+    ]
+  },
+  "capabilities": [
+    "install"
+  ],
+  "space": {
+    "scope": "space",
+    "requires": [
+      "lead"
+    ]
+  },
+  "needs": {
+    "mind": {
+      "features": [
+        "tools"
+      ]
+    },
+    "channel": {}
+  },
+  "values": {
+    "seo-audit": {
+      "kind": "boolean",
+      "label": {
+        "en": "Google ranking: a monthly site audit",
+        "fr": "Référencement sur Google : un audit du site chaque mois"
+      },
+      "hint": {
+        "en": "Reads the site's source and a Search Console export, writes a report, then proposes fixes; only the fixes kept are written, on a branch of the site's git folder.",
+        "fr": "Lit la source du site et un export de la Search Console, écrit un rapport, puis propose des corrections ; seules les corrections gardées sont écrites, sur une branche du dossier git du site."
+      },
+      "default": true
+    },
+    "blog-daily": {
+      "kind": "boolean",
+      "label": {
+        "en": "Blog articles: a draft each working day",
+        "fr": "Articles de blog : un brouillon chaque jour ouvré"
+      },
+      "hint": {
+        "en": "One draft a day with a search aim, from a queue of subjects; the drafts of the week are reviewed together on Friday, and only the ones kept go to the site's git folder.",
+        "fr": "Un brouillon par jour avec une requête visée, pris dans une file de sujets ; les brouillons de la semaine se relisent ensemble le vendredi, et seuls ceux gardés vont dans le dossier git du site."
+      },
+      "default": true
+    },
+    "ai-visibility": {
+      "kind": "boolean",
+      "label": {
+        "en": "Visibility in AI answers: weekly",
+        "fr": "Visibilité dans les réponses des IA : chaque semaine"
+      },
+      "hint": {
+        "en": "Asks a fixed list of questions to ChatGPT, Claude and Perplexity through their APIs and counts the answers that cite the brand. Three paid keys, by use.",
+        "fr": "Pose une liste fixe de questions à ChatGPT, Claude et Perplexity par leurs API et compte les réponses qui citent la marque. Trois clés payantes, à l'usage."
+      },
+      "default": true
+    },
+    "ads-review": {
+      "kind": "boolean",
+      "label": {
+        "en": "Meta ads: weekly review",
+        "fr": "Publicité Meta : revue chaque semaine"
+      },
+      "hint": {
+        "en": "Reads the campaigns of the Meta ad account and writes an opinion on each; changes nothing in the account.",
+        "fr": "Lit les campagnes du compte publicitaire Meta et donne un avis sur chacune ; ne change rien dans le compte."
+      },
+      "default": false
+    },
+    "ads-create": {
+      "kind": "boolean",
+      "label": {
+        "en": "Meta ads: prepare ads",
+        "fr": "Publicité Meta : préparer des pubs"
+      },
+      "hint": {
+        "en": "Prepares an ad and creates it paused in the Meta ad account; it goes online only when the owner keeps it, and only on an account with a spending limit.",
+        "fr": "Prépare une pub et la crée en pause dans le compte publicitaire Meta ; elle passe en ligne seulement si le propriétaire la garde, et seulement sur un compte qui a un plafond de dépenses."
+      },
+      "default": false
+    },
+    "social-performance": {
+      "kind": "boolean",
+      "label": {
+        "en": "Social media: own accounts",
+        "fr": "Réseaux sociaux : comptes de l'entreprise"
+      },
+      "hint": {
+        "en": "Reads the week's figures of the Instagram and TikTok accounts and says what worked.",
+        "fr": "Lit les chiffres de la semaine des comptes Instagram et TikTok et dit ce qui a marché."
+      },
+      "default": false
+    },
+    "social-watch": {
+      "kind": "boolean",
+      "label": {
+        "en": "Social media: competitor watch",
+        "fr": "Réseaux sociaux : veille des concurrents"
+      },
+      "hint": {
+        "en": "Reads the public Instagram posts of the competitors listed in the budget block and says what to learn from them.",
+        "fr": "Lit les publications Instagram publiques des concurrents listés dans le bloc budget et dit ce qu'il faut en retenir."
+      },
+      "default": false
+    }
+  },
+  "agents": [
+    {
+      "id": "marketer",
+      "name": {
+        "en": "Iris",
+        "fr": "Iris"
+      },
+      "summary": {
+        "en": "Works on the marketing of the space from its profile, and hands each result back as a document of the space.",
+        "fr": "Travaille au marketing de l'espace à partir de son profil, et rend chaque résultat comme un document de l'espace."
+      },
+      "files": [
+        "SOUL.md",
+        "IDENTITY.md",
+        "AGENTS.md"
+      ],
+      "model": "need:mind",
+      "channel": "need:channel",
+      "permissions": {
+        "tools": {
+          "allow": [
+            "fs.read",
+            "fs.write",
+            "knowledge.read",
+            "knowledge.search",
+            "knowledge.write",
+            "knowledge.propose",
+            "thread.open",
+            "thread.read",
+            "mcp.alta.event_emit"
+          ],
+          "deny": [
+            "shell.run",
+            "fs.edit",
+            "web.browse",
+            "web.fetch",
+            "web.search",
+            "channel.send",
+            "agent.send",
+            "media.make"
+          ]
+        }
+      },
+      "threads": {
+        "answer": [
+          {
+            "role": "lead"
+          }
+        ],
+        "open": [
+          {
+            "role": "lead"
+          }
+        ],
+        "tasks": [
+          {
+            "name": "article",
+            "title": {
+              "en": "Write an article on a subject",
+              "fr": "Écrire un article sur un sujet"
+            },
+            "summary": {
+              "en": "The subject, the search it aims at when known, and the date it is wanted by.",
+              "fr": "Le sujet, la requête visée quand elle est connue, et la date voulue."
+            },
+            "result": "files",
+            "timeout": "2h"
+          },
+          {
+            "name": "page-fix",
+            "title": {
+              "en": "Propose fixes for a page",
+              "fr": "Proposer des corrections pour une page"
+            },
+            "summary": {
+              "en": "The address of the page and what is wrong with it, if known.",
+              "fr": "L'adresse de la page et ce qui ne va pas, si on le sait."
+            },
+            "result": "files",
+            "timeout": "2h"
+          },
+          {
+            "name": "ad",
+            "title": {
+              "en": "Prepare an ad, paused",
+              "fr": "Préparer une pub, en pause"
+            },
+            "summary": {
+              "en": "What the ad is about, for whom, and until when.",
+              "fr": "Le sujet de la pub, pour qui, et jusqu'à quand."
+            },
+            "result": "note",
+            "timeout": "2h"
+          }
+        ],
+        "limits": {
+          "turns": 6,
+          "perDay": 10,
+          "timeout": "1h"
+        }
+      }
+    }
+  ],
+  "knowledge": {
+    "reads": [
+      "offer",
+      "audience",
+      "positioning",
+      "goals",
+      "voice",
+      "material"
+    ],
+    "blocks": [
+      {
+        "id": "budget",
+        "scope": "chart",
+        "max": 1500,
+        "title": {
+          "en": "Budget, accounts and competitors",
+          "fr": "Budget, comptes et concurrents"
+        },
+        "hint": {
+          "en": "The monthly ad budget and its currency, the ids of the Meta ad account and of the Instagram and TikTok accounts, and the competitors' accounts to watch.",
+          "fr": "Le budget mensuel de publicité et sa devise, les identifiants du compte publicitaire Meta et des comptes Instagram et TikTok, et les comptes des concurrents à suivre."
+        },
+        "ask": {
+          "en": "What may be spent on ads each month, on which accounts, and which competitors are worth watching?",
+          "fr": "Combien peut être dépensé en publicité chaque mois, sur quels comptes, et quels concurrents valent d'être suivis ?"
+        }
+      },
+      {
+        "id": "site",
+        "scope": "chart",
+        "max": 600,
+        "title": {
+          "en": "The site",
+          "fr": "Le site"
+        },
+        "hint": {
+          "en": "The address of the site, the absolute path of the git folder that holds its source, the folder of its articles in it, and the Search Console property.",
+          "fr": "L'adresse du site, le chemin absolu du dossier git qui tient sa source, le dossier de ses articles dedans, et la propriété Search Console."
+        },
+        "ask": {
+          "en": "Where is the source of the site kept (a git folder on this machine), and where do its articles go?",
+          "fr": "Où est gardée la source du site (un dossier git sur cette machine), et où vont ses articles ?"
+        }
+      }
+    ],
+    "writes": [
+      {
+        "kind": "week",
+        "fresh": "8d",
+        "title": {
+          "en": "Marketing, the part of the week",
+          "fr": "Marketing, la part de la semaine"
+        }
+      },
+      {
+        "kind": "seo-audit",
+        "fresh": "35d",
+        "title": {
+          "en": "Site audit",
+          "fr": "Audit du site"
+        }
+      },
+      {
+        "kind": "article",
+        "fresh": "90d",
+        "title": {
+          "en": "Article",
+          "fr": "Article"
+        }
+      },
+      {
+        "kind": "ai-visibility",
+        "fresh": "8d",
+        "title": {
+          "en": "Visibility in AI answers",
+          "fr": "Visibilité dans les réponses des IA"
+        }
+      },
+      {
+        "kind": "ads-review",
+        "fresh": "8d",
+        "title": {
+          "en": "Ads review",
+          "fr": "Revue des pubs"
+        }
+      },
+      {
+        "kind": "ad-draft",
+        "fresh": "30d",
+        "title": {
+          "en": "Prepared ad",
+          "fr": "Pub préparée"
+        }
+      },
+      {
+        "kind": "social-performance",
+        "fresh": "8d",
+        "title": {
+          "en": "Social media figures",
+          "fr": "Chiffres des réseaux sociaux"
+        }
+      },
+      {
+        "kind": "social-watch",
+        "fresh": "8d",
+        "title": {
+          "en": "Competitor watch",
+          "fr": "Veille des concurrents"
+        }
+      }
+    ]
+  },
+  "skills": [
+    {
+      "slug": "seo-audit",
+      "path": "skills/seo-audit",
+      "title": {
+        "en": "Google ranking: the site audit",
+        "fr": "Référencement sur Google : l'audit du site"
+      }
+    },
+    {
+      "slug": "blog-daily",
+      "path": "skills/blog-daily",
+      "title": {
+        "en": "Blog articles: the daily draft and the weekly review",
+        "fr": "Articles de blog : le brouillon du jour et la relecture de la semaine"
+      }
+    },
+    {
+      "slug": "ai-visibility",
+      "path": "skills/ai-visibility",
+      "title": {
+        "en": "Visibility in AI answers",
+        "fr": "Visibilité dans les réponses des IA"
+      }
+    },
+    {
+      "slug": "ads-review",
+      "path": "skills/ads-review",
+      "title": {
+        "en": "Meta ads: the weekly review",
+        "fr": "Publicité Meta : la revue de la semaine"
+      }
+    },
+    {
+      "slug": "ads-create",
+      "path": "skills/ads-create",
+      "title": {
+        "en": "Meta ads: preparing an ad",
+        "fr": "Publicité Meta : préparer une pub"
+      }
+    },
+    {
+      "slug": "social-performance",
+      "path": "skills/social-performance",
+      "title": {
+        "en": "Social media: the company's accounts",
+        "fr": "Réseaux sociaux : les comptes de l'entreprise"
+      }
+    },
+    {
+      "slug": "social-watch",
+      "path": "skills/social-watch",
+      "title": {
+        "en": "Social media: the competitor watch",
+        "fr": "Réseaux sociaux : la veille des concurrents"
+      }
+    }
+  ],
+  "events": [
+    {
+      "name": "report.ready",
+      "title": {
+        "en": "The part of the week is written",
+        "fr": "La part de la semaine est écrite"
+      },
+      "needs": [
+        "week",
+        "file"
+      ]
+    },
+    {
+      "name": "audit.ready",
+      "title": {
+        "en": "The site audit is written",
+        "fr": "L'audit du site est écrit"
+      }
+    },
+    {
+      "name": "article.drafted",
+      "title": {
+        "en": "An article draft is written",
+        "fr": "Un brouillon d'article est écrit"
+      },
+      "may": [
+        "file"
+      ]
+    },
+    {
+      "name": "article.published",
+      "title": {
+        "en": "Articles were written to the site's folder",
+        "fr": "Des articles ont été écrits dans le dossier du site"
+      },
+      "may": [
+        "count"
+      ]
+    },
+    {
+      "name": "ads.review-ready",
+      "title": {
+        "en": "The weekly ads review is written",
+        "fr": "La revue des pubs de la semaine est écrite"
+      }
+    },
+    {
+      "name": "ad.drafted",
+      "title": {
+        "en": "An ad is prepared",
+        "fr": "Une pub est préparée"
+      },
+      "needs": [
+        "file"
+      ]
+    },
+    {
+      "name": "watch.ready",
+      "title": {
+        "en": "The competitor watch is written",
+        "fr": "La veille des concurrents est écrite"
+      }
+    },
+    {
+      "name": "visibility.ready",
+      "title": {
+        "en": "The AI visibility check is written",
+        "fr": "Le suivi de visibilité dans les IA est écrit"
+      }
+    },
+    {
+      "name": "social.ready",
+      "title": {
+        "en": "The social media figures are written",
+        "fr": "Les chiffres des réseaux sociaux sont écrits"
+      }
+    }
+  ],
+  "flows": [
+    "flows/seo-audit",
+    "flows/blog-daily",
+    "flows/ai-visibility",
+    "flows/ads-review",
+    "flows/ads-create",
+    "flows/social-performance",
+    "flows/social-watch",
+    "flows/week"
+  ],
+  "parts": [
+    {
+      "id": "agent",
+      "do": "agent.create",
+      "args": {
+        "agent": "marketer"
+      },
+      "requires": [
+        "need:mind",
+        "need:channel"
+      ],
+      "undo": "archive",
+      "proof": [
+        {
+          "type": "agent",
+          "id": "marketer"
+        }
+      ]
+    },
+    {
+      "id": "flow-seo-audit",
+      "do": "flow.add",
+      "args": {
+        "flow": "seo-audit"
+      },
+      "requires": [
+        "agent"
+      ],
+      "undo": "auto",
+      "proof": [
+        {
+          "type": "flow",
+          "id": "seo-audit"
+        }
+      ],
+      "when": {
+        "value": "seo-audit",
+        "is": [
+          true
+        ]
+      }
+    },
+    {
+      "id": "flow-blog-daily",
+      "do": "flow.add",
+      "args": {
+        "flow": "blog-daily"
+      },
+      "requires": [
+        "agent"
+      ],
+      "undo": "auto",
+      "proof": [
+        {
+          "type": "flow",
+          "id": "blog-daily"
+        }
+      ],
+      "when": {
+        "value": "blog-daily",
+        "is": [
+          true
+        ]
+      }
+    },
+    {
+      "id": "flow-ai-visibility",
+      "do": "flow.add",
+      "args": {
+        "flow": "ai-visibility"
+      },
+      "requires": [
+        "agent"
+      ],
+      "undo": "auto",
+      "proof": [
+        {
+          "type": "flow",
+          "id": "ai-visibility"
+        }
+      ],
+      "when": {
+        "value": "ai-visibility",
+        "is": [
+          true
+        ]
+      }
+    },
+    {
+      "id": "flow-ads-review",
+      "do": "flow.add",
+      "args": {
+        "flow": "ads-review"
+      },
+      "requires": [
+        "agent"
+      ],
+      "undo": "auto",
+      "proof": [
+        {
+          "type": "flow",
+          "id": "ads-review"
+        }
+      ],
+      "when": {
+        "value": "ads-review",
+        "is": [
+          true
+        ]
+      }
+    },
+    {
+      "id": "flow-ads-create",
+      "do": "flow.add",
+      "args": {
+        "flow": "ads-create"
+      },
+      "requires": [
+        "agent"
+      ],
+      "undo": "auto",
+      "proof": [
+        {
+          "type": "flow",
+          "id": "ads-create"
+        }
+      ],
+      "when": {
+        "value": "ads-create",
+        "is": [
+          true
+        ]
+      }
+    },
+    {
+      "id": "flow-social-performance",
+      "do": "flow.add",
+      "args": {
+        "flow": "social-performance"
+      },
+      "requires": [
+        "agent"
+      ],
+      "undo": "auto",
+      "proof": [
+        {
+          "type": "flow",
+          "id": "social-performance"
+        }
+      ],
+      "when": {
+        "value": "social-performance",
+        "is": [
+          true
+        ]
+      }
+    },
+    {
+      "id": "flow-social-watch",
+      "do": "flow.add",
+      "args": {
+        "flow": "social-watch"
+      },
+      "requires": [
+        "agent"
+      ],
+      "undo": "auto",
+      "proof": [
+        {
+          "type": "flow",
+          "id": "social-watch"
+        }
+      ],
+      "when": {
+        "value": "social-watch",
+        "is": [
+          true
+        ]
+      }
+    },
+    {
+      "id": "flow-week",
+      "do": "flow.add",
+      "args": {
+        "flow": "week"
+      },
+      "requires": [
+        "agent"
+      ],
+      "undo": "auto",
+      "proof": [
+        {
+          "type": "flow",
+          "id": "week"
+        }
+      ]
+    }
+  ],
+  "proofs": {
+    "ready": [
+      {
+        "type": "agent",
+        "id": "marketer"
+      },
+      {
+        "type": "flow",
+        "id": "week"
+      }
+    ]
+  }
+}

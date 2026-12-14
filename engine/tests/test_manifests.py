@@ -37,11 +37,11 @@ def t(name, cond, detail=""):
 r = subprocess.run([sys.executable, CHECK, ROOT], capture_output=True, text=True)
 t("repo: every module chart and core agent has a valid platforms table (alta-platforms-check exit 0)",
   r.returncode == 0 and " 0 FAIL" in r.stdout, r.stdout + r.stderr)
-n_mod = len([d for d in os.listdir(os.path.join(ROOT, "modules")) if os.path.isfile(os.path.join(ROOT, "modules", d, "chart.json"))])
+n_mod = len(alta_chart.charts(os.path.join(ROOT, "modules")))   # modules and packages; a space's agent chart is not one
 n_ag = len(alta_chart.core_agents(os.path.join(ROOT, "agents")))
 t("repo: the checker saw every module and agent", f"== {n_mod + n_ag} manifests" in r.stdout and n_mod >= 12 and n_ag == 4,
   r.stdout[-300:])
-for d in sorted(os.listdir(os.path.join(ROOT, "modules"))):
+for d in sorted(alta_chart.charts(os.path.join(ROOT, "modules"))):
     p = os.path.join(ROOT, "modules", d)
     if os.path.isfile(os.path.join(p, "chart.json")):
         data = alta_chart.module(p)

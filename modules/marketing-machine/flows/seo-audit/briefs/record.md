@@ -1,0 +1,11 @@
+Say what was written to the site.
+
+Read `kept/picked.json` (the fixes the owner kept), `applied/applied.json` (the branch, the fixes written, those
+left out and why) and `report/report.md`. Search the audit of this month (`knowledge.search`, kind
+`marketing-machine.seo-audit`).
+
+Write a new version of that audit with `knowledge.write` (kind `seo-audit`, `supersedes` it): the same text, then a
+section "Written to the site" with the branch, each fix written, each fix left out and why, and what to look at in
+Search Console in the coming weeks. Write the same section in `outcome/outcome.md`.
+
+End with `{"note":"<n> fixes on <branch>"}`, or `{"note":"no fix kept"}`.

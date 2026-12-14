@@ -2,7 +2,9 @@
 
 Every optional Alta module, and the packages they use. Each folder is one chart: `<id>/chart.json`
 (`alta.chart/0.1`, [docs/standards/alta-chart-0.1.md](../docs/standards/alta-chart-0.1.md)), kind `module` or
-`package`. A client turns each module on or off; the list they choose from is the set of module charts here.
+`package`. A client turns each module on or off; the list they choose from is the set of module charts here. A
+folder may also hold a chart of a space (kind `agent` or `team`, e.g. `marketing-machine`): it is installed into a
+space by the space installer, never by `alta-bootstrap`, and `engine/lib/alta_chart.py` leaves it out of the modules.
 `alta-bootstrap --with <id>` (or `alta-step modules`) installs one, with what it requires, from this checkout. The
 contract with the Engine is [`INTERFACE.md`](INTERFACE.md); the Engine reads the charts with
 `engine/lib/alta_chart.py`. The packages `google-tools`, `remarkable-tools`, `library-tools` and `local-tts` are named so no id is
