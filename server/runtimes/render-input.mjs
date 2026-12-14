@@ -16,7 +16,10 @@
 //   files            its text files, `{{name}}` marks replaced by the release's render values (read when the revision
 //                    was recorded, server/lib/render-values.mjs) and `home`; an engine mark the machine did not know is
 //                    left as it is (alta-chart §9, "Render marks"), paths relative to its workspace, in the chart's order
-//   model            the model its entry resolves to (`{ id }`, or a `$value` of the release); absent: the runtime's
+//   model            the model its entry resolves to (RFC 0028 §5): `{ id }`; a `$value` of the release; `need:<id>`:
+//                    the need's pinned `model`, else the model of the need's tier (`strong` by default) of the provider
+//                    the release binds it to (`bindings`), `ollama/<the model of the machine>` for `local`; absent: the
+//                    runtime's default (a need not bound, `none`, or `{ decision }`)
 //   tools            its permissions.tools as Alta tools { allow, deny }; absent when the chart gives none
 //   exec             its permissions.exec: allowlist → { mode: "allowlist", programs }, deny → { mode: "allowlist",
 //                    programs: [] }
@@ -33,10 +36,26 @@ import { join } from "node:path";
 import { HOME } from "../lib/paths.mjs";
 import { CHART_ID, inside, installedChart, STATE } from "../lib/charts.mjs";
 import { agentTexts, RENDER } from "../lib/agent-texts.mjs";
+import { core } from "../lib/core.mjs";
+import { localModel } from "../lib/local-model.mjs";
 
-/** The model an agent entry asks for, from the release's values; null leaves the runtime's default. */
-export function modelOf(entry, values = {}) {
-  const m = entry?.model ?? {};
+const N = await core("charts/needs.ts");
+
+/**
+ * The model an agent entry asks for (RFC 0028 §5), from the release's values and bindings and the chart's needs; null
+ * leaves the runtime's default. `local` is the model of this machine (`local`, a function, for tests).
+ */
+export function modelOf(entry, values = {}, { bindings = {}, needs = {}, local = localModel } = {}) {
+  const need = N.needRefOf(entry?.model);
+  if (need !== undefined) {
+    const decl = needs?.[need] && typeof needs[need] === "object" ? needs[need] : {};   // a need written `true`: no pin, no tier
+    if (typeof decl.model === "string" && decl.model) return decl.model;
+    const p = bindings?.[need];
+    if (typeof p !== "string" || !p || p === "none") return null;
+    if (p === "local") return `ollama/${local()}`;
+    return N.tierModel(p, decl) ?? null;
+  }
+  const m = entry?.model && typeof entry.model === "object" ? entry.model : {};
   if (typeof m.id === "string") return m.id;
   if (typeof m.from === "string" && m.from.startsWith("$")) { const v = values[m.from.slice(1)]; return typeof v === "string" && v ? v : null; }
   return null;
@@ -94,7 +113,7 @@ export function renderInput({ chart, agent } = {}) {
   if (!entry) return { error: `the chart ${chart} has no agent ${agent}` };
   const render = { home: HOME, ...(c.release.render ?? {}) };
   const { files } = agentTexts(c.folder, entry, render);
-  const model = modelOf(entry, c.release.values);
+  const model = modelOf(entry, c.release.values, { bindings: c.release.bindings ?? {}, needs: N.needsOf(c.raw ?? c.chart) });
   const tools = entry.permissions?.tools;
   const exec = execOf(entry.permissions?.exec);
   const automations = [];

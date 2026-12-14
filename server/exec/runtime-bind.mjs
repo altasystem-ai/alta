@@ -7,4 +7,6 @@
 
 import { routed } from "../runtimes/route.mjs";
 
+// `primary` (RFC 0028 §4): the runtime's default model becomes the provider's too; only a system chart's mind need
+// passes it. Absent or false: the runtime can think with the provider, its default model unchanged.
 export default routed("runtime.bind", "bind", a => ({ kind: a.kind, provider: a.provider, ...(a.primary === true ? { primary: true } : {}) }));

@@ -197,7 +197,7 @@ const verbs = {
   "automation.set": verb(["automation.enable", "automation.disable", "automation.run"], i =>
     [{ on: "automation.enable", off: "automation.disable", once: "automation.run" }[i.state], { key: i.key }]),
   bind: verb(["channel.connect", "channel.pair-approve", "runtime.bind", "transcription.connect"], i =>
-    i.kind === "mind" ? ["runtime.bind", { kind: "mind", provider: i.provider }]
+    i.kind === "mind" ? ["runtime.bind", { kind: "mind", provider: i.provider, ...(i.primary === true ? { primary: true } : {}) }]
       : i.kind === "transcription" ? (i.provider === "local" ? ["transcription.connect", { provider: "local", ...(i.args ?? {}) }] : null)
       : i.kind !== "channel" ? null : i.args?.code !== undefined ? ["channel.pair-approve", { channel: i.provider, code: i.args.code }] : ["channel.connect", { channel: i.provider }]),
   repair: verb(["runtime.recover"], i => [i.kind, i.args ?? {}]),
