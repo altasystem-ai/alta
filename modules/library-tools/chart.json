@@ -1,0 +1,138 @@
+{
+  "schema": "alta.chart/0.1",
+  "id": "library-tools",
+  "version": "0.2.0",
+  "kind": "package",
+  "title": {
+    "en": "Library tools",
+    "fr": "Outils de bibliothèque"
+  },
+  "summary": {
+    "en": "Finds a copy of a book (public domain, open access, a file of the owner) and splits it into chapters: the commands alta-library and library-fetch.",
+    "fr": "Trouve un exemplaire d'un livre (domaine public, accès ouvert, fichier du propriétaire) et le découpe en chapitres : les commandes alta-library et library-fetch."
+  },
+  "author": "Alta",
+  "license": "FSL-1.1-ALv2",
+  "price": "free",
+  "origin": "alta",
+  "locality": "cloud",
+  "external": {
+    "services": [
+      {
+        "id": "book-sources",
+        "name": "Public book sources",
+        "purpose": {
+          "en": "Searches a title and downloads a book that is in the public domain or under an open licence.",
+          "fr": "Cherche un titre et télécharge un livre du domaine public ou sous licence ouverte."
+        },
+        "homepage": "https://www.gutenberg.org",
+        "hosts": [
+          "gutendex.com",
+          "www.gutenberg.org",
+          "*.wikisource.org",
+          "ws-export.wmcloud.org",
+          "archive.org",
+          "*.archive.org",
+          "www.googleapis.com",
+          "directory.doabooks.org",
+          "iris.who.int",
+          "www.ncbi.nlm.nih.gov",
+          "ftp.ncbi.nlm.nih.gov",
+          "eutils.ncbi.nlm.nih.gov"
+        ],
+        "phase": [
+          "run"
+        ],
+        "account": "none",
+        "data": [
+          "prompts"
+        ]
+      },
+      {
+        "id": "pypi",
+        "name": "PyPI",
+        "purpose": {
+          "en": "Downloads three Python packages at install, when the machine's Python does not have them.",
+          "fr": "Télécharge trois paquets Python à l'installation, quand le Python de la machine ne les a pas."
+        },
+        "homepage": "https://pypi.org",
+        "hosts": [
+          "pypi.org",
+          "files.pythonhosted.org"
+        ],
+        "phase": [
+          "install"
+        ],
+        "account": "none",
+        "data": []
+      }
+    ]
+  },
+  "support": {
+    "platforms": [
+      {
+        "os": "macos"
+      }
+    ],
+    "notes": {
+      "macos": {
+        "en": "Python 3.10 or later. Tested on macOS (Apple silicon); the commands also run on Linux.",
+        "fr": "Python 3.10 ou plus récent. Testé sur macOS (Apple silicon) ; les commandes tournent aussi sous Linux."
+      }
+    }
+  },
+  "requires": {
+    "charts": [
+      {
+        "id": "alta-os",
+        "version": ">=0.5.0"
+      }
+    ]
+  },
+  "capabilities": [],
+  "package": {
+    "type": "alta-module",
+    "scripts": {
+      "macos": {
+        "install": "scripts/install.sh",
+        "check": "scripts/check.sh",
+        "selftest": "tests/selftest.sh"
+      }
+    },
+    "module": {
+      "engine": ">=0.1, <0.2",
+      "files": {
+        "library": "bin/alta-library",
+        "fetch": "bin/library-fetch"
+      },
+      "provides": {
+        "library": 1
+      },
+      "requires": {
+        "bins": [
+          "python3"
+        ]
+      },
+      "config": {
+        "file": "~/.config/alta/library-channels.yaml",
+        "env": [
+          "ALTA_LIBRARY_ROOT",
+          "ALTA_LIBRARY_CONFIG",
+          "ALTA_LIBRARY_CHANNELS_DIR",
+          "ALTA_LIBRARY_STATE"
+        ]
+      },
+      "description": "Books for agents: the fetch layer (connectors, contract test, purchase gate) and the split into chapters."
+    }
+  },
+  "parts": [],
+  "proofs": {
+    "ready": [],
+    "installed": [
+      {
+        "type": "bin",
+        "name": "alta-library"
+      }
+    ]
+  }
+}
