@@ -40,7 +40,7 @@ import { queueSoon } from "../decisions/build.mjs";
 import { createLocalEngine } from "../flows/local.mjs";
 import { flowSecrets, secretProblems, secretsPlace } from "../flows/doers.mjs";
 import { defaultEngine, inngestAvailable, inngestDashboard, inngestRunOf, inngestRunPage, notServed, sendEvent } from "../flows/inngest.mjs";
-import { approve, libraryDir, listFiles, listLibrary, listRuns, loadEngineRef, loadRun, newRunId, prepareRun, readFlowFolder, runDir, saveEngineRef, saveRun, scriptDigests, unapproved, uploadsHome, writeAnswer, writeRetry } from "../flows/store.mjs";
+import { approve, flowKey, libraryDir, listFiles, listLibrary, listRuns, loadEngineRef, loadRun, newRunId, prepareRun, readFlowFolder, runDir, saveEngineRef, saveRun, scriptDigests, unapproved, uploadsHome, writeAnswer, writeRetry } from "../flows/store.mjs";
 import { askingRows, fileView, flowSummary, MAX_FILE_VIEW, newestFirst, runSummary } from "../flows/views.mjs";
 import { flowWaitLines } from "../knowledge/requires.mjs";
 import { flowSpace } from "../lib/charts.mjs";
@@ -48,7 +48,8 @@ import { onBlockChange } from "../knowledge/store.mjs";
 
 export const DEMO_FLOWS = join(ROOT, "content/demo/flows.demo.json");
 export const MAX_UPLOAD = 8 * 1024 ** 3;
-const FLOW_ID = /^[a-z][a-z0-9-]{1,40}$/;
+// A flow's key: its id, or `<space>--<id>` for the flow of an instance of a space other than default (RFC 0020 §7).
+const FLOW_ID = /^([a-z][a-z0-9-]{1,31}--)?[a-z][a-z0-9-]{1,40}$/;
 const RUN_PARTS = ["flow", "work", "inputs"];
 // The engines' manifests (alta.flow-engine/0.1). A copy of the server without runners/ (a staged or packaged one) still
 // names Inngest.
@@ -140,7 +141,7 @@ async function engines() {
 async function index() {
   const runs = listRuns();
   const flows = listLibrary().map(flowInfo).filter(Boolean)
-    .map(f => flowSummary({ flow: f.flow, problems: f.problems, unapproved: f.unapproved, runs: runs.filter(r => r.flow?.id === f.flow.id) }));
+    .map(f => flowSummary({ flow: f.flow, problems: f.problems, unapproved: f.unapproved, key: f.id, space: f.space, runs: runs.filter(r => r.flow?.id && flowKey(r.flow.id, r.space) === f.id) }));
   return { flows, engines: await engines(), asking: askingRows(runs.map(run => ({ run, flow: runFlowOf(run.id) })), { countOf: (run, key) => pickItemsOf(runFlowOf(run.id), run, key, runDir(run.id))?.length }), can: { write: !!CAPS.flows } };
 }
 
@@ -149,7 +150,7 @@ function flowDetail(id) {
   if (!dir) return null;
   const entry = flowInfo({ id, dir, ...readFlowFolder(dir), dir });
   if (!entry) return null;
-  const runs = listRuns().filter(r => r.flow?.id === id);
+  const runs = listRuns().filter(r => r.flow?.id && flowKey(r.flow.id, r.space) === id);
   return {
     flow: entry.flow, files: entry.files, problems: entry.problems, warnings: F.flowWarnings(entry.flow, { files: entry.files }), unapproved: entry.unapproved,
     secrets: flowSecrets(entry.flow), secretsPlace: secretsPlace(),
@@ -224,7 +225,7 @@ async function start(req, res, id) {
   const secrets = flowSecrets(flow);
   if (secrets.some(x => !x.set)) return send(res, 409, { error: "secret not set", secrets, problems: secretProblems(flow), place: secretsPlace() });
   // A flow whose `requires` does not hold does not start: one line per block (alta-knowledge-0.1 §7).
-  const space = flowSpace(flow);   // the space of the instance that added the flow (RFC 0020 §7)
+  const space = flowSpace(flow, dir);   // the space of the instance that added the flow (RFC 0020 §7)
   const waits = flowWaitLines(flow, { space });
   if (waits.length) return send(res, 409, { error: "waits for blocks", reason: "BlocksWaiting", lines: waits, problems: waits.map(l => l.en) });
   const engineId = body.engine ?? await defaultEngine();
@@ -234,12 +235,12 @@ async function start(req, res, id) {
   let run;
   if (engineId === "inngest") {
     if (!(await inngestAvailable())) return send(res, 409, { error: "engine not available", engine: "inngest" });
-    const why = await notServed(flow.id);
+    const why = await notServed(flowKey(flow.id, space));
     if (why) return send(res, 409, { error: "flow not served", engine: "inngest", why });
     const rid = newRunId();
     run = saveRun({ ...R.startRun(flow, rid, prepareRun(rid, dir, flow, inputs), new Date().toISOString(), { title, ...(space ? { space } : {}) }), engine: "inngest" });
     try {
-      const ids = await sendEvent("alta/flow.start", { run: rid, flow: flow.id });
+      const ids = await sendEvent("alta/flow.start", { run: rid, flow: flowKey(flow.id, space) });
       if (ids?.[0]) saveEngineRef(rid, { engine: "inngest", event: ids[0] });
     } catch (e) {
       run = saveRun({ ...run, state: "failed", error: String(e.message).slice(0, 300), endedAt: new Date().toISOString() });

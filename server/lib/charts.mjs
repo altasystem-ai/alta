@@ -10,6 +10,7 @@
 // `folder` of a release is the chart folder it was installed from: a folder of this checkout for Alta's own charts, the
 // unpacked copy under ~/.local/share/alta/charts/<id>/<version>/ for a downloaded one. Nothing here writes.
 
+import { folderSpace } from "../flows/store.mjs";
 import { execFileSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
@@ -227,10 +228,13 @@ export function installedChart(id, space) {
 
 /**
  * The installed chart that ships the flow `flowId` (alta-chart §9 `flows`: "flows/<id>"), and that flow's folder in
- * the release's own copy of the chart (its kept copy, else its folder): `{ chart, dir }` or null. Read only.
+ * the release's own copy of the chart (its kept copy, else its folder): `{ chart, dir, space? }` or null. Read only.
+ * `space`: the instances of that space only (a flow of a space, RFC 0020 §7); absent, those of the machine scope and
+ * of `default`, whose flows share the machine's library.
  */
-export function shippingChart(flowId) {
+export function shippingChart(flowId, space) {
   for (const { id, scope } of instances()) {
+    if (space !== undefined && space !== "default" ? scope !== space : scope !== MACHINE && scope !== "default") continue;
     const r = readRecord(id, scope);
     const root = [r.kept, r.folder].find(f => typeof f === "string" && existsSync(join(f, "chart.json")));
     if (!root) continue;
@@ -243,10 +247,13 @@ export function shippingChart(flowId) {
 }
 
 /**
- * The space a run of a flow belongs to (RFC 0020 §7, `Run.space`): the space of the instance whose chart ships the flow
- * (its `chart`, when it names one); undefined for a flow of the machine scope or of no installed chart.
+ * The space a run of a flow belongs to (RFC 0020 §7, `Run.space`): the space whose folder of flows holds it
+ * (`folder`), else the space of the instance of the machine scope or of `default` whose chart ships the flow (its
+ * `chart`, when it names one); undefined for a flow of the machine scope or of no installed chart.
  */
-export function flowSpace(flow) {
+export function flowSpace(flow, folder) {
+  const held = folder ? folderSpace(folder) : undefined;
+  if (held) return held;
   const s = typeof flow?.id === "string" ? shippingChart(flow.id) : null;
   return s && (!flow.chart || s.chart === flow.chart) ? s.space : undefined;
 }

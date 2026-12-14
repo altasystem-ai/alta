@@ -42,12 +42,14 @@ export function askingRows(pairs, { countOf } = {}) {
 }
 
 /** One flow in the list. `runs`: the runs of this flow (any version), `problems`: checkFlow's, `unapproved`: the files to approve. */
-export function flowSummary({ flow, problems, unapproved, runs }) {
+export function flowSummary({ flow, problems, unapproved, runs, key, space }) {
   const steps = Array.isArray(flow.steps) ? flow.steps : [];
   const count = state => runs.filter(r => r.state === state).length;
   const last = newestFirst(runs)[0];
   return {
     id: flow.id, version: flow.version, title: flow.title, ...(flow.summary ? { summary: flow.summary } : {}),
+    // A flow of a space other than default (RFC 0020 §7): its key in the library, `<space>--<id>`, and its space.
+    ...(key && key !== flow.id ? { key } : {}), ...(space ? { space } : {}),
     steps: steps.length,
     by: { agent: steps.filter(s => s?.by === "agent").length, script: steps.filter(s => s?.by === "script").length, human: steps.filter(s => s?.by === "human").length },
     problems, unapproved,

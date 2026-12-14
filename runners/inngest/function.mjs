@@ -2,7 +2,7 @@
 // steps are done by server/flows/execute.mjs: this file only maps them onto Inngest's durable steps, so a run survives
 // a restart of the worker or of the machine, and waits days for a person without holding a process.
 //
-// One function per flow, `alta-flow-<flow id>`, triggered by `alta/flow.start` { run } once the run's folder is
+// One function per flow, `alta-flow-<flow id>` (`<flow key>`: `<space>--<id>` for a flow of a space, RFC 0020 §7), triggered by `alta/flow.start` { run } once the run's folder is
 // prepared (store.mjs prepareRun + saveRun). As on the local engine, each agent or script step runs on its own and the
 // first thing that happens moves the run. Each turn of the loop:
 //   1. the instances ready to start begin; the run is saved (a single writer: the `save-*` steps). A step that failed
@@ -33,7 +33,7 @@
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { answerOf, doStep, F, R } from "../../server/flows/execute.mjs";
-import { loadEngineRef, loadRun, newRunId, runDir, runFlow, saveEngineRef, saveRun, takeAnswers, takeRetry } from "../../server/flows/store.mjs";
+import { keyOf, loadEngineRef, loadRun, newRunId, runDir, runFlow, saveEngineRef, saveRun, takeAnswers, takeRetry } from "../../server/flows/store.mjs";
 import { SCHEDULE, startFromEvent } from "../../server/flows/triggers.mjs";
 import { scoreVerdict } from "./score.mjs";
 import { waitingBlocks } from "../../server/knowledge/requires.mjs";
@@ -184,7 +184,7 @@ export function handler({ agents, services = {}, failed } = {}) {
           const limited = service && F.serviceLimit(flow, service) !== null ? services[service] : null;
           const doing = limited
             // Its turn comes when the service has a place; a call that could not be made at all fails the step.
-            ? step.invoke(name, { function: limited, data: { run: id, flow: flow.id, service, key }, timeout: "30d" })
+            ? step.invoke(name, { function: limited, data: { run: id, flow: flow.key ?? flow.id, service, key }, timeout: "30d" })
               .catch(e => ({ key, outcome: { ok: false, error: String(e?.message ?? e) } }))
             : step.run(name, async () => {
               const outcome = await doStep({ flow, flowDir, dir, run: snapshot, key, agents });
@@ -266,11 +266,11 @@ export function flowFunctions(inngest, flow, opts = {}) {
     if (atOnce === null) continue;
     services[sv.id] = inngest.createFunction(
       {
-        id: `alta-flow-${flow.id}-service-${sv.id}`,
+        id: `alta-flow-${flow.key ?? flow.id}-service-${sv.id}`,
         name: `${flow.title?.en ?? flow.id}: ${sv.title?.en ?? sv.id}`,
         retries: RETRIES,
         concurrency: { limit: atOnce },
-        triggers: [{ event: SERVICE, if: `event.data.flow == "${flow.id}" && event.data.service == "${sv.id}"` }],
+        triggers: [{ event: SERVICE, if: `event.data.flow == "${flow.key ?? flow.id}" && event.data.service == "${sv.id}"` }],
         cancelOn: [{ event: CANCEL, if: "async.data.run == event.data.run" }],
       },
       serviceHandler(opts),
@@ -307,9 +307,10 @@ export function triggerHandler(flowId, index, { folderOf, schedule = false } = {
  * filter, or a cron), and how its starts are paced. `quiet` is Inngest's debounce, `limit` its throttle (the events
  * beyond wait) or its rate limit (they start nothing), `key` the key of each. Pure; exported for tests.
  */
-export function triggerOptions(t) {
+export function triggerOptions(t, space) {
   if (t.schedule !== undefined) return { triggers: [{ cron: t.tz ? `TZ=${t.tz} ${t.schedule}` : t.schedule }] };
-  const expr = whenExpression(t.when);
+  // A flow of a space other than default hears only the events of its space (RFC 0020 §7).
+  const expr = [whenExpression(t.when), space ? `event.data.space == ${JSON.stringify(space)}` : ""].filter(Boolean).join(" && ");
   const key = t.key ? { key: `event.data.${t.key}` } : {};
   const over = t.limit?.over ?? "wait";
   return {
@@ -324,12 +325,12 @@ export function triggerOptions(t) {
 export function triggerFunctions(inngest, flow, opts = {}) {
   return (flow.on ?? []).map((t, i) => inngest.createFunction(
     {
-      id: `alta-flow-${flow.id}-on-${i + 1}`,
+      id: `alta-flow-${flow.key ?? flow.id}-on-${i + 1}`,
       name: `${flow.title?.en ?? flow.id}: ${t.schedule !== undefined ? `at ${t.schedule}` : `on ${t.event}`}`,
       retries: RETRIES,
-      ...triggerOptions(t),
+      ...triggerOptions(t, flow.key ? keyOf(flow.key).space : undefined),
     },
-    triggerHandler(flow.id, i, { ...opts, schedule: t.schedule !== undefined }),
+    triggerHandler(flow.key ?? flow.id, i, { ...opts, schedule: t.schedule !== undefined }),
   ));
 }
 
@@ -337,12 +338,12 @@ export function triggerFunctions(inngest, flow, opts = {}) {
 export function flowFunction(inngest, flow, opts = {}) {
   return inngest.createFunction(
     {
-      id: `alta-flow-${flow.id}`,
+      id: `alta-flow-${flow.key ?? flow.id}`,
       name: flow.title?.en ?? flow.id,
       retries: RETRIES,
       // `event.data.event` is the start event of the function that failed
       onFailure: async ({ event, error }) => { stopped(event?.data?.event?.data?.run, error ?? event?.data?.error, event?.data?.event?.id); },
-      triggers: [{ event: START, if: `event.data.flow == "${flow.id}"` }],
+      triggers: [{ event: START, if: `event.data.flow == "${flow.key ?? flow.id}"` }],
       cancelOn: [{ event: CANCEL, if: "async.data.run == event.data.run" }],
     },
     handler(opts),

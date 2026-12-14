@@ -27,7 +27,10 @@ export function startFromEvent({ flowId, folder = libraryDir(flowId), index, eve
   const first = events[0];
   if (!t || !first || events.some(e => e.name !== (t.schedule !== undefined ? SCHEDULE : t.event))) return { started: false, why: "the flow no longer starts on this event" };
   // A flow whose `requires` does not hold starts nothing, and says why (alta-knowledge-0.1 §7).
-  const space = flowSpace(flow);   // the space of the instance that added the flow (RFC 0020 §7)
+  const space = flowSpace(flow, folder);   // the space of the instance that added the flow (RFC 0020 §7)
+  // A flow of a space hears only the events of its space (the envelope's `space`, given to Inngest as `data.space`); a
+  // flow of the machine scope hears every event (RFC 0020 §7, open question 5); an event of no space is default's.
+  if (space && t.schedule === undefined && events.some(e => (e.space ?? e.data?.space ?? "default") !== space)) return { started: false, why: `the event is not of the space ${space}` };
   const waits = flowWaitLines(flow, { space });
   if (waits.length) return { started: false, why: waits.map(l => l.en).join(" ") };
   const from = R.fromEvents(flow, t, events.map(e => e.data ?? {}));

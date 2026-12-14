@@ -25,7 +25,7 @@ import { approveHint, createLocalEngine, flowProblems } from "./local.mjs";
 import { claudeProblems, secretProblems } from "./doers.mjs";
 import { F, R, answerProblem, keepAnswer, prepareAnswer } from "./execute.mjs";
 import { noteAnswer } from "../decisions/store.mjs";
-import { addFlow, approve, changedSince, lastApproval, libraryDir, replaceRunFlow, writeRetry, chartAgentIds, everApproved, loadEngineRef, listLibrary, listRuns, loadRun, newRunId, prepareRun, readFlowFolder, removeFlow, resolveFlowFolder, runDir, runFlow, saveEngineRef, saveRun, unapproved, writeAnswer } from "./store.mjs";
+import { addFlow, approve, flowKey, changedSince, lastApproval, libraryDir, replaceRunFlow, writeRetry, chartAgentIds, everApproved, loadEngineRef, listLibrary, listRuns, loadRun, newRunId, prepareRun, readFlowFolder, removeFlow, resolveFlowFolder, runDir, runFlow, saveEngineRef, saveRun, unapproved, writeAnswer } from "./store.mjs";
 import { defaultEngine, inngestRunPage, notServed, sendEvent } from "./inngest.mjs";
 import { flowSpace } from "../lib/charts.mjs";
 
@@ -215,14 +215,14 @@ switch (cmd) {
       if (ip.length) fail(`inputs: ${ip.join("; ")}`);
       const tp = R.titleProblem(title);
       if (tp) fail(tp);
-      const why = await notServed(flow.id);
+      const space = flowSpace(flow, folder);   // the space of the instance that added the flow (RFC 0020 §7)
+      const why = await notServed(flowKey(flow.id, space));
       if (why) fail(why);
       const id = newRunId();
       let given;
       try { given = prepareRun(id, folder, flow, inputs); } catch (e) { fail(String(e.message)); }
-      const space = flowSpace(flow);   // the space of the instance that added the flow (RFC 0020 §7)
       const run = saveRun({ ...R.startRun(flow, id, given, new Date().toISOString(), { title, ...(space ? { space } : {}) }), engine: "inngest" });
-      const ids = await send("alta/flow.start", { run: run.id, flow: flow.id });
+      const ids = await send("alta/flow.start", { run: run.id, flow: flowKey(flow.id, space) });
       if (ids?.[0]) saveEngineRef(run.id, { engine: "inngest", event: ids[0] });
       show(run);
     } else {
@@ -318,7 +318,7 @@ switch (cmd) {
     let run;
     try { run = engine.retry(id); } catch (e) { fail(String(e.message)); }
     if (before.engine === "inngest") {
-      const ids = await send("alta/flow.start", { run: id, flow: run.flow.id });
+      const ids = await send("alta/flow.start", { run: id, flow: flowKey(run.flow.id, run.space) });
       if (ids?.[0]) saveEngineRef(id, { engine: "inngest", event: ids[0] });
     } else await engine.idle(id);
     show(engine.get(id));
