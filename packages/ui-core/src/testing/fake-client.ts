@@ -256,4 +256,5 @@ export { DEMO_CATALOG, DEMO_SYSTEM, systemDemo } from "./system-demo";
 // The Flows console's demo source (hand-made until the API's demo file lands).
 export { DEMO_FLOWS, flowsDemo, runSummary } from "./flows-demo";
 export { DEMO_DECISIONS, DEMO_KNOWLEDGE, DEMO_SPACE, DEMO_THREADS, spacesDemo } from "./spaces-demo";
+export { knowledgeDemo } from "./spaces-knowledge-demo";
 export type { FlowsDemoOptions } from "./flows-demo";

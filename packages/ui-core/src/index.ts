@@ -71,6 +71,8 @@ export type {
   SpaceProfile, SpaceRemovePlan, SpaceRemoved, SpaceRow, SpacesSource, SpacesView, SystemSpace, Talk, TalkFor, Thread, ThreadResultState, ThreadView, ThreadsList, Waiting,
   BlockState, BlockReason,
 } from "./flows/spaces";
+export { blockPath, heldRows, knowledgeSource, knowledgeSourceOver } from "./flows/spaces-knowledge";
+export type { BlockGesture, DocumentGesture, HeldRow, KnowledgeSource, OwnerFile, OwnerNote } from "./flows/spaces-knowledge";
 // A secret field registers itself here; nothing exported reads a field (takeSecret stays inside the package).
 export { bindSecret, isSecretHandle, safeSecretTarget, unbindSecret } from "./secret";
 // QR codes for a link a phone opens instead (the sign-in panel), no dependency.
