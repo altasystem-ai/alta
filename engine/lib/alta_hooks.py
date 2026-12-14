@@ -1087,12 +1087,7 @@ def param(tool, name):
     if not isinstance(spec, dict):
         raise HookError(f"{tool}: value {name} not declared in its chart (values)")
     vals, _ = load_values(tool)
-    v = None
-    x = vals.get(name)
-    if isinstance(x, bool):
-        v = "true" if x else "false"
-    elif isinstance(x, (str, int, float)):
-        v = str(x)
+    v = _text(vals.get(name))
     if v is None and spec.get("from_system"):
         try:
             sv = alta_owner.system_toml().get(spec["from_system"])
@@ -1100,12 +1095,21 @@ def param(tool, name):
             sv = None
         v = sv if isinstance(sv, str) else None
     if v is None:
-        v = str(spec.get("default", ""))
+        v = _text(spec.get("default")) or ""
     pat = spec.get("pattern")
     if pat and not re.search(pat, v):
         log_line(tool, "param." + name, "invalid", f"value does not match {pat}, default used")
-        v = str(spec.get("default", ""))
+        v = _text(spec.get("default")) or ""
     return v
+
+
+def _text(x):
+    """A value as the text a tool reads: booleans as true/false, numbers as written; None for anything else."""
+    if isinstance(x, bool):
+        return "true" if x else "false"
+    if isinstance(x, (str, int, float)):
+        return str(x)
+    return None
 
 
 # ------------------------------------------------------------------ approvals (read-only)
