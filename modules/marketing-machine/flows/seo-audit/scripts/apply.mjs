@@ -8,7 +8,8 @@ import { done, fail, fileIn, folder, git, inside, readJson, siteFolder, step, to
 const input = step();
 const out = folder(input.writes.applied);
 const picked = readJson(fileIn(input.reads.kept, "picked.json") ?? fail("picked.json is missing: the owner's choice was not kept."));
-const kept = (picked.picked ?? []).filter(id => /^[a-z][a-z0-9-]{0,31}$/.test(id));
+// picked.json holds the items kept ({ id, title, file? }, alta-flow-0.1 §5.4), in the order they were offered.
+const kept = (picked.picked ?? []).map(x => x?.id).filter(id => typeof id === "string" && /^[a-z][a-z0-9-]{0,31}$/.test(id));
 if (!kept.length) { writeJson(join(out, "applied.json"), { branch: null, applied: [], left: [] }); done("no fix kept: nothing written"); }
 
 const first = readJson(fileIn(input.reads.target, "target.json") ?? fail("target.json is missing."));

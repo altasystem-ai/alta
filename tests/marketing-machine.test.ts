@@ -180,7 +180,7 @@ describe("consent, risk and the guard rails held outside the agent's words", () 
     const create = readFileSync(join(MODULE, "flows/ads-create/scripts/create.mjs"), "utf8");
     expect(create).not.toMatch(/ACTIVE/);
     expect(create.match(/graphPost\([^;]*status: PAUSED/g)?.length).toBe(3);
-    expect(readFileSync(join(MODULE, "flows/ads-create/scripts/activate.mjs"), "utf8")).toMatch(/picked\.json[\s\S]*includes\("online"\)[\s\S]*spend_cap[\s\S]*ACTIVE/);
+    expect(readFileSync(join(MODULE, "flows/ads-create/scripts/activate.mjs"), "utf8")).toMatch(/picked\.json[\s\S]*id === "online"[\s\S]*spend_cap[\s\S]*ACTIVE/);
   });
   it("every flow says the blocks it waits for; the steps before a write or a spend wait for them confirmed", () => {
     for (const id of FLOWS) expect(Object.keys(flowOf(id).requires?.blocks ?? {}).length, id).toBeGreaterThan(0);
@@ -300,7 +300,7 @@ describe("seo-audit: the site is read, and only the kept fixes are written, on a
       "escape.json": { id: "escape", file: "../../.bashrc", find: "a", replace: "b" },
       "image.json": { id: "image", page: "/about", field: "Image of 2.4 MB" },
     });
-    const kept = folderWith("kept", { "picked.json": { picked: ["hotels-title", "escape", "image"], left: ["hotels-h1"] } });
+    const kept = folderWith("kept", { "picked.json": { picked: [{ id: "hotels-title", title: "hotels-title" }, { id: "escape", title: "escape" }, { id: "image", title: "image" }], left: ["hotels-h1"] } });
     const r = runStep("seo-audit", "apply.mjs", { reads: { target, confirmed: target, fixes, kept }, writes: ["applied"] });
     expect(r.code, r.last).toBe(0);
     const applied = JSON.parse(readFileSync(join(r.writes.applied, "applied.json"), "utf8"));
@@ -322,7 +322,7 @@ describe("seo-audit: the site is read, and only the kept fixes are written, on a
     expect(none.code).toBe(0);
     expect(git(site, "branch").stdout.trim()).toBe("* main");
     const r = runStep("seo-audit", "apply.mjs", {
-      reads: { target: folderWith("t", { "target.json": { folder: site } }), confirmed: folderWith("c", { "target.json": { folder: other } }), fixes: folderWith("f", {}), kept: folderWith("k", { "picked.json": { picked: ["a"], left: [] } }) },
+      reads: { target: folderWith("t", { "target.json": { folder: site } }), confirmed: folderWith("c", { "target.json": { folder: other } }), fixes: folderWith("f", {}), kept: folderWith("k", { "picked.json": { picked: [{ id: "a", title: "a" }], left: [] } }) },
       writes: ["applied"] });
     expect(r.code).toBe(1);
     expect(r.last).toMatch(/another folder/);
@@ -339,7 +339,7 @@ describe("blog-daily: only the kept articles go to the site's folder, on a branc
       "old.md": "---\ntitle: old again\ndraft: true\n---\n",
       "left.md": "---\ntitle: left\ndraft: true\n---\n",
     });
-    const kept = folderWith("kept", { "picked.json": { picked: ["candle-hotel", "old"], left: ["left"] } });
+    const kept = folderWith("kept", { "picked.json": { picked: [{ id: "candle-hotel", title: "candle-hotel" }, { id: "old", title: "old" }], left: ["left"] } });
     const target = folderWith("target", { "target.json": { folder: site, articles: "content/blog" } });
     const r = runStep("blog-daily", "publish.mjs", { reads: { drafts, kept, target }, writes: ["published"] });
     expect(r.code, r.last).toBe(0);
@@ -387,7 +387,7 @@ describe("ads-create: paused first, online only when kept, and only with a spend
     const left = runStep("ads-create", "activate.mjs", { reads: { created, answer: folderWith("a", { "picked.json": { picked: [], left: ["online"] } }) }, writes: ["online"], answers: META, env: { META_ADS_TOKEN: "t" } });
     expect(left.code).toBe(0);
     expect(left.calls).toEqual([]);
-    const kept = runStep("ads-create", "activate.mjs", { reads: { created, answer: folderWith("a", { "picked.json": { picked: ["online"], left: [] } }) }, writes: ["online"], answers: META, env: { META_ADS_TOKEN: "t" } });
+    const kept = runStep("ads-create", "activate.mjs", { reads: { created, answer: folderWith("a", { "picked.json": { picked: [{ id: "online", title: "online" }], left: [] } }) }, writes: ["online"], answers: META, env: { META_ADS_TOKEN: "t" } });
     expect(kept.code, kept.last).toBe(0);
     expect(kept.calls.filter(c => c.method === "POST").map(c => [new URL(c.url).pathname.split("/").pop(), c.body.status])).toEqual([["11111", "ACTIVE"], ["22222", "ACTIVE"], ["44444", "ACTIVE"]]);
   });
