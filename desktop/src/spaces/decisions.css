@@ -1,0 +1,63 @@
+/* The decisions of the pages of spaces (decisions-view.tsx): the queue, one decision open, agreements, the budget. */
+.decisions { display: flex; flex-direction: column; gap: 28px; }
+.decisions-count { margin: 0; font-size: 15px; color: var(--aui-color-ink-soft); }
+.decisions-section { display: flex; flex-direction: column; gap: 10px; }
+.decisions-section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; }
+.decisions-h { margin: 0; font-family: var(--aui-font-display); font-size: 20px; font-weight: 500; }
+.decisions-group { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
+.decisions-group-title { margin: 0; font-size: 11px; text-transform: uppercase; letter-spacing: .12em; color: var(--aui-color-muted); font-weight: 600; }
+.decisions-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; border-top: 1px solid var(--aui-color-line); }
+.decisions-list > li { border-bottom: 1px solid var(--aui-color-line); }
+.decisions-row { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 2px 16px; padding: 12px 4px; color: inherit; text-decoration: none; }
+.decisions-row:hover { background: var(--aui-color-surface); }
+.decisions-row:focus-visible { outline: 2px solid var(--aui-color-focus); outline-offset: 2px; }
+.decisions-row-ask { margin: 0; font-size: 11px; text-transform: uppercase; letter-spacing: .12em; color: var(--aui-color-muted); grid-row: span 3; padding-top: 3px; }
+.decisions-row-title { font-size: 15px; font-weight: 500; }
+.decisions-row-subject { font-size: 14px; color: var(--aui-color-ink-soft); }
+.decisions-row-meta { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0; font-size: 12.5px; color: var(--aui-color-muted); }
+.decisions-row-meta [data-part="agreeable"], .decisions-row-meta [data-part="reminded"] { color: var(--aui-color-ink-soft); }
+.decisions-closed > li, .decisions-agreements > li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; padding: 10px 4px; }
+.decisions-closed .decisions-row-title { font-weight: 400; }
+.decisions-closed .decisions-row-meta { flex-basis: 100%; }
+.decisions-agreements .decisions-row-meta { flex: 1; }
+.decisions-back { margin: 8px 0 0; font-size: 13px; color: var(--aui-color-muted); }
+.decisions-open { display: flex; flex-direction: column; gap: 22px; }
+.decisions-open-head { display: flex; flex-direction: column; gap: 6px; }
+.decisions-open-title { margin: 0; font-family: var(--aui-font-display); font-size: 28px; font-weight: 400; letter-spacing: -.01em; }
+.decisions-open-subject { margin: 0; font-size: 15px; color: var(--aui-color-ink-soft); }
+.decisions-open-body { display: flex; gap: 40px; align-items: flex-start; }
+.decisions-open-main { flex: 1.7; min-width: 0; display: flex; flex-direction: column; gap: 22px; }
+.decisions-open-side { flex: 1; min-width: 260px; max-width: 360px; display: flex; flex-direction: column; gap: 18px; padding: 18px 20px; border: 1px solid var(--aui-color-line-strong); background: var(--aui-color-surface); }
+.decisions-side-title { margin: 0 0 6px; font-size: 13px; font-weight: 600; }
+.decisions-later { display: flex; flex-direction: column; gap: 8px; }
+.decisions-later p { margin: 0; }
+.decisions-later-acts { display: flex; flex-wrap: wrap; gap: 8px; }
+.decisions-files { display: flex; flex-direction: column; gap: 8px; }
+.decisions-file { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+.decisions-pre { margin: 0; width: 100%; box-sizing: border-box; max-height: 420px; overflow: auto; padding: 14px 16px; font-family: var(--aui-font-mono, ui-monospace, monospace); font-size: 13px; line-height: 1.55; white-space: pre-wrap; word-break: break-word; background: var(--aui-color-surface); border: 1px solid var(--aui-color-line); }
+.decisions-answer { padding: 18px 20px; border: 1px solid var(--aui-color-ink); background: var(--aui-color-canvas); }
+.decisions-answer textarea { font: inherit; font-size: 14px; padding: 8px 10px; border: 1px solid var(--aui-color-line-strong); background: var(--aui-color-canvas); color: inherit; }
+.decisions-answer textarea:focus-visible { outline: 2px solid var(--aui-color-focus); outline-offset: 1px; }
+.decisions-items { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; border-top: 1px solid var(--aui-color-line); }
+.decisions-items > li { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 16px; padding: 10px 0; border-bottom: 1px solid var(--aui-color-line); }
+.decisions-items > li .decisions-file { flex-basis: 100%; }
+.decisions-items > li[data-kept] .decisions-item-title { font-weight: 500; }
+.decisions-item { display: flex; gap: 12px; align-items: baseline; font-size: 14px; cursor: pointer; }
+.decisions-item input { accent-color: var(--aui-color-ink); }
+.decisions-kept { margin: 0; font-size: 13px; color: var(--aui-color-ink-soft); }
+.decisions-elsewhere { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
+.decisions-elsewhere p { margin: 0; max-width: 62ch; }
+.decisions-sent { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
+.decisions-sent p { margin: 0; }
+.decisions-run-link { margin: 0; font-size: 13px; }
+.decisions-agree { display: flex; flex-direction: column; gap: 10px; padding-top: 18px; border-top: 1px solid var(--aui-color-line); align-items: flex-start; }
+.decisions-agree p { margin: 0; }
+.decisions-agree-lead { max-width: 70ch; }
+.decisions-agree .spaces-form { align-self: stretch; }
+.decisions-agree input[type="number"], .decisions-agree input[type="date"], .decisions-notify-form input {
+  font: inherit; font-size: 14px; padding: 7px 10px; max-width: 220px; border: 1px solid var(--aui-color-line-strong); background: var(--aui-color-canvas); color: inherit;
+}
+.decisions-agree-sentence { font-size: 14px; padding: 10px 12px; border-left: 2px solid var(--aui-color-ink); background: var(--aui-color-surface); }
+.decisions-problems { margin: 6px 0 10px; padding-left: 20px; font-size: 14px; }
+.decisions-section > p { margin: 0; }
+@media (max-width: 900px) { .decisions-open-body { flex-direction: column; } .decisions-open-side { max-width: none; align-self: stretch; } .decisions-row { grid-template-columns: 1fr; } .decisions-row-ask { grid-row: auto; } }

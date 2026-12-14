@@ -317,8 +317,8 @@ POST /api/agreements/give { space?, chart, flow, step, limits, until, digest }  
 POST /api/agreements/revoke { id } | /pause | /resume   never a capability
 ```
 
-Answers keep their own routes: the flows API (`POST /api/flows/runs/<run>/answer`, `by` set by the server,
-[alta-flow-0.1](alta-flow-0.1) §12), the plan cards, the profile of a space. A file of agreements that fails
+Answers keep their own routes: the flows API (`POST /api/flows/runs/<run>/answer`, `by` set by the server; what a
+pick offers is read from `GET /api/flows/runs/<run>/pick?key=`, [alta-flow-0.1](alta-flow-0.1) §12), the plan cards, the profile of a space. A file of agreements that fails
 `agreementsProblems` is never used and never written over (409). With `--demo`, the queue is
 [`content/demo/decisions.demo.json`](https://github.com/altasystem-ai/alta/blob/main/content/demo/decisions.demo.json) and every action answers 403 `turned off`.
 

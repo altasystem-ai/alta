@@ -7,6 +7,8 @@
 //   GET  /api/flows/runs?flow=<id>           RunsIndex, newest first
 //   GET  /api/flows/runs/<run>               RunDetail (the run, its copy of the flow, its files, the engine's page)
 //   GET  /api/flows/runs/<run>/file?path=    FileView of flow/…, work/… or inputs/… of the run's folder
+//   GET  /api/flows/runs/<run>/pick?key=     PickView { key, folder, items, min, max, verdict }: what a pick instance
+//                                            offers, as the engine reads it (its items.json) and the bounds it holds the answer to
 //   POST /api/flows/runs/<run>/answer        { key, decision?, comment?, text?, files?, picked? } → { run: RunSummary };
 //                                            `by` is the server's (a page: owner, another program: cli), refused in the body
 //   POST /api/flows/runs/<run>/cancel        → { run: RunSummary }
@@ -34,7 +36,7 @@ import { DEMO } from "../lib/args.mjs";
 import { turnedOff, CAPS } from "../lib/caps.mjs";
 import { ROOT } from "../lib/paths.mjs";
 import { FAKES, SANDBOX } from "../lib/sandbox.mjs";
-import { answerProblem, F, keepAnswer, pickItemsOf, prepareAnswer, R } from "../flows/execute.mjs";
+import { answerProblem, F, keepAnswer, P, pickFolderOf, pickItemsOf, prepareAnswer, R } from "../flows/execute.mjs";
 import { noteAnswer } from "../decisions/store.mjs";
 import { queueSoon } from "../decisions/build.mjs";
 import { createLocalEngine } from "../flows/local.mjs";
@@ -177,6 +179,23 @@ async function runDetail(id) {
   const files = ["work", "inputs"].flatMap(p => existsSync(join(dir, p)) && !lstatSync(join(dir, p)).isSymbolicLink() ? listFiles(join(dir, p)).map(f => `${p}/${f}`) : []);
   const dashboard = await dashboardOf(run);
   return { run, flow, summary: runSummary(run), files, ...(dashboard ? { dashboard } : {}) };
+}
+
+/**
+ * What a pick instance offers (alta-flow-0.1 §5.4, §12): the items of the `items.json` it chooses among, read as the
+ * engine reads them (`pickItemsOf`), the folder they are in (a relative path of the run, for the file view of an item's
+ * `file`), the bounds of `pickBounds` and whether keeping nothing is a no (`verdict`). Null when the run, the instance
+ * or a valid items.json is missing.
+ */
+function pickView(id, key) {
+  const run = loadRun(id);
+  const flow = run && runFlowOf(id);
+  if (!run || !flow || typeof key !== "string" || !run.steps[key]) return null;
+  const folder = pickFolderOf(flow, run, key);
+  const items = folder && pickItemsOf(flow, run, key, runDir(id));
+  if (!items) return null;
+  const step = flow.steps.find(s => s.id === run.steps[key].step);
+  return { key, folder, items, ...P.pickBounds(step, items.length), verdict: !!step.verdict };
 }
 
 // ---- acting ------------------------------------------------------------------------------------------------------
@@ -400,6 +419,13 @@ export default [
     const path = url.searchParams.get("path") ?? "";
     const v = DEMO ? demo().runFiles?.[`${run}:${path}`] : loadRun(run) ? safeFile(runDir(run), path, { prefixes: RUN_PARTS }) : null;
     return v ? send(res, 200, v) : notFound(res, `file ${path} in the run`);
+  } },
+  { method: "GET", path: "/api/flows/runs/:run/pick", handler: async (req, res, url, { run }) => {
+    if (!okRun(res, run)) return;
+    const key = url.searchParams.get("key") ?? "";
+    // The demo's runs have no pick: nothing to offer.
+    const v = DEMO ? null : pickView(run, key);
+    return v ? send(res, 200, v) : notFound(res, `pick ${key} in the run`);
   } },
   { method: "POST", path: "/api/flows/runs/:run/answer", cap: "flows", handler: async (req, res, url, { run }) => (DEMO ? off(res) : okRun(res, run) && answer(req, res, run)) },
   { method: "POST", path: "/api/flows/runs/:run/cancel", cap: "flows", handler: async (req, res, url, { run }) => (DEMO ? off(res) : okRun(res, run) && cancel(res, run)) },
