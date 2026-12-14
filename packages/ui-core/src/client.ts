@@ -119,6 +119,11 @@ export interface AltaClient {
   chartRemove?(id: string): Promise<{ ok: true; chart: string; quest: string }>;
   /** After its remove quest: its release goes to the archive (capability install). */
   chartForget?(id: string): Promise<{ ok: true; chart: string }>;
+  /**
+   * Installs a chart, or makes a new revision of one installed with other values (capability install): the values
+   * are all of them, the ones kept and the one changed. Its install quest (`quest`) then plays what follows.
+   */
+  chartInstall?(a: { id: string; values: Record<string, unknown> }): Promise<{ ok: true; chart: string; version: string; revision: number; quest: string }>;
 }
 /** What POST /api/charts/consent, /api/charts/answer and /api/charts/change answer. */
 export interface ChartAnswered { ok?: boolean; chart?: string; revision?: number; written?: boolean; [k: string]: unknown }
@@ -232,5 +237,6 @@ export function clientOver(transport: Transport, o: { token?: () => string; page
     chartHistory: id => call("GET", `/api/charts/history?id=${enc(id)}`),
     chartRemove: id => call("POST", "/api/charts/remove", { id }),
     chartForget: id => call("POST", "/api/charts/forget", { id }),
+    chartInstall: a => call("POST", "/api/charts/install", a),
   };
 }

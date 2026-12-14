@@ -108,3 +108,9 @@ it("opens Charts on #charts: the catalog, a chart's page, its drawer that adds i
   expect(chartsRouteOf("#charts/briefing/other")).toEqual({});
   for (const r of [{}, { chart: "google" }, { chart: "google", act: "add" as const }]) expect(chartsRouteOf(chartsHash(r))).toEqual(r);
 });
+
+it("the route of a value change on a chart's page", () => {
+  expect(chartsRouteOf("#charts/briefing/change/delivery-target")).toEqual({ chart: "briefing", act: "change", value: "delivery-target" });
+  expect(chartsHash({ chart: "briefing", act: "change", value: "delivery-target" })).toBe("#charts/briefing/change/delivery-target");
+  expect(chartsRouteOf("#charts/briefing/change")).toEqual({});
+});

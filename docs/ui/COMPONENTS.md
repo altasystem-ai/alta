@@ -854,15 +854,17 @@ it (`requires.charts`). It runs nothing.
 **Purpose.** The page of a chart added: its state, its settings, what came with it, what it did lately, its version.
 
 **Renders.** `chartDetailOf(row, doc, history, catalog)`: the state is the document's; the settings are the release's
-values (each value's label and the chosen choice's label) and its needs (their provider, with "Change"); "Comes with"
+values (each value's label and the chosen choice's label, with "Change", but a value filled from the owner's own
+settings) and its needs (their provider, with "Change"); "Comes with"
 names each required chart with its state; "Lately" lists the revisions (`GET /api/charts/history`) and the repairs
 the guard made, newest first. No automatic-update switch: a chart changes version only when its owner upgrades it.
 
 **States.** Host: `empty | ready`. `state`, `row-words`: `data-health`; `late`: `data-kind="install | upgrade |
 change | rollback | repair"`.
 
-**Events.** `alta-chart-change` `{ chart, need }`, `alta-chart-remove` `{ chart }`. The page plays the change (the
-need's step) and the removal (the chart's remove quest).
+**Events.** `alta-chart-change` `{ chart, need }` or `{ chart, value }`, `alta-chart-remove` `{ chart }`. The page plays
+the change (the need's step; for a value, a new revision of the release with the value changed, `valueEditOf` and
+`valuesWith`, then its install quest) and the removal (the chart's remove quest).
 
 **Props.** `detail`, `source`. Attribute: `agent` ("Remove from Nova").
 
