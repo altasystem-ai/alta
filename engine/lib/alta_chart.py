@@ -335,7 +335,8 @@ def agent(agents_dir, aid):
 
 
 def manifests(root):
-    """Every module, package and core agent of an Alta OS repo, as the engine reads it: a list of dicts {kind ("module" or
+    """Every module, package and core agent of an Alta OS repo, as the engine reads it (an agent or team chart of
+    modules/ is not one: no platforms table, no scripts): a list of dicts {kind ("module" or
     "agent"), id, path (the folder, relative to root), chart (its chart.json, relative), data (module() or agent()),
     folder, error (None, or why the chart could not be read)}."""
     out = []
@@ -344,6 +345,11 @@ def manifests(root):
         d = os.path.join(mods, name)
         if name.startswith(".") or not os.path.isfile(os.path.join(d, CHART)):
             continue
+        try:
+            if (load(d) or {}).get("kind") in ("agent", "team"):
+                continue   # an agent or team chart: the server's executors install it (agent.create), not alta-bootstrap
+        except ChartError:
+            pass
         row = {"kind": "module", "id": None, "path": os.path.join("modules", name),
                "chart": os.path.join("modules", name, CHART), "folder": d, "data": None, "error": None}
         try:
