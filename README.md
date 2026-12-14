@@ -1,132 +1,101 @@
-# Alta OS and Agent Charts
+<div align="center">
 
-Alta OS is an engine that installs, proves and repairs what runs on a person's own machine: AI agents, their skills,
-automations and sign-ins, on a runtime such as OpenClaw or Hermes. What it installs is described in **Agent Charts**,
-an open package format: one folder with a `chart.json` that says what an agent needs, checked by the same rules
-everywhere. Package an agent once and it runs anywhere: the same folder installs on a Mac or a server, on any runtime the
-engine knows. Once installed, it keeps running: every part is proven by a read-only check, and what breaks is
-repaired and reported. A chart is data, never code.
+# Alta OS
 
-- Docs: [docs.altasystem.ai](https://docs.altasystem.ai)
-- The Agent Charts standard: [docs/standards/alta-chart-0.1.md](docs/standards/alta-chart-0.1.md) and its
-  [JSON Schemas](docs/standards/schemas/)
-- Chart catalogue: [registry.altasystem.ai](https://registry.altasystem.ai) (its sources: [altasystem-ai/registry](https://github.com/altasystem-ai/registry))
-- Code: [github.com/altasystem-ai/alta](https://github.com/altasystem-ai/alta)
+**Build an agent once. It runs everywhere.**
 
-> Status: **alpha**, early and moving fast. The formats are versioned (`alta.chart/0.1`, `alta.runtime/0.1`, ...) and
-> may still change through the [RFC process](rfcs/README.md). Read [What is real today](#what-is-real-today) before
-> you rely on anything.
+Alta OS runs an agent on this Mac or in the cloud. Add skills and workflows from the store, or build your own to use,
+share or sell.
 
-## Quickstart: your first chart
+[Download for Mac](https://github.com/altasystem-ai/alta/releases/latest) ·
+[Docs](https://docs.altasystem.ai) ·
+[Quickstart](https://docs.altasystem.ai/start/quickstart) ·
+[Store](https://registry.altasystem.ai)
 
-You need Node 20 or later. The `alta` command is on npm as [`@altasystem/cli`](https://www.npmjs.com/package/@altasystem/cli).
+<img src="docs/media/alta-os-setup.gif" alt="The Alta OS setup on a Mac: pick the agent, pick Claude and sign in, pick a memory, name the agent, install. The agent is ready." width="900">
+
+<sub>The setup of Alta OS 0.2.5, in demo mode: nothing is installed.</sub>
+
+</div>
+
+## What it does
+
+An agent is more than a model: it needs a runtime, an AI to think with, a memory, sign-ins, automations and the tools
+they call. Alta OS installs all of it, connects it and keeps it running.
+
+- **One app on the Mac.** A few choices (the agent, the AI, the memory, the names), one sign-in, and the agent runs.
+  OpenClaw today, others next. Cloud: coming soon.
+- **Checked and repaired.** Every part has a read-only proof. A check-up runs every 5 minutes; what stops is repaired
+  or reported.
+- **Extensible.** Skills, workflows, agents, teams and modules come from the store, or from a folder of your own.
+
+## For developers: Agent Charts
+
+What Alta OS installs is described in an **Agent Chart**: one folder with a `chart.json` that says what an agent
+needs. The same folder installs on any machine and any runtime Alta OS knows. A chart is data, never code, and the
+same rules check it everywhere.
 
 ```sh
-npm install --global @altasystem/cli   # puts `alta` on your path; or run each command with `npx @altasystem/cli`
+npm install --global @altasystem/cli        # Node 20 or later
 
-alta chart new morning-brief --kind agent   # one folder: chart.json, a README, the agent's files
-alta lint morning-brief                     # the engine's rules, each problem with its fix and a link
-alta template morning-brief                 # what installing it would do: parts, sign-ins, proofs, repairs
-alta package morning-brief                  # a deterministic archive and its tree digest
+alta chart new morning-brief --kind agent   # a folder: chart.json, a README, the agent's files
+alta lint morning-brief                     # the engine's rules, each problem with its fix
+alta template morning-brief                 # what an install would do: parts, sign-ins, proofs, repairs
+alta package morning-brief                  # a deterministic archive and its digest
 ```
 
-None of these changes your machine. On a machine running Alta OS, `alta install morning-brief` asks the machine's
-server for the plan and prints it; with `--yes` each part runs in order, as planned, and nothing else. `alta status`
-then shows each release, in sync or not, working or not. The [chart quickstart](docs-site/start/quickstart.md)
-walks through every step with its real output.
+None of these changes the machine. With Alta OS running, `alta install ./morning-brief` shows the plan and
+`alta status` proves each part afterwards. `alta publish` puts the chart on the store, pinned to a commit and a digest.
 
-## The Alta OS app
+The [quickstart](https://docs.altasystem.ai/start/quickstart) walks through every step with its real output. The
+standard itself is [`alta-chart-0.1`](docs/standards/alta-chart-0.1.md), with its
+[JSON Schemas](docs/standards/schemas/).
 
-One desktop app for the Mac (`desktop/`, `npm run app -- --demo` from a checkout, `npm run dist` for the DMG). It
-starts the local server and shows its page: **Setup** (the install of Alta OS, step by step, each step after the
-owner agrees), **System** (what runs on the machine, as installed or not, working or not) and **Flows** (the flows of
-the machine and their runs). Each app for Alta OS built into it adds its own pages to the left bar, in a frame of the
-same origin ([`alta.app/0.1`](docs/standards/alta-app-0.1.md)).
+## Status
 
-## The layers
+Alpha, moving fast. The formats are versioned (`alta.chart/0.1`, `alta.runtime/0.1`, ...) and change only through the
+[RFC process](rfcs/README.md).
 
-| Layer | What it holds | Where |
-|---|---|---|
-| **The protocol** (Agent Charts) | the chart, steps and checks, choices, proofs, executors, needs, the repository index, attestation, the runtime interface | `core/charts`, `core/steps`, `core/runs`, `core/platform`, `core/runtimes`, `docs/standards/` |
-| **The engine** (Alta OS) | install, prove, repair, the machine's state document (`alta.system/1`), the CLI, the server | `engine/`, `server/`, `tools/cli`, `core/system`, `core/install` |
-| **Apps for Alta OS** | a manifest and a page shown in the Alta OS app ([`alta.app/0.1`](docs/standards/alta-app-0.1.md)); their own formats, routes and commands, registered in code; the engine never names them | `apps/`, and their own folders |
+- **Works today:** the Mac app on Apple silicon (macOS 13 or later), the formats and their validators, the `alta` CLI,
+  the read-only proofs, the OpenClaw and Hermes runtime adapters, flows on Inngest. A Linux server is in alpha.
+- **Not yet:** the cloud, a signed public chart index, paid charts. See [ROADMAP.md](ROADMAP.md).
 
-A file knows only its own layer and the ones below it: [`tests/layers.test.ts`](tests/layers.test.ts) lists the
-folders of each layer and fails on an import that goes up. The protocol knows no app; an app registers what is its own.
+## Repository
 
-## Where the specs are
-
-[`docs/standards/`](docs/standards/README.md) holds one page per contract, with the code that implements it; the
-code is the reference. The Agent Charts standard is `alta-chart-0.1` with `alta-index-0.1`, `alta-attestation-0.1`
-and `alta-runtime-0.1`; [`scripts/export-agent-charts.mjs`](scripts/export-agent-charts.mjs) exports exactly those
-pages, their schemas and the runtime conformance charts as a standalone copy. The engine's contracts are next to them:
-the machine's document (`alta-system-1`), the run engine, routes and checks (`runs-routes-checks`), the install
-script, the server, platforms and resources.
-
-| Package | What it is |
+| Folder | What it holds |
 |---|---|
-| [`@altasystem/sdk`](packages/sdk) | the validators and types as a library: no disk, no network |
-| [`@altasystem/ui-core`](packages/ui-core), [`@altasystem/ui`](packages/ui) | the plan card, the agreement, the run, the proof, sign-ins and secret fields, for any page served by the owner's server |
-| [`@altasystem/cli`](tools/cli) | the `alta` command, and the author MCP server (`alta mcp --author`) |
+| `docs/standards/` | the formats, one page per contract; the code is the reference |
+| `core/` | the validators and types of every layer, pure TypeScript |
+| `engine/`, `server/` | the Alta OS engine and its local server |
+| `tools/cli/` | the `alta` command and the author MCP server (`alta mcp --author`) |
+| `packages/` | [`@altasystem/sdk`](packages/sdk), [`@altasystem/ui-core`](packages/ui-core), [`@altasystem/ui`](packages/ui) |
+| `runtimes/` | the runtime adapters and their conformance charts |
+| `modules/`, `agents/` | Alta's own module charts and core agents |
+| `desktop/` | the Mac app: Setup, System, Flows, Apps |
+| `apps/` | the apps built into Alta OS ([`alta.app/0.1`](docs/standards/alta-app-0.1.md)) |
+| `docs-site/` | the documentation at [docs.altasystem.ai](https://docs.altasystem.ai) |
 
-## Repository layout
-
-```
-docs/standards/   the formats, one page per contract; the code is the reference
-core/             the validators and types of every layer; pure TypeScript, reads no disk
-engine/           the Alta OS engine (shell and Python): install steps, hooks, the system map
-server/           the local server (Node, no dependency): 127.0.0.1, token, Host and Origin checks
-tools/            the alta CLI and the author MCP server
-packages/         @altasystem/sdk, @altasystem/ui-core, @altasystem/ui
-runtimes/         the runtime adapters (OpenClaw, Hermes) and the conformance charts
-modules/          Alta's own module charts (voice, Google, reMarkable, ...)
-agents/           the core agents and their chart
-examples/         valid examples of every format; examples/_wanted: forms the formats cannot say yet
-desktop/          the Alta OS desktop app (Electron shell, and its page: Setup, System, Flows, the apps in their frames)
-apps/             the apps for Alta OS built into it: each an alta-app.json and its page
-docs-site/        the documentation (VitePress): the protocol and the engine; each app's space sits next to it
-tests/            vitest, Playwright (tests/e2e) and the fake programs the tests run against (tests/fakes)
-rfcs/             proposals to change a format
-```
-
-Apps built on the engine live in their own folders; `tests/layers.test.ts` names them.
-
-## What is real today
-
-- Real: the formats and their validators, `alta lint`, `alta template`, `alta package`, `alta install` printing its
-  plan, the read-only proofs, the machine's state document, two runtime adapters and their conformance tests.
-- Real but off by default: executors that write (install, setup, sign-in). They are tested against fake programs;
-  each is turned on by a server flag (`--allow-<capability>`) and still asks before it runs.
-- Where: the Alta OS app installs charts on a Mac with Apple silicon; a Linux server is a hosted machine, in alpha.
-  Flows run on both, with the `alta-flow` command and Inngest.
-- Not there yet: a signed public chart index and marketplace, paid charts. Designs are
-  in [`docs/oss/`](docs/oss/) and [`ROADMAP.md`](ROADMAP.md).
-
-## Checks
+A layer imports only from the layers below it; [`tests/layers.test.ts`](tests/layers.test.ts) enforces it.
 
 ```sh
+npm ci
+npm run app -- --demo        # the Mac app on demo data; nothing runs on the machine
 npm run build && npx tsc --noEmit && npx vitest run && npm run check:content && npm run docs:build
-zsh engine/tests/run.sh
-npx playwright test --trace off      # demo and write servers on a temporary home, with fake programs
+npx playwright test --trace off
 ```
 
-`npm run docs:dev` serves the documentation locally; `npm run docs:build` then `npm run docs:preview` serves every
-space as one site, as docs.altasystem.ai does.
+## Contributing
 
-## Contributing, security, conduct
-
-- [CONTRIBUTING.md](CONTRIBUTING.md): how a change gets in, the "standard first" rule, the CLA ([CLA.md](CLA.md)).
-- [SECURITY.md](SECURITY.md): report a vulnerability privately, never in a public issue.
-- [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md), [GOVERNANCE.md](GOVERNANCE.md), [SUPPORT.md](SUPPORT.md).
+[CONTRIBUTING.md](CONTRIBUTING.md) explains how a change gets in and the CLA ([CLA.md](CLA.md)). Report a
+vulnerability privately: [SECURITY.md](SECURITY.md). See also [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md),
+[GOVERNANCE.md](GOVERNANCE.md) and [SUPPORT.md](SUPPORT.md).
 
 ## Licence
 
-Two licences, by folder ([LICENSE](LICENSE) has the map): the standard (`docs/standards/`), `core/`, the SDK, the
-CLI, the UI kit and the runtime conformance charts (`runtimes/conformance/`) are under **Apache-2.0**; the engine
-(Alta OS), its modules and agents, the server, the apps built on it and the desktop app are under the **Functional
-Source License** (FSL-1.1-ALv2): free for any use but offering them as a competing commercial product or service, and
-each version becomes Apache-2.0 two years after its release. Why: [docs/oss/LICENSING.md](docs/oss/LICENSING.md). The
-names and logos are not licensed by the code licence: [TRADEMARKS.md](TRADEMARKS.md).
+Two licences, by folder ([LICENSE](LICENSE) has the map). The standard, `core/`, the SDK, the CLI, the UI kit and the
+runtime conformance charts are **Apache-2.0**. The engine, its modules and agents, the server, the apps and the desktop
+app are **FSL-1.1-ALv2**: free for any use except a competing commercial product or service, and each version becomes
+Apache-2.0 two years after its release ([why](docs/oss/LICENSING.md)). Names and logos: [TRADEMARKS.md](TRADEMARKS.md).
 
-Copyright Cervantes Technology (Alta System). The hosted service that runs Alta OS for its users (its control plane,
-billing and gateway) is not part of this repository.
+Copyright Cervantes Technology (Alta System). The hosted service that runs Alta OS for its users is not part of this
+repository.
