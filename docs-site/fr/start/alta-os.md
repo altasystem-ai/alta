@@ -19,7 +19,7 @@ Alta OS est le moteur qui installe, prouve et répare les charts sur une machine
 
 <Step title="Télécharge-la" id="telecharge-la">
 
-Télécharge `Alta-OS-0.2.4-arm64.dmg` depuis la [version Alta OS 0.2.4](https://github.com/altasystem-ai/alta/releases/tag/v0.2.4) sur GitHub. L'app est signée avec un Developer ID et notarisée par Apple.
+Télécharge `Alta-OS-0.2.5-arm64.dmg` depuis la [version Alta OS 0.2.5](https://github.com/altasystem-ai/alta/releases/tag/v0.2.5) sur GitHub. L'app est signée avec un Developer ID et notarisée par Apple.
 
 </Step>
 
@@ -47,11 +47,11 @@ La page Installation liste ses étapes dans l'ordre, de la première à la derni
 
 | Étapes | Ce qu'elles installent |
 | --- | --- |
-| De **Ce que l'installation demande** à **Donner son nom à l'assistant** | Homebrew, Git, Python et Node ; le runtime OpenClaw et ses outils ; l'IA avec laquelle il réfléchit (Claude ou ChatGPT avec leur connexion, ou un modèle local avec Ollama, sans compte) ; l'agent principal et son nom. |
+| De **Préparer ce Mac** à **Donner son nom à l'assistant** | Homebrew, Git, Python et Node ; le runtime OpenClaw et ses outils ; l'IA avec laquelle il réfléchit (Claude ou ChatGPT avec leur connexion, ou un modèle local avec Ollama, sans compte) ; l'agent principal et son nom. |
 | De **Où la mémoire garde ses données** à **Allumer les automatisations** | Une mémoire sur le Mac (une base Postgres : quand un Postgres tourne déjà sur le Mac, l'étape demande s'il faut l'utiliser ou en installer un à part pour Alta, à côté), quatre agents avec chacun son espace de travail, le gardien qui vérifie toutes les 5 minutes que tout marche, et les automatisations. |
 | **Le moteur des flows** | Le moteur des flows (Inngest, sur ce Mac seulement), qui fait avancer chaque run d'un flow étape par étape. |
-| **Ce que l'équipe demande** et les étapes qui suivent | Les quatre agents comme un chart à part, avec leur modèle et l'endroit où ils joignent le propriétaire (un bot Telegram). |
-| **Ce que la voix demande** et les étapes qui suivent | Un modèle de parole d'environ 550 Mo : les notes vocales sont transcrites sur le Mac. |
+| **Le modèle de l'équipe** et les étapes qui suivent | Les quatre agents comme un chart à part, avec leur modèle et l'endroit où ils joignent le propriétaire (un bot Telegram). |
+| **Le modèle de parole** et l'étape qui suit | Un modèle de parole d'environ 550 Mo : les notes vocales sont transcrites sur le Mac. |
 
 Pour installer ton propre chart d'agent, les étapes jusqu'à **Donner son nom à l'assistant** suffisent : elles installent le runtime, l'IA et le chart `alta-os` dont les charts d'agent ont besoin. Les suivantes peuvent attendre.
 

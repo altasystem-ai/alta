@@ -7,7 +7,6 @@
       "kind": "quest",
       "quest": "core.wake",
       "only": [
-        "consent",
         "part:base",
         "part:machine",
         "need:mind",
@@ -19,12 +18,6 @@
         "fr": "Ensuite OpenClaw, ses outils et l'IA avec laquelle il pense."
       },
       "steps": {
-        "consent": {
-          "title": {
-            "en": "What the setup asks for",
-            "fr": "Ce que l'installation demande"
-          }
-        },
         "part-base": {
           "title": {
             "en": "Prepare this Mac",
@@ -240,7 +233,6 @@
       "quest": "core.flows",
       "host": "local",
       "only": [
-        "consent",
         "part:install"
       ],
       "say": {
@@ -248,12 +240,6 @@
         "fr": "Ensuite le moteur des flows : il fait avancer chaque run d'un flow, étape par étape, même après un redémarrage."
       },
       "steps": {
-        "consent": {
-          "title": {
-            "en": "What the flows engine asks for",
-            "fr": "Ce que le moteur des flows demande"
-          }
-        },
         "part-install": {
           "title": {
             "en": "The flows engine",
@@ -271,7 +257,6 @@
       "kind": "quest",
       "quest": "core.team",
       "only": [
-        "consent",
         "need:mind",
         "need:channel",
         "ready"
@@ -281,12 +266,6 @@
         "fr": "Ensuite l'équipe : les quatre agents qui font tourner ce Mac, comme une chart à part entière."
       },
       "steps": {
-        "consent": {
-          "title": {
-            "en": "What the team asks for",
-            "fr": "Ce que l'équipe demande"
-          }
-        },
         "need-mind": {
           "title": {
             "en": "The team's model",
@@ -311,7 +290,6 @@
       "quest": "core.hear",
       "host": "local",
       "only": [
-        "consent",
         "part:model",
         "part:connect"
       ],
@@ -320,12 +298,6 @@
         "fr": "Enfin, la voix : les enregistrements sont transcrits sur ce Mac."
       },
       "steps": {
-        "consent": {
-          "title": {
-            "en": "What voice asks for",
-            "fr": "Ce que la voix demande"
-          }
-        },
         "part-model": {
           "title": {
             "en": "The speech model",

@@ -585,7 +585,9 @@ one undone since and proven again by the person is no longer "already". A store 
 changes; `alta-journey-complete` `{ done, total }` once.
 
 **Props.** `onboarding` prop (the guide: the element reads the server through its client), or `journey` prop (a store
-from `createJourneyStore`); `view` (read only); `refresh(fresh?)`. Attributes: `play`, `hide-skipped`, `heading`, `line` (passed to the chain; inside the journey the chain's line
+from `createJourneyStore`); `shipped` prop (chart ids: the charts the interface itself ships, named in code; their
+consent step is not shown, each step keeps its plan card, and their release is written before the first step started);
+`view` (read only); `refresh(fresh?)`. Attributes: `play`, `hide-skipped`, `heading`, `line` (passed to the chain; inside the journey the chain's line
 stays hidden whatever its value, as the list row already says it).
 Inside, the chain's client is `journeyClient(client)`: proofs read GET /api/game?fresh=1, and the answers a step keeps
 (a choice, a value) go to the save (POST /api/save); a chart's consent, need or value goes to its release (StepChain,

@@ -3,11 +3,12 @@
 // (plan card, agreement, run with its progress, sign-in, choice, proof). Nothing is decided here.
 import { useEffect, useRef, useState } from "react";
 import type { JourneyView } from "@altasystem/ui-core";
-import { JOURNEY, chartGuide, installGuide, missingRequires, stepGuide, type Session } from "../journey/session";
+import { JOURNEY, SHIPPED, chartGuide, installGuide, missingRequires, stepGuide, type Session } from "../journey/session";
 import { tr, textIn, type Lang } from "../i18n/strings";
 
 type JourneyEl = HTMLElement & {
   onboarding?: unknown;
+  shipped?: readonly string[];
   view?: JourneyView;
   journey?: { get(): { game?: { caps?: Record<string, boolean> } } };
 };
@@ -55,6 +56,7 @@ export function SetupPage({ session, lang, chart, step, go }: { session: Session
       setWritesOff(!session.demo && j.journey?.get().game?.caps?.setup === false);
     };
     j.addEventListener("alta-journey-change", onChange);
+    if (guide === JOURNEY) j.shipped = SHIPPED;
     j.onboarding = guide;
     box.current!.append(j);
     el.current = j;

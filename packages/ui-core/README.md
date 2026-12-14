@@ -42,7 +42,7 @@ in a field goes from the page to that server, never anywhere else.
 `journey(onboarding, game, save)` lists the steps of a guide (`alta.onboarding`, `only` from 0.3) with their state
 (`done`, `current`, `todo`, `skipped`), from the quest standard's own evaluation of `GET /api/game`.
 `createJourneyStore({ client, onboarding })` reads the server and keeps answers in the save; `journeyClient(client)`
-keeps what a run's plan saves; `proveFromGame(client, target)` proves a step from a fresh `GET /api/game?fresh=1`.
+keeps what a run's plan saves; `shipped` (chart ids, for both) leaves out the consent step of the charts the interface itself ships; `proveFromGame(client, target)` proves a step from a fresh `GET /api/game?fresh=1`.
 
 ### Words
 

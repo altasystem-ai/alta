@@ -19,7 +19,7 @@ Alta OS is the engine that installs, proves and repairs charts on a machine. On 
 
 <Step title="Download it" id="download">
 
-Download `Alta-OS-0.2.4-arm64.dmg` from the [Alta OS 0.2.4 release](https://github.com/altasystem-ai/alta/releases/tag/v0.2.4) on GitHub. The app is signed with a Developer ID and notarized by Apple.
+Download `Alta-OS-0.2.5-arm64.dmg` from the [Alta OS 0.2.5 release](https://github.com/altasystem-ai/alta/releases/tag/v0.2.5) on GitHub. The app is signed with a Developer ID and notarized by Apple.
 
 </Step>
 
@@ -47,11 +47,11 @@ The Setup page lists its steps in order, from the first to the last, with where 
 
 | Steps | What they install |
 | --- | --- |
-| From **What the setup asks for** to **Give the assistant its name** | Homebrew, Git, Python and Node; the OpenClaw runtime and its tools; the AI it thinks with (Claude or ChatGPT with their sign-in, or a local model with Ollama, nothing to sign in); the main agent and its name. |
+| From **Prepare this Mac** to **Give the assistant its name** | Homebrew, Git, Python and Node; the OpenClaw runtime and its tools; the AI it thinks with (Claude or ChatGPT with their sign-in, or a local model with Ollama, nothing to sign in); the main agent and its name. |
 | From **Where the memory keeps its data** to **Turn on the automations** | A memory on the Mac (a Postgres database: when one already runs on the Mac, the step asks whether to use it or to install a separate one for Alta beside it), four agents with their own workspaces, the guard that checks every 5 minutes that everything works, and the automations. |
 | **The flows engine** | The flows engine (Inngest, on this Mac only), which keeps each run of a flow going step by step. |
-| **What the team asks for** and the steps after it | The four agents as a chart of their own, with their model and where they reach the owner (a Telegram bot). |
-| **What voice asks for** and the steps after it | A speech model of about 550 MB: voice notes are transcribed on the Mac. |
+| **The team's model** and the steps after it | The four agents as a chart of their own, with their model and where they reach the owner (a Telegram bot). |
+| **The speech model** and the step after it | A speech model of about 550 MB: voice notes are transcribed on the Mac. |
 
 To install your own agent chart, the steps up to **Give the assistant its name** are enough: they install the runtime, the AI and the chart `alta-os` that agent charts require. The steps after it can wait.
 

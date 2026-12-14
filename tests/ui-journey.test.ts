@@ -168,6 +168,7 @@ function fakeServer(game: GameAnswer, save: SaveAnswer = {}) {
     if (path === "/api/runs/plan") return { status: 200, json: { planId: "p1", executor: "agent.render-main", card: {}, saves: { "wake.name": "Ada" } } };
     if (path === "/api/runs/run") return { status: 200, json: { id: "r1", executor: "voice.hear", state: "ok", result: { ok: true } } };
     if (path.startsWith("/api/runs/")) return { status: 200, json: { id: "r1", executor: "voice.hear", state: "ok", result: { ok: true } } };
+    if (path === "/api/charts/consent") return { status: 200, json: { ok: true, chart: body.id, revision: 1, written: true } };
     if (path === "/api/charts/answer") return { status: 200, json: { ok: true, chart: body.id, revision: 1, ...body } };
     return { status: 404, json: { error: "not found" } };
   };
@@ -275,6 +276,38 @@ describe("the journey store", () => {
     store.send({ type: "refresh" });
     await settled(store, () => s.calls.filter(c => c.path.startsWith("/api/game")).length >= 3);
     expect(s.calls.filter(c => c.path === "/api/charts/answer")).toHaveLength(3);
+    store.stop();
+  });
+  it("a chart the interface ships: no consent step, its release written right before the first step started", async () => {
+    const shipped = [OS, "local-transcription"];
+    const v = journey(GUIDE, answer(), {}, { shipped });
+    expect(v.steps.map(x => x.step)).not.toContain("consent");
+    expect([v.current?.step, v.total, v.agree]).toEqual(["part-base", 13, []]);
+    expect(v.steps.find(x => x.step === "part-memory")?.after).toEqual([expect.objectContaining({ en: expect.not.stringContaining("asks for") })]);
+    // Another chart's consent stays: only those named in code are left out.
+    expect(journey(GUIDE, answer(), {}, { shipped: ["other"] }).current?.step).toBe("consent");
+    // Nothing is written by opening the page, nor by reading a plan; the first answer writes the release, once, first.
+    const s = fakeServer(answer());
+    const store = createJourneyStore({ client: s.client, onboarding: GUIDE, shipped });
+    await settled(store, x => x.state === "ready");
+    const posts = () => s.calls.filter(c => c.method === "POST" && c.path.startsWith("/api/charts/")).map(c => c.path);
+    expect(posts()).toEqual([]);
+    const c = journeyClient(s.client, { shipped });
+    await c.chartAnswer({ id: OS, need: "mind", provider: "claude" });
+    await c.chartAnswer({ id: OS, value: "name", answer: "Nova" });
+    expect(posts()).toEqual(["/api/charts/consent", "/api/charts/answer", "/api/charts/answer"]);
+    store.stop();
+  });
+  it("a shipped chart whose steps are all in place: its release is written with nothing to click, before the hidden needs", async () => {
+    const shipped = [OS];
+    const { [checkKey({ type: "chart", id: OS } as never)]: _, ...noRelease } = WAKE_DONE;
+    const v = journey(GUIDE, answer(noRelease), {}, { shipped });
+    expect([v.agree, v.binds]).toEqual([[OS], []]);
+    const s = fakeServer(answer(noRelease));
+    const store = createJourneyStore({ client: s.client, onboarding: GUIDE, shipped });
+    await settled(store, () => s.calls.filter(c => c.path.startsWith("/api/game")).length >= 2);
+    expect(s.calls.filter(c => c.path === "/api/charts/consent").map(c => c.body)).toEqual([{ id: OS }]);
+    expect(journey(GUIDE, answer(WAKE_DONE), {}, { shipped }).agree).toEqual([]);
     store.stop();
   });
   it("an error is a state, and refresh tries again", async () => {

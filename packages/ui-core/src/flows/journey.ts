@@ -95,6 +95,11 @@ export interface JourneyView {
    * need's answer (POST /api/charts/answer) once the chart's release exists.
    */
   binds: { chart: string; need: string; provider: string }[];
+  /**
+   * Charts the interface ships (`shipped`) with no release yet and nothing left to do in their beat: every step it
+   * shows is already in place. The store writes their release (POST /api/charts/consent), so the machine lists them.
+   */
+  agree: string[];
 }
 
 const doneStatus = (s: string) => s === "done" || s === "declared";
@@ -134,7 +139,19 @@ export interface JourneyOptions {
    * (the first read of a session), or the keys (`beat/step`) found so at that first read. Absent: none.
    */
   already?: "all" | ReadonlySet<string>;
+  /**
+   * The charts the interface itself ships: installing the interface is the agreement to them, so the consent step of
+   * their install is not shown. Each step still shows its own plan card. Given in code by the interface, never read
+   * from a guide or a chart: a chart from elsewhere always shows what it asks for.
+   */
+  shipped?: readonly string[];
 }
+
+/** The chart whose consent this step is, when the interface ships it (`shipped`): a step this guide does not show. */
+const shippedConsent = (s: Step, shipped: readonly string[] | undefined): string | undefined => {
+  const r = shipped?.length ? releaseOf(s as QuestStepLike) : undefined;
+  return r && "consent" in r && shipped!.includes(r.chart) ? r.chart : undefined;
+};
 
 /**
  * A step done by its own proof on the machine: its check passed, and it is not a mark of a run or an answer (`seen`,
@@ -155,6 +172,12 @@ export function journey(onboarding: Onboarding | unknown, game: GameAnswer, save
   // The quests on this guide's path and the skills they give (only these lock a quest of the guide), and those this
   // guide is over with: the quest done, or every required step its beat shows done (beatDone, 0.3).
   const path = new Set<string>(), over = new Set<string>();
+  // The shipped charts with no release yet: their consent step, not shown, is still to do.
+  const unsaid = new Set<string>();
+  for (const v of ev.views) for (const sv of v.steps) {
+    const c = shippedConsent(sv.step, o.shipped);
+    if (c && !doneStatus(sv.status)) unsaid.add(c);
+  }
   /** For a quest or skill of the path not over yet: the guide's title of the first step it still waits for. */
   const next = new Map<string, Text>();
   for (const b of (onb?.beats ?? []) as Beat[]) {
@@ -162,10 +185,11 @@ export function journey(onboarding: Onboarding | unknown, game: GameAnswer, save
     if (!v) continue;
     const ids = [v.quest.uid, ...(v.quest.reward.skills ?? [])];
     for (const id of ids) path.add(id);
-    const steps = v.steps.map(sv => ({ id: sv.step.id, done: doneStatus(sv.status), ...(sv.step.optional ? { optional: true } : {}) }));
+    const mine = v.steps.filter(sv => !shippedConsent(sv.step, o.shipped));
+    const steps = mine.map(sv => ({ id: sv.step.id, done: doneStatus(sv.status), ...(sv.step.optional ? { optional: true } : {}) }));
     if (played.has(b) && beatDone(b, v.status === "done", steps, v.quest)) for (const id of ids) over.add(id);
     const shown = beatShown(b, v.quest);
-    const wait = v.steps.find(sv => (!shown || shown.has(sv.step.id)) && !sv.step.optional && !doneStatus(sv.status));
+    const wait = mine.find(sv => (!shown || shown.has(sv.step.id)) && !sv.step.optional && !doneStatus(sv.status));
     if (wait) for (const id of ids) if (!next.has(id)) next.set(id, (b.steps?.[wait.step.id]?.title ?? wait.step.title) as Text);
   }
   /** Why a quest of the guide is locked for it (what must be done first), or null when it is not. */
@@ -181,6 +205,7 @@ export function journey(onboarding: Onboarding | unknown, game: GameAnswer, save
   const steps: JourneyStep[] = [];
   const missing: string[] = [];
   const binds: JourneyView["binds"] = [];
+  const agree: string[] = [];
   for (const b of (onb?.beats ?? []) as Beat[]) {
     if (b.kind !== "quest" || !b.quest) continue;
     const v = ev.views.find(x => x.quest.uid === b.quest);
@@ -190,13 +215,17 @@ export function journey(onboarding: Onboarding | unknown, game: GameAnswer, save
     const lock = off ? null : lockOf(v);
     // 0.3: the steps `only` names, its selectors expanded against the quest's generated steps (RFC 0003 §6).
     const shown = beatShown(b, v.quest);
+    const before = steps.length;
+    let silent: string | undefined;
     for (const s of v.quest.steps) {
+      const c = shippedConsent(s, o.shipped);
+      if (c) { silent = c; continue; }
       if (shown && !shown.has(s.id)) {
         // A need the beat does not show keeps the binding the chart's rules give with no pick: its recommended
         // choice (rule 5: the candidate already connected; rule 6: the recommended one), sent for it.
         const sv = off || lock ? undefined : v.steps.find(x => x.step.id === s.id);
         const r = releaseOf(s as QuestStepLike);
-        if (sv && !doneStatus(sv.status) && r && "need" in r) {
+        if (sv && !doneStatus(sv.status) && r && "need" in r && !unsaid.has(r.chart)) {
           const choices = (s.choices ?? []) as { id: string; recommended?: boolean }[];
           const pick = choices.find(c => c.recommended) ?? choices[0];
           if (pick && !binds.some(x => x.chart === r.chart && x.need === r.need)) binds.push({ chart: r.chart, need: r.need, provider: pick.id });
@@ -224,6 +253,8 @@ export function journey(onboarding: Onboarding | unknown, game: GameAnswer, save
         ...(answer ? { answer } : {}), ...(changeable(releaseOf(def), def.choices) ? { change: true } : {}), ...(already ? { already: true as const } : {}), def,
       });
     }
+    // Nothing for the person to start in this beat: its release is written without waiting for a step.
+    if (silent && unsaid.has(silent) && !off && !lock && steps.slice(before).every(s => s.state === "done" || s.state === "skipped" || s.optional)) agree.push(silent);
   }
   // The current step: the first required one still to do, else the first optional one.
   const todo = steps.filter(s => s.state === "todo");
@@ -232,7 +263,7 @@ export function journey(onboarding: Onboarding | unknown, game: GameAnswer, save
   const counted = steps.filter(s => s.state !== "skipped" && !s.optional);
   const done = counted.filter(s => s.state === "done").length;
   const complete = !steps.some(s => (s.state === "todo" || s.state === "current" || s.state === "locked") && !s.optional);
-  return { steps, current, done, total: counted.length, complete, missing, binds };
+  return { steps, current, done, total: counted.length, complete, missing, binds, agree };
 }
 
 /**
@@ -300,9 +331,11 @@ const WRAPPED = Symbol.for("alta.journeyClient");
  * The client an interface that is not the game gives the elements: the same requests, plus what the game does around
  * them, generically. A plan's `saves` (an input the step keeps) is written into the save once the run is agreed; a step
  * proven by its own run (a `seen` key that is not a scene) is marked when its run ends well; `prove` reads the server
- * again (proveFromGame). Wrapping twice changes nothing.
+ * again (proveFromGame). Wrapping twice changes nothing. `shipped` (JourneyOptions): the release of a chart the
+ * interface ships is written right before the first step of it the person agrees to or answers, since its consent
+ * step is not shown.
  */
-export function journeyClient(base: AltaClient): AltaClient {
+export function journeyClient(base: AltaClient, o: Pick<JourneyOptions, "shipped"> = {}): AltaClient {
   if ((base as unknown as Record<symbol, unknown>)[WRAPPED]) return base;
   const saves = new Map<string, Record<string, string>>();
   const planTarget = new Map<string, Target>();
@@ -310,17 +343,29 @@ export function journeyClient(base: AltaClient): AltaClient {
   const lastRun = new Map<string, RunView>();
   const key = (t: Target) => ("quest" in t ? `${t.quest}/${t.step}` : "");
   const seen = (id: string, r: RunView) => { const k = runTarget.get(id); if (k) lastRun.set(k, r); return r; };
+  const said = new Set<string>();
+  /** The release of a shipped chart, written once (the server leaves one that exists as it is). */
+  const release = async (chart: string | undefined) => {
+    if (!chart || said.has(chart) || !o.shipped?.includes(chart)) return;
+    await base.chartConsent(chart);
+    said.add(chart);
+  };
+  /** The chart a quest installs: the one its `from` names, or the one whose install quest it is. */
+  const chartOf = async (uid: string) => installQuestChart(uid)
+    ?? upgradeGame(((await base.game(false, [])) as GameAnswer).game).branches.flatMap(b => b.quests).find(q => q.uid === uid)?.from?.chart;
   const c: AltaClient = {
     ...base,
+    async chartAnswer(a) { await release(a.id); return base.chartAnswer(a); },
     async plan(t) {
       const p = await base.plan(t);
       if (p.saves) saves.set(p.planId, p.saves);
       planTarget.set(p.planId, t);
       return p;
     },
-    async agree(planId, o) {
-      const r = await base.agree(planId, o);
+    async agree(planId, how) {
       const t = planTarget.get(planId);
+      if (o.shipped?.length && t && "quest" in t) await release(await chartOf(t.quest));
+      const r = await base.agree(planId, how);
       if (t && "quest" in t) { runTarget.set(r.id, key(t)); lastRun.set(key(t), r); }
       const kept = Object.entries(saves.get(planId) ?? {});
       if (kept.length) await saveAnswers(base, Object.fromEntries(kept.map(([k, v]) => [`answers.${k}`, v]))).catch(() => undefined);
@@ -360,6 +405,8 @@ export type JourneyState = (typeof JOURNEY_STATES)[number];
 export interface JourneyS {
   state: JourneyState;
   onboarding: Onboarding;
+  /** The charts the interface ships (JourneyOptions). */
+  shipped?: readonly string[];
   game?: GameAnswer;
   save?: SaveAnswer;
   view?: JourneyView;
@@ -376,26 +423,31 @@ export type JourneyE =
 export type JourneyX =
   | { type: "load"; fresh: boolean }
   | { type: "store"; key: string; value: string }
-  | { type: "bind"; binds: JourneyView["binds"] };
+  | { type: "bind"; binds: JourneyView["binds"] }
+  | { type: "agree"; charts: string[] };
 
 const settle = (s: JourneyS): JourneyS => {
   if (!s.game) return s;
   // The first read: every step proven by its check is already in place; after it, only those still done.
-  const view = journey(s.onboarding, s.game, s.save, { already: s.already ? new Set(s.already) : "all" });
+  const view = journey(s.onboarding, s.game, s.save, { already: s.already ? new Set(s.already) : "all", shipped: s.shipped });
   const already = view.steps.filter(x => x.already).map(x => `${x.beat}/${x.step}`);
   return patch(s, { view, already, state: view.complete ? "complete" : "ready", error: undefined });
 };
 
-export const journeyMachine: Machine<JourneyS, JourneyE, JourneyX, { onboarding: Onboarding }> = {
+export const journeyMachine: Machine<JourneyS, JourneyE, JourneyX, { onboarding: Onboarding; shipped?: readonly string[] }> = {
   states: JOURNEY_STATES,
-  initial: i => ({ state: "loading", onboarding: i.onboarding }),
+  initial: i => ({ state: "loading", onboarding: i.onboarding, ...(i.shipped ? { shipped: i.shipped } : {}) }),
   reduce(s, e) {
     switch (e.type) {
       case "refresh": return { s, fx: [{ type: "load", fresh: !!e.fresh }] };
       case "loaded": {
         const next = settle(patch(s, { game: e.game, save: e.save }));
         // A need the guide does not show: its recommended answer is sent, then the journey is read again.
-        return { s: next, fx: next.view?.binds.length ? [{ type: "bind", binds: next.view.binds }] : [] };
+        // A shipped chart with nothing left to do: its release is written, then the journey is read again.
+        const fx: JourneyX[] = [];
+        if (next.view?.agree.length) fx.push({ type: "agree", charts: next.view.agree });
+        if (next.view?.binds.length) fx.push({ type: "bind", binds: next.view.binds });
+        return { s: next, fx };
       }
       case "failed": return { s: patch(s, { state: "error", error: e.code }) };
       case "answer": {
@@ -414,6 +466,8 @@ export interface JourneyStoreOptions {
   onboarding: Onboarding | unknown;
   /** Read at once (default true). */
   auto?: boolean;
+  /** The charts the interface itself ships (JourneyOptions): their consent step is not shown. */
+  shipped?: readonly string[];
 }
 
 /**
@@ -423,11 +477,17 @@ export interface JourneyStoreOptions {
 export function createJourneyStore(o: JourneyStoreOptions): Store<JourneyS, JourneyE> {
   // Each hidden need is answered once by this store: a refusal (no release yet, 409) is not sent again in a loop.
   const sent = new Set<string>();
-  const store = start(journeyMachine, { onboarding: o.onboarding as Onboarding }, (fx, ctx) => {
+  const store = start(journeyMachine, { onboarding: o.onboarding as Onboarding, ...(o.shipped ? { shipped: o.shipped } : {}) }, (fx, ctx) => {
     const fail = (e: unknown) => ctx.send({ type: "failed", code: (e as { code?: string })?.code ?? "network" });
     if (fx.type === "load") {
       Promise.all([o.client.game(fx.fresh, guideInstalls(o.onboarding)) as Promise<GameAnswer>, o.client.save() as Promise<SaveAnswer>])
         .then(([game, save]) => ctx.send({ type: "loaded", game, save: save ?? {} }), fail);
+    } else if (fx.type === "agree") {
+      const todo = fx.charts.filter(c => !sent.has(c));
+      for (const c of todo) sent.add(c);
+      if (!todo.length) return;
+      Promise.allSettled(todo.map(c => o.client.chartConsent(c)))
+        .then(rs => { if (rs.some(r => r.status === "fulfilled")) ctx.send({ type: "refresh", fresh: true }); });
     } else if (fx.type === "bind") {
       const todo = fx.binds.filter(b => !sent.has(`${b.chart}/${b.need}`));
       for (const b of todo) sent.add(`${b.chart}/${b.need}`);

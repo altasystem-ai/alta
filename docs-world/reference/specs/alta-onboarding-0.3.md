@@ -65,7 +65,11 @@ of `only` may name that selector instead of the ids; it shows the steps of the q
   never skips what the chart asks for. Nor does it hide it: the chart's `consent` keeps its hint, the list of what the
   chart asks for (its sign-ins, services, risk, online services and repairs, alta-chart §8 and §15); a guide gives it
   a title only (`steps.consent.title`). A `steps.consent.hint` next to a selector is refused, and `journey()` shows
-  the hint the server serves whatever the guide says.
+  the hint the server serves whatever the guide says. One exception, which no file can ask for: the charts an interface
+  ships itself. Installing the interface is the agreement to them; it names them in code (`shipped`, an option of
+  `journey()`'s store and a property of `<alta-journey>`), their `consent` is not shown, and their release is written
+  right before the first step the person starts or answers (or at once when every step shown is already in place).
+  Each step keeps its own plan card. A chart installed from a catalog always shows its `consent`.
 - A need step the guide does not show keeps the binding the chart's rules give with no pick (the recommended candidate
   when nothing is connected). Answered with no question (rules 0, 3, 4 of `bind`), the release already holds it. Else
   (rules 5 and 6) the interface that shows the guide sends the step's `recommended` choice as its answer

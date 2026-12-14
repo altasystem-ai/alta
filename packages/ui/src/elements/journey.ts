@@ -13,6 +13,7 @@
 // journey is read again.
 //
 //   el.onboarding = guide            the element reads GET /api/game and GET /api/save through its client
+//   el.shipped = ["my-chart"]       the charts the interface ships: their consent step is not shown
 //   el.journey = createJourneyStore(…)   or the page gives its own store
 import {
   createJourneyStore, journeyChainSteps, journeyClient, textOf,
@@ -30,6 +31,7 @@ export class AltaJourney extends AltaElement {
   static component = "journey";
   static get observedAttributes() { return ["lang", "play", "hide-skipped", "heading", "panel", "seal", "line"]; }
   private _onboarding?: unknown;
+  private _shipped?: readonly string[];
   private _journey?: Store<JourneyS, JourneyE>;
   /** The store was made here (and is stopped here). */
   private own = false;
@@ -44,6 +46,9 @@ export class AltaJourney extends AltaElement {
   /** The guide to follow (an alta.onboarding file): the element makes its own store over its client. */
   get onboarding(): unknown { return this._onboarding; }
   set onboarding(o: unknown) { this._onboarding = o; this.drop(); if (this.connected) this.attach(); }
+  /** The charts the interface itself ships: their consent step is not shown, each step keeps its own card. Set before `onboarding`, in code. */
+  get shipped(): readonly string[] | undefined { return this._shipped; }
+  set shipped(ids: readonly string[] | undefined) { this._shipped = ids; this.drop(); if (this.connected) this.attach(); }
   /** The journey's store (a page may give its own, or read it). */
   get journey(): Store<JourneyS, JourneyE> | undefined { return this._journey; }
   set journey(s: Store<JourneyS, JourneyE> | undefined) { this.drop(); this._journey = s; this.own = false; if (this.connected) this.attach(); }
@@ -63,7 +68,7 @@ export class AltaJourney extends AltaElement {
   private attach() {
     if (!this._journey && this._onboarding !== undefined) {
       const client = this.clientOf;
-      if (client) { this._journey = createJourneyStore({ client, onboarding: this._onboarding }); this.own = true; }
+      if (client) { this._journey = createJourneyStore({ client, onboarding: this._onboarding, shipped: this._shipped }); this.own = true; }
     }
     this.offJourney?.();
     this.offJourney = this._journey?.subscribe(() => this.requestRender());
@@ -74,7 +79,7 @@ export class AltaJourney extends AltaElement {
     if (this.chainEl) return this.chainEl;
     const c = this.custom<ChainLike>("play", "alta-step-chain", "play");
     const client = this.clientOf;
-    if (client) c.client = journeyClient(client);
+    if (client) c.client = journeyClient(client, { shipped: this._shipped });
     c.host = this.hostOf;
     c.addEventListener("alta-step-done", e => {
       const d = (e as CustomEvent).detail as { answer?: { key: string; value: unknown } };
