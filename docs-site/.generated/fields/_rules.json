@@ -948,7 +948,7 @@
   "id": "chart.tool",
   "standard": "chart",
   "space": "protocol",
-  "summary": "`permissions.tools` names a tool that is not an Alta tool (a runtime's own name, such as `read` or `exec`).",
+  "summary": "`permissions.tools` names a tool that is not an Alta tool (a runtime's own name, such as `read` or `exec`), or names a knowledge tool by its MCP name (`mcp.alta.knowledge_read`).",
   "anchor": "chart-tool"
  },
  {
@@ -1048,6 +1048,34 @@
   "space": "protocol",
   "summary": "An event the chart declares is malformed: its name, a name used twice, or a fact that is not a short word.",
   "anchor": "chart-events"
+ },
+ {
+  "id": "chart.knowledge",
+  "standard": "chart",
+  "space": "protocol",
+  "summary": "`knowledge` is malformed: an id, a block or a kind twice, a `scope`, a `max` or a `fresh` out of range, a text without English or French, a block in both `blocks` and `reads`, or `reads` naming a chart block.",
+  "anchor": "chart-knowledge"
+ },
+ {
+  "id": "chart.knowledge-kind",
+  "standard": "chart",
+  "space": "protocol",
+  "summary": "A chart of a kind that has no agents (content, runtime), or one installed once per machine rather than per space, declares `knowledge`.",
+  "anchor": "chart-knowledge-kind"
+ },
+ {
+  "id": "chart.knowledge-tool",
+  "standard": "chart",
+  "space": "protocol",
+  "summary": "An agent allows a knowledge tool and the chart declares no `knowledge`, `knowledge.propose` and the chart declares no block, or `knowledge.write` and it declares no kind.",
+  "anchor": "chart-knowledge-tool"
+ },
+ {
+  "id": "chart.knowledge-unused",
+  "standard": "chart",
+  "space": "protocol",
+  "summary": "(warning) `knowledge` is declared and no agent allows a knowledge tool.",
+  "anchor": "chart-knowledge-unused"
  },
  {
   "id": "chart.automation",
@@ -2030,6 +2058,13 @@
   "anchor": "flow-outputs"
  },
  {
+  "id": "flow.requires",
+  "standard": "flow",
+  "space": "protocol",
+  "summary": "`requires` is malformed, on a step that is not an agent's, on a flow without `chart`, or names a block its chart neither declares nor reads.",
+  "anchor": "flow-requires"
+ },
+ {
   "id": "flow.approve",
   "standard": "flow",
   "space": "protocol",
@@ -2112,6 +2147,20 @@
   "space": "protocol",
   "summary": "Two apps of one build or one server have the same id.",
   "anchor": "app-duplicate"
+ },
+ {
+  "id": "document.header",
+  "standard": "knowledge",
+  "space": "protocol",
+  "summary": "`alta lint` on a document: the header's shape, a key it does not have, `confirmed: true` without a seal, an engine kind with `source: \"agent\"`, a text too large or one that looks like a secret.",
+  "anchor": "document-header"
+ },
+ {
+  "id": "profile.format",
+  "standard": "knowledge",
+  "space": "protocol",
+  "summary": "`alta lint` on `profile.json`: its shape, a text over its block's `max`, a `confirmed` without a seal.",
+  "anchor": "profile-format"
  },
  {
   "id": "system.format",

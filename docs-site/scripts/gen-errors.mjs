@@ -22,6 +22,7 @@ const STANDARDS = {
     system: { en: "The state of a machine", fr: "L'état d'une machine", page: "/reference/advanced/specs/alta-system-1" },
     flow: { en: "Flows", fr: "Flows", page: "/reference/advanced/specs/alta-flow-0.1" },
     app: { en: "Apps for Alta OS", fr: "Apps pour Alta OS", page: "/reference/advanced/specs/alta-app-0.1" },
+    knowledge: { en: "The knowledge of a space", fr: "Ce que sait un espace", page: "/reference/advanced/specs/alta-knowledge-0.1" },
   },
   world: {
     file: { en: "Files", fr: "Fichiers", page: null },

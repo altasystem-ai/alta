@@ -10,7 +10,7 @@ outline: [2,3]
 
 alta.flow/0.1: a flow of work (docs/standards/alta-flow-0.1.md). A flow says how one piece of work (a course, a video, a report) goes from its inputs to its outputs: the steps, who does each one (an agent of a chart, or a person), what each step reads and writes, where a person or a checking agent says yes or no, and where a "no" sends the work back. It names no runtime and no engine: the agents run on the runtime their chart is bound to (alta-runtime-0.1), and the flow runs on any engine that follows the run rules of core/flows/run.ts (the local engine of the server, Inngest, ...). A flow is data: nothing in it is run as code, there is no templating.
 
-**Standards that cite this file**: [alta.flow/0.1: a flow of work](/reference/advanced/specs/alta-flow-0.1)
+**Standards that cite this file**: [alta.flow/0.1: a flow of work](/reference/advanced/specs/alta-flow-0.1) · [alta.knowledge/0.1: what a space knows](/reference/advanced/specs/alta-knowledge-0.1)
 
 ## Exports
 
@@ -169,7 +169,33 @@ interface FlowStep {
   spends?: StepSpends;
   /** How long the step may take before it fails (agent) or reminds (human): `30m`, `2h`, `7d`. */
   timeout?: string;
+  /** by agent: the blocks of the space's profile that must hold before the step starts; else it waits (alta-knowledge-0.1 §7). */
+  requires?: FlowRequires;
 }
+```
+
+### `FlowRequires` <Badge type="info" text="interface" />
+
+What must hold before a flow or a step starts (alta-knowledge-0.1 §7): blocks of the space's profile, each at least proposed or confirmed.
+
+```ts
+interface FlowRequires { blocks: Record<string, "proposed" | "confirmed"> }
+```
+
+### `MAX_REQUIRED_BLOCKS` <Badge type="info" text="const" />
+
+The most blocks a flow or a step requires.
+
+```ts
+const MAX_REQUIRED_BLOCKS = 8
+```
+
+### `REQUIRED_BLOCK` <Badge type="info" text="const" />
+
+A block a flow names: its id, or `<chart id>/<id>` for a block of one chart.
+
+```ts
+const REQUIRED_BLOCK = /^(?:[a-z][a-z0-9-]{1,40}\/)?[a-z][a-z0-9-]{0,31}$/
 ```
 
 ### `FlowService` <Badge type="info" text="interface" />
@@ -279,6 +305,8 @@ interface Flow {
   steps: FlowStep[];
   /** What the run delivers: names written by steps. */
   outputs?: string[];
+  /** The blocks of the space's profile that must hold for a run to start (alta-knowledge-0.1 §7). */
+  requires?: FlowRequires;
 }
 ```
 
@@ -396,6 +424,8 @@ interface FlowEnv {
   agents?: readonly string[];
   /** The files of the flow's folder (paths relative to it). Absent: briefs are not checked. */
   files?: readonly string[];
+  /** The blocks its chart declares or reads (`requirableBlocks`, core/charts/knowledge.ts). Absent: the blocks of `requires` are not checked. */
+  blocks?: readonly string[];
 }
 ```
 

@@ -24,6 +24,11 @@
     "quests-manual-without-human.json": { "field": "quests[0].steps[0].human", "rule": "step.manual-reason", "shape": false },
     "quests-secret-saved.json": { "field": "quests[0].steps[0].inputs[0]", "rule": "step.input-secret", "shape": true },
     "quests-input-unknown-ref.json": { "field": "quests[0].steps[0].run.args.email", "rule": "step.input-ref", "shape": false },
-    "quests-proven-by-loop.json": { "field": "quests[0].steps[0].provenBy", "rule": "step.proven-by", "shape": false }
+    "quests-proven-by-loop.json": { "field": "quests[0].steps[0].provenBy", "rule": "step.proven-by", "shape": false },
+    "knowledge-twice/chart.json": { "field": "knowledge.blocks[1].id", "rule": "chart.knowledge", "shape": false },
+    "knowledge-machine/chart.json": { "field": "knowledge", "rule": "chart.knowledge-kind", "shape": false },
+    "knowledge-propose/chart.json": { "field": "agents[0].permissions.tools.allow", "rule": "chart.knowledge-tool", "shape": false },
+    "profile-confirmed-without-seal.json": { "field": "blocks.offer.confirmed.seal", "rule": "profile.format", "shape": true },
+    "flow-requires-without-chart.json": { "field": "requires", "rule": "flow.requires", "shape": false }
   }
 }

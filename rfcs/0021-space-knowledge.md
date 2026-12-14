@@ -88,7 +88,7 @@ business notion. Two charts meet on a block by its id, as two charts meet on a s
   "blocks": {
     "offer": { "rev": 4,
       "confirmed": { "text": "Sourdough bread and pastries, sold in the shop and delivered within 5 km.",
-                     "at": "2026-12-10T08:02:11Z", "by": "owner", "seal": "hs256:9c1f…" },
+                     "at": "2026-12-10T08:02:11Z", "by": "owner", "rev": 3, "seal": "hs256:9c1f…" },
       "proposed":  { "text": "Sourdough bread, pastries, and a Sunday brunch box.", "by": "director",
                      "at": "2026-12-13T17:40:00Z", "why": "Said in the interview of 13 December.",
                      "from": ["d-20261213-q8m2rt"] } },
@@ -100,7 +100,7 @@ business notion. Two charts meet on a block by its id, as two charts meet on a s
 ```
 Block {
   rev: integer ≥ 0                       one more at each change; a gesture names the rev it saw (no lost update)
-  confirmed?: { text, at, by: "owner", seal }   seal: "hs256:" + HMAC-SHA256 of space, key, rev, text, at (§6)
+  confirmed?: { text, at, by: "owner", rev, seal }   seal: "hs256:" + HMAC-SHA256 of space, key, rev, text, at (§6)
   proposed?: { text, by: <chart id>, agent?: <agent id>, at, why?: string ≤ 300, from?: <document id>[] ≤ 8 }
   declined?: { at, by: <chart id> }      the last proposal the owner declined, and whose
 }
@@ -455,3 +455,22 @@ open questions 3 and 6.
    turns it on for a space; words are enough to start.
 
 ## Changes during comment
+
+- 2026-12-14, wave 1 (the formats, the validators, the pure functions, the rules, the tools as declarations, the
+  events, the schemas and the docs; no route, no MCP serving, no keychain, no search by meaning). The code changed
+  the text on these points:
+  - `confirmed` carries its own `rev`, the `rev` the seal covers. A seal over the block's `rev` broke as soon as an
+    agent proposed again (a proposal raises the block's `rev`, the confirmed text stays).
+  - A `decline` with no proposal answers a dispute: it names the chart that disputes (`disputedBy`), so the event
+    `knowledge.block.declined` has its `chart`. Without a proposal or `disputedBy` the gesture is refused
+    (`NothingProposed`).
+  - `chart.knowledge-tool` also refuses an agent that allows a knowledge tool when the chart declares no `knowledge`.
+    A key `knowledge` does not have is `chart.unknown-key`, as for every other field; a title, `hint` or `ask` in one
+    language only is `chart.knowledge`, not `chart.texts`.
+  - The order of a document's status, when several hold: `replaced`, then `disputed`, then `stale`, then `current`.
+  - Event facts are scalars (alta-event-0.1): `about` is said as the keys joined by commas.
+  - A flow or a step names a block by its id, or `<chart>/<id>` for another chart's chart block; it must be one the
+    flow's chart declares or reads (`flow.requires`, a rule of the flow format).
+  - The runtime manifests do not map the four tools yet: until they do, every adapter narrows them (alta-runtime-0.1
+    §5.3), which the table of §6 shows.
+  - `alta lint` checks a document given by its path, or every `.md` file under a folder named `knowledge`.

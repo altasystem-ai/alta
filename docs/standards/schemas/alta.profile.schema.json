@@ -1,0 +1,326 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "alta.profile.schema.json",
+  "title": "alta.profile/0.1: the profile of a space (knowledge/profile.json), written by the owner's server",
+  "type": "object",
+  "properties": {
+    "$comment": {
+      "type": "string",
+      "description": "A note; ignored."
+    },
+    "schema": {
+      "const": "alta.profile/0.1",
+      "description": "The standard: `alta.profile/0.1`."
+    },
+    "space": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]{1,31}$",
+      "description": "The space this profile is of."
+    },
+    "blocks": {
+      "type": "object",
+      "propertyNames": {
+        "pattern": "^(?:[a-z][a-z0-9-]{1,40}\\/)?[a-z][a-z0-9-]{0,31}$"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "rev": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "One more at each change; a gesture of the owner names the revision it saw, so no change is lost."
+          },
+          "confirmed": {
+            "type": "object",
+            "properties": {
+              "text": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 4000,
+                "description": "The text, in Markdown, 1 character to the block's `max`."
+              },
+              "at": {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}T",
+                "description": "When the owner confirmed it (ISO 8601)."
+              },
+              "by": {
+                "const": "owner",
+                "description": "Always `owner`: only the owner confirms."
+              },
+              "rev": {
+                "type": "integer",
+                "minimum": 1,
+                "description": "The revision the text was confirmed at (a later proposal raises the block's `rev`, never this one)."
+              },
+              "seal": {
+                "type": "string",
+                "pattern": "^hs256:[0-9a-f]{64}$",
+                "description": "`hs256:` and the HMAC-SHA256 of the space, the key, the revision, the text and the time, with a key the owner's server keeps on the machine. A seal that does not hold makes the text read as proposed."
+              }
+            },
+            "required": [
+              "text",
+              "at",
+              "by",
+              "rev",
+              "seal"
+            ],
+            "additionalProperties": false,
+            "description": "The text the owner confirmed (a proposal confirmed, or written by the owner), sealed by the owner's server."
+          },
+          "proposed": {
+            "type": "object",
+            "properties": {
+              "text": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 4000,
+                "description": "The text proposed, in Markdown, 1 character to the block's `max`."
+              },
+              "by": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9-]{1,40}$",
+                "description": "The chart whose agent proposed it."
+              },
+              "agent": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9-]{0,31}$",
+                "description": "The agent of that chart that proposed it."
+              },
+              "at": {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}T",
+                "description": "When it was proposed (ISO 8601)."
+              },
+              "why": {
+                "type": "string",
+                "maxLength": 300,
+                "description": "Why the agent proposes it, 300 characters at most."
+              },
+              "from": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^d-[0-9]{8}-[a-z0-9]{6}$"
+                },
+                "minItems": 1,
+                "maxItems": 8,
+                "description": "The documents it comes from, 1 to 8 ids."
+              }
+            },
+            "required": [
+              "text",
+              "by",
+              "at"
+            ],
+            "additionalProperties": false,
+            "description": "The text an agent proposed, which waits for the owner (beside a confirmed text: a change)."
+          },
+          "declined": {
+            "type": "object",
+            "properties": {
+              "at": {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}T",
+                "description": "When the owner declined it (ISO 8601)."
+              },
+              "by": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9-]{1,40}$",
+                "description": "The chart whose proposal was declined."
+              }
+            },
+            "required": [
+              "at",
+              "by"
+            ],
+            "additionalProperties": false,
+            "description": "The last proposal the owner declined: when, and the chart that made it."
+          }
+        },
+        "required": [
+          "rev"
+        ],
+        "additionalProperties": false
+      },
+      "description": "The blocks, by key: a block id (a `space` block) or `<chart id>/<id>` (a `chart` block)."
+    }
+  },
+  "required": [
+    "schema",
+    "space",
+    "blocks"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "text": {
+      "description": "A text in each language: `{ \"en\": \"…\", \"fr\": \"…\" }`. Write both languages.",
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "textRequired": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      },
+      "minProperties": 1,
+      "description": "A text in each language, at least one: `{ \"en\": \"…\", \"fr\": \"…\" }`."
+    },
+    "os": {
+      "enum": [
+        "macos",
+        "linux",
+        "windows"
+      ],
+      "description": "A system: `macos`, `linux` or `windows`."
+    },
+    "resources": {
+      "type": "object",
+      "properties": {
+        "cpu": {
+          "anyOf": [
+            {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 1024
+            },
+            {
+              "type": "string",
+              "pattern": "^\\d+(\\.\\d+)?m?$"
+            }
+          ],
+          "description": "Cores: `4`, `\"4\"`, or `\"500m\"` for half a core."
+        },
+        "memory": {
+          "anyOf": [
+            {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            {
+              "type": "string",
+              "pattern": "^\\d+(\\.\\d+)?(Ki|Mi|Gi|Ti|Pi|k|K|M|G|T|P)?$"
+            }
+          ],
+          "description": "Total memory, a quantity like Kubernetes: `\"16Gi\"`, `\"512Mi\"`, or decimal `\"16G\"`."
+        },
+        "disk": {
+          "anyOf": [
+            {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            {
+              "type": "string",
+              "pattern": "^\\d+(\\.\\d+)?(Ki|Mi|Gi|Ti|Pi|k|K|M|G|T|P)?$"
+            }
+          ],
+          "description": "Free space on the volume of the owner's home, a quantity like `\"20Gi\"`."
+        },
+        "gpu": {
+          "const": true,
+          "description": "`true`: a GPU the models can use (Apple Silicon's unified memory counts)."
+        },
+        "arch": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "arm64",
+              "x64"
+            ]
+          },
+          "minItems": 1,
+          "description": "The processor families it runs on: `arm64`, `x64`."
+        }
+      },
+      "additionalProperties": false,
+      "minProperties": 1,
+      "description": "What it needs of the machine, written like Kubernetes resources, any subset: `cpu` (cores), `memory` and `disk` (quantities such as `\"16Gi\"`), `gpu`, `arch`. Where the machine has less, the owner reads what is missing."
+    },
+    "support": {
+      "type": "object",
+      "properties": {
+        "platforms": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "os": {
+                "$ref": "#/$defs/os",
+                "description": "The system."
+              },
+              "arch": {
+                "type": "array",
+                "items": {
+                  "enum": [
+                    "arm64",
+                    "x64"
+                  ]
+                },
+                "minItems": 1,
+                "description": "The processors it runs on (`arm64`, `x64`). Absent: all of them."
+              },
+              "min": {
+                "type": "string",
+                "pattern": "^\\d+(\\.\\d+){0,3}$",
+                "description": "The oldest version of the system it needs, e.g. `14` or `13.5`.",
+                "examples": [
+                  "14"
+                ]
+              }
+            },
+            "required": [
+              "os"
+            ]
+          },
+          "minItems": 1,
+          "description": "The systems it runs on, at least one."
+        },
+        "hosted": {
+          "enum": [
+            "ok",
+            "limited",
+            "no"
+          ],
+          "description": "Whether it works on a hosted machine: `ok` (needs `linux` in the platforms), `limited` (needs a note for linux) or `no`. Absent: `ok` when linux is listed and nothing is needed, else `no`."
+        },
+        "needs": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "gui",
+              "audio",
+              "gpu",
+              "keychain",
+              "sudo",
+              "terminal",
+              "local-device"
+            ]
+          },
+          "description": "What it needs from the machine: `gui`, `audio`, `gpu`, `keychain`, `sudo`, `terminal`, `local-device`. A hosted machine never has `gui`, `audio`, `keychain` or `local-device`."
+        },
+        "notes": {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "#/$defs/os"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/text"
+          },
+          "description": "A short note for the owner, per system (only for the systems it supports), e.g. what is limited there."
+        }
+      },
+      "required": [
+        "platforms"
+      ],
+      "description": "Where this content can be played: the systems, whether it works on a hosted machine, and what it needs from the machine. Absent: everywhere."
+    }
+  },
+  "description": "The profile of a space (`knowledge/profile.json`): a few short blocks, each empty, proposed by an agent or confirmed by the owner. Written by the owner's server only, never by hand."
+}

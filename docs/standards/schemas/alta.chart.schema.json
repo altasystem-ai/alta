@@ -525,6 +525,119 @@
       "maxItems": 32,
       "description": "The events it says, 1 to 32: names and facts, never content. A flow may start on one (`on`)."
     },
+    "knowledge": {
+      "type": "object",
+      "properties": {
+        "$comment": {
+          "type": "string",
+          "description": "A note for people; ignored and never shown."
+        },
+        "blocks": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "$comment": {
+                "type": "string",
+                "description": "A note for people; ignored and never shown."
+              },
+              "id": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9-]{0,31}$",
+                "description": "The block's id, a lower-case word; two charts meet on a block by its id."
+              },
+              "scope": {
+                "enum": [
+                  "space",
+                  "chart"
+                ],
+                "description": "`space`: the space's, read by every chart of the space that lists it; `chart`: this chart's only (`<chart id>/<id>` in the space)."
+              },
+              "title": {
+                "$ref": "#/$defs/text2",
+                "description": "The block's title, as the owner reads it, in English and French: { \"en\": …, \"fr\": … }."
+              },
+              "hint": {
+                "$ref": "#/$defs/text2",
+                "description": "What the block holds, for the agent and for the owner, in English and French: { \"en\": …, \"fr\": … }."
+              },
+              "ask": {
+                "$ref": "#/$defs/text2",
+                "description": "The question the owner sees for an empty block, in English and French: { \"en\": …, \"fr\": … }."
+              },
+              "max": {
+                "type": "integer",
+                "minimum": 100,
+                "maximum": 4000,
+                "description": "The longest text, in characters, 100 to 4000 (default 1500). Two charts that declare one space block agree on it."
+              }
+            },
+            "required": [
+              "id",
+              "scope",
+              "title"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1,
+          "maxItems": 12,
+          "description": "The blocks its agents may propose, 1 to 12. Only the owner confirms a block."
+        },
+        "reads": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]{0,31}$"
+          },
+          "minItems": 1,
+          "maxItems": 24,
+          "uniqueItems": true,
+          "description": "Space blocks another chart declares, which its agents read, 1 to 24."
+        },
+        "writes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "$comment": {
+                "type": "string",
+                "description": "A note for people; ignored and never shown."
+              },
+              "kind": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9-]{0,31}$",
+                "description": "The kind, a lower-case word."
+              },
+              "title": {
+                "$ref": "#/$defs/text2",
+                "description": "The kind's title, as the owner reads it, in English and French: { \"en\": …, \"fr\": … }."
+              },
+              "max": {
+                "type": "integer",
+                "minimum": 1024,
+                "maximum": 262144,
+                "description": "The largest text, in bytes, 1024 to 262144 (default 65536)."
+              },
+              "fresh": {
+                "type": "string",
+                "pattern": "^([1-9][0-9]{0,2})d$",
+                "description": "How long a document of this kind stays current, `1d` to `365d`; older, it is shown out of date."
+              }
+            },
+            "required": [
+              "kind",
+              "title"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1,
+          "maxItems": 12,
+          "description": "The kinds of documents its agents write, 1 to 12. On the machine a kind is `<chart id>.<kind>`."
+        }
+      },
+      "additionalProperties": false,
+      "description": "The knowledge of its space (alta-knowledge-0.1): the blocks of the profile its agents may propose, the space blocks another chart declares that they read, and the kinds of documents they write. Only a chart installed per space (an agent or a team chart) declares it."
+    },
     "services": {
       "type": "array",
       "items": {
@@ -1774,7 +1887,11 @@
                           "memory.use",
                           "todo.use",
                           "owner.ask",
-                          "skills.read"
+                          "skills.read",
+                          "knowledge.read",
+                          "knowledge.search",
+                          "knowledge.write",
+                          "knowledge.propose"
                         ]
                       },
                       {
@@ -1829,7 +1946,11 @@
                           "memory.use",
                           "todo.use",
                           "owner.ask",
-                          "skills.read"
+                          "skills.read",
+                          "knowledge.read",
+                          "knowledge.search",
+                          "knowledge.write",
+                          "knowledge.propose"
                         ]
                       },
                       {

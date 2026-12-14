@@ -13,6 +13,8 @@ import { checkSystem } from "../../../core/system/document";
 import { checkChart, chartWarnings, type Chart, type ChartFile } from "../../../core/charts/chart";
 import { checkFlow, flowWarnings, type Flow } from "../../../core/flows/flow";
 import { checkApp } from "../../../core/apps/app";
+import { checkProfile } from "../../../core/knowledge/profile";
+import { bodyProblems, checkDocumentHeader } from "../../../core/knowledge/document";
 import { explain, type Problem } from "./explain";
 import type { Space } from "./rules";
 
@@ -32,6 +34,8 @@ export const KINDS: KindInfo[] = [
   { kind: "system", schemas: ["alta.system/1"], key: "format", title: "the state of a machine (system.json)", guide: "docs/standards/alta-system-1.md", space: "protocol" },
   { kind: "flow", schemas: ["alta.flow/0.1"], title: "flow of work (flow.json of a flow folder)", guide: "docs/standards/alta-flow-0.1.md", space: "protocol" },
   { kind: "app", schemas: ["alta.app/0.1"], title: "app for Alta OS (alta-app.json of an app folder)", guide: "docs/standards/alta-app-0.1.md", space: "protocol" },
+  { kind: "profile", schemas: ["alta.profile/0.1"], title: "the profile of a space (knowledge/profile.json)", guide: "docs/standards/alta-knowledge-0.1.md", space: "protocol" },
+  { kind: "document", schemas: ["alta.document/0.1"], title: "a document of a space (its header, knowledge/documents/<yyyy>/<id>.md)", guide: "docs/standards/alta-knowledge-0.1.md", space: "protocol" },
 ];
 export const kindInfo = (k: Kind) => KINDS.find(x => x.kind === k)!;
 
@@ -56,6 +60,12 @@ export interface Env {
   flowFiles?: readonly string[];
   /** A flow: the agents of its chart. Absent: the agents of its steps are not checked. */
   flowAgents?: readonly string[];
+  /** A flow: the blocks its chart declares or reads (`requirableBlocks`). Absent: the blocks of `requires` are not checked. */
+  flowBlocks?: readonly string[];
+  /** A document: its text, after the header (its size and what it holds are checked). */
+  documentBody?: string;
+  /** A profile: the `max` of each block's declaration, by key. */
+  profileMax?: Readonly<Record<string, number>>;
   /** An app for Alta OS: the files of its folder (paths relative to it) and their sizes. Absent: its view and icon are
    *  not looked for. */
   appFiles?: Readonly<Record<string, number>>;
@@ -95,10 +105,13 @@ const CHECKERS: Record<string, Checker> = {
   // The state of a machine, as the server writes it: its own check, the one the server runs before serving it.
   system: doc => ({ problems: checkSystem(doc), warnings: [] }),
   flow: (doc, env) => {
-    const fenv = { files: env.flowFiles, agents: env.flowAgents };
+    const fenv = { files: env.flowFiles, agents: env.flowAgents, blocks: env.flowBlocks };
     const problems = checkFlow(doc, fenv);
     return { problems, warnings: problems.length ? [] : flowWarnings(doc as Flow, fenv) };
   },
+  // The knowledge of a space, as the owner's server writes it (alta-knowledge-0.1): a profile, a document's header.
+  profile: (doc, env) => ({ problems: checkProfile(doc, { max: env.profileMax }), warnings: [] }),
+  document: (doc, env) => ({ problems: [...checkDocumentHeader(doc), ...(env.documentBody !== undefined ? bodyProblems(env.documentBody) : [])], warnings: [] }),
   // An app's page is a build output: `alta lint` on a checkout warns when it is not built yet; the server and the Mac
   // app's build refuse an app without it (they call checkApp themselves).
   app: (doc, env) => {

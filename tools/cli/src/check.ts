@@ -10,6 +10,30 @@ import { validate, explain, detect, formatProblem, ruleInfo, ruleUrl, type Env, 
 import { readChartFolder } from "../../../packages/sdk/src/node";
 import { jsonFiles, readJson, real, repoCharts, repoRoot } from "./repo";
 import { runsOn } from "./runtime";
+import { parseDocument, DOCUMENT_SCHEMA } from "../../../core/knowledge/document";
+import { requirableBlocks } from "../../../core/charts/knowledge";
+
+/**
+ * The documents of a space's knowledge under a path (alta-knowledge-0.1 §2): a Markdown file named explicitly, or the
+ * `.md` files of a folder `knowledge/` (its `documents/`), which start with a header.
+ */
+function documentFiles(path: string): string[] {
+  const st = statSync(path, { throwIfNoEntry: false });
+  if (!st) return [];
+  if (st.isFile()) return path.endsWith(".md") ? [path] : [];
+  const out: string[] = [];
+  const walk = (d: string, inside: boolean) => {
+    for (const name of readdirSync(d).sort()) {
+      if (name === "node_modules" || name === "dist" || name.startsWith(".") || name.startsWith("_")) continue;
+      const p = join(d, name);
+      const s = statSync(p, { throwIfNoEntry: false });
+      if (s?.isDirectory()) walk(p, inside || name === "knowledge");
+      else if (inside && s?.isFile() && name.endsWith(".md")) out.push(p);
+    }
+  };
+  walk(path, basename(path) === "knowledge" || path.split(/[\\/]/).includes("knowledge"));
+  return out;
+}
 
 export interface FileReport {
   path: string; kind?: Kind; ok: boolean; problems: Problem[]; warnings: Problem[];
@@ -75,8 +99,8 @@ export async function check(paths: string[], opts: CheckOptions = {}): Promise<C
   for (const p0 of paths.length ? paths : ["."]) {
     const p = resolve(cwd, p0);
     if (!existsSync(p)) { files.push({ path: show(p), ok: false, problems: explain("unknown", [`not found: ${p0}`], undefined), warnings: [] }); continue; }
-    const list = jsonFiles(p);
-    if (list.length === 1 && list[0] === p) explicit.add(real(p));
+    const list = jsonFiles(p).filter(f => !(f === p && p.endsWith(".md")));
+    if ((list.length === 1 && list[0] === p) || (p.endsWith(".md") && statSync(p).isFile())) explicit.add(real(p));
     for (const f of list) {
       const r = real(f);
       if (seen.has(r)) continue;
@@ -84,11 +108,22 @@ export async function check(paths: string[], opts: CheckOptions = {}): Promise<C
       try { docs.push({ path: f, doc: readJson(f) }); }
       catch (e) { docs.push({ path: f, doc: undefined, problems: explain("unknown", [`not JSON: ${(e as Error).message}`], undefined) }); }
     }
+    // A document of a space's knowledge: its header is the document checked, its text goes with it.
+    for (const f of documentFiles(p)) {
+      const r = real(f);
+      if (seen.has(r)) continue;
+      seen.add(r);
+      const d = parseDocument(readFileSync(f, "utf8"));
+      if (d.header?.schema === DOCUMENT_SCHEMA || explicit.has(r)) {
+        if (!d.header || d.problems.length) docs.push({ path: f, doc: d.header, problems: explain("document", d.problems, d.header) });
+        else docs.push({ path: f, doc: d.header, kind: "document", meta: { body: d.body } });
+      }
+    }
   }
   // Kinds; a folder an app recognises takes its member files.
   const members = new Set<string>();
   for (const d of docs) {
-    if (d.problems) continue;
+    if (d.problems || d.kind === "document") continue;
     d.kind = detect(d.doc);
     if (!d.kind && d.doc && typeof d.doc === "object" && !("schema" in d.doc)) {
       try {
@@ -131,6 +166,7 @@ export async function check(paths: string[], opts: CheckOptions = {}): Promise<C
       env.flowFiles = Object.keys(readChartFolder(dirname(d.path)));
       const chart = [...docs.filter(x => x.kind === "chart").map(x => x.doc), ...catalogCharts].find((c: any) => c?.id === d.doc?.chart) as any;
       if (chart && Array.isArray(chart.agents)) env.flowAgents = chart.agents.map((a: any) => a?.id).filter((x: unknown) => typeof x === "string");
+      if (chart && typeof chart.id === "string") env.flowBlocks = requirableBlocks(chart);
     }
     if (d.kind === "app") {
       // An app is its folder: the page and the icon its manifest names (links followed, as the server reads them).
@@ -139,6 +175,7 @@ export async function check(paths: string[], opts: CheckOptions = {}): Promise<C
       walk(dir);
       env.appFiles = sizes;
     }
+    if (d.kind === "document") env.documentBody = (d.meta as { body: string }).body;
     for (const add of adders) add(d, env);
     let r;
     try { r = validate(d.doc, env, d.kind); }

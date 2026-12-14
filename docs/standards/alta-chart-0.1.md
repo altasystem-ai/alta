@@ -70,6 +70,7 @@ Chart {
   values?
   signins?
   agents?, skills?, automations?, events?, flows?, services?, hooks?
+  knowledge?
   package?
   parts
   proofs
@@ -110,6 +111,7 @@ Chart {
 | `needs` | `{ <id>: Need \| true }` | no | a mind, a channel, a browser: what the chart needs, bound by the owner to a provider (section 4a, `chart.need-*`); `runtime`: section 4b |
 | `runtime` | runtime id | kind `runtime`: yes; else never | the adapter this chart installs (section 4b, `chart.runtime`) |
 | `main` | `{ name?, requires? }` | kind `system` only | the runtime's own main agent: described, never created nor removed (section 9, [The main agent](#the-main-agent), `chart.main-kind`, `chart.main-name`) |
+| `knowledge` | `{ blocks?, reads?, writes? }` | no | the knowledge of its space: the blocks of the profile its agents may propose, the blocks they read, the kinds of documents they write; a chart installed per space only (section 9, [alta-knowledge-0.1](alta-knowledge-0.1.md) §3, `chart.knowledge*`) |
 | `mcp` | `{ <server>: McpServer }` | no | the MCP servers it gives its agents, each installed, proven and removed by a generated part (section 10a, `chart.mcp*`) |
 | `extensions` | `{ <app id>: object }` | kind `content`: yes; else no | data for apps, by app id: checked by its app, never run, never widening the chart (section 3a, `chart.extension`) |
 
@@ -804,7 +806,7 @@ permissions: {
 - The **floor** is the column Floor of the Alta tools (`shell.session`, `agent.spawn`, `runtime.admin`, `secrets.use`,
   `computer.use`), never a manifest's: never in `allow` of a community chart (`chart.tools-floor`).
 - A new version that adds a capability, a tool, an exec entry, a channel, a sign-in or a repair is a **widening**
-  (so is a new online service, below, a new MCP server or another source for one (section 10a), and a new need, an `accept` that grows or a model pinned to another provider:
+  (so is a new online service, below, a new MCP server or another source for one (section 10a), a new block, read or kind of `knowledge` (`knowledge block <key>`, `knowledge read <id>`, `knowledge kind <kind>`; a wider `max` is not one), and a new need, an `accept` that grows or a model pinned to another provider:
   `need <id>`, `need <id>:<provider>`). A repair (§13) is compared by its id, its kind and its target (its `args`),
   never by its kind alone: a second `service.restart` on another service, or a repair that now points at another
   service, model or key, is a widening (`repair <id>:<kind> <arg>=<value>`), even when the chart already declared
@@ -1073,6 +1075,14 @@ Rules:
   with a fact its chart does not list, is refused. A flow starts on it with `on`
   ([alta-flow-0.1](alta-flow-0.1.md) §3.1). An event holds facts (an id, a count, a path), never the words of a
   message, the content of a file or a secret. A content chart declares none.
+- **The knowledge of a space is declared.** A chart installed per space (an agent or a team chart) lists in
+  `knowledge` the blocks of its space's profile its agents may propose (`blocks`: `space` blocks, met by id with other
+  charts of the space, or `chart` blocks, its own), the space blocks another chart declares that its agents read
+  (`reads`), and the kinds of documents they write (`writes`, `<chart id>.<kind>` on the machine). Its agents reach
+  them with the Alta tools `knowledge.read`, `knowledge.search`, `knowledge.write` and `knowledge.propose`, never by a
+  path; only the owner confirms a block. The format, the tools and the rules are on their own page,
+  [alta-knowledge-0.1](alta-knowledge-0.1.md) §3 (`chart.knowledge`, `chart.knowledge-kind`, `chart.knowledge-tool`,
+  `chart.knowledge-unused`). A new block, read or kind is a widening (section 8).
 - **A chart ships its flows.** A flow that goes with the chart lives in the chart's folder, `flows/<flow id>/` with
   its `flow.json`, its briefs and its scripts ([alta-flow-0.1](alta-flow-0.1.md) §2), and is listed in `flows`. A part
   adds it to the machine: `{ "do": "flow.add", "args": { "flow": "<flow id>" }, "proof": [{ "type": "flow", "id":
@@ -2058,7 +2068,7 @@ object accepts.
 | `chart.runtime-extension` | an `x-<id>` block of an unknown runtime, or an automation that only that block starts, not `optional`, in a chart that accepts other runtimes |
 | `chart.requires-cycle` | charts that require each other |
 | `chart.capabilities` | the list differs from what the named executors need, or holds `forge` or `pay` |
-| `chart.tool` | `permissions.tools` names a tool that is not an Alta tool (the message names the one to write) |
+| `chart.tool` | `permissions.tools` names a tool that is not an Alta tool, or a knowledge tool by its MCP name (`mcp.alta.knowledge_read`: write `knowledge.read`) (the message names the one to write) |
 | `chart.tools-floor` | a community agent allowed a tool of the floor list |
 | `chart.exec-alta` | an exec allowlist outside origin `alta`, or a `bin` outside the agent's folder |
 | `chart.signin-use` | `use` is not a connection executor |
@@ -2066,6 +2076,10 @@ object accepts.
 | `chart.signin-hosted` | a required sign-in cannot be done on a hosted machine the chart says it supports |
 | `chart.agent` | an agent without files, model or permissions; a file that is missing |
 | `chart.events` | an event declared with a bad name, a name used twice, or a fact that is not a short word |
+| `chart.knowledge` | `knowledge` malformed: an id, a block or kind twice, a scope, `max` or `fresh` out of range, a text without English or French, a block in both `blocks` and `reads`, `reads` naming a chart block ([alta-knowledge-0.1](alta-knowledge-0.1.md) §3) |
+| `chart.knowledge-kind` | a chart without agents (content, runtime) or one installed once per machine declares `knowledge` |
+| `chart.knowledge-tool` | an agent allows a knowledge tool and the chart declares no `knowledge`, `knowledge.propose` and no block, or `knowledge.write` and no kind |
+| `chart.knowledge-unused` | (warning) `knowledge` is declared and no agent allows a knowledge tool |
 | `chart.mcp` | an MCP server of `mcp` malformed: its id, its source (an npm or PyPI package pinned to an exact version, an https address, Alta's own), its arguments, variables or headers, its tools; or a chart kind that installs none |
 | `chart.mcp-alta` | Alta's own MCP server (`from: { alta }`, or the id `alta`) in a chart that is not Alta's own, or given more than its name |
 | `chart.mcp-secret` | a secret written in the chart (a literal that looks like a key, a secret in the arguments or the address), a secret named and not declared, or declared and never used |

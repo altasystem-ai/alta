@@ -83,6 +83,7 @@ const CHARTS: Item[] = [
       { text: t("Declare repairs", "Déclarer les réparations"), link: "/charts/guides/repairs" },
       { text: t("Install MCP servers", "Installer des serveurs MCP"), link: "/charts/guides/mcp-servers" },
       { text: t("Emit events", "Émettre des événements"), link: "/charts/guides/emit-events" },
+      { text: t("Share what a space knows", "Partager ce que sait un espace"), link: "/charts/guides/space-knowledge" },
       { text: t("Ship flows and triggers", "Livrer des flows et des déclencheurs"), link: "/charts/guides/ship-flows" },
       { text: t("Port a flow built with Claude agents", "Porter un flow fait avec des agents Claude"), link: "/charts/guides/flow-from-claude-agents" },
       { text: t("Own a database", "Posséder une base de données"), link: "/charts/guides/own-database" },
@@ -162,7 +163,7 @@ const CORE_API = readdirSync(fileURLToPath(new URL("../reference/advanced/core-a
   .filter(f => f.endsWith(".md") && f !== "index.md").map(f => f.slice(0, -3)).sort();
 
 /** The specifications, in English, generated from docs/standards/. */
-const SPECS: [string, string][] = [["alta-chart-0.1", "alta.chart/0.1"], ["alta-runtime-0.1", "alta.runtime/0.1"], ["alta-index-0.1", "alta.index/0.1"], ["alta-attestation-0.1", "alta.attestation/0.1"], ["alta-system-1", "alta.system/1"], ["alta-flow-0.1", "alta.flow/0.1"], ["alta-event-0.1", "alta.event/0.1"], ["alta-app-0.1", "alta.app/0.1"], ["platform", "platform"], ["resources", "resources"],
+const SPECS: [string, string][] = [["alta-chart-0.1", "alta.chart/0.1"], ["alta-runtime-0.1", "alta.runtime/0.1"], ["alta-index-0.1", "alta.index/0.1"], ["alta-attestation-0.1", "alta.attestation/0.1"], ["alta-system-1", "alta.system/1"], ["alta-flow-0.1", "alta.flow/0.1"], ["alta-event-0.1", "alta.event/0.1"], ["alta-knowledge-0.1", "alta.knowledge/0.1"], ["alta-app-0.1", "alta.app/0.1"], ["platform", "platform"], ["resources", "resources"],
   ["runs-routes-checks", "runs, routes, checks"], ["hosted-mode", "hosted mode"],
   ["alta-control-0.1", "alta.control/0.1"], ["alta-install-0.1", "alta.install/0.1"], ["alta-server-0.1", "alta.server/0.1"], ["test-fakes", "test fakes"]];
 

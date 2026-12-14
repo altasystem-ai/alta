@@ -1,0 +1,37 @@
+{
+  "$comment": "The profile of the space bakery, as the owner's server writes it. The seals are made with the key of the examples (tests/knowledge.test.ts).",
+  "schema": "alta.profile/0.1",
+  "space": "bakery",
+  "blocks": {
+    "offer": {
+      "rev": 4,
+      "confirmed": {
+        "text": "Sourdough bread and pastries, sold in the shop and delivered within 5 km.",
+        "at": "2026-12-10T08:02:11Z",
+        "by": "owner",
+        "rev": 3,
+        "seal": "hs256:57a26e79ac4a988a0cde84b5dd94c63c1e34ad106ad2f5f5feeb535a9d50e1ec"
+      },
+      "proposed": {
+        "text": "Sourdough bread, pastries, and a Sunday brunch box.",
+        "by": "director",
+        "agent": "director",
+        "at": "2026-12-13T17:40:00Z",
+        "why": "Said in the interview of 13 December.",
+        "from": [
+          "d-20261213-q8m2rt"
+        ]
+      }
+    },
+    "voice": {
+      "rev": 2,
+      "declined": {
+        "at": "2026-12-12T09:00:00Z",
+        "by": "director"
+      }
+    },
+    "marketing/channels": {
+      "rev": 0
+    }
+  }
+}

@@ -87,7 +87,16 @@ export interface FlowStep {
   spends?: StepSpends;
   /** How long the step may take before it fails (agent) or reminds (human): `30m`, `2h`, `7d`. */
   timeout?: string;
+  /** by agent: the blocks of the space's profile that must hold before the step starts; else it waits (alta-knowledge-0.1 §7). */
+  requires?: FlowRequires;
 }
+
+/** What must hold before a flow or a step starts (alta-knowledge-0.1 §7): blocks of the space's profile, each at least proposed or confirmed. */
+export interface FlowRequires { blocks: Record<string, "proposed" | "confirmed"> }
+/** The most blocks a flow or a step requires. */
+export const MAX_REQUIRED_BLOCKS = 8;
+/** A block a flow names: its id, or `<chart id>/<id>` for a block of one chart. */
+export const REQUIRED_BLOCK = /^(?:[a-z][a-z0-9-]{1,40}\/)?[a-z][a-z0-9-]{0,31}$/;
 
 /** An online service a step calls: what leaves the machine, and the secret it needs (read from the owner's store). */
 export interface FlowService {
@@ -150,6 +159,8 @@ export interface Flow {
   steps: FlowStep[];
   /** What the run delivers: names written by steps. */
   outputs?: string[];
+  /** The blocks of the space's profile that must hold for a run to start (alta-knowledge-0.1 §7). */
+  requires?: FlowRequires;
 }
 
 export const FLOW_ID = /^[a-z][a-z0-9-]{1,40}$/;
@@ -168,7 +179,7 @@ const SERVICE_KEYS = new Set(["$comment", "id", "title", "hosts", "data", "secre
 /** The most steps a service may let run together (`limit.atOnce`). */
 export const MAX_AT_ONCE = 64;
 
-const FLOW_KEYS = new Set(["$comment", "schema", "id", "version", "title", "summary", "chart", "inputs", "on", "services", "steps", "outputs"]);
+const FLOW_KEYS = new Set(["$comment", "schema", "id", "version", "title", "summary", "chart", "inputs", "on", "services", "steps", "outputs", "requires"]);
 const TRIGGER_KEYS = new Set(["$comment", "event", "schedule", "tz", "when", "inputs", "batch", "quiet", "limit", "key"]);
 /** A batch holds 2 to MAX_BATCH events, and waits MAX_BATCH_WAIT_MS at most for them. */
 export const MAX_BATCH = 100;
@@ -176,7 +187,7 @@ export const MAX_BATCH_WAIT_MS = 60_000;
 /** The most events a flow may start on. */
 export const MAX_TRIGGERS = 8;
 const INPUT_KEYS = new Set(["$comment", "kind", "label", "hint", "required", "accept", "choices"]);
-const STEP_KEYS = new Set(["$comment", "id", "title", "by", "agent", "run", "service", "retry", "ask", "to", "emits", "brief", "after", "each", "when", "reads", "writes", "verdict", "needs", "tools", "spends", "timeout"]);
+const STEP_KEYS = new Set(["$comment", "id", "title", "by", "agent", "run", "service", "retry", "ask", "to", "emits", "brief", "after", "each", "when", "reads", "writes", "verdict", "needs", "tools", "spends", "timeout", "requires"]);
 
 /** Milliseconds of a duration (`30m`, `2h`, `7d`), or null. */
 export function durationMs(d: unknown): number | null {
@@ -237,6 +248,23 @@ export interface FlowEnv {
   agents?: readonly string[];
   /** The files of the flow's folder (paths relative to it). Absent: briefs are not checked. */
   files?: readonly string[];
+  /** The blocks its chart declares or reads (`requirableBlocks`, core/charts/knowledge.ts). Absent: the blocks of `requires` are not checked. */
+  blocks?: readonly string[];
+}
+
+/** Problems of a `requires` (empty = valid), each ending with its rule. */
+function requiresProblems(at: string, r: unknown, blocks: ReadonlySet<string> | null, chart: string | undefined): string[] {
+  const p: string[] = [];
+  const o = r as Record<string, unknown>;
+  if (!o || typeof o !== "object" || Array.isArray(o) || Object.keys(o).some(k => k !== "blocks") || !o.blocks || typeof o.blocks !== "object" || Array.isArray(o.blocks)) return [`${at}: requires is { blocks: { <block>: proposed | confirmed } } (flow.requires)`];
+  const list = Object.entries(o.blocks as Record<string, unknown>);
+  if (!list.length || list.length > MAX_REQUIRED_BLOCKS) p.push(`${at}: requires names 1 to ${MAX_REQUIRED_BLOCKS} blocks (flow.requires)`);
+  for (const [k, v] of list) {
+    if (!REQUIRED_BLOCK.test(k)) p.push(`${at}: requires.blocks.${k}: a block id, or <chart id>/<block id> (flow.requires)`);
+    else if (blocks && !blocks.has(k)) p.push(`${at}: requires.blocks.${k}: a block the chart ${chart ?? ""} neither declares nor reads (knowledge) (flow.requires)`.replace("  (", " ("));
+    if (v !== "proposed" && v !== "confirmed") p.push(`${at}: requires.blocks.${k}: proposed (at least proposed) or confirmed (flow.requires)`);
+  }
+  return p;
 }
 
 /** Problems of a flow (empty = valid). Each message ends with its rule id in brackets. */
@@ -252,6 +280,11 @@ export function checkFlow(f: unknown, env: FlowEnv = {}): string[] {
   if (flow.summary !== undefined && !isText(flow.summary)) p.push("summary must be a text with en (flow.texts)");
   if (flow.chart !== undefined && (typeof flow.chart !== "string" || !/^[a-z][a-z0-9-]{1,40}$/.test(flow.chart))) p.push("chart must be a chart id (flow.chart)");
   if (JSON.stringify(flow).match(/\{\{|\$\{|<%/)) p.push("no template marks ({{, ${, <%) in a flow (flow.no-template)");
+  const blocks = env.blocks ? new Set(env.blocks) : null;
+  if (flow.requires !== undefined) {
+    if (!flow.chart) p.push("requires: a flow that waits for blocks of a space names its chart (flow.requires)");
+    p.push(...requiresProblems("requires", flow.requires, blocks, flow.chart));
+  }
 
   // Inputs.
   const inputs = flow.inputs && typeof flow.inputs === "object" && !Array.isArray(flow.inputs) ? flow.inputs : null;
@@ -492,6 +525,11 @@ export function checkFlow(f: unknown, env: FlowEnv = {}): string[] {
     if (s.tools !== undefined && (!strings(s.tools) || s.tools.some(t => !isAltaTool(t)))) p.push(`${at}: tools lists Alta tools (alta-runtime §6) (flow.tools)`);
     if (s.spends !== undefined && !(STEP_SPENDS as readonly string[]).includes(s.spends)) p.push(`${at}: spends must be one of ${STEP_SPENDS.join(", ")} (flow.spends)`);
     if (s.timeout !== undefined && durationMs(s.timeout) === null) p.push(`${at}: timeout is a duration like 90s, 30m, 2h or 7d (flow.timeout)`);
+    if (s.requires !== undefined) {
+      if (s.by !== "agent") p.push(`${at}: requires is for an agent step (flow.requires)`);
+      else if (!flow.chart) p.push(`${at}: a step that waits for blocks of a space is in a flow that names its chart (flow.requires)`);
+      p.push(...requiresProblems(at, s.requires, blocks, flow.chart));
+    }
   }
   for (const o of flow.outputs === undefined ? [] : strings(flow.outputs) ? flow.outputs : (p.push("outputs must be a list of names (flow.outputs)"), []))
     if (!writer.has(o)) p.push(`outputs: ${o} is written by no step (flow.outputs)`);

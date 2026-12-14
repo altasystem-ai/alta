@@ -72,6 +72,13 @@ export const EVENTS: Record<string, EventKind> = {
   "person.answered": { title: { en: "A person answered", fr: "Une personne a répondu" }, needs: ["run", "flow", "step", "ask"], may: ["item", "round", "attempt", "ms", "verdict", "depth"] },
   "audio.received": { title: { en: "A recording came in", fr: "Un enregistrement est arrivé" }, needs: ["audio"], may: ["from", "file", "seconds", "bytes", "kind"] },
   "audio.transcribed": { title: { en: "A recording was transcribed", fr: "Un enregistrement a été transcrit" }, needs: ["audio"], may: ["from", "file", "seconds", "chars", "lang", "by", "ms"] },
+  // The knowledge of a space (alta-knowledge-0.1 §8): said by the engine, facts only, never a text.
+  "knowledge.block.proposed": { title: { en: "A block of the profile was proposed", fr: "Un bloc du profil a été proposé" }, needs: ["block", "chart"], may: ["rev", "change"] },
+  "knowledge.block.confirmed": { title: { en: "A block of the profile was confirmed", fr: "Un bloc du profil a été confirmé" }, needs: ["block"], may: ["rev", "written"] },
+  "knowledge.block.declined": { title: { en: "A proposal of a block was declined", fr: "Une proposition de bloc a été refusée" }, needs: ["block", "chart"], may: ["rev"] },
+  "knowledge.block.cleared": { title: { en: "A block of the profile was cleared", fr: "Un bloc du profil a été vidé" }, needs: ["block"], may: ["rev"] },
+  "knowledge.document.added": { title: { en: "A document was added", fr: "Un document a été ajouté" }, needs: ["document", "kind", "by"], may: ["about", "disputes", "supersedes", "bytes"] },
+  "knowledge.document.confirmed": { title: { en: "A document was confirmed", fr: "Un document a été confirmé" }, needs: ["document", "kind"], may: ["confirmed"] },
 };
 export const EVENT_NAMES = Object.keys(EVENTS);
 
@@ -85,8 +92,8 @@ export const isEventName = (name: unknown): name is string => typeof name === "s
 /** The facts an event of this name may carry, or null for a `custom.` or a chart's name (any key, here). */
 /** Can a step of a flow say this event when it ends (`emits`)? A chart's or a `custom.` one: never one of the catalog. */
 export const isSayable = (name: unknown): name is string => isChartEvent(name) || isCustomEvent(name);
-/** The events the engine computes itself (a run's, an agent's, a person's): never said by a program from outside. */
-export const saidByEngine = (name: unknown): boolean => typeof name === "string" && /^(flow|agent|person)\./.test(name);
+/** The events the engine computes itself (a run's, an agent's, a person's, the knowledge of a space): never said by a program from outside. */
+export const saidByEngine = (name: unknown): boolean => typeof name === "string" && /^(flow|agent|person|knowledge)\./.test(name);
 export const eventKeys = (name: string): string[] | null => (Object.hasOwn(EVENTS, name) ? [...EVENTS[name].needs, ...EVENTS[name].may] : null);
 
 /** What a chart says of one event it emits (alta-chart-0.1 §9, `events`). */

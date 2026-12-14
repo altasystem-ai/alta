@@ -60,6 +60,12 @@ refused.
 | `flow.step.failed` | it failed | the same | the same, and `ms`, `error`, `again` |
 | `audio.received` | a recording came in | `audio` (its id) | `from` (where from: a channel), `file`, `seconds`, `bytes`, `kind` |
 | `audio.transcribed` | a recording was transcribed | `audio` | `from`, `file` (the transcript), `seconds`, `chars`, `lang`, `by`, `ms` |
+| `knowledge.block.proposed` | an agent proposed a text for a block of its space's profile ([alta-knowledge-0.1](alta-knowledge-0.1) §8) | `block` (its key), `chart` | `rev`, `change` (true: beside a confirmed text) |
+| `knowledge.block.confirmed` | the owner confirmed a block, or wrote it | `block` | `rev`, `written` (true: the owner wrote it) |
+| `knowledge.block.declined` | the owner declined a proposal, or a dispute | `block`, `chart` | `rev` |
+| `knowledge.block.cleared` | the owner emptied a block | `block` | `rev` |
+| `knowledge.document.added` | a document was added to the space | `document` (its id), `kind`, `by` | `about` (block keys joined by commas), `disputes`, `supersedes`, `bytes` |
+| `knowledge.document.confirmed` | the owner confirmed a document, or took the confirmation back | `document`, `kind` | `confirmed` (false: taken back) |
 
 `error` and `reason` are what the run keeps of a failure (alta-flow-0.1 §6), cut to 300 characters. `ms` is how long it
 took. `depth` is how many runs started one another before this one (§4).
@@ -100,6 +106,9 @@ Nothing else adds a name: the engine's catalog grows in code, by an RFC.
 - **A program of the owner** says the events it knows of with the command of §5: the program that fetches recordings
   says `audio.received`, the one that transcribes says `audio.transcribed`. The engine does not listen to a
   microphone or a channel by itself.
+- **The owner's server** says the `knowledge.…` events when a block or a document of a space changes
+  ([alta-knowledge-0.1](alta-knowledge-0.1) §8), by the source `knowledge`: facts only, never a text. Like the
+  events of a run, they are refused at the route (§6) and from an agent (§7).
 
 An event that cannot be said never stops the work it tells of: nothing here throws into its caller.
 
@@ -161,7 +170,7 @@ POST /api/events   { name, data?, id?, source? }      201 { event, sent: true | 
 
 Behind the server's token (`X-Alta-Token`) and its exact Host and Origin checks, like every route. `POST` accepts a
 chart's event, a `custom.` one and the events of the catalog a program says (`audio.…`). The events the engine
-computes itself (`flow.…`, `agent.…`, `person.…`) are refused (403): a program cannot say that a run ended. The rest
+computes itself (`flow.…`, `agent.…`, `person.…`, `knowledge.…`) are refused (403): a program cannot say that a run ended. The rest
 is §1 and §2: a name no installed chart declares, a fact it does not list or a value that is not a fact is refused
 (400, with `problems`), and nothing is kept. `source` is the chart's id by default for a chart's event, else `api`.
 `sent` is `null` where no Inngest is known, `false` when it did not answer now (the event is kept and goes later). A
@@ -199,7 +208,7 @@ event_names {}                      the events the installed charts declare, eac
 
 - `event_emit` goes through the emitter of §4: the same checks, the journal, the send to Inngest. It answers the
   event's `id`, or the problems (a name no installed chart declares, a fact it does not list) as a tool error.
-- An agent never says an event of the engine's catalog (`flow.…`, `agent.…`, `person.…`, `audio.…`): refused.
+- An agent never says an event of the engine's catalog (`flow.…`, `agent.…`, `person.…`, `audio.…`, `knowledge.…`): refused.
 - The tool's own description tells the agent what a fact is, and never to give the words of a message, the content
   of a file or a secret. The source of the events is `agent`, or the name given with `--source`.
 - The server is registered in the runtime by the chart `flows-inngest` (from 0.3.0), which declares it in its `mcp`
