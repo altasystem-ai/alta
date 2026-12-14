@@ -73,6 +73,14 @@ describe("chartGuideOf", () => {
     expect(chartGuideOf(served([]), ["briefing"], [row])).toBeUndefined();
     expect(installQuestOf(served(["google"]), "google")?.map(s => s.id)).toContain("signin-google");
   });
+  it("finds the quest of an instance of a space by the uid that names its space", () => {
+    const quest = (uid: string) => ({ game: { branches: [{ quests: [{ uid, steps: [{ id: "consent", kind: "choice" }] }] }] } });
+    const spaced = quest("core.atelier-nord.briefing.install");
+    expect(installQuestOf(spaced, "briefing")).toBeUndefined();
+    expect(installQuestOf(spaced, "briefing", "atelier-nord")?.map(s => s.id)).toEqual(["consent"]);
+    expect(installQuestOf(quest("core.briefing.install"), "briefing", "default")?.map(s => s.id)).toEqual(["consent"]);
+    expect((chartGuideOf(spaced, ["briefing"], [row], "atelier-nord") as { beats: unknown[] }).beats).toEqual([{ id: "briefing", kind: "quest", quest: "core.atelier-nord.briefing.install" }]);
+  });
 });
 
 describe("chartGuideOf: the sign-in of a provider picked", () => {
