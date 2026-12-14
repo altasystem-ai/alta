@@ -8,7 +8,7 @@ type: "reference"
 <p class="generated-note">Generated from <a href="https://github.com/altasystem-ai/alta/blob/main/docs/standards/alta-flow-0.1.md"><code>docs/standards/alta-flow-0.1.md</code></a> · <code>npm run docs:gen</code></p>
 
 Code: [`core/flows/flow.ts`](/reference/advanced/core-api/flows-flow) (types, `checkFlow`, `flowWarnings`), [`core/flows/run.ts`](/reference/advanced/core-api/flows-run) (`alta.run/0.1`: the run and the
-only rules that move it), [`server/flows/`](https://github.com/altasystem-ai/alta/tree/main/server/flows) (the doers, the store, the local engine, the `alta-flow` command),
+only rules that move it), [`core/flows/pick.ts`](/reference/advanced/core-api/flows-pick) (a pick's `items.json`, its answer and `picked.json`, §5.4), [`server/flows/`](https://github.com/altasystem-ai/alta/tree/main/server/flows) (the doers, the store, the local engine, the `alta-flow` command),
 `runners/inngest/` (the same rules on Inngest), [`server/routes/flows.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/routes/flows.mjs) and [`server/flows/views.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/flows/views.mjs) (the API, §12),
 [`docs/standards/schemas/alta.flow.schema.json`](https://github.com/altasystem-ai/alta/blob/main/docs/standards/schemas/alta.flow.schema.json). Tests: [`tests/flows.test.ts`](https://github.com/altasystem-ai/alta/blob/main/tests/flows.test.ts), [`tests/flows-inngest.test.ts`](https://github.com/altasystem-ai/alta/blob/main/tests/flows-inngest.test.ts),
 [`tests/flows-api.test.ts`](https://github.com/altasystem-ai/alta/blob/main/tests/flows-api.test.ts). Examples: [`examples/flow/translate-review`](https://github.com/altasystem-ai/alta/tree/main/examples/flow/translate-review), [`examples/flow/course-localization`](https://github.com/altasystem-ai/alta/tree/main/examples/flow/course-localization). Demo:
@@ -178,7 +178,11 @@ Step {
   agent?: <agent id of the chart>        by agent
   brief?: "briefs/<step>.md"             by agent: required; by human: what the person is shown
   run?: "scripts/<file>.mjs|.js|.py|.sh" by script
-  ask?: "review" | "files" | "text"      by human
+  ask?: "review" | "files" | "text" | "pick"   by human
+  items?: <name>                         ask pick: a name an earlier step writes (in its `after`, directly or not)
+  pick?: { min?: 0…50, max?: 1…50 }      ask pick: how many may be kept; default min 0, max all
+  agreeable?: true                       ask review: a standing agreement of the owner may answer it
+                                         (alta-decisions-0.1 §3)
   to?: Text                              by human: who is asked ("the client"); shown to people, never read by an engine
   service?: <service id>                 by agent or script: the online service it calls
   after?: <step id>[]                    what must be done (or skipped) first
@@ -331,6 +335,17 @@ event `agent.refused` says it (alta-event-0.1 §2).
 
 The run waits (`asking`). `review`: the person says yes, or no with a comment (required). `files`: the person gives
 files, copied into the step's first `writes` folder. `text`: the person writes a text, kept as `text.md` there.
+`pick`: the person keeps some of the items the step named by `items` proposed in its `items.json` (1 to 50 items,
+each `{ id, title, file? }`); the step writes `picked.json` (`{ picked, left, comment? }`) in its first `writes` folder,
+and a step after it reads that folder like any other. A missing or malformed `items.json` fails the step that wrote it
+(`<step instance> wrote no valid items.json under <name>`). With a `verdict`, keeping nothing is a no, with a comment:
+the step `back` runs again. The rules are `itemsProblems`, `pickProblem`, `pickedOf` and `pickOutcome`
+([alta-decisions-0.1](alta-decisions-0.1) §2).
+
+**`agreeable`.** On a `review` only, and never on one whose run goes on, before the next human step, into a step
+that spends on a paid service (`spends: "service"`, its own or its service's; `untilNextHuman`, `spendsService`): it
+lets the owner offer a standing agreement that answers the review yes, within limits
+([alta-decisions-0.1](alta-decisions-0.1) §3). It changes nothing by itself, and adding it is no widening.
 
 ## 6. The run (`alta.run/0.1`)
 
@@ -351,6 +366,9 @@ StepRun {
   round, tries, attempt                  attempt: how many times it began; an engine names each attempt by it
   comments: { round, from, text, at }[], verdict?, note?, error?, startedAt?, endedAt?
   refused?: true                         the step said it will not do the work (§5.3); `error` holds why
+  by?: "owner" | "cli" | "agreement"     a human step: who answered it, set by the server from where the answer
+                                         came (the page, the command line, a standing agreement); absent in a run
+                                         kept before: not said
 }
 ```
 
@@ -588,6 +606,9 @@ a script that calls a sandbox as a service (§3).
 
 `checkFlow(flow, { files?, agents? })`: every message ends with its rule id, `(flow.<rule>)`; the rules and their fixes
 are in `packages/sdk/src/rules.ts` (errors page of the docs). `alta lint flow.json` reads it like any content file.
+A pick says what it keeps (`flow.pick`: `items` naming what an earlier step writes, `min` not above `max`, a
+`writes`; `items` and `pick` on a pick only); `agreeable` is on a review whose next steps spend no paid service
+(`flow.agreeable`).
 `flowWarnings`: no chart or folder given, a title without French, an agent or script step without timeout, no outputs.
 
 ## 12. Over HTTP: the flows API
@@ -612,7 +633,7 @@ POST /api/flows/<id>/runs                { inputs, title?, engine? } → 201 { r
                                          or { error: "secret not set", secrets: FlowSecret[], problems, place }: a secret
                                          its script steps need is not set on the machine (§7); nothing started
 PUT  /api/flows/uploads/<file name>      the file as it is, streamed to uploads/<random>/<name>, ≤ 8 GB → 201 { path, size }
-POST /api/flows/runs/<run>/answer        { key, decision?, comment?, text?, files?, by? } → { run: RunSummary }
+POST /api/flows/runs/<run>/answer        { key, decision?, comment?, text?, files?, picked?, by? } → { run: RunSummary }
 POST /api/flows/runs/<run>/cancel        → { run: RunSummary }
 POST /api/flows/runs/<run>/retry         → { run: RunSummary }: a failed run goes on from where it failed; 409 when it did not fail
 POST /api/flows/<id>/approve             { files } as /digests gave them → { unapproved: [] }; 409 { error, files } when the folder
@@ -625,7 +646,8 @@ FlowSummary { id, version, title, summary?, steps, by: { agent, script, human },
 RunSummary  { id, title?, flow: { id, version }, state, engine?, error?, startedAt, endedAt?,
               progress: { done, total }            instances done or skipped / all instances
               asking }                             instances waiting for a person
-AskingRow   { run, runTitle?, flow, flowTitle, key, step, item?, title, ask, to?, since }   oldest first
+AskingRow   { run, runTitle?, flow, flowTitle, key, step, item?, title, ask, to?, since, count? }   oldest first;
+                                                   count: a pick, how many items are proposed
 FlowSecret  { name, service, set }                 a secret a script step's service names; `set`: in the server's
                                                    environment or secrets.env; never its value. secretsPlace: that file
 Engine      { id, title, available, default?, dashboard? }   default: the engine a run starts on when none is asked;

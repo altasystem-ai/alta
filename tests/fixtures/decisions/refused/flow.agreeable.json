@@ -1,0 +1,159 @@
+{
+  "$comment": "Refused: the agreeable review goes on into a paid service before the next person (flow.agreeable).",
+  "schema": "alta.flow/0.1",
+  "id": "weekly-posts",
+  "version": "0.1.0",
+  "title": {
+    "en": "Posts of the week",
+    "fr": "Les posts de la semaine"
+  },
+  "summary": {
+    "en": "An agent proposes ideas, a person keeps some, the agent drafts them, a person reviews the drafts.",
+    "fr": "Un agent propose des idées, une personne en garde certaines, l'agent les rédige, une personne relit les brouillons."
+  },
+  "chart": "social-posts",
+  "inputs": {
+    "theme": {
+      "kind": "text",
+      "required": false,
+      "label": {
+        "en": "Theme of the week",
+        "fr": "Thème de la semaine"
+      }
+    }
+  },
+  "on": [
+    {
+      "schedule": "0 8 * * 1",
+      "tz": "Europe/Paris"
+    }
+  ],
+  "steps": [
+    {
+      "id": "ideas",
+      "title": {
+        "en": "Propose ideas",
+        "fr": "Proposer des idées"
+      },
+      "by": "agent",
+      "agent": "writer",
+      "brief": "briefs/ideas.md",
+      "reads": [
+        "theme"
+      ],
+      "writes": [
+        "ideas"
+      ],
+      "tools": [
+        "fs.read",
+        "fs.write"
+      ],
+      "spends": "model",
+      "timeout": "20m"
+    },
+    {
+      "id": "choose",
+      "title": {
+        "en": "Choose the ideas",
+        "fr": "Choisir les idées"
+      },
+      "by": "human",
+      "ask": "pick",
+      "items": "ideas",
+      "pick": {
+        "min": 1,
+        "max": 5
+      },
+      "after": [
+        "ideas"
+      ],
+      "writes": [
+        "kept"
+      ],
+      "timeout": "3d"
+    },
+    {
+      "id": "drafts",
+      "title": {
+        "en": "Draft the posts",
+        "fr": "Rédiger les posts"
+      },
+      "by": "agent",
+      "agent": "writer",
+      "brief": "briefs/drafts.md",
+      "after": [
+        "choose"
+      ],
+      "reads": [
+        "ideas",
+        "kept"
+      ],
+      "writes": [
+        "posts"
+      ],
+      "tools": [
+        "fs.read",
+        "fs.write"
+      ],
+      "spends": "model",
+      "timeout": "30m"
+    },
+    {
+      "id": "review-drafts",
+      "title": {
+        "en": "Review the drafts",
+        "fr": "Relire les brouillons"
+      },
+      "by": "human",
+      "ask": "review",
+      "agreeable": true,
+      "after": [
+        "drafts"
+      ],
+      "reads": [
+        "posts"
+      ],
+      "verdict": {
+        "back": "drafts",
+        "max": 3
+      },
+      "timeout": "3d"
+    },
+    {
+      "id": "publish",
+      "title": {
+        "en": "Publish",
+        "fr": "Publier"
+      },
+      "by": "script",
+      "run": "scripts/publish.mjs",
+      "service": "poster",
+      "after": [
+        "review-drafts"
+      ],
+      "reads": [
+        "posts"
+      ],
+      "timeout": "5m"
+    }
+  ],
+  "outputs": [
+    "posts"
+  ],
+  "services": [
+    {
+      "id": "poster",
+      "title": {
+        "en": "Poster",
+        "fr": "Poster"
+      },
+      "hosts": [
+        "api.example.com"
+      ],
+      "data": [
+        "messages"
+      ],
+      "spends": "service"
+    }
+  ]
+}

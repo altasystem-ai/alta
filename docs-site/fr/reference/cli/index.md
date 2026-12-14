@@ -52,3 +52,5 @@ type: "index"
 | app | `alta.app/0.1` | `alta.app/0.1` |
 | profile | `alta.profile/0.1` | `alta.profile/0.1` |
 | document | `alta.document/0.1` | `alta.document/0.1` |
+| decisions | `alta.decisions/0.1` | `alta.decisions/0.1` |
+| agreements | `alta.agreements/0.1` | `alta.agreements/0.1` |

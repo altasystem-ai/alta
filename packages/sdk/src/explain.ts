@@ -33,7 +33,7 @@ export const GUIDES: Record<string, string> = {
   chart: "docs/standards/alta-chart-0.1.md", catalog: "docs/standards/alta-chart-0.1.md", license: "docs/standards/alta-chart-0.1.md",
   index: "docs/standards/alta-index-0.1.md", repos: "docs/standards/alta-index-0.1.md", system: "docs/standards/alta-system-1.md",
   spaces: "docs/standards/alta-spaces-0.1.md",
-  flow: "docs/standards/alta-flow-0.1.md", app: "docs/standards/alta-app-0.1.md", profile: "docs/standards/alta-knowledge-0.1.md", document: "docs/standards/alta-knowledge-0.1.md", platform: "docs/standards/platform.md", resources: "docs/standards/resources.md", unknown: "docs/standards/README.md",
+  flow: "docs/standards/alta-flow-0.1.md", decisions: "docs/standards/alta-decisions-0.1.md", agreements: "docs/standards/alta-decisions-0.1.md", app: "docs/standards/alta-app-0.1.md", profile: "docs/standards/alta-knowledge-0.1.md", document: "docs/standards/alta-knowledge-0.1.md", platform: "docs/standards/platform.md", resources: "docs/standards/resources.md", unknown: "docs/standards/README.md",
   signin: "docs/standards/runs-routes-checks.md", runs: "docs/standards/runs-routes-checks.md", steps: "docs/standards/runs-routes-checks.md",
 };
 /** The page of the rules of an app's extension of a chart, by the prefix of their ids (`registerExplain({ guides })`). */
@@ -194,6 +194,10 @@ const SYSTEM_RULES: Rule[] = [
 const SPACES_RULES: Rule[] = [
   [/^(\S*): .* \((spaces\.[a-z0-9-]+)\)$/s, (m, c) => ({ field: m[1] === "document" ? c.base : at(c, m[1]), rule: m[2] })],
 ];
+/** The queue's and the agreements' problems end with their rule, like a state document's (core/decisions/). */
+const DECISIONS_RULES: Rule[] = [
+  [/^(\S*): .* \(((?:decisions|agreements)\.[a-z0-9-]+)\)$/s, (m, c) => ({ field: m[1] === "document" ? c.base : at(c, m[1]), rule: m[2] })],
+];
 /** Rules any kind may give (a file, the shape); an app adds its own with `registerExplain({ common })`. */
 const COMMON_RULES: Rule[] = [
   [/^not found: /, (_, c) => ({ field: c.base, rule: "file.found" })],
@@ -224,7 +228,7 @@ const APP_RULES: Rule[] = [[/\((app\.[a-z-]+)\)$/, (m, c) => ({ field: at(c, /^(
 const KNOWLEDGE_RULES: Rule[] = [[/^(\S*): .* \(((?:profile|document)\.[a-z-]+)\)$/s, (m, c) => ({ field: ["profile", "header", "body"].includes(m[1]) ? c.base : at(c, m[1]), rule: m[2] })]];
 
 const TABLES: Record<string, Rule[]> = {
-  steps: STEP_RULES, chart: CHART_RULES, catalog: CATALOG_RULES, license: LICENSE_RULES, index: INDEX_RULES, repos: REPOS_RULES, system: SYSTEM_RULES, spaces: SPACES_RULES, flow: FLOW_RULES, app: APP_RULES,
+  steps: STEP_RULES, chart: CHART_RULES, catalog: CATALOG_RULES, license: LICENSE_RULES, index: INDEX_RULES, repos: REPOS_RULES, system: SYSTEM_RULES, spaces: SPACES_RULES, decisions: DECISIONS_RULES, agreements: DECISIONS_RULES, flow: FLOW_RULES, app: APP_RULES,
   profile: KNOWLEDGE_RULES, document: KNOWLEDGE_RULES, unknown: [],
 };
 

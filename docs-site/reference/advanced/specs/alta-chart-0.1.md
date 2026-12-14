@@ -2159,6 +2159,7 @@ object accepts.
 | `chart.space-cross` | a chart of space scope names a server the machine registers for every agent (`gbrain`); a chart of the machine scope says `share` |
 | `chart.name-dash` | an agent id, automation key, MCP server id, role or flow id holds `--` |
 | `chart.flows` | a flow that is not a folder `flows/<flow id>` with a valid `flow.json`, that names another chart, that no `flow.add` part adds, that names an event of the chart `events` does not declare, or whose agent step needs a tool its agent's `permissions.tools` refuses |
+| `chart.owner-channel` | a warning: in a chart of space scope that gives roles (`space.roles`), an agent that does not hold `lead` may write to the owner on a channel (`channel.send`, a `channel`, `permissions.channels`), outside the budget of messages about decisions ([alta-decisions-0.1](alta-decisions-0.1) §4) |
 | `chart.automation` | bad key, schedule, or an agent that is not in the chart |
 | `chart.automation-enabled` | an automation that asks to be created on |
 | `chart.trigger-alta` | an `x-openclaw.trigger` file outside origin `alta` |

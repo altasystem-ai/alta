@@ -42,6 +42,21 @@ type RunState = "running" | "asking" | "done" | "failed" | "cancelled";
 interface RunComment { round: number; from: string; text: string; at: string }
 ```
 
+### `ANSWERED_BY` <Badge type="info" text="const" />
+
+Who answered a human step (closed): the owner's page, the command line, or a standing agreement of the owner. Set
+ by the server from where the answer came, never from the answer's body.
+
+```ts
+const ANSWERED_BY = ["owner", "cli", "agreement"] as const
+```
+
+### `AnsweredBy` <Badge type="info" text="type" />
+
+```ts
+type AnsweredBy = (typeof ANSWERED_BY)[number];
+```
+
 ### `StepRun` <Badge type="info" text="interface" />
 
 ```ts
@@ -63,6 +78,8 @@ interface StepRun {
   error?: string;
   /** The step said it will not do the work (`{"refused":"why"}`): `error` holds why. Never tried again. */
   refused?: true;
+  /** A human step: who answered it (absent: not said, as in a run kept before). */
+  by?: AnsweredBy;
   startedAt?: string;
   endedAt?: string;
 }

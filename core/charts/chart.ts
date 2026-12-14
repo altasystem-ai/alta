@@ -7,6 +7,7 @@
 // The same function runs in `alta lint` and in the server before an install. `core/` reads no disk: the files of the
 // chart folder are given by the caller (`env.files`).
 
+import { ownerChannelWarnings } from "./owner-channel";
 import type { Text } from "../steps/text";
 import { appCheckType, checkProblems, PART_INPUTS, type Check } from "../steps/checks";
 import { choiceLookProblems, choicesFor, type Step } from "../steps/step";
@@ -1382,7 +1383,7 @@ export function checkChart(c: unknown, env: ChartEnv = {}): string[] {
 }
 /** Warnings of a chart, one line each. */
 export function chartWarnings(c: unknown, env: ChartEnv = {}): string[] {
-  return chartProblems(c, env).filter(p => p.level === "warning").map(formatChartProblem);
+  return [...chartProblems(c, env).filter(p => p.level === "warning"), ...ownerChannelWarnings(c)].map(formatChartProblem);
 }
 
 // ---------------------------------------------------------------- widening

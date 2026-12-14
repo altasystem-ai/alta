@@ -70,6 +70,21 @@ alta flow answer <run> approve yes           # ou : no "<ce qu'il faut changer>"
 
 La page **Flows** d'Alta OS montre les mêmes runs. Un portage complet, d'agents enchaînés par un script à un flow avec des scripts, des boucles et des personnes, est dans [Porter un flow fait avec des agents Claude](/fr/charts/guides/flow-from-claude-agents).
 
+## 6. Laisser le propriétaire garder une partie, et offrir un oui permanent
+
+Une étape qui propose plusieurs choses (des idées, des titres, des brouillons) les liste dans `items.json` dans le dossier qu'elle écrit ; l'étape humaine suivante demande `pick`, et le propriétaire en garde certaines :
+
+```json [flows/weekly-posts/flow.json]
+{ "id": "choose", "by": "human", "ask": "pick", "items": "ideas", "pick": { "min": 1, "max": 5 },
+  "after": ["ideas"], "writes": ["kept"] },
+{ "id": "review-drafts", "by": "human", "ask": "review", "agreeable": true,
+  "after": ["drafts"], "reads": ["posts"], "verdict": { "back": "drafts" } }
+```
+
+`items.json` contient de 1 à 50 éléments, `{ "id", "title", "file"? }` ; le choix écrit `picked.json` (les éléments gardés, les ids laissés de côté, le commentaire) pour les étapes suivantes. La file du propriétaire montre seulement combien d'éléments attendent, jamais les éléments.
+
+`agreeable: true` sur une relecture permet au propriétaire d'y répondre oui désormais, dans les limites qu'il fixe (un nombre par jour, semaine ou mois, et une date de fin à 90 jours au plus). Un chart ne donne jamais ce oui : il permet seulement au propriétaire de l'offrir. `alta lint` refuse `agreeable` sur une étape qui n'est pas une relecture, et sur une relecture suivie, avant la personne suivante, d'une étape qui dépense sur un service payant (`flow.agreeable`). Une nouvelle version du flow met fin à chacun de ces oui. L'exemple complet est `examples/flow/weekly-posts` ; le format est [alta.decisions/0.1](/reference/advanced/specs/alta-decisions-0.1) (en anglais).
+
 <NextSteps :items="[
   { title: 'Dire ce qui se passe avec des événements', text: 'Déclarer des événements, les dire depuis du code, un flow ou un terminal, et régler le rythme des démarrages.', link: '/fr/charts/guides/emit-events', kind: 'guide' },
   { title: 'alta.flow/0.1', text: 'Le format d\'un flow : étapes, verdicts, déclencheurs (en anglais).', link: '/reference/advanced/specs/alta-flow-0.1', kind: 'reference' },

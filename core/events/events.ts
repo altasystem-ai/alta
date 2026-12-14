@@ -59,6 +59,10 @@ const STEP_MAY = ["item", "round", "attempt", "agent", "depth"] as const;
 const AGENT = ["agent", "via"] as const;
 const AGENT_MAY = ["run", "flow", "step", "item", "round", "attempt", "mission", "chart", "depth"] as const;
 
+// An item of the owner's queue of decisions (alta-decisions-0.1 §6): its id and kind, never its words.
+const DECISION = ["decision", "kind", "ask"] as const;
+const DECISION_MAY = ["chart", "run", "flow", "step", "count"] as const;
+
 /** The catalog (closed): every name the engine or a program may emit, apart from `custom.` names. */
 export const EVENTS: Record<string, EventKind> = {
   "flow.run.started": { title: { en: "A run started", fr: "Un run a démarré" }, needs: RUN, may: [...RUN_MAY, "cause"] },
@@ -73,7 +77,9 @@ export const EVENTS: Record<string, EventKind> = {
   "agent.failed": { title: { en: "An agent did not do its work", fr: "Un agent n'a pas fait son travail" }, needs: AGENT, may: [...AGENT_MAY, "ms", "error", "again"] },
   "agent.refused": { title: { en: "An agent refused its work", fr: "Un agent a refusé son travail" }, needs: AGENT, may: [...AGENT_MAY, "ms", "reason"] },
   "person.asked": { title: { en: "A person is asked", fr: "Une personne est sollicitée" }, needs: ["run", "flow", "step", "ask"], may: ["item", "round", "attempt", "depth"] },
-  "person.answered": { title: { en: "A person answered", fr: "Une personne a répondu" }, needs: ["run", "flow", "step", "ask"], may: ["item", "round", "attempt", "ms", "verdict", "depth"] },
+  "person.answered": { title: { en: "A person answered", fr: "Une personne a répondu" }, needs: ["run", "flow", "step", "ask"], may: ["item", "round", "attempt", "ms", "verdict", "depth", "picked"] },
+  "decision.opened": { title: { en: "A decision waits for the owner", fr: "Une décision attend le propriétaire" }, needs: DECISION, may: DECISION_MAY },
+  "decision.closed": { title: { en: "A decision was made", fr: "Une décision a été prise" }, needs: ["decision", "kind", "outcome", "by"], may: [...DECISION_MAY, "agreement", "picked", "ms"] },
   "audio.received": { title: { en: "A recording came in", fr: "Un enregistrement est arrivé" }, needs: ["audio"], may: ["from", "file", "seconds", "bytes", "kind"] },
   "audio.transcribed": { title: { en: "A recording was transcribed", fr: "Un enregistrement a été transcrit" }, needs: ["audio"], may: ["from", "file", "seconds", "chars", "lang", "by", "ms"] },
   // The knowledge of a space (alta-knowledge-0.1 §8): said by the engine, facts only, never a text.
@@ -96,8 +102,8 @@ export const isEventName = (name: unknown): name is string => typeof name === "s
 /** The facts an event of this name may carry, or null for a `custom.` or a chart's name (any key, here). */
 /** Can a step of a flow say this event when it ends (`emits`)? A chart's or a `custom.` one: never one of the catalog. */
 export const isSayable = (name: unknown): name is string => isChartEvent(name) || isCustomEvent(name);
-/** The events the engine computes itself (a run's, an agent's, a person's, the knowledge of a space): never said by a program from outside. */
-export const saidByEngine = (name: unknown): boolean => typeof name === "string" && /^(flow|agent|person|knowledge)\./.test(name);
+/** The events the engine computes itself (a run's, an agent's, a person's, the knowledge of a space, a decision's): never said by a program from outside. */
+export const saidByEngine = (name: unknown): boolean => typeof name === "string" && /^(flow|agent|person|knowledge|decision)\./.test(name);
 export const eventKeys = (name: string): string[] | null => (Object.hasOwn(EVENTS, name) ? [...EVENTS[name].needs, ...EVENTS[name].may] : null);
 
 /** What a chart says of one event it emits (alta-chart-0.1 §9, `events`). */

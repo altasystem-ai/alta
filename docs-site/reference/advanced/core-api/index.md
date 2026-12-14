@@ -22,6 +22,7 @@ Every exported type, constant and function of the protocol's and the engine's fi
 | [`core/charts/listing.ts`](./charts-listing) | 4 | What a catalog shows of a chart before it is added (RFC 0019): |
 | [`core/charts/mcp.ts`](./charts-mcp) | 36 | The MCP servers of a chart (docs/standards/alta-chart-0.1.md §10a): |
 | [`core/charts/needs.ts`](./charts-needs) | 50 | Needs of alta.chart/0.1 (docs/standards/alta-chart-0.1.md, "Needs"): |
+| [`core/charts/owner-channel.ts`](./charts-owner-channel) | 4 | Who may write to the owner (RFC 0022 §5, `chart.owner-channel`): |
 | [`core/charts/owners.ts`](./charts-owners) | 11 | What an installed chart owns on a machine (docs/standards/alta-chart-0.1.md, "One owner per object"): |
 | [`core/charts/plan-ids.ts`](./charts-plan-ids) | 1 | The ids of the steps an install plan generates (core/charts/plan.ts). |
 | [`core/charts/plan.ts`](./charts-plan) | 22 |  |
@@ -30,11 +31,15 @@ Every exported type, constant and function of the protocol's and the engine's fi
 | [`core/charts/risk.ts`](./charts-risk) | 10 | The risk level of a chart (docs/standards/alta-chart-0.1.md §8, "Risk level"): |
 | [`core/charts/semver.ts`](./charts-semver) | 10 | Versions and ranges of alta.chart/0.1 (docs/standards/alta-chart-0.1.md §7). |
 | [`core/charts/values.ts`](./charts-values) | 28 | Values of alta.chart/0.1 (docs/standards/alta-chart-0.1.md §4): |
+| [`core/decisions/agreements.ts`](./decisions-agreements) | 25 | Standing agreements, alta.agreements/0.1 (docs/standards/alta-decisions-0.1.md §3, RFC 0022 §4): |
+| [`core/decisions/notify.ts`](./decisions-notify) | 17 | The budget of messages to the owner about decisions (docs/standards/alta-decisions-0.1.md §4, RFC 0022 §5): |
+| [`core/decisions/queue.ts`](./decisions-queue) | 47 | The owner's queue of decisions, alta.decisions/0.1 (docs/standards/alta-decisions-0.1.md, RFC 0022 §2): |
 | [`core/events/events.ts`](./events-events) | 32 | alta.event/0.1: |
 | [`core/events/run-events.ts`](./events-run-events) | 2 | What a run says as it moves (alta-event-0.1 §3): |
 | [`core/flows/engine.ts`](./flows-engine) | 6 | alta.flow-engine/0.1: |
-| [`core/flows/flow.ts`](./flows-flow) | 48 | alta.flow/0.1: |
-| [`core/flows/run.ts`](./flows-run) | 35 | The run of a flow (alta.run/0.1, docs/standards/alta-flow-0.1.md §6): |
+| [`core/flows/flow.ts`](./flows-flow) | 51 | alta.flow/0.1: |
+| [`core/flows/pick.ts`](./flows-pick) | 15 | A pick (alta-flow-0.1 §5.4): |
+| [`core/flows/run.ts`](./flows-run) | 37 | The run of a flow (alta.run/0.1, docs/standards/alta-flow-0.1.md §6): |
 | [`core/install/alta-os.ts`](./install-alta-os) | 15 | The contract of the single Alta OS install script (`alta.install/0.1`), shared by the Mac (native, no Docker) and the cloud image (its Dockerfile runs the same script): |
 | [`core/knowledge/document.ts`](./knowledge-document) | 27 | alta.document/0.1: |
 | [`core/knowledge/index.ts`](./knowledge-index) | 9 | The index of a space's documents (docs/standards/alta-knowledge-0.1.md §2, §5): |

@@ -37,7 +37,7 @@ Le serveur sert aussi les outils de l'app `alta.world` (`world_genres`, `world_s
 
 | Nom | Type | Requis | Description |
 |---|---|---|---|
-| `name` | string (one of 18) | non |  |
+| `name` | string (one of 20) | non |  |
 
 ## `docs` {#docs}
 
@@ -45,7 +45,7 @@ Le serveur sert aussi les outils de l'app `alta.world` (`world_genres`, `world_s
 
 | Nom | Type | Requis | Description |
 |---|---|---|---|
-| `name` | string (one of 450) | non |  |
+| `name` | string (one of 456) | non |  |
 
 ## `executors` {#executors}
 

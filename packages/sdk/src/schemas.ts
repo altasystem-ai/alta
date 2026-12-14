@@ -23,11 +23,14 @@ import { CAP_LEVELS, PROVIDE_KINDS, RUNTIME_CAPABILITIES, RUNTIME_ID } from "../
 import { MCP_TOOL, TOOL_IDS, TOOLS, UNIT } from "../../../core/runtimes/tools";
 import { REPAIR_KIND_IDS } from "../../../core/charts/repairs";
 import { FLOW_SCHEMA, FLOW_ID, NAME as FLOW_NAME, DURATION as FLOW_DURATION, BRIEF as FLOW_BRIEF, SCRIPT as FLOW_SCRIPT, INPUT_KINDS as FLOW_INPUT_KINDS, STEP_BY, STEP_ASKS, STEP_SPENDS, SERVICE_DATA, MAX_STEPS as FLOW_MAX_STEPS, MAX_ROUNDS as FLOW_MAX_ROUNDS, MAX_RETRIES as FLOW_MAX_RETRIES, MAX_AT_ONCE as FLOW_MAX_AT_ONCE, MAX_TRIGGERS as FLOW_MAX_TRIGGERS, MAX_EMITS as FLOW_MAX_EMITS, CRON as FLOW_CRON, TIME_ZONE as FLOW_TIME_ZONE, LIMIT_OVER as FLOW_LIMIT_OVER, MAX_LIMIT_RUNS as FLOW_MAX_LIMIT_RUNS, MAX_BATCH as FLOW_MAX_BATCH } from "../../../core/flows/flow";
+import { MAX_PICK as FLOW_MAX_PICK } from "../../../core/flows/flow";
+import { DECISIONS_FORMAT, DECISION_KINDS, DECISION_ASKS, DECISION_OUTCOMES, DECISION_BY, AGREEMENT_ID, QUIET as DECISIONS_QUIET, GAP as DECISIONS_GAP, MAX_PER_DAY as DECISIONS_MAX_PER_DAY, MAX_CLOSED as DECISIONS_MAX_CLOSED, MAX_SUBJECT as DECISIONS_MAX_SUBJECT } from "../../../core/decisions/queue";
+import { AGREEMENTS_SCHEMA, AGREEMENT_WINDOWS, MAX_AGREEMENT_USES, APPROVAL_DIGEST } from "../../../core/decisions/agreements";
+import { SPACE_ID } from "../../../core/spaces/space-id";
 import { CHART_EVENT, CUSTOM_EVENT, EVENT_ID, EVENT_KEY, EVENT_NAMES, EVENT_SCHEMA, EVENT_SOURCE, MAX_EVENT_KEYS, MAX_EVENT_TEXT } from "../../../core/events/events";
 import { BLOCK_KEY, PROFILE_SCHEMA, WHY_MAX, FROM_MAX } from "../../../core/knowledge/profile";
 import { ABOUT_MAX, CHART_KIND, DOCUMENT_ID, DOCUMENT_SCHEMA, DOCUMENT_SOURCES, ENGINE_KINDS, FILE_EXTENSIONS, THREAD_ID, TITLE_MAX } from "../../../core/knowledge/document";
 import { SEAL } from "../../../core/knowledge/seal";
-import { SPACE_ID } from "../../../core/spaces/space-id";
 import { MAX_REQUIRED_BLOCKS, REQUIRED_BLOCK } from "../../../core/flows/flow";
 import {
   SYSTEM_FORMAT, SYNC_STATUSES, HEALTH_STATUSES, REPAIR_POLICIES, ALERT_STATUSES, ALERT_PROVIDER_ID, OBJECT_KINDS, OUTSIDE_KINDS, TODO_NEEDS, SYSTEM_REASONS, REPAIR_RESULTS, TARGET_ID, TODO_STEP,
@@ -387,7 +390,9 @@ const FLOW: Schema = obj({
       $comment: str(), event: str({ pattern: SAYABLE_PATTERN }),
       data: { type: "object", propertyNames: { pattern: EVENT_KEY.source }, additionalProperties: { anyOf: [EVENT_VALUE(), obj({ from: FLOW_NAME_S() }, ["from"], { additionalProperties: false })] } },
     }, ["event"], { additionalProperties: false }), { minItems: 1, maxItems: FLOW_MAX_EMITS }),
-    ask: { enum: [...STEP_ASKS] }, to: FLOW_TEXT(), brief: str({ pattern: FLOW_BRIEF.source }), after: arr(FLOW_NAME_S()), each: FLOW_NAME_S(),
+    ask: { enum: [...STEP_ASKS] }, items: FLOW_NAME_S(),
+    pick: obj({ min: { type: "integer", minimum: 0, maximum: FLOW_MAX_PICK }, max: { type: "integer", minimum: 1, maximum: FLOW_MAX_PICK } }, [], { additionalProperties: false }),
+    agreeable: { const: true }, to: FLOW_TEXT(), brief: str({ pattern: FLOW_BRIEF.source }), after: arr(FLOW_NAME_S()), each: FLOW_NAME_S(),
     when: obj({ input: FLOW_NAME_S(), is: { enum: ["given", "absent"] } }, ["input", "is"], { additionalProperties: false }),
     reads: arr(FLOW_NAME_S()), writes: arr(FLOW_NAME_S()),
     verdict: obj({ back: FLOW_NAME_S(), max: { type: "integer", minimum: 1, maximum: FLOW_MAX_ROUNDS } }, ["back"], { additionalProperties: false }),
@@ -397,6 +402,49 @@ const FLOW: Schema = obj({
   outputs: arr(FLOW_NAME_S()),
   requires: FLOW_REQUIRES(),
 }, ["schema", "id", "version", "title", "inputs", "steps"], { additionalProperties: false });
+
+// The owner's queue of decisions (alta.decisions/0.1, docs/standards/alta-decisions-0.1.md); `checkDecisions` is the
+// reference. The rules that need more than one field (an id that matches its kind and its ref, an ask, an outcome and
+// a closer the kind allows, an id open twice) are its own.
+const DEC_DATE = "^\\d{4}-\\d{2}-\\d{2}T";
+const DEC_TEXT = (): Schema => ({ type: "object", properties: { en: str({ pattern: "\\S", maxLength: 200 }), fr: str({ maxLength: 200 }) }, required: ["en"], additionalProperties: str({ maxLength: 200 }) });
+const DEC_ID = "^(step:[a-z0-9][a-z0-9-]{5,63}:[a-z][a-z0-9-]{0,31}(@[a-z][a-z0-9-]{0,31})?|todo:[a-z][a-z0-9-]{0,31}/[a-z][a-z0-9-]{1,40}:[a-z0-9-]+|block:[a-z][a-z0-9-]{1,31}:([a-z][a-z0-9-]{1,40}/)?[a-z][a-z0-9-]{0,31})$";
+const DEC_SPACE = (): Schema => str({ pattern: SPACE_ID.source });
+const DEC_COMMON = (): Record<string, Schema> => ({
+  id: str({ pattern: DEC_ID }), kind: { enum: [...DECISION_KINDS] }, space: DEC_SPACE(), chart: str({ pattern: CHART_ID }),
+  title: DEC_TEXT(), subject: str({ pattern: "^[^\\r\\n]*\\S[^\\r\\n]*$", maxLength: DECISIONS_MAX_SUBJECT }),
+});
+const DECISIONS: Schema = obj({
+  format: { const: DECISIONS_FORMAT }, at: str({ pattern: DEC_DATE }), target: str({ pattern: TARGET_ID.source }),
+  open: arr(obj({
+    ...DEC_COMMON(), ask: { enum: [...DECISION_ASKS] }, count: { type: "integer", minimum: 1, maximum: FLOW_MAX_PICK }, needs: { enum: [...TODO_NEEDS] },
+    agreeable: { const: true }, since: str({ pattern: DEC_DATE }), reminded: { enum: [0, 1, 2] }, later: str({ pattern: DEC_DATE }),
+    ref: { anyOf: [
+      obj({ run: str({ pattern: "^[a-z0-9][a-z0-9-]{5,63}$" }), flow: str({ pattern: FLOW_ID.source }), key: str({ pattern: "^[a-z][a-z0-9-]{0,31}(@[a-z][a-z0-9-]{0,31})?$" }) }, ["run", "flow", "key"], { additionalProperties: false }),
+      obj({ chart: str({ pattern: CHART_ID }), step: str({ pattern: TODO_STEP.source }) }, ["chart", "step"], { additionalProperties: false }),
+      obj({ space: DEC_SPACE(), block: str({ pattern: BLOCK_KEY.source }) }, ["space", "block"], { additionalProperties: false }),
+    ] },
+  }, ["id", "kind", "title", "ask", "since", "reminded", "ref"], { additionalProperties: false })),
+  closed: arr(obj({
+    ...DEC_COMMON(), outcome: { enum: [...DECISION_OUTCOMES] }, by: { enum: [...DECISION_BY] }, agreement: str({ pattern: AGREEMENT_ID.source }), at: str({ pattern: DEC_DATE }),
+  }, ["id", "kind", "title", "outcome", "by", "at"], { additionalProperties: false }), { maxItems: DECISIONS_MAX_CLOSED }),
+  notify: obj({
+    perDay: { type: "integer", minimum: 0, maximum: DECISIONS_MAX_PER_DAY }, quiet: str({ pattern: DECISIONS_QUIET.source }), gap: str({ pattern: DECISIONS_GAP.source }),
+    used: { type: "integer", minimum: 0 }, next: str({ pattern: DEC_DATE }),
+  }, ["perDay", "quiet", "gap", "used"], { additionalProperties: false }),
+}, ["format", "at", "target", "open", "closed", "notify"], { additionalProperties: false });
+
+// The owner's standing agreements (alta.agreements/0.1, docs/standards/alta-decisions-0.1.md); `checkAgreements` is the
+// reference: an end within 90 days of the give, the instance, the flow, the step and its approval are its own.
+const AGREEMENTS: Schema = obj({
+  schema: { const: AGREEMENTS_SCHEMA }, paused: { type: "boolean" },
+  agreements: arr(obj({
+    id: str({ pattern: AGREEMENT_ID.source }), space: DEC_SPACE(), chart: str({ pattern: CHART_ID }), flow: str({ pattern: FLOW_ID.source }),
+    step: FLOW_NAME_S(), answer: { const: "yes" },
+    limits: obj({ uses: { type: "integer", minimum: 1, maximum: MAX_AGREEMENT_USES }, per: { enum: [...AGREEMENT_WINDOWS] } }, ["uses", "per"], { additionalProperties: false }),
+    until: str({ pattern: DEC_DATE }), digest: str({ pattern: APPROVAL_DIGEST.source }), givenAt: str({ pattern: DEC_DATE }),
+  }, ["id", "chart", "flow", "step", "answer", "limits", "until", "digest", "givenAt"], { additionalProperties: false })),
+}, ["schema", "paused", "agreements"], { additionalProperties: false });
 
 // An event of the machine (alta.event/0.1, docs/standards/alta-event-0.1.md); `checkEvent` is the reference: the
 // facts each name of the catalog carries are its own.
@@ -450,6 +498,8 @@ export const SCHEMAS: Record<string, Schema> = {
   "alta.profile": document("alta.profile", "alta.profile/0.1: the profile of a space (knowledge/profile.json), written by the owner's server", PROFILE, {}),
   "alta.document": document("alta.document", "alta.document/0.1: the header of a document of a space (the lines between two --- at the top of the file)", DOCUMENT_HEADER, {}),
   "alta.system": document("alta.system", "alta.system/1: the state of a machine, per installed chart and per object, on two axes (system.json)", SYSTEM, {}),
+  "alta.decisions": document("alta.decisions", "alta.decisions/0.1: the owner's queue of decisions, every space together (decisions.json)", DECISIONS, {}),
+  "alta.agreements": document("alta.agreements", "alta.agreements/0.1: the owner's standing agreements, a yes with limits to one review of a flow (agreements.json)", AGREEMENTS, {}),
 };
 export interface SchemaField {
   /** `<definition>.<field>…`, e.g. `step.check.type`; `*` stands for a key the author chooses (an id). */

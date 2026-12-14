@@ -36,7 +36,7 @@ export interface FlowInput {
 export const STEP_BY = ["agent", "script", "human"] as const;
 export type StepBy = (typeof STEP_BY)[number];
 /** What a person is asked at a human step (closed). */
-export const STEP_ASKS = ["review", "files", "text"] as const;
+export const STEP_ASKS = ["review", "files", "text", "pick"] as const;
 export type StepAsk = (typeof STEP_ASKS)[number];
 /** How a script is started (closed), from the extension of its file: `.mjs`/`.js` node, `.py` python3, `.sh` sh. */
 export const SCRIPT_RUNNERS: Record<string, string> = { mjs: "node", js: "node", py: "python3", sh: "sh" };
@@ -62,6 +62,12 @@ export interface FlowStep {
   retry?: { times: number; wait?: string };
   /** by human: what the person is asked. */
   ask?: StepAsk;
+  /** ask pick: the name an earlier step writes, whose folder holds `items.json`, the items the person keeps some of. */
+  items?: string;
+  /** ask pick: how many items may be kept (default min 0, max all). */
+  pick?: { min?: number; max?: number };
+  /** ask review: a standing agreement of the owner may answer it yes (decisions, alta-decisions-0.1 §3). */
+  agreeable?: true;
   /** The events the engine says when the step is done (alta-event-0.1): a chart's or a `custom.` one, with its facts. */
   emits?: StepEmit[];
   /** by human: who is asked ("the client"). Shown to people only; the engine never reads it. */
@@ -187,7 +193,9 @@ export const MAX_BATCH_WAIT_MS = 60_000;
 /** The most events a flow may start on. */
 export const MAX_TRIGGERS = 8;
 const INPUT_KEYS = new Set(["$comment", "kind", "label", "hint", "required", "accept", "choices"]);
-const STEP_KEYS = new Set(["$comment", "id", "title", "by", "agent", "run", "service", "retry", "ask", "to", "emits", "brief", "after", "each", "when", "reads", "writes", "verdict", "needs", "tools", "spends", "timeout", "requires"]);
+const STEP_KEYS = new Set(["$comment", "id", "title", "by", "agent", "run", "service", "retry", "ask", "items", "pick", "agreeable", "to", "emits", "brief", "after", "each", "when", "reads", "writes", "verdict", "needs", "tools", "spends", "timeout", "requires"]);
+/** The most items a pick proposes (its `items.json`), and so the bounds of `pick.min` and `pick.max`. */
+export const MAX_PICK = 50;
 
 /** Milliseconds of a duration (`30m`, `2h`, `7d`), or null. */
 export function durationMs(d: unknown): number | null {
@@ -241,6 +249,33 @@ function cycle(flow: Pick<Flow, "steps">): string[] | null {
   };
   for (const s of flow.steps) if (!state.has(s.id)) { const c = dfs(s.id); if (c) return c; }
   return null;
+}
+
+/** Does this step spend on a paid online service: its own `spends`, or the `spends` of the service it calls? */
+export function spendsService(flow: Pick<Flow, "services">, s: FlowStep): boolean {
+  if (s?.spends === "service") return true;
+  const sv = s?.service && Array.isArray(flow.services) ? flow.services.find(x => x?.id === s.service) : undefined;
+  return s?.spends === undefined && sv?.spends === "service";
+}
+
+/**
+ * The steps a run goes on into after `id`, before the next human step: every step after it (transitively, by `after`)
+ * reached without passing through a human step. What a yes to `id` lets happen with no other person asked.
+ */
+export function untilNextHuman(flow: Pick<Flow, "steps">, id: string): FlowStep[] {
+  const steps = flow.steps.filter(s => s && typeof s === "object" && typeof s.id === "string");
+  const out = new Map<string, FlowStep>();
+  const queue = [id];
+  while (queue.length) {
+    const at = queue.shift()!;
+    for (const s of steps) {
+      if (out.has(s.id) || s.id === id || !Array.isArray(s.after) || !s.after.includes(at)) continue;
+      if (s.by === "human") continue;
+      out.set(s.id, s);
+      queue.push(s.id);
+    }
+  }
+  return [...out.values()];
 }
 
 export interface FlowEnv {
@@ -478,6 +513,34 @@ export function checkFlow(f: unknown, env: FlowEnv = {}): string[] {
       if (s.to !== undefined && !isText(s.to)) p.push(`${at}: to says who is asked, a text with en (flow.to)`);
       if (s.ask === "review" && !s.verdict) p.push(`${at}: a review says where a no sends the work (verdict.back) (flow.verdict)`);
       if ((s.ask === "files" || s.ask === "text") && !(strings(s.writes) && s.writes.length)) p.push(`${at}: a person who gives files or a text writes them under a name (writes) (flow.writes)`);
+      if (s.ask === "pick") {
+        const w = typeof s.items === "string" ? writer.get(s.items) : undefined;
+        if (typeof s.items !== "string" || !NAME.test(s.items)) p.push(`${at}: a pick names in items what an earlier step writes (flow.pick)`);
+        else if (!w) p.push(`${at}: items ${s.items} is written by no step (flow.pick)`);
+        else if (!(anc.get(s.id) ?? new Set<string>()).has(w)) p.push(`${at}: items ${s.items}, written by ${w}, which does not come before it (add it to after) (flow.pick)`);
+        else {
+          const ws = steps.find(x => x.id === w)!;
+          if (ws.each && ws.each !== s.each) p.push(`${at}: items ${s.items} is written once per ${ws.each}; the pick must run per ${ws.each} too (flow.pick)`);
+        }
+        if (!(strings(s.writes) && s.writes.length)) p.push(`${at}: a pick writes what is kept under a name (writes) (flow.pick)`);
+        if (s.pick !== undefined) {
+          const k = s.pick as unknown as Record<string, unknown>;
+          const okMin = k?.min === undefined || (Number.isInteger(k.min) && (k.min as number) >= 0 && (k.min as number) <= MAX_PICK);
+          const okMax = k?.max === undefined || (Number.isInteger(k.max) && (k.max as number) >= 1 && (k.max as number) <= MAX_PICK);
+          if (!k || typeof k !== "object" || Array.isArray(k) || Object.keys(k).some(x => x !== "min" && x !== "max") || !okMin || !okMax)
+            p.push(`${at}: pick is { min?: 0 to ${MAX_PICK}, max?: 1 to ${MAX_PICK} } (flow.pick)`);
+          else if (k.min !== undefined && k.max !== undefined && (k.min as number) > (k.max as number)) p.push(`${at}: pick.min is above pick.max (flow.pick)`);
+        }
+      }
+    }
+    if (!(s.by === "human" && s.ask === "pick") && (s.items !== undefined || s.pick !== undefined)) p.push(`${at}: items and pick are for a human step that asks pick (flow.pick)`);
+    if (s.agreeable !== undefined) {
+      if (s.agreeable !== true) p.push(`${at}: agreeable is true, or left out (flow.agreeable)`);
+      else if (!(s.by === "human" && s.ask === "review")) p.push(`${at}: agreeable is for a human step that asks review (flow.agreeable)`);
+      else {
+        const paid = untilNextHuman({ steps }, s.id).filter(x => spendsService(flow, x)).map(x => x.id);
+        if (paid.length) p.push(`${at}: agreeable, but its run goes on before the next person into ${paid.join(", ")}, which spends on a paid service (flow.agreeable)`);
+      }
     }
     if (s.by !== "human" && s.to !== undefined) p.push(`${at}: to says who is asked, on a human step only (flow.to)`);
     if (s.brief !== undefined) {

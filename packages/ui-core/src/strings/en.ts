@@ -519,6 +519,7 @@ export const en = {
   "flows.ask.review": "Read and say yes or no",
   "flows.ask.text": "Write an answer",
   "flows.ask.files": "Hand in files",
+  "flows.ask.pick": "Choose which ones to keep",
   "flows.since": "for {d}",
   "flows.answer": "Answer",
   "flows.col.flow": "Flow",

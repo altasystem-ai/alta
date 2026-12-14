@@ -1043,6 +1043,13 @@
   "anchor": "chart-flows"
  },
  {
+  "id": "chart.owner-channel",
+  "standard": "chart",
+  "space": "protocol",
+  "summary": "An agent of a space chart that gives roles (`space.roles`) and that does not hold `lead` (a member) may write to the owner on a channel (`channel.send`, a `channel`, `permissions.channels`), outside the budget of messages about decisions (a warning).",
+  "anchor": "chart-owner-channel"
+ },
+ {
   "id": "chart.events",
   "standard": "chart",
   "space": "protocol",
@@ -1942,7 +1949,7 @@
   "id": "flow.ask",
   "standard": "flow",
   "space": "protocol",
-  "summary": "A human step does not say what it asks (review, files, text), or an agent step has `ask`.",
+  "summary": "A human step does not say what it asks (review, files, text, pick), or an agent step has `ask`.",
   "anchor": "flow-ask"
  },
  {
@@ -2065,6 +2072,20 @@
   "anchor": "flow-requires"
  },
  {
+  "id": "flow.pick",
+  "standard": "flow",
+  "space": "protocol",
+  "summary": "A pick is malformed: no `items`, `items` naming no name an earlier step writes, `min` above `max`, no `writes`, or `items` or `pick` on a step that does not ask pick.",
+  "anchor": "flow-pick"
+ },
+ {
+  "id": "flow.agreeable",
+  "standard": "flow",
+  "space": "protocol",
+  "summary": "`agreeable` is on a step that is not a human review, or on a review whose run goes on, before the next human step, into a step that spends on a paid service.",
+  "anchor": "flow-agreeable"
+ },
+ {
   "id": "flow.approve",
   "standard": "flow",
   "space": "protocol",
@@ -2161,6 +2182,55 @@
   "space": "protocol",
   "summary": "`alta lint` on `profile.json`: its shape, a text over its block's `max`, a `confirmed` without a seal.",
   "anchor": "profile-format"
+ },
+ {
+  "id": "decisions.format",
+  "standard": "decisions",
+  "space": "protocol",
+  "summary": "A field of the queue of decisions has the wrong shape: `format`, a date, a space or chart id, a title, a subject, a count, `needs`, `agreeable`, `reminded`, `later`, a `ref` or `notify`.",
+  "anchor": "decisions-format"
+ },
+ {
+  "id": "decisions.key",
+  "standard": "decisions",
+  "space": "protocol",
+  "summary": "A key the queue, an item, a closed item, a `ref` or `notify` does not have.",
+  "anchor": "decisions-key"
+ },
+ {
+  "id": "decisions.status",
+  "standard": "decisions",
+  "space": "protocol",
+  "summary": "A value outside its closed list (a kind, an ask, an outcome, a closer, `needs`), or one its kind does not allow.",
+  "anchor": "decisions-status"
+ },
+ {
+  "id": "decisions.id",
+  "standard": "decisions",
+  "space": "protocol",
+  "summary": "An item's id that does not match its kind, its space or its `ref`, or an id open twice.",
+  "anchor": "decisions-id"
+ },
+ {
+  "id": "agreements.schema",
+  "standard": "agreements",
+  "space": "protocol",
+  "summary": "The file is not `alta.agreements/0.1`, or its `paused` or `agreements` is missing or of the wrong shape.",
+  "anchor": "agreements-schema"
+ },
+ {
+  "id": "agreements.agreement",
+  "standard": "agreements",
+  "space": "protocol",
+  "summary": "An agreement is malformed: its id, its space, chart, flow or step, an answer other than yes, its limits, an `until` past 90 days after `givenAt`, an unknown instance, flow or step, or a step that is not a review marked agreeable.",
+  "anchor": "agreements-agreement"
+ },
+ {
+  "id": "agreements.digest",
+  "standard": "agreements",
+  "space": "protocol",
+  "summary": "The flow changed since the agreement was given: its approval's digest is not the one the agreement holds, so it is void.",
+  "anchor": "agreements-digest"
  },
  {
   "id": "system.format",

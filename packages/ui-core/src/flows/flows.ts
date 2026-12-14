@@ -72,7 +72,9 @@ export interface RunSummary {
 }
 export interface AskingRow {
   run: string; runTitle?: string; flow: string; flowTitle: FlowsText; key: string; step: string; item?: string;
-  title: FlowsText; ask: "review" | "files" | "text"; to?: FlowsText; since: string;
+  title: FlowsText; ask: "review" | "files" | "text" | "pick"; to?: FlowsText; since: string;
+  /** pick: how many items are proposed. */
+  count?: number;
 }
 export interface FlowDetail {
   flow: Flow;
