@@ -26,8 +26,8 @@ Rules that follow:
 - A workflow may depend on packages, other workflows, apps and agent templates. A package never depends on a
   workflow or on Alta.
 - Owner-specific values never live here. A workflow reads them through the Engine's `alta-hook` (params and hook
-  points declared in its `chart.json`), filled in the owner's core repo (`overlays/<id>/values.json` and
-  `hooks.json`). This repo is shipped to
+  points declared in its `chart.json`): the values chosen in Alta OS (the chart's release record) and the hook
+  fillers of the owner's core repo (`overlays/<id>/hooks.json`). This repo is shipped to
   every client: no owner name, chat id, path or secret.
 - The module charts of this folder are the list.
 

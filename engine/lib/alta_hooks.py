@@ -2,7 +2,8 @@
 
 A tool declares hook points in its chart (`<tool>/chart.json`, field `hooks`, kind section | value | record; read
 through lib/alta_chart.py). The owner fills them in `overlays/<tool>/hooks.json` of the owner's `core` repo (the OS
-repo), and chooses the tool's values in `overlays/<tool>/values.json`. This module resolves, runs and checks those
+repo); the values the owner chooses in Alta OS are those of the chart's release record
+(`~/.local/state/alta/charts/<tool>/release.json`, field `values`). This module resolves, runs and checks those
 hooks the same way for every tool:
 
   - resolution: `command[0]` is a bare name; `~/.local/bin/<name>` must be a symlink whose target resolves into the
@@ -324,7 +325,7 @@ def tool_dir(tool):
 
 
 REGISTRY = "hooks.json"   # the owner's hook commands (overlays/<tool>/, agents/<id>/)
-VALUES = "values.json"    # the owner's chosen values of a tool (overlays/<tool>/)
+VALUES = "release.json"   # the chart's release record: the values the owner chose in Alta OS (`values`)
 
 
 def registry_path(tool):
@@ -335,7 +336,9 @@ def registry_path(tool):
 
 
 def values_path(tool):
-    return os.path.join(core_repo(), "overlays", tool, VALUES)
+    """The chart's release record, written by Alta OS when the owner answers its values (alta-chart-0.1 section 14)."""
+    base = os.environ.get("XDG_STATE_HOME") or os.path.join(os.path.expanduser("~"), ".local", "state")
+    return os.path.join(base, "alta", "charts", tool, VALUES)
 
 
 def load_json(path):
@@ -733,9 +736,12 @@ def load_values(tool):
         v = load_json(p)
     except HookError as e:
         return {}, str(e)
+    v = v.get("values") if isinstance(v, dict) else None
+    if v is None:
+        return {}, None
     if not isinstance(v, dict):
-        return {}, f"{p}: must be a JSON object of value names"
-    return {str(k).replace("-", "_"): x for k, x in v.items() if k != "$comment"}, None
+        return {}, f"{p}: values must be a JSON object of value names"
+    return {str(k).replace("-", "_"): x for k, x in v.items()}, None
 
 
 def resolve_command(cmd):
@@ -1082,8 +1088,11 @@ def param(tool, name):
         raise HookError(f"{tool}: value {name} not declared in its chart (values)")
     vals, _ = load_values(tool)
     v = None
-    if isinstance(vals.get(name), str):
-        v = vals[name]
+    x = vals.get(name)
+    if isinstance(x, bool):
+        v = "true" if x else "false"
+    elif isinstance(x, (str, int, float)):
+        v = str(x)
     if v is None and spec.get("from_system"):
         try:
             sv = alta_owner.system_toml().get(spec["from_system"])
@@ -1156,7 +1165,7 @@ def check(tool, agent="main", approvals=True):
         say("FAIL", verr)
     for pname in sorted(vals):
         if pname not in (mod.get("params") or {}):
-            say("FAIL", f"{VALUES} sets value {pname}, which {tool} does not declare")
+            say("FAIL", f"its release sets value {pname}, which {tool} does not declare")
     reg, rerr = load_registry(tool)
     if rerr:
         say("FAIL", rerr); return out, nf, nw
