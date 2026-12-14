@@ -37,3 +37,7 @@ regexes = ['''^alta-knowledge-0\.1$''']
 [[allowlists]]
 description = "Dependencies, build output and Python bytecode caches (written by the engine tests) are not the repository's own text."
 paths = ['''(^|/)node_modules/''', '''(^|/)__pycache__/''', '''^dist/''', '''^docs-site/\.vitepress/(dist|cache)/''', '''^test-results/''', '''^playwright-report/''']
+
+[[allowlists]]
+description = "tests/knowledge-server.test.ts: a fake API key in a text the knowledge store must refuse as a secret."
+regexes = ['''^sk-abcdefgh1234$''']
