@@ -179,6 +179,7 @@ describe("the server, with --allow-setup and the fakes", () => {
     expect(mine.some(c => c.bin === "open")).toBe(false);
     const oc = join(FAKES, "bin", "openclaw");
     expect(mine.filter(c => c.bin === "script").map(c => c.argv)).toEqual([
+      ["-q", "/dev/null", oc, "gateway", "start"],
       ["-q", "/dev/null", oc, "gateway", "stop", "--force"],
       ["-q", "/dev/null", oc, "models", "auth", "login", "--provider", "anthropic", "--method", "cli", "--set-default"],
       ["-q", "/dev/null", oc, "gateway", "start"],
@@ -209,10 +210,12 @@ describe("runtime.bind when the pseudo-terminal run fails", () => {
       expect(await until(async () => (await get(s, `/api/runs/${r.body.id}`)).state !== "running")).toBe(true);
       expect(await get(s, `/api/runs/${r.body.id}`)).toMatchObject({ state: "ok", result: { ok: true, opened: true } });
       const scripts = calls(s.home).filter(c => c.bin === "script").map(c => c.argv.slice(3).join(" "));
-      expect(scripts).toEqual(["gateway stop --force", "models auth login --provider anthropic --method cli --set-default", "gateway restart"]);
+      expect(scripts).toEqual(["gateway start", "gateway stop --force", "models auth login --provider anthropic --method cli --set-default", "gateway restart"]);
       const open = calls(s.home).find(c => c.bin === "open")!;
       const text = readFileSync(open.argv[2], "utf8");
-      expect(text).toContain("'gateway' 'stop' || true");
+      // The window waits for a starting Gateway before it stops it.
+      expect(text).toContain("'gateway' 'start' || true\n'/");
+      expect(text.indexOf("'gateway' 'start' || true")).toBeLessThan(text.indexOf("'gateway' 'stop' || true"));
       expect(text).toContain("'models' 'auth' 'login' '--provider' 'anthropic' '--method' 'cli' '--set-default'");
       // The fake Terminal is a terminal: the login succeeds there.
       expect(await until(async () => existsSync(join(s.home, ".fake-openclaw-models.json")))).toBe(true);

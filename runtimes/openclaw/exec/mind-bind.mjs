@@ -16,15 +16,25 @@
 //
 // Claude asks nothing (the local Claude Code sign-in is reused, no secret), but OpenClaw runs `models auth login`
 // only in a terminal ("requires an interactive TTY"). So on a Mac the server runs it itself under a pseudo-terminal
-// (server/exec/proc.mjs `runInPty`: /usr/bin/script, constant argv, standard input /dev/null, 120 s at most):
+// (server/exec/proc.mjs `runInPty`: /usr/bin/script, constant argv, standard input /dev/null):
 //
+//   openclaw gateway start            first, to wait: after an update of OpenClaw, its Gateway migrates the state at
+//                                     startup and holds it under `sqlite-maintenance` until it serves. `gateway start`
+//                                     waits for a Gateway already running to be ready and exits 2 ("still-starting")
+//                                     while it is not; it is run again until it answers 0, a few minutes at most.
+//                                     Stopping a Gateway in the middle of that migration is what broke the sign-in
+//                                     (alta-run 2026-12-14: "undergoing offline maintenance", then the login refused).
 //   openclaw gateway stop --force     OpenClaw refuses --set-default while its Gateway runs; --force: no terminal
 //                                     of a person, stop all the same
 //   openclaw models auth login --provider anthropic --method cli --set-default
-//   openclaw gateway start            (or `gateway restart` when the stop did not happen or the start fails)
+//                                     tried again while OpenClaw's state is busy with its own upkeep
+//   openclaw gateway start            (or `gateway restart` when the stop did not happen or the start fails; exit 2,
+//                                     still starting, is left alone: the Gateway keeps going by itself)
 //
-// Every line goes to the run's log, cleaned. When that run fails (or on Linux), and always for Codex (a device login
-// in the browser), a Terminal window runs the same commands and the player follows there.
+// Every line goes to the run's log, cleaned. When OpenClaw stays busy the whole time, the run fails and says to try
+// again in a few minutes: a Terminal window would meet the same lock. When the run fails for another reason (or on
+// Linux), and always for Codex (a device login in the browser), a Terminal window runs the same commands (the first
+// `gateway start` included) and the player follows there.
 
 import { forget as forgetModels } from "../checks/model.mjs";
 import { runInPty, runProgram } from "../../../server/exec/proc.mjs";
@@ -79,41 +89,65 @@ async function bindLocal({ log, progress, signal } = {}) {
 
 /** Providers OpenClaw binds without asking anything: run by the server under a pseudo-terminal on a Mac. */
 export const QUIET = new Set(["claude"]);
-const LOGIN_MS = 120_000, GATEWAY_MS = 45_000;
-const BUSY = /schema lock held|retry when it finishes/i, BUSY_WAIT_MS = 20_000, BUSY_TRIES = 3;
+const LOGIN_MS = 120_000, GATEWAY_MS = 90_000;
+/** OpenClaw's words when its state is held by its own upkeep (a startup migration, Doctor, a schema lock). */
+export const BUSY = /schema lock held|offline maintenance|retry when it finishes|state database is busy|gateway state ownership/i;
+const BUSY_WAIT_MS = 20_000, BUSY_TRIES = 6;
+/** `gateway start` exits 2 while the Gateway is running but not ready yet (OpenClaw 2026.12 `still-starting`). */
+const STARTING = 2, STARTING_WORDS = /still starting|still-starting/i, SETTLE_TRIES = 5;
+/** The Terminal window's wait for a starting Gateway: `gateway start` a few times (a ready Gateway answers at once). */
+const WAIT_FOR_GATEWAY = [["gateway", "start"], ["gateway", "start"], ["gateway", "start"]];
+/** What the run says when OpenClaw stayed busy with its own upkeep. */
+export const BUSY_ERROR = "OpenClaw is still finishing its own upkeep (a migration after an update): nothing was changed. Try again in a few minutes.";
 
 /**
- * The quiet bind: gateway stop, the login, gateway start, each under a pseudo-terminal. Resolves the run's result
- * when the login succeeded, else null (the Gateway is started again first) so the caller opens a Terminal window.
+ * The quiet bind: wait for a starting Gateway, gateway stop, the login, gateway start, each under a pseudo-terminal.
+ * Resolves the run's result when the login succeeded; a failed result (BUSY_ERROR) when OpenClaw stayed busy with its
+ * own upkeep; else null (the Gateway is started again first) so the caller opens a Terminal window.
  */
 export async function bindQuietly(path, c, { log, progress, signal, os = PLATFORM, run = runInPty, waitMs = BUSY_WAIT_MS } = {}) {
+  const command = shown("openclaw", c.args);
+  const pause = () => new Promise(r => setTimeout(r, waitMs));
   const step = async (args, timeoutMs) => {
-    let busy = false;
-    const r = await run(path, args, { os, timeoutMs, signal, onLine: l => { if (BUSY.test(l)) busy = true; log?.(l, { program: "openclaw" }); } });
+    let busy = false, starting = false;
+    const r = await run(path, args, { os, timeoutMs, signal, onLine: l => { if (BUSY.test(l)) busy = true; if (STARTING_WORDS.test(l)) starting = true; log?.(l, { program: "openclaw" }); } });
     if (!r) return null;
     const ok = r.code === 0 && !r.timedOut && !r.aborted;
-    log?.(`${shown("openclaw", args)}: ${ok ? "done" : r.timedOut ? "timed out" : `exit ${r.code}`}`);
-    return { ok, aborted: r.aborted, busy: !ok && busy };
+    const still = !ok && !r.aborted && (r.code === STARTING || starting || r.timedOut);
+    log?.(`${shown("openclaw", args)}: ${ok ? "done" : still ? "still starting" : r.timedOut ? "timed out" : `exit ${r.code}`}`);
+    return { ok, aborted: r.aborted, busy: !ok && busy, starting: still };
   };
   progress?.("pause"); // the phases of runtime.bind (core/runs/phases.ts BIND_PHASES)
+  // A Gateway in its startup migration is never stopped: wait until it serves. A Gateway that does not start for
+  // another reason (no service, a refused config) is not waited for: the stop and the login go on as before.
+  let ready = await step(["gateway", "start"], GATEWAY_MS);
+  if (!ready) return null; // no pseudo-terminal here
+  for (let again = 0; (ready.starting || ready.busy) && again < SETTLE_TRIES && !signal?.aborted; again++) {
+    log?.("OpenClaw's Gateway is still starting (a migration after an update): the sign-in waits for it");
+    await pause();
+    ready = await step(["gateway", "start"], GATEWAY_MS);
+  }
+  if (signal?.aborted) return { ok: false, opened: false, command, error: "cancelled" };
+  if (ready.starting || ready.busy) return { ok: false, opened: false, command, busy: true, error: BUSY_ERROR };
   const stop = await step(["gateway", "stop", "--force"], GATEWAY_MS);
-  if (!stop) return null; // no pseudo-terminal here
   progress?.("connect");
   // Cancelled: no login, but the Gateway is started again all the same.
   let login = signal?.aborted ? null : await step(c.args, LOGIN_MS);
-  // OpenClaw's own upkeep of its state holds a lock for a moment after an install ("schema lock held by
-  // sqlite-maintenance ... retry when it finishes"): the login is run again once it is over, three times at most.
+  // OpenClaw's own upkeep of its state holds a lock for a moment ("schema lock held by sqlite-maintenance ... retry
+  // when it finishes", "undergoing offline maintenance"): the login is run again once it is over, a few times at most.
   for (let again = 0; login?.busy && again < BUSY_TRIES && !signal?.aborted; again++) {
     log?.("OpenClaw is busy with its own upkeep: the sign-in is tried again in a moment");
-    await new Promise(r => setTimeout(r, waitMs));
+    await pause();
     login = await step(c.args, LOGIN_MS);
   }
   progress?.("restart");
   const start = stop.ok ? await step(["gateway", "start"], GATEWAY_MS) : null;
-  if (!start?.ok) await step(["gateway", "restart"], GATEWAY_MS);
+  // Still starting: the Gateway keeps going by itself, and a restart would cut its startup short.
+  if (!start?.ok && !start?.starting) await step(["gateway", "restart"], GATEWAY_MS);
+  if (login?.busy) return { ok: false, opened: false, command, busy: true, error: BUSY_ERROR };
   if (!login?.ok) return null;
   forgetModels(); // the `model` proof reads OpenClaw again, not the state from before the run
-  return { ok: true, opened: false, way: "pty", command: shown("openclaw", c.args) };
+  return { ok: true, opened: false, way: "pty", command };
 }
 
 export default {
@@ -148,8 +182,8 @@ export default {
       summary: quiet ? `Run ${command}, with the Gateway stopped then started again` : `Open a Terminal window that runs ${command}`,
       title: { en: `Connect ${name.en} to ${c.label}`, fr: `Brancher ${name.fr} sur ${c.label}` },
       body: quiet ? {
-        en: `${name.en} runs ${command} by itself: it reuses the Claude Code sign-in, nothing to type. Its Gateway stops for a moment and starts again. ${name.en} then uses ${c.label} as its default model. If it cannot finish by itself, a Terminal window opens for it.`,
-        fr: `${name.fr} lance ${command} tout seul : il reprend la connexion à Claude Code, rien à taper. Sa Gateway s'arrête un instant puis repart. ${name.fr} prend ensuite ${c.label} comme modèle par défaut. S'il n'y arrive pas tout seul, une fenêtre Terminal s'ouvre pour ça.`,
+        en: `${name.en} runs ${command} by itself: it reuses the Claude Code sign-in, nothing to type. It first waits for OpenClaw to finish its own upkeep (a migration after an update), then its Gateway stops for a moment and starts again. ${name.en} then uses ${c.label} as its default model. If it cannot finish by itself, a Terminal window opens for it.`,
+        fr: `${name.fr} lance ${command} tout seul : il reprend la connexion à Claude Code, rien à taper. Il attend d'abord qu'OpenClaw finisse sa propre maintenance (une migration après une mise à jour), puis sa Gateway s'arrête un instant et repart. ${name.fr} prend ensuite ${c.label} comme modèle par défaut. S'il n'y arrive pas tout seul, une fenêtre Terminal s'ouvre pour ça.`,
       } : {
         en: `A Terminal window opens and runs ${command}. ${name.en} then uses ${c.label} as its default model. ${name.en}'s questions are answered in that window.`,
         fr: `Une fenêtre Terminal s'ouvre et lance ${command}. ${name.fr} prend ensuite ${c.label} comme modèle par défaut. Les questions de ${name.fr} se répondent dans cette fenêtre.`,
@@ -172,6 +206,6 @@ export default {
       if (signal?.aborted) return { ok: false, opened: false, command: shown("openclaw", c.args), error: "cancelled" };
       log?.("the sign-in did not finish by itself: a Terminal window opens for it");
     }
-    return openInTerminal({ name: "openclaw", args: c.args, before: [["gateway", "stop"]], after: [["gateway", "start"]], banner: `Alta: connect ${name.en} to ${c.label}. This window can be closed when it is done.`, log });
+    return openInTerminal({ name: "openclaw", args: c.args, before: [...WAIT_FOR_GATEWAY, ["gateway", "stop"]], after: [["gateway", "start"]], banner: `Alta: connect ${name.en} to ${c.label}. This window can be closed when it is done.`, log });
   },
 };
