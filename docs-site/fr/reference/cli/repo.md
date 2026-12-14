@@ -93,6 +93,7 @@ alta repo list
 modules         13 charts  this repository: modules/
 agents           1 charts  this repository: agents/
 engine           1 charts  this repository: engine/
+announced        2 charts  this repository: announced/
 alta             - charts  https://registry.altasystem.ai/index.json  never updated (alta repo update)
 ```
 

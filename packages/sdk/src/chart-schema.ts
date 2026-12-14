@@ -277,8 +277,10 @@ export const CHART_ROOT: Schema = {
       type: "object", propertyNames: { pattern: EXTENSION_ID.source }, maxProperties: MAX_EXTENSIONS, additionalProperties: { type: "object" },
     }),
     review: d("Alta's review notes.", { type: "object" }),
-  }, ["schema", "id", "version", "kind", "title", "summary", "author", "license", "price", "origin", "support", "capabilities", "parts", "proofs"]),
+  }, ["schema", "id", "version", "kind", "title", "summary", "author", "license", "price", "origin", "support"]),
   allOf: [
+    // A chart that is soon is only its card (RFC 0019): what it installs and proves comes with its first ready version.
+    { if: { properties: { status: { const: "soon" } }, required: ["status"] }, else: { required: ["capabilities", "parts", "proofs"] } },
     { if: { properties: { origin: { const: "community" } }, required: ["origin"] }, then: { required: ["source"] } },
     { if: { properties: { kind: { const: "content" } }, required: ["kind"] }, then: { required: ["extensions"] } },
     { if: { required: ["main"] }, then: { properties: { kind: { const: "system" } } } },

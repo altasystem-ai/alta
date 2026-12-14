@@ -12,6 +12,7 @@ area:agents:
   - changed-files:
       - any-glob-to-any-file:
           - agents/**
+          - announced/**
 
 area:game:
   - changed-files:

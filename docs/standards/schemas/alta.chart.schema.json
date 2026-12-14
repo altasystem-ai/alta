@@ -878,13 +878,29 @@
     "license",
     "price",
     "origin",
-    "support",
-    "capabilities",
-    "parts",
-    "proofs"
+    "support"
   ],
   "additionalProperties": false,
   "allOf": [
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "soon"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "else": {
+        "required": [
+          "capabilities",
+          "parts",
+          "proofs"
+        ]
+      }
+    },
     {
       "if": {
         "properties": {

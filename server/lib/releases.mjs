@@ -2,7 +2,7 @@
 // local catalog), the admission of one (the same checks as `alta lint`, the machine, the values), its release record,
 // the services registry, and the install plan of each chart (the game renders it as quests, server/game.mjs).
 //
-//   catalog    chart folders under ROOT/modules, ROOT/agents, ROOT/engine, and the folders of ALTA_CHARTS (a list
+//   catalog    chart folders under ROOT/modules, ROOT/agents, ROOT/engine, ROOT/announced, and the folders of ALTA_CHARTS (a list
 //              separated by ":", each a chart folder or a folder of chart folders; tests and authors use it), then
 //              the copies `alta install <folder>` made (~/.local/share/alta/charts/local/<id>/), then the charts
 //              `alta pull` downloaded and verified (~/.local/share/alta/charts/<repo>/<id>/)
@@ -101,7 +101,7 @@ function filesOf(dir) {
 // ---------------------------------------------------------------- catalog
 
 /** The folders the catalog reads, in order, each with the name `alta repo list` gives it (the template's `from`):
- *  this repository's `modules`, `agents`, `engine`; `ALTA_CHARTS`; then the pulled charts, `local` (the copies
+ *  this repository's `modules`, `agents`, `engine`, `announced`; `ALTA_CHARTS`; then the pulled charts, `local` (the copies
  *  `alta install <folder>` makes) before the repositories pulled from. */
 const roots = () => [
   ...K.LOCAL_REPO_FOLDERS.map(f => ({ path: join(ROOT, f), from: f })),
