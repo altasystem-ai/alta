@@ -25,9 +25,7 @@ import { refreshSoon } from "../system/refresh.mjs";
 
 const B = await core("charts/bindings.ts");
 const CONDS = await core("charts/conditions.ts");
-
-// A chart's own install or rollback quest (`<branch>.<chart>.install`, alta-chart §15).
-const GENERATED = /^[a-z0-9_][a-z0-9_-]*\.([a-z][a-z0-9-]{1,40})\.(?:install|rollback)$/;
+const FC = await core("quests/from-chart.ts");
 
 /**
  * The part a quest step installs, as a tag for the run engine: `{ chart, step, revision, check? }`, or null when the
@@ -36,15 +34,21 @@ const GENERATED = /^[a-z0-9_][a-z0-9_-]*\.([a-z][a-z0-9-]{1,40})\.(?:install|rol
 export function partTag(quest, step) {
   const sid = String(step?.id ?? "");
   if (!CONDS.PART_CONDITION_KEY.test(sid) || !step?.run) return null;
-  const chart = typeof quest?.from?.chart === "string" ? quest.from.chart : GENERATED.exec(String(quest?.uid ?? ""))?.[1];
-  const ic = chart && installedChart(chart);
-  if (!ic || ic.release.removing) return null;
+  // A chart's own install or rollback quest names its instance (`<branch>.<chart>.install`, or
+  // `<branch>.<space>.<chart>.install` in a space other than default: core/quests/from-chart.ts chartQuestUid); a quest
+  // with `from` plays the instance of the machine scope or of default.
+  const own = FC.chartQuestOf(quest?.uid);
+  const fromChart = typeof quest?.from?.chart === "string" ? quest.from.chart : undefined;
+  const chart = fromChart ?? (own && own.what !== "remove" ? own.chart : undefined);
+  const space = fromChart ? undefined : own?.space;
+  const ic = chart && installedChart(chart, space);
+  if (!ic || ic.release.removing || (space && ic.release.space !== space)) return null;
   if (!B.withMainPart(ic.chart).some(p => CONDS.partConditionKey(String(p.id)) === sid)) return null;
-  return { chart, step: sid, revision: ic.release.revision ?? 1, ...(step.check ? { check: step.check } : {}) };
+  return { chart, ...(space ? { space } : {}), step: sid, revision: ic.release.revision ?? 1, ...(step.check ? { check: step.check } : {}) };
 }
 
 const write = (tag, state, reason) => {
-  setPartCondition(tag.chart, tag.step, { state, reason }, { revision: tag.revision });
+  setPartCondition(tag.chart, tag.step, { state, reason }, { revision: tag.revision, ...(tag.space ? { space: tag.space } : {}) });
   refreshSoon();
 };
 
@@ -75,7 +79,7 @@ export async function partEnded(tag, { state, job } = {}, { check } = {}) {
   if (!tag.check) return write(tag, "Unknown");
   let res;
   try {
-    res = check ? await check(tag.check) : await (await import("../checks/index.mjs")).runCheck(tag.check, { home: HOME, map: systemMap(), bridges: null, chart: tag.chart });
+    res = check ? await check(tag.check) : await (await import("../checks/index.mjs")).runCheck(tag.check, { home: HOME, map: systemMap(), bridges: null, chart: tag.chart, ...(tag.space ? { space: tag.space } : {}) });
   } catch { res = { status: "unverifiable" }; }
   if (res?.status === "pass") return write(tag, "Ready");
   if (res?.status === "fail") return write(tag, "Failed", "ProofFails");

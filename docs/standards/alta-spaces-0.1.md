@@ -130,9 +130,19 @@ The runtime knows no space. Each object of an instance takes a **runtime name** 
   `mcp.add`, `mcp.remove`, `alta.connect`, `alta.disconnect`) the argument `space`; the server resolves the runtime
   names from it in what it hands the adapter (`RenderInput.agent` and its automations' keys, `McpInput.name`,
   alta-runtime-0.1 §3), and the owner label carries the space. The proofs of the plan name the runtime names too
-  (`runtimeCheck`: `agent { id }`, `automation { key }`, `mcp { server }`, and each check of an `all`). A chart writes
-  only its ids, never a runtime name, and never `space`. The guard reads every instance the same way, and keeps its
-  readings under `guardKey` (`<chart>/<id>` in the machine scope and in `default`, `<space>/<chart>/<id>` elsewhere).
+  (`runtimeCheck`: `agent { id }`, `automation { key }`, `mcp { server }`, and each check of an `all`), and every
+  check of the plan that reads an instance's record names its space (`chart { id, space }`, `need { id, chart, space }`,
+  `alta-mcp { chart, space }`: the consent's record, a value or a need answered, a chart required there), so that two
+  instances' results never share a key. A chart writes only its ids, never a runtime name, and never `space`. The
+  guard reads every instance the same way, and keeps its readings under `guardKey` (`<chart>/<id>` in the machine scope
+  and in `default`, `<space>/<chart>/<id>` elsewhere).
+- **The generated quests of an instance name its space** (`chartQuestUid`, core/quests/from-chart.ts): its install,
+  remove and rollback quests are `core.<chart>.<what>` in the machine scope and in `default`, and
+  `core.<space>.<chart>.<what>` in any other space (`what`: `install`, `remove`, `rollback`; a space id and a chart id
+  hold no dot). A client asks for the install quest of an instance not installed yet with `GET
+  /api/game?install=<space>/<chart>`; the answers of `/api/charts/install`, `consent`, `rollback` and `remove` give the
+  uid in `quest`. A part step of such a quest writes its condition into that instance's record (`partTag` reads the
+  space from the uid). A quest with `from` plays the instance of the machine scope or of `default`.
 - **Alta's own server** of an instance is `alta-` and the first 10 hex digits of `sha256("<space or machine>/<chart>")`
   (`altaServerName`): `atelier-nord/social-posts` is `alta-5b6da94d4a`, `machine/flows-inngest` is `alta-0d5c4c777b`.
   A chart never names a server id that starts with `alta-` (`chart.mcp-alta`).

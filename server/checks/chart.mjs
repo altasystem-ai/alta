@@ -1,3 +1,4 @@
+// chart { id, version?, space? }: (`space`: the space whose instance is read, RFC 0020 §5; else env.space)
 // chart { id, version? }: an Agent Chart is installed here: its release record (docs/standards/alta-chart-0.1.md §14),
 // ~/.local/state/alta/charts/<id>/release.json for the machine scope, else the one of the space the check runs for
 // (`env.space`, `default` when none: ~/.local/state/alta/spaces/<space>/charts/<id>/release.json, RFC 0020 §2), at a
@@ -27,7 +28,7 @@ export default async function chart(k, env, via = "") {
   const id = String(k.id ?? "");
   if (!ID.test(id)) return { status: "unverifiable", detail: "chart: not a chart id" };
   const home = env?.home ?? HOME;
-  const r = readJson(releaseFile(id, { home, space: env?.space }));
+  const r = readJson(releaseFile(id, { home, space: k.space ?? env?.space }));
   if (!r || r.chart !== id || typeof r.version !== "string") return { status: "fail", detail: `the chart ${id} is not installed${via}` };
   if (k.value !== undefined || k.need !== undefined) {
     const c = typeof r.folder === "string" ? readJson(join(r.folder, "chart.json")) : null;

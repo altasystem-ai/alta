@@ -2276,7 +2276,7 @@ Added in code with the standard, each documented on its own page, with a fake in
 | executors | `database.create { name, database, feature? }`: the chart's own database in the Postgres the need is bound to |
 | checks | `database { provider, feature?, name? }`: the database a need is bound to answers and lets Alta in |
 | sign-in table | the tool `postgres` (program `alta-database`, flow `secret`) |
-| checks | `need { id, chart? }`: the proof of the provider bound to a need |
+| checks | `need { id, chart?, space? }`: the proof of the provider bound to a need (`space`: the instance's, set by the engine outside `default`, as on `chart` and `alta-mcp`) |
 | condition reasons | `NeedUnmet` |
 | kinds | `runtime` (section 4b, [alta-runtime-0.1](alta-runtime-0.1.md)) |
 | executors | `runtime.install { runtime }`, `runtime.update { runtime }`, `runtime.recover`, `runtime.config-set`, `runtime.read` (in place of `gateway.recover`, `openclaw.config-set`, `openclaw.read`) |

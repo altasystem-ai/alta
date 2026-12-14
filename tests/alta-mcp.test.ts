@@ -81,14 +81,17 @@ describe("the generated part alta (core)", () => {
     expect(plan.install.steps.find((s: any) => s.id === "part-alta").check).toEqual({ type: "alta-mcp", chart: "desk" });
     expect(plan.remove.steps.find((s: any) => s.run.do === "alta.disconnect")).toMatchObject({ title: { en: "Take Alta's tools away" }, run: { args: { chart: "desk" } } });
   });
-  it("no chart declares Alta's own server; the check alta-mcp takes nothing but a chart id", () => {
+  it("no chart declares Alta's own server; the check alta-mcp takes nothing but a chart id and the instance's space", () => {
     const c = team() as any;
     c.mcp = { events: { from: { alta: "events" } } };
     expect(checkChart(c, {}).join("\n")).toMatch(/Alta's own server is never declared.*\(chart\.mcp-alta\)/);
     expect(CHECK_TYPE_IDS).toContain("alta-mcp");
     expect(checkProblems("p", { type: "alta-mcp" })).toEqual([]);
     expect(checkProblems("p", { type: "alta-mcp", chart: "desk" })).toEqual([]);
-    expect(checkProblems("p", { type: "alta-mcp", space: "default" })).toHaveLength(1);
+    expect(checkProblems("p", { type: "alta-mcp", chart: "desk", space: "atelier-nord" })).toEqual([]);
+    expect(checkProblems("p", { type: "alta-mcp", space: "machine" })).toHaveLength(1);
+    expect(checkProblems("p", { type: "alta-mcp", space: "Not--One" })).toHaveLength(1);
+    expect(checkProblems("p", { type: "alta-mcp", server: "x" })).toHaveLength(1);
   });
   it("an agent's units name its own instance's server: alta__<tool> becomes alta-<10 hex>__<tool>, the same in core and for adapters", () => {
     const alta = altaServerName("atelier-nord", "desk");

@@ -628,7 +628,9 @@ function installSteps(chart: Chart, o: PlanOptions) {
   const proofs = ready.length ? ready : [{ type: "chart", id: c.id }];
   proofs.forEach((k, i) =>
     push({ id: `ready-${i + 1}`, kind: "check", title: readyTitle(title, i + 1, proofs.length), check: inSpace(k as Check) } as Step));
-  return { c, chosen, title, steps };
+  // In a space other than default, every check of the plan reads that space's instance (the consent's record, a value
+  // or need answered, the charts it requires there): `runtimeCheck` adds `space` (RFC 0020 §5).
+  return { c, chosen, title, steps: o.space && o.space !== "default" ? steps.map(s => (s.check ? { ...s, check: inSpace(s.check as Check) } as Step : s)) : steps };
 }
 
 /** The install plan of a chart (alta-chart §15): install, remove and, after `alta rollback`, rollback. */

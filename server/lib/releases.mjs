@@ -56,6 +56,9 @@ const CONDS = await core("charts/conditions.ts");
 const OWN = await core("charts/owners.ts");
 const L = await core("charts/listing.ts");
 const SP = await core("spaces/spaces.ts");
+const FC = await core("quests/from-chart.ts");
+/** The uid of an instance's generated quest (core/quests/from-chart.ts chartQuestUid): its space outside default. */
+const questOf = (id, scope, what = "install") => FC.chartQuestUid(id, scope, what);
 
 const err = (status, error, extra = {}) => Object.assign(new Error(error), { status, body: { error, ...extra } });
 const readJson = f => { try { return JSON.parse(readFileSync(f, "utf8")); } catch { return null; } };
@@ -629,7 +632,7 @@ function refuseBlockConflict(c, scope) {
 }
 
 /** Why a release is not recorded when this server does not serve its plan (server/game.mjs servesPlan). */
-export const NOT_SERVED = id => `this server does not serve the plan of ${id} (core.${id}.install), so its steps could not run: nothing recorded`;
+export const NOT_SERVED = (id, scope) => `this server does not serve the plan of ${id} (${questOf(id, scope)}), so its steps could not run: nothing recorded`;
 
 /**
  * The owner installs a chart, or upgrades its release (a new revision): the checks of `alta lint`, the machine, the
@@ -651,7 +654,7 @@ export async function admit({ id, values = {}, grants = [], replaceEdited = fals
   else refuseInSpace(c, scope);
   guardRevision(before, c, before ? "upgrade" : "install", replaceEdited === true);
   // A revision whose plan no client could drive is never recorded: the record would say a version the machine never runs.
-  if (drivable && !(await drivable(id))) throw err(409, NOT_SERVED(id), { reason: "PlanNotServed" });
+  if (drivable && !(await drivable(id, scope))) throw err(409, NOT_SERVED(id, scope), { reason: "PlanNotServed" });
   // The runtime the chart is bound to (alta-runtime §9): the one of the release being upgraded, else the machine's; its
   // version read now (detect, read only), the adapter's version from its manifest.
   const runtime = await runtimeRecord(before?.runtime?.id ?? boundRuntime());
@@ -664,7 +667,7 @@ export async function admit({ id, values = {}, grants = [], replaceEdited = fals
   const now = rec.installedAt;
   for (const s of c.services ?? []) writePrivate(serviceFile(s.id), { id: s.id, owner: id, label: s.label, ...(s.port ? { port: s.port, protocol: s.protocol ?? "http" } : {}), since: now });
   for (const g of allow) grantRepair(id, g, scope);   // the boxes the owner ticked in the plan, none by default
-  return { ok: true, chart: id, space: scope, version: c.version, revision: rec.revision, quest: `core.${id}.install`, ...(allow.length ? { grants: allow } : {}) };
+  return { ok: true, chart: id, space: scope, version: c.version, revision: rec.revision, quest: questOf(id, scope), ...(allow.length ? { grants: allow } : {}) };
 }
 
 /**
@@ -719,7 +722,7 @@ export async function consent({ id, space }, host) {
   const answered = B.bindingIds(Object.fromEntries(Object.entries(bindings).filter(([, b]) => P.answeredBinding(b))));
   const rec = record(id, scope, null, { version: c.version, digest: d, values, ...(Object.keys(answered).length ? { bindings: answered } : {}), folder, kept, reason: "install", ...(runtime ? { runtime } : {}) });
   for (const s of c.services ?? []) writePrivate(serviceFile(s.id), { id: s.id, owner: id, label: s.label, ...(s.port ? { port: s.port, protocol: s.protocol ?? "http" } : {}), since: rec.installedAt });
-  return { ok: true, chart: id, space: scope, version: c.version, revision: rec.revision, written: true, quest: `core.${id}.install` };
+  return { ok: true, chart: id, space: scope, version: c.version, revision: rec.revision, written: true, quest: questOf(id, scope) };
 }
 
 /**
@@ -888,7 +891,7 @@ export function rollback({ id, revision, replaceEdited = false, space }, host) {
   const labels = carriedLabels(r, c, rewrittenAgents(r, c, folder));
   const rec = record(id, scope, r, { ...(labels ? { labels } : {}), version: c.version, digest: target.digest, values: V.withDefaults(c.values, target.values ?? {}), ...(r.bindings ? { bindings: r.bindings } : {}), folder, kept: folder, reason: "rollback", from: target.revision,
     ...(r.runtime ? { runtime: r.runtime } : {}) });
-  return { ok: true, chart: id, space: scope, version: c.version, revision: rec.revision, from: target.revision, quest: `core.${id}.rollback` };
+  return { ok: true, chart: id, space: scope, version: c.version, revision: rec.revision, from: target.revision, quest: questOf(id, scope, "rollback") };
 }
 
 /** Pins the release at its version: no upgrade and no rollback, even asked, until it is unpinned. */
@@ -935,7 +938,7 @@ export function markRemoving(id, space) {
   const needed = c?.id === id ? SP.rolesNeeded(c, spaceCharts(scope, id)) : [];
   if (needed.length) throw err(409, needed.map(x => `${x.chart} requires the role ${x.role} this chart holds in ${scope}: remove ${x.chart} first`).join("\n"), { reason: "RoleNeeded", needed });
   writePrivate(releasePath(id, scope), { ...r, removing: true });
-  return { ok: true, chart: id, space: scope, quest: `core.${id}.remove` };
+  return { ok: true, chart: id, space: scope, quest: questOf(id, scope, "remove") };
 }
 
 /** After its remove quest: the release and the services it owned go to the archive. */
@@ -995,26 +998,34 @@ function ownRuntime(c, have) {
  * chart's install"): its consent first, which writes revision 1 (POST /api/charts/consent), then its steps, bound for
  * this host. Null for a chart the catalog does not have, or one already installed (installedCharts serves it then).
  */
-export function catalogInstall(id, host) {
-  if (installed()[id]) return null;
+export function catalogInstall(id, host, space) {
   const folder = catalogFolders().get(id);
   const c = folder && readJson(join(folder, "chart.json"));
   if (!c || c.id !== id) return null;
-  return { chart: c, options: { change: "control", installed: ownRuntime(c, installed()), setup: ownerSetup(), carries: carriesFor(c), sources: sources(), ...(host ? { host } : {}), repairPolicy: readPolicy().policy, ...spacePlanOptions(c, scopeFor(c)) } };
+  // The scope it would be installed in: the space named (a chart of the machine scope ignores it), else `default`. A
+  // space not on this machine serves nothing.
+  let scope;
+  try { scope = scopeFor(c, space); } catch { return null; }
+  const have = installed(scope === MACHINE ? DEFAULT_SPACE : scope);
+  if (releaseScope(id, scope) === scope) return null;   // installed there: installedCharts serves it
+  return { chart: c, options: { change: "control", installed: ownRuntime(c, have), setup: ownerSetup(), carries: carriesFor(c), sources: sources(), ...(host ? { host } : {}), repairPolicy: readPolicy().policy, ...spacePlanOptions(c, scope) } };
 }
 
 /**
- * Every installed chart and how to render its plan here, bound for this host (absent: any host): its release's values
- * and bindings, `removing` when the owner asked to remove it, `rollback` when the release went back to an earlier one.
+ * Every installed instance, of every scope, and how to render its plan here, bound for this host (absent: any host):
+ * its release's values and bindings, `removing` when the owner asked to remove it, `rollback` when the release went
+ * back to an earlier one. `options.space` names the instance's space (none for the machine scope): its quests' uids
+ * and its steps' runtime names follow it (RFC 0020 §3, §5).
  */
 export function installedCharts(host) {
-  const have = installed(), out = [], src = sources(), repairPolicy = readPolicy().policy;
-  for (const id of Object.keys(have)) {
-    const r = release(id);
-    const c = r && readJson(join(r.folder, "chart.json"));
+  const out = [], src = sources(), repairPolicy = readPolicy().policy;
+  for (const { id, scope } of instances()) {
+    const r = release(id, scope);
+    const c = r && typeof r.folder === "string" && readJson(join(r.folder, "chart.json"));
     if (!c || c.id !== id) continue;
+    const have = installed(scope === MACHINE ? DEFAULT_SPACE : scope);
     const back = r.reason === "rollback" && typeof r.replaced?.version === "string" ? { rollback: { from: r.replaced.version } } : {};
-    out.push({ chart: c, removing: !!r.removing, options: { change: "control", values: r.values, installed: have, ...back, bindings: releaseBindings(c, r, host), carries: carriesFor(c), runtime: boundRuntime(id) ?? undefined, sources: src, ...(host ? { host } : {}), repairPolicy, keep: keepOnRemove(c, releaseScope(id)), ...spacePlanOptions(c, releaseScope(id)) } });
+    out.push({ chart: c, removing: !!r.removing, options: { change: "control", values: r.values, installed: have, ...back, bindings: releaseBindings(c, r, host), carries: carriesFor(c), runtime: boundRuntime(id) ?? undefined, sources: src, ...(host ? { host } : {}), repairPolicy, keep: keepOnRemove(c, scope), ...spacePlanOptions(c, scope) } });
   }
   return out;
 }
