@@ -429,7 +429,7 @@ export function altaServerName(scope: string, chart: string): string {
  * declared another way, a scope changed by an upgrade; a machine of 16 spaces, a space whose instances are not removed
  * yet, a removal of `default`; a runtime name of the instance too long for the runtime (`runtimeNamesTooLong`).
  */
-export const SPACE_REFUSALS = ["SpaceMissing", "SpaceExists", "SpacesFull", "RoleTaken", "RoleNeeded", "ConnectionDiffers", "ScopeChanged", "InstancesLeft", "DefaultSpace", "NameTooLong"] as const;
+export const SPACE_REFUSALS = ["SpaceMissing", "SpaceExists", "SpacesFull", "RoleTaken", "RoleNeeded", "ConnectionDiffers", "ScopeChanged", "InstancesLeft", "DefaultSpace", "NameTooLong", "TalkExists", "TalkFull", "TalkUnsupported"] as const;
 export type SpaceRefusal = (typeof SPACE_REFUSALS)[number];
 
 /** What these functions read of a chart. */

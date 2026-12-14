@@ -9,6 +9,8 @@
 //   renameSpace(id, title)          the owner's new title (an id never changes)
 //   spaceBindings(id)               the space's default provider per need kind (rule 4 of `bind`), {} when none
 //   setSpaceBinding(id, kind, p)    the need step of the lead's instance answered p: the space's default of that kind
+//   addTalk(id, group, { several }) a channel group at the end of the space's talk (404, 400, 409 TalkExists, TalkFull,
+//                                   TalkUnsupported: a second group of a provider the runtime cannot keep several of)
 //   removePlan(id)                  read only: what removing a space does, and its digest
 //   removeSpace(id, digest)         the space's own steps, once its instances are removed: its folders to the archive,
 //                                   then it leaves the file (409 Stale, 409 InstancesLeft; `default` is never removed)
@@ -78,6 +80,29 @@ export function addSpace({ id, title } = {}, home = HOME, now = new Date()) {
   const space = { id, title: t, createdAt: now.toISOString() };
   writeSpaces({ ...doc, spaces: [...doc.spaces, space] }, home);
   return { space };
+}
+
+/**
+ * The owner adds a channel group to a space (RFC 0020 §8, alta-spaces-0.1 §3): `{ id, title, provider, for }` at the
+ * end of its `talk`. `several(provider)`: whether the machine's runtime keeps several groups of that provider (the
+ * caller asks the adapter); a second group of one provider it cannot keep is refused, `TalkUnsupported`. The file's
+ * own check refuses a malformed group (400). No release changes: an instance installed before keeps its group.
+ */
+export function addTalk(id, group = {}, { several = () => true } = {}, home = HOME) {
+  const doc = current(home);
+  const s = doc.spaces.find(x => x.id === id);
+  if (!s) throw err(404, `no space ${String(id)} on this machine`);
+  const g = { id: group.id, title: typeof group.title === "string" ? group.title.trim() : group.title, provider: group.provider, for: group.for };
+  const talk = s.talk ?? [];
+  if (talk.some(t => t.id === g.id)) throw err(409, `the space ${id} has a group ${g.id}`, { reason: "TalkExists" });
+  if (talk.length >= SP.MAX_TALK) throw err(409, `a space has ${SP.MAX_TALK} channel groups at most`, { reason: "TalkFull" });
+  const problems = SP.checkSpaces({ ...doc, spaces: doc.spaces.map(x => (x.id === id ? { ...x, talk: [...talk, g] } : x)) });
+  if (problems.length) throw err(400, "the group is not valid", { problems });
+  if (g.provider !== "inbox" && talk.some(t => t.provider === g.provider) && !several(g.provider))
+    throw err(409, `the runtime of this machine keeps one group of ${g.provider} only: ${talk.find(t => t.provider === g.provider).id} is that group`, { reason: "TalkUnsupported" });
+  const space = { ...s, talk: [...talk, g] };
+  writeSpaces({ ...doc, spaces: doc.spaces.map(x => (x.id === id ? space : x)) }, home);
+  return { space: { id, talk: space.talk } };
 }
 
 /** The owner renames a space: its title only. */

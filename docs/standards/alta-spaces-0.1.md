@@ -81,7 +81,17 @@ Talk { id: ^[a-z][a-z0-9-]{0,31}$, title: string, provider: <channel provider id
   `talk: { <need id>: <talk id> }`. The need's connection steps (`channel.connect`, `channel.pair-approve`) then take
   `space` and `talk`, the adapter keeps the group under `runtimeName(space, talk id)` (the bind's `args.group`,
   alta-runtime-0.1 §3), and their proofs read `channel { id, group }`. A group already connected passes its proof:
-  it is connected once per space. No route adds a group to the file in this version.
+  it is connected once per space.
+- **Adding a group.** `POST /api/spaces/<space>/talk { id, title, provider, for }` (capability `install`; `alta space
+  talk <space> <id> --title "<title>" --provider <id> --for lead|members|all`) adds a group at the end of the space's
+  `talk`: 404 for a space not on the machine, 400 for a group the file's check refuses, 409 `TalkExists`, `TalkFull`,
+  and `TalkUnsupported` for a second group of one provider when the machine's runtime cannot keep several (its
+  adapter does not take the step `channel.group` for that provider; `inbox` needs nothing to connect and always
+  can). A group added later changes no release: an instance installed before keeps its `talk`.
+- **Changing an instance's group.** Before its release is Ready, `POST /api/charts/answer { id, space, need, talk }`
+  sends a channel need of the instance to another group of its space (the need step's "change"): 400 when the group is
+  not in the space or its provider is not the one the need is bound to. After Ready the group stays; the instance is
+  removed and installed again to change it.
 
 ## 4. A chart's scope and roles
 
@@ -115,7 +125,9 @@ space, each read from its chart (`SpaceChart { id, kind, space, mcp }`):
 The refusals (`SPACE_REFUSALS`) are `SpaceMissing` (a space is needed and none is given, or it does not exist),
 `SpaceExists` (a space with that id exists), `SpacesFull` (16 spaces already), `RoleTaken`, `RoleNeeded`,
 `ConnectionDiffers`, `ScopeChanged`, `InstancesLeft` (a space whose charts are not all removed yet), `DefaultSpace`
-(`default` is never removed) and `NameTooLong` (a runtime name of the instance would be too long, section 5).
+(`default` is never removed), `NameTooLong` (a runtime name of the instance would be too long, section 5),
+`TalkExists` (a channel group with that id is in the space), `TalkFull` (4 groups already) and `TalkUnsupported` (a
+second group of a provider the machine's runtime cannot keep several groups of, section 3).
 
 ## 5. Names in the runtime
 

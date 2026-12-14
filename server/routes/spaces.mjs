@@ -5,6 +5,10 @@
 //
 //   POST /api/spaces                      { id, title }   201 { space }     capability install; 409 SpaceExists
 //   POST /api/spaces/<space>/title        { title }       200 { space }     capability install
+//   POST /api/spaces/<space>/talk         { id, title, provider, for }
+//                                                         201 { space }     capability install: a channel group (RFC
+//                                                                           0020 §8); 409 TalkExists, TalkFull,
+//                                                                           TalkUnsupported
 //   POST /api/spaces/<space>/remove/plan  {}              200 { plan }      read only: the instances to remove first
 //                                                                           (members, then the lead), the space's own
 //                                                                           steps, the plan's digest
@@ -16,7 +20,8 @@
 
 import { readBody, send } from "../http.mjs";
 import { DEMO } from "../lib/args.mjs";
-import { addSpace, removePlan, removeSpace, renameSpace } from "../spaces/store.mjs";
+import { addSpace, addTalk, removePlan, removeSpace, renameSpace } from "../spaces/store.mjs";
+import { answers, call, machineRuntime } from "../runtimes/index.mjs";
 import { refreshSoon, refreshSystem } from "../system/refresh.mjs";
 import { threads } from "../threads/index.mjs";
 import { endSpace } from "../decisions/agreements.mjs";
@@ -38,6 +43,19 @@ export async function remove(space, digest) {
   return { removed: { ...r.removed, agreementsEnded: ended } };
 }
 
+/**
+ * Whether the machine's runtime keeps several groups of a channel provider (RFC 0020 §8): its adapter takes the step
+ * `channel.group` for that provider (a validate: nothing runs). No runtime, or an adapter that refuses it: one group.
+ */
+export function keepsSeveral(provider) {
+  try {
+    const rt = machineRuntime();
+    if (!rt || !answers(rt, "bind", "validate")) return false;
+    const p = call(rt, "bind", { step: { do: "channel.group", args: { channel: provider, group: "space--group", agent: "space--agent" } } }, "validate");
+    return Array.isArray(p) && p.length === 0;
+  } catch { return false; }
+}
+
 const reply = async (res, fn, status = 200) => {
   if (DEMO) return send(res, 403, { error: "the demo machine has no spaces to change" });
   try { return send(res, status, await fn()); } catch (e) { return send(res, e.status ?? 500, e.body ?? { error: e.status ? e.message : "server error" }); }
@@ -48,6 +66,7 @@ const changed = () => { refreshSystem(undefined, { cached: true }); refreshSoon(
 export default [
   { method: "POST", path: "/api/spaces", cap: "install", handler: (req, res) => reply(res, async () => { const b = await readBody(req); const r = addSpace({ id: b?.id, title: b?.title }); changed(); return r; }, 201) },
   { method: "POST", path: "/api/spaces/:space/title", cap: "install", handler: (req, res, url, p) => reply(res, async () => { const b = await readBody(req); const r = renameSpace(p.space, b?.title); changed(); return r; }) },
+  { method: "POST", path: "/api/spaces/:space/talk", cap: "install", handler: (req, res, url, p) => reply(res, async () => { const b = await readBody(req); const r = addTalk(p.space, { id: b?.id, title: b?.title, provider: b?.provider, for: b?.for }, { several: keepsSeveral }); changed(); return r; }, 201) },
   { method: "POST", path: "/api/spaces/:space/remove/plan", handler: (req, res, url, p) => reply(res, async () => { await readBody(req); return removePlan(p.space); }) },
   { method: "POST", path: "/api/spaces/:space/remove", cap: "install", handler: (req, res, url, p) => reply(res, async () => { const b = await readBody(req); const r = await remove(p.space, b?.digest); changed(); return r; }) },
 ];

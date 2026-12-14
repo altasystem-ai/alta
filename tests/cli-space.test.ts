@@ -41,6 +41,19 @@ describe("alta space", () => {
     expect(spacesFile()).toEqual([["default", "This machine"], ["atelier-nord", "Atelier du Nord"]]);
   });
 
+  it("talk: adds a channel group to a space; refuses one it has, a bad provider, and options without talk", async () => {
+    const t = await alta("space", "talk", "atelier-nord", "main", "--title", "Atelier Nord", "--provider", "inbox", "--for", "all");
+    expect(t.err).toBe("");
+    expect(t.out).toContain("space atelier-nord: group main (Atelier Nord) on inbox, for all");
+    expect(JSON.parse(readFileSync(join(HOME, ".config/alta/spaces.json"), "utf8")).spaces[1].talk).toEqual([{ id: "main", title: "Atelier Nord", provider: "inbox", for: "all" }]);
+    const again = await alta("space", "talk", "atelier-nord", "main", "--title", "Again", "--provider", "inbox", "--for", "all");
+    expect(again.code).toBe(1);
+    expect(again.err).toMatch(/atelier-nord: the space atelier-nord has a group main/);
+    expect((await alta("space", "talk", "atelier-nord", "other", "--title", "X", "--provider", "ollama", "--for", "all")).code).toBe(1);
+    expect((await alta("space", "talk", "atelier-nord", "other", "--title", "X", "--provider", "inbox")).code).toBe(EXIT.usage);
+    expect((await alta("space", "add", "x-y", "--title", "X", "--provider", "inbox")).code).toBe(EXIT.usage);
+  });
+
   it("lists the spaces from the machine's document", async () => {
     const l = await alta("space", "list");
     expect(l.code).toBe(EXIT.ok);

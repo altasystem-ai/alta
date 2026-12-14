@@ -733,3 +733,11 @@ Wave 3, the slices wired to each other (the server, the OpenClaw adapter, the ch
   it keeps it too (the plan's `keep`, `sharedWith`), and the last user's removal takes it away with the step
   `undo-uses-<server>` (`mcp.remove`, `usedLast`). The two "Not done" of the server's wave 3 note on shared servers
   no longer hold.
+- **A group is added, and changed, by the owner** (section 8, which said neither how nor by whom): `POST
+  /api/spaces/<space>/talk { id, title, provider, for }` (capability `install`, `alta space talk`) appends a group;
+  three refusals join `SPACE_REFUSALS`: `TalkExists`, `TalkFull` and `TalkUnsupported`. "A second group of that
+  provider is refused" is decided when the group is added, not at the bind: the server asks the machine's runtime
+  whether its adapter takes the step `channel.group` for that provider (a validate, nothing runs); `inbox` always can.
+  The need step's "change" is `POST /api/charts/answer { id, space, need, talk }`, before Ready only, to a group of
+  the space of the provider the need is bound to. A group added later changes no release. The pages do not show
+  "change" yet: the route is there for them.

@@ -27,7 +27,9 @@
 //   POST /api/charts/consent          { id } → { ok, chart, version, revision, written }   capability install: the
 //                                     `consent` step of the install plan writes revision 1 of the release (values
 //                                     filled by `from`, needs answered with no question); nothing when installed
-//   POST /api/charts/answer           { id, value, answer } | { id, need, provider } → { ok, chart, revision, … }
+//   POST /api/charts/answer           { id, value, answer } | { id, need, provider } | { id, space, need, talk }
+//                                     → { ok, chart, revision, … }; `talk`: a channel need sent to another group of
+//                                     its space (RFC 0020 §8, before Ready)
 //                                     capability install: a value step or a need step, or its "change", rewrites the
 //                                     current revision until the release is Ready (409 Ready after: a value changes
 //                                     with an upgrade, a need's provider with the two routes below)
@@ -123,7 +125,7 @@ export default [
   { method: "POST", path: "/api/charts/consent", cap: "install", handler: (req, res) => reply(res, async () => { const b = await readBody(req); const r = await consent({ id: idOf(b), space: spaceOf(b) }, describeHost()); if (r.written) { changed(); count("chart.installed", { locality: installedChart(r.chart, r.space)?.chart?.locality }); } return r; }) },
   { method: "POST", path: "/api/charts/answer", cap: "install", handler: (req, res) => reply(res, async () => {
     const b = await readBody(req);
-    const r = await answer({ id: idOf(b), space: spaceOf(b), ...(b.value !== undefined ? { value: b.value, answer: b.answer } : {}), ...(b.need !== undefined ? { need: b.need, provider: b.provider } : {}) }, describeHost());
+    const r = await answer({ id: idOf(b), space: spaceOf(b), ...(b.value !== undefined ? { value: b.value, answer: b.answer } : {}), ...(b.need !== undefined ? { need: b.need, ...(b.talk !== undefined ? { talk: b.talk } : { provider: b.provider }) } : {}) }, describeHost());
     changed(); return r;
   }) },
   { method: "POST", path: "/api/charts/change/plan", handler: (req, res) => reply(res, async () => { const b = await readBody(req); return changePlan({ id: idOf(b), need: b.need, provider: b.provider, space: spaceOf(b) }, describeHost()); }) },

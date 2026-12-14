@@ -380,15 +380,17 @@ export const COMMANDS: readonly CommandSpec[] = [
       { title: "The runs, for a script", command: "alta flow runs --json", server: "read" },
     ],
     docs: `${DOCS_URL}/reference/cli/flow` },
-  { verb: "space", usage: "alta space list [--json] | add <id> --title \"<title>\" | rename <id> \"<title>\" | remove <id> [--yes] [--server <url>]",
+  { verb: "space", usage: "alta space list [--json] | add <id> --title \"<title>\" | rename <id> \"<title>\" | talk <id> <group> --title \"<title>\" --provider <id> --for lead|members|all | remove <id> [--yes] [--server <url>]",
     summary: "the spaces of this machine, through its server: each keeps its charts, its knowledge, its connections and its place to talk apart from the others; list them, add one, rename one, remove one once its charts are removed (its folders go to the archive, nothing is deleted)",
     args: [
-      { name: "list|add|rename|remove", required: true, description: "list: each space with its title, its number of charts, its state, its lead and the roles it misses, from the machine's document. add: a new space (the server refuses an id that exists, a 17th space, a reserved id). rename: its title only; an id never changes. remove: the plan (its charts to remove first, members then the lead, then its folders to the archive); with --yes, the space's own steps, refused while one of its charts is installed (InstancesLeft) and for default (DefaultSpace). Its standing agreements end and its open decisions close." },
-      { name: "id", required: false, description: "add, rename, remove: the space's id, 2 to 32 lower-case letters, digits and dashes, starting with a letter, with no -- (default, machine, all, any, member, spaces and charts are reserved)." },
-      { name: "title", required: false, description: "rename: the new title, one line, 1 to 60 characters." },
+      { name: "list|add|rename|talk|remove", required: true, description: "list: each space with its title, its number of charts, its state, its lead and the roles it misses, from the machine's document. add: a new space (the server refuses an id that exists, a 17th space, a reserved id). rename: its title only; an id never changes. talk: a channel group of the space, for its lead, its members or all (the server refuses an id the space has, a 5th group, and a second group of a provider the machine's runtime keeps one group of); an instance installed from then on goes to it. remove: the plan (its charts to remove first, members then the lead, then its folders to the archive); with --yes, the space's own steps, refused while one of its charts is installed (InstancesLeft) and for default (DefaultSpace). Its standing agreements end and its open decisions close." },
+      { name: "id", required: false, description: "add, rename, talk, remove: the space's id, 2 to 32 lower-case letters, digits and dashes, starting with a letter, with no -- (default, machine, all, any, member, spaces and charts are reserved)." },
+      { name: "title|group", required: false, description: "rename: the new title, one line, 1 to 60 characters. talk: the group's id, 1 to 32 lower-case letters, digits and dashes, starting with a letter." },
     ],
     options: [
-      { name: "title", type: "string", description: "add: the space's title, one line, 1 to 60 characters, shown as written." },
+      { name: "title", type: "string", description: "add: the space's title; talk: the group's title. One line, 1 to 60 characters, shown as written." },
+      { name: "provider", type: "string", description: "talk: the group's channel provider (telegram, inbox, …)." },
+      { name: "for", type: "string", description: "talk: who the group is for: lead, members or all." },
       { name: "yes", type: "flag", description: "remove: the owner's yes. Without it, nothing changes." },
       JSON_OPT("the server's answer"), SERVER_OPTS[0],
     ],
@@ -396,6 +398,7 @@ export const COMMANDS: readonly CommandSpec[] = [
       { title: "The spaces here", command: "alta space list", server: "read" },
       { title: "Add a space", command: "alta space add atelier-nord --title \"Atelier Nord\"", server: true },
       { title: "Rename it", command: "alta space rename atelier-nord \"Atelier du Nord\"", server: true },
+      { title: "Give it a group for everyone", command: "alta space talk atelier-nord main --title \"Atelier Nord\" --provider telegram --for all", server: true },
       { title: "What removing it does, nothing changed", command: "alta space remove atelier-nord", server: true },
       { title: "Remove it", command: "alta space remove atelier-nord --yes", server: true },
     ],
@@ -719,7 +722,7 @@ export async function main(argv: string[], io: IO = { out: s => process.stdout.w
   }
 
   if (verb === "space") {
-    return spaceCommand(pos, { json: !!opt.json, server: str(opt.server), title: str(opt.title), yes: !!opt.yes }, io);
+    return spaceCommand(pos, { json: !!opt.json, server: str(opt.server), title: str(opt.title), yes: !!opt.yes, provider: str(opt.provider), for: str(opt.for) }, io);
   }
 
   if (verb === "decisions") {

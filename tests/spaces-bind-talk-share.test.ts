@@ -181,6 +181,36 @@ describe("on the owner's server", () => {
     expect(plan.remove.steps.map(s => s.id)).not.toContain("undo-mcp-posts");
   });
 
+  it("adds a group to a space: refused twice, past four, and as a second group of a provider the runtime keeps one of", async () => {
+    const S = await import("../server/spaces/store.mjs" as any);
+    const add = (g: any, several = () => true) => S.addTalk("atelier-nord", g, { several }, HOME);
+    const refused = (g: any, reason: string, several?: () => boolean) => expect(() => add(g, several)).toThrow(expect.objectContaining({ status: 409, body: expect.objectContaining({ reason }) }));
+    refused({ id: "crew", title: "Crew again", provider: "telegram", for: "members" }, "TalkExists");
+    refused({ id: "crew-two", title: "Crew two", provider: "telegram", for: "members" }, "TalkUnsupported", () => false);
+    expect(() => add({ id: "Bad", title: "Bad", provider: "telegram", for: "all" })).toThrow(expect.objectContaining({ status: 400 }));
+    expect(() => add({ id: "mail", title: "Mail", provider: "ollama", for: "all" })).toThrow(expect.objectContaining({ status: 400 }));
+    expect(() => S.addTalk("nowhere", { id: "x", title: "X", provider: "inbox", for: "all" }, {}, HOME)).toThrow(expect.objectContaining({ status: 404 }));
+    // inbox needs nothing to connect: a second one is never refused for the runtime
+    expect(add({ id: "desk", title: "Desk", provider: "inbox", for: "members" }, () => false).space.talk.map((t: any) => t.id)).toEqual(["heads", "crew", "desk"]);
+    expect(add({ id: "crew-two", title: "Crew two", provider: "telegram", for: "members" }).space.talk).toHaveLength(4);
+    refused({ id: "fifth", title: "Fifth", provider: "inbox", for: "all" }, "TalkFull");
+  });
+
+  it("sends a channel need of an instance to another group of its space, of the provider it is bound to", async () => {
+    const r = await R.answer({ id: "posts-desk", space: "atelier-nord", need: "channel", talk: "crew-two" }, mac);
+    expect(r).toMatchObject({ ok: true, need: "channel", talk: "crew-two" });
+    expect(read(join(HOME, ".local/state/alta/spaces/atelier-nord/charts/posts-desk/release.json")).talk).toEqual({ channel: "crew-two" });
+    const bad = (talk: string, msg: RegExp) => expect(R.answer({ id: "posts-desk", space: "atelier-nord", need: "channel", talk }, mac)).rejects.toMatchObject({ status: 400, message: expect.stringMatching(msg) });
+    await bad("nowhere", /not a channel group of atelier-nord/);
+    await bad("desk", /the group desk is of inbox; channel is bound to telegram/);
+    await expect(R.answer({ id: "posts-desk", space: "atelier-nord", need: "channel", talk: "crew", provider: "telegram" }, mac)).rejects.toMatchObject({ status: 400 });
+    // The plan's connection steps follow the group
+    const desk = R.installedCharts(mac).find((x: any) => x.chart.id === "posts-desk");
+    const steps = installPlan(desk.chart, desk.options).install.steps.filter((s: any) => s.run?.args?.talk);
+    expect(steps.length).toBeGreaterThan(0);
+    expect(steps.every((s: any) => s.run.args.talk === "crew-two")).toBe(true);
+  });
+
   it("gives the adapter the space's label for a shared server, the chart's for any other", async () => {
     const { mcpInput } = await import("../server/runtimes/mcp-input.mjs" as any);
     for (const chart of ["space-lead", "posts-desk"]) {

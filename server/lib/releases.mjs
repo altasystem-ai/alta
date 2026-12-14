@@ -833,11 +833,12 @@ function writeOwner(fields) {
  * `{ id, value, answer }`: a value of the chart, checked by its rules. `{ id, need, provider }`: a provider this machine
  * can bind to that need; for a chart of kind `system` it becomes the player's default of the kind (the owner profile).
  */
-export async function answer({ id, value, answer: x, need, provider, space }, host) {
+export async function answer({ id, value, answer: x, need, provider, talk, space }, host) {
   const scope = releaseScope(id, spaceArg(space));
   const r = scope ? release(id, scope) : null;
   if (!r) throw err(409, `agree to what ${id} asks for first`, { reason: "NotInstalled" });
   if ((value === undefined) === (need === undefined)) throw err(400, "value or need: one of them");
+  if (talk !== undefined && (need === undefined || provider !== undefined)) throw err(400, "talk goes with need alone: the group a channel need goes to");
   const c = readJson(join(r.folder ?? "", "chart.json"));
   if (c?.id !== id) throw err(409, `the files of ${id} are not here`);
   if (await isReady(id, scope)) throw err(409, `${id} is installed and works: a value now changes with an upgrade, a provider with a new revision (POST /api/charts/change/plan)`, { reason: "Ready" });
@@ -849,6 +850,16 @@ export async function answer({ id, value, answer: x, need, provider, space }, ho
     const kind = c.values[v].kind;
     // The values the chart makes from this one (`from: "values.<id>"`) follow it.
     fields.values = V.afterAnswer(c.values, r.values ?? {}, v, kind === "boolean" ? x === true || x === "true" : kind === "number" ? Number(x) : x);
+  } else if (talk !== undefined) {
+    // The need step's "change" (RFC 0020 §8): the need goes to another group of its space, of the provider it is bound to.
+    const n = String(need), t = String(talk);
+    const b = N.bind(c, ownerSetup({ space: scope }), host)[n];
+    if (!b || b.kind !== "channel") throw err(400, `${n} is not a channel need of ${id}`);
+    const g = scope === MACHINE ? undefined : readSpaces()?.spaces.find(s => s.id === scope)?.talk?.find(x => x.id === t);
+    if (!g) throw err(400, `${t} is not a channel group of ${scope}`);
+    const bound = r.bindings?.[n] ?? b.provider;
+    if (g.provider !== bound) throw err(400, `the group ${t} is of ${g.provider}; ${n} is bound to ${bound ?? "no provider"}`);
+    fields.talk = { ...(r.talk ?? {}), [n]: t };
   } else {
     const n = String(need), p = String(provider ?? "");
     const b = N.bind(c, ownerSetup({ space: scope }), host)[n];
@@ -865,7 +876,8 @@ export async function answer({ id, value, answer: x, need, provider, space }, ho
   const h = readJson(file);
   if (h) writePrivate(file, { ...h, values: rec.values, valuesDigest: rec.valuesDigest, ...(rec.bindings ? { bindings: rec.bindings } : {}) });
   writePrivate(releasePath(id, scope), rec);
-  return { ok: true, chart: id, revision: rec.revision ?? 1, ...(value !== undefined ? { value: String(value) } : { need: String(need), provider: String(provider) }) };
+  if (h && fields.talk) writePrivate(file, { ...readJson(file), talk: fields.talk });
+  return { ok: true, chart: id, revision: rec.revision ?? 1, ...(value !== undefined ? { value: String(value) } : fields.talk ? { need: String(need), talk: String(talk) } : { need: String(need), provider: String(provider) }) };
 }
 
 /**
