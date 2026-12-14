@@ -107,6 +107,8 @@ export interface ChartAgent {
   channel?: string | { kind: "telegram" | "whatsapp" | "none"; session?: string };
   permissions: Permissions;
   wake?: string[];
+  /** The chart's own skills this agent gets in its workspace: slugs of `skills[]` entries `{ slug, path }` (§9). */
+  skills?: string[];
   watch?: { function: string; controller: string; mother: string; watches: string[] };
   instance?: string[];
   when?: When;
@@ -331,7 +333,7 @@ const KEYS: Record<string, readonly string[]> = {
   value: ["$comment", "kind", "label", "hint", "required", "default", "from", "suggest", "min", "max", "pattern", "choices"],
   signin: ["$comment", "use", "args", "proof", "why", "optional", "when", "requires"],
   preview: PREVIEW_KEYS,
-  agent: ["$comment", "id", "name", "summary", "emoji", "role", "domain", "files", "model", "fallbacks", "channel", "permissions", "wake", "watch", "instance", "when", "engine"],
+  agent: ["$comment", "id", "name", "summary", "emoji", "role", "domain", "files", "model", "fallbacks", "channel", "permissions", "wake", "skills", "watch", "instance", "when", "engine"],
   permissions: ["$comment", "tools", "exec", "channels"],
   automation: ["$comment", "key", "title", "agent", "schedule", "message", "spends", "optional", "when"],
   event: ["$comment", "name", "title", "needs", "may"],
@@ -831,6 +833,7 @@ export function chartProblems(input: unknown, env: ChartEnv = {}): ChartProblem[
   const agentIds = new Set<string>();
   const floor = toolsFloor();
   const automationKeys = new Set((Array.isArray(c.automations) ? c.automations : []).map(a => a?.key));
+  const skillSlugs = new Set((Array.isArray(c.skills) ? c.skills : []).flatMap(s => (isObj(s) && typeof (s as { slug?: unknown }).slug === "string" ? [(s as { slug: string }).slug] : [])));
   agents.forEach((a, i) => {
     const at = `agents[${i}]`;
     unknownKeys(a, "agent", at);
@@ -874,6 +877,13 @@ export function chartProblems(input: unknown, env: ChartEnv = {}): ChartProblem[
     if (typeof a?.channel === "string") needOf(`${at}.channel`, a.channel, "channel");
     else if (a?.channel !== undefined && !["telegram", "whatsapp", "none"].includes(a.channel?.kind)) say("chart.agent", `${at}.channel.kind`, "\"need:<id>\" (a channel need), or { kind: telegram, whatsapp or none }");
     for (const k of a?.wake ?? []) if (!automationKeys.has(k)) say("chart.agent", `${at}.wake`, `${k} is not an automation of this chart`);
+    if (a?.skills !== undefined) {
+      if (!Array.isArray(a.skills)) say("chart.agent", `${at}.skills`, "a list of the slugs of the chart's own skills");
+      else a.skills.forEach((k, j) => {
+        if (!skillSlugs.has(k)) say("chart.agent", `${at}.skills[${j}]`, `${String(k)} is not a skill of this chart: list it in skills as { slug, path: "skills/<slug>" }`);
+        else if (a.skills!.indexOf(k) !== j) say("chart.agent", `${at}.skills[${j}]`, `${k} is listed twice`);
+      });
+    }
     if (a?.watch !== undefined && c.origin !== "alta") say("chart.agent", `${at}.watch`, "the five-function wiring is for Alta's own agents");
     for (const p of a?.instance ?? []) if (!safePath(p)) say("chart.path", `${at}.instance`, `${p}: a relative path`);
     when(at, a?.when);

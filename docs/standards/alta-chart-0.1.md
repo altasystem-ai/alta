@@ -572,8 +572,9 @@ first rule that applies:
    `Blocked`, reason `NeedUnmet` (§14). An optional need is left out instead. **An optional need asks for no
    connection by itself**: after rule 0, its candidates are only those already connected (or that need no
    connection) and those another need of the same chart goes with (bound, or to connect; the needs that are not
-   optional are bound first); with none, it is left out too ("Asks for a channel with push not connected yet.").
-   Rules 3 to 6 then read those candidates. Left out that way, its need step is still asked, unticked: "Not used"
+   optional are bound first); with none, it is left out too ("Asks for a channel with push not connected yet."). A
+   provider whose sign-ins are those of a provider already connected (the same tool: the OpenAI API key of the memory
+   also speaks the briefs) counts as connected. Rules 3 to 6 then read those candidates. Left out that way, its need step is still asked, unticked: "Not used"
    (`none`) first and recommended, then its candidates. The owner who ticks it picks a provider (rule 0), whose
    connection then comes like any pick's. An optional need always offers `none`; picked, the release keeps
    `bindings.<need>: "none"` and the need is left out whatever is connected (rule 0).
@@ -1042,6 +1043,7 @@ agents: [ {
   channel?: "need:<id>" | { kind: "telegram" | "whatsapp" | "none", session?: string }
   permissions: Permissions
   wake?: string[]                       keys of `automations`
+  skills?: string[]                     slugs of the chart's own skills ({ slug, path }) it gets in its workspace
   watch?: { function, controller, mother, watches: string[] }     origin alta: the five-function wiring
   instance?: string[]                   paths that are the owner's data, never shipped
   when?: When
@@ -1086,6 +1088,13 @@ Rules:
 - **Words, not ids.** An interface shows a skill by its `title`, and without it by the name written in its `SKILL.md`
   (its id last). An agent's `summary` says in one sentence what it does. Both are optional; when written, they are a
   Text in English and French, like the chart's `title` and `summary` (`chart.texts`).
+- **An agent gets the skills its entry lists.** `skills` names, by slug, skills the chart ships itself (`skills[]`
+  entries `{ slug, path: "skills/<slug>" }`); `agent.create` gives each to that agent, in its own workspace (RFC 0027).
+  A slug that is not one of the chart's own skills, or that is listed twice, is refused (`chart.agent`). A skill of a
+  hub (`{ ref, version, sha256 }`) is installed by a part `skill.install`, never through this list. The skills are
+  text given to the agent, never run, like its files: a new revision that changes one writes the agent again, and a
+  skill can grow between versions (a skill made from reading notes replaces the one before under the same slug)
+  without the agent's entry changing.
 - `model: "need:<id>"` names a mind need, `channel: "need:<id>"` a channel need (section 4a): the agent never names its
   provider. The agent is given the model of the provider its need is bound to, at the need's tier (`strong` by
   default; a pinned need's `model`), so each agent of a team may think with its own mind: `mind-architect` on Claude,
@@ -1147,7 +1156,7 @@ Rules:
   core repository (`{ schema: 1, tool, contract_checked: { point: n }, hooks: { point: { command } } }`; a core
   agent's fillers are `agents/<id>/hooks.json`, with `agent` in place of `tool`). The values the owner chooses for a
   chart's `values` are those of its release record (section 14, field `values`), which the runtime's `alta-hook param`
-  reads. A filler never
+  reads; the provider bound to each of its `needs` is the record's `bindings`, which `alta-hook need` reads. A filler never
   removes chart text, never re-allows a denied tool (`chart.hook`).
 
 ### Render marks

@@ -4,7 +4,7 @@
 #      brief composer (section D)
 #   2. alta-hook of this checkout finds the module's chart.json (value default with an empty owner registry; a section
 #      value turned off in the release record)
-#   3. brief-compose.py contract on every block; podcast-episode.py --help
+#   3. brief-compose.py contract on every block; podcast-episode.py --help; openai-speech.py against a fake API
 set -u
 ROOT=${0:A:h:h}; f=0
 E=${ALTA_ENGINE:-$(sed -nE 's/^engine[[:space:]]*=[[:space:]]*"([^"]+)".*/\1/p' $HOME/.config/alta/system.toml 2>/dev/null | head -1)}; export ALTA_ENGINE=${${E/#\~/$HOME}:A}   # the checkout holding the Engine (alta-hook); resolved before HOME is swapped
@@ -29,5 +29,6 @@ for b in $ROOT/blocks/*(/); do
 done
 out=$(zsh $ROOT/tests/sunrise-selftest.sh 2>&1) && say OK "sunrise-selftest.sh ($(print -r -- $out | grep -c '^ok') ok)" || { say FAIL "sunrise-selftest.sh"; print -r -- $out | grep '^FAIL' | head -5; }
 /usr/bin/python3 -I $ROOT/podcast-episode.py --help >/dev/null 2>&1 && say OK "podcast-episode.py --help" || say FAIL "podcast-episode.py --help"
+out=$(/usr/bin/python3 -I $ROOT/tests/openai-speech-selftest.py 2>&1) && say OK "openai-speech-selftest.py ($(print -r -- $out | grep -c '^ok') ok)" || { say FAIL "openai-speech-selftest.py"; print -r -- $out | grep '^FAIL' | head -5; }
 print "END selftest fail=$f"
 (( f == 0 ))

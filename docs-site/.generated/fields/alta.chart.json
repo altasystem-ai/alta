@@ -984,6 +984,14 @@
      "description": "Keys of the chart's automations that wake it."
     },
     {
+     "name": "skills",
+     "anchor": "agent-skills",
+     "depth": 0,
+     "type": "string[]",
+     "required": false,
+     "description": "The chart's own skills it gets in its workspace: slugs of `skills` entries { slug, path }."
+    },
+    {
      "name": "watch",
      "anchor": "agent-watch",
      "depth": 0,

@@ -21,6 +21,8 @@
 //       (CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID) in the deploy workflows docs-deploy.yml and index.yml
 //   R12 .github/security-paths.yml, the "security-sensitive" globs of .github/labeler.yml and CODEOWNERS agree;
 //       CODEOWNERS names every top-level folder
+//   R13 a self-hosted runner is named only in ci.yml, by a job that sends a fork's pull request to a GitHub-hosted
+//       runner (head.repo.full_name == github.repository in its runs-on) and that ci-ok does not wait on
 
 import { readFileSync, readdirSync, existsSync, statSync } from "node:fs";
 import { execFileSync } from "node:child_process";
@@ -140,6 +142,18 @@ export function checkWorkflow({ file, text, doc }) {
       const gated = cond === false || /github\.event\.repository\.private|vars\.[A-Z_]+_ENABLED/.test(String(cond ?? ""));
       if (!gated) err("R10", `job ${id} would run on the private repository: gate it on github.event.repository.private (or a *_ENABLED variable)`);
     }
+  }
+
+  // R13
+  for (const [id, job] of jobs) {
+    const runsOn = JSON.stringify(job["runs-on"] ?? "");
+    if (!/self-hosted|alta-mini/.test(runsOn)) continue;
+    if (file !== "ci.yml") { err("R13", `job ${id}: a self-hosted runner is allowed only in ci.yml`); continue; }
+    if (!/github\.event_name != 'pull_request' \|\| github\.event\.pull_request\.head\.repo\.full_name == github\.repository/.test(runsOn)) {
+      err("R13", `job ${id}: runs-on must keep a fork's pull request off the self-hosted runner (head.repo.full_name == github.repository)`);
+    }
+    const okNeeds = doc.jobs?.["ci-ok"]?.needs;
+    if (Array.isArray(okNeeds) && okNeeds.includes(id)) err("R13", `job ${id} runs on the self-hosted runner: ci-ok must not wait on it`);
   }
 
   // R11

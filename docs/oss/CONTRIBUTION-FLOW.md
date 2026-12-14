@@ -26,7 +26,7 @@ nobody has applied them.
 
 | File | What it does |
 |---|---|
-| `workflows/ci.yml` | On every pull request, push to `main` and merge-queue group: build, unit tests, content lint, docs build, engine tests (macOS, Linux informative), browser tests, secrets scan, workflow lint, dependency review, changeset reminder. Read-only token, no secret; lanes skip when their paths did not change; `ci-ok` is the one check to require. |
+| `workflows/ci.yml` | On every pull request, push to `main`, merge-queue group and every night: build, unit tests, content lint, docs build, engine tests (Linux required; macOS informative, on the maintainers' self-hosted Mac except for a fork's pull request), browser tests, secrets scan, workflow lint, dependency review, changeset reminder. Read-only token, no secret; lanes skip when their paths did not change; `ci-ok` is the one check to require. |
 | `workflows/cla.yml` | Checks that every commit author of the pull request signed the [CLA](../../CLA.md) (an entry in `.github/cla/signatures.json`, only the e-mail's sha256). Read-only, no secret; off until `CLA_CHECK_ENABLED` is `true`. Replaced the DCO check on 2026-12-06 (archived in `docs/archive/2026-12-06/dco/`). |
 | `workflows/labeler.yml` | Adds labels by path (`.github/labeler.yml`), by size and by author. Runs on `pull_request_target` to be allowed to write labels, so it checks out only `.github/labeler.yml` from the base commit and never runs the pull request's code. |
 | `workflows/review-gate.yml` | The `security-approvals` check: when the pull request is labelled `security-sensitive`, it fails until two maintainers have approved its latest commit. Reads labels and reviews through the API, checks out nothing. |
@@ -56,6 +56,12 @@ Limits, said plainly: a fork can edit `ci.yml` or `review-gate.yml` in its own p
 run uses the pull request's version of the file. That cannot leak a secret (there is none), but it could make a
 check pass. This is why `.github/**` is a security-sensitive path: such a pull request needs two maintainers, and
 they read the workflow diff before anything else.
+
+The macOS engine tests run on a self-hosted runner (the maintainers' Mac, label `alta-mini`) only for code from a
+branch of this repository; a fork's pull request runs them on a GitHub-hosted Mac (rule R13 of
+`scripts/ci/check-workflows.mjs`). Since a fork could edit `ci.yml` to target that runner, the repository requires a
+maintainer's approval before any workflow runs for an outside contributor
+(`fork-pr-contributor-approval: all_external_contributors`): a maintainer reads the workflow diff before approving.
 
 ## Review: maintainers decide, the Architect advises
 

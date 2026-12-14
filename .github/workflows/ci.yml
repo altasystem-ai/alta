@@ -6,6 +6,12 @@
 #
 # While the repository is private, nothing runs unless the repository variable CI_ON_PRIVATE is "true": no Actions
 # minutes are spent before the owner decides. The single check to require in the ruleset is "ci-ok".
+#
+# ci-ok waits only on the Linux lanes, which take about ten minutes. The macOS engine tests (engine-macos) run beside
+# them on the maintainers' own Mac (a self-hosted runner labelled alta-mini) for pushes, the merge queue, the nightly
+# run and pull requests from a branch of this repository; a fork's pull request runs them on a GitHub-hosted Mac,
+# never on the self-hosted one. A macOS failure shows on the pull request and on main without blocking the merge, and
+# is fixed at once.
 name: ci
 
 on:
@@ -15,6 +21,10 @@ on:
     branches: [main]
   merge_group:
     types: [checks_requested]
+  schedule:
+    # Every night, 02:17 UTC: the whole run on main, macOS included.
+    - cron: "17 2 * * *"
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -127,39 +137,43 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: npm run docs:build
 
-  # On macOS the long bootstrap selftest runs beside the other tests, in parallel jobs (engine/tests/run.sh --selftest
-  # PARTS, alta-bootstrap selftest --section): no macOS job runs it all. Linux runs everything in one job.
   engine:
-    name: engine (${{ matrix.os }}, ${{ matrix.suite }})
+    name: engine (linux)
     needs: preflight
     if: ${{ needs.preflight.outputs.engine == 'true' }}
-    runs-on: ${{ matrix.os }}
+    runs-on: ubuntu-latest
     timeout-minutes: 30
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - os: macos-latest
-            suite: tests
-          - os: macos-latest
-            suite: selftest-core
-          - os: macos-latest
-            suite: selftest-services
-          - os: ubuntu-latest
-            suite: all
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: Install zsh
-        if: ${{ runner.os == 'Linux' }}
         run: sudo apt-get update && sudo apt-get install -y zsh
+      - run: zsh engine/tests/run.sh
+
+  # Informative: ci-ok does not wait on it. The long bootstrap selftest runs beside the other tests, in parallel jobs
+  # (engine/tests/run.sh --selftest PARTS, alta-bootstrap selftest --section). The self-hosted runner takes only code
+  # from a branch of this repository: a fork's pull request goes to a GitHub-hosted Mac (rule R13 of
+  # scripts/ci/check-workflows.mjs), and an outside contributor's run waits for a maintainer's approval anyway.
+  engine-macos:
+    name: engine (macos, ${{ matrix.suite }})
+    needs: preflight
+    if: ${{ needs.preflight.outputs.engine == 'true' }}
+    runs-on: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('["self-hosted", "macOS", "ARM64", "alta-mini"]') || 'macos-latest' }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [tests, selftest-core, selftest-services]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: engine/tests/run.sh (${{ matrix.suite }})
         env:
           SUITE: ${{ matrix.suite }}
         run: |
           case "$SUITE" in
-            all) zsh engine/tests/run.sh ;;
             tests) zsh engine/tests/run.sh --quick ;;
             selftest-core) zsh engine/tests/run.sh --selftest core,full ;;
             selftest-services) zsh engine/tests/run.sh --selftest services ;;
@@ -288,6 +302,7 @@ jobs:
             echo "::warning title=No changeset::A published package changed. Add one with 'npm run changeset' (see .changeset/README.md), unless the change is invisible to its users."
           fi
 
+  # The one required check. It does not wait on engine-macos (see the top of this file).
   ci-ok:
     name: ci-ok
     if: ${{ always() && (!github.event.repository.private || vars.CI_ON_PRIVATE == 'true') }}

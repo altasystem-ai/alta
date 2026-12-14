@@ -1002,14 +1002,17 @@ function hostCarries(p, host) {
 * rules before applies: bound, no question (RFC 0005 §1); 5. another candidate already connected: proposed, preselected, one question;
 * 6. nothing connected: a choice, recommended first by `prefer` then by the engine, then the connection.
 * The owner's own pick (`setup.picked`) comes before 3 when it is a candidate. An optional need asks for no connection
-* by itself: rules 3 to 6 keep only its candidates already connected (or that need none) and those another need of the
-* chart goes with (bound, or to connect); with none, it is left out (`skip`, "not connected yet"), unticked: the owner
-* who ticks it picks a provider (rule 0), connected then like any pick. `none`, picked: left out (rule 0).
+* by itself: rules 3 to 6 keep only its candidates already connected (or that need none, or whose sign-ins are
+* those of a connected provider) and those another need of the chart goes with (bound, or to connect); with none, it
+* is left out (`skip`, "not connected yet"), unticked: the owner who ticks it picks a provider (rule 0), connected
+* then like any pick. `none`, picked: left out (rule 0).
 */
 function bind(chart, setup = {}, machine) {
 	const out = {};
 	const connected = /* @__PURE__ */ new Set([...setup.connected ?? [], ...Object.values(setup.owner ?? {}).filter((x) => !!x)]);
-	const ready = (p) => connected.has(p.id) || !p.signins.length;
+	const toolOf = (s) => String(s.args?.tool ?? "");
+	const tools = new Set(PROVIDERS.filter((p) => connected.has(p.id)).flatMap((p) => p.signins.map(toolOf)).filter(Boolean));
+	const ready = (p) => connected.has(p.id) || !p.signins.length || p.signins.every((s) => tools.has(toolOf(s)));
 	const enabled = [...setup.enabled ?? [], ...Object.values(setup.owner ?? {}).filter((x) => !!x)];
 	const all = Object.values(needsOf(chart));
 	for (const n of [...all.filter((x) => !x.optional), ...all.filter((x) => x.optional)]) {
