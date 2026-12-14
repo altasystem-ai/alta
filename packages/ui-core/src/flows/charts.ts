@@ -119,7 +119,9 @@ export function chartGuideOf(game: unknown, ids: readonly string[], catalog: rea
       const ref = `${id}/${s.id}`;
       if (s.id.startsWith("need-")) {
         const b = c?.needs?.[s.id.slice(5)];
-        const open = (s.choices?.length ?? 0) > 1 && (!b || b.status === "choose");
+        // Asked: a choice the machine leaves open, or an optional need none of whose providers is connected yet
+        // (unticked: "Not used" first; ticked, its provider's connection comes with it).
+        const open = (s.choices?.length ?? 0) > 1 && (!b || b.status === "choose" || (b.status === "skip" && b.rule === 2));
         if (open) questions.push({ id: `${id}-${s.id}`, title: ct(s.title ?? s.id), ...(s.hint ? { lead: ct(s.hint) } : {}), asks: [{ step: ref }] });
         else if (b?.provider) answers.push({ step: ref, is: b.provider });
       } else if (s.id.startsWith("value-")) {
@@ -180,7 +182,9 @@ export function chartDetailOf(c: ListedChart, doc: SystemDocument | null | undef
   }
   for (const [need, b] of Object.entries(c.needs ?? {})) {
     const p = current?.bindings?.[need] ?? b.provider;
-    if (p) settings.push({ id: `need:${need}`, label: NEED_TITLE[b.kind] ?? need, value: PROVIDERS.find(x => x.id === p)?.label ?? p, need });
+    // An optional need left out reads "Not used": ticking it is its change.
+    if (p && p !== "none") settings.push({ id: `need:${need}`, label: NEED_TITLE[b.kind] ?? need, value: PROVIDERS.find(x => x.id === p)?.label ?? p, need });
+    else if (b.optional && b.candidates?.length) settings.push({ id: `need:${need}`, label: NEED_TITLE[b.kind] ?? need, value: { en: "Not used", fr: "Non utilisé" }, need });
   }
   const byId = new Map(catalog.map(x => [x.id, x]));
   const comesWith = (c.comesWith ?? []).filter(r => r.id !== "alta-os").map(r => {
