@@ -59,6 +59,11 @@ describe("what goes online, with the needs", () => {
     expect(listingOf(c, mac8).services.map(s => s.name)).toEqual(["wttr.in"]);
     expect(listingOf(c, mac8, { connected: ["openai"] }).services).toEqual([{ id: "wttr", name: "wttr.in" }, { id: "openai-speech", name: "OpenAI API", account: "paid" }]);
   });
+  it("names each site a bound browser goes to", async () => {
+    const { REF_HOSTS } = await import("../core/platform/platform");
+    const c = { needs: { browser: { optional: true, sites: ["www.facebook.com", "x.com"] } } };
+    expect(listingOf(c, REF_HOSTS.local as never).services.map(s => s.name)).toEqual(["www.facebook.com", "x.com"]);
+  });
 });
 
 describe("/api/charts/file", () => {
