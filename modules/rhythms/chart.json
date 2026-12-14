@@ -11,10 +11,19 @@
     "en": "Maintenance checkpoints on a fixed calendar: Planning, Check-in, Scorecard, Cleanup, quarterly and charter reviews, proposed to the owner.",
     "fr": "Des points d'entretien à dates fixes : planning, bilan, tableau de bord, rangement, revues trimestrielle et annuelle, proposés au propriétaire."
   },
+  "why": {
+    "en": "Planning, check-ins and reviews come at fixed dates, proposed when they are due.",
+    "fr": "Planification, points d'étape et bilans arrivent à dates fixes, proposés quand ils tombent."
+  },
   "author": "Alta",
   "license": "FSL-1.1-ALv2",
   "price": "free",
   "origin": "alta",
+  "categories": [
+    "assistant",
+    "work"
+  ],
+  "icon": "icon.png",
   "locality": "local",
   "support": {
     "platforms": [

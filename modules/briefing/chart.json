@@ -11,10 +11,18 @@
     "en": "Morning and bedtime A5 briefs and the morning podcast, delivered to the tablet, annotations watched.",
     "fr": "Les points A5 du matin et du soir et le podcast du matin, envoyés sur la tablette, annotations suivies."
   },
+  "why": {
+    "en": "A page in the morning and one in the evening with the day's calendar, mail to answer and notes, read on paper or on a tablet.",
+    "fr": "Une page le matin et une le soir avec l'agenda du jour, le courrier à traiter et les notes, à lire sur papier ou sur une tablette."
+  },
   "author": "Alta",
   "license": "FSL-1.1-ALv2",
   "price": "free",
   "origin": "alta",
+  "categories": [
+    "assistant"
+  ],
+  "icon": "icon.png",
   "locality": "cloud",
   "external": {
     "services": [
@@ -185,13 +193,37 @@
       "pattern": "^[a-z0-9 -]*$"
     },
     "delivery-target": {
-      "kind": "text",
+      "kind": "choice",
       "label": {
         "en": "Where the briefs go",
         "fr": "Où partent les points"
       },
       "default": "remarkable",
-      "pattern": "^[a-z0-9][a-z0-9-]{0,40}$"
+      "choices": [
+        {
+          "id": "remarkable",
+          "label": {
+            "en": "reMarkable",
+            "fr": "reMarkable"
+          },
+          "hint": {
+            "en": "An A5 page on the tablet; handwritten notes on it are read back.",
+            "fr": "Une page A5 sur la tablette ; les notes manuscrites sont relues."
+          },
+          "recommended": true
+        },
+        {
+          "id": "ipad",
+          "label": {
+            "en": "iPad",
+            "fr": "iPad"
+          },
+          "hint": {
+            "en": "A PDF through iCloud Drive.",
+            "fr": "Un PDF par iCloud Drive."
+          }
+        }
+      ]
     },
     "score-log": {
       "kind": "text",
