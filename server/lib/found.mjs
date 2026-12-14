@@ -127,6 +127,7 @@ export function foundOf() {
 
 /** What is known of each thing found (`Host.facts`), as last read. Never waits. */
 export function factsOf() {
-  if (process.env.ALTA_HOST_FOUND !== undefined || DEMO) return {};
-  return SANDBOX ? standIn().facts ?? {} : kept.facts;
+  if (process.env.ALTA_HOST_FOUND !== undefined) return {};
+  if (SANDBOX) return standIn().facts ?? {};
+  return DEMO ? {} : kept.facts;
 }
