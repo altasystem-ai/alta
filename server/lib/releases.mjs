@@ -57,8 +57,8 @@ const CONDS = await core("charts/conditions.ts");
 const OWN = await core("charts/owners.ts");
 const L = await core("charts/listing.ts");
 const SP = await core("spaces/spaces.ts");
-const FC = await core("quests/from-chart.ts");
-/** The uid of an instance's generated quest (core/quests/from-chart.ts chartQuestUid): its space outside default. */
+const FC = await core("charts/quest-uid.ts");
+/** The uid of an instance's generated quest (core/charts/quest-uid.ts chartQuestUid): its space outside default. */
 const questOf = (id, scope, what = "install") => FC.chartQuestUid(id, scope, what);
 
 const err = (status, error, extra = {}) => Object.assign(new Error(error), { status, body: { error, ...extra } });

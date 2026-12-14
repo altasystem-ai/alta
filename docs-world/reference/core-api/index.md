@@ -13,7 +13,7 @@ Every exported type, constant and function of Alta World's files of `core/` (que
 | [`core/layout/layout.ts`](./layout-layout) | 5 | Places the neutral entities in a 2D world, deterministically: |
 | [`core/missions/missions.ts`](./missions-missions) | 12 | Missions (PLAN-V2 §3.3, lot M): |
 | [`core/onboarding/onboarding.ts`](./onboarding-onboarding) | 35 | The onboarding standard (alta.onboarding/0.2, reads 0.1): |
-| [`core/quests/from-chart.ts`](./quests-from-chart) | 13 |  |
+| [`core/quests/from-chart.ts`](./quests-from-chart) | 11 |  |
 | [`core/quests/from.ts`](./quests-from) | 6 |  |
 | [`core/quests/renderable.ts`](./quests-renderable) | 1 | The generated steps of a chart's install plan a quest may give words to (RFC 0003 §4): |
 | [`core/quests/sources/common.ts`](./quests-sources-common) | 8 | Shared by the quest sources (lot Q2): |
