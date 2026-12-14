@@ -146,7 +146,7 @@ thread.read { thread?, as? }
 | threads open at once per agent | 4 (opened or answered) | the engine |
 | threads per space per day | 200 | the engine |
 | depth | 2: a thread opened during a turn of a thread is one deeper; never deeper than 2, never to an agent already in the chain | the engine |
-| one turn | 8000 characters (what `send` keeps of an answer), 10 files, 25 MB per thread | the engine |
+| one turn | 8000 characters (what `send` keeps of an answer: the adapter's own cut, OpenClaw sets none), 10 files, 25 MB per thread | the engine |
 | a turn's wait | the task's `timeout`, else the opener's `limits.timeout` | the charts, 48 h at most (`send`) |
 | space | never across: `to` is resolved in the caller's space, files stay in the space | the engine |
 
@@ -298,9 +298,9 @@ requires. `thread.open` and `thread.read` are not in the column Multi (they need
 
 The emitter, the journal and Inngest (alta-event-0.1 §4); flows and their `on`, `emits` and approval; the verb `send`'s
 input (`agent`, `text`, `session`, `timeoutMs`), though its adapters change (§10); `mcp.set` and its proof; the decisions queue (RFC 0022) and the knowledge (RFC 0021), which a thread only feeds; the
-missions; the release record. No adapter narrows an agent's tools for one session yet (OpenClaw's `openclaw agent` has
-no per-run tools flag, though its cron payloads and its control page can): during a thread turn, the receiver has all
-its tools (§Security).
+missions; the release record. No adapter narrows an agent's tools for one turn yet (OpenClaw's `openclaw agent` has
+no per-run tools flag, though its cron payloads and its control page can, so `session.tools` may be reachable there):
+during a thread turn, the receiver has all its tools (§Security).
 
 ## Rules
 
@@ -482,3 +482,20 @@ Changes made while wiring the relay to the other slices of wave 2:
   body }, { home })`), given to the relay at start (`setDocumentWriter`); demo mode starts no writer.
 - **The release records of a space** are read through `server/lib/charts.mjs` (`instances`, `instanceFile`): an
   instance being removed is not a peer.
+
+Changes made in the OpenClaw adapter (wave 3), as §10 asked:
+
+- **`send`** takes any agent of OpenClaw's grammar (a runtime name of 64 characters at most, `main` included), a text of
+  16000 characters at most (a turn and the engine's framing), and a session key in lower case without `:thread:`
+  (`alta-thread-<thread id>`). It passes the turn's wait to OpenClaw (`--timeout <seconds>`) beside its own SIGTERM, and
+  answers `running: true` when OpenClaw exits 75 (the turn ended while the agents it waits for still run). It keeps
+  8000 characters of an answer: the adapter's rule.
+- **The native multi tools held to one instance**: written for every agent at `agent.render`
+  (`tools.agentToAgent.send`, `subagents.allowAgents`, from `RenderInput.instanceAgents`); the machine-wide
+  `tools.sessions.visibility: "agent"` is the step of the manifest's `separation` (RFC 0020, wave 3). OpenClaw keeps
+  `multi-agent` native.
+- **The conformance** of §10 is the live check of `alta runtime test <id> --live` (expect.json `threads.isolation`):
+  each threads chart rendered as its own instance, the check `agent { id, server }` passes for its own instance's
+  Alta server and fails for the other's.
+- **Hermes** maps neither `thread.open` nor `thread.read` (its adapter registers no MCP server): narrowed there.
+

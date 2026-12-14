@@ -5,6 +5,8 @@
 //   name      the instance's runtime name of Alta's server, `alta-<10 hex of sha256("<space or machine>/<chart>")>`
 //   http      { url: http://127.0.0.1:<the server's port>/mcp, transport: streamable-http,
 //               headers: { Authorization: { secret: "secret1", prefix: "Bearer " } } }
+//   agents    the runtime names of the instance's agents that allow a tool of Alta's server (core/charts/mcp.ts
+//             altaToolsOf): the only agents a runtime that hands a server to every agent unless told gives it to
 //   secrets   [{ arg: "secret1", label }]: the token made for the instance, given once in ctx.secrets, never in the input
 //
 // alta.connect makes the token (tokens.mjs), hands it to the runtime, and keeps its hash once the runtime holds it; its
@@ -19,6 +21,7 @@ import { boundRuntime, call } from "../runtimes/index.mjs";
 import { ownerLabel } from "../runtimes/render-input.mjs";
 import { listSpaces } from "../spaces/paths.mjs";
 import { CHART_ID, MACHINE, SCOPE, scopeOf, serverName } from "./instance.mjs";
+const SP = await core("spaces/spaces.ts");
 import { dropToken, keepToken, newToken } from "./tokens.mjs";
 import { MCP_PATH } from "./server.mjs";
 
@@ -53,6 +56,7 @@ export function altaInput(a, { off = false, port = listenPort(), home = HOME } =
   if (!M.altaToolsOf(found.chart).length) return { ...base, error: `no agent of ${a.chart} allows a tool of Alta's server` };
   return {
     ...base,
+    agents: M.altaToolsOf(found.chart).map(x => SP.runtimeName(scope, x.agent)),
     http: { url: `http://127.0.0.1:${port}${MCP_PATH}`, transport: "streamable-http", headers: { Authorization: { secret: "secret1", prefix: "Bearer " } } },
     secrets: [{ arg: "secret1", label: TOKEN_WORDS }],
   };

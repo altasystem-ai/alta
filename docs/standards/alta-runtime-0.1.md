@@ -56,6 +56,7 @@ Runtime {
   bin?: string[]                        folders where the runtime keeps the programs it installs (`~/` allowed)
   installHosts?: string[]               the hosts its installer reaches (`runtime.install`, `runtime.update`; https, one leading "*." allowed)
   settings?: string[]                   the runtime settings a step may change (`runtime.config-set`), never a credential
+  separation?: { <setting>: string }    the settings that keep spaces apart where no per-agent switch exists (§2.2a)
   extension?: "x-<id>"                  the key of its private block in a chart (alta-chart §9); default "x-<id>"
 }
 ```
@@ -64,7 +65,7 @@ Rules (`checkRuntime`, rule ids `runtime.*`):
 
 | Id | Says |
 |---|---|
-| `runtime.schema` | `schema` must be `alta.runtime/0.1`; `title` in English and French, `local` a boolean, `installHosts`, `settings` and `extension` well formed |
+| `runtime.schema` | `schema` must be `alta.runtime/0.1`; `title` in English and French, `local` a boolean, `installHosts`, `settings`, `separation` (each path one of `settings`) and `extension` well formed |
 | `runtime.id` | malformed id, or `chart` is not `runtime-<id>` |
 | `runtime.version` | `adapter` is not semver, or `runtime` is not a range |
 | `runtime.hosts` | `hosts` is not a `Support` block (platform.md) |
@@ -106,12 +107,23 @@ that fires an automation, a file the adapter keeps in step); `none`, it cannot.
 | `provides` | mind `claude`, `codex`, `local`; channel `telegram`, `inbox`; browser: the providers of the browser need |
 | `repairs` | `service.restart`, `runtime.recover`, `channel.reconnect`, `signin.refresh`, `automation.rerun` |
 | `tools` | one OpenClaw tool per unit (`fs.read` → `read`, `shell.run` → `exec`, `runtime.admin` → `gateway`, `openclaw`…); MCP `{server}__{tool}` |
-| `settings` | `talk.provider`, `talk.speechLocale`, `update.channel`, `update.checkOnStart` |
+| `settings` | `talk.provider`, `talk.speechLocale`, `update.channel`, `update.checkOnStart`, `tools.sessions.visibility` |
+| `separation` | `{ "tools.sessions.visibility": "agent" }`: OpenClaw lets every agent read every other agent's sessions unless this machine-wide setting narrows it |
 | `home` | `~/.openclaw` |
 | `profile` | `{ "home": "~/.openclaw-{profile}", "env": "OPENCLAW_PROFILE" }`: OpenClaw's own `--profile <name>` / `OPENCLAW_PROFILE` keeps a named install's state and config in `~/.openclaw-<name>` |
 
 The adapter `hermes` says `home: "~/.hermes"` (its `HERMES_HOME`) and has no `profile`: a Hermes profile is one agent
 (section 3, `locate`), not a second install.
+
+### 2.2a Keeping spaces apart: `separation`
+
+What a runtime cannot hold per agent and a second space needs held (alta-spaces-0.1), the manifest says in
+`separation`: `{ <path of settings>: <value> }`, each path one of its `settings`. The install plan of an instance of a
+space other than `default` whose parts create agents sets each one with `runtime.config-set { path, value }` before
+the first agent: a step with its own card, the proof `config { path, equals: value }`, so it is skipped once set. It
+changes the whole machine (the owner's own agents too), and its card says so. Absent: the runtime holds everything
+per agent. The rule `runtime.schema` refuses a path that is not in `settings`, or a value that is not a text of 1 to
+500 characters.
 
 ### 2.3 Where the runtime lives: `home` and `profile`
 
@@ -166,7 +178,7 @@ has three modes, as a part has (alta-chart §11): `plan` (reads the live state, 
 | `automation.set` | yes | `{ chart, agent, key, state: "on" \| "off" \| "once", owner?: Owner }` | same |
 | `check` | no | `{ type, … }` one check of the closed list the adapter answers (section 4) | `{ status: "pass" \| "fail" \| "unverifiable", detail }` |
 | `repair` | yes | `{ kind, args }` one repair kind of its `repairs` | plan, apply, check as above |
-| `send` | yes | `{ agent, text, session?, timeoutMs? }` (the text arrives on standard input of the runtime, never in argv; `session`: a key of the agent's session the turn goes to, e.g. one per step of a flow, absent for its main session; an adapter that has no sessions may ignore it; `timeoutMs`: how long the sender waits for the answer, e.g. the `timeout` of a flow's step, 3 minutes when absent) | `Result` |
+| `send` | yes | `{ agent, text, session?, timeoutMs? }` (the text arrives on standard input of the runtime, never in argv; `agent`: any agent's runtime name; `text`: 16000 characters at most, a thread's turn and the engine's framing; `session`: a key of the agent's session the turn goes to, in lower case, e.g. one per step of a flow or `alta-thread-<thread id>`, absent for its main session; an adapter that has no sessions may ignore it; `timeoutMs`: how long the sender waits for the answer, e.g. the `timeout` of a flow's step, 3 minutes when absent, 48 hours at most) | `Result` `{ ok, reply?, error?, running? }`: `reply` at most 8000 characters (the adapter's cut); `running: true` when the turn ended while agents it waits for still run |
 | `mcp.set` | yes | `McpInput` (below); `state: "off"` takes the server away; a secret only in `ctx.secrets` | plan, apply, check as above |
 | `observe` | no | `{}` | `Observe` (section 3.2): every agent, automation and skill the runtime holds on the target |
 
@@ -200,6 +212,10 @@ RenderInput {
   alta?: string                                 the runtime name of the instance's own Alta server (`alta-<10 hex>`,
                                                 alta-spaces-0.1 §8), when an agent of the chart allows one of its tools:
                                                 the adapter writes it for every unit of the server `alta` (below)
+  instanceAgents?: string[]                     the runtime names of every agent of the instance, this one included:
+                                                the only agents the runtime may let it send to or start (its multi
+                                                tools); an adapter writes that limit for every agent it renders, so no
+                                                agent reaches an agent of another instance (RFC 0020 §6)
 }
 ```
 
@@ -218,6 +234,10 @@ McpInput {
                                                 `uvx <package>==<version>`; the absolute path found on the machine,
                                                 else the program's name
   http?:  { url, transport, headers: { <Name>: string | { secret: "<arg>", prefix?: "Bearer " } } }
+  agents?: string[]                             the runtime names of the instance's agents that allow one of its tools
+                                                (Alta's server: one of the tools it serves); a runtime that hands a
+                                                server to every agent unless told gives it to these only. Absent for a
+                                                server shared with the space (`share: "space"`)
   secrets: { arg, label: Text }[]               the run's secret arguments (`secret1` … `secret4`) and their words
   state?: "off"                                 the removal (executor `mcp.remove`)
   error?: string                                the server could not resolve it: the plan card says why, apply refuses
@@ -230,8 +250,9 @@ an argv or a log. A secret not given keeps the one the adapter wrote before; non
 keeps which servers it registered for which chart: a server of the same name it did not register is replaced only once
 the card says so, and put back by the undo; `state: "off"` never takes away a server another chart or the owner
 registered. The proof is the check `mcp { server }`: the server is saved in the runtime's config and on, read from the
-config only (the server is never started by a check). OpenClaw: `openclaw mcp set <name> <json>` with `${ALTA_MCP_…}`
-references, the secrets in `~/.openclaw/.env` (0600; the Gateway restarts once to read them), `openclaw mcp unset`,
+config only (the server is never started by a check). OpenClaw: `openclaw mcp set <name> <json>` (a name of 30
+characters at most: OpenClaw cuts a server's part of a tool's name to 30 and the whole name to 64; `codex.agents` from
+`agents`) with `${ALTA_MCP_…}` references, the secrets in `~/.openclaw/.env` (0600; the Gateway restarts once to read them), `openclaw mcp unset`,
 `openclaw mcp status --json`; its record is `~/.openclaw/alta-mcp.json`.
 
 **Alta's own server of an instance** (alta-spaces-0.1 §8) reaches the adapter as any server: `alta.connect` sends
@@ -376,6 +397,7 @@ written in the dispatcher).
 | `automation.enable`, `automation.disable`, `automation.run` | `automation.set` `on`, `off`, `once` (the automation's agent) |
 | `runtime.bind { kind, provider }` | `bind { kind, provider }` (a mind the owner signed in to: the runtime then thinks with it) |
 | `channel.connect`, `channel.pair-approve`, `channel.reconnect` | `bind { kind: "channel" }` |
+| `channel.group { channel, group, agent, chat?, topic? }` | `bind { kind: "channel", provider, args: { group, agent, chat?, topic? } }`: a space's group (its runtime name `<space>--<talk id>`) routed to one agent, the whole group or one topic; `chat` the group's address, given once, which the adapter keeps in its own map. Without it the card waits for the group (the owner creates it; a bot cannot) |
 | `transcription.connect` | `bind { kind: "transcription", provider: "local" }`: the server adds where the program and the model are (`program`, `model`) and the owner's speech locale (`locale`), so the adapter reads no file of Alta |
 | `agent.message` | `send` |
 | `mcp.add`, `mcp.remove` | `mcp.set` with the McpInput of the chart's server (`state: "off"` for the removal) |
@@ -385,7 +407,9 @@ written in the dispatcher).
 | checks `file-exists`, `file-contains` on an agent's files (`agent:<id>/<path>`) | `locate`, then the server reads the file |
 
 The checks `runtime { id, state?: "installed" \| "alive" }` (new) and the others answer through the adapter; they keep
-their fields. A check the bound adapter does not answer is `unverifiable`, never `pass`.
+their fields. `agent { id, server? }`: with `server` (an MCP server's runtime name, 30 characters at most), the
+agent's switches also let it reach a tool of that server; the proof that an agent of one instance never reaches
+another instance's Alta server. A check the bound adapter does not answer is `unverifiable`, never `pass`.
 
 No executor and no check routes to `observe`: the server calls it itself, once per runtime and target, through the
 dispatcher (§3.2). The check `automation { key, enabled?, ranWithinHours? }` reads its `automations` so
@@ -526,7 +550,18 @@ with an MCP pattern maps each to that tool of the server `alta` (OpenClaw `alta_
 `mcp__alta__knowledge_read`). At `agent.render` the adapter writes every unit of the server `alta` with the
 instance's own server, `RenderInput.alta` (`altaUnits(units, manifest, alta)`, the same in `runtimes/lib/tools.mjs`):
 `alta__knowledge_read` becomes `alta-3f9a0c71e2__knowledge_read`, so an agent's switches name only its own instance's
-server. A runtime that does not map them narrows them (rule 3).
+server. A runtime that does not map them narrows them (rule 3): Hermes, whose adapter registers no MCP server.
+
+**The limits OpenClaw puts on names.** An agent id is 1 to 64 of `a-z 0-9 _ -`; `openclaw agents add` rewrites any
+other in silence (lower case, cut at 64) and keeps `openclaw` and `crestodian` for itself: the adapter takes only
+`^[a-z][a-z0-9-]{0,63}$`, never those two, and fails when OpenClaw answers another id than the one asked. An MCP tool
+is `<server>__<tool>`, the server's part cut to 30 and the whole name to 64, OpenClaw's policy matching the cut name:
+the adapter refuses a unit beyond those bounds.
+
+**Multi tools on OpenClaw.** For every agent it renders the adapter writes, beside `allow` and `deny`,
+`agentToAgent.send` (the other agents of `instanceAgents` when the agent allows a multi tool, else none) and
+`subagents.allowAgents` (itself, and the others when it allows `agent.start` or `agent.spawn`); for an agent of a space
+that allows `channel.send`, `message.crossContext` off. Reads of other sessions are held machine-wide (§2.2a).
 
 Floor: a community chart never allows it (alta-chart §8). Net: it reaches the network where the agent chooses. Multi:
 it reaches another agent (`multi-agent`). Inner: it acts only on the agent itself; only an inner tool may be in a
@@ -597,7 +632,8 @@ alta runtime list [--json]                  the adapters of the registry, their 
 alta chart plan <dir> [--runtime <id>] …    the install plan on that runtime (the options of `alta template`)
 alta lint <dir>                             also prints "runs on: openclaw" (or "runs on: none", with the reason)
 alta runtime new <id>                       a skeleton adapter: manifest, verbs that answer "not yet", tests
-alta runtime test <id>                      the conformance charts (hello, clock, drill) against an adapter, with fakes
+alta runtime test <id>                      the conformance charts (hello, clock, drill, threads) against an adapter, with fakes;
+                                            with --live, also two instances of one space kept apart (check agent { server })
 ```
 
 ## 11. Writing an adapter

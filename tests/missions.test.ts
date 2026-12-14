@@ -75,7 +75,7 @@ describe("missions over HTTP, with the fake openclaw", () => {
     expect((await api(s, "GET", "/api/missions")).body.estimates.operator).toBe(back.body.durationMs);
     // argv: the text is on stdin only; the fakes' journal and the runs journal never hold it.
     const c = calls(s.home).filter(x => x.bin === "openclaw" && x.argv[0] === "agent");
-    expect(c.at(-1)).toMatchObject({ argv: ["agent", "--agent", "operator", "--message-file", "-", "--json"], stdinBytes: secret.length });
+    expect(c.at(-1)).toMatchObject({ argv: ["agent", "--agent", "operator", "--timeout", "180", "--message-file", "-", "--json"], stdinBytes: secret.length });
     expect(readFileSync(join(s.home, "calls.jsonl"), "utf8")).not.toContain("private instruction");
     const runs = join(s.home, ".local/share/alta/world/logs/runs.jsonl");
     expect(existsSync(runs) && readFileSync(runs, "utf8").includes("private instruction")).toBe(false);

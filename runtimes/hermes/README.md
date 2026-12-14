@@ -55,6 +55,13 @@ automation.set and repair, `observe.mjs` the owner label and `observe`, `hm.mjs`
 always off. `always` is empty: memory, todo, clarify and skills can all be switched off. MCP: `mcp__{server}__{tool}`,
 Hermes' own naming (Hermes turns a `-` of a server name into `_`; an Alta server name with `-` would not match).
 
+Alta's own server (alta-runtime §6) is not mapped: this adapter answers no `mcp.set`, so no instance's Alta server is
+ever registered in a profile. `knowledge.read`, `knowledge.search`, `knowledge.write`, `knowledge.propose`,
+`thread.open` and `thread.read` are therefore narrowed (the agent still answers threads; it opens none). A unit of the
+server `alta` (`mcp.alta.<tool>` through the MCP pattern) is written with the instance's own server
+(`RenderInput.alta`), and Hermes keeps its MCP servers in each profile's own config: an agent never reaches the server
+of another instance. A space's group (`bind` with `args.group`, executor `channel.group`) is refused.
+
 `provides`: mind `claude` (Hermes reads Claude Code's own sign-in; a key from the run's secrets goes to the profile's
 .env), `codex` (Hermes' sign-in or Codex CLI's), `local`; channel `telegram`; browser `agent-chrome` (headed, its own
 persistent profile) and `vm-chromium` (headless). `owner-chrome` is not offered: Hermes' `use_real_profile` drives a

@@ -59,6 +59,9 @@ export function bindValidate(i, manifest) {
     if (a.model !== undefined && (!text(a.model) || !MODEL.test(a.model))) p.push("args.model: a model id");
     if (a.context !== undefined && !(Number.isInteger(a.context) && a.context >= 64000 && a.context <= 1048576)) p.push("args.context: the window the server serves, 64000 tokens or more (Hermes' floor)");
   }
+  // A space's group routed to one agent (channel.group): not written by this adapter yet; refused, never taken as a
+  // connection of the bot.
+  if (i.kind === "channel" && a.group !== undefined) p.push("args.group: this adapter does not route a space's group yet");
   if (i.kind === "channel" && a.users !== undefined && (!text(a.users) || !/^\d+(,\d+)*$/.test(a.users))) p.push("args.users: Telegram user ids, comma separated");
   return p;
 }

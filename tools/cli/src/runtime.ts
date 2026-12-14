@@ -18,7 +18,10 @@
 //                                agent present and each automation listed with the chart's label, or that list
 //                                "unknown") and its conformance (closed, the same twice, no model and no line of an
 //                                agent's files); then agent.remove and the check again; the release record goes to
-//                                the archive after. It writes to that runtime: run it in a test machine (a VM), or with
+//                                the archive after; then the separation of two instances of one space (expect.json
+//                                `threads.isolation`): each threads chart rendered as its own instance, then the check
+//                                `agent { id, server }` says each agent reaches its own instance's Alta server and never
+//                                the other one's. It writes to that runtime: run it in a test machine (a VM), or with
 //                                the sandbox on (ALTA_SANDBOX=1, the fakes). Never from a packaged `alta` (no server).
 //
 // Also: `runsOn` (the line `alta lint` prints for each chart) and `runtimeLines` (the runtime block of `alta template`
@@ -33,6 +36,7 @@ import { RUNTIME_CAPABILITIES, RUNTIME_ID, RUNTIME_SCHEMA, checkRuntime, type Ru
 import { degrade, requiredCapabilities, type Degrade } from "../../../core/runtimes/capabilities";
 import { bindRuntime, type BindRuntime } from "../../../core/runtimes/select";
 import { observeConformance } from "../../../core/runtimes/observe";
+import { altaServerName, runtimeName } from "../../../core/spaces/spaces";
 import type { Host } from "../../../core/platform/platform";
 import { check } from "./check";
 import { releaseRecords } from "./release";
@@ -399,7 +403,7 @@ async function liveConformance(id: string, dir: string, m: RuntimeManifest, expe
       mkdirSync(slot.dir, { recursive: true, mode: 0o700 });
       renameSync(rel, join(slot.dir, `release.${slot.stamp}.json`));
     }
-  }
+  }  await threadsIsolation(call, !!R.answers?.(id, "mcp.set", "apply"), dir, expect, say);
 }
 
 /**
@@ -422,6 +426,48 @@ export async function threadsConformance(dir: string, m: RuntimeManifest, expect
     const want = typeof tools.mcp === "string" ? tools.mcp.replace("{server}", "alta").replace("{tool}", unit) : undefined;
     const ok = mapped === undefined || (want !== undefined && mapped === want);
     say("threads", tool, ok, mapped === undefined ? "narrowed: left out of the map (the agent answers threads, it opens none)" : ok ? `mapped to ${mapped}, Alta's own server` : `mapped to ${String(mapped)}, not to ${want ?? "a unit of Alta's own server"}`);
+  }
+}
+
+/**
+ * The separation of two instances of one space (expect.json `threads.isolation`, RFC 0020 §6, RFC 0023 §10), with
+ * `--live` (it writes to the runtime), through the dispatcher: each chart of `threads.charts` is rendered as its own instance of the space
+ * `isolation.space` (the RenderInput the server would give: the agent's runtime name, its tools, its instance's Alta
+ * server `alta`, the agents of its instance), then the check `agent { id, server }` must fail for the other instance's
+ * Alta server (never reached) and pass for its own on an adapter that registers MCP servers (`mcp.set`); every agent is
+ * removed after.
+ */
+export async function threadsIsolation(call: (verb: string, input: Json, mode: string) => Promise<Json>, registers: boolean, dir: string, expect: Json,
+  say: (chart: string, what: string, ok: boolean, detail: string) => void): Promise<void> {
+  const e = expect.threads, iso = e?.isolation;
+  if (!isObj(iso) || typeof iso.space !== "string" || !Array.isArray(e.charts)) return;
+  const charts = (e.charts as string[]).map(c => JSON.parse(readFileSync(join(dir, "threads", c, "chart.json"), "utf8")) as Json);
+  const altaOf = (c: Json) => altaServerName(iso.space, c.id);
+  const rendered: { chart: Json; agent: string }[] = [];
+  for (const c of charts) {
+    const agents = (c.agents ?? []) as Json[];
+    for (const a of agents) {
+      const input = { chart: c.id, agent: runtimeName(iso.space, a.id), owner: { chart: c.id, revision: 1, space: iso.space }, files: [],
+        ...(a.permissions?.tools ? { tools: { allow: a.permissions.tools.allow ?? [], deny: a.permissions.tools.deny ?? [] } } : {}),
+        alta: altaOf(c), instanceAgents: agents.map(x => runtimeName(iso.space, x.id)) };
+      const r = await call("agent.render", input, "apply");
+      say("threads", `${input.agent}: render`, r?.ok === true, r?.ok ? `rendered as an instance of ${iso.space}, Alta's server ${input.alta}` : String(r?.error ?? "failed"));
+      if (r?.ok === true) rendered.push({ chart: c, agent: input.agent });
+    }
+  }
+  for (const { chart, agent } of rendered) {
+    for (const other of charts) {
+      const server = altaOf(other), own = other.id === chart.id;
+      const k = await call("check", { type: "agent", id: agent, server }, "check");
+      if (own) {
+        const ok = registers ? k?.status === "pass" : k?.status !== "unverifiable";
+        say("threads", `${agent}: own server`, ok, `${k?.status}: ${k?.detail ?? k?.error ?? ""}${registers ? "" : " (this adapter registers no MCP server)"}`);
+      } else say("threads", `${agent}: not ${other.id}'s server`, k?.status === "fail", `${k?.status}: ${k?.detail ?? k?.error ?? ""}`);
+    }
+  }
+  for (const { chart, agent } of rendered) {
+    const gone = await call("agent.remove", { chart: chart.id, agent }, "apply");
+    if (gone?.ok !== true) say("threads", `${agent}: remove`, false, String(gone?.error ?? "failed"));
   }
 }
 

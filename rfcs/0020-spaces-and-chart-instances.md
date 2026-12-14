@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | State | draft |
-| Format | `alta.spaces/0.1` (new); `alta.chart/0.1` (`space`, `mcp.<server>.share`, render marks `space` and `space_title`, new); `alta.system/1` (`spaces`, `releases[].space`, `todo[].space`, object ids); `alta.event/0.1` (`space`, new); `alta.run/0.1` (`space`, new); `alta.runtime/0.1` (`Owner.space`, runtime names, `RenderInput.alta`); `alta.grants/0.1` (`space`); Alta's own MCP server registered per instance (executors `alta.connect`, `alta.disconnect`, check `alta-mcp`, new) |
+| Format | `alta.spaces/0.1` (new); `alta.chart/0.1` (`space`, `mcp.<server>.share`, render marks `space` and `space_title`, new); `alta.system/1` (`spaces`, `releases[].space`, `todo[].space`, object ids); `alta.event/0.1` (`space`, new); `alta.run/0.1` (`space`, new); `alta.runtime/0.1` (`Owner.space`, runtime names, `RenderInput.alta`, `RenderInput.instanceAgents`, `McpInput.agents`, manifest `separation`); `alta.grants/0.1` (`space`); Alta's own MCP server registered per instance (executors `alta.connect`, `alta.disconnect`, check `alta-mcp`, new) |
 | Issue | none (asked by the owner on 2026-12-14) |
 | Authors | the maintainers |
 
@@ -509,7 +509,10 @@ page `docs/standards/alta-spaces-0.1.md`. Examples: `examples/spaces/spaces.json
    checked, not proven. Consequence: in a chart of several agents that allow the same Alta tool, one can write a
    document or open a thread as another of the same chart. Recommended: accept for this version (the owner consented
    to all of them at once, and the consent lists who allows which tool), and drop `as` for a proven agent once a
-   runtime tells an MCP server which agent calls (OpenClaw: not documented).
+   runtime tells an MCP server which agent calls (OpenClaw: verified that it sends no agent identity to an MCP server).
+   A proven agent is possible with what OpenClaw has: one Alta server entry and token per agent instead of per
+   instance, each agent's switches naming only its own entry. Not done in this version (one entry, one token and one
+   line of the runtime's environment file per agent).
 4. **A sign-in tool per space** (two GitHub accounts). Recommended: not in this RFC; the MCP route covers it now, and
    an `account` argument of `signin.cli` tools comes with its own RFC when a tool supports it.
 5. **Do machine flows hear every space?** Recommended: yes, they are the owner's own; a later `on[].space` may narrow.
@@ -517,10 +520,12 @@ page `docs/standards/alta-spaces-0.1.md`. Examples: `examples/spaces/spaces.json
    flows API does; the tool says so and the proof `alta-mcp` fails until it runs. A later service of `alta-os` may
    keep it up.
 7. **How many spaces.** Recommended: 16, the bound of the file; a machine's resources are the real limit.
-8. **Several channel groups of one Telegram bot.** Recommended: the adapter keeps one group per talk entry with the
-   same bot; until it does, a space has one group and the others are refused with the reason.
-9. **Limiting `agent.send` to one instance** on OpenClaw. Recommended: RFC 0023 §10 checks what the runtime offers;
-   until then these tools are narrowed in every space as soon as a second space exists.
+8. **Several channel groups of one Telegram bot.** Answered: one bot serves any number of groups and forum topics on
+   OpenClaw, and the adapter keeps one group per talk entry (executor `channel.group`, below). A bot cannot create a
+   group (the Telegram Bot API has none): the owner creates it and gives its chat id.
+9. **Limiting `agent.send` to one instance** on OpenClaw. Answered: OpenClaw holds sends and starts per agent
+   (`agents.entries.<id>.tools.agentToAgent.send`, `subagents.allowAgents`), written at every `agent.render`; reads
+   of other sessions only machine-wide (`tools.sessions.visibility`), set by its own step (below).
 
 ## Changes during comment
 
@@ -626,3 +631,42 @@ threads); these changes follow the code:
   above): its uid names no space, and the conditions its steps write go to the record that uid finds.
 - **Removing an instance ends what it holds in its space**: its threads are stopped and its agreements (RFC 0022) end,
   journaled `ended`; removing a space stops its threads before its folders go to the archive.
+
+Wave 3, the OpenClaw adapter (read in OpenClaw's source and docs, 2026.11.1 to 2026.12.10); these changes follow the
+code:
+
+- **Agent ids (§5).** The adapter takes `^[a-z][a-z0-9-]{0,63}$`, never `openclaw` nor `crestodian` (OpenClaw's own),
+  and fails when `openclaw agents add --json` answers another `agentId` than the one asked: OpenClaw rewrites a
+  malformed id in silence (lower case, other characters to `-`, cut at 64). The fake OpenClaw of the tests rewrites
+  ids the same way and refuses a key of `agents.entries` over 64.
+- **Alta's server per instance in an agent's switches (§6).** At `agent.render` OpenClaw's tools of an agent name the
+  instance's server (`alta-<10 hex>__thread_open`), never `alta__…`. An MCP server is registered under 30 characters at
+  most, and a unit whose server part is over 30 or whose name is over 64 is refused (OpenClaw cuts both and matches
+  its policy on the cut name). Each instance's entry says `codex.agents`, the runtime names of its agents that allow
+  one of its tools (`McpInput.agents`), so OpenClaw's Codex harness does not hand it to every agent.
+- **Other agents (§6).** `RenderInput.instanceAgents` lists the runtime names of the instance's agents. For every agent
+  the adapter writes `tools.agentToAgent.send` (the other agents of its instance when its chart allows a multi tool,
+  else none) and `subagents.allowAgents` (itself, and the others when it may start or spawn one); an agent of a space
+  allowed `channel.send` gets `tools.message.crossContext` off (no message into another conversation). The multi tools
+  are therefore not narrowed on OpenClaw. Reads of other sessions (`sessions_list`, `sessions_history`,
+  `sessions_search`) can be held only machine-wide: the manifest's new field `separation` (`{ "tools.sessions.visibility":
+  "agent" }`) makes the plan of an instance of a space other than `default` set it with `runtime.config-set`, its own
+  card (capability `setup`), before the first agent, skipped once set. It narrows the owner's own agents too, and
+  the card says so. Agents rendered before this change keep OpenClaw's default until their chart is rendered again;
+  OpenClaw's own agents that no chart renders are not changed.
+- **The place to talk (§8).** OpenClaw keeps a group by its chat id, not by a name. The executor `channel.group
+  { channel, group, agent, chat?, topic? }` (capability `setup`, `bind { kind: "channel", args: { group, agent, … } }`)
+  allows the group (`channels.telegram.groups.<chat id>`, no @mention needed) and routes it to one agent: the whole
+  group by a peer binding in `bindings` (the array read, then written back with this route in place), or one forum
+  topic by `channels.telegram.groups.<chat id>.topics.<topic>.agentId`. The adapter's own map
+  (`~/.openclaw/alta-groups.json`, 0600) keeps `<space>--<talk id>` → chat id. Until the chat id is given (the owner
+  created the group and added the bot), the card waits for the group and writes nothing. A forum topic has no command
+  in OpenClaw: the owner, or an agent's `message` tool, makes it. Which step of a plan names the group is left to the
+  server (the plan of a space's talk).
+- **Conformance.** `alta runtime test <id> --live` renders the two threads charts as two instances of one space and
+  checks, with the check `agent { id, server }` (new field `server`: the agent's switches reach a tool of that MCP
+  server), that each agent reaches its own instance's Alta server and never the other's.
+- **Hermes.** Its adapter answers no `mcp.set`, so Alta's server is never registered there: its manifest no longer maps
+  the four `knowledge.*` tools, `thread.open` and `thread.read` (narrowed, rule 3), and a unit of the server `alta` is
+  written with the instance's server; MCP servers live in each Hermes profile's own config, so an agent never reaches
+  another instance's server. A space's group (`channel.group`) is refused there.

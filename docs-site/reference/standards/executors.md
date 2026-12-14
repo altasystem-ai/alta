@@ -38,6 +38,7 @@ What a step can do on the owner's machine: `run.do` names one of these, and noth
 | [`app.open`](#app-open) | Opens an app (the runtime's, Alta). Changes nothing: no card. | none (one click) | macos | no |
 | [`channel.connect`](#channel-connect) | Connects a chat channel (Telegram, WhatsApp): the bot token typed in the card, or the channel's own login. | plan card | macos, linux | yes |
 | [`channel.pair-approve`](#channel-pair-approve) | Approves the pairing code a chat channel sent, through the runtime. | plan card | macos, linux | yes |
+| [`channel.group`](#channel-group) | Routes a space's chat group to one agent, on the bot already connected: the whole group or one forum topic. The owner creates the group and adds the bot (a bot cannot create one); the card waits for the group's id until it is given. Undone by putting the routes before back. | plan card | macos, linux | yes |
 | [`alert.connect`](#alert-connect) | Sets the owner's alert channel (`~/.config/alta/alert.json`, mode 600) from the provider a need is bound to (`provider`, any provider id, such as `need:alert`): the guard then tells the owner there by itself, even when the runtime is down. For Telegram: the owner's group the install recorded, and a reference to where Alta keeps the bot token, never the token. A provider with no alert form: the card says so and the step is Unsupported, not a failure. Undone by putting the file before back. | plan card | macos, linux | yes |
 | [`transcription.connect`](#transcription-connect) | Lets the runtime transcribe voice notes on this machine, with whisper-cli and the voice model the module `local-transcription` installs. Keeps an audio model or a Talk voice already set; undone by putting the settings before back. | plan card | macos, linux | no |
 | [`connector.connect`](#connector-connect) | Connects a Google account: Google's page opens in the browser, the token goes to the Keychain. | plan card | macos | no |
@@ -395,7 +396,7 @@ Changes one setting of the runtime, from the closed list of its manifest; the ol
 
 | Argument | Kind | Values or bounds | Required |
 |---|---|---|---|
-| `path` | choice | `cron.catch_up_missed`, `display.language`, `talk.provider`, `talk.speechLocale`, `update.channel`, `update.checkOnStart` | yes |
+| `path` | choice | `cron.catch_up_missed`, `display.language`, `talk.provider`, `talk.speechLocale`, `tools.sessions.visibility`, `update.channel`, `update.checkOnStart` | yes |
 | `value` | text | at most 500 characters | yes |
 
 **Card** plan card · **Writes** yes · **Undo** by the engine · **Capability** `setup` (`--allow-setup`) · **Runs on** macos, linux · hosted
@@ -460,6 +461,24 @@ Approves the pairing code a chat channel sent, through the runtime.
 
 ```json
 "run":  { "do": "channel.pair-approve", "args": { "channel": "telegram", "code": { "input": "code" }} }
+```
+
+## `channel.group` {#channel-group}
+
+Routes a space's chat group to one agent, on the bot already connected: the whole group or one forum topic. The owner creates the group and adds the bot (a bot cannot create one); the card waits for the group's id until it is given. Undone by putting the routes before back.
+
+| Argument | Kind | Values or bounds | Required |
+|---|---|---|---|
+| `channel` | choice | `telegram` | yes |
+| `group` | text | at most 64 characters, `^[a-z][a-z0-9-]{0,63}$` | yes |
+| `agent` | text | at most 64 characters, `^[a-z][a-z0-9-]{0,63}$` | yes |
+| `chat` | text | at most 24 characters, `^-[1-9][0-9]{4,20}$` | no |
+| `topic` | text | at most 10 characters, `^[1-9][0-9]{0,9}$` | no |
+
+**Card** plan card · **Writes** yes · **Undo** by the engine · **Capability** `setup` (`--allow-setup`) · **Runs on** macos, linux · hosted
+
+```json
+"run":  { "do": "channel.group", "args": { "channel": "telegram", "group": { "input": "group" }, "agent": { "input": "agent" }} }
 ```
 
 ## `alert.connect` {#alert-connect}

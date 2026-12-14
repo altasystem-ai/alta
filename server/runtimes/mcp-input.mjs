@@ -12,6 +12,9 @@
 //                   PyPI: `uvx <package>==<version> …args`. The program is the absolute path found on this machine,
 //                   else its name. (Alta's own server is no chart's: alta.connect gives its input, server/alta-mcp/.)
 //   http            an online server: { url, transport, headers }
+//   agents          the runtime names of the agents of the instance that allow one of its tools (`mcp.<id>.<tool>`):
+//                   a runtime that hands a server to every agent unless told gives it to
+//                   these only. Absent for a server shared with the space (`share: "space"`): other instances use it.
 //   secrets         [{ arg, label }]: the run's secret arguments (secret1 …) and their words. In `env` and `headers` a
 //                   value is a text, or { secret: "<arg>" } for a secret the run carries (ctx.secrets), never its value.
 //
@@ -40,7 +43,10 @@ export function mcpInput({ chart, server, space } = {}) {
   const name = SP.runtimeName(scope, spec.name);
   if (name.length > SP.RUNTIME_SERVER_MAX) return { chart, server, error: `${name} is longer than the runtime takes for an MCP server (${SP.RUNTIME_SERVER_MAX})` };
   const words = new Map(M.mcpSecrets(M.mcpOf(c.chart)[server]).map(x => [x.arg, x.label]));
-  const out = { chart, server, owner: ownerLabel({ ...c.release, chart }), name, secrets: spec.secrets.map(x => ({ arg: x.arg, label: words.get(x.arg) })) };
+  const shared = M.mcpOf(c.chart)[server]?.share === "space";
+  const agents = shared ? null : (c.chart.agents ?? []).filter(a => typeof a?.id === "string" && a.id !== "main"
+    && (a.permissions?.tools?.allow ?? []).some(t => typeof t === "string" && t.startsWith(`mcp.${server}.`) && !(a.permissions?.tools?.deny ?? []).includes(t))).map(a => SP.runtimeName(scope, a.id));
+  const out = { chart, server, owner: ownerLabel({ ...c.release, chart }), name, ...(agents ? { agents } : {}), secrets: spec.secrets.map(x => ({ arg: x.arg, label: words.get(x.arg) })) };
   if (spec.way === "url") return { ...out, http: { url: spec.url, transport: spec.transport, headers: spec.headers } };
   const run = spec.way === "npm"
     ? { command: program("npx"), args: ["-y", `${spec.package}@${spec.version}`, ...spec.args] }
