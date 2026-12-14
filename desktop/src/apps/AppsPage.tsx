@@ -10,22 +10,22 @@ import type { App } from "./apps";
 const DOCS = "https://docs.altasystem.ai";
 
 /** The apps announced and not yet in Alta OS: shown as coming, whatever the server serves. */
-export const COMING: { id: string; name: string; summary: Key; glyph: string; docs: Record<Lang, string> }[] = [
+export const COMING: { id: string; name: string; summary: Key; glyph: string; docs: string }[] = [
   {
     id: "alta.world", name: "Alta World", summary: "apps.world.summary",
     // A globe: its outline, the equator and one meridian.
     glyph: "M10 3a7 7 0 1 0 0 14a7 7 0 1 0 0-14z M3 10h14 M10 3c2 2 3 4.5 3 7s-1 5-3 7c-2-2-3-4.5-3-7s1-5 3-7z",
-    docs: { en: `${DOCS}/world/`, fr: `${DOCS}/world/fr/` },
+    docs: `${DOCS}/world/`,
   },
   {
     id: "alta.company", name: "Alta Company", summary: "apps.company.summary",
     // Two buildings side by side, with windows.
     glyph: "M3 17V5h8v12 M11 9h6v8 M2 17h16 M6 8h2 M6 11h2 M6 14h2 M14 12h0.5 M14 14.5h0.5",
-    docs: { en: `${DOCS}/company/`, fr: `${DOCS}/company/fr/` },
+    docs: `${DOCS}/company/`,
   },
 ];
 
-export const guideUrl = (lang: Lang) => `${DOCS}${lang === "fr" ? "/fr" : ""}/start/alta-os#apps`;
+export const GUIDE_URL = `${DOCS}/start/alta-os#apps`;
 export const SPEC_URL = `${DOCS}/reference/advanced/specs/alta-app-0.1`;
 
 function Glyph({ d, size = 18 }: { d: string; size?: number }) {
@@ -86,7 +86,7 @@ export function AppsPage({ lang, apps }: { lang: Lang; apps: App[] }) {
                     </div>
                     <p className="apps-card-summary">{tr(lang, c.summary)}</p>
                     <div className="apps-card-foot">
-                      <a className="link" href={c.docs[lang]} target="_blank" rel="noreferrer">{tr(lang, "apps.docs")} ↗</a>
+                      <a className="link" href={c.docs} target="_blank" rel="noreferrer">{tr(lang, "apps.docs")} ↗</a>
                     </div>
                   </div>
                 </article>
@@ -100,7 +100,7 @@ export function AppsPage({ lang, apps }: { lang: Lang; apps: App[] }) {
           { text: tr(lang, "apps.add.lint"), command: tr(lang, "apps.add.lintCommand") },
           { text: tr(lang, "apps.add.run"), command: tr(lang, "apps.add.runCommand") },
         ]} links={[
-          { href: guideUrl(lang), words: tr(lang, "apps.add.guide"), strong: true },
+          { href: GUIDE_URL, words: tr(lang, "apps.add.guide"), strong: true },
           { href: SPEC_URL, words: tr(lang, "apps.add.spec") },
         ]} />
       </div>

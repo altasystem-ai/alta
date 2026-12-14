@@ -2,7 +2,7 @@
 // its HTML (`/quickstart` → `/quickstart.md`), without components, with its code blocks drawn from their files; and
 // two indexes: /llms.txt (a summary, instructions for an agent, then every public English page by section with its
 // description, the pages to read first leading each section) and /llms-full.txt (the English pages in one file).
-// French pages get their .md too, and /fr/llms.txt lists them.
+// The French pages are out of the build for now (srcExclude in each space's config).
 // Every space of the documentation uses it (sites.mjs, SPACES), each at its own address.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -115,7 +115,8 @@ export function writeLlms(outDir, pages, site = "docs") {
     writeFileSync(target, page.md);
     done.push({ rel, ...page });
   }
-  for (const [lang, prefix] of [["en", ""], ["fr", "fr/"]]) {
+  // English only for now: the French pages are kept in the repository, out of the build.
+  for (const [lang, prefix] of [["en", ""]]) {
     const mine = done.filter(p => (lang === "fr" ? p.rel.startsWith("fr/") : !p.rel.startsWith("fr/")) && (!enOnly.test(p.rel) || (lang === "en" && p.rel in also)));
     const lines = [`# ${title}${lang === "fr" ? " (français)" : ""}`, "", `> ${summary}`, "", ...(lang === "en" ? instructions.flatMap(l => [l, ""]) : [])];
     // The pages an agent reads first lead their section (`first`, in that order); the others follow by path.

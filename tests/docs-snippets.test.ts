@@ -217,13 +217,13 @@ describe("the built site in a browser", () => {
   for (const [w, h] of [[1440, 900], [390, 844]]) it(`at ${w} px: the landing's command is visible without scrolling, no page scrolls sideways`, async (ctx) => {
     if (!browser) return ctx.skip();
     const tab = await browser.newPage({ viewport: { width: w, height: h } });
-    for (const p of ["/", "/fr/"]) {
+    for (const p of ["/"]) {
       await tab.goto(base + p);
       const box = await tab.locator(".alta-hero-cmd").boundingBox();
       expect(box, p).not.toBeNull();
       expect(box!.y + box!.height, p).toBeLessThanOrEqual(h);
     }
-    for (const p of ["/", "/start/quickstart", "/fr/start/quickstart", "/start/install", "/reference/errors", "/reference/", "/marketplace/", "/marketplace/find-and-install", "/fr/marketplace/publish", "/charts/concepts/locality", "/ui/components/", "/contribute/"]) {
+    for (const p of ["/", "/start/quickstart", "/start/install", "/reference/errors", "/reference/", "/marketplace/", "/marketplace/find-and-install", "/marketplace/publish", "/charts/concepts/locality", "/ui/components/", "/contribute/"]) {
       await tab.goto(base + p);
       expect(await tab.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), p).toBeLessThanOrEqual(0);
     }

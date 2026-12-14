@@ -5,7 +5,7 @@ import { HowTo } from "../chrome/HowTo";
 import { tr, type Key, type Lang } from "../i18n/strings";
 
 const DOCS = "https://docs.altasystem.ai";
-export const guideUrl = (lang: Lang) => `${DOCS}${lang === "fr" ? "/fr" : ""}/charts/guides/ship-flows`;
+export const GUIDE_URL = `${DOCS}/charts/guides/ship-flows`;
 export const SPEC_URL = `${DOCS}/reference/advanced/specs/alta-flow-0.1`;
 
 /** Who does a step, as the graph draws them (1.5 px strokes, square ends). */
@@ -66,7 +66,7 @@ export function FlowsEmpty({ lang }: { lang: Lang }) {
         { text: tr(lang, "flows.add.lint"), command: tr(lang, "flows.add.lintCommand") },
         { text: tr(lang, "flows.add.install"), command: tr(lang, "flows.add.installCommand") },
       ]} links={[
-        { href: guideUrl(lang), words: tr(lang, "flows.add.guide"), strong: true },
+        { href: GUIDE_URL, words: tr(lang, "flows.add.guide"), strong: true },
         { href: SPEC_URL, words: tr(lang, "flows.add.spec") },
       ]} />
     </div>

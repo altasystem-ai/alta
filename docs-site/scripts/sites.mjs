@@ -19,25 +19,25 @@ export const ORIGIN = "https://docs.altasystem.ai";
 /**
  * The spaces of the documentation, global first. `dir` is the VitePress site's folder (relative to the repository),
  * `base` its path on the site, `name` the words of the product switcher, `title` the site's title, `label` the small
- * product label next to the logo (none for the global space), `langs` its languages (English at the base, French
- * under fr/), `tone` how its French addresses the reader, `accent` its accent colour in light and dark mode (none: the
+ * product label next to the logo (none for the global space), `langs` its languages built (English only for now: the
+ * French pages stay in each space's fr/ folder, out of the build), `tone` how its French addresses the reader, `accent` its accent colour in light and dark mode (none: the
  * theme's own blue), applied through the design tokens (docs-site/.vitepress/shared.ts, accentCss). Each accent reads
  * at WCAG AA on every surface of its mode (tests/docs-site.test.ts).
  */
 export const SPACES = [
   {
     id: "docs", dir: "docs-site", base: "/", name: { en: "Alta docs", fr: "Doc Alta" }, title: "Alta OS", label: null,
-    langs: ["en", "fr"], tone: "tu", accent: null,
+    langs: ["en"], tone: "tu", accent: null,
   },
   {
     id: "world", dir: "docs-world", base: "/world/", name: { en: "Alta World", fr: "Alta World" }, title: "Alta World", label: "World",
-    langs: ["en", "fr"], tone: "tu",
+    langs: ["en"], tone: "tu",
     // The game's own accent (client/styles/base.css, --accent: #f80) in dark mode; the same orange, deepened, on paper.
     accent: { light: "#a65300", lightHover: "#7f4000", dark: "#ff8800", darkHover: "#ffa033" },
   },
   {
     id: "company", dir: "docs-company", base: "/company/", name: { en: "Alta Company", fr: "Alta Company" }, title: "Alta Company", label: "Company",
-    langs: ["en", "fr"], tone: "vous",
+    langs: ["en"], tone: "vous",
     // Sober: the warm graphite of the Alta design system (docs/ui/alta-theme-source.md, ink-secondary).
     accent: { light: "#48443e", lightHover: "#0a0a0a", dark: "#bdb7ac", darkHover: "#f5f1e8" },
   },
