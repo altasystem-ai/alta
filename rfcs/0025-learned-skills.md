@@ -2,8 +2,8 @@
 
 | | |
 |---|---|
-| State | draft |
-| Format | `alta.chart/0.1` (`skills[].learned`), `alta.flow/0.1` (an output of kind `skill`), executors (`skill.give`), `alta.system/1` (`skills.learned`). Optional |
+| State | accepted |
+| Format | `alta.skill/0.1` (new), `alta.flow/0.1` (`skills`), `alta.run/0.1` (`skills`), executors (`skill.give`). Optional. Later: `alta.chart/0.1` (`skills[].learned`), `alta.system/1` (`skills.learned`) |
 | Issue | none (asked by the owner on 2026-12-14) |
 | Authors | the maintainers |
 
@@ -143,3 +143,20 @@ are read once by its install script and added to the store (the module has no re
   twice. Is a per-agent variant needed?
 
 ## Changes during comment
+
+What was built, and where it differs from the proposal above (the format page is
+[alta-skill-0.1](../docs/standards/alta-skill-0.1.md)):
+
+- **The store** is `~/.local/share/alta/skills/<name>/` (`skill.json`, `revisions/<n>/`), as in §1. The skill's name is
+  the `name` of its `SKILL.md`: the flow gives no slug. A revision records `{ n, at, flow, run }`; the count of sources
+  is the flow's own business (a file of the skill folder), not the store's. Text files only.
+- **A flow delivers a skill** with a field of its own, `skills: <name>[]`, beside `outputs`, which stays a list of
+  names (§2 proposed an output of kind `skill`). The engine keeps the folder when the run ends `done`; a folder that
+  cannot be kept ends the run `failed`. Rule `flow.skills`.
+- **`skill.give`** is as in §3, with no undo: giving an earlier revision puts it back, and the folder replaced goes to
+  the archive. The plan card names the skill, the revision and the agent's folder. `given` is noted in `skill.json`.
+- `GET /api/skills` reads the store.
+- **Not built yet**: `skills[].learned` on a chart (§4: the learned revision in place of the chart's own on
+  `agent.create`, and "learn again" from the chart's page), `skills.learned` and the "newer revision" todo in the
+  machine's document (§5), the automatic giving of a new revision, and a page. Until then a skill is given through
+  `/api/runs` (plan, agreement, run), like any step.

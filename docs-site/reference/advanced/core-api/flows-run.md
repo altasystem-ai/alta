@@ -93,12 +93,29 @@ interface Run {
   /** The lists its steps wrote, by name (the flow's `each` on a name a step writes): the items the steps of each one
    *  run for, in the order written. A name is absent until its step is done. */
   lists?: Record<string, ListItem[]>;
+  /** The skills the engine kept when the run ended done (the flow's `skills`): the name written, the skill's name in
+   *  the machine's store and the revision it became. */
+  skills?: KeptSkill[];
   /** The event that started it, when no person did (the flow's `on`): its name, its id, and how many runs deep. */
   cause?: RunCause;
   error?: string;
   startedAt: string;
   endedAt?: string;
 }
+```
+
+### `KeptSkill` <Badge type="info" text="interface" />
+
+```ts
+interface KeptSkill { name: string; skill: string; revision: number }
+```
+
+### `Kept` <Badge type="info" text="type" />
+
+What keeping one skill folder gave (server/skills/store.mjs `keepSkill`).
+
+```ts
+type Kept = { name: string } & ({ ok: true; slug: string; revision: number } | { ok: false; error: string });
 ```
 
 ### `RunCause` <Badge type="info" text="interface" />
@@ -271,6 +288,15 @@ for a person still waits. A run `retryProblem` refuses is left as it is.
 
 ```ts
 function retryRun(flow: Flow, run: Run): Run
+```
+
+### `delivered` <Badge type="info" text="function" />
+
+A run that ended done, once the engine tried to keep the skills its flow names: with them, or failed when one could
+not be kept (nothing of the steps is lost: the run's folder still holds what they wrote).
+
+```ts
+function delivered(run: Run, kept: Kept[], now: string): Run
 ```
 
 ### `stop` <Badge type="info" text="function" />

@@ -579,6 +579,11 @@ export async function updateDueCharts(host, { drivable } = {}) {
     const c = folder ? readJson(join(folder, "chart.json")) : null;
     const offered = c?.version;
     if (!K.updateDue(r, offered)) continue;
+    // A version that asks for more than the owner agreed to (a widening) never updates in the background: it waits
+    // for the owner's update, with its consent screen.
+    const was = r.kept ? readJson(join(r.kept, "chart.json")) : null;
+    const wider = was ? C.widenings(was, c) : ["the installed version's files are not kept here"];
+    if (wider.length) { out.push({ id, from: r.version, to: offered, ok: false, error: "Widens", widens: wider }); continue; }
     // The values and the bindings the new version still has; a new value takes its default, a new need is bound as at
     // an install.
     const bindings = Object.fromEntries(Object.entries(r.bindings ?? {}).filter(([n]) => c.needs && Object.hasOwn(c.needs, n)));

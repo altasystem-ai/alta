@@ -1450,6 +1450,11 @@
   "summary": "An output is written by no step, or the flow names no output (a warning)."
  },
  {
+  "id": "flow.skills",
+  "space": "protocol",
+  "summary": "A name of `skills` is written by no step, by a step that runs once per item, or is listed twice."
+ },
+ {
   "id": "flow.approve",
   "space": "protocol",
   "summary": "The flow runs scripts and its folder changed since the owner approved it."
