@@ -21,7 +21,7 @@ description: "Installe Alta OS et la commande alta, crée un Agent Chart, instal
 
 Télécharge l'app depuis la [version Alta OS 0.2.5](https://github.com/altasystem-ai/alta/releases/tag/v0.2.5), fais-la glisser dans Applications et ouvre-la.
 
-L'app s'ouvre sur sa page **Installation**. Fais les étapes jusqu'à **Donner son nom à l'assistant**. Les suivantes peuvent attendre.
+L'app s'ouvre sur sa page **Installation**. Réponds à ses questions et laisse l'installation se terminer.
 
 Garde l'app ouverte : `alta` installe les charts par elle. Détails : [Installer Alta OS](/fr/start/alta-os).
 
@@ -147,7 +147,7 @@ openclaw agent --agent morning-brief -m "Qui es-tu ?"
 | --- | --- |
 | Il ne joint aucun serveur | Ouvre l'app Alta OS, puis relance la commande. |
 | `morning-brief` n'est pas un chart que la machine connaît | Ajoute `./` devant le dossier : `./morning-brief`. |
-| Le chart a besoin de `alta-os` | Fais l'installation d'Alta OS jusqu'à **Donner son nom à l'assistant**. |
+| Le chart a besoin de `alta-os` | Termine l'installation d'Alta OS. |
 | L'id est déjà pris | Change `"id"` dans `chart.json` : un chart d'Alta OS lui-même a cet id. |
 
 D'autres cas : [Dépannage](/fr/troubleshooting).

@@ -123,7 +123,7 @@ export const PART_ITEMS = {
   mind: {
     duration: t("5 to 15 min", "5 à 15 min"), size: t("about 600 MB", "environ 600 Mo"),
     items: [
-      { ids: ["R2"], name: t("Its model", "Son modèle"), what: t("what it thinks with", "ce avec quoi il pense") },
+      { ids: ["R2"], name: t("The AI of the agent", "L'IA de l'agent"), what: t("Claude, ChatGPT or a model on this machine", "Claude, ChatGPT ou un modèle sur cette machine") },
       { ids: ["R3", "R4"], name: "Claude Code", what: t("installed and signed in", "installé et connecté") },
       { ids: ["R7", "R8"], name: t("The main agent", "L'agent principal"), what: t("OpenClaw's, with its model", "celui d'OpenClaw, avec son modèle") },
       { ids: ["R9"], name: t("A background service", "Un service en arrière-plan"), what: t("keeps it running", "le garde allumé") },
@@ -157,7 +157,7 @@ export const PART_ITEMS = {
   modules: {
     duration: t("1 to 5 min", "1 à 5 min"),
     items: [
-      { ids: ["W"], name: t("The modules", "Les modules"), what: t("the chosen ones", "ceux qui ont été choisis") },
+      { ids: ["W"], name: t("Skills for the agents", "Compétences des agents"), what: t("the modules of this setup", "les modules de cette installation") },
       { ids: ["M2"], name: t("Task boards", "Tableaux de tâches"), what: t("one per team", "un par équipe") },
       { ids: ["M3", "Y1", "Y2"], name: t("The automations", "Les automatisations"), what: t("each turned on once", "chacune allumée une fois") },
     ],
