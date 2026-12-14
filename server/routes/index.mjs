@@ -35,7 +35,8 @@ export const TABLE = [
   { file: "telemetry.mjs", paths: ["/api/telemetry"], lot: "D10" },     // the owner's telemetry answer: off until answered
   { file: "system.mjs", paths: ["/api/system"], lot: "C" },            // this machine's alta.system/1 document; read only
   { file: "flows.mjs", paths: ["/api/flows"], lot: "C" },              // flows and their runs; actions need --allow-flows (cap per route)
-  { file: "events.mjs", paths: ["/api/events"], lot: "C" },            // the machine's events: read, and say one a chart declares
+  { file: "events.mjs", paths: ["/api/events"], lot: "C" },
+  { file: "decisions.mjs", paths: ["/api/decisions", "/api/agreements"], lot: "C" },  // the owner's queue of decisions and standing agreements            // the machine's events: read, and say one a chart declares
   { file: "apps.mjs", paths: ["/api/apps"], lot: "C" },                // the apps for Alta OS of this server (rfcs/0017); read only
   { file: "update.mjs", paths: ["/api/update"], lot: "C" },            // the Mac app's own updates: off outside the built app
 ];

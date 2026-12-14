@@ -237,11 +237,16 @@ export function takeRetry(id) {
 }
 
 /** Keeps the run as it is now, and says what moved since it was last kept (the run's events, server/events/runs.mjs). */
+// What this process does when a run is saved, besides its events (the server's queue of decisions: onRunSaved).
+const savedHooks = [];
+/** Calls `f(run)` after each run this process saves; `f` never stops the save. */
+export const onRunSaved = f => { savedHooks.push(f); };
 export const saveRun = run => {
   const before = loadRun(run.id);
   mkdirSync(runDir(run.id), { recursive: true, mode: 0o700 });
   writeJson(join(runDir(run.id), "run.json"), run);
   tellRun(before, run, () => runFlow(run.id).flow);
+  for (const f of savedHooks) { try { f(run); } catch { /* a run never waits on what watches it */ } }
   return run;
 };
 export const loadRun = id => readJson(join(runDir(id), "run.json"), null);

@@ -6,6 +6,7 @@
 import type { Flow } from "../flows/flow";
 import type { Run, StepRun } from "../flows/run";
 import { MAX_EVENT_TEXT, type EventValue } from "./events";
+import { keptOf } from "../flows/pick";
 
 export interface RunEvent { id: string; name: string; at: string; data: Record<string, EventValue> }
 
@@ -50,7 +51,9 @@ export function runEvents(flow: Flow, before: Run | null, after: Run): RunEvent[
     const agent = who ? { ...who, round } : null;
     if (now.state === "done" || saidNo) {
       const verdict = saidNo ? "no" : now.verdict;
-      if (step.by === "human") say(`${at}.answered`, "person.answered", ended, { ...here, ask: step.ask, ms: took, verdict });
+      // A pick says how many items were kept: none when its no sent the work back.
+      const picked = step.ask === "pick" ? (saidNo ? 0 : keptOf(now.note)) : undefined;
+      if (step.by === "human") say(`${at}.answered`, "person.answered", ended, { ...here, ask: step.ask, ms: took, verdict, picked });
       else say(`${at}.done`, "flow.step.done", ended, { ...here, by: step.by, agent: step.agent, ms: took, verdict });
       if (agent) say(`${at}.agent-answered`, "agent.answered", ended, { ...agent, ms: took, verdict });
       // What the step says of its own when it is done (`emits`): the flow's facts, and where it comes from.

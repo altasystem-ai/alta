@@ -20,8 +20,11 @@ export function runSummary(run) {
 /** Newest first. */
 export const newestFirst = runs => [...runs].sort((a, b) => String(b.startedAt).localeCompare(String(a.startedAt)) || String(b.id).localeCompare(String(a.id)));
 
-/** Every instance that waits for a person, all runs, oldest first. `pairs`: `{ run, flow }` (the run's own copy of the flow). */
-export function askingRows(pairs) {
+/**
+ * Every instance that waits for a person, all runs, oldest first. `pairs`: `{ run, flow }` (the run's own copy of the
+ * flow). `countOf(run, key)`: how many items a pick offers (the caller reads its items.json), absent when unknown.
+ */
+export function askingRows(pairs, { countOf } = {}) {
   const rows = [];
   for (const { run, flow } of pairs) {
     if (TERMINAL.includes(run.state) || !flow) continue;
@@ -29,8 +32,10 @@ export function askingRows(pairs) {
       if (r.state !== "asking") continue;
       const s = flow.steps.find(x => x.id === r.step);
       if (!s) continue;
+      const count = s.ask === "pick" ? countOf?.(run, key) : undefined;
       rows.push({ run: run.id, ...(run.title ? { runTitle: run.title } : {}), flow: flow.id, flowTitle: flow.title, key, step: r.step,
-        ...(r.item !== undefined ? { item: r.item } : {}), title: s.title, ask: s.ask, ...(s.to ? { to: s.to } : {}), since: r.startedAt ?? run.startedAt });
+        ...(r.item !== undefined ? { item: r.item } : {}), title: s.title, ask: s.ask, ...(s.to ? { to: s.to } : {}),
+        ...(Number.isInteger(count) ? { count } : {}), ...(typeof run.space === "string" ? { space: run.space } : {}), since: r.startedAt ?? run.startedAt });
     }
   }
   return rows.sort((a, b) => String(a.since).localeCompare(String(b.since)) || a.key.localeCompare(b.key));

@@ -39,7 +39,7 @@ Every exported type, constant and function of the protocol's and the engine's fi
 | [`core/events/run-events.ts`](./events-run-events) | 2 | What a run says as it moves (alta-event-0.1 §3): |
 | [`core/flows/engine.ts`](./flows-engine) | 6 | alta.flow-engine/0.1: |
 | [`core/flows/flow.ts`](./flows-flow) | 51 | alta.flow/0.1: |
-| [`core/flows/pick.ts`](./flows-pick) | 15 | A pick (alta-flow-0.1 §5.4): |
+| [`core/flows/pick.ts`](./flows-pick) | 17 | A pick (alta-flow-0.1 §5.4): |
 | [`core/flows/run.ts`](./flows-run) | 37 | The run of a flow (alta.run/0.1, docs/standards/alta-flow-0.1.md §6): |
 | [`core/install/alta-os.ts`](./install-alta-os) | 15 | The contract of the single Alta OS install script (`alta.install/0.1`), shared by the Mac (native, no Docker) and the cloud image (its Dockerfile runs the same script): |
 | [`core/knowledge/document.ts`](./knowledge-document) | 26 | alta.document/0.1: |

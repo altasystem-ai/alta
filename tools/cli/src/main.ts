@@ -19,6 +19,8 @@
 //   alta attest <dir> --key …  signs a statement about a chart (for publishers; the key is read from a file)
 //   alta repairs policy|list…  the machine's repair policy and the repairs you allow in advance (through its server)
 //   alta flow list|start|status|answer…   the flows of this machine and their runs: start, follow, answer (through its server)
+//   alta decisions [later|notify]  the owner's queue of decisions, every space together, and the budget of messages
+//   alta agreements list|give…  standing agreements: a yes with limits to one review of one flow (through its server)
 //   alta runtime list|new|test the runtimes agents run on: the registry's adapters, a skeleton adapter, the conformance charts
 //   alta telemetry on|off|status   anonymous usage counts: off until you answer (docs/oss/TELEMETRY.md)
 //
@@ -50,6 +52,7 @@ import { attest, repoSign } from "./attest";
 import { verify } from "./verify";
 import { search } from "./search";
 import { repairs } from "./repairs";
+import { agreements, decisions } from "./decisions";
 import { flow } from "./flow";
 import { repoRoot } from "./repo";
 import { telemetryCommand } from "./telemetry";
@@ -63,7 +66,7 @@ export const EXIT = { ok: 0, problems: 1, usage: 2, notYet: 3 } as const;
 export const REPO_CONTENT = ["content", "universes", "examples", "modules", "agents", "engine/chart.json", "apps"];
 
 /** The verbs of `alta`; ALIASES name the same command. */
-export const VERBS = ["chart", "lint", "package", "template", "install", "upgrade", "rollback", "uninstall", "status", "repo", "search", "pull", "verify", "attest", "repairs", "flow", "runtime", "publish", "schemas", "telemetry", "help", "version"] as const;
+export const VERBS = ["chart", "lint", "package", "template", "install", "upgrade", "rollback", "uninstall", "status", "repo", "search", "pull", "verify", "attest", "repairs", "flow", "decisions", "agreements", "runtime", "publish", "schemas", "telemetry", "help", "version"] as const;
 export const ALIASES: Readonly<Record<string, string>> = { check: "lint", pack: "package" };
 /** Verbs kept for later, each with what is missing. Disjoint from VERBS. */
 export const RESERVED_VERBS: Readonly<Record<string, string>> = {
@@ -343,10 +346,10 @@ export const COMMANDS: readonly CommandSpec[] = [
       { title: "Take it back", command: "alta repairs revoke alta-os restart-ollama", server: true },
     ],
     docs: `${DOCS_URL}/reference/cli/repairs` },
-  { verb: "flow", usage: "alta flow list | show <flow> | start <flow> [name=value…] [--title <words>] [--engine local|inngest] | runs [<flow>] | status <run> [--watch] | answer <run> <step[@item]> yes | no \"<comment>\" | --text \"<text>\" | --files <path>… [--by <name>] | retry <run> | cancel <run> | approve <flow> [--yes] [--json] [--server <url>]",
+  { verb: "flow", usage: "alta flow list | show <flow> | start <flow> [name=value…] [--title <words>] [--engine local|inngest] | runs [<flow>] | status <run> [--watch] | answer <run> <step[@item]> yes | no \"<comment>\" | --text \"<text>\" | --files <path>… | --pick <id,id> [\"<comment>\"] | retry <run> | cancel <run> | approve <flow> [--yes] [--json] [--server <url>]",
     summary: "the flows of this machine and their runs, through its server: start a run, follow it step by step, answer the step that waits for a person, take a failed run up again, cancel it",
     args: [
-      { name: "list|show|start|runs|status|answer|retry|cancel|approve", required: true, description: "list: the flows of this machine (id, version, steps, runs, problems or files to approve), its engines, then every step that waits for a person. show: one flow: its inputs (name, kind, required, choices), its steps (who does each: agent, script or person; each, after), its problems, warnings and files to approve. start: start a run with its inputs; a file input is a local path, sent to the server first (read as it is sent, whatever its size). runs: the runs, newest first. status: one run step by step (○ waiting, ✱ running, ? asking, ✓ done, – skipped, ✗ failed), with what a waiting step asks, of whom, and the exact command that answers it. answer: answer a step that waits for a person: a review (yes, or no with what to change), a text or files. retry: a failed run goes on from the step that failed; what was done stays done. cancel: stop a run. approve: the files of a flow and their sha256 as the server reads them now; with --yes, approve these exact files (a flow a chart ships is approved when the chart is installed: this is for a flow whose files changed since)." },
+      { name: "list|show|start|runs|status|answer|retry|cancel|approve", required: true, description: "list: the flows of this machine (id, version, steps, runs, problems or files to approve), its engines, then every step that waits for a person. show: one flow: its inputs (name, kind, required, choices), its steps (who does each: agent, script or person; each, after), its problems, warnings and files to approve. start: start a run with its inputs; a file input is a local path, sent to the server first (read as it is sent, whatever its size). runs: the runs, newest first. status: one run step by step (○ waiting, ✱ running, ? asking, ✓ done, – skipped, ✗ failed), with what a waiting step asks, of whom, and the exact command that answers it. answer: answer a step that waits for a person: a review (yes, or no with what to change), a text, files, or the items kept among those proposed (--pick). Who answered is set by the server: the command line. retry: a failed run goes on from the step that failed; what was done stays done. cancel: stop a run. approve: the files of a flow and their sha256 as the server reads them now; with --yes, approve these exact files (a flow a chart ships is approved when the chart is installed: this is for a flow whose files changed since)." },
       { name: "flow|run", required: false, description: "show, start, approve: a flow id (alta flow list); runs: one flow only. status, answer, retry, cancel: a run id (alta flow runs)." },
       { name: "name=value…", required: false, description: "start: the inputs. choices and files take a,b. file and files take local paths. answer: the step (step@item for a step run per item), then yes, or no \"<comment>\" (what to change), or the paths after --files." },
     ],
@@ -356,7 +359,7 @@ export const COMMANDS: readonly CommandSpec[] = [
       { name: "watch", type: "flag", description: "status: print the run again each time it changes, until it ends (exit 0 done, 1 failed or cancelled) or waits for a person (exit 0)." },
       { name: "text", type: "string", description: "answer: the text a step asks for." },
       { name: "files", type: "flag", description: "answer: the files a step asks for: the local paths that follow, each sent to the server first." },
-      { name: "by", type: "string", description: "answer: who answers, a name kept with the answer." },
+      { name: "pick", type: "string", description: "answer: a step that asks to choose among items: the ids kept, a,b (none: an empty string). A comment may follow, in quotes." },
       { name: "yes", type: "flag", description: "approve: approve the files shown. Without it, nothing changes." },
       JSON_OPT("the server's document"),
       SERVER_OPTS[0],
@@ -371,6 +374,46 @@ export const COMMANDS: readonly CommandSpec[] = [
       { title: "The runs, for a script", command: "alta flow runs --json", server: "read" },
     ],
     docs: `${DOCS_URL}/reference/cli/flow` },
+  { verb: "decisions", usage: "alta decisions [--space <id>] [--json] | later <id> <1d…7d> | notify [--per-day n] [--quiet HH:MM-HH:MM] [--interval 2h] [--server <url>]",
+    summary: "what waits for the owner, every space together (a person's step of a flow, a step of an install to do again, a profile block to confirm), as the machine's server wrote it; put an item aside; the budget of messages outside the apps",
+    args: [
+      { name: "later|notify", required: false, description: "Absent: the open items, oldest first, grouped by space, then what closed in the last 7 days and the budget. later: put one item aside (its id from the list) for 1d to 7d: no reminder before. notify: the budget of messages outside the apps, or set it with its options (only [notify] of ~/.config/alta/system.toml changes)." },
+      { name: "id", required: false, description: "later: the item's id, as the list shows it (step:<run>:<key>, todo:<instance>:<step>, block:<space>:<key>)." },
+    ],
+    options: [
+      { name: "space", type: "string", description: "Only the items of one space." },
+      { name: "per-day", type: "string", description: "notify: messages a day about decisions, 0 to 12 (0: the apps only)." },
+      { name: "quiet", type: "string", description: "notify: the quiet hours, HH:MM-HH:MM in the owner's time zone: nothing leaves then." },
+      { name: "interval", type: "string", description: "notify: at least this long between two messages, 1m to 24h (30m, 2h)." },
+      JSON_OPT("the queue (alta.decisions/0.1)"), SERVER_OPTS[0],
+    ],
+    examples: [
+      { title: "What waits", command: "alta decisions", server: true },
+      { title: "One space only", command: "alta decisions --space acme", server: true },
+      { title: "At most two messages a day", command: "alta decisions notify --per-day 2", server: true },
+    ],
+    docs: `${DOCS_URL}/reference/cli/decisions` },
+  { verb: "agreements", usage: "alta agreements list | give <space>/<chart> <flow> <step> --uses n --per 1d|7d|30d --until <date> | revoke <id> | pause | resume [--json] [--server <url>]",
+    summary: "standing agreements: the owner's yes, given once, to one review of one flow of one instance, at most so many times per window and until a date; never past a payment, a sign-in or a new destination of data",
+    args: [
+      { name: "list|give|revoke|pause|resume", required: true, description: "list: each agreement, its space, its limits, how many times it answered in its window, when it ends, and whether the flow changed since (void). give: answer yes from now on to one review the flow's author marked agreeable (the server checks the flow as it is now). revoke: take one back. pause and resume: stop them all at once, or let them answer again." },
+      { name: "space/chart", required: false, description: "give: the instance, <space>/<chart> (machine/<chart> for the machine scope)." },
+      { name: "flow", required: false, description: "give: the flow's id." },
+      { name: "step", required: false, description: "give: the review's step id." },
+      { name: "id", required: false, description: "revoke: the agreement's id (alta agreements list)." },
+    ],
+    options: [
+      { name: "uses", type: "string", description: "give: how many answers at most in a window, 1 to 20." },
+      { name: "per", type: "string", description: "give: the window, 1d, 7d or 30d." },
+      { name: "until", type: "string", description: "give: the end, a date (YYYY-MM-DD) or an ISO time, 90 days ahead at most." },
+      JSON_OPT("the answer"), SERVER_OPTS[0],
+    ],
+    examples: [
+      { title: "The agreements of this machine", command: "alta agreements list", server: true },
+      { title: "Let the review of drafts go, three times a week, until the end of January", command: "alta agreements give acme/social-posts weekly-posts review-drafts --uses 3 --per 7d --until 2027-01-31", server: true },
+      { title: "Stop them all", command: "alta agreements pause", server: true },
+    ],
+    docs: `${DOCS_URL}/reference/cli/agreements` },
   { verb: "runtime", usage: "alta runtime list [--json] | new <id> | test <id> [--live] [--json]",
     summary: "the runtimes agents run on: the adapters of the registry and what each can do, a skeleton adapter, the conformance charts against an adapter",
     args: [
@@ -634,9 +677,18 @@ export async function main(argv: string[], io: IO = { out: s => process.stdout.w
     return repairs(sub, words, { json: !!opt.json, server: str(opt.server) }, io);
   }
 
+  if (verb === "decisions") {
+    return decisions(pos, { json: !!opt.json, server: str(opt.server), space: str(opt.space), perDay: str(opt["per-day"]), quiet: str(opt.quiet), interval: str(opt.interval) }, io);
+  }
+
+  if (verb === "agreements") {
+    const [sub, ...words] = pos;
+    return agreements(sub, words, { json: !!opt.json, server: str(opt.server), uses: str(opt.uses), per: str(opt.per), until: str(opt.until) }, io);
+  }
+
   if (verb === "flow") {
     const [sub, ...words] = pos;
-    return flow(sub, words, { json: !!opt.json, server: str(opt.server), title: str(opt.title), engine: str(opt.engine), watch: !!opt.watch, text: str(opt.text), files: !!opt.files, by: str(opt.by), yes: !!opt.yes }, io);
+    return flow(sub, words, { json: !!opt.json, server: str(opt.server), title: str(opt.title), engine: str(opt.engine), watch: !!opt.watch, text: str(opt.text), files: !!opt.files, pick: str(opt.pick), yes: !!opt.yes }, io);
   }
 
   if (verb === "publish") {

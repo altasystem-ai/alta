@@ -315,7 +315,8 @@ All behind the server's token and exact Host and Origin checks.
 | `GET /api/decisions[?space=<id>]` | | the queue, as last written; `404 { reason: "NoQueue" }` before the first build |
 | `POST /api/decisions/later { id, until }` | | puts an open item aside, at most 7 days; 404 for an item not open |
 | `POST /api/decisions/notify { perDay?, quiet?, gap? }` | | writes `[notify]`, nothing else of the file |
-| `GET /api/agreements` | | `{ paused, agreements: [{ …Agreement, used, void?, ended? }] }` |
+| `GET /api/agreements` | | `{ paused, agreements: [{ …Agreement, used, void?, ended? }], problems? }` |
+| `GET /api/agreements/offer?chart=&flow=&step=[&space=]` | | `{ digest?, problems }`: the digest a give sends back, and why one may not be given |
 | `POST /api/agreements/give { space?, chart, flow, step, limits, until, digest }` | `flows` | 409 `{ problems }` from `agreementProblems`, or `{ error: "changed", digest }` when the flow's approval changed since |
 | `POST /api/agreements/revoke { id }`, `/pause`, `/resume` | | takes back; never needs a capability |
 
@@ -477,3 +478,26 @@ above now says what was built:
   `spends`, the `spends: "service"` of the service it calls.
 - The page is `docs/standards/alta-decisions-0.1.md` (both formats and the budget); the pick, `agreeable` and
   `StepRun.by` are in alta-flow-0.1, the two events and `picked` in alta-event-0.1.
+
+Wave 2 (the server, the engines, the command line) was implemented on 2026-12-14; it changed these places:
+
+- **`by` is told from where the answer came by `Sec-Fetch-Site`.** The flows route and `alta flow answer` are both
+  HTTP with the token and an Origin; a page of a browser always sends `Sec-Fetch-Site` and cannot take it off, so the
+  server sets `owner` when it is there and `cli` otherwise; `alta-flow answer` sets `cli` itself, an agreement
+  `agreement`. `alta flow answer --by` is gone (its `by` would be refused). Not a proof of the gesture (open question 4).
+- **`GET /api/agreements/offer`** joins the routes: the page and `alta agreements give` read there the digest a give
+  sends back (and why an agreement may not be given on the step), since `/api/flows/<id>/digests` gives only the files
+  of an approval and nothing for a flow that needs none.
+- **The digest of a flow that needs no approval** (no script, no `on`) is over every file of its folder, so that a new
+  version still voids an agreement; a flow with a file waiting for approval has no digest.
+- **Who answered and how reaches the build through `answered.jsonl`** (`~/.local/state/alta/decisions/`), written by
+  whatever took the answer: a review's no sends the step back and leaves nothing of the answer on the step, so the run
+  alone cannot say it.
+- **"The owner is told once" when an agreement is void** is the agreement shown `void` in `GET /api/agreements` and one
+  `void` line of the journal; no message of its own leaves the machine (it would be outside the budget).
+- **A run of an older version of the flow** than the one agreed is asked as usual, even when the digest matches now.
+- **`person.answered`'s `picked`** is read from the pick's note (`<kept> of <proposed> kept`, `pickNote`, `keptOf`).
+- **The space of a step item** is the run's `space`, when the run carries it (RFC 0020 §7); the queue and `AskingRow`
+  take it as it is.
+- **`alta decisions notify --interval 2h`**, not `--gap`: the command line's words stay clear of the word the help
+  test keeps out of an author's view; the key of `[notify]` and of the route stays `gap`.
