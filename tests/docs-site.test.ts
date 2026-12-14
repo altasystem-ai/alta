@@ -201,11 +201,11 @@ describe("the built site", () => {
   const links = (file: string) => [...html[file].matchAll(/\shref="([^"]+)"/g)].map(m => m[1]).filter(h => !/^(https?:|mailto:|data:)/.test(h))
     .map(h => { const [path, hash] = h.split("#"); return { href: h, hash, abs: path === "" ? `/${file}` : path.startsWith("/") ? path : `/${join(dirname(file), path)}` }; });
 
-  it("has the homes, the quickstart and the reference in both languages", () => {
-    for (const p of ["index.html", "fr/index.html", "start/quickstart.html", "fr/start/quickstart.html", "start/install.html", "reference/errors.html", "fr/reference/errors.html", "reference/advanced/core-api/steps-checks.html", "404.html"])
+  it("has the home, the quickstart and the reference in English, and no French page (out of the build for now)", () => {
+    for (const p of ["index.html", "start/quickstart.html", "start/install.html", "reference/errors.html", "reference/advanced/core-api/steps-checks.html", "404.html"])
       expect(html[p], p).toBeDefined();
     expect(html["index.html"]).toMatch(/<html lang="en"/);
-    expect(html["fr/index.html"]).toMatch(/<html lang="fr"/);
+    expect(Object.keys(html).filter(f => f.startsWith("fr/"))).toEqual([]);
   });
 
   /** A path of another space (/world/..., /company/...): those are checked against that space's pages below. */
@@ -226,7 +226,7 @@ describe("the built site", () => {
   });
 
   it("no orphan: every page is at most two clicks from the home page", () => {
-    const seen = new Set(["index.html", "fr/index.html"]);
+    const seen = new Set(["index.html"]);
     let frontier = [...seen];
     for (let depth = 0; depth < 2; depth++) {
       const next: string[] = [];
@@ -248,19 +248,19 @@ describe("the built site", () => {
     expect(n).toBeGreaterThan(Object.keys(html).length * (SPACES.length - 1));
   });
 
-  it("the top bar has the product switcher, with every space and this one marked, in each language; no other line of the home leads to a product", () => {
-    for (const [file, lang] of [["index.html", "en"], ["fr/index.html", "fr"]] as const) {
+  it("the top bar has the product switcher, with every space and this one marked; no other line of the home leads to a product", () => {
+    for (const [file, lang] of [["index.html", "en"]] as const) {
       const nav = html[file].slice(html[file].indexOf('class="alta-spaces"'));
       for (const s of SPACES as { base: string; name: Record<string, string> }[]) expect(nav, file).toMatch(new RegExp(`href="${s.base}${lang === "fr" ? "fr/" : ""}"[^>]*>[\\s\\S]*?${s.name[lang]}`));
       expect(nav).toMatch(new RegExp(`class="alta-spaces-link is-current" href="/${lang === "fr" ? "fr/" : ""}" aria-current="true"`));
     }
     expect(html["index.html"]).not.toMatch(/Building for Alta World/);
-    expect(html["fr/index.html"]).not.toMatch(/Tu crées pour Alta World/);
     expect(html["index.html"]).not.toContain("alta-space-accent");
   });
 
-  it("the landing's terminal is on the home pages only, never behind the docs' text", () => {
-    for (const [f, page] of Object.entries(html)) expect(page.includes('class="alta-term"'), f).toBe(f === "index.html" || f === "fr/index.html");
+  it("the landing's picture of the agent is on the home page only, and says in words what it shows", () => {
+    for (const [f, page] of Object.entries(html)) expect(page.includes('class="alta-orbit"'), f).toBe(f === "index.html");
+    expect(html["index.html"]).toMatch(/<figure class="alta-orbit" role="img" aria-label="[^"]+"/);
   });
 
   it("links to the repository point at its main branch (or at a release of the app), and no page loads anything from a third party", () => {
@@ -274,14 +274,13 @@ describe("the built site", () => {
   it("for agents: every page has its Markdown, clean of components, and llms.txt lists every public page", () => {
     const pages = Object.keys(html).filter(f => f !== "404.html" && !f.startsWith("_"));
     const llms = readFileSync(join(out, "llms.txt"), "utf8");
-    const frLlms = readFileSync(join(out, "fr/llms.txt"), "utf8");
     for (const f of pages) {
       const md = f.replace(/\.html$/, ".md");
       expect(existsSync(join(out, md)), md).toBe(true);
       const text = readFileSync(join(out, md), "utf8");
       expect(text, md).toMatch(/^# /m);
       expect(text, md).not.toMatch(/<(Steps|Step|Prereqs|TryIt|NextSteps|ErrorRef|Callout|FieldTable|BeforeAfter|template)\b|<!-- example:|\(drawn from|\(tiré d/);
-      if (!f.startsWith("reference/advanced/") && !f.startsWith("fr/reference/advanced/")) expect(f.startsWith("fr/") ? frLlms : llms, md).toContain(`https://docs.altasystem.ai/${md})`);
+      if (!f.startsWith("reference/advanced/")) expect(llms, md).toContain(`https://docs.altasystem.ai/${md})`);
     }
     expect(readFileSync(join(out, "llms-full.txt"), "utf8")).toContain("# Quickstart");
     expect(html["start/quickstart.html"]).toContain('class="alta-copypage"');
@@ -329,13 +328,8 @@ describe("the theme", () => {
   });
 
   it("moves only when the reader allows it", () => {
-    for (const name of ["alta-line", "alta-blink"]) {
-      const at = css.indexOf(`animation: ${name}`);
-      expect(at, name).toBeGreaterThan(-1);
-      expect(css.lastIndexOf("@media (prefers-reduced-motion: no-preference)", at), name).toBeGreaterThan(-1);
-    }
+    for (const m of css.matchAll(/animation: (?!none)[\w-]+/g)) expect(css.lastIndexOf("@media (prefers-reduced-motion: no-preference)", m.index), m[0]).toBeGreaterThan(-1);
     expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\)[^}]*animation: none !important/);
-    expect(readFileSync(join(SITE, ".vitepress/theme/components/HeroTerminal.vue"), "utf8")).toContain('aria-hidden="true"');
   });
 });
 

@@ -124,11 +124,9 @@ describe.each(PRODUCTS as Space[])("the $title space ($dir, at $base)", space =>
       expect(PAGES.filter(p => !TYPES.includes(frontType(page(p)) ?? ""))).toEqual([]);
     });
 
-    it("every hand-written page exists in English and in French", () => {
-      expect(space.langs).toEqual(["en", "fr"]);
-      const hand = PAGES.filter(p => !EN_ONLY.test(p) && !p.startsWith("fr/"));
-      expect(hand.filter(p => !existsSync(join(SITE, "fr", p)))).toEqual([]);
-      expect(PAGES.filter(p => p.startsWith("fr/") && !existsSync(join(SITE, p.slice(3))))).toEqual([]);
+    it("is built in English only for now: its French pages stay in fr/, out of the build", () => {
+      expect(space.langs).toEqual(["en"]);
+      expect(read(`${space.dir}/.vitepress/config.mts`)).toMatch(/srcExclude: \["fr\/\*\*"/);
     });
 
     it(`its French says "${space.tone}"`, () => {
@@ -186,12 +184,12 @@ describe.each(PRODUCTS as Space[])("the $title space ($dir, at $base)", space =>
       .map(h => { const [path, hash] = h.split("#"); return { href: h, hash, abs: path === "" ? `${BASE}${file}` : path.startsWith("/") ? path : `${BASE}${join(dirname(file), path)}` }; });
     const own = (abs: string) => spaceOfPath(abs).id === space.id;
 
-    it("has its home in both languages, and a 404 page", () => {
-      for (const p of ["index.html", "fr/index.html", "404.html"]) expect(html[p], p).toBeDefined();
+    it("has its home in English, no French page, and a 404 page", () => {
+      for (const p of ["index.html", "404.html"]) expect(html[p], p).toBeDefined();
       expect(html["index.html"]).toMatch(/<html lang="en"/);
-      expect(html["fr/index.html"]).toMatch(/<html lang="fr"/);
+      expect(Object.keys(html).filter(f => f.startsWith("fr/"))).toEqual([]);
       if (space.id === "world")
-        for (const p of ["quickstart.html", "fr/quickstart.html", "guides/quests/create-pack.html", "fr/guides/quest-pack.html", "reference/standards/quests.html", "reference/specs/alta-game-0.3.html", "ui/components/quest-rail.html"])
+        for (const p of ["quickstart.html", "guides/quests/create-pack.html", "reference/standards/quests.html", "reference/specs/alta-game-0.3.html", "ui/components/quest-rail.html"])
           expect(html[p], p).toBeDefined();
     });
 
@@ -216,12 +214,12 @@ describe.each(PRODUCTS as Space[])("the $title space ($dir, at $base)", space =>
         for (const [, href] of text.matchAll(/<a\b[^>]*\shref="(https:\/\/(?:docs|world)\.altasystem\.ai[^"]*)"/g)) bad.push(`${file} -> ${href} (a path, not an address)`);
       }
       expect(bad).toEqual([]);
-      // At least the product switcher on every page.
-      expect(n).toBeGreaterThanOrEqual(Object.keys(html).length * (SPACES.length - 1));
+      // At least the product switcher on every page but the 404.
+      expect(n).toBeGreaterThanOrEqual(Object.keys(html).filter(f => f !== "404.html").length * (SPACES.length - 1));
     });
 
     it("no orphan: every page is at most two clicks from the home page", () => {
-      const seen = new Set(["index.html", "fr/index.html"]);
+      const seen = new Set(["index.html"]);
       let frontier = [...seen];
       for (let depth = 0; depth < 2; depth++) {
         const next: string[] = [];
@@ -231,8 +229,8 @@ describe.each(PRODUCTS as Space[])("the $title space ($dir, at $base)", space =>
       expect(Object.keys(html).filter(f => !seen.has(f) && f !== "404.html")).toEqual([]);
     });
 
-    it("the top bar has the product switcher: every space by its name, the current one marked, each link in the reader's language", () => {
-      for (const [file, lang] of [["index.html", "en"], ["fr/index.html", "fr"]] as const) {
+    it("the top bar has the product switcher: every space by its name, the current one marked", () => {
+      for (const [file, lang] of [["index.html", "en"]] as const) {
         const nav = html[file].slice(html[file].indexOf('class="alta-spaces"'));
         expect(nav, file).toContain('aria-controls="alta-spaces-list"');
         expect(nav).toContain('aria-expanded="false"');
@@ -262,14 +260,13 @@ describe.each(PRODUCTS as Space[])("the $title space ($dir, at $base)", space =>
     it("for agents: every page has its Markdown, clean of components, and llms.txt lists every public page", () => {
       const pages = Object.keys(html).filter(f => f !== "404.html");
       const llms = readFileSync(join(out, "llms.txt"), "utf8");
-      const frLlms = readFileSync(join(out, "fr/llms.txt"), "utf8");
       for (const f of pages) {
         const md = f.replace(/\.html$/, ".md");
         expect(existsSync(join(out, md)), md).toBe(true);
         const text = readFileSync(join(out, md), "utf8");
         expect(text, md).toMatch(/^# /m);
         expect(text, md).not.toMatch(/<(Steps|Step|Prereqs|TryIt|NextSteps|ErrorRef|Callout|FieldTable|BeforeAfter|template)\b|<!-- example:/);
-        if (!EN_ONLY.test(f)) expect(f.startsWith("fr/") ? frLlms : llms, md).toContain(`${URL_}/${md})`);
+        if (!EN_ONLY.test(f)) expect(llms, md).toContain(`${URL_}/${md})`);
       }
       expect(llms).toMatch(new RegExp(`^# ${space.title} docs`));
       if (space.id === "world") expect(readFileSync(join(out, "llms-full.txt"), "utf8")).toContain("# Make a step that does it");
