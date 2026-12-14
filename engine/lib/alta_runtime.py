@@ -69,7 +69,8 @@ TOOLS = (
      _tool("code.run"),
      _tool("web.browse", net=1), _tool("web.search", net=1), _tool("web.fetch", net=1),
      _tool("channel.send", net=1),
-     _tool("agent.start", multi=1), _tool("agent.send", multi=1), _tool("agent.spawn", floor=1, multi=1), _tool("agent.wait", multi=1)]
+     _tool("agent.start", multi=1), _tool("agent.send", multi=1), _tool("agent.spawn", floor=1, multi=1), _tool("agent.wait", multi=1),
+     _tool("thread.open", peer=1), _tool("thread.read", peer=1)]
     + [_tool("board." + v) for v in _BOARD]
     + [_tool("schedule.manage"), _tool("skills.manage"),
        _tool("runtime.admin", floor=1),

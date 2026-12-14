@@ -1,7 +1,7 @@
 // The Alta tools (alta-runtime §6): one closed vocabulary of tools for every runtime. An agent's
 // `permissions.tools.allow` and `deny` name these; each adapter's manifest says which of its own units give each one
 // (`tools.map`), and `translateTools` turns the chart's lists into the units the runtime switches on and off. The
-// validator's floor, network and agent-to-agent lists come from this table, never from a manifest. Pure.
+// validator's floor, network, agent-to-agent and peer lists come from this table, never from a manifest. Pure.
 //
 // runtimes/lib/tools.mjs is the same table and the same function in plain JavaScript, for the adapters (a test keeps
 // the two in step).
@@ -15,6 +15,8 @@ export interface AltaTool {
   net?: true;
   /** It reaches another agent (`multi-agent`). */
   multi?: true;
+  /** It reaches an agent of another chart of the same space, through the engine (a thread, RFC 0023): no `multi-agent`. */
+  peer?: true;
   /** It acts only on the agent itself: only an inner tool may be in a manifest's `always`. */
   inner?: true;
 }
@@ -29,6 +31,7 @@ export const TOOLS: readonly AltaTool[] = [
   { id: "web.browse", net: true }, { id: "web.search", net: true }, { id: "web.fetch", net: true },
   { id: "channel.send", net: true },
   { id: "agent.start", multi: true }, { id: "agent.send", multi: true }, { id: "agent.spawn", floor: true, multi: true }, { id: "agent.wait", multi: true },
+  { id: "thread.open", peer: true }, { id: "thread.read", peer: true },
   ...BOARD_VERBS.map(v => ({ id: `board.${v}` })),
   { id: "schedule.manage" }, { id: "skills.manage" },
   { id: "runtime.admin", floor: true },
@@ -56,6 +59,8 @@ export const toolsFloor = (): string[] => TOOLS.filter(t => t.floor).map(t => t.
 export const netTools = (): string[] => TOOLS.filter(t => t.net).map(t => t.id);
 /** The tools that reach another agent. */
 export const multiTools = (): string[] => TOOLS.filter(t => t.multi).map(t => t.id);
+/** The tools that reach an agent of another chart of the space through the engine (column Peer). */
+export const peerTools = (): string[] => TOOLS.filter(t => t.peer).map(t => t.id);
 
 /**
  * The Alta tool to write in place of a name that is not one: a runtime's own unit that gives exactly one Alta tool

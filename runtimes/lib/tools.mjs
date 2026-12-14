@@ -5,7 +5,7 @@
 
 const BOARD_VERBS = ["list", "read", "create", "comment", "move", "block", "claim", "complete", "dispatch"];
 
-/** The Alta tools, in the order of §6: { id, floor?, net?, multi?, inner? }. MCP tools (`mcp.<server>.<tool>`) are not listed. */
+/** The Alta tools, in the order of §6: { id, floor?, net?, multi?, peer?, inner? }. MCP tools (`mcp.<server>.<tool>`) are not listed. */
 export const TOOLS = Object.freeze([
   { id: "fs.read" }, { id: "fs.write" }, { id: "fs.edit" }, { id: "fs.patch" },
   { id: "shell.run" }, { id: "shell.process" }, { id: "shell.session", floor: true },
@@ -13,6 +13,7 @@ export const TOOLS = Object.freeze([
   { id: "web.browse", net: true }, { id: "web.search", net: true }, { id: "web.fetch", net: true },
   { id: "channel.send", net: true },
   { id: "agent.start", multi: true }, { id: "agent.send", multi: true }, { id: "agent.spawn", floor: true, multi: true }, { id: "agent.wait", multi: true },
+  { id: "thread.open", peer: true }, { id: "thread.read", peer: true },
   ...BOARD_VERBS.map(v => ({ id: `board.${v}` })),
   { id: "schedule.manage" }, { id: "skills.manage" },
   { id: "runtime.admin", floor: true },
@@ -31,6 +32,7 @@ export const isInnerTool = id => typeof id === "string" && TOOLS.some(t => t.id 
 export const toolsFloor = () => TOOLS.filter(t => t.floor).map(t => t.id);
 export const netTools = () => TOOLS.filter(t => t.net).map(t => t.id);
 export const multiTools = () => TOOLS.filter(t => t.multi).map(t => t.id);
+export const peerTools = () => TOOLS.filter(t => t.peer).map(t => t.id);
 
 const list = x => (Array.isArray(x) ? x.filter(s => typeof s === "string") : typeof x === "string" ? [x] : []);
 const uniq = xs => [...new Set(xs)];

@@ -190,6 +190,8 @@ interface ChartAgent {
   when?: When;
   /** Origin alta only: what the engine's render of a core agent needs beyond these fields (its own contract). */
   engine?: Record<string, unknown>;
+  /** Whom it may open a thread with, who may open one with it, the work it takes (§9, RFC 0023). */
+  threads?: AgentThreads;
 }
 ```
 
@@ -618,7 +620,8 @@ function chartWarnings(c: unknown, env: ChartEnv = {}): string[]
 
 ### `widenings` <Badge type="info" text="function" />
 
-What a new version adds that the owner never agreed to: a capability, a tool, an exec entry, a channel, a sign-in,
+What a new version adds that the owner never agreed to: a capability, a tool, an exec entry, a channel, a sign-in, a
+peer, a task or a higher limit of an agent's threads,
 a repair (its id, kind and target), an online service, a host, a kind of data that leaves the machine, or a less local `locality`. A widening always needs the consent screen again and is never applied in the background.
 
 ```ts

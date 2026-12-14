@@ -196,7 +196,7 @@ Thread {
 }
 ```
 
-A task the lead handed to a member, done in three turns:
+A task the lead handed to a member, done in four turns:
 
 ```json
 { "schema": "alta.thread/0.1", "id": "th-k3v9q2m7x1pa", "space": "bakery", "kind": "task", "task": "post.draft",
@@ -297,12 +297,12 @@ the receiver has all its tools (§Security).
 
 | Id | Level | Says | Fix |
 |---|---|---|---|
-| `chart.threads` | error | `threads` is malformed: a peer with none or two of its forms, `agent` without `chart`, an empty list, a limit out of range, a task name malformed or used twice in the chart, `result` not `note` or `files`, `tasks` without `answer`, or `threads` on a chart RFC 0020 does not install in a space | "Write `\"threads\": { \"answer\": [{ \"role\": \"lead\" }], \"tasks\": [{ \"name\": \"post.draft\", \"title\": { \"en\": …, \"fr\": … }, \"result\": \"files\" }] }`." |
+| `chart.threads` | error | `threads` is malformed: a peer with none or two of its forms, `agent` without `chart`, a peer naming the chart itself or listed twice, an empty list or more than 8 peers, `limits` without `open`, a limit out of range, a task name malformed or used twice in the chart, `result` not `note` or `files`, `tasks` without `answer`, or `threads` on a chart RFC 0020 does not install in a space | "Write `\"threads\": { \"answer\": [{ \"role\": \"lead\" }], \"tasks\": [{ \"name\": \"post.draft\", \"title\": { \"en\": …, \"fr\": … }, \"result\": \"files\" }] }`." |
 | `chart.threads-tool` | error | an agent allows `thread.open` without `threads.open`, declares `threads.open` without allowing `thread.open`, or allows `thread.read` with neither `open` nor `answer` | "Allow `thread.open` and `thread.read` to the agent that declares `threads.open`, and only to it." |
 | `chart.threads-outward` | warning | an agent that answers threads also allows a tool of the column Net, `channel.send` or an MCP tool: another chart's words reach a tool that acts outside | "Give the outward tools to an agent that answers no thread, or answer only the lead." |
 | `chart.tool` | error (existing, one more case) | `mcp.alta.thread_open` or `mcp.alta.thread_read` | "Write `thread.open` (an Alta tool)." |
 | `risk.threads-outward` | medium (risk) | the case of `chart.threads-outward` | words: "Another agent of the space can ask it for work, and it can reach the internet." / « Un autre agent de l'espace peut lui demander du travail, et il peut joindre Internet. » |
-| `thread.schema`, `thread.state`, `thread.turns`, `thread.key` | error (`checkThread`) | a thread file with the wrong schema, a state that does not fit its fields (`result` on a waiting thread, `waiting` on a closed one), turns not numbered from 1 or more than `limits.turns`, a key the format does not have | (engine files: a bug report) |
+| `thread.schema`, `thread.state`, `thread.turns`, `thread.key`, `thread.field` | error (`checkThread`) | a thread file with the wrong schema, a state that does not fit its fields (`result` on a waiting thread, `waiting` on a closed one or for the side that just wrote), turns not numbered from 1, not by each side in turn from the opener, or more than `limits.turns`, a key the format does not have, a field malformed (id, space, kind and task, subject, two sides of one chart, depth and parent, limits, a date, a turn's size or files, the result) | (engine files: a bug report) |
 
 Each rule gets its id in `packages/sdk/src/rules.ts`, a fix, an anchor of the errors page, and its place in the JSON
 schemas (`alta.chart`, the new `alta.thread`).
@@ -414,3 +414,22 @@ alta-event-0.1 §2, a page `alta-thread-0.1.md`, `npm run docs:ref`.
 6. **Threads of more than two agents?** Recommended: no; the lead opens one thread per member and gathers the results.
 
 ## Changes during comment
+
+Changes made while implementing the format layer (wave 1), where the code and this text had to agree:
+
+- **`thread.field`**, a fifth rule of `checkThread`: a malformed field (an id, a space, a side, a date, a turn's size)
+  fits none of the four rules first written. `thread.state` also covers `waiting` naming the side that just wrote
+  (a thread with no turn waits for its opener), and `thread.turns` the order of the sides (the opener first, then
+  each side in turn).
+- **`chart.threads`** also refuses a peer naming the chart itself (a thread joins two charts; `mayTalk` refuses
+  `SameChart`), a peer listed twice, more than 8 peers, and `limits` without `open` (they bound the threads the
+  agent opens).
+- **`chart.threads-outward` and `risk.threads-outward`** do not count the tools of Alta's own server (`mcp.alta.*`,
+  RFC 0020 §6) as outward; the risk's words end with the agents they are about, as the other reasons do: "… it can
+  reach the internet (writer)."
+- **Examples.** `examples/threads/lead` and `examples/threads/writer` (not `examples/space/`), with chart ids `lead`
+  and `writer`, and `examples/threads/thread.json`; they declare no `space.roles` until RFC 0020's field is in the
+  validator. The example of §7 is done in four turns, not three.
+- **The tools' map.** `thread.open` and `thread.read` are in `TOOLS` (column Peer, after the column Multi), but no
+  manifest maps them yet: the map comes with the relay and its conformance chart. Until then an adapter narrows them
+  (alta-runtime §6, rule 3).

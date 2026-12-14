@@ -16,6 +16,8 @@
 | `agent.send` | multi | `sessions_send` | – |
 | `agent.spawn` | floor, multi | `sessions_spawn` | `delegation` |
 | `agent.wait` | multi | `agents_wait` | – |
+| `thread.open` |  | – | – |
+| `thread.read` |  | – | – |
 | `board.list` |  | `workboard_list` | `kanban` |
 | `board.read` |  | `workboard_read` | `kanban` |
 | `board.create` |  | `workboard_create` | `kanban` |

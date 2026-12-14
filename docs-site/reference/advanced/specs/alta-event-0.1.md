@@ -58,10 +58,13 @@ refused.
 | `flow.step.started` | an agent's or a script's step started | `run`, `flow`, `step`, `by` | `item`, `round`, `attempt`, `agent`, `depth` |
 | `flow.step.done` | it is done | the same | the same, and `ms`, `verdict` |
 | `flow.step.failed` | it failed | the same | the same, and `ms`, `error`, `again` |
+| `thread.opened` | a thread opened between two agents of a space ([alta-thread-0.1](alta-thread-0.1)) | `thread`, `from`, `to` (each `<chart>/<agent>`), `kind` | `task`, `depth`, `parent` |
+| `thread.answered` | a turn of a thread was kept | `thread`, `by` (`<chart>/<agent>`), `turn` | `ms`, `files` (a count) |
+| `thread.closed` | a thread closed | `thread`, `result` (how it ended), `turns` | `task`, `from`, `to`, `ms`, `reason`, `document` |
 | `audio.received` | a recording came in | `audio` (its id) | `from` (where from: a channel), `file`, `seconds`, `bytes`, `kind` |
 | `audio.transcribed` | a recording was transcribed | `audio` | `from`, `file` (the transcript), `seconds`, `chars`, `lang`, `by`, `ms` |
 
-`error` and `reason` are what the run keeps of a failure (alta-flow-0.1 §6), cut to 300 characters. `ms` is how long it
+`error` and `reason` are what the run keeps of a failure (alta-flow-0.1 §6), cut to 300 characters. The `thread.` events are said by the relay of threads (source `threads`) and never carry a thread's subject, the words of a turn or the content of a file; like `flow.`, `agent.` and `person.`, they are the engine's own (`saidByEngine`): refused on the route and from `event_emit`. `ms` is how long it
 took. `depth` is how many runs started one another before this one (§4).
 
 **Events of the owner's own programs.** A name `custom.` followed by one to three words
@@ -161,7 +164,7 @@ POST /api/events   { name, data?, id?, source? }      201 { event, sent: true | 
 
 Behind the server's token (`X-Alta-Token`) and its exact Host and Origin checks, like every route. `POST` accepts a
 chart's event, a `custom.` one and the events of the catalog a program says (`audio.…`). The events the engine
-computes itself (`flow.…`, `agent.…`, `person.…`) are refused (403): a program cannot say that a run ended. The rest
+computes itself (`flow.…`, `agent.…`, `person.…`, `thread.…`) are refused (403): a program cannot say that a run ended. The rest
 is §1 and §2: a name no installed chart declares, a fact it does not list or a value that is not a fact is refused
 (400, with `problems`), and nothing is kept. `source` is the chart's id by default for a chart's event, else `api`.
 `sent` is `null` where no Inngest is known, `false` when it did not answer now (the event is kept and goes later). A

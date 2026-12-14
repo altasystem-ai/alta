@@ -837,6 +837,7 @@ providers bound. A need's sign-ins, its channel and its service count as if the 
 | `risk.run-service` | medium | a service of `external` with the phase `run` |
 | `risk.mcp-code` | high | an MCP server from a package registry (`mcp.<server>.from.npm` or `.pypi`, section 10a): its code runs on the machine with the agents' calls |
 | `risk.mcp-online` | medium | an MCP server at an online address (`mcp.<server>.from.url`, not the loopback): it receives what the agents send it |
+| `risk.threads-outward` | medium | an agent answers threads (`threads.answer`, §9) and allows a tool of the column Net or an MCP tool (Alta's own server excepted): "Another agent of the space can ask it for work, and it can reach the internet (writer)." / « Un autre agent de l'espace peut lui demander du travail, et il peut joindre Internet (writer). » |
 
 `high` if any high rule holds, else `medium` if any rule holds, else `low`. A content chart is always `low`, and
 extensions never count. A sign-in needs the capability `setup` too, but alone it is `risk.signin` (medium), not
@@ -1011,7 +1012,25 @@ agents: [ {
   watch?: { function, controller, mother, watches: string[] }     origin alta: the five-function wiring
   instance?: string[]                   paths that are the owner's data, never shipped
   when?: When
+  threads?: AgentThreads                whom it talks to in its space (below, RFC 0023)
 } ]
+
+AgentThreads {                          an agent of a chart installed in a space (RFC 0020)
+  open?:   Peer[]                       1 to 8: the agents it may open a thread with
+  answer?: Peer[]                       1 to 8: the agents that may open a thread with it
+  tasks?:  Task[]                       1 to 16: the work it takes; only with `answer`
+  limits?: { turns?: 2…12, perDay?: 1…50, timeout?: Duration (90s to 48h) }
+                                        for the threads it opens; only with `open`; default 6, 20 and 30m
+}
+Peer { role: "member" | <role> } | { chart: <chart id> } | { chart: <chart id>, agent: <agent id> }
+                                        `member`: any agent of the space that is not the lead; a role: the agent that
+                                        holds it in the space (RFC 0020 §4); a chart: its agents, in the same space
+Task {
+  name: ^[a-z][a-z0-9-]{0,31}(\.[a-z][a-z0-9-]{0,31})?$     unique in the chart: post.draft
+  title: Text, summary?: Text           what the work is; what to give with the request
+  result: "note" | "files"              a note of 500 characters, or files written in the thread's result folder
+  timeout?: Duration (90s to 48h)       how long one turn of this task may take; default the opener's
+}
 
 skills: [ ( { slug, path: "skills/<slug>" } | { ref: "@scope/name", version, sha256 } ) & { title?: Text } ]
 
@@ -1073,6 +1092,19 @@ Rules:
   with a fact its chart does not list, is refused. A flow starts on it with `on`
   ([alta-flow-0.1](alta-flow-0.1.md) §3.1). An event holds facts (an id, a count, a path), never the words of a
   message, the content of a file or a secret. A content chart declares none.
+- **Threads: both sides agree, or no thread.** An agent's `threads` says whom it may open a thread with (`open`),
+  who may open one with it (`answer`), and the work it takes (`tasks`), for agents of other charts installed in the
+  same space ([alta-thread-0.1](alta-thread-0.1.md)). The engine opens a thread only when the opener's `open` names the
+  receiver, the receiver's `answer` names the opener, both are in the same space and the task (when named) is the
+  receiver's (`mayTalk`, `core/threads/thread.ts`). A peer has one form: `{ "role" }`, `{ "chart" }` or `{ "chart",
+  "agent" }`, never the chart itself (`chart.threads`). Only a chart installed in a space declares `threads` (kinds
+  `agent` and `team`, or `space.scope: "space"`). The agent that declares `open` allows the Alta tool `thread.open`,
+  and only it; `thread.read` goes with `open` or `answer` (`chart.threads-tool`); `mcp.alta.thread_open` is not how
+  a chart names it (`chart.tool`). An agent that answers threads and allows a tool of the column Net or an MCP tool
+  is warned (`chart.threads-outward`) and raises the risk (`risk.threads-outward`): another chart's words reach a tool
+  that acts outside. A new peer, a new task or a higher limit is a widening (`threadsWidenings`,
+  `core/charts/threads.ts`). A turn is never the owner's answer: it approves nothing, spends nothing, publishes
+  nothing.
 - **A chart ships its flows.** A flow that goes with the chart lives in the chart's folder, `flows/<flow id>/` with
   its `flow.json`, its briefs and its scripts ([alta-flow-0.1](alta-flow-0.1.md) §2), and is listed in `flows`. A part
   adds it to the machine: `{ "do": "flow.add", "args": { "flow": "<flow id>" }, "proof": [{ "type": "flow", "id":
@@ -2058,7 +2090,7 @@ object accepts.
 | `chart.runtime-extension` | an `x-<id>` block of an unknown runtime, or an automation that only that block starts, not `optional`, in a chart that accepts other runtimes |
 | `chart.requires-cycle` | charts that require each other |
 | `chart.capabilities` | the list differs from what the named executors need, or holds `forge` or `pay` |
-| `chart.tool` | `permissions.tools` names a tool that is not an Alta tool (the message names the one to write) |
+| `chart.tool` | `permissions.tools` names a tool that is not an Alta tool (the message names the one to write), or names `thread.open` or `thread.read` by an MCP name (`mcp.alta.thread_open`, `mcp.alta.thread_read`) |
 | `chart.tools-floor` | a community agent allowed a tool of the floor list |
 | `chart.exec-alta` | an exec allowlist outside origin `alta`, or a `bin` outside the agent's folder |
 | `chart.signin-use` | `use` is not a connection executor |
@@ -2066,6 +2098,9 @@ object accepts.
 | `chart.signin-hosted` | a required sign-in cannot be done on a hosted machine the chart says it supports |
 | `chart.agent` | an agent without files, model or permissions; a file that is missing |
 | `chart.events` | an event declared with a bad name, a name used twice, or a fact that is not a short word |
+| `chart.threads` | an agent's `threads` is malformed: a peer with none or two of its forms, `agent` without `chart`, a peer naming the chart itself or listed twice, an empty list or more than 8 peers, a limit out of range, a task name malformed or used twice in the chart, `result` not `note` or `files`, `tasks` without `answer`, `limits` without `open`, or `threads` on a chart not installed in a space |
+| `chart.threads-tool` | an agent allows `thread.open` without `threads.open`, declares `threads.open` without allowing `thread.open`, or allows `thread.read` with neither `open` nor `answer` |
+| `chart.threads-outward` | (warning) an agent that answers threads also allows a tool of the column Net or an MCP tool |
 | `chart.mcp` | an MCP server of `mcp` malformed: its id, its source (an npm or PyPI package pinned to an exact version, an https address, Alta's own), its arguments, variables or headers, its tools; or a chart kind that installs none |
 | `chart.mcp-alta` | Alta's own MCP server (`from: { alta }`, or the id `alta`) in a chart that is not Alta's own, or given more than its name |
 | `chart.mcp-secret` | a secret written in the chart (a literal that looks like a key, a secret in the arguments or the address), a secret named and not declared, or declared and never used |
@@ -2148,6 +2183,7 @@ Added in code with the standard, each documented on its own page, with a fake in
 | locality | an optional need left unbound does not lower the declared floor |
 | condition reasons | `Unreadable` (section 13, "The decision") |
 | kinds | `content` in place of the three data-only kinds of before (section 3, RFC 0007) |
+| fields | `agents[].threads` (section 9, RFC 0023), and the Alta tools `thread.open` and `thread.read` (alta-runtime §6, column Peer) |
 | fields | `extensions`, and its registry of validators in code (section 3a, RFC 0007); five fields that only one app read left the chart for that app's extension, `alta.world` (alta-world-extension-0.1) |
 
 ## 20. Command line

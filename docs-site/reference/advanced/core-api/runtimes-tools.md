@@ -8,9 +8,9 @@ outline: [2,3]
 
 <p class="generated-note">Generated from the exports of <a href="https://github.com/altasystem-ai/alta/blob/main/core/runtimes/tools.ts"><code>core/runtimes/tools.ts</code></a> · <code>npm run docs:gen</code></p>
 
-The Alta tools (alta-runtime §6): one closed vocabulary of tools for every runtime. An agent's `permissions.tools.allow` and `deny` name these; each adapter's manifest says which of its own units give each one (`tools.map`), and `translateTools` turns the chart's lists into the units the runtime switches on and off. The validator's floor, network and agent-to-agent lists come from this table, never from a manifest. Pure. runtimes/lib/tools.mjs is the same table and the same function in plain JavaScript, for the adapters (a test keeps the two in step).
+The Alta tools (alta-runtime §6): one closed vocabulary of tools for every runtime. An agent's `permissions.tools.allow` and `deny` name these; each adapter's manifest says which of its own units give each one (`tools.map`), and `translateTools` turns the chart's lists into the units the runtime switches on and off. The validator's floor, network, agent-to-agent and peer lists come from this table, never from a manifest. Pure. runtimes/lib/tools.mjs is the same table and the same function in plain JavaScript, for the adapters (a test keeps the two in step).
 
-**Standards that cite this file**: [alta.chart/0.1: the Agent Chart](/reference/advanced/specs/alta-chart-0.1) · [alta.runtime/0.1: the runtime and its adapter](/reference/advanced/specs/alta-runtime-0.1)
+**Standards that cite this file**: [alta.chart/0.1: the Agent Chart](/reference/advanced/specs/alta-chart-0.1) · [alta.runtime/0.1: the runtime and its adapter](/reference/advanced/specs/alta-runtime-0.1) · [alta.thread/0.1: threads between agents of one space](/reference/advanced/specs/alta-thread-0.1)
 
 ## Exports
 
@@ -27,6 +27,8 @@ interface AltaTool {
   net?: true;
   /** It reaches another agent (`multi-agent`). */
   multi?: true;
+  /** It reaches an agent of another chart of the same space, through the engine (a thread, RFC 0023): no `multi-agent`. */
+  peer?: true;
   /** It acts only on the agent itself: only an inner tool may be in a manifest's `always`. */
   inner?: true;
 }
@@ -100,6 +102,14 @@ The tools that reach another agent.
 
 ```ts
 const multiTools = (): string[] => …
+```
+
+### `peerTools` <Badge type="info" text="const" />
+
+The tools that reach an agent of another chart of the space through the engine (column Peer).
+
+```ts
+const peerTools = (): string[] => …
 ```
 
 ### `altaToolFor` <Badge type="info" text="function" />

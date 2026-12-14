@@ -1,0 +1,149 @@
+{
+  "schema": "alta.chart/0.1",
+  "id": "writer",
+  "version": "0.1.0",
+  "kind": "agent",
+  "title": {
+    "en": "Writer of a space",
+    "fr": "Rédaction d'un espace"
+  },
+  "summary": {
+    "en": "An agent that drafts posts when the lead of its space asks for them.",
+    "fr": "Un agent qui rédige des posts quand le responsable de son espace les demande."
+  },
+  "author": "Example Author",
+  "license": "MIT",
+  "price": "free",
+  "origin": "community",
+  "privacy": "personal",
+  "source": {
+    "git": "https://git.example.org/example/writer",
+    "commit": "0123456789abcdef0123456789abcdef01234567",
+    "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+  },
+  "support": {
+    "platforms": [
+      {
+        "os": "macos"
+      },
+      {
+        "os": "linux"
+      }
+    ],
+    "hosted": "ok"
+  },
+  "requires": {
+    "charts": [
+      {
+        "id": "alta-os",
+        "version": ">=0.1.0 <1.0.0"
+      }
+    ],
+    "alta": ">=0.2.8"
+  },
+  "capabilities": [
+    "install"
+  ],
+  "locality": "local",
+  "needs": {
+    "mind": {}
+  },
+  "agents": [
+    {
+      "id": "writer",
+      "name": {
+        "en": "Writer",
+        "fr": "Rédacteur"
+      },
+      "files": [
+        "SOUL.md",
+        "AGENTS.md"
+      ],
+      "model": "need:mind",
+      "permissions": {
+        "tools": {
+          "allow": [
+            "fs.read",
+            "fs.write",
+            "fs.edit",
+            "thread.open",
+            "thread.read"
+          ],
+          "deny": [
+            "shell.run",
+            "web.browse",
+            "channel.send"
+          ]
+        }
+      },
+      "summary": {
+        "en": "Drafts the posts the lead asks for, and asks the lead when something is missing.",
+        "fr": "Rédige les posts que demande le responsable, et lui pose une question quand il manque quelque chose."
+      },
+      "threads": {
+        "answer": [
+          {
+            "role": "lead"
+          }
+        ],
+        "open": [
+          {
+            "role": "lead"
+          }
+        ],
+        "tasks": [
+          {
+            "name": "post.draft",
+            "title": {
+              "en": "Draft a post",
+              "fr": "Rédiger un post"
+            },
+            "summary": {
+              "en": "The subject of the post and the pictures to show.",
+              "fr": "Le sujet du post et les images à montrer."
+            },
+            "result": "files",
+            "timeout": "2h"
+          }
+        ]
+      }
+    }
+  ],
+  "parts": [
+    {
+      "id": "agent",
+      "do": "agent.create",
+      "args": {
+        "agent": "writer"
+      },
+      "requires": [
+        "need:mind"
+      ],
+      "undo": "archive",
+      "proof": [
+        {
+          "type": "agent",
+          "id": "writer"
+        }
+      ]
+    }
+  ],
+  "proofs": {
+    "ready": [
+      {
+        "type": "agent",
+        "id": "writer"
+      }
+    ],
+    "alive": [
+      {
+        "id": "agent-there",
+        "check": {
+          "type": "agent",
+          "id": "writer"
+        },
+        "every": "1h"
+      }
+    ]
+  }
+}

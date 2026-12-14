@@ -1,0 +1,494 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "alta.thread.schema.json",
+  "title": "alta.thread/0.1: a thread between two agents of one space (thread.json, written by the engine)",
+  "type": "object",
+  "properties": {
+    "schema": {
+      "const": "alta.thread/0.1",
+      "description": "The standard: `alta.thread/0.1`."
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^th-[a-z0-9]{12}$",
+      "description": "The thread's id: `th-` and 12 lower-case letters or digits."
+    },
+    "space": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]{1,31}$",
+      "description": "The space both agents are installed in: a thread never crosses a space."
+    },
+    "kind": {
+      "enum": [
+        "ask",
+        "task"
+      ],
+      "description": "`ask` (a question, answered in words) or `task` (work the receiver declares, ended with its result)."
+    },
+    "task": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]{0,31}(\\.[a-z][a-z0-9-]{0,31})?$",
+      "description": "A task thread only: the name of the task the receiver declares in its chart (`post.draft`)."
+    },
+    "subject": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120,
+      "description": "What it is about, one line of 1 to 120 characters, written by the opener."
+    },
+    "from": {
+      "type": "object",
+      "properties": {
+        "chart": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]{1,40}$",
+          "description": "The opener's chart."
+        },
+        "agent": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]{0,31}$",
+          "description": "The opener's agent, an agent of that chart."
+        }
+      },
+      "required": [
+        "chart",
+        "agent"
+      ],
+      "additionalProperties": false,
+      "description": "The opener: its chart and its agent."
+    },
+    "to": {
+      "type": "object",
+      "properties": {
+        "chart": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]{1,40}$",
+          "description": "The receiver's chart."
+        },
+        "agent": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]{0,31}$",
+          "description": "The receiver's agent, an agent of that chart."
+        }
+      },
+      "required": [
+        "chart",
+        "agent"
+      ],
+      "additionalProperties": false,
+      "description": "The receiver: its chart and its agent, of another chart than the opener's."
+    },
+    "parent": {
+      "type": "string",
+      "pattern": "^th-[a-z0-9]{12}$",
+      "description": "The thread during a turn of which this one was opened (depth 1 or 2 only)."
+    },
+    "depth": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 2,
+      "description": "0 for a thread opened outside any thread, one more for each thread it was opened from; 2 at most."
+    },
+    "state": {
+      "enum": [
+        "waiting",
+        "closed"
+      ],
+      "description": "`waiting` (a turn is with the side `waiting` names) or `closed` (it has its result)."
+    },
+    "waiting": {
+      "enum": [
+        "from",
+        "to"
+      ],
+      "description": "A waiting thread only: whose turn it is, `from` or `to`."
+    },
+    "limits": {
+      "type": "object",
+      "properties": {
+        "turns": {
+          "type": "integer",
+          "minimum": 2,
+          "maximum": 12,
+          "description": "The most turns the thread has: 2 to 12. At its last turn it closes as `limit`."
+        },
+        "timeout": {
+          "type": "string",
+          "pattern": "^([1-9][0-9]{0,3})(s|m|h)$",
+          "description": "How long a side may take on one turn: 90s to 48h. A turn not answered in time closes it as `expired`."
+        }
+      },
+      "required": [
+        "turns",
+        "timeout"
+      ],
+      "additionalProperties": false,
+      "description": "The limits the thread took from its opener's chart when it opened."
+    },
+    "turns": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "n": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 12,
+            "description": "The turn's number, from 1."
+          },
+          "by": {
+            "enum": [
+              "from",
+              "to"
+            ],
+            "description": "Who wrote it: `from` (the opener) or `to` (the receiver)."
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When it was kept (ISO 8601)."
+          },
+          "ms": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "How long the agent took to write it, in milliseconds."
+          },
+          "chars": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 8000,
+            "description": "How many characters its words hold: 8000 at most."
+          },
+          "files": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^files/[1-9][0-9]{0,2}/[^/\\\\]{1,200}$"
+            },
+            "maxItems": 10,
+            "description": "The files given with it, as paths of the thread's folder: `files/<n>/<name>`, 10 at most."
+          }
+        },
+        "required": [
+          "n",
+          "by",
+          "at",
+          "chars"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 12,
+      "description": "The turns kept, numbered from 1: the opener writes the first, then each side in turn. Their words are in `turns/<n>.md`, never here."
+    },
+    "result": {
+      "type": "object",
+      "properties": {
+        "state": {
+          "enum": [
+            "done",
+            "declined",
+            "refused",
+            "failed",
+            "expired",
+            "limit",
+            "stopped"
+          ],
+          "description": "`done`, `declined`, `refused`, `failed`, `expired`, `limit` or `stopped` (by the owner, or the removal of a chart)."
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "The note the last turn gave, 500 characters at most."
+        },
+        "files": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^result/[^/\\\\]{1,200}$"
+          },
+          "description": "What a `files` task delivered: paths `result/<name>` of the thread's folder."
+        }
+      },
+      "required": [
+        "state"
+      ],
+      "additionalProperties": false,
+      "description": "A closed thread only: how it ended."
+    },
+    "opened": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When it opened (ISO 8601)."
+    },
+    "closed": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When it closed (ISO 8601)."
+    }
+  },
+  "required": [
+    "schema",
+    "id",
+    "space",
+    "kind",
+    "subject",
+    "from",
+    "to",
+    "depth",
+    "state",
+    "limits",
+    "turns",
+    "opened"
+  ],
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "state": {
+            "const": "waiting"
+          }
+        },
+        "required": [
+          "state"
+        ]
+      },
+      "then": {
+        "required": [
+          "waiting"
+        ],
+        "not": {
+          "anyOf": [
+            {
+              "required": [
+                "result"
+              ]
+            },
+            {
+              "required": [
+                "closed"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "state": {
+            "const": "closed"
+          }
+        },
+        "required": [
+          "state"
+        ]
+      },
+      "then": {
+        "required": [
+          "result",
+          "closed"
+        ],
+        "not": {
+          "required": [
+            "waiting"
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "task"
+          }
+        },
+        "required": [
+          "kind"
+        ]
+      },
+      "then": {
+        "required": [
+          "task"
+        ]
+      },
+      "else": {
+        "not": {
+          "required": [
+            "task"
+          ]
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "text": {
+      "description": "A text in each language: `{ \"en\": \"…\", \"fr\": \"…\" }`. Write both languages.",
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "textRequired": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      },
+      "minProperties": 1,
+      "description": "A text in each language, at least one: `{ \"en\": \"…\", \"fr\": \"…\" }`."
+    },
+    "os": {
+      "enum": [
+        "macos",
+        "linux",
+        "windows"
+      ],
+      "description": "A system: `macos`, `linux` or `windows`."
+    },
+    "resources": {
+      "type": "object",
+      "properties": {
+        "cpu": {
+          "anyOf": [
+            {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 1024
+            },
+            {
+              "type": "string",
+              "pattern": "^\\d+(\\.\\d+)?m?$"
+            }
+          ],
+          "description": "Cores: `4`, `\"4\"`, or `\"500m\"` for half a core."
+        },
+        "memory": {
+          "anyOf": [
+            {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            {
+              "type": "string",
+              "pattern": "^\\d+(\\.\\d+)?(Ki|Mi|Gi|Ti|Pi|k|K|M|G|T|P)?$"
+            }
+          ],
+          "description": "Total memory, a quantity like Kubernetes: `\"16Gi\"`, `\"512Mi\"`, or decimal `\"16G\"`."
+        },
+        "disk": {
+          "anyOf": [
+            {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            {
+              "type": "string",
+              "pattern": "^\\d+(\\.\\d+)?(Ki|Mi|Gi|Ti|Pi|k|K|M|G|T|P)?$"
+            }
+          ],
+          "description": "Free space on the volume of the owner's home, a quantity like `\"20Gi\"`."
+        },
+        "gpu": {
+          "const": true,
+          "description": "`true`: a GPU the models can use (Apple Silicon's unified memory counts)."
+        },
+        "arch": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "arm64",
+              "x64"
+            ]
+          },
+          "minItems": 1,
+          "description": "The processor families it runs on: `arm64`, `x64`."
+        }
+      },
+      "additionalProperties": false,
+      "minProperties": 1,
+      "description": "What it needs of the machine, written like Kubernetes resources, any subset: `cpu` (cores), `memory` and `disk` (quantities such as `\"16Gi\"`), `gpu`, `arch`. Where the machine has less, the owner reads what is missing."
+    },
+    "support": {
+      "type": "object",
+      "properties": {
+        "platforms": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "os": {
+                "$ref": "#/$defs/os",
+                "description": "The system."
+              },
+              "arch": {
+                "type": "array",
+                "items": {
+                  "enum": [
+                    "arm64",
+                    "x64"
+                  ]
+                },
+                "minItems": 1,
+                "description": "The processors it runs on (`arm64`, `x64`). Absent: all of them."
+              },
+              "min": {
+                "type": "string",
+                "pattern": "^\\d+(\\.\\d+){0,3}$",
+                "description": "The oldest version of the system it needs, e.g. `14` or `13.5`.",
+                "examples": [
+                  "14"
+                ]
+              }
+            },
+            "required": [
+              "os"
+            ]
+          },
+          "minItems": 1,
+          "description": "The systems it runs on, at least one."
+        },
+        "hosted": {
+          "enum": [
+            "ok",
+            "limited",
+            "no"
+          ],
+          "description": "Whether it works on a hosted machine: `ok` (needs `linux` in the platforms), `limited` (needs a note for linux) or `no`. Absent: `ok` when linux is listed and nothing is needed, else `no`."
+        },
+        "needs": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "gui",
+              "audio",
+              "gpu",
+              "keychain",
+              "sudo",
+              "terminal",
+              "local-device"
+            ]
+          },
+          "description": "What it needs from the machine: `gui`, `audio`, `gpu`, `keychain`, `sudo`, `terminal`, `local-device`. A hosted machine never has `gui`, `audio`, `keychain` or `local-device`."
+        },
+        "notes": {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "#/$defs/os"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/text"
+          },
+          "description": "A short note for the owner, per system (only for the systems it supports), e.g. what is limited there."
+        }
+      },
+      "required": [
+        "platforms"
+      ],
+      "description": "Where this content can be played: the systems, whether it works on a hosted machine, and what it needs from the machine. Absent: everywhere."
+    }
+  },
+  "description": "A thread between two agents of one space, as the engine keeps it in `<space home>/threads/<id>/thread.json`: who talks, about what, its turns and its result. Never the words of a turn: those are in `turns/<n>.md`."
+}

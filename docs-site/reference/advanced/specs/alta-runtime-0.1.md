@@ -469,44 +469,49 @@ An agent's `permissions.tools.allow` and `deny` name **Alta tools**: one closed 
 one tool on OpenClaw, a toolset on Hermes. Every Alta tool has a dot in its name, so it never collides with a
 runtime's own.
 
-| Alta tool | The agent can | Floor | Net | Multi | Inner | OpenClaw |
-|---|---|---|---|---|---|---|
-| `fs.read` | read files of its workspace | | | | | `read` |
-| `fs.write` | write a whole file | | | | | `write` |
-| `fs.edit` | change part of a file | | | | | `edit` |
-| `fs.patch` | apply a patch | | | | | `apply_patch` |
-| `shell.run` | run a program | | | | | `exec` |
-| `shell.process` | follow and stop the programs it started | | | | | `process` |
-| `shell.session` | hold an interactive terminal | ✓ | | | | `terminal` |
-| `code.run` | run code in a sandbox | | | | | |
-| `web.browse` | drive a browser | | ✓ | | | `browser` |
-| `web.search` | search the web | | ✓ | | | `web_search` |
-| `web.fetch` | fetch a web page | | ✓ | | | `web_fetch` |
-| `channel.send` | write on a chat channel | | ✓ | | | `message` |
-| `agent.start` | open a session with another agent | | | ✓ | | `sessions_create` |
-| `agent.send` | write to another agent | | | ✓ | | `sessions_send` |
-| `agent.spawn` | start a helper agent | ✓ | | ✓ | | `sessions_spawn` |
-| `agent.wait` | wait for other agents | | | ✓ | | `agents_wait` |
-| `board.list`, `board.read`, `board.create`, `board.comment`, `board.move`, `board.block`, `board.claim`, `board.complete`, `board.dispatch` | use the shared task board | | | | | `workboard_<verb>` |
-| `schedule.manage` | change its own automations | | | | | `automations` |
-| `skills.manage` | write and change skills | | | | | `skill_workshop` |
-| `runtime.admin` | change the runtime itself | ✓ | | | | `gateway`, `openclaw` |
-| `devices.use` | use paired devices | | | | | `nodes` |
-| `canvas.draw` | draw on a canvas | | | | | `canvas` |
-| `secrets.use` | read stored secrets | ✓ | | | | `secrets` |
-| `computer.use` | drive the computer's screen | ✓ | | | | `computer` |
-| `media.see` | look at an image or a video | | | | | |
-| `media.make` | make an image or a video | | ✓ | | | |
-| `speech.say` | turn text into speech | | | | | |
-| `memory.use` | keep and search its own memory | | | | ✓ | |
-| `todo.use` | keep its own to-do list | | | | ✓ | |
-| `owner.ask` | ask the owner a question in the turn | | | | ✓ | |
-| `skills.read` | list and read its skills | | | | ✓ | |
-| `mcp.<server>.<tool>` | a tool of an MCP server (`[a-z0-9][a-z0-9_-]*` each) | | | | | `{server}__{tool}` |
+| Alta tool | The agent can | Floor | Net | Multi | Inner | Peer | OpenClaw |
+|---|---|---|---|---|---|---|---|
+| `fs.read` | read files of its workspace | | | | | | `read` |
+| `fs.write` | write a whole file | | | | | | `write` |
+| `fs.edit` | change part of a file | | | | | | `edit` |
+| `fs.patch` | apply a patch | | | | | | `apply_patch` |
+| `shell.run` | run a program | | | | | | `exec` |
+| `shell.process` | follow and stop the programs it started | | | | | | `process` |
+| `shell.session` | hold an interactive terminal | ✓ | | | | | `terminal` |
+| `code.run` | run code in a sandbox | | | | | | |
+| `web.browse` | drive a browser | | ✓ | | | | `browser` |
+| `web.search` | search the web | | ✓ | | | | `web_search` |
+| `web.fetch` | fetch a web page | | ✓ | | | | `web_fetch` |
+| `channel.send` | write on a chat channel | | ✓ | | | | `message` |
+| `agent.start` | open a session with another agent | | | ✓ | | | `sessions_create` |
+| `agent.send` | write to another agent | | | ✓ | | | `sessions_send` |
+| `agent.spawn` | start a helper agent | ✓ | | ✓ | | | `sessions_spawn` |
+| `agent.wait` | wait for other agents | | | ✓ | | | `agents_wait` |
+| `thread.open` | open a thread with an agent of another chart of its space, through the engine | | | | | ✓ | |
+| `thread.read` | list the agents it may reach and read its own threads | | | | | ✓ | |
+| `board.list`, `board.read`, `board.create`, `board.comment`, `board.move`, `board.block`, `board.claim`, `board.complete`, `board.dispatch` | use the shared task board | | | | | | `workboard_<verb>` |
+| `schedule.manage` | change its own automations | | | | | | `automations` |
+| `skills.manage` | write and change skills | | | | | | `skill_workshop` |
+| `runtime.admin` | change the runtime itself | ✓ | | | | | `gateway`, `openclaw` |
+| `devices.use` | use paired devices | | | | | | `nodes` |
+| `canvas.draw` | draw on a canvas | | | | | | `canvas` |
+| `secrets.use` | read stored secrets | ✓ | | | | | `secrets` |
+| `computer.use` | drive the computer's screen | ✓ | | | | | `computer` |
+| `media.see` | look at an image or a video | | | | | | |
+| `media.make` | make an image or a video | | ✓ | | | | |
+| `speech.say` | turn text into speech | | | | | | |
+| `memory.use` | keep and search its own memory | | | | ✓ | | |
+| `todo.use` | keep its own to-do list | | | | ✓ | | |
+| `owner.ask` | ask the owner a question in the turn | | | | ✓ | | |
+| `skills.read` | list and read its skills | | | | ✓ | | |
+| `mcp.<server>.<tool>` | a tool of an MCP server (`[a-z0-9][a-z0-9_-]*` each) | | | | | | `{server}__{tool}` |
 
 Floor: a community chart never allows it (alta-chart §8). Net: it reaches the network where the agent chooses. Multi:
 it reaches another agent (`multi-agent`). Inner: it acts only on the agent itself; only an inner tool may be in a
-manifest's `always`.
+manifest's `always`. Peer: it reaches an agent of another chart of the same space through the engine, never through
+the runtime ([alta-thread-0.1](alta-thread-0.1), RFC 0023): it needs no `multi-agent`, only Alta's own MCP server,
+which serves it (the map to its units, `alta__thread_open` and `alta__thread_read` on OpenClaw, comes with the relay).
+An adapter that does not map them narrows them (rule 3): the agent still answers threads, it cannot open one.
 
 **Translation** (`translateTools(tools, manifest)`, pure, [`core/runtimes/tools.ts`](/reference/advanced/core-api/runtimes-tools); each adapter applies it at
 `agent.render`):
@@ -523,8 +528,8 @@ manifest's `always`.
 The answer is `{ on: Unit[], off: Unit[], narrowed: AltaTool[], unenforceable: AltaTool[] }`. The level of
 `permissions.tools` follows: `native` when every unit gives one Alta tool (nothing is ever narrowed by grouping),
 `assisted` when units group tools, `none` when the runtime cannot switch tools off per agent (then refused, §5.3).
-`bindRuntime` runs the translation for every agent of the chart. The validator (alta-chart §8) reads the floor, net and
-multi columns from `TOOLS`, never from a manifest.
+`bindRuntime` runs the translation for every agent of the chart. The validator (alta-chart §8) reads the floor, net,
+multi and peer columns from `TOOLS`, never from a manifest.
 
 ## 7. The private block `x-<id>`
 

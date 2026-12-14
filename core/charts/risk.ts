@@ -12,6 +12,7 @@ import { candidates, needService, needsOf, provider, siteService, sitesOf, type 
 import { grantable, repairKind, repairWords, type Repair } from "./repairs";
 import { EXECUTORS } from "../runs/executors";
 import { mcpHost, mcpOf, mcpSource, mcpWay } from "./mcp";
+import { outwardAnswerers } from "./threads";
 
 export type RiskLevel = "low" | "medium" | "high";
 export const RISK_LEVELS: readonly RiskLevel[] = ["low", "medium", "high"];
@@ -31,6 +32,7 @@ export const RISK_RULES = [
   { id: "risk.net-tool", level: "medium" },
   { id: "risk.run-service", level: "medium" },
   { id: "risk.mcp-online", level: "medium" },
+  { id: "risk.threads-outward", level: "medium" },
 ] as const satisfies readonly { id: string; level: RiskLevel }[];
 export type RiskRuleId = (typeof RISK_RULES)[number]["id"];
 
@@ -139,6 +141,9 @@ export function riskOf(chart: Chart | Loose, tables: RiskTables = {}, bindings?:
   if (netTools.length) say("risk.net-tool", `An agent may reach the network where it chooses (${list(netTools)}).`, `Un agent peut aller sur le réseau où il veut (${list(netTools)}).`);
   const online = servers.filter(([, s]) => mcpHost(s)).map(([id, s]) => `${id}: ${mcpHost(s)}`);
   if (online.length) say("risk.mcp-online", `Its agents send tool calls to online MCP servers (${list(online)}).`, `Ses agents envoient des appels d'outils à des serveurs MCP en ligne (${list(online)}).`);
+  // An agent another agent of the space can give work to (RFC 0023), and that reaches outside: a peer's words drive it.
+  const answerers = outwardAnswerers(c);
+  if (answerers.length) say("risk.threads-outward", `Another agent of the space can ask it for work, and it can reach the internet (${list(answerers)}).`, `Un autre agent de l'espace peut lui demander du travail, et il peut joindre Internet (${list(answerers)}).`);
   if (runServices.length) say("risk.run-service", `It talks to online services while it runs (${list(runServices.map(serviceName))}).`,
     `Il parle à des services en ligne quand il tourne (${list(runServices.map(serviceName))}).`);
 
