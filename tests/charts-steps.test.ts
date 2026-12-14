@@ -96,7 +96,7 @@ describe("alta-os: the generated install of RFC 0003", () => {
     expect(step(os(), "part-bind-need-mind", o).run).toEqual({ do: "runtime.bind", args: { kind: "mind", provider: "local", primary: true } });
     expect(step(os(), "part-bind-need-mind", o).check).toEqual({ type: "model", mind: "local", primary: true });
     expect(step(os(), "part-mind", o).run.args).toEqual({ part: "mind", model: "local" });
-    expect(step(os(), "part-mind", o).check).toEqual({ type: "all", of: [{ type: "part", id: "mind", inputs: { model: "local" } }, { type: "model", mind: "local" }] });
+    expect(step(os(), "part-mind", o).check).toEqual({ type: "all", of: [{ type: "part", id: "mind", inputs: { model: "local" } }, { type: "model", mind: "local", primary: true }] });
   });
 
   it("the channel: the local inbox recommended and first, Telegram the other choice; proven by chart { need }", () => {

@@ -515,7 +515,8 @@
         },
         {
           "type": "model",
-          "mind": "need:mind"
+          "mind": "need:mind",
+          "primary": true
         }
       ]
     },
