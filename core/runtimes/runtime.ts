@@ -58,6 +58,12 @@ export interface RuntimeManifest {
   installHosts?: string[];
   /** The runtime settings a step may change (`runtime.config-set`); never a credential. */
   settings?: string[];
+  /**
+   * The settings that keep the agents of one space from another's where the runtime has no per-agent switch for it
+   * (alta-runtime §2, RFC 0020 §6): `{ <path of settings>: <value> }`. The plan of an instance of a space other than
+   * `default` sets each one with `runtime.config-set` (its own card), and skips it once set.
+   */
+  separation?: Record<string, string>;
   /** The key of its private block in a chart (alta-runtime §7); default `x-<id>`. */
   extension?: string;
 }
@@ -74,7 +80,7 @@ export const PROFILE_ID = /^[a-z][a-z0-9-]{0,31}$/;
 
 export interface RuntimeProblem { id: string; at: string; msg: string; level?: "warning" }
 
-const KEYS = ["$comment", "schema", "id", "title", "adapter", "runtime", "chart", "hosts", "local", "capabilities", "provides", "repairs", "tools", "home", "profile", "bin", "installHosts", "settings", "extension"];
+const KEYS = ["$comment", "schema", "id", "title", "adapter", "runtime", "chart", "hosts", "local", "capabilities", "provides", "repairs", "tools", "home", "profile", "bin", "installHosts", "settings", "separation", "extension"];
 const TOOL_KEYS = ["map", "always", "mcp"];
 const PROFILE_KEYS = ["home", "env"];
 /** A folder of `bin`: absolute or under the home (`~/`), no `..`. */
@@ -169,6 +175,15 @@ export function checkRuntime(input: unknown): RuntimeProblem[] {
   if (m.bin !== undefined && (!strings(m.bin) || m.bin.some(b => !binDir(b)))) say("runtime.schema", "bin", "a list of folders, absolute or under ~/");
   if (m.installHosts !== undefined && (!strings(m.installHosts) || m.installHosts.some(h => !/^(\*\.)?[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/.test(h)))) say("runtime.schema", "installHosts", "a list of host names");
   if (m.settings !== undefined && !strings(m.settings)) say("runtime.schema", "settings", "a list of setting paths");
+  if (m.separation !== undefined) {
+    const sep = m.separation;
+    const known = strings(m.settings) ? m.settings as string[] : [];
+    if (!isObj(sep) || !Object.keys(sep).length) say("runtime.schema", "separation", "{ <path of settings>: <value> }, at least one");
+    else for (const [k, v] of Object.entries(sep)) {
+      if (!known.includes(k)) say("runtime.schema", `separation.${k}`, `${k} is not one of its settings: a setting it changes is listed in settings`);
+      if (typeof v !== "string" || !v || v.length > 500) say("runtime.schema", `separation.${k}`, "a value, as runtime.config-set takes it (a text, 500 characters at most)");
+    }
+  }
   if (m.extension !== undefined && (typeof m.extension !== "string" || !/^x-[a-z][a-z0-9-]{1,31}$/.test(m.extension))) say("runtime.schema", "extension", "x-<id>");
   return out;
 }

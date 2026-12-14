@@ -84,6 +84,7 @@ export const EXECUTOR_GUIDE: Readonly<Record<string, string>> = {
   "transcription.connect": "Lets the runtime transcribe voice notes on this machine, with whisper-cli and the voice model the module `local-transcription` installs. Keeps an audio model or a Talk voice already set; undone by putting the settings before back.",
   "channel.connect": "Connects a chat channel (Telegram, WhatsApp): the bot token typed in the card, or the channel's own login.",
   "channel.pair-approve": "Approves the pairing code a chat channel sent, through the runtime.",
+  "channel.group": "Routes a space's chat group to one agent, on the bot already connected: the whole group or one forum topic. The owner creates the group and adds the bot (a bot cannot create one); the card waits for the group's id until it is given. Undone by putting the routes before back.",
   "connector.connect": "Connects a Google account: Google's page opens in the browser, the token goes to the Keychain.",
   "automation.run": "Runs an automation once and waits for it (may send a message, may cost a model call).",
   "agent.create": "Creates an agent of an installed Agent Chart: its text files go into its own workspace, then the runtime adds it with the tools the chart allows; undone by moving it to the archive.",

@@ -38,6 +38,7 @@ import { threadsConsentLines, type ThreadsConsentOptions } from "./threads";
 import { ownedByPart, ownedKey } from "./owners";
 import { holds, prefilled, fromsOf, refOf, resolveRefs, suggested, valueInput, valueSource, withDefaults, type ValueSources } from "./values";
 import { runtimeCheck, runtimeName } from "../spaces/spaces";
+import { runtimeById } from "../runtimes/registry";
 
 type T2 = { en: string; fr: string };
 const t = (en: string, fr: string): T2 => ({ en, fr });
@@ -631,6 +632,18 @@ function installSteps(chart: Chart, o: PlanOptions) {
   const partOwner = (id: string): PlanSelector => id !== MAIN_PART_ID || (chart.parts ?? []).some(p => p.id === id) ? `part:${id}`
     : mainRef !== undefined && Object.hasOwn(values, mainRef) ? `value:${mainRef}` : "consent";
   const bindIds = new Set(Object.keys(bindings).map(bindPartId));
+  // An instance of a space other than default whose agents the runtime holds: the settings of the runtime's manifest
+  // that keep one space's agents from another's where it has no per-agent switch (`separation`, alta-runtime §2), each
+  // with its own card (runtime.config-set), before the first agent; skipped once set (its check passes).
+  const separation = o.space && o.space !== "default" && o.runtime && applied.some(p => expanded.get(p.id)?.do === "agent.create") ? runtimeById(o.runtime)?.separation ?? {} : {};
+  for (const [path, value] of Object.entries(separation)) {
+    owner = "consent";
+    push({ id: `separate-${path.replace(/[^a-z0-9]+/gi, "-").toLowerCase()}`, kind: "action",
+      title: t("Keep the agents of each space apart", "Garder les agents de chaque espace à part"),
+      hint: t("A setting of the runtime for the whole machine: each agent reads only its own conversations, so one space's agents never read another's.",
+        "Un réglage du runtime pour toute la machine : chaque agent ne lit que ses propres conversations, donc les agents d'un espace ne lisent jamais celles d'un autre."),
+      run: { do: "runtime.config-set", args: { path, value } }, check: { type: "config", path, equals: value } } as Step);
+  }
   // The generated part `main` takes its place among the chart's parts, its value step right before it (RFC 0003 §8).
   for (const p of applied) {
     const refs = partRefs(chart, p);

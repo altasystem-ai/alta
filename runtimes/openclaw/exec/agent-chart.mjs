@@ -11,8 +11,13 @@
 //               to the archive first, never deleted)
 //            2. openclaw agents add <agent> --workspace <dir> [--model <id>] --non-interactive --json
 //            3. openclaw agents set-identity --agent <agent> --name <name> --json
-//            4. openclaw config set agents.entries.<agent>.tools {"allow":[…],"deny":[…]} --strict-json (OpenClaw's
-//               own tool names; only when the input has `tools`)
+//            4. openclaw config set agents.entries.<agent>.tools {"allow":[…],"deny":[…],"agentToAgent":{"send":[…]},
+//               "message"?:{…}} --strict-json: OpenClaw's own tool names (the units of the server `alta` written with
+//               the instance's own server, RenderInput.alta), the agents of its own instance it may send to (none
+//               when its chart allows no multi tool), and for an agent of a space that writes on a channel, no message
+//               to another conversation (`message.crossContext`)
+//            4b. openclaw config set agents.entries.<agent>.subagents {"allowAgents":[…]} --strict-json: itself and the
+//               agents of its own instance (itself only without a multi tool), so a `defaults` value never widens it
 //            5. each automation of the input, created OFF (only a part's automation.enable turns it on): openclaw
 //               cron add --name <title> --declaration-key <key> --agent <agent> (--cron <expr> [--tz <zone>] | --every
 //               <duration>) --message <its text> --session isolated --no-deliver --disabled --json (a second add with
@@ -25,18 +30,29 @@
 //
 // The flags of `agents add` and `agents delete` and the `tools` path were read in the help, not yet run on a real
 // machine. Never `main` (the Daemon is not a chart's). Proof: the check `agent { id }`.
+//
+// OpenClaw's limits (read in its source, 2026.11.1 to 2026.12.10): an agent id is 1 to 64 of a-z 0-9 _ -, and `agents
+// add` silently rewrites any other (lower case, a run of other characters becomes -, cut at 64), saying nothing with
+// --json; `openclaw` and `crestodian` are its own. So the adapter takes only `^[a-z][a-z0-9-]{0,63}$`, never one of
+// those two, and fails when `agents add` answers another `agentId` than the one asked. An MCP tool is
+// `<server>__<tool>`: OpenClaw cuts the server's part to 30 characters and the whole name to 64, and matches its tool
+// policy on the cut name, so a longer unit is refused rather than written (it would match nothing).
 
 import { randomBytes } from "node:crypto";
 import { existsSync, readdirSync, statSync } from "node:fs";
 import { cp, mkdir, rename, writeFile } from "node:fs/promises";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { HOME } from "../../../server/lib/paths.mjs";
-import { nativeLists } from "../../lib/tools.mjs";
+import { altaUnits, multiTools, nativeLists } from "../../lib/tools.mjs";
 import { locateRuntime, runtimeHome } from "../../lib/home.mjs";
 import { oc, ocJson, say, shown, why } from "../lib/oc.mjs";
 import { manifest } from "../lib/manifest.mjs";
 
-export const AGENT = /^[a-z][a-z0-9-]{0,31}$/;
+export const AGENT = /^[a-z][a-z0-9-]{0,63}$/;
+/** The agent ids OpenClaw keeps for itself (`agents add` refuses them). */
+export const RESERVED = ["openclaw", "crestodian"];
+/** OpenClaw's cut of an MCP tool's name: the server's part, and the whole `<server>__<tool>`. */
+export const MCP_SERVER_MAX = 30, MCP_TOOL_MAX = 64;
 const CHART_ID = /^[a-z][a-z0-9-]{1,40}$/;
 /** A render mark left in a text (no value for it): `{{name}}`. */
 const MARK = /\{\{([a-z_]+)\}\}/g;
@@ -52,6 +68,7 @@ function validate(a) {
   const p = Object.keys(a ?? {}).filter(k => !["chart", "agent"].includes(k)).map(k => `unknown argument ${k}`);
   if (typeof a?.agent !== "string" || !AGENT.test(a.agent)) p.push("agent: a lowercase id");
   else if (a.agent === "main") p.push("agent: main is the runtime's own main agent, never a chart's");
+  else if (RESERVED.includes(a.agent)) p.push(`agent: ${a.agent} is a name OpenClaw keeps for itself`);
   if (a?.chart !== undefined && (typeof a.chart !== "string" || !CHART_ID.test(a.chart))) p.push("chart: a chart id");
   return p;
 }
@@ -112,8 +129,53 @@ export function cronArgs(agent, au) {
     "--message", au.text, "--session", "isolated", "--no-deliver", "--disabled", "--json"];
 }
 
-/** OpenClaw's own tool lists of an input's Alta tools (the manifest's map). */
-export const toolsOf = tools => nativeLists(tools, manifest);
+/**
+ * OpenClaw's own tool lists of an input's Alta tools (the manifest's map), the units of the server `alta` written with
+ * the instance's own Alta server (`alta`, RenderInput.alta), so an agent's switches name its own instance's server only.
+ */
+export function toolsOf(tools, alta) {
+  const { allow, deny } = nativeLists(tools, manifest);
+  return { allow: altaUnits(allow, manifest, alta), deny: altaUnits(deny, manifest, alta) };
+}
+
+/** The MCP units OpenClaw would cut (a server's part over 30, a name over 64): they would match nothing. */
+export function unitProblems(units) {
+  const out = [];
+  for (const u of units) {
+    const i = u.indexOf("__");
+    if (i < 0) continue;
+    if (i > MCP_SERVER_MAX) out.push(`${u}: the server's part is longer than ${MCP_SERVER_MAX} characters`);
+    else if (u.length > MCP_TOOL_MAX) out.push(`${u}: longer than ${MCP_TOOL_MAX} characters`);
+  }
+  return out;
+}
+
+const MULTI = new Set(multiTools());
+/**
+ * What OpenClaw keeps of one agent at agent.render, beside its files (RFC 0020 §6, RFC 0023 §10):
+ *   tools      { allow, deny } when the input has `tools`; `agentToAgent.send`, the runtime names of the other agents
+ *              of its own instance (`instanceAgents`) when its chart allows a multi tool (or gives no tools at all),
+ *              else []: never an agent of another instance, so a send across spaces is refused; and for an agent of
+ *              a space (`owner.space`) that may write on a channel, `message.crossContext` off, so it writes only in
+ *              the conversation it is in
+ *   subagents  { allowAgents }: itself, and the other agents of its instance when it may start or spawn one
+ * Written for every agent, so that OpenClaw's own default (any agent reaches any other) never applies to a chart's.
+ */
+export function agentConfig(a) {
+  const self = String(a.agent);
+  const others = [...new Set((Array.isArray(a.instanceAgents) ? a.instanceAgents : []).filter(x => typeof x === "string" && AGENT.test(x) && x !== self))];
+  const denied = new Set(Array.isArray(a.tools?.deny) ? a.tools.deny : []);
+  const allowed = a.tools ? new Set((Array.isArray(a.tools.allow) ? a.tools.allow : []).filter(t => !denied.has(t))) : null;
+  const may = t => (allowed ? allowed.has(t) : true);
+  const multi = allowed ? [...allowed].some(t => MULTI.has(t)) : true;
+  const lists = a.tools ? toolsOf(a.tools, a.alta) : {};
+  const quiet = typeof a.owner?.space === "string" && a.owner.space && may("channel.send");
+  return {
+    tools: { ...lists, agentToAgent: { send: multi ? others : [] }, ...(quiet ? { message: { crossContext: { allowWithinProvider: false, allowAcrossProviders: false } } } : {}) },
+    subagents: { allowAgents: [self, ...(may("agent.spawn") || may("agent.start") ? others : [])] },
+  };
+}
+const subagentsArgs = (agent, sub) => ["config", "set", `agents.entries.${agent}.subagents`, JSON.stringify(sub), "--strict-json"];
 
 /**
  * The verb `locate`: where OpenClaw keeps its state (`runtime`: its home and profile) and, with an agent, the agent's one
@@ -123,7 +185,7 @@ export function locate(i, ctx = {}) {
   const runtime = locateRuntime(manifest, ctx);
   if (i?.agent === undefined) return { runtime };
   const agent = String(i.agent);
-  if (!AGENT.test(agent)) return { error: "agent: a lowercase id" };
+  if (!AGENT.test(agent)) return { error: "agent: a lowercase id, 64 characters at most" };
   const dir = agent === "main" ? join(runtime.home, "workspace") : join(runtime.home, `workspace-${agent}`);
   const files = [];
   const walk = (d, depth) => {
@@ -158,7 +220,8 @@ const create = {
   validate,
   async probe(a) {
     const error = errorOf(a);
-    return { ...(error ? { error } : { name: a.name, model: modelOf(a), files: a.files.length }),
+    const units = error ? [] : unitProblems(Object.values(agentConfig(a).tools).filter(Array.isArray).flat());
+    return { ...(error ? { error } : units.length ? { error: units.join("; ") } : { name: a.name, model: modelOf(a), files: a.files.length }),
       listed: await agentListed(a.agent), workspace: existsSync(workspace(a.agent)) };
   },
   plan(a, probe) {
@@ -180,6 +243,9 @@ const create = {
   async run(a, { signal, log, keep } = {}) {
     const error = errorOf(a);
     if (error) return { ok: false, error };
+    const config = agentConfig(a);
+    const units = unitProblems([...(config.tools.allow ?? []), ...(config.tools.deny ?? [])]);
+    if (units.length) return { ok: false, error: units.join("; ") };
     const dir = workspace(a.agent);
     const archived = existsSync(dir) ? await archiveWorkspace(dir, a.agent) : null;
     keep?.({ archived });
@@ -187,14 +253,19 @@ const create = {
     const left = await writeFiles(a.files, dir);
     if (left.length) log?.(`render marks left as they are: ${left.join(", ")}`);
     if (!(await agentListed(a.agent, signal))) {
-      const r = await oc(addArgs(a.agent, dir, modelOf(a)), { signal, timeout: 120000 });
+      const r = await ocJson(addArgs(a.agent, dir, modelOf(a)), { signal, timeout: 120000 });
       if (!r.ok) return { ok: false, error: why(r, "openclaw agents add failed") };
+      // OpenClaw rewrites an id it does not take, in silence: the agent it added must be the one asked.
+      const got = r.json?.agentId;
+      if (typeof got === "string" && got !== a.agent) return { ok: false, error: `OpenClaw added the agent as ${got}, not ${a.agent}` };
     }
     const name = a.name?.en;
     if (name) { const r = await oc(identityArgs(a.agent, name), { signal, timeout: 30000 }); if (!r.ok) log?.("the name was not set"); }
-    if (a.tools) {
-      const r = await oc(toolsArgs(a.agent, toolsOf(a.tools)), { signal, timeout: 30000 });
+    {
+      const r = await oc(toolsArgs(a.agent, config.tools), { signal, timeout: 30000 });
       if (!r.ok) return { ok: false, error: why(r, "the agent's tools were not set") };
+      const s = await oc(subagentsArgs(a.agent, config.subagents), { signal, timeout: 30000 });
+      if (!s.ok) return { ok: false, error: why(s, "the agents it may start were not set") };
     }
     for (const au of a.automations ?? []) {
       const argv = cronArgs(a.agent, au);

@@ -44,5 +44,6 @@
   "profile": { "home": "~/.openclaw-{profile}", "env": "OPENCLAW_PROFILE" },
   "bin": ["~/.openclaw/bin"],
   "installHosts": ["openclaw.ai", "registry.npmjs.org"],
-  "settings": ["talk.provider", "talk.speechLocale", "update.channel", "update.checkOnStart"]
+  "settings": ["talk.provider", "talk.speechLocale", "update.channel", "update.checkOnStart", "tools.sessions.visibility"],
+  "separation": { "tools.sessions.visibility": "agent" }
 }

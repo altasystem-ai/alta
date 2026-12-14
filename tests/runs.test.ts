@@ -52,7 +52,7 @@ describe("run engine", () => {
     expect(await status(e.run(p.planId, { agree: true }))).toBe(409); // single use
     expect(e.get(r.id).state).toBe("ok");
     const c = calls(home).filter(x => x.argv[0] === "agent");
-    expect(c.at(-1)).toMatchObject({ argv: ["agent", "--agent", "operator", "--message-file", "-", "--json"], stdinBytes: 22 });
+    expect(c.at(-1)).toMatchObject({ argv: ["agent", "--agent", "operator", "--timeout", "180", "--message-file", "-", "--json"], stdinBytes: 22 });
     expect(JSON.stringify(calls(home))).not.toContain("private instruction");
   });
   it("refuses: unknown executor, capability off, unsupported system before any probe, not in this version, bad arguments", async () => {
@@ -63,7 +63,7 @@ describe("run engine", () => {
     await expect(u.plan("agent.message", { agent: "main", text: "x" })).rejects.toMatchObject({ status: 409, body: { error: "unsupported", reason: "os" } });
     await expect(engine({ host: { os: "linux", arch: "x64", mode: "hosted", has: [] } }).plan("setup.brew", {})).rejects.toMatchObject({ status: 409, body: { reason: "os" } });
     await expect(engine().plan("channel.reconnect", {})).rejects.toMatchObject({ status: 404, body: { error: "not in this version", executor: "channel.reconnect" } });
-    await expect(engine().plan("agent.message", { agent: "boss", text: "" })).rejects.toMatchObject({ status: 400, body: { problems: ["unknown agent", "text needed"] } });
+    await expect(engine().plan("agent.message", { agent: "Boss!", text: "" })).rejects.toMatchObject({ status: 400, body: { problems: ["agent: an agent's runtime name, 64 characters at most", "text needed"] } });
     expect(calls(home).length).toBe(before); // nothing ran, nothing probed a program
   });
   it("a plan expires after 5 minutes and belongs to its executor", async () => {

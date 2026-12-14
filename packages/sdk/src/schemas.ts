@@ -283,6 +283,7 @@ const RUNTIME: Schema = obj({
   bin: arr(str({ pattern: "^(~/|/)" }), { description: "Folders where the runtime keeps the programs it installs (`~/` allowed)." }),
   installHosts: arr(str({ pattern: "^(\\*\\.)?[a-z0-9.-]+$" }), { description: "The hosts its installer reaches." }),
   settings: arr(str(), { description: "The runtime settings a step may change (`runtime.config-set`); never a credential." }),
+  separation: { type: "object", minProperties: 1, additionalProperties: str({ minLength: 1, maxLength: 500 }), description: "The settings that keep the agents of one space from another's where the runtime has no per-agent switch: each path of `settings` with its value, set by the plan of an instance of a space other than `default`." },
   extension: str({ pattern: "^x-[a-z][a-z0-9-]{1,31}$", description: "The key of its private block in a chart; default `x-<id>`." }),
 }, ["schema", "id", "title", "adapter", "runtime", "chart", "hosts", "local", "capabilities", "provides", "repairs", "tools", "home"], { additionalProperties: false });
 

@@ -13,6 +13,7 @@
 //   agent.remove      agent.archive                              exec/agent-chart.mjs
 //   automation.set    automation.enable | .disable | .run        exec/automation-toggle.mjs, exec/automation-run.mjs
 //   bind              channel.connect | channel.pair-approve     exec/channel-connect.mjs, exec/channel-pair.mjs
+//                     channel.group (args.group: a space's group) exec/channel-group.mjs
 //                     runtime.bind (kind "mind")                 exec/mind-bind.mjs
 //                     transcription.connect                      exec/transcription-connect.mjs (kind "transcription")
 //   repair            runtime.recover                            exec/recover.mjs
@@ -40,6 +41,7 @@ import agentMessage from "./exec/agent-message.mjs";
 import automationRun from "./exec/automation-run.mjs";
 import toggle from "./exec/automation-toggle.mjs";
 import channelConnect, { botToken } from "./exec/channel-connect.mjs";
+import channelGroup from "./exec/channel-group.mjs";
 import channelPair from "./exec/channel-pair.mjs";
 import configSet from "./exec/config-set.mjs";
 import mainName from "./exec/main-name.mjs";
@@ -76,7 +78,7 @@ const EXECUTORS = {
   "agent.create": agentChart.byId["agent.create"], "agent.archive": agentChart.byId["agent.archive"],
   "skill.install": skillInstall, "agent.render-main": mainName,
   "automation.enable": toggle.byId["automation.enable"], "automation.disable": toggle.byId["automation.disable"], "automation.run": automationRun,
-  "channel.connect": channelConnect, "channel.pair-approve": channelPair,
+  "channel.connect": channelConnect, "channel.pair-approve": channelPair, "channel.group": channelGroup,
   "runtime.bind": mindBind,
   "runtime.recover": recover, "agent.message": agentMessage,
   "runtime.config-set": configSet, "runtime.read": read, "transcription.connect": transcriptionConnect,
@@ -196,10 +198,11 @@ const verbs = {
   // `agent` and `chart` name the automation's owner; OpenClaw finds its job by key alone.
   "automation.set": verb(["automation.enable", "automation.disable", "automation.run"], i =>
     [{ on: "automation.enable", off: "automation.disable", once: "automation.run" }[i.state], { key: i.key }]),
-  bind: verb(["channel.connect", "channel.pair-approve", "runtime.bind", "transcription.connect"], i =>
+  // A space's group (`args.group`, its runtime name): routed to one agent, the whole group or one topic.
+  bind: verb(["channel.connect", "channel.pair-approve", "channel.group", "runtime.bind", "transcription.connect"], i =>
     i.kind === "mind" ? ["runtime.bind", { kind: "mind", provider: i.provider }]
       : i.kind === "transcription" ? (i.provider === "local" ? ["transcription.connect", { provider: "local", ...(i.args ?? {}) }] : null)
-      : i.kind !== "channel" ? null : i.args?.code !== undefined ? ["channel.pair-approve", { channel: i.provider, code: i.args.code }] : ["channel.connect", { channel: i.provider }]),
+      : i.kind !== "channel" ? null : i.args?.group !== undefined ? ["channel.group", { channel: i.provider, ...i.args }] : i.args?.code !== undefined ? ["channel.pair-approve", { channel: i.provider, code: i.args.code }] : ["channel.connect", { channel: i.provider }]),
   repair: verb(["runtime.recover"], i => [i.kind, i.args ?? {}]),
   // `session` (optional): the session key the turn goes to, scoped to the agent (`--session-key`); absent, its main session.
   send: verb(["agent.message"], i => ["agent.message", { agent: i.agent, text: i.text, ...(typeof i.session === "string" && i.session ? { session: i.session } : {}), ...(Number.isFinite(i.timeoutMs) && i.timeoutMs > 0 ? { timeoutMs: i.timeoutMs } : {}) }]),

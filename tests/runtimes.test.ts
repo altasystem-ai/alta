@@ -49,7 +49,7 @@ describe("the manifest", () => {
     expect(T.toolsFloor()).toEqual(["shell.session", "agent.spawn", "runtime.admin", "secrets.use", "computer.use"]);
     expect(T.netTools()).toEqual(["web.browse", "web.search", "web.fetch", "channel.send", "media.make"]);
     expect(T.multiTools()).toEqual(["agent.start", "agent.send", "agent.spawn", "agent.wait"]);
-    expect(runtimeSettings(RT)).toEqual(["talk.provider", "talk.speechLocale", "update.channel", "update.checkOnStart"]);
+    expect(runtimeSettings(RT)).toEqual(["talk.provider", "talk.speechLocale", "update.channel", "update.checkOnStart", "tools.sessions.visibility"]);
     expect([...CONFIG_PATHS]).toEqual(runtimeSettings());
     expect(runtimeSettings("nope")).toEqual([]);
     expect(runtimeBins([MANIFEST])).toEqual(["~/.openclaw/bin"]);

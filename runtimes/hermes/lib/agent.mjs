@@ -32,7 +32,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { cp, mkdir, readdir, rename, writeFile } from "node:fs/promises";
 import { dirname, isAbsolute, join } from "node:path";
 import { archiveSlot, CHART_ID, inside } from "../../../server/lib/charts.mjs";
-import { translateTools } from "../../lib/tools.mjs";
+import { altaUnits, translateTools } from "../../lib/tools.mjs";
 import { agentHome, hermesHome, hm, pflag, profileHome, say, shown, why } from "./hm.mjs";
 import { labelsDiffer, ownerOf, ownerProblem, writeLabels } from "./observe.mjs";
 
@@ -58,10 +58,13 @@ export const workOf = agent => join(agentHome(agent), "workspace");
 
 /**
  * Alta tools → what the profile's config says. `disabled`: `agent.disabled_toolsets`; `mcpOff`: { server: [tool] }
- * to exclude; `narrowed`, `unenforceable` as translateTools says.
+ * to exclude; `narrowed`, `unenforceable` as translateTools says. `alta`: the instance's own Alta server
+ * (RenderInput.alta): a unit of the server `alta` names it (altaUnits). Hermes keeps its MCP servers in each profile's
+ * own config, so an agent reaches only the servers of its own profile, never another instance's.
  */
-export function toolsFor(tools, manifest) {
-  const t = translateTools(tools ?? { allow: [], deny: [] }, manifest);
+export function toolsFor(tools, manifest, alta) {
+  const raw = translateTools(tools ?? { allow: [], deny: [] }, manifest);
+  const t = { ...raw, on: altaUnits(raw.on, manifest, alta), off: altaUnits(raw.off, manifest, alta) };
   const mcp = String(manifest?.tools?.mcp ?? "");
   const isMcp = u => mcp && u.startsWith(mcp.split("{server}")[0]);
   const disabled = [...new Set([...t.off.filter(u => !isMcp(u)), ...UNMAPPED_TOOLSETS])];
@@ -149,7 +152,7 @@ export function probe(i, manifest) {
   const home = agentHome(i.agent);
   const present = existsSync(join(home, "config.yaml"));
   const files = (i.files ?? []).filter(f => !(present && sameText(where(i.agent, f.path), f.text))).map(f => f.path);
-  const t = i.tools ? toolsFor(i.tools, manifest) : null;
+  const t = i.tools ? toolsFor(i.tools, manifest, i.alta) : null;
   const cfg = present ? cfgOf(i.agent) : {};
   const toolsChange = !!t && JSON.stringify([...(cfg?.agent?.disabled_toolsets ?? [])].sort()) !== JSON.stringify([...t.disabled].sort());
   const modelChange = !!i.model && cfg?.model?.default !== i.model;
@@ -275,7 +278,7 @@ export async function render(i, manifest, { signal, log, keep } = {}) {
     return r;
   }
   // No tools in the input: the chart gives the agent no permissions, the profile keeps Hermes' default toolsets.
-  const t = i.tools ? toolsFor(i.tools, manifest) : { disabled: [], mcpOff: {}, narrowed: [], unenforceable: [] };
+  const t = i.tools ? toolsFor(i.tools, manifest, i.alta) : { disabled: [], mcpOff: {}, narrowed: [], unenforceable: [] };
   if (t.unenforceable.length) return { ok: false, error: `Hermes gives ${t.unenforceable.join(", ")} to every agent` };
   if (!existsSync(join(home, "config.yaml"))) {
     const r = await hm(createArgs(i.agent, nameOf(i.name)), { signal, timeout: 120000 });
@@ -372,6 +375,14 @@ export const removePlan = (i, present) => ({
 export function agentCheck(k, via = "") {
   const id = String(k.id ?? "");
   if (!AGENT.test(id)) return { status: "unverifiable", detail: "agent: not an agent id" };
+  // server: the agent reaches a tool of that MCP server: the server is in its own profile's `mcp_servers`.
+  if (k.server !== undefined) {
+    const server = String(k.server);
+    if (!/^[a-z][a-z0-9-]{0,29}$/.test(server)) return { status: "unverifiable", detail: "agent: not an MCP server name" };
+    if (!existsSync(join(agentHome(id), "config.yaml"))) return { status: "fail", detail: `no Hermes profile ${id}${via}` };
+    const s = cfgOf(id)?.mcp_servers?.[server];
+    return s && s.enabled !== false ? { status: "pass", detail: `agent ${id} reaches the tools of ${server}${via}` } : { status: "fail", detail: `agent ${id} does not reach the tools of ${server}${via}` };
+  }
   return existsSync(join(agentHome(id), "config.yaml")) ? { status: "pass", detail: `agent ${id} is a Hermes profile${via}` } : { status: "fail", detail: `no Hermes profile ${id}${via}` };
 }
 

@@ -18,6 +18,12 @@ export const PATHS = {
   "talk.speechLocale": { parse: v => (BCP47.test(v) ? v : undefined), hint: "a locale such as fr-FR" },
   "update.channel": { parse: v => (["stable", "extended-stable", "beta", "dev"].includes(v) ? v : undefined), hint: "stable, extended-stable, beta or dev" },
   "update.checkOnStart": { parse: v => (v === "true" ? true : v === "false" ? false : undefined), hint: "true or false" },
+  // Which sessions an agent may list and read (sessions_list, sessions_history, sessions_search): OpenClaw has no
+  // per-agent switch for it, only this machine-wide one, `all` by default. Once a second space holds agents, `agent`
+  // keeps each agent to its own sessions (RFC 0020 §6; the manifest's `separation`).
+  "tools.sessions.visibility": { parse: v => (["self", "tree", "agent", "all"].includes(v) ? v : undefined), hint: "self, tree, agent or all",
+    why: say(" Every agent of OpenClaw then lists and reads only its own sessions, those of the owner's own agents included: the agents of one space no longer read another space's conversations.",
+      " Chaque agent d'OpenClaw ne liste et ne lit alors que ses propres sessions, celles des agents du propriétaire comprises : les agents d'un espace ne lisent plus les conversations d'un autre espace.") },
 };
 const CREDENTIAL = /token|secret|key|password|auth/i;
 
@@ -60,8 +66,8 @@ export default {
       summary: `Set ${a.path} to ${JSON.stringify(v)} in OpenClaw`,
       title: say(`Change an OpenClaw setting: ${a.path}`, `Changer un réglage d'OpenClaw : ${a.path}`),
       body: say(
-        `OpenClaw's setting ${a.path} becomes ${JSON.stringify(v)}${before?.set ? ` (now ${JSON.stringify(before.value)})` : " (not set now)"}. OpenClaw checked the change first and wrote nothing.`,
-        `Le réglage ${a.path} d'OpenClaw passe à ${JSON.stringify(v)}${before?.set ? ` (aujourd'hui ${JSON.stringify(before.value)})` : " (pas réglé aujourd'hui)"}. OpenClaw a vérifié le changement d'abord, sans rien écrire.`),
+        `OpenClaw's setting ${a.path} becomes ${JSON.stringify(v)}${before?.set ? ` (now ${JSON.stringify(before.value)})` : " (not set now)"}.${PATHS[a.path].why?.en ?? ""} OpenClaw checked the change first and wrote nothing.`,
+        `Le réglage ${a.path} d'OpenClaw passe à ${JSON.stringify(v)}${before?.set ? ` (aujourd'hui ${JSON.stringify(before.value)})` : " (pas réglé aujourd'hui)"}.${PATHS[a.path].why?.fr ?? ""} OpenClaw a vérifié le changement d'abord, sans rien écrire.`),
       command,
       writes: [`OpenClaw's config: ${a.path}`],
       reversible: true,

@@ -26,6 +26,8 @@
 //   alta             the runtime name of the instance's own Alta server (`alta-<10 hex>`, RFC 0020 §6), when an agent of
 //                    the chart allows one of its tools: the adapter writes it for every unit of the server `alta`
 //                    (runtimes/lib/tools.mjs altaUnits), so the agent's switches name its own instance's server only
+//   instanceAgents   the runtime names of every agent of the instance, this one included (RFC 0020 §6, RFC 0023
+//                    §10): the only agents the runtime may let it send to or start, never one of another instance
 //   automations      the chart's automations this agent runs that the game creates: { key, title, when, text,
 //                    optional }; `when` is { cron, tz? } (cron as written, `tz: owner` the owner's zone; daily HH:MM
 //                    becomes a cron in the owner's zone) or { every }; `text` the message file, rendered, trimmed, at
@@ -143,6 +145,7 @@ export function renderInput({ chart, agent, space } = {}) {
     ...(tools ? { tools: { allow: tools.allow ?? [], deny: tools.deny ?? [] } } : {}),
     ...(exec ? { exec } : {}),
     ...(automations.length ? { automations } : {}),
+    instanceAgents: (c.chart.agents ?? []).map(x => x?.id).filter(id => typeof id === "string" && id !== "main").map(id => SP.runtimeName(scope, id)),
     ...(altaOf(c.raw, chart, scope) ? { alta: altaOf(c.raw, chart, scope) } : {}),
   };
 }

@@ -99,13 +99,7 @@
       ],
       "todo.use": "todo",
       "owner.ask": "clarify",
-      "skills.read": "skills",
-      "knowledge.read": "mcp__alta__knowledge_read",
-      "knowledge.search": "mcp__alta__knowledge_search",
-      "knowledge.write": "mcp__alta__knowledge_write",
-      "knowledge.propose": "mcp__alta__knowledge_propose",
-      "thread.open": "mcp__alta__thread_open",
-      "thread.read": "mcp__alta__thread_read"
+      "skills.read": "skills"
     },
     "mcp": "mcp__{server}__{tool}"
   },

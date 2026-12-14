@@ -802,6 +802,7 @@
       "app.open",
       "channel.connect",
       "channel.pair-approve",
+      "channel.group",
       "alert.connect",
       "transcription.connect",
       "connector.connect",

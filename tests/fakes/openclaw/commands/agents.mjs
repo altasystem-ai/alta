@@ -5,6 +5,10 @@
 // `agents add <id> --workspace <dir> [--model <m>] --non-interactive --json` adds an agent (its workspace must exist),
 // `agents delete <id> --force --json` removes one it added (the five of the base install stay); both kept in the same
 // file under "__added": { <id>: { workspace, model } }.
+// Ids as the real program takes them (packages/normalization-core/src/agent-id.ts, src/commands/agents.commands.add.ts):
+// `agents add` never refuses a malformed id, it rewrites it in silence (lower case, a run of other characters becomes -,
+// leading and trailing - dropped, cut at 64) and answers the id it kept in `agentId`; only `openclaw` and `crestodian`
+// are refused (its own).
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -16,6 +20,13 @@ function names(env) {
   return env.FAKE_OPENCLAW_AGENT_NAME ? { main: env.FAKE_OPENCLAW_AGENT_NAME } : {};
 }
 const save = (env, s) => { const f = file(env); if (f) writeFileSync(f, JSON.stringify(s)); };
+/** The id the real program keeps for one asked (normalizeAgentIdStrict); null when none is left. */
+export function normalizeAgentId(raw) {
+  const s = String(raw ?? "").trim();
+  if (/^[a-z0-9][a-z0-9_-]{0,63}$/i.test(s)) return s.toLowerCase();
+  const dashed = s.toLowerCase().replace(/[^a-z0-9_-]+/g, "-").replace(/^[-_]+/, "").replace(/-+$/, "").slice(0, 64).replace(/-+$/, "");
+  return dashed || null;
+}
 const opt = (argv, name) => { const i = argv.indexOf(name); return i >= 0 ? argv[i + 1] : undefined; };
 
 export default async ({ argv, env }) => {
@@ -35,8 +46,9 @@ export default async ({ argv, env }) => {
     return { stdout: argv.includes("--json") ? JSON.stringify({ agentId: agent, identity: { name }, workspace: null }) + "\n" : `Updated ${agent}\n` };
   }
   if (argv[0] === "add") {
-    const id = argv[1], workspace = opt(argv, "--workspace");
-    if (!/^[a-z][a-z0-9-]{0,31}$/.test(id ?? "")) return { code: 2, stderr: "Invalid agent id.\n" };
+    const id = normalizeAgentId(argv[1]), workspace = opt(argv, "--workspace");
+    if (!id) return { code: 1, stderr: "Invalid agent id.\n" };
+    if (["openclaw", "crestodian"].includes(id)) return { code: 1, stderr: `"${id}" is reserved.\n` };
     if (ids.includes(id)) return { code: 1, stderr: `Agent "${id}" already exists.\n` };
     if (!workspace || !existsSync(workspace)) return { code: 1, stderr: "Workspace not found.\n" };
     if (!argv.includes("--non-interactive")) return { code: 2, stderr: "fake openclaw: agents add needs --non-interactive\n" };

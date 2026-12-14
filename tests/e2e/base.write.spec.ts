@@ -14,7 +14,7 @@ test("sending to an agent reaches the fake openclaw, the text on stdin only", as
   const r = await api(request, "write", "POST", "/api/ask", { agent: "operator", text: "a private instruction" });
   expect(r.body).toEqual({ ok: true, reply: "operator heard you (21 characters)." });
   const c = readCalls().filter(x => x.bin === "openclaw" && x.argv[0] === "agent");
-  expect(c.at(-1)).toMatchObject({ argv: ["agent", "--agent", "operator", "--message-file", "-", "--json"], stdinBytes: 21 });
+  expect(c.at(-1)).toMatchObject({ argv: ["agent", "--agent", "operator", "--timeout", "180", "--message-file", "-", "--json"], stdinBytes: 21 });
   expect(JSON.stringify(readCalls())).not.toContain("private instruction");
 });
 

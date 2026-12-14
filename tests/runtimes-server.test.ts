@@ -252,7 +252,8 @@ describe("RenderInput (alta-runtime §3): the server resolves the chart, the ada
   it("every field, from the installed chart and its release", () => {
     installRelease("morning-brief", "examples/chart-agent/morning-brief", { values: { hour: "06:45" }, render: { timezone: "Europe/Paris", owner_display: "Sam" } });
     const i = renderInput({ chart: "morning-brief", agent: "brief" });
-    expect(Object.keys(i).sort()).toEqual(["agent", "automations", "chart", "files", "name", "owner", "tools"]);
+    expect(Object.keys(i).sort()).toEqual(["agent", "automations", "chart", "files", "instanceAgents", "name", "owner", "tools"]);
+    expect(i.instanceAgents).toEqual(["brief"]);
     expect(i.owner).toEqual({ chart: "morning-brief", revision: 1 });
     expect(i).toMatchObject({ chart: "morning-brief", agent: "brief", name: { en: "Brief", fr: "Brief" } });
     expect(i.files.map((f: any) => f.path)).toEqual(["SOUL.md", "IDENTITY.md", "AGENTS.md"]);
