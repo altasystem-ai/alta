@@ -16,6 +16,8 @@ const ROOT = join(import.meta.dirname, "..");
 describe("alta upgrade <folder> of a chart that ships a flow", () => {
   const work = mkdtempSync(join(tmpdir(), "alta-upgrade-flow-"));
   const env = sandboxEnv(undefined, { ALTA_CHARTS: join(work, "none") });
+  // Signed in to Claude: the sign-in step of the mind a release picked holds at once (its check).
+  writeFileSync(join(env.ALTA_USER_HOME, ".fake-claude-login"), "");
   const home = env.ALTA_USER_HOME;
   const flows = join(home, ".local/state/alta/flows");
   const folder = join(work, "studio");
