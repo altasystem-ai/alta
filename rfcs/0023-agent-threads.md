@@ -431,6 +431,6 @@ Changes made while implementing the format layer (wave 1), where the code and th
   and `writer`, and `examples/threads/thread.json`; `lead` gives its agent the role `lead` (`space.roles`) and `writer`
   requires it (`space.requires`), RFC 0020's field, read by `chartScope` and `chartRoles` (`core/spaces/spaces.ts`).
   The example of §7 is done in four turns, not three.
-- **The tools' map.** `thread.open` and `thread.read` are in `TOOLS` (column Peer, after the column Multi), but no
-  manifest maps them yet: the map comes with the relay and its conformance chart. Until then an adapter narrows them
-  (alta-runtime §6, rule 3).
+- **The tools' map.** `thread.open` and `thread.read` are in `TOOLS` (column Peer, after the column Multi). The
+  OpenClaw and Hermes manifests map them to `thread_open` and `thread_read` of the server `alta` (RFC 0020 §6, with the
+  knowledge tools); an adapter that does not map them narrows them (alta-runtime §6, rule 3).

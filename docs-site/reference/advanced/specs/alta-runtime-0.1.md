@@ -201,6 +201,9 @@ RenderInput {
                                                 trimmed, 4000 characters at most; a daily HH:MM is a cron in the owner's
                                                 zone. One the engine does not create (no schedule: a runtime's own block,
                                                 §7) is not in the list
+  alta?: string                                 the runtime name of the instance's own Alta server (`alta-<10 hex>`,
+                                                alta-spaces-0.1 §8), when an agent of the chart allows one of its tools:
+                                                the adapter writes it for every unit of the server `alta` (below)
 }
 ```
 
@@ -211,11 +214,11 @@ RenderInput {
 McpInput {
   chart: string, server: string                 the chart, and the server's id under its `mcp`
   owner: Owner                                  the chart's label (§3.2)
-  name: string                                  the name to register it under (`alta` for Alta's own servers)
+  name: string                                  the name to register it under (an instance's Alta server: `alta-<10 hex>`)
   stdio?: { command, args: string[], env: { <NAME>: string | { secret: "<arg>" } } }
                                                 a server the runtime starts: npm `npx -y <package>@<version>`, PyPI
-                                                `uvx <package>==<version>`, Alta's own its program; the absolute path
-                                                found on the machine, else the program's name
+                                                `uvx <package>==<version>`; the absolute path found on the machine,
+                                                else the program's name
   http?:  { url, transport, headers: { <Name>: string | { secret: "<arg>", prefix?: "Bearer " } } }
   secrets: { arg, label: Text }[]               the run's secret arguments (`secret1` … `secret4`) and their words
   state?: "off"                                 the removal (executor `mcp.remove`)
@@ -232,6 +235,12 @@ registered. The proof is the check `mcp { server }`: the server is saved in the 
 config only (the server is never started by a check). OpenClaw: `openclaw mcp set <name> <json>` with `${ALTA_MCP_…}`
 references, the secrets in `~/.openclaw/.env` (0600; the Gateway restarts once to read them), `openclaw mcp unset`,
 `openclaw mcp status --json`; its record is `~/.openclaw/alta-mcp.json`.
+
+**Alta's own server of an instance** (alta-spaces-0.1 §8) reaches the adapter as any server: `alta.connect` sends
+`mcp.set` the step `mcp.add { chart, server: "alta" }` with `name: "alta-<10 hex>"`, `http: { url:
+"http://127.0.0.1:<port>/mcp", transport: "streamable-http", headers: { Authorization: { secret: "secret1", prefix:
+"Bearer " } } }` and the instance's token in `ctx.secrets.secret1`; `alta.disconnect` the step `mcp.remove` with
+`state: "off"`. Its proof is the check `alta-mcp`, which reads the adapter's `mcp { server }` with that name.
 
 The server builds it ([`server/runtimes/render-input.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/runtimes/render-input.mjs), `renderInput({ chart, agent })`) when a step `agent.create
 { chart, agent }` runs. When it cannot (the chart is not installed, has no such agent), the verb gets `{ chart, agent,
@@ -512,14 +521,21 @@ runtime's own.
 | `knowledge.propose` | propose a text for a block its chart declares; only the owner confirms | | | | | | |
 | `mcp.<server>.<tool>` | a tool of an MCP server (`[a-z0-9][a-z0-9_-]*` each) | | | | | | `{server}__{tool}` |
 
-The four `knowledge.*` tools are served by Alta's own MCP server of the agent's chart instance (alta-knowledge-0.1 §4). A manifest maps them to the units of that server (`alta__knowledge_read`…) once the server serves them per instance; until a runtime maps them, an agent that allows one is installed without it (rule 3, narrowed).
+**Alta's own server.** The four `knowledge.*` tools (alta-knowledge-0.1 §4), `thread.open` and `thread.read` are
+served by Alta's own MCP server of the agent's chart instance (`ALTA_SERVED`, [`core/runtimes/tools.ts`](/reference/advanced/core-api/runtimes-tools), each with its
+MCP name: `knowledge_read`, `thread_open`…), beside its `mcp.alta.event_emit` and `mcp.alta.event_names`. A manifest
+with an MCP pattern maps each to that tool of the server `alta` (OpenClaw `alta__knowledge_read`, Hermes
+`mcp__alta__knowledge_read`). At `agent.render` the adapter writes every unit of the server `alta` with the
+instance's own server, `RenderInput.alta` (`altaUnits(units, manifest, alta)`, the same in `runtimes/lib/tools.mjs`):
+`alta__knowledge_read` becomes `alta-3f9a0c71e2__knowledge_read`, so an agent's switches name only its own instance's
+server. A runtime that does not map them narrows them (rule 3).
 
 Floor: a community chart never allows it (alta-chart §8). Net: it reaches the network where the agent chooses. Multi:
 it reaches another agent (`multi-agent`). Inner: it acts only on the agent itself; only an inner tool may be in a
 manifest's `always`. Peer: it reaches an agent of another chart of the same space through the engine, never through
 the runtime ([alta-thread-0.1](alta-thread-0.1), RFC 0023): it needs no `multi-agent`, only Alta's own MCP server,
-which serves it (the map to its units, `alta__thread_open` and `alta__thread_read` on OpenClaw, comes with the relay).
-An adapter that does not map them narrows them (rule 3): the agent still answers threads, it cannot open one.
+which serves it (OpenClaw `alta__thread_open` and `alta__thread_read`, written per instance as above). An adapter that
+does not map them narrows them (rule 3): the agent still answers threads, it cannot open one.
 
 **Translation** (`translateTools(tools, manifest)`, pure, [`core/runtimes/tools.ts`](/reference/advanced/core-api/runtimes-tools); each adapter applies it at
 `agent.render`):

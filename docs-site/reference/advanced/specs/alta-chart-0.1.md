@@ -1322,7 +1322,6 @@ mcp?: {                                         1 to 8, by server id ^[a-z][a-z0
     from:     { npm: "<package>", version: "<x.y.z>" }       a package the runtime starts (npx), pinned
             | { pypi: "<project>", version: "<x.y.z>" }      a package the runtime starts (uvx), pinned
             | { url: "https://…", transport?: "streamable-http" | "sse" }   an online server (http on 127.0.0.1 only)
-            | { alta: "events" }                              Alta's own server (origin alta only), registered as `alta`
     args?:    string[]                          a started server: literals or "$<value>", 16 at most; never a secret
     env?:     { <NAME>: string }                a started server: literals, "$<value>" or "secret:<id>"
     headers?: { <Name>: string }                an online server: literals, "$<value>", "secret:<id>" or "Bearer secret:<id>"
@@ -1336,14 +1335,13 @@ mcp?: {                                         1 to 8, by server id ^[a-z][a-z0
 
 **One generated part per server.** `mcp-<server>` (step `part-mcp-<server>`), executor `mcp.add { server }` (the
 install plan adds `chart`), placed before the chart's own parts, proven by `mcp { server }` with the name the runtime
-knows it by (`alta` for Alta's own servers, the id otherwise), undone by the runtime. The removal plan runs `mcp.remove
+knows it by, undone by the runtime. The removal plan runs `mcp.remove
 { server }`; an `alive` proof `mcp-<server>` (every hour) watches it and offers its step again when it fails. A chart
 that writes its own part `mcp-<server>` or its own proof of that id keeps its own. `mcp.add` needs the capability
 `install`, which `capabilities` must list (`chart.capabilities`).
 
 **What the runtime registers** (`mcpSpec`, [`core/charts/mcp.ts`](/reference/advanced/core-api/charts-mcp); the server's [`server/runtimes/mcp-input.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/runtimes/mcp-input.mjs)): npm,
-`npx -y <package>@<version> …args`; PyPI, `uvx <package>==<version> …args`; an address, as written; Alta's own
-`events`, this machine's `alta-event mcp` ([alta-event-0.1](alta-event-0.1) §7). Each `"$<value>"` is the release's
+`npx -y <package>@<version> …args`; PyPI, `uvx <package>==<version> …args`; an address, as written. Each `"$<value>"` is the release's
 value, as in a part's arguments; the value steps it names come right before the server's step.
 
 **Secrets.** A key or a token is never in the chart and never a value (`chart.value-secret`). It is a secret of the
@@ -1371,8 +1369,8 @@ registered by hand or by another chart is replaced only after the plan card says
 the runtime hid, such as a key, is typed again); the removal never takes away a server the chart did not register.
 
 **Names checked.** An agent that names `mcp.<server>.<tool>` with a server no `mcp` of the chart declares is a
-warning (`chart.mcp-tool`): the owner would register it by hand. The servers Alta's own charts register (`alta`,
-`gbrain`) are known. A tool its server does not list in `tools` is an error. A server another instance of the space
+warning (`chart.mcp-tool`): the owner would register it by hand. Alta's own server (`alta`, below) and the memory of
+`alta-os` (`gbrain`) are known. A tool its server does not list in `tools` is an error. A server another instance of the space
 declares with `share: "space"`, named in `space.uses` (section 3b), counts as declared.
 
 **A server shared by a space** (`share: "space"`, a chart of space scope only, `chart.space-cross`): it is registered
@@ -1383,8 +1381,20 @@ in the space, that chart is `Blocked` (`ConnectionMissing`). An instance that de
 shared: it is registered once per instance. A server id never starts with `alta-`, and an agent never names
 `mcp.alta-<…>.<tool>`: that is the runtime name of an instance's Alta server (`chart.mcp-alta`).
 
+**Alta's own server** ([alta-spaces-0.1](alta-spaces-0.1) §8) is no chart's to declare: a chart whose agents allow
+one of its tools (`mcp.alta.<tool>`, such as `mcp.alta.event_emit`, or an Alta tool it serves: `knowledge.*`,
+`thread.open`, `thread.read`) gets a generated part `alta` (step `part-alta`), placed before every other part:
+executor `alta.connect` (capability `install`; the install plan adds `chart`), proven by `alta-mcp { chart }`, undone
+by the runtime; the removal plan runs `alta.disconnect`, and an `alive` proof `alta` (every hour) watches it. It
+registers, for this instance only, the owner's server at `http://127.0.0.1:<its port>/mcp` (streamable HTTP) under
+the instance's runtime name `alta-<10 hex>`, with a token made for the instance and kept in the runtime's secret store
+(the owner's server keeps only its digest). The token tells the server the space and the chart of each call: no tool
+takes either. At `agent.render` the adapter writes the units of the server `alta` with that name (`RenderInput.alta`,
+[alta-runtime-0.1](alta-runtime-0.1) §3). A chart that writes its own part `alta` keeps its own.
+
 Rules: `chart.mcp` (the shape, an unpinned version, an address that is not https, a kind that installs no server: a
-content, skill or runtime chart), `chart.mcp-alta` (Alta's own servers in another chart, or the id `alta`),
+content, skill or runtime chart), `chart.mcp-alta` (`from: { alta }`, the id `alta`, an id `alta-…`, or an agent
+naming `mcp.alta-<…>.<tool>`),
 `chart.mcp-secret` (a secret written, in the arguments, undeclared or unused), `chart.mcp-tool`.
 
 ```json
@@ -2191,8 +2201,8 @@ object accepts.
 | `chart.threads` | an agent's `threads` is malformed: a peer with none or two of its forms, `agent` without `chart`, a peer naming the chart itself or listed twice, an empty list or more than 8 peers, a limit out of range, a task name malformed or used twice in the chart, `result` not `note` or `files`, `tasks` without `answer`, `limits` without `open`, or `threads` on a chart not installed in a space |
 | `chart.threads-tool` | an agent allows `thread.open` without `threads.open`, declares `threads.open` without allowing `thread.open`, or allows `thread.read` with neither `open` nor `answer` |
 | `chart.threads-outward` | (warning) an agent that answers threads also allows a tool of the column Net or an MCP tool |
-| `chart.mcp` | an MCP server of `mcp` malformed: its id, its source (an npm or PyPI package pinned to an exact version, an https address, Alta's own), its arguments, variables or headers, its tools; or a chart kind that installs none |
-| `chart.mcp-alta` | Alta's own MCP server (`from: { alta }`, or the id `alta`) in a chart that is not Alta's own, or given more than its name; a server id that starts with `alta-`; an agent that names `mcp.alta-<…>.<tool>` |
+| `chart.mcp` | an MCP server of `mcp` malformed: its id, its source (an npm or PyPI package pinned to an exact version, an https address), its arguments, variables or headers, its tools; or a chart kind that installs none |
+| `chart.mcp-alta` | a server that names Alta's own (`from: { alta }`, or the id `alta`: the engine registers it per instance); a server id that starts with `alta-`; an agent that names `mcp.alta-<…>.<tool>` |
 | `chart.mcp-secret` | a secret written in the chart (a literal that looks like a key, a secret in the arguments or the address), a secret named and not declared, or declared and never used |
 | `chart.mcp-tool` | an agent names `mcp.<server>.<tool>` with a server the chart does not declare nor uses (`space.uses`, warning), or a tool its server does not list in `tools` (error) |
 | `chart.space` | `space` malformed (section 3b): an unknown key or scope, `space` scope on a system, runtime, package or skill chart or with `services` or `hooks`, a role that is not a word or is `member`, more than 4 roles, a role naming an unknown agent, one agent with two roles, `requires` naming a role the chart holds, `roles`, `requires` or `uses` on a chart of the machine scope, a `uses` that is not `mcp:<server>`, a `share` that is not `space` |
@@ -2284,6 +2294,8 @@ Added in code with the standard, each documented on its own page, with a fake in
 | condition reasons | `RoleMissing`, `RoleTaken`, `ConnectionMissing` (section 3b) |
 | refusals | `SpaceMissing`, `SpaceExists`, `RoleTaken`, `RoleNeeded`, `ConnectionDiffers`, `ScopeChanged` (`SPACE_REFUSALS`, section 3b) |
 | risk rules | `risk.space-shell` (section 8, "Risk level") |
+| executors | `alta.connect { chart, space? }`, `alta.disconnect { chart, space? }`: an instance's own Alta server (section 10a, RFC 0020 §6) |
+| checks | `alta-mcp { chart? }`: the runtime holds the instance's Alta server, and the owner's server a token for it (section 10a) |
 
 ## 20. Command line
 

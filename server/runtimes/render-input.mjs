@@ -20,6 +20,9 @@
 //   tools            its permissions.tools as Alta tools { allow, deny }; absent when the chart gives none
 //   exec             its permissions.exec: allowlist → { mode: "allowlist", programs }, deny → { mode: "allowlist",
 //                    programs: [] }
+//   alta             the runtime name of the instance's own Alta server (`alta-<10 hex>`, RFC 0020 §6), when an agent of
+//                    the chart allows one of its tools: the adapter writes it for every unit of the server `alta`
+//                    (runtimes/lib/tools.mjs altaUnits), so the agent's switches name its own instance's server only
 //   automations      the chart's automations this agent runs that the game creates: { key, title, when, text,
 //                    optional }; `when` is { cron, tz? } (cron as written, `tz: owner` the owner's zone; daily HH:MM
 //                    becomes a cron in the owner's zone) or { every }; `text` the message file, rendered, trimmed, at
@@ -33,6 +36,10 @@ import { join } from "node:path";
 import { HOME } from "../lib/paths.mjs";
 import { CHART_ID, inside, installedChart, STATE } from "../lib/charts.mjs";
 import { agentTexts, RENDER } from "../lib/agent-texts.mjs";
+import { core } from "../lib/core.mjs";
+
+const SP = await core("spaces/spaces.ts");
+const MC = await core("charts/mcp.ts");
 
 /** The model an agent entry asks for, from the release's values; null leaves the runtime's default. */
 export function modelOf(entry, values = {}) {
@@ -85,8 +92,17 @@ export function chartOwner(chart) {
   return c ? ownerLabel({ ...c.release, chart }) : undefined;
 }
 
+/**
+ * The runtime name of an instance's Alta server (RFC 0020 §6), or undefined when no agent of the chart allows one of its
+ * tools. `space`: the instance's (absent: `default`); a chart of the machine scope is `machine`.
+ */
+export function altaOf(c, chart, space) {
+  if (!MC.altaToolsOf(c).length) return undefined;
+  return SP.altaServerName(SP.chartScope(c) === "machine" ? SP.MACHINE_SCOPE : space ?? SP.DEFAULT_SPACE, chart);
+}
+
 /** RenderInput for one agent of an installed chart, or { error } (no chart named, not installed, no such agent). */
-export function renderInput({ chart, agent } = {}) {
+export function renderInput({ chart, agent, space } = {}) {
   if (!chart) return { error: "no chart named" };
   const c = installedChart(chart);
   if (!c) return { error: `the chart ${chart} is not installed` };
@@ -112,6 +128,7 @@ export function renderInput({ chart, agent } = {}) {
     ...(tools ? { tools: { allow: tools.allow ?? [], deny: tools.deny ?? [] } } : {}),
     ...(exec ? { exec } : {}),
     ...(automations.length ? { automations } : {}),
+    ...(altaOf(c.raw, chart, space) ? { alta: altaOf(c.raw, chart, space) } : {}),
   };
 }
 

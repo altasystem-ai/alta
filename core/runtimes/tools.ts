@@ -159,3 +159,30 @@ export function nativeLists(tools: ToolLists, manifest: { tools?: Partial<ToolsB
   const deny = uniq(uniq(list(tools?.deny)).flatMap(t => unitsOf(t, manifest)));
   return { allow: on, deny };
 }
+
+// ---------------------------------------------------------------- Alta's own server of an instance (RFC 0020 §6)
+
+/** The name every manifest and every chart knows Alta's own MCP server by: `mcp.alta.<tool>`, units of the server `alta`. */
+export const ALTA_SERVER_WORD = "alta";
+/**
+ * The Alta tools Alta's own server serves to the agents of an instance, each with its MCP tool name (the unit a manifest
+ * maps it to is that tool of the server `alta`). An agent that allows one of them, or an `mcp.alta.<tool>`, gets its
+ * instance's Alta server (the generated part `alta`, alta-chart §10a).
+ */
+export const ALTA_SERVED: Readonly<Record<string, string>> = Object.freeze({
+  "knowledge.read": "knowledge_read", "knowledge.search": "knowledge_search", "knowledge.write": "knowledge_write", "knowledge.propose": "knowledge_propose",
+  "thread.open": "thread_open", "thread.read": "thread_read",
+});
+
+/**
+ * The units of an agent with the server `alta` written as its instance's (`RenderInput.alta`, alta-runtime §3): each
+ * unit that the manifest's MCP pattern reads as a tool of the server `alta` takes the server `alta` (`alta__event_emit` →
+ * `alta-3f9a0c71e2__event_emit`); every other unit is kept. Without a pattern, or without `alta`, the units as they are.
+ */
+export function altaUnits(units: readonly string[], manifest: { tools?: Partial<ToolsBlock> | unknown }, alta: string | undefined): string[] {
+  const tpl = ((manifest?.tools ?? {}) as Partial<ToolsBlock>).mcp;
+  if (!alta || typeof tpl !== "string" || !tpl.includes("{server}") || !tpl.includes("{tool}")) return [...units];
+  const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const re = new RegExp("^" + tpl.split(/(\{server\}|\{tool\})/).map(p => (p === "{server}" ? esc(ALTA_SERVER_WORD) : p === "{tool}" ? "([a-z0-9][a-z0-9_-]*)" : esc(p))).join("") + "$");
+  return units.map(u => { const m = re.exec(u); return m ? tpl.split("{server}").join(alta).split("{tool}").join(m[1]) : u; });
+}

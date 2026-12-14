@@ -12,7 +12,7 @@ import { EXECUTOR_IDS } from "../../../core/runs/executors";
 import { RUNTIME_ID } from "../../../core/runtimes/runtime";
 import { MCP_TOOL, TOOL_IDS } from "../../../core/runtimes/tools";
 import { MACHINE_KINDS, MAX_ROLES, MCP_SHARES, SCOPES, SPACE_ROLE } from "../../../core/spaces/spaces";
-import { ALTA_MCP, MAX_MCP, MAX_MCP_ARGS, MAX_MCP_SECRETS, MAX_MCP_TOOLS, MCP_SERVER, MCP_TOOL_NAME, MCP_TRANSPORTS } from "../../../core/charts/mcp";
+import { MAX_MCP, MAX_MCP_ARGS, MAX_MCP_SECRETS, MAX_MCP_TOOLS, MCP_SERVER, MCP_TOOL_NAME, MCP_TRANSPORTS } from "../../../core/charts/mcp";
 import { AGENT_ROLES, ENTITY_KINDS } from "../../../core/platform/entities";
 import { EXTENSION_ID, EXTENSION_MAX_BYTES, MAX_EXTENSIONS } from "../../../core/charts/extensions";
 import { HOST_CONDS, OSES } from "../../../core/platform/platform";
@@ -291,11 +291,10 @@ export const CHART_ROOT: Schema = {
       type: "object", minProperties: 1, maxProperties: MAX_MCP, propertyNames: { pattern: MCP_SERVER.source },
       additionalProperties: obj({
         title: text("What the server gives, in words"),
-        from: d("Where it comes from: a pinned npm or PyPI package the runtime starts, an online address, or (Alta's own charts) one of Alta's own servers.", { oneOf: [
+        from: d("Where it comes from: a pinned npm or PyPI package the runtime starts, or an online address. Alta's own server is never declared: the engine registers it for each instance whose agents allow its tools.", { oneOf: [
           obj({ npm: str({ description: "An npm package name, such as @scope/name." }), version: str({ description: "An exact version: never a range." }) }, ["npm", "version"]),
           obj({ pypi: str({ description: "A PyPI project name." }), version: str({ description: "An exact version: never a range." }) }, ["pypi", "version"]),
           obj({ url: str({ description: "An https address (http only on 127.0.0.1)." }), transport: { enum: [...MCP_TRANSPORTS], description: "streamable-http (default) or sse." } }, ["url"]),
-          obj({ alta: { enum: [...ALTA_MCP], description: "One of Alta's own servers, registered as `alta`." } }, ["alta"]),
         ] }),
         args: d("A started server only: its arguments, literals or \"$<value>\"; never a secret.", arr(str({ maxLength: 500 }), { maxItems: MAX_MCP_ARGS })),
         env: d("A started server only: its environment, literals, \"$<value>\" or \"secret:<id>\".", { type: "object", propertyNames: { pattern: "^[A-Z][A-Z0-9_]{0,63}$" }, additionalProperties: str({ maxLength: 500 }), maxProperties: 16 }),

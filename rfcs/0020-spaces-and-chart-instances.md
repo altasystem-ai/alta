@@ -573,3 +573,24 @@ these changes follow the code:
   `ALTA_SPACE` in its environment (alta-flow §5, §6).
 - **Readers of a release record that are not the server** (the checks `chart` and `need`, the engine's hooks
   `alta_hooks.values_path`, `alta status --history`) read the machine scope's record, else `default`'s.
+
+Wave 2, Alta's own server per instance (§6); these changes follow the code:
+
+- **No chart declares Alta's own server.** The way `"from": { "alta": "events" }` (alta-chart §10a) is gone with the
+  stdio server it started (`alta-event mcp`, `server/events/mcp.mjs`): the server is the owner's, at `POST /mcp`, and
+  each instance gets it from the generated part `alta`. `chart.mcp-alta` refuses `from: { alta }` in every chart, the id
+  `alta`, an id `alta-…` and `mcp.alta-<…>.<tool>`. `flows-inngest` 0.5.0 drops its `mcp` (and its step
+  `part-mcp-events`); `alta-os` needs no change of its file: the server ships with the engine.
+- **The check carries the chart.** `alta-mcp { chart? }`: the generated proof names its chart (as `need { id, chart? }`
+  does), because a page reads a step's check without the step's chart; an author's own proof may leave it out. Its
+  space is the step's (`env.space`), else the chart's scope.
+- **The executors take `space?`** beside `chart`: `alta.connect { chart, space? }`, `alta.disconnect { chart, space? }`;
+  absent, the chart's scope (`machine`, else `default`). They reach the adapter as `mcp.add` / `mcp.remove` of the
+  server `alta`, with the instance's runtime name: no adapter changes for them.
+- **The token's record** is `{ hash: "sha256:<64 hex>", at }`, mode 600, in the instance's folder (alta-spaces-0.1 §8):
+  the space and the chart come from the folder, never from the record's text.
+- **The refusals of `as`** are named: `NotAllowed`, `AgentUnknown`, `AgentMissing`, given as the tool error's `code`.
+- **The tools Alta's server serves** are one table, `ALTA_SERVED` (`core/runtimes/tools.ts`): `knowledge.*`,
+  `thread.open`, `thread.read`, each with its MCP name. The OpenClaw and Hermes manifests map them to tools of the
+  server `alta`, and `altaUnits` writes those units with `RenderInput.alta`; the OpenClaw adapter's executables call it
+  in a later change, after a check of what OpenClaw accepts.

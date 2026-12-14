@@ -192,3 +192,42 @@ touched: `default` keeps bare names.
 The rules of a chart's `space` (`chart.space`, `chart.space-cross`, `chart.name-dash`, `chart.mcp-alta`) are on
 [alta-chart-0.1](alta-chart-0.1); `system.space` is on [alta-system-1](alta-system-1). Each rule has its fix
 and its anchor on the errors page (`packages/sdk/src/rules.ts`).
+
+## 8. Alta's own server of an instance
+
+Code: [`server/alta-mcp/`](https://github.com/altasystem-ai/alta/tree/main/server/alta-mcp) (the server, `tokens.mjs`, `as.mjs`, `loader.mjs`, `connect.mjs`, `check.mjs`, the tool files
+in `tools/`), [`core/charts/mcp.ts`](/reference/advanced/core-api/charts-mcp) (`altaToolsOf`, `altaPart`, `altaAlive`), [`core/runtimes/tools.ts`](/reference/advanced/core-api/runtimes-tools) (`ALTA_SERVED`,
+`altaUnits`). Tests: [`tests/alta-mcp.test.ts`](https://github.com/altasystem-ai/alta/blob/main/tests/alta-mcp.test.ts).
+
+Every tool Alta serves to agents (the events, alta-event-0.1 §7; the knowledge, alta-knowledge-0.1 §4; the threads,
+alta-thread-0.1) is served by the owner's server over MCP's streamable HTTP, at `POST /mcp`, on the loopback only. It
+is registered once **per instance** whose agents allow one of its tools, by the generated part `alta`
+([alta-chart-0.1](alta-chart-0.1) §10a), under the instance's runtime name (§5), with a token of its own:
+
+```
+~/.local/state/alta/charts/<chart>/alta-token.json                  a chart of the machine scope
+~/.local/state/alta/spaces/<space>/charts/<chart>/alta-token.json   an instance of a space
+  { "hash": "sha256:<64 hex>", "at": "<ISO date>" }                 mode 600; never the token
+```
+
+- **The token tells the space and the chart.** A token is 32 random bytes, made by `alta.connect`, given once to the
+  runtime's secret store; the server keeps its sha256 only, and reads the space and the chart from the folder of the
+  record that matches, never from the record's text or a call. No tool takes a space or a chart. A space no longer in
+  the spaces file, or a record taken away (`alta.disconnect`, the undo of `alta.connect`), stops its token at once. A
+  chart of the machine scope gets one too: its calls carry no space, and the tools of a space refuse it.
+- **What is checked before a message is read**: the peer and the Host are this machine's loopback and the server's
+  port, no `Origin`, `Authorization: Bearer <token>` of an instance whose chart is installed (else 401), a JSON body of
+  1 MiB at most. `GET` and `DELETE` answer 405: no stream, no session. A demo server serves none.
+- **Which tools.** A tool is listed and answers only when an agent of the instance allows it (`mcp.alta.<tool>`, or
+  the Alta tool it gives). Every argument is checked against the tool's schema; every text that leaves is cleaned of
+  secrets.
+- **Which agent.** A tool that records an author takes `as`, an agent of the instance that allows the tool: required
+  when several do, checked, not proven. Refusals, as a tool error with its `code`: `NotAllowed` (no agent of the
+  instance allows it), `AgentUnknown` (`as` names no such agent), `AgentMissing` (several agents allow it, `as` not
+  given).
+- **A tool file** of [`server/alta-mcp/tools/`](https://github.com/altasystem-ai/alta/tree/main/server/alta-mcp/tools) exports a list of `{ tool, name, description, inputSchema, handler(ctx,
+  args) }`: `tool` an Alta tool of `ALTA_SERVED` or `mcp.alta.<name>`, `name` its MCP name, `ctx` `{ home, space,
+  chart, instance, agent, now }` from the token. A handler answers a JSON value, or throws `{ code, message }` that the
+  agent reads.
+- **Its proof** is the check `alta-mcp { chart? }`: the owner's server holds a token for the instance, and the runtime
+  holds the server under its runtime name (`mcp { server }`). The tools answer only while the owner's server runs.

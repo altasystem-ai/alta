@@ -772,28 +772,9 @@
                   "url"
                 ],
                 "additionalProperties": false
-              },
-              {
-                "type": "object",
-                "properties": {
-                  "$comment": {
-                    "type": "string",
-                    "description": "A note for people; ignored and never shown."
-                  },
-                  "alta": {
-                    "enum": [
-                      "events"
-                    ],
-                    "description": "One of Alta's own servers, registered as `alta`."
-                  }
-                },
-                "required": [
-                  "alta"
-                ],
-                "additionalProperties": false
               }
             ],
-            "description": "Where it comes from: a pinned npm or PyPI package the runtime starts, an online address, or (Alta's own charts) one of Alta's own servers."
+            "description": "Where it comes from: a pinned npm or PyPI package the runtime starts, or an online address. Alta's own server is never declared: the engine registers it for each instance whose agents allow its tools."
           },
           "args": {
             "type": "array",
@@ -2615,6 +2596,8 @@
             "flow.remove",
             "mcp.add",
             "mcp.remove",
+            "alta.connect",
+            "alta.disconnect",
             "service.restart",
             "database.create",
             "model.pull",

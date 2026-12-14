@@ -55,8 +55,10 @@ What a step can do on the owner's machine: `run.do` names one of these, and noth
 | [`agent.archive`](#agent-archive) | Puts an agent of a chart away: its workspace moves to the archive (never deleted) and the runtime no longer lists it. | plan card | macos, linux | yes |
 | [`flow.add`](#flow-add) | Adds a flow the chart ships (`flows/<id>/`) to the flows of the machine and keeps the owner's approval of its files; the card lists them, and what starts the flow. Undone by removing the flow; its runs stay. | plan card | macos, linux | yes |
 | [`flow.remove`](#flow-remove) | Takes a flow the chart added off the flows of the machine when the chart is removed. Its runs stay. | plan card | macos, linux | yes |
-| [`mcp.add`](#mcp-add) | Connects an MCP server the chart declares (`mcp`) to the runtime, under its name: a pinned npm or PyPI package the runtime starts, an online address, or Alta's own server. The secrets it asks are typed at the step and go to the runtime's secret store. Undone by putting back what was there and taking those secrets away. | plan card | macos, linux | yes |
+| [`mcp.add`](#mcp-add) | Connects an MCP server the chart declares (`mcp`) to the runtime, under its name: a pinned npm or PyPI package the runtime starts, or an online address. The secrets it asks are typed at the step and go to the runtime's secret store. Undone by putting back what was there and taking those secrets away. | plan card | macos, linux | yes |
 | [`mcp.remove`](#mcp-remove) | Takes an MCP server the chart connected away from the runtime, with the secrets it wrote, when the chart is removed. A server the chart did not register stays. | plan card | macos, linux | yes |
+| [`alta.connect`](#alta-connect) | Connects Alta's own MCP server for one installed chart (the generated part `alta`, for a chart whose agents allow `mcp.alta.<tool>` or an Alta tool it serves): a token made for the chart in its space, kept in the runtime's secret store (the owner's server keeps only its hash), and the server registered under the instance's own name, on this machine only. Undone by taking the server and the token away. | plan card | macos, linux | yes |
+| [`alta.disconnect`](#alta-disconnect) | Takes Alta's own MCP server of an installed chart away from the runtime when the chart is removed; its token stops working at once. | plan card | macos, linux | yes |
 | [`service.restart`](#service-restart) | Restarts a service an installed chart owns, by its registered label (`launchctl kickstart -k` or `systemctl --user restart`). A repair a grant may run. | plan card | macos, linux | yes |
 | [`database.create`](#database-create) | Creates the chart's own database in the Postgres the owner's need `database` is bound to (`alta-database create <name>`), with the extension `vector` when `feature` asks for it. A second run keeps what is there; an undo never drops a database. | plan card | macos, linux | no |
 | [`model.pull`](#model-pull) | Downloads a local model with Ollama (`ollama pull`), as a job that goes on in the background. A repair a grant may run. | plan card | macos, linux | yes |
@@ -713,7 +715,7 @@ Takes a flow the chart added off the flows of the machine when the chart is remo
 
 ## `mcp.add` {#mcp-add}
 
-Connects an MCP server the chart declares (`mcp`) to the runtime, under its name: a pinned npm or PyPI package the runtime starts, an online address, or Alta's own server. The secrets it asks are typed at the step and go to the runtime's secret store. Undone by putting back what was there and taking those secrets away.
+Connects an MCP server the chart declares (`mcp`) to the runtime, under its name: a pinned npm or PyPI package the runtime starts, or an online address. The secrets it asks are typed at the step and go to the runtime's secret store. Undone by putting back what was there and taking those secrets away.
 
 | Argument | Kind | Values or bounds | Required |
 |---|---|---|---|
@@ -743,6 +745,36 @@ Takes an MCP server the chart connected away from the runtime, with the secrets 
 
 ```json
 "run":  { "do": "mcp.remove", "args": { "server": { "input": "server" }} }
+```
+
+## `alta.connect` {#alta-connect}
+
+Connects Alta's own MCP server for one installed chart (the generated part `alta`, for a chart whose agents allow `mcp.alta.<tool>` or an Alta tool it serves): a token made for the chart in its space, kept in the runtime's secret store (the owner's server keeps only its hash), and the server registered under the instance's own name, on this machine only. Undone by taking the server and the token away.
+
+| Argument | Kind | Values or bounds | Required |
+|---|---|---|---|
+| `chart` | text | `^[a-z][a-z0-9-]{1,40}$` | no |
+| `space` | text | `^[a-z][a-z0-9-]{1,31}$` | no |
+
+**Card** plan card · **Writes** yes · **Undo** by the engine · **Capability** `install` (`--allow-install`) · **Runs on** macos, linux · hosted
+
+```json
+"run":  { "do": "alta.connect", "args": { }}
+```
+
+## `alta.disconnect` {#alta-disconnect}
+
+Takes Alta's own MCP server of an installed chart away from the runtime when the chart is removed; its token stops working at once.
+
+| Argument | Kind | Values or bounds | Required |
+|---|---|---|---|
+| `chart` | text | `^[a-z][a-z0-9-]{1,40}$` | no |
+| `space` | text | `^[a-z][a-z0-9-]{1,31}$` | no |
+
+**Card** plan card · **Writes** yes · **Undo** not possible · **Capability** `install` (`--allow-install`) · **Runs on** macos, linux · hosted
+
+```json
+"run":  { "do": "alta.disconnect", "args": { }}
 ```
 
 ## `service.restart` {#service-restart}

@@ -98,7 +98,10 @@ DEFAULT_TOOLS = {"map": {
     "board.comment": "workboard_comment", "board.move": "workboard_move", "board.block": "workboard_block",
     "board.claim": "workboard_claim", "board.complete": "workboard_complete", "board.dispatch": "workboard_dispatch",
     "schedule.manage": "automations", "skills.manage": "skill_workshop", "runtime.admin": ["gateway", "openclaw"],
-    "devices.use": "nodes", "canvas.draw": "canvas", "secrets.use": "secrets", "computer.use": "computer"
+    "devices.use": "nodes", "canvas.draw": "canvas", "secrets.use": "secrets", "computer.use": "computer",
+    "knowledge.read": "alta__knowledge_read", "knowledge.search": "alta__knowledge_search",
+    "knowledge.write": "alta__knowledge_write", "knowledge.propose": "alta__knowledge_propose",
+    "thread.open": "alta__thread_open", "thread.read": "alta__thread_read"
 }, "mcp": "{server}__{tool}"}
 
 

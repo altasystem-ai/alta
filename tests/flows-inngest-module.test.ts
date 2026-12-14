@@ -79,12 +79,12 @@ describe("the quest that installs the flows engine", () => {
     const { servedGame } = await import("../packages/ui/harness/wake");
     const content = JSON.parse(readFileSync(join(__dirname, "../content/branches.json"), "utf8"));
     const q = content.branches.flatMap((b: any) => b.quests).find((x: any) => x.uid === "core.flows");
-    expect(q.from).toEqual({ chart: "flows-inngest", parts: ["install", "mcp-events"], needs: ["database"], ready: true });
+    expect(q.from).toEqual({ chart: "flows-inngest", parts: ["install"], needs: ["database"], ready: true });
     expect(q.requires).toEqual(["core.settle"]);
     const mac = { os: "macos", arch: "arm64", mode: "local", has: ["gui", "audio", "keychain", "terminal", "local-device", "sudo"] };
     const served = allQuests(servedGame(mac as never)).find(x => x.q.uid === "core.flows")!.q;
     const steps = served.steps as { id: string; selector?: string; run?: { do?: string; args?: Record<string, unknown> } }[];
-    expect(steps.map(s => [s.id, s.selector])).toEqual([["consent", "consent"], ["requires-alta-os", "consent"], ["part-mcp-events", "part:mcp-events"], ["need-database", "need:database"], ["part-install", "part:install"], ["ready-1", "ready"]]);
+    expect(steps.map(s => [s.id, s.selector])).toEqual([["consent", "consent"], ["requires-alta-os", "consent"], ["need-database", "need:database"], ["part-install", "part:install"], ["ready-1", "ready"]]);
     expect(steps.find(s => s.selector === "part:install")?.run).toMatchObject({ do: "workflow.install", args: { id: "flows-inngest" } });
   });
 });

@@ -65,7 +65,7 @@ describe("journey.json", () => {
       // No Postgres on this Mac: Alta's own is bound with no question, the step shows it done; one found: it asks.
       "team/need-embeddings", "team/need-database", "team/value-memory", "team/part-memory", "team/value-display-name", "team/part-agents", "team/part-map", "team/part-modules",
       // The flows engine (chart flows-inngest), after the memory: it keeps its runs in the memory's Postgres.
-      "flows/part-mcp-events", "flows/part-install",
+      "flows/part-install",
       // The four agents' own chart (core-agents): its release, written at its first step, lists it in System.
       "agents/need-mind", "agents/signin-need-claude", "agents/part-bind-need-mind", "agents/need-channel",
       "agents/ready-1", "agents/ready-2", "agents/ready-3", "agents/ready-4",

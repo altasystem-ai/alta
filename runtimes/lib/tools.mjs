@@ -77,3 +77,25 @@ export function nativeLists(tools, manifest) {
   const deny = uniq(uniq(list(tools && tools.deny)).flatMap(t => unitsOf(t, manifest)));
   return { allow: on, deny };
 }
+
+// ---------------------------------------------------------------- Alta's own server of an instance (RFC 0020 §6)
+
+/** The name every manifest and every chart knows Alta's own MCP server by. */
+export const ALTA_SERVER_WORD = "alta";
+/** The Alta tools Alta's own server serves to the agents of an instance, each with its MCP tool name. */
+export const ALTA_SERVED = Object.freeze({
+  "knowledge.read": "knowledge_read", "knowledge.search": "knowledge_search", "knowledge.write": "knowledge_write", "knowledge.propose": "knowledge_propose",
+  "thread.open": "thread_open", "thread.read": "thread_read",
+});
+
+/**
+ * The units of an agent with the server `alta` written as its instance's (`RenderInput.alta`): an adapter calls it on
+ * the units translateTools gives, at agent.render, so an agent's switches name its own instance's Alta server only.
+ */
+export function altaUnits(units, manifest, alta) {
+  const tpl = manifest && manifest.tools ? manifest.tools.mcp : undefined;
+  if (!alta || typeof tpl !== "string" || !tpl.includes("{server}") || !tpl.includes("{tool}")) return [...units];
+  const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const re = new RegExp("^" + tpl.split(/(\{server\}|\{tool\})/).map(p => (p === "{server}" ? esc(ALTA_SERVER_WORD) : p === "{tool}" ? "([a-z0-9][a-z0-9_-]*)" : esc(p))).join("") + "$");
+  return units.map(u => { const m = re.exec(u); return m ? tpl.split("{server}").join(alta).split("{tool}").join(m[1]) : u; });
+}

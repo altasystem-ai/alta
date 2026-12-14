@@ -26,6 +26,7 @@ Ce qu'une étape peut prouver : `check.type` nomme l'un d'eux. Une vérification
 | [`service`](#service) | a local service answers on that address (127.0.0.1 only), or the chart service `id` is registered and answers on its port. | le serveur du propriétaire, en lisant la machine | 0.1 |
 | [`agent`](#agent) | that agent is in the runtime's list of agents. | le serveur du propriétaire, en lisant la machine | 0.3 |
 | [`mcp`](#mcp) | that MCP server is registered in the runtime and on. It reads the runtime's config only: it never starts the server. | le serveur du propriétaire, en lisant la machine | 0.3 |
+| [`alta-mcp`](#alta-mcp) | the runtime holds the chart's own Alta server (its tools: events, knowledge, threads) and the owner's server holds a token for it. It reads the runtime's config and the token's record only: never the token. | le serveur du propriétaire, en lisant la machine | 0.3 |
 | [`flow`](#flow) | that flow is among the flows of the machine, valid, and approved as its files are now. | le serveur du propriétaire, en lisant la machine | 0.3 |
 | [`chart`](#chart) | that Agent Chart is installed on this machine (at a version in the range, when given). | le serveur du propriétaire, en lisant la machine | 0.3 |
 | [`need`](#need) | the provider the need is bound to answers its own proof (signed in, paired, the local model there); a provider with no proof, such as the local inbox (`inbox`), always passes. | le serveur du propriétaire, en lisant la machine | 0.3 |
@@ -193,12 +194,26 @@ Passe quand : that MCP server is registered in the runtime and on. It reads the 
 
 | Champ | Ce que c'est | Requis |
 |---|---|---|
-| `server` | the name the runtime knows the server by, e.g. `linear` (`alta` for Alta's own) | oui |
+| `server` | the name the runtime knows the server by, e.g. `linear` | oui |
 
 **Répondu par** le serveur du propriétaire, en lisant la machine · **Depuis** 0.3
 
 ```json
 "check": { "type": "mcp", "server": "linear" }
+```
+
+## `alta-mcp` {#alta-mcp}
+
+Passe quand : the runtime holds the chart's own Alta server (its tools: events, knowledge, threads) and the owner's server holds a token for it. It reads the runtime's config and the token's record only: never the token.
+
+| Champ | Ce que c'est | Requis |
+|---|---|---|
+| `chart` | the installed chart, when the proof is not that chart's own | non |
+
+**Répondu par** le serveur du propriétaire, en lisant la machine · **Depuis** 0.3
+
+```json
+"check": { "type": "alta-mcp" }
 ```
 
 ## `flow` {#flow}
