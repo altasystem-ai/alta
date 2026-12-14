@@ -77,6 +77,9 @@ export * from "./flows/spaces-decisions";
 // The tab Threads of a space and the page of one instance (alta-thread-0.1 §8, the flows, documents and values of an instance).
 export { documentsByKind, flowOfInstance, instanceDecisions, instanceFlows, kindWord, resultDocument, sideOf, spacesThreadsSource, spacesThreadsSourceOver, threadGestures, threadLine, threadsInOrder, threadsOfChart } from "./flows/spaces-threads";
 export type { SpacesThreadsSource, ThreadLine, ThreadSide } from "./flows/spaces-threads";
+// Adding a chart to a space, and the client of the setup for one space (alta-spaces-0.1 §7).
+export { addRows, instanceKey, questSpace, requiresInSpace, spaceCatalogSource, spaceCatalogSourceOver, spaceClient, spaceTalk, whyNot } from "./flows/spaces-add";
+export type { AddRow, AddWhy, SpaceCatalogSource, SpaceChart, TalkPick } from "./flows/spaces-add";
 // A secret field registers itself here; nothing exported reads a field (takeSecret stays inside the package).
 export { bindSecret, isSecretHandle, safeSecretTarget, unbindSecret } from "./secret";
 // QR codes for a link a phone opens instead (the sign-in panel), no dependency.

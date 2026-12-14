@@ -9,7 +9,8 @@
 // ConnectionDiffers (409); at removal: RoleNeeded (409); an upgrade that changes the scope: ScopeChanged (409).
 //
 //   GET  /api/charts?space=<id>       { charts: [{ id, version, kind, title, summary, scope, installable, installed?,
-//                                     blocked?, values }] }  (`blocked`: RoleMissing or ConnectionMissing in that space)
+//                                     blocked?, roles?, values }] }  (`blocked`: RoleMissing or ConnectionMissing in
+//                                     that space; `roles`: { <role>: <agent> } its agents would hold there, none: a member)
 //                                     and what a catalog shows (RFC 0019, core/charts/listing.ts): status, listed,
 //                                     categories, why, icon, previews, resources, comesWith, signins, services, off
 //   GET  /api/charts/file?id=<id>&file=<path>  the chart's icon or one of its previews (png, webp, opus, mp3), read only
@@ -52,7 +53,11 @@
 //                                     standing agreements end                              capability install
 //   POST /api/charts/forget           { id } → { ok, chart }  after the remove quest        capability install
 
+import { readFileSync } from "node:fs";
 import { readBody, send } from "../http.mjs";
+import { DEMO } from "../lib/args.mjs";
+import { join } from "node:path";
+import { ROOT } from "../lib/paths.mjs";
 
 const FILE_TYPES = { ".png": "image/png", ".webp": "image/webp", ".opus": "audio/ogg", ".mp3": "audio/mpeg" };
 import { describeHost } from "../lib/mode.mjs";
@@ -111,10 +116,13 @@ async function drivable(id, space) {
   const scope = releaseScope(id, space);
   if (scope && !(await servesPlan(id, scope))) throw Object.assign(new Error(NOT_SERVED(id, scope)), { status: 409, body: { error: NOT_SERVED(id, scope), reason: "PlanNotServed" } });
 }
+/** The demo machine's document: its spaces and releases. */
+const demoDocument = () => JSON.parse(readFileSync(join(ROOT, "content/demo/system.demo.json"), "utf8"));
 const revOf = b => (b?.revision === undefined || b?.revision === null ? undefined : b.revision);
 
 export default [
-  { method: "GET", path: "/api/charts", handler: (req, res) => reply(res, () => ({ charts: catalog(describeHost(), querySpace(req)) })) },
+  // A demo server answers the catalog of a space of the demo machine from its document (content/demo/system.demo.json).
+  { method: "GET", path: "/api/charts", handler: (req, res) => reply(res, () => ({ charts: catalog(describeHost(), querySpace(req), DEMO && querySpace(req) ? demoDocument() : undefined) })) },
   { method: "GET", path: "/api/charts/file", handler: (req, res) => {
     const q = new URL(req.url, "http://x").searchParams;
     const file = q.get("file") ?? "", type = FILE_TYPES[(/\.[a-z0-9]+$/i.exec(file)?.[0] ?? "").toLowerCase()];

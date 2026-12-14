@@ -203,8 +203,10 @@ POST /api/spaces/<space>/remove       { digest }      200 { removed }   capabili
 - Every `/api/charts/*` route that takes `{ id }` takes `space` (a space id, or `machine`); `GET /api/charts` and
   `GET /api/charts/history` take `?space=<id>`. A chart of the machine scope is found there whatever space is named; a
   chart of space scope is installed in the space named, else `default`; with two spaces or more, an install or its
-  consent that names none answers 400 `SpaceMissing`. The catalog of a space says each chart's `scope`, and `blocked`
-  (`Blocked`, `RoleMissing` or `ConnectionMissing`) when its space lacks what it needs: greyed, never hidden.
+  consent that names none answers 400 `SpaceMissing`. The catalog of a space says each chart's `scope`, `blocked`
+  (`Blocked`, `RoleMissing` or `ConnectionMissing`) when its space lacks what it needs: greyed, never hidden, and
+  `roles` (`{ <role>: <agent id> }`, the chart's `space.roles`) for a chart of space scope that gives its agents a role
+  there: `lead`, or the author's words; a chart without it adds a member.
 - The plan of a space's removal lists its instances, members first and the lead last, each removed with its own plan
   (`POST /api/charts/remove { id, space }`), then the space's own steps: its folders moved to the archive, then the
   space leaves the file. `digest` is the sha256 of the plan as canonical JSON. The removal itself is refused while an
