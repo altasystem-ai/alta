@@ -135,10 +135,6 @@
       {
         "id": "alta-os",
         "version": ">=0.5.0"
-      },
-      {
-        "id": "sunrise",
-        "version": ">=0.1.0 <0.2.0"
       }
     ]
   },
@@ -271,6 +267,19 @@
       },
       "default": "~/.openclaw/workspace",
       "pattern": "^[A-Za-z0-9_./~ -]*$"
+    },
+    "sunrise-node": {
+      "kind": "text",
+      "label": {
+        "en": "The phone that gives the place of the sunrise",
+        "fr": "Le téléphone qui donne le lieu du lever du soleil"
+      },
+      "required": false,
+      "pattern": "^[0-9A-Za-z_.:-]{0,128}$",
+      "hint": {
+        "en": "An OpenClaw node id; empty: the last saved place.",
+        "fr": "L'identifiant d'un nœud OpenClaw ; vide : le dernier lieu enregistré."
+      }
     }
   },
   "skills": [
@@ -376,12 +385,7 @@
           "via": "~/.local/bin/rm-pull-annotations.py, rm-deliver (default delivery target)"
         }
       },
-      "workflows": {
-        "sunrise": {
-          "version": ">=0.1, <0.2",
-          "via": "~/.local/bin/sunrise.py (bedtime brief: location and sunrise)"
-        }
-      },
+      "workflows": {},
       "requires": {
         "devices": [
           {

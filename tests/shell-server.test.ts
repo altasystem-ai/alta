@@ -83,7 +83,7 @@ describe("the server started by the Mac app", { timeout: 20_000 }, () => {
     expect(existsSync(join(dir, "engine", "install-alta-os.sh"))).toBe(true);
     expect(existsSync(join(dir, "engine", "scripts", "install", "alta-step"))).toBe(true);
     expect(statSync(join(dir, "engine", "install-alta-os.sh")).mode & 0o111).not.toBe(0);
-    expect(existsSync(join(dir, "modules", "sunrise", "chart.json"))).toBe(true);
+    expect(existsSync(join(dir, "modules", "briefing", "sunrise.py"))).toBe(true);
     expect(existsSync(join(dir, "agents"))).toBe(true);
   });
 

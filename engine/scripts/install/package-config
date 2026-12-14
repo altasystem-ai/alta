@@ -200,7 +200,7 @@ def show(cmds):
         if c == "external-drive-auto.sh":
             print("   scans mounted storage; no package dependencies")
         if c == "sunrise.py":
-            print("   owner values: its release record ~/.local/state/alta/charts/sunrise/release.json (value node); no package config")
+            print("   owner values: the briefing value sunrise-node (its release record ~/.local/state/alta/charts/briefing/release.json); no package config")
         if c == "external-drive-ingest.sh":
             print("   no package config (imports media; EXTERNAL_DRIVE_VOLUMES and ALTA_MEDIA_LIBRARY)")
         for pid in uses[c]:

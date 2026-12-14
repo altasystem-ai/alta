@@ -382,3 +382,10 @@ h1 { margin: 0; font-family: var(--aui-font-display); font-weight: var(--aui-tit
 .charts-add alta-chart-preview { height: 100%; }
 .charts-remove-acts { display: flex; align-items: center; gap: 24px; margin-top: 28px; }
 .charts-add .setup-off { margin-inline-end: 110px; }
+
+/* Changing one value of a chart added (#charts/<id>/change/<value>). */
+.charts-value { max-width: 640px; }
+.charts-value h1 { margin-block: 8px 4px; }
+.charts-value-field { inline-size: 100%; box-sizing: border-box; padding: 12px 14px; margin-block: 16px 4px; font: inherit; color: var(--aui-color-ink); background: transparent; border: 1px solid var(--aui-color-line-strong); border-radius: var(--aui-radius-md, 6px); }
+.charts-value-field:focus-visible { outline: 2px solid var(--aui-color-focus); outline-offset: 2px; }
+.charts-value-note { color: var(--aui-color-muted); font-size: var(--aui-text-sm); }

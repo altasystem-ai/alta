@@ -182,7 +182,7 @@ const PKGS = ["claude", "codex", "ollama", "whisper-cpp", "gogcli", "rmapi", "ff
 The modules a step may install: the module charts of modules/ (modules/&lt;id&gt;/chart.json, kind module; tests/charts.test.ts keeps the two equal).
 
 ```ts
-const WORKFLOWS = ["sunrise", "ipad", "remarkable", "briefing", "external-drive-ingest", "people-digest", "google", "rhythms", …
+const WORKFLOWS = ["ipad", "remarkable", "briefing", "external-drive-ingest", "people-digest", "google", "rhythms", "local-voice", …
 ```
 
 ### `MAIN_NAME_PATTERN` <Badge type="info" text="const" />

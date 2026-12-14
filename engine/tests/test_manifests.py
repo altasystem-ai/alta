@@ -83,13 +83,13 @@ with tempfile.TemporaryDirectory() as d:
 with tempfile.TemporaryDirectory() as d:
     for sub in ("modules", "agents"):
         shutil.copytree(os.path.join(ROOT, sub), os.path.join(d, sub), ignore=shutil.ignore_patterns("tests", "__pycache__"))
-    p = os.path.join(d, "modules", "sunrise", "chart.json")
+    p = os.path.join(d, "modules", "rhythms", "chart.json")
     c = json.load(open(p, encoding="utf-8"))
     c["support"].pop("platforms")
     json.dump(c, open(p, "w", encoding="utf-8"))
     r = subprocess.run([sys.executable, CHECK, d], capture_output=True, text=True)
     t("checker: a module chart without support.platforms is a FAIL (exit 1, path named)",
-      r.returncode == 1 and "FAIL modules/sunrise: " in r.stdout and "non-empty" in r.stdout, r.stdout[-600:])
+      r.returncode == 1 and "FAIL modules/rhythms: " in r.stdout and "non-empty" in r.stdout, r.stdout[-600:])
 
 # 4. supports()
 two = {"platforms": {"os": ["macos"], "arch": ["arm64"], "macos": {"instructions": "x"}}}
@@ -103,18 +103,18 @@ t("supports: no [platforms] is never supported", not ok and "no [platforms]" in 
 
 # 5. locality and online services pass through the reader, unchanged, and are never required
 with tempfile.TemporaryDirectory() as d:
-    shutil.copytree(os.path.join(ROOT, "modules", "sunrise"), os.path.join(d, "sunrise"), ignore=shutil.ignore_patterns("tests", "__pycache__"))
-    p = os.path.join(d, "sunrise", "chart.json")
+    shutil.copytree(os.path.join(ROOT, "modules", "rhythms"), os.path.join(d, "rhythms"), ignore=shutil.ignore_patterns("tests", "__pycache__"))
+    p = os.path.join(d, "rhythms", "chart.json")
     c = json.load(open(p, encoding="utf-8"))
     ext = {"services": [{"id": "weather", "name": "Weather", "purpose": {"en": "x", "fr": "x"}, "hosts": ["api.example.com"],
                          "phase": ["run"], "required": False, "data": ["location"]}]}
     c["locality"], c["external"] = "local-first", ext
     json.dump(c, open(p, "w", encoding="utf-8"))
-    data = alta_chart.module(os.path.join(d, "sunrise"))
+    data = alta_chart.module(os.path.join(d, "rhythms"))
     t("reader: locality and external are passed through as written", data.get("locality") == "local-first" and data.get("external") == ext, data)
     c.pop("locality"), c.pop("external")
     json.dump(c, open(p, "w", encoding="utf-8"))
-    data = alta_chart.module(os.path.join(d, "sunrise"))
+    data = alta_chart.module(os.path.join(d, "rhythms"))
     t("reader: a chart without them reads as before (no key added)", "locality" not in data and "external" not in data, data)
     t("reader: the platforms validator accepts a module with locality", AP.validate(dict(data, locality="local")) == [], AP.validate(dict(data, locality="local")))
 

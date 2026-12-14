@@ -43,7 +43,7 @@ test("from a virgin machine to every part applied: plan cards, needs as fields, 
   expect(agentsCall.argv).not.toContain("nova");
 
   expect((await play(request, "setup.alta-apply", { part: "map" })).run.state).toBe("ok");
-  expect((await play(request, "setup.alta-apply", { part: "modules", with: "sunrise,google,rhythms" })).run.state).toBe("ok");
+  expect((await play(request, "setup.alta-apply", { part: "modules", with: "google,rhythms" })).run.state).toBe("ok");
 
   for (const part of ["machine", "mind", "memory", "agents", "map", "modules"]) {
     const c = await play(request, "setup.alta-check", { part });

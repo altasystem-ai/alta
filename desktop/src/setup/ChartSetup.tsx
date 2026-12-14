@@ -18,7 +18,7 @@ export function ChartSetup({ session, lang, chart, step, go }: { session: Sessio
   // One step of a chart (a todo of System), or one chart's install. The
   // step's guide needs the served game (which quest serves the step; the chart's install quest asked, which a chart
   // the setup played is served only on ask); until it is read, nothing is drawn.
-  // A chart's install plays first the charts it requires that are not installed yet (sunrise before briefing): each
+  // A chart's install plays first the charts it requires that are not installed yet (alta-os before briefing): each
   // has its own install quest, asked with the game until no new one shows.
   const [guide, setGuide] = useState<unknown>();
   useEffect(() => {

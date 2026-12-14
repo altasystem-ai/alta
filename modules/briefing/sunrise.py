@@ -4,8 +4,8 @@ Default date: the next wake-up (today before noon local time, else tomorrow).
 Place: the phone's location via `openclaw nodes location get --node <node>` when a node is configured, else the
 cached place file {"name","lat","lon","tz"} (default ~/.local/share/bedtime-briefing/location.json, override
 SUNRISE_LOCATION). A phone fix refreshes that cache, so the next background run reuses it.
-Node: SUNRISE_NODE, else the owner's param `node` (`alta-hook param sunrise node`, chosen in Alta OS, kept in
-the chart's release record), else none (cache only). Time zone of the output: the place's "tz", else local time.
+Node: SUNRISE_NODE, else the briefing value `sunrise-node` (`alta-hook param briefing sunrise-node`, chosen in Alta OS),
+else none (cache only). Time zone of the output: the place's "tz", else local time.
 NOAA algorithm, no dependencies.
 Prints one line: SUNRISE <date> <HH:MM> sunset <HH:MM> place=<name> source=<phone|config>  (or SUNRISE_UNKNOWN <reason>)."""
 import json, math, os, re, shutil, subprocess, sys, datetime as dt
@@ -23,7 +23,7 @@ def node_id():
         if os.access(hook, os.X_OK):
             try:   # this clone's parent dir lets alta-hook find chart.json (declared values) wherever it is installed
                 env = dict(os.environ, ALTA_TOOL_DIRS=os.path.dirname(HERE))
-                n = subprocess.run([hook, "param", "sunrise", "node"], capture_output=True, text=True,
+                n = subprocess.run([hook, "param", "briefing", "sunrise-node"], capture_output=True, text=True,
                                    timeout=20, env=env).stdout.strip()
             except Exception:
                 n = ""
