@@ -3,7 +3,7 @@
 // run with its progress, sign-in, choice, proof). Nothing is decided here. The setup of the machine is FirstSetup.
 import { useEffect, useRef, useState } from "react";
 import type { JourneyView } from "@altasystem/ui-core";
-import { chartGuide, installGuide, missingRequires, stepGuide, type Session } from "../journey/session";
+import { SHIPPED, chartGuide, installGuide, missingRequires, stepGuide, type Session } from "../journey/session";
 import { tr, textIn, type Lang } from "../i18n/strings";
 
 type JourneyEl = HTMLElement & {
@@ -55,6 +55,8 @@ export function ChartSetup({ session, lang, chart, step, go }: { session: Sessio
       setWritesOff(!session.demo && j.journey?.get().game?.caps?.setup === false);
     };
     j.addEventListener("alta-journey-change", onChange);
+    // A chart Alta OS ships was agreed to with the setup.
+    if (SHIPPED.includes(chart)) j.shipped = SHIPPED;
     j.onboarding = guide;
     box.current!.append(j);
     el.current = j;

@@ -172,6 +172,8 @@ export const en = {
   "gate.key.arch": "Processor type",
 
   // sign-in
+  "signin.key.lead": "Create a key on this page and copy it: it is shown only once.",
+  "signin.key.paste": "Then paste it here.",
   "signin.start": "Sign in to {tool}",
   "signin.starting": "Opening the sign-in…",
   "signin.link.lead": "Open this page, sign in, then paste the code it gives you here.",

@@ -59,7 +59,7 @@ function FirstSetup({ session, lang, go }: { session: Session; lang: Lang; go: G
 
   return (
     <main className="main setup" id="setup" data-phase={phase}>
-      {session.demo && <p className="setup-demo">{tr(lang, "demo.note")}</p>}
+      {session.demo && phase === "start" && <p className="setup-demo">{tr(lang, "demo.note")}</p>}
       {writesOff && <p className="notice setup-off" role="note">{tr(lang, "setup.writesOff")}</p>}
       {phase === "start" && <Welcome lang={lang} start={() => el.current?.begin()} />}
       {phase === "done" && <Ready session={session} lang={lang} made={made} go={go} />}

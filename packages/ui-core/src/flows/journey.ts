@@ -351,8 +351,14 @@ export function journeyClient(base: AltaClient, o: Pick<JourneyOptions, "shipped
     said.add(chart);
   };
   /** The chart a quest installs: the one its `from` names, or the one whose install quest it is. */
-  const chartOf = async (uid: string) => installQuestChart(uid)
-    ?? upgradeGame(((await base.game(false, [])) as GameAnswer).game).branches.flatMap(b => b.quests).find(q => q.uid === uid)?.from?.chart;
+  const chartOf = async (uid: string) => {
+    const own = installQuestChart(uid), g = (await base.game(false, own ? [own] : [])) as GameAnswer & { charts?: Record<string, unknown> };
+    const chart = own ?? upgradeGame(g.game).branches.flatMap(b => b.quests).find(q => q.uid === uid)?.from?.chart;
+    if (chart && g.charts?.[chart]) said.add(chart);
+    return chart;
+  };
+  /** The shipped chart whose release an agreement writes first, known from the plan. */
+  const planChart = new Map<string, string>();
   const c: AltaClient = {
     ...base,
     async chartAnswer(a) { await release(a.id); return base.chartAnswer(a); },
@@ -360,11 +366,15 @@ export function journeyClient(base: AltaClient, o: Pick<JourneyOptions, "shipped
       const p = await base.plan(t);
       if (p.saves) saves.set(p.planId, p.saves);
       planTarget.set(p.planId, t);
+      if (o.shipped?.length && "quest" in t) { const chart = await chartOf(t.quest); if (chart) planChart.set(p.planId, chart); }
       return p;
     },
     async agree(planId, how) {
       const t = planTarget.get(planId);
-      if (o.shipped?.length && t && "quest" in t) await release(await chartOf(t.quest));
+      // Only when there is a release to write: a key typed in the page is taken from its field in this same tick, and
+      // the field is gone once the page draws the run.
+      const chart = planChart.get(planId);
+      if (chart && !said.has(chart) && o.shipped?.includes(chart)) await release(chart);
       const r = await base.agree(planId, how);
       if (t && "quest" in t) { runTarget.set(r.id, key(t)); lastRun.set(key(t), r); }
       const kept = Object.entries(saves.get(planId) ?? {});

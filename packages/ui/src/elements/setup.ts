@@ -70,6 +70,7 @@ export class AltaSetup extends AltaElement {
   private top = 0;
   private focusTitle = false;
   private width = DRAWER.normal as number;
+  private sizes?: ResizeObserver;
 
   get onboarding(): unknown { return this._onboarding; }
   set onboarding(o: unknown) { this._onboarding = o; this.drop(); if (this.connected) this.attach(); }
@@ -96,10 +97,12 @@ export class AltaSetup extends AltaElement {
   private get rows(): RowView[] { return this.guide && this.view ? rowsOf(this.guide, this.view, this.answers, this.on) : []; }
 
   protected onConnect() {
-    try { const w = Number(localStorage.getItem(DRAWER.key)); if (w) this.width = this.clamp(w); } catch {}
+    try { const w = Number(localStorage.getItem(DRAWER.key)); if (w) this.width = Math.max(DRAWER.min, Math.min(DRAWER.max, w)); } catch {}
+    this.sizes = new ResizeObserver(() => { if (this.clientWidth) this.style.setProperty("--aui-setup-drawer", `${this.clamp(this.width)}px`); });
+    this.sizes.observe(this);
     this.attach();
   }
-  protected onDisconnect() { this.drop(); }
+  protected onDisconnect() { this.sizes?.disconnect(); this.drop(); }
 
   private drop() {
     this.offJourney?.(); this.offJourney = undefined;
@@ -363,7 +366,7 @@ export class AltaSetup extends AltaElement {
       return;
     }
     if (this.phase === "start" || this.phase === "done") { this.root([]); return; }
-    this.style.setProperty("--aui-setup-drawer", `${this.width}px`);
+    this.style.setProperty("--aui-setup-drawer", `${this.clamp(this.width)}px`);
     this.root([this.madeCard(g), this.sizer(), this.drawer(g)]);
     if (this.focusTitle) { this.focusTitle = false; const h = this.nodes.get("title"); queueMicrotask(() => h?.focus({ preventScroll: true })); const b = this.nodes.get("body"); if (b) b.scrollTop = 0; }
   }
@@ -405,7 +408,7 @@ export class AltaSetup extends AltaElement {
     return box;
   }
 
-  private clamp(w: number) { return Math.max(DRAWER.min, Math.min(DRAWER.max, Math.round(w), Math.max(DRAWER.min, (this.clientWidth || 1200) - 340))); }
+  private clamp(w: number) { return Math.max(DRAWER.min, Math.min(DRAWER.max, Math.round(w), Math.max(DRAWER.min, (this.clientWidth || 1200) - 400))); }
   private resize(w: number, keep = true) { this.width = this.clamp(w); if (keep) try { localStorage.setItem(DRAWER.key, String(this.width)); } catch {} this.requestRender(); }
   /** The drawer's edge: dragged, or moved with the arrows; a double click puts its size back. */
   private sizer(): HTMLElement {
@@ -442,7 +445,8 @@ export class AltaSetup extends AltaElement {
     this.attr(d, "aria-labelledby", title.id);
     const body = this.node("body", "div", "body"), foot = this.node("foot", "div", "foot");
     const x = this.phase === "questions" ? this.drawQuestions(screens[this.at]) : this.phase === "review" ? this.drawReview(g) : this.drawInstall(g);
-    this.text(title, x.title); this.text(lead, x.lead ?? "");
+    // "?" and ":" stay with the word before them (French puts a space there).
+    this.text(title, x.title.replace(/ ([?!:;])/g, "\u00a0$1")); this.text(lead, x.lead ?? "");
     this.kids(body, x.body); this.kids(foot, x.foot);
     this.data("screen", x.screen, d);
     this.kids(d, [bar, count, title, x.lead ? lead : null, body, x.foot.some(Boolean) ? foot : null]);

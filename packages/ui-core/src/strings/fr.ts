@@ -162,6 +162,8 @@ export const fr: Record<StringKey, string> = {
   "gate.key.gpu": "Processeur graphique",
   "gate.key.arch": "Type de processeur",
 
+  "signin.key.lead": "Créer une clé sur cette page et la copier : elle ne s'affiche qu'une fois.",
+  "signin.key.paste": "Puis la coller ici.",
   "signin.start": "Se connecter à {tool}",
   "signin.starting": "J'ouvre la connexion…",
   "signin.link.lead": "Ouvre cette page, connecte-toi, puis colle ici le code qu'elle te donne.",

@@ -123,6 +123,9 @@ export function demoClient(o: { slow?: boolean; memory?: number } = {}): AltaCli
   };
 }
 
+/** The sign-ins made with a key typed in the page. */
+const KEYS = ["openai", "voyage", "postgres", "telegram"];
+
 function fakeClient(o: { slow?: boolean }, machineDid: (step: string) => void): FakeClient {
   let planned = "";
   const runStep: Record<string, string> = {};
@@ -132,12 +135,15 @@ function fakeClient(o: { slow?: boolean }, machineDid: (step: string) => void): 
     plan: (t: Target, n) => {
       planned = "step" in t ? t.step : "";
       const tool = signin(planned);
-      const card = planned.startsWith("signin-") ? signinCard(tool, tool === "codex" ? "device-code" : "link-code") : CARDS[planned] ?? BASE_CARD;
+      const card = planned.startsWith("signin-") ? signinCard(tool, KEYS.includes(tool) ? "secret" : tool === "codex" ? "device-code" : "link-code") : CARDS[planned] ?? BASE_CARD;
       return { status: 200, json: { planId: `plan-${planned}-${n}`, executor: planned.startsWith("signin-") ? "signin.cli" : "setup.alta-apply", card } };
     },
     views: (n, id, c) => {
       const step = (runStep[id] ??= planned);
       if (step.startsWith("signin-")) {
+        const tool = signin(step), ok = () => { machineDid(step); return { id, executor: "signin.cli", state: "ok" as const, result: { ok: true } }; };
+        if (KEYS.includes(tool)) return n < 2 ? { id, executor: "signin.cli", state: "running" as const } : ok();
+        if (tool === "codex") return n < 8 ? { id, executor: "signin.cli", state: "running" as const, live: { flow: "device-code", phase: "device", label: L("ChatGPT", "ChatGPT"), product: "Codex CLI", url: "https://auth.openai.com/codex/device", host: "auth.openai.com", code: "ABCD-12345" } } as RunView : ok();
         const live = (phase: "starting" | "link" | "code" | "checking") => ({ id, executor: "signin.cli", state: "running" as const, live: { flow: "link-code", phase, label: L("Claude", "Claude"), product: "Claude Code", url: "https://claude.ai/oauth/authorize?code=true&client_id=demo", host: "claude.ai" } });
         if (n < 1) return live("starting");
         if (c.codes < 1) return live(n < 2 ? "link" : "code");

@@ -215,7 +215,19 @@ export class AltaSignin extends AltaElement {
       const lead = this.node("ready-lead", "p", "lead");
       // A secret that is a password (the sign-in's own word) is said as one, never as a key.
       const ready = flow === "secret" && card.signin.secret === "password" ? "secret-password" : flow;
-      this.text(lead, this.t(`signin.ready.${ready}`, { who, host, tool: card.signin.product }));
+      const page = flow === "secret" ? signinTool(s?.tool)?.page : undefined;
+      if (page) {
+        // Where the key is made: opened first, then pasted below.
+        const how = this.node("key-lead", "p", "lead"), row = this.node("key-row", "div", "link-row"), a = this.node("key-link", "a", "link"), where = this.node("key-host", "span", "link-host");
+        this.text(how, this.t("signin.key.lead"));
+        const at = new URL(page).host;
+        this.attr(a, "href", page); a.target = "_blank"; a.rel = "noopener noreferrer"; a.dataset.host = at;
+        this.data("variant", "primary", a);
+        this.text(a, this.t("signin.link.open", { host: at })); this.text(where, this.t("signin.opensIn"));
+        this.kids(row, [a, where]);
+        out.push(how, row);
+      }
+      this.text(lead, this.t(page ? "signin.key.paste" : `signin.ready.${ready}`, { who, host, tool: card.signin.product }));
       out.push(lead);
     }
     if (s?.flow === "secret") {
