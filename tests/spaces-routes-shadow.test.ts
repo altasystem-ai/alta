@@ -13,7 +13,7 @@ let table: (Route & { match: (p: string) => Record<string, string> | null })[] =
 let spaces: Route[] = [], knowledge: Route[] = [];
 
 // Words the other file uses as a literal segment: a space, a key, a chart or an id named so must still reach its route.
-const TRICKY = ["title", "remove", "plan", "profile", "documents", "files", "reindex"];
+const TRICKY = ["title", "talk", "remove", "plan", "profile", "documents", "files", "reindex"];
 const SAMPLES: Record<string, string[]> = {
   space: ["atelier-nord", ...TRICKY],
   key: ["offer", ...TRICKY],
@@ -45,7 +45,7 @@ const first = (method: string, path: string) => table.find(r => r.method === met
 
 describe("the routes under /api/spaces/ never shadow each other", () => {
   it("both files are in the table, and every route of theirs is under /api/spaces", () => {
-    expect(spaces.length).toBe(4);
+    expect(spaces.length).toBe(5);
     expect(knowledge.length).toBe(9);
     for (const r of [...spaces, ...knowledge]) expect(r.path.startsWith("/api/spaces")).toBe(true);
   });
@@ -53,6 +53,7 @@ describe("the routes under /api/spaces/ never shadow each other", () => {
   const cases: [string, string, string][] = [
     ["spaces.mjs", "POST", "/api/spaces"],
     ["spaces.mjs", "POST", "/api/spaces/:space/title"],
+    ["spaces.mjs", "POST", "/api/spaces/:space/talk"],
     ["spaces.mjs", "POST", "/api/spaces/:space/remove/plan"],
     ["spaces.mjs", "POST", "/api/spaces/:space/remove"],
     ["knowledge.mjs", "GET", "/api/spaces/:space/profile"],

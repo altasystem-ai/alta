@@ -249,13 +249,19 @@ export function shippingChart(flowId, space) {
 /**
  * The space a run of a flow belongs to (RFC 0020 §7, `Run.space`): the space whose folder of flows holds it
  * (`folder`), else the space of the instance of the machine scope or of `default` whose chart ships the flow (its
- * `chart`, when it names one); undefined for a flow of the machine scope or of no installed chart.
+ * `chart`, when it names one), else the one other space whose instance ships it; undefined for a flow of the machine
+ * scope, of no installed chart, or shipped in several spaces without its folder.
  */
 export function flowSpace(flow, folder) {
   const held = folder ? folderSpace(folder) : undefined;
   if (held) return held;
-  const s = typeof flow?.id === "string" ? shippingChart(flow.id) : null;
-  return s && (!flow.chart || s.chart === flow.chart) ? s.space : undefined;
+  if (typeof flow?.id !== "string") return undefined;
+  const fits = s => s && (!flow.chart || s.chart === flow.chart);
+  const s = shippingChart(flow.id);
+  if (fits(s)) return s.space;
+  // Not kept in a space's folder of flows (a flow named without its folder): the one space whose instance ships it.
+  const spaces = [...new Set(instances().map(x => x.scope).filter(x => x !== MACHINE && x !== "default"))].filter(sp => fits(shippingChart(flow.id, sp)));
+  return spaces.length === 1 ? spaces[0] : undefined;
 }
 
 /** A path inside `folder` (never outside it), or null. */

@@ -345,7 +345,7 @@ Owner { chart: "<chart id>", revision: number, space?: "<space id>" }
   that names its chart) and returns it in `observe`. Where it keeps it is the adapter's matter: a field of the runtime
   when it has one, else the adapter's own map. A chart cannot write a label. What has no label is **outside any
   chart** (an agent made by hand in the runtime): it is listed, and never touched.
-- **An object of the space.** A server shared with the space ([RFC 0020](../../rfcs/0020-spaces-and-chart-instances.md) §9) belongs to
+- **An object of the space.** A server shared with the space (RFC 0020 §9) belongs to
   the space, not to the chart whose step registered it: its label in `McpInput` adds `share: "space"` to the label of
   that instance (`space` then always given, `default` included). The adapter keeps it with the server and treats a
   later step whose label says `share: "space"` and the same `space` as its own: it may change the server or take it
