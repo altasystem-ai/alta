@@ -348,18 +348,20 @@ describe("the Alta tools (§6)", () => {
   it("the table is the one of the spec, ids exactly as written", () => {
     const doc = readFileSync(join(ROOT, "docs/standards/alta-runtime-0.1.md"), "utf8");
     const rows = doc.slice(doc.indexOf("## 6. Tools in permissions"), doc.indexOf("## 7.")).split("\n").filter(l => /^\| `/.test(l));
-    const ids: string[] = [], cols = { floor: [] as string[], net: [] as string[], multi: [] as string[], inner: [] as string[] };
+    const ids: string[] = [], cols = { floor: [] as string[], net: [] as string[], multi: [] as string[], inner: [] as string[], peer: [] as string[] };
     for (const r of rows) {
       const cells = r.split("|").map(c => c.trim());
       const names = [...cells[1].matchAll(/`([^`]+)`/g)].map(m => m[1]).filter(n => !n.includes("<"));
       ids.push(...names);
-      (["floor", "net", "multi", "inner"] as const).forEach((k, i) => { if (cells[3 + i] === "✓") cols[k].push(...names); });
+      (["floor", "net", "multi", "inner", "peer"] as const).forEach((k, i) => { if (cells[3 + i] === "✓") cols[k].push(...names); });
     }
     expect(T.TOOLS.map(t => t.id)).toEqual(ids);
     expect(T.toolsFloor()).toEqual(cols.floor);
     expect(T.netTools()).toEqual(cols.net);
     expect(T.multiTools()).toEqual(cols.multi);
     expect(T.TOOLS.filter(t => t.inner).map(t => t.id)).toEqual(cols.inner);
+    expect(T.peerTools()).toEqual(cols.peer);
+    expect(T.peerTools()).toEqual(["thread.open", "thread.read"]);
     for (const id of ids) expect(id, id).toMatch(/\./);
   });
   it("isAltaTool: the table and mcp.<server>.<tool>, nothing else", () => {
@@ -410,7 +412,7 @@ describe("the Alta tools (§6)", () => {
     expect(JSON.parse(JSON.stringify(J.TOOLS))).toEqual(JSON.parse(JSON.stringify(T.TOOLS)));
     expect(J.MCP_TOOL.source).toBe(T.MCP_TOOL.source);
     expect(J.UNIT.source).toBe(T.UNIT.source);
-    expect([J.toolsFloor(), J.netTools(), J.multiTools()]).toEqual([T.toolsFloor(), T.netTools(), T.multiTools()]);
+    expect([J.toolsFloor(), J.netTools(), J.multiTools(), J.peerTools()]).toEqual([T.toolsFloor(), T.netTools(), T.multiTools(), T.peerTools()]);
     const names = [...T.TOOLS.map(t => t.id), "mcp.gbrain.recall", "mcp.x.y", "read", "nope"];
     for (const n of names) expect([J.isAltaTool(n), J.isInnerTool(n)], n).toEqual([T.isAltaTool(n), T.isInnerTool(n)]);
     const manifests = [MANIFEST, GROUPED, ...RUNTIMES, { tools: {} }, {}];

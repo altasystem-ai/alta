@@ -29,9 +29,10 @@ import { AGREEMENTS_SCHEMA, AGREEMENT_WINDOWS, MAX_AGREEMENT_USES, APPROVAL_DIGE
 import { SPACE_ID } from "../../../core/spaces/space-id";
 import { CHART_EVENT, CUSTOM_EVENT, EVENT_ID, EVENT_KEY, EVENT_NAMES, EVENT_SCHEMA, EVENT_SOURCE, MAX_EVENT_KEYS, MAX_EVENT_TEXT } from "../../../core/events/events";
 import { BLOCK_KEY, PROFILE_SCHEMA, WHY_MAX, FROM_MAX } from "../../../core/knowledge/profile";
-import { ABOUT_MAX, CHART_KIND, DOCUMENT_ID, DOCUMENT_SCHEMA, DOCUMENT_SOURCES, ENGINE_KINDS, FILE_EXTENSIONS, THREAD_ID, TITLE_MAX } from "../../../core/knowledge/document";
+import { ABOUT_MAX, CHART_KIND, DOCUMENT_ID, DOCUMENT_SCHEMA, DOCUMENT_SOURCES, ENGINE_KINDS, FILE_EXTENSIONS, TITLE_MAX } from "../../../core/knowledge/document";
 import { SEAL } from "../../../core/knowledge/seal";
 import { MAX_REQUIRED_BLOCKS, REQUIRED_BLOCK } from "../../../core/flows/flow";
+import { ENGINE_LIMITS as THREAD_ENGINE, TASK_NAME as THREAD_TASK, THREAD_AGENT, THREAD_CHART, THREAD_DURATION, THREAD_ID, THREAD_KINDS, THREAD_LIMITS, THREAD_RESULTS, THREAD_SCHEMA, THREAD_STATES } from "../../../core/threads/thread";
 import {
   SYSTEM_FORMAT, SYNC_STATUSES, HEALTH_STATUSES, REPAIR_POLICIES, ALERT_STATUSES, ALERT_PROVIDER_ID, OBJECT_KINDS, OUTSIDE_KINDS, TODO_NEEDS, SYSTEM_REASONS, REPAIR_RESULTS, TARGET_ID, TODO_STEP,
 } from "../../../core/system/document";
@@ -478,6 +479,35 @@ const DOCUMENT_HEADER: Schema = obj({
 }, ["schema", "id", "title", "kind", "source", "by", "at", "confirmed"], { additionalProperties: false, allOf: [
   when({ properties: { confirmed: { const: true } }, required: ["confirmed"] }, { required: ["seal"] }),
 ] });
+// A thread between two agents of one space (alta.thread/0.1, docs/standards/alta-thread-0.1.md), as the engine writes
+// it; `checkThread` is the reference (the state and its fields, the order of the turns).
+const THREAD_SIDE = () => obj({ chart: str({ pattern: THREAD_CHART.source }), agent: str({ pattern: THREAD_AGENT.source }) }, ["chart", "agent"], { additionalProperties: false });
+const THREAD: Schema = obj({
+  schema: { const: THREAD_SCHEMA }, id: str({ pattern: THREAD_ID.source }), space: str({ pattern: "^[a-z][a-z0-9-]{1,31}$" }),
+  kind: { enum: [...THREAD_KINDS] }, task: str({ pattern: THREAD_TASK.source }),
+  subject: str({ minLength: 1, maxLength: THREAD_ENGINE.subject }),
+  from: THREAD_SIDE(), to: THREAD_SIDE(),
+  parent: str({ pattern: THREAD_ID.source }), depth: { type: "integer", minimum: 0, maximum: THREAD_ENGINE.depth },
+  state: { enum: [...THREAD_STATES] }, waiting: { enum: ["from", "to"] },
+  limits: obj({ turns: { type: "integer", minimum: THREAD_LIMITS.turns.min, maximum: THREAD_LIMITS.turns.max }, timeout: str({ pattern: THREAD_DURATION.source }) }, ["turns", "timeout"], { additionalProperties: false }),
+  turns: arr(obj({
+    n: { type: "integer", minimum: 1, maximum: THREAD_LIMITS.turns.max }, by: { enum: ["from", "to"] }, at: str({ format: "date-time" }),
+    ms: { type: "integer", minimum: 0 }, chars: { type: "integer", minimum: 0, maximum: THREAD_ENGINE.turnChars },
+    files: arr(str({ pattern: "^files/[1-9][0-9]{0,2}/[^/\\\\]{1,200}$" }), { maxItems: THREAD_ENGINE.turnFiles }),
+  }, ["n", "by", "at", "chars"], { additionalProperties: false }), { maxItems: THREAD_LIMITS.turns.max }),
+  result: obj({
+    state: { enum: [...THREAD_RESULTS] }, note: str({ maxLength: THREAD_ENGINE.note }),
+    files: arr(str({ pattern: "^result/[^/\\\\]{1,200}$" })),
+  }, ["state"], { additionalProperties: false }),
+  opened: str({ format: "date-time" }), closed: str({ format: "date-time" }),
+}, ["schema", "id", "space", "kind", "subject", "from", "to", "depth", "state", "limits", "turns", "opened"], {
+  additionalProperties: false,
+  allOf: [
+    when({ properties: { state: { const: "waiting" } }, required: ["state"] }, { required: ["waiting"], not: { anyOf: [{ required: ["result"] }, { required: ["closed"] }] } }),
+    when({ properties: { state: { const: "closed" } }, required: ["state"] }, { required: ["result", "closed"], not: { required: ["waiting"] } }),
+    when({ properties: { kind: { const: "task" } }, required: ["kind"] }, { required: ["task"] }, { not: { required: ["task"] } }),
+  ],
+});
 
 export function document(id: string, title: string, root: Schema, defs: Record<string, Schema>): Schema {
   return { $schema: "https://json-schema.org/draft/2020-12/schema", $id: `${id}.schema.json`, title, ...root, $defs: { ...COMMON, ...defs } };
@@ -497,6 +527,7 @@ export const SCHEMAS: Record<string, Schema> = {
   "alta.spaces": document("alta.spaces", "alta.spaces/0.1: the spaces of a machine (spaces.json)", SPACES, {}),
   "alta.profile": document("alta.profile", "alta.profile/0.1: the profile of a space (knowledge/profile.json), written by the owner's server", PROFILE, {}),
   "alta.document": document("alta.document", "alta.document/0.1: the header of a document of a space (the lines between two --- at the top of the file)", DOCUMENT_HEADER, {}),
+  "alta.thread": document("alta.thread", "alta.thread/0.1: a thread between two agents of one space (thread.json, written by the engine)", THREAD, {}),
   "alta.system": document("alta.system", "alta.system/1: the state of a machine, per installed chart and per object, on two axes (system.json)", SYSTEM, {}),
   "alta.decisions": document("alta.decisions", "alta.decisions/0.1: the owner's queue of decisions, every space together (decisions.json)", DECISIONS, {}),
   "alta.agreements": document("alta.agreements", "alta.agreements/0.1: the owner's standing agreements, a yes with limits to one review of a flow (agreements.json)", AGREEMENTS, {}),

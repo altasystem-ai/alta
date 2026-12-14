@@ -18,6 +18,7 @@ import { checkProfile } from "../../../core/knowledge/profile";
 import { bodyProblems, checkDocumentHeader } from "../../../core/knowledge/document";
 import { checkDecisions } from "../../../core/decisions/queue";
 import { checkAgreements } from "../../../core/decisions/agreements";
+import { checkThread } from "../../../core/threads/thread";
 import { explain, type Problem } from "./explain";
 import type { Space } from "./rules";
 
@@ -37,6 +38,7 @@ export const KINDS: KindInfo[] = [
   { kind: "system", schemas: ["alta.system/1"], key: "format", title: "the state of a machine (system.json)", guide: "docs/standards/alta-system-1.md", space: "protocol" },
   { kind: "flow", schemas: ["alta.flow/0.1"], title: "flow of work (flow.json of a flow folder)", guide: "docs/standards/alta-flow-0.1.md", space: "protocol" },
   { kind: "spaces", schemas: ["alta.spaces/0.1"], key: "format", title: "the spaces of a machine (spaces.json)", guide: "docs/standards/alta-spaces-0.1.md", space: "protocol" },
+  { kind: "thread", schemas: ["alta.thread/0.1"], title: "a thread between two agents of a space (thread.json, written by the engine)", guide: "docs/standards/alta-thread-0.1.md", space: "protocol" },
   { kind: "app", schemas: ["alta.app/0.1"], title: "app for Alta OS (alta-app.json of an app folder)", guide: "docs/standards/alta-app-0.1.md", space: "protocol" },
   { kind: "profile", schemas: ["alta.profile/0.1"], title: "the profile of a space (knowledge/profile.json)", guide: "docs/standards/alta-knowledge-0.1.md", space: "protocol" },
   { kind: "document", schemas: ["alta.document/0.1"], title: "a document of a space (its header, knowledge/documents/<yyyy>/<id>.md)", guide: "docs/standards/alta-knowledge-0.1.md", space: "protocol" },
@@ -116,6 +118,8 @@ const CHECKERS: Record<string, Checker> = {
   // On their own, an agreement's instance, flow and approval are not known here: the server checks them.
   decisions: doc => ({ problems: checkDecisions(doc), warnings: [] }),
   agreements: doc => ({ problems: checkAgreements(doc), warnings: [] }),
+  // A thread between two agents, as the engine writes it (RFC 0023): its own check, the one the engine runs before it writes.
+  thread: doc => ({ problems: checkThread(doc), warnings: [] }),
   flow: (doc, env) => {
     const fenv = { files: env.flowFiles, agents: env.flowAgents, blocks: env.flowBlocks };
     const problems = checkFlow(doc, fenv);

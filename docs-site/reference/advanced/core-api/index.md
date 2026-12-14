@@ -30,6 +30,7 @@ Every exported type, constant and function of the protocol's and the engine's fi
 | [`core/charts/repos.ts`](./charts-repos) | 12 | The repositories a machine reads charts from (alta.repos/0.1, docs/standards/alta-index-0.1.md §7): |
 | [`core/charts/risk.ts`](./charts-risk) | 10 | The risk level of a chart (docs/standards/alta-chart-0.1.md §8, "Risk level"): |
 | [`core/charts/semver.ts`](./charts-semver) | 10 | Versions and ranges of alta.chart/0.1 (docs/standards/alta-chart-0.1.md §7). |
+| [`core/charts/threads.ts`](./charts-threads) | 15 | What a chart says of its agents' threads (alta-chart-0.1 §9, `agents[].threads`; RFC 0023): |
 | [`core/charts/values.ts`](./charts-values) | 28 | Values of alta.chart/0.1 (docs/standards/alta-chart-0.1.md §4): |
 | [`core/decisions/agreements.ts`](./decisions-agreements) | 25 | Standing agreements, alta.agreements/0.1 (docs/standards/alta-decisions-0.1.md §3, RFC 0022 §4): |
 | [`core/decisions/notify.ts`](./decisions-notify) | 17 | The budget of messages to the owner about decisions (docs/standards/alta-decisions-0.1.md §4, RFC 0022 §5): |
@@ -41,7 +42,7 @@ Every exported type, constant and function of the protocol's and the engine's fi
 | [`core/flows/pick.ts`](./flows-pick) | 15 | A pick (alta-flow-0.1 §5.4): |
 | [`core/flows/run.ts`](./flows-run) | 37 | The run of a flow (alta.run/0.1, docs/standards/alta-flow-0.1.md §6): |
 | [`core/install/alta-os.ts`](./install-alta-os) | 15 | The contract of the single Alta OS install script (`alta.install/0.1`), shared by the Mac (native, no Docker) and the cloud image (its Dockerfile runs the same script): |
-| [`core/knowledge/document.ts`](./knowledge-document) | 27 | alta.document/0.1: |
+| [`core/knowledge/document.ts`](./knowledge-document) | 26 | alta.document/0.1: |
 | [`core/knowledge/index.ts`](./knowledge-index) | 9 | The index of a space's documents (docs/standards/alta-knowledge-0.1.md §2, §5): |
 | [`core/knowledge/profile.ts`](./knowledge-profile) | 34 | alta.profile/0.1: |
 | [`core/knowledge/seal.ts`](./knowledge-seal) | 7 | The seal of what the owner confirmed (alta-knowledge-0.1 §6): |
@@ -62,7 +63,7 @@ Every exported type, constant and function of the protocol's and the engine's fi
 | [`core/runtimes/registry.ts`](./runtimes-registry) | 6 | The registry of runtimes (alta-runtime §2, §6): |
 | [`core/runtimes/runtime.ts`](./runtimes-runtime) | 16 | The runtime and its adapter (alta.runtime/0.1, docs/standards/alta-runtime-0.1.md): |
 | [`core/runtimes/select.ts`](./runtimes-select) | 7 | Which runtime a chart is installed on (alta-runtime §5.1): |
-| [`core/runtimes/tools.ts`](./runtimes-tools) | 17 | The Alta tools (alta-runtime §6): |
+| [`core/runtimes/tools.ts`](./runtimes-tools) | 18 | The Alta tools (alta-runtime §6): |
 | [`core/spaces/space-id.ts`](./spaces-space-id) | 4 | The id of a space (RFC 0020 §1): |
 | [`core/spaces/spaces.ts`](./spaces-spaces) | 64 | alta.spaces/0.1: |
 | [`core/steps/checks.ts`](./steps-checks) | 32 | Checks, the proofs of a step or a chart, and the closed list of their types. |
@@ -73,3 +74,4 @@ Every exported type, constant and function of the protocol's and the engine's fi
 | [`core/system/titles.ts`](./system-titles) | 13 | Words, not ids (RFC 0004 §7): |
 | [`core/system/todo.ts`](./system-todo) | 7 | `todo` of the state document alta.system/1 (RFC 0004 §6, docs/standards/alta-system-1.md §6): |
 | [`core/telemetry/telemetry.ts`](./telemetry-telemetry) | 24 | Telemetry (docs/oss/TELEMETRY.md): |
+| [`core/threads/thread.ts`](./threads-thread) | 47 | alta.thread/0.1 (docs/standards/alta-thread-0.1.md, RFC 0023): |

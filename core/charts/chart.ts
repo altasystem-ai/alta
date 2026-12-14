@@ -31,6 +31,8 @@ import { extensionProblems, type ExtensionValidator } from "./extensions";
 import { mcpParts, mcpProblems, mcpWidenings, type McpServers } from "./mcp";
 import { chartRequires, chartRoles, chartSpaceProblems, chartUses, type ChartSpace } from "../spaces/spaces";
 import { knowledgeProblems, knowledgeToolFor, knowledgeWidenings, requirableBlocks, type Knowledge } from "./knowledge";
+import { THREAD_MCP_NAMES, threadsProblems, threadsWidenings } from "./threads";
+import type { AgentThreads } from "../threads/thread";
 import { candidates, checkNeedRefs, fitting, inferredKind, isNeedRef, MAX_SITES, mindOfModel, NEED_FEATURES, NEED_ID, NEED_KEYS, NEED_KINDS, needKindOf, needRefOf, needsOf, provider, PROVIDERS, providersOf, resolveCheckNeeds, withCheckArg, sitesOf, type NeedDecl, type NeedKind, type NeedOf } from "./needs";
 
 export const CHART_SCHEMA = "alta.chart/0.1";
@@ -115,6 +117,8 @@ export interface ChartAgent {
   when?: When;
   /** Origin alta only: what the engine's render of a core agent needs beyond these fields (its own contract). */
   engine?: Record<string, unknown>;
+  /** Whom it may open a thread with, who may open one with it, the work it takes (§9, RFC 0023). */
+  threads?: AgentThreads;
 }
 /**
  * The runtime's own main agent, as a system chart describes it (§9, "The main agent"). A closed object: `name` (a Text
@@ -338,7 +342,7 @@ const KEYS: Record<string, readonly string[]> = {
   value: ["$comment", "kind", "label", "hint", "required", "default", "from", "suggest", "min", "max", "pattern", "choices"],
   signin: ["$comment", "use", "args", "proof", "why", "optional", "when", "requires"],
   preview: PREVIEW_KEYS,
-  agent: ["$comment", "id", "name", "summary", "emoji", "role", "domain", "files", "model", "fallbacks", "channel", "permissions", "wake", "watch", "instance", "when", "engine"],
+  agent: ["$comment", "id", "name", "summary", "emoji", "role", "domain", "files", "model", "fallbacks", "channel", "permissions", "wake", "watch", "instance", "when", "engine", "threads"],
   permissions: ["$comment", "tools", "exec", "channels"],
   automation: ["$comment", "key", "title", "agent", "schedule", "message", "spends", "optional", "when"],
   event: ["$comment", "name", "title", "needs", "may"],
@@ -855,6 +859,7 @@ export function chartProblems(input: unknown, env: ChartEnv = {}): ChartProblem[
       for (const k of ["allow", "deny"] as const) (perm.tools[k] as unknown[]).forEach((t, j) => {
         const known = knowledgeToolFor(t);
         if (known) { say("chart.tool", `${at}.permissions.tools.${k}[${j}]`, `${String(t)} is not how a chart names a knowledge tool: write ${known} (an Alta tool)`); return; }
+        if (typeof t === "string" && Object.hasOwn(THREAD_MCP_NAMES, t)) { say("chart.tool", `${at}.permissions.tools.${k}[${j}]`, `${t} is not how a chart names it: write ${THREAD_MCP_NAMES[t]} (an Alta tool)`); return; }
         if (isAltaTool(t)) return;
         const fix = typeof t === "string" ? altaToolFor(t, RUNTIMES) : undefined;
         say("chart.tool", `${at}.permissions.tools.${k}[${j}]`, `${String(t)} is not an Alta tool${fix ? `: write ${fix}` : " (alta-runtime §6: fs.read, shell.run, web.browse, mcp.<server>.<tool>…)"}`);
@@ -879,6 +884,9 @@ export function chartProblems(input: unknown, env: ChartEnv = {}): ChartProblem[
     for (const p of a?.instance ?? []) if (!safePath(p)) say("chart.path", `${at}.instance`, `${p}: a relative path`);
     when(at, a?.when);
   });
+
+  // ---- threads between agents of one space (RFC 0023)
+  for (const x of threadsProblems(c as never)) (x.level === "warning" ? warn : say)(x.rule, x.field, x.msg);
 
   // ---- the main agent (kind system only): the runtime's own, described, never created nor removed
   if (kindOk && c.kind === "system" && Array.isArray(c.parts) && c.parts.some(p => p?.id === "main"))
@@ -1389,7 +1397,8 @@ export function chartWarnings(c: unknown, env: ChartEnv = {}): string[] {
 // ---------------------------------------------------------------- widening
 
 /**
- * What a new version adds that the owner never agreed to: a capability, a tool, an exec entry, a channel, a sign-in,
+ * What a new version adds that the owner never agreed to: a capability, a tool, an exec entry, a channel, a sign-in, a
+ * peer, a task or a higher limit of an agent's threads,
  * a repair (its id, kind and target), an online service, a host, a kind of data that leaves the machine, or a less local `locality`. A widening always needs the consent screen again and is never applied in the background.
  */
 export function widenings(old: Chart, next: Chart): string[] {
@@ -1417,6 +1426,7 @@ export function widenings(old: Chart, next: Chart): string[] {
   add("requires role", chartRequires(old), chartRequires(next));
   add("uses", chartUses(old), chartUses(next));
   out.push(...knowledgeWidenings(old, next));
+  out.push(...threadsWidenings(old, next));
   // A new need, a wider accept, or another pinned provider: the consent again (a need bound by the owner's choice
   // follows the owner, a new version never widens it in the background).
   const on = needsOf(old), nn = needsOf(next);

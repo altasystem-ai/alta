@@ -203,7 +203,7 @@ export const RULES: RuleInfo[] = [
     ["chart.range", "A version range is not in the grammar.", "Write `\">=0.1.0 <1.0.0\"`, `\"^1.2.0\"` or `\"~1.2.0\"` (no `||`, `*` or `x`)."],
     ["chart.requires-cycle", "Charts require each other, or a chart requires itself.", "Remove one of the requirements."],
     ["chart.capabilities", "`capabilities` differs from what the named executors need, or holds forge or pay.", "List exactly the capabilities the message gives."],
-    ["chart.tool", "`permissions.tools` names a tool that is not an Alta tool (a runtime's own name, such as `read` or `exec`), or names a knowledge tool by its MCP name (`mcp.alta.knowledge_read`).", "Write the Alta tool: `fs.read`, `fs.write`, `shell.run`, `web.browse`, `channel.send`, `agent.send`, `knowledge.read` (an Alta tool), `mcp.<server>.<tool>`… (alta-runtime §6). The message names the one to write."],
+    ["chart.tool", "`permissions.tools` names a tool that is not an Alta tool (a runtime's own name, such as `read` or `exec`), or names a knowledge tool or `thread.open` or `thread.read` by its MCP name (`mcp.alta.knowledge_read`, `mcp.alta.thread_open`).", "Write the Alta tool: `fs.read`, `fs.write`, `shell.run`, `web.browse`, `channel.send`, `agent.send`, `knowledge.read`, `thread.open`, `mcp.<server>.<tool>`… (alta-runtime §6); never `mcp.alta.knowledge_read` or `mcp.alta.thread_open`, which are the Alta tools `knowledge.read` and `thread.open`. The message names the one to write."],
     ["chart.tools-floor", "A community agent is allowed a tool of the floor list.", "Remove the tools of the floor (`shell.session`, `agent.spawn`, `runtime.admin`, `secrets.use`, `computer.use`) from `allow`."],
     ["chart.exec-alta", "An exec allowlist outside Alta's own charts, or a program outside the agent's folder.", "Use `\"exec\": { \"mode\": \"deny\" }`."],
     ["chart.signin-use", "A sign-in does not use a connection executor.", "Use signin.cli, setup.other-signin, channel.connect, channel.pair-approve, connector.connect or tablet.pair."],
@@ -437,6 +437,20 @@ export const RULES: RuleInfo[] = [
   ]),
   ...rows("system", [
     ["system.space", "The document's `spaces` or a `space`: its shape, a space listed twice, `default` missing or not first, a release or todo of a space not listed, a role whose holder is not a release of that space, one agent holding two roles, a missing role that is held, or a space whose axes are not the worst of its releases'.", "Fix the server that wrote it: `checkSystem` refuses it, and the server never serves it."],
+  ]),
+  // Threads between agents of one space (RFC 0023): the field `agents[].threads` of a chart (core/charts/threads.ts),
+  // and the thread files the engine writes (core/threads/thread.ts `checkThread`, alta.thread/0.1).
+  ...rows("chart", [
+    ["chart.threads", "`threads` is malformed: a peer with none or two of its forms, `agent` without `chart`, a peer naming the chart itself, an empty list or more than 8 peers, a peer twice, a limit out of range, a task name malformed or used twice in the chart, `result` not `note` or `files`, `tasks` without `answer`, `limits` without `open`, or `threads` on a chart that is not installed in a space.", "Write `\"threads\": { \"answer\": [{ \"role\": \"lead\" }], \"tasks\": [{ \"name\": \"post.draft\", \"title\": { \"en\": …, \"fr\": … }, \"result\": \"files\" }] }` on an agent of an agent or team chart."],
+    ["chart.threads-tool", "An agent allows `thread.open` without `threads.open`, declares `threads.open` without allowing `thread.open`, or allows `thread.read` with neither `open` nor `answer`.", "Allow `thread.open` and `thread.read` to the agent that declares `threads.open`, and only to it."],
+    ["chart.threads-outward", "(warning) An agent that answers threads also allows a tool of the column Net (`web.*`, `channel.send`, `media.make`) or an MCP tool: another chart's words reach a tool that acts outside.", "Give the outward tools to an agent that answers no thread, or answer only the lead."],
+  ]),
+  ...rows("thread", [
+    ["thread.schema", "The file is not a thread of this version, or not an object.", "Thread files are written by the engine: report the file as a bug of the engine, with its `schema`."],
+    ["thread.key", "A key the thread, a side, its limits, a turn or its result does not have.", "Thread files are written by the engine: report the file as a bug of the engine."],
+    ["thread.field", "A field of the thread is malformed: its id, space, kind and task, subject, a side (`from`, `to`, two charts), depth and parent, limits, a date, a turn's size or files, its result's state, note or files.", "Thread files are written by the engine: report the file as a bug of the engine."],
+    ["thread.state", "The state does not fit the fields: a result or a closing date on a waiting thread, `waiting` on a closed one or for the side that just wrote, a closed thread without its result, files on a result that is not `done`.", "Thread files are written by the engine: report the file as a bug of the engine."],
+    ["thread.turns", "The turns are not numbered from 1 in order, the opener does not write the first and the sides do not take turns, or there are more than `limits.turns`.", "Thread files are written by the engine: report the file as a bug of the engine."],
   ]),
 ];
 

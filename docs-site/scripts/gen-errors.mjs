@@ -26,6 +26,7 @@ const STANDARDS = {
     agreements: { en: "Standing agreements", fr: "Les accords permanents", page: "/reference/advanced/specs/alta-decisions-0.1" },
     app: { en: "Apps for Alta OS", fr: "Apps pour Alta OS", page: "/reference/advanced/specs/alta-app-0.1" },
     knowledge: { en: "The knowledge of a space", fr: "Ce que sait un espace", page: "/reference/advanced/specs/alta-knowledge-0.1" },
+    thread: { en: "Threads between agents", fr: "Échanges entre agents", page: "/reference/advanced/specs/alta-thread-0.1" },
   },
   world: {
     file: { en: "Files", fr: "Fichiers", page: null },

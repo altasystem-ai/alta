@@ -78,14 +78,6 @@ The files the owner may add (`files/<id>.<ext>`).
 const FILE_EXTENSIONS = ["pdf", "png", "jpg", "webp", "txt", "md", "csv"] as const
 ```
 
-### `THREAD_ID` <Badge type="info" text="const" />
-
-A thread's id (RFC 0023, alta.thread/0.1).
-
-```ts
-const THREAD_ID = /^th-[a-z0-9]{12}$/
-```
-
 ### `TITLE_MAX` <Badge type="info" text="const" />
 
 ```ts

@@ -29,6 +29,8 @@
     "knowledge-machine/chart.json": { "field": "knowledge", "rule": "chart.knowledge-kind", "shape": false },
     "knowledge-propose/chart.json": { "field": "agents[0].permissions.tools.allow", "rule": "chart.knowledge-tool", "shape": false },
     "profile-confirmed-without-seal.json": { "field": "blocks.offer.confirmed.seal", "rule": "profile.format", "shape": true },
-    "flow-requires-without-chart.json": { "field": "requires", "rule": "flow.requires", "shape": false }
+    "flow-requires-without-chart.json": { "field": "requires", "rule": "flow.requires", "shape": false },
+    "talker/chart.json": { "field": "agents[0].threads.open", "rule": "chart.threads-tool", "shape": false },
+    "thread-waiting-with-result.json": { "field": "result", "rule": "thread.state", "shape": true }
   }
 }

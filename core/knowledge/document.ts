@@ -8,6 +8,7 @@ import { RUN_ID } from "../flows/run";
 import { looksSecret } from "../runs/inputs";
 import { BLOCK_KEY } from "./profile";
 import { SEAL } from "./seal";
+import { THREAD_ID } from "../threads/thread";
 
 export const DOCUMENT_SCHEMA = "alta.document/0.1";
 /** A document's id, made by the server: `d-`, the day, `-`, six letters or digits. */
@@ -23,8 +24,6 @@ export const DOCUMENT_SOURCES = ["agent", "owner", "thread"] as const;
 export type DocumentSource = (typeof DOCUMENT_SOURCES)[number];
 /** The files the owner may add (`files/<id>.<ext>`). */
 export const FILE_EXTENSIONS = ["pdf", "png", "jpg", "webp", "txt", "md", "csv"] as const;
-/** A thread's id (RFC 0023, alta.thread/0.1). */
-export const THREAD_ID = /^th-[a-z0-9]{12}$/;
 export const TITLE_MAX = 120;
 export const ABOUT_MAX = 8;
 /** A document's text, in bytes: its kind's `max` (1024 to 262144), 65536 when it says none. */

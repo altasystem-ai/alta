@@ -677,7 +677,7 @@
  {
   "id": "chart.tool",
   "space": "protocol",
-  "summary": "`permissions.tools` names a tool that is not an Alta tool (a runtime's own name, such as `read` or `exec`), or names a knowledge tool by its MCP name (`mcp.alta.knowledge_read`)."
+  "summary": "`permissions.tools` names a tool that is not an Alta tool (a runtime's own name, such as `read` or `exec`), or names a knowledge tool or `thread.open` or `thread.read` by its MCP name (`mcp.alta.knowledge_read`, `mcp.alta.thread_open`)."
  },
  {
   "id": "chart.tools-floor",
@@ -1653,6 +1653,46 @@
   "id": "system.space",
   "space": "protocol",
   "summary": "The document's `spaces` or a `space`: its shape, a space listed twice, `default` missing or not first, a release or todo of a space not listed, a role whose holder is not a release of that space, one agent holding two roles, a missing role that is held, or a space whose axes are not the worst of its releases'."
+ },
+ {
+  "id": "chart.threads",
+  "space": "protocol",
+  "summary": "`threads` is malformed: a peer with none or two of its forms, `agent` without `chart`, a peer naming the chart itself, an empty list or more than 8 peers, a peer twice, a limit out of range, a task name malformed or used twice in the chart, `result` not `note` or `files`, `tasks` without `answer`, `limits` without `open`, or `threads` on a chart that is not installed in a space."
+ },
+ {
+  "id": "chart.threads-tool",
+  "space": "protocol",
+  "summary": "An agent allows `thread.open` without `threads.open`, declares `threads.open` without allowing `thread.open`, or allows `thread.read` with neither `open` nor `answer`."
+ },
+ {
+  "id": "chart.threads-outward",
+  "space": "protocol",
+  "summary": "(warning) An agent that answers threads also allows a tool of the column Net (`web.*`, `channel.send`, `media.make`) or an MCP tool: another chart's words reach a tool that acts outside."
+ },
+ {
+  "id": "thread.schema",
+  "space": "protocol",
+  "summary": "The file is not a thread of this version, or not an object."
+ },
+ {
+  "id": "thread.key",
+  "space": "protocol",
+  "summary": "A key the thread, a side, its limits, a turn or its result does not have."
+ },
+ {
+  "id": "thread.field",
+  "space": "protocol",
+  "summary": "A field of the thread is malformed: its id, space, kind and task, subject, a side (`from`, `to`, two charts), depth and parent, limits, a date, a turn's size or files, its result's state, note or files."
+ },
+ {
+  "id": "thread.state",
+  "space": "protocol",
+  "summary": "The state does not fit the fields: a result or a closing date on a waiting thread, `waiting` on a closed one or for the side that just wrote, a closed thread without its result, files on a result that is not `done`."
+ },
+ {
+  "id": "thread.turns",
+  "space": "protocol",
+  "summary": "The turns are not numbered from 1 in order, the opener does not write the first and the sides do not take turns, or there are more than `limits.turns`."
  },
  {
   "id": "env.game",

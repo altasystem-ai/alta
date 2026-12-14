@@ -3,7 +3,7 @@
 // gen-reference.mjs): the protocol's and the engine's in the global space, the apps' in their product's space.
 //
 //   1. protocol (Agent Charts): steps and checks, the chart, choices, proofs, executors, needs, the index, attestation,
-//      the runtime interface, flows (alta.flow).
+//      the runtime interface, flows (alta.flow), the id of a space, threads between agents (alta.thread).
 //   2. engine (Alta OS): install, prove, repair, the machine's document, the CLI, the server (its flow engine included),
 //      the manifest of an app for Alta OS (core/apps, rfcs/0017).
 //   3. apps for Alta OS (Alta World, Alta Company): quests, universes, cinematics, onboarding, the world model, World's extension
@@ -19,7 +19,7 @@ export const RANK = { protocol: 1, engine: 2, apps: 3 };
  * World's onboarding format until that format moves to the engine, rfcs/0017 §9) and the build and docs scripts.
  */
 export const LAYERS = {
-  protocol: ["core/steps", "core/charts", "core/platform", "core/runs", "core/runtimes", "core/flows", "core/events", "core/spaces", "core/knowledge"],
+  protocol: ["core/steps", "core/charts", "core/platform", "core/runs", "core/runtimes", "core/flows", "core/events", "core/spaces", "core/knowledge", "core/threads"],
   engine: ["core/system", "core/install", "core/telemetry", "core/apps", "server", "tools/cli", "core/decisions"],
   apps: [
     "core/quests", "core/cinematics", "core/universe", "core/onboarding", "core/missions", "core/worldmodel", "core/world", "core/layout",

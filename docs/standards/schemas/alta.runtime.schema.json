@@ -238,6 +238,8 @@
                   "agent.send",
                   "agent.spawn",
                   "agent.wait",
+                  "thread.open",
+                  "thread.read",
                   "board.list",
                   "board.read",
                   "board.create",

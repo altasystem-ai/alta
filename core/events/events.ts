@@ -80,6 +80,10 @@ export const EVENTS: Record<string, EventKind> = {
   "person.answered": { title: { en: "A person answered", fr: "Une personne a répondu" }, needs: ["run", "flow", "step", "ask"], may: ["item", "round", "attempt", "ms", "verdict", "depth", "picked"] },
   "decision.opened": { title: { en: "A decision waits for the owner", fr: "Une décision attend le propriétaire" }, needs: DECISION, may: DECISION_MAY },
   "decision.closed": { title: { en: "A decision was made", fr: "Une décision a été prise" }, needs: ["decision", "kind", "outcome", "by"], may: [...DECISION_MAY, "agreement", "picked", "ms"] },
+  // A thread between two agents of one space (RFC 0023), said by the relay (source `threads`): facts, never words.
+  "thread.opened": { title: { en: "A thread opened between two agents", fr: "Un échange s'est ouvert entre deux agents" }, needs: ["thread", "from", "to", "kind"], may: ["task", "depth", "parent"] },
+  "thread.answered": { title: { en: "An agent answered in a thread", fr: "Un agent a répondu dans un échange" }, needs: ["thread", "by", "turn"], may: ["ms", "files"] },
+  "thread.closed": { title: { en: "A thread closed", fr: "Un échange s'est clos" }, needs: ["thread", "result", "turns"], may: ["task", "from", "to", "ms", "reason", "document"] },
   "audio.received": { title: { en: "A recording came in", fr: "Un enregistrement est arrivé" }, needs: ["audio"], may: ["from", "file", "seconds", "bytes", "kind"] },
   "audio.transcribed": { title: { en: "A recording was transcribed", fr: "Un enregistrement a été transcrit" }, needs: ["audio"], may: ["from", "file", "seconds", "chars", "lang", "by", "ms"] },
   // The knowledge of a space (alta-knowledge-0.1 §8): said by the engine, facts only, never a text.
@@ -102,8 +106,8 @@ export const isEventName = (name: unknown): name is string => typeof name === "s
 /** The facts an event of this name may carry, or null for a `custom.` or a chart's name (any key, here). */
 /** Can a step of a flow say this event when it ends (`emits`)? A chart's or a `custom.` one: never one of the catalog. */
 export const isSayable = (name: unknown): name is string => isChartEvent(name) || isCustomEvent(name);
-/** The events the engine computes itself (a run's, an agent's, a person's, the knowledge of a space, a decision's): never said by a program from outside. */
-export const saidByEngine = (name: unknown): boolean => typeof name === "string" && /^(flow|agent|person|knowledge|decision)\./.test(name);
+/** The events the engine computes itself (a run's, an agent's, a person's, the knowledge of a space, a decision's, a thread's): never said by a program from outside. */
+export const saidByEngine = (name: unknown): boolean => typeof name === "string" && /^(flow|agent|person|knowledge|decision|thread)\./.test(name);
 export const eventKeys = (name: string): string[] | null => (Object.hasOwn(EVENTS, name) ? [...EVENTS[name].needs, ...EVENTS[name].may] : null);
 
 /** What a chart says of one event it emits (alta-chart-0.1 §9, `events`). */

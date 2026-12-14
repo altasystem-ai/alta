@@ -849,9 +849,9 @@ Charts require each other, or a chart requires itself.
 
 ### `chart.tool` {#chart-tool}
 
-`permissions.tools` names a tool that is not an Alta tool (a runtime's own name, such as `read` or `exec`), or names a knowledge tool by its MCP name (`mcp.alta.knowledge_read`).
+`permissions.tools` names a tool that is not an Alta tool (a runtime's own name, such as `read` or `exec`), or names a knowledge tool or `thread.open` or `thread.read` by its MCP name (`mcp.alta.knowledge_read`, `mcp.alta.thread_open`).
 
-**Réparer :** Write the Alta tool: `fs.read`, `fs.write`, `shell.run`, `web.browse`, `channel.send`, `agent.send`, `knowledge.read` (an Alta tool), `mcp.<server>.<tool>`… (alta-runtime §6). The message names the one to write.
+**Réparer :** Write the Alta tool: `fs.read`, `fs.write`, `shell.run`, `web.browse`, `channel.send`, `agent.send`, `knowledge.read`, `thread.open`, `mcp.<server>.<tool>`… (alta-runtime §6); never `mcp.alta.knowledge_read` or `mcp.alta.thread_open`, which are the Alta tools `knowledge.read` and `thread.open`. The message names the one to write.
 
 ### `chart.tools-floor` {#chart-tools-floor}
 
@@ -1591,6 +1591,24 @@ An agent id, an automation key, an MCP server id, a role or a flow id holds `--`
 
 **Réparer :** Write one dash: `--` separates a space from a name in the runtime.
 
+### `chart.threads` {#chart-threads}
+
+`threads` is malformed: a peer with none or two of its forms, `agent` without `chart`, a peer naming the chart itself, an empty list or more than 8 peers, a peer twice, a limit out of range, a task name malformed or used twice in the chart, `result` not `note` or `files`, `tasks` without `answer`, `limits` without `open`, or `threads` on a chart that is not installed in a space.
+
+**Réparer :** Write `"threads": { "answer": [{ "role": "lead" }], "tasks": [{ "name": "post.draft", "title": { "en": …, "fr": … }, "result": "files" }] }` on an agent of an agent or team chart.
+
+### `chart.threads-tool` {#chart-threads-tool}
+
+An agent allows `thread.open` without `threads.open`, declares `threads.open` without allowing `thread.open`, or allows `thread.read` with neither `open` nor `answer`.
+
+**Réparer :** Allow `thread.open` and `thread.read` to the agent that declares `threads.open`, and only to it.
+
+### `chart.threads-outward` {#chart-threads-outward}
+
+(warning) An agent that answers threads also allows a tool of the column Net (`web.*`, `channel.send`, `media.make`) or an MCP tool: another chart's words reach a tool that acts outside.
+
+**Réparer :** Give the outward tools to an agent that answers no thread, or answer only the lead.
+
 ## L'état d'une machine {#standard-system}
 
 Standard : [L'état d'une machine](/reference/advanced/specs/alta-system-1)
@@ -2050,3 +2068,37 @@ Standard : [Ce que sait un espace](/reference/advanced/specs/alta-knowledge-0.1)
 `alta lint` on `profile.json`: its shape, a text over its block's `max`, a `confirmed` without a seal.
 
 **Réparer :** Change blocks through the page or `alta knowledge`, never by hand.
+
+## Échanges entre agents {#standard-thread}
+
+Standard : [Échanges entre agents](/reference/advanced/specs/alta-thread-0.1)
+
+### `thread.schema` {#thread-schema}
+
+The file is not a thread of this version, or not an object.
+
+**Réparer :** Thread files are written by the engine: report the file as a bug of the engine, with its `schema`.
+
+### `thread.key` {#thread-key}
+
+A key the thread, a side, its limits, a turn or its result does not have.
+
+**Réparer :** Thread files are written by the engine: report the file as a bug of the engine.
+
+### `thread.field` {#thread-field}
+
+A field of the thread is malformed: its id, space, kind and task, subject, a side (`from`, `to`, two charts), depth and parent, limits, a date, a turn's size or files, its result's state, note or files.
+
+**Réparer :** Thread files are written by the engine: report the file as a bug of the engine.
+
+### `thread.state` {#thread-state}
+
+The state does not fit the fields: a result or a closing date on a waiting thread, `waiting` on a closed one or for the side that just wrote, a closed thread without its result, files on a result that is not `done`.
+
+**Réparer :** Thread files are written by the engine: report the file as a bug of the engine.
+
+### `thread.turns` {#thread-turns}
+
+The turns are not numbered from 1 in order, the opener does not write the first and the sides do not take turns, or there are more than `limits.turns`.
+
+**Réparer :** Thread files are written by the engine: report the file as a bug of the engine.

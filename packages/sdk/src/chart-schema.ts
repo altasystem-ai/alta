@@ -19,6 +19,7 @@ import { HOST_CONDS, OSES } from "../../../core/platform/platform";
 import { FRESH, KNOWLEDGE_SCOPES, MAX_BLOCKS, MAX_READS, MAX_WRITES } from "../../../core/charts/knowledge";
 import { BLOCK_ID, BLOCK_MAX } from "../../../core/knowledge/profile";
 import { BODY_MAX, KIND_NAME } from "../../../core/knowledge/document";
+import { ENGINE_LIMITS, PEER_ROLE, TASK_NAME, TASK_RESULTS, THREAD_AGENT, THREAD_DURATION, THREAD_LIMITS } from "../../../core/threads/thread";
 
 type Schema = { [k: string]: unknown };
 const ref = (name: string) => ({ $ref: `#/$defs/${name}` });
@@ -128,7 +129,29 @@ export const CHART_DEFS: Record<string, Schema> = {
     watch: d("Alta's five-function wiring (Alta's charts only).", { type: "object" }),
     instance: d("Paths that are the owner's data, never shipped.", arr(str())),
     when: d("Only when a value is one of a list.", ref("when")),
+    threads: d("Threads with agents of other charts of the same space (RFC 0023): whom it may ask, who may ask it, the work it takes. Both sides name each other, or no thread opens.", obj({
+      open: d(`The agents it may open a thread with, 1 to ${ENGINE_LIMITS.peers}; needs the tool \`thread.open\`.`, arr(ref("threadPeer"), { minItems: 1, maxItems: ENGINE_LIMITS.peers })),
+      answer: d(`The agents that may open a thread with it, 1 to ${ENGINE_LIMITS.peers}.`, arr(ref("threadPeer"), { minItems: 1, maxItems: ENGINE_LIMITS.peers })),
+      tasks: d(`The work it takes from the agents it answers, 1 to ${ENGINE_LIMITS.tasks}; only with \`answer\`.`, arr(ref("threadTask"), { minItems: 1, maxItems: ENGINE_LIMITS.tasks })),
+      limits: d("The limits of the threads it opens; only with `open`.", obj({
+        turns: d(`Turns per thread: ${THREAD_LIMITS.turns.min} to ${THREAD_LIMITS.turns.max}, default ${THREAD_LIMITS.turns.default}.`, { type: "integer", minimum: THREAD_LIMITS.turns.min, maximum: THREAD_LIMITS.turns.max }),
+        perDay: d(`Threads it opens per day: ${THREAD_LIMITS.perDay.min} to ${THREAD_LIMITS.perDay.max}, default ${THREAD_LIMITS.perDay.default}.`, { type: "integer", minimum: THREAD_LIMITS.perDay.min, maximum: THREAD_LIMITS.perDay.max }),
+        timeout: d(`How long the other agent may take on one turn: 90s to 48h, default ${THREAD_LIMITS.timeout.default}.`, str({ pattern: THREAD_DURATION.source })),
+      })),
+    }, [], { minProperties: 1 })),
   }, ["id", "name", "files", "model", "permissions"])),
+  threadPeer: d("An agent of the same space, in one of three forms: `{ \"role\" }` (the agent that holds this role of the space; `member`: any agent that is not the lead), `{ \"chart\" }` (the agents of that chart), `{ \"chart\", \"agent\" }` (one of them).", obj({
+    role: d("`member`, `lead`, or a role word of the space.", str({ pattern: PEER_ROLE.source })),
+    chart: d("A chart installed in the same space.", str({ pattern: ID })),
+    agent: d("With `chart` only: one agent of that chart.", str({ pattern: THREAD_AGENT.source })),
+  }, [], { anyOf: [{ required: ["role"], not: { anyOf: [{ required: ["chart"] }, { required: ["agent"] }] } }, { required: ["chart"], not: { required: ["role"] } }] })),
+  threadTask: d("A piece of work the agent takes in a thread: its name, its words, what it delivers.", obj({
+    name: d("Its name, unique in the chart: one or two words joined by a dot, such as `post.draft`.", str({ pattern: TASK_NAME.source })),
+    title: text("What the work is, shown to the owner and to the agent that asks"),
+    summary: text("What to give with the request, in one sentence"),
+    result: d("`note` (a note of 500 characters) or `files` (files written in the thread's result folder).", { enum: [...TASK_RESULTS] }),
+    timeout: d("How long it may take on one turn of this task: 90s to 48h; default the opener's.", str({ pattern: THREAD_DURATION.source })),
+  }, ["name", "title", "result"])),
   automation: d("A scheduled message to an agent; always created off.", obj({
     key: d("Its key, unique on the machine.", str({ pattern: KEY })),
     title: text("Its name"),
