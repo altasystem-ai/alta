@@ -129,7 +129,7 @@
     {
       "chart": "briefing",
       "space": "machine",
-      "version": "0.3.0",
+      "version": "0.3.1",
       "revision": 1,
       "target": "maya-mac",
       "objects": [
@@ -513,7 +513,7 @@
     {
       "chart": "google",
       "space": "machine",
-      "version": "0.3.2",
+      "version": "0.3.3",
       "revision": 1,
       "target": "maya-mac",
       "objects": [
@@ -546,7 +546,7 @@
     {
       "chart": "rhythms",
       "space": "machine",
-      "version": "0.1.1",
+      "version": "0.1.2",
       "revision": 1,
       "target": "maya-mac",
       "objects": [
