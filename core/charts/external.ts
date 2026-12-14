@@ -93,6 +93,9 @@ export const NET_BY_ARG: Readonly<Record<string, readonly { arg: string; values:
       "local-transcription": { net: "install", hosts: ["huggingface.co", "*.huggingface.co"] },
       // modules/flows-inngest/scripts/install.sh: the Inngest server from its GitHub release, its SDK from npm; offline after.
       "flows-inngest": { net: "install", hosts: ["github.com", "release-assets.githubusercontent.com", "objects.githubusercontent.com", "registry.npmjs.org"] },
+      // modules/library-tools/scripts/install.sh (the package the module library installs first): PyYAML, pypdf and
+      // BeautifulSoup from PyPI, when the machine's Python lacks them; offline after.
+      library: { net: "install", hosts: ["pypi.org", "files.pythonhosted.org"] },
       // modules/briefing: the brief is written by a model, with mail, calendar, weather and news, and delivered.
       briefing: { net: "run" },
       rhythms: { net: null }, "people-digest": { net: null }, "external-drive-ingest": { net: null },

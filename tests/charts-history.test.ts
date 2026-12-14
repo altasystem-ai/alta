@@ -58,6 +58,8 @@ describe("history, rollback, pin, edited files, inspect: through the server and 
   const work = mkdtempSync(join(tmpdir(), "alta-history-"));
   const charts = join(work, "charts"), chart = join(charts, "video-editor");
   const env = sandboxEnv(undefined, { ALTA_CHARTS: charts });
+  // Signed in to Claude: the sign-in step of the mind a release picked holds at once (its check).
+  writeFileSync(join(env.ALTA_USER_HOME, ".fake-claude-login"), "");
   const home = env.ALTA_USER_HOME;
   // The port is the one the system picks: base and Origin are known once the server listens.
   let base = "", H: Record<string, string> = {};

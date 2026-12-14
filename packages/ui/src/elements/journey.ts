@@ -10,7 +10,7 @@
 // `line="plain"` is passed to the chain (its line stays hidden here: the list row already says it).
 // A done step whose answer can change (a chart's need or value, RFC 0003 §7) has a Change button on its row: with
 // `play` (not `panel`: the panel's brief view holds the step to do now only), its beat is drawn in the chain with that step reopened; the new answer goes to the chart's release, then the
-// journey is read again.
+// journey is read again. `change="<step id>"` reopens that step the same way, once it is done (a page opened for it).
 //
 //   el.onboarding = guide            the element reads GET /api/game and GET /api/save through its client
 //   el.shipped = ["my-chart"]       the charts the interface ships: their consent step is not shown
@@ -42,6 +42,8 @@ export class AltaJourney extends AltaElement {
   private railEl?: HTMLElement & { chainElement?: HTMLElement | null };
   /** A done step being changed (its Change button): its beat is played, that step reopened. */
   private changing?: { beat: string; quest: string; step: string; opened?: boolean };
+  /** The step `change` names was reopened once. */
+  private changeAsked = false;
 
   /** The guide to follow (an alta.onboarding file): the element makes its own store over its client. */
   get onboarding(): unknown { return this._onboarding; }
@@ -149,6 +151,13 @@ export class AltaJourney extends AltaElement {
     }
 
     let play: HTMLElement | null = null;
+    // `change="<step>"`: a page opened to change that step (a need's or a value's Change on the page of a chart): once
+    // it is done, it is reopened as its Change button would, a single time.
+    const asked = this.getAttribute("change");
+    if (asked && !this.changeAsked) {
+      const x = view?.steps.find(y => y.step === asked && y.state === "done" && y.change);
+      if (x) { this.changeAsked = true; this.changing = { beat: x.beat, quest: x.quest, step: x.step }; }
+    }
     const ch = this.changing && view?.steps.some(x => x.beat === this.changing!.beat && x.step === this.changing!.step && x.state === "done") ? this.changing : undefined;
     if (this.hasAttribute("play") && view && (cur || ch)) {
       const c = this.chain();

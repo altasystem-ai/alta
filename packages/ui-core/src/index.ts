@@ -46,7 +46,7 @@ export {
 } from "./flows/system";
 export { alertText, statusWord, systemReasonWords } from "./flows/system-words";
 // The Charts view: the catalog (RFC 0019), the guide that adds a chart, the page of a chart added.
-export { CHART_CATEGORIES, addable, cardLine, catalogView, chartDetailOf, chartGuideOf, valueEditOf, valuesWith, installQuestOf, sizeWords } from "./flows/charts";
+export { CHART_CATEGORIES, addable, cardLine, catalogView, chartDetailOf, chartGuideOf, providerSigninSteps, valueEditOf, valuesWith, installQuestOf, sizeWords } from "./flows/charts";
 export type { CardLine, CatalogView, ChartCategory, ChartDetail, DetailLately, DetailSetting, ValueEdit, OnMac } from "./flows/charts";
 export type {
   CatalogChart, ChartListing, ListedChart, Compared, HealthStatus, SystemAlert, ObjectKind, OutsideObject, RepairPolicy, RepairResult, SyncStatus, SystemAction, SystemDocument,
