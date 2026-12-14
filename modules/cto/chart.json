@@ -41,7 +41,17 @@
         "os": "linux"
       }
     ],
-    "hosted": "ok"
+    "hosted": "ok",
+    "notes": {
+      "macos": {
+        "en": "An agent of the runtime: nothing to install beyond it. Its files live in its workspace.",
+        "fr": "Un agent du runtime : rien à installer de plus. Ses fichiers vivent dans son espace de travail."
+      },
+      "linux": {
+        "en": "An agent of the runtime: nothing to install beyond it. Its files live in its workspace. Tested against the fakes on Linux, not on a real host.",
+        "fr": "Un agent du runtime : rien à installer de plus. Ses fichiers vivent dans son espace de travail. Testé avec les imitations sous Linux, pas sur une vraie machine."
+      }
+    }
   },
   "requires": {
     "charts": [
