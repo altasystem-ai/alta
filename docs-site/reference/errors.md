@@ -731,6 +731,12 @@ A value's default looks like a secret.
 
 **Fix:** Use `values.<id>` (another text value of the chart), `answers.<key>` (slug, language, timezone, display_name, channel, embeddings, default_model) or `owner.<key>` (slug, display_name, language, timezone, mind, channel).
 
+### `chart.value-suggest` {#chart-value-suggest}
+
+`suggest` names an unknown source, or is on a value that is not a text or has a default.
+
+**Fix:** Use `computer.first_name`, `computer.full_name`, `answers.<key>` or `owner.<key>` on a text value without `default`; to answer with no question, use `from`.
+
 ### `chart.need-kind` {#chart-need-kind}
 
 A need has no kind the engine knows, a kind that contradicts its id, or a reference names a need of another kind (in a proof: `"need:<id>"` as a check argument that does not take every provider of that need, such as `model { mind: "need:channel" }`); a warning when `kind` repeats what the id already says.

@@ -105,3 +105,7 @@ names the programs it installs, never "a few apps".
 - Whether a catalog may announce a whole chart that is not published yet.
 
 ## Changes during comment
+
+- `suggest` on a text value: what the field starts with, the question still asked. Sources: `computer.first_name` and
+  `computer.full_name` (the account open on the computer), `answers.<key>`, `owner.<key>`. `alta-os` suggests the
+  owner's name this way. `computer.<key>` is not a `from`: a chart never takes a person's name without showing it.

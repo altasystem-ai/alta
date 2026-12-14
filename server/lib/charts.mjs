@@ -67,7 +67,20 @@ export function sources() {
     const x = [answers[k], sys[sysKey], toml[k], own[k]].find(v => typeof v === "string" && v !== "");
     return x === undefined ? {} : { [k]: x };
   };
-  return { answers, owner: { ...one("slug"), ...one("display_name", "display-name"), ...one("language"), ...one("timezone"), ...N.ownerFromAnswers(answers) } };
+  return { answers, owner: { ...one("slug"), ...one("display_name", "display-name"), ...one("language"), ...one("timezone"), ...N.ownerFromAnswers(answers) }, computer: computerOwn() };
+}
+
+let account;
+/** The name of the account open on this computer, what a value's `suggest` reads (`computer.<key>`). Read once, read only; nothing in the sandbox. */
+function computerOwn() {
+  if (account) return account;
+  let full = process.env.ALTA_BOOTSTRAP_FULLNAME;
+  if (full === undefined && process.env.ALTA_SANDBOX !== "1") {
+    const read = (bin, args) => execFileSync(bin, args, { encoding: "utf8", timeout: 5000, stdio: ["ignore", "pipe", "ignore"] }).trim();
+    try { full = process.platform === "darwin" ? read("/usr/bin/id", ["-F"]) : read("getent", ["passwd", String(process.getuid())]).split(":")[4]?.split(",")[0]; } catch { /* no name */ }
+  }
+  full = (full ?? "").trim();
+  return (account = full ? { full_name: full, first_name: full.split(/\s+/)[0] } : {});
 }
 
 /** The languages the engine names (engine/scripts/install/alta-bootstrap LANG_NAMES). */

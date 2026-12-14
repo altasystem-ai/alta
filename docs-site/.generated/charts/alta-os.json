@@ -329,6 +329,7 @@
       },
       "max": 80,
       "from": "answers.display_name",
+      "suggest": "computer.first_name",
       "hint": {
         "en": "What the agents call them, as shown in documents",
         "fr": "Comment les agents l'appellent, tel qu'il apparaît dans les documents"

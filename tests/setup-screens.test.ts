@@ -5,7 +5,8 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { checkOnboarding } from "../core/onboarding/onboarding";
-import { afterAnswer, answerProblems, prefilled, type Value } from "../core/charts/values";
+import { valueStep } from "../core/charts/plan";
+import { afterAnswer, answerProblems, prefilled, suggested, valueProblems, type Value } from "../core/charts/values";
 import { choicesFor } from "../core/steps/step";
 import { REF_HOSTS, type Host } from "../core/platform/platform";
 import { answersOf, cardOf, journey, journeyClient, proposed, questionsOf, rowsOf, screensOf, weightOf, type AltaClient, type GameAnswer } from "../packages/ui-core/src/index";
@@ -97,6 +98,23 @@ describe("a value made from another one, an option announced", () => {
     const first = afterAnswer(values, { "display-name": "Zoé Martin", slug: "zoe" }, "display-name", "Ana Lima");
     expect(first).toMatchObject({ "display-name": "Ana Lima", slug: "ana" });
     expect(afterAnswer(values, { "display-name": "Ana Lima", slug: "boss" }, "display-name", "Iris")).toMatchObject({ slug: "boss" });
+  });
+  it("the name starts with the account's first name: asked all the same, and another one wins", () => {
+    const src = { computer: { full_name: "Zoé Martin", first_name: "Zoé" } }, v = values["display-name"];
+    expect(prefilled(values, src)["display-name"]).toBeUndefined();
+    expect(suggested("display-name", v, src)).toBe("Zoé");
+    expect(suggested("display-name", v, {})).toBeUndefined();
+    expect(suggested("display-name", { ...v, suggest: ["owner.display_name", "computer.full_name"], max: 8 }, src)).toBeUndefined();
+    const step = (given?: unknown) => (valueStep("alta-os", "display-name", v, given, true, "Zoé").inputs as any[])[0].default;
+    expect([step(), step("Ana")]).toEqual(["Zoé", "Ana"]);
+  });
+  it("a suggestion reads a known source, on a text with no default; `from` never reads the computer", () => {
+    const v = values["display-name"], rules = (x: object) => valueProblems("n", { ...v, ...x } as Value).map(y => y.rule);
+    expect(rules({})).toEqual([]);
+    expect(rules({ suggest: "computer.hostname" })).toEqual(["chart.value-suggest"]);
+    expect(rules({ suggest: [] })).toEqual(["chart.value-suggest"]);
+    expect(rules({ default: "Ana" })).toEqual(["chart.value-suggest"]);
+    expect(rules({ from: "computer.first_name" })).toEqual(["chart.value-from"]);
   });
   it("an option that is `soon` is no answer", () => {
     expect(answerProblems(values, "agent", "openclaw")).toEqual([]);

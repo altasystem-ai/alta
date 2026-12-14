@@ -48,6 +48,14 @@ Keys of the owner profile (`from: "owner.<key>"`): `mind` and `channel` are the 
 const OWNER_KEYS = ["slug", "display_name", "language", "timezone", "mind", "channel"] as const
 ```
 
+### `COMPUTER_KEYS` <Badge type="info" text="const" />
+
+What a `suggest` may read of the computer (`computer.<key>`): the name of the account that is open on it.
+
+```ts
+const COMPUTER_KEYS = ["first_name", "full_name"] as const
+```
+
 ### `Value` <Badge type="info" text="interface" />
 
 ```ts
@@ -60,6 +68,8 @@ interface Value {
   /** Where the answer is read with no question, the first that has one: `answers.<key>`, `owner.<key>`, or
    * `values.<id>`, another value of the chart, made to fit this one (a short name from a full name, RFC 0018). */
   from?: string | string[];
+  /** What the field starts with, the first that has an answer: `computer.<key>`, `answers.<key>` or `owner.<key>`. Still asked. */
+  suggest?: string | string[];
   min?: number; max?: number; pattern?: string;
   choices?: Choice[];
 }
@@ -130,6 +140,22 @@ The value as the input of a step (so a default is checked by the same rules as a
 function valueInput(id: string, v: Value): PlainInput
 ```
 
+### `suggestsOf` <Badge type="info" text="const" />
+
+The sources a value's field is filled from, in order.
+
+```ts
+const suggestsOf = (v: Value | undefined): string[] => …
+```
+
+### `suggested` <Badge type="info" text="function" />
+
+What the field of a value starts with on this machine: the first `suggest` that has an answer and passes the value's rules.
+
+```ts
+function suggested(id: string, v: Value, src: ValueSources = {}): unknown
+```
+
 ### `valueProblems` <Badge type="info" text="function" />
 
 Problems of one value declaration, each "values.&lt;id&gt;…: message (rule)".
@@ -181,10 +207,11 @@ function resolveRefs<T extends Record<string, unknown>>(args: T | undefined, cho
 
 ### `ValueSources` <Badge type="info" text="interface" />
 
-What `from` reads: the engine's answers file (`answers.<key>`) and the owner profile (`owner.<key>`).
+What `from` reads: the engine's answers file (`answers.<key>`) and the owner profile (`owner.<key>`); `suggest` reads the
+ computer too (`computer.<key>`).
 
 ```ts
-interface ValueSources { answers?: Record<string, unknown>; owner?: Record<string, unknown> }
+interface ValueSources { answers?: Record<string, unknown>; owner?: Record<string, unknown>; computer?: Record<string, unknown> }
 ```
 
 ### `prefilled` <Badge type="info" text="function" />

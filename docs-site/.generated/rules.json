@@ -580,6 +580,11 @@
   "summary": "`from` names an unknown key, or a value the chart does not have."
  },
  {
+  "id": "chart.value-suggest",
+  "space": "protocol",
+  "summary": "`suggest` names an unknown source, or is on a value that is not a text or has a default."
+ },
+ {
   "id": "chart.need-kind",
   "space": "protocol",
   "summary": "A need has no kind the engine knows, a kind that contradicts its id, or a reference names a need of another kind (in a proof: `\"need:<id>\"` as a check argument that does not take every provider of that need, such as `model { mind: \"need:channel\" }`); a warning when `kind` repeats what the id already says."

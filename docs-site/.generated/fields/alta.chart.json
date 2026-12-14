@@ -536,6 +536,15 @@
      "bounds": "matches `^((answers|owner)\\.[a-z_]+|values\\.[a-z][a-z0-9-]{0,31})$`"
     },
     {
+     "name": "suggest",
+     "anchor": "value-suggest",
+     "depth": 0,
+     "type": "string | string[]",
+     "required": false,
+     "description": "Text: what the field starts with; the question is still asked, and the owner keeps it or types another. `computer.first_name` or `computer.full_name` (the name of the account open on the computer), `answers.<key>` or `owner.<key>`. A list: the first that has an answer. Never with `default`.",
+     "bounds": "matches `^(computer\\.(first_name|full_name)|(answers|owner)\\.[a-z_]+)$`"
+    },
+    {
      "name": "min",
      "anchor": "value-min",
      "depth": 0,

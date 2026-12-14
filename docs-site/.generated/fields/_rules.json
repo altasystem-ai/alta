@@ -812,6 +812,13 @@
   "anchor": "chart-value-from"
  },
  {
+  "id": "chart.value-suggest",
+  "standard": "chart",
+  "space": "protocol",
+  "summary": "`suggest` names an unknown source, or is on a value that is not a text or has a default.",
+  "anchor": "chart-value-suggest"
+ },
+ {
   "id": "chart.need-kind",
   "standard": "chart",
   "space": "protocol",

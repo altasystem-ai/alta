@@ -34,7 +34,7 @@ import { allOf, bindingIds, bindPartId, boundProof, connects, expandChart, MAIN_
 import { satisfies } from "./semver";
 import { mcpLines, mcpOf, mcpSecrets, type McpServer } from "./mcp";
 import { ownedByPart, ownedKey } from "./owners";
-import { holds, prefilled, fromsOf, refOf, resolveRefs, valueInput, valueSource, withDefaults, type ValueSources } from "./values";
+import { holds, prefilled, fromsOf, refOf, resolveRefs, suggested, valueInput, valueSource, withDefaults, type ValueSources } from "./values";
 
 type T2 = { en: string; fr: string };
 const t = (en: string, fr: string): T2 => ({ en, fr });
@@ -305,7 +305,7 @@ function valueWords(v: Value, x: unknown): T2 {
  * and one input; the answer goes to the release (`saves: "values.<id>"`), proven by `chart { id, value }`. `given`:
  * the answer already there (the release's, or what `from` fills): the step then shows it with "change".
  */
-export function valueStep(chartId: string, id: string, v: Value, given?: unknown, words = true): Step {
+export function valueStep(chartId: string, id: string, v: Value, given?: unknown, words = true, idea?: unknown): Step {
   const saves = `values.${id}`;
   const check = { type: "chart", id: chartId, value: id } as Check;
   const answered = given !== undefined && given !== "";
@@ -318,7 +318,7 @@ export function valueStep(chartId: string, id: string, v: Value, given?: unknown
     const choices = (mine ? [mine, ...all.filter(c => c !== mine)] : all).map(({ recommended, ...c }) => (recommended && !answered ? { ...c, recommended } : c));
     return { ...base, kind: "choice", choices } as Step;
   }
-  const input = { ...valueInput(id, v), saves, ...(answered ? { default: given } : v.default !== undefined ? { default: v.default } : {}) } as unknown as Input;
+  const input = { ...valueInput(id, v), saves, ...(answered ? { default: given } : v.default !== undefined ? { default: v.default } : idea !== undefined ? { default: idea } : {}) } as unknown as Input;
   return { ...base, kind: "action", inputs: [input] } as Step;
 }
 
@@ -544,7 +544,7 @@ function installSteps(chart: Chart, o: PlanOptions) {
     // The value it can be made from is asked first: once that one is answered, this one has its answer (RFC 0018).
     for (const f of fromsOf(v)) { const x = valueSource(f); if (x !== undefined) placeValue(x, [...seen, id]); }
     owner = `value:${id}`;
-    push(valueStep(c.id, id, v, given[id], words));
+    push(valueStep(c.id, id, v, given[id], words, suggested(id, v, o.sources)));
   };
   // The part `main` of a system chart comes with the value its name references (RFC 0003 §4); with a literal name,
   // with the consent.
