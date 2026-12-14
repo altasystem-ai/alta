@@ -41,7 +41,7 @@ Every exported type, constant and function of the protocol's and the engine's fi
 | [`core/flows/engine.ts`](./flows-engine) | 6 | alta.flow-engine/0.1: |
 | [`core/flows/flow.ts`](./flows-flow) | 58 | alta.flow/0.1: |
 | [`core/flows/pick.ts`](./flows-pick) | 17 | A pick (alta-flow-0.1 §5.4): |
-| [`core/flows/run.ts`](./flows-run) | 42 | The run of a flow (alta.run/0.1, docs/standards/alta-flow-0.1.md §6): |
+| [`core/flows/run.ts`](./flows-run) | 45 | The run of a flow (alta.run/0.1, docs/standards/alta-flow-0.1.md §6): |
 | [`core/install/alta-os.ts`](./install-alta-os) | 15 | The contract of the single Alta OS install script (`alta.install/0.1`), shared by the Mac (native, no Docker) and the cloud image (its Dockerfile runs the same script): |
 | [`core/knowledge/document.ts`](./knowledge-document) | 26 | alta.document/0.1: |
 | [`core/knowledge/index.ts`](./knowledge-index) | 9 | The index of a space's documents (docs/standards/alta-knowledge-0.1.md §2, §5): |
@@ -65,6 +65,7 @@ Every exported type, constant and function of the protocol's and the engine's fi
 | [`core/runtimes/runtime.ts`](./runtimes-runtime) | 16 | The runtime and its adapter (alta.runtime/0.1, docs/standards/alta-runtime-0.1.md): |
 | [`core/runtimes/select.ts`](./runtimes-select) | 7 | Which runtime a chart is installed on (alta-runtime §5.1): |
 | [`core/runtimes/tools.ts`](./runtimes-tools) | 21 | The Alta tools (alta-runtime §6): |
+| [`core/skills/store.ts`](./skills-store) | 18 | The skills made on this machine (docs/standards/alta-skill-0.1.md, RFC 0025): |
 | [`core/spaces/space-id.ts`](./spaces-space-id) | 4 | The id of a space (RFC 0020 §1): |
 | [`core/spaces/spaces.ts`](./spaces-spaces) | 71 | alta.spaces/0.1: |
 | [`core/steps/checks.ts`](./steps-checks) | 32 | Checks, the proofs of a step or a chart, and the closed list of their types. |

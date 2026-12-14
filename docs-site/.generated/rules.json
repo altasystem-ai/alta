@@ -1490,6 +1490,11 @@
   "summary": "`agreeable` is on a step that is not a human review, or on a review whose run goes on, before the next human step, into a step that spends on a paid service."
  },
  {
+  "id": "flow.skills",
+  "space": "protocol",
+  "summary": "A name of `skills` is written by no step, by a step that runs once per item, or is listed twice."
+ },
+ {
   "id": "flow.approve",
   "space": "protocol",
   "summary": "The flow runs scripts and its folder changed since the owner approved it."

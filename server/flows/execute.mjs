@@ -6,11 +6,26 @@ import { join } from "node:path";
 import { core } from "../lib/core.mjs";
 import { doAgent, doScript } from "./doers.mjs";
 import { changedInRun } from "./store.mjs";
+import { keepSkill } from "../skills/store.mjs";
 
 const F = await core("flows/flow.ts");
 const R = await core("flows/run.ts");
 const P = await core("flows/pick.ts");
 export { F, R, P };
+
+/**
+ * `R.settle`, then what the engine itself does when that ends the run done: each folder the flow names in `skills`
+ * goes to the machine's store of skills as a new revision (alta-flow §2, alta-skill-0.1). `dir`: the run's folder.
+ * The same run never adds two revisions, so an engine that plays its steps again gets the same answer.
+ */
+export function settled(flow, run, key, outcome, at, dir) {
+  const next = R.settle(flow, run, key, outcome, at);
+  if (next.state !== "done" || run.state === "done" || !flow.skills?.length) return next;
+  // A skill whose step did not run (its `when`) is not there to keep.
+  const written = name => next.steps[flow.steps.find(s => (s.writes ?? []).includes(name))?.id]?.state === "done";
+  const kept = flow.skills.filter(written).map(name => ({ name, ...keepSkill(join(dir, "work", name), { flow: flow.id, run: run.id, at }) }));
+  return R.delivered(next, kept, at);
+}
 
 const DEFAULT_TIMEOUT_MS = 60 * 60 * 1000;
 

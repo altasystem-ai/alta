@@ -7,7 +7,7 @@ import type { Text } from "../steps/text";
 import { supports, type Host, type Support } from "../platform/platform";
 import { missing, shortText, type Resources } from "../platform/resources";
 import { CHART_STATUSES, previewKind, type ChartStatus } from "./chart";
-import { bind, provider, type Setup } from "./needs";
+import { bind, provider, siteService, type Setup } from "./needs";
 import type { When } from "./values";
 
 export interface ListedPreview { file: string; kind: "image" | "audio"; caption: Text; when?: When }
@@ -88,6 +88,11 @@ export function listingOf(c: unknown, host?: Host, setup: Setup = {}): ChartList
   if (host && isObj(o.needs)) for (const b of Object.values(bind(o as never, setup, host))) {
     const sv = b.provider && b.status !== "skip" && b.status !== "unmet" ? provider(b.provider)?.service : undefined;
     if (sv && !services.some(x => x.name === sv.name)) services.push({ id: b.provider!, name: sv.name, ...(sv.account ? { account: sv.account } : {}) });
+    // A browser goes online to its sites: each one is named (Facebook, Instagram, X for the people digest).
+    if (b.kind === "browser" && b.provider && b.status !== "skip" && b.status !== "unmet") (b.sites ?? []).forEach((site, i) => {
+      const x = siteService(b.need, site, i, b.optional);
+      if (!services.some(y => y.name === x.name)) services.push({ id: x.id, name: x.name, account: x.account, data: [...x.data], ...(b.optional ? { required: false } : {}) });
+    });
   }
   const resources = isObj(o.resources) ? (o.resources as Resources) : undefined;
   let off: Text | undefined;

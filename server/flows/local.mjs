@@ -4,7 +4,7 @@
 // disk; `resume()` picks them up (a step that was running is tried again: steps must be safe to run twice).
 
 import { join, resolve } from "node:path";
-import { answerOf, answerProblem, doStep, F, keepAnswer, R } from "./execute.mjs";
+import { answerOf, answerProblem, doStep, F, keepAnswer, R, settled } from "./execute.mjs";
 import { claudeProblems, secretProblems } from "./doers.mjs";
 import { chartAgentIds, libraryDir, loadRun, newRunId, prepareRun, readFlowFolder, runDir, runFlow, saveRun, unapproved, listRuns } from "./store.mjs";
 import { flowWaitLines, waitingBlocks } from "../knowledge/requires.mjs";
@@ -112,7 +112,7 @@ export function createLocalEngine({ agents } = {}) {
           if (!first) continue;
           const { key, outcome } = first;
           inflight.delete(key);
-          saveRun(R.settle(flow, loadRun(id), key, outcome, now()));
+          saveRun(settled(flow, loadRun(id), key, outcome, now(), dir));
           continue;
         }
         if (wait !== null) { await new Promise(res => setTimeout(res, Math.max(10, wait))); continue; }
@@ -159,7 +159,7 @@ export function createLocalEngine({ agents } = {}) {
       const problem = answerProblem(step, answer);
       if (problem) throw new Error(problem);
       await keepAnswer({ flow, run, key, dir: runDir(id), answer });
-      const next = saveRun(R.settle(flow, run, key, answerOf(step, answer), now()));
+      const next = saveRun(settled(flow, run, key, answerOf(step, answer), now(), runDir(id)));
       loop(id);
       return next;
     },

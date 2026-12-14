@@ -451,6 +451,7 @@ export const FIELD_DESCRIPTIONS: Record<string, string> = {
   "document.run": "The run of a flow it was written in.",
   "document.thread": "The thread it is the result of (`th-<12 letters or digits>`).",
   "document.file": "A file the owner added: `files/<the document's id>.<ext>` (pdf, png, jpg, webp, txt, md, csv).",
+  "flow.skills": "Names written by steps that are skill folders (a SKILL.md and its text files): when the run ends done, the machine keeps each one as a new revision of that skill.",
   "system.format": "The standard: `alta.system/1`.",
   "system.at": "When the document was computed, as an ISO date and time. A reader never shows an old document as fresh.",
   "system.target": "The machine's name: a lower-case letter, then lower-case letters, digits or dashes, 32 at most. Never a serial number or a user name.",

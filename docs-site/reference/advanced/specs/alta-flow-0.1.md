@@ -73,6 +73,7 @@ Flow {
   steps: Step[]                          1 to 64
   outputs?: <name>[]                     what the run delivers
   requires?: Requires                    the blocks of the space's profile a run waits for (§3.2)
+  skills?: <name>[]                      names steps write that are skill folders the machine keeps (below)
 }
 Input {
   kind: "file" | "files" | "text" | "choice" | "choices"
@@ -106,6 +107,14 @@ Service {                                an online service a step calls (an exte
 Names (`<name>`: inputs, what steps write) and step ids match `^[a-z][a-z0-9-]{0,31}$`; a step id is never an input's
 name.
 
+**A skill the run delivers (`skills`).** A name of `skills` is written by one step with no `each`: its folder holds a
+`SKILL.md` and the text files beside it. When the run ends `done`, the engine itself (never a step) checks each folder
+and keeps it in the machine's store of skills, as a new revision of the skill its `SKILL.md` names
+([alta-skill-0.1](alta-skill-0.1)); the run then lists them in `skills` (§6). A folder that cannot be kept (no
+front matter, a file that is not text, a link, too large) ends the run `failed` with the reason; what the steps wrote
+stays in the run's folder. A name whose step was skipped is not kept. The same run never adds two revisions. Nothing
+is given to an agent by a flow: that is the executor `skill.give`, with the owner's agreement.
+
 ### 3.2 Waiting for the profile of a space (`requires`)
 
 A flow, or an agent step, may wait for blocks of the profile of its space ([alta-knowledge-0.1](alta-knowledge-0.1)
@@ -126,7 +135,6 @@ the profile through the same pure function, `blocksHold` ([`core/knowledge/profi
 ```json
 "requires": { "blocks": { "offer": "confirmed", "voice": "proposed" } }
 ```
-
 ### 3.1 Starting on an event (`on`)
 
 A flow starts when a person starts it. With `on`, it also starts by itself when an event of the machine
@@ -387,6 +395,8 @@ Run {
   engine?: string                        the engine that moves it; another never touches it
   steps: { <step>[@<item>]: StepRun }
   lists?: { <name>: { id, title? }[] }   the lists its steps wrote (§4), once written: the items, in their order
+  skills?: { name, skill, revision }[]   the skills the engine kept when the run ended done (§3): the name written,
+                                         the skill's name in the store, the revision it became
   cause?: { event, id, depth, events? }  the event that started it, when no person did (§3.1); events: how many, in a batch
   space?: SpaceId                        the space of the instance whose flow it is (RFC 0020 §7, alta-spaces-0.1); its
                                          events carry it; absent: the machine scope

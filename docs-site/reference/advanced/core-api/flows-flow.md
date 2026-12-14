@@ -367,6 +367,9 @@ interface Flow {
   outputs?: string[];
   /** The blocks of the space's profile that must hold for a run to start (alta-knowledge-0.1 §7). */
   requires?: FlowRequires;
+  /** Names written by steps that are skill folders (a SKILL.md and its text files): when the run ends done, the
+   *  engine keeps each one in the machine's store of skills, as a new revision (alta-skill-0.1). */
+  skills?: string[];
 }
 ```
 

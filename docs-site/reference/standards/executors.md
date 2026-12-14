@@ -19,6 +19,7 @@ What a step can do on the owner's machine: `run.do` names one of these, and noth
 | [`automation.enable`](#automation-enable) | Turns an automation on, through the runtime; undone by turning it off. | plan card | macos, linux | yes |
 | [`automation.disable`](#automation-disable) | Turns an automation off, through the runtime; undone by turning it on. | plan card | macos, linux | yes |
 | [`skill.install`](#skill-install) | Installs a skill by its `@owner/name` from the runtime's skill registry, through the runtime. | plan card | macos, linux | yes |
+| [`skill.give`](#skill-give) | Gives an agent a skill made on this machine (a flow's `skills`), by its name and a revision, through the runtime. | plan card | macos, linux | yes |
 | [`setup.base`](#setup-base) | Installs the base programs of the machine, in a Terminal window the owner watches. | plan card | macos | no |
 | [`setup.brew`](#setup-brew) | Installs Homebrew, in a Terminal window the owner watches (it asks for the Mac's password once). | plan card | macos | no |
 | [`setup.alta-os`](#setup-alta-os) | Runs the Alta OS installer, in a Terminal window the owner watches. | plan card | macos, linux | no |
@@ -132,6 +133,22 @@ Installs a skill by its `@owner/name` from the runtime's skill registry, through
 
 ```json
 "run":  { "do": "skill.install", "args": { "ref": { "input": "ref" }} }
+```
+
+## `skill.give` {#skill-give}
+
+Gives an agent a skill made on this machine (a flow's `skills`), by its name and a revision, through the runtime.
+
+| Argument | Kind | Values or bounds | Required |
+|---|---|---|---|
+| `skill` | text | `^[a-z][a-z0-9-]{0,39}$` | yes |
+| `agent` | text | `^[a-z][a-z0-9-]{0,31}$` | yes |
+| `revision` | text | `^[1-9][0-9]{0,5}$` | no |
+
+**Card** plan card · **Writes** yes · **Undo** not possible · **Capability** `install` (`--allow-install`) · **Runs on** macos, linux · hosted
+
+```json
+"run":  { "do": "skill.give", "args": { "skill": { "input": "skill" }, "agent": { "input": "agent" }} }
 ```
 
 ## `setup.base` {#setup-base}

@@ -213,6 +213,9 @@ export interface Flow {
   outputs?: string[];
   /** The blocks of the space's profile that must hold for a run to start (alta-knowledge-0.1 §7). */
   requires?: FlowRequires;
+  /** Names written by steps that are skill folders (a SKILL.md and its text files): when the run ends done, the
+   *  engine keeps each one in the machine's store of skills, as a new revision (alta-skill-0.1). */
+  skills?: string[];
 }
 
 export const FLOW_ID = /^[a-z][a-z0-9-]{1,40}$/;
@@ -231,7 +234,7 @@ const SERVICE_KEYS = new Set(["$comment", "id", "title", "hosts", "data", "secre
 /** The most steps a service may let run together (`limit.atOnce`). */
 export const MAX_AT_ONCE = 64;
 
-const FLOW_KEYS = new Set(["$comment", "schema", "id", "version", "title", "summary", "chart", "inputs", "on", "services", "steps", "outputs", "requires"]);
+const FLOW_KEYS = new Set(["$comment", "schema", "id", "version", "title", "summary", "chart", "inputs", "on", "services", "steps", "outputs", "requires", "skills"]);
 const TRIGGER_KEYS = new Set(["$comment", "event", "schedule", "tz", "when", "inputs", "batch", "quiet", "limit", "key"]);
 /** A batch holds 2 to MAX_BATCH events, and waits MAX_BATCH_WAIT_MS at most for them. */
 export const MAX_BATCH = 100;
@@ -648,6 +651,13 @@ export function checkFlow(f: unknown, env: FlowEnv = {}): string[] {
   }
   for (const o of flow.outputs === undefined ? [] : strings(flow.outputs) ? flow.outputs : (p.push("outputs must be a list of names (flow.outputs)"), []))
     if (!writer.has(o)) p.push(`outputs: ${o} is written by no step (flow.outputs)`);
+  const kept = flow.skills === undefined ? [] : strings(flow.skills) ? flow.skills : (p.push("skills must be a list of names (flow.skills)"), []);
+  kept.forEach((k, i) => {
+    const w = steps.find(s => (s.writes ?? []).includes(k));
+    if (!w) p.push(`skills: ${k} is written by no step (flow.skills)`);
+    else if (w.each !== undefined) p.push(`skills: ${k} is written once per item by ${w.id}; a skill is one folder, written by a step with no each (flow.skills)`);
+    if (kept.indexOf(k) !== i) p.push(`skills: ${k} is listed twice (flow.skills)`);
+  });
   return p;
 }
 

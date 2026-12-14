@@ -53,8 +53,9 @@ describe("the module library", () => {
 
 describe("learn-topic on the local engine, with fake agents and a fake alta-library", () => {
   const home = mkdtempSync(join(tmpdir(), "alta-library-flow-"));
-  const before = { HOME: process.env.HOME, ALTA_FLOWS_HOME: process.env.ALTA_FLOWS_HOME };
+  const before = { HOME: process.env.HOME, ALTA_USER_HOME: process.env.ALTA_USER_HOME, ALTA_FLOWS_HOME: process.env.ALTA_FLOWS_HOME };
   const lib = join(home, "alta_system/library");
+  const skills = join(home, ".local/share/alta/skills");
   let engine: any;
   const asked: string[] = [];
   let reviews = 0;
@@ -100,6 +101,7 @@ describe("learn-topic on the local engine, with fake agents and a fake alta-libr
 
   beforeAll(async () => {
     process.env.HOME = home;
+    process.env.ALTA_USER_HOME = home;
     process.env.ALTA_FLOWS_HOME = join(home, "flows");
     mkdirSync(join(home, ".local/bin"), { recursive: true });
     writeFileSync(join(home, ".local/bin/alta-library"), FAKE);
@@ -132,8 +134,12 @@ describe("learn-topic on the local engine, with fake agents and a fake alta-libr
     expect(note("lao-standing-like-a-tree")).toContain("Stand like a tree");
     expect(note("yang-root-of-qigong")).toContain("basis: public");
     const shelf = JSON.parse(readFileSync(engine.file(run.id, "work/shelf/shelf.json"), "utf8"));
-    expect(shelf).toMatchObject({ slug: "qigong", revision: 1, books: 2, added: 2 });
-    expect(shelf.files).toEqual(expect.arrayContaining(["SKILL.md", "skill.json", "revision.json", "references/yang-root-of-qigong.md"]));
+    expect(shelf).toMatchObject({ slug: "qigong", skill: "qigong", books: 2, added: 2 });
+    // the engine kept the skill the flow names in `skills`: revision 1 in the machine's store
+    expect(now.skills).toEqual([{ name: "skill", skill: "qigong", revision: 1 }]);
+    const kept = JSON.parse(readFileSync(join(skills, "qigong/skill.json"), "utf8"));
+    expect(kept).toMatchObject({ schema: "alta.skill/0.1", slug: "qigong", current: 1, revisions: [{ n: 1, flow: "learn-topic", run: run.id }] });
+    for (const f of ["SKILL.md", "skill.json", "references/yang-root-of-qigong.md"]) expect(existsSync(join(skills, "qigong/revisions/1", f)), f).toBe(true);
     const topic = JSON.parse(readFileSync(join(lib, "topics/qigong/topic.json"), "utf8"));
     expect(topic.books.map((b: any) => [b.id, b.basis])).toEqual([["lao-standing-like-a-tree", "text"], ["yang-root-of-qigong", "public"]]);
     expect(existsSync(join(lib, "topics/qigong/synthesis.md"))).toBe(true);
@@ -152,9 +158,11 @@ describe("learn-topic on the local engine, with fake agents and a fake alta-libr
     expect(existsSync(join(lib, "inbox/My Third Book.txt"))).toBe(true);
     expect(now.lists.list.map((i: any) => i.id)).toEqual(["wu-third-book"]);
     const shelf = JSON.parse(readFileSync(engine.file(run.id, "work/shelf/shelf.json"), "utf8"));
-    expect(shelf).toMatchObject({ revision: 2, books: 3, added: 1 });
-    expect(readFileSync(join(lib, "skills/qigong/revisions/2/SKILL.md"), "utf8")).toContain("lao-standing-like-a-tree, yang-root-of-qigong, wu-third-book");
-    expect(existsSync(join(lib, "skills/qigong/revisions/1/SKILL.md"))).toBe(true);
+    expect(shelf).toMatchObject({ books: 3, added: 1 });
+    expect(now.skills).toEqual([{ name: "skill", skill: "qigong", revision: 2 }]);
+    expect(readFileSync(join(skills, "qigong/revisions/2/SKILL.md"), "utf8")).toContain("lao-standing-like-a-tree, yang-root-of-qigong, wu-third-book");
+    expect(existsSync(join(skills, "qigong/revisions/1/SKILL.md"))).toBe(true);
+    expect(JSON.parse(readFileSync(join(skills, "qigong/skill.json"), "utf8"))).toMatchObject({ current: 2, revisions: [{ n: 1 }, { n: 2 }] });
   });
 
   it("a skill with no name is not kept", async () => {
@@ -169,6 +177,6 @@ describe("learn-topic on the local engine, with fake agents and a fake alta-libr
     const run = other.start({ folder: FLOW, inputs: { topic: "Tai chi", books: "Third Book, Wu" }, id: "20261214-taichi" });
     await other.idle(run.id);
     expect(other.get(run.id)).toMatchObject({ state: "failed", error: expect.stringMatching(/shelve: .*front matter that gives name and description/) });
-    expect(existsSync(join(lib, "skills/tai-chi"))).toBe(false);
+    expect(existsSync(join(skills, "tai-chi"))).toBe(false);
   });
 });

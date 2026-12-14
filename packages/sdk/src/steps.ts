@@ -63,6 +63,7 @@ export const EXECUTOR_GUIDE: Readonly<Record<string, string>> = {
   "alta.connect": "Connects Alta's own MCP server for one installed chart (the generated part `alta`, for a chart whose agents allow `mcp.alta.<tool>` or an Alta tool it serves): a token made for the chart in its space, kept in the runtime's secret store (the owner's server keeps only its hash), and the server registered under the instance's own name, on this machine only. Undone by taking the server and the token away.",
   "alta.disconnect": "Takes Alta's own MCP server of an installed chart away from the runtime when the chart is removed; its token stops working at once.",
   "skill.install": "Installs a skill by its `@owner/name` from the runtime's skill registry, through the runtime.",
+  "skill.give": "Gives an agent a skill made on this machine (a flow's `skills`), by its name and a revision, through the runtime.",
   "setup.brew": "Installs Homebrew, in a Terminal window the owner watches (it asks for the Mac's password once).",
   "setup.base": "Installs the base programs of the machine, in a Terminal window the owner watches.",
   "setup.fresh-start": "Sets a previous Alta OS install and its runtime aside before a clean install: stops its services, backs up and renames its database, moves its folders to `~/Alta Backups/<time>/`. Deletes nothing; undone by `alta-fresh-start restore`.",

@@ -383,6 +383,7 @@ export const RULES: RuleInfo[] = [
     ["flow.requires", "`requires` is malformed, on a step that is not an agent's, on a flow without `chart`, or names a block its chart neither declares nor reads.", "Write `\"requires\": { \"blocks\": { \"offer\": \"confirmed\" } }` with a block of the chart's `knowledge`."],
     ["flow.pick", "A pick is malformed: no `items`, `items` naming no name an earlier step writes, `min` above `max`, no `writes`, or `items` or `pick` on a step that does not ask pick.", "Write `\"ask\": \"pick\", \"items\": \"ideas\", \"pick\": { \"max\": 5 }, \"writes\": [\"kept\"]`, with the step that writes `ideas` in its `after`."],
     ["flow.agreeable", "`agreeable` is on a step that is not a human review, or on a review whose run goes on, before the next human step, into a step that spends on a paid service.", "Mark only a review whose next steps spend no paid service, or remove `agreeable`."],
+    ["flow.skills", "A name of `skills` is written by no step, by a step that runs once per item, or is listed twice.", "List in `skills` names written by a step with no `each`: the folder holds a SKILL.md."],
     ["flow.approve", "The flow runs scripts and its folder changed since the owner approved it.", "Read the changes, then run `alta-flow approve <folder>`."],
   ]),
   // The manifest of an app for Alta OS (core/apps/app.ts `checkApp`, alta.app/0.1, rfcs/0017): the server leaves out an

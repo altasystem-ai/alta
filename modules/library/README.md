@@ -2,8 +2,10 @@
 
 A subject goes in, a skill comes out: the flow `learn-topic` chooses the reference books of the subject (or takes
 the owner's list), looks for a copy of each, writes one reading note per book, has each note checked against the
-book, joins the notes, writes a skill, and keeps the notes and the skill in a library on the machine. Run again on
-the same subject, it adds the new books and writes the next revision of the skill.
+book, joins the notes, writes a skill, and keeps the notes in a library on the machine. The skill is kept by the
+machine with the skills made on it (`~/.local/share/alta/skills/<subject>/`, by revision): the flow names it in
+`skills`. Run again on the same subject, it adds the new books and writes the next revision of the skill. An agent
+gets the skill with the step `skill.give`, after the owner's agreement.
 
 ```sh
 alta flow start learn-topic topic="Qigong" --title "Qigong"

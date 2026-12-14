@@ -20,6 +20,7 @@ Ce qu'une étape peut faire sur la machine du propriétaire : `run.do` nomme l'u
 | [`automation.enable`](#automation-enable) | Turns an automation on, through the runtime; undone by turning it off. | carte de plan | macos, linux | oui |
 | [`automation.disable`](#automation-disable) | Turns an automation off, through the runtime; undone by turning it on. | carte de plan | macos, linux | oui |
 | [`skill.install`](#skill-install) | Installs a skill by its `@owner/name` from the runtime's skill registry, through the runtime. | carte de plan | macos, linux | oui |
+| [`skill.give`](#skill-give) | Gives an agent a skill made on this machine (a flow's `skills`), by its name and a revision, through the runtime. | carte de plan | macos, linux | oui |
 | [`setup.base`](#setup-base) | Installs the base programs of the machine, in a Terminal window the owner watches. | carte de plan | macos | non |
 | [`setup.brew`](#setup-brew) | Installs Homebrew, in a Terminal window the owner watches (it asks for the Mac's password once). | carte de plan | macos | non |
 | [`setup.alta-os`](#setup-alta-os) | Runs the Alta OS installer, in a Terminal window the owner watches. | carte de plan | macos, linux | non |
@@ -133,6 +134,22 @@ Installs a skill by its `@owner/name` from the runtime's skill registry, through
 
 ```json
 "run":  { "do": "skill.install", "args": { "ref": { "input": "ref" }} }
+```
+
+## `skill.give` {#skill-give}
+
+Gives an agent a skill made on this machine (a flow's `skills`), by its name and a revision, through the runtime.
+
+| Argument | Sorte | Valeurs ou bornes | Requis |
+|---|---|---|---|
+| `skill` | text | `^[a-z][a-z0-9-]{0,39}$` | oui |
+| `agent` | text | `^[a-z][a-z0-9-]{0,31}$` | oui |
+| `revision` | text | `^[1-9][0-9]{0,5}$` | non |
+
+**Carte** carte de plan · **Écrit** oui · **Annuler** impossible · **Capacité** `install` (`--allow-install`) · **Systèmes** macos, linux · hébergé
+
+```json
+"run":  { "do": "skill.give", "args": { "skill": { "input": "skill" }, "agent": { "input": "agent" }} }
 ```
 
 ## `setup.base` {#setup-base}

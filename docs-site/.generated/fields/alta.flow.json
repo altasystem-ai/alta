@@ -1041,6 +1041,14 @@
      "type": "map of enum",
      "required": true,
      "description": "1 to 8 blocks the flow's chart declares or reads, each `proposed` (at least proposed) or `confirmed`. A chart block is written by its id or as `<chart id>/<id>`."
+    },
+    {
+     "name": "skills",
+     "anchor": "flow-skills",
+     "depth": 0,
+     "type": "string[]",
+     "required": false,
+     "description": "Names written by steps that are skill folders (a SKILL.md and its text files): when the run ends done, the machine keeps each one as a new revision of that skill."
     }
    ]
   }

@@ -2086,6 +2086,13 @@
   "anchor": "flow-agreeable"
  },
  {
+  "id": "flow.skills",
+  "standard": "flow",
+  "space": "protocol",
+  "summary": "A name of `skills` is written by no step, by a step that runs once per item, or is listed twice.",
+  "anchor": "flow-skills"
+ },
+ {
   "id": "flow.approve",
   "standard": "flow",
   "space": "protocol",

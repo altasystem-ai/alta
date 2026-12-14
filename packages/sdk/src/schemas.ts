@@ -412,6 +412,7 @@ const FLOW: Schema = obj({
   }, ["id", "title", "by"], { additionalProperties: false }), { minItems: 1, maxItems: FLOW_MAX_STEPS }),
   outputs: arr(FLOW_NAME_S()),
   requires: FLOW_REQUIRES(),
+  skills: arr(FLOW_NAME_S()),
 }, ["schema", "id", "version", "title", "inputs", "steps"], { additionalProperties: false });
 
 // The owner's queue of decisions (alta.decisions/0.1, docs/standards/alta-decisions-0.1.md); `checkDecisions` is the

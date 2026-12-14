@@ -84,6 +84,7 @@ export function partTitle(p: ChartPart, args: Record<string, unknown>, undo = fa
     case "automation.disable": return t(`Turn off ${x}`, `Désactiver ${x}`);
     case "workflow.install": return t(`Install ${x}`, `Installer ${x}`);
     case "skill.install": return t(`Add the skill ${x}`, `Ajouter la compétence ${x}`);
+    case "skill.give": return t(`Give the skill ${x}`, `Donner la compétence ${x}`);
     case "flow.add": return t(`Add the flow ${x}`, `Ajouter le flow ${x}`);
     case "flow.remove": return t(`Take the flow ${x} off this machine`, `Retirer le flow ${x} de cette machine`);
     case "mcp.add": return t(`Connect the MCP server ${x}`, `Brancher le serveur MCP ${x}`);

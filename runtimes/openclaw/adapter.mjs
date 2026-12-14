@@ -9,6 +9,7 @@
 //   runtime.update    runtime.update                             exec/runtime-install.mjs
 //   agent.render      agent.create                               exec/agent-chart.mjs
 //                     skill.install (skills only, agent main)    exec/skill-install.mjs
+//                     skill.give (skills only, a folder each)    exec/skill-give.mjs
 //                     agent.render-main (agent main, name)       exec/main-name.mjs
 //   agent.remove      agent.archive                              exec/agent-chart.mjs
 //   automation.set    automation.enable | .disable | .run        exec/automation-toggle.mjs, exec/automation-run.mjs
@@ -51,6 +52,7 @@ import read from "./exec/read.mjs";
 import recover from "./exec/recover.mjs";
 import { detect, make as makeInstall, runtimeCheck } from "./exec/runtime-install.mjs";
 import skillInstall from "./exec/skill-install.mjs";
+import skillGive from "./exec/skill-give.mjs";
 import transcriptionConnect from "./exec/transcription-connect.mjs";
 import agentCheck from "./checks/agent.mjs";
 import channelCheck, { forget as forgetChannels } from "./checks/channel.mjs";
@@ -76,7 +78,7 @@ const update = makeInstall(manifest, true);
 const EXECUTORS = {
   "runtime.install": install, "runtime.update": update,
   "agent.create": agentChart.byId["agent.create"], "agent.archive": agentChart.byId["agent.archive"],
-  "skill.install": skillInstall, "agent.render-main": mainName,
+  "skill.install": skillInstall, "skill.give": skillGive, "agent.render-main": mainName,
   "automation.enable": toggle.byId["automation.enable"], "automation.disable": toggle.byId["automation.disable"], "automation.run": automationRun,
   "channel.connect": channelConnect, "channel.pair-approve": channelPair, "channel.group": channelGroup,
   "runtime.bind": mindBind,
@@ -95,7 +97,7 @@ export const planIntegrity = (card, probe) => createHash("sha256").update(canoni
 const fail = msg => { throw Object.assign(new Error(msg), { code: "RuntimeLacksVerb" }); };
 
 /** The executors that take the verb's whole input (agent.render's RenderInput, mcp.set's McpInput), not only the step's arguments. */
-const WHOLE = new Set(["agent.create", "mcp.add", "mcp.remove"]);
+const WHOLE = new Set(["agent.create", "skill.give", "mcp.add", "mcp.remove"]);
 /** The fields of an input that are the dispatcher's envelope, not the verb's own. */
 const ENVELOPE = ["step", "probe", "planIntegrity", "result", "kept"];
 
@@ -217,8 +219,9 @@ const verbs = {
   "runtime.update": verb(["runtime.update"], () => ["runtime.update", { runtime: manifest.id }]),
   // RenderInput (§3): with `files`, an agent of a chart; `skills` alone, skills to install (a hub reference each);
   // the runtime's own main agent (`main`) and a name alone, its name.
-  "agent.render": verb(["agent.create", "skill.install", "agent.render-main"], i =>
+  "agent.render": verb(["agent.create", "skill.install", "skill.give", "agent.render-main"], i =>
     Array.isArray(i.files) || i.error !== undefined ? ["agent.create", { ...(i.chart ? { chart: i.chart } : {}), agent: i.agent }]
+      : Array.isArray(i.skills) && i.skills.length && typeof i.skills[0]?.dir === "string" ? ["skill.give", { agent: i.agent, skill: i.skills[0].id }]
       : Array.isArray(i.skills) && i.skills.length ? ["skill.install", { ...(i.chart ? { chart: i.chart } : {}), ref: i.skills[0]?.id }]
         : i.agent === "main" && typeof i.name === "string" ? ["agent.render-main", { name: i.name }] : null),
   "agent.remove": verb(["agent.archive"], i => ["agent.archive", { ...(i.chart ? { chart: i.chart } : {}), agent: i.agent }]),

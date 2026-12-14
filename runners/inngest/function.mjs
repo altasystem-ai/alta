@@ -32,7 +32,7 @@
 
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { answerOf, doStep, F, R } from "../../server/flows/execute.mjs";
+import { answerOf, doStep, F, R, settled } from "../../server/flows/execute.mjs";
 import { keyOf, loadEngineRef, loadRun, newRunId, runDir, runFlow, saveEngineRef, saveRun, takeAnswers, takeRetry } from "../../server/flows/store.mjs";
 import { SCHEDULE, startFromEvent } from "../../server/flows/triggers.mjs";
 import { scoreVerdict } from "./score.mjs";
@@ -125,7 +125,7 @@ export function handler({ agents, services = {}, failed } = {}) {
     const look = (key, attempt, i) => inflight.set(`look:${key}`, step.sleep(`look-${key}#${attempt}-${i}`, lookAfter(i)).then(() => ({ look: key, attempt, i })));
     const save = async what => { run = await step.run(`save-${what}-${++n}`, () => saveRun(run)); };
     const settle = async (key, outcome, at) => {
-      run = R.settle(flow, run, key, outcome, at);
+      run = settled(flow, run, key, outcome, at, dir);
       await scoreVerdict(step, flow, run, key, outcome);
     };
     // The whole loop runs inside `group.parallel` in race mode: Inngest then calls the function again as soon as any

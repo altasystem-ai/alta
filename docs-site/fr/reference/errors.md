@@ -1927,6 +1927,12 @@ A pick is malformed: no `items`, `items` naming no name an earlier step writes, 
 
 **Réparer :** Mark only a review whose next steps spend no paid service, or remove `agreeable`.
 
+### `flow.skills` {#flow-skills}
+
+A name of `skills` is written by no step, by a step that runs once per item, or is listed twice.
+
+**Réparer :** List in `skills` names written by a step with no `each`: the folder holds a SKILL.md.
+
 ### `flow.approve` {#flow-approve}
 
 The flow runs scripts and its folder changed since the owner approved it.

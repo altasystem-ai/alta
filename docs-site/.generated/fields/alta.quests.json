@@ -783,6 +783,7 @@
       "automation.enable",
       "automation.disable",
       "skill.install",
+      "skill.give",
       "setup.base",
       "setup.brew",
       "setup.alta-os",
