@@ -1794,7 +1794,7 @@ asked. A part with no key has not run in this revision: its proof says what it i
 ### Release history
 
 Each revision also has its own record, `~/.local/state/alta/charts/<id>/releases/<revision>.json` (mode 600, never
-rewritten once the release is `Ready`; before, a value step's answer or "change" rewrites the current revision, below): `{ chart, revision, version, digest, valuesDigest, values, bindings?, date, reason, from?, kept }`. `reason` is
+rewritten once the release is `Ready`; before, a value step's answer or "change" rewrites the current revision, below): `{ chart, revision, version, digest, valuesDigest, values, bindings?, date, reason, auto?, from?, kept }`. `reason` is
 `install`, `upgrade`, `rollback` (`from`: the revision gone back to) or `change` (a need bound to another provider
 after `Ready`, below). `bindings` is the revision's own (need id → provider id), as in the release record; a record
 written before it was kept has none. `valuesDigest` is the sha256 of the values as
@@ -1814,6 +1814,13 @@ A new revision is refused, before anything is written, when:
 | `Downgrade` | the chart's version is lower than the installed one, outside a rollback | `alta rollback <chart> [revision]` |
 | `FilesEdited` | a text file an agent of the release got at install is not what was written (changed or missing in the agent's workspace, which the adapter names), compared with its kept copy and the release's render values | keep a copy of the changes, then `--replace-edited`: the workspace goes to the archive, the new files are written |
 | `PlanNotServed` | the server would not serve the install plan of the release to its clients step by step (a demo server serves no release), so no part of the new revision could run; refused the same way for a first install, a rollback and a removal: a record never says a revision the machine does not run | run it against the server of the machine's own state |
+
+**Automatic updates.** A release that is not pinned updates itself: when the catalog of the machine offers a newer
+version of its chart, a server started with the `install` capability makes the upgrade, with the release's values and
+bindings (those the new version still declares; a new value takes its default, a new need is bound as at an install),
+a while after it starts and then every six hours. The history record says `"auto": true`; the parts of the new
+revision are then planned and agreed like any other. Pinning a release turns its automatic updates off (a chart's
+page has the switch, which pins with a reason or unpins).
 
 **Written at the consent.** A chart installed through a renderer of its plan (its generated steps, or an app's steps that render them) gets its release
 record when the owner agrees at the `consent` step (`POST /api/charts/consent`), before any part runs: revision 1,

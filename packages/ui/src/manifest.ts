@@ -435,10 +435,10 @@ export const MANIFEST: ComponentEntry[] = [
       "state:health": ["healthy", "progressing", "degraded", "missing", "unknown"], "row-words:health": ["healthy", "progressing", "degraded", "missing", "unknown"],
       "section:section": ["settings", "comes-with", "lately", "version"], "late:kind": ["install", "upgrade", "change", "rollback", "repair"],
     },
-    events: ["alta-chart-change", "alta-chart-remove"],
+    events: ["alta-chart-change", "alta-chart-updates", "alta-chart-remove"],
     parts: [
       "head", "tile", "head-words", "title", "state", "summary", "columns", "column", "section", "section-title", "rows", "row", "row-label", "row-value",
-      "row-words", "change", "none", "lately", "late", "late-icon", "late-words", "late-what", "late-at", "remove",
+      "row-words", "change", "switch", "none", "lately", "late", "late-icon", "late-words", "late-what", "late-at", "remove",
     ],
     strings: ["charts."],
     files: ["src/elements/chart-detail.ts", "src/elements/charts-common.ts", "styles/components/charts.css"],
