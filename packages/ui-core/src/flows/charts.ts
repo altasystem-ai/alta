@@ -6,6 +6,7 @@ import { CHART_CATEGORIES, type ChartCategory } from "../../../../core/charts/ch
 import { parseBytes } from "../../../../core/platform/resources";
 import { PROVIDERS } from "../../../../core/charts/needs";
 import { NEED_TITLE } from "../../../../core/charts/plan";
+import { planUid } from "../../../../core/charts/plan-uid";
 import type { ReleaseRecord } from "../../../../core/charts/catalog";
 import type { GuideScreens, InstallRow, QuestionScreen } from "../../../../core/onboarding/onboarding";
 import type { HealthStatus, SyncStatus, SystemDocument, SystemRelease } from "../../../../core/system/document";
@@ -100,9 +101,13 @@ export function providerSigninSteps(providers: readonly string[]): string[] {
 type ServedStep = { id: string; kind?: string; title?: Text; hint?: Text; choices?: unknown[]; inputs?: { default?: unknown; required?: boolean }[]; run?: { do?: string }; selector?: string };
 type ServedGame = { game?: { branches?: { quests?: { uid: string; steps?: ServedStep[] }[] }[] } };
 
-/** The served install quest of a chart (`core.<id>.install`), or undefined. */
-export function installQuestOf(game: unknown, id: string): ServedStep[] | undefined {
-  for (const b of (game as ServedGame)?.game?.branches ?? []) for (const q of b.quests ?? []) if (q.uid === `core.${id}.install`) return q.steps ?? [];
+/**
+ * The served install quest of a chart, or undefined: `core.<id>.install` for the machine scope and `default`,
+ * `core.<space>.<id>.install` for an instance of another space (core/charts/plan-uid.ts, RFC 0020 §3).
+ */
+export function installQuestOf(game: unknown, id: string, space?: string): ServedStep[] | undefined {
+  const uid = planUid(id, space);
+  for (const b of (game as ServedGame)?.game?.branches ?? []) for (const q of b.quests ?? []) if (q.uid === uid) return q.steps ?? [];
   return undefined;
 }
 
@@ -111,12 +116,13 @@ export function installQuestOf(game: unknown, id: string): ServedStep[] | undefi
  * owner makes (a required value with choices, a need this machine leaves open), the other values answered with their
  * default and the needs already bound with their provider; then one list of what is installed, agreed to once (the charts
  * are passed as `shipped`: the Add button is their agreement), then the install. Undefined while a quest is not served.
+ * `space`: the space the charts go to (absent: the machine scope or `default`), which names their quests.
  */
-export function chartGuideOf(game: unknown, ids: readonly string[], catalog: readonly ListedChart[]): unknown {
-  const beats = ids.map(id => ({ id, kind: "quest", quest: `core.${id}.install` }));
+export function chartGuideOf(game: unknown, ids: readonly string[], catalog: readonly ListedChart[], space?: string): unknown {
+  const beats = ids.map(id => ({ id, kind: "quest", quest: planUid(id, space) }));
   const questions: QuestionScreen[] = [], install: InstallRow[] = [], answers: NonNullable<GuideScreens["answers"]> = [];
   for (const id of ids) {
-    const steps = installQuestOf(game, id);
+    const steps = installQuestOf(game, id, space);
     if (!steps) return undefined;
     const c = catalog.find(x => x.id === id);
     const parts: string[] = [], signins: InstallRow[] = [];

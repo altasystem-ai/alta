@@ -10,6 +10,7 @@ export function tellRun(before, after, flowOf) {
   try {
     if (process.env.ALTA_EVENTS === "0") return;
     if (before && before.state === after.state && JSON.stringify(before.steps) === JSON.stringify(after.steps)) return;
-    emitAll(RE.runEvents(flowOf(), before, after), "flows");
+    // A run's events carry the run's space (RFC 0020 §7); a run of the machine scope has none.
+    emitAll(RE.runEvents(flowOf(), before, after), "flows", { space: after?.space });
   } catch { /* a run never waits on its events */ }
 }

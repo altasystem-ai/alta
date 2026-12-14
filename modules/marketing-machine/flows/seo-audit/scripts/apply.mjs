@@ -1,0 +1,57 @@
+// Writes the fixes the owner kept, and only those, on a new branch of the site's git folder. It works in a worktree
+// of its own, so the owner's checkout and any change in progress stay as they are; it never pushes. A fix is written
+// only when its text is found once in its file; any other fix is left out, with why.
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { done, fail, fileIn, folder, git, inside, readJson, siteFolder, step, today, writeJson } from "./lib.mjs";
+
+const input = step();
+const out = folder(input.writes.applied);
+const picked = readJson(fileIn(input.reads.kept, "picked.json") ?? fail("picked.json is missing: the owner's choice was not kept."));
+// picked.json holds the items kept ({ id, title, file? }, alta-flow-0.1 §5.4), in the order they were offered.
+const kept = (picked.picked ?? []).map(x => x?.id).filter(id => typeof id === "string" && /^[a-z][a-z0-9-]{0,31}$/.test(id));
+if (!kept.length) { writeJson(join(out, "applied.json"), { branch: null, applied: [], left: [] }); done("no fix kept: nothing written"); }
+
+const first = readJson(fileIn(input.reads.target, "target.json") ?? fail("target.json is missing."));
+const second = readJson(fileIn(input.reads.confirmed, "target.json") ?? fail("The confirmed target.json is missing."));
+const site = siteFolder(second);
+if (siteFolder(first) !== site) fail("The confirmed block site names another folder than the audit read: start the audit again.");
+
+const status = git(site, "rev-parse", "--verify", "HEAD");
+if (status.code !== 0) fail("The site's git folder has no commit to start a branch from.");
+const run = String(input.run ?? "run").replace(/[^a-z0-9-]/gi, "").slice(-8) || "run";
+const branch = `alta/seo-${today()}-${run}`;
+const tree = join(out, "tree");
+const added = git(site, "worktree", "add", "-b", branch, tree, "HEAD");
+if (added.code !== 0) fail(`git could not make the branch ${branch}: ${added.out}`);
+
+const applied = [], left = [], changed = new Set();
+const stop = why => { git(site, "worktree", "remove", "--force", tree); git(site, "branch", "-D", branch); fail(why); };
+try {
+  for (const id of kept) {
+    const f = fileIn(input.reads.fixes, `${id}.json`);
+    if (!f) { left.push({ id, why: "no fix file" }); continue; }
+    const fix = readJson(f);
+    if (typeof fix.find !== "string" || typeof fix.replace !== "string" || !fix.find) { left.push({ id, why: "a fix to do by hand" }); continue; }
+    const file = inside(tree, fix.file);
+    if (!file || !existsSync(file)) { left.push({ id, why: `no file ${fix.file}` }); continue; }
+    const text = readFileSync(file, "utf8");
+    const at = text.indexOf(fix.find);
+    if (at < 0 || text.indexOf(fix.find, at + 1) >= 0) { left.push({ id, why: at < 0 ? "its text is no longer in the file" : "its text is in the file more than once" }); continue; }
+    writeFileSync(file, text.slice(0, at) + fix.replace + text.slice(at + fix.find.length));
+    changed.add(fix.file);
+    applied.push({ id, file: fix.file, field: fix.field ?? null });
+  }
+  if (applied.length) {
+    const add = git(tree, "add", "--", ...changed);
+    if (add.code !== 0) stop(`git could not add the files: ${add.out}`);
+    const msg = `SEO fixes kept from the audit of ${today()}\n\n${applied.map(a => `- ${a.id}: ${a.file}`).join("\n")}\n`;
+    const commit = git(tree, "-c", "user.name=Alta marketing", "-c", "user.email=marketing@alta.invalid", "commit", "--no-verify", "-m", msg);
+    if (commit.code !== 0) stop(`git could not commit: ${commit.out}`);
+  }
+} finally {
+  git(site, "worktree", "remove", "--force", tree);
+}
+if (!applied.length) git(site, "branch", "-D", branch);
+writeJson(join(out, "applied.json"), { branch: applied.length ? branch : null, applied, left });
+done(applied.length ? `${applied.length} fixes written on the branch ${branch}${left.length ? `, ${left.length} left out` : ""}` : `no fix could be written (${left.length} left out)`);

@@ -25,7 +25,7 @@ describe("a chart a from quest installed (the Setup route), then `alta upgrade` 
   // Signed in to Claude: the sign-in step of the mind a release picked holds at once (its check).
   writeFileSync(join(env.ALTA_USER_HOME, ".fake-claude-login"), "");
   const home = env.ALTA_USER_HOME;
-  const state = join(home, `.local/state/alta/charts/${ID}`);
+  const state = join(home, `.local/state/alta/spaces/default/charts/${ID}`);
   let srv: Running | undefined, base = "", H: Record<string, string> = {};
   const was: Record<string, string | undefined> = {};
   const alta = async (...argv: string[]) => {

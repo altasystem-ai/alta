@@ -49,7 +49,7 @@ const run = async (r: any) => { ran.push(r); return { ok: true }; };
 const pass = async () => ({ status: "pass" });
 const doc = () => JSON.parse(readFileSync(join(HOME, ".local/state/alta/system.json"), "utf8"));
 const ledger = () => { try { return readFileSync(join(HOME, ".local/share/lifecycle/guardian/actions.jsonl"), "utf8").trim().split("\n").map(l => JSON.parse(l)); } catch { return []; } };
-const AUTOMATION = `${TARGET}/tidy-up/automation/tidy`;
+const AUTOMATION = `${TARGET}/default/tidy-up/automation/tidy`;
 const fresh = (now: number) => expect(doc().at).toBe(new Date(now).toISOString());
 const object = (id: string) => doc().releases.find((r: any) => r.chart === "tidy-up").objects.find((o: any) => o.id === id);
 
@@ -94,7 +94,7 @@ describe("the guard puts a missing object back once, then asks", () => {
     await guard.guardOnce({ caps: { repair: true }, now: T + 1_200_000, check: pass, run, observe });
     await guard.guardOnce({ caps: { repair: true }, now: T + 1_500_000, check: pass, run, observe });
     fresh(T + 1_500_000);
-    expect(object(`${TARGET}/tidy-up/agent/tidier`)).toMatchObject({ sync: "out-of-sync", reason: "ObjectModified" });
+    expect(object(`${TARGET}/default/tidy-up/agent/tidier`)).toMatchObject({ sync: "out-of-sync", reason: "ObjectModified" });
     expect(ran).toHaveLength(1);
     expect(ledger().filter(l => l.part === "agent")).toEqual([]);
     expect(doc().todo).toContainEqual(expect.objectContaining({ step: "part-agent", why: "ObjectModified", needs: "person" }));

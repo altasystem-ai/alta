@@ -10,7 +10,7 @@ type: "reference"
 Code: [`core/events/events.ts`](/reference/advanced/core-api/events-events) (the catalog, `checkEvent`, `checkEventData`), [`core/events/run-events.ts`](/reference/advanced/core-api/events-run-events) (what a run
 says as it moves), [`server/events/emit.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/events/emit.mjs) (the journal and the send to Inngest), [`server/events/runs.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/events/runs.mjs),
 [`server/events/cli.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/events/cli.mjs) (the `alta-event` command), [`server/routes/events.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/routes/events.mjs) (the route),
-`packages/sdk/src/node.ts` (`emit` of `@altasystem/sdk/node`), [`server/events/mcp.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/events/mcp.mjs) (the tools for agents), [`docs/standards/schemas/alta.event.schema.json`](https://github.com/altasystem-ai/alta/blob/main/docs/standards/schemas/alta.event.schema.json). Tests:
+`packages/sdk/src/node.ts` (`emit` of `@altasystem/sdk/node`), [`server/alta-mcp/tools/events.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/alta-mcp/tools/events.mjs) (the tools for agents, on Alta's own MCP server), [`docs/standards/schemas/alta.event.schema.json`](https://github.com/altasystem-ai/alta/blob/main/docs/standards/schemas/alta.event.schema.json). Tests:
 [`tests/events.test.ts`](https://github.com/altasystem-ai/alta/blob/main/tests/events.test.ts). Example: [`examples/flow/voice-memo`](https://github.com/altasystem-ai/alta/tree/main/examples/flow/voice-memo), [`examples/chart-team/studio`](https://github.com/altasystem-ai/alta/tree/main/examples/chart-team/studio) (a chart that declares events). Proposal: RFC 0013 (`rfcs/0013-events.md`).
 
 Status: **alpha**. This format can still change before its 1.0; a change follows the versioning rules of the project
@@ -30,9 +30,15 @@ Event {
   name: <a name of the catalog> | custom.<name> | chart.<chart id>.<name>
   at: ISO 8601                                 when it happened
   source: ^[a-z][a-z0-9-]{1,31}$               who says so: flows, missions, or the name a program gives itself
+  space?: <space id>                           the space it happened in; absent for the machine scope
   data: { <key>: string | number | boolean }   the facts: 24 keys at most, a text of 500 characters at most
 }
 ```
+
+**The space** ([alta-spaces-0.1](alta-spaces-0.1)) is a field of the envelope, never a fact: a key `space` in
+`data` is refused. `space` is a space id; given the machine's spaces, `checkEvent` refuses a space the machine does
+not have, and, given its instances, an event `chart.<chart id>.<name>` said in a space where that chart has no
+instance. An event of the machine scope has no `space`.
 
 A key matches `^[a-z][A-Za-z0-9]{0,31}$`. **An event holds facts, never content**: who, which run, which step, how
 long, a path. Never the words of a message, an agent's answer, a comment, the content of a file, a secret. A listener
@@ -50,7 +56,7 @@ refused.
 | `agent.failed` | it did not: no answer, an error, nothing written | the same | the same, and `ms`, `error`, `again` (true: the step is tried again) |
 | `agent.refused` | it said it will not do the work (alta-flow-0.1 §5.3) | the same | the same, and `ms`, `reason` |
 | `person.asked` | a run waits for a person | `run`, `flow`, `step`, `ask` | `item`, `round`, `attempt`, `depth` |
-| `person.answered` | the person answered | the same | the same, and `ms`, `verdict` |
+| `person.answered` | the person answered | the same | the same, and `ms`, `verdict`, `picked` (a pick: how many items were kept) |
 | `flow.run.started` | a run started | `run`, `flow` | `version`, `engine`, `depth`, `cause` (the event that started it) |
 | `flow.run.done` | a run ended, its work done | `run`, `flow` | `version`, `engine`, `depth`, `ms` |
 | `flow.run.failed` | a run failed | `run`, `flow` | the same, and `error` |
@@ -58,10 +64,21 @@ refused.
 | `flow.step.started` | an agent's or a script's step started | `run`, `flow`, `step`, `by` | `item`, `round`, `attempt`, `agent`, `depth` |
 | `flow.step.done` | it is done | the same | the same, and `ms`, `verdict` |
 | `flow.step.failed` | it failed | the same | the same, and `ms`, `error`, `again` |
+| `decision.opened` | an item enters the owner's queue of decisions ([alta-decisions-0.1](alta-decisions-0.1) §5) | `decision`, `kind`, `ask` | `chart`, `run`, `flow`, `step`, `count` |
+| `decision.closed` | an item leaves it | `decision`, `kind`, `outcome`, `by` | the same, and `agreement`, `picked`, `ms` |
+| `thread.opened` | a thread opened between two agents of a space ([alta-thread-0.1](alta-thread-0.1)) | `thread`, `from`, `to` (each `<chart>/<agent>`), `kind` | `task`, `depth`, `parent` |
+| `thread.answered` | a turn of a thread was kept | `thread`, `by` (`<chart>/<agent>`), `turn` | `ms`, `files` (a count) |
+| `thread.closed` | a thread closed | `thread`, `result` (how it ended), `turns` | `task`, `from`, `to`, `ms`, `reason`, `document` |
 | `audio.received` | a recording came in | `audio` (its id) | `from` (where from: a channel), `file`, `seconds`, `bytes`, `kind` |
 | `audio.transcribed` | a recording was transcribed | `audio` | `from`, `file` (the transcript), `seconds`, `chars`, `lang`, `by`, `ms` |
+| `knowledge.block.proposed` | an agent proposed a text for a block of its space's profile ([alta-knowledge-0.1](alta-knowledge-0.1) §8) | `block` (its key), `chart` | `rev`, `change` (true: beside a confirmed text) |
+| `knowledge.block.confirmed` | the owner confirmed a block, or wrote it | `block` | `rev`, `written` (true: the owner wrote it) |
+| `knowledge.block.declined` | the owner declined a proposal, or a dispute | `block`, `chart` | `rev` |
+| `knowledge.block.cleared` | the owner emptied a block | `block` | `rev` |
+| `knowledge.document.added` | a document was added to the space | `document` (its id), `kind`, `by` | `about` (block keys joined by commas), `disputes`, `supersedes`, `bytes` |
+| `knowledge.document.confirmed` | the owner confirmed a document, or took the confirmation back | `document`, `kind` | `confirmed` (false: taken back) |
 
-`error` and `reason` are what the run keeps of a failure (alta-flow-0.1 §6), cut to 300 characters. `ms` is how long it
+`error` and `reason` are what the run keeps of a failure (alta-flow-0.1 §6), cut to 300 characters. The `thread.` events are said by the relay of threads (source `threads`) and never carry a thread's subject, the words of a turn or the content of a file; like `flow.`, `agent.` and `person.`, they are the engine's own (`saidByEngine`): refused on the route and from `event_emit`. `ms` is how long it
 took. `depth` is how many runs started one another before this one (§4).
 
 **Events of the owner's own programs.** A name `custom.` followed by one to three words
@@ -100,6 +117,9 @@ Nothing else adds a name: the engine's catalog grows in code, by an RFC.
 - **A program of the owner** says the events it knows of with the command of §5: the program that fetches recordings
   says `audio.received`, the one that transcribes says `audio.transcribed`. The engine does not listen to a
   microphone or a channel by itself.
+- **The owner's server** says the `knowledge.…` events when a block or a document of a space changes
+  ([alta-knowledge-0.1](alta-knowledge-0.1) §8), by the source `knowledge`: facts only, never a text. Like the
+  events of a run, they are refused at the route (§6) and from an agent (§7).
 
 An event that cannot be said never stops the work it tells of: nothing here throws into its caller.
 
@@ -130,11 +150,10 @@ event of a run never starts the same flow again, and an event five runs deep sta
 ## 5. Command line
 
 ```
-alta-event emit <name> [key=value ...] [--source <name>] [--id <id>] [--json]
-alta-event list [name] [-n 20] [--json]     the latest events (a name, or the start of one: agent)
+alta-event emit <name> [key=value ...] [--source <name>] [--id <id>] [--space <id>] [--json]
+alta-event list [name] [-n 20] [--space <id>] [--json]     the latest events (a name, or the start of one: agent)
 alta-event names                            the catalog
 alta-event flush                            give Inngest what it has not taken yet
-alta-event mcp [--source <name>]            serve the tools for agents over MCP, on stdio (§7)
 ```
 
 `node server/events/cli.mjs` in a checkout; on a machine where the module `flows-inngest` is installed, the same
@@ -154,18 +173,20 @@ A program does not need a command line, and never needs Inngest's own client or 
 owner's machine, which checks the event, keeps it and gives it to Inngest as §4 says.
 
 ```
-GET  /api/events?name=<name or its start>&n=<1…200>   { events: Event[] }, oldest first, 50 by default
+GET  /api/events?name=<name or its start>&n=<1…200>&space=<id>   { events: Event[] }, oldest first, 50 by default
 GET  /api/events/names                                { events: { <name>: { title, needs, may, chart? } } }
-POST /api/events   { name, data?, id?, source? }      201 { event, sent: true | false | null }
+POST /api/events   { name, data?, id?, source?, space? }   201 { event, sent: true | false | null }
 ```
 
 Behind the server's token (`X-Alta-Token`) and its exact Host and Origin checks, like every route. `POST` accepts a
 chart's event, a `custom.` one and the events of the catalog a program says (`audio.…`). The events the engine
-computes itself (`flow.…`, `agent.…`, `person.…`) are refused (403): a program cannot say that a run ended. The rest
+computes itself (`flow.…`, `agent.…`, `person.…`, `knowledge.…`, `decision.…`, `thread.…`) are refused (403): a program cannot say that a run ended. The rest
 is §1 and §2: a name no installed chart declares, a fact it does not list or a value that is not a fact is refused
 (400, with `problems`), and nothing is kept. `source` is the chart's id by default for a chart's event, else `api`.
 `sent` is `null` where no Inngest is known, `false` when it did not answer now (the event is kept and goes later). A
-server started as a demo keeps nothing and refuses (403).
+server started as a demo keeps nothing and refuses (403). `space` is the space the event happened in (§1): a space of
+the spaces file, and for a chart's event a space where that chart has an instance (else 400); `?space=` lists the events
+of one space. Inngest receives `space` beside `source` in the event's data. The events of a run carry the run's `space`.
 
 **From Node**, `emit` of `@altasystem/sdk/node` calls that route:
 
@@ -176,9 +197,10 @@ const said = await emit("order.paid", { order: "o-1042", total: 30 }, { chart: "
 if (!said.ok) console.error(said.error, said.problems);
 ```
 
-`emit(name, data?, { chart?, id?, source? })` returns `{ ok: true, event, sent }` or `{ ok: false, error, problems?,
+`emit(name, data?, { chart?, id?, source?, space? })` returns `{ ok: true, event, sent }` or `{ ok: false, error, problems?,
 status? }`, and never throws: an event that cannot be said never stops the work it tells of. With `chart`, the name is
-the one the chart declares (`order.paid`) and the full name is built. It finds the server by itself: `ALTA_SERVER` and
+the one the chart declares (`order.paid`) and the full name is built. `space` is `ALTA_SPACE` of the environment when
+not given (a script step of a run of a space gets it), else none. It finds the server by itself: `ALTA_SERVER` and
 `ALTA_TOKEN` when the environment gives both, else the server this machine runs now, named in
 `~/.local/share/alta/server.json` (a file only the user reads, a loopback address only). The token goes in a header
 to that server, never in a URL, and is never returned.
@@ -187,10 +209,9 @@ Any other language sends the same `POST`, or runs the command of §5.
 
 ## 7. From an agent: the tools
 
-An agent says an event with a tool, not with a shell. `alta-event mcp` ([`server/events/mcp.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/events/mcp.mjs)) serves two tools
-over MCP on stdio; the runtime the agents run on starts it as the MCP server **`alta`**, so the tools are the Alta
-tools `mcp.alta.event_emit` and `mcp.alta.event_names` (alta-runtime-0.1 §6), which a chart allows its agent like any
-tool, and which the install's consent shows:
+An agent says an event with a tool, not with a shell. Alta's own MCP server ([alta-spaces-0.1](alta-spaces-0.1) §8,
+[`server/alta-mcp/tools/events.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/alta-mcp/tools/events.mjs)) serves two tools, the Alta tools `mcp.alta.event_emit` and `mcp.alta.event_names`
+(alta-runtime-0.1 §6), which a chart allows its agent like any tool, and which the install's consent shows:
 
 ```
 event_emit { name, data?, id? }     says chart.<chart id>.<name> (declared by an installed chart) or custom.<name>
@@ -199,13 +220,15 @@ event_names {}                      the events the installed charts declare, eac
 
 - `event_emit` goes through the emitter of §4: the same checks, the journal, the send to Inngest. It answers the
   event's `id`, or the problems (a name no installed chart declares, a fact it does not list) as a tool error.
-- An agent never says an event of the engine's catalog (`flow.…`, `agent.…`, `person.…`, `audio.…`): refused.
+- **The space** of the event is the one the caller's token names: the server registers Alta's server once per chart
+  instance, with a token of its own, so an agent never says an event in another space; no argument names one. A chart
+  of the machine scope says events of the machine scope.
+- An agent never says an event of the engine's catalog (`flow.…`, `agent.…`, `person.…`, `audio.…`, `knowledge.…`): refused.
 - The tool's own description tells the agent what a fact is, and never to give the words of a message, the content
-  of a file or a secret. The source of the events is `agent`, or the name given with `--source`.
-- The server is registered in the runtime by the chart `flows-inngest` (from 0.3.0), which declares it in its `mcp`
-  as Alta's own server (`"from": { "alta": "events" }`, alta-chart-0.1 §10a): its install step connects it, its proof
-  is `mcp { server: "alta" }`, its removal takes it away. A chart whose agents use the tools requires `flows-inngest`.
-  By hand, in a checkout: the command `alta-event mcp`. Only Alta's own charts name Alta's own server.
+  of a file or a secret. The source of the events is `agent`.
+- The server is the system chart's, not a module's: no chart declares it. A chart whose agents allow one of its tools
+  gets the generated part `alta` (executor `alta.connect`, proof `alta-mcp`, alta-chart-0.1 §10a), and needs no
+  other chart for it; the tools answer while the owner's server runs.
 
 ```json
 "permissions": { "tools": { "allow": ["fs.read", "mcp.alta.event_emit"], "deny": ["shell.run"] } }

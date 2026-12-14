@@ -50,3 +50,30 @@ network beyond the loopback. It returns:
 
 A list OpenClaw does not answer is `"unknown"`. Never a model, an account, a path or a line of a file. The tests run
 on the fake OpenClaw (`tests/fakes/openclaw`) in a temporary home: `tests/runtimes-openclaw-observe.test.ts`.
+
+## Spaces and threads (RFC 0020, RFC 0023)
+
+Read in OpenClaw's source and docs (2026.11.1 to 2026.12.10):
+
+- **Agent ids**: `^[a-z][a-z0-9-]{0,63}$` (a space's agent `<space>--<id>` included), never `openclaw` nor
+  `crestodian`. `openclaw agents add` rewrites any other id in silence; the adapter fails when its `agentId` differs.
+- **An agent's config** at `agent.render`, for every agent: `agents.entries.<id>.tools` (`allow`/`deny` with the units
+  of the server `alta` written as the instance's `alta-<10 hex>`, `agentToAgent.send` = the other agents of its
+  instance or none, `message.crossContext` off for an agent of a space that writes on a channel) and
+  `agents.entries.<id>.subagents.allowAgents`. A unit whose server part is over 30 characters or whose name is over 64
+  is refused (OpenClaw would cut it).
+- **MCP servers**: 30 characters at most; `codex.agents` lists the instance's agents that allow one of its tools.
+- **Reads of other sessions**: only the machine-wide `tools.sessions.visibility` holds them; the manifest's `separation`
+  makes the plan of an instance of a second space set it to `agent` with `runtime.config-set` (its own card).
+- **`send`**: any agent of the grammar, 16000 characters, a lower-case session (`alta-thread-<id>`), `--timeout`, exit 75
+  answered `running: true`, 8000 characters kept of an answer (the adapter's rule).
+- **A step of a space**: `agent.create`, `agent.archive`, `skill.install`, `mcp.add`, `mcp.remove`, `channel.connect` and
+  `channel.pair-approve` take the server's `space` (a channel step `talk` too); the runtime names come from the verb's
+  input, and `agent.archive` archives `<space>--<agent>`. The check `channel { id, group }` passes once the adapter's map
+  holds the group with its chat id.
+- **A space's Telegram group** (`exec/channel-group.mjs`, `bind { kind: "channel", args: { group, agent, chat?, topic? } }`):
+  the group allowed (`channels.telegram.groups.<chat id>`), routed by a peer binding in `bindings` or a topic's
+  `agentId`; the adapter's map `<OpenClaw home>/alta-groups.json` (0600) keeps `<space>--<talk id>` → chat id. The owner
+  creates the group and adds the bot; until its chat id is given, the card waits.
+
+Tests: `tests/openclaw-spaces.test.ts`, on the fake OpenClaw (which rewrites ids as the real one does).

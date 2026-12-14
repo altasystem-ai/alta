@@ -97,17 +97,18 @@ describe("the server's alta.system/1 document", () => {
     expect(checkSystem(doc)).toEqual([]);
     expect(doc).toMatchObject({ format: "alta.system/1", at: "2026-12-07T13:00:00.000Z", target: TARGET, repair: "auto" });
     // The channel need has no provider: its need step is left to do (RFC 0004 §6).
-    expect(doc.todo).toEqual([{ chart: "morning-brief", step: "need-channel", title: { en: "How it sends its messages", fr: "Comment il envoie ses messages" }, why: "NeedUnmet", needs: "person" }]);
+    expect(doc.todo).toEqual([{ chart: "morning-brief", space: "default", step: "need-channel", title: { en: "How it sends its messages", fr: "Comment il envoie ses messages" }, why: "NeedUnmet", needs: "person" }]);
     expect(doc.outside).toBeUndefined();
     expect(doc.releases).toHaveLength(1);
     const r = doc.releases[0];
     expect(r).toMatchObject({ chart: "morning-brief", version: "1.2.0", revision: 3, pinned: true, target: TARGET });
     expect(r.observedRevision).toBeUndefined();
-    for (const o of r.objects) expect(o.id.startsWith(`${TARGET}/morning-brief/${o.kind}/`)).toBe(true);
+    expect(r.space).toBe("default");
+    for (const o of r.objects) expect(o.id.startsWith(`${TARGET}/default/morning-brief/${o.kind}/`)).toBe(true);
   });
 
   it("agents, automations and skills: not observed yet; health from the proofs that name them, else unknown", () => {
-    const by = Object.fromEntries(readDoc().releases[0].objects.map((o: any) => [o.id.split("/").slice(2).join("/"), o]));
+    const by = Object.fromEntries(readDoc().releases[0].objects.map((o: any) => [o.id.split("/").slice(3).join("/"), o]));
     // No alive proof names them: never healthy without a proof (until `observe` says they are there).
     expect(by["agent/brief"]).toMatchObject({ title: { en: "Brief", fr: "Brief" }, summary: { en: "Writes the morning brief.", fr: "Écrit le point du matin." }, sync: "unknown", health: "unknown", reason: "NotObserved", since: "2026-12-07T13:00:00.000Z" });
     // A skill with no title: the name its SKILL.md writes.
@@ -125,7 +126,7 @@ describe("the server's alta.system/1 document", () => {
 
   it("connections: a bound need is synced, an unbound one is missing; the provider's proof gives health after its grace", () => {
     const r = readDoc().releases[0];
-    const by = Object.fromEntries(r.objects.map((o: any) => [o.id.split("/").slice(2).join("/"), o]));
+    const by = Object.fromEntries(r.objects.map((o: any) => [o.id.split("/").slice(3).join("/"), o]));
     // One failure of the Claude sign-in: still within the grace of 2.
     expect(by["connection/mind"]).toMatchObject({ title: { en: "Claude", fr: "Claude" }, sync: "synced", health: "healthy" });
     expect(by["proof/alive/need-claude"]).toMatchObject({ health: "healthy", repairs: ["need-claude-again"] });
@@ -137,7 +138,7 @@ describe("the server's alta.system/1 document", () => {
     await guard.guardOnce({ caps: {}, now: T + 300_000, check, run, observe });
     const doc = readDoc();
     expect(checkSystem(doc)).toEqual([]);
-    const by = Object.fromEntries(doc.releases[0].objects.map((o: any) => [o.id.split("/").slice(2).join("/"), o]));
+    const by = Object.fromEntries(doc.releases[0].objects.map((o: any) => [o.id.split("/").slice(3).join("/"), o]));
     const later = "2026-12-07T13:05:00.000Z";
     expect(doc.at).toBe(later);
     expect(by["proof/alive/need-claude"]).toMatchObject({ health: "degraded", reason: "ProofFails", since: later, readAt: later });
@@ -186,7 +187,7 @@ describe("the server's alta.system/1 document", () => {
       releases: [{ record: { chart: "night-desk", version: "1.0.0", revision: 1, conditions }, chart: INSTALL, raw: INSTALL, chosen: {} }] });
     expect(checkSystem(doc)).toEqual([]);
     const r = doc.releases[0];
-    return { r, by: Object.fromEntries(r.objects.map((o: any) => [o.id.split("/").slice(2).join("/"), o])) };
+    return { r, by: Object.fromEntries(r.objects.map((o: any) => [o.id.split("/").slice(3).join("/"), o])) };
   };
 
   it("an install under way: at the consent, nothing applied, its parts and what they create are progressing", () => {
@@ -237,7 +238,8 @@ describe("the server's alta.system/1 document", () => {
 
   it("nothing installed: an empty document that passes its check", () => {
     const doc = D.buildDocument({ target: TARGET, at: new Date(T).toISOString(), releases: [], guard: { proofs: {} } });
-    expect(doc).toEqual({ format: "alta.system/1", at: "2026-12-07T13:00:00.000Z", target: TARGET, repair: "auto", alert: { status: "none" }, releases: [], todo: [] });
+    expect(doc).toEqual({ format: "alta.system/1", at: "2026-12-07T13:00:00.000Z", target: TARGET, repair: "auto", alert: { status: "none" },
+      spaces: [{ id: "default", title: "This machine", sync: "unknown", health: "unknown", roles: {} }], releases: [], todo: [] });
     expect(checkSystem(doc)).toEqual([]);
   });
 });

@@ -369,7 +369,8 @@ describe("alta.game/0.3 for authors: what a step can run, ask and prove", () => 
     expect(Object.keys(sdk.EXECUTOR_GUIDE).sort()).toEqual([...sdk.EXECUTOR_IDS].sort());
     for (const e of sdk.executorTable()) expect(e.does.length, e.id).toBeGreaterThan(20);
     expect(sdk.executorParams("agent.render-main")).toEqual([{ name: "name", kind: "text", required: true, max: 40, pattern: MAIN_NAME_PATTERN }]);
-    expect(sdk.executorParams("channel.connect")).toEqual([{ name: "channel", kind: "choice", required: true, values: ["telegram", "whatsapp"] }, { name: "token", kind: "secret", required: false }]);
+    expect(sdk.executorParams("channel.connect")).toEqual([{ name: "channel", kind: "choice", required: true, values: ["telegram", "whatsapp"] }, { name: "token", kind: "secret", required: false },
+      { name: "space", kind: "text", required: false, pattern: "^[a-z][a-z0-9-]{1,31}$" }, { name: "talk", kind: "text", required: false, pattern: "^[a-z][a-z0-9-]{0,31}$" }]);
     expect(sdk.executorParams("shell.run")).toBeUndefined();
     // The check types: the protocol's list, less `script` (a bridge, never written by an author), then the game's
     // (registered by its entry); the server's table holds protocol types only.

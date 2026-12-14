@@ -91,7 +91,7 @@ marks"): the owner marks always get a value on any machine; an engine mark only 
 it stays as written (`chart.render-engine`, a warning in a community chart).
 
 ```ts
-const OWNER_RENDER_NAMES = ["owner_slug", "owner_display", "language", "timezone", "home"] as const
+const OWNER_RENDER_NAMES = ["owner_slug", "owner_display", "language", "timezone", "home", "space", "space_title"] as const
 ```
 
 ### `ENGINE_RENDER_NAMES` <Badge type="info" text="const" />
@@ -192,6 +192,8 @@ interface ChartAgent {
   when?: When;
   /** Origin alta only: what the engine's render of a core agent needs beyond these fields (its own contract). */
   engine?: Record<string, unknown>;
+  /** Whom it may open a thread with, who may open one with it, the work it takes (§9, RFC 0023). */
+  threads?: AgentThreads;
 }
 ```
 
@@ -480,6 +482,8 @@ interface Chart {
   events?: ChartEventDecl[];
   /** The flows it ships (alta-flow-0.1): folders of the chart, `flows/<flow id>`, each added by a part `flow.add`. */
   flows?: string[];
+  /** The knowledge of its space (alta-knowledge-0.1 §3): the blocks its agents may propose, the blocks they read, the kinds of documents they write. */
+  knowledge?: Knowledge;
   services?: Service[];
   uses?: string[];
   /** Local models the chart pulls (the targets of its `model.pull` repairs). */
@@ -497,6 +501,8 @@ interface Chart {
   main?: MainAgent;
   /** Data for apps, by app id (§3a): read by the app that registers it, never by the protocol; never run. */
   extensions?: Record<string, Record<string, unknown>>;
+  /** Installed per space or once per machine, and the roles it gives its agents in its space (§3b, RFC 0020). */
+  space?: ChartSpace;
   review?: { reviewer?: { at: string; verdict: "pass" | "warn"; note?: Text }; guardian?: { at: string; touches: string[] } };
 }
 ```
@@ -620,7 +626,8 @@ function chartWarnings(c: unknown, env: ChartEnv = {}): string[]
 
 ### `widenings` <Badge type="info" text="function" />
 
-What a new version adds that the owner never agreed to: a capability, a tool, an exec entry, a channel, a sign-in,
+What a new version adds that the owner never agreed to: a capability, a tool, an exec entry, a channel, a sign-in, a
+peer, a task or a higher limit of an agent's threads,
 a repair (its id, kind and target), an online service, a host, a kind of data that leaves the machine, or a less local `locality`. A widening always needs the consent screen again and is never applied in the background.
 
 ```ts

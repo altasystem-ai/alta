@@ -55,7 +55,8 @@ describe("a release keeps its render values", () => {
 
   it("without a system.toml: the fallbacks, and no owner mark left in the agent's files", async () => {
     await releases.admit({ id: "morning-brief" }, mac);
-    expect(relFile().render).toEqual({ owner_slug: "owner", owner_display: "owner", language: "French", timezone: "Asia/Bangkok", home });
+    // morning-brief allows the machine's memory (gbrain): a chart of the machine scope (RFC 0020 §3).
+    expect(relFile().render).toEqual({ owner_slug: "owner", owner_display: "owner", language: "French", timezone: "Asia/Bangkok", home, space: "machine", space_title: "This machine" });
     const t = texts();
     expect(t).not.toMatch(/\{\{(owner_display|language)\}\}/);
     expect(t).toContain("owner");

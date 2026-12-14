@@ -7,6 +7,8 @@ import { join, resolve } from "node:path";
 import { answerOf, answerProblem, doStep, F, keepAnswer, R, settled } from "./execute.mjs";
 import { claudeProblems, secretProblems } from "./doers.mjs";
 import { chartAgentIds, libraryDir, loadRun, newRunId, prepareRun, readFlowFolder, runDir, runFlow, saveRun, unapproved, listRuns } from "./store.mjs";
+import { flowWaitLines, waitingBlocks } from "../knowledge/requires.mjs";
+import { flowSpace } from "../lib/charts.mjs";
 
 const now = () => new Date().toISOString();
 
@@ -23,6 +25,29 @@ export function flowProblems(folder) {
 export function approveHint(folder, flow) {
   const lib = libraryDir(flow?.id);
   return lib && resolve(lib) === resolve(folder) ? `alta flow approve ${flow.id}, or npx alta-flow approve ${flow.id} in the clone without Alta OS` : `npx alta-flow approve ${folder}`;
+}
+
+/**
+ * The blocks of a space a step waits for (alta-knowledge-0.1 §7): a held instance whose blocks now hold waits again; a
+ * ready instance (`keys`) whose step requires blocks that do not hold is held (asking, note `block:<key>`). Returns the
+ * run, saved when it changed.
+ */
+export function heldByBlocks(flow, run, keys = []) {
+  let next = run;
+  for (const [k, r] of Object.entries(run.steps)) {
+    if (!R.heldForBlocks(r)) continue;
+    const waiting = waitingBlocks(flow.chart, R.stepRequires(flow, k, run), { space: run.space });
+    // Released once every block holds; the note names the first block it still waits for.
+    if (!waiting.length) next = R.releaseBlocks(flow, next, k);
+    else if (r.note !== `block:${waiting[0]}`) next = R.holdForBlocks(flow, R.releaseBlocks(flow, next, k), k, waiting, now());
+  }
+  for (const k of keys) {
+    const req = R.stepRequires(flow, k, next);
+    if (!req || next.steps[k]?.state !== "waiting") continue;
+    const waiting = waitingBlocks(flow.chart, req, { space: next.space });
+    if (waiting.length) next = R.holdForBlocks(flow, next, k, waiting, now());
+  }
+  return next === run ? run : saveRun(next);
 }
 
 /**
@@ -51,6 +76,8 @@ export function createLocalEngine({ agents } = {}) {
       for (;;) {
         run = loadRun(id);
         if (["done", "failed", "cancelled"].includes(run.state)) break;
+        // A step that requires blocks of its space starts only once they hold (alta-knowledge-0.1 §7).
+        run = heldByBlocks(flow, run, R.ready(flow, run).filter(k => !inflight.has(k)));
         let started = false;
         let wait = null;
         const held = new Set();   // services with a ready step and no place left
@@ -99,18 +126,23 @@ export function createLocalEngine({ agents } = {}) {
 
   return {
     /** Starts a run of the flow in `folder` with `inputs` (and a `title`); returns the run as saved (its steps then move by themselves). */
-    start({ folder, inputs = {}, id = newRunId(), title }) {
+    start({ folder, inputs = {}, id = newRunId(), title, space }) {
       const problems = flowProblems(folder);
       if (problems.length) throw new Error(problems.join("\n"));
       const { flow } = readFlowFolder(folder);
       const missing = secretProblems(flow);
       if (missing.length) throw new Error(missing.join("\n"));
+      // A flow whose `requires` does not hold does not start: one line per block (alta-knowledge-0.1 §7).
+      // The run's space: the one given, else the space of the instance that added the flow (RFC 0020 §7).
+      const at = space ?? flowSpace(flow, folder);
+      const waits = flowWaitLines(flow, { space: at });
+      if (waits.length) throw new Error(waits.map(l => l.en).join("\n"));
       const p = R.checkInputs(flow, inputs);
       if (p.length) throw new Error(`inputs: ${p.join("; ")}`);
       const tp = R.titleProblem(title);
       if (tp) throw new Error(tp);
       const given = prepareRun(id, folder, flow, inputs);
-      const run = saveRun({ ...R.startRun(flow, id, given, now(), { title }), engine: "local" });
+      const run = saveRun({ ...R.startRun(flow, id, given, now(), { title, ...(at ? { space: at } : {}) }), engine: "local" });
       loop(id);
       return run;
     },
@@ -122,6 +154,7 @@ export function createLocalEngine({ agents } = {}) {
       if (["done", "failed", "cancelled"].includes(run.state)) throw new Error(`the run is ${run.state}: an answer is no longer taken`);
       const r = run.steps[key];
       if (!r || r.state !== "asking") throw new Error(`${key} is not waiting for an answer`);
+      if (R.heldForBlocks(r)) throw new Error(`${key} waits for blocks of its space, not for an answer (${r.note})`);
       const step = flow.steps.find(s => s.id === r.step);
       const problem = answerProblem(step, answer);
       if (problem) throw new Error(problem);
@@ -156,6 +189,13 @@ export function createLocalEngine({ agents } = {}) {
         const steps = Object.fromEntries(Object.entries(run.steps).map(([k, x]) => [k, x.state === "running" ? { ...x, state: "waiting" } : x]));
         saveRun({ ...run, steps });
         loop(run.id);
+      }
+    },
+    /** The runs with a step held for blocks look at the profile again (a block changed). */
+    wakeHeld() {
+      for (const run of listRuns()) {
+        if (["done", "failed", "cancelled"].includes(run.state) || (run.engine ?? "local") !== "local") continue;
+        if (Object.values(run.steps).some(R.heldForBlocks)) loop(run.id);
       }
     },
     /** Resolves when the run's loop has nothing left to do by itself (done, failed, or waiting for a person). */

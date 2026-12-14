@@ -1,0 +1,21 @@
+{
+  "schema": "alta.agreements/0.1",
+  "paused": "no",
+  "agreements": [
+    {
+      "id": "a_7hq2m4",
+      "space": "acme",
+      "chart": "social-posts",
+      "flow": "weekly-posts",
+      "step": "review-drafts",
+      "answer": "yes",
+      "limits": {
+        "uses": 3,
+        "per": "7d"
+      },
+      "until": "2027-01-31T23:59:59Z",
+      "digest": "9c56cc51b374c3ba189210d5b6d4bf57790d351c96c47c02190ecf1e430635ab",
+      "givenAt": "2026-12-14T10:02:00Z"
+    }
+  ]
+}

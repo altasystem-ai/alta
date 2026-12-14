@@ -71,7 +71,7 @@ test("from a step, send the Operator: the orb leaves and comes back, the answer 
   // The text went on stdin only.
   const c = readCalls().filter(x => x.bin === "openclaw" && x.argv[0] === "agent");
   expect(c.length).toBe(before + 1);
-  expect(c.at(-1)).toMatchObject({ argv: ["agent", "--agent", "operator", "--message-file", "-", "--json"] });
+  expect(c.at(-1)).toMatchObject({ argv: ["agent", "--agent", "operator", "--timeout", "180", "--message-file", "-", "--json"] });
   expect(JSON.stringify(readCalls())).not.toContain("first test from the game");
   expect(errors).toEqual([]);
 });

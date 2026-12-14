@@ -154,11 +154,15 @@ describe("alta flow approve, then a run from start to done", () => {
     const notWaiting = await alta("flow", "answer", run, "measure", "yes");
     expect(notWaiting.code).toBe(EXIT.problems);
     expect(notWaiting.err).toContain("measure is done, not waiting for an answer");
-    const a = await alta("flow", "answer", run, "approve@en", "yes", "--by", "Claire");
+    // Who answers is the server's to say (the command line), never an option.
+    expect((await alta("flow", "answer", run, "approve@en", "yes", "--by", "Claire")).code).toBe(EXIT.usage);
+    const a = await alta("flow", "answer", run, "approve@en", "yes");
     expect(a.err).toBe("");
     expect(a.out).toMatch(/^approve@en: answer taken; the run is asking/);
     const b = await alta("flow", "answer", run, "approve@nl", "yes", "--json");
     expect(JSON.parse(b.out).run.id).toBe(run);
+    const kept = JSON.parse((await alta("flow", "status", run, "--json")).out).run.steps;
+    expect(kept["approve@en"].by).toBe("cli");
     const done = await alta("flow", "status", run, "--watch");
     expect(done.code).toBe(EXIT.ok);
     expect(done.out.split("\n\n").at(-1)).toMatch(new RegExp(`^${run} .* done {2}\\(engine local, 8/8 done\\)`));

@@ -11,7 +11,7 @@ import { executorInfo } from "../runs/registry.mjs";
  * gives the verb's abstract input (§3); the step itself always goes with it (`step: { do, args }`). `runtimeOf(args)`
  * picks the runtime when the step names one (runtime.install).
  */
-export function routed(id, verb, fields = () => ({}), runtimeOf = a => boundRuntime(a?.chart)) {
+export function routed(id, verb, fields = () => ({}), runtimeOf = a => boundRuntime(a?.chart, a?.space)) {
   const info = executorInfo(id);
   const input = a => ({ ...fields(a ?? {}), step: { do: id, args: a ?? {} } });
   const ex = {

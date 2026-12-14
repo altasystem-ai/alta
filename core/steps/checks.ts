@@ -84,6 +84,8 @@ export const CHECK_TYPE_IDS = [
   "embeddings",
   // The database a need is bound to answers and lets Alta in (server/checks/database.mjs, RFC 0015).
   "database",
+  // An instance's Alta server: the runtime holds it, the owner's server holds a token for the instance (RFC 0020 §6).
+  "alta-mcp",
 ] as const;
 
 /** Result of one check, as the server returns it. Never carries a value read from the machine. */
@@ -129,6 +131,7 @@ export function checkFix(c: Check, r: Pick<CheckResult, "status" | "detail" | "r
     case "part": return fx("This part of the install is not applied yet. Run its step above again,", "Cette partie de l'installation n'est pas encore appliquée. Relancer son étape au-dessus,");
     case "skill": return fx(`The assistant does not have the ${name} skill yet. Run the install step above again,`, `L'assistant n'a pas encore la compétence ${name}. Relancer l'étape d'installation au-dessus,`);
     case "mcp": return fx(`The MCP server ${String(c.server ?? "")} is not connected to the runtime. Run the step that connects it again,`, `Le serveur MCP ${String(c.server ?? "")} n'est pas branché au runtime. Relancer l'étape qui le branche,`);
+    case "alta-mcp": return fx("Alta's tools are not connected for this chart. Run the step that connects them again,", "Les outils d'Alta ne sont pas branchés pour ce chart. Relancer l'étape qui les branche,");
     case "flow": return fx(`The flow ${name} is not on this machine, or its files changed since they were approved. Run the step that adds it again,`, `Le flow ${name} n'est pas sur cette machine, ou ses fichiers ont changé depuis leur approbation. Relancer l'étape qui l'ajoute,`);
     case "database": return fx("The database does not answer, or does not let Alta in. Run the step that sets it up again,", "La base de données ne répond pas, ou ne laisse pas entrer Alta. Relancer l'étape qui la met en place,");
     case "agent": return fx(`The ${name} agent is not in the assistant yet. Run the step that creates it again,`, `L'agent ${name} n'est pas encore dans l'assistant. Relancer l'étape qui le crée,`);
@@ -268,6 +271,8 @@ export function checkProblems(at: string, c: Check): string[] {
   if (c.type === "bin" && !BIN_NAME.test(String(c.name ?? ""))) p.push(`${at}: bin check needs a program name`);
   if (c.type === "permission" && !(PERMISSIONS as readonly unknown[]).includes(c.name)) p.push(`${at}: permission check needs name ${PERMISSIONS.join(", ")}`);
   if (c.type === "channel" && (!CHANNEL_ID.test(String(c.id ?? "")) || (c.state !== undefined && !(CHANNEL_STATES as readonly unknown[]).includes(c.state)))) p.push(`${at}: channel check needs an id and a state of ${CHANNEL_STATES.join(", ")}`);
+  // A channel group of a space (RFC 0020 §8): its runtime name, `<talk id>` in default, `<space>--<talk id>` elsewhere.
+  if (c.type === "channel" && c.group !== undefined && (typeof c.group !== "string" || !/^[a-z][a-z0-9-]{0,63}$/.test(c.group))) p.push(`${at}: a channel check's group is the runtime name of a channel group of a space`);
   if (c.type === "account") {
     const scopes = ACCOUNT_SCOPES[String(c.service)];
     if (!scopes || (c.scope !== undefined && !scopes.includes(String(c.scope)))) p.push(`${at}: account check needs service ${Object.keys(ACCOUNT_SCOPES).join(", ")} and a scope it has`);
@@ -285,8 +290,15 @@ export function checkProblems(at: string, c: Check): string[] {
     if (!ok) p.push(`${at}: part check takes inputs { ${PART_INPUTS.join(" | ")}: a word or "need:<id>" }, at least one`);
   }
   if (c.type === "mcp" && !/^[a-z0-9][a-z0-9_-]{0,31}$/.test(String(c.server ?? ""))) p.push(`${at}: mcp check needs a server name`);
-  if (c.type === "flow" && !/^[a-z][a-z0-9-]{1,40}$/.test(String(c.id ?? ""))) p.push(`${at}: flow check needs a flow id`);
-  if (c.type === "agent" && !/^[a-z][a-z0-9-]{0,31}$/.test(String(c.id ?? ""))) p.push(`${at}: agent check needs an agent id`);
+  if (c.type === "alta-mcp" && (Object.keys(c).some(k => k !== "type" && k !== "chart" && k !== "space") || (c.chart !== undefined && !/^[a-z][a-z0-9-]{1,40}$/.test(String(c.chart))))) p.push(`${at}: alta-mcp check takes nothing, or the chart id when it is not the chart's own proof (and the space of the instance)`);
+  // The space of the instance a check reads (RFC 0020 §5): the engine sets it on the steps of an instance of a space
+  // other than default; a space id, never `machine` (a check with no space reads the machine scope, then default).
+  if ((c.type === "chart" || c.type === "need" || c.type === "alta-mcp") && c.space !== undefined && (typeof c.space !== "string" || !/^[a-z][a-z0-9-]{1,31}$/.test(c.space) || c.space.includes("--") || c.space === "machine")) p.push(`${at}: a check's space is a space id`);
+  if (c.type === "flow" && !/^([a-z][a-z0-9-]{1,31}--)?[a-z][a-z0-9-]{1,40}$/.test(String(c.id ?? ""))) p.push(`${at}: flow check needs a flow id`);
+  // An agent id, or its runtime name in a space other than default (`<space>--<id>`, 64 characters at most; RFC 0020 §5).
+  if (c.type === "agent" && !/^[a-z][a-z0-9-]{0,63}$/.test(String(c.id ?? ""))) p.push(`${at}: agent check needs an agent id`);
+  // server: the runtime name of an MCP server the agent's switches reach (30 characters at most; RFC 0020 §6).
+  if (c.type === "agent" && (c as { server?: unknown }).server !== undefined && !/^[a-z][a-z0-9-]{0,29}$/.test(String((c as { server?: unknown }).server))) p.push(`${at}: agent check takes server: the runtime name of an MCP server, 30 characters at most`);
   if (c.type === "chart" && (!/^[a-z][a-z0-9-]{1,40}$/.test(String(c.id ?? "")) || (c.version !== undefined && !isRange(String(c.version))))) p.push(`${at}: chart check needs a chart id, and a version range when given`);
   // chart { id, value } or chart { id, need }: an answer of the install is in the release record (RFC 0003 §7).
   if (c.type === "chart" && ((c.value !== undefined && c.need !== undefined)

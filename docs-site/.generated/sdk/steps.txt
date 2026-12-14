@@ -1,4 +1,4 @@
-channel:choice token:secret
+channel:choice token:secret space:text talk:text
 0
 step.input-secret remove "saves" from this input: the owner types a secret each time, and the program keeps it in its own store
 check.type

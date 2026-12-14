@@ -7,4 +7,4 @@
 import { mcpInput } from "../runtimes/mcp-input.mjs";
 import { routed } from "../runtimes/route.mjs";
 
-export default routed("mcp.add", "mcp.set", a => mcpInput({ chart: a.chart, server: a.server }));
+export default routed("mcp.add", "mcp.set", a => mcpInput({ chart: a.chart, server: a.server, space: a.space }));

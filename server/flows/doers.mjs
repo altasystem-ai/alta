@@ -104,6 +104,8 @@ export async function doScript({ flowDir, step, secret, input, timeoutMs, parse,
   makeWrites(input);
   const env = { PATH: process.env.PATH ?? "/usr/bin:/bin", HOME: process.env.HOME ?? "", LANG: process.env.LANG ?? "C.UTF-8",
     ALTA_FLOW_RUN: input.run, ALTA_FLOW_STEP: input.step, ALTA_FLOW_DIR: input.dir, ...(input.item ? { ALTA_FLOW_ITEM: input.item } : {}),
+    // The run's space (RFC 0020 §7): what `alta-event emit` and the SDK's `emit` say when none is given.
+    ...(input.space ? { ALTA_SPACE: input.space } : {}),
     // The flow's own settings: the engine's variables named FLOW_* (never a secret: those go through a service).
     ...Object.fromEntries(Object.entries(process.env).filter(([k]) => /^FLOW_[A-Z0-9_]+$/.test(k))),
     // In the Mac app the server's own program is the app (Electron): it runs a script as Node only when told so.
@@ -212,7 +214,9 @@ export async function doAgent({ via = process.env.ALTA_FLOW_AGENTS ?? "runtime",
       r = c.code === 0 ? { ok: true, reply: c.out } : { ok: false, error: tail(c.err) || "claude did not answer" };
     } else if (via === "runtime") {
       const rt = await import("../runtimes/index.mjs");
-      r = await rt.call(rt.boundRuntime(chart), "send", { agent: step.agent, text, ...(session ? { session } : {}), timeoutMs }, "apply", { signal });
+      // A run of a space other than default speaks to the agent of its instance, `<space>--<agent>` (RFC 0020 §5, §7).
+      const space = input?.space && input.space !== "default" ? input.space : null;
+      r = await rt.call(rt.boundRuntime(chart, space ?? undefined), "send", { agent: space ? `${space}--${step.agent}` : step.agent, text, ...(session ? { session } : {}), timeoutMs }, "apply", { signal });
     } else r = { ok: false, error: `unknown agent doer ${via}` };
   } catch (e) { r = { ok: false, error: String(e?.message ?? e) }; }
   // What was sent and what came back is kept in the run's logs/ (§7), as for Claude Code and scripts.

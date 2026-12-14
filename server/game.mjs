@@ -28,7 +28,8 @@ const { answeredBy } = await core("steps/checks.ts");
 /** The quests of a chart's plan, as a fragment; `install: false` leaves the install quest out, `only` keeps it alone. */
 function chartFragment({ chart, options, removing = false }, { install = true, only = false } = {}) {
   const f = FC.chartToQuests(chart, { ...options, removing });
-  const own = q => q.uid === `${f.branch}.${chart.id}.install`;
+  // Its install quest names the instance's space outside the machine scope and `default` (RFC 0020 §3).
+  const own = q => q.uid === FC.chartQuestUid(chart.id, options?.space, "install", f.branch);
   return only ? { ...f, quests: f.quests.filter(own) } : install ? f : { ...f, quests: f.quests.filter(q => !own(q)) };
 }
 
@@ -120,12 +121,15 @@ export async function quests({ install = [] } = {}) {
   // unless it is asked (`install`). It is still the plan of its release: an upgrade, the CLI, a todo of the system
   // view ask for it and drive it, whatever installed the chart.
   const host = describeHost();
+  // `install` names an instance as `<chart>` (the machine scope or `default`) or `<space>/<chart>`. A `from` quest
+  // plays a chart of the machine scope or of `default` only: an instance of another space always has its install quest.
   const played = new Set(F.fromQuests(g).keys());
-  const charts = DEMO ? { list: [], have: {} } : { list: installedCharts(host).map(x => chartFragment(x, { install: !played.has(x.chart.id) || install.includes(x.chart.id) })), have: installed() };
+  const keyOf = x => (x.options?.space && x.options.space !== "default" ? `${x.options.space}/${x.chart.id}` : x.chart.id);
+  const charts = DEMO ? { list: [], have: {} } : { list: installedCharts(host).map(x => chartFragment(x, { install: keyOf(x) !== x.chart.id || !played.has(x.chart.id) || install.includes(keyOf(x)) })), have: installed() };
   if (charts.list.length) g = mergeFragments(g, charts.list);
   // The install of a chart of the catalog a guide plays (`core.<chart>.install`, alta-onboarding-0.3 "A chart's
   // install"), served before its release, consent first; once installed, installedCharts above serves it.
-  const asked = DEMO ? [] : install.map(id => catalogInstall(id, host)).filter(Boolean).map(x => chartFragment(x, { only: true }));
+  const asked = DEMO ? [] : install.map(k => { const [space, id] = k.includes("/") ? k.split("/") : [undefined, k]; return catalogInstall(id, host, space); }).filter(Boolean).map(x => chartFragment(x, { only: true }));
   if (asked.length) g = mergeFragments(g, asked);
   // Quests with `from` (RFC 0003 §4): their steps are the chart's generated install steps, rendered for this machine.
   // The demo reads no release of yours, unless this server may write one (--allow-install): the consent, need and
@@ -134,16 +138,22 @@ export async function quests({ install = [] } = {}) {
   return { w, g, gameSource, frags, charts, asked };
 }
 
-/** The charts a quest uid asks to be served: `core.<chart>.install` asks for that chart's generated install quest. */
+/**
+ * The instances a quest uid asks to be served: `core.<chart>.install` asks for that chart's generated install quest,
+ * `core.<space>.<chart>.install` for its instance in that space (as `<space>/<chart>`).
+ */
 export const askedBy = uid => { const c = FC.installQuestChart(uid); return c ? [c] : []; };
 
 /**
- * Whether this server serves the plan of a chart's release, so that a client can drive it step by step: its generated
- * install quest, asked. A release is never recorded when it is not (the install and rollback routes check it first).
+ * Whether this server serves the plan of an instance's release (`space`: its space; absent, the machine scope or
+ * `default`), so that a client can drive it step by step: its generated install quest, asked. A release is never
+ * recorded when it is not (the install and rollback routes check it first).
  */
-export async function servesPlan(id) {
-  const { g } = await quests({ install: [id] });
-  return (g.branches ?? []).some(b => (b.quests ?? []).some(q => q.uid === `core.${id}.install` && (q.steps ?? []).length));
+export async function servesPlan(id, space) {
+  const at = space && space !== "default" && space !== "machine" ? space : undefined;
+  const { g } = await quests({ install: [at ? `${at}/${id}` : id] });
+  const uid = FC.chartQuestUid(id, at);
+  return (g.branches ?? []).some(b => (b.quests ?? []).some(q => q.uid === uid && (q.steps ?? []).length));
 }
 
 export async function game({ install = [] } = {}) {

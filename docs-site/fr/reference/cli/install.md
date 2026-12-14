@@ -22,7 +22,7 @@ Installs a chart through the machine's server: prints the plan; with --yes, runs
 <div class="alta-usage">
 
 ```text
-alta install <chart|folder> [--values <file>] [--bind <need=provider,…>] [--local-only] [--yes] [--server <url>] [--timeout <s>]
+alta install <chart|folder> [--space <id>] [--values <file>] [--bind <need=provider,…>] [--local-only] [--yes] [--server <url>] [--timeout <s>]
 ```
 
 </div>
@@ -46,6 +46,7 @@ alta install <chart|folder> [--values <file>] [--bind <need=provider,…>] [--lo
 | `--values` | *string* |  | A JSON file with the values the owner chooses. |
 | `--bind` | *string* |  | The provider of each need, need=provider, comma separated (such as mind=local,channel=inbox): the owner's "change". Absent: the owner's own choice. |
 | `--local-only` | *flag* |  | 100% local: only providers that keep everything on the machine. |
+| `--space` | *string* |  | The space the chart is installed in (its id; alta space list). A chart installed once per machine ignores it. With two spaces or more, a chart installed per space needs it: the server refuses the install otherwise (SpaceMissing). |
 | `--yes` | *flag* |  | The owner's yes: run the changes planned. Without it, nothing changes. |
 | `--replace-edited` | *flag* |  | Go on when files of its agents were edited since they were installed: they go to the archive, then this version's files are written. |
 | `--server` | *string* |  | The machine's server. By default the one this Mac runs, found by itself; for another, its token comes from the ALTA_TOKEN environment variable, never from an argument. |
@@ -94,6 +95,14 @@ alta install morning-brief --values values.json --yes
 
 ```sh [Terminal]
 alta install ./morning-brief --yes
+```
+
+<p class="alta-api-caption is-note">Parle au serveur de la machine (ALTA_TOKEN défini) : affiche le plan, puis chaque changement et les preuves.</p>
+
+<p class="alta-api-caption">Install it in one space</p>
+
+```sh [Terminal]
+alta install social-posts --space atelier-nord --yes
 ```
 
 <p class="alta-api-caption is-note">Parle au serveur de la machine (ALTA_TOKEN défini) : affiche le plan, puis chaque changement et les preuves.</p>

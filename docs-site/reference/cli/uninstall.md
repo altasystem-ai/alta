@@ -20,7 +20,7 @@ Runs each part's undo in reverse order, then moves the release record to the arc
 <div class="alta-usage">
 
 ```text
-alta uninstall <chart|folder> [--yes] [--server <url>] [--timeout <s>]
+alta uninstall <chart|folder> [--space <id>] [--yes] [--server <url>] [--timeout <s>]
 ```
 
 </div>
@@ -41,6 +41,7 @@ alta uninstall <chart|folder> [--yes] [--server <url>] [--timeout <s>]
 
 | Name | Type | Default | Description |
 |---|---|---|---|
+| `--space` | *string* |  | The space of the release to remove (its id). Absent: the chart installed once per machine, else the one of default. Refused while another chart of the space requires the role it holds (RoleNeeded). |
 | `--yes` | *flag* |  | The owner's yes. Without it, nothing changes. |
 | `--server` | *string* |  | The machine's server. By default the one this Mac runs, found by itself; for another, its token comes from the ALTA_TOKEN environment variable, never from an argument. |
 | `--timeout` | *number* | *Default: 600* | Seconds to wait for each change. |
@@ -72,6 +73,14 @@ alta uninstall <chart|folder> [--yes] [--server <url>] [--timeout <s>]
 
 ```sh [Terminal]
 alta uninstall morning-brief --yes
+```
+
+<p class="alta-api-caption is-note">Talks to the machine's server (ALTA_TOKEN set): it prints the plan, then each change and the proofs.</p>
+
+<p class="alta-api-caption">Uninstall it from one space</p>
+
+```sh [Terminal]
+alta uninstall social-posts --space atelier-nord --yes
 ```
 
 <p class="alta-api-caption is-note">Talks to the machine's server (ALTA_TOKEN set): it prints the plan, then each change and the proofs.</p>

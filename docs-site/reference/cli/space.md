@@ -1,0 +1,128 @@
+---
+title: "alta space"
+type: "reference"
+split: true
+aside: false
+outline: [2,2]
+description: "alta space: the spaces of this machine, through its server: each keeps its charts, its knowledge, its connections and its place to talk apart from the others; list them, add one, rename one, remove one once its charts are removed (its folders go to the archive, nothing is deleted)."
+---
+
+
+# `alta space`
+
+The spaces of this machine, through its server: each keeps its charts, its knowledge, its connections and its place to talk apart from the others; list them, add one, rename one, remove one once its charts are removed (its folders go to the archive, nothing is deleted).
+
+<div class="alta-api">
+<div class="alta-api-text">
+
+## Usage {#usage}
+
+<div class="alta-usage">
+
+```text
+alta space list [--json] | add <id> --title "<title>" | rename <id> "<title>" | talk <id> <group> --title "<title>" --provider <id> --for lead|members|all | remove <id> [--yes] [--server <url>]
+```
+
+</div>
+
+## Arguments {#arguments}
+
+<div class="alta-params">
+
+| Name | | Description |
+|---|---|---|
+| `list|add|rename|talk|remove` | **required** | list: each space with its title, its number of charts, its state, its lead and the roles it misses, from the machine's document. add: a new space (the server refuses an id that exists, a 17th space, a reserved id). rename: its title only; an id never changes. talk: a channel group of the space, for its lead, its members or all (the server refuses an id the space has, a 5th group, and a second group of a provider the machine's runtime keeps one group of); an instance installed from then on goes to it. remove: the plan (its charts to remove first, members then the lead, then its folders to the archive); with --yes, the space's own steps, refused while one of its charts is installed (InstancesLeft) and for default (DefaultSpace). Its standing agreements end and its open decisions close. |
+| `id` | *optional* | add, rename, talk, remove: the space's id, 2 to 32 lower-case letters, digits and dashes, starting with a letter, with no -- (default, machine, all, any, member, spaces and charts are reserved). |
+| `title|group` | *optional* | rename: the new title, one line, 1 to 60 characters. talk: the group's id, 1 to 32 lower-case letters, digits and dashes, starting with a letter. |
+
+</div>
+
+## Options {#options}
+
+<div class="alta-params">
+
+| Name | Type | Default | Description |
+|---|---|---|---|
+| `--title` | *string* |  | add: the space's title; talk: the group's title. One line, 1 to 60 characters, shown as written. |
+| `--provider` | *string* |  | talk: the group's channel provider (telegram, inbox, …). |
+| `--for` | *string* |  | talk: who the group is for: lead, members or all. |
+| `--yes` | *flag* |  | remove: the owner's yes. Without it, nothing changes. |
+| `--json` | *flag* |  | Print the server's answer as JSON. |
+| `--server` | *string* |  | The machine's server. By default the one this Mac runs, found by itself; for another, its token comes from the ALTA_TOKEN environment variable, never from an argument. |
+
+</div>
+
+## Exit codes {#exit-codes}
+
+<div class="alta-params is-compact">
+
+| Name | Description |
+|---|---|
+| `0` | ok |
+| `1` | problems found |
+| `2` | bad usage |
+| `3` | not in this version |
+
+</div>
+
+</div>
+<div class="alta-api-code">
+
+## Examples {#examples}
+
+<ToolTabs>
+<template #cli>
+
+<p class="alta-api-caption">The spaces here</p>
+
+```sh [Terminal]
+alta space list
+```
+
+<p class="alta-api-caption is-note">Reads the machine's state document from its server (GET /api/system), with the time it was computed; it changes nothing.</p>
+
+<p class="alta-api-caption">Add a space</p>
+
+```sh [Terminal]
+alta space add atelier-nord --title "Atelier Nord"
+```
+
+<p class="alta-api-caption is-note">Talks to the machine's server (ALTA_TOKEN set): it prints the plan, then each change and the proofs.</p>
+
+<p class="alta-api-caption">Rename it</p>
+
+```sh [Terminal]
+alta space rename atelier-nord "Atelier du Nord"
+```
+
+<p class="alta-api-caption is-note">Talks to the machine's server (ALTA_TOKEN set): it prints the plan, then each change and the proofs.</p>
+
+<p class="alta-api-caption">Give it a group for everyone</p>
+
+```sh [Terminal]
+alta space talk atelier-nord main --title "Atelier Nord" --provider telegram --for all
+```
+
+<p class="alta-api-caption is-note">Talks to the machine's server (ALTA_TOKEN set): it prints the plan, then each change and the proofs.</p>
+
+<p class="alta-api-caption">What removing it does, nothing changed</p>
+
+```sh [Terminal]
+alta space remove atelier-nord
+```
+
+<p class="alta-api-caption is-note">Talks to the machine's server (ALTA_TOKEN set): it prints the plan, then each change and the proofs.</p>
+
+<p class="alta-api-caption">Remove it</p>
+
+```sh [Terminal]
+alta space remove atelier-nord --yes
+```
+
+<p class="alta-api-caption is-note">Talks to the machine's server (ALTA_TOKEN set): it prints the plan, then each change and the proofs.</p>
+
+</template>
+</ToolTabs>
+
+</div>
+</div>

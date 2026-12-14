@@ -1,7 +1,7 @@
 // The Alta tools (alta-runtime §6): one closed vocabulary of tools for every runtime. An agent's
 // `permissions.tools.allow` and `deny` name these; each adapter's manifest says which of its own units give each one
 // (`tools.map`), and `translateTools` turns the chart's lists into the units the runtime switches on and off. The
-// validator's floor, network and agent-to-agent lists come from this table, never from a manifest. Pure.
+// validator's floor, network, agent-to-agent and peer lists come from this table, never from a manifest. Pure.
 //
 // runtimes/lib/tools.mjs is the same table and the same function in plain JavaScript, for the adapters (a test keeps
 // the two in step).
@@ -15,6 +15,8 @@ export interface AltaTool {
   net?: true;
   /** It reaches another agent (`multi-agent`). */
   multi?: true;
+  /** It reaches an agent of another chart of the same space, through the engine (a thread, RFC 0023): no `multi-agent`. */
+  peer?: true;
   /** It acts only on the agent itself: only an inner tool may be in a manifest's `always`. */
   inner?: true;
 }
@@ -29,6 +31,7 @@ export const TOOLS: readonly AltaTool[] = [
   { id: "web.browse", net: true }, { id: "web.search", net: true }, { id: "web.fetch", net: true },
   { id: "channel.send", net: true },
   { id: "agent.start", multi: true }, { id: "agent.send", multi: true }, { id: "agent.spawn", floor: true, multi: true }, { id: "agent.wait", multi: true },
+  { id: "thread.open", peer: true }, { id: "thread.read", peer: true },
   ...BOARD_VERBS.map(v => ({ id: `board.${v}` })),
   { id: "schedule.manage" }, { id: "skills.manage" },
   { id: "runtime.admin", floor: true },
@@ -36,6 +39,8 @@ export const TOOLS: readonly AltaTool[] = [
   { id: "secrets.use", floor: true }, { id: "computer.use", floor: true },
   { id: "media.see" }, { id: "media.make", net: true }, { id: "speech.say" },
   { id: "memory.use", inner: true }, { id: "todo.use", inner: true }, { id: "owner.ask", inner: true }, { id: "skills.read", inner: true },
+  // The knowledge of the agent's space (alta-knowledge-0.1 §4), served by its instance's Alta server.
+  { id: "knowledge.read" }, { id: "knowledge.search" }, { id: "knowledge.write" }, { id: "knowledge.propose" },
 ];
 
 /** An MCP tool: `mcp.<server>.<tool>`. */
@@ -56,6 +61,8 @@ export const toolsFloor = (): string[] => TOOLS.filter(t => t.floor).map(t => t.
 export const netTools = (): string[] => TOOLS.filter(t => t.net).map(t => t.id);
 /** The tools that reach another agent. */
 export const multiTools = (): string[] => TOOLS.filter(t => t.multi).map(t => t.id);
+/** The tools that reach an agent of another chart of the space through the engine (column Peer). */
+export const peerTools = (): string[] => TOOLS.filter(t => t.peer).map(t => t.id);
 
 /**
  * The Alta tool to write in place of a name that is not one: a runtime's own unit that gives exactly one Alta tool
@@ -151,4 +158,31 @@ export function nativeLists(tools: ToolLists, manifest: { tools?: Partial<ToolsB
   const { on } = translateTools(tools, manifest);
   const deny = uniq(uniq(list(tools?.deny)).flatMap(t => unitsOf(t, manifest)));
   return { allow: on, deny };
+}
+
+// ---------------------------------------------------------------- Alta's own server of an instance (RFC 0020 §6)
+
+/** The name every manifest and every chart knows Alta's own MCP server by: `mcp.alta.<tool>`, units of the server `alta`. */
+export const ALTA_SERVER_WORD = "alta";
+/**
+ * The Alta tools Alta's own server serves to the agents of an instance, each with its MCP tool name (the unit a manifest
+ * maps it to is that tool of the server `alta`). An agent that allows one of them, or an `mcp.alta.<tool>`, gets its
+ * instance's Alta server (the generated part `alta`, alta-chart §10a).
+ */
+export const ALTA_SERVED: Readonly<Record<string, string>> = Object.freeze({
+  "knowledge.read": "knowledge_read", "knowledge.search": "knowledge_search", "knowledge.write": "knowledge_write", "knowledge.propose": "knowledge_propose",
+  "thread.open": "thread_open", "thread.read": "thread_read",
+});
+
+/**
+ * The units of an agent with the server `alta` written as its instance's (`RenderInput.alta`, alta-runtime §3): each
+ * unit that the manifest's MCP pattern reads as a tool of the server `alta` takes the server `alta` (`alta__event_emit` →
+ * `alta-3f9a0c71e2__event_emit`); every other unit is kept. Without a pattern, or without `alta`, the units as they are.
+ */
+export function altaUnits(units: readonly string[], manifest: { tools?: Partial<ToolsBlock> | unknown }, alta: string | undefined): string[] {
+  const tpl = ((manifest?.tools ?? {}) as Partial<ToolsBlock>).mcp;
+  if (!alta || typeof tpl !== "string" || !tpl.includes("{server}") || !tpl.includes("{tool}")) return [...units];
+  const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const re = new RegExp("^" + tpl.split(/(\{server\}|\{tool\})/).map(p => (p === "{server}" ? esc(ALTA_SERVER_WORD) : p === "{tool}" ? "([a-z0-9][a-z0-9_-]*)" : esc(p))).join("") + "$");
+  return units.map(u => { const m = re.exec(u); return m ? tpl.split("{server}").join(alta).split("{tool}").join(m[1]) : u; });
 }

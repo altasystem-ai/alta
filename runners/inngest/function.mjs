@@ -2,7 +2,7 @@
 // steps are done by server/flows/execute.mjs: this file only maps them onto Inngest's durable steps, so a run survives
 // a restart of the worker or of the machine, and waits days for a person without holding a process.
 //
-// One function per flow, `alta-flow-<flow id>`, triggered by `alta/flow.start` { run } once the run's folder is
+// One function per flow, `alta-flow-<flow id>` (`<flow key>`: `<space>--<id>` for a flow of a space, RFC 0020 §7), triggered by `alta/flow.start` { run } once the run's folder is
 // prepared (store.mjs prepareRun + saveRun). As on the local engine, each agent or script step runs on its own and the
 // first thing that happens moves the run. Each turn of the loop:
 //   1. the instances ready to start begin; the run is saved (a single writer: the `save-*` steps). A step that failed
@@ -33,14 +33,17 @@
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { answerOf, doStep, F, R, settled } from "../../server/flows/execute.mjs";
-import { loadEngineRef, loadRun, newRunId, runDir, runFlow, saveEngineRef, saveRun, takeAnswers, takeRetry } from "../../server/flows/store.mjs";
+import { keyOf, loadEngineRef, loadRun, newRunId, runDir, runFlow, saveEngineRef, saveRun, takeAnswers, takeRetry } from "../../server/flows/store.mjs";
 import { SCHEDULE, startFromEvent } from "../../server/flows/triggers.mjs";
 import { scoreVerdict } from "./score.mjs";
+import { waitingBlocks } from "../../server/knowledge/requires.mjs";
 
 export const START = "alta/flow.start";
 export const ANSWER = "alta/flow.answer";
 export const CANCEL = "alta/flow.cancel";
 export const SERVICE = "alta/flow.service";
+/** What wakes a step held for blocks of its space (alta-knowledge-0.1 §7): a block confirmed, or proposed. */
+export const BLOCK_EVENTS = ["alta/knowledge.block.confirmed", "alta/knowledge.block.proposed"];
 const TERMINAL = ["done", "failed", "cancelled"];
 const iso = t => new Date(t ?? Date.now()).toISOString();
 
@@ -59,6 +62,27 @@ function keepOutcome(id, key, attempt, done) {
 // How long the flow's function waits between two looks at the outcomes: 1, 2, 5, then 10 minutes.
 const LOOK_S = Number(process.env.ALTA_FLOW_LOOK) > 0 ? Number(process.env.ALTA_FLOW_LOOK) : 60;
 const lookAfter = i => LOOK_S * 1000 * [1, 2, 5, 10][Math.min(i, 3)];
+
+/**
+ * The blocks of a space the instances of a run wait for (alta-knowledge-0.1 §7): `release`, the held instances whose
+ * blocks now hold; `hold`, the ready instances (`ready`) whose step requires blocks that do not hold, with them. Read
+ * in a step of its own, so that a replay of the function sees what was read then. Exported for tests.
+ */
+export function blockStates(flow, run, ready) {
+  const release = [], hold = {};
+  for (const k of Object.keys(run.steps).filter(x => R.heldForBlocks(run.steps[x]))) {
+    const waiting = waitingBlocks(flow.chart, R.stepRequires(flow, k, run), { space: run.space });
+    // Released once every block holds; held again when the first block it waits for is another one (its note).
+    if (!waiting.length || run.steps[k].note !== `block:${waiting[0]}`) release.push(k);
+    if (waiting.length && run.steps[k].note !== `block:${waiting[0]}`) hold[k] = waiting;
+  }
+  for (const k of ready) {
+    const req = R.stepRequires(flow, k, run);
+    const waiting = req ? waitingBlocks(flow.chart, req, { space: run.space }) : [];
+    if (waiting.length) hold[k] = waiting;
+  }
+  return { release, hold };
+}
 
 // When the flow's function looks at answers/ again after it starts to wait for a person: 1 s, 5 s, 30 s.
 const ASK_LOOKS = [1000, 5000, 30000];
@@ -110,6 +134,18 @@ export function handler({ agents, services = {}, failed } = {}) {
     // too: one found beside the wait for a person would be held back like the others.
     const loop = async () => {
     while (!TERMINAL.includes(run.state)) {
+      // 0. A step that requires blocks of its space waits for them (alta-knowledge-0.1 §7): held, or released.
+      const readyNow = R.ready(flow, run);
+      if (readyNow.some(k => R.stepRequires(flow, k, run)) || Object.values(run.steps).some(R.heldForBlocks)) {
+        const b = await step.run(`blocks-${++n}`, () => blockStates(flow, run, readyNow));
+        if (b.release.length || Object.keys(b.hold).length) {
+          const at = await step.run(`clock-${++n}`, () => iso());
+          for (const k of b.release) run = R.releaseBlocks(flow, run, k);
+          for (const [k, waiting] of Object.entries(b.hold)) run = R.holdForBlocks(flow, run, k, waiting, at);
+          await save("blocks");
+          continue;
+        }
+      }
       // 1. Begin what is ready. A step that failed and may retry first waits its `retry.wait`, beside the others.
       const begun = [], sleeps = [];
       for (const key of R.ready(flow, run)) {
@@ -126,7 +162,8 @@ export function handler({ agents, services = {}, failed } = {}) {
         for (const key of begun) run = R.begin(flow, run, key, at);
         await save("begin");
       }
-      const asking = Object.keys(run.steps).filter(k => run.steps[k].state === "asking");
+      const asking = Object.keys(run.steps).filter(k => run.steps[k].state === "asking" && !R.heldForBlocks(run.steps[k]));
+      const held = Object.keys(run.steps).some(k => R.heldForBlocks(run.steps[k]));
       // 2. Answers already there.
       if (asking.length) {
         // A person took the run up again while others are asked (alta-flow retry): its failed steps wait again.
@@ -147,7 +184,7 @@ export function handler({ agents, services = {}, failed } = {}) {
           const limited = service && F.serviceLimit(flow, service) !== null ? services[service] : null;
           const doing = limited
             // Its turn comes when the service has a place; a call that could not be made at all fails the step.
-            ? step.invoke(name, { function: limited, data: { run: id, flow: flow.id, service, key }, timeout: "30d" })
+            ? step.invoke(name, { function: limited, data: { run: id, flow: flow.key ?? flow.id, service, key }, timeout: "30d" })
               .catch(e => ({ key, outcome: { ok: false, error: String(e?.message ?? e) } }))
             : step.run(name, async () => {
               const outcome = await doStep({ flow, flowDir, dir, run: snapshot, key, agents });
@@ -163,12 +200,18 @@ export function handler({ agents, services = {}, failed } = {}) {
           // its file is in answers/. A few looks once the wait is armed take it (an early answer is never lost).
           ASK_LOOKS.forEach((ms, i) => inflight.set(`asklook:${w}:${i}`, step.sleep(`ask-look-${w}-${i}`, ms).then(() => ({ askLook: `asklook:${w}:${i}` }))));
         }
+        // A held step: a block confirmed or proposed wakes the loop, which reads the profile again (at most a week apart).
+        if (held && !inflight.has("block:0")) BLOCK_EVENTS.forEach((event, i) => {
+          const w = ++n;
+          inflight.set(`block:${i}`, step.waitForEvent(`block-${w}`, { event, timeout: "7d" }).then(() => ({ block: `block:${i}` })));
+        });
       }
       const going = [...inflight.values(), ...(asking.length && waiter ? [waiter] : [])];
       if (!going.length) break;
       // 4. The first to end moves the run.
       const first = await Promise.race(going);
       if (first.askLook) { inflight.delete(first.askLook); continue; }   // the next turn peeks at answers/
+      if (first.block) { inflight.delete("block:0"); inflight.delete("block:1"); continue; }   // the next turn reads the profile
       if (first.wake) { inflight.delete(`wake:${first.wake}`); rested.add(first.mark); continue; }
       if (first.look) {
         const { look: key, attempt, i } = first;
@@ -223,11 +266,11 @@ export function flowFunctions(inngest, flow, opts = {}) {
     if (atOnce === null) continue;
     services[sv.id] = inngest.createFunction(
       {
-        id: `alta-flow-${flow.id}-service-${sv.id}`,
+        id: `alta-flow-${flow.key ?? flow.id}-service-${sv.id}`,
         name: `${flow.title?.en ?? flow.id}: ${sv.title?.en ?? sv.id}`,
         retries: RETRIES,
         concurrency: { limit: atOnce },
-        triggers: [{ event: SERVICE, if: `event.data.flow == "${flow.id}" && event.data.service == "${sv.id}"` }],
+        triggers: [{ event: SERVICE, if: `event.data.flow == "${flow.key ?? flow.id}" && event.data.service == "${sv.id}"` }],
         cancelOn: [{ event: CANCEL, if: "async.data.run == event.data.run" }],
       },
       serviceHandler(opts),
@@ -264,9 +307,10 @@ export function triggerHandler(flowId, index, { folderOf, schedule = false } = {
  * filter, or a cron), and how its starts are paced. `quiet` is Inngest's debounce, `limit` its throttle (the events
  * beyond wait) or its rate limit (they start nothing), `key` the key of each. Pure; exported for tests.
  */
-export function triggerOptions(t) {
+export function triggerOptions(t, space) {
   if (t.schedule !== undefined) return { triggers: [{ cron: t.tz ? `TZ=${t.tz} ${t.schedule}` : t.schedule }] };
-  const expr = whenExpression(t.when);
+  // A flow of a space other than default hears only the events of its space (RFC 0020 §7).
+  const expr = [whenExpression(t.when), space ? `event.data.space == ${JSON.stringify(space)}` : ""].filter(Boolean).join(" && ");
   const key = t.key ? { key: `event.data.${t.key}` } : {};
   const over = t.limit?.over ?? "wait";
   return {
@@ -281,12 +325,12 @@ export function triggerOptions(t) {
 export function triggerFunctions(inngest, flow, opts = {}) {
   return (flow.on ?? []).map((t, i) => inngest.createFunction(
     {
-      id: `alta-flow-${flow.id}-on-${i + 1}`,
+      id: `alta-flow-${flow.key ?? flow.id}-on-${i + 1}`,
       name: `${flow.title?.en ?? flow.id}: ${t.schedule !== undefined ? `at ${t.schedule}` : `on ${t.event}`}`,
       retries: RETRIES,
-      ...triggerOptions(t),
+      ...triggerOptions(t, flow.key ? keyOf(flow.key).space : undefined),
     },
-    triggerHandler(flow.id, i, { ...opts, schedule: t.schedule !== undefined }),
+    triggerHandler(flow.key ?? flow.id, i, { ...opts, schedule: t.schedule !== undefined }),
   ));
 }
 
@@ -294,12 +338,12 @@ export function triggerFunctions(inngest, flow, opts = {}) {
 export function flowFunction(inngest, flow, opts = {}) {
   return inngest.createFunction(
     {
-      id: `alta-flow-${flow.id}`,
+      id: `alta-flow-${flow.key ?? flow.id}`,
       name: flow.title?.en ?? flow.id,
       retries: RETRIES,
       // `event.data.event` is the start event of the function that failed
       onFailure: async ({ event, error }) => { stopped(event?.data?.event?.data?.run, error ?? event?.data?.error, event?.data?.event?.id); },
-      triggers: [{ event: START, if: `event.data.flow == "${flow.id}"` }],
+      triggers: [{ event: START, if: `event.data.flow == "${flow.key ?? flow.id}"` }],
       cancelOn: [{ event: CANCEL, if: "async.data.run == event.data.run" }],
     },
     handler(opts),

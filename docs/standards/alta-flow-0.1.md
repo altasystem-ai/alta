@@ -1,7 +1,7 @@
 # alta.flow/0.1: a flow of work
 
 Code: `core/flows/flow.ts` (types, `checkFlow`, `flowWarnings`), `core/flows/run.ts` (`alta.run/0.1`: the run and the
-only rules that move it), `server/flows/` (the doers, the store, the local engine, the `alta-flow` command),
+only rules that move it), `core/flows/pick.ts` (a pick's `items.json`, its answer and `picked.json`, §5.4), `server/flows/` (the doers, the store, the local engine, the `alta-flow` command),
 `runners/inngest/` (the same rules on Inngest), `server/routes/flows.mjs` and `server/flows/views.mjs` (the API, §12),
 `docs/standards/schemas/alta.flow.schema.json`. Tests: `tests/flows.test.ts`, `tests/flows-inngest.test.ts`,
 `tests/flows-api.test.ts`. Examples: `examples/flow/translate-review`, `examples/flow/course-localization`. Demo:
@@ -65,6 +65,7 @@ Flow {
   services?: Service[]
   steps: Step[]                          1 to 64
   outputs?: <name>[]                     what the run delivers
+  requires?: Requires                    the blocks of the space's profile a run waits for (§3.2)
   skills?: <name>[]                      names steps write that are skill folders the machine keeps (below)
 }
 Input {
@@ -107,6 +108,26 @@ front matter, a file that is not text, a link, too large) ends the run `failed` 
 stays in the run's folder. A name whose step was skipped is not kept. The same run never adds two revisions. Nothing
 is given to an agent by a flow: that is the executor `skill.give`, with the owner's agreement.
 
+### 3.2 Waiting for the profile of a space (`requires`)
+
+A flow, or an agent step, may wait for blocks of the profile of its space ([alta-knowledge-0.1](alta-knowledge-0.1.md)
+§7):
+
+```
+Requires { blocks: { <block>: "proposed" | "confirmed" } }   1 to 8; proposed means at least proposed
+```
+
+The blocks are ones the flow's `chart` declares or reads (`knowledge`, alta-chart-0.1 §9): its id, or `<chart id>/<id>`
+for a chart block. A flow with `requires` names its `chart`; a step's `requires` is on an agent step only
+(`flow.requires`). A flow whose requirement does not hold does not start: a person's start is refused with one line
+per block ("Waits for the block offer to be confirmed." / « Attend que le bloc offer soit confirmé. »); a start by an
+event or a time starts nothing and says why in the server's log of triggers. A step whose requirement does not hold
+when it would start is `asking` (§6) with `note: "block:<key>"`, and starts once the block holds. Every engine reads
+the profile through the same pure function, `blocksHold` (`core/knowledge/profile.ts`).
+
+```json
+"requires": { "blocks": { "offer": "confirmed", "voice": "proposed" } }
+```
 ### 3.1 Starting on an event (`on`)
 
 A flow starts when a person starts it. With `on`, it also starts by itself when an event of the machine
@@ -160,7 +181,11 @@ Step {
   agent?: <agent id of the chart>        by agent
   brief?: "briefs/<step>.md"             by agent: required; by human: what the person is shown
   run?: "scripts/<file>.mjs|.js|.py|.sh" by script
-  ask?: "review" | "files" | "text"      by human
+  ask?: "review" | "files" | "text" | "pick"   by human
+  items?: <name>                         ask pick: a name an earlier step writes (in its `after`, directly or not)
+  pick?: { min?: 0…50, max?: 1…50 }      ask pick: how many may be kept; default min 0, max all
+  agreeable?: true                       ask review: a standing agreement of the owner may answer it
+                                         (alta-decisions-0.1 §3)
   to?: Text                              by human: who is asked ("the client"); shown to people, never read by an engine
   service?: <service id>                 by agent or script: the online service it calls
   after?: <step id>[]                    what must be done (or skipped) first
@@ -175,6 +200,7 @@ Step {
   tools?: AltaTool[]                     by agent: alta-runtime §6, the tools it must be allowed for this step
   spends?: "none" | "model" | "service"
   timeout?: Duration                     90s, 30m, 2h, 7d; default 1h for an agent or a script
+  requires?: Requires                    by agent: the blocks it waits for before it starts (§3.2)
 }
 Emit {
   event: chart.<chart id>.<name> | custom.<name>      never a name of the catalog: the engine says those itself
@@ -201,7 +227,9 @@ reads names and writes names; the engine never looks inside what they write.
   ```
 
   At most 100 items (a list with none is a list too); each `id` matches `^[a-z][a-z0-9-]{0,31}$` (it names a folder of the run:
-  `work/<name>@<id>/`), each once; `title` is one line of 120 characters at most, shown to people in place of the id.
+  `work/<name>@<id>/`), each once; `title` is one line of 120 characters at most, shown to people in place of the id;
+  `file`, optional, a relative path of that folder (the rules of a file view, §12). A pick reads the same file
+  (§5.4), with its own bounds on top: 1 to 50 items, each with a title.
   An item may carry other keys (an author, a year): they are the flow's own, read by its steps, never by the engine.
   A step done without that file, or with a file that is not such a list, failed (a retry, or a round more, may write
   it right). The run keeps the list in `lists` (§6); until it is written, the steps of its items have no instance and
@@ -298,7 +326,7 @@ runs Claude models only). A flow with no chart next to it sends the message alon
 `.py`, `sh` for `.sh`). Standard input is one JSON document:
 
 ```
-{ "schema": "alta.flow-step/0.1", "run", "flow": { id, version }, "step", "item"?, "round",
+{ "schema": "alta.flow-step/0.1", "run", "flow": { id, version }, "space"?, "step", "item"?, "round",
   "inputs": { <choice and text inputs> }, "reads": { <name>: path | paths | { <item>: path } },
   "writes": { <name>: folder }, "comments": [ { round, from, text, at } ], "dir" }
 ```
@@ -308,7 +336,10 @@ a join gets one folder per item); an input is its value: a `file` input the **fi
 (`inputs/<name>/<file>`), a `files` input a list of paths, a `text` its text, a choice its id. A name left out (a
 skipped writer, an input not given) is absent.
 
-Its environment holds `PATH`, `HOME`, `LANG`, `ALTA_FLOW_RUN`, `ALTA_FLOW_STEP`, `ALTA_FLOW_ITEM`, `ALTA_FLOW_DIR`, and
+`space` is the run's space (§6), absent for the machine scope.
+
+Its environment holds `PATH`, `HOME`, `LANG`, `ALTA_FLOW_RUN`, `ALTA_FLOW_STEP`, `ALTA_FLOW_ITEM`, `ALTA_FLOW_DIR`,
+`ALTA_SPACE` (the run's space, when it has one: `alta-event emit` and the SDK's `emit` take it), and
 the secret of its service when it has one, and the engine's variables named `FLOW_*` (the flow's own settings, never a
 secret): nothing else of the engine's environment. Exit 0 is success; its last line
 may be the outcome (§5.3). Its output is kept in `logs/` of the run.
@@ -331,6 +362,19 @@ event `agent.refused` says it (alta-event-0.1 §2).
 
 The run waits (`asking`). `review`: the person says yes, or no with a comment (required). `files`: the person gives
 files, copied into the step's first `writes` folder. `text`: the person writes a text, kept as `text.md` there.
+`pick`: the person keeps some of the items the step named by `items` proposed in its `items.json` (1 to 50 items,
+each `{ id, title, file? }`, the grammar of a list, §4); the step writes `picked.json` (`{ picked, left, comment? }`) in its first `writes` folder,
+and a step after it reads that folder like any other. A missing or malformed `items.json` fails the step that wrote it
+(`<step instance> wrote no valid items.json under <name>`): both engines check it when that step says it is done
+(`server/flows/execute.mjs`), and the step's note says how many were kept (`<kept> of <proposed> kept`, `pickNote`),
+which `person.answered` carries as `picked`. With a `verdict`, keeping nothing is a no, with a comment:
+the step `back` runs again. The rules are `itemsProblems`, `pickProblem`, `pickedOf` and `pickOutcome`
+([alta-decisions-0.1](alta-decisions-0.1.md) §2).
+
+**`agreeable`.** On a `review` only, and never on one whose run goes on, before the next human step, into a step
+that spends on a paid service (`spends: "service"`, its own or its service's; `untilNextHuman`, `spendsService`): it
+lets the owner offer a standing agreement that answers the review yes, within limits
+([alta-decisions-0.1](alta-decisions-0.1.md) §3). It changes nothing by itself, and adding it is no widening.
 
 ## 6. The run (`alta.run/0.1`)
 
@@ -347,6 +391,8 @@ Run {
   skills?: { name, skill, revision }[]   the skills the engine kept when the run ended done (§3): the name written,
                                          the skill's name in the store, the revision it became
   cause?: { event, id, depth, events? }  the event that started it, when no person did (§3.1); events: how many, in a batch
+  space?: SpaceId                        the space of the instance whose flow it is (RFC 0020 §7, alta-spaces-0.1); its
+                                         events carry it; absent: the machine scope
   error?, startedAt, endedAt?
 }
 StepRun {
@@ -354,6 +400,9 @@ StepRun {
   round, tries, attempt                  attempt: how many times it began; an engine names each attempt by it
   comments: { round, from, text, at }[], verdict?, note?, error?, startedAt?, endedAt?
   refused?: true                         the step said it will not do the work (§5.3); `error` holds why
+  by?: "owner" | "cli" | "agreement"     a human step: who answered it, set by the server from where the answer
+                                         came (the page, the command line, a standing agreement); absent in a run
+                                         kept before: not said
 }
 ```
 
@@ -577,7 +626,7 @@ a script that calls a sandbox as a service (§3).
 
 `alta-flow` (`node server/flows/cli.mjs`): `add <folder>`, `remove <id>`, `list`, `check <folder | id>`,
 `approve <folder | id>`, `start <folder | id> name=value… [--title "<a few words>"] [--engine local|inngest]` (without `--engine`: §8.2),
-`status [run]`, `answer <run> <step> yes | no "<comment>" | --files <path>… | --text "<text>"`, `retry <run>`,
+`status [run]`, `answer <run> <step> yes | no "<comment>" | --files <path>… | --text "<text>" | --pick <id,id> ["<comment>"]`, `retry <run>`,
 `cancel <run>`, `resume`. A choices or files input takes `name=a,b`.
 
 ## 10. What a flow is not
@@ -592,6 +641,9 @@ a script that calls a sandbox as a service (§3).
 
 `checkFlow(flow, { files?, agents? })`: every message ends with its rule id, `(flow.<rule>)`; the rules and their fixes
 are in `packages/sdk/src/rules.ts` (errors page of the docs). `alta lint flow.json` reads it like any content file.
+A pick says what it keeps (`flow.pick`: `items` naming what an earlier step writes, `min` not above `max`, a
+`writes`; `items` and `pick` on a pick only); `agreeable` is on a review whose next steps spend no paid service
+(`flow.agreeable`).
 `flowWarnings`: no chart or folder given, a title without French, an agent or script step without timeout, no outputs.
 
 ## 12. Over HTTP: the flows API
@@ -616,7 +668,8 @@ POST /api/flows/<id>/runs                { inputs, title?, engine? } → 201 { r
                                          or { error: "secret not set", secrets: FlowSecret[], problems, place }: a secret
                                          its script steps need is not set on the machine (§7); nothing started
 PUT  /api/flows/uploads/<file name>      the file as it is, streamed to uploads/<random>/<name>, ≤ 8 GB → 201 { path, size }
-POST /api/flows/runs/<run>/answer        { key, decision?, comment?, text?, files?, by? } → { run: RunSummary }
+POST /api/flows/runs/<run>/answer        { key, decision?, comment?, text?, files?, picked? } → { run: RunSummary };
+                                         400 for a `by` in the body: who answered is the server's to say
 POST /api/flows/runs/<run>/cancel        → { run: RunSummary }
 POST /api/flows/runs/<run>/retry         → { run: RunSummary }: a failed run goes on from where it failed; 409 when it did not fail
 POST /api/flows/<id>/approve             { files } as /digests gave them → { unapproved: [] }; 409 { error, files } when the folder
@@ -629,13 +682,23 @@ FlowSummary { id, version, title, summary?, steps, by: { agent, script, human },
 RunSummary  { id, title?, flow: { id, version }, state, engine?, error?, startedAt, endedAt?,
               progress: { done, total }            instances done or skipped / all instances
               asking }                             instances waiting for a person
-AskingRow   { run, runTitle?, flow, flowTitle, key, step, item?, title, ask, to?, since }   oldest first
+AskingRow   { run, runTitle?, flow, flowTitle, key, step, item?, title, ask?, block?, to?, since, count?, space? }
+                                                   oldest first; count: a pick, how many items are proposed; block: an
+                                                   agent step held for a block of its space (§3.2, the key it waits
+                                                   for), no ask; space: the run's
 FlowSecret  { name, service, set }                 a secret a script step's service names; `set`: in the server's
                                                    environment or secrets.env; never its value. secretsPlace: that file
 Engine      { id, title, available, default?, dashboard? }   default: the engine a run starts on when none is asked;
                                                           dashboard: the engine's own interface, when it answers
 ```
 
+- **Who answered.** The server sets `StepRun.by` (§6) from where the answer came, never from the body: a page of a
+  browser (it always sends `Sec-Fetch-Site`, which a page cannot take off) is `owner`, any other program holding the
+  token (`alta flow answer`) is `cli`; `alta-flow answer` writes `cli` itself, and a standing agreement of the owner
+  `agreement` ([alta-decisions-0.1](alta-decisions-0.1.md) §3). This tells a page from the command line; it is not a
+  proof of the owner's gesture.
+- **A pick** takes `picked` (the ids kept) and `comment?`; the server reads the items from the `items.json` the step
+  chooses among, refuses an answer `pickProblem` refuses (400), and writes `picked.json` (§5.4).
 - **Files stay in their folder.** A file view takes a relative path, never `..`, an absolute path, a dot folder or a
   symbolic link on the way; it gives the text of a UTF-8 file, at most 256 KB (`truncated` beyond), else `binary`.
 - **A file a page gives is a file it sent.** A file input of a run and a person's `files` are paths the server gave

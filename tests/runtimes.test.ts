@@ -49,7 +49,7 @@ describe("the manifest", () => {
     expect(T.toolsFloor()).toEqual(["shell.session", "agent.spawn", "runtime.admin", "secrets.use", "computer.use"]);
     expect(T.netTools()).toEqual(["web.browse", "web.search", "web.fetch", "channel.send", "media.make"]);
     expect(T.multiTools()).toEqual(["agent.start", "agent.send", "agent.spawn", "agent.wait"]);
-    expect(runtimeSettings(RT)).toEqual(["talk.provider", "talk.speechLocale", "update.channel", "update.checkOnStart"]);
+    expect(runtimeSettings(RT)).toEqual(["talk.provider", "talk.speechLocale", "update.channel", "update.checkOnStart", "tools.sessions.visibility"]);
     expect([...CONFIG_PATHS]).toEqual(runtimeSettings());
     expect(runtimeSettings("nope")).toEqual([]);
     expect(runtimeBins([MANIFEST])).toEqual(["~/.openclaw/bin"]);
@@ -348,18 +348,20 @@ describe("the Alta tools (§6)", () => {
   it("the table is the one of the spec, ids exactly as written", () => {
     const doc = readFileSync(join(ROOT, "docs/standards/alta-runtime-0.1.md"), "utf8");
     const rows = doc.slice(doc.indexOf("## 6. Tools in permissions"), doc.indexOf("## 7.")).split("\n").filter(l => /^\| `/.test(l));
-    const ids: string[] = [], cols = { floor: [] as string[], net: [] as string[], multi: [] as string[], inner: [] as string[] };
+    const ids: string[] = [], cols = { floor: [] as string[], net: [] as string[], multi: [] as string[], inner: [] as string[], peer: [] as string[] };
     for (const r of rows) {
       const cells = r.split("|").map(c => c.trim());
       const names = [...cells[1].matchAll(/`([^`]+)`/g)].map(m => m[1]).filter(n => !n.includes("<"));
       ids.push(...names);
-      (["floor", "net", "multi", "inner"] as const).forEach((k, i) => { if (cells[3 + i] === "✓") cols[k].push(...names); });
+      (["floor", "net", "multi", "inner", "peer"] as const).forEach((k, i) => { if (cells[3 + i] === "✓") cols[k].push(...names); });
     }
     expect(T.TOOLS.map(t => t.id)).toEqual(ids);
     expect(T.toolsFloor()).toEqual(cols.floor);
     expect(T.netTools()).toEqual(cols.net);
     expect(T.multiTools()).toEqual(cols.multi);
     expect(T.TOOLS.filter(t => t.inner).map(t => t.id)).toEqual(cols.inner);
+    expect(T.peerTools()).toEqual(cols.peer);
+    expect(T.peerTools()).toEqual(["thread.open", "thread.read"]);
     for (const id of ids) expect(id, id).toMatch(/\./);
   });
   it("isAltaTool: the table and mcp.<server>.<tool>, nothing else", () => {
@@ -367,7 +369,9 @@ describe("the Alta tools (§6)", () => {
     for (const no of ["read", "exec", "fs.delete", "mcp.gbrain", "mcp.Gbrain.recall", "mcp.a.b.c", "", 3]) expect(T.isAltaTool(no), String(no)).toBe(false);
   });
   it("the OpenClaw manifest maps every Alta tool of its column, one unit each, runtime.admin to two", () => {
-    expect(Object.keys(MANIFEST.tools.map).length).toBe(31);
+    expect(Object.keys(MANIFEST.tools.map).length).toBe(37);
+    // The tools Alta's own server serves are units of the server `alta`, written per instance at agent.render.
+    for (const [t, n] of Object.entries(T.ALTA_SERVED)) expect(MANIFEST.tools.map[t], t).toBe(`alta__${n}`);
     expect(MANIFEST.tools.map["runtime.admin"]).toEqual(["gateway", RT]);
     expect(MANIFEST.tools.map["board.claim"]).toBe("workboard_claim");
     expect(MANIFEST.tools.mcp).toBe("{server}__{tool}");
@@ -383,7 +387,7 @@ describe("the Alta tools (§6)", () => {
     expect(t.on).toEqual(["terminal"]);
     expect(t.off).toEqual(["file", "browser", "web", "memory"]);
     expect(T.translateTools({ allow: ["fs.read", "fs.write"], deny: [] }, GROUPED).on).toEqual(["file"]);
-    expect(T.translateTools({ allow: ["fs.read"], deny: [] }, MANIFEST).off.length).toBe(31);
+    expect(T.translateTools({ allow: ["fs.read"], deny: [] }, MANIFEST).off.length).toBe(37);
   });
   it("rule 3: an allowed tool with a unit off, or that the runtime does not map, is narrowed; never widened", () => {
     expect(T.translateTools({ allow: ["fs.read", "code.run"], deny: [] }, GROUPED)).toMatchObject({ on: [], narrowed: ["fs.read", "code.run"] });
@@ -410,7 +414,7 @@ describe("the Alta tools (§6)", () => {
     expect(JSON.parse(JSON.stringify(J.TOOLS))).toEqual(JSON.parse(JSON.stringify(T.TOOLS)));
     expect(J.MCP_TOOL.source).toBe(T.MCP_TOOL.source);
     expect(J.UNIT.source).toBe(T.UNIT.source);
-    expect([J.toolsFloor(), J.netTools(), J.multiTools()]).toEqual([T.toolsFloor(), T.netTools(), T.multiTools()]);
+    expect([J.toolsFloor(), J.netTools(), J.multiTools(), J.peerTools()]).toEqual([T.toolsFloor(), T.netTools(), T.multiTools(), T.peerTools()]);
     const names = [...T.TOOLS.map(t => t.id), "mcp.gbrain.recall", "mcp.x.y", "read", "nope"];
     for (const n of names) expect([J.isAltaTool(n), J.isInnerTool(n)], n).toEqual([T.isAltaTool(n), T.isInnerTool(n)]);
     const manifests = [MANIFEST, GROUPED, ...RUNTIMES, { tools: {} }, {}];

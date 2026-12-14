@@ -6,7 +6,7 @@
 //   alta flow start <flow> [name=value…]    starts a run; a file input is a local path, sent to the server first
 //   alta flow runs [<flow>]                 the runs, newest first
 //   alta flow status <run> [--watch]        one run step by step, with the exact command that answers a waiting step
-//   alta flow answer <run> <step[@item]> yes | no "<comment>" | --text "<text>" | --files <path>…
+//   alta flow answer <run> <step[@item]> yes | no "<comment>" | --text "<text>" | --files <path>… | --pick <id,id> ["<comment>"]
 //   alta flow retry <run>
 //   alta flow cancel <run>
 //   alta flow approve <flow> [--yes]        the files of a flow and their sha256; with --yes, approves them as shown
@@ -32,10 +32,10 @@ const day = (s: unknown) => (typeof s === "string" ? s.slice(0, 16).replace("T",
 const pad = (s: unknown, n: number) => String(s ?? "").padEnd(n);
 const q = (s: string) => (/^[\w@.,:/=+-]+$/.test(s) ? s : `"${s.replace(/(["\\$`])/g, "\\$1")}"`);
 
-export interface FlowOptions { json?: boolean; server?: string; title?: string; engine?: string; watch?: boolean; text?: string; files?: boolean; by?: string; yes?: boolean; intervalMs?: number }
+export interface FlowOptions { json?: boolean; server?: string; title?: string; engine?: string; watch?: boolean; text?: string; files?: boolean; pick?: string; yes?: boolean; intervalMs?: number }
 
 export async function flow(sub: string | undefined, words: string[], o: FlowOptions, io: ChartIO): Promise<number> {
-  const usage = () => { io.err("usage: alta flow list | show <flow> | start <flow> [name=value…] [--title <words>] [--engine local|inngest] | runs [<flow>] | status <run> [--watch] | answer <run> <step[@item]> yes | no \"<comment>\" | --text \"<text>\" | --files <path>… | retry <run> | cancel <run> | approve <flow> [--yes]"); return 2; };
+  const usage = () => { io.err("usage: alta flow list | show <flow> | start <flow> [name=value…] [--title <words>] [--engine local|inngest] | runs [<flow>] | status <run> [--watch] | answer <run> <step[@item]> yes | no \"<comment>\" | --text \"<text>\" | --files <path>… | --pick <id,id> [\"<comment>\"] | retry <run> | cancel <run> | approve <flow> [--yes]"); return 2; };
   if (!sub || !(SUBS as readonly string[]).includes(sub)) return usage();
   const [first, ...more] = words;
   const n = words.length;
@@ -46,7 +46,7 @@ export async function flow(sub: string | undefined, words: string[], o: FlowOpti
   if (o.engine !== undefined && (sub !== "start" || !["local", "inngest"].includes(o.engine))) { io.err("--engine: local or inngest, for alta flow start"); return 2; }
   if (o.title !== undefined && sub !== "start") return usage();
   if (o.watch && sub !== "status") return usage();
-  if ((o.text !== undefined || o.files || o.by !== undefined) && sub !== "answer") return usage();
+  if ((o.text !== undefined || o.files || o.pick !== undefined) && sub !== "answer") return usage();
   if (o.yes && sub !== "approve") return usage();
   const s = server(o.server);
   if (typeof s === "string") { io.err(s); return 2; }
@@ -156,7 +156,7 @@ async function runs(s: Server, id: string | undefined, o: FlowOptions, io: Chart
 
 /** The command that answers a waiting instance, as a person types it. */
 export const answerCommand = (run: string, key: string, ask: string) =>
-  ask === "review" ? `alta flow answer ${run} ${key} yes   (or: no "<what to change>")` : ask === "text" ? `alta flow answer ${run} ${key} --text "<text>"` : `alta flow answer ${run} ${key} --files <path>…`;
+  ask === "review" ? `alta flow answer ${run} ${key} yes   (or: no "<what to change>")` : ask === "pick" ? `alta flow answer ${run} ${key} --pick <id,id>   (the ids of the items proposed)` : ask === "text" ? `alta flow answer ${run} ${key} --text "<text>"` : `alta flow answer ${run} ${key} --files <path>…`;
 
 /** One run step by step (the spirit of `alta-flow status <run>`), with what is asked and how to answer. */
 export function runLines(d: Json): string[] {
@@ -274,10 +274,14 @@ async function start(s: Server, id: string, pairs: string[], o: FlowOptions, io:
 
 async function answer(s: Server, id: string, rest: string[], o: FlowOptions, io: ChartIO): Promise<number> {
   const [key, ...words] = rest;
-  const shape = `alta flow answer ${id} <step[@item]> yes | no "<comment>" | --text "<text>" | --files <path>…`;
+  const shape = `alta flow answer ${id} <step[@item]> yes | no "<comment>" | --text "<text>" | --files <path>… | --pick <id,id> ["<comment>"]`;
   if (!key || !KEY.test(key)) throw new UsageError(`usage: ${shape}`);
   const body: Json = {};
-  if (o.text !== undefined) { if (o.files || words.length) throw new UsageError(`usage: ${shape}`); body.text = o.text; }
+  if (o.pick !== undefined) {
+    if (o.text !== undefined || o.files || words.length > 1) throw new UsageError(`usage: ${shape}`);
+    body.picked = o.pick.split(",").map(x => x.trim()).filter(Boolean);
+    if (words[0] !== undefined) body.comment = words[0];
+  } else if (o.text !== undefined) { if (o.files || words.length) throw new UsageError(`usage: ${shape}`); body.text = o.text; }
   else if (o.files) {
     if (!words.length) throw new UsageError("--files: one local path or more");
     body.files = [];
@@ -288,7 +292,6 @@ async function answer(s: Server, id: string, rest: string[], o: FlowOptions, io:
     if (words[1] !== undefined) body.comment = words[1];
     if (body.decision === "no" && !body.comment) throw new UsageError(`a no says what to change: alta flow answer ${id} ${key} no "<what to change>"`);
   } else throw new UsageError(`usage: ${shape}`);
-  if (o.by !== undefined) body.by = o.by;
   const r = await s.post(`/api/flows/runs/${id}/answer`, { key, ...body });
   if (r.status === 404) { io.err(`${id}: no such run on this machine (alta flow runs)`); return 1; }
   if (r.status === 400 || r.status === 409) { io.err(`not taken: ${why(r.body)}\nsee the run: alta flow status ${id}`); return 1; }

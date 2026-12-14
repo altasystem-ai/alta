@@ -15,6 +15,8 @@ const { riskOf } = await import("../core/charts/risk");
 const { mcpSpec } = await import("../core/charts/mcp");
 const { requiredCapabilities: requiredCaps } = await import("../core/runtimes/capabilities") as any;
 const { readChartFolder } = await import("../packages/sdk/src/node");
+const { mcpInput } = await import("../server/runtimes/mcp-input.mjs" as any);
+const { renderInput } = await import("../server/runtimes/render-input.mjs" as any);
 
 const SCOUT = join(ROOT, "examples/chart-agent/issue-scout");
 const scout = () => JSON.parse(readFileSync(join(SCOUT, "chart.json"), "utf8"));
@@ -23,11 +25,11 @@ const rules = (c: any) => lint(c).map(p => /\(([a-z.-]+)\)$/.exec(p)?.[1]);
 const withServer = (change: (s: any) => any) => { const c = scout(); c.mcp.github = change(c.mcp.github); return c; };
 
 describe("the validator", () => {
-  it("the example passes; Alta's own flows engine registers the events server", () => {
+  it("the example passes; no chart declares Alta's own server (the engine registers it per instance)", () => {
     expect(lint(scout())).toEqual([]);
     expect(chartWarnings(scout(), { files: readChartFolder(SCOUT) })).toEqual([]);
     const flows = JSON.parse(readFileSync(join(ROOT, "modules/flows-inngest/chart.json"), "utf8"));
-    expect(flows.mcp.events.from).toEqual({ alta: "events" });
+    expect(flows.mcp).toBeUndefined();
   });
   it("each way a server is wrong is said", () => {
     expect(rules(withServer(s => ({ ...s, from: { npm: s.from.npm, version: "^2025.4.8" } })))).toContain("chart.mcp");
@@ -40,7 +42,7 @@ describe("the validator", () => {
     expect(rules(withServer(s => ({ ...s, env: { GITHUB_PERSONAL_ACCESS_TOKEN: "secret:nope" } })))).toContain("chart.mcp-secret");
     expect(rules(withServer(s => ({ ...s, env: {} })))).toContain("chart.mcp-secret");
     expect(rules(withServer(s => ({ ...s, env: { ...s.env, PATH: "/tmp" } })))).toContain("chart.mcp");
-    // Alta's own servers are Alta's charts' only.
+    // Alta's own server is no chart's: the engine registers it per instance.
     expect(rules(withServer(() => ({ from: { alta: "events" } })))).toContain("chart.mcp-alta");
     const c = scout(); c.mcp = { alta: c.mcp.github };
     expect(rules(c)).toContain("chart.mcp-alta");
@@ -74,6 +76,35 @@ describe("the install plan, the consent, the risk", () => {
     expect(consent.hint.en).toMatch(/- MCP server github: runs on this machine, from npm @modelcontextprotocol\/server-github 2025\.4\.8\. Asks for: A GitHub token that can read issues/);
     expect(consent.hint.fr).toMatch(/- Serveur MCP github : tourne sur cette machine/);
   });
+  it("an instance of a space other than default: its steps name the space, its proofs the runtime names (RFC 0020 §5)", () => {
+    const plan = installPlan(scout(), { space: "atelier" });
+    const step = (id: string): any => plan.install.steps.find(s => s.id === id);
+    expect(step("part-mcp-github").run.args).toMatchObject({ server: "github", chart: "issue-scout", space: "atelier" });
+    expect(step("part-mcp-github").check).toEqual({ type: "mcp", server: "atelier--github" });
+    expect(step("part-agent").run.args).toEqual({ agent: "scout", chart: "issue-scout", space: "atelier" });
+    expect(step("part-agent").check).toEqual({ type: "agent", id: "atelier--scout" });
+    expect(plan.install.steps.filter(s => s.id.startsWith("ready-")).map((s: any) => s.check)).toEqual([{ type: "agent", id: "atelier--scout" }, { type: "mcp", server: "atelier--github" }]);
+    expect(plan.remove.steps.map((s: any) => s.run.args.space)).toEqual(plan.remove.steps.map(() => "atelier"));
+    // default and the machine scope: the ids as written, no `space` argument
+    for (const o of [{ space: "default" }, {}]) {
+      const p = installPlan(scout(), o);
+      expect(p.install.steps.some((s: any) => s.run?.args?.space !== undefined)).toBe(false);
+      expect((p.install.steps.find(s => s.id === "part-agent") as any).check).toEqual({ type: "agent", id: "scout" });
+    }
+    // what the server hands the adapter for that instance: the server's runtime name, the label with the space
+    const dir = join(HOME, ".local/state/alta/spaces/atelier/charts/issue-scout");
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(join(dir, "release.json"), JSON.stringify({ chart: "issue-scout", version: scout().version, folder: SCOUT, revision: 2, space: "atelier", values: {} }));
+    expect(mcpInput({ chart: "issue-scout", server: "github", space: "atelier" })).toMatchObject({ name: "atelier--github", owner: { chart: "issue-scout", revision: 2, space: "atelier" } });
+    expect(renderInput({ chart: "issue-scout", agent: "scout", space: "atelier" })).toMatchObject({ agent: "atelier--scout", owner: { space: "atelier" } });
+    // a space id whose names would not fit: refused before the adapter is called
+    const long = "a".repeat(23);
+    const ldir = join(HOME, ".local/state/alta/spaces", long, "charts/issue-scout");
+    mkdirSync(ldir, { recursive: true });
+    writeFileSync(join(ldir, "release.json"), JSON.stringify({ chart: "issue-scout", version: scout().version, folder: SCOUT, revision: 1, space: long, values: {} }));
+    expect(mcpInput({ chart: "issue-scout", server: "github", space: long }).error).toMatch(/longer than the runtime takes for an MCP server \(30\)/);
+    expect(renderInput({ chart: "issue-scout", agent: "scout", space: long }).error).toMatch(/longer than the runtime takes \(30\)/);
+  });
   it("the risk names the code that runs and the online servers; a new server or source widens", () => {
     expect(riskOf(scout()).reasons.map(r => r.rule)).toContain("risk.mcp-code");
     const old = scout(), next = scout();
@@ -89,7 +120,7 @@ describe("the install plan, the consent, the risk", () => {
   it("the spec a runtime registers: values resolved, each secret named by its argument", () => {
     const c = { mcp: { docs: { from: { url: "https://mcp.example.com/mcp" }, headers: { Authorization: "Bearer secret:key", "X-Team": "$team" }, secrets: { key: { label: { en: "K", fr: "K" } } } } } };
     expect(mcpSpec(c, "docs", { team: "core" })).toMatchObject({ name: "docs", way: "url", headers: { Authorization: { secret: "secret1", prefix: "Bearer " }, "X-Team": "core" } });
-    expect(mcpSpec({ mcp: { events: { from: { alta: "events" } } } }, "events")).toMatchObject({ name: "alta", way: "alta" });
+    expect(mcpSpec({ mcp: { events: { from: { alta: "events" } } } }, "events")).toBeUndefined();
   });
 });
 

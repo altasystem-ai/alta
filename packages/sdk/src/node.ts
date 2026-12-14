@@ -71,7 +71,7 @@ export function packDir(dir: string): Packed {
 // loopback address only, never in the URL, and is never returned or written.
 
 export type EventFact = string | number | boolean;
-export interface SaidEvent { schema: "alta.event/0.1"; id: string; name: string; at: string; source: string; data: Record<string, EventFact> }
+export interface SaidEvent { schema: "alta.event/0.1"; id: string; name: string; at: string; source: string; space?: string; data: Record<string, EventFact> }
 export interface EmitOptions {
   /** The chart that declares the event: `emit("draft.ready", …, { chart: "studio" })` says `chart.studio.draft.ready`. */
   chart?: string;
@@ -79,6 +79,11 @@ export interface EmitOptions {
   id?: string;
   /** Who says it; by default the chart's id. */
   source?: string;
+  /**
+   * The space it happened in (RFC 0020 §7): a space id; by default `ALTA_SPACE` of the environment (a script step of a
+   * run of a space gets it), else none (the machine scope).
+   */
+  space?: string;
   /** For tests: another fetch, another home. */
   fetch?: typeof fetch;
   home?: string;
@@ -112,11 +117,12 @@ export async function emit(name: string, data: Record<string, EventFact> = {}, o
   const server = machineServer(opts.home ?? env.ALTA_USER_HOME ?? homedir());
   if (typeof server === "string") return { ok: false, error: server };
   const source = opts.source ?? opts.chart;
+  const space = opts.space ?? (env.ALTA_SPACE || undefined);
   try {
     const r = await (opts.fetch ?? fetch)(`${server.url}/api/events`, {
       method: "POST",
       headers: { "X-Alta-Token": server.token, Origin: server.url, "Content-Type": "application/json" },
-      body: JSON.stringify({ name: full, data, ...(opts.id ? { id: opts.id } : {}), ...(source ? { source } : {}) }),
+      body: JSON.stringify({ name: full, data, ...(opts.id ? { id: opts.id } : {}), ...(source ? { source } : {}), ...(space ? { space } : {}) }),
     });
     let body: { event?: SaidEvent; sent?: boolean | null; error?: string; problems?: string[] } = {};
     try { body = await r.json() as typeof body; } catch { /* no body */ }

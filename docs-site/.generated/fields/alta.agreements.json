@@ -1,0 +1,301 @@
+{
+ "schema": "alta.agreements",
+ "title": "alta.agreements/0.1: the owner's standing agreements, a yes with limits to one review of a flow (agreements.json)",
+ "description": "The owner's standing agreements: each a yes to one review of one flow of one chart instance, within limits, until a date.",
+ "objects": [
+  {
+   "object": "resources",
+   "anchor": "resources",
+   "description": "What it needs of the machine, written like Kubernetes resources, any subset: `cpu` (cores), `memory` and `disk` (quantities such as `\"16Gi\"`), `gpu`, `arch`. Where the machine has less, the owner reads what is missing.",
+   "fields": [
+    {
+     "name": "cpu",
+     "anchor": "resources-cpu",
+     "depth": 0,
+     "type": "number | string",
+     "required": false,
+     "description": "Cores: `4`, `\"4\"`, or `\"500m\"` for half a core.",
+     "bounds": "more than 0 to 1024"
+    },
+    {
+     "name": "memory",
+     "anchor": "resources-memory",
+     "depth": 0,
+     "type": "number | string",
+     "required": false,
+     "description": "Total memory, a quantity like Kubernetes: `\"16Gi\"`, `\"512Mi\"`, or decimal `\"16G\"`.",
+     "bounds": "more than 0"
+    },
+    {
+     "name": "disk",
+     "anchor": "resources-disk",
+     "depth": 0,
+     "type": "number | string",
+     "required": false,
+     "description": "Free space on the volume of the owner's home, a quantity like `\"20Gi\"`.",
+     "bounds": "more than 0"
+    },
+    {
+     "name": "gpu",
+     "anchor": "resources-gpu",
+     "depth": 0,
+     "type": "true",
+     "required": false,
+     "description": "`true`: a GPU the models can use (Apple Silicon's unified memory counts)."
+    },
+    {
+     "name": "arch",
+     "anchor": "resources-arch",
+     "depth": 0,
+     "type": "enum[]",
+     "required": false,
+     "description": "The processor families it runs on: `arm64`, `x64`.",
+     "values": [
+      "arm64",
+      "x64"
+     ],
+     "bounds": "at least 1 items"
+    }
+   ]
+  },
+  {
+   "object": "support",
+   "anchor": "support",
+   "description": "Where this content can be played: the systems, whether it works on a hosted machine, and what it needs from the machine. Absent: everywhere.",
+   "fields": [
+    {
+     "name": "platforms",
+     "anchor": "support-platforms",
+     "depth": 0,
+     "type": "object[]",
+     "required": true,
+     "description": "The systems it runs on, at least one.",
+     "bounds": "at least 1 items"
+    },
+    {
+     "name": "platforms.os",
+     "anchor": "support-platforms-os",
+     "depth": 1,
+     "type": "enum",
+     "required": true,
+     "description": "The system.",
+     "values": [
+      "macos",
+      "linux",
+      "windows"
+     ]
+    },
+    {
+     "name": "platforms.arch",
+     "anchor": "support-platforms-arch",
+     "depth": 1,
+     "type": "enum[]",
+     "required": false,
+     "description": "The processors it runs on (`arm64`, `x64`). Absent: all of them.",
+     "values": [
+      "arm64",
+      "x64"
+     ],
+     "bounds": "at least 1 items"
+    },
+    {
+     "name": "platforms.min",
+     "anchor": "support-platforms-min",
+     "depth": 1,
+     "type": "string",
+     "required": false,
+     "description": "The oldest version of the system it needs, e.g. `14` or `13.5`.",
+     "bounds": "matches `^\\d+(\\.\\d+){0,3}$`"
+    },
+    {
+     "name": "hosted",
+     "anchor": "support-hosted",
+     "depth": 0,
+     "type": "enum",
+     "required": false,
+     "description": "Whether it works on a hosted machine: `ok` (needs `linux` in the platforms), `limited` (needs a note for linux) or `no`. Absent: `ok` when linux is listed and nothing is needed, else `no`.",
+     "values": [
+      "ok",
+      "limited",
+      "no"
+     ]
+    },
+    {
+     "name": "needs",
+     "anchor": "support-needs",
+     "depth": 0,
+     "type": "enum[]",
+     "required": false,
+     "description": "What it needs from the machine: `gui`, `audio`, `gpu`, `keychain`, `sudo`, `terminal`, `local-device`. A hosted machine never has `gui`, `audio`, `keychain` or `local-device`.",
+     "values": [
+      "gui",
+      "audio",
+      "gpu",
+      "keychain",
+      "sudo",
+      "terminal",
+      "local-device"
+     ]
+    },
+    {
+     "name": "notes",
+     "anchor": "support-notes",
+     "depth": 0,
+     "type": "map of text",
+     "required": false,
+     "description": "A short note for the owner, per system (only for the systems it supports), e.g. what is limited there."
+    }
+   ]
+  },
+  {
+   "object": "agreements",
+   "anchor": "agreements",
+   "description": "The owner's standing agreements: each a yes to one review of one flow of one chart instance, within limits, until a date.",
+   "fields": [
+    {
+     "name": "schema",
+     "anchor": "agreements-schema",
+     "depth": 0,
+     "type": "\"alta.agreements/0.1\"",
+     "required": true,
+     "description": "The standard: `alta.agreements/0.1`."
+    },
+    {
+     "name": "paused",
+     "anchor": "agreements-paused",
+     "depth": 0,
+     "type": "boolean",
+     "required": true,
+     "description": "`true` stops every agreement at once; nothing they answered is undone."
+    },
+    {
+     "name": "agreements",
+     "anchor": "agreements-agreements",
+     "depth": 0,
+     "type": "object[]",
+     "required": true,
+     "description": "The agreements the owner gave, from the queue."
+    },
+    {
+     "name": "agreements.id",
+     "anchor": "agreements-agreements-id",
+     "depth": 1,
+     "type": "string",
+     "required": true,
+     "description": "Its id: `a_` then 6 to 16 lower-case letters or digits.",
+     "bounds": "matches `^a_[a-z0-9]{6,16}$`",
+     "when": "when `answer` is `yes`"
+    },
+    {
+     "name": "agreements.space",
+     "anchor": "agreements-agreements-space",
+     "depth": 1,
+     "type": "string",
+     "required": false,
+     "description": "The space of the instance. Absent: the machine scope.",
+     "bounds": "matches `^[a-z][a-z0-9-]{1,31}$`",
+     "when": "when `answer` is `yes`"
+    },
+    {
+     "name": "agreements.chart",
+     "anchor": "agreements-agreements-chart",
+     "depth": 1,
+     "type": "string",
+     "required": true,
+     "description": "The chart of the instance.",
+     "bounds": "matches `^[a-z][a-z0-9-]{1,40}$`",
+     "when": "when `answer` is `yes`"
+    },
+    {
+     "name": "agreements.flow",
+     "anchor": "agreements-agreements-flow",
+     "depth": 1,
+     "type": "string",
+     "required": true,
+     "description": "The flow's id.",
+     "bounds": "matches `^[a-z][a-z0-9-]{1,40}$`",
+     "when": "when `answer` is `yes`"
+    },
+    {
+     "name": "agreements.step",
+     "anchor": "agreements-agreements-step",
+     "depth": 1,
+     "type": "string",
+     "required": true,
+     "description": "The review it answers: a human step that asks review, marked agreeable.",
+     "bounds": "matches `^[a-z][a-z0-9-]{0,31}$`",
+     "when": "when `answer` is `yes`"
+    },
+    {
+     "name": "agreements.answer",
+     "anchor": "agreements-agreements-answer",
+     "depth": 1,
+     "type": "\"yes\"",
+     "required": true,
+     "description": "Always `yes`: an agreement never refuses, comments or picks."
+    },
+    {
+     "name": "agreements.limits",
+     "anchor": "agreements-agreements-limits",
+     "depth": 1,
+     "type": "object",
+     "required": true,
+     "description": "How often it may answer.",
+     "when": "when `answer` is `yes`"
+    },
+    {
+     "name": "agreements.limits.uses",
+     "anchor": "agreements-agreements-limits-uses",
+     "depth": 2,
+     "type": "integer",
+     "required": true,
+     "description": "At most this many answers, 1 to 20, in any window of `per`.",
+     "bounds": "1 to 20"
+    },
+    {
+     "name": "agreements.limits.per",
+     "anchor": "agreements-agreements-limits-per",
+     "depth": 2,
+     "type": "enum",
+     "required": true,
+     "description": "The window: `1d`, `7d` or `30d`.",
+     "values": [
+      "1d",
+      "7d",
+      "30d"
+     ]
+    },
+    {
+     "name": "agreements.until",
+     "anchor": "agreements-agreements-until",
+     "depth": 1,
+     "type": "string",
+     "required": true,
+     "description": "When it ends, 90 days after `givenAt` at most.",
+     "bounds": "matches `^\\d{4}-\\d{2}-\\d{2}T`",
+     "when": "when `answer` is `yes`"
+    },
+    {
+     "name": "agreements.digest",
+     "anchor": "agreements-agreements-digest",
+     "depth": 1,
+     "type": "string",
+     "required": true,
+     "description": "The sha256 of the flow's approval when it was given: a new version or a file approved again voids it.",
+     "bounds": "matches `^[0-9a-f]{64}$`",
+     "when": "when `answer` is `yes`"
+    },
+    {
+     "name": "agreements.givenAt",
+     "anchor": "agreements-agreements-givenat",
+     "depth": 1,
+     "type": "string",
+     "required": true,
+     "description": "When the owner gave it, as an ISO date and time.",
+     "bounds": "matches `^\\d{4}-\\d{2}-\\d{2}T`",
+     "when": "when `answer` is `yes`"
+    }
+   ]
+  }
+ ]
+}

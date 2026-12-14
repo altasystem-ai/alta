@@ -53,7 +53,7 @@ const versions = {};
 // Where each flow given on the command line is (the flows of this machine are found by their id).
 const given = new Map();
 function build(flows) {
-  served = flows.map(f => f.id);
+  served = flows.map(f => f.key ?? f.id);
   const folderOf = given.size ? id => given.get(id) ?? null : undefined;
   handler = flows.length ? serve({ client: inngest, functions: flows.flatMap(f => flowFunctions(inngest, f, { agents, failed: msg => new NonRetriableError(msg), folderOf })) }) : null;
 }
@@ -87,7 +87,7 @@ if (folders.length) {
   let seen = "";
   const follow = async first => {
     const now = servable(listLibrary());
-    const named = now.flows.map(f => `${f.id} ${versions[f.id] = f.version}`).join(", ");
+    const named = now.flows.map(f => `${f.key ?? f.id} ${versions[f.key ?? f.id] = f.version}`).join(", ");
     if (named !== seen && mark !== null && now.mark === mark) say(`served: ${named}`);
     seen = named;
     if (now.mark === mark) return;

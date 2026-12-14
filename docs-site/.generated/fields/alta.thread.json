@@ -1,0 +1,457 @@
+{
+ "schema": "alta.thread",
+ "title": "alta.thread/0.1: a thread between two agents of one space (thread.json, written by the engine)",
+ "description": "A thread between two agents of one space, as the engine keeps it in `<space home>/threads/<id>/thread.json`: who talks, about what, its turns and its result. Never the words of a turn: those are in `turns/<n>.md`.",
+ "objects": [
+  {
+   "object": "resources",
+   "anchor": "resources",
+   "description": "What it needs of the machine, written like Kubernetes resources, any subset: `cpu` (cores), `memory` and `disk` (quantities such as `\"16Gi\"`), `gpu`, `arch`. Where the machine has less, the owner reads what is missing.",
+   "fields": [
+    {
+     "name": "cpu",
+     "anchor": "resources-cpu",
+     "depth": 0,
+     "type": "number | string",
+     "required": false,
+     "description": "Cores: `4`, `\"4\"`, or `\"500m\"` for half a core.",
+     "bounds": "more than 0 to 1024"
+    },
+    {
+     "name": "memory",
+     "anchor": "resources-memory",
+     "depth": 0,
+     "type": "number | string",
+     "required": false,
+     "description": "Total memory, a quantity like Kubernetes: `\"16Gi\"`, `\"512Mi\"`, or decimal `\"16G\"`.",
+     "bounds": "more than 0"
+    },
+    {
+     "name": "disk",
+     "anchor": "resources-disk",
+     "depth": 0,
+     "type": "number | string",
+     "required": false,
+     "description": "Free space on the volume of the owner's home, a quantity like `\"20Gi\"`.",
+     "bounds": "more than 0"
+    },
+    {
+     "name": "gpu",
+     "anchor": "resources-gpu",
+     "depth": 0,
+     "type": "true",
+     "required": false,
+     "description": "`true`: a GPU the models can use (Apple Silicon's unified memory counts)."
+    },
+    {
+     "name": "arch",
+     "anchor": "resources-arch",
+     "depth": 0,
+     "type": "enum[]",
+     "required": false,
+     "description": "The processor families it runs on: `arm64`, `x64`.",
+     "values": [
+      "arm64",
+      "x64"
+     ],
+     "bounds": "at least 1 items"
+    }
+   ]
+  },
+  {
+   "object": "support",
+   "anchor": "support",
+   "description": "Where this content can be played: the systems, whether it works on a hosted machine, and what it needs from the machine. Absent: everywhere.",
+   "fields": [
+    {
+     "name": "platforms",
+     "anchor": "support-platforms",
+     "depth": 0,
+     "type": "object[]",
+     "required": true,
+     "description": "The systems it runs on, at least one.",
+     "bounds": "at least 1 items"
+    },
+    {
+     "name": "platforms.os",
+     "anchor": "support-platforms-os",
+     "depth": 1,
+     "type": "enum",
+     "required": true,
+     "description": "The system.",
+     "values": [
+      "macos",
+      "linux",
+      "windows"
+     ]
+    },
+    {
+     "name": "platforms.arch",
+     "anchor": "support-platforms-arch",
+     "depth": 1,
+     "type": "enum[]",
+     "required": false,
+     "description": "The processors it runs on (`arm64`, `x64`). Absent: all of them.",
+     "values": [
+      "arm64",
+      "x64"
+     ],
+     "bounds": "at least 1 items"
+    },
+    {
+     "name": "platforms.min",
+     "anchor": "support-platforms-min",
+     "depth": 1,
+     "type": "string",
+     "required": false,
+     "description": "The oldest version of the system it needs, e.g. `14` or `13.5`.",
+     "bounds": "matches `^\\d+(\\.\\d+){0,3}$`"
+    },
+    {
+     "name": "hosted",
+     "anchor": "support-hosted",
+     "depth": 0,
+     "type": "enum",
+     "required": false,
+     "description": "Whether it works on a hosted machine: `ok` (needs `linux` in the platforms), `limited` (needs a note for linux) or `no`. Absent: `ok` when linux is listed and nothing is needed, else `no`.",
+     "values": [
+      "ok",
+      "limited",
+      "no"
+     ]
+    },
+    {
+     "name": "needs",
+     "anchor": "support-needs",
+     "depth": 0,
+     "type": "enum[]",
+     "required": false,
+     "description": "What it needs from the machine: `gui`, `audio`, `gpu`, `keychain`, `sudo`, `terminal`, `local-device`. A hosted machine never has `gui`, `audio`, `keychain` or `local-device`.",
+     "values": [
+      "gui",
+      "audio",
+      "gpu",
+      "keychain",
+      "sudo",
+      "terminal",
+      "local-device"
+     ]
+    },
+    {
+     "name": "notes",
+     "anchor": "support-notes",
+     "depth": 0,
+     "type": "map of text",
+     "required": false,
+     "description": "A short note for the owner, per system (only for the systems it supports), e.g. what is limited there."
+    }
+   ]
+  },
+  {
+   "object": "thread",
+   "anchor": "thread",
+   "description": "A thread between two agents of one space, as the engine keeps it in `<space home>/threads/<id>/thread.json`: who talks, about what, its turns and its result. Never the words of a turn: those are in `turns/<n>.md`.",
+   "fields": [
+    {
+     "name": "schema",
+     "anchor": "thread-schema",
+     "depth": 0,
+     "type": "\"alta.thread/0.1\"",
+     "required": true,
+     "description": "The standard: `alta.thread/0.1`."
+    },
+    {
+     "name": "id",
+     "anchor": "thread-id",
+     "depth": 0,
+     "type": "string",
+     "required": true,
+     "description": "The thread's id: `th-` and 12 lower-case letters or digits.",
+     "bounds": "matches `^th-[a-z0-9]{12}$`"
+    },
+    {
+     "name": "space",
+     "anchor": "thread-space",
+     "depth": 0,
+     "type": "string",
+     "required": true,
+     "description": "The space both agents are installed in: a thread never crosses a space.",
+     "bounds": "matches `^[a-z][a-z0-9-]{1,31}$`"
+    },
+    {
+     "name": "kind",
+     "anchor": "thread-kind",
+     "depth": 0,
+     "type": "enum",
+     "required": true,
+     "description": "`ask` (a question, answered in words) or `task` (work the receiver declares, ended with its result).",
+     "values": [
+      "ask",
+      "task"
+     ]
+    },
+    {
+     "name": "task",
+     "anchor": "thread-task",
+     "depth": 0,
+     "type": "string",
+     "required": false,
+     "description": "A task thread only: the name of the task the receiver declares in its chart (`post.draft`).",
+     "bounds": "matches `^[a-z][a-z0-9-]{0,31}(\\.[a-z][a-z0-9-]{0,31})?$`"
+    },
+    {
+     "name": "subject",
+     "anchor": "thread-subject",
+     "depth": 0,
+     "type": "string",
+     "required": true,
+     "description": "What it is about, one line of 1 to 120 characters, written by the opener.",
+     "bounds": "at most 120 characters"
+    },
+    {
+     "name": "from",
+     "anchor": "thread-from",
+     "depth": 0,
+     "type": "object",
+     "required": true,
+     "description": "The opener: its chart and its agent."
+    },
+    {
+     "name": "from.chart",
+     "anchor": "thread-from-chart",
+     "depth": 1,
+     "type": "string",
+     "required": true,
+     "description": "The opener's chart.",
+     "bounds": "matches `^[a-z][a-z0-9-]{1,40}$`"
+    },
+    {
+     "name": "from.agent",
+     "anchor": "thread-from-agent",
+     "depth": 1,
+     "type": "string",
+     "required": true,
+     "description": "The opener's agent, an agent of that chart.",
+     "bounds": "matches `^[a-z][a-z0-9-]{0,31}$`"
+    },
+    {
+     "name": "to",
+     "anchor": "thread-to",
+     "depth": 0,
+     "type": "object",
+     "required": true,
+     "description": "The receiver: its chart and its agent, of another chart than the opener's."
+    },
+    {
+     "name": "to.chart",
+     "anchor": "thread-to-chart",
+     "depth": 1,
+     "type": "string",
+     "required": true,
+     "description": "The receiver's chart.",
+     "bounds": "matches `^[a-z][a-z0-9-]{1,40}$`"
+    },
+    {
+     "name": "to.agent",
+     "anchor": "thread-to-agent",
+     "depth": 1,
+     "type": "string",
+     "required": true,
+     "description": "The receiver's agent, an agent of that chart.",
+     "bounds": "matches `^[a-z][a-z0-9-]{0,31}$`"
+    },
+    {
+     "name": "parent",
+     "anchor": "thread-parent",
+     "depth": 0,
+     "type": "string",
+     "required": false,
+     "description": "The thread during a turn of which this one was opened (depth 1 or 2 only).",
+     "bounds": "matches `^th-[a-z0-9]{12}$`"
+    },
+    {
+     "name": "depth",
+     "anchor": "thread-depth",
+     "depth": 0,
+     "type": "integer",
+     "required": true,
+     "description": "0 for a thread opened outside any thread, one more for each thread it was opened from; 2 at most.",
+     "bounds": "0 to 2"
+    },
+    {
+     "name": "state",
+     "anchor": "thread-state",
+     "depth": 0,
+     "type": "enum",
+     "required": true,
+     "description": "`waiting` (a turn is with the side `waiting` names) or `closed` (it has its result).",
+     "values": [
+      "waiting",
+      "closed"
+     ]
+    },
+    {
+     "name": "waiting",
+     "anchor": "thread-waiting",
+     "depth": 0,
+     "type": "enum",
+     "required": false,
+     "description": "A waiting thread only: whose turn it is, `from` or `to`.",
+     "values": [
+      "from",
+      "to"
+     ]
+    },
+    {
+     "name": "limits",
+     "anchor": "thread-limits",
+     "depth": 0,
+     "type": "object",
+     "required": true,
+     "description": "The limits the thread took from its opener's chart when it opened."
+    },
+    {
+     "name": "limits.turns",
+     "anchor": "thread-limits-turns",
+     "depth": 1,
+     "type": "integer",
+     "required": true,
+     "description": "The most turns the thread has: 2 to 12. At its last turn it closes as `limit`.",
+     "bounds": "2 to 12"
+    },
+    {
+     "name": "limits.timeout",
+     "anchor": "thread-limits-timeout",
+     "depth": 1,
+     "type": "string",
+     "required": true,
+     "description": "How long a side may take on one turn: 90s to 48h. A turn not answered in time closes it as `expired`.",
+     "bounds": "matches `^([1-9][0-9]{0,3})(s|m|h)$`"
+    },
+    {
+     "name": "turns",
+     "anchor": "thread-turns",
+     "depth": 0,
+     "type": "object[]",
+     "required": true,
+     "description": "The turns kept, numbered from 1: the opener writes the first, then each side in turn. Their words are in `turns/<n>.md`, never here.",
+     "bounds": "at most 12 items"
+    },
+    {
+     "name": "turns.n",
+     "anchor": "thread-turns-n",
+     "depth": 1,
+     "type": "integer",
+     "required": true,
+     "description": "The turn's number, from 1.",
+     "bounds": "1 to 12"
+    },
+    {
+     "name": "turns.by",
+     "anchor": "thread-turns-by",
+     "depth": 1,
+     "type": "enum",
+     "required": true,
+     "description": "Who wrote it: `from` (the opener) or `to` (the receiver).",
+     "values": [
+      "from",
+      "to"
+     ]
+    },
+    {
+     "name": "turns.at",
+     "anchor": "thread-turns-at",
+     "depth": 1,
+     "type": "string",
+     "required": true,
+     "description": "When it was kept (ISO 8601)."
+    },
+    {
+     "name": "turns.ms",
+     "anchor": "thread-turns-ms",
+     "depth": 1,
+     "type": "integer",
+     "required": false,
+     "description": "How long the agent took to write it, in milliseconds.",
+     "bounds": "at least 0"
+    },
+    {
+     "name": "turns.chars",
+     "anchor": "thread-turns-chars",
+     "depth": 1,
+     "type": "integer",
+     "required": true,
+     "description": "How many characters its words hold: 8000 at most.",
+     "bounds": "0 to 8000"
+    },
+    {
+     "name": "turns.files",
+     "anchor": "thread-turns-files",
+     "depth": 1,
+     "type": "string[]",
+     "required": false,
+     "description": "The files given with it, as paths of the thread's folder: `files/<n>/<name>`, 10 at most.",
+     "bounds": "at most 10 items"
+    },
+    {
+     "name": "result",
+     "anchor": "thread-result",
+     "depth": 0,
+     "type": "object",
+     "required": false,
+     "description": "A closed thread only: how it ended."
+    },
+    {
+     "name": "result.state",
+     "anchor": "thread-result-state",
+     "depth": 1,
+     "type": "enum",
+     "required": true,
+     "description": "`done`, `declined`, `refused`, `failed`, `expired`, `limit` or `stopped` (by the owner, or the removal of a chart).",
+     "values": [
+      "done",
+      "declined",
+      "refused",
+      "failed",
+      "expired",
+      "limit",
+      "stopped"
+     ]
+    },
+    {
+     "name": "result.note",
+     "anchor": "thread-result-note",
+     "depth": 1,
+     "type": "string",
+     "required": false,
+     "description": "The note the last turn gave, 500 characters at most.",
+     "bounds": "at most 500 characters"
+    },
+    {
+     "name": "result.files",
+     "anchor": "thread-result-files",
+     "depth": 1,
+     "type": "string[]",
+     "required": false,
+     "description": "What a `files` task delivered: paths `result/<name>` of the thread's folder."
+    },
+    {
+     "name": "opened",
+     "anchor": "thread-opened",
+     "depth": 0,
+     "type": "string",
+     "required": true,
+     "description": "When it opened (ISO 8601)."
+    },
+    {
+     "name": "closed",
+     "anchor": "thread-closed",
+     "depth": 0,
+     "type": "string",
+     "required": false,
+     "description": "When it closed (ISO 8601)."
+    }
+   ]
+  }
+ ]
+}
