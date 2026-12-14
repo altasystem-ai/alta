@@ -106,6 +106,10 @@ interface PlanOptions {
    * (core/charts/owners.ts `sharedWith`): the removal leaves them in place, never undoing what another chart owns.
    */
   keep?: Readonly<Record<string, string>>;
+  /** The space the chart is installed in (RFC 0020): the consent names it in what the chart reads of its knowledge. */
+  space?: string;
+  /** The space blocks some chart of that space declares: a read of another block gets a line that says no chart fills it. */
+  filledBlocks?: readonly string[];
 }
 ```
 
@@ -207,6 +211,8 @@ interface PlanConsent {
   repairs: { en: string[]; fr: string[] };
   /** The MCP servers it connects to the agents (§10a): what runs, from where, and the secrets each asks. */
   mcp: { en: string[]; fr: string[] };
+  /** What its agents read, propose and write of the knowledge of the space (alta-knowledge-0.1 §3); empty when it declares none. */
+  knowledge: { en: string[]; fr: string[] };
 }
 ```
 

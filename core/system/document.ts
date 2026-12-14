@@ -10,6 +10,7 @@ import { CONDITION_REASONS, type ConditionReason, type ConditionState } from "..
 import { REPAIR_KIND_IDS, type RepairKind } from "../charts/repairs";
 import { isVersion } from "../charts/semver";
 import { chartRequires, chartRoles, chartScope, DEFAULT_SPACE, DEFAULT_SPACE_TITLE, isOneLine, isRole, isScope, isSpaceId, MACHINE_SCOPE, SPACE_TITLE_MAX } from "../spaces/spaces";
+import { BLOCK_KEY, BLOCK_REASONS, BLOCK_STATES, type BlockReason, type BlockState } from "../knowledge/profile";
 
 export const SYSTEM_FORMAT = "alta.system/1";
 
@@ -152,6 +153,21 @@ export interface SystemSpace {
   roles: Record<string, RoleHolder>;
   /** A role an instance requires and no instance of the space holds. */
   missing?: { chart: string; role: string }[];
+  /** What the space knows (RFC 0021, alta-knowledge-0.1 §9): the states of its blocks and counts, never a text. */
+  knowledge?: SpaceKnowledge;
+}
+
+/** The ways a space's documents are searched (alta-knowledge-0.1 §4). */
+export const KNOWLEDGE_SEARCH = ["words", "meaning"] as const;
+/** One block of a space's profile, as the machine's document says it: its state, never its text. */
+export interface SpaceBlock { key: string; title: Text; scope: "space" | "chart"; state: BlockState; change?: true; reason?: BlockReason; since: string }
+/** The knowledge of a space (alta-knowledge-0.1 §9): built by the server from the profile and the index. */
+export interface SpaceKnowledge {
+  blocks: SpaceBlock[];
+  documents: { total: number; stale: number; disputed: number; bytes: number };
+  search: (typeof KNOWLEDGE_SEARCH)[number];
+  /** A limit of the space is reached: an agent's new document is refused (alta-knowledge-0.1 §5). */
+  full?: true;
 }
 
 export interface SystemDocument {
@@ -330,7 +346,10 @@ export const formatSystemProblem = (p: SystemProblem) => `${p.field || "document
 
 const KEYS = {
   document: ["format", "at", "target", "repair", "alert", "spaces", "releases", "outside", "todo"],
-  space: ["id", "title", "sync", "health", "roles", "missing"],
+  space: ["id", "title", "sync", "health", "roles", "missing", "knowledge"],
+  knowledge: ["blocks", "documents", "search", "full"],
+  block: ["key", "title", "scope", "state", "change", "reason", "since"],
+  documents: ["total", "stale", "disputed", "bytes"],
   holder: ["chart", "agent"],
   missing: ["chart", "role"],
   alert: ["status", "provider"],
@@ -389,6 +408,39 @@ export function systemProblems(doc: unknown): SystemProblem[] {
     if (doc.alert.status === "none" && pv !== undefined) say("system.format", "alert.provider", "no alert channel names no provider");
   }
 
+  // The knowledge of a space (alta-knowledge-0.1 §9): states and counts, never a text.
+  const knowledgeProblems = (k: unknown, at: string) => {
+    if (!isObj(k)) { say("system.format", at, "{ blocks, documents, search, full? }"); return; }
+    keys(k, KEYS.knowledge, at);
+    if (!Array.isArray(k.blocks)) say("system.format", `${at}.blocks`, "a list of blocks");
+    else {
+      const seen = new Set<string>();
+      k.blocks.forEach((b, i) => {
+        const bat = `${at}.blocks[${i}]`;
+        if (!isObj(b)) { say("system.format", bat, "{ key, title, scope, state, change?, reason?, since }"); return; }
+        keys(b, KEYS.block, bat);
+        if (typeof b.key !== "string" || !BLOCK_KEY.test(b.key)) say("system.id", `${bat}.key`, "a block key: its id, or <chart id>/<id>");
+        else if (seen.has(b.key)) say("system.id", `${bat}.key`, `${b.key} is listed twice`);
+        else seen.add(b.key);
+        text(b.title, `${bat}.title`);
+        if (b.scope !== "space" && b.scope !== "chart") say("system.status", `${bat}.scope`, "space or chart");
+        if (!inList(BLOCK_STATES, b.state)) say("system.status", `${bat}.state`, BLOCK_STATES.join(", "));
+        if (b.change !== undefined && (b.change !== true || b.state !== "confirmed")) say("system.format", `${bat}.change`, "true on a confirmed block a newer proposal waits beside, or left out");
+        if (b.reason !== undefined && !inList(BLOCK_REASONS, b.reason)) say("system.status", `${bat}.reason`, BLOCK_REASONS.join(", "));
+        date(b.since, `${bat}.since`);
+      });
+    }
+    const d = k.documents;
+    if (!isObj(d)) say("system.format", `${at}.documents`, "{ total, stale, disputed, bytes }");
+    else {
+      keys(d, KEYS.documents, `${at}.documents`);
+      for (const n of KEYS.documents) if (!Number.isInteger(d[n]) || (d[n] as number) < 0) say("system.format", `${at}.documents.${n}`, "a whole number, 0 or more");
+      if (Number.isInteger(d.total) && ((d.stale as number) > (d.total as number) || (d.disputed as number) > (d.total as number))) say("system.format", `${at}.documents`, "stale and disputed are counted among total");
+    }
+    if (!inList(KNOWLEDGE_SEARCH, k.search)) say("system.status", `${at}.search`, KNOWLEDGE_SEARCH.join(" or "));
+    if (k.full !== undefined && k.full !== true) say("system.format", `${at}.full`, "true, or left out");
+  };
+
   // ---- spaces (RFC 0020 §11): their shape here, their axes and roles against the releases below
   const spaceIds = new Set<string>();
   const spaceList: Record<string, unknown>[] = [];
@@ -426,6 +478,7 @@ export function systemProblems(doc: unknown): SystemProblem[] {
           if (isObj(x.roles) && Object.hasOwn(x.roles, m.role as string)) say("system.space", `${at}.missing[${j}]`, `${String(m.role)} is held: a missing role is held by no instance`);
         });
       }
+      if (x.knowledge !== undefined) knowledgeProblems(x.knowledge, `${at}.knowledge`);
     });
   }
 

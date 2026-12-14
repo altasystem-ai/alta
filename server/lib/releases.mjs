@@ -41,6 +41,7 @@ import { pulledRoots } from "./market.mjs";
 import { agentTexts as renderAgentTexts } from "./agent-texts.mjs";
 import { renderValues } from "./render-values.mjs";
 import { boundRuntime, locate, runtimeRecord } from "../runtimes/index.mjs";
+import { blockConflictOf, knowledgePlanOptions } from "../knowledge/install.mjs";
 
 const C = await core("charts/chart.ts");
 const P = await core("charts/plan.ts");
@@ -493,10 +494,11 @@ export function template({ id, values = {}, bindings: picked, localOnly }, host)
   // the removal leaves in place what another chart declares too.
   const owned = ownerConflicts(c);
   const keep = r ? keepOnRemove(c) : {};
-  const refusal = owned.length ? { reason: "ObjectOwned", detail: OWN.conflictDetail(id, owned), owned } : no ? { reason: no.refusal, detail: no.detail } : null;
+  const blocks = blockConflictOf(c);   // a space block another chart of the space declares otherwise (alta-knowledge-0.1 §1)
+  const refusal = owned.length ? { reason: "ObjectOwned", detail: OWN.conflictDetail(id, owned), owned } : blocks ? blocks : no ? { reason: no.refusal, detail: no.detail } : null;
   return { chart: c, values: all, digest: digest(folder), from: catalogFrom(id) ?? null, installable: P.installability(c, host, ownerSetup({ picked, localOnly })),
     ...(c.needs ? { bindings } : {}),
-    plan: P.installPlan(c, { values: all, installed: installed(), bindings, carries, runtime: boundRuntime(id) ?? undefined, sources: sources(), host, repairPolicy, keep }),
+    plan: P.installPlan(c, { values: all, installed: installed(), bindings, carries, runtime: boundRuntime(id) ?? undefined, sources: sources(), host, repairPolicy, keep, ...knowledgePlanOptions(c) }),
     ...(Object.keys(keep).length ? { kept: Object.entries(keep).map(([k, owner]) => ({ kind: k.slice(0, k.indexOf(":")), id: k.slice(k.indexOf(":") + 1), owner })) } : {}),
     ...(refusal && !r ? { refused: refusal } : {}),
     repairPolicy, repairs: repairChoices(B.expandChart(c, bindings, { carries }), repairPolicy),
@@ -505,6 +507,12 @@ export function template({ id, values = {}, bindings: picked, localOnly }, host)
       ...(refusal ? { refused: refusal } : {}),
       edited: editedFiles(r), rewrite: rewriteSteps(r, c, folder), changes: partChanges(r, c, folder),
     } : {}) };
+}
+
+/** Refuses an install whose space block another chart of the space declares with another max (alta-knowledge-0.1 §1). */
+function refuseBlockConflict(c) {
+  const b = blockConflictOf(c);
+  if (b) throw err(409, b.detail, { reason: b.reason, chart: b.chart, block: b.block });
 }
 
 /** Why a release is not recorded when this server does not serve its plan (server/game.mjs servesPlan). */
@@ -523,6 +531,7 @@ export async function admit({ id, values = {}, grants = [], replaceEdited = fals
     if (held && held.owner !== id) throw err(409, `the service ${s.id} is owned by ${held.owner}`, { reason: "ServiceOwned", owner: held.owner });
   }
   refuseOwned(c);
+  refuseBlockConflict(c);
   const before = release(id);
   guardRevision(before, c, before ? "upgrade" : "install", replaceEdited === true);
   // A revision whose plan no client could drive is never recorded: the record would say a version the machine never runs.
@@ -559,6 +568,7 @@ export async function consent({ id }, host) {
     if (held && held.owner !== id) throw err(409, `the service ${s.id} is owned by ${held.owner}`, { reason: "ServiceOwned", owner: held.owner });
   }
   refuseOwned(c);
+  refuseBlockConflict(c);
   const runtime = await runtimeRecord(boundRuntime());
   const d = digest(folder);
   const kept = keepVersion(id, c.version, folder, d);
@@ -727,6 +737,7 @@ export function rollback({ id, revision, replaceEdited = false }, host) {
   const { r, target, folder } = rollbackOf(id, revision);
   const { c } = vet({ id, values: target.values ?? {} }, host, folder);
   refuseOwned(c);
+  refuseBlockConflict(c);
   guardRevision(r, c, "rollback", replaceEdited === true);
   const labels = carriedLabels(r, c, rewrittenAgents(r, c, folder));
   const rec = record(id, r, { ...(labels ? { labels } : {}), version: c.version, digest: target.digest, values: V.withDefaults(c.values, target.values ?? {}), ...(r.bindings ? { bindings: r.bindings } : {}), folder, kept: folder, reason: "rollback", from: target.revision,

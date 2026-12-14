@@ -40,7 +40,7 @@ Every exported type, constant and function of the protocol's and the engine's fi
 | [`core/flows/engine.ts`](./flows-engine) | 6 | alta.flow-engine/0.1: |
 | [`core/flows/flow.ts`](./flows-flow) | 51 | alta.flow/0.1: |
 | [`core/flows/pick.ts`](./flows-pick) | 15 | A pick (alta-flow-0.1 §5.4): |
-| [`core/flows/run.ts`](./flows-run) | 37 | The run of a flow (alta.run/0.1, docs/standards/alta-flow-0.1.md §6): |
+| [`core/flows/run.ts`](./flows-run) | 42 | The run of a flow (alta.run/0.1, docs/standards/alta-flow-0.1.md §6): |
 | [`core/install/alta-os.ts`](./install-alta-os) | 15 | The contract of the single Alta OS install script (`alta.install/0.1`), shared by the Mac (native, no Docker) and the cloud image (its Dockerfile runs the same script): |
 | [`core/knowledge/document.ts`](./knowledge-document) | 26 | alta.document/0.1: |
 | [`core/knowledge/index.ts`](./knowledge-index) | 9 | The index of a space's documents (docs/standards/alta-knowledge-0.1.md §2, §5): |
@@ -69,7 +69,7 @@ Every exported type, constant and function of the protocol's and the engine's fi
 | [`core/steps/checks.ts`](./steps-checks) | 32 | Checks, the proofs of a step or a chart, and the closed list of their types. |
 | [`core/steps/step.ts`](./steps-step) | 28 | Steps, what a chart's install plan, or any file that holds steps, asks of the owner, one at a time. |
 | [`core/steps/text.ts`](./steps-text) | 3 | The words of a step, a check or a chart, in the reader's language. |
-| [`core/system/document.ts`](./system-document) | 70 | The state document of a machine, alta.system/1 (RFC 0004 §2 and §4): |
+| [`core/system/document.ts`](./system-document) | 73 | The state document of a machine, alta.system/1 (RFC 0004 §2 and §4): |
 | [`core/system/sync.ts`](./system-sync) | 9 | The sync axis of alta.system/1 (RFC 0004 §2, "Sync: |
 | [`core/system/titles.ts`](./system-titles) | 13 | Words, not ids (RFC 0004 §7): |
 | [`core/system/todo.ts`](./system-todo) | 7 | `todo` of the state document alta.system/1 (RFC 0004 §6, docs/standards/alta-system-1.md §6): |

@@ -70,7 +70,8 @@ function show(run) {
     const extra = [r.round > 1 ? `round ${r.round}` : "", again, r.state === "done" ? (r.note ?? "") : "", r.error ? `error: ${r.error}` : "", state === "stopped" ? "stopped" : ""].filter(Boolean).join(" · ");
     out(`  ${MARK[state]} ${key.padEnd(24)} ${s.title[LANG] ?? s.title.en}${extra ? `  ${extra}` : ""}`);
     if (state === "failed" && run.state !== "cancelled") out(`      once the cause is fixed: npx alta-flow retry ${run.id}   (a corrected script: --flow <folder | id>)`);
-    if (state === "asking") out(`      asks ${s.ask}${s.to ? ` of ${s.to[LANG] ?? s.to.en}` : ""}: ${answerHint(run.id, key, s.ask)}`);
+    if (state === "asking" && s.by !== "human" && /^block:/.test(r.note ?? "")) out(`      waits for the block ${r.note.slice(6)} of its space: the owner confirms it (alta knowledge show)`);
+    else if (state === "asking") out(`      asks ${s.ask}${s.to ? ` of ${s.to[LANG] ?? s.to.en}` : ""}: ${answerHint(run.id, key, s.ask)}`);
   }
   out(`  folder: ${runDir(run.id)}`);
   if (run.engine === "inngest") out(`  engine's page: ${inngestRunPage(run.id, loadEngineRef(run.id)?.runID)}`);

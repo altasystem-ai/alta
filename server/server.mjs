@@ -38,6 +38,8 @@ import { ensureAltaOs, repointToCopy } from "./lib/alta-os.mjs";
 import { setShell } from "./lib/sysdialog.mjs";
 import { startUpdates } from "./lib/updater.mjs";
 import { writeHandshake } from "./lib/handshake.mjs";
+import { DEFAULT_SPACE } from "./spaces/paths.mjs";
+import { ensureKnowledge, openSpace } from "./knowledge/store.mjs";
 
 export { cleanSave } from "./save.mjs";
 
@@ -79,6 +81,8 @@ if (main) {
   const placed = ensureServerDir();
   if (placed.wrote) console.log(`The guard job runs the server in ${placed.dir} (server_dir in ~/.config/alta/system.toml).`);
   else if (placed.problem && !DEMO) console.error(placed.problem);
+  // What the space `default` knows (RFC 0021): an empty knowledge folder and profile at the first start (never in --demo).
+  if (!DEMO && !GUARD) { try { ensureKnowledge(openSpace(DEFAULT_SPACE)); } catch (e) { console.error(`the knowledge of the space ${DEFAULT_SPACE} could not be made: ${e.message}`); } }
   if (GUARD) {
     // The guard loop: read the alive proofs, run only what the owner granted (with --allow-repair), write the ledger.
     const { guardOnce } = await import("./charts/guard.mjs");

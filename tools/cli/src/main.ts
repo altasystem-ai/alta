@@ -51,6 +51,7 @@ import { verify } from "./verify";
 import { search } from "./search";
 import { repairs } from "./repairs";
 import { flow } from "./flow";
+import { knowledge } from "./knowledge";
 import { repoRoot } from "./repo";
 import { telemetryCommand } from "./telemetry";
 import { runtimeList, runtimeNew, runtimeTest } from "./runtime";
@@ -63,7 +64,7 @@ export const EXIT = { ok: 0, problems: 1, usage: 2, notYet: 3 } as const;
 export const REPO_CONTENT = ["content", "universes", "examples", "modules", "agents", "engine/chart.json", "apps"];
 
 /** The verbs of `alta`; ALIASES name the same command. */
-export const VERBS = ["chart", "lint", "package", "template", "install", "upgrade", "rollback", "uninstall", "status", "repo", "search", "pull", "verify", "attest", "repairs", "flow", "runtime", "publish", "schemas", "telemetry", "help", "version"] as const;
+export const VERBS = ["chart", "lint", "package", "template", "install", "upgrade", "rollback", "uninstall", "status", "repo", "search", "pull", "verify", "attest", "repairs", "flow", "knowledge", "runtime", "publish", "schemas", "telemetry", "help", "version"] as const;
 export const ALIASES: Readonly<Record<string, string>> = { check: "lint", pack: "package" };
 /** Verbs kept for later, each with what is missing. Disjoint from VERBS. */
 export const RESERVED_VERBS: Readonly<Record<string, string>> = {
@@ -371,6 +372,21 @@ export const COMMANDS: readonly CommandSpec[] = [
       { title: "The runs, for a script", command: "alta flow runs --json", server: "read" },
     ],
     docs: `${DOCS_URL}/reference/cli/flow` },
+  { verb: "knowledge", usage: "alta knowledge show <space> | search <space> <words…> | confirm <space> <block> | reindex <space> [--json] [--server <url>]",
+    summary: "what a space knows, through the machine's server: the blocks of its profile and their states, its documents, a search by words, the owner's confirmation of a proposed block",
+    args: [
+      { name: "show|search|confirm|reindex", required: true, description: "show: each block of the space's profile (empty, proposed, confirmed, a change proposed), its confirmed text and its proposal, then the newest documents (who wrote each, and out of date, replaced or contradicting a confirmed fact). search: the documents that hold the words, confirmed first, with an excerpt. confirm: show the proposal of a block, then confirm it once yes is typed on a terminal (refused without one: only the owner confirms). reindex: rebuild the index and the word index of the space from the documents' headers; a document whose header is not valid is left out and said (exit 1)." },
+      { name: "space", required: true, description: "The space's id (default, when the machine has one space)." },
+      { name: "words…|block", required: false, description: "search: the words. confirm: the block's key: its id, or <chart id>/<id> for a chart's own block." },
+    ],
+    options: [JSON_OPT("the server's answer"), SERVER_OPTS[0]],
+    examples: [
+      { title: "What the space knows", command: "alta knowledge show default", server: "read" },
+      { title: "Search its documents", command: "alta knowledge search default brunch box", server: "read" },
+      { title: "Confirm what an agent proposed", command: "alta knowledge confirm default offer", server: true },
+      { title: "Rebuild the index", command: "alta knowledge reindex default", server: true },
+    ],
+    docs: `${DOCS_URL}/reference/cli/knowledge` },
   { verb: "runtime", usage: "alta runtime list [--json] | new <id> | test <id> [--live] [--json]",
     summary: "the runtimes agents run on: the adapters of the registry and what each can do, a skeleton adapter, the conformance charts against an adapter",
     args: [
@@ -637,6 +653,18 @@ export async function main(argv: string[], io: IO = { out: s => process.stdout.w
   if (verb === "flow") {
     const [sub, ...words] = pos;
     return flow(sub, words, { json: !!opt.json, server: str(opt.server), title: str(opt.title), engine: str(opt.engine), watch: !!opt.watch, text: str(opt.text), files: !!opt.files, by: str(opt.by), yes: !!opt.yes }, io);
+  }
+
+  if (verb === "knowledge") {
+    const [sub, ...words] = pos;
+    // The owner's confirmation is typed on a terminal: no terminal, no question (a script cannot confirm).
+    const tty = !!process.stdin.isTTY && !!process.stdout.isTTY;
+    const ask = tty ? async (q: string) => {
+      const { createInterface } = await import("node:readline/promises");
+      const rl = createInterface({ input: process.stdin, output: process.stdout });
+      try { return await rl.question(q); } catch { return ""; } finally { rl.close(); }
+    } : undefined;
+    return knowledge(sub, words, { json: !!opt.json, server: str(opt.server), ask }, io);
   }
 
   if (verb === "publish") {

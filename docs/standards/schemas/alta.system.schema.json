@@ -133,6 +133,136 @@
             },
             "minItems": 1,
             "description": "Optional: each role an instance requires and no instance of the space holds; that instance is greyed in the catalog."
+          },
+          "knowledge": {
+            "type": "object",
+            "properties": {
+              "blocks": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "key": {
+                      "type": "string",
+                      "pattern": "^(?:[a-z][a-z0-9-]{1,40}\\/)?[a-z][a-z0-9-]{0,31}$",
+                      "description": "The block's key: its id for a space block, `<chart id>/<id>` for a chart's own block."
+                    },
+                    "title": {
+                      "type": "object",
+                      "properties": {
+                        "en": {
+                          "type": "string",
+                          "pattern": "\\S",
+                          "description": "The title in English."
+                        },
+                        "fr": {
+                          "type": "string",
+                          "pattern": "\\S",
+                          "description": "The title in French."
+                        }
+                      },
+                      "required": [
+                        "en",
+                        "fr"
+                      ],
+                      "additionalProperties": false,
+                      "description": "The block's title, from the first chart installed that declares it; its key when no chart does."
+                    },
+                    "scope": {
+                      "enum": [
+                        "space",
+                        "chart"
+                      ],
+                      "description": "`space`: the space's, read by every chart that lists it; `chart`: one chart's own."
+                    },
+                    "state": {
+                      "enum": [
+                        "empty",
+                        "proposed",
+                        "confirmed"
+                      ],
+                      "description": "`empty`, `proposed` (an agent proposed a text) or `confirmed` (the owner confirmed one, its seal checked)."
+                    },
+                    "change": {
+                      "const": true,
+                      "description": "Optional, `true`: a newer proposal waits beside the confirmed text."
+                    },
+                    "reason": {
+                      "enum": [
+                        "SealInvalid",
+                        "NoDeclarer"
+                      ],
+                      "description": "Optional: `SealInvalid` (a confirmed text whose seal does not hold, read as proposed) or `NoDeclarer` (no chart of the space declares it any more)."
+                    },
+                    "since": {
+                      "type": "string",
+                      "pattern": "^\\d{4}-\\d{2}-\\d{2}T",
+                      "description": "When the block came to its state (ISO 8601)."
+                    }
+                  },
+                  "required": [
+                    "key",
+                    "title",
+                    "scope",
+                    "state",
+                    "since"
+                  ],
+                  "additionalProperties": false
+                },
+                "description": "Each block of the space's profile: declared by a chart of the space, or still kept in the profile."
+              },
+              "documents": {
+                "type": "object",
+                "properties": {
+                  "total": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "How many documents the space keeps."
+                  },
+                  "stale": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "How many are out of date (older than their kind's `fresh`, or marked by the owner)."
+                  },
+                  "disputed": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "How many dispute a confirmed block or document and wait for the owner's gesture."
+                  },
+                  "bytes": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "Their size in bytes, the owner's files included."
+                  }
+                },
+                "required": [
+                  "total",
+                  "stale",
+                  "disputed",
+                  "bytes"
+                ],
+                "additionalProperties": false,
+                "description": "Counts of the space's documents, with their statuses."
+              },
+              "search": {
+                "enum": [
+                  "words",
+                  "meaning"
+                ],
+                "description": "How the documents are searched: `words` (no model), or `meaning`."
+              },
+              "full": {
+                "const": true,
+                "description": "Optional, `true`: a limit of the space is reached; an agent's new document is refused."
+              }
+            },
+            "required": [
+              "blocks",
+              "documents",
+              "search"
+            ],
+            "additionalProperties": false,
+            "description": "Optional: what the space knows (alta-knowledge-0.1 §9), the states of its blocks and counts of its documents, never a text; absent when no chart of the space declares knowledge and it keeps nothing."
           }
         },
         "required": [

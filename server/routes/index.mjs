@@ -38,6 +38,7 @@ export const TABLE = [
   { file: "events.mjs", paths: ["/api/events"], lot: "C" },            // the machine's events: read, and say one a chart declares
   { file: "apps.mjs", paths: ["/api/apps"], lot: "C" },                // the apps for Alta OS of this server (rfcs/0017); read only
   { file: "update.mjs", paths: ["/api/update"], lot: "C" },            // the Mac app's own updates: off outside the built app
+  { file: "knowledge.mjs", paths: ["/api/spaces/"], lot: "C" },       // what a space knows: its profile and documents (rfcs/0021)
 ];
 
 async function load(entry, ctx) {

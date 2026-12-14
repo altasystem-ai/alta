@@ -244,7 +244,7 @@ A release whose `sync` or `health` is not its roll-up is refused (`system.status
 ## 3a. Spaces
 
 ```
-spaces: [ { id, title, sync, health, roles: { <role>: { chart, agent } }, missing?: [ { chart, role } ] } ]
+spaces: [ { id, title, sync, health, roles: { <role>: { chart, agent } }, missing?: [ { chart, role } ], knowledge? } ]
 ```
 
 | Field | Required | Rule |
@@ -254,11 +254,29 @@ spaces: [ { id, title, sync, health, roles: { <role>: { chart, agent } }, missin
 | `sync`, `health` | yes | the worst of the space's releases', in the roll-up order of section 3; `unknown` with no release |
 | `roles` | yes | who holds each role an instance of the space declares (`space.roles`): its chart and agent, possibly empty |
 | `missing` | no | a role an instance of the space requires (`space.requires`) and no instance holds; absent when none |
+| `knowledge` | no | what the space knows ([alta-knowledge-0.1](alta-knowledge-0.1.md) §9): the states of its blocks and counts of its documents, never a text; absent when no chart of the space declares knowledge and the space keeps no block or document |
 
 A release, a todo or an object of a space that is not listed, a holder or a missing role whose chart is no release
 of that space, one agent holding two roles, or a space whose axes are not the roll-up of its releases is refused
 (`system.space`). A page shows a space's state, its lead and its missing roles from here, never from the spaces file.
 The releases of the machine scope belong to no space and count in none.
+
+```
+knowledge: {
+  blocks: [ { key, title: { en, fr }, scope: "space" | "chart", state: "empty" | "proposed" | "confirmed",
+              change?: true, reason?: "SealInvalid" | "NoDeclarer", since } ]
+  documents: { total, stale, disputed, bytes }
+  search: "words" | "meaning"
+  full?: true
+}
+```
+
+`state` is `blockState` of the profile (`core/knowledge/profile.ts`), the seal checked: a confirmed text whose seal does
+not hold is `proposed` with `reason: "SealInvalid"`; `NoDeclarer` is a block no chart of the space declares any more.
+`change` is only on a confirmed block a newer proposal waits beside. `since` is when the block came to its state (the
+confirmation, the proposal, the last decline or clear, else when the space's knowledge was made). `documents` counts
+the index with the statuses of alta-knowledge-0.1 §5 (`stale` and `disputed` among `total`); `full` says a limit of
+the space is reached. A closed list out of its values is `system.status`; a key twice is `system.id`.
 
 ## 4. Objects
 

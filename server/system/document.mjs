@@ -44,6 +44,7 @@ import { readTarget } from "../lib/target.mjs";
 import { readPolicy } from "../charts/grants.mjs";
 import { boundRuntime, observe, machineRuntime } from "../runtimes/index.mjs";
 import { lastRepairs } from "../charts/tell.mjs";
+import { withKnowledge } from "../knowledge/store.mjs";
 
 const S = await core("system/document.ts");
 const V = await core("charts/values.ts");
@@ -441,7 +442,8 @@ export async function writeSystem({ guard, round = [], now = Date.now(), repair 
   if (!target) return { written: false, path, problems: [problem] };
   const releases = installedReleases();
   const observed = await observeRuntimes(releases, ask, { cached });
-  const doc = buildDocument({ target, at: iso(now), repair, alert: alertState(), releases, guard, round, observed, journal });
+  // Each space's knowledge (alta-knowledge-0.1 §9): the states of its blocks and counts of its documents.
+  const doc = withKnowledge(buildDocument({ target, at: iso(now), repair, alert: alertState(), releases, guard, round, observed, journal }), { now: iso(now) });
   const problems = S.checkSystem(doc);
   if (problems.length) return { written: false, path, doc, problems };
   if (ticket < written) return { written: false, path, doc, stale: true };

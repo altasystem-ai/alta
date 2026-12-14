@@ -39,6 +39,8 @@ import { flowSecrets, secretProblems, secretsPlace } from "../flows/doers.mjs";
 import { defaultEngine, inngestAvailable, inngestDashboard, inngestRunOf, inngestRunPage, notServed, sendEvent } from "../flows/inngest.mjs";
 import { approve, libraryDir, listFiles, listLibrary, listRuns, loadEngineRef, loadRun, newRunId, prepareRun, readFlowFolder, runDir, saveEngineRef, saveRun, scriptDigests, unapproved, uploadsHome, writeAnswer, writeRetry } from "../flows/store.mjs";
 import { askingRows, fileView, flowSummary, MAX_FILE_VIEW, newestFirst, runSummary } from "../flows/views.mjs";
+import { flowWaitLines } from "../knowledge/requires.mjs";
+import { onBlockChange } from "../knowledge/store.mjs";
 
 export const DEMO_FLOWS = join(ROOT, "content/demo/flows.demo.json");
 export const MAX_UPLOAD = 8 * 1024 ** 3;
@@ -64,6 +66,9 @@ function agentsVia() {
   return via;
 }
 const local = () => (engine ??= createLocalEngine({ agents: agentsVia() }));
+
+// A block of a space changed (alta-knowledge-0.1 §7): the local runs with a step held for blocks look again.
+if (!DEMO) onBlockChange(() => { try { local().wakeHeld(); } catch (e) { console.error(`flows: could not wake the runs that wait for blocks: ${e.message}`); } });
 
 /** Picks up the local runs a stopped server left (called once the server listens; never in demo). */
 export function resumeFlows() {
@@ -214,6 +219,9 @@ async function start(req, res, id) {
   // A secret a script step needs is checked before anything starts (the engine's worker reads the same secrets.env).
   const secrets = flowSecrets(flow);
   if (secrets.some(x => !x.set)) return send(res, 409, { error: "secret not set", secrets, problems: secretProblems(flow), place: secretsPlace() });
+  // A flow whose `requires` does not hold does not start: one line per block (alta-knowledge-0.1 §7).
+  const waits = flowWaitLines(flow);
+  if (waits.length) return send(res, 409, { error: "waits for blocks", reason: "BlocksWaiting", lines: waits, problems: waits.map(l => l.en) });
   const engineId = body.engine ?? await defaultEngine();
   if (!["local", "inngest"].includes(engineId)) p.push(`engine: local or inngest`);
   if (p.length) return bad(res, p);
@@ -248,6 +256,7 @@ async function answer(req, res, id) {
   const r = typeof key === "string" ? run.steps[key] : undefined;
   if (!r) return bad(res, [`key: an instance of the run (${Object.keys(run.steps).slice(0, 4).join(", ")}…)`]);
   if (r.state !== "asking" || ["done", "failed", "cancelled"].includes(run.state)) return send(res, 409, { error: `${key} is ${r.state}, not waiting for an answer` });
+  if (R.heldForBlocks(r)) return send(res, 409, { error: `${key} waits for blocks of its space, not for an answer`, reason: "BlocksWaiting", note: r.note });
   const step = flow.steps.find(s => s.id === r.step);
   const a = {};
   if (body.decision !== undefined) a.decision = body.decision;

@@ -28,13 +28,13 @@ import { DECISIONS_FORMAT, DECISION_KINDS, DECISION_ASKS, DECISION_OUTCOMES, DEC
 import { AGREEMENTS_SCHEMA, AGREEMENT_WINDOWS, MAX_AGREEMENT_USES, APPROVAL_DIGEST } from "../../../core/decisions/agreements";
 import { SPACE_ID } from "../../../core/spaces/space-id";
 import { CHART_EVENT, CUSTOM_EVENT, EVENT_ID, EVENT_KEY, EVENT_NAMES, EVENT_SCHEMA, EVENT_SOURCE, MAX_EVENT_KEYS, MAX_EVENT_TEXT } from "../../../core/events/events";
-import { BLOCK_KEY, PROFILE_SCHEMA, WHY_MAX, FROM_MAX } from "../../../core/knowledge/profile";
+import { BLOCK_KEY, BLOCK_REASONS, BLOCK_STATES, PROFILE_SCHEMA, WHY_MAX, FROM_MAX } from "../../../core/knowledge/profile";
 import { ABOUT_MAX, CHART_KIND, DOCUMENT_ID, DOCUMENT_SCHEMA, DOCUMENT_SOURCES, ENGINE_KINDS, FILE_EXTENSIONS, TITLE_MAX } from "../../../core/knowledge/document";
 import { SEAL } from "../../../core/knowledge/seal";
 import { MAX_REQUIRED_BLOCKS, REQUIRED_BLOCK } from "../../../core/flows/flow";
 import { ENGINE_LIMITS as THREAD_ENGINE, TASK_NAME as THREAD_TASK, THREAD_AGENT, THREAD_CHART, THREAD_DURATION, THREAD_ID, THREAD_KINDS, THREAD_LIMITS, THREAD_RESULTS, THREAD_SCHEMA, THREAD_STATES } from "../../../core/threads/thread";
 import {
-  SYSTEM_FORMAT, SYNC_STATUSES, HEALTH_STATUSES, REPAIR_POLICIES, ALERT_STATUSES, ALERT_PROVIDER_ID, OBJECT_KINDS, OUTSIDE_KINDS, TODO_NEEDS, SYSTEM_REASONS, REPAIR_RESULTS, TARGET_ID, TODO_STEP,
+  SYSTEM_FORMAT, KNOWLEDGE_SEARCH, SYNC_STATUSES, HEALTH_STATUSES, REPAIR_POLICIES, ALERT_STATUSES, ALERT_PROVIDER_ID, OBJECT_KINDS, OUTSIDE_KINDS, TODO_NEEDS, SYSTEM_REASONS, REPAIR_RESULTS, TARGET_ID, TODO_STEP,
 } from "../../../core/system/document";
 import { RESERVED_SPACE_IDS, MAX_SPACE_SITES, MAX_SPACES, MAX_TALK, SPACE_ID_PATTERN, SPACE_ROLE, SPACE_TITLE_MAX, SPACES_FORMAT, TALK_FOR, TALK_ID } from "../../../core/spaces/spaces";
 
@@ -305,6 +305,15 @@ const SYSTEM: Schema = obj({
     sync: { enum: [...SYNC_STATUSES] }, health: { enum: [...HEALTH_STATUSES] },
     roles: { type: "object", propertyNames: { pattern: SPACE_ROLE.source }, additionalProperties: obj({ chart: str({ pattern: CHART_ID }), agent: str({ minLength: 1 }) }, ["chart", "agent"], { additionalProperties: false }) },
     missing: arr(obj({ chart: str({ pattern: CHART_ID }), role: str({ pattern: SPACE_ROLE.source }) }, ["chart", "role"], { additionalProperties: false }), { minItems: 1 }),
+    // What the space knows (alta-knowledge-0.1 §9): the states of its blocks and counts, never a text.
+    knowledge: obj({
+      blocks: arr(obj({
+        key: str({ pattern: BLOCK_KEY.source }), title: SYS_TEXT(), scope: { enum: ["space", "chart"] }, state: { enum: [...BLOCK_STATES] },
+        change: { const: true }, reason: { enum: [...BLOCK_REASONS] }, since: str({ pattern: SYS_DATE }),
+      }, ["key", "title", "scope", "state", "since"], { additionalProperties: false })),
+      documents: obj({ total: { type: "integer", minimum: 0 }, stale: { type: "integer", minimum: 0 }, disputed: { type: "integer", minimum: 0 }, bytes: { type: "integer", minimum: 0 } }, ["total", "stale", "disputed", "bytes"], { additionalProperties: false }),
+      search: { enum: [...KNOWLEDGE_SEARCH] }, full: { const: true },
+    }, ["blocks", "documents", "search"], { additionalProperties: false }),
   }, ["id", "title", "sync", "health", "roles"], { additionalProperties: false }), { minItems: 1 }),
   releases: arr(obj({
     chart: str({ pattern: CHART_ID }), space: str({ pattern: `^${scopeUntil("$")}$` }), version: str({ pattern: VERSION }), revision: { type: "integer", minimum: 1 }, pinned: { const: true },
