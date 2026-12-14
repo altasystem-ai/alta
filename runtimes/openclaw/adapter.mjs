@@ -100,6 +100,32 @@ const WHOLE = new Set(["agent.create", "mcp.add", "mcp.remove"]);
 const ENVELOPE = ["step", "probe", "planIntegrity", "result", "kept"];
 
 /**
+ * A step of an instance of a space carries `space`, and a channel step of a space's group `talk` (RFC 0020 §5, §8): the
+ * server's words for where the step acts, never an argument of OpenClaw's. What they mean for OpenClaw comes in the
+ * verb's own input (RenderInput.agent and McpInput.name are runtime names, the bind of a group has `args.group`); the
+ * executor gets the step's arguments without them, and agent.archive the runtime name `<space>--<agent>`. A channel step
+ * of a group connects or pairs the one bot every group shares; the group itself is routed by channel.group.
+ */
+const SPACE = /^[a-z][a-z0-9-]{1,31}$/, TALK = /^[a-z][a-z0-9-]{0,31}$/;
+const SPACED = new Set(["agent.create", "agent.archive", "skill.install", "mcp.add", "mcp.remove", "channel.connect", "channel.pair-approve"]);
+function spaced(id, args, i) {
+  if (!SPACED.has(id) || !args || typeof args !== "object" || !("space" in args || "talk" in args)) return { picked: args, problems: [] };
+  const { space, talk, ...picked } = args;
+  const problems = [];
+  if (space !== undefined && (typeof space !== "string" || !SPACE.test(space) || space.includes("--") || space.endsWith("-"))) problems.push("space: a space id");
+  if (talk !== undefined) {
+    if (!id.startsWith("channel.")) problems.push("unknown argument talk");
+    else if (typeof talk !== "string" || !TALK.test(talk)) problems.push("talk: a channel group id of the space");
+    else if (space === undefined) problems.push("talk: given with space");
+  }
+  if (id === "agent.archive" && typeof picked.agent === "string" && typeof space === "string" && space !== "default") {
+    picked.agent = `${space}--${picked.agent}`;
+    if (typeof i.agent === "string" && i.agent !== picked.agent) problems.push(`agent: ${i.agent} is not the agent of ${space}`);
+  }
+  return { picked, problems };
+}
+
+/**
  * The owner labels a step writes once it went well (lib/owners.mjs): [kind, name][] for the verb's input and the
  * executor's arguments. agent.create labels the agent and each automation it created; skill.install the skill;
  * automation.set the job of its key. Nothing when the input has no well-formed `owner`.
@@ -122,14 +148,15 @@ const labelled = (id, i, card) => (LABELS[id] && ownerOf(i?.owner) && Array.isAr
  */
 function verb(steps, pick) {
   const of = i => {
-    const [id, picked] = i?.step ? [i.step.do, i.step.args ?? {}] : (pick(i ?? {}) ?? []);
+    const [id, given] = i?.step ? [i.step.do, i.step.args ?? {}] : (pick(i ?? {}) ?? []);
     if (!steps.includes(id) || !EXECUTORS[id]) fail(`openclaw: ${String(id)} is not a step of this verb`);
+    const { picked, problems } = spaced(id, given, i ?? {});
     const whole = WHOLE.has(id) ? Object.fromEntries(Object.entries(i ?? {}).filter(([k]) => !ENVELOPE.includes(k))) : null;
-    return { id, ex: EXECUTORS[id], args: whole ?? picked, checked: picked };
+    return { id, ex: EXECUTORS[id], args: whole ?? picked, checked: picked, problems };
   };
   const card = async (id, ex, args, probe, env, i) => labelled(id, i, await ex.plan(args, probe, env));
   return {
-    validate: i => { const { ex, checked } = of(i); return ex.validate(checked) ?? []; },
+    validate: i => { const { ex, checked, problems } = of(i); return [...problems, ...(ex.validate(checked) ?? [])]; },
     probe: async (i, ctx = {}) => { const { ex, args } = of(i); return ex.probe ? (await ex.probe(args, ctx.env)) ?? null : null; },
     plan: async (i, ctx = {}) => {
       const { id, ex, args } = of(i);
@@ -198,11 +225,12 @@ const verbs = {
   // `agent` and `chart` name the automation's owner; OpenClaw finds its job by key alone.
   "automation.set": verb(["automation.enable", "automation.disable", "automation.run"], i =>
     [{ on: "automation.enable", off: "automation.disable", once: "automation.run" }[i.state], { key: i.key }]),
-  // A space's group (`args.group`, its runtime name): routed to one agent, the whole group or one topic.
+  // A space's group (`args.group`, its runtime name) routed to one agent (`args.agent`), the whole group or one topic;
+  // `args.group` alone (channel.connect, channel.pair-approve of a group) acts on the one bot every group shares.
   bind: verb(["channel.connect", "channel.pair-approve", "channel.group", "runtime.bind", "transcription.connect"], i =>
     i.kind === "mind" ? ["runtime.bind", { kind: "mind", provider: i.provider }]
       : i.kind === "transcription" ? (i.provider === "local" ? ["transcription.connect", { provider: "local", ...(i.args ?? {}) }] : null)
-      : i.kind !== "channel" ? null : i.args?.group !== undefined ? ["channel.group", { channel: i.provider, ...i.args }] : i.args?.code !== undefined ? ["channel.pair-approve", { channel: i.provider, code: i.args.code }] : ["channel.connect", { channel: i.provider }]),
+      : i.kind !== "channel" ? null : i.args?.agent !== undefined ? ["channel.group", { channel: i.provider, ...i.args }] : i.args?.code !== undefined ? ["channel.pair-approve", { channel: i.provider, code: i.args.code }] : ["channel.connect", { channel: i.provider }]),
   repair: verb(["runtime.recover"], i => [i.kind, i.args ?? {}]),
   // `session` (optional): the session key the turn goes to, scoped to the agent (`--session-key`); absent, its main session.
   send: verb(["agent.message"], i => ["agent.message", { agent: i.agent, text: i.text, ...(typeof i.session === "string" && i.session ? { session: i.session } : {}), ...(Number.isFinite(i.timeoutMs) && i.timeoutMs > 0 ? { timeoutMs: i.timeoutMs } : {}) }]),

@@ -198,3 +198,46 @@ it("nothing here touched a real OpenClaw home", () => {
   expect(existsSync(join(home, ".openclaw"))).toBe(true);
   expect(calls(home).every(c => c.bin === "openclaw")).toBe(true);
 });
+
+describe("the steps of an instance of a space reach OpenClaw with their space (RFC 0020 §5, §8)", () => {
+  it("each executor takes `space` (a channel step `talk` too): the runtime names come from the verb's input", async () => {
+    const v = (verb: string, step: any, extra: any = {}) => call(verb, { ...extra, step }, "validate");
+    expect(await v("agent.render", { do: "agent.create", args: { agent: "writer", chart: "posts", space: SPACE } })).toEqual([]);
+    expect(await v("agent.remove", { do: "agent.archive", args: { agent: "writer", chart: "posts", space: SPACE } }, { agent: `${SPACE}--writer` })).toEqual([]);
+    expect(await v("agent.remove", { do: "agent.archive", args: { agent: "writer", chart: "posts", space: SPACE } }, { agent: "writer" })).toEqual([`agent: writer is not the agent of ${SPACE}`]);
+    expect(await v("mcp.set", { do: "mcp.add", args: { server: "linear", chart: "posts", space: SPACE } })).toEqual([]);
+    expect(await v("mcp.set", { do: "mcp.remove", args: { server: "linear", chart: "posts", space: SPACE } })).toEqual([]);
+    expect(await v("agent.render", { do: "skill.install", args: { ref: "@alta/tone", chart: "posts", space: SPACE } })).toEqual([]);
+    expect(await v("bind", { do: "channel.connect", args: { channel: "telegram", space: SPACE, talk: "main" } })).toEqual([]);
+    expect(await v("bind", { do: "channel.pair-approve", args: { channel: "telegram", code: "AB12", space: SPACE, talk: "main" } })).toEqual([]);
+    expect(await v("bind", { do: "channel.connect", args: { channel: "telegram", talk: "main" } })).toEqual(["talk: given with space"]);
+    expect(await v("bind", { do: "channel.connect", args: { channel: "telegram", space: "Not--One" } })).toEqual(["space: a space id"]);
+    expect(await v("agent.render", { do: "agent.create", args: { agent: "writer", talk: "main", space: SPACE } })).toEqual(["unknown argument talk"]);
+  });
+
+  it("agent.archive of a space archives `<space>--<agent>`, never the agent of default with the same id", async () => {
+    const created = input("posts", "archived", ["archived"], { allow: ["fs.read"], deny: [] });
+    expect(await call("agent.render", created, "apply")).toMatchObject({ ok: true });
+    const r = await call("agent.remove", { chart: "posts", agent: `${SPACE}--archived`, step: { do: "agent.archive", args: { agent: "archived", chart: "posts", space: SPACE } } }, "apply");
+    expect(r).toMatchObject({ ok: true });
+    const listed = JSON.parse(fake(["agents", "list", "--json"]).stdout).map((a: any) => a.id);
+    expect(listed).not.toContain(`${SPACE}--archived`);
+  });
+
+  it("the check channel { group } passes once the adapter's map holds the group, never with the chat id in its detail", async () => {
+    const CH = await import("../runtimes/openclaw/checks/channel.mjs" as any);
+    const { writeFileSync } = await import("node:fs");
+    const env = { openclaw: FAKE };
+    expect(fake(["channels", "add", "--channel", "telegram", "--token", "123:abc"]).status).toBe(0);
+    CH.forget();
+    expect((await CH.default({ id: "telegram" }, env)).status).toBe("pass");
+    const before = await CH.default({ id: "telegram", group: `${SPACE}--side` }, env);
+    expect(before.status).toBe("fail");
+    const map = join(home, ".openclaw/alta-groups.json");
+    writeFileSync(map, JSON.stringify({ ...JSON.parse(readFileSync(map, "utf8")), [`${SPACE}--side`]: { chat: "-1001234567890", agent: `${SPACE}--writer` } }));
+    CH.forget();
+    const after = await CH.default({ id: "telegram", group: `${SPACE}--side` }, env);
+    expect(after.status).toBe("pass");
+    expect(after.detail).not.toContain("-1001234567890");
+  });
+});

@@ -67,6 +67,10 @@ Read in OpenClaw's source and docs (2026.11.1 to 2026.12.10):
   makes the plan of an instance of a second space set it to `agent` with `runtime.config-set` (its own card).
 - **`send`**: any agent of the grammar, 16000 characters, a lower-case session (`alta-thread-<id>`), `--timeout`, exit 75
   answered `running: true`, 8000 characters kept of an answer (the adapter's rule).
+- **A step of a space**: `agent.create`, `agent.archive`, `skill.install`, `mcp.add`, `mcp.remove`, `channel.connect` and
+  `channel.pair-approve` take the server's `space` (a channel step `talk` too); the runtime names come from the verb's
+  input, and `agent.archive` archives `<space>--<agent>`. The check `channel { id, group }` passes once the adapter's map
+  holds the group with its chat id.
 - **A space's Telegram group** (`exec/channel-group.mjs`, `bind { kind: "channel", args: { group, agent, chat?, topic? } }`):
   the group allowed (`channels.telegram.groups.<chat id>`), routed by a peer binding in `bindings` or a topic's
   `agentId`; the adapter's map `<OpenClaw home>/alta-groups.json` (0600) keeps `<space>--<talk id>` → chat id. The owner
