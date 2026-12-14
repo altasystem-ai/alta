@@ -24,7 +24,8 @@ EOS
   chmod +x $T/pg/$n
 done
 SECRET=k3pt-by-alta-0123456789
-dump() { HOME=$1 ALTA_BACKUP_PG_BIN=$T/pg ALTA_DATABASE_KEYCHAIN=file $PY -I $AB dump --no-hold; }
+mkdir -p $T/pgdata   # no Homebrew data folder: the machine's own running cluster is never found
+dump() { HOME=$1 ALTA_BACKUP_PG_BIN=$T/pg ALTA_BACKUP_PG_DATA=$T/pgdata ALTA_DATABASE_KEYCHAIN=file $PY -I $AB dump --no-hold; }
 addr() { mkdir -p $1/.config/alta; printf 'provider = "%s"\nhost = "127.0.0.1"\nport = %s\nrole = "%s"\npassword = "%s"\n' $2 $3 $4 $5 > $1/.config/alta/database.toml; chmod 600 $1/.config/alta/database.toml; }
 
 H=$T/own; mkdir -p $H; addr $H own 5433 me none

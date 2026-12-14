@@ -275,8 +275,10 @@ def pg_tool(name, d=None):
 def pg_data_dirs():
     """Homebrew postgresql@N data folders whose server is running (postmaster.pid present). A folder alone is not a
     live cluster: an installed but stopped postgresql@N must not win over a running Supabase container that holds
-    gbrain on the same port 127.0.0.1:5432 (card 10f4f25c)."""
-    return [p for prefix in ("/opt/homebrew/var", "/usr/local/var") for p in glob.glob(os.path.join(prefix, "postgresql@*"))
+    gbrain on the same port 127.0.0.1:5432 (card 10f4f25c). $ALTA_BACKUP_PG_DATA (tests) replaces the two Homebrew
+    folders, so a test never finds the machine's own running cluster."""
+    roots = os.environ["ALTA_BACKUP_PG_DATA"].split(":") if "ALTA_BACKUP_PG_DATA" in os.environ else ["/opt/homebrew/var", "/usr/local/var"]
+    return [p for prefix in roots for p in glob.glob(os.path.join(prefix, "postgresql@*"))
             if os.path.isdir(p) and os.path.isfile(os.path.join(p, "postmaster.pid"))]
 
 
