@@ -7,6 +7,6 @@
 import { chartOwner } from "../runtimes/render-input.mjs";
 import { routed } from "../runtimes/route.mjs";
 
-const owned = chart => { const owner = chartOwner(chart); return owner ? { chart, owner } : {}; };
+const owned = (chart, space) => { const owner = chartOwner(chart, space); return owner ? { chart, owner } : {}; };
 
-export default routed("skill.install", "agent.render", a => ({ ...owned(a.chart), agent: "main", skills: [{ id: a.ref }] }));
+export default routed("skill.install", "agent.render", a => ({ ...owned(a.chart, a.space), agent: "main", skills: [{ id: a.ref }] }));

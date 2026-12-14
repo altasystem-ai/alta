@@ -238,13 +238,18 @@ describe("the server over HTTP, on the loopback", () => {
 
 describe("what a runtime adapter receives", () => {
   it("RenderInput.alta: the instance's server name, when an agent of the chart allows a tool of Alta's server", () => {
-    // render-input reads the release where the release code of this version keeps it (charts/<id>/)
-    const dir = join(HOME, ".local/state/alta/charts/desk");
-    mkdirSync(dir, { recursive: true });
+    // render-input reads the release of the instance under its space (spaces/<space>/charts/<id>/, RFC 0020 §3)
     const folder = join(HOME, "charts", "atelier-nord-desk");
-    writeFileSync(join(dir, "release.json"), JSON.stringify({ chart: "desk", version: "0.1.0", folder, revision: 1 }));
+    for (const space of ["default", "atelier-nord"]) {
+      const dir = join(HOME, ".local/state/alta/spaces", space, "charts/desk");
+      mkdirSync(dir, { recursive: true });
+      writeFileSync(join(dir, "release.json"), JSON.stringify({ chart: "desk", version: "0.1.0", folder, revision: 1, space }));
+    }
     expect(renderInput({ chart: "desk", agent: "writer" }).alta).toBe(altaServerName("default", "desk"));
     expect(renderInput({ chart: "desk", agent: "writer", space: "atelier-nord" }).alta).toBe(altaServerName("atelier-nord", "desk"));
+    // the agent's runtime name: its id in default, `<space>--<id>` in another space (RFC 0020 §5); the label says the space
+    expect(renderInput({ chart: "desk", agent: "writer" })).toMatchObject({ agent: "writer", owner: { chart: "desk", revision: 1, space: "default" } });
+    expect(renderInput({ chart: "desk", agent: "writer", space: "atelier-nord" })).toMatchObject({ agent: "atelier-nord--writer", owner: { chart: "desk", revision: 1, space: "atelier-nord" } });
   });
 });
 

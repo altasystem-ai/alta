@@ -208,8 +208,13 @@ The runtime knows no space. The server gives each object of an instance its **ru
 - **The owner label** (alta-runtime §3.2) becomes `Owner { chart, revision, space? }`, `space` absent for the machine
   scope. The adapter writes and returns it as it does today; the sync of the machine's document matches an object to the
   release of the same space and chart.
-- **The adapter's grammar** of an agent name widens from `^[a-z][a-z0-9-]{0,31}$` to `^[a-z][a-z0-9-]{0,65}$`
-  (32 + 2 + 32). `OBJECT_NAME` of `observe` already takes 128 characters.
+- **The adapter's grammar** of an agent name widens from `^[a-z][a-z0-9-]{0,31}$` to `^[a-z][a-z0-9-]{0,63}$`: 64
+  characters in all, the space id and `--` included, OpenClaw's own limit on an agent id and on a key of
+  `agents.entries` (it keeps the first 64 characters of a longer id and says nothing). A chart's own MCP server in a
+  space is `<space>--<id>`, 30 characters at most (OpenClaw cuts a server's part of a tool's name to 30, so a longer
+  name's allowlist matches nothing); Alta's own server keeps `alta-<10 hex>` (15). An install whose runtime names would
+  not fit is refused before anything is written (409 `NameTooLong`, the names and their lengths): the owner chooses a
+  space with a shorter id. `OBJECT_NAME` of `observe` already takes 128 characters.
 - `RenderInput`, `McpInput`, `automation.set` and a skill install keep their fields; `agent`, `key` and `name` carry
   the runtime name, `owner` the label with its space. `RenderInput` gains `alta?: string`, the runtime name of the
   instance's Alta server (§6). No verb is added.
@@ -497,8 +502,9 @@ page `docs/standards/alta-spaces-0.1.md`. Examples: `examples/spaces/spaces.json
 
 1. **Bare names for `default`.** Recommended: yes (above). The cost is that `default` and the machine scope share one
    set of names; the gain is that no existing agent is re-created.
-2. **OpenClaw's own limits on an agent id** (66 characters here; not read in its sources). Recommended: verify before
-   `accepted`; if refused, the adapter maps a short name (`s<6 letters>-<agent>`) to it, as it maps automations.
+2. **OpenClaw's own limits on an agent id.** Answered from its sources: 64 characters for an agent id and a key of
+   `agents.entries`, 30 for a server's part of an MCP tool's name, 64 for the whole tool name. The grammar of §5 follows
+   them, and a name that would not fit refuses the install (`NameTooLong`) rather than being mapped.
 3. **Which agent of an instance really called a tool.** The token proves the instance; `as` names an agent of it,
    checked, not proven. Consequence: in a chart of several agents that allow the same Alta tool, one can write a
    document or open a thread as another of the same chart. Recommended: accept for this version (the owner consented
@@ -594,3 +600,24 @@ Wave 2, Alta's own server per instance (§6); these changes follow the code:
   `thread.open`, `thread.read`, each with its MCP name. The OpenClaw and Hermes manifests map them to tools of the
   server `alta`, and `altaUnits` writes those units with `RenderInput.alta`; the OpenClaw adapter's executables call it
   in a later change, after a check of what OpenClaw accepts.
+
+Wave 2, the slices wired to each other (the integration of spaces, Alta's server, the knowledge, the decisions and the
+threads); these changes follow the code:
+
+- **Every reader finds a record under its space.** `server/lib/charts.mjs` is the only reader of release records
+  (`readRelease`, `releaseScope`, `release`, `instances`, `instanceFile`, each with an optional home); Alta's server,
+  its tokens, the knowledge, the threads and the decisions read through it, never a path of their own.
+- **A flow added by an instance runs in its space.** `flowSpace(flow)` gives the space of the instance whose chart ships
+  the flow; a run started by a trigger, the local engine, the routes or the Inngest runner carries it as `Run.space`
+  (§7), and the knowledge blocks a step waits for are read in that space.
+- **Runtime names reach the adapters (§5).** The install plan of an instance of a space other than `default` gives
+  `space` to each step of a part that acts on the runtime (`agent.create`, `agent.archive`, `skill.install`,
+  `flow.add`, `flow.remove`, `mcp.add`, `mcp.remove`, as `alta.connect` already had it), and its proofs name the
+  runtime names (`runtimeCheck`: `agent { id }`, `automation { key }`, `mcp { server }`); `RenderInput.agent`, its
+  automations' keys and `McpInput.name` are runtime names, and the owner label carries `space`. The grammar is 64
+  characters for an agent or an automation key, 30 for a chart's own MCP server (open question 2), refused at the
+  consent as `NameTooLong` (a 10th entry of `SPACE_REFUSALS`). The check `agent { id }` takes a runtime name (64
+  characters). The guard and the generated install quest still serve the machine scope and `default` only (the note
+  above): reading and repairing an instance of another space needs proof keys that carry the space.
+- **Removing an instance ends what it holds in its space**: its threads are stopped and its agreements (RFC 0022) end,
+  journaled `ended`; removing a space stops its threads before its folders go to the archive.

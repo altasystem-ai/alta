@@ -65,7 +65,7 @@ Every exported type, constant and function of the protocol's and the engine's fi
 | [`core/runtimes/select.ts`](./runtimes-select) | 7 | Which runtime a chart is installed on (alta-runtime §5.1): |
 | [`core/runtimes/tools.ts`](./runtimes-tools) | 21 | The Alta tools (alta-runtime §6): |
 | [`core/spaces/space-id.ts`](./spaces-space-id) | 4 | The id of a space (RFC 0020 §1): |
-| [`core/spaces/spaces.ts`](./spaces-spaces) | 64 | alta.spaces/0.1: |
+| [`core/spaces/spaces.ts`](./spaces-spaces) | 68 | alta.spaces/0.1: |
 | [`core/steps/checks.ts`](./steps-checks) | 32 | Checks, the proofs of a step or a chart, and the closed list of their types. |
 | [`core/steps/step.ts`](./steps-step) | 28 | Steps, what a chart's install plan, or any file that holds steps, asks of the owner, one at a time. |
 | [`core/steps/text.ts`](./steps-text) | 3 | The words of a step, a check or a chart, in the reader's language. |
@@ -74,4 +74,4 @@ Every exported type, constant and function of the protocol's and the engine's fi
 | [`core/system/titles.ts`](./system-titles) | 13 | Words, not ids (RFC 0004 §7): |
 | [`core/system/todo.ts`](./system-todo) | 7 | `todo` of the state document alta.system/1 (RFC 0004 §6, docs/standards/alta-system-1.md §6): |
 | [`core/telemetry/telemetry.ts`](./telemetry-telemetry) | 24 | Telemetry (docs/oss/TELEMETRY.md): |
-| [`core/threads/thread.ts`](./threads-thread) | 48 | alta.thread/0.1 (docs/standards/alta-thread-0.1.md, RFC 0023): |
+| [`core/threads/thread.ts`](./threads-thread) | 49 | alta.thread/0.1 (docs/standards/alta-thread-0.1.md, RFC 0023): |

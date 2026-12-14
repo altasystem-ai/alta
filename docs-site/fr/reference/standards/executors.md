@@ -126,6 +126,7 @@ Installs a skill by its `@owner/name` from the runtime's skill registry, through
 |---|---|---|---|
 | `ref` | text | `^@[a-z0-9][a-z0-9-]{0,38}/[a-z0-9][a-z0-9-]{0,63}$` | oui |
 | `chart` | text | `^[a-z][a-z0-9-]{1,40}$` | non |
+| `space` | text | `^[a-z][a-z0-9-]{1,31}$` | non |
 
 **Carte** carte de plan · **Écrit** oui · **Annuler** impossible · **Capacité** `install` (`--allow-install`) · **Systèmes** macos, linux · hébergé
 
@@ -661,6 +662,7 @@ Creates an agent of an installed Agent Chart: its text files go into its own wor
 | Argument | Sorte | Valeurs ou bornes | Requis |
 |---|---|---|---|
 | `chart` | text | `^[a-z][a-z0-9-]{1,40}$` | non |
+| `space` | text | `^[a-z][a-z0-9-]{1,31}$` | non |
 | `agent` | text | `^[a-z][a-z0-9-]{0,31}$` | oui |
 
 **Carte** carte de plan · **Écrit** oui · **Annuler** undefined · **Capacité** `install` (`--allow-install`) · **Systèmes** macos, linux · hébergé
@@ -676,6 +678,7 @@ Puts an agent of a chart away: its workspace moves to the archive (never deleted
 | Argument | Sorte | Valeurs ou bornes | Requis |
 |---|---|---|---|
 | `chart` | text | `^[a-z][a-z0-9-]{1,40}$` | non |
+| `space` | text | `^[a-z][a-z0-9-]{1,31}$` | non |
 | `agent` | text | `^[a-z][a-z0-9-]{0,31}$` | oui |
 
 **Carte** carte de plan · **Écrit** oui · **Annuler** impossible · **Capacité** `install` (`--allow-install`) · **Systèmes** macos, linux · hébergé
@@ -691,6 +694,7 @@ Adds a flow the chart ships (`flows/<id>/`) to the flows of the machine and keep
 | Argument | Sorte | Valeurs ou bornes | Requis |
 |---|---|---|---|
 | `chart` | text | `^[a-z][a-z0-9-]{1,40}$` | non |
+| `space` | text | `^[a-z][a-z0-9-]{1,31}$` | non |
 | `flow` | text | `^[a-z][a-z0-9-]{1,40}$` | oui |
 
 **Carte** carte de plan · **Écrit** oui · **Annuler** par le moteur · **Capacité** `install` (`--allow-install`) · **Systèmes** macos, linux · hébergé
@@ -706,6 +710,7 @@ Takes a flow the chart added off the flows of the machine when the chart is remo
 | Argument | Sorte | Valeurs ou bornes | Requis |
 |---|---|---|---|
 | `chart` | text | `^[a-z][a-z0-9-]{1,40}$` | non |
+| `space` | text | `^[a-z][a-z0-9-]{1,31}$` | non |
 | `flow` | text | `^[a-z][a-z0-9-]{1,40}$` | oui |
 
 **Carte** carte de plan · **Écrit** oui · **Annuler** impossible · **Capacité** `install` (`--allow-install`) · **Systèmes** macos, linux · hébergé
@@ -721,6 +726,7 @@ Connects an MCP server the chart declares (`mcp`) to the runtime, under its name
 | Argument | Sorte | Valeurs ou bornes | Requis |
 |---|---|---|---|
 | `chart` | text | `^[a-z][a-z0-9-]{1,40}$` | non |
+| `space` | text | `^[a-z][a-z0-9-]{1,31}$` | non |
 | `server` | text | `^[a-z][a-z0-9-]{0,27}$` | oui |
 | `secret1` | secret |  | non |
 | `secret2` | secret |  | non |
@@ -740,6 +746,7 @@ Takes an MCP server the chart connected away from the runtime, with the secrets 
 | Argument | Sorte | Valeurs ou bornes | Requis |
 |---|---|---|---|
 | `chart` | text | `^[a-z][a-z0-9-]{1,40}$` | non |
+| `space` | text | `^[a-z][a-z0-9-]{1,31}$` | non |
 | `server` | text | `^[a-z][a-z0-9-]{0,27}$` | oui |
 
 **Carte** carte de plan · **Écrit** oui · **Annuler** impossible · **Capacité** `install` (`--allow-install`) · **Systèmes** macos, linux · hébergé

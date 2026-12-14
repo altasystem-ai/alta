@@ -37,6 +37,7 @@ import { knowledgeLines, type Knowledge } from "./knowledge";
 import { threadsConsentLines, type ThreadsConsentOptions } from "./threads";
 import { ownedByPart, ownedKey } from "./owners";
 import { holds, prefilled, fromsOf, refOf, resolveRefs, suggested, valueInput, valueSource, withDefaults, type ValueSources } from "./values";
+import { runtimeCheck } from "../spaces/spaces";
 
 type T2 = { en: string; fr: string };
 const t = (en: string, fr: string): T2 => ({ en, fr });
@@ -248,7 +249,8 @@ export interface PlanOptions {
    * (core/charts/owners.ts `sharedWith`): the removal leaves them in place, never undoing what another chart owns.
    */
   keep?: Readonly<Record<string, string>>;
-  /** The space the chart is installed in (RFC 0020): the consent names it in what the chart reads of its knowledge. */
+  /** The space the chart is installed in (RFC 0020): the consent names it in what the chart reads of its knowledge; a
+   *  space other than `default` goes in the `space` argument of the steps of its parts (their runtime names, §5). */
   space?: string;
   /** The space blocks some chart of that space declares: a read of another block gets a line that says no chart fills it. */
   filledBlocks?: readonly string[];
@@ -530,6 +532,8 @@ function installSteps(chart: Chart, o: PlanOptions) {
   const partStep = (p: ChartPart) => {
     const args = resolveRefs(p.args as Record<string, unknown>, chosen);
     if (p.do === "agent.create" || p.do === "agent.archive" || p.do === "skill.install" || p.do === "flow.add" || p.do === "mcp.add" || p.do === "alta.connect") args.chart = c.id;
+    // An instance of a space other than default: its executors name its runtime objects `<space>--<id>` (RFC 0020 §5).
+    if (args.chart && o.space && o.space !== "default") args.space = o.space;
     // The secrets an MCP server asks are typed at its step (§10a): one input each, feeding secret1 … secret4.
     const secrets = p.do === "mcp.add" ? mcpSecrets(mcpOf(c)[String(p.args?.server ?? "")] as McpServer) : [];
     for (const x of secrets) args[x.arg] = { input: x.arg };
@@ -545,7 +549,9 @@ function installSteps(chart: Chart, o: PlanOptions) {
   };
   // A part of the chart: its first proof and those that name a need; a generated part (bind, main): its proof.
   const ownParts = new Map(withMainPart(chart).map(x => [x.id, x]));
-  const checkOf = (p: ChartPart): Check | undefined => stepCheck(ownParts.get(p.id)?.proof ?? p.proof, k => boundProof(chart, bindings, k));
+  // In a space other than default, a proof names the runtime names of the instance's objects (RFC 0020 §5).
+  const inSpace = (k: Check | undefined): Check | undefined => (k ? runtimeCheck(o.space, k) : k);
+  const checkOf = (p: ChartPart): Check | undefined => inSpace(stepCheck(ownParts.get(p.id)?.proof ?? p.proof, k => boundProof(chart, bindings, k)));
   const ownSignins = new Map(signins);
   const chartSignins = new Set(Object.keys(chart.signins ?? {}));
   const placeSignin = (id: string) => {
@@ -621,7 +627,7 @@ function installSteps(chart: Chart, o: PlanOptions) {
   // Its title names the chart and, when there are several, which proof of how many: "works" agrees with no plural title.
   const proofs = ready.length ? ready : [{ type: "chart", id: c.id }];
   proofs.forEach((k, i) =>
-    push({ id: `ready-${i + 1}`, kind: "check", title: readyTitle(title, i + 1, proofs.length), check: k } as Step));
+    push({ id: `ready-${i + 1}`, kind: "check", title: readyTitle(title, i + 1, proofs.length), check: inSpace(k as Check) } as Step));
   return { c, chosen, title, steps };
 }
 
@@ -638,6 +644,7 @@ export function installPlan(chart: Chart, o: PlanOptions = {}): InstallPlan {
     const held = ownedByPart(p, args, c);
     if (held && o.keep?.[ownedKey(held)]) continue;   // another installed chart declares it too: it stays
     if (inv === "agent.archive" || inv === "mcp.remove" || inv === "flow.remove" || inv === "alta.disconnect") args.chart = c.id;
+    if (args.chart && o.space && o.space !== "default") args.space = o.space;
     undo.push({ id: `undo-${p.id}`, kind: "action", title: partTitle(p, args, true), run: { do: inv, args } } as Step);
   }
   return {

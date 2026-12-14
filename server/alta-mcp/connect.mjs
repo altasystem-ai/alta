@@ -81,7 +81,7 @@ function altaCard(card, i, a, off, home) {
 }
 
 function executor(id, off) {
-  const runtime = a => boundRuntime(a?.chart);
+  const runtime = a => boundRuntime(a?.chart, a?.space);
   const input = (a, o) => verbInput(altaInput(a, { off, ...o }));
   const ex = {
     id,

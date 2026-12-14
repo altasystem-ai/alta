@@ -101,11 +101,12 @@ space, each read from its chart (`SpaceChart { id, kind, space, mcp }`):
 | `connectionsMissing` | the shared servers a chart uses that no instance of its space declares | condition `Blocked`, reason `ConnectionMissing` |
 | `connectionsDiffer` | the shared servers a chart declares another way than an instance of its space | refusal `ConnectionDiffers` |
 | `scopeChanged` | a new version whose scope differs from the installed one | refusal `ScopeChanged` |
+| `runtimeNamesTooLong` | the runtime names of an instance that do not fit the runtime (section 5) | refusal `NameTooLong` (an install) |
 
 The refusals (`SPACE_REFUSALS`) are `SpaceMissing` (a space is needed and none is given, or it does not exist),
 `SpaceExists` (a space with that id exists), `SpacesFull` (16 spaces already), `RoleTaken`, `RoleNeeded`,
-`ConnectionDiffers`, `ScopeChanged`, `InstancesLeft` (a space whose charts are not all removed yet) and `DefaultSpace`
-(`default` is never removed).
+`ConnectionDiffers`, `ScopeChanged`, `InstancesLeft` (a space whose charts are not all removed yet), `DefaultSpace`
+(`default` is never removed) and `NameTooLong` (a runtime name of the instance would be too long, section 5).
 
 ## 5. Names in the runtime
 
@@ -118,7 +119,19 @@ The runtime knows no space. Each object of an instance takes a **runtime name** 
 
 - A space id has no `--`, and an agent id, an automation key, an MCP server id, a role or a flow id never holds one
   (`chart.name-dash`): a runtime name says its space without doubt (`spaceOfRuntimeName`).
-- A runtime name of an agent matches `^[a-z][a-z0-9-]{0,65}$` (32 + 2 + 32).
+- A runtime name of an agent or an automation key is **64 characters at most**, the space id and `--` included
+  (`RUNTIME_AGENT_NAME`, `^[a-z][a-z0-9-]{0,63}$`); the runtime name of a chart's own MCP server is **30 at most**
+  (`RUNTIME_SERVER_MAX`). These are the runtime's limits (OpenClaw keeps the first 64 characters of an agent id, refuses
+  a longer config key, and cuts a server's part of a tool's name to 30). An install whose names would not fit is
+  refused with the names and their lengths (`runtimeNamesTooLong`, 409 `NameTooLong`): the owner installs it in a
+  space with a shorter id. No name is shortened or mapped.
+- **The install plan names the space, the server the names.** In a space other than `default`, the plan gives each
+  step of a part that acts on the runtime (`agent.create`, `agent.archive`, `skill.install`, `flow.add`, `flow.remove`,
+  `mcp.add`, `mcp.remove`, `alta.connect`, `alta.disconnect`) the argument `space`; the server resolves the runtime
+  names from it in what it hands the adapter (`RenderInput.agent` and its automations' keys, `McpInput.name`,
+  alta-runtime-0.1 §3), and the owner label carries the space. The proofs of the plan name the runtime names too
+  (`runtimeCheck`: `agent { id }`, `automation { key }`, `mcp { server }`, and each check of an `all`). A chart writes
+  only its ids, never a runtime name, and never `space`.
 - **Alta's own server** of an instance is `alta-` and the first 10 hex digits of `sha256("<space or machine>/<chart>")`
   (`altaServerName`): `atelier-nord/social-posts` is `alta-5b6da94d4a`, `machine/flows-inngest` is `alta-0d5c4c777b`.
   A chart never names a server id that starts with `alta-` (`chart.mcp-alta`).

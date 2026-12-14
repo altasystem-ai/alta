@@ -175,9 +175,12 @@ adapter never reads Alta's files and can run in another process:
 
 ```
 RenderInput {
-  chart: string, agent: string
+  chart: string, agent: string                  agent: the agent's runtime name (alta-spaces-0.1 §5): its id in the
+                                                machine scope and in `default`, `<space>--<id>` in another space; the
+                                                automations' keys likewise
   owner: Owner                                  the owner label to write on the agent and its automations (§3.2):
-                                                { chart, revision } of the release; given by the server, never a chart
+                                                { chart, revision, space? } of the release; given by the server, never
+                                                a chart
   name?: Text                                   the agent's name: its chart entry's `name`; for the runtime's own
                                                 main agent (`agent: "main"`, executor agent.render-main), a string:
                                                 the system chart's `main.name` resolved (alta-chart §9, "The main agent")
@@ -207,7 +210,9 @@ RenderInput {
 McpInput {
   chart: string, server: string                 the chart, and the server's id under its `mcp`
   owner: Owner                                  the chart's label (§3.2)
-  name: string                                  the name to register it under (an instance's Alta server: `alta-<10 hex>`)
+  name: string                                  the name to register it under: the server's runtime name
+                                                (alta-spaces-0.1 §5: its id, or `<space>--<id>` in a space other than
+                                                `default`, 30 characters at most); an instance's Alta server: `alta-<10 hex>`
   stdio?: { command, args: string[], env: { <NAME>: string | { secret: "<arg>" } } }
                                                 a server the runtime starts: npm `npx -y <package>@<version>`, PyPI
                                                 `uvx <package>==<version>`; the absolute path found on the machine,

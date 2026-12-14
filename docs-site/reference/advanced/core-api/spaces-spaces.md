@@ -387,12 +387,27 @@ function chartSpaceProblems(c: {
 }): ChartSpaceProblem[]
 ```
 
-### `RUNTIME_AGENT_NAME` <Badge type="info" text="const" />
+### `RUNTIME_NAME_MAX` <Badge type="info" text="const" />
 
-The grammar of an agent's name in the runtime: an id (32), `--` and a space (32), so 66 characters at most.
+The longest runtime name of an agent or an automation key (a runtime's limit on an agent id and a config key), and
+of an MCP server (a runtime may keep only the first 30 characters of a server's name in its tools' names).
 
 ```ts
-const RUNTIME_AGENT_NAME = /^[a-z][a-z0-9-]{0,65}$/
+const RUNTIME_NAME_MAX = 64
+```
+
+### `RUNTIME_SERVER_MAX` <Badge type="info" text="const" />
+
+```ts
+const RUNTIME_SERVER_MAX = 30
+```
+
+### `RUNTIME_AGENT_NAME` <Badge type="info" text="const" />
+
+The grammar of an agent's name in the runtime: 64 characters at most, a space id, `--` and the id included.
+
+```ts
+const RUNTIME_AGENT_NAME = /^[a-z][a-z0-9-]{0,63}$/
 ```
 
 ### `ALTA_SERVER_NAME` <Badge type="info" text="const" />
@@ -420,6 +435,26 @@ The space and id a runtime name says, when it is the name of an object of a spac
 function spaceOfRuntimeName(name: unknown): { space: string; id: string } | null
 ```
 
+### `runtimeNamesTooLong` <Badge type="info" text="function" />
+
+The runtime names of an instance that would be too long (RFC 0020 §5): an agent or an automation key over 64
+characters, an MCP server of the chart over 30, once `<space>--` is put before it. Empty in the machine scope and in
+`default` (the ids as written fit). The install of such an instance is refused (`NameTooLong`): a shorter space id.
+
+```ts
+function runtimeNamesTooLong(scope: string, c: { agents?: unknown; automations?: unknown; mcp?: unknown }): { kind: "agent" | "automation" | "mcp"; id: string; name: string; max: number }[]
+```
+
+### `runtimeCheck` <Badge type="info" text="function" />
+
+A proof of an instance's part, as the runtime holds its objects (RFC 0020 §5): `agent { id }`, `automation { key }`
+and `mcp { server }` name the runtime name in a space other than `default` (an `all` list, each of its checks).
+Any other check, and every check in the machine scope and in `default`, is returned as it is.
+
+```ts
+function runtimeCheck<K extends { type?: unknown }>(scope: string | undefined, k: K): K
+```
+
 ### `altaServerName` <Badge type="info" text="function" />
 
 The runtime name of the Alta server of one instance: `alta-` and the first 10 hex digits of sha256("&lt;scope&gt;/&lt;chart&gt;").
@@ -433,7 +468,7 @@ function altaServerName(scope: string, chart: string): string
 The refusals of a route about a space or an instance (409 or 400, `reason`): a space not named on a machine of two
 spaces or more, a space id taken, a role another instance holds, a role another instance requires, a shared server
 declared another way, a scope changed by an upgrade; a machine of 16 spaces, a space whose instances are not removed
-yet, a removal of `default`.
+yet, a removal of `default`; a runtime name of the instance too long for the runtime (`runtimeNamesTooLong`).
 
 ```ts
 const SPACE_REFUSALS = ["SpaceMissing", "SpaceExists", "SpacesFull", "RoleTaken", "RoleNeeded", "ConnectionDiffers", "ScopeChanged", …

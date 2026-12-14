@@ -327,8 +327,14 @@ export function chartSpaceProblems(c: {
 
 // ---------------------------------------------------------------- names in the runtime (section 5)
 
-/** The grammar of an agent's name in the runtime: an id (32), `--` and a space (32), so 66 characters at most. */
-export const RUNTIME_AGENT_NAME = /^[a-z][a-z0-9-]{0,65}$/;
+/**
+ * The longest runtime name of an agent or an automation key (a runtime's limit on an agent id and a config key), and
+ * of an MCP server (a runtime may keep only the first 30 characters of a server's name in its tools' names).
+ */
+export const RUNTIME_NAME_MAX = 64;
+export const RUNTIME_SERVER_MAX = 30;
+/** The grammar of an agent's name in the runtime: 64 characters at most, a space id, `--` and the id included. */
+export const RUNTIME_AGENT_NAME = /^[a-z][a-z0-9-]{0,63}$/;
 /** The runtime name of an instance's Alta server: `alta-` and 10 hex digits. */
 export const ALTA_SERVER_NAME = /^alta-[0-9a-f]{10}$/;
 
@@ -347,6 +353,39 @@ export function spaceOfRuntimeName(name: unknown): { space: string; id: string }
   const space = name.slice(0, i), id = name.slice(i + 2);
   return isSpaceId(space) && space !== DEFAULT_SPACE && id && !id.includes("--") ? { space, id } : null;
 }
+/**
+ * The runtime names of an instance that would be too long (RFC 0020 §5): an agent or an automation key over 64
+ * characters, an MCP server of the chart over 30, once `<space>--` is put before it. Empty in the machine scope and in
+ * `default` (the ids as written fit). The install of such an instance is refused (`NameTooLong`): a shorter space id.
+ */
+export function runtimeNamesTooLong(scope: string, c: { agents?: unknown; automations?: unknown; mcp?: unknown }): { kind: "agent" | "automation" | "mcp"; id: string; name: string; max: number }[] {
+  if (scope === MACHINE_SCOPE || scope === DEFAULT_SPACE) return [];
+  const out: { kind: "agent" | "automation" | "mcp"; id: string; name: string; max: number }[] = [];
+  const check = (kind: "agent" | "automation" | "mcp", id: unknown, max: number) => {
+    if (typeof id !== "string" || !id) return;
+    const name = runtimeName(scope, id);
+    if (name.length > max) out.push({ kind, id, name, max });
+  };
+  for (const a of Array.isArray(c.agents) ? c.agents : []) check("agent", (a as { id?: unknown })?.id, RUNTIME_NAME_MAX);
+  for (const a of Array.isArray(c.automations) ? c.automations : []) check("automation", (a as { key?: unknown })?.key, RUNTIME_NAME_MAX);
+  if (c.mcp && typeof c.mcp === "object" && !Array.isArray(c.mcp)) for (const id of Object.keys(c.mcp)) check("mcp", id, RUNTIME_SERVER_MAX);
+  return out;
+}
+/**
+ * A proof of an instance's part, as the runtime holds its objects (RFC 0020 §5): `agent { id }`, `automation { key }`
+ * and `mcp { server }` name the runtime name in a space other than `default` (an `all` list, each of its checks).
+ * Any other check, and every check in the machine scope and in `default`, is returned as it is.
+ */
+export function runtimeCheck<K extends { type?: unknown }>(scope: string | undefined, k: K): K {
+  if (!scope || scope === MACHINE_SCOPE || scope === DEFAULT_SPACE || !k || typeof k !== "object") return k;
+  const x = k as K & { id?: unknown; key?: unknown; server?: unknown; of?: unknown };
+  const named = (v: unknown) => (typeof v === "string" && v && !spaceOfRuntimeName(v) ? runtimeName(scope, v) : v);
+  if (x.type === "agent") return { ...x, id: named(x.id) };
+  if (x.type === "automation") return { ...x, key: named(x.key) };
+  if (x.type === "mcp") return { ...x, server: named(x.server) };
+  if (x.type === "all" && Array.isArray(x.of)) return { ...x, of: x.of.map(c => runtimeCheck(scope, c)) };
+  return k;
+}
 /** The runtime name of the Alta server of one instance: `alta-` and the first 10 hex digits of sha256("<scope>/<chart>"). */
 export function altaServerName(scope: string, chart: string): string {
   return `alta-${sha256(instanceId(scope, chart)).slice(0, 10)}`;
@@ -358,9 +397,9 @@ export function altaServerName(scope: string, chart: string): string {
  * The refusals of a route about a space or an instance (409 or 400, `reason`): a space not named on a machine of two
  * spaces or more, a space id taken, a role another instance holds, a role another instance requires, a shared server
  * declared another way, a scope changed by an upgrade; a machine of 16 spaces, a space whose instances are not removed
- * yet, a removal of `default`.
+ * yet, a removal of `default`; a runtime name of the instance too long for the runtime (`runtimeNamesTooLong`).
  */
-export const SPACE_REFUSALS = ["SpaceMissing", "SpaceExists", "SpacesFull", "RoleTaken", "RoleNeeded", "ConnectionDiffers", "ScopeChanged", "InstancesLeft", "DefaultSpace"] as const;
+export const SPACE_REFUSALS = ["SpaceMissing", "SpaceExists", "SpacesFull", "RoleTaken", "RoleNeeded", "ConnectionDiffers", "ScopeChanged", "InstancesLeft", "DefaultSpace", "NameTooLong"] as const;
 export type SpaceRefusal = (typeof SPACE_REFUSALS)[number];
 
 /** What these functions read of a chart. */

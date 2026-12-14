@@ -1,11 +1,13 @@
 // The input of the verb `mcp.set` (docs/standards/alta-runtime-0.1.md §3, `McpInput`): one MCP server of an installed
 // chart (alta-chart-0.1 §10a), resolved here from the chart and its release, so an adapter never reads Alta's files.
 //
-//   mcpInput({ chart, server }) → McpInput | { chart, server, error }
+//   mcpInput({ chart, server, space? }) → McpInput | { chart, server, error }
 //
-//   chart, server   as asked (server: the id under the chart's `mcp`)
-//   owner           the chart's owner label { chart, revision } (alta-runtime §3.2)
-//   name            the name the runtime registers it under
+//   chart, server   as asked (server: the id under the chart's `mcp`); space: the instance's (absent: the machine
+//                   scope, else `default`)
+//   owner           the chart's owner label { chart, revision, space? } (alta-runtime §3.2)
+//   name            the name the runtime registers it under: its runtime name (RFC 0020 §5), the id in the machine
+//                   scope and in `default`, `<space>--<id>` in another space (30 characters at most)
 //   stdio           a server the runtime starts: { command, args, env }. npm: `npx -y <package>@<version> …args`;
 //                   PyPI: `uvx <package>==<version> …args`. The program is the absolute path found on this machine,
 //                   else its name. (Alta's own server is no chart's: alta.connect gives its input, server/alta-mcp/.)
@@ -15,26 +17,30 @@
 //
 // Read only. Never a secret: the release keeps none.
 
-import { installedChart } from "../lib/charts.mjs";
+import { installedChart, MACHINE } from "../lib/charts.mjs";
 import { bin } from "../lib/bins.mjs";
 import { core } from "../lib/core.mjs";
 import { ownerLabel } from "./render-input.mjs";
 
 const M = await core("charts/mcp.ts");
+const SP = await core("spaces/spaces.ts");
 const SERVER_ID = /^[a-z][a-z0-9-]{0,27}$/;
 
 /** A program's absolute path on this machine, else its bare name (the runtime's own PATH then finds it, or fails). */
 const program = name => { try { return bin(name); } catch { return name; } };
 
-export function mcpInput({ chart, server } = {}) {
+export function mcpInput({ chart, server, space } = {}) {
   if (!chart) return { chart, server, error: "no chart named" };
   if (typeof server !== "string" || !SERVER_ID.test(server)) return { chart, server, error: "no server named" };
-  const c = installedChart(chart);
-  if (!c) return { chart, server, error: `the chart ${chart} is not installed` };
+  const c = installedChart(chart, space);
+  if (!c) return { chart, server, error: `the chart ${chart} is not installed${space ? ` in ${space}` : ""}` };
   const spec = M.mcpSpec(c.chart, server, c.release.values ?? {});
   if (!spec) return { chart, server, error: `the chart ${chart} has no MCP server ${server} with these values` };
+  const scope = SP.chartScope(c.raw) === "machine" ? MACHINE : SP.isScope(c.release.space) ? c.release.space : SP.DEFAULT_SPACE;
+  const name = SP.runtimeName(scope, spec.name);
+  if (name.length > SP.RUNTIME_SERVER_MAX) return { chart, server, error: `${name} is longer than the runtime takes for an MCP server (${SP.RUNTIME_SERVER_MAX})` };
   const words = new Map(M.mcpSecrets(M.mcpOf(c.chart)[server]).map(x => [x.arg, x.label]));
-  const out = { chart, server, owner: ownerLabel({ ...c.release, chart }), name: spec.name, secrets: spec.secrets.map(x => ({ arg: x.arg, label: words.get(x.arg) })) };
+  const out = { chart, server, owner: ownerLabel({ ...c.release, chart }), name, secrets: spec.secrets.map(x => ({ arg: x.arg, label: words.get(x.arg) })) };
   if (spec.way === "url") return { ...out, http: { url: spec.url, transport: spec.transport, headers: spec.headers } };
   const run = spec.way === "npm"
     ? { command: program("npx"), args: ["-y", `${spec.package}@${spec.version}`, ...spec.args] }

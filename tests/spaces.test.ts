@@ -8,7 +8,7 @@ import { DEFAULT_SPACE, isSpaceId, RESERVED_SPACE_IDS } from "../core/spaces/spa
 import {
   altaServerName, chartScope, chartSpaceProblems, checkSpaces, connectionsDiffer, connectionsMissing, defaultSpaces, instanceId, parseInstanceId,
   rolesMissing, rolesNeeded, rolesOf, rolesTaken, runtimeName, scopeChanged, spaceIdProblem, spaceOfRuntimeName, spacesProblems, SPACE_REFUSALS,
-  ALTA_SERVER_NAME, RUNTIME_AGENT_NAME,
+  ALTA_SERVER_NAME, RUNTIME_AGENT_NAME, runtimeNamesTooLong,
 } from "../core/spaces/spaces";
 import { checkChart, chartRuleOf, chartWarnings, OWNER_RENDER_NAMES, widenings, type Chart } from "../core/charts/chart";
 import { CONDITION_REASONS } from "../core/charts/conditions";
@@ -182,7 +182,12 @@ describe("names in the runtime", () => {
     expect(runtimeName("machine", "writer")).toBe("writer");
     expect(runtimeName("default", "writer")).toBe("writer");
     expect(runtimeName("atelier-nord", "writer")).toBe("atelier-nord--writer");
-    expect(RUNTIME_AGENT_NAME.test(runtimeName("x".repeat(32), "y".repeat(32)))).toBe(true);
+    // 64 characters in all, the space, `--` and the id included (OpenClaw's limit on an agent id).
+    expect(RUNTIME_AGENT_NAME.test(runtimeName("x".repeat(32), "y".repeat(30)))).toBe(true);
+    expect(RUNTIME_AGENT_NAME.test(runtimeName("x".repeat(32), "y".repeat(31)))).toBe(false);
+    expect(runtimeNamesTooLong("x".repeat(32), { agents: [{ id: "y".repeat(30) }, { id: "z".repeat(31) }], automations: [{ key: "k" }], mcp: { linear: {} } }))
+      .toEqual([{ kind: "agent", id: "z".repeat(31), name: `${"x".repeat(32)}--${"z".repeat(31)}`, max: 64 }, { kind: "mcp", id: "linear", name: `${"x".repeat(32)}--linear`, max: 30 }]);
+    expect(runtimeNamesTooLong("default", { agents: [{ id: "z".repeat(32) }] })).toEqual([]);
     expect(spaceOfRuntimeName("atelier-nord--writer")).toEqual({ space: "atelier-nord", id: "writer" });
     expect(spaceOfRuntimeName("writer")).toBeNull();
     expect(spaceOfRuntimeName("default--writer")).toBeNull();
@@ -223,7 +228,7 @@ describe("the roles of a space", () => {
     expect(scopeChanged({ kind: "agent" }, { kind: "agent", space: { scope: "machine" } })).toBe(true);
     expect(scopeChanged({ kind: "agent" }, { kind: "agent", space: { roles: { lead: "x1" } } })).toBe(false);
     for (const r of ["RoleMissing", "RoleTaken", "ConnectionMissing"]) expect(CONDITION_REASONS as readonly string[]).toContain(r);
-    expect(SPACE_REFUSALS).toEqual(["SpaceMissing", "SpaceExists", "SpacesFull", "RoleTaken", "RoleNeeded", "ConnectionDiffers", "ScopeChanged", "InstancesLeft", "DefaultSpace"]);
+    expect(SPACE_REFUSALS).toEqual(["SpaceMissing", "SpaceExists", "SpacesFull", "RoleTaken", "RoleNeeded", "ConnectionDiffers", "ScopeChanged", "InstancesLeft", "DefaultSpace", "NameTooLong"]);
   });
 });
 

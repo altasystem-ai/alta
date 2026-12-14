@@ -187,12 +187,15 @@ function spaceCharts(scope, except) {
   }).filter(Boolean);
 }
 /**
- * The refusals of an instance's consent in its space, before anything is written (RFC 0020 §4, §9): a role another
- * instance holds (409 RoleTaken, naming the holder), a shared server another instance declares another way (409
- * ConnectionDiffers).
+ * The refusals of an instance's consent in its space, before anything is written (RFC 0020 §4, §5, §9): a runtime name
+ * too long for the runtime (409 NameTooLong), a role another instance holds (409 RoleTaken, naming the holder), a
+ * shared server another instance declares another way (409 ConnectionDiffers).
  */
 function refuseInSpace(c, scope) {
   if (scope === MACHINE) return;
+  // A runtime name the runtime cannot hold (RFC 0020 §5): `<space>--<id>` over 64 characters, a server's over 30.
+  const long = SP.runtimeNamesTooLong(scope, c);
+  if (long.length) throw err(409, long.map(x => `${x.name} is ${x.name.length} characters: the runtime takes ${x.max} at most for ${x.kind === "mcp" ? "an MCP server" : x.kind === "agent" ? "an agent" : "an automation"}; install it in a space with a shorter id`).join("\n"), { reason: "NameTooLong", names: long });
   const others = spaceCharts(scope, c.id);
   const taken = SP.rolesTaken(c, others);
   if (taken.length) throw err(409, taken.map(t => `the role ${t.role} is held in ${scope} by the agent ${t.agent} of ${t.chart}`).join("\n"), { reason: "RoleTaken", taken });
@@ -616,7 +619,7 @@ const spaceOf = scope => (scope === MACHINE ? null : scope);
  */
 function spacePlanOptions(c, scope) {
   if (scope === MACHINE) return {};
-  return { ...knowledgePlanOptions(c, { space: scope }), threads: consentPeers(scope, c.id) };
+  return { space: scope, ...knowledgePlanOptions(c, { space: scope }), threads: consentPeers(scope, c.id) };
 }
 
 /** Refuses an install whose space block another chart of the space declares with another max (alta-knowledge-0.1 §1). */
@@ -681,10 +684,11 @@ export async function updateDueCharts(host, { drivable } = {}) {
     // an install.
     const bindings = Object.fromEntries(Object.entries(r.bindings ?? {}).filter(([n]) => c.needs && Object.hasOwn(c.needs, n)));
     const values = Object.fromEntries(Object.entries(r.values ?? {}).filter(([v]) => c.values && Object.hasOwn(c.values, v)));
+    const at = scope === MACHINE ? {} : { space: scope };   // the instance's space; none for the machine scope
     try {
-      const a = await admit({ id, values, bindings, ...(scope === MACHINE ? {} : { space: scope }) }, host, { drivable, auto: true });
-      out.push({ id, space: scope, from: r.version, to: a.version, ok: true });
-    } catch (e) { out.push({ id, space: scope, from: r.version, to: offered, ok: false, error: e.body?.reason ?? e.message }); }
+      const a = await admit({ id, values, bindings, ...at }, host, { drivable, auto: true });
+      out.push({ id, ...at, from: r.version, to: a.version, ok: true });
+    } catch (e) { out.push({ id, ...at, from: r.version, to: offered, ok: false, error: e.body?.reason ?? e.message }); }
   }
   return out;
 }

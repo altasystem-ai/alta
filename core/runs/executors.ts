@@ -170,7 +170,7 @@ export const EXECUTORS: readonly ExecutorInfo[] = [
   { id: "workflow.install", cap: "install", os: MAC_LINUX, hosted: true, writes: true, net: "install", undo: "command", progress: true, phases: ALTA_PART_PHASES.modules, args: { id: WORKFLOWS } },
   { id: "automation.enable", cap: "install", os: MAC_LINUX, hosted: true, writes: true, undo: "auto", repair: "auto", args: { key: { kind: "text", pattern: KEY } } },
   { id: "automation.disable", cap: "install", os: MAC_LINUX, hosted: true, writes: true, undo: "auto", args: { key: { kind: "text", pattern: KEY } } },
-  { id: "skill.install", cap: "install", os: MAC_LINUX, hosted: true, writes: true, net: "install", undo: "none", repair: "auto", args: { ref: { kind: "text", pattern: "^@[a-z0-9][a-z0-9-]{0,38}/[a-z0-9][a-z0-9-]{0,63}$" }, chart: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,40}$", required: false } } },
+  { id: "skill.install", cap: "install", os: MAC_LINUX, hosted: true, writes: true, net: "install", undo: "none", repair: "auto", args: { ref: { kind: "text", pattern: "^@[a-z0-9][a-z0-9-]{0,38}/[a-z0-9][a-z0-9-]{0,63}$" }, chart: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,40}$", required: false }, space: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$", required: false } } },
   // The machine's base (engine/install-alta-os.sh). setup.base runs it from the Mac app (server/exec/setup-base.mjs):
   // the Mac password is typed in macOS's own dialog (sudo's askpass), never in the page. The other three, with no
   // screen needed (no GUI session, as over SSH): the Mac password typed in the card (sudo -A through a private
@@ -292,29 +292,32 @@ export const EXECUTORS: readonly ExecutorInfo[] = [
   // chart into its workspace and adds the agent to the bound runtime; agent.archive moves the workspace to the archive
   // and removes the agent from the runtime's list. `chart` is filled by the install plan of the chart.
   { id: "agent.create", cap: "install", os: MAC_LINUX, hosted: true, writes: true, undo: "archive",
-    args: { chart: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,40}$", required: false }, agent: { kind: "text", pattern: "^[a-z][a-z0-9-]{0,31}$" } } },
+    args: { chart: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,40}$", required: false }, space: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$", required: false }, agent: { kind: "text", pattern: "^[a-z][a-z0-9-]{0,31}$" } } },
   { id: "agent.archive", cap: "install", os: MAC_LINUX, hosted: true, writes: true, undo: "none",
-    args: { chart: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,40}$", required: false }, agent: { kind: "text", pattern: "^[a-z][a-z0-9-]{0,31}$" } } },
+    args: { chart: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,40}$", required: false }, space: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$", required: false }, agent: { kind: "text", pattern: "^[a-z][a-z0-9-]{0,31}$" } } },
+  // `space` on the executors of an instance's parts (agent.create, agent.archive, skill.install, flow.add, flow.remove,
+  // mcp.add, mcp.remove; RFC 0020 §5): the instance's space, given by the install plan of an instance of a space other than
+  // `default`; the server resolves the runtime names from it (`<space>--<id>`). Absent: the machine scope, else `default`.
   // A chart's flow (alta-chart-0.1 §9, `flows`; alta-flow-0.1 §7): flow.add copies the folder `flows/<flow>` of an
   // installed chart into the flows of the machine and keeps the owner's approval of its files as they are (the plan
   // card lists them with their sha256, and the events and times the flow starts on). Its undo removes the flow; its
   // runs stay. `chart` is filled by the install plan of the chart.
-  { id: "flow.add", cap: "install", os: MAC_LINUX, hosted: true, writes: true, undo: "auto", args: { chart: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,40}$", required: false }, flow: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,40}$" } } },
+  { id: "flow.add", cap: "install", os: MAC_LINUX, hosted: true, writes: true, undo: "auto", args: { chart: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,40}$", required: false }, space: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$", required: false }, flow: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,40}$" } } },
   // The inverse of flow.add in a chart's removal: the flow leaves the flows of the machine; its runs
   // stay, each with its own copy.
-  { id: "flow.remove", cap: "install", os: MAC_LINUX, hosted: true, writes: true, undo: "none", args: { chart: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,40}$", required: false }, flow: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,40}$" } } },
+  { id: "flow.remove", cap: "install", os: MAC_LINUX, hosted: true, writes: true, undo: "none", args: { chart: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,40}$", required: false }, space: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$", required: false }, flow: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,40}$" } } },
   // An MCP server a chart declares (alta-chart-0.1 §10a, `mcp`): mcp.add registers it in the bound runtime under its
   // name, from the installed chart and its release (server/runtimes/mcp-input.mjs); the secrets the server asks are
   // typed in the page (secret1 … secret4, in the order of its `secrets`) and go to the runtime's own secret store, never
   // its config. The undo puts back what was there before and takes the secrets it wrote away. `chart` is filled by the
   // install plan.
   { id: "mcp.add", cap: "install", os: MAC_LINUX, hosted: true, writes: true, undo: "auto", secret: { via: ["page"] },
-    args: { chart: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,40}$", required: false }, server: { kind: "text", pattern: "^[a-z][a-z0-9-]{0,27}$" },
+    args: { chart: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,40}$", required: false }, space: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$", required: false }, server: { kind: "text", pattern: "^[a-z][a-z0-9-]{0,27}$" },
       secret1: { kind: "secret", required: false }, secret2: { kind: "secret", required: false }, secret3: { kind: "secret", required: false }, secret4: { kind: "secret", required: false } } },
   // The inverse of mcp.add in a chart's removal: the server leaves the runtime with the secrets it wrote (only a server
   // the chart registered itself).
   { id: "mcp.remove", cap: "install", os: MAC_LINUX, hosted: true, writes: true, undo: "none",
-    args: { chart: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,40}$", required: false }, server: { kind: "text", pattern: "^[a-z][a-z0-9-]{0,27}$" } } },
+    args: { chart: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,40}$", required: false }, space: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$", required: false }, server: { kind: "text", pattern: "^[a-z][a-z0-9-]{0,27}$" } } },
   // Alta's own MCP server for one instance (RFC 0020 §6): alta.connect makes a token for the instance (32 random bytes;
   // the server keeps only its hash, alta-token.json) and registers the server in the bound runtime under the instance's
   // runtime name (`alta-<10 hex>`), over HTTP on the loopback, the token in the runtime's secret store. Its undo, and

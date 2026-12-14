@@ -21,7 +21,7 @@ const t = (en, fr) => ({ en, fr });
 
 /** The flow's folder in the installed chart, read and checked: `{ dir, flow, files }` or `{ error: { en, fr } }`. */
 export function shipped(a) {
-  const r = release(a.chart);
+  const r = release(a.chart, a.space);
   if (!r || typeof r.folder !== "string") return { error: t(`The chart ${a.chart} is not installed on this machine.`, `Le chart ${a.chart} n'est pas installé sur cette machine.`) };
   const dir = join(r.folder, "flows", a.flow);
   try {
