@@ -11,6 +11,7 @@ import { REF_HOSTS, type Host } from "../core/platform/platform";
 import { checkProblems } from "../core/steps/checks";
 import { CHART_ROOT } from "../packages/sdk/src/chart-schema";
 import { RULES } from "../packages/sdk/src/rules";
+import { schemaFor, validateSchema } from "../packages/sdk/src/schemas";
 
 const ROOT = join(import.meta.dirname, "..");
 const brief = (): any => JSON.parse(readFileSync(join(ROOT, "examples/chart-agent/morning-brief/chart.json"), "utf8"));
@@ -114,6 +115,14 @@ describe("status soon", () => {
     expect(rules({ ...brief(), status: "later" })).toContain("chart.status");
     expect(installability({ ...c, icon: "icon.png" } as never, host(24))).toMatchObject({ ok: false, reason: "Soon" });
     expect(installability({ ...brief(), status: "draft" } as never, host(24))).toMatchObject({ ok: false, reason: "Draft" });
+  });
+  it("is only its card: no parts, proofs or capabilities until its first ready version", () => {
+    const { parts, proofs, capabilities, agents, automations, repairs, ...card } = brief();
+    void parts; void proofs; void capabilities; void agents; void automations; void repairs;
+    expect(rules({ ...card, kind: "module", status: "soon", icon: "icon.png" })).toEqual([]);
+    expect(rules({ ...card, kind: "module", icon: "icon.png" })).toEqual(expect.arrayContaining(["chart.capabilities", "chart.part-id", "chart.proof-ready"]));
+    expect(validateSchema(schemaFor("alta.chart/0.1")!, { ...card, kind: "module", status: "soon", icon: "icon.png" })).toEqual([]);
+    expect(validateSchema(schemaFor("alta.chart/0.1")!, { ...card, kind: "module", icon: "icon.png" }).join(" ")).toMatch(/parts/);
   });
 });
 

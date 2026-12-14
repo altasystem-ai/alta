@@ -13,7 +13,7 @@ import { homedir } from "node:os";
 import { join, relative, resolve } from "node:path";
 import { checkPackFiles, treeDigest } from "../../../packages/sdk/src/index";
 import { readTree } from "../../../packages/sdk/src/node";
-import { CHART_ID } from "../../../core/charts/catalog";
+import { CHART_ID, LOCAL_REPO_FOLDERS } from "../../../core/charts/catalog";
 import { check, formatCheck } from "./check";
 import { archive, machinePaths } from "./repos";
 import type { Server } from "./net";
@@ -58,7 +58,7 @@ export function shown(p: string, cwd: string): string {
 
 /** Where the server reads a chart from, in words, from the template's `from`. */
 export function fromWords(from: string): string {
-  if (["modules", "agents", "engine"].includes(from)) return `a chart of Alta OS itself (its ${from}/ folder)`;
+  if ((LOCAL_REPO_FOLDERS as readonly string[]).includes(from)) return `a chart of Alta OS itself (its ${from}/ folder)`;
   if (from === "ALTA_CHARTS") return "a chart of a folder of ALTA_CHARTS";
   return `a chart pulled from the repository ${from}`;
 }

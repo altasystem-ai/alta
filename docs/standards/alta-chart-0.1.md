@@ -87,7 +87,7 @@ Chart {
 | `id` | string `^[a-z][a-z0-9-]{1,40}$` | yes | `chart.id`; `tests`, `docs`, `index` are reserved |
 | `version` | semver `MAJOR.MINOR.PATCH[-pre][+build]` | yes | `chart.version` |
 | `kind` | closed list, below | yes | `chart.kind` |
-| `status` | `"ready"` \| `"draft"` \| `"soon"` (default `ready`) | no | a draft is listed, checked, and refused at install (`chart.status`); a chart that is `soon` is announced: listed with its title, summary and icon (`chart.soon`), never installable, refused by the server (reason `Soon`, RFC 0019) |
+| `status` | `"ready"` \| `"draft"` \| `"soon"` (default `ready`) | no | a draft is listed, checked, and refused at install (`chart.status`); a chart that is `soon` is announced: listed with its title, summary and icon (`chart.soon`), never installable, refused by the server (reason `Soon`, RFC 0019); it is only its card, so `capabilities`, `parts` and `proofs` are not required until its first ready version) |
 | `title`, `summary` | Text (`en` and `fr`) | yes | `chart.texts` |
 | `why` | Text | no | |
 | `author`, `license` | string | yes | `chart.author`, `chart.license` |

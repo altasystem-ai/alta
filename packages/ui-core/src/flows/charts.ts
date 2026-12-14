@@ -103,8 +103,8 @@ export function installQuestOf(game: unknown, id: string): ServedStep[] | undefi
 
 /**
  * The guide that adds `ids` (the charts it requires first, the chart last) as screens: one question per choice the
- * owner makes (a value with choices, a need this machine leaves open), the other values answered with their default
- * and the needs already bound with their provider; then one list of what is installed, agreed to once (the charts
+ * owner makes (a required value with choices, a need this machine leaves open), the other values answered with their
+ * default and the needs already bound with their provider; then one list of what is installed, agreed to once (the charts
  * are passed as `shipped`: the Add button is their agreement), then the install. Undefined while a quest is not served.
  */
 export function chartGuideOf(game: unknown, ids: readonly string[], catalog: readonly ListedChart[]): unknown {
@@ -126,9 +126,11 @@ export function chartGuideOf(game: unknown, ids: readonly string[], catalog: rea
         const v = c?.values?.[s.id.slice(6)] as { label?: Text; why?: Text; default?: unknown; required?: boolean } | undefined;
         const input = s.inputs?.[0];
         const given = input?.default ?? v?.default;
-        if (s.choices?.length) questions.push({ id: `${id}-${s.id}`, title: ct(v?.label ?? s.title ?? s.id), ...(v?.why ? { lead: ct(v.why) } : {}), asks: [{ step: ref }] });
-        // A value with a default, or one the chart does not require, is answered for the owner (changed on its page).
-        else if (input?.required === false || v?.required === false) answers.push({ step: ref, is: String(given ?? "") });
+        const optional = input?.required === false || v?.required === false;
+        if (s.choices?.length && !optional) questions.push({ id: `${id}-${s.id}`, title: ct(v?.label ?? s.title ?? s.id), ...(v?.why ? { lead: ct(v.why) } : {}), asks: [{ step: ref }] });
+        // A value with a default, or one the chart does not require (an on/off option too), is answered for the owner
+        // (changed on its page).
+        else if (optional) answers.push({ step: ref, is: String(given ?? "") });
         else if (given !== undefined && given !== null && given !== "") answers.push({ step: ref, is: String(given) });
         else questions.push({ id: `${id}-${s.id}`, title: ct(v?.label ?? s.title ?? s.id), asks: [{ step: ref }] });
       } else if (s.id.startsWith("signin-")) {
