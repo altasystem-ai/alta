@@ -1117,6 +1117,26 @@ def _text(x):
     return None
 
 
+# ------------------------------------------------------------------ needs (the provider bound by the owner, RFC 0019)
+NEED_PROVIDER_RE = re.compile(r"^[a-z][a-z0-9-]{0,40}$")
+
+
+def need(tool, name):
+    """The provider the owner bound to a need of the tool (its release record's `bindings`, e.g. speech ->
+    openai-speech), or "" when the need is not bound (an optional need the owner left unticked reads "none": ""). A need the tool's chart does not declare raises HookError."""
+    declared = _chart_view(tool).get("needs") or []
+    nid = name.replace("_", "-")
+    if nid not in declared:
+        raise HookError(f"{tool}: need {name} not declared in its chart (needs)")
+    p = values_path(tool)
+    if not os.path.exists(p):
+        return ""
+    rec = load_json(p)
+    b = rec.get("bindings") if isinstance(rec, dict) else None
+    v = b.get(nid) if isinstance(b, dict) else None
+    return v if isinstance(v, str) and v != "none" and NEED_PROVIDER_RE.match(v) else ""
+
+
 # ------------------------------------------------------------------ approvals (read-only)
 def approvals_snapshot():
     """Parsed `openclaw approvals get --json` or $ALTA_EXEC_APPROVALS (tests); None when unreadable."""

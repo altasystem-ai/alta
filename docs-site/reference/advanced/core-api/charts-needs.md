@@ -430,9 +430,10 @@ a candidate: bound, no question; 4b. the need's `default` is a candidate (the ma
 rules before applies: bound, no question (RFC 0005 §1); 5. another candidate already connected: proposed, preselected, one question;
 6. nothing connected: a choice, recommended first by `prefer` then by the engine, then the connection.
 The owner's own pick (`setup.picked`) comes before 3 when it is a candidate. An optional need asks for no connection
-by itself: rules 3 to 6 keep only its candidates already connected (or that need none) and those another need of the
-chart goes with (bound, or to connect); with none, it is left out (`skip`, "not connected yet"), unticked: the owner
-who ticks it picks a provider (rule 0), connected then like any pick. `none`, picked: left out (rule 0).
+by itself: rules 3 to 6 keep only its candidates already connected (or that need none, or whose sign-ins are
+those of a connected provider) and those another need of the chart goes with (bound, or to connect); with none, it
+is left out (`skip`, "not connected yet"), unticked: the owner who ticks it picks a provider (rule 0), connected
+then like any pick. `none`, picked: left out (rule 0).
 
 ```ts
 function bind(chart: { needs?: unknown }, setup: Setup = {}, machine?: Host): Record<string, Binding>

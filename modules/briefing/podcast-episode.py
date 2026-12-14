@@ -12,6 +12,9 @@ Usage: podcast-episode.py {plan|validate|build|start|cb|status|check} [args]   (
   status DATE              read-only: episode state
   check                    read-only health check (no writes, no network except the local TTS /models probe)
 
+The voice is the provider bound to the need `speech` (`alta-hook need briefing speech`): openai-speech speaks with the
+OpenAI API (openai-speech.py), anything else with the local voice (tts-synth.sh).
+
 Owner values (workflow briefing, `alta-hook param briefing <name>`): podcast_listener,
 timezone, tts_respell. Environment: MP_LISTENER (default: param podcast_listener), MP_ROOT (default ~/.local/share/morning-podcast),
 MP_OUTBOX (default ~/.openclaw/workspace/outbox/morning-podcast). Each listener has its own
@@ -81,7 +84,20 @@ def owner_tz():
 LISTENER = os.environ.get("MP_LISTENER") or param("podcast_listener", "owner")
 ROOT = Path(os.environ.get("MP_ROOT", HOME / ".local/share/morning-podcast")).expanduser()
 OUTBOX = Path(os.environ.get("MP_OUTBOX", HOME / ".openclaw/workspace/outbox/morning-podcast")).expanduser()
-TTS = os.environ.get("MP_TTS", str(HOME / ".local/bin/tts-synth.sh"))
+def need(name):
+    """The provider the owner bound to a need of briefing (alta-hook need briefing <name>); "" when unbound or unread."""
+    try:
+        r = subprocess.run([HOOK, "need", "briefing", name], capture_output=True, text=True, timeout=10)
+        return r.stdout.strip() if r.returncode == 0 else ""
+    except (OSError, subprocess.SubprocessError):
+        return ""
+
+
+# The voice (need speech): online with OpenAI (openai-speech.py, next to this file), else the local voice (tts-synth.sh
+# of local-tts, pointed at local-voice's server). MP_TTS (tests) names the program directly.
+SPEECH = os.environ.get("MP_SPEECH") or need("speech")
+TTS = os.environ.get("MP_TTS") or (str(Path(__file__).resolve().parent / "openai-speech.py") if SPEECH == "openai-speech"
+                                   else str(HOME / ".local/bin/tts-synth.sh"))
 FIRST_BATCH = 3
 PRESYNTH_DEEP = 3
 DEDUP_DAYS = 30
@@ -503,7 +519,7 @@ def cmd_status(args):
 def cmd_check(_):
     ok = True
     if not os.access(TTS, os.X_OK):
-        print(f"FAIL tts-synth not executable: {TTS}"); ok = False
+        print(f"FAIL the voice program is not executable: {TTS}"); ok = False
     else:
         r = subprocess.run([TTS, "check"], capture_output=True, text=True, timeout=30)
         print(r.stdout.strip() or r.stderr.strip())

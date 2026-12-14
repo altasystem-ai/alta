@@ -35,8 +35,10 @@ scripts/check.sh                                   # read-only, offline
 ```
 
 `install.sh` never deletes: a regular file at a link path is moved to `~/.local/share/archive/<date>/people-digest/`.
-The browser collection is an OpenClaw skill of the owner's system (it drives the owner's signed-in browser); it calls
-the `--social-*` helpers and is not part of this repo.
+The browser collection is the skill `skills/social-watch` (copied into the OpenClaw workshop skills by `install.sh`):
+the agent reads Facebook, Instagram and X, read only, in the browser bound to the chart's need `browser` (the owner's
+own Chrome or the agent's), where the owner signed in once during the install, and calls the `--social-*` helpers.
+The morning brief runs it before it reads the digest.
 
 ## Tests
 `tests/selftest.sh`: install, check, config handling, dear_names and watch-list writes in a temp HOME; never calls

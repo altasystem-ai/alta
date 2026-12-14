@@ -1,5 +1,5 @@
 #!/bin/zsh
-# scripts/install.sh [--dry-run] [--link-dir DIR] [--config FILE]   (module people-digest)
+# scripts/install.sh [--dry-run] [--link-dir DIR] [--config FILE] [--no-skills] [--skills-dir DIR]   (module people-digest)
 #
 # Idempotent installer, run from the workflow in the pinned Engine checkout:
 #   link   ~/.local/bin/people-digest.py -> <this workflow>/people-digest.py
@@ -10,6 +10,8 @@
 #   config with --config FILE (the owner's copy, usually in the owner's OS repo): ~/.config/alta/people-digest.json
 #          is linked to FILE with the same KEEP / RELINK / ARCHIVE / LINK rules. Without --config the config is left
 #          alone (the tool runs on its defaults when there is none).
+#   skill  skills/social-watch/ copied into the OpenClaw workshop skills dir ($ALTA_WORKSHOP_SKILLS, default
+#          ~/.openclaw/agents/main/agent/workshop-skills; a differing live copy is archived first). --no-skills skips.
 #   watch list: a missing ~/.openclaw/workspace/memory/network-watchlist.md is reported with the template path.
 # --dry-run prints the actions and writes nothing. --link-dir overrides ~/.local/bin (tests).
 # Exit 0 = installed (or nothing to do), 1 = something missing or failed, 2 = bad usage.
@@ -18,13 +20,16 @@ ROOT=${0:A:h:h}
 CMD=people-digest.py
 LINKDIR=$HOME/.local/bin
 CFG_SRC=""
-DRY=0
+DRY=0 NOSKILLS=0
+SKILLDIR=${ALTA_WORKSHOP_SKILLS:-$HOME/.openclaw/agents/main/agent/workshop-skills}
 while (( $# )); do
   case $1 in
     --dry-run) DRY=1 ;;
     --link-dir) shift; LINKDIR=${1:?--link-dir needs a path} ;;
     --config) shift; CFG_SRC=${1:?--config needs a file} ;;
-    -h|--help) sed -n '2,15p' $0; exit 0 ;;
+    --skills-dir) shift; SKILLDIR=${1:?--skills-dir needs a path} ;;
+    --no-skills) NOSKILLS=1 ;;
+    -h|--help) sed -n '2,17p' $0; exit 0 ;;
     *) print -u2 "install.sh: unknown argument $1"; exit 2 ;;
   esac
   shift
@@ -68,6 +73,22 @@ elif [[ -e $HOME/.config/alta/people-digest.json ]]; then
   print "KEEP config $HOME/.config/alta/people-digest.json"
 else
   print "NOTE no config: defaults apply (dear_names off); see the docstring of $CMD"
+fi
+
+if (( NOSKILLS )); then
+  print "SKIP skill (--no-skills): social-watch"
+elif [[ ! -d $SKILLDIR ]]; then
+  print "NOTE skills dir $SKILLDIR missing (no OpenClaw agent here yet): skill not installed"
+else
+  s=social-watch src=$ROOT/skills/social-watch dst=$SKILLDIR/social-watch
+  if [[ -f $dst/SKILL.md ]] && diff -q $src/SKILL.md $dst/SKILL.md >/dev/null; then print "KEEP skill $s"
+  else
+    if [[ -e $dst ]]; then
+      arch=$HOME/.local/share/archive/$(date +%F)/people-digest/skills
+      print "ARCHIVE skill $s to $arch/, then COPY"; run mkdir -p $arch; run mv $dst $arch/$s.$(date +%H%M%S)
+    else print "COPY skill $s"; fi
+    run mkdir -p $dst; run cp -R $src/. $dst/
+  fi
 fi
 
 wl=$HOME/.openclaw/workspace/memory/network-watchlist.md

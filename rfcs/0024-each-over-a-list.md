@@ -58,6 +58,7 @@ Run {
   instances away with the list: the step writes the list again and they start from the new one. A step of a list
   sends work back only to a step of the same list.
 - A page shows an item by its `title`, else its id.
+- An item may carry other keys (an author, a year): they are the flow's own, read by its steps, never by the engine.
 
 ### Not proposed
 

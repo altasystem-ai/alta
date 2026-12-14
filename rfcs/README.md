@@ -61,3 +61,5 @@ RFC's header table.
 | [0022](0022-decisions-queue.md) | One queue of decisions, standing agreements with limits, and a budget of messages to the owner | draft |
 | [0023](0023-agent-threads.md) | Threads between agents of different charts in the same space | draft |
 | [0024](0024-each-over-a-list.md) | A step per item of a list a step writes (`each` on a name a step writes, `items.json`) | draft |
+| [0025](0025-learned-skills.md) | A skill made on the machine, kept by revision, and the agent that gets it (`skill.give`, `skills[].learned`) | draft |
+| [0029](0029-projects.md) | Projects: the folders a space works on, and charts installed once per project (`projects`, scope `project`, kits) | draft |

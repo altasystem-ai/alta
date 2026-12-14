@@ -75,6 +75,29 @@ describe("chartGuideOf", () => {
   });
 });
 
+describe("chartGuideOf: the sign-in of a provider picked", () => {
+  it("says the sign-in a need's provider brings only once that provider is picked", () => {
+    const quest = { game: { branches: [{ quests: [{ uid: "core.briefs.install", steps: [
+      { id: "need-speech", kind: "choice", title: { en: "Voice", fr: "Voix" }, choices: [{ id: "none" }, { id: "openai-speech" }, { id: "qwen3-tts" }] },
+      { id: "part-install", kind: "action", run: { do: "workflow.install" } },
+    ] }] }] } };
+    const listed = { id: "briefs", version: "1", kind: "module", needs: { speech: { need: "speech", kind: "speech", status: "skip", optional: true, candidates: ["openai-speech"], rule: 2 } } } as unknown as ListedChart;
+    const g = chartGuideOf(quest, ["briefs"], [listed]) as { screens: { questions: { asks: { step: string }[] }[]; install: { id: string; when?: unknown }[] } };
+    expect(g.screens.questions.flatMap(q => q.asks.map(a => a.step))).toEqual(["briefs/need-speech"]);
+    expect(g.screens.install.find(r => r.id === "briefs-signin-need-openai-speech")).toMatchObject({ when: { step: "briefs/need-speech", is: ["openai-speech"] } });
+  });
+  it("a served sign-in of a need asked follows its provider too", () => {
+    const quest = { game: { branches: [{ quests: [{ uid: "core.scout.install", steps: [
+      { id: "need-mind", kind: "choice", selector: "need:mind", choices: [{ id: "claude" }, { id: "codex" }] },
+      { id: "signin-need-claude", kind: "action", selector: "need:mind", title: { en: "Claude", fr: "Claude" } },
+    ] }] }] } };
+    const listed = { id: "scout", version: "1", kind: "module", needs: { mind: { need: "mind", kind: "mind", status: "choose", provider: "claude", candidates: ["claude", "codex"], rule: 6 } } } as unknown as ListedChart;
+    const g = chartGuideOf(quest, ["scout"], [listed]) as { screens: { install: { id: string; when?: unknown }[] } };
+    expect(g.screens.install.find(r => r.id === "scout-signin-need-claude")).toMatchObject({ when: { step: "scout/need-mind", is: ["claude"] } });
+    expect(g.screens.install.find(r => r.id === "scout-signin-need-codex")).toMatchObject({ when: { step: "scout/need-mind", is: ["codex"] } });
+  });
+});
+
 describe("chartDetailOf", () => {
   const row = DEMO_CATALOG.find(c => c.id === "briefing")!;
   it("shows the document's state, the release's values by their labels, its needs, what came with it, its history", () => {

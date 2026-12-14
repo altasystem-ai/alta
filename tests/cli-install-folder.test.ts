@@ -35,6 +35,8 @@ describe("alta install <folder>, through the server", () => {
   const work = mkdtempSync(join(tmpdir(), "alta-install-folder-"));
   const charts = join(work, "charts");
   const env = sandboxEnv(undefined, { ALTA_CHARTS: charts });
+  // Signed in to Claude: the sign-in step of the mind a release picked holds at once (its check).
+  writeFileSync(join(env.ALTA_USER_HOME, ".fake-claude-login"), "");
   const home = env.ALTA_USER_HOME;
   const local = join(home, ".local/share/alta/charts/local");
   let base = "", H: Record<string, string> = {};
