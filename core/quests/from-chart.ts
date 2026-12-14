@@ -49,9 +49,10 @@ export interface ChartQuestsOptions extends PlanOptions {
   removing?: boolean;
 }
 
-// The uids of an instance's generated quests are the protocol's (core/charts/quest-uid.ts): the engine reads them too.
-export { chartQuestOf, chartQuestUid, installQuestChart } from "../charts/quest-uid";
-import { chartQuestUid } from "../charts/quest-uid";
+// The uids of an instance's generated quests are the protocol's generated uids (core/charts/plan-uid.ts): the engine
+// reads them too.
+export { planUidOf as chartQuestOf, planUid as chartQuestUid, installUidChart as installQuestChart } from "../charts/plan-uid";
+import { planUid as chartQuestUid } from "../charts/plan-uid";
 
 /** The install and remove quests of a chart (and its rollback quest after `alta rollback`), as an alta.quests/0.3 fragment. */
 export function chartToQuests(chart: Chart, o: ChartQuestsOptions = {}): QuestFragment {

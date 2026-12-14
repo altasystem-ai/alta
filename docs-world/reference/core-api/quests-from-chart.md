@@ -37,10 +37,11 @@ interface ChartQuestsOptions extends PlanOptions {
 
 ### export … <Badge type="info" text="re-export" />
 
-The uids of an instance's generated quests are the protocol's (core/charts/quest-uid.ts): the engine reads them too.
+The uids of an instance's generated quests are the protocol's generated uids (core/charts/plan-uid.ts): the engine
+reads them too.
 
 ```ts
-export { chartQuestOf, chartQuestUid, installQuestChart } from "../charts/quest-uid";
+export { planUidOf as chartQuestOf, planUid as chartQuestUid, installUidChart as installQuestChart } from "../charts/plan-uid";
 ```
 
 ### `chartToQuests` <Badge type="info" text="function" />

@@ -25,7 +25,7 @@ import { refreshSoon } from "../system/refresh.mjs";
 
 const B = await core("charts/bindings.ts");
 const CONDS = await core("charts/conditions.ts");
-const FC = await core("charts/quest-uid.ts");
+const FC = await core("charts/plan-uid.ts");
 
 /**
  * The part a quest step installs, as a tag for the run engine: `{ chart, step, revision, check? }`, or null when the
@@ -35,9 +35,9 @@ export function partTag(quest, step) {
   const sid = String(step?.id ?? "");
   if (!CONDS.PART_CONDITION_KEY.test(sid) || !step?.run) return null;
   // A chart's own install or rollback quest names its instance (`<branch>.<chart>.install`, or
-  // `<branch>.<space>.<chart>.install` in a space other than default: core/charts/quest-uid.ts chartQuestUid); a quest
+  // `<branch>.<space>.<chart>.install` in a space other than default: core/charts/plan-uid.ts planUid); a quest
   // with `from` plays the instance of the machine scope or of default.
-  const own = FC.chartQuestOf(quest?.uid);
+  const own = FC.planUidOf(quest?.uid);
   const fromChart = typeof quest?.from?.chart === "string" ? quest.from.chart : undefined;
   const chart = fromChart ?? (own && own.what !== "remove" ? own.chart : undefined);
   const space = fromChart ? undefined : own?.space;
