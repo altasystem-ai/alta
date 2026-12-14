@@ -381,3 +381,4 @@ h1 { margin: 0; font-family: var(--aui-font-display); font-weight: var(--aui-tit
 .charts-done .setup-button { display: inline-flex; align-items: center; text-decoration: none; margin-top: 24px; }
 .charts-add alta-chart-preview { height: 100%; }
 .charts-remove-acts { display: flex; align-items: center; gap: 24px; margin-top: 28px; }
+.charts-add .setup-off { margin-inline-end: 110px; }

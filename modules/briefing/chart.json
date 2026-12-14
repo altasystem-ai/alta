@@ -198,7 +198,6 @@
         "en": "Where the briefs go",
         "fr": "Où partent les points"
       },
-      "default": "remarkable",
       "choices": [
         {
           "id": "remarkable",
