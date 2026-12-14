@@ -709,3 +709,27 @@ code:
   the four `knowledge.*` tools, `thread.open` and `thread.read` (narrowed, rule 3), and a unit of the server `alta` is
   written with the instance's server; MCP servers live in each Hermes profile's own config, so an agent never reaches
   another instance's server. A space's group (`channel.group`) is refused there.
+
+Wave 3, the slices wired to each other (the server, the OpenClaw adapter, the charts `team-lead` and
+`marketing-machine`); these changes follow the code:
+
+- **The adapter takes the space of a step.** The OpenClaw adapter accepts `space` (and `talk` for `channel.connect`
+  and `channel.pair-approve`) on the executors that act on the runtime (`agent.create`, `agent.archive`,
+  `skill.install`, `mcp.add`, `mcp.remove`, `channel.connect`, `channel.pair-approve`): the server already gives the
+  runtime names, so the adapter checks the space's grammar and takes it out. The check `channel` gains `group`: it
+  fails until the adapter's map knows the group's chat, never naming the chat id.
+- **A flow of an instance is kept in its space.** A flow added by an instance of a space other than `default` is kept
+  under `~/.local/state/alta/flows/spaces/<space>/<id>/` and named `<space>--<id>` (its library key, its runs, its
+  Inngest functions, the check `flow { id }` through `runtimeCheck`), so that two spaces may install the same chart.
+  A trigger hears the events of its own space only: an event whose `space` is another is answered `{ started: false,
+  why: "the event is not of the space <space>" }`, and an Inngest trigger filters on `event.data.space`.
+- **An automation step names its runtime name** (`automation.enable`, `automation.disable`, `automation.run`: the
+  `key` is `<space>--<key>` in a space other than `default`), as its check already did.
+- **The consent refuses what the catalog greys.** `RoleMissing` and `ConnectionMissing` refuse the consent (409),
+  not only the catalog's row: no record is written for an instance whose space cannot hold it yet.
+- **A server of the space carries the space's label** (section 9, alta-runtime §3.2): `McpInput.owner` adds
+  `share: "space"` (and always `space`) for a shared server; an adapter treats any instance of that space as its
+  owner, so the last instance that declares it takes it away whichever registered it. An instance that only `uses`
+  it keeps it too (the plan's `keep`, `sharedWith`), and the last user's removal takes it away with the step
+  `undo-uses-<server>` (`mcp.remove`, `usedLast`). The two "Not done" of the server's wave 3 note on shared servers
+  no longer hold.

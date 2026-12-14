@@ -194,6 +194,27 @@ describe("the machine-wide setting a second space needs", () => {
   });
 });
 
+describe("a server of the space: its owner label says share (alta-runtime §3.2)", () => {
+  const http = { url: "https://posts.example/mcp", transport: "streamable-http", headers: {} };
+  const name = `${SPACE}--posts`;
+  const label = (chart: string, share: boolean, space = SPACE) => ({ chart, revision: 1, space, ...(share ? { share: "space" } : {}) });
+  const set = (chart: string, owner: any, state?: "off") => call("mcp.set", { chart, server: "posts", owner, name, http, secrets: [], ...(state ? { state } : {}) }, "apply");
+  const record = () => JSON.parse(readFileSync(join(home, ".openclaw/alta-mcp.json"), "utf8"));
+  it("is kept with the space's label; another chart without it, or of another space, leaves it; any instance of the space with it takes it away", async () => {
+    expect((await set("space-lead", label("space-lead", true))).ok).toBe(true);
+    expect(record()[name]).toMatchObject({ chart: "space-lead", space: SPACE, share: "space" });
+    // A chart's own label (no share) never takes a server of the space away
+    expect(await set("posts-desk", label("posts-desk", false), "off")).toMatchObject({ ok: true, kept: true });
+    // Nor the label of another space
+    expect(await set("posts-desk", label("posts-desk", true, "atelier-sud"), "off")).toMatchObject({ ok: true, kept: true });
+    expect(config()["mcp.servers"][name]).toBeDefined();
+    // The last instance of the space, whichever registered it
+    expect(await set("posts-desk", label("posts-desk", true), "off")).toMatchObject({ ok: true, server: name });
+    expect(config()["mcp.servers"]?.[name]).toBeUndefined();
+    expect(record()[name]).toBeUndefined();
+  });
+});
+
 it("nothing here touched a real OpenClaw home", () => {
   expect(existsSync(join(home, ".openclaw"))).toBe(true);
   expect(calls(home).every(c => c.bin === "openclaw")).toBe(true);

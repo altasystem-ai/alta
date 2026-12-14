@@ -262,6 +262,9 @@ export interface PlanOptions {
   /** The servers this chart declares with `share: "space"` that an instance of its space installed before it registered
    *  already (RFC 0020 §9, core/charts/owners.ts `sharedHeld`): each one's step proves it is there, with no secret asked. */
   sharedHeld?: readonly string[];
+  /** The shared servers of its space this chart uses that no other instance declares or uses any more (RFC 0020 §9,
+   *  core/charts/owners.ts `usedLast`): its removal takes each away (a step `undo-uses-<server>`, `mcp.remove`). */
+  usedLast?: readonly string[];
   /** The channel group of its space each channel need goes to (RFC 0020 §8, the release's `talk`): the provider's
    *  connection steps run for that group (`space`, `talk`), each proven by `channel { id, group }`. */
   talk?: Readonly<Record<string, string>>;
@@ -705,6 +708,11 @@ export function installPlan(chart: Chart, o: PlanOptions = {}): InstallPlan {
     if (args.chart && o.space && o.space !== "default") args.space = o.space;
     spacedKey(o.space, inv, args);
     undo.push({ id: `undo-${p.id}`, kind: "action", title: partTitle(p, args, true), run: { do: inv, args } } as Step);
+  }
+  // The last instance that uses a server of the space takes it away (RFC 0020 §9): its declarer was removed before it.
+  for (const server of o.usedLast ?? []) {
+    const args: Record<string, unknown> = { chart: c.id, server, ...(o.space && o.space !== "default" ? { space: o.space } : {}) };
+    undo.push({ id: `undo-uses-${server}`, kind: "action", title: t(`Take the space's MCP server ${server} away`, `Retirer le serveur MCP ${server} de l'espace`), run: { do: "mcp.remove", args } } as Step);
   }
   return {
     chart: c.id, version: c.version, title, ...(c.summary ? { summary: c.summary as T2 } : {}),

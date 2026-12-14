@@ -21,8 +21,10 @@
 // the instance's agents that allow one of its tools; on the embedded harness each agent's `tools.allow` keeps it.
 //
 // What the adapter registered, and for which chart, is kept in its own file <home>/alta-mcp.json (0600): { <name>:
-// { chart, revision, vars } }. A name registered by hand or by another chart is replaced only after the card says so,
-// and its entry before goes back on undo (a value OpenClaw hid cannot come back: it is typed again).
+// { chart, revision, vars, space?, share? } }. A name registered by hand or by another chart is replaced only after the
+// card says so, and its entry before goes back on undo (a value OpenClaw hid cannot come back: it is typed again). A
+// server of a space (its owner label says `share: "space"`, alta-runtime §3.2) is the space's: any instance of that
+// space changes it or takes it away, whichever chart registered it.
 
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -121,6 +123,12 @@ async function saved(name, signal) {
   return null;
 }
 
+/**
+ * Whether the record of a registered server is this step's to change or take away: the chart that registered it, or,
+ * for a server of a space (`owner.share: "space"`, alta-runtime §3.2), any instance of that space.
+ */
+const isOurs = (rec, a) => !!rec && (rec.chart === a.chart || (rec.share === "space" && a.owner?.share === "space" && typeof rec.space === "string" && rec.space === a.owner.space));
+
 export default {
   id: "mcp.add",
   /** The step's arguments: { chart, server, secret1? … secret4? } (the secrets are the run's, never values here). */
@@ -135,7 +143,7 @@ export default {
     if (inputProblems(a).length) return { error: inputProblems(a).join("; ") };
     const now = await saved(a.name);
     const rec = records()[a.name];
-    return { present: now?.present ?? null, ours: rec?.chart === a.chart, owner: rec?.chart ?? null, same: now?.present ? JSON.stringify(now.entry) === JSON.stringify(entryOf(a)) : false };
+    return { present: now?.present ?? null, ours: isOurs(rec, a), owner: rec?.chart ?? null, same: now?.present ? JSON.stringify(now.entry) === JSON.stringify(entryOf(a)) : false };
   },
   plan(a, probe) {
     const bad = inputProblems(a).join("; ");
@@ -170,7 +178,7 @@ export default {
     if (!before) return { ok: false, error: "openclaw mcp show did not answer" };
     const all = records();
     const rec = all[a.name];
-    const ours = rec?.chart === a.chart;
+    const ours = isOurs(rec, a);
     // The secrets: each given now replaces its line; one not given keeps the line written before, else the run stops.
     const slots = secretSlots(a);
     const lines = envLines();
@@ -202,7 +210,7 @@ export default {
       const r = await oc(["mcp", "set", a.name, JSON.stringify(entryOf(a))], { signal, timeout: 30000 });
       log?.(r.ok ? "MCP server saved" : "MCP server not saved", { server: a.name });
       if (!r.ok) return { ok: false, error: why(r, "openclaw mcp set failed") };
-      all[a.name] = { chart: a.chart, ...(a.owner?.revision ? { revision: a.owner.revision } : {}), vars };
+      all[a.name] = { chart: a.chart, ...(a.owner?.revision ? { revision: a.owner.revision } : {}), ...(a.owner?.share === "space" && typeof a.owner.space === "string" ? { space: a.owner.space, share: "space" } : {}), vars };
       keep(all);
       if (given.length) {
         const g = await oc(["gateway", "restart"], { signal, timeout: 120000 });
@@ -255,7 +263,7 @@ export const remove = {
     const name = typeof a?.name === "string" && NAME.test(a.name) ? a.name : null;
     if (!name) return { error: String(a?.error ?? "no MCP server named") };
     const rec = records()[name];
-    return { name, present: (await saved(name))?.present ?? null, ours: rec?.chart === a.chart, owner: rec?.chart ?? null, vars: Array.isArray(rec?.vars) ? rec.vars : [] };
+    return { name, present: (await saved(name))?.present ?? null, ours: isOurs(rec, a), owner: rec?.chart ?? null, vars: Array.isArray(rec?.vars) ? rec.vars : [] };
   },
   plan(a, probe) {
     const name = probe?.name ?? a?.name ?? a?.server;

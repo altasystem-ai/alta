@@ -5,7 +5,8 @@
 //
 //   chart, server   as asked (server: the id under the chart's `mcp`); space: the instance's (absent: the machine
 //                   scope, else `default`)
-//   owner           the chart's owner label { chart, revision, space? } (alta-runtime §3.2)
+//   owner           the chart's owner label { chart, revision, space? } (alta-runtime §3.2); a server shared with the
+//                   space (`share: "space"`) carries the space's label too: `space` always, `share: "space"`
 //   name            the name the runtime registers it under: its runtime name (RFC 0020 §5), the id in the machine
 //                   scope and in `default`, `<space>--<id>` in another space (30 characters at most)
 //   stdio           a server the runtime starts: { command, args, env }. npm: `npx -y <package>@<version> …args`;
@@ -58,6 +59,10 @@ export function mcpInput({ chart, server, space, state } = {}) {
   const scope0 = SP.chartScope(c.raw) === "machine" ? MACHINE : SP.isScope(c.release.space) ? c.release.space : SP.DEFAULT_SPACE;
   // Taking away a server the revision replaced declared (`state: "off"`): its name is all the runtime needs. A server
   // registered the way Alta's own charts did before RFC 0020 §6 (`from: { alta: … }`) was registered as `alta`.
+  // Taking away a server of the space this instance only uses (`space.uses`), as the last one that uses it (RFC 0020
+  // §9, the step `undo-uses-<server>`): its name and the space's label are all the runtime needs.
+  if (state === "off" && !Object.hasOwn(M.mcpOf(c.raw), server) && SP.chartUses(c.raw).includes(server) && scope0 !== MACHINE)
+    return { chart, server, owner: { ...ownerLabel({ ...c.release, chart }), space: scope0, share: "space" }, name: SP.runtimeName(scope0, server), secrets: [] };
   const gone = state === "off" ? retiredServer(c, server, scope0) : null;
   if (gone) {
     const legacy = gone.def.from && typeof gone.def.from === "object" && "alta" in gone.def.from;
@@ -72,7 +77,10 @@ export function mcpInput({ chart, server, space, state } = {}) {
   const shared = M.mcpOf(c.chart)[server]?.share === "space";
   const agents = shared ? null : (c.chart.agents ?? []).filter(a => typeof a?.id === "string" && a.id !== "main"
     && (a.permissions?.tools?.allow ?? []).some(t => typeof t === "string" && t.startsWith(`mcp.${server}.`) && !(a.permissions?.tools?.deny ?? []).includes(t))).map(a => SP.runtimeName(scope0, a.id));
-  const out = { chart, server, owner: ownerLabel({ ...c.release, chart }), name, ...(agents ? { agents } : {}), secrets: spec.secrets.map(x => ({ arg: x.arg, label: words.get(x.arg) })) };
+  // A server of the space carries the space's label (alta-runtime §3.2): any instance of the space that declares or
+  // uses it may take it away, as the last one does.
+  const owner = shared && scope0 !== MACHINE ? { ...ownerLabel({ ...c.release, chart }), space: scope0, share: "space" } : ownerLabel({ ...c.release, chart });
+  const out = { chart, server, owner, name, ...(agents ? { agents } : {}), secrets: spec.secrets.map(x => ({ arg: x.arg, label: words.get(x.arg) })) };
   if (spec.way === "url") return { ...out, http: { url: spec.url, transport: spec.transport, headers: spec.headers } };
   const run = spec.way === "npm"
     ? { command: program("npx"), args: ["-y", `${spec.package}@${spec.version}`, ...spec.args] }

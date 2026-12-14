@@ -78,8 +78,31 @@ function heldBy(c: Pick<Chart, "id" | "agents" | "automations" | "mcp">, others:
  * instances of a space declare with `share: "space"` is one server of the space (RFC 0020 §9): never a conflict, kept
  * while one of them is installed.
  */
-export function sharedWith(c: Pick<Chart, "id" | "agents" | "automations" | "mcp">, others: readonly Pick<Chart, "id" | "agents" | "automations" | "mcp">[]): Record<string, string> {
-  return Object.fromEntries(heldBy(c, others).map(x => [ownedKey(x), x.owner]));
+export function sharedWith(c: Pick<Chart, "id" | "agents" | "automations" | "mcp" | "space">, others: readonly Pick<Chart, "id" | "agents" | "automations" | "mcp" | "space">[]): Record<string, string> {
+  const keep: Record<string, string> = Object.fromEntries(heldBy(c, others).map(x => [ownedKey(x), x.owner]));
+  // A server of the space `c` declares that another instance only uses (`space.uses`) stays too (RFC 0020 §9).
+  for (const [id, s] of Object.entries(mcpOf(c))) {
+    if ((s as McpServer)?.share !== "space") continue;
+    const key = ownedKey({ kind: "mcp", id: mcpName(id, s as McpServer) });
+    const user = keep[key] ? undefined : others.find(o => o.id !== c.id && usesOf(o).includes(id));
+    if (user) keep[key] = user.id;
+  }
+  return keep;
+}
+
+/** The shared servers of the space a chart uses (`space.uses: ["mcp:<server>"]`), by their id. */
+const usesOf = (c: Pick<Chart, "space">): string[] => {
+  const sp = c.space as { uses?: unknown } | undefined;
+  return Array.isArray(sp?.uses) ? sp.uses.flatMap(u => { const m = typeof u === "string" ? /^mcp:([a-z][a-z0-9-]{0,27})$/.exec(u) : null; return m ? [m[1]] : []; }) : [];
+};
+
+/**
+ * The shared servers `c` uses that no other instance of its space (`others`) declares with `share: "space"` or uses:
+ * `c` is the last, so its removal takes them away (RFC 0020 §9, "taken away with the last instance that declares or
+ * uses it"). Normally empty: a server's declarer is removed last, as long as an instance uses it it keeps it.
+ */
+export function usedLast(c: Pick<Chart, "id" | "space">, others: readonly Pick<Chart, "id" | "mcp" | "space">[]): string[] {
+  return usesOf(c).filter(id => !others.some(o => o.id !== c.id && (usesOf(o).includes(id) || (mcpOf(o)[id] as McpServer | undefined)?.share === "space")));
 }
 
 /**

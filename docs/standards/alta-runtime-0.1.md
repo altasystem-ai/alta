@@ -229,7 +229,9 @@ RenderInput {
 ```
 McpInput {
   chart: string, server: string                 the chart, and the server's id under its `mcp`
-  owner: Owner                                  the chart's label (§3.2)
+  owner: Owner                                  the chart's label (§3.2); a server shared with the space
+                                                (`share: "space"`, or the last user's removal) carries the space's
+                                                label: `space` always, and `share: "space"`
   name: string                                  the name to register it under: the server's runtime name
                                                 (alta-spaces-0.1 §5: its id, or `<space>--<id>` in a space other than
                                                 `default`, 30 characters at most); an instance's Alta server: `alta-<10 hex>`
@@ -343,6 +345,15 @@ Owner { chart: "<chart id>", revision: number, space?: "<space id>" }
   that names its chart) and returns it in `observe`. Where it keeps it is the adapter's matter: a field of the runtime
   when it has one, else the adapter's own map. A chart cannot write a label. What has no label is **outside any
   chart** (an agent made by hand in the runtime): it is listed, and never touched.
+- **An object of the space.** A server shared with the space ([RFC 0020](../../rfcs/0020-spaces-and-chart-instances.md) §9) belongs to
+  the space, not to the chart whose step registered it: its label in `McpInput` adds `share: "space"` to the label of
+  that instance (`space` then always given, `default` included). The adapter keeps it with the server and treats a
+  later step whose label says `share: "space"` and the same `space` as its own: it may change the server or take it
+  away, whichever instance registered it. A label without `share` never touches a server of the space, and a label
+  of another space never does. The server, not the adapter, decides when it goes: the removal of an instance leaves
+  it while another instance of the space declares or uses it (the plan's `keep`), and the last one's removal takes
+  it away (`mcp.remove`; for an instance that only uses it, the step `undo-uses-<server>`). `observe` does not list
+  MCP servers, so `share` never appears in its answer.
 - **It costs nothing**, like an `alive` proof: local state or the runtime's own status command, no model call, no
   network beyond `127.0.0.1`.
 - **No secret, no account, no model name, no file content** (the rules below). An agent has no `model` field.

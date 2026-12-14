@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { beforeAll, describe, expect, it } from "vitest";
 import { sandboxEnv } from "./helpers/server";
-import { ownerConflicts, sharedHeld, sharedWith } from "../core/charts/owners";
+import { ownerConflicts, sharedHeld, sharedWith, usedLast } from "../core/charts/owners";
 import { installPlan, planProblems } from "../core/charts/plan";
 import { talkFor, talkOfInstance, type Talk } from "../core/spaces/spaces";
 
@@ -58,6 +58,30 @@ describe("a shared server of the space (pure)", () => {
     const first = installPlan(LEAD, { space: "atelier-nord" }).install.steps.find(s => s.id === "part-mcp-posts")!;
     expect(first.kind).toBe("action");
     expect(first.run).toMatchObject({ do: "mcp.add", args: { server: "posts", chart: "space-lead", space: "atelier-nord" } });
+  });
+});
+
+describe("a shared server an instance only uses (pure)", () => {
+  /** A chart of the space that uses the lead's server, declaring none. */
+  const USER = (() => { const c = structuredClone(OTHER); c.id = "posts-reader"; delete c.mcp; c.space = { uses: ["mcp:posts"] }; return c; })();
+  it("is kept by its declarer's removal while the user is installed", () => {
+    expect(sharedWith(LEAD, [USER])).toEqual({ "mcp:posts": "posts-reader" });
+    const plan = installPlan(LEAD, { space: "atelier-nord", keep: sharedWith(LEAD, [USER]) });
+    expect(plan.remove.steps.map(s => s.id)).not.toContain("undo-mcp-posts");
+    // A declarer with nobody else: its removal takes the server away
+    expect(sharedWith(LEAD, [])).toEqual({});
+    expect(installPlan(LEAD, { space: "atelier-nord" }).remove.steps.map(s => s.id)).toContain("undo-mcp-posts");
+  });
+  it("is taken away by the last user's removal once its declarer is gone", () => {
+    expect(usedLast(USER, [LEAD])).toEqual([]);
+    expect(usedLast(USER, [OTHER])).toEqual([]);
+    expect(usedLast(USER, [structuredClone(USER), OTHER].map((c, i) => (i === 0 ? { ...c, id: "posts-two" } : c)))).toEqual([]);
+    expect(usedLast(USER, [])).toEqual(["posts"]);
+    const plan = installPlan(USER, { space: "atelier-nord", usedLast: ["posts"] });
+    const step = plan.remove.steps.find(s => s.id === "undo-uses-posts")!;
+    expect(step.run).toEqual({ do: "mcp.remove", args: { chart: "posts-reader", server: "posts", space: "atelier-nord" } });
+    expect(step.title.fr).toBe("Retirer le serveur MCP posts de l'espace");
+    expect(planProblems(plan)).toEqual([]);
   });
 });
 
@@ -155,5 +179,17 @@ describe("on the owner's server", () => {
     const plan = installPlan(lead.chart, lead.options);
     expect(plan.install.steps.find(s => s.id === "part-mcp-posts")?.kind).toBe("action");
     expect(plan.remove.steps.map(s => s.id)).not.toContain("undo-mcp-posts");
+  });
+
+  it("gives the adapter the space's label for a shared server, the chart's for any other", async () => {
+    const { mcpInput } = await import("../server/runtimes/mcp-input.mjs" as any);
+    for (const chart of ["space-lead", "posts-desk"]) {
+      const i = mcpInput({ chart, server: "posts", space: "atelier-nord" });
+      expect(i.error).toBeUndefined();
+      expect(i).toMatchObject({ name: "atelier-nord--posts", owner: { chart, space: "atelier-nord", share: "space" } });
+      expect(i.agents).toBeUndefined();
+    }
+    const alta = mcpInput({ chart: "posts-desk", server: "nope", space: "atelier-nord", state: "off" });
+    expect(alta.error).toBeDefined();
   });
 });

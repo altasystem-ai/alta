@@ -681,7 +681,9 @@ function spacePlanOptions(c, scope, bindings) {
   if (scope === MACHINE) return {};
   const held = OWN.sharedHeld(c, otherReleases(c.id, scope, { before: true }));
   const talk = talkOf(c, scope, bindings);
-  return { space: scope, ...knowledgePlanOptions(c, { space: scope }), threads: consentPeers(scope, c.id), ...(held.length ? { sharedHeld: held } : {}), ...(Object.keys(talk).length ? { talk } : {}) };
+  // An installed instance that is the last to use a server of the space takes it away at its removal (RFC 0020 §9).
+  const last = release(c.id, scope) ? OWN.usedLast(c, otherReleases(c.id, scope)) : [];
+  return { space: scope, ...knowledgePlanOptions(c, { space: scope }), threads: consentPeers(scope, c.id), ...(held.length ? { sharedHeld: held } : {}), ...(last.length ? { usedLast: last } : {}), ...(Object.keys(talk).length ? { talk } : {}) };
 }
 
 /**
