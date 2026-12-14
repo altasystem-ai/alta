@@ -1834,7 +1834,8 @@ an app's page, a dashboard, a phone):
    right before a part, the steps it waits for that are not placed yet: the need step of each need it requires or
    names in its `args`, then the sign-ins and site steps its provider generates, then `part-bind-need-<id>` (which
    also waits for the part's other requirements: a mind is bound into the runtime once the runtime is installed);
-   then the chart's own sign-ins it requires; then the value step of each value its `args` reference;
+   then the chart's own sign-ins it requires; then the value step of each value its `args` reference, the value it can be made from
+   (`from: "values.<id>"`) right before it;
 3. the need, value and sign-in steps not placed yet, in that order;
 4. the `ready-<n>` steps.
 

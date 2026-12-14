@@ -34,7 +34,7 @@ import { allOf, bindingIds, bindPartId, boundProof, connects, expandChart, MAIN_
 import { satisfies } from "./semver";
 import { mcpLines, mcpOf, mcpSecrets, type McpServer } from "./mcp";
 import { ownedByPart, ownedKey } from "./owners";
-import { holds, prefilled, refOf, resolveRefs, valueInput, withDefaults, type ValueSources } from "./values";
+import { holds, prefilled, fromsOf, refOf, resolveRefs, valueInput, valueSource, withDefaults, type ValueSources } from "./values";
 
 type T2 = { en: string; fr: string };
 const t = (en: string, fr: string): T2 => ({ en, fr });
@@ -536,9 +536,11 @@ function installSteps(chart: Chart, o: PlanOptions) {
     owner = before;
   };
   const values = (chart.values ?? {}) as Record<string, Value>;
-  const placeValue = (id: string) => {
+  const placeValue = (id: string, seen: string[] = []) => {
     const v = values[id];
-    if (!v || placed.has(`value-${id}`)) return;
+    if (!v || placed.has(`value-${id}`) || seen.includes(id)) return;
+    // The value it can be made from is asked first: once that one is answered, this one has its answer (RFC 0018).
+    for (const f of fromsOf(v)) { const x = valueSource(f); if (x !== undefined) placeValue(x, [...seen, id]); }
     owner = `value:${id}`;
     push(valueStep(c.id, id, v, given[id], words));
   };

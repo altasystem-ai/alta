@@ -23,14 +23,11 @@ const step = (c: Chart, id: string, o: Parameters<typeof chartToQuests>[1] = {})
 const HAVE_RUNTIME = { "runtime-openclaw": "0.1.0" };
 
 // The order of RFC 0003 §3 for alta-os, as the RFC writes it: the main agent's name right after the part mind
-// (`value-name`, `part-main`), and `value-slug` before `part-agents` given that `agents` references `$slug`; when it
-// does not, `value-slug` is a value no part names and comes after the parts, in the chart's order of values.
+// (`value-name`, `part-main`); the owner's name before `part-agents`, then the short name made from it (RFC 0018).
 const RFC_ORDER = ["consent", "part-base", "value-apps", "value-remote", "value-agent", "part-machine", "need-mind", "signin-need-claude", "part-bind-need-mind", "part-mind", "value-name", "part-main",
-  "need-embeddings", "need-database", "value-memory", "part-memory", "need-channel", "value-slug", "value-display-name", "part-agents", "part-map", "part-modules", "value-language", "value-timezone", "ready-1", "ready-2", "ready-3"];
+  "need-embeddings", "need-database", "value-memory", "part-memory", "need-channel", "value-display-name", "value-slug", "part-agents", "part-map", "part-modules", "value-language", "value-timezone", "ready-1", "ready-2", "ready-3"];
 const expected = (c: Chart, drop: string[] = []) => {
-  const slugRead = JSON.stringify(c.parts.find(p => p.id === "agents")?.args ?? {}).includes('"$slug"');
-  const order = slugRead ? RFC_ORDER : RFC_ORDER.filter(id => id !== "value-slug").flatMap(id => id === "value-display-name" ? ["value-slug", id] : [id]);
-  return order.filter(id => !drop.includes(id) && (id.startsWith("value-") ? Object.hasOwn(c.values ?? {}, id.slice(6)) : id === "part-main" ? !!(c as any).main : true));
+  return RFC_ORDER.filter(id => !drop.includes(id) && (id.startsWith("value-") ? Object.hasOwn(c.values ?? {}, id.slice(6)) : id === "part-main" ? !!(c as any).main : true));
 };
 
 describe("alta-os: the generated install of RFC 0003", () => {
@@ -53,7 +50,7 @@ describe("alta-os: the generated install of RFC 0003", () => {
   it("the main agent's name: value-name right before part-main, right after part-mind, on the Mac and on the hosted host", () => {
     const tail = ["value-language", "value-timezone", "ready-1", "ready-2", "ready-3"];
     const mid = ["value-apps", "value-remote", "value-agent", "part-machine", "need-mind", "signin-need-claude", "part-bind-need-mind", "part-mind", "value-name", "part-main", "need-embeddings", "need-database", "value-memory", "part-memory",
-      "need-channel", "value-slug", "value-display-name", "part-agents", "part-map", "part-modules", ...tail];
+      "need-channel", "value-display-name", "value-slug", "part-agents", "part-map", "part-modules", ...tail];
     expect(ids(os(), { host: REF_HOSTS.local, installed: HAVE_RUNTIME })).toEqual(["consent", "part-base", ...mid]);
     for (const h of ["hosted-free", "hosted-paid"] as const) expect(ids(os(), { host: REF_HOSTS[h], installed: HAVE_RUNTIME }), h).toEqual(["consent", ...mid]);
   });
@@ -122,7 +119,7 @@ describe("alta-os: the generated install of RFC 0003", () => {
     c.values = {
       agent, memory, apps, remote,
       name: { kind: "text", label: { en: "Its name", fr: "Son nom" }, max: 40 },
-      slug: { kind: "text", label: { en: "A short name for the owner", fr: "Un nom court pour le propriétaire" }, pattern: "^[a-z][a-z0-9]{0,31}$", from: "answers.slug" },
+      slug: { kind: "text", label: { en: "A short name for the owner", fr: "Un nom court pour le propriétaire" }, pattern: "^[a-z][a-z0-9]{0,31}$", from: ["answers.slug", "values.display-name"] },
       "display-name": { kind: "text", label: { en: "The owner's name", fr: "Le nom du propriétaire" }, max: 80, from: "answers.display_name" },
       language: { kind: "text", label: { en: "Language", fr: "Langue" }, max: 40, from: "answers.language" },
       timezone: { kind: "text", label: { en: "Timezone", fr: "Fuseau horaire" }, pattern: "^(UTC|[A-Za-z_]+(/[A-Za-z0-9_+-]+)+)$", from: "answers.timezone" },
@@ -131,7 +128,8 @@ describe("alta-os: the generated install of RFC 0003", () => {
     const sources = { answers: { slug: "ana", display_name: "Ana Lima", language: "French", timezone: "Europe/Paris" } };
     const o = { host: REF_HOSTS.local, installed: HAVE_RUNTIME, sources };
     const got = ids(c, o);
-    // The whole order of RFC 0003 §3: `value-name` right before `part-main`, `value-slug` right before `part-agents`.
+    // The whole order of RFC 0003 §3: `value-name` right before `part-main`, `value-slug` right before `part-agents`,
+    // the value it can be made from before it.
     expect(got).toEqual(RFC_ORDER.filter(id => id !== "requires-runtime-openclaw"));
     expect(step(c, "value-timezone", o)).toMatchObject({ kind: "action", saves: "values.timezone", check: { type: "chart", id: "alta-os", value: "timezone" },
       hint: { en: "Timezone: Europe/Paris · change", fr: "Fuseau horaire : Europe/Paris · changer" }, inputs: [{ id: "timezone", default: "Europe/Paris", saves: "values.timezone" }] });

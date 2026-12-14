@@ -51,6 +51,10 @@ function writeServerEnv(home: string) {
   return { ALTA_BRANCHES: game, ALTA_BIN_PATH: [bin, join(home, ".fake-brew", "bin"), join(home, ".local", "bin")].join(delimiter), FAKE_BREW_STEP_MS: "500", FAKE_PRACTICE_WAIT_MS: "2500" };
 }
 
+// The write server's machine, the same wherever the tests run: what it recommends and asks depends on its memory (a
+// runner of 16 GB has a little less than 16Gi, so the search of the memory would be proposed online).
+const WRITE_MACHINE = "cpu:8,memory:24Gi,disk:200Gi,gpu:1";
+
 // The blank Mac of the setup: 8 GB of memory (its memory's search is proposed online, with a key), no Claude Code, no
 // Codex (their makers' fake installers put them in ~/.local/bin), no system map yet.
 function setupServerEnv(home: string) {
@@ -91,7 +95,7 @@ export default defineConfig({
     {
       command: `node server/server.mjs --demo --port ${SERVERS.write.port} --allow-ask --allow-install --allow-setup --allow-forge`,
       url: `${SERVERS.write.base}/index.html`,
-      env: { ...sandbox(writeHome), ...writeServerEnv(writeHome), ALTA_TOKEN: SERVERS.write.token },
+      env: { ...sandbox(writeHome), ...writeServerEnv(writeHome), ALTA_HOST_MACHINE: WRITE_MACHINE, ALTA_TOKEN: SERVERS.write.token },
       reuseExistingServer: false,
     },
     {
