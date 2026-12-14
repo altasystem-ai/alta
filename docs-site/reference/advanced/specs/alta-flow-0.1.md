@@ -229,6 +229,7 @@ reads names and writes names; the engine never looks inside what they write.
   `work/<name>@<id>/`), each once; `title` is one line of 120 characters at most, shown to people in place of the id;
   `file`, optional, a relative path of that folder (the rules of a file view, §12). A pick reads the same file
   (§5.4), with its own bounds on top: 1 to 50 items, each with a title.
+  An item may carry other keys (an author, a year): they are the flow's own, read by its steps, never by the engine.
   A step done without that file, or with a file that is not such a list, failed (a retry, or a round more, may write
   it right). The run keeps the list in `lists` (§6); until it is written, the steps of its items have no instance and
   what comes after them waits. An empty list, or a list whose step was skipped, gives them no instance: what comes
