@@ -107,6 +107,9 @@ interface Run {
   /** The engine that moves it (`local` or `inngest`): the other engine never touches it. */
   engine?: string;
   steps: Record<string, StepRun>;
+  /** The lists its steps wrote, by name (the flow's `each` on a name a step writes): the items the steps of each one
+   *  run for, in the order written. A name is absent until its step is done. */
+  lists?: Record<string, ListItem[]>;
   /** The event that started it, when no person did (the flow's `on`): its name, its id, and how many runs deep. */
   cause?: RunCause;
   /** The space of the instance whose flow it is (RFC 0020 §7); absent: the machine scope. */
@@ -131,7 +134,9 @@ What doing a step gave. A step with a verdict says yes or no; a no carries the c
 
 ```ts
 type Outcome =
-  | { ok: true; verdict?: "yes" | "no"; comment?: string; note?: string; by?: string }
+  | { ok: true; verdict?: "yes" | "no"; comment?: string; note?: string; by?: string;
+      /** The lists the step wrote, by name (the `items.json` of each folder), read by the engine once the step ended. */
+      items?: Record<string, ListItem[]> }
   | { ok: false; error: string; final?: boolean; refused?: boolean };
 ```
 
@@ -186,7 +191,7 @@ function fromEvents(flow: Flow, t: FlowTrigger, all: Record<string, unknown>[]):
 The items a step runs for: one per chosen item when it has `each`, else one instance.
 
 ```ts
-function itemsOf(flow: Flow, run: Pick<Run, "inputs">, step: FlowStep): (string | undefined)[]
+function itemsOf(flow: Flow, run: Pick<Run, "inputs" | "lists">, step: FlowStep): (string | undefined)[]
 ```
 
 ### `titleProblem` <Badge type="info" text="function" />

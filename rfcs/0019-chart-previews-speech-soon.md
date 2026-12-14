@@ -63,6 +63,15 @@ Neither kind has features yet. A provider's id is unique across kinds, so the Op
 "openai-speech"]` recommends the voice on the machine where it fits, and on a Mac of 8 GB keeps it in the question,
 greyed with "needs 16 GB of memory" (RFC 0018).
 
+### An optional need, ticked
+
+A voice is optional for most charts, and rule 2 of `bind` keeps an optional need from asking for a connection by
+itself: on that Mac of 8 GB with no OpenAI key, the voice would simply vanish. So an optional need left out because
+none of its providers is connected is still asked, unticked: "Not used" first and recommended, then its providers.
+The owner who ticks it picks one (rule 0), and that provider's connection then comes as for any pick. Every optional
+need offers "Not used" (`none`, kept in the release's `bindings`): picked, the need is left out whatever is connected,
+and `alta-hook need` prints nothing for it.
+
 ### `status: "soon"`
 
 ```
@@ -72,6 +81,10 @@ status?: "ready" | "draft" | "soon"
 A chart that is `soon` is announced: listed with its title, summary and icon, never installable. The server refuses it
 at install (condition reason `Soon`, "Announced: not ready yet." / « Annoncé : pas encore prêt. »). A `draft` is refused
 the same way (reason `Draft`), as the format already said.
+
+A chart that is `soon` is only its card: `capabilities`, `parts` and `proofs` are not required (nor the parts a kind
+asks for) until its first ready version. Alta OS keeps its announced charts in the `announced/` folder of the
+repository, apart from the modules the engine installs.
 
 ## Rules
 

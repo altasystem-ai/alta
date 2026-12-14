@@ -54,7 +54,7 @@ import { readBody, send } from "../http.mjs";
 const FILE_TYPES = { ".png": "image/png", ".webp": "image/webp", ".opus": "audio/ogg", ".mp3": "audio/mpeg" };
 import { describeHost } from "../lib/mode.mjs";
 import { installedChart, release, releaseScope } from "../lib/charts.mjs";
-import { NOT_SERVED, admit, answer, catalog, catalogFile, change, changePlan, consent, forget, history, markRemoving, pin, rollback, rollbackPlan, template, unpin } from "../lib/releases.mjs";
+import { NOT_SERVED, admit, answer, catalog, catalogFile, change, changePlan, consent, forget, history, markRemoving, pin, rollback, rollbackPlan, template, unpin, updateDueCharts } from "../lib/releases.mjs";
 import { freshen, servesPlan } from "../game.mjs";
 import { count } from "../lib/telemetry.mjs";
 import { refreshSoon, refreshSystem } from "../system/refresh.mjs";
@@ -79,6 +79,22 @@ const idOf = b => String(b?.id ?? "");
 /** The space a request names (`space` of the body or of the query), undefined when none. */
 const spaceOf = b => (typeof b?.space === "string" && b.space ? b.space : undefined);
 const querySpace = req => new URL(req.url, "http://x").searchParams.get("space") || undefined;
+/**
+ * Automatic updates of the installed charts (releases.mjs updateDueCharts): with the install capability, a while after
+ * the start and then every six hours. A chart whose updates are off is pinned, and left as it is.
+ */
+export function startChartUpdates({ every = 6 * 60 * 60 * 1000, first = 30_000 } = {}) {
+  const run = async () => {
+    try {
+      const rows = await updateDueCharts(describeHost(), { drivable: servesPlan });
+      for (const r of rows) console.log(`chart ${r.id}: ${r.ok ? `updated ${r.from} → ${r.to}` : `not updated to ${r.to} (${r.error})`}`);
+      if (rows.some(r => r.ok)) changed();
+    } catch (e) { console.error(`chart updates: ${e.message}`); }
+  };
+  setTimeout(run, first).unref();
+  setInterval(run, every).unref();
+}
+
 /** A rollback or a removal is refused before anything is written when no client could drive its plan. */
 async function drivable(id, space) {
   if (release(id, space) && !(await servesPlan(id))) throw Object.assign(new Error(NOT_SERVED(id)), { status: 409, body: { error: NOT_SERVED(id), reason: "PlanNotServed" } });

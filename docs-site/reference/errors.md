@@ -1837,9 +1837,9 @@ The steps' `after` make a cycle.
 
 ### `flow.each` {#flow-each}
 
-`each` names an input that is not a choices input, or two steps read each other per different items.
+`each` names neither a choices input nor a list written once, by an agent or a script step that comes before; or two steps read each other per different items; or a step of a list sends work back to the step that writes the list.
 
-**Fix:** Run a step per item of a `choices` input, and read per item only from steps of the same `each`.
+**Fix:** Run a step per item of a `choices` input or of a name an earlier step writes (its folder holds `items.json`), read per item only from steps of the same `each`, and send work back only to a step of the same list.
 
 ### `flow.when` {#flow-when}
 

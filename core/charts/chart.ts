@@ -797,7 +797,9 @@ export function chartProblems(input: unknown, env: ChartEnv = {}): ChartProblem[
 
   // ---- capabilities
   const caps = Array.isArray(c.capabilities) ? c.capabilities : [];
-  if (!Array.isArray(c.capabilities)) say("chart.capabilities", "capabilities", "a list of server capabilities (ask, setup, install), empty for a data chart");
+  // A chart that is soon is only its card: what it installs and proves comes with its first ready version.
+  const soon = c.status === "soon";
+  if (!Array.isArray(c.capabilities) && !soon) say("chart.capabilities", "capabilities", "a list of server capabilities (ask, setup, install), empty for a data chart");
   for (const x of caps) if (x === "forge" || x === "pay") say("chart.capabilities", "capabilities", `${x} is refused in a chart`);
 
   // ---- sign-ins
@@ -1079,7 +1081,7 @@ export function chartProblems(input: unknown, env: ChartEnv = {}): ChartProblem[
 
   // ---- parts
   const parts = Array.isArray(c.parts) ? c.parts : [];
-  if (!Array.isArray(c.parts)) say("chart.part-id", "parts", "a list of parts (empty when the chart only adds data)");
+  if (!Array.isArray(c.parts) && !soon) say("chart.part-id", "parts", "a list of parts (empty when the chart only adds data)");
   const partIds = new Set<string>();
   parts.forEach((p, i) => {
     const at = `parts[${i}]`;
@@ -1172,7 +1174,7 @@ export function chartProblems(input: unknown, env: ChartEnv = {}): ChartProblem[
 
   // ---- proofs
   const pr = c.proofs;
-  if (!isObj(pr)) say("chart.proof-ready", "proofs", "proofs with at least ready");
+  if (!isObj(pr)) { if (!soon) say("chart.proof-ready", "proofs", "proofs with at least ready"); }
   else {
     unknownKeys(pr, "proofs", "proofs");
     for (const role of ["installed", "ready"] as const) {
@@ -1253,7 +1255,7 @@ export function chartProblems(input: unknown, env: ChartEnv = {}): ChartProblem[
   });
 
   // ---- kinds: what each must and must not have
-  if (kindOk) {
+  if (kindOk && !soon) {
     const has = (k: keyof Chart) => Array.isArray(c[k]) ? (c[k] as unknown[]).length > 0 : c[k] !== undefined && c[k] !== null;
     const must = (cond: boolean, field: string, msg: string) => { if (!cond) say("chart.kind", field, msg); };
     switch (c.kind) {

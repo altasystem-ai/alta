@@ -23,6 +23,22 @@
     "assistant"
   ],
   "icon": "icon.png",
+  "previews": [
+    {
+      "file": "previews/morning.png",
+      "caption": {
+        "en": "The morning brief: the day, the mail that matters, the news and the to-dos, on one A5 page.",
+        "fr": "Le point du matin : la journée, les mails qui comptent, les nouvelles et les choses à faire, sur une page A5."
+      }
+    },
+    {
+      "file": "previews/evening.png",
+      "caption": {
+        "en": "The evening brief: the day in a few lines, questions for the night, and tomorrow.",
+        "fr": "Le point du soir : la journée en quelques lignes, des questions pour la nuit, et demain."
+      }
+    }
+  ],
   "locality": "cloud",
   "external": {
     "services": [
@@ -280,6 +296,97 @@
         "en": "An OpenClaw node id; empty: the last saved place.",
         "fr": "L'identifiant d'un nœud OpenClaw ; vide : le dernier lieu enregistré."
       }
+    },
+    "section-sunrise": {
+      "kind": "boolean",
+      "label": {
+        "en": "The sunrise line",
+        "fr": "La ligne du lever du soleil"
+      },
+      "hint": {
+        "en": "Morning: sunrise today. Evening: sunrise tomorrow.",
+        "fr": "Matin : le lever du jour. Soir : celui du lendemain."
+      },
+      "default": true,
+      "required": false
+    },
+    "section-weather": {
+      "kind": "boolean",
+      "label": {
+        "en": "The weather",
+        "fr": "La météo"
+      },
+      "hint": {
+        "en": "Morning, at the current place.",
+        "fr": "Le matin, là où se trouve le propriétaire."
+      },
+      "default": true,
+      "required": false
+    },
+    "section-ai-news": {
+      "kind": "boolean",
+      "label": {
+        "en": "AI news",
+        "fr": "L'actualité de l'IA"
+      },
+      "hint": {
+        "en": "Morning: the last 30 hours.",
+        "fr": "Le matin : les 30 dernières heures."
+      },
+      "default": true,
+      "required": false
+    },
+    "section-mail-calendar": {
+      "kind": "boolean",
+      "label": {
+        "en": "The calendar and the mail",
+        "fr": "L'agenda et les mails"
+      },
+      "hint": {
+        "en": "Today's events and unread mail, morning and evening.",
+        "fr": "L’agenda du jour et les mails non lus, matin et soir."
+      },
+      "default": true,
+      "required": false
+    },
+    "section-git": {
+      "kind": "boolean",
+      "label": {
+        "en": "Code activity",
+        "fr": "L'activité du code"
+      },
+      "hint": {
+        "en": "Evening: the commits of the day in the code folders.",
+        "fr": "Soir : les commits du jour dans les dossiers de code."
+      },
+      "default": true,
+      "required": false
+    },
+    "section-plaud": {
+      "kind": "boolean",
+      "label": {
+        "en": "Plaud recordings",
+        "fr": "Les enregistrements Plaud"
+      },
+      "hint": {
+        "en": "The recordings of the day, when the Plaud tool is there.",
+        "fr": "Les enregistrements du jour, quand l'outil Plaud est là."
+      },
+      "default": true,
+      "required": false
+    },
+    "section-health": {
+      "kind": "boolean",
+      "label": {
+        "en": "Health from the watch",
+        "fr": "La santé de la montre"
+      },
+      "hint": {
+        "en": "Evening: the activity of the day, when the watch sends it.",
+        "fr": "Soir : l'activité du jour, quand la montre l'envoie."
+      },
+      "default": true,
+      "required": false
     }
   },
   "skills": [

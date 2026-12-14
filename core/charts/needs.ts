@@ -119,6 +119,9 @@ type T2 = { en: string; fr: string };
 const t = (en: string, fr: string): T2 => ({ en, fr });
 
 /** The closed table of providers. Order is the engine's recommendation order. */
+/** The pick of an optional need the owner leaves unticked: no provider (a release's `bindings`, a need step's choice). */
+export const NO_PROVIDER = "none";
+
 export const PROVIDERS: readonly Provider[] = [
   {
     id: "claude", kind: "mind", label: t("Claude", "Claude"), features: ["tools", "vision", "long-context", "json"], local: false, word: "claude",
@@ -486,7 +489,7 @@ function unmetReason(n: NeedOf, host: Host | undefined, localOnly: boolean): Tex
   return t(`Asks for ${what.en} this machine cannot run.`, `Demande ${what.fr} que cette machine ne peut pas faire tourner.`);
 }
 
-/** Why an optional need is left out when none of its candidates is connected: it never asks for a connection itself. */
+/** Why an optional need is left out when none of its candidates is connected: it asks for no connection by itself. */
 function notConnectedReason(n: NeedOf): Text {
   const what = NEED_WHAT[n.kind];
   const feat = n.features?.length ? t(` with ${listOf(n.features, "en")}`, ` avec ${listOf(n.features, "fr")}`) : t("", "");
@@ -533,9 +536,10 @@ export function hostCarries(p: Provider, host: Host): boolean {
  * a candidate: bound, no question; 4b. the need's `default` is a candidate (the machine can carry it) and none of the
  * rules before applies: bound, no question (RFC 0005 §1); 5. another candidate already connected: proposed, preselected, one question;
  * 6. nothing connected: a choice, recommended first by `prefer` then by the engine, then the connection.
- * The owner's own pick (`setup.picked`) comes before 3 when it is a candidate. An optional need never asks for a
- * connection of its own: rules 3 to 6 keep only its candidates already connected (or that need none) and those another
- * need of the chart goes with (bound, or to connect); with none, it is left out (`skip`, "not connected yet").
+ * The owner's own pick (`setup.picked`) comes before 3 when it is a candidate. An optional need asks for no connection
+ * by itself: rules 3 to 6 keep only its candidates already connected (or that need none) and those another need of the
+ * chart goes with (bound, or to connect); with none, it is left out (`skip`, "not connected yet"), unticked: the owner
+ * who ticks it picks a provider (rule 0), connected then like any pick. `none`, picked: left out (rule 0).
  */
 export function bind(chart: { needs?: unknown }, setup: Setup = {}, machine?: Host): Record<string, Binding> {
   const out: Record<string, Binding> = {};
@@ -553,10 +557,13 @@ export function bind(chart: { needs?: unknown }, setup: Setup = {}, machine?: Ho
     const decided = (p: Provider, rule: Binding["rule"]): Binding => ({ ...base, provider: p.id, status: ready(p) ? "bound" : "connect", rule });
     if (!fit.length) { out[n.id] = { ...base, status: n.optional ? "skip" : "unmet", rule: 2, reason: unmetReason(n, machine, !!setup.localOnly) }; continue; }
     const pick = setup.picked?.[n.id];
+    // An optional need the owner left unticked (`none`): left out, whatever is connected.
+    if (n.optional && pick === NO_PROVIDER) { out[n.id] = { ...base, status: "skip", rule: 0, reason: t("Not used.", "Non utilisé.") }; continue; }
     const picked = fit.find(p => p.id === pick);
     if (picked) { out[n.id] = decided(picked, 0); continue; }
-    // An optional need never asks for a connection of its own: only a candidate already connected (or that needs
-    // none), or one another need of this chart goes with (bound, or to connect), is kept; none: it is left out.
+    // An optional need asks for no connection by itself: only a candidate already connected (or that needs none), or
+    // one another need of this chart goes with (bound, or to connect), is kept; none: it is left out, unticked, and the
+    // owner who ticks it picks its provider (rule 0, above), connection included.
     const joined = new Set(Object.values(out).filter(b => b.status === "bound" || b.status === "connect").map(b => b.provider));
     const cands = n.optional ? fit.filter(p => ready(p) || joined.has(p.id)) : fit;
     if (!cands.length) { out[n.id] = { ...base, status: "skip", rule: 2, reason: notConnectedReason(n) }; continue; }
@@ -575,6 +582,9 @@ export function bind(chart: { needs?: unknown }, setup: Setup = {}, machine?: Ho
   // In the chart's order.
   return Object.fromEntries(all.map(n => [n.id, out[n.id]]));
 }
+
+/** Can the owner pick `p` for this need: one of its candidates, or `none` for an optional need (left unticked). */
+export const canPick = (b: Binding, p: string): boolean => b.candidates.includes(p) || (b.optional && p === NO_PROVIDER);
 
 /** The provider each need goes with (bound, to connect, or preselected), as the `chosen` map keys "need:<id>". */
 export function bindingValues(b: Record<string, Binding>): Record<string, string> {

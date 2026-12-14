@@ -127,6 +127,49 @@ interface StepEmit { event: string; data?: Record<string, EventValue | { from: s
 const MAX_EMITS = 4
 ```
 
+### `LIST_FILE` <Badge type="info" text="const" />
+
+A list a step writes for the steps that run once per item of it (`each`): the file `items.json` of its folder.
+
+```ts
+const LIST_FILE = "items.json"
+```
+
+### `MAX_LIST_ITEMS` <Badge type="info" text="const" />
+
+```ts
+const MAX_LIST_ITEMS = 100
+```
+
+### `MAX_ITEM_TITLE` <Badge type="info" text="const" />
+
+```ts
+const MAX_ITEM_TITLE = 120
+```
+
+### `ListItem` <Badge type="info" text="interface" />
+
+```ts
+interface ListItem { id: string; title?: string }
+```
+
+### `listItems` <Badge type="info" text="function" />
+
+The items of a list as its step wrote them (`{ "items": [{ "id", "title"? }] }`), or why they are not a list: each
+id a name (it is a folder's name in the run), each once, 100 at most. No item is a list too: its steps do not run.
+
+```ts
+function listItems(doc: unknown): { items: ListItem[] } | { problem: string }
+```
+
+### `listsOf` <Badge type="info" text="function" />
+
+The names a flow's steps write as lists: those a step's `each` names, with the step that writes each one.
+
+```ts
+function listsOf(flow: Pick<Flow, "inputs" | "steps">): Map<string, string>
+```
+
 ### `FlowStep` <Badge type="info" text="interface" />
 
 ```ts
@@ -158,7 +201,8 @@ interface FlowStep {
   brief?: string;
   /** Steps that must be done (or skipped) first. */
   after?: string[];
-  /** One instance of the step per item chosen in this input (kind `choices`): one per language, say. */
+  /** One instance of the step per item: of an input of kind `choices` (one per language, say), or of a list an
+   *  earlier step writes (a name of its `writes`, whose folder holds `items.json`: one per book found, say). */
   each?: string;
   /** The step exists only when this input was given, or only when it was left out. */
   when?: { input: string; is: "given" | "absent" };

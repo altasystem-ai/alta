@@ -4,7 +4,7 @@
 // does the step its own way, and gives the outcome to `settle()`, so a flow runs the same way on both.
 
 import { isSpaceId } from "../spaces/space-id";
-import { ancestors, DEFAULT_ROUNDS, durationMs, type Flow, type FlowStep, type FlowTrigger } from "./flow";
+import { ancestors, DEFAULT_ROUNDS, durationMs, listsOf, type Flow, type FlowStep, type FlowTrigger, type ListItem } from "./flow";
 import { eventMatches, MAX_EVENT_DEPTH } from "../events/events";
 
 export const RUN_SCHEMA = "alta.run/0.1";
@@ -57,6 +57,9 @@ export interface Run {
   /** The engine that moves it (`local` or `inngest`): the other engine never touches it. */
   engine?: string;
   steps: Record<string, StepRun>;
+  /** The lists its steps wrote, by name (the flow's `each` on a name a step writes): the items the steps of each one
+   *  run for, in the order written. A name is absent until its step is done. */
+  lists?: Record<string, ListItem[]>;
   /** The event that started it, when no person did (the flow's `on`): its name, its id, and how many runs deep. */
   cause?: RunCause;
   /** The space of the instance whose flow it is (RFC 0020 §7); absent: the machine scope. */
@@ -72,7 +75,9 @@ export interface RunCause { event: string; id: string; depth: number; /** How ma
  *  trying again cannot fix (a missing secret, a missing file of the flow) is `final`: no retry. A step that says it will
  *  not do the work is `refused`: no retry either, and the run says so. */
 export type Outcome =
-  | { ok: true; verdict?: "yes" | "no"; comment?: string; note?: string; by?: string }
+  | { ok: true; verdict?: "yes" | "no"; comment?: string; note?: string; by?: string;
+      /** The lists the step wrote, by name (the `items.json` of each folder), read by the engine once the step ended. */
+      items?: Record<string, ListItem[]> }
   | { ok: false; error: string; final?: boolean; refused?: boolean };
 
 export const RUN_ID = /^[a-z0-9][a-z0-9-]{5,63}$/;
@@ -144,11 +149,22 @@ export function fromEvents(flow: Flow, t: FlowTrigger, all: Record<string, unkno
 }
 
 /** The items a step runs for: one per chosen item when it has `each`, else one instance. */
-export function itemsOf(flow: Flow, run: Pick<Run, "inputs">, step: FlowStep): (string | undefined)[] {
+export function itemsOf(flow: Flow, run: Pick<Run, "inputs" | "lists">, step: FlowStep): (string | undefined)[] {
   if (!step.each) return [undefined];
+  if (!Object.hasOwn(flow.inputs ?? {}, step.each)) return (run.lists?.[step.each] ?? []).map(i => i.id);
   const v = run.inputs[step.each];
   return Array.isArray(v) ? v : [];
 }
+/** The step's `each` names a list whose step is not done yet: its instances do not exist, and what comes after waits. */
+const unlisted = (flow: Flow, run: Pick<Run, "lists">, step: FlowStep) =>
+  !!step.each && !Object.hasOwn(flow.inputs ?? {}, step.each) && run.lists?.[step.each] === undefined;
+const fresh = (s: FlowStep, item: string | undefined, skip: boolean): StepRun =>
+  ({ step: s.id, ...(item !== undefined ? { item } : {}), state: skip ? "skipped" : "waiting", round: 1, tries: 0, attempt: 0, comments: [] });
+const skipped = (s: FlowStep, inputs: Record<string, InputValue>) => {
+  if (!s.when) return false;
+  const given = !isAbsent(inputs[s.when.input]);
+  return s.when.is === "given" ? !given : given;
+};
 
 /** Why a run's title cannot be kept (null: it can, or there is none): one line, at most 80 characters. */
 export function titleProblem(title: unknown): string | null {
@@ -168,12 +184,11 @@ export function startRun(flow: Flow, id: string, inputs: Record<string, InputVal
   const tp = titleProblem(opts.title);
   if (tp) throw new Error(tp);
   const run: Run = { schema: RUN_SCHEMA, id, flow: { id: flow.id, version: flow.version }, ...(opts.title !== undefined ? { title: opts.title.trim() } : {}), inputs, state: "running", steps: {}, ...(opts.cause ? { cause: opts.cause } : {}), ...(opts.space !== undefined ? { space: opts.space } : {}), startedAt: now };
+  // A list whose step is skipped is empty: its steps have no instance. The others are written when their step is done.
+  for (const [name, w] of listsOf(flow)) if (skipped(stepOf(flow, w), inputs)) run.lists = { ...run.lists, [name]: [] };
   for (const s of flow.steps) {
-    const given = s.when ? !isAbsent(inputs[s.when.input]) : true;
-    const skip = s.when ? (s.when.is === "given" ? !given : given) : false;
-    for (const item of itemsOf(flow, run, s)) {
-      run.steps[keyOf(s.id, item)] = { step: s.id, ...(item !== undefined ? { item } : {}), state: skip ? "skipped" : "waiting", round: 1, tries: 0, attempt: 0, comments: [] };
-    }
+    const skip = skipped(s, inputs);
+    for (const item of itemsOf(flow, run, s)) run.steps[keyOf(s.id, item)] = fresh(s, item, skip);
   }
   return withState(flow, run);
 }
@@ -187,6 +202,7 @@ export function depsOf(flow: Flow, run: Run, key: string): string[] {
   for (const a of s.after ?? []) {
     const d = stepOf(flow, a);
     if (d.each && s.each === d.each) out.push(keyOf(a, r.item));
+    else if (unlisted(flow, run, d)) out.push(keyOf(a, "?"));   // no such instance: the list is not written yet
     else for (const item of itemsOf(flow, run, d)) out.push(keyOf(a, item));
   }
   return out;
@@ -256,6 +272,14 @@ export function settle(flow: Flow, run: Run, key: string, outcome: Outcome, now:
       return withState(flow, { ...run, steps, error: run.error ?? `${key}: ${max} rounds without a yes` });
     }
     const again = new Set([back.id, ...descendants(flow, back.id)]);
+    // A list written by a step that runs again is written again: its items' instances leave, and come back with the new list.
+    const lists = { ...run.lists };
+    for (const [name, w] of listsOf(flow)) {
+      if (!again.has(w) || steps[w]?.state === "skipped") continue;
+      delete lists[name];
+      for (const [k, x] of Object.entries(steps)) if (stepOf(flow, x.step).each === name) delete steps[k];
+    }
+    run = { ...run, ...(Object.keys(lists).length ? { lists } : { lists: undefined }) };
     for (const [k, x] of Object.entries(steps)) {
       if (!again.has(x.step) || x.state === "skipped") continue;
       if (r.item !== undefined && x.item !== undefined && x.item !== r.item && back.each) continue;
@@ -267,7 +291,14 @@ export function settle(flow: Flow, run: Run, key: string, outcome: Outcome, now:
   const by = s.by === "human" && (ANSWERED_BY as readonly string[]).includes(outcome.by ?? "") ? { by: outcome.by as AnsweredBy } : {};
   steps[key] = { ...r, state: "done", tries: 0, endedAt: now, error: undefined,
     ...(outcome.verdict ? { verdict: outcome.verdict } : {}), ...(outcome.note ? { note: String(outcome.note).slice(0, 300) } : {}), ...by };
-  return withState(flow, { ...run, steps });
+  // The lists this step wrote: one instance per item of each step that runs per item of one of them.
+  let lists = run.lists;
+  for (const [name, w] of listsOf(flow)) {
+    if (w !== s.id) continue;
+    lists = { ...lists, [name]: outcome.items?.[name] ?? [] };
+    for (const e of flow.steps) if (e.each === name) for (const i of lists[name]) steps[keyOf(e.id, i.id)] = fresh(e, i.id, skipped(e, run.inputs));
+  }
+  return withState(flow, { ...run, steps, ...(lists ? { lists } : {}) });
 }
 
 /** The person stops a run. */

@@ -88,7 +88,7 @@ Chart {
 | `id` | string `^[a-z][a-z0-9-]{1,40}$` | yes | `chart.id`; `tests`, `docs`, `index` are reserved |
 | `version` | semver `MAJOR.MINOR.PATCH[-pre][+build]` | yes | `chart.version` |
 | `kind` | closed list, below | yes | `chart.kind` |
-| `status` | `"ready"` \| `"draft"` \| `"soon"` (default `ready`) | no | a draft is listed, checked, and refused at install (`chart.status`); a chart that is `soon` is announced: listed with its title, summary and icon (`chart.soon`), never installable, refused by the server (reason `Soon`, RFC 0019) |
+| `status` | `"ready"` \| `"draft"` \| `"soon"` (default `ready`) | no | a draft is listed, checked, and refused at install (`chart.status`); a chart that is `soon` is announced: listed with its title, summary and icon (`chart.soon`), never installable, refused by the server (reason `Soon`, RFC 0019); it is only its card, so `capabilities`, `parts` and `proofs` are not required until its first ready version) |
 | `title`, `summary` | Text (`en` and `fr`) | yes | `chart.texts` |
 | `why` | Text | no | |
 | `author`, `license` | string | yes | `chart.author`, `chart.license` |
@@ -374,7 +374,7 @@ Need {
   prefer?: string[]                 the recommendation order when the owner must choose
   default?: "<provider id>"         a candidate bound with no question when the owner has no default of the kind
   reuse?: "ask"                     ask each time, even when the owner has a default ("owner" is the default)
-  optional?: true                   the chart works without it; it never asks for a connection of its own (rule 2 below)
+  optional?: true                   the chart works without it; it asks for no connection by itself (rule 2 below)
   sites?: string[]                  a browser only: the sites where the agent must be signed in (host names)
 }
 ```
@@ -591,11 +591,14 @@ first rule that applies:
    local ones only. The owner's own pick, when it is a
    candidate, is bound before rule 3 (rule 0).
 2. **None**: the chart is greyed with its reason, never hidden ("Asks for a mind with vision; none can."): condition
-   `Blocked`, reason `NeedUnmet` (§14). An optional need is left out instead. **An optional need never asks for a
-   connection of its own**: after rule 0, its candidates are only those already connected (or that need no
+   `Blocked`, reason `NeedUnmet` (§14). An optional need is left out instead. **An optional need asks for no
+   connection by itself**: after rule 0, its candidates are only those already connected (or that need no
    connection) and those another need of the same chart goes with (bound, or to connect; the needs that are not
    optional are bound first); with none, it is left out too ("Asks for a channel with push not connected yet.").
-   Rules 3 to 6 then read those candidates.
+   Rules 3 to 6 then read those candidates. Left out that way, its need step is still asked, unticked: "Not used"
+   (`none`) first and recommended, then its candidates. The owner who ticks it picks a provider (rule 0), whose
+   connection then comes like any pick's. An optional need always offers `none`; picked, the release keeps
+   `bindings.<need>: "none"` and the need is left out whatever is connected (rule 0).
 3. **One candidate** (pinned): bound when connected, else a connection step. An opt-in provider that is not the
    owner's default is asked instead (`choose`).
 4. **The owner's choice**: the owner's default of that kind is a candidate (and the need does not say `reuse: "ask"`):
@@ -1907,7 +1910,7 @@ asked. A part with no key has not run in this revision: its proof says what it i
 ### Release history
 
 Each revision also has its own record, `releases/<revision>.json` beside the release record (mode 600, never
-rewritten once the release is `Ready`; before, a value step's answer or "change" rewrites the current revision, below): `{ chart, revision, version, digest, valuesDigest, values, bindings?, date, reason, from?, kept }`. `reason` is
+rewritten once the release is `Ready`; before, a value step's answer or "change" rewrites the current revision, below): `{ chart, revision, version, digest, valuesDigest, values, bindings?, date, reason, auto?, from?, kept }`. `reason` is
 `install`, `upgrade`, `rollback` (`from`: the revision gone back to) or `change` (a need bound to another provider
 after `Ready`, below). `bindings` is the revision's own (need id → provider id), as in the release record; a record
 written before it was kept has none. `valuesDigest` is the sha256 of the values as
@@ -1927,6 +1930,13 @@ A new revision is refused, before anything is written, when:
 | `Downgrade` | the chart's version is lower than the installed one, outside a rollback | `alta rollback <chart> [revision]` |
 | `FilesEdited` | a text file an agent of the release got at install is not what was written (changed or missing in the agent's workspace, which the adapter names), compared with its kept copy and the release's render values | keep a copy of the changes, then `--replace-edited`: the workspace goes to the archive, the new files are written |
 | `PlanNotServed` | the server would not serve the install plan of the release to its clients step by step (a demo server serves no release), so no part of the new revision could run; refused the same way for a first install, a rollback and a removal: a record never says a revision the machine does not run | run it against the server of the machine's own state |
+
+**Automatic updates.** A release that is not pinned updates itself: when the catalog of the machine offers a newer
+version of its chart, a server started with the `install` capability makes the upgrade, with the release's values and
+bindings (those the new version still declares; a new value takes its default, a new need is bound as at an install),
+a while after it starts and then every six hours. The history record says `"auto": true`; the parts of the new
+revision are then planned and agreed like any other. Pinning a release turns its automatic updates off (a chart's
+page has the switch, which pins with a reason or unpins).
 
 **Written at the consent.** A chart installed through a renderer of its plan (its generated steps, or an app's steps that render them) gets its release
 record when the owner agrees at the `consent` step (`POST /api/charts/consent`), before any part runs: revision 1,

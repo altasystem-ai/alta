@@ -103,8 +103,8 @@ export function installQuestOf(game: unknown, id: string): ServedStep[] | undefi
 
 /**
  * The guide that adds `ids` (the charts it requires first, the chart last) as screens: one question per choice the
- * owner makes (a value with choices, a need this machine leaves open), the other values answered with their default
- * and the needs already bound with their provider; then one list of what is installed, agreed to once (the charts
+ * owner makes (a required value with choices, a need this machine leaves open), the other values answered with their
+ * default and the needs already bound with their provider; then one list of what is installed, agreed to once (the charts
  * are passed as `shipped`: the Add button is their agreement), then the install. Undefined while a quest is not served.
  */
 export function chartGuideOf(game: unknown, ids: readonly string[], catalog: readonly ListedChart[]): unknown {
@@ -119,16 +119,20 @@ export function chartGuideOf(game: unknown, ids: readonly string[], catalog: rea
       const ref = `${id}/${s.id}`;
       if (s.id.startsWith("need-")) {
         const b = c?.needs?.[s.id.slice(5)];
-        const open = (s.choices?.length ?? 0) > 1 && (!b || b.status === "choose");
+        // Asked: a choice the machine leaves open, or an optional need none of whose providers is connected yet
+        // (unticked: "Not used" first; ticked, its provider's connection comes with it).
+        const open = (s.choices?.length ?? 0) > 1 && (!b || b.status === "choose" || (b.status === "skip" && b.rule === 2));
         if (open) questions.push({ id: `${id}-${s.id}`, title: ct(s.title ?? s.id), ...(s.hint ? { lead: ct(s.hint) } : {}), asks: [{ step: ref }] });
         else if (b?.provider) answers.push({ step: ref, is: b.provider });
       } else if (s.id.startsWith("value-")) {
         const v = c?.values?.[s.id.slice(6)] as { label?: Text; why?: Text; default?: unknown; required?: boolean } | undefined;
         const input = s.inputs?.[0];
         const given = input?.default ?? v?.default;
-        if (s.choices?.length) questions.push({ id: `${id}-${s.id}`, title: ct(v?.label ?? s.title ?? s.id), ...(v?.why ? { lead: ct(v.why) } : {}), asks: [{ step: ref }] });
-        // A value with a default, or one the chart does not require, is answered for the owner (changed on its page).
-        else if (input?.required === false || v?.required === false) answers.push({ step: ref, is: String(given ?? "") });
+        const optional = input?.required === false || v?.required === false;
+        if (s.choices?.length && !optional) questions.push({ id: `${id}-${s.id}`, title: ct(v?.label ?? s.title ?? s.id), ...(v?.why ? { lead: ct(v.why) } : {}), asks: [{ step: ref }] });
+        // A value with a default, or one the chart does not require (an on/off option too), is answered for the owner
+        // (changed on its page).
+        else if (optional) answers.push({ step: ref, is: String(given ?? "") });
         else if (given !== undefined && given !== null && given !== "") answers.push({ step: ref, is: String(given) });
         else questions.push({ id: `${id}-${s.id}`, title: ct(v?.label ?? s.title ?? s.id), asks: [{ step: ref }] });
       } else if (s.id.startsWith("signin-")) {
@@ -149,7 +153,7 @@ export interface DetailSetting {
   /** A need: its provider can be changed (a plan, then the owner's yes). */ need?: string;
   /** A value of the chart: changed with a new revision of its release (`valueOf`). */ valueId?: string;
 }
-export interface DetailLately { at: string; kind: "install" | "upgrade" | "change" | "rollback" | "repair"; version?: string; repair?: string }
+export interface DetailLately { at: string; kind: "install" | "upgrade" | "change" | "rollback" | "repair"; version?: string; repair?: string; auto?: boolean }
 export interface ChartDetail {
   id: string; title: Text; summary?: Text; icon?: string; version?: string; pinned?: boolean;
   /** The document's two axes for the release; absent when the document does not list it yet. */
@@ -178,7 +182,9 @@ export function chartDetailOf(c: ListedChart, doc: SystemDocument | null | undef
   }
   for (const [need, b] of Object.entries(c.needs ?? {})) {
     const p = current?.bindings?.[need] ?? b.provider;
-    if (p) settings.push({ id: `need:${need}`, label: NEED_TITLE[b.kind] ?? need, value: PROVIDERS.find(x => x.id === p)?.label ?? p, need });
+    // An optional need left out reads "Not used": ticking it is its change.
+    if (p && p !== "none") settings.push({ id: `need:${need}`, label: NEED_TITLE[b.kind] ?? need, value: PROVIDERS.find(x => x.id === p)?.label ?? p, need });
+    else if (b.optional && b.candidates?.length) settings.push({ id: `need:${need}`, label: NEED_TITLE[b.kind] ?? need, value: { en: "Not used", fr: "Non utilisé" }, need });
   }
   const byId = new Map(catalog.map(x => [x.id, x]));
   const comesWith = (c.comesWith ?? []).filter(r => r.id !== "alta-os").map(r => {
@@ -191,7 +197,7 @@ export function chartDetailOf(c: ListedChart, doc: SystemDocument | null | undef
       const before = history.find(x => x.revision === h.revision - 1);
       const kind: DetailLately["kind"] = h.reason === "upgrade" && before?.version === h.version ? "change"
         : h.reason === "change" || h.reason === "rollback" || h.reason === "upgrade" ? h.reason : "install";
-      return { at: h.date, kind, version: h.version };
+      return { at: h.date, kind, version: h.version, ...(kind === "upgrade" && h.auto ? { auto: true } : {}) };
     }),
     ...(rel?.objects ?? []).flatMap(o => (o.lastRepair && o.lastRepair.result === "fixed" ? [{ at: o.lastRepair.at, kind: "repair" as const, repair: o.lastRepair.kind }] : [])),
   ].filter(l => l.at).sort((a, b) => (a.at < b.at ? 1 : -1)).slice(0, 6);

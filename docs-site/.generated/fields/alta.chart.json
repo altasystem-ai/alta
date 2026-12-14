@@ -2431,7 +2431,7 @@
      "anchor": "chart-capabilities",
      "depth": 0,
      "type": "enum[]",
-     "required": true,
+     "required": false,
      "description": "What the server must be allowed to do: exactly those of the executors the chart names.",
      "values": [
       "ask",
@@ -3007,7 +3007,7 @@
      "depth": 0,
      "type": "part[]",
      "ref": "part",
-     "required": true,
+     "required": false,
      "description": "Its units of work, each with plan, apply and check."
     },
     {
@@ -3015,7 +3015,7 @@
      "anchor": "chart-proofs",
      "depth": 0,
      "type": "object",
-     "required": true,
+     "required": false,
      "description": "How it is proven: installed, ready, alive."
     },
     {

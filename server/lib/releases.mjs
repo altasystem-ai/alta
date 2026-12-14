@@ -2,7 +2,7 @@
 // local catalog), the admission of one (the same checks as `alta lint`, the machine, the values), its release record,
 // the services registry, and the install plan of each chart (the game renders it as quests, server/game.mjs).
 //
-//   catalog    chart folders under ROOT/modules, ROOT/agents, ROOT/engine, and the folders of ALTA_CHARTS (a list
+//   catalog    chart folders under ROOT/modules, ROOT/agents, ROOT/engine, ROOT/announced, and the folders of ALTA_CHARTS (a list
 //              separated by ":", each a chart folder or a folder of chart folders; tests and authors use it), then
 //              the copies `alta install <folder>` made (~/.local/share/alta/charts/local/<id>/), then the charts
 //              `alta pull` downloaded and verified (~/.local/share/alta/charts/<repo>/<id>/)
@@ -104,7 +104,7 @@ function filesOf(dir) {
 // ---------------------------------------------------------------- catalog
 
 /** The folders the catalog reads, in order, each with the name `alta repo list` gives it (the template's `from`):
- *  this repository's `modules`, `agents`, `engine`; `ALTA_CHARTS`; then the pulled charts, `local` (the copies
+ *  this repository's `modules`, `agents`, `engine`, `announced`; `ALTA_CHARTS`; then the pulled charts, `local` (the copies
  *  `alta install <folder>` makes) before the repositories pulled from. */
 const roots = () => [
   ...K.LOCAL_REPO_FOLDERS.map(f => ({ path: join(ROOT, f), from: f })),
@@ -335,7 +335,7 @@ function vet({ id, values = {}, bindings, localOnly, partial = false }, host, ke
   for (const [need, p] of Object.entries(bindings ?? {})) {
     const b = N.bind(c, w, host)[need];
     if (!b) throw err(400, `bindings: ${need} is not a need of ${id}`);
-    if (!b.candidates.includes(p)) throw err(400, `bindings: ${p} cannot be bound to ${need} here (${b.candidates.join(", ") || "none"})`);
+    if (!N.canPick(b, p)) throw err(400, `bindings: ${p} cannot be bound to ${need} here (${b.candidates.join(", ") || "none"})`);
   }
   // At the consent a value may still wait for its step (partial): only the answers given are checked.
   const vp = V.chosenProblems(c.values, values).filter(x => !partial || !/: a value is needed$/.test(x));
@@ -561,7 +561,7 @@ function record(id, scope, before, fields) {
   const file = join(historyDir(id, scope), `${rec.revision}.json`);
   if (existsSync(file)) archivePath(file, `${archSub(id, scope)}/releases`);   // a record is never overwritten
   writePrivate(file, { chart: id, revision: rec.revision, version: rec.version, digest: rec.digest, valuesDigest: rec.valuesDigest, values: rec.values,
-    ...(rec.bindings ? { bindings: rec.bindings } : {}), date: now, reason: rec.reason, ...(rec.from ? { from: rec.from } : {}), kept: rec.kept });
+    ...(rec.bindings ? { bindings: rec.bindings } : {}), date: now, reason: rec.reason, ...(rec.auto ? { auto: true } : {}), ...(rec.from ? { from: rec.from } : {}), kept: rec.kept });
   writePrivate(releasePath(id, scope), rec);
   return rec;
 }
@@ -623,7 +623,7 @@ export const NOT_SERVED = id => `this server does not serve the plan of ${id} (c
  * values, the services it would own, then the refusals (pinned, lower version, files edited by hand); writes the release
  * and history records and keeps a copy of the chart folder; each change is then planned and agreed as a quest step.
  */
-export async function admit({ id, values = {}, grants = [], replaceEdited = false, bindings: picked, localOnly, space }, host, { drivable } = {}) {
+export async function admit({ id, values = {}, grants = [], replaceEdited = false, bindings: picked, localOnly, space }, host, { drivable, auto = false } = {}) {
   const { c, folder, bindings } = vet({ id, values, bindings: picked, localOnly }, host);
   const scope = scopeFor(c, spaceArg(space), { strict: true });
   const allow = chosenGrants(B.expandChart(c, bindings, { carries: carriesFor(c) }), grants);
@@ -647,11 +647,36 @@ export async function admit({ id, values = {}, grants = [], replaceEdited = fals
   const bound = B.bindingIds(bindings);
   const labels = carriedLabels(before, c, before ? rewrittenAgents(before, c, folder) : undefined);
   const rec = record(id, scope, before, { ...(labels ? { labels } : {}), version: c.version, digest: d, values: V.withDefaults(c.values, values), ...(Object.keys(bound).length ? { bindings: bound } : {}), folder, kept, reason: before ? "upgrade" : "install",
-    ...(runtime ? { runtime } : {}) });
+    ...(auto && before ? { auto: true } : {}), ...(runtime ? { runtime } : {}) });
   const now = rec.installedAt;
   for (const s of c.services ?? []) writePrivate(serviceFile(s.id), { id: s.id, owner: id, label: s.label, ...(s.port ? { port: s.port, protocol: s.protocol ?? "http" } : {}), since: now });
   for (const g of allow) grantRepair(id, g, scope);   // the boxes the owner ticked in the plan, none by default
   return { ok: true, chart: id, space: scope, version: c.version, revision: rec.revision, quest: `core.${id}.install`, ...(allow.length ? { grants: allow } : {}) };
+}
+
+/**
+ * Automatic updates: each installed chart the catalog has in a newer version, and whose updates are on (not pinned),
+ * is upgraded with its values and bindings, as the owner's upgrade would (a new revision, `auto` in its record); the
+ * steps of the new revision are then planned and agreed like any other. Returns what was tried, one row per chart.
+ */
+export async function updateDueCharts(host, { drivable } = {}) {
+  const out = [];
+  const folders = catalogFolders();
+  for (const { id, scope } of instances()) {
+    const r = release(id, scope), folder = folders.get(id);
+    const c = folder ? readJson(join(folder, "chart.json")) : null;
+    const offered = c?.version;
+    if (!K.updateDue(r, offered)) continue;
+    // The values and the bindings the new version still has; a new value takes its default, a new need is bound as at
+    // an install.
+    const bindings = Object.fromEntries(Object.entries(r.bindings ?? {}).filter(([n]) => c.needs && Object.hasOwn(c.needs, n)));
+    const values = Object.fromEntries(Object.entries(r.values ?? {}).filter(([v]) => c.values && Object.hasOwn(c.values, v)));
+    try {
+      const a = await admit({ id, values, bindings, ...(scope === MACHINE ? {} : { space: scope }) }, host, { drivable, auto: true });
+      out.push({ id, space: scope, from: r.version, to: a.version, ok: true });
+    } catch (e) { out.push({ id, space: scope, from: r.version, to: offered, ok: false, error: e.body?.reason ?? e.message }); }
+  }
+  return out;
 }
 
 /**
@@ -736,8 +761,8 @@ export async function answer({ id, value, answer: x, need, provider, space }, ho
     const n = String(need), p = String(provider ?? "");
     const b = N.bind(c, ownerSetup(), host)[n];
     if (!b) throw err(400, `${n} is not a need of ${id}`);
-    if (!b.candidates.includes(p)) throw err(400, `${p} cannot be bound to ${n} here (${b.candidates.join(", ") || "none"})`);
-    if (c.kind === "system") { const o = N.ownerAnswer(b.kind, p); if (o) writeOwner(o); }
+    if (!N.canPick(b, p)) throw err(400, `${p} cannot be bound to ${n} here (${b.candidates.join(", ") || "none"})`);
+    if (c.kind === "system" && p !== N.NO_PROVIDER) { const o = N.ownerAnswer(b.kind, p); if (o) writeOwner(o); }
     fields.bindings = { ...(r.bindings ?? {}), [n]: p };
   }
   const rec = { ...r, ...fields, ...(fields.values ? { valuesDigest: valuesDigest(fields.values) } : {}) };
@@ -764,7 +789,7 @@ async function changeOf({ id, need, provider, space }, host) {
   const n = String(need ?? ""), p = String(provider ?? "");
   const b = N.bind(c, ownerSetup(), host)[n];
   if (!b) throw err(400, `${n} is not a need of ${id}`);
-  if (!b.candidates.includes(p)) throw err(400, `${p} cannot be bound to ${n} here (${b.candidates.join(", ") || "none"})`);
+  if (!N.canPick(b, p)) throw err(400, `${p} cannot be bound to ${n} here (${b.candidates.join(", ") || "none"})`);
   if (!(await isReady(id, scope))) return { r, scope, n, p, ready: false };
   const no = K.revisionRefusal(r, r.version, "change");
   if (no) throw err(409, no.detail, { reason: no.refusal, ...(r.pinReason ? { pinReason: r.pinReason } : {}) });
@@ -800,7 +825,7 @@ export async function change({ id, need, provider, revision, space }, host) {
   if (!Number.isInteger(revision)) throw err(400, "revision: the current revision the plan was made for");
   if (revision !== (r.revision ?? 1)) throw err(409, `${id} is at revision ${r.revision ?? 1} now: look at the plan again`, { reason: "Stale" });
   if ((r.bindings?.[n]) === p) return { ok: true, chart: id, version: r.version, revision: r.revision ?? 1, written: false, need: n, provider: p };
-  if (c.kind === "system") { const o = N.ownerAnswer(kind, p); if (o) writeOwner(o); }
+  if (c.kind === "system" && p !== N.NO_PROVIDER) { const o = N.ownerAnswer(kind, p); if (o) writeOwner(o); }
   const { conditions, replaced, from, installedAt, revision: was, labels: _labels, ...keep } = r;
   // A provider change writes no agent file: every object keeps the label it carries.
   const labels = carriedLabels(r, c);

@@ -1984,7 +1984,7 @@
   "id": "flow.each",
   "standard": "flow",
   "space": "protocol",
-  "summary": "`each` names an input that is not a choices input, or two steps read each other per different items.",
+  "summary": "`each` names neither a choices input nor a list written once, by an agent or a script step that comes before; or two steps read each other per different items; or a step of a list sends work back to the step that writes the list.",
   "anchor": "flow-each"
  },
  {

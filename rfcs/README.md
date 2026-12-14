@@ -60,3 +60,4 @@ RFC's header table.
 | [0021](0021-space-knowledge.md) | What a space knows: a profile of blocks the owner confirms, and documents its agents share | draft |
 | [0022](0022-decisions-queue.md) | One queue of decisions, standing agreements with limits, and a budget of messages to the owner | draft |
 | [0023](0023-agent-threads.md) | Threads between agents of different charts in the same space | draft |
+| [0024](0024-each-over-a-list.md) | A step per item of a list a step writes (`each` on a name a step writes, `items.json`) | draft |
