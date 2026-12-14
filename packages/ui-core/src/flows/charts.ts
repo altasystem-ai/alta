@@ -127,7 +127,9 @@ export function chartGuideOf(game: unknown, ids: readonly string[], catalog: rea
         const input = s.inputs?.[0];
         const given = input?.default ?? v?.default;
         if (s.choices?.length) questions.push({ id: `${id}-${s.id}`, title: ct(v?.label ?? s.title ?? s.id), ...(v?.why ? { lead: ct(v.why) } : {}), asks: [{ step: ref }] });
-        else if (given !== undefined && given !== null && (given !== "" || input?.required === false || v?.required === false)) answers.push({ step: ref, is: String(given) });
+        // A value with a default, or one the chart does not require, is answered for the owner (changed on its page).
+        else if (input?.required === false || v?.required === false) answers.push({ step: ref, is: String(given ?? "") });
+        else if (given !== undefined && given !== null && given !== "") answers.push({ step: ref, is: String(given) });
         else questions.push({ id: `${id}-${s.id}`, title: ct(v?.label ?? s.title ?? s.id), asks: [{ step: ref }] });
       } else if (s.id.startsWith("signin-")) {
         signins.push({ id: `${id}-${s.id}`, icon: "key", title: ct(s.title ?? s.id), steps: [ref], asks: ct(s.title ?? s.id), minutes: 2 });
@@ -142,7 +144,11 @@ export function chartGuideOf(game: unknown, ids: readonly string[], catalog: rea
 
 // ------------------------------------------------------------------ the page of a chart added
 
-export interface DetailSetting { id: string; label: Text; value: Text; /** A need: its provider can be changed (a plan, then the owner's yes). */ need?: string }
+export interface DetailSetting {
+  id: string; label: Text; value: Text;
+  /** A need: its provider can be changed (a plan, then the owner's yes). */ need?: string;
+  /** A value of the chart: changed with a new revision of its release (`valueOf`). */ valueId?: string;
+}
 export interface DetailLately { at: string; kind: "install" | "upgrade" | "change" | "rollback" | "repair"; version?: string; repair?: string }
 export interface ChartDetail {
   id: string; title: Text; summary?: Text; icon?: string; version?: string; pinned?: boolean;
@@ -161,10 +167,14 @@ export function chartDetailOf(c: ListedChart, doc: SystemDocument | null | undef
   const settings: DetailSetting[] = [];
   for (const [id, raw] of Object.entries(c.values ?? {})) {
     const v = raw as { kind?: string; label?: Text; default?: unknown; choices?: { id: string; label?: Text }[] };
+    if (!v.label) continue;
+    // A value filled from the owner's own settings (`from`) follows them: shown, changed where they are.
+    const own = (v as { from?: unknown }).from === undefined;
     const x = chosen[id] ?? v.default;
-    if (x === undefined || x === null || x === "" || !v.label) continue;
     const ch = v.choices?.find(o => o.id === String(x));
-    settings.push({ id, label: v.label, value: ch?.label ?? (typeof x === "boolean" ? { en: x ? "On" : "Off", fr: x ? "Oui" : "Non" } : String(x)) });
+    const value: Text = x === undefined || x === null || x === "" ? { en: "Not set", fr: "Non défini" }
+      : ch?.label ?? (typeof x === "boolean" ? { en: x ? "On" : "Off", fr: x ? "Oui" : "Non" } : String(x));
+    settings.push({ id, label: v.label, value, ...(own ? { valueId: id } : {}) });
   }
   for (const [need, b] of Object.entries(c.needs ?? {})) {
     const p = current?.bindings?.[need] ?? b.provider;
@@ -176,7 +186,13 @@ export function chartDetailOf(c: ListedChart, doc: SystemDocument | null | undef
     return { id: r.id, title: byId.get(r.id)?.title ?? r.id, ...(h ? { health: h } : {}) };
   });
   const lately: DetailLately[] = [
-    ...history.map(h => ({ at: h.date, kind: (h.reason === "change" || h.reason === "rollback" || h.reason === "upgrade" ? h.reason : "install") as DetailLately["kind"], version: h.version })),
+    ...history.map(h => {
+      // A new revision with the same version is a settings change (a value or a provider), not an update.
+      const before = history.find(x => x.revision === h.revision - 1);
+      const kind: DetailLately["kind"] = h.reason === "upgrade" && before?.version === h.version ? "change"
+        : h.reason === "change" || h.reason === "rollback" || h.reason === "upgrade" ? h.reason : "install";
+      return { at: h.date, kind, version: h.version };
+    }),
     ...(rel?.objects ?? []).flatMap(o => (o.lastRepair && o.lastRepair.result === "fixed" ? [{ at: o.lastRepair.at, kind: "repair" as const, repair: o.lastRepair.kind }] : [])),
   ].filter(l => l.at).sort((a, b) => (a.at < b.at ? 1 : -1)).slice(0, 6);
   return {
@@ -184,4 +200,32 @@ export function chartDetailOf(c: ListedChart, doc: SystemDocument | null | undef
     ...(rel?.version ?? c.installed ? { version: rel?.version ?? c.installed } : {}), ...(rel?.pinned ? { pinned: true } : {}),
     ...(rel ? { health: rel.health, sync: rel.sync } : {}), settings, comesWith, lately,
   };
+}
+
+/** One value of an added chart, as its page changes it: how it is asked and what the release holds now. */
+export interface ValueEdit {
+  id: string; kind: "choice" | "boolean" | "text" | "number"; label: Text; hint?: Text;
+  choices?: { id: string; label: Text; hint?: Text; recommended?: boolean }[];
+  now: string; required: boolean; pattern?: string;
+  /** All the values of the release: the new revision keeps them, with this one changed. */
+  kept: Record<string, unknown>;
+}
+/** The value `id` of a chart as its release holds it (its last revision), or undefined when the chart has no such value. */
+export function valueEditOf(c: ListedChart, id: string, history: readonly ReleaseRecord[] = []): ValueEdit | undefined {
+  const v = (c.values ?? {})[id] as { kind?: string; label?: Text; hint?: Text; default?: unknown; required?: boolean; pattern?: string; from?: unknown; choices?: { id: string; label?: Text; hint?: Text; recommended?: boolean }[] } | undefined;
+  if (!v?.label || v.from !== undefined) return undefined;
+  const current = [...history].sort((a, b) => a.revision - b.revision).at(-1);
+  const kept = { ...(current?.values ?? {}) };
+  const x = kept[id] ?? v.default;
+  const kind = (["choice", "boolean", "number"].includes(v.kind ?? "") ? v.kind : "text") as ValueEdit["kind"];
+  return {
+    id, kind, label: v.label, ...(v.hint ? { hint: v.hint } : {}),
+    ...(kind === "choice" ? { choices: (v.choices ?? []).map(o => ({ id: o.id, label: o.label ?? o.id, ...(o.hint ? { hint: o.hint } : {}), ...(o.recommended ? { recommended: true } : {}) })) } : {}),
+    now: x === undefined || x === null ? "" : String(x), required: v.required !== false, ...(v.pattern ? { pattern: v.pattern } : {}), kept,
+  };
+}
+/** The values of the new revision: those kept, with `id` set to what the page holds (a boolean or a number as such). */
+export function valuesWith(e: ValueEdit, picked: string): Record<string, unknown> {
+  const x = e.kind === "boolean" ? picked === "true" : e.kind === "number" ? Number(picked) : picked;
+  return { ...e.kept, [e.id]: x };
 }

@@ -10,7 +10,6 @@ import coreAgents from "../../../../agents/chart.json";
 import briefing from "../../../../modules/briefing/chart.json";
 import google from "../../../../modules/google/chart.json";
 import rhythms from "../../../../modules/rhythms/chart.json";
-import sunrise from "../../../../modules/sunrise/chart.json";
 import localVoice from "../../../../modules/local-voice/chart.json";
 import peopleDigest from "../../../../modules/people-digest/chart.json";
 import ipad from "../../../../modules/ipad/chart.json";
@@ -47,7 +46,7 @@ function row(c: ChartJson): ListedChart {
 }
 
 /** The demo's catalog: the six installed charts, then the ones only available. */
-export const DEMO_CATALOG: ListedChart[] = ([altaOs, briefing, coreAgents, google, rhythms, sunrise, localVoice, peopleDigest, ipad, remarkable, localTranscription, driveIngest] as unknown as ChartJson[]).map(row);
+export const DEMO_CATALOG: ListedChart[] = ([altaOs, briefing, coreAgents, google, rhythms, localVoice, peopleDigest, ipad, remarkable, localTranscription, driveIngest] as unknown as ChartJson[]).map(row);
 
 /** The demo's source. `delay` (ms) makes the loading state visible. */
 export function systemDemo(o: { fail?: boolean; empty?: boolean; unread?: boolean; delay?: number } = {}): SystemSource {

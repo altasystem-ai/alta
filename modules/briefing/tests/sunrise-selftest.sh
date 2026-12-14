@@ -1,5 +1,5 @@
 #!/bin/zsh
-# tests/selftest.sh: install.sh, check.sh and sunrise.py in a temp HOME with a fake openclaw and a fake alta-hook
+# tests/sunrise-selftest.sh: sunrise.py (the sunrise line of the briefs) in a temp HOME with a fake openclaw and a fake alta-hook
 # (no network, never touches ~/.local or the real location cache).
 set -uo pipefail
 ROOT=${0:A:h:h}
@@ -11,34 +11,19 @@ not() { ! "$@"; }
 H=$T/home; mkdir -p $H/.local/share/bedtime-briefing
 FAKE=$T/fakebin; mkdir -p $FAKE
 LOC=$H/.local/share/bedtime-briefing/location.json
-# fake alta-hook: prints $T/node for "param sunrise node" and records ALTA_TOOL_DIRS
+# fake alta-hook: prints $T/node for "param briefing sunrise-node" and records ALTA_TOOL_DIRS
 print -r -- "#!/bin/sh
-[ \"\$1 \$2 \$3\" = 'param sunrise node' ] || exit 64
+[ \"\$1 \$2 \$3\" = 'param briefing sunrise-node' ] || exit 64
 echo \"\$ALTA_TOOL_DIRS\" > $T/tooldirs; cat $T/node 2>/dev/null; exit 0" > $FAKE/alta-hook
 # fake openclaw: answers with $T/fix for the node in $T/node, records the args
 print -r -- "#!/bin/sh
 echo \"\$*\" > $T/oc-args; [ -f $T/fix ] && cat $T/fix || exit 1" > $FAKE/openclaw
 chmod +x $FAKE/*
 ENVS=(HOME=$H PATH=$FAKE:/usr/bin:/bin)
-inst() { env $ENVS zsh $ROOT/scripts/install.sh "$@"; }
-chk() { env $ENVS zsh $ROOT/scripts/check.sh "$@"; }
 sr() { env $ENVS TZ=UTC /usr/bin/python3 -I $ROOT/sunrise.py "$@"; }
-L=$H/.local/bin/sunrise.py
 
-t "check fails on an empty HOME" not chk
-t "install links the command and exits 0" eval 'inst && [[ -L $L && ${L:A} == $ROOT/sunrise.py ]]'
-t "install again: KEEP (idempotent)" eval 'out=$(inst) && [[ $out == *"KEEP $L"* ]]'
-t "check still fails without a cached place" eval 'out=$(chk); [[ $? -ne 0 && $out == *"cached place"*missing* ]]'
-# London, 2026-06-21: NOAA sunrise 04:43 / sunset 21:21 BST (Europe/London)
 print '{"name": "London", "lat": 51.5074, "lon": -0.1278, "tz": "Europe/London"}' > $LOC
-t "check passes once installed with a cached place (WARN: no node)" eval 'out=$(chk) && [[ $out == *"WARN no phone node"* ]]'
-mkdir -p $T/other/sunrise && cp $ROOT/sunrise.py $T/other/sunrise/ && ln -sfn $T/other/sunrise/sunrise.py $L
-t "check FAILs on a link to another copy" eval 'out=$(chk); [[ $? -ne 0 && $out == *"FAIL $L resolves to"* ]]'
-t "install re-points it" eval 'out=$(inst) && [[ $out == *RELINK* && ${L:A} == $ROOT/sunrise.py ]]'
-rm $T/other/sunrise/sunrise.py; ln -sfn $T/other/sunrise/sunrise.py $L
-t "check FAILs on a dangling link (copy removed at merge)" not chk
-inst >/dev/null
-
+# London, 2026-06-21: NOAA sunrise 04:43 / sunset 21:21 BST (Europe/London)
 t "cached place, no node: known London midsummer times in the place's tz" eval 'out=$(sr 2026-06-21) && [[ $out == "SUNRISE 2026-06-21 04:4"[2-4]" sunset 21:2"[0-2]" place=London source=config" ]]'
 t "no node: openclaw is never called" eval '[[ ! -e $T/oc-args ]]'
 print -n 'node-abc123' > $T/node

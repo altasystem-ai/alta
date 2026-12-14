@@ -5,14 +5,14 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { chartToQuests } from "../core/quests/from-chart";
 import type { Chart } from "../core/charts/chart";
-import { addable, cardLine, catalogView, chartDetailOf, chartGuideOf, installQuestOf, sizeWords, type ListedChart } from "../packages/ui-core/src/index";
+import { addable, cardLine, catalogView, chartDetailOf, chartGuideOf, installQuestOf, sizeWords, valueEditOf, valuesWith, type ListedChart } from "../packages/ui-core/src/index";
 import { DEMO_CATALOG, DEMO_SYSTEM } from "../packages/ui-core/src/testing/system-demo";
 
 const ROOT = join(__dirname, "..");
 const chart = (id: string) => JSON.parse(readFileSync(join(ROOT, "modules", id, "chart.json"), "utf8")) as Chart;
 const HOST = { os: "macos", arch: "arm64", mode: "local", has: ["audio"], machine: { cpu: 8, memory: 64 * 2 ** 30, disk: 500 * 2 ** 30, gpu: true } } as const;
 /** GET /api/game with the install quests of these charts, as the server renders them. */
-const served = (ids: string[]) => ({ game: { branches: [{ id: "core", quests: ids.flatMap(id => chartToQuests(chart(id), { host: HOST as never, change: "control", installed: { "alta-os": "0.5.0", sunrise: "0.1.0" } }).quests) }] } });
+const served = (ids: string[]) => ({ game: { branches: [{ id: "core", quests: ids.flatMap(id => chartToQuests(chart(id), { host: HOST as never, change: "control", installed: { "alta-os": "0.5.0" } }).quests) }] } });
 
 describe("catalogView", () => {
   const v = catalogView(DEMO_CATALOG, DEMO_SYSTEM);
@@ -23,7 +23,7 @@ describe("catalogView", () => {
   it("puts forward one addable chart with a sentence on why, and lists the others not added", () => {
     expect(v.suggested && addable(v.suggested) && !!v.suggested.why).toBe(true);
     expect(v.cards.every(c => c.listed && !c.installed)).toBe(true);
-    expect(v.cards.map(c => c.id)).not.toContain("sunrise");
+    expect(v.cards.map(c => c.id)).not.toContain("google-tools");
     expect(v.total).toBe(v.cards.length);
   });
   it("filters by category and searches the words, accents ignored", () => {
@@ -86,7 +86,33 @@ describe("chartDetailOf", () => {
     expect(d.health).toBe(DEMO_SYSTEM.releases.find(r => r.chart === "briefing")!.health);
     expect(d.settings.find(s => s.id === "delivery-target")?.value).toEqual({ en: "iPad", fr: "iPad" });
     expect(d.settings.find(s => s.need === "mind")).toBeTruthy();
-    expect(d.comesWith.map(c => c.id)).toEqual(["sunrise"]);
+    expect(d.comesWith.map(c => c.id)).toEqual([]);
     expect(d.lately.slice(0, 2).map(l => l.kind)).toEqual(["upgrade", "install"]);
   });
+});
+
+describe("valueEditOf and valuesWith", () => {
+  const row = DEMO_CATALOG.find(c => c.id === "briefing")!;
+  const history = [{ chart: "briefing", revision: 1, version: "0.2.0", date: "2026-12-01T00:00:00Z", values: { "delivery-target": "ipad", "journal-folder": "/Alta" } }] as never[];
+  it("asks a choice with its choices, and keeps the other values of the release", () => {
+    const e = valueEditOf(row, "delivery-target", history)!;
+    expect(e.kind).toBe("choice");
+    expect(e.now).toBe("ipad");
+    expect(e.choices!.map(c => c.id)).toContain("remarkable");
+    expect(valuesWith(e, "remarkable")).toEqual({ "delivery-target": "remarkable", "journal-folder": "/Alta" });
+  });
+  it("a value filled from the owner's own settings is shown on the page, never changed there", () => {
+    expect(valueEditOf(row, "timezone", history)).toBeUndefined();
+    const d = chartDetailOf(row, DEMO_SYSTEM, history, DEMO_CATALOG);
+    expect(d.settings.find(s => s.id === "timezone")?.valueId).toBeUndefined();
+    expect(d.settings.find(s => s.id === "delivery-target")?.valueId).toBe("delivery-target");
+  });
+});
+
+it("a new revision with the same version is listed as a settings change", () => {
+  const row = DEMO_CATALOG.find(c => c.id === "briefing")!;
+  const h = [{ chart: "briefing", revision: 1, version: "0.2.0", reason: "install", date: "2026-12-01T00:00:00Z", values: {} },
+    { chart: "briefing", revision: 2, version: "0.2.0", reason: "upgrade", date: "2026-12-02T00:00:00Z", values: {} },
+    { chart: "briefing", revision: 3, version: "0.3.0", reason: "upgrade", date: "2026-12-03T00:00:00Z", values: {} }] as never[];
+  expect(chartDetailOf(row, null, h, DEMO_CATALOG).lately.map(l => l.kind)).toEqual(["upgrade", "change", "install"]);
 });

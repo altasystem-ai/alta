@@ -90,7 +90,7 @@ alta repo list
 ```
 
 ```text [Sortie]
-modules         14 charts  this repository: modules/
+modules         13 charts  this repository: modules/
 agents           1 charts  this repository: agents/
 engine           1 charts  this repository: engine/
 announced        2 charts  this repository: announced/
@@ -123,7 +123,6 @@ alta repo search brief
 CHART                    VERSION    KIND        LOCALITY        REPO           SUMMARY
 briefing                 0.2.0      module      cloud           modules        Morning and bedtime A5 briefs and the morning podcast, delivered to the tablet, annotations watched.
 people-digest            0.2.0      module      cloud           modules        Daily private people digest from read-only WhatsApp history and an optional social cache, for the brief.
-sunrise                  0.1.0      module      local           modules        Sunrise and sunset for the next wake-up at the owner's current place (bedtime brief, wake-up planning).
 ```
 
 </template>

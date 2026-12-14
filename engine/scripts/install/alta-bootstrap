@@ -27,7 +27,7 @@ Modes
   check     plan, exit 1 on any diff (drift check; read-only, the posture probe is read from its last record)
   selftest [--section core|services|full]   plan / apply / check of the parts against a temporary HOME with fake
             glab and openclaw (no network, no live write; sections 1-8: core, but the S3 store and S5 galaxy cases:
-            services), then the fresh-HOME apply of every part --with sunrise of tests/test_bootstrap_full_workflow.py
+            services), then the fresh-HOME apply of every part --with external-drive-ingest of tests/test_bootstrap_full_workflow.py
             (full, section 9); no --section runs them all. The
             machine-library steps (tests/test_bootstrap_machine.py) and the Linux platform (tests/test_platform_linux.py)
             are tests of their own in engine/tests/run.sh
@@ -6205,7 +6205,7 @@ def _selftest_done(tmp, section, clock, passed, failed):
 
 def _selftest_full_workflow(tmp, t):
     """Section 9 of the selftest (alta-bootstrap selftest --section full)."""
-    # 9. full fresh-HOME apply --with sunrise (tests/test_bootstrap_full_workflow.py, every assertion unchanged), so the
+    # 9. full fresh-HOME apply --with external-drive-ingest (tests/test_bootstrap_full_workflow.py, every assertion unchanged), so the
     # gate runner proves the card-level bootstrap. The real workflows checkout of the Engine seed pin is reached only
     # through a --shared clone inside tmp, detached at the pin: no write to it, its HEAD may move on without breaking this.
     full_test = os.path.join(ENGINE, "tests", "test_bootstrap_full_workflow.py")
@@ -6221,9 +6221,9 @@ def _selftest_full_workflow(tmp, t):
             fout, frc = fr.stdout + fr.stderr, fr.returncode
         except subprocess.TimeoutExpired as e:
             fout, frc = f"timeout: {e}", -1
-        t("full bootstrap: fresh-HOME apply of every part --with sunrise rc=0, selection + link + agents/modules verified",
+        t("full bootstrap: fresh-HOME apply of every part --with external-drive-ingest rc=0, selection + link + agents/modules verified",
           frc == 0 and "FULL_BOOTSTRAP_RC=0" in fout
-          and "PASS full fresh-HOME apply of every part --with sunrise" in fout, fout[-1500:])
+          and "PASS full fresh-HOME apply of every part --with external-drive-ingest" in fout, fout[-1500:])
         t("full bootstrap: live LaunchAgents unchanged, services/API simulated",
           frc == 0 and "PASS live LaunchAgents unchanged" in fout, fout[-300:])
         summ = [l for l in fout.splitlines() if l.startswith("== summary")]
@@ -8105,17 +8105,17 @@ def selftest(section=None):
                  drop=nodrop)
     t("--with an id no module chart has: exit 64, nothing run",
       rc == 64 and "unknown workflow: redis" in out and "== system" not in out, out[-300:])
-    rc, out = bs("plan", "--part", "modules", "--with", "sunrise", extra={"HOME": home, "BOOTSTRAP_FAKE_STATE": state}, drop=nodrop)
+    rc, out = bs("plan", "--part", "modules", "--with", "rhythms", extra={"HOME": home, "BOOTSTRAP_FAKE_STATE": state}, drop=nodrop)
     wf_default = os.path.join(home, "alta_system", "alta-system", "workflows")
-    t("--with sunrise: plan uses the in-repo modules/ (no clone), writes nothing",
+    t("--with rhythms: plan uses the in-repo modules/ (no clone), writes nothing",
       re.search(r"^  OK    workflows checkout .*in Alta OS modules/", out, re.M)
       and "unknown workflow" not in out and not os.path.exists(wf_default), out[-500:])
     fresh = os.path.join(tmp, "fresh-home")       # a fresh Mac: no system.toml, no owner core, so no owner alta.lock
     os.makedirs(fresh)
     shutil.copy(os.path.join(home, ".gitconfig"), os.path.join(fresh, ".gitconfig"))
-    rc, out = bs("plan", "--part", "modules", "--slug", "x", "--with", "sunrise", extra={"HOME": fresh, "BOOTSTRAP_FAKE_STATE": state},
+    rc, out = bs("plan", "--part", "modules", "--slug", "x", "--with", "rhythms", extra={"HOME": fresh, "BOOTSTRAP_FAKE_STATE": state},
                  drop=nodrop)
-    t("fresh HOME, no owner core: --with sunrise uses the in-repo modules/, writes nothing",
+    t("fresh HOME, no owner core: --with rhythms uses the in-repo modules/, writes nothing",
       rc != 64 and "no alta-system/workflows pin" not in out
       and re.search(r"^  OK    workflows checkout .*in Alta OS modules/", out, re.M)
       and not os.path.exists(os.path.join(fresh, "alta_system", "alta-system", "workflows")), out[-500:])

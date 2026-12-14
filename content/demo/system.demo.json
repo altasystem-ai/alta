@@ -646,48 +646,6 @@
       ],
       "sync": "synced",
       "health": "healthy"
-    },
-    {
-      "chart": "sunrise",
-      "version": "0.1.0",
-      "revision": 1,
-      "target": "maya-mac",
-      "objects": [
-        {
-          "kind": "proof",
-          "id": "maya-mac/sunrise/proof/installed/1",
-          "title": {
-            "en": "Sunrise is installed",
-            "fr": "Lever du soleil est installé"
-          },
-          "health": "healthy",
-          "since": "2026-11-28T10:00:00Z"
-        },
-        {
-          "kind": "proof",
-          "id": "maya-mac/sunrise/proof/ready/1",
-          "title": {
-            "en": "Sunrise answers",
-            "fr": "Lever du soleil répond"
-          },
-          "health": "healthy",
-          "readAt": "2026-12-04T09:00:00Z",
-          "since": "2026-11-28T10:00:00Z"
-        },
-        {
-          "kind": "proof",
-          "id": "maya-mac/sunrise/proof/part/install",
-          "title": {
-            "en": "Sunrise is as installed",
-            "fr": "Lever du soleil est tel qu'installé"
-          },
-          "sync": "synced",
-          "health": "healthy",
-          "since": "2026-11-28T10:00:00Z"
-        }
-      ],
-      "sync": "synced",
-      "health": "healthy"
     }
   ],
   "outside": [

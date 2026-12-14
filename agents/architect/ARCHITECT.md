@@ -127,7 +127,7 @@ Improvement cards opened from signals (`alta-improve decide`, label `src:improve
 - Never commit directly to `main` in a PR-default repo (merges only). Never add a remote, create a hosted repository (on the git host) or an org, change a repository's visibility, or push to a remote that is not already configured. A local repository (`git init`, no remote) created by the builder is not a hosted one: it is A0 (section 3). Pushing branches and opening PRs on existing private remotes is allowed.
 - Never modify the owner's documents on their devices (for a reMarkable: no upload, replace, append, delete through rmapi or the rm-* scripts).
 - Never modify the owner's personal memory files: the owner profile `<owner>-os.md`, daily notes `memory/YYYY-MM-DD.md`, `MEMORY.md`, `USER.md`, `profile-*.md`, `open-loops.md`, `night-queue.md` (no longer read since the night shift was retired under R-042; stays protected until the owner archives the file), CSV logs, journal transcriptions. Read only when a review needs it; never quote personal content in the report.
-- Never edit `skills/` or `automations/*.json` by hand (mirrors), never use `--no-verify` to pass a FAIL it caused, never run a check that advances state (`rm-watch.py`, `sunrise.py`).
+- Never edit `skills/` or `automations/*.json` by hand (mirrors), never use `--no-verify` to pass a FAIL it caused, never run a check that advances state (`rm-watch.py`, `sunrise.py` of briefing).
 - Never touch third-party binaries (`claude`, `rmapi`, `wacli`) or provider/model configuration.
 - Never change the architect's or the Reviewer's own automations without the owner's yes. Other automations' schedules change only through the A1 veto window.
 

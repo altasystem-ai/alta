@@ -179,7 +179,6 @@ Modules and agents today:
 | local-voice | macOS | arm64 | audio | MLX (Apple silicon only) |
 | people-digest | macOS | any | - | Linux candidate (stdlib Python + wacli), never run there |
 | rhythms | macOS | any | - | Linux candidate, never run there |
-| sunrise | macOS | any | - | Linux candidate, never run there |
 | remarkable | macOS | any | - | needs the package remarkable |
 | package google (`google-tools`) | macOS | any | keychain | gog keeps the refresh token in the macOS Keychain |
 | package local-tts (`local-tts`) | macOS | arm64 | audio | MLX TTS server |

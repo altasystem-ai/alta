@@ -67,7 +67,7 @@
           "kind": "action",
           "title": { "en": "Add the modules", "fr": "Ajoute les modules" },
           "host": "local",
-          "run": { "do": "setup.alta-apply", "args": { "part": "modules", "with": "sunrise,google,rhythms" } },
+          "run": { "do": "setup.alta-apply", "args": { "part": "modules", "with": "google,rhythms" } },
           "check": { "type": "part", "id": "modules" }
         },
         {

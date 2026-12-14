@@ -4,7 +4,7 @@
 // chart makes on the left (<alta-chart-preview>) in place of the agent's card; `#charts/<chart>` is the page of a
 // chart added (<alta-chart-detail>), and `#charts/<chart>/remove` plays its remove quest. Nothing is decided here.
 import { useEffect, useRef, useState } from "react";
-import { addable, chartDetailOf, chartGuideOf, textOf, type ListedChart, type SystemSource } from "@altasystem/ui-core";
+import { addable, chartDetailOf, chartGuideOf, textOf, valueEditOf, valuesWith, type ValueEdit, type ListedChart, type SystemSource } from "@altasystem/ui-core";
 import { missingRequires, type Session } from "../journey/session";
 import { chartsHash, type ChartsRoute } from "../chrome/pages";
 import { tr, type Lang } from "../i18n/strings";
@@ -32,6 +32,7 @@ export function ChartsPage({ session, lang, route }: { session: Session; lang: L
   const p = { session, lang, source: source.current, agent, example };
   if (route.chart && route.act === "add") return <ChartAdd key={route.chart} {...p} chart={route.chart} />;
   if (route.chart && route.act === "remove") return <ChartRemove key={route.chart} {...p} chart={route.chart} />;
+  if (route.chart && route.act === "change" && route.value) return <ChartValue key={`${route.chart}/${route.value}`} {...p} chart={route.chart} value={route.value} />;
   if (route.chart) return <ChartDetailPage key={route.chart} {...p} chart={route.chart} />;
   return <Catalog {...p} />;
 }
@@ -169,7 +170,10 @@ function ChartDetailPage({ session, lang, source, agent, example, chart }: P & {
     const d = document.createElement("alta-chart-detail") as DetailEl;
     d.source = source;
     d.setAttribute("lang", document.documentElement.lang || "en");
-    d.addEventListener("alta-chart-change", e => { const x = (e as CustomEvent<{ chart: string; need: string }>).detail; goTo(`#setup/${x.chart}/need-${x.need}`); });
+    d.addEventListener("alta-chart-change", e => {
+      const x = (e as CustomEvent<{ chart: string; need?: string; value?: string }>).detail;
+      goTo(x.value ? chartsHash({ chart: x.chart, act: "change", value: x.value }) : `#setup/${x.chart}/need-${x.need}`);
+    });
     d.addEventListener("alta-chart-remove", () => goTo(chartsHash({ chart, act: "remove" })));
     box.current!.append(d);
     el.current = d;
@@ -240,6 +244,97 @@ function ChartRemove({ session, lang, chart }: P & { chart: string }) {
         )}
         {failed && <p className="notice" role="note">{tr(lang, "charts.missing")}</p>}
         <div className="journey" ref={box} />
+      </div>
+    </main>
+  );
+}
+
+type ChoiceEl = HTMLElement & { choices?: unknown[] };
+
+/** Changes one value of a chart added: the value asked, then a new revision of its release and its install quest. */
+function ChartValue({ session, lang, source, chart, value }: P & { chart: string; value: string }) {
+  const [edit, setEdit] = useState<ValueEdit | null>();
+  const [name, setName] = useState<unknown>();
+  const [picked, setPicked] = useState("");
+  const [phase, setPhase] = useState<"ask" | "run">("ask");
+  const [problem, setProblem] = useState<string>();
+  const pick = useRef<HTMLDivElement>(null);
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    let gone = false;
+    (async () => {
+      const c = (await source.charts()).find(x => x.id === chart);
+      const history = !session.demo && session.client.chartHistory ? (await session.client.chartHistory(chart).catch(() => null))?.releases ?? [] : [];
+      if (gone) return;
+      const e = c ? valueEditOf(c, value, history) : undefined;
+      setName(c?.title);
+      setEdit(e ?? null);
+      if (e) setPicked(e.now);
+    })().catch(() => { if (!gone) setEdit(null); });
+    return () => { gone = true; };
+  }, [session, source, chart, value]);
+  // A choice (or on and off) is the library's choice group; text and numbers are a field.
+  useEffect(() => {
+    if (!edit || (edit.kind !== "choice" && edit.kind !== "boolean") || phase !== "ask") return;
+    const g = document.createElement("alta-choice-group") as ChoiceEl;
+    g.setAttribute("density", "brief"); g.setAttribute("held", ""); g.setAttribute("lang", lang);
+    if (edit.now) g.setAttribute("value", edit.now);
+    g.choices = edit.kind === "boolean"
+      ? [{ id: "true", label: { en: "On", fr: "Oui" } }, { id: "false", label: { en: "Off", fr: "Non" } }]
+      : edit.choices;
+    g.addEventListener("alta-choice-mark", e => setPicked((e as CustomEvent<{ id: string }>).detail.id));
+    pick.current?.append(g);
+    return () => g.remove();
+  }, [edit, phase, lang]);
+  const save = async () => {
+    if (!edit) return;
+    if (edit.required && picked === "") { setProblem(tr(lang, "charts.valueNeeded")); return; }
+    if (edit.pattern && !new RegExp(edit.pattern).test(picked)) { setProblem(tr(lang, "charts.valueBad")); return; }
+    if (picked === edit.now) { goTo(chartsHash({ chart })); return; }
+    setProblem(undefined);
+    setPhase("run");
+    try {
+      const r = await session.client.chartInstall?.({ id: chart, values: valuesWith(edit, picked) });
+      if (!r) throw new Error("no install");
+      const j = document.createElement("alta-journey") as JourneyEl;
+      j.setAttribute("play", ""); j.setAttribute("hide-skipped", "");
+      j.addEventListener("alta-journey-change", () => { if (j.view?.complete) goTo(chartsHash({ chart })); });
+      j.onboarding = { schema: "alta.onboarding/0.3", beats: [{ id: chart, kind: "quest", quest: r.quest }] };
+      box.current?.append(j);
+    } catch (e) {
+      setPhase("ask");
+      setProblem(String((e as Error)?.message ?? e));
+    }
+  };
+  const title = name ? textOf(name as never, lang) : chart;
+  return (
+    <main className="main charts" id="charts">
+      <div className="page charts-value">
+        <p className="eyebrow"><a className="link" href="#charts">{tr(lang, "charts.back")}</a> / <a className="link" href={chartsHash({ chart })}>{title}</a></p>
+        {edit === null && <p className="notice" role="note">{tr(lang, "charts.missing")}</p>}
+        {edit && (
+          <>
+            <h1>{textOf(edit.label as never, lang)}</h1>
+            {edit.hint && <p className="lead">{textOf(edit.hint as never, lang)}</p>}
+            {phase === "ask" && (
+              <>
+                <div ref={pick} />
+                {(edit.kind === "text" || edit.kind === "number") && (
+                  <input className="charts-value-field" type={edit.kind === "number" ? "number" : "text"} autoComplete="off" spellCheck={false}
+                    aria-label={textOf(edit.label as never, lang)} value={picked} onChange={e => setPicked(e.target.value)}
+                    onKeyDown={e => { if (e.key === "Enter") void save(); }} />
+                )}
+                {problem && <p className="notice" role="alert">{problem}</p>}
+                <p className="charts-remove-acts">
+                  <button type="button" className="setup-button" onClick={() => void save()}>{tr(lang, "charts.valueSave")}</button>
+                  <a className="link" href={chartsHash({ chart })}>{tr(lang, "charts.valueCancel")}</a>
+                </p>
+                <p className="charts-value-note">{tr(lang, "charts.valueNote")}</p>
+              </>
+            )}
+          </>
+        )}
+        <div className="journey" ref={box} hidden={phase === "ask"} />
       </div>
     </main>
   );

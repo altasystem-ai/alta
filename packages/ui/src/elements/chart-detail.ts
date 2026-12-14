@@ -1,6 +1,6 @@
 // <alta-chart-detail>: the page of a chart added on this machine (docs/ui/COMPONENTS.md §29). Its state in a word (the
-// system document's, alta.system/1), its settings as its release keeps them (a need's provider can be changed: a
-// plan, then the owner's yes, on the page), what came with it and how each one is, what happened lately (its
+// system document's, alta.system/1), its settings as its release keeps them (a need's provider or a value can be
+// changed: the page asks, then plays it), what came with it and how each one is, what happened lately (its
 // revisions, the repairs the guard made), its version, and the way to remove it. It runs nothing: changing a
 // provider, removing the chart or opening another one are events for the page.
 //
@@ -81,7 +81,9 @@ export class AltaChartDetail extends AltaElement {
 
   private settings(d: ChartDetail): HTMLElement {
     const rows = d.settings.map(s => {
-      const change = s.need ? this.button(`change:${s.need}`, "change", () => this.emit("alta-chart-change", { chart: d.id, need: s.need })) : null;
+      const change = s.need ? this.button(`change:${s.need}`, "change", () => this.emit("alta-chart-change", { chart: d.id, need: s.need }))
+        : s.valueId ? this.button(`change:${s.valueId}`, "change", () => this.emit("alta-chart-change", { chart: d.id, value: s.valueId }))
+        : null;
       if (change) this.text(change, this.t("charts.detail.change"));
       return this.row(`set:${s.id}`, this.say(s.label), this.say(s.value), change);
     });

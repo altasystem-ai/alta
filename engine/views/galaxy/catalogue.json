@@ -351,7 +351,6 @@
    "requires": {
     "modules": [
      "remarkable",
-     "sunrise",
      "alta-hook"
     ],
     "devices": [
@@ -785,20 +784,6 @@
    "src": {
     "file": "catalogue",
     "key": "modules.state"
-   }
-  },
-  {
-   "id": "sunrise",
-   "layer": "catalogue",
-   "source": "owner",
-   "kind": "workflow",
-   "promote_to": null,
-   "playbook": "modules/briefing.md",
-   "requires": {},
-   "bins": [],
-   "src": {
-    "file": "catalogue",
-    "key": "modules.sunrise"
    }
   },
   {
