@@ -33,6 +33,7 @@ import { ensureTarget, ensureServerDir } from "./lib/target.mjs";
 import { TOKEN, handler } from "./http.mjs";
 import { routes } from "./routes/index.mjs";
 import { resumeFlows } from "./routes/flows.mjs";
+import { threads } from "./threads/index.mjs";
 import { findControlUi } from "./game.mjs";
 import { ensureAltaOs, repointToCopy } from "./lib/alta-os.mjs";
 import { setShell } from "./lib/sysdialog.mjs";
@@ -121,6 +122,9 @@ if (main && !GUARD) server.listen(PORT, BIND, () => {
   findControlUi();
   // The runs of flows a stopped server left on the local engine go on (never in demo).
   resumeFlows();
+  // The threads between agents that were waiting go on (with --allow-ask); a closed one older than 90 days is archived.
+  threads.resume();
+  setInterval(() => threads.sweep(), 24 * 3600 * 1000).unref();
   console.log(CAPS.ask ? "This server may send words typed in its pages to the agents (--allow-ask)." : "This server sends nothing to the agents (start it with --allow-ask to allow it).");
   const others = Object.entries(CAPS).filter(([k, v]) => v && k !== "ask").map(([k]) => k);
   if (others.length) console.log(`Also allowed: ${others.join(", ")} (mode ${MODE})`);

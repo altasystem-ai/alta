@@ -39,7 +39,7 @@
 //                                     capability install
 //   POST /api/charts/pin              { id, reason } → { ok, chart, version, pinned }     capability install
 //   POST /api/charts/unpin            { id } → { ok, chart, version, pinned }              capability install
-//   POST /api/charts/remove           { id } → { ok, chart, quest }                       capability install
+//   POST /api/charts/remove           { id } → { ok, chart, quest }; its waiting threads stop  capability install
 //   POST /api/charts/forget           { id } → { ok, chart }  after the remove quest        capability install
 
 import { readBody, send } from "../http.mjs";
@@ -51,6 +51,7 @@ import { NOT_SERVED, admit, answer, catalog, catalogFile, change, changePlan, co
 import { freshen, servesPlan } from "../game.mjs";
 import { count } from "../lib/telemetry.mjs";
 import { refreshSoon, refreshSystem } from "../system/refresh.mjs";
+import { threads } from "../threads/index.mjs";
 
 const reply = async (res, fn) => {
   try { return send(res, 200, await fn()); } catch (e) { return send(res, e.status ?? 500, e.body ?? { error: e.status ? e.message : "server error" }); }
@@ -107,6 +108,6 @@ export default [
   { method: "POST", path: "/api/charts/rollback", cap: "install", handler: (req, res) => reply(res, async () => { const b = await readBody(req); await drivable(idOf(b)); const r = rollback({ id: idOf(b), revision: revOf(b), replaceEdited: b.replaceEdited === true }, describeHost()); changed(); return r; }) },
   { method: "POST", path: "/api/charts/pin", cap: "install", handler: (req, res) => reply(res, async () => { const b = await readBody(req); const r = pin(idOf(b), b.reason); changed(); return r; }) },
   { method: "POST", path: "/api/charts/unpin", cap: "install", handler: (req, res) => reply(res, async () => { const r = unpin(idOf(await readBody(req))); changed(); return r; }) },
-  { method: "POST", path: "/api/charts/remove", cap: "install", handler: (req, res) => reply(res, async () => { const id = idOf(await readBody(req)); await drivable(id); const r = markRemoving(id); changed(); return r; }) },
+  { method: "POST", path: "/api/charts/remove", cap: "install", handler: (req, res) => reply(res, async () => { const id = idOf(await readBody(req)); await drivable(id); const space = release(id)?.space ?? "default"; const r = markRemoving(id); await threads.stopInstance(space, id); changed(); return r; }) },
   { method: "POST", path: "/api/charts/forget", cap: "install", handler: (req, res) => reply(res, async () => { const r = forget(idOf(await readBody(req))); changed(); return r; }) },
 ];

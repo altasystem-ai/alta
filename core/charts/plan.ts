@@ -33,6 +33,7 @@ import { bind, bindingLines, bindingWords, checkNeedRefs, factsWords, needRefOf,
 import { allOf, bindingIds, bindPartId, boundProof, connects, expandChart, MAIN_PART_ID, withBindings, withMainPart } from "./bindings";
 import { satisfies } from "./semver";
 import { mcpLines, mcpOf, mcpSecrets, type McpServer } from "./mcp";
+import { threadsConsentLines, type ThreadsConsentOptions } from "./threads";
 import { ownedByPart, ownedKey } from "./owners";
 import { holds, prefilled, fromsOf, refOf, resolveRefs, suggested, valueInput, valueSource, withDefaults, type ValueSources } from "./values";
 
@@ -237,6 +238,8 @@ export interface PlanOptions {
    * interface that draws a Change button on the done step (<alta-journey>; docs/ui/COMPONENTS.md).
    */
   change?: "words" | "control";
+  /** What the consent of the agents' threads knows of the space it installs in (RFC 0023 §9): its peers now, the runtime without MCP. */
+  threads?: ThreadsConsentOptions;
   /**
    * The objects this chart declares that another installed chart declares too, `<kind>:<id>` → that chart's id
    * (core/charts/owners.ts `sharedWith`): the removal leaves them in place, never undoing what another chart owns.
@@ -378,6 +381,8 @@ export interface PlanConsent {
   repairs: { en: string[]; fr: string[] };
   /** The MCP servers it connects to the agents (§10a): what runs, from where, and the secrets each asks. */
   mcp: { en: string[]; fr: string[] };
+  /** Per agent that declares threads: whom it may ask, who may ask it, the work it takes (RFC 0023 §9). */
+  threads: { en: string[]; fr: string[] };
 }
 
 /** The consent of a chart (the expanded chart `c`, its bindings and chosen values, as installSteps reads them). */
@@ -403,6 +408,7 @@ function consentOf(chart: Chart, c: Chart, bindings: Record<string, Binding>, ch
   // What each MCP server runs, from where, and the secrets it asks (§10a): agreed to here, typed at its own step.
   const mcp = mcpLines(c, chosen);
   const mcpEn = mcp.en.length ? `\n\n${mcp.en.join("\n")}` : "", mcpFr = mcp.fr.length ? `\n\n${mcp.fr.join("\n")}` : "";
+  const threads = consentThreads(c, o);
   // The parts this install applies here (the same list the part steps come from): the risk names only those
   // (a part another host runs, such as `base` on a hosted server, is never listed).
   const applied = partOrder({ ...chart, parts: withMainPart(chart) }, chosen, o.host);
@@ -416,7 +422,7 @@ function consentOf(chart: Chart, c: Chart, bindings: Record<string, Binding>, ch
   // What the chart repairs by itself and reports, and what is always asked (RFC 0004 section 5c).
   const fix = repairLines(repairPlan(c, o.repairPolicy ?? "auto"));
   const fixEn = fix.en.length ? `\n\n${fix.en.join("\n")}` : "", fixFr = fix.fr.length ? `\n\n${fix.fr.join("\n")}` : "";
-  const netEn = `${needEn}\n\n${risk.en.join("\n")}${mcpEn}${net.en.length ? `\n\n${net.en.join("\n")}` : ""}${fixEn}`, netFr = `${needFr}\n\n${risk.fr.join("\n")}${mcpFr}${net.fr.length ? `\n\n${net.fr.join("\n")}` : ""}${fixFr}`;
+  const netEn = `${needEn}\n\n${risk.en.join("\n")}${mcpEn}${threads.textEn}${net.en.length ? `\n\n${net.en.join("\n")}` : ""}${fixEn}`, netFr = `${needFr}\n\n${risk.fr.join("\n")}${mcpFr}${threads.textFr}${net.fr.length ? `\n\n${net.fr.join("\n")}` : ""}${fixFr}`;
   const consent: PlanConsent = {
     title: t("What this asks for", "Ce que ça demande") as T2,
     text: t(`Asked by ${title.en}: ${asks.join("; ") || "nothing on this machine"}. Each change shows its own card before it runs.${netEn}`,
@@ -427,9 +433,16 @@ function consentOf(chart: Chart, c: Chart, bindings: Record<string, Binding>, ch
     needLines: bound,
     online: net,
     mcp,
+    threads: threads.lines,
     repairs: fix,
   };
   return { ...consent, signins };
+}
+
+/** The threads of the consent (RFC 0023 §9): the lines, and the paragraph they add to the step's words. */
+function consentThreads(c: Chart, o: PlanOptions) {
+  const lines = threadsConsentLines(c as never, o.threads);
+  return { lines, textEn: lines.en.length ? `\n\n${lines.en.join("\n")}` : "", textFr: lines.fr.length ? `\n\n${lines.fr.join("\n")}` : "" };
 }
 
 /** The consent of a chart's install, as data (PlanConsent): the same options as installPlan. */

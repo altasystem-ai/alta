@@ -1,0 +1,110 @@
+{
+  "schema": "alta.chart/0.1",
+  "id": "threads-lead",
+  "version": "0.1.0",
+  "kind": "agent",
+  "space": {
+    "roles": {
+      "lead": "lead"
+    }
+  },
+  "title": {
+    "en": "Thread lead (conformance)",
+    "fr": "Responsable d’échanges (conformité)"
+  },
+  "summary": {
+    "en": "The lead of a space, which opens a thread with a member: what a runtime relays with send, in a session per thread.",
+    "fr": "Le responsable d’un espace, qui ouvre un échange avec un membre : ce qu’un runtime relaie avec send, dans une session par échange."
+  },
+  "author": "Alta",
+  "license": "Apache-2.0",
+  "price": "free",
+  "origin": "alta",
+  "support": {
+    "platforms": [
+      {
+        "os": "macos"
+      },
+      {
+        "os": "linux"
+      }
+    ],
+    "hosted": "ok"
+  },
+  "capabilities": [
+    "install"
+  ],
+  "locality": "local",
+  "$comment": "Conformance chart of alta.runtime/0.1 (docs/standards/alta-runtime-0.1.md §11) and of alta.thread/0.1: the two sides of a thread, each its own instance in one space. The expected result is in ../../expect.json (threads).",
+  "needs": {
+    "mind": {}
+  },
+  "agents": [
+    {
+      "id": "lead",
+      "name": {
+        "en": "Lead",
+        "fr": "Responsable"
+      },
+      "files": [
+        "SOUL.md",
+        "AGENTS.md"
+      ],
+      "model": "need:mind",
+      "permissions": {
+        "tools": {
+          "allow": [
+            "fs.read",
+            "fs.write",
+            "thread.open",
+            "thread.read"
+          ],
+          "deny": [
+            "shell.run",
+            "web.browse",
+            "channel.send"
+          ]
+        }
+      },
+      "threads": {
+        "open": [
+          {
+            "role": "member"
+          }
+        ],
+        "answer": [
+          {
+            "role": "member"
+          }
+        ]
+      }
+    }
+  ],
+  "parts": [
+    {
+      "id": "lead",
+      "do": "agent.create",
+      "args": {
+        "agent": "lead"
+      },
+      "requires": [
+        "need:mind"
+      ],
+      "undo": "archive",
+      "proof": [
+        {
+          "type": "agent",
+          "id": "lead"
+        }
+      ]
+    }
+  ],
+  "proofs": {
+    "ready": [
+      {
+        "type": "agent",
+        "id": "lead"
+      }
+    ]
+  }
+}

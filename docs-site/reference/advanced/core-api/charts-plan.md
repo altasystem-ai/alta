@@ -101,6 +101,8 @@ interface PlanOptions {
    * interface that draws a Change button on the done step (<alta-journey>; docs/ui/COMPONENTS.md).
    */
   change?: "words" | "control";
+  /** What the consent of the agents' threads knows of the space it installs in (RFC 0023 §9): its peers now, the runtime without MCP. */
+  threads?: ThreadsConsentOptions;
   /**
    * The objects this chart declares that another installed chart declares too, `<kind>:<id>` → that chart's id
    * (core/charts/owners.ts `sharedWith`): the removal leaves them in place, never undoing what another chart owns.
@@ -207,6 +209,8 @@ interface PlanConsent {
   repairs: { en: string[]; fr: string[] };
   /** The MCP servers it connects to the agents (§10a): what runs, from where, and the secrets each asks. */
   mcp: { en: string[]; fr: string[] };
+  /** Per agent that declares threads: whom it may ask, who may ask it, the work it takes (RFC 0023 §9). */
+  threads: { en: string[]; fr: string[] };
 }
 ```
 

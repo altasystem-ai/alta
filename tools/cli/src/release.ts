@@ -19,6 +19,7 @@ import { join, resolve } from "node:path";
 import { chartProblems, formatChartProblem, type Chart } from "../../../core/charts/chart";
 import { CHART_ID, LOCAL_REPO_FOLDERS, releaseHistory, type ReleaseRecord } from "../../../core/charts/catalog";
 import { installability, installPlan, networkLines, planConsent, type InstallPlan, type PlanConsent } from "../../../core/charts/plan";
+import { threadsTemplate } from "../../../core/charts/threads";
 import { bind, bindingLines, type Binding } from "../../../core/charts/needs";
 import { bindingIds, expandChart, withBindings } from "../../../core/charts/bindings";
 import { riskLines, riskOf } from "../../../core/charts/risk";
@@ -107,7 +108,7 @@ export function consentJson(c: PlanConsent) {
   return {
     title: c.title, text: c.text,
     risk: { level: c.risk.level, reasons: c.risk.reasons.map(r => ({ rule: r.rule, level: r.level, en: r.en, fr: r.fr })) },
-    needs: c.needs, asks: c.asks, online: c.online, repairs: c.repairs,
+    needs: c.needs, asks: c.asks, online: c.online, repairs: c.repairs, ...(c.threads.en.length ? { threads: c.threads } : {}),
   };
 }
 
@@ -167,6 +168,9 @@ export function template(dir: string, o: { host?: string; values?: string; json?
   if (o.consent && !renderer) { io.out(consentLines(consent).join("\n")); return 0; }
   const lines = renderer ? renderer.lines(plan, chart) : planLines(chart, values, sectionOf(plan), can, host, bindings);
   if (rt && !renderer) lines.splice(1, 0, ...runtimeLines(chart as never, rt));
+  // A `threads` block commented out for each agent that holds a role in its space and declares none (RFC 0023).
+  const talk = renderer ? [] : threadsTemplate(chart as never);
+  if (talk.length) lines.push("", ...talk);
   io.out(lines.join("\n").replace(/\n+$/, ""));
   return 0;
 }

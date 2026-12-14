@@ -63,3 +63,9 @@ Write it in the agent's own instructions (`agents/<id>/AGENTS.md`). Every messag
 ## 4. What the owner sees
 
 The install of each chart lists, per agent, whom it may ask, who may ask it and the work it takes. A new peer, a new task or a higher limit in a new version asks the owner again. The events `thread.opened`, `thread.answered` and `thread.closed` say what happened, never the words, and a flow of the lead's chart can start on `thread.closed`.
+
+The machine's server relays threads only when it was started with `--allow-ask`; without it, `thread_open` answers why and no thread moves. The owner reads every thread and its turns, stops one, or pauses the threads of a space (`GET /api/threads`, `POST /api/threads/<id>/stop`, `POST /api/threads/pause`). A thread's files and its result are copied into each agent's own working folder, under `threads/<thread id>/`: an agent never reads a path outside its folders.
+
+## 5. Try it
+
+`alta template <chart>` prints, for each agent that holds a role in its space and declares no `threads`, a block to copy into its entry. `alta template <chart> --consent` shows the lines the owner agrees to.

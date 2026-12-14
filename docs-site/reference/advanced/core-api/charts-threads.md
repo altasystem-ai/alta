@@ -114,3 +114,46 @@ or that may open one with it, a task, or a higher limit (the defaults count when
 ```ts
 function threadsWidenings(old: { agents?: unknown }, next: { agents?: unknown }): string[]
 ```
+
+### `ThreadsPeer` <Badge type="info" text="interface" />
+
+An agent of the space a chart's threads reach now (another instance of the space), as the consent names it.
+
+```ts
+interface ThreadsPeer { chart: string; agent: string; role?: string; name?: Words; threads?: AgentThreads }
+```
+
+### `ThreadsConsentOptions` <Badge type="info" text="interface" />
+
+What the consent of a chart's threads knows of the space it installs in.
+
+```ts
+interface ThreadsConsentOptions {
+  /** The agents of the other instances of the space now: the consent names those each peer reaches. */
+  peers?: readonly ThreadsPeer[];
+  /** The titles of the charts a peer names, when they are installed or known. */
+  chartTitles?: Readonly<Record<string, Words>>;
+  /** The runtime has no MCP: an agent answers threads but opens none (alta-runtime §6, rule 3). */
+  noMcp?: boolean;
+}
+```
+
+### `threadsConsentLines` <Badge type="info" text="function" />
+
+The lines of the consent for the threads of a chart's agents (RFC 0023 §9, "How it is shown"): per agent that
+declares `threads`, whom it may ask, who may ask it, the work it takes and how many threads it opens, with the agents
+of the space each list reaches now. Empty when no agent declares threads.
+
+```ts
+function threadsConsentLines(c: { id?: unknown; agents?: unknown }, o: ThreadsConsentOptions = {}): { en: string[]; fr: string[] }
+```
+
+### `threadsTemplate` <Badge type="info" text="function" />
+
+What `alta template` prints for each agent that holds a role in its space (`space.roles`) and declares no threads: a
+`threads` block commented out, for the author to copy into the agent's entry (alta-thread-0.1 §1). The lead hands
+work to the members and answers them; another role answers the lead, may ask it, and takes one task.
+
+```ts
+function threadsTemplate(c: { agents?: unknown; space?: unknown }): string[]
+```

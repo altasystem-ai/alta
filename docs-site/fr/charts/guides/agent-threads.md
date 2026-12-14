@@ -63,3 +63,9 @@ Un agent n'appelle jamais d'outil pour répondre. Sa réponse au message de la m
 ## 4. Ce que voit le propriétaire
 
 L'installation de chaque chart liste, par agent, à qui il peut demander, qui peut lui demander et le travail qu'il accepte. Un nouveau pair, une nouvelle tâche ou une limite plus haute dans une nouvelle version redemande l'accord du propriétaire. Les événements `thread.opened`, `thread.answered` et `thread.closed` disent ce qui s'est passé, jamais les mots, et un flow du chart du responsable peut démarrer sur `thread.closed`.
+
+Le serveur de la machine ne relaie les échanges que s'il a été lancé avec `--allow-ask` ; sans cela, `thread_open` dit pourquoi et aucun échange n'avance. Le propriétaire lit chaque échange et ses tours, en arrête un, ou suspend les échanges d'un espace (`GET /api/threads`, `POST /api/threads/<id>/stop`, `POST /api/threads/pause`). Les fichiers d'un échange et son résultat sont copiés dans le dossier de travail de chaque agent, sous `threads/<id de l'échange>/` : un agent ne lit jamais un chemin hors de ses dossiers.
+
+## 5. Essayer
+
+`alta template <chart>` affiche, pour chaque agent qui a un rôle dans son espace et ne déclare pas de `threads`, un bloc à copier dans son entrée. `alta template <chart> --consent` montre les lignes que le propriétaire accepte.

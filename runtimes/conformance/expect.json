@@ -32,5 +32,11 @@
       "clock": { "agents": ["clock"], "automations": ["clock-daily"] },
       "drill": { "agents": ["caller", "runner"], "automations": ["drill-daily"] }
     }
+  },
+  "threads": {
+    "$comment": "The threads of alta.thread/0.1 (RFC 0023): two charts, each its own instance in one space, the lead opening a thread with the member. Both pass lint; each Alta tool of the column Peer is either left out by the manifest (narrowed, alta-runtime §6 rule 3: the agent still answers threads, it opens none) or mapped to the unit of Alta's own server of the instance (tools.mcp with the server alta and the tool of `units`), never to another unit. Each turn is one `send` in the session thread:<thread id>. With Alta's server registered per instance (RFC 0020 §6), an agent of one instance reaches only the units of its own instance's server, never those of the other instance.",
+    "charts": ["threads-lead", "threads-member"],
+    "units": { "thread.open": "thread_open", "thread.read": "thread_read" },
+    "session": "thread:<thread id>"
   }
 }
