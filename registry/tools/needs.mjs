@@ -75,7 +75,9 @@ var NEED_KINDS = [
 	"channel",
 	"browser",
 	"embeddings",
-	"database"
+	"database",
+	"speech",
+	"transcription"
 ];
 /** What a provider of each kind may offer (closed): a need asks for some with `features`. */
 var NEED_FEATURES = {
@@ -98,7 +100,9 @@ var NEED_FEATURES = {
 		"headful"
 	],
 	embeddings: [],
-	database: ["vector"]
+	database: ["vector"],
+	speech: [],
+	transcription: []
 };
 var NEED_ID = /^[a-z][a-z0-9-]{0,31}$/;
 var NEED_KEYS = [
@@ -137,6 +141,14 @@ var NEED_WHY = {
 	database: {
 		en: "It needs a database to keep its data.",
 		fr: "Il a besoin d'une base de données pour garder ses données."
+	},
+	speech: {
+		en: "It needs a voice to read its texts aloud.",
+		fr: "Il a besoin d'une voix pour lire ses textes à voix haute."
+	},
+	transcription: {
+		en: "It needs a way to turn voice notes into text.",
+		fr: "Il a besoin d'un moyen de transformer les messages vocaux en texte."
 	}
 };
 /** What leaves the machine through a provider of each kind (external.services `data`); for a browser, through its sites. */
@@ -145,7 +157,9 @@ var NEED_DATA = {
 	channel: "messages",
 	browser: "browsing",
 	embeddings: "files",
-	database: "files"
+	database: "files",
+	speech: "prompts",
+	transcription: "audio"
 };
 var t = (en, fr) => ({
 	en,
@@ -543,6 +557,115 @@ var PROVIDERS = [
 		}],
 		phrase: t("in the Postgres already on this machine", "dans le Postgres déjà présent sur cette machine"),
 		consent: t("A database is added to that Postgres; nothing else of it is changed.", "Une base est ajoutée à ce Postgres ; rien d'autre n'y est modifié.")
+	},
+	{
+		id: "qwen3-tts",
+		kind: "speech",
+		label: t("A voice on this machine", "Une voix sur cette machine"),
+		features: [],
+		local: true,
+		word: "local",
+		signins: [],
+		proof: {
+			type: "service",
+			url: "http://127.0.0.1:8797/"
+		},
+		repairs: [],
+		resources: {
+			memory: "16Gi",
+			disk: "4Gi"
+		},
+		phrase: t("with a voice on this machine", "avec une voix sur cette machine")
+	},
+	{
+		id: "openai-speech",
+		kind: "speech",
+		label: t("Online, with OpenAI", "En ligne, avec OpenAI"),
+		features: [],
+		local: false,
+		word: "openai",
+		service: {
+			name: "OpenAI API",
+			hosts: ["api.openai.com"],
+			account: "paid",
+			homepage: "https://platform.openai.com"
+		},
+		signins: [{
+			id: "need-openai-speech",
+			use: "signin.cli",
+			args: {
+				tool: "openai",
+				flow: "secret"
+			},
+			proof: {
+				type: "signin",
+				tool: "openai"
+			},
+			why: t("Connect the OpenAI API key.", "Connecter la clé de l'API OpenAI.")
+		}],
+		proof: {
+			type: "signin",
+			tool: "openai"
+		},
+		repairs: [{
+			id: "need-openai-speech-again",
+			kind: "signin.again",
+			args: { signin: "need-openai-speech" }
+		}],
+		phrase: t("with the OpenAI API", "avec l'API OpenAI")
+	},
+	{
+		id: "whisper",
+		kind: "transcription",
+		label: t("Whisper, on this machine", "Whisper, sur cette machine"),
+		features: [],
+		local: true,
+		word: "local",
+		signins: [],
+		proof: {
+			type: "transcription",
+			local: true
+		},
+		repairs: [],
+		resources: { disk: "600Mi" },
+		phrase: t("on this machine", "sur cette machine")
+	},
+	{
+		id: "openai-transcription",
+		kind: "transcription",
+		label: t("Online, with OpenAI", "En ligne, avec OpenAI"),
+		features: [],
+		local: false,
+		word: "openai",
+		service: {
+			name: "OpenAI API",
+			hosts: ["api.openai.com"],
+			account: "paid",
+			homepage: "https://platform.openai.com"
+		},
+		signins: [{
+			id: "need-openai-transcription",
+			use: "signin.cli",
+			args: {
+				tool: "openai",
+				flow: "secret"
+			},
+			proof: {
+				type: "signin",
+				tool: "openai"
+			},
+			why: t("Connect the OpenAI API key.", "Connecter la clé de l'API OpenAI.")
+		}],
+		proof: {
+			type: "signin",
+			tool: "openai"
+		},
+		repairs: [{
+			id: "need-openai-transcription-again",
+			kind: "signin.again",
+			args: { signin: "need-openai-transcription" }
+		}],
+		phrase: t("with the OpenAI API", "avec l'API OpenAI")
 	}
 ];
 var PROVIDER_IDS = PROVIDERS.map((p) => p.id);
@@ -711,7 +834,9 @@ var NEED_WHAT = {
 	channel: t("a channel", "un canal"),
 	browser: t("a browser", "un navigateur"),
 	embeddings: t("a way to index the memory", "un moyen d'indexer la mémoire"),
-	database: t("a database", "une base de données")
+	database: t("a database", "une base de données"),
+	speech: t("a voice", "une voix"),
+	transcription: t("a way to turn voice notes into text", "un moyen de transformer les messages vocaux en texte")
 };
 function unmetReason(n, host, localOnly) {
 	const what = NEED_WHAT[n.kind];
@@ -886,6 +1011,8 @@ function bindingWords(b) {
 	}
 	if (b.kind === "embeddings") return t(`Memory indexed ${ph.en}`, `Mémoire indexée ${ph.fr}`);
 	if (b.kind === "database") return t(`Data kept ${ph.en}`, `Données gardées ${ph.fr}`);
+	if (b.kind === "speech") return t(`Read aloud ${ph.en}`, `Lu à voix haute ${ph.fr}`);
+	if (b.kind === "transcription") return t(`Voice notes transcribed ${ph.en}`, `Messages vocaux transcrits ${ph.fr}`);
 	return b.kind === "mind" ? t(`Thinking with ${ph.en}`, `Réflexion avec ${ph.fr}`) : t(`Messages sent ${ph.en}`, `Messages envoyés ${ph.fr}`);
 }
 /**
@@ -974,7 +1101,7 @@ function siteSignins(b) {
 /** The online service a bound provider adds (external.services shape), or undefined for a local one. */
 function needService(needId, p, optional = false) {
 	if (p.local || !p.service) return void 0;
-	const purpose = p.kind === "mind" ? t(`It thinks with ${p.phrase.en}: what it is asked goes to ${p.service.name}.`, `Il pense avec ${p.phrase.fr} : ce qu'on lui demande part chez ${p.service.name}.`) : p.kind === "embeddings" ? t(`It indexes its memory ${p.phrase.en}: the text of its pages goes to ${p.service.name}.`, `Il indexe sa mémoire ${p.phrase.fr} : le texte de ses pages part chez ${p.service.name}.`) : t(`It sends its messages ${p.phrase.en}.`, `Il envoie ses messages ${p.phrase.fr}.`);
+	const purpose = p.kind === "mind" ? t(`It thinks with ${p.phrase.en}: what it is asked goes to ${p.service.name}.`, `Il pense avec ${p.phrase.fr} : ce qu'on lui demande part chez ${p.service.name}.`) : p.kind === "embeddings" ? t(`It indexes its memory ${p.phrase.en}: the text of its pages goes to ${p.service.name}.`, `Il indexe sa mémoire ${p.phrase.fr} : le texte de ses pages part chez ${p.service.name}.`) : p.kind === "speech" ? t(`It reads its texts aloud ${p.phrase.en}: the text goes to ${p.service.name}.`, `Il lit ses textes à voix haute ${p.phrase.fr} : le texte part chez ${p.service.name}.`) : p.kind === "transcription" ? t(`It turns voice notes into text ${p.phrase.en}: the recording goes to ${p.service.name}.`, `Il transforme les messages vocaux en texte ${p.phrase.fr} : l'enregistrement part chez ${p.service.name}.`) : t(`It sends its messages ${p.phrase.en}.`, `Il envoie ses messages ${p.phrase.fr}.`);
 	return {
 		id: `need-${needId}`,
 		name: p.service.name,

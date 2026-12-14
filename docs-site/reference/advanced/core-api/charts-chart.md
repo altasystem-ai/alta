@@ -370,12 +370,81 @@ Is a license an SPDX expression of the common identifiers (AND, OR, WITH, parent
 function isSpdx(license: unknown): boolean
 ```
 
+### `CHART_STATUSES` <Badge type="info" text="const" />
+
+`ready` (default), `draft` (listed, refused at install) or `soon` (announced: listed, never installable, RFC 0019).
+
+```ts
+const CHART_STATUSES = ["ready", "draft", "soon"] as const
+```
+
+### `ChartStatus` <Badge type="info" text="type" />
+
+```ts
+type ChartStatus = (typeof CHART_STATUSES)[number];
+```
+
+### `ChartPreview` <Badge type="info" text="interface" />
+
+One preview of a chart (RFC 0019): a picture or a short sound of what it makes, a file of the chart folder that is
+shown or played, never run. `when` follows the choice being made (a value, or the provider a need is bound to).
+
+```ts
+interface ChartPreview { file: string; caption: Text; when?: When }
+```
+
+### `PREVIEW_KEYS` <Badge type="info" text="const" />
+
+```ts
+const PREVIEW_KEYS = ["$comment", "file", "caption", "when"] as const
+```
+
+### `MAX_PREVIEWS` <Badge type="info" text="const" />
+
+At most this many previews; a picture weighs at most 512 KB, a sound 1 MB (about 30 seconds).
+
+```ts
+const MAX_PREVIEWS = 6
+```
+
+### `PREVIEW_IMAGE` <Badge type="info" text="const" />
+
+```ts
+const PREVIEW_IMAGE = /\.(png|webp)$/i
+```
+
+### `PREVIEW_AUDIO` <Badge type="info" text="const" />
+
+```ts
+const PREVIEW_AUDIO = /\.(opus|mp3)$/i
+```
+
+### `PREVIEW_IMAGE_MAX` <Badge type="info" text="const" />
+
+```ts
+const PREVIEW_IMAGE_MAX = 512 * 1024
+```
+
+### `PREVIEW_AUDIO_MAX` <Badge type="info" text="const" />
+
+```ts
+const PREVIEW_AUDIO_MAX = 1024 * 1024
+```
+
+### `previewKind` <Badge type="info" text="const" />
+
+A preview's kind, from its file's extension; undefined when it is neither a picture nor a sound.
+
+```ts
+const previewKind = (file: unknown): "image" | "audio" | undefined => …
+```
+
 ### `Chart` <Badge type="info" text="interface" />
 
 ```ts
 interface Chart {
   schema: typeof CHART_SCHEMA;
-  id: string; version: string; kind: ChartKind; status?: "ready" | "draft";
+  id: string; version: string; kind: ChartKind; status?: ChartStatus;
   title: Text; summary: Text; why?: Text; author: string; license: string; price: "free" | "paid";
   origin: "alta" | "community"; verified?: boolean; source?: ChartSource;
   /** Who may see it: `personal` (the default: the owner's own, kept private) or `shareable` (may be published). */
@@ -392,6 +461,8 @@ interface Chart {
   icon?: string;
   /** What changed in this version, in plain words. */
   changes?: Text;
+  /** What the chart makes, shown before it is added (RFC 0019): files of the chart, each following a choice or not. */
+  previews?: ChartPreview[];
   support: Support; resources?: Resources;
   requires?: Requires;
   capabilities: Capability[];

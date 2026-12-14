@@ -49,7 +49,7 @@ Les niveaux, le plancher et ce qui n'est pas vérifié : [Localité et services 
 
 ### Éditeur {#publisher}
 
-Qui publie le chart, tel qu'un [dépôt de charts](/fr/marketplace/) le liste : [`publisher.id`](#chart-publisher-id) (lettres minuscules, chiffres et tirets), un `name` et une `url` en https, jamais une adresse e-mail. L'index donne à chaque éditeur un niveau (`official`, `verified`, `community`), qui devient le [badge](/fr/marketplace/badges) du chart ; un chart ne déclare jamais son propre niveau. Sans `publisher`, l'index prend `author`. `homepage`, `keywords`, `categories` (une liste fermée), `icon` et `changes` aident à trouver un chart et à juger une nouvelle version ; tous sont facultatifs.
+Qui publie le chart, tel qu'un [dépôt de charts](/fr/marketplace/) le liste : [`publisher.id`](#chart-publisher-id) (lettres minuscules, chiffres et tirets), un `name` et une `url` en https, jamais une adresse e-mail. L'index donne à chaque éditeur un niveau (`official`, `verified`, `community`), qui devient le [badge](/fr/marketplace/badges) du chart ; un chart ne déclare jamais son propre niveau. Sans `publisher`, l'index prend `author`. `homepage`, `keywords`, `categories` (une liste fermée), `icon` et `changes` aident à trouver un chart et à juger une nouvelle version ; tous sont facultatifs. `previews` montre ce que fait le chart avant son ajout (1 à 6 images ou sons courts du chart, chacun pouvant suivre un choix avec `when`), et `"status": "soon"` annonce un chart avant qu'il soit prêt : il n'est jamais installable.
 
 <!-- example: examples/chart-agent/morning-brief/chart.json#/publisher -->
 ```json [chart.json : publisher]
@@ -180,7 +180,7 @@ Chaque règle qu'`alta lint` applique aux charts, avec sa section sur la [page d
 
 | Version | Ce qu'elle ajoute | Lue par le moteur |
 |---|---|---|
-| `alta.chart/0.1`, `alta.catalog/0.2`, `alta.license/0.2` | Les charts comme dossiers, la provenance (`origin`, `source`), les parties avec leur preuve et leur annulation, les valeurs, les connexions, les réparations ; le catalogue par dossier de chart et le droit d'utilisation. Ajoutés depuis, facultatifs : `locality`, `external`, `publisher`, `homepage`, `keywords`, `categories`, `icon`, `changes` | actuelle |
+| `alta.chart/0.1`, `alta.catalog/0.2`, `alta.license/0.2` | Les charts comme dossiers, la provenance (`origin`, `source`), les parties avec leur preuve et leur annulation, les valeurs, les connexions, les réparations ; le catalogue par dossier de chart et le droit d'utilisation. Ajoutés depuis, facultatifs : `locality`, `external`, `publisher`, `homepage`, `keywords`, `categories`, `icon`, `changes`, `previews`, `status: soon` | actuelle |
 
 ## Guides qui l'utilisent
 

@@ -36,6 +36,7 @@
 | `JobFailed` | Le travail en arrière-plan s'est arrêté. |
 | `EngineSilent` | Le moteur d'installation n'a pas répondu. |
 | `Draft` | Un brouillon : pas encore proposé. |
+| `Soon` | Annoncé : pas encore prêt. |
 | `NeedUnmet` | Aucun esprit ni canal utilisable ne convient à ce qu'il demande. |
 | `RuntimeMissing` | Aucun moteur capable de le faire tourner n'est installé ou disponible ici. |
 | `RuntimeLacks` | Le moteur de cette machine ne sait pas faire une chose dont il a besoin. |

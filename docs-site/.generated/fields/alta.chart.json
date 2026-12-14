@@ -228,7 +228,11 @@
       "openai",
       "voyage",
       "postgres-own",
-      "postgres-existing"
+      "postgres-existing",
+      "qwen3-tts",
+      "openai-speech",
+      "whisper",
+      "openai-transcription"
      ]
     },
     {
@@ -261,13 +265,15 @@
      "depth": 0,
      "type": "enum",
      "required": false,
-     "description": "The kind (mind, channel, browser, embeddings, database). Only when the id does not say it: \"mind\", \"channel\", \"browser\", \"embeddings\", \"database\" and \"<kind>-<name>\" do.",
+     "description": "The kind (mind, channel, browser, embeddings, database, speech, transcription). Only when the id does not say it: \"mind\", \"channel\", \"browser\", \"embeddings\", \"database\", \"speech\", \"transcription\" and \"<kind>-<name>\" do.",
      "values": [
       "mind",
       "channel",
       "browser",
       "embeddings",
-      "database"
+      "database",
+      "speech",
+      "transcription"
      ]
     },
     {
@@ -285,7 +291,7 @@
      "depth": 0,
      "type": "enum[]",
      "required": false,
-     "description": "The providers allowed (absent: all of its kind): claude, codex, local, telegram, inbox, agent-chrome, vm-chromium, owner-chrome, ollama, openai, voyage, postgres-own, postgres-existing.",
+     "description": "The providers allowed (absent: all of its kind): claude, codex, local, telegram, inbox, agent-chrome, vm-chromium, owner-chrome, ollama, openai, voyage, postgres-own, postgres-existing, qwen3-tts, openai-speech, whisper, openai-transcription.",
      "values": [
       "claude",
       "codex",
@@ -299,7 +305,11 @@
       "openai",
       "voyage",
       "postgres-own",
-      "postgres-existing"
+      "postgres-existing",
+      "qwen3-tts",
+      "openai-speech",
+      "whisper",
+      "openai-transcription"
      ],
      "bounds": "at least 1 items"
     },
@@ -354,7 +364,11 @@
       "openai",
       "voyage",
       "postgres-own",
-      "postgres-existing"
+      "postgres-existing",
+      "qwen3-tts",
+      "openai-speech",
+      "whisper",
+      "openai-transcription"
      ],
      "bounds": "at least 1 items"
     },
@@ -378,7 +392,11 @@
       "openai",
       "voyage",
       "postgres-own",
-      "postgres-existing"
+      "postgres-existing",
+      "qwen3-tts",
+      "openai-speech",
+      "whisper",
+      "openai-transcription"
      ]
     },
     {
@@ -1711,10 +1729,11 @@
      "depth": 0,
      "type": "enum",
      "required": false,
-     "description": "`ready` (default) or `draft` (refused at install).",
+     "description": "`ready` (default), `draft` (listed, refused at install) or `soon` (announced: listed, never installable; needs an `icon`).",
      "values": [
       "ready",
-      "draft"
+      "draft",
+      "soon"
      ]
     },
     {
@@ -2077,6 +2096,50 @@
      "description": "What changed in this version, in plain words, in English and French: { \"en\": …, \"fr\": … }."
     },
     {
+     "name": "previews",
+     "anchor": "chart-previews",
+     "depth": 0,
+     "type": "object[]",
+     "required": false,
+     "description": "What the chart makes, shown before it is added: 1 to 6 files of the chart, each a .png or .webp picture (512 KB at most) or an .opus or .mp3 sound (1 MB, about 30 seconds). Shown or played, never run.",
+     "bounds": "1 to 6 items"
+    },
+    {
+     "name": "previews.$comment",
+     "anchor": "chart-previews-comment",
+     "depth": 1,
+     "type": "string",
+     "required": false,
+     "description": "A note for people; ignored and never shown."
+    },
+    {
+     "name": "previews.file",
+     "anchor": "chart-previews-file",
+     "depth": 1,
+     "type": "string",
+     "required": true,
+     "description": "A file of the chart folder: .png, .webp, .opus or .mp3 (never SVG or an address).",
+     "bounds": "matches `^[^/].*\\.(png|webp|opus|mp3)$`"
+    },
+    {
+     "name": "previews.caption",
+     "anchor": "chart-previews-caption",
+     "depth": 1,
+     "type": "text2",
+     "ref": "text2",
+     "required": true,
+     "description": "What the preview shows, in English and French: { \"en\": …, \"fr\": … }."
+    },
+    {
+     "name": "previews.when",
+     "anchor": "chart-previews-when",
+     "depth": 1,
+     "type": "when",
+     "ref": "when",
+     "required": false,
+     "description": "Shown only while a value is one of a list, or a need is bound to one of its providers."
+    },
+    {
      "name": "support",
      "anchor": "chart-support",
      "depth": 0,
@@ -2187,7 +2250,7 @@
      "type": "map of need",
      "ref": "need",
      "required": false,
-     "description": "What it needs (a mind, a channel, a browser, embeddings, a database), by id; the kind comes from the id (`mind`, `channel`, `browser`, `embeddings`, `database`, `<kind>-<name>`). `runtime` narrows the runtime it runs on."
+     "description": "What it needs (a mind, a channel, a browser, embeddings, a database, a voice, a transcription), by id; the kind comes from the id (`mind`, `channel`, `browser`, `embeddings`, `database`, `speech`, `transcription`, `<kind>-<name>`). `runtime` narrows the runtime it runs on."
     },
     {
      "name": "needs.runtime",

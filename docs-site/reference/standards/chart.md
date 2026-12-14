@@ -49,7 +49,7 @@ The levels, the floor and what is not checked: [Locality and online services](/c
 
 ### Publisher {#publisher}
 
-Who publishes the chart, as a [charts repository](/marketplace/) lists it: [`publisher.id`](#chart-publisher-id) (lower-case letters, digits and dashes), a `name` and an https `url`, never an e-mail address. The index gives each publisher a tier (`official`, `verified`, `community`), which becomes the chart's [badge](/marketplace/badges); a chart never declares its own tier. Without `publisher`, the index uses `author`. `homepage`, `keywords`, `categories` (a closed list), `icon` and `changes` help people find a chart and judge a new version; all are optional.
+Who publishes the chart, as a [charts repository](/marketplace/) lists it: [`publisher.id`](#chart-publisher-id) (lower-case letters, digits and dashes), a `name` and an https `url`, never an e-mail address. The index gives each publisher a tier (`official`, `verified`, `community`), which becomes the chart's [badge](/marketplace/badges); a chart never declares its own tier. Without `publisher`, the index uses `author`. `homepage`, `keywords`, `categories` (a closed list), `icon` and `changes` help people find a chart and judge a new version; all are optional. `previews` shows what the chart makes before it is added (1 to 6 pictures or short sounds of the chart, each following a choice with `when`), and `"status": "soon"` lists a chart before it is ready: it is never installable.
 
 <!-- example: examples/chart-agent/morning-brief/chart.json#/publisher -->
 ```json [chart.json: publisher]
@@ -180,7 +180,7 @@ Each rule `alta lint` applies to charts, with its section on the [errors page](/
 
 | Version | What it adds | Read by the engine |
 |---|---|---|
-| `alta.chart/0.1`, `alta.catalog/0.2`, `alta.license/0.2` | Charts as folders, provenance (`origin`, `source`), parts with their proof and undo, values, sign-ins, repairs; the catalog by chart folder and the right of use. Added since, optional: `locality`, `external`, `publisher`, `homepage`, `keywords`, `categories`, `icon`, `changes` | current |
+| `alta.chart/0.1`, `alta.catalog/0.2`, `alta.license/0.2` | Charts as folders, provenance (`origin`, `source`), parts with their proof and undo, values, sign-ins, repairs; the catalog by chart folder and the right of use. Added since, optional: `locality`, `external`, `publisher`, `homepage`, `keywords`, `categories`, `icon`, `changes`, `previews`, `status: soon` | current |
 
 ## Guides that use it
 

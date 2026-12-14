@@ -225,9 +225,28 @@ export function isSpdx(license: unknown): boolean {
   return !expectId;
 }
 
+/** `ready` (default), `draft` (listed, refused at install) or `soon` (announced: listed, never installable, RFC 0019). */
+export const CHART_STATUSES = ["ready", "draft", "soon"] as const;
+export type ChartStatus = (typeof CHART_STATUSES)[number];
+/**
+ * One preview of a chart (RFC 0019): a picture or a short sound of what it makes, a file of the chart folder that is
+ * shown or played, never run. `when` follows the choice being made (a value, or the provider a need is bound to).
+ */
+export interface ChartPreview { file: string; caption: Text; when?: When }
+export const PREVIEW_KEYS = ["$comment", "file", "caption", "when"] as const;
+/** At most this many previews; a picture weighs at most 512 KB, a sound 1 MB (about 30 seconds). */
+export const MAX_PREVIEWS = 6;
+export const PREVIEW_IMAGE = /\.(png|webp)$/i;
+export const PREVIEW_AUDIO = /\.(opus|mp3)$/i;
+export const PREVIEW_IMAGE_MAX = 512 * 1024;
+export const PREVIEW_AUDIO_MAX = 1024 * 1024;
+/** A preview's kind, from its file's extension; undefined when it is neither a picture nor a sound. */
+export const previewKind = (file: unknown): "image" | "audio" | undefined =>
+  typeof file !== "string" ? undefined : PREVIEW_IMAGE.test(file) ? "image" : PREVIEW_AUDIO.test(file) ? "audio" : undefined;
+
 export interface Chart {
   schema: typeof CHART_SCHEMA;
-  id: string; version: string; kind: ChartKind; status?: "ready" | "draft";
+  id: string; version: string; kind: ChartKind; status?: ChartStatus;
   title: Text; summary: Text; why?: Text; author: string; license: string; price: "free" | "paid";
   origin: "alta" | "community"; verified?: boolean; source?: ChartSource;
   /** Who may see it: `personal` (the default: the owner's own, kept private) or `shareable` (may be published). */
@@ -244,6 +263,8 @@ export interface Chart {
   icon?: string;
   /** What changed in this version, in plain words. */
   changes?: Text;
+  /** What the chart makes, shown before it is added (RFC 0019): files of the chart, each following a choice or not. */
+  previews?: ChartPreview[];
   support: Support; resources?: Resources;
   requires?: Requires;
   capabilities: Capability[];
@@ -306,9 +327,10 @@ export const formatChartProblem = (p: ChartProblem) => `${p.field || "chart"}: $
 export const chartRuleOf = (line: string) => /\(([a-z][a-z0-9-]*\.[a-z0-9-]+)\)$/.exec(line)?.[1];
 
 const KEYS: Record<string, readonly string[]> = {
-  chart: ["$comment", "schema", "id", "version", "kind", "status", "title", "summary", "why", "author", "license", "price", "origin", "verified", "source", "privacy", "locality", "external", "publisher", "homepage", "keywords", "categories", "icon", "changes", "support", "resources", "requires", "capabilities", "needs", "values", "signins", "agents", "skills", "automations", "events", "flows", "services", "uses", "models", "hooks", "package", "mcp", "parts", "proofs", "repairs", "runtime", "main", "extensions", "review"],
+  chart: ["$comment", "schema", "id", "version", "kind", "status", "title", "summary", "why", "author", "license", "price", "origin", "verified", "source", "privacy", "locality", "external", "publisher", "homepage", "keywords", "categories", "icon", "changes", "previews", "support", "resources", "requires", "capabilities", "needs", "values", "signins", "agents", "skills", "automations", "events", "flows", "services", "uses", "models", "hooks", "package", "mcp", "parts", "proofs", "repairs", "runtime", "main", "extensions", "review"],
   value: ["$comment", "kind", "label", "hint", "required", "default", "from", "suggest", "min", "max", "pattern", "choices"],
   signin: ["$comment", "use", "args", "proof", "why", "optional", "when", "requires"],
+  preview: PREVIEW_KEYS,
   agent: ["$comment", "id", "name", "summary", "emoji", "role", "domain", "files", "model", "fallbacks", "channel", "permissions", "wake", "watch", "instance", "when", "engine"],
   permissions: ["$comment", "tools", "exec", "channels"],
   automation: ["$comment", "key", "title", "agent", "schedule", "message", "spends", "optional", "when"],
@@ -424,7 +446,9 @@ export function chartProblems(input: unknown, env: ChartEnv = {}): ChartProblem[
   if (!isVersion(c.version)) say("chart.version", "version", "a semver version such as 0.1.0");
   const kindOk = CHART_KINDS.includes(c.kind);
   if (!kindOk) say("chart.kind", "kind", `unknown kind ${String(c.kind)} (${CHART_KINDS.join(", ")})`);
-  if (c.status !== undefined && c.status !== "ready" && c.status !== "draft") say("chart.status", "status", "ready or draft");
+  if (c.status !== undefined && !(CHART_STATUSES as readonly unknown[]).includes(c.status)) say("chart.status", "status", "ready, draft or soon");
+  // A chart announced with `soon` is listed in a catalog before it can be installed: its card needs a picture.
+  if (c.status === "soon" && c.icon === undefined) say("chart.soon", "icon", "a chart that is soon is listed with its title, summary and icon: add an icon");
   if (c.runtime !== undefined) {
     if (kindOk && c.kind !== "runtime") say("chart.runtime", "runtime", `only a runtime chart names a runtime; a ${c.kind} chart says what it needs (needs.runtime)`);
     else if (typeof c.runtime !== "string" || !RUNTIME_IDS.includes(c.runtime)) say("chart.runtime", "runtime", `${String(c.runtime)} is not a runtime of the registry (${RUNTIME_IDS.join(", ")})`);
@@ -699,6 +723,27 @@ export function chartProblems(input: unknown, env: ChartEnv = {}): ChartProblem[
     return n;
   };
   const when = (field: string, w: unknown) => { if (w !== undefined) for (const x of whenProblems(field, w, values, needs)) say("chart.when", field + ".when", x.replace(/^[^:]+: /, "")); };
+  // ---- previews (RFC 0019): files of the chart, shown or played, never run
+  if (c.previews !== undefined) {
+    const pv = c.previews as unknown;
+    if (!Array.isArray(pv) || !pv.length || pv.length > MAX_PREVIEWS) say("chart.previews", "previews", `1 to ${MAX_PREVIEWS} previews, each { file, caption, when? }`);
+    else pv.forEach((x, i) => {
+      const at = `previews[${i}]`;
+      if (!isObj(x)) { say("chart.previews", at, "{ file, caption, when? }"); return; }
+      unknownKeys(x, "preview", at);
+      const kind = previewKind(x.file);
+      if (!safePath(x.file) || !kind) say("chart.previews", `${at}.file`, "a .png or .webp picture, or an .opus or .mp3 sound, of the chart folder (never SVG or an address)");
+      else if (env.files) {
+        const f = env.files[x.file as string];
+        const max = kind === "image" ? PREVIEW_IMAGE_MAX : PREVIEW_AUDIO_MAX;
+        if (!f) say("chart.previews", `${at}.file`, `${String(x.file)} is not in the chart folder`);
+        else if (f.escapes) say("chart.previews", `${at}.file`, `${String(x.file)} is a link that leaves the chart folder`);
+        else if (f.size > max) say("chart.previews", `${at}.file`, `${String(x.file)} is larger than ${kind === "image" ? "512 KB" : "1 MB (about 30 seconds)"}`);
+      }
+      if (!bothLangs(x.caption)) say("chart.texts", `${at}.caption`, "caption in English and French: what the preview shows");
+      when(at, x.when);
+    });
+  }
   /** Literal arguments with every reference checked against the executor's parameter, then given to paramProblems as placeholders. */
   // `asked`: a sign-in's secret or one-time arguments (a token, a pairing code) are never written: when the executor
   // needs one, the generated step asks it at that moment (a password field, or a short code field).

@@ -1,5 +1,6 @@
 // Needs of alta.chart/0.1 (docs/standards/alta-chart-0.1.md, "Needs"): a chart says it needs "a mind", "a channel",
-// "a browser", "embeddings" (a way to index its memory) or "a database" instead of naming Claude, Telegram, Chrome, Ollama or Postgres. The owner binds each kind once to a provider (their onboarding choices) and
+// "a browser", "embeddings" (a way to index its memory), "a database", "speech" (a voice that reads text aloud) or
+// "transcription" (voice notes turned into text) instead of naming Claude, Telegram, Chrome, Ollama or Postgres. The owner binds each kind once to a provider (their onboarding choices) and
 // every chart reuses that binding unless it says otherwise. Agents, parts and proofs name the need ("need:mind"); the
 // engine binds. Providers are a closed table here (like the sign-in tools): their services, sign-ins, proofs and
 // repairs come from their row, never from a chart. Pure: no disk, no network.
@@ -9,7 +10,7 @@ import type { Check } from "../steps/checks";
 import type { Found, FoundFacts, Host } from "../platform/platform";
 import { missing, type Resources } from "../platform/resources";
 
-export const NEED_KINDS = ["mind", "channel", "browser", "embeddings", "database"] as const;
+export const NEED_KINDS = ["mind", "channel", "browser", "embeddings", "database", "speech", "transcription"] as const;
 export type NeedKind = (typeof NEED_KINDS)[number];
 /** What a provider of each kind may offer (closed): a need asks for some with `features`. */
 export const NEED_FEATURES: Readonly<Record<NeedKind, readonly string[]>> = {
@@ -19,6 +20,9 @@ export const NEED_FEATURES: Readonly<Record<NeedKind, readonly string[]>> = {
   embeddings: [],
   // `vector`: the extension `vector` can be created in the chart's database (RFC 0015).
   database: ["vector"],
+  // RFC 0019: a voice that reads a text aloud, and voice notes turned into text. No feature to ask for yet.
+  speech: [],
+  transcription: [],
 };
 export const NEED_ID = /^[a-z][a-z0-9-]{0,31}$/;
 export const NEED_KEYS = ["$comment", "kind", "why", "accept", "model", "features", "prefer", "default", "reuse", "optional", "sites"] as const;
@@ -51,10 +55,12 @@ export const NEED_WHY: Readonly<Record<NeedKind, Text>> = {
   browser: { en: "It needs a browser signed in to the sites it uses.", fr: "Il a besoin d'un navigateur connecté aux sites qu'il utilise." },
   embeddings: { en: "It needs a way to index its memory for search.", fr: "Il a besoin d'un moyen d'indexer sa mémoire pour la recherche." },
   database: { en: "It needs a database to keep its data.", fr: "Il a besoin d'une base de données pour garder ses données." },
+  speech: { en: "It needs a voice to read its texts aloud.", fr: "Il a besoin d'une voix pour lire ses textes à voix haute." },
+  transcription: { en: "It needs a way to turn voice notes into text.", fr: "Il a besoin d'un moyen de transformer les messages vocaux en texte." },
 };
 
 /** What leaves the machine through a provider of each kind (external.services `data`); for a browser, through its sites. */
-export const NEED_DATA: Readonly<Record<NeedKind, "prompts" | "messages" | "browsing" | "files">> = { mind: "prompts", channel: "messages", browser: "browsing", embeddings: "files", database: "files" };
+export const NEED_DATA: Readonly<Record<NeedKind, "prompts" | "messages" | "browsing" | "files" | "audio">> = { mind: "prompts", channel: "messages", browser: "browsing", embeddings: "files", database: "files", speech: "prompts", transcription: "audio" };
 
 export interface ProviderSignin { id: string; use: "signin.cli" | "channel.connect" | "channel.pair-approve"; args: Record<string, string>; proof: Check; why: Text; requires?: string[] }
 export interface Provider {
@@ -231,6 +237,40 @@ export const PROVIDERS: readonly Provider[] = [
     repairs: [{ id: "need-postgres-again", kind: "signin.again", args: { signin: "need-postgres" } }],
     phrase: t("in the Postgres already on this machine", "dans le Postgres déjà présent sur cette machine"),
     consent: t("A database is added to that Postgres; nothing else of it is changed.", "Une base est ajoutée à ce Postgres ; rien d'autre n'y est modifié."),
+  },
+  // Speech (RFC 0019): a voice that reads a text aloud. `qwen3-tts` is the server of the chart `local-voice`, on the
+  // loopback only (its README: about 4 GB of models; real time from 16 GB of memory). Online, the OpenAI API: the text
+  // goes there, the key is a sign-in of the row, flow `secret`.
+  {
+    id: "qwen3-tts", kind: "speech", label: t("A voice on this machine", "Une voix sur cette machine"), features: [], local: true, word: "local",
+    signins: [], proof: { type: "service", url: "http://127.0.0.1:8797/" } as Check, repairs: [],
+    resources: { memory: "16Gi", disk: "4Gi" }, phrase: t("with a voice on this machine", "avec une voix sur cette machine"),
+  },
+  {
+    id: "openai-speech", kind: "speech", label: t("Online, with OpenAI", "En ligne, avec OpenAI"), features: [], local: false, word: "openai",
+    service: { name: "OpenAI API", hosts: ["api.openai.com"], account: "paid", homepage: "https://platform.openai.com" },
+    signins: [{ id: "need-openai-speech", use: "signin.cli", args: { tool: "openai", flow: "secret" }, proof: { type: "signin", tool: "openai" } as Check,
+      why: t("Connect the OpenAI API key.", "Connecter la clé de l'API OpenAI.") }],
+    proof: { type: "signin", tool: "openai" } as Check,
+    repairs: [{ id: "need-openai-speech-again", kind: "signin.again", args: { signin: "need-openai-speech" } }],
+    phrase: t("with the OpenAI API", "avec l'API OpenAI"),
+  },
+  // Transcription (RFC 0019): voice notes turned into text. `whisper` is whisper-cli and the model the chart
+  // `local-transcription` downloads (about 550 MB), bound into the runtime by `transcription.connect`. Online, the
+  // OpenAI API: the recording goes there.
+  {
+    id: "whisper", kind: "transcription", label: t("Whisper, on this machine", "Whisper, sur cette machine"), features: [], local: true, word: "local",
+    signins: [], proof: { type: "transcription", local: true } as Check, repairs: [],
+    resources: { disk: "600Mi" }, phrase: t("on this machine", "sur cette machine"),
+  },
+  {
+    id: "openai-transcription", kind: "transcription", label: t("Online, with OpenAI", "En ligne, avec OpenAI"), features: [], local: false, word: "openai",
+    service: { name: "OpenAI API", hosts: ["api.openai.com"], account: "paid", homepage: "https://platform.openai.com" },
+    signins: [{ id: "need-openai-transcription", use: "signin.cli", args: { tool: "openai", flow: "secret" }, proof: { type: "signin", tool: "openai" } as Check,
+      why: t("Connect the OpenAI API key.", "Connecter la clé de l'API OpenAI.") }],
+    proof: { type: "signin", tool: "openai" } as Check,
+    repairs: [{ id: "need-openai-transcription-again", kind: "signin.again", args: { signin: "need-openai-transcription" } }],
+    phrase: t("with the OpenAI API", "avec l'API OpenAI"),
   },
 ];
 export const PROVIDER_IDS: readonly string[] = PROVIDERS.map(p => p.id);
@@ -427,6 +467,8 @@ const NEED_WHAT: Readonly<Record<NeedKind, T2>> = {
   mind: t("a mind", "un esprit"), channel: t("a channel", "un canal"), browser: t("a browser", "un navigateur"),
   embeddings: t("a way to index the memory", "un moyen d'indexer la mémoire"),
   database: t("a database", "une base de données"),
+  speech: t("a voice", "une voix"),
+  transcription: t("a way to turn voice notes into text", "un moyen de transformer les messages vocaux en texte"),
 };
 
 function unmetReason(n: NeedOf, host: Host | undefined, localOnly: boolean): Text {
@@ -555,6 +597,8 @@ export function bindingWords(b: Binding): Text {
   }
   if (b.kind === "embeddings") return t(`Memory indexed ${ph.en}`, `Mémoire indexée ${ph.fr}`);
   if (b.kind === "database") return t(`Data kept ${ph.en}`, `Données gardées ${ph.fr}`);
+  if (b.kind === "speech") return t(`Read aloud ${ph.en}`, `Lu à voix haute ${ph.fr}`);
+  if (b.kind === "transcription") return t(`Voice notes transcribed ${ph.en}`, `Messages vocaux transcrits ${ph.fr}`);
   return b.kind === "mind" ? t(`Thinking with ${ph.en}`, `Réflexion avec ${ph.fr}`) : t(`Messages sent ${ph.en}`, `Messages envoyés ${ph.fr}`);
 }
 
@@ -635,6 +679,10 @@ export function needService(needId: string, p: Provider, optional = false) {
     ? t(`It thinks with ${(p.phrase as { en: string }).en}: what it is asked goes to ${p.service.name}.`, `Il pense avec ${(p.phrase as { fr: string }).fr} : ce qu'on lui demande part chez ${p.service.name}.`)
     : p.kind === "embeddings"
       ? t(`It indexes its memory ${(p.phrase as { en: string }).en}: the text of its pages goes to ${p.service.name}.`, `Il indexe sa mémoire ${(p.phrase as { fr: string }).fr} : le texte de ses pages part chez ${p.service.name}.`)
+      : p.kind === "speech"
+        ? t(`It reads its texts aloud ${(p.phrase as { en: string }).en}: the text goes to ${p.service.name}.`, `Il lit ses textes à voix haute ${(p.phrase as { fr: string }).fr} : le texte part chez ${p.service.name}.`)
+      : p.kind === "transcription"
+        ? t(`It turns voice notes into text ${(p.phrase as { en: string }).en}: the recording goes to ${p.service.name}.`, `Il transforme les messages vocaux en texte ${(p.phrase as { fr: string }).fr} : l'enregistrement part chez ${p.service.name}.`)
       : t(`It sends its messages ${(p.phrase as { en: string }).en}.`, `Il envoie ses messages ${(p.phrase as { fr: string }).fr}.`);
   return {
     id: `need-${needId}`, name: p.service.name, purpose, ...(p.service.homepage ? { homepage: p.service.homepage } : {}),

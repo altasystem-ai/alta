@@ -65,7 +65,7 @@ export const CHART_DEFS: Record<string, Schema> = {
     }, ["need"]),
   ] }),
   need: d("Something the chart needs (a mind, a channel, a browser, embeddings, a database), bound by the owner to a provider. `{}` or `true`: any provider of its kind, the owner's own choice.", { anyOf: [{ const: true }, obj({
-    kind: d(`The kind (${NEED_KINDS.join(", ")}). Only when the id does not say it: \"mind\", \"channel\", \"browser\", \"embeddings\", \"database\" and \"<kind>-<name>\" do.`, { enum: [...NEED_KINDS] }),
+    kind: d(`The kind (${NEED_KINDS.join(", ")}). Only when the id does not say it: \"mind\", \"channel\", \"browser\", \"embeddings\", \"database\", \"speech\", \"transcription\" and \"<kind>-<name>\" do.`, { enum: [...NEED_KINDS] }),
     why: text("Why it needs it, shown on the consent screen (absent: the default sentence of its kind)"),
     accept: d(`The providers allowed (absent: all of its kind): ${PROVIDER_IDS.join(", ")}.`, arr({ enum: [...PROVIDER_IDS] }, { minItems: 1 })),
     model: d("An exact model, provider/model (a mind only); excludes accept.", str({ pattern: "^[a-z0-9][a-z0-9-]*/[A-Za-z0-9._:-]+$" })),
@@ -194,7 +194,7 @@ export const CHART_ROOT: Schema = {
     id: d("The chart id, also the folder's name.", str({ pattern: ID })),
     version: d("Its version, semver.", str({ pattern: SEMVER })),
     kind: d(`What it installs: ${CHART_KINDS.join(", ")}.`, { enum: [...CHART_KINDS] }),
-    status: d("`ready` (default) or `draft` (refused at install).", { enum: ["ready", "draft"] }),
+    status: d("`ready` (default), `draft` (listed, refused at install) or `soon` (announced: listed, never installable; needs an `icon`).", { enum: ["ready", "draft", "soon"] }),
     title: text("Its name"), summary: text("What it does, in a sentence"), why: text("Why someone would install it"),
     author: d("Who made it.", str({ minLength: 1 })), license: d("Its license, e.g. `MIT`.", str({ minLength: 1 })),
     price: d("`free` or `paid`; the amount lives in the catalog.", { enum: ["free", "paid"] }),
@@ -212,6 +212,11 @@ export const CHART_ROOT: Schema = {
     categories: d(`Where it is listed, 1 to 3 of: ${CHART_CATEGORIES.join(", ")}.`, arr({ enum: [...CHART_CATEGORIES] }, { minItems: 1, maxItems: 3, uniqueItems: true })),
     icon: d("A .png or .webp file of the chart, 256 KB at most (never SVG).", str({ pattern: "^[^/].*\\.(png|webp)$" })),
     changes: text("What changed in this version, in plain words"),
+    previews: d("What the chart makes, shown before it is added: 1 to 6 files of the chart, each a .png or .webp picture (512 KB at most) or an .opus or .mp3 sound (1 MB, about 30 seconds). Shown or played, never run.", arr(obj({
+      file: d("A file of the chart folder: .png, .webp, .opus or .mp3 (never SVG or an address).", str({ pattern: "^[^/].*\\.(png|webp|opus|mp3)$" })),
+      caption: text("What the preview shows"),
+      when: d("Shown only while a value is one of a list, or a need is bound to one of its providers.", ref("when")),
+    }, ["file", "caption"]), { minItems: 1, maxItems: 6 })),
     support: d("Where it runs: systems, hosted, needs.", ref("support")),
     resources: d("What it needs of the machine, like Kubernetes requests.", ref("resources")),
     requires: d("What must be there first.", obj({
@@ -220,7 +225,7 @@ export const CHART_ROOT: Schema = {
       charts: d("Other charts, each with a version range.", arr(obj({ id: d("The chart id.", str({ pattern: ID })), version: d("A range: >=, >, <=, <, =, ^, ~.", str()), optional: d("True: installed only when the owner wants it.", { type: "boolean" }) }, ["id", "version"]))),
     })),
     capabilities: d("What the server must be allowed to do: exactly those of the executors the chart names.", arr({ enum: ["ask", "setup", "install"] })),
-    needs: d("What it needs (a mind, a channel, a browser, embeddings, a database), by id; the kind comes from the id (`mind`, `channel`, `browser`, `embeddings`, `database`, `<kind>-<name>`). `runtime` narrows the runtime it runs on.", { type: "object", propertyNames: { pattern: PART }, properties: { runtime: d("The runtimes it may run on (absent: any; the machine's runtime is reused).", obj({
+    needs: d("What it needs (a mind, a channel, a browser, embeddings, a database, a voice, a transcription), by id; the kind comes from the id (`mind`, `channel`, `browser`, `embeddings`, `database`, `speech`, `transcription`, `<kind>-<name>`). `runtime` narrows the runtime it runs on.", { type: "object", propertyNames: { pattern: PART }, properties: { runtime: d("The runtimes it may run on (absent: any; the machine's runtime is reused).", obj({
       accept: d("The runtimes allowed, by id (`alta runtime list`).", arr(str({ pattern: RUNTIME_ID.source }), { minItems: 1 })),
       prefer: d("The order when the machine has no runtime yet, by id.", arr(str({ pattern: RUNTIME_ID.source }), { minItems: 1 })),
       why: text("Why it needs these runtimes"),

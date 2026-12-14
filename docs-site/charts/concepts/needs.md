@@ -37,7 +37,7 @@ About fifty lines fewer, and an owner whose machine thinks with a model on the m
 
 ## Writing a need
 
-- **The kind comes from the name.** `mind`, `channel` and `browser` are their own kind; `mind-deep` or `channel-alerts` take the kind of their first word. Write `"kind"` only for a name of your own: `"notify": { "kind": "channel" }`.
+- **The kind comes from the name.** `mind`, `channel`, `browser`, `embeddings`, `database`, `speech` (a voice that reads aloud) and `transcription` (voice notes turned into text) are their own kind; `mind-deep` or `channel-alerts` take the kind of their first word. Write `"kind"` only for a name of your own: `"notify": { "kind": "channel" }`.
 - **`{}` (or `true`) is broad**: any provider of that kind, and the owner's own choice is reused.
 - **Constrained**: `accept` lists the providers allowed, `features` what the provider must offer. A mind: `tools`, `vision`, `long-context`, `json`. A channel: `push` (it can write first), `reply`, `files`, `voice`, `buttons`. A browser: `downloads`, `uploads`, `headful` (a window on the owner's screen).
 - **A browser names its sites**: `"browser": { "sites": ["mail.google.com"] }`, the host names where the agent must be signed in. Each one is a sign-in step the owner does and an online service on the consent step ([Sign an agent in to a site](/charts/guides/browser-signin)).
