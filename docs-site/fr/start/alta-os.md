@@ -19,7 +19,7 @@ Alta OS est le moteur qui installe, prouve et répare les charts sur une machine
 
 <Step title="Télécharge-la" id="telecharge-la">
 
-Télécharge `Alta-OS-0.2.3-arm64.dmg` depuis la [version Alta OS 0.2.3](https://github.com/altasystem-ai/alta/releases/tag/v0.2.3) sur GitHub. L'app est signée avec un Developer ID et notarisée par Apple.
+Télécharge `Alta-OS-0.2.4-arm64.dmg` depuis la [version Alta OS 0.2.4](https://github.com/altasystem-ai/alta/releases/tag/v0.2.4) sur GitHub. L'app est signée avec un Developer ID et notarisée par Apple.
 
 </Step>
 
