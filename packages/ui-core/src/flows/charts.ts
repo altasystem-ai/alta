@@ -149,7 +149,7 @@ export interface DetailSetting {
   /** A need: its provider can be changed (a plan, then the owner's yes). */ need?: string;
   /** A value of the chart: changed with a new revision of its release (`valueOf`). */ valueId?: string;
 }
-export interface DetailLately { at: string; kind: "install" | "upgrade" | "change" | "rollback" | "repair"; version?: string; repair?: string }
+export interface DetailLately { at: string; kind: "install" | "upgrade" | "change" | "rollback" | "repair"; version?: string; repair?: string; auto?: boolean }
 export interface ChartDetail {
   id: string; title: Text; summary?: Text; icon?: string; version?: string; pinned?: boolean;
   /** The document's two axes for the release; absent when the document does not list it yet. */
@@ -191,7 +191,7 @@ export function chartDetailOf(c: ListedChart, doc: SystemDocument | null | undef
       const before = history.find(x => x.revision === h.revision - 1);
       const kind: DetailLately["kind"] = h.reason === "upgrade" && before?.version === h.version ? "change"
         : h.reason === "change" || h.reason === "rollback" || h.reason === "upgrade" ? h.reason : "install";
-      return { at: h.date, kind, version: h.version };
+      return { at: h.date, kind, version: h.version, ...(kind === "upgrade" && h.auto ? { auto: true } : {}) };
     }),
     ...(rel?.objects ?? []).flatMap(o => (o.lastRepair && o.lastRepair.result === "fixed" ? [{ at: o.lastRepair.at, kind: "repair" as const, repair: o.lastRepair.kind }] : [])),
   ].filter(l => l.at).sort((a, b) => (a.at < b.at ? 1 : -1)).slice(0, 6);

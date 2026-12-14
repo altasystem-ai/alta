@@ -106,6 +106,8 @@ export type ReleaseReason = (typeof RELEASE_REASONS)[number];
 export interface ReleaseRecord {
   chart: string; revision: number; version: string; digest: string; valuesDigest: string; values?: Record<string, unknown>;
   bindings?: Record<string, string>; date: string; reason: ReleaseReason; from?: number; kept?: string; migrated?: true;
+  /** An upgrade the automatic updates made, not the owner. */
+  auto?: true;
 }
 
 /** JSON with sorted keys: one text per value, whatever the order it was written in. */
@@ -128,6 +130,7 @@ function asRecord(x: unknown, migrated: boolean): ReleaseRecord | null {
     ...(o.bindings && typeof o.bindings === "object" && !Array.isArray(o.bindings) ? { bindings: Object.fromEntries(Object.entries(o.bindings).filter(([, v]) => typeof v === "string")) as Record<string, string> } : {}),
     date: String(o.date ?? o.installedAt ?? ""), reason,
     ...(Number.isInteger(o.from) ? { from: o.from as number } : {}), ...(typeof o.kept === "string" ? { kept: o.kept } : {}),
+    ...(o.auto === true && reason === "upgrade" ? { auto: true as const } : {}),
     ...(migrated ? { migrated: true as const } : {}),
   };
 }
@@ -175,6 +178,15 @@ export function revisionRefusal(installed: { version: string; pinned?: boolean; 
   if (reason !== "rollback" && parseVersion(installed.version) && parseVersion(target) && compareVersions(target, installed.version) < 0)
     return { refusal: "Downgrade", detail: `${target} is lower than the installed ${installed.version}: going back is a rollback (alta rollback)` };
   return null;
+}
+
+/**
+ * Whether automatic updates take this release to the catalog's version: a newer version, a release neither pinned
+ * (updates turned off) nor being removed. The upgrade keeps the release's values and bindings.
+ */
+export function updateDue(installed: { version: string; pinned?: boolean; removing?: boolean } | null | undefined, offered: unknown): boolean {
+  if (!installed || installed.pinned || installed.removing || typeof offered !== "string") return false;
+  return !!parseVersion(installed.version) && !!parseVersion(offered) && compareVersions(offered, installed.version) > 0;
 }
 
 /** The revision a rollback goes back to: the one asked, or the one before the current. */

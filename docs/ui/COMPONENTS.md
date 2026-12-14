@@ -857,12 +857,15 @@ it (`requires.charts`). It runs nothing.
 values (each value's label and the chosen choice's label, with "Change", but a value filled from the owner's own
 settings) and its needs (their provider, with "Change"); "Comes with"
 names each required chart with its state; "Lately" lists the revisions (`GET /api/charts/history`) and the repairs
-the guard made, newest first. No automatic-update switch: a chart changes version only when its owner upgrades it.
+the guard made, newest first ("Updated by itself" for an upgrade the automatic updates made). "Version" has the
+automatic-updates switch: on unless the release is pinned; while it is on, the server upgrades the chart when the
+catalog has a newer version, with its values and bindings (`updateDueCharts`, every six hours with `--allow-install`).
 
 **States.** Host: `empty | ready`. `state`, `row-words`: `data-health`; `late`: `data-kind="install | upgrade |
 change | rollback | repair"`.
 
-**Events.** `alta-chart-change` `{ chart, need }` or `{ chart, value }`, `alta-chart-remove` `{ chart }`. The page plays
+**Events.** `alta-chart-change` `{ chart, need }` or `{ chart, value }`, `alta-chart-updates` `{ chart, on }` (the
+page unpins or pins the release, `chartUpdates`), `alta-chart-remove` `{ chart }`. The page plays
 the change (the need's step; for a value, a new revision of the release with the value changed, `valueEditOf` and
 `valuesWith`, then its install quest) and the removal (the chart's remove quest).
 

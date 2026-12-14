@@ -115,6 +115,8 @@ the archive), never written.
 interface ReleaseRecord {
   chart: string; revision: number; version: string; digest: string; valuesDigest: string; values?: Record<string, unknown>;
   bindings?: Record<string, string>; date: string; reason: ReleaseReason; from?: number; kept?: string; migrated?: true;
+  /** An upgrade the automatic updates made, not the owner. */
+  auto?: true;
 }
 ```
 
@@ -174,6 +176,15 @@ again is allowed (new values, or the files written again).
 
 ```ts
 function revisionRefusal(installed: { version: string; pinned?: boolean; pinReason?: string } | null | undefined, target: string, reason: ReleaseReason): { refusal: UpgradeRefusal; detail: string } | null
+```
+
+### `updateDue` <Badge type="info" text="function" />
+
+Whether automatic updates take this release to the catalog's version: a newer version, a release neither pinned
+(updates turned off) nor being removed. The upgrade keeps the release's values and bindings.
+
+```ts
+function updateDue(installed: { version: string; pinned?: boolean; removing?: boolean } | null | undefined, offered: unknown): boolean
 ```
 
 ### `rollbackTarget` <Badge type="info" text="function" />

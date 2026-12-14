@@ -112,6 +112,8 @@ if (main && !GUARD) server.listen(PORT, BIND, () => {
   if (ipc && !HOSTED) setShell(ipc);
   // The Mac app's updates (lib/updater.mjs): checked now and then; the app quits for the swap when asked over IPC.
   startUpdates(ipc && !HOSTED ? ipc : null);
+  // The installed charts' updates (routes/charts.mjs): only when this server may install, never for the demo.
+  if (CAPS.install && !DEMO) void import("./routes/charts.mjs").then(m => m.startChartUpdates());
   // `alta install` finds this server through a 0600 file (lib/handshake.mjs); never for a hosted machine or a test.
   if (!HOSTED && process.env.ALTA_SANDBOX !== "1") {
     try { writeHandshake(HOME, { port, token: TOKEN }); } catch (e) { console.error(`alta cannot find this server: ${e.message}`); }
