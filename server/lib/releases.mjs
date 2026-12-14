@@ -197,6 +197,10 @@ function spaceCharts(scope, except) {
  */
 function refuseInSpace(c, scope) {
   if (scope === MACHINE) return;
+  // What the catalog greys (RoleMissing, ConnectionMissing) is never added: the plan's steps would act for a role or
+  // a connection that no instance of the space holds.
+  const blocked = spaceBlock(c, scope);
+  if (blocked) throw err(409, blocked.detail, blocked);
   // A runtime name the runtime cannot hold (RFC 0020 §5): `<space>--<id>` over 64 characters, a server's over 30.
   const long = SP.runtimeNamesTooLong(scope, c);
   if (long.length) throw err(409, long.map(x => `${x.name} is ${x.name.length} characters: the runtime takes ${x.max} at most for ${x.kind === "mcp" ? "an MCP server" : x.kind === "agent" ? "an agent" : "an automation"}; install it in a space with a shorter id`).join("\n"), { reason: "NameTooLong", names: long });
