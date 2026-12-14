@@ -46,7 +46,7 @@ export {
 } from "./flows/system";
 export { alertText, statusWord, systemReasonWords } from "./flows/system-words";
 export type {
-  CatalogChart, Compared, HealthStatus, SystemAlert, ObjectKind, OutsideObject, RepairPolicy, RepairResult, SyncStatus, SystemAction, SystemDocument,
+  CatalogChart, ChartListing, ListedChart, Compared, HealthStatus, SystemAlert, ObjectKind, OutsideObject, RepairPolicy, RepairResult, SyncStatus, SystemAction, SystemDocument,
   SystemGroup, SystemGroupView, SystemItem, SystemObject, SystemReason, SystemRelease, SystemSource, SystemTab, SystemView, Todo,
 } from "./flows/system";
 // The Flows console, over the routes of /api/flows (the flows, their runs, a flow laid out as a graph, a step's words).

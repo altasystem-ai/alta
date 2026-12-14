@@ -16,8 +16,10 @@ import {
   type Alert, type Compared, type HealthStatus, type ObjectKind, type OutsideObject, type Reason, type RepairPolicy, type RepairResult,
   type SyncStatus, type SystemDocument, type SystemObject, type SystemRelease, type Todo,
 } from "../../../../core/system/document";
+import type { ChartListing } from "../../../../core/charts/listing";
+import type { ConditionReason } from "../../../../core/charts/conditions";
 import type { Text } from "../model";
-import { callerOver, fetchTransport, type AltaError, type ClientOptions, type Transport } from "../client";
+import { AltaError, callerOver, fetchTransport, type ClientOptions, type Transport } from "../client";
 
 export {
   HEALTH_STATUSES, OBJECT_KINDS, REPAIR_RESULTS, SYNC_REASONS, SYNC_STATUSES, SYSTEM_FORMAT, SYSTEM_REASONS, TODO_NEEDS, checkSystem,
@@ -46,13 +48,20 @@ export interface CatalogChart {
   /** The chart's agents (`{ id, name, summary? }`; a system chart's main agent last, `main`, without a summary): what
    *  an available chart would bring, and the grey line of an installed agent when its object has no `summary`. */
   agents?: { id: string; name: Text; summary?: Text }[];
+  /** Whether it can be added on this machine, and why not. */
+  installable?: { ok: true } | { ok: false; reason: ConditionReason; detail: string };
 }
+/** A row as a catalog reads it (RFC 0019, core/charts/listing.ts): the card, the previews, what comes with it, why not here. */
+export type ListedChart = CatalogChart & Partial<ChartListing>;
+export type { ChartListing };
 
 /** Where the view reads from: the owner's server, or the demo. */
 export interface SystemSource {
   /** The document, or null while the server has none for this machine yet (no name, or not written yet). */
   system(): Promise<SystemDocument | null>;
-  charts(): Promise<CatalogChart[]>;
+  charts(): Promise<ListedChart[]>;
+  /** A chart's icon or one of its previews (GET /api/charts/file), to show; undefined when there is none to read. */
+  file?(chart: string, file: string): Promise<Blob | undefined>;
   /** What it answered last: the server's document, or the demo's (shown as such). None: the server's. */
   mode?(): "live" | "demo" | undefined;
 }
@@ -205,7 +214,20 @@ const UNREAD = new Set(["NoTarget", "NoDocument"]);
 
 /** The owner's server: GET /api/system (the document) and GET /api/charts (the catalog), with the page's token. */
 export function systemSource(o: ClientOptions = {}): SystemSource {
-  return systemSourceOver(fetchTransport(o), o);
+  const base = (o.baseUrl ?? "").replace(/\/$/, "");
+  const doFetch = o.fetch ?? (typeof fetch === "function" ? fetch.bind(globalThis) : undefined);
+  return {
+    ...systemSourceOver(fetchTransport(o), o),
+    // Read with the token (an <img src> could not send it), shown from a blob.
+    async file(chart, file) {
+      if (!doFetch) throw new AltaError(0, "network");
+      const token = (typeof o.token === "function" ? o.token() : o.token) ?? "";
+      const r = await doFetch(`${base}/api/charts/file?id=${encodeURIComponent(chart)}&file=${encodeURIComponent(file)}`, { headers: token ? { "X-Alta-Token": token } : {}, credentials: "same-origin" });
+      if (r.status === 404) return undefined;
+      if (!r.ok) throw new AltaError(r.status, "error");
+      return r.blob();
+    },
+  };
 }
 /** The same over any transport (the tests give theirs). */
 export function systemSourceOver(transport: Transport, o: Pick<ClientOptions, "token"> = {}): SystemSource {
@@ -216,7 +238,7 @@ export function systemSourceOver(transport: Transport, o: Pick<ClientOptions, "t
       if ((e as AltaError).status === 404 && UNREAD.has((e as AltaError).reason ?? "")) return null;
       throw e;
     }),
-    charts: () => call<{ charts?: CatalogChart[] }>("GET", "/api/charts").then(r => r.charts ?? []),
+    charts: () => call<{ charts?: ListedChart[] }>("GET", "/api/charts").then(r => r.charts ?? []),
   };
 }
 
@@ -245,6 +267,7 @@ export function liveOrDemo(live: SystemSource, demo: SystemSource, said: (mode: 
     system: () => { const p = pick(s => s.system()); reading = p.catch(() => {}); return p; },
     // The document decides: the catalog is read from the same side once it is known.
     charts: async () => { if (!mode) await reading; return mode === "demo" ? demo.charts() : live.charts(); },
+    file: async (chart, file) => { if (!mode) await reading; return (mode === "demo" ? demo : live).file?.(chart, file); },
     mode: () => mode,
   };
 }

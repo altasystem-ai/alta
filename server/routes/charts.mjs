@@ -3,6 +3,9 @@
 // machine is then a step of the install plan (the game shows it as a quest), with its own plan card and the owner's yes.
 //
 //   GET  /api/charts                  { charts: [{ id, version, kind, title, summary, installable, installed?, values }] }
+//                                     and what a catalog shows (RFC 0019, core/charts/listing.ts): status, listed,
+//                                     categories, why, icon, previews, resources, comesWith, signins, services, off
+//   GET  /api/charts/file?id=<id>&file=<path>  the chart's icon or one of its previews (png, webp, opus, mp3), read only
 //   GET  /api/charts/history?id=<id>  { chart, current, releases: [ReleaseRecord] }      read only: its revisions
 //   POST /api/charts/template         { id, values? } → { chart, from, digest, installable, plan, release?, refused?,
 //                                     edited?, rewrite? }  read only: what installing or upgrading does (`plan`: the
@@ -40,9 +43,11 @@
 //   POST /api/charts/forget           { id } → { ok, chart }  after the remove quest        capability install
 
 import { readBody, send } from "../http.mjs";
+
+const FILE_TYPES = { ".png": "image/png", ".webp": "image/webp", ".opus": "audio/ogg", ".mp3": "audio/mpeg" };
 import { describeHost } from "../lib/mode.mjs";
 import { installedChart, release } from "../lib/charts.mjs";
-import { NOT_SERVED, admit, answer, catalog, change, changePlan, consent, forget, history, markRemoving, pin, rollback, rollbackPlan, template, unpin } from "../lib/releases.mjs";
+import { NOT_SERVED, admit, answer, catalog, catalogFile, change, changePlan, consent, forget, history, markRemoving, pin, rollback, rollbackPlan, template, unpin } from "../lib/releases.mjs";
 import { freshen, servesPlan } from "../game.mjs";
 import { count } from "../lib/telemetry.mjs";
 import { refreshSoon, refreshSystem } from "../system/refresh.mjs";
@@ -71,6 +76,14 @@ const revOf = b => (b?.revision === undefined || b?.revision === null ? undefine
 
 export default [
   { method: "GET", path: "/api/charts", handler: (req, res) => reply(res, () => ({ charts: catalog(describeHost()) })) },
+  { method: "GET", path: "/api/charts/file", handler: (req, res) => {
+    const q = new URL(req.url, "http://x").searchParams;
+    const file = q.get("file") ?? "", type = FILE_TYPES[(/\.[a-z0-9]+$/i.exec(file)?.[0] ?? "").toLowerCase()];
+    try {
+      if (!type) return send(res, 404, { error: "not found" });
+      return send(res, 200, catalogFile(q.get("id") ?? "", file), type);
+    } catch (e) { return send(res, e.status ?? 500, e.body ?? { error: "server error" }); }
+  } },
   { method: "GET", path: "/api/charts/history", handler: (req, res) => reply(res, () => {
     const id = new URL(req.url, "http://x").searchParams.get("id") ?? "";
     return { chart: id, current: release(id)?.revision ?? null, releases: history(id) };

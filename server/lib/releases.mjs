@@ -51,6 +51,7 @@ const N = await core("charts/needs.ts");
 const B = await core("charts/bindings.ts");
 const CONDS = await core("charts/conditions.ts");
 const OWN = await core("charts/owners.ts");
+const L = await core("charts/listing.ts");
 
 const err = (status, error, extra = {}) => Object.assign(new Error(error), { status, body: { error, ...extra } });
 const readJson = f => { try { return JSON.parse(readFileSync(f, "utf8")); } catch { return null; } };
@@ -151,6 +152,20 @@ export function catalogAgents(c) {
   return out;
 }
 
+/** A file of a chart of the catalog that a page may show: its icon or one of its previews, inside its folder. */
+export function catalogFile(id, file) {
+  const folder = catalogFolders().get(id);
+  if (!folder) throw err(404, "not found");
+  const c = readJson(join(folder, "chart.json"));
+  if (!L.servedFiles(c).includes(file)) throw err(404, "not found");
+  const path = join(folder, file);
+  let real;
+  try { real = realpathSync(path); } catch { throw err(404, "not found"); }
+  // A link that leaves the chart folder is never followed.
+  if (!real.startsWith(realpathSync(folder) + sep) || !statSync(real).isFile()) throw err(404, "not found");
+  return readFileSync(real);
+}
+
 /** The catalog as the page reads it. */
 export function catalog(host) {
   const have = installed();
@@ -161,6 +176,8 @@ export function catalog(host) {
       id, version: c.version, kind: c.kind, title: c.title, summary: c.summary, origin: c.origin ?? "community", price: c.price,
       installable: P.installability(c, host, ownerSetup()), ...(have[id] ? { installed: have[id] } : {}), ...(r?.removing ? { removing: true } : {}),
       values: c.values ?? {}, ...(c.needs ? { needs: N.bind(c, ownerSetup(), host) } : {}), agents: catalogAgents(c),
+      // What a catalog shows before it is added (RFC 0019): the card, the previews, what comes with it, why not here.
+      ...L.listingOf(c, host, ownerSetup()),
     };
   });
 }

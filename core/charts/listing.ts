@@ -1,0 +1,96 @@
+// What a catalog shows of a chart before it is added (RFC 0019): its card (title, summary, why, icon, categories), what
+// it makes (`previews`), what comes with it (`requires.charts`), what it connects (`signins`), what goes online
+// (`external.services`), what it takes of the machine (`resources`), and, on this machine, why it cannot be added. Pure:
+// the server gives each row of GET /api/charts these fields, an interface draws them.
+
+import type { Text } from "../steps/text";
+import { supports, type Host, type Support } from "../platform/platform";
+import { missing, shortText, type Resources } from "../platform/resources";
+import { CHART_STATUSES, previewKind, type ChartStatus } from "./chart";
+import { bind, type Setup } from "./needs";
+import type { When } from "./values";
+
+export interface ListedPreview { file: string; kind: "image" | "audio"; caption: Text; when?: When }
+export interface ChartListing {
+  status: ChartStatus;
+  /** Listed as a card: it has a category, or it is announced. A chart with neither only comes with another one. */
+  listed: boolean;
+  categories: string[];
+  why?: Text;
+  /** The icon's file in the chart folder (served by GET /api/charts/file). */
+  icon?: string;
+  previews: ListedPreview[];
+  resources?: Resources;
+  /** The charts installed first (`requires.charts`), in order; `optional`: only when the owner wants it. */
+  comesWith: { id: string; optional?: true }[];
+  /** What it connects, by sign-in: its executor and, for a sign-in tool, the tool. */
+  signins: { id: string; use: string; tool?: string; flow?: string }[];
+  /** The online services it talks to, and what leaves the machine. */
+  services: { id: string; name: string; account?: string; data?: string[]; required?: boolean }[];
+  /** Why this machine cannot take it, in a sentence (its resources, else a need no provider here fits). */
+  off?: Text;
+}
+
+const isObj = (x: unknown): x is Record<string, unknown> => !!x && typeof x === "object" && !Array.isArray(x);
+const isText = (t: unknown): t is { en: string; fr: string } => isObj(t) && typeof t.en === "string" && typeof t.fr === "string";
+
+const OS_NAME: Record<string, string> = { macos: "macOS", linux: "Linux", windows: "Windows" };
+const NEED_WORDS: Record<string, Text> = {
+  gui: { en: "a screen session", fr: "une session à l'écran" }, audio: { en: "sound", fr: "le son" },
+  gpu: { en: "a graphics processor", fr: "un processeur graphique" }, keychain: { en: "a keychain", fr: "un trousseau" },
+  sudo: { en: "administrator rights", fr: "les droits d'administration" }, terminal: { en: "a terminal", fr: "un terminal" },
+  "local-device": { en: "a device nearby", fr: "un appareil à proximité" },
+};
+/** Why a chart does not run on this machine at all, in a sentence; undefined when it does. */
+function supportWords(s: ReturnType<typeof supports>, host: Host): Text | undefined {
+  if (s.ok) return undefined;
+  if (s.reason === "os") { const on = (s.detail ?? "").replace(/^only on /, "").split(", ").map(x => OS_NAME[x] ?? x).join(", "); return { en: `Runs on ${on} only.`, fr: `Tourne sur ${on} seulement.` }; }
+  if (s.reason === "hosted") return { en: "Not on a hosted machine.", fr: "Pas sur une machine hébergée." };
+  if (s.reason === "arch") return { en: `Not on this processor (${host.arch}).`, fr: `Pas sur ce processeur (${host.arch}).` };
+  if (s.reason === "version") { const v = (s.detail ?? "").replace(/^needs \S+ /, "").replace(/ or later$/, ""); return { en: `Needs ${OS_NAME[host.os] ?? host.os} ${v} or later.`, fr: `Demande ${OS_NAME[host.os] ?? host.os} ${v} ou plus récent.` }; }
+  if (s.reason === "needs") {
+    const ns = (s.detail ?? "").replace(/^needs /, "").split(", ").map(n => NEED_WORDS[n] ?? { en: n, fr: n });
+    return { en: `Needs ${ns.map(n => n.en).join(", ")}.`, fr: `Demande ${ns.map(n => n.fr).join(", ")}.` };
+  }
+  return { en: "Not on this machine.", fr: "Pas sur cette machine." };
+}
+
+/** The listing of a chart as read from its folder (fields it does not have are left out or empty). */
+export function listingOf(c: unknown, host?: Host, setup: Setup = {}): ChartListing {
+  const o = isObj(c) ? c : {};
+  const status = (CHART_STATUSES as readonly unknown[]).includes(o.status) ? (o.status as ChartStatus) : "ready";
+  const categories = Array.isArray(o.categories) ? o.categories.filter((x): x is string => typeof x === "string") : [];
+  const previews = (Array.isArray(o.previews) ? o.previews : []).flatMap((p): ListedPreview[] => {
+    const kind = isObj(p) ? previewKind(p.file) : undefined;
+    return isObj(p) && kind && isText(p.caption) ? [{ file: p.file as string, kind, caption: p.caption, ...(isObj(p.when) ? { when: p.when as unknown as When } : {}) }] : [];
+  });
+  const req = isObj(o.requires) && Array.isArray(o.requires.charts) ? o.requires.charts : [];
+  const comesWith = req.filter(isObj).filter(r => typeof r.id === "string").map(r => ({ id: r.id as string, ...(r.optional === true ? { optional: true as const } : {}) }));
+  const signins = Object.entries(isObj(o.signins) ? o.signins : {}).filter(([, s]) => isObj(s)).map(([id, s]) => {
+    const x = s as Record<string, unknown>, a = isObj(x.args) ? x.args : {};
+    return { id, use: String(x.use ?? ""), ...(typeof a.tool === "string" ? { tool: a.tool } : {}), ...(typeof a.flow === "string" ? { flow: a.flow } : {}) };
+  });
+  const svc = isObj(o.external) && Array.isArray(o.external.services) ? o.external.services : [];
+  const services = svc.filter(isObj).map(s => ({
+    id: String(s.id ?? ""), name: String(s.name ?? s.id ?? ""), ...(typeof s.account === "string" ? { account: s.account } : {}),
+    ...(Array.isArray(s.data) ? { data: s.data.filter((x): x is string => typeof x === "string") } : {}), ...(s.required === false ? { required: false } : {}),
+  }));
+  const resources = isObj(o.resources) ? (o.resources as Resources) : undefined;
+  let off: Text | undefined;
+  if (host) {
+    off = supportWords(supports(o.support as Support | undefined, host), host);
+    if (!off) off = shortText(missing(resources, host)) ?? undefined;
+    if (!off && isObj(o.needs)) off = Object.values(bind(o as never, setup, host)).find(b => b.status === "unmet")?.reason ?? undefined;
+  }
+  return {
+    status, listed: categories.length > 0 || status === "soon", categories,
+    ...(isText(o.why) ? { why: o.why } : {}), ...(typeof o.icon === "string" ? { icon: o.icon } : {}),
+    previews, ...(resources ? { resources } : {}), comesWith, signins, services, ...(off ? { off } : {}),
+  };
+}
+
+/** The files of a chart a catalog may serve: its icon and its previews (shown or played, never run). */
+export function servedFiles(c: unknown): string[] {
+  const l = listingOf(c);
+  return [...(l.icon ? [l.icon] : []), ...l.previews.map(p => p.file)];
+}

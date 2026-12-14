@@ -13,8 +13,14 @@ import rhythms from "../../../../modules/rhythms/chart.json";
 import sunrise from "../../../../modules/sunrise/chart.json";
 import localVoice from "../../../../modules/local-voice/chart.json";
 import peopleDigest from "../../../../modules/people-digest/chart.json";
+import ipad from "../../../../modules/ipad/chart.json";
+import remarkable from "../../../../modules/remarkable/chart.json";
+import localTranscription from "../../../../modules/local-transcription/chart.json";
+import driveIngest from "../../../../modules/external-drive-ingest/chart.json";
+import { listingOf } from "../../../../core/charts/listing";
+import type { Host } from "../../../../core/platform/platform";
 import type { SystemDocument } from "../../../../core/system/document";
-import type { CatalogChart, SystemSource } from "../flows/system";
+import type { ListedChart, SystemSource } from "../flows/system";
 import type { Text } from "../model";
 
 /** The demo machine's document, as `alta --demo` serves it (its `at` aside, set there to the moment it is served). */
@@ -24,20 +30,22 @@ type ChartJson = {
   id: string; version: string; kind: string; origin?: string; title?: Text; summary?: Text;
   agents?: { id: string; name?: Text; summary?: Text }[]; main?: { name?: unknown };
 };
+/** The demo's Mac (64 GB, Apple silicon): what the catalog says this machine can take. */
+const DEMO_HOST: Host = { os: "macos", arch: "arm64", mode: "local", has: ["gui", "audio", "keychain", "terminal", "local-device", "sudo"], machine: { cpu: 12, memory: 64 * 2 ** 30, disk: 900 * 2 ** 30, gpu: true } };
 const installed = new Map(DEMO_SYSTEM.releases.map(r => [r.chart, r.version]));
 /** A chart's row of GET /api/charts (server/lib/releases.mjs `catalog`, `catalogAgents`), from its chart.json. */
-function row(c: ChartJson): CatalogChart {
+function row(c: ChartJson): ListedChart {
   const agents = (c.agents ?? []).map(a => ({ id: a.id, name: a.name ?? { en: a.id, fr: a.id }, ...(a.summary ? { summary: a.summary } : {}) }));
   if (c.kind === "system" && c.main) agents.push({ id: "main", name: { en: "Main agent", fr: "Agent principal" } });
   const have = installed.get(c.id);
   return {
     id: c.id, version: c.version, kind: c.kind, origin: c.origin ?? "community", ...(c.title ? { title: c.title } : {}),
-    ...(c.summary ? { summary: c.summary } : {}), ...(have ? { installed: have } : {}), agents,
+    ...(c.summary ? { summary: c.summary } : {}), ...(have ? { installed: have } : {}), agents, ...listingOf(c, DEMO_HOST),
   };
 }
 
-/** The demo's catalog: the six installed charts, then two only available. */
-export const DEMO_CATALOG: CatalogChart[] = ([altaOs, briefing, coreAgents, google, rhythms, sunrise, localVoice, peopleDigest] as ChartJson[]).map(row);
+/** The demo's catalog: the six installed charts, then the ones only available. */
+export const DEMO_CATALOG: ListedChart[] = ([altaOs, briefing, coreAgents, google, rhythms, sunrise, localVoice, peopleDigest, ipad, remarkable, localTranscription, driveIngest] as unknown as ChartJson[]).map(row);
 
 /** The demo's source. `delay` (ms) makes the loading state visible. */
 export function systemDemo(o: { fail?: boolean; empty?: boolean; unread?: boolean; delay?: number } = {}): SystemSource {
