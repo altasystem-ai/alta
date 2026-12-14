@@ -99,7 +99,17 @@ instances of a space declare with `share: "space"` is one server of the space (R
 while one of them is installed.
 
 ```ts
-function sharedWith(c: Pick<Chart, "id" | "agents" | "automations" | "mcp">, others: readonly Pick<Chart, "id" | "agents" | "automations" | "mcp">[]): Record<string, string>
+function sharedWith(c: Pick<Chart, "id" | "agents" | "automations" | "mcp" | "space">, others: readonly Pick<Chart, "id" | "agents" | "automations" | "mcp" | "space">[]): Record<string, string>
+```
+
+### `usedLast` <Badge type="info" text="function" />
+
+The shared servers `c` uses that no other instance of its space (`others`) declares with `share: "space"` or uses:
+`c` is the last, so its removal takes them away (RFC 0020 §9, "taken away with the last instance that declares or
+uses it"). Normally empty: a server's declarer is removed last, as long as an instance uses it it keeps it.
+
+```ts
+function usedLast(c: Pick<Chart, "id" | "space">, others: readonly Pick<Chart, "id" | "mcp" | "space">[]): string[]
 ```
 
 ### `sharedHeld` <Badge type="info" text="function" />

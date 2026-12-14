@@ -127,6 +127,9 @@ interface PlanOptions {
   /** The servers this chart declares with `share: "space"` that an instance of its space installed before it registered
    *  already (RFC 0020 §9, core/charts/owners.ts `sharedHeld`): each one's step proves it is there, with no secret asked. */
   sharedHeld?: readonly string[];
+  /** The shared servers of its space this chart uses that no other instance declares or uses any more (RFC 0020 §9,
+   *  core/charts/owners.ts `usedLast`): its removal takes each away (a step `undo-uses-<server>`, `mcp.remove`). */
+  usedLast?: readonly string[];
   /** The channel group of its space each channel need goes to (RFC 0020 §8, the release's `talk`): the provider's
    *  connection steps run for that group (`space`, `talk`), each proven by `channel { id, group }`. */
   talk?: Readonly<Record<string, string>>;
