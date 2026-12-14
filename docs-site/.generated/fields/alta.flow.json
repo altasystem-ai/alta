@@ -370,7 +370,7 @@
      "type": "string",
      "required": false,
      "description": "The event's name: one of the catalog (`audio.transcribed`, `agent.refused`, `flow.run.done`…), or `custom.<name>` for an event of the owner's own programs.",
-     "bounds": "matches `^(flow\\.run\\.started|flow\\.run\\.done|flow\\.run\\.failed|flow\\.run\\.cancelled|flow\\.step\\.started|flow\\.step\\.done|flow\\.step\\.failed|agent\\.asked|agent\\.answered|agent\\.failed|agent\\.refused|person\\.asked|person\\.answered|audio\\.received|audio\\.transcribed|custom(\\.[a-z][a-z0-9-]{0,31}){1,3}|chart\\.([a-z][a-z0-9-]{1,40})\\.([a-z][a-z0-9-]{0,31}(?:\\.[a-z][a-z0-9-]{0,31}){0,2}))$`"
+     "bounds": "matches `^(flow\\.run\\.started|flow\\.run\\.done|flow\\.run\\.failed|flow\\.run\\.cancelled|flow\\.step\\.started|flow\\.step\\.done|flow\\.step\\.failed|agent\\.asked|agent\\.answered|agent\\.failed|agent\\.refused|person\\.asked|person\\.answered|decision\\.opened|decision\\.closed|thread\\.opened|thread\\.answered|thread\\.closed|audio\\.received|audio\\.transcribed|knowledge\\.block\\.proposed|knowledge\\.block\\.confirmed|knowledge\\.block\\.declined|knowledge\\.block\\.cleared|knowledge\\.document\\.added|knowledge\\.document\\.confirmed|custom(\\.[a-z][a-z0-9-]{0,31}){1,3}|chart\\.([a-z][a-z0-9-]{1,40})\\.([a-z][a-z0-9-]{0,31}(?:\\.[a-z][a-z0-9-]{0,31}){0,2}))$`"
     },
     {
      "name": "on.when",
@@ -616,7 +616,8 @@
      "depth": 1,
      "type": "string",
      "required": false,
-     "description": "A note; ignored."
+     "description": "A note; ignored.",
+     "when": "when `agreeable` is `true`"
     },
     {
      "name": "steps.id",
@@ -625,7 +626,8 @@
      "type": "string",
      "required": true,
      "description": "The step's id, unique, never an input's name. An instance of a step with `each` is `<id>@<item>`.",
-     "bounds": "matches `^[a-z][a-z0-9-]{0,31}$`"
+     "bounds": "matches `^[a-z][a-z0-9-]{0,31}$`",
+     "when": "when `agreeable` is `true`"
     },
     {
      "name": "steps.title",
@@ -633,7 +635,8 @@
      "depth": 1,
      "type": "map of string",
      "required": true,
-     "description": "The step's title, as people read it."
+     "description": "The step's title, as people read it.",
+     "when": "when `agreeable` is `true`"
     },
     {
      "name": "steps.title.en",
@@ -655,7 +658,8 @@
       "agent",
       "script",
       "human"
-     ]
+     ],
+     "when": "when `agreeable` is `true`"
     },
     {
      "name": "steps.agent",
@@ -664,7 +668,8 @@
      "type": "string",
      "required": false,
      "description": "An agent step: the agent of the flow's chart that does it.",
-     "bounds": "matches `^[a-z][a-z0-9-]{0,31}$`"
+     "bounds": "matches `^[a-z][a-z0-9-]{0,31}$`",
+     "when": "when `agreeable` is `true`"
     },
     {
      "name": "steps.run",
@@ -673,7 +678,8 @@
      "type": "string",
      "required": false,
      "description": "A script step: its program, a file of the flow's folder (`.mjs`, `.js`, `.py`, `.sh`).",
-     "bounds": "matches `^[a-z0-9][a-z0-9._/-]{0,120}\\.(mjs|js|py|sh)$`"
+     "bounds": "matches `^[a-z0-9][a-z0-9._/-]{0,120}\\.(mjs|js|py|sh)$`",
+     "when": "when `agreeable` is `true`"
     },
     {
      "name": "steps.service",
@@ -682,7 +688,8 @@
      "type": "string",
      "required": false,
      "description": "The online service the step calls, an id of `services`: the step gets its secret.",
-     "bounds": "matches `^[a-z][a-z0-9-]{0,31}$`"
+     "bounds": "matches `^[a-z][a-z0-9-]{0,31}$`",
+     "when": "when `agreeable` is `true`"
     },
     {
      "name": "steps.retry",
@@ -690,7 +697,8 @@
      "depth": 1,
      "type": "object",
      "required": false,
-     "description": "An agent or script step: how many times a failure is tried again, and how long to wait between."
+     "description": "An agent or script step: how many times a failure is tried again, and how long to wait between.",
+     "when": "when `agreeable` is `true`"
     },
     {
      "name": "steps.retry.times",
@@ -717,7 +725,8 @@
      "type": "object[]",
      "required": false,
      "description": "The events the engine says when the step is done (alta-event-0.1): 1 to 4. Said once per instance of the step, never when it fails.",
-     "bounds": "1 to 4 items"
+     "bounds": "1 to 4 items",
+     "when": "when `agreeable` is `true`"
     },
     {
      "name": "steps.emits.$comment",
@@ -759,12 +768,59 @@
      "depth": 1,
      "type": "enum",
      "required": false,
-     "description": "A human step: `review` (yes, or no with a comment), `files` or `text`.",
+     "description": "A human step: `review` (yes, or no with a comment), `files`, `text` or `pick` (keep some of the items an earlier step proposed).",
      "values": [
       "review",
       "files",
-      "text"
-     ]
+      "text",
+      "pick"
+     ],
+     "when": "when `agreeable` is `true`"
+    },
+    {
+     "name": "steps.items",
+     "anchor": "flow-steps-items",
+     "depth": 1,
+     "type": "string",
+     "required": false,
+     "description": "A pick: the name an earlier step writes; its folder holds `items.json`, the 1 to 50 items the person keeps some of.",
+     "bounds": "matches `^[a-z][a-z0-9-]{0,31}$`",
+     "when": "when `agreeable` is `true`"
+    },
+    {
+     "name": "steps.pick",
+     "anchor": "flow-steps-pick",
+     "depth": 1,
+     "type": "object",
+     "required": false,
+     "description": "A pick: how many items may be kept.",
+     "when": "when `agreeable` is `true`"
+    },
+    {
+     "name": "steps.pick.min",
+     "anchor": "flow-steps-pick-min",
+     "depth": 2,
+     "type": "integer",
+     "required": false,
+     "description": "At least this many, 0 to 50. Default 0.",
+     "bounds": "0 to 50"
+    },
+    {
+     "name": "steps.pick.max",
+     "anchor": "flow-steps-pick-max",
+     "depth": 2,
+     "type": "integer",
+     "required": false,
+     "description": "At most this many, 1 to 50. Default: all the items.",
+     "bounds": "1 to 50"
+    },
+    {
+     "name": "steps.agreeable",
+     "anchor": "flow-steps-agreeable",
+     "depth": 1,
+     "type": "true",
+     "required": false,
+     "description": "A review: `true` lets the owner give a standing agreement that answers it yes, within limits. Never on a review whose run goes on into a paid service before the next person."
     },
     {
      "name": "steps.to",
@@ -772,7 +828,8 @@
      "depth": 1,
      "type": "map of string",
      "required": false,
-     "description": "A human step: who is asked (`the client`), shown to people only."
+     "description": "A human step: who is asked (`the client`), shown to people only.",
+     "when": "when `agreeable` is `true`"
     },
     {
      "name": "steps.to.en",
@@ -790,7 +847,8 @@
      "type": "string",
      "required": false,
      "description": "The instructions, a Markdown file of the folder: given to the agent, or shown to the person.",
-     "bounds": "matches `^[a-z0-9][a-z0-9._/-]{0,120}\\.md$`"
+     "bounds": "matches `^[a-z0-9][a-z0-9._/-]{0,120}\\.md$`",
+     "when": "when `agreeable` is `true`"
     },
     {
      "name": "steps.after",
@@ -798,7 +856,8 @@
      "depth": 1,
      "type": "string[]",
      "required": false,
-     "description": "The steps that must be done (or skipped) before this one starts."
+     "description": "The steps that must be done (or skipped) before this one starts.",
+     "when": "when `agreeable` is `true`"
     },
     {
      "name": "steps.each",
@@ -807,7 +866,8 @@
      "type": "string",
      "required": false,
      "description": "A choices input, or a list an earlier step writes (a name of its `writes`, with `items.json` in its folder): the step runs once per item.",
-     "bounds": "matches `^[a-z][a-z0-9-]{0,31}$`"
+     "bounds": "matches `^[a-z][a-z0-9-]{0,31}$`",
+     "when": "when `agreeable` is `true`"
     },
     {
      "name": "steps.when",
@@ -815,7 +875,8 @@
      "depth": 1,
      "type": "object",
      "required": false,
-     "description": "The step exists only when an optional input was given, or only when it was left out."
+     "description": "The step exists only when an optional input was given, or only when it was left out.",
+     "when": "when `agreeable` is `true`"
     },
     {
      "name": "steps.when.input",
@@ -844,7 +905,8 @@
      "depth": 1,
      "type": "string[]",
      "required": false,
-     "description": "What the step reads: inputs, or names written by a step before it."
+     "description": "What the step reads: inputs, or names written by a step before it.",
+     "when": "when `agreeable` is `true`"
     },
     {
      "name": "steps.writes",
@@ -852,7 +914,8 @@
      "depth": 1,
      "type": "string[]",
      "required": false,
-     "description": "What the step writes: one folder per name (per item with `each`); each name is written by one step only."
+     "description": "What the step writes: one folder per name (per item with `each`); each name is written by one step only.",
+     "when": "when `agreeable` is `true`"
     },
     {
      "name": "steps.verdict",
@@ -860,7 +923,8 @@
      "depth": 1,
      "type": "object",
      "required": false,
-     "description": "The step says yes or no; a no sends the work back to `back` with the comment."
+     "description": "The step says yes or no; a no sends the work back to `back` with the comment.",
+     "when": "when `agreeable` is `true`"
     },
     {
      "name": "steps.verdict.back",
@@ -901,7 +965,8 @@
       "mind.choice",
       "mind.local",
       "transcription"
-     ]
+     ],
+     "when": "when `agreeable` is `true`"
     },
     {
      "name": "steps.tools",
@@ -909,7 +974,8 @@
      "depth": 1,
      "type": "string[]",
      "required": false,
-     "description": "An agent step: the Alta tools the agent must be allowed (alta-runtime §6)."
+     "description": "An agent step: the Alta tools the agent must be allowed (alta-runtime §6).",
+     "when": "when `agreeable` is `true`"
     },
     {
      "name": "steps.spends",
@@ -922,7 +988,8 @@
       "none",
       "model",
       "service"
-     ]
+     ],
+     "when": "when `agreeable` is `true`"
     },
     {
      "name": "steps.timeout",
@@ -931,7 +998,25 @@
      "type": "string",
      "required": false,
      "description": "How long the step may take: `90s`, `30m`, `2h`, `7d`. Default 1h for an agent or a script.",
-     "bounds": "matches `^([1-9][0-9]{0,3})(s|m|h|d)$`"
+     "bounds": "matches `^([1-9][0-9]{0,3})(s|m|h|d)$`",
+     "when": "when `agreeable` is `true`"
+    },
+    {
+     "name": "steps.requires",
+     "anchor": "flow-steps-requires",
+     "depth": 1,
+     "type": "object",
+     "required": false,
+     "description": "An agent step only: the blocks of the space's profile that must hold when the step would start; until they do, the step is `asking` (note `block:<key>`) and the run waits for the owner.",
+     "when": "when `agreeable` is `true`"
+    },
+    {
+     "name": "steps.requires.blocks",
+     "anchor": "flow-steps-requires-blocks",
+     "depth": 2,
+     "type": "map of enum",
+     "required": true,
+     "description": "1 to 8 blocks the flow's chart declares or reads, each `proposed` (at least proposed) or `confirmed`."
     },
     {
      "name": "outputs",
@@ -940,6 +1025,22 @@
      "type": "string[]",
      "required": false,
      "description": "What the run delivers: names written by steps."
+    },
+    {
+     "name": "requires",
+     "anchor": "flow-requires",
+     "depth": 0,
+     "type": "object",
+     "required": false,
+     "description": "The blocks of the space's profile that must hold for a run to start (alta-knowledge-0.1 §7). A person's start is refused with one line per block; a start by an event or a time starts nothing."
+    },
+    {
+     "name": "requires.blocks",
+     "anchor": "flow-requires-blocks",
+     "depth": 1,
+     "type": "map of enum",
+     "required": true,
+     "description": "1 to 8 blocks the flow's chart declares or reads, each `proposed` (at least proposed) or `confirmed`. A chart block is written by its id or as `<chart id>/<id>`."
     }
    ]
   }
