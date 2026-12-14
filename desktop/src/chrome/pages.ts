@@ -25,13 +25,16 @@ export const stepOf = (hash: string): string | undefined => SETUP.exec(hash)?.[2
  * What `#charts…` opens: the catalog (`#charts`), the page of a chart added (`#charts/<chart>`), or the drawer that adds
  * one (`#charts/<chart>/add`), or its removal (`#charts/<chart>/remove`: its remove quest, step by step).
  */
-export interface ChartsRoute { chart?: string; act?: "add" | "remove" }
-const CHARTS = /^#charts(?:\/([a-z0-9][a-z0-9-]{0,63})(?:\/(add|remove))?)?\/?$/;
+export interface ChartsRoute { chart?: string; act?: "add" | "remove" | "change"; value?: string }
+const CHARTS = /^#charts(?:\/([a-z0-9][a-z0-9-]{0,63})(?:\/(add|remove|change\/([a-z0-9][a-z0-9-]{0,63})))?)?\/?$/;
 export function chartsRouteOf(hash: string): ChartsRoute {
   const m = CHARTS.exec(hash);
-  return m?.[1] ? { chart: m[1], ...(m[2] ? { act: m[2] as "add" | "remove" } : {}) } : {};
+  if (!m?.[1]) return {};
+  if (m[3]) return { chart: m[1], act: "change", value: m[3] };
+  return { chart: m[1], ...(m[2] ? { act: m[2] as "add" | "remove" } : {}) };
 }
-export const chartsHash = (r: ChartsRoute) => (r.chart ? `#charts/${r.chart}${r.act ? `/${r.act}` : ""}` : "#charts");
+export const chartsHash = (r: ChartsRoute) =>
+  (r.chart ? `#charts/${r.chart}${r.act === "change" && r.value ? `/change/${r.value}` : r.act && r.act !== "change" ? `/${r.act}` : ""}` : "#charts");
 
 /** What `#flows…` opens: the list (no flow), a flow on a tab, or a run on a tab with maybe one instance open. */
 export interface FlowsRoute { flow?: string; run?: string; tab: "runs" | "graph" | "engine"; key?: string }
