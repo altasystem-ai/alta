@@ -43,6 +43,7 @@ export const EXECUTORS = [
   { id: "automation.enable", file: "automation-toggle.mjs", cap: "install", os: MAC_LINUX, hosted: true, writes: true, lot: "S2", undo: "auto", repair: "auto", args: { key: { kind: "text", pattern: KEY } } },
   { id: "automation.disable", file: "automation-toggle.mjs", cap: "install", os: MAC_LINUX, hosted: true, writes: true, lot: "S2", undo: "auto", args: { key: { kind: "text", pattern: KEY } } },
   { id: "skill.install", file: "skill-install.mjs", cap: "install", os: MAC_LINUX, hosted: true, writes: true, lot: "S2", undo: "none", repair: "auto", args: { ref: { kind: "text", pattern: "^@[a-z0-9][a-z0-9-]{0,38}/[a-z0-9][a-z0-9-]{0,63}$" }, chart: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,40}$", required: false } } },
+  { id: "skill.give", file: "skill-give.mjs", cap: "install", os: MAC_LINUX, hosted: true, writes: true, lot: "S2", undo: "none", args: { skill: { kind: "text", pattern: "^[a-z][a-z0-9-]{0,39}$" }, agent: { kind: "text", pattern: "^[a-z][a-z0-9-]{0,31}$" }, revision: { kind: "text", pattern: "^[1-9][0-9]{0,5}$", required: false } } },
   // The machine's base (engine/install-alta-os.sh). setup.base runs it from the Mac app (server/exec/setup-base.mjs):
   // the Mac password is typed in macOS's own dialog (sudo's askpass), never in the game. The other three, with no
   // screen needed (no GUI session, as over SSH): the Mac password typed in the card (sudo -A through a pipe the

@@ -34,6 +34,19 @@ export function slugOf(words) {
   return s || "topic";
 }
 
+/**
+ * A skill of the machine's store of skills (alta.skill/0.1), where the engine keeps what this flow delivers: its
+ * current revision and that revision's folder; null when the machine has none of that name.
+ */
+export function learnedSkill(name) {
+  const at = join(homedir(), ".local/share/alta/skills", name);
+  try {
+    const doc = JSON.parse(readFileSync(join(at, "skill.json"), "utf8"));
+    const dir = join(at, "revisions", String(doc.current));
+    return Number.isInteger(doc.current) && existsSync(join(dir, "SKILL.md")) ? { revision: doc.current, dir } : null;
+  } catch { return null; }
+}
+
 export const readJson = file => JSON.parse(readFileSync(file, "utf8"));
 export function writeJson(file, value) { writeFileSync(file, `${JSON.stringify(value, null, 2)}\n`); }
 export function folder(path) { mkdirSync(path, { recursive: true }); return path; }

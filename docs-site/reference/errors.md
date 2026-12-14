@@ -1819,6 +1819,12 @@ An output is written by no step, or the flow names no output (a warning).
 
 **Fix:** List in `outputs` names that steps write.
 
+### `flow.skills` {#flow-skills}
+
+A name of `skills` is written by no step, by a step that runs once per item, or is listed twice.
+
+**Fix:** List in `skills` names written by a step with no `each`: the folder holds a SKILL.md.
+
 ### `flow.approve` {#flow-approve}
 
 The flow runs scripts and its folder changed since the owner approved it.

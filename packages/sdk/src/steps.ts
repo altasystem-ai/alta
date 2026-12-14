@@ -61,6 +61,7 @@ export const EXECUTOR_GUIDE: Readonly<Record<string, string>> = {
   "flow.remove": "Takes a flow the chart added off the flows of the machine when the chart is removed. Its runs stay.",
   "mcp.remove": "Takes an MCP server the chart connected away from the runtime, with the secrets it wrote, when the chart is removed. A server the chart did not register stays.",
   "skill.install": "Installs a skill by its `@owner/name` from the runtime's skill registry, through the runtime.",
+  "skill.give": "Gives an agent a skill made on this machine (a flow's `skills`), by its name and a revision, through the runtime.",
   "setup.brew": "Installs Homebrew, in a Terminal window the owner watches (it asks for the Mac's password once).",
   "setup.base": "Installs the base programs of the machine, in a Terminal window the owner watches.",
   "setup.fresh-start": "Sets a previous Alta OS install and its runtime aside before a clean install: stops its services, backs up and renames its database, moves its folders to `~/Alta Backups/<time>/`. Deletes nothing; undone by `alta-fresh-start restore`.",
