@@ -121,6 +121,7 @@ export const CHART_DEFS: Record<string, Schema> = {
       channels: d("Channels it may write to: \"need:<id>\" (a channel need), or pinned (telegram, whatsapp).", arr({ anyOf: [{ enum: ["telegram", "whatsapp"] }, str({ pattern: "^need:[a-z][a-z0-9-]{0,31}$" })] })),
     }, ["tools"])),
     wake: d("Keys of the chart's automations that wake it.", arr(str({ pattern: KEY }))),
+    skills: d("The chart's own skills it gets in its workspace: slugs of `skills` entries { slug, path }.", arr(str({ pattern: "^[a-z0-9][a-z0-9-]{0,63}$" }), { uniqueItems: true })),
     watch: d("Alta's five-function wiring (Alta's charts only).", { type: "object" }),
     instance: d("Paths that are the owner's data, never shipped.", arr(str())),
     when: d("Only when a value is one of a list.", ref("when")),

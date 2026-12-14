@@ -1019,6 +1019,7 @@ agents: [ {
   channel?: "need:<id>" | { kind: "telegram" | "whatsapp" | "none", session?: string }
   permissions: Permissions
   wake?: string[]                       keys of `automations`
+  skills?: string[]                     slugs of the chart's own skills ({ slug, path }) it gets in its workspace
   watch?: { function, controller, mother, watches: string[] }     origin alta: the five-function wiring
   instance?: string[]                   paths that are the owner's data, never shipped
   when?: When
@@ -1063,6 +1064,13 @@ Rules:
 - **Words, not ids.** An interface shows a skill by its `title`, and without it by the name written in its `SKILL.md`
   (its id last). An agent's `summary` says in one sentence what it does. Both are optional; when written, they are a
   Text in English and French, like the chart's `title` and `summary` (`chart.texts`).
+- **An agent gets the skills its entry lists.** `skills` names, by slug, skills the chart ships itself (`skills[]`
+  entries `{ slug, path: "skills/<slug>" }`); `agent.create` gives each to that agent, in its own workspace (RFC 0027).
+  A slug that is not one of the chart's own skills, or that is listed twice, is refused (`chart.agent`). A skill of a
+  hub (`{ ref, version, sha256 }`) is installed by a part `skill.install`, never through this list. The skills are
+  text given to the agent, never run, like its files: a new revision that changes one writes the agent again, and a
+  skill can grow between versions (a skill made from reading notes replaces the one before under the same slug)
+  without the agent's entry changing.
 - `model: "need:<id>"` names a mind need, `channel: "need:<id>"` a channel need (section 4a): the agent never names its
   provider. The object forms are the pinned forms; they stay valid. For a core agent of origin `alta`, the engine maps a
   mind need to the agent's own decision `<agent id>-model` and a channel need to its channel answer.

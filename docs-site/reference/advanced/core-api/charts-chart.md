@@ -185,6 +185,8 @@ interface ChartAgent {
   channel?: string | { kind: "telegram" | "whatsapp" | "none"; session?: string };
   permissions: Permissions;
   wake?: string[];
+  /** The chart's own skills this agent gets in its workspace: slugs of `skills[]` entries `{ slug, path }` (§9). */
+  skills?: string[];
   watch?: { function: string; controller: string; mother: string; watches: string[] };
   instance?: string[];
   when?: When;

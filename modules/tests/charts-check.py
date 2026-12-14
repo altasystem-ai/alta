@@ -57,8 +57,8 @@ def main(repo):
             fail(f"{name}/chart.json: id {c.get('id')!r} must be the folder name")
         if not SEMVER.match(str(c.get("version", ""))):
             fail(f"{name}: version {c.get('version')!r} is not semver")
-        if c.get("kind") not in ("module", "package"):
-            fail(f"{name}: kind {c.get('kind')!r} (a modules folder holds modules and packages)")
+        if c.get("kind") not in ("module", "package", "agent", "team"):
+            fail(f"{name}: kind {c.get('kind')!r} (a modules folder holds modules, packages, agents and teams)")
         charts[name] = c
     known = set(charts) | {"alta-os", "core-agents"}
     mods = {k: c for k, c in charts.items() if c.get("kind") == "module"}
