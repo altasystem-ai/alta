@@ -1,6 +1,6 @@
 // The local model a runtime thinks with on this machine, as the engine's part `mind` picks it (engine/lib/alta_machine.py
 // `local_model_for_ram`): ALTA_LOCAL_MODEL, else qwen3:14b from 32 GB of memory, qwen3:8b from 16 GB, qwen3:4b below
-// (the memory of the machine as the server describes it). Shared by the OpenClaw bind (exec/mind-bind.mjs) and the
+// (the memory of the machine as the server describes it). Shared by the runtime adapter's mind bind and the
 // model an agent whose mind need is bound to `local` is given (server/runtimes/render-input.mjs, RFC 0028 §5).
 
 import { machineOf } from "./mode.mjs";

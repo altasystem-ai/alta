@@ -64,7 +64,7 @@ describe("Alta's own charts", () => {
     const errors = chartProblems(c, { files: readChartFolder(join(ROOT, f)), folder: basename(f), others: charts.filter(x => x.f !== f).map(x => x.c) } as never).filter(p => p.level !== "warning");
     expect(errors).toEqual([]);
   });
-  it("fifteen modules, the team cto, two charts announced, the core agents and alta-os; the packages renamed so no id is used twice", () => {
+  it("fifteen modules, the agent cto, two charts announced, the core agents and alta-os; the packages renamed so no id is used twice", () => {
     expect(charts.map(x => x.c.id).sort()).toEqual(["alta-os", "briefing", "core-agents", "cto", "external-drive-ingest", "flows-inngest", "google", "google-tools", "ipad", "library", "library-tools", "local-transcription", "local-tts", "local-voice", "notion", "people-digest", "remarkable", "remarkable-tools", "rhythms", "slack"]);
     expect(charts.filter(x => x.c.status === "soon").map(x => x.c.id).sort()).toEqual(["notion", "slack"]);
   });

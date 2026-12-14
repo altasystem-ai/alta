@@ -9,8 +9,8 @@
 
 ## Problem
 
-A team chart gives each agent its own mind: the format already lets an author write several mind needs
-(`mind-reviewer`, `mind-developer`, alta-chart-0.1 §4a) and point each agent at one (`"model": "need:mind-reviewer"`),
+A chart gives each of its agents of the runtime its own mind: the format already lets an author write several mind
+needs (`mind-fast`, `mind-deep`, alta-chart-0.1 §4a) and point each agent at one (`"model": "need:mind-deep"`),
 and the owner already changes each need's provider on the consent step. Four things stop it from working:
 
 1. **The agent is never given the mind.** `agent.render` receives a model only from a pinned `{ id }` or a `{ from:
@@ -19,28 +19,32 @@ and the owner already changes each need's provider on the consent step. Four thi
 2. **Each mind replaces the last one.** The generated part `bind-need-<id>` runs `runtime.bind { kind: "mind" }`,
    which sets the runtime's default model (`openclaw models auth login … --set-default`). A chart with a Claude need
    and a ChatGPT need leaves the runtime on whichever was bound last, and the `model` check of the first need fails.
-3. **A need says which provider, never how strong a model.** The team standards an owner wants to bring in (a
-   development team: an orchestrator, an architect, developers, a reviewer, an advisor) give each role a tier: the
-   strongest model to advise, a strong one to review, a mid one for volume, a light one for mechanical tasks. A chart
-   can only say it with `model`, which pins one provider's model and takes the choice of provider away from the owner.
+3. **A need says which provider, never how strong a model.** An agent that writes and an agent that checks its
+   work, or an agent that sorts messages and one that weighs a decision, do not need the same model: a light one for
+   mechanical tasks, a mid one for volume, a strong one for everyday work, the strongest to advise. A chart can only
+   say it with `model`, which pins one provider's model and takes the choice of provider away from the owner.
 4. **Gemini is not a mind.** The runtime the engine installs thinks with Gemini (OpenClaw's provider `google`, with a
    Gemini API key: `docs/providers/google.md` of OpenClaw 2026.12), but `PROVIDERS` has `claude`, `codex` and `local`
    only, so no need can be bound to it.
 
-The file the owner wanted: a `cto` team chart whose architect thinks with Claude, whose developer thinks with ChatGPT,
-whose second reviewer thinks with Gemini, each on the tier its role asks for, chosen per agent at install.
+The file the owner wanted: a team chart whose writer thinks with ChatGPT on a mid model and whose editor thinks with
+Gemini or Claude on a strong one, the provider of each chosen at install, and a technical lead (`modules/cto`) on a
+strong model of the provider the owner picks.
 
 ```json
 "needs": {
-  "mind-architect": { "tier": "strong", "prefer": ["claude", "codex", "gemini"] },
-  "mind-developer": { "tier": "mid" },
-  "mind-advisor": { "tier": "strongest" }
+  "mind-writer": { "tier": "mid", "prefer": ["codex", "claude", "gemini"] },
+  "mind-editor": { "tier": "strong" }
 },
 "agents": [
-  { "id": "architect", "model": "need:mind-architect", … },
-  { "id": "developer", "model": "need:mind-developer", … }
+  { "id": "writer", "model": "need:mind-writer", … },
+  { "id": "editor", "model": "need:mind-editor", … }
 ]
 ```
+
+This RFC concerns the agents of the runtime only. A development team installed in a project's repository keeps the
+model of each of its agents in its own files and moves them between tiers itself: it is RFC 0029's (projects and
+kits), which takes the provider `gemini` from here.
 
 ## Proposal
 
@@ -174,7 +178,7 @@ chart that uses `tier` or `gemini` sets `requires.alta` to this version.
 
 ## Alternatives
 
-- **An owner's value per agent with the model id** (`{ "from": "$developer-model" }`). It works today, but the owner
+- **An owner's value per agent with the model id** (`{ "from": "$writer-model" }`). It works today, but the owner
   types a model id, no sign-in is generated for its provider, and nothing proves it.
 - **The tier as an owner's choice.** Left for later: the chart knows what each role needs; the owner changes who.
 - **Gemini through the Gemini CLI.** OpenClaw no longer sets up a Gemini CLI sign-in (its page above), and Google
@@ -187,12 +191,12 @@ chart that uses `tier` or `gemini` sets `requires.alta` to this version.
 fix and errors anchor, the JSON schema, `docs/standards/alta-chart-0.1.md` §4a and §9,
 `docs/standards/alta-runtime-0.1.md` §3; `server/runtimes/render-input.mjs` (section 5); the OpenClaw adapter's
 `exec/mind-bind.mjs` and `checks/model.mjs`; the program `engine/scripts/brain/alta-mind-key` and its fake. The chart
-`modules/cto` is the example: a development team whose six agents each have a mind need with a tier.
+`modules/cto` is the example: a technical lead whose mind need asks for the tier `strong`; `tests/rfc-0028.test.ts`
+and `tests/mind-per-agent.test.ts` cover a team with two minds.
 
 ## Open questions
 
-- Installing one team per project: a chart instance per space (RFC 0020) gives each project its own team; until it
-  lands, a machine holds one team, whose `project` value names the repository.
+- A development team per project, and the model of each of its agents: RFC 0029 (kits), not this RFC.
 - An owner's choice of tier per agent, and a check that the account offers the tier's model.
 
 ## Changes during comment

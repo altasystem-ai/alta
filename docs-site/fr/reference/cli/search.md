@@ -115,7 +115,20 @@ alta search --kind agent --json
 ```json [Sortie]
 {
   "schema": "alta.search/1",
-  "charts": []
+  "charts": [
+    {
+      "repo": "modules",
+      "chart": "cto",
+      "version": "0.1.0",
+      "kind": "agent",
+      "summary": "The technical lead of an activity: keeps the picture of its software projects, the decisions that cross them, and writes the requests each project's development team works on.",
+      "title": "CTO",
+      "locality": "local-first",
+      "tier": "official",
+      "installable": true,
+      "installableVersion": "0.1.0"
+    }
+  ]
 }
 ```
 
