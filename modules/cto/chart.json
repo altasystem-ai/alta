@@ -113,7 +113,11 @@
         "channels": [
           "need:channel"
         ]
-      }
+      },
+      "skills": [
+        "tech-decision",
+        "team-request"
+      ]
     }
   ],
   "skills": [
