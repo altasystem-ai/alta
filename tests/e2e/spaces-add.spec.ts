@@ -81,7 +81,11 @@ test.describe("on a machine of its own", () => {
     expect((await post("/api/charts/install", { id: "alta-os", values: { name: "Nova", slug: "nova", "display-name": "Maya", language: "en", timezone: "Europe/Paris" } })).status).toBe(200);
     expect((await post("/api/charts/install", { id: "flows-inngest" })).status).toBe(200);
   });
-  test.afterAll(() => { server?.kill(); rmSync(home, { recursive: true, force: true }); });
+  // The server is gone before its home is: a write of its last moments would leave the folder not empty.
+  test.afterAll(async () => {
+    if (server && server.exitCode === null) { const gone = new Promise(ok => server!.once("exit", ok)); server.kill(); await gone; }
+    rmSync(home, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+  });
 
   /** Plays the drawer: each question kept as proposed unless a pick is given, then the one agreement; until the page leaves. */
   async function playDrawer(page: Page, picks: string[], agree: string) {
