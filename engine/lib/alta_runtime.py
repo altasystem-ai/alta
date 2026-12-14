@@ -76,7 +76,9 @@ TOOLS = (
        _tool("devices.use"), _tool("canvas.draw"),
        _tool("secrets.use", floor=1), _tool("computer.use", floor=1),
        _tool("media.see"), _tool("media.make", net=1), _tool("speech.say"),
-       _tool("memory.use", inner=1), _tool("todo.use", inner=1), _tool("owner.ask", inner=1), _tool("skills.read", inner=1)])
+       _tool("memory.use", inner=1), _tool("todo.use", inner=1), _tool("owner.ask", inner=1), _tool("skills.read", inner=1),
+       # The knowledge of the agent's space (alta-knowledge-0.1 §4), served by its instance's Alta server.
+       _tool("knowledge.read"), _tool("knowledge.search"), _tool("knowledge.write"), _tool("knowledge.propose")])
 TOOL_IDS = tuple(x["id"] for x in TOOLS)
 MCP_TOOL = re.compile(r"^mcp\.([a-z0-9][a-z0-9_-]*)\.([a-z0-9][a-z0-9_-]*)$")
 UNIT = re.compile(r"^[a-z][a-z0-9_.-]*$")

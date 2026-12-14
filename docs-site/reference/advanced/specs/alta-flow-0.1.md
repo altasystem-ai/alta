@@ -70,6 +70,7 @@ Flow {
   services?: Service[]
   steps: Step[]                          1 to 64
   outputs?: <name>[]                     what the run delivers
+  requires?: Requires                    the blocks of the space's profile a run waits for (§3.2)
 }
 Input {
   kind: "file" | "files" | "text" | "choice" | "choices"
@@ -102,6 +103,27 @@ Service {                                an online service a step calls (an exte
 
 Names (`<name>`: inputs, what steps write) and step ids match `^[a-z][a-z0-9-]{0,31}$`; a step id is never an input's
 name.
+
+### 3.2 Waiting for the profile of a space (`requires`)
+
+A flow, or an agent step, may wait for blocks of the profile of its space ([alta-knowledge-0.1](alta-knowledge-0.1)
+§7):
+
+```
+Requires { blocks: { <block>: "proposed" | "confirmed" } }   1 to 8; proposed means at least proposed
+```
+
+The blocks are ones the flow's `chart` declares or reads (`knowledge`, alta-chart-0.1 §9): its id, or `<chart id>/<id>`
+for a chart block. A flow with `requires` names its `chart`; a step's `requires` is on an agent step only
+(`flow.requires`). A flow whose requirement does not hold does not start: a person's start is refused with one line
+per block ("Waits for the block offer to be confirmed." / « Attend que le bloc offer soit confirmé. »); a start by an
+event or a time starts nothing and says why in the server's log of triggers. A step whose requirement does not hold
+when it would start is `asking` (§6) with `note: "block:<key>"`, and starts once the block holds. Every engine reads
+the profile through the same pure function, `blocksHold` ([`core/knowledge/profile.ts`](/reference/advanced/core-api/knowledge-profile)).
+
+```json
+"requires": { "blocks": { "offer": "confirmed", "voice": "proposed" } }
+```
 
 ### 3.1 Starting on an event (`on`)
 
@@ -171,6 +193,7 @@ Step {
   tools?: AltaTool[]                     by agent: alta-runtime §6, the tools it must be allowed for this step
   spends?: "none" | "model" | "service"
   timeout?: Duration                     90s, 30m, 2h, 7d; default 1h for an agent or a script
+  requires?: Requires                    by agent: the blocks it waits for before it starts (§3.2)
 }
 Emit {
   event: chart.<chart id>.<name> | custom.<name>      never a name of the catalog: the engine says those itself

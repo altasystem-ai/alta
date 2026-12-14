@@ -847,9 +847,9 @@ Charts require each other, or a chart requires itself.
 
 ### `chart.tool` {#chart-tool}
 
-`permissions.tools` names a tool that is not an Alta tool (a runtime's own name, such as `read` or `exec`).
+`permissions.tools` names a tool that is not an Alta tool (a runtime's own name, such as `read` or `exec`), or names a knowledge tool by its MCP name (`mcp.alta.knowledge_read`).
 
-**Fix:** Write the Alta tool: `fs.read`, `fs.write`, `shell.run`, `web.browse`, `channel.send`, `agent.send`, `mcp.<server>.<tool>`… (alta-runtime §6). The message names the one to write.
+**Fix:** Write the Alta tool: `fs.read`, `fs.write`, `shell.run`, `web.browse`, `channel.send`, `agent.send`, `knowledge.read` (an Alta tool), `mcp.<server>.<tool>`… (alta-runtime §6). The message names the one to write.
 
 ### `chart.tools-floor` {#chart-tools-floor}
 
@@ -934,6 +934,30 @@ A flow the chart ships is malformed: its folder is not `flows/<flow id>`, its `f
 An event the chart declares is malformed: its name, a name used twice, or a fact that is not a short word.
 
 **Fix:** Write `"events": [{ "name": "order.paid", "title": { "en": "An order was paid", "fr": "Une commande a été payée" }, "needs": ["order"], "may": ["total"] }]`.
+
+### `chart.knowledge` {#chart-knowledge}
+
+`knowledge` is malformed: an id, a block or a kind twice, a `scope`, a `max` or a `fresh` out of range, a text without English or French, a block in both `blocks` and `reads`, or `reads` naming a chart block.
+
+**Fix:** Write `"knowledge": { "blocks": [{ "id": "offer", "scope": "space", "title": { "en": "What is sold", "fr": "Ce qui est vendu" } }] }`.
+
+### `chart.knowledge-kind` {#chart-knowledge-kind}
+
+A chart of a kind that has no agents (content, runtime), or one installed once per machine rather than per space, declares `knowledge`.
+
+**Fix:** Take `knowledge` away, or make the chart one installed per space (an agent or a team chart).
+
+### `chart.knowledge-tool` {#chart-knowledge-tool}
+
+An agent allows a knowledge tool and the chart declares no `knowledge`, `knowledge.propose` and the chart declares no block, or `knowledge.write` and it declares no kind.
+
+**Fix:** Declare the blocks or kinds, or take the tool away; name `knowledge.read`, never the server.
+
+### `chart.knowledge-unused` {#chart-knowledge-unused}
+
+(warning) `knowledge` is declared and no agent allows a knowledge tool.
+
+**Fix:** Allow `knowledge.read` to the agents that use it.
 
 ### `chart.automation` {#chart-automation}
 
@@ -1859,6 +1883,12 @@ An output is written by no step, or the flow names no output (a warning).
 
 **Fix:** List in `outputs` names that steps write.
 
+### `flow.requires` {#flow-requires}
+
+`requires` is malformed, on a step that is not an agent's, on a flow without `chart`, or names a block its chart neither declares nor reads.
+
+**Fix:** Write `"requires": { "blocks": { "offer": "confirmed" } }` with a block of the chart's `knowledge`.
+
 ### `flow.approve` {#flow-approve}
 
 The flow runs scripts and its folder changed since the owner approved it.
@@ -1934,3 +1964,19 @@ A `name`, `summary` or `label` is not `{ en, fr }`, is empty, or is too long (40
 Two apps of one build or one server have the same id.
 
 **Fix:** Give each app its own id.
+
+## The knowledge of a space {#standard-knowledge}
+
+Standard: [The knowledge of a space](/reference/advanced/specs/alta-knowledge-0.1)
+
+### `document.header` {#document-header}
+
+`alta lint` on a document: the header's shape, a key it does not have, `confirmed: true` without a seal, an engine kind with `source: "agent"`, a text too large or one that looks like a secret.
+
+**Fix:** Let the server write the header; a document written by hand is an `owner.note` added through the page.
+
+### `profile.format` {#profile-format}
+
+`alta lint` on `profile.json`: its shape, a text over its block's `max`, a `confirmed` without a seal.
+
+**Fix:** Change blocks through the page or `alta knowledge`, never by hand.

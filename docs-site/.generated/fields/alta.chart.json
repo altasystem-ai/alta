@@ -2380,6 +2380,158 @@
      "bounds": "1 to 32 items"
     },
     {
+     "name": "knowledge",
+     "anchor": "chart-knowledge",
+     "depth": 0,
+     "type": "object",
+     "required": false,
+     "description": "The knowledge of its space (alta-knowledge-0.1): the blocks of the profile its agents may propose, the space blocks another chart declares that they read, and the kinds of documents they write. Only a chart installed per space (an agent or a team chart) declares it."
+    },
+    {
+     "name": "knowledge.$comment",
+     "anchor": "chart-knowledge-comment",
+     "depth": 1,
+     "type": "string",
+     "required": false,
+     "description": "A note for people; ignored and never shown."
+    },
+    {
+     "name": "knowledge.blocks",
+     "anchor": "chart-knowledge-blocks",
+     "depth": 1,
+     "type": "object[]",
+     "required": false,
+     "description": "The blocks its agents may propose, 1 to 12. Only the owner confirms a block.",
+     "bounds": "1 to 12 items"
+    },
+    {
+     "name": "knowledge.blocks.$comment",
+     "anchor": "chart-knowledge-blocks-comment",
+     "depth": 2,
+     "type": "string",
+     "required": false,
+     "description": "A note for people; ignored and never shown."
+    },
+    {
+     "name": "knowledge.blocks.id",
+     "anchor": "chart-knowledge-blocks-id",
+     "depth": 2,
+     "type": "string",
+     "required": true,
+     "description": "The block's id, a lower-case word; two charts meet on a block by its id.",
+     "bounds": "matches `^[a-z][a-z0-9-]{0,31}$`"
+    },
+    {
+     "name": "knowledge.blocks.scope",
+     "anchor": "chart-knowledge-blocks-scope",
+     "depth": 2,
+     "type": "enum",
+     "required": true,
+     "description": "`space`: the space's, read by every chart of the space that lists it; `chart`: this chart's only (`<chart id>/<id>` in the space).",
+     "values": [
+      "space",
+      "chart"
+     ]
+    },
+    {
+     "name": "knowledge.blocks.title",
+     "anchor": "chart-knowledge-blocks-title",
+     "depth": 2,
+     "type": "text2",
+     "ref": "text2",
+     "required": true,
+     "description": "The block's title, as the owner reads it, in English and French: { \"en\": …, \"fr\": … }."
+    },
+    {
+     "name": "knowledge.blocks.hint",
+     "anchor": "chart-knowledge-blocks-hint",
+     "depth": 2,
+     "type": "text2",
+     "ref": "text2",
+     "required": false,
+     "description": "What the block holds, for the agent and for the owner, in English and French: { \"en\": …, \"fr\": … }."
+    },
+    {
+     "name": "knowledge.blocks.ask",
+     "anchor": "chart-knowledge-blocks-ask",
+     "depth": 2,
+     "type": "text2",
+     "ref": "text2",
+     "required": false,
+     "description": "The question the owner sees for an empty block, in English and French: { \"en\": …, \"fr\": … }."
+    },
+    {
+     "name": "knowledge.blocks.max",
+     "anchor": "chart-knowledge-blocks-max",
+     "depth": 2,
+     "type": "integer",
+     "required": false,
+     "description": "The longest text, in characters, 100 to 4000 (default 1500). Two charts that declare one space block agree on it.",
+     "bounds": "100 to 4000"
+    },
+    {
+     "name": "knowledge.reads",
+     "anchor": "chart-knowledge-reads",
+     "depth": 1,
+     "type": "string[]",
+     "required": false,
+     "description": "Space blocks another chart declares, which its agents read, 1 to 24.",
+     "bounds": "1 to 24 items"
+    },
+    {
+     "name": "knowledge.writes",
+     "anchor": "chart-knowledge-writes",
+     "depth": 1,
+     "type": "object[]",
+     "required": false,
+     "description": "The kinds of documents its agents write, 1 to 12. On the machine a kind is `<chart id>.<kind>`.",
+     "bounds": "1 to 12 items"
+    },
+    {
+     "name": "knowledge.writes.$comment",
+     "anchor": "chart-knowledge-writes-comment",
+     "depth": 2,
+     "type": "string",
+     "required": false,
+     "description": "A note for people; ignored and never shown."
+    },
+    {
+     "name": "knowledge.writes.kind",
+     "anchor": "chart-knowledge-writes-kind",
+     "depth": 2,
+     "type": "string",
+     "required": true,
+     "description": "The kind, a lower-case word.",
+     "bounds": "matches `^[a-z][a-z0-9-]{0,31}$`"
+    },
+    {
+     "name": "knowledge.writes.title",
+     "anchor": "chart-knowledge-writes-title",
+     "depth": 2,
+     "type": "text2",
+     "ref": "text2",
+     "required": true,
+     "description": "The kind's title, as the owner reads it, in English and French: { \"en\": …, \"fr\": … }."
+    },
+    {
+     "name": "knowledge.writes.max",
+     "anchor": "chart-knowledge-writes-max",
+     "depth": 2,
+     "type": "integer",
+     "required": false,
+     "description": "The largest text, in bytes, 1024 to 262144 (default 65536).",
+     "bounds": "1024 to 262144"
+    },
+    {
+     "name": "knowledge.writes.fresh",
+     "anchor": "chart-knowledge-writes-fresh",
+     "depth": 2,
+     "type": "string",
+     "required": false,
+     "description": "How long a document of this kind stays current, `1d` to `365d`; older, it is shown out of date.",
+     "bounds": "matches `^([1-9][0-9]{0,2})d$`"
+    },
+    {
      "name": "services",
      "anchor": "chart-services",
      "depth": 0,

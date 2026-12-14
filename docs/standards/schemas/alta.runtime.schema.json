@@ -260,7 +260,11 @@
                   "memory.use",
                   "todo.use",
                   "owner.ask",
-                  "skills.read"
+                  "skills.read",
+                  "knowledge.read",
+                  "knowledge.search",
+                  "knowledge.write",
+                  "knowledge.propose"
                 ]
               },
               {

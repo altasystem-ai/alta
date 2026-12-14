@@ -1,0 +1,61 @@
+{
+  "schema": "alta.flow/0.1",
+  "id": "campaign",
+  "version": "0.1.0",
+  "title": {
+    "en": "Plan a campaign",
+    "fr": "Préparer une campagne"
+  },
+  "summary": {
+    "en": "The marketer reads the confirmed profile of the space and writes a campaign plan as a document of the space.",
+    "fr": "Le marketeur lit le profil confirmé de l'espace et écrit un plan de campagne comme document de l'espace."
+  },
+  "requires": {
+    "blocks": {
+      "offer": "confirmed"
+    }
+  },
+  "inputs": {
+    "topic": {
+      "kind": "text",
+      "label": {
+        "en": "What the campaign is about",
+        "fr": "Le sujet de la campagne"
+      }
+    }
+  },
+  "steps": [
+    {
+      "id": "plan",
+      "title": {
+        "en": "Write the plan",
+        "fr": "Écrire le plan"
+      },
+      "by": "agent",
+      "agent": "marketer",
+      "brief": "briefs/plan.md",
+      "requires": {
+        "blocks": {
+          "channels": "proposed",
+          "voice": "confirmed"
+        }
+      },
+      "reads": [
+        "topic"
+      ],
+      "writes": [
+        "plan"
+      ],
+      "tools": [
+        "knowledge.read",
+        "knowledge.search",
+        "knowledge.write"
+      ],
+      "spends": "model",
+      "timeout": "20m"
+    }
+  ],
+  "outputs": [
+    "plan"
+  ]
+}

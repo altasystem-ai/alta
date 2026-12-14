@@ -39,4 +39,8 @@
 | `todo.use` | inner | – | `todo` |
 | `owner.ask` | inner | – | `clarify` |
 | `skills.read` | inner | – | `skills` |
+| `knowledge.read` |  | – | – |
+| `knowledge.search` |  | – | – |
+| `knowledge.write` |  | – | – |
+| `knowledge.propose` |  | – | – |
 | `mcp.<server>.<tool>` |  | `{server}__{tool}` | `mcp__{server}__{tool}` |

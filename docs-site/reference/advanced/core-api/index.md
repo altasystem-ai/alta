@@ -18,6 +18,7 @@ Every exported type, constant and function of the protocol's and the engine's fi
 | [`core/charts/extensions.ts`](./charts-extensions) | 14 | Extensions (alta-chart §3a, RFC 0007): |
 | [`core/charts/external.ts`](./charts-external) | 36 | What a chart needs outside the machine (docs/standards/alta-chart-0.1.md §8, "External services and locality"): |
 | [`core/charts/index-format.ts`](./charts-index-format) | 37 | The index of a chart repository (alta.index/0.1, docs/standards/alta-index-0.1.md): |
+| [`core/charts/knowledge.ts`](./charts-knowledge) | 27 | What a chart says of the knowledge of its space (alta-chart-0.1 §9b, docs/standards/alta-knowledge-0.1.md §3): |
 | [`core/charts/listing.ts`](./charts-listing) | 4 | What a catalog shows of a chart before it is added (RFC 0019): |
 | [`core/charts/mcp.ts`](./charts-mcp) | 36 | The MCP servers of a chart (docs/standards/alta-chart-0.1.md §10a): |
 | [`core/charts/needs.ts`](./charts-needs) | 50 | Needs of alta.chart/0.1 (docs/standards/alta-chart-0.1.md, "Needs"): |
@@ -32,9 +33,14 @@ Every exported type, constant and function of the protocol's and the engine's fi
 | [`core/events/events.ts`](./events-events) | 32 | alta.event/0.1: |
 | [`core/events/run-events.ts`](./events-run-events) | 2 | What a run says as it moves (alta-event-0.1 §3): |
 | [`core/flows/engine.ts`](./flows-engine) | 6 | alta.flow-engine/0.1: |
-| [`core/flows/flow.ts`](./flows-flow) | 45 | alta.flow/0.1: |
+| [`core/flows/flow.ts`](./flows-flow) | 48 | alta.flow/0.1: |
 | [`core/flows/run.ts`](./flows-run) | 35 | The run of a flow (alta.run/0.1, docs/standards/alta-flow-0.1.md §6): |
 | [`core/install/alta-os.ts`](./install-alta-os) | 15 | The contract of the single Alta OS install script (`alta.install/0.1`), shared by the Mac (native, no Docker) and the cloud image (its Dockerfile runs the same script): |
+| [`core/knowledge/document.ts`](./knowledge-document) | 27 | alta.document/0.1: |
+| [`core/knowledge/index.ts`](./knowledge-index) | 9 | The index of a space's documents (docs/standards/alta-knowledge-0.1.md §2, §5): |
+| [`core/knowledge/profile.ts`](./knowledge-profile) | 34 | alta.profile/0.1: |
+| [`core/knowledge/seal.ts`](./knowledge-seal) | 7 | The seal of what the owner confirmed (alta-knowledge-0.1 §6): |
+| [`core/knowledge/search.ts`](./knowledge-search) | 8 | Search by words in a space's documents (docs/standards/alta-knowledge-0.1.md §4): |
 | [`core/platform/entities.ts`](./platform-entities) | 4 | What a machine has, by kind, and the roles of its agents: |
 | [`core/platform/platform.ts`](./platform-platform) | 31 | Compatibility by operating system (PLAN-V2 §2.6): |
 | [`core/platform/resources.ts`](./platform-resources) | 13 | What a step, a choice or an executor needs of the machine, written like Kubernetes resources (docs/standards/ resources.md): |

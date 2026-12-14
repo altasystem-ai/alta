@@ -29,6 +29,7 @@ import { RUNTIME_NEED_KEYS } from "../runtimes/select";
 import { extensionProblems, type ExtensionValidator } from "./extensions";
 import { mcpParts, mcpProblems, mcpWidenings, type McpServers } from "./mcp";
 import { chartRequires, chartRoles, chartSpaceProblems, chartUses, type ChartSpace } from "../spaces/spaces";
+import { knowledgeProblems, knowledgeToolFor, knowledgeWidenings, requirableBlocks, type Knowledge } from "./knowledge";
 import { candidates, checkNeedRefs, fitting, inferredKind, isNeedRef, MAX_SITES, mindOfModel, NEED_FEATURES, NEED_ID, NEED_KEYS, NEED_KINDS, needKindOf, needRefOf, needsOf, provider, PROVIDERS, providersOf, resolveCheckNeeds, withCheckArg, sitesOf, type NeedDecl, type NeedKind, type NeedOf } from "./needs";
 
 export const CHART_SCHEMA = "alta.chart/0.1";
@@ -281,6 +282,8 @@ export interface Chart {
   events?: ChartEventDecl[];
   /** The flows it ships (alta-flow-0.1): folders of the chart, `flows/<flow id>`, each added by a part `flow.add`. */
   flows?: string[];
+  /** The knowledge of its space (alta-knowledge-0.1 §3): the blocks its agents may propose, the blocks they read, the kinds of documents they write. */
+  knowledge?: Knowledge;
   services?: Service[];
   uses?: string[];
   /** Local models the chart pulls (the targets of its `model.pull` repairs). */
@@ -330,7 +333,7 @@ export const formatChartProblem = (p: ChartProblem) => `${p.field || "chart"}: $
 export const chartRuleOf = (line: string) => /\(([a-z][a-z0-9-]*\.[a-z0-9-]+)\)$/.exec(line)?.[1];
 
 const KEYS: Record<string, readonly string[]> = {
-  chart: ["$comment", "schema", "id", "version", "kind", "status", "title", "summary", "why", "author", "license", "price", "origin", "verified", "source", "privacy", "locality", "external", "publisher", "homepage", "keywords", "categories", "icon", "changes", "previews", "support", "resources", "requires", "capabilities", "needs", "values", "signins", "agents", "skills", "automations", "events", "flows", "services", "uses", "models", "hooks", "package", "mcp", "parts", "proofs", "repairs", "runtime", "main", "extensions", "review", "space"],
+  chart: ["$comment", "schema", "id", "version", "kind", "status", "title", "summary", "why", "author", "license", "price", "origin", "verified", "source", "privacy", "locality", "external", "publisher", "homepage", "keywords", "categories", "icon", "changes", "previews", "support", "resources", "requires", "capabilities", "needs", "values", "signins", "agents", "skills", "automations", "events", "flows", "services", "uses", "models", "hooks", "package", "mcp", "parts", "proofs", "repairs", "runtime", "main", "extensions", "review", "space", "knowledge"],
   value: ["$comment", "kind", "label", "hint", "required", "default", "from", "suggest", "min", "max", "pattern", "choices"],
   signin: ["$comment", "use", "args", "proof", "why", "optional", "when", "requires"],
   preview: PREVIEW_KEYS,
@@ -849,6 +852,8 @@ export function chartProblems(input: unknown, env: ChartEnv = {}): ChartProblem[
     if (!isObj(perm) || !isObj(perm.tools) || !Array.isArray(perm.tools.allow) || !Array.isArray(perm.tools.deny)) say("chart.agent", `${at}.permissions`, "permissions.tools with allow and deny lists");
     else {
       for (const k of ["allow", "deny"] as const) (perm.tools[k] as unknown[]).forEach((t, j) => {
+        const known = knowledgeToolFor(t);
+        if (known) { say("chart.tool", `${at}.permissions.tools.${k}[${j}]`, `${String(t)} is not how a chart names a knowledge tool: write ${known} (an Alta tool)`); return; }
         if (isAltaTool(t)) return;
         const fix = typeof t === "string" ? altaToolFor(t, RUNTIMES) : undefined;
         say("chart.tool", `${at}.permissions.tools.${k}[${j}]`, `${String(t)} is not an Alta tool${fix ? `: write ${fix}` : " (alta-runtime §6: fs.read, shell.run, web.browse, mcp.<server>.<tool>…)"}`);
@@ -968,6 +973,9 @@ export function chartProblems(input: unknown, env: ChartEnv = {}): ChartProblem[
     if (facts.size > MAX_EVENT_KEYS) say("chart.events", at, `at most ${MAX_EVENT_KEYS} facts`);
   });
 
+  // ---- knowledge (alta-knowledge-0.1 §3): the blocks, reads and kinds of documents of its space
+  knowledgeProblems(c, say, warn);
+
   // ---- flows (alta-flow-0.1): folders of the chart, each added to the machine by a part `flow.add`
   if (c.flows !== undefined && (!Array.isArray(c.flows) || !c.flows.length || c.flows.length > MAX_CHART_FLOWS)) say("chart.flows", "flows", `a list of 1 to ${MAX_CHART_FLOWS} folders, each flows/<flow id>`);
   const shippedFlows = new Set<string>();
@@ -987,7 +995,7 @@ export function chartProblems(input: unknown, env: ChartEnv = {}): ChartProblem[
     if (flow?.id !== id) say("chart.flows", at, `the flow's id is ${String(flow?.id)}, its folder says ${id}`);
     if (flow?.chart !== undefined && flow.chart !== c.id) say("chart.flows", at, `the flow names the chart ${String(flow.chart)}: a flow a chart ships names that chart, or none`);
     const inside = Object.keys(env.files).filter(k => k.startsWith(`${f}/`)).map(k => k.slice(f.length + 1));
-    for (const problem of checkFlow(flow, { files: inside, agents: (Array.isArray(c.agents) ? c.agents : []).map(a => String((a as { id?: unknown })?.id)) }).slice(0, 5)) say("chart.flows", at, `${f}/flow.json: ${problem}`);
+    for (const problem of checkFlow(flow, { files: inside, agents: (Array.isArray(c.agents) ? c.agents : []).map(a => String((a as { id?: unknown })?.id)), blocks: isObj(c.knowledge) ? requirableBlocks({ id: String(c.id), knowledge: c.knowledge }) : [] }).slice(0, 5)) say("chart.flows", at, `${f}/flow.json: ${problem}`);
     // An event of this chart the flow says or starts on is one the chart declares.
     const named = [...(Array.isArray(flow?.on) ? flow.on : []).map(o => (o as { event?: unknown })?.event), ...(Array.isArray(flow?.steps) ? flow.steps : []).flatMap(s => (Array.isArray((s as { emits?: unknown })?.emits) ? (s as { emits: { event?: unknown }[] }).emits.map(e => e?.event) : []))];
     for (const n of new Set(named)) if (chartOfEvent(n) === c.id && !eventNames.has(String(n).slice(`chart.${c.id}.`.length))) say("chart.flows", at, `the flow names the event ${String(n)}, which this chart does not declare in events`);
@@ -1407,6 +1415,7 @@ export function widenings(old: Chart, next: Chart): string[] {
   add("role", Object.entries(chartRoles(old)).map(([r, a]) => `${r}:${a}`), Object.entries(chartRoles(next)).map(([r, a]) => `${r}:${a}`));
   add("requires role", chartRequires(old), chartRequires(next));
   add("uses", chartUses(old), chartUses(next));
+  out.push(...knowledgeWidenings(old, next));
   // A new need, a wider accept, or another pinned provider: the consent again (a need bound by the owner's choice
   // follows the owner, a new version never widens it in the background).
   const on = needsOf(old), nn = needsOf(next);

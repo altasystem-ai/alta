@@ -24,6 +24,11 @@ import { MCP_TOOL, TOOL_IDS, TOOLS, UNIT } from "../../../core/runtimes/tools";
 import { REPAIR_KIND_IDS } from "../../../core/charts/repairs";
 import { FLOW_SCHEMA, FLOW_ID, NAME as FLOW_NAME, DURATION as FLOW_DURATION, BRIEF as FLOW_BRIEF, SCRIPT as FLOW_SCRIPT, INPUT_KINDS as FLOW_INPUT_KINDS, STEP_BY, STEP_ASKS, STEP_SPENDS, SERVICE_DATA, MAX_STEPS as FLOW_MAX_STEPS, MAX_ROUNDS as FLOW_MAX_ROUNDS, MAX_RETRIES as FLOW_MAX_RETRIES, MAX_AT_ONCE as FLOW_MAX_AT_ONCE, MAX_TRIGGERS as FLOW_MAX_TRIGGERS, MAX_EMITS as FLOW_MAX_EMITS, CRON as FLOW_CRON, TIME_ZONE as FLOW_TIME_ZONE, LIMIT_OVER as FLOW_LIMIT_OVER, MAX_LIMIT_RUNS as FLOW_MAX_LIMIT_RUNS, MAX_BATCH as FLOW_MAX_BATCH } from "../../../core/flows/flow";
 import { CHART_EVENT, CUSTOM_EVENT, EVENT_ID, EVENT_KEY, EVENT_NAMES, EVENT_SCHEMA, EVENT_SOURCE, MAX_EVENT_KEYS, MAX_EVENT_TEXT } from "../../../core/events/events";
+import { BLOCK_KEY, PROFILE_SCHEMA, WHY_MAX, FROM_MAX } from "../../../core/knowledge/profile";
+import { ABOUT_MAX, CHART_KIND, DOCUMENT_ID, DOCUMENT_SCHEMA, DOCUMENT_SOURCES, ENGINE_KINDS, FILE_EXTENSIONS, THREAD_ID, TITLE_MAX } from "../../../core/knowledge/document";
+import { SEAL } from "../../../core/knowledge/seal";
+import { SPACE_ID } from "../../../core/spaces/space-id";
+import { MAX_REQUIRED_BLOCKS, REQUIRED_BLOCK } from "../../../core/flows/flow";
 import {
   SYSTEM_FORMAT, SYNC_STATUSES, HEALTH_STATUSES, REPAIR_POLICIES, ALERT_STATUSES, ALERT_PROVIDER_ID, OBJECT_KINDS, OUTSIDE_KINDS, TODO_NEEDS, SYSTEM_REASONS, REPAIR_RESULTS, TARGET_ID, TODO_STEP,
 } from "../../../core/system/document";
@@ -349,6 +354,7 @@ const EVENT_VALUE = (): Schema => ({ anyOf: [str({ maxLength: MAX_EVENT_TEXT }),
 // more than one field (the order of steps, what a step may read, verdicts, items) are its own.
 const FLOW_TEXT = (): Schema => ({ type: "object", properties: { en: str({ pattern: "\\S" }) }, required: ["en"], additionalProperties: { type: "string" } });
 const FLOW_NAME_S = (): Schema => str({ pattern: FLOW_NAME.source });
+const FLOW_REQUIRES = (): Schema => obj({ blocks: { type: "object", minProperties: 1, maxProperties: MAX_REQUIRED_BLOCKS, propertyNames: { pattern: REQUIRED_BLOCK.source }, additionalProperties: { enum: ["proposed", "confirmed"] } } }, ["blocks"], { additionalProperties: false });
 const FLOW: Schema = obj({
   $comment: str(),
   schema: { const: FLOW_SCHEMA }, id: str({ pattern: FLOW_ID.source }), version: str({ pattern: VERSION }),
@@ -386,8 +392,10 @@ const FLOW: Schema = obj({
     reads: arr(FLOW_NAME_S()), writes: arr(FLOW_NAME_S()),
     verdict: obj({ back: FLOW_NAME_S(), max: { type: "integer", minimum: 1, maximum: FLOW_MAX_ROUNDS } }, ["back"], { additionalProperties: false }),
     needs: arr({ enum: [...RUNTIME_CAPABILITIES] }), tools: arr(str()), spends: { enum: [...STEP_SPENDS] }, timeout: str({ pattern: FLOW_DURATION.source }),
+    requires: FLOW_REQUIRES(),
   }, ["id", "title", "by"], { additionalProperties: false }), { minItems: 1, maxItems: FLOW_MAX_STEPS }),
   outputs: arr(FLOW_NAME_S()),
+  requires: FLOW_REQUIRES(),
 }, ["schema", "id", "version", "title", "inputs", "steps"], { additionalProperties: false });
 
 // An event of the machine (alta.event/0.1, docs/standards/alta-event-0.1.md); `checkEvent` is the reference: the
@@ -397,6 +405,31 @@ const EVENT: Schema = obj({
   at: str({ format: "date-time" }), source: str({ pattern: EVENT_SOURCE.source }), space: str({ pattern: SPACE_ID_PATTERN }),
   data: { type: "object", maxProperties: MAX_EVENT_KEYS, propertyNames: { pattern: EVENT_KEY.source }, additionalProperties: EVENT_VALUE() },
 }, ["schema", "id", "name", "at", "source", "data"], { additionalProperties: false });
+
+// The knowledge of a space (alta-knowledge-0.1): the profile, and a document's header (its lines, read as an object).
+// `checkProfile` and `checkDocumentHeader` are the reference: who may write which kind, a seal with `confirmed`.
+const KDATE = "^\\d{4}-\\d{2}-\\d{2}T";
+const PROFILE_TEXT = (): Schema => str({ minLength: 1, maxLength: 4000 });
+const PROFILE: Schema = obj({
+  $comment: str(), schema: { const: PROFILE_SCHEMA }, space: str({ pattern: SPACE_ID.source }),
+  blocks: { type: "object", propertyNames: { pattern: BLOCK_KEY.source }, additionalProperties: obj({
+    rev: { type: "integer", minimum: 0 },
+    confirmed: obj({ text: PROFILE_TEXT(), at: str({ pattern: KDATE }), by: { const: "owner" }, rev: { type: "integer", minimum: 1 }, seal: str({ pattern: SEAL.source }) }, ["text", "at", "by", "rev", "seal"], { additionalProperties: false }),
+    proposed: obj({ text: PROFILE_TEXT(), by: str({ pattern: CHART_ID }), agent: str({ pattern: "^[a-z][a-z0-9-]{0,31}$" }), at: str({ pattern: KDATE }), why: str({ maxLength: WHY_MAX }), from: arr(str({ pattern: DOCUMENT_ID.source }), { minItems: 1, maxItems: FROM_MAX }) }, ["text", "by", "at"], { additionalProperties: false }),
+    declined: obj({ at: str({ pattern: KDATE }), by: str({ pattern: CHART_ID }) }, ["at", "by"], { additionalProperties: false }),
+  }, ["rev"], { additionalProperties: false }) },
+}, ["schema", "space", "blocks"], { additionalProperties: false });
+const DOCUMENT_HEADER: Schema = obj({
+  schema: { const: DOCUMENT_SCHEMA }, id: str({ pattern: DOCUMENT_ID.source }), title: str({ minLength: 1, maxLength: TITLE_MAX, pattern: "^[^\\r\\n]+$" }),
+  kind: { anyOf: [{ enum: [...ENGINE_KINDS] }, str({ pattern: CHART_KIND.source })] }, source: { enum: [...DOCUMENT_SOURCES] },
+  by: { anyOf: [{ enum: ["owner", "engine"] }, str({ pattern: CHART_ID })] }, agent: str({ pattern: "^[a-z][a-z0-9-]{0,31}$" }),
+  at: str({ pattern: KDATE }), confirmed: { type: "boolean" }, seal: str({ pattern: SEAL.source }),
+  about: arr(str({ pattern: BLOCK_KEY.source }), { minItems: 1, maxItems: ABOUT_MAX, uniqueItems: true }),
+  supersedes: str({ pattern: DOCUMENT_ID.source }), disputes: { anyOf: [str({ pattern: DOCUMENT_ID.source }), str({ pattern: BLOCK_KEY.source })] },
+  run: str({ pattern: "^[a-z0-9][a-z0-9-]{5,63}$" }), thread: str({ pattern: THREAD_ID.source }), file: str({ pattern: `^files/d-[0-9]{8}-[a-z0-9]{6}\\.(${FILE_EXTENSIONS.join("|")})$` }),
+}, ["schema", "id", "title", "kind", "source", "by", "at", "confirmed"], { additionalProperties: false, allOf: [
+  when({ properties: { confirmed: { const: true } }, required: ["confirmed"] }, { required: ["seal"] }),
+] });
 
 export function document(id: string, title: string, root: Schema, defs: Record<string, Schema>): Schema {
   return { $schema: "https://json-schema.org/draft/2020-12/schema", $id: `${id}.schema.json`, title, ...root, $defs: { ...COMMON, ...defs } };
@@ -414,6 +447,8 @@ export const SCHEMAS: Record<string, Schema> = {
   "alta.flow": document("alta.flow", "alta.flow/0.1: a flow of work (flow.json of a flow folder)", FLOW, {}),
   "alta.event": document("alta.event", "alta.event/0.1: an event of the machine (a line of the events journal)", EVENT, {}),
   "alta.spaces": document("alta.spaces", "alta.spaces/0.1: the spaces of a machine (spaces.json)", SPACES, {}),
+  "alta.profile": document("alta.profile", "alta.profile/0.1: the profile of a space (knowledge/profile.json), written by the owner's server", PROFILE, {}),
+  "alta.document": document("alta.document", "alta.document/0.1: the header of a document of a space (the lines between two --- at the top of the file)", DOCUMENT_HEADER, {}),
   "alta.system": document("alta.system", "alta.system/1: the state of a machine, per installed chart and per object, on two axes (system.json)", SYSTEM, {}),
 };
 export interface SchemaField {

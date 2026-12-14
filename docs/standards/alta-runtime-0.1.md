@@ -495,7 +495,13 @@ runtime's own.
 | `todo.use` | keep its own to-do list | | | | ✓ | |
 | `owner.ask` | ask the owner a question in the turn | | | | ✓ | |
 | `skills.read` | list and read its skills | | | | ✓ | |
+| `knowledge.read` | read the blocks and a document of its space ([alta-knowledge-0.1](alta-knowledge-0.1.md) §4) | | | | | |
+| `knowledge.search` | list and search the documents of its space | | | | | |
+| `knowledge.write` | add a document of a kind its chart declares, or `owner.said` | | | | | |
+| `knowledge.propose` | propose a text for a block its chart declares; only the owner confirms | | | | | |
 | `mcp.<server>.<tool>` | a tool of an MCP server (`[a-z0-9][a-z0-9_-]*` each) | | | | | `{server}__{tool}` |
+
+The four `knowledge.*` tools are served by Alta's own MCP server of the agent's chart instance (alta-knowledge-0.1 §4). A manifest maps them to the units of that server (`alta__knowledge_read`…) once the server serves them per instance; until a runtime maps them, an agent that allows one is installed without it (rule 3, narrowed).
 
 Floor: a community chart never allows it (alta-chart §8). Net: it reaches the network where the agent chooses. Multi:
 it reaches another agent (`multi-agent`). Inner: it acts only on the agent itself; only an inner tool may be in a

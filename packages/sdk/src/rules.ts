@@ -203,7 +203,7 @@ export const RULES: RuleInfo[] = [
     ["chart.range", "A version range is not in the grammar.", "Write `\">=0.1.0 <1.0.0\"`, `\"^1.2.0\"` or `\"~1.2.0\"` (no `||`, `*` or `x`)."],
     ["chart.requires-cycle", "Charts require each other, or a chart requires itself.", "Remove one of the requirements."],
     ["chart.capabilities", "`capabilities` differs from what the named executors need, or holds forge or pay.", "List exactly the capabilities the message gives."],
-    ["chart.tool", "`permissions.tools` names a tool that is not an Alta tool (a runtime's own name, such as `read` or `exec`).", "Write the Alta tool: `fs.read`, `fs.write`, `shell.run`, `web.browse`, `channel.send`, `agent.send`, `mcp.<server>.<tool>`… (alta-runtime §6). The message names the one to write."],
+    ["chart.tool", "`permissions.tools` names a tool that is not an Alta tool (a runtime's own name, such as `read` or `exec`), or names a knowledge tool by its MCP name (`mcp.alta.knowledge_read`).", "Write the Alta tool: `fs.read`, `fs.write`, `shell.run`, `web.browse`, `channel.send`, `agent.send`, `knowledge.read` (an Alta tool), `mcp.<server>.<tool>`… (alta-runtime §6). The message names the one to write."],
     ["chart.tools-floor", "A community agent is allowed a tool of the floor list.", "Remove the tools of the floor (`shell.session`, `agent.spawn`, `runtime.admin`, `secrets.use`, `computer.use`) from `allow`."],
     ["chart.exec-alta", "An exec allowlist outside Alta's own charts, or a program outside the agent's folder.", "Use `\"exec\": { \"mode\": \"deny\" }`."],
     ["chart.signin-use", "A sign-in does not use a connection executor.", "Use signin.cli, setup.other-signin, channel.connect, channel.pair-approve, connector.connect or tablet.pair."],
@@ -218,6 +218,10 @@ export const RULES: RuleInfo[] = [
     ["chart.mcp-tool", "An agent names `mcp.<server>.<tool>` with a server this chart does not declare (a warning: the owner would register it by hand), or a tool its server does not list in `tools` (an error).", "Declare the server in `mcp` (or require the chart that does), and name only the tools it lists."],
     ["chart.flows", "A flow the chart ships is malformed: its folder is not `flows/<flow id>`, its `flow.json` is missing or not valid, it names another chart, no part `flow.add` adds it, it names an event of the chart that `events` does not declare, or an agent step needs a tool its agent's `permissions.tools` refuses.", "List the folder in `flows`, keep a valid `flow.json` in it, add a part `{ \"do\": \"flow.add\", \"args\": { \"flow\": \"<flow id>\" } }`, and give each agent the tools its steps need."],
     ["chart.events", "An event the chart declares is malformed: its name, a name used twice, or a fact that is not a short word.", "Write `\"events\": [{ \"name\": \"order.paid\", \"title\": { \"en\": \"An order was paid\", \"fr\": \"Une commande a été payée\" }, \"needs\": [\"order\"], \"may\": [\"total\"] }]`."],
+    ["chart.knowledge", "`knowledge` is malformed: an id, a block or a kind twice, a `scope`, a `max` or a `fresh` out of range, a text without English or French, a block in both `blocks` and `reads`, or `reads` naming a chart block.", "Write `\"knowledge\": { \"blocks\": [{ \"id\": \"offer\", \"scope\": \"space\", \"title\": { \"en\": \"What is sold\", \"fr\": \"Ce qui est vendu\" } }] }`."],
+    ["chart.knowledge-kind", "A chart of a kind that has no agents (content, runtime), or one installed once per machine rather than per space, declares `knowledge`.", "Take `knowledge` away, or make the chart one installed per space (an agent or a team chart)."],
+    ["chart.knowledge-tool", "An agent allows a knowledge tool and the chart declares no `knowledge`, `knowledge.propose` and the chart declares no block, or `knowledge.write` and it declares no kind.", "Declare the blocks or kinds, or take the tool away; name `knowledge.read`, never the server."],
+    ["chart.knowledge-unused", "(warning) `knowledge` is declared and no agent allows a knowledge tool.", "Allow `knowledge.read` to the agents that use it."],
     ["chart.automation", "An automation has a bad key, schedule or message, or names an agent the chart does not have.", "Write `{ key, title, agent, schedule, message: \"automations/<key>.message.md\", spends }`."],
     ["chart.automation-enabled", "An automation asks to be created on.", "Remove `enabled`; a part that runs `automation.enable` turns it on, with a plan card."],
     ["chart.trigger-alta", "A runtime's trigger file (`x-<runtime>.trigger`) outside Alta's own charts.", "Use a `cron`, `daily` or `every` schedule."],
@@ -375,6 +379,7 @@ export const RULES: RuleInfo[] = [
     ["flow.spends", "`spends` is not none, model or service.", "Write what the step may cost: `none`, `model` or `service`."],
     ["flow.timeout", "A timeout is not a duration, or an agent or script step has none (a warning).", "Write `90s`, `30m`, `2h` or `7d`."],
     ["flow.outputs", "An output is written by no step, or the flow names no output (a warning).", "List in `outputs` names that steps write."],
+    ["flow.requires", "`requires` is malformed, on a step that is not an agent's, on a flow without `chart`, or names a block its chart neither declares nor reads.", "Write `\"requires\": { \"blocks\": { \"offer\": \"confirmed\" } }` with a block of the chart's `knowledge`."],
     ["flow.approve", "The flow runs scripts and its folder changed since the owner approved it.", "Read the changes, then run `alta-flow approve <folder>`."],
   ]),
   // The manifest of an app for Alta OS (core/apps/app.ts `checkApp`, alta.app/0.1, rfcs/0017): the server leaves out an
@@ -391,6 +396,12 @@ export const RULES: RuleInfo[] = [
     ["app.register", "`register` is not impersonal or familiar.", "Leave it out (impersonal: the words address nobody), or write `\"familiar\"` for an app whose own page speaks familiarly (French \"tu\")."],
     ["app.docs", "`docs` is not an https address.", "Write the https address of the app's space of the docs, or remove `docs`."],
     ["app.duplicate", "Two apps of one build or one server have the same id.", "Give each app its own id."],
+  ]),
+  // The knowledge of a space (core/knowledge/, alta-knowledge-0.1): `alta lint` on a profile.json or a document the
+  // server wrote.
+  ...rows("knowledge", [
+    ["document.header", "`alta lint` on a document: the header's shape, a key it does not have, `confirmed: true` without a seal, an engine kind with `source: \"agent\"`, a text too large or one that looks like a secret.", "Let the server write the header; a document written by hand is an `owner.note` added through the page."],
+    ["profile.format", "`alta lint` on `profile.json`: its shape, a text over its block's `max`, a `confirmed` without a seal.", "Change blocks through the page or `alta knowledge`, never by hand."],
   ]),
   ...rows("system", [
     ["system.format", "A field of the state document has the wrong shape: `format`, a date, a list, a chart id, a version, a revision (an integer from 1; `observedRevision` left out when it equals `revision`), `pinned`, a text in English and French, a `message` (one line, 200 characters at most), `wanted` or `seen`, `lastRun`, `repairs`, `lastRepair` or an `outside` entry.", "Write the field as the table of the standard says: `\"format\": \"alta.system/1\"`, ISO dates, `{ \"en\": …, \"fr\": … }` for a title, `true`, `false` or one short word for `wanted` and `seen`."],

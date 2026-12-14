@@ -10,7 +10,7 @@ outline: [2,3]
 
 The Alta tools (alta-runtime §6): one closed vocabulary of tools for every runtime. An agent's `permissions.tools.allow` and `deny` name these; each adapter's manifest says which of its own units give each one (`tools.map`), and `translateTools` turns the chart's lists into the units the runtime switches on and off. The validator's floor, network and agent-to-agent lists come from this table, never from a manifest. Pure. runtimes/lib/tools.mjs is the same table and the same function in plain JavaScript, for the adapters (a test keeps the two in step).
 
-**Standards that cite this file**: [alta.chart/0.1: the Agent Chart](/reference/advanced/specs/alta-chart-0.1) · [alta.runtime/0.1: the runtime and its adapter](/reference/advanced/specs/alta-runtime-0.1)
+**Standards that cite this file**: [alta.chart/0.1: the Agent Chart](/reference/advanced/specs/alta-chart-0.1) · [alta.knowledge/0.1: what a space knows](/reference/advanced/specs/alta-knowledge-0.1) · [alta.runtime/0.1: the runtime and its adapter](/reference/advanced/specs/alta-runtime-0.1)
 
 ## Exports
 

@@ -20,6 +20,8 @@ export const TOOLS = Object.freeze([
   { id: "secrets.use", floor: true }, { id: "computer.use", floor: true },
   { id: "media.see" }, { id: "media.make", net: true }, { id: "speech.say" },
   { id: "memory.use", inner: true }, { id: "todo.use", inner: true }, { id: "owner.ask", inner: true }, { id: "skills.read", inner: true },
+  // The knowledge of the agent's space (alta-knowledge-0.1 §4), served by its instance's Alta server.
+  { id: "knowledge.read" }, { id: "knowledge.search" }, { id: "knowledge.write" }, { id: "knowledge.propose" },
 ].map(t => Object.freeze(t)));
 
 export const MCP_TOOL = /^mcp\.([a-z0-9][a-z0-9_-]*)\.([a-z0-9][a-z0-9_-]*)$/;

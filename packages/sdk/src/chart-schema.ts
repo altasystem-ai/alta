@@ -16,6 +16,9 @@ import { ALTA_MCP, MAX_MCP, MAX_MCP_ARGS, MAX_MCP_SECRETS, MAX_MCP_TOOLS, MCP_SE
 import { AGENT_ROLES, ENTITY_KINDS } from "../../../core/platform/entities";
 import { EXTENSION_ID, EXTENSION_MAX_BYTES, MAX_EXTENSIONS } from "../../../core/charts/extensions";
 import { HOST_CONDS, OSES } from "../../../core/platform/platform";
+import { FRESH, KNOWLEDGE_SCOPES, MAX_BLOCKS, MAX_READS, MAX_WRITES } from "../../../core/charts/knowledge";
+import { BLOCK_ID, BLOCK_MAX } from "../../../core/knowledge/profile";
+import { BODY_MAX, KIND_NAME } from "../../../core/knowledge/document";
 
 type Schema = { [k: string]: unknown };
 const ref = (name: string) => ({ $ref: `#/$defs/${name}` });
@@ -239,6 +242,23 @@ export const CHART_ROOT: Schema = {
     automations: d("Its automations, all created off.", arr(ref("automation"))),
     flows: d("The flows it ships, 1 to 8: folders of the chart, `flows/<flow id>`, each with a `flow.json` (alta.flow/0.1). A part `flow.add` adds each one to the machine, with the owner's approval of its files.", arr({ type: "string", pattern: CHART_FLOW.source }, { minItems: 1, maxItems: MAX_CHART_FLOWS, uniqueItems: true })),
     events: d("The events it says, 1 to 32: names and facts, never content. A flow may start on one (`on`).", arr(ref("chartEvent"), { minItems: 1, maxItems: MAX_CHART_EVENTS })),
+    knowledge: d("The knowledge of its space (alta-knowledge-0.1): the blocks of the profile its agents may propose, the space blocks another chart declares that they read, and the kinds of documents they write. Only a chart installed per space (an agent or a team chart) declares it.", obj({
+      blocks: d(`The blocks its agents may propose, 1 to ${MAX_BLOCKS}. Only the owner confirms a block.`, arr(obj({
+        id: d("The block's id, a lower-case word; two charts meet on a block by its id.", str({ pattern: BLOCK_ID.source })),
+        scope: d("`space`: the space's, read by every chart of the space that lists it; `chart`: this chart's only (`<chart id>/<id>` in the space).", { enum: [...KNOWLEDGE_SCOPES] }),
+        title: text("The block's title, as the owner reads it"),
+        hint: text("What the block holds, for the agent and for the owner"),
+        ask: text("The question the owner sees for an empty block"),
+        max: d(`The longest text, in characters, ${BLOCK_MAX.min} to ${BLOCK_MAX.max} (default ${BLOCK_MAX.default}). Two charts that declare one space block agree on it.`, { type: "integer", minimum: BLOCK_MAX.min, maximum: BLOCK_MAX.max }),
+      }, ["id", "scope", "title"]), { minItems: 1, maxItems: MAX_BLOCKS })),
+      reads: d(`Space blocks another chart declares, which its agents read, 1 to ${MAX_READS}.`, arr(str({ pattern: BLOCK_ID.source }), { minItems: 1, maxItems: MAX_READS, uniqueItems: true })),
+      writes: d(`The kinds of documents its agents write, 1 to ${MAX_WRITES}. On the machine a kind is \`<chart id>.<kind>\`.`, arr(obj({
+        kind: d("The kind, a lower-case word.", str({ pattern: KIND_NAME.source })),
+        title: text("The kind's title, as the owner reads it"),
+        max: d(`The largest text, in bytes, ${BODY_MAX.min} to ${BODY_MAX.max} (default ${BODY_MAX.default}).`, { type: "integer", minimum: BODY_MAX.min, maximum: BODY_MAX.max }),
+        fresh: d("How long a document of this kind stays current, `1d` to `365d`; older, it is shown out of date.", str({ pattern: FRESH.source })),
+      }, ["kind", "title"]), { minItems: 1, maxItems: MAX_WRITES })),
+    })),
     services: d("Services it owns.", arr(ref("service"))),
     uses: d("Services another chart owns, as \"service:<id>\".", arr(str({ pattern: "^service:[a-z][a-z0-9-]{1,31}$" }))),
     models: d("Local models it pulls (the targets of its model.pull repairs).", arr(str())),
