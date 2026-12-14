@@ -1,18 +1,30 @@
-// Step runtime.bind { kind: "mind", provider: "claude"|"codex"|"local" } (verb `bind { kind: "mind", provider }`): point
-// OpenClaw at the mind the need is bound to, with OpenClaw's own command:
+// Step runtime.bind { kind: "mind", provider: "claude"|"codex"|"gemini"|"local", primary? } (verb `bind { kind: "mind",
+// provider, primary }`, RFC 0028 §4): let OpenClaw think with the mind the need is bound to, with OpenClaw's own
+// commands. `primary: true` (only the generated part of a system chart's mind need) also makes it OpenClaw's default
+// model; without it (every other chart) the default model is left as it is, and each agent is given its own model
+// (agent.render, RenderInput.model).
 //
+//   primary: true
 //   claude   openclaw models auth login --provider anthropic --method cli --set-default
 //            (Anthropic models run through the local Claude Code sign-in; OpenClaw keeps no token)
 //   codex    openclaw models auth login --provider openai --set-default
 //            (Codex sign-in with the ChatGPT account, saved by OpenClaw in its own auth profile)
+//   gemini   openclaw models set <the strong tier of gemini>, then openclaw gateway restart (the Gemini API key is
+//            already in ~/.openclaw/.env, written by `alta-mind-key set gemini`, the sign-in before this step)
 //   local    ollama pull <model> (only when Ollama answers and `ollama list` does not have it; not serving yet, the
 //            engine's part mind downloads it after this step), then openclaw models set ollama/<model>
 //            (the model the engine's part `mind` picks: ALTA_LOCAL_MODEL, else by the memory of the machine; no
 //            sign-in, no terminal, the Gateway keeps running)
 //
-// Both commands are OpenClaw's documented ones (docs/gateway/cli-backends.md, docs/providers/openai/authentication.md
-// of OpenClaw 2026.12). They change OpenClaw's default model: capability `setup`, plan card, agreement. The proof is
-// the `model` check, read only (`openclaw models status --json`).
+//   primary: false
+//   claude   openclaw models auth login --provider anthropic --method cli   (no --set-default)
+//   codex    openclaw models auth login --provider openai                   (no --set-default)
+//   gemini   openclaw gateway restart, so the Gateway reads the key
+//   local    ollama pull <model> when missing, nothing else
+//
+// The commands are OpenClaw's documented ones (docs/gateway/cli-backends.md, docs/providers/openai/authentication.md,
+// docs/providers/google.md of OpenClaw 2026.12). Capability `setup`, plan card, agreement. The proof is the `model`
+// check, read only (`openclaw models status --json`).
 //
 // Claude asks nothing (the local Claude Code sign-in is reused, no secret), but OpenClaw runs `models auth login`
 // only in a terminal ("requires an interactive TTY"). So on a Mac the server runs it itself under a pseudo-terminal
@@ -25,8 +37,8 @@
 //                                     Stopping a Gateway in the middle of that migration is what broke the sign-in
 //                                     (alta-run 2026-12-14: "undergoing offline maintenance", then the login refused).
 //   openclaw gateway stop --force     OpenClaw refuses --set-default while its Gateway runs; --force: no terminal
-//                                     of a person, stop all the same
-//   openclaw models auth login --provider anthropic --method cli --set-default
+//                                     of a person, stop all the same (kept for the login without --set-default too)
+//   openclaw models auth login --provider anthropic --method cli [--set-default]
 //                                     tried again while OpenClaw's state is busy with its own upkeep
 //   openclaw gateway start            (or `gateway restart` when the stop did not happen or the start fails; exit 2,
 //                                     still starting, is left alone: the Gateway keeps going by itself)
@@ -40,36 +52,48 @@ import { forget as forgetModels } from "../checks/model.mjs";
 import { runInPty, runProgram } from "../../../server/exec/proc.mjs";
 import { pulled } from "../../../server/exec/model-pull.mjs";
 import { bin } from "../../../server/lib/bins.mjs";
-import { machineOf } from "../../../server/lib/mode.mjs";
+import { core } from "../../../server/lib/core.mjs";
+import { localModel } from "../../../server/lib/local-model.mjs";
 import { oc, why } from "../lib/oc.mjs";
 import { openInTerminal, programPath, shown } from "../../../server/exec/terminal.mjs";
 import { PLATFORM } from "../../../server/lib/sandbox.mjs";
 import { manifest } from "../lib/manifest.mjs";
 
-/** The command of each mind OpenClaw is pointed at by `bind { kind: "mind" }`. */
+const N = await core("charts/needs.ts");
+
+/**
+ * The login of each mind OpenClaw signs in to by `bind { kind: "mind" }`: `args` with `primary` (the default model set
+ * too), `add` without (the default model left as it is).
+ */
 export const MINDS = {
-  claude: { args: ["models", "auth", "login", "--provider", "anthropic", "--method", "cli", "--set-default"], label: "Claude" },
-  codex: { args: ["models", "auth", "login", "--provider", "openai", "--set-default"], label: "ChatGPT (Codex)" },
+  claude: { args: ["models", "auth", "login", "--provider", "anthropic", "--method", "cli", "--set-default"], add: ["models", "auth", "login", "--provider", "anthropic", "--method", "cli"], label: "Claude" },
+  codex: { args: ["models", "auth", "login", "--provider", "openai", "--set-default"], add: ["models", "auth", "login", "--provider", "openai"], label: "ChatGPT (Codex)" },
 };
+/** The Gemini model OpenClaw's default becomes with `primary`: the provider's `strong` tier (core/charts/needs.ts). */
+export const GEMINI_MODEL = N.tierModel("gemini", { tier: "strong" });
+/** Every provider this step binds. */
+export const PROVIDERS = [...Object.keys(MINDS), "gemini", "local"];
+
+/** The argv of OpenClaw this step runs for a provider (the commands of the card; the local pull is Ollama's). */
+export function commandsOf(provider, primary = false) {
+  if (MINDS[provider]) return [primary ? MINDS[provider].args : MINDS[provider].add];
+  if (provider === "gemini") return primary ? [["models", "set", GEMINI_MODEL], ["gateway", "restart"]] : [["gateway", "restart"]];
+  if (provider === "local") return primary ? [["models", "set", `ollama/${localModel()}`]] : [];
+  return [];
+}
 
 const name = manifest.title;
 
-/**
- * The local model OpenClaw thinks with, as the engine's part `mind` picks it (engine/lib/alta_machine.py
- * `local_model_for_ram`): ALTA_LOCAL_MODEL, else qwen3:14b from 32 GB of memory, qwen3:8b from 16 GB, qwen3:4b below
- * (the memory of the machine as the server describes it).
- */
-export function localModel(env = process.env, mem = machineOf().memory ?? 0) {
-  const asked = String(env.ALTA_LOCAL_MODEL ?? "");
-  if (/^[a-z0-9][a-z0-9._/-]{0,80}(:[A-Za-z0-9._-]{1,40})?$/.test(asked)) return asked;
-  const gb = Math.floor(mem / 1073741824);
-  return gb >= 32 ? "qwen3:14b" : gb >= 16 ? "qwen3:8b" : "qwen3:4b";
-}
+/** Old place of the local model's rule (server/lib/local-model.mjs), kept for the callers that import it from here. */
+export { localModel };
 
-/** The local bind: the model downloaded when missing, then OpenClaw's default model set to it. No terminal needed. */
-async function bindLocal({ log, progress, signal } = {}) {
+/**
+ * The local bind: the model downloaded when missing, then (primary) OpenClaw's default model set to it. No terminal
+ * needed.
+ */
+async function bindLocal({ log, progress, signal, primary = false } = {}) {
   const model = localModel(), ref = `ollama/${model}`;
-  const command = `openclaw models set ${ref}`;
+  const command = primary ? `openclaw models set ${ref}` : `ollama pull ${model}`;
   progress?.("connect");
   // Ollama not there or not serving yet (a first install: the part mind starts it and downloads the model after this
   // step): the model is named now, downloaded there. Serving (a machine already set up): downloaded now when missing.
@@ -80,10 +104,32 @@ async function bindLocal({ log, progress, signal } = {}) {
     const r = await runProgram(bin("ollama"), ["pull", model], { signal, timeoutMs: 3 * 60 * 60 * 1000, lines: "both", onLine: l => log?.(l, { program: "ollama" }) });
     if (r.code !== 0) return { ok: false, opened: false, command, error: r.aborted ? "cancelled" : `ollama pull ${model} failed` };
   }
+  if (!primary) { forgetModels(); return { ok: true, opened: false, way: "direct", command }; }
   const set = await oc(["models", "set", ref], { signal, timeout: 60000 });
   log?.(`${command}: ${set.ok ? "done" : `exit ${set.code}`}`);
   if (!set.ok) return { ok: false, opened: false, command, error: why(set, "OpenClaw did not take the local model") };
   forgetModels(); // the `model` proof reads OpenClaw again
+  return { ok: true, opened: false, way: "direct", command };
+}
+
+/**
+ * The Gemini bind: the key is already where OpenClaw reads it (~/.openclaw/.env, `alta-mind-key set gemini`); with
+ * primary, OpenClaw's default model becomes Gemini's strong tier; then the Gateway restarts so it reads the key. No
+ * terminal, nothing typed, the key never read here.
+ */
+async function bindGemini({ log, progress, signal, primary = false } = {}) {
+  const command = commandsOf("gemini", primary).map(a => shown("openclaw", a)).join(" && ");
+  progress?.("connect");
+  if (primary) {
+    const set = await oc(["models", "set", GEMINI_MODEL], { signal, timeout: 60000 });
+    log?.(`openclaw models set ${GEMINI_MODEL}: ${set.ok ? "done" : `exit ${set.code}`}`);
+    if (!set.ok) return { ok: false, opened: false, command, error: why(set, "OpenClaw did not take the Gemini model") };
+  }
+  progress?.("restart");
+  const restart = await oc(["gateway", "restart"], { signal, timeout: GATEWAY_MS });
+  log?.(`openclaw gateway restart: ${restart.ok ? "done" : `exit ${restart.code}`}`);
+  if (!restart.ok) return { ok: false, opened: false, command, error: why(restart, "OpenClaw's Gateway did not restart") };
+  forgetModels();
   return { ok: true, opened: false, way: "direct", command };
 }
 
@@ -150,55 +196,92 @@ export async function bindQuietly(path, c, { log, progress, signal, os = PLATFOR
   return { ok: true, opened: false, way: "pty", command };
 }
 
+const notInstalled = probe => (probe?.installed ? {} : { blocked: { en: `${name.en} is not installed on this machine.`, fr: `${name.fr} n'est pas installé sur cette machine.` } });
+
+/** The card of the local bind: the model downloaded when missing, then (primary) the default model. */
+function planLocal(primary, probe) {
+  const model = localModel(), command = primary ? `openclaw models set ollama/${model}` : `ollama pull ${model}`;
+  return {
+    summary: primary ? `Download ${model} with Ollama when it is missing, then run ${command}` : `Download ${model} with Ollama when it is missing`,
+    title: { en: `Connect ${name.en} to a model on this machine`, fr: `Brancher ${name.fr} sur un modèle de cette machine` },
+    body: primary ? {
+      en: `${name.en} then thinks with ${model}, a model on this machine: no question leaves it. Ollama downloads the model first when it is not there yet (it can take a while). Nothing to type, no account.`,
+      fr: `${name.fr} pense ensuite avec ${model}, un modèle sur cette machine : aucune question n'en sort. Ollama télécharge d'abord le modèle s'il n'est pas encore là (ça peut prendre du temps). Rien à taper, aucun compte.`,
+    } : {
+      en: `The agents that need it can then think with ${model}, a model on this machine: no question leaves it. Ollama downloads the model when it is not there yet (it can take a while). ${name.en}'s default model is not changed. Nothing to type, no account.`,
+      fr: `Les agents qui en ont besoin peuvent ensuite penser avec ${model}, un modèle sur cette machine : aucune question n'en sort. Ollama télécharge le modèle s'il n'est pas encore là (ça peut prendre du temps). Le modèle par défaut de ${name.fr} ne change pas. Rien à taper, aucun compte.`,
+    },
+    command,
+    writes: [...(primary ? [`${name.en}'s default model`] : []), "the local model, in Ollama's own folder (when missing)"],
+    reversible: true,
+    ...notInstalled(probe),
+  };
+}
+
+/** The card of the Gemini bind: (primary) the default model, then a restart of the Gateway so it reads the key. */
+function planGemini(primary, probe) {
+  const command = commandsOf("gemini", primary).map(a => shown("openclaw", a)).join(" && ");
+  return {
+    summary: primary ? `Run ${command}` : `Run ${command}, so the Gateway reads the Gemini API key`,
+    title: { en: `Connect ${name.en} to Gemini`, fr: `Brancher ${name.fr} sur Gemini` },
+    body: primary ? {
+      en: `${name.en} takes ${GEMINI_MODEL} as its default model, then its Gateway restarts so it reads the Gemini API key saved before. Nothing to type.`,
+      fr: `${name.fr} prend ${GEMINI_MODEL} comme modèle par défaut, puis sa Gateway redémarre pour lire la clé de l'API Gemini enregistrée avant. Rien à taper.`,
+    } : {
+      en: `${name.en}'s Gateway restarts so it reads the Gemini API key saved before: the agents that need Gemini can then think with it. ${name.en}'s default model is not changed. Nothing to type.`,
+      fr: `La Gateway de ${name.fr} redémarre pour lire la clé de l'API Gemini enregistrée avant : les agents qui ont besoin de Gemini peuvent ensuite penser avec. Le modèle par défaut de ${name.fr} ne change pas. Rien à taper.`,
+    },
+    command,
+    writes: primary ? [`${name.en}'s default model`, `a restart of ${name.en}'s Gateway`] : [`a restart of ${name.en}'s Gateway`],
+    reversible: true,
+    ...notInstalled(probe),
+  };
+}
+
 export default {
   id: "runtime.bind",
   validate(a) {
     const p = [];
-    for (const k of Object.keys(a ?? {})) if (k !== "kind" && k !== "provider") p.push(`unknown argument ${k}`);
+    for (const k of Object.keys(a ?? {})) if (k !== "kind" && k !== "provider" && k !== "primary") p.push(`unknown argument ${k}`);
+    if (a?.primary !== undefined && typeof a.primary !== "boolean") p.push("primary: true or false");
     if (a?.kind !== "mind") p.push("kind: OpenClaw binds a mind here (a channel has its own steps)");
-    else if (a?.provider !== "local" && !Object.hasOwn(MINDS, a?.provider)) p.push(`provider: one of ${[...Object.keys(MINDS), "local"].join(", ")}`);
+    else if (!PROVIDERS.includes(a?.provider)) p.push(`provider: one of ${PROVIDERS.join(", ")}`);
     return p;
   },
   probe() { return { installed: !!programPath("openclaw") }; },
   plan(a, probe) {
-    if (a.provider === "local") {
-      const model = localModel(), command = `openclaw models set ollama/${model}`;
-      return {
-        summary: `Download ${model} with Ollama when it is missing, then run ${command}`,
-        title: { en: `Connect ${name.en} to a model on this machine`, fr: `Brancher ${name.fr} sur un modèle de cette machine` },
-        body: {
-          en: `${name.en} then thinks with ${model}, a model on this machine: no question leaves it. Ollama downloads the model first when it is not there yet (it can take a while). Nothing to type, no account.`,
-          fr: `${name.fr} pense ensuite avec ${model}, un modèle sur cette machine : aucune question n'en sort. Ollama télécharge d'abord le modèle s'il n'est pas encore là (ça peut prendre du temps). Rien à taper, aucun compte.`,
-        },
-        command,
-        writes: [`${name.en}'s default model`, "the local model, in Ollama's own folder (when missing)"],
-        reversible: true,
-        ...(probe?.installed ? {} : { blocked: { en: `${name.en} is not installed on this machine.`, fr: `${name.fr} n'est pas installé sur cette machine.` } }),
-      };
-    }
-    const c = MINDS[a.provider], command = shown("openclaw", c.args);
+    const primary = a.primary === true;
+    if (a.provider === "local") return planLocal(primary, probe);
+    if (a.provider === "gemini") return planGemini(primary, probe);
+    const c = MINDS[a.provider], args = primary ? c.args : c.add, command = shown("openclaw", args);
     const quiet = QUIET.has(a.provider);
+    const then = primary
+      ? { en: `${name.en} then uses ${c.label} as its default model.`, fr: `${name.fr} prend ensuite ${c.label} comme modèle par défaut.` }
+      : { en: `The agents that need ${c.label} can then think with it; ${name.en}'s default model is not changed.`, fr: `Les agents qui ont besoin de ${c.label} peuvent ensuite penser avec ; le modèle par défaut de ${name.fr} ne change pas.` };
     return {
       summary: quiet ? `Run ${command}, with the Gateway stopped then started again` : `Open a Terminal window that runs ${command}`,
       title: { en: `Connect ${name.en} to ${c.label}`, fr: `Brancher ${name.fr} sur ${c.label}` },
       body: quiet ? {
-        en: `${name.en} runs ${command} by itself: it reuses the Claude Code sign-in, nothing to type. It first waits for OpenClaw to finish its own upkeep (a migration after an update), then its Gateway stops for a moment and starts again. ${name.en} then uses ${c.label} as its default model. If it cannot finish by itself, a Terminal window opens for it.`,
-        fr: `${name.fr} lance ${command} tout seul : il reprend la connexion à Claude Code, rien à taper. Il attend d'abord qu'OpenClaw finisse sa propre maintenance (une migration après une mise à jour), puis sa Gateway s'arrête un instant et repart. ${name.fr} prend ensuite ${c.label} comme modèle par défaut. S'il n'y arrive pas tout seul, une fenêtre Terminal s'ouvre pour ça.`,
+        en: `${name.en} runs ${command} by itself: it reuses the Claude Code sign-in, nothing to type. It first waits for OpenClaw to finish its own upkeep (a migration after an update), then its Gateway stops for a moment and starts again. ${then.en} If it cannot finish by itself, a Terminal window opens for it.`,
+        fr: `${name.fr} lance ${command} tout seul : il reprend la connexion à Claude Code, rien à taper. Il attend d'abord qu'OpenClaw finisse sa propre maintenance (une migration après une mise à jour), puis sa Gateway s'arrête un instant et repart. ${then.fr} S'il n'y arrive pas tout seul, une fenêtre Terminal s'ouvre pour ça.`,
       } : {
-        en: `A Terminal window opens and runs ${command}. ${name.en} then uses ${c.label} as its default model. ${name.en}'s questions are answered in that window.`,
-        fr: `Une fenêtre Terminal s'ouvre et lance ${command}. ${name.fr} prend ensuite ${c.label} comme modèle par défaut. Les questions de ${name.fr} se répondent dans cette fenêtre.`,
+        en: `A Terminal window opens and runs ${command}. ${then.en} ${name.en}'s questions are answered in that window.`,
+        fr: `Une fenêtre Terminal s'ouvre et lance ${command}. ${then.fr} Les questions de ${name.fr} se répondent dans cette fenêtre.`,
       },
       command,
-      writes: [`${name.en}'s default model and its sign-in for this provider`],
+      writes: [primary ? `${name.en}'s default model and its sign-in for this provider` : `${name.en}'s sign-in for this provider`],
       reversible: true,
-      ...(probe?.installed ? {} : { blocked: { en: `${name.en} is not installed on this machine.`, fr: `${name.fr} n'est pas installé sur cette machine.` } }),
+      ...notInstalled(probe),
     };
   },
   async run(a, { log, progress, signal } = {}) {
+    const primary = a.primary === true;
+    if (a.provider === "local") return bindLocal({ log, progress, signal, primary });
+    if (a.provider === "gemini") return bindGemini({ log, progress, signal, primary });
     // OpenClaw refuses --set-default while its Gateway runs ("cannot be represented by models.authLogin ... stop the
-    // Gateway ... and rerun this command offline", alta-run5 2026-12-05): stop it first, start it again after.
-    if (a.provider === "local") return bindLocal({ log, progress, signal });
-    const c = MINDS[a.provider];
+    // Gateway ... and rerun this command offline", alta-run5 2026-12-05): stop it first, start it again after. The
+    // login without --set-default goes the same way, so both meet the same Gateway.
+    const m = MINDS[a.provider], c = { args: primary ? m.args : m.add, label: m.label };
     const path = programPath("openclaw");
     if (QUIET.has(a.provider) && path) {
       const r = await bindQuietly(path, c, { log, progress, signal });

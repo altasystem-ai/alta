@@ -1,12 +1,25 @@
-// model { mind }: OpenClaw's default model thinks with that mind. Read only: `openclaw models status --json`, run
-// once for every model check of a round (cached 5 s). Just after a Gateway restart (runtime.bind) the command can be
-// slow or fail for a moment: a run that fails or prints no JSON is tried again, twice, 2 s apart. Only the provider of the default model and its routes are
-// read; no profile, token or account leaves this file.
+// model { mind, primary? } (RFC 0028 §4): OpenClaw can think with that mind. Read only: `openclaw models status
+// --json`, run once for every model check of a round (cached 5 s). Just after a Gateway restart (runtime.bind) the
+// command can be slow or fail for a moment: a run that fails or prints no JSON is tried again, twice, 2 s apart. Only
+// the provider of the default model and its routes are read; no profile, token, key or account leaves this file.
+//
+// primary: true, OpenClaw's default model thinks with the mind:
 //   claude  default model `anthropic/…` run through the local Claude Code sign-in (runtime route `claude-cli`)
 //   codex   default model `openai/…` with an OpenAI sign-in (a runtime route, or an OAuth profile for openai)
+//   gemini  default model `google/…` with the Gemini API key in OpenClaw's .env
 //   local   default model of a local provider (ollama, lmstudio, omlx, vllm, sglang, llama.cpp)
+// primary: false (the default), OpenClaw has a sign-in for the mind, whatever its default model:
+//   claude  the runtime route anthropic / claude-cli
+//   codex   a runtime route or an OAuth profile for openai
+//   gemini  the Gemini API key in OpenClaw's .env: `alta-mind-key status gemini`, by its exit code (the key is never read)
+//   local   Ollama lists the model of this machine (`ollama list`): fail when Ollama is not installed or lacks the
+//           model (the provider's repair `model.pull` brings it), unverifiable when it does not answer (the service's
+//           own proof fails then), as the `embeddings` check reads the local embeddings model
 
 import { run } from "../../../server/checks/run.mjs";
+import { bin } from "../../../server/lib/bins.mjs";
+import { localModel } from "../../../server/lib/local-model.mjs";
+import { signinProgram } from "../../../server/lib/signin-program.mjs";
 
 export const LOCAL_PROVIDERS = new Set(["ollama", "lmstudio", "omlx", "vllm", "sglang", "llama-cpp", "llamacpp", "apple-fm"]);
 
@@ -44,31 +57,74 @@ export function lastModel() {
   return /^[a-z0-9][a-z0-9._-]{0,39}\/[A-Za-z0-9._:@-]{1,80}$/.test(ref) ? ref : null;
 }
 
-/** The verdict from the JSON of `openclaw models status --json` (pure: tested on its own). */
-export function verdict(mind, j) {
+/** Is the local model in `ollama list`: true, false (not listed, or Ollama not installed), null (no answer). */
+export async function localServed(model = localModel()) {
+  const p = bin("ollama");
+  if (!p.includes("/")) return false;
+  const r = await run(p, ["list"], 5000);
+  if (!r.ok) return null;
+  const want = model.includes(":") ? model : `${model}:latest`;
+  return r.out.split("\n").slice(1).some(l => { const n = l.trim().split(/\s+/)[0]; return n === model || n === want; });
+}
+
+/** Is the Gemini API key where OpenClaw reads it: `alta-mind-key status gemini` exits 0 (true), else false. */
+export async function geminiKey() {
+  const path = signinProgram({ program: "alta-mind-key" });
+  if (!path) return false;
+  return (await run(path, ["status", "gemini"], 10000)).ok;
+}
+
+const pass = detail => ({ status: "pass", detail }), fail = detail => ({ status: "fail", detail });
+
+/**
+ * The verdict from the JSON of `openclaw models status --json` (pure: tested on its own). `o.primary`: the default
+ * model is read (true) or a sign-in for the mind (false, the default). `o.key`: the Gemini API key is there (true,
+ * false; read by the caller for `gemini`). `o.local`: the local model is listed by Ollama (true, false, null when Ollama
+ * does not answer; read by the caller for `local` without primary).
+ */
+export function verdict(mind, j, o = {}) {
+  if (!["claude", "codex", "gemini", "local"].includes(mind)) return { status: "unverifiable", detail: `model: unknown mind ${String(mind)}` };
+  if (!o.primary && mind === "local") {
+    if (o.local === true) return pass("OpenClaw can think with a local model: Ollama serves it");
+    if (o.local === false) return fail("The local model is not downloaded yet");
+    return { status: "unverifiable", detail: "Ollama does not answer: whether the local model is there cannot be told" };
+  }
+  if (!o.primary && mind === "gemini") return o.key ? pass("OpenClaw can think with Gemini: its API key is set") : fail("The Gemini API key is not set for OpenClaw");
   if (!j || typeof j !== "object") return { status: "unverifiable", detail: "openclaw models status did not answer" };
   const ref = String(j.resolvedDefault ?? j.defaultModel ?? "");
   const provider = ref.includes("/") ? ref.split("/")[0] : "";
   const auth = j.auth ?? {};
   const routes = Array.isArray(auth.runtimeAuthRoutes) ? auth.runtimeAuthRoutes : [];
   const oauth = [...(Array.isArray(auth.providersWithOAuth) ? auth.providersWithOAuth : []), ...Object.keys(auth.oauth?.providers ?? {})];
-  if (!provider) return { status: "fail", detail: "OpenClaw has no default model yet" };
+  const claudeRoute = routes.some(r => r?.provider === "anthropic" && r?.runtime === "claude-cli");
+  const openaiSignin = routes.some(r => r?.provider === "openai") || oauth.includes("openai");
+  if (!o.primary) {
+    if (mind === "claude") return claudeRoute ? pass("OpenClaw can think with Claude, through the Claude Code sign-in") : fail("OpenClaw has no Claude Code sign-in yet");
+    return openaiSignin ? pass("OpenClaw can think with ChatGPT (Codex), through the ChatGPT sign-in") : fail("OpenClaw has no ChatGPT sign-in yet");
+  }
+  if (!provider) return fail("OpenClaw has no default model yet");
   if (mind === "claude") {
-    if (provider !== "anthropic") return { status: "fail", detail: "OpenClaw's default model is not Claude" };
-    return routes.some(r => r?.provider === "anthropic" && r?.runtime === "claude-cli")
-      ? { status: "pass", detail: "OpenClaw thinks with Claude, through the Claude Code sign-in" }
-      : { status: "fail", detail: "OpenClaw uses Claude, but not through the Claude Code sign-in" };
+    if (provider !== "anthropic") return fail("OpenClaw's default model is not Claude");
+    return claudeRoute ? pass("OpenClaw thinks with Claude, through the Claude Code sign-in") : fail("OpenClaw uses Claude, but not through the Claude Code sign-in");
   }
   if (mind === "codex") {
-    if (provider !== "openai") return { status: "fail", detail: "OpenClaw's default model is not ChatGPT (Codex)" };
-    return routes.some(r => r?.provider === "openai") || oauth.includes("openai")
-      ? { status: "pass", detail: "OpenClaw thinks with ChatGPT (Codex), through your sign-in" }
-      : { status: "fail", detail: "OpenClaw uses an OpenAI model, but without the ChatGPT sign-in" };
+    if (provider !== "openai") return fail("OpenClaw's default model is not ChatGPT (Codex)");
+    return openaiSignin ? pass("OpenClaw thinks with ChatGPT (Codex), through your sign-in") : fail("OpenClaw uses an OpenAI model, but without the ChatGPT sign-in");
   }
-  if (mind === "local") return LOCAL_PROVIDERS.has(provider) ? { status: "pass", detail: "OpenClaw thinks with a local model" } : { status: "fail", detail: "OpenClaw's default model is not a local one" };
-  return { status: "unverifiable", detail: `model: unknown mind ${String(mind)}` };
+  if (mind === "gemini") {
+    if (provider !== "google") return fail("OpenClaw's default model is not Gemini");
+    return o.key ? pass("OpenClaw thinks with Gemini, with its API key") : fail("OpenClaw uses Gemini, but its API key is not set");
+  }
+  return LOCAL_PROVIDERS.has(provider) ? pass("OpenClaw thinks with a local model") : fail("OpenClaw's default model is not a local one");
 }
 
 export default async function model(k, env) {
-  return verdict(k.mind, await status(env.openclaw));
+  const primary = k?.primary === true;
+  const o = { primary };
+  if (k?.mind === "gemini") o.key = await geminiKey();
+  if (k?.mind === "local" && !primary) o.local = await localServed();
+  // A sign-in read from OpenClaw (claude, codex, or a default model): its status; Gemini's key and a local model
+  // without primary need nothing of OpenClaw.
+  const needs = primary || k?.mind === "claude" || k?.mind === "codex";
+  return verdict(k?.mind, needs ? await status(env.openclaw) : null, o);
 }

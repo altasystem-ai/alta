@@ -86,19 +86,20 @@ describe("the standard: signin, model, seen, run.args", () => {
   });
 });
 
-describe("model: OpenClaw's default model and its route", () => {
+describe("model { primary: true }: OpenClaw's default model and its route", () => {
+  const P = { primary: true };
   // The shape of `openclaw models status --json` on a real Mac (OpenClaw 2026.12.2), with only the fields read.
   const real = { defaultModel: "anthropic/claude-opus-5-5", resolvedDefault: "anthropic/claude-opus-5-5", auth: { runtimeAuthRoutes: [{ provider: "anthropic", runtime: "claude-cli", authProvider: "claude-cli", status: "indeterminate" }], providersWithOAuth: [] } };
   it("claude through the Claude Code sign-in passes; the same model with an API key does not", () => {
-    expect(verdict("claude", real).status).toBe("pass");
-    expect(verdict("claude", { ...real, auth: { runtimeAuthRoutes: [] } }).status).toBe("fail");
-    expect(verdict("codex", real)).toMatchObject({ status: "fail", detail: "OpenClaw's default model is not ChatGPT (Codex)" });
+    expect(verdict("claude", real, P).status).toBe("pass");
+    expect(verdict("claude", { ...real, auth: { runtimeAuthRoutes: [] } }, P).status).toBe("fail");
+    expect(verdict("codex", real, P)).toMatchObject({ status: "fail", detail: "OpenClaw's default model is not ChatGPT (Codex)" });
   });
   it("codex, local, nothing set, no answer", () => {
-    expect(verdict("codex", { defaultModel: "openai/gpt-5.5", auth: { providersWithOAuth: ["openai"] } }).status).toBe("pass");
-    expect(verdict("local", { defaultModel: "ollama/qwen3", auth: {} }).status).toBe("pass");
-    expect(verdict("claude", { defaultModel: null, auth: {} })).toMatchObject({ status: "fail", detail: "OpenClaw has no default model yet" });
-    expect(verdict("claude", null).status).toBe("unverifiable");
+    expect(verdict("codex", { defaultModel: "openai/gpt-5.5", auth: { providersWithOAuth: ["openai"] } }, P).status).toBe("pass");
+    expect(verdict("local", { defaultModel: "ollama/qwen3", auth: {} }, P).status).toBe("pass");
+    expect(verdict("claude", { defaultModel: null, auth: {} }, P)).toMatchObject({ status: "fail", detail: "OpenClaw has no default model yet" });
+    expect(verdict("claude", null, P).status).toBe("unverifiable");
   });
 });
 
@@ -161,10 +162,10 @@ describe("the server, with --allow-setup and the fakes", () => {
     expect(readFileSync(join(s.home, "calls.jsonl"), "utf8")).not.toContain("fake@example.invalid");
   });
 
-  it("runtime.bind { kind: mind, provider: claude }: the server runs the runtime's own command under a pseudo-terminal, no window, then the model check passes", async () => {
+  it("runtime.bind { kind: mind, provider: claude, primary: true }: the server runs the runtime's own command under a pseudo-terminal, no window, then the model check passes", async () => {
     // The Gateway runs (fake launchd): the login with --set-default is refused until it is stopped.
     writeFileSync(join(s.home, ".fake-launchd.json"), JSON.stringify({ loaded: ["ai.openclaw.gateway"] }));
-    const p = await post(s, "/api/runs/plan", { executor: "runtime.bind", args: { kind: "mind", provider: "claude" } });
+    const p = await post(s, "/api/runs/plan", { executor: "runtime.bind", args: { kind: "mind", provider: "claude", primary: true } });
     expect(p.body.card.command).toBe("openclaw models auth login --provider anthropic --method cli --set-default");
     expect(p.body.card.title).toEqual({ en: "Connect OpenClaw to Claude", fr: "Brancher OpenClaw sur Claude" });
     expect(p.body.card.body.en).not.toMatch(/A Terminal window opens and runs/);
@@ -205,7 +206,7 @@ describe("runtime.bind when the pseudo-terminal run fails", () => {
   it("claude: the Gateway is started again, then a Terminal window runs the same commands; codex always uses the window", async () => {
     const s = await startServer(["--allow-setup"], { FAKE_SCRIPT_FAIL: "all" });
     try {
-      const p = await post(s, "/api/runs/plan", { executor: "runtime.bind", args: { kind: "mind", provider: "claude" } });
+      const p = await post(s, "/api/runs/plan", { executor: "runtime.bind", args: { kind: "mind", provider: "claude", primary: true } });
       const r = await post(s, "/api/runs/run", { planId: p.body.planId, agree: true });
       expect(await until(async () => (await get(s, `/api/runs/${r.body.id}`)).state !== "running")).toBe(true);
       expect(await get(s, `/api/runs/${r.body.id}`)).toMatchObject({ state: "ok", result: { ok: true, opened: true } });
@@ -220,7 +221,7 @@ describe("runtime.bind when the pseudo-terminal run fails", () => {
       // The fake Terminal is a terminal: the login succeeds there.
       expect(await until(async () => existsSync(join(s.home, ".fake-openclaw-models.json")))).toBe(true);
 
-      const pc = await post(s, "/api/runs/plan", { executor: "runtime.bind", args: { kind: "mind", provider: "codex" } });
+      const pc = await post(s, "/api/runs/plan", { executor: "runtime.bind", args: { kind: "mind", provider: "codex", primary: true } });
       expect(pc.body.card.body.en).toMatch(/A Terminal window opens and runs/);
       const before = calls(s.home).filter(c => c.bin === "script").length;
       const rc = await post(s, "/api/runs/run", { planId: pc.body.planId, agree: true });
