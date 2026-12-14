@@ -115,14 +115,14 @@ export function machineKeys() {
 
 /**
  * The bindings of a release: the providers it was installed with, kept (they follow the player only through a new plan).
- * A system chart's own answers make the owner's defaults (its need answer writes the owner profile): for it, a
- * provider it picked is not connected by that pick (RFC 0003 §2: the sign-ins of "a bound provider not connected yet"),
- * so its sign-in steps stay, each proven by its own check (done at once when the sign-in holds); only the other
- * releases' providers count. Any other chart: its providers and the owner's defaults count as connected.
+ * A provider a release picked is not connected by that pick (RFC 0003 §2: the sign-ins of "a bound provider not
+ * connected yet"), whatever the need: its sign-in steps stay, each proven by its own check (done at once when the
+ * sign-in holds); only the other releases' providers and the owner's defaults count. A system chart's own answers make
+ * the owner's defaults (its need answer writes the owner profile): for it, those defaults do not count either.
  */
 export function releaseBindings(chart, r, host) {
   const kept = r?.bindings ?? {};
-  if (chart?.kind !== "system") return N.bind(chart, { ...ownerSetup({ picked: kept }), connected: [...ownerSetup().connected, ...Object.values(kept)] }, host);
+  if (chart?.kind !== "system") return N.bind(chart, ownerSetup({ picked: kept, except: chart?.id }), host);
   const own = Object.values(kept).filter(x => typeof x === "string");
   const w = ownerSetup({ picked: kept, except: chart.id });
   const owner = Object.fromEntries(Object.entries(w.owner ?? {}).filter(([, p]) => !own.includes(p)));

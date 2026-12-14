@@ -228,7 +228,8 @@ export function journey(onboarding: Onboarding | unknown, game: GameAnswer, save
         if (sv && !doneStatus(sv.status) && r && "need" in r && !unsaid.has(r.chart)) {
           const choices = (s.choices ?? []) as { id: string; recommended?: boolean }[];
           const pick = choices.find(c => c.recommended) ?? choices[0];
-          if (pick && !binds.some(x => x.chart === r.chart && x.need === r.need)) binds.push({ chart: r.chart, need: r.need, provider: pick.id });
+          // An optional need left out ("none") stays unanswered: the chart's rules bind it once a provider is there.
+          if (pick && pick.id !== "none" && !binds.some(x => x.chart === r.chart && x.need === r.need)) binds.push({ chart: r.chart, need: r.need, provider: pick.id });
         }
         continue;
       }

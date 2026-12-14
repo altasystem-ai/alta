@@ -60,6 +60,8 @@ describe("owners (core/charts/owners.ts)", () => {
 describe("two charts, one agent, through the server", () => {
   const work = mkdtempSync(join(tmpdir(), "alta-owners-"));
   const env = sandboxEnv(undefined, { ALTA_CHARTS: join(work, "none") });
+  // Signed in to Claude: the sign-in step of the mind a release picked holds at once (its check).
+  writeFileSync(join(env.ALTA_USER_HOME, ".fake-claude-login"), "");
   const home = env.ALTA_USER_HOME;
   const state = join(home, ".local/state/alta/charts");
   let srv: Running | undefined, base = "", H: Record<string, string> = {};
@@ -98,7 +100,7 @@ describe("two charts, one agent, through the server", () => {
     const r = await alta("install", "./morning-brief", "--server", base, "--yes");
     expect(r.code, r.out + r.err).toBe(0);
     const proofs = r.out.slice(r.out.lastIndexOf("proofs:")).split("\n").filter(l => l.startsWith("  "));
-    expect(proofs).toEqual(["  ok      chart morning-brief", "  ok      chart morning-brief: need mind", "  ok      model", "  ok      agent helper"]);
+    expect(proofs).toEqual(["  ok      chart morning-brief", "  ok      chart morning-brief: need mind", "  ok      signin", "  ok      model", "  ok      agent helper"]);
   }, 60000);
 
   it("a second chart with the same agent is refused at plan time, naming the owner and what to rename", async () => {

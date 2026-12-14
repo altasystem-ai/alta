@@ -8,8 +8,8 @@
     "fr": "Nouvelles des proches"
   },
   "summary": {
-    "en": "Daily private people digest from read-only WhatsApp history and an optional social cache, for the brief.",
-    "fr": "Un résumé privé quotidien des proches, à partir de l'historique WhatsApp en lecture seule, pour le point du jour."
+    "en": "A daily private digest of close ones: WhatsApp history, and what they post on Facebook, Instagram and X, read in the browser, for the morning brief.",
+    "fr": "Un résumé privé quotidien des proches : l'historique WhatsApp, et ce qu'ils publient sur Facebook, Instagram et X, lu dans le navigateur, pour le point du matin."
   },
   "why": {
     "en": "A short private digest of close ones' news, for the morning brief.",
@@ -78,6 +78,31 @@
   "capabilities": [
     "install",
     "setup"
+  ],
+  "needs": {
+    "mind": {},
+    "browser": {
+      "why": {
+        "en": "To read, read only, what close ones post on Facebook, Instagram and X.",
+        "fr": "Pour lire, en lecture seule, ce que les proches publient sur Facebook, Instagram et X."
+      },
+      "sites": [
+        "www.facebook.com",
+        "www.instagram.com",
+        "x.com"
+      ],
+      "optional": true,
+      "prefer": [
+        "owner-chrome",
+        "agent-chrome"
+      ]
+    }
+  },
+  "skills": [
+    {
+      "slug": "social-watch",
+      "path": "skills/social-watch"
+    }
   ],
   "signins": {
     "whatsapp": {
