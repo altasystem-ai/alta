@@ -234,7 +234,7 @@ export const EN_ONLY = /^\/reference\/advanced\/(core-api|specs)\//;
 export const SECTIONS: Section[] = [
   { id: "start", text: t("Get started", "Démarrer"), link: "/start/quickstart", match: "^/(fr/)?(start/|troubleshooting|changelog)", prefixes: ["/start/", "/troubleshooting", "/changelog"], groups: START },
   { id: "charts", text: t("Charts", "Charts"), link: "/charts/", match: "^/(fr/)?(charts|recipes)/", prefixes: ["/charts/", "/recipes/"], groups: CHARTS },
-  { id: "marketplace", text: t("Registry", "Registre"), link: "/marketplace/", match: "^/(fr/)?marketplace/", prefixes: ["/marketplace/"], groups: MARKETPLACE },
+  { id: "marketplace", text: t("Store", "Store"), link: "/marketplace/", match: "^/(fr/)?marketplace/", prefixes: ["/marketplace/"], groups: MARKETPLACE },
   { id: "extend", text: t("Extend", "Étendre"), link: "/runtimes/", match: "^/(fr/)?(runtimes|ui)/", prefixes: ["/runtimes/", "/ui/"], groups: EXTEND },
   { id: "reference", text: t("Reference", "Référence"), link: "/reference/", match: "^/(fr/)?reference/", prefixes: ["/reference/"], groups: REFERENCE },
   { id: "contribute", text: t("Contribute", "Contribuer"), link: "/contribute/", match: "^/(fr/)?contribute/", prefixes: ["/contribute/"], groups: CONTRIBUTE, tab: false },

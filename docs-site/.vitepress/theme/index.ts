@@ -16,7 +16,6 @@ import BeforeAfter from "./components/BeforeAfter.vue";
 import ToolTabs from "./components/ToolTabs.vue";
 import FieldTable from "./components/FieldTable.vue";
 import StandardRules from "./components/StandardRules.vue";
-import HeroTerminal from "./components/HeroTerminal.vue";
 // Hanken Grotesk is bundled with the site (no request to a font host): the weights the theme draws (450 reads as 500,
 // 550 and 620 as 600, 650 as 700), each split by alphabet so a page only loads what it shows.
 import "@fontsource/hanken-grotesk/400.css";
@@ -36,7 +35,7 @@ export default {
   extends: DefaultTheme,
   Layout,
   enhanceApp({ app, router, siteData }) {
-    for (const [name, c] of Object.entries({ Callout, Steps, Step, Prereqs, NextSteps, TryIt, CopyButton, ErrorRef, BeforeAfter, ToolTabs, FieldTable, StandardRules, HeroTerminal })) app.component(name, c);
+    for (const [name, c] of Object.entries({ Callout, Steps, Step, Prereqs, NextSteps, TryIt, CopyButton, ErrorRef, BeforeAfter, ToolTabs, FieldTable, StandardRules })) app.component(name, c);
     // Each space is a site of its own: a link to another space is a full page load, not a route of this one.
     if (typeof window !== "undefined") {
       const self = spaceOfPath(siteData.value.base).id;
