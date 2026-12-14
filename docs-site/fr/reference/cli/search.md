@@ -100,6 +100,7 @@ local-transcription      0.1.0      module      local           modules        V
 local-tts                0.2.0      package     local           modules        Turn a long text into one audio file (Opus, MP3 or WAV) with a local OpenAI-compatible TTS server.
 local-voice              0.1.0      module      local           modules        The Daemon's own voice, made and spoken on this Mac (Qwen3-TTS, local): a preset, a described voice, or the owner's own.
 rhythms                  0.1.0      module      local           modules        Maintenance checkpoints on a fixed calendar: Planning, Check-in, Scorecard, Cleanup, quarterly and charter reviews, proposed to the owner.
+team-lead                0.1.0      agent       local           modules        The lead agent of a space: it holds the profile of the space with the owner, hands work to the other agents of the space, and writes the weekly report.
 alta-os                  0.9.0      system      local           engine         The base of Alta: the Mac's base programs, the machine, the mind, the memory, the agents, the map and the modules, each a part to plan, apply and check.
 ```
 
@@ -115,7 +116,20 @@ alta search --kind agent --json
 ```json [Sortie]
 {
   "schema": "alta.search/1",
-  "charts": []
+  "charts": [
+    {
+      "repo": "modules",
+      "chart": "team-lead",
+      "version": "0.1.0",
+      "kind": "agent",
+      "summary": "The lead agent of a space: it holds the profile of the space with the owner, hands work to the other agents of the space, and writes the weekly report.",
+      "title": "Director of a space",
+      "locality": "local",
+      "tier": "official",
+      "installable": true,
+      "installableVersion": "0.1.0"
+    }
+  ]
 }
 ```
 

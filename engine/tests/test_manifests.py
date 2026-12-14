@@ -37,16 +37,16 @@ def t(name, cond, detail=""):
 r = subprocess.run([sys.executable, CHECK, ROOT], capture_output=True, text=True)
 t("repo: every module chart and core agent has a valid platforms table (alta-platforms-check exit 0)",
   r.returncode == 0 and " 0 FAIL" in r.stdout, r.stdout + r.stderr)
-n_mod = len([d for d in os.listdir(os.path.join(ROOT, "modules")) if os.path.isfile(os.path.join(ROOT, "modules", d, "chart.json"))])
+# The module and package charts of modules/: an agent chart there is installed per space by the server, not by the engine.
+MODS = sorted(alta_chart.charts(os.path.join(ROOT, "modules")))
+n_mod = len(MODS)
 n_ag = len(alta_chart.core_agents(os.path.join(ROOT, "agents")))
 t("repo: the checker saw every module and agent", f"== {n_mod + n_ag} manifests" in r.stdout and n_mod >= 12 and n_ag == 4,
   r.stdout[-300:])
-for d in sorted(os.listdir(os.path.join(ROOT, "modules"))):
-    p = os.path.join(ROOT, "modules", d)
-    if os.path.isfile(os.path.join(p, "chart.json")):
-        data = alta_chart.module(p)
-        t(f"modules/{d}: honest default, macOS listed, no system claimed without its own table",
-          "macos" in data["platforms"]["os"] and all(isinstance(data["platforms"].get(o), dict) for o in data["platforms"]["os"]))
+for d in MODS:
+    data = alta_chart.module(os.path.join(ROOT, "modules", d))
+    t(f"modules/{d}: honest default, macOS listed, no system claimed without its own table",
+      "macos" in data["platforms"]["os"] and all(isinstance(data["platforms"].get(o), dict) for o in data["platforms"]["os"]))
 
 # 2. the validator
 GOOD = {"platforms": {"os": ["macos"], "macos": {"instructions": "x"}}}

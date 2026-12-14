@@ -35,7 +35,7 @@ Rules that follow:
 
 ```
 INTERFACE.md              how alta-bootstrap resolves and installs a module from this folder
-<id>/chart.json           the chart: kind module or package, version, requires.charts, values, hooks, support,
+<id>/chart.json           the chart: kind module, package or agent, version, requires.charts, values, hooks, support,
                           package.scripts (install / check / checkArgs / selftest per OS)
 <id>/scripts/install.sh   idempotent; links commands into ~/.local/bin, copies skills; never deletes (archives)
 <id>/scripts/check.sh     read-only, offline; prints OK / WARN / FAIL lines then END; exit 0 = no FAIL
@@ -61,6 +61,15 @@ fresh-HOME install of a module is `engine/tests/test_bootstrap_full_workflow.py`
 | `local-transcription` | ready | whisper-cli from the machine part of Alta OS; the runtime turns it on (`transcription.connect`) |
 | `flows-inngest` | ready | node and Homebrew (the machine part); Valkey from Homebrew for its queue, unless the machine has it or a Redis; the machine's database (the need `database`, which the memory part sets up): Inngest gets a database of its own in it |
 | `library` | ready | package `library-tools` 0.2 (Python 3.10 or later); the flows of Alta OS; a mind for its three agents (`librarian`, `library-reader`, `library-reviewer`) |
+
+## Agent charts
+
+An agent chart (kind `agent`) is installed by the owner's server, once per space, never by `alta-bootstrap`:
+`tests/charts-check.py` checks its id and version, and the engine's readers leave it out of the modules.
+
+| id | status | needs |
+|---|---|---|
+| [`team-lead`](team-lead/README.md) | ready | a mind and a channel; the flows of Alta OS with Inngest (`flows-inngest`) for the weekly report and the questions to the owner. The lead of a space (`space.roles.lead`) |
 
 `draft` means listed but refused by `alta-bootstrap` until its dependencies are released.
 
