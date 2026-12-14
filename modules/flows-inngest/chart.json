@@ -1,7 +1,7 @@
 {
   "schema": "alta.chart/0.1",
   "id": "flows-inngest",
-  "version": "0.4.1",
+  "version": "0.4.2",
   "kind": "module",
   "title": {
     "en": "Flows engine",
