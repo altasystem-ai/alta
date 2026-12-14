@@ -88,9 +88,10 @@ test.describe("on a machine of its own", () => {
     const drawer = page.locator("alta-setup");
     for (let i = 0; i < 20; i++) {
       const add = drawer.getByRole("button", { name: agree, exact: true });
-      if (await add.isVisible().catch(() => false)) { await add.click(); return; }
       const next = drawer.getByRole("button", { name: "Continue", exact: true });
-      await expect(next).toBeVisible({ timeout: 15_000 });
+      // The card that follows a question is either another question or the agreement: wait for whichever comes.
+      await expect(add.or(next).first()).toBeVisible({ timeout: 15_000 });
+      if (await add.isVisible()) { await add.click(); return; }
       const texts = await drawer.locator("button").allInnerTexts();
       const pick = picks.find(p => texts.some(x => x.trim().startsWith(p)));
       if (pick) { await drawer.locator("button", { hasText: pick }).first().click(); picks.splice(picks.indexOf(pick), 1); }
