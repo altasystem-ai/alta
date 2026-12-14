@@ -42,21 +42,19 @@ describe("an app's frame", () => {
 });
 
 describe("the Apps page", () => {
-  it("shows Alta World and Alta Company as coming, each with its docs in both languages", async () => {
-    const { COMING, guideUrl, SPEC_URL } = await import("../src/apps/AppsPage");
+  it("shows Alta World and Alta Company as coming, each with its docs (in English: the docs have no French yet)", async () => {
+    const { COMING, GUIDE_URL, SPEC_URL } = await import("../src/apps/AppsPage");
     expect(COMING.map(c => c.id)).toEqual(["alta.world", "alta.company"]);
-    for (const c of COMING) for (const lang of ["en", "fr"] as const) expect(c.docs[lang]).toMatch(/^https:\/\/docs\.altasystem\.ai\/(world|company)\//);
-    expect(guideUrl("en")).toBe("https://docs.altasystem.ai/start/alta-os#apps");
-    expect(guideUrl("fr")).toBe("https://docs.altasystem.ai/fr/start/alta-os#apps");
+    for (const c of COMING) expect(c.docs).toMatch(/^https:\/\/docs\.altasystem\.ai\/(world|company)\/$/);
+    expect(GUIDE_URL).toBe("https://docs.altasystem.ai/start/alta-os#apps");
     expect(SPEC_URL).toBe("https://docs.altasystem.ai/reference/advanced/specs/alta-app-0.1");
   });
 });
 
 describe("the Flows page with no flow", () => {
-  it("links the guide to ship flows in a chart, in both languages, and the format", async () => {
-    const { guideUrl, SPEC_URL } = await import("../src/flows/FlowsEmpty");
-    expect(guideUrl("en")).toBe("https://docs.altasystem.ai/charts/guides/ship-flows");
-    expect(guideUrl("fr")).toBe("https://docs.altasystem.ai/fr/charts/guides/ship-flows");
+  it("links the guide to ship flows in a chart (in English: the docs have no French yet), and the format", async () => {
+    const { GUIDE_URL, SPEC_URL } = await import("../src/flows/FlowsEmpty");
+    expect(GUIDE_URL).toBe("https://docs.altasystem.ai/charts/guides/ship-flows");
     expect(SPEC_URL).toBe("https://docs.altasystem.ai/reference/advanced/specs/alta-flow-0.1");
   });
 });
