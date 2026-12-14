@@ -117,6 +117,15 @@ describe("the kinds speech and transcription", () => {
   });
 });
 
+describe("an optional voice with a key already there", () => {
+  it("the OpenAI API key of the memory makes the online voice connected: bound with no question on a small Mac", () => {
+    const chart = { needs: { speech: { optional: true, prefer: ["qwen3-tts", "openai-speech"] } } };
+    expect(bind(chart, {}, host(8)).speech).toMatchObject({ status: "skip", candidates: ["openai-speech"], tooBig: ["qwen3-tts"] });
+    expect(bind(chart, { connected: ["openai"] }, host(8)).speech).toMatchObject({ status: "bound", provider: "openai-speech", rule: 3 });
+    expect(bind(chart, { connected: ["voyage"] }, host(8)).speech.status).toBe("skip");
+  });
+});
+
 describe("status soon", () => {
   it("is listed, needs an icon, and is never installable", () => {
     const c = { ...brief(), status: "soon" };

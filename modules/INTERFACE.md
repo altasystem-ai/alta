@@ -39,6 +39,8 @@ folder.
   or dashes). The owner chooses them in Alta OS, which keeps them in the chart's release record
   (`~/.local/state/alta/charts/<id>/release.json`, field `values`); the hook commands go in `overlays/<id>/hooks.json`
   of their core repo.
+- `needs` a module's programs read are bound by the owner to a provider (a voice on this machine, or online): the
+  Engine's `alta-hook need <id> <need>` prints the provider of the release record (field `bindings`), or an empty line.
 - `package.scripts.<os>`: the scripts run on that system. `install` is idempotent and never deletes (archives);
   `check` is read-only and offline, prints OK / WARN / FAIL lines then END, exit 0 = no FAIL; `checkArgs` are passed
   to the check bootstrap runs (a structural check on a fresh machine); `selftest` runs with a temp HOME, no network.
