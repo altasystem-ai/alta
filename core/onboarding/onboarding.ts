@@ -309,7 +309,8 @@ export function screensProblems(o: Onboarding): string[] {
     // A step `only` leaves out by its own name is never shown; a generated one comes with a selector.
     if (b.only && !b.only.includes(m[2]) && !isGeneratedStepId(m[2])) p.push(`${at}: ${r} is not in only`);
   };
-  const ids = new Set<string>(), asked = new Set<string>();
+  const asked = new Set<string>();
+  let ids = new Set<string>();
   const id = (at: string, x: unknown) => { if (typeof x !== "string" || !/^[a-z][a-z0-9-]{0,31}$/.test(x) || ids.has(x)) p.push(`${at}: id missing, malformed or repeated`); else ids.add(x); };
   const text = (at: string, x: unknown, need = false) => { if (x === undefined ? need : !isText(x)) p.push(`${at} must be a text`); };
   s.questions.forEach((q, i) => {
@@ -323,6 +324,7 @@ export function screensProblems(o: Onboarding): string[] {
       if (a?.ideas !== undefined && (!Array.isArray(a.ideas) || !a.ideas.length || a.ideas.some(x => typeof x !== "string" || !x))) p.push(`${at}: ideas must be a list of names`);
     }
   });
+  ids = new Set();
   s.install.forEach((r, i) => {
     const at = `screens.install.${r?.id ?? i}`;
     id(at, r?.id); text(`${at}: title`, r?.title, true); text(`${at}: why`, r?.why); text(`${at}: asks`, r?.asks);

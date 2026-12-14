@@ -58,7 +58,7 @@ const t = (en, fr) => ({ en, fr });
 
 // ---------------------------------------------------------------- words
 
-/** The words of each repair kind, when the chart's repair has no title. */
+/** The words of each repair kind: what was done, after the name of what it was done to. */
 const KIND_WORDS = {
   "service.restart": t("restarted", "redémarré"),
   "model.pull": t("model downloaded again", "modèle téléchargé à nouveau"),
@@ -139,7 +139,7 @@ export function lineKind(l) {
 export function lineText(l, words = chartWords(l.chart), zone = ownerZone()) {
   const what = words.proof(l.proof) ?? words.chart ?? t(String(l.chart), String(l.chart));
   const name = words.chart && words.proof(l.proof) ? t(`${words.chart.en} · ${what.en}`, `${words.chart.fr} · ${what.fr}`) : what;
-  const done = (words.repair(l.repair) ?? KIND_WORDS[l.kind] ?? t("repaired", "réparé"));
+  const done = (KIND_WORDS[l.kind] ?? words.repair(l.repair) ?? t("repaired", "réparé"));
   const at = clock(l.at, zone);
   if (l.result === "ran") return t(`${name.en}: ${done.en} at ${at}, checking.`, `${name.fr} : ${done.fr} à ${at}, vérification en cours.`);
   if (l.result === "failed") return t(`${name.en}: the repair (${done.en}) failed at ${at}.`, `${name.fr} : la réparation (${done.fr}) a échoué à ${at}.`);

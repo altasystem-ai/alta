@@ -106,13 +106,13 @@ describe("alta-os: the base of the Mac is a part", () => {
     // The need's default binds ollama with no question (rule 4b): the part runs with its word.
     const steps = chartToQuests(os).quests[0].steps;
     expect(steps.find((s: any) => s.id === "part-memory").run.args).toEqual({ part: "memory", embeddings: "ollama", database: "own" });
-    expect(steps.findIndex((s: any) => s.id === "need-embeddings")).toBe(steps.findIndex((s: any) => s.id === "part-memory") - 2);
+    expect(steps.findIndex((s: any) => s.id === "need-embeddings")).toBeLessThan(steps.findIndex((s: any) => s.id === "part-memory"));
     // No Postgres found on the machine: Alta's own is bound with no question (rule 3), right before the part.
-    expect(steps.findIndex((s: any) => s.id === "need-database")).toBe(steps.findIndex((s: any) => s.id === "part-memory") - 1);
+    expect(steps.slice(steps.findIndex((s: any) => s.id === "need-database"), steps.findIndex((s: any) => s.id === "part-memory") + 1).map((s: any) => s.id)).toEqual(["need-database", "value-memory", "part-memory"]);
     // A cloud provider picked: its sign-in (the key, flow secret) between the need step and the part, which runs with its word.
     const cloud = chartToQuests(os, { setup: { picked: { embeddings: "voyage" } } as any }).quests[0].steps.map((s: any) => s.id);
     const at = cloud.indexOf("part-memory");
-    expect(cloud.slice(at - 3, at + 1)).toEqual(["need-embeddings", "signin-need-voyage", "need-database", "part-memory"]);
+    expect(cloud.slice(at - 4, at + 1)).toEqual(["need-embeddings", "signin-need-voyage", "need-database", "value-memory", "part-memory"]);
     expect(chartToQuests(os, { setup: { picked: { embeddings: "voyage" } } as any }).quests[0].steps.find((s: any) => s.id === "part-memory").run.args).toEqual({ part: "memory", embeddings: "voyage", database: "own" });
   });
   it("hosted: alta-os is installable there; base exists on a local host only, and counts as done for machine (RFC 0003 §10a)", () => {
@@ -172,7 +172,7 @@ describe("the main agent (kind system only)", () => {
     expect(c.main).toEqual({ $comment: expect.any(String), name: "$name", requires: ["mind"] });
     expect(c.values.name).toMatchObject({ kind: "text", max: 40 });
     expect(Object.fromEntries(["slug", "display-name", "language", "timezone"].map(k => [k, c.values[k].from])))
-      .toEqual({ slug: "answers.slug", "display-name": "answers.display_name", language: "answers.language", timezone: "answers.timezone" });
+      .toEqual({ slug: ["answers.slug", "values.display-name"], "display-name": "answers.display_name", language: ["answers.language", "owner.language"], timezone: ["answers.timezone", "owner.timezone"] });
     expect(errorsOf(c)).toEqual([]);
   });
   it("generates the part `main`: agent.render-main with the value, after the part mind, proven by identity", async () => {

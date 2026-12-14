@@ -5,61 +5,179 @@
       "id": "wake",
       "kind": "quest",
       "quest": "core.wake",
-      "only": ["consent", "part:base", "value:agent", "part:machine", "need:mind", "part:mind", "value:name"],
+      "only": [
+        "consent",
+        "part:base",
+        "value:agent",
+        "part:machine",
+        "need:mind",
+        "part:mind",
+        "value:name"
+      ],
       "steps": {
-        "consent": { "title": { "en": "What the setup asks for", "fr": "Ce que l'installation demande" } },
+        "consent": {
+          "title": {
+            "en": "What the setup asks for",
+            "fr": "Ce que l'installation demande"
+          }
+        },
         "part-base": {
-          "title": { "en": "Prepare the Mac", "fr": "Préparer le Mac" },
+          "title": {
+            "en": "Prepare the Mac",
+            "fr": "Préparer le Mac"
+          },
           "hint": {
             "en": "Homebrew, git, Python and Node. macOS asks your password in its own window: this page never sees it",
             "fr": "Homebrew, git, Python et Node. macOS demande ton mot de passe dans sa propre fenêtre : cette page ne le voit jamais"
           }
         },
         "part-machine": {
-          "title": { "en": "Install OpenClaw and its tools", "fr": "Installer OpenClaw et ses outils" },
-          "hint": { "en": "The apps, the command line tools and the folders of your assistant. Nothing to type", "fr": "Les apps, les outils en ligne de commande et les dossiers de ton assistant. Rien à taper" }
-        },
-        "need-mind": {
-          "title": { "en": "Choose the model", "fr": "Choisir le modèle" },
-          "hint": { "en": "The model your assistant thinks with. You can change it later", "fr": "Le modèle avec lequel ton assistant pense. Tu pourras le changer plus tard" },
-          "choices": {
-            "claude": {
-              "label": { "en": "A Claude subscription", "fr": "Un abonnement Claude" },
-              "hint": { "en": "Sign in with the Claude account, in the browser", "fr": "Connexion avec le compte Claude, dans le navigateur" }
-            },
-            "codex": {
-              "label": { "en": "A ChatGPT subscription (Codex)", "fr": "Un abonnement ChatGPT (Codex)" },
-              "hint": { "en": "Sign in with the ChatGPT account, in the browser", "fr": "Connexion avec le compte ChatGPT, dans le navigateur" }
-            },
-            "local": { "label": { "en": "A model on this machine", "fr": "Un modèle sur cette machine" } }
+          "title": {
+            "en": "Install OpenClaw and its tools",
+            "fr": "Installer OpenClaw et ses outils"
+          },
+          "hint": {
+            "en": "The apps, the command line tools and the folders of your assistant. Nothing to type",
+            "fr": "Les apps, les outils en ligne de commande et les dossiers de ton assistant. Rien à taper"
           }
         },
-        "signin-need-claude": { "title": { "en": "Sign in to Claude", "fr": "Se connecter à Claude" } },
-        "signin-need-codex": { "title": { "en": "Sign in to ChatGPT", "fr": "Se connecter à ChatGPT" } },
-        "part-mind": { "title": { "en": "Finish setting up the model", "fr": "Terminer l'installation du modèle" } },
-        "value-name": {
-          "title": { "en": "Name your assistant", "fr": "Nomme ton assistant" },
-          "inputs": { "name": { "label": { "en": "Name of the assistant", "fr": "Nom de l'assistant" } } }
-        },
-        "part-main": { "title": { "en": "Give the assistant its name", "fr": "Donner son nom à l'assistant" } }
-      }
-    },
-    {
-      "id": "settle", "kind": "quest", "quest": "core.settle", "only": ["part:memory", "value:slug", "part:agents"],
-      "steps": {
-        "part-memory": { "title": { "en": "Set up the memory", "fr": "Installer la mémoire" } },
-        "value-slug": {
-          "title": { "en": "Short name of the owner", "fr": "Nom court du propriétaire" },
-          "inputs": {
-            "slug": {
-              "label": { "en": "Short name of the owner", "fr": "Nom court du propriétaire" },
-              "hint": { "en": "Lowercase letters and digits, no space", "fr": "Lettres minuscules et chiffres, sans espace" }
+        "need-mind": {
+          "title": {
+            "en": "Choose the model",
+            "fr": "Choisir le modèle"
+          },
+          "hint": {
+            "en": "The model your assistant thinks with. You can change it later",
+            "fr": "Le modèle avec lequel ton assistant pense. Tu pourras le changer plus tard"
+          },
+          "choices": {
+            "claude": {
+              "label": {
+                "en": "A Claude subscription",
+                "fr": "Un abonnement Claude"
+              },
+              "hint": {
+                "en": "Sign in with the Claude account, in the browser",
+                "fr": "Connexion avec le compte Claude, dans le navigateur"
+              }
+            },
+            "codex": {
+              "label": {
+                "en": "A ChatGPT subscription (Codex)",
+                "fr": "Un abonnement ChatGPT (Codex)"
+              },
+              "hint": {
+                "en": "Sign in with the ChatGPT account, in the browser",
+                "fr": "Connexion avec le compte ChatGPT, dans le navigateur"
+              }
+            },
+            "local": {
+              "label": {
+                "en": "A model on this machine",
+                "fr": "Un modèle sur cette machine"
+              }
             }
           }
         },
-        "part-agents": { "title": { "en": "Set up the agents", "fr": "Installer les agents" } }
+        "signin-need-claude": {
+          "title": {
+            "en": "Sign in to Claude",
+            "fr": "Se connecter à Claude"
+          }
+        },
+        "signin-need-codex": {
+          "title": {
+            "en": "Sign in to ChatGPT",
+            "fr": "Se connecter à ChatGPT"
+          }
+        },
+        "part-mind": {
+          "title": {
+            "en": "Finish setting up the model",
+            "fr": "Terminer l'installation du modèle"
+          }
+        },
+        "value-name": {
+          "title": {
+            "en": "Name your assistant",
+            "fr": "Nomme ton assistant"
+          },
+          "inputs": {
+            "name": {
+              "label": {
+                "en": "Name of the assistant",
+                "fr": "Nom de l'assistant"
+              }
+            }
+          }
+        },
+        "part-main": {
+          "title": {
+            "en": "Give the assistant its name",
+            "fr": "Donner son nom à l'assistant"
+          }
+        }
       }
     },
-    { "id": "voice", "kind": "quest", "quest": "core.hear", "host": "local", "only": ["part:model", "part:connect"] }
+    {
+      "id": "settle",
+      "kind": "quest",
+      "quest": "core.settle",
+      "only": [
+        "need:embeddings",
+        "value:memory",
+        "part:memory",
+        "value:display-name",
+        "part:agents"
+      ],
+      "steps": {
+        "part-memory": {
+          "title": {
+            "en": "Set up the memory",
+            "fr": "Installer la mémoire"
+          }
+        },
+        "value-memory": {
+          "title": {
+            "en": "Choose its memory",
+            "fr": "Choisir sa mémoire"
+          }
+        },
+        "value-display-name": {
+          "title": {
+            "en": "Name of the owner",
+            "fr": "Nom du propriétaire"
+          },
+          "inputs": {
+            "display-name": {
+              "label": {
+                "en": "Name of the owner",
+                "fr": "Nom du propriétaire"
+              },
+              "hint": {
+                "en": "How the assistant says hello",
+                "fr": "Comment l'assistant dit bonjour"
+              }
+            }
+          }
+        },
+        "part-agents": {
+          "title": {
+            "en": "Set up the agents",
+            "fr": "Installer les agents"
+          }
+        }
+      }
+    },
+    {
+      "id": "voice",
+      "kind": "quest",
+      "quest": "core.hear",
+      "host": "local",
+      "only": [
+        "part:model",
+        "part:connect"
+      ]
+    }
   ]
 }

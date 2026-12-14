@@ -406,6 +406,20 @@
         "macos": "ai.altasystem.postgres",
         "linux": "ai.altasystem.postgres"
       }
+    },
+    {
+      "id": "openclaw",
+      "label": {
+        "macos": "ai.openclaw.gateway",
+        "linux": "openclaw-gateway"
+      },
+      "port": 18789,
+      "when": {
+        "value": "agent",
+        "is": [
+          "openclaw"
+        ]
+      }
     }
   ],
   "parts": [
@@ -678,6 +692,28 @@
           "restart-ollama"
         ],
         "part": "mind"
+      },
+      {
+        "id": "openclaw-up",
+        "title": {
+          "en": "OpenClaw",
+          "fr": "OpenClaw"
+        },
+        "when": {
+          "value": "agent",
+          "is": [
+            "openclaw"
+          ]
+        },
+        "check": {
+          "type": "service",
+          "id": "openclaw"
+        },
+        "every": "5m",
+        "repair": [
+          "restart-openclaw"
+        ],
+        "part": "machine"
       }
     ]
   },
@@ -687,6 +723,18 @@
       "kind": "service.restart",
       "args": {
         "id": "ollama"
+      },
+      "suggest": true
+    },
+    {
+      "id": "restart-openclaw",
+      "kind": "service.restart",
+      "args": {
+        "id": "openclaw"
+      },
+      "title": {
+        "en": "Restart OpenClaw",
+        "fr": "Relancer OpenClaw"
       },
       "suggest": true
     }

@@ -414,6 +414,224 @@
       ],
       "description": "A beat of the guide: a line, a quest to play, or a tour of the map."
     },
+    "screens": {
+      "type": "object",
+      "properties": {
+        "questions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9-]{0,31}$",
+                "description": "The screen's id, unique in the guide."
+              },
+              "title": {
+                "$ref": "#/$defs/textRequired",
+                "description": "The question, as the screen's title."
+              },
+              "lead": {
+                "$ref": "#/$defs/textRequired",
+                "description": "One sentence under the title."
+              },
+              "asks": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "step": {
+                      "type": "string",
+                      "pattern": "^[^/]+/[^/]+$",
+                      "description": "A choice or a text of the guide, `<beat>/<step>`."
+                    },
+                    "heading": {
+                      "$ref": "#/$defs/textRequired",
+                      "description": "A line over this question, when the screen has several."
+                    },
+                    "ideas": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "minItems": 1,
+                      "description": "Names proposed under a text."
+                    }
+                  },
+                  "required": [
+                    "step"
+                  ]
+                },
+                "minItems": 1,
+                "description": "What the screen asks: at least one step."
+              }
+            },
+            "required": [
+              "id",
+              "title",
+              "asks"
+            ]
+          },
+          "description": "The screens of questions, in order, all answered before anything is installed."
+        },
+        "install": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9-]{0,31}$",
+                "description": "The line's id, unique in the guide."
+              },
+              "icon": {
+                "type": "string",
+                "description": "The icon beside it, a name the interface knows."
+              },
+              "title": {
+                "$ref": "#/$defs/textRequired",
+                "description": "What is installed, by its name."
+              },
+              "why": {
+                "$ref": "#/$defs/textRequired",
+                "description": "What it is for, in a few words."
+              },
+              "steps": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[^/]+/[^/]+$"
+                },
+                "minItems": 1,
+                "description": "The steps behind the line, `<beat>/<step>`."
+              },
+              "when": {
+                "type": "object",
+                "properties": {
+                  "step": {
+                    "type": "string",
+                    "pattern": "^[^/]+/[^/]+$",
+                    "description": "The step whose answer is read."
+                  },
+                  "is": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "minItems": 1,
+                    "description": "The answers that show the line."
+                  }
+                },
+                "required": [
+                  "step",
+                  "is"
+                ],
+                "description": "The line is shown only for some answers."
+              },
+              "asks": {
+                "$ref": "#/$defs/textRequired",
+                "description": "What this line asks of the person while it installs, said before it starts."
+              },
+              "optional": {
+                "type": "object",
+                "properties": {
+                  "on": {
+                    "type": "boolean",
+                    "description": "Whether it is proposed on."
+                  },
+                  "answer": {
+                    "type": "string",
+                    "pattern": "^[^/]+/[^/]+$",
+                    "description": "The yes or no step of the chart that keeps the answer."
+                  }
+                },
+                "required": [
+                  "on"
+                ],
+                "description": "The person may leave the line out."
+              },
+              "size": {
+                "type": "number",
+                "minimum": 0,
+                "description": "Its download, in megabytes (an estimate)."
+              },
+              "minutes": {
+                "type": "number",
+                "minimum": 0,
+                "description": "Its time, in minutes (an estimate)."
+              }
+            },
+            "required": [
+              "id",
+              "title",
+              "steps"
+            ]
+          },
+          "minItems": 1,
+          "description": "The lines of what is installed, in order, at least one."
+        },
+        "card": {
+          "type": "object",
+          "properties": {
+            "icon": {
+              "type": "string",
+              "pattern": "^[^/]+/[^/]+$",
+              "description": "The choice whose icon it wears."
+            },
+            "name": {
+              "type": "string",
+              "pattern": "^[^/]+/[^/]+$",
+              "description": "The step that names it."
+            },
+            "kind": {
+              "type": "string",
+              "pattern": "^[^/]+/[^/]+$",
+              "description": "The choice said under its name."
+            },
+            "facts": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "label": {
+                    "$ref": "#/$defs/textRequired",
+                    "description": "What the line says."
+                  },
+                  "steps": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "pattern": "^[^/]+/[^/]+$"
+                    },
+                    "minItems": 1,
+                    "description": "The steps whose answers it shows."
+                  }
+                },
+                "required": [
+                  "label",
+                  "steps"
+                ]
+              },
+              "description": "Its lines."
+            }
+          },
+          "required": [
+            "name",
+            "facts"
+          ],
+          "description": "What is being made, drawn beside the questions as they are answered."
+        },
+        "time": {
+          "$ref": "#/$defs/textRequired",
+          "description": "How long the install takes, in words."
+        }
+      },
+      "required": [
+        "questions",
+        "install"
+      ]
+    },
     "onboarding": {
       "type": "object",
       "properties": {
@@ -466,6 +684,10 @@
             ]
           },
           "description": "Short scenes the guide plays, by id."
+        },
+        "screens": {
+          "$ref": "#/$defs/screens",
+          "description": "The guide as a few screens: the questions first, then one list of what is installed, agreed to once."
         }
       },
       "required": [

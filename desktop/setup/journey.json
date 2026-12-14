@@ -450,9 +450,9 @@
       "quest": "core.wake",
       "only": [
         "part:base",
-        "value:agent",
         "value:apps",
         "value:remote",
+        "value:agent",
         "part:machine",
         "need:mind",
         "part:mind",
@@ -616,9 +616,9 @@
       "kind": "quest",
       "quest": "core.settle",
       "only": [
-        "value:memory",
         "need:embeddings",
         "need:database",
+        "value:memory",
         "part:memory",
         "value:display-name",
         "part:agents",
