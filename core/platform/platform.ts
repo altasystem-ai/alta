@@ -17,6 +17,8 @@ export const NEEDS: readonly Need[] = ["gui", "audio", "gpu", "keychain", "sudo"
 /** What a machine may be found to hold (closed). `postgres`: a Postgres that is not Alta's own answers on the loopback (RFC 0015). */
 export type Found = "postgres";
 export const FOUND: readonly Found[] = ["postgres"];
+/** What is known of something found, for the words that name it (never a path, a user or a password). `by`: what installed it. */
+export interface FoundFacts { port?: number; version?: string; by?: string }
 /** Needs a hosted machine can never offer: a thing that has one of them cannot be "ok" when hosted. */
 export const LOCAL_ONLY_NEEDS: readonly Need[] = ["keychain", "gui", "audio", "local-device"];
 
@@ -34,6 +36,8 @@ export interface Host {
   os: OS; arch: Arch; version?: string; mode: "local" | "hosted"; has: Need[];
   /** What was found on this machine, read only (closed, `FOUND`): a provider may ask for one (`Provider.found`). Absent: nothing. */
   found?: Found[];
+  /** What is known of each thing found: its port, its version, what installed it. Each one absent when it is not known. */
+  facts?: Partial<Record<Found, FoundFacts>>;
   /** Hosted only: the trial ("free") or a kept machine ("paid"). Absent: unknown. */
   tier?: "free" | "paid";
   /** The marketing axis this machine was opened from (a closed list, checked by core/axes once it exists). */

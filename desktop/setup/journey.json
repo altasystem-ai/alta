@@ -745,6 +745,14 @@
           "hint": {
             "en": "A Postgres already runs on this Mac: use it, or install a separate one for Alta beside it. Nothing of the existing one is changed either way.",
             "fr": "Un Postgres tourne déjà sur ce Mac : l'utiliser, ou en installer un à part pour Alta, à côté. Dans les deux cas, rien de l'existant n'est modifié."
+          },
+          "choices": {
+            "postgres-own": {
+              "hint": {
+                "en": "Installed beside the one already there, for this agent only. The two stay separate.",
+                "fr": "Installé à côté de celui qui est déjà là, pour cet agent seulement. Les deux restent séparés."
+              }
+            }
           }
         },
         "signin-need-postgres": {

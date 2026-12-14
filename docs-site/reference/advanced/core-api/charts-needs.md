@@ -356,6 +356,8 @@ interface Binding {
   candidates: string[];
   /** The providers only this machine's resources leave out: shown greyed, never bound. */
   tooBig?: string[];
+  /** What is known of a candidate already on the machine (`Host.facts`), per provider id: said on its choice. */
+  facts?: Record<string, FoundFacts>;
   /** The rule of `bind` that decided (0: the owner's own pick). */
   rule: 0 | 2 | 3 | 4 | "4b" | 5 | 6;
   optional: boolean;
@@ -443,6 +445,15 @@ singular or plural ("The core agents"), so the words never take a verb that agre
 
 ```ts
 function bindingWords(b: Binding): Text
+```
+
+### `factsWords` <Badge type="info" text="function" />
+
+Something already on the machine in words, with what is known of it: "PostgreSQL 18, installed with Homebrew, on port
+5432". Undefined when nothing is known.
+
+```ts
+function factsWords(name: string, f: FoundFacts | undefined): { en: string; fr: string } | undefined
 ```
 
 ### `bindingLines` <Badge type="info" text="function" />

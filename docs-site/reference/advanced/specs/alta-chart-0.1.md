@@ -366,7 +366,9 @@ only, so nothing leaves it and no service is generated.
 - `postgres-own`: a Postgres that is Alta's own (its data folder, its service, its port). Nothing to connect.
 - `postgres-existing`: the Postgres that already answers on the machine. It is a candidate only on a machine where
   one was found (`found: ["postgres"]`, a fact of the machine in `Host.found`, read only). Nothing of it is stopped
-  or reconfigured; a database is added to it, which its consent line says.
+  or reconfigured; a database is added to it, which its consent line says. Its choice says which Postgres it is, with
+  what is known of it (`Host.facts`: `port`, `version`, `by`, what installed it): "PostgreSQL 18, installed with
+  Homebrew, on port 5432". Never a path, a user or what it holds.
 
 With no Postgres found, `postgres-own` is the one candidate and is bound with no question (rule 3). With one found,
 the consent step asks (rule 6), `postgres-own` first unless the need says `prefer`; the owner's answer becomes their
@@ -2081,7 +2083,7 @@ Added in code with the standard, each documented on its own page, with a fake in
 | sign-in table | `refresh?: { argv }` on a tool's row |
 | executor fields | `net?: "install" \| "run"`, `hosts?: string[]`: whether and where it reaches the network (section 8) |
 | needs | `NEED_KINDS` (`mind`, `channel`, `browser`, `embeddings`, `database`), `NEED_FEATURES` per kind, `PROVIDERS` (`claude`, `codex`, `local`, `telegram`, `inbox`, `agent-chrome`, `vm-chromium`, `owner-chrome`, `ollama`, `openai`, `voyage`, `postgres-own`, `postgres-existing`), in [`core/charts/needs.ts`](/reference/advanced/core-api/charts-needs) (section 4a) |
-| machine facts | `FOUND` (`postgres`): what was found on the machine, in `Host.found`; a provider may ask for one (`found`) |
+| machine facts | `FOUND` (`postgres`): what was found on the machine, in `Host.found`, and what is known of it in `Host.facts`; a provider may ask for one (`found`) |
 | executors | `database.create { name, database, feature? }`: the chart's own database in the Postgres the need is bound to |
 | checks | `database { provider, feature?, name? }`: the database a need is bound to answers and lets Alta in |
 | sign-in table | the tool `postgres` (program `alta-database`, flow `secret`) |

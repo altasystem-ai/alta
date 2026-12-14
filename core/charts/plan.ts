@@ -14,7 +14,7 @@
  * never a value. No I/O.
  */
 
-import type { Host } from "../platform/platform";
+import type { FoundFacts, Host } from "../platform/platform";
 import { supports } from "../platform/platform";
 import { missing as missingResources, type Resources } from "../platform/resources";
 import type { Check } from "../steps/checks";
@@ -29,7 +29,7 @@ import { DATA_WORDS, externalWidenings, LOCALITIES, LOCALITY_WORDS, localityOf, 
 import { canonicalJson } from "./catalog";
 import { riskLines, riskOf, type Risk } from "./risk";
 import { repairLines, repairPlan, type RepairPolicy } from "./repairs";
-import { bind, bindingLines, bindingWords, checkNeedRefs, needRefOf, needsOf, provider, siteSignins, type Binding, type NeedKind, type Provider, type Setup } from "./needs";
+import { bind, bindingLines, bindingWords, checkNeedRefs, factsWords, needRefOf, needsOf, provider, siteSignins, type Binding, type NeedKind, type Provider, type Setup } from "./needs";
 import { allOf, bindingIds, bindPartId, boundProof, connects, expandChart, MAIN_PART_ID, withBindings, withMainPart } from "./bindings";
 import { satisfies } from "./semver";
 import { mcpLines, mcpOf, mcpSecrets, type McpServer } from "./mcp";
@@ -251,9 +251,11 @@ export const NEED_TITLE: Readonly<Record<NeedKind, T2>> = {
 };
 
 /** One provider in a need step's words: "Thinks with the Claude subscription". */
-function providerLine(p: Provider): T2 {
+function providerLine(p: Provider, facts?: FoundFacts): T2 {
   const ph = p.phrase as T2;
-  const base = p.kind === "mind" ? t(`Thinks with ${ph.en}`, `Pense avec ${ph.fr}`)
+  // Already on the machine: which one it is, so the owner knows what they would share.
+  const seen = p.kind === "database" ? factsWords("PostgreSQL", facts) : undefined;
+  const base = seen ? seen : p.kind === "mind" ? t(`Thinks with ${ph.en}`, `Pense avec ${ph.fr}`)
     : p.kind === "channel" ? t(`Sends its messages ${ph.en}`, `Envoie ses messages ${ph.fr}`)
     : p.kind === "embeddings" ? t(`Indexes its memory ${ph.en}`, `Indexe sa mémoire ${ph.fr}`)
     : p.kind === "database" ? t(`Keeps its data ${ph.en}`, `Garde ses données ${ph.fr}`) : t(`Uses ${ph.en}`, `Utilise ${ph.fr}`);
@@ -279,13 +281,13 @@ export function needStep(chartId: string, b: Binding, words = true): Step | unde
   const ids = [...(b.provider ? [b.provider, ...b.candidates.filter(x => x !== b.provider)] : b.candidates), ...(b.tooBig ?? [])];
   const choices = ids.map(id => {
     const p = provider(id)!;
-    return { id, label: p.label, hint: providerLine(p), icon: id, ...(p.resources ? { resources: p.resources } : {}), ...(!answered && id === b.provider ? { recommended: true } : {}) };
+    return { id, label: p.label, hint: providerLine(p, b.facts?.[id]), icon: id, ...(p.resources ? { resources: p.resources } : {}), ...(!answered && id === b.provider ? { recommended: true } : {}) };
   });
   const why = (needsOf({ needs: { [b.need]: { kind: b.kind } } })[b.need]?.why ?? NEED_TITLE[b.kind]) as T2;
   const chosen = provider(b.provider);
   const more = words && b.candidates.length > 1;
   const hint = answered && chosen
-    ? t(`${providerLine(chosen).en}${more ? " · change" : ""}`, `${providerLine(chosen).fr}${more ? " · changer" : ""}`)
+    ? t(`${providerLine(chosen, b.facts?.[chosen.id]).en}${more ? " · change" : ""}`, `${providerLine(chosen, b.facts?.[chosen.id]).fr}${more ? " · changer" : ""}`)
     : why;
   return { id: `need-${b.need}`, kind: "choice", title: NEED_TITLE[b.kind], hint, choices, check: { type: "chart", id: chartId, need: b.need } } as Step;
 }

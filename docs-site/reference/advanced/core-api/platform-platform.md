@@ -78,6 +78,14 @@ type Found = "postgres";
 const FOUND: readonly Found[]
 ```
 
+### `FoundFacts` <Badge type="info" text="interface" />
+
+What is known of something found, for the words that name it (never a path, a user or a password). `by`: what installed it.
+
+```ts
+interface FoundFacts { port?: number; version?: string; by?: string }
+```
+
 ### `LOCAL_ONLY_NEEDS` <Badge type="info" text="const" />
 
 Needs a hosted machine can never offer: a thing that has one of them cannot be "ok" when hosted.
@@ -108,6 +116,8 @@ interface Host {
   os: OS; arch: Arch; version?: string; mode: "local" | "hosted"; has: Need[];
   /** What was found on this machine, read only (closed, `FOUND`): a provider may ask for one (`Provider.found`). Absent: nothing. */
   found?: Found[];
+  /** What is known of each thing found: its port, its version, what installed it. Each one absent when it is not known. */
+  facts?: Partial<Record<Found, FoundFacts>>;
   /** Hosted only: the trial ("free") or a kept machine ("paid"). Absent: unknown. */
   tier?: "free" | "paid";
   /** The marketing axis this machine was opened from (a closed list, checked by core/axes once it exists). */
