@@ -47,7 +47,7 @@
   :where([data-aui="setup"]) :where([data-part="title"]:focus) { outline: none; }
   :where([data-aui="setup"]) :where([data-part="drawer"]) > :where([data-part="lead"]) { flex: none; margin: 0; font-size: 16px; color: var(--aui-color-ink-soft); }
   /* The inner margin leaves the focus rings their room. */
-  :where([data-aui="setup"]) :where([data-part="body"]) { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: var(--aui-space-4); margin: 20px -6px 0; padding: 6px; overflow-y: auto; }
+  :where([data-aui="setup"]) :where([data-part="body"]) { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 14px; margin: 18px -6px 0; padding: 6px; overflow-y: auto; }
   :where([data-aui="setup"]) :where([data-part="body"]) > * { flex: none; }
   :where([data-aui="setup"]) :where([data-part="foot"]) { flex: none; display: flex; align-items: center; gap: var(--aui-space-5); padding-top: 20px; }
   :where([data-aui="setup"]) :where([data-part="foot"]) > :where([data-variant="primary"]) { min-height: 52px; padding: 0 30px; font-size: 16px; }
@@ -71,7 +71,7 @@
 
   /* The lines of the install. */
   :where([data-aui="setup"]) :where([data-part="rows"]) { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
-  :where([data-aui="setup"]) :where([data-part="row"]) { display: flex; align-items: center; gap: 14px; min-height: 54px; padding: 6px 0; box-sizing: border-box; }
+  :where([data-aui="setup"]) :where([data-part="row"]) { display: flex; align-items: center; gap: 14px; min-height: 48px; padding: 4px 0; box-sizing: border-box; }
   :where([data-aui="setup"]) :where([data-part="row"] + [data-part="row"]) { border-top: var(--aui-border) solid var(--aui-color-line); }
   :where([data-aui="setup"]) :where([data-part="row-icon"]) { width: 38px; height: 38px; border-radius: 10px; }
   :where([data-aui="setup"]) :where([data-part="row-icon"]) > svg { display: block; width: 20px; height: 20px; }
@@ -100,6 +100,15 @@
   :where([data-aui="setup"]) :where([data-part="fill"]) { display: block; height: 100%; border-radius: 3px; background: var(--aui-color-ink); transition: width var(--aui-dur-slow) var(--aui-ease-standard); }
   :where([data-aui="setup"]) :where([data-part="log"]) { margin: 0; max-height: 220px; overflow: auto; padding: 14px 16px; box-sizing: border-box; background: var(--aui-color-surface-2); color: var(--aui-color-ink-soft); font-family: var(--aui-font-mono); font-size: var(--aui-text-code); line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
   :where([data-aui="setup"]) :where([data-part="after"]) { margin: 0; color: var(--aui-color-ink-soft); }
+
+  /* The sign-in alone on the screen: the page to open, then the code, one under the other. Its clock and its stop are the install's business. */
+  :where([data-aui="setup"]) :where([data-aui="signin"]) { --aui-action-height: 52px; }
+  :where([data-aui="setup"]) :where([data-aui="signin"]) :where([data-part="lead"]) { margin: 0; font-size: 16px; color: var(--aui-color-ink); }
+  :where([data-aui="setup"]) :where([data-aui="signin"]) :where([data-part="code-form"]) { margin-top: var(--aui-space-4); }
+  :where([data-aui="setup"]) :where([data-aui="signin"]) :where([data-part="code-row"]) { flex-direction: column; align-items: stretch; flex-wrap: nowrap; }
+  :where([data-aui="setup"]) :where([data-aui="signin"]) :where([data-part="code-row"]) > :where([data-part="code-field"]) { flex: none; }
+  :where([data-aui="setup"]) :where([data-aui="signin"]) :where([data-part="code-row"]) > :where([data-part="submit"]) { align-self: flex-start; }
+  :where([data-aui="setup"]) :where([data-aui="signin"]) :where([data-part="foot"], [data-part="waiting-you"]) { display: none; }
 
   /* Low or narrow windows: the card gives its room away first. */
   @media (max-height: 800px) {

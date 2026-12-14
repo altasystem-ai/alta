@@ -30,8 +30,8 @@ const LINES = {
 } as const;
 
 /** Other names of a mark: the providers of the table (core/charts/needs.ts) that run on it. */
-const SAME: Record<string, keyof typeof MARKS> = {
-  openai: "codex", local: "ollama", "postgres-own": "postgres", "postgres-existing": "postgres",
+const SAME: Record<string, keyof typeof MARKS | keyof typeof LINES> = {
+  openai: "codex", local: "ollama", "postgres-own": "postgres", "postgres-existing": "postgres", voyage: "cloud",
 };
 
 /** The names of the set. */
@@ -47,7 +47,8 @@ export function iconPaths(name: string | undefined): readonly IconPath[] | undef
 const SVG = "http://www.w3.org/2000/svg";
 /** The icon as an <svg>, or undefined when the set does not have it. */
 export function iconSvg(name: string | undefined): SVGSVGElement | undefined {
-  const line = name && Object.hasOwn(LINES, name) ? LINES[name as keyof typeof LINES] : undefined;
+  const own = name && Object.hasOwn(SAME, name) ? SAME[name] : name;
+  const line = own && Object.hasOwn(LINES, own) ? LINES[own as keyof typeof LINES] : undefined;
   const paths: readonly IconPath[] | undefined = line ? [[line]] : iconPaths(name);
   if (!paths) return undefined;
   const svg = document.createElementNS(SVG, "svg");

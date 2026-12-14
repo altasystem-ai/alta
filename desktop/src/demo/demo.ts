@@ -14,7 +14,7 @@ import { servedGame, type FakeRelease } from "@alta/packages/ui/harness/wake";
 import { allQuests, checkKey, type Check, type CheckResult, type Game, type QuestDef } from "@alta/core/quests/standard";
 
 const L = (en: string, fr: string) => ({ en, fr });
-/** The demo's Mac: everything can be picked. */
+/** The demo's Mac: everything can be picked. `?memory=8` shows the setup on a smaller one. */
 const HOST: Host = { os: "macos", arch: "arm64", mode: "local", has: ["gui", "audio", "keychain", "terminal", "local-device", "sudo"], machine: { cpu: 12, memory: 64 * 2 ** 30, disk: 900 * 2 ** 30, gpu: true } };
 const phase = (id: string, en: string, fr: string): CardPhase => ({ id, title: L(en, fr) });
 
@@ -33,7 +33,7 @@ const CARDS: Record<string, PlanCard> = {
   "part-machine": {
     title: L("Install OpenClaw and its tools", "Installer OpenClaw et ses outils"),
     items: [
-      { name: "OpenClaw", what: L("the assistant's runtime", "le moteur de l'assistant") },
+      { name: "OpenClaw", what: L("the agent", "l'agent") },
       { name: L("Command line tools", "Outils en ligne de commande"), what: L("gh, jq, ripgrep", "gh, jq, ripgrep") },
     ],
     phases: [phase("download", "Downloading OpenClaw", "Téléchargement d'OpenClaw"), phase("tools", "Installing gh, jq, ripgrep", "Installation de gh, jq, ripgrep"), phase("folders", "Creating the folders", "Création des dossiers")],
@@ -41,12 +41,12 @@ const CARDS: Record<string, PlanCard> = {
   },
   "part-bind-need-mind": {
     title: L("Connect OpenClaw to the chosen AI", "Brancher OpenClaw sur l'IA choisie"),
-    items: [{ name: "OpenClaw", what: L("uses your account", "utilise votre compte") }], duration: L("1 min", "1 min"), ways: ["page"],
+    items: [{ name: "OpenClaw", what: L("uses the connected account", "utilise le compte connecté") }], duration: L("1 min", "1 min"), ways: ["page"],
   },
   "part-mind": {
     title: L("Finish the setup of the assistant", "Terminer l'installation de l'assistant"),
     items: [
-      { name: L("Main agent", "Agent principal"), what: L("the one you talk to", "celui à qui vous parlez") },
+      { name: L("Main agent", "Agent principal"), what: L("the one that answers", "celui qui répond") },
       { name: L("Service", "Service"), what: L("keeps it running", "le fait tourner") },
     ],
     phases: [phase("agent", "Writing the main agent", "Écriture de l'agent principal"), phase("service", "Starting the service", "Démarrage du service")],
@@ -72,6 +72,12 @@ const CARDS: Record<string, PlanCard> = {
     phases: [phase("workspaces", "Creating the workspaces", "Création des espaces"), phase("agents", "Writing the four agents", "Écriture des quatre agents")],
     duration: L("2 to 5 min", "2 à 5 min"), ways: ["page"],
   },
+  "part-install": {
+    title: L("Automations (Inngest)", "Automatisations (Inngest)"),
+    items: [{ name: "Inngest", what: L("runs the automations on this Mac", "fait tourner les automatisations sur ce Mac") }],
+    phases: [phase("engine", "Installing Inngest", "Installation d'Inngest"), phase("service", "Starting the service", "Démarrage du service")],
+    duration: L("1 to 3 min", "1 à 3 min"), ways: ["page"],
+  },
   "part-model": {
     title: L("The speech model", "Le modèle de parole"),
     items: [{ name: "Whisper", what: L("a speech model on this Mac", "un modèle de parole sur ce Mac") }],
@@ -87,16 +93,19 @@ const CARDS: Record<string, PlanCard> = {
 };
 
 /** The fake client of the demo: every step of the journey, each with its card, its run and its proof. */
-export function demoClient(o: { slow?: boolean } = {}): AltaClient {
+export function demoClient(o: { slow?: boolean; memory?: number } = {}): AltaClient {
+  const host: Host = o.memory ? { ...HOST, machine: { ...HOST.machine, memory: o.memory * 2 ** 30 } } : HOST;
   const release: FakeRelease = { values: {}, picked: {}, connected: [] };
   const checks: Record<string, CheckResult> = {};
   let save: SaveAnswer = { answers: {} };
-  const answer = (): GameAnswer & { caps: Record<string, boolean> } => ({ ...demoGame(release), checks: { ...checks } });
+  const answer = (): GameAnswer & { caps: Record<string, boolean> } => ({ ...demoGame(release, host), checks: { ...checks } });
   const passCheck = (c: Check) => { checks[checkKey(c)] = { status: "pass", detail: "demo" }; };
   /** A run ended well: the pretend machine now passes that step's check. */
   const machineDid = (stepId: string) => {
     const check = allQuests(answer().game as Game).flatMap(x => x.q.steps).find(s => s.id === stepId)?.check;
     if (check) passCheck(check);
+    // The agents it wrote answer: the checks of the next quest read them.
+    if (stepId === "part-agents") for (const id of ["guardian", "operator", "reviewer", "architect"]) passCheck({ type: "agent", id } as Check);
   };
   const fake = fakeClient(o, machineDid);
   return {
@@ -154,7 +163,7 @@ function fakeClient(o: { slow?: boolean }, machineDid: (step: string) => void): 
 
 /** GET /api/game, as the demo answers it: Alta OS's own quests as a server on a Mac serves them for this release of
  *  alta-os (`from` rendered, its steps generated), nothing proven yet. */
-export function demoGame(release: FakeRelease = {}): GameAnswer & { caps: Record<string, boolean> } {
-  const game = servedGame(HOST, release);
-  return { game, os: "macos", host: HOST, checks: {}, proven: {}, caps: { setup: true, install: true } };
+export function demoGame(release: FakeRelease = {}, host: Host = HOST): GameAnswer & { caps: Record<string, boolean> } {
+  const game = servedGame(host, release);
+  return { game, os: "macos", host, checks: {}, proven: {}, caps: { setup: true, install: true } };
 }

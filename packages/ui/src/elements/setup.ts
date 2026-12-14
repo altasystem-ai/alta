@@ -571,7 +571,7 @@ export class AltaSetup extends AltaElement {
     const rows = this.rows.filter(r => r.on);
     const s = this.run?.get(), now = this.step ? this.rowOf(refOfStep(this.step)) : undefined;
     const part = Math.max(0, Math.min(1, (runNow(s, lang).percent ?? 0) / 100));
-    const share = (r: RowView) => (r.state === "done" ? 1 : !r.steps.length ? 0 : (r.steps.filter(x => x.state === "done").length + (r === now ? part : 0)) / r.steps.length);
+    const share = (r: RowView) => (r.state === "done" ? 1 : !r.steps.length ? 0 : (r.steps.filter(x => x.state === "done").length + (r.row.id === now?.row.id ? part : 0)) / r.steps.length);
     const w = weightOf(rows), gone = rows.reduce((n, r) => n + share(r) * (r.row.minutes ?? 1), 0);
     this.top = Math.max(this.top, Math.min(99, Math.round((gone / (w.total || 1)) * 100)));
     const left = Math.max(1, Math.round(w.total - gone));
@@ -585,7 +585,7 @@ export class AltaSetup extends AltaElement {
     if (wait) this.text(wait, this.t(s!.wait === "dialog" ? "setup.wait.dialog" : "setup.wait.window"));
     const list = this.node("going", "ul", "rows");
     this.kids(list, rows.map(r => {
-      const current = r === now, bad = current && !!this.trouble, k = `g:${r.row.id}`;
+      const current = r.row.id === now?.row.id, bad = current && !!this.trouble, k = `g:${r.row.id}`;
       const state = this.node(`${k}s`, "span", "row-state");
       this.text(state, r.state === "done" ? this.t(r.account ? "setup.row.connected" : "setup.row.done") : bad ? this.t("setup.row.stopped") : current ? this.t("setup.row.now") : "");
       // What it does now, in words; a sign-in still to come says when.

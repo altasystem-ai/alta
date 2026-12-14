@@ -82,5 +82,6 @@ export async function openSession(): Promise<Session> {
   const token = takeToken();
   if (token && !new URLSearchParams(location.search).has("demo")) return { demo: false, client: createAltaClient({ token }), token };
   const { demoClient } = await import("../demo/demo");
-  return { demo: true, client: demoClient({ slow: new URLSearchParams(location.search).has("slow") }) };
+  const q = new URLSearchParams(location.search);
+  return { demo: true, client: demoClient({ slow: q.has("slow"), memory: Number(q.get("memory")) || undefined }) };
 }

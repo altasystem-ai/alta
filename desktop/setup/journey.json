@@ -160,7 +160,9 @@
           "fr": "L'agent"
         },
         "steps": [
-          "assistant/part-machine"
+          "assistant/part-machine",
+          "assistant/part-mind",
+          "assistant/part-main"
         ],
         "when": {
           "step": "assistant/value-agent",
@@ -169,7 +171,7 @@
           ]
         },
         "size": 1200,
-        "minutes": 8
+        "minutes": 10
       },
       {
         "id": "claude",
@@ -180,9 +182,7 @@
         },
         "steps": [
           "assistant/signin-need-claude",
-          "assistant/part-bind-need-mind",
-          "assistant/part-mind",
-          "assistant/part-main"
+          "assistant/part-bind-need-mind"
         ],
         "when": {
           "step": "assistant/need-mind",
@@ -194,7 +194,7 @@
           "en": "Once OpenClaw is installed: the sign-in to Claude, with a code to paste.",
           "fr": "Une fois OpenClaw installé : la connexion à Claude, avec un code à coller."
         },
-        "minutes": 5
+        "minutes": 2
       },
       {
         "id": "codex",
@@ -205,9 +205,7 @@
         },
         "steps": [
           "assistant/signin-need-codex",
-          "assistant/part-bind-need-mind",
-          "assistant/part-mind",
-          "assistant/part-main"
+          "assistant/part-bind-need-mind"
         ],
         "when": {
           "step": "assistant/need-mind",
@@ -219,7 +217,7 @@
           "en": "Once OpenClaw is installed: the sign-in to ChatGPT, with a code to type.",
           "fr": "Une fois OpenClaw installé : la connexion à ChatGPT, avec un code à saisir."
         },
-        "minutes": 5
+        "minutes": 2
       },
       {
         "id": "local",
@@ -233,9 +231,7 @@
           "fr": "Ce avec quoi l'agent réfléchit"
         },
         "steps": [
-          "assistant/part-bind-need-mind",
-          "assistant/part-mind",
-          "assistant/part-main"
+          "assistant/part-bind-need-mind"
         ],
         "when": {
           "step": "assistant/need-mind",
@@ -244,7 +240,7 @@
           ]
         },
         "size": 5200,
-        "minutes": 12
+        "minutes": 10
       },
       {
         "id": "openai-key",
