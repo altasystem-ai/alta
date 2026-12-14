@@ -1,0 +1,322 @@
+{
+  "schema": "alta.chart/0.1",
+  "id": "spirit-guide",
+  "version": "0.1.0",
+  "kind": "agent",
+  "title": {
+    "en": "Spirit guide",
+    "fr": "Guide spirituel"
+  },
+  "summary": {
+    "en": "A guide to talk with about meditation, yoga, qigong and Joe Dispenza's work, which helps keep a daily practice and follows the cycles of the moon.",
+    "fr": "Un guide avec qui parler de méditation, de yoga, de qigong et du travail de Joe Dispenza, qui aide à tenir une pratique quotidienne et suit les cycles de la lune."
+  },
+  "why": {
+    "en": "A practice holds when someone asks about it each day: a short proposal in the morning, a moment to look back in the evening, and the new and full moons as landmarks.",
+    "fr": "Une pratique tient quand quelqu'un en reparle chaque jour : une courte proposition le matin, un moment pour regarder la journée le soir, et les nouvelles et pleines lunes comme repères."
+  },
+  "author": "Alta",
+  "license": "FSL-1.1-ALv2",
+  "price": "free",
+  "origin": "alta",
+  "keywords": [
+    "meditation",
+    "yoga",
+    "qigong",
+    "moon",
+    "routine"
+  ],
+  "categories": [
+    "assistant",
+    "home"
+  ],
+  "icon": "icon.png",
+  "locality": "local-first",
+  "support": {
+    "platforms": [
+      {
+        "os": "macos"
+      },
+      {
+        "os": "linux"
+      }
+    ],
+    "hosted": "ok"
+  },
+  "requires": {
+    "charts": [
+      {
+        "id": "alta-os",
+        "version": ">=0.5.0"
+      }
+    ]
+  },
+  "capabilities": [
+    "install"
+  ],
+  "needs": {
+    "mind": {},
+    "channel": {
+      "optional": true
+    }
+  },
+  "values": {
+    "morning": {
+      "kind": "boolean",
+      "label": {
+        "en": "A practice proposed each morning",
+        "fr": "Une pratique proposée chaque matin"
+      },
+      "hint": {
+        "en": "A few lines on the chosen channel: the practice of the day, and the moon when a new or full moon is near.",
+        "fr": "Quelques lignes sur le canal choisi : la pratique du jour, et la lune quand une nouvelle ou une pleine lune approche."
+      },
+      "default": true,
+      "required": false
+    },
+    "morning-hour": {
+      "kind": "text",
+      "label": {
+        "en": "Morning, at what time?",
+        "fr": "Le matin, à quelle heure ?"
+      },
+      "default": "07:00",
+      "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+    },
+    "evening": {
+      "kind": "boolean",
+      "label": {
+        "en": "A look back each evening",
+        "fr": "Un retour sur la journée chaque soir"
+      },
+      "hint": {
+        "en": "One question on the day's practice; the answer is kept to adjust the next days.",
+        "fr": "Une question sur la pratique du jour ; la réponse est gardée pour ajuster les jours suivants."
+      },
+      "default": false,
+      "required": false
+    },
+    "evening-hour": {
+      "kind": "text",
+      "label": {
+        "en": "Evening, at what time?",
+        "fr": "Le soir, à quelle heure ?"
+      },
+      "default": "21:30",
+      "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+    }
+  },
+  "agents": [
+    {
+      "id": "spirit-guide",
+      "name": {
+        "en": "Spirit guide",
+        "fr": "Guide spirituel"
+      },
+      "emoji": "🌙",
+      "summary": {
+        "en": "Talks about the inner practices and keeps the daily routine alive, in step with the moon.",
+        "fr": "Parle des pratiques intérieures et fait vivre la routine quotidienne, au rythme de la lune."
+      },
+      "files": [
+        "SOUL.md",
+        "IDENTITY.md",
+        "AGENTS.md"
+      ],
+      "skills": [
+        "spiritual-routine",
+        "meditation",
+        "yoga",
+        "qigong",
+        "joe-dispenza",
+        "lunar-cycles"
+      ],
+      "model": "need:mind",
+      "channel": "need:channel",
+      "permissions": {
+        "tools": {
+          "allow": [
+            "fs.read",
+            "channel.send",
+            "memory.use",
+            "skills.read"
+          ],
+          "deny": [
+            "fs.write",
+            "fs.edit",
+            "shell.run",
+            "web.browse"
+          ]
+        },
+        "channels": [
+          "need:channel"
+        ]
+      },
+      "wake": [
+        "spirit-morning",
+        "spirit-evening"
+      ]
+    }
+  ],
+  "skills": [
+    {
+      "slug": "spiritual-routine",
+      "path": "skills/spiritual-routine",
+      "title": {
+        "en": "The daily routine",
+        "fr": "La routine quotidienne"
+      }
+    },
+    {
+      "slug": "meditation",
+      "path": "skills/meditation",
+      "title": {
+        "en": "Meditation",
+        "fr": "Méditation"
+      }
+    },
+    {
+      "slug": "yoga",
+      "path": "skills/yoga",
+      "title": {
+        "en": "Yoga",
+        "fr": "Yoga"
+      }
+    },
+    {
+      "slug": "qigong",
+      "path": "skills/qigong",
+      "title": {
+        "en": "Qigong",
+        "fr": "Qi gong"
+      }
+    },
+    {
+      "slug": "joe-dispenza",
+      "path": "skills/joe-dispenza",
+      "title": {
+        "en": "Joe Dispenza's work",
+        "fr": "Le travail de Joe Dispenza"
+      }
+    },
+    {
+      "slug": "lunar-cycles",
+      "path": "skills/lunar-cycles",
+      "title": {
+        "en": "The cycles of the moon",
+        "fr": "Les cycles de la lune"
+      }
+    }
+  ],
+  "automations": [
+    {
+      "key": "spirit-morning",
+      "title": {
+        "en": "Morning practice",
+        "fr": "Pratique du matin"
+      },
+      "agent": "spirit-guide",
+      "schedule": {
+        "daily": "$morning-hour"
+      },
+      "message": "automations/spirit-morning.message.md",
+      "spends": "model"
+    },
+    {
+      "key": "spirit-evening",
+      "title": {
+        "en": "Evening look back",
+        "fr": "Retour du soir"
+      },
+      "agent": "spirit-guide",
+      "schedule": {
+        "daily": "$evening-hour"
+      },
+      "message": "automations/spirit-evening.message.md",
+      "spends": "model"
+    }
+  ],
+  "parts": [
+    {
+      "id": "agent",
+      "do": "agent.create",
+      "args": {
+        "agent": "spirit-guide"
+      },
+      "requires": [
+        "need:mind"
+      ],
+      "undo": "archive",
+      "proof": [
+        {
+          "type": "agent",
+          "id": "spirit-guide"
+        }
+      ]
+    },
+    {
+      "id": "morning",
+      "do": "automation.enable",
+      "args": {
+        "key": "spirit-morning"
+      },
+      "requires": [
+        "agent",
+        "need:channel"
+      ],
+      "when": {
+        "value": "morning",
+        "is": [
+          true
+        ]
+      },
+      "undo": "auto",
+      "proof": [
+        {
+          "type": "automation",
+          "key": "spirit-morning",
+          "enabled": true
+        }
+      ]
+    },
+    {
+      "id": "evening",
+      "do": "automation.enable",
+      "args": {
+        "key": "spirit-evening"
+      },
+      "requires": [
+        "agent",
+        "need:channel"
+      ],
+      "when": {
+        "value": "evening",
+        "is": [
+          true
+        ]
+      },
+      "undo": "auto",
+      "proof": [
+        {
+          "type": "automation",
+          "key": "spirit-evening",
+          "enabled": true
+        }
+      ]
+    }
+  ],
+  "proofs": {
+    "installed": [
+      {
+        "type": "agent",
+        "id": "spirit-guide"
+      }
+    ],
+    "ready": [
+      {
+        "type": "agent",
+        "id": "spirit-guide"
+      }
+    ]
+  }
+}

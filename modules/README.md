@@ -60,6 +60,7 @@ fresh-HOME install of a module is `engine/tests/test_bootstrap_full_workflow.py`
 | `rhythms` | ready (needs an Engine with `alta-rhythm`) | none; the Engine's automation "Daemon · rhythm" runs its skills |
 | `local-transcription` | ready | whisper-cli from the machine part of Alta OS; the runtime turns it on (`transcription.connect`) |
 | `flows-inngest` | ready | node and Homebrew (the machine part); Valkey from Homebrew for its queue, unless the machine has it or a Redis; the machine's database (the need `database`, which the memory part sets up): Inngest gets a database of its own in it |
+| `spirit-guide` (an agent chart) | ready | a mind; a channel for the morning and evening messages. Its skills carry the dates of the moon, computed by the Engine's `alta_rhythm` (`tests/lunar-table.py`) |
 
 `draft` means listed but refused by `alta-bootstrap` until its dependencies are released.
 
