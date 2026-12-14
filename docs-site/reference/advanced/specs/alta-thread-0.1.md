@@ -25,8 +25,8 @@ and is announced in the changelog.
 A **space** (RFC 0020) holds several charts, each installed once in it: a lead agent that speaks for the space to the
 owner, and members. A **thread** is a bounded conversation between two agents of one space, of two different charts:
 an opener and a receiver, a subject, turns, and a result. The engine relays it: each turn is one message the engine
-sends with the runtime's verb `send` (alta-runtime-0.1 §3), in a session of its own, `thread:<thread id>`, and the
-answer to that message is the next turn. Neither agent reaches the other through the runtime.
+sends with the runtime's verb `send` (alta-runtime-0.1 §3), in a session of its own, `alta-thread-<thread id>` (`threadSession`), and
+the answer to that message is the next turn. Neither agent reaches the other through the runtime.
 
 A thread is an **ask** (a question, answered in words) or a **task** (work the receiver declares in its chart, ended
 with its result: a note, or files). Nothing else is a thread: no group, no broadcast (an event does that), no thread
@@ -267,7 +267,8 @@ messages need), never as a demo: otherwise `thread.open` is refused (`TurnedOff`
 - **The archive.** A closed thread older than 90 days goes to `~/.local/share/archive/<date>/spaces/<space>/threads/`.
 
 A refusal of `thread.open` or `thread.read` is `{ code, message }`: a reason of `mayTalk` (§1), or `TurnedOff`,
-`NoInstance`, `NoAgent`, `AgentAmbiguous` (several agents of the instance allow the tool: say which with `as`),
+`NoSpace` (the caller's token is of a chart of the machine scope: it has no space), `NoInstance`, `NoAgent`,
+`AgentAmbiguous` (several agents of the instance allow the tool: say which with `as`),
 `BadTo`, `NoPeer` (no agent of the space is `to`), `PeerAmbiguous` (`to` names several agents that would answer),
 `BadTurn`, `BadTask`, `BadFiles`, `TooManyFiles`, `TooLarge`, `NoFolders`, `NoThread`. `thread.read` without `thread`
 also says `paused: true` when the owner paused the space and `running: false` when threads do not run.

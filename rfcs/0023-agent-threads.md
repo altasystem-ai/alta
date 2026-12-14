@@ -56,7 +56,7 @@ instance, whose token tells the space and the instance of a call, with `as` for 
 
 A **thread** is a bounded conversation between two agents of one space: an opener and a receiver, a subject, turns,
 and a result. The engine relays it. Neither agent reaches the other through the runtime: each turn is one message the
-engine sends with the runtime's verb `send` (alta-runtime-0.1 §3), in a session of its own, `thread:<thread id>`, the
+engine sends with the runtime's verb `send` (alta-runtime-0.1 §3), in a session of its own, `alta-thread-<thread id>`, the
 way a flow sends a step (alta-flow-0.1 §5.1). The answer to that message **is** the next turn. So a thread needs no
 runtime capability beyond `send` and Alta's MCP server (RFC 0020 §6), and works the same on every adapter.
 
@@ -268,7 +268,12 @@ Inngest (`start.event`, alta-flow-0.1 §8), the threads themselves do not. A thr
 
 ### 10. What a runtime adapter must provide
 
-- **`send` with `session`** (exists): one session per thread, `thread:<thread id>`.
+- **`send` with `session`** (the verb exists, its adapters need changes): one session per thread,
+  `alta-thread-<thread id>`, lower case, without the marker `:thread:` (OpenClaw reads `agent:<id>:thread:<…>` as a
+  thread suffix of the session `agent:<id>`: never pruned, refused by `sessions_send`, its delivery read from the base
+  key). The adapter must take any agent the server names (a runtime name `<space>--<id>`, not a fixed list of the
+  base system's agents), a text of 8000 characters plus the engine's framing (not 4000), and the thread's own wait
+  (up to its `wait`, not a fixed 180 seconds; OpenClaw's `--timeout` ends the run cleanly at the same limit).
 - **Alta's server per instance**, connected by `mcp.set` (exists, alta-runtime-0.1 §3) through RFC 0020's part
   `alta`, serving `thread_open` and `thread_read` beside the events and knowledge tools.
 - **The map.** The manifest maps `thread.open` and `thread.read` in `tools.map` to units of the server `alta`
@@ -278,9 +283,12 @@ Inngest (`start.event`, alta-flow-0.1 §8), the threads themselves do not. A thr
   tool) but cannot open one. A new conformance chart (`runtimes/conformance/threads`) checks that an agent of one
   instance cannot reach the units of another instance's server.
 - **The native multi tools held to one instance.** An adapter that maps `agent.start`, `agent.send` or `agent.wait`
-  must keep the agents of one instance from reaching any other agent (OpenClaw: the runtime's own list of agents a
-  session may reach, written per instance at `agent.render`). An adapter that cannot hold it offers `multi-agent` as
-  `none` on a machine with more than one space. This narrows what the multi tools do today (§Compatibility).
+  must keep the agents of one instance from reaching any other agent. OpenClaw holds sends and spawns per agent
+  (`agents.entries.<id>.tools.agentToAgent.send` and `agents.entries.<id>.subagents.allowAgents`, the runtime names of
+  the instance's agents, written at `agent.render` for every agent, those of `default` and of the machine scope too),
+  but reads of other sessions only machine-wide (`tools.sessions.visibility`, default `all`): once a second space
+  exists that setting needs a plan card of its own, or the read tools stay out of space agents' lists. An adapter that
+  cannot hold it offers `multi-agent` as `none` on a machine with more than one space. This narrows what the multi tools do today (§Compatibility).
 
 No new capability: a thread needs `agent.persistent`, `mcp` and `permissions.tools`, which every agent chart already
 requires. `thread.open` and `thread.read` are not in the column Multi (they need no `multi-agent`); a new column
@@ -288,10 +296,11 @@ requires. `thread.open` and `thread.read` are not in the column Multi (they need
 
 ### 11. What needs no change
 
-The emitter, the journal and Inngest (alta-event-0.1 §4); flows and their `on`, `emits` and approval; the verb `send`;
-`mcp.set` and its proof; the decisions queue (RFC 0022) and the knowledge (RFC 0021), which a thread only feeds; the
-missions; the release record. A runtime still cannot narrow an agent's tools for one session: during a thread turn,
-the receiver has all its tools (§Security).
+The emitter, the journal and Inngest (alta-event-0.1 §4); flows and their `on`, `emits` and approval; the verb `send`'s
+input (`agent`, `text`, `session`, `timeoutMs`), though its adapters change (§10); `mcp.set` and its proof; the decisions queue (RFC 0022) and the knowledge (RFC 0021), which a thread only feeds; the
+missions; the release record. No adapter narrows an agent's tools for one session yet (OpenClaw's `openclaw agent` has
+no per-run tools flag, though its cron payloads and its control page can): during a thread turn, the receiver has all
+its tools (§Security).
 
 ## Rules
 
@@ -462,3 +471,14 @@ Changes made while implementing the relay (wave 2), where the code and this text
   consent step's words and of `PlanConsent.threads`; the agents of the space reached now come from the option
   `threads` of `PlanOptions` (`server/threads/index.mjs` `consentPeers` builds it from the release records of a space).
   "Can ask:" is written "Can ask for work from:" in every case.
+
+Changes made while wiring the relay to the other slices of wave 2:
+
+- **The session is `alta-thread-<thread id>`** (`threadSession`, `core/threads/thread.ts`), not `thread:<thread id>`:
+  a runtime may read `:thread:` as the suffix of another session (§2). The conformance file and alta-thread-0.1 say so.
+- **A thread needs a space.** A thread tool called through an instance of the machine scope is refused `NoSpace`
+  (the knowledge tools too, alta-knowledge-0.1); a thread never joins the machine scope.
+- **The result document** of a thread is written by the knowledge store (`writeThreadResult(space, { thread, title,
+  body }, { home })`), given to the relay at start (`setDocumentWriter`); demo mode starts no writer.
+- **The release records of a space** are read through `server/lib/charts.mjs` (`instances`, `instanceFile`): an
+  instance being removed is not a peer.

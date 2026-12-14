@@ -401,8 +401,9 @@ POST /api/spaces/<space>/reindex                      {} → { documents, proble
 A file is sent with `PUT`, as every file this server takes (a `POST` carries JSON only); its extension says what it
 is, `note` is the text of its document (searched, with its title). A refusal is `{ error, reason }`: `StaleRev`,
 `NothingProposed`, `NoBlock`, `BadText`, `BadDocument`, `BadLink`, `NeverConfirmed`, `FileTooLarge`, `SpaceFull`.
-A tool's refusal is `{ code, message }` with the same reasons, and `NoKnowledge`, `NotDeclared`, `EngineKind`,
-`NotReadable`, `TooManyProposals`, `TooManyDocuments`.
+A tool's refusal is `{ code, message }` with the same reasons, and `NoSpace` (the caller's token is of a chart of the
+machine scope: it has no space), `NoKnowledge`, `NotDeclared`, `EngineKind`, `NotReadable`, `TooManyProposals`,
+`TooManyDocuments`.
 
 `POST …/profile/<key>` is the route that closes a `block` item of the owner's queue (RFC 0022 §2); `decline` also
 answers a dispute (§5). A gesture that names an old `rev` is refused (409) with the block as it is now. A server

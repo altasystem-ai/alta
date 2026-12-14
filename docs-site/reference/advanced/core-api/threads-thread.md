@@ -26,6 +26,15 @@ const THREAD_SCHEMA = "alta.thread/0.1"
 const THREAD_ID = /^th-[a-z0-9]{12}$/
 ```
 
+### `threadSession` <Badge type="info" text="const" />
+
+The session a thread's turns are sent in (the runtime's verb `send`, alta-runtime-0.1 §3): one per thread, lower
+case, without the marker `:thread:` (a runtime may read it as the suffix of another session).
+
+```ts
+const threadSession = (id: string) => …
+```
+
 ### `THREAD_KINDS` <Badge type="info" text="const" />
 
 ```ts
