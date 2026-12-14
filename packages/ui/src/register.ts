@@ -27,6 +27,9 @@ import { AltaFlowHeader } from "./elements/flow-header";
 import { AltaRunHeader } from "./elements/run-header";
 import { AltaFlowStep } from "./elements/flow-step";
 import { AltaFlowStart } from "./elements/flow-start";
+import { AltaChartCatalog } from "./elements/chart-catalog";
+import { AltaChartPreview } from "./elements/chart-preview";
+import { AltaChartDetail } from "./elements/chart-detail";
 
 export const ELEMENTS: [string, CustomElementConstructor][] = [
   ["alta-provider", AltaProvider],
@@ -56,6 +59,9 @@ export const ELEMENTS: [string, CustomElementConstructor][] = [
   ["alta-run-header", AltaRunHeader],
   ["alta-flow-step", AltaFlowStep],
   ["alta-flow-start", AltaFlowStart],
+  ["alta-chart-catalog", AltaChartCatalog],
+  ["alta-chart-preview", AltaChartPreview],
+  ["alta-chart-detail", AltaChartDetail],
 ];
 
 export function registerAll() { for (const [tag, cls] of ELEMENTS) define(tag, cls); }

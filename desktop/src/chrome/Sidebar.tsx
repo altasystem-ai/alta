@@ -1,4 +1,4 @@
-// The left bar of Alta OS: its name, its pages (Setup, System, Flows, Apps), and the language. Apps opens the Apps page
+// The left bar of Alta OS: its name, its pages (Setup, System, Charts, Flows, Apps), and the language. Apps opens the Apps page
 // (the apps for Alta OS, those to come, how to add one); while an app with several entries is open, its entries follow
 // under Apps. At the foot, the Mac app's version and its updates (UpdateCard).
 import { tr, textIn, type Key, type Lang } from "../i18n/strings";
@@ -7,7 +7,7 @@ import type { App } from "../apps/apps";
 import { UpdateCard } from "./UpdateCard";
 
 const PAGES_SHOWN: { page: Page; key: Key }[] = [
-  { page: "setup", key: "nav.setup" }, { page: "system", key: "nav.system" }, { page: "flows", key: "nav.flows" }, { page: "apps", key: "nav.apps" },
+  { page: "setup", key: "nav.setup" }, { page: "system", key: "nav.system" }, { page: "charts", key: "nav.charts" }, { page: "flows", key: "nav.flows" }, { page: "apps", key: "nav.apps" },
 ];
 
 function Glyph({ name }: { name: string }) {
@@ -15,6 +15,8 @@ function Glyph({ name }: { name: string }) {
   const p: Record<string, string> = {
     "nav.setup": "M4 4h12v12H4z M7 10l2 2 4-4",
     "nav.system": "M3 4h14v9H3z M7 17h6 M10 13v4",
+    // Four squares, the last one being added: what the agent can do next.
+    "nav.charts": "M3 3h6v6H3z M11 3h6v6h-6z M3 11h6v6H3z M14 11v6 M11 14h6",
     // Two steps joined: a box, a line down and across, another box.
     "nav.flows": "M3 3h6v5H3z M11 12h6v5h-6z M6 8v6.5h5",
     // Three tiles and a plus: the apps, and room for one more.

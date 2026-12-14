@@ -1,9 +1,9 @@
 // The modules a person opens by the address's hash: Setup by default, System on #system, Flows on #flows, Apps on #apps.
 import { expect, it } from "vitest";
-import { PAGES, pageOf } from "../src/chrome/pages";
+import { PAGES, chartsHash, chartsRouteOf, pageOf } from "../src/chrome/pages";
 
 it("opens Setup by default, System on #system, Flows on #flows and Apps on #apps", () => {
-  expect(PAGES).toEqual(["setup", "system", "flows", "apps", "app"]);
+  expect(PAGES).toEqual(["setup", "system", "charts", "flows", "apps", "app"]);
   expect(pageOf("#apps")).toBe("apps");
   expect(pageOf("#app/alta.world")).toBe("app");
   expect(pageOf("")).toBe("setup");
@@ -96,4 +96,15 @@ it("#app/<app id>[/<nav id>]: an app for Alta OS, on one of its entries", async 
   expect(appRouteOf("#app/alta.company/tasks")).toEqual({ app: "alta.company", nav: "tasks" });
   expect(appHash({ app: "alta.company", nav: "tasks" })).toBe("#app/alta.company/tasks");
   for (const bad of ["#app", "#app/", "#app/Alta", "#app/alta.world/x/y", "#system"]) expect(appRouteOf(bad), bad).toBeUndefined();
+});
+
+it("opens Charts on #charts: the catalog, a chart's page, its drawer that adds it, its removal", () => {
+  expect(pageOf("#charts")).toBe("charts");
+  expect(chartsRouteOf("#charts")).toEqual({});
+  expect(chartsRouteOf("#charts/briefing")).toEqual({ chart: "briefing" });
+  expect(chartsRouteOf("#charts/briefing/add")).toEqual({ chart: "briefing", act: "add" });
+  expect(chartsRouteOf("#charts/briefing/remove")).toEqual({ chart: "briefing", act: "remove" });
+  expect(chartsRouteOf("#charts/Bad Id")).toEqual({});
+  expect(chartsRouteOf("#charts/briefing/other")).toEqual({});
+  for (const r of [{}, { chart: "google" }, { chart: "google", act: "add" as const }]) expect(chartsRouteOf(chartsHash(r))).toEqual(r);
 });

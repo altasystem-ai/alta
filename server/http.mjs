@@ -33,9 +33,9 @@ export function frameOrigins(bases = [inngestBase()]) {
   }
   return out;
 }
-/** The server's Content-Security-Policy. */
+/** The server's Content-Security-Policy. `data:` media: a chart's sound preview, read with the token and played from a data address. */
 export const cspOf = (frames = frameOrigins()) =>
-  `default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self'; connect-src 'self'; font-src 'self'; frame-src ${["'self'", ...frames].join(" ")}; frame-ancestors 'self'; base-uri 'none'; form-action 'none'`;
+  `default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self' data:; connect-src 'self'; font-src 'self'; frame-src ${["'self'", ...frames].join(" ")}; frame-ancestors 'self'; base-uri 'none'; form-action 'none'`;
 const CSP = cspOf();
 
 export function send(res, code, body = "", type = "application/json") {

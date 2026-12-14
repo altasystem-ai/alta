@@ -36,7 +36,8 @@ interface ChartListing {
   /** The charts installed first (`requires.charts`), in order; `optional`: only when the owner wants it. */
   comesWith: { id: string; optional?: true }[];
   /** What it connects, by sign-in: its executor and, for a sign-in tool, the tool. */
-  signins: { id: string; use: string; tool?: string; flow?: string }[];
+  /** Each sign-in, with the name of the service it opens (`service`) when the chart lists it. */
+  signins: { id: string; use: string; tool?: string; flow?: string; service?: string }[];
   /** The online services it talks to, and what leaves the machine. */
   services: { id: string; name: string; account?: string; data?: string[]; required?: boolean }[];
   /** Why this machine cannot take it, in a sentence (its resources, else a need no provider here fits). */

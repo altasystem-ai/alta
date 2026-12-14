@@ -1,0 +1,92 @@
+// The Charts view (packages/ui-core/src/flows/charts.ts): the catalog as the page shows it (RFC 0019), the guide that
+// adds a chart from its served install quest, the page of a chart added. Pure: the demo machine's document and catalog.
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import { chartToQuests } from "../core/quests/from-chart";
+import type { Chart } from "../core/charts/chart";
+import { addable, cardLine, catalogView, chartDetailOf, chartGuideOf, installQuestOf, sizeWords, type ListedChart } from "../packages/ui-core/src/index";
+import { DEMO_CATALOG, DEMO_SYSTEM } from "../packages/ui-core/src/testing/system-demo";
+
+const ROOT = join(__dirname, "..");
+const chart = (id: string) => JSON.parse(readFileSync(join(ROOT, "modules", id, "chart.json"), "utf8")) as Chart;
+const HOST = { os: "macos", arch: "arm64", mode: "local", has: ["audio"], machine: { cpu: 8, memory: 64 * 2 ** 30, disk: 500 * 2 ** 30, gpu: true } } as const;
+/** GET /api/game with the install quests of these charts, as the server renders them. */
+const served = (ids: string[]) => ({ game: { branches: [{ id: "core", quests: ids.flatMap(id => chartToQuests(chart(id), { host: HOST as never, change: "control", installed: { "alta-os": "0.5.0", sunrise: "0.1.0" } }).quests) }] } });
+
+describe("catalogView", () => {
+  const v = catalogView(DEMO_CATALOG, DEMO_SYSTEM);
+  it("lists on this Mac the charts added that the catalog lists, with the document's state", () => {
+    expect(v.onMac.map(m => m.id)).toEqual(["briefing", "google", "rhythms"]);
+    expect(v.onMac.find(m => m.id === "briefing")?.health).toBe(DEMO_SYSTEM.releases.find(r => r.chart === "briefing")!.health);
+  });
+  it("puts forward one addable chart with a sentence on why, and lists the others not added", () => {
+    expect(v.suggested && addable(v.suggested) && !!v.suggested.why).toBe(true);
+    expect(v.cards.every(c => c.listed && !c.installed)).toBe(true);
+    expect(v.cards.map(c => c.id)).not.toContain("sunrise");
+    expect(v.total).toBe(v.cards.length);
+  });
+  it("filters by category and searches the words, accents ignored", () => {
+    expect(catalogView(DEMO_CATALOG, DEMO_SYSTEM, { category: "writing" }).cards.map(c => c.id).sort()).toEqual(["ipad", "remarkable"]);
+    expect(catalogView(DEMO_CATALOG, DEMO_SYSTEM, { query: "proches", lang: "fr" }).cards.map(c => c.id)).toEqual(["people-digest"]);
+    expect(v.categories.every(c => c.n > 0)).toBe(true);
+  });
+  it("puts what this machine cannot take after the rest, and what is announced last", () => {
+    const rows: ListedChart[] = [
+      { id: "soon", version: "0.1.0", kind: "module", status: "soon", listed: true, categories: [] },
+      { id: "off", version: "0.1.0", kind: "module", listed: true, categories: ["media"], off: { en: "Runs on macOS only.", fr: "Tourne sur macOS seulement." } },
+      { id: "ok", version: "0.1.0", kind: "module", listed: true, categories: ["media"] },
+    ];
+    expect(catalogView(rows, null).cards.map(c => c.id)).toEqual(["ok", "off", "soon"]);
+    expect(cardLine(rows[1])).toMatchObject({ key: "off" });
+  });
+});
+
+describe("cardLine and sizeWords", () => {
+  it("says a size as the chart wrote it", () => {
+    expect(sizeWords(4 * 2 ** 30, "en")).toBe("4 GB");
+    expect(sizeWords(600 * 2 ** 20, "fr")).toBe("600 Mo");
+    expect(sizeWords(2.5 * 2 ** 30, "fr")).toBe("2,5 Go");
+  });
+  it("says what a card connects, else its size, else its service", () => {
+    expect(cardLine({ id: "a", version: "1", kind: "module", signins: [{ id: "s", use: "signin.cli", tool: "remarkable" }] })).toMatchObject({ key: "signins", n: 1 });
+    expect(cardLine({ id: "a", version: "1", kind: "module", resources: { disk: "4Gi" } })).toMatchObject({ key: "size", bytes: 4 * 2 ** 30 });
+    expect(cardLine({ id: "a", version: "1", kind: "module", services: [{ id: "x", name: "X" }] })).toMatchObject({ key: "service", name: "X" });
+  });
+});
+
+describe("chartGuideOf", () => {
+  const row = DEMO_CATALOG.find(c => c.id === "briefing")!;
+  it("asks the choices, answers the other values with their default, one install line per chart", () => {
+    const g = chartGuideOf(served(["briefing"]), ["briefing"], [{ ...row, installed: undefined }]) as { beats: unknown[]; screens: { questions: { asks: { step: string }[] }[]; install: { id: string; steps: string[] }[]; answers?: { step: string; is?: string }[] } };
+    expect(g.beats).toEqual([{ id: "briefing", kind: "quest", quest: "core.briefing.install" }]);
+    const asked = g.screens.questions.flatMap(q => q.asks.map(a => a.step));
+    expect(asked).toContain("briefing/value-delivery-target");
+    expect(asked.some(s => s.startsWith("briefing/value-") && s !== "briefing/value-delivery-target")).toBe(false);
+    expect(g.screens.answers).toContainEqual({ step: "briefing/value-journal-folder", is: "/Alta" });
+    expect(g.screens.install[0]).toMatchObject({ id: "briefing" });
+    expect(g.screens.install[0].steps).toContain("briefing/part-install");
+  });
+  it("answers a need this machine already binds, and is undefined while a quest is not served", () => {
+    const g = chartGuideOf(served(["briefing"]), ["briefing"], [row]) as { screens: { questions: { asks: { step: string }[] }[]; answers?: { step: string }[] } };
+    expect(g.screens.answers?.map(a => a.step)).toContain("briefing/need-channel");
+    expect(chartGuideOf(served([]), ["briefing"], [row])).toBeUndefined();
+    expect(installQuestOf(served(["google"]), "google")?.map(s => s.id)).toContain("signin-google");
+  });
+});
+
+describe("chartDetailOf", () => {
+  const row = DEMO_CATALOG.find(c => c.id === "briefing")!;
+  it("shows the document's state, the release's values by their labels, its needs, what came with it, its history", () => {
+    const history = [
+      { chart: "briefing", revision: 1, version: "0.1.0", digest: "", valuesDigest: "", date: "2026-12-01T08:00:00Z", reason: "install" as const, values: { "delivery-target": "ipad" } },
+      { chart: "briefing", revision: 2, version: "0.2.0", digest: "", valuesDigest: "", date: "2026-12-10T08:00:00Z", reason: "upgrade" as const, values: { "delivery-target": "ipad" } },
+    ];
+    const d = chartDetailOf(row, DEMO_SYSTEM, history, DEMO_CATALOG);
+    expect(d.health).toBe(DEMO_SYSTEM.releases.find(r => r.chart === "briefing")!.health);
+    expect(d.settings.find(s => s.id === "delivery-target")?.value).toEqual({ en: "iPad", fr: "iPad" });
+    expect(d.settings.find(s => s.need === "mind")).toBeTruthy();
+    expect(d.comesWith.map(c => c.id)).toEqual(["sunrise"]);
+    expect(d.lately.slice(0, 2).map(l => l.kind)).toEqual(["upgrade", "install"]);
+  });
+});

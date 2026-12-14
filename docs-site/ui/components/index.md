@@ -32,3 +32,6 @@ The elements of `@altasystem/ui`, generated from the library's manifest. Each on
 | [run-header](/ui/components/run-header) | `<alta-run-header>` | The head of a run's page: the way back, its title and state, one line of facts, the engine's page and cancel, the steps done. |
 | [flow-step](/ui/components/flow-step) | `<alta-flow-step>` | The panel of one step: who does it and its code, or with a run each item's state, comments, files and the answer form. |
 | [flow-start](/ui/components/flow-start) | `<alta-flow-start>` | The form that starts a run from the flow's inputs, with the files to read and approve first. |
+| [chart-catalog](/ui/components/chart-catalog) | `<alta-chart-catalog>` |  |
+| [chart-preview](/ui/components/chart-preview) | `<alta-chart-preview>` |  |
+| [chart-detail](/ui/components/chart-detail) | `<alta-chart-detail>` |  |
