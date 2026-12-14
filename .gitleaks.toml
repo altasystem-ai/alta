@@ -31,5 +31,9 @@ description = "engine/tests/test-alta-backup-dump.sh, engine/tests/test_fresh_st
 regexes = ['''^k3pt-by-alta-0123456789$''']
 
 [[allowlists]]
+description = "core/flows/flow.ts and its generated reference page: the name of a format page, read as a key because the comment says \"a block's key\" just before it."
+regexes = ['''^alta-knowledge-0\.1$''']
+
+[[allowlists]]
 description = "Dependencies, build output and Python bytecode caches (written by the engine tests) are not the repository's own text."
 paths = ['''(^|/)node_modules/''', '''(^|/)__pycache__/''', '''^dist/''', '''^docs-site/\.vitepress/(dist|cache)/''', '''^test-results/''', '''^playwright-report/''']
