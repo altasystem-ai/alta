@@ -56,3 +56,4 @@ RFC's header table.
 | [0017](0017-alta-os-app-and-apps.md) | One desktop app, Alta OS; Alta World and Alta Company are apps on it (`alta.app/0.1`) | draft |
 | [0018](0018-guide-screens.md) | A setup as a few screens, and choices that show what is coming | draft |
 | [0019](0019-chart-previews-speech-soon.md) | What a catalog shows before a chart is added: previews, a voice and a transcription, and charts to come (`previews`, `speech`, `transcription`, `soon`) | accepted |
+| [0027](0027-agent-skills.md) | The skills an agent of a chart gets (`agents[].skills`) | accepted |

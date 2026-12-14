@@ -1,8 +1,10 @@
 # Modules (Alta OS)
 
 Every optional Alta module, and the packages they use. Each folder is one chart: `<id>/chart.json`
-(`alta.chart/0.1`, [docs/standards/alta-chart-0.1.md](../docs/standards/alta-chart-0.1.md)), kind `module` or
-`package`. A client turns each module on or off; the list they choose from is the set of module charts here.
+(`alta.chart/0.1`, [docs/standards/alta-chart-0.1.md](../docs/standards/alta-chart-0.1.md)), kind `module`,
+`package`, `agent` or `team`. The engine reads only the modules and the packages; an agent or a team is installed by
+its chart's parts (`agent.create`), never by the engine. A client turns each module on or off; the list they
+choose from is the set of module charts here.
 `alta-bootstrap --with <id>` (or `alta-step modules`) installs one, with what it requires, from this checkout. The
 contract with the Engine is [`INTERFACE.md`](INTERFACE.md); the Engine reads the charts with
 `engine/lib/alta_chart.py`. The packages `google-tools`, `remarkable-tools` and `local-tts` are named so no id is
@@ -35,7 +37,7 @@ Rules that follow:
 
 ```
 INTERFACE.md              how alta-bootstrap resolves and installs a module from this folder
-<id>/chart.json           the chart: kind module or package, version, requires.charts, values, hooks, support,
+<id>/chart.json           the chart: kind module, package, agent or team, version, requires.charts, values, hooks, support,
                           package.scripts (install / check / checkArgs / selftest per OS)
 <id>/scripts/install.sh   idempotent; links commands into ~/.local/bin, copies skills; never deletes (archives)
 <id>/scripts/check.sh     read-only, offline; prints OK / WARN / FAIL lines then END; exit 0 = no FAIL
