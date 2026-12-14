@@ -22,6 +22,7 @@ In the lead's `chart.json`, give its agent a `threads` block and the two tools o
 - `open` lists the agents it may open a thread with; `answer` the agents that may open one with it. A peer is `{ "role": "member" }` (any agent of the space that is not the lead), `{ "role": "lead" }` or another role of the space, `{ "chart": "<id>" }` (the agents of that chart), or `{ "chart": "<id>", "agent": "<id>" }`.
 - `limits` bounds the threads it opens: turns per thread (2 to 12, 6 by default), threads per day (1 to 50, 20 by default), how long the other agent may take on a turn (90s to 48h, 30m by default).
 - `thread.open` goes to the agent that declares `open`, and only to it. `thread.read` goes with `open` or `answer`.
+- A role is given in the chart's `space` ([alta-spaces-0.1](/reference/advanced/specs/alta-spaces-0.1)): the lead writes `"space": { "roles": { "lead": "director" } }`, a member that needs a lead in its space `"space": { "requires": ["lead"] }`. An agent that holds no role is a member.
 
 ## 2. The member: the work it takes
 

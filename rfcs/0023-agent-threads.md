@@ -428,8 +428,9 @@ Changes made while implementing the format layer (wave 1), where the code and th
   RFC 0020 §6) as outward; the risk's words end with the agents they are about, as the other reasons do: "… it can
   reach the internet (writer)."
 - **Examples.** `examples/threads/lead` and `examples/threads/writer` (not `examples/space/`), with chart ids `lead`
-  and `writer`, and `examples/threads/thread.json`; they declare no `space.roles` until RFC 0020's field is in the
-  validator. The example of §7 is done in four turns, not three.
+  and `writer`, and `examples/threads/thread.json`; `lead` gives its agent the role `lead` (`space.roles`) and `writer`
+  requires it (`space.requires`), RFC 0020's field, read by `chartScope` and `chartRoles` (`core/spaces/spaces.ts`).
+  The example of §7 is done in four turns, not three.
 - **The tools' map.** `thread.open` and `thread.read` are in `TOOLS` (column Peer, after the column Multi), but no
   manifest maps them yet: the map comes with the relay and its conformance chart. Until then an adapter narrows them
   (alta-runtime §6, rule 3).

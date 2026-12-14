@@ -3,6 +3,9 @@
   "id": "writer",
   "version": "0.1.0",
   "kind": "agent",
+  "space": {
+    "requires": ["lead"]
+  },
   "title": {
     "en": "Writer of a space",
     "fr": "Rédaction d'un espace"

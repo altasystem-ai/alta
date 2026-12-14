@@ -22,6 +22,7 @@ Dans le `chart.json` du responsable, donne à son agent un bloc `threads` et les
 - `open` liste les agents avec qui il peut ouvrir un échange ; `answer` les agents qui peuvent en ouvrir un avec lui. Un pair s'écrit `{ "role": "member" }` (tout agent de l'espace qui n'est pas le responsable), `{ "role": "lead" }` ou un autre rôle de l'espace, `{ "chart": "<id>" }` (les agents de ce chart), ou `{ "chart": "<id>", "agent": "<id>" }`.
 - `limits` borne les échanges qu'il ouvre : les tours par échange (2 à 12, 6 par défaut), les échanges par jour (1 à 50, 20 par défaut), le temps que l'autre agent peut prendre pour un tour (90s à 48h, 30m par défaut).
 - `thread.open` va à l'agent qui déclare `open`, et à lui seul. `thread.read` va avec `open` ou `answer`.
+- Un rôle se donne dans le `space` du chart ([alta-spaces-0.1](/reference/advanced/specs/alta-spaces-0.1)) : le responsable écrit `"space": { "roles": { "lead": "director" } }`, un membre qui a besoin d'un responsable dans son espace `"space": { "requires": ["lead"] }`. Un agent qui ne tient aucun rôle est un membre.
 
 ## 2. Le membre : le travail qu'il accepte
 

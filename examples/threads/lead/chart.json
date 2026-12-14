@@ -3,6 +3,9 @@
   "id": "lead",
   "version": "0.1.0",
   "kind": "agent",
+  "space": {
+    "roles": { "lead": "director" }
+  },
   "title": {
     "en": "Lead of a space",
     "fr": "Responsable d'un espace"

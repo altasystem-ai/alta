@@ -4,6 +4,9 @@
   "id": "marketing",
   "version": "0.1.0",
   "kind": "agent",
+  "space": {
+    "requires": ["lead"]
+  },
   "title": {
     "en": "Marketing of a space",
     "fr": "Marketing d'un espace"
