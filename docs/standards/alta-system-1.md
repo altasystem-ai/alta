@@ -244,7 +244,8 @@ A release whose `sync` or `health` is not its roll-up is refused (`system.status
 ## 3a. Spaces
 
 ```
-spaces: [ { id, title, sync, health, roles: { <role>: { chart, agent } }, missing?: [ { chart, role } ], knowledge? } ]
+spaces: [ { id, title, sync, health, roles: { <role>: { chart, agent } }, missing?: [ { chart, role } ], knowledge?,
+            talk?: [ { id, title, provider, for } ] } ]
 ```
 
 | Field | Required | Rule |
@@ -255,6 +256,7 @@ spaces: [ { id, title, sync, health, roles: { <role>: { chart, agent } }, missin
 | `roles` | yes | who holds each role an instance of the space declares (`space.roles`): its chart and agent, possibly empty |
 | `missing` | no | a role an instance of the space requires (`space.requires`) and no instance holds; absent when none |
 | `knowledge` | no | what the space knows ([alta-knowledge-0.1](alta-knowledge-0.1.md) §9): the states of its blocks and counts of its documents, never a text; absent when no chart of the space declares knowledge and the space keeps no block or document |
+| `talk` | no | its channel groups, as the spaces file names them ([alta-spaces-0.1](alta-spaces-0.1.md) §3): 1 to 4, each `{ id, title, provider, for }` (`for`: `lead`, `members` or `all`), never a group's address; absent when the space has none. A page offers them where a channel need of an instance of the space goes to a group |
 
 A release, a todo or an object of a space that is not listed, a holder or a missing role whose chart is no release
 of that space, one agent holding two roles, or a space whose axes are not the roll-up of its releases is refused

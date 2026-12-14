@@ -9,7 +9,7 @@ import { CHART_ID } from "../charts/catalog";
 import { CONDITION_REASONS, type ConditionReason, type ConditionState } from "../charts/conditions";
 import { REPAIR_KIND_IDS, type RepairKind } from "../charts/repairs";
 import { isVersion } from "../charts/semver";
-import { chartRequires, chartRoles, chartScope, DEFAULT_SPACE, DEFAULT_SPACE_TITLE, isOneLine, isRole, isScope, isSpaceId, MACHINE_SCOPE, SPACE_TITLE_MAX } from "../spaces/spaces";
+import { chartRequires, chartRoles, chartScope, DEFAULT_SPACE, DEFAULT_SPACE_TITLE, isOneLine, isRole, isScope, isSpaceId, MACHINE_SCOPE, MAX_TALK, SPACE_TITLE_MAX, TALK_FOR, TALK_ID, type Talk } from "../spaces/spaces";
 import { BLOCK_KEY, BLOCK_REASONS, BLOCK_STATES, type BlockReason, type BlockState } from "../knowledge/profile";
 
 export const SYSTEM_FORMAT = "alta.system/1";
@@ -155,6 +155,8 @@ export interface SystemSpace {
   missing?: { chart: string; role: string }[];
   /** What the space knows (RFC 0021, alta-knowledge-0.1 §9): the states of its blocks and counts, never a text. */
   knowledge?: SpaceKnowledge;
+  /** Its channel groups as the spaces file names them (alta-spaces-0.1 §3): never a group's address. */
+  talk?: Talk[];
 }
 
 /** The ways a space's documents are searched (alta-knowledge-0.1 §4). */
@@ -211,19 +213,20 @@ export function releaseScope(chart: { kind?: unknown; space?: unknown } | null |
  * no other instance of the space holds.
  */
 export function spaceRows(
-  spaces: readonly { id: string; title: string }[],
+  spaces: readonly { id: string; title: string; talk?: readonly Talk[] }[],
   releases: readonly Pick<SystemRelease, "chart" | "space" | "sync" | "health">[],
   charts: readonly { id: string; space?: unknown }[],
 ): SystemSpace[] {
-  const list = spaces.some(x => x.id === DEFAULT_SPACE) ? spaces : [...DEFAULT_SPACES, ...spaces];
+  const list: readonly { id: string; title: string; talk?: readonly Talk[] }[] = spaces.some(x => x.id === DEFAULT_SPACE) ? spaces : [...DEFAULT_SPACES, ...spaces];
   const ordered = [...list.filter(x => x.id === DEFAULT_SPACE), ...list.filter(x => x.id !== DEFAULT_SPACE)];
   const chartOf = (id: string) => charts.find(c => c.id === id);
-  return ordered.map(({ id, title }) => {
+  return ordered.map(({ id, title, talk }) => {
     const mine = releases.filter(r => r.space === id);
     const roles: Record<string, RoleHolder> = {};
     for (const r of mine) for (const [role, agent] of Object.entries(chartRoles(chartOf(r.chart) ?? {}))) if (!Object.hasOwn(roles, role)) roles[role] = { chart: r.chart, agent };
     const missing = mine.flatMap(r => chartRequires(chartOf(r.chart) ?? {}).filter(role => !Object.hasOwn(roles, role) || roles[role].chart === r.chart).map(role => ({ chart: r.chart, role })));
-    return { id, title, sync: worstSync(mine.map(r => r.sync)), health: worstHealth(mine.map(r => r.health)), roles, ...(missing.length ? { missing } : {}) };
+    return { id, title, sync: worstSync(mine.map(r => r.sync)), health: worstHealth(mine.map(r => r.health)), roles, ...(missing.length ? { missing } : {}),
+      ...(talk?.length ? { talk: talk.map(g => ({ id: g.id, title: g.title, provider: g.provider, for: g.for })) } : {}) };
   });
 }
 
@@ -346,7 +349,8 @@ export const formatSystemProblem = (p: SystemProblem) => `${p.field || "document
 
 const KEYS = {
   document: ["format", "at", "target", "repair", "alert", "spaces", "releases", "outside", "todo"],
-  space: ["id", "title", "sync", "health", "roles", "missing", "knowledge"],
+  space: ["id", "title", "sync", "health", "roles", "missing", "knowledge", "talk"],
+  talk: ["id", "title", "provider", "for"],
   knowledge: ["blocks", "documents", "search", "full"],
   block: ["key", "title", "scope", "state", "change", "reason", "since"],
   documents: ["total", "stale", "disputed", "bytes"],
@@ -479,6 +483,20 @@ export function systemProblems(doc: unknown): SystemProblem[] {
         });
       }
       if (x.knowledge !== undefined) knowledgeProblems(x.knowledge, `${at}.knowledge`);
+      // Its channel groups (alta-spaces-0.1 §3): as the spaces file names them, 1 to 4, each id once.
+      if (x.talk !== undefined) {
+        if (!Array.isArray(x.talk) || !x.talk.length || x.talk.length > MAX_TALK) say("system.space", `${at}.talk`, `a list of 1 to ${MAX_TALK} groups { id, title, provider, for }, or left out`);
+        else {
+          const seen = new Set<string>();
+          x.talk.forEach((g, j) => {
+            const gat = `${at}.talk[${j}]`;
+            if (!isObj(g) || typeof g.id !== "string" || !TALK_ID.test(g.id) || !isOneLine(g.title) || typeof g.provider !== "string" || !TALK_ID.test(g.provider) || !inList(TALK_FOR, g.for)) { say("system.space", gat, "{ id, title, provider, for: lead, members or all }"); return; }
+            keys(g, KEYS.talk, gat);
+            if (seen.has(g.id)) say("system.space", `${gat}.id`, `${g.id} is listed twice`);
+            seen.add(g.id);
+          });
+        }
+      }
     });
   }
 

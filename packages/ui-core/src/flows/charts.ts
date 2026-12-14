@@ -116,13 +116,15 @@ export function installQuestOf(game: unknown, id: string, space?: string): Serve
  * owner makes (a required value with choices, a need this machine leaves open), the other values answered with their
  * default and the needs already bound with their provider; then one list of what is installed, agreed to once (the charts
  * are passed as `shipped`: the Add button is their agreement), then the install. Undefined while a quest is not served.
- * `space`: the space the charts go to (absent: the machine scope or `default`), which names their quests.
+ * `space`: the space the charts go to (absent: the machine scope or `default`), which names their quests; or, for
+ * charts of both scopes (a chart of a space that requires one of the machine first), the space of each chart.
  */
-export function chartGuideOf(game: unknown, ids: readonly string[], catalog: readonly ListedChart[], space?: string): unknown {
-  const beats = ids.map(id => ({ id, kind: "quest", quest: planUid(id, space) }));
+export function chartGuideOf(game: unknown, ids: readonly string[], catalog: readonly ListedChart[], space?: string | ((id: string) => string | undefined)): unknown {
+  const at = (id: string) => (typeof space === "function" ? space(id) : space);
+  const beats = ids.map(id => ({ id, kind: "quest", quest: planUid(id, at(id)) }));
   const questions: QuestionScreen[] = [], install: InstallRow[] = [], answers: NonNullable<GuideScreens["answers"]> = [];
   for (const id of ids) {
-    const steps = installQuestOf(game, id, space);
+    const steps = installQuestOf(game, id, at(id));
     if (!steps) return undefined;
     const c = catalog.find(x => x.id === id);
     const parts: string[] = [], signins: InstallRow[] = [];

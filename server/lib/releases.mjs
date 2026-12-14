@@ -256,22 +256,28 @@ export function catalogFile(id, file) {
 /**
  * The catalog as the page reads it, for one space (`default` when none is named): `scope` where a chart would be
  * installed (`machine` or the space), `installed` its version there, `blocked` what its space lacks (RoleMissing,
- * ConnectionMissing: greyed, never hidden, RFC 0020 §4).
+ * ConnectionMissing: greyed, never hidden, RFC 0020 §4), `roles` the roles its agents would hold there. `demo`: the demo
+ * machine's document, whose spaces and releases are read in place of this machine's (a demo server, a space named).
  */
-export function catalog(host, space) {
+export function catalog(host, space, demo) {
   const want = spaceArg(space);
-  if (want && want !== MACHINE && !spaceIds().includes(want)) throw err(404, `no space ${want} on this machine`);
+  if (want && want !== MACHINE && !(demo ? demo.spaces.map(x => x.id) : spaceIds()).includes(want)) throw err(404, `no space ${want} on this machine`);
   const sp = want && want !== MACHINE ? want : DEFAULT_SPACE;
-  const have = installed(sp);
+  // The demo machine (`demo`: its document, content/demo/system.demo.json): its spaces and its releases, never a file of
+  // this machine; nothing is blocked there, nothing is added.
+  const have = demo ? Object.fromEntries(demo.releases.filter(x => x.space === sp || x.space === MACHINE).map(x => [x.chart, x.version])) : installed(sp);
+  const releaseOf = (id, scope) => (demo ? demo.releases.find(x => x.chart === id && x.space === scope) : release(id, scope));
   return [...catalogFolders()].map(([id, folder]) => {
     const c = readJson(join(folder, "chart.json"));
     const scope = SP.chartScope(c) === "machine" ? MACHINE : sp;
-    const r = release(id, scope);
-    const blocked = r ? null : spaceBlock(c, scope);
+    const r = releaseOf(id, scope);
+    const blocked = r || demo ? null : spaceBlock(c, scope);
     return {
       id, version: c.version, kind: c.kind, title: c.title, summary: c.summary, origin: c.origin ?? "community", price: c.price, scope,
       installable: P.installability(c, host, ownerSetup()), ...(have[id] && r ? { installed: have[id] } : {}), ...(r?.removing ? { removing: true } : {}),
       ...(blocked ? { blocked: { state: "Blocked", ...blocked } } : {}),
+      // The roles its agents hold in their space (`space.roles`, alta-chart §3b): `lead` or the author's words; none, a member.
+      ...(scope !== MACHINE && Object.keys(SP.chartRoles(c)).length ? { roles: SP.chartRoles(c) } : {}),
       values: c.values ?? {}, ...(c.needs ? { needs: N.bind(c, ownerSetup(), host) } : {}), agents: catalogAgents(c),
       // What a catalog shows before it is added (RFC 0019): the card, the previews, what comes with it, why not here.
       ...L.listingOf(c, host, ownerSetup()),

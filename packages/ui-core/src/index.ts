@@ -71,6 +71,9 @@ export type {
   SpaceProfile, SpaceRemovePlan, SpaceRemoved, SpaceRow, SpacesSource, SpacesView, SystemSpace, Talk, TalkFor, Thread, ThreadResultState, ThreadView, ThreadsList, Waiting,
   BlockState, BlockReason,
 } from "./flows/spaces";
+// Adding a chart to a space, and the client of the setup for one space (alta-spaces-0.1 §7).
+export { addRows, instanceKey, questSpace, requiresInSpace, spaceCatalogSource, spaceCatalogSourceOver, spaceClient, spaceTalk, whyNot } from "./flows/spaces-add";
+export type { AddRow, AddWhy, SpaceCatalogSource, SpaceChart, TalkPick } from "./flows/spaces-add";
 // A secret field registers itself here; nothing exported reads a field (takeSecret stays inside the package).
 export { bindSecret, isSecretHandle, safeSecretTarget, unbindSecret } from "./secret";
 // QR codes for a link a phone opens instead (the sign-in panel), no dependency.
