@@ -7,7 +7,7 @@ import type { Text } from "../steps/text";
 import { supports, type Host, type Support } from "../platform/platform";
 import { missing, shortText, type Resources } from "../platform/resources";
 import { CHART_STATUSES, previewKind, type ChartStatus } from "./chart";
-import { bind, type Setup } from "./needs";
+import { bind, provider, type Setup } from "./needs";
 import type { When } from "./values";
 
 export interface ListedPreview { file: string; kind: "image" | "audio"; caption: Text; when?: When }
@@ -83,6 +83,12 @@ export function listingOf(c: unknown, host?: Host, setup: Setup = {}): ChartList
     id: String(s.id ?? ""), name: String(s.name ?? s.id ?? ""), ...(typeof s.account === "string" ? { account: s.account } : {}),
     ...(Array.isArray(s.data) ? { data: s.data.filter((x): x is string => typeof x === "string") } : {}), ...(s.required === false ? { required: false } : {}),
   }));
+  // What a need's provider sends online goes with it (the voice of the briefs with the OpenAI API): the providers the
+  // needs go with on this machine, bound, to connect or preselected.
+  if (host && isObj(o.needs)) for (const b of Object.values(bind(o as never, setup, host))) {
+    const sv = b.provider && b.status !== "skip" && b.status !== "unmet" ? provider(b.provider)?.service : undefined;
+    if (sv && !services.some(x => x.name === sv.name)) services.push({ id: b.provider!, name: sv.name, ...(sv.account ? { account: sv.account } : {}) });
+  }
   const resources = isObj(o.resources) ? (o.resources as Resources) : undefined;
   let off: Text | undefined;
   if (host) {

@@ -51,6 +51,16 @@ beforeAll(async () => {
 }, 20000);
 afterAll(() => { srv?.stop(); rmSync(home, { recursive: true, force: true }); });
 
+describe("what goes online, with the needs", () => {
+  it("adds the service of the provider a need goes with on this machine", async () => {
+    const { REF_HOSTS } = await import("../core/platform/platform");
+    const mac8 = { ...REF_HOSTS.local, machine: { memory: 8 * 2 ** 30, disk: 200 * 2 ** 30 } } as never;
+    const c = { needs: { speech: { optional: true, prefer: ["qwen3-tts", "openai-speech"] } }, external: { services: [{ id: "wttr", name: "wttr.in" }] } };
+    expect(listingOf(c, mac8).services.map(s => s.name)).toEqual(["wttr.in"]);
+    expect(listingOf(c, mac8, { connected: ["openai"] }).services).toEqual([{ id: "wttr", name: "wttr.in" }, { id: "openai-speech", name: "OpenAI API", account: "paid" }]);
+  });
+});
+
 describe("/api/charts/file", () => {
   const H = { "X-Alta-Token": "test-token" };
   const get = (p: string, headers: Record<string, string> = H) => fetch(srv.base + p, { headers });

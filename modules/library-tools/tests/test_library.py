@@ -1,0 +1,154 @@
+"""python3 -m unittest discover -s tests: get (the connector is picked, stubs are discarded, DRM files are kept and
+never read), the EPUB reader, init and doctor. Offline, in a temporary library."""
+import contextlib, io, json, os, shutil, sys, tempfile, unittest, zipfile
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, ROOT)
+
+
+def run(env, *args):
+    """Run the CLI in-process with a fresh module state and the given env. Returns (code, output)."""
+    old = dict(os.environ)
+    os.environ.update(env)
+    for m in [m for m in sys.modules if m.startswith(("alta_library", "library_fetch"))]:
+        del sys.modules[m]
+    try:
+        from alta_library import cli
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            code = cli.main(list(args))
+        return code, buf.getvalue()
+    finally:
+        os.environ.clear(); os.environ.update(old)
+
+
+def fixture_book(path, chapters=3, words=1600):
+    parts = []
+    for n in range(1, chapters + 1):
+        parts += [f"CHAPTER {n}", ""]
+        for _ in range(words // 80):
+            parts += [" ".join(f"lorem{n}w{i}" for i in range(80)), ""]
+    with open(path, "w", encoding="utf-8") as f:
+        f.write("\n".join(parts))
+
+
+def fixture_epub(path, chapters=3, words=1600, ncx=False):
+    """A small EPUB written by hand: container, package, a navigation document (or an NCX), one file per chapter."""
+    body = lambda n: "".join(f"<p>{' '.join(f'word{n}x{i}' for i in range(80))}</p>" for _ in range(words // 80))
+    items = "".join(f'<item id="c{n}" href="text/ch{n}.xhtml" media-type="application/xhtml+xml"/>' for n in range(1, chapters + 1))
+    spine = "".join(f'<itemref idref="c{n}"/>' for n in range(chapters, 0, -1))   # the spine, not the file names, orders
+    toc = ('<item id="ncx" href="toc.ncx" media-type="application/x-dtbncx+xml"/>' if ncx
+           else '<item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>')
+    with zipfile.ZipFile(path, "w") as z:
+        z.writestr("mimetype", "application/epub+zip")
+        z.writestr("META-INF/container.xml", '<container xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles>'
+                   '<rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/></rootfiles></container>')
+        z.writestr("OEBPS/content.opf", '<package xmlns="http://www.idpf.org/2007/opf" xmlns:dc="http://purl.org/dc/elements/1.1/">'
+                   '<metadata><dc:title>Standing Like a Tree</dc:title><dc:creator>A. Author</dc:creator>'
+                   '<dc:identifier>urn:isbn:9780000000002</dc:identifier></metadata>'
+                   f'<manifest>{items}{toc}</manifest><spine>{spine}</spine></package>')
+        if ncx:
+            z.writestr("OEBPS/toc.ncx", '<ncx xmlns="http://www.daisy.org/z3986/2005/ncx/"><navMap>' + "".join(
+                f'<navPoint><navLabel><text>Chapter {n}: Named {n}</text></navLabel><content src="text/ch{n}.xhtml#top"/></navPoint>'
+                for n in range(1, chapters + 1)) + "</navMap></ncx>")
+        else:
+            z.writestr("OEBPS/nav.xhtml", "<html><body><nav><ol>" + "".join(
+                f'<li><a href="text/ch{n}.xhtml">Chapter {n}: Named {n}</a></li>' for n in range(1, chapters + 1)) + "</ol></nav></body></html>")
+        for n in range(1, chapters + 1):
+            z.writestr(f"OEBPS/text/ch{n}.xhtml", f"<html><head><style>p{{}}</style></head><body><h1>Heading {n}</h1>{body(n)}<script>x()</script></body></html>")
+
+
+class Library(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp(prefix="alta-lib-test-")
+        self.lib = os.path.join(self.tmp, "lib")
+        cfg = os.path.join(self.tmp, "channels.yaml")
+        with open(cfg, "w") as f:
+            f.write("enabled: [inbox]\n")
+        self.env = {"ALTA_LIBRARY_ROOT": self.lib, "ALTA_LIBRARY_CONFIG": cfg,
+                    "ALTA_LIBRARY_CHANNELS_DIR": os.path.join(self.tmp, "ch"),
+                    "ALTA_LIBRARY_STATE": os.path.join(self.tmp, "state")}
+        self.assertEqual(run(self.env, "init")[0], 0)
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp)
+
+    def get_book(self):
+        fixture_book(os.path.join(self.lib, "inbox", "test-book.txt"))
+        code, out = run(self.env, "get", "test book", "--topic", "strategy", "--slug", "test-book")
+        self.assertEqual(code, 0, out)
+        return out
+
+    def test_init_idempotent_root_doctor(self):
+        self.assertIn("SKIP", run(self.env, "init")[1])
+        self.assertEqual(run(self.env, "root"), (0, self.lib + "\n"))
+        code, out = run(self.env, "doctor")
+        self.assertEqual(code, 0, out)
+        self.assertIn(f"OK library at {self.lib}", out)
+
+    def test_get_picks_connector_and_extracts(self):
+        out = self.get_book()
+        self.assertIn("CHOSEN inbox:", out)
+        self.assertNotIn("notes plan", out)
+        self.assertTrue(os.path.isfile(os.path.join(self.lib, "books", "test-book", "chapters", "03.txt")))
+        self.assertTrue(os.path.isfile(os.path.join(self.lib, "books", "test-book", "book.yaml")))
+        code, out = run(self.env, "get", "no such title anywhere", "--topic", "strategy")
+        self.assertEqual(code, 2, out)
+
+    def test_get_discards_stub(self):
+        with open(os.path.join(self.lib, "inbox", "tiny-book.txt"), "w") as f:
+            f.write("CHAPTER 1\n\nshort\n")
+        code, out = run(self.env, "get", "tiny book", "--topic", "strategy")
+        self.assertEqual(code, 2, out)
+        self.assertIn("stub", out)
+        self.assertFalse(os.path.exists(os.path.join(self.lib, "_sources", "tiny-book")), out)
+
+    def test_get_skips_drm_source_and_keeps_it(self):
+        with zipfile.ZipFile(os.path.join(self.lib, "inbox", "locked-book.epub"), "w") as z:
+            z.writestr("mimetype", "application/epub+zip")
+            z.writestr("META-INF/encryption.xml", "<encryption><EncryptedData/></encryption>")
+            z.writestr("OEBPS/ch1.xhtml", "x" * 2000)
+        code, out = run(self.env, "get", "locked book", "--topic", "strategy")
+        self.assertEqual(code, 2, out)
+        self.assertIn("SKIP locked-book-epub DRM-protected: kept for a reader device, no chapters", out)
+        src = json.load(open(os.path.join(self.lib, "_sources", "locked-book-epub", "source.json")))
+        self.assertTrue(os.path.isfile(os.path.join(self.lib, "_sources", "locked-book-epub", src["file"])), out)
+        self.assertFalse(os.path.exists(os.path.join(self.lib, "books", "locked-book-epub", "chapters")), out)
+
+    def test_drm_formats_from_fetch(self):
+        from alta_library import get
+        from library_fetch.channels.base import DRM_EXTS
+        self.assertEqual(get.DRM_FORMATS, {e.lstrip(".") for e in DRM_EXTS})
+
+    def test_get_keeps_existing_source_on_stub(self):
+        self.get_book()
+        sj = os.path.join(self.lib, "_sources", "test-book", "source.json")
+        before = open(sj).read()
+        with open(os.path.join(self.lib, "inbox", "tiny-book.txt"), "w") as f:
+            f.write("CHAPTER 1\n\nshort\n")
+        run(self.env, "get", "tiny book", "--topic", "strategy", "--dry-run")
+        code, out = run(self.env, "get", "inbox:tiny-book.txt", "--topic", "strategy", "--slug", "test-book")
+        self.assertNotEqual(code, 0, out)
+        self.assertEqual(open(sj).read(), before, out)
+        self.assertTrue(os.path.isfile(os.path.join(self.lib, "books", "test-book", "chapters", "03.txt")))
+
+    def test_epub_spine_order_titles_and_metadata(self):
+        for ncx in (False, True):
+            name = "tree-ncx" if ncx else "tree-nav"
+            fixture_epub(os.path.join(self.lib, "inbox", f"{name}.epub"), ncx=ncx)
+            code, out = run(self.env, "get", "Standing Like a Tree", "--topic", "qigong", "--slug", name)
+            self.assertEqual(code, 0, out)
+            ch = os.path.join(self.lib, "books", name, "chapters")
+            first = open(os.path.join(ch, "01.txt"), encoding="utf-8").read()
+            self.assertIn("word3x0", first, "the spine orders the chapters, not the file names")
+            self.assertNotIn("x()", first)
+            self.assertNotIn("<p>", first)
+            index = open(os.path.join(ch, "INDEX.md"), encoding="utf-8").read()
+            self.assertIn("| 1 | Chapter 3: Named 3 | 3, Named 3 |", index)
+        from library_fetch.channels.inbox import file_meta
+        self.assertEqual(file_meta(os.path.join(self.lib, "inbox", "tree-nav.epub")),
+                         ("Standing Like a Tree", "A. Author", {"9780000000002"}))
+
+
+if __name__ == "__main__":
+    unittest.main()
