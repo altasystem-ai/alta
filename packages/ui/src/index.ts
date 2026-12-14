@@ -37,6 +37,9 @@ export { AltaFlowHeader, FLOW_HEADER_STATES } from "./elements/flow-header";
 export { AltaRunHeader, RUN_HEADER_STATES } from "./elements/run-header";
 export { AltaFlowStep, FLOW_STEP_STATES } from "./elements/flow-step";
 export { AltaFlowStart, FLOW_START_STATES } from "./elements/flow-start";
+export { AltaChartCatalog, CHART_CATALOG_STATES } from "./elements/chart-catalog";
+export { AltaChartPreview, CHART_PREVIEW_STATES } from "./elements/chart-preview";
+export { AltaChartDetail, CHART_DETAIL_STATES } from "./elements/chart-detail";
 // The drawings of the Flows console (SVG strings): a mark per run or step state, an icon per doer, for a page that
 // draws the graph itself (React Flow) with the same marks as the elements.
 export { BY_ICONS, MARKS } from "./elements/flows-common";

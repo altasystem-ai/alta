@@ -21,6 +21,9 @@ describe("listingOf", () => {
     expect(l.off).toBeUndefined();
   });
 
+  it("names the service a sign-in opens, found by its hosts when its id and tool differ", () => {
+    expect(listingOf(chart("remarkable")).signins[0]).toMatchObject({ id: "remarkable", tool: "rmapi", service: "reMarkable" });
+  });
   it("says why this machine cannot take it", () => {
     const voice = chart("local-voice");
     expect(listingOf(voice, mac(8 * 2 ** 30)).off?.en).toMatch(/16 GB/);

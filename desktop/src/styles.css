@@ -371,3 +371,14 @@ h1 { margin: 0; font-family: var(--aui-font-display); font-weight: var(--aui-tit
   .welcome-grid { grid-template-columns: minmax(0, 1fr) 220px minmax(0, 1fr); }
 }
 @media (max-height: 800px) { .welcome { gap: 24px; padding-block: 28px; } .welcome h1 { font-size: 40px; } .setup .welcome .setup-tile { width: 104px; height: 104px; border-radius: 26px; } .ready { gap: 32px; } }
+
+/* The Charts page: the catalog and the page of a chart are the library's; here, only the page around them. */
+.charts .page-wide { max-width: 1120px; }
+.charts-catalog, .charts-detail { margin-top: 40px; }
+.charts-add .charts-close { position: absolute; z-index: 2; inset-block-start: 14px; inset-inline-end: 44px; font-size: 13px; }
+.charts-add[data-phase="loading"] .charts-close { inset-block: 16px auto; }
+.charts-done { padding-top: 96px; }
+.charts-done .setup-button { display: inline-flex; align-items: center; text-decoration: none; margin-top: 24px; }
+.charts-add alta-chart-preview { height: 100%; }
+.charts-remove-acts { display: flex; align-items: center; gap: 24px; margin-top: 28px; }
+.charts-add .setup-off { margin-inline-end: 110px; }

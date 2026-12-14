@@ -1,4 +1,4 @@
-// Alta OS's page: the left bar and the page shown (Setup, System, Flows, Apps, or an app for Alta OS in its frame, by the
+// Alta OS's page: the left bar and the page shown (Setup, System, Charts, Flows, Apps, or an app for Alta OS in its frame, by the
 // address's hash), inside the UI library's provider (theme `alta`, the system's light or dark, words that address
 // nobody, neutral words: no quest, world or game). An app's own page speaks as it says (its manifest's `register`).
 import { useCallback, useEffect, useState } from "react";
@@ -7,10 +7,11 @@ import { Sidebar } from "./chrome/Sidebar";
 import { SetupPage } from "./setup/SetupPage";
 import { SystemPage } from "./system/SystemPage";
 import { FlowsPage } from "./flows/FlowsPage";
+import { ChartsPage } from "./charts/ChartsPage";
 import { AppPage } from "./apps/AppPage";
 import { AppsPage } from "./apps/AppsPage";
 import { loadApps, type App as AltaApp } from "./apps/apps";
-import { appRouteOf, chartOf, flowsRouteOf, pageOf, stepOf, type AppRoute, type FlowsRoute, type Page } from "./chrome/pages";
+import { appRouteOf, chartOf, chartsRouteOf, flowsRouteOf, pageOf, stepOf, type AppRoute, type ChartsRoute, type FlowsRoute, type Page } from "./chrome/pages";
 import { firstLang, type Lang } from "./i18n/strings";
 import type { Session } from "./journey/session";
 
@@ -32,6 +33,7 @@ export function App({ session }: { session: Session }) {
   const [chart, setChart] = useState<string | undefined>(() => chartOf(location.hash));
   const [step, setStep] = useState<string | undefined>(() => stepOf(location.hash));
   const [flows, setFlows] = useState<FlowsRoute>(() => flowsRouteOf(location.hash) ?? { tab: "runs" });
+  const [charts, setCharts] = useState<ChartsRoute>(() => chartsRouteOf(location.hash));
   const [appRoute, setAppRoute] = useState<AppRoute | undefined>(() => appRouteOf(location.hash));
   const [shownNav, setShownNav] = useState<string | undefined>();
   const [apps, setApps] = useState<AltaApp[]>([]);
@@ -40,6 +42,7 @@ export function App({ session }: { session: Session }) {
     const on = () => {
       setPage(pageOf(location.hash)); setChart(chartOf(location.hash)); setStep(stepOf(location.hash));
       setFlows(flowsRouteOf(location.hash) ?? { tab: "runs" });
+      setCharts(chartsRouteOf(location.hash));
       setAppRoute(appRouteOf(location.hash)); setShownNav(undefined);
     };
     addEventListener("hashchange", on);
@@ -61,6 +64,7 @@ export function App({ session }: { session: Session }) {
         <Sidebar lang={lang} setLang={setLang} demo={session.demo} page={page} apps={apps} current={current} token={session.token} />
         {page === "app" && appRoute ? <AppPage app={app} route={appRoute} lang={lang} token={session.token} onNav={onNav} />
           : page === "system" ? <SystemPage session={session} lang={lang} go={go} />
+          : page === "charts" ? <ChartsPage key={charts.chart ? `${charts.chart}/${charts.act ?? ""}` : ""} session={session} lang={lang} route={charts} />
           : page === "flows" ? <FlowsPage session={session} lang={lang} route={flows} />
           : page === "apps" ? <AppsPage lang={lang} apps={apps} />
           : <SetupPage key={`${chart ?? ""}/${step ?? ""}`} session={session} lang={lang} chart={chart} step={step} go={go} />}

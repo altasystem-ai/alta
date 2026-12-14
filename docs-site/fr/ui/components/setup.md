@@ -51,6 +51,12 @@ Chaque nœud stylable, en `[data-part="…"]`.
 
 `note` · `retry` · `made` · `heading` · `card` · `card-icon` · `card-name` · `card-kind` · `facts` · `fact` · `fact-label` · `fact-value` · `fact-words` · `fact-icon` · `machine` · `machine-name` · `machine-size` · `sizer` · `drawer` · `segments` · `segment` · `count` · `title` · `lead` · `body` · `foot` · `next` · `back` · `subhead` · `choices` · `field` · `field-label` · `field-input` · `field-hint` · `ideas` · `idea` · `rows` · `row` · `row-icon` · `row-words` · `row-title` · `row-why` · `row-state` · `switch` · `asked` · `asked-title` · `asked-line` · `getting` · `getting-bar` · `getting-fill` · `refused` · `install` · `weight` · `meter` · `percent` · `left` · `bar` · `fill` · `wait` · `trouble` · `trouble-title` · `trouble-why` · `trouble-text` · `try` · `details` · `log` · `signin` · `after`
 
+## Emplacements
+
+Des enfants avec `slot="…"` remplacent ou complètent ces endroits.
+
+`made`
+
 ## Dessine en lui-même
 
 [`<alta-choice-group>`](/fr/ui/components/choice-group) · [`<alta-signin>`](/fr/ui/components/signin)

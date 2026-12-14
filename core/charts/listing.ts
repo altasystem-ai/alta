@@ -24,7 +24,8 @@ export interface ChartListing {
   /** The charts installed first (`requires.charts`), in order; `optional`: only when the owner wants it. */
   comesWith: { id: string; optional?: true }[];
   /** What it connects, by sign-in: its executor and, for a sign-in tool, the tool. */
-  signins: { id: string; use: string; tool?: string; flow?: string }[];
+  /** Each sign-in, with the name of the service it opens (`service`) when the chart lists it. */
+  signins: { id: string; use: string; tool?: string; flow?: string; service?: string }[];
   /** The online services it talks to, and what leaves the machine. */
   services: { id: string; name: string; account?: string; data?: string[]; required?: boolean }[];
   /** Why this machine cannot take it, in a sentence (its resources, else a need no provider here fits). */
@@ -66,11 +67,18 @@ export function listingOf(c: unknown, host?: Host, setup: Setup = {}): ChartList
   });
   const req = isObj(o.requires) && Array.isArray(o.requires.charts) ? o.requires.charts : [];
   const comesWith = req.filter(isObj).filter(r => typeof r.id === "string").map(r => ({ id: r.id as string, ...(r.optional === true ? { optional: true as const } : {}) }));
+  const svc = isObj(o.external) && Array.isArray(o.external.services) ? o.external.services : [];
+  // The service a sign-in opens: the one of its id, else of its tool, else the one whose hosts it signs in to.
+  const serviceOf = (id: string, tool: unknown, hosts: string[]) => svc.filter(isObj).find(s => s.id === id)
+    ?? svc.filter(isObj).find(s => s.id === tool)
+    ?? svc.filter(isObj).find(s => Array.isArray(s.hosts) && s.hosts.some(h => hosts.includes(String(h))));
   const signins = Object.entries(isObj(o.signins) ? o.signins : {}).filter(([, s]) => isObj(s)).map(([id, s]) => {
     const x = s as Record<string, unknown>, a = isObj(x.args) ? x.args : {};
-    return { id, use: String(x.use ?? ""), ...(typeof a.tool === "string" ? { tool: a.tool } : {}), ...(typeof a.flow === "string" ? { flow: a.flow } : {}) };
+    const hosts = typeof a.hosts === "string" ? a.hosts.split(",").map(h => h.trim()) : Array.isArray(a.hosts) ? a.hosts.map(String) : [];
+    const named = serviceOf(id, a.tool, hosts);
+    return { id, use: String(x.use ?? ""), ...(typeof a.tool === "string" ? { tool: a.tool } : {}), ...(typeof a.flow === "string" ? { flow: a.flow } : {}),
+      ...(named && typeof named.name === "string" ? { service: named.name } : {}) };
   });
-  const svc = isObj(o.external) && Array.isArray(o.external.services) ? o.external.services : [];
   const services = svc.filter(isObj).map(s => ({
     id: String(s.id ?? ""), name: String(s.name ?? s.id ?? ""), ...(typeof s.account === "string" ? { account: s.account } : {}),
     ...(Array.isArray(s.data) ? { data: s.data.filter((x): x is string => typeof x === "string") } : {}), ...(s.required === false ? { required: false } : {}),

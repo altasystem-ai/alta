@@ -11,6 +11,9 @@ import type { CardPhase, PlanCard } from "@alta/core/runs/card";
 import type { AltaClient, GameAnswer, RunView, SaveAnswer, Target } from "@altasystem/ui-core";
 import type { Host } from "@alta/core/platform/platform";
 import { servedGame, type FakeRelease } from "@alta/packages/ui/harness/wake";
+import { chartToQuests } from "@alta/core/quests/from-chart";
+import type { Chart } from "@alta/core/charts/chart";
+import { DEMO_CATALOG } from "@altasystem/ui-core/testing";
 import { allQuests, checkKey, type Check, type CheckResult, type Game, type QuestDef } from "@alta/core/quests/standard";
 
 const L = (en: string, fr: string) => ({ en, fr });
@@ -100,24 +103,28 @@ export function demoClient(o: { slow?: boolean; memory?: number } = {}): AltaCli
   const release: FakeRelease = { values: {}, picked: {}, connected: [] };
   const checks: Record<string, CheckResult> = {};
   let save: SaveAnswer = { answers: {} };
+  /** The charts of the catalog a drawer asked for: their install quests stay served. */
+  const asked = new Set<string>();
   const answer = (): GameAnswer & { caps: Record<string, boolean> } => ({ ...demoGame(release, host), checks: { ...checks } });
   const passCheck = (c: Check) => { checks[checkKey(c)] = { status: "pass", detail: "demo" }; };
   /** A run ended well: the pretend machine now passes that step's check. */
   const machineDid = (stepId: string) => {
-    const check = allQuests(answer().game as Game).flatMap(x => x.q.steps).find(s => s.id === stepId)?.check;
-    if (check) passCheck(check);
+    // A generated step id (part-install) is in several quests: each one's check passes.
+    for (const st of allQuests(withInstalls(answer(), [...asked], host).game as Game).flatMap(x => x.q.steps)) if (st.id === stepId && st.check) passCheck(st.check);
     // The agents it wrote answer: the checks of the next quest read them.
     if (stepId === "part-agents") for (const id of ["guardian", "operator", "reviewer", "architect"]) passCheck({ type: "agent", id } as Check);
   };
   const fake = fakeClient(o, machineDid);
   return {
     ...fake,
-    game: async () => answer(),
+    // A chart of the catalog asked (the Charts page's drawer): its generated install quest, as the server renders it.
+    game: async (_fresh?: boolean, install: string[] = []) => { for (const id of install) asked.add(id); return withInstalls(answer(), [...asked], host); },
     save: async () => structuredClone(save),
     storeSave: async (next: unknown) => { save = structuredClone(next) as SaveAnswer; return { ok: true }; },
     // The release of alta-os: the consent, the mind picked, the name; the steps are rendered again with it.
     chartConsent: async id => { passCheck({ type: "chart", id } as Check); return { ok: true, chart: id, revision: 1, written: true }; },
     chartAnswer: async a => {
+      if (a.id !== "alta-os") { passCheck("need" in a ? { type: "chart", id: a.id, need: a.need } as Check : { type: "chart", id: a.id, value: a.value } as Check); return { ok: true, chart: a.id, revision: 1 }; }
       if ("need" in a) { release.picked = { ...release.picked, [a.need]: a.provider }; passCheck({ type: "chart", id: a.id, need: a.need } as Check); }
       else { release.values = { ...release.values, [a.value]: String(a.answer) }; passCheck({ type: "chart", id: a.id, value: a.value } as Check); }
       return { ok: true, chart: a.id, revision: 1 };
@@ -127,6 +134,26 @@ export function demoClient(o: { slow?: boolean; memory?: number } = {}): AltaCli
       return { ok: true, chart: a.id, revision: 2, written: true };
     },
   };
+}
+
+/** The charts of this repository's modules/, as the demo's catalog lists them. */
+const MODULES = import.meta.glob("../../../modules/*/chart.json", { eager: true, import: "default" }) as Record<string, Chart>;
+const chartById = (id: string) => MODULES[`../../../modules/${id}/chart.json`];
+/** The charts the demo machine has (its catalog's `installed`). */
+const HAVE: Record<string, string> = Object.fromEntries(DEMO_CATALOG.filter(c => c.installed).map(c => [c.id, c.installed!]));
+
+/** The game with the install quests of the charts asked that the demo machine does not have, and what it has. */
+function withInstalls(a: GameAnswer & { caps: Record<string, boolean> }, install: readonly string[], host: Host) {
+  const asked = install.filter(id => !HAVE[id] && chartById(id));
+  if (!asked.length) return a;
+  const game = structuredClone(a.game) as Game;
+  for (const id of asked) {
+    const f = chartToQuests(chartById(id), { host, installed: HAVE, change: "control" });
+    const own = f.quests.filter(q => q.uid === `${f.branch}.${id}.install`);
+    const b = game.branches.find(x => x.id === f.branch);
+    if (b) b.quests.push(...own); else game.branches.push({ id: f.branch, quests: own } as never);
+  }
+  return { ...a, game, charts: HAVE };
 }
 
 /** The sign-ins made with a key typed in the page. */

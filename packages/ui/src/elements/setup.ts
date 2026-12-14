@@ -7,6 +7,7 @@
 //   el.shipped = ["my-chart"]     the charts the interface ships (their one agreement is the Install button)
 //   el.onboarding = guide         the guide, with `screens`
 //   el.begin()                    from `start` (the page shows its own welcome) to the first question
+//   <div data-slot="made">        the page's own view on the left, in place of what is being made (given `answers`)
 //
 // It draws nothing in the phases `start` and `done`: the page has its own words there. `alta-setup-change` tells the
 // phase, `alta-setup-need` that the person is needed now (the page may send a notification).
@@ -415,7 +416,11 @@ export class AltaSetup extends AltaElement {
     }
     if (this.phase === "start" || this.phase === "done") { this.root([]); return; }
     this.style.setProperty("--aui-setup-drawer", `${this.clamp(this.width)}px`);
-    this.root([this.madeCard(g), this.sizer(), this.drawer(g)]);
+    // The page may put its own view in place of what is being made (`data-slot="made"`, a chart's preview): it is
+    // given the answers so far and the machine, and follows them.
+    const aside = this.slotted("made")?.find((n): n is HTMLElement & { answers?: Record<string, string> } => n instanceof HTMLElement);
+    if (aside) { aside.answers = this.answers; if (this.hostNow && "host" in aside) (aside as { host?: unknown }).host = this.hostNow; }
+    this.root([aside ?? this.madeCard(g), this.sizer(), this.drawer(g)]);
     if (this.focusTitle) { this.focusTitle = false; const h = this.nodes.get("title"); queueMicrotask(() => h?.focus({ preventScroll: true })); const b = this.nodes.get("body"); if (b) b.scrollTop = 0; }
   }
 

@@ -252,6 +252,7 @@ export const MANIFEST: ComponentEntry[] = [
       "row-state", "switch", "asked", "asked-title", "asked-line", "getting", "getting-bar", "getting-fill", "refused", "install", "weight", "meter", "percent", "left", "bar", "fill", "wait",
       "trouble", "trouble-title", "trouble-why", "trouble-text", "try", "details", "log", "signin", "after",
     ],
+    slots: ["made"],
     nests: ["choice-group", "signin"],
     strings: ["setup.", "journey.loading", "journey.error", "journey.retry", "run.percent"],
     files: ["src/elements/setup.ts", "styles/components/setup.css"],
@@ -395,6 +396,52 @@ export const MANIFEST: ComponentEntry[] = [
     ],
     strings: ["flows."],
     files: ["src/elements/flow-start.ts", "styles/components/flows.css"],
+  },
+  // The Charts view (packages/ui-core/src/flows/charts.ts): the catalog of GET /api/charts (RFC 0019), the preview
+  // beside the questions that add a chart, the page of a chart added.
+  {
+    name: "chart-catalog", tag: "alta-chart-catalog", mvp: false,
+    states: ["loading", "ready", "error"],
+    data: {
+      "section:section": ["on-mac", "suggested"], "mac:chart": [], "mac-word:health": ["healthy", "progressing", "degraded", "missing", "unknown"],
+      "hero:chart": [], "tile:size": ["large"], "filter:category": ["assistant", "writing", "research", "media", "home", "work", "developer", "system"],
+      "card:chart": [], "card:soon": [""], "card:off": [""], "line:line": ["off", "signins", "size", "service", "local"],
+    },
+    events: ["alta-chart-add", "alta-chart-open", "alta-chart-system", "alta-chart-filter"],
+    parts: [
+      "loading", "error", "retry", "section", "section-title", "mac-list", "mac-item", "mac", "tile", "mac-words", "mac-name", "mac-word", "see-system",
+      "hero", "hero-body", "badge", "hero-name", "hero-why", "hero-act", "add", "line", "bar", "filters", "filter", "search", "search-icon", "search-input",
+      "cards", "card-item", "card", "card-words", "card-name", "card-summary", "soon", "empty",
+    ],
+    strings: ["charts."],
+    files: ["src/elements/chart-catalog.ts", "src/elements/charts-common.ts", "styles/components/charts.css"],
+  },
+  {
+    name: "chart-preview", tag: "alta-chart-preview", mvp: false,
+    states: ["previews", "takes", "empty"],
+    data: { "gauge:resource": ["disk", "memory"], "gauge:short": [""] },
+    events: [],
+    parts: [
+      "preview-title", "stage", "media", "caption", "caption-words", "pick", "pick-one", "takes", "takes-title", "gauge", "gauge-label", "gauge-amount", "gauge-track", "gauge-fill",
+      "gauge-have", "online", "online-item",
+    ],
+    strings: ["charts.preview"],
+    files: ["src/elements/chart-preview.ts", "src/elements/charts-common.ts", "styles/components/charts.css"],
+  },
+  {
+    name: "chart-detail", tag: "alta-chart-detail", mvp: false,
+    states: ["empty", "ready"],
+    data: {
+      "state:health": ["healthy", "progressing", "degraded", "missing", "unknown"], "row-words:health": ["healthy", "progressing", "degraded", "missing", "unknown"],
+      "section:section": ["settings", "comes-with", "lately", "version"], "late:kind": ["install", "upgrade", "change", "rollback", "repair"],
+    },
+    events: ["alta-chart-change", "alta-chart-remove"],
+    parts: [
+      "head", "tile", "head-words", "title", "state", "summary", "columns", "column", "section", "section-title", "rows", "row", "row-label", "row-value",
+      "row-words", "change", "none", "lately", "late", "late-icon", "late-words", "late-what", "late-at", "remove",
+    ],
+    strings: ["charts."],
+    files: ["src/elements/chart-detail.ts", "src/elements/charts-common.ts", "styles/components/charts.css"],
   },
 ];
 
