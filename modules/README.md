@@ -73,7 +73,7 @@ An agent chart (kind `agent`) is installed by the owner's server, once per space
 | id | status | needs |
 |---|---|---|
 | [`team-lead`](team-lead/README.md) | ready | a mind and a channel; the flows of Alta OS with Inngest (`flows-inngest`) for the weekly report and the questions to the owner. The lead of a space (`space.roles.lead`) |
-| `marketing-machine` | ready | a mind and a channel; the flows of Alta OS with Inngest (`flows-inngest`); a lead in its space (`space.requires: ["lead"]`); for each mission turned on, its accounts (Search Console, Meta, the AI assistants' keys, a site to write to) |
+| [`marketing-machine`](marketing-machine/README.md) | ready | a mind and a channel; the flows of Alta OS with Inngest (`flows-inngest`); a lead in its space (`space.requires: ["lead"]`); for each mission turned on, its accounts (Search Console, Meta, the AI assistants' keys, a site to write to) |
 
 `draft` means listed but refused by `alta-bootstrap` until its dependencies are released.
 
