@@ -39,7 +39,6 @@
     border: 1.5px solid var(--aui-color-muted); border-bottom: 0; border-radius: var(--aui-radius-md) var(--aui-radius-md) 0 0;
   }
   :where([data-aui="choice-group"][data-icons]) :where([data-part="choice"]) { grid-template-columns: auto auto 1fr; }
-  :where([data-aui="choice-group"][data-icons]) :where([data-part="tag"]) { grid-column: 3; }
   /* The mark of what is chosen, in its tile; a letter when the set has none. */
   :where([data-aui="choice-group"]) :where([data-part="icon"]) {
     flex: none; display: grid; place-items: center; width: 48px; height: 48px; box-sizing: border-box; border-radius: var(--aui-choice-icon-radius);
@@ -57,6 +56,7 @@
     text-transform: uppercase; color: var(--aui-color-ink-soft); padding: 2px var(--aui-space-2);
     border: var(--aui-border) solid var(--aui-color-line); border-radius: var(--aui-chip-radius); line-height: 16px;
   }
+  :where([data-aui="choice-group"][data-icons]) :where([data-part="tag"]) { grid-column: 2 / -1; }
   :where([data-aui="choice-group"]) :where([data-part="tick"]) {
     position: absolute; right: var(--aui-space-4); bottom: var(--aui-space-4); width: 6px; height: 11px;
     border-right: 2px solid var(--aui-color-accent); border-bottom: 2px solid var(--aui-color-accent); transform: rotate(45deg);

@@ -48,7 +48,7 @@ test("the handle: dragged, then Left/Right by 16 (Shift 64), Home/End, Enter res
   await page.keyboard.press("Shift+ArrowRight");
   await expect(handle).toHaveAttribute("aria-valuenow", "452");
   await page.keyboard.press("End");
-  await expect(handle).toHaveAttribute("aria-valuenow", "560");
+  await expect(handle).toHaveAttribute("aria-valuenow", "840");
   await page.keyboard.press("Home");
   await expect(handle).toHaveAttribute("aria-valuenow", "320");
   await expect(handle).toHaveAttribute("aria-valuetext", "Normal, 320 pixels");

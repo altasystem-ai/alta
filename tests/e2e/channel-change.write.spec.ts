@@ -44,6 +44,8 @@ async function change(page: Page, to: "telegram" | "inbox") {
   const step = railStep(page, "need-channel");
   await step.locator('[data-part="change"]').click();
   await pick(step, to);
+  // Ready: the answer changes by a new revision, agreed to first.
+  await step.locator('[data-part="revision-agree"]').click({ timeout: 15_000 });
   await expect.poll(() => release()?.bindings?.channel, { timeout: 10_000 }).toBe(to);
   // The part agents was applied with the other channel: it is to do again (its marker still says ok).
   await expect.poll(() => stepState(page, "part-agents"), { timeout: 20_000 }).not.toBe("done");
@@ -67,8 +69,7 @@ test("the local inbox → Telegram → the local inbox: the part agents runs aga
   test.setTimeout(180_000);
   homeBuilt();
   await resetSave(request, "write");
-  // Not Ready yet (the owner's words for the agents are still to give): the channel's step keeps its Change.
-  await answerChart(request, { needs: { mind: "claude", channel: "inbox" }, values: { name: "Nova", slug: "nova" } });
+  await answerChart(request, { needs: { mind: "claude", channel: "inbox" }, values: { name: "Nova", slug: "nova", "display-name": "Nova Owner" } });
   await api(request, "write", "POST", "/api/save", { v: 2, lang: "en", introSeen: true, onb: { at: "done", done: true }, seen: { "trailer:space": true } });
   await freshChecks(request);
   await page.setViewportSize({ width: 1400, height: 840 });

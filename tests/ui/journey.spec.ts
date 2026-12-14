@@ -23,8 +23,8 @@ test("the journey: the chart's consent, a step played under it, the need's answe
   const j = page.locator("alta-journey");
   const progress = page.locator('alta-journey [data-part="progress-text"]');
   await expect(j).toHaveAttribute("data-state", "ready");
-  await expect(rows(page)).toHaveCount(15);
-  await expect(progress).toHaveText("0 of 15");
+  await expect(rows(page)).toHaveCount(18);
+  await expect(progress).toHaveText("0 of 18");
   await expect(current(page)).toHaveText("What the setup asks for");
   // No film, no game words in what the guide says.
   await expect(j).not.toContainText("Watch the film");
@@ -35,11 +35,11 @@ test("the journey: the chart's consent, a step played under it, the need's answe
   await play(page).locator('[data-part="step"][data-state="current"] [data-part="action"]').click();
   await expect(row(page, "consent", "core.wake")).toHaveAttribute("data-state", "done", { timeout: 10_000 });
   // The current step is played in the chain under the list: Install, the run, the proof from the server.
-  for (const [step, next, n] of [["part-base", "Install OpenClaw and its tools", 2], ["part-machine", "Choose the model", 3]] as const) {
+  for (const [step, next, n] of [["part-base", "Install OpenClaw and its tools", 4], ["part-machine", "Choose the model", 5]] as const) {
     await play(page).locator('[data-part="step"][data-state="current"] [data-part="action"]').first().click();
     await expect(row(page, step)).toHaveAttribute("data-state", "done", { timeout: 15_000 });
     await expect(current(page)).toHaveText(next);
-    await expect(progress).toHaveText(`${n} of 15`);
+    await expect(progress).toHaveText(`${n} of 18`);
   }
   // The need, in the guide's words (alta.onboarding/0.3 `choices`): kept in the release, never in the save.
   await expect(play(page).locator('[data-part="choice"]')).toHaveCount(3);
@@ -49,7 +49,7 @@ test("the journey: the chart's consent, a step played under it, the need's answe
   await expect(row(page, "signin-need-claude")).toHaveCount(0);
   expect(await page.evaluate(() => (window as any).__journeyFake.state.release.picked)).toEqual({ mind: "codex" });
   expect(await page.evaluate(() => (window as any).__journeyFake.state.save.answers)).toEqual({});
-  await expect(progress).toHaveText("4 of 15");
+  await expect(progress).toHaveText("6 of 18");
   // Done, the need can change: its row's Change button reopens the choice in the chain; the new answer goes to the
   // release, and the server renders that provider's steps.
   const change = row(page, "need-mind").locator('[data-part="change"]');
@@ -63,7 +63,7 @@ test("the journey: the chart's consent, a step played under it, the need's answe
   await expect(row(page, "signin-need-claude")).toHaveAttribute("data-state", "current", { timeout: 10_000 });
   await expect(row(page, "signin-need-codex")).toHaveCount(0);
   expect(await page.evaluate(() => (window as any).__journeyFake.state.release.picked)).toEqual({ mind: "claude" });
-  await expect(page.locator('alta-journey > [role="status"]')).toHaveText("Now: Sign in to Claude, step 5 of 15.");
+  await expect(page.locator('alta-journey > [role="status"]')).toHaveText("Now: Sign in to Claude, step 6 of 18.");
 });
 
 test("a hosted machine: the same chart without the Mac's own part, and a value typed into the release", async ({ page }) => {

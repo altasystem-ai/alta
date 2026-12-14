@@ -65,8 +65,8 @@ export function forgetRelease(id = "alta-os", home = process.env.ALTA_E2E_WRITE_
 /** The consent of alta-os and answers to its steps, as the game's steps write them (POST /api/charts/consent, /answer). */
 export async function answerChart(request: APIRequestContext, o: { needs?: Record<string, string>; values?: Record<string, string> } = {}, id = "alta-os") {
   expect((await api(request, "write", "POST", "/api/charts/consent", { id })).status).toBe(200);
-  for (const [need, provider] of Object.entries(o.needs ?? {})) expect((await api(request, "write", "POST", "/api/charts/answer", { id, need, provider })).status).toBe(200);
-  for (const [value, answer] of Object.entries(o.values ?? {})) expect((await api(request, "write", "POST", "/api/charts/answer", { id, value, answer })).status).toBe(200);
+  for (const [need, provider] of Object.entries(id === "alta-os" ? { embeddings: "ollama", ...o.needs } : o.needs ?? {})) expect((await api(request, "write", "POST", "/api/charts/answer", { id, need, provider })).status, need).toBe(200);
+  for (const [value, answer] of Object.entries(o.values ?? {})) expect((await api(request, "write", "POST", "/api/charts/answer", { id, value, answer })).status, value).toBe(200);
 }
 
 /** The fake programs' journal of the write server (its home is created by playwright.config.ts). */

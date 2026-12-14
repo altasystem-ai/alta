@@ -127,7 +127,7 @@ test("no file of the game's client makes a password field: secrets are typed in 
   expect(old).toEqual([]);
 });
 
-for (const [lang, said] of [["en", "Step 2 of 10"], ["fr", "Étape 2 sur 10"]] as const) {
+for (const [lang, said] of [["en", "Step 2 of 13"], ["fr", "Étape 2 sur 13"]] as const) {
   test(`${lang}: on demand, with only steps set aside left (the demo state), the panel's counter is the place of the step in front`, async ({ page, request }) => {
     await api(request, "demo", "POST", "/api/save", { v: 2, lang, introSeen: true, onb: { at: "wake" }, seen: { "trailer:space": true } });
     await openGame(page, "demo", "nointro&guide");
