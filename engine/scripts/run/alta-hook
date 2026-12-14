@@ -6,6 +6,8 @@
                                            value   -> one line (the hook's, or the declared default);
                                            record  -> the hook's OK/STATUS/ALERT/FAIL lines, or "FAIL <tool>.<point> ..."
   alta-hook param <tool> <name>            a value the tool reads (its release record, machine config, default)
+  alta-hook need <tool> <need>             the provider the owner bound to a need of the tool (its release record's
+                                           bindings), or an empty line when it is not bound
   alta-hook list [<tool>]                  hook points and whether the owner fills them
   alta-hook check [<tool>] [--agent ID] [--no-approvals]
                                            read-only contract test of overlays/<tool>/hooks.json and its values;
@@ -74,6 +76,15 @@ def cmd_param(a):
         print(f"FAIL {e}", file=sys.stderr); sys.exit(2)
 
 
+def cmd_need(a):
+    if len(a) != 2:
+        usage()
+    try:
+        print(H.need(a[0], a[1]))
+    except H.HookError as e:
+        print(f"FAIL {e}", file=sys.stderr); sys.exit(2)
+
+
 def cmd_list(a):
     for t in (a[:1] or tools_with_registry()):
         try:
@@ -124,6 +135,7 @@ def fake_chart():
         "support": {"platforms": [{"os": "macos"}, {"os": "linux"}]},
         "values": {"folder": {"type": "string", "default": "/Alta", "pattern": "^/[^\\n]{0,80}$"},
                    "zone": {"type": "string", "default": "", "from": "owner.timezone"}},
+        "needs": {"speech": {"optional": True, "prefer": ["qwen3-tts", "openai-speech"]}},
         "package": {"type": "alta-module", "scripts": {}, "module": {"placeholders": {
             "date": {"pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$", "default": "today"},
             "kind": {"pattern": "^(morning|bedtime)$"},
@@ -279,6 +291,17 @@ def selftest():
     # values
     rc, out, _ = run("param", "fake", "folder")
     ok("value from the chart's release record (values)", rc == 0 and out == "/Journal\n", out)
+    rc, out, _ = run("need", "fake", "speech")
+    ok("need not bound: an empty line", rc == 0 and out == "\n", out)
+    wjson(relp, {"chart": "fake", "values": {"folder": "/Journal"}, "bindings": {"speech": "openai-speech"}})
+    rc, out, _ = run("need", "fake", "speech")
+    ok("need bound in the release record: its provider", rc == 0 and out == "openai-speech\n", out)
+    wjson(relp, {"chart": "fake", "values": {"folder": "/Journal"}, "bindings": {"speech": "none"}})
+    rc, out, _ = run("need", "fake", "speech")
+    ok("optional need left unticked (none): an empty line", rc == 0 and out == "\n", out)
+    rc, _, err = run("need", "fake", "mind")
+    ok("need not declared: FAIL, exit 2", rc == 2 and "not declared" in err, err)
+    wjson(relp, {"chart": "fake", "values": {"folder": "/Journal"}})
     open(st, "w").write('schema = 1\nowner = "fakeowner"\ntimezone = "Europe/Paris"\n')
     rc, out, _ = run("param", "fake", "zone")
     ok("value from the machine config (from owner.timezone)", rc == 0 and out == "Europe/Paris\n", out)
@@ -495,7 +518,7 @@ def main():
     a = sys.argv[1:]
     if not a or a[0] in ("-h", "--help"):
         usage(0 if a else 64)
-    cmd = {"run": cmd_run, "param": cmd_param, "list": cmd_list, "check": cmd_check}.get(a[0])
+    cmd = {"run": cmd_run, "param": cmd_param, "need": cmd_need, "list": cmd_list, "check": cmd_check}.get(a[0])
     if a[0] == "selftest":
         selftest()
     if not cmd:

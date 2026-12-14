@@ -9,7 +9,7 @@ import {
   useReactFlow, type EdgeProps, type NodeProps,
 } from "@xyflow/react";
 import "@xyflow/react/dist/base.css";
-import { byWord, itemLabel, stateWord, t, textIn, type Flow, type FlowGraph } from "@altasystem/ui-core";
+import { byWord, eachWords as eachWordsOf, itemLabel, stateWord, t, textIn, type Flow, type FlowGraph } from "@altasystem/ui-core";
 // The library's marks and icons: the same drawings as its lists and panel.
 import { BY_ICONS, MARKS } from "@altasystem/ui";
 import { tr, type Lang } from "../i18n/strings";
@@ -23,8 +23,8 @@ function StepNodeView({ data }: NodeProps<StepNode>) {
   const n = data.node;
   const title = textIn(n.title, lang);
   const sub = n.start ? byWord("start", lang) : data.withRun && n.state ? stateWord(n.state, lang) : byWord(n.by, lang);
-  const input = n.each ? flow.inputs[n.each] : undefined;
-  const eachWords = n.each ? textIn(input?.label as { en: string; fr?: string } | undefined, lang) || n.each : "";
+  const eachWords = eachWordsOf(flow, n.each, lang);
+  const listed = !!n.each && !flow.inputs[n.each];   // items of a list a step wrote: numbered, their words in the title
   const label = [title, sub, eachWords && t("flows.fact.eachValue", { input: eachWords }, lang)].filter(Boolean).join(" · ");
   return (
     <>
@@ -44,8 +44,8 @@ function StepNodeView({ data }: NodeProps<StepNode>) {
         {data.withRun && n.state && <span className="fl-node-mark" data-state={n.state} aria-hidden="true" dangerouslySetInnerHTML={{ __html: MARKS[n.state] }} />}
         {!!n.items?.length && (
           <span className="fl-node-items" aria-hidden="true">
-            {n.items.map(i => (
-              <span key={i.key} className="fl-chip" data-state={i.state} title={`${itemLabel(flow, { each: n.each }, i.item, lang)} · ${stateWord(i.state, lang)}`}>{i.item.toUpperCase()}</span>
+            {n.items.map((i, at) => (
+              <span key={i.key} className="fl-chip" data-state={i.state} title={`${i.title ?? itemLabel(flow, { each: n.each }, i.item, lang)} · ${stateWord(i.state, lang)}`}>{listed ? at + 1 : i.item.toUpperCase()}</span>
             ))}
           </span>
         )}

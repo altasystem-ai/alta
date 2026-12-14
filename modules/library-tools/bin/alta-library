@@ -1,0 +1,11 @@
+#!/bin/sh
+# alta-library: runs this package's code with the Python that holds its dependencies (scripts/install.sh makes it), else python3.
+self=$0
+while [ -L "$self" ]; do
+  link=$(readlink "$self")
+  case $link in /*) self=$link ;; *) self=$(dirname "$self")/$link ;; esac
+done
+here=$(cd "$(dirname "$self")" && pwd)
+py=${ALTA_LIBRARY_PYTHON:-$HOME/.local/share/alta-library/venv/bin/python}
+[ -x "$py" ] || py=python3
+exec "$py" -I "$here/_run.py" alta-library "$@"

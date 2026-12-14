@@ -167,9 +167,16 @@ interface Provider {
 }
 ```
 
-### `PROVIDERS` <Badge type="info" text="const" />
+### `NO_PROVIDER` <Badge type="info" text="const" />
 
-The closed table of providers. Order is the engine's recommendation order.
+The closed table of providers. Order is the engine's recommendation order. 
+ The pick of an optional need the owner leaves unticked: no provider (a release's `bindings`, a need step's choice).
+
+```ts
+const NO_PROVIDER = "none"
+```
+
+### `PROVIDERS` <Badge type="info" text="const" />
 
 ```ts
 const PROVIDERS: readonly Provider[]
@@ -422,12 +429,22 @@ Binds every need of a chart (pure). The first rule that applies:
 a candidate: bound, no question; 4b. the need's `default` is a candidate (the machine can carry it) and none of the
 rules before applies: bound, no question (RFC 0005 §1); 5. another candidate already connected: proposed, preselected, one question;
 6. nothing connected: a choice, recommended first by `prefer` then by the engine, then the connection.
-The owner's own pick (`setup.picked`) comes before 3 when it is a candidate. An optional need never asks for a
-connection of its own: rules 3 to 6 keep only its candidates already connected (or that need none) and those another
-need of the chart goes with (bound, or to connect); with none, it is left out (`skip`, "not connected yet").
+The owner's own pick (`setup.picked`) comes before 3 when it is a candidate. An optional need asks for no connection
+by itself: rules 3 to 6 keep only its candidates already connected (or that need none, or whose sign-ins are
+those of a connected provider) and those another need of the chart goes with (bound, or to connect); with none, it
+is left out (`skip`, "not connected yet"), unticked: the owner who ticks it picks a provider (rule 0), connected
+then like any pick. `none`, picked: left out (rule 0).
 
 ```ts
 function bind(chart: { needs?: unknown }, setup: Setup = {}, machine?: Host): Record<string, Binding>
+```
+
+### `canPick` <Badge type="info" text="const" />
+
+Can the owner pick `p` for this need: one of its candidates, or `none` for an optional need (left unticked).
+
+```ts
+const canPick = (b: Binding, p: string): boolean => …
 ```
 
 ### `bindingValues` <Badge type="info" text="function" />

@@ -1,0 +1,127 @@
+"""Shared base for library-fetch channels (connectors). Full guide: docs/CONNECTORS.md.
+
+A channel is one class `Channel` in library_fetch/channels/<name>.py (core) or in a private plugin file
+($ALTA_LIBRARY_CHANNELS_DIR/<name>.py) with:
+  name: str                     channel id (= module name)
+  legal_note: str               optional one-line description of what this channel fetches
+  available() -> (bool, str)    offline readiness (config, secrets present); no network
+  health() -> (bool, str)       light network probe (only for `library-fetch channels`)
+  search(query) -> [Candidate]  query = free text "<title> <author>" or an ISBN
+  fetch(candidate, dest) -> str downloads/copies ONE file into dest dir, returns its path
+  optional: from_id(candidate_id) -> Candidate|None   resolve an id without a prior search
+  optional: purchase(candidate, dest, max_price) -> Receipt   paid connectors only (see below)
+Candidates are plain dicts (see cand()). Only candidates with downloadable=True may be fetched.
+A candidate with a `price` is a paid candidate: `get` refuses it; only `library-fetch buy` (human-approved,
+price cap, monthly cap, spend log) may call purchase(). The core forces requires_purchase=True when price is set.
+Downloaded files are untrusted data: never executed, never unpacked here.
+"""
+import json, os, re, shutil, ssl, urllib.parse, urllib.request
+
+UA = "alta-library-fetch/1.0"  # generic client name: never personal data
+MAX_BYTES = 300 * 1024 * 1024
+LIBRARY = os.environ.get("ALTA_LIBRARY_ROOT") or os.path.expanduser("~/alta_system/library")
+# Store formats that usually carry DRM. Kept as-is when fetched (flagged drm: true in source.json); never decrypted.
+DRM_EXTS = (".azw", ".azw3", ".azw4", ".kfx", ".mobi", ".prc", ".acsm", ".lcpl", ".ibooks")
+
+
+def cand(channel, native_id, title, author="", year=None, fmt="", licence="", url="", confidence=0.0,
+         downloadable=False, note="", price=None, requires_purchase=False):
+    """price: None, or {"amount": float, "currency": "EUR"} (ISO 4217). Any price makes it a paid candidate."""
+    c = {"id": f"{channel}:{native_id}", "channel": channel, "title": title or "", "author": author or "",
+            "year": year, "format": fmt, "licence": licence, "url": url, "confidence": round(confidence, 2),
+            "downloadable": bool(downloadable), "note": note}
+    if price is not None or requires_purchase:
+        c["price"] = price
+        c["requires_purchase"] = True
+    return c
+
+
+def is_isbn(q):
+    d = re.sub(r"[\s-]", "", q or "")
+    return bool(re.fullmatch(r"\d{9}[\dXx]|\d{13}", d)), d
+
+
+def tokens(s):
+    """Latin words (> 2 chars) plus single CJK characters, so Chinese/Japanese titles can match."""
+    s = (s or "").lower()
+    return {t for t in re.findall(r"[a-z0-9]+", s) if len(t) > 2} | set(re.findall(r"[\u3400-\u4dbf\u4e00-\u9fff]", s))
+
+
+def score(query, *fields):
+    q = tokens(query)
+    if not q:
+        return 0.0
+    hay = set().union(*(tokens(f) for f in fields))
+    return len(q & hay) / len(q)
+
+
+def http_get(url, timeout=30, params=None, headers=None):
+    if params:
+        url += ("&" if "?" in url else "?") + urllib.parse.urlencode(params)
+    req = urllib.request.Request(url, headers={"User-Agent": UA, **(headers or {})})
+    return urllib.request.urlopen(req, timeout=timeout, context=ssl.create_default_context())
+
+
+def get_json(url, timeout=30, params=None):
+    with http_get(url, timeout, params) as r:
+        return json.loads(r.read(5 * 1024 * 1024).decode("utf-8", "replace"))
+
+
+def download(url, dest_dir, filename, timeout=120):
+    """Stream url to dest_dir/filename (name sanitised), size-capped. Returns path."""
+    safe = re.sub(r"[^A-Za-z0-9._-]+", "-", filename).strip("-.")[:120] or "book.bin"
+    os.makedirs(dest_dir, exist_ok=True)
+    path = os.path.join(dest_dir, safe)
+    tmp = path + ".partial"
+    n = 0
+    with http_get(url, timeout) as r, open(tmp, "wb") as f:
+        while True:
+            chunk = r.read(1 << 16)
+            if not chunk:
+                break
+            n += len(chunk)
+            if n > MAX_BYTES:
+                f.close(); os.remove(tmp)
+                raise RuntimeError("file larger than 300 MB, refused")
+            f.write(chunk)
+    os.replace(tmp, path)
+    return path
+
+
+def copy_in(src, dest_dir):
+    os.makedirs(dest_dir, exist_ok=True)
+    safe = re.sub(r"[^A-Za-z0-9._-]+", "-", os.path.basename(src)).strip("-.")[:120] or "book.bin"
+    dst = os.path.join(dest_dir, safe)
+    shutil.copy2(src, dst)
+    return dst
+
+
+class BaseChannel:
+    name = "base"
+    legal_note = ""
+    network = True
+
+    def __init__(self, cfg=None, library=LIBRARY):
+        self.cfg = cfg or {}
+        self.library = library
+
+    def available(self):
+        return True, "ready"
+
+    def health(self):
+        return self.available()
+
+    def search(self, query):
+        return []
+
+    def fetch(self, candidate, dest):
+        raise NotImplementedError
+
+    # Paid connectors override purchase(). Contract:
+    #   - re-quote the live price first and raise RuntimeError if it is above max_price
+    #     ({"amount", "currency"}) or in another currency: never charge more than the cap;
+    #   - place ONE order, download ONE file into dest, return a receipt dict
+    #     {"file": <path inside dest>, "order_id": str, "amount": float, "currency": str};
+    #   - raise RuntimeError on any failure, after which nothing may have been charged, or say so in the message.
+    def purchase(self, candidate, dest, max_price):
+        raise NotImplementedError(f"channel {self.name} does not sell anything")

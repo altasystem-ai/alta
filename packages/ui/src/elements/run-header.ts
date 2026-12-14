@@ -188,7 +188,7 @@ export class AltaRunHeader extends AltaElement {
       const [key, ...why] = run.error.split(": ");
       const r = run.steps[key];
       const s = r ? d.flow.steps.find(x => x.id === r.step) : undefined;
-      const at = s ? [textIn(s.title, lang), r!.item !== undefined ? itemLabel(d.flow, s, r!.item, lang) : ""].filter(Boolean).join(" · ") : key;
+      const at = s ? [textIn(s.title, lang), r!.item !== undefined ? itemLabel(d.flow, s, r!.item, lang, run.lists) : ""].filter(Boolean).join(" · ") : key;
       this.text(error, this.t("flows.run.error", { error: s ? `${at}: ${errorWords(this, why.join(": "))}` : run.error }));
     }
     let failed: HTMLElement | null = null;

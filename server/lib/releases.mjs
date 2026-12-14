@@ -249,7 +249,7 @@ function vet({ id, values = {}, bindings, localOnly, partial = false }, host, ke
   for (const [need, p] of Object.entries(bindings ?? {})) {
     const b = N.bind(c, w, host)[need];
     if (!b) throw err(400, `bindings: ${need} is not a need of ${id}`);
-    if (!b.candidates.includes(p)) throw err(400, `bindings: ${p} cannot be bound to ${need} here (${b.candidates.join(", ") || "none"})`);
+    if (!N.canPick(b, p)) throw err(400, `bindings: ${p} cannot be bound to ${need} here (${b.candidates.join(", ") || "none"})`);
   }
   // At the consent a value may still wait for its step (partial): only the answers given are checked.
   const vp = V.chosenProblems(c.values, values).filter(x => !partial || !/: a value is needed$/.test(x));
@@ -394,8 +394,32 @@ function rewrittenAgents(before, c, folder) {
   // The installed files with the render values they were written with; the new ones with this machine's values now,
   // which the new revision keeps (a changed name, language or zone writes the files again).
   const render = { home: HOME, ...(before.render ?? {}) }, next = renderValues();
-  const same = a => { const o = (old?.agents ?? []).find(x => x.id === a.id); return !!o && K.canonicalJson(agentTexts(src, o, render)) === K.canonicalJson(agentTexts(folder, a, next)); };
+  const same = a => { const o = (old?.agents ?? []).find(x => x.id === a.id); return !!o && K.canonicalJson(agentTexts(src, o, render)) === K.canonicalJson(agentTexts(folder, a, next)) && skillsDigest(src, old, o) === skillsDigest(folder, c, a); };
   return new Set((c.agents ?? []).filter(a => !same(a)).map(a => a.id));
+}
+
+/** The sha256 of the chart's own skills an agent gets (`agents[].skills`, alta-chart §9): their slugs and every file in
+ *  their folders, so a new revision that changes a skill writes the agent again. Empty when it gets none. */
+function skillsDigest(folder, chart, a) {
+  const h = createHash("sha256");
+  for (const slug of Array.isArray(a?.skills) ? a.skills : []) {
+    const decl = (chart?.skills ?? []).find(x => x?.slug === slug && typeof x?.path === "string");
+    h.update(`skill ${slug}\0`);
+    if (!decl || typeof folder !== "string") continue;
+    const root = join(folder, decl.path);
+    const walk = (dir, depth) => {
+      let names = [];
+      try { names = readdirSync(dir).sort(); } catch { return; }
+      for (const n of names) {
+        const p = join(dir, n);
+        const st = lstatSync(p);
+        if (st.isDirectory() && depth < 8) walk(p, depth + 1);
+        else if (st.isFile()) h.update(`${relative(root, p)}\0`).update(readFileSync(p)).update("\0");
+      }
+    };
+    walk(root, 0);
+  }
+  return h.digest("hex");
 }
 
 const skillName = s => (typeof s?.slug === "string" ? s.slug : typeof s?.ref === "string" ? s.ref.split("/").pop() : null);
@@ -645,8 +669,8 @@ export async function answer({ id, value, answer: x, need, provider }, host) {
     const n = String(need), p = String(provider ?? "");
     const b = N.bind(c, ownerSetup(), host)[n];
     if (!b) throw err(400, `${n} is not a need of ${id}`);
-    if (!b.candidates.includes(p)) throw err(400, `${p} cannot be bound to ${n} here (${b.candidates.join(", ") || "none"})`);
-    if (c.kind === "system") { const o = N.ownerAnswer(b.kind, p); if (o) writeOwner(o); }
+    if (!N.canPick(b, p)) throw err(400, `${p} cannot be bound to ${n} here (${b.candidates.join(", ") || "none"})`);
+    if (c.kind === "system" && p !== N.NO_PROVIDER) { const o = N.ownerAnswer(b.kind, p); if (o) writeOwner(o); }
     fields.bindings = { ...(r.bindings ?? {}), [n]: p };
   }
   const rec = { ...r, ...fields, ...(fields.values ? { valuesDigest: valuesDigest(fields.values) } : {}) };
@@ -673,7 +697,7 @@ async function changeOf({ id, need, provider }, host) {
   const n = String(need ?? ""), p = String(provider ?? "");
   const b = N.bind(c, ownerSetup(), host)[n];
   if (!b) throw err(400, `${n} is not a need of ${id}`);
-  if (!b.candidates.includes(p)) throw err(400, `${p} cannot be bound to ${n} here (${b.candidates.join(", ") || "none"})`);
+  if (!N.canPick(b, p)) throw err(400, `${p} cannot be bound to ${n} here (${b.candidates.join(", ") || "none"})`);
   if (!(await isReady(id))) return { r, n, p, ready: false };
   const no = K.revisionRefusal(r, r.version, "change");
   if (no) throw err(409, no.detail, { reason: no.refusal, ...(r.pinReason ? { pinReason: r.pinReason } : {}) });
@@ -709,7 +733,7 @@ export async function change({ id, need, provider, revision }, host) {
   if (!Number.isInteger(revision)) throw err(400, "revision: the current revision the plan was made for");
   if (revision !== (r.revision ?? 1)) throw err(409, `${id} is at revision ${r.revision ?? 1} now: look at the plan again`, { reason: "Stale" });
   if ((r.bindings?.[n]) === p) return { ok: true, chart: id, version: r.version, revision: r.revision ?? 1, written: false, need: n, provider: p };
-  if (c.kind === "system") { const o = N.ownerAnswer(kind, p); if (o) writeOwner(o); }
+  if (c.kind === "system" && p !== N.NO_PROVIDER) { const o = N.ownerAnswer(kind, p); if (o) writeOwner(o); }
   const { conditions, replaced, from, installedAt, revision: was, labels: _labels, ...keep } = r;
   // A provider change writes no agent file: every object keeps the label it carries.
   const labels = carriedLabels(r, c);

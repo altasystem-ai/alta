@@ -63,6 +63,15 @@ Neither kind has features yet. A provider's id is unique across kinds, so the Op
 "openai-speech"]` recommends the voice on the machine where it fits, and on a Mac of 8 GB keeps it in the question,
 greyed with "needs 16 GB of memory" (RFC 0018).
 
+### An optional need, ticked
+
+A voice is optional for most charts, and rule 2 of `bind` keeps an optional need from asking for a connection by
+itself: on that Mac of 8 GB with no OpenAI key, the voice would simply vanish. So an optional need left out because
+none of its providers is connected is still asked, unticked: "Not used" first and recommended, then its providers.
+The owner who ticks it picks one (rule 0), and that provider's connection then comes as for any pick. Every optional
+need offers "Not used" (`none`, kept in the release's `bindings`): picked, the need is left out whatever is connected,
+and `alta-hook need` prints nothing for it.
+
 ### `status: "soon"`
 
 ```

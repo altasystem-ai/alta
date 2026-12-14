@@ -20,6 +20,8 @@
 //   tools            its permissions.tools as Alta tools { allow, deny }; absent when the chart gives none
 //   exec             its permissions.exec: allowlist → { mode: "allowlist", programs }, deny → { mode: "allowlist",
 //                    programs: [] }
+//   skills           the chart's own skills its entry lists (`agents[].skills`, alta-chart §9): { id: slug, dir }, `dir`
+//                    the absolute folder of the skill in the installed chart; absent when it lists none
 //   automations      the chart's automations this agent runs that the game creates: { key, title, when, text,
 //                    optional }; `when` is { cron, tz? } (cron as written, `tz: owner` the owner's zone; daily HH:MM
 //                    becomes a cron in the owner's zone) or { every }; `text` the message file, rendered, trimmed, at
@@ -97,6 +99,12 @@ export function renderInput({ chart, agent } = {}) {
   const model = modelOf(entry, c.release.values);
   const tools = entry.permissions?.tools;
   const exec = execOf(entry.permissions?.exec);
+  const skills = [];
+  for (const slug of Array.isArray(entry.skills) ? entry.skills : []) {
+    const decl = (c.chart.skills ?? []).find(x => x?.slug === slug && typeof x?.path === "string");
+    const dir = decl ? inside(c.folder, decl.path) : null;
+    if (dir && existsSync(join(dir, "SKILL.md"))) skills.push({ id: slug, dir });
+  }
   const automations = [];
   for (const au of (c.chart.automations ?? []).filter(x => x?.agent === agent)) {
     const when = whenOf(au, c.release);
@@ -111,6 +119,7 @@ export function renderInput({ chart, agent } = {}) {
     ...(model ? { model } : {}),
     ...(tools ? { tools: { allow: tools.allow ?? [], deny: tools.deny ?? [] } } : {}),
     ...(exec ? { exec } : {}),
+    ...(skills.length ? { skills } : {}),
     ...(automations.length ? { automations } : {}),
   };
 }

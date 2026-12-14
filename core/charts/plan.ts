@@ -29,7 +29,7 @@ import { DATA_WORDS, externalWidenings, LOCALITIES, LOCALITY_WORDS, localityOf, 
 import { canonicalJson } from "./catalog";
 import { riskLines, riskOf, type Risk } from "./risk";
 import { repairLines, repairPlan, type RepairPolicy } from "./repairs";
-import { bind, bindingLines, bindingWords, checkNeedRefs, factsWords, needRefOf, needsOf, provider, siteSignins, type Binding, type NeedKind, type Provider, type Setup } from "./needs";
+import { bind, bindingLines, bindingWords, checkNeedRefs, factsWords, needRefOf, needsOf, NO_PROVIDER, provider, siteSignins, type Binding, type NeedKind, type Provider, type Setup } from "./needs";
 import { allOf, bindingIds, bindPartId, boundProof, connects, expandChart, MAIN_PART_ID, withBindings, withMainPart } from "./bindings";
 import { satisfies } from "./semver";
 import { mcpLines, mcpOf, mcpSecrets, type McpServer } from "./mcp";
@@ -270,8 +270,15 @@ function providerLine(p: Provider, facts?: FoundFacts): T2 {
   return c ? t(`${base.en}. ${c.en}`, `${base.fr}. ${c.fr}`) : base;
 }
 
-/** Is a binding answered with no question (rules 0, 3, 4, 4b of `bind`)? Rules 5 and 6 ask, preselected. */
-export const answeredBinding = (b: Binding): boolean => (b.status === "bound" || b.status === "connect") && (b.rule === 0 || b.rule === 3 || b.rule === 4 || b.rule === "4b");
+/**
+ * Is a binding answered with no question (rules 0, 3, 4, 4b of `bind`)? Rules 5 and 6 ask, preselected; so does an
+ * optional need left out because none of its providers is connected (rule 2): unticked, the owner may tick it.
+ */
+export const answeredBinding = (b: Binding): boolean =>
+  b.status === "skip" ? b.rule === 0 : (b.status === "bound" || b.status === "connect") && (b.rule === 0 || b.rule === 3 || b.rule === 4 || b.rule === "4b");
+
+/** The choice of an optional need that leaves it unticked: no provider. */
+const notUsed = { id: NO_PROVIDER, label: t("Not used", "Non utilisé"), hint: t("The chart works without it.", "Le chart fonctionne sans.") };
 
 /**
  * The need step `need-<id>` (RFC 0003 §2): a choice whose ids are provider ids, words and resources from the provider
@@ -279,21 +286,26 @@ export const answeredBinding = (b: Binding): boolean => (b.status === "bound" ||
  * preselected provider comes first and is the recommended one. Proven by `chart { id, need }`.
  */
 export function needStep(chartId: string, b: Binding, words = true): Step | undefined {
-  if (b.status === "unmet" || b.status === "skip" || !b.candidates.length) return undefined;
+  if (b.status === "unmet" || !b.candidates.length) return undefined;
   const answered = answeredBinding(b);
+  const off = b.status === "skip";
   // The provider it goes with first, answered or proposed (`recommended`): a page reads the answer as the first choice
   // of a step that recommends none (ui-core `releaseAnswerOf`). Its "change" stays after Ready: the answer then goes
   // through a new revision (changePlan), never rewritten in place.
   // Those this machine is too small for come last: their `resources` grey them, with what is missing.
   const ids = [...(b.provider ? [b.provider, ...b.candidates.filter(x => x !== b.provider)] : b.candidates), ...(b.tooBig ?? [])];
-  const choices = ids.map(id => {
+  const providers = ids.map(id => {
     const p = provider(id)!;
     return { id, label: p.label, hint: providerLine(p, b.facts?.[id]), icon: id, ...(p.resources ? { resources: p.resources } : {}), ...(!answered && id === b.provider ? { recommended: true } : {}) };
   });
+  // An optional need can be left unticked: "Not used" first while it is (recommended when asked), last once ticked.
+  const choices = !b.optional ? providers : off ? [{ ...notUsed, ...(answered ? {} : { recommended: true }) }, ...providers] : [...providers, notUsed];
   const why = (needsOf({ needs: { [b.need]: { kind: b.kind } } })[b.need]?.why ?? NEED_TITLE[b.kind]) as T2;
   const chosen = provider(b.provider);
-  const more = words && b.candidates.length > 1;
-  const hint = answered && chosen
+  const more = words && (b.candidates.length > 1 || b.optional);
+  const hint = off && answered
+    ? t(`${notUsed.label.en}${words ? " · change" : ""}`, `${notUsed.label.fr}${words ? " · changer" : ""}`)
+    : answered && chosen
     ? t(`${providerLine(chosen, b.facts?.[chosen.id]).en}${more ? " · change" : ""}`, `${providerLine(chosen, b.facts?.[chosen.id]).fr}${more ? " · changer" : ""}`)
     : why;
   return { id: `need-${b.need}`, kind: "choice", title: NEED_TITLE[b.kind], hint, choices, check: { type: "chart", id: chartId, need: b.need } } as Step;

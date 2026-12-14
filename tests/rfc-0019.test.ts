@@ -5,8 +5,8 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { chartProblems, previewKind } from "../core/charts/chart";
-import { bind, bindingWords, NEED_DATA, NEED_KINDS, NEED_WHY, needService, provider, providersOf } from "../core/charts/needs";
-import { installability } from "../core/charts/plan";
+import { bind, bindingWords, canPick, NEED_DATA, NEED_KINDS, NEED_WHY, needService, provider, providersOf } from "../core/charts/needs";
+import { installability, needStep } from "../core/charts/plan";
 import { REF_HOSTS, type Host } from "../core/platform/platform";
 import { checkProblems } from "../core/steps/checks";
 import { CHART_ROOT } from "../packages/sdk/src/chart-schema";
@@ -92,9 +92,37 @@ describe("the kinds speech and transcription", () => {
     expect(bindingWords(bind(c, {}, host(24)).speech).en).toBe("Read aloud with a voice on this machine");
     expect(bindingWords({ ...bind(c, {}, host(24)).speech, provider: "whisper", kind: "transcription" }).fr).toBe("Messages vocaux transcrits sur cette machine");
   });
+  it("an optional voice with no provider connected is asked unticked; ticked, its connection comes with it", () => {
+    const c = { needs: { speech: { optional: true, prefer: ["qwen3-tts", "openai-speech"] } } };
+    const off = bind(c, {}, host(8)).speech;
+    expect(off).toMatchObject({ status: "skip", rule: 2, candidates: ["openai-speech"] });
+    const st = needStep("brief", off)!;
+    expect(st.choices!.map(x => x.id)).toEqual(["none", "openai-speech", "qwen3-tts"]);
+    expect(st.choices![0]).toMatchObject({ recommended: true });
+    expect(canPick(off, "none") && canPick(off, "openai-speech") && !canPick(off, "qwen3-tts")).toBe(true);
+    // Ticked: the owner's pick binds it, to connect (rule 0).
+    expect(bind(c, { picked: { speech: "openai-speech" } }, host(8)).speech).toMatchObject({ status: "connect", provider: "openai-speech", rule: 0 });
+    // Left unticked on purpose: out, even once a provider is connected, and its step reads "Not used · change".
+    const none = bind(c, { picked: { speech: "none" }, connected: ["openai-speech"] }, host(8)).speech;
+    expect(none).toMatchObject({ status: "skip", rule: 0 });
+    expect(needStep("brief", none)!.hint).toEqual({ en: "Not used · change", fr: "Non utilisé · changer" });
+    // Bound, it can be unticked: "Not used" last. A need that is not optional never offers it.
+    expect(needStep("brief", bind(c, {}, host(24)).speech)!.choices!.at(-1)!.id).toBe("none");
+    expect(needStep("brief", bind({ needs: { speech: {} } }, {}, host(24)).speech)!.choices!.map(x => x.id)).not.toContain("none");
+    expect(canPick(bind({ needs: { speech: {} } }, {}, host(24)).speech, "none")).toBe(false);
+  });
   it("a chart declares them like any need", () => {
     expect(rules({ ...brief(), needs: { ...brief().needs, speech: { optional: true, prefer: ["qwen3-tts", "openai-speech"] }, transcription: { prefer: ["whisper", "openai-transcription"] } } })).toEqual([]);
     expect(rules({ ...brief(), needs: { speech: { prefer: ["whisper"] } } })).not.toEqual([]);
+  });
+});
+
+describe("an optional voice with a key already there", () => {
+  it("the OpenAI API key of the memory makes the online voice connected: bound with no question on a small Mac", () => {
+    const chart = { needs: { speech: { optional: true, prefer: ["qwen3-tts", "openai-speech"] } } };
+    expect(bind(chart, {}, host(8)).speech).toMatchObject({ status: "skip", candidates: ["openai-speech"], tooBig: ["qwen3-tts"] });
+    expect(bind(chart, { connected: ["openai"] }, host(8)).speech).toMatchObject({ status: "bound", provider: "openai-speech", rule: 3 });
+    expect(bind(chart, { connected: ["voyage"] }, host(8)).speech.status).toBe("skip");
   });
 });
 
