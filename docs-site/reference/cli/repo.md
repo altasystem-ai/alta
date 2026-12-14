@@ -120,7 +120,7 @@ alta repo search brief
 ```text [Output]
 CHART                    VERSION    KIND        LOCALITY        REPO           SUMMARY
 briefing                 0.2.0      module      cloud           modules        Morning and bedtime A5 briefs and the morning podcast, delivered to the tablet, annotations watched.
-people-digest            0.2.0      module      cloud           modules        Daily private people digest from read-only WhatsApp history and an optional social cache, for the brief.
+people-digest            0.2.0      module      cloud           modules        A daily private digest of close ones: WhatsApp history, and what they post on Facebook, Instagram and X, read in the browser, for the morning brief.
 ```
 
 </template>
