@@ -208,6 +208,7 @@ Passes when: the runtime holds the chart's own Alta server (its tools: events, k
 | Field | What it is | Required |
 |---|---|---|
 | `chart` | the installed chart, when the proof is not that chart's own | no |
+| `space` | the space of the instance read (a space id); the engine sets it on the steps of an instance outside `default` | no |
 
 **Answered by** the owner's server, by reading the machine · **Since** 0.3
 
@@ -237,6 +238,7 @@ Passes when: that Agent Chart is installed on this machine (at a version in the 
 |---|---|---|
 | `id` | a chart id | yes |
 | `version` | a version range, e.g. `^1.2.0` | no |
+| `space` | the space of the instance read (a space id); the engine sets it on the steps of an instance outside `default` | no |
 
 **Answered by** the owner's server, by reading the machine · **Since** 0.3
 
@@ -252,6 +254,7 @@ Passes when: the provider the need is bound to answers its own proof (signed in,
 |---|---|---|
 | `id` | the id of a need of the chart (`mind`, `channel`) | yes |
 | `chart` | the chart that declares it, when the proof is not that chart's own | no |
+| `space` | the space of the instance read (a space id); the engine sets it on the steps of an instance outside `default` | no |
 
 **Answered by** the owner's server, by reading the machine · **Since** 0.3
 

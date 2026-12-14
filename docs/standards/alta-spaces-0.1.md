@@ -136,13 +136,10 @@ The runtime knows no space. Each object of an instance takes a **runtime name** 
   instances' results never share a key. A chart writes only its ids, never a runtime name, and never `space`. The
   guard reads every instance the same way, and keeps its readings under `guardKey` (`<chart>/<id>` in the machine scope
   and in `default`, `<space>/<chart>/<id>` elsewhere).
-- **The generated quests of an instance name its space** (`chartQuestUid`, core/quests/from-chart.ts): its install,
-  remove and rollback quests are `core.<chart>.<what>` in the machine scope and in `default`, and
-  `core.<space>.<chart>.<what>` in any other space (`what`: `install`, `remove`, `rollback`; a space id and a chart id
-  hold no dot). A client asks for the install quest of an instance not installed yet with `GET
-  /api/game?install=<space>/<chart>`; the answers of `/api/charts/install`, `consent`, `rollback` and `remove` give the
-  uid in `quest`. A part step of such a quest writes its condition into that instance's record (`partTag` reads the
-  space from the uid). A quest with `from` plays the instance of the machine scope or of `default`.
+- **The plan of an instance is named by its instance.** A client asks for the install plan of an instance not
+  installed yet as `<space>/<chart>` (a bare `<chart>` is the machine scope's or `default`'s), and an app that renders
+  the plans keeps them apart by instance; a part step of an instance's plan writes its condition into that instance's
+  record, never into the record of the same chart in another space.
 - **Alta's own server** of an instance is `alta-` and the first 10 hex digits of `sha256("<space or machine>/<chart>")`
   (`altaServerName`): `atelier-nord/social-posts` is `alta-5b6da94d4a`, `machine/flows-inngest` is `alta-0d5c4c777b`.
   A chart never names a server id that starts with `alta-` (`chart.mcp-alta`).

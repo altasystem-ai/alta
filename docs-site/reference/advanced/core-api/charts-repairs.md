@@ -233,10 +233,11 @@ What happened before, read from the ledger and the guard's state.
 
 ```ts
 interface RepairHistory {
-  /** Automatic runs: one per run, on this machine. */
-  runs: { at: number; chart: string; repair: string; kind: RepairKind }[];
-  /** Incidents opened (this one included), per proof. */
-  incidents: { at: number; chart: string; proof: string }[];
+  /** Automatic runs: one per run, on this machine. `space`: the instance's space outside the machine scope and
+   *  `default` (RFC 0020 §5: those two share bare names), absent otherwise. */
+  runs: { at: number; chart: string; repair: string; kind: RepairKind; space?: string }[];
+  /** Incidents opened (this one included), per proof, with the same `space`. */
+  incidents: { at: number; chart: string; proof: string; space?: string }[];
 }
 ```
 
@@ -246,6 +247,8 @@ interface RepairHistory {
 interface RepairState {
   /** The machine switch `--allow-repair`. */
   capOn: boolean;
+  /** The space of the instance whose incident this is (as in RepairHistory); its caps count its own runs only. */
+  space?: string;
   /** The owner paused every automatic repair (grants.json `paused`). */
   paused: boolean;
   /** Why the machine is busy, or null: an apply holds the engine's lock, a job of the chart runs, the owner has a run open on the same target. */

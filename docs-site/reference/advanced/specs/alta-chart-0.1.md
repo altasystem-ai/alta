@@ -1745,8 +1745,8 @@ and the owner granted it. Under `auto`, a list with no `safe` repair is asked wi
 | Settle | after a run, wait the kind's settle time (30 s; `model.pull`: until its job ends), then read the proof again |
 | Backoff | the three attempts of a repair: at once, 1 minute later, 5 minutes after that |
 | Attempts | 3 per repair and per incident, then the next repair, then `give-up` |
-| Daily cap | 6 runs per repair id per 24 h; `automation.rerun`: 1 |
-| Flapping | 3 incidents of the same proof in 24 h: automatic repair of that proof stops until the owner looks |
+| Daily cap | 6 runs per repair id and per instance (its space and chart, RFC 0020) per 24 h; `automation.rerun`: 1 |
+| Flapping | 3 incidents of the same proof of one instance in 24 h: automatic repair of that proof stops until the owner looks |
 | Circuit breaker | 10 automatic runs on the machine in 24 h: `paused` is set, the owner is told |
 | Grace | an incident opens after 2 failures in a row |
 | Never while | an apply holds the engine's lock (`~/.local/state/alta/bootstrap/lock`), a job runs (`~/.local/state/alta/jobs`), or `paused`: wait 60 s. A run the owner has open in an app is not seen by the separate guard process |
@@ -2283,7 +2283,7 @@ Added in code with the standard, each documented on its own page, with a fake in
 | executors | `database.create { name, database, feature? }`: the chart's own database in the Postgres the need is bound to |
 | checks | `database { provider, feature?, name? }`: the database a need is bound to answers and lets Alta in |
 | sign-in table | the tool `postgres` (program `alta-database`, flow `secret`) |
-| checks | `need { id, chart? }`: the proof of the provider bound to a need |
+| checks | `need { id, chart?, space? }`: the proof of the provider bound to a need (`space`: the instance's, set by the engine outside `default`, as on `chart` and `alta-mcp`) |
 | condition reasons | `NeedUnmet` |
 | kinds | `runtime` (section 4b, [alta-runtime-0.1](alta-runtime-0.1)) |
 | executors | `runtime.install { runtime }`, `runtime.update { runtime }`, `runtime.recover`, `runtime.config-set`, `runtime.read` (in place of `gateway.recover`, `openclaw.config-set`, `openclaw.read`) |
