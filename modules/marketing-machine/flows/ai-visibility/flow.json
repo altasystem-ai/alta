@@ -1,0 +1,35 @@
+{
+  "$comment": "Once a week: the fixed list of questions is put to three assistants through their APIs, one script step per assistant (each with its own key), and the answers that cite the brand are counted against the weeks before.",
+  "schema": "alta.flow/0.1",
+  "id": "ai-visibility",
+  "version": "0.1.0",
+  "title": { "en": "Follow the brand in AI answers", "fr": "Suivre la marque dans les réponses des IA" },
+  "summary": {
+    "en": "Asks a fixed list of questions to ChatGPT, Claude and Perplexity, counts the answers that cite the brand, and writes the trend.",
+    "fr": "Pose une liste fixe de questions à ChatGPT, Claude et Perplexity, compte les réponses qui citent la marque, et écrit la tendance."
+  },
+  "chart": "marketing-machine",
+  "requires": { "blocks": { "offer": "proposed", "audience": "proposed", "positioning": "proposed" } },
+  "inputs": {},
+  "on": [{ "schedule": "0 8 * * 3" }],
+  "services": [
+    { "id": "openai", "title": { "en": "OpenAI (ChatGPT)", "fr": "OpenAI (ChatGPT)" }, "hosts": ["api.openai.com"], "data": ["prompts"], "secret": "OPENAI_API_KEY", "spends": "service", "limit": { "atOnce": 1 } },
+    { "id": "anthropic", "title": { "en": "Anthropic (Claude)", "fr": "Anthropic (Claude)" }, "hosts": ["api.anthropic.com"], "data": ["prompts"], "secret": "ANTHROPIC_API_KEY", "spends": "service", "limit": { "atOnce": 1 } },
+    { "id": "perplexity", "title": { "en": "Perplexity", "fr": "Perplexity" }, "hosts": ["api.perplexity.ai"], "data": ["prompts"], "secret": "PERPLEXITY_API_KEY", "spends": "service", "limit": { "atOnce": 1 } }
+  ],
+  "steps": [
+    { "id": "questions", "title": { "en": "Write the list of questions", "fr": "Écrire la liste des questions" }, "by": "agent", "agent": "marketer", "brief": "briefs/questions.md",
+      "writes": ["questions"], "tools": ["fs.write", "knowledge.read", "knowledge.search"], "spends": "model", "timeout": "15m" },
+    { "id": "ask-openai", "title": { "en": "Ask ChatGPT", "fr": "Interroger ChatGPT" }, "by": "script", "run": "scripts/ask-openai.mjs", "service": "openai",
+      "after": ["questions"], "reads": ["questions"], "writes": ["openai"], "spends": "service", "timeout": "15m", "retry": { "times": 1, "wait": "5m" } },
+    { "id": "ask-claude", "title": { "en": "Ask Claude", "fr": "Interroger Claude" }, "by": "script", "run": "scripts/ask-claude.mjs", "service": "anthropic",
+      "after": ["questions"], "reads": ["questions"], "writes": ["claude"], "spends": "service", "timeout": "15m", "retry": { "times": 1, "wait": "5m" } },
+    { "id": "ask-perplexity", "title": { "en": "Ask Perplexity", "fr": "Interroger Perplexity" }, "by": "script", "run": "scripts/ask-perplexity.mjs", "service": "perplexity",
+      "after": ["questions"], "reads": ["questions"], "writes": ["perplexity"], "spends": "service", "timeout": "15m", "retry": { "times": 1, "wait": "5m" } },
+    { "id": "report", "title": { "en": "Count the citations and write the trend", "fr": "Compter les citations et écrire la tendance" }, "by": "agent", "agent": "marketer", "brief": "briefs/report.md",
+      "after": ["ask-openai", "ask-claude", "ask-perplexity"], "reads": ["questions", "openai", "claude", "perplexity"], "writes": ["report"],
+      "tools": ["fs.read", "fs.write", "knowledge.read", "knowledge.search", "knowledge.write"], "spends": "model", "timeout": "30m",
+      "emits": [{ "event": "chart.marketing-machine.visibility.ready" }] }
+  ],
+  "outputs": ["report"]
+}

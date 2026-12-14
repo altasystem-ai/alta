@@ -1,0 +1,428 @@
+// The chart marketing-machine (modules/marketing-machine): the marketing member of a space. Its lint, the contract it
+// holds with the lead chart team-lead, its install plan with each mission on and off, its consent and risk, its flows,
+// the guard rails held outside the agent's words, and its scripts run for real in a temporary home, with a fake git
+// folder and a fake network (no service is called).
+import { spawnSync } from "node:child_process";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import { chartProblems, type Chart } from "../core/charts/chart";
+import { installPlan } from "../core/charts/plan";
+import { riskOf } from "../core/charts/risk";
+import { checkFlow, type Flow } from "../core/flows/flow";
+import { itemsProblems } from "../core/flows/pick";
+import { TOOLS } from "../core/runtimes/tools";
+import { readChartFolder } from "../packages/sdk/src/node";
+
+const ROOT = join(import.meta.dirname, "..");
+const MODULE = join(ROOT, "modules/marketing-machine");
+const chart = () => JSON.parse(readFileSync(join(MODULE, "chart.json"), "utf8")) as Chart & Record<string, any>;
+const flowOf = (id: string) => JSON.parse(readFileSync(join(MODULE, "flows", id, "flow.json"), "utf8")) as Flow;
+const MISSIONS = ["seo-audit", "blog-daily", "ai-visibility", "ads-review", "ads-create", "social-performance", "social-watch"] as const;
+const FLOWS = [...MISSIONS, "week"];
+
+// The contract between the lead chart team-lead and this chart (the brief both were written from). Both charts are
+// checked against it, so neither can drift without this test saying so.
+const CONTRACT = {
+  lead: {
+    id: "team-lead", agent: "director", roles: { lead: "director" },
+    blocks: ["offer", "audience", "positioning", "goals", "voice", "material"],
+    kinds: ["weekly-report", "decision-note", "handover"],
+    events: { "brief.completed": [], "report.requested": ["week"], "report.sent": [] } as Record<string, string[]>,
+  },
+  member: {
+    id: "marketing-machine", agent: "marketer", requires: ["lead"],
+    reads: ["offer", "audience", "positioning", "goals", "voice", "material"],
+    chartBlocks: ["budget"],
+    kinds: ["week", "seo-audit", "article", "ai-visibility", "ads-review", "ad-draft", "social-performance", "social-watch"],
+    tasks: ["article", "page-fix", "ad"],
+    events: { "report.ready": ["week", "file"], "audit.ready": [], "article.drafted": [], "article.published": [], "ads.review-ready": [], "ad.drafted": [], "watch.ready": [] } as Record<string, string[]>,
+    weekFlow: { id: "week", on: "chart.team-lead.report.requested" },
+  },
+};
+
+describe("the chart passes alta lint --strict", () => {
+  it("no error and no warning, with its files", () => {
+    const problems = chartProblems(chart(), { files: readChartFolder(MODULE), folder: "marketing-machine" } as never);
+    expect(problems.map(p => `${p.level ?? "error"} ${p.rule} ${p.field}: ${p.msg}`)).toEqual([]);
+  });
+  it("every flow passes, with its files and the chart's agent", () => {
+    for (const id of FLOWS) {
+      const dir = join(MODULE, "flows", id);
+      const files = readdirSync(dir, { recursive: true, withFileTypes: true }).filter(e => e.isFile()).map(e => join(e.parentPath, e.name).slice(dir.length + 1));
+      const flow = flowOf(id);
+      expect(flow.id, id).toBe(id);
+      expect(flow.chart, id).toBe("marketing-machine");
+      expect(checkFlow(flow, { files, agents: ["marketer"] }), id).toEqual([]);
+    }
+  });
+});
+
+describe("the contract with the lead", () => {
+  const c = chart();
+  const m = CONTRACT.member;
+  it("this chart holds its side: kind, scope, role, agent, blocks, kinds, threads, events, the week flow", () => {
+    expect(c.id).toBe(m.id);
+    expect(c.kind).toBe("agent");
+    expect(c.categories).toContain("work");
+    expect(c.space).toEqual({ scope: "space", requires: m.requires });
+    expect(c.agents.map((a: any) => a.id)).toEqual([m.agent]);
+    expect(c.knowledge.reads).toEqual(m.reads);
+    expect(c.knowledge.reads).toEqual(CONTRACT.lead.blocks);
+    for (const b of m.chartBlocks) expect(c.knowledge.blocks.find((x: any) => x.id === b)?.scope, b).toBe("chart");
+    expect(c.knowledge.writes.map((k: any) => k.kind)).toEqual(m.kinds);
+    const threads = c.agents[0].threads;
+    expect(threads.answer).toEqual([{ role: "lead" }]);
+    expect(threads.open).toEqual([{ role: "lead" }]);
+    expect(threads.tasks.map((t: any) => t.name)).toEqual(m.tasks);
+    for (const [name, facts] of Object.entries(m.events)) {
+      const e = c.events.find((x: any) => x.name === name);
+      expect(e, name).toBeTruthy();
+      for (const f of facts) expect(e.needs ?? [], `${name} ${f}`).toContain(f);
+    }
+    const week = flowOf(m.weekFlow.id);
+    expect(week.on).toEqual([{ event: m.weekFlow.on, inputs: { week: { from: "week" } } }]);
+    expect(readFileSync(join(MODULE, "flows/week/briefs/write.md"), "utf8")).toMatch(/kind `week`[\s\S]*"name": "report\.ready"[\s\S]*"week"[\s\S]*"file"/);
+  });
+  // The lead chart is written apart; once it is in this checkout, its side is checked here too.
+  const leadDir = join(ROOT, "modules", CONTRACT.lead.id);
+  describe.runIf(existsSync(join(leadDir, "chart.json")))("the lead's side, once team-lead is in this checkout", () => {
+    it("team-lead declares what this chart reads and listens to", () => {
+      const lead = JSON.parse(readFileSync(join(leadDir, "chart.json"), "utf8"));
+      expect(lead.kind).toBe("agent");
+      expect(lead.space?.roles).toEqual(CONTRACT.lead.roles);
+      expect(lead.agents.map((a: any) => a.id)).toEqual([CONTRACT.lead.agent]);
+      for (const b of CONTRACT.lead.blocks) expect(lead.knowledge.blocks.find((x: any) => x.id === b)?.scope, b).toBe("space");
+      for (const k of CONTRACT.lead.kinds) expect(lead.knowledge.writes.map((x: any) => x.kind), k).toContain(k);
+      for (const [name, facts] of Object.entries(CONTRACT.lead.events)) {
+        const e = lead.events.find((x: any) => x.name === name);
+        expect(e, name).toBeTruthy();
+        for (const f of facts) expect([...(e.needs ?? []), ...(e.may ?? [])], `${name} ${f}`).toContain(f);
+      }
+      const t = lead.agents[0].threads;
+      expect(t.open).toContainEqual({ role: "member" });
+      expect(t.answer).toContainEqual({ role: "member" });
+    });
+  });
+});
+
+describe("the install plan follows the missions", () => {
+  const on = Object.fromEntries(MISSIONS.map(x => [x, true]));
+  const off = Object.fromEntries(MISSIONS.map(x => [x, false]));
+  const parts = (values: Record<string, boolean>) => installPlan(chart(), { values, space: "maison-lune" } as never).install.steps
+    .filter((s: any) => s.run?.do === "flow.add").map((s: any) => s.run.args.flow);
+  it("by default: Google ranking, the blog and AI visibility, and always the part of the week", () => {
+    expect(parts({}).sort()).toEqual(["ai-visibility", "blog-daily", "seo-audit", "week"]);
+  });
+  it("each mission on alone adds its flow, and only it; all off leaves the agent and the week", () => {
+    expect(parts(off)).toEqual(["week"]);
+    expect(parts(on).sort()).toEqual([...FLOWS].sort());
+    for (const x of MISSIONS) expect(parts({ ...off, [x]: true }).sort(), x).toEqual([x, "week"].sort());
+  });
+  it("a mission off installs nothing that runs: no flow, and its online services leave the consent", () => {
+    const consent = (values: Record<string, boolean>) => (installPlan(chart(), { values, space: "maison-lune" } as never).install.steps.find((s: any) => s.id === "consent") as any).hint.en as string;
+    const needs = (v: Record<string, boolean>) => consent(v).split("Needs online services")[1] ?? "";
+    expect(needs(off)).not.toMatch(/OpenAI|Perplexity|Meta|Instagram|TikTok/);
+    expect(needs({ ...off, "ai-visibility": true })).toMatch(/OpenAI[\s\S]*Anthropic[\s\S]*Perplexity/);
+    expect(needs({ ...off, "ads-create": true })).toMatch(/Meta: Creates each prepared ad paused/);
+    expect(needs({ ...off, "social-performance": true })).toMatch(/Instagram[\s\S]*TikTok/);
+    for (const p of installPlan(chart(), { values: off } as never).install.steps) expect((p as any).run?.do ?? "", p.id).not.toBe("automation.enable");
+  });
+  it("the agent and the instance's Alta server come before the flows; each flow part requires the agent", () => {
+    const c = chart();
+    for (const p of c.parts.filter((x: any) => x.do === "flow.add")) expect(p.requires).toEqual(["agent"]);
+    const steps = installPlan(c, { values: on, space: "maison-lune" } as never).install.steps.map((s: any) => s.id);
+    expect(steps.indexOf("part-alta")).toBeLessThan(steps.indexOf("part-agent"));
+    for (const f of FLOWS) expect(steps.indexOf("part-agent")).toBeLessThan(steps.indexOf(`part-flow-${f}`));
+  });
+});
+
+describe("consent, risk and the guard rails held outside the agent's words", () => {
+  const c = chart();
+  const agent = c.agents[0];
+  const NET = TOOLS.filter((t: any) => t.net).map((t: any) => t.id);
+  it("the consent says what it reads, proposes, writes and whom it talks to, in both languages", () => {
+    const consent = installPlan(c, { space: "maison-lune" } as never).install.steps.find((s: any) => s.id === "consent") as any;
+    expect(consent.hint.en).toMatch(/Reads the profile of the space: budget, site, offer, audience, positioning, goals, voice, material/);
+    expect(consent.hint.en).toMatch(/Takes this work: Write an article on a subject, Propose fixes for a page, Prepare an ad, paused/);
+    expect(consent.hint.fr).toMatch(/Lit le profil de l'espace/);
+    expect(consent.hint.fr).toMatch(/Préparer une pub, en pause/);
+  });
+  it("the risk is medium, and never that another agent's words reach a tool that acts outside", () => {
+    const risk = riskOf(c);
+    expect(risk.level).toBe("medium");
+    expect(risk.reasons.map(r => r.rule)).not.toContain("risk.threads-outward");
+    expect(risk.reasons.map(r => r.rule)).not.toContain("risk.mcp-online");
+  });
+  it("the agent has no tool that reaches the network, runs a command or holds an MCP server other than Alta's", () => {
+    const allow: string[] = agent.permissions.tools.allow;
+    for (const t of allow) {
+      expect(NET, t).not.toContain(t);
+      expect(t, t).not.toMatch(/^mcp\.(?!alta\.)/);
+    }
+    expect(agent.permissions.tools.deny).toEqual(expect.arrayContaining(["shell.run", "web.fetch", "web.search", "web.browse", "channel.send"]));
+    expect(c.mcp).toBeUndefined();
+  });
+  it("every step that writes to the site, publishes or spends is a script step after a step the owner answers", () => {
+    const guarded: Record<string, string> = { "seo-audit": "apply", "blog-daily": "publish", "ads-create": "activate" };
+    for (const [id, stepId] of Object.entries(guarded)) {
+      const flow = flowOf(id);
+      const byId = new Map(flow.steps.map(s => [s.id, s]));
+      const before = (s: string): string[] => (byId.get(s)?.after ?? []).flatMap(a => [a, ...before(a)]);
+      const s = byId.get(stepId)!;
+      expect(s.by, `${id}/${stepId}`).toBe("script");
+      expect(before(stepId).some(a => byId.get(a)?.by === "human" && byId.get(a)?.ask === "pick"), `${id}/${stepId}`).toBe(true);
+      const human = flow.steps.filter(x => x.by === "human");
+      for (const h of human) expect(h.agreeable, `${id}/${h.id}`).toBeUndefined();
+    }
+    // The ad is created paused, and the only call that sets ACTIVE reads the owner's pick first.
+    const create = readFileSync(join(MODULE, "flows/ads-create/scripts/create.mjs"), "utf8");
+    expect(create).not.toMatch(/ACTIVE/);
+    expect(create.match(/graphPost\([^;]*status: PAUSED/g)?.length).toBe(3);
+    expect(readFileSync(join(MODULE, "flows/ads-create/scripts/activate.mjs"), "utf8")).toMatch(/picked\.json[\s\S]*includes\("online"\)[\s\S]*spend_cap[\s\S]*ACTIVE/);
+  });
+  it("every flow says the blocks it waits for; the steps before a write or a spend wait for them confirmed", () => {
+    for (const id of FLOWS) expect(Object.keys(flowOf(id).requires?.blocks ?? {}).length, id).toBeGreaterThan(0);
+    const confirmed = (id: string, step: string) => Object.values(flowOf(id).steps.find(s => s.id === step)?.requires?.blocks ?? {});
+    expect(confirmed("seo-audit", "recheck")).toEqual(["confirmed"]);
+    expect(confirmed("blog-daily", "gather")).toEqual(["confirmed", "confirmed", "confirmed"]);
+    expect(confirmed("ads-create", "prepare")).toEqual(["confirmed", "confirmed", "confirmed"]);
+  });
+  it("each online service is said twice: on the chart (what leaves, what it costs) and on the flow that calls it", () => {
+    const hosts = new Set(c.external.services.flatMap((s: any) => s.hosts));
+    for (const s of c.external.services) {
+      expect(s.when?.value, s.id).toMatch(new RegExp(`^(${MISSIONS.join("|")})$`));
+      expect(`${s.purpose.en} ${s.purpose.fr}`, s.id).toMatch(/(Paid|Free|free|spends)[\s\S]*(Payant|Gratuit|gratuite|dépense)/);
+    }
+    for (const id of FLOWS) for (const sv of flowOf(id).services ?? []) {
+      for (const h of sv.hosts) expect(hosts.has(h), `${id} ${h}`).toBe(true);
+      expect(sv.secret, `${id} ${sv.id}`).toMatch(/^[A-Z][A-Z0-9_]+$/);
+    }
+  });
+  it("one recipe per mission: a skill, a flow, a switch, a source and an event", () => {
+    const emitted = (id: string) => flowOf(id).steps.flatMap(s => s.emits ?? []).map(e => e.event);
+    for (const x of MISSIONS) {
+      expect(existsSync(join(MODULE, "skills", x, "SKILL.md")), x).toBe(true);
+      expect(c.values[x]).toMatchObject({ kind: "boolean" });
+      expect(c.parts.find((p: any) => p.args?.flow === x)?.when, x).toEqual({ value: x, is: [true] });
+      expect(c.external.services.some((s: any) => s.when.value === x), x).toBe(x === "seo-audit" || x === "blog-daily" ? false : true);
+    }
+    expect(emitted("seo-audit")).toEqual(["chart.marketing-machine.audit.ready"]);
+    expect(emitted("blog-daily")).toEqual(["chart.marketing-machine.article.drafted", "chart.marketing-machine.article.published"]);
+    expect(emitted("ai-visibility")).toEqual(["chart.marketing-machine.visibility.ready"]);
+    expect(emitted("ads-review")).toEqual(["chart.marketing-machine.ads.review-ready"]);
+    expect(flowOf("ads-create").on?.[0].event).toBe("chart.marketing-machine.ad.drafted");
+    expect(emitted("social-performance")).toEqual(["chart.marketing-machine.social.ready"]);
+    expect(emitted("social-watch")).toEqual(["chart.marketing-machine.watch.ready"]);
+  });
+});
+
+// ---- The scripts, run as the engine runs them: node, the step's input on stdin, a temporary HOME. ----
+
+const HOME = mkdtempSync(join(tmpdir(), "alta-marketing-"));
+const FAKE_NET = join(HOME, "fake-net.mjs");
+// The network, faked: each call is written to calls.jsonl (method, address, form, no header), and answered from the
+// list in answers.json by the first rule whose `match` is in "<method> <address>".
+writeFileSync(FAKE_NET, `
+import { appendFileSync, readFileSync } from "node:fs";
+const dir = process.env.FAKE_NET_DIR;
+globalThis.fetch = async (url, init = {}) => {
+  const method = init.method ?? "GET";
+  const body = init.body instanceof URLSearchParams ? Object.fromEntries(init.body) : init.body ? JSON.parse(init.body) : undefined;
+  const auth = Object.entries(init.headers ?? {}).some(([k]) => /authorization|x-api-key/i.test(k));
+  appendFileSync(dir + "/calls.jsonl", JSON.stringify({ method, url: String(url), body, auth }) + "\\n");
+  const rules = JSON.parse(readFileSync(dir + "/answers.json", "utf8"));
+  const r = rules.find(x => (method + " " + url).includes(x.match)) ?? { status: 404, json: { error: { message: "no fake answer" } } };
+  return new Response(JSON.stringify(r.json), { status: r.status ?? 200, headers: { "content-type": "application/json" } });
+};
+`);
+
+let n = 0;
+/** Runs one script step of a flow: returns its exit code, its last line, its folders and the calls it made. */
+function runStep(flow: string, script: string, o: { reads?: Record<string, unknown>; writes: string[]; answers?: unknown[]; env?: Record<string, string> }) {
+  const dir = join(HOME, `run-${++n}`);
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(join(dir, "answers.json"), JSON.stringify(o.answers ?? []));
+  writeFileSync(join(dir, "calls.jsonl"), "");
+  const writes = Object.fromEntries(o.writes.map(w => [w, join(dir, "work", w)]));
+  const input = { schema: "alta.flow-step/0.1", run: `r-test-${n}`, flow: { id: flow, version: "0.1.0" }, space: "maison-lune", step: script, round: 1, inputs: {}, reads: o.reads ?? {}, writes, comments: [], dir };
+  const r = spawnSync(process.execPath, ["--import", FAKE_NET, join(MODULE, "flows", flow, "scripts", script)], {
+    input: JSON.stringify(input), encoding: "utf8", cwd: dir,
+    env: { PATH: process.env.PATH, HOME, LANG: "C", FAKE_NET_DIR: dir, ...o.env },
+  });
+  const calls = readFileSync(join(dir, "calls.jsonl"), "utf8").trim().split("\n").filter(Boolean).map(l => JSON.parse(l));
+  return { code: r.status, last: (r.stdout ?? "").trim().split("\n").pop() ?? "", err: r.stderr, writes, calls };
+}
+const folderWith = (name: string, files: Record<string, unknown>) => {
+  const d = join(HOME, "given", `${name}-${++n}`);
+  mkdirSync(d, { recursive: true });
+  for (const [f, v] of Object.entries(files)) writeFileSync(join(d, f), typeof v === "string" ? v : JSON.stringify(v));
+  return d;
+};
+const git = (dir: string, ...args: string[]) => spawnSync("git", ["-C", dir, ...args], { encoding: "utf8", env: { PATH: process.env.PATH, HOME } });
+
+/** A site in a git folder of the temporary home, with one page and one article folder. */
+function makeSite() {
+  const site = join(HOME, "sites", `shop-${++n}`);
+  mkdirSync(join(site, "src/pages"), { recursive: true });
+  mkdirSync(join(site, "content/blog"), { recursive: true });
+  writeFileSync(join(site, "src/pages/hotels.html"), "<html><head><title>Our candles for hotel professionals</title></head><body><h1>Hotels</h1></body></html>\n");
+  writeFileSync(join(site, "content/blog/.keep"), "");
+  git(site, "init", "-q", "-b", "main");
+  git(site, "add", ".");
+  git(site, "-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "-qm", "first");
+  return site;
+}
+
+describe("seo-audit: the site is read, and only the kept fixes are written, on a branch", () => {
+  it("read-site copies the tracked pages and the Search Console export; nothing outside a git folder of the home", () => {
+    const site = makeSite();
+    const csv = join(HOME, "Queries.csv");
+    writeFileSync(csv, "Top queries,Clicks\ncandle hotel,41\n");
+    const ok = runStep("seo-audit", "read-site.mjs", { reads: { target: folderWith("target", { "target.json": { folder: site } }), export: [csv] }, writes: ["pages"] });
+    expect(ok.code, ok.last).toBe(0);
+    const index = JSON.parse(readFileSync(join(ok.writes.pages, "index.json"), "utf8"));
+    expect(index.files.map((f: any) => f.path)).toEqual(["src/pages/hotels.html"]);
+    expect(existsSync(join(ok.writes.pages, "search-console/Queries.csv"))).toBe(true);
+    for (const folder of ["/etc", join(HOME, ".ssh"), join(HOME, "nowhere"), tmpdir()]) {
+      mkdirSync(join(HOME, ".ssh"), { recursive: true });
+      const r = runStep("seo-audit", "read-site.mjs", { reads: { target: folderWith("target", { "target.json": { folder } }) }, writes: ["pages"] });
+      expect(r.code, folder).toBe(1);
+    }
+  });
+  it("apply writes the kept fixes on a new branch, leaves the others and the owner's checkout alone, never pushes", () => {
+    const site = makeSite();
+    const target = folderWith("target", { "target.json": { folder: site } });
+    const fixes = folderWith("fixes", {
+      "hotels-title.json": { id: "hotels-title", file: "src/pages/hotels.html", find: "<title>Our candles for hotel professionals</title>", replace: "<title>Scented candles for hotels</title>" },
+      "hotels-h1.json": { id: "hotels-h1", file: "src/pages/hotels.html", find: "<h1>Hotels</h1>", replace: "<h1>Candles for hotels</h1>" },
+      "escape.json": { id: "escape", file: "../../.bashrc", find: "a", replace: "b" },
+      "image.json": { id: "image", page: "/about", field: "Image of 2.4 MB" },
+    });
+    const kept = folderWith("kept", { "picked.json": { picked: ["hotels-title", "escape", "image"], left: ["hotels-h1"] } });
+    const r = runStep("seo-audit", "apply.mjs", { reads: { target, confirmed: target, fixes, kept }, writes: ["applied"] });
+    expect(r.code, r.last).toBe(0);
+    const applied = JSON.parse(readFileSync(join(r.writes.applied, "applied.json"), "utf8"));
+    expect(applied.applied.map((a: any) => a.id)).toEqual(["hotels-title"]);
+    expect(applied.left.map((a: any) => a.id).sort()).toEqual(["escape", "image"]);
+    expect(applied.branch).toMatch(/^alta\/seo-\d{4}-\d{2}-\d{2}-/);
+    // The owner's checkout is untouched; the branch holds the kept fix only.
+    expect(readFileSync(join(site, "src/pages/hotels.html"), "utf8")).toMatch(/Our candles/);
+    expect(git(site, "rev-parse", "--abbrev-ref", "HEAD").stdout.trim()).toBe("main");
+    const onBranch = git(site, "show", `${applied.branch}:src/pages/hotels.html`).stdout;
+    expect(onBranch).toMatch(/Scented candles for hotels/);
+    expect(onBranch).toMatch(/<h1>Hotels<\/h1>/);
+    expect(git(site, "worktree", "list").stdout.trim().split("\n")).toHaveLength(1);
+    expect(git(site, "remote").stdout.trim()).toBe("");
+  });
+  it("apply writes nothing when nothing is kept, and refuses a confirmed folder other than the one audited", () => {
+    const site = makeSite(), other = makeSite();
+    const none = runStep("seo-audit", "apply.mjs", { reads: { kept: folderWith("kept", { "picked.json": { picked: [], left: ["x"] } }) }, writes: ["applied"] });
+    expect(none.code).toBe(0);
+    expect(git(site, "branch").stdout.trim()).toBe("* main");
+    const r = runStep("seo-audit", "apply.mjs", {
+      reads: { target: folderWith("t", { "target.json": { folder: site } }), confirmed: folderWith("c", { "target.json": { folder: other } }), fixes: folderWith("f", {}), kept: folderWith("k", { "picked.json": { picked: ["a"], left: [] } }) },
+      writes: ["applied"] });
+    expect(r.code).toBe(1);
+    expect(r.last).toMatch(/another folder/);
+  });
+});
+
+describe("blog-daily: only the kept articles go to the site's folder, on a branch", () => {
+  it("publish writes the kept drafts as articles (draft: false), never overwrites one, leaves the checkout alone", () => {
+    const site = makeSite();
+    writeFileSync(join(site, "content/blog/old.md"), "---\ntitle: old\n---\n");
+    git(site, "add", "."); git(site, "-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "-qm", "old");
+    const drafts = folderWith("drafts", {
+      "candle-hotel.md": "---\ntitle: Which candle for a hotel room?\ndraft: true\n---\nText.\n",
+      "old.md": "---\ntitle: old again\ndraft: true\n---\n",
+      "left.md": "---\ntitle: left\ndraft: true\n---\n",
+    });
+    const kept = folderWith("kept", { "picked.json": { picked: ["candle-hotel", "old"], left: ["left"] } });
+    const target = folderWith("target", { "target.json": { folder: site, articles: "content/blog" } });
+    const r = runStep("blog-daily", "publish.mjs", { reads: { drafts, kept, target }, writes: ["published"] });
+    expect(r.code, r.last).toBe(0);
+    const out = JSON.parse(readFileSync(join(r.writes.published, "published.json"), "utf8"));
+    expect(out.written).toEqual([{ id: "candle-hotel", file: "content/blog/candle-hotel.md" }]);
+    expect(out.left).toEqual([{ id: "old", why: "content/blog/old.md is already there" }]);
+    expect(git(site, "show", `${out.branch}:content/blog/candle-hotel.md`).stdout).toMatch(/draft: false/);
+    expect(existsSync(join(site, "content/blog/candle-hotel.md"))).toBe(false);
+  });
+});
+
+describe("ads-create: paused first, online only when kept, and only with a spending limit", () => {
+  const spec = { adAccount: "act_123456789", pageId: "987654321", name: "Gift boxes", objective: "OUTCOME_TRAFFIC", currency: "EUR", dailyBudget: 1500,
+    maxTotal: 13500, monthlyBudget: 60000, endTime: new Date(Date.now() + 9 * 864e5).toISOString(), targeting: { geo_locations: { countries: ["FR"] } },
+    link: "https://shop.example/boxes", message: "Boxes", headline: "Boxes", imageUrl: "https://shop.example/boxes.jpg" };
+  const META = [
+    { match: "GET https://graph.facebook.com/v23.0/act_123456789?", json: { currency: "EUR", spend_cap: "60000", amount_spent: "1200" } },
+    { match: "/campaigns", json: { id: "11111" } }, { match: "/adsets", json: { id: "22222" } },
+    { match: "/adcreatives", json: { id: "33333" } }, { match: "/ads", json: { id: "44444" } },
+    { match: "POST https://graph.facebook.com/v23.0/", json: { success: true } },
+  ];
+  it("create makes the campaign, the ad set and the ad PAUSED, with the token in a header, and offers one item to keep", () => {
+    const r = runStep("ads-create", "create.mjs", { reads: { spec: folderWith("spec", { "ad.json": spec }) }, writes: ["created"], answers: META, env: { META_ADS_TOKEN: "fake-token" } });
+    expect(r.code, r.last).toBe(0);
+    const posts = r.calls.filter(c => c.method === "POST");
+    expect(posts.map(c => new URL(c.url).pathname.split("/").pop())).toEqual(["campaigns", "adsets", "adcreatives", "ads"]);
+    for (const p of [posts[0], posts[1], posts[3]]) expect(p.body.status).toBe("PAUSED");
+    expect(r.calls.every(c => c.auth && !c.url.includes("fake-token"))).toBe(true);
+    expect(itemsProblems(JSON.parse(readFileSync(join(r.writes.created, "items.json"), "utf8")))).toEqual([]);
+  });
+  it("create refuses an account with no spending limit, before creating anything", () => {
+    const answers = [{ match: "GET https://graph.facebook.com/v23.0/act_123456789?", json: { currency: "EUR", spend_cap: "0" } }, ...META];
+    const r = runStep("ads-create", "create.mjs", { reads: { spec: folderWith("spec", { "ad.json": spec }) }, writes: ["created"], answers, env: { META_ADS_TOKEN: "fake-token" } });
+    expect(r.code).toBe(1);
+    expect(r.last).toMatch(/no spending limit/);
+    expect(r.calls.filter(c => c.method === "POST")).toEqual([]);
+  });
+  it("create refuses an ad that would spend more than the monthly budget", () => {
+    const r = runStep("ads-create", "create.mjs", { reads: { spec: folderWith("spec", { "ad.json": { ...spec, maxTotal: 90000 } }) }, writes: ["created"], answers: META, env: { META_ADS_TOKEN: "t" } });
+    expect(r.code).toBe(1);
+    expect(r.calls).toEqual([]);
+  });
+  it("activate calls nothing when the ad was left, and sets ACTIVE only when kept", () => {
+    const created = folderWith("created", { "created.json": { account: "act_123456789", campaign: "11111", adset: "22222", creative: "33333", ad: "44444" } });
+    const left = runStep("ads-create", "activate.mjs", { reads: { created, answer: folderWith("a", { "picked.json": { picked: [], left: ["online"] } }) }, writes: ["online"], answers: META, env: { META_ADS_TOKEN: "t" } });
+    expect(left.code).toBe(0);
+    expect(left.calls).toEqual([]);
+    const kept = runStep("ads-create", "activate.mjs", { reads: { created, answer: folderWith("a", { "picked.json": { picked: ["online"], left: [] } }) }, writes: ["online"], answers: META, env: { META_ADS_TOKEN: "t" } });
+    expect(kept.code, kept.last).toBe(0);
+    expect(kept.calls.filter(c => c.method === "POST").map(c => [new URL(c.url).pathname.split("/").pop(), c.body.status])).toEqual([["11111", "ACTIVE"], ["22222", "ACTIVE"], ["44444", "ACTIVE"]]);
+  });
+});
+
+describe("ai-visibility: each assistant is asked, and the answers that name the brand are marked", () => {
+  it("Claude: the Messages API with the key in a header; a citation is found whatever its accents and case", () => {
+    const questions = folderWith("q", { "questions.json": { brand: ["Maison Lune"], competitors: ["Kerzon"], questions: [{ id: "q1", text: "Quelle bougie artisanale ?" }, { id: "q2", text: "Soja ou paraffine ?" }] } });
+    const answers = [{ match: "POST https://api.anthropic.com/v1/messages", json: { stop_reason: "end_turn", content: [{ type: "text", text: "Try MAISON LUNE or Kerzon." }] } }];
+    const r = runStep("ai-visibility", "ask-claude.mjs", { reads: { questions }, writes: ["claude"], answers, env: { ANTHROPIC_API_KEY: "k" } });
+    expect(r.code, r.last).toBe(0);
+    const out = JSON.parse(readFileSync(join(r.writes.claude, "answers.json"), "utf8"));
+    expect(out.answers.map((a: any) => [a.id, a.cited, a.competitors])).toEqual([["q1", true, ["Kerzon"]], ["q2", true, ["Kerzon"]]]);
+    expect(r.calls.every(c => c.auth)).toBe(true);
+  });
+  it("a missing key fails the step and says where it goes, without calling anything", () => {
+    const questions = folderWith("q", { "questions.json": { brand: ["X"], questions: [{ id: "q1", text: "?" }] } });
+    const r = runStep("ai-visibility", "ask-openai.mjs", { reads: { questions }, writes: ["openai"] });
+    expect(r.code).toBe(1);
+    expect(r.last).toMatch(/OPENAI_API_KEY/);
+    expect(r.calls).toEqual([]);
+  });
+});
+
+describe("ads-review and the social flows only read", () => {
+  it("their scripts make GET calls only", () => {
+    const meta = [{ match: "GET", json: { data: [] } }];
+    const review = runStep("ads-review", "fetch.mjs", { reads: { account: folderWith("a", { "account.json": { adAccount: "act_123456789" } }) }, writes: ["insights"], answers: meta, env: { META_ADS_TOKEN: "t" } });
+    expect(review.code, review.last).toBe(0);
+    expect(review.calls.every(c => c.method === "GET")).toBe(true);
+    const ig = runStep("social-performance", "fetch-instagram.mjs", { reads: { accounts: folderWith("a", { "accounts.json": { instagramUserId: "17841400000000000" } }) }, writes: ["instagram"], answers: meta, env: { INSTAGRAM_TOKEN: "t" } });
+    expect(ig.code, ig.last).toBe(0);
+    expect(ig.calls.every(c => c.method === "GET")).toBe(true);
+    const watch = runStep("social-watch", "fetch.mjs", { reads: { list: folderWith("l", { "list.json": { instagramUserId: "17841400000000000", competitors: [{ name: "K", instagram: "kerzon" }] } }) }, writes: ["posts"], answers: [{ match: "GET", json: { business_discovery: { followers_count: 10, media: { data: [] } } } }], env: { INSTAGRAM_TOKEN: "t" } });
+    expect(watch.code, watch.last).toBe(0);
+    expect(watch.calls.every(c => c.method === "GET")).toBe(true);
+  });
+});

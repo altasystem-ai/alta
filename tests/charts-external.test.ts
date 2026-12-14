@@ -30,7 +30,7 @@ const service = (o: Record<string, unknown> = {}) => ({ id: "svc", name: "Svc", 
 describe("Alta's own charts and the examples", () => {
   it("every one says its locality and passes", () => {
     for (const p of ["engine", "examples/chart-agent/morning-brief", "examples/chart-agent/video-editor", "examples/chart-team/studio",
-      ...["briefing", "external-drive-ingest", "flows-inngest", "google", "google-tools", "ipad", "library", "library-tools", "local-tts", "local-voice", "people-digest", "remarkable", "remarkable-tools", "rhythms", "team-lead"].map(m => `modules/${m}`)]) {
+      ...["briefing", "external-drive-ingest", "flows-inngest", "google", "google-tools", "ipad", "library", "library-tools", "local-tts", "local-voice", "marketing-machine", "people-digest", "remarkable", "remarkable-tools", "rhythms", "team-lead"].map(m => `modules/${m}`)]) {
       const c = load(p);
       expect(c.locality, p).toMatch(/^(local|local-first|cloud)$/);
       expect(checkChart(c, { files: readChartFolder(join(ROOT, p)) }), p).toEqual([]);

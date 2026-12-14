@@ -119,6 +119,18 @@ alta search --kind agent --json
   "charts": [
     {
       "repo": "modules",
+      "chart": "marketing-machine",
+      "version": "0.1.0",
+      "kind": "agent",
+      "summary": "A marketing member of a space: audits the site, drafts blog articles, follows the brand in AI answers, reviews and prepares Meta ads, reads the social media accounts, and hands its part of the week to the lead.",
+      "title": "Marketing",
+      "locality": "cloud",
+      "tier": "official",
+      "installable": true,
+      "installableVersion": "0.1.0"
+    },
+    {
+      "repo": "modules",
       "chart": "team-lead",
       "version": "0.1.0",
       "kind": "agent",
