@@ -46,7 +46,7 @@ CAPABILITIES = ("agent.persistent", "agent.files", "skills", "schedule", "channe
                 "transcription")
 LEVELS = ("native", "assisted", "none")
 KEYS = ("$comment", "schema", "id", "title", "adapter", "runtime", "chart", "hosts", "local", "capabilities", "provides", "repairs", "installHosts",
-        "tools", "home", "profile", "bin", "settings", "extension")
+        "tools", "home", "profile", "bin", "settings", "separation", "extension")
 TOOL_KEYS = ("$comment", "map", "always", "mcp")
 PROFILE_KEYS = ("$comment", "home", "env")
 ENV_RE = re.compile(r"^[A-Z][A-Z0-9_]{1,63}$")
@@ -308,6 +308,18 @@ def check_manifest(m):
                 bad("runtime.home", "profile.home", "the home of a profile, absolute or under ~/, with {profile}")
             if "env" in prof and not (isinstance(prof["env"], str) and ENV_RE.match(prof["env"])):
                 bad("runtime.home", "profile.env", "a variable name such as <RUNTIME>_PROFILE")
+    # the machine-wide settings that keep spaces apart (alta-runtime §2.2a): each one of `settings`, a text value
+    sep = m.get("separation")
+    if sep is not None:
+        known = m.get("settings") if isinstance(m.get("settings"), list) else []
+        if not isinstance(sep, dict) or not sep:
+            bad("runtime.schema", "separation", "{ <path of settings>: <value> }, at least one")
+        else:
+            for k, v in sep.items():
+                if k not in known:
+                    bad("runtime.schema", f"separation.{k}", f"{k} is not one of its settings")
+                if not isinstance(v, str) or not v or len(v) > 500:
+                    bad("runtime.schema", f"separation.{k}", "a value, as runtime.config-set takes it (a text, 500 characters at most)")
     for k in m:
         if k not in KEYS:
             bad("runtime.unknown-key", k, f"unknown key {k}")
