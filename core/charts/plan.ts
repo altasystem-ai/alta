@@ -501,6 +501,11 @@ export function planConsent(chart: Chart, o: PlanOptions = {}): PlanConsent {
 }
 
 /** The install steps of a chart in the order of RFC 0003 §3 (each with its selector), and what the rest of the plan reads. */
+/** An automation's step names it by its key, the runtime's own name: `<space>--<key>` in a space other than default (RFC 0020 §5). */
+function spacedKey(space: string | undefined, d: string, args: Record<string, unknown>) {
+  if (space && space !== "default" && (d === "automation.enable" || d === "automation.disable" || d === "automation.run") && typeof args.key === "string") args.key = runtimeName(space, args.key);
+}
+
 function installSteps(chart: Chart, o: PlanOptions) {
   const bindings = o.bindings ?? bind(chart, o.setup ?? {}, o.host);
   const c = expandChart(chart, bindings, { carries: o.carries, runtime: o.runtime });
@@ -551,6 +556,8 @@ function installSteps(chart: Chart, o: PlanOptions) {
     if (p.do === "agent.create" || p.do === "agent.archive" || p.do === "skill.install" || p.do === "flow.add" || p.do === "mcp.add" || p.do === "alta.connect") args.chart = c.id;
     // An instance of a space other than default: its executors name its runtime objects `<space>--<id>` (RFC 0020 §5).
     if (args.chart && o.space && o.space !== "default") args.space = o.space;
+    // An automation's step names it by its key, which is the runtime's own name there: `<space>--<key>`.
+    spacedKey(o.space, p.do, args);
     // The secrets an MCP server asks are typed at its step (§10a): one input each, feeding secret1 … secret4.
     const secrets = p.do === "mcp.add" ? mcpSecrets(mcpOf(c)[String(p.args?.server ?? "")] as McpServer) : [];
     for (const x of secrets) args[x.arg] = { input: x.arg };
@@ -666,6 +673,7 @@ function installSteps(chart: Chart, o: PlanOptions) {
     const args = { ...(p.args as Record<string, unknown> ?? {}) };
     if (inv === "agent.archive" || inv === "mcp.remove" || inv === "flow.remove" || inv === "alta.disconnect") args.chart = c.id;
     if (args.chart && o.space && o.space !== "default") args.space = o.space;
+    spacedKey(o.space, inv, args);
     push({ id: `retire-${p.id}`, kind: "action", title: partTitle(p, args, true), run: { do: inv, args } } as Step);
   }
 
@@ -695,6 +703,7 @@ export function installPlan(chart: Chart, o: PlanOptions = {}): InstallPlan {
     if (held && o.keep?.[ownedKey(held)]) continue;   // another installed chart declares it too: it stays
     if (inv === "agent.archive" || inv === "mcp.remove" || inv === "flow.remove" || inv === "alta.disconnect") args.chart = c.id;
     if (args.chart && o.space && o.space !== "default") args.space = o.space;
+    spacedKey(o.space, inv, args);
     undo.push({ id: `undo-${p.id}`, kind: "action", title: partTitle(p, args, true), run: { do: inv, args } } as Step);
   }
   return {
