@@ -662,7 +662,7 @@
  {
   "id": "chart.when",
   "space": "protocol",
-  "summary": "`when` names an unknown value or a choice it does not have, or a need and a provider not of its kind."
+  "summary": "`when` names an unknown value or a choice it does not have, or a need and a provider not of its kind, or sits on a pinned skill (its part `skill.install` carries the `when`)."
  },
  {
   "id": "chart.range",

@@ -145,6 +145,15 @@ A separation setting is put back once nothing needs it:
   (`chart { id, undone }`, alta-chart §15).
 - **While another instance needs it, it stays**, and when the instance that kept the value is forgotten, the value
   before goes to the release of one instance that still needs it, so that the last one to go puts it back.
+- **A removal never takes out what it did not set.** An instance that kept no value before (the setting already held
+  the value at its install, set by hand or by an earlier install whose record is gone) has no step
+  `undo-separate-<path>`: the setting stays. The summary of its remove plan says, for each such setting, that it stays
+  as it is and why (another instance still needs it, or there is no value before to put back), and that it still
+  applies to every agent of the runtime.
+
+The install step's words (its `hint`) say the setting is global to the runtime and what it changes for the owner's
+other agents, and that a value it already holds stays as it is. Every client shows them, the command line included
+(`alta install --yes` prints them under the step, also when the step is already there).
 
 OpenClaw's `tools.sessions.visibility` is such a setting: its documentation says it "is Gateway-wide and cannot be set
 per agent" (docs/tools/multi-agent-sandbox-tools.md); the per-agent `agents.entries.<id>.tools.agentToAgent.send` only

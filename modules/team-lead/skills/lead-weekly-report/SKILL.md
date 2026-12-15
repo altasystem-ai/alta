@@ -1,6 +1,6 @@
 ---
 name: lead-weekly-report
-description: Ask the members for their part of the week, then write the weekly report of the space from their documents.
+description: Ask the members for their part of the week, then write the weekly report of the company from their documents.
 ---
 
 # The weekly report
@@ -9,7 +9,7 @@ description: Ask the members for their part of the week, then write the weekly r
 
 The automation of the report's day asks you to say the event `report.requested` with the fact `week`: the ISO week
 of the day before (`2026-W51`). Say it once (`event_emit`, name `report.requested`, data `{ "week": "…" }`). Each
-member of the space starts its own flow on it and writes a document of its own kind ending in `.week` (for example
+member of the company starts its own flow on it and writes a document of its own kind ending in `.week` (for example
 `marketing-machine.week`). A member installed later answers the same event: nothing here changes.
 
 ## 2. The report (two hours later)

@@ -37,6 +37,20 @@ import { candidates, checkNeedRefs, fitting, inferredKind, isNeedRef, MAX_SITES,
 
 export const CHART_SCHEMA = "alta.chart/0.1";
 
+/**
+ * The chart's own skills an agent gets for the chosen values (§9, RFC 0027): the slugs its entry lists, in its order,
+ * each one a skill `{ slug, path }` of the chart whose `when` holds. A skill whose `when` does not hold is not wanted:
+ * not given, not checked, not missing.
+ */
+export function agentSkills(chart: { agents?: unknown; skills?: unknown }, agent: unknown, chosen: Record<string, unknown> = {}): string[] {
+  const entry = (Array.isArray(chart.agents) ? chart.agents : []).find(a => a?.id === agent) as { skills?: unknown } | undefined;
+  const own = (Array.isArray(chart.skills) ? chart.skills : []) as { slug?: unknown; when?: When }[];
+  return (Array.isArray(entry?.skills) ? entry.skills : []).filter((slug): slug is string => {
+    const s = own.find(x => x?.slug === slug);
+    return !!s && holds(s.when, chosen);
+  });
+}
+
 export type ChartKind = "agent" | "team" | "module" | "package" | "skill" | "system" | "runtime" | "content";
 export const CHART_KINDS: readonly ChartKind[] = ["agent", "team", "module", "package", "skill", "system", "runtime", "content"];
 /**
@@ -282,8 +296,9 @@ export interface Chart {
   values?: Record<string, Value>;
   signins?: Record<string, Signin>;
   agents?: ChartAgent[];
-  /** `title`: the skill's name in words; without it, the name written in its `SKILL.md` (§9). */
-  skills?: (({ slug: string; path: string } | { ref: string; version: string; sha256: string }) & { title?: Text })[];
+  /** `title`: the skill's name in words; without it, the name written in its `SKILL.md` (§9). `when`: a skill of its
+   *  own that its agents get only while a value holds (a mission turned on); a pinned skill's part has its own `when`. */
+  skills?: (({ slug: string; path: string; when?: When } | { ref: string; version: string; sha256: string }) & { title?: Text })[];
   automations?: Automation[];
   /** The events its agents and programs say (alta-event-0.1): each is `chart.<chart id>.<name>` on the machine. */
   events?: ChartEventDecl[];
@@ -942,6 +957,13 @@ export function chartProblems(input: unknown, env: ChartEnv = {}): ChartProblem[
     else if (isObj(s) && "ref" in s) { if (!/^@[a-z0-9][a-z0-9-]{0,38}\/[a-z0-9][a-z0-9-]{0,63}$/.test(String(s.ref)) || !isVersion(s.version) || !/^[0-9a-f]{64}$/.test(String(s.sha256))) say("chart.path", at, "{ ref: \"@scope/name\", version, sha256 }"); }
     else say("chart.path", at, "a skill is { slug, path } or { ref, version, sha256 }");
     if (isObj(s) && s.title !== undefined && !bothLangs(s.title)) say("chart.texts", `${at}.title`, "a title in English and French");
+    // A skill of its own given to the agents only while a value holds (a mission turned on); a pinned skill is
+    // installed by a part `skill.install`, whose own `when` says it.
+    const sw = isObj(s) ? (s as { when?: unknown }).when : undefined;
+    if (sw !== undefined) {
+      if ("ref" in (s as object)) say("chart.when", `${at}.when`, "a pinned skill is installed by a part skill.install: write the when on that part");
+      else when(at, sw);
+    }
   });
 
   // ---- automations

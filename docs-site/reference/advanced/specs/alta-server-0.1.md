@@ -30,10 +30,17 @@ finds it through one file, so that a person who opened the app never types a por
 | `pid` | the server's process; a reader checks it is alive (`kill -0`), and treats a dead one as no server |
 
 - Mode `0600`, its folder `0700`, written to a temporary file then renamed (never read half written).
-- Removed when the server exits (normal exit, `SIGINT`, `SIGTERM`, `SIGHUP`). A file left by a crash is caught by the
-  `pid` check.
-- Never written by a hosted server, nor with `ALTA_SANDBOX=1` (tests, demos): those are not the machine's own app.
-- One file: the last server started wins. Two apps open at once is not a supported case.
+- Removed when the server exits (normal exit, `SIGINT`, `SIGTERM`, `SIGHUP`), **only while it is still the file this
+  server wrote**: its own `pid`, `url` and token (compared in memory by a digest, never logged). A server never removes
+  a file another server wrote. A file left by a crash is caught by the `pid` check.
+- **One owner at a time.** A server that starts while the file names another server leaves the file as it is when
+  that server is alive (`kill -0` on its `pid`), answers at its `url`, and listens on another port: the Mac app keeps
+  its file while a development server (`./play.sh`, `node server/server.mjs` from a checkout) runs beside it. The
+  newcomer says so in words, in English and French (the other server's process and port, its own port, and that
+  `alta` reaches it with `ALTA_PORT` and `ALTA_TOKEN`), never with a token. Any other file is replaced: none, one whose
+  process is gone or does not answer, or one on the newcomer's own port (no other server can be listening there).
+- Never written by a hosted server, nor with `ALTA_SANDBOX=1` (tests, demos): those are not the machine's own app. A
+  test asks a sandboxed server for it, in its temporary home, with `ALTA_SANDBOX_HANDSHAKE=1`.
 
 ## The kept port
 

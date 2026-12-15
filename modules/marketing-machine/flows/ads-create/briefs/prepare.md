@@ -23,7 +23,7 @@ Write `spec/ad.json`:
 ```
 
 Amounts are in the currency's smallest unit (cents). `maxTotal` is `dailyBudget` times the days until `endTime`.
-`imageUrl` is an image already online on the space's site, named in `material`, never one `material` says not to
+`imageUrl` is an image already online on the company's site, named in `material`, never one `material` says not to
 reuse. The text follows `voice`, claims nothing `offer` does not support, and fits Meta's ad policies.
 
 Write the ad as a document with `knowledge.write`, kind `ad-draft` (`supersedes` the draft read, when there is one):

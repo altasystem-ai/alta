@@ -24,8 +24,8 @@
         ],
         "max": 1500,
         "hint": {
-          "en": "What the space sells: products or services, prices, what to push first.",
-          "fr": "Ce que l'espace vend : produits ou services, prix, ce qui est à pousser en premier."
+          "en": "What the company sells: products or services, prices, what to push first.",
+          "fr": "Ce que l'entreprise vend : produits ou services, prix, ce qui est à pousser en premier."
         },
         "ask": {
           "en": "What is sold, at what price, and what should be pushed first?",

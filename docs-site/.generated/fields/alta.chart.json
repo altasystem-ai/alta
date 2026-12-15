@@ -2577,6 +2577,15 @@
      "description": "Its name (absent: the name written in its SKILL.md), in English and French: { \"en\": …, \"fr\": … }."
     },
     {
+     "name": "skills.when",
+     "anchor": "chart-skills-when",
+     "depth": 1,
+     "type": "when",
+     "ref": "when",
+     "required": false,
+     "description": "A skill of its own ({ slug, path }) given to the agents only while a value holds (a mission turned on): otherwise not given and not wanted. Not on a pinned skill: its part skill.install has its own."
+    },
+    {
      "name": "automations",
      "anchor": "chart-automations",
      "depth": 0,

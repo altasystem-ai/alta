@@ -200,7 +200,7 @@ export const RULES: RuleInfo[] = [
     ["chart.value-default", "A default does not fit its own kind, pattern or bounds.", "Write a default the owner could have typed."],
     ["chart.ref-unknown", "`$name` is not a value of the chart, or `need:<id>` is not one of its needs.", "Declare the value in `values` or the need in `needs`, or fix the name."],
     ["chart.ref-kind", "The value's kind does not fit the argument it feeds.", "Use a value of the kind the executor takes (a choice inside its list for a closed list)."],
-    ["chart.when", "`when` names an unknown value or a choice it does not have, or a need and a provider not of its kind.", "Write `\"when\": { \"value\": \"<id>\", \"is\": [ \"<choice id>\" ] }` on a choice or boolean value, or `\"when\": { \"need\": \"mind\", \"is\": [ \"local\" ] }`."],
+    ["chart.when", "`when` names an unknown value or a choice it does not have, or a need and a provider not of its kind, or sits on a pinned skill (its part `skill.install` carries the `when`).", "Write `\"when\": { \"value\": \"<id>\", \"is\": [ \"<choice id>\" ] }` on a choice or boolean value, or `\"when\": { \"need\": \"mind\", \"is\": [ \"local\" ] }`."],
     ["chart.range", "A version range is not in the grammar.", "Write `\">=0.1.0 <1.0.0\"`, `\"^1.2.0\"` or `\"~1.2.0\"` (no `||`, `*` or `x`)."],
     ["chart.requires-cycle", "Charts require each other, or a chart requires itself.", "Remove one of the requirements."],
     ["chart.capabilities", "`capabilities` differs from what the named executors need, or holds forge or pay.", "List exactly the capabilities the message gives."],

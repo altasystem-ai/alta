@@ -829,7 +829,7 @@ The value's kind does not fit the argument it feeds.
 
 ### `chart.when` {#chart-when}
 
-`when` names an unknown value or a choice it does not have, or a need and a provider not of its kind.
+`when` names an unknown value or a choice it does not have, or a need and a provider not of its kind, or sits on a pinned skill (its part `skill.install` carries the `when`).
 
 **Fix:** Write `"when": { "value": "<id>", "is": [ "<choice id>" ] }` on a choice or boolean value, or `"when": { "need": "mind", "is": [ "local" ] }`.
 
