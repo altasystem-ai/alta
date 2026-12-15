@@ -20,7 +20,7 @@ A new revision of an installed release: the chart's current version, its values 
 <div class="alta-usage">
 
 ```text
-alta upgrade <chart|folder> [--values <file>] [--yes] [--replace-edited] [--server <url>] [--timeout <s>]
+alta upgrade <chart|folder> [--space <id>] [--project <id>] [--values <file>] [--yes] [--replace-edited] [--server <url>] [--timeout <s>]
 ```
 
 </div>
@@ -42,6 +42,8 @@ alta upgrade <chart|folder> [--values <file>] [--yes] [--replace-edited] [--serv
 | Name | Type | Default | Description |
 |---|---|---|---|
 | `--values` | *string* |  | A JSON file with the values to change; the others stay as the release has them. |
+| `--space` | *string* |  | The space of the release to upgrade (its id). Absent: the chart installed once per machine, else the one of default. |
+| `--project` | *string* |  | The project of the release to upgrade, for a chart installed once per project. |
 | `--yes` | *flag* |  | The owner's yes: run the changes planned. Without it, nothing changes. |
 | `--replace-edited` | *flag* |  | Go on when files of its agents were edited since they were installed: they go to the archive, then this version's files are written. |
 | `--server` | *string* |  | The machine's server. By default the one this Mac runs, found by itself; for another, its token comes from the ALTA_TOKEN environment variable, never from an argument. |
@@ -82,6 +84,14 @@ alta upgrade morning-brief --yes
 
 ```sh [Terminal]
 alta upgrade ./morning-brief --yes
+```
+
+<p class="alta-api-caption is-note">Talks to the machine's server (ALTA_TOKEN set): it prints the plan, then each change and the proofs.</p>
+
+<p class="alta-api-caption">Upgrade it in one project of a space</p>
+
+```sh [Terminal]
+alta upgrade alta-architecture --space atelier-nord --project site --yes
 ```
 
 <p class="alta-api-caption is-note">Talks to the machine's server (ALTA_TOKEN set): it prints the plan, then each change and the proofs.</p>

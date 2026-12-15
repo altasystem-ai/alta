@@ -28,6 +28,11 @@ export interface ProjectKit {
   check: readonly string[];
   /** A file the kit writes in the folder, JSON with its `version`: read by the check `project-kit`. */
   marker: string;
+  /**
+   * A file only the kit's `generate` writes (never its installer): the check `project-kit` passes only once it is
+   * there, so a folder where the installer ran and the generation was refused is not taken for an installed team.
+   */
+  generated?: string;
   /** The kit's own git hooks folder, set as the repository's `core.hooksPath` after the install. */
   hooks?: string;
   /** Which coding tool each mind provider runs on (`need` provider → tool word). */
@@ -56,6 +61,7 @@ const ARCHITECTURE: ProjectKit = {
   generate: ["python3", "agents-structure/adapters/generate.py"],
   check: ["python3", "agents-structure/adapters/generate.py", "--check"],
   marker: "agents-structure/.alta.json",
+  generated: "agents-structure/docs/agent-registry.md",
   hooks: "agents-structure/hooks",
   tools: { claude: "claude-code", codex: "codex", gemini: "gemini-cli" },
   knownTools: ["claude-code", "codex", "qwen-code", "gemini-cli", "opencode"],
@@ -96,7 +102,7 @@ export function kitTableProblems(): string[] {
     for (const [name, argv] of [["install", k.install], ["generate", k.generate ?? []], ["check", k.check]] as const)
       if (argv.some(a => typeof a !== "string" || !a || /[\n;|&`$]/.test(a))) out.push(`${id}: ${name} is a list of plain words`);
     for (const t of [...Object.values(k.tools), ...k.verified]) if (!k.knownTools.includes(t)) out.push(`${id}: ${t} is not a tool the kit knows`);
-    for (const p of [k.marker, k.hooks, k.toolList?.file, ...Object.values(k.reads)]) if (p !== undefined && !rel(p)) out.push(`${id}: ${p} is a path inside the project`);
+    for (const p of [k.marker, k.generated, k.hooks, k.toolList?.file, ...Object.values(k.reads)]) if (p !== undefined && !rel(p)) out.push(`${id}: ${p} is a path inside the project`);
   }
   return out;
 }

@@ -706,6 +706,7 @@ export function factsWords(name: string, f: FoundFacts | undefined): { en: strin
  */
 export function bindingLines(b: Record<string, Binding>, words = true): { en: string[]; fr: string[] } {
   const out = { en: [] as string[], fr: [] as string[] };
+  const seen = new Set<string>();
   for (const x of Object.values(b)) {
     if (x.status === "unmet" || x.status === "skip") {
       const r = (x.reason ?? t("No provider fits.", "Aucun fournisseur ne convient.")) as { en: string; fr: string };
@@ -715,8 +716,12 @@ export function bindingLines(b: Record<string, Binding>, words = true): { en: st
     }
     const w = bindingWords(x) as { en: string; fr: string };
     const more = words && x.candidates.length > 1;
-    out.en.push(`- ${w.en}${more ? " · change" : ""}`);
-    out.fr.push(`- ${w.fr}${more ? " · changer" : ""}`);
+    // Two needs bound alike (a second mind on the same subscription) would read twice the same: the later one says
+    // it is optional, else its need's id.
+    const twice = seen.has(w.en) ? (x.optional ? t(" (optional)", " (facultatif)") : t(` (${x.need})`, ` (${x.need})`)) as { en: string; fr: string } : { en: "", fr: "" };
+    seen.add(w.en);
+    out.en.push(`- ${w.en}${twice.en}${more ? " · change" : ""}`);
+    out.fr.push(`- ${w.fr}${twice.fr}${more ? " · changer" : ""}`);
     // An opt-in provider says what the owner agrees to, every time it is bound.
     const consent = provider(x.provider)?.consent as { en: string; fr: string } | undefined;
     if (consent) { out.en.push(`  ${consent.en}`); out.fr.push(`  ${consent.fr}`); }
