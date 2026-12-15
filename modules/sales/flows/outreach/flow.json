@@ -1,0 +1,41 @@
+{
+  "$comment": "Each weekday morning: the agent turns the block targets into a search; OpenStreetMap gives the companies of those kinds in those areas, with a site, that were never found before in this space; the agent reads each site (a few public pages) for a reason to write, the person to write to and an address published there; a script checks each address and lists the follow-ups due; the agent writes each email; the owner keeps some; a script sends only those, to the addresses checked, with the footer and within the daily number.",
+  "schema": "alta.flow/0.1",
+  "id": "outreach",
+  "version": "0.1.0",
+  "title": { "en": "Write to new companies", "fr": "Écrire à de nouvelles entreprises" },
+  "summary": {
+    "en": "Finds new companies that fit, reads their sites, checks the addresses, writes the first emails and the follow-ups due, and sends the ones the owner keeps.",
+    "fr": "Trouve de nouvelles entreprises qui correspondent, lit leurs sites, vérifie les adresses, écrit les premiers emails et les relances dues, et envoie ceux que le propriétaire garde."
+  },
+  "chart": "sales",
+  "requires": { "blocks": { "offer": "proposed", "sales/targets": "confirmed", "sales/sender": "confirmed", "sales/pitch": "proposed" } },
+  "inputs": {},
+  "on": [{ "schedule": "0 8 * * 1-5" }],
+  "services": [
+    { "id": "osm", "title": { "en": "OpenStreetMap (Overpass API)", "fr": "OpenStreetMap (Overpass API)" }, "hosts": ["overpass-api.de"], "data": ["prompts"], "spends": "none", "limit": { "atOnce": 1 } },
+    { "id": "mailbox", "title": { "en": "The company's mailbox (SMTP)", "fr": "La boîte de l'entreprise (SMTP)" },
+      "hosts": ["smtp.gmail.com", "smtp.office365.com", "smtp.mail.me.com", "smtp.fastmail.com", "ssl0.ovh.net", "smtp.ionos.fr", "smtp.ionos.com", "smtp.zoho.eu", "smtp.zoho.com", "mail.infomaniak.com", "mail.gandi.net"],
+      "data": ["messages"], "secret": "SMTP_PASSWORD", "spends": "none", "limit": { "atOnce": 1 } }
+  ],
+  "steps": [
+    { "id": "query", "title": { "en": "Say what to look for", "fr": "Dire quoi chercher" }, "by": "agent", "agent": "sales", "brief": "briefs/query.md",
+      "writes": ["query"], "tools": ["fs.write", "knowledge.read"], "spends": "model", "timeout": "10m" },
+    { "id": "search", "title": { "en": "Find companies in OpenStreetMap", "fr": "Trouver des entreprises dans OpenStreetMap" }, "by": "script", "run": "scripts/search.mjs", "service": "osm",
+      "after": ["query"], "reads": ["query"], "writes": ["companies"], "spends": "none", "timeout": "5m", "retry": { "times": 2, "wait": "10m" } },
+    { "id": "research", "title": { "en": "Read each company's site", "fr": "Lire le site de chaque entreprise" }, "by": "agent", "agent": "sales", "brief": "briefs/research.md",
+      "after": ["search"], "reads": ["query", "companies"], "writes": ["leads"], "tools": ["fs.read", "fs.write", "knowledge.read", "knowledge.write", "web.fetch"],
+      "spends": "model", "timeout": "45m", "retry": { "times": 1, "wait": "5m" } },
+    { "id": "check", "title": { "en": "Check the addresses and the follow-ups due", "fr": "Vérifier les adresses et les relances dues" }, "by": "script", "run": "scripts/check.mjs",
+      "after": ["research"], "reads": ["companies", "leads"], "writes": ["todo"], "spends": "none", "timeout": "5m" },
+    { "id": "write", "title": { "en": "Write the emails", "fr": "Écrire les emails" }, "by": "agent", "agent": "sales", "brief": "briefs/write.md",
+      "after": ["check"], "reads": ["leads", "todo"], "writes": ["drafts"], "tools": ["fs.read", "fs.write", "knowledge.read", "knowledge.search"],
+      "spends": "model", "timeout": "30m", "retry": { "times": 1, "wait": "5m" } },
+    { "id": "choose", "title": { "en": "Keep the emails to send", "fr": "Garder les emails à envoyer" }, "by": "human", "ask": "pick", "items": "drafts",
+      "brief": "briefs/choose.md", "to": { "en": "the owner", "fr": "le propriétaire" }, "after": ["write"], "reads": ["drafts"], "writes": ["kept"] },
+    { "id": "send", "title": { "en": "Send the emails kept", "fr": "Envoyer les emails gardés" }, "by": "script", "run": "scripts/send.mjs", "service": "mailbox",
+      "after": ["choose"], "reads": ["drafts", "todo", "kept"], "writes": ["sent"], "spends": "none", "timeout": "20m",
+      "emits": [{ "event": "chart.sales.emails.sent" }] }
+  ],
+  "outputs": ["leads", "sent"]
+}
