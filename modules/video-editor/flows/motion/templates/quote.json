@@ -1,0 +1,26 @@
+{
+  "$comment": "A sentence worth keeping, then who said it: two cards.",
+  "schema": "video-editor.template/1",
+  "id": "quote",
+  "title": { "en": "A quote", "fr": "Une citation" },
+  "summary": {
+    "en": "A sentence on the main colour, word for word, then the name of who said it on the second colour.",
+    "fr": "Une phrase sur la couleur principale, mot pour mot, puis le nom de qui l'a dite sur la couleur seconde."
+  },
+  "fields": {
+    "quote": { "label": { "en": "The sentence", "fr": "La phrase" }, "max": 140, "required": true },
+    "author": { "label": { "en": "Who said it", "fr": "Qui l'a dite" }, "max": 40, "required": true }
+  },
+  "transition": { "type": "fade", "duration": 0.5 },
+  "scenes": [
+    { "id": "quote", "duration": 5, "background": "primary",
+      "items": [
+        { "type": "bar", "x": 0.1, "y": 0.3, "w": 0.12, "h": 0.006, "color": "secondary" },
+        { "type": "text", "field": "quote", "size": 76, "y": 0.48, "color": "text", "wrap": 22 }
+      ] },
+    { "id": "author", "duration": 2.5, "background": "secondary",
+      "items": [
+        { "type": "text", "field": "author", "size": 80, "y": 0.5, "color": "primary", "delay": 0.2, "wrap": 20 }
+      ] }
+  ]
+}

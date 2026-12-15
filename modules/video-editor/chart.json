@@ -1,0 +1,548 @@
+{
+  "$comment": "The video editor of a space: one agent that writes cut lists and fills templates, never a line of code or a command. Every video is rendered by a fixed script of the chart with ffmpeg, reviewed by the owner (keep, or redo with a note), and only a kept video is announced to the other agents of the space.",
+  "schema": "alta.chart/0.1",
+  "id": "video-editor",
+  "version": "0.1.0",
+  "kind": "agent",
+  "title": {
+    "en": "Video editing",
+    "fr": "Montage vidéo"
+  },
+  "summary": {
+    "en": "A video editor member of a workspace: indexes the team's rushes, edits short 9:16 videos from them or in motion design from the chart's templates, and hands each video the owner keeps to the agent that asked.",
+    "fr": "Un membre monteur d'un espace de travail : indexe les rushes de l'équipe, monte des vidéos courtes en 9:16 à partir d'eux ou en motion design à partir des modèles du chart, et remet chaque vidéo gardée par le propriétaire à l'agent qui l'a demandée."
+  },
+  "why": {
+    "en": "Short vertical videos cut from the team's own footage, with burnt subtitles and an even loudness, rendered on this machine; nothing goes to another agent before the owner keeps it.",
+    "fr": "Des vidéos verticales courtes montées à partir des images de l'équipe, avec des sous-titres incrustés et un volume égal, rendues sur cette machine ; rien ne part vers un autre agent avant que le propriétaire la garde."
+  },
+  "author": "Alta",
+  "license": "FSL-1.1-ALv2",
+  "price": "free",
+  "origin": "alta",
+  "categories": [
+    "work",
+    "media"
+  ],
+  "keywords": [
+    "video",
+    "editing",
+    "rushes",
+    "subtitles",
+    "motion-design"
+  ],
+  "locality": "local",
+  "support": {
+    "platforms": [
+      {
+        "os": "macos"
+      },
+      {
+        "os": "linux"
+      }
+    ],
+    "notes": {
+      "macos": {
+        "en": "Needs ffmpeg and ffprobe with the filters ass, drawtext and loudnorm (Homebrew: brew install ffmpeg-full when the plain formula lacks them). The words of the rushes are transcribed by the chart local-transcription, when it is installed.",
+        "fr": "Demande ffmpeg et ffprobe avec les filtres ass, drawtext et loudnorm (Homebrew : brew install ffmpeg-full quand la formule simple ne les a pas). Les paroles des rushes sont transcrites par le chart local-transcription, quand il est installé."
+      },
+      "linux": {
+        "en": "Needs ffmpeg and ffprobe with the filters ass, drawtext and loudnorm, and a bold font (DejaVu or Liberation) when the block brand names none.",
+        "fr": "Demande ffmpeg et ffprobe avec les filtres ass, drawtext et loudnorm, et une police grasse (DejaVu ou Liberation) quand le bloc brand n'en nomme aucune."
+      }
+    }
+  },
+  "resources": {
+    "cpu": 2,
+    "memory": "4Gi",
+    "disk": "10Gi"
+  },
+  "requires": {
+    "charts": [
+      {
+        "id": "alta-os",
+        "version": ">=0.5.0"
+      },
+      {
+        "id": "flows-inngest",
+        "version": "^0.5.0"
+      }
+    ]
+  },
+  "capabilities": [
+    "install"
+  ],
+  "space": {
+    "scope": "space",
+    "requires": [
+      "lead"
+    ]
+  },
+  "needs": {
+    "mind": {
+      "features": [
+        "tools"
+      ]
+    }
+  },
+  "values": {
+    "edit-rushes": {
+      "kind": "boolean",
+      "label": {
+        "en": "Edit videos from the rushes",
+        "fr": "Monter des vidéos à partir des rushes"
+      },
+      "hint": {
+        "en": "Indexes the rushes folder named in the block rushes (shots, words), and edits 9:16 videos from it when another agent of the workspace or the owner asks.",
+        "fr": "Indexe le dossier de rushes nommé dans le bloc rushes (plans, paroles), et monte des vidéos en 9:16 à partir de lui quand un autre agent de l'espace de travail ou le propriétaire le demande."
+      },
+      "default": true
+    },
+    "motion-design": {
+      "kind": "boolean",
+      "label": {
+        "en": "Motion design from the templates",
+        "fr": "Motion design à partir des modèles"
+      },
+      "hint": {
+        "en": "Makes text videos from the chart's templates, in the colours of the block brand; each one is marked as made with AI for the networks.",
+        "fr": "Fait des vidéos de texte à partir des modèles du chart, aux couleurs du bloc brand ; chacune est marquée comme faite avec l'IA pour les réseaux."
+      },
+      "default": true
+    }
+  },
+  "agents": [
+    {
+      "id": "editor",
+      "name": {
+        "en": "Eden",
+        "fr": "Eden"
+      },
+      "summary": {
+        "en": "Chooses the shots and writes the cut list of each video, or fills the values of a template, and records each kept video as a document of the workspace.",
+        "fr": "Choisit les plans et écrit la liste de montage de chaque vidéo, ou remplit les valeurs d'un modèle, et consigne chaque vidéo gardée comme un document de l'espace de travail."
+      },
+      "files": [
+        "SOUL.md",
+        "IDENTITY.md",
+        "AGENTS.md"
+      ],
+      "model": "need:mind",
+      "permissions": {
+        "tools": {
+          "allow": [
+            "fs.read",
+            "fs.write",
+            "knowledge.read",
+            "knowledge.search",
+            "knowledge.write",
+            "knowledge.propose",
+            "thread.read"
+          ],
+          "deny": [
+            "shell.run",
+            "fs.edit",
+            "web.browse",
+            "web.fetch",
+            "web.search",
+            "channel.send",
+            "agent.send",
+            "media.make"
+          ]
+        }
+      },
+      "skills": [
+        "edit-rushes",
+        "motion-design"
+      ],
+      "threads": {
+        "answer": [
+          {
+            "role": "lead"
+          },
+          {
+            "chart": "social-media"
+          }
+        ],
+        "tasks": [
+          {
+            "name": "video",
+            "title": {
+              "en": "Edit a video from the rushes",
+              "fr": "Monter une vidéo à partir des rushes"
+            },
+            "summary": {
+              "en": "The hook, the subject, the duration in seconds and the networks it is for.",
+              "fr": "L'accroche, le sujet, la durée en secondes et les réseaux visés."
+            },
+            "result": "note",
+            "timeout": "30m"
+          },
+          {
+            "name": "motion",
+            "title": {
+              "en": "Make a motion design video",
+              "fr": "Faire une vidéo en motion design"
+            },
+            "summary": {
+              "en": "The hook, the points to show, the template when one is wanted, and the networks it is for.",
+              "fr": "L'accroche, les points à montrer, le modèle quand il y en a un de voulu, et les réseaux visés."
+            },
+            "result": "note",
+            "timeout": "30m"
+          }
+        ]
+      }
+    }
+  ],
+  "knowledge": {
+    "reads": [
+      "offer",
+      "audience",
+      "voice"
+    ],
+    "blocks": [
+      {
+        "id": "rushes",
+        "scope": "chart",
+        "max": 600,
+        "title": {
+          "en": "Rushes and music",
+          "fr": "Rushes et musique"
+        },
+        "hint": {
+          "en": "The absolute path of the folder where the team's rushes are dropped (on this machine or an external drive), and of a folder of music the videos may use, if there is one.",
+          "fr": "Le chemin absolu du dossier où l'équipe dépose ses rushes (sur cette machine ou un disque externe), et d'un dossier de musique que les vidéos peuvent utiliser, s'il y en a un."
+        },
+        "ask": {
+          "en": "Where are the rushes dropped, and is there a folder of music the videos may use?",
+          "fr": "Où sont déposés les rushes, et y a-t-il un dossier de musique que les vidéos peuvent utiliser ?"
+        }
+      },
+      {
+        "id": "brand",
+        "scope": "chart",
+        "max": 600,
+        "title": {
+          "en": "The look of the videos",
+          "fr": "Le style des vidéos"
+        },
+        "hint": {
+          "en": "Three colours as #RRGGBB (main, second, text), the font (its name, and the absolute path of its file when it is not a font of the system), and the usual duration of a video in seconds.",
+          "fr": "Trois couleurs en #RRGGBB (principale, seconde, texte), la police (son nom, et le chemin absolu de son fichier quand ce n'est pas une police du système), et la durée habituelle d'une vidéo en secondes."
+        },
+        "ask": {
+          "en": "Which colours and which font should the videos use, and how long is a usual video?",
+          "fr": "Quelles couleurs et quelle police les vidéos doivent-elles utiliser, et combien de temps dure une vidéo habituelle ?"
+        }
+      }
+    ],
+    "writes": [
+      {
+        "kind": "rushes",
+        "fresh": "365d",
+        "title": {
+          "en": "Indexed rush",
+          "fr": "Rush indexé"
+        }
+      },
+      {
+        "kind": "video",
+        "fresh": "90d",
+        "title": {
+          "en": "Video",
+          "fr": "Vidéo"
+        }
+      }
+    ]
+  },
+  "skills": [
+    {
+      "slug": "edit-rushes",
+      "path": "skills/edit-rushes",
+      "title": {
+        "en": "Editing from the rushes: the index and the cut list",
+        "fr": "Monter à partir des rushes : l'index et la liste de montage"
+      },
+      "when": {
+        "value": "edit-rushes",
+        "is": [
+          true
+        ]
+      }
+    },
+    {
+      "slug": "motion-design",
+      "path": "skills/motion-design",
+      "title": {
+        "en": "Motion design: filling a template",
+        "fr": "Motion design : remplir un modèle"
+      },
+      "when": {
+        "value": "motion-design",
+        "is": [
+          true
+        ]
+      }
+    }
+  ],
+  "events": [
+    {
+      "name": "video.ready",
+      "title": {
+        "en": "A video the owner kept is ready",
+        "fr": "Une vidéo gardée par le propriétaire est prête"
+      },
+      "needs": [
+        "file",
+        "duration",
+        "brief",
+        "aiMade"
+      ],
+      "may": [
+        "thread",
+        "document",
+        "run",
+        "captions"
+      ]
+    }
+  ],
+  "flows": [
+    "flows/index-rushes",
+    "flows/from-rushes",
+    "flows/motion"
+  ],
+  "parts": [
+    {
+      "id": "agent",
+      "do": "agent.create",
+      "args": {
+        "agent": "editor"
+      },
+      "requires": [
+        "need:mind"
+      ],
+      "undo": "archive",
+      "proof": [
+        {
+          "type": "agent",
+          "id": "editor"
+        }
+      ]
+    },
+    {
+      "id": "flow-index-rushes",
+      "do": "flow.add",
+      "args": {
+        "flow": "index-rushes"
+      },
+      "requires": [
+        "agent"
+      ],
+      "undo": "auto",
+      "proof": [
+        {
+          "type": "flow",
+          "id": "index-rushes"
+        }
+      ],
+      "when": {
+        "value": "edit-rushes",
+        "is": [
+          true
+        ]
+      }
+    },
+    {
+      "id": "flow-from-rushes",
+      "do": "flow.add",
+      "args": {
+        "flow": "from-rushes"
+      },
+      "requires": [
+        "agent"
+      ],
+      "undo": "auto",
+      "proof": [
+        {
+          "type": "flow",
+          "id": "from-rushes"
+        }
+      ],
+      "when": {
+        "value": "edit-rushes",
+        "is": [
+          true
+        ]
+      }
+    },
+    {
+      "id": "flow-motion",
+      "do": "flow.add",
+      "args": {
+        "flow": "motion"
+      },
+      "requires": [
+        "agent"
+      ],
+      "undo": "auto",
+      "proof": [
+        {
+          "type": "flow",
+          "id": "motion"
+        }
+      ],
+      "when": {
+        "value": "motion-design",
+        "is": [
+          true
+        ]
+      }
+    }
+  ],
+  "proofs": {
+    "ready": [
+      {
+        "type": "agent",
+        "id": "editor"
+      }
+    ]
+  },
+  "extensions": {
+    "alta.os": {
+      "views": [
+        {
+          "id": "editing",
+          "title": {
+            "en": "Editing",
+            "fr": "Montage"
+          },
+          "lead": {
+            "en": "Videos edited from the team's rushes or made in motion design from the chart's templates, at the request of another agent. Each video is reviewed before it goes to the one who asked.",
+            "fr": "Des vidéos montées à partir des rushes de l'équipe ou faites en motion design à partir des modèles du chart, à la demande d'un autre agent. Chaque vidéo est revue avant de partir vers qui l'a demandée."
+          },
+          "sections": [
+            {
+              "kind": "decisions",
+              "title": {
+                "en": "To review",
+                "fr": "À revoir"
+              },
+              "flows": [
+                "from-rushes",
+                "motion"
+              ]
+            },
+            {
+              "kind": "documents",
+              "title": {
+                "en": "Videos",
+                "fr": "Vidéos"
+              },
+              "kinds": [
+                "video"
+              ]
+            },
+            {
+              "kind": "flows",
+              "title": {
+                "en": "The work",
+                "fr": "Le travail"
+              },
+              "flows": [
+                "from-rushes",
+                "motion"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "rushes",
+          "title": {
+            "en": "Rushes",
+            "fr": "Rushes"
+          },
+          "lead": {
+            "en": "The rushes of the folder named in the block rushes, each indexed once: its shots, its words with their times, its size and duration.",
+            "fr": "Les rushes du dossier nommé dans le bloc rushes, chacun indexé une fois : ses plans, ses paroles avec leurs temps, sa taille et sa durée."
+          },
+          "sections": [
+            {
+              "kind": "documents",
+              "title": {
+                "en": "Indexed rushes",
+                "fr": "Rushes indexés"
+              },
+              "kinds": [
+                "rushes"
+              ]
+            },
+            {
+              "kind": "flows",
+              "title": {
+                "en": "The index",
+                "fr": "L'index"
+              },
+              "flows": [
+                "index-rushes"
+              ]
+            },
+            {
+              "kind": "values",
+              "title": {
+                "en": "Mission",
+                "fr": "Mission"
+              },
+              "values": [
+                "edit-rushes"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "templates",
+          "title": {
+            "en": "Templates",
+            "fr": "Modèles"
+          },
+          "lead": {
+            "en": "The motion design videos: the agent fills the values of a template shipped in the chart, a fixed script renders it, and the owner reviews it.",
+            "fr": "Les vidéos en motion design : l'agent remplit les valeurs d'un modèle livré dans le chart, un script fixe le rend, et le propriétaire le revoit."
+          },
+          "sections": [
+            {
+              "kind": "decisions",
+              "title": {
+                "en": "To review",
+                "fr": "À revoir"
+              },
+              "flows": [
+                "motion"
+              ]
+            },
+            {
+              "kind": "flows",
+              "title": {
+                "en": "The work",
+                "fr": "Le travail"
+              },
+              "flows": [
+                "motion"
+              ]
+            },
+            {
+              "kind": "values",
+              "title": {
+                "en": "Mission",
+                "fr": "Mission"
+              },
+              "values": [
+                "motion-design"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

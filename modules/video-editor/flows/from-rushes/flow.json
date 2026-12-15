@@ -1,0 +1,47 @@
+{
+  "$comment": "A video edited from the rushes: started by a thread with the task video (another agent of the space asks) or by a person. The agent chooses the clips and writes a cut list (values only); a fixed script renders it with ffmpeg; the owner keeps it or sends it back with a note (three rounds at most). Only a kept video is copied to the instance's folder and announced with chart.video-editor.video.ready.",
+  "schema": "alta.flow/0.1",
+  "id": "from-rushes",
+  "version": "0.1.0",
+  "title": { "en": "Edit a video from the rushes", "fr": "Monter une vidéo à partir des rushes" },
+  "summary": {
+    "en": "Chooses the clips of the indexed rushes for a brief, renders a 9:16 video with burnt subtitles and an even loudness, and hands it on once the owner keeps it.",
+    "fr": "Choisit les extraits des rushes indexés pour une demande, rend une vidéo en 9:16 avec sous-titres incrustés et volume égal, et la remet une fois que le propriétaire la garde."
+  },
+  "chart": "video-editor",
+  "requires": { "blocks": { "video-editor/rushes": "proposed" } },
+  "inputs": {
+    "brief": { "kind": "text", "required": false,
+      "label": { "en": "The brief", "fr": "La demande" },
+      "hint": { "en": "The hook, the subject, the duration and the networks: \"Hook: Stop doing burpees like this. The 3 faults, 25 s, for short videos.\"", "fr": "L'accroche, le sujet, la durée et les réseaux : « Accroche : Arrête de faire tes burpees comme ça. Les 3 fautes, 25 s, pour les vidéos courtes. »" } },
+    "thread": { "kind": "text", "required": false,
+      "label": { "en": "Thread", "fr": "Fil" },
+      "hint": { "en": "The id of the thread that asked for the video: th-k3v9q2m7x1pa", "fr": "L'identifiant du fil qui a demandé la vidéo : th-k3v9q2m7x1pa" } }
+  },
+  "on": [{ "event": "thread.opened", "when": { "task": "video", "to": "video-editor/editor" }, "inputs": { "thread": { "from": "thread" } },
+    "limit": { "runs": 6, "per": "24h", "over": "drop" } }],
+  "steps": [
+    { "id": "locate", "title": { "en": "Read the rushes folder and the look", "fr": "Lire le dossier de rushes et le style" }, "by": "agent", "agent": "editor", "brief": "briefs/locate.md",
+      "writes": ["settings"], "tools": ["knowledge.read", "fs.write"], "spends": "model", "timeout": "10m" },
+    { "id": "gather", "title": { "en": "Gather the indexed rushes", "fr": "Réunir les rushes indexés" }, "by": "script", "run": "scripts/gather.mjs",
+      "after": ["locate"], "reads": ["settings"], "writes": ["catalog"], "spends": "none", "timeout": "10m" },
+    { "id": "cut", "title": { "en": "Choose the clips and write the cut list", "fr": "Choisir les extraits et écrire la liste de montage" }, "by": "agent", "agent": "editor", "brief": "briefs/cut.md",
+      "after": ["gather"], "reads": ["brief", "thread", "settings", "catalog"], "writes": ["cut"],
+      "tools": ["fs.read", "fs.write", "knowledge.read", "knowledge.search", "thread.read"], "spends": "model", "timeout": "45m",
+      "retry": { "times": 1, "wait": "5m" } },
+    { "id": "render", "title": { "en": "Render the video", "fr": "Rendre la vidéo" }, "by": "script", "run": "scripts/render.mjs",
+      "after": ["cut"], "reads": ["settings", "cut"], "writes": ["video"], "spends": "none", "timeout": "1h" },
+    { "id": "review", "title": { "en": "Keep the video, or redo it with a note", "fr": "Garder la vidéo, ou la refaire avec une note" }, "by": "human", "ask": "review",
+      "brief": "briefs/review.md", "to": { "en": "the owner", "fr": "le propriétaire" }, "after": ["render"], "reads": ["video", "cut"],
+      "verdict": { "back": "cut", "max": 3 } },
+    { "id": "deliver", "title": { "en": "Put the kept video in its place", "fr": "Ranger la vidéo gardée" }, "by": "script", "run": "scripts/deliver.mjs",
+      "after": ["review"], "reads": ["video", "thread"], "writes": ["delivered"], "spends": "none", "timeout": "5m" },
+    { "id": "record", "title": { "en": "Record the video", "fr": "Consigner la vidéo" }, "by": "agent", "agent": "editor", "brief": "briefs/record.md",
+      "after": ["deliver"], "reads": ["brief", "thread", "cut", "delivered"], "writes": ["recorded"],
+      "tools": ["fs.read", "fs.write", "knowledge.write"], "spends": "model", "timeout": "15m", "retry": { "times": 1, "wait": "2m" } },
+    { "id": "announce", "title": { "en": "Say the video is ready", "fr": "Dire que la vidéo est prête" }, "by": "script", "run": "scripts/announce.mjs",
+      "after": ["record"], "reads": ["delivered", "recorded"], "writes": ["announced"], "spends": "none", "timeout": "5m",
+      "retry": { "times": 3, "wait": "2m" } }
+  ],
+  "outputs": ["video", "delivered", "announced"]
+}
