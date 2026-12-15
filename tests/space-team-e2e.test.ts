@@ -16,7 +16,8 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { launchServer, ROOT, sandboxEnv, type Running } from "./helpers/server";
 
 const A = "maison-lune", B = "atelier-nord";
-const env = sandboxEnv(undefined, { ALTA_CHARTS: join(ROOT, "modules"), FAKE_OPENCLAW_SCENARIO: "space-team" });
+// The mind of each instance is the model of this machine: the fake Ollama is installed (its own folder on the search path).
+const env = sandboxEnv(undefined, { ALTA_CHARTS: join(ROOT, "modules"), FAKE_OPENCLAW_SCENARIO: "space-team", ALTA_BIN_PATH: [join(ROOT, "tests/fakes/bin"), join(ROOT, "tests/fakes/ollama")].join(":") });
 const HOME = env.ALTA_USER_HOME;
 Object.assign(process.env, env);   // the in-process trigger of step 6 reads the same home as the server
 const SITE = join(HOME, "sites", A);
