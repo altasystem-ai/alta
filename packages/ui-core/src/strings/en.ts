@@ -572,6 +572,7 @@ export const en = {
   "flows.col.waiting": "Waiting for someone",
   "flows.col.engine": "Engine",
   "flows.runs.none": "No run yet",
+  "flows.row.space": "In the workspace {space}",
   "flows.runs.idle": "None running",
   "flows.runs.running": "{n} running",
   "flows.runs.asking": "{n} waiting for someone",

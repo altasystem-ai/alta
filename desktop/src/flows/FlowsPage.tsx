@@ -27,7 +27,7 @@ export function flowsSourceOf(session: Session, said: (mode: "live" | "demo") =>
   return session.demo ? flowsDemo() : flowsLiveOrDemo(flowsSource({ token: session.token }), flowsDemo(), said);
 }
 
-export function FlowsPage({ session, lang, route }: { session: Session; lang: Lang; route: FlowsRoute }) {
+export function FlowsPage({ session, lang, route, spaces }: { session: Session; lang: Lang; route: FlowsRoute; spaces?: Record<string, string> }) {
   const [example, setExample] = useState(session.demo);
   const source = useMemo(() => flowsSourceOf(session, m => setExample(m === "demo")), [session]);
   const [index, setIndex] = useState<FlowsIndex>();
@@ -50,7 +50,7 @@ export function FlowsPage({ session, lang, route }: { session: Session; lang: La
         <h1>{tr(lang, "flows.title")}</h1>
         <p className="lead">{tr(lang, "flows.lead")}</p>
         {notice}
-        {empty ? <FlowsEmpty lang={lang} /> : <AltaElement key={seen} tag="alta-flow-list" className="flows-block" attrs={{ noheading: true }} props={{ source }} on={{
+        {empty ? <FlowsEmpty lang={lang} /> : <AltaElement key={seen} tag="alta-flow-list" className="flows-block" attrs={{ noheading: true }} props={{ source, spaces }} on={{
           "alta-flow-open": (d: { flow: string }) => go({ flow: d.flow }),
           "alta-run-open": (d: { run: string; flow: string; key?: string }) => go({ flow: d.flow, run: d.run, key: d.key }),
           "alta-flow-start": (d: { flow: string }) => startFlow(d.flow),

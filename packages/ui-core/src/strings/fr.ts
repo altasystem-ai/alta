@@ -556,6 +556,7 @@ export const fr: Record<StringKey, string> = {
   "flows.col.waiting": "Attend quelqu'un",
   "flows.col.engine": "Moteur",
   "flows.runs.none": "Aucun run",
+  "flows.row.space": "Dans l’espace de travail {space}",
   "flows.runs.idle": "Aucun en cours",
   "flows.runs.running": "{n} en cours",
   "flows.runs.asking": "{n} en attente d'une personne",
