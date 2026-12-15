@@ -376,8 +376,12 @@ ProjectKit {
   generated?: path             a file only `generate` writes (never `install`): the check needs it too
   hooks?: path                 set as the repository's core.hooksPath after the install
   tools: { <mind provider>: <tool word> }
-  run: { <tool word>: { argv, verified, output } }   how the team is started once, headless (project.run): constant
-                               words, the request on standard input; only a verified entry runs
+  run: { <tool word>: { argv, verified, output, permissions? } }   how the team is started once, headless
+                               (project.run): constant words, the request on standard input; only a verified entry
+                               runs. permissions { file, allow, deny }: the team's own permission rules (its settings
+                               file in the project, permissions.allow / deny), each checked (a tool name, a pattern of
+                               plain words, 64 a list at most), passed after the two flags: a headless run in a folder
+                               never trusted ignores the folder's settings
   toolList?: { file, template } the tool list Alta seeds once, while it is still the template byte for byte
   reads: { backlog?, decisions?, reports?, questions?, models? }   where project.read reads each, inside the folder
 }

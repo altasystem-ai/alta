@@ -89,7 +89,29 @@ interface KitRun {
   verified: boolean;
   /** How its standard output reads: `claude-json` (the one JSON object of `claude -p --output-format json`). */
   output: "claude-json";
+  /**
+   * Where the team keeps the permissions it gives itself (`permissions.allow` and `permissions.deny` of a JSON file in
+   * the project), and the flags that pass them to the tool: a headless run in a folder the tool has never been told
+   * to trust ignores the permissions of the folder's own settings. Each rule is checked (`permissionRuleProblem`).
+   */
+  permissions?: { file: string; allow: string; deny: string };
 }
+```
+
+### `RUN_RULES_MAX` <Badge type="info" text="const" />
+
+The most permission rules a run passes, each list.
+
+```ts
+const RUN_RULES_MAX = 64
+```
+
+### `permissionRuleProblem` <Badge type="info" text="const" />
+
+Why a permission rule read in the project is not passed on, or undefined when it is.
+
+```ts
+const permissionRuleProblem = (r: unknown): string | undefined => …
 ```
 
 ### `REQUEST_MAX` <Badge type="info" text="const" />

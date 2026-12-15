@@ -38,6 +38,32 @@ import { lastJson, runProgram } from "./proc.mjs";
  * started from a server that itself runs under such a session would take them and refuse every change. The run gets
  * the owner's environment without them, as a fresh terminal would.
  */
+/**
+ * The permissions the team gives itself (`permissions.allow` and `permissions.deny` of its settings file in the
+ * project), as the tool's own flags: a headless run in a folder the tool was never told to trust ignores the folder's
+ * settings. Each rule is one argument, checked (a tool name, a pattern of plain words); a rule that is not is left out
+ * and said in the run's log. No file, or none readable: no flag, the tool's own defaults.
+ */
+export function teamPermissions(run, path) {
+  const out = { args: [], dropped: [] };
+  if (!run?.permissions) return out;
+  const file = projectFile(path, run.permissions.file);
+  if (!file || !existsSync(file)) return out;
+  let doc;
+  try { doc = JSON.parse(readFileSync(file, "utf8")); } catch { out.dropped.push(`${run.permissions.file} is not JSON`); return out; }
+  for (const [list, flag] of [["allow", run.permissions.allow], ["deny", run.permissions.deny]]) {
+    const all = Array.isArray(doc?.permissions?.[list]) ? doc.permissions[list] : [];
+    const kept = [];
+    for (const r of all) {
+      const why = K.permissionRuleProblem(r);
+      if (why || kept.length >= K.RUN_RULES_MAX) out.dropped.push(`${list}: ${String(r).slice(0, 60)}${why ? `: ${why}` : ": too many"}`);
+      else kept.push(r);
+    }
+    if (kept.length) out.args.push(flag, ...kept);
+  }
+  return out;
+}
+
 export const PARENT_SESSION = /^(CLAUDECODE|CLAUDE_CODE_[A-Z0-9_]*)$/;
 
 const IN = await core("runs/inputs.ts");
@@ -200,7 +226,10 @@ export default {
     const how = toolOf(kit, listedTools(kit, proj.path), a);
     if (!how.run) return { ok: false, error: `unsupported: ${how.unsupported}`, message: say(`The team cannot be started in ${toolName(how.tool)} yet: ${how.unsupported}.`, `L'équipe ne peut pas encore être lancée dans ${toolName(how.tool)} : ${how.unsupported}.`) };
     const before = await gitState(proj.path, signal);
-    const [prog, ...args] = how.run.argv;
+    const [prog, ...words] = how.run.argv;
+    const rules = teamPermissions(how.run, proj.path);
+    for (const x of rules.dropped) log?.(`a permission of the team is not passed on (${x})`);
+    const args = [...words, ...rules.args];
     log?.(`asking the team of ${proj.id} with ${how.tool}`);
     const startedAt = new Date().toISOString();
     const request = Buffer.from(String(a.request), "utf8");

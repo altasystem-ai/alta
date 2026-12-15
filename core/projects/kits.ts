@@ -64,7 +64,21 @@ export interface KitRun {
   verified: boolean;
   /** How its standard output reads: `claude-json` (the one JSON object of `claude -p --output-format json`). */
   output: "claude-json";
+  /**
+   * Where the team keeps the permissions it gives itself (`permissions.allow` and `permissions.deny` of a JSON file in
+   * the project), and the flags that pass them to the tool: a headless run in a folder the tool has never been told
+   * to trust ignores the permissions of the folder's own settings. Each rule is checked (`permissionRuleProblem`).
+   */
+  permissions?: { file: string; allow: string; deny: string };
 }
+
+/** The most permission rules a run passes, each list. */
+export const RUN_RULES_MAX = 64;
+/** A permission rule a run passes as one argument: a tool name, and optionally a pattern of plain words in brackets. */
+const RULE = /^[A-Za-z][A-Za-z0-9_]{0,63}(\([A-Za-z0-9 _.:*\/@~=,+-]{1,200}\))?$/;
+/** Why a permission rule read in the project is not passed on, or undefined when it is. */
+export const permissionRuleProblem = (r: unknown): string | undefined =>
+  typeof r !== "string" ? "not a string" : RULE.test(r) ? undefined : "a tool name, with a pattern of plain words in brackets";
 
 /** The longest request `project.run` takes, in characters. */
 export const REQUEST_MAX = 4000;
@@ -93,7 +107,8 @@ const ARCHITECTURE: ProjectKit = {
   // `acceptEdits` lets it change files in the folder, and any command runs only if the team's own .claude/settings.json
   // allows it (a headless run cannot ask, so anything else is refused, never skipped).
   run: {
-    "claude-code": { argv: ["claude", "-p", "--output-format", "json", "--permission-mode", "acceptEdits", "--append-system-prompt", HEADLESS_NOTE], verified: true, output: "claude-json" },
+    "claude-code": { argv: ["claude", "-p", "--output-format", "json", "--permission-mode", "acceptEdits", "--append-system-prompt", HEADLESS_NOTE], verified: true, output: "claude-json",
+      permissions: { file: "agents-structure/adapters/claude-code/settings.base.json", allow: "--allowedTools", deny: "--disallowedTools" } },
   },
   toolList: { file: "agents-structure/adapters/tools.json", template: "core/file-templates/tools.json" },
   reads: {
@@ -135,6 +150,7 @@ export function kitTableProblems(): string[] {
       if (!r.argv.length || r.argv.some(a => typeof a !== "string" || !a || /[\n;|&`$]/.test(a))) out.push(`${id}: run.${t} is a list of plain words`);
       if (r.argv.some(a => a.startsWith("{"))) out.push(`${id}: run.${t} takes no placeholder: the request goes on standard input`);
       if (r.argv.some(a => RUN_REFUSED_WORDS.some(w => a.includes(w)))) out.push(`${id}: run.${t} never skips the team's permissions`);
+      if (r.permissions && (!rel(r.permissions.file) || !/^--[a-zA-Z-]+$/.test(r.permissions.allow) || !/^--[a-zA-Z-]+$/.test(r.permissions.deny))) out.push(`${id}: run.${t}.permissions: a path inside the project and two flags`);
       if (typeof r.verified !== "boolean") out.push(`${id}: run.${t}.verified is true or false`);
     }
     for (const p of [k.marker, k.generated, k.hooks, k.toolList?.file, ...Object.values(k.reads)]) if (p !== undefined && !rel(p)) out.push(`${id}: ${p} is a path inside the project`);

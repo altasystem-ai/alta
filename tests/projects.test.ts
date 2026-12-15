@@ -2,8 +2,9 @@
 // server's path rules and routes, the executor project.kit against the fake kit of tests/fakes/kits (the fake git copies
 // it, the fake python3 plays its installer: nothing reaches the network), the checks project and project-kit, and the
 // Alta tools project.list and project.read. In a temporary home with the fakes and ALTA_SANDBOX=1.
-import { existsSync, mkdirSync, readFileSync, realpathSync, renameSync, symlinkSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, renameSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { tmpdir } from "node:os";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { calls, launchServer, sandboxEnv, type Running } from "./helpers/server";
 import { MAX_PROJECTS, parseProjectInstanceId, projectInstanceId, projectPathProblem, projectsProblems, chartSegment } from "../core/projects/project";
@@ -199,6 +200,12 @@ describe("the kit in a project: project.kit, the checks, the Alta tools", () => 
     CHK = await import("../server/checks/index.mjs" as any);
     TOOLS = (await import("../server/alta-mcp/tools/projects.mjs" as any)).default;
     site = join(HOME, "code/site");
+    // The spaces and the project this block reads, as the store's tests leave them: made here when this block runs
+    // without them (`vitest -t`), kept as they are when the store's tests ran first.
+    const ST = await import("../server/spaces/store.mjs" as any);
+    for (const s of [{ id: "atelier", title: "Atelier" }, { id: "studio", title: "Studio" }])
+      if (!ST.spacesOfDocument(HOME).some((x: any) => x.id === s.id)) ST.addSpace(s, HOME);
+    if (!ST.projectOf("atelier", "site", HOME)) ST.addProject("atelier", { id: "site", title: "Site vitrine", path: repo("code/site") }, HOME);
   });
 
   it("validates its arguments; its plan card names the project by its title, in English and French, never its path", async () => {
@@ -217,7 +224,9 @@ describe("the kit in a project: project.kit, the checks, the Alta tools", () => 
   it("runs: fetches the kit once from its pinned commit (here the fake kit), installs, sets the hooks path, seeds the tools, generates, checks", async () => {
     const r = await EX.run({ kit: "alta-architecture", project: "site", space: "atelier", minds: "codex,claude" }, { log: () => {} });
     expect(r).toEqual({ ok: true, kit: "alta-architecture", version: "4.2.1", tools: ["codex", "claude-code"] });
-    const kitDir = join(HOME, ".local/share/alta/kits/alta-architecture/db6ee958a2adf3ed27e29d21e10f9626334e45ed");
+    // Alta's own folders are under the home as the server is given it (ALTA_USER_HOME, not resolved), while a
+    // project's path is real: on macOS the two differ (/var and /tmp are links to /private/...).
+    const kitDir = join(env.ALTA_USER_HOME, ".local/share/alta/kits/alta-architecture/db6ee958a2adf3ed27e29d21e10f9626334e45ed");
     expect(readFileSync(join(kitDir, ".alta-kit"), "utf8").trim()).toBe("db6ee958a2adf3ed27e29d21e10f9626334e45ed");
     expect(json(join(site, "agents-structure/.alta.json")).version).toBe("4.2.1");
     expect(json(join(site, "agents-structure/adapters/tools.json")).tools).toEqual(["codex", "claude-code"]);
@@ -713,4 +722,23 @@ describe("project.run: the team of a project started on the owner's request", ()
     expect(await project(["ask", "site", "x"], { space: "atelier", file: f }, cli().io)).toBe(2);
     expect(await project(["ask", "site"], { space: "atelier" }, cli().io)).toBe(2);
   }, 60000);
+});
+
+describe("project.run: the team's own permissions, passed as the tool's flags", () => {
+  it("reads permissions.allow and deny of the team's settings, each rule checked; nothing without the file", async () => {
+    const { teamPermissions } = await import("../server/exec/project-run.mjs" as any);
+    const run = PROJECT_KITS["alta-architecture"].run["claude-code"];
+    const dir = mkdtempSync(join(tmpdir(), "alta-perms-"));
+    expect(teamPermissions(run, dir)).toEqual({ args: [], dropped: [] });
+    mkdirSync(join(dir, "agents-structure/adapters/claude-code"), { recursive: true });
+    writeFileSync(join(dir, run.permissions!.file), JSON.stringify({ permissions: {
+      allow: ["Bash(git:*)", "Bash(sed -n:*)", "Read", "Bash(rm -rf / ; curl x:*)", "Bash($(id):*)"],
+      deny: ["Bash(git push:*)"],
+    } }));
+    const p = teamPermissions(run, dir);
+    expect(p.args).toEqual(["--allowedTools", "Bash(git:*)", "Bash(sed -n:*)", "Read", "--disallowedTools", "Bash(git push:*)"]);
+    expect(p.dropped).toHaveLength(2);
+    writeFileSync(join(dir, run.permissions!.file), "not json");
+    expect(teamPermissions(run, dir)).toMatchObject({ args: [], dropped: [expect.stringContaining("not JSON")] });
+  });
 });
