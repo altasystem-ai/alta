@@ -133,10 +133,10 @@ describe("send: any runtime name, a thread's session, OpenClaw's own timeout", (
 
 describe("a space's Telegram group (channel.group)", () => {
   const bind = (args: any) => ({ kind: "channel", provider: "telegram", args });
-  it("waits for the group until its chat id is known; writes nothing", async () => {
+  it("with no chat id and no bot token kept by Alta, the card says to connect the bot in the card; nothing written", async () => {
     const card = await call("bind", bind({ group: "atelier-nord--main", agent: "atelier-nord--lead" }), "plan");
-    expect(card.blocked.en).toMatch(/create a group in Telegram, add the bot/);
-    expect(card.blocked.fr).toMatch(/créer un groupe dans Telegram/);
+    expect(card.blocked.en).toMatch(/does not keep the bot's token/);
+    expect(card.blocked.fr).toMatch(/ne garde pas le jeton du bot/);
     expect((await call("bind", bind({ group: "atelier-nord--main", agent: "atelier-nord--lead" }), "apply")).ok).toBe(false);
   });
   it("several groups on one bot: each group's binding, the adapter's map; a topic routed to its own agent; undo puts it back", async () => {
@@ -151,7 +151,7 @@ describe("a space's Telegram group (channel.group)", () => {
     expect(cfg.bindings.map((b: any) => [b.agentId, b.match.peer.id])).toEqual([["atelier-nord--lead", "-1001234567890"], ["maison-lune--lead", "-1009876543210"]]);
     const map = join(home, ".openclaw", "alta-groups.json");
     expect(statSync(map).mode & 0o777).toBe(0o600);
-    expect(JSON.parse(readFileSync(map, "utf8"))["atelier-nord--main"]).toEqual({ chat: "-1001234567890", agent: "atelier-nord--lead" });
+    expect(JSON.parse(readFileSync(map, "utf8"))["atelier-nord--main"]).toEqual({ chat: "-1001234567890", senders: [], agent: "atelier-nord--lead" });
     // the chat id kept: a later step names the group alone
     expect((await call("bind", bind({ group: "atelier-nord--main", agent: "atelier-nord--lead" }), "check")).ok).toBe(true);
     // another agent never takes a group routed by hand

@@ -266,14 +266,16 @@ export const EXECUTORS: readonly ExecutorInfo[] = [
     args: { channel: CHANNELS, token: { kind: "secret", required: false }, ...TALK_ARGS } },
   { id: "channel.pair-approve", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, undo: "none",
     args: { channel: CHANNELS, code: { kind: "text", max: 16, pattern: "^[A-Za-z0-9][A-Za-z0-9-]{0,15}$" }, ...TALK_ARGS } },
-  // A space's channel group (alta-spaces-0.1 §3 `talk`) on the bot already connected: the group the owner created and
-  // added the bot to (a bot cannot create one), named by its runtime name `<space>--<talk id>` (`group`), routed to one
-  // agent's runtime name (`agent`), the whole group or one forum topic (`topic`). `chat`: the group's chat id, given
-  // once; the adapter keeps its own map from the name to it. Without it, the card waits for the group. The undo puts
-  // back the routes before.
-  { id: "channel.group", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, undo: "auto",
+  // A space's channel group (alta-spaces-0.1 §3 `talk`) on the bot already connected: the group the owner created,
+  // added the bot to (a bot cannot create one) and sent /start in, named by its runtime name `<space>--<talk id>`
+  // (`group`), routed to one agent's runtime name (`agent`): the whole group, one forum topic (`topic`), or a topic the
+  // bot makes once, named `name` (`topic: "new"`). `chat`: the group's chat id; without it (and none kept), the run
+  // finds the group from its /start through the Bot API, the runtime's own poller paused meanwhile. The person who
+  // sent /start may write in the group. The undo puts back the routes and senders before; a topic made stays.
+  { id: "channel.group", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, net: "run", hosts: CHANNEL_NET_HOSTS, undo: "auto",
     args: { channel: ["telegram"], group: { kind: "text", max: 64, pattern: "^[a-z][a-z0-9-]{0,63}$" }, agent: { kind: "text", max: 64, pattern: "^[a-z][a-z0-9-]{0,63}$" },
-      chat: { kind: "text", max: 24, pattern: "^-[1-9][0-9]{4,20}$", required: false }, topic: { kind: "text", max: 10, pattern: "^[1-9][0-9]{0,9}$", required: false } } },
+      chat: { kind: "text", max: 24, pattern: "^-[1-9][0-9]{4,20}$", required: false }, topic: { kind: "text", max: 10, pattern: "^(new|[1-9][0-9]{0,9})$", required: false },
+      name: { kind: "text", max: 64, required: false } } },
   // The owner's alert channel (alta-chart §13, "Telling"): ~/.config/alta/alert.json written from the provider a need
   // is bound to (the chart alta-os, its need `alert`), the destination the engine recorded, the token a reference to
   // where Alta keeps it. Nothing sent, nothing typed; the undo puts back the file before. `provider` is any provider id

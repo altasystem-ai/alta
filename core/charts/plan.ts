@@ -654,7 +654,9 @@ function installSteps(chart: Chart, o: PlanOptions) {
     if (!s || placed.has(`signin-${id}`)) return;
     for (const r of s.requires ?? []) if (r.startsWith("signin:")) placeSignin(r.slice(7), group);
     const args = resolveRefs(s.args as Record<string, unknown>, chosen);
-    // A channel group of the space (RFC 0020 §8): its connection names the group; its proof reads that group.
+    // A channel group of the space (RFC 0020 §8): its connection names the group.
+    // A group's people are allowed by the group step (the sender of its /start), never by a DM pairing code: no pairing.
+    if (group && s.use === "channel.pair-approve") return;
     const grouped = group && (s.use === "channel.connect" || s.use === "channel.pair-approve");
     if (grouped) { args.space = o.space ?? "default"; args.talk = group; }
     const asked = askedInputs(s.use, args);
@@ -670,9 +672,30 @@ function installSteps(chart: Chart, o: PlanOptions) {
       id: `signin-${id}`, kind: "action",
       ...(chartSignins.has(id) ? { title: signinTitle(s.use, s.args ?? {}, id), ...(s.why ? { hint: s.why as T2 } : {}) } : { title: (s.why as T2) ?? t(`Sign in: ${id}`, `Connexion : ${id}`) }),
       ...(asked.inputs.length ? { inputs: asked.inputs } : {}),
-      run: { do: s.use, args: { ...args, ...asked.args } }, check: grouped && s.proof?.type === "channel" ? { ...s.proof, group: runtimeName(o.space ?? "default", group) } as Check : s.proof,
+      // The bot's own proof: the group is proven by the group step (placeGroup), once it is found.
+      run: { do: s.use, args: { ...args, ...asked.args } }, check: s.proof,
     } as Step);
     owner = before;
+  };
+  // The group of the space a channel need goes to (RFC 0020 §8), routed to the instance's agent: the group the owner
+  // created and sent /start in, found by the run, and a topic of its own for the agent, made by the bot (channel.group).
+  const placeGroup = (n: string, prov: string, group: string) => {
+    // A provider whose groups a runtime routes (the executor's `channel`); `inbox` has no group to connect.
+    if (prov !== "telegram") return;
+    // The agent that talks on this need (its `channel`), else the chart's first agent.
+    const agent = (chart.agents ?? []).find(x => x.channel === `need:${n}`) ?? (chart.agents ?? [])[0];
+    if (!agent) return;
+    const space = o.space ?? "default";
+    const g = runtimeName(space, group), ag = runtimeName(space, agent.id);
+    const nm = (typeof agent.name === "string" ? agent.name : agent.name?.en) || agent.id;
+    push({
+      id: `need-${n}-group`, kind: "action",
+      title: t(`Give ${nm} a topic in the Telegram group`, `Donner à ${nm} un sujet dans le groupe Telegram`),
+      hint: t("In Telegram: create the group, add the bot, turn Topics on, make the bot an admin with “Manage topics”, then send /start in the group. Alta finds the group by itself; a group already found is used again.",
+        "Dans Telegram : créer le groupe, y ajouter le bot, activer les sujets, rendre le bot admin avec « Gérer les sujets », puis envoyer /start dans le groupe. Alta trouve le groupe tout seul ; un groupe déjà trouvé sert de nouveau."),
+      run: { do: "channel.group", args: { channel: prov, group: g, agent: ag, topic: "new", name: nm.slice(0, 64) } },
+      check: { type: "channel", id: prov, group: g, agent: ag } as Check,
+    } as Step);
   };
   const placeNeed = (n: string) => {
     const b = bindings[n];
@@ -685,7 +708,7 @@ function installSteps(chart: Chart, o: PlanOptions) {
     // The provider's sign-ins (when it must be connected), then the sites of a browser, then the bind into the runtime.
     // A channel need that goes to a group of its space connects that group, once per space (RFC 0020 §8).
     const group = b.kind === "channel" ? o.talk?.[n] : undefined;
-    if (group) for (const ps of provider(b.provider)?.signins ?? []) placeSignin(ps.id, group);
+    if (group) { for (const ps of provider(b.provider)?.signins ?? []) placeSignin(ps.id, group); placeGroup(n, b.provider as string, group); }
     else if (connects(b)) for (const ps of provider(b.provider)?.signins ?? []) placeSignin(ps.id);
     // The sites of a browser need: the owner signs in to each one in the bound browser, by hand (`human: external`:
     // the password goes to the site only). No read-only check sees a browser session yet: the owner's word proves it.
