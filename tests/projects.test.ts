@@ -512,7 +512,8 @@ describe("project.run: the team of a project started on the owner's request", ()
   };
 
   beforeAll(async () => {
-    const e = sandboxEnv(undefined, { ALTA_KIT_SOURCE_ALTA_ARCHITECTURE: join(ROOT, "tests/fakes/kits/alta-architecture") });
+    // The server runs as if under a coding tool's own session: the team must not inherit it.
+    const e = sandboxEnv(undefined, { ALTA_KIT_SOURCE_ALTA_ARCHITECTURE: join(ROOT, "tests/fakes/kits/alta-architecture"), CLAUDECODE: "1", CLAUDE_CODE_ENTRYPOINT: "cli" });
     home = realpathSync(e.ALTA_USER_HOME);
     on = await launchServer(["--allow-install", "--allow-projects"], { env: e, home: e.ALTA_USER_HOME });
     const d = sandboxEnv();
@@ -641,6 +642,7 @@ describe("project.run: the team of a project started on the owner's request", ()
     expect(c.some(x => x.argv.some(a => a.includes("contact page")))).toBe(false);
     const stdin = c.filter(x => x.bin === "claude-stdin").at(-1) as any;
     expect(stdin).toMatchObject({ bytes: Buffer.byteLength(request), cwd: site });
+    expect(stdin.session).toEqual([]);
     const journal = readFileSync(join(home, ".local/share/alta/world/logs/runs.jsonl"), "utf8").trim().split("\n").map(l => JSON.parse(l)).filter(e => e.executor === "project.run" && e.run === run.id);
     expect(journal.map(e => [e.event, e.space, e.project])).toEqual([["start", "atelier", "site"], ["end", "atelier", "site"]]);
     expect(JSON.stringify(journal)).not.toContain("contact page");

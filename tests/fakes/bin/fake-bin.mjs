@@ -74,7 +74,7 @@ async function claudePaste() {
 /** Claude Code's headless run (`claude -p`), the prompt read on stdin. */
 async function claudeHeadless(argv) {
   const request = await readStdin();
-  logCall("claude-stdin", [], { bytes: Buffer.byteLength(request), cwd: process.cwd(), flags: argv.filter(a => a.startsWith("--")) });
+  logCall("claude-stdin", [], { bytes: Buffer.byteLength(request), cwd: process.cwd(), flags: argv.filter(a => a.startsWith("--")), session: Object.keys(process.env).filter(k => /^(CLAUDECODE|CLAUDE_CODE_)/.test(k)) });
   if (!request.trim()) { err("Error: Input must be provided either through stdin or as a prompt argument when using --print\n"); process.exit(1); }
   if (/crash/.test(request)) { err("fake claude: crashed\n"); process.exit(1); }
   const first = request.split("\n").find(l => l.trim()) ?? "";
