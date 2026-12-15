@@ -17,12 +17,12 @@ a project chart (RFC 0029, `rfcs/0029-projects.md`).
 
 | Agent | Does | Mind | Permissions |
 |---|---|---|---|
-| `cto` | answers the owner on the channel about the projects, keeps `projects.md`, records decisions across projects (skill `tech-decision`), writes requests for a project's team (skill `team-request`) | the need `mind`, tier `strong` (RFC 0028): Claude, ChatGPT or Gemini, chosen at install | read, write and edit in its workspace, send on the channel; no shell, no browser, no secrets, no other agent |
+| `cto` | answers the space's lead through threads (tasks `tech-question`, `team-request`), keeps `projects.md`, records decisions across projects (skill `tech-decision`), writes requests for a project's team (skill `team-request`) | the need `mind`, tier `strong` (RFC 0028): Claude, ChatGPT or Gemini, chosen at install | read, write and edit in its workspace, read the space's knowledge, threads with the lead; no channel, no shell, no browser, no secrets |
 
-## What comes with the RFCs in progress
+## Spaces and projects
 
-- **One CTO per activity.** With spaces (RFC 0020), the chart is installed once per space and holds the role `cto`.
-  Until then a machine holds one CTO.
+- **One CTO per space** (RFC 0020): the chart is installed once per space, holds the role `cto` and needs the
+  space's lead (`space.requires: ["lead"]`, the chart `team-lead`).
 - **Reading the projects.** With RFC 0029 the CTO gets the Alta tools `project.list` and `project.read` (read only,
   bounded to the team's files) and the owner starts a team on a request through a plan card. Until then the CTO
-  works from what the owner tells it and keeps it in `projects.md`.
+  works from what the lead tells it and keeps it in `projects.md`.

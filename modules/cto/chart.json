@@ -8,8 +8,8 @@
     "fr": "CTO"
   },
   "summary": {
-    "en": "The technical lead of an activity: keeps the picture of its software projects, the decisions that cross them, and writes the requests each project's development team works on.",
-    "fr": "Le responsable technique d'une activité : tient l'état de ses projets logiciels et les décisions qui les traversent, et écrit les demandes sur lesquelles travaille l'équipe de développement de chaque projet."
+    "en": "The technical lead of a space: keeps the picture of its software projects and the decisions that cross them, answers the lead, and writes the requests each project's development team works on.",
+    "fr": "Le responsable technique d'un espace : tient l'état de ses projets logiciels et les décisions qui les traversent, répond au responsable de l'espace, et écrit les demandes sur lesquelles travaille l'équipe de développement de chaque projet."
   },
   "why": {
     "en": "Each project keeps its own team in its repository; one agent keeps the whole picture, answers about it and prepares the work, without writing in any repository.",
@@ -31,7 +31,7 @@
     "work"
   ],
   "icon": "icon.png",
-  "locality": "local-first",
+  "locality": "local",
   "support": {
     "platforms": [
       {
@@ -56,6 +56,21 @@
   "capabilities": [
     "install"
   ],
+  "space": {
+    "scope": "space",
+    "roles": {
+      "cto": "cto"
+    },
+    "requires": [
+      "lead"
+    ]
+  },
+  "knowledge": {
+    "reads": [
+      "offer",
+      "goals"
+    ]
+  },
   "needs": {
     "mind": {
       "tier": "strong",
@@ -67,12 +82,6 @@
       "why": {
         "en": "The CTO weighs technical choices across projects: a strong model.",
         "fr": "Le CTO pèse des choix techniques entre projets : un modèle fort."
-      }
-    },
-    "channel": {
-      "why": {
-        "en": "The CTO answers the owner on this channel.",
-        "fr": "Le CTO répond au propriétaire sur ce canal."
       }
     }
   },
@@ -94,30 +103,78 @@
         "AGENTS.md"
       ],
       "model": "need:mind",
-      "channel": "need:channel",
       "permissions": {
         "tools": {
           "allow": [
             "fs.read",
             "fs.write",
             "fs.edit",
-            "channel.send"
+            "knowledge.read",
+            "knowledge.search",
+            "thread.open",
+            "thread.read"
           ],
           "deny": [
             "shell.run",
             "web.browse",
+            "web.fetch",
+            "web.search",
             "secrets.use",
-            "agent.send"
+            "agent.send",
+            "channel.send",
+            "media.make"
           ]
-        },
-        "channels": [
-          "need:channel"
-        ]
+        }
       },
       "skills": [
         "tech-decision",
         "team-request"
-      ]
+      ],
+      "threads": {
+        "answer": [
+          {
+            "role": "lead"
+          }
+        ],
+        "open": [
+          {
+            "role": "lead"
+          }
+        ],
+        "tasks": [
+          {
+            "name": "tech-question",
+            "title": {
+              "en": "Answer a technical question",
+              "fr": "Répondre à une question technique"
+            },
+            "summary": {
+              "en": "The question, the projects it concerns, and what the answer will decide.",
+              "fr": "La question, les projets concernés, et ce que la réponse décidera."
+            },
+            "result": "note",
+            "timeout": "1h"
+          },
+          {
+            "name": "team-request",
+            "title": {
+              "en": "Prepare a request for a project's team",
+              "fr": "Préparer une demande pour l'équipe d'un projet"
+            },
+            "summary": {
+              "en": "The project, the owner's own words, and when it is wanted.",
+              "fr": "Le projet, les mots du propriétaire, et la date voulue."
+            },
+            "result": "files",
+            "timeout": "1h"
+          }
+        ],
+        "limits": {
+          "turns": 6,
+          "perDay": 10,
+          "timeout": "1h"
+        }
+      }
     }
   ],
   "skills": [
@@ -146,8 +203,7 @@
         "agent": "cto"
       },
       "requires": [
-        "need:mind",
-        "need:channel"
+        "need:mind"
       ],
       "undo": "archive",
       "proof": [
@@ -169,10 +225,6 @@
       {
         "type": "agent",
         "id": "cto"
-      },
-      {
-        "type": "need",
-        "id": "channel"
       }
     ],
     "alive": [

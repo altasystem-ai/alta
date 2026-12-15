@@ -13,7 +13,7 @@ how.
 ## Steps
 
 1. Name the project. One request concerns one project; work on two projects is two requests.
-2. Collect the owner's exact words. Ask at most three questions when the goal or the "done when" is unclear.
+2. Collect the owner's exact words, as the lead passed them on. Ask at most three questions when the goal or the "done when" is unclear.
 3. Write `requests/YYYY-MM-DD-<project>-<topic>.md`:
 
 ```markdown
@@ -28,7 +28,7 @@ how.
 ```
 
 4. Add a line to the project's section of `projects.md`: the date, the topic, "ready to start".
-5. Tell the owner the request is ready, in one line, and that starting the team is their call.
+5. Answer the thread with the path of the request, in one line, and say that starting the team is the owner's call.
 
 ## Traps to avoid
 
