@@ -14,7 +14,7 @@ type JourneyEl = HTMLElement & {
 };
 type Beat = { id: string; quest?: string; say?: { en?: string; fr?: string } };
 
-export function ChartSetup({ session, lang, chart, step, go }: { session: Session; lang: Lang; chart: string; step?: string; go?(page: "setup"): void }) {
+export function ChartSetup({ session, lang, chart, step, space, go }: { session: Session; lang: Lang; chart: string; step?: string; space?: string; go?(page: "setup"): void }) {
   // One step of a chart (a todo of System), or one chart's install. The
   // step's guide needs the served game (which quest serves the step; the chart's install quest asked, which a chart
   // the setup played is served only on ask); until it is read, nothing is drawn.
@@ -25,7 +25,7 @@ export function ChartSetup({ session, lang, chart, step, go }: { session: Sessio
   useEffect(() => {
     let gone = false;
     (async () => {
-      if (step) return stepGuide(await session.client.game(false, [chart]), chart, step) ?? chartGuide(chart);
+      if (step) return stepGuide(await session.client.game(false, [chart]), chart, step, space) ?? chartGuide(chart, space);
       let first: string[] = [];
       for (let i = 0; i < 4; i++) {
         const next = missingRequires(await session.client.game(false, [...first, chart]), chart);
@@ -35,7 +35,7 @@ export function ChartSetup({ session, lang, chart, step, go }: { session: Sessio
       return installGuide(chart, first);
     })().then(g => { if (!gone) setGuide(g); }, () => { if (!gone) setGuide(chartGuide(chart)); });
     return () => { gone = true; };
-  }, [session, chart, step]);
+  }, [session, chart, step, space]);
   const box = useRef<HTMLDivElement>(null);
   const el = useRef<JourneyEl | null>(null);
   const [missing, setMissing] = useState<Beat[]>([]);

@@ -1162,6 +1162,20 @@
   "anchor": "chart-data-only"
  },
  {
+  "id": "chart.bundle",
+  "standard": "chart",
+  "space": "protocol",
+  "summary": "A bundle chart lists fewer than 2 or more than 12 charts, lists one twice or only optional ones, has a section of its own (parts, agents, needs, values, proofs...), asks for a capability, or lists a chart of a kind a bundle cannot hold (system, runtime, package, bundle) or of a space scope in a bundle of the machine scope.",
+  "anchor": "chart-bundle"
+ },
+ {
+  "id": "chart.bundle-roles",
+  "standard": "chart",
+  "space": "protocol",
+  "summary": "Two members of a bundle give the same role in the space (one would be refused at its install, RoleTaken), or (a warning) a member requires a role a member listed after it gives.",
+  "anchor": "chart-bundle-roles"
+ },
+ {
   "id": "chart.extension",
   "standard": "chart",
   "space": "protocol",

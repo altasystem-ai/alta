@@ -22,11 +22,17 @@ export const pageOf = (hash: string): Page => {
   const p = hash.slice(1).split(/[/?]/)[0];
   return (PAGES as readonly string[]).includes(p) ? (p as Page) : "setup";
 };
-const SETUP = /^#setup\/([a-z0-9][a-z0-9-]{0,63})(?:\/([a-z0-9][a-z0-9-]{0,63}))?$/;
+// An instance of a space other than `default` names its space: `#setup/<chart>/<step>?space=<space>` (as `#charts…` does).
+const SETUP = /^#setup\/([a-z0-9][a-z0-9-]{0,63})(?:\/([a-z0-9][a-z0-9-]{0,63}))?(?:\?space=([a-z][a-z0-9-]{1,31}))?$/;
 /** The chart whose install `#setup/<chart>` (or one step of it, `#setup/<chart>/<step>`) asks for, or undefined. */
 export const chartOf = (hash: string): string | undefined => SETUP.exec(hash)?.[1];
 /** The step of the chart `#setup/<chart>/<step>` asks for, or undefined. */
 export const stepOf = (hash: string): string | undefined => SETUP.exec(hash)?.[2];
+/** The space of the instance `#setup/<chart>…?space=<space>` asks for; undefined for the machine scope and `default`. */
+export const setupSpaceOf = (hash: string): string | undefined => SETUP.exec(hash)?.[3];
+/** The address of Setup over a chart, or one of its steps, of an instance of `space` (left out: the machine scope, `default`). */
+export const setupHash = (chart: string, step?: string, space?: string): string =>
+  `#setup/${chart}${step ? `/${step}` : ""}${space && space !== "default" && space !== "machine" ? `?space=${space}` : ""}`;
 
 /**
  * What `#charts…` opens: the catalog (`#charts`), the page of a chart added (`#charts/<chart>`), or the drawer that adds

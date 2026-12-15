@@ -14,7 +14,7 @@ import {
   type DecisionsSource, type FileView, type Notify, type PickView, type RunDetail, type RunSummary, type SpacesSource,
 } from "@altasystem/ui-core";
 import { decisionsDemo } from "@altasystem/ui-core/testing";
-import { flowsHash, spacesHash } from "../chrome/pages";
+import { flowsHash, setupHash, spacesHash } from "../chrome/pages";
 import { textIn, type Lang } from "../i18n/strings";
 import { takeToken } from "../journey/session";
 import { refusalOf } from "./SpacesPage";
@@ -239,7 +239,7 @@ function DecisionOpen(p: Loaded & { id: string }) {
               {target?.kind === "todo" && (
                 <div className="decisions-elsewhere" data-part="todo">
                   <p>{t(lang, "todo")}</p>
-                  <a className="link link-strong" href={`#setup/${target.chart}/${target.step}`}>{t(lang, "todo.open")}</a>
+                  <a className="link link-strong" href={setupHash(target.chart, target.step, d.space)}>{t(lang, "todo.open")}</a>
                 </div>
               )}
             </div>

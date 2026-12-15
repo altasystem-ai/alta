@@ -142,6 +142,22 @@ export interface SystemRelease {
   sync: SyncStatus;
   health: HealthStatus;
   objects: SystemObject[];
+  /** A bundle's members (RFC 0037): each chart it lists, and its instance's axes here, or `installed: false`. */
+  members?: SystemMember[];
+}
+
+/** A member of a bundle as the machine's document says it (RFC 0037 §3.2): its instance's axes, read, never computed by a page. */
+export interface SystemMember { chart: string; optional?: true; installed: boolean; version?: string; sync?: SyncStatus; health?: HealthStatus }
+
+/**
+ * The members of a bundle release, from the other releases of the document: each member's instance in the bundle's
+ * space (or the machine scope), its version and axes; `installed: false` when the machine has none.
+ */
+export function bundleMemberStates(members: readonly { id: string; optional?: boolean }[], space: string, releases: readonly Pick<SystemRelease, "chart" | "space" | "project" | "version" | "sync" | "health">[]): SystemMember[] {
+  return members.map(m => {
+    const r = releases.find(x => x.chart === m.id && x.project === undefined && (x.space === space || x.space === MACHINE_SCOPE));
+    return { chart: m.id, ...(m.optional ? { optional: true as const } : {}), ...(r ? { installed: true, version: r.version, sync: r.sync, health: r.health } : { installed: false }) };
+  });
 }
 
 export interface OutsideObject { kind: OutsideKind; id: string; name?: string }
@@ -420,7 +436,8 @@ const KEYS = {
   holder: ["chart", "agent", "through"],
   missing: ["chart", "role"],
   alert: ["status", "provider"],
-  release: ["chart", "space", "project", "version", "revision", "pinned", "observedRevision", "target", "sync", "health", "objects"],
+  member: ["chart", "optional", "installed", "version", "sync", "health"],
+  release: ["chart", "space", "project", "version", "revision", "pinned", "observedRevision", "target", "sync", "health", "objects", "members"],
   object: ["kind", "id", "title", "summary", "sync", "health", "reason", "message", "since", "wanted", "seen", "lastRun", "readAt", "repairs", "lastRepair"],
   lastRun: ["at", "ok"],
   lastRepair: ["at", "repair", "kind", "result"],
@@ -646,6 +663,20 @@ export function systemProblems(doc: unknown): SystemProblem[] {
     const healthOk = inList(HEALTH_STATUSES, r.health);
     if (!syncOk) say("system.status", `${at}.sync`, SYNC_STATUSES.join(", "));
     if (!healthOk) say("system.status", `${at}.health`, HEALTH_STATUSES.join(", "));
+    if (r.members !== undefined) {
+      if (!Array.isArray(r.members)) say("system.format", `${at}.members`, "a list");
+      else r.members.forEach((m, j) => {
+        const mat = `${at}.members[${j}]`;
+        if (!isObj(m) || typeof m.chart !== "string" || !CHART_ID.test(m.chart) || typeof m.installed !== "boolean") { say("system.format", mat, "{ chart, optional?, installed, version?, sync?, health? }"); return; }
+        keys(m, KEYS.member, mat);
+        if (m.optional !== undefined && m.optional !== true) say("system.format", `${mat}.optional`, "true, or left out");
+        if (m.installed) {
+          if (!isVersion(m.version)) say("system.format", `${mat}.version`, "a version (semver)");
+          if (!inList(SYNC_STATUSES, m.sync)) say("system.status", `${mat}.sync`, SYNC_STATUSES.join(", "));
+          if (!inList(HEALTH_STATUSES, m.health)) say("system.status", `${mat}.health`, HEALTH_STATUSES.join(", "));
+        } else if (m.version !== undefined || m.sync !== undefined || m.health !== undefined) say("system.format", mat, "a member not installed has no version, sync or health");
+      });
+    }
     if (!Array.isArray(r.objects)) { say("system.format", `${at}.objects`, "a list"); return; }
 
     const good: Pick<SystemObject, "kind" | "sync" | "health" | "reason">[] = [];
