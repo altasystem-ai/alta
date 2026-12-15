@@ -107,8 +107,10 @@ describe("alta flow: reading", () => {
     const again = await alta("flow", "start", "hello", "--space", "essai");
     expect(again.code, again.err).toBe(EXIT.ok);
     const runs = await alta("flow", "runs", "hello", "--space", "essai");
-    expect(runs.out.split("\n").filter(l => /^\S+ +essai--hello /.test(l))).toHaveLength(2);
-    expect((await alta("flow", "runs", "essai--hello")).out).toBe(runs.out);
+    // The two names list the same runs. The runs move while they are read (running, then done): their ids are compared, not their state.
+    const listed = (out: string) => out.split("\n").filter(l => /^\S+ +essai--hello /.test(l)).map(l => l.split(/\s+/)[0]);
+    expect(listed(runs.out)).toHaveLength(2);
+    expect(listed((await alta("flow", "runs", "essai--hello")).out)).toEqual(listed(runs.out));
     expect((await alta("flow", "runs", "translate-review")).out).not.toContain("essai--hello");
     // --space with a key, with a run, or with a word that is not a space id: refused.
     for (const argv of [["flow", "show", "essai--hello", "--space", "essai"], ["flow", "list", "--space", "essai"], ["flow", "show", "hello", "--space", "Not A Space"]])
