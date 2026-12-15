@@ -66,7 +66,7 @@ alta schemas --out schemas
 ```
 
 ```text [Sortie]
-wrote 22 schemas to schemas
+wrote 23 schemas to schemas
 ```
 
 </template>

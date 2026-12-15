@@ -1,0 +1,27 @@
+/* The tab Activity of a space (ActivityTab.tsx); its tables take the look of the tab Threads (threads.css). */
+.activity-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; flex-wrap: wrap; }
+.activity-lead { margin: 0; max-width: 70ch; color: var(--aui-color-ink-soft); font-size: 15px; }
+.activity-days { display: flex; align-items: center; gap: 10px; font-size: 14px; }
+.activity-days .spaces-button { text-decoration: none; min-width: 34px; text-align: center; padding: 4px 10px; line-height: 1.4; }
+.activity-day { font-weight: 500; color: var(--aui-color-ink); }
+.activity-words { margin: 18px 0 0; font-size: 15px; color: var(--aui-color-ink); }
+.activity-sum { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin: 18px 0 0; }
+@media (max-width: 860px) { .activity-sum { grid-template-columns: minmax(0, 1fr); } }
+.activity-sum > div { padding: 14px 16px; border: 1px solid var(--aui-color-line); background: var(--aui-color-surface); display: flex; flex-direction: column; gap: 6px; }
+.activity-sum dt { font-size: 12px; text-transform: uppercase; letter-spacing: .1em; color: var(--aui-color-muted); }
+.activity-sum dd { margin: 0; font-size: 13px; }
+.activity-sum strong { font-family: var(--aui-font-display); font-size: 26px; font-weight: 500; font-variant-numeric: tabular-nums; margin-right: 4px; }
+.activity-bar { display: block; height: 4px; margin: 4px 0 0; background: var(--aui-color-line); overflow: hidden; }
+.activity-bar > span { display: block; height: 100%; background: var(--aui-color-ink); }
+.activity-bar[data-full] > span { background: var(--aui-color-bad); }
+.activity-reached { border-left: 2px solid var(--aui-color-bad); }
+.threads-section.activity-h { margin-top: 34px; }
+.activity-table td { font-variant-numeric: tabular-nums; }
+.activity-messages { min-width: 140px; }
+.activity-messages .activity-bar { max-width: 140px; }
+.activity-capped { margin-top: 6px; border-color: var(--aui-color-bad); color: var(--aui-color-bad); }
+.activity-recent { list-style: none; margin: 0; padding: 0; font-size: 13.5px; }
+.activity-recent li { display: flex; flex-wrap: wrap; gap: 4px 14px; padding: 8px 0; border-bottom: 1px solid var(--aui-color-line); }
+.activity-recent time { width: 72px; white-space: nowrap; color: var(--aui-color-muted); font-variant-numeric: tabular-nums; }
+.activity-event { color: var(--aui-color-ink); }
+.activity-cap-input { width: 90px; font: inherit; padding: 4px 6px; border: 1px solid var(--aui-color-line-strong); background: var(--aui-color-canvas); color: var(--aui-color-ink); }

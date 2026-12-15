@@ -1,0 +1,464 @@
+{
+  "$comment": "The events of the example space bakery on one day: what GET /api/activity builds its document from in demo (docs/standards/alta-activity-0.1.md §5).",
+  "day": "2026-12-14",
+  "tz": "UTC",
+  "teams": {
+    "bakery": [
+      "team-lead/director",
+      "marketing-machine/marketer",
+      "marketing-machine/researcher",
+      "marketing-machine/writer",
+      "marketing-machine/editor",
+      "marketing-machine/analyst",
+      "marketing-machine/designer"
+    ]
+  },
+  "events": [
+    {
+      "schema": "alta.event/0.1",
+      "id": "evt-20261214-demo0001",
+      "name": "flow.run.started",
+      "at": "2026-12-14T07:00:00Z",
+      "source": "flows",
+      "space": "bakery",
+      "data": {
+        "run": "wk51-bakery-blog",
+        "flow": "blog-post"
+      }
+    },
+    {
+      "schema": "alta.event/0.1",
+      "id": "evt-20261214-demo0002",
+      "name": "agent.asked",
+      "at": "2026-12-14T07:00:00Z",
+      "source": "flows",
+      "space": "bakery",
+      "data": {
+        "agent": "researcher",
+        "via": "flow",
+        "run": "wk51-bakery-blog",
+        "flow": "blog-post",
+        "step": "research",
+        "chart": "marketing-machine"
+      }
+    },
+    {
+      "schema": "alta.event/0.1",
+      "id": "evt-20261214-demo0003",
+      "name": "agent.answered",
+      "at": "2026-12-14T07:12:00Z",
+      "source": "flows",
+      "space": "bakery",
+      "data": {
+        "agent": "researcher",
+        "via": "flow",
+        "run": "wk51-bakery-blog",
+        "flow": "blog-post",
+        "step": "research",
+        "chart": "marketing-machine",
+        "ms": 600000
+      }
+    },
+    {
+      "schema": "alta.event/0.1",
+      "id": "evt-20261214-demo0004",
+      "name": "agent.asked",
+      "at": "2026-12-14T07:12:00Z",
+      "source": "flows",
+      "space": "bakery",
+      "data": {
+        "agent": "writer",
+        "via": "flow",
+        "run": "wk51-bakery-blog",
+        "flow": "blog-post",
+        "step": "draft",
+        "chart": "marketing-machine"
+      }
+    },
+    {
+      "schema": "alta.event/0.1",
+      "id": "evt-20261214-demo0005",
+      "name": "agent.answered",
+      "at": "2026-12-14T07:31:00Z",
+      "source": "flows",
+      "space": "bakery",
+      "data": {
+        "agent": "writer",
+        "via": "flow",
+        "run": "wk51-bakery-blog",
+        "flow": "blog-post",
+        "step": "draft",
+        "chart": "marketing-machine",
+        "ms": 600000
+      }
+    },
+    {
+      "schema": "alta.event/0.1",
+      "id": "evt-20261214-demo0006",
+      "name": "agent.asked",
+      "at": "2026-12-14T07:31:00Z",
+      "source": "flows",
+      "space": "bakery",
+      "data": {
+        "agent": "editor",
+        "via": "flow",
+        "run": "wk51-bakery-blog",
+        "flow": "blog-post",
+        "step": "edit",
+        "chart": "marketing-machine"
+      }
+    },
+    {
+      "schema": "alta.event/0.1",
+      "id": "evt-20261214-demo0007",
+      "name": "agent.answered",
+      "at": "2026-12-14T07:40:00Z",
+      "source": "flows",
+      "space": "bakery",
+      "data": {
+        "agent": "editor",
+        "via": "flow",
+        "run": "wk51-bakery-blog",
+        "flow": "blog-post",
+        "step": "edit",
+        "chart": "marketing-machine",
+        "ms": 600000
+      }
+    },
+    {
+      "schema": "alta.event/0.1",
+      "id": "evt-20261214-demo0008",
+      "name": "flow.run.done",
+      "at": "2026-12-14T07:45:00Z",
+      "source": "flows",
+      "space": "bakery",
+      "data": {
+        "run": "wk51-bakery-blog",
+        "flow": "blog-post"
+      }
+    },
+    {
+      "schema": "alta.event/0.1",
+      "id": "evt-20261214-demo0030",
+      "name": "knowledge.document.added",
+      "at": "2026-12-14T07:46:00Z",
+      "source": "knowledge",
+      "space": "bakery",
+      "data": {
+        "document": "doc-blog-wk51",
+        "kind": "note",
+        "by": "marketing-machine/writer"
+      }
+    },
+    {
+      "schema": "alta.event/0.1",
+      "id": "evt-20261214-demo0009",
+      "name": "flow.run.started",
+      "at": "2026-12-14T08:10:00Z",
+      "source": "flows",
+      "space": "bakery",
+      "data": {
+        "run": "wk51-bakery-seo",
+        "flow": "seo-audit"
+      }
+    },
+    {
+      "schema": "alta.event/0.1",
+      "id": "evt-20261214-demo0010",
+      "name": "agent.asked",
+      "at": "2026-12-14T08:10:00Z",
+      "source": "flows",
+      "space": "bakery",
+      "data": {
+        "agent": "researcher",
+        "via": "flow",
+        "run": "wk51-bakery-seo",
+        "flow": "seo-audit",
+        "step": "crawl",
+        "chart": "marketing-machine"
+      }
+    },
+    {
+      "schema": "alta.event/0.1",
+      "id": "evt-20261214-demo0011",
+      "name": "agent.answered",
+      "at": "2026-12-14T08:25:00Z",
+      "source": "flows",
+      "space": "bakery",
+      "data": {
+        "agent": "researcher",
+        "via": "flow",
+        "run": "wk51-bakery-seo",
+        "flow": "seo-audit",
+        "step": "crawl",
+        "chart": "marketing-machine",
+        "ms": 600000
+      }
+    },
+    {
+      "schema": "alta.event/0.1",
+      "id": "evt-20261214-demo0012",
+      "name": "agent.asked",
+      "at": "2026-12-14T08:25:00Z",
+      "source": "flows",
+      "space": "bakery",
+      "data": {
+        "agent": "analyst",
+        "via": "flow",
+        "run": "wk51-bakery-seo",
+        "flow": "seo-audit",
+        "step": "report",
+        "chart": "marketing-machine"
+      }
+    },
+    {
+      "schema": "alta.event/0.1",
+      "id": "evt-20261214-demo0013",
+      "name": "agent.answered",
+      "at": "2026-12-14T08:50:00Z",
+      "source": "flows",
+      "space": "bakery",
+      "data": {
+        "agent": "analyst",
+        "via": "flow",
+        "run": "wk51-bakery-seo",
+        "flow": "seo-audit",
+        "step": "report",
+        "chart": "marketing-machine",
+        "ms": 600000
+      }
+    },
+    {
+      "schema": "alta.event/0.1",
+      "id": "evt-20261214-demo0014",
+      "name": "flow.run.done",
+      "at": "2026-12-14T08:55:00Z",
+      "source": "flows",
+      "space": "bakery",
+      "data": {
+        "run": "wk51-bakery-seo",
+        "flow": "seo-audit"
+      }
+    },
+    {
+      "schema": "alta.event/0.1",
+      "id": "evt-20261214-demo0015",
+      "name": "decision.opened",
+      "at": "2026-12-14T08:55:00Z",
+      "source": "flows",
+      "space": "bakery",
+      "data": {
+        "decision": "step:wk51-bakery-seo:choose",
+        "kind": "step",
+        "ask": "pick",
+        "chart": "marketing-machine",
+        "run": "wk51-bakery-seo",
+        "flow": "seo-audit",
+        "step": "choose",
+        "count": 6
+      }
+    },
+    {
+      "schema": "alta.event/0.1",
+      "id": "evt-20261214-demo0023",
+      "name": "thread.opened",
+      "at": "2026-12-14T09:00:00Z",
+      "source": "threads",
+      "space": "bakery",
+      "data": {
+        "thread": "th-k3v9q2m7x1pa",
+        "from": "team-lead/director",
+        "to": "marketing-machine/marketer",
+        "kind": "talk"
+      }
+    },
+    {
+      "schema": "alta.event/0.1",
+      "id": "evt-20261214-demo0024",
+      "name": "thread.answered",
+      "at": "2026-12-14T09:00:00Z",
+      "source": "threads",
+      "space": "bakery",
+      "data": {
+        "thread": "th-k3v9q2m7x1pa",
+        "by": "team-lead/director",
+        "turn": 1
+      }
+    },
+    {
+      "schema": "alta.event/0.1",
+      "id": "evt-20261214-demo0025",
+      "name": "thread.answered",
+      "at": "2026-12-14T09:06:00Z",
+      "source": "threads",
+      "space": "bakery",
+      "data": {
+        "thread": "th-k3v9q2m7x1pa",
+        "by": "marketing-machine/marketer",
+        "turn": 2,
+        "ms": 360000
+      }
+    },
+    {
+      "schema": "alta.event/0.1",
+      "id": "evt-20261214-demo0026",
+      "name": "thread.answered",
+      "at": "2026-12-14T09:10:00Z",
+      "source": "threads",
+      "space": "bakery",
+      "data": {
+        "thread": "th-k3v9q2m7x1pa",
+        "by": "team-lead/director",
+        "turn": 3,
+        "ms": 240000
+      }
+    },
+    {
+      "schema": "alta.event/0.1",
+      "id": "evt-20261214-demo0027",
+      "name": "thread.closed",
+      "at": "2026-12-14T09:10:00Z",
+      "source": "threads",
+      "space": "bakery",
+      "data": {
+        "thread": "th-k3v9q2m7x1pa",
+        "result": "done",
+        "turns": 3
+      }
+    },
+    {
+      "schema": "alta.event/0.1",
+      "id": "evt-20261214-demo0016",
+      "name": "flow.run.started",
+      "at": "2026-12-14T09:30:00Z",
+      "source": "flows",
+      "space": "bakery",
+      "data": {
+        "run": "wk51-bakery-ads",
+        "flow": "ads-create"
+      }
+    },
+    {
+      "schema": "alta.event/0.1",
+      "id": "evt-20261214-demo0017",
+      "name": "agent.asked",
+      "at": "2026-12-14T09:30:00Z",
+      "source": "flows",
+      "space": "bakery",
+      "data": {
+        "agent": "marketer",
+        "via": "flow",
+        "run": "wk51-bakery-ads",
+        "flow": "ads-create",
+        "step": "brief",
+        "chart": "marketing-machine"
+      }
+    },
+    {
+      "schema": "alta.event/0.1",
+      "id": "evt-20261214-demo0018",
+      "name": "agent.answered",
+      "at": "2026-12-14T09:41:00Z",
+      "source": "flows",
+      "space": "bakery",
+      "data": {
+        "agent": "marketer",
+        "via": "flow",
+        "run": "wk51-bakery-ads",
+        "flow": "ads-create",
+        "step": "brief",
+        "chart": "marketing-machine",
+        "ms": 600000
+      }
+    },
+    {
+      "schema": "alta.event/0.1",
+      "id": "evt-20261214-demo0019",
+      "name": "agent.asked",
+      "at": "2026-12-14T09:41:00Z",
+      "source": "flows",
+      "space": "bakery",
+      "data": {
+        "agent": "writer",
+        "via": "flow",
+        "run": "wk51-bakery-ads",
+        "flow": "ads-create",
+        "step": "copy",
+        "chart": "marketing-machine"
+      }
+    },
+    {
+      "schema": "alta.event/0.1",
+      "id": "evt-20261214-demo0020",
+      "name": "agent.answered",
+      "at": "2026-12-14T09:58:00Z",
+      "source": "flows",
+      "space": "bakery",
+      "data": {
+        "agent": "writer",
+        "via": "flow",
+        "run": "wk51-bakery-ads",
+        "flow": "ads-create",
+        "step": "copy",
+        "chart": "marketing-machine",
+        "ms": 600000
+      }
+    },
+    {
+      "schema": "alta.event/0.1",
+      "id": "evt-20261214-demo0021",
+      "name": "flow.run.done",
+      "at": "2026-12-14T10:00:00Z",
+      "source": "flows",
+      "space": "bakery",
+      "data": {
+        "run": "wk51-bakery-ads",
+        "flow": "ads-create"
+      }
+    },
+    {
+      "schema": "alta.event/0.1",
+      "id": "evt-20261214-demo0022",
+      "name": "decision.opened",
+      "at": "2026-12-14T10:00:00Z",
+      "source": "flows",
+      "space": "bakery",
+      "data": {
+        "decision": "step:wk51-bakery-ads:golive",
+        "kind": "step",
+        "ask": "review",
+        "chart": "marketing-machine",
+        "run": "wk51-bakery-ads",
+        "flow": "ads-create",
+        "step": "golive"
+      }
+    },
+    {
+      "schema": "alta.event/0.1",
+      "id": "evt-20261214-demo0028",
+      "name": "thread.opened",
+      "at": "2026-12-14T10:20:00Z",
+      "source": "threads",
+      "space": "bakery",
+      "data": {
+        "thread": "th-p7w2n5c8r4ze",
+        "from": "marketing-machine/marketer",
+        "to": "team-lead/director",
+        "kind": "talk"
+      }
+    },
+    {
+      "schema": "alta.event/0.1",
+      "id": "evt-20261214-demo0029",
+      "name": "thread.answered",
+      "at": "2026-12-14T10:20:00Z",
+      "source": "threads",
+      "space": "bakery",
+      "data": {
+        "thread": "th-p7w2n5c8r4ze",
+        "by": "marketing-machine/marketer",
+        "turn": 1
+      }
+    }
+  ]
+}

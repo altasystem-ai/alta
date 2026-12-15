@@ -144,7 +144,8 @@ thread (`done`, `declined`, `refused`, or `limit` at its last turn) or waits for
 changes nothing: a closed thread, the wrong side, an `invalid` end, `declined` by the opener, `done` by the opener of a
 task, a `files` task done with no new file in the result folder (a fact the engine gives). `closeThread(thread, state,
 at, note?, files?)` closes it otherwise: `expired` (a turn not answered in time), `failed` (no answer after one
-retry), `stopped` (by the owner, or the removal of an instance).
+retry), `stopped` (by the owner, the removal of an instance, or the cap of messages of the day,
+[alta-activity-0.1](alta-activity-0.1) §3).
 
 ## 4. Limits
 

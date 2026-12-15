@@ -15,6 +15,7 @@ import { instanceFile, instances, mainHolderOf } from "../lib/charts.mjs";
 import { createThreads } from "./relay.mjs";
 import * as R from "../runtimes/index.mjs";
 import { emit } from "../events/emit.mjs";
+import { holdBack } from "../activity/activity.mjs";
 
 const SP = await core("spaces/spaces.ts");
 const isObj = x => !!x && typeof x === "object" && !Array.isArray(x);
@@ -89,6 +90,8 @@ export function threadsFor(home = HOME) {
     // A demo says no event, like a mission: nothing of a demo reaches the machine's journal.
     emit: (name, data, { space }) => { if (!DEMO) try { emit(name, data, { source: "threads", space }); } catch {} },
     writeDocument: (space, doc) => (writeDocument ? writeDocument(space, doc, { home }) : null),
+    // The cap of messages of the day (alta-activity-0.1 §3): a demo moves nothing, so holds nothing.
+    hold: (space, agent, thread) => (DEMO ? null : holdBack({ space, agent, via: "thread", thread, home })),
   });
   relays.set(home, relay);
   return relay;

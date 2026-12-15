@@ -9,7 +9,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { sandboxEnv } from "./helpers/server";
 import { ownerConflicts, sharedHeld, sharedWith, usedLast } from "../core/charts/owners";
 import { installPlan, planProblems } from "../core/charts/plan";
-import { talkFor, talkOfInstance, type Talk } from "../core/spaces/spaces";
+import { talkAfterChange, talkFor, talkOfInstance, type Talk } from "../core/spaces/spaces";
 
 const ROOT = join(import.meta.dirname, "..");
 const read = (f: string) => JSON.parse(readFileSync(f, "utf8"));
@@ -96,6 +96,13 @@ describe("the channel groups of a space (pure)", () => {
     expect(talkOfInstance([], true, b)).toEqual({});
   });
 
+  it("move a channel need's group with its provider: the first group of the new provider for the role, else none", () => {
+    const more: Talk[] = [...GROUPS, { id: "desk", title: "Desk", provider: "inbox", for: "members" }];
+    expect(talkAfterChange(more, false, { channel: "crew", other: "crew" }, "channel", "inbox")).toEqual({ channel: "desk", other: "crew" });
+    expect(talkAfterChange(more, true, { channel: "heads" }, "channel", "inbox")).toEqual({});
+    expect(talkAfterChange(more, false, {}, "channel", "telegram")).toEqual({ channel: "crew" });
+    expect(talkAfterChange(undefined, false, undefined, "channel", "telegram")).toEqual({});
+  });
   it("run the bot's connection for the group, then the group step: no DM pairing, the agent's route proven", () => {
     const setup = { owner: { mind: "claude", channel: "telegram" } };
     const grouped = installPlan(LEAD, { space: "atelier-nord", setup, talk: { channel: "heads" } });
@@ -211,6 +218,14 @@ describe("on the owner's server", () => {
     const steps = installPlan(desk.chart, desk.options).install.steps.filter((s: any) => s.run?.args?.talk);
     expect(steps.length).toBeGreaterThan(0);
     expect(steps.every((s: any) => s.run.args.talk === "crew-two")).toBe(true);
+  });
+
+  it("moves a channel need's group with the provider answered: to the space's group of it, else to none", async () => {
+    const file = join(HOME, ".local/state/alta/spaces/atelier-nord/charts/posts-desk/release.json");
+    await R.answer({ id: "posts-desk", space: "atelier-nord", need: "channel", provider: "inbox" }, mac);
+    expect(read(file)).toMatchObject({ bindings: { channel: "inbox" }, talk: { channel: "desk" } });
+    await R.answer({ id: "posts-desk", space: "atelier-nord", need: "channel", provider: "telegram" }, mac);
+    expect(read(file)).toMatchObject({ bindings: { channel: "telegram" }, talk: { channel: "crew" } });
   });
 
   it("gives the adapter the space's label for a shared server, the chart's for any other", async () => {

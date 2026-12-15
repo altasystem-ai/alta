@@ -591,11 +591,14 @@ export function editedFiles(r) {
 
 /**
  * The steps whose files the new revision writes again even though their proof holds: each agent.create part whose
- * agent's files differ between the installed revision and `folder` (all of them when the installed files are unknown).
+ * agent's files differ between the installed revision and `folder` (all of them when the installed files are unknown),
+ * or differ on the machine from those the installed revision wrote.
  */
 function rewriteSteps(before, c, folder, values) {
   if (!before) return [];
-  const changed = rewrittenAgents(before, c, folder, values);
+  // An agent whose files on the machine are not those the installed revision wrote (edited, missing) is written again
+  // too: an upgrade goes on past them only with "replace edited", and then leaves none of them as it was.
+  const changed = new Set([...rewrittenAgents(before, c, folder, values), ...editedFiles(before).files.map(f => f.agent)]);
   return (c.parts ?? []).filter(p => p.do === "agent.create" && changed.has(String(p.args?.agent))).map(p => `part-${p.id}`);
 }
 
@@ -832,6 +835,12 @@ function talkOf(c, scope, bindings) {
   return SP.talkOfInstance(groups, Object.hasOwn(SP.chartRoles(c), SP.LEAD_ROLE), bindings);
 }
 
+/** The release's `talk` after a channel need `n` moved to the provider `p`: the space's group of that provider, if any. */
+function changedTalk(c, scope, kept, n, p) {
+  if (scope === MACHINE || isProjectScope(scope)) return kept;
+  return SP.talkAfterChange(readSpaces()?.spaces.find(s => s.id === scope)?.talk, Object.hasOwn(SP.chartRoles(c), SP.LEAD_ROLE), kept, n, p);
+}
+
 /** Refuses an install whose space block another chart of the space declares with another max (alta-knowledge-0.1 §1). */
 function refuseBlockConflict(c, scope) {
   const b = blockConflictOf(c, { space: spaceOf(scope) });
@@ -1026,6 +1035,8 @@ export async function answer({ id, value, answer: x, need, provider, talk, space
     // The lead's instance answers for its space: the provider becomes the space's default of the kind (RFC 0020 §9).
     if (scope !== MACHINE && p !== N.NO_PROVIDER && Object.hasOwn(SP.chartRoles(c), SP.LEAD_ROLE)) setSpaceBinding(scope, b.kind, p);
     fields.bindings = { ...(r.bindings ?? {}), [n]: p };
+    // A channel need's group of its space follows the provider answered (RFC 0020 §8), as after Ready (change).
+    if (b.kind === "channel" && scope !== MACHINE && !isProjectScope(scope)) fields.talk = changedTalk(c, scope, r.talk, n, p);
   }
   const rec = { ...r, ...fields, ...(fields.values ? { valuesDigest: valuesDigest(fields.values) } : {}) };
   // The same revision, rewritten: its history record follows (it is never rewritten once the release is Ready).
@@ -1034,7 +1045,7 @@ export async function answer({ id, value, answer: x, need, provider, talk, space
   if (h) writePrivate(file, { ...h, values: rec.values, valuesDigest: rec.valuesDigest, ...(rec.bindings ? { bindings: rec.bindings } : {}) });
   writePrivate(releasePath(id, scope), rec);
   if (h && fields.talk) writePrivate(file, { ...readJson(file), talk: fields.talk });
-  return { ok: true, chart: id, revision: rec.revision ?? 1, ...(value !== undefined ? { value: String(value) } : fields.talk ? { need: String(need), talk: String(talk) } : { need: String(need), provider: String(provider) }) };
+  return { ok: true, chart: id, revision: rec.revision ?? 1, ...(value !== undefined ? { value: String(value) } : talk !== undefined ? { need: String(need), talk: String(talk) } : { need: String(need), provider: String(provider) }) };
 }
 
 /**
@@ -1092,7 +1103,11 @@ export async function change({ id, need, provider, revision, space }, host) {
   const { conditions, replaced, from, installedAt, revision: was, labels: _labels, ...keep } = r;
   // A provider change writes no agent file: every object keeps the label it carries.
   const labels = carriedLabels(r, c);
-  const rec = record(id, scope, r, { ...keep, ...(labels ? { labels } : {}), bindings: { ...(r.bindings ?? {}), [n]: p }, reason: "change" });
+  const bindings = { ...(r.bindings ?? {}), [n]: p };
+  // A channel need's group of its space follows the new provider (RFC 0020 §8): the space's first group of it, if any.
+  const talk = kind === "channel" ? changedTalk(c, scope, keep.talk, n, p) : keep.talk;
+  delete keep.talk;
+  const rec = record(id, scope, r, { ...keep, ...(labels ? { labels } : {}), bindings, ...(talk && Object.keys(talk).length ? { talk } : {}), reason: "change" });
   return { ok: true, chart: id, version: rec.version, revision: rec.revision, written: true, from: was ?? 1, need: n, provider: p };
 }
 

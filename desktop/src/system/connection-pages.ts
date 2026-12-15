@@ -10,6 +10,7 @@ import type { CatalogChart, SystemDocument, SystemSource } from "@altasystem/ui-
 import type { Lang } from "../i18n/strings";
 import type { Session } from "../journey/session";
 import type { SystemRoute } from "../chrome/pages";
+import { TELEGRAM_CONNECTION, TelegramPage } from "./channels/TelegramPage";
 
 export interface ConnectionPageProps {
   session: Session;
@@ -28,7 +29,10 @@ export interface ConnectionPageProps {
 export interface ConnectionPage { match(id: string): boolean; Page: ComponentType<ConnectionPageProps> }
 
 /** The pages of a connection, the first that matches wins. */
-export const CONNECTION_PAGES: ConnectionPage[] = [];
+export const CONNECTION_PAGES: ConnectionPage[] = [
+  // Telegram for a workspace's agents: a group per workspace, a topic per agent (channels/TelegramPage.tsx).
+  { match: id => id === TELEGRAM_CONNECTION, Page: TelegramPage },
+];
 
 /** The page registered for a connection, or undefined. */
 export const connectionPageOf = (id: string): ConnectionPage | undefined => CONNECTION_PAGES.find(p => p.match(id));

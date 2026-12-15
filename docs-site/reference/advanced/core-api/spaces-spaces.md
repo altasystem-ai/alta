@@ -167,6 +167,16 @@ instance's group. A need bound to another provider (`inbox`, …) keeps no group
 function talkOfInstance(talk: readonly Talk[] | undefined, lead: boolean, bindings: Readonly<Record<string, { kind: string; provider?: string; status: string }>>): Record<string, string>
 ```
 
+### `talkAfterChange` <Badge type="info" text="function" />
+
+The release's `talk` after its channel need `need` moved to `provider` (a provider change, RFC 0020 §8): that need
+goes to the first group of its space for the instance's role (`talkFor`) among the groups of the new provider, and to
+no group when the space has none of it. The other needs keep theirs.
+
+```ts
+function talkAfterChange(talk: readonly Talk[] | undefined, lead: boolean, kept: Readonly<Record<string, string>> | undefined, need: string, provider: string): Record<string, string>
+```
+
 ### `defaultSpaces` <Badge type="info" text="const" />
 
 The file of a machine where the owner never made a space: `default` alone.
