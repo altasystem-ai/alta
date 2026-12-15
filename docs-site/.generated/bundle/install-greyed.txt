@@ -1,0 +1,1 @@
+space-starter 0.1.0 (bundle) on http://127.0.0.1:8790: not installable: space-lead ^0.1.0 is not in the catalog here; social-posts ^0.1.0 is not in the catalog here; morning-brief >=0.4.0 <1.0.0 is not in the catalog here (RequiresMissing)

@@ -1,0 +1,56 @@
+space-starter 0.1.0 (bundle) on http://127.0.0.1:8790: installable
+risk:
+  Risk: low. It asks for nothing beyond its own files.
+network:
+  Its author did not say whether it uses the network.
+proofs:
+  chart space-lead
+  chart social-posts
+members:
+  space-lead               installed by this bundle
+  social-posts             installed by this bundle
+  morning-brief            installed by this bundle, optional
+consent:
+  Space starter installs 3 charts, each as its own instance of this space:
+  - Space lead: 1 agent: Director; 3 sign-ins; 1 MCP server
+  - Social posts: 1 agent: Posts writer; 2 sign-ins
+  - Morning brief: 1 agent: Brief; 4 sign-ins
+  
+  Each change shows its own card before it runs.
+  
+  - Thinking with the Claude subscription, a strong model · change
+  - Messages sent on Telegram · change
+  - Browsing with a dedicated browser, signed in to www.instagram.com
+  - Browsing with a dedicated browser, signed in to mail.google.com
+  
+  Risk: high. It can change this machine or act on its own. The reasons are below.
+  - It installs programs on this machine.
+  - It needs a sign-in (Claude, Telegram).
+  - An agent writes on a messaging channel (Telegram).
+  - An agent may reach the network where it chooses (channel.send).
+  - Its agents send tool calls to online MCP servers (posts: mcp.example.com).
+  - It talks to online services while it runs (posts, Claude, Telegram).
+  - It needs a sign-in (Claude, www.instagram.com).
+  - An agent may reach the network where it chooses (web.browse).
+  - It talks to online services while it runs (Claude, www.instagram.com).
+  - Automations call an online model on their own (morning-brief), and more than prompts leaves this machine (messages, browsing).
+  - An agent may reach the network where it chooses (channel.send, web.browse).
+  - It talks to online services while it runs (Claude, Telegram, mail.google.com).
+  
+  Tools it connects to the agents:
+  - MCP server posts: connects to https://mcp.example.com/posts. Asks for: Key of the posts calendar (kept in the runtime's secret store).
+  
+  Needs online services to work.
+  - Posts calendar: Keeps the posts the space plans. An account is needed. What leaves this machine: messages.
+  - Claude: It thinks with the Claude subscription: what it is asked goes to Claude. A paid account is needed. What leaves this machine: what it is asked.
+  - Telegram: It sends its messages on Telegram. An account is needed. What leaves this machine: messages.
+  - www.instagram.com: The agent signs in to www.instagram.com in its browser and uses it for the owner. An account is needed. What leaves this machine: what the agent does on the site, in the owner's name.
+  - mail.google.com: The agent signs in to mail.google.com in its browser and uses it for the owner. Optional. An account is needed. What leaves this machine: what the agent does on the site, in the owner's name.
+  
+  Always asked:
+  - Sign in to Claude again: a person must act.
+  - Reconnect Telegram: a person must act.
+  - Pair Telegram again: a person must act.
+  - Run morning-brief again: it may cost money.
+
+Nothing changed. Run it again with --yes to install: each part runs as planned above, nothing else.

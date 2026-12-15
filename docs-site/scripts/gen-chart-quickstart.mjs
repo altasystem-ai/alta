@@ -30,18 +30,21 @@ export function alta(args, cwd, env = {}) {
 /** The step "break it": the part names an action that is not in the closed list. */
 export const breakIt = text => text.replace('"do": "agent.create"', '"do": "shell.run"');
 
-/** A sandboxed server (temporary home, fake programs) that offers the charts of `charts`; resolves once it listens. */
-export function startServer(home, charts) {
-  const port = 20000 + Math.floor(Math.random() * 20000);
+/**
+ * A sandboxed server (temporary home, fake programs) that offers the charts of `charts`; resolves once it listens, with
+ * the port the system gave it (`--port 0`: never a port drawn at random, which another server may hold). `extra`: more
+ * of its environment, such as the machine it answers as when a page's output must not depend on who replays it.
+ */
+export function startServer(home, charts, extra = {}) {
   const env = {
     ...process.env, ALTA_USER_HOME: home, ALTA_SANDBOX: "1", ALTA_BIN_PATH: join(FAKES, "bin"), ALTA_OPENCLAW: join(FAKES, "openclaw", "openclaw"),
-    FAKE_LOG: join(home, "calls.jsonl"), ALTA_TOKEN: "docs-token", ALTA_HOST_MACHINE: "cpu:8,memory:16Gi,disk:100Gi,gpu:1", ALTA_CHARTS: charts,
+    FAKE_LOG: join(home, "calls.jsonl"), ALTA_TOKEN: "docs-token", ALTA_HOST_MACHINE: "cpu:8,memory:16Gi,disk:100Gi,gpu:1", ALTA_CHARTS: charts, ...extra,
   };
-  const proc = spawn(process.execPath, [join(ROOT, "server/server.mjs"), "--port", String(port), "--allow-install", "--allow-setup"], { env, stdio: ["ignore", "pipe", "pipe"] });
+  const proc = spawn(process.execPath, [join(ROOT, "server/server.mjs"), "--port", "0", "--allow-install", "--allow-setup"], { env, stdio: ["ignore", "pipe", "pipe"] });
   let log = "";
   return new Promise((resolve, reject) => {
     const t = setTimeout(() => { proc.kill(); reject(new Error(`the sandbox server did not start:\n${log}`)); }, 20000);
-    const read = c => { log += c; if (/Alta server on/.test(log)) { clearTimeout(t); resolve({ port, stop: () => proc.kill() }); } };
+    const read = c => { log += c; const port = /Alta server on 127\.0\.0\.1:(\d+)/.exec(log)?.[1]; if (port) { clearTimeout(t); resolve({ port: Number(port), stop: () => proc.kill() }); } };
     proc.stdout.on("data", read); proc.stderr.on("data", read);
     proc.on("exit", c => { clearTimeout(t); reject(new Error(`the sandbox server ended (${c}):\n${log}`)); });
   });

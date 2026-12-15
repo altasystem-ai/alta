@@ -1,6 +1,0 @@
-« Espace prêt à l'emploi » installe 3 charts, chacun comme sa propre instance de cet espace :
-- space-lead : rien sur cette machine
-- social-posts : rien sur cette machine
-- morning-brief : rien sur cette machine
-
-Chaque changement montre sa propre carte avant de tourner.

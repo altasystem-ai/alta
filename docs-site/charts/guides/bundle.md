@@ -135,21 +135,48 @@ alta template space-starter
 
 Nothing is installed. The plan of a bundle has no part. Its proofs are generated: one `chart` check per member that is not optional, so `morning-brief` has none. A bundle never declares proofs of its own.
 
-The risk and the network lines are those of the folder alone, which asks for nothing. What the owner agrees to is computed on the machine, where the members are known: one consent that adds up what each member to install asks for, with the highest risk, each need, what leaves the machine and what repairs itself.
+The risk and the network lines are those of the folder alone, which asks for nothing. What the owner agrees to is computed on the machine, where the members are known: one consent that adds up what each member to install asks for, with the highest risk, each need, what leaves the machine and what repairs itself. The next step shows it.
 
 </Step>
 
 <Step title="Install it in a space" id="install">
 
-A bundle is installed like any chart, in the space it serves: `alta install <bundle> --space <space>` prints the plan and installs nothing, and `--yes` runs it. The members are looked up on the machine, in the charts repositories it knows and among the chart folders copied to it.
+A bundle is installed like any chart, in the space it serves, and the install goes through the server of Alta OS ([Install a chart on a Mac](/start/first-install)): `alta install <bundle> --space <space>` prints the plan and installs nothing, and `--yes` runs it. The members are looked up among the charts the machine already has: those pulled from a charts repository (`alta pull <id>`, in [Find and install a chart](/marketplace/find-and-install)) and the chart folders copied to it.
 
-With `--yes`, the bundle's release is recorded, then one line says what happened to each member:
+Here is the plan of `alta install space-starter --space acme`, as a test server prints it for a Mac that has the three members, in a new space `acme`:
 
-| Line | What it means |
+<!-- example: docs-site/.generated/bundle/install.txt -->
+```text [Output]
+(drawn from the CLI)
+```
+
+After the risk, the network line and the proofs of the folder, `members:` says what the install does with each member:
+
+| In the plan | What it means |
 |---|---|
-| `recorded, its install goes on` | the member is installed as its own instance of the space, with its own plan; what needs an answer waits for the owner on that member's page |
-| `already here` | a version in the bundle's range is installed in the space: nothing is asked again |
-| `not recorded (<reason>)` | the machine has no such chart (`no chart <id> here`) or cannot run it; the others go on, and the bundle is not ready |
+| `installed by this bundle` | the member is installed as its own instance of the space, with its own plan; what needs an answer waits for the owner on that member's page |
+| `already here (<version>)` | a version in the bundle's range is installed in the space: nothing is asked again |
+| `blocked (<reason>)` | the machine or the space refuses the member, and the bundle with it |
+
+`consent:` is the one consent the owner gives: what each member brings, each need, the highest risk with every reason, the online services, and what is always asked.
+
+With `--yes`, the bundle's release is recorded, then each member has its line: `recorded, its install goes on`, or `already here`. `alta install` installs the optional members too: it has no option to leave one out.
+
+A blocked member greys the bundle: it is not installable, and the first line of the plan names each blocked member with its reason. Here on a machine that has none of the three:
+
+<!-- example: docs-site/.generated/bundle/install-greyed.txt -->
+```text [Output]
+(drawn from the CLI)
+```
+
+Nothing is recorded, with or without `--yes`, and the command fails.
+
+| The first line says | What it means |
+|---|---|
+| `<id> <range> is not in the catalog here` | the machine has no version of the member in the bundle's range: pull the member first |
+| `<id> cannot be installed here (<reason>)` | the member is refused as it would be alone, for a [reason](/charts/concepts/conditions) such as `RoleTaken`: another agent of the space already has the role it gives |
+
+A member that cannot be recorded once the consent is given is said `not recorded (<reason>)`: the others go on, the bundle is not ready, and the command fails.
 
 <Callout type="note">
 
@@ -174,6 +201,7 @@ The three members of this page are examples: the online services they name do no
 | The member that gives a role listed before those that require it | A member whose lead comes later in the list: its install stops |
 | Ranges that follow the members (`^0.1.0`, `>=0.4.0 <1.0.0`) | One exact version: the bundle is out of date at each release of a member |
 | `optional` on what a service can do without | Every member optional: the bundle is refused |
+| The members on the machine before the bundle (`alta pull <id>`) | The bundle first: it is greyed as long as a member it installs is missing |
 | A value, a need or a sign-in in the member that uses it | A section of its own in the bundle: it is refused |
 
 The bundle and its members are in the repository, at `examples/chart-bundle/space-starter` and `examples/chart-agent/`: the blocks of this page are drawn from them.
