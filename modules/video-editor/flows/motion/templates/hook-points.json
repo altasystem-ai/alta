@@ -1,0 +1,44 @@
+{
+  "$comment": "A hook, two or three points, and a last line: one card each, the hook on the main colour, the points on a band of the second colour.",
+  "schema": "video-editor.template/1",
+  "id": "hook-points",
+  "title": { "en": "A hook and three points", "fr": "Une accroche et trois points" },
+  "summary": {
+    "en": "The hook on a full card, then two or three short points one after the other, then a last line that says what to do.",
+    "fr": "L'accroche sur une carte pleine, puis deux ou trois points courts l'un après l'autre, puis une dernière ligne qui dit quoi faire."
+  },
+  "fields": {
+    "hook": { "label": { "en": "Hook", "fr": "Accroche" }, "max": 60, "required": true },
+    "point1": { "label": { "en": "First point", "fr": "Premier point" }, "max": 70, "required": true },
+    "point2": { "label": { "en": "Second point", "fr": "Deuxième point" }, "max": 70, "required": true },
+    "point3": { "label": { "en": "Third point", "fr": "Troisième point" }, "max": 70 },
+    "end": { "label": { "en": "Last line", "fr": "Dernière ligne" }, "max": 50, "required": true }
+  },
+  "transition": { "type": "slideleft", "duration": 0.4 },
+  "scenes": [
+    { "id": "hook", "duration": 3, "background": "primary",
+      "items": [
+        { "type": "bar", "x": 0.1, "y": 0.32, "w": 0.18, "h": 0.008, "color": "secondary" },
+        { "type": "text", "field": "hook", "size": 104, "y": 0.47, "color": "text", "wrap": 16 }
+      ] },
+    { "id": "point1", "duration": 3, "background": "primary",
+      "items": [
+        { "type": "bar", "x": 0, "y": 0.4, "w": 1, "h": 0.2, "color": "secondary" },
+        { "type": "text", "field": "point1", "size": 72, "y": 0.5, "color": "primary", "delay": 0.2, "wrap": 22 }
+      ] },
+    { "id": "point2", "duration": 3, "background": "primary",
+      "items": [
+        { "type": "bar", "x": 0, "y": 0.4, "w": 1, "h": 0.2, "color": "secondary" },
+        { "type": "text", "field": "point2", "size": 72, "y": 0.5, "color": "primary", "delay": 0.2, "wrap": 22 }
+      ] },
+    { "id": "point3", "duration": 3, "background": "primary", "when": "point3",
+      "items": [
+        { "type": "bar", "x": 0, "y": 0.4, "w": 1, "h": 0.2, "color": "secondary" },
+        { "type": "text", "field": "point3", "size": 72, "y": 0.5, "color": "primary", "delay": 0.2, "wrap": 22 }
+      ] },
+    { "id": "end", "duration": 2.5, "background": "secondary",
+      "items": [
+        { "type": "text", "field": "end", "size": 88, "y": 0.5, "color": "primary", "wrap": 18 }
+      ] }
+  ]
+}

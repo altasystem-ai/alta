@@ -176,7 +176,7 @@
     ]
    }
   },
-  "examples/chart-agent/video-editor/chart.json": {
+  "examples/chart-agent/teaser-editor/chart.json": {
    "agents[0]": {
     "allow": [
      "read",

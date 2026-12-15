@@ -46,17 +46,17 @@ describe("release history, pure", () => {
     expect(canonicalJson({ b: 1, a: { d: [2, { z: 1, y: 2 }], c: null } })).toBe('{"a":{"c":null,"d":[2,{"y":2,"z":1}]},"b":1}');
   });
   it("renders a rollback as a quest of its own, a valid fragment", () => {
-    const c = JSON.parse(readFileSync(join(ROOT, "examples/chart-agent/video-editor/chart.json"), "utf8"));
+    const c = JSON.parse(readFileSync(join(ROOT, "examples/chart-agent/teaser-editor/chart.json"), "utf8"));
     const f = chartToQuests(c, { removing: true, rollback: { from: "0.3.0" } });
     expect(checkFragment(f, game0, { generated: true })).toEqual([]);
-    expect(f.quests.map(q => q.uid)).toEqual(["core.video-editor.install", "core.video-editor.rollback", "core.video-editor.remove"]);
+    expect(f.quests.map(q => q.uid)).toEqual(["core.teaser-editor.install", "core.teaser-editor.rollback", "core.teaser-editor.remove"]);
     expect(f.quests[1].steps.map((s: any) => s.id)).toEqual(["consent", "requires-alta-os", "need-mind", "signin-need-claude", "part-bind-need-mind", "part-agent", "part-watch", "value-rushes", "ready-1"]);
   });
 });
 
 describe("history, rollback, pin, edited files, inspect: through the server and alta", () => {
   const work = mkdtempSync(join(tmpdir(), "alta-history-"));
-  const charts = join(work, "charts"), chart = join(charts, "video-editor");
+  const charts = join(work, "charts"), chart = join(charts, "teaser-editor");
   const env = sandboxEnv(undefined, { ALTA_CHARTS: charts });
   // Signed in to Claude: the sign-in step of the mind a release picked holds at once (its check).
   writeFileSync(join(env.ALTA_USER_HOME, ".fake-claude-login"), "");
@@ -65,7 +65,7 @@ describe("history, rollback, pin, edited files, inspect: through the server and 
   let base = "", H: Record<string, string> = {};
   const post = async (path: string, body: unknown) => { const r = await fetch(base + path, { method: "POST", headers: H, body: JSON.stringify(body) }); return { status: r.status, body: await r.json() }; };
   const soul = () => readFileSync(join(home, ".openclaw/workspace-editor/SOUL.md"), "utf8");
-  const release = () => JSON.parse(readFileSync(join(home, ".local/state/alta/spaces/default/charts/video-editor/release.json"), "utf8"));
+  const release = () => JSON.parse(readFileSync(join(home, ".local/state/alta/spaces/default/charts/teaser-editor/release.json"), "utf8"));
   const setVersion = (version: string, line: string) => {
     const c = JSON.parse(readFileSync(join(chart, "chart.json"), "utf8"));
     writeFileSync(join(chart, "chart.json"), JSON.stringify({ ...c, version }, null, 2) + "\n");
@@ -81,7 +81,7 @@ describe("history, rollback, pin, edited files, inspect: through the server and 
 
   beforeAll(async () => {
     mkdirSync(charts, { recursive: true });
-    cpSync(join(ROOT, "examples/chart-agent/video-editor"), chart, { recursive: true });
+    cpSync(join(ROOT, "examples/chart-agent/teaser-editor"), chart, { recursive: true });
     setVersion("1.0.0", "Version one: you cut short.");
     // alta-os as an installed release (its own chart comes with the engine).
     const os = join(home, ".local/state/alta/charts/alta-os");
@@ -99,63 +99,63 @@ describe("history, rollback, pin, edited files, inspect: through the server and 
   });
 
   it("install 1.0.0, upgrade to 1.1.0, roll back to 1.0.0: proofs green, three records, nothing deleted", async () => {
-    const inst = await alta("install", "video-editor", "--server", base, "--yes");
+    const inst = await alta("install", "teaser-editor", "--server", base, "--yes");
     expect(inst.code, inst.out + inst.err).toBe(0);
     expect(soul()).toMatch(/Version one/);
     expect(release()).toMatchObject({ version: "1.0.0", revision: 1, reason: "install" });
-    expect(existsSync(join(home, ".local/share/alta/charts/.versions/video-editor/1.0.0/chart.json"))).toBe(true);
+    expect(existsSync(join(home, ".local/share/alta/charts/.versions/teaser-editor/1.0.0/chart.json"))).toBe(true);
 
     setVersion("1.1.0", "Version two: you cut long.");
-    const plan = await alta("upgrade", "video-editor", "--server", base);
+    const plan = await alta("upgrade", "teaser-editor", "--server", base);
     expect(plan.code, plan.err).toBe(0);
     expect(plan.out).toMatch(/written again \(the new version changes their files\): agent/);
-    const up = await alta("upgrade", "video-editor", "--server", base, "--yes");
+    const up = await alta("upgrade", "teaser-editor", "--server", base, "--yes");
     expect(up.code, up.out + up.err).toBe(0);
     expect(up.out).toMatch(/part-agent: Create the agent/);
     // Writing the agent again keeps its automation as it was (OpenClaw's cron add with the same key reconciles the job):
     // the check automation reads observe, sees it on, and the part is already there.
     expect(up.out).toMatch(/part-watch: already there/);
-    expect(up.out).toMatch(/ok {6}automation video-editor-watch/);
+    expect(up.out).toMatch(/ok {6}automation teaser-editor-watch/);
     expect(soul()).toMatch(/Version two/);
     expect(release()).toMatchObject({ version: "1.1.0", revision: 2, reason: "upgrade", replaced: { revision: 1, version: "1.0.0" } });
 
     // A lower version is not an upgrade.
     setVersion("0.9.0", "Version zero.");
-    const low = await post("/api/charts/install", { id: "video-editor" });
+    const low = await post("/api/charts/install", { id: "teaser-editor" });
     expect(low.status).toBe(409);
     expect(low.body.reason).toBe("Downgrade");
-    expect((await alta("upgrade", "video-editor", "--server", base, "--yes")).err).toMatch(/0\.9\.0 is lower than the installed 1\.1\.0: going back is a rollback/);
+    expect((await alta("upgrade", "teaser-editor", "--server", base, "--yes")).err).toMatch(/0\.9\.0 is lower than the installed 1\.1\.0: going back is a rollback/);
     setVersion("1.1.0", "Version two: you cut long.");
 
-    const rbPlan = await alta("rollback", "video-editor", "--server", base);
+    const rbPlan = await alta("rollback", "teaser-editor", "--server", base);
     expect(rbPlan.code, rbPlan.err).toBe(0);
     expect(rbPlan.out).toMatch(/revision 2 \(1\.1\.0\) → revision 3, the version and values of revision 1 \(1\.0\.0\)/);
     expect(rbPlan.out).toMatch(/Nothing changed/);
     expect(release().revision).toBe(2);
-    const rb = await alta("rollback", "video-editor", "--server", base, "--yes");
+    const rb = await alta("rollback", "teaser-editor", "--server", base, "--yes");
     expect(rb.code, rb.out + rb.err).toBe(0);
-    expect(rb.out).toMatch(/release video-editor 1\.0\.0, revision 3 \(back to revision 1\): recorded/);
+    expect(rb.out).toMatch(/release teaser-editor 1\.0\.0, revision 3 \(back to revision 1\): recorded/);
     expect(rb.out).toMatch(/ok {6}agent editor/);
     expect(soul()).toMatch(/Version one/);
-    expect(release()).toMatchObject({ version: "1.0.0", revision: 3, reason: "rollback", from: 1, folder: join(home, ".local/share/alta/charts/.versions/video-editor/1.0.0") });
+    expect(release()).toMatchObject({ version: "1.0.0", revision: 3, reason: "rollback", from: 1, folder: join(home, ".local/share/alta/charts/.versions/teaser-editor/1.0.0") });
 
-    const hist = await alta("status", "--history", "video-editor", "--json");
+    const hist = await alta("status", "--history", "teaser-editor", "--json");
     expect(hist.code, hist.err).toBe(0);
     const h = JSON.parse(hist.out);
     expect(h.current).toBe(3);
     expect(h.releases.map((r: any) => [r.revision, r.version, r.reason, r.kept])).toEqual([[1, "1.0.0", "install", true], [2, "1.1.0", "upgrade", true], [3, "1.0.0", "rollback", true]]);
-    expect(readdirSync(join(home, ".local/state/alta/spaces/default/charts/video-editor/releases")).sort()).toEqual(["1.json", "2.json", "3.json"]);
-    expect((await alta("status", "--history", "video-editor")).out).toMatch(/3 \* +1\.0\.0 .* rollback to 1/);
+    expect(readdirSync(join(home, ".local/state/alta/spaces/default/charts/teaser-editor/releases")).sort()).toEqual(["1.json", "2.json", "3.json"]);
+    expect((await alta("status", "--history", "teaser-editor")).out).toMatch(/3 \* +1\.0\.0 .* rollback to 1/);
 
     // The game holds the rollback quest.
     await new Promise(r => setTimeout(r, 2100));
     const g = await (await fetch(`${base}/api/game?fresh=1`, { headers: H })).json();
-    expect(g.game.branches.flatMap((b: any) => b.quests).map((q: any) => q.uid)).toContain("core.video-editor.rollback");
+    expect(g.game.branches.flatMap((b: any) => b.quests).map((q: any) => q.uid)).toContain("core.teaser-editor.rollback");
 
     // Nothing deleted: both versions kept, the replaced records and workspaces in the archive.
-    expect(readdirSync(join(home, ".local/share/alta/charts/.versions/video-editor")).sort()).toEqual(["1.0.0", "1.1.0"]);
+    expect(readdirSync(join(home, ".local/share/alta/charts/.versions/teaser-editor")).sort()).toEqual(["1.0.0", "1.1.0"]);
     const archive = join(home, ".local/share/archive");
-    const archived = readdirSync(archive).flatMap(d => existsSync(join(archive, d, "alta-charts/video-editor")) ? readdirSync(join(archive, d, "alta-charts/video-editor")) : []);
+    const archived = readdirSync(archive).flatMap(d => existsSync(join(archive, d, "alta-charts/teaser-editor")) ? readdirSync(join(archive, d, "alta-charts/teaser-editor")) : []);
     expect(archived.filter(f => /^release\./.test(f))).toHaveLength(2);
     const spaces = readdirSync(archive).flatMap(d => existsSync(join(archive, d, "openclaw")) ? readdirSync(join(archive, d, "openclaw")) : []);
     expect(spaces.filter(f => f.startsWith("workspace-editor.")).length).toBeGreaterThanOrEqual(2);
@@ -163,17 +163,17 @@ describe("history, rollback, pin, edited files, inspect: through the server and 
 
   it("an agent file edited by hand stops the upgrade with the list; --replace-edited archives it and goes on", async () => {
     writeFileSync(join(home, ".openclaw/workspace-editor/SOUL.md"), "# Editor\n\nMy own words.\n");
-    const t = await post("/api/charts/template", { id: "video-editor", values: {} });
+    const t = await post("/api/charts/template", { id: "teaser-editor", values: {} });
     expect(t.body.edited).toEqual({ state: "edited", files: [{ agent: "editor", file: "SOUL.md", state: "changed" }] });
-    const up = await alta("upgrade", "video-editor", "--server", base, "--yes");
+    const up = await alta("upgrade", "teaser-editor", "--server", base, "--yes");
     expect(up.code).toBe(1);
     expect(up.err).toMatch(/agent files changed since they were installed:\n {2}changed +editor\/SOUL\.md/);
     expect(up.err).toMatch(/--replace-edited/);
-    expect((await post("/api/charts/install", { id: "video-editor" })).body.reason).toBe("FilesEdited");
+    expect((await post("/api/charts/install", { id: "teaser-editor" })).body.reason).toBe("FilesEdited");
     expect(release().revision).toBe(3);
     expect(soul()).toMatch(/My own words/);
 
-    const go = await alta("upgrade", "video-editor", "--server", base, "--yes", "--replace-edited");
+    const go = await alta("upgrade", "teaser-editor", "--server", base, "--yes", "--replace-edited");
     expect(go.code, go.out + go.err).toBe(0);
     expect(soul()).toMatch(/Version two/);
     expect(release()).toMatchObject({ version: "1.1.0", revision: 4 });
@@ -183,42 +183,42 @@ describe("history, rollback, pin, edited files, inspect: through the server and 
   }, 120000);
 
   it("a pinned release is skipped with its reason, upgrade and rollback alike, until unpinned", async () => {
-    expect((await alta("chart", "pin", "video-editor", "--server", base)).code).toBe(2);
-    const p = await alta("chart", "pin", "video-editor", "--reason", "keep it for the demo", "--server", base);
+    expect((await alta("chart", "pin", "teaser-editor", "--server", base)).code).toBe(2);
+    const p = await alta("chart", "pin", "teaser-editor", "--reason", "keep it for the demo", "--server", base);
     expect(p.code, p.err).toBe(0);
     expect(release()).toMatchObject({ pinned: true, pinReason: "keep it for the demo" });
-    expect((await alta("status", "--history", "video-editor")).out).toMatch(/current revision; pinned: keep it for the demo/);
-    const up = await alta("upgrade", "video-editor", "--server", base, "--yes");
+    expect((await alta("status", "--history", "teaser-editor")).out).toMatch(/current revision; pinned: keep it for the demo/);
+    const up = await alta("upgrade", "teaser-editor", "--server", base, "--yes");
     expect(up.code).toBe(1);
-    expect(up.err).toMatch(/video-editor skipped: pinned at 1\.1\.0 \(keep it for the demo\)/);
-    expect((await post("/api/charts/install", { id: "video-editor" })).body).toMatchObject({ reason: "Pinned", pinReason: "keep it for the demo" });
-    const rb = await alta("rollback", "video-editor", "--server", base, "--yes");
+    expect(up.err).toMatch(/teaser-editor skipped: pinned at 1\.1\.0 \(keep it for the demo\)/);
+    expect((await post("/api/charts/install", { id: "teaser-editor" })).body).toMatchObject({ reason: "Pinned", pinReason: "keep it for the demo" });
+    const rb = await alta("rollback", "teaser-editor", "--server", base, "--yes");
     expect(rb.code).toBe(1);
     expect(rb.err).toMatch(/skipped: pinned at 1\.1\.0: keep it for the demo/);
     expect(release().revision).toBe(4);
-    expect((await alta("chart", "unpin", "video-editor", "--server", base)).code).toBe(0);
+    expect((await alta("chart", "unpin", "teaser-editor", "--server", base)).code).toBe(0);
     expect(release().pinned).toBeUndefined();
-    expect((await alta("rollback", "video-editor", "1", "--server", base)).out).toMatch(/the version and values of revision 1 \(1\.0\.0\)/);
+    expect((await alta("rollback", "teaser-editor", "1", "--server", base)).out).toMatch(/the version and values of revision 1 \(1\.0\.0\)/);
   }, 60000);
 
   it("alta chart inspect reads a chart without installing it", async () => {
-    const r = await alta("chart", "inspect", "video-editor");
+    const r = await alta("chart", "inspect", "teaser-editor");
     expect(r.code, r.err).toBe(0);
-    expect(r.out).toMatch(/^video-editor 1\.1\.0 \(agent\) {2}Video editor/);
+    expect(r.out).toMatch(/^teaser-editor 1\.1\.0 \(agent\) {2}Video editor/);
     expect(r.out).toMatch(/read from: +a folder of ALTA_CHARTS/);
     expect(r.out).toMatch(/risk: +(low|medium|high)/);
     expect(r.out).toMatch(/agent: +editor \(Editor\): files SOUL\.md, AGENTS\.md/);
     const files = await alta("chart", "inspect", chart, "--files");
     expect(files.out).toMatch(/agents\/editor\/SOUL\.md +\d+ {2}[0-9a-f]{12}/);
-    expect((await alta("chart", "inspect", "video-editor", "--file", "agents/editor/SOUL.md")).out).toMatch(/Version two/);
-    expect((await alta("chart", "inspect", "video-editor", "--file", "../x.md")).code).toBe(2);
-    const v = await alta("chart", "inspect", "video-editor", "--versions");
+    expect((await alta("chart", "inspect", "teaser-editor", "--file", "agents/editor/SOUL.md")).out).toMatch(/Version two/);
+    expect((await alta("chart", "inspect", "teaser-editor", "--file", "../x.md")).code).toBe(2);
+    const v = await alta("chart", "inspect", "teaser-editor", "--versions");
     expect(v.out).toMatch(/kept on this machine for a rollback: 1\.0\.0, 1\.1\.0/);
     expect(v.out).toMatch(/installed: 1\.1\.0, revision 4/);
-    const j = JSON.parse((await alta("chart", "inspect", "video-editor", "--json")).out);
-    expect(j).toMatchObject({ schema: "alta.inspect/1", chart: "video-editor", version: "1.1.0" });
+    const j = JSON.parse((await alta("chart", "inspect", "teaser-editor", "--json")).out);
+    expect(j).toMatchObject({ schema: "alta.inspect/1", chart: "teaser-editor", version: "1.1.0" });
     expect(["low", "medium", "high"]).toContain(j.risk.level);
     expect((await alta("chart", "inspect", "no-such-chart")).code).toBe(1);
-    expect((await alta("chart", "inspect", "video-editor", "--reason", "x")).code).toBe(2);
+    expect((await alta("chart", "inspect", "teaser-editor", "--reason", "x")).code).toBe(2);
   });
 });

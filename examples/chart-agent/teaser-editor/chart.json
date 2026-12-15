@@ -1,6 +1,6 @@
 {
   "schema": "alta.chart/0.1",
-  "id": "video-editor",
+  "id": "teaser-editor",
   "version": "0.2.0",
   "kind": "agent",
   "title": {
@@ -102,13 +102,13 @@
         }
       },
       "wake": [
-        "video-editor-watch"
+        "teaser-editor-watch"
       ]
     }
   ],
   "automations": [
     {
-      "key": "video-editor-watch",
+      "key": "teaser-editor-watch",
       "title": {
         "en": "Watch the rushes",
         "fr": "Surveiller les rushes"
@@ -117,7 +117,7 @@
       "schedule": {
         "every": "15m"
       },
-      "message": "automations/video-editor-watch.message.md",
+      "message": "automations/teaser-editor-watch.message.md",
       "spends": "model"
     }
   ],
@@ -140,7 +140,7 @@
       "id": "watch",
       "do": "automation.enable",
       "args": {
-        "key": "video-editor-watch"
+        "key": "teaser-editor-watch"
       },
       "requires": [
         "agent"
@@ -149,7 +149,7 @@
       "proof": [
         {
           "type": "automation",
-          "key": "video-editor-watch",
+          "key": "teaser-editor-watch",
           "enabled": true
         }
       ]
@@ -165,7 +165,7 @@
     "ready": [
       {
         "type": "automation",
-        "key": "video-editor-watch",
+        "key": "teaser-editor-watch",
         "enabled": true
       }
     ],
@@ -174,7 +174,7 @@
         "id": "watching",
         "check": {
           "type": "automation",
-          "key": "video-editor-watch",
+          "key": "teaser-editor-watch",
           "ranWithinHours": 2
         },
         "every": "1h"
@@ -185,9 +185,9 @@
     "alta.world": {
       "spawn": {
         "entity": {
-          "id": "module:video-editor",
+          "id": "module:teaser-editor",
           "kind": "module",
-          "name": "video-editor",
+          "name": "teaser-editor",
           "role": "operator"
         }
       },
@@ -196,8 +196,8 @@
         "branch": "core",
         "quests": [
           {
-            "id": "video-editor-first-cut",
-            "uid": "core.video-editor.first-cut",
+            "id": "teaser-editor-first-cut",
+            "uid": "core.teaser-editor.first-cut",
             "act": 1,
             "giver": "operator",
             "main": true,
@@ -259,7 +259,7 @@
                     "en": "Cut a 30-second teaser from the clips in my rushes folder. Keep the best moments.",
                     "fr": "Monte un teaser de 30 secondes à partir des clips de mon dossier de rushes. Garde les meilleurs moments."
                   },
-                  "target": "module:video-editor"
+                  "target": "module:teaser-editor"
                 }
               },
               {
@@ -320,7 +320,7 @@
           {
             "kind": "reveal",
             "dur": 3,
-            "entity": "module:video-editor"
+            "entity": "module:teaser-editor"
           },
           {
             "kind": "line",

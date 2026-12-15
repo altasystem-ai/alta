@@ -101,7 +101,7 @@ Les exemples restent donc dans `examples/axes/`.
 | répliques, ordre, ton | oui, dans la variante | |
 | première quête suivie | `track` sur un battement **et** `track` dans `axis.json` : lequel gagne n'est pas dit (G13) | |
 | chrono dans le HUD (`agent`) | dans `axis.json` (`hud.timer`), sans validateur | G02 |
-| caméra sur l'article (`store`) | dans `axis.json` (`focus: "item"`) ; un arrêt de visite ne peut viser que l'id écrit en dur (`module:video-editor`) | `_wanted/axes/store.item-first.onboarding.json`, G04 |
+| caméra sur l'article (`store`) | dans `axis.json` (`focus: "item"`) ; un arrêt de visite ne peut viser que l'id écrit en dur (`module:teaser-editor`) | `_wanted/axes/store.item-first.onboarding.json`, G04 |
 | première quête de l'article (`store`) | l'`uid` écrit en dur ; il n'existe que si l'article est fusionné dans le jeu (G24) | `track: "item.first"`, G04 |
 | faire « le minimum » de `core.wake` | impossible : un battement joue toute la quête | `only: [...]`, G04 |
 | scan de la machine (`cockpit`) | une réplique figée, sans données | battement `scan`, `_wanted/axes/cockpit.scan.onboarding.json`, G03 |

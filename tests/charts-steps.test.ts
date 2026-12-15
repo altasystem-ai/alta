@@ -157,7 +157,7 @@ describe("alta-os: the generated install of RFC 0003", () => {
 });
 
 describe("the need step, one rule of bind at a time", () => {
-  const chart = (need: Record<string, unknown> = {}): Chart => ({ ...json("examples/chart-agent/video-editor/chart.json"), needs: { mind: need } });
+  const chart = (need: Record<string, unknown> = {}): Chart => ({ ...json("examples/chart-agent/teaser-editor/chart.json"), needs: { mind: need } });
   const needOf = (c: Chart, setup: object, host: Host = REF_HOSTS.local) => needStep(c.id, bind(c, setup, host).mind)!;
   it("rule 6, nothing connected: asked, the recommended provider first and preselected", () => {
     const s = needOf(chart({ prefer: ["codex"] }), {});
@@ -184,7 +184,7 @@ describe("the need step, one rule of bind at a time", () => {
   it("rule 0, the player's own pick: answered, with change", () => {
     const s = needOf(chart(), { picked: { mind: "local" } }, BIG);
     expect(s.hint!.en).toBe("Thinks with a model on this machine · change");
-    expect(s.check).toEqual({ type: "chart", id: "video-editor", need: "mind" });
+    expect(s.check).toEqual({ type: "chart", id: "teaser-editor", need: "mind" });
   });
   it("rule 2, no provider: no step (the chart is greyed); an optional need left out: no step", () => {
     const small: Host = { ...REF_HOSTS.local, machine: { cores: 1, memory: 2 ** 30, disk: 2 ** 30 } as never };
@@ -227,7 +227,7 @@ describe("the value step", () => {
     expect(answerProblems(values, "nope", "x")).toEqual(["nope: not a value of this chart"]);
   });
   it("saves values.<id>: only in a fragment the game generates, never in a file", () => {
-    const f = chartToQuests(json("examples/chart-agent/video-editor/chart.json"));
+    const f = chartToQuests(json("examples/chart-agent/teaser-editor/chart.json"));
     expect(checkFragment(f, game0, { generated: true })).toEqual([]);
     expect(checkFragment(f, game0).some(x => /saves values\.<id> is only on a step generated/.test(x))).toBe(true);
   });
@@ -235,8 +235,8 @@ describe("the value step", () => {
 
 describe("a part's host", () => {
   const base = (): Chart => {
-    const c = json("examples/chart-agent/video-editor/chart.json");
-    c.parts = [{ id: "watch-only-here", do: "automation.enable", args: { key: "video-editor-watch" }, host: "local", undo: "auto", proof: [{ type: "automation", key: "video-editor-watch" }] },
+    const c = json("examples/chart-agent/teaser-editor/chart.json");
+    c.parts = [{ id: "watch-only-here", do: "automation.enable", args: { key: "teaser-editor-watch" }, host: "local", undo: "auto", proof: [{ type: "automation", key: "teaser-editor-watch" }] },
       ...c.parts.map((p: any) => p.id === "watch" ? { ...p, requires: ["agent", "watch-only-here"] } : p)];
     return c;
   };
@@ -276,8 +276,8 @@ describe("the check chart { id, value | need }", () => {
     for (const k of [{ value: "name", need: "mind" }, { value: "name", version: ">=0.1.0" }, { need: "Mind" }]) expect(checkProblems("s", { type: "chart", id: "alta-os", ...k } as any), JSON.stringify(k)).toHaveLength(1);
   });
   it("a proof of the chart itself names one of its values or needs (check.chart)", () => {
-    const c = json("examples/chart-agent/video-editor/chart.json");
-    c.proofs.ready.push({ type: "chart", id: "video-editor", value: "nope" }, { type: "chart", id: "video-editor", need: "channel" }, { type: "chart", id: "video-editor", value: "rushes" });
+    const c = json("examples/chart-agent/teaser-editor/chart.json");
+    c.proofs.ready.push({ type: "chart", id: "teaser-editor", value: "nope" }, { type: "chart", id: "teaser-editor", need: "channel" }, { type: "chart", id: "teaser-editor", value: "rushes" });
     expect(chartProblems(c).filter(p => p.rule === "check.chart").map(p => p.msg)).toEqual(["nope is not a value of this chart", "channel is not a need of this chart"]);
   });
 });

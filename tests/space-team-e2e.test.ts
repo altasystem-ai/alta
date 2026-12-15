@@ -104,7 +104,7 @@ async function mcp(token: string, name: string, args: unknown) {
 beforeAll(async () => {
   ({ altaServerName: altaName } = await import("../core/spaces/spaces"));
   // A machine from before spaces: an agent chart and the machine's own charts, recorded where they were.
-  for (const [id, folder, version] of [["video-editor", join(ROOT, "examples/chart-agent/video-editor"), "0.1.0"], ["alta-os", join(ROOT, "engine"), "0.9.0"], ["flows-inngest", join(ROOT, "modules/flows-inngest"), "0.5.0"]]) {
+  for (const [id, folder, version] of [["teaser-editor", join(ROOT, "examples/chart-agent/teaser-editor"), "0.1.0"], ["alta-os", join(ROOT, "engine"), "0.9.0"], ["flows-inngest", join(ROOT, "modules/flows-inngest"), "0.5.0"]]) {
     mkdirSync(state("charts", id, "releases"), { recursive: true });
     writeFileSync(state("charts", id, "release.json"), JSON.stringify({ chart: id, version, revision: 1, installedAt: "2026-01-01T00:00:00.000Z", conditions: {}, folder }));
     writeFileSync(state("charts", id, "releases", "1.json"), JSON.stringify({ chart: id, revision: 1, version, date: "2026-01-01T00:00:00.000Z", reason: "install" }));
@@ -122,8 +122,8 @@ afterAll(() => srv?.stop());
 
 describe("two spaces, each with a director and a marketer, on the fake OpenClaw", () => {
   it("1. migrates the machine from before spaces, then adds two spaces", async () => {
-    expect(srv.out()).toContain("Spaces: video-editor moved to the space default.");
-    expect(json(state("spaces/default/charts/video-editor/release.json"))).toMatchObject({ chart: "video-editor", space: "default" });
+    expect(srv.out()).toContain("Spaces: teaser-editor moved to the space default.");
+    expect(json(state("spaces/default/charts/teaser-editor/release.json"))).toMatchObject({ chart: "teaser-editor", space: "default" });
     expect(json(state("charts/alta-os/release.json"))).toMatchObject({ space: "machine" });
     for (const [id, title] of [[A, "Maison Lune"], [B, "Atelier Nord"]]) expect((await post("/api/spaces", { id, title })).status).toBe(201);
     expect(json(join(HOME, ".config/alta/spaces.json")).spaces.map((s: any) => s.id)).toEqual(["default", A, B]);

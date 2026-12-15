@@ -44,41 +44,41 @@ describe("the consent writes the release; answers rewrite it until Ready", () =>
   });
 
   it("an answer before the consent is refused; an unknown chart too", async () => {
-    expect((await post("/api/charts/answer", { id: "video-editor", value: "rushes", answer: "~/Movies/x" })).status).toBe(409);
+    expect((await post("/api/charts/answer", { id: "teaser-editor", value: "rushes", answer: "~/Movies/x" })).status).toBe(409);
     expect((await post("/api/charts/consent", { id: "nope-chart" })).status).toBe(404);
   });
 
   it("a chart: revision 1 at the consent with its default value answered; the value step and the need step write into it", async () => {
-    const c = await post("/api/charts/consent", { id: "video-editor" });
+    const c = await post("/api/charts/consent", { id: "teaser-editor" });
     expect(c.status, JSON.stringify(c.body)).toBe(200);
-    expect(c.body).toMatchObject({ chart: "video-editor", revision: 1, written: true });
-    const file = releaseFile(env.ALTA_USER_HOME, "video-editor");
+    expect(c.body).toMatchObject({ chart: "teaser-editor", revision: 1, written: true });
+    const file = releaseFile(env.ALTA_USER_HOME, "teaser-editor");
     expect(statSync(file).mode & 0o777).toBe(0o600);
     // The value has a default: written at the consent, shown with "change" (alta-chart §4). The mind is asked (nothing
     // connected): not in the record.
-    expect(rel("video-editor")).toMatchObject({ revision: 1, reason: "install", values: { rushes: "~/Movies/Alta/inbox" } });
-    expect(rel("video-editor").bindings).toBeUndefined();
+    expect(rel("teaser-editor")).toMatchObject({ revision: 1, reason: "install", values: { rushes: "~/Movies/Alta/inbox" } });
+    expect(rel("teaser-editor").bindings).toBeUndefined();
     let g = await game();
-    expect(checkOf(g, { type: "chart", id: "video-editor", value: "rushes" })?.status).toBe("pass");
-    expect(checkOf(g, { type: "chart", id: "video-editor", need: "mind" })?.status).toBe("fail");
+    expect(checkOf(g, { type: "chart", id: "teaser-editor", value: "rushes" })?.status).toBe("pass");
+    expect(checkOf(g, { type: "chart", id: "teaser-editor", need: "mind" })?.status).toBe("fail");
     // A second consent changes nothing.
-    expect((await post("/api/charts/consent", { id: "video-editor" })).body).toMatchObject({ written: false, revision: 1 });
+    expect((await post("/api/charts/consent", { id: "teaser-editor" })).body).toMatchObject({ written: false, revision: 1 });
 
-    expect((await post("/api/charts/answer", { id: "video-editor", value: "nope", answer: "x" })).status).toBe(400);
-    expect((await post("/api/charts/answer", { id: "video-editor", need: "mind", provider: "telegram" })).status).toBe(400);
-    expect((await post("/api/charts/answer", { id: "video-editor", value: "rushes", answer: "~/Movies/Alta/rushes" })).status).toBe(200);
-    expect((await post("/api/charts/answer", { id: "video-editor", need: "mind", provider: "codex" })).status).toBe(200);
+    expect((await post("/api/charts/answer", { id: "teaser-editor", value: "nope", answer: "x" })).status).toBe(400);
+    expect((await post("/api/charts/answer", { id: "teaser-editor", need: "mind", provider: "telegram" })).status).toBe(400);
+    expect((await post("/api/charts/answer", { id: "teaser-editor", value: "rushes", answer: "~/Movies/Alta/rushes" })).status).toBe(200);
+    expect((await post("/api/charts/answer", { id: "teaser-editor", need: "mind", provider: "codex" })).status).toBe(200);
     // "change" before Ready: the same revision, rewritten (and its history record with it).
-    expect((await post("/api/charts/answer", { id: "video-editor", need: "mind", provider: "claude" })).body).toMatchObject({ revision: 1 });
-    expect(rel("video-editor")).toMatchObject({ revision: 1, values: { rushes: "~/Movies/Alta/rushes" }, bindings: { mind: "claude" } });
-    const h = JSON.parse(readFileSync(join(chartState(env.ALTA_USER_HOME, "video-editor"), "releases/1.json"), "utf8"));
+    expect((await post("/api/charts/answer", { id: "teaser-editor", need: "mind", provider: "claude" })).body).toMatchObject({ revision: 1 });
+    expect(rel("teaser-editor")).toMatchObject({ revision: 1, values: { rushes: "~/Movies/Alta/rushes" }, bindings: { mind: "claude" } });
+    const h = JSON.parse(readFileSync(join(chartState(env.ALTA_USER_HOME, "teaser-editor"), "releases/1.json"), "utf8"));
     expect(h.values).toEqual({ rushes: "~/Movies/Alta/rushes" });
     // Not a system chart: the owner's default is left alone.
     expect(JSON.parse(readFileSync(answers(), "utf8"))).toEqual({ language: "French" });
     g = await game();
-    expect(checkOf(g, { type: "chart", id: "video-editor", value: "rushes" })?.status).toBe("pass");
-    expect(checkOf(g, { type: "chart", id: "video-editor", need: "mind" })?.status).toBe("pass");
-    const q = g.game.branches.flatMap((b: any) => b.quests).find((x: any) => x.uid === "core.video-editor.install");
+    expect(checkOf(g, { type: "chart", id: "teaser-editor", value: "rushes" })?.status).toBe("pass");
+    expect(checkOf(g, { type: "chart", id: "teaser-editor", need: "mind" })?.status).toBe("pass");
+    const q = g.game.branches.flatMap((b: any) => b.quests).find((x: any) => x.uid === "core.teaser-editor.install");
     // The game draws a Change button on the done step: no "· change" in its words (alta template keeps them).
     expect(q.steps.find((s: any) => s.id === "need-mind").hint.en).toBe("Thinks with the Claude subscription");
     // Two waits for the game's cache to expire: more than the default 5 s on a busy machine.
@@ -102,7 +102,7 @@ describe("the consent writes the release; answers rewrite it until Ready", () =>
   });
 
   it("alta-os: the mind it picked is not connected by the pick; its sign-in step stays, before the bind", async () => {
-    // Codex: no other release binds it (video-editor's Claude counts as connected).
+    // Codex: no other release binds it (teaser-editor's Claude counts as connected).
     expect((await post("/api/charts/answer", { id: "alta-os", need: "mind", provider: "codex" })).status).toBe(200);
     const g = await game();
     const wake = g.game.branches.flatMap((b: any) => b.quests).find((q: any) => q.uid === "core.wake");

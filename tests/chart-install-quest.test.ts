@@ -25,20 +25,20 @@ describe("the install quest of a chart of the catalog, on ask", () => {
   afterAll(() => srv?.stop());
 
   it("not served unless asked; asked: consent first, then the chart's steps; an unknown id is left out", async () => {
-    expect(quest(await game(), "core.video-editor.install")).toBeUndefined();
-    const g = await game("?install=video-editor,nope-chart,Bad_Id");
-    const q = quest(g, "core.video-editor.install");
-    expect(q?.steps[0]).toMatchObject({ id: "consent", check: { type: "chart", id: "video-editor" } });
+    expect(quest(await game(), "core.teaser-editor.install")).toBeUndefined();
+    const g = await game("?install=teaser-editor,nope-chart,Bad_Id");
+    const q = quest(g, "core.teaser-editor.install");
+    expect(q?.steps[0]).toMatchObject({ id: "consent", check: { type: "chart", id: "teaser-editor" } });
     expect(q.steps.length).toBeGreaterThan(1);
     expect(quest(g, "core.nope-chart.install")).toBeUndefined();
   });
 
   it("the consent writes the release; the same quest is then served from it, asked or not", async () => {
-    const r = await fetch(`${base}/api/charts/consent`, { method: "POST", headers: H, body: JSON.stringify({ id: "video-editor" }) });
+    const r = await fetch(`${base}/api/charts/consent`, { method: "POST", headers: H, body: JSON.stringify({ id: "teaser-editor" }) });
     expect(r.status).toBe(200);
-    const g = await game("?install=video-editor");
-    expect(quest(g, "core.video-editor.install")?.steps[0].id).toBe("consent");
-    expect(quest(await game(), "core.video-editor.install")).toBeDefined();
+    const g = await game("?install=teaser-editor");
+    expect(quest(g, "core.teaser-editor.install")?.steps[0].id).toBe("consent");
+    expect(quest(await game(), "core.teaser-editor.install")).toBeDefined();
   });
 });
 

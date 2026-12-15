@@ -678,7 +678,7 @@
       "SOUL.md": "# Brief\n\nYou are Brief. Every morning you write Sam a short note: the day ahead, what matters, nothing more.\nYou read memory; you never write files, run programs or browse.\n"
     }
   },
-  "examples/chart-agent/video-editor#editor": {
+  "examples/chart-agent/teaser-editor#editor": {
     "card": {
       "summary": "Create the agent editor",
       "title": {
@@ -751,7 +751,7 @@
         "--name",
         "Watch the rushes",
         "--declaration-key",
-        "video-editor-watch",
+        "teaser-editor-watch",
         "--agent",
         "editor",
         "--every",

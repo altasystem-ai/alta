@@ -198,7 +198,7 @@ des données (GAPS G32).
 ```
 
 `cmd`, `open` et `run` acceptent une table par système. **Pas `check`** : pour un chemin qui change selon le système,
-il faut deux étapes avec `os: ["macos"]` et `os: ["linux"]` (voir `examples/chart-agent/video-editor/chart.json`,
+il faut deux étapes avec `os: ["macos"]` et `os: ["linux"]` (voir `examples/chart-agent/teaser-editor/chart.json`,
 GAPS G10). Une étape `when` ne s'affiche que si une réponse vaut une valeur donnée.
 
 ## Un fragment

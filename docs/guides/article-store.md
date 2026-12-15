@@ -3,7 +3,7 @@
 Standard : `alta.chart/0.1` (la chart) et `alta.catalog/0.2` (le catalogue). Référence :
 `docs/standards/alta-chart-0.1.md`, code `core/charts/chart.ts` et `core/charts/catalog.ts`.
 Exemples complets : `examples/chart-data/evening-pack/` (un pack de quêtes, données seules),
-`examples/chart-agent/video-editor/` (un agent métier payant, de bout en bout), `examples/catalog.json`.
+`examples/chart-agent/teaser-editor/` (un agent métier payant, de bout en bout), `examples/catalog.json`.
 
 ## La tâche
 
@@ -25,7 +25,7 @@ dossier porte le nom de l'`id`.
 
 ### 2. Les systèmes (obligatoire)
 
-<!-- example: examples/chart-agent/video-editor/chart.json#/support -->
+<!-- example: examples/chart-agent/teaser-editor/chart.json#/support -->
 ```json
 {
   "platforms": [
@@ -46,11 +46,11 @@ dossier porte le nom de l'`id`.
 Chaque part est une étape du plan : un exécuteur (`do`), ses arguments, ce qui la défait (`undo`) et la
 vérification en lecture seule qui prouve qu'elle tient (`proof`). `requires` donne l'ordre.
 
-<!-- example: examples/chart-agent/video-editor/chart.json#/parts -->
+<!-- example: examples/chart-agent/teaser-editor/chart.json#/parts -->
 ```json
 [
   { "id": "agent", "do": "agent.create", "args": { "agent": "editor" }, "undo": "archive", "proof": [{ "type": "agent", "id": "editor" }] },
-  { "id": "watch", "do": "automation.enable", "args": { "key": "video-editor-watch" }, "requires": ["agent"], "undo": "auto", "proof": [{ "type": "automation", "key": "video-editor-watch", "enabled": true }] }
+  { "id": "watch", "do": "automation.enable", "args": { "key": "teaser-editor-watch" }, "requires": ["agent"], "undo": "auto", "proof": [{ "type": "automation", "key": "teaser-editor-watch", "enabled": true }] }
 ]
 ```
 
@@ -67,11 +67,11 @@ jouée quand la chart arrive.
 
 `extensions["alta.world"].quests` (l'extension Alta World de la chart) : soit une branche entière (`examples/chart-data/evening-pack/`, branche `evening-pack`), soit un fragment
 `alta.quests/0.2` qui ajoute des quêtes à une branche existante (le monteur vidéo ajoute à `core`). Dans les deux cas
-**l'`uid` de chaque quête porte l'id de la chart** : `evening-pack.review`, `core.video-editor.first-cut`.
+**l'`uid` de chaque quête porte l'id de la chart** : `evening-pack.review`, `core.teaser-editor.first-cut`.
 
 La première quête doit produire un **premier résultat métier**, prouvé par la machine :
 
-<!-- example: examples/chart-agent/video-editor/chart.json#/extensions/alta.world/quests/quests/0/steps/2 -->
+<!-- example: examples/chart-agent/teaser-editor/chart.json#/extensions/alta.world/quests/quests/0/steps/2 -->
 ```json
 {
   "id": "cut",
@@ -80,7 +80,7 @@ La première quête doit produire un **premier résultat métier**, prouvé par 
   "mission": {
     "agent": "operator",
     "brief": { "en": "Cut a 30-second teaser from the clips in my rushes folder. Keep the best moments.", "fr": "Monte un teaser de 30 secondes à partir des clips de mon dossier de rushes. Garde les meilleurs moments." },
-    "target": "module:video-editor"
+    "target": "module:teaser-editor"
   }
 }
 ```
@@ -94,7 +94,7 @@ Le jeu lit un catalogue, pas les charts une par une. Une entrée donne l'emprein
 
 <!-- example: examples/catalog.json#/charts/2 -->
 ```json
-{ "id": "video-editor", "version": "0.2.0", "kind": "agent", "price": "paid", "amount": 9, "currency": "EUR", "sha256": "bf44d171a606f8b2b8f95886808f49fa2c63956921c31f80a466411122c4d64f", "path": "chart-agent/video-editor", "origin": "alta" }
+{ "id": "teaser-editor", "version": "0.2.0", "kind": "agent", "price": "paid", "amount": 9, "currency": "EUR", "sha256": "edcebfa51ea27a1d0ab463f2572e92f7e306ec3acd3c63fd481977bb3c8e90cc", "path": "chart-agent/teaser-editor", "origin": "alta" }
 ```
 
 Le montant de l'exemple est un **substitut** : les prix sont une décision du propriétaire. Un catalogue distant doit
@@ -102,7 +102,7 @@ Le montant de l'exemple est un **substitut** : les prix sont une décision du pr
 
 ## La validation
 
-1. `node tools/cli/bin/alta.mjs lint examples/chart-agent/video-editor` : la chart, ses fichiers et ses quêtes contre
+1. `node tools/cli/bin/alta.mjs lint examples/chart-agent/teaser-editor` : la chart, ses fichiers et ses quêtes contre
    le jeu réel ; `npx vitest run tests/examples.test.ts` vérifie aussi le catalogue (`checkCatalog`).
 2. Chaque problème nomme son champ, sa règle et la page de l'erreur (`chart.part-executor`, `chart.data-only`,
    `world.quest-uid`, `support.hosted`…).

@@ -1,0 +1,15 @@
+Record the rushes indexed in this run.
+
+Read `index/index.json`. For each rush of `indexed`, write one document with `knowledge.write`:
+
+- kind `rushes`, title `Rush <name>` (as `title` says), `about: []`;
+- body: the text of the file the rush's `doc` names (`index/docs/<id>.md`), as it is. Add nothing to it and leave
+  nothing out: it is what the scripts read, said for people.
+
+A rush whose words could not be transcribed is recorded the same way: its text says why.
+
+Write `recorded/recorded.json`: `{ "documents": [ { "rush": "<id>", "document": "<the id knowledge.write answered>" } ] }`
+(an empty list when `indexed` is empty).
+
+End with `{"note":"<how many documents>"}`; when `transcription.available` is false and a rush was indexed, add
+"no words: " and the reason to the note.

@@ -164,7 +164,9 @@ export async function check(paths: string[], opts: CheckOptions = {}): Promise<C
     if (d.kind === "flow") {
       // A flow is its folder: its briefs and scripts; its agents, when its chart is checked with it or in the catalog.
       env.flowFiles = Object.keys(readChartFolder(dirname(d.path)));
-      const chart = [...docs.filter(x => x.kind === "chart").map(x => x.doc), ...catalogCharts].find((c: any) => c?.id === d.doc?.chart) as any;
+      // The chart whose folder holds the flow (<chart>/flows/<id>/) first: an example elsewhere may share its id.
+      const own = docs.find(x => x.kind === "chart" && dirname(x.path) === dirname(dirname(dirname(d.path))) && x.doc?.id === d.doc?.chart)?.doc;
+      const chart = (own ?? [...docs.filter(x => x.kind === "chart").map(x => x.doc), ...catalogCharts].find((c: any) => c?.id === d.doc?.chart)) as any;
       if (chart && Array.isArray(chart.agents)) env.flowAgents = chart.agents.map((a: any) => a?.id).filter((x: unknown) => typeof x === "string");
       if (chart && typeof chart.id === "string") env.flowBlocks = requirableBlocks(chart);
     }
