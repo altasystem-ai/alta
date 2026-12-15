@@ -107,6 +107,30 @@ describe("the queue", () => {
     expect(ev).toContain(`"decision":"step:${run}:choose"`);
   });
 
+  it("carries waiting { total, spaces } in both forms, all spaces and one space, as the standard says (alta-decisions-0.1 §1)", async () => {
+    const all = await queue();
+    expect(all.status).toBe(200);
+    const open = all.body.open.filter((d: any) => !d.later);
+    expect(all.body.waiting).toEqual({ total: open.length, spaces: {} });
+    expect(all.body.waiting.total).toBeGreaterThan(0);
+    const one = await get("/api/decisions?space=studio");
+    expect(one.status).toBe(200);
+    expect(one.body).toMatchObject({ open: [], waiting: { total: 0, spaces: {} } });
+  });
+
+  it("never serves a file that fails the standard: a queue written without waiting (an earlier version) is built again", async () => {
+    const file = join(home, ".local/state/alta/decisions.json");
+    const old = JSON.parse(readFileSync(file, "utf8"));
+    delete old.waiting;
+    writeFileSync(file, JSON.stringify(old));
+    for (const path of ["/api/decisions", "/api/decisions?space=studio"]) {
+      const r = await get(path);
+      expect(r.status, path).toBe(200);
+      expect(r.body.waiting, path).toBeDefined();
+    }
+    expect(JSON.parse(readFileSync(file, "utf8")).waiting).toEqual((await queue()).body.waiting);
+  });
+
   it("says what a pick offers, as the engine reads it: its items, their folder, its bounds; 404 for an instance that is not a pick", async () => {
     const v = await get(`/api/flows/runs/${run}/pick?key=choose`);
     expect(v).toMatchObject({ status: 200, body: {

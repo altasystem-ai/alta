@@ -1,7 +1,11 @@
 // The client of the pages of spaces (@altasystem/ui-core spacesSource): each call is the route its standard gives,
 // with the token, and a refusal is the server's own words (AltaError: its `error`, its problems, its reason).
 import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { AltaError, spacesSourceOver, type Transport } from "../packages/ui-core/src/index";
+
+const QUEUE = JSON.parse(readFileSync(join(__dirname, "../examples/decisions/decisions.json"), "utf8"));
 
 function fake(answer: (path: string, method: string, body: unknown) => { status: number; json: unknown }) {
   const calls: { path: string; method: string; body: unknown; token?: string }[] = [];
@@ -19,7 +23,7 @@ describe("spacesSource", () => {
     const { calls, source } = fake(path => ({
       status: path === "/api/spaces" ? 201 : 200,
       json: path.endsWith("/remove/plan") ? { plan: { digest: "d" } } : path.endsWith("/remove") ? { removed: { id: "atelier", archived: [], agreementsEnded: 0 } }
-        : path.startsWith("/api/spaces/atelier/documents?") ? { rows: [] } : { space },
+        : path.startsWith("/api/spaces/atelier/documents?") ? { rows: [] } : path.startsWith("/api/decisions") ? QUEUE : { space },
     }));
     await source.add("atelier", "Atelier");
     await source.rename("atelier", "Atelier Nord");
@@ -52,5 +56,13 @@ describe("spacesSource", () => {
     await expect(source.add("atelier", "Atelier")).rejects.toMatchObject({ status: 409, code: "the space atelier exists", reason: "SpaceExists" });
     await expect(source.add("atelier", "Atelier")).rejects.toBeInstanceOf(AltaError);
     expect(await source.decisions()).toBeNull();
+  });
+  it("reads the queue only as its standard writes it: one without waiting is refused as bad-queue, never handed to a page", async () => {
+    const { waiting, ...old } = QUEUE;
+    expect(waiting).toBeDefined();
+    const { source } = fake(() => ({ status: 200, json: old }));
+    await expect(source.decisions()).rejects.toMatchObject({ code: "bad-queue", problems: [expect.stringContaining("waiting")] });
+    const ok = fake(() => ({ status: 200, json: QUEUE }));
+    expect((await ok.source.decisions())?.waiting).toEqual(QUEUE.waiting);
   });
 });
