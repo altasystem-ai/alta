@@ -4,7 +4,8 @@ import { describe, expect, it } from "vitest";
 import { addressWords } from "@alta/core/charts/chart";
 import type { SpaceChart } from "@altasystem/ui-core";
 import { t } from "../src/system/channels/strings";
-import { TelegramPage, talkersOf, telegramHash } from "../src/system/channels/TelegramPage";
+import { AltaError, type AltaClient } from "@altasystem/ui-core";
+import { TelegramPage, moveNeed, talkersOf, telegramHash } from "../src/system/channels/TelegramPage";
 import { connectionPageOf } from "../src/system/connection-pages";
 import { systemRouteOf } from "../src/chrome/pages";
 
@@ -73,5 +74,39 @@ describe("the pages of WhatsApp, Slack and Discord", () => {
     expect(connectionPageOf("provider/telegram")?.Page).toBe(TelegramPage);
     // Slack's manifest: Socket Mode, the direct messages, nothing inbound.
     expect(JSON.parse(CHANNEL_PAGES.slack.copy!)).toMatchObject({ settings: { socket_mode_enabled: true }, oauth_config: { scopes: { bot: expect.arrayContaining(["im:history", "chat:write"]) } } });
+  });
+});
+
+describe("moving an agent's channel need to Telegram", () => {
+  const a = { id: "core-agents", need: "channel", provider: "telegram" };
+  /** A client whose release is Ready or not as each request reads it (`ready`: one answer per call of change/plan, change, answer). */
+  function client(ready: boolean[]) {
+    const calls: string[] = [];
+    const now = () => ready.shift() ?? false;
+    const c = {
+      chartChangePlan: async () => { calls.push("plan"); return now() ? { chart: a.id, need: a.need, provider: a.provider, from: { revision: 2 } } : { chart: a.id, need: a.need, provider: a.provider, from: { revision: 2 }, inPlace: true }; },
+      chartChange: async () => { calls.push("change"); if (!now()) throw new AltaError(409, "not ready", undefined, "NotReady"); return { ok: true }; },
+      chartAnswer: async () => { calls.push("answer"); if (now()) throw new AltaError(409, "ready", undefined, "Ready"); return { ok: true }; },
+    } as unknown as AltaClient;
+    return { c, calls };
+  }
+  it("a new revision once Ready", async () => {
+    const { c, calls } = client([true, true]);
+    await moveNeed(c, a);
+    expect(calls).toEqual(["plan", "change"]);
+  });
+  it("answered in place when the change finds it no longer Ready", async () => {
+    const { c, calls } = client([true, false, false]);
+    await moveNeed(c, a);
+    expect(calls).toEqual(["plan", "change", "answer"]);
+  });
+  it("through a new revision when the answer finds it Ready", async () => {
+    const { c, calls } = client([false, true, true, true]);
+    await moveNeed(c, a);
+    expect(calls).toEqual(["plan", "answer", "plan", "change"]);
+  });
+  it("other refusals are said", async () => {
+    const c = { chartChangePlan: async () => { throw new AltaError(400, "bad"); } } as unknown as AltaClient;
+    await expect(moveNeed(c, a)).rejects.toMatchObject({ status: 400 });
   });
 });

@@ -39,6 +39,7 @@ import { ownedByPart, ownedKey } from "./owners";
 import { holds, prefilled, fromsOf, refOf, resolveRefs, suggested, valueInput, valueSource, withDefaults, type ValueSources } from "./values";
 import { onMainCheck, runtimeCheck, runtimeName } from "../spaces/spaces";
 import { kitById } from "../projects/kits";
+import { bundleChosen, bundleReady, isBundle } from "./bundle";
 
 /** The checks that read one instance: in a project instance (RFC 0029 §3) they name its space and project. */
 const INSTANCE_CHECKS = ["chart", "need", "alta-mcp", "project", "project-kit"];
@@ -328,7 +329,15 @@ export interface PlanOptions {
   talk?: Readonly<Record<string, string>>;
   /** The space blocks some chart of that space declares: a read of another block gets a line that says no chart fills it. */
   filledBlocks?: readonly string[];
+  /** A bundle's members as the caller found them (RFC 0037): each chart of the catalog with its own consent, computed
+   *  for this space; a member the caller could not find is absent (its step still proves it, by its id). */
+  members?: readonly PlanMember[];
+  /** A bundle's optional members the owner unticked at the consent: not installed (RFC 0037 §3.2). */
+  without?: readonly string[];
 }
+
+/** A member of a bundle, as the caller resolved it: its chart and the consent of its own install here. */
+export interface PlanMember { chart: Chart; consent: PlanConsent }
 
 /** The title of a need step, by kind. */
 export const NEED_TITLE: Readonly<Record<NeedKind, T2>> = {
@@ -434,7 +443,7 @@ export function valueStep(chartId: string, id: string, v: Value, given?: unknown
  * (a sign-in of the chart's own `signins`), `ready` (every `ready-<n>`). What an app groups the steps by, and what
  * an app's own files name to render a part of the plan.
  */
-export type PlanSelector = "consent" | "ready" | `part:${string}` | `need:${string}` | `value:${string}` | `signin:${string}`;
+export type PlanSelector = "consent" | "ready" | `member:${string}` | `part:${string}` | `need:${string}` | `value:${string}` | `signin:${string}`;
 
 /** One section of a plan, shown as one unit (an app's own section; a dashboard: a task list): its words and its steps. */
 export interface PlanSection { title: Text; summary?: Text; steps: Step[] }
@@ -553,6 +562,7 @@ function consentThreads(c: Chart, o: PlanOptions) {
 
 /** The consent of a chart's install, as data (PlanConsent): the same options as installPlan. */
 export function planConsent(chart: Chart, o: PlanOptions = {}): PlanConsent {
+  if (isBundle(chart)) return bundleConsent(chart, o);
   const bindings = o.bindings ?? bind(chart, o.setup ?? {}, o.host);
   const c = expandChart(chart, bindings, { carries: o.carries, runtime: o.runtime });
   const given = { ...prefilled(chart.values as never, o.sources, o.values), ...(o.values ?? {}) };
@@ -574,6 +584,7 @@ function spacedKey(space: string | undefined, d: string, args: Record<string, un
 }
 
 function installSteps(chart: Chart, o: PlanOptions) {
+  if (isBundle(chart)) return bundleSteps(chart, o);
   const bindings = o.bindings ?? bind(chart, o.setup ?? {}, o.host);
   const c = expandChart(chart, bindings, { carries: o.carries, runtime: o.runtime });
   // What `from` fills is answered at the consent; the release's own values come over it.
@@ -883,3 +894,68 @@ export function changePlan(chart: Chart, o: PlanOptions & { bindings: Record<str
   };
 }
 
+
+// ---- a bundle (RFC 0037): one consent for the members it installs, then one step per member, then its ready proofs.
+
+const RISK_ORDER = ["low", "medium", "high"] as const;
+const uniq = (xs: string[]) => [...new Set(xs)];
+
+/**
+ * The consent of a bundle: the sum of its members' (each member's own consent, computed by the caller for this space):
+ * what each asks for, the highest risk and every reason once, each need line, what leaves the machine and what repairs
+ * itself once. A member already installed at a version in its range is said to be here, and asks nothing.
+ */
+export function bundleConsent(chart: Chart, o: PlanOptions = {}): PlanConsent {
+  const installed = o.installed ?? {};
+  const chosen = bundleChosen(chart, o.without);
+  const here = (id: string, range?: string) => !!installed[id] && satisfies(installed[id], range ?? ">=0.0.0");
+  const titled = (id: string) => (o.members?.find(m => m.chart.id === id)?.chart.title as T2 | undefined) ?? { en: id, fr: id };
+  const todo = chosen.filter(m => !here(m.id, m.version));
+  const consents = todo.map(m => ({ m, c: o.members?.find(x => x.chart.id === m.id)?.consent }));
+  const title = chart.title as T2;
+  const asks = { en: [] as string[], fr: [] as string[] };
+  for (const { m, c } of consents) {
+    const tt = titled(m.id);
+    asks.en.push(`${tt.en}: ${c?.asks.en.join("; ") || "nothing on this machine"}`);
+    asks.fr.push(`${tt.fr} : ${c?.asks.fr.join(" ; ") || "rien sur cette machine"}`);
+  }
+  for (const m of chosen.filter(x => here(x.id, x.version))) { asks.en.push(`${titled(m.id).en}: already here`); asks.fr.push(`${titled(m.id).fr} : déjà là`); }
+  const all = consents.map(x => x.c).filter((c): c is PlanConsent => !!c);
+  const level = RISK_ORDER[Math.max(0, ...all.map(c => RISK_ORDER.indexOf(c.risk.level)))];
+  const reasons = all.flatMap(c => c.risk.reasons).filter((r, i, xs) => xs.findIndex(y => y.rule === r.rule && y.en === r.en) === i);
+  const risk: Risk = { level, reasons };
+  const join = (pick: (c: PlanConsent) => { en: string[]; fr: string[] }) => ({ en: uniq(all.flatMap(c => pick(c).en)), fr: uniq(all.flatMap(c => pick(c).fr)) });
+  const needLines = join(c => c.needLines), online = join(c => c.online), repairs = join(c => c.repairs), mcp = join(c => c.mcp), knowledge = join(c => c.knowledge), threads = join(c => c.threads);
+  const rl = riskLines(risk);
+  const para = (xs: string[]) => (xs.length ? `\n\n${xs.join("\n")}` : "");
+  const left = chosen.length < bundleChosen(chart).length || (chart.requires?.charts ?? []).length > chosen.length
+    ? { en: `\n\nLeft out: ${(chart.requires?.charts ?? []).filter(r => !chosen.some(m => m.id === r.id)).map(r => titled(r.id).en).join(", ")}.`, fr: `\n\nLaissé de côté : ${(chart.requires?.charts ?? []).filter(r => !chosen.some(m => m.id === r.id)).map(r => titled(r.id).fr).join(", ")}.` }
+    : { en: "", fr: "" };
+  return {
+    title: t("What this asks for", "Ce que ça demande") as T2,
+    text: t(`${title.en} installs ${count(chosen.length, "chart", "charts")}, each as its own instance of this space:\n${asks.en.map(x => `- ${x}`).join("\n")}${left.en}\n\nEach change shows its own card before it runs.${para(needLines.en)}${all.length ? `\n\n${rl.en.join("\n")}` : ""}${para(mcp.en)}${para(knowledge.en)}${para(threads.en)}${para(online.en)}${para(repairs.en)}`,
+      `« ${title.fr} » installe ${count(chosen.length, "chart", "charts")}, chacun comme sa propre instance de cet espace :\n${asks.fr.map(x => `- ${x}`).join("\n")}${left.fr}\n\nChaque changement montre sa propre carte avant de tourner.${para(needLines.fr)}${all.length ? `\n\n${rl.fr.join("\n")}` : ""}${para(mcp.fr)}${para(knowledge.fr)}${para(threads.fr)}${para(online.fr)}${para(repairs.fr)}`) as T2,
+    asks, risk, needs: all.flatMap(c => c.needs).filter((n, i, xs) => xs.findIndex(y => y.need === n.need && y.provider === n.provider) === i),
+    needLines, online, mcp, knowledge, threads, repairs,
+  };
+}
+
+/**
+ * The install steps of a bundle: its consent (accepting writes the bundle's release and one release per member to
+ * install, as if each member's own consent were given), one step `member-<id>` per member, proven by its release
+ * (`chart { id, version }`; each member then goes on with its own plan, in its own page), then the generated ready
+ * proofs. Nothing of its own runs.
+ */
+function bundleSteps(chart: Chart, o: PlanOptions) {
+  const title = chart.title as T2;
+  const consent = bundleConsent(chart, o);
+  const inSpace = (k: Check): Check => (o.space && o.space !== "default" ? { ...k, space: o.space } as Check : k);
+  const steps: Step[] = [{ id: "consent", kind: "choice", title: consent.title, hint: consent.text, choices: [{ id: "agree", label: t("I agree", "Je suis d'accord") }], check: inSpace({ type: "chart", id: chart.id } as Check), selector: "consent" } as Step];
+  for (const m of bundleChosen(chart, o.without)) {
+    const tt = (o.members?.find(x => x.chart.id === m.id)?.chart.title as T2 | undefined) ?? { en: m.id, fr: m.id };
+    steps.push({ id: `member-${m.id}`, kind: "check", title: t(`Install ${tt.en}`, `Installer « ${tt.fr} »`), check: inSpace({ type: "chart", id: m.id, ...(m.version ? { version: m.version } : {}) } as Check), selector: `member:${m.id}` } as Step);
+  }
+  const proofs = bundleReady(chart);
+  proofs.forEach((k, i) => steps.push({ id: `ready-${i + 1}`, kind: "check", title: readyTitle(title, i + 1, proofs.length), check: inSpace(k), selector: "ready" } as Step));
+  return { c: chart, chosen: {} as Record<string, unknown>, title, steps };
+}

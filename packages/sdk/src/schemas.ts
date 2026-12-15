@@ -348,6 +348,11 @@ const SYSTEM: Schema = obj({
     chart: str({ pattern: CHART_ID }), space: str({ pattern: `^${scopeUntil("$")}$` }), project: str({ pattern: SPACE_ID_PATTERN }), version: str({ pattern: VERSION }), revision: { type: "integer", minimum: 1 }, pinned: { const: true },
     observedRevision: { type: "integer", minimum: 1 }, target: str({ pattern: TARGET_ID.source }),
     sync: { enum: [...SYNC_STATUSES] }, health: { enum: [...HEALTH_STATUSES] },
+    // A bundle's members (RFC 0037): each chart it lists and its instance's axes here.
+    members: arr(obj({
+      chart: str({ pattern: CHART_ID }), optional: { const: true }, installed: { type: "boolean" }, version: str({ pattern: VERSION }),
+      sync: { enum: [...SYNC_STATUSES] }, health: { enum: [...HEALTH_STATUSES] },
+    }, ["chart", "installed"], { additionalProperties: false })),
     objects: arr({
       ...obj({
         kind: { enum: [...OBJECT_KINDS] }, id: str({ pattern: SYS_OBJECT_ID }), title: SYS_TEXT(), summary: SYS_TEXT(),

@@ -254,7 +254,7 @@ export function parseInstanceId(id: unknown): { scope: string; chart: string } |
 /** The kinds of chart always installed once per machine. */
 export const MACHINE_KINDS = ["system", "runtime", "package", "skill"] as const;
 /** The kinds whose default scope is a space. */
-export const SPACE_KINDS = ["agent", "team"] as const;
+export const SPACE_KINDS = ["agent", "team", "bundle"] as const;
 export const SCOPES = ["space", "machine", "project"] as const;
 /** The kinds that may say the scope `project` (RFC 0029 §3): installed once per project of a space. */
 export const PROJECT_KINDS = ["module", "content"] as const;

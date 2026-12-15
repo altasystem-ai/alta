@@ -530,6 +530,10 @@ approvals.json                         the flows whose scripts the owner agreed 
 secrets.env                            NAME=value, 0600: the services' secrets when not in the environment
 ```
 
+**The engine's own variables are never a secret of a flow.** A `secret` that starts with `ALTA_` or `INNGEST_` (the
+page's token, the host's key, the Inngest keys) is refused by the check (`flow.service-secret`), and the engine never
+gives one to a step, whatever the flow says.
+
 **Secrets are checked at start.** A script step whose service names a `secret` gets it from the engine's
 environment, else from `secrets.env` (a line `NAME=value`, mode 600). A run of a flow whose secret is in neither (the
 starting process's environment, or the file, which every engine reads) does not start: the command line, the API and

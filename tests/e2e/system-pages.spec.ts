@@ -46,6 +46,18 @@ test("the overview: the todo opens its step, the cards open their pages, what ru
   await expect(todo).toHaveCount(1);
   await expect(todo.locator("b")).toHaveText("Link the tablet");
   await expect(todo.getByRole("link", { name: "Resume: Link the tablet" })).toHaveAttribute("href", "#setup/briefing/ready-1");
+  // A todo of an instance of a space names its space, so Setup opens the step in that instance's own install.
+  await page.route("**/api/system", async route => {
+    const doc = await (await route.fetch()).json();
+    doc.todo.push({ chart: "team-lead", space: "bakery", step: "part-agent", title: { en: "Create the agent director", fr: "Créer l'agent director" }, why: "ObjectModified", needs: "person" });
+    await route.fulfill({ json: doc });
+  });
+  await page.reload();
+  await expect(page.locator(".system-todo-row")).toHaveCount(2);
+  await expect(page.getByRole("link", { name: "Resume: Create the agent director" })).toHaveAttribute("href", "#setup/team-lead/part-agent?space=bakery");
+  await page.unroute("**/api/system");
+  await page.reload();
+  await expect(page.locator(".system-todo-row")).toHaveCount(1);
   await expect(page.locator(".system-card")).toHaveCount(4);
   await expect(page.locator('.system-card[data-kind="channel"]')).toContainText("Telegram · talk");
   await expect(page.locator('.system-card[data-kind="machine"]')).toContainText("Repairs: automatic");

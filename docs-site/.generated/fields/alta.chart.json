@@ -1952,7 +1952,7 @@
      "depth": 0,
      "type": "enum",
      "required": true,
-     "description": "What it installs: agent, team, module, package, skill, system, runtime, content.",
+     "description": "What it installs: agent, team, module, package, skill, system, runtime, content, bundle.",
      "values": [
       "agent",
       "team",
@@ -1961,7 +1961,8 @@
       "skill",
       "system",
       "runtime",
-      "content"
+      "content",
+      "bundle"
      ]
     },
     {

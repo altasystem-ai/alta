@@ -4,7 +4,7 @@
 // connector chart's "Manage" its page (`#charts/<chart>`), its "Connect" the drawer that adds it (`#charts/<chart>/add`).
 import { useEffect, useRef } from "react";
 import type { CatalogChart, SystemDocument } from "@altasystem/ui-core";
-import { CONNECTION_VIEWS, systemHash, type ConnectionView } from "../chrome/pages";
+import { CONNECTION_VIEWS, setupHash, systemHash, type ConnectionView } from "../chrome/pages";
 import { connectionPageOf } from "./connection-pages";
 import { tr, type Key, type Lang } from "../i18n/strings";
 import "./accounts.css";
@@ -12,9 +12,9 @@ import "./accounts.css";
 type ListEl = HTMLElement & { view?: { doc: SystemDocument | null; catalog: CatalogChart[] } };
 
 /** Where an action of the list goes. */
-export function actionHash(d: { do?: string; chart?: string; step?: string }): string | undefined {
+export function actionHash(d: { do?: string; chart?: string; step?: string; space?: string }): string | undefined {
   if (!d.chart) return undefined;
-  if (d.do === "step" && d.step) return `#setup/${d.chart}/${d.step}`;
+  if (d.do === "step" && d.step) return setupHash(d.chart, d.step, d.space);
   if (d.do === "open") return `#charts/${d.chart}`;
   if (d.do === "add") return `#charts/${d.chart}/add`;
   return undefined;
@@ -26,16 +26,29 @@ export function ConnectionsPage({ view, lang, doc, catalog, action, aside }: {
 }) {
   const box = useRef<HTMLDivElement>(null);
   const el = useRef<ListEl | null>(null);
+  const viewRef = useRef(view);
+  viewRef.current = view;
   useEffect(() => {
     const list = document.createElement("alta-connection-list") as ListEl;
     const onAction = (e: Event) => {
-      const to = actionHash((e as CustomEvent<{ do?: string; chart?: string; step?: string }>).detail ?? {});
+      const to = actionHash((e as CustomEvent<{ do?: string; chart?: string; step?: string; space?: string }>).detail ?? {});
       if (to) location.hash = to;
     };
     list.addEventListener("alta-connection-action", onAction);
+    // A row whose connection has a page of its own (connection-pages.ts) opens it, as its "Set up" link does; its own
+    // buttons and links keep theirs.
+    const onClick = (e: Event) => {
+      const at = e.target as HTMLElement | null;
+      if (!at || at.closest("button, a")) return;
+      const row = at.closest<HTMLElement>('[data-part="row"][data-id]');
+      const id = row?.dataset.id;
+      if (!id || row?.dataset.status === "soon" || !connectionPageOf(id)) return;
+      location.hash = systemHash({ view: viewRef.current, connection: id });
+    };
+    list.addEventListener("click", onClick);
     box.current!.append(list);
     el.current = list;
-    return () => { list.removeEventListener("alta-connection-action", onAction); list.remove(); el.current = null; };
+    return () => { list.removeEventListener("alta-connection-action", onAction); list.removeEventListener("click", onClick); list.remove(); el.current = null; };
   }, []);
   useEffect(() => { el.current?.setAttribute("kind", CONNECTION_VIEWS[view]); }, [view]);
   useEffect(() => { el.current?.setAttribute("lang", lang); }, [lang]);
@@ -55,6 +68,7 @@ export function ConnectionsPage({ view, lang, doc, catalog, action, aside }: {
           {own.map(c => <a key={c.id} className="setup-button" data-connection={c.id} href={systemHash({ view, connection: c.id })}>{tr(lang, "system.connection.open", { title: c.title[lang] })}</a>)}
         </p>
       )}
+      {own.length > 0 && <style>{own.map(c => `.system-connections [data-part="row"][data-id="${c.id}"]`).join(", ")}{" { cursor: pointer; }"}</style>}
       <div className="system-connections-wrap" data-aside={aside ? "" : undefined}>
         <div className="system-connections" ref={box} />
         {aside}

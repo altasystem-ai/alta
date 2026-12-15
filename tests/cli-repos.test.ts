@@ -251,6 +251,16 @@ describe("a repository served on 127.0.0.1", () => {
       expect(wrong.code).toBe(EXIT.problems);
       expect(wrong.err).toMatch(/bad signature: no trusted key verifies it/);
       expect(readFileSync(join(home, ".cache/alta/repos/signed/index.json"), "utf8")).toBe(kept);
+      // An index signed by the right key but generated before the one kept here (a replay): refused, so a version
+      // withdrawn since cannot come back.
+      files.set("/index.json", new TextEncoder().encode(JSON.stringify({ ...index, generatedAt: "2020-01-01T00:00:00Z" }, null, 1)));
+      writeFileSync(join(keys, "index.json"), files.get("/index.json")!);
+      expect((await alta(["repo", "sign", join(keys, "index.json"), "--key", join(keys, "repo.key")])).code).toBe(EXIT.ok);
+      files.set("/index.json.sig", new Uint8Array(readFileSync(join(keys, "index.json.sig"))));
+      const old = await alta(["repo", "update", "signed"]);
+      expect(old.code).toBe(EXIT.problems);
+      expect(old.err).toMatch(/before the index already here .*an older index is refused/);
+      expect(readFileSync(join(home, ".cache/alta/repos/signed/index.json"), "utf8")).toBe(kept);
     } finally { files.delete("/index.json.sig"); serveIndex(index); }
   });
 

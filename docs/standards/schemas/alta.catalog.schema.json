@@ -41,7 +41,8 @@
               "skill",
               "system",
               "runtime",
-              "content"
+              "content",
+              "bundle"
             ],
             "description": "Its kind."
           },

@@ -255,7 +255,7 @@ export class AltaChartCatalog extends AltaElement {
     const here = v.tab !== "discover";
     const state = new Map(v.onMac.map(m => [m.id, m]));
     this.kids(list, shown.map(c => {
-      for (const k of ["card", "card-b", "card-tile", "card-name", "card-summary", "card-line", "card-soon", "card-words", "card-state", "card-update"]) keep.add(`${k}:${c.id}`);
+      for (const k of ["card", "card-b", "card-tile", "card-name", "card-summary", "card-line", "card-soon", "card-words", "card-state", "card-update", "card-pack"]) keep.add(`${k}:${c.id}`);
       const li = this.node(`card:${c.id}`, "li", "card-item");
       // Added here (the Added and Updates tabs): the card opens its page. Else it adds it, when this machine can take it.
       const can = here || addable(c), soon = !here && c.status === "soon";
@@ -284,6 +284,11 @@ export class AltaChartCatalog extends AltaElement {
         foot = this.node(`card-state:${c.id}`, "span", "mac-word");
         this.data("health", m?.health ?? "unknown", foot);
         this.text(foot, m ? (m.repairedAt && m.health === "healthy" ? this.t("charts.repaired") : statusWord("health", m.health, this.langOf)) : statusWord("health", "unknown", this.langOf));
+      } else if (c.pack && !c.off) {
+        // A bundle (RFC 0037): a whole service in one install, said by the number of charts it brings.
+        foot = this.node(`card-pack:${c.id}`, "span", "line");
+        this.data("pack", String(c.pack), foot);
+        this.text(foot, this.t("charts.pack", { n: String(c.pack) }));
       } else foot = c.off ? this.line(c, `card-line:${c.id}`) : this.usesLine(c, `card-uses:${c.id}`, false) ?? this.line(c, `card-line:${c.id}`);
       this.kids(words, [n, sum, foot]);
       this.kids(b, [tile, words]);

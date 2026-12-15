@@ -5,7 +5,7 @@
 //   1. a workspace (`spaces` of the document) and its agents that talk on a channel (talkersOf);
 //   2. how to make the app, the bot or the link in the service, then one gesture: the workspace says it talks on the
 //      channel (`POST /api/spaces/<space>/channels/<id>`), and each agent's channel need moves to it
-//      (`/api/charts/change/plan` then `/api/charts/change`, or `/api/charts/answer` before its release is Ready);
+//      (moveNeed, as Telegram's);
 //   3. the install of each agent moved, played in <alta-journey>: the channel's card (channel.connect: the tokens typed
 //      in the card, never here; WhatsApp: a QR code in a Terminal window), then the pairing code (channel.pair-approve).
 // No group and no topic: one account of the channel for the machine. The demo shows the steps and connects nothing.
@@ -17,7 +17,7 @@ import { systemHash } from "../../chrome/pages";
 import { refusalOf } from "../../spaces/SpacesPage";
 import { spacesSourceOf } from "../../spaces/source";
 import type { ConnectionPageProps } from "../connection-pages";
-import { talkersOf, useInstallOn } from "./TelegramPage";
+import { moveNeed, talkersOf, useInstallOn } from "./TelegramPage";
 import { t, type Key } from "./strings";
 import "./channels.css";
 
@@ -99,9 +99,7 @@ export function ChannelPage({ session, lang, route, doc, reload }: ConnectionPag
       for (const x of chosen) {
         try {
           const a = { id: x.chart, need: x.need, provider: id };
-          const p = await client.chartChangePlan(a);
-          if (p.inPlace) await client.chartAnswer(a);
-          else if (!p.same) await client.chartChange({ ...a, revision: p.from.revision });
+          await moveNeed(client, a);
           ok.push(x.chart);
         } catch (e) { said.push(t(lang, "ch.refused", { agent: x.title, error: refusalOf(e, lang), ...named })); }
       }

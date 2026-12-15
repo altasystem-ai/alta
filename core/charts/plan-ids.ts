@@ -2,8 +2,8 @@
 // layer above reads them without loading the plan.
 
 /**
- * Is this a step id the install plan generates (RFC 0003 §2): `consent`, `project` (a project instance's folder, RFC 0029 §4), `requires-<chart>`, `need-<id>`, `value-<id>`,
+ * Is this a step id the install plan generates (RFC 0003 §2): `consent`, `project` (a project instance's folder, RFC 0029 §4), `requires-<chart>`, `member-<chart>` (a bundle's, RFC 0037), `need-<id>`, `value-<id>`,
  * `signin-<id>` (and `signin-need-…`), `part-<id>` (and `part-bind-need-<id>`, `part-main`), `retire-<id>` (a part an upgrade takes away), `ready-<n>`? These ids
  * are a contract: the machine's todos, the saves and the renderers name them.
  */
-export const isGeneratedStepId = (id: unknown): boolean => typeof id === "string" && /^(consent|project|ready-[1-9][0-9]*|(requires|need|value|signin|part|retire)-[a-z0-9][a-z0-9-]*)$/.test(id);
+export const isGeneratedStepId = (id: unknown): boolean => typeof id === "string" && /^(consent|project|ready-[1-9][0-9]*|(requires|member|need|value|signin|part|retire)-[a-z0-9][a-z0-9-]*)$/.test(id);
