@@ -419,6 +419,7 @@ const plugin = ({ addVariant }) => {
   addVariant("aui-part-row-note", '& [data-part="row-note"]');
   addVariant("aui-part-row-role", '& [data-part="row-role"]');
   addVariant("aui-part-row-runs", '& [data-part="row-runs"]');
+  addVariant("aui-part-row-space", '& [data-part="row-space"]');
   addVariant("aui-part-row-state", '& [data-part="row-state"]');
   addVariant("aui-part-row-steps", '& [data-part="row-steps"]');
   addVariant("aui-part-row-summary", '& [data-part="row-summary"]');
