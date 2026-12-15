@@ -60,7 +60,11 @@ function tokenOk(req) {
 export async function readBody(req, limit = 64 * 1024) {
   let size = 0; const parts = [];
   for await (const c of req) { size += c.length; if (size > limit) throw Object.assign(new Error("too large"), { status: 413 }); parts.push(c); }
-  try { return JSON.parse(Buffer.concat(parts).toString("utf8") || "{}"); } catch { throw Object.assign(new Error("bad json"), { status: 400 }); }
+  let body;
+  try { body = JSON.parse(Buffer.concat(parts).toString("utf8") || "{}"); } catch { throw Object.assign(new Error("bad json"), { status: 400 }); }
+  // Every route reads an object: null, an array, a number or a string is a bad request, never a 500.
+  if (body === null || typeof body !== "object" || Array.isArray(body)) throw Object.assign(new Error("not an object"), { status: 400 });
+  return body;
 }
 
 /** A route path ("/api/runs/:id", or a prefix) as a matcher returning its parameters, or null. */
@@ -111,11 +115,13 @@ export function handler(routes) {
         if (!existsSync(r.file) || !statSync(r.file).isFile()) return send(res, 404, "not found", "text/plain");
         return send(res, 200, await readFile(r.file), TYPES[extname(r.file)] ?? "application/octet-stream");
       }
-      let path = normalize(decodeURIComponent(url.pathname)).replace(/^(\.\.[/\\])+/, "");
+      let decoded;
+      try { decoded = decodeURIComponent(url.pathname); } catch { return send(res, 400, "bad path", "text/plain"); }
+      let path = normalize(decoded).replace(/^(\.\.[/\\])+/, "");
       if (path === "/" || path === "") path = "/index.html";
       const file = join(STATIC, path);
       if (!file.startsWith(STATIC + sep)) return send(res, 403, "");
-      if (!existsSync(file)) return send(res, 404, "not found", "text/plain");
+      if (!existsSync(file) || !statSync(file).isFile()) return send(res, 404, "not found", "text/plain");
       return send(res, 200, await readFile(file), TYPES[extname(file)] ?? "application/octet-stream");
     } catch (e) {
       if (e?.status === 413 || e?.status === 400) return send(res, e.status, { error: e.message });
