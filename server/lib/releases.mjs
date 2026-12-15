@@ -337,7 +337,7 @@ export function catalog(host, space, demo) {
   const everywhere = demo ? [...new Set(demo.releases.map(x => x.chart))] : [...new Set(instances().map(x => x.id))];
   // The owner's choices and what is connected: this machine's, or the demo machine's (its defaults, its connections).
   const setup = demo ? demoSetup(demo) : ownerSetup();
-  return folders.map(([id]) => {
+  return folders.map(([id, folder]) => {
     const c = charts[id];
     const perProject = SP.chartScope(c) === "project";
     const scope = SP.chartScope(c) === "machine" ? MACHINE : sp;
