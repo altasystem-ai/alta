@@ -22,7 +22,9 @@
       "after": ["account"], "reads": ["account"], "writes": ["insights"], "spends": "none", "timeout": "5m", "retry": { "times": 2, "wait": "5m" } },
     { "id": "review", "title": { "en": "Give an opinion on each campaign", "fr": "Donner un avis sur chaque campagne" }, "by": "agent", "agent": "marketer", "brief": "briefs/review.md",
       "after": ["fetch"], "reads": ["account", "insights"], "writes": ["report"],
-      "tools": ["fs.read", "fs.write", "knowledge.read", "knowledge.search", "knowledge.write"], "spends": "model", "timeout": "30m",
+      "tools": ["fs.read", "fs.write", "knowledge.read", "knowledge.search", "knowledge.write",
+        "mcp.meta-ads.ads_get_ad_entities", "mcp.meta-ads.ads_insights_performance_trend", "mcp.meta-ads.ads_insights_anomaly_signal",
+        "mcp.meta-ads.ads_insights_industry_benchmark", "mcp.meta-ads.ads_get_opportunity_score"], "spends": "model", "timeout": "30m",
       "emits": [{ "event": "chart.marketing-machine.ads.review-ready" }] }
   ],
   "outputs": ["report"]

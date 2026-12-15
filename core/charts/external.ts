@@ -309,7 +309,7 @@ export function netUses(c: ChartLike, chosen: Record<string, unknown>, executors
   }
   if (c.package?.type === "skill") out.push({ field: "package.type", why: "a skill is downloaded at install", phase: "install", level: "local", covered: true });
   // An MCP server (§10a): its package is downloaded at install; an online server is reached at run time.
-  for (const u of mcpNet(c)) out.push({ field: u.field, why: u.why, phase: u.phase, hosts: u.hosts, level: u.online ? "cloud" : "local", covered: true });
+  for (const u of mcpNet(c)) if (holds(u.when as When | undefined, chosen)) out.push({ field: u.field, why: u.why, phase: u.phase, hosts: u.hosts, level: u.online ? "cloud" : "local", covered: true });
   return out;
 }
 

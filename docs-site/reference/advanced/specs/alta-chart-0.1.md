@@ -1571,7 +1571,8 @@ must give the capability `mcp` (alta-runtime §2.1).
 
 **Network.** A package is downloaded at install (`registry.npmjs.org`; `pypi.org`, `files.pythonhosted.org`), an
 online server is reached at run time (its host): both are network uses the chart covers with a service of `external`,
-like a part's (`external.undeclared`); an online server makes the floor `cloud`. The account the server needs and
+like a part's (`external.undeclared`), counted only for the choices of values where the server's `when` holds (RFC
+0035); an online server makes the floor `cloud`. The account the server needs and
 what leaves the machine are said on that service (`account`, `data`), shown at consent.
 
 **A name registered elsewhere.** The runtime keeps which servers a chart registered. A server of the same name

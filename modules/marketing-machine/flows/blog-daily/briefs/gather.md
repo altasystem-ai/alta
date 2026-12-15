@@ -14,7 +14,10 @@ already published or left in an earlier review).
 ```
 
 3. Write `target/target.json` from the confirmed block: `{ "folder": "<absolute path of the site's git folder>",
-   "articles": "<folder of the articles inside it>", "state": "confirmed" }`. Copy only what the block says.
+   "articles": "<folder of the articles inside it>", "push": "<synced branch>", "state": "confirmed" }`. `push` is the
+   branch a site builder syncs with the site's repository (Lovable: Project settings, Git, usually `main`), only when
+   the block names one: the kept articles are then sent to that branch; else leave it out and nothing is sent. Copy
+   only what the block says.
 
 A pick needs one item at least: when there is no draft this week, write nothing and end with
 `{"refused":"No draft to review this week."}`. Otherwise end with `{"note":"<n> drafts"}`.

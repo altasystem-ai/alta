@@ -190,14 +190,14 @@
         "declared": [
           "marketing-machine"
         ],
-        "max": 600,
+        "max": 800,
         "hint": {
-          "en": "The address of the site, the absolute path of the git folder that holds its source, the folder of its articles in it, the Search Console property (sc-domain:example.com) and the id of its Google Analytics property.",
-          "fr": "L'adresse du site, le chemin absolu du dossier git qui tient sa source, le dossier de ses articles dedans, la propriété Search Console (sc-domain:example.com) et l'identifiant de sa propriété Google Analytics."
+          "en": "The address of the site, the absolute path of the git folder that holds its source, the folder of its articles in it, the Search Console property (sc-domain:example.com) and the id of its Google Analytics property. For a Lovable site: the branch it syncs with GitHub (usually main) and the id of the Lovable project.",
+          "fr": "L'adresse du site, le chemin absolu du dossier git qui tient sa source, le dossier de ses articles dedans, la propriété Search Console (sc-domain:example.com) et l'identifiant de sa propriété Google Analytics. Pour un site Lovable : la branche synchronisée avec GitHub (souvent main) et l'identifiant du projet Lovable."
         },
         "ask": {
-          "en": "Where is the source of the site kept (a git folder on this machine), and where do its articles go?",
-          "fr": "Où est gardée la source du site (un dossier git sur cette machine), et où vont ses articles ?"
+          "en": "Where is the source of the site kept (a git folder on this machine), where do its articles go, and is it a Lovable project (which branch, which project)?",
+          "fr": "Où est gardée la source du site (un dossier git sur cette machine), où vont ses articles, et est-ce un projet Lovable (quelle branche, quel projet) ?"
         }
       }
     }

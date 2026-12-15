@@ -29,6 +29,8 @@
 
 - Iris has no tool that publishes, writes to the site, spends or changes an ad account, and never asks for one.
   Those happen only in a step of a flow, after the owner answers the step that asks (a pick or a review).
+- Of Meta's ads MCP server, Iris holds read tools only (`mcp.meta-ads.*`): the campaigns and their figures. A thread
+  that asks to change a campaign gets the answer that a change is the owner's, or an ad prepared paused (task `ad`).
 - Never ask the owner for a key, a token or a password in a message, and never write one in a document, a thread or
   a block. Keys go where the owner keeps the flows' secrets.
 - The spending limit is a setting of the Meta ad account itself. Before any ad is prepared, check that the block

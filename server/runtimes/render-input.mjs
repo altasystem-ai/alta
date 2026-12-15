@@ -138,6 +138,21 @@ export function altaOf(c, chart, space) {
 }
 
 /**
+ * An agent's tools with each MCP server of its chart (`mcp`, or a server of the space it `uses`) written by the name
+ * the runtime registers it under in the instance's scope (`<space>--<server>`, RFC 0020 §5, as mcp-input names it):
+ * `mcp.posts.list` of an instance of `atelier-nord` is `mcp.atelier-nord--posts.list`. Alta's own server and the
+ * machine's servers are left as they are (the adapter writes Alta's per instance, `altaUnits`).
+ */
+export function spacedTools(list, c, scope) {
+  const own = new Set([...Object.keys(c?.mcp && typeof c.mcp === "object" ? c.mcp : {}),
+    ...(Array.isArray(c?.space?.uses) ? c.space.uses : []).filter(u => typeof u === "string" && u.startsWith("mcp:")).map(u => u.slice(4))]);
+  return list.map(t => {
+    const m = typeof t === "string" ? /^mcp\.([a-z][a-z0-9-]*)\.(.+)$/.exec(t) : null;
+    return m && own.has(m[1]) ? `mcp.${SP.runtimeName(scope, m[1])}.${m[2]}` : t;
+  });
+}
+
+/**
  * RenderInput for one agent of an installed instance, or { error } (no chart named, not installed there, no such agent,
  * a runtime name too long for the runtime). `space`: the instance's (absent: the machine scope, else `default`).
  */
@@ -186,7 +201,7 @@ export function renderInput({ chart, agent, space } = {}) {
     ...(entry.name ? { name: entry.name } : {}),
     files: Object.entries(files).map(([path, text]) => ({ path, text })),
     ...(model ? { model } : {}),
-    ...(tools ? { tools: { allow: tools.allow ?? [], deny: tools.deny ?? [] } } : {}),
+    ...(tools ? { tools: { allow: spacedTools(tools.allow ?? [], c.raw, scope), deny: spacedTools(tools.deny ?? [], c.raw, scope) } } : {}),
     ...(exec ? { exec } : {}),
     ...(skills.length ? { skills } : {}),
     ...(automations.length ? { automations } : {}),

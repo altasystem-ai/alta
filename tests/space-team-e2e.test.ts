@@ -178,7 +178,9 @@ describe("two spaces, each with a director and a marketer, on the fake OpenClaw"
         const mcpUnits = tools.allow.filter((u: string) => u.includes("__"));
         expect(mcpUnits.length).toBeGreaterThan(0);
         // Only its own instance's server: never another instance's, never the bare `alta`.
-        expect(mcpUnits.every((u: string) => u.startsWith(`${server}__`))).toBe(true);
+        // Only its own instance's servers: its Alta server, and its chart's own servers by the space's name for them
+        // (`<space>--meta-ads`); never another instance's, never the bare `alta` or a bare server name.
+        expect(mcpUnits.every((u: string) => u.startsWith(`${server}__`) || u.startsWith(`${space}--meta-ads__`)), agent).toBe(true);
         for (const u of mcpUnits) expect(u.length).toBeLessThanOrEqual(64);
         // Agent to agent: the adapter holds an agent to the agents of its own instance; each chart has one agent.
         expect(tools.agentToAgent).toEqual({ send: [] });
@@ -260,7 +262,7 @@ describe("two spaces, each with a director and a marketer, on the fake OpenClaw"
     const lines = systemLines(d, { space: A });
     expect(lines.join("\n")).toMatch(/Maison Lune \(maison-lune\)/);
     expect(lines.some(l => /^ +team-lead +0\.2\.0/.test(l))).toBe(true);
-    expect(lines.some(l => /^ +marketing-machine +0\.1\.7/.test(l))).toBe(true);
+    expect(lines.some(l => /^ +marketing-machine +0\.2\.0/.test(l))).toBe(true);
 
     // A skill taken out of the director's folder: missing, and a todo of the step that creates the agent names it.
     const ws = added()[`${A}--director`].workspace;

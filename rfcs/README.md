@@ -72,3 +72,4 @@ RFC's header table.
 | [0034](0034-activity-and-cap.md) | What the agents of a space did on a day, and a cap on their messages (`alta.activity/0.1`, `agent.capped`, `[activity]`) | accepted |
 | [0036](0036-phones.md) | Phones: an agent step drives one phone, through the engine's guards (`phones`, `phone.see`, `phone.act`, a step's `phone`, `alta.system/1` `phones`) | draft |
 | [0037](0037-bundles.md) | Bundles: a whole service in one install (`kind: "bundle"`, `members` in `alta.system/1`) | accepted |
+| [0035](0035-mcp-when-and-space-names.md) | An MCP server under a value reaches the network only then, and an agent names it by the space's name (`mcp.<server>.when`, `RenderInput.tools`) | accepted |
