@@ -112,7 +112,13 @@ export class AltaSetup extends AltaElement {
     this.sizes.observe(this);
     this.attach();
   }
-  protected onDisconnect() { this.sizes?.disconnect(); this.drop(); }
+  protected onDisconnect() {
+    this.sizes?.disconnect();
+    // The install was agreed to and the page says the computer stays usable: leaving it does not stop the install, the
+    // server carries on with its steps left that ask nothing.
+    if (this.phase === "install") for (const id of this._shipped ?? []) void (this.base as { chartDrive?(id: string): Promise<unknown> } | undefined)?.chartDrive?.(id)?.catch(() => {});
+    this.drop();
+  }
 
   private drop() {
     this.offJourney?.(); this.offJourney = undefined;
