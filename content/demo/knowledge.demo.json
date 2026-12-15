@@ -24,8 +24,8 @@
         ],
         "max": 1500,
         "hint": {
-          "en": "What the space sells: products or services, prices, what to push first.",
-          "fr": "Ce que l'espace vend : produits ou services, prix, ce qui est à pousser en premier."
+          "en": "What the company sells: products or services, prices, what to push first.",
+          "fr": "Ce que l'entreprise vend : produits ou services, prix, ce qui est à pousser en premier."
         },
         "ask": {
           "en": "What is sold, at what price, and what should be pushed first?",
@@ -231,6 +231,37 @@
       "status": "current"
     },
     {
+      "id": "d-20261214-r2f6ad",
+      "title": "Prepared ad: brunch box, December",
+      "kind": "marketing-machine.ad-draft",
+      "by": "marketing-machine",
+      "agent": "marketer",
+      "at": "2026-12-14T08:52:00Z",
+      "confirmed": false,
+      "about": [
+        "offer",
+        "audience"
+      ],
+      "bytes": 231,
+      "excerpt": "# Prepared ad: brunch box, December Audience: families within 5 km. Text: the Sunday brunch box, ordered by Friday noon. 6 € a day until 21 December. Created paused in the ad account: it goes online only when the owner says so.",
+      "status": "current"
+    },
+    {
+      "id": "d-20261214-s6a2ud",
+      "title": "Site audit, week 51",
+      "kind": "marketing-machine.seo-audit",
+      "by": "marketing-machine",
+      "agent": "marketer",
+      "at": "2026-12-14T08:07:00Z",
+      "confirmed": false,
+      "about": [
+        "offer"
+      ],
+      "bytes": 304,
+      "excerpt": "# Site audit, week 51 14 pages of the site read with the Search Console export of the last 28 days. Six fixes are proposed, the first ones on pages between position 9 and 14: the title of the home page, the description of the brunch box page. Nothing is written to the site before the owner keeps th…",
+      "status": "current"
+    },
+    {
       "id": "d-20261213-q8m2rt",
       "title": "What the owner said about Sundays",
       "kind": "team-lead.decision-note",
@@ -244,6 +275,37 @@
       ],
       "bytes": 152,
       "excerpt": "\"From January, a brunch box every Sunday: bread, two pastries, butter and jam, 18 euros. Families come on weekends; the offices nearby come for lunch.\"",
+      "status": "current"
+    },
+    {
+      "id": "d-20261211-v4c7pa",
+      "title": "Visibility in AI answers, week 50",
+      "kind": "marketing-machine.ai-visibility",
+      "by": "marketing-machine",
+      "agent": "marketer",
+      "at": "2026-12-11T09:00:00Z",
+      "confirmed": false,
+      "about": [
+        "offer",
+        "positioning"
+      ],
+      "bytes": 250,
+      "excerpt": "# Visibility in AI answers, week 50 20 questions asked to three assistants. 5 answers out of 60 name the bakery, up from 3 the week before. No answer names the brunch box yet: a page that answers \"where to order a brunch box for Sunday\" would help.",
+      "status": "current"
+    },
+    {
+      "id": "d-20261208-p5m1sv",
+      "title": "Social media figures, week 49",
+      "kind": "marketing-machine.social-performance",
+      "by": "marketing-machine",
+      "agent": "marketer",
+      "at": "2026-12-08T10:30:00Z",
+      "confirmed": false,
+      "about": [
+        "audience"
+      ],
+      "bytes": 235,
+      "excerpt": "# Social media figures, week 49 Instagram: 4 posts, 2,140 views. The video of the oven at 6 in the morning made two thirds of them. TikTok: 1 post, 860 views. To try next week: another short video of the bread coming out of the oven.",
       "status": "current"
     },
     {
@@ -296,6 +358,43 @@
       "status": "current",
       "body": "# Why sourdough keeps longer\n\nA slow rise gives the crumb its acidity, and the acidity keeps the bread fresh for three to four days. The article\nexplains the method of the bakery, the flour it uses, and how to keep a loaf at home.\n"
     },
+    "d-20261214-r2f6ad": {
+      "header": {
+        "schema": "alta.document/0.1",
+        "id": "d-20261214-r2f6ad",
+        "title": "Prepared ad: brunch box, December",
+        "kind": "marketing-machine.ad-draft",
+        "source": "agent",
+        "by": "marketing-machine",
+        "agent": "marketer",
+        "at": "2026-12-14T08:52:00Z",
+        "confirmed": false,
+        "about": [
+          "offer",
+          "audience"
+        ]
+      },
+      "status": "current",
+      "body": "# Prepared ad: brunch box, December\n\nAudience: families within 5 km. Text: the Sunday brunch box, ordered by Friday noon. 6 € a day until 21 December.\nCreated paused in the ad account: it goes online only when the owner says so.\n"
+    },
+    "d-20261214-s6a2ud": {
+      "header": {
+        "schema": "alta.document/0.1",
+        "id": "d-20261214-s6a2ud",
+        "title": "Site audit, week 51",
+        "kind": "marketing-machine.seo-audit",
+        "source": "agent",
+        "by": "marketing-machine",
+        "agent": "marketer",
+        "at": "2026-12-14T08:07:00Z",
+        "confirmed": false,
+        "about": [
+          "offer"
+        ]
+      },
+      "status": "current",
+      "body": "# Site audit, week 51\n\n14 pages of the site read with the Search Console export of the last 28 days. Six fixes are proposed, the first ones\non pages between position 9 and 14: the title of the home page, the description of the brunch box page. Nothing is\nwritten to the site before the owner keeps them.\n"
+    },
     "d-20261213-q8m2rt": {
       "header": {
         "schema": "alta.document/0.1",
@@ -314,6 +413,43 @@
       },
       "status": "current",
       "body": "\"From January, a brunch box every Sunday: bread, two pastries, butter and jam, 18 euros. Families come on weekends;\nthe offices nearby come for lunch.\"\n"
+    },
+    "d-20261211-v4c7pa": {
+      "header": {
+        "schema": "alta.document/0.1",
+        "id": "d-20261211-v4c7pa",
+        "title": "Visibility in AI answers, week 50",
+        "kind": "marketing-machine.ai-visibility",
+        "source": "agent",
+        "by": "marketing-machine",
+        "agent": "marketer",
+        "at": "2026-12-11T09:00:00Z",
+        "confirmed": false,
+        "about": [
+          "offer",
+          "positioning"
+        ]
+      },
+      "status": "current",
+      "body": "# Visibility in AI answers, week 50\n\n20 questions asked to three assistants. 5 answers out of 60 name the bakery, up from 3 the week before. No answer\nnames the brunch box yet: a page that answers \"where to order a brunch box for Sunday\" would help.\n"
+    },
+    "d-20261208-p5m1sv": {
+      "header": {
+        "schema": "alta.document/0.1",
+        "id": "d-20261208-p5m1sv",
+        "title": "Social media figures, week 49",
+        "kind": "marketing-machine.social-performance",
+        "source": "agent",
+        "by": "marketing-machine",
+        "agent": "marketer",
+        "at": "2026-12-08T10:30:00Z",
+        "confirmed": false,
+        "about": [
+          "audience"
+        ]
+      },
+      "status": "current",
+      "body": "# Social media figures, week 49\n\nInstagram: 4 posts, 2,140 views. The video of the oven at 6 in the morning made two thirds of them. TikTok: 1 post,\n860 views. To try next week: another short video of the bread coming out of the oven.\n"
     },
     "d-20261207-w1r8ka": {
       "header": {

@@ -20,7 +20,7 @@ The flows of this machine and their runs, through its server: start a run, follo
 <div class="alta-usage">
 
 ```text
-alta flow list | show <flow> | start <flow> [name=value…] [--title <words>] [--engine local|inngest] | runs [<flow>] | status <run> [--watch] | answer <run> <step[@item]> yes | no "<comment>" | --text "<text>" | --files <path>… | --pick <id,id> ["<comment>"] | retry <run> | cancel <run> | approve <flow> [--yes] [--json] [--server <url>]
+alta flow list | show <flow> | start <flow> [name=value…] [--title <words>] [--engine local|inngest] | runs [<flow>] | status <run> [--watch] | answer <run> <step[@item]> yes | no "<comment>" | --text "<text>" | --files <path>… | --pick <id,id> ["<comment>"] | retry <run> | cancel <run> | approve <flow> [--yes] [--space <id>] [--json] [--server <url>]
 ```
 
 </div>
@@ -31,8 +31,8 @@ alta flow list | show <flow> | start <flow> [name=value…] [--title <words>] [-
 
 | Name | | Description |
 |---|---|---|
-| `list|show|start|runs|status|answer|retry|cancel|approve` | **required** | list: the flows of this machine (id, version, steps, runs, problems or files to approve), its engines, then every step that waits for a person. show: one flow: its inputs (name, kind, required, choices), its steps (who does each: agent, script or person; each, after), its problems, warnings and files to approve. start: start a run with its inputs; a file input is a local path, sent to the server first (read as it is sent, whatever its size). runs: the runs, newest first. status: one run step by step (○ waiting, ✱ running, ? asking, ✓ done, – skipped, ✗ failed), with what a waiting step asks, of whom, and the exact command that answers it. answer: answer a step that waits for a person: a review (yes, or no with what to change), a text, files, or the items kept among those proposed (--pick). Who answered is set by the server: the command line. retry: a failed run goes on from the step that failed; what was done stays done. cancel: stop a run. approve: the files of a flow and their sha256 as the server reads them now; with --yes, approve these exact files (a flow a chart ships is approved when the chart is installed: this is for a flow whose files changed since). |
-| `flow|run` | *optional* | show, start, approve: a flow id (alta flow list); runs: one flow only. status, answer, retry, cancel: a run id (alta flow runs). |
+| `list|show|start|runs|status|answer|retry|cancel|approve` | **required** | list: the flows of this machine (key, space, version, steps, runs, problems or files to approve), its engines, then every step that waits for a person. show: one flow: its inputs (name, kind, required, choices), its steps (who does each: agent, script or person; each, after), its problems, warnings and files to approve. start: start a run with its inputs; a file input is a local path, sent to the server first (read as it is sent, whatever its size). runs: the runs, newest first. status: one run step by step (○ waiting, ✱ running, ? asking, ✓ done, – skipped, ✗ failed), with what a waiting step asks, of whom, and the exact command that answers it. answer: answer a step that waits for a person: a review (yes, or no with what to change), a text, files, or the items kept among those proposed (--pick). Who answered is set by the server: the command line. retry: a failed run goes on from the step that failed; what was done stays done. cancel: stop a run. approve: the files of a flow and their sha256 as the server reads them now; with --yes, approve these exact files (a flow a chart ships is approved when the chart is installed: this is for a flow whose files changed since). |
+| `flow|run` | *optional* | show, start, approve: a flow's key as alta flow list shows it (its id, or `<space>`--`<id>` for the flow of a space other than default; or its id with --space); runs: one flow only. status, answer, retry, cancel: a run id (alta flow runs). |
 | `name=value…` | *optional* | start: the inputs. choices and files take a,b. file and files take local paths. answer: the step (step@item for a step run per item), then yes, or no "`<comment>`" (what to change), or the paths after --files. |
 
 </div>
@@ -50,6 +50,7 @@ alta flow list | show <flow> | start <flow> [name=value…] [--title <words>] [-
 | `--files` | *flag* |  | answer: the files a step asks for: the local paths that follow, each sent to the server first. |
 | `--pick` | *string* |  | answer: a step that asks to choose among items: the ids kept, a,b (none: an empty string). A comment may follow, in quotes. |
 | `--yes` | *flag* |  | approve: approve the files shown. Without it, nothing changes. |
+| `--space` | *string* |  | show, start, runs, approve: the space of the flow given by its id (alta space list): the same flow as its key `<space>`--`<id>`. default, or absent: the flow of the machine. |
 | `--json` | *flag* |  | Print the server's document as JSON. |
 | `--server` | *string* |  | The machine's server. By default the one this Mac runs, found by itself; for another, its token comes from the ALTA_TOKEN environment variable, never from an argument. |
 
@@ -120,6 +121,14 @@ alta flow answer 20261212-k3f9q2 approve@en yes
 
 ```sh [Terminal]
 alta flow answer 20261212-k3f9q2 approve@nl no "keep the product names in English"
+```
+
+<p class="alta-api-caption is-note">Talks to the machine's server (its flows API, /api/flows/…): it prints what the server answers.</p>
+
+<p class="alta-api-caption">A flow of a space: by its key, or by its id and its space</p>
+
+```sh [Terminal]
+alta flow start atelier--weekly-report --title "Week 51"
 ```
 
 <p class="alta-api-caption is-note">Talks to the machine's server (its flows API, /api/flows/…): it prints what the server answers.</p>

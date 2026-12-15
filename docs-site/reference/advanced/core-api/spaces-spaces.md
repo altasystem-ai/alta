@@ -476,8 +476,8 @@ function runtimeNamesTooLong(scope: string, c: { agents?: unknown; automations?:
 
 ### `runtimeCheck` <Badge type="info" text="function" />
 
-A proof of an instance's part, as the runtime holds its objects (RFC 0020 §5): `agent { id }`, `automation { key }`
-and `mcp { server }` name the runtime name in a space other than `default` (an `all` list, each of its checks).
+A proof of an instance's part, as the runtime holds its objects (RFC 0020 §5): `agent { id }`, `automation { key }`,
+`mcp { server }` and the agent of `skill { name, agent }` name the runtime name in a space other than `default` (an `all` list, each of its checks).
 Any other check, and every check in the machine scope and in `default`, is returned as it is.
 
 ```ts

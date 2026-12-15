@@ -275,8 +275,14 @@ is registered once **per instance** whose agents allow one of its tools, by the 
   args) }`: `tool` an Alta tool of `ALTA_SERVED` or `mcp.alta.<name>`, `name` its MCP name, `ctx` `{ home, space,
   chart, instance, agent, now }` from the token. A handler answers a JSON value, or throws `{ code, message }` that the
   agent reads.
+- **Its address** is `http://127.0.0.1:<port>/mcp`, the port of the owner's server, written in the runtime once by
+  `alta.connect`. It stays valid across restarts because the owner's server listens on the port the machine keeps
+  (`--port kept`, [alta-server-0.1](alta-server-0.1.md), "The kept port"): the Mac app and `./play.sh` start it so.
 - **Its proof** is the check `alta-mcp { chart? }`: the owner's server holds a token for the instance, and the runtime
-  holds the server under its runtime name (`mcp { server }`). The tools answer only while the owner's server runs.
+  holds the server under its runtime name at the address of the owner's server now (`mcp { server, url }`; in a guard
+  round, its own process, the kept port). A runtime that holds another address (the server ran on another port) fails
+  it: the part `alta` drifts (`PartDrift`) and the machine's document has the todo `part-alta` ("Connect Alta's
+  tools"), whose step writes the address of now. The tools answer only while the owner's server runs.
 
 ## 9. Projects
 

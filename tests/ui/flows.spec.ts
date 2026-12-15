@@ -14,7 +14,7 @@ test("flow list: what waits for an answer, then the flows; a row opens its flow"
   const list = page.locator("alta-flow-list");
   await expect(list).toHaveAttribute("data-state", "ready");
   await expect(list.locator('[data-part="asking-row"]')).toHaveCount(7);
-  await expect(list.locator('[data-part="row"]')).toHaveCount(4);
+  await expect(list.locator('[data-part="row"]')).toHaveCount(10);
   await expect(list.locator('[data-part="note"]')).toHaveAttribute("data-note", "demo");
   await list.locator('[data-part="row"]').first().click();
   await expect(said(page)).toContainText('alta-flow-open {"flow":"course-localization"}');

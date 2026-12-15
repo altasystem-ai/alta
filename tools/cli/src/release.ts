@@ -274,7 +274,13 @@ export function systemLines(doc: Json, o: { chart?: string; todo?: boolean; spac
   const head = `${doc.target}: read at ${utc(String(doc.at))} (${ageWords(String(doc.at), now)}); repairs: ${doc.repair}`;
   if (o.todo) {
     const list = todo.filter(t => !o.chart || t.chart === o.chart);
-    return [head, ...(list.length ? columns([["CHART", "TO DO", "WHY"], ...list.map(t => [t.project ? `${t.chart}@${t.project}` : String(t.chart), en(t.title), `${reasonWord(String(t.why))} (${NEEDS_WORDS[t.needs] ?? t.needs})`])]) : ["nothing to do"])];
+    // What each todo is about: the titles of the objects that make it one (the document's words).
+    const titles = new Map(((doc.releases ?? []) as Json[]).flatMap(r => ((r.objects ?? []) as Json[]).map(x => [String(x.id), en(x.title)] as const)));
+    const about = (t: Json) => ((t.objects ?? []) as string[]).map(id => titles.get(id) ?? id.split("/").pop()).join(", ");
+    const where = (t: Json) => { const c = t.project ? `${t.chart}@${t.project}` : String(t.chart); return t.space && t.space !== "machine" && t.space !== "default" ? `${c} (${t.space})` : c; };
+    const withAbout = list.some(t => about(t));
+    return [head, ...(list.length ? columns([["CHART", "TO DO", "WHY", ...(withAbout ? ["ABOUT"] : [])],
+      ...list.map(t => [where(t), en(t.title), `${reasonWord(String(t.why))} (${NEEDS_WORDS[t.needs] ?? t.needs})`, ...(withAbout ? [about(t) || "-"] : [])])]) : ["nothing to do"])];
   }
   const rev = (r: Json) => `${r.revision}${r.observedRevision ? ` (objects at ${r.observedRevision})` : ""}`;
   if (o.chart) {
@@ -291,7 +297,8 @@ export function systemLines(doc: Json, o: { chart?: string; todo?: boolean; spac
   // Grouped by space (RFC 0020 §11, "How it is shown"): with `default` alone, nothing says "space".
   const spaces = (doc.spaces ?? []) as Json[];
   if (spaces.length > 1 || o.space) {
-    const groups = [...spaces.filter(inSpace).map(x => ({ id: String(x.id), head: `${x.title} (${x.id}): ${statusWord("sync", x.sync)}, ${statusWord("health", x.health)}${x.roles?.lead ? `; lead ${x.roles.lead.chart}` : ""}${(x.missing ?? []).length ? `; missing ${(x.missing as Json[]).map(m => `${m.role} (${m.chart})`).join(", ")}` : ""}` })),
+    // The space rows are named by their `id` (a release and a todo by their `space`).
+    const groups = [...spaces.filter(x => !o.space || x.id === o.space).map(x => ({ id: String(x.id), head: `${x.title} (${x.id}): ${statusWord("sync", x.sync)}, ${statusWord("health", x.health)}${x.roles?.lead ? `; lead ${x.roles.lead.chart}` : ""}${(x.missing ?? []).length ? `; missing ${(x.missing as Json[]).map(m => `${m.role} (${m.chart})`).join(", ")}` : ""}` })),
       ...(o.space && o.space !== "machine" ? [] : [{ id: "machine", head: "machine" }])];
     const lines = [head];
     for (const g of groups) {
@@ -429,12 +436,15 @@ async function freshGame(s: Server, last: { at: number }, uid = ""): Promise<Jso
 }
 const questOf = (g: Json, uid: string): Json | undefined => (g.game?.branches ?? []).flatMap((b: Json) => b.quests ?? []).find((x: Json) => x.uid === uid);
 
+/** The words of a step's plan card the owner reads before it (its hint), on their own line; "" when it has none. */
+const notice = (step: Json) => (en(step?.hint).trim() ? `\n      ${en(step.hint).trim()}` : "");
+
 /** Plans one step, runs it with the owner's yes, waits for its end. */
 async function runStep(s: Server, quest: string, step: Json, io: ChartIO, timeoutMs: number): Promise<boolean> {
   const p = await s.post("/api/runs/plan", { quest, step: step.id, values: {} });
   if (p.status !== 200) { io.err(`  ${step.id}: ${why(p.body)}`); return false; }
   const card = p.body.card ?? {};
-  io.out(`  ${step.id}: ${card.summary ?? (en(card.title) || step.run?.do)}${card.command ? `\n      ${card.command}` : ""}`);
+  io.out(`  ${step.id}: ${card.summary ?? (en(card.title) || step.run?.do)}${notice(step)}${card.command ? `\n      ${card.command}` : ""}`);
   const r = await s.post("/api/runs/run", { planId: p.body.planId, agree: true });
   if (r.status !== 200) { io.err(`  ${step.id}: ${why(r.body)}`); return false; }
   for (const end = Date.now() + timeoutMs; Date.now() < end;) {
@@ -454,7 +464,7 @@ async function runStep(s: Server, quest: string, step: Json, io: ChartIO, timeou
  * Runs the steps of the install plan of a release, in order: what the owner's --yes agreed to. `rewrite`: the steps
  * that run again even though their proof holds (an agent whose files the new revision changes).
  */
-async function drive(s: Server, uid: string, io: ChartIO, timeoutMs: number, rewrite: readonly string[] = []): Promise<number> {
+export async function drive(s: Server, uid: string, io: ChartIO, timeoutMs: number, rewrite: readonly string[] = []): Promise<number> {
   const last = { at: 0 };
   let g = await freshGame(s, last, uid);
   const q = questOf(g, uid);
@@ -466,7 +476,9 @@ async function drive(s: Server, uid: string, io: ChartIO, timeoutMs: number, rew
       if (String(step.id).startsWith("requires-") && !passes(step.check)) { io.err(`  ${step.id}: install ${step.check?.id ?? "it"} first`); return 1; }
       continue;
     }
-    if (passes(step.check) && !rewrite.includes(String(step.id))) { io.out(`  ${step.id}: already there`); continue; }
+    // A step's notice (its hint: a setting global to the runtime, what it changes for the other agents) is printed
+    // even when the step is already there: the setting stays and still applies.
+    if (passes(step.check) && !rewrite.includes(String(step.id))) { io.out(`  ${step.id}: already there${notice(step)}`); continue; }
     if ((step.inputs ?? []).some((i: Json) => i.required !== false)) {
       io.err(`  ${step.id}: it asks ${(step.inputs as Json[]).map(i => i.id).join(", ")}, which this command does not take in this version; give it in the app, then run the command again`);
       return 1;
@@ -614,7 +626,7 @@ export async function uninstall(arg: string, o: { yes?: boolean; server?: string
   const undo = ((t.body.plan?.remove?.steps ?? []) as Json[]);
   // What another installed chart declares too stays in place: the plan leaves its undo out (core/charts/owners.ts).
   const kept = ((t.body.kept ?? []) as Json[]).map(k => `  kept: the ${k.kind === "mcp" ? "MCP server" : k.kind} ${k.id}, the chart ${k.owner} declares it too`);
-  io.out([`uninstall ${id}${whereOf(t.body, "from")}:`, ...(undo.length ? undo.map(u => `  ${String(u.id).slice(5).padEnd(20)} ${u.run?.do}${argsText(u.run?.args)}`) : ["  nothing to undo"]), ...kept, "  then the release record goes to the archive (nothing is deleted)"].join("\n"));
+  io.out([`uninstall ${id}${whereOf(t.body, "from")}:`, ...(undo.length ? undo.map(u => `  ${String(u.id).slice(5).padEnd(20)} ${u.run?.do}${argsText(u.run?.args)}`) : ["  nothing to undo"]), ...kept, `  ${en(t.body.plan?.remove?.summary) || "Each change is undone, the newest first."} Then the release record goes to the archive.`].join("\n"));
   if (!o.yes) { io.out("\nNothing changed. Run it again with --yes to uninstall."); return 0; }
   const m = await s.post("/api/charts/remove", { id, ...sp });
   if (m.status !== 200) { io.err(`${id}: ${why(m.body)}`); return 1; }

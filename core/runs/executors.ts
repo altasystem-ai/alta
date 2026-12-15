@@ -254,6 +254,9 @@ export const EXECUTORS: readonly ExecutorInfo[] = [
   // Changes one setting of the bound runtime (its manifest's `settings`), after a dry run in the plan.
   { id: "runtime.config-set", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, undo: "auto",
     args: { path: CONFIG_PATHS, value: { kind: "text", max: 500 } } },
+  // Takes one setting of the bound runtime out, so the runtime's own default applies again (a removal putting back a
+  // setting that was not set before, alta-runtime §2.2a).
+  { id: "runtime.config-unset", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, undo: "auto", args: { path: CONFIG_PATHS } },
   // Opens a pane of System Settings, or an app: changes nothing, so no card.
   { id: "mac.open-pane", cap: null, os: ["macos"], hosted: false, writes: false, needs: ["gui"], card: "none", args: { pane: PANES } },
   { id: "app.open", cap: null, os: ["macos"], hosted: false, writes: false, needs: ["gui"], card: "none", args: { app: ["runtime", "chat", "alta"] } },

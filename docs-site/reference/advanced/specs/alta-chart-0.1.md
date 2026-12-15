@@ -229,7 +229,8 @@ Every rule is `chart.extension` (an error), but one:
   how an older reader treats it.
 
 The extensions known in this repository, each specified on its app's page: `alta.world`
-([alta-world-extension-0.1](/world/reference/specs/alta-world-extension-0.1)).
+([alta-world-extension-0.1](/world/reference/specs/alta-world-extension-0.1)), `alta.os` (the tabs of the page of an instance,
+[alta-os-extension-0.1](alta-os-extension-0.1)).
 
 ## 3b. Space
 
@@ -369,8 +370,8 @@ string, no expression, no default operator, no loop.
 
 ### Conditions on a value
 
-`when: { value: "<id>", is: [ "<choice id>" | true | false, … ] }` on a sign-in, a part, an agent, an automation, a
-service or a proof. Absent: always. One value, one list: no `and`, no `or`, no `not`. If a chart needs more logic, an
+`when: { value: "<id>", is: [ "<choice id>" | true | false, … ] }` on a sign-in, a part, an agent, a skill of its own
+(section 9), an automation, a service or a proof. Absent: always. One value, one list: no `and`, no `or`, no `not`. If a chart needs more logic, an
 executor is missing.
 
 `when: { need: "<id>", is: [ "<provider id>", … ] }` holds when that need is bound to one of these providers (section
@@ -584,9 +585,9 @@ from a chart.
 | `postgres-own` | database | yes | vector | none | none | `database { provider: postgres-own }` | `service.restart { id: postgres }` |
 | `postgres-existing` | database | yes; only where a Postgres was found on the machine (`found`) | vector | none | `signin.cli` postgres, flow `secret` (a password, only when that Postgres asks for one) | `database { provider: postgres-existing }` | `signin.again` |
 | `voyage` | embeddings | no | none | Voyage AI (`api.voyageai.com`), paid, files | `signin.cli` voyage, flow `secret` (a key) | `embeddings { provider: voyage }` | `signin.again` |
-| `qwen3-tts` | speech | yes; needs 16 GB of memory and 4 GB of disk | none | none | none | `service { url: http://127.0.0.1:8797/ }` (the server of `local-voice`) | none |
+| `qwen3-tts` | speech | yes; needs 16 GB of memory and 4 GB of disk; put there by the chart `local-voice` | none | none | none | `service { url: http://127.0.0.1:8797/ }` (the server of `local-voice`) | none |
 | `openai-speech` | speech | no | none | OpenAI API (`api.openai.com`), paid, prompts | `signin.cli` openai, flow `secret` (a key) | `signin { tool: openai }` | `signin.again` |
-| `whisper` | transcription | yes; about 600 MB of disk | none | none | none | `transcription { local: true }` | none |
+| `whisper` | transcription | yes; about 600 MB of disk; put there by the chart `local-transcription` | none | none | none | `transcription { local: true }` | none |
 | `openai-transcription` | transcription | no | none | OpenAI API (`api.openai.com`), paid, audio | `signin.cli` openai, flow `secret` (a key) | `signin { tool: openai }` | `signin.again` |
 
 - `agent-chrome`: the agent's own Chrome profile on the Mac, apart from the owner's: no popup, the owner signs in
@@ -682,6 +683,9 @@ Guardrails:
 `expandChart(chart, bindings)` ([`core/charts/bindings.ts`](/reference/advanced/core-api/charts-bindings), pure) writes into the chart what the bound provider brings,
 before the install plan is drawn. The chart on disk never holds it.
 
+- **Required chart**: a provider a chart puts on the machine (its row's `chart`: `qwen3-tts` → `local-voice`,
+  `whisper` → `local-transcription`) adds that chart to `requires.charts` (any version), so the install puts it there
+  first, with its own consent (section 7). Bound to another provider, or not used, nothing is added.
 - **Sign-ins**: the provider's sign-ins (`need-claude`; `need-telegram` then `need-telegram-pair`) when it is not
   connected yet. A part's `"need:<id>"` requirement becomes the last of them (or the bind below, when there is one). A browser has none in its row: its
   sign-ins are one step per site (`siteSignins`, rendered after the chart's own sign-ins), and a part's
@@ -1146,7 +1150,7 @@ Task {
   timeout?: Duration (90s to 48h)       how long one turn of this task may take; default the opener's
 }
 
-skills: [ ( { slug, path: "skills/<slug>" } | { ref: "@scope/name", version, sha256 } ) & { title?: Text } ]
+skills: [ ( { slug, path: "skills/<slug>", when?: When } | { ref: "@scope/name", version, sha256 } ) & { title?: Text } ]
 
 automations: [ {
   key: ^[a-z0-9][a-z0-9._-]{0,63}$, title: Text, agent: <agent id> | "main"
@@ -1192,6 +1196,17 @@ Rules:
   text given to the agent, never run, like its files: a new revision that changes one writes the agent again, and a
   skill can grow between versions (a skill made from reading notes replaces the one before under the same slug)
   without the agent's entry changing.
+- **A skill of the chart goes to an agent.** In a chart with `agents`, each of its own skills (`{ slug, path }`) is
+  listed by at least one agent's `skills`, unless a part `workflow.install` installs it (a module of the engine, whose
+  modules part puts its skills on the runtime). A skill no agent lists and no part installs reaches no agent, while
+  the state document wants it ([alta-system-1](alta-system-1) §2): it is refused (`chart.skill-unlisted`). The step
+  of the part `agent.create` is proven only when the agent has each skill its entry lists (section 11, "Parts").
+- **A skill can belong to a value.** A skill of its own (`{ slug, path }`) with a `when` (section 4, "Conditions on a
+  value") is given only while its condition holds: the skill of a mission the owner turned off is not given, not
+  checked by the step of `agent.create`, and not wanted by the state document (neither missing nor shown); a value
+  changed later writes the agent again with the skills that now hold, which adds or takes away that skill. An unknown
+  value is `chart.when`. A pinned skill (`{ ref, version, sha256 }`) has no `when`: the part `skill.install` that
+  installs it carries its own (`chart.when`).
 - `model: "need:<id>"` names a mind need, `channel: "need:<id>"` a channel need (section 4a): the agent never names its
   provider. The agent is given the model of the provider its need is bound to, at the need's tier (`strong` by
   default; a pinned need's `model`), so each agent of a team may think with its own mind: `mind-architect` on Claude,
@@ -1458,7 +1473,9 @@ one of its tools (`mcp.alta.<tool>`, such as `mcp.alta.event_emit`, or an Alta t
 `thread.open`, `thread.read`) gets a generated part `alta` (step `part-alta`), placed before every other part:
 executor `alta.connect` (capability `install`; the install plan adds `chart`), proven by `alta-mcp { chart }`, undone
 by the runtime; the removal plan runs `alta.disconnect`, and an `alive` proof `alta` (every hour) watches it. It
-registers, for this instance only, the owner's server at `http://127.0.0.1:<its port>/mcp` (streamable HTTP) under
+registers, for this instance only, the owner's server at `http://127.0.0.1:<its port>/mcp` (streamable HTTP; the port
+the machine keeps from launch to launch, [alta-server-0.1](alta-server-0.1); the proof fails when the runtime holds
+another address) under
 the instance's runtime name `alta-<10 hex>`, with a token made for the instance and kept in the runtime's secret store
 (the owner's server keeps only its digest). The token tells the server the space and the chart of each call: no tool
 takes either. At `agent.render` the adapter writes the units of the server `alta` with that name (`RenderInput.alta`,
@@ -1512,6 +1529,11 @@ Rules:
   (`chart.part-os`): on none of them, an error; on some only, a warning, and the part is left out on the others (its
   step is not generated there). On a hosted machine the executor must be hosted if `support.hosted` is `ok`, unless the
   part says `"host": "local"`.
+- A part's step is titled by its `title`, else from what its executor does ("Create the agent director"). A part
+  `automation.enable` or `automation.disable` without a `title` names the automation by the `title` the chart declares
+  for it (`automations[]`, found by the part's `args.key`): "Turn on: Weekly report" / « Activer : Rapport de la
+  semaine », its key only when the chart declares none. A todo of the machine's document and an item of the queue of
+  decisions carry the same words ([alta-system-1](alta-system-1) §6, [alta-decisions-0.1](alta-decisions-0.1)).
 - `host` is the type of a step's and a choice's `host` (`HostCond` of [platform](platform)): the part exists only on
   those hosts. It is a host condition, and a host the chart supports: a part `"host": "hosted"` on a chart that does
   not run hosted exists nowhere (`chart.part-host`). The part `base` of `alta-os` (the base programs of the Mac) is
@@ -1526,7 +1548,10 @@ Rules:
   a proof that names the need: `{ "type": "model", "mind": "need:mind" }` (section 4a, "References"). Its step is
   proven by its first proof and by each proof that names a need: the engine builds `all { of: [ … ] }` when that makes
   more than one (section 12; an `all` among them gives its own checks, so the list is never nested). A new provider
-  then reopens the step even when its first proof (the engine's marker of an earlier apply) still holds.
+  then reopens the step even when its first proof (the engine's marker of an earlier apply) still holds. The step of a
+  part `agent.create` is also proven by `skill { name, agent }` for each skill its agent's entry lists (section 9),
+  unless the part's proofs already check it (`agentSkillChecks`, [`core/charts/plan.ts`](/reference/advanced/core-api/charts-plan)): an agent created without one
+  of its skills is not done.
 - **A part is applied with inputs; when they change, it is no longer up to date.** A part proven by `part { id }` (the
   engine's marker) lists in that proof the needs it is applied with: `"inputs": { "<argument>": "need:<id>" }`, one
   entry per argument of its `args` whose value is `"need:<id>"`, under that argument's name and with the same value
@@ -2123,7 +2148,16 @@ Uninstall runs each part's `undo` in reverse order; a part with `undo: "none"` s
 removal (`undo-<part id>`, and `undo-uses-<server>` for a server of a space its last user takes away) is proven by its
 own run: when the run ends well, the release being removed notes the step (`undone["<step id>"]`: when), and the step's
 proof `chart { id, undone: "<step id>" }` passes; a step is never done by a tick. Once every step is proven the release
-is forgotten (archived). An upgrade shows
+is forgotten (archived) to `~/.local/share/archive/<date>/alta-charts/<chart>/` (`…/spaces/<space>/alta-charts/<chart>/`
+outside `default`): **the archive of the removed instance**. The removal of an agent (`agent.archive`) copies what the
+agent wrote (its working folder: notes, memory, files) into that same folder (`workspace-<agent>.<time>/`) before the
+runtime deletes the agent, and ends well only once the copy holds every file and the runtime no longer lists the agent;
+its card says where the copy goes and what the runtime then deletes (alta-runtime §4, "Nothing is lost"), and the
+summary of the removal names that folder, relative to the home. The removal plan is the release's: its installed chart
+and its values (a part whose `when` did not hold was never installed and has no `undo-` step), whatever the chart
+offered now or the values asked for an upgrade (`plan.remove` in the answer of `POST /api/charts/template`). The last
+instance that needed a setting global to the runtime puts its value before back, last (`undo-separate-<path>`,
+alta-runtime §2.2a). An upgrade shows
 the difference between the two plans and, when `widens()` is true, the consent again: each part of the new chart is
 `kept`, `changed` (the part differs, an agent's files or a shipped flow's files differ) or `new` against the installed
 revision, and each part of the installed revision the new chart no longer has is `removed` (`changes` in the answer of
@@ -2231,6 +2265,7 @@ object accepts.
 | `chart.soon` | a chart that is `soon` has no `icon` |
 | `chart.previews` | `previews` is empty or holds more than 6, or a file is not a picture or a sound of the chart folder, or too large |
 | `chart.texts` | `title` or `summary` without English and French (the chart's, an agent's `name` and `summary`, a skill's or a proof's `title`) |
+| `chart.skill-unlisted` | in a chart with `agents`, a skill of its own (`{ slug, path }`) that no agent lists in its `skills` and no part `workflow.install` installs (section 9) |
 | `chart.texts-address` | a Text that says tu or vous in French (an error), or you or your in English (a warning): a chart's text addresses nobody ([Texts address nobody](#texts-address-nobody)) |
 | `chart.author`, `chart.license`, `chart.price` | missing, or an amount in the chart |
 | `chart.origin` | not `alta` or `community` |
@@ -2276,7 +2311,7 @@ object accepts.
 | `chart.value-default` | a default that does not fit its own kind, pattern or bounds |
 | `chart.ref-unknown` | `$name` is not a value, or `need:<id>` is not a need |
 | `chart.ref-kind` | the value's kind does not fit the argument |
-| `chart.when` | `when` names an unknown value or need, or a choice or provider it does not have |
+| `chart.when` | `when` names an unknown value or need, or a choice or provider it does not have; a `when` on a pinned skill |
 | `chart.range` | a version range that is not in the grammar |
 | `chart.main-kind` | `main` on a chart that is not of kind `system`, or a part of a system chart with the id `main` |
 | `chart.main-name` | `main` that is not an object, or a `main.name` that is neither a Text with English nor a reference to one text value |
@@ -2362,7 +2397,7 @@ Added in code with the standard, each documented on its own page, with a fake in
 | List | Addition |
 |---|---|
 | executors | `mcp.add { server, secret1…4 }`, `mcp.remove { server }` (section 10a) |
-| checks | `mcp { server }`: an MCP server is registered in the runtime, on (section 10a) |
+| checks | `mcp { server, url? }`: an MCP server is registered in the runtime, on, and saved at `url` when given (https, or http on 127.0.0.1) (section 10a) |
 | executors | `flow.add { flow }`, `flow.remove { flow }`, `agent.create { agent }`, `agent.archive { agent }`, `service.restart { id }`, `model.pull { model }`, `signin.refresh { tool }`, `channel.reconnect { channel }` |
 | executor fields | `job?: boolean`, `repair?: "auto"` (may run under a grant; refused with `secret`, `sudo`, `pay`, `forge`) |
 | checks | `agent { id }`, `chart { id, version? }` (and `chart { id, value }`, `chart { id, need }`: an answer of the install is in the release record), `service { id }` (by the registry, next to `service { url }`), `embeddings { provider }` (the memory's embeddings model is on the machine), `automation { key, ranWithinHours? }`, a `cheap` flag per type |

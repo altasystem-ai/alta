@@ -94,6 +94,11 @@ export interface Provider {
    */
   models?: readonly string[];
   /**
+   * The chart that puts it on the machine (its program, its service): a need bound to it adds that chart to the
+   * chart's `requires.charts`, so the install puts it there first. Absent: nothing to install (or the setup does it).
+   */
+  chart?: string;
+  /**
    * A mind that is not local: the model of each tier (RFC 0028), a reference of the engine's naming ("provider/model",
    * the naming of a need's `model`). Read from each provider's own model list; a change is a change of the engine.
    */
@@ -289,7 +294,7 @@ export const PROVIDERS: readonly Provider[] = [
   // goes there, the key is a sign-in of the row, flow `secret`.
   {
     id: "qwen3-tts", kind: "speech", label: t("A voice on this machine", "Une voix sur cette machine"), features: [], local: true, word: "local",
-    signins: [], proof: { type: "service", url: "http://127.0.0.1:8797/" } as Check, repairs: [],
+    chart: "local-voice", signins: [], proof: { type: "service", url: "http://127.0.0.1:8797/" } as Check, repairs: [],
     resources: { memory: "16Gi", disk: "4Gi" }, phrase: t("with a voice on this machine", "avec une voix sur cette machine"),
   },
   {
@@ -306,7 +311,7 @@ export const PROVIDERS: readonly Provider[] = [
   // OpenAI API: the recording goes there.
   {
     id: "whisper", kind: "transcription", label: t("Whisper, on this machine", "Whisper, sur cette machine"), features: [], local: true, word: "local",
-    signins: [], proof: { type: "transcription", local: true } as Check, repairs: [],
+    chart: "local-transcription", signins: [], proof: { type: "transcription", local: true } as Check, repairs: [],
     resources: { disk: "600Mi" }, phrase: t("on this machine", "sur cette machine"),
   },
   {

@@ -5,7 +5,8 @@
 //   1. protocol (Agent Charts): steps and checks, the chart, choices, proofs, executors, needs, the index, attestation,
 //      the runtime interface, flows (alta.flow), the id of a space, threads between agents (alta.thread).
 //   2. engine (Alta OS): install, prove, repair, the machine's document, the CLI, the server (its flow engine included),
-//      the manifest of an app for Alta OS (core/apps, rfcs/0017).
+//      the manifest of an app for Alta OS (core/apps, rfcs/0017), Alta OS's extension of a chart (core/os: the tabs of
+//      the page of an instance).
 //   3. apps for Alta OS (Alta World, Alta Company): quests, universes, cinematics, onboarding, the world model, World's extension
 //      of a chart and its check types (core/world), the game client, the World commands of the CLI (tools/cli/src/world).
 
@@ -20,7 +21,7 @@ export const RANK = { protocol: 1, engine: 2, apps: 3 };
  */
 export const LAYERS = {
   protocol: ["core/steps", "core/charts", "core/platform", "core/runs", "core/runtimes", "core/flows", "core/events", "core/spaces", "core/projects", "core/knowledge", "core/threads", "core/skills"],
-  engine: ["core/system", "core/install", "core/telemetry", "core/apps", "server", "tools/cli", "core/decisions"],
+  engine: ["core/system", "core/install", "core/telemetry", "core/apps", "core/os", "server", "tools/cli", "core/decisions"],
   apps: [
     "core/quests", "core/cinematics", "core/universe", "core/onboarding", "core/missions", "core/worldmodel", "core/world", "core/layout",
     "client", "content", "universes", "tools/cli/src/world",

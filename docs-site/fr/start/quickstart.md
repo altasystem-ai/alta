@@ -19,7 +19,7 @@ description: "Installe Alta OS et la commande alta, crée un Agent Chart, instal
 
 <Step title="Installe Alta OS" id="installe-alta-os">
 
-Télécharge l'app depuis la [version Alta OS 0.2.12](https://github.com/altasystem-ai/alta/releases/tag/v0.2.12), fais-la glisser dans Applications et ouvre-la.
+Télécharge l'app depuis la [version Alta OS 0.2.14](https://github.com/altasystem-ai/alta/releases/tag/v0.2.14), fais-la glisser dans Applications et ouvre-la.
 
 L'app s'ouvre sur sa page **Installation**. Réponds à ses questions et laisse l'installation se terminer.
 

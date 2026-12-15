@@ -492,6 +492,10 @@
           "title": {
             "$ref": "#/$defs/text2",
             "description": "Its name (absent: the name written in its SKILL.md), in English and French: { \"en\": …, \"fr\": … }."
+          },
+          "when": {
+            "$ref": "#/$defs/when",
+            "description": "A skill of its own ({ slug, path }) given to the agents only while a value holds (a mission turned on): otherwise not given and not wanted. Not on a pinned skill: its part skill.install has its own."
           }
         },
         "description": "A skill: { slug, path } or { ref, version, sha256 }, and an optional title."
@@ -2618,6 +2622,7 @@
             "signin.cli",
             "pkg.install",
             "runtime.config-set",
+            "runtime.config-unset",
             "mac.open-pane",
             "app.open",
             "channel.connect",

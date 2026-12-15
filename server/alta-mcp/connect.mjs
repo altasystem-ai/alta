@@ -3,7 +3,8 @@
 // learns more than for any MCP server of a chart:
 //
 //   name      the instance's runtime name of Alta's server, `alta-<10 hex of sha256("<space or machine>/<chart>")>`
-//   http      { url: http://127.0.0.1:<the server's port>/mcp, transport: streamable-http,
+//   http      { url: http://127.0.0.1:<the server's port>/mcp, transport: streamable-http,   (the port the machine keeps,
+//               `--port kept`, server/lib/port.mjs: the same at every launch; check.mjs fails when it is not)
 //               headers: { Authorization: { secret: "secret1", prefix: "Bearer " } } }
 //   agents    the runtime names of the instance's agents that allow a tool of Alta's server (core/charts/mcp.ts
 //             altaToolsOf): the only agents a runtime that hands a server to every agent unless told gives it to
@@ -15,7 +16,6 @@
 // as `mcp.add` / `mcp.remove` of the server `alta` (the adapter's own card, undo and record).
 
 import { core } from "../lib/core.mjs";
-import { listenPort } from "../lib/mode.mjs";
 import { HOME } from "../lib/paths.mjs";
 import { boundRuntime, call } from "../runtimes/index.mjs";
 import { ownerLabel } from "../runtimes/render-input.mjs";
@@ -23,7 +23,7 @@ import { listSpaces } from "../spaces/paths.mjs";
 import { CHART_ID, MACHINE, SCOPE, scopeOf, serverName } from "./instance.mjs";
 const SP = await core("spaces/spaces.ts");
 import { dropToken, keepToken, newToken } from "./tokens.mjs";
-import { MCP_PATH } from "./server.mjs";
+import { altaPort, altaUrl } from "./check.mjs";
 
 const M = await core("charts/mcp.ts");
 const say = (en, fr) => ({ en, fr });
@@ -42,7 +42,7 @@ export function argProblems(a) {
  * The input of `mcp.set` for one instance (`state: "off"` to take it away), or { error }. `port`: the server's (tests);
  * `home`: the machine's.
  */
-export function altaInput(a, { off = false, port = listenPort(), home = HOME } = {}) {
+export function altaInput(a, { off = false, home = HOME, port = altaPort(home) } = {}) {
   const bad = argProblems(a);
   if (bad.length) return { chart: a?.chart, server: M.ALTA_SERVER, error: bad.join("; ") };
   const { scope, found } = scopeOf(a.chart, a.space, home);
@@ -57,7 +57,7 @@ export function altaInput(a, { off = false, port = listenPort(), home = HOME } =
   return {
     ...base,
     agents: M.altaToolsOf(found.chart).map(x => SP.runtimeName(scope, x.agent)),
-    http: { url: `http://127.0.0.1:${port}${MCP_PATH}`, transport: "streamable-http", headers: { Authorization: { secret: "secret1", prefix: "Bearer " } } },
+    http: { url: altaUrl(port), transport: "streamable-http", headers: { Authorization: { secret: "secret1", prefix: "Bearer " } } },
     secrets: [{ arg: "secret1", label: TOKEN_WORDS }],
   };
 }

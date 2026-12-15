@@ -53,6 +53,24 @@ function Tab(p: SpaceProps & { tab: SpaceTab; route: Extract<SpacesRoute, { view
   return <TeamTab {...props} />;
 }
 
+/**
+ * What is left to do for an instance, in the document's words (its `todo`: the step's title, and the titles of the
+ * objects it is about, such as a skill that is missing). Nothing when the document has none: a page never works it out.
+ */
+export function InstanceTodos({ lang, todos }: { lang: Lang; todos: InstanceRow["todos"] }) {
+  if (!todos.length) return null;
+  return (
+    <span className="space-member-todo" data-part="todo">
+      {todos.map(x => (
+        <span key={x.step} data-step={x.step}>
+          {x.about.length > 0 && <span data-part="about">{t(lang, "team.about", { what: x.about.map(a => textIn(a, lang)).join(", ") })}</span>}
+          <span data-part="todo-title">{t(lang, "team.todo", { title: textIn(x.title, lang) })}</span>
+        </span>
+      ))}
+    </span>
+  );
+}
+
 const agents = (i: InstanceRow, lang: Lang) => i.agents.map(a => textIn(a.title, lang)).join(", ") || i.chart;
 
 /** The tab Team: the instances of the space, the lead first, and a way to add one. */
@@ -70,6 +88,7 @@ export function TeamTab({ lang, space }: SpaceProps) {
               <span className="space-member-name">{agents(i, lang)}</span>
               <span className="space-member-chart">{i.chart} · {t(lang, "team.version", { version: i.version })}</span>
               <span className="space-member-state"><span className="spaces-dot" data-health={i.health} aria-hidden="true" />{statusWord("health", i.health, lang)}</span>
+              <InstanceTodos lang={lang} todos={i.todos} />
               <span className="space-member-open">{t(lang, "team.open")} →</span>
             </a>
           </li>

@@ -178,7 +178,7 @@ compared):
 | Kind | Wanted | Compared | `wanted`, `seen` |
 |---|---|---|---|
 | `agent` | each agent of the chart whose `when` holds, and the main agent (`main`) of a `system` chart | present; its owner label names this chart and this revision | `true`, `false` when missing |
-| `skill` | each skill of the chart, by its id (its `slug`, or the `name` of a `@scope/name` ref) | present; its version, when the chart pins one | the two versions when they differ |
+| `skill` | each skill of the chart, by its id (its `slug`, or the `name` of a `@scope/name` ref) | present: a skill an agent's entry lists (`agents[].skills`, RFC 0027) among the skills of each such agent whose `when` holds (the runtime's entries with that `agent`, by its runtime name), any other among the main agent's (entries with no `agent`); its version, when the chart pins one | the two versions when they differ |
 | `automation` | each automation of the chart whose `when` holds | present; `on` or `off`: `on` only when a part of the chart turns it on (`automation.enable`) and that part ran | always its `on` or `off` |
 | `connection` | each need of the chart | the release has a binding for it | `true`, `false` when missing |
 | `proof part/<id>` | each part with a `proof` list | its `check` (section 2 above) | none |
@@ -195,6 +195,9 @@ compared):
   yet) is that release's: it is compared, and it is not `outside`.
 - What the runtime lists, present, with this chart's owner label and that the release does not want is an object of
   the release too: `out-of-sync`, `ObjectExtra`, `wanted: false`, `seen: true`, health from its proofs.
+- An automation of the chart whose `when` does not hold is created `off` with its agent (`agent.create` creates every
+  automation of its agent, off: a value changed later turns another one on). While it is `off` it is the release's:
+  not an object of the document, not `ObjectExtra`, not `outside`. Turned `on`, it is an `ObjectExtra`.
 - **`observedRevision`** is the oldest revision, other than the release's, that this chart's labels carry on the
   objects present (`observedRevision`); absent when every label names the release's revision or nothing was read.
 - When an object's health has no reason of its own (no proof names it) and its sync is not fine, the object's
@@ -347,7 +350,7 @@ object's own `kind`, and appear once in the document (`system.id`).
 ## 6. `todo`
 
 ```
-todo: [ { chart, space, project?, step, title: Text, why: Reason, needs: "person" | "money" | "data" } ]
+todo: [ { chart, space, project?, step, title: Text, why: Reason, needs: "person" | "money" | "data", objects?: [ <object id> ] } ]
 ```
 
 A todo is a step of the chart's install plan to do again (`installPlan`, [alta-chart-0.1](alta-chart-0.1.md)
@@ -362,6 +365,7 @@ A todo is a step of the chart's install plan to do again (`installPlan`, [alta-c
 | `title` | what to do, in words, in English and French; it addresses nobody ("Relier la tablette", not "Relier ta tablette") |
 | `why` | a reason (section 2) |
 | `needs` | why it is not done by itself: a `person` must act, it costs `money`, or it touches `data` |
+| `objects` | optional: what the todo is about, the ids of its release's objects that make it one (missing, changed or failing), in the order of the causes, 1 to 64 (`TODO_OBJECTS_MAX`); absent when no object does (a value with no answer, an unfinished step). A page shows what is missing by these objects' titles, never by computing it (`system.id` when one is not an object of the todo's release, or is listed twice) |
 
 Where a todo comes from (`releaseTodos`, `core/system/todo.ts`), in this order; the first cause of a step gives its
 `why` and `needs`:
@@ -370,7 +374,7 @@ Where a todo comes from (`releaseTodos`, `core/system/todo.ts`), in this order; 
 |---|---|---|---|
 | the guard stopped: an `alive` proof is `degraded` with `RepairGaveUp`, `RepairFlapping` or `RepairsPaused` | the proof's `part-<part id>`; for a need's provider proof (`need-<provider>`), the provider's first sign-in step (`signin-need-telegram`), or the need's step when the provider has no sign-in | the stop's reason | `person` |
 | the guard asks for a repair (under `auto` one that is not `safe`, under `ask` one not granted, the machine switch off, the daily cap, no repair declared) | the same step | `SigninMissing` for a sign-in step, else the object's reason | the class of the first repair of the proof that is not `safe`, else `person` |
-| an object is `out-of-sync` with `ObjectModified`, `PartDrift` or `ObjectMissing` | `part-<id>` of the part that creates it (a part's own `proof part/<id>`, the agent of `agent.create`, the main agent of `agent.render-main`, the automation of `automation.enable`, the skill of `skill.install`, the connection of a `runtime.bind` part) | the object's reason | `money` to re-create an automation with `spends: "model"`, else `person`. A missing object the guard puts back by itself (alta-chart §13, "The sync repair": `safe`, not tried yet in 24 h, policy `auto`, switch on, not paused) has no todo |
+| an object is `out-of-sync` with `ObjectModified`, `PartDrift` or `ObjectMissing` | `part-<id>` of the part that creates it (a part's own `proof part/<id>`, the agent of `agent.create` and the skills its entry lists, the main agent of `agent.render-main`, the automation of `automation.enable`, the skill of `skill.install`, the skills of a `workflow.install` part that no agent lists, the connection of a `runtime.bind` part) | the object's reason | `money` to re-create an automation with `spends: "model"`, else `person`. A missing object the guard puts back by itself (alta-chart §13, "The sync repair": `safe`, not tried yet in 24 h, policy `auto`, switch on, not paused) has no todo |
 | a connection has no provider | `need-<need id>` | `NeedUnmet` | `person` |
 | the install is not finished: a part's condition in the release record (alta-chart §14, `part-<id>`, written by the run engine) is `NeedsInput`, `Blocked` (not `Busy`), `Planned`, `Failed` or `Drifted` | that `part-<id>` | the condition's reason, else `PartFirst` | as above for a part |
 | a required value has no answer and no default | `value-<id>` | `ValueMissing` | `person` |
@@ -413,7 +417,7 @@ document by its `format` and checks it with the same function.
 | `system.format` | a field of the wrong shape: the document is not an object, `format`, a date, a list, a chart id, a version, a revision (an integer from 1), `observedRevision` equal to `revision`, `pinned` other than `true`, a title or a summary that is not English and French, a `message` (one line, 200 characters at most), `wanted` or `seen`, `lastRun`, `repairs`, `lastRepair` (its shape, its repair id), an `outside` entry's `id` or `name` |
 | `system.key` | a key the document, a release, an object, `lastRun`, `lastRepair`, an `outside` entry, a todo or a text does not have |
 | `system.status` | a value outside its closed list: `repair`, a `sync` or `health`, a `reason` or a todo's `why`, an object's `kind`, `lastRun.ok`, `lastRepair.kind` or `result`, an `outside` kind, a todo's `needs`; a `sync` missing on an object that has one, or given on a proof that has none; a release's `sync` or `health` that is not its roll-up |
-| `system.id` | the document's or a release's `target` that is not a machine's name; an object id that does not follow the grammar, does not start with its release's target, space and chart, names another kind, or appears twice; one chart listed twice in one space (or in the machine scope) on one target |
+| `system.id` | the document's or a release's `target` that is not a machine's name; an object id that does not follow the grammar, does not start with its release's target, space and chart, names another kind, or appears twice; one chart listed twice in one space (or in the machine scope) on one target; a todo's `objects` entry that is not an object of its release, or is listed twice |
 | `system.space` | the document's `spaces`: their shape, a space listed twice, `default` missing or not first; a release's or a todo's `space` that is not `machine` nor a listed space; a holder or a missing role that names no release of that space, one agent holding two roles, a missing role that is held; a space's `sync` or `health` that is not the roll-up of its releases |
 | `system.project` | a space's `projects`: their shape, a key other than `id`, `title`, `sync`, `health` (a `path` above all), an id twice, a title, a status, axes that are not the roll-up of its instances; a release's or a todo's `project` that is no project of its space; an object id whose project is not its release's |
 | `system.todo-step` | a `step` that is not a generated step id, or one space, chart and step listed twice |

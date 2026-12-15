@@ -227,7 +227,7 @@ async function reapplyMissing(st, { caps, now, run, paused, policy, runs, about 
     if (!chart) continue;
     const scope = instanceScope(raw ?? chart, record);
     const partOf = new Map();
-    for (const p of B.withMainPart(chart)) if (V.holds(p.when, chosen)) for (const k of T.createdBy(p)) if (!partOf.has(k)) partOf.set(k, p);
+    for (const p of B.withMainPart(chart)) if (V.holds(p.when, chosen)) for (const k of T.createdBy(p, chart)) if (!partOf.has(k)) partOf.set(k, p);
     for (const [oid, o] of Object.entries(st.objects ?? {})) {
       const at = S.parseObjectId(oid);
       if (!at || at.chart !== record.chart || at.scope !== spaceOfScope(scope) || at.project !== record.project || at.kind === "connection" || o?.sync !== "out-of-sync" || o?.reason !== "ObjectMissing") continue;

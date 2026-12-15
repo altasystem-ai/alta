@@ -662,7 +662,7 @@
  {
   "id": "chart.when",
   "space": "protocol",
-  "summary": "`when` names an unknown value or a choice it does not have, or a need and a provider not of its kind."
+  "summary": "`when` names an unknown value or a choice it does not have, or a need and a provider not of its kind, or sits on a pinned skill (its part `skill.install` carries the `when`)."
  },
  {
   "id": "chart.range",
@@ -713,6 +713,11 @@
   "id": "chart.agent",
   "space": "protocol",
   "summary": "An agent lacks files, a model or permissions, or names a missing file."
+ },
+ {
+  "id": "chart.skill-unlisted",
+  "space": "protocol",
+  "summary": "A skill the chart ships (`skills[]` `{ slug, path }`) is given to no agent: no agent lists it in its `skills` and no part `workflow.install` installs it, so nothing puts it on the runtime and the release would never be as wanted."
  },
  {
   "id": "chart.main-kind",
@@ -1558,6 +1563,41 @@
   "id": "app.duplicate",
   "space": "protocol",
   "summary": "Two apps of one build or one server have the same id."
+ },
+ {
+  "id": "os.extension",
+  "space": "protocol",
+  "summary": "`extensions[\"alta.os\"]` has a key other than `views`, or `views` is not a list of 1 to 6 views."
+ },
+ {
+  "id": "os.view",
+  "space": "protocol",
+  "summary": "A view is not `{ id, title, lead?, sections }`, its id is malformed or used twice, or it has not 1 to 6 sections."
+ },
+ {
+  "id": "os.text",
+  "space": "protocol",
+  "summary": "A title or a lead is not `{ en, fr }`, a language is empty, or it is too long (32 characters for a view's title, 60 for a section's, 240 for a lead)."
+ },
+ {
+  "id": "os.section",
+  "space": "protocol",
+  "summary": "A section's `kind` is not documents, flows, decisions or values, it has a key its kind does not take, or its list is empty, too long (12), or names an id twice."
+ },
+ {
+  "id": "os.kind",
+  "space": "protocol",
+  "summary": "A section of documents names a kind the chart does not write."
+ },
+ {
+  "id": "os.flow",
+  "space": "protocol",
+  "summary": "A section of flows or decisions names a flow the chart does not ship."
+ },
+ {
+  "id": "os.value",
+  "space": "protocol",
+  "summary": "A section of values names a value the chart does not declare."
  },
  {
   "id": "document.header",

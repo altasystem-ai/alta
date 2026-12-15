@@ -65,3 +65,4 @@ RFC's header table.
 | [0027](0027-agent-skills.md) | The skills an agent of a chart gets (`agents[].skills`) | accepted |
 | [0028](0028-a-mind-per-agent.md) | A mind per agent: its tier, Gemini, and the model each agent is given (`tier`, the provider `gemini`, `bind { primary }`) | accepted |
 | [0029](0029-projects.md) | Projects: the folders a space works on, and charts installed once per project (`projects`, scope `project`, kits) | accepted |
+| [0030](0030-agent-skills-proven.md) | The skills of a chart reach an agent, and are proven (`chart.skill-unlisted`, `skill { agent }`, `todo[].objects`) | accepted |

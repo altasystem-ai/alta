@@ -25,6 +25,8 @@ export function renderable(chart: Chart, f: QuestFrom, consent: boolean): Map<st
   if (consent) {
     out.set("consent", { choices: new Set(["agree"]), inputs: new Set() });
     for (const r of chart.requires?.charts ?? []) out.set(`requires-${r.id}`, fromPlain(`requires-${r.id}`));
+    // The chart a provider of a need is put on the machine by (`chart` of its row), required once that provider is bound.
+    for (const need of Object.values(needs)) for (const p of candidates(need, PROVIDERS.filter(x => x.optIn).map(x => x.id))) if (p.chart && p.chart !== chart.id) out.set(`requires-${p.chart}`, null);
   }
   for (const p of list(f, "parts")) out.set(`part-${p}`, fromPlain(`part-${p}`));
   for (const n of list(f, "needs")) {

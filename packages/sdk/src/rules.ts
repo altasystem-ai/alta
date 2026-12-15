@@ -200,7 +200,7 @@ export const RULES: RuleInfo[] = [
     ["chart.value-default", "A default does not fit its own kind, pattern or bounds.", "Write a default the owner could have typed."],
     ["chart.ref-unknown", "`$name` is not a value of the chart, or `need:<id>` is not one of its needs.", "Declare the value in `values` or the need in `needs`, or fix the name."],
     ["chart.ref-kind", "The value's kind does not fit the argument it feeds.", "Use a value of the kind the executor takes (a choice inside its list for a closed list)."],
-    ["chart.when", "`when` names an unknown value or a choice it does not have, or a need and a provider not of its kind.", "Write `\"when\": { \"value\": \"<id>\", \"is\": [ \"<choice id>\" ] }` on a choice or boolean value, or `\"when\": { \"need\": \"mind\", \"is\": [ \"local\" ] }`."],
+    ["chart.when", "`when` names an unknown value or a choice it does not have, or a need and a provider not of its kind, or sits on a pinned skill (its part `skill.install` carries the `when`).", "Write `\"when\": { \"value\": \"<id>\", \"is\": [ \"<choice id>\" ] }` on a choice or boolean value, or `\"when\": { \"need\": \"mind\", \"is\": [ \"local\" ] }`."],
     ["chart.range", "A version range is not in the grammar.", "Write `\">=0.1.0 <1.0.0\"`, `\"^1.2.0\"` or `\"~1.2.0\"` (no `||`, `*` or `x`)."],
     ["chart.requires-cycle", "Charts require each other, or a chart requires itself.", "Remove one of the requirements."],
     ["chart.capabilities", "`capabilities` differs from what the named executors need, or holds forge or pay.", "List exactly the capabilities the message gives."],
@@ -211,6 +211,7 @@ export const RULES: RuleInfo[] = [
     ["chart.signin-secret", "A sign-in writes a secret argument.", "Remove it: the generated step asks the secret in a password field."],
     ["chart.signin-hosted", "A required sign-in cannot be done hosted, though the chart says it works hosted.", "Pick a flow without a terminal or a screen (link-code, device-code), make it optional, or say `hosted: limited`."],
     ["chart.agent", "An agent lacks files, a model or permissions, or names a missing file.", "Give `files` under `agents/<id>/`, one `model` form and `permissions.tools` with allow and deny."],
+    ["chart.skill-unlisted", "A skill the chart ships (`skills[]` `{ slug, path }`) is given to no agent: no agent lists it in its `skills` and no part `workflow.install` installs it, so nothing puts it on the runtime and the release would never be as wanted.", "List the skill in the `skills` of the agent that uses it: `\"agents\": [{ \"id\": \"writer\", \"skills\": [\"tone\"], … }]`, or remove it from `skills`."],
     ["chart.main-kind", "`main` on a chart that is not of kind `system`, or a system chart with a part of its own with the id `main`.", "Only a system chart describes the runtime's own main agent (an agent or team chart declares its agents in `agents`); the part id `main` is the one `main` generates: choose another id."],
     ["chart.main-name", "`main` is not `{ \"name\": … }`, or its `name` is neither a Text with English nor a reference to one text value.", "Write `\"main\": { \"name\": \"$name\" }` with a value `name` of kind `text` in `values`."],
     ["chart.mcp", "An MCP server of `mcp` is malformed: its id, where it comes from (`from`: an npm or PyPI package pinned to an exact version, an https address, Alta's own), its arguments, variables or headers, its tools, or a chart kind that installs none.", "Write `\"mcp\": { \"linear\": { \"from\": { \"npm\": \"@scope/linear-mcp\", \"version\": \"1.2.0\" }, \"env\": { \"LINEAR_API_KEY\": \"secret:key\" }, \"secrets\": { \"key\": { \"label\": { \"en\": \"Linear API key\", \"fr\": \"Clé d'API Linear\" } } } } }`."],
@@ -401,6 +402,16 @@ export const RULES: RuleInfo[] = [
     ["app.register", "`register` is not impersonal or familiar.", "Leave it out (impersonal: the words address nobody), or write `\"familiar\"` for an app whose own page speaks familiarly (French \"tu\")."],
     ["app.docs", "`docs` is not an https address.", "Write the https address of the app's space of the docs, or remove `docs`."],
     ["app.duplicate", "Two apps of one build or one server have the same id.", "Give each app its own id."],
+  ]),
+  // Alta OS's extension of a chart (core/os/extension.ts, alta-os-extension-0.1): the tabs of the page of an instance.
+  ...rows("os", [
+    ["os.extension", "`extensions[\"alta.os\"]` has a key other than `views`, or `views` is not a list of 1 to 6 views.", "Write `\"alta.os\": { \"views\": [{ \"id\": \"content\", \"title\": { … }, \"sections\": [ … ] }] }`."],
+    ["os.view", "A view is not `{ id, title, lead?, sections }`, its id is malformed or used twice, or it has not 1 to 6 sections.", "Give each view its own lower-case id, a title and 1 to 6 sections."],
+    ["os.text", "A title or a lead is not `{ en, fr }`, a language is empty, or it is too long (32 characters for a view's title, 60 for a section's, 240 for a lead).", "Give both languages: `{ \"en\": \"Content\", \"fr\": \"Contenus\" }`."],
+    ["os.section", "A section's `kind` is not documents, flows, decisions or values, it has a key its kind does not take, or its list is empty, too long (12), or names an id twice.", "Write `{ \"kind\": \"flows\", \"title\": { … }, \"flows\": [\"<flow id>\"] }`: `kinds` for documents, `flows` for flows and decisions, `values` for values."],
+    ["os.kind", "A section of documents names a kind the chart does not write.", "Name a kind of `knowledge.writes`, or declare it there first."],
+    ["os.flow", "A section of flows or decisions names a flow the chart does not ship.", "Name a flow of `flows` (the id of `flows/<id>`)."],
+    ["os.value", "A section of values names a value the chart does not declare.", "Name a key of `values`."],
   ]),
   // The knowledge of a space (core/knowledge/, alta-knowledge-0.1): `alta lint` on a profile.json or a document the
   // server wrote.

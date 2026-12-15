@@ -36,6 +36,8 @@ export const GUIDES: Record<string, string> = {
   flow: "docs/standards/alta-flow-0.1.md", decisions: "docs/standards/alta-decisions-0.1.md", agreements: "docs/standards/alta-decisions-0.1.md", thread: "docs/standards/alta-thread-0.1.md", app: "docs/standards/alta-app-0.1.md", profile: "docs/standards/alta-knowledge-0.1.md", document: "docs/standards/alta-knowledge-0.1.md", platform: "docs/standards/platform.md", resources: "docs/standards/resources.md", unknown: "docs/standards/README.md",
   signin: "docs/standards/runs-routes-checks.md", runs: "docs/standards/runs-routes-checks.md", steps: "docs/standards/runs-routes-checks.md",
 };
+/** The page of the rules of Alta OS's extension of a chart (`os.*`, core/os/extension.ts). */
+const OS_GUIDE = "docs/standards/alta-os-extension-0.1.md";
 /** The page of the rules of an app's extension of a chart, by the prefix of their ids (`registerExplain({ guides })`). */
 const RULE_GUIDES = new Map<string, string>();
 
@@ -183,7 +185,7 @@ const REPOS_RULES: Rule[] = [
 const CHART_RULES: Rule[] = [
   [/^(\S*): .* \(([a-z]+\.[a-z0-9-]+)\)$/s, (m, c) => ({
     field: m[1] === "chart" ? c.base : at(c, m[1]), rule: m[2],
-    guide: m[2].startsWith("support.") ? GUIDES.platform : m[2].startsWith("resources.") ? GUIDES.resources : m[2].startsWith("signin.") ? GUIDES.signin : RULE_GUIDES.get(m[2].split(".")[0]) ?? GUIDES.chart,
+    guide: m[2].startsWith("support.") ? GUIDES.platform : m[2].startsWith("resources.") ? GUIDES.resources : m[2].startsWith("signin.") ? GUIDES.signin : m[2].startsWith("os.") ? OS_GUIDE : RULE_GUIDES.get(m[2].split(".")[0]) ?? GUIDES.chart,
   })],
 ];
 /** A state document's problems end with their rule: "<field>: <message> (system.<rule>)", "document" for the whole (core/system/document.ts). */

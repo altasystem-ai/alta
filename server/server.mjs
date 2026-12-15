@@ -3,10 +3,11 @@
 // token in the address (sent back as a header on every API call), exact Host and Origin checks, a whitelisted save
 // body, no secret ever sent to the browser. It only READS the system map; it writes nothing but the game's own save.
 //
-//   node server/server.mjs [--port 8790 | --port 0] [--packaged] [--map FILE] [--demo] [--open] [--allow-ask|install|setup|forge|pay|repair|flows] [--hosted] [--ui DIR] [--app DIR]…
+//   node server/server.mjs [--port 8790 | --port 0 | --port kept] [--packaged] [--map FILE] [--demo] [--open] [--allow-ask|install|setup|forge|pay|repair|flows] [--hosted] [--ui DIR] [--app DIR]…
 //   node server/server.mjs --guard-once [--allow-repair]     one round of the guard loop (charts/guard.mjs), then exit
 //
-// --port 0: a free port picked by the system. --packaged: started by the Mac app (lib/args.mjs); the address goes to
+// --port 0: a free port picked by the system. --port kept: the port this machine keeps from launch to launch
+// (lib/port.mjs; the Mac app and play.sh), so the address of Alta's tools the agents hold stays valid. --packaged: started by the Mac app (lib/args.mjs); the address goes to
 // the app over IPC ({ type: "server-ready", port, url }).
 // --hosted (or ALTA_MODE=hosted): the machine of one owner in the cloud, behind the gateway (lib/mode.mjs).
 // --ui DIR: serve the static files of DIR (absolute, with an index.html) at `/` instead of Alta OS's page
@@ -22,7 +23,8 @@ import { existsSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { spawn } from "node:child_process";
-import { DEMO, PACKAGED, PORT, flag, opt } from "./lib/args.mjs";
+import { DEMO, PACKAGED, PORT, PORT_KEPT, flag, opt } from "./lib/args.mjs";
+import { listenKept } from "./lib/port.mjs";
 import { DESKTOP_UI, HOME, MAP, UI_DIR, runtimeProfileProblem, uiDirProblem } from "./lib/paths.mjs";
 import { APPS } from "./lib/apps.mjs";
 import { CAPS } from "./lib/caps.mjs";
@@ -114,7 +116,7 @@ if (main) {
     } catch (e) { console.error(`Alta OS could not be copied: ${e.message}`); }
   }
 }
-if (main && !GUARD) server.listen(PORT, BIND, () => {
+function listening() {
   void refreshFound();   // what is already on this machine (a Postgres), read once now: lib/found.mjs
   // `--port 0`: the system picked a free port; Host checks and the link use the real one.
   const port = server.address().port;
@@ -131,8 +133,11 @@ if (main && !GUARD) server.listen(PORT, BIND, () => {
   // The installed charts' updates (routes/charts.mjs): only when this server may install, never for the demo.
   if (CAPS.install && !DEMO) void import("./routes/charts.mjs").then(m => m.startChartUpdates());
   // `alta install` finds this server through a 0600 file (lib/handshake.mjs); never for a hosted machine or a test.
-  if (!HOSTED && process.env.ALTA_SANDBOX !== "1") {
-    try { writeHandshake(HOME, { port, token: TOKEN }); } catch (e) { console.error(`alta cannot find this server: ${e.message}`); }
+  // Another live server's file (the Mac app's, while a development server runs from a checkout) is left as it is, with
+  // words that say so. A test asks a sandboxed server for the file in its temporary home (ALTA_SANDBOX_HANDSHAKE=1).
+  if (!HOSTED && (process.env.ALTA_SANDBOX !== "1" || process.env.ALTA_SANDBOX_HANDSHAKE === "1")) {
+    writeHandshake(HOME, { port, token: TOKEN }).then(r => { if (!r.written) console.error(`${r.words.en}\n${r.words.fr}`); })
+      .catch(e => console.error(`alta cannot find this server: ${e.message}`));
   }
   console.log(`Alta server on 127.0.0.1:${port} · ${DEMO ? "showing the demo machine" : `your system map: ${MAP.replace(HOME, "~")}`}${!DEMO && !existsSync(MAP) ? " (not there yet: the demo machine is shown)" : ""}`);
   if (!ipc) console.log(`Open: ${link}${HOSTED ? ` (hosted, on ${BIND}:${port}, behind the gateway)` : ""}`);
@@ -160,4 +165,16 @@ if (main && !GUARD) server.listen(PORT, BIND, () => {
   // --open-at '#app/alta.world': where the opened page starts (a hash of Alta OS's page).
   const at = opt("--open-at", "");
   if (flag("--open")) spawn("open", [/^#[A-Za-z0-9/._-]{1,120}$/.test(at) ? link + at : link], { stdio: "ignore", detached: true }).unref();
-});
+}
+// `--port kept` (the Mac app, play.sh; never hosted): the port this machine keeps (lib/port.mjs), so the address of Alta's
+// tools each agent's runtime holds stays valid. Taken: the server stops and says so (to the app over IPC too).
+if (main && !GUARD) {
+  if (PORT_KEPT && !HOSTED) {
+    listenKept(server, BIND, HOME, { write: !DEMO }).then(listening, e => {
+      console.error(`Alta server not started: ${e.message}`);
+      const words = e.words ?? { en: e.message, fr: e.message };
+      if (process.send) process.send({ type: "server-error", text: words }, () => process.exit(1));
+      else process.exit(1);
+    });
+  } else server.listen(PORT, BIND, listening);
+}

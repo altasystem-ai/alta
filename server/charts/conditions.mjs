@@ -20,13 +20,15 @@ import { readFileSync } from "node:fs";
 import { HOME, MAP } from "../lib/paths.mjs";
 import { core } from "../lib/core.mjs";
 import { installedChart } from "../lib/charts.mjs";
-import { setPartCondition, setUndone } from "../lib/releases.mjs";
+import { setPartCondition, setSeparationBefore, setUndone } from "../lib/releases.mjs";
 import { whenJobEnds } from "../lib/jobs.mjs";
 import { refreshSoon } from "../system/refresh.mjs";
 
 const B = await core("charts/bindings.ts");
 const CONDS = await core("charts/conditions.ts");
 const FC = await core("charts/plan-uid.ts");
+const PLAN = await core("charts/plan.ts");
+const FC_SEPARATE = path => (typeof path === "string" ? PLAN.separateStepId(path) : null);
 
 /**
  * The part a quest step installs, as a tag for the run engine: `{ chart, step, revision, check? }`, or null when the
@@ -41,6 +43,12 @@ export function partTag(quest, step) {
   if (rm?.what === "remove" && /^undo-[a-z0-9][a-z0-9-]{0,63}$/.test(sid) && step?.run) {
     const ic = installedChart(rm.chart, scopeOf(rm));
     return ic?.release.removing ? { undo: { chart: rm.chart, ...(rm.space ? { space: scopeOf(rm) } : {}), step: sid } } : null;
+  }
+  // The step of an instance's install that sets a setting of the runtime's `separation` (alta-runtime §2.2a): its run,
+  // ended well, keeps the value before in the release (`separationEnded`).
+  if (rm && rm.what !== "remove" && sid === FC_SEPARATE(step?.run?.args?.path) && step.run.do === "runtime.config-set") {
+    const ic = installedChart(rm.chart, rm.space);
+    return ic && !ic.release.removing ? { separation: { chart: rm.chart, ...(rm.space ? { space: rm.space } : {}), path: step.run.args.path, value: step.run.args.value } } : null;
   }
   if (!CONDS.PART_CONDITION_KEY.test(sid) || !step?.run) return null;
   // A chart's own install or rollback quest names its instance (`<branch>.<chart>.install`, or
@@ -73,6 +81,17 @@ export function undoEnded(tag, { state } = {}) {
   const at = setUndone(u.chart, u.step, u.space ? { space: u.space } : {});
   refreshSoon();
   return at;
+}
+
+/**
+ * The step that set a setting of the runtime's `separation` ended well: the release keeps the value before (from the
+ * run's result: `before`, `{ set, value? }`), unless it already held the value set (nothing to put back then).
+ */
+export function separationEnded(tag, { state, result } = {}) {
+  const s = tag?.separation;
+  if (!s || state !== "ok" || !result?.before || typeof result.before.set !== "boolean") return null;
+  if (result.before.set && JSON.stringify(result.before.value) === JSON.stringify(s.value)) return null;
+  return setSeparationBefore(s.chart, s.path, result.before, s.space ? { space: s.space } : {});
 }
 
 /** The part's run started. */

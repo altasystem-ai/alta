@@ -227,7 +227,7 @@ export const COMMANDS: readonly CommandSpec[] = [
     ],
     docs: `${DOCS_URL}/reference/cli/rollback` },
   { verb: "uninstall", usage: "alta uninstall <chart|folder> [--space <id>] [--project <id>] [--yes] [--server <url>] [--timeout <s>]",
-    summary: "runs each part's undo in reverse order, then moves the release record to the archive (nothing is deleted)",
+    summary: "runs each part's undo in reverse order (an agent's workspace is copied to the archive before the runtime deletes the agent), then moves the release record to the archive",
     args: [{ name: "chart|folder", required: true, description: "The id of an installed chart, or its folder (the id its chart.json says)." }],
     options: [{ ...SPACE_OPT, description: "The space of the release to remove (its id). Absent: the chart installed once per machine, else the one of default. Refused while another chart of the space requires the role it holds (RoleNeeded)." }, { ...PROJECT_OPT, description: "The project of the release to remove, for a chart installed once per project." }, { name: "yes", type: "flag", description: "The owner's yes. Without it, nothing changes." }, ...SERVER_OPTS],
     examples: [{ title: "Uninstall a release", command: "alta uninstall morning-brief --yes", server: true }, { title: "Uninstall it from one space", command: "alta uninstall social-posts --space atelier-nord --yes", server: true }],
@@ -355,11 +355,11 @@ export const COMMANDS: readonly CommandSpec[] = [
       { title: "Take it back", command: "alta repairs revoke alta-os restart-ollama", server: true },
     ],
     docs: `${DOCS_URL}/reference/cli/repairs` },
-  { verb: "flow", usage: "alta flow list | show <flow> | start <flow> [name=value…] [--title <words>] [--engine local|inngest] | runs [<flow>] | status <run> [--watch] | answer <run> <step[@item]> yes | no \"<comment>\" | --text \"<text>\" | --files <path>… | --pick <id,id> [\"<comment>\"] | retry <run> | cancel <run> | approve <flow> [--yes] [--json] [--server <url>]",
+  { verb: "flow", usage: "alta flow list | show <flow> | start <flow> [name=value…] [--title <words>] [--engine local|inngest] | runs [<flow>] | status <run> [--watch] | answer <run> <step[@item]> yes | no \"<comment>\" | --text \"<text>\" | --files <path>… | --pick <id,id> [\"<comment>\"] | retry <run> | cancel <run> | approve <flow> [--yes] [--space <id>] [--json] [--server <url>]",
     summary: "the flows of this machine and their runs, through its server: start a run, follow it step by step, answer the step that waits for a person, take a failed run up again, cancel it",
     args: [
-      { name: "list|show|start|runs|status|answer|retry|cancel|approve", required: true, description: "list: the flows of this machine (id, version, steps, runs, problems or files to approve), its engines, then every step that waits for a person. show: one flow: its inputs (name, kind, required, choices), its steps (who does each: agent, script or person; each, after), its problems, warnings and files to approve. start: start a run with its inputs; a file input is a local path, sent to the server first (read as it is sent, whatever its size). runs: the runs, newest first. status: one run step by step (○ waiting, ✱ running, ? asking, ✓ done, – skipped, ✗ failed), with what a waiting step asks, of whom, and the exact command that answers it. answer: answer a step that waits for a person: a review (yes, or no with what to change), a text, files, or the items kept among those proposed (--pick). Who answered is set by the server: the command line. retry: a failed run goes on from the step that failed; what was done stays done. cancel: stop a run. approve: the files of a flow and their sha256 as the server reads them now; with --yes, approve these exact files (a flow a chart ships is approved when the chart is installed: this is for a flow whose files changed since)." },
-      { name: "flow|run", required: false, description: "show, start, approve: a flow id (alta flow list); runs: one flow only. status, answer, retry, cancel: a run id (alta flow runs)." },
+      { name: "list|show|start|runs|status|answer|retry|cancel|approve", required: true, description: "list: the flows of this machine (key, space, version, steps, runs, problems or files to approve), its engines, then every step that waits for a person. show: one flow: its inputs (name, kind, required, choices), its steps (who does each: agent, script or person; each, after), its problems, warnings and files to approve. start: start a run with its inputs; a file input is a local path, sent to the server first (read as it is sent, whatever its size). runs: the runs, newest first. status: one run step by step (○ waiting, ✱ running, ? asking, ✓ done, – skipped, ✗ failed), with what a waiting step asks, of whom, and the exact command that answers it. answer: answer a step that waits for a person: a review (yes, or no with what to change), a text, files, or the items kept among those proposed (--pick). Who answered is set by the server: the command line. retry: a failed run goes on from the step that failed; what was done stays done. cancel: stop a run. approve: the files of a flow and their sha256 as the server reads them now; with --yes, approve these exact files (a flow a chart ships is approved when the chart is installed: this is for a flow whose files changed since)." },
+      { name: "flow|run", required: false, description: "show, start, approve: a flow's key as alta flow list shows it (its id, or <space>--<id> for the flow of a space other than default; or its id with --space); runs: one flow only. status, answer, retry, cancel: a run id (alta flow runs)." },
       { name: "name=value…", required: false, description: "start: the inputs. choices and files take a,b. file and files take local paths. answer: the step (step@item for a step run per item), then yes, or no \"<comment>\" (what to change), or the paths after --files." },
     ],
     options: [
@@ -370,6 +370,7 @@ export const COMMANDS: readonly CommandSpec[] = [
       { name: "files", type: "flag", description: "answer: the files a step asks for: the local paths that follow, each sent to the server first." },
       { name: "pick", type: "string", description: "answer: a step that asks to choose among items: the ids kept, a,b (none: an empty string). A comment may follow, in quotes." },
       { name: "yes", type: "flag", description: "approve: approve the files shown. Without it, nothing changes." },
+      { name: "space", type: "string", description: "show, start, runs, approve: the space of the flow given by its id (alta space list): the same flow as its key <space>--<id>. default, or absent: the flow of the machine." },
       JSON_OPT("the server's document"),
       SERVER_OPTS[0],
     ],
@@ -381,6 +382,7 @@ export const COMMANDS: readonly CommandSpec[] = [
       { title: "Approve one language", command: "alta flow answer 20261212-k3f9q2 approve@en yes", server: true },
       { title: "Send the other back with a comment", command: "alta flow answer 20261212-k3f9q2 approve@nl no \"keep the product names in English\"", server: true },
       { title: "The runs, for a script", command: "alta flow runs --json", server: "read" },
+      { title: "A flow of a space: by its key, or by its id and its space", command: "alta flow start atelier--weekly-report --title \"Week 51\"", server: true },
     ],
     docs: `${DOCS_URL}/reference/cli/flow` },
   { verb: "space", usage: "alta space list [--json] | add <id> --title \"<title>\" | rename <id> \"<title>\" | talk <id> <group> --title \"<title>\" --provider <id> --for lead|members|all | remove <id> [--yes] [--server <url>]",
@@ -765,7 +767,7 @@ export async function main(argv: string[], io: IO = { out: s => process.stdout.w
 
   if (verb === "flow") {
     const [sub, ...words] = pos;
-    return flow(sub, words, { json: !!opt.json, server: str(opt.server), title: str(opt.title), engine: str(opt.engine), watch: !!opt.watch, text: str(opt.text), files: !!opt.files, pick: str(opt.pick), yes: !!opt.yes }, io);
+    return flow(sub, words, { space: str(opt.space), json: !!opt.json, server: str(opt.server), title: str(opt.title), engine: str(opt.engine), watch: !!opt.watch, text: str(opt.text), files: !!opt.files, pick: str(opt.pick), yes: !!opt.yes }, io);
   }
 
   if (verb === "knowledge") {

@@ -1,0 +1,483 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "alta.os-extension.schema.json",
+  "title": "Alta OS's extension of a chart (extensions[\"alta.os\"] of a chart.json, alta-os-extension 0.1): the tabs of the page of an instance",
+  "$ref": "#/$defs/osExtension",
+  "$defs": {
+    "text": {
+      "description": "A text in each language: `{ \"en\": \"…\", \"fr\": \"…\" }`. Write both languages.",
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "textRequired": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      },
+      "minProperties": 1,
+      "description": "A text in each language, at least one: `{ \"en\": \"…\", \"fr\": \"…\" }`."
+    },
+    "os": {
+      "enum": [
+        "macos",
+        "linux",
+        "windows"
+      ],
+      "description": "A system: `macos`, `linux` or `windows`."
+    },
+    "resources": {
+      "type": "object",
+      "properties": {
+        "cpu": {
+          "anyOf": [
+            {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 1024
+            },
+            {
+              "type": "string",
+              "pattern": "^\\d+(\\.\\d+)?m?$"
+            }
+          ],
+          "description": "Cores: `4`, `\"4\"`, or `\"500m\"` for half a core."
+        },
+        "memory": {
+          "anyOf": [
+            {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            {
+              "type": "string",
+              "pattern": "^\\d+(\\.\\d+)?(Ki|Mi|Gi|Ti|Pi|k|K|M|G|T|P)?$"
+            }
+          ],
+          "description": "Total memory, a quantity like Kubernetes: `\"16Gi\"`, `\"512Mi\"`, or decimal `\"16G\"`."
+        },
+        "disk": {
+          "anyOf": [
+            {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            {
+              "type": "string",
+              "pattern": "^\\d+(\\.\\d+)?(Ki|Mi|Gi|Ti|Pi|k|K|M|G|T|P)?$"
+            }
+          ],
+          "description": "Free space on the volume of the owner's home, a quantity like `\"20Gi\"`."
+        },
+        "gpu": {
+          "const": true,
+          "description": "`true`: a GPU the models can use (Apple Silicon's unified memory counts)."
+        },
+        "arch": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "arm64",
+              "x64"
+            ]
+          },
+          "minItems": 1,
+          "description": "The processor families it runs on: `arm64`, `x64`."
+        }
+      },
+      "additionalProperties": false,
+      "minProperties": 1,
+      "description": "What it needs of the machine, written like Kubernetes resources, any subset: `cpu` (cores), `memory` and `disk` (quantities such as `\"16Gi\"`), `gpu`, `arch`. Where the machine has less, the owner reads what is missing."
+    },
+    "support": {
+      "type": "object",
+      "properties": {
+        "platforms": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "os": {
+                "$ref": "#/$defs/os",
+                "description": "The system."
+              },
+              "arch": {
+                "type": "array",
+                "items": {
+                  "enum": [
+                    "arm64",
+                    "x64"
+                  ]
+                },
+                "minItems": 1,
+                "description": "The processors it runs on (`arm64`, `x64`). Absent: all of them."
+              },
+              "min": {
+                "type": "string",
+                "pattern": "^\\d+(\\.\\d+){0,3}$",
+                "description": "The oldest version of the system it needs, e.g. `14` or `13.5`.",
+                "examples": [
+                  "14"
+                ]
+              }
+            },
+            "required": [
+              "os"
+            ]
+          },
+          "minItems": 1,
+          "description": "The systems it runs on, at least one."
+        },
+        "hosted": {
+          "enum": [
+            "ok",
+            "limited",
+            "no"
+          ],
+          "description": "Whether it works on a hosted machine: `ok` (needs `linux` in the platforms), `limited` (needs a note for linux) or `no`. Absent: `ok` when linux is listed and nothing is needed, else `no`."
+        },
+        "needs": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "gui",
+              "audio",
+              "gpu",
+              "keychain",
+              "sudo",
+              "terminal",
+              "local-device"
+            ]
+          },
+          "description": "What it needs from the machine: `gui`, `audio`, `gpu`, `keychain`, `sudo`, `terminal`, `local-device`. A hosted machine never has `gui`, `audio`, `keychain` or `local-device`."
+        },
+        "notes": {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "#/$defs/os"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/text"
+          },
+          "description": "A short note for the owner, per system (only for the systems it supports), e.g. what is limited there."
+        }
+      },
+      "required": [
+        "platforms"
+      ],
+      "description": "Where this content can be played: the systems, whether it works on a hosted machine, and what it needs from the machine. Absent: everywhere."
+    },
+    "osExtension": {
+      "type": "object",
+      "properties": {
+        "$comment": {
+          "type": "string",
+          "description": "A note for people; ignored and never shown."
+        },
+        "views": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 6,
+          "items": {
+            "$ref": "#/$defs/osView"
+          },
+          "description": "The tabs, in order, after the common tab."
+        }
+      },
+      "required": [
+        "views"
+      ],
+      "additionalProperties": false,
+      "description": "Alta OS's extension of a chart (docs/standards/alta-os-extension-0.1.md): the tabs of the page of an instance, data never run."
+    },
+    "osView": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]{0,31}$",
+          "description": "Its id, the last segment of the page's address; unique in the chart."
+        },
+        "title": {
+          "type": "object",
+          "properties": {
+            "en": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 32,
+              "description": "The English text."
+            },
+            "fr": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 32,
+              "description": "The French text."
+            }
+          },
+          "required": [
+            "en",
+            "fr"
+          ],
+          "additionalProperties": false,
+          "description": "Its title, on the tab."
+        },
+        "lead": {
+          "type": "object",
+          "properties": {
+            "en": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 240,
+              "description": "The English text."
+            },
+            "fr": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 240,
+              "description": "The French text."
+            }
+          },
+          "required": [
+            "en",
+            "fr"
+          ],
+          "additionalProperties": false,
+          "description": "A sentence under the tab's title."
+        },
+        "sections": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 6,
+          "items": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/osDocuments"
+              },
+              {
+                "$ref": "#/$defs/osFlows"
+              },
+              {
+                "$ref": "#/$defs/osDecisions"
+              },
+              {
+                "$ref": "#/$defs/osValues"
+              }
+            ]
+          },
+          "description": "Its sections, in order."
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "sections"
+      ],
+      "additionalProperties": false,
+      "description": "One tab of the page of an instance."
+    },
+    "osDocuments": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "documents",
+          "description": "The kind of section."
+        },
+        "title": {
+          "type": "object",
+          "properties": {
+            "en": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60,
+              "description": "The English text."
+            },
+            "fr": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60,
+              "description": "The French text."
+            }
+          },
+          "required": [
+            "en",
+            "fr"
+          ],
+          "additionalProperties": false,
+          "description": "The section's title."
+        },
+        "kinds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1,
+          "maxItems": 12,
+          "uniqueItems": true,
+          "description": "Kinds of documents the chart writes (`knowledge.writes[].kind`)."
+        }
+      },
+      "required": [
+        "kind",
+        "title",
+        "kinds"
+      ],
+      "additionalProperties": false,
+      "description": "The documents of the space the instance wrote, of the kinds listed, newest first."
+    },
+    "osFlows": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "flows",
+          "description": "The kind of section."
+        },
+        "title": {
+          "type": "object",
+          "properties": {
+            "en": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60,
+              "description": "The English text."
+            },
+            "fr": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60,
+              "description": "The French text."
+            }
+          },
+          "required": [
+            "en",
+            "fr"
+          ],
+          "additionalProperties": false,
+          "description": "The section's title."
+        },
+        "flows": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1,
+          "maxItems": 12,
+          "uniqueItems": true,
+          "description": "Flows the chart ships (the id of `flows/<id>`)."
+        }
+      },
+      "required": [
+        "kind",
+        "title",
+        "flows"
+      ],
+      "additionalProperties": false,
+      "description": "The flows listed, each with its runs and its last run."
+    },
+    "osDecisions": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "decisions",
+          "description": "The kind of section."
+        },
+        "title": {
+          "type": "object",
+          "properties": {
+            "en": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60,
+              "description": "The English text."
+            },
+            "fr": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60,
+              "description": "The French text."
+            }
+          },
+          "required": [
+            "en",
+            "fr"
+          ],
+          "additionalProperties": false,
+          "description": "The section's title."
+        },
+        "flows": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1,
+          "maxItems": 12,
+          "uniqueItems": true,
+          "description": "Flows the chart ships (the id of `flows/<id>`)."
+        }
+      },
+      "required": [
+        "kind",
+        "title",
+        "flows"
+      ],
+      "additionalProperties": false,
+      "description": "What waits for the owner from the flows listed."
+    },
+    "osValues": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "values",
+          "description": "The kind of section."
+        },
+        "title": {
+          "type": "object",
+          "properties": {
+            "en": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60,
+              "description": "The English text."
+            },
+            "fr": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60,
+              "description": "The French text."
+            }
+          },
+          "required": [
+            "en",
+            "fr"
+          ],
+          "additionalProperties": false,
+          "description": "The section's title."
+        },
+        "values": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1,
+          "maxItems": 12,
+          "uniqueItems": true,
+          "description": "Keys of the chart's `values`."
+        }
+      },
+      "required": [
+        "kind",
+        "title",
+        "values"
+      ],
+      "additionalProperties": false,
+      "description": "The values listed, as the release holds them, each with the way to change it."
+    }
+  }
+}

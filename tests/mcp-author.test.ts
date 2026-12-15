@@ -60,6 +60,11 @@ describe("core: protocol", () => {
     expect(d.result.supportedVersions).toEqual([...MODERN_VERSIONS, ...LEGACY_VERSIONS]);
     expect(d.result.capabilities.tools).toBeTruthy();
     expect(d.result._meta["io.modelcontextprotocol/serverInfo"].name).toBe("t");
+    // What a modern client may keep says for how long and for whom (CacheableResult): a client that validates refuses a list without.
+    expect(d.result).toMatchObject({ ttlMs: 0, cacheScope: "private" });
+    const l = await send({ jsonrpc: "2.0", id: 3, method: "tools/list", params: { _meta: META } });
+    expect(l.result).toMatchObject({ resultType: "complete", ttlMs: 0, cacheScope: "private" });
+    expect(l.result.tools.map((t: { name: string }) => t.name)).toContain("echo");
     const c = await send({ jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: "echo", arguments: { s: "hey" }, _meta: META } });
     expect(c.result).toMatchObject({ resultType: "complete", isError: false, structuredContent: { s: "hey" } });
   });

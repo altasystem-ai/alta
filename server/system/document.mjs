@@ -140,7 +140,7 @@ export function stepConditions(record) {
 }
 
 /** What a part creates, as `<kind>/<local id>` of the document's objects (core/system/todo.ts, the header's list). */
-const createdBy = p => T.createdBy(p ?? {});
+const createdBy = (p, chart) => T.createdBy(p ?? {}, chart ?? {});
 
 /**
  * The document, pure: `{ target, at, repair?, alert?, releases, guard, round? }`.
@@ -199,7 +199,7 @@ export function buildDocument({ target, at, repair = S.DEFAULT_REPAIR_POLICY, al
     const parts = new Map(B.withMainPart(chart ?? {}).filter(p => V.holds(p.when, chosen)).map(p => [String(p.id), p]));
     const stepsOf = new Map();
     const link = (key, step) => { if (conds.has(step)) stepsOf.set(key, [...(stepsOf.get(key) ?? []), conds.get(step)]); };
-    for (const [pid, p] of parts) { for (const key of createdBy(p)) link(key, `part-${pid}`); link(`proof/part/${pid}`, `part-${pid}`); }
+    for (const [pid, p] of parts) { for (const key of createdBy(p, chart)) link(key, `part-${pid}`); link(`proof/part/${pid}`, `part-${pid}`); }
     for (const p of alive) if (typeof p.part === "string" && parts.has(p.part)) link(`proof/alive/${p.id}`, `part-${p.part}`);
     const installingCond = key => {
       const cs = stepsOf.get(key);
@@ -262,10 +262,12 @@ export function buildDocument({ target, at, repair = S.DEFAULT_REPAIR_POLICY, al
     const runtimeObject = (w, title, summary) => {
       wanted.push(w);
       const cmp = Y.compareObject(w, answer, owner, carried);
-      const key = Y.claimKey(w.kind, answer, w.local, owner);
-      if (key && claimed.has(runtime)) claimed.get(runtime).add(key);
+      for (const agent of w.agents?.length ? w.agents : [undefined]) {
+        const key = Y.claimKey(w.kind, answer, w.local, owner, agent);
+        if (key && claimed.has(runtime)) claimed.get(runtime).add(key);
+      }
       const h = namedHealth(w.kind, w.local);
-      const health = cmp.missing ? { status: "missing", reason: "ObjectMissing" }
+      const health = cmp.missing ? { status: "missing", reason: "ObjectMissing", ...(cmp.sync.message ? { message: cmp.sync.message } : {}) }
         : cmp.lastRun?.ok === false ? { status: "degraded", reason: "LastRunFailed" }
         : h ? healthOfProof(h)
         : cmp.lastRun?.ok === true ? { status: "healthy" }
@@ -283,8 +285,28 @@ export function buildDocument({ target, at, repair = S.DEFAULT_REPAIR_POLICY, al
     for (const a of chart?.agents ?? []) if (V.holds(a.when, chosen)) runtimeObject({ kind: "agent", local: String(a.id) }, a.name, a.summary);
     if (chart?.kind === "system" && chart.main) runtimeObject({ kind: "agent", local: "main" }, isText(chart.main.name) ? chart.main.name : { en: "Main agent", fr: "Agent principal" });
     // A skill's words: its `title`, else the name in its SKILL.md, else its id (RFC 0004 §7).
-    for (const s of chart?.skills ?? []) { const sid = skillId(s); if (sid) runtimeObject({ kind: "skill", local: sid, ...(typeof s.version === "string" ? { version: s.version } : {}) }, isText(s.title) ? s.title : skillNames[sid] ? word(skillNames[sid]) : undefined); }
+    // A skill an agent's entry lists is read among that agent's own skills (RFC 0027), by its runtime name.
+    const givenTo = sid => (chart?.agents ?? []).filter(a => V.holds(a.when, chosen) && Array.isArray(a.skills) && a.skills.includes(sid)).map(a => SP.runtimeName(scope, String(a.id)));
+    for (const s of chart?.skills ?? []) {
+      const sid = skillId(s);
+      // A skill whose `when` does not hold is not wanted (alta-chart §9): neither missing nor shown.
+      if (!sid || (typeof s.slug === "string" && !V.holds(s.when, chosen))) continue;
+      const agents = typeof s.slug === "string" ? givenTo(sid) : [];
+      runtimeObject({ kind: "skill", local: sid, ...(typeof s.version === "string" ? { version: s.version } : {}), ...(agents.length ? { agents } : {}) }, isText(s.title) ? s.title : skillNames[sid] ? word(skillNames[sid]) : undefined);
+    }
     for (const a of chart?.automations ?? []) if (V.holds(a.when, chosen)) runtimeObject({ kind: "automation", local: String(a.key), on: turnedOn(a.key) }, a.title);
+    // An automation of the chart whose `when` does not hold is created off with its agent (agent.create creates every
+    // automation of the agent, off; a value changed later turns another one on): while it is off, it is the release's,
+    // neither outside any chart nor an extra; turned on, it is an extra (`ObjectExtra`).
+    for (const a of chart?.automations ?? []) {
+      if (V.holds(a.when, chosen)) continue;
+      const w = { kind: "automation", local: String(a.key), on: false };
+      const cmp = Y.compareObject(w, answer, owner, carried);
+      if (cmp.missing || cmp.seen === "on") continue;
+      const key = Y.claimKey("automation", answer, w.local, owner);
+      if (key && claimed.has(runtime)) claimed.get(runtime).add(key);
+      wanted.push(w);
+    }
     // What carries this chart's label and is no longer wanted (`ObjectExtra`): shown, health from its proofs.
     for (const x of Y.extraObjects(owner, wanted, answer)) {
       const h = namedHealth(x.kind, x.local);

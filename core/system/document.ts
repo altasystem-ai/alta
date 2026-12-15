@@ -142,7 +142,11 @@ export interface SystemRelease {
 
 export interface OutsideObject { kind: OutsideKind; id: string; name?: string }
 
-export interface Todo { chart: string; space: string; project?: string; step: string; title: Text; why: Reason; needs: TodoNeed }
+/**
+ * One thing left to do (section 6). `objects`: the ids of the release's objects that make it a todo (what is missing,
+ * modified or failing), in the document's order; absent when no object does (a value, an unfinished step).
+ */
+export interface Todo { chart: string; space: string; project?: string; step: string; title: Text; why: Reason; needs: TodoNeed; objects?: string[] }
 
 /** A project of a space, as the machine's document says it (RFC 0029 §8): its id, its title, the worst of its instances'; never its path. */
 export interface SystemProject { id: string; title: string; sync: SyncStatus; health: HealthStatus }
@@ -363,6 +367,8 @@ export const isTodoStep = (s: unknown): s is string => typeof s === "string" && 
 
 /** One problem of a document; `rule` is a rule id `system.*` (RFC 0004, "Rules"). */
 export interface SystemProblem { rule: SystemRule; field: string; msg: string }
+/** The most objects one todo names. */
+export const TODO_OBJECTS_MAX = 64;
 export const SYSTEM_RULES = ["system.format", "system.key", "system.status", "system.id", "system.todo-step", "system.diff", "system.space", "system.project"] as const;
 export type SystemRule = (typeof SYSTEM_RULES)[number];
 export const formatSystemProblem = (p: SystemProblem) => `${p.field || "document"}: ${p.msg} (${p.rule})`;
@@ -383,7 +389,7 @@ const KEYS = {
   lastRun: ["at", "ok"],
   lastRepair: ["at", "repair", "kind", "result"],
   outside: ["kind", "id", "name"],
-  todo: ["chart", "space", "project", "step", "title", "why", "needs"],
+  todo: ["chart", "space", "project", "step", "title", "why", "needs", "objects"],
   text: ["en", "fr"],
 } as const;
 
@@ -699,6 +705,14 @@ export function systemProblems(doc: unknown): SystemProblem[] {
     text(t.title, `${at}.title`);
     if (!inList(SYSTEM_REASONS, t.why)) say("system.status", `${at}.why`, `${String(t.why)} is not a known reason`);
     if (!inList(TODO_NEEDS, t.needs)) say("system.status", `${at}.needs`, TODO_NEEDS.join(", "));
+    if (t.objects !== undefined) {
+      const mine = (x: unknown) => typeof x === "string" && ids.has(x) && parseObjectId(x)?.chart === t.chart && parseObjectId(x)?.scope === t.space;
+      if (!Array.isArray(t.objects) || !t.objects.length || t.objects.length > TODO_OBJECTS_MAX) say("system.format", `${at}.objects`, `1 to ${TODO_OBJECTS_MAX} object ids of its release`);
+      else (t.objects as unknown[]).forEach((x, j, all) => {
+        if (!mine(x)) say("system.id", `${at}.objects[${j}]`, "the id of an object of the todo's release");
+        else if (all.indexOf(x) !== j) say("system.id", `${at}.objects[${j}]`, `${String(x)} is listed twice`);
+      });
+    }
   });
   return out;
 }

@@ -1,6 +1,6 @@
 ---
 name: lead-handover
-description: Hand a piece of work to a member of the space through a thread, and use what comes back.
+description: Hand a piece of work to a member of the company through a thread, and use what comes back.
 ---
 
 # Handing work to a member
@@ -10,7 +10,7 @@ description: Hand a piece of work to a member of the space through a thread, and
 `thread.read` with no argument lists the members you may reach (`peers`), each with the tasks it takes
 (`name`, `title`, what to give with the request, and whether it ends with a note or with files). Hand a piece of
 work only to a member whose task fits it. When no member takes it, keep the request in a document `handover` and say
-to the owner, when the owner asks, that no agent of the space does this work yet. Nothing is lost, nothing is sent
+to the owner, when the owner asks, that no agent of the company does this work yet. Nothing is lost, nothing is sent
 again.
 
 ## The request
@@ -25,7 +25,7 @@ again.
 ## The result
 
 - A thread ends with its result (a note, or files in `threads/<thread id>/result/` of your workspace). The engine
-  keeps a document `thread.result` in the space.
+  keeps a document `thread.result` in the company.
 - A result is a draft for the owner, never a decision: anything that spends, publishes or changes the site waits for
   the owner's yes in the apps, through the member's own flows.
 - When the member asks you a question in a thread, answer from the confirmed blocks and the documents. When only the
@@ -35,4 +35,4 @@ again.
 ## Limits
 
 At most 6 threads a day, 8 turns each, 2 hours a turn. A thread of a member is never the owner's answer, and asks for
-nothing outside the space.
+nothing outside the company.

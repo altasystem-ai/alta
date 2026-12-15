@@ -20,6 +20,16 @@ The Agent Chart (alta.chart/0.1, docs/standards/alta-chart-0.1.md): the one form
 const CHART_SCHEMA = "alta.chart/0.1"
 ```
 
+### `agentSkills` <Badge type="info" text="function" />
+
+The chart's own skills an agent gets for the chosen values (§9, RFC 0027): the slugs its entry lists, in its order,
+each one a skill `{ slug, path }` of the chart whose `when` holds. A skill whose `when` does not hold is not wanted:
+not given, not checked, not missing.
+
+```ts
+function agentSkills(chart: { agents?: unknown; skills?: unknown }, agent: unknown, chosen: Record<string, unknown> = {}): string[]
+```
+
 ### `ChartKind` <Badge type="info" text="type" />
 
 ```ts
@@ -483,8 +493,9 @@ interface Chart {
   values?: Record<string, Value>;
   signins?: Record<string, Signin>;
   agents?: ChartAgent[];
-  /** `title`: the skill's name in words; without it, the name written in its `SKILL.md` (§9). */
-  skills?: (({ slug: string; path: string } | { ref: string; version: string; sha256: string }) & { title?: Text })[];
+  /** `title`: the skill's name in words; without it, the name written in its `SKILL.md` (§9). `when`: a skill of its
+   *  own that its agents get only while a value holds (a mission turned on); a pinned skill's part has its own `when`. */
+  skills?: (({ slug: string; path: string; when?: When } | { ref: string; version: string; sha256: string }) & { title?: Text })[];
   automations?: Automation[];
   /** The events its agents and programs say (alta-event-0.1): each is `chart.<chart id>.<name>` on the machine. */
   events?: ChartEventDecl[];

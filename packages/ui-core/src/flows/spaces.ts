@@ -13,6 +13,7 @@
 // core/knowledge/*, core/spaces/spaces.ts); the routes' answers are declared below as their standards give them.
 import type { SystemDocument, SystemRelease, SystemSpace, SystemProject, HealthStatus, SyncStatus } from "../../../../core/system/document";
 import type { Decisions, Decision, Closed, Waiting } from "../../../../core/decisions/queue";
+import { checkDecisions } from "../../../../core/decisions/queue";
 import type { Thread, ThreadResultState } from "../../../../core/threads/thread";
 import type { DocumentHeader, DocumentStatus } from "../../../../core/knowledge/document";
 import type { IndexedRow } from "../../../../core/knowledge/index";
@@ -21,7 +22,7 @@ import type { Space, Talk, TalkFor } from "../../../../core/spaces/spaces";
 import { TALK_FOR, TALK_ID, SPACE_TITLE_MAX, LEAD_ROLE } from "../../../../core/spaces/spaces";
 import { DEFAULT_SPACE, RESERVED_SPACE_IDS, isSpaceId } from "../../../../core/spaces/space-id";
 import { PROVIDERS } from "../../../../core/charts/needs";
-import { callerOver, fetchTransport, type ClientOptions, type Transport } from "../client";
+import { AltaError, callerOver, fetchTransport, type ClientOptions, type Transport } from "../client";
 import type { Text } from "../model";
 
 export type { Decisions, Decision, Closed, Waiting, Thread, ThreadResultState, DocumentHeader, DocumentStatus, BlockState, BlockReason, Space, Talk, TalkFor, SystemSpace, SystemProject };
@@ -125,6 +126,17 @@ const query = (o: Record<string, string | number | undefined>) => {
   return q ? `?${q}` : "";
 };
 
+/**
+ * The queue as a page may read it: a document that passes `alta.decisions/0.1` (core's own check), `waiting` included.
+ * Any other answer is refused as `bad-queue` with its first problems, so a page shows a notice and never reads a field
+ * that is not there.
+ */
+export function readQueue(doc: unknown): Decisions {
+  const problems = checkDecisions(doc);
+  if (problems.length) throw new AltaError(0, "bad-queue", problems.slice(0, 5));
+  return doc as Decisions;
+}
+
 export function spacesSource(o: ClientOptions = {}): SpacesSource {
   const token = () => (typeof o.token === "function" ? o.token() : o.token) ?? "";
   return spacesSourceOver(fetchTransport(o), { token });
@@ -135,7 +147,7 @@ export function spacesSourceOver(transport: Transport, o: { token?: () => string
   const call = callerOver(transport, o);
   return {
     system: () => call<SystemDocument>("GET", "/api/system"),
-    decisions: space => call<Decisions>("GET", `/api/decisions${query({ space })}`).catch(e => { if ((e as { status?: number }).status === 404) return null; throw e; }),
+    decisions: space => call<unknown>("GET", `/api/decisions${query({ space })}`).then(readQueue, e => { if ((e as { status?: number }).status === 404) return null; throw e; }),
     add: (id, title) => call<{ space: Space }>("POST", "/api/spaces", { id, title }).then(r => r.space),
     rename: (space, title) => call<{ space: Space }>("POST", `/api/spaces/${enc(space)}/title`, { title }).then(r => r.space),
     talk: (space, g) => call<{ space: Space }>("POST", `/api/spaces/${enc(space)}/talk`, { id: g.id, title: g.title, provider: g.provider, for: g.for }).then(r => r.space),
@@ -159,6 +171,11 @@ export function spacesSourceOver(transport: Transport, o: { token?: () => string
 
 /** An agent of an instance, as the document names it (its object of kind agent). */
 export interface InstanceAgent { id: string; title: Text }
+/**
+ * What is left to do for an instance, as the document's `todo` says it (alta-system-1 §6): the step's words, and the
+ * titles of the objects it is about (`objects`: what is missing, changed or failing). Read, never computed.
+ */
+export interface InstanceTodo { step: string; title: Text; about: Text[] }
 /** One instance of a space: its chart, the role it holds (`lead`, an author's word, or none: a member), its agents. */
 export interface InstanceRow {
   chart: string; version: string; sync: SyncStatus; health: HealthStatus;
@@ -166,6 +183,8 @@ export interface InstanceRow {
   roles: string[];
   lead: boolean;
   agents: InstanceAgent[];
+  /** The document's todos of this instance, in its order; empty when there is none (or no `todo` was given). */
+  todos: InstanceTodo[];
 }
 /** One project of a space (RFC 0029 §8): the document's fields (never a path) and its project instances. */
 export interface ProjectRow extends SystemProject { instances: InstanceRow[] }
@@ -189,20 +208,24 @@ const agentId = (id: string) => id.split("/").slice(4).join("/") || id;
 
 /** The instances of one space, from its releases: the lead first, then by chart. Without `project`, those of space
  *  scope; with it, the project instances of that project (they hold no role, RFC 0029 §3). */
-export function spaceInstances(doc: Pick<SystemDocument, "releases" | "spaces">, space: string, project?: string): InstanceRow[] {
+export function spaceInstances(doc: Pick<SystemDocument, "releases" | "spaces"> & Partial<Pick<SystemDocument, "todo">>, space: string, project?: string): InstanceRow[] {
   const s = doc.spaces.find(x => x.id === space);
   const rolesOf = (chart: string) => (project !== undefined ? [] : Object.entries(s?.roles ?? {}).filter(([, h]) => h.chart === chart).map(([r]) => r).sort());
   return doc.releases.filter((r: SystemRelease) => r.space === space && r.project === project).map(r => {
     const roles = rolesOf(r.chart);
+    const titles = new Map(r.objects.map(o => [o.id, o.title] as const));
+    const todos = (doc.todo ?? []).filter(x => x.space === space && x.chart === r.chart)
+      .map(x => ({ step: x.step, title: x.title, about: (x.objects ?? []).flatMap(id => (titles.has(id) ? [titles.get(id)!] : [])) }));
     return {
       chart: r.chart, version: r.version, sync: r.sync, health: r.health, roles, lead: roles.includes(LEAD_ROLE),
       agents: r.objects.filter(o => o.kind === "agent").map(o => ({ id: agentId(o.id), title: o.title })),
+      todos,
     };
   }).sort((a, b) => Number(b.lead) - Number(a.lead) || a.chart.localeCompare(b.chart));
 }
 
 /** The list of spaces: the document's order (`default` first), each with its instances and what waits in the queue. */
-export function spacesView(doc: Pick<SystemDocument, "releases" | "spaces">, queue?: Pick<Decisions, "waiting"> | null): SpacesView {
+export function spacesView(doc: Pick<SystemDocument, "releases" | "spaces"> & Partial<Pick<SystemDocument, "todo">>, queue?: Pick<Decisions, "waiting"> | null): SpacesView {
   return {
     ...(queue ? { waiting: queue.waiting.total } : {}),
     spaces: doc.spaces.map(s => ({

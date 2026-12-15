@@ -325,8 +325,11 @@ interface OutsideObject { kind: OutsideKind; id: string; name?: string }
 
 ### `Todo` <Badge type="info" text="interface" />
 
+One thing left to do (section 6). `objects`: the ids of the release's objects that make it a todo (what is missing,
+modified or failing), in the document's order; absent when no object does (a value, an unfinished step).
+
 ```ts
-interface Todo { chart: string; space: string; project?: string; step: string; title: Text; why: Reason; needs: TodoNeed }
+interface Todo { chart: string; space: string; project?: string; step: string; title: Text; why: Reason; needs: TodoNeed; objects?: string[] }
 ```
 
 ### `SystemProject` <Badge type="info" text="interface" />
@@ -594,6 +597,14 @@ One problem of a document; `rule` is a rule id `system.*` (RFC 0004, "Rules").
 
 ```ts
 interface SystemProblem { rule: SystemRule; field: string; msg: string }
+```
+
+### `TODO_OBJECTS_MAX` <Badge type="info" text="const" />
+
+The most objects one todo names.
+
+```ts
+const TODO_OBJECTS_MAX = 64
 ```
 
 ### `SYSTEM_RULES` <Badge type="info" text="const" />

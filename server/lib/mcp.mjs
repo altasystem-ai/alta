@@ -22,6 +22,13 @@ export const SUPPORTED_VERSIONS = [...MODERN_VERSIONS, ...LEGACY_VERSIONS];
 const META_VERSION = "io.modelcontextprotocol/protocolVersion";
 const META_CAPS = "io.modelcontextprotocol/clientCapabilities";
 const META_SERVER = "io.modelcontextprotocol/serverInfo";
+/**
+ * The results a modern client may keep (CacheableResult, required since 2026-07-28): each carries `ttlMs` and
+ * `cacheScope`. A list here is the owner's own (it sits behind a token and names what one machine holds), so no
+ * shared intermediary may keep it, and it is never held as fresh: a client asks again.
+ */
+const CACHEABLE = new Set(["server/discover", "tools/list", "prompts/list", "resources/list", "resources/read", "resources/templates/list"]);
+const CACHE = { ttlMs: 0, cacheScope: "private" };
 
 export const ERR = {
   parse: -32700, invalidRequest: -32600, methodNotFound: -32601, invalidParams: -32602, internal: -32603,
@@ -230,7 +237,7 @@ export function createServer(profile) {
           throw new RpcError(ERR.unsupportedVersion, "Unsupported protocol version", { supported: SUPPORTED_VERSIONS, requested: modernVersion });
         }
         if (!meta[META_CAPS] || typeof meta[META_CAPS] !== "object") throw new RpcError(ERR.invalidParams, `_meta.${META_CAPS} is required`);
-        result = { resultType: "complete", ...(await dispatch(msg.method, params)) };
+        result = { resultType: "complete", ...(CACHEABLE.has(msg.method) ? CACHE : {}), ...(await dispatch(msg.method, params)) };
         result._meta = { ...(result._meta ?? {}), [META_SERVER]: info };
       } else if (legacy || msg.method === "ping") {
         result = await dispatch(msg.method, params);

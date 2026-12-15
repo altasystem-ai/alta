@@ -9,6 +9,7 @@
 //
 // `validateSchema` is a small validator of the subset these schemas use (no dependency).
 
+import { OS_EXTENSION_DEFS } from "./os-extension-schema";
 import { CHECK_TYPE_IDS, ACCOUNT_SCOPES, BIN_NAME, CHANNEL_STATES, INSTALL_PARTS, PART_INPUTS, MINDS, EMBEDDINGS_PROVIDERS, DATABASE_PROVIDERS, DATABASE_FEATURES, DATABASE_NAME, PERMISSIONS, SIGNIN_MINDS } from "../../../core/steps/checks";
 import { CHOICE_ICON, STEP_KINDS, HUMAN_REASONS } from "../../../core/steps/step";
 import { ANSWER_REF, INPUT_ID, INPUT_KINDS, NOT_MAX, TEXT_CAP } from "../../../core/runs/inputs";
@@ -34,7 +35,7 @@ import { SEAL } from "../../../core/knowledge/seal";
 import { MAX_REQUIRED_BLOCKS, REQUIRED_BLOCK } from "../../../core/flows/flow";
 import { ENGINE_LIMITS as THREAD_ENGINE, TASK_NAME as THREAD_TASK, THREAD_AGENT, THREAD_CHART, THREAD_DURATION, THREAD_ID, THREAD_KINDS, THREAD_LIMITS, THREAD_RESULTS, THREAD_SCHEMA, THREAD_STATES } from "../../../core/threads/thread";
 import {
-  SYSTEM_FORMAT, KNOWLEDGE_SEARCH, SYNC_STATUSES, HEALTH_STATUSES, REPAIR_POLICIES, ALERT_STATUSES, ALERT_PROVIDER_ID, OBJECT_KINDS, OUTSIDE_KINDS, TODO_NEEDS, SYSTEM_REASONS, REPAIR_RESULTS, TARGET_ID, TODO_STEP,
+  SYSTEM_FORMAT, KNOWLEDGE_SEARCH, SYNC_STATUSES, HEALTH_STATUSES, REPAIR_POLICIES, ALERT_STATUSES, ALERT_PROVIDER_ID, OBJECT_KINDS, OUTSIDE_KINDS, TODO_NEEDS, TODO_OBJECTS_MAX, SYSTEM_REASONS, REPAIR_RESULTS, TARGET_ID, TODO_STEP,
 } from "../../../core/system/document";
 import { MAX_PROJECTS, PROJECT_TITLE_MAX } from "../../../core/projects/project";
 import { KIT_IDS } from "../../../core/projects/kits";
@@ -357,6 +358,7 @@ const SYSTEM: Schema = obj({
   outside: arr(obj({ kind: { enum: [...OUTSIDE_KINDS] }, id: str({ pattern: "\\S", maxLength: 128 }), name: str({ pattern: "\\S", maxLength: 128 }) }, ["kind", "id"], { additionalProperties: false })),
   todo: arr(obj({
     chart: str({ pattern: CHART_ID }), space: str({ pattern: `^${scopeUntil("$")}$` }), project: str({ pattern: SPACE_ID_PATTERN }), step: str({ pattern: TODO_STEP.source }), title: SYS_TEXT(), why: { enum: [...SYSTEM_REASONS] }, needs: { enum: [...TODO_NEEDS] },
+    objects: { ...arr(str({ pattern: SYS_OBJECT_ID })), minItems: 1, maxItems: TODO_OBJECTS_MAX, uniqueItems: true },
   }, ["chart", "space", "step", "title", "why", "needs"], { additionalProperties: false })),
 }, ["format", "at", "target", "repair", "alert", "spaces", "releases", "todo"], { additionalProperties: false });
 
@@ -563,6 +565,7 @@ export const SCHEMAS: Record<string, Schema> = {
   "alta.system": document("alta.system", "alta.system/1: the state of a machine, per installed chart and per object, on two axes (system.json)", SYSTEM, {}),
   "alta.decisions": document("alta.decisions", "alta.decisions/0.1: the owner's queue of decisions, every space together (decisions.json)", DECISIONS, {}),
   "alta.agreements": document("alta.agreements", "alta.agreements/0.1: the owner's standing agreements, a yes with limits to one review of a flow (agreements.json)", AGREEMENTS, {}),
+  "alta.os-extension": document("alta.os-extension", "Alta OS's extension of a chart (extensions[\"alta.os\"] of a chart.json, alta-os-extension 0.1): the tabs of the page of an instance", { $ref: "#/$defs/osExtension" }, OS_EXTENSION_DEFS),
 };
 export interface SchemaField {
   /** `<definition>.<field>…`, e.g. `step.check.type`; `*` stands for a key the author chooses (an id). */

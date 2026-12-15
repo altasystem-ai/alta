@@ -2,19 +2,19 @@
   "$comment": "The marketing member of a space: one agent, one recipe per mission (a skill, a flow, a source, an event, a switch). Every write to the site and every spend is a script step after a step the owner answers; the agent itself has no tool that reaches the network.",
   "schema": "alta.chart/0.1",
   "id": "marketing-machine",
-  "version": "0.1.0",
+  "version": "0.1.3",
   "kind": "agent",
   "title": {
     "en": "Marketing",
     "fr": "Marketing"
   },
   "summary": {
-    "en": "A marketing member of a space: audits the site, drafts blog articles, follows the brand in AI answers, reviews and prepares Meta ads, reads the social media accounts, and hands its part of the week to the lead.",
-    "fr": "Un membre marketing d'un espace : audite le site, rédige des articles de blog, suit la marque dans les réponses des IA, revoit et prépare les pubs Meta, lit les comptes des réseaux sociaux, et remet sa part de la semaine au responsable."
+    "en": "A marketing member of a company: audits the site, drafts blog articles, follows the brand in AI answers, reviews and prepares Meta ads, reads the social media accounts, and hands its part of the week to the lead.",
+    "fr": "Un membre marketing d'une entreprise : audite le site, rédige des articles de blog, suit la marque dans les réponses des IA, revoit et prépare les pubs Meta, lit les comptes des réseaux sociaux, et remet sa part de la semaine au responsable."
   },
   "why": {
-    "en": "Marketing work that rests on what the space confirmed, with the source of every figure, where nothing is published or spent before the owner keeps it.",
-    "fr": "Un travail de marketing qui repose sur ce que l'espace a confirmé, avec la source de chaque chiffre, où rien n'est publié ni dépensé avant que le propriétaire le garde."
+    "en": "Marketing work that rests on what the company confirmed, with the source of every figure, where nothing is published or spent before the owner keeps it.",
+    "fr": "Un travail de marketing qui repose sur ce que l'entreprise a confirmé, avec la source de chaque chiffre, où rien n'est publié ni dépensé avant que le propriétaire le garde."
   },
   "author": "Alta",
   "license": "FSL-1.1-ALv2",
@@ -374,8 +374,8 @@
         "fr": "Iris"
       },
       "summary": {
-        "en": "Works on the marketing of the space from its profile, and hands each result back as a document of the space.",
-        "fr": "Travaille au marketing de l'espace à partir de son profil, et rend chaque résultat comme un document de l'espace."
+        "en": "Works on the marketing of the company from its profile, and hands each result back as a document of the company.",
+        "fr": "Travaille au marketing de l'entreprise à partir de son profil, et rend chaque résultat comme un document de l'entreprise."
       },
       "files": [
         "SOUL.md",
@@ -409,6 +409,15 @@
           ]
         }
       },
+      "skills": [
+        "seo-audit",
+        "blog-daily",
+        "ai-visibility",
+        "ads-review",
+        "ads-create",
+        "social-performance",
+        "social-watch"
+      ],
       "threads": {
         "answer": [
           {
@@ -588,6 +597,12 @@
       "title": {
         "en": "Google ranking: the site audit",
         "fr": "Référencement sur Google : l'audit du site"
+      },
+      "when": {
+        "value": "seo-audit",
+        "is": [
+          true
+        ]
       }
     },
     {
@@ -596,6 +611,12 @@
       "title": {
         "en": "Blog articles: the daily draft and the weekly review",
         "fr": "Articles de blog : le brouillon du jour et la relecture de la semaine"
+      },
+      "when": {
+        "value": "blog-daily",
+        "is": [
+          true
+        ]
       }
     },
     {
@@ -604,6 +625,12 @@
       "title": {
         "en": "Visibility in AI answers",
         "fr": "Visibilité dans les réponses des IA"
+      },
+      "when": {
+        "value": "ai-visibility",
+        "is": [
+          true
+        ]
       }
     },
     {
@@ -612,6 +639,12 @@
       "title": {
         "en": "Meta ads: the weekly review",
         "fr": "Publicité Meta : la revue de la semaine"
+      },
+      "when": {
+        "value": "ads-review",
+        "is": [
+          true
+        ]
       }
     },
     {
@@ -620,6 +653,12 @@
       "title": {
         "en": "Meta ads: preparing an ad",
         "fr": "Publicité Meta : préparer une pub"
+      },
+      "when": {
+        "value": "ads-create",
+        "is": [
+          true
+        ]
       }
     },
     {
@@ -628,6 +667,12 @@
       "title": {
         "en": "Social media: the company's accounts",
         "fr": "Réseaux sociaux : les comptes de l'entreprise"
+      },
+      "when": {
+        "value": "social-performance",
+        "is": [
+          true
+        ]
       }
     },
     {
@@ -636,6 +681,12 @@
       "title": {
         "en": "Social media: the competitor watch",
         "fr": "Réseaux sociaux : la veille des concurrents"
+      },
+      "when": {
+        "value": "social-watch",
+        "is": [
+          true
+        ]
       }
     }
   ],
@@ -936,5 +987,186 @@
         "id": "week"
       }
     ]
+  },
+  "extensions": {
+    "alta.os": {
+      "views": [
+        {
+          "id": "content",
+          "title": {
+            "en": "Content",
+            "fr": "Contenus"
+          },
+          "lead": {
+            "en": "The articles of the blog and the figures of the social media accounts: what was written, what waits for a review, the work behind it.",
+            "fr": "Les articles du blog et les chiffres des réseaux sociaux : ce qui est écrit, ce qui attend une relecture, le travail derrière."
+          },
+          "sections": [
+            {
+              "kind": "decisions",
+              "title": {
+                "en": "To review",
+                "fr": "À relire"
+              },
+              "flows": [
+                "blog-daily",
+                "social-performance",
+                "social-watch"
+              ]
+            },
+            {
+              "kind": "documents",
+              "title": {
+                "en": "Articles and social media",
+                "fr": "Articles et réseaux sociaux"
+              },
+              "kinds": [
+                "article",
+                "social-performance",
+                "social-watch"
+              ]
+            },
+            {
+              "kind": "flows",
+              "title": {
+                "en": "The work",
+                "fr": "Le travail"
+              },
+              "flows": [
+                "blog-daily",
+                "social-performance",
+                "social-watch"
+              ]
+            },
+            {
+              "kind": "values",
+              "title": {
+                "en": "Missions",
+                "fr": "Missions"
+              },
+              "values": [
+                "blog-daily",
+                "social-performance",
+                "social-watch"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "search",
+          "title": {
+            "en": "Search",
+            "fr": "Référencement"
+          },
+          "lead": {
+            "en": "The site on Google and in the answers of AI assistants: the audits, the fixes proposed, the visibility of the brand.",
+            "fr": "Le site sur Google et dans les réponses des assistants IA : les audits, les corrections proposées, la visibilité de la marque."
+          },
+          "sections": [
+            {
+              "kind": "decisions",
+              "title": {
+                "en": "Fixes to keep",
+                "fr": "Corrections à garder"
+              },
+              "flows": [
+                "seo-audit",
+                "ai-visibility"
+              ]
+            },
+            {
+              "kind": "documents",
+              "title": {
+                "en": "Audits and visibility",
+                "fr": "Audits et visibilité"
+              },
+              "kinds": [
+                "seo-audit",
+                "ai-visibility"
+              ]
+            },
+            {
+              "kind": "flows",
+              "title": {
+                "en": "The work",
+                "fr": "Le travail"
+              },
+              "flows": [
+                "seo-audit",
+                "ai-visibility"
+              ]
+            },
+            {
+              "kind": "values",
+              "title": {
+                "en": "Missions",
+                "fr": "Missions"
+              },
+              "values": [
+                "seo-audit",
+                "ai-visibility"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ads",
+          "title": {
+            "en": "Ads",
+            "fr": "Publicité"
+          },
+          "lead": {
+            "en": "The Meta ads: the weekly review of the campaigns and the ads prepared. An ad is created paused, and goes online only when the owner says so.",
+            "fr": "Les pubs Meta : la revue des campagnes chaque semaine et les pubs préparées. Une pub est créée en pause, et passe en ligne seulement sur l'accord du propriétaire."
+          },
+          "sections": [
+            {
+              "kind": "decisions",
+              "title": {
+                "en": "Ready to go online",
+                "fr": "Prêtes à passer en ligne"
+              },
+              "flows": [
+                "ads-create",
+                "ads-review"
+              ]
+            },
+            {
+              "kind": "documents",
+              "title": {
+                "en": "Reviews and prepared ads",
+                "fr": "Revues et pubs préparées"
+              },
+              "kinds": [
+                "ads-review",
+                "ad-draft"
+              ]
+            },
+            {
+              "kind": "flows",
+              "title": {
+                "en": "The work",
+                "fr": "Le travail"
+              },
+              "flows": [
+                "ads-review",
+                "ads-create"
+              ]
+            },
+            {
+              "kind": "values",
+              "title": {
+                "en": "Missions",
+                "fr": "Missions"
+              },
+              "values": [
+                "ads-review",
+                "ads-create"
+              ]
+            }
+          ]
+        }
+      ]
+    }
   }
 }

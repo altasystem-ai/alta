@@ -90,7 +90,7 @@ export function SpacesPage({ session, lang, route, source }: { session: Session;
     );
   }
   const p: SpaceProps = { lang, source, space, system, example, go, refresh };
-  if (route.view === "instance") return <InstancePage key={`${space.id}/${route.chart}`} {...p} chart={route.chart} instance={space.instances.find(i => i.chart === route.chart)} />;
+  if (route.view === "instance") return <InstancePage key={`${space.id}/${route.chart}`} {...p} chart={route.chart} tab={route.tab} instance={space.instances.find(i => i.chart === route.chart)} />;
   if (route.view === "project") return <ProjectPage key={`${space.id}/${route.project}`} {...p} session={session} projectId={route.project} project={space.projects.find(x => x.id === route.project)} />;
   if (route.view === "add") {
     const project = route.project !== undefined ? space.projects.find(x => x.id === route.project) : undefined;

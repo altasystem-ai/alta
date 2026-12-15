@@ -160,6 +160,11 @@ interface Provider {
    */
   models?: readonly string[];
   /**
+   * The chart that puts it on the machine (its program, its service): a need bound to it adds that chart to the
+   * chart's `requires.charts`, so the install puts it there first. Absent: nothing to install (or the setup does it).
+   */
+  chart?: string;
+  /**
    * A mind that is not local: the model of each tier (RFC 0028), a reference of the engine's naming ("provider/model",
    * the naming of a need's `model`). Read from each provider's own model list; a change is a change of the engine.
    */

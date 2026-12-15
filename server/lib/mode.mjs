@@ -52,11 +52,13 @@ export function signedOk(req, now = Date.now(), secret = SECRET) {
 
 // The port is known once the server listens: `--port 0` (the Mac app) lets the system pick a free one.
 let LOCAL_HOSTS = new Set([`127.0.0.1:${PORT}`, `localhost:${PORT}`]);
-let LISTEN_PORT = PORT;
+let LISTEN_PORT = PORT, LISTENING = false;
 /** Called by server.mjs after listen(), with the port the server really got. */
-export function setListenPort(port) { LOCAL_HOSTS = new Set([`127.0.0.1:${port}`, `localhost:${port}`]); LISTEN_PORT = port; }
+export function setListenPort(port) { LOCAL_HOSTS = new Set([`127.0.0.1:${port}`, `localhost:${port}`]); LISTEN_PORT = port; LISTENING = true; }
 /** The port the server listens on (the address of Alta's own MCP server, server/alta-mcp/). */
 export const listenPort = () => LISTEN_PORT;
+/** Does this process listen (false in a guard round, `--guard-once`, which reads the kept port instead)? */
+export const isListening = () => LISTENING;
 export function hostOk(host) {
   if (!HOSTED) return LOCAL_HOSTS.has(String(host));
   try { return String(host) === new URL(PUBLIC_ORIGIN).host; } catch { return false; }

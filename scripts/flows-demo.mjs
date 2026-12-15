@@ -185,11 +185,13 @@ const RUNS = [
 
 // ---- the flows of the demo's space ----------------------------------------------------------------------------------
 //
-// Two flows of the example space (content/demo/system.demo.json: `bakery`, its member marketing-machine), each with one
-// run that waits on a pick: what the demo's queue of decisions points to (content/demo/decisions.demo.json), so that a
-// decision opened in the demo shows what it offers.
+// The flows of the example space (content/demo/system.demo.json: `bakery`, its member marketing-machine), two of them
+// with one run that waits on a pick: what the demo's queue of decisions points to (content/demo/decisions.demo.json),
+// so that a decision opened in the demo shows what it offers.
 
 const SPACE = "bakery";
+/** The flows of marketing-machine, in the order of its chart's `flows`. */
+const SPACE_FLOWS = ["seo-audit", "blog-daily", "ai-visibility", "ads-review", "ads-create", "social-performance", "social-watch", "week"];
 const P = await core("flows/pick.ts");
 function readSpaceFlow(id) {
   const dir = join(ROOT, "modules/marketing-machine/flows", id);
@@ -245,7 +247,9 @@ export function buildDemo() {
     run.__files = paths;
   }
   // The runs of the space's flows, and what each pick that waits offers (as GET /api/flows/runs/<run>/pick gives it).
-  const spaceFlows = ["seo-audit", "ads-create"].map(readSpaceFlow);
+  // Every flow the instance's chart adds (its parts flow.add), as the machine lists them once it is installed; two of
+  // them have a run.
+  const spaceFlows = SPACE_FLOWS.map(readSpaceFlow);
   const flowOfRun = new Map(runs.map(r => [r.id, course.flow]));
   const picks = {};
   for (const spec of SPACE_RUNS) {

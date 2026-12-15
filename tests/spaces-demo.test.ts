@@ -72,9 +72,14 @@ describe("a demo server", () => {
     expect(one.body.turns).toHaveLength(4);
     expect((await get("/api/threads/th-000000000000")).status).toBe(404);
   });
+  it("serves the tabs a chart declares for the page of its instance, checked (alta-os-extension-0.1)", async () => {
+    const charts = (await get("/api/charts?space=bakery")).body.charts as { id: string; views?: { id: string }[] }[];
+    expect(charts.find(c => c.id === "marketing-machine")?.views?.map(v => v.id)).toEqual(["content", "search", "ads"]);
+    expect(charts.find(c => c.id === "team-lead")?.views).toBeUndefined();
+  });
   it("serves the knowledge of the space", async () => {
-    // Three documents of its agents, and the result of its closed thread.
-    expect((await get("/api/spaces/bakery/documents")).body.rows).toHaveLength(4);
+    // Seven documents of its agents, and the result of its closed thread.
+    expect((await get("/api/spaces/bakery/documents")).body.rows).toHaveLength(8);
     expect((await get("/api/spaces/bakery/documents?thread=th-k3v9q2m7x1pa")).body.rows.map((r: { id: string }) => r.id)).toEqual(["d-20261214-t4r7nd"]);
     expect((await get("/api/spaces/bakery/documents/d-20261214-k3p9qa")).body.header.kind).toBe("marketing-machine.article");
   });

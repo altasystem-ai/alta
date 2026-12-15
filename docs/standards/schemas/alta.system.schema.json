@@ -893,6 +893,17 @@
               "data"
             ],
             "description": "Why it is not done by itself: it needs a `person`, costs `money`, or touches `data`."
+          },
+          "objects": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9-]{0,31}/(?:machine|(?!(?:machine|all|any|spaces|charts|member)/)(?![^/]*--)[a-z][a-z0-9-]{0,30}[a-z0-9])/[a-z][a-z0-9-]{1,40}(?:@[a-z][a-z0-9-]{1,31})?/(?:(?:agent|skill|automation|connection)/[A-Za-z0-9][A-Za-z0-9._:-]{0,63}|proof/(?:(?:alive|part)/[A-Za-z0-9][A-Za-z0-9._:-]{0,63}|(?:ready|installed)/[1-9][0-9]{0,3}))$"
+            },
+            "minItems": 1,
+            "maxItems": 64,
+            "uniqueItems": true,
+            "description": "What the todo is about: the ids of its release's objects that make it one (missing, changed or failing), 1 to 64. Absent when no object does."
           }
         },
         "required": [

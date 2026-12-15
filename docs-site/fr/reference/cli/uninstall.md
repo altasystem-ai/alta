@@ -4,13 +4,13 @@ type: "reference"
 split: true
 aside: false
 outline: [2,2]
-description: "alta uninstall: runs each part's undo in reverse order, then moves the release record to the archive (nothing is deleted)."
+description: "alta uninstall: runs each part's undo in reverse order (an agent's workspace is copied to the archive before the runtime deletes the agent), then moves the release record to the archive."
 ---
 
 
 # `alta uninstall`
 
-Runs each part's undo in reverse order, then moves the release record to the archive (nothing is deleted).
+Runs each part's undo in reverse order (an agent's workspace is copied to the archive before the runtime deletes the agent), then moves the release record to the archive.
 
 <p class="alta-lang-note">Les descriptions et les sorties sont en anglais, comme la CLI.</p>
 

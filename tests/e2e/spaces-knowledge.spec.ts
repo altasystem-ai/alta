@@ -59,8 +59,8 @@ test.describe("on the demo machine", () => {
   test("the documents: the route's search by words, the filters, a document open, a gesture refused by the server", async ({ page }) => {
     const errors = errorsOf(page);
     await open(page, "#spaces/bakery/knowledge");
-    await expect(rows(page)).toHaveCount(4);
-    await expect(page.locator('[data-part="counts"]')).toContainText("4 documents in the space");
+    await expect(rows(page)).toHaveCount(8);
+    await expect(page.locator('[data-part="counts"]')).toContainText("8 documents in the company");
     await page.locator('.kn-search input[name="q"]').fill("article acidity");
     await page.locator(".kn-search").getByRole("button", { name: "Search" }).click();
     await expect(rows(page)).toHaveCount(2);
@@ -72,7 +72,7 @@ test.describe("on the demo machine", () => {
     await expect(rows(page).first()).toContainText("Weekly report, week 49");
     await page.locator('.kn-search select[name="kind"]').selectOption("");
     await page.locator('.kn-search select[name="by"]').selectOption("marketing-machine");
-    await expect(rows(page)).toHaveCount(1);
+    await expect(rows(page)).toHaveCount(5);
     await expect(rows(page).first()).toContainText("Written by marketing-machine (marketer)");
     await rows(page).first().locator("a").click();
     await expect(page).toHaveURL(/#spaces\/bakery\/knowledge\/d-20261214-k3p9qa$/);
@@ -91,10 +91,10 @@ test.describe("on the demo machine", () => {
   test("the page alone shows the example: it says so and offers no gesture", async ({ page }) => {
     const errors = errorsOf(page);
     await page.goto(`${SERVERS.demo.base}/?demo#spaces/bakery/knowledge`);
-    await expect(page.locator('.kn [data-part="example"]').first()).toHaveText("An example space: nothing can be changed here.");
+    await expect(page.locator('.kn [data-part="example"]').first()).toHaveText("An example company: nothing can be changed here.");
     await expect(block(page, "audience").getByRole("button", { name: "Confirm" })).toBeDisabled();
     await expect(page.getByRole("button", { name: "Add a note" })).toBeDisabled();
-    await expect(rows(page)).toHaveCount(4);
+    await expect(rows(page)).toHaveCount(8);
     expect(errors).toEqual([]);
   });
 });

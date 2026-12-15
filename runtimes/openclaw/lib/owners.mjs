@@ -7,7 +7,7 @@
 // the same profile, and goes with it: an OpenClaw home made again has no label. Nothing of OpenClaw reads it.
 //
 //   { "agents": { <agent>: Owner }, "automations": { <declaration key>: Owner }, "skills": { <slug>: Owner } }
-//   Owner { chart, revision }
+//   Owner { chart, revision, space? }   space: the instance's (RFC 0020 §5), absent for the machine scope
 //
 // An automation is labelled by its declaration key: OpenClaw keeps one job per key (a second `cron add` with the same
 // key reconciles the job). A skill by its slug: OpenClaw installs skills for every agent.
@@ -17,7 +17,8 @@
 //   unlabel(kind, name)        removes one label
 //   observe()                  the closed answer: what OpenClaw holds, each object with its label
 //
-// observe costs nothing: three read-only commands of OpenClaw (`agents list`, `cron list --all`, `skills list`), which
+// observe costs nothing: read-only commands of OpenClaw (`agents list`, `cron list --all`, `skills list` for main and
+// for each other agent), which
 // read its local state (the Gateway on 127.0.0.1 for cron), no model call. It returns names, states and dates only:
 // never a model, an account, a path or a file's content. What OpenClaw does not answer is "unknown".
 
@@ -28,6 +29,7 @@ import { manifest } from "./manifest.mjs";
 import { ocJson } from "./oc.mjs";
 
 const CHART_ID = /^[a-z][a-z0-9-]{1,40}$/;
+const SPACE_ID = /^[a-z][a-z0-9-]{1,31}$/;
 /** A runtime's own name for an object (core/runtimes/observe.ts OBJECT_NAME). */
 const NAME = /^[A-Za-z0-9][A-Za-z0-9._:@\/-]{0,127}$/;
 const VERSION = /^[A-Za-z0-9][A-Za-z0-9.+_-]{0,63}$/;
@@ -44,10 +46,12 @@ export function labelsFile() {
 /** A well-formed owner label { chart, revision }, or null. */
 export function ownerOf(x) {
   if (!x || typeof x !== "object" || Array.isArray(x)) return null;
-  if (Object.keys(x).some(k => k !== "chart" && k !== "revision")) return null;
+  if (Object.keys(x).some(k => k !== "chart" && k !== "revision" && k !== "space")) return null;
   if (typeof x.chart !== "string" || !CHART_ID.test(x.chart)) return null;
   if (!Number.isInteger(x.revision) || x.revision < 1) return null;
-  return { chart: x.chart, revision: x.revision };
+  // The space of an instance (RFC 0020 §5): a label without it is the machine scope's or default's.
+  if (x.space !== undefined && (typeof x.space !== "string" || !SPACE_ID.test(x.space))) return null;
+  return { chart: x.chart, revision: x.revision, ...(x.space !== undefined ? { space: x.space } : {}) };
 }
 
 /** The labels kept: an object of the three kinds; null when the file is there but cannot be read as labels. */
@@ -150,18 +154,27 @@ function automationsOf(jobs, labels) {
   return out.sort(byName("key"));
 }
 
-/** Every skill OpenClaw lists (for every agent), then each labelled one it no longer lists (`present: false`). */
-function skillsOf(list, labels) {
-  if (!list) return UNKNOWN;
+/**
+ * Every skill OpenClaw lists for the main agent (no `agent`: what it installs for every agent), then each labelled one
+ * it no longer lists (`present: false`); then, for each other agent, every skill it lists, with `agent` (its own
+ * folder's included: a skill a chart gave it, RFC 0027). `perAgent`: [{ agent, list }], a list null when OpenClaw did
+ * not answer for that agent (then nothing is believed: "unknown").
+ */
+function skillsOf(list, labels, perAgent = []) {
+  if (!list || perAgent.some(x => !x.list)) return UNKNOWN;
   const out = [], seen = new Set();
-  for (const s of list) {
+  const entry = (s, agent) => {
     const id = s?.name ?? s?.id;
-    if (typeof id !== "string" || !NAME.test(id)) return UNKNOWN;
-    if (seen.has(id)) continue;
-    seen.add(id);
-    out.push({ id, ...(labels.skills[id] ? { owner: labels.skills[id] } : {}), present: true, ...(typeof s.version === "string" && VERSION.test(s.version) ? { version: s.version } : {}) });
-  }
-  for (const [id, owner] of Object.entries(labels.skills)) if (!seen.has(id)) out.push({ id, owner, present: false });
+    if (typeof id !== "string" || !NAME.test(id)) return false;
+    const key = `${agent ?? ""}\0${id}`;
+    if (seen.has(key)) return true;
+    seen.add(key);
+    out.push({ id, ...(agent ? { agent } : {}), ...(!agent && labels.skills[id] ? { owner: labels.skills[id] } : {}), present: true, ...(typeof s.version === "string" && VERSION.test(s.version) ? { version: s.version } : {}) });
+    return true;
+  };
+  for (const s of list) if (!entry(s)) return UNKNOWN;
+  for (const [id, owner] of Object.entries(labels.skills)) if (!seen.has(`\0${id}`)) out.push({ id, owner, present: false });
+  for (const { agent, list: l } of perAgent) for (const s of l) if (!entry(s, agent)) return UNKNOWN;
   return out.sort(byName("id"));
 }
 
@@ -176,9 +189,17 @@ export async function observe(_input, ctx = {}) {
   const [agents, cron, skills] = await Promise.all([
     ocJson(["agents", "list", "--json"], opts), ocJson(["cron", "list", "--all", "--json"], opts), ocJson(["skills", "list", "--agent", "main", "--json"], opts),
   ]);
+  const agentList = agentsOf(agents.ok ? listOf(agents.json, "agents") : null, labels);
+  // The skills of each other agent OpenClaw lists: its own folder holds what a chart gave it (RFC 0027).
+  const others = Array.isArray(agentList) ? agentList.filter(a => a.present && a.agent !== "main").map(a => a.agent) : [];
+  const perAgent = await Promise.all(others.map(async agent => {
+    const r = await ocJson(["skills", "list", "--agent", agent, "--json"], opts);
+    return { agent, list: r.ok ? listOf(r.json, "skills") : null };
+  }));
   return {
-    agents: agentsOf(agents.ok ? listOf(agents.json, "agents") : null, labels),
+    agents: agentList,
     automations: automationsOf(cron.ok ? listOf(cron.json, "jobs") : null, labels),
-    skills: skillsOf(skills.ok ? listOf(skills.json, "skills") : null, labels),
+    // Without the list of agents, the skills an agent holds cannot be read: none is believed.
+    skills: Array.isArray(agentList) ? skillsOf(skills.ok ? listOf(skills.json, "skills") : null, labels, perAgent) : UNKNOWN,
   };
 }

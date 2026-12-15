@@ -31,8 +31,9 @@
 //                    (runtimes/lib/tools.mjs altaUnits), so the agent's switches name its own instance's server only
 //   instanceAgents   the runtime names of every agent of the instance, this one included (RFC 0020 §6, RFC 0023
 //                    §10): the only agents the runtime may let it send to or start, never one of another instance
-//   skills           the chart's own skills its entry lists (`agents[].skills`, alta-chart §9): { id: slug, dir }, `dir`
-//                    the absolute folder of the skill in the installed chart; absent when it lists none
+//   skills           the chart's own skills its entry lists (`agents[].skills`, alta-chart §9) whose `when` holds for the
+//                    release's values: { id: slug, dir }, `dir` the absolute folder of the skill in the installed chart;
+//                    absent when it gets none
 //   automations      the chart's automations this agent runs that the game creates: { key, title, when, text,
 //                    optional }; `when` is { cron, tz? } (cron as written, `tz: owner` the owner's zone; daily HH:MM
 //                    becomes a cron in the owner's zone) or { every }; `text` the message file, rendered, trimmed, at
@@ -44,13 +45,16 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { HOME } from "../lib/paths.mjs";
-import { CHART_ID, inside, installedChart, instances, MACHINE } from "../lib/charts.mjs";
+import { CHART_ID, inside, installedChart, instances, MACHINE, releaseBindings } from "../lib/charts.mjs";
 import { agentTexts, RENDER } from "../lib/agent-texts.mjs";
 import { core } from "../lib/core.mjs";
 import { localModel } from "../lib/local-model.mjs";
 
 const SP = await core("spaces/spaces.ts");
 const MC = await core("charts/mcp.ts");
+const C = await core("charts/chart.ts");
+const V = await core("charts/values.ts");
+const B = await core("charts/bindings.ts");
 
 const N = await core("charts/needs.ts");
 
@@ -152,7 +156,9 @@ export function renderInput({ chart, agent, space } = {}) {
   const tools = entry.permissions?.tools;
   const exec = execOf(entry.permissions?.exec);
   const skills = [];
-  for (const slug of Array.isArray(entry.skills) ? entry.skills : []) {
+  // A skill whose `when` does not hold for the release's values is not given (alta-chart §9).
+  const chosen = B.withBindings(V.withDefaults((c.raw ?? c.chart).values, c.release.values ?? {}), releaseBindings(c.raw ?? c.chart, c.release));
+  for (const slug of C.agentSkills(c.raw ?? c.chart, agent, chosen)) {
     const decl = (c.chart.skills ?? []).find(x => x?.slug === slug && typeof x?.path === "string");
     const dir = decl ? inside(c.folder, decl.path) : null;
     if (dir && existsSync(join(dir, "SKILL.md"))) skills.push({ id: slug, dir });

@@ -1,19 +1,19 @@
 {
   "schema": "alta.chart/0.1",
   "id": "team-lead",
-  "version": "0.1.0",
+  "version": "0.1.2",
   "kind": "agent",
   "title": {
-    "en": "Director of a space",
-    "fr": "Direction d'un espace"
+    "en": "Director of a company",
+    "fr": "Direction d'une entreprise"
   },
   "summary": {
-    "en": "The lead agent of a space: it holds the profile of the space with the owner, hands work to the other agents of the space, and writes the weekly report.",
-    "fr": "L'agent responsable d'un espace : il tient le profil de l'espace avec le propriétaire, confie le travail aux autres agents de l'espace et écrit le rapport de la semaine."
+    "en": "The lead agent of a company: it holds the profile of the company with the owner, hands work to the other agents of the company, and writes the weekly report.",
+    "fr": "L'agent responsable d'une entreprise : il tient le profil de l'entreprise avec le propriétaire, confie le travail aux autres agents de l'entreprise et écrit le rapport de la semaine."
   },
   "why": {
-    "en": "One voice for the space: the owner answers a few questions, confirms what is proposed, and reads one report a week. Nothing is confirmed, spent or published without the owner.",
-    "fr": "Une seule voix pour l'espace : le propriétaire répond à quelques questions, confirme ce qui est proposé et lit un rapport par semaine. Rien n'est confirmé, dépensé ni publié sans le propriétaire."
+    "en": "One voice for the company: the owner answers a few questions, confirms what is proposed, and reads one report a week. Nothing is confirmed, spent or published without the owner.",
+    "fr": "Une seule voix pour l'entreprise : le propriétaire répond à quelques questions, confirme ce qui est proposé et lit un rapport par semaine. Rien n'est confirmé, dépensé ni publié sans le propriétaire."
   },
   "author": "Alta",
   "license": "FSL-1.1-ALv2",
@@ -68,8 +68,8 @@
     },
     "channel": {
       "why": {
-        "en": "To talk with the owner, for the space.",
-        "fr": "Pour parler avec le propriétaire, au nom de l'espace."
+        "en": "To talk with the owner, for the company.",
+        "fr": "Pour parler avec le propriétaire, au nom de l'entreprise."
       }
     }
   },
@@ -146,8 +146,8 @@
         "fr": "Ada"
       },
       "summary": {
-        "en": "Holds the profile of the space with the owner, hands work to the members, and writes the weekly report.",
-        "fr": "Tient le profil de l'espace avec le propriétaire, confie le travail aux membres et écrit le rapport de la semaine."
+        "en": "Holds the profile of the company with the owner, hands work to the members, and writes the weekly report.",
+        "fr": "Tient le profil de l'entreprise avec le propriétaire, confie le travail aux membres et écrit le rapport de la semaine."
       },
       "files": [
         "SOUL.md",
@@ -184,6 +184,12 @@
           "need:channel"
         ]
       },
+      "skills": [
+        "lead-interview",
+        "lead-handover",
+        "lead-weekly-report",
+        "lead-decisions"
+      ],
       "wake": [
         "report-monday",
         "report-tuesday",
@@ -447,8 +453,8 @@
           "fr": "Offre"
         },
         "hint": {
-          "en": "What the space sells: products or services, prices, what to push first.",
-          "fr": "Ce que l'espace vend : produits ou services, prix, ce qui est à pousser en premier."
+          "en": "What the company sells: products or services, prices, what to push first.",
+          "fr": "Ce que l'entreprise vend : produits ou services, prix, ce qui est à pousser en premier."
         },
         "ask": {
           "en": "What is sold, at what price, and what should be pushed first?",

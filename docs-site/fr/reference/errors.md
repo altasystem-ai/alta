@@ -831,7 +831,7 @@ The value's kind does not fit the argument it feeds.
 
 ### `chart.when` {#chart-when}
 
-`when` names an unknown value or a choice it does not have, or a need and a provider not of its kind.
+`when` names an unknown value or a choice it does not have, or a need and a provider not of its kind, or sits on a pinned skill (its part `skill.install` carries the `when`).
 
 **Réparer :** Write `"when": { "value": "<id>", "is": [ "<choice id>" ] }` on a choice or boolean value, or `"when": { "need": "mind", "is": [ "local" ] }`.
 
@@ -894,6 +894,12 @@ A required sign-in cannot be done hosted, though the chart says it works hosted.
 An agent lacks files, a model or permissions, or names a missing file.
 
 **Réparer :** Give `files` under `agents/<id>/`, one `model` form and `permissions.tools` with allow and deny.
+
+### `chart.skill-unlisted` {#chart-skill-unlisted}
+
+A skill the chart ships (`skills[]` `{ slug, path }`) is given to no agent: no agent lists it in its `skills` and no part `workflow.install` installs it, so nothing puts it on the runtime and the release would never be as wanted.
+
+**Réparer :** List the skill in the `skills` of the agent that uses it: `"agents": [{ "id": "writer", "skills": ["tone"], … }]`, or remove it from `skills`.
 
 ### `chart.main-kind` {#chart-main-kind}
 
@@ -2094,6 +2100,52 @@ A `name`, `summary` or `label` is not `{ en, fr }`, is empty, or is too long (40
 Two apps of one build or one server have the same id.
 
 **Réparer :** Give each app its own id.
+
+## Les onglets de la page d'une instance {#standard-os}
+
+Standard : [Les onglets de la page d'une instance](/reference/advanced/specs/alta-os-extension-0.1)
+
+### `os.extension` {#os-extension}
+
+`extensions["alta.os"]` has a key other than `views`, or `views` is not a list of 1 to 6 views.
+
+**Réparer :** Write `"alta.os": { "views": [{ "id": "content", "title": { … }, "sections": [ … ] }] }`.
+
+### `os.view` {#os-view}
+
+A view is not `{ id, title, lead?, sections }`, its id is malformed or used twice, or it has not 1 to 6 sections.
+
+**Réparer :** Give each view its own lower-case id, a title and 1 to 6 sections.
+
+### `os.text` {#os-text}
+
+A title or a lead is not `{ en, fr }`, a language is empty, or it is too long (32 characters for a view's title, 60 for a section's, 240 for a lead).
+
+**Réparer :** Give both languages: `{ "en": "Content", "fr": "Contenus" }`.
+
+### `os.section` {#os-section}
+
+A section's `kind` is not documents, flows, decisions or values, it has a key its kind does not take, or its list is empty, too long (12), or names an id twice.
+
+**Réparer :** Write `{ "kind": "flows", "title": { … }, "flows": ["<flow id>"] }`: `kinds` for documents, `flows` for flows and decisions, `values` for values.
+
+### `os.kind` {#os-kind}
+
+A section of documents names a kind the chart does not write.
+
+**Réparer :** Name a kind of `knowledge.writes`, or declare it there first.
+
+### `os.flow` {#os-flow}
+
+A section of flows or decisions names a flow the chart does not ship.
+
+**Réparer :** Name a flow of `flows` (the id of `flows/<id>`).
+
+### `os.value` {#os-value}
+
+A section of values names a value the chart does not declare.
+
+**Réparer :** Name a key of `values`.
 
 ## Ce que sait un espace {#standard-knowledge}
 
