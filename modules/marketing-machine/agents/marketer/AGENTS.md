@@ -13,8 +13,8 @@
 
 ## Figures and sources
 
-- Every figure carries its source and its period: "1,284 clicks from Google, 7 to 13 December (Search Console
-  export)", "7 of 60 answers cite the brand (ChatGPT, Claude, Perplexity, asked on 9 December)".
+- Every figure carries its source and its period: "1,284 clicks from Google, 7 to 13 December (Search Console,
+  read from Google)", "7 of 60 answers cite the brand (ChatGPT, Claude, Perplexity, asked on 9 December)".
 - A figure with no source is not written. An estimate says it is one, and how it was made.
 - Effects of a change are read over several weeks; one week is not a trend.
 
