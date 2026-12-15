@@ -2037,6 +2037,14 @@ so the steps of its install plan run with the owner's earlier yes: each step tha
 whose proof fails, one after the other, until one does not succeed; that step then waits for the owner. Pinning a release turns its automatic updates off (a chart's
 page has the switch, which pins with a reason or unpins).
 
+**An install goes on without its page.** The owner's yes at the `consent` step (the Add button) covers the whole
+install, and the install screen says the computer stays usable meanwhile. The client drives the steps while its page
+is open; when that page goes away before the end of the install, it asks the server to carry on (`POST
+/api/charts/drive { id, space? }`, capability `install`, answered 202 at once, 404 `NotInstalled` when the instance
+has no release). The server then runs the steps left the same way as for an automatic update: each step that has a
+`run`, needs no input and whose proof fails, one after the other, after the run going ends, until one does not
+succeed; that step, and every step that asks for an input, waits for the owner as a card.
+
 **Written at the consent.** A chart installed through a renderer of its plan (its generated steps, or an app's steps that render them) gets its release
 record when the owner agrees at the `consent` step (`POST /api/charts/consent`), before any part runs: revision 1,
 reason `install`, with the values `from` fills and the bindings answered with no question (rules 0, 3 and 4 of
