@@ -209,6 +209,15 @@ describe("the server over HTTP, on the loopback", () => {
     const list = await post(rpc(2, "tools/list"), as(spaceToken));
     expect(list.json.result.tools.map((t: any) => t.name)).toEqual(["event_emit", "event_names", "knowledge_write", "knowledge_read"]);
   });
+  it("a stateless client (2026-07-28): discover and the list say for how long and for whom they hold", async () => {
+    const _meta = { "io.modelcontextprotocol/protocolVersion": "2026-07-28", "io.modelcontextprotocol/clientCapabilities": {}, "io.modelcontextprotocol/clientInfo": { name: "t", version: "0" } };
+    const d = await post(rpc(1, "server/discover", { _meta }), as(spaceToken));
+    expect(d.json.result).toMatchObject({ resultType: "complete", ttlMs: 0, cacheScope: "private" });
+    expect(d.json.result.supportedVersions).toContain("2026-07-28");
+    const list = await post(rpc(2, "tools/list", { _meta }), as(spaceToken));
+    expect(list.json.result).toMatchObject({ resultType: "complete", ttlMs: 0, cacheScope: "private" });
+    expect(list.json.result.tools.map((t: any) => t.name)).toEqual(["event_emit", "event_names", "knowledge_write", "knowledge_read"]);
+  });
   it("an event carries the space of the token, never one an argument names", async () => {
     await post(rpc(1, "initialize", { protocolVersion: "2025-06-18" }), as(spaceToken));
     const r = await call(spaceToken, "event_emit", { name: "custom.posts.ready", data: { post: "p-1" } });
