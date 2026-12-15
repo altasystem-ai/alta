@@ -107,7 +107,10 @@ export function ActivityTab({ lang, source, space, example, day }: SpaceProps & 
           <tbody>
             {doc.charts.map(c => (
               <tr key={c.chart} data-chart={c.chart}>
-                <td><a className="threads-subject" href={spacesHash({ view: "instance", space: space.id, chart: c.chart })}>{c.chart}</a></td>
+                <td>{space.instances.some(i => i.chart === c.chart)
+                  ? <a className="threads-subject" href={spacesHash({ view: "instance", space: space.id, chart: c.chart })}>{c.chart}</a>
+                  // A chart of a project of the space (RFC 0029) has no page of the workspace: named, not linked.
+                  : <span className="threads-subject">{c.chart}</span>}</td>
                 <td>{[t(lang, "runs", { started: c.runs.started, done: c.runs.done }), c.runs.failed ? t(lang, "runs.failed", { n: c.runs.failed }) : "", c.runs.cancelled ? t(lang, "runs.cancelled", { n: c.runs.cancelled }) : ""].filter(Boolean).join(" · ")}</td>
                 <td>{t(lang, "decisions", { opened: c.decisions.opened, closed: c.decisions.closed })}</td>
               </tr>
