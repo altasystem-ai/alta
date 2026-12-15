@@ -238,7 +238,7 @@ const REASONS: [RegExp, (m: RegExpMatchArray) => Reason][] = [
   [/sign-in link expired/i, () => ({ key: "signinExpired" })],
   [/host this step does not allow/i, () => ({ key: "signinHost" })],
   [/refused the token/i, () => ({ key: "signinToken" })],
-  [/gave no link the game can show|ended before the sign-in was done/i, () => ({ key: "signinEnded" })],
+  [/gave no link Alta can show|ended before the sign-in was done/i, () => ({ key: "signinEnded" })],
   // The Alta install engine refuses a short name kept for Alta System's own install (O1 owner).
   [/slug '[^']*' is reserved for Alta System|is reserved for Alta System's own install/i, () => ({ key: "reservedName" })],
   [/(\d+(?:[.,]\d+)?)\s*GB free[^,]*,\s*(\d+(?:[.,]\d+)?)\s*GB needed/i, m => ({ key: "disk", vars: { free: m[1], need: m[2] } })],

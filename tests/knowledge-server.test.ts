@@ -70,7 +70,7 @@ describe("the tools of an instance, in its own space only", () => {
     expect((w.value as any).id).toMatch(/^d-20261214-[a-z0-9]{6}$/);
     const read = await call("knowledge_read", ctx("atelier", "marketing", "marketer"));
     expect((read.value as any).blocks.map((b: any) => [b.key, b.state])).toEqual([["marketing/channels", "empty"], ["offer", "empty"], ["voice", "empty"]]);
-    expect((await call("knowledge_search", ctx("atelier", "marketing"), { q: "brunch" })).value).toEqual({ rows: [] });
+    expect((await call("knowledge_search", ctx("atelier", "marketing"), { q: "brunch" })).value).toEqual({ rows: [], total: 0 });
     expect((await call("knowledge_read", ctx("atelier", "marketing"), { document: (w.value as any).id })).code).toBe("NoDocument");
     expect((await call("knowledge_search", ctx("bakery", "director"), { q: "BRUNCH" })).value.rows.map((r: any) => r.title)).toEqual(["Week 50"]);
     expect(existsSync(join(home, ".local/share/alta/spaces/atelier/knowledge/documents"))).toBe(false);
@@ -176,6 +176,24 @@ describe("the owner's gestures", () => {
     const r = S.reindex(bakery());
     expect(r).toMatchObject({ ok: true, documents: count, problems: [] });
     expect(S.searchDocuments(bakery(), { q: "december" }).rows.map((x: any) => x.id)).toEqual([f.id]);
+  });
+
+  it("past 20 documents, a list is read page by page: total, next, and every document once", () => {
+    for (let i = 0; i < 25; i++) expect(S.ownerNote(bakery(), { kind: "owner.note", title: `Paged note ${i}`, body: `Shelf ${i}: pagedword.` }, { now: NOW }).ok).toBe(true);
+    const seen: string[] = [];
+    let from: number | undefined = 0;
+    let pages = 0;
+    while (from !== undefined) {
+      const p = S.searchDocuments(bakery(), { q: "pagedword", n: 20, from }, { choices: true });
+      expect(p.total).toBe(25);
+      expect(p.choices.kinds).toContain("owner.note");
+      seen.push(...p.rows.map((x: any) => x.id));
+      from = p.next;
+      pages++;
+    }
+    expect(pages).toBe(2);
+    expect(new Set(seen).size).toBe(25);
+    expect(S.searchDocuments(bakery(), { from: 5001 }).code).toBe("BadInput");
   });
 
   it("the limits: 200 documents per chart and per day", async () => {

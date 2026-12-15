@@ -40,8 +40,8 @@ export default {
       summary: "Pair the reMarkable with a one-time code",
       title: t("Pair the reMarkable", "Appairer la reMarkable"),
       body: {
-        en: "A one-time code from my.remarkable.com (Device, Desktop, Connect) goes here; left empty, it is typed in a Terminal window instead. rmapi keeps the pairing on this Mac; the game keeps nothing.",
-        fr: "Un code à usage unique de my.remarkable.com (Appareil, Ordinateur, Connecter) se tape ici ; laissé vide, il se tape dans une fenêtre Terminal. rmapi garde l'appairage sur ce Mac ; le jeu ne garde rien.",
+        en: "A one-time code from my.remarkable.com (Device, Desktop, Connect) goes here; left empty, it is typed in a Terminal window instead. rmapi keeps the pairing on this Mac; Alta keeps nothing.",
+        fr: "Un code à usage unique de my.remarkable.com (Appareil, Ordinateur, Connecter) se tape ici ; laissé vide, il se tape dans une fenêtre Terminal. rmapi garde l'appairage sur ce Mac ; Alta ne garde rien.",
       },
       command: "rmapi ls /",
       writes: ["rmapi's own pairing on this Mac"],
@@ -64,7 +64,7 @@ export default {
     if (paired()) return { ok: true, paired: true, already: true };
     const code = typeof ctx.secret === "function" ? ctx.secret("code") : null;
     if (!code || !code.length) {
-      // Way terminal: rmapi asks the code itself; nothing passes through the game.
+      // Way terminal: rmapi asks the code itself; nothing passes through Alta.
       return openInTerminal({ name: "rmapi", args: LS, banner: "Alta: pair the reMarkable. The one-time code from my.remarkable.com goes here.", log });
     }
     const words = code.toString("utf8").trim();

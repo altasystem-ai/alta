@@ -245,4 +245,28 @@ test.describe("on a machine of its own", () => {
     await expect(page.locator('[data-part="no-docs"]')).toHaveText("No document holds these words.");
     expect(errors).toEqual([]);
   });
+
+  test("past 20 documents: 20 shown, then the next ones, each once, in English and in French", async ({ page, browser }) => {
+    test.setTimeout(60_000);
+    const errors = errorsOf(page);
+    for (let i = 0; i < 26; i++) expect((await api("POST", "/api/spaces/bakery/documents", { kind: "owner.note", title: `Shelf ${String(i).padStart(2, "0")}`, body: `Shelf ${i} of the shop: rye loaves.` })).status).toBe(201);
+    await page.goto(`${BASE}/?t=${TOKEN}#spaces/bakery/knowledge`);
+    await page.locator('.kn-search input[name="q"]').fill("rye");
+    await page.locator(".kn-search").getByRole("button", { name: "Search" }).click();
+    await expect(rows(page)).toHaveCount(20);
+    await expect(page.locator('[data-part="shown"]')).toHaveText("20 of 26 shown, most relevant first.");
+    await page.locator('[data-part="more"]').click();
+    await expect(rows(page)).toHaveCount(26);
+    await expect(page.locator('[data-part="shown"]')).toHaveText("26 of 26 shown, most relevant first.");
+    await expect(page.locator('[data-part="more"]')).toHaveCount(0);
+    const ids = await rows(page).evaluateAll(els => els.map(e => e.getAttribute("data-doc")));
+    expect(new Set(ids).size).toBe(26);
+    expect(errors).toEqual([]);
+    const fr = await browser.newContext({ locale: "fr-FR" });
+    const pfr = await fr.newPage();
+    await pfr.goto(`${BASE}/?t=${TOKEN}#spaces/bakery/knowledge`);
+    await expect(pfr.locator('[data-part="shown"]')).toContainText("sur");
+    await expect(pfr.locator('[data-part="more"]')).toHaveText(/^Afficher \d+ de plus$/);
+    await fr.close();
+  });
 });

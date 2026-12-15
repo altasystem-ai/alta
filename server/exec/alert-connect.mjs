@@ -79,7 +79,7 @@ export const FORMS = {
     blocked: r => !r.group
       ? t("The Telegram group is not known yet: the agents have to come in with Telegram first.", "Le groupe Telegram n'est pas encore connu : les agents doivent d'abord venir avec Telegram.")
       : !r.token
-        ? t("Alta does not keep the bot's token yet: the Telegram bot has to be connected first, with its token pasted in the game.", "Alta ne garde pas encore le jeton du bot : le bot Telegram doit d'abord être branché, avec son jeton collé dans le jeu.")
+        ? t("Alta does not keep the bot's token yet: the Telegram bot has to be connected first, with its token pasted in Alta.", "Alta ne garde pas encore le jeton du bot : le bot Telegram doit d'abord être branché, avec son jeton collé dans Alta.")
         : null,
     conf: r => r.group ? { channel: "telegram-bot", "telegram-bot": { chat_id: r.group, token_source: tokenRef(TELEGRAM_TOKEN) } } : null,
     title: t("Alerts on Telegram, even when the agents are stopped", "Les alertes sur Telegram, même quand les agents sont arrêtés"),
@@ -123,8 +123,8 @@ export default {
       return {
         summary: `No alert channel for ${name.en}`,
         title: t("No alert channel for this provider", "Pas de canal d'alerte pour ce fournisseur"),
-        body: t(`The guard cannot write to ${name.en} by itself yet: its messages stay in the game, Company and the journal.`,
-          `Le gardien ne sait pas encore écrire sur ${name.fr} tout seul : ses messages restent dans le jeu, Company et le journal.`),
+        body: t(`The guard cannot write to ${name.en} by itself yet: its messages stay in Alta, Company and the journal.`,
+          `Le gardien ne sait pas encore écrire sur ${name.fr} tout seul : ses messages restent dans Alta, Company et le journal.`),
         unsupported: t(`${name.en} has no alert form: the guard can alert on ${N.ALERT_PROVIDERS.join(", ")}.`,
           `${name.fr} n'a pas de forme d'alerte : le gardien sait alerter sur ${N.ALERT_PROVIDERS.join(", ")}.`),
         reversible: true,
@@ -144,7 +144,7 @@ export default {
       reversible: true,
       undo: { how: "auto", text: had
         ? t("Puts back the previous alert channel.", "Remet le canal d'alerte d'avant.")
-        : t("Removes the alert channel: the guard's messages stay in the game.", "Retire le canal d'alerte : les messages du gardien restent dans le jeu.") },
+        : t("Removes the alert channel: the guard's messages stay in Alta.", "Retire le canal d'alerte : les messages du gardien restent dans Alta.") },
       ...(probe?.same ? { already: true } : {}),
     };
     if (had && had !== form.channel) card.body = t(`${card.body.en} It replaces the previous alert channel (${had}).`, `${card.body.fr} Il remplace le canal d'alerte d'avant (${had}).`);

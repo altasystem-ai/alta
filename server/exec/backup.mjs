@@ -35,7 +35,7 @@ export const program = () => { const p = bin("alta-backup"); return p.includes("
 /** The volume name of a `/Volumes/<name>/…` target. */
 export const volumeOf = target => (typeof target === "string" && target.startsWith("/Volumes/") ? target.split("/")[2] || null : null);
 /** The machine override of local-disk: YAML, the name as a JSON string (valid YAML, no quoting surprise). */
-export const localDiskYaml = volume => `# Written by the game (backup.init): the disk that holds the backup.\ntarget:\n  volume_name: ${JSON.stringify(volume)}\n`;
+export const localDiskYaml = volume => `# Written by Alta (backup.init): the disk that holds the backup.\ntarget:\n  volume_name: ${JSON.stringify(volume)}\n`;
 
 const R2_KEYS = { key_id: "access_key_id", key: "secret_access_key" };
 const plainKey = c => (c >= 0x30 && c <= 0x39) || (c >= 0x41 && c <= 0x5a) || (c >= 0x61 && c <= 0x7a) || [0x2b, 0x2f, 0x3d, 0x5f, 0x2e, 0x2d].includes(c);
@@ -96,7 +96,7 @@ const CARDS = {
     command: `alta-backup password-init && alta-backup init ${a.connector}`,
     writes: ["a Keychain item (alta-backup-restic)", a.connector === "local-disk" ? "~/.config/alta/backup/local-disk.yaml and a folder alta-backup-restic on the disk" : "the repository in the bucket"],
     reversible: false,
-    undo: { how: "none", text: t("Nothing is erased by the game; the backup folder stays on the disk.", "Le jeu n'efface rien ; le dossier de sauvegarde reste sur le disque.") },
+    undo: { how: "none", text: t("Nothing is erased by Alta; the backup folder stays on the disk.", "Alta n'efface rien ; le dossier de sauvegarde reste sur le disque.") },
   }),
   "backup.run": a => ({
     summary: `Back up now to ${a.connector}`,
@@ -138,8 +138,8 @@ const make = id => ({
         ways: ["page"], secret: { input: "key_id", inputs: ["key_id", "key"], via: "stdin" },
         command: `alta-backup r2-init --endpoint ${a.endpoint} --bucket ${a.bucket} && alta-backup password-init && alta-backup init r2`,
         writes: ["two Keychain items (alta-backup-r2: access-key-id, secret-access-key)", "~/.config/alta/backup/r2.yaml (endpoint, bucket)", "a Keychain item (alta-backup-restic)", "the repository in the bucket"],
-        note: t("The two keys of the R2 token go here (Access Key ID, then Secret Access Key). They go from this page to the owner's own server, then into this Mac's Keychain through the standard input of the backup module. The game never shows them, logs them or keeps them.",
-          "Les deux clés du jeton R2 se collent ici (Access Key ID, puis Secret Access Key). Elles vont de cette page au serveur du propriétaire, puis dans le Trousseau de ce Mac par l'entrée standard du module de sauvegarde. Le jeu ne les affiche pas, ne les note pas et ne les garde pas."),
+        note: t("The two keys of the R2 token go here (Access Key ID, then Secret Access Key). They go from this page to the owner's own server, then into this Mac's Keychain through the standard input of the backup module. Alta never shows them, logs them or keeps them.",
+          "Les deux clés du jeton R2 se collent ici (Access Key ID, puis Secret Access Key). Elles vont de cette page au serveur du propriétaire, puis dans le Trousseau de ce Mac par l'entrée standard du module de sauvegarde. Alta ne les affiche pas, ne les note pas et ne les garde pas."),
       });
     }
     else if (a.connector === "r2" && !probe.override) card.blocked = t("The R2 bucket and its keys are not set on this machine yet (~/.config/alta/backup/r2.yaml and the Keychain): they have to be set first, or the backup goes to a disk instead.", "Le bucket R2 et ses clés ne sont pas encore posés sur cette machine (~/.config/alta/backup/r2.yaml et le Trousseau) : ils doivent d'abord être posés, ou la sauvegarde va sur un disque à la place.");

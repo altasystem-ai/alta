@@ -384,22 +384,26 @@ export function indexedRows(store, { decls = store.decls(), profile = readProfil
 /** A row as a list or a search shows it: never its path. */
 const shownRow = ({ path: _p, ...r }) => r;
 
-/** GET …/documents and the tool knowledge.search: `{ q?, kind?, about?, since?, by?, thread?, status?, n? }` (`by`, `thread`: the route's). */
-export function searchDocuments(store, q = {}, { now } = {}) {
+/**
+ * GET …/documents and the tool knowledge.search: `{ q?, kind?, about?, since?, by?, thread?, status?, n?, from? }`
+ * (`by`, `thread`, `status`: the route's). One page: `{ ok, rows, total, next? }`; `next` is the `from` of the next page.
+ * `choices: true` (the route) adds the kinds and the authors of every document of the space, for a page's filters.
+ */
+export function searchDocuments(store, q = {}, { now, choices = false } = {}) {
   const query = { ...(q.q ? { q: q.q } : {}), ...(q.kind ? { kind: q.kind } : {}), ...(q.about ? { about: q.about } : {}), ...(q.since ? { since: q.since } : {}),
-    ...(q.by ? { by: q.by } : {}), ...(q.thread ? { thread: q.thread } : {}), ...(q.n !== undefined ? { n: q.n } : {}) };
+    ...(q.by ? { by: q.by } : {}), ...(q.thread ? { thread: q.thread } : {}), ...(q.n !== undefined ? { n: q.n } : {}), ...(q.from !== undefined ? { from: q.from } : {}) };
   const problem = W.queryProblem(query);
   if (problem) return refuse(400, "BadInput", problem);
   if (q.status !== undefined && !D.DOCUMENT_STATUSES.includes(q.status)) return refuse(400, "BadInput", `status: ${D.DOCUMENT_STATUSES.join(", ")}`);
   const { rows, words } = rowsAndWords(store);
   const all = indexedRows(store, { rows, now });
-  if (q.status === "replaced") {
-    const list = all.filter(r => r.status === "replaced" && (!query.kind || r.kind === query.kind) && (!query.about || (r.about ?? []).includes(query.about))
-      && (!query.by || r.by === query.by) && (!query.thread || r.thread === query.thread));
-    return { ok: true, rows: list.slice(0, query.n ?? W.SEARCH_N.default).map(shownRow) };
-  }
-  const base = q.status ? all.filter(r => r.status === q.status) : all;
-  return { ok: true, rows: W.searchRows(words, base, query).map(shownRow) };
+  const page = q.status === "replaced"
+    ? W.pageOf(all.filter(r => r.status === "replaced" && (!query.kind || r.kind === query.kind) && (!query.about || (r.about ?? []).includes(query.about))
+      && (!query.by || r.by === query.by) && (!query.thread || r.thread === query.thread)), query)
+    : W.searchRows(words, q.status ? all.filter(r => r.status === q.status) : all, query);
+  const sorted = xs => [...new Set(xs)].sort();
+  return { ok: true, rows: page.rows.map(shownRow), total: page.total, ...(page.next !== undefined ? { next: page.next } : {}),
+    ...(choices ? { choices: { kinds: sorted(all.map(r => r.kind)), by: sorted(all.map(r => r.by)) } } : {}) };
 }
 
 /** One document: its header, its status, its text (`{ ok, header, status, body }`), or 404. */

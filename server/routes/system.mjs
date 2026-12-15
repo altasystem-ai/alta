@@ -11,7 +11,7 @@
 //
 // In demo (`--demo`), nothing of this machine is read: 200 the demo document (content/demo/system.demo.json, the
 // demo machine's charts on Maya's invented machine), its `at` set to the moment it is served so that it reads as fresh,
-// still checked by `checkSystem`; 404 NoDocument when this copy of the game does not carry it.
+// still checked by `checkSystem`; 404 NoDocument when this copy of Alta does not carry it.
 //
 // Nothing here writes; the document is built and written by server/system/document.mjs.
 
@@ -34,7 +34,7 @@ export function systemView({ demo = DEMO, now = Date.now() } = {}) {
   if (demo) {
     let doc;
     try { doc = { ...JSON.parse(readFileSync(DEMO_SYSTEM, "utf8")), at: new Date(now).toISOString() }; } catch { doc = null; }
-    if (!doc) return { status: 404, body: { error: "the demo document is not in this copy of the game", reason: "NoDocument" } };
+    if (!doc) return { status: 404, body: { error: "the demo document is not in this copy of Alta", reason: "NoDocument" } };
     if (S.checkSystem(doc).length) return { status: 500, body: { error: "the document fails its check: not served", reason: "Invalid" } };
     return { status: 200, body: doc };
   }
