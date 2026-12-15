@@ -312,6 +312,8 @@ interface SystemRelease {
   sync: SyncStatus;
   health: HealthStatus;
   objects: SystemObject[];
+  /** Set on a project instance (RFC 0029 §8): the project of its space it is installed in. */
+  project?: string;
 }
 ```
 
@@ -324,7 +326,7 @@ interface OutsideObject { kind: OutsideKind; id: string; name?: string }
 ### `Todo` <Badge type="info" text="interface" />
 
 ```ts
-interface Todo { chart: string; space: string; step: string; title: Text; why: Reason; needs: TodoNeed }
+interface Todo { chart: string; space: string; step: string; title: Text; why: Reason; needs: TodoNeed; /** A project instance's step (RFC 0029 §8). */ project?: string }
 ```
 
 ### `RoleHolder` <Badge type="info" text="interface" />
@@ -353,7 +355,25 @@ interface SystemSpace {
   knowledge?: SpaceKnowledge;
   /** Its channel groups as the spaces file names them (alta-spaces-0.1 §3): never a group's address. */
   talk?: Talk[];
+  /** Its projects (RFC 0029 §8): each one's axes are the worst of its project instances'; never a path. */
+  projects?: SystemProject[];
 }
+```
+
+### `SystemProject` <Badge type="info" text="interface" />
+
+A project of a space as the machine's document says it (RFC 0029 §8): its id, its title, its axes; never its path.
+
+```ts
+interface SystemProject { id: string; title: string; sync: SyncStatus; health: HealthStatus }
+```
+
+### `MAX_PROJECTS` <Badge type="info" text="const" />
+
+The most projects a space holds (RFC 0029 §2).
+
+```ts
+const MAX_PROJECTS = 32
 ```
 
 ### `KNOWLEDGE_SEARCH` <Badge type="info" text="const" />
@@ -546,7 +566,7 @@ const proofLocalId = (role: ProofRole, id: string | number) => …
 ### `ObjectIdParts` <Badge type="info" text="interface" />
 
 ```ts
-interface ObjectIdParts { target: string; scope: string; chart: string; kind: ObjectKind; local: string; role?: ProofRole }
+interface ObjectIdParts { target: string; scope: string; chart: string; kind: ObjectKind; local: string; role?: ProofRole; /** A project instance's object (RFC 0029 §8): `<chart>@<project>`. */ project?: string }
 ```
 
 ### `parseObjectId` <Badge type="info" text="function" />
