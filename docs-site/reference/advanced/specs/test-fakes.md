@@ -52,6 +52,11 @@ The sign-in fakes (state in `$ALTA_USER_HOME/.fake-<program>-login`, never a rea
   reads one line on stdin (a key of 20 to 200 characters with no space is stored, anything else is refused) into
   `$ALTA_USER_HOME/.gbrain/config.json` (`<provider>_api_key`, mode 600); `status <provider>` exits 0 when a key is set.
   The fake `gbrain` answers `config get <key>` from the same file (exit 1 when unset; a `_api_key` printed redacted).
+- `alta-knowledge-meaning` (a space's search by meaning, alta-knowledge-0.1 §4): `on <space> <provider>`, `off`,
+  `status`, `index` (stdin `{ put, forget }`), `search [--n N]` (stdin the query), its state in
+  `$ALTA_USER_HOME/.fake-knowledge-meaning.json`. Meaning is played with a few words that mean the same (pastry and
+  croissant, cost and price, loaf and bread): a near paragraph scores 0.9, another 0.1. With
+  `$ALTA_USER_HOME/.fake-knowledge-meaning-fail`, every command but `status` fails as a provider that does not answer.
 
 The fresh start's fakes (`engine/scripts/install/alta-fresh-start`, engine/STEPS.md §7): `launchctl` (`list`,
 `bootout`, `bootstrap`, `kickstart`; the loaded labels in `$ALTA_USER_HOME/.fake-launchd.json`; `FAKE_LAUNCHCTL_FAIL=bootout`),
