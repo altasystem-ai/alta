@@ -7,11 +7,11 @@ company behind it; the rules below say so plainly and leave room to grow.
 
 | Role | Who | What they do |
 |---|---|---|
-| **Owner** | Alta System, the company that started the project | holds the names and the copyright of its own code, appoints the first maintainers, breaks ties, decides licence and trademark questions, runs the official catalogue |
+| **Owner** | Alta System, the company that started the project | holds the names and the copyright of its own code, appoints the first maintainers, breaks ties, decides licence and trademark questions, runs the store |
 | **Maintainers** | listed in [MAINTAINERS.md](MAINTAINERS.md), per area | review and merge pull requests in their area, triage issues, run releases, shepherd RFCs |
 | **Contributors** | anyone who opens an issue, a pull request or an RFC | propose changes under [CONTRIBUTING.md](CONTRIBUTING.md) |
-| **Publishers** | authors of charts in a catalogue | own their charts; can update them, withdraw them, and appeal a moderation decision |
-| **Moderators** | maintainers of the charts repository | review submitted charts, set an audit status, withdraw a chart, handle reports (see [docs/oss/MARKETPLACE-MODERATION.md](docs/oss/MARKETPLACE-MODERATION.md)) |
+| **Publishers** | authors of charts listed on the store or in another charts repository | own their charts; can update them, withdraw them, and appeal a moderation decision |
+| **Moderators** | maintainers of the community registry, the charts repository behind the store | review submitted charts, set an audit status, withdraw a chart, handle reports (see [docs/oss/MARKETPLACE-MODERATION.md](docs/oss/MARKETPLACE-MODERATION.md)) |
 
 ## How decisions are made
 
@@ -30,8 +30,9 @@ The formats (`alta.chart`, `alta.game`, `alta.universe`, the index, ...) are the
 program that reads them, so they change more slowly than code.
 
 1. **Issue**: what cannot be said today, with a real example.
-2. **RFC**: a pull request adding `rfcs/NNNN-short-title.md` from the [template](rfcs/0000-template.md). It says the
-   problem, the change, what it does to existing files, the rules `alta lint` will check, and what was not chosen.
+2. **RFC**: a pull request adding `rfcs/0000-short-title.md` from the [template](rfcs/0000-template.md); a maintainer
+   gives it its number ([`rfcs/README.md`](rfcs/README.md)). It says the problem, the change, what it does to existing
+   files, the rules `alta lint` will check, and what was not chosen.
 3. **Comment period**: at least two weeks from the moment a maintainer marks it ready for comment.
 4. **Before merge**: a reference implementation in `core/` and the SDK, conformance examples under `examples/` (and
    wanted-but-refused forms where useful), the format page in `docs/standards/` updated, and the versioning rule of

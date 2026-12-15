@@ -35,41 +35,44 @@ RFC's header table.
 
 ## Index
 
-| Number | Title | State |
-|---|---|---|
-| [0001](0001-locality-and-external-services.md) | Locality and external services | comment |
-| [0002](0002-onboarding-only.md) | A guide that shows some steps of a quest (`only`) | accepted |
-| [0003](0003-onboarding-is-the-chart-install.md) | The onboarding is the install of the chart `alta-os` | accepted |
-| [0004](0004-reconciliation.md) | Reconciliation: two axes, one document per machine, automatic repair | accepted |
-| [0005](0005-onboarding-options.md) | Onboarding options: an `embeddings` need, a step "Options", two optional charts | accepted |
-| [0006](0006-flows.md) | Flows: work that goes through steps done by agents, scripts and people | draft |
-| [0007](0007-chart-extensions.md) | Chart extensions: a chart that does not derive from the game | accepted |
-| [0008](0008-app-check-types.md) | Check types of an app, registered in code | accepted |
-| [0009](0009-app-step-kinds.md) | Step kinds of an app, registered in code | accepted |
-| [0010](0010-flows-console.md) | Flows on the machine, run titles, who is asked, and the flows API | draft |
-| [0011](0011-inngest-engine.md) | Inngest is the engine of flows; other workflow tools are services | draft |
-| [0012](0012-charts-ship-flows.md) | A chart ships its flows; a flow is started by what arrives | draft |
-| [0013](0013-events.md) | Events of the machine, and a flow that starts on one | draft |
-| [0014](0014-flow-starts.md) | How a flow's starts are paced, and a start at a time | draft |
-| [0015](0015-database-need.md) | A `database` need: the store a chart keeps its data in | draft |
-| [0016](0016-chart-mcp-servers.md) | A chart declares its MCP servers, and installs them like any part | draft |
-| [0017](0017-alta-os-app-and-apps.md) | One desktop app, Alta OS; Alta World and Alta Company are apps on it (`alta.app/0.1`) | draft |
-| [0018](0018-guide-screens.md) | A setup as a few screens, and choices that show what is coming | draft |
-| [0019](0019-chart-previews-speech-soon.md) | What a catalog shows before a chart is added: previews, a voice and a transcription, and charts to come (`previews`, `speech`, `transcription`, `soon`) | accepted |
-| [0020](0020-spaces-and-chart-instances.md) | Spaces, and a chart installed once per space | draft |
-| [0021](0021-space-knowledge.md) | What a space knows: a profile of blocks the owner confirms, and documents its agents share | draft |
-| [0022](0022-decisions-queue.md) | One queue of decisions, standing agreements with limits, and a budget of messages to the owner | draft |
-| [0023](0023-agent-threads.md) | Threads between agents of different charts in the same space | draft |
-| [0024](0024-each-over-a-list.md) | A step per item of a list a step writes (`each` on a name a step writes, `items.json`) | draft |
-| [0025](0025-learned-skills.md) | A skill made on the machine, kept by revision, and the agent that gets it (`alta.skill/0.1`, a flow's `skills`, `skill.give`) | accepted |
-| [0027](0027-agent-skills.md) | The skills an agent of a chart gets (`agents[].skills`) | accepted |
-| [0028](0028-a-mind-per-agent.md) | A mind per agent: its tier, Gemini, and the model each agent is given (`tier`, the provider `gemini`, `bind { primary }`) | accepted |
-| [0029](0029-projects.md) | Projects: the folders a space works on, and charts installed once per project (`projects`, scope `project`, kits) | accepted |
-| [0030](0030-agent-skills-proven.md) | The skills of a chart reach an agent, and are proven (`chart.skill-unlisted`, `skill { agent }`, `todo[].objects`) | accepted |
-| [0031](0031-machine-connections.md) | The connections of a machine: connectors, the channels a space uses, the machine's connections and first setup (`connects`, `channels`, `connections`, `setup`) | accepted |
-| [0032](0032-main-agent-leads-default.md) | The machine's main agent leads the space `default`, and its directing is an option (`main.roles`, `space.main`, `through`, `idle`) | accepted |
-| [0033](0033-a-lock-per-target.md) | A lock per target: the team of a project no longer stops the machine (`lock`) | accepted |
-| [0034](0034-activity-and-cap.md) | What the agents of a space did on a day, and a cap on their messages (`alta.activity/0.1`, `agent.capped`, `[activity]`) | accepted |
-| [0036](0036-phones.md) | Phones: an agent step drives one phone, through the engine's guards (`phones`, `phone.see`, `phone.act`, a step's `phone`, `alta.system/1` `phones`) | draft |
-| [0037](0037-bundles.md) | Bundles: a whole service in one install (`kind: "bundle"`, `members` in `alta.system/1`) | accepted |
-| [0035](0035-mcp-when-and-space-names.md) | An MCP server under a value reaches the network only then, and an agent names it by the space's name (`mcp.<server>.when`, `RenderInput.tools`) | accepted |
+One row per RFC, in the order of their numbers. The state is the one its file gives. "Main formats" names the formats
+an RFC is mostly about; its header lists every format it touches. No file carries the number 0026.
+
+| RFC | The idea | Main formats | State |
+|---|---|---|---|
+| [0001](0001-locality-and-external-services.md) | Locality and external services | `alta.chart/0.1` | comment |
+| [0002](0002-onboarding-only.md) | A guide shows some steps of a quest (`only`) | `alta.onboarding/0.3` | accepted |
+| [0003](0003-onboarding-is-the-chart-install.md) | The onboarding is the install of the chart `alta-os` | `alta.chart/0.1`, `alta.onboarding/0.3` | accepted |
+| [0004](0004-reconciliation.md) | Reconciliation: two axes, one document per machine, automatic repair | `alta.system/1` | accepted |
+| [0005](0005-onboarding-options.md) | Onboarding options: an `embeddings` need, two optional charts | `alta.chart/0.1` | accepted |
+| [0006](0006-flows.md) | Flows: steps done by agents, scripts and people | `alta.flow/0.1`, `alta.run/0.1` | draft |
+| [0007](0007-chart-extensions.md) | Chart extensions: a chart no longer derives from the game | `alta.chart/0.1` | accepted |
+| [0008](0008-app-check-types.md) | Check types of an app, registered in code | the steps' check types | accepted |
+| [0009](0009-app-step-kinds.md) | Step kinds of an app, registered in code | the steps' kinds | accepted |
+| [0010](0010-flows-console.md) | Flows on the machine: run titles, who is asked, the flows API | `alta.flow/0.1`, `alta.run/0.1` | draft |
+| [0011](0011-inngest-engine.md) | Inngest is the engine of flows | `alta.flow/0.1` | draft |
+| [0012](0012-charts-ship-flows.md) | A chart ships its flows (`flows`) | `alta.chart/0.1`, `alta.flow/0.1` | draft |
+| [0013](0013-events.md) | Events of the machine, and a flow that starts on one | `alta.event/0.1`, `alta.flow/0.1` | draft |
+| [0014](0014-flow-starts.md) | How a flow's starts are paced (`on[].quiet`, `on[].limit`, `on[].schedule`) | `alta.flow/0.1` | draft |
+| [0015](0015-database-need.md) | A `database` need: the store a chart keeps its data in | `alta.chart/0.1` | draft |
+| [0016](0016-chart-mcp-servers.md) | A chart declares its MCP servers (`mcp`) | `alta.chart/0.1`, `alta.runtime/0.1` | draft |
+| [0017](0017-alta-os-app-and-apps.md) | One desktop app, Alta OS, and apps on it | `alta.app/0.1` | draft |
+| [0018](0018-guide-screens.md) | A setup as a few screens (`screens`) | `alta.chart/0.1`, `alta.onboarding/0.3` | draft |
+| [0019](0019-chart-previews-speech-soon.md) | What a catalog shows before a chart is added (`previews`, `speech`, `transcription`, `soon`) | `alta.chart/0.1` | accepted |
+| [0020](0020-spaces-and-chart-instances.md) | Spaces, and a chart installed once per space | `alta.spaces/0.1` | draft |
+| [0021](0021-space-knowledge.md) | What a space knows: a profile and documents | `alta.profile/0.1`, `alta.document/0.1` | draft |
+| [0022](0022-decisions-queue.md) | One queue of decisions, standing agreements, a budget of messages | `alta.decisions/0.1`, `alta.agreements/0.1` | draft |
+| [0023](0023-agent-threads.md) | Threads between agents of different charts | `alta.thread/0.1` | draft |
+| [0024](0024-each-over-a-list.md) | A step per item of a list a step writes (`each`) | `alta.flow/0.1`, `alta.run/0.1` | draft |
+| [0025](0025-learned-skills.md) | A skill made on the machine, kept by revision (`skill.give`) | `alta.skill/0.1` | accepted |
+| [0027](0027-agent-skills.md) | The skills an agent of a chart gets (`agents[].skills`) | `alta.chart/0.1` | accepted |
+| [0028](0028-a-mind-per-agent.md) | A mind per agent: its tier, and the provider `gemini` | `alta.chart/0.1`, `alta.runtime/0.1` | accepted |
+| [0029](0029-projects.md) | Projects: the folders a space works on (`projects`) | `alta.spaces/0.1`, `alta.chart/0.1` | accepted |
+| [0030](0030-agent-skills-proven.md) | The skills of a chart reach an agent, and are proven | `alta.chart/0.1`, `alta.system/1` | accepted |
+| [0031](0031-machine-connections.md) | The connections of a machine (`connects`, `channels`) | `alta.chart/0.1`, `alta.spaces/0.1`, `alta.system/1` | accepted |
+| [0032](0032-main-agent-leads-default.md) | The machine's main agent leads the space `default` | `alta.chart/0.1`, `alta.spaces/0.1` | accepted |
+| [0033](0033-a-lock-per-target.md) | A lock per target (`lock`) | the table of executors | accepted |
+| [0034](0034-activity-and-cap.md) | What the agents of a space did on a day, and a cap on their messages | `alta.activity/0.1` | accepted |
+| [0035](0035-mcp-when-and-space-names.md) | An MCP server under a value reaches the network only then; an agent names it by the space's name (`mcp.<server>.when`) | `alta.chart/0.1`, `alta.runtime/0.1` | accepted |
+| [0036](0036-phones.md) | Phones: an agent step drives one phone | `alta.runtime/0.1`, `alta.flow/0.1` | draft |
+| [0037](0037-bundles.md) | Bundles: a whole service in one install (`kind: "bundle"`) | `alta.chart/0.1`, `alta.system/1` | accepted |

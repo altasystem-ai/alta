@@ -1,25 +1,11 @@
 # @altasystem/sdk
 
-The Agent Charts protocol as a package: types and validators of charts (`alta.chart`, with `alta.catalog`,
-`alta.license`, `alta.index`, `alta.repos`), their steps and checks, values, needs, attestations and runtimes, plus:
+The [Agent Charts](https://docs.altasystem.ai/charts/) standard as a library: the types, validators and JSON Schemas
+of `alta.chart/0.1` and the formats around it, the chart skeletons of `alta chart new`, and deterministic packing. The
+`alta` command (`@altasystem/cli`) is built on it, so a program that uses the SDK applies the rules `alta lint` applies.
 
-- `validate(doc, env)`: detects the kind by `schema` and returns problems that name the field, the rule and the docs
-  page (`explain`, `formatProblem`);
-- `SCHEMAS`, `validateSchema`: JSON Schemas (draft 2020-12) of each file, also shipped as files
-  (`@altasystem/sdk/schemas/<name>.schema.json`);
-- `chartScaffold(id, kind)`: a chart skeleton valid as written; `stepProblems`, `actionStep`, `humanStep`: steps;
-- `pack(files)`, `treeDigest(files)`: a deterministic tar and the tree digest a community chart's `source.sha256`
-  carries; `@altasystem/sdk/node` reads a folder (`readTree`, `packDir`, `readChartFolder`);
-- `emit(name, data, { chart })` of `@altasystem/sdk/node`: a program of a chart says an event the chart declares, on
-  the owner's machine (alta-event-0.1 §6). It calls the machine's own server and never throws.
-
-Alta World's formats (quests, guides, scenes, universe packs, missions, the `alta.world` extension of a chart and
-their skeletons) are in `@altasystem/sdk/world`. Importing it registers them: `validate`, `SCHEMAS` and the rules then
-know them too.
-
-No runtime dependency, no network, no disk outside the `node` entry (there: the folder it is given, and for `emit`
-the machine's own server on its loopback address). The `alta` command (`@altasystem/cli`) is built
-on it.
+An Agent Chart is one folder with a `chart.json` that says what an agent needs. The main entry is pure: no runtime
+dependency, no network, no disk.
 
 ## Install
 
@@ -27,9 +13,11 @@ on it.
 npm install @altasystem/sdk
 ```
 
-Node 20 or later, ES modules only.
+Node 20 or later, ES modules only. The TypeScript types are in the package.
 
 ## Example
+
+Make a chart from a skeleton, validate it, then break it and read the problem:
 
 <!-- This block is run as it is by the repository's tests. -->
 ```js
@@ -46,27 +34,44 @@ console.log(bad.ok, bad.problems[0].rule); // false, and the rule that failed
 console.log(formatProblem(bad.problems[0]));
 ```
 
-For Alta World's files, import the World entry once; the same `validate` then reads a quest pack:
+Saved as `example.mjs` and run with `node example.mjs`, version 0.11.0 prints:
 
-```ts
-import "@altasystem/sdk/world";
-import { validate } from "@altasystem/sdk";
-
-validate({ schema: "alta.quests/0.3", id: "my-pack", branch: "core", quests: [] });
+```text
+true
+false chart.kind
+error: kind: unknown kind undefined (agent, team, module, package, skill, system, runtime, content, bundle) (chart.kind) [chart.kind] (see https://docs.altasystem.ai/reference/errors#chart-kind)
 ```
+
+`validate` reads the kind of a document from its `schema` field and returns `{ kind, ok, problems, warnings }`. Each
+problem carries its `field`, its `rule` (the id `alta lint` prints) and `docs`, the address of the rule on the errors
+page.
+
+## What is in the package
+
+| Import | What it holds |
+|---|---|
+| `@altasystem/sdk` | `validate`, `explain`, `formatProblem`; the rules (`RULES`, `ruleInfo`, `ruleUrl`); the JSON Schemas (`SCHEMAS`, `schemaFor`, `validateSchema`); `chartScaffold(id, kind)`; `pack(files)` and `treeDigest(files)`; builders of steps (`actionStep`, `humanStep`, `stepProblems`); the types of every format |
+| `@altasystem/sdk/node` | what reads a folder: `readTree`, `packDir`, `readChartFolder`; and `emit(name, data, { chart })`, by which a program of a chart says an event the chart declares, to the server of the machine it runs on |
+| `@altasystem/sdk/schemas/<name>.schema.json` | the JSON Schemas as files (draft 2020-12), for an editor or another validator: `alta.chart.schema.json`, `alta.index.schema.json`, `alta.flow.schema.json`, ... |
+| `@altasystem/sdk/world` | the formats of Alta World, an app built on Alta OS; importing it registers them, and `validate`, `SCHEMAS` and the rules then know them too |
+
+`pack` gives the same archive and the same digests for the same files. `treeDigest` is the digest a published chart
+carries in `source.sha256`.
+
+The `node` entry touches only the folder it is given. `emit` calls the machine's own server on its loopback address
+and never throws.
 
 ## Links
 
-- Reference: https://docs.altasystem.ai/reference/sdk/ (World entry: https://docs.altasystem.ai/world/reference/sdk/)
-- The standards: https://docs.altasystem.ai/reference/standards/
-- Every rule, with its fix: https://docs.altasystem.ai/reference/errors (World's rules:
-  https://docs.altasystem.ai/world/reference/errors)
+- Reference: https://docs.altasystem.ai/reference/sdk/ (the World entry: https://docs.altasystem.ai/world/reference/sdk/)
+- The fields of every format: https://docs.altasystem.ai/reference/standards/
+- Every rule, with its fix: https://docs.altasystem.ai/reference/errors
+- The command built on it: `@altasystem/cli`
 - Source and issues: https://github.com/altasystem-ai/alta
 
 ## Status
 
-Version 0.x: the API follows the standards it carries and may change between minor versions; a validator accepts the
-documents written for its own minor version or an older one. Published from the repository's CI, with a provenance
-statement.
+Alpha, version 0.x, the same version as `@altasystem/cli`. The API follows the standards it carries and may change
+between minor versions. Published from the repository's CI, with a provenance statement.
 
 Licence: Apache-2.0 (see `LICENSE`).
