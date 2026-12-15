@@ -176,6 +176,13 @@ interface ExecutorInfo {
    * on a request, `project.run`). The card says so; such an executor is never a repair.
    */
   spends?: "model";
+  /**
+   * What its run holds while it goes (RFC 0033, docs/standards/runs-routes-checks.md "Locks"). Absent ("machine"): the
+   * machine, so it waits for every other run that holds the machine, and, when its `where` names a space or a project,
+   * that target too. "project": only the project its `where` names (a project's team working in its own folder): runs
+   * of other projects and of the machine go on beside it. Needs a `project` argument.
+   */
+  lock?: "machine" | "project";
 }
 ```
 

@@ -68,3 +68,4 @@ RFC's header table.
 | [0030](0030-agent-skills-proven.md) | The skills of a chart reach an agent, and are proven (`chart.skill-unlisted`, `skill { agent }`, `todo[].objects`) | accepted |
 | [0031](0031-machine-connections.md) | The connections of a machine: connectors, the channels a space uses, the machine's connections and first setup (`connects`, `channels`, `connections`, `setup`) | accepted |
 | [0032](0032-main-agent-leads-default.md) | The machine's main agent leads the space `default`, and its directing is an option (`main.roles`, `space.main`, `through`, `idle`) | accepted |
+| [0033](0033-a-lock-per-target.md) | A lock per target: the team of a project no longer stops the machine (`lock`) | accepted |
