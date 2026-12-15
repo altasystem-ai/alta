@@ -85,10 +85,12 @@ Talk { id: ^[a-z][a-z0-9-]{0,31}$, title: string, provider: <channel provider id
   answered (`setSpaceBinding`); `none` is never written.
 - **A channel group.** An instance's channel needs bound to the group's provider go to the first group `for` `lead`
   or `all` (the lead's instance) or `members` or `all` (a member's) (`talkFor`, `talkOfInstance`); its release keeps
-  `talk: { <need id>: <talk id> }`. The need's connection steps (`channel.connect`, `channel.pair-approve`) then take
-  `space` and `talk`, the adapter keeps the group under `runtimeName(space, talk id)` (the bind's `args.group`,
-  alta-runtime-0.1 §3), and their proofs read `channel { id, group }`. A group already connected passes its proof:
-  it is connected once per space.
+  `talk: { <need id>: <talk id> }`. The bot's connection step (`channel.connect`) then takes `space` and `talk`, with
+  no DM pairing (the group's people are allowed by the group step), then the step `need-<need id>-group`
+  (`channel.group`) routes the group to the instance's agent (the one whose `channel` is the need, else the first):
+  a topic of its own, made once by the bot and named after the agent (`topic: "new"`). The adapter keeps the group
+  under `runtimeName(space, talk id)` (the bind's `args.group`, alta-runtime-0.1 §3): the first run finds it from the
+  /start the owner sends in it, a later instance uses it again. Its proof reads `channel { id, group, agent }`.
 - **Adding a group.** `POST /api/spaces/<space>/talk { id, title, provider, for }` (capability `install`; `alta space
   talk <space> <id> --title "<title>" --provider <id> --for lead|members|all`) adds a group at the end of the space's
   `talk`: 404 for a space not on the machine, 400 for a group the file's check refuses, 409 `TalkExists`, `TalkFull`,
