@@ -11,7 +11,7 @@ import {
   AGREEMENT_WINDOWS, LATER_DAYS, MAX_AGREEMENT_DAYS, MAX_AGREEMENT_USES, agreementDays, agreementsOf, bySpace, decisionsSource, flowKeyOf,
   laterUntil, limitProblems, pickAnswerProblem, pickedInOrder, queueView, readFilesOf, stateWord, targetOf, untilOfDay,
   type AgreementOffer, type AgreementRow, type AgreementsView, type AgreementWindow, type Decision, type DecisionClosed, type Decisions,
-  type DecisionsSource, type FileView, type Notify, type PickView, type RunDetail, type RunSummary, type SpacesSource,
+  type DecisionsSource, type FileView, type Notify, type PickView, type RunDetail, type RunSummary, type SpaceProfile, type SpacesSource,
 } from "@altasystem/ui-core";
 import { decisionsDemo } from "@altasystem/ui-core/testing";
 import { flowsHash, spacesHash } from "../chrome/pages";
@@ -19,6 +19,8 @@ import { textIn, type Lang } from "../i18n/strings";
 import { takeToken } from "../journey/session";
 import { refusalOf } from "./SpacesPage";
 import { t } from "./strings-decisions";
+import { BlockRow } from "./KnowledgeTab";
+import { knowledgeSourceOf } from "./knowledge-source";
 import "./decisions.css";
 
 /** The routes of a decision beside the pages' source: the demo's when the pages show the example. */
@@ -104,6 +106,24 @@ export function DecisionsView(p: DecisionsViewProps) {
 // ---------------------------------------------------------------- the queue
 
 interface Loaded extends DecisionsViewProps { queue: Decisions; agreements?: AgreementsView; reload(): void }
+
+/** The block a decision is about, read from the space's profile, with its text and the gestures of the knowledge. */
+function BlockHere(p: Loaded & { inSpace: string; block: string }) {
+  const [profile, setProfile] = useState<SpaceProfile | null>();
+  const [n, setN] = useState(0);
+  useEffect(() => {
+    let gone = false;
+    p.spaces.profile(p.inSpace).then(r => { if (!gone) setProfile(r); }, () => { if (!gone) setProfile(null); });
+    return () => { gone = true; };
+  }, [p.spaces, p.inSpace, n]);
+  const b = profile?.blocks[p.block];
+  if (profile === undefined) return <p className="spaces-muted" aria-busy="true">{t(p.lang, "block.reading")}</p>;
+  if (!b) return <p>{t(p.lang, "block")}</p>;
+  return (
+    <BlockRow lang={p.lang} space={p.inSpace} block={b} writes={knowledgeSourceOf(p.spaces)} example={p.spaces.mode() === "demo"}
+      titles={{}} disputed={[]} held={[]} changed={() => { setN(x => x + 1); p.reload(); }} />
+  );
+}
 
 const titleOf = (p: Pick<DecisionsViewProps, "titles" | "lang">, space?: string) =>
   space ? p.titles.find(s => s.id === space)?.title ?? space : t(p.lang, "machine");
@@ -232,8 +252,8 @@ function DecisionOpen(p: Loaded & { id: string }) {
               {target?.kind === "step" && <StepAnswerView {...p} d={d} run={target.run} flow={target.flow} stepKey={target.key} answered={answered} onAnswered={s => { setAnswered(s); p.reload(); }} />}
               {target?.kind === "block" && (
                 <div className="decisions-elsewhere" data-part="block">
-                  <p>{t(lang, "block")}</p>
-                  <a className="link link-strong" href={spacesHash({ view: "space", space: target.space, tab: "knowledge" })}>{t(lang, "block.open")}</a>
+                  <BlockHere {...p} inSpace={target.space} block={target.block} />
+                  <a className="link" href={spacesHash({ view: "space", space: target.space, tab: "knowledge" })}>{t(lang, "block.open")}</a>
                 </div>
               )}
               {target?.kind === "todo" && (
