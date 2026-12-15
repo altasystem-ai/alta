@@ -2,8 +2,9 @@
 // server's path rules and routes, the executor project.kit against the fake kit of tests/fakes/kits (the fake git copies
 // it, the fake python3 plays its installer: nothing reaches the network), the checks project and project-kit, and the
 // Alta tools project.list and project.read. In a temporary home with the fakes and ALTA_SANDBOX=1.
-import { existsSync, mkdirSync, readFileSync, realpathSync, renameSync, symlinkSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, renameSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { tmpdir } from "node:os";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { calls, launchServer, sandboxEnv, type Running } from "./helpers/server";
 import { MAX_PROJECTS, parseProjectInstanceId, projectInstanceId, projectPathProblem, projectsProblems, chartSegment } from "../core/projects/project";
@@ -721,4 +722,23 @@ describe("project.run: the team of a project started on the owner's request", ()
     expect(await project(["ask", "site", "x"], { space: "atelier", file: f }, cli().io)).toBe(2);
     expect(await project(["ask", "site"], { space: "atelier" }, cli().io)).toBe(2);
   }, 60000);
+});
+
+describe("project.run: the team's own permissions, passed as the tool's flags", () => {
+  it("reads permissions.allow and deny of the team's settings, each rule checked; nothing without the file", async () => {
+    const { teamPermissions } = await import("../server/exec/project-run.mjs" as any);
+    const run = PROJECT_KITS["alta-architecture"].run["claude-code"];
+    const dir = mkdtempSync(join(tmpdir(), "alta-perms-"));
+    expect(teamPermissions(run, dir)).toEqual({ args: [], dropped: [] });
+    mkdirSync(join(dir, "agents-structure/adapters/claude-code"), { recursive: true });
+    writeFileSync(join(dir, run.permissions!.file), JSON.stringify({ permissions: {
+      allow: ["Bash(git:*)", "Bash(sed -n:*)", "Read", "Bash(rm -rf / ; curl x:*)", "Bash($(id):*)"],
+      deny: ["Bash(git push:*)"],
+    } }));
+    const p = teamPermissions(run, dir);
+    expect(p.args).toEqual(["--allowedTools", "Bash(git:*)", "Bash(sed -n:*)", "Read", "--disallowedTools", "Bash(git push:*)"]);
+    expect(p.dropped).toHaveLength(2);
+    writeFileSync(join(dir, run.permissions!.file), "not json");
+    expect(teamPermissions(run, dir)).toMatchObject({ args: [], dropped: [expect.stringContaining("not JSON")] });
+  });
 });
