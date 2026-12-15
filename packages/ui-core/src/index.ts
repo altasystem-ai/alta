@@ -80,6 +80,8 @@ export * from "./flows/spaces-decisions";
 // The tab Threads of a space and the page of one instance (alta-thread-0.1 §8, the flows, documents and values of an instance).
 export { documentsByKind, flowOfInstance, instanceDecisions, instanceFlows, kindWord, resultDocument, sideOf, spacesThreadsSource, spacesThreadsSourceOver, threadGestures, threadLine, threadsInOrder, threadsOfChart } from "./flows/spaces-threads";
 export type { SpacesThreadsSource, ThreadLine, ThreadSide } from "./flows/spaces-threads";
+export { activitySource, activitySourceOver, agentTitle, capShare, dayShift, eventTitle } from "./flows/activity";
+export type { Activity, ActivityCap, ActivitySource, AgentActivity, ChartActivity, RecentEvent } from "./flows/activity";
 export { flowKey, instanceTabs, sectionDecisions, sectionDocuments, sectionFlows, sectionValues, viewOf } from "./flows/spaces-views";
 export type { InstanceTab, OsSection, OsView, SectionFlow } from "./flows/spaces-views";
 // Adding a chart to a space, and the client of the setup for one space (alta-spaces-0.1 §7).
