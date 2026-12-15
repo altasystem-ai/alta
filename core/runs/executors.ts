@@ -141,6 +141,13 @@ export interface ExecutorInfo {
    * on a request, `project.run`). The card says so; such an executor is never a repair.
    */
   spends?: "model";
+  /**
+   * What its run holds while it goes (RFC 0033, docs/standards/runs-routes-checks.md "Locks"). Absent ("machine"): the
+   * machine, so it waits for every other run that holds the machine, and, when its `where` names a space or a project,
+   * that target too. "project": only the project its `where` names (a project's team working in its own folder): runs
+   * of other projects and of the machine go on beside it. Needs a `project` argument.
+   */
+  lock?: "machine" | "project";
 }
 
 const MAC_LINUX: OS[] = ["macos", "linux"];
@@ -196,7 +203,7 @@ export const EXECUTORS: readonly ExecutorInfo[] = [
   // project's folder, with a constant argv and the request on its standard input. Capability `projects`
   // (--allow-projects); it talks to the tool's model online each time (the hosts are the tool's). `request` is free
   // text a person wrote (`prose`); `tool` is a tool word of the kit, absent: the project's own tool list says.
-  { id: "project.run", cap: "projects", os: MAC_LINUX, hosted: false, writes: true, net: "run", spends: "model", undo: "none", args: { space: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$", required: false }, project: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$" }, request: { kind: "text", max: 4000, prose: true }, tool: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$", required: false } } },
+  { id: "project.run", cap: "projects", os: MAC_LINUX, hosted: false, writes: true, net: "run", spends: "model", undo: "none", lock: "project", args: { space: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$", required: false }, project: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$" }, request: { kind: "text", max: 4000, prose: true }, tool: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$", required: false } } },
   // The machine's base (engine/install-alta-os.sh). setup.base runs it from the Mac app (server/exec/setup-base.mjs):
   // the Mac password is typed in macOS's own dialog (sudo's askpass), never in the page. The other three, with no
   // screen needed (no GUI session, as over SSH): the Mac password typed in the card (sudo -A through a private
@@ -512,6 +519,9 @@ export function executorTableProblems(list: readonly ExecutorInfo[] = EXECUTORS,
       if (e.spends) p.push(`${e.id}: a repair never spends a model`);
     }
     if (e.spends !== undefined && e.spends !== "model") p.push(`${e.id}: spends is "model" or absent`);
+    if (e.lock !== undefined && e.lock !== "machine" && e.lock !== "project") p.push(`${e.id}: lock is "machine", "project" or absent`);
+    if (e.lock === "project" && !e.args?.project) p.push(`${e.id}: lock "project" needs a project argument`);
+    if (e.lock === "project" && e.repair) p.push(`${e.id}: a repair holds the machine`);
     for (const [k, s] of Object.entries(e.args ?? {})) {
       if (Array.isArray(s)) continue;
       const o = s as Exclude<ParamSpec, readonly string[]>;
