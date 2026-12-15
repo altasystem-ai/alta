@@ -128,6 +128,11 @@ interface Provider {
    * (the targets of its `model.pull` repair), added to the chart's `models` when its row is carried.
    */
   models?: readonly string[];
+  /**
+   * The chart that puts it on the machine (its program, its service): a need bound to it adds that chart to the
+   * chart's `requires.charts`, so the install puts it there first. Absent: nothing to install (or the setup does it).
+   */
+  chart?: string;
   /** Not local: the online service, generated in `external.services` when it is bound. */
   service?: { name: string; hosts: readonly string[]; account: "none" | "free" | "paid"; homepage?: string };
   /** What connects it, in order (each a generated sign-in step). Empty: nothing to connect. */

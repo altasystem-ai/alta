@@ -202,8 +202,16 @@ export function expandChart(c: Chart, bindings: Record<string, Binding>, o: Expa
     if (a.permissions?.channels) out.permissions = { ...a.permissions, channels: a.permissions.channels.flatMap(ch => { const n = needRefOf(ch); if (n === undefined) return [ch]; const p = boundTo(bindings, n); return p && !p.local ? [p.id] : []; }) };
     return out;
   });
+  // A provider a chart puts on the machine (a voice on this machine: local-voice): that chart is required, installed
+  // first like any chart of `requires.charts`.
+  const reqCharts = [...(c.requires?.charts ?? [])];
+  for (const b of Object.values(bindings)) {
+    const p = boundTo(bindings, b.need);
+    if (p?.chart && p.chart !== c.id && !reqCharts.some(r => r.id === p.chart)) reqCharts.push({ id: p.chart, version: ">=0.0.0" });
+  }
   const out: Chart = {
     ...c, signins, parts, agents: c.agents ? agents : undefined,
+    ...(reqCharts.length ? { requires: { ...c.requires, charts: reqCharts } } : {}),
     proofs: { ...c.proofs, ...(c.proofs?.installed ? { installed: proofs(c.proofs.installed) } : {}), ready: proofs(c.proofs?.ready), ...(alive.length ? { alive } : {}) },
     ...(repairs.length ? { repairs } : {}),
     ...(models.length ? { models } : {}),
