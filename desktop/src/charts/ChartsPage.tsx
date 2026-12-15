@@ -6,13 +6,14 @@
 // A chart of space scope on a machine of several spaces is added in a space: `#charts/<chart>/add` then asks which one
 // and leads to `#spaces/<space>/add/<chart>`, which plays this same drawer for that space (`ChartAdd` with `into`). The
 // removal and a value's change of an instance of a space carry it: `…/remove?space=<space>`, `…/change/<v>?space=<space>`.
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { addable, setupUses, chartDetailOf, chartGuideOf, instanceKey, questSpace, requiresInSpace, spaceClient, textOf, valueEditOf, valuesWith, type AltaClient, type ValueEdit, type ListedChart, type SpaceChart, type SystemSource, type ChartDetail } from "@altasystem/ui-core";
 import { missingRequires, type Session } from "../journey/session";
 import { chartsHash, spacesHash, type ChartsRoute } from "../chrome/pages";
 import { t as tAdd } from "../spaces/strings-add";
 import { tr, type Lang } from "../i18n/strings";
 import { chartsSource } from "./source";
+import { CatalogUpdate } from "./CatalogUpdate";
 import { listIn, nameOf } from "../system/accounts-words";
 import { t as tAccounts } from "../system/strings-accounts";
 
@@ -57,8 +58,10 @@ const backOf = (chart: string, space?: string) => (space ? spacesHash({ view: "s
  */
 export interface AddIn { space: string; title: string; charts(): Promise<SpaceChart[]>; client: AltaClient; close: string; done(): void; made?: HTMLElement }
 
-function Catalog({ lang, source, agent, example, tab }: P & { tab?: ChartsRoute["tab"] }) {
+function Catalog({ session, lang, source, agent, example, tab }: P & { tab?: ChartsRoute["tab"] }) {
   const box = useRef<HTMLDivElement>(null);
+  // Bumped when an update of the catalog ends: the catalog is made again, so it reads the charts brought in.
+  const [read, setRead] = useState(0);
   const el = useRef<HTMLElement & { source?: SystemSource } | undefined>(undefined);
   useEffect(() => {
     const c = document.createElement("alta-chart-catalog") as HTMLElement & { source?: SystemSource };
@@ -76,10 +79,11 @@ function Catalog({ lang, source, agent, example, tab }: P & { tab?: ChartsRoute[
     box.current!.append(c);
     el.current = c;
     return () => { c.remove(); };
-  }, [source]);
-  useEffect(() => { if (agent) el.current?.setAttribute("agent", agent); }, [agent]);
-  useEffect(() => { el.current?.setAttribute("lang", lang); }, [lang]);
-  useEffect(() => { if (tab) el.current?.setAttribute("tab", tab); else el.current?.removeAttribute("tab"); }, [tab]);
+  }, [source, read]);
+  useEffect(() => { if (agent) el.current?.setAttribute("agent", agent); }, [agent, read]);
+  useEffect(() => { el.current?.setAttribute("lang", lang); }, [lang, read]);
+  useEffect(() => { if (tab) el.current?.setAttribute("tab", tab); else el.current?.removeAttribute("tab"); }, [tab, read]);
+  const reread = useCallback(() => setRead(n => n + 1), []);
   return (
     <main className="main charts" id="charts">
       <div className="page page-wide">
@@ -87,6 +91,7 @@ function Catalog({ lang, source, agent, example, tab }: P & { tab?: ChartsRoute[
         <h1>{agent ? tr(lang, "charts.title", { agent }) : tr(lang, "charts.titlePlain")}</h1>
         <p className="lead">{tr(lang, "charts.lead")}</p>
         {example && <p className="notice" role="note">{tr(lang, "charts.demo")}</p>}
+        {!example && <CatalogUpdate session={session} lang={lang} onDone={reread} />}
         <div className="charts-catalog" ref={box} />
       </div>
     </main>

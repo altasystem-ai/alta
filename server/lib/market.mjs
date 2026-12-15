@@ -1,6 +1,6 @@
 // What the repositories added on this machine offer (docs/standards/alta-index-0.1.md): the cached indexes that
-// `alta repo update` fetched, and the charts `alta pull` downloaded. Read only, no network: the server never fetches
-// an index nor an archive; the owner's `alta` does, when asked.
+// `alta repo update` fetched, and the charts `alta pull` downloaded. Read only, no network: an index and an archive
+// come through the `alta` command, run by the owner or on the owner's press in the page (lib/catalog-update.mjs).
 //
 //   ~/.config/alta/repos.json                    the repositories added (alta.repos/0.1)
 //   ~/.cache/alta/repos/<name>/index.json        their indexes (alta.index/0.1), and meta.json (date of the update)

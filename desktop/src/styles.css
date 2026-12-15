@@ -430,6 +430,15 @@ h1 { margin: 0; font-family: var(--aui-font-display); font-weight: var(--aui-tit
 /* The Charts page: the catalog and the page of a chart are the library's; here, only the page around them. */
 .charts .page-wide { max-width: 1120px; }
 .charts-catalog, .charts-detail { margin-top: 40px; }
+.catalog-update { margin-top: 24px; padding: 16px 20px; border: 1px solid var(--aui-color-line, rgba(0,0,0,.12)); font-size: 14px; }
+.catalog-update-row { display: flex; align-items: baseline; justify-content: space-between; gap: 24px; }
+.catalog-update-row p, .catalog-update-note { margin: 0; }
+.catalog-update-note { margin-top: 8px; color: var(--aui-color-ink-soft); }
+.catalog-update-plan h2 { font-size: 18px; margin: 0 0 8px; }
+.catalog-update-kv { display: grid; gap: 6px; margin: 12px 0; }
+.catalog-update-kv > div { display: grid; grid-template-columns: 200px 1fr; gap: 16px; }
+.catalog-update-kv dt { color: var(--aui-color-ink-soft); }
+.catalog-update-actions { display: flex; align-items: center; gap: 20px; margin-top: 12px; }
 .charts-add .charts-close { position: absolute; z-index: 2; inset-block-start: 14px; inset-inline-end: 44px; font-size: 13px; }
 .charts-add[data-phase="loading"] .charts-close { inset-block: 16px auto; }
 .charts-done { padding-top: 96px; }

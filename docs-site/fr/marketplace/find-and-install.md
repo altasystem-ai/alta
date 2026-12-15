@@ -29,6 +29,8 @@ Les étapes ci-dessous utilisent un dépôt d'exemple de trois charts, `https://
 | 4 | `alta pull sky-notes` | `alta pull note-keeper` |
 | 5 | `alta install sky-notes` | `alta install note-keeper` |
 
+Sans la commande `alta`, la page de la machine fait les étapes 2 et 4 pour chaque chart du store : dans Alta OS, **Charts**, puis **Mettre à jour le catalogue**. Elle montre ce qu'elle télécharge et où elle écrit avant que rien ne se passe, et n'installe rien. Les charts apparaissent alors dans le catalogue, chacun ajouté avec son propre accord.
+
 <Steps>
 
 <Step title="Ajouter le dépôt" id="add">

@@ -177,7 +177,7 @@ commands that talk to the machine's own server. A remote GET:
 - the only identifying header is `User-Agent: alta-cli/<version>`; nothing about the person or the machine.
 
 No telemetry: no install counts, no update check. A machine talks to a repository only when its owner types
-`alta repo update` or `alta pull`.
+`alta repo update` or `alta pull`, or presses "Update the catalog" in the page of the machine (section 9a).
 
 ## 9. Pull
 
@@ -193,6 +193,22 @@ No telemetry: no install counts, no update check. A machine talks to a repositor
 6. moves it to `~/.local/share/alta/charts/<repo>/<id>/`; a folder already there goes to the archive first.
 
 Any failure leaves nothing behind.
+
+## 9a. The update from the page
+
+An owner without the `alta` command updates the catalog from the Charts page of the machine. The server carries the
+command (`tools/cli/bin/alta.mjs`; the Mac app runs its build, `tools/cli/dist/alta.js`) and runs it on the owner's
+press only, with a constant argv (`server/lib/catalog-update.mjs`):
+
+1. `alta repo update`: each repository's index, its signature checked (section 6);
+2. `alta pull <id>@<version> --repo <name>` for each chart of the cached indexes whose newest installable version is
+   not pulled here (section 4); each id, version and repository name is checked against its pattern first.
+
+`GET /api/market/update` answers the plan the page shows before the press (the repositories, when each was updated,
+how many charts are not pulled yet, the folders it writes) and the progress of an update (`state`: `idle`, `running`,
+`done`, `failed`). `POST /api/market/update` starts one (capability `install`; 409 while one runs). It writes only the
+files of section 7 (`~/.cache/alta/repos/`, `~/.local/share/alta/charts/<repo>/`) and installs nothing: a chart pulled
+is added from the catalog with its own agreement, like any other.
 
 ## 10. A charts repository
 
