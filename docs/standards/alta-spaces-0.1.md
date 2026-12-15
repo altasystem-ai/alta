@@ -368,6 +368,8 @@ ProjectKit {
   generated?: path             a file only `generate` writes (never `install`): the check needs it too
   hooks?: path                 set as the repository's core.hooksPath after the install
   tools: { <mind provider>: <tool word> }
+  run: { <tool word>: { argv, verified, output } }   how the team is started once, headless (project.run): constant
+                               words, the request on standard input; only a verified entry runs
   toolList?: { file, template } the tool list Alta seeds once, while it is still the template byte for byte
   reads: { backlog?, decisions?, reports?, questions?, models? }   where project.read reads each, inside the folder
 }
@@ -378,7 +380,25 @@ The one kit is `alta-architecture` (commit `db6ee958a2adf3ed27e29d21e10f9626334e
 the same with `--check`, marker `agents-structure/.alta.json`, generated `agents-structure/docs/agent-registry.md` (the
 kit's own `--check` reads the consistency of what is generated, not whether it was), hooks `agents-structure/hooks`, tool list
 `agents-structure/adapters/tools.json` (template `core/file-templates/tools.json`), tools `claude` → `claude-code`,
-`codex` → `codex`, `gemini` → `gemini-cli`.
+`codex` → `codex`, `gemini` → `gemini-cli`, run `claude-code` (verified): `claude -p --output-format json
+--permission-mode acceptEdits --append-system-prompt <note>` (`HEADLESS_NOTE`: nobody answers while the run goes, so a
+question for the owner ends it). `kitTableProblems` refuses a run argv that is not plain words, that holds a
+placeholder (the request is never an argument) or that skips the team's permissions (`bypassPermissions`,
+`--dangerously-skip-permissions`).
+
+**Starting the team.** The executor `project.run { space, project, request, tool? }` (capability `projects`, given
+when the server starts: `--allow-projects`, off by default; always a plan card; `spends: "model"`; risk
+`risk.project-run`, high) runs the kit's coding tool once in the project's folder, as the owner, on a request of 1 to
+4000 characters of plain text. It needs a project instance whose kit is in place (what the check `project-kit` reads),
+else its card is `blocked` and the run refuses. The tool is `tool`, else the first tool of the project's own tool list
+whose run is verified; a tool whose run is not verified is `unsupported`. The request goes on the tool's standard
+input, never on its argv and never in a file. The run takes 60 minutes at most and can be cancelled. Its result says
+the tool's final text (8 KB at most, never the folder's path or the home), whether it ends on a question for the owner
+(a team that waits for its launch interview does: a normal end), and the git state after (`branch`, `changed`,
+`commit`, `committed`). The run journal says its `space` and `project`; its record is kept in
+`~/.local/state/alta/spaces/<space>/projects/<project>/runs/<run>.json`, never the request. An agent never starts it.
+`alta project ask <id> --space <space> "<request>"` (or `--file <path>`) shows the card, asks the owner's yes (or
+`--yes`), follows the run and prints its result.
 
 **Reading projects.** Two Alta tools, served by an instance's own Alta server (section 8), the space read from its
 token: `project.list {}` (each project of the space: `id`, `title`, `kit { id, version }` when one is installed, its

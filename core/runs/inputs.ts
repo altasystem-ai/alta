@@ -88,6 +88,14 @@ const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@.]{2,}$/;
 /** A value that looks like a credential: the install script's detector (core/install/alta-os.ts), plus common token prefixes. */
 export const SECRETISH = /(\bsk-[a-z0-9]|api[_-]?key|password|token=|secret=|\bghp_|\bxox[bp]-|-----BEGIN)/i;
 export const looksSecret = (v: unknown) => typeof v === "string" && SECRETISH.test(v);
+/**
+ * A value shaped like a credential itself (a key, a token, a private key), not a word about one: the test of a text a
+ * person wrote (`prose`), which may well say "password" or "API key" ("add a password reset page").
+ */
+export const CREDENTIAL = /(\bsk-[A-Za-z0-9_-]{16,}|\bgh[pousr]_[A-Za-z0-9]{20,}|\bxox[abpr]-[A-Za-z0-9-]{10,}|-----BEGIN [A-Z ]*PRIVATE KEY|\bAKIA[0-9A-Z]{16}\b|\b(?:token|secret|password|api[_-]?key)\s*[=:]\s*\S{8,})/i;
+export const looksCredential = (v: unknown) => typeof v === "string" && CREDENTIAL.test(v);
+/** The longest text of a `prose` argument. */
+export const PROSE_CAP = 4000;
 
 export const isInputRef = (v: unknown): v is { input: string } => !!v && typeof v === "object" && typeof (v as { input?: unknown }).input === "string" && Object.keys(v).length === 1;
 export const isAnswerRef = (v: unknown): v is { answer: string } => !!v && typeof v === "object" && typeof (v as { answer?: unknown }).answer === "string" && Object.keys(v).length === 1;
@@ -98,9 +106,9 @@ export function safePattern(p: string | undefined): RegExp | undefined {
   try { return new RegExp(p, "u"); } catch { return undefined; }
 }
 
-function textProblems(v: unknown, o: { max?: number; min?: number; pattern?: string; values?: readonly string[]; not?: NotList }, what = "value"): string[] {
+function textProblems(v: unknown, o: { max?: number; min?: number; pattern?: string; values?: readonly string[]; not?: NotList }, what = "value", cap = TEXT_CAP): string[] {
   if (typeof v !== "string") return [`${what} must be text`];
-  const len = [...v].length, max = Math.min(o.max ?? TEXT_MAX, TEXT_CAP), min = o.min ?? 1;
+  const len = [...v].length, max = Math.min(o.max ?? TEXT_MAX, cap), min = o.min ?? 1;
   if (len < min) return [min <= 1 ? `${what} is empty` : `${what} is shorter than ${min} characters`];
   if (len > max) return [`${what} is longer than ${max} characters`];
   if (CONTROL.test(v)) return [`${what} holds a control character`];
@@ -159,7 +167,9 @@ function paramValueProblems(k: string, s: ParamSpec, v: unknown): string[] {
   if (kind === "secret") return [`${k} is a secret: it is never given in args`];
   if (values) return typeof v === "string" && values.includes(v) ? [] : [`${k} must be one of ${values.join(", ")}`];
   const o = s as Exclude<ParamSpec, readonly string[]>;
-  if (kind === "text") return textProblems(v, o, k);
+  // A text a person wrote for a program (`prose`, the request of project.run) may be as long as its row says, up to
+  // PROSE_CAP; any other text argument stays within TEXT_CAP.
+  if (kind === "text") return textProblems(v, o, k, o.prose ? PROSE_CAP : TEXT_CAP);
   if (kind === "email") return typeof v === "string" && v.length <= EMAIL_MAX && EMAIL.test(v) ? [] : [`${k} is not an e-mail address`];
   if (kind === "path") return pathProblems(v, k);
   if (kind === "number") {
@@ -179,8 +189,9 @@ function paramValueProblems(k: string, s: ParamSpec, v: unknown): string[] {
  */
 export function paramProblems(id: string, args: Record<string, unknown> | undefined): string[] {
   const p: string[] = [];
-  for (const [k, v] of Object.entries(args ?? {})) if (looksSecret(v)) p.push(`${k} looks like a secret: secrets never travel in args`);
   const spec = EXECUTORS.find(e => e.id === id)?.args;
+  const prose = (k: string) => { const s = spec?.[k]; return !!s && !Array.isArray(s) && (s as { prose?: boolean }).prose === true; };
+  for (const [k, v] of Object.entries(args ?? {})) if (prose(k) ? looksCredential(v) : looksSecret(v)) p.push(`${k} looks like a secret: secrets never travel in args`);
   if (!spec) return p;
   for (const [k, v] of Object.entries(args ?? {})) {
     if (!Object.hasOwn(spec, k)) { p.push(`unknown argument ${k}`); continue; }

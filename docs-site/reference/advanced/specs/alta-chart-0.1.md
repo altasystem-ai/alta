@@ -953,6 +953,7 @@ providers bound. A need's sign-ins, its channel and its service count as if the 
 | `risk.run-service` | medium | a service of `external` with the phase `run` |
 | `risk.mcp-code` | high | an MCP server from a package registry (`mcp.<server>.from.npm` or `.pypi`, section 10a): its code runs on the machine with the agents' calls |
 | `risk.space-shell` | high | a chart of space scope (section 3b) whose agent allows `shell.run` or runs programs (`exec.mode: "allowlist"`): it runs them as the owner, and can read the files of every space. Its words: "Can read the files of every space on this machine." / « Peut lire les fichiers de tous les espaces de cette machine. » |
+| `risk.project-run` | high | the capability `projects` (`project.run`, which starts a project's development team, RFC 0029 §6: a coding tool that runs as the owner in the project's folder). A chart that names `project.run` is refused (`chart.capabilities`: `projects` is refused in a chart): the owner starts a team, from its plan card; the rule says the risk wherever a chart is read as written. Its words: "It starts a project's development team: a coding tool that runs as the owner in the project's folder, may change its code and run its commands." / « Il lance l'équipe de développement d'un projet : un outil de développement qui tourne au nom du propriétaire dans le dossier du projet, peut changer son code et lancer ses commandes. » |
 | `risk.mcp-online` | medium | an MCP server at an online address (`mcp.<server>.from.url`, not the loopback): it receives what the agents send it |
 | `risk.threads-outward` | medium | an agent answers threads (`threads.answer`, §9) and allows a tool of the column Net or an MCP tool (Alta's own server excepted): "Another agent of the space can ask it for work, and it can reach the internet (writer)." / « Un autre agent de l'espace peut lui demander du travail, et il peut joindre Internet (writer). » |
 
@@ -2327,7 +2328,7 @@ object accepts.
 | `chart.need-runtime` | `needs.runtime` with a key other than `accept`, `prefer`, `why`, `reuse`, or on a kind with no agent |
 | `chart.runtime-extension` | an `x-<id>` block of an unknown runtime, or an automation that only that block starts, not `optional`, in a chart that accepts other runtimes |
 | `chart.requires-cycle` | charts that require each other |
-| `chart.capabilities` | the list differs from what the named executors need, or holds `forge` or `pay` |
+| `chart.capabilities` | the list differs from what the named executors need, or holds `forge`, `pay` or `projects` |
 | `chart.tool` | `permissions.tools` names a tool that is not an Alta tool (the message names the one to write), or names a knowledge tool or `thread.open` or `thread.read` by its MCP name (`mcp.alta.knowledge_read`: write `knowledge.read`; `mcp.alta.thread_open`, `mcp.alta.thread_read`) |
 | `chart.tools-floor` | a community agent allowed a tool of the floor list |
 | `chart.exec-alta` | an exec allowlist outside origin `alta`, or a `bin` outside the agent's folder |

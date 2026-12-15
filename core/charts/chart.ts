@@ -830,7 +830,8 @@ export function chartProblems(input: unknown, env: ChartEnv = {}): ChartProblem[
   // A chart that is soon is only its card: what it installs and proves comes with its first ready version.
   const soon = c.status === "soon";
   if (!Array.isArray(c.capabilities) && !soon) say("chart.capabilities", "capabilities", "a list of server capabilities (ask, setup, install), empty for a data chart");
-  for (const x of caps) if (x === "forge" || x === "pay") say("chart.capabilities", "capabilities", `${x} is refused in a chart`);
+  // `projects` (project.run): a project's team is started by the owner, from its plan card, never by a chart (RFC 0029 §6).
+  for (const x of caps) if (x === "forge" || x === "pay" || x === "projects") say("chart.capabilities", "capabilities", `${x} is refused in a chart`);
 
   // ---- sign-ins
   const signins: Record<string, Signin> = isObj(c.signins) ? (c.signins as Record<string, Signin>) : {};
@@ -1225,7 +1226,7 @@ export function chartProblems(input: unknown, env: ChartEnv = {}): ChartProblem[
     const cap = k && k.executor !== "part" && k.executor !== "signin" ? exInfo(k.executor)?.cap : null;
     if (cap) mayCap.add(cap);
   }
-  const missingCaps = [...need].filter(x => !caps.includes(x as Capability)), extra = caps.filter(x => !need.has(x) && !mayCap.has(x) && x !== "forge" && x !== "pay");
+  const missingCaps = [...need].filter(x => !caps.includes(x as Capability)), extra = caps.filter(x => !need.has(x) && !mayCap.has(x) && x !== "forge" && x !== "pay" && x !== "projects");
   if (missingCaps.length || extra.length) say("chart.capabilities", "capabilities", `the executors this chart names need [${[...need].sort().join(", ")}]${missingCaps.length ? `; missing ${missingCaps.join(", ")}` : ""}${extra.length ? `; not needed ${extra.join(", ")}` : ""}`);
 
   // ---- proofs

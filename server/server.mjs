@@ -3,7 +3,7 @@
 // token in the address (sent back as a header on every API call), exact Host and Origin checks, a whitelisted save
 // body, no secret ever sent to the browser. It only READS the system map; it writes nothing but the game's own save.
 //
-//   node server/server.mjs [--port 8790 | --port 0 | --port kept] [--packaged] [--map FILE] [--demo] [--open] [--allow-ask|install|setup|forge|pay|repair|flows] [--hosted] [--ui DIR] [--app DIR]…
+//   node server/server.mjs [--port 8790 | --port 0 | --port kept] [--packaged] [--map FILE] [--demo] [--open] [--allow-ask|install|setup|forge|pay|repair|flows|projects] [--hosted] [--ui DIR] [--app DIR]…
 //   node server/server.mjs --guard-once [--allow-repair]     one round of the guard loop (charts/guard.mjs), then exit
 //
 // --port 0: a free port picked by the system. --port kept: the port this machine keeps from launch to launch

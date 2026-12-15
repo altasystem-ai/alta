@@ -20,7 +20,8 @@
 //                         caller shows what will be sent and takes the click as the agreement (/api/ask).
 //
 // An executor file: export default { id | ids, byId?, validate(args) → problems[], probe?(args, env) → { installed?,
-// … }, plan(args, probe, env) → card, run(args, ctx) → result, undo?(args, ctx) → result }, where ctx is { signal,
+// … }, plan(args, probe, env) → card, run(args, ctx) → result, undo?(args, ctx) → result, where?(args) → { space?,
+// project? } (ids the journal keeps with the run) }, where ctx is { signal, run (the run's id),
 // log(msg, data?), progress(phase, within?), keep(state), state, env, secret(name), capture, card }. `progress` names
 // the phase of the card going now and, optionally, how much of it is done (0 to 100); an unknown phase is ignored.
 // `card` is the plan card the player agreed to, as the server made it (read only). `keep` holds what
@@ -70,7 +71,7 @@ if (typeof nodeModule.registerHooks === "function" && !globalThis.__worldCoreHoo
     },
   });
 }
-const { paramProblems, resolveArgs, looksSecret, isInputRef, isAnswerRef } = await import(pathToFileURL(join(CORE, "runs", "inputs.ts")).href);
+const { paramProblems, resolveArgs, looksSecret, looksCredential, isInputRef, isAnswerRef } = await import(pathToFileURL(join(CORE, "runs", "inputs.ts")).href);
 const { pick } = await import(pathToFileURL(join(CORE, "platform", "platform.ts")).href);
 const { executorPhases } = await import(pathToFileURL(join(CORE, "runs", "executors.ts")).href);
 const { phasePercent } = await import(pathToFileURL(join(CORE, "runs", "card.ts")).href);
@@ -186,7 +187,10 @@ export function createEngine(env) {
     // A message to the player's own agent is free text the player wrote: it may say "password" or quote a key on
     // purpose, and it goes to their agent only. The credential look-alike guard is for the arguments of executors.
     const freeText = info.id === "agent.message";
-    const secret = Object.entries(args).filter(([k, v]) => isSecretSpec(spec[k]) || (!freeText && looksSecret(v))).map(([k]) => k);
+    // A text argument a person wrote for a program (`prose`, the request of project.run): only a value shaped like a
+    // credential is refused there, not a word about one.
+    const prose = k => !!spec[k] && !Array.isArray(spec[k]) && spec[k].prose === true;
+    const secret = Object.entries(args).filter(([k, v]) => isSecretSpec(spec[k]) || (!freeText && (prose(k) ? looksCredential(v) : looksSecret(v)))).map(([k]) => k);
     if (secret.length) throw err(400, "secret-in-args", { problems: secret.map(k => `${k}: a secret never travels in args`) });
   }
 
@@ -319,7 +323,7 @@ export function createEngine(env) {
     Object.defineProperty(r, "secrets", { value: secrets, enumerable: false });
     current = r;
     const ctx = {
-      signal: ac.signal, env,
+      signal: ac.signal, env, run: r.id,
       log: (msg, data) => { r.log.push({ at: iso(), msg: secrets.scrub(String(msg)).slice(0, 300), ...(data ? { data: secrets.scrub(data) } : {}) }); },
       // The phase going now and how much of it is done: the percentage of the whole run, never going back.
       progress: (phase, within = 0) => {
@@ -340,7 +344,11 @@ export function createEngine(env) {
       onInput: fn => { r.onInput = typeof fn === "function" ? fn : null; },
       way,
     };
-    await journal({ at: r.startedAt, run: r.id, executor: r.executor, event: of ? "undo-start" : "start" });
+    // Where it acted, when the executor says it (`where(args)`: the space and project of a project's run): ids only,
+    // never another argument's value.
+    let where = {};
+    try { const w = typeof ex.where === "function" ? ex.where(args) : null; where = Object.fromEntries(Object.entries(w ?? {}).filter(([k, v]) => (k === "space" || k === "project") && typeof v === "string" && /^[a-z][a-z0-9-]{1,31}$/.test(v))); } catch {}
+    await journal({ at: r.startedAt, run: r.id, executor: r.executor, ...where, event: of ? "undo-start" : "start" });
     try { if (tag) env.onStart?.({ executor: r.executor, tag }); } catch {}
     const done = (async () => {
       try {
@@ -366,7 +374,7 @@ export function createEngine(env) {
         // A failed run's reason (its result's `error`, scrubbed, one cleaned line of 300 characters at most): what an
         // owner reads afterwards to know why it stopped.
         const why = r.state === "failed" && typeof r.result?.error === "string" ? cleanLine(r.result.error) : null;
-        await journal({ at: r.endedAt, run: r.id, executor: r.executor, event: of ? "undo-end" : "end", state: r.state, ...(why ? { error: why } : {}) });
+        await journal({ at: r.endedAt, run: r.id, executor: r.executor, ...where, event: of ? "undo-end" : "end", state: r.state, ...(why ? { error: why } : {}) });
         // What the server does once a run ended (the machine's document computed again): it never fails the run.
         // `tag`: what the caller attached to the plan (a chart's part step), with the run's result (scrubbed) when it
         // ended well; `job`: the job the run left going, if any.

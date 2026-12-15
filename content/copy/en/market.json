@@ -59,6 +59,7 @@
   "market.cap.forge": "Create worlds",
   "market.cap.pay": "Make payments",
   "market.cap.repair": "Repair what breaks",
+  "market.cap.projects": "Start a project's development team",
   "market.asks.signins": "Sign-ins: {list}",
   "market.asks.requires": "Needs these charts first: {list}",
   "market.asks.values": "Settings you can choose at install: {n}",

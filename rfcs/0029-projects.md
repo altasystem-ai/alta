@@ -404,6 +404,14 @@ What this version implements, and what it does not yet.
 - **Tests**: `tests/projects.test.ts` (the validators, the path rules, `project.kit` against a fake kit in
   `tests/fakes/kits` with a temporary `HOME`, the checks, `project.read` refusing another space and a secret-looking
   file, the routes, a demo server's refusal).
+- **Starting the team** (section 6): the executor `project.run { space, project, request, tool? }`, the capability
+  `projects` (`--allow-projects`, off by default), the table field `spends: "model"`, the risk rule `risk.project-run`
+  (high, the capability `projects`), the kit's `run` table (only `claude-code` verified: `claude -p --output-format json
+  --permission-mode acceptEdits --append-system-prompt <note>`, run in the project's folder), `alta project ask <id>
+  --space <space> "<request>" | --file <path> [--yes]`, and its tests against a fake `claude` (`tests/fakes/bin`): refused
+  without the flag, blocked while the team is not installed or not generated, the request never on the argv, the
+  journal's `space` and `project`, the git state after and no home path in the result, `codex` and `gemini-cli`
+  unsupported.
 
 **Changed from the text above.**
 
@@ -417,11 +425,26 @@ What this version implements, and what it does not yet.
 - In the test sandbox only (`ALTA_SANDBOX=1`), `ALTA_KIT_SOURCE_<KIT>` names a local folder to fetch instead of the
   kit's address.
 - Gemini as a mind provider landed with RFC 0028: `gemini` is accepted (open question 5 is closed).
+- `project.run` passes the request on the coding tool's standard input, not in a file passed by path: Claude Code's
+  `-p` reads its prompt there when it is given no argument, so nothing of the request is on the argv and no file of it
+  is left on the disk. The kit's `verified` list became its `run` table (per tool: the argv, `verified`, how its output
+  reads).
+- The run is recorded in the run journal (`runs.jsonl`, with `space` and `project`) and in a record of its own,
+  `~/.local/state/alta/spaces/<space>/projects/<project>/runs/<run>.json` (what came back, never the request), not as
+  an `alta.run/0.1` run, which is the run of a flow.
+- A headless run cannot ask for a permission (open question 2): `acceptEdits` lets the tool change the folder's files,
+  and a command runs only when the team's own `.claude/settings.json` allows it; anything else is refused by the tool,
+  never skipped. A run that ends on a question for the owner is a normal end (`question: true`), reported, not a
+  failure.
+- The request is free text (`prose`, up to 4000 characters, lines allowed): only a value shaped like a credential is
+  refused there, not a word about one ("Add a password reset page" is a request).
+- One run at a time: while the team works (60 minutes at most), the engine's other actions wait.
 
 **Not done yet.**
 
-- `project.run` and the capability `projects` (`--allow-projects`), with `risk.project-run`: a headless run of a
-  coding tool is still to verify on a machine (open question 2).
+- `project.run` from a decision or a standing agreement of RFC 0022 (a request an agent writes): only the owner starts
+  it today, from its plan card or `alta project ask`. Its run with the real Claude Code and the real kit is to verify on a
+  machine (open question 2): the argv, the permission mode and the JSON it reads come from Claude Code's documentation.
 - `alta.decisions/0.1` `project` (a decision or a standing agreement that names a project, RFC 0022).
 - The block `marketing-machine/site` still names a path; naming a project of the space instead is a later change of
   that chart.

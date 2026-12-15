@@ -28,6 +28,7 @@ export const RISK_RULES = [
   { id: "risk.owner-browser", level: "high" },
   { id: "risk.mcp-code", level: "high" },
   { id: "risk.space-shell", level: "high" },
+  { id: "risk.project-run", level: "high" },
   { id: "risk.install", level: "medium" },
   { id: "risk.signin", level: "medium" },
   { id: "risk.channel", level: "medium" },
@@ -132,6 +133,9 @@ export function riskOf(chart: Chart | Loose, tables: RiskTables = {}, bindings?:
   // A space is not a sandbox (RFC 0020 §6): an agent of a space that runs programs runs them as the owner.
   const shell = chartScope(c) === "space" ? agents.filter(a => a?.permissions?.exec?.mode === "allowlist" || allowed(a).includes("shell.run")).map(a => a.id) : [];
   if (shell.length) say("risk.space-shell", `Can read the files of every space on this machine (${list(shell)}).`, `Peut lire les fichiers de tous les espaces de cette machine (${list(shell)}).`);
+  // A project's team started on a request (RFC 0029 §6): a coding tool that runs as the owner in the project's folder.
+  if (caps.includes("projects")) say("risk.project-run", "It starts a project's development team: a coding tool that runs as the owner in the project's folder, may change its code and run its commands.",
+    "Il lance l'équipe de développement d'un projet : un outil de développement qui tourne au nom du propriétaire dans le dossier du projet, peut changer son code et lancer ses commandes.");
   if (caps.includes("install")) say("risk.install", "It installs programs on this machine.", "Il installe des programmes sur cette machine.");
   const signins = [...Object.entries(c.signins ?? {}).filter(([, s]) => s && s.optional !== true).map(([id]) => id), ...needSignins];
   if (signins.length) say("risk.signin", `It needs a sign-in (${list(signins)}).`, `Il demande une connexion (${list(signins)}).`);

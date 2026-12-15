@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { calls, launchServer, sandboxEnv, type Running } from "./helpers/server";
 import { MAX_PROJECTS, parseProjectInstanceId, projectInstanceId, projectPathProblem, projectsProblems, chartSegment } from "../core/projects/project";
-import { kitArgv, kitTableProblems, kitTools, PROJECT_KITS } from "../core/projects/kits";
+import { endsOnQuestion, HEADLESS_NOTE, kitArgv, kitRun, kitTableProblems, kitTools, PROJECT_KITS, requestProblem, requestTitle, runTool } from "../core/projects/kits";
 import { chartProjectProblems, projectMarkProblems } from "../core/projects/chart";
 import { checkChart, type Chart } from "../core/charts/chart";
 import { checkSpaces } from "../core/spaces/spaces";
@@ -15,6 +15,9 @@ import { objectId, parseObjectId, spaceRows, systemProblems } from "../core/syst
 import { installPlan } from "../core/charts/plan";
 import { bindingLines } from "../core/charts/needs";
 import { readChartFolder } from "../packages/sdk/src/node";
+import { EXECUTORS as CORE_EXECUTORS, executorTableProblems } from "../core/runs/executors";
+import { paramProblems } from "../core/runs/inputs";
+import { riskOf } from "../core/charts/risk";
 
 const ROOT = join(import.meta.dirname, "..");
 const env = sandboxEnv(undefined, { ALTA_KIT_SOURCE_ALTA_ARCHITECTURE: join(ROOT, "tests/fakes/kits/alta-architecture"), ALTA_CHARTS: join(ROOT, "examples/chart-module") });
@@ -481,4 +484,231 @@ describe("the routes of a space's projects and the charts of a project", () => {
     expect((await get(demo, "/api/spaces/default/projects")).status).toBe(403);
     expect((await post(demo, "/api/spaces/default/projects", { id: "site", title: "Site", path: "/x" })).status).toBe(403);
   });
+});
+
+describe("project.run: the team of a project started on the owner's request", () => {
+  let on: Running, off: Running, home: string, site: string;
+  const H = (s: Running) => ({ "X-Alta-Token": "test-token", Origin: s.base, "Content-Type": "application/json" });
+  const get = async (s: Running, path: string) => { const r = await fetch(s.base + path, { headers: H(s) }); return { status: r.status, body: await r.json() as any }; };
+  const post = async (s: Running, path: string, body: unknown) => { const r = await fetch(s.base + path, { method: "POST", headers: H(s), body: JSON.stringify(body) }); return { status: r.status, body: await r.json() as any }; };
+  const plan = (args: Record<string, unknown>, s = on) => post(s, "/api/runs/plan", { executor: "project.run", args: { space: "atelier", project: "site", ...args } });
+  /** Planned, agreed, waited for: the run at its end. */
+  const ask = async (args: Record<string, unknown>) => {
+    const p = await plan(args);
+    expect(p.status, JSON.stringify(p.body)).toBe(200);
+    const r = await post(on, "/api/runs/run", { planId: p.body.planId, agree: true, executor: "project.run" });
+    expect(r.status, JSON.stringify(r.body)).toBe(200);
+    let run = r.body;
+    for (let i = 0; i < 400 && run?.state === "running"; i++) { await new Promise(ok => setTimeout(ok, 50)); run = (await get(on, `/api/runs/${r.body.id}`)).body; }
+    return run;
+  };
+  const installKit = async () => {
+    const p = await post(on, "/api/runs/plan", { executor: "project.kit", args: { kit: "alta-architecture", space: "atelier", project: "site", minds: "claude" } });
+    expect(p.status, JSON.stringify(p.body)).toBe(200);
+    const r = await post(on, "/api/runs/run", { planId: p.body.planId, agree: true });
+    let run = r.body;
+    for (let i = 0; i < 400 && run?.state === "running"; i++) { await new Promise(ok => setTimeout(ok, 50)); run = (await get(on, `/api/runs/${r.body.id}`)).body; }
+    expect(run.state, JSON.stringify(run)).toBe("ok");
+  };
+
+  beforeAll(async () => {
+    const e = sandboxEnv(undefined, { ALTA_KIT_SOURCE_ALTA_ARCHITECTURE: join(ROOT, "tests/fakes/kits/alta-architecture") });
+    home = realpathSync(e.ALTA_USER_HOME);
+    on = await launchServer(["--allow-install", "--allow-projects"], { env: e, home: e.ALTA_USER_HOME });
+    const d = sandboxEnv();
+    off = await launchServer(["--allow-install"], { env: d, home: d.ALTA_USER_HOME });
+    site = join(home, "code/site");
+    mkdirSync(join(site, ".git"), { recursive: true });
+    writeFileSync(join(site, ".git/fake-log"), "Add the contact page\n");
+    writeFileSync(join(site, ".git/fake-status"), " M index.html\n?? contact.html\n");
+    expect((await post(on, "/api/spaces", { id: "atelier", title: "Atelier" })).status).toBe(201);
+    expect((await post(on, "/api/spaces/atelier/projects", { id: "site", title: "Site vitrine", path: site })).status).toBe(201);
+  }, 60000);
+  afterAll(() => { on?.stop(); off?.stop(); });
+
+  it("the kit's table: only Claude Code is verified, its argv constant, the request never on it, the permissions never skipped", () => {
+    const k = PROJECT_KITS["alta-architecture"];
+    expect(k.run["claude-code"]).toMatchObject({ argv: ["claude", "-p", "--output-format", "json", "--permission-mode", "acceptEdits", "--append-system-prompt", HEADLESS_NOTE], verified: true });
+    expect(Object.entries(k.run).filter(([, r]) => r.verified).map(([t]) => t)).toEqual(["claude-code"]);
+    expect(kitRun(k, "codex")).toEqual({ unsupported: "a run of the team in codex is not supported yet" });
+    expect(kitRun(k, "gemini-cli")).toEqual({ unsupported: "a run of the team in gemini-cli is not supported yet" });
+    expect(kitRun(k, "nope")).toEqual({ unsupported: "nope is not a tool of this kit" });
+    expect(runTool(k, ["codex", "claude-code"])).toBe("claude-code");
+    expect(runTool(k, ["codex"])).toBe("codex");
+    expect(runTool(k, [])).toBe("claude-code");
+    expect(runTool(k, ["claude-code"], "gemini-cli")).toBe("gemini-cli");
+    const table = PROJECT_KITS as any;
+    const keep = table["alta-architecture"].run;
+    try {
+      table["alta-architecture"].run = { "claude-code": { argv: ["claude", "-p", "--dangerously-skip-permissions"], verified: true, output: "claude-json" }, codex: { argv: ["codex", "exec", "{request}"], verified: false, output: "claude-json" } };
+      expect(kitTableProblems()).toEqual(["alta-architecture: run.claude-code never skips the team's permissions", "alta-architecture: run.codex takes no placeholder: the request goes on standard input"]);
+    } finally { table["alta-architecture"].run = keep; }
+    expect(kitTableProblems()).toEqual([]);
+  });
+
+  it("a request: 1 to 4000 characters of plain text, lines allowed; its title is its first line; a question at the end is seen", () => {
+    expect(requestProblem("Add a contact page\nwith a form")).toBeUndefined();
+    expect(requestProblem("  ")).toBe("request: empty");
+    expect(requestProblem("x".repeat(4001))).toBe("request: at most 4000 characters");
+    expect(requestProblem("a\u0007b")).toBe("request: plain text, no control character");
+    expect(requestTitle("\n  Add a contact page  \nwith a form")).toBe("Add a contact page");
+    expect(requestTitle("y".repeat(100))).toHaveLength(80);
+    expect(endsOnQuestion("Done.\n\nWhat is the vision of the project?\n")).toBe(true);
+    expect(endsOnQuestion("Quelle est la vision du projet ?")).toBe(true);
+    expect(endsOnQuestion("**Which address should the page show?**")).toBe(true);
+    expect(endsOnQuestion("Done? Yes. The page is there.")).toBe(false);
+  });
+
+  it("the table: capability projects, spends the model, never a repair; a step may name it with the request typed in a text input; a chart may not", async () => {
+    const row = CORE_EXECUTORS.find(e => e.id === "project.run")!;
+    expect(row).toMatchObject({ cap: "projects", spends: "model", hosted: false, writes: true, undo: "none" });
+    expect(row.repair).toBeUndefined();
+    expect(executorTableProblems()).toEqual([]);
+    expect(paramProblems("project.run", { project: "site", request: { input: "request" } })).toEqual([]);
+    expect(paramProblems("project.run", { project: "site", request: "x".repeat(4000) })).toEqual([]);
+    expect(paramProblems("project.run", { project: "site", request: "Add a password reset page" })).toEqual([]);
+    expect(paramProblems("project.run", { project: "site", request: "the key is sk-abcdefghijklmnopqrstuvwx" })).toEqual(["request looks like a secret: secrets never travel in args"]);
+    expect(checkChart(edit(CHART(), d => { d.capabilities = ["install", "projects"]; }) as never, { files: readChartFolder(join(ROOT, "examples/chart-module/alta-architecture")), folder: "alta-architecture" } as never).map(String)).toEqual(expect.arrayContaining([expect.stringMatching(/projects is refused in a chart/)]));
+    expect(riskOf({ capabilities: ["projects"] } as never).reasons.map(r => r.rule)).toEqual(["risk.project-run"]);
+  });
+
+  it("refused by a server started without --allow-projects (403, the flag named)", async () => {
+    const r = await plan({ request: "Add a contact page" }, off);
+    expect(r).toEqual({ status: 403, body: { error: "turned off", cap: "projects", flag: "--allow-projects" } });
+  });
+
+  it("refused while no team is installed, then while its files are not generated: the card is blocked and says why, in English and French", async () => {
+    let p = await plan({ request: "Add a contact page" });
+    expect(p.status).toBe(200);
+    expect(p.body.card.blocked).toEqual({ en: "No development team is installed in Site vitrine: install the chart \"Development team\" in it first.", fr: "Aucune équipe de développement n'est installée dans Site vitrine : y installer d'abord la chart « Équipe de développement »." });
+    // The instance's record and the kit in the folder (the fake kit), as an install leaves them.
+    const rec = join(home, ".local/state/alta/spaces/atelier/projects/site/charts/alta-architecture");
+    mkdirSync(join(rec, "releases"), { recursive: true });
+    writeFileSync(join(rec, "release.json"), JSON.stringify({ chart: "alta-architecture", version: "0.1.0", revision: 1, installedAt: "2026-12-15T00:00:00.000Z", conditions: {}, folder: join(ROOT, "modules/alta-architecture"), space: "atelier", project: "site" }));
+    writeFileSync(join(rec, "releases", "1.json"), JSON.stringify({ chart: "alta-architecture", revision: 1, version: "0.1.0", date: "2026-12-15T00:00:00.000Z", reason: "install" }));
+    await installKit();
+    const registry = join(site, "agents-structure/docs/agent-registry.md");
+    const kept = readFileSync(registry, "utf8");
+    const { rmSync } = await import("node:fs");
+    rmSync(registry);
+    p = await plan({ request: "Add a contact page" });
+    expect(p.body.card.blocked.en).toBe("The development team is in Site vitrine but its files are not generated yet: run its install again (alta upgrade).");
+    // Agreed anyway: the run refuses and starts no coding tool.
+    const before = calls(home).filter(c => c.bin === "claude").length;
+    const run = await ask({ request: "Add a contact page" });
+    expect(run.state).toBe("failed");
+    expect(run.result.message.fr).toMatch(/^L'équipe de développement est dans Site vitrine/);
+    expect(calls(home).filter(c => c.bin === "claude")).toHaveLength(before);
+    writeFileSync(registry, kept);
+  }, 60000);
+
+  it("the card: the project by its title, the risk, the subscription's model, in English and French; never the folder's path", async () => {
+    const p = await plan({ request: "Add a contact page\nwith a form that sends an e-mail" });
+    expect(p.status, JSON.stringify(p.body)).toBe(200);
+    const card = p.body.card;
+    expect(card.blocked).toBeUndefined();
+    expect(card.title).toEqual({ en: "Ask the development team of Site vitrine: Add a contact page", fr: "Demander à l'équipe de développement de Site vitrine : Add a contact page" });
+    expect(card.body.en).toMatch(/^Runs Claude Code in the folder of Site vitrine, as the owner/);
+    expect(card.body.en).toContain("may change the project's code and run its commands");
+    expect(card.body.en).toContain("spends the model of the owner's subscription");
+    expect(card.body.fr).toContain("consomme le modèle de l'abonnement du propriétaire");
+    expect(card.notice.en).toMatch(/^Risk: high\./);
+    expect(card.undo.how).toBe("none");
+    expect(JSON.stringify(card)).not.toContain(home);
+    // A request may say "password": only a value shaped like a credential is refused.
+    expect((await plan({ request: "Add a password reset page" })).status).toBe(200);
+    expect((await plan({ request: "Use token=abcdefgh12345678 for the API" })).body).toMatchObject({ error: "secret-in-args" });
+    expect((await plan({ request: "x".repeat(4001) })).body.problems).toContain("request: at most 4000 characters");
+    expect((await plan({ request: "a\u0001b" })).status).toBe(400);
+  });
+
+  it("runs Claude Code in the folder with the request on its standard input, never on its argv; the result has the team's text, the git state, no home path; the journal keeps the space and the project", async () => {
+    const request = "Add a contact page\nwith a form that sends an e-mail";
+    const run = await ask({ request });
+    expect(run.state, JSON.stringify(run)).toBe("ok");
+    expect(run.result).toMatchObject({
+      ok: true, question: false, project: "site", title: "Site vitrine", tool: "claude-code",
+      text: "Done. The notes are in TEAM-NOTES.md, and the team reviewed them.",
+      git: { branch: "main", changed: 2, commit: "Add the contact page", committed: false },
+      turns: 3, denied: 1, session: "0f0e0d0c-1111-2222-3333-444455556666",
+      message: { en: "The team of Site vitrine answered.", fr: "L'équipe de Site vitrine a répondu." },
+    });
+    expect(JSON.stringify(run)).not.toContain(home);
+    expect(readFileSync(join(site, "TEAM-NOTES.md"), "utf8")).toContain("Asked: Add a contact page");
+    const c = calls(home);
+    const claude = c.filter(x => x.bin === "claude").at(-1)!;
+    expect(claude.argv).toEqual(PROJECT_KITS["alta-architecture"].run["claude-code"].argv.slice(1));
+    expect(c.some(x => x.argv.some(a => a.includes("contact page")))).toBe(false);
+    const stdin = c.filter(x => x.bin === "claude-stdin").at(-1) as any;
+    expect(stdin).toMatchObject({ bytes: Buffer.byteLength(request), cwd: site });
+    const journal = readFileSync(join(home, ".local/share/alta/world/logs/runs.jsonl"), "utf8").trim().split("\n").map(l => JSON.parse(l)).filter(e => e.executor === "project.run" && e.run === run.id);
+    expect(journal.map(e => [e.event, e.space, e.project])).toEqual([["start", "atelier", "site"], ["end", "atelier", "site"]]);
+    expect(JSON.stringify(journal)).not.toContain("contact page");
+    // The run's record beside the project's instances: what came back, never the request.
+    const record = readFileSync(join(home, ".local/state/alta/spaces/atelier/projects/site/runs", `${run.id}.json`), "utf8");
+    expect(JSON.parse(record)).toMatchObject({ run: run.id, space: "atelier", project: "site", ok: true, git: { branch: "main" } });
+    expect(record).not.toContain("with a form");
+  }, 60000);
+
+  it("a team that waits for its launch interview ends on a question: a normal end, said so", async () => {
+    const run = await ask({ request: "Fix the footer (interview not done)" });
+    expect(run.state).toBe("ok");
+    expect(run.result).toMatchObject({ ok: true, question: true, message: { en: "The team of Site vitrine asks a question before it goes on." } });
+    expect(run.result.text).toContain("(agents-structure/knowledge/vision.md is empty)");
+    expect(run.result.text).toMatch(/What is the vision of the project\?$/);
+  }, 60000);
+
+  it("an error of the tool fails the run with its own word; a crash with its last line", async () => {
+    let run = await ask({ request: "Refactor everything (max-turns)" });
+    expect(run).toMatchObject({ state: "failed", result: { ok: false, error: "claude-code: error_max_turns" } });
+    run = await ask({ request: "crash now" });
+    expect(run).toMatchObject({ state: "failed", result: { ok: false, error: "claude-code: fake claude: crashed" } });
+  }, 60000);
+
+  it("codex and gemini-cli answer unsupported: the card says so and the run is refused (409)", async () => {
+    for (const tool of ["codex", "gemini-cli"]) {
+      const p = await plan({ request: "Add a contact page", tool });
+      expect(p.status).toBe(200);
+      expect(p.body.card.unsupported.en).toContain("Only Claude Code is verified");
+      const r = await post(on, "/api/runs/run", { planId: p.body.planId, agree: true });
+      expect(r).toMatchObject({ status: 409, body: { error: "unsupported" } });
+    }
+    // The project's own tool list names codex alone: unsupported too.
+    const list = join(site, "agents-structure/adapters/tools.json");
+    const kept = readFileSync(list, "utf8");
+    // (The fake adapter's note set aside, so that its check does not compare the list with what it generated.)
+    const note = join(site, "agents-structure/.fake-generated");
+    renameSync(note, `${note}.kept`);
+    writeFileSync(list, JSON.stringify({ tools: ["codex"] }) + "\n");
+    try { expect((await plan({ request: "Add a contact page" })).body.card).toMatchObject({ unsupported: { en: expect.stringContaining("in Codex") } }); }
+    finally { writeFileSync(list, kept); renameSync(`${note}.kept`, note); }
+  });
+
+  it("alta project ask: the card, then with --yes the run followed to its end and its result; without --yes and no terminal, nothing starts", async () => {
+    const { project } = await import("../tools/cli/src/projects");
+    const cli = () => { const o = { text: "" }; const w = (x: string) => { o.text += x + "\n"; }; return { o, io: { out: w, err: w, cwd: ROOT } }; };
+    let c = cli();
+    expect(await project(["ask", "site", "Add a contact page"], { space: "atelier", server: on.base }, c.io)).toBe(1);
+    expect(c.o.text).toContain("Ask the development team of Site vitrine: Add a contact page");
+    expect(c.o.text).toContain("Nothing was started.");
+    c = cli();
+    expect(await project(["ask", "site", "Add a contact page"], { space: "atelier", server: on.base, yes: true }, c.io), c.o.text).toBe(0);
+    expect(c.o.text).toContain("The team of Site vitrine answered.");
+    expect(c.o.text).toContain("git: branch main, 2 changed file(s) not committed, last commit: Add the contact page");
+    expect(c.o.text).toContain("claude --resume 0f0e0d0c-1111-2222-3333-444455556666");
+    expect(c.o.text).not.toContain(home);
+    // From a file, read by the command.
+    const f = join(home, "request.md");
+    writeFileSync(f, "Fix the footer\r\n(interview not done)\r\n");
+    c = cli();
+    expect(await project(["ask", "site"], { space: "atelier", server: on.base, yes: true, file: f }, c.io), c.o.text).toBe(0);
+    expect(c.o.text).toContain("The team waits for an answer");
+    // A server without the flag says which one.
+    c = cli();
+    expect(await project(["ask", "site", "Add a contact page"], { space: "atelier", server: off.base, yes: true }, c.io)).toBe(1);
+    expect(c.o.text).toContain("start it with --allow-projects");
+    // A request and --file together, or neither: usage.
+    expect(await project(["ask", "site", "x"], { space: "atelier", file: f }, cli().io)).toBe(2);
+    expect(await project(["ask", "site"], { space: "atelier" }, cli().io)).toBe(2);
+  }, 60000);
 });

@@ -13,6 +13,14 @@
 //                                   a line without "#"    → "That doesn't look like the full code…" and waits again
 //                                   any other code        → "Couldn't log in: Invalid authorization code", exit 1
 //                                 $ALTA_USER_HOME/.fake-claude-link-host: the host of the link it prints (a wrong one).
+//   claude -p --output-format json …   a headless run of a project's team (server/exec/project-run.mjs): reads the
+//                                 request on stdin (never on argv), writes TEAM-NOTES.md in its working directory with
+//                                 the request's first line, and prints one JSON object as Claude Code 2.1 does
+//                                 ({ type: "result", subtype, is_error, result, num_turns, session_id,
+//                                 permission_denials }). Its result names the working directory by its full path (the
+//                                 server takes it out). A request that says "interview" ends on the team's question;
+//                                 one that says "crash" prints nothing and exits 1; "max-turns" ends as error_max_turns.
+//                                 The size of stdin and the working directory go in the journal, never stdin itself.
 //   codex login status            exit 0 when $ALTA_USER_HOME/.fake-codex-login exists, else 1
 //   codex login                   creates that file
 //   codex login --device-auth     prints https://auth.openai.com/codex/device and the code ABCD-12345 (with colours),
@@ -63,6 +71,23 @@ async function claudePaste() {
   process.exit(1);
 }
 
+/** Claude Code's headless run (`claude -p`), the prompt read on stdin. */
+async function claudeHeadless(argv) {
+  const request = await readStdin();
+  logCall("claude-stdin", [], { bytes: Buffer.byteLength(request), cwd: process.cwd(), flags: argv.filter(a => a.startsWith("--")) });
+  if (!request.trim()) { err("Error: Input must be provided either through stdin or as a prompt argument when using --print\n"); process.exit(1); }
+  if (/crash/.test(request)) { err("fake claude: crashed\n"); process.exit(1); }
+  const first = request.split("\n").find(l => l.trim()) ?? "";
+  writeFileSync(join(process.cwd(), "TEAM-NOTES.md"), `# Notes of the team\n\nAsked: ${first.trim()}\n`);
+  const done = (subtype, result) => {
+    out(JSON.stringify({ type: "result", subtype, is_error: subtype !== "success", duration_ms: 1234, num_turns: 3, result, session_id: "0f0e0d0c-1111-2222-3333-444455556666", total_cost_usd: 0.01, permission_denials: [{ tool_name: "Bash" }] }) + "\n");
+    process.exit(subtype === "success" ? 0 : 1);
+  };
+  if (/max-turns/.test(request)) return done("error_max_turns", "");
+  if (/interview/.test(request)) return done("success", `I read the request. Before I delegate, the launch interview is not done (${process.cwd()}/agents-structure/knowledge/vision.md is empty).\n\nWhat is the vision of the project?`);
+  return done("success", `Done. The notes are in ${process.cwd()}/TEAM-NOTES.md, and the team reviewed them.`);
+}
+
 /** The few git commands the kits of projects use (server/projects/kits.mjs, server/alta-mcp/tools/projects.mjs). */
 function fakeGit(argv) {
   const read = f => { try { return readFileSync(f, "utf8"); } catch { return ""; } };
@@ -92,6 +117,7 @@ export async function main(bin) {
   if (argv.includes("--version") || argv[0] === "version") out(`${bin} 0.0.0-fake\n`);
   const file = state(bin);
   if (bin === "git") fakeGit(argv);
+  if (bin === "claude" && argv[0] === "-p") return claudeHeadless(argv);
   if (bin === "claude" && argv[0] === "auth") {
     if (argv[1] === "status") {
       const loggedIn = !!file && existsSync(file);
