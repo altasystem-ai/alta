@@ -441,13 +441,10 @@ interface SystemDocument {
   connections: SystemConnection[];
   /** The first setup of the machine (RFC 0031 §5). */
   setup: SystemSetup;
-<<<<<<< HEAD
   /** The phones paired to the machine's runtime (RFC 0036); absent when it reaches none or cannot tell. */
   phones?: SystemPhone[];
-=======
   /** The machine's default provider of each kind of account, who follows it and who keeps their own (RFC 0031 §6). */
   defaults: SystemDefault[];
->>>>>>> origin/main
 }
 ```
 

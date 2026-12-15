@@ -209,7 +209,7 @@ export function actLine(lease: Pick<PhoneLease, "covers">, a: PhoneAction): Reco
   return a.type === "set_text" ? { ...rest, covers: lease.covers?.texts.indexOf(text as string) ?? -1 } : rest;
 }
 
-// ---------------------------------------------------------------- the machine's document (alta-system-1 §3d)
+// ---------------------------------------------------------------- the machine's document (alta-system-1 §3e)
 
 /** A phone of the machine's document: what the runtime says of a device paired to it, never its address. */
 export interface SystemPhone { id: string; name: string; model?: string; connected: boolean; accessibility: boolean; lastSeen?: string }

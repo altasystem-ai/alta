@@ -49,7 +49,7 @@ OpenClaw: `openclaw nodes status --json` (a node whose platform or device family
 `accessibility` when it declares both `mobile.ui.*` commands), `openclaw nodes invoke --node <id> --command
 mobile.ui.observe | mobile.ui.act --params <json> --invoke-timeout 15000`: a constant argv, the JSON one argument.
 
-- The machine's document gains `phones` (alta-system-1 §3d): the rows of `phones`, read at each round. A page lists them
+- The machine's document gains `phones` (alta-system-1 §3e): the rows of `phones`, read at each round. A page lists them
   without asking the runtime.
 
 ### 2. Two Alta tools

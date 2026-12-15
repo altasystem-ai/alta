@@ -387,11 +387,8 @@ const SYSTEM: Schema = obj({
   }, ["id", "kind", "title", "directions", "status", "usedBy"], { additionalProperties: false })),
   // The first setup of the machine (RFC 0031 §5).
   setup: obj({ done: { type: "boolean" }, at: str({ pattern: SYS_DATE }), steps: { type: "integer", minimum: 0 }, left: { type: "integer", minimum: 0 } }, ["done", "steps", "left"], { additionalProperties: false }),
-<<<<<<< HEAD
   // The phones of the machine's runtime (RFC 0036): never an address.
   phones: { ...arr(obj({ id: str({ maxLength: 128 }), name: str({ pattern: "\\S", maxLength: 64 }), model: str({ maxLength: 64 }), connected: { type: "boolean" }, accessibility: { type: "boolean" }, lastSeen: str({ pattern: SYS_DATE }) }, ["id", "name", "connected", "accessibility"], { additionalProperties: false })) },
-}, ["format", "at", "target", "repair", "alert", "spaces", "releases", "todo", "connections", "setup"], { additionalProperties: false });
-=======
   // The machine's default of each kind of account (RFC 0031 §6): a provider of the row's kind, the instances listed once
   // and naming releases of the document, are `checkSystem`'s.
   defaults: arr(obj({
@@ -400,7 +397,6 @@ const SYSTEM: Schema = obj({
     own: arr(obj({ instance: str({ pattern: INSTANCE_REF.source }), need: str({ pattern: NEED_ID.source }), provider: str({ pattern: "^[a-z][a-z0-9-]{0,31}$" }), tier: { enum: [...MIND_TIERS] }, why: { enum: [...OWN_REASONS] } }, ["instance", "need", "provider", "why"], { additionalProperties: false })),
   }, ["kind", "follow", "own"], { additionalProperties: false })),
 }, ["format", "at", "target", "repair", "alert", "spaces", "releases", "todo", "connections", "setup", "defaults"], { additionalProperties: false });
->>>>>>> origin/main
 
 // The spaces of a machine (alta.spaces/0.1, docs/standards/alta-spaces-0.1.md); `checkSpaces` is the reference: `default`
 // first, ids listed once, a binding's provider of its kind, a channel group's provider a channel are its own.

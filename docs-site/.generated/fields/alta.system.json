@@ -1612,7 +1612,6 @@
      "bounds": "at least 0"
     },
     {
-<<<<<<< HEAD
      "name": "phones",
      "anchor": "system-phones",
      "depth": 0,
@@ -1671,7 +1670,8 @@
      "required": false,
      "description": "When it was last connected or seen (ISO 8601).",
      "bounds": "matches `^\\d{4}-\\d{2}-\\d{2}T`"
-=======
+    },
+    {
      "name": "defaults",
      "anchor": "system-defaults",
      "depth": 0,
@@ -1829,7 +1829,6 @@
       "space",
       "picked"
      ]
->>>>>>> origin/main
     }
    ]
   }
