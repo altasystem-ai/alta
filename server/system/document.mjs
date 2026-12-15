@@ -38,7 +38,7 @@ import { dirname, join } from "node:path";
 import { HOME, ROOT } from "../lib/paths.mjs";
 import { readAlert } from "../lib/alert.mjs";
 import { core } from "../lib/core.mjs";
-import { inside, installedChart, instances, MACHINE, release, releaseBindings } from "../lib/charts.mjs";
+import { answersPath, inside, installedChart, instances, MACHINE, release, releaseBindings } from "../lib/charts.mjs";
 import { spacesOfDocument } from "../spaces/store.mjs";
 import { isProjectScope, projectScope, scopeOfRecord, scopeParts, spaceOfScope } from "../spaces/paths.mjs";
 import { readTarget } from "../lib/target.mjs";
@@ -61,6 +61,7 @@ const SP = await core("spaces/spaces.ts");
 const Y = await core("system/sync.ts");
 const CN = await core("system/connections.ts");
 const K = await core("charts/connects.ts");
+const DF = await core("system/defaults.ts");
 
 export const systemPath = () => join(HOME, ".local/state/alta/system.json");
 /**
@@ -192,7 +193,7 @@ const createdBy = (p, chart) => T.createdBy(p ?? {}, chart ?? {});
  *   journal   the repairs journal's lines (guard.mjs `ledgerLines`): each object's `lastRepair` (tell.mjs `lastRepairs`)
  * The caller checks it (`checkSystem`) before anything reads it.
  */
-export function buildDocument({ target, at, repair = S.DEFAULT_REPAIR_POLICY, alert = { status: "none" }, spaces = S.DEFAULT_SPACES, releases, guard, round = [], observed = [], journal = [], connectors = [], carries, setupDoneAt, systemChart }) {
+export function buildDocument({ target, at, repair = S.DEFAULT_REPAIR_POLICY, alert = { status: "none" }, spaces = S.DEFAULT_SPACES, releases, guard, round = [], observed = [], journal = [], connectors = [], carries, setupDoneAt, systemChart, owner = {} }) {
   const answerOf = runtime => observed.find(o => o.runtime === runtime)?.answer;
   const atMs = Date.parse(at);
   const readOf = runtime => observed.find(o => o.runtime === runtime)?.at ?? at;
@@ -457,7 +458,15 @@ export function buildDocument({ target, at, repair = S.DEFAULT_REPAIR_POLICY, al
   const setupParts = (sysChart?.parts ?? []).filter(p => V.holds(p.when, chosenSys)).map(p => ({ ready: sys?.record?.conditions?.[`part-${p.id}`]?.state === "Ready" }));
   const setup = CN.setupState({ parts: setupParts, ...(typeof setupDoneAt === "string" ? { doneAt: setupDoneAt } : {}), now: at });
 
-  return { ...S.emptyDocument(target, at, repair, alert), spaces: rowsOfSpaces, releases: docReleases, ...(outside.length ? { outside } : {}), todo: withConnection, connections, setup };
+  // The machine's default of each kind of account (RFC 0031 §6, core/system/defaults.ts): the owner's answer, else the
+  // default space's binding; the needs that follow it and those that keep their own.
+  const defaults = DF.defaultRows({
+    owner,
+    spaces: spaces.map(x => ({ id: x.id, ...(x.bindings ? { bindings: x.bindings } : {}) })),
+    releases: releases.filter(r => r.record).map((r, i) => ({ chart: connRels[i].chart, space: connRels[i].space, ...(connRels[i].project ? { project: connRels[i].project } : {}), bindings: connRels[i].bindings, needs: N.needsOf(r.raw ?? r.chart ?? {}) })),
+  });
+
+  return { ...S.emptyDocument(target, at, repair, alert), spaces: rowsOfSpaces, releases: docReleases, ...(outside.length ? { outside } : {}), todo: withConnection, connections, setup, defaults };
 }
 
 /** The guard's `objects` from a document (RFC 0004 §5f): per object id, `{ sync?, health, reason?, since }`. */
@@ -554,7 +563,8 @@ export async function writeSystem({ guard, round = [], now = Date.now(), repair 
   const observed = await observeRuntimes(releases, ask, { cached });
   // Each space's knowledge (alta-knowledge-0.1 §9): the states of its blocks and counts of its documents.
   const setupDoneAt = readSetupDone();
-  const doc = withKnowledge(buildDocument({ target, at: iso(now), repair, alert: alertState(), spaces, releases, guard, round, observed, journal, ...connectionInputs(), setupDoneAt }), { now: iso(now) });
+  const owner = N.ownerFromAnswers(readJson(answersPath()));
+  const doc = withKnowledge(buildDocument({ target, at: iso(now), repair, alert: alertState(), spaces, releases, guard, round, observed, journal, ...connectionInputs(), setupDoneAt, owner }), { now: iso(now) });
   const problems = S.checkSystem(doc);
   if (problems.length) return { written: false, path, doc, problems };
   if (ticket < written) return { written: false, path, doc, stale: true };

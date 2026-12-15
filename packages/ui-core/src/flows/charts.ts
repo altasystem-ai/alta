@@ -25,13 +25,21 @@ export { CHART_CATEGORIES, type ChartCategory };
 export interface OnMac { id: string; title: Text; icon?: string; health: HealthStatus; sync: SyncStatus; repairedAt?: string }
 /** What the card says under its sentence, in one grey line (a key of the library's words and its values). */
 export interface CardLine { key: "off" | "signins" | "size" | "service" | "local"; text?: Text; n?: number; name?: string; bytes?: number }
+/** The tabs of the catalog: what can be added, what is added here, what has a newer version (RFC 0031 §7). */
+export const CATALOG_TABS = ["discover", "added", "updates"] as const;
+export type CatalogTab = (typeof CATALOG_TABS)[number];
+/** One thing a card's "Uses" line names: its words (a provider's or a connector chart's name, else the need's kind), connected here or not. */
+export interface UseChip { key: string; name: Text; connected: boolean; optional?: true }
 export interface CatalogView {
+  /** The tab shown, and how many charts each of the two others has. */
+  tab: CatalogTab;
+  counts: { added: number; updates: number };
   onMac: OnMac[];
   /** The one chart put forward: listed, not added, addable here, with a sentence on why. */
   suggested?: ListedChart;
-  /** The categories some card has, in the format's order, each with its count (before the search). */
+  /** The categories some card of the tab has, in the format's order, each with its count (before the search). */
   categories: { id: ChartCategory; n: number }[];
-  /** All cards (listed and not added) before the filter. */
+  /** All cards of the tab before the filter (Discover: listed and not added; Added: added here; Updates: added with a newer version). */
   total: number;
   /** The cards shown: the filter and the search applied, the addable first, then the greyed, then those announced. */
   cards: ListedChart[];
@@ -43,9 +51,10 @@ const norm = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCas
 export const addable = (c: ListedChart): boolean => (c.status ?? "ready") === "ready" && !c.off && c.installable?.ok !== false;
 const rank = (c: ListedChart) => (addable(c) ? 0 : c.status === "soon" ? 2 : 1);
 
-/** The catalog as the page shows it, for a category (absent: all) and a search. */
-export function catalogView(charts: readonly ListedChart[], doc: SystemDocument | null | undefined, o: { category?: string; query?: string; lang?: string } = {}): CatalogView {
+/** The catalog as the page shows it, for a tab (absent: Discover), a category (absent: all) and a search. */
+export function catalogView(charts: readonly ListedChart[], doc: SystemDocument | null | undefined, o: { tab?: CatalogTab; category?: string; query?: string; lang?: string } = {}): CatalogView {
   const lang = o.lang ?? "en";
+  const tab: CatalogTab = o.tab && (CATALOG_TABS as readonly string[]).includes(o.tab) ? o.tab : "discover";
   const byId = new Map(charts.map(c => [c.id, c]));
   const releases = doc?.releases ?? [];
   const added = new Set([...releases.map(r => r.chart), ...charts.filter(c => c.installed).map(c => c.id)]);
@@ -55,16 +64,43 @@ export function catalogView(charts: readonly ListedChart[], doc: SystemDocument 
     return { id: r.chart, title: c.title ?? r.chart, ...(c.icon ? { icon: c.icon } : {}), health: r.health, sync: r.sync, ...(repairedAt ? { repairedAt } : {}) };
   });
   const listed = charts.filter(c => c.listed && !added.has(c.id));
-  const suggested = listed.find(c => addable(c) && c.why);
-  const categories = CHART_CATEGORIES.map(id => ({ id, n: listed.filter(c => c.categories?.includes(id)).length })).filter(x => x.n > 0);
+  const mine = charts.filter(c => c.listed && added.has(c.id));
+  const due = mine.filter(c => c.update);
+  const base = tab === "added" ? mine : tab === "updates" ? due : listed;
+  const suggested = tab === "discover" ? listed.find(c => addable(c) && c.why) : undefined;
+  const categories = CHART_CATEGORIES.map(id => ({ id, n: base.filter(c => c.categories?.includes(id)).length })).filter(x => x.n > 0);
   const q = norm(o.query?.trim() ?? "");
-  const cards = listed
+  const cards = base
     .filter(c => !o.category || c.categories?.includes(o.category as ChartCategory))
     .filter(c => !q || [c.title, c.summary, c.why].some(t => t && norm(said(t, lang)).includes(q)))
     .map((c, i) => [c, i] as const)
-    .sort((a, b) => rank(a[0]) - rank(b[0]) || a[1] - b[1])
+    .sort((a, b) => (tab === "discover" ? rank(a[0]) - rank(b[0]) : 0) || a[1] - b[1])
     .map(([c]) => c);
-  return { onMac, ...(suggested ? { suggested } : {}), categories, total: listed.length, cards };
+  return { tab, counts: { added: mine.length, updates: due.length }, onMac, ...(suggested ? { suggested } : {}), categories, total: base.length, cards };
+}
+
+/** A need without a provider here, in a chip: its kind in two words. */
+const KIND_CHIP: Readonly<Record<string, Text>> = {
+  mind: { en: "A mind", fr: "Un esprit" }, channel: { en: "A channel", fr: "Un canal" }, browser: { en: "A browser", fr: "Un navigateur" },
+  embeddings: { en: "Memory search", fr: "Recherche en mémoire" }, database: { en: "A database", fr: "Une base de données" },
+  speech: { en: "A voice", fr: "Une voix" }, transcription: { en: "Transcription", fr: "Transcription" },
+};
+
+/**
+ * A card's "Uses" line (RFC 0031 §7), from the listing's `uses`: a need named by the provider it goes with here, else
+ * by its kind; a connector by its chart's title. Each is connected here or not, as the server said.
+ */
+export function useChips(c: ListedChart, catalog: readonly ListedChart[] = []): UseChip[] {
+  const seen = new Set<string>();
+  return (c.uses ?? []).flatMap((u): UseChip[] => {
+    const key = "need" in u ? (u.provider ? `provider:${u.provider}` : `kind:${u.kind}`) : `chart:${u.chart}`;
+    if (seen.has(key)) return [];
+    seen.add(key);
+    const name: Text = "need" in u
+      ? ((u.provider ? PROVIDERS.find(p => p.id === u.provider)?.label : undefined) ?? KIND_CHIP[u.kind] ?? u.kind) as Text
+      : ((catalog.find(x => x.id === u.chart)?.title as Text | undefined) ?? u.chart);
+    return [{ key, name, connected: u.connected, ...(u.optional ? { optional: true as const } : {}) }];
+  });
 }
 
 /** The last repair the guard made on one of a release's objects (an ISO date), if any. */
@@ -97,6 +133,21 @@ export function providerSigninSteps(providers: readonly string[]): string[] {
 }
 
 // ------------------------------------------------------------------ the guide that adds a chart
+
+/**
+ * What a chart uses, as the drawer that adds it says it before its one agreement (RFC 0031 §7): each need under its
+ * need step's title, with the provider it goes with here, and each connector it requires; `connected` as the server
+ * said it, `ask` the need step a question of the guide asks (the drawer goes back to it to change the provider),
+ * `connectedWith` the providers of the need's kind connected on this machine (an answer changed is said connected or not).
+ */
+export interface SetupUse { key: string; title: Text; provider?: string; connected: boolean; optional?: true; ask?: string; connectedWith?: string[] }
+export function setupUses(c: ListedChart, catalog: readonly ListedChart[] = [], doc?: SystemDocument | null): SetupUse[] {
+  const on = (doc?.connections ?? []).filter(x => x.status === "connected" && x.provider).map(x => x.provider!);
+  return (c.uses ?? []).map((u): SetupUse => "need" in u
+    ? { key: `need:${u.need}`, title: NEED_TITLE[u.kind] as Text, ...(u.provider ? { provider: u.provider } : {}), connected: u.connected, ...(u.optional ? { optional: true as const } : {}),
+        ask: `${c.id}/need-${u.need}`, connectedWith: on.filter(p => PROVIDERS.find(x => x.id === p)?.kind === u.kind) }
+    : { key: `chart:${u.chart}`, title: (catalog.find(x => x.id === u.chart)?.title as Text | undefined) ?? u.chart, connected: u.connected, ...(u.optional ? { optional: true as const } : {}) });
+}
 
 type ServedStep = { id: string; kind?: string; title?: Text; hint?: Text; choices?: unknown[]; inputs?: { default?: unknown; required?: boolean }[]; run?: { do?: string }; selector?: string };
 type ServedGame = { game?: { branches?: { quests?: { uid: string; steps?: ServedStep[] }[] }[] } };

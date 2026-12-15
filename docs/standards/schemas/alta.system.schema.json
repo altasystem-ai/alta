@@ -1253,6 +1253,134 @@
       ],
       "additionalProperties": false,
       "description": "The machine's first setup (the first install of its system chart): a menu hides the setup once it is done, without computing anything."
+    },
+    "defaults": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "enum": [
+              "mind",
+              "browser",
+              "embeddings",
+              "database",
+              "speech",
+              "transcription"
+            ],
+            "description": "The kind of need: a kind of the account section."
+          },
+          "provider": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]{0,31}$",
+            "description": "The default: the owner's answer, else the default space's binding. Absent while none is chosen."
+          },
+          "tier": {
+            "enum": [
+              "light",
+              "mid",
+              "strong",
+              "strongest"
+            ],
+            "description": "A mind: the tier every need that follows asks for, when they all ask for one."
+          },
+          "follow": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "instance": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9-]{1,31}\\/[a-z][a-z0-9-]{1,40}(?:@[a-z][a-z0-9-]{1,31})?$",
+                  "description": "The instance: `<space or machine>/<chart>[@<project>]`, a release of the document."
+                },
+                "need": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9-]{0,31}$",
+                  "description": "The need's id in its chart."
+                },
+                "provider": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9-]{0,31}$",
+                  "description": "The provider it is bound to: the default, when there is one."
+                },
+                "tier": {
+                  "enum": [
+                    "light",
+                    "mid",
+                    "strong",
+                    "strongest"
+                  ],
+                  "description": "A mind: the tier the need asks for."
+                }
+              },
+              "required": [
+                "instance",
+                "need",
+                "provider"
+              ],
+              "additionalProperties": false
+            },
+            "description": "The needs that follow the default: changing it changes them, each with a new revision."
+          },
+          "own": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "instance": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9-]{1,31}\\/[a-z][a-z0-9-]{1,40}(?:@[a-z][a-z0-9-]{1,31})?$",
+                  "description": "The instance: `<space or machine>/<chart>[@<project>]`, a release of the document."
+                },
+                "need": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9-]{0,31}$",
+                  "description": "The need's id in its chart."
+                },
+                "provider": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9-]{0,31}$",
+                  "description": "The provider it is bound to."
+                },
+                "tier": {
+                  "enum": [
+                    "light",
+                    "mid",
+                    "strong",
+                    "strongest"
+                  ],
+                  "description": "A mind: the tier the need asks for (none for a pinned model)."
+                },
+                "why": {
+                  "enum": [
+                    "pinned",
+                    "ask",
+                    "space",
+                    "picked"
+                  ],
+                  "description": "Why it keeps its own: `pinned` (its chart allows one provider or pins a model), `ask` (its chart asks each time), `space` (its workspace has its own default), `picked` (bound to another provider by hand)."
+                }
+              },
+              "required": [
+                "instance",
+                "need",
+                "provider",
+                "why"
+              ],
+              "additionalProperties": false
+            },
+            "description": "The needs that keep their own provider, with why."
+          }
+        },
+        "required": [
+          "kind",
+          "follow",
+          "own"
+        ],
+        "additionalProperties": false
+      },
+      "description": "The machine's default provider of each kind of account (mind, browser, embeddings, database, speech, transcription), the needs that follow it and those that keep their own. A page shows them as they are, never computing them."
     }
   },
   "required": [
@@ -1265,7 +1393,8 @@
     "releases",
     "todo",
     "connections",
-    "setup"
+    "setup",
+    "defaults"
   ],
   "additionalProperties": false,
   "$defs": {

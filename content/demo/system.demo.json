@@ -5,6 +5,12 @@
   "repair": "auto",
   "alert": { "status": "none" },
   "setup": { "done": true, "at": "2026-11-28T10:42:00Z", "steps": 8, "left": 0 },
+  "defaults": [
+    { "kind": "mind", "provider": "claude", "tier": "strong",
+      "follow": [{ "instance": "machine/alta-os", "need": "mind", "provider": "claude", "tier": "strong" }, { "instance": "machine/briefing", "need": "mind", "provider": "claude", "tier": "strong" }],
+      "own": [{ "instance": "default/core-agents", "need": "mind", "provider": "gemini", "tier": "strong", "why": "picked" }] },
+    { "kind": "embeddings", "provider": "ollama", "follow": [{ "instance": "machine/alta-os", "need": "embeddings", "provider": "ollama" }], "own": [] }
+  ],
   "spaces": [
     { "id": "default", "title": "This machine", "sync": "synced", "health": "healthy", "roles": { "lead": { "chart": "alta-os", "agent": "main" } },
       "channels": [{ "provider": "telegram", "uses": ["talk"], "layout": "per-person" }] },
@@ -572,8 +578,9 @@
     {
       "chart": "rhythms",
       "space": "machine",
-      "version": "0.1.2",
+      "version": "0.1.1",
       "revision": 1,
+      "pinned": true,
       "target": "maya-mac",
       "objects": [
         {

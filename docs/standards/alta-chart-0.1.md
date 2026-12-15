@@ -2165,8 +2165,12 @@ chart's files, so `Downgrade` and `FilesEdited` do not apply. A value answered a
 
 **Where a need's answer goes.** For a chart of kind `system`, the answer of `need-<id>` is the owner's default of that
 kind: it is written into the owner profile, the engine's answers file `~/.config/alta/onboarding.json` (`model` for a
-mind: `local`, `claude`, `codex`; `channel` for a channel: `telegram`, `none`), read back by `ownerFromAnswers`, and
-the release records the binding. For any other chart it is that chart's own pick, kept in its release's `bindings`.
+mind: `local`, `claude`, `codex`; `channel` for a channel: `telegram`, `none`; `browser` for a browser: its provider id;
+`embeddings` for embeddings: `ollama`, `openai`, `voyage`; `speech` and `transcription`: the provider's word), read back
+by `ownerFromAnswers` (`ownerAnswer` writes it), and the release records the binding. For any other chart it is that
+chart's own pick, kept in its release's `bindings`. The owner changes the default of a kind of account for every
+instance that follows it at once (`POST /api/system/binding`, [alta-system-1](alta-system-1.md) §3d): the same answer
+is written, then each of those instances is changed as above.
 
 The same version again is allowed (new values, or the files written again). When the agent files differ between the
 installed revision and the new one, that agent's `agent.create` part runs again even though its proof holds.

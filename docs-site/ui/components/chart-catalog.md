@@ -25,7 +25,7 @@ On the element, or on a part (`part: attribute`). A list of values is closed.
 
 | Attribute | On | Values |
 |---|---|---|
-| `data-section` | `section` | `on-mac`, `suggested` |
+| `data-section` | `section` | `suggested` |
 | `data-chart` | `mac` | any |
 | `data-health` | `mac-word` | `healthy`, `progressing`, `degraded`, `missing`, `unknown` |
 | `data-chart` | `hero` | any |
@@ -35,6 +35,10 @@ On the element, or on a part (`part: attribute`). A list of values is closed.
 | `data-soon` | `card` | present or absent |
 | `data-off` | `card` | present or absent |
 | `data-line` | `line` | `off`, `signins`, `size`, `service`, `local` |
+| `data-tab` | the element | `discover`, `added`, `updates` |
+| `data-tab` | `tab` | `discover`, `added`, `updates` |
+| `data-connected` | `chip` | present or absent |
+| `data-update` | `update` | `due`, `pinned` |
 
 ## Events
 
@@ -49,7 +53,7 @@ Dispatched on the element, bubbling. Listen with `addEventListener`.
 
 Every node you can style, as `[data-part="…"]`.
 
-`loading` · `error` · `retry` · `section` · `section-title` · `mac-list` · `mac-item` · `mac` · `tile` · `mac-words` · `mac-name` · `mac-word` · `see-system` · `hero` · `hero-body` · `badge` · `hero-name` · `hero-why` · `hero-act` · `add` · `line` · `bar` · `filters` · `filter` · `search` · `search-icon` · `search-input` · `cards` · `card-item` · `card` · `card-words` · `card-name` · `card-summary` · `soon` · `empty`
+`loading` · `error` · `retry` · `section` · `section-title` · `mac-list` · `mac-item` · `mac` · `tile` · `mac-words` · `mac-name` · `mac-word` · `see-system` · `hero` · `hero-body` · `badge` · `hero-name` · `hero-why` · `hero-act` · `add` · `line` · `bar` · `filters` · `filter` · `search` · `search-icon` · `search-input` · `cards` · `card-item` · `card` · `card-words` · `card-name` · `card-summary` · `soon` · `empty` · `tabs-bar` · `tabs` · `tab` · `tab-word` · `tab-n` · `uses` · `uses-label` · `uses-all` · `chip` · `chip-tick` · `chip-name` · `legend` · `legend-on` · `legend-dot` · `legend-words` · `update`
 
 ## Style it
 

@@ -9,6 +9,7 @@ import { join } from "node:path";
 import { beforeAll, describe, expect, it } from "vitest";
 import { sandboxEnv } from "./helpers/server";
 import { checkSystem } from "../core/system/document";
+import { compare } from "../core/charts/semver";
 import { chartProblems, rootFolder } from "../core/charts/chart";
 
 const env = sandboxEnv();
@@ -66,7 +67,9 @@ describe("the demo document", () => {
     const folders: Record<string, string> = { "alta-os": "engine", "core-agents": "agents" };
     for (const r of doc.releases) {
       const c = JSON.parse(readFileSync(join(ROOT, folders[r.chart] ?? `modules/${r.chart}`, "chart.json"), "utf8"));
-      expect([c.id, c.version]).toEqual([r.chart, r.version]);
+      // The one waiting for an update (its automatic updates off) is one version behind its chart.
+      if (r.chart === "rhythms") expect([c.id, r.pinned, compare(r.version, c.version)]).toEqual([r.chart, true, -1]);
+      else expect([c.id, c.version]).toEqual([r.chart, r.version]);
     }
   });
 

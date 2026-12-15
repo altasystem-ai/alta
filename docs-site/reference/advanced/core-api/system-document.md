@@ -441,13 +441,15 @@ interface SystemDocument {
   connections: SystemConnection[];
   /** The first setup of the machine (RFC 0031 §5). */
   setup: SystemSetup;
+  /** The machine's default provider of each kind of account, who follows it and who keeps their own (RFC 0031 §6). */
+  defaults: SystemDefault[];
 }
 ```
 
 ### export … <Badge type="info" text="re-export" />
 
 ```ts
-export type { SystemConnection, SystemSetup };
+export type { SystemConnection, SystemDefault, SystemSetup };
 ```
 
 ### `DEFAULT_SPACES` <Badge type="info" text="const" />

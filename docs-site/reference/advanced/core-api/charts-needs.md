@@ -529,7 +529,8 @@ function ownerFromAnswers(a: Record<string, unknown> | null | undefined): Partia
 ### `ownerAnswer` <Badge type="info" text="function" />
 
 The keys of the engine's answers file that keep the owner's default of a kind (the inverse of ownerFromAnswers):
-what a `system` chart's need step writes. The browser has no key there.
+what a `system` chart's need step writes, and the machine's default when the owner changes it (RFC 0031 §6). The
+browser is kept by its provider id, the voice and the transcription by their provider's word.
 
 ```ts
 function ownerAnswer(kind: NeedKind, providerId: string): Record<string, string> | undefined

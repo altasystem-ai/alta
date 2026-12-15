@@ -7,12 +7,14 @@
 // and leads to `#spaces/<space>/add/<chart>`, which plays this same drawer for that space (`ChartAdd` with `into`). The
 // removal and a value's change of an instance of a space carry it: `…/remove?space=<space>`, `…/change/<v>?space=<space>`.
 import { useEffect, useRef, useState } from "react";
-import { addable, chartDetailOf, chartGuideOf, instanceKey, questSpace, requiresInSpace, spaceClient, textOf, valueEditOf, valuesWith, type AltaClient, type ValueEdit, type ListedChart, type SpaceChart, type SystemSource, type ChartDetail } from "@altasystem/ui-core";
+import { addable, setupUses, chartDetailOf, chartGuideOf, instanceKey, questSpace, requiresInSpace, spaceClient, textOf, valueEditOf, valuesWith, type AltaClient, type ValueEdit, type ListedChart, type SpaceChart, type SystemSource, type ChartDetail } from "@altasystem/ui-core";
 import { missingRequires, type Session } from "../journey/session";
 import { chartsHash, spacesHash, type ChartsRoute } from "../chrome/pages";
 import { t as tAdd } from "../spaces/strings-add";
 import { tr, type Lang } from "../i18n/strings";
 import { chartsSource } from "./source";
+import { listIn, nameOf } from "../system/accounts-words";
+import { t as tAccounts } from "../system/strings-accounts";
 
 type Go = (hash: string) => void;
 const goTo: Go = hash => { location.hash = hash; };
@@ -38,7 +40,7 @@ export function ChartsPage({ session, lang, route }: { session: Session; lang: L
   if (route.chart && route.act === "remove") return <ChartRemove key={`${route.chart}/${route.space ?? ""}`} {...p} chart={route.chart} space={route.space} />;
   if (route.chart && route.act === "change" && route.value) return <ChartValue key={`${route.chart}/${route.value}/${route.space ?? ""}`} {...p} chart={route.chart} value={route.value} space={route.space} />;
   if (route.chart) return <ChartDetailPage key={route.chart} {...p} chart={route.chart} />;
-  return <Catalog {...p} />;
+  return <Catalog {...p} tab={route.tab} />;
 }
 
 type P = { session: Session; lang: Lang; source: SystemSource; agent?: string; example: boolean };
@@ -55,7 +57,7 @@ const backOf = (chart: string, space?: string) => (space ? spacesHash({ view: "s
  */
 export interface AddIn { space: string; title: string; charts(): Promise<SpaceChart[]>; client: AltaClient; close: string; done(): void; made?: HTMLElement }
 
-function Catalog({ lang, source, agent, example }: P) {
+function Catalog({ lang, source, agent, example, tab }: P & { tab?: ChartsRoute["tab"] }) {
   const box = useRef<HTMLDivElement>(null);
   const el = useRef<HTMLElement & { source?: SystemSource } | undefined>(undefined);
   useEffect(() => {
@@ -65,6 +67,9 @@ function Catalog({ lang, source, agent, example }: P) {
     const add = (e: Event) => goTo(chartsHash({ chart: (e as CustomEvent<{ chart: string }>).detail.chart, act: "add" }));
     const open = (e: Event) => goTo(chartsHash({ chart: (e as CustomEvent<{ chart: string }>).detail.chart }));
     const system = () => goTo("#system");
+    // A tab is an address of its own (`#charts?tab=added`): the way back returns to it.
+    const tabbed = (e: Event) => { const t = (e as CustomEvent<{ tab: string }>).detail.tab; goTo(chartsHash(t === "added" || t === "updates" ? { tab: t } : {})); };
+    c.addEventListener("alta-chart-tab", tabbed);
     c.addEventListener("alta-chart-add", add);
     c.addEventListener("alta-chart-open", open);
     c.addEventListener("alta-chart-system", system);
@@ -74,6 +79,7 @@ function Catalog({ lang, source, agent, example }: P) {
   }, [source]);
   useEffect(() => { if (agent) el.current?.setAttribute("agent", agent); }, [agent]);
   useEffect(() => { el.current?.setAttribute("lang", lang); }, [lang]);
+  useEffect(() => { if (tab) el.current?.setAttribute("tab", tab); else el.current?.removeAttribute("tab"); }, [tab]);
   return (
     <main className="main charts" id="charts">
       <div className="page page-wide">
@@ -156,6 +162,9 @@ export function ChartAdd({ session, lang, source, agent, chart, into }: P & { ch
       (s as unknown as { strings: unknown }).strings = addWords(into?.title ?? agent);
       s.shipped = ids;
       s.onboarding = guide;
+      // What it uses, said before the one agreement: each need with the provider it goes with, connected or not yet.
+      (s as unknown as { uses: unknown }).uses = setupUses(c, catalog, await source.system().catch(() => null));
+      if (gone) return;
       box.current?.append(s);
       el = s;
     })().catch(() => { if (!gone) setMissing(true); });
@@ -260,10 +269,12 @@ function ChartDetailPage({ session, lang, source, agent, example, chart }: P & {
 type JourneyEl = HTMLElement & { onboarding?: unknown; view?: { complete?: boolean; missing?: string[] } };
 
 /** Removes a chart: asked once, then its remove quest undoes what it made, each step with its plan; then it is forgotten. */
-function ChartRemove({ session, lang, chart, space }: P & { chart: string; space?: string }) {
+function ChartRemove({ session, lang, source, chart, space }: P & { chart: string; space?: string }) {
   const box = useRef<HTMLDivElement>(null);
   const [asked, setAsked] = useState(false);
   const [failed, setFailed] = useState(false);
+  // Refused because other agents use this connector (409 InUse): who, as the document says it (its connection's `usedBy`).
+  const [inUse, setInUse] = useState<{ chart: string; list: string }>();
   useEffect(() => {
     if (!asked) return;
     let gone = false, j: JourneyEl | undefined;
@@ -281,7 +292,15 @@ function ChartRemove({ session, lang, chart, space }: P & { chart: string; space
       });
       j.onboarding = { schema: "alta.onboarding/0.3", beats: [{ id: chart, kind: "quest", quest: r.quest }] };
       box.current?.append(j);
-    })().catch(() => { if (!gone) setFailed(true); });
+    })().catch(async (e: { reason?: string }) => {
+      if (gone) return;
+      if (e?.reason !== "InUse") { setFailed(true); return; }
+      const [doc, catalog] = await Promise.all([source.system().catch(() => null), source.charts().catch(() => [])]);
+      const row = doc?.connections.find(c => c.chart === chart);
+      const title = catalog.find(c => c.id === chart)?.title;
+      if (!gone) setInUse({ chart: title ? textOf(title as never, lang) : chart, list: listIn(lang, (row?.usedBy ?? []).map(ref => nameOf(ref, doc, catalog, lang))) });
+      setAsked(false);
+    });
     return () => { gone = true; j?.remove(); };
   }, [session, chart, asked, space]);
   return (
@@ -298,6 +317,7 @@ function ChartRemove({ session, lang, chart, space }: P & { chart: string; space
           </div>
         )}
         {failed && <p className="notice" role="note">{tr(lang, "charts.missing")}</p>}
+        {inUse && <p className="notice charts-in-use" role="alert">{tAccounts(lang, "remove.inUse", inUse)}</p>}
         <div className="journey" ref={box} />
       </div>
     </main>

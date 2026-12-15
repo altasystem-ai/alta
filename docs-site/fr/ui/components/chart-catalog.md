@@ -25,7 +25,7 @@ Sur l'élément, ou sur une partie (`partie: attribut`). Une liste de valeurs es
 
 | Attribut | Sur | Valeurs |
 |---|---|---|
-| `data-section` | `section` | `on-mac`, `suggested` |
+| `data-section` | `section` | `suggested` |
 | `data-chart` | `mac` | libre |
 | `data-health` | `mac-word` | `healthy`, `progressing`, `degraded`, `missing`, `unknown` |
 | `data-chart` | `hero` | libre |
@@ -35,6 +35,10 @@ Sur l'élément, ou sur une partie (`partie: attribut`). Une liste de valeurs es
 | `data-soon` | `card` | présent ou absent |
 | `data-off` | `card` | présent ou absent |
 | `data-line` | `line` | `off`, `signins`, `size`, `service`, `local` |
+| `data-tab` | l'élément | `discover`, `added`, `updates` |
+| `data-tab` | `tab` | `discover`, `added`, `updates` |
+| `data-connected` | `chip` | présent ou absent |
+| `data-update` | `update` | `due`, `pinned` |
 
 ## Événements
 
@@ -49,7 +53,7 @@ Sur l'élément, ou sur une partie (`partie: attribut`). Une liste de valeurs es
 
 Chaque nœud stylable, en `[data-part="…"]`.
 
-`loading` · `error` · `retry` · `section` · `section-title` · `mac-list` · `mac-item` · `mac` · `tile` · `mac-words` · `mac-name` · `mac-word` · `see-system` · `hero` · `hero-body` · `badge` · `hero-name` · `hero-why` · `hero-act` · `add` · `line` · `bar` · `filters` · `filter` · `search` · `search-icon` · `search-input` · `cards` · `card-item` · `card` · `card-words` · `card-name` · `card-summary` · `soon` · `empty`
+`loading` · `error` · `retry` · `section` · `section-title` · `mac-list` · `mac-item` · `mac` · `tile` · `mac-words` · `mac-name` · `mac-word` · `see-system` · `hero` · `hero-body` · `badge` · `hero-name` · `hero-why` · `hero-act` · `add` · `line` · `bar` · `filters` · `filter` · `search` · `search-icon` · `search-input` · `cards` · `card-item` · `card` · `card-words` · `card-name` · `card-summary` · `soon` · `empty` · `tabs-bar` · `tabs` · `tab` · `tab-word` · `tab-n` · `uses` · `uses-label` · `uses-all` · `chip` · `chip-tick` · `chip-name` · `legend` · `legend-on` · `legend-dot` · `legend-words` · `update`
 
 ## Le styliser
 

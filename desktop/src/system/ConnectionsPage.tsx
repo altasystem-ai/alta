@@ -7,6 +7,7 @@ import type { CatalogChart, SystemDocument } from "@altasystem/ui-core";
 import { CONNECTION_VIEWS, systemHash, type ConnectionView } from "../chrome/pages";
 import { connectionPageOf } from "./connection-pages";
 import { tr, type Key, type Lang } from "../i18n/strings";
+import "./accounts.css";
 
 type ListEl = HTMLElement & { view?: { doc: SystemDocument | null; catalog: CatalogChart[] } };
 
@@ -19,7 +20,10 @@ export function actionHash(d: { do?: string; chart?: string; step?: string }): s
   return undefined;
 }
 
-export function ConnectionsPage({ view, lang, doc, catalog }: { view: ConnectionView; lang: Lang; doc: SystemDocument | null; catalog: CatalogChart[] }) {
+/** `action`: the button beside the title (AccountsPage.tsx: add one); `aside`: what goes beside the list (the accounts' defaults). */
+export function ConnectionsPage({ view, lang, doc, catalog, action, aside }: {
+  view: ConnectionView; lang: Lang; doc: SystemDocument | null; catalog: CatalogChart[]; action?: React.ReactNode; aside?: React.ReactNode;
+}) {
   const box = useRef<HTMLDivElement>(null);
   const el = useRef<ListEl | null>(null);
   useEffect(() => {
@@ -41,14 +45,20 @@ export function ConnectionsPage({ view, lang, doc, catalog }: { view: Connection
   return (
     <>
       <p className="eyebrow">{tr(lang, "system.crumb", { page: tr(lang, `nav.system.${view}` as Key) })}</p>
-      <h1>{tr(lang, `system.${view}.title` as Key)}</h1>
+      <div className="system-head">
+        <h1>{tr(lang, `system.${view}.title` as Key)}</h1>
+        {action}
+      </div>
       <p className="lead">{tr(lang, `system.${view}.lead` as Key)}</p>
       {own.length > 0 && (
         <p className="system-connection-pages">
           {own.map(c => <a key={c.id} className="setup-button" data-connection={c.id} href={systemHash({ view, connection: c.id })}>{tr(lang, "system.connection.open", { title: c.title[lang] })}</a>)}
         </p>
       )}
-      <div className="system-connections" ref={box} />
+      <div className="system-connections-wrap" data-aside={aside ? "" : undefined}>
+        <div className="system-connections" ref={box} />
+        {aside}
+      </div>
     </>
   );
 }
