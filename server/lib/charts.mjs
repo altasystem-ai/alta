@@ -286,4 +286,20 @@ export function archiveSlot(sub) {
   };
 }
 
+/** The folder of the archive under which an instance's removal keeps what it takes away (its release record, its
+ *  history, its agents' workspaces): `alta-charts/<id>`, or `spaces/<space>/alta-charts/<id>` outside `default`. */
+export const releaseArchiveSub = (id, scope) => (scope === MACHINE || scope === DEFAULT_SPACE ? `alta-charts/${id}` : `spaces/${scope}/alta-charts/${id}`);
+
+/**
+ * Today's folder of the archive of an installed chart's instance (alta-chart §15): { dir (absolute), shown (`~/…`) },
+ * or null when the chart is not installed there.
+ */
+export function releaseArchive(id, space) {
+  if (!CHART_ID.test(String(id ?? ""))) return null;
+  const scope = releaseScope(id, space);
+  if (!scope) return null;
+  const rel = join(".local/share/archive", new Date().toISOString().slice(0, 10), releaseArchiveSub(id, scope));
+  return { dir: join(HOME, rel), shown: `~/${rel}` };
+}
+
 export const exists = existsSync;

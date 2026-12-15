@@ -162,8 +162,12 @@ describe("two spaces, each with a director and a marketer, on the fake OpenClaw"
         expect(cfg[`agents.entries.${agent}.subagents`]).toEqual({ allowAgents: [agent] });
       }
     }
-    // The setting a second space needs: other agents' sessions are not readable.
+    // The setting a second space needs: other agents' sessions are not readable. It is global to OpenClaw: the first
+    // instance whose step changed it keeps the value before (not set) in its release; the others found it set.
     expect(cfg["tools.sessions.visibility"]).toBe("agent");
+    expect(json(state("spaces", A, "charts/team-lead/release.json")).separation).toEqual({ "tools.sessions.visibility": { set: false } });
+    for (const [space, chart] of [[A, "marketing-machine"], [B, "team-lead"], [B, "marketing-machine"]])
+      expect(json(state("spaces", space, "charts", chart, "release.json")).separation, `${space}/${chart}`).toBeUndefined();
   });
 
   let docA = "";
@@ -289,11 +293,30 @@ describe("two spaces, each with a director and a marketer, on the fake OpenClaw"
   });
 
   it("9. removing marketing-machine from one space leaves the rest; removing a space stops its threads and archives its folders", async () => {
+    // What the marketer wrote in its workspace: OpenClaw deletes the workspace with the agent (the fake as the real one),
+    // so the removal copies it into the archive of the removed instance first.
+    const ws = join(HOME, ".openclaw", `workspace-${B}--marketer`);
+    mkdirSync(join(ws, "memory"), { recursive: true });
+    writeFileSync(join(ws, "memory", "notes.md"), "The spring range sells best on Fridays.\n");
+    const wsFiles = execFileSync("find", [ws, "-type", "f"], { encoding: "utf8" }).trim().split("\n").map(f => f.slice(ws.length + 1)).sort();
     expect((await post("/api/charts/remove", { id: "marketing-machine", space: B })).body).toMatchObject({ quest: `core.${B}.marketing-machine.remove` });
     const rm = await quest(B, "marketing-machine", "remove");
+    const archiveOf = `.local/share/archive/${new Date().toISOString().slice(0, 10)}/spaces/${B}/alta-charts/marketing-machine`;
+    const card = (await post("/api/runs/plan", { quest: rm.uid, step: "undo-agent", values: {} })).body.card;
+    expect(card.body.en).toContain(`~/${archiveOf}/workspace-${B}--marketer.<time>/`);
+    expect(card.body.en).toContain("OpenClaw deletes its folder");
+    expect(card.body.fr).toContain("OpenClaw efface son dossier");
     for (const s of rm.steps.filter((x: any) => x.run)) await runStep(rm, s.id);
     expect((await post("/api/charts/forget", { id: "marketing-machine", space: B })).status).toBe(200);
     expect(ocAgents()).not.toContain(`${B}--marketer`);
+    expect(existsSync(ws)).toBe(false);
+    expect(existsSync(join(HOME, ".openclaw/agents", `${B}--marketer`))).toBe(false);   // the empty folder OpenClaw left
+    const copies = readdirSync(join(HOME, archiveOf)).filter(f => f.startsWith(`workspace-${B}--marketer.`));
+    expect(copies).toHaveLength(1);
+    const copy = join(HOME, archiveOf, copies[0]);
+    expect(execFileSync("find", [copy, "-type", "f"], { encoding: "utf8" }).trim().split("\n").map(f => f.slice(copy.length + 1)).sort()).toEqual(wsFiles);
+    expect(readFileSync(join(copy, "memory", "notes.md"), "utf8")).toContain("Fridays");
+    expect(readdirSync(join(HOME, archiveOf)).some(f => f.startsWith("release."))).toBe(true);   // beside the release record
     expect(ocAgents()).toEqual(expect.arrayContaining([`${B}--director`, `${A}--director`, `${A}--marketer`]));
     expect(oc()["mcp.servers"][altaName(B, "marketing-machine")]).toBeUndefined();
     expect(oc()["mcp.servers"][altaName(A, "marketing-machine")]).toBeDefined();
@@ -310,6 +333,8 @@ describe("two spaces, each with a director and a marketer, on the fake OpenClaw"
     for (const chart of ["marketing-machine", "team-lead"]) {
       await post("/api/charts/remove", { id: chart, space: A });
       const q = await quest(A, chart, "remove");
+      // B's director still needs the global setting: it stays, and the value before goes to B's instance.
+      expect(q.steps.map((x: any) => x.id)).not.toContain("undo-separate-tools-sessions-visibility");
       for (const s of q.steps.filter((x: any) => x.run)) await runStep(q, s.id);
       expect((await post("/api/charts/forget", { id: chart, space: A })).status).toBe(200);
     }
@@ -329,6 +354,24 @@ describe("two spaces, each with a director and a marketer, on the fake OpenClaw"
     expect(JSON.stringify((await get(`/api/threads?space=${A}&state=waiting`)).body)).not.toContain(waiting);
     expect(ocAgents()).toEqual(expect.arrayContaining([`${B}--director`]));
     expect(ocAgents().some(a => a.startsWith(`${A}--`))).toBe(false);
+    expect(oc()["tools.sessions.visibility"]).toBe("agent");
+    expect(json(state("spaces", B, "charts/team-lead/release.json")).separation).toEqual({ "tools.sessions.visibility": { set: false } });
+  }, 120000);
+
+  it("10. removing the last instance that needs the global setting of the runtime puts its value before back", async () => {
+    await post("/api/charts/remove", { id: "team-lead", space: B });
+    const q = await quest(B, "team-lead", "remove");
+    const ids = q.steps.map((x: any) => x.id);
+    expect(ids.at(-1)).toBe("undo-separate-tools-sessions-visibility");
+    const step = q.steps.at(-1);
+    expect(step.run).toEqual({ do: "runtime.config-unset", args: { path: "tools.sessions.visibility" } });
+    expect(step.check).toEqual({ type: "chart", id: "team-lead", undone: "undo-separate-tools-sessions-visibility", space: B });
+    const card = (await post("/api/runs/plan", { quest: q.uid, step: step.id, values: {} })).body.card;
+    expect(card.body.en).toContain("global to OpenClaw");
+    expect(card.body.fr).toContain("global à OpenClaw");
+    for (const s of q.steps.filter((x: any) => x.run)) await runStep(q, s.id);
+    expect((await post("/api/charts/forget", { id: "team-lead", space: B })).status).toBe(200);
+    expect(Object.hasOwn(oc(), "tools.sessions.visibility") && oc()["tools.sessions.visibility"] !== null).toBe(false);
   }, 120000);
 
   // Neither team-lead nor marketing-machine has a review marked agreeable (alta-flow-0.1, RFC 0022): no standing

@@ -461,8 +461,8 @@ alta world template my-agent --json
           "fr": "Retirer My Agent"
         },
         "summary": {
-          "en": "Each change is undone, the newest first. What it made goes to the archive, never deleted.",
-          "fr": "Chaque changement est défait, le plus récent d'abord. Ce qu'il a créé part aux archives, jamais effacé."
+          "en": "Each change is undone, the newest first. What an agent wrote is copied to the archive before the runtime deletes the agent; each card says what goes to the archive and what the runtime deletes.",
+          "fr": "Chaque changement est défait, le plus récent d'abord. Ce qu'un agent a écrit est copié aux archives avant que le runtime efface l'agent ; chaque carte dit ce qui part aux archives et ce que le runtime efface."
         },
         "reward": {
           "xp": 0

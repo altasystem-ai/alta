@@ -224,7 +224,7 @@ export const COMMANDS: readonly CommandSpec[] = [
     ],
     docs: `${DOCS_URL}/reference/cli/rollback` },
   { verb: "uninstall", usage: "alta uninstall <chart|folder> [--space <id>] [--yes] [--server <url>] [--timeout <s>]",
-    summary: "runs each part's undo in reverse order, then moves the release record to the archive (nothing is deleted)",
+    summary: "runs each part's undo in reverse order (an agent's workspace is copied to the archive before the runtime deletes the agent), then moves the release record to the archive",
     args: [{ name: "chart|folder", required: true, description: "The id of an installed chart, or its folder (the id its chart.json says)." }],
     options: [{ ...SPACE_OPT, description: "The space of the release to remove (its id). Absent: the chart installed once per machine, else the one of default. Refused while another chart of the space requires the role it holds (RoleNeeded)." }, { name: "yes", type: "flag", description: "The owner's yes. Without it, nothing changes." }, ...SERVER_OPTS],
     examples: [{ title: "Uninstall a release", command: "alta uninstall morning-brief --yes", server: true }, { title: "Uninstall it from one space", command: "alta uninstall social-posts --space atelier-nord --yes", server: true }],
