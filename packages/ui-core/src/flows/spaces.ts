@@ -71,7 +71,12 @@ export interface SpaceProfile { space: string; blocks: Record<string, ProfileBlo
 /** A row of `GET /api/spaces/<space>/documents`: never a whole text. */
 export type DocumentRow = IndexedRow;
 /** The filters of `GET /api/spaces/<space>/documents`. */
-export interface DocumentQuery { q?: string; kind?: string; about?: string; since?: string; by?: string; thread?: string; status?: DocumentStatus; n?: number }
+export interface DocumentQuery { q?: string; kind?: string; about?: string; since?: string; by?: string; thread?: string; status?: DocumentStatus; n?: number; from?: number }
+/**
+ * One page of `GET /api/spaces/<space>/documents`: its rows, how many the whole search has, the `from` of the next page
+ * (none: the last), and the kinds and authors of every document of the space (a page's filters).
+ */
+export interface DocumentPage { rows: DocumentRow[]; total: number; next?: number; choices: { kinds: string[]; by: string[] } }
 /** One document (`GET /api/spaces/<space>/documents/<id>`): its header (never its seal), its status, its text. */
 export interface DocumentView { header: Omit<DocumentHeader, "seal">; status: DocumentStatus; body: string }
 
@@ -100,8 +105,10 @@ export interface SpacesSource {
   remove(space: string, digest: string): Promise<SpaceRemoved>;
   /** `GET /api/spaces/<space>/profile`. */
   profile(space: string): Promise<SpaceProfile>;
-  /** `GET /api/spaces/<space>/documents`. */
+  /** `GET /api/spaces/<space>/documents`: the rows of one page. */
   documents(space: string, q?: DocumentQuery): Promise<DocumentRow[]>;
+  /** `GET /api/spaces/<space>/documents`: one page, with its total, where the next starts, and the filters' choices. */
+  documentPage(space: string, q?: DocumentQuery): Promise<DocumentPage>;
   /** `GET /api/spaces/<space>/documents/<id>`. */
   document(space: string, id: string): Promise<DocumentView>;
   /** `GET /api/threads?space=&state=&n=`. */
@@ -158,6 +165,8 @@ export function spacesSourceOver(transport: Transport, o: { token?: () => string
     remove: (space, digest) => call<{ removed: SpaceRemoved }>("POST", `/api/spaces/${enc(space)}/remove`, { digest }).then(r => r.removed),
     profile: space => call<SpaceProfile>("GET", `/api/spaces/${enc(space)}/profile`),
     documents: (space, q = {}) => call<{ rows: DocumentRow[] }>("GET", `/api/spaces/${enc(space)}/documents${query({ ...q })}`).then(r => r.rows ?? []),
+    documentPage: (space, q = {}) => call<Partial<DocumentPage>>("GET", `/api/spaces/${enc(space)}/documents${query({ ...q })}`)
+      .then(r => ({ rows: r.rows ?? [], total: r.total ?? (r.rows ?? []).length, ...(r.next !== undefined ? { next: r.next } : {}), choices: { kinds: r.choices?.kinds ?? [], by: r.choices?.by ?? [] } })),
     document: (space, id) => call<DocumentView>("GET", `/api/spaces/${enc(space)}/documents/${enc(id)}`),
     threads: (space, t = {}) => call<ThreadsList>("GET", `/api/threads${query({ space, state: t.state, n: t.n })}`),
     thread: id => call<ThreadView>("GET", `/api/threads/${enc(id)}`),

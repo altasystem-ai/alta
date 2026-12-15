@@ -29,14 +29,6 @@ export function whoWrote(r: Pick<DocumentRow, "kind" | "by" | "agent">): Who {
   return { key: "who.agent", by: r.by, ...(r.agent ? { agent: r.agent } : {}) };
 }
 
-/** The kinds and the authors (`by`) of the rows read, sorted, for the filters. */
-export function filterChoices(rows: readonly Pick<DocumentRow, "kind" | "by">[]): { kinds: string[]; by: string[] } {
-  return { kinds: [...new Set(rows.map(r => r.kind))].sort(), by: [...new Set(rows.map(r => r.by))].sort() };
-}
-
-/** The rows written by `by` (the route filters by words, kind and status; not by author). */
-export const byAuthor = <R extends Pick<DocumentRow, "by">>(rows: readonly R[], by: string | undefined): R[] => (by ? rows.filter(r => r.by === by) : [...rows]);
-
 /** The documents that dispute a block, as the server marked them (`status: "disputed"`, `disputes: <key>`). */
 export const disputing = (rows: readonly DocumentRow[], key: string): DocumentRow[] => rows.filter(r => r.status === "disputed" && r.disputes === key);
 

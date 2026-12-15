@@ -1,7 +1,8 @@
 // `alta knowledge`: what a space knows (docs/standards/alta-knowledge-0.1.md §9), through the machine's server.
 //
 //   alta knowledge show <space>             each block of the profile (its state, its text, a proposal) and the newest documents
-//   alta knowledge search <space> <words…>  the documents that hold these words, confirmed first
+//   alta knowledge search <space> <words…> [--from n]
+//                                           the documents that hold these words, confirmed first, 20 at a time
 //   alta knowledge confirm <space> <block>  confirm the proposal of a block: shown, then a typed yes on a terminal
 //   alta knowledge reindex <space>          rebuild the index and the word index from the documents' headers
 //
@@ -20,6 +21,8 @@ const STATUS: Record<string, string> = { current: "", stale: "out of date", repl
 
 export interface KnowledgeOptions {
   json?: boolean; server?: string;
+  /** search: the rank of the first row shown, from 0. */
+  from?: string;
   /** Asks the owner a question on the terminal and resolves to the line typed; absent: no terminal. */
   ask?: (question: string) => Promise<string>;
 }
@@ -36,6 +39,7 @@ export async function knowledge(sub: string | undefined, words: string[], o: Kno
   if (!space || !SPACE.test(space)) return usage();
   if ((sub === "show" || sub === "reindex") && rest.length) return usage();
   if (sub === "search" && !rest.length) return usage();
+  if (o.from !== undefined && (sub !== "search" || !/^\d{1,4}$/.test(o.from))) { io.err("--from: a whole number from 0, with search only"); return 2; }
   if (sub === "confirm" && (rest.length !== 1 || !BLOCK.test(rest[0]))) return usage();
   const s = server(o.server);
   if (typeof s === "string") { io.err(s); return 2; }
@@ -75,11 +79,17 @@ async function show(s: Server, space: string, o: KnowledgeOptions, io: ChartIO):
 }
 
 async function search(s: Server, space: string, q: string, o: KnowledgeOptions, io: ChartIO): Promise<number> {
-  const r = await s.get(`/api/spaces/${space}/documents?q=${encodeURIComponent(q)}&n=20`);
+  const from = Number(o.from ?? 0);
+  const r = await s.get(`/api/spaces/${space}/documents?q=${encodeURIComponent(q)}&n=20&from=${from}`);
   if (r.status !== 200) { io.err(`${s.base}: ${why(r.body)}`); return 1; }
   const rows = (r.body.rows ?? []) as Json[];
-  if (o.json) { io.out(JSON.stringify(rows, null, 2)); return 0; }
-  io.out(rows.length ? rows.map(x => `${docLine(x)}\n    ${one(x.excerpt, 200)}`).join("\n") : `no document of ${space} holds these words`);
+  if (o.json) { io.out(JSON.stringify({ rows, total: r.body.total, ...(r.body.next !== undefined ? { next: r.body.next } : {}) }, null, 2)); return 0; }
+  if (!rows.length) { io.out(from ? `no document of ${space} past the ${from} first ones holds these words` : `no document of ${space} holds these words`); return 0; }
+  const total = Number(r.body.total ?? rows.length);
+  const tail = r.body.next !== undefined
+    ? `${from + 1} to ${from + rows.length} of ${total}; the next ones: alta knowledge search ${space} ${q} --from ${r.body.next}`
+    : `${from + 1} to ${from + rows.length} of ${total}`;
+  io.out([...rows.map(x => `${docLine(x)}\n    ${one(x.excerpt, 200)}`), tail].join("\n"));
   return 0;
 }
 
