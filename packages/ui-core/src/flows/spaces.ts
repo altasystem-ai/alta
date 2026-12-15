@@ -11,7 +11,7 @@
 //
 // The shapes are the core's own (core/system/document.ts, core/decisions/queue.ts, core/threads/thread.ts,
 // core/knowledge/*, core/spaces/spaces.ts); the routes' answers are declared below as their standards give them.
-import type { SystemDocument, SystemRelease, SystemSpace, HealthStatus, SyncStatus } from "../../../../core/system/document";
+import type { SystemDocument, SystemRelease, SystemSpace, SystemProject, HealthStatus, SyncStatus } from "../../../../core/system/document";
 import type { Decisions, Decision, Closed, Waiting } from "../../../../core/decisions/queue";
 import type { Thread, ThreadResultState } from "../../../../core/threads/thread";
 import type { DocumentHeader, DocumentStatus } from "../../../../core/knowledge/document";
@@ -24,7 +24,7 @@ import { PROVIDERS } from "../../../../core/charts/needs";
 import { callerOver, fetchTransport, type ClientOptions, type Transport } from "../client";
 import type { Text } from "../model";
 
-export type { Decisions, Decision, Closed, Waiting, Thread, ThreadResultState, DocumentHeader, DocumentStatus, BlockState, BlockReason, Space, Talk, TalkFor, SystemSpace };
+export type { Decisions, Decision, Closed, Waiting, Thread, ThreadResultState, DocumentHeader, DocumentStatus, BlockState, BlockReason, Space, Talk, TalkFor, SystemSpace, SystemProject };
 export { TALK_FOR, TALK_ID, SPACE_TITLE_MAX, DEFAULT_SPACE, LEAD_ROLE, isSpaceId };
 
 // ---------------------------------------------------------------- the routes' answers
@@ -39,6 +39,26 @@ export interface SpaceRemovePlan {
 }
 /** What a removal did (`POST /api/spaces/<space>/remove`). */
 export interface SpaceRemoved { id: string; archived: string[]; agreementsEnded: number }
+
+/** A project of a space as the spaces file writes it (RFC 0029 §2): only `GET /api/spaces/<space>/projects` gives its
+ *  path, to the owner's own page; the machine's document never does. */
+export interface Project { id: string; title: string; path: string; createdAt: string }
+/** What a project adds (`POST /api/spaces/<space>/projects`): the id proposed from the title, the folder. */
+export interface ProjectAsk { id: string; title: string; path: string }
+/** The refusals of a project's registration (RFC 0029 §2), as the server's `reason` says them. */
+export const PROJECT_REFUSALS = ["ProjectPathTaken", "ProjectPathRefused"] as const;
+export type ProjectRefusal = (typeof PROJECT_REFUSALS)[number];
+/** The plan of a project's removal (`POST /api/spaces/<space>/projects/<project>/remove/plan`, RFC 0029 §7): its
+ *  instances removed first, each with its own plan, then the project taken out of the spaces file. The folder is never
+ *  moved or deleted. `digest` is what the removal sends back. */
+export interface ProjectRemovePlan {
+  project: { id: string; title: string };
+  instances: { chart: string; removing?: true }[];
+  steps?: { id: string; do?: string; [k: string]: unknown }[];
+  digest: string;
+}
+/** What a project's removal did (`POST …/remove`). */
+export interface ProjectRemoved { id: string; [k: string]: unknown }
 
 /** A block of a space's profile as `GET /api/spaces/<space>/profile` gives it: its state, its texts, who declares it. */
 export interface ProfileBlock {
@@ -85,6 +105,16 @@ export interface SpacesSource {
   threads(space: string, o?: { state?: "waiting" | "closed"; n?: number }): Promise<ThreadsList>;
   /** `GET /api/threads/<id>`. */
   thread(id: string): Promise<ThreadView>;
+  /** `GET /api/spaces/<space>/projects`: the projects with their folder, for the owner's page only. */
+  projects(space: string): Promise<Project[]>;
+  /** `POST /api/spaces/<space>/projects { id, title, path }` (capability install): 409 ProjectPathTaken, 400 ProjectPathRefused. */
+  addProject(space: string, p: ProjectAsk): Promise<Project>;
+  /** `POST /api/spaces/<space>/projects/<project>/title { title }` (capability install). */
+  renameProject(space: string, project: string, title: string): Promise<Project>;
+  /** `POST /api/spaces/<space>/projects/<project>/remove/plan`: what a project's removal does, read only. */
+  removeProjectPlan(space: string, project: string): Promise<ProjectRemovePlan>;
+  /** `POST /api/spaces/<space>/projects/<project>/remove { digest }` (capability install): the folder stays as it is. */
+  removeProject(space: string, project: string, digest: string): Promise<ProjectRemoved>;
   /** `demo` for the demo's source (the pages say they show an example). */
   mode(): "live" | "demo";
 }
@@ -116,6 +146,11 @@ export function spacesSourceOver(transport: Transport, o: { token?: () => string
     document: (space, id) => call<DocumentView>("GET", `/api/spaces/${enc(space)}/documents/${enc(id)}`),
     threads: (space, t = {}) => call<ThreadsList>("GET", `/api/threads${query({ space, state: t.state, n: t.n })}`),
     thread: id => call<ThreadView>("GET", `/api/threads/${enc(id)}`),
+    projects: space => call<{ projects: Project[] }>("GET", `/api/spaces/${enc(space)}/projects`).then(r => r.projects ?? []),
+    addProject: (space, p) => call<{ project: Project }>("POST", `/api/spaces/${enc(space)}/projects`, { id: p.id, title: p.title, path: p.path }).then(r => r.project),
+    renameProject: (space, project, title) => call<{ project: Project }>("POST", `/api/spaces/${enc(space)}/projects/${enc(project)}/title`, { title }).then(r => r.project),
+    removeProjectPlan: (space, project) => call<{ plan: ProjectRemovePlan }>("POST", `/api/spaces/${enc(space)}/projects/${enc(project)}/remove/plan`, {}).then(r => r.plan),
+    removeProject: (space, project, digest) => call<{ removed: ProjectRemoved }>("POST", `/api/spaces/${enc(space)}/projects/${enc(project)}/remove`, { digest }).then(r => r.removed),
     mode: () => "live",
   };
 }
@@ -132,10 +167,15 @@ export interface InstanceRow {
   lead: boolean;
   agents: InstanceAgent[];
 }
+/** One project of a space (RFC 0029 §8): the document's fields (never a path) and its project instances. */
+export interface ProjectRow extends SystemProject { instances: InstanceRow[] }
 /** One space of the list: the document's fields, its instances (the lead first), and what waits (the queue's count). */
 export interface SpaceRow {
   id: string; title: string; sync: SyncStatus; health: HealthStatus;
+  /** Its instances of space scope; a project instance is under its project. */
   instances: InstanceRow[];
+  /** Its projects, in the document's order, each with its instances. */
+  projects: ProjectRow[];
   missing: { chart: string; role: string }[];
   /** The queue's `waiting.spaces[id]`; undefined when no queue was read. */
   waiting?: number;
@@ -147,11 +187,12 @@ export interface SpacesView { spaces: SpaceRow[]; waiting?: number }
 
 const agentId = (id: string) => id.split("/").slice(4).join("/") || id;
 
-/** The instances of one space, from its releases: the lead first, then by chart. */
-export function spaceInstances(doc: Pick<SystemDocument, "releases" | "spaces">, space: string): InstanceRow[] {
+/** The instances of one space, from its releases: the lead first, then by chart. Without `project`, those of space
+ *  scope; with it, the project instances of that project (they hold no role, RFC 0029 §3). */
+export function spaceInstances(doc: Pick<SystemDocument, "releases" | "spaces">, space: string, project?: string): InstanceRow[] {
   const s = doc.spaces.find(x => x.id === space);
-  const rolesOf = (chart: string) => Object.entries(s?.roles ?? {}).filter(([, h]) => h.chart === chart).map(([r]) => r).sort();
-  return doc.releases.filter((r: SystemRelease) => r.space === space).map(r => {
+  const rolesOf = (chart: string) => (project !== undefined ? [] : Object.entries(s?.roles ?? {}).filter(([, h]) => h.chart === chart).map(([r]) => r).sort());
+  return doc.releases.filter((r: SystemRelease) => r.space === space && r.project === project).map(r => {
     const roles = rolesOf(r.chart);
     return {
       chart: r.chart, version: r.version, sync: r.sync, health: r.health, roles, lead: roles.includes(LEAD_ROLE),
@@ -166,6 +207,7 @@ export function spacesView(doc: Pick<SystemDocument, "releases" | "spaces">, que
     ...(queue ? { waiting: queue.waiting.total } : {}),
     spaces: doc.spaces.map(s => ({
       id: s.id, title: s.title, sync: s.sync, health: s.health, instances: spaceInstances(doc, s.id), missing: s.missing ?? [],
+      projects: (s.projects ?? []).map(p => ({ id: p.id, title: p.title, sync: p.sync, health: p.health, instances: spaceInstances(doc, s.id, p.id) })),
       ...(queue ? { waiting: queue.waiting.spaces[s.id] ?? 0 } : {}), ...(s.knowledge ? { knowledge: s.knowledge } : {}),
       removable: s.id !== DEFAULT_SPACE,
     })),
@@ -193,6 +235,13 @@ export function spaceIdFrom(title: string, taken: readonly string[] = []): strin
   }
   return "";
 }
+
+/** An id proposed for a project from its title: the grammar and reserved words of a space id (RFC 0029 §2), unique in
+ *  its space (`taken`: the ids of its projects). */
+export const projectIdFrom = (title: string, taken: readonly string[] = []): string => spaceIdFrom(title, taken);
+
+/** The id of a project instance (RFC 0029 §3): `<space>/<chart>@<project>`. */
+export const projectInstanceId = (space: string, chart: string, project: string): string => `${space}/${chart}@${project}`;
 
 /** The channel providers a group may use (`talk.provider`): the provider table's channels, with their names. */
 export const channelProviders = (): { id: string; label: Text }[] =>

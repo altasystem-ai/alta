@@ -22,7 +22,11 @@
         ],
         "documents": {"total": 4, "stale": 0, "disputed": 0, "bytes": 741},
         "search": "words"
-      }
+      },
+      "projects": [
+        { "id": "site", "title": "Site", "sync": "synced", "health": "healthy" },
+        { "id": "app", "title": "App", "sync": "synced", "health": "healthy" }
+      ]
     }
   ],
   "releases": [

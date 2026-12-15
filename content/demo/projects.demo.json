@@ -1,0 +1,8 @@
+{
+  "$comment": "The projects of the demo machine's example space as GET /api/spaces/<space>/projects gives them (RFC 0029 §2): the only answer that carries a project's folder, for the owner's own page. The machine's document (system.demo.json) names the same projects, never their path.",
+  "space": "bakery",
+  "projects": [
+    { "id": "site", "title": "Site", "path": "/Users/maya/code/corner-bakery-site", "createdAt": "2026-12-14T11:00:00Z" },
+    { "id": "app", "title": "App", "path": "/Users/maya/code/corner-bakery-app", "createdAt": "2026-12-14T11:02:00Z" }
+  ]
+}

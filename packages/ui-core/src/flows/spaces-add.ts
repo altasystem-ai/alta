@@ -18,7 +18,7 @@ import type { Text } from "../model";
 
 /** A row of `GET /api/charts?space=`: where the chart would be installed, what its space lacks, the roles it brings. */
 export type SpaceChart = ListedChart & {
-  /** `machine`, or the space named. */
+  /** `machine`, the space named, or `project` for a chart installed once per project of the space (RFC 0029 §3). */
   scope?: string;
   /** What its space lacks (RFC 0020 §4): greyed, never hidden. */
   blocked?: { state: "Blocked"; reason: "RoleMissing" | "ConnectionMissing" | string; detail?: string; roles?: string[]; servers?: string[] };
@@ -62,12 +62,16 @@ export function whyNot(c: SpaceChart): AddWhy | undefined {
   return undefined;
 }
 
+/** The scope word a catalog gives a chart installed once per project (RFC 0029 §3). */
+export const PROJECT_SCOPE = "project";
+
 /**
  * The charts of the catalog that go in the space `space` (scope `space`, as the server says), each with its role,
- * what it needs and why it cannot be added yet: the lead first, then those that can be added, then the others.
+ * what it needs and why it cannot be added yet: the lead first, then those that can be added, then the others. With
+ * `project`, the charts installed once per project instead (scope `project`), as the catalog of that project says them.
  */
-export function addRows(catalog: readonly SpaceChart[], space: string): AddRow[] {
-  return catalog.filter(c => c.scope === space).map(c => {
+export function addRows(catalog: readonly SpaceChart[], space: string, project?: string): AddRow[] {
+  return catalog.filter(c => (project !== undefined ? c.scope === PROJECT_SCOPE : c.scope === space)).map(c => {
     const roles = Object.keys(c.roles ?? {}).sort((a, b) => Number(b === LEAD_ROLE) - Number(a === LEAD_ROLE) || a.localeCompare(b));
     const not = whyNot(c);
     return {
@@ -137,8 +141,12 @@ export interface TalkPick { chart: string; need: string; talk: string; provider:
  * is named (alta-spaces-0.1 §7). `talk`: the groups picked, each sent once its need is bound to the group's provider
  * (`POST /api/charts/answer { id, space, need, talk }`) after the consent wrote the release; `said` hears the answer.
  */
-export function spaceClient(base: AltaClient, space: string, o: { transport?: Transport; token?: () => string; talk?: () => readonly TalkPick[]; said?(pick: TalkPick, error?: unknown): void } = {}): AltaClient {
-  const call = callerOver(o.transport ?? fetchTransport(), { token: o.token });
+export function spaceClient(base: AltaClient, space: string, o: { transport?: Transport; token?: () => string; talk?: () => readonly TalkPick[]; said?(pick: TalkPick, error?: unknown): void; project?: string } = {}): AltaClient {
+  const call0 = callerOver(o.transport ?? fetchTransport(), { token: o.token });
+  // A project instance (RFC 0029 §3): `project` goes next to `space` in every request about the instance.
+  const call = <T,>(method: Parameters<typeof call0>[0], path: string, body?: unknown): Promise<T> =>
+    call0<T>(method, path, o.project !== undefined && body && typeof body === "object" ? { ...(body as object), project: o.project } : body);
+  const where = `space=${encodeURIComponent(space)}${o.project !== undefined ? `&project=${encodeURIComponent(o.project)}` : ""}`;
   const sent = new Set<string>();
   const bound = new Map<string, string>();
   const consented = new Set<string>();
@@ -169,7 +177,7 @@ export function spaceClient(base: AltaClient, space: string, o: { transport?: Tr
     },
     chartChangePlan: a => call("POST", "/api/charts/change/plan", { ...a, space }),
     chartChange: a => call("POST", "/api/charts/change", { ...a, space }),
-    chartHistory: id => call("GET", `/api/charts/history?id=${encodeURIComponent(id)}&space=${encodeURIComponent(space)}`),
+    chartHistory: id => call("GET", `/api/charts/history?id=${encodeURIComponent(id)}&${where}`),
     chartRemove: id => call("POST", "/api/charts/remove", { id, space }),
     chartForget: id => call("POST", "/api/charts/forget", { id, space }),
     chartInstall: a => call("POST", "/api/charts/install", { ...a, space }),
@@ -179,7 +187,8 @@ export function spaceClient(base: AltaClient, space: string, o: { transport?: Tr
 
 /** The catalog of one space (`GET /api/charts?space=<id>`): 404 for a space not on the machine. */
 export interface SpaceCatalogSource {
-  catalog(space: string): Promise<SpaceChart[]>;
+  /** With `project`: `GET /api/charts?space=<id>&project=<id>`, what is installed in that project. */
+  catalog(space: string, project?: string): Promise<SpaceChart[]>;
   mode(): "live" | "demo";
 }
 
@@ -191,7 +200,7 @@ export function spaceCatalogSource(o: ClientOptions = {}): SpaceCatalogSource {
 export function spaceCatalogSourceOver(transport: Transport, o: { token?: () => string } = {}): SpaceCatalogSource {
   const call = callerOver(transport, o);
   return {
-    catalog: space => call<{ charts?: SpaceChart[] }>("GET", `/api/charts?space=${encodeURIComponent(space)}`).then(r => r.charts ?? []),
+    catalog: (space, project) => call<{ charts?: SpaceChart[] }>("GET", `/api/charts?space=${encodeURIComponent(space)}${project !== undefined ? `&project=${encodeURIComponent(project)}` : ""}`).then(r => r.charts ?? []),
     mode: () => "live",
   };
 }
