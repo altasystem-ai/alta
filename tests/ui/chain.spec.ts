@@ -128,6 +128,25 @@ test("the heads: done steps are buttons that unfold to read; Up and Down move be
   await expect(cell.locator('[data-part="step"][data-state="next"] button')).toHaveCount(0);
 });
 
+test("the focus moves to the step to do now, never from a field the person put it in meanwhile", async ({ page }) => {
+  await open(page, "page=kitchen&only=step-chain");
+  const chain = page.locator('[data-cell="prepare your Mac"] alta-step-chain');
+  await expect(chain.locator('[data-part="step"][aria-current="step"] [data-part="action"]').first()).toBeVisible();
+  // Nobody moves it: the focus goes to the current step's primary action.
+  await chain.evaluate((c: any) => { c.querySelector('button[data-part="step-head"]').focus(); c.focusCurrent(); });
+  await expect.poll(() => focused(page)).toMatch(/^action:/);
+  // The person clicks a field before the chain gets there (a password being typed): the keys stay in the field.
+  await chain.evaluate((c: any) => {
+    const field = Object.assign(document.createElement("input"), { id: "typing-here" });
+    document.body.append(field);
+    c.querySelector('button[data-part="step-head"]').focus();
+    c.focusCurrent();
+    field.focus();
+  });
+  await page.waitForTimeout(300);
+  expect(await page.evaluate(() => document.activeElement?.id)).toBe("typing-here");
+});
+
 test("the guide's line: the whole sentence in the DOM at once, typed by a clip, said once", async ({ page }) => {
   await open(page, "c=quest");
   const line = page.locator('alta-narrator-line').first();

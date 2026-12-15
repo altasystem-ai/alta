@@ -216,10 +216,17 @@ export class AltaStepChain extends AltaElement {
     if (hadFocus) this.focusCurrent();
   }
 
-  /** Puts the focus on the current step's primary action (when it appears), else on its head. */
+  /**
+   * Puts the focus on the current step's primary action (when it appears), else on its head. It waits up to 4 s for
+   * the step's body, and gives up as soon as the person puts the focus somewhere else meanwhile (a field clicked, where
+   * they type): the focus is never taken from under the keys.
+   */
   focusCurrent() {
     const until = Date.now() + 4000;
+    const from = document.activeElement;
     const tryIt = () => {
+      const now = document.activeElement;
+      if (now && now !== from && now !== document.body) return;
       const id = this.chain.get().current;
       if (!id) return;
       const body = this.nodes.get(`body-${id}`);
