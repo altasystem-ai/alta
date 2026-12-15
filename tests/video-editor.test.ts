@@ -44,6 +44,11 @@ describe("the chart passes alta lint --strict", () => {
       expect(checkFlow(flow, { files, agents: ["editor"] }), id).toEqual([]);
     }
   });
+  it("alta lint --strict passes with no warning, beside the example chart that shares its id (a flow is checked with the chart around it)", () => {
+    const r = spawnSync(process.execPath, [join(ROOT, "tools/cli/bin/alta.mjs"), "lint", "--strict", "examples/chart-agent/video-editor", "modules/video-editor"], { cwd: ROOT, encoding: "utf8" });
+    expect(r.status, r.stdout + r.stderr).toBe(0);
+    expect(r.stdout).toMatch(/0 errors, 0 warnings/);
+  });
   it("each flow carries the same copy of the shared scripts (a flow is copied alone onto the machine)", () => {
     const lib = (f: string, n: string) => readFileSync(join(MODULE, "flows", f, "scripts", n), "utf8");
     for (const f of FLOWS) expect(lib(f, "lib.mjs"), f).toBe(lib("from-rushes", "lib.mjs"));
