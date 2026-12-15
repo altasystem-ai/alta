@@ -80,6 +80,37 @@ interface SearchQuery {
 }
 ```
 
+### `MeaningHit` <Badge type="info" text="interface" />
+
+A hit of the search by meaning (§4, optional per space): a document whose paragraphs are near the query, and how near
+(the cosine of the nearest, 1 the same meaning). Below `MEANING_MIN` a hit is left out: it is not near enough to show.
+
+```ts
+interface MeaningHit { id: string; score: number }
+```
+
+### `MEANING_MIN` <Badge type="info" text="const" />
+
+```ts
+const MEANING_MIN = 0.35
+```
+
+### `MEANING_N` <Badge type="info" text="const" />
+
+The hits by meaning a search asks for at most, before its filters.
+
+```ts
+const MEANING_N = 50
+```
+
+### `FoundRow` <Badge type="info" text="type" />
+
+A row of a search: `found: "meaning"` when no word of the query is in it and its meaning is near.
+
+```ts
+type FoundRow = IndexedRow & { found?: "meaning" };
+```
+
 ### `SearchPage` <Badge type="info" text="interface" />
 
 One page of a search: its rows, how many rows the whole search has, and where the next page starts (none: the last).
@@ -108,10 +139,11 @@ function pageOf<R>(all: readonly R[], q: Pick<SearchQuery, "n" | "from">): Searc
 
 The rows a search finds (§4): confirmed first, then by the words of the query a row holds (how many of them, then
 how often), then newest. A replaced document is left out (it is read by its id). Without words, every row that fits
-the other filters, confirmed first, then newest.
+the other filters, confirmed first, then newest. With `meaning` (the hits by meaning of the same query), the rows
+that fit the filters and hold no word of the query follow, nearest first, each `found: "meaning"`.
 
 ```ts
-function searchAll(index: WordIndex, rows: readonly IndexedRow[], q: SearchQuery): IndexedRow[]
+function searchAll(index: WordIndex, rows: readonly IndexedRow[], q: SearchQuery, meaning: readonly MeaningHit[] = []): FoundRow[]
 ```
 
 ### `searchRows` <Badge type="info" text="const" />
@@ -119,5 +151,27 @@ function searchAll(index: WordIndex, rows: readonly IndexedRow[], q: SearchQuery
 One page of a search (§4): `n` rows from `from`, the whole count, and where the next page starts.
 
 ```ts
-const searchRows = (index: WordIndex, rows: readonly IndexedRow[], q: SearchQuery): SearchPage => …
+const searchRows = (index: WordIndex, rows: readonly IndexedRow[], q: SearchQuery, meaning: readonly MeaningHit[] = []): SearchPage<FoundRow> => …
+```
+
+### `PARAGRAPH_CHARS` <Badge type="info" text="const" />
+
+The paragraphs of a document a search by meaning makes a vector of (§4): its title, then its text cut at blank lines,
+short paragraphs joined up to `PARAGRAPH_CHARS`, a long one cut there; `PARAGRAPHS_MAX` at most. A file of the owner:
+its title and note, as for words.
+
+```ts
+const PARAGRAPH_CHARS = 1200
+```
+
+### `PARAGRAPHS_MAX` <Badge type="info" text="const" />
+
+```ts
+const PARAGRAPHS_MAX = 64
+```
+
+### `paragraphsOf` <Badge type="info" text="function" />
+
+```ts
+function paragraphsOf(title: string, body: string): string[]
 ```

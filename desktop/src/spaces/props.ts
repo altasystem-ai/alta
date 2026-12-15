@@ -2,7 +2,7 @@
 // the list shows it, the machine's document as last read. A part written apart (the tabs Knowledge, Decisions and
 // Threads, the page of one instance, adding a chart) takes these props and nothing else from the shell, so that it
 // never needs to edit App.tsx, chrome/pages.ts, chrome/Sidebar.tsx or i18n/strings.ts.
-import type { InstanceRow, ProjectRow, SpaceRow, SpacesSource, SystemDocument } from "@altasystem/ui-core";
+import type { AltaClient, InstanceRow, ProjectRow, SpaceRow, SpacesSource, SystemDocument } from "@altasystem/ui-core";
 import type { Lang } from "../i18n/strings";
 import type { Session } from "../journey/session";
 
@@ -20,6 +20,8 @@ export interface SpaceProps {
   go(hash: string): void;
   /** Reads the machine's document and the queue again (after a gesture that changed them). */
   refresh(): void;
+  /** The client of the run engine, for an action's plan card (the search by meaning of the tab Knowledge). */
+  client?: AltaClient;
 }
 
 /** The page of one instance (`#spaces/<space>/agents/<chart>[/<view>]`). `instance` is undefined when the space has no such chart. */

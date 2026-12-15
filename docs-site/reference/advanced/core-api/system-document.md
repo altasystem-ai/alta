@@ -385,6 +385,14 @@ The ways a space's documents are searched (alta-knowledge-0.1 §4).
 const KNOWLEDGE_SEARCH = ["words", "meaning"] as const
 ```
 
+### `MEANING_PROVIDERS` <Badge type="info" text="const" />
+
+The providers a space's search by meaning may use (the embeddings providers, alta-chart-0.1 §4a).
+
+```ts
+const MEANING_PROVIDERS = ["ollama", "openai", "voyage"] as const
+```
+
 ### `SpaceBlock` <Badge type="info" text="interface" />
 
 One block of a space's profile, as the machine's document says it: its state, never its text.
@@ -402,6 +410,11 @@ interface SpaceKnowledge {
   blocks: SpaceBlock[];
   documents: { total: number; stale: number; disputed: number; bytes: number };
   search: (typeof KNOWLEDGE_SEARCH)[number];
+  /**
+   * With `search: "meaning"`: the provider that makes its vectors (the need `embeddings`), since when, and how many
+   * documents still wait to be indexed (alta-knowledge-0.1 §4).
+   */
+  meaning?: { provider: (typeof MEANING_PROVIDERS)[number]; since?: string; pending: number };
   /** A limit of the space is reached: an agent's new document is refused (alta-knowledge-0.1 §5). */
   full?: true;
 }

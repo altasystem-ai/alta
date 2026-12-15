@@ -526,7 +526,7 @@
      "depth": 2,
      "type": "enum",
      "required": true,
-     "description": "How the documents are searched: `words` (no model), or `meaning`.",
+     "description": "How the documents are searched: `words` (no model), or `meaning` (by words, then by meaning: turned on by the owner for the space).",
      "values": [
       "words",
       "meaning"
@@ -540,6 +540,46 @@
      "type": "true",
      "required": false,
      "description": "Optional, `true`: a limit of the space is reached; an agent's new document is refused."
+    },
+    {
+     "name": "spaces.knowledge.meaning",
+     "anchor": "system-spaces-knowledge-meaning",
+     "depth": 2,
+     "type": "object",
+     "required": false,
+     "description": "Optional, with `search: meaning` only: the search by meaning the owner turned on for the space (alta-knowledge-0.1 §4).",
+     "when": "when `full` is `true`"
+    },
+    {
+     "name": "spaces.knowledge.meaning.provider",
+     "anchor": "system-spaces-knowledge-meaning-provider",
+     "depth": 3,
+     "type": "enum",
+     "required": true,
+     "description": "The provider that makes its vectors: `ollama` (on the machine), `openai` or `voyage` (online).",
+     "values": [
+      "ollama",
+      "openai",
+      "voyage"
+     ]
+    },
+    {
+     "name": "spaces.knowledge.meaning.since",
+     "anchor": "system-spaces-knowledge-meaning-since",
+     "depth": 3,
+     "type": "string",
+     "required": false,
+     "description": "Optional: when it was turned on.",
+     "bounds": "matches `^\\d{4}-\\d{2}-\\d{2}T`"
+    },
+    {
+     "name": "spaces.knowledge.meaning.pending",
+     "anchor": "system-spaces-knowledge-meaning-pending",
+     "depth": 3,
+     "type": "integer",
+     "required": true,
+     "description": "How many documents still wait to be sent to it (added or removed since).",
+     "bounds": "at least 0"
     },
     {
      "name": "spaces.talk",

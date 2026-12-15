@@ -42,6 +42,10 @@
 
 .kn-docs-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
 .kn-panel { margin-top: 16px; max-width: 680px; }
+.kn-meaning { margin-top: 4px; }
+.kn-meaning-title { font-size: 15px; font-weight: 600; margin: 0 0 6px; }
+.kn-link-button { background: none; border: 0; padding: 0; font: inherit; cursor: pointer; }
+.kn-link-button:disabled { cursor: default; opacity: .6; }
 .kn-search { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; margin-top: 16px; }
 .kn-search .kn-q { flex: 1 1 260px; max-width: 520px; }
 .kn-filters { flex: 1 1 100%; display: flex; flex-wrap: wrap; gap: 12px 20px; }

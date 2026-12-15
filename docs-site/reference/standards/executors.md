@@ -65,6 +65,7 @@ What a step can do on the owner's machine: `run.do` names one of these, and noth
 | [`alta.disconnect`](#alta-disconnect) | Takes Alta's own MCP server of an installed chart away from the runtime when the chart is removed; its token stops working at once. | plan card | macos, linux | yes |
 | [`service.restart`](#service-restart) | Restarts a service an installed chart owns, by its registered label (`launchctl kickstart -k` or `systemctl --user restart`). A repair a grant may run. | plan card | macos, linux | yes |
 | [`database.create`](#database-create) | Creates the chart's own database in the Postgres the owner's need `database` is bound to (`alta-database create <name>`), with the extension `vector` when `feature` asks for it. A second run keeps what is there; an undo never drops a database. | plan card | macos, linux | no |
+| [`knowledge.meaning`](#knowledge-meaning) | Turns the search by meaning of one space on (`alta-knowledge-meaning on <space> <provider>`: the space's own database with `vector` in the owner's Postgres, then every document indexed by the provider) or off (`off <space>`: that database dropped). A cloud provider (openai, voyage) receives the texts of the space's documents and of each search: the card says so. | plan card | macos, linux | no |
 | [`model.pull`](#model-pull) | Downloads a local model with Ollama (`ollama pull`), as a job that goes on in the background. A repair a grant may run. | plan card | macos, linux | yes |
 | [`signin.refresh`](#signin-refresh) | Renews a tool's session with its own refresh command: same account, nothing typed. Only tools that have one. A repair a grant may run. | plan card | macos, linux | yes |
 | [`channel.reconnect`](#channel-reconnect) | Reconnects a chat channel with what it already holds. In the list, not in this version yet. | plan card | macos, linux | yes |
@@ -894,6 +895,22 @@ Creates the chart's own database in the Postgres the owner's need `database` is 
 
 ```json
 "run":  { "do": "database.create", "args": { "name": { "input": "name" }, "database": "own" }}
+```
+
+## `knowledge.meaning` {#knowledge-meaning}
+
+Turns the search by meaning of one space on (`alta-knowledge-meaning on <space> <provider>`: the space's own database with `vector` in the owner's Postgres, then every document indexed by the provider) or off (`off <space>`: that database dropped). A cloud provider (openai, voyage) receives the texts of the space's documents and of each search: the card says so.
+
+| Argument | Kind | Values or bounds | Required |
+|---|---|---|---|
+| `space` | text | `^[a-z][a-z0-9-]{1,31}$` | yes |
+| `state` | choice | `on`, `off` | yes |
+| `provider` | choice | `ollama`, `openai`, `voyage` | no |
+
+**Card** plan card · **Writes** yes · **Undo** not possible · **Capability** `install` (`--allow-install`) · **Runs on** macos, linux
+
+```json
+"run":  { "do": "knowledge.meaning", "args": { "space": { "input": "space" }, "state": "on" }}
 ```
 
 ## `model.pull` {#model-pull}
