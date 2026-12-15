@@ -47,8 +47,10 @@ describe("the agents the Telegram flow offers", () => {
       row("marketing-machine", { installed: "0.1.4", title: { en: "Marketing", fr: "Marketing" }, agents: [], uses: [{ need: "talk", kind: "channel", provider: "telegram", connected: false }] }),
       row("briefs", { installed: "0.1.0", uses: [{ need: "mind", kind: "mind", connected: true }] }),
       row("not-here", { uses: [{ need: "channel", kind: "channel", connected: false }] }),
+      row("alta-os", { installed: "0.9.0", scope: "machine", agents: [{ id: "main", name: { en: "Main agent", fr: "Agent principal" } }], uses: [{ need: "channel", kind: "channel", provider: "telegram", connected: true }] }),
     ];
-    expect(talkersOf(charts, "en")).toEqual([
+    expect(talkersOf(charts, "en", "default").map(x => x.chart)).toEqual(["team-lead", "marketing-machine", "alta-os"]);
+    expect(talkersOf(charts, "en", "atelier")).toEqual([
       { chart: "team-lead", title: "Ada", need: "channel", provider: "inbox" },
       { chart: "marketing-machine", title: "Marketing", need: "talk", provider: "telegram" },
     ]);

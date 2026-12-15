@@ -132,10 +132,13 @@ function ChannelRow({ lang, c }: { lang: Lang; c: Conn }) {
 /** An agent of a workspace that talks on a channel: its instance, its channel need, the provider it goes with now. */
 interface Talker { chart: string; title: string; need: string; provider?: string }
 
-/** The instances of a space's catalog that talk on a channel (their `uses`, RFC 0031 §7), as the catalog says them. */
-export function talkersOf(charts: readonly SpaceChart[], lang: Lang): Talker[] {
+/**
+ * The instances of a space's catalog that talk on a channel (their `uses`, RFC 0031 §7), as the catalog says them. The
+ * machine's own charts (scope `machine`) are the space `default`'s only.
+ */
+export function talkersOf(charts: readonly SpaceChart[], lang: Lang, space: string): Talker[] {
   return charts.flatMap(c => {
-    if (!c.installed) return [];
+    if (!c.installed || (c.scope === "machine" && space !== "default")) return [];
     const u = (c.uses ?? []).find(x => "need" in x && x.kind === "channel") as { need: string; provider?: string } | undefined;
     if (!u) return [];
     const name = textOf((c.agents?.length === 1 ? c.agents[0].name : c.title) as never, lang) || c.id;
@@ -166,7 +169,7 @@ function TelegramConnect({ session, lang, space: asked, doc, demo, error, reload
     setTalkers(undefined);
     catalog.catalog(space).then(cs => {
       if (gone) return;
-      const ts = talkersOf(cs, lang);
+      const ts = talkersOf(cs, lang, space);
       setTalkers(ts);
       setPicked(new Set(ts.map(x => x.chart)));
     }, () => { if (!gone) setTalkers([]); });
