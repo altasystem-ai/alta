@@ -162,7 +162,6 @@ export function ChannelPage({ session, lang, route, doc, reload }: ConnectionPag
             <p className="spaces-label">{t(lang, "ch.step", { n: 2 })} · {w("how.title")}</p>
             {step === 2 && (
               <>
-                <p className="spaces-hint">{w("how.lead")}</p>
                 {connected && <p className="notice" role="note">{t(lang, "ch.done", named)}</p>}
                 <ol className="channels-howto">
                   {ch.steps.map(s => (

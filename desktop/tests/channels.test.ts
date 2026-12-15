@@ -66,7 +66,7 @@ describe("the pages of WhatsApp, Slack and Discord", () => {
       // Every how-to step has its words and their more, in both languages.
       const ch = CHANNEL_PAGES[id];
       for (const s of ch.steps) for (const k of [`${ch.words}.how.${s}`, `${ch.words}.how.${s}.more`]) expect(t.tables.en as Record<string, string>).toHaveProperty(k);
-      for (const k of ["title", "lead", "how.title", "how.lead", "run.lead"]) expect(t.tables.fr as Record<string, string>).toHaveProperty(`${ch.words}.${k}`);
+      for (const k of ["title", "lead", "how.title", "run.lead"]) expect(t.tables.fr as Record<string, string>).toHaveProperty(`${ch.words}.${k}`);
     }
     expect(channelOf("provider/telegram")).toBeUndefined();
     expect(channelOf("provider/toString")).toBeUndefined();
