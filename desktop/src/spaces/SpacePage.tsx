@@ -1,5 +1,5 @@
 // One space (`#spaces/<space>[/<tab>[/<item>]]`): its header (the title its owner gave it, its state, its lead) and its
-// four tabs. Team is here (each instance with its role, its agents, its state, a link to its page, and "Add"); the
+// five tabs. Team is here (each instance with its role, its agents, its state, a link to its page, and "Add"); the
 // others are their own files, each with the props of props.ts: KnowledgeTab.tsx (and KnowledgeDocument.tsx for a
 // document open), DecisionsTab.tsx, ThreadsTab.tsx. The decisions that wait are the queue's count, never the page's.
 import { statusWord, type InstanceRow } from "@altasystem/ui-core";
@@ -11,6 +11,7 @@ import { KnowledgeTab } from "./KnowledgeTab";
 import { KnowledgeDocument } from "./KnowledgeDocument";
 import { DecisionsTab } from "./DecisionsTab";
 import { ThreadsTab } from "./ThreadsTab";
+import { ProjectsTab } from "./ProjectsTab";
 import type { SpaceProps } from "./props";
 
 export function SpacePage(p: SpaceProps & { route: Extract<SpacesRoute, { view: "space" }> }) {
@@ -32,6 +33,7 @@ export function SpacePage(p: SpaceProps & { route: Extract<SpacesRoute, { view: 
           <a key={tab} className="flows-tab" role="tab" aria-selected={route.tab === tab} href={spacesHash({ view: "space", space: space.id, tab })} data-tab={tab}>
             {t(lang, `tab.${tab}` as const)}
             {tab === "decisions" && space.waiting ? <span className="flows-tab-n"> {space.waiting}</span> : null}
+            {tab === "projects" && space.projects.length ? <span className="flows-tab-n"> {space.projects.length}</span> : null}
           </a>
         ))}
       </nav>
@@ -47,6 +49,7 @@ function Tab(p: SpaceProps & { tab: SpaceTab; route: Extract<SpacesRoute, { view
   if (p.tab === "knowledge") return route.doc !== undefined ? <KnowledgeDocument {...props} doc={route.doc} /> : <KnowledgeTab {...props} />;
   if (p.tab === "decisions") return <DecisionsTab {...props} decision={route.decision} />;
   if (p.tab === "threads") return <ThreadsTab {...props} thread={route.thread} />;
+  if (p.tab === "projects") return <ProjectsTab {...props} />;
   return <TeamTab {...props} />;
 }
 

@@ -1,0 +1,18 @@
+/* The projects of a space (ProjectsTab.tsx, ProjectPage.tsx): the tab's cards, adding a project, one project's page. */
+.space-projects-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 24px; }
+.space-projects-head .lead { margin: 0; max-width: 68ch; }
+.space-projects > .notice, .space-projects > .spaces-panel { margin-top: 20px; }
+.space-projects > .spaces-panel { max-width: 640px; }
+.space-projects-empty { margin: 24px 0 0; padding: 18px 20px; font-size: 14px; color: var(--aui-color-ink-soft); border: 1px dashed var(--aui-color-line-strong); max-width: 68ch; }
+.space-projects-list { list-style: none; margin: 24px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); gap: 16px; align-items: start; }
+.space-projects-list > li { display: flex; flex-direction: column; min-width: 0; }
+.space-projects-list .spaces-rows > div { grid-template-columns: 140px minmax(0, 1fr); }
+.spaces-field input.space-projects-path { max-width: 560px; font-family: var(--aui-font-mono, ui-monospace, monospace); font-size: 14px; }
+#space-project > .page > .spaces-panel { margin-top: 24px; max-width: 640px; }
+#space-project > .page > .notice { margin-top: 20px; }
+.space-project-path { font-family: var(--aui-font-mono, ui-monospace, monospace); font-size: 13px; word-break: break-all; }
+.space-project-note { margin-top: 10px !important; }
+.space-project-install { display: inline-flex; align-items: center; text-decoration: none; min-height: 32px; font-size: 13px; }
+.space-project-team { margin-top: 12px; }
+.space-project-ask { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin-top: 14px; }
+.space-project-ask p { margin: 0; max-width: 62ch; }

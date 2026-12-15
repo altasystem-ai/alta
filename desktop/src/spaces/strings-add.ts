@@ -4,6 +4,13 @@ import { wordsOf } from "./words";
 
 const EN = {
   "title": "Add to {space}",
+  "project.title": "Install in {project}",
+  "project.lead": "The charts made for a project. Each one is installed once in the project, and acts only inside its folder, after its plan card is agreed to.",
+  "project.none": "No chart of the catalog is made for a project.",
+  "project.installed": "Already in this project (version {version}).",
+  "project.open": "Install",
+  "project.back": "Back to the project",
+  "project.missing": "No chart {chart} made for a project in the catalog.",
   "lead": "The charts that go in a space. Each one comes with its agents and the role they hold there: the lead speaks for the space, every other agent is a member.",
   "leadFirst": "This space has no lead yet: the lead comes first, the members after.",
   "demo": "An example space: the charts are shown, nothing is added.",
@@ -47,6 +54,13 @@ const EN = {
 
 const FR: Record<keyof typeof EN, string> = {
   "title": "Ajouter à {space}",
+  "project.title": "Installer dans {project}",
+  "project.lead": "Les charts faits pour un projet. Chacun s'installe une fois dans le projet, et n'agit que dans son dossier, après l'accord donné à sa carte de plan.",
+  "project.none": "Aucun chart du catalogue n'est fait pour un projet.",
+  "project.installed": "Déjà dans ce projet (version {version}).",
+  "project.open": "Installer",
+  "project.back": "Retour au projet",
+  "project.missing": "Aucun chart {chart} fait pour un projet dans le catalogue.",
   "lead": "Les charts qui vont dans un espace. Chacun vient avec ses agents et le rôle qu'ils y tiennent : la direction parle pour l'espace, tout autre agent en est membre.",
   "leadFirst": "Cet espace n'a pas encore de direction : la direction d'abord, les membres ensuite.",
   "demo": "Un espace d'exemple : les charts sont montrés, rien n'est ajouté.",

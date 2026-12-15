@@ -1,9 +1,11 @@
 // Adding a chart to a space: the charts that can go in it (its catalog, `GET /api/charts?space=`), then one chart's
 // questions, its agreement and its install in that space.
 //
-// Routes served: `#spaces/<space>/add` and `#spaces/<space>/add/<chart id>` (SpacesRoute { view: "add", chart? }).
+// Routes served: `#spaces/<space>/add` and `#spaces/<space>/add/<chart id>` (SpacesRoute { view: "add", chart? }), and
+// in a project (RFC 0029 §3) `#spaces/<space>/projects/<project>/add[/<chart id>]` (SpacesRoute { view: "add", project }).
 // Props (props.ts AddChartProps): SpaceProps, and session (Session: the client and token, as ChartsPage uses them),
-//   chart (the chart picked), undefined for the list.
+//   chart (the chart picked), undefined for the list; project (ProjectRow) when installing in a project: the catalog
+//   of the project (its charts of scope `project`), and `project` next to `space` in every request of the install.
 //
 // The list says, for each chart of scope `space`, the role it brings (lead or member, the chart's `roles`), its
 // summary, its agents, what it needs and why it cannot be added yet, all from the catalog's fields (`blocked`,
@@ -41,23 +43,25 @@ function useInstallOn(p: AddChartProps): boolean | undefined {
 }
 
 /** The catalog of the space, read once. */
-function useCatalog(source: SpaceCatalogSource, space: string) {
+function useCatalog(source: SpaceCatalogSource, space: string, project?: string) {
   const [charts, setCharts] = useState<SpaceChart[]>();
   const [error, setError] = useState<unknown>();
   useEffect(() => {
     let gone = false;
-    source.catalog(space).then(c => { if (!gone) setCharts(c); }, e => { if (!gone) setError(e); });
+    source.catalog(space, project).then(c => { if (!gone) setCharts(c); }, e => { if (!gone) setError(e); });
     return () => { gone = true; };
-  }, [source, space]);
+  }, [source, space, project]);
   return { charts, error };
 }
 
 export function AddChart(p: AddChartProps) {
-  const { lang, space, session, example, chart } = p;
+  const { lang, space, session, example, chart, project } = p;
   const source = useMemo<SpaceCatalogSource>(() => (example || session.demo ? spaceCatalogDemo() : spaceCatalogSource({ token: session.token })), [example, session]);
-  const { charts, error } = useCatalog(source, space.id);
-  const rows = useMemo(() => (charts ? addRows(charts, space.id) : undefined), [charts, space.id]);
-  const team = spacesHash({ view: "space", space: space.id, tab: "team" });
+  const { charts, error } = useCatalog(source, space.id, project?.id);
+  const rows = useMemo(() => (charts ? addRows(charts, space.id, project?.id) : undefined), [charts, space.id, project?.id]);
+  const team = project ? spacesHash({ view: "project", space: space.id, project: project.id }) : spacesHash({ view: "space", space: space.id, tab: "team" });
+  const list = spacesHash({ view: "add", space: space.id, ...(project ? { project: project.id } : {}) });
+  const title = project ? t(lang, "project.title", { project: project.title }) : t(lang, "title", { space: space.title });
   const on = useInstallOn(p);
   // Shown only: the example space, or a server started without the right to install.
   const shown = example || on === false;
@@ -67,24 +71,24 @@ export function AddChart(p: AddChartProps) {
     if (row && !row.not && !shown) return <AddOne {...p} chart={chart} row={row} catalog={source} />;
     return (
       <Frame id="space-add" wide={false}>
-        <p className="eyebrow"><a className="spaces-back" href={spacesHash({ view: "add", space: space.id })}>{t(lang, "title", { space: space.title })}</a></p>
+        <p className="eyebrow"><a className="spaces-back" href={list}>{title}</a></p>
         {why && <p className="notice" role="note" data-part="shown">{why}</p>}
-        {row ? <ChartCard lang={lang} row={row} space={space.id} full /> : <p className="notice" role="alert">{t(lang, "missing", { chart })}</p>}
-        <p><a className="link" href={team}>{t(lang, "back")}</a></p>
+        {row ? <ChartCard lang={lang} row={row} space={space.id} project={project?.id} full /> : <p className="notice" role="alert">{t(lang, project ? "project.missing" : "missing", { chart })}</p>}
+        <p><a className="link" href={team}>{t(lang, project ? "project.back" : "back")}</a></p>
       </Frame>
     );
   }
   return (
     <Frame id="space-add">
-      <p className="eyebrow"><a className="spaces-back" href={team}>{space.title}</a></p>
-      <h1>{t(lang, "title", { space: space.title })}</h1>
-      <p className="lead">{t(lang, "lead")}</p>
+      <p className="eyebrow"><a className="spaces-back" href={team}>{project ? project.title : space.title}</a></p>
+      <h1>{title}</h1>
+      <p className="lead">{t(lang, project ? "project.lead" : "lead")}</p>
       {why && <p className="notice" role="note" data-part="shown">{why}</p>}
-      {!space.instances.some(i => i.lead) && <p className="spaces-missing" data-part="lead-first">{t(lang, "leadFirst")}</p>}
+      {!project && !space.instances.some(i => i.lead) && <p className="spaces-missing" data-part="lead-first">{t(lang, "leadFirst")}</p>}
       {error !== undefined ? <p className="notice" role="alert">{t(lang, "failed", { error: refusalOf(error, lang) })}</p>
         : !rows || on === undefined ? <p className="lead" aria-busy="true">{t(lang, "loading")}</p>
-        : !rows.length ? <p className="notice" role="note">{t(lang, "none")}</p>
-        : <ul className="space-add-list">{rows.map(r => <li key={r.id} data-chart={r.id} data-addable={!r.not || undefined}><ChartCard lang={lang} row={r} space={space.id} example={shown} /></li>)}</ul>}
+        : !rows.length ? <p className="notice" role="note">{t(lang, project ? "project.none" : "none")}</p>
+        : <ul className="space-add-list">{rows.map(r => <li key={r.id} data-chart={r.id} data-addable={!r.not || undefined}><ChartCard lang={lang} row={r} space={space.id} project={project?.id} example={shown} /></li>)}</ul>}
     </Frame>
   );
 }
@@ -94,10 +98,10 @@ const KINDS = ["mind", "channel", "browser", "embeddings", "database", "speech",
 const kindWord = (k: string, lang: Lang) => ((KINDS as readonly string[]).includes(k) ? t(lang, `kind.${k}` as `kind.${(typeof KINDS)[number]}`) : k);
 
 /** Why a chart cannot be added now, in the catalog's words. */
-function notWords(row: AddRow, lang: Lang): string | undefined {
+function notWords(row: AddRow, lang: Lang, project?: string): string | undefined {
   const n = row.not;
   if (!n) return undefined;
-  if (n.why === "installed") return t(lang, "not.installed", { version: n.version });
+  if (n.why === "installed") return t(lang, project ? "project.installed" : "not.installed", { version: n.version });
   if (n.why === "removing") return t(lang, "not.removing");
   if (n.why === "blocked") {
     if (n.reason === "RoleMissing") return t(lang, "not.RoleMissing", { roles: (n.roles ?? []).join(", ") });
@@ -108,8 +112,9 @@ function notWords(row: AddRow, lang: Lang): string | undefined {
 }
 
 /** One chart of the catalog of the space: its role, its words, its agents, what it needs, why not yet, its link. */
-function ChartCard({ lang, row, space, example, full }: { lang: Lang; row: AddRow; space: string; example?: boolean; full?: boolean }) {
-  const not = notWords(row, lang);
+function ChartCard({ lang, row, space, project, example, full }: { lang: Lang; row: AddRow; space: string; project?: string; example?: boolean; full?: boolean }) {
+  const not = notWords(row, lang, project);
+  const href = spacesHash({ view: "add", space, chart: row.id, ...(project ? { project } : {}) });
   const Title = full ? "h1" : "h2";
   return (
     <article className="space-add-card" data-role={row.role}>
@@ -131,8 +136,8 @@ function ChartCard({ lang, row, space, example, full }: { lang: Lang; row: AddRo
       {!full && (
         <p className="space-add-acts">
           {!row.not && !example
-            ? <a className="spaces-button spaces-primary space-add-open" href={spacesHash({ view: "add", space, chart: row.id })}>{t(lang, "open")}</a>
-            : <a className="spaces-link" href={spacesHash({ view: "add", space, chart: row.id })}>{t(lang, "see")}</a>}
+            ? <a className="spaces-button spaces-primary space-add-open" href={href}>{t(lang, project ? "project.open" : "open")}</a>
+            : <a className="spaces-link" href={href}>{t(lang, "see")}</a>}
           <span className="spaces-muted">{row.id} · {row.version}</span>
         </p>
       )}
@@ -141,7 +146,7 @@ function ChartCard({ lang, row, space, example, full }: { lang: Lang; row: AddRo
 }
 
 /** One chart added to the space: the Charts page's drawer, played for this space. */
-function AddOne({ lang, space, session, system, go, refresh, chart, row, catalog }: AddChartProps & { chart: string; row: AddRow; catalog: SpaceCatalogSource }) {
+function AddOne({ lang, space, session, system, go, refresh, chart, row, catalog, project }: AddChartProps & { chart: string; row: AddRow; catalog: SpaceCatalogSource }) {
   const systemSource = useMemo(() => chartsSource(session), [session]);
   const groups = useMemo(() => spaceTalk(system, space.id), [system, space.id]);
   const channels = row.needs.filter(n => n.kind === "channel");
@@ -155,17 +160,18 @@ function AddOne({ lang, space, session, system, go, refresh, chart, row, catalog
   });
   const made = useMemo(() => (offer ? document.createElement("div") : undefined), [offer]);
   const into = useMemo<AddIn>(() => ({
-    space: space.id, title: space.title, close: spacesHash({ view: "add", space: space.id }),
-    charts: () => catalog.catalog(space.id),
+    space: space.id, title: project ? project.title : space.title, close: spacesHash({ view: "add", space: space.id, ...(project ? { project: project.id } : {}) }),
+    charts: () => catalog.catalog(space.id, project?.id),
     client: spaceClient(session.client, space.id, {
       token: () => session.token ?? "",
+      ...(project ? { project: project.id } : {}),
       talk: () => picksRef.current,
       said: (pk, e) => setHeard(h => ({ ...h, [pk.need]: e ? t(lang, "talk.refused", { error: refusalOf(e, lang) }) : t(lang, "talk.sent", { group: groups.find(g => g.id === pk.talk)?.title ?? pk.talk }) })),
     }),
-    done: () => { refresh(); go(spacesHash({ view: "space", space: space.id, tab: "team" })); },
+    done: () => { refresh(); go(project ? spacesHash({ view: "project", space: space.id, project: project.id }) : spacesHash({ view: "space", space: space.id, tab: "team" })); },
     ...(made ? { made } : {}),
     // The drawer is made once for this chart and space: the words of a refusal follow the language it was opened in.
-  }), [space.id, space.title, session, catalog, made]);
+  }), [space.id, space.title, session, catalog, made, project]);
   return (
     <>
       <ChartAdd session={session} lang={lang} source={systemSource} example={false} chart={chart} into={into} />
