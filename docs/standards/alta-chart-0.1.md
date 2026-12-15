@@ -1431,7 +1431,9 @@ one of its tools (`mcp.alta.<tool>`, such as `mcp.alta.event_emit`, or an Alta t
 `thread.open`, `thread.read`) gets a generated part `alta` (step `part-alta`), placed before every other part:
 executor `alta.connect` (capability `install`; the install plan adds `chart`), proven by `alta-mcp { chart }`, undone
 by the runtime; the removal plan runs `alta.disconnect`, and an `alive` proof `alta` (every hour) watches it. It
-registers, for this instance only, the owner's server at `http://127.0.0.1:<its port>/mcp` (streamable HTTP) under
+registers, for this instance only, the owner's server at `http://127.0.0.1:<its port>/mcp` (streamable HTTP; the port
+the machine keeps from launch to launch, [alta-server-0.1](alta-server-0.1.md); the proof fails when the runtime holds
+another address) under
 the instance's runtime name `alta-<10 hex>`, with a token made for the instance and kept in the runtime's secret store
 (the owner's server keeps only its digest). The token tells the server the space and the chart of each call: no tool
 takes either. At `agent.render` the adapter writes the units of the server `alta` with that name (`RenderInput.alta`,
@@ -2337,7 +2339,7 @@ Added in code with the standard, each documented on its own page, with a fake in
 | List | Addition |
 |---|---|
 | executors | `mcp.add { server, secret1…4 }`, `mcp.remove { server }` (section 10a) |
-| checks | `mcp { server }`: an MCP server is registered in the runtime, on (section 10a) |
+| checks | `mcp { server, url? }`: an MCP server is registered in the runtime, on, and saved at `url` when given (https, or http on 127.0.0.1) (section 10a) |
 | executors | `flow.add { flow }`, `flow.remove { flow }`, `agent.create { agent }`, `agent.archive { agent }`, `service.restart { id }`, `model.pull { model }`, `signin.refresh { tool }`, `channel.reconnect { channel }` |
 | executor fields | `job?: boolean`, `repair?: "auto"` (may run under a grant; refused with `secret`, `sudo`, `pay`, `forge`) |
 | checks | `agent { id }`, `chart { id, version? }` (and `chart { id, value }`, `chart { id, need }`: an answer of the install is in the release record), `service { id }` (by the registry, next to `service { url }`), `embeddings { provider }` (the memory's embeddings model is on the machine), `automation { key, ranWithinHours? }`, a `cheap` flag per type |

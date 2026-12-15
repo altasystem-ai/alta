@@ -278,8 +278,9 @@ writes it to the runtime's own secret store and gives the runtime a reference to
 an argv or a log. A secret not given keeps the one the adapter wrote before; none at all refuses the apply. The adapter
 keeps which servers it registered for which chart: a server of the same name it did not register is replaced only once
 the card says so, and put back by the undo; `state: "off"` never takes away a server another chart or the owner
-registered. The proof is the check `mcp { server }`: the server is saved in the runtime's config and on, read from the
-config only (the server is never started by a check). OpenClaw: `openclaw mcp set <name> <json>` (a name of 30
+registered. The proof is the check `mcp { server, url? }`: the server is saved in the runtime's config and on, and,
+with `url`, saved at that address; read from the config only (the server is never started by a check). OpenClaw reads
+`url` with `openclaw mcp show <name> --json` (headers and env values hidden by OpenClaw). OpenClaw: `openclaw mcp set <name> <json>` (a name of 30
 characters at most: OpenClaw cuts a server's part of a tool's name to 30 and the whole name to 64; `codex.agents` from
 `agents`) with `${ALTA_MCP_…}` references, the secrets in `~/.openclaw/.env` (0600; the Gateway restarts once to read them), `openclaw mcp unset`,
 `openclaw mcp status --json`; its record is `~/.openclaw/alta-mcp.json`.
@@ -288,7 +289,8 @@ characters at most: OpenClaw cuts a server's part of a tool's name to 30 and the
 `mcp.set` the step `mcp.add { chart, server: "alta" }` with `name: "alta-<10 hex>"`, `http: { url:
 "http://127.0.0.1:<port>/mcp", transport: "streamable-http", headers: { Authorization: { secret: "secret1", prefix:
 "Bearer " } } }` and the instance's token in `ctx.secrets.secret1`; `alta.disconnect` the step `mcp.remove` with
-`state: "off"`. Its proof is the check `alta-mcp`, which reads the adapter's `mcp { server }` with that name.
+`state: "off"`. Its proof is the check `alta-mcp`, which reads the adapter's `mcp { server, url }` with that name and
+the address of the owner's server now (the port the machine keeps, alta-server-0.1): an entry at an older port fails.
 
 The server builds it (`server/runtimes/render-input.mjs`, `renderInput({ chart, agent })`) when a step `agent.create
 { chart, agent }` runs. When it cannot (the chart is not installed, has no such agent), the verb gets `{ chart, agent,

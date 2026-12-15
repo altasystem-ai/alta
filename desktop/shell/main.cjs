@@ -2,7 +2,9 @@
 // The Mac app of Alta OS: one window on Alta OS's page, served by Alta OS's own server (server/server.mjs) on
 // 127.0.0.1. The page is desktop/ui-dist (the server's `/`); each app for Alta OS (Alta World, Alta Company…) is a page
 // of its own the server serves under /apps/<app id>/, shown in a frame of Alta OS's page (rfcs/0017). The rules:
-// - the server is our child: a free port (--port 0), its address comes back over IPC, never from its output;
+// - the server is our child: on the port this Mac keeps from launch to launch (--port kept, server/lib/port.mjs: the
+//   agents' runtime holds Alta's tools at that port), its address comes back over IPC, never from its output; when
+//   that port is taken, the server says so over IPC and the app shows those words;
 // - the app holds no install logic: every action is a step the server plans, shows, runs after the person agrees, and
 //   proves;
 // - the session is in memory, every permission is refused but the microphone and notifications for the page's own origin (an app's frame
@@ -44,7 +46,7 @@ const argv = process.argv.slice(app.isPackaged ? 1 : 2).filter(a => a.startsWith
 const HOME = process.env.ALTA_USER_HOME || os.homedir();
 const LOG_DIR = path.join(HOME, 'Library', 'Logs', NAME);
 
-let win = null, server = null, origin = null, quitting = false, logFile = null;
+let win = null, server = null, origin = null, quitting = false, logFile = null, serverWords = null;
 
 function openLog() {
   try {
@@ -64,7 +66,7 @@ function checkUrl(u) {
 
 /** Starts the server, resolves with its address. Its own process group, so quitting stops what it started too. */
 function startServer() {
-  const args = ['--port', '0', ...capabilityFlags({ packaged: app.isPackaged, argv })];
+  const args = ['--port', 'kept', ...capabilityFlags({ packaged: app.isPackaged, argv })];
   if (app.isPackaged || argv.includes('--packaged')) args.push('--packaged');
   if (argv.includes('--demo')) args.push('--demo');
   if (!app.isPackaged) for (const a of argv) if (a.startsWith('--app=') && a.length > 6) args.push('--app', path.resolve(process.env.INIT_CWD || process.cwd(), a.slice(6)));
@@ -83,6 +85,7 @@ function startServer() {
       if (m && m.type === 'server-ready') { clearTimeout(t); try { resolve(checkUrl(m.url)); } catch (e) { reject(e); } }
       else if (m && m.type === 'system-dialog') systemDialog(!!m.waiting);
       else if (m && m.type === 'system-dialog-show') showSystemDialog();
+      else if (m && m.type === 'server-error' && m.text && typeof m.text.en === 'string' && typeof m.text.fr === 'string') serverWords = `${m.text.en}\n\n${m.text.fr}`.slice(0, 2000);
       else if (m && m.type === 'update-quit') { writeLog(`${new Date().toISOString()} quits for the update\n`); app.quit(); }
     });
     server.once('exit', code => {
@@ -90,7 +93,7 @@ function startServer() {
       writeLog(`${new Date().toISOString()} server exited (${code})\n`);
       server = null;
       reject(Error(`the server stopped (${code})`));
-      if (!quitting) failed(`Alta OS's server stopped (code ${code}).`);
+      if (!quitting) failed(serverWords || `Alta OS's server stopped (code ${code}).`);
     });
   });
 }
