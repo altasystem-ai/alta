@@ -88,7 +88,7 @@ export function SpacesPage({ session, lang, route, source }: { session: Session;
     );
   }
   const p: SpaceProps = { lang, source, space, system, example, go, refresh };
-  if (route.view === "instance") return <InstancePage key={`${space.id}/${route.chart}`} {...p} chart={route.chart} instance={space.instances.find(i => i.chart === route.chart)} />;
+  if (route.view === "instance") return <InstancePage key={`${space.id}/${route.chart}`} {...p} chart={route.chart} tab={route.tab} instance={space.instances.find(i => i.chart === route.chart)} />;
   if (route.view === "add") return <AddChart key={`${space.id}/${route.chart ?? ""}`} {...p} session={session} chart={route.chart} />;
   return <SpacePage key={space.id} {...p} route={route} />;
 }

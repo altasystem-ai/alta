@@ -20,7 +20,7 @@
           {"key": "marketing-machine/budget", "title": {"en": "Budget, accounts and competitors", "fr": "Budget, comptes et concurrents"}, "scope": "chart", "state": "empty", "since": "2026-12-01T09:00:00Z"},
           {"key": "marketing-machine/site", "title": {"en": "The site", "fr": "Le site"}, "scope": "chart", "state": "empty", "since": "2026-12-01T09:00:00Z"}
         ],
-        "documents": {"total": 4, "stale": 0, "disputed": 0, "bytes": 741},
+        "documents": {"total": 8, "stale": 0, "disputed": 0, "bytes": 1761},
         "search": "words"
       }
     }
@@ -703,7 +703,7 @@
     {
       "chart": "marketing-machine",
       "space": "bakery",
-      "version": "0.1.1",
+      "version": "0.1.2",
       "revision": 1,
       "target": "maya-mac",
       "objects": [

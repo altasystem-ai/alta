@@ -22,8 +22,12 @@ export interface SpaceProps {
   refresh(): void;
 }
 
-/** The page of one instance (`#spaces/<space>/agents/<chart>`). `instance` is undefined when the space has no such chart. */
-export interface InstanceProps extends SpaceProps { chart: string; instance?: InstanceRow }
+/** The page of one instance (`#spaces/<space>/agents/<chart>[/<view>]`). `instance` is undefined when the space has no such chart. */
+export interface InstanceProps extends SpaceProps {
+  chart: string; instance?: InstanceRow;
+  /** The tab its chart declares that the address names (`…/agents/<chart>/<view>`); undefined: the common tab. */
+  tab?: string;
+}
 
 /** Adding a chart to a space (`#spaces/<space>/add`, `#spaces/<space>/add/<chart>`): the session, for the charts'
  *  catalog and the setup drawer (as ChartsPage uses them). */

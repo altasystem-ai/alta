@@ -19,6 +19,7 @@ import driveIngest from "../../../../modules/external-drive-ingest/chart.json";
 import teamLead from "../../../../modules/team-lead/chart.json";
 import marketingMachine from "../../../../modules/marketing-machine/chart.json";
 import { listingOf } from "../../../../core/charts/listing";
+import { osViewsOf } from "../../../../core/os/extension";
 import { bind } from "../../../../core/charts/needs";
 import type { Host } from "../../../../core/platform/platform";
 import type { SystemDocument } from "../../../../core/system/document";
@@ -35,7 +36,7 @@ type ChartJson = {
 /** The demo's Mac (64 GB, Apple silicon): what the catalog says this machine can take. */
 const DEMO_HOST: Host = { os: "macos", arch: "arm64", mode: "local", has: ["gui", "audio", "keychain", "terminal", "local-device", "sudo"], machine: { cpu: 12, memory: 64 * 2 ** 30, disk: 900 * 2 ** 30, gpu: true } };
 const installed = new Map(DEMO_SYSTEM.releases.map(r => [r.chart, r.version]));
-/** A chart's row of GET /api/charts (server/lib/releases.mjs `catalog`, `catalogAgents`), from its chart.json. */
+/** A chart's row of GET /api/charts (server/lib/releases.mjs `catalog`, `catalogAgents`, `viewsOf`), from its chart.json. */
 function row(c: ChartJson): ListedChart {
   const agents = (c.agents ?? []).map(a => ({ id: a.id, name: a.name ?? { en: a.id, fr: a.id }, ...(a.summary ? { summary: a.summary } : {}) }));
   if (c.kind === "system" && c.main) agents.push({ id: "main", name: { en: "Main agent", fr: "Agent principal" } });
@@ -44,6 +45,7 @@ function row(c: ChartJson): ListedChart {
     id: c.id, version: c.version, kind: c.kind, origin: c.origin ?? "community", ...(c.title ? { title: c.title } : {}),
     ...(c.summary ? { summary: c.summary } : {}), ...(have ? { installed: have } : {}), agents, ...listingOf(c, DEMO_HOST),
     ...(c.values ? { values: c.values } : {}), ...(c.needs ? { needs: bind(c as never, {}, DEMO_HOST) } : {}),
+    ...(osViewsOf(c) ? { views: osViewsOf(c) } : {}),
   };
 }
 

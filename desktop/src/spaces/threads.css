@@ -58,3 +58,9 @@
 .instance-kind { margin: 14px 0 6px; font-size: 13px; font-weight: 500; }
 .instance-kind:first-of-type { margin-top: 0; }
 .instance-section .spaces-rows > div { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); }
+
+/* The tabs a chart declares on the page of its instance (alta-os-extension-0.1). */
+.instance-tabs { margin-top: 24px; }
+.instance-lead { margin: 20px 0 0; max-width: 70ch; }
+.instance-view-sections { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px 44px; margin-top: 28px; align-items: start; }
+@media (max-width: 960px) { .instance-view-sections { grid-template-columns: minmax(0, 1fr); } }

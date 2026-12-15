@@ -403,6 +403,16 @@ export const RULES: RuleInfo[] = [
     ["app.docs", "`docs` is not an https address.", "Write the https address of the app's space of the docs, or remove `docs`."],
     ["app.duplicate", "Two apps of one build or one server have the same id.", "Give each app its own id."],
   ]),
+  // Alta OS's extension of a chart (core/os/extension.ts, alta-os-extension-0.1): the tabs of the page of an instance.
+  ...rows("os", [
+    ["os.extension", "`extensions[\"alta.os\"]` has a key other than `views`, or `views` is not a list of 1 to 6 views.", "Write `\"alta.os\": { \"views\": [{ \"id\": \"content\", \"title\": { … }, \"sections\": [ … ] }] }`."],
+    ["os.view", "A view is not `{ id, title, lead?, sections }`, its id is malformed or used twice, or it has not 1 to 6 sections.", "Give each view its own lower-case id, a title and 1 to 6 sections."],
+    ["os.text", "A title or a lead is not `{ en, fr }`, a language is empty, or it is too long (32 characters for a view's title, 60 for a section's, 240 for a lead).", "Give both languages: `{ \"en\": \"Content\", \"fr\": \"Contenus\" }`."],
+    ["os.section", "A section's `kind` is not documents, flows, decisions or values, it has a key its kind does not take, or its list is empty, too long (12), or names an id twice.", "Write `{ \"kind\": \"flows\", \"title\": { … }, \"flows\": [\"<flow id>\"] }`: `kinds` for documents, `flows` for flows and decisions, `values` for values."],
+    ["os.kind", "A section of documents names a kind the chart does not write.", "Name a kind of `knowledge.writes`, or declare it there first."],
+    ["os.flow", "A section of flows or decisions names a flow the chart does not ship.", "Name a flow of `flows` (the id of `flows/<id>`)."],
+    ["os.value", "A section of values names a value the chart does not declare.", "Name a key of `values`."],
+  ]),
   // The knowledge of a space (core/knowledge/, alta-knowledge-0.1): `alta lint` on a profile.json or a document the
   // server wrote.
   ...rows("knowledge", [

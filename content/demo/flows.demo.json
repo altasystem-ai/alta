@@ -131,6 +131,99 @@
         }
       },
       {
+        "id": "blog-daily",
+        "version": "0.1.0",
+        "title": {
+          "en": "Blog: a draft a day, a review a week",
+          "fr": "Blog : un brouillon par jour, une relecture par semaine"
+        },
+        "summary": {
+          "en": "Writes a blog draft with a search aim each working day; on Friday, the drafts of the week are reviewed together and those kept go to the site's git folder.",
+          "fr": "Écrit un brouillon de blog avec une requête visée chaque jour ouvré ; le vendredi, les brouillons de la semaine se relisent ensemble et ceux gardés vont dans le dossier git du site."
+        },
+        "key": "bakery--blog-daily",
+        "space": "bakery",
+        "chart": "marketing-machine",
+        "steps": 4,
+        "by": {
+          "agent": 2,
+          "script": 1,
+          "human": 1
+        },
+        "problems": [],
+        "unapproved": [],
+        "runs": {
+          "total": 0,
+          "running": 0,
+          "asking": 0,
+          "failed": 0,
+          "done": 0,
+          "cancelled": 0
+        }
+      },
+      {
+        "id": "ai-visibility",
+        "version": "0.1.0",
+        "title": {
+          "en": "Follow the brand in AI answers",
+          "fr": "Suivre la marque dans les réponses des IA"
+        },
+        "summary": {
+          "en": "Asks a fixed list of questions to ChatGPT, Claude and Perplexity, counts the answers that cite the brand, and writes the trend.",
+          "fr": "Pose une liste fixe de questions à ChatGPT, Claude et Perplexity, compte les réponses qui citent la marque, et écrit la tendance."
+        },
+        "key": "bakery--ai-visibility",
+        "space": "bakery",
+        "chart": "marketing-machine",
+        "steps": 5,
+        "by": {
+          "agent": 2,
+          "script": 3,
+          "human": 0
+        },
+        "problems": [],
+        "unapproved": [],
+        "runs": {
+          "total": 0,
+          "running": 0,
+          "asking": 0,
+          "failed": 0,
+          "done": 0,
+          "cancelled": 0
+        }
+      },
+      {
+        "id": "ads-review",
+        "version": "0.1.0",
+        "title": {
+          "en": "Review the Meta ads of the week",
+          "fr": "Revoir les pubs Meta de la semaine"
+        },
+        "summary": {
+          "en": "Reads the spend and the results of each campaign of the Meta ad account over seven days, and writes an opinion on each.",
+          "fr": "Lit la dépense et les résultats de chaque campagne du compte publicitaire Meta sur sept jours, et donne un avis sur chacune."
+        },
+        "key": "bakery--ads-review",
+        "space": "bakery",
+        "chart": "marketing-machine",
+        "steps": 3,
+        "by": {
+          "agent": 2,
+          "script": 1,
+          "human": 0
+        },
+        "problems": [],
+        "unapproved": [],
+        "runs": {
+          "total": 0,
+          "running": 0,
+          "asking": 0,
+          "failed": 0,
+          "done": 0,
+          "cancelled": 0
+        }
+      },
+      {
         "id": "ads-create",
         "version": "0.1.0",
         "title": {
@@ -176,6 +269,99 @@
             "total": 4
           },
           "asking": 1
+        }
+      },
+      {
+        "id": "social-performance",
+        "version": "0.1.0",
+        "title": {
+          "en": "Read the company's social media accounts",
+          "fr": "Lire les comptes de réseaux sociaux de l'entreprise"
+        },
+        "summary": {
+          "en": "Reads the week's posts and figures of the Instagram and TikTok accounts, and says what worked and what to try.",
+          "fr": "Lit les publications et les chiffres de la semaine des comptes Instagram et TikTok, et dit ce qui a marché et quoi essayer."
+        },
+        "key": "bakery--social-performance",
+        "space": "bakery",
+        "chart": "marketing-machine",
+        "steps": 4,
+        "by": {
+          "agent": 2,
+          "script": 2,
+          "human": 0
+        },
+        "problems": [],
+        "unapproved": [],
+        "runs": {
+          "total": 0,
+          "running": 0,
+          "asking": 0,
+          "failed": 0,
+          "done": 0,
+          "cancelled": 0
+        }
+      },
+      {
+        "id": "social-watch",
+        "version": "0.1.0",
+        "title": {
+          "en": "Watch the competitors on social media",
+          "fr": "Suivre les concurrents sur les réseaux sociaux"
+        },
+        "summary": {
+          "en": "Reads the latest public Instagram posts of the competitors named in the block budget, and says what to learn from them.",
+          "fr": "Lit les dernières publications Instagram publiques des concurrents nommés dans le bloc budget, et dit ce qu'il faut en retenir."
+        },
+        "key": "bakery--social-watch",
+        "space": "bakery",
+        "chart": "marketing-machine",
+        "steps": 3,
+        "by": {
+          "agent": 2,
+          "script": 1,
+          "human": 0
+        },
+        "problems": [],
+        "unapproved": [],
+        "runs": {
+          "total": 0,
+          "running": 0,
+          "asking": 0,
+          "failed": 0,
+          "done": 0,
+          "cancelled": 0
+        }
+      },
+      {
+        "id": "week",
+        "version": "0.1.0",
+        "title": {
+          "en": "Marketing's part of the week",
+          "fr": "La part du marketing dans la semaine"
+        },
+        "summary": {
+          "en": "When the lead asks for the week, writes what marketing did, what it found and what it proposes, as one document for the lead's report.",
+          "fr": "Quand le responsable demande la semaine, écrit ce que le marketing a fait, ce qu'il a trouvé et ce qu'il propose, en un document pour le rapport du responsable."
+        },
+        "key": "bakery--week",
+        "space": "bakery",
+        "chart": "marketing-machine",
+        "steps": 1,
+        "by": {
+          "agent": 1,
+          "script": 0,
+          "human": 0
+        },
+        "problems": [],
+        "unapproved": [],
+        "runs": {
+          "total": 0,
+          "running": 0,
+          "asking": 0,
+          "failed": 0,
+          "done": 0,
+          "cancelled": 0
         }
       }
     ],
@@ -1555,6 +1741,693 @@
         }
       }
     },
+    "bakery--blog-daily": {
+      "flow": {
+        "$comment": "Two starts in one flow: each working day at 07:30 a draft is written from the queue of subjects; on Friday at 16:00 (the choice review) the drafts of the week are gathered, the owner keeps some, and only those are written to the articles folder of the site's git folder, on a new branch, never pushed.",
+        "schema": "alta.flow/0.1",
+        "id": "blog-daily",
+        "version": "0.1.0",
+        "title": {
+          "en": "Blog: a draft a day, a review a week",
+          "fr": "Blog : un brouillon par jour, une relecture par semaine"
+        },
+        "summary": {
+          "en": "Writes a blog draft with a search aim each working day; on Friday, the drafts of the week are reviewed together and those kept go to the site's git folder.",
+          "fr": "Écrit un brouillon de blog avec une requête visée chaque jour ouvré ; le vendredi, les brouillons de la semaine se relisent ensemble et ceux gardés vont dans le dossier git du site."
+        },
+        "chart": "marketing-machine",
+        "requires": {
+          "blocks": {
+            "offer": "proposed",
+            "audience": "proposed",
+            "voice": "proposed"
+          }
+        },
+        "inputs": {
+          "subject": {
+            "kind": "text",
+            "required": false,
+            "label": {
+              "en": "Subject",
+              "fr": "Sujet"
+            },
+            "hint": {
+              "en": "A subject to write on now, in place of the first of the queue.",
+              "fr": "Un sujet à écrire maintenant, à la place du premier de la file."
+            }
+          },
+          "review": {
+            "kind": "choice",
+            "required": false,
+            "label": {
+              "en": "Review the week's drafts",
+              "fr": "Relire les brouillons de la semaine"
+            },
+            "hint": {
+              "en": "Chosen: no draft is written; the drafts of the week are gathered for the owner to keep or leave.",
+              "fr": "Choisi : aucun brouillon n'est écrit ; les brouillons de la semaine sont réunis pour que le propriétaire les garde ou les laisse."
+            },
+            "choices": [
+              {
+                "id": "week",
+                "label": {
+                  "en": "The drafts of the week",
+                  "fr": "Les brouillons de la semaine"
+                }
+              }
+            ]
+          }
+        },
+        "on": [
+          {
+            "schedule": "30 7 * * 1-5"
+          },
+          {
+            "schedule": "0 16 * * 5",
+            "inputs": {
+              "review": "week"
+            }
+          }
+        ],
+        "steps": [
+          {
+            "id": "draft",
+            "title": {
+              "en": "Write the draft of the day",
+              "fr": "Écrire le brouillon du jour"
+            },
+            "by": "agent",
+            "agent": "marketer",
+            "brief": "briefs/draft.md",
+            "when": {
+              "input": "review",
+              "is": "absent"
+            },
+            "reads": [
+              "subject"
+            ],
+            "writes": [
+              "article"
+            ],
+            "tools": [
+              "fs.read",
+              "fs.write",
+              "knowledge.read",
+              "knowledge.search",
+              "knowledge.write"
+            ],
+            "spends": "model",
+            "timeout": "45m",
+            "retry": {
+              "times": 1,
+              "wait": "5m"
+            },
+            "emits": [
+              {
+                "event": "chart.marketing-machine.article.drafted"
+              }
+            ]
+          },
+          {
+            "id": "gather",
+            "title": {
+              "en": "Gather the drafts of the week",
+              "fr": "Réunir les brouillons de la semaine"
+            },
+            "by": "agent",
+            "agent": "marketer",
+            "brief": "briefs/gather.md",
+            "when": {
+              "input": "review",
+              "is": "given"
+            },
+            "writes": [
+              "drafts",
+              "target"
+            ],
+            "tools": [
+              "fs.write",
+              "knowledge.read",
+              "knowledge.search"
+            ],
+            "spends": "model",
+            "timeout": "20m",
+            "requires": {
+              "blocks": {
+                "offer": "confirmed",
+                "voice": "confirmed",
+                "marketing-machine/site": "confirmed"
+              }
+            }
+          },
+          {
+            "id": "choose",
+            "title": {
+              "en": "Keep the articles to publish",
+              "fr": "Garder les articles à publier"
+            },
+            "by": "human",
+            "ask": "pick",
+            "items": "drafts",
+            "brief": "briefs/choose.md",
+            "to": {
+              "en": "the owner",
+              "fr": "le propriétaire"
+            },
+            "after": [
+              "gather"
+            ],
+            "when": {
+              "input": "review",
+              "is": "given"
+            },
+            "writes": [
+              "kept"
+            ]
+          },
+          {
+            "id": "publish",
+            "title": {
+              "en": "Write the kept articles to the site's folder",
+              "fr": "Écrire les articles gardés dans le dossier du site"
+            },
+            "by": "script",
+            "run": "scripts/publish.mjs",
+            "after": [
+              "choose"
+            ],
+            "when": {
+              "input": "review",
+              "is": "given"
+            },
+            "reads": [
+              "drafts",
+              "kept",
+              "target"
+            ],
+            "writes": [
+              "published"
+            ],
+            "spends": "none",
+            "timeout": "5m",
+            "emits": [
+              {
+                "event": "chart.marketing-machine.article.published"
+              }
+            ]
+          }
+        ],
+        "outputs": [
+          "article",
+          "published"
+        ]
+      },
+      "files": [
+        "briefs/choose.md",
+        "briefs/draft.md",
+        "briefs/gather.md",
+        "flow.json",
+        "scripts/lib.mjs",
+        "scripts/publish.mjs"
+      ],
+      "problems": [],
+      "warnings": [
+        "the agents of the chart marketing-machine are not known to this check: the agents of the steps are not checked (flow.agent)"
+      ],
+      "unapproved": [],
+      "summary": {
+        "id": "blog-daily",
+        "version": "0.1.0",
+        "title": {
+          "en": "Blog: a draft a day, a review a week",
+          "fr": "Blog : un brouillon par jour, une relecture par semaine"
+        },
+        "summary": {
+          "en": "Writes a blog draft with a search aim each working day; on Friday, the drafts of the week are reviewed together and those kept go to the site's git folder.",
+          "fr": "Écrit un brouillon de blog avec une requête visée chaque jour ouvré ; le vendredi, les brouillons de la semaine se relisent ensemble et ceux gardés vont dans le dossier git du site."
+        },
+        "key": "bakery--blog-daily",
+        "space": "bakery",
+        "chart": "marketing-machine",
+        "steps": 4,
+        "by": {
+          "agent": 2,
+          "script": 1,
+          "human": 1
+        },
+        "problems": [],
+        "unapproved": [],
+        "runs": {
+          "total": 0,
+          "running": 0,
+          "asking": 0,
+          "failed": 0,
+          "done": 0,
+          "cancelled": 0
+        }
+      }
+    },
+    "bakery--ai-visibility": {
+      "flow": {
+        "$comment": "Once a week: the fixed list of questions is put to three assistants through their APIs, one script step per assistant (each with its own key), and the answers that cite the brand are counted against the weeks before.",
+        "schema": "alta.flow/0.1",
+        "id": "ai-visibility",
+        "version": "0.1.0",
+        "title": {
+          "en": "Follow the brand in AI answers",
+          "fr": "Suivre la marque dans les réponses des IA"
+        },
+        "summary": {
+          "en": "Asks a fixed list of questions to ChatGPT, Claude and Perplexity, counts the answers that cite the brand, and writes the trend.",
+          "fr": "Pose une liste fixe de questions à ChatGPT, Claude et Perplexity, compte les réponses qui citent la marque, et écrit la tendance."
+        },
+        "chart": "marketing-machine",
+        "requires": {
+          "blocks": {
+            "offer": "proposed",
+            "audience": "proposed",
+            "positioning": "proposed"
+          }
+        },
+        "inputs": {},
+        "on": [
+          {
+            "schedule": "0 8 * * 3"
+          }
+        ],
+        "services": [
+          {
+            "id": "openai",
+            "title": {
+              "en": "OpenAI (ChatGPT)",
+              "fr": "OpenAI (ChatGPT)"
+            },
+            "hosts": [
+              "api.openai.com"
+            ],
+            "data": [
+              "prompts"
+            ],
+            "secret": "OPENAI_API_KEY",
+            "spends": "service",
+            "limit": {
+              "atOnce": 1
+            }
+          },
+          {
+            "id": "anthropic",
+            "title": {
+              "en": "Anthropic (Claude)",
+              "fr": "Anthropic (Claude)"
+            },
+            "hosts": [
+              "api.anthropic.com"
+            ],
+            "data": [
+              "prompts"
+            ],
+            "secret": "ANTHROPIC_API_KEY",
+            "spends": "service",
+            "limit": {
+              "atOnce": 1
+            }
+          },
+          {
+            "id": "perplexity",
+            "title": {
+              "en": "Perplexity",
+              "fr": "Perplexity"
+            },
+            "hosts": [
+              "api.perplexity.ai"
+            ],
+            "data": [
+              "prompts"
+            ],
+            "secret": "PERPLEXITY_API_KEY",
+            "spends": "service",
+            "limit": {
+              "atOnce": 1
+            }
+          }
+        ],
+        "steps": [
+          {
+            "id": "questions",
+            "title": {
+              "en": "Write the list of questions",
+              "fr": "Écrire la liste des questions"
+            },
+            "by": "agent",
+            "agent": "marketer",
+            "brief": "briefs/questions.md",
+            "writes": [
+              "questions"
+            ],
+            "tools": [
+              "fs.write",
+              "knowledge.read",
+              "knowledge.search"
+            ],
+            "spends": "model",
+            "timeout": "15m"
+          },
+          {
+            "id": "ask-openai",
+            "title": {
+              "en": "Ask ChatGPT",
+              "fr": "Interroger ChatGPT"
+            },
+            "by": "script",
+            "run": "scripts/ask-openai.mjs",
+            "service": "openai",
+            "after": [
+              "questions"
+            ],
+            "reads": [
+              "questions"
+            ],
+            "writes": [
+              "openai"
+            ],
+            "spends": "service",
+            "timeout": "15m",
+            "retry": {
+              "times": 1,
+              "wait": "5m"
+            }
+          },
+          {
+            "id": "ask-claude",
+            "title": {
+              "en": "Ask Claude",
+              "fr": "Interroger Claude"
+            },
+            "by": "script",
+            "run": "scripts/ask-claude.mjs",
+            "service": "anthropic",
+            "after": [
+              "questions"
+            ],
+            "reads": [
+              "questions"
+            ],
+            "writes": [
+              "claude"
+            ],
+            "spends": "service",
+            "timeout": "15m",
+            "retry": {
+              "times": 1,
+              "wait": "5m"
+            }
+          },
+          {
+            "id": "ask-perplexity",
+            "title": {
+              "en": "Ask Perplexity",
+              "fr": "Interroger Perplexity"
+            },
+            "by": "script",
+            "run": "scripts/ask-perplexity.mjs",
+            "service": "perplexity",
+            "after": [
+              "questions"
+            ],
+            "reads": [
+              "questions"
+            ],
+            "writes": [
+              "perplexity"
+            ],
+            "spends": "service",
+            "timeout": "15m",
+            "retry": {
+              "times": 1,
+              "wait": "5m"
+            }
+          },
+          {
+            "id": "report",
+            "title": {
+              "en": "Count the citations and write the trend",
+              "fr": "Compter les citations et écrire la tendance"
+            },
+            "by": "agent",
+            "agent": "marketer",
+            "brief": "briefs/report.md",
+            "after": [
+              "ask-openai",
+              "ask-claude",
+              "ask-perplexity"
+            ],
+            "reads": [
+              "questions",
+              "openai",
+              "claude",
+              "perplexity"
+            ],
+            "writes": [
+              "report"
+            ],
+            "tools": [
+              "fs.read",
+              "fs.write",
+              "knowledge.read",
+              "knowledge.search",
+              "knowledge.write"
+            ],
+            "spends": "model",
+            "timeout": "30m",
+            "emits": [
+              {
+                "event": "chart.marketing-machine.visibility.ready"
+              }
+            ]
+          }
+        ],
+        "outputs": [
+          "report"
+        ]
+      },
+      "files": [
+        "briefs/questions.md",
+        "briefs/report.md",
+        "flow.json",
+        "scripts/ask-claude.mjs",
+        "scripts/ask-openai.mjs",
+        "scripts/ask-perplexity.mjs",
+        "scripts/ask.mjs",
+        "scripts/lib.mjs"
+      ],
+      "problems": [],
+      "warnings": [
+        "the agents of the chart marketing-machine are not known to this check: the agents of the steps are not checked (flow.agent)"
+      ],
+      "unapproved": [],
+      "summary": {
+        "id": "ai-visibility",
+        "version": "0.1.0",
+        "title": {
+          "en": "Follow the brand in AI answers",
+          "fr": "Suivre la marque dans les réponses des IA"
+        },
+        "summary": {
+          "en": "Asks a fixed list of questions to ChatGPT, Claude and Perplexity, counts the answers that cite the brand, and writes the trend.",
+          "fr": "Pose une liste fixe de questions à ChatGPT, Claude et Perplexity, compte les réponses qui citent la marque, et écrit la tendance."
+        },
+        "key": "bakery--ai-visibility",
+        "space": "bakery",
+        "chart": "marketing-machine",
+        "steps": 5,
+        "by": {
+          "agent": 2,
+          "script": 3,
+          "human": 0
+        },
+        "problems": [],
+        "unapproved": [],
+        "runs": {
+          "total": 0,
+          "running": 0,
+          "asking": 0,
+          "failed": 0,
+          "done": 0,
+          "cancelled": 0
+        }
+      }
+    },
+    "bakery--ads-review": {
+      "flow": {
+        "$comment": "Once a week, on Monday before the lead's report: the campaigns of the Meta ad account are read (read only) and the agent writes an opinion on each. Nothing in the account changes.",
+        "schema": "alta.flow/0.1",
+        "id": "ads-review",
+        "version": "0.1.0",
+        "title": {
+          "en": "Review the Meta ads of the week",
+          "fr": "Revoir les pubs Meta de la semaine"
+        },
+        "summary": {
+          "en": "Reads the spend and the results of each campaign of the Meta ad account over seven days, and writes an opinion on each.",
+          "fr": "Lit la dépense et les résultats de chaque campagne du compte publicitaire Meta sur sept jours, et donne un avis sur chacune."
+        },
+        "chart": "marketing-machine",
+        "requires": {
+          "blocks": {
+            "goals": "proposed",
+            "marketing-machine/budget": "proposed"
+          }
+        },
+        "inputs": {},
+        "on": [
+          {
+            "schedule": "0 7 * * 1"
+          }
+        ],
+        "services": [
+          {
+            "id": "meta-ads",
+            "title": {
+              "en": "Meta ad account (read)",
+              "fr": "Compte publicitaire Meta (lecture)"
+            },
+            "hosts": [
+              "graph.facebook.com"
+            ],
+            "data": [],
+            "secret": "META_ADS_TOKEN",
+            "spends": "none"
+          }
+        ],
+        "steps": [
+          {
+            "id": "account",
+            "title": {
+              "en": "Find the ad account",
+              "fr": "Trouver le compte publicitaire"
+            },
+            "by": "agent",
+            "agent": "marketer",
+            "brief": "briefs/account.md",
+            "writes": [
+              "account"
+            ],
+            "tools": [
+              "fs.write",
+              "knowledge.read"
+            ],
+            "spends": "model",
+            "timeout": "10m"
+          },
+          {
+            "id": "fetch",
+            "title": {
+              "en": "Read the campaigns",
+              "fr": "Lire les campagnes"
+            },
+            "by": "script",
+            "run": "scripts/fetch.mjs",
+            "service": "meta-ads",
+            "after": [
+              "account"
+            ],
+            "reads": [
+              "account"
+            ],
+            "writes": [
+              "insights"
+            ],
+            "spends": "none",
+            "timeout": "5m",
+            "retry": {
+              "times": 2,
+              "wait": "5m"
+            }
+          },
+          {
+            "id": "review",
+            "title": {
+              "en": "Give an opinion on each campaign",
+              "fr": "Donner un avis sur chaque campagne"
+            },
+            "by": "agent",
+            "agent": "marketer",
+            "brief": "briefs/review.md",
+            "after": [
+              "fetch"
+            ],
+            "reads": [
+              "account",
+              "insights"
+            ],
+            "writes": [
+              "report"
+            ],
+            "tools": [
+              "fs.read",
+              "fs.write",
+              "knowledge.read",
+              "knowledge.search",
+              "knowledge.write"
+            ],
+            "spends": "model",
+            "timeout": "30m",
+            "emits": [
+              {
+                "event": "chart.marketing-machine.ads.review-ready"
+              }
+            ]
+          }
+        ],
+        "outputs": [
+          "report"
+        ]
+      },
+      "files": [
+        "briefs/account.md",
+        "briefs/review.md",
+        "flow.json",
+        "scripts/fetch.mjs",
+        "scripts/lib.mjs",
+        "scripts/meta.mjs"
+      ],
+      "problems": [],
+      "warnings": [
+        "the agents of the chart marketing-machine are not known to this check: the agents of the steps are not checked (flow.agent)"
+      ],
+      "unapproved": [],
+      "summary": {
+        "id": "ads-review",
+        "version": "0.1.0",
+        "title": {
+          "en": "Review the Meta ads of the week",
+          "fr": "Revoir les pubs Meta de la semaine"
+        },
+        "summary": {
+          "en": "Reads the spend and the results of each campaign of the Meta ad account over seven days, and writes an opinion on each.",
+          "fr": "Lit la dépense et les résultats de chaque campagne du compte publicitaire Meta sur sept jours, et donne un avis sur chacune."
+        },
+        "key": "bakery--ads-review",
+        "space": "bakery",
+        "chart": "marketing-machine",
+        "steps": 3,
+        "by": {
+          "agent": 2,
+          "script": 1,
+          "human": 0
+        },
+        "problems": [],
+        "unapproved": [],
+        "runs": {
+          "total": 0,
+          "running": 0,
+          "asking": 0,
+          "failed": 0,
+          "done": 0,
+          "cancelled": 0
+        }
+      }
+    },
     "bakery--ads-create": {
       "flow": {
         "$comment": "An ad is prepared from a prepared-ad document (the event ad.drafted, or a start by a person), created PAUSED in the Meta ad account, and put online only when the owner keeps it in the pick, by a script step after it, and only on an account whose spending limit is set. The agent itself has no tool that reaches Meta.",
@@ -1810,6 +2683,507 @@
           "asking": 1
         }
       }
+    },
+    "bakery--social-performance": {
+      "flow": {
+        "$comment": "Once a week: the company's own Instagram and TikTok accounts are read (read only, one script step per network, each with its own token), and the agent says what worked.",
+        "schema": "alta.flow/0.1",
+        "id": "social-performance",
+        "version": "0.1.0",
+        "title": {
+          "en": "Read the company's social media accounts",
+          "fr": "Lire les comptes de réseaux sociaux de l'entreprise"
+        },
+        "summary": {
+          "en": "Reads the week's posts and figures of the Instagram and TikTok accounts, and says what worked and what to try.",
+          "fr": "Lit les publications et les chiffres de la semaine des comptes Instagram et TikTok, et dit ce qui a marché et quoi essayer."
+        },
+        "chart": "marketing-machine",
+        "requires": {
+          "blocks": {
+            "goals": "proposed",
+            "marketing-machine/budget": "proposed"
+          }
+        },
+        "inputs": {},
+        "on": [
+          {
+            "schedule": "30 6 * * 1"
+          }
+        ],
+        "services": [
+          {
+            "id": "instagram",
+            "title": {
+              "en": "Instagram (read)",
+              "fr": "Instagram (lecture)"
+            },
+            "hosts": [
+              "graph.facebook.com"
+            ],
+            "data": [],
+            "secret": "INSTAGRAM_TOKEN",
+            "spends": "none"
+          },
+          {
+            "id": "tiktok",
+            "title": {
+              "en": "TikTok (read)",
+              "fr": "TikTok (lecture)"
+            },
+            "hosts": [
+              "open.tiktokapis.com"
+            ],
+            "data": [],
+            "secret": "TIKTOK_TOKEN",
+            "spends": "none"
+          }
+        ],
+        "steps": [
+          {
+            "id": "accounts",
+            "title": {
+              "en": "Find the accounts",
+              "fr": "Trouver les comptes"
+            },
+            "by": "agent",
+            "agent": "marketer",
+            "brief": "briefs/accounts.md",
+            "writes": [
+              "accounts"
+            ],
+            "tools": [
+              "fs.write",
+              "knowledge.read"
+            ],
+            "spends": "model",
+            "timeout": "10m"
+          },
+          {
+            "id": "fetch-instagram",
+            "title": {
+              "en": "Read the Instagram account",
+              "fr": "Lire le compte Instagram"
+            },
+            "by": "script",
+            "run": "scripts/fetch-instagram.mjs",
+            "service": "instagram",
+            "after": [
+              "accounts"
+            ],
+            "reads": [
+              "accounts"
+            ],
+            "writes": [
+              "instagram"
+            ],
+            "spends": "none",
+            "timeout": "5m",
+            "retry": {
+              "times": 2,
+              "wait": "5m"
+            }
+          },
+          {
+            "id": "fetch-tiktok",
+            "title": {
+              "en": "Read the TikTok account",
+              "fr": "Lire le compte TikTok"
+            },
+            "by": "script",
+            "run": "scripts/fetch-tiktok.mjs",
+            "service": "tiktok",
+            "after": [
+              "accounts"
+            ],
+            "reads": [
+              "accounts"
+            ],
+            "writes": [
+              "tiktok"
+            ],
+            "spends": "none",
+            "timeout": "5m",
+            "retry": {
+              "times": 2,
+              "wait": "5m"
+            }
+          },
+          {
+            "id": "report",
+            "title": {
+              "en": "Say what worked",
+              "fr": "Dire ce qui a marché"
+            },
+            "by": "agent",
+            "agent": "marketer",
+            "brief": "briefs/report.md",
+            "after": [
+              "fetch-instagram",
+              "fetch-tiktok"
+            ],
+            "reads": [
+              "instagram",
+              "tiktok"
+            ],
+            "writes": [
+              "report"
+            ],
+            "tools": [
+              "fs.read",
+              "fs.write",
+              "knowledge.read",
+              "knowledge.search",
+              "knowledge.write"
+            ],
+            "spends": "model",
+            "timeout": "30m",
+            "emits": [
+              {
+                "event": "chart.marketing-machine.social.ready"
+              }
+            ]
+          }
+        ],
+        "outputs": [
+          "report"
+        ]
+      },
+      "files": [
+        "briefs/accounts.md",
+        "briefs/report.md",
+        "flow.json",
+        "scripts/fetch-instagram.mjs",
+        "scripts/fetch-tiktok.mjs",
+        "scripts/lib.mjs",
+        "scripts/meta.mjs"
+      ],
+      "problems": [],
+      "warnings": [
+        "the agents of the chart marketing-machine are not known to this check: the agents of the steps are not checked (flow.agent)"
+      ],
+      "unapproved": [],
+      "summary": {
+        "id": "social-performance",
+        "version": "0.1.0",
+        "title": {
+          "en": "Read the company's social media accounts",
+          "fr": "Lire les comptes de réseaux sociaux de l'entreprise"
+        },
+        "summary": {
+          "en": "Reads the week's posts and figures of the Instagram and TikTok accounts, and says what worked and what to try.",
+          "fr": "Lit les publications et les chiffres de la semaine des comptes Instagram et TikTok, et dit ce qui a marché et quoi essayer."
+        },
+        "key": "bakery--social-performance",
+        "space": "bakery",
+        "chart": "marketing-machine",
+        "steps": 4,
+        "by": {
+          "agent": 2,
+          "script": 2,
+          "human": 0
+        },
+        "problems": [],
+        "unapproved": [],
+        "runs": {
+          "total": 0,
+          "running": 0,
+          "asking": 0,
+          "failed": 0,
+          "done": 0,
+          "cancelled": 0
+        }
+      }
+    },
+    "bakery--social-watch": {
+      "flow": {
+        "$comment": "Once a week: the public posts of the competitors' Instagram business accounts named in the block budget are read through the company's own Instagram account (business discovery), and the agent says what to learn from them. TikTok offers no open way to read another account: it is left out.",
+        "schema": "alta.flow/0.1",
+        "id": "social-watch",
+        "version": "0.1.0",
+        "title": {
+          "en": "Watch the competitors on social media",
+          "fr": "Suivre les concurrents sur les réseaux sociaux"
+        },
+        "summary": {
+          "en": "Reads the latest public Instagram posts of the competitors named in the block budget, and says what to learn from them.",
+          "fr": "Lit les dernières publications Instagram publiques des concurrents nommés dans le bloc budget, et dit ce qu'il faut en retenir."
+        },
+        "chart": "marketing-machine",
+        "requires": {
+          "blocks": {
+            "positioning": "proposed",
+            "marketing-machine/budget": "proposed"
+          }
+        },
+        "inputs": {},
+        "on": [
+          {
+            "schedule": "0 7 * * 2"
+          }
+        ],
+        "services": [
+          {
+            "id": "instagram",
+            "title": {
+              "en": "Instagram (read)",
+              "fr": "Instagram (lecture)"
+            },
+            "hosts": [
+              "graph.facebook.com"
+            ],
+            "data": [],
+            "secret": "INSTAGRAM_TOKEN",
+            "spends": "none"
+          }
+        ],
+        "steps": [
+          {
+            "id": "competitors",
+            "title": {
+              "en": "List the competitors' accounts",
+              "fr": "Lister les comptes des concurrents"
+            },
+            "by": "agent",
+            "agent": "marketer",
+            "brief": "briefs/competitors.md",
+            "writes": [
+              "list"
+            ],
+            "tools": [
+              "fs.write",
+              "knowledge.read"
+            ],
+            "spends": "model",
+            "timeout": "10m"
+          },
+          {
+            "id": "fetch",
+            "title": {
+              "en": "Read their public posts",
+              "fr": "Lire leurs publications publiques"
+            },
+            "by": "script",
+            "run": "scripts/fetch.mjs",
+            "service": "instagram",
+            "after": [
+              "competitors"
+            ],
+            "reads": [
+              "list"
+            ],
+            "writes": [
+              "posts"
+            ],
+            "spends": "none",
+            "timeout": "10m",
+            "retry": {
+              "times": 2,
+              "wait": "5m"
+            }
+          },
+          {
+            "id": "report",
+            "title": {
+              "en": "Say what to learn from them",
+              "fr": "Dire ce qu'il faut en retenir"
+            },
+            "by": "agent",
+            "agent": "marketer",
+            "brief": "briefs/report.md",
+            "after": [
+              "fetch"
+            ],
+            "reads": [
+              "list",
+              "posts"
+            ],
+            "writes": [
+              "report"
+            ],
+            "tools": [
+              "fs.read",
+              "fs.write",
+              "knowledge.read",
+              "knowledge.search",
+              "knowledge.write"
+            ],
+            "spends": "model",
+            "timeout": "30m",
+            "emits": [
+              {
+                "event": "chart.marketing-machine.watch.ready"
+              }
+            ]
+          }
+        ],
+        "outputs": [
+          "report"
+        ]
+      },
+      "files": [
+        "briefs/competitors.md",
+        "briefs/report.md",
+        "flow.json",
+        "scripts/fetch.mjs",
+        "scripts/lib.mjs",
+        "scripts/meta.mjs"
+      ],
+      "problems": [],
+      "warnings": [
+        "the agents of the chart marketing-machine are not known to this check: the agents of the steps are not checked (flow.agent)"
+      ],
+      "unapproved": [],
+      "summary": {
+        "id": "social-watch",
+        "version": "0.1.0",
+        "title": {
+          "en": "Watch the competitors on social media",
+          "fr": "Suivre les concurrents sur les réseaux sociaux"
+        },
+        "summary": {
+          "en": "Reads the latest public Instagram posts of the competitors named in the block budget, and says what to learn from them.",
+          "fr": "Lit les dernières publications Instagram publiques des concurrents nommés dans le bloc budget, et dit ce qu'il faut en retenir."
+        },
+        "key": "bakery--social-watch",
+        "space": "bakery",
+        "chart": "marketing-machine",
+        "steps": 3,
+        "by": {
+          "agent": 2,
+          "script": 1,
+          "human": 0
+        },
+        "problems": [],
+        "unapproved": [],
+        "runs": {
+          "total": 0,
+          "running": 0,
+          "asking": 0,
+          "failed": 0,
+          "done": 0,
+          "cancelled": 0
+        }
+      }
+    },
+    "bakery--week": {
+      "flow": {
+        "$comment": "The member's part of the weekly report: started by the lead's event report.requested (any lead chart that declares it as team-lead does), it writes a document of kind marketing-machine.week and says report.ready with the facts week and file (the document's id), which the agent says itself with the events tool, since a flow's emit carries no fact a step wrote.",
+        "schema": "alta.flow/0.1",
+        "id": "week",
+        "version": "0.1.0",
+        "title": {
+          "en": "Marketing's part of the week",
+          "fr": "La part du marketing dans la semaine"
+        },
+        "summary": {
+          "en": "When the lead asks for the week, writes what marketing did, what it found and what it proposes, as one document for the lead's report.",
+          "fr": "Quand le responsable demande la semaine, écrit ce que le marketing a fait, ce qu'il a trouvé et ce qu'il propose, en un document pour le rapport du responsable."
+        },
+        "chart": "marketing-machine",
+        "requires": {
+          "blocks": {
+            "goals": "proposed"
+          }
+        },
+        "inputs": {
+          "week": {
+            "kind": "text",
+            "label": {
+              "en": "The week",
+              "fr": "La semaine"
+            },
+            "hint": {
+              "en": "The week asked for: 2026-W50",
+              "fr": "La semaine demandée : 2026-W50"
+            }
+          }
+        },
+        "on": [
+          {
+            "event": "chart.team-lead.report.requested",
+            "inputs": {
+              "week": {
+                "from": "week"
+              }
+            }
+          }
+        ],
+        "steps": [
+          {
+            "id": "write",
+            "title": {
+              "en": "Write the part of the week",
+              "fr": "Écrire la part de la semaine"
+            },
+            "by": "agent",
+            "agent": "marketer",
+            "brief": "briefs/write.md",
+            "reads": [
+              "week"
+            ],
+            "writes": [
+              "part"
+            ],
+            "tools": [
+              "fs.write",
+              "knowledge.read",
+              "knowledge.search",
+              "knowledge.write",
+              "mcp.alta.event_emit"
+            ],
+            "spends": "model",
+            "timeout": "30m",
+            "retry": {
+              "times": 1,
+              "wait": "5m"
+            }
+          }
+        ],
+        "outputs": [
+          "part"
+        ]
+      },
+      "files": [
+        "briefs/write.md",
+        "flow.json"
+      ],
+      "problems": [],
+      "warnings": [
+        "the agents of the chart marketing-machine are not known to this check: the agents of the steps are not checked (flow.agent)"
+      ],
+      "unapproved": [],
+      "summary": {
+        "id": "week",
+        "version": "0.1.0",
+        "title": {
+          "en": "Marketing's part of the week",
+          "fr": "La part du marketing dans la semaine"
+        },
+        "summary": {
+          "en": "When the lead asks for the week, writes what marketing did, what it found and what it proposes, as one document for the lead's report.",
+          "fr": "Quand le responsable demande la semaine, écrit ce que le marketing a fait, ce qu'il a trouvé et ce qu'il propose, en un document pour le rapport du responsable."
+        },
+        "key": "bakery--week",
+        "space": "bakery",
+        "chart": "marketing-machine",
+        "steps": 1,
+        "by": {
+          "agent": 1,
+          "script": 0,
+          "human": 0
+        },
+        "problems": [],
+        "unapproved": [],
+        "runs": {
+          "total": 0,
+          "running": 0,
+          "asking": 0,
+          "failed": 0,
+          "done": 0,
+          "cancelled": 0
+        }
+      }
     }
   },
   "files": {
@@ -1958,6 +3332,106 @@
       "size": 2484,
       "text": "// Copies the text of the site's pages from its git folder into the run, for the audit to read. Reads only the files\n// git tracks, of the kinds a page is made of; writes nothing in the site's folder. No network.\nimport { copyFileSync, readFileSync, statSync } from \"node:fs\";\nimport { basename, dirname, extname, join } from \"node:path\";\nimport { done, fail, fileIn, folder, git, inside, readJson, siteFolder, step, writeJson } from \"./lib.mjs\";\n\nconst KINDS = new Set([\".html\", \".htm\", \".md\", \".mdx\", \".markdown\", \".astro\", \".njk\", \".liquid\", \".hbs\", \".vue\", \".svelte\", \".jsx\", \".tsx\", \".php\", \".twig\", \".erb\", \".json\", \".yml\", \".yaml\", \".toml\", \".xml\", \".txt\"]);\nconst SKIP = /(^|\\/)(node_modules|vendor|\\.git|dist|build|\\.next|\\.cache|coverage)\\//;\nconst MAX_FILES = 400, MAX_FILE = 256 * 1024, MAX_TOTAL = 24 * 1024 * 1024;\n\nconst input = step();\nconst target = readJson(fileIn(input.reads.target, \"target.json\") ?? fail(\"target.json is missing: the step locate wrote no target.\"));\nconst site = siteFolder(target);\nconst out = folder(input.writes.pages);\n\nconst listed = git(site, \"ls-files\", \"-z\");\nif (listed.code !== 0) fail(`git could not list the site's files: ${listed.out}`);\nconst files = listed.out.split(\"\\0\").filter(f => f && !SKIP.test(f) && KINDS.has(extname(f).toLowerCase()));\nconst index = [];\nlet total = 0, left = 0;\nfor (const rel of files) {\n  const from = inside(site, rel);\n  if (!from) continue;\n  let size;\n  try { const s = statSync(from); if (!s.isFile()) continue; size = s.size; } catch { continue; }\n  if (size > MAX_FILE || index.length >= MAX_FILES || total + size > MAX_TOTAL) { left++; continue; }\n  const to = join(out, \"files\", rel);\n  folder(dirname(to));\n  copyFileSync(from, to);\n  total += size;\n  index.push({ path: rel, bytes: size });\n}\n\nconst given = [].concat(input.reads.export ?? []);\nfor (const csv of given) {\n  folder(join(out, \"search-console\"));\n  copyFileSync(csv, join(out, \"search-console\", basename(csv)));\n}\nconst head = git(site, \"rev-parse\", \"--short\", \"HEAD\");\nwriteJson(join(out, \"index.json\"), { site: target.address ?? null, commit: head.code === 0 ? head.out : null, files: index, left, searchConsole: given.map(f => basename(f)) });\nif (!index.length) fail(\"The site's git folder holds no page this audit can read.\");\ndone(`${index.length} files of the site read${left ? `, ${left} left out (too many or too large)` : \"\"}${given.length ? `, ${given.length} Search Console files` : \", no Search Console export\"}`);\n"
     },
+    "bakery--blog-daily:briefs/choose.md": {
+      "path": "briefs/choose.md",
+      "size": 302,
+      "text": "The blog drafts of the week, each with the search it aims at. Keep the articles to publish: they are written to the\narticles folder of the site's git folder, on a new branch, and go online when that branch is merged, as the site is\nset up. A draft left out stays a draft in the documents of the space.\n"
+    },
+    "bakery--blog-daily:briefs/draft.md": {
+      "path": "briefs/draft.md",
+      "size": 1746,
+      "text": "Write today's blog draft.\n\nRead the profile with `knowledge.read` (`offer`, `audience`, `positioning`, `goals`, `voice`, `material`), the queue\nof subjects (`knowledge.search`, kind `marketing-machine.article`, the document titled \"Subject queue\"), and the\narticles of the last 90 days of the same kind.\n\nThe subject: the choice `subject` when given, else the first of the queue. With an empty queue, choose one from the\nlast audit, the last AI visibility check and the lead's last weekly report, and say where it comes from. Never write\na subject that a current article already covers.\n\nThe draft:\n\n- aims at one search the space's audience types, said at the top with where it comes from (\"bougie parfumée hôtel,\n  position 11, Search Console export of 1 December\");\n- answers that search in its first paragraph, then goes into detail; 700 to 1,200 words, in the language of the\n  space's site, in the space's `voice` (when it is only proposed, say so in the note);\n- has a title of 60 characters at most, a description of 155 at most, headings, two or three links to pages of the\n  site, and no claim about the offer that the `offer` block does not support;\n- names a photo of `material` that fits, or says none was found; never a photo `material` says not to reuse;\n- cites the source of every figure.\n\nWrite it in `article/article.md`: a header between two `---` lines with `title`, `description`, `slug` (lower case,\ndashes), `search`, `date` (today) and `draft: true`, then the text. Then write it as a document with\n`knowledge.write`: kind `article`, the title, `about: [\"offer\", \"audience\"]`.\n\nWrite a new version of the queue without that subject (`supersedes` the last one), keeping every other line.\n\nEnd with `{\"note\":\"<title>\"}`.\n"
+    },
+    "bakery--blog-daily:briefs/gather.md": {
+      "path": "briefs/gather.md",
+      "size": 1244,
+      "text": "Gather this week's drafts for the owner's review.\n\nRead the block `marketing-machine/site` (its confirmed text) with `knowledge.read`, then search the articles of the\nlast 7 days (`knowledge.search`, kind `marketing-machine.article`; leave out the \"Subject queue\" and the drafts\nalready published or left in an earlier review).\n\n1. For each draft, write its text, read with `knowledge.read`, in `drafts/<id>.md`, where `<id>` is the article's\n   slug: the header between two `---` lines (`title`, `description`, `slug`, `search`, `date`, `draft: true`), then the\n   text, as it is.\n2. Write `drafts/items.json`, the list the owner picks from, the oldest first, at most 20:\n\n```json\n{ \"items\": [ { \"id\": \"candle-for-a-hotel-room\", \"title\": \"Which candle for a hotel room? · candle hotel\", \"file\": \"candle-for-a-hotel-room.md\" } ] }\n```\n\n3. Write `target/target.json` from the confirmed block: `{ \"folder\": \"<absolute path of the site's git folder>\",\n   \"articles\": \"<folder of the articles inside it>\", \"state\": \"confirmed\" }`. Copy only what the block says.\n\nA pick needs one item at least: when there is no draft this week, write nothing and end with\n`{\"refused\":\"No draft to review this week.\"}`. Otherwise end with `{\"note\":\"<n> drafts\"}`.\n"
+    },
+    "bakery--blog-daily:flow.json": {
+      "path": "flow.json",
+      "size": 3851,
+      "text": "{\n  \"$comment\": \"Two starts in one flow: each working day at 07:30 a draft is written from the queue of subjects; on Friday at 16:00 (the choice review) the drafts of the week are gathered, the owner keeps some, and only those are written to the articles folder of the site's git folder, on a new branch, never pushed.\",\n  \"schema\": \"alta.flow/0.1\",\n  \"id\": \"blog-daily\",\n  \"version\": \"0.1.0\",\n  \"title\": { \"en\": \"Blog: a draft a day, a review a week\", \"fr\": \"Blog : un brouillon par jour, une relecture par semaine\" },\n  \"summary\": {\n    \"en\": \"Writes a blog draft with a search aim each working day; on Friday, the drafts of the week are reviewed together and those kept go to the site's git folder.\",\n    \"fr\": \"Écrit un brouillon de blog avec une requête visée chaque jour ouvré ; le vendredi, les brouillons de la semaine se relisent ensemble et ceux gardés vont dans le dossier git du site.\"\n  },\n  \"chart\": \"marketing-machine\",\n  \"requires\": { \"blocks\": { \"offer\": \"proposed\", \"audience\": \"proposed\", \"voice\": \"proposed\" } },\n  \"inputs\": {\n    \"subject\": { \"kind\": \"text\", \"required\": false,\n      \"label\": { \"en\": \"Subject\", \"fr\": \"Sujet\" },\n      \"hint\": { \"en\": \"A subject to write on now, in place of the first of the queue.\", \"fr\": \"Un sujet à écrire maintenant, à la place du premier de la file.\" } },\n    \"review\": { \"kind\": \"choice\", \"required\": false,\n      \"label\": { \"en\": \"Review the week's drafts\", \"fr\": \"Relire les brouillons de la semaine\" },\n      \"hint\": { \"en\": \"Chosen: no draft is written; the drafts of the week are gathered for the owner to keep or leave.\", \"fr\": \"Choisi : aucun brouillon n'est écrit ; les brouillons de la semaine sont réunis pour que le propriétaire les garde ou les laisse.\" },\n      \"choices\": [{ \"id\": \"week\", \"label\": { \"en\": \"The drafts of the week\", \"fr\": \"Les brouillons de la semaine\" } }] }\n  },\n  \"on\": [\n    { \"schedule\": \"30 7 * * 1-5\" },\n    { \"schedule\": \"0 16 * * 5\", \"inputs\": { \"review\": \"week\" } }\n  ],\n  \"steps\": [\n    { \"id\": \"draft\", \"title\": { \"en\": \"Write the draft of the day\", \"fr\": \"Écrire le brouillon du jour\" }, \"by\": \"agent\", \"agent\": \"marketer\", \"brief\": \"briefs/draft.md\",\n      \"when\": { \"input\": \"review\", \"is\": \"absent\" }, \"reads\": [\"subject\"], \"writes\": [\"article\"],\n      \"tools\": [\"fs.read\", \"fs.write\", \"knowledge.read\", \"knowledge.search\", \"knowledge.write\"], \"spends\": \"model\", \"timeout\": \"45m\",\n      \"retry\": { \"times\": 1, \"wait\": \"5m\" },\n      \"emits\": [{ \"event\": \"chart.marketing-machine.article.drafted\" }] },\n    { \"id\": \"gather\", \"title\": { \"en\": \"Gather the drafts of the week\", \"fr\": \"Réunir les brouillons de la semaine\" }, \"by\": \"agent\", \"agent\": \"marketer\", \"brief\": \"briefs/gather.md\",\n      \"when\": { \"input\": \"review\", \"is\": \"given\" }, \"writes\": [\"drafts\", \"target\"],\n      \"tools\": [\"fs.write\", \"knowledge.read\", \"knowledge.search\"], \"spends\": \"model\", \"timeout\": \"20m\",\n      \"requires\": { \"blocks\": { \"offer\": \"confirmed\", \"voice\": \"confirmed\", \"marketing-machine/site\": \"confirmed\" } } },\n    { \"id\": \"choose\", \"title\": { \"en\": \"Keep the articles to publish\", \"fr\": \"Garder les articles à publier\" }, \"by\": \"human\", \"ask\": \"pick\", \"items\": \"drafts\",\n      \"brief\": \"briefs/choose.md\", \"to\": { \"en\": \"the owner\", \"fr\": \"le propriétaire\" }, \"after\": [\"gather\"],\n      \"when\": { \"input\": \"review\", \"is\": \"given\" }, \"writes\": [\"kept\"] },\n    { \"id\": \"publish\", \"title\": { \"en\": \"Write the kept articles to the site's folder\", \"fr\": \"Écrire les articles gardés dans le dossier du site\" }, \"by\": \"script\", \"run\": \"scripts/publish.mjs\",\n      \"after\": [\"choose\"], \"when\": { \"input\": \"review\", \"is\": \"given\" }, \"reads\": [\"drafts\", \"kept\", \"target\"], \"writes\": [\"published\"], \"spends\": \"none\", \"timeout\": \"5m\",\n      \"emits\": [{ \"event\": \"chart.marketing-machine.article.published\" }] }\n  ],\n  \"outputs\": [\"article\", \"published\"]\n}\n"
+    },
+    "bakery--blog-daily:scripts/lib.mjs": {
+      "path": "scripts/lib.mjs",
+      "size": 5088,
+      "text": "// What the scripts of this flow share: the step's input, files, the site's git folder, the online services.\n// A flow is copied alone onto the machine, so each flow of the chart marketing-machine carries its own copy.\nimport { spawnSync } from \"node:child_process\";\nimport { existsSync, mkdirSync, readFileSync, realpathSync, statSync, writeFileSync } from \"node:fs\";\nimport { homedir } from \"node:os\";\nimport { isAbsolute, join, relative, sep } from \"node:path\";\n\n/** The step's input (alta.flow-step/0.1), read from standard input. */\nexport const step = () => JSON.parse(readFileSync(0, \"utf8\"));\n\nexport const readJson = file => JSON.parse(readFileSync(file, \"utf8\"));\nexport function writeJson(file, value) { writeFileSync(file, `${JSON.stringify(value, null, 2)}\\n`); }\nexport function folder(path) { mkdirSync(path, { recursive: true }); return path; }\n\n/** Ends the step with a failure, its reason on the last line. */\nexport function fail(why) {\n  process.stdout.write(`${why}\\n`);\n  process.exit(1);\n}\n\n/** Ends the step with a short note shown to people. */\nexport function done(note) {\n  process.stdout.write(`${JSON.stringify({ note: String(note).slice(0, 300) })}\\n`);\n  process.exit(0);\n}\n\n/** The first file of a folder a step wrote, by name, or undefined. */\nexport function fileIn(dir, name) {\n  const p = dir ? join(dir, name) : \"\";\n  return p && existsSync(p) ? p : undefined;\n}\n\n/** Runs git with a constant argv (never a shell); returns { code, out }. */\nexport function git(dir, ...args) {\n  const r = spawnSync(\"git\", [\"-C\", dir, ...args], {\n    encoding: \"utf8\", maxBuffer: 16 * 1024 * 1024,\n    env: { PATH: process.env.PATH, HOME: process.env.HOME, LANG: \"C\", GIT_TERMINAL_PROMPT: \"0\" },\n  });\n  if (r.error) return { code: 127, out: `git did not start (${r.error.code ?? r.error.message})` };\n  return { code: r.status ?? 1, out: `${r.stdout ?? \"\"}${r.stderr ?? \"\"}`.trim() };\n}\n\n/**\n * The site's git folder named in target.json, checked: an absolute path in the owner's home, a folder that is the top\n * of a git work tree, not a hidden folder of the home (.ssh, .config, …). Returns its real path, or fails the step.\n */\nexport function siteFolder(target) {\n  const raw = target?.folder;\n  if (typeof raw !== \"string\" || !raw.trim()) fail(\"The block site gives no git folder for the site: write its path there, then start again.\");\n  const given = raw.trim().replace(/^~(?=\\/|$)/, homedir());\n  if (!isAbsolute(given)) fail(`The site's folder must be an absolute path: ${given}`);\n  let real;\n  try { real = realpathSync(given); } catch { fail(`The site's folder does not exist: ${given}`); }\n  if (!statSync(real).isDirectory()) fail(`The site's folder is not a folder: ${given}`);\n  const home = realpathSync(homedir());\n  const rel = relative(home, real);\n  if (!rel || rel.startsWith(\"..\") || isAbsolute(rel)) fail(`The site's folder must be inside the home folder: ${given}`);\n  if (rel.split(sep)[0].startsWith(\".\")) fail(`The site's folder is in a hidden folder of the home: ${given}`);\n  const top = git(real, \"rev-parse\", \"--show-toplevel\");\n  if (top.code !== 0) fail(`The site's folder is not a git folder: ${given}`);\n  if (realpathSync(top.out.split(\"\\n\").pop()) !== real) fail(`The site's folder must be the top of its git folder: ${top.out}`);\n  return real;\n}\n\n/** A relative path inside a folder, or undefined when it would leave it. */\nexport function inside(root, rel) {\n  if (typeof rel !== \"string\" || !rel || isAbsolute(rel) || rel.split(/[\\\\/]/).includes(\"..\")) return undefined;\n  const p = join(root, rel);\n  const r = relative(root, p);\n  return r && !r.startsWith(\"..\") && !isAbsolute(r) ? p : undefined;\n}\n\n/** The secret of the step's service, from its environment; the step fails when it is missing. Never printed. */\nexport function secret(name) {\n  const v = process.env[name];\n  if (!v) fail(`The secret ${name} is not set: add it where the flows' secrets are kept.`);\n  return v;\n}\n\n/** One call to an online service: JSON in, JSON out, 60 s at most. A secret never appears in what is printed. */\nexport async function call(url, { method = \"GET\", headers = {}, body, form } = {}) {\n  const init = { method, headers: { accept: \"application/json\", ...headers }, signal: AbortSignal.timeout(60_000) };\n  if (form) { init.body = new URLSearchParams(form); }\n  else if (body !== undefined) { init.body = JSON.stringify(body); init.headers[\"content-type\"] = \"application/json\"; }\n  let res;\n  try { res = await fetch(url, init); } catch (e) { return { ok: false, status: 0, error: `no answer from ${new URL(url).host} (${e.name})` }; }\n  let data;\n  try { data = await res.json(); } catch { data = undefined; }\n  if (!res.ok) {\n    const msg = data?.error?.message ?? data?.error?.error_user_msg ?? data?.message ?? res.statusText;\n    return { ok: false, status: res.status, error: `${new URL(url).host} answered ${res.status}: ${String(msg).slice(0, 200)}`, data };\n  }\n  return { ok: true, status: res.status, data };\n}\n\n/** Today, as YYYY-MM-DD in UTC. */\nexport const today = () => new Date().toISOString().slice(0, 10);\n"
+    },
+    "bakery--blog-daily:scripts/publish.mjs": {
+      "path": "scripts/publish.mjs",
+      "size": 3500,
+      "text": "// Writes the articles the owner kept, and only those, into the articles folder of the site's git folder, on a new\n// branch made in a worktree of its own (the owner's checkout stays as it is). The header's `draft: true` becomes\n// `draft: false`. It never pushes and never overwrites an article already there.\nimport { existsSync, readFileSync, writeFileSync } from \"node:fs\";\nimport { dirname, join } from \"node:path\";\nimport { done, fail, fileIn, folder, git, inside, readJson, siteFolder, step, today, writeJson } from \"./lib.mjs\";\n\nconst input = step();\nconst out = folder(input.writes.published);\nconst picked = readJson(fileIn(input.reads.kept, \"picked.json\") ?? fail(\"picked.json is missing: the owner's choice was not kept.\"));\n// picked.json holds the items kept ({ id, title, file? }, alta-flow-0.1 §5.4), in the order they were offered.\nconst kept = (picked.picked ?? []).map(x => x?.id).filter(id => typeof id === \"string\" && /^[a-z][a-z0-9-]{0,31}$/.test(id));\nif (!kept.length) { writeJson(join(out, \"published.json\"), { branch: null, written: [], left: [] }); done(\"no article kept: nothing written\"); }\n\nconst target = readJson(fileIn(input.reads.target, \"target.json\") ?? fail(\"target.json is missing.\"));\nconst site = siteFolder(target);\nconst articles = typeof target.articles === \"string\" && target.articles.trim() ? target.articles.trim().replace(/^\\/+|\\/+$/g, \"\") : \"\";\nif (!articles || !inside(site, articles)) fail(\"The block site names no articles folder inside the site's git folder.\");\n\nconst run = String(input.run ?? \"run\").replace(/[^a-z0-9-]/gi, \"\").slice(-8) || \"run\";\nconst branch = `alta/articles-${today()}-${run}`;\nconst tree = join(out, \"tree\");\nconst added = git(site, \"worktree\", \"add\", \"-b\", branch, tree, \"HEAD\");\nif (added.code !== 0) fail(`git could not make the branch ${branch}: ${added.out}`);\nconst stop = why => { git(site, \"worktree\", \"remove\", \"--force\", tree); git(site, \"branch\", \"-D\", branch); fail(why); };\n\nconst written = [], left = [];\ntry {\n  for (const id of kept) {\n    const from = fileIn(input.reads.drafts, `${id}.md`);\n    if (!from) { left.push({ id, why: \"no draft file\" }); continue; }\n    const rel = `${articles}/${id}.md`;\n    const to = inside(tree, rel);\n    if (!to) { left.push({ id, why: \"not a name the articles folder can hold\" }); continue; }\n    if (existsSync(to)) { left.push({ id, why: `${rel} is already there` }); continue; }\n    folder(dirname(to));\n    writeFileSync(to, readFileSync(from, \"utf8\").replace(/^(---[\\s\\S]*?)\\bdraft:\\s*true\\b/, \"$1draft: false\"));\n    written.push({ id, file: rel });\n  }\n  if (written.length) {\n    const add = git(tree, \"add\", \"--\", ...written.map(w => w.file));\n    if (add.code !== 0) stop(`git could not add the articles: ${add.out}`);\n    const msg = `Blog articles kept in the review of ${today()}\\n\\n${written.map(w => `- ${w.file}`).join(\"\\n\")}\\n`;\n    const commit = git(tree, \"-c\", \"user.name=Alta marketing\", \"-c\", \"user.email=marketing@alta.invalid\", \"commit\", \"--no-verify\", \"-m\", msg);\n    if (commit.code !== 0) stop(`git could not commit: ${commit.out}`);\n  }\n} finally {\n  git(site, \"worktree\", \"remove\", \"--force\", tree);\n}\nif (!written.length) git(site, \"branch\", \"-D\", branch);\nwriteJson(join(out, \"published.json\"), { branch: written.length ? branch : null, written, left });\ndone(written.length ? `${written.length} articles on the branch ${branch}${left.length ? `, ${left.length} left out` : \"\"}` : `no article could be written (${left.length} left out)`);\n"
+    },
+    "bakery--ai-visibility:briefs/questions.md": {
+      "path": "briefs/questions.md",
+      "size": 1088,
+      "text": "Write the list of questions to put to the assistants this week.\n\nThe list is fixed, so that weeks compare: take it from the last AI visibility document (`knowledge.search`, kind\n`marketing-machine.ai-visibility`), as it is. Change it only when the owner or the lead asked for it (a document of\nkind `owner.said`, or the lead's weekly report), and say what changed.\n\nWith no earlier list, write one from the profile (`knowledge.read`: `offer`, `audience`, `positioning`): 20 questions\nat most, the way a customer of the space would ask an assistant, in the language of its customers, about the need and\nnot about the brand (\"Which artisanal French candle for a hotel?\", never \"Is Shop good?\").\n\nWrite `questions/questions.json`:\n\n```json\n{ \"brand\": [\"Maison Lune\", \"maison-lune.example\"], \"competitors\": [\"Other Brand\"], \"questions\": [ { \"id\": \"q1\", \"text\": \"…\" } ] }\n```\n\n`brand`: the names and the address that count as a citation of the space. `competitors`: names worth counting too,\nfrom the block `marketing-machine/budget` when it lists them. End with `{\"note\":\"<n> questions\"}`.\n"
+    },
+    "bakery--ai-visibility:briefs/report.md": {
+      "path": "briefs/report.md",
+      "size": 1165,
+      "text": "Count the citations and write this week's AI visibility document.\n\nRead `questions/questions.json` and, for each assistant, `answers.json` in its folder (`openai`, `claude`,\n`perplexity`): per question, the answer's text, whether the brand was found in it (`cited`), the competitors found,\nand the sources the assistant gave. A wrong match is possible: read each answer and correct `cited` where the name\nfound is not the space (a homonym), and say so.\n\nSearch the last AI visibility documents (`knowledge.search`, kind `marketing-machine.ai-visibility`) for the trend.\n\nWrite the document with `knowledge.write`, kind `ai-visibility`, `about: [\"positioning\"]`:\n\n- the headline: \"7 of 60 answers cite the brand (20 questions, 3 assistants, asked on <date>); 5 the week before\";\n- a table: question × assistant, cited or not;\n- the questions where a competitor is cited and the space is not, and the pages of the site that could answer them;\n- what an answer obtained through an API may differ from the assistant's app, and that a change shows over weeks.\n\nWrite the same text in `report/report.md`. End with `{\"note\":\"<cited> of <asked> answers cite the brand\"}`.\n"
+    },
+    "bakery--ai-visibility:flow.json": {
+      "path": "flow.json",
+      "size": 3468,
+      "text": "{\n  \"$comment\": \"Once a week: the fixed list of questions is put to three assistants through their APIs, one script step per assistant (each with its own key), and the answers that cite the brand are counted against the weeks before.\",\n  \"schema\": \"alta.flow/0.1\",\n  \"id\": \"ai-visibility\",\n  \"version\": \"0.1.0\",\n  \"title\": { \"en\": \"Follow the brand in AI answers\", \"fr\": \"Suivre la marque dans les réponses des IA\" },\n  \"summary\": {\n    \"en\": \"Asks a fixed list of questions to ChatGPT, Claude and Perplexity, counts the answers that cite the brand, and writes the trend.\",\n    \"fr\": \"Pose une liste fixe de questions à ChatGPT, Claude et Perplexity, compte les réponses qui citent la marque, et écrit la tendance.\"\n  },\n  \"chart\": \"marketing-machine\",\n  \"requires\": { \"blocks\": { \"offer\": \"proposed\", \"audience\": \"proposed\", \"positioning\": \"proposed\" } },\n  \"inputs\": {},\n  \"on\": [{ \"schedule\": \"0 8 * * 3\" }],\n  \"services\": [\n    { \"id\": \"openai\", \"title\": { \"en\": \"OpenAI (ChatGPT)\", \"fr\": \"OpenAI (ChatGPT)\" }, \"hosts\": [\"api.openai.com\"], \"data\": [\"prompts\"], \"secret\": \"OPENAI_API_KEY\", \"spends\": \"service\", \"limit\": { \"atOnce\": 1 } },\n    { \"id\": \"anthropic\", \"title\": { \"en\": \"Anthropic (Claude)\", \"fr\": \"Anthropic (Claude)\" }, \"hosts\": [\"api.anthropic.com\"], \"data\": [\"prompts\"], \"secret\": \"ANTHROPIC_API_KEY\", \"spends\": \"service\", \"limit\": { \"atOnce\": 1 } },\n    { \"id\": \"perplexity\", \"title\": { \"en\": \"Perplexity\", \"fr\": \"Perplexity\" }, \"hosts\": [\"api.perplexity.ai\"], \"data\": [\"prompts\"], \"secret\": \"PERPLEXITY_API_KEY\", \"spends\": \"service\", \"limit\": { \"atOnce\": 1 } }\n  ],\n  \"steps\": [\n    { \"id\": \"questions\", \"title\": { \"en\": \"Write the list of questions\", \"fr\": \"Écrire la liste des questions\" }, \"by\": \"agent\", \"agent\": \"marketer\", \"brief\": \"briefs/questions.md\",\n      \"writes\": [\"questions\"], \"tools\": [\"fs.write\", \"knowledge.read\", \"knowledge.search\"], \"spends\": \"model\", \"timeout\": \"15m\" },\n    { \"id\": \"ask-openai\", \"title\": { \"en\": \"Ask ChatGPT\", \"fr\": \"Interroger ChatGPT\" }, \"by\": \"script\", \"run\": \"scripts/ask-openai.mjs\", \"service\": \"openai\",\n      \"after\": [\"questions\"], \"reads\": [\"questions\"], \"writes\": [\"openai\"], \"spends\": \"service\", \"timeout\": \"15m\", \"retry\": { \"times\": 1, \"wait\": \"5m\" } },\n    { \"id\": \"ask-claude\", \"title\": { \"en\": \"Ask Claude\", \"fr\": \"Interroger Claude\" }, \"by\": \"script\", \"run\": \"scripts/ask-claude.mjs\", \"service\": \"anthropic\",\n      \"after\": [\"questions\"], \"reads\": [\"questions\"], \"writes\": [\"claude\"], \"spends\": \"service\", \"timeout\": \"15m\", \"retry\": { \"times\": 1, \"wait\": \"5m\" } },\n    { \"id\": \"ask-perplexity\", \"title\": { \"en\": \"Ask Perplexity\", \"fr\": \"Interroger Perplexity\" }, \"by\": \"script\", \"run\": \"scripts/ask-perplexity.mjs\", \"service\": \"perplexity\",\n      \"after\": [\"questions\"], \"reads\": [\"questions\"], \"writes\": [\"perplexity\"], \"spends\": \"service\", \"timeout\": \"15m\", \"retry\": { \"times\": 1, \"wait\": \"5m\" } },\n    { \"id\": \"report\", \"title\": { \"en\": \"Count the citations and write the trend\", \"fr\": \"Compter les citations et écrire la tendance\" }, \"by\": \"agent\", \"agent\": \"marketer\", \"brief\": \"briefs/report.md\",\n      \"after\": [\"ask-openai\", \"ask-claude\", \"ask-perplexity\"], \"reads\": [\"questions\", \"openai\", \"claude\", \"perplexity\"], \"writes\": [\"report\"],\n      \"tools\": [\"fs.read\", \"fs.write\", \"knowledge.read\", \"knowledge.search\", \"knowledge.write\"], \"spends\": \"model\", \"timeout\": \"30m\",\n      \"emits\": [{ \"event\": \"chart.marketing-machine.visibility.ready\" }] }\n  ],\n  \"outputs\": [\"report\"]\n}\n"
+    },
+    "bakery--ai-visibility:scripts/ask-claude.mjs": {
+      "path": "scripts/ask-claude.mjs",
+      "size": 153,
+      "text": "// One assistant of the AI visibility check: Claude, through the Anthropic API.\nimport { askAll } from \"./ask.mjs\";\nawait askAll(\"anthropic\", \"Claude\");\n"
+    },
+    "bakery--ai-visibility:scripts/ask-openai.mjs": {
+      "path": "scripts/ask-openai.mjs",
+      "size": 149,
+      "text": "// One assistant of the AI visibility check: ChatGPT, through the OpenAI API.\nimport { askAll } from \"./ask.mjs\";\nawait askAll(\"openai\", \"ChatGPT\");\n"
+    },
+    "bakery--ai-visibility:scripts/ask-perplexity.mjs": {
+      "path": "scripts/ask-perplexity.mjs",
+      "size": 152,
+      "text": "// One assistant of the AI visibility check: Perplexity, through its API.\nimport { askAll } from \"./ask.mjs\";\nawait askAll(\"perplexity\", \"Perplexity\");\n"
+    },
+    "bakery--ai-visibility:scripts/ask.mjs": {
+      "path": "scripts/ask.mjs",
+      "size": 3992,
+      "text": "// Puts the questions to one assistant through its API, and marks each answer that names the brand. The questions and\n// the answers stay in the run's folder; the key is the step's secret, never written or printed.\nimport { join } from \"node:path\";\nimport { call, done, fail, fileIn, folder, readJson, secret, step, writeJson } from \"./lib.mjs\";\n\nconst fold = s => String(s ?? \"\").normalize(\"NFD\").replace(/[̀-ͯ]/g, \"\").toLowerCase();\nconst found = (text, names) => names.filter(n => n && fold(text).includes(fold(n)));\nconst SYSTEM = \"Answer as you would answer anyone asking this. Name the brands and sites you would recommend.\";\n\nconst ASSISTANTS = {\n  openai: { secret: \"OPENAI_API_KEY\", model: process.env.FLOW_OPENAI_MODEL || \"gpt-4.1-mini\",\n    ask: async (key, model, q) => {\n      const r = await call(\"https://api.openai.com/v1/chat/completions\", { method: \"POST\", headers: { authorization: `Bearer ${key}` },\n        body: { model, messages: [{ role: \"system\", content: SYSTEM }, { role: \"user\", content: q }] } });\n      return r.ok ? { text: r.data?.choices?.[0]?.message?.content ?? \"\", sources: [] } : { error: r.error };\n    } },\n  anthropic: { secret: \"ANTHROPIC_API_KEY\", model: process.env.FLOW_ANTHROPIC_MODEL || \"claude-opus-5-5\",\n    // No SDK in a flow's folder: the Messages API over HTTP. Server-side fallbacks answer a refused request.\n    ask: async (key, model, q) => {\n      const r = await call(\"https://api.anthropic.com/v1/messages\", { method: \"POST\",\n        headers: { \"x-api-key\": key, \"anthropic-version\": \"2023-06-01\", \"anthropic-beta\": \"server-side-fallback-2026-07-01\" },\n        body: { model, max_tokens: 4000, system: SYSTEM, fallbacks: \"default\", output_config: { effort: \"low\" }, messages: [{ role: \"user\", content: q }] } });\n      if (!r.ok) return { error: r.error };\n      if (r.data?.stop_reason === \"refusal\") return { error: \"the assistant declined to answer\" };\n      return { text: (r.data?.content ?? []).filter(b => b.type === \"text\").map(b => b.text).join(\"\\n\"), sources: [] };\n    } },\n  perplexity: { secret: \"PERPLEXITY_API_KEY\", model: process.env.FLOW_PERPLEXITY_MODEL || \"sonar\",\n    ask: async (key, model, q) => {\n      const r = await call(\"https://api.perplexity.ai/chat/completions\", { method: \"POST\", headers: { authorization: `Bearer ${key}` },\n        body: { model, messages: [{ role: \"system\", content: SYSTEM }, { role: \"user\", content: q }] } });\n      return r.ok ? { text: r.data?.choices?.[0]?.message?.content ?? \"\", sources: [].concat(r.data?.citations ?? r.data?.search_results?.map(s => s.url) ?? []).slice(0, 20) } : { error: r.error };\n    } },\n};\n\nexport async function askAll(id, name) {\n  const a = ASSISTANTS[id];\n  const input = step();\n  const list = readJson(fileIn(input.reads.questions, \"questions.json\") ?? fail(\"questions.json is missing.\"));\n  const questions = (list.questions ?? []).filter(q => q && typeof q.text === \"string\" && q.text.trim()).slice(0, 25);\n  if (!questions.length) fail(\"The list of questions is empty.\");\n  const brand = [].concat(list.brand ?? []), competitors = [].concat(list.competitors ?? []);\n  const key = secret(a.secret);\n  const answers = [];\n  for (const q of questions) {\n    const r = await a.ask(key, a.model, q.text.slice(0, 1000));\n    answers.push(r.error ? { id: q.id, question: q.text, error: r.error }\n      : { id: q.id, question: q.text, text: r.text, cited: found(r.text, brand).length > 0, competitors: found(r.text, competitors), sources: r.sources });\n  }\n  const failed = answers.filter(x => x.error);\n  if (failed.length === answers.length) fail(`${name} answered no question: ${failed[0].error}`);\n  writeJson(join(folder(input.writes[Object.keys(input.writes)[0]]), \"answers.json\"), { assistant: name, model: a.model, at: new Date().toISOString(), answers });\n  done(`${name}: ${answers.filter(x => x.cited).length} of ${answers.length - failed.length} answers cite the brand${failed.length ? `, ${failed.length} without an answer` : \"\"}`);\n}\n"
+    },
+    "bakery--ai-visibility:scripts/lib.mjs": {
+      "path": "scripts/lib.mjs",
+      "size": 5088,
+      "text": "// What the scripts of this flow share: the step's input, files, the site's git folder, the online services.\n// A flow is copied alone onto the machine, so each flow of the chart marketing-machine carries its own copy.\nimport { spawnSync } from \"node:child_process\";\nimport { existsSync, mkdirSync, readFileSync, realpathSync, statSync, writeFileSync } from \"node:fs\";\nimport { homedir } from \"node:os\";\nimport { isAbsolute, join, relative, sep } from \"node:path\";\n\n/** The step's input (alta.flow-step/0.1), read from standard input. */\nexport const step = () => JSON.parse(readFileSync(0, \"utf8\"));\n\nexport const readJson = file => JSON.parse(readFileSync(file, \"utf8\"));\nexport function writeJson(file, value) { writeFileSync(file, `${JSON.stringify(value, null, 2)}\\n`); }\nexport function folder(path) { mkdirSync(path, { recursive: true }); return path; }\n\n/** Ends the step with a failure, its reason on the last line. */\nexport function fail(why) {\n  process.stdout.write(`${why}\\n`);\n  process.exit(1);\n}\n\n/** Ends the step with a short note shown to people. */\nexport function done(note) {\n  process.stdout.write(`${JSON.stringify({ note: String(note).slice(0, 300) })}\\n`);\n  process.exit(0);\n}\n\n/** The first file of a folder a step wrote, by name, or undefined. */\nexport function fileIn(dir, name) {\n  const p = dir ? join(dir, name) : \"\";\n  return p && existsSync(p) ? p : undefined;\n}\n\n/** Runs git with a constant argv (never a shell); returns { code, out }. */\nexport function git(dir, ...args) {\n  const r = spawnSync(\"git\", [\"-C\", dir, ...args], {\n    encoding: \"utf8\", maxBuffer: 16 * 1024 * 1024,\n    env: { PATH: process.env.PATH, HOME: process.env.HOME, LANG: \"C\", GIT_TERMINAL_PROMPT: \"0\" },\n  });\n  if (r.error) return { code: 127, out: `git did not start (${r.error.code ?? r.error.message})` };\n  return { code: r.status ?? 1, out: `${r.stdout ?? \"\"}${r.stderr ?? \"\"}`.trim() };\n}\n\n/**\n * The site's git folder named in target.json, checked: an absolute path in the owner's home, a folder that is the top\n * of a git work tree, not a hidden folder of the home (.ssh, .config, …). Returns its real path, or fails the step.\n */\nexport function siteFolder(target) {\n  const raw = target?.folder;\n  if (typeof raw !== \"string\" || !raw.trim()) fail(\"The block site gives no git folder for the site: write its path there, then start again.\");\n  const given = raw.trim().replace(/^~(?=\\/|$)/, homedir());\n  if (!isAbsolute(given)) fail(`The site's folder must be an absolute path: ${given}`);\n  let real;\n  try { real = realpathSync(given); } catch { fail(`The site's folder does not exist: ${given}`); }\n  if (!statSync(real).isDirectory()) fail(`The site's folder is not a folder: ${given}`);\n  const home = realpathSync(homedir());\n  const rel = relative(home, real);\n  if (!rel || rel.startsWith(\"..\") || isAbsolute(rel)) fail(`The site's folder must be inside the home folder: ${given}`);\n  if (rel.split(sep)[0].startsWith(\".\")) fail(`The site's folder is in a hidden folder of the home: ${given}`);\n  const top = git(real, \"rev-parse\", \"--show-toplevel\");\n  if (top.code !== 0) fail(`The site's folder is not a git folder: ${given}`);\n  if (realpathSync(top.out.split(\"\\n\").pop()) !== real) fail(`The site's folder must be the top of its git folder: ${top.out}`);\n  return real;\n}\n\n/** A relative path inside a folder, or undefined when it would leave it. */\nexport function inside(root, rel) {\n  if (typeof rel !== \"string\" || !rel || isAbsolute(rel) || rel.split(/[\\\\/]/).includes(\"..\")) return undefined;\n  const p = join(root, rel);\n  const r = relative(root, p);\n  return r && !r.startsWith(\"..\") && !isAbsolute(r) ? p : undefined;\n}\n\n/** The secret of the step's service, from its environment; the step fails when it is missing. Never printed. */\nexport function secret(name) {\n  const v = process.env[name];\n  if (!v) fail(`The secret ${name} is not set: add it where the flows' secrets are kept.`);\n  return v;\n}\n\n/** One call to an online service: JSON in, JSON out, 60 s at most. A secret never appears in what is printed. */\nexport async function call(url, { method = \"GET\", headers = {}, body, form } = {}) {\n  const init = { method, headers: { accept: \"application/json\", ...headers }, signal: AbortSignal.timeout(60_000) };\n  if (form) { init.body = new URLSearchParams(form); }\n  else if (body !== undefined) { init.body = JSON.stringify(body); init.headers[\"content-type\"] = \"application/json\"; }\n  let res;\n  try { res = await fetch(url, init); } catch (e) { return { ok: false, status: 0, error: `no answer from ${new URL(url).host} (${e.name})` }; }\n  let data;\n  try { data = await res.json(); } catch { data = undefined; }\n  if (!res.ok) {\n    const msg = data?.error?.message ?? data?.error?.error_user_msg ?? data?.message ?? res.statusText;\n    return { ok: false, status: res.status, error: `${new URL(url).host} answered ${res.status}: ${String(msg).slice(0, 200)}`, data };\n  }\n  return { ok: true, status: res.status, data };\n}\n\n/** Today, as YYYY-MM-DD in UTC. */\nexport const today = () => new Date().toISOString().slice(0, 10);\n"
+    },
+    "bakery--ads-review:briefs/account.md": {
+      "path": "briefs/account.md",
+      "size": 562,
+      "text": "Find the Meta ad account to read.\n\nRead the block `marketing-machine/budget` with `knowledge.read`. Write `account/account.json`:\n\n```json\n{ \"adAccount\": \"act_1234567890\", \"monthlyBudget\": 600, \"currency\": \"EUR\", \"spendingLimitSet\": true }\n```\n\nCopy what the block says; never guess an id. `spendingLimitSet` is true only when the block says a spending limit\nis set on the ad account itself. When the block names no ad account, write nothing and end with\n`{\"refused\":\"The block budget names no Meta ad account.\"}`. Otherwise end with `{\"note\":\"<the account>\"}`.\n"
+    },
+    "bakery--ads-review:briefs/review.md": {
+      "path": "briefs/review.md",
+      "size": 976,
+      "text": "Write this week's review of the Meta ads.\n\nRead `account/account.json` and `insights/insights.json`: the campaigns of the account, their status and budget, and\nfor the last 7 days and the 7 before, their spend, impressions, clicks, results and cost per result, as Meta counts\nthem. Read the profile (`goals`, `offer`) and the last ads reviews (`knowledge.search`, kind\n`marketing-machine.ads-review`).\n\nFor each campaign: keep, raise, lower or stop, in one sentence, with the figures that say why and the comparison\nwith the week before. Say how the month's spend stands against the monthly budget of the block. Say plainly that\nnothing was changed in the account: a change is the owner's, in Meta's Ads Manager.\n\nWrite the document with `knowledge.write`, kind `ads-review`, `about: [\"goals\", \"marketing-machine/budget\"]`. Every\nfigure says \"Meta Ads Manager, <dates>\". Write the same text in `report/report.md`. End with\n`{\"note\":\"<n> campaigns, <spend> spent in 7 days\"}`.\n"
+    },
+    "bakery--ads-review:flow.json": {
+      "path": "flow.json",
+      "size": 2178,
+      "text": "{\n  \"$comment\": \"Once a week, on Monday before the lead's report: the campaigns of the Meta ad account are read (read only) and the agent writes an opinion on each. Nothing in the account changes.\",\n  \"schema\": \"alta.flow/0.1\",\n  \"id\": \"ads-review\",\n  \"version\": \"0.1.0\",\n  \"title\": { \"en\": \"Review the Meta ads of the week\", \"fr\": \"Revoir les pubs Meta de la semaine\" },\n  \"summary\": {\n    \"en\": \"Reads the spend and the results of each campaign of the Meta ad account over seven days, and writes an opinion on each.\",\n    \"fr\": \"Lit la dépense et les résultats de chaque campagne du compte publicitaire Meta sur sept jours, et donne un avis sur chacune.\"\n  },\n  \"chart\": \"marketing-machine\",\n  \"requires\": { \"blocks\": { \"goals\": \"proposed\", \"marketing-machine/budget\": \"proposed\" } },\n  \"inputs\": {},\n  \"on\": [{ \"schedule\": \"0 7 * * 1\" }],\n  \"services\": [\n    { \"id\": \"meta-ads\", \"title\": { \"en\": \"Meta ad account (read)\", \"fr\": \"Compte publicitaire Meta (lecture)\" }, \"hosts\": [\"graph.facebook.com\"], \"data\": [], \"secret\": \"META_ADS_TOKEN\", \"spends\": \"none\" }\n  ],\n  \"steps\": [\n    { \"id\": \"account\", \"title\": { \"en\": \"Find the ad account\", \"fr\": \"Trouver le compte publicitaire\" }, \"by\": \"agent\", \"agent\": \"marketer\", \"brief\": \"briefs/account.md\",\n      \"writes\": [\"account\"], \"tools\": [\"fs.write\", \"knowledge.read\"], \"spends\": \"model\", \"timeout\": \"10m\" },\n    { \"id\": \"fetch\", \"title\": { \"en\": \"Read the campaigns\", \"fr\": \"Lire les campagnes\" }, \"by\": \"script\", \"run\": \"scripts/fetch.mjs\", \"service\": \"meta-ads\",\n      \"after\": [\"account\"], \"reads\": [\"account\"], \"writes\": [\"insights\"], \"spends\": \"none\", \"timeout\": \"5m\", \"retry\": { \"times\": 2, \"wait\": \"5m\" } },\n    { \"id\": \"review\", \"title\": { \"en\": \"Give an opinion on each campaign\", \"fr\": \"Donner un avis sur chaque campagne\" }, \"by\": \"agent\", \"agent\": \"marketer\", \"brief\": \"briefs/review.md\",\n      \"after\": [\"fetch\"], \"reads\": [\"account\", \"insights\"], \"writes\": [\"report\"],\n      \"tools\": [\"fs.read\", \"fs.write\", \"knowledge.read\", \"knowledge.search\", \"knowledge.write\"], \"spends\": \"model\", \"timeout\": \"30m\",\n      \"emits\": [{ \"event\": \"chart.marketing-machine.ads.review-ready\" }] }\n  ],\n  \"outputs\": [\"report\"]\n}\n"
+    },
+    "bakery--ads-review:scripts/fetch.mjs": {
+      "path": "scripts/fetch.mjs",
+      "size": 1800,
+      "text": "// Reads, never writes: the campaigns of the ad account and their figures for the last 7 days and the 7 before.\nimport { join } from \"node:path\";\nimport { done, fail, fileIn, folder, readJson, secret, step, writeJson } from \"./lib.mjs\";\nimport { adAccount, graphGet } from \"./meta.mjs\";\n\nconst input = step();\nconst acc = readJson(fileIn(input.reads.account, \"account.json\") ?? fail(\"account.json is missing.\"));\nconst id = adAccount(acc.adAccount) ?? fail(\"The ad account id is not one Meta gives (act_ and digits).\");\nconst token = secret(\"META_ADS_TOKEN\");\nconst fields = \"campaign_id,campaign_name,spend,impressions,clicks,actions,cost_per_action_type\";\nconst account = await graphGet(token, id, { fields: \"name,currency,account_status,spend_cap,amount_spent\" });\nif (!account.ok) fail(account.error);\nconst campaigns = await graphGet(token, `${id}/campaigns`, { fields: \"id,name,status,objective,daily_budget,lifetime_budget\", limit: \"100\" });\nif (!campaigns.ok) fail(campaigns.error);\nconst week = await graphGet(token, `${id}/insights`, { level: \"campaign\", date_preset: \"last_7d\", fields, limit: \"100\" });\nif (!week.ok) fail(week.error);\nconst until = new Date(Date.now() - 8 * 864e5).toISOString().slice(0, 10), since = new Date(Date.now() - 14 * 864e5).toISOString().slice(0, 10);\nconst before = await graphGet(token, `${id}/insights`, { level: \"campaign\", time_range: JSON.stringify({ since, until }), fields, limit: \"100\" });\nwriteJson(join(folder(input.writes.insights), \"insights.json\"), {\n  at: new Date().toISOString(), account: account.data, campaigns: campaigns.data?.data ?? [],\n  last7: week.data?.data ?? [], before7: before.ok ? before.data?.data ?? [] : [], before7Error: before.ok ? undefined : before.error,\n});\ndone(`${(campaigns.data?.data ?? []).length} campaigns read`);\n"
+    },
+    "bakery--ads-review:scripts/lib.mjs": {
+      "path": "scripts/lib.mjs",
+      "size": 5088,
+      "text": "// What the scripts of this flow share: the step's input, files, the site's git folder, the online services.\n// A flow is copied alone onto the machine, so each flow of the chart marketing-machine carries its own copy.\nimport { spawnSync } from \"node:child_process\";\nimport { existsSync, mkdirSync, readFileSync, realpathSync, statSync, writeFileSync } from \"node:fs\";\nimport { homedir } from \"node:os\";\nimport { isAbsolute, join, relative, sep } from \"node:path\";\n\n/** The step's input (alta.flow-step/0.1), read from standard input. */\nexport const step = () => JSON.parse(readFileSync(0, \"utf8\"));\n\nexport const readJson = file => JSON.parse(readFileSync(file, \"utf8\"));\nexport function writeJson(file, value) { writeFileSync(file, `${JSON.stringify(value, null, 2)}\\n`); }\nexport function folder(path) { mkdirSync(path, { recursive: true }); return path; }\n\n/** Ends the step with a failure, its reason on the last line. */\nexport function fail(why) {\n  process.stdout.write(`${why}\\n`);\n  process.exit(1);\n}\n\n/** Ends the step with a short note shown to people. */\nexport function done(note) {\n  process.stdout.write(`${JSON.stringify({ note: String(note).slice(0, 300) })}\\n`);\n  process.exit(0);\n}\n\n/** The first file of a folder a step wrote, by name, or undefined. */\nexport function fileIn(dir, name) {\n  const p = dir ? join(dir, name) : \"\";\n  return p && existsSync(p) ? p : undefined;\n}\n\n/** Runs git with a constant argv (never a shell); returns { code, out }. */\nexport function git(dir, ...args) {\n  const r = spawnSync(\"git\", [\"-C\", dir, ...args], {\n    encoding: \"utf8\", maxBuffer: 16 * 1024 * 1024,\n    env: { PATH: process.env.PATH, HOME: process.env.HOME, LANG: \"C\", GIT_TERMINAL_PROMPT: \"0\" },\n  });\n  if (r.error) return { code: 127, out: `git did not start (${r.error.code ?? r.error.message})` };\n  return { code: r.status ?? 1, out: `${r.stdout ?? \"\"}${r.stderr ?? \"\"}`.trim() };\n}\n\n/**\n * The site's git folder named in target.json, checked: an absolute path in the owner's home, a folder that is the top\n * of a git work tree, not a hidden folder of the home (.ssh, .config, …). Returns its real path, or fails the step.\n */\nexport function siteFolder(target) {\n  const raw = target?.folder;\n  if (typeof raw !== \"string\" || !raw.trim()) fail(\"The block site gives no git folder for the site: write its path there, then start again.\");\n  const given = raw.trim().replace(/^~(?=\\/|$)/, homedir());\n  if (!isAbsolute(given)) fail(`The site's folder must be an absolute path: ${given}`);\n  let real;\n  try { real = realpathSync(given); } catch { fail(`The site's folder does not exist: ${given}`); }\n  if (!statSync(real).isDirectory()) fail(`The site's folder is not a folder: ${given}`);\n  const home = realpathSync(homedir());\n  const rel = relative(home, real);\n  if (!rel || rel.startsWith(\"..\") || isAbsolute(rel)) fail(`The site's folder must be inside the home folder: ${given}`);\n  if (rel.split(sep)[0].startsWith(\".\")) fail(`The site's folder is in a hidden folder of the home: ${given}`);\n  const top = git(real, \"rev-parse\", \"--show-toplevel\");\n  if (top.code !== 0) fail(`The site's folder is not a git folder: ${given}`);\n  if (realpathSync(top.out.split(\"\\n\").pop()) !== real) fail(`The site's folder must be the top of its git folder: ${top.out}`);\n  return real;\n}\n\n/** A relative path inside a folder, or undefined when it would leave it. */\nexport function inside(root, rel) {\n  if (typeof rel !== \"string\" || !rel || isAbsolute(rel) || rel.split(/[\\\\/]/).includes(\"..\")) return undefined;\n  const p = join(root, rel);\n  const r = relative(root, p);\n  return r && !r.startsWith(\"..\") && !isAbsolute(r) ? p : undefined;\n}\n\n/** The secret of the step's service, from its environment; the step fails when it is missing. Never printed. */\nexport function secret(name) {\n  const v = process.env[name];\n  if (!v) fail(`The secret ${name} is not set: add it where the flows' secrets are kept.`);\n  return v;\n}\n\n/** One call to an online service: JSON in, JSON out, 60 s at most. A secret never appears in what is printed. */\nexport async function call(url, { method = \"GET\", headers = {}, body, form } = {}) {\n  const init = { method, headers: { accept: \"application/json\", ...headers }, signal: AbortSignal.timeout(60_000) };\n  if (form) { init.body = new URLSearchParams(form); }\n  else if (body !== undefined) { init.body = JSON.stringify(body); init.headers[\"content-type\"] = \"application/json\"; }\n  let res;\n  try { res = await fetch(url, init); } catch (e) { return { ok: false, status: 0, error: `no answer from ${new URL(url).host} (${e.name})` }; }\n  let data;\n  try { data = await res.json(); } catch { data = undefined; }\n  if (!res.ok) {\n    const msg = data?.error?.message ?? data?.error?.error_user_msg ?? data?.message ?? res.statusText;\n    return { ok: false, status: res.status, error: `${new URL(url).host} answered ${res.status}: ${String(msg).slice(0, 200)}`, data };\n  }\n  return { ok: true, status: res.status, data };\n}\n\n/** Today, as YYYY-MM-DD in UTC. */\nexport const today = () => new Date().toISOString().slice(0, 10);\n"
+    },
+    "bakery--ads-review:scripts/meta.mjs": {
+      "path": "scripts/meta.mjs",
+      "size": 966,
+      "text": "// Meta's Graph API (the Marketing API and Instagram), with the token of the step's service in a header, never in an\n// address or a log.\nimport { call } from \"./lib.mjs\";\n\nexport const GRAPH = `https://graph.facebook.com/${/^v\\d+\\.\\d+$/.test(process.env.FLOW_META_GRAPH_VERSION ?? \"\") ? process.env.FLOW_META_GRAPH_VERSION : \"v23.0\"}`;\n\n/** GET a path of the Graph API with query fields. */\nexport const graphGet = (token, path, query = {}) =>\n  call(`${GRAPH}/${path}?${new URLSearchParams(query)}`, { headers: { authorization: `Bearer ${token}` } });\n\n/** POST a form to a path of the Graph API. */\nexport const graphPost = (token, path, form) =>\n  call(`${GRAPH}/${path}`, { method: \"POST\", headers: { authorization: `Bearer ${token}` }, form });\n\n/** An ad account id as the API names it: act_<digits>, or undefined. */\nexport function adAccount(id) {\n  const m = /^(?:act_)?(\\d{5,20})$/.exec(String(id ?? \"\").trim());\n  return m ? `act_${m[1]}` : undefined;\n}\n"
+    },
     "bakery--ads-create:briefs/golive.md": {
       "path": "briefs/golive.md",
       "size": 296,
@@ -1992,6 +3466,81 @@
       "path": "scripts/meta.mjs",
       "size": 966,
       "text": "// Meta's Graph API (the Marketing API and Instagram), with the token of the step's service in a header, never in an\n// address or a log.\nimport { call } from \"./lib.mjs\";\n\nexport const GRAPH = `https://graph.facebook.com/${/^v\\d+\\.\\d+$/.test(process.env.FLOW_META_GRAPH_VERSION ?? \"\") ? process.env.FLOW_META_GRAPH_VERSION : \"v23.0\"}`;\n\n/** GET a path of the Graph API with query fields. */\nexport const graphGet = (token, path, query = {}) =>\n  call(`${GRAPH}/${path}?${new URLSearchParams(query)}`, { headers: { authorization: `Bearer ${token}` } });\n\n/** POST a form to a path of the Graph API. */\nexport const graphPost = (token, path, form) =>\n  call(`${GRAPH}/${path}`, { method: \"POST\", headers: { authorization: `Bearer ${token}` }, form });\n\n/** An ad account id as the API names it: act_<digits>, or undefined. */\nexport function adAccount(id) {\n  const m = /^(?:act_)?(\\d{5,20})$/.exec(String(id ?? \"\").trim());\n  return m ? `act_${m[1]}` : undefined;\n}\n"
+    },
+    "bakery--social-performance:briefs/accounts.md": {
+      "path": "briefs/accounts.md",
+      "size": 566,
+      "text": "Find the company's social media accounts.\n\nRead the block `marketing-machine/budget` with `knowledge.read`. Write `accounts/accounts.json`:\n\n```json\n{ \"instagramUserId\": \"17841400000000000\", \"tiktok\": true }\n```\n\n`instagramUserId`: the id of the company's Instagram professional account, as the block gives it; `tiktok`: true when\nthe block names the company's TikTok account. Copy only what the block says. When it names neither, write nothing and\nend with `{\"refused\":\"The block budget names no Instagram or TikTok account.\"}`. Otherwise end with `{\"note\":\"ok\"}`.\n"
+    },
+    "bakery--social-performance:briefs/report.md": {
+      "path": "briefs/report.md",
+      "size": 726,
+      "text": "Write this week's social media figures.\n\nRead `instagram/posts.json` and `tiktok/videos.json` (each may hold an `error` when that network could not be read:\nsay so), the profile (`goals`, `audience`, `voice`) and the last documents of the same kind (`knowledge.search`, kind\n`marketing-machine.social-performance`).\n\nSay, per network: the posts of the week with their figures, the best and the weakest and why it may be, the trend\nagainst the weeks before, and two things to try next week. Every figure says \"Instagram, 7 to 13 December\" or\n\"TikTok, …\".\n\nWrite the document with `knowledge.write`, kind `social-performance`, `about: [\"goals\"]`, and the same text in\n`report/report.md`. End with `{\"note\":\"<n> posts read\"}`.\n"
+    },
+    "bakery--social-performance:flow.json": {
+      "path": "flow.json",
+      "size": 2696,
+      "text": "{\n  \"$comment\": \"Once a week: the company's own Instagram and TikTok accounts are read (read only, one script step per network, each with its own token), and the agent says what worked.\",\n  \"schema\": \"alta.flow/0.1\",\n  \"id\": \"social-performance\",\n  \"version\": \"0.1.0\",\n  \"title\": { \"en\": \"Read the company's social media accounts\", \"fr\": \"Lire les comptes de réseaux sociaux de l'entreprise\" },\n  \"summary\": {\n    \"en\": \"Reads the week's posts and figures of the Instagram and TikTok accounts, and says what worked and what to try.\",\n    \"fr\": \"Lit les publications et les chiffres de la semaine des comptes Instagram et TikTok, et dit ce qui a marché et quoi essayer.\"\n  },\n  \"chart\": \"marketing-machine\",\n  \"requires\": { \"blocks\": { \"goals\": \"proposed\", \"marketing-machine/budget\": \"proposed\" } },\n  \"inputs\": {},\n  \"on\": [{ \"schedule\": \"30 6 * * 1\" }],\n  \"services\": [\n    { \"id\": \"instagram\", \"title\": { \"en\": \"Instagram (read)\", \"fr\": \"Instagram (lecture)\" }, \"hosts\": [\"graph.facebook.com\"], \"data\": [], \"secret\": \"INSTAGRAM_TOKEN\", \"spends\": \"none\" },\n    { \"id\": \"tiktok\", \"title\": { \"en\": \"TikTok (read)\", \"fr\": \"TikTok (lecture)\" }, \"hosts\": [\"open.tiktokapis.com\"], \"data\": [], \"secret\": \"TIKTOK_TOKEN\", \"spends\": \"none\" }\n  ],\n  \"steps\": [\n    { \"id\": \"accounts\", \"title\": { \"en\": \"Find the accounts\", \"fr\": \"Trouver les comptes\" }, \"by\": \"agent\", \"agent\": \"marketer\", \"brief\": \"briefs/accounts.md\",\n      \"writes\": [\"accounts\"], \"tools\": [\"fs.write\", \"knowledge.read\"], \"spends\": \"model\", \"timeout\": \"10m\" },\n    { \"id\": \"fetch-instagram\", \"title\": { \"en\": \"Read the Instagram account\", \"fr\": \"Lire le compte Instagram\" }, \"by\": \"script\", \"run\": \"scripts/fetch-instagram.mjs\", \"service\": \"instagram\",\n      \"after\": [\"accounts\"], \"reads\": [\"accounts\"], \"writes\": [\"instagram\"], \"spends\": \"none\", \"timeout\": \"5m\", \"retry\": { \"times\": 2, \"wait\": \"5m\" } },\n    { \"id\": \"fetch-tiktok\", \"title\": { \"en\": \"Read the TikTok account\", \"fr\": \"Lire le compte TikTok\" }, \"by\": \"script\", \"run\": \"scripts/fetch-tiktok.mjs\", \"service\": \"tiktok\",\n      \"after\": [\"accounts\"], \"reads\": [\"accounts\"], \"writes\": [\"tiktok\"], \"spends\": \"none\", \"timeout\": \"5m\", \"retry\": { \"times\": 2, \"wait\": \"5m\" } },\n    { \"id\": \"report\", \"title\": { \"en\": \"Say what worked\", \"fr\": \"Dire ce qui a marché\" }, \"by\": \"agent\", \"agent\": \"marketer\", \"brief\": \"briefs/report.md\",\n      \"after\": [\"fetch-instagram\", \"fetch-tiktok\"], \"reads\": [\"instagram\", \"tiktok\"], \"writes\": [\"report\"],\n      \"tools\": [\"fs.read\", \"fs.write\", \"knowledge.read\", \"knowledge.search\", \"knowledge.write\"], \"spends\": \"model\", \"timeout\": \"30m\",\n      \"emits\": [{ \"event\": \"chart.marketing-machine.social.ready\" }] }\n  ],\n  \"outputs\": [\"report\"]\n}\n"
+    },
+    "bakery--social-performance:scripts/fetch-instagram.mjs": {
+      "path": "scripts/fetch-instagram.mjs",
+      "size": 1601,
+      "text": "// Reads, never writes: the posts of the last 7 days of the company's Instagram professional account, and their figures.\nimport { join } from \"node:path\";\nimport { done, fail, fileIn, folder, readJson, secret, step, writeJson } from \"./lib.mjs\";\nimport { graphGet } from \"./meta.mjs\";\n\nconst input = step();\nconst out = folder(input.writes.instagram);\nconst acc = readJson(fileIn(input.reads.accounts, \"accounts.json\") ?? fail(\"accounts.json is missing.\"));\nconst ig = String(acc.instagramUserId ?? \"\");\nif (!/^\\d{5,25}$/.test(ig)) { writeJson(join(out, \"posts.json\"), { error: \"no Instagram account in the block budget\", posts: [] }); done(\"no Instagram account\"); }\nconst token = secret(\"INSTAGRAM_TOKEN\");\nconst since = Math.floor((Date.now() - 7 * 864e5) / 1000);\nconst media = await graphGet(token, `${ig}/media`, { fields: \"id,caption,media_type,timestamp,like_count,comments_count,permalink\", since: String(since), limit: \"50\" });\nif (!media.ok) fail(media.error);\nconst posts = [];\nfor (const m of media.data?.data ?? []) {\n  const ins = await graphGet(token, `${m.id}/insights`, { metric: \"reach,saved,shares\" });\n  posts.push({ ...m, caption: String(m.caption ?? \"\").slice(0, 300), insights: ins.ok ? Object.fromEntries((ins.data?.data ?? []).map(x => [x.name, x.values?.[0]?.value ?? x.total_value?.value ?? null])) : null });\n}\nconst profile = await graphGet(token, ig, { fields: \"username,followers_count,media_count\" });\nwriteJson(join(out, \"posts.json\"), { at: new Date().toISOString(), account: profile.ok ? profile.data : null, posts });\ndone(`${posts.length} Instagram posts read`);\n"
+    },
+    "bakery--social-performance:scripts/fetch-tiktok.mjs": {
+      "path": "scripts/fetch-tiktok.mjs",
+      "size": 1223,
+      "text": "// Reads, never writes: the latest videos of the company's TikTok account and their figures (TikTok's Display API).\nimport { join } from \"node:path\";\nimport { call, done, fail, fileIn, folder, readJson, secret, step, writeJson } from \"./lib.mjs\";\n\nconst input = step();\nconst out = folder(input.writes.tiktok);\nconst acc = readJson(fileIn(input.reads.accounts, \"accounts.json\") ?? fail(\"accounts.json is missing.\"));\nif (acc.tiktok !== true) { writeJson(join(out, \"videos.json\"), { error: \"no TikTok account in the block budget\", videos: [] }); done(\"no TikTok account\"); }\nconst token = secret(\"TIKTOK_TOKEN\");\nconst fields = \"id,title,create_time,share_url,view_count,like_count,comment_count,share_count\";\nconst r = await call(`https://open.tiktokapis.com/v2/video/list/?fields=${fields}`, { method: \"POST\", headers: { authorization: `Bearer ${token}` }, body: { max_count: 20 } });\nif (!r.ok) fail(r.error);\nconst week = Date.now() / 1000 - 7 * 86400;\nconst videos = (r.data?.data?.videos ?? []).map(v => ({ ...v, title: String(v.title ?? \"\").slice(0, 300), thisWeek: v.create_time >= week }));\nwriteJson(join(out, \"videos.json\"), { at: new Date().toISOString(), videos });\ndone(`${videos.length} TikTok videos read`);\n"
+    },
+    "bakery--social-performance:scripts/lib.mjs": {
+      "path": "scripts/lib.mjs",
+      "size": 5088,
+      "text": "// What the scripts of this flow share: the step's input, files, the site's git folder, the online services.\n// A flow is copied alone onto the machine, so each flow of the chart marketing-machine carries its own copy.\nimport { spawnSync } from \"node:child_process\";\nimport { existsSync, mkdirSync, readFileSync, realpathSync, statSync, writeFileSync } from \"node:fs\";\nimport { homedir } from \"node:os\";\nimport { isAbsolute, join, relative, sep } from \"node:path\";\n\n/** The step's input (alta.flow-step/0.1), read from standard input. */\nexport const step = () => JSON.parse(readFileSync(0, \"utf8\"));\n\nexport const readJson = file => JSON.parse(readFileSync(file, \"utf8\"));\nexport function writeJson(file, value) { writeFileSync(file, `${JSON.stringify(value, null, 2)}\\n`); }\nexport function folder(path) { mkdirSync(path, { recursive: true }); return path; }\n\n/** Ends the step with a failure, its reason on the last line. */\nexport function fail(why) {\n  process.stdout.write(`${why}\\n`);\n  process.exit(1);\n}\n\n/** Ends the step with a short note shown to people. */\nexport function done(note) {\n  process.stdout.write(`${JSON.stringify({ note: String(note).slice(0, 300) })}\\n`);\n  process.exit(0);\n}\n\n/** The first file of a folder a step wrote, by name, or undefined. */\nexport function fileIn(dir, name) {\n  const p = dir ? join(dir, name) : \"\";\n  return p && existsSync(p) ? p : undefined;\n}\n\n/** Runs git with a constant argv (never a shell); returns { code, out }. */\nexport function git(dir, ...args) {\n  const r = spawnSync(\"git\", [\"-C\", dir, ...args], {\n    encoding: \"utf8\", maxBuffer: 16 * 1024 * 1024,\n    env: { PATH: process.env.PATH, HOME: process.env.HOME, LANG: \"C\", GIT_TERMINAL_PROMPT: \"0\" },\n  });\n  if (r.error) return { code: 127, out: `git did not start (${r.error.code ?? r.error.message})` };\n  return { code: r.status ?? 1, out: `${r.stdout ?? \"\"}${r.stderr ?? \"\"}`.trim() };\n}\n\n/**\n * The site's git folder named in target.json, checked: an absolute path in the owner's home, a folder that is the top\n * of a git work tree, not a hidden folder of the home (.ssh, .config, …). Returns its real path, or fails the step.\n */\nexport function siteFolder(target) {\n  const raw = target?.folder;\n  if (typeof raw !== \"string\" || !raw.trim()) fail(\"The block site gives no git folder for the site: write its path there, then start again.\");\n  const given = raw.trim().replace(/^~(?=\\/|$)/, homedir());\n  if (!isAbsolute(given)) fail(`The site's folder must be an absolute path: ${given}`);\n  let real;\n  try { real = realpathSync(given); } catch { fail(`The site's folder does not exist: ${given}`); }\n  if (!statSync(real).isDirectory()) fail(`The site's folder is not a folder: ${given}`);\n  const home = realpathSync(homedir());\n  const rel = relative(home, real);\n  if (!rel || rel.startsWith(\"..\") || isAbsolute(rel)) fail(`The site's folder must be inside the home folder: ${given}`);\n  if (rel.split(sep)[0].startsWith(\".\")) fail(`The site's folder is in a hidden folder of the home: ${given}`);\n  const top = git(real, \"rev-parse\", \"--show-toplevel\");\n  if (top.code !== 0) fail(`The site's folder is not a git folder: ${given}`);\n  if (realpathSync(top.out.split(\"\\n\").pop()) !== real) fail(`The site's folder must be the top of its git folder: ${top.out}`);\n  return real;\n}\n\n/** A relative path inside a folder, or undefined when it would leave it. */\nexport function inside(root, rel) {\n  if (typeof rel !== \"string\" || !rel || isAbsolute(rel) || rel.split(/[\\\\/]/).includes(\"..\")) return undefined;\n  const p = join(root, rel);\n  const r = relative(root, p);\n  return r && !r.startsWith(\"..\") && !isAbsolute(r) ? p : undefined;\n}\n\n/** The secret of the step's service, from its environment; the step fails when it is missing. Never printed. */\nexport function secret(name) {\n  const v = process.env[name];\n  if (!v) fail(`The secret ${name} is not set: add it where the flows' secrets are kept.`);\n  return v;\n}\n\n/** One call to an online service: JSON in, JSON out, 60 s at most. A secret never appears in what is printed. */\nexport async function call(url, { method = \"GET\", headers = {}, body, form } = {}) {\n  const init = { method, headers: { accept: \"application/json\", ...headers }, signal: AbortSignal.timeout(60_000) };\n  if (form) { init.body = new URLSearchParams(form); }\n  else if (body !== undefined) { init.body = JSON.stringify(body); init.headers[\"content-type\"] = \"application/json\"; }\n  let res;\n  try { res = await fetch(url, init); } catch (e) { return { ok: false, status: 0, error: `no answer from ${new URL(url).host} (${e.name})` }; }\n  let data;\n  try { data = await res.json(); } catch { data = undefined; }\n  if (!res.ok) {\n    const msg = data?.error?.message ?? data?.error?.error_user_msg ?? data?.message ?? res.statusText;\n    return { ok: false, status: res.status, error: `${new URL(url).host} answered ${res.status}: ${String(msg).slice(0, 200)}`, data };\n  }\n  return { ok: true, status: res.status, data };\n}\n\n/** Today, as YYYY-MM-DD in UTC. */\nexport const today = () => new Date().toISOString().slice(0, 10);\n"
+    },
+    "bakery--social-performance:scripts/meta.mjs": {
+      "path": "scripts/meta.mjs",
+      "size": 966,
+      "text": "// Meta's Graph API (the Marketing API and Instagram), with the token of the step's service in a header, never in an\n// address or a log.\nimport { call } from \"./lib.mjs\";\n\nexport const GRAPH = `https://graph.facebook.com/${/^v\\d+\\.\\d+$/.test(process.env.FLOW_META_GRAPH_VERSION ?? \"\") ? process.env.FLOW_META_GRAPH_VERSION : \"v23.0\"}`;\n\n/** GET a path of the Graph API with query fields. */\nexport const graphGet = (token, path, query = {}) =>\n  call(`${GRAPH}/${path}?${new URLSearchParams(query)}`, { headers: { authorization: `Bearer ${token}` } });\n\n/** POST a form to a path of the Graph API. */\nexport const graphPost = (token, path, form) =>\n  call(`${GRAPH}/${path}`, { method: \"POST\", headers: { authorization: `Bearer ${token}` }, form });\n\n/** An ad account id as the API names it: act_<digits>, or undefined. */\nexport function adAccount(id) {\n  const m = /^(?:act_)?(\\d{5,20})$/.exec(String(id ?? \"\").trim());\n  return m ? `act_${m[1]}` : undefined;\n}\n"
+    },
+    "bakery--social-watch:briefs/competitors.md": {
+      "path": "briefs/competitors.md",
+      "size": 719,
+      "text": "List the competitors' Instagram accounts to read.\n\nRead the block `marketing-machine/budget` with `knowledge.read`. Write `list/list.json`:\n\n```json\n{ \"instagramUserId\": \"17841400000000000\", \"competitors\": [ { \"name\": \"Other Brand\", \"instagram\": \"otherbrand\" } ] }\n```\n\n`instagramUserId`: the company's own Instagram professional account, through which the public accounts are read.\n`competitors`: at most 10, each with its Instagram user name as the block gives it. Copy only what the block says.\nWhen it names no competitor or no own account, write nothing and end with\n`{\"refused\":\"The block budget names no competitor on Instagram, or no account of the company.\"}`. Otherwise end with\n`{\"note\":\"<n> competitors\"}`.\n"
+    },
+    "bakery--social-watch:briefs/report.md": {
+      "path": "briefs/report.md",
+      "size": 836,
+      "text": "Write this week's competitor watch.\n\nRead `list/list.json` and `posts/posts.json`: for each competitor, its followers and its latest public posts with\ntheir likes and comments (or why it could not be read: a personal account cannot be). Read the profile\n(`positioning`, `offer`, `audience`) and the last watches (`knowledge.search`, kind `marketing-machine.social-watch`).\n\nSay at most three things to learn this week: what format or subject works for them, with the posts and the figures\nthat show it, and how the space could answer in its own voice. Nothing about a person: brands and posts only. Every\nfigure says \"Instagram, public posts, read on <date>\".\n\nWrite the document with `knowledge.write`, kind `social-watch`, `about: [\"positioning\"]`, and the same text in\n`report/report.md`. End with `{\"note\":\"<n> competitors read\"}`.\n"
+    },
+    "bakery--social-watch:flow.json": {
+      "path": "flow.json",
+      "size": 2318,
+      "text": "{\n  \"$comment\": \"Once a week: the public posts of the competitors' Instagram business accounts named in the block budget are read through the company's own Instagram account (business discovery), and the agent says what to learn from them. TikTok offers no open way to read another account: it is left out.\",\n  \"schema\": \"alta.flow/0.1\",\n  \"id\": \"social-watch\",\n  \"version\": \"0.1.0\",\n  \"title\": { \"en\": \"Watch the competitors on social media\", \"fr\": \"Suivre les concurrents sur les réseaux sociaux\" },\n  \"summary\": {\n    \"en\": \"Reads the latest public Instagram posts of the competitors named in the block budget, and says what to learn from them.\",\n    \"fr\": \"Lit les dernières publications Instagram publiques des concurrents nommés dans le bloc budget, et dit ce qu'il faut en retenir.\"\n  },\n  \"chart\": \"marketing-machine\",\n  \"requires\": { \"blocks\": { \"positioning\": \"proposed\", \"marketing-machine/budget\": \"proposed\" } },\n  \"inputs\": {},\n  \"on\": [{ \"schedule\": \"0 7 * * 2\" }],\n  \"services\": [\n    { \"id\": \"instagram\", \"title\": { \"en\": \"Instagram (read)\", \"fr\": \"Instagram (lecture)\" }, \"hosts\": [\"graph.facebook.com\"], \"data\": [], \"secret\": \"INSTAGRAM_TOKEN\", \"spends\": \"none\" }\n  ],\n  \"steps\": [\n    { \"id\": \"competitors\", \"title\": { \"en\": \"List the competitors' accounts\", \"fr\": \"Lister les comptes des concurrents\" }, \"by\": \"agent\", \"agent\": \"marketer\", \"brief\": \"briefs/competitors.md\",\n      \"writes\": [\"list\"], \"tools\": [\"fs.write\", \"knowledge.read\"], \"spends\": \"model\", \"timeout\": \"10m\" },\n    { \"id\": \"fetch\", \"title\": { \"en\": \"Read their public posts\", \"fr\": \"Lire leurs publications publiques\" }, \"by\": \"script\", \"run\": \"scripts/fetch.mjs\", \"service\": \"instagram\",\n      \"after\": [\"competitors\"], \"reads\": [\"list\"], \"writes\": [\"posts\"], \"spends\": \"none\", \"timeout\": \"10m\", \"retry\": { \"times\": 2, \"wait\": \"5m\" } },\n    { \"id\": \"report\", \"title\": { \"en\": \"Say what to learn from them\", \"fr\": \"Dire ce qu'il faut en retenir\" }, \"by\": \"agent\", \"agent\": \"marketer\", \"brief\": \"briefs/report.md\",\n      \"after\": [\"fetch\"], \"reads\": [\"list\", \"posts\"], \"writes\": [\"report\"],\n      \"tools\": [\"fs.read\", \"fs.write\", \"knowledge.read\", \"knowledge.search\", \"knowledge.write\"], \"spends\": \"model\", \"timeout\": \"30m\",\n      \"emits\": [{ \"event\": \"chart.marketing-machine.watch.ready\" }] }\n  ],\n  \"outputs\": [\"report\"]\n}\n"
+    },
+    "bakery--social-watch:scripts/fetch.mjs": {
+      "path": "scripts/fetch.mjs",
+      "size": 1785,
+      "text": "// Reads, never writes: the public profile and latest posts of each competitor's Instagram business account, through\n// the company's own professional account (business discovery). A personal account cannot be read; it is said.\nimport { join } from \"node:path\";\nimport { done, fail, fileIn, folder, readJson, secret, step, writeJson } from \"./lib.mjs\";\nimport { graphGet } from \"./meta.mjs\";\n\nconst input = step();\nconst list = readJson(fileIn(input.reads.list, \"list.json\") ?? fail(\"list.json is missing.\"));\nconst ig = String(list.instagramUserId ?? \"\");\nif (!/^\\d{5,25}$/.test(ig)) fail(\"The company's Instagram account id is missing.\");\nconst token = secret(\"INSTAGRAM_TOKEN\");\nconst out = [];\nfor (const c of (list.competitors ?? []).slice(0, 10)) {\n  const user = String(c.instagram ?? \"\").replace(/^@/, \"\");\n  if (!/^[A-Za-z0-9._]{1,30}$/.test(user)) { out.push({ name: c.name, error: \"no Instagram user name\" }); continue; }\n  const r = await graphGet(token, ig, { fields: `business_discovery.username(${user}){username,followers_count,media_count,media.limit(12){caption,media_type,timestamp,like_count,comments_count,permalink}}` });\n  if (!r.ok) { out.push({ name: c.name, instagram: user, error: r.error }); continue; }\n  const b = r.data?.business_discovery ?? {};\n  out.push({ name: c.name, instagram: user, followers: b.followers_count ?? null, media: b.media_count ?? null,\n    posts: (b.media?.data ?? []).map(m => ({ ...m, caption: String(m.caption ?? \"\").slice(0, 300) })) });\n}\nif (out.length && out.every(x => x.error)) fail(`No competitor could be read: ${out[0].error}`);\nwriteJson(join(folder(input.writes.posts), \"posts.json\"), { at: new Date().toISOString(), competitors: out });\ndone(`${out.filter(x => !x.error).length} of ${out.length} competitors read`);\n"
+    },
+    "bakery--social-watch:scripts/lib.mjs": {
+      "path": "scripts/lib.mjs",
+      "size": 5088,
+      "text": "// What the scripts of this flow share: the step's input, files, the site's git folder, the online services.\n// A flow is copied alone onto the machine, so each flow of the chart marketing-machine carries its own copy.\nimport { spawnSync } from \"node:child_process\";\nimport { existsSync, mkdirSync, readFileSync, realpathSync, statSync, writeFileSync } from \"node:fs\";\nimport { homedir } from \"node:os\";\nimport { isAbsolute, join, relative, sep } from \"node:path\";\n\n/** The step's input (alta.flow-step/0.1), read from standard input. */\nexport const step = () => JSON.parse(readFileSync(0, \"utf8\"));\n\nexport const readJson = file => JSON.parse(readFileSync(file, \"utf8\"));\nexport function writeJson(file, value) { writeFileSync(file, `${JSON.stringify(value, null, 2)}\\n`); }\nexport function folder(path) { mkdirSync(path, { recursive: true }); return path; }\n\n/** Ends the step with a failure, its reason on the last line. */\nexport function fail(why) {\n  process.stdout.write(`${why}\\n`);\n  process.exit(1);\n}\n\n/** Ends the step with a short note shown to people. */\nexport function done(note) {\n  process.stdout.write(`${JSON.stringify({ note: String(note).slice(0, 300) })}\\n`);\n  process.exit(0);\n}\n\n/** The first file of a folder a step wrote, by name, or undefined. */\nexport function fileIn(dir, name) {\n  const p = dir ? join(dir, name) : \"\";\n  return p && existsSync(p) ? p : undefined;\n}\n\n/** Runs git with a constant argv (never a shell); returns { code, out }. */\nexport function git(dir, ...args) {\n  const r = spawnSync(\"git\", [\"-C\", dir, ...args], {\n    encoding: \"utf8\", maxBuffer: 16 * 1024 * 1024,\n    env: { PATH: process.env.PATH, HOME: process.env.HOME, LANG: \"C\", GIT_TERMINAL_PROMPT: \"0\" },\n  });\n  if (r.error) return { code: 127, out: `git did not start (${r.error.code ?? r.error.message})` };\n  return { code: r.status ?? 1, out: `${r.stdout ?? \"\"}${r.stderr ?? \"\"}`.trim() };\n}\n\n/**\n * The site's git folder named in target.json, checked: an absolute path in the owner's home, a folder that is the top\n * of a git work tree, not a hidden folder of the home (.ssh, .config, …). Returns its real path, or fails the step.\n */\nexport function siteFolder(target) {\n  const raw = target?.folder;\n  if (typeof raw !== \"string\" || !raw.trim()) fail(\"The block site gives no git folder for the site: write its path there, then start again.\");\n  const given = raw.trim().replace(/^~(?=\\/|$)/, homedir());\n  if (!isAbsolute(given)) fail(`The site's folder must be an absolute path: ${given}`);\n  let real;\n  try { real = realpathSync(given); } catch { fail(`The site's folder does not exist: ${given}`); }\n  if (!statSync(real).isDirectory()) fail(`The site's folder is not a folder: ${given}`);\n  const home = realpathSync(homedir());\n  const rel = relative(home, real);\n  if (!rel || rel.startsWith(\"..\") || isAbsolute(rel)) fail(`The site's folder must be inside the home folder: ${given}`);\n  if (rel.split(sep)[0].startsWith(\".\")) fail(`The site's folder is in a hidden folder of the home: ${given}`);\n  const top = git(real, \"rev-parse\", \"--show-toplevel\");\n  if (top.code !== 0) fail(`The site's folder is not a git folder: ${given}`);\n  if (realpathSync(top.out.split(\"\\n\").pop()) !== real) fail(`The site's folder must be the top of its git folder: ${top.out}`);\n  return real;\n}\n\n/** A relative path inside a folder, or undefined when it would leave it. */\nexport function inside(root, rel) {\n  if (typeof rel !== \"string\" || !rel || isAbsolute(rel) || rel.split(/[\\\\/]/).includes(\"..\")) return undefined;\n  const p = join(root, rel);\n  const r = relative(root, p);\n  return r && !r.startsWith(\"..\") && !isAbsolute(r) ? p : undefined;\n}\n\n/** The secret of the step's service, from its environment; the step fails when it is missing. Never printed. */\nexport function secret(name) {\n  const v = process.env[name];\n  if (!v) fail(`The secret ${name} is not set: add it where the flows' secrets are kept.`);\n  return v;\n}\n\n/** One call to an online service: JSON in, JSON out, 60 s at most. A secret never appears in what is printed. */\nexport async function call(url, { method = \"GET\", headers = {}, body, form } = {}) {\n  const init = { method, headers: { accept: \"application/json\", ...headers }, signal: AbortSignal.timeout(60_000) };\n  if (form) { init.body = new URLSearchParams(form); }\n  else if (body !== undefined) { init.body = JSON.stringify(body); init.headers[\"content-type\"] = \"application/json\"; }\n  let res;\n  try { res = await fetch(url, init); } catch (e) { return { ok: false, status: 0, error: `no answer from ${new URL(url).host} (${e.name})` }; }\n  let data;\n  try { data = await res.json(); } catch { data = undefined; }\n  if (!res.ok) {\n    const msg = data?.error?.message ?? data?.error?.error_user_msg ?? data?.message ?? res.statusText;\n    return { ok: false, status: res.status, error: `${new URL(url).host} answered ${res.status}: ${String(msg).slice(0, 200)}`, data };\n  }\n  return { ok: true, status: res.status, data };\n}\n\n/** Today, as YYYY-MM-DD in UTC. */\nexport const today = () => new Date().toISOString().slice(0, 10);\n"
+    },
+    "bakery--social-watch:scripts/meta.mjs": {
+      "path": "scripts/meta.mjs",
+      "size": 966,
+      "text": "// Meta's Graph API (the Marketing API and Instagram), with the token of the step's service in a header, never in an\n// address or a log.\nimport { call } from \"./lib.mjs\";\n\nexport const GRAPH = `https://graph.facebook.com/${/^v\\d+\\.\\d+$/.test(process.env.FLOW_META_GRAPH_VERSION ?? \"\") ? process.env.FLOW_META_GRAPH_VERSION : \"v23.0\"}`;\n\n/** GET a path of the Graph API with query fields. */\nexport const graphGet = (token, path, query = {}) =>\n  call(`${GRAPH}/${path}?${new URLSearchParams(query)}`, { headers: { authorization: `Bearer ${token}` } });\n\n/** POST a form to a path of the Graph API. */\nexport const graphPost = (token, path, form) =>\n  call(`${GRAPH}/${path}`, { method: \"POST\", headers: { authorization: `Bearer ${token}` }, form });\n\n/** An ad account id as the API names it: act_<digits>, or undefined. */\nexport function adAccount(id) {\n  const m = /^(?:act_)?(\\d{5,20})$/.exec(String(id ?? \"\").trim());\n  return m ? `act_${m[1]}` : undefined;\n}\n"
+    },
+    "bakery--week:briefs/write.md": {
+      "path": "briefs/write.md",
+      "size": 1516,
+      "text": "Write marketing's part of the week the choice `week` names, for the lead's weekly report.\n\nRead the profile (`goals` first, then `offer`, `audience`) with `knowledge.read`. Search this chart's documents of\nthat week with `knowledge.search` (`since` the Monday of that week): the kinds `marketing-machine.seo-audit`,\n`marketing-machine.article`, `marketing-machine.ai-visibility`, `marketing-machine.ads-review`,\n`marketing-machine.ad-draft`, `marketing-machine.social-performance`, `marketing-machine.social-watch`. Read the ones\nyou use.\n\nThe part, one page at most:\n\n1. Four figures at most that say where the goals stand, each with its source and period (clicks from Google, answers\n   of the assistants that cite the brand, ad spend against the budget, requests the site received).\n2. Three priorities for next week, each in one line with why (\"Rework the hotels page: position 11 for “candle\n   hotel”, one place from page 1 (Search Console export)\").\n3. What waits for the owner: fixes to keep, drafts to review, an ad paused.\n4. What was not done and why (a missing key, an empty block).\n\nOnly what the documents say; a mission that wrote nothing this week is said in one line.\n\nWrite it with `knowledge.write`, kind `week`, a title with the week, `about: [\"goals\"]`, and the same text in\n`part/part.md`. Then say the event `report.ready` with `mcp.alta.event_emit`: `{ \"name\": \"report.ready\", \"data\": {\n\"week\": \"<the week>\", \"file\": \"<the document's id>\" } }`. End with `{\"note\":\"<the document's id>\"}`.\n"
+    },
+    "bakery--week:flow.json": {
+      "path": "flow.json",
+      "size": 1714,
+      "text": "{\n  \"$comment\": \"The member's part of the weekly report: started by the lead's event report.requested (any lead chart that declares it as team-lead does), it writes a document of kind marketing-machine.week and says report.ready with the facts week and file (the document's id), which the agent says itself with the events tool, since a flow's emit carries no fact a step wrote.\",\n  \"schema\": \"alta.flow/0.1\",\n  \"id\": \"week\",\n  \"version\": \"0.1.0\",\n  \"title\": { \"en\": \"Marketing's part of the week\", \"fr\": \"La part du marketing dans la semaine\" },\n  \"summary\": {\n    \"en\": \"When the lead asks for the week, writes what marketing did, what it found and what it proposes, as one document for the lead's report.\",\n    \"fr\": \"Quand le responsable demande la semaine, écrit ce que le marketing a fait, ce qu'il a trouvé et ce qu'il propose, en un document pour le rapport du responsable.\"\n  },\n  \"chart\": \"marketing-machine\",\n  \"requires\": { \"blocks\": { \"goals\": \"proposed\" } },\n  \"inputs\": {\n    \"week\": { \"kind\": \"text\", \"label\": { \"en\": \"The week\", \"fr\": \"La semaine\" }, \"hint\": { \"en\": \"The week asked for: 2026-W50\", \"fr\": \"La semaine demandée : 2026-W50\" } }\n  },\n  \"on\": [{ \"event\": \"chart.team-lead.report.requested\", \"inputs\": { \"week\": { \"from\": \"week\" } } }],\n  \"steps\": [\n    { \"id\": \"write\", \"title\": { \"en\": \"Write the part of the week\", \"fr\": \"Écrire la part de la semaine\" }, \"by\": \"agent\", \"agent\": \"marketer\", \"brief\": \"briefs/write.md\",\n      \"reads\": [\"week\"], \"writes\": [\"part\"], \"tools\": [\"fs.write\", \"knowledge.read\", \"knowledge.search\", \"knowledge.write\", \"mcp.alta.event_emit\"],\n      \"spends\": \"model\", \"timeout\": \"30m\", \"retry\": { \"times\": 1, \"wait\": \"5m\" } }\n  ],\n  \"outputs\": [\"part\"]\n}\n"
     }
   },
   "runs": {
@@ -7699,6 +9248,32 @@
       "scripts/lib.mjs": "65aeb5ce68e29f4460eb0a61fb4088e56e9a54e47f96350799fe2db956b03ace",
       "scripts/read-site.mjs": "098bec18c50a3b1ef7ae2c43b8f63f0362c490fddbb153294f074fb3dcc21a9e"
     },
+    "bakery--blog-daily": {
+      "briefs/choose.md": "772e703acdbaaa3cc6279d21879c509d0528be82df0d1e8fdf6d4b46fa6a68d5",
+      "briefs/draft.md": "529841fb3659449fdb6cd60c1b50365472ae794c1f671ddae7ca18934435694f",
+      "briefs/gather.md": "441b8fd2a7bfe9a8bf758f66c451bc055e16748cb555b4685b781df40653ac83",
+      "flow.json": "d3e24d253712ab9850d9af2f0a29d8fbfd69c1ee5e1a774b040ddd463f5093fb",
+      "scripts/lib.mjs": "65aeb5ce68e29f4460eb0a61fb4088e56e9a54e47f96350799fe2db956b03ace",
+      "scripts/publish.mjs": "2a33b270513980b51bb854bef382d0037bfe1624a7b4bdec449bea67322f1716"
+    },
+    "bakery--ai-visibility": {
+      "briefs/questions.md": "9ac548a0f63433b5bbc1b786a3fce0f1a44751221e2cd6c332263f96471eb01a",
+      "briefs/report.md": "5382fdef428f31b465fa8dacb30745f60883500a3d760713cb0d7897823d9c5d",
+      "flow.json": "4f965ec23de509e4479ef3bd8427feb39a475e7340b71cc76657c548dc00dbf7",
+      "scripts/ask-claude.mjs": "1e0e4cd60fa87a42da8084b9a07e243ceae6fec30ef3fff1d06c0ab7057a9d7d",
+      "scripts/ask-openai.mjs": "53867a2f052e925bf620c2502bd93209919c2caa8e3b2ec3b89660e8b8866aa8",
+      "scripts/ask-perplexity.mjs": "8080058ff3b151a7c266f4fa447d11d298263590a499e652240017affeea7b11",
+      "scripts/ask.mjs": "f7d7f54d30077c5da036cbe5990e00d4482edf1964eac78784f5874fa8ee9595",
+      "scripts/lib.mjs": "65aeb5ce68e29f4460eb0a61fb4088e56e9a54e47f96350799fe2db956b03ace"
+    },
+    "bakery--ads-review": {
+      "briefs/account.md": "d2c455c3276acaea0c1a14c0f9975207241138024ae49101577124cf902ec512",
+      "briefs/review.md": "494a6beff9df386ee4d690c676b2ef986b79b3d3c16b0be8e9f1dbe55fa5f34e",
+      "flow.json": "b65b315151faad59cf894fdde554977bb0435a58bc25339bf9eecbf4672e836f",
+      "scripts/fetch.mjs": "ba9aa7231d8dc5b18d148db1610270de3cd7e69c483e6ad4d8be1985ef060ac8",
+      "scripts/lib.mjs": "65aeb5ce68e29f4460eb0a61fb4088e56e9a54e47f96350799fe2db956b03ace",
+      "scripts/meta.mjs": "a7f64d8323787136aceede3ea95611c93ed7f45d054813d097f925279c7f0590"
+    },
     "bakery--ads-create": {
       "briefs/golive.md": "82a5e959f0807301579f91f588e76ed3ac5722b341cf1fb266e75ee9599a8ada",
       "briefs/prepare.md": "e939ff97c15dc53196555bbc10ab28fa34b5f807e8d0919c4756b14b97da3f3d",
@@ -7707,6 +9282,27 @@
       "scripts/create.mjs": "a46559d7ca643f43b6b1462f879784b3a6f18144a06060336eb8d1593e7c7c67",
       "scripts/lib.mjs": "65aeb5ce68e29f4460eb0a61fb4088e56e9a54e47f96350799fe2db956b03ace",
       "scripts/meta.mjs": "a7f64d8323787136aceede3ea95611c93ed7f45d054813d097f925279c7f0590"
+    },
+    "bakery--social-performance": {
+      "briefs/accounts.md": "021451c8e29b6d21f3aa14fce5fd80b5c9cde7e5320594cf57d22d432722693c",
+      "briefs/report.md": "76e5e9fab2b22612fa114b1cf5a97b19584766d74755f3c51830f5a446f94451",
+      "flow.json": "1a075cd375d1e64e5832e20713f36bbff158fa156f99cfd84453a210fc6858d2",
+      "scripts/fetch-instagram.mjs": "8a44b46f965b5c5e58e838a0cf960403fcece4c7ea0f63c14870533ce7c47044",
+      "scripts/fetch-tiktok.mjs": "e4d0b061487b6a95464f20d96d908e67c1bacdc1e02efff5d76be95583662006",
+      "scripts/lib.mjs": "65aeb5ce68e29f4460eb0a61fb4088e56e9a54e47f96350799fe2db956b03ace",
+      "scripts/meta.mjs": "a7f64d8323787136aceede3ea95611c93ed7f45d054813d097f925279c7f0590"
+    },
+    "bakery--social-watch": {
+      "briefs/competitors.md": "a0e18eafb4d3acf0d57f37cf1738b4206e08270bc7b538d7a54d81a11126bbfd",
+      "briefs/report.md": "874c03ea800a90ff31397f849c1ab083850e6386c7ddc993dce3b32bab6af61f",
+      "flow.json": "48704a2af4e8e0a91c669915fe7448bf41bb9be51fd549e77a24ff3ee64374f4",
+      "scripts/fetch.mjs": "27c18dc52c3f9b976cd33f34e945096e696cb941dbdcd1436313189540fbd00d",
+      "scripts/lib.mjs": "65aeb5ce68e29f4460eb0a61fb4088e56e9a54e47f96350799fe2db956b03ace",
+      "scripts/meta.mjs": "a7f64d8323787136aceede3ea95611c93ed7f45d054813d097f925279c7f0590"
+    },
+    "bakery--week": {
+      "briefs/write.md": "bfcb657fb8474bc4520530b055b2af7ce14e5f45b17dece4f8bf3303540b6631",
+      "flow.json": "babab1fdec4a310009af5bd61600287b6ca121b29b5b9996ed6704c40534b965"
     }
   }
 }

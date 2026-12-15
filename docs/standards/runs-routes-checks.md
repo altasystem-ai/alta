@@ -562,7 +562,9 @@ document (`content/demo/system.demo.json`, the demo machine's charts), its `at` 
 
 `GET /api/charts` (`server/routes/charts.mjs`, `catalog` in `server/lib/releases.mjs`) lists the charts this server
 can offer: `{ charts: [{ id, version, kind, title, summary, origin, price, installable, installed?, removing?, values,
-needs?, agents }] }`. `agents` is `[{ id, name, summary? }]`, the chart's agents (all of them: no value is chosen
+needs?, agents, views? }] }`. `views` is the tabs the page of an instance shows beside its common tab
+([alta-os-extension-0.1](alta-os-extension-0.1.md) §3): those of the installed release's kept chart.json when the
+chart is installed in the space named, else the catalog's, only when they pass the extension's validator. `agents` is `[{ id, name, summary? }]`, the chart's agents (all of them: no value is chosen
 yet) with their `summary` when the chart gives one ([alta-chart-0.1](alta-chart-0.1.md) §9), then a system chart's
 main agent (`id: "main"`, no summary), whose name is the fixed words "Main agent" / "Agent principal" when the chart
 names it with a value; never an agent's files, prompt or model.

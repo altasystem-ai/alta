@@ -8,6 +8,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { chartProblems, type Chart } from "../core/charts/chart";
+// Alta OS's extension of a chart, which the chart carries (the tabs of the page of its instance): importing it registers its validator.
+import "../core/os/extension";
 import { installPlan } from "../core/charts/plan";
 import { riskOf } from "../core/charts/risk";
 import { checkFlow, type Flow } from "../core/flows/flow";

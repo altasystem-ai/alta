@@ -87,9 +87,10 @@ describe("the demo's source", () => {
     const closed = (await s.threads("bakery", { state: "closed" })).threads[0];
     expect((await s.thread(closed.id)).turns).toHaveLength(4);
     expect(Object.values((await s.profile("bakery")).blocks).map(b => b.state)).toEqual(expect.arrayContaining(["confirmed", "proposed", "empty"]));
-    expect(await s.documents("bakery")).toHaveLength(4);
+    expect(await s.documents("bakery")).toHaveLength(8);
     expect((await s.documents("bakery", { thread: closed.id })).map(r => r.kind)).toEqual(["thread.result"]);
-    expect((await s.documents("bakery", { by: "marketing-machine" })).map(r => r.id)).toEqual(["d-20261214-k3p9qa"]);
+    expect((await s.documents("bakery", { by: "marketing-machine" })).map(r => r.id)).toEqual(["d-20261214-k3p9qa", "d-20261214-r2f6ad", "d-20261214-s6a2ud", "d-20261211-v4c7pa", "d-20261208-p5m1sv"]);
+    expect((await s.documents("bakery", { by: "marketing-machine", kind: "marketing-machine.ad-draft" })).map(r => r.id)).toEqual(["d-20261214-r2f6ad"]);
     expect((await s.document("bakery", "d-20261214-k3p9qa")).header.kind).toBe("marketing-machine.article");
     for (const f of [() => s.add("atelier", "Atelier"), () => s.rename("bakery", "B"), () => s.removePlan("bakery"), () => s.remove("bakery", "x"), () => s.talk("bakery", { id: "main", title: "B", provider: "telegram", for: "all" })]) {
       await expect(f()).rejects.toBeInstanceOf(AltaError);

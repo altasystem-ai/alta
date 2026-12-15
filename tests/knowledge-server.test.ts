@@ -333,7 +333,7 @@ describe("the demo", () => {
     expect(p.blocks["marketing-machine/budget"].state).toBe("empty");
     const docs = await (await fetch(srv.base + "/api/spaces/bakery/documents", { headers: T })).json();
     // Three documents of its agents and the result of its closed thread (by the engine).
-    expect(docs.rows).toHaveLength(4);
+    expect(docs.rows).toHaveLength(8);
     const byThread = await (await fetch(srv.base + "/api/spaces/bakery/documents?thread=th-k3v9q2m7x1pa", { headers: T })).json();
     expect(byThread.rows.map((x: { id: string; kind: string; thread: string }) => [x.id, x.kind, x.thread])).toEqual([["d-20261214-t4r7nd", "thread.result", "th-k3v9q2m7x1pa"]]);
     const byChart = await (await fetch(srv.base + "/api/spaces/bakery/documents?by=team-lead", { headers: T })).json();

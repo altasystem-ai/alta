@@ -122,7 +122,7 @@ it("the route of a value change on a chart's page", () => {
   expect(chartsRouteOf("#charts/briefing/change")).toEqual({});
 });
 
-it("#spaces…: the list, a space on a tab with maybe one item open, an instance, adding a chart; and back", async () => {
+it("#spaces…: the list, a space on a tab with maybe one item open, an instance (maybe on a tab of its chart), adding a chart; and back", async () => {
   const { spacesRouteOf, spacesHash } = await import("../src/chrome/pages");
   const cases: [string, ReturnType<typeof spacesRouteOf>][] = [
     ["#spaces", { view: "list" }],
@@ -135,6 +135,8 @@ it("#spaces…: the list, a space on a tab with maybe one item open, an instance
     ["#spaces/bakery/decisions/step%3Awk51-bakery-seo%3Achoose", { view: "space", space: "bakery", tab: "decisions", decision: "step:wk51-bakery-seo:choose" }],
     ["#spaces/bakery/decisions/block%3Abakery%3Amarketing-machine%2Fbudget", { view: "space", space: "bakery", tab: "decisions", decision: "block:bakery:marketing-machine/budget" }],
     ["#spaces/bakery/agents/team-lead", { view: "instance", space: "bakery", chart: "team-lead" }],
+    ["#spaces/bakery/agents/marketing-machine/content", { view: "instance", space: "bakery", chart: "marketing-machine", tab: "content" }],
+    ["#spaces/bakery/agents/marketing-machine/ads", { view: "instance", space: "bakery", chart: "marketing-machine", tab: "ads" }],
     ["#spaces/bakery/add", { view: "add", space: "bakery" }],
     ["#spaces/bakery/add/marketing-machine", { view: "add", space: "bakery", chart: "marketing-machine" }],
   ];
@@ -147,6 +149,8 @@ it("#spaces…: the list, a space on a tab with maybe one item open, an instance
   expect(spacesRouteOf("#spaces/bakery/team")).toEqual({ view: "space", space: "bakery", tab: "team" });
   expect(spacesRouteOf("#spaces/Bakery")).toEqual({ view: "list" });
   expect(spacesRouteOf("#spaces/bakery/other")).toEqual({ view: "list" });
+  expect(spacesRouteOf("#spaces/bakery/agents/marketing-machine/Ads")).toEqual({ view: "list" });
+  expect(spacesRouteOf("#spaces/bakery/agents/marketing-machine/ads/more")).toEqual({ view: "list" });
   expect(spacesRouteOf("#spaces/bakery/decisions/%E0%A4%A")).toEqual({ view: "space", space: "bakery", tab: "decisions" });
   expect(spacesRouteOf("#system")).toBeUndefined();
 });
