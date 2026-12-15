@@ -19,15 +19,16 @@ export function ChartSetup({ session, lang, chart, step, go }: { session: Sessio
   // step's guide needs the served game (which quest serves the step; the chart's install quest asked, which a chart
   // the setup played is served only on ask); until it is read, nothing is drawn.
   // A chart's install plays first the charts it requires that are not installed yet (alta-os before briefing): each
-  // has its own install quest, asked with the game until no new one shows.
+  // has its own install quest, asked with the game until no new one shows. The guide reads the quests, not the proofs:
+  // the game the server keeps is enough (no check run again); the journey proves the steps.
   const [guide, setGuide] = useState<unknown>();
   useEffect(() => {
     let gone = false;
     (async () => {
-      if (step) return stepGuide(await session.client.game(true, [chart]), chart, step) ?? chartGuide(chart);
+      if (step) return stepGuide(await session.client.game(false, [chart]), chart, step) ?? chartGuide(chart);
       let first: string[] = [];
       for (let i = 0; i < 4; i++) {
-        const next = missingRequires(await session.client.game(true, [...first, chart]), chart);
+        const next = missingRequires(await session.client.game(false, [...first, chart]), chart);
         if (next.join() === first.join()) break;
         first = next;
       }

@@ -39,7 +39,7 @@ import { queueSoon, startDecisions } from "./decisions/build.mjs";
 import { noteBlockAnswer } from "./decisions/store.mjs";
 import { channelSender, ownerLang, ownerZone } from "./charts/tell.mjs";
 import { setDocumentWriter, threads } from "./threads/index.mjs";
-import { findControlUi } from "./game.mjs";
+import { findControlUi, warm } from "./game.mjs";
 import { ensureAltaOs, repointToCopy } from "./lib/alta-os.mjs";
 import { setShell } from "./lib/sysdialog.mjs";
 import { startUpdates } from "./lib/updater.mjs";
@@ -141,7 +141,9 @@ function listening() {
   }
   console.log(`Alta server on 127.0.0.1:${port} · ${DEMO ? "showing the demo machine" : `your system map: ${MAP.replace(HOME, "~")}`}${!DEMO && !existsSync(MAP) ? " (not there yet: the demo machine is shown)" : ""}`);
   if (!ipc) console.log(`Open: ${link}${HOSTED ? ` (hosted, on ${BIND}:${port}, behind the gateway)` : ""}`);
-  findControlUi();
+  // The checks of the game are read once now, behind: Setup and a chart's install open on results already read.
+  // Never in the test sandbox, whose tests count the programs they see run.
+  void findControlUi().then(() => { if (!DEMO && process.env.ALTA_SANDBOX !== "1") void warm(); });
   // The runs of flows a stopped server left on the local engine go on (never in demo).
   resumeFlows();
   // The owner's queue of decisions (alta-decisions-0.1): built now, then when a source moves and every minute; the
