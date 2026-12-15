@@ -6,6 +6,7 @@ import { spawn } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { CHART_COPY, chartCopy, chartFolder, flowsHome } from "./store.mjs";
+import { holdBack } from "../activity/activity.mjs";
 
 const MAX_OUT = 1024 * 1024;
 /**
@@ -194,6 +195,10 @@ export function claudeEnv(from = process.env) {
  */
 export async function doAgent({ via = process.env.ALTA_FLOW_AGENTS ?? "runtime", chart, flowDir, step, input, text, session, timeoutMs, parse, signal }) {
   makeWrites(input);
+  // The cap of messages of the day (alta-activity-0.1 §3): this step's `agent.asked` is journaled when the step began.
+  const held = holdBack({ space: input?.space, agent: typeof chart === "string" ? `${chart}/${step.agent}` : step.agent, via: "flow", counted: true,
+    run: input?.run, flow: input?.flow?.id, step: step.id });
+  if (held) return { ok: false, final: true, error: held };
   let r, log = null;
   try {
     if (typeof via === "function") r = await via(step.agent, text, { chart, step, input, session, signal });

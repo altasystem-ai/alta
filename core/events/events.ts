@@ -76,6 +76,8 @@ export const EVENTS: Record<string, EventKind> = {
   "agent.answered": { title: { en: "An agent did its work", fr: "Un agent a fait son travail" }, needs: AGENT, may: [...AGENT_MAY, "ms", "verdict"] },
   "agent.failed": { title: { en: "An agent did not do its work", fr: "Un agent n'a pas fait son travail" }, needs: AGENT, may: [...AGENT_MAY, "ms", "error", "again"] },
   "agent.refused": { title: { en: "An agent refused its work", fr: "Un agent a refusé son travail" }, needs: AGENT, may: [...AGENT_MAY, "ms", "reason"] },
+  // The engine held a message back: the agent, or its space, reached its cap of messages for the day (alta-activity-0.1 §3).
+  "agent.capped": { title: { en: "A message to an agent was held back by its cap", fr: "Un message à un agent a été retenu par son plafond" }, needs: ["agent", "via", "cap", "over"], may: ["run", "flow", "step", "attempt", "mission", "thread", "chart", "used"] },
   "person.asked": { title: { en: "A person is asked", fr: "Une personne est sollicitée" }, needs: ["run", "flow", "step", "ask"], may: ["item", "round", "attempt", "depth"] },
   "person.answered": { title: { en: "A person answered", fr: "Une personne a répondu" }, needs: ["run", "flow", "step", "ask"], may: ["item", "round", "attempt", "ms", "verdict", "depth", "picked"] },
   "decision.opened": { title: { en: "A decision waits for the owner", fr: "Une décision attend le propriétaire" }, needs: DECISION, may: DECISION_MAY },

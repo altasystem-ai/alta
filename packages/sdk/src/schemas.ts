@@ -25,6 +25,7 @@ import { MCP_TOOL, TOOL_IDS, TOOLS, UNIT } from "../../../core/runtimes/tools";
 import { REPAIR_KIND_IDS } from "../../../core/charts/repairs";
 import { FLOW_SCHEMA, FLOW_ID, NAME as FLOW_NAME, DURATION as FLOW_DURATION, BRIEF as FLOW_BRIEF, SCRIPT as FLOW_SCRIPT, INPUT_KINDS as FLOW_INPUT_KINDS, STEP_BY, STEP_ASKS, STEP_SPENDS, SERVICE_DATA, MAX_STEPS as FLOW_MAX_STEPS, MAX_ROUNDS as FLOW_MAX_ROUNDS, MAX_RETRIES as FLOW_MAX_RETRIES, MAX_AT_ONCE as FLOW_MAX_AT_ONCE, MAX_TRIGGERS as FLOW_MAX_TRIGGERS, MAX_EMITS as FLOW_MAX_EMITS, CRON as FLOW_CRON, TIME_ZONE as FLOW_TIME_ZONE, LIMIT_OVER as FLOW_LIMIT_OVER, MAX_LIMIT_RUNS as FLOW_MAX_LIMIT_RUNS, MAX_BATCH as FLOW_MAX_BATCH } from "../../../core/flows/flow";
 import { MAX_PICK as FLOW_MAX_PICK } from "../../../core/flows/flow";
+import { ACTIVITY_SCHEMA, MAX_CAP as ACTIVITY_MAX_CAP, MAX_RECENT as ACTIVITY_MAX_RECENT } from "../../../core/activity/activity";
 import { DECISIONS_FORMAT, DECISION_KINDS, DECISION_ASKS, DECISION_OUTCOMES, DECISION_BY, AGREEMENT_ID, QUIET as DECISIONS_QUIET, GAP as DECISIONS_GAP, MAX_PER_DAY as DECISIONS_MAX_PER_DAY, MAX_CLOSED as DECISIONS_MAX_CLOSED, MAX_SUBJECT as DECISIONS_MAX_SUBJECT } from "../../../core/decisions/queue";
 import { AGREEMENTS_SCHEMA, AGREEMENT_WINDOWS, MAX_AGREEMENT_USES, APPROVAL_DIGEST } from "../../../core/decisions/agreements";
 import { SPACE_ID } from "../../../core/spaces/space-id";
@@ -568,6 +569,36 @@ const THREAD: Schema = obj({
   ],
 });
 
+// The activity of a space on a day (alta.activity/0.1, docs/standards/alta-activity-0.1.md); `checkActivity` is the
+// reference. Built by the engine from the events; never an author's.
+const ACT_COUNT = (): Schema => ({ type: "integer", minimum: 0 });
+const ACT_AGENT = "^([a-z][a-z0-9-]{1,40}/)?[a-z][a-z0-9-]{0,63}$";
+const ACTIVITY: Schema = obj({
+  schema: { const: ACTIVITY_SCHEMA }, space: str({ pattern: SPACE_ID_PATTERN }), day: str({ pattern: "^\\d{4}-\\d{2}-\\d{2}$" }), tz: str({ minLength: 1 }),
+  at: str({ pattern: DEC_DATE }),
+  cap: obj({
+    perAgent: { type: "integer", minimum: 0, maximum: ACTIVITY_MAX_CAP }, perSpace: { type: "integer", minimum: 0, maximum: ACTIVITY_MAX_CAP },
+    used: ACT_COUNT(), reached: { type: "boolean" },
+  }, ["perAgent", "perSpace", "used", "reached"], { additionalProperties: false }),
+  agents: arr(obj({
+    agent: str({ pattern: ACT_AGENT }), chart: str({ pattern: CHART_ID }), messages: ACT_COUNT(), capped: { type: "boolean" },
+    asked: ACT_COUNT(), answered: ACT_COUNT(), failed: ACT_COUNT(), refused: ACT_COUNT(),
+    threads: obj({ opened: ACT_COUNT(), turns: ACT_COUNT() }, ["opened", "turns"], { additionalProperties: false }),
+    last: str({ pattern: DEC_DATE }),
+  }, ["agent", "messages", "capped", "asked", "answered", "failed", "refused", "threads"], { additionalProperties: false })),
+  charts: arr(obj({
+    chart: str({ pattern: CHART_ID }),
+    runs: obj({ started: ACT_COUNT(), done: ACT_COUNT(), failed: ACT_COUNT(), cancelled: ACT_COUNT() }, ["started", "done", "failed", "cancelled"], { additionalProperties: false }),
+    decisions: obj({ opened: ACT_COUNT(), closed: ACT_COUNT() }, ["opened", "closed"], { additionalProperties: false }),
+  }, ["chart", "runs", "decisions"], { additionalProperties: false })),
+  events: ACT_COUNT(),
+  recent: arr(obj({
+    at: str({ pattern: DEC_DATE }), name: str({ pattern: EVENT_NAME_PATTERN }), agent: str({ pattern: ACT_AGENT }), chart: str({ pattern: CHART_ID }),
+    run: str(), flow: str(), thread: str(), decision: str(),
+  }, ["at", "name"], { additionalProperties: false }), { maxItems: ACTIVITY_MAX_RECENT }),
+  words: obj({ en: str({ pattern: "\\S" }), fr: str({ pattern: "\\S" }) }, ["en", "fr"], { additionalProperties: false }),
+}, ["schema", "day", "tz", "at", "cap", "agents", "charts", "events", "recent", "words"], { additionalProperties: false });
+
 export function document(id: string, title: string, root: Schema, defs: Record<string, Schema>): Schema {
   return { $schema: "https://json-schema.org/draft/2020-12/schema", $id: `${id}.schema.json`, title, ...root, $defs: { ...COMMON, ...defs } };
 }
@@ -589,6 +620,7 @@ export const SCHEMAS: Record<string, Schema> = {
   "alta.thread": document("alta.thread", "alta.thread/0.1: a thread between two agents of one space (thread.json, written by the engine)", THREAD, {}),
   "alta.system": document("alta.system", "alta.system/1: the state of a machine, per installed chart and per object, on two axes (system.json)", SYSTEM, {}),
   "alta.decisions": document("alta.decisions", "alta.decisions/0.1: the owner's queue of decisions, every space together (decisions.json)", DECISIONS, {}),
+  "alta.activity": document("alta.activity", "alta.activity/0.1: what the agents of a space did on a day, and the cap of their messages (GET /api/activity, built by the engine)", ACTIVITY, {}),
   "alta.agreements": document("alta.agreements", "alta.agreements/0.1: the owner's standing agreements, a yes with limits to one review of a flow (agreements.json)", AGREEMENTS, {}),
   "alta.os-extension": document("alta.os-extension", "Alta OS's extension of a chart (extensions[\"alta.os\"] of a chart.json, alta-os-extension 0.1): the tabs of the page of an instance", { $ref: "#/$defs/osExtension" }, OS_EXTENSION_DEFS),
 };

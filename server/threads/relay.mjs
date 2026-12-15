@@ -17,6 +17,8 @@
 //     emit(name, data, { space })                                   says an engine event (source `threads`)
 //     writeDocument(space, doc) → { id } | null                     adds a `thread.result` document (RFC 0021); absent:
 //                                                                   none is written
+//     hold(space, agent, thread) → string | null                    the reason the cap of messages of the day holds a
+//                                                                   turn back (alta-activity-0.1 §3); absent: none
 //
 // Nothing of a turn is ever logged, put in an event or a run: only in the thread's folder (store.mjs). A thread never
 // moves unless the server holds the capability `ask` and the space is not paused.
@@ -50,6 +52,7 @@ export function createThreads(deps = {}) {
   const sendTurn = deps.send;
   const locateAgent = deps.locate ?? (() => null);
   const writeDocument = deps.writeDocument ?? null;
+  const hold = deps.hold ?? (() => null);
   /** Milliseconds of a turn's wait (a duration of the format); a test gives a shorter clock. */
   const msOf = deps.msOf ?? (d => (T.threadDurationS(d) ?? 1800) * 1000);
   const graceMs = deps.graceMs ?? GRACE_MS;
@@ -314,6 +317,9 @@ export function createThreads(deps = {}) {
     const resultDir = here ? join(here, "result") : null;
     const before = new Set(resultDir ? filesOfDir(resultDir) : []);
     const task = t.task ? (find(space, t.to)?.threads?.tasks ?? []).find(k => k.name === t.task) : undefined;
+    // The agent, or the space, reached its cap of messages for the day: the turn is not sent and the thread stops.
+    const held = hold(space, keyOf(a), id);
+    if (held) { await closeWith(id, space, "stopped", held); return false; }
     let problem = null;
     for (let attempt = 0; attempt < 2; attempt++) {
       const key = `${space}|${keyOf(a)}`;

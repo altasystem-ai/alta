@@ -42,7 +42,8 @@ export const TABLE = [
   { file: "apps.mjs", paths: ["/api/apps"], lot: "C" },                // the apps for Alta OS of this server (rfcs/0017); read only
   { file: "update.mjs", paths: ["/api/update"], lot: "C" },            // the Mac app's own updates: off outside the built app
   { file: "knowledge.mjs", paths: ["/api/spaces/"], lot: "C" },       // what a space knows: its profile and documents (rfcs/0021)
-  { file: "threads.mjs", paths: ["/api/threads"], lot: "C" },          // threads between agents of a space (rfcs/0023): read, stop, pause
+  { file: "threads.mjs", paths: ["/api/threads"], lot: "C" },
+  { file: "activity.mjs", paths: ["/api/activity"], lot: "C" },        // what the agents of a space did on a day, and the cap of their messages (rfcs/0034)          // threads between agents of a space (rfcs/0023): read, stop, pause
 ];
 
 async function load(entry, ctx) {
