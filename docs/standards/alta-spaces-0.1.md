@@ -8,7 +8,9 @@ the migration, where a space's files are) and `server/routes/spaces.mjs`. Tests:
 `tests/spaces-server.test.ts`. Examples:
 `examples/spaces/spaces.json`, `examples/system/system-spaces.json`, `examples/chart-agent/space-lead`,
 `examples/chart-agent/social-posts`; refused ones in `examples/spaces/_refused/`. Proposal: RFC 0020
-(`rfcs/0020-spaces-and-chart-instances.md`).
+(`rfcs/0020-spaces-and-chart-instances.md`). A space's projects (section 9): `core/projects/`, `server/spaces/store.mjs`,
+`server/projects/`, `examples/chart-module/alta-architecture`, `tests/projects.test.ts`; proposal RFC 0029
+(`rfcs/0029-projects.md`).
 
 Status: **alpha**. This format can still change before its 1.0; a change follows the versioning rules of the project
 and is announced in the changelog.
@@ -22,7 +24,8 @@ never made another space has one space, `default`.
 | Word | Meaning |
 |---|---|
 | space | a named partition of one machine; its id never changes |
-| scope | where a chart is installed: in a space (`space`) or once per machine (`machine`) ([alta-chart-0.1](alta-chart-0.1.md) §3b) |
+| scope | where a chart is installed: in a space (`space`), once per machine (`machine`), or once per project of a space (`project`) ([alta-chart-0.1](alta-chart-0.1.md) §3b) |
+| project | a folder of the owner's, under git, that one space works on (section 9) |
 | instance | one install of a chart in one scope, written `<space or machine>/<chart>` |
 | role | a word a chart gives one of its agents in its space (`space.roles`): `lead`, or a word of the author's |
 | lead | the agent that speaks for its space to the owner |
@@ -52,6 +55,7 @@ Space {
   bindings?: { <need kind>: <provider id> }     the space's default provider per need kind
   talk?: Talk[]                                 its channel groups, 1 to 4
   sites?: { host, at: ISO date }[]              the sites signed in to in the space's browser, 64 at most
+  projects?: Project[]                          its projects, 1 to 32 (section 9)
 }
 Talk { id: ^[a-z][a-z0-9-]{0,31}$, title: string, provider: <channel provider id>, for: "lead" | "members" | "all" }
 ```
@@ -126,6 +130,7 @@ The refusals (`SPACE_REFUSALS`) are `SpaceMissing` (a space is needed and none i
 `SpaceExists` (a space with that id exists), `SpacesFull` (16 spaces already), `RoleTaken`, `RoleNeeded`,
 `ConnectionDiffers`, `ScopeChanged`, `InstancesLeft` (a space whose charts are not all removed yet), `DefaultSpace`
 (`default` is never removed), `NameTooLong` (a runtime name of the instance would be too long, section 5),
+`ProjectExists`, `ProjectsFull`, `ProjectPathTaken`, `ProjectPathRefused` and `ProjectMissing` (section 9),
 `TalkExists` (a channel group with that id is in the space), `TalkFull` (4 groups already) and `TalkUnsupported` (a
 second group of a provider the machine's runtime cannot keep several groups of, section 3).
 
@@ -228,6 +233,7 @@ touched: `default` keeps bare names.
 |---|---|---|
 | `spaces.format` | the file: its `format`, an unknown key, a title (one line, 1 to 60), a date, `bindings`, `talk`, `sites`, more than 16 spaces, `default` missing or not first | Let the server write the file |
 | `spaces.id` | a space id outside the grammar, reserved, holding `--`, ending with `-`, or listed twice | Choose another id |
+| `spaces.projects` | a project: its keys, its id (grammar, reserved, twice in a space), its title, its date, its path (not absolute, not normal, outside the home, the home, hidden, the same as or inside another project's), more than 32 | Let the server write the file; `alta project` changes it |
 
 The rules of a chart's `space` (`chart.space`, `chart.space-cross`, `chart.name-dash`, `chart.mcp-alta`) are on
 [alta-chart-0.1](alta-chart-0.1.md); `system.space` is on [alta-system-1](alta-system-1.md). Each rule has its fix
@@ -271,3 +277,105 @@ is registered once **per instance** whose agents allow one of its tools, by the 
   agent reads.
 - **Its proof** is the check `alta-mcp { chart? }`: the owner's server holds a token for the instance, and the runtime
   holds the server under its runtime name (`mcp { server }`). The tools answer only while the owner's server runs.
+
+## 9. Projects
+
+A **project** is a folder of the owner's, under git, that one space works on (a site, an app, an API). A space lists
+its projects in the spaces file; a chart of scope `project` is installed once per project
+([alta-chart-0.1](alta-chart-0.1.md) §3b). Code: `core/projects/project.ts` (the type, `projectsProblems`,
+`projectPathProblem`, `projectInstanceId`), `core/projects/kits.ts` (the kits), `core/projects/chart.ts` (the rules of a
+project chart); on the server `server/spaces/store.mjs` (the projects in the file, the path read on the disk),
+`server/projects/` (a project instance's scope, the kits on disk), `server/exec/project-kit.mjs`,
+`server/checks/project.mjs`, `server/checks/project-kit.mjs`, `server/alta-mcp/tools/projects.mjs`.
+
+```
+Project {
+  id: ProjectId        the grammar of SpaceId (section 2), same reserved words; once in its space
+  title: string        the owner's own name: one line, 1 to 60 characters
+  path: string         absolute, real (no link), inside the owner's home, the top of a git work tree (holds .git)
+  createdAt: ISO date
+}
+```
+
+```json
+{ "id": "atelier-nord", "title": "Atelier Nord", "createdAt": "2026-12-14T10:12:00Z",
+  "projects": [{ "id": "site", "title": "Site", "path": "/Users/me/code/atelier-site", "createdAt": "2026-12-14T11:00:00Z" }] }
+```
+
+- **A path belongs to one project of one space.** The same real path, or a folder inside or around a registered one,
+  in any space, is refused (409 `ProjectPathTaken`). The home folder itself, a folder outside it, a folder in a hidden
+  folder of the home (Alta's own folders, a runtime's, an agent's workspace are there), a link, a path that goes
+  through a link and a folder without `.git` are refused (400 `ProjectPathRefused`). `ProjectExists`: the space has a
+  project with that id; `ProjectsFull`: 32 already.
+- **The folder stays the owner's.** Registering reads it (a directory, holding `.git`) and writes nothing in it.
+  Removing a project never moves, archives or deletes the folder.
+- **No path leaves the owner's page.** Only `GET /api/spaces/<space>/projects` returns it. The machine's document
+  ([alta-system-1](alta-system-1.md)), events, decisions and Alta's tools say a project's id and title.
+
+**A project instance** is written `<space>/<chart>@<project>` (`projectInstanceId`): `@` is in no id's grammar. A
+project holds one instance of a chart id at most. Its records:
+
+```
+~/.local/state/alta/spaces/<space>/projects/<project>/charts/<chart>/release.json        its release
+~/.local/state/alta/spaces/<space>/projects/<project>/charts/<chart>/releases/<n>.json   its history
+~/.local/share/alta/kits/<kit>/<commit>/                                                 a kit's pinned files, shared
+```
+
+A record of a project instance says `space` and `project`. Inside the server its scope is the word
+`<space>@<project>` (`server/spaces/paths.mjs`); the guard keys its readings `<space>@<project>/<chart>/<id>`. No
+document says that word.
+
+**The routes**, behind the token and the exact Host and Origin checks; a demo server refuses them (403):
+
+```
+GET  /api/spaces/<space>/projects                            200 { projects: [{ id, title, path, createdAt, instances: [{ chart, removing? }] }] }
+POST /api/spaces/<space>/projects  { id, title, path }       201 { project }    capability install
+POST /api/spaces/<space>/projects/<project>/title { title }  200 { project }    capability install
+POST /api/spaces/<space>/projects/<project>/remove/plan {}   200 { plan }       read only
+POST /api/spaces/<space>/projects/<project>/remove { digest } 200 { removed: { space, id } }   capability install; 409 Stale, InstancesLeft
+```
+
+- Every `/api/charts/*` route that takes `space` takes `project` too (the reads `?project=<id>`). A project chart named
+  with no project answers 400 `ProjectMissing`; a project its space does not have, 404; a project given for a chart of
+  another scope, 400. The answers then say `space` and `project`. The catalog says `scope: "project"` and, per project
+  where the chart is installed, `projects: [{ project, version, removing? }]`.
+- `space.requires` of a project chart is resolved in the project's space (`Blocked`, `RoleMissing`).
+- The plan of a project's removal lists its instances (each removed with its own plan, `POST /api/charts/remove { id,
+  space, project }`), then the project leaves the file (`project.leave`); the folder is `kept`. The plan of a space's
+  removal lists the instances of its projects first, and its projects leave the file with the space.
+- `alta project add <id> --space <space> --title "<title>" --path <dir>`, `alta project list --space <space>`,
+  `alta project rename <id> --space <space> "<title>"`, `alta project remove <id> --space <space> [--yes]`;
+  `alta install <chart> --space <space> --project <id>`.
+
+**A kit** is what a project chart installs into the folder: a pinned set of files whose installer the engine knows, a
+closed list in code (`PROJECT_KITS`, `core/projects/kits.ts`), never named by a download:
+
+```
+ProjectKit {
+  source: { git, commit }      pinned; fetched once per commit into ~/.local/share/alta/kits/<kit>/<commit>/
+  install: argv                constant, run in the project's folder; {kit} and {path} stand for the two folders
+  generate?: argv              the kit's adapter
+  check: argv                  read only: exit 0 when the kit is in place and consistent
+  marker: path                 a JSON file the kit writes in the folder, with its version
+  hooks?: path                 set as the repository's core.hooksPath after the install
+  tools: { <mind provider>: <tool word> }
+  toolList?: { file, template } the tool list Alta seeds once, while it is still the template byte for byte
+  reads: { backlog?, decisions?, reports?, questions?, models? }   where project.read reads each, inside the folder
+}
+```
+
+The one kit is `alta-architecture` (commit `db6ee958a2adf3ed27e29d21e10f9626334e45ed`, version 4.2.1): `install`
+`python3 {kit}/scripts/install {path} --apply`, `generate` `python3 agents-structure/adapters/generate.py`, `check`
+the same with `--check`, marker `agents-structure/.alta.json`, hooks `agents-structure/hooks`, tool list
+`agents-structure/adapters/tools.json` (template `core/file-templates/tools.json`), tools `claude` → `claude-code`,
+`codex` → `codex`, `gemini` → `gemini-cli`.
+
+**Reading projects.** Two Alta tools, served by an instance's own Alta server (section 8), the space read from its
+token: `project.list {}` (each project of the space: `id`, `title`, `kit { id, version }` when one is installed, its
+instances `{ chart, version, sync, health }`) and `project.read { project, what, report? }`, `what` one of `backlog`,
+`decisions`, `reports` (the last 20 `{ name, title, at }`, and the text of the one named), `questions` (what the
+reports list under "Questions or points to decide"), `models`, `git` (`{ branch, commits, clean }`). Files are read
+only under the kit's `reads`, never through a link, at most 64 KB a call; a file whose name or text looks like a secret
+is never returned (`Secret`); a project of another space is `NotFound`; never a path. There is no tool that writes
+in a project.
+

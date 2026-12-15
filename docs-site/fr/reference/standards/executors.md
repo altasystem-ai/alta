@@ -21,6 +21,7 @@ Ce qu'une étape peut faire sur la machine du propriétaire : `run.do` nomme l'u
 | [`automation.disable`](#automation-disable) | Turns an automation off, through the runtime; undone by turning it on. | carte de plan | macos, linux | oui |
 | [`skill.install`](#skill-install) | Installs a skill by its `@owner/name` from the runtime's skill registry, through the runtime. | carte de plan | macos, linux | oui |
 | [`skill.give`](#skill-give) | Gives an agent a skill made on this machine (a flow's `skills`), by its name and a revision, through the runtime. | carte de plan | macos, linux | oui |
+| [`project.kit`](#project-kit) | Installs a kit of the engine's list into a project's folder (a project chart's part): fetches its pinned source once, runs its installer (it never replaces a file the project changed and deletes nothing), sets the repository's hooks path to the kit's, writes the tools of the bound minds into its tool list once, then runs its generate and its check. Undone `none`: the kit's files stay, they are the project's history. | carte de plan | macos, linux | non |
 | [`setup.base`](#setup-base) | Installs the base programs of the machine, in a Terminal window the owner watches. | carte de plan | macos | non |
 | [`setup.brew`](#setup-brew) | Installs Homebrew, in a Terminal window the owner watches (it asks for the Mac's password once). | carte de plan | macos | non |
 | [`setup.alta-os`](#setup-alta-os) | Runs the Alta OS installer, in a Terminal window the owner watches. | carte de plan | macos, linux | non |
@@ -150,6 +151,24 @@ Gives an agent a skill made on this machine (a flow's `skills`), by its name and
 
 ```json
 "run":  { "do": "skill.give", "args": { "skill": { "input": "skill" }, "agent": { "input": "agent" }} }
+```
+
+## `project.kit` {#project-kit}
+
+Installs a kit of the engine's list into a project's folder (a project chart's part): fetches its pinned source once, runs its installer (it never replaces a file the project changed and deletes nothing), sets the repository's hooks path to the kit's, writes the tools of the bound minds into its tool list once, then runs its generate and its check. Undone `none`: the kit's files stay, they are the project's history.
+
+| Argument | Sorte | Valeurs ou bornes | Requis |
+|---|---|---|---|
+| `kit` | text | `^[a-z][a-z0-9-]{1,40}$` | oui |
+| `minds` | text | `^(claude\|codex\|gemini)(,(claude\|codex\|gemini)){0,3}$` | non |
+| `chart` | text | `^[a-z][a-z0-9-]{1,40}$` | non |
+| `space` | text | `^[a-z][a-z0-9-]{1,31}$` | non |
+| `project` | text | `^[a-z][a-z0-9-]{1,31}$` | non |
+
+**Carte** carte de plan · **Écrit** oui · **Annuler** impossible · **Capacité** `install` (`--allow-install`) · **Systèmes** macos, linux
+
+```json
+"run":  { "do": "project.kit", "args": { "kit": { "input": "kit" }} }
 ```
 
 ## `setup.base` {#setup-base}

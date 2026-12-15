@@ -118,6 +118,8 @@ interface Space {
   bindings?: Partial<Record<NeedKind, string>>;
   talk?: Talk[];
   sites?: SpaceSite[];
+  /** The folders of the owner's, under git, the space works on (RFC 0029 §2): written by the server only. */
+  projects?: Project[];
 }
 ```
 
@@ -164,7 +166,7 @@ interface SpacesProblem { rule: SpacesRule; field: string; msg: string }
 ### `SPACES_RULES` <Badge type="info" text="const" />
 
 ```ts
-const SPACES_RULES = ["spaces.format", "spaces.id"] as const
+const SPACES_RULES = ["spaces.format", "spaces.id", "spaces.projects"] as const
 ```
 
 ### `SpacesRule` <Badge type="info" text="type" />
@@ -197,10 +199,11 @@ function spaceIdProblem(id: unknown): string | undefined
 
 ### `spacesProblems` <Badge type="info" text="function" />
 
-Every problem of a spaces file (empty = valid).
+Every problem of a spaces file (empty = valid). `home`: the owner's home folder, when known (the server's): a
+project's path is then checked to be inside it and not in a hidden folder of it.
 
 ```ts
-function spacesProblems(doc: unknown): SpacesProblem[]
+function spacesProblems(doc: unknown, { home }: { home?: string } = {}): SpacesProblem[]
 ```
 
 ### `checkSpaces` <Badge type="info" text="function" />
@@ -208,7 +211,7 @@ function spacesProblems(doc: unknown): SpacesProblem[]
 Problems of a spaces file, one line each (empty = valid): `<field>: <message> (<rule>)`.
 
 ```ts
-function checkSpaces(doc: unknown): string[]
+function checkSpaces(doc: unknown, o: { home?: string } = {}): string[]
 ```
 
 ### `isScope` <Badge type="info" text="const" />
@@ -254,7 +257,15 @@ const SPACE_KINDS = ["agent", "team"] as const
 ### `SCOPES` <Badge type="info" text="const" />
 
 ```ts
-const SCOPES = ["space", "machine"] as const
+const SCOPES = ["space", "machine", "project"] as const
+```
+
+### `PROJECT_KINDS` <Badge type="info" text="const" />
+
+The kinds that may say the scope `project` (RFC 0029 §3): installed once per project of a space.
+
+```ts
+const PROJECT_KINDS = ["module", "content"] as const
 ```
 
 ### `ChartScope` <Badge type="info" text="type" />

@@ -100,10 +100,18 @@ const OWNER_RENDER_NAMES = ["owner_slug", "owner_display", "language", "timezone
 const ENGINE_RENDER_NAMES = ["agents", "engine", "os_repo", "model_primary", "template_ref", "telegram_group", "telegram_topic"] as const
 ```
 
+### export … <Badge type="info" text="re-export" />
+
+The marks of a project instance (RFC 0029 §3): `project`, `project_title`; `project_path` only for executors (`chart.project-mark`).
+
+```ts
+export { PROJECT_RENDER_NAMES };
+```
+
 ### `RENDER_NAMES` <Badge type="info" text="const" />
 
 ```ts
-const RENDER_NAMES = [...OWNER_RENDER_NAMES, ...ENGINE_RENDER_NAMES] as const
+const RENDER_NAMES = [...OWNER_RENDER_NAMES, ...ENGINE_RENDER_NAMES, ...PROJECT_RENDER_NAMES] as const
 ```
 
 ### `HOOK_KINDS` <Badge type="info" text="const" />

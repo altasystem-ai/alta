@@ -2310,6 +2310,27 @@
   "anchor": "chart-name-dash"
  },
  {
+  "id": "chart.project-scope",
+  "standard": "chart",
+  "space": "protocol",
+  "summary": "A chart of scope `project` declares `agents`, `automations`, `mcp`, `flows`, `services`, `hooks`, `space.roles` or `space.uses`, or a part whose executor does not act in a project (only `project.kit` does); or a chart of space or machine scope names `project.kit`.",
+  "anchor": "chart-project-scope"
+ },
+ {
+  "id": "chart.project-kit",
+  "standard": "chart",
+  "space": "protocol",
+  "summary": "A part `project.kit` names a kit that is not in the engine's list, or its `minds` is not a list of 1 to 4 `need:<id>` of mind needs of the chart, each once.",
+  "anchor": "chart-project-kit"
+ },
+ {
+  "id": "chart.project-mark",
+  "standard": "chart",
+  "space": "protocol",
+  "summary": "`{{project_path}}` is written in a text the chart ships (an agent's file, a README): the path is given to executors only; or `{{project}}` or `{{project_title}}` in a chart that is not of scope project.",
+  "anchor": "chart-project-mark"
+ },
+ {
   "id": "spaces.format",
   "standard": "spaces",
   "space": "protocol",
@@ -2322,6 +2343,20 @@
   "space": "protocol",
   "summary": "A space id outside the grammar (a lower-case letter, then 1 to 31 lower-case letters, digits or dashes), ending with a dash, holding `--`, reserved (machine, all, any, spaces, charts, member), or listed twice.",
   "anchor": "spaces-id"
+ },
+ {
+  "id": "spaces.projects",
+  "standard": "spaces",
+  "space": "protocol",
+  "summary": "A project of a space is malformed: its id (the grammar of a space id, reserved, listed twice in its space), its title (one line, 1 to 60 characters), its date, its path (not absolute, not normal, outside the home, the home itself or a hidden folder of it, a link, or the path of another project or inside or around one), or more than 32 projects in a space.",
+  "anchor": "spaces-projects"
+ },
+ {
+  "id": "system.project",
+  "standard": "system",
+  "space": "protocol",
+  "summary": "The document's `spaces[].projects` is malformed (a project listed twice, a title, axes that are not the worst of its instances'), a release or todo names a project that is not one of its space, an object id whose `<chart>@<project>` is not its release's, or a project's path is in the document.",
+  "anchor": "system-project"
  },
  {
   "id": "system.space",
