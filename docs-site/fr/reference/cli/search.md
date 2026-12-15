@@ -101,7 +101,7 @@ local-transcription      0.1.2      module      local           modules        V
 local-tts                0.2.2      package     local           modules        Turn a long text into one audio file (Opus, MP3 or WAV) with a local OpenAI-compatible TTS server.
 local-voice              0.1.2      module      local           modules        The Daemon's own voice, made and spoken on this Mac (Qwen3-TTS, local): a preset, a described voice, or the owner's own.
 rhythms                  0.1.2      module      local           modules        Maintenance checkpoints on a fixed calendar: Planning, Check-in, Scorecard, Cleanup, quarterly and charter reviews, proposed to the owner.
-team-lead                0.1.2      agent       local           modules        The lead agent of a company: it holds the profile of the company with the owner, hands work to the other agents of the company, and writes the weekly report.
+team-lead                0.1.3      agent       local           modules        The lead agent of a workspace: it holds the profile of the workspace with the owner, hands work to the other agents of the workspace, and writes the weekly report.
 alta-os                  0.9.0      system      local           engine         The base of Alta: the Mac's base programs, the machine, the mind, the memory, the agents, the map and the modules, each a part to plan, apply and check.
 ```
 
@@ -145,14 +145,14 @@ alta search --kind agent --json
     {
       "repo": "modules",
       "chart": "marketing-machine",
-      "version": "0.1.3",
+      "version": "0.1.4",
       "kind": "agent",
-      "summary": "A marketing member of a company: audits the site, drafts blog articles, follows the brand in AI answers, reviews and prepares Meta ads, reads the social media accounts, and hands its part of the week to the lead.",
+      "summary": "A marketing member of a workspace: audits the site, drafts blog articles, follows the brand in AI answers, reviews and prepares Meta ads, reads the social media accounts, and hands its part of the week to the lead.",
       "title": "Marketing",
       "locality": "cloud",
       "tier": "official",
       "installable": true,
-      "installableVersion": "0.1.3"
+      "installableVersion": "0.1.4"
     },
     {
       "repo": "modules",
@@ -169,14 +169,14 @@ alta search --kind agent --json
     {
       "repo": "modules",
       "chart": "team-lead",
-      "version": "0.1.2",
+      "version": "0.1.3",
       "kind": "agent",
-      "summary": "The lead agent of a company: it holds the profile of the company with the owner, hands work to the other agents of the company, and writes the weekly report.",
-      "title": "Director of a company",
+      "summary": "The lead agent of a workspace: it holds the profile of the workspace with the owner, hands work to the other agents of the workspace, and writes the weekly report.",
+      "title": "Lead of a workspace",
       "locality": "local",
       "tier": "official",
       "installable": true,
-      "installableVersion": "0.1.2"
+      "installableVersion": "0.1.3"
     }
   ]
 }

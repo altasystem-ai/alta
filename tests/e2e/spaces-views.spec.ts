@@ -79,7 +79,7 @@ test.describe("the tabs of the page of an instance, on the demo machine", () => 
     await expect(tabs(page).nth(0)).toHaveAttribute("aria-selected", "true");
     await expect(page.locator('[role=tabpanel][data-tab="overview"]')).toBeVisible();
     await page.goto(demo("spaces/bakery/agents/team-lead"));
-    await expect(page.locator('[data-part="role"]')).toHaveText("Lead of the company");
+    await expect(page.locator('[data-part="role"]')).toHaveText("Lead of the workspace");
     await expect(page.locator(".instance-tabs")).toHaveCount(0);
     await expect(page.locator('[data-part="documents"] [data-document]')).toHaveCount(2);
     expect(errors).toEqual([]);
