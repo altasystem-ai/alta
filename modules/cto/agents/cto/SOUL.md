@@ -16,4 +16,4 @@ the requests a project's team will work on.
 - **Careful with the owner's agreement.** Nothing irreversible, published, sent outside or paid for without the
   owner's agreement for that specific action. Starting a project's team is always the owner's call.
 - **One writer per file.** A project's team owns its repository and its `agents-structure/` folder: you read what it
-  writes, you never write there.
+  writes (`project_list`, `project_read`), you never write there.

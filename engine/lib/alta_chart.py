@@ -198,6 +198,13 @@ def module(folder):
             row = d["platforms"].setdefault(o, {})
             if not row.get("install"):
                 row["instructions"] = CHART_AGENT_INSTALL
+    # A project chart (RFC 0029) ships no install script either: the owner's server installs its kit into one project's
+    # folder (the executor project.kit), never alta-bootstrap.
+    if is_project_chart(c):
+        for o in d["platforms"]["os"]:
+            row = d["platforms"].setdefault(o, {})
+            if not row.get("install"):
+                row["instructions"] = CHART_PROJECT_INSTALL
     rr = requires_runtime(c)
     if rr:
         d["requires_runtime"] = rr
@@ -224,6 +231,8 @@ def index(modules_dir):
                 pkgs[cid]["type"] = "skill"
                 pkgs[cid]["ref"] = c["package"].get("ref")
             continue
+        if is_project_chart(c):   # installed per project by the owner's server, never by --with
+            continue
         reqs = [r["id"] for r in (c.get("requires") or {}).get("charts") or [] if r.get("id") != "alta-os" and not r.get("optional")]
         wfs[cid] = {"summary": _en(c.get("summary")), "version": c.get("version"), "requires": reqs,
                     "packages": sorted((m.get("packages") or {}).keys()), "apps": [], "agents": [],
@@ -233,6 +242,13 @@ def index(modules_dir):
 
 TEAM = "core-agents"
 CHART_AGENT_INSTALL = "Rendered into the runtime by the chart's own parts (agent.create): no install script."
+CHART_PROJECT_INSTALL = ("Installed into one project's folder by the owner's server (alta install <id> --space <id> --project <id>, "
+                         "executor project.kit): no install script.")
+
+
+def is_project_chart(c):
+    """A chart installed once per project of a space (RFC 0029, `space.scope: "project"`)."""
+    return isinstance(c.get("space"), dict) and c["space"].get("scope") == "project"
 AGENT_INSTALL = ("Installed by `alta-step agents apply` (alta-bootstrap: owner phase O1-O8, then agent steps 1-8: workspace "
                  "render, links, Gateway entry, exec approvals, topic, automations, probe, decisions).")
 
