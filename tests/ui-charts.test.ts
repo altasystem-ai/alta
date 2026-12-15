@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { chartToQuests } from "../core/quests/from-chart";
 import type { Chart } from "../core/charts/chart";
-import { addable, cardLine, catalogView, chartDetailOf, chartGuideOf, installQuestOf, sizeWords, valueEditOf, valuesWith, type ListedChart } from "../packages/ui-core/src/index";
+import { addable, cardLine, catalogView, setupUses, useChips, chartDetailOf, chartGuideOf, installQuestOf, sizeWords, valueEditOf, valuesWith, type ListedChart } from "../packages/ui-core/src/index";
 import { DEMO_CATALOG, DEMO_SYSTEM } from "../packages/ui-core/src/testing/system-demo";
 
 const ROOT = join(__dirname, "..");
@@ -17,7 +17,8 @@ const served = (ids: string[]) => ({ game: { branches: [{ id: "core", quests: id
 describe("catalogView", () => {
   const v = catalogView(DEMO_CATALOG, DEMO_SYSTEM);
   it("lists on this Mac the charts added that the catalog lists, with the document's state", () => {
-    expect(v.onMac.map(m => m.id)).toEqual(["briefing", "google", "rhythms", "team-lead", "marketing-machine", "alta-architecture"]);
+    // A connector (google) is set up with the machine's connections: never a card, not on this Mac's list either.
+    expect(v.onMac.map(m => m.id)).toEqual(["briefing", "rhythms", "team-lead", "marketing-machine", "alta-architecture"]);
     expect(v.onMac.find(m => m.id === "briefing")?.health).toBe(DEMO_SYSTEM.releases.find(r => r.chart === "briefing")!.health);
   });
   it("puts forward one addable chart with a sentence on why, and lists the others not added", () => {
@@ -27,7 +28,9 @@ describe("catalogView", () => {
     expect(v.total).toBe(v.cards.length);
   });
   it("filters by category and searches the words, accents ignored", () => {
-    expect(catalogView(DEMO_CATALOG, DEMO_SYSTEM, { category: "writing" }).cards.map(c => c.id).sort()).toEqual(["ipad", "remarkable"]);
+    // The tablets are connectors (RFC 0031 §1): no card; writing keeps only what adds a capability.
+    expect(catalogView(DEMO_CATALOG, DEMO_SYSTEM, { category: "home" }).cards.map(c => c.id).sort()).toEqual(["people-digest"]);
+    expect(catalogView(DEMO_CATALOG, DEMO_SYSTEM).cards.map(c => c.id)).not.toContain("ipad");
     expect(catalogView(DEMO_CATALOG, DEMO_SYSTEM, { query: "proches", lang: "fr" }).cards.map(c => c.id)).toEqual(["people-digest"]);
     expect(v.categories.every(c => c.n > 0)).toBe(true);
   });
@@ -146,4 +149,39 @@ it("a new revision with the same version is listed as a settings change", () => 
     { chart: "briefing", revision: 2, version: "0.2.0", reason: "upgrade", date: "2026-12-02T00:00:00Z", values: {} },
     { chart: "briefing", revision: 3, version: "0.3.0", reason: "upgrade", date: "2026-12-03T00:00:00Z", values: {} }] as never[];
   expect(chartDetailOf(row, null, h, DEMO_CATALOG).lately.map(l => l.kind)).toEqual(["upgrade", "change", "install"]);
+});
+
+describe("the catalog's tabs and its Uses line (RFC 0031 §7)", () => {
+  it("Discover lists what is not added; Added what is; Updates what has a newer version, with the counts", () => {
+    const d = catalogView(DEMO_CATALOG, DEMO_SYSTEM);
+    const a = catalogView(DEMO_CATALOG, DEMO_SYSTEM, { tab: "added" });
+    const u = catalogView(DEMO_CATALOG, DEMO_SYSTEM, { tab: "updates" });
+    expect(d.tab).toBe("discover");
+    expect(d.cards.some(c => c.installed)).toBe(false);
+    expect(a.cards.every(c => c.installed)).toBe(true);
+    expect(a.suggested).toBeUndefined();
+    expect(u.cards.map(c => [c.id, c.update])).toEqual([["rhythms", "pinned"]]);
+    expect(d.counts).toEqual({ added: a.total, updates: 1 });
+    // The search and the categories work in every tab.
+    expect(catalogView(DEMO_CATALOG, DEMO_SYSTEM, { tab: "added", query: "zzz" }).cards).toEqual([]);
+    expect(catalogView(DEMO_CATALOG, DEMO_SYSTEM, { tab: "updates", query: "rhythm" }).cards.map(c => c.id)).toEqual(["rhythms"]);
+    expect(catalogView(DEMO_CATALOG, DEMO_SYSTEM, { tab: "nope" as never }).tab).toBe("discover");
+  });
+  it("a chip per thing a chart uses, connected as the server says, a need without a provider by its kind", () => {
+    const pd = DEMO_CATALOG.find(c => c.id === "people-digest")!;
+    const chips = useChips(pd, DEMO_CATALOG);
+    expect(chips.length).toBeGreaterThan(0);
+    expect(chips.every(c => typeof c.connected === "boolean")).toBe(true);
+    expect(useChips({ id: "x", uses: [{ need: "mind", kind: "mind", connected: false }, { need: "other", kind: "mind", connected: false }] } as never)).toEqual([
+      { key: "kind:mind", name: { en: "A mind", fr: "Un esprit" }, connected: false },
+    ]);
+    expect(useChips({ id: "x", uses: [{ chart: "google", connects: "source", connected: true }] } as never, DEMO_CATALOG)[0]).toMatchObject({ key: "chart:google", connected: true });
+  });
+  it("what the drawer that adds a chart says it uses: each need under its step's title, the one it asks changeable", () => {
+    const pd = DEMO_CATALOG.find(c => c.id === "people-digest")!;
+    const uses = setupUses(pd, DEMO_CATALOG, DEMO_SYSTEM);
+    const mind = uses.find(u => u.key.startsWith("need:") && u.provider === "claude");
+    expect(mind).toMatchObject({ connected: true, ask: expect.stringMatching(/^people-digest\/need-/) });
+    expect(mind?.connectedWith).toContain("claude");
+  });
 });

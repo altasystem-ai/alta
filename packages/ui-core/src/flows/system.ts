@@ -22,6 +22,7 @@ import type { Binding } from "../../../../core/charts/needs";
 import type { OsView } from "../../../../core/os/extension";
 import type { Text } from "../model";
 import { AltaError, callerOver, fetchTransport, type ClientOptions, type Transport } from "../client";
+import type { BindingPlan, BindingResult } from "./accounts";
 
 export {
   HEALTH_STATUSES, OBJECT_KINDS, REPAIR_RESULTS, SYNC_REASONS, SYNC_STATUSES, SYSTEM_FORMAT, SYSTEM_REASONS, TODO_NEEDS, checkSystem,
@@ -57,6 +58,8 @@ export interface CatalogChart {
   installable?: { ok: true } | { ok: false; reason: ConditionReason; detail: string };
   /** The tabs of the page of an instance (`extensions["alta.os"]`, alta-os-extension-0.1), as the server checked them. */
   views?: OsView[];
+  /** Installed at a lower version than the catalog's: `pinned` while its automatic updates are off, `due` until the next one takes it. */
+  update?: "due" | "pinned";
 }
 /** A row as a catalog reads it (RFC 0019, core/charts/listing.ts): the card, the previews, what comes with it, why not here. */
 export type ListedChart = CatalogChart & Partial<ChartListing>;
@@ -71,6 +74,10 @@ export interface SystemSource {
   file?(chart: string, file: string): Promise<Blob | undefined>;
   /** What it answered last: the server's document, or the demo's (shown as such). None: the server's. */
   mode?(): "live" | "demo" | undefined;
+  /** What changing the machine's default of a kind to a provider does (POST /api/system/binding/plan), read only. */
+  bindingPlan?(kind: string, provider: string): Promise<BindingPlan>;
+  /** The owner agrees to that plan (POST /api/system/binding): the default written, each instance that follows changed. */
+  bind?(kind: string, provider: string, revisions: Record<string, number>): Promise<BindingResult>;
 }
 
 /**
@@ -87,7 +94,8 @@ export const isStale = (at: string, now: number = Date.now()): boolean => {
 // ------------------------------------------------------------------ the view
 
 /** What a row's action does: do a step of the chart's install quest again (a todo), or open the install plan. */
-export interface SystemAction { chart: string; do: "step" | "install"; step?: string; label?: Text }
+/** `space`: the space of the instance a step belongs to, when it is not `default` nor the machine scope. */
+export interface SystemAction { chart: string; do: "step" | "install"; step?: string; space?: string; label?: Text }
 
 export interface SystemItem {
   /** `chart:<id>`, an object's own id, or `outside/<kind>/<id>`. */
@@ -141,7 +149,7 @@ export function todoObject(step: string): { kind: ObjectKind; local: string } | 
   if (!m) return undefined;
   return m[1] === "need" ? { kind: "connection", local: m[2] } : { kind: "proof", local: `${m[1]}/${m[2]}` };
 }
-const stepAction = (chart: string, t: Todo): SystemAction => ({ chart, do: "step", step: t.step, label: t.title });
+const stepAction = (chart: string, t: Todo): SystemAction => ({ chart, do: "step", step: t.step, ...(t.space && t.space !== "default" && t.space !== "machine" ? { space: t.space } : {}), label: t.title });
 
 /**
  * The view of a document and the catalog: one item per chart (installed or available) and per object, each in its
@@ -246,6 +254,8 @@ export function systemSourceOver(transport: Transport, o: Pick<ClientOptions, "t
       throw e;
     }),
     charts: () => call<{ charts?: ListedChart[] }>("GET", "/api/charts").then(r => r.charts ?? []),
+    bindingPlan: (kind, provider) => call<BindingPlan>("POST", "/api/system/binding/plan", { kind, provider }),
+    bind: (kind, provider, revisions) => call<BindingResult>("POST", "/api/system/binding", { kind, provider, revisions }),
   };
 }
 
@@ -275,6 +285,8 @@ export function liveOrDemo(live: SystemSource, demo: SystemSource, said: (mode: 
     // The document decides: the catalog is read from the same side once it is known.
     charts: async () => { if (!mode) await reading; return mode === "demo" ? demo.charts() : live.charts(); },
     file: async (chart, file) => { if (!mode) await reading; return (mode === "demo" ? demo : live).file?.(chart, file); },
+    bindingPlan: async (kind, provider) => { if (!mode) await reading; const s = mode === "demo" ? demo : live; if (!s.bindingPlan) throw new Error("no plan"); return s.bindingPlan(kind, provider); },
+    bind: async (kind, provider, revisions) => { if (!mode) await reading; const s = mode === "demo" ? demo : live; if (!s.bind) throw new Error("no agreement"); return s.bind(kind, provider, revisions); },
     mode: () => mode,
   };
 }

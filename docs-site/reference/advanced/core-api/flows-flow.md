@@ -231,6 +231,8 @@ interface FlowStep {
   timeout?: string;
   /** by agent: the blocks of the space's profile that must hold before the step starts; else it waits (alta-knowledge-0.1 §7). */
   requires?: FlowRequires;
+  /** by agent: the one phone the agent drives during the step, through the engine's guards (RFC 0036). */
+  phone?: FlowPhone;
 }
 ```
 
@@ -433,6 +435,20 @@ const SERVICE_DATA = ["prompts", "files", "messages", "media"] as const
 const SCRIPT = /^[a-z0-9][a-z0-9._/-]{0,120}\.(mjs|js|py|sh)$/
 ```
 
+### `ENGINE_SECRET_PREFIXES` <Badge type="info" text="const" />
+
+The engine's own variables (its token, the host's key, the Inngest keys): a flow never names one as its secret.
+
+```ts
+const ENGINE_SECRET_PREFIXES = ["ALTA_", "INNGEST_"] as const
+```
+
+### `engineSecret` <Badge type="info" text="const" />
+
+```ts
+const engineSecret = (name: string): boolean => …
+```
+
 ### `MAX_AT_ONCE` <Badge type="info" text="const" />
 
 The most steps a service may let run together (`limit.atOnce`).
@@ -515,6 +531,14 @@ interface FlowEnv {
   /** The blocks its chart declares or reads (`requirableBlocks`, core/charts/knowledge.ts). Absent: the blocks of `requires` are not checked. */
   blocks?: readonly string[];
 }
+```
+
+### `PHONE_TOOLS` <Badge type="info" text="const" />
+
+The tools a step with `phone` is allowed, and only such a step (RFC 0036).
+
+```ts
+const PHONE_TOOLS = ["phone.see", "phone.act"] as const
 ```
 
 ### `checkFlow` <Badge type="info" text="function" />

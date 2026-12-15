@@ -59,6 +59,10 @@ function writePrivate(file, data) {
 const listeners = new Set();
 /** Called after a block changes (`{ space, key, event }`): the flow engines wake the steps that wait for a block. */
 export function onBlockChange(fn) { listeners.add(fn); return () => listeners.delete(fn); }
+const docListeners = new Set();
+/** Hears every change of a space's documents: `fn(store, { put: [id], forget: [id] })` (the search by meaning). */
+export function onDocumentsChange(fn) { docListeners.add(fn); return () => docListeners.delete(fn); }
+function documentsChanged(store, change) { for (const fn of docListeners) { try { fn(store, change); } catch {} } }
 function changed(store, key, event) {
   for (const fn of listeners) { try { fn({ space: store.space, key, event }); } catch { /* a listener never stops a gesture */ } }
 }
@@ -152,6 +156,31 @@ export function readProfile(store) {
 function writeProfile(store, profile) { ensureKnowledge(store); writePrivate(profilePath(store), profile); }
 
 const EMPTY_STATE = () => ({ proposals: {}, written: {}, stale: [], gestures: {} });
+/**
+ * The search by meaning of the space (§4) as the server keeps it: `{ provider, since, pending }`, or null (off).
+ * `pending`: the documents still to send to it, `<id>` to index, `-<id>` to forget.
+ */
+export function readMeaning(store) {
+  const m = readState(store).meaning;
+  return isObj(m) && typeof m.provider === "string" ? { provider: m.provider, since: m.since, pending: Array.isArray(m.pending) ? m.pending.filter(x => D.DOCUMENT_ID.test(String(x).replace(/^-/, ""))) : [] } : null;
+}
+/** Keeps the search by meaning's state (null: off). Ids only, never a text. */
+export function writeMeaning(store, m) {
+  const st = readState(store);
+  if (m) st.meaning = { provider: m.provider, since: m.since, pending: [...new Set(m.pending ?? [])] };
+  else delete st.meaning;
+  writeState(store, st);
+}
+/** Every document id of the space (what turning the search by meaning on indexes). */
+export const documentIds = store => rowsAndWords(store).rows.map(r => r.id);
+/** The paragraphs a search by meaning makes vectors of, for one document; null when it is not there. */
+export function paragraphsOfDocument(store, id) {
+  if (!store.dir || !D.DOCUMENT_ID.test(String(id))) return null;
+  let text;
+  try { text = readFileSync(docPath(store, id), "utf8"); } catch { return null; }
+  const d = D.parseDocument(text);
+  return d.header ? W.paragraphsOf(String(d.header.title ?? ""), d.body) : null;
+}
 export function readState(store) {
   const s = store.stateFile ? readJson(store.stateFile) : null;
   const e = EMPTY_STATE();
@@ -384,22 +413,27 @@ export function indexedRows(store, { decls = store.decls(), profile = readProfil
 /** A row as a list or a search shows it: never its path. */
 const shownRow = ({ path: _p, ...r }) => r;
 
-/** GET …/documents and the tool knowledge.search: `{ q?, kind?, about?, since?, by?, thread?, status?, n? }` (`by`, `thread`: the route's). */
-export function searchDocuments(store, q = {}, { now } = {}) {
+/**
+ * GET …/documents and the tool knowledge.search: `{ q?, kind?, about?, since?, by?, thread?, status?, n?, from? }`
+ * (`by`, `thread`, `status`: the route's). One page: `{ ok, rows, total, next? }`; `next` is the `from` of the next page.
+ * `choices: true` (the route) adds the kinds and the authors of every document of the space, for a page's filters.
+ * `meaning`: the hits by meaning of the same query (server/knowledge/meaning.mjs), added after the word hits.
+ */
+export function searchDocuments(store, q = {}, { now, choices = false, meaning = [] } = {}) {
   const query = { ...(q.q ? { q: q.q } : {}), ...(q.kind ? { kind: q.kind } : {}), ...(q.about ? { about: q.about } : {}), ...(q.since ? { since: q.since } : {}),
-    ...(q.by ? { by: q.by } : {}), ...(q.thread ? { thread: q.thread } : {}), ...(q.n !== undefined ? { n: q.n } : {}) };
+    ...(q.by ? { by: q.by } : {}), ...(q.thread ? { thread: q.thread } : {}), ...(q.n !== undefined ? { n: q.n } : {}), ...(q.from !== undefined ? { from: q.from } : {}) };
   const problem = W.queryProblem(query);
   if (problem) return refuse(400, "BadInput", problem);
   if (q.status !== undefined && !D.DOCUMENT_STATUSES.includes(q.status)) return refuse(400, "BadInput", `status: ${D.DOCUMENT_STATUSES.join(", ")}`);
   const { rows, words } = rowsAndWords(store);
   const all = indexedRows(store, { rows, now });
-  if (q.status === "replaced") {
-    const list = all.filter(r => r.status === "replaced" && (!query.kind || r.kind === query.kind) && (!query.about || (r.about ?? []).includes(query.about))
-      && (!query.by || r.by === query.by) && (!query.thread || r.thread === query.thread));
-    return { ok: true, rows: list.slice(0, query.n ?? W.SEARCH_N.default).map(shownRow) };
-  }
-  const base = q.status ? all.filter(r => r.status === q.status) : all;
-  return { ok: true, rows: W.searchRows(words, base, query).map(shownRow) };
+  const page = q.status === "replaced"
+    ? W.pageOf(all.filter(r => r.status === "replaced" && (!query.kind || r.kind === query.kind) && (!query.about || (r.about ?? []).includes(query.about))
+      && (!query.by || r.by === query.by) && (!query.thread || r.thread === query.thread)), query)
+    : W.searchRows(words, q.status ? all.filter(r => r.status === q.status) : all, query, meaning);
+  const sorted = xs => [...new Set(xs)].sort();
+  return { ok: true, rows: page.rows.map(shownRow), total: page.total, ...(page.next !== undefined ? { next: page.next } : {}),
+    ...(choices ? { choices: { kinds: sorted(all.map(r => r.kind)), by: sorted(all.map(r => r.by)) } } : {}) };
 }
 
 /** One document: its header, its status, its text (`{ ok, header, status, body }`), or 404. */
@@ -477,6 +511,7 @@ export function addDocument(store, h, body, { now, max = D.BODY_MAX.default, fil
   writePrivate(join(store.dir, "words.json"), { words: merged });
   say(store, { name: "knowledge.document.added", data: { document: id, kind: header.kind, by: header.by, ...(header.about ? { about: header.about.join(",") } : {}),
     ...(header.disputes ? { disputes: header.disputes } : {}), ...(header.supersedes ? { supersedes: header.supersedes } : {}), bytes } });
+  documentsChanged(store, { put: [id], forget: [] });
   return { ok: true, id };
 }
 
@@ -569,6 +604,7 @@ export function documentGesture(store, id, body, { now } = {}) {
     for (const n of readdirSync(gone)) { try { if (Date.now() - statSync(join(gone, n)).mtimeMs > REMOVED_KEEP_MS) rmSync(join(gone, n), { force: true }); } catch {} }
     writeState(store, { ...state, stale: state.stale.filter(x => x !== id), gestures: settle });
     reindex(store);
+    documentsChanged(store, { put: [], forget: [id] });
   }
   return { ok: true, ...(body.do === "remove" ? { removed: id } : { document: readDocument(store, id, { now }) }) };
 }
@@ -617,8 +653,14 @@ export function spaceSummary(store, { now } = {}) {
   const full = rows.length >= D.SPACE_LIMITS.documents || documents.bytes >= D.SPACE_LIMITS.bytes;
   return {
     blocks: Object.values(views).map(v => ({ key: v.key, title: v.title, scope: v.scope, state: v.state, ...(v.change ? { change: true } : {}), ...(v.reason ? { reason: v.reason } : {}), since: v.since })),
-    documents, search: "words", ...(full ? { full: true } : {}),
+    documents, ...searchSummary(store, state), ...(full ? { full: true } : {}),
   };
+}
+
+/** `search` of the machine's document, and with meaning on, its provider and the documents still to index. */
+function searchSummary(store, state) {
+  const m = isObj(state.meaning) && typeof state.meaning.provider === "string" ? state.meaning : null;
+  return m ? { search: "meaning", meaning: { provider: m.provider, ...(m.since ? { since: m.since } : {}), pending: Array.isArray(m.pending) ? m.pending.length : 0 } } : { search: "words" };
 }
 
 /** The machine's document with each space's `knowledge` (never in a demo: the demo document is the demo's). */

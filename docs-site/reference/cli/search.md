@@ -93,13 +93,14 @@ alta search --locality local
 ```text [Output]
 CHART                    VERSION    KIND        LOCALITY        REPO           SUMMARY
 cto                      0.2.0      agent       local           modules        The technical lead of a space: keeps the picture of its software projects and the decisions that cross them, answers the lead, and writes the requests each project's development team works on.
-external-drive-ingest    0.2.3      module      local           modules        Import photos, video and audio from mounted external drives into the owner's library.
+external-drive-ingest    0.2.4      module      local           modules        Import photos, video and audio from mounted external drives into the owner's library.
 flows-inngest            0.5.0      module      local           modules        Runs the flows of this machine on Inngest, hosted here: a run survives a restart, waits days for a person, and shows each step in a dashboard.
-local-transcription      0.1.2      module      local           modules        Voice notes turned into text on this machine (whisper, local): nothing said leaves it.
+local-transcription      0.1.3      module      local           modules        Voice notes turned into text on this machine (whisper, local): nothing said leaves it.
 local-tts                0.2.2      package     local           modules        Turn a long text into one audio file (Opus, MP3 or WAV) with a local OpenAI-compatible TTS server.
-local-voice              0.1.2      module      local           modules        The Daemon's own voice, made and spoken on this Mac (Qwen3-TTS, local): a preset, a described voice, or the owner's own.
+local-voice              0.1.3      module      local           modules        The Daemon's own voice, made and spoken on this Mac (Qwen3-TTS, local): a preset, a described voice, or the owner's own.
 rhythms                  0.1.2      module      local           modules        Maintenance checkpoints on a fixed calendar: Planning, Check-in, Scorecard, Cleanup, quarterly and charter reviews, proposed to the owner.
 team-lead                0.2.0      agent       local           modules        The lead agent of a workspace: it holds the profile of the workspace with the owner, hands work to the other agents of the workspace, and writes the weekly report.
+video-editor             0.1.0      agent       local           modules        A video editor member of a workspace: indexes the team's rushes, edits short 9:16 videos from them or in motion design from the chart's templates, and hands each video the owner keeps to the agent that asked.
 alta-os                  0.9.1      system      local           engine         The base of Alta: the Mac's base programs, the machine, the mind, the memory, the agents, the map and the modules, each a part to plan, apply and check.
 ```
 
@@ -145,12 +146,36 @@ alta search --kind agent --json
       "chart": "marketing-machine",
       "version": "0.2.0",
       "kind": "agent",
-      "summary": "A marketing member of a workspace: audits the site, drafts blog articles, follows the brand in AI answers, reviews and prepares Meta ads, reads the social media accounts, and hands its part of the week to the lead.",
+      "summary": "A marketing member of a workspace: audits the site, drafts blog articles, follows the brand in AI answers, reviews and prepares Meta ads, and hands its part of the week to the lead.",
       "title": "Marketing",
       "locality": "cloud",
       "tier": "official",
       "installable": true,
       "installableVersion": "0.2.0"
+    },
+    {
+      "repo": "modules",
+      "chart": "sales",
+      "version": "0.1.0",
+      "kind": "agent",
+      "summary": "A sales member of a workspace: finds companies that fit the offer, reads their public site for a reason to write and the right person, writes short personal emails and their follow-ups, sends them from the company's own mailbox, and sorts the replies into what needs the owner.",
+      "title": "Sales",
+      "locality": "local-first",
+      "tier": "official",
+      "installable": true,
+      "installableVersion": "0.1.0"
+    },
+    {
+      "repo": "modules",
+      "chart": "social-media",
+      "version": "0.1.0",
+      "kind": "agent",
+      "summary": "A social media member of a workspace: publishes the videos the owner keeps on the company's accounts, from the Android phones that hold them, reads their figures and their hooks, watches the niche each morning and asks the video editor for the ideas the owner keeps.",
+      "title": "Social media",
+      "locality": "local-first",
+      "tier": "official",
+      "installable": true,
+      "installableVersion": "0.1.0"
     },
     {
       "repo": "modules",
@@ -175,6 +200,18 @@ alta search --kind agent --json
       "tier": "official",
       "installable": true,
       "installableVersion": "0.2.0"
+    },
+    {
+      "repo": "modules",
+      "chart": "video-editor",
+      "version": "0.1.0",
+      "kind": "agent",
+      "summary": "A video editor member of a workspace: indexes the team's rushes, edits short 9:16 videos from them or in motion design from the chart's templates, and hands each video the owner keeps to the agent that asked.",
+      "title": "Video editing",
+      "locality": "local",
+      "tier": "official",
+      "installable": true,
+      "installableVersion": "0.1.0"
     }
   ]
 }

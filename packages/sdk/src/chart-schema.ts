@@ -6,7 +6,7 @@ import { CHART_KINDS, SIGNIN_EXECUTORS, HOOK_KINDS, CHART_CATEGORIES, CHART_FLOW
 import { CHART_EVENT_NAME, EVENT_KEY, MAX_CHART_EVENTS } from "../../../core/events/events";
 import { EXTERNAL_DATA_KINDS, LOCALITIES, MAX_HOSTS, MAX_SERVICES, SERVICE_ACCOUNTS, SERVICE_PHASES } from "../../../core/charts/external";
 import { VALUE_KINDS } from "../../../core/charts/values";
-import { MAX_SITES, MIND_TIERS, NEED_FEATURES, NEED_KINDS, PROVIDER_IDS } from "../../../core/charts/needs";
+import { CONNECTION_KINDS, DIRECTIONS, MAX_SITES, MIND_TIERS, NEED_FEATURES, NEED_KINDS, PROVIDER_IDS } from "../../../core/charts/needs";
 import { REPAIR_KIND_IDS } from "../../../core/charts/repairs";
 import { EXECUTOR_IDS } from "../../../core/runs/executors";
 import { RUNTIME_ID } from "../../../core/runtimes/runtime";
@@ -265,7 +265,7 @@ export const CHART_ROOT: Schema = {
     agents: d("The agents it creates.", arr(ref("agent"))),
     skills: d("Skills shipped with the chart ({ slug, path }) or pinned ({ ref, version, sha256 }).", arr(d("A skill: { slug, path } or { ref, version, sha256 }, and an optional title.", { type: "object", properties: { title: text("Its name (absent: the name written in its SKILL.md)"), when: d("A skill of its own ({ slug, path }) given to the agents only while a value holds (a mission turned on): otherwise not given and not wanted. Not on a pinned skill: its part skill.install has its own.", ref("when")) } }))),
     automations: d("Its automations, all created off.", arr(ref("automation"))),
-    flows: d("The flows it ships, 1 to " + MAX_CHART_FLOWS + ": folders of the chart, `flows/<flow id>`, each with a `flow.json` (alta.flow/0.1). A part `flow.add` adds each one to the machine, with the owner's approval of its files.", arr({ type: "string", pattern: CHART_FLOW.source }, { minItems: 1, maxItems: MAX_CHART_FLOWS, uniqueItems: true })),
+    flows: d("The flows it ships, 1 to 8: folders of the chart, `flows/<flow id>`, each with a `flow.json` (alta.flow/0.1). A part `flow.add` adds each one to the machine, with the owner's approval of its files.", arr({ type: "string", pattern: CHART_FLOW.source }, { minItems: 1, maxItems: MAX_CHART_FLOWS, uniqueItems: true })),
     events: d("The events it says, 1 to 32: names and facts, never content. A flow may start on one (`on`).", arr(ref("chartEvent"), { minItems: 1, maxItems: MAX_CHART_EVENTS })),
     knowledge: d("The knowledge of its space (alta-knowledge-0.1): the blocks of the profile its agents may propose, the space blocks another chart declares that they read, and the kinds of documents they write. Only a chart installed per space (an agent or a team chart) declares it.", obj({
       blocks: d(`The blocks its agents may propose, 1 to ${MAX_BLOCKS}. Only the owner confirms a block.`, arr(obj({
@@ -314,6 +314,10 @@ export const CHART_ROOT: Schema = {
       uses: d("Shared MCP servers of the space that another instance declares (`share: \"space\"`): `mcp:<server>`.", arr(str({ pattern: "^mcp:[a-z][a-z0-9-]{0,27}$" }), { minItems: 1, maxItems: 8, uniqueItems: true })),
       main: d("A role of `roles`: where the machine's main agent holds that role in the space, the agent of the role is the main agent: the instance gives it its skills, automations, flows and Alta tools, and creates no agent.", str({ pattern: SPACE_ROLE.source })),
     }, [], { additionalProperties: false })),
+    connects: d("A module chart only: it is a connector (alta-chart §3c). Installing it connects the machine to something of the owner's: a `channel` (read, talk), a `source` (read, send) or an `account` (no direction). A catalog never lists it as a card: it is set up with the machine's connections, and the charts that use it require it.", obj({
+      kind: d("What it connects: `channel` (where the agents talk with the owner, or messages they read), `source` (mail, a calendar, a tablet, a drive), `account` (a voice, a transcription, what they work with).", { enum: [...CONNECTION_KINDS] }),
+      directions: d("What it is used for, each once: a channel `read` and/or `talk`, a source `read` and/or `send`; an account has none (leave it out).", arr({ enum: [...DIRECTIONS] }, { minItems: 1, maxItems: 2, uniqueItems: true })),
+    }, ["kind"], { additionalProperties: false })),
     runtime: d("A runtime chart only: the id of the runtime it installs (`alta runtime list`).", str({ pattern: RUNTIME_ID.source })),
     main: d("A system chart only: the runtime's own main agent, which the runtime already has; the chart never creates nor removes it.", obj({
       name: d("Its name: a reference \"$<id>\" to a text value, or a name in English and French.", { anyOf: [str({ pattern: "^\\$[a-z][a-z0-9-]{0,31}$" }), ref("text2")] }),

@@ -4,6 +4,10 @@
   "target": "mac-mini",
   "repair": "auto",
   "alert": { "status": "ready", "provider": "telegram" },
+  "setup": { "done": true, "at": "2026-12-01T09:00:00Z", "steps": 8, "left": 0 },
+  "defaults": [
+    { "kind": "mind", "provider": "claude", "tier": "strong", "follow": [{ "instance": "machine/morning-brief", "need": "mind", "provider": "claude", "tier": "strong" }], "own": [] }
+  ],
   "spaces": [{ "id": "default", "title": "This machine", "sync": "unknown", "health": "unknown", "roles": {} }],
   "releases": [
     {
@@ -111,7 +115,7 @@
       "step": "signin-need-telegram",
       "title": { "en": "Reconnect Telegram", "fr": "Rebrancher Telegram" },
       "why": "SigninMissing",
-      "needs": "person"
+      "needs": "person", "connection": "provider/telegram"
     },
     {
       "chart": "morning-brief",
@@ -121,5 +125,11 @@
       "why": "ObjectModified",
       "needs": "person"
     }
+  ],
+  "connections": [
+    { "id": "provider/telegram", "kind": "channel", "provider": "telegram", "title": { "en": "Telegram", "fr": "Telegram" }, "directions": { "can": ["talk", "read"], "uses": ["talk"] }, "status": "connected", "health": "degraded", "reason": "SigninMissing", "from": "morning-brief", "usedBy": ["machine/morning-brief"], "detail": { "en": "Online, through Telegram.", "fr": "En ligne, par Telegram." } },
+    { "id": "provider/inbox", "kind": "channel", "provider": "inbox", "title": { "en": "The local inbox", "fr": "La boîte de réception locale" }, "directions": { "can": ["talk"], "uses": [] }, "status": "available", "usedBy": [], "detail": { "en": "On this machine: nothing leaves it.", "fr": "Sur cette machine : rien n'en sort." } },
+    { "id": "chart/slack", "kind": "channel", "chart": "slack", "title": { "en": "Slack", "fr": "Slack" }, "directions": { "can": ["read", "talk"], "uses": [] }, "status": "soon", "usedBy": [] },
+    { "id": "provider/claude", "kind": "account", "provider": "claude", "title": { "en": "Claude", "fr": "Claude" }, "directions": { "can": [], "uses": [] }, "status": "connected", "health": "healthy", "from": "morning-brief", "usedBy": ["machine/morning-brief"], "detail": { "en": "Online, through Claude.", "fr": "En ligne, par Claude." } }
   ]
 }

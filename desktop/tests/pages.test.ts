@@ -113,6 +113,13 @@ it("opens Charts on #charts: the catalog, a chart's page, its drawer that adds i
   expect(chartsRouteOf("#charts/briefing/remove")).toEqual({ chart: "briefing", act: "remove" });
   expect(chartsRouteOf("#charts/Bad Id")).toEqual({});
   expect(chartsRouteOf("#charts/briefing/other")).toEqual({});
+  // The catalog's tabs: Discover (none), Added, Updates; and the page is Charts.
+  expect(chartsRouteOf("#charts?tab=added")).toEqual({ tab: "added" });
+  expect(chartsRouteOf("#charts?tab=updates")).toEqual({ tab: "updates" });
+  expect(chartsRouteOf("#charts?tab=discover")).toEqual({});
+  expect(chartsRouteOf("#charts?tab=other")).toEqual({});
+  expect(pageOf("#charts?tab=added")).toBe("charts");
+  for (const r of [{ tab: "added" as const }, { tab: "updates" as const }]) expect(chartsRouteOf(chartsHash(r))).toEqual(r);
   for (const r of [{}, { chart: "google" }, { chart: "google", act: "add" as const }]) expect(chartsRouteOf(chartsHash(r))).toEqual(r);
 });
 
@@ -130,6 +137,8 @@ it("#spaces…: the list, a space on a tab with maybe one item open, an instance
     ["#spaces/bakery/knowledge", { view: "space", space: "bakery", tab: "knowledge" }],
     ["#spaces/bakery/decisions", { view: "space", space: "bakery", tab: "decisions" }],
     ["#spaces/bakery/threads", { view: "space", space: "bakery", tab: "threads" }],
+    ["#spaces/bakery/activity", { view: "space", space: "bakery", tab: "activity" }],
+    ["#spaces/bakery/activity/2026-12-14", { view: "space", space: "bakery", tab: "activity", day: "2026-12-14" }],
     ["#spaces/bakery/knowledge/d-20261214-k3p9qa", { view: "space", space: "bakery", tab: "knowledge", doc: "d-20261214-k3p9qa" }],
     ["#spaces/bakery/threads/th-k3v9q2m7x1pa", { view: "space", space: "bakery", tab: "threads", thread: "th-k3v9q2m7x1pa" }],
     ["#spaces/bakery/decisions/step%3Awk51-bakery-seo%3Achoose", { view: "space", space: "bakery", tab: "decisions", decision: "step:wk51-bakery-seo:choose" }],
@@ -169,4 +178,34 @@ it("#decisions…: every decision, or one open; and back", async () => {
   expect(decisionsHash({ decision: "todo:machine/briefing:ready-1" })).toBe("#decisions/todo%3Amachine%2Fbriefing%3Aready-1");
   expect(decisionsRouteOf("#decisions/a/b")).toEqual({});
   expect(decisionsRouteOf("#spaces")).toBeUndefined();
+});
+
+it("#system…: the overview, its pages, every object, and a connection's own page with what follows its id", async () => {
+  const { systemRouteOf, systemHash, connectionViewOf } = await import("../src/chrome/pages");
+  const cases: [string, ReturnType<typeof systemRouteOf>][] = [
+    ["#system", { view: "overview" }],
+    ["#system/", { view: "overview" }],
+    ["#system/channels", { view: "channels" }],
+    ["#system/sources", { view: "sources" }],
+    ["#system/accounts", { view: "accounts" }],
+    ["#system/machine", { view: "machine" }],
+    ["#system/objects", { view: "objects" }],
+    ["#system/channels/provider/telegram", { view: "channels", connection: "provider/telegram" }],
+    ["#system/channels/provider/telegram/groups/maxime", { view: "channels", connection: "provider/telegram", tail: ["groups", "maxime"] }],
+    ["#system/sources/chart/google@bakery", { view: "sources", connection: "chart/google@bakery" }],
+    ["#system/sources/sites/bakery", { view: "sources", connection: "sites/bakery" }],
+  ];
+  for (const [hash, route] of cases) {
+    expect(systemRouteOf(hash), hash).toEqual(route);
+    expect(systemHash(route!), hash).toBe(hash.replace(/\/$/, ""));
+  }
+  // What this page does not know: the overview, or the list without a connection.
+  expect(systemRouteOf("#system/nothing")).toEqual({ view: "overview" });
+  expect(systemRouteOf("#system/channels/nothing")).toEqual({ view: "channels" });
+  expect(systemRouteOf("#system/machine/provider/telegram")).toEqual({ view: "machine" });
+  expect(systemRouteOf("#charts")).toBeUndefined();
+  expect([connectionViewOf("channel"), connectionViewOf("source"), connectionViewOf("account")]).toEqual(["channels", "sources", "accounts"]);
+  // Setup with a chart, or one of its steps, still opens Setup.
+  const { chartOf, stepOf } = await import("../src/chrome/pages");
+  expect([pageOf("#setup/briefing/ready-1"), chartOf("#setup/briefing/ready-1"), stepOf("#setup/briefing/ready-1")]).toEqual(["setup", "briefing", "ready-1"]);
 });

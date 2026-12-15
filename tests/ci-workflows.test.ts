@@ -148,6 +148,9 @@ describe("the workflows hold the repository's rules", () => {
     expect(triggers(ci)).not.toContain("pull_request_target");
     expect(ci.concurrency.group).toMatch(/pull_request\.number/);
     expect(ci.concurrency["cancel-in-progress"]).toMatch(/pull_request/);
+    // Every commit of main, the nightly run and the merge queue: each run its own group, never replaced by the next.
+    expect(ci.concurrency.group).toMatch(/github\.run_id/);
+    expect(rulesOf(mutate("ci.yml", "|| github.run_id }}", "|| github.ref }}"))).toContain("R5");
     expect(rulesOf(mutate("ci.yml", "  merge_group:\n    types: [checks_requested]\n", ""))).toContain("R5");
   });
 
@@ -180,9 +183,22 @@ describe("the workflows hold the repository's rules", () => {
     expect(String(ci.jobs["engine-macos"]["runs-on"])).toMatch(/head\.repo\.full_name == github\.repository.*alta-mini.*'macos-latest'/);
     expect(ci.jobs["ci-ok"].needs).not.toContain("engine-macos");
     expect(ci.jobs["ci-ok"].needs).toContain("engine");
+    // On a push to main, a newer commit replaces the Mac's waiting run of the same suite; other events keep their own.
+    expect(ci.jobs["engine-macos"].concurrency.group).toBe("engine-macos-${{ matrix.suite }}-${{ github.event_name == 'push' && github.ref || github.run_id }}");
     expect(rulesOf(mutate("ci.yml", "github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository", "true"))).toContain("R13");
     expect(rulesOf(mutate("ci.yml", "engine, e2e, secrets", "engine, engine-macos, e2e, secrets"))).toContain("R13");
     expect(rulesOf(mutate("cla.yml", "runs-on: ubuntu-latest", "runs-on: [self-hosted, alta-mini]"))).toContain("R13");
+  });
+
+  it("the live run on a real OpenClaw is nightly or manual, on the self-hosted Mac, and blocks no merge", () => {
+    const ci = wf("ci.yml").doc;
+    const live = ci.jobs.live;
+    expect(live.if).toBe("${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}");
+    expect(String(live["runs-on"])).toMatch(/alta-mini/);
+    expect(JSON.stringify(live.steps)).toMatch(/scripts\/ci\/live-openclaw\.sh/);
+    expect(ci.jobs["ci-ok"].needs).not.toContain("live");
+    expect(rulesOf(mutate("ci.yml", "github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'", "github.event_name != 'pull_request'"))).toContain("R14");
+    expect(rulesOf(mutate("ci.yml", "engine, e2e, secrets", "engine, live, e2e, secrets"))).toContain("R13");
   });
 
   it("event text never reaches a shell, checkouts drop their token, jobs time out and stay off on a private repo", () => {

@@ -250,7 +250,7 @@ export const MANIFEST: ComponentEntry[] = [
       "machine", "machine-name", "machine-size", "sizer", "drawer", "segments", "segment", "count", "title", "lead", "body", "foot", "next", "back",
       "subhead", "choices", "field", "field-label", "field-input", "field-hint", "ideas", "idea", "rows", "row", "row-icon", "row-words", "row-title", "row-why",
       "row-state", "switch", "asked", "asked-title", "asked-line", "getting", "getting-bar", "getting-fill", "refused", "install", "weight", "meter", "percent", "left", "bar", "fill", "wait",
-      "trouble", "trouble-title", "trouble-why", "trouble-text", "try", "details", "log", "signin", "after",
+      "trouble", "trouble-title", "trouble-why", "trouble-text", "try", "details", "log", "signin", "after", "uses", "use-side", "change",
     ],
     slots: ["made"],
     nests: ["choice-group", "signin"],
@@ -304,6 +304,25 @@ export const MANIFEST: ComponentEntry[] = [
     nests: ["condition"],
     strings: ["system.", "condition."],
     files: ["src/elements/system-drawer.ts", "styles/components/system.css"],
+  },
+  {
+    // PROVISIONAL: the connections of the machine, as alta.system/1 says them (RFC 0031; packages/ui-core/src/flows/connections.ts).
+    name: "connection-list", tag: "alta-connection-list", mvp: false,
+    states: ["loading", "ready", "error"],
+    data: {
+      kind: ["channel", "source", "account"],
+      "group:group": ["connected", "available"], "row:group": ["connected", "available"], "row:status": ["connected", "available", "soon"], "row:id": [],
+      "legend-dir:dir": ["talk", "read", "send"], "dir:dir": ["talk", "read", "send"], "dir:used": [""],
+      "state-word:health": ["healthy", "progressing", "degraded", "missing", "unknown"], "row-action:do": ["step", "open", "add"],
+    },
+    events: ["alta-connection-action"],
+    parts: [
+      "legend", "legend-dir", "legend-note", "panel", "loading", "error", "retry", "empty", "unread", "group", "group-title", "rows", "row", "icon",
+      "row-words", "row-name", "row-detail", "dirs", "dir", "state", "mark", "state-word", "state-todo", "who", "from", "used", "act", "row-action", "tag",
+    ],
+    nests: ["condition"],
+    strings: ["connection."],
+    files: ["src/elements/connection-list.ts", "styles/components/connection.css"],
   },
   // The Flows console (packages/ui-core/src/flows/flows.ts): the routes of /api/flows; the graph is drawn by the page from flowGraph().
   {
@@ -403,15 +422,18 @@ export const MANIFEST: ComponentEntry[] = [
     name: "chart-catalog", tag: "alta-chart-catalog", mvp: false,
     states: ["loading", "ready", "error"],
     data: {
-      "section:section": ["on-mac", "suggested"], "mac:chart": [], "mac-word:health": ["healthy", "progressing", "degraded", "missing", "unknown"],
+      "section:section": ["suggested"], "mac:chart": [], "mac-word:health": ["healthy", "progressing", "degraded", "missing", "unknown"],
       "hero:chart": [], "tile:size": ["large"], "filter:category": ["assistant", "writing", "research", "media", "home", "work", "developer", "system"],
       "card:chart": [], "card:soon": [""], "card:off": [""], "line:line": ["off", "signins", "size", "service", "local"],
+      tab: ["discover", "added", "updates"], "tab:tab": ["discover", "added", "updates"], "chip:connected": [""], "update:update": ["due", "pinned"],
     },
     events: ["alta-chart-add", "alta-chart-open", "alta-chart-system", "alta-chart-filter"],
     parts: [
       "loading", "error", "retry", "section", "section-title", "mac-list", "mac-item", "mac", "tile", "mac-words", "mac-name", "mac-word", "see-system",
       "hero", "hero-body", "badge", "hero-name", "hero-why", "hero-act", "add", "line", "bar", "filters", "filter", "search", "search-icon", "search-input",
       "cards", "card-item", "card", "card-words", "card-name", "card-summary", "soon", "empty",
+      "tabs-bar", "tabs", "tab", "tab-word", "tab-n", "uses", "uses-label", "uses-all", "chip", "chip-tick", "chip-name", "legend", "legend-on", "legend-dot",
+      "legend-words", "update",
     ],
     strings: ["charts."],
     files: ["src/elements/chart-catalog.ts", "src/elements/charts-common.ts", "styles/components/charts.css"],

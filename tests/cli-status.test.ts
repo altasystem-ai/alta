@@ -104,9 +104,9 @@ describe("alta status, through a test server", () => {
     const todo = await alta("status", "--todo");
     expect(todo.out).toMatch(/Turn the morning brief back on +It was changed outside of its chart \(a person must act\)/);
     expect((await alta("status", "morning-brief", "--todo")).out).toMatch(/Reconnect Telegram/);
-    const none = await alta("status", "video-editor");
+    const none = await alta("status", "teaser-editor");
     expect(none.code).toBe(EXIT.problems);
-    expect(none.err).toMatch(/no release of video-editor on this machine/);
+    expect(none.err).toMatch(/no release of teaser-editor on this machine/);
     expect((await alta("status", "Not_A_Chart")).code).toBe(EXIT.usage);
   });
 

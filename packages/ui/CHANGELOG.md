@@ -1,5 +1,75 @@
 # @altasystem/ui
 
+## 0.5.0
+
+### Minor Changes
+
+- bc87e68: A bundle chart (`"kind": "bundle"`, RFC 0037) installs a whole service in one go: its members, published charts listed in `requires.charts`, each as its own instance after one consent. New rules `chart.bundle` and `chart.bundle-roles`; `alta.system/1` lists a bundle's `members`; the store card says "Pack · N charts in one install".
+- a63c91c: `<alta-connection-list>`: the connections of a machine of one kind (its channels, sources or accounts, alta.system/1
+  `connections`), connected then available, each with what it is used for, its state, who set it up, who uses it and its
+  one action (`alta-connection-action`). ui-core reads them with `connectionGroups`, `connectionRow`, `connectionById`
+  and `loadConnections`, and has their words (`connection.*`) in English and French.
+- 84a711d: The machine's default provider of each kind of account: `defaults` in `alta.system/1` (§3d, rule `system.defaults`), the routes `POST /api/system/binding/plan` and `POST /api/system/binding` (one agreement changes every agent that follows the default) and `alta system bind <kind> <provider>`. `accountsView`, `SystemSource.bindingPlan`/`bind` in ui-core. A catalog row says when a newer version waits (`update`); `<alta-chart-catalog>` has three tabs (Discover, Added, Updates) and a "Uses" line on each card (`useChips`); `<alta-setup>` says what a chart uses before its agreement (`uses`, `setupUses`). Removing a connector other charts use is refused (`409 InUse`).
+
+### Patch Changes
+
+- Updated dependencies [d8b47a0]
+- Updated dependencies [bc87e68]
+- Updated dependencies [bd7d92d]
+- Updated dependencies [8db91dd]
+- Updated dependencies [a63c91c]
+- Updated dependencies [84a711d]
+  - @altasystem/ui-core@0.5.0
+
+## 0.4.0
+
+### Minor Changes
+
+- 55e79d3: A chart's page has an automatic-updates switch (`alta-chart-updates`, `chartUpdates`): off pins the release at its
+  version. "Lately" says when an update was made by itself (`DetailLately.auto`).
+- 629477f: The Charts view: `<alta-chart-catalog>` (the charts added on this machine, the one put forward, the catalog by category, greyed with the reason when this machine cannot take one, announced charts dashed), `<alta-chart-preview>` (what a chart makes, beside the questions that add it, following the answers; else what it takes of the machine) and `<alta-chart-detail>` (the page of a chart added). `catalogView`, `chartGuideOf` (the guide that adds a chart as screens) and `chartDetailOf` in ui-core. `<alta-setup>` takes the page's own view on the left (`data-slot="made"`). New line icons: sun, paper, wave, mail, people, tablet, drive, loop, search, key.
+- 7ea63ce: A chart's page changes its values, not only its needs: `valueEditOf` and `valuesWith` (ui-core), the client's `chartInstall`, and `alta-chart-change` with `{ chart, value }` (ui). A new revision with the same version is listed as a settings change.
+- dfb0d3c: A whole setup as a few screens: `<alta-setup>` plays the `screens` of a guide (`alta.onboarding/0.3`, RFC 0018), the questions first, then one list of what is installed, then the install and the end, beside a card of what is being made. A choice has an `icon` and can be announced (`soon`); a value reads several sources (`from`), another value included; a provider the machine is too small for stays in the question, greyed with what is missing.
+  
+  A sign-in or a key an answer brings is asked right after its question; a done choice of a chart says the answer it has, so a setup opened again keeps it; a pasted code is sent with "Validate".
+  
+  A value that can be made from another one is asked after it, so it has its answer by then.
+- dfb0d3c: An interface names the charts it ships itself (`shipped`, in code): `journey()` and `<alta-journey>` leave out their consent step, and their release is written right before the first step the person starts.
+
+### Patch Changes
+
+- 05fbbef: An install goes on when its page goes away: `AltaClient.chartDrive(id)` asks the server to run the steps left of an
+  install the owner agreed to (`POST /api/charts/drive`), and `<alta-setup>` calls it when it leaves its install phase
+  before the end.
+- b721e2b: What nothing has checked yet says "Not checked yet" and why, instead of "Not read".
+  
+  A step whose plan needs the release of a chart the interface ships (an MCP server) writes that release first.
+- 5a64331: The guide that adds a chart shows the sign-in of each provider a need's question offers, once that provider is picked.
+  `<alta-journey change="<step id>">` reopens that step once it is done (a page opened to change it).
+- Updated dependencies [0139745]
+- Updated dependencies [31c917a]
+- Updated dependencies [55e79d3]
+- Updated dependencies [629477f]
+- Updated dependencies [7ea63ce]
+- Updated dependencies [8e6d756]
+- Updated dependencies [f21db1c]
+- Updated dependencies [0139745]
+- Updated dependencies [7eeeefa]
+- Updated dependencies [05fbbef]
+- Updated dependencies [323679c]
+- Updated dependencies [0744e82]
+- Updated dependencies [d65637b]
+- Updated dependencies [b721e2b]
+- Updated dependencies [2190db5]
+- Updated dependencies [5a64331]
+- Updated dependencies [610e3e8]
+- Updated dependencies [dfb0d3c]
+- Updated dependencies [dfb0d3c]
+- Updated dependencies [8e6d756]
+- Updated dependencies [f21db1c]
+- Updated dependencies [8e6d756]
+  - @altasystem/ui-core@0.4.0
+
 ## 0.3.1
 
 ### Patch Changes

@@ -3,9 +3,10 @@
 // as built in desktop/ui-dist): a space and its channel group added through the routes; its catalog greys the member
 // that needs a lead, and the server refuses its consent (RoleMissing); the lead added through every card of the
 // drawer, its channel sent to the group picked; the member then added; a value of the lead changed in its space; the
-// member's removal started from its address in the space; and the Charts page asking which space for a chart of space
-// scope. The machine's own charts (alta-os, flows-inngest) are recorded through the route first, as a machine that went
-// through its setup has them: their own install is the setup's, not this page's.
+// member's removal started from its address in the space; the Charts page asking which space for a chart of space
+// scope; and a connector, never a card, opening its add drawer from its address. The machine's own charts (alta-os,
+// flows-inngest) are recorded through the route first, as a machine that went through its setup has them: their own
+// install is the setup's, not this page's.
 import { spawn, type ChildProcess } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -155,6 +156,14 @@ test.describe("on a machine of its own", () => {
     await expect.poll(() => release("team-lead")?.values?.["report-day"], { timeout: 15_000 }).toBe("tuesday");
     expect(release("team-lead").revision).toBe(2);
 
+    // A todo of the lead opens its step in the instance's own install: the address names the space, and Setup plays
+    // that one step of `core.atelier.team-lead.install` (without the space, no quest of the machine holds it).
+    await page.goto(`${BASE}/?t=${TOKEN}#setup/team-lead/part-agent?space=atelier`);
+    await expect.poll(() => page.evaluate(() => {
+      const v = (document.querySelector("alta-journey") as any)?.view;
+      return v ? { missing: v.missing, steps: v.steps.map((x: any) => x.step) } : null;
+    }), { timeout: 20_000 }).toEqual({ missing: [], steps: ["part-agent"] });
+
     // The member's removal, from its address in the space: its release is marked, its remove quest plays, each step
     // with its plan card.
     await page.goto(`${BASE}/?t=${TOKEN}#charts/marketing-machine/remove?space=atelier`);
@@ -183,6 +192,18 @@ test.describe("on a machine of its own", () => {
     await expect(page.locator(".charts-spaces h1")).toHaveText("In which workspace for Spirit guide?");
     await expect(page.locator('.charts-space-list [data-space="atelier"] a')).toHaveAttribute("href", "#spaces/atelier/add/spirit-guide");
     await expect(page.locator(".charts-space-list li")).toHaveCount(2);
+    expect(errors).toEqual([]);
+  });
+
+  // A connector (alta-chart-0.1 §3c, RFC 0031) is never a card of the catalog; its add drawer still opens from its address.
+  test("a connector, never a card, still opens its add drawer from #charts/<chart>/add", async ({ page }) => {
+    const errors = errorsOf(page);
+    const charts = (await (await fetch(`${BASE}/api/charts`, { headers: H })).json() as { charts: { id: string; listed: boolean; connects?: unknown }[] }).charts;
+    expect(charts.find(c => c.id === "local-voice")).toMatchObject({ listed: false, connects: { kind: "account" } });
+    await page.goto(`${BASE}/?t=${TOKEN}#charts/local-voice/add`);
+    await expect(page.locator("main.charts-add alta-setup")).toBeAttached({ timeout: 15_000 });
+    await expect(page.locator("main.charts-add alta-chart-preview")).toBeAttached();
+    await expect(page.locator("main.charts-add .notice")).toHaveCount(0);
     expect(errors).toEqual([]);
   });
 });

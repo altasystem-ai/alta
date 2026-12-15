@@ -13,7 +13,8 @@ import { calls, runServer, sandboxEnv, startServer, type Running } from "./helpe
 const home = mkdtempSync(join(tmpdir(), "world-runs-"));
 Object.assign(process.env, sandboxEnv(home));
 const { EXECUTORS, unsupported } = await import("../server/runs/registry.mjs" as any);
-const { createEngine } = await import("../server/runs/engine.mjs" as any);
+const engineModule = await import("../server/runs/engine.mjs" as any);
+const { createEngine } = engineModule;
 const { TABLE } = await import("../server/routes/index.mjs" as any);
 const { sign } = await import("../server/lib/mode.mjs" as any);
 const { cleanSave } = await import("../server/server.mjs" as any);
@@ -232,6 +233,72 @@ describe("run engine: progress, undo, one click, missing, step inputs", () => {
   });
 });
 
+// Locks (RFC 0033): what a run holds while it goes, and which runs may go beside it.
+describe("run engine: a lock per target (machine, space, project)", () => {
+  const { targetsOf, clash } = engineModule;
+  const dir = mkdtempSync(join(tmpdir(), "world-locks-"));
+  const host = { os: "macos", arch: "arm64", mode: "local", has: ["gui", "keychain", "audio"] };
+  const fx = () => createEngine({ caps: { ...allCaps, projects: true }, host, execDir: join(__dirname, "fixtures", "exec"), journal: join(dir, "runs.jsonl"), openedFile: join(dir, "opened.txt") });
+  const ask = async (e: any, project: string, space = "atelier") => e.run((await e.plan("project.run", { space, project, request: "Add a page" })).planId, { agree: true });
+  const kit = async (e: any, project: string) => e.run((await e.plan("project.kit", { kit: "alta-architecture", space: "atelier", project })).planId, { agree: true });
+
+  it("the targets: the machine and what where names; lock project holds the project alone; a space and its projects clash", () => {
+    expect(targetsOf({}, {})).toEqual(["machine"]);
+    expect(targetsOf({}, { space: "atelier" })).toEqual(["machine", "space:atelier"]);
+    expect(targetsOf({}, { space: "atelier", project: "site" })).toEqual(["machine", "project:atelier/site"]);
+    expect(targetsOf({ lock: "project" }, { space: "atelier", project: "site" })).toEqual(["project:atelier/site"]);
+    // A project run whose where names no project holds the machine.
+    expect(targetsOf({ lock: "project" }, {})).toEqual(["machine"]);
+    expect(clash("machine", "machine")).toBe(true);
+    expect(clash("machine", "project:atelier/site")).toBe(false);
+    expect(clash("space:atelier", "project:atelier/site")).toBe(true);
+    expect(clash("project:atelier/site", "space:atelier")).toBe(true);
+    expect(clash("space:atel", "project:atelier/site")).toBe(false);
+    expect(clash("project:atelier/site", "project:atelier/blog")).toBe(false);
+    expect(CORE_EXECUTORS.filter(x => x.lock).map(x => [x.id, x.lock])).toEqual([["project.run", "project"]]);
+  });
+
+  it("the teams of two projects work at once; the machine's actions go on beside them; the same project waits", async () => {
+    const e = fx();
+    const a = await ask(e, "site"), b = await ask(e, "blog");
+    expect([a.state, b.state]).toEqual(["running", "running"]);
+    // The same project: refused, the run going named; nothing queued.
+    await expect(ask(e, "site")).rejects.toMatchObject({ status: 409, body: { error: "a run is already going", run: a.id, target: "project:atelier/site" } });
+    // Another space's project of the same name is another project.
+    const c = await ask(e, "site", "maison");
+    expect(c.state).toBe("running");
+    // An action of the machine while the teams work: it runs, with its own plan and agreement.
+    const pane = await e.direct("mac.open-pane", { pane: "microphone" });
+    expect(pane.state).toBe("ok");
+    for (const r of [a, b, c]) e.cancel(r.id);
+    await new Promise(ok => setTimeout(ok, 50));
+    expect([a, b, c].map(r => e.get(r.id).state)).toEqual(["cancelled", "cancelled", "cancelled"]);
+  });
+
+  it("the kit of a project waits for its team, and the team for its kit; a run that holds the machine keeps the others out", async () => {
+    const e = fx();
+    const a = await ask(e, "site");
+    await expect(kit(e, "site")).rejects.toMatchObject({ status: 409, body: { run: a.id, target: "project:atelier/site" } });
+    const k = await kit(e, "blog");
+    expect(k.state).toBe("running");
+    await expect(ask(e, "blog")).rejects.toMatchObject({ status: 409, body: { run: k.id, target: "project:atelier/blog" } });
+    // The kit holds the machine: another action of the machine waits.
+    await expect(e.direct("mac.open-pane", { pane: "speech" })).rejects.toMatchObject({ status: 409, body: { run: k.id, target: "machine" } });
+    e.cancel(k.id);
+    await new Promise(ok => setTimeout(ok, 50));
+    expect((await e.direct("mac.open-pane", { pane: "speech" })).state).toBe("ok");
+    e.cancel(a.id);
+  });
+
+  it("a card follows the run of the same executor on the same targets only", async () => {
+    const e = fx();
+    const a = await ask(e, "site");
+    expect((await e.plan("project.run", { space: "atelier", project: "site", request: "More" })).card.following).toBe(a.id);
+    expect((await e.plan("project.run", { space: "atelier", project: "blog", request: "More" })).card.following).toBeUndefined();
+    e.cancel(a.id);
+  });
+});
+
 describe("a plan on a busy machine", () => {
   let s: Running;
   // Every OpenClaw command takes 3 s (a loaded VM, a Gateway starting): the checks of the game wait for it, a plan never.
@@ -249,7 +316,7 @@ describe("a plan on a busy machine", () => {
 
 describe("route table", () => {
   it("declares every area of the plan, each with its lot", () => {
-    expect(TABLE.map((t: any) => t.file)).toEqual(["world.mjs", "game.mjs", "save.mjs", "ask.mjs", "runs.mjs", "missions.mjs", "tasks.mjs", "store.mjs", "license.mjs", "universes.mjs", "forge.mjs", "setup.mjs", "host.mjs", "media.mjs", "capture.mjs", "charts.mjs", "repairs.mjs", "market.mjs", "telemetry.mjs", "system.mjs", "flows.mjs", "events.mjs", "spaces.mjs", "decisions.mjs", "skills.mjs", "apps.mjs", "update.mjs", "knowledge.mjs", "threads.mjs"]);
+    expect(TABLE.map((t: any) => t.file)).toEqual(["world.mjs", "game.mjs", "save.mjs", "ask.mjs", "runs.mjs", "missions.mjs", "tasks.mjs", "store.mjs", "license.mjs", "universes.mjs", "forge.mjs", "setup.mjs", "host.mjs", "media.mjs", "capture.mjs", "charts.mjs", "repairs.mjs", "market.mjs", "telemetry.mjs", "system.mjs", "flows.mjs", "events.mjs", "spaces.mjs", "decisions.mjs", "skills.mjs", "apps.mjs", "update.mjs", "knowledge.mjs", "threads.mjs", "activity.mjs"]);
   });
 });
 
@@ -296,7 +363,7 @@ describe("the server, local mode", () => {
   afterAll(() => s?.stop());
   it("/api/game says what the server may do and where it runs", async () => {
     const g = await (await fetch(`${s.base}/api/game`, { headers: H(s) })).json();
-    expect(g.caps).toEqual({ ask: true, setup: false, install: false, forge: false, pay: false, repair: false, flows: false, projects: false });
+    expect(g.caps).toEqual({ ask: true, setup: false, install: false, forge: false, pay: false, repair: false, flows: false, projects: false, "phone-files": false });
     expect(g.host).toMatchObject({ mode: "local", os: expect.stringMatching(/macos|linux|windows/) });
     expect(g.allowAsk).toBe(true);
     expect(g).toHaveProperty("sources");

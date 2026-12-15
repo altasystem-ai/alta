@@ -46,6 +46,8 @@ import { startUpdates } from "./lib/updater.mjs";
 import { writeHandshake } from "./lib/handshake.mjs";
 import { DEFAULT_SPACE } from "./spaces/paths.mjs";
 import { ensureKnowledge, onBlockChange, openSpace, waitingBlockSources, writeThreadResult } from "./knowledge/store.mjs";
+import { resume as resumeMeaning } from "./knowledge/meaning.mjs";
+import { listSpaces } from "./spaces/paths.mjs";
 
 export { cleanSave } from "./save.mjs";
 
@@ -60,6 +62,11 @@ if (main && !GUARD && UI_DIR !== null) {
 }
 // The runtime's profile (alta-runtime §2.3): a malformed name stops the start.
 if (main && runtimeProfileProblem()) { console.error(runtimeProfileProblem()); process.exit(2); }
+// The port (--port, or ALTA_PORT): a whole number from 0 to 65535, said in words rather than a stack from listen.
+if (main && !PORT_KEPT && !(Number.isInteger(PORT) && PORT >= 0 && PORT <= 65535)) {
+  console.error("The port must be a whole number from 0 to 65535 (--port, or ALTA_PORT).");
+  process.exit(2);
+}
 // API tests run a sandboxed server without a built page; the guard loop serves no page.
 if (main && !GUARD && UI_DIR === null && !existsSync(join(DESKTOP_UI, "index.html")) && process.env.ALTA_SANDBOX !== "1") {
   console.error("desktop/ui-dist/ is missing: run `npm run build` first.");
@@ -159,6 +166,8 @@ function listening() {
   if (!DEMO) {
     setDocumentWriter(writeThreadResult);
     threads.resume();
+    // The documents a stopped server had not yet sent to a space's search by meaning are sent now.
+    resumeMeaning(listSpaces().map(s => s.id));
     setInterval(() => threads.sweep(), 24 * 3600 * 1000).unref();
   }
   console.log(CAPS.ask ? "This server may send words typed in its pages to the agents (--allow-ask)." : "This server sends nothing to the agents (start it with --allow-ask to allow it).");

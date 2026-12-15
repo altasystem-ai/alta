@@ -9,7 +9,7 @@ import {
 import { DEMO_DECISIONS, DEMO_KNOWLEDGE, DEMO_THREADS, spacesDemo, spacesThreadsDemo } from "../packages/ui-core/src/testing/fake-client";
 import { DEMO_SYSTEM } from "../packages/ui-core/src/testing/system-demo";
 import { indexRow } from "../core/knowledge/index";
-import { searchRows } from "../core/knowledge/search";
+import { searchAll } from "../core/knowledge/search";
 
 function fake(answer: (path: string, method: string, body: unknown) => { status: number; json: unknown }) {
   const calls: { path: string; method: string; body: unknown; token?: string }[] = [];
@@ -149,8 +149,8 @@ describe("the documents' filters `by` and `thread` (alta-knowledge-0.1 §9)", ()
       .map(r => ({ ...r, status: "current" as const }));
     expect(rows[0].thread).toBe("th-k3v9q2m7x1pa");
     expect(rows[1].thread).toBeUndefined();
-    expect(searchRows({}, rows, { thread: "th-k3v9q2m7x1pa" }).map(r => r.id)).toEqual(["d-20261214-aaaaa1"]);
-    expect(searchRows({}, rows, { by: "team-lead" }).map(r => r.id)).toEqual(["d-20261214-aaaaa2"]);
-    expect(searchRows({}, rows, { by: "owner" })).toEqual([]);
+    expect(searchAll({}, rows, { thread: "th-k3v9q2m7x1pa" }).map(r => r.id)).toEqual(["d-20261214-aaaaa1"]);
+    expect(searchAll({}, rows, { by: "team-lead" }).map(r => r.id)).toEqual(["d-20261214-aaaaa2"]);
+    expect(searchAll({}, rows, { by: "owner" })).toEqual([]);
   });
 });

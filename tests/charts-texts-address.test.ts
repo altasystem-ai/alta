@@ -85,7 +85,7 @@ describe("chart.texts-address", () => {
     expect(chartTexts(c).length).toBeGreaterThanOrEqual(at.length);
   });
   it("leaves out what a chart carries for apps (its extensions: the game's quests, universe and scene)", () => {
-    const c = load("examples/chart-agent/video-editor");
+    const c = load("examples/chart-agent/teaser-editor");
     expect(JSON.stringify(c.extensions["alta.world"].quests)).toMatch(/Ton premier montage/);
     expect(address(c)).toEqual([]);
     expect(chartTexts(c).some(([at]) => /^extensions\b/.test(at))).toBe(false);

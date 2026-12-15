@@ -3,7 +3,7 @@
 //
 //   alta-google connect --email <address> --json --timeout 300
 //
-// gog opens Google's consent page in the player's browser (secret way `tool`: the game sees no password, no code and
+// gog opens Google's consent page in the player's browser (secret way `tool`: Alta sees no password, no code and
 // no token); the refresh token goes to the macOS Keychain, kept by gog. The address is an argument (it names the
 // account, it opens nothing); it is never logged and never returned to the page. The plan reads
 // `alta-google status --json` (read only) to say whether an account is already there, without saying which.
@@ -31,7 +31,7 @@ export async function googleStatus(path) {
   const r = await runProgram(path, ["status", "--json"], { timeoutMs: 60_000 });
   const j = lastJson(r.stdout);
   if (!j || typeof j !== "object") return null;
-  // Only what the game may know: connected or not, the state word, which services. Never the address.
+  // Only what Alta may know: connected or not, the state word, which services. Never the address.
   return { connected: !!j.connected, state: String(j.state ?? "unknown").slice(0, 20), services: Object.fromEntries(Object.entries(j.services ?? {}).map(([k, v]) => [k, v === true])) };
 }
 
@@ -72,8 +72,8 @@ export default {
       summary: "Connect a Google account for Gmail and Calendar, read only",
       title: t("Connect a Google account", "Brancher un compte Google"),
       body: {
-        en: "Google's page opens in the browser: the sign-in and the permission to read mail and calendar happen there. The access stays on this Mac, in its Keychain. Nothing typed there passes through the game, and the game never sends mail.",
-        fr: "La page de Google s'ouvre dans le navigateur : la connexion et l'accord pour lire le courrier et l'agenda se font là. L'accès reste sur ce Mac, dans son Trousseau. Rien de ce qui s'y tape ne passe par le jeu, et le jeu n'envoie jamais de courrier.",
+        en: "Google's page opens in the browser: the sign-in and the permission to read mail and calendar happen there. The access stays on this Mac, in its Keychain. Nothing typed there passes through Alta, and Alta never sends mail.",
+        fr: "La page de Google s'ouvre dans le navigateur : la connexion et l'accord pour lire le courrier et l'agenda se font là. L'accès reste sur ce Mac, dans son Trousseau. Rien de ce qui s'y tape ne passe par Alta, et Alta n'envoie jamais de courrier.",
       },
       command: "alta-google connect --email <address> --json",
       writes: ["the Google access of this Mac, kept in the Keychain by gog"],

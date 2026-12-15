@@ -3,6 +3,7 @@
   "id": "slack",
   "version": "0.0.1",
   "kind": "module",
+  "connects": { "kind": "channel", "directions": ["read", "talk"] },
   "status": "soon",
   "title": {
     "en": "Slack",

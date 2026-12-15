@@ -526,7 +526,7 @@
      "depth": 2,
      "type": "enum",
      "required": true,
-     "description": "How the documents are searched: `words` (no model), or `meaning`.",
+     "description": "How the documents are searched: `words` (no model), or `meaning` (by words, then by meaning: turned on by the owner for the space).",
      "values": [
       "words",
       "meaning"
@@ -540,6 +540,46 @@
      "type": "true",
      "required": false,
      "description": "Optional, `true`: a limit of the space is reached; an agent's new document is refused."
+    },
+    {
+     "name": "spaces.knowledge.meaning",
+     "anchor": "system-spaces-knowledge-meaning",
+     "depth": 2,
+     "type": "object",
+     "required": false,
+     "description": "Optional, with `search: meaning` only: the search by meaning the owner turned on for the space (alta-knowledge-0.1 §4).",
+     "when": "when `full` is `true`"
+    },
+    {
+     "name": "spaces.knowledge.meaning.provider",
+     "anchor": "system-spaces-knowledge-meaning-provider",
+     "depth": 3,
+     "type": "enum",
+     "required": true,
+     "description": "The provider that makes its vectors: `ollama` (on the machine), `openai` or `voyage` (online).",
+     "values": [
+      "ollama",
+      "openai",
+      "voyage"
+     ]
+    },
+    {
+     "name": "spaces.knowledge.meaning.since",
+     "anchor": "system-spaces-knowledge-meaning-since",
+     "depth": 3,
+     "type": "string",
+     "required": false,
+     "description": "Optional: when it was turned on.",
+     "bounds": "matches `^\\d{4}-\\d{2}-\\d{2}T`"
+    },
+    {
+     "name": "spaces.knowledge.meaning.pending",
+     "anchor": "system-spaces-knowledge-meaning-pending",
+     "depth": 3,
+     "type": "integer",
+     "required": true,
+     "description": "How many documents still wait to be sent to it (added or removed since).",
+     "bounds": "at least 0"
     },
     {
      "name": "spaces.talk",
@@ -588,6 +628,49 @@
       "lead",
       "members",
       "all"
+     ]
+    },
+    {
+     "name": "spaces.channels",
+     "anchor": "system-spaces-channels",
+     "depth": 1,
+     "type": "object[]",
+     "required": false,
+     "description": "How the space uses each channel provider, as its file of spaces says it: what for, and its layout.",
+     "bounds": "1 to 8 items"
+    },
+    {
+     "name": "spaces.channels.provider",
+     "anchor": "system-spaces-channels-provider",
+     "depth": 2,
+     "type": "string",
+     "required": true,
+     "description": "The channel provider, such as `telegram`.",
+     "bounds": "matches `^[a-z][a-z0-9-]{0,31}$`"
+    },
+    {
+     "name": "spaces.channels.uses",
+     "anchor": "system-spaces-channels-uses",
+     "depth": 2,
+     "type": "enum[]",
+     "required": true,
+     "description": "What it is used for: `talk` (the agents talk with the owner there), `read` (they read its messages), or both.",
+     "values": [
+      "read",
+      "talk"
+     ],
+     "bounds": "1 to 2 items"
+    },
+    {
+     "name": "spaces.channels.layout",
+     "anchor": "system-spaces-channels-layout",
+     "depth": 2,
+     "type": "enum",
+     "required": false,
+     "description": "How its agents are laid out, for a provider that offers several: `per-person` (one group per person, a topic per agent) or `per-agent` (a private chat per agent, one bot each).",
+     "values": [
+      "per-person",
+      "per-agent"
      ]
     },
     {
@@ -760,6 +843,82 @@
       "unknown"
      ],
      "when": "when `pinned` is `true`"
+    },
+    {
+     "name": "releases.members",
+     "anchor": "system-releases-members",
+     "depth": 1,
+     "type": "object[]",
+     "required": false,
+     "description": "A bundle's members (RFC 0037): each chart it lists, whether this machine has its instance in the bundle's space, and that instance's version and axes. Absent for any other chart.",
+     "when": "when `pinned` is `true`"
+    },
+    {
+     "name": "releases.members.chart",
+     "anchor": "system-releases-members-chart",
+     "depth": 2,
+     "type": "string",
+     "required": true,
+     "description": "The member's chart id.",
+     "bounds": "matches `^[a-z][a-z0-9-]{1,40}$`",
+     "when": "when `optional` is `true`"
+    },
+    {
+     "name": "releases.members.optional",
+     "anchor": "system-releases-members-optional",
+     "depth": 2,
+     "type": "true",
+     "required": false,
+     "description": "`true` when the bundle lists it as optional; absent otherwise."
+    },
+    {
+     "name": "releases.members.installed",
+     "anchor": "system-releases-members-installed",
+     "depth": 2,
+     "type": "boolean",
+     "required": true,
+     "description": "`true` when its instance is here (in the bundle's space, or in the machine scope).",
+     "when": "when `optional` is `true`"
+    },
+    {
+     "name": "releases.members.version",
+     "anchor": "system-releases-members-version",
+     "depth": 2,
+     "type": "string",
+     "required": false,
+     "description": "The version of its instance, when installed.",
+     "bounds": "matches `^\\d+\\.\\d+\\.\\d+([-+][0-9a-zA-Z.-]+)?$`",
+     "when": "when `optional` is `true`"
+    },
+    {
+     "name": "releases.members.sync",
+     "anchor": "system-releases-members-sync",
+     "depth": 2,
+     "type": "enum",
+     "required": false,
+     "description": "Its instance's sync, when installed.",
+     "values": [
+      "synced",
+      "out-of-sync",
+      "unknown"
+     ],
+     "when": "when `optional` is `true`"
+    },
+    {
+     "name": "releases.members.health",
+     "anchor": "system-releases-members-health",
+     "depth": 2,
+     "type": "enum",
+     "required": false,
+     "description": "Its instance's health, when installed.",
+     "values": [
+      "healthy",
+      "progressing",
+      "degraded",
+      "missing",
+      "unknown"
+     ],
+     "when": "when `optional` is `true`"
     },
     {
      "name": "releases.objects",
@@ -1239,6 +1398,527 @@
      "required": false,
      "description": "What the todo is about: the ids of its release's objects that make it one (missing, changed or failing), 1 to 64. Absent when no object does.",
      "bounds": "1 to 64 items"
+    },
+    {
+     "name": "todo.connection",
+     "anchor": "system-todo-connection",
+     "depth": 1,
+     "type": "string",
+     "required": false,
+     "description": "The connection the todo is about, an id of `connections`: the connector's own, or the provider of the sign-in or need step it names. Absent otherwise.",
+     "bounds": "matches `^(?:provider\\/[a-z][a-z0-9-]{0,31}|chart\\/[a-z][a-z0-9-]{1,40}(?:@[a-z][a-z0-9-]{1,31})?|sites\\/[a-z][a-z0-9-]{1,31})$`"
+    },
+    {
+     "name": "connections",
+     "anchor": "system-connections",
+     "depth": 0,
+     "type": "object[]",
+     "required": true,
+     "description": "Every connection known on the machine: the channels, sources and accounts it is connected to, those it can take, and those to come. A page shows them as they are, never computing them."
+    },
+    {
+     "name": "connections.id",
+     "anchor": "system-connections-id",
+     "depth": 1,
+     "type": "string",
+     "required": true,
+     "description": "`provider/<provider id>`, `chart/<chart id>` (`@<space>` for a connector installed in a space) or `sites/<space>`.",
+     "bounds": "matches `^(?:provider\\/[a-z][a-z0-9-]{0,31}|chart\\/[a-z][a-z0-9-]{1,40}(?:@[a-z][a-z0-9-]{1,31})?|sites\\/[a-z][a-z0-9-]{1,31})$`"
+    },
+    {
+     "name": "connections.kind",
+     "anchor": "system-connections-kind",
+     "depth": 1,
+     "type": "enum",
+     "required": true,
+     "description": "Its section: `channel` (where the agents talk with the owner, or messages they read), `source` (what they read, where they send files) or `account` (what they work with).",
+     "values": [
+      "channel",
+      "source",
+      "account"
+     ]
+    },
+    {
+     "name": "connections.provider",
+     "anchor": "system-connections-provider",
+     "depth": 1,
+     "type": "string",
+     "required": false,
+     "description": "The provider of the table it is (`provider/<id>`): a channel provider is a channel, any other an account.",
+     "bounds": "matches `^[a-z][a-z0-9-]{0,31}$`"
+    },
+    {
+     "name": "connections.chart",
+     "anchor": "system-connections-chart",
+     "depth": 1,
+     "type": "string",
+     "required": false,
+     "description": "The connector chart it is (`chart/<id>`).",
+     "bounds": "matches `^[a-z][a-z0-9-]{1,40}$`"
+    },
+    {
+     "name": "connections.title",
+     "anchor": "system-connections-title",
+     "depth": 1,
+     "type": "object",
+     "required": true,
+     "description": "Its name, in English and French."
+    },
+    {
+     "name": "connections.title.en",
+     "anchor": "system-connections-title-en",
+     "depth": 2,
+     "type": "string",
+     "required": true,
+     "description": "In English.",
+     "bounds": "matches `\\S`"
+    },
+    {
+     "name": "connections.title.fr",
+     "anchor": "system-connections-title-fr",
+     "depth": 2,
+     "type": "string",
+     "required": true,
+     "description": "In French.",
+     "bounds": "matches `\\S`"
+    },
+    {
+     "name": "connections.directions",
+     "anchor": "system-connections-directions",
+     "depth": 1,
+     "type": "object",
+     "required": true,
+     "description": "What it can be used for, and what it is used for on this machine."
+    },
+    {
+     "name": "connections.directions.can",
+     "anchor": "system-connections-directions-can",
+     "depth": 2,
+     "type": "enum[]",
+     "required": true,
+     "description": "What it can be used for: a channel `read` and `talk`, a source `read` and `send`, an account nothing.",
+     "values": [
+      "read",
+      "talk",
+      "send"
+     ]
+    },
+    {
+     "name": "connections.directions.uses",
+     "anchor": "system-connections-directions-uses",
+     "depth": 2,
+     "type": "enum[]",
+     "required": true,
+     "description": "What it is used for on this machine, among `can`: empty unless it is connected.",
+     "values": [
+      "read",
+      "talk",
+      "send"
+     ]
+    },
+    {
+     "name": "connections.status",
+     "anchor": "system-connections-status",
+     "depth": 1,
+     "type": "enum",
+     "required": true,
+     "description": "`connected` (in use, or set up), `available` (this machine can take it) or `soon` (an announced connector).",
+     "values": [
+      "connected",
+      "available",
+      "soon"
+     ]
+    },
+    {
+     "name": "connections.health",
+     "anchor": "system-connections-health",
+     "depth": 1,
+     "type": "enum",
+     "required": false,
+     "description": "A connected connection only: the worst health of what it serves (its connection objects, or the connector's release).",
+     "values": [
+      "healthy",
+      "progressing",
+      "degraded",
+      "missing",
+      "unknown"
+     ]
+    },
+    {
+     "name": "connections.reason",
+     "anchor": "system-connections-reason",
+     "depth": 1,
+     "type": "enum",
+     "required": false,
+     "description": "The reason of that health, when it is not healthy.",
+     "values": [
+      "OsNotListed",
+      "ArchNotListed",
+      "HostedNo",
+      "NeedsMissing",
+      "ResourcesShort",
+      "RequiresMissing",
+      "PartFirst",
+      "SigninFirst",
+      "CapabilityOff",
+      "ServiceOwned",
+      "ValueMissing",
+      "SigninMissing",
+      "AnswerMissing",
+      "Busy",
+      "JobLost",
+      "ProofFails",
+      "RepairGaveUp",
+      "RepairFlapping",
+      "RepairsPaused",
+      "ApplyFailed",
+      "JobFailed",
+      "EngineSilent",
+      "Draft",
+      "Soon",
+      "NeedUnmet",
+      "RuntimeMissing",
+      "RuntimeLacks",
+      "RuntimeDegraded",
+      "Unreadable",
+      "RoleMissing",
+      "RoleTaken",
+      "ConnectionMissing",
+      "ObjectMissing",
+      "ObjectModified",
+      "ObjectExtra",
+      "PartDrift",
+      "NotObserved",
+      "LastRunFailed"
+     ]
+    },
+    {
+     "name": "connections.from",
+     "anchor": "system-connections-from",
+     "depth": 1,
+     "type": "string",
+     "required": false,
+     "description": "A connected connection only: who set it up: `owner`, `setup` (the first setup) or the id of the chart that brought it.",
+     "bounds": "matches `^(?:owner|setup|[a-z][a-z0-9-]{1,40})$`"
+    },
+    {
+     "name": "connections.usedBy",
+     "anchor": "system-connections-usedby",
+     "depth": 1,
+     "type": "string[]",
+     "required": true,
+     "description": "The instances that use it (`<space or machine>/<chart>`, `@<project>` for a project instance): bound to the provider, or requiring the connector. Empty when none."
+    },
+    {
+     "name": "connections.space",
+     "anchor": "system-connections-space",
+     "depth": 1,
+     "type": "string",
+     "required": false,
+     "description": "The space it belongs to: a connector installed in a space, or a space's sites.",
+     "bounds": "matches `^(?!(?:machine|all|any|spaces|charts|member)$)(?!.*--)[a-z][a-z0-9-]{0,30}[a-z0-9]$`"
+    },
+    {
+     "name": "connections.detail",
+     "anchor": "system-connections-detail",
+     "depth": 1,
+     "type": "object",
+     "required": false,
+     "description": "One sentence of the server about it, in English and French: never a secret, a token, an address or a destination."
+    },
+    {
+     "name": "connections.detail.en",
+     "anchor": "system-connections-detail-en",
+     "depth": 2,
+     "type": "string",
+     "required": true,
+     "description": "In English.",
+     "bounds": "at most 160 characters, matches `\\S`"
+    },
+    {
+     "name": "connections.detail.fr",
+     "anchor": "system-connections-detail-fr",
+     "depth": 2,
+     "type": "string",
+     "required": true,
+     "description": "In French.",
+     "bounds": "at most 160 characters, matches `\\S`"
+    },
+    {
+     "name": "setup",
+     "anchor": "system-setup",
+     "depth": 0,
+     "type": "object",
+     "required": true,
+     "description": "The machine's first setup (the first install of its system chart): a menu hides the setup once it is done, without computing anything."
+    },
+    {
+     "name": "setup.done",
+     "anchor": "system-setup-done",
+     "depth": 1,
+     "type": "boolean",
+     "required": true,
+     "description": "True once every part of the system chart's install was Ready at once; it stays true from then on."
+    },
+    {
+     "name": "setup.at",
+     "anchor": "system-setup-at",
+     "depth": 1,
+     "type": "string",
+     "required": false,
+     "description": "When the setup was first seen done (ISO 8601). Absent while it is not done.",
+     "bounds": "matches `^\\d{4}-\\d{2}-\\d{2}T`"
+    },
+    {
+     "name": "setup.steps",
+     "anchor": "system-setup-steps",
+     "depth": 1,
+     "type": "integer",
+     "required": true,
+     "description": "The parts of the system chart's install (those whose condition holds).",
+     "bounds": "at least 0"
+    },
+    {
+     "name": "setup.left",
+     "anchor": "system-setup-left",
+     "depth": 1,
+     "type": "integer",
+     "required": true,
+     "description": "Those whose condition is not Ready, counted among steps.",
+     "bounds": "at least 0"
+    },
+    {
+     "name": "phones",
+     "anchor": "system-phones",
+     "depth": 0,
+     "type": "object[]",
+     "required": false,
+     "description": "The phones paired to the machine's runtime (RFC 0036), read through its adapter at each round. Absent when the runtime reaches none or cannot tell."
+    },
+    {
+     "name": "phones.id",
+     "anchor": "system-phones-id",
+     "depth": 1,
+     "type": "string",
+     "required": true,
+     "description": "The runtime's id of the phone.",
+     "bounds": "at most 128 characters",
+     "when": "when `files` is `true`"
+    },
+    {
+     "name": "phones.name",
+     "anchor": "system-phones-name",
+     "depth": 1,
+     "type": "string",
+     "required": true,
+     "description": "Its name, as the owner gave it, 64 characters at most.",
+     "bounds": "at most 64 characters, matches `\\S`",
+     "when": "when `files` is `true`"
+    },
+    {
+     "name": "phones.model",
+     "anchor": "system-phones-model",
+     "depth": 1,
+     "type": "string",
+     "required": false,
+     "description": "Its model, as the device says it.",
+     "bounds": "at most 64 characters",
+     "when": "when `files` is `true`"
+    },
+    {
+     "name": "phones.connected",
+     "anchor": "system-phones-connected",
+     "depth": 1,
+     "type": "boolean",
+     "required": true,
+     "description": "Reachable now.",
+     "when": "when `files` is `true`"
+    },
+    {
+     "name": "phones.accessibility",
+     "anchor": "system-phones-accessibility",
+     "depth": 1,
+     "type": "boolean",
+     "required": true,
+     "description": "It can be seen and acted on: the owner turned its screen control on.",
+     "when": "when `files` is `true`"
+    },
+    {
+     "name": "phones.files",
+     "anchor": "system-phones-files",
+     "depth": 1,
+     "type": "true",
+     "required": false,
+     "description": "The owner linked the phone to adb on this machine: a step may put files in its gallery. Its serial is never here."
+    },
+    {
+     "name": "phones.lastSeen",
+     "anchor": "system-phones-lastseen",
+     "depth": 1,
+     "type": "string",
+     "required": false,
+     "description": "When it was last connected or seen (ISO 8601).",
+     "bounds": "matches `^\\d{4}-\\d{2}-\\d{2}T`",
+     "when": "when `files` is `true`"
+    },
+    {
+     "name": "defaults",
+     "anchor": "system-defaults",
+     "depth": 0,
+     "type": "object[]",
+     "required": true,
+     "description": "The machine's default provider of each kind of account (mind, browser, embeddings, database, speech, transcription), the needs that follow it and those that keep their own. A page shows them as they are, never computing them."
+    },
+    {
+     "name": "defaults.kind",
+     "anchor": "system-defaults-kind",
+     "depth": 1,
+     "type": "enum",
+     "required": true,
+     "description": "The kind of need: a kind of the account section.",
+     "values": [
+      "mind",
+      "browser",
+      "embeddings",
+      "database",
+      "speech",
+      "transcription"
+     ]
+    },
+    {
+     "name": "defaults.provider",
+     "anchor": "system-defaults-provider",
+     "depth": 1,
+     "type": "string",
+     "required": false,
+     "description": "The default: the owner's answer, else the default space's binding. Absent while none is chosen.",
+     "bounds": "matches `^[a-z][a-z0-9-]{0,31}$`"
+    },
+    {
+     "name": "defaults.tier",
+     "anchor": "system-defaults-tier",
+     "depth": 1,
+     "type": "enum",
+     "required": false,
+     "description": "A mind: the tier every need that follows asks for, when they all ask for one.",
+     "values": [
+      "light",
+      "mid",
+      "strong",
+      "strongest"
+     ]
+    },
+    {
+     "name": "defaults.follow",
+     "anchor": "system-defaults-follow",
+     "depth": 1,
+     "type": "object[]",
+     "required": true,
+     "description": "The needs that follow the default: changing it changes them, each with a new revision."
+    },
+    {
+     "name": "defaults.follow.instance",
+     "anchor": "system-defaults-follow-instance",
+     "depth": 2,
+     "type": "string",
+     "required": true,
+     "description": "The instance: `<space or machine>/<chart>[@<project>]`, a release of the document.",
+     "bounds": "matches `^[a-z][a-z0-9-]{1,31}\\/[a-z][a-z0-9-]{1,40}(?:@[a-z][a-z0-9-]{1,31})?$`"
+    },
+    {
+     "name": "defaults.follow.need",
+     "anchor": "system-defaults-follow-need",
+     "depth": 2,
+     "type": "string",
+     "required": true,
+     "description": "The need's id in its chart.",
+     "bounds": "matches `^[a-z][a-z0-9-]{0,31}$`"
+    },
+    {
+     "name": "defaults.follow.provider",
+     "anchor": "system-defaults-follow-provider",
+     "depth": 2,
+     "type": "string",
+     "required": true,
+     "description": "The provider it is bound to: the default, when there is one.",
+     "bounds": "matches `^[a-z][a-z0-9-]{0,31}$`"
+    },
+    {
+     "name": "defaults.follow.tier",
+     "anchor": "system-defaults-follow-tier",
+     "depth": 2,
+     "type": "enum",
+     "required": false,
+     "description": "A mind: the tier the need asks for.",
+     "values": [
+      "light",
+      "mid",
+      "strong",
+      "strongest"
+     ]
+    },
+    {
+     "name": "defaults.own",
+     "anchor": "system-defaults-own",
+     "depth": 1,
+     "type": "object[]",
+     "required": true,
+     "description": "The needs that keep their own provider, with why."
+    },
+    {
+     "name": "defaults.own.instance",
+     "anchor": "system-defaults-own-instance",
+     "depth": 2,
+     "type": "string",
+     "required": true,
+     "description": "The instance: `<space or machine>/<chart>[@<project>]`, a release of the document.",
+     "bounds": "matches `^[a-z][a-z0-9-]{1,31}\\/[a-z][a-z0-9-]{1,40}(?:@[a-z][a-z0-9-]{1,31})?$`"
+    },
+    {
+     "name": "defaults.own.need",
+     "anchor": "system-defaults-own-need",
+     "depth": 2,
+     "type": "string",
+     "required": true,
+     "description": "The need's id in its chart.",
+     "bounds": "matches `^[a-z][a-z0-9-]{0,31}$`"
+    },
+    {
+     "name": "defaults.own.provider",
+     "anchor": "system-defaults-own-provider",
+     "depth": 2,
+     "type": "string",
+     "required": true,
+     "description": "The provider it is bound to.",
+     "bounds": "matches `^[a-z][a-z0-9-]{0,31}$`"
+    },
+    {
+     "name": "defaults.own.tier",
+     "anchor": "system-defaults-own-tier",
+     "depth": 2,
+     "type": "enum",
+     "required": false,
+     "description": "A mind: the tier the need asks for (none for a pinned model).",
+     "values": [
+      "light",
+      "mid",
+      "strong",
+      "strongest"
+     ]
+    },
+    {
+     "name": "defaults.own.why",
+     "anchor": "system-defaults-own-why",
+     "depth": 2,
+     "type": "enum",
+     "required": true,
+     "description": "Why it keeps its own: `pinned` (its chart allows one provider or pins a model), `ask` (its chart asks each time), `space` (its workspace has its own default), `picked` (bound to another provider by hand).",
+     "values": [
+      "pinned",
+      "ask",
+      "space",
+      "picked"
+     ]
     }
    ]
   }

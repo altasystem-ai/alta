@@ -159,8 +159,8 @@
       "marketing-machine/budget": {
         "key": "marketing-machine/budget",
         "title": {
-          "en": "Budget, accounts and competitors",
-          "fr": "Budget, comptes et concurrents"
+          "en": "Budget and ad account",
+          "fr": "Budget et compte publicitaire"
         },
         "scope": "chart",
         "state": "empty",
@@ -170,12 +170,12 @@
         ],
         "max": 1500,
         "hint": {
-          "en": "The monthly ad budget and its currency, the ids of the Meta ad account and of the Instagram and TikTok accounts, and the competitors' accounts to watch.",
-          "fr": "Le budget mensuel de publicité et sa devise, les identifiants du compte publicitaire Meta et des comptes Instagram et TikTok, et les comptes des concurrents à suivre."
+          "en": "The monthly ad budget and its currency, and the id of the Meta ad account.",
+          "fr": "Le budget mensuel de publicité et sa devise, et l'identifiant du compte publicitaire Meta."
         },
         "ask": {
-          "en": "What may be spent on ads each month, on which accounts, and which competitors are worth watching?",
-          "fr": "Combien peut être dépensé en publicité chaque mois, sur quels comptes, et quels concurrents valent d'être suivis ?"
+          "en": "What may be spent on ads each month, and on which ad account?",
+          "fr": "Combien peut être dépensé en publicité chaque mois, et sur quel compte publicitaire ?"
         }
       },
       "marketing-machine/site": {
@@ -192,8 +192,8 @@
         ],
         "max": 800,
         "hint": {
-          "en": "The address of the site, the absolute path of the git folder that holds its source, the folder of its articles in it, and the Search Console property. For a Lovable site: the branch it syncs with GitHub (usually main) and the id of the Lovable project.",
-          "fr": "L'adresse du site, le chemin absolu du dossier git qui tient sa source, le dossier de ses articles dedans, et la propriété Search Console. Pour un site Lovable : la branche synchronisée avec GitHub (souvent main) et l'identifiant du projet Lovable."
+          "en": "The address of the site, the absolute path of the git folder that holds its source, the folder of its articles in it, the Search Console property (sc-domain:example.com) and the id of its Google Analytics property. For a Lovable site: the branch it syncs with GitHub (usually main) and the id of the Lovable project.",
+          "fr": "L'adresse du site, le chemin absolu du dossier git qui tient sa source, le dossier de ses articles dedans, la propriété Search Console (sc-domain:example.com) et l'identifiant de sa propriété Google Analytics. Pour un site Lovable : la branche synchronisée avec GitHub (souvent main) et l'identifiant du projet Lovable."
         },
         "ask": {
           "en": "Where is the source of the site kept (a git folder on this machine), where do its articles go, and is it a Lovable project (which branch, which project)?",

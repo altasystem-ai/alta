@@ -75,6 +75,68 @@ How the consent step names a tier, after the provider: "Thinking with the Claude
 const TIER_WORDS: Readonly<Record<MindTier, Text>>
 ```
 
+### `CONNECTION_KINDS` <Badge type="info" text="const" />
+
+The connections of a machine (RFC 0031): each one is a channel (where the agents talk with the owner, or messages
+they read), a source (where they read the owner's files, mail, calendar, notes; where they send files) or an account
+(what they think, speak, transcribe, browse or keep data with). Closed lists.
+
+```ts
+const CONNECTION_KINDS = ["channel", "source", "account"] as const
+```
+
+### `ConnectionKind` <Badge type="info" text="type" />
+
+```ts
+type ConnectionKind = (typeof CONNECTION_KINDS)[number];
+```
+
+### `DIRECTIONS` <Badge type="info" text="const" />
+
+What a connection is used for: `read` (the agents read from it), `talk` (they talk with the owner there), `send` (they put files there).
+
+```ts
+const DIRECTIONS = ["read", "talk", "send"] as const
+```
+
+### `Direction` <Badge type="info" text="type" />
+
+```ts
+type Direction = (typeof DIRECTIONS)[number];
+```
+
+### `KIND_DIRECTIONS` <Badge type="info" text="const" />
+
+The directions a connection of each kind may have: a channel reads or talks, a source reads or receives, an account none.
+
+```ts
+const KIND_DIRECTIONS: Readonly<Record<ConnectionKind, readonly Direction[]>>
+```
+
+### `NEED_CONNECTION` <Badge type="info" text="const" />
+
+The section of the machine's connections a provider of the table is in, by its need kind (RFC 0031 §2): a channel
+provider is a channel; every other one (a mind, a voice, a transcription, embeddings, a browser, a database) is an
+account.
+
+```ts
+const NEED_CONNECTION: Readonly<Record<NeedKind, ConnectionKind>>
+```
+
+### `CHANNEL_LAYOUTS` <Badge type="info" text="const" />
+
+How a channel provider's agents are laid out (RFC 0031 §3): one group per person, a topic per agent; or a private chat per agent, one bot each.
+
+```ts
+const CHANNEL_LAYOUTS = ["per-person", "per-agent"] as const
+```
+
+### `ChannelLayout` <Badge type="info" text="type" />
+
+```ts
+type ChannelLayout = (typeof CHANNEL_LAYOUTS)[number];
+```
+
 ### `MAX_SITES` <Badge type="info" text="const" />
 
 A browser need lists at most this many sites (one sign-in step each).
@@ -205,6 +267,13 @@ interface Provider {
    * alert file (`~/.config/alta/alert.json`, read by the engine's sender `pulse.py tell`). Absent: not an alert channel.
    */
   alert?: string;
+  /**
+   * A channel: what a connection of it can be used for (RFC 0031 §3), within `KIND_DIRECTIONS.channel`. Absent: `talk`
+   * only. Any other kind has none (an account).
+   */
+  directions?: readonly Direction[];
+  /** A channel whose agents can be laid out more than one way (RFC 0031 §3): the layouts it offers, the first the default. */
+  layouts?: readonly ChannelLayout[];
 }
 ```
 
@@ -273,6 +342,22 @@ const alertProvider = (channel: string): string => …
 
 ```ts
 const providersOf = (kind: NeedKind) => …
+```
+
+### `providerConnection` <Badge type="info" text="const" />
+
+The section of the machine's connections a provider is in (RFC 0031 §2), or undefined for an unknown id.
+
+```ts
+const providerConnection = (id: unknown): ConnectionKind | undefined => …
+```
+
+### `providerDirections` <Badge type="info" text="const" />
+
+What a connection of this provider can be used for (RFC 0031 §3): a channel's `directions` (`talk` when it says none); none for an account.
+
+```ts
+const providerDirections = (id: unknown): readonly Direction[] => …
 ```
 
 ### `tierModel` <Badge type="info" text="function" />
@@ -444,7 +529,8 @@ function ownerFromAnswers(a: Record<string, unknown> | null | undefined): Partia
 ### `ownerAnswer` <Badge type="info" text="function" />
 
 The keys of the engine's answers file that keep the owner's default of a kind (the inverse of ownerFromAnswers):
-what a `system` chart's need step writes. The browser has no key there.
+what a `system` chart's need step writes, and the machine's default when the owner changes it (RFC 0031 §6). The
+browser is kept by its provider id, the voice and the transcription by their provider's word.
 
 ```ts
 function ownerAnswer(kind: NeedKind, providerId: string): Record<string, string> | undefined

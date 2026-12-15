@@ -1,0 +1,125 @@
+// System › Machine (#system/machine): Alta OS itself, only as the routes already say it. Its version and update state
+// (GET /api/update, the Mac app's; "Check" asks the server to look), the system chart's release (the document), the
+// language of the pages (the switch the left bar has too), the guard's repair policy and alert channel (the document's
+// `repair` and `alert`, in the standard's words), what the server may do (the capabilities GET /api/game reports, each
+// turned on when the server starts), the owner's telemetry answer (GET /api/telemetry), and the first install (the
+// document's `setup`) with a link that opens its steps in Setup. No other change is offered here.
+import { useEffect, useState } from "react";
+import { alertText, statusWord, type CatalogChart, type SystemDocument } from "@altasystem/ui-core";
+import { tr, textIn, type Key, type Lang } from "../i18n/strings";
+import type { Session } from "../journey/session";
+import type { Update } from "../chrome/update";
+import { ActivityCap } from "./ActivityCap";
+
+/** The capabilities a page shows, in this order (server/lib/caps.mjs; `forge` and `pay` belong to an app). */
+export const SHOWN_CAPS = ["install", "flows", "ask", "repair", "setup"] as const;
+type Telemetry = { answered: boolean; answer: "yes" | "no" | null; enabled: boolean };
+
+/** The capabilities the server reports (GET /api/game `caps`), or undefined when it does not say. */
+export async function readCaps(session: Session): Promise<Record<string, boolean> | undefined> {
+  try {
+    const g = (await session.client.game()) as { caps?: Record<string, unknown> } | undefined;
+    const caps = g?.caps;
+    return caps && typeof caps === "object" ? Object.fromEntries(Object.entries(caps).filter(([, v]) => typeof v === "boolean")) as Record<string, boolean> : undefined;
+  } catch { return undefined; }
+}
+/** The owner's telemetry answer (GET /api/telemetry), or undefined without a server. */
+export async function readTelemetry(token: string | undefined, f: typeof fetch = fetch): Promise<Telemetry | undefined> {
+  if (!token) return undefined;
+  try {
+    const r = await f("/api/telemetry", { headers: { "X-Alta-Token": token } });
+    if (!r.ok) return undefined;
+    const t = (await r.json()) as Telemetry;
+    return typeof t?.answered === "boolean" ? t : undefined;
+  } catch { return undefined; }
+}
+
+function Row({ label, value, action }: { label: string; value: React.ReactNode; action?: React.ReactNode }) {
+  return (
+    <div className="system-kv-row">
+      <dt>{label}</dt>
+      <dd>{value}</dd>
+      <dd className="system-kv-act">{action}</dd>
+    </div>
+  );
+}
+
+export function MachinePage({ session, lang, setLang, doc, catalog, update, check }: {
+  session: Session; lang: Lang; setLang(l: Lang): void; doc: SystemDocument; catalog: CatalogChart[];
+  update: Update | null; check(): void;
+}) {
+  const [caps, setCaps] = useState<Record<string, boolean> | undefined>();
+  const [telemetry, setTelemetry] = useState<Telemetry | undefined>();
+  useEffect(() => {
+    let gone = false;
+    readCaps(session).then(c => { if (!gone) setCaps(c); });
+    readTelemetry(session.token).then(t => { if (!gone) setTelemetry(t); });
+    return () => { gone = true; };
+  }, [session]);
+  const systemChart = doc.releases.find(r => catalog.find(c => c.id === r.chart)?.kind === "system");
+  const setup = doc.setup;
+  const date = setup.at ? new Date(setup.at).toLocaleDateString(lang, { day: "numeric", month: "long", year: "numeric" }) : "";
+  const yes = (on: boolean) => tr(lang, on ? "system.machine.yes" : "system.machine.no");
+  return (
+    <>
+      <p className="eyebrow">{tr(lang, "system.crumb", { page: tr(lang, "nav.system.machine") })}</p>
+      <h1>{tr(lang, "system.machine.title")}</h1>
+      <p className="lead">{tr(lang, "system.machine.lead")}</p>
+      <div className="system-columns">
+        <div>
+          <section className="system-section" aria-labelledby="machine-os">
+            <h2 className="system-sec" id="machine-os">{tr(lang, "system.machine.altaOs")}</h2>
+            <dl className="system-kv">
+              {update && (
+                <Row label={tr(lang, "system.machine.version")}
+                  value={<><span className="system-dot" data-ok={update.state !== "error" ? "" : undefined} aria-hidden="true" />{[update.current,
+                    update.state === "available" && update.latest ? tr(lang, "system.version.available", { version: update.latest.version })
+                      : update.state === "idle" && update.checkedAt ? tr(lang, "system.version.upToDate") : ""].filter(Boolean).join(" · ")}</>}
+                  action={update.state === "idle" ? <button type="button" className="system-link" onClick={check}>{tr(lang, "system.machine.check")}</button> : undefined} />
+              )}
+              {systemChart && (
+                <Row label={tr(lang, "system.machine.chart")}
+                  value={<><span className="system-dot" data-ok={systemChart.health === "healthy" ? "" : undefined} aria-hidden="true" />{`${textIn(catalog.find(c => c.id === systemChart.chart)?.title ?? systemChart.chart, lang)} ${systemChart.version} · ${statusWord("health", systemChart.health, lang)}`}</>} />
+              )}
+              <Row label={tr(lang, "system.machine.language")} value={tr(lang, "system.machine.languageName")}
+                action={<button type="button" className="system-link" lang={lang === "en" ? "fr" : "en"} aria-label={tr(lang, "system.machine.languageChangeLabel")} onClick={() => setLang(lang === "en" ? "fr" : "en")}>{tr(lang, "system.machine.languageChange")}</button>} />
+            </dl>
+          </section>
+          <section className="system-section" aria-labelledby="machine-setup">
+            <h2 className="system-sec" id="machine-setup">{tr(lang, "system.machine.setup")}</h2>
+            <div className="system-runs" data-done={setup.done ? "" : undefined}>
+              <div className="system-todo-words">
+                <b>{setup.done && date ? tr(lang, "system.machine.setupDone", { date }) : tr(lang, "system.machine.setupLeft", { done: setup.steps - setup.left, steps: setup.steps })}</b>
+                <small>{tr(lang, "system.machine.setupSteps", { steps: setup.steps })}</small>
+              </div>
+              {systemChart && <a className="system-link" href={`#setup/${systemChart.chart}`}>{tr(lang, "system.machine.setupOpen")}</a>}
+            </div>
+          </section>
+        </div>
+        <div>
+          <section className="system-section" aria-labelledby="machine-guard">
+            <h2 className="system-sec" id="machine-guard">{tr(lang, "system.machine.guard")}</h2>
+            <dl className="system-kv">
+              <Row label={tr(lang, "system.machine.repairs")} value={tr(lang, `system.machine.repair.${doc.repair}` as Key)} />
+              <Row label={tr(lang, "system.machine.alerts")} value={alertText(doc.alert, lang)} />
+            </dl>
+          </section>
+          <ActivityCap lang={lang} session={session} />
+          {(caps || telemetry) && (
+            <section className="system-section" aria-labelledby="machine-caps">
+              <h2 className="system-sec" id="machine-caps">{tr(lang, "system.machine.caps")}</h2>
+              <dl className="system-kv">
+                {caps && SHOWN_CAPS.filter(c => c in caps).map(c => <Row key={c} label={tr(lang, `system.machine.cap.${c}` as Key)} value={yes(caps[c])} />)}
+                {telemetry && (
+                  <Row label={tr(lang, "system.machine.telemetry")}
+                    value={tr(lang, !telemetry.answered ? "system.machine.telemetry.unanswered" : telemetry.enabled ? "system.machine.telemetry.on" : "system.machine.telemetry.off")} />
+                )}
+              </dl>
+              {caps && <p className="system-quiet system-note">{tr(lang, "system.machine.capsNote")}</p>}
+            </section>
+          )}
+        </div>
+      </div>
+    </>
+  );
+}

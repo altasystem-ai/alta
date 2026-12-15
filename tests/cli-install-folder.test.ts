@@ -27,7 +27,7 @@ describe("isFolderArg", () => {
     expect(isFolderArg("..", d)).toBe(true);
     expect(isFolderArg("My_Chart", d)).toBe(true);
     expect(isFolderArg("morning-brief", d)).toBe(false);
-    expect(isFolderArg("video-editor", d)).toBe(false);
+    expect(isFolderArg("teaser-editor", d)).toBe(false);
   });
 });
 
@@ -55,7 +55,7 @@ describe("alta install <folder>, through the server", () => {
 
   beforeAll(async () => {
     mkdirSync(charts, { recursive: true });
-    cpSync(join(ROOT, "examples/chart-agent/video-editor"), join(charts, "video-editor"), { recursive: true });
+    cpSync(join(ROOT, "examples/chart-agent/teaser-editor"), join(charts, "teaser-editor"), { recursive: true });
     const os = join(home, ".local/state/alta/charts/alta-os");
     mkdirSync(os, { recursive: true });
     writeFileSync(join(os, "release.json"), JSON.stringify({ chart: "alta-os", version: "0.1.0", revision: 1, installedAt: new Date().toISOString(), conditions: {}, folder: join(ROOT, "engine") }));
@@ -122,10 +122,10 @@ describe("alta install <folder>, through the server", () => {
   it("refuses an id the server reads from another folder, before copying anything", async () => {
     // A chart of ALTA_CHARTS (the folder is named after the id, as alta lint wants).
     const mine = (id: string) => { const d = join(work, "shadow", id); cpSync(join(work, "morning-brief"), d, { recursive: true }); setChart(d, { id }); return `./shadow/${id}`; };
-    const a = await alta("install", mine("video-editor"), "--server", base);
+    const a = await alta("install", mine("teaser-editor"), "--server", base);
     expect(a.code, a.out + a.err).toBe(1);
-    expect(a.err).toMatch(/the id video-editor is taken by a chart of a folder of ALTA_CHARTS: .*Change "id" in chart\.json.*Nothing was copied/);
-    expect(existsSync(join(local, "video-editor"))).toBe(false);
+    expect(a.err).toMatch(/the id teaser-editor is taken by a chart of a folder of ALTA_CHARTS: .*Change "id" in chart\.json.*Nothing was copied/);
+    expect(existsSync(join(local, "teaser-editor"))).toBe(false);
     // A chart of Alta OS itself.
     const b = await alta("install", mine("briefing"), "--server", base);
     expect(b.code, b.out + b.err).toBe(1);

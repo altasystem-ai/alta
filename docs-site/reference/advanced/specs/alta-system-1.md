@@ -9,7 +9,8 @@ type: "reference"
 
 Code: [`core/system/document.ts`](/reference/advanced/core-api/system-document) (the types, the closed lists, the table from the conditions to health, the roll-up,
 the object ids, `systemProblems` and `checkSystem`), `packages/sdk/src/schemas.ts` (the JSON Schema
-[`docs/standards/schemas/alta.system.schema.json`](https://github.com/altasystem-ai/alta/blob/main/docs/standards/schemas/alta.system.schema.json)). Tests: [`tests/system-document.test.ts`](https://github.com/altasystem-ai/alta/blob/main/tests/system-document.test.ts), [`tests/system-lint.test.ts`](https://github.com/altasystem-ai/alta/blob/main/tests/system-lint.test.ts).
+[`docs/standards/schemas/alta.system.schema.json`](https://github.com/altasystem-ai/alta/blob/main/docs/standards/schemas/alta.system.schema.json)), [`core/system/connections.ts`](/reference/advanced/core-api/system-connections) (the machine's connections and its
+first setup, RFC 0031), [`core/system/defaults.ts`](/reference/advanced/core-api/system-defaults) (the machine's default provider of each kind of account). Tests: [`tests/system-document.test.ts`](https://github.com/altasystem-ai/alta/blob/main/tests/system-document.test.ts), [`tests/system-lint.test.ts`](https://github.com/altasystem-ai/alta/blob/main/tests/system-lint.test.ts), [`tests/connections.test.ts`](https://github.com/altasystem-ai/alta/blob/main/tests/connections.test.ts), [`tests/system-binding.test.ts`](https://github.com/altasystem-ai/alta/blob/main/tests/system-binding.test.ts).
 Examples: [`examples/system/system.json`](https://github.com/altasystem-ai/alta/blob/main/examples/system/system.json), [`examples/system/system-spaces.json`](https://github.com/altasystem-ai/alta/blob/main/examples/system/system-spaces.json) (a machine of two spaces).
 
 Status: **alpha**. This format can still change before its 1.0; a change follows the versioning rules of the project
@@ -76,7 +77,8 @@ With `--demo`, the route serves the demo document [`content/demo/system.demo.jso
 
 ```json
 { "format": "alta.system/1", "at": "2026-12-07T13:40:00Z", "target": "mac-mini", "repair": "auto",
-  "alert": { "status": "ready", "provider": "telegram" }, "spaces": [ … ], "releases": [ … ], "outside": [ … ], "todo": [ … ] }
+  "alert": { "status": "ready", "provider": "telegram" }, "spaces": [ … ], "releases": [ … ], "connections": [ … ],
+  "setup": { "done": true, "at": "2026-11-28T10:42:00Z", "steps": 8, "left": 0 }, "defaults": [ … ], "outside": [ … ], "todo": [ … ] }
 ```
 
 | Field | Required | Rule |
@@ -88,8 +90,12 @@ With `--demo`, the route serves the demo document [`content/demo/system.demo.jso
 | `alert` | yes | where the guard tells the owner outside the apps: `{ status, provider? }` (below) |
 | `spaces` | yes | the machine's spaces ([alta-spaces-0.1](alta-spaces-0.1)), `default` first (section 3a) |
 | `releases` | yes | one entry per installed chart instance (section 3), possibly empty |
+| `connections` | yes | what the machine is connected to: its channels, sources and accounts (section 3b), possibly empty |
+| `setup` | yes | how far the machine's first setup is, and whether it was ever done (section 3c) |
+| `defaults` | yes | which provider each kind of account goes to by default, who follows it and who keeps their own (section 3d), possibly empty |
 | `outside` | no | what the runtime holds with no owner label (section 7) |
 | `todo` | yes | what is left to do (section 6), possibly empty |
+| `phones` | no | the phones paired to the machine's runtime (section 3e); absent when it reaches none or cannot tell |
 
 `alert` is read from the owner's alert file (`~/.config/alta/alert.json`, [alta-chart-0.1](alta-chart-0.1) §13
 "Telling"), its channel only, never the destination nor where the token is kept:
@@ -229,6 +235,7 @@ reason of a difference has English and French words in `content/copy/<lang>/syst
 | `revision` | yes | the release record's revision, an integer from 1 |
 | `pinned` | no | `true` when the release is pinned; absent otherwise |
 | `observedRevision` | no | the revision the runtime's objects carry, an integer from 1, **only** when it is not `revision` |
+| `members` | no | a bundle's members (RFC 0037): one entry per chart it lists, in its order, `{ chart, optional?, installed, version?, sync?, health? }`; `installed` says whether the machine has that chart's instance in the bundle's space (or the machine scope), and then its version and axes. Absent for any other chart |
 | `target` | yes | the machine the release is on (section 5) |
 | `sync`, `health` | yes | the roll-up of its objects (below) |
 | `objects` | yes | what the release put on the machine (section 4), possibly empty |
@@ -257,7 +264,8 @@ A release whose `sync` or `health` is not its roll-up is refused (`system.status
 ```
 spaces: [ { id, title, sync, health, roles: { <role>: { chart, agent, through? } }, missing?: [ { chart, role } ],
             idle?: [ { chart, role } ], knowledge?,
-            talk?: [ { id, title, provider, for } ], projects?: [ { id, title, sync, health } ] } ]
+            talk?: [ { id, title, provider, for } ], channels?: [ { provider, uses, layout? } ],
+            projects?: [ { id, title, sync, health } ] } ]
 ```
 
 | Field | Required | Rule |
@@ -270,6 +278,7 @@ spaces: [ { id, title, sync, health, roles: { <role>: { chart, agent, through? }
 | `idle` | no | a role an instance of the space requires that the main agent holds with no `through`: the main agent leads by role, but no release gives it the work of that role (a thread to it is refused, `LeadIdle`); a page says so and offers the release that would give it; absent when none |
 | `knowledge` | no | what the space knows ([alta-knowledge-0.1](alta-knowledge-0.1) §9): the states of its blocks and counts of its documents, never a text; absent when no chart of the space declares knowledge and the space keeps no block or document |
 | `talk` | no | its channel groups, as the spaces file names them ([alta-spaces-0.1](alta-spaces-0.1) §3): 1 to 4, each `{ id, title, provider, for }` (`for`: `lead`, `members` or `all`), never a group's address; absent when the space has none. A page offers them where a channel need of an instance of the space goes to a group |
+| `channels` | no | what the space uses each channel provider for, as the spaces file keeps it ([alta-spaces-0.1](alta-spaces-0.1) §3): 1 to 8, each `{ provider, uses, layout? }` (`uses`: `talk`, `read` or both; `layout`: `per-person` or `per-agent`, for a provider that has layouts); absent when the space says none (`system.space`) |
 | `projects` | no | its projects ([alta-spaces-0.1](alta-spaces-0.1) §9), in the spaces file's order: 1 to 32, each `{ id, title, sync, health }`, the axes the worst of its project instances' (`unknown` with none); **never a path**; absent when the space has none. A project's instances count in its space's axes too |
 
 A release, a todo or an object of a space that is not listed, a holder or a missing role whose chart is no release
@@ -284,16 +293,167 @@ knowledge: {
               change?: true, reason?: "SealInvalid" | "NoDeclarer", since } ]
   documents: { total, stale, disputed, bytes }
   search: "words" | "meaning"
+  meaning?: { provider: "ollama" | "openai" | "voyage", since?, pending }   with search meaning only
   full?: true
 }
 ```
 
-`state` is `blockState` of the profile ([`core/knowledge/profile.ts`](/reference/advanced/core-api/knowledge-profile)), the seal checked: a confirmed text whose seal does
+`search` is `meaning` once the owner turned the search by meaning of the space on (alta-knowledge-0.1 §4); `meaning`
+then says its provider, since when, and how many documents still wait to be sent to it (`pending`). `state` is `blockState` of the profile ([`core/knowledge/profile.ts`](/reference/advanced/core-api/knowledge-profile)), the seal checked: a confirmed text whose seal does
 not hold is `proposed` with `reason: "SealInvalid"`; `NoDeclarer` is a block no chart of the space declares any more.
 `change` is only on a confirmed block a newer proposal waits beside. `since` is when the block came to its state (the
 confirmation, the proposal, the last decline or clear, else when the space's knowledge was made). `documents` counts
 the index with the statuses of alta-knowledge-0.1 §5 (`stale` and `disputed` among `total`); `full` says a limit of
 the space is reached. A closed list out of its values is `system.status`; a key twice is `system.id`.
+
+## 3b. Connections
+
+Proposal: RFC 0031 (`rfcs/0031-machine-connections.md`). Code: [`core/system/connections.ts`](/reference/advanced/core-api/system-connections) (`connectionRows`,
+`todoConnection`, `connectionsProblems`).
+
+What the machine is connected to, for a settings page that lists its channels, its sources and its accounts, each with
+what uses it. The server builds the rows; a page never computes them.
+
+```
+connections: [ {
+  id: "provider/<provider id>" | "chart/<chart id>[@<space>]" | "sites/<space>"
+  kind: "channel" | "source" | "account"
+  provider?: <provider id>                                 a provider of the table: its id says it
+  chart?: <chart id>                                       a connector chart: its id says it
+  title: Text
+  directions: { can: Direction[], uses: Direction[] }      uses within can
+  status: "connected" | "available" | "soon"
+  health?: <health>, reason?: <reason>                     connected only
+  from?: "owner" | "setup" | <chart id>                    connected only, required there
+  usedBy: [ "<space or machine>/<chart>[@<project>]" ]     the instances that use it; empty unless connected
+  space?: <space id>                                       a connector installed in a space, a space's sites
+  detail?: Text                                            one sentence of the server
+} ]
+```
+
+| Field | Required | Rule |
+|---|---|---|
+| `id` | yes | `provider/<provider id>` for a provider of the table ([alta-chart-0.1](alta-chart-0.1) §4a), `chart/<chart id>` for a connector chart ([alta-chart-0.1](alta-chart-0.1) §3c), `chart/<chart id>@<space>` for one installed in a space, `sites/<space>` for the sites a space's browser is signed in to; each once (`CONNECTION_ID`) |
+| `kind` | yes | `channel`, `source` or `account`: a provider's from its need kind (`NEED_CONNECTION`), a chart's from its `connects`, a space's sites `source` |
+| `provider`, `chart` | one of them, as the id says | the provider or the chart the id names; neither for a space's sites |
+| `title` | yes | the provider's name, the chart's title, or the fixed words "Sites of the agents' browser" / « Sites du navigateur des agents » |
+| `directions` | yes | `can`: what it can be used for (`read`, `talk` for a channel; `read`, `send` for a source; none for an account), a provider's exactly its row's; `uses`: what it is used for, within `can`, empty unless connected |
+| `status` | yes | `connected`, `available` (it can be set up on this machine) or `soon` (an announced connector chart only) |
+| `health`, `reason` | no | connected only: the worst of the objects bound to it, or the release's for a chart; a reason only with a health that is not `healthy` |
+| `from` | connected: yes | who set it up: `setup` (the system chart), `owner`, or the id of the chart that brought it; absent on a row that is not connected |
+| `usedBy` | yes | the instances that use it, each once, each a release of the document; empty unless connected |
+| `space` | no | the space of a connector installed in a space, or of a space's sites; a space of the document |
+| `detail` | no | one sentence, 160 characters at most in each language: where a provider runs ("On this machine: nothing leaves it." / « Sur cette machine : rien n'en sort. », "Online, through Claude." / « En ligne, par Claude. »), a connector's `summary`, how many sites a browser keeps ("Signed in to 3 sites." / « Connecté à 3 sites. »); never an `@`, a `://`, a token-like word or a long number |
+
+How the server builds them:
+
+- **A provider bound by a release**, or that a space says it uses (`channels`): `connected`. `usedBy`: the instances
+  bound to it. `from`: `setup` when the system chart binds it, else `owner` when a space's `bindings` or `channels`
+  names it, else the first chart, by id, bound to it. A channel's `uses` are those its spaces say, `talk` when none says.
+- **A provider bound by none**: `available` only when this machine can carry it (`hostCarries`); an opt-in provider is
+  never offered here.
+- **A provider a connector chart puts on the machine** (a provider row's `chart`: the voice of `local-voice`, the
+  transcription of `local-transcription`) is that chart's row, never one of its own; the instances bound to it are in
+  the chart's `usedBy`.
+- **A connector chart installed**: `connected`, one row per instance, its health the release's, `uses` all its
+  `directions`, `usedBy` the instances that require it (in its space, or anywhere for one of the machine scope),
+  `from` the first of them (`setup` for the system chart), else `owner`.
+- **A connector chart of the catalog with no release**: `available`, or `soon` when it is announced.
+- **A space's sites**: `connected`, `uses: ["read"]`, `from: "owner"`, used by the instances of the space bound to a
+  browser; `detail` says how many sites, never which.
+
+Order: channels, then sources, then accounts; in each, the connected first, then the available, then those to come;
+providers in the table's order before charts.
+
+A todo about a connection says which (`connection`, section 6). Every problem is `system.connection`; a value outside
+a closed list is `system.status`, an unknown key `system.key`.
+
+## 3c. Setup
+
+```
+setup: { done: boolean, at?: ISO date, steps: number, left: number }
+```
+
+| Field | Rule |
+|---|---|
+| `steps` | the parts of the system chart's install: its own `parts` whose `when` holds against its release's values (before it is installed, against the defaults of the catalog's system chart) |
+| `left` | those whose condition in the release record ([alta-chart-0.1](alta-chart-0.1) §14, `part-<id>`) is not `Ready`; all of them with no release; never more than `steps` |
+| `done` | true once every part was `Ready` at once, and true from then on, whatever drifts later |
+| `at` | when it was first done; required when `done`, absent otherwise |
+
+The server keeps the moment in its own state, `~/.local/state/alta/setup.json` (`{ doneAt }`, mode 600), written once,
+the first time it writes a document whose setup is done, and never rewritten (`setupState`, `readSetupDone`). A menu
+hides the first setup when `setup.done` is true, without computing anything. Every problem is `system.setup`.
+
+## 3d. Defaults
+
+Proposal: RFC 0031 §6. Code: [`core/system/defaults.ts`](/reference/advanced/core-api/system-defaults) (`defaultRows`, `machineDefault`, `bindingChoices`,
+`defaultsProblems`).
+
+Which provider each kind of account goes to by default on this machine, which instances follow that default and which
+keep their own, and why: what a settings page shows as "which does what" and "an agent on its own". The server builds
+the rows from the release records, the owner's answers file and the spaces file; a page never computes them.
+
+```
+defaults: [ {
+  kind: "mind" | "browser" | "embeddings" | "database" | "speech" | "transcription"
+  provider?: <provider id>                       the machine's default of the kind; absent: none chosen yet
+  tier?: "light" | "mid" | "strong" | "strongest" a mind: the tier every need that follows asks for, when they agree
+  follow: [ { instance, need, provider, tier? } ]   the needs that follow the default
+  own: [ { instance, need, provider, tier?, why } ] the needs that keep their own provider
+} ]
+```
+
+| Field | Required | Rule |
+|---|---|---|
+| `kind` | yes | a need kind whose connections are accounts (`DEFAULT_KINDS`: every kind but `channel`, whose default is the channel's own page); each kind once, in the order of the need kinds |
+| `provider` | no | a provider of the kind: the owner's answer ([alta-chart-0.1](alta-chart-0.1) §4a, the answers file), else the binding of the kind the `default` space keeps ([alta-spaces-0.1](alta-spaces-0.1)) |
+| `tier` | no | a mind only: the tier of `MIND_TIERS` every need of `follow` asks for, when there is one |
+| `follow` | yes | each need bound to a provider that neither keeps its own nor pins it; bound to `provider` when there is one |
+| `own` | yes | each need bound to a provider that keeps its own, with `why` (below) |
+| `instance` | yes | `<space or machine>/<chart>[@<project>]`, a release of the document |
+| `need` | yes | the need's id in its chart; an instance and a need listed once in a row |
+| `provider` (of a need) | yes | the provider its release is bound to, of the row's kind |
+| `tier` (of a need) | no | a mind that asks for a tier (no pinned `model`): the tier it asks for, `mid` when it says none |
+| `why` | `own` only | `pinned` its chart allows one provider of the whole table or pins a `model`; `ask` its chart says `reuse: "ask"`; `space` its space (other than the machine) has its own default of the kind, or `default` has another than the machine's; `picked` it is bound to another provider than the default |
+
+A row is listed when the kind has a default or a need bound to one of its providers. A need bound to `none` (an
+optional need left out) is in neither list.
+
+A change of a default is planned and agreed to by the owner, never computed by a page
+([runs-routes-checks](runs-routes-checks), `POST /api/system/binding/plan`, `POST /api/system/binding`; the CLI
+`alta system bind <kind> <provider>`): the owner's answer is written (and the `default` space's binding of the kind,
+when it keeps one), then every instance of `follow` gets a new revision bound to the new provider, through the same
+plan as a change of one chart's need ([alta-chart-0.1](alta-chart-0.1) §14). The instances of `own` keep theirs.
+
+Every problem is `system.defaults`; a value outside a closed list (`kind`, `tier`, `why`) is `system.status`, an
+unknown key `system.key`.
+
+## 3e. Phones
+
+Proposal: RFC 0036 (`rfcs/0036-phones.md`). Code: [`core/phones/phone.ts`](/reference/advanced/core-api/phones-phone) (`phoneRows`, `phonesProblems`),
+[`server/system/document.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/system/document.mjs) (`observePhones`).
+
+The devices paired to the machine's runtime whose screen an agent of a step may drive (alta-flow-0.1 §4.1), for a
+settings page that lists them. The server reads them through the adapter's verb `phones`
+([alta-runtime-0.1](alta-runtime-0.1) §3.3, read only) at each round; a page never asks the runtime.
+
+```
+phones: [ { id, name, model?, connected: boolean, accessibility: boolean, files?: true, lastSeen?: ISO date } ]
+```
+
+| Field | Rule |
+|---|---|
+| `id` | the runtime's id of the device, 128 characters at most, each once |
+| `name` | its name, as the owner gave it on the device or the runtime, 64 characters at most |
+| `model` | its model, as the device says it |
+| `connected` | reachable now |
+| `accessibility` | it can be seen and acted on: the owner turned its screen control on (OpenClaw: the Android app's Accessibility Control) |
+| `files` | the owner linked it to adb on this machine (the executor `phone.link`): a step may put files in its gallery (alta-flow-0.1 §4.1 `phone.files`, RFC 0036 §7). Its serial, which may be an address of the local network, is never here |
+| `lastSeen` | when it was last connected or seen |
+
+Absent when the runtime has no verb `phones`, fails, or cannot tell; `[]` when it answers none. Never an address, an
+account or what the screen shows. Every problem is `system.phone`, an unknown key `system.key`.
 
 ## 4. Objects
 
@@ -360,7 +520,8 @@ object's own `kind`, and appear once in the document (`system.id`).
 ## 6. `todo`
 
 ```
-todo: [ { chart, space, project?, step, title: Text, why: Reason, needs: "person" | "money" | "data", objects?: [ <object id> ] } ]
+todo: [ { chart, space, project?, step, title: Text, why: Reason, needs: "person" | "money" | "data", objects?: [ <object id> ],
+          connection?: <connection id> } ]
 ```
 
 A todo is a step of the chart's install plan to do again (`installPlan`, [alta-chart-0.1](alta-chart-0.1)
@@ -375,6 +536,7 @@ A todo is a step of the chart's install plan to do again (`installPlan`, [alta-c
 | `title` | what to do, in words, in English and French; it addresses nobody ("Relier la tablette", not "Relier ta tablette") |
 | `why` | a reason (section 2) |
 | `needs` | why it is not done by itself: a `person` must act, it costs `money`, or it touches `data` |
+| `connection` | optional: the connection the todo is about (section 3b), an id of `connections`: every todo of a connector chart; a sign-in step of a provider of the table (`signin-need-telegram`); a `need-<id>` or `part-bind-need-<id>` step whose need is bound to a provider (`todoConnection`). A settings page shows the todo beside its connection (`system.connection` when it is no id of `connections`) |
 | `objects` | optional: what the todo is about, the ids of its release's objects that make it one (missing, changed or failing), in the order of the causes, 1 to 64 (`TODO_OBJECTS_MAX`); absent when no object does (a value with no answer, an unfinished step). A page shows what is missing by these objects' titles, never by computing it (`system.id` when one is not an object of the todo's release, or is listed twice) |
 
 Where a todo comes from (`releaseTodos`, [`core/system/todo.ts`](/reference/advanced/core-api/system-todo)), in this order; the first cause of a step gives its
@@ -411,8 +573,10 @@ it is empty.
 
 ## 8. What the document holds, and never holds
 
-Chart ids, object ids and titles, statuses, an automation's last run, the machine's name, and the names of what runs
-outside any chart. Never a value of a release, a file's content, a secret, an account, an e-mail or a model name.
+Chart ids, object ids and titles, statuses, an automation's last run, the machine's name, the names of what runs
+outside any chart, and the machine's connections by provider, chart and instance ids. Never a value of a release, a
+file's content, a secret, an account, an e-mail, a model name, a group's or a site's address (a space's sites are
+counted, never named).
 
 ## 9. Validator
 
@@ -432,6 +596,10 @@ document by its `format` and checks it with the same function.
 | `system.project` | a space's `projects`: their shape, a key other than `id`, `title`, `sync`, `health` (a `path` above all), an id twice, a title, a status, axes that are not the roll-up of its instances; a release's or a todo's `project` that is no project of its space; an object id whose project is not its release's |
 | `system.todo-step` | a `step` that is not a generated step id, or one space, chart and step listed twice |
 | `system.diff` | a `synced` object whose `wanted` and `seen` differ |
+| `system.connection` | the document's `connections` (section 3b): an id that does not follow the grammar or is listed twice, a `provider`, `chart` or `space` the id does not name, a provider's kind or `can` that is not its row's, a direction its kind does not have or listed twice, `uses` outside `can`, `health`, `reason`, `from`, `uses` or `usedBy` on a row that is not connected, `from` missing on one that is, an instance that is no release of the document, a `detail` too long or that looks like an address or a token; a todo's `connection` that is no id of `connections` |
+| `system.phone` | the document's `phones` (section 3e): not a list, an id missing or listed twice, a name or a model too long, `connected` or `accessibility` not a boolean, `files` other than true, `lastSeen` not a date |
+| `system.setup` | the document's `setup` (section 3c): `done` not a boolean, `steps` or `left` not a whole number, `left` above `steps`, `at` missing when done or given when not |
+| `system.defaults` | the document's `defaults` (section 3d): not a list, a row that is not an object, a kind listed twice, a `provider` that is not of the row's kind, a `tier` on a kind other than a mind, `follow` or `own` not a list, an `instance` that does not follow the grammar or is no release of the document, a `need` that is not a need id, an instance and a need listed twice in a row, a need bound to a provider of another kind, a need of `follow` bound to another provider than the row's |
 
 Each rule has its fix and its section on the errors page of the docs (`packages/sdk/src/rules.ts`).
 

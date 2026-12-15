@@ -92,6 +92,7 @@ Rules (`checkRuntime`, rule ids `runtime.*`):
 | `mind.choice` | let each agent think with its own mind |
 | `mind.local` | think with a model on the machine |
 | `transcription` | transcribe voice notes with a program of the machine (`bind { kind: "transcription" }`) |
+| `phones` | list the phones paired to it and, on one whose owner turned its screen control on, see the screen and do one act (the verbs `phones`, `phone.see`, `phone.act`, section 3.3; RFC 0036) |
 
 Levels: `native`, the runtime does it itself; `assisted`, the adapter does it for the runtime (a job of the guard loop
 that fires an automation, a file the adapter keeps in step); `none`, it cannot.
@@ -102,7 +103,7 @@ that fires an automation, a file the adapter keeps in step); `none`, it cannot.
 |---|---|
 | `runtime` | `>=2026.11.0` |
 | `local` | `true` (the Gateway runs on the machine) |
-| `capabilities` | every one `native` |
+| `capabilities` | every one `native` (`phones`: OpenClaw's Android app, with its Accessibility Control on; section 3.3) |
 | `provides` | mind `claude`, `codex`, `local`; channel `telegram`, `inbox`; browser: the providers of the browser need |
 | `repairs` | `service.restart`, `runtime.recover`, `channel.reconnect`, `signin.refresh`, `automation.rerun` |
 | `tools` | one OpenClaw tool per unit (`fs.read` → `read`, `shell.run` → `exec`, `runtime.admin` → `gateway`, `openclaw`…); MCP `{server}__{tool}` |
@@ -170,8 +171,10 @@ selects it for the runtime's own program (`profile.env`).
 
 ## 3. The verbs
 
-An adapter answers twelve verbs, and two it may leave out: `observe` (section 3.2) and `mcp.set` (an MCP server of a
-chart, alta-chart §10a; an adapter without it cannot connect one, and the step says the runtime does not answer it). Every input and every output is JSON (it survives `JSON.parse(JSON.stringify(x))`
+An adapter answers twelve verbs, and five it may leave out: `observe` (section 3.2), `mcp.set` (an MCP server of a
+chart, alta-chart §10a; an adapter without it cannot connect one, and the step says the runtime does not answer it),
+and the three verbs of phones, `phones`, `phone.see` and `phone.act` (section 3.3), which go with the capability
+`phones`: an adapter that says `phones: "none"` leaves them out. Every input and every output is JSON (it survives `JSON.parse(JSON.stringify(x))`
 unchanged): today the adapter `openclaw` is called in the server's process, through exactly this contract; an adapter
 in another process will be called over JSON-RPC on standard input and output with the same messages. A verb that writes
 has three modes, as a part has (alta-chart §11): `plan` (reads the live state, returns the plan card, writes nothing),
@@ -450,6 +453,54 @@ Rules, for every adapter:
 - **Closed lists.** An adapter accepts only the inputs above; it never runs anything a chart names as code (the `x-<id>`
   block is data the adapter reads, section 7).
 
+### 3.3 Phones: `phones`, `phone.see`, `phone.act`
+
+Proposal: RFC 0036 (`rfcs/0036-phones.md`). A **phone** is a device paired to the runtime whose screen an agent may
+see and act on. The runtime holds the pairing; Alta holds the guards (the step's lease, [alta-flow-0.1](alta-flow-0.1.md)
+§4 `phone`, served by `phone.see` and `phone.act` of Alta's own server). These three verbs are called by the server
+only: never by a chart, a step or an agent.
+
+| Verb | Writes | Input | Output |
+|---|---|---|---|
+| `phones` | no | `{}` | `{ phones: Phone[] }`, or `"unknown"` when the runtime cannot tell (it does not answer) |
+| `phone.see` | no | `{ node }` | `Screen`, or `{ error, code }` |
+| `phone.act` | the phone, never the machine | `{ node, snapshotId, action }` | `{ code, message? }`, or `{ error, code }` |
+
+```
+Phone {
+  id: string                                the runtime's id of the device (OpenClaw: its node id)
+  name: string                              its name as the owner gave it, 64 characters at most
+  model?: string                            its model, as the device says it
+  connected: boolean                        reachable now
+  accessibility: boolean                    it declares the screen's two commands: it can be seen and acted on
+  lastSeen?: ISO date                       when it was last connected or seen
+}
+Screen {
+  snapshotId: string                        names this observation; an act names the one it was drawn from
+  package: string | null                    the app in front (an Android package id)
+  windowTitle?: string | null
+  nodes: { ref, parentRef?, role, text?, contentDescription?, viewId?, bounds: [l, t, r, b],
+           flags: { clickable?, enabled?, focused?, password?, … }, actions: string[] }[]    400 at most
+}
+Action =                                    one act, the closed list of the phone's own command
+  { type: "activate", ref } | { type: "set_text", ref, text } | { type: "scroll", ref, direction: "forward" | "backward" }
+  | { type: "tap", x, y } | { type: "swipe", x1, y1, x2, y2, durationMs }
+  | { type: "global_action", name: "back" | "home" | "recents" | "notifications" } | { type: "wait", ms }
+```
+
+`phone.act` answers the phone's own outcome: `code` `ok`, or one that asks for a new observation (`target_stale`,
+`target_not_found`, `secure_content`, `package_changed`), or another the phone said; the adapter never retries an
+act. A device that cannot be reached is `{ error, code: "PhoneUnreachable" }`. `phone.act` has one mode, `apply`: the
+owner's agreement is the step's (its `phone` and its `covers`, reviewed by a person, RFC 0036), held by the server's
+guards before the verb is called; it changes nothing on the machine.
+
+OpenClaw: a phone is a node of its Gateway whose platform or device family is Android, read from `openclaw nodes
+status --json` (read only); `accessibility` is true when the node declares both `mobile.ui.observe` and
+`mobile.ui.act` (OpenClaw's Android app declares them only while its Accessibility Control is on). `phone.see` is
+`openclaw nodes invoke --node <id> --command mobile.ui.observe --params {}`, `phone.act` the same with `mobile.ui.act`
+and `--params {"snapshotId":…,"action":…}`: a constant argv, the JSON one argument, never a shell. The answer of
+`nodes invoke` is `{ ok, payload | payloadJSON }`. Verified with OpenClaw 2026.12.10 and 2026.12.12.
+
 ## 4. Routing
 
 The executors and checks a chart names stay the closed lists of [runs-routes-checks](runs-routes-checks.md). Those that
@@ -536,6 +587,7 @@ consent step.
 | two mind needs or more, a mind need with `model`, a pinned `agents[].model` | `mind.choice` |
 | a mind need bound to a local provider (with `bindings`), or pinned to one (a need's `model`, an agent's `model.id`) | `mind.local` |
 | a part `transcription.connect` | `transcription` |
+| an agent that allows `phone.see` or `phone.act` | `phones` |
 | an MCP server of the chart's `mcp` (alta-chart §10a) | `mcp` |
 
 ### 5.3 Degradation, computed
@@ -597,7 +649,7 @@ runtime's own.
 | `schedule.manage` | change its own automations | | | | | | `automations` |
 | `skills.manage` | write and change skills | | | | | | `skill_workshop` |
 | `runtime.admin` | change the runtime itself | ✓ | | | | | `gateway`, `openclaw` |
-| `devices.use` | use paired devices | | | | | | `nodes` |
+| `devices.use` | use paired devices: their raw commands, with none of Alta's guards | ✓ | | | | | `nodes`, `mobile_ui` |
 | `canvas.draw` | draw on a canvas | | | | | | `canvas` |
 | `secrets.use` | read stored secrets | ✓ | | | | | `secrets` |
 | `computer.use` | drive the computer's screen | ✓ | | | | | `computer` |
@@ -614,9 +666,11 @@ runtime's own.
 | `knowledge.propose` | propose a text for a block its chart declares; only the owner confirms | | | | | | |
 | `project.list` | list the projects of its space, their kit and instances; never a path ([alta-spaces-0.1](alta-spaces-0.1.md) §9) | | | | | | |
 | `project.read` | read one thing of a project of its space (backlog, decisions, reports, questions, models, git), read only, bounded | | | | | | |
+| `phone.see` | see the screen of the phone its step lends it ([alta-flow-0.1](alta-flow-0.1.md) §4, `phone`; RFC 0036) | ✓ | | | | | |
+| `phone.act` | do one act on that screen (tap, type a text the owner agreed, scroll, go back), within the step's apps and acts | ✓ | ✓ | | | | |
 | `mcp.<server>.<tool>` | a tool of an MCP server (`[a-z0-9][a-z0-9_-]*` each) | | | | | | `{server}__{tool}` |
 
-**Alta's own server.** The four `knowledge.*` tools (alta-knowledge-0.1 §4), `thread.open`, `thread.read`, `project.list` and `project.read` are
+**Alta's own server.** The four `knowledge.*` tools (alta-knowledge-0.1 §4), `thread.open`, `thread.read`, `project.list`, `project.read`, `phone.see` and `phone.act` are
 served by Alta's own MCP server of the agent's chart instance (`ALTA_SERVED`, `core/runtimes/tools.ts`, each with its
 MCP name: `knowledge_read`, `thread_open`…), beside its `mcp.alta.event_emit` and `mcp.alta.event_names`. A manifest
 with an MCP pattern maps each to that tool of the server `alta` (OpenClaw `alta__knowledge_read`, Hermes
@@ -624,6 +678,15 @@ with an MCP pattern maps each to that tool of the server `alta` (OpenClaw `alta_
 instance's own server, `RenderInput.alta` (`altaUnits(units, manifest, alta)`, the same in `runtimes/lib/tools.mjs`):
 `alta__knowledge_read` becomes `alta-3f9a0c71e2__knowledge_read`, so an agent's switches name only its own instance's
 server. A runtime that does not map them narrows them (rule 3): Hermes, whose adapter registers no MCP server.
+
+**Phones** (RFC 0036). An agent never drives a phone through the runtime's own units: OpenClaw's `nodes` and `mobile_ui`
+(its tool group `group:nodes`) give a node's raw commands, with OpenClaw's own confirmation only, and are the units of
+`devices.use`, a floor tool, off for every agent of a community chart and denied by Alta's own agents. A phone is
+reached through `phone.see` and `phone.act` alone, served by Alta's own server, which holds the guards of the step that
+lends the phone (its lease: the phone, the apps, the acts left, the texts the owner agreed). Both are floor tools: a
+phone holds the owner's accounts, as the screen of `computer.use` does. `phone.act` is net: what it does reaches the
+outside of the machine through the phone's apps (a post); `phone.see` reads a screen and sends nothing. An agent that allows
+either needs the capability `phones` (§2.1).
 
 **The limits OpenClaw puts on names.** An agent id is 1 to 64 of `a-z 0-9 _ -`; `openclaw agents add` rewrites any
 other in silence (lower case, cut at 64) and keeps `openclaw` and `crestodian` for itself: the adapter takes only

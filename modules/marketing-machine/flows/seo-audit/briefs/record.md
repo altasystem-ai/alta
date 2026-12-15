@@ -6,6 +6,7 @@ left out and why) and `report/report.md`. Search the audit of this month (`knowl
 
 Write a new version of that audit with `knowledge.write` (kind `seo-audit`, `supersedes` it): the same text, then a
 section "Written to the site" with the branch (and the synced branch it was sent to, if any), each fix written, each fix left out and why, and what to look at in
-Search Console in the coming weeks. Write the same section in `outcome/outcome.md`.
+Search Console in the coming weeks (the next audit reads it again and compares, when Search Console is allowed on the
+Google connection). Write the same section in `outcome/outcome.md`.
 
 End with `{"note":"<n> fixes on <branch>"}`, or `{"note":"no fix kept"}`.

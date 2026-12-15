@@ -66,5 +66,10 @@ RFC's header table.
 | [0028](0028-a-mind-per-agent.md) | A mind per agent: its tier, Gemini, and the model each agent is given (`tier`, the provider `gemini`, `bind { primary }`) | accepted |
 | [0029](0029-projects.md) | Projects: the folders a space works on, and charts installed once per project (`projects`, scope `project`, kits) | accepted |
 | [0030](0030-agent-skills-proven.md) | The skills of a chart reach an agent, and are proven (`chart.skill-unlisted`, `skill { agent }`, `todo[].objects`) | accepted |
+| [0031](0031-machine-connections.md) | The connections of a machine: connectors, the channels a space uses, the machine's connections and first setup (`connects`, `channels`, `connections`, `setup`) | accepted |
 | [0032](0032-main-agent-leads-default.md) | The machine's main agent leads the space `default`, and its directing is an option (`main.roles`, `space.main`, `through`, `idle`) | accepted |
-| [0035](0035-sixteen-flows-mcp-when.md) | A chart ships up to 16 flows, and an MCP server under a value reaches the network only then (`flows`, `mcp.<server>.when`) | accepted |
+| [0033](0033-a-lock-per-target.md) | A lock per target: the team of a project no longer stops the machine (`lock`) | accepted |
+| [0034](0034-activity-and-cap.md) | What the agents of a space did on a day, and a cap on their messages (`alta.activity/0.1`, `agent.capped`, `[activity]`) | accepted |
+| [0036](0036-phones.md) | Phones: an agent step drives one phone, through the engine's guards (`phones`, `phone.see`, `phone.act`, a step's `phone`, `alta.system/1` `phones`) | draft |
+| [0037](0037-bundles.md) | Bundles: a whole service in one install (`kind: "bundle"`, `members` in `alta.system/1`) | accepted |
+| [0035](0035-mcp-when-and-space-names.md) | An MCP server under a value reaches the network only then, and an agent names it by the space's name (`mcp.<server>.when`, `RenderInput.tools`) | accepted |

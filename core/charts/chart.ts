@@ -31,6 +31,8 @@ import { extensionProblems, type ExtensionValidator } from "./extensions";
 import { altaPart, mcpParts, mcpProblems, mcpWidenings, type McpServers } from "./mcp";
 import { chartRequires, chartRoles, chartSpaceProblems, chartUses, DEFAULT_SPACE, isRole, type ChartSpace } from "../spaces/spaces";
 import { chartProjectProblems, isProjectChart, projectMarkProblems, PROJECT_RENDER_NAMES } from "../projects/chart";
+import { connectsProblems, type Connects } from "./connects";
+import { bundleProblems, isBundle } from "./bundle";
 import { knowledgeProblems, knowledgeToolFor, knowledgeWidenings, requirableBlocks, type Knowledge } from "./knowledge";
 import { THREAD_MCP_NAMES, threadsProblems, threadsWidenings } from "./threads";
 import type { AgentThreads } from "../threads/thread";
@@ -52,8 +54,8 @@ export function agentSkills(chart: { agents?: unknown; skills?: unknown }, agent
   });
 }
 
-export type ChartKind = "agent" | "team" | "module" | "package" | "skill" | "system" | "runtime" | "content";
-export const CHART_KINDS: readonly ChartKind[] = ["agent", "team", "module", "package", "skill", "system", "runtime", "content"];
+export type ChartKind = "agent" | "team" | "module" | "package" | "skill" | "system" | "runtime" | "content" | "bundle";
+export const CHART_KINDS: readonly ChartKind[] = ["agent", "team", "module", "package", "skill", "system", "runtime", "content", "bundle"];
 /**
  * A content chart (kind `content`) is data for an app and nothing else: its extensions (§3a). It has no part, agent,
  * sign-in or need, asks for no capability, writes nothing on the machine, and is local by construction.
@@ -69,7 +71,7 @@ export const reservedPrefix = (id: string): string | undefined => RESERVED_PREFI
 export const SIGNIN_EXECUTORS = ["signin.cli", "setup.other-signin", "channel.connect", "channel.pair-approve", "connector.connect", "tablet.pair"] as const;
 /** A flow a chart ships: the folder `flows/<flow id>` of the chart. */
 export const CHART_FLOW = /^flows\/([a-z][a-z0-9-]{1,40})$/;
-export const MAX_CHART_FLOWS = 16;
+export const MAX_CHART_FLOWS = 8;
 
 /**
  * `{{name}}` marks the engine replaces in an agent's text files when it renders the workspace (alta-chart §9, "Render
@@ -284,6 +286,8 @@ export interface Chart {
   /** The online services it talks to. */
   external?: External;
   publisher?: Publisher;
+  /** A connector (§3c, RFC 0031): what installing it connects the machine to. Never listed as a card. */
+  connects?: Connects;
   homepage?: string;
   keywords?: string[];
   categories?: ChartCategory[];
@@ -348,7 +352,7 @@ export interface ChartEnv {
   /** The name of the folder that holds chart.json (must equal the id). */
   folder?: string;
   /** Other charts known (installed, or of the same catalog): for cycles of `requires.charts` and services. */
-  others?: readonly Pick<Chart, "id" | "requires" | "services">[];
+  others?: readonly (Pick<Chart, "id" | "requires" | "services"> & Partial<Pick<Chart, "kind" | "version" | "space" | "hooks" | "agents">>)[];
   /** The owner's private keyword list (one expression per line of their local file), applied to a shareable chart. */
   privacyKeywords?: readonly RegExp[];
 }
@@ -360,7 +364,7 @@ export const formatChartProblem = (p: ChartProblem) => `${p.field || "chart"}: $
 export const chartRuleOf = (line: string) => /\(([a-z][a-z0-9-]*\.[a-z0-9-]+)\)$/.exec(line)?.[1];
 
 const KEYS: Record<string, readonly string[]> = {
-  chart: ["$comment", "schema", "id", "version", "kind", "status", "title", "summary", "why", "author", "license", "price", "origin", "verified", "source", "privacy", "locality", "external", "publisher", "homepage", "keywords", "categories", "icon", "changes", "previews", "support", "resources", "requires", "capabilities", "needs", "values", "signins", "agents", "skills", "automations", "events", "flows", "services", "uses", "models", "hooks", "package", "mcp", "parts", "proofs", "repairs", "runtime", "main", "extensions", "review", "space", "knowledge"],
+  chart: ["$comment", "schema", "id", "version", "kind", "status", "title", "summary", "why", "author", "license", "price", "origin", "verified", "source", "privacy", "locality", "external", "publisher", "homepage", "keywords", "categories", "icon", "changes", "previews", "support", "resources", "requires", "capabilities", "needs", "values", "signins", "agents", "skills", "automations", "events", "flows", "services", "uses", "models", "hooks", "package", "mcp", "parts", "proofs", "repairs", "runtime", "main", "extensions", "review", "space", "knowledge", "connects"],
   value: ["$comment", "kind", "label", "hint", "required", "default", "from", "suggest", "min", "max", "pattern", "choices"],
   signin: ["$comment", "use", "args", "proof", "why", "optional", "when", "requires"],
   preview: PREVIEW_KEYS,
@@ -833,7 +837,8 @@ export function chartProblems(input: unknown, env: ChartEnv = {}): ChartProblem[
   const soon = c.status === "soon";
   if (!Array.isArray(c.capabilities) && !soon) say("chart.capabilities", "capabilities", "a list of server capabilities (ask, setup, install), empty for a data chart");
   // `projects` (project.run): a project's team is started by the owner, from its plan card, never by a chart (RFC 0029 §6).
-  for (const x of caps) if (x === "forge" || x === "pay" || x === "projects") say("chart.capabilities", "capabilities", `${x} is refused in a chart`);
+  // `phone-files` (phone.link, phone.push): the owner links a phone and pushes a file from its own card, never a chart's part (RFC 0036 §7).
+  for (const x of caps) if (x === "forge" || x === "pay" || x === "projects" || x === "phone-files") say("chart.capabilities", "capabilities", `${x} is refused in a chart`);
 
   // ---- sign-ins
   const signins: Record<string, Signin> = isObj(c.signins) ? (c.signins as Record<string, Signin>) : {};
@@ -1241,12 +1246,12 @@ export function chartProblems(input: unknown, env: ChartEnv = {}): ChartProblem[
     const cap = k && k.executor !== "part" && k.executor !== "signin" ? exInfo(k.executor)?.cap : null;
     if (cap) mayCap.add(cap);
   }
-  const missingCaps = [...need].filter(x => !caps.includes(x as Capability)), extra = caps.filter(x => !need.has(x) && !mayCap.has(x) && x !== "forge" && x !== "pay" && x !== "projects");
+  const missingCaps = [...need].filter(x => !caps.includes(x as Capability)), extra = caps.filter(x => !need.has(x) && !mayCap.has(x) && x !== "forge" && x !== "pay" && x !== "projects" && x !== "phone-files");
   if (missingCaps.length || extra.length) say("chart.capabilities", "capabilities", `the executors this chart names need [${[...need].sort().join(", ")}]${missingCaps.length ? `; missing ${missingCaps.join(", ")}` : ""}${extra.length ? `; not needed ${extra.join(", ")}` : ""}`);
 
   // ---- proofs
   const pr = c.proofs;
-  if (!isObj(pr)) { if (!soon) say("chart.proof-ready", "proofs", "proofs with at least ready"); }
+  if (!isObj(pr)) { if (!soon && !isBundle(c)) say("chart.proof-ready", "proofs", "proofs with at least ready"); }
   else {
     unknownKeys(pr, "proofs", "proofs");
     for (const role of ["installed", "ready"] as const) {
@@ -1350,23 +1355,29 @@ export function chartProblems(input: unknown, env: ChartEnv = {}): ChartProblem[
         must(Array.isArray(pr?.alive) && pr.alive.some(a => isRt(a?.check, "alive")), "proofs.alive", `a runtime chart is kept alive by { "type": "runtime", "id": "${String(id)}", "state": "alive" }`);
         break;
       }
+      case "bundle": break;   // its own rules below (core/charts/bundle.ts, chart.bundle)
       case "content": must(isObj(c.extensions) && Object.keys(c.extensions).some(k => k !== "$comment"), "extensions", "a content chart carries its data in one extension at least (\"extensions\": { \"<app id>\": { … } })"); break;
     }
     if (c.kind === "runtime" && c.runtime === undefined) say("chart.runtime", "runtime", "a runtime chart names the runtime it installs: \"runtime\": \"<id>\"");
     if (dataKind) for (const k of ["agents", "automations", "events", "flows", "services", "signins", "skills", "needs", "hooks", "repairs", "models", "uses", "runtime", "main"] as const) if (has(k)) say("chart.data-only", k, `a content chart is data for an app: it has no ${k} and writes nothing on the machine`);
   }
 
+  // ---- a bundle: its members and nothing of its own (RFC 0037); its members too when the reader knows them
+  if (kindOk && isBundle(c)) for (const x of bundleProblems(c as unknown as Record<string, unknown>, env.others?.some(o => o.kind !== undefined) ? env.others as never : undefined)) (x.level === "warning" ? warn : say)(x.rule, x.field, x.msg);
+
   // ---- extensions: the envelope here, what is inside by the app that registered it (never widens the chart)
   out.push(...extensionProblems(c as unknown as Record<string, unknown>, { known: env.extensions, files: env.files, apps: env.apps }));
 
   // ---- locality and online services
   for (const x of mcpProblems(c, { values: (isObj(c.values) ? c.values : {}) as Record<string, Value>, needs: needs as never })) (x.level === "warning" ? warn : say)(x.rule, x.field, x.msg);
-  for (const x of externalProblems(c, { dataKind, mustDeclare: c.privacy === "shareable" || c.origin === "community", executors })) (x.level === "warning" ? warn : say)(x.rule, x.field, x.msg);
+  for (const x of externalProblems(c, { dataKind: dataKind || isBundle(c), mustDeclare: c.privacy === "shareable" || c.origin === "community", executors })) (x.level === "warning" ? warn : say)(x.rule, x.field, x.msg);
   if (c.review?.guardian && !Array.isArray(c.review.guardian.touches)) say("chart.kind", "review.guardian.touches", "a list");
   // ---- space: the scope, the roles, what a space bounds, the names (§3b)
   for (const x of chartSpaceProblems(c)) say(x.rule, x.field, x.msg);
   // ---- projects: what a chart of scope project may hold, its kit (RFC 0029 §3, §4)
   for (const x of chartProjectProblems(c as never)) say(x.rule, x.field, x.msg);
+  // ---- a connector: what it connects the machine to (§3c, RFC 0031 §1)
+  for (const x of connectsProblems(c)) say(x.rule, x.field, x.msg);
   return out;
 }
 

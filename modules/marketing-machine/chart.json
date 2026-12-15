@@ -9,8 +9,8 @@
     "fr": "Marketing"
   },
   "summary": {
-    "en": "A marketing member of a workspace: audits the site, drafts blog articles, follows the brand in AI answers, reviews and prepares Meta ads, reads the social media accounts, and hands its part of the week to the lead.",
-    "fr": "Un membre marketing d'un espace de travail : audite le site, rédige des articles de blog, suit la marque dans les réponses des IA, revoit et prépare les pubs Meta, lit les comptes des réseaux sociaux, et remet sa part de la semaine au responsable."
+    "en": "A marketing member of a workspace: audits the site, drafts blog articles, follows the brand in AI answers, reviews and prepares Meta ads, and hands its part of the week to the lead.",
+    "fr": "Un membre marketing d'un espace de travail : audite le site, rédige des articles de blog, suit la marque dans les réponses des IA, revoit et prépare les pubs Meta, et remet sa part de la semaine au responsable."
   },
   "why": {
     "en": "Marketing work that rests on the confirmed profile of the workspace, with the source of every figure, where nothing is published or spent before the owner keeps it.",
@@ -28,12 +28,40 @@
     "marketing",
     "seo",
     "blog",
-    "ads",
-    "social-media"
+    "ads"
   ],
   "locality": "cloud",
   "external": {
     "services": [
+      {
+        "id": "google",
+        "name": "Google",
+        "purpose": {
+          "en": "Reads the site's Search Console figures (queries, pages, clicks, positions, the generative AI report) and its Google Analytics visits by source, once a month, read only, through the machine's Google connection when Search Console is allowed on it. Free.",
+          "fr": "Lit les chiffres Search Console du site (requêtes, pages, clics, positions, le rapport sur l'IA générative) et ses visites Google Analytics par source, une fois par mois, en lecture seule, par la connexion Google de la machine quand la Search Console y est autorisée. Gratuit."
+        },
+        "homepage": "https://search.google.com/search-console",
+        "hosts": [
+          "searchconsole.googleapis.com",
+          "analyticsdata.googleapis.com",
+          "oauth2.googleapis.com"
+        ],
+        "phase": [
+          "run"
+        ],
+        "account": "free",
+        "required": false,
+        "data": [
+          "identifiers",
+          "usage"
+        ],
+        "when": {
+          "value": "seo-audit",
+          "is": [
+            true
+          ]
+        }
+      },
       {
         "id": "openai",
         "name": "OpenAI",
@@ -163,83 +191,6 @@
         }
       },
       {
-        "id": "instagram",
-        "name": "Instagram",
-        "purpose": {
-          "en": "Reads the week's posts and figures of the company's Instagram account. Free; a token of the account is pasted once.",
-          "fr": "Lit les publications et les chiffres de la semaine du compte Instagram de l'entreprise. Gratuit ; un jeton du compte se colle une fois."
-        },
-        "homepage": "https://developers.facebook.com/docs/instagram-platform",
-        "hosts": [
-          "graph.facebook.com"
-        ],
-        "phase": [
-          "run"
-        ],
-        "account": "free",
-        "data": [
-          "identifiers",
-          "usage"
-        ],
-        "when": {
-          "value": "social-performance",
-          "is": [
-            true
-          ]
-        }
-      },
-      {
-        "id": "tiktok",
-        "name": "TikTok",
-        "purpose": {
-          "en": "Reads the week's videos and figures of the company's TikTok account. Free; a token of the account is pasted once.",
-          "fr": "Lit les vidéos et les chiffres de la semaine du compte TikTok de l'entreprise. Gratuit ; un jeton du compte se colle une fois."
-        },
-        "homepage": "https://developers.tiktok.com",
-        "hosts": [
-          "open.tiktokapis.com"
-        ],
-        "phase": [
-          "run"
-        ],
-        "account": "free",
-        "data": [
-          "identifiers",
-          "usage"
-        ],
-        "when": {
-          "value": "social-performance",
-          "is": [
-            true
-          ]
-        }
-      },
-      {
-        "id": "instagram-watch",
-        "name": "Instagram",
-        "purpose": {
-          "en": "Reads the public posts of the competitors' Instagram business accounts, once a week, through the company's own Instagram account. Free.",
-          "fr": "Lit les publications publiques des comptes Instagram professionnels des concurrents, une fois par semaine, par le compte Instagram de l'entreprise. Gratuit."
-        },
-        "homepage": "https://developers.facebook.com/docs/instagram-platform",
-        "hosts": [
-          "graph.facebook.com"
-        ],
-        "phase": [
-          "run"
-        ],
-        "account": "free",
-        "data": [
-          "identifiers"
-        ],
-        "when": {
-          "value": "social-watch",
-          "is": [
-            true
-          ]
-        }
-      },
-      {
         "id": "lovable",
         "name": "Lovable",
         "purpose": {
@@ -340,8 +291,8 @@
         "fr": "Référencement sur Google : un audit du site chaque mois"
       },
       "hint": {
-        "en": "Reads the site's source and a Search Console export, writes a report, then proposes fixes; only the fixes kept are written, on a branch of the site's git folder (sent to the synced branch of a Lovable site).",
-        "fr": "Lit la source du site et un export de la Search Console, écrit un rapport, puis propose des corrections ; seules les corrections gardées sont écrites, sur une branche du dossier git du site (envoyées sur la branche synchronisée d'un site Lovable)."
+        "en": "Reads the site's source and its Search Console figures (through the Google connection when Search Console is allowed on it, else an export), writes a report, then proposes fixes; only the fixes kept are written, on a branch of the site's git folder (sent to the synced branch of a Lovable site).",
+        "fr": "Lit la source du site et ses chiffres Search Console (par la connexion Google quand la Search Console y est autorisée, sinon un export), écrit un rapport, puis propose des corrections ; seules les corrections gardées sont écrites, sur une branche du dossier git du site (envoyées sur la branche synchronisée d'un site Lovable)."
       },
       "default": true
     },
@@ -402,30 +353,6 @@
       "hint": {
         "en": "Prepares an ad and creates it paused in the Meta ad account; it goes online only when the owner keeps it, and only on an account with a spending limit.",
         "fr": "Prépare une pub et la crée en pause dans le compte publicitaire Meta ; elle passe en ligne seulement si le propriétaire la garde, et seulement sur un compte qui a un plafond de dépenses."
-      },
-      "default": false
-    },
-    "social-performance": {
-      "kind": "boolean",
-      "label": {
-        "en": "Social media: own accounts",
-        "fr": "Réseaux sociaux : comptes de l'entreprise"
-      },
-      "hint": {
-        "en": "Reads the week's figures of the Instagram and TikTok accounts and says what worked.",
-        "fr": "Lit les chiffres de la semaine des comptes Instagram et TikTok et dit ce qui a marché."
-      },
-      "default": false
-    },
-    "social-watch": {
-      "kind": "boolean",
-      "label": {
-        "en": "Social media: competitor watch",
-        "fr": "Réseaux sociaux : veille des concurrents"
-      },
-      "hint": {
-        "en": "Reads the public Instagram posts of the competitors listed in the budget block and says what to learn from them.",
-        "fr": "Lit les publications Instagram publiques des concurrents listés dans le bloc budget et dit ce qu'il faut en retenir."
       },
       "default": false
     }
@@ -526,9 +453,7 @@
         "blog-daily",
         "ai-visibility",
         "ads-review",
-        "ads-create",
-        "social-performance",
-        "social-watch"
+        "ads-create"
       ],
       "threads": {
         "answer": [
@@ -605,16 +530,16 @@
         "scope": "chart",
         "max": 1500,
         "title": {
-          "en": "Budget, accounts and competitors",
-          "fr": "Budget, comptes et concurrents"
+          "en": "Budget and ad account",
+          "fr": "Budget et compte publicitaire"
         },
         "hint": {
-          "en": "The monthly ad budget and its currency, the ids of the Meta ad account and of the Instagram and TikTok accounts, and the competitors' accounts to watch.",
-          "fr": "Le budget mensuel de publicité et sa devise, les identifiants du compte publicitaire Meta et des comptes Instagram et TikTok, et les comptes des concurrents à suivre."
+          "en": "The monthly ad budget and its currency, and the id of the Meta ad account.",
+          "fr": "Le budget mensuel de publicité et sa devise, et l'identifiant du compte publicitaire Meta."
         },
         "ask": {
-          "en": "What may be spent on ads each month, on which accounts, and which competitors are worth watching?",
-          "fr": "Combien peut être dépensé en publicité chaque mois, sur quels comptes, et quels concurrents valent d'être suivis ?"
+          "en": "What may be spent on ads each month, and on which ad account?",
+          "fr": "Combien peut être dépensé en publicité chaque mois, et sur quel compte publicitaire ?"
         }
       },
       {
@@ -626,8 +551,8 @@
           "fr": "Le site"
         },
         "hint": {
-          "en": "The address of the site, the absolute path of the git folder that holds its source, the folder of its articles in it, and the Search Console property. For a Lovable site: the branch it syncs with GitHub (usually main) and the id of the Lovable project.",
-          "fr": "L'adresse du site, le chemin absolu du dossier git qui tient sa source, le dossier de ses articles dedans, et la propriété Search Console. Pour un site Lovable : la branche synchronisée avec GitHub (souvent main) et l'identifiant du projet Lovable."
+          "en": "The address of the site, the absolute path of the git folder that holds its source, the folder of its articles in it, the Search Console property (sc-domain:example.com) and the id of its Google Analytics property. For a Lovable site: the branch it syncs with GitHub (usually main) and the id of the Lovable project.",
+          "fr": "L'adresse du site, le chemin absolu du dossier git qui tient sa source, le dossier de ses articles dedans, la propriété Search Console (sc-domain:example.com) et l'identifiant de sa propriété Google Analytics. Pour un site Lovable : la branche synchronisée avec GitHub (souvent main) et l'identifiant du projet Lovable."
         },
         "ask": {
           "en": "Where is the source of the site kept (a git folder on this machine), where do its articles go, and is it a Lovable project (which branch, which project)?",
@@ -669,6 +594,14 @@
         }
       },
       {
+        "kind": "ai-measurement",
+        "fresh": "35d",
+        "title": {
+          "en": "AI visibility, the engines' own figures",
+          "fr": "Visibilité IA, les chiffres des moteurs"
+        }
+      },
+      {
         "kind": "ads-review",
         "fresh": "8d",
         "title": {
@@ -682,22 +615,6 @@
         "title": {
           "en": "Prepared ad",
           "fr": "Pub préparée"
-        }
-      },
-      {
-        "kind": "social-performance",
-        "fresh": "8d",
-        "title": {
-          "en": "Social media figures",
-          "fr": "Chiffres des réseaux sociaux"
-        }
-      },
-      {
-        "kind": "social-watch",
-        "fresh": "8d",
-        "title": {
-          "en": "Competitor watch",
-          "fr": "Veille des concurrents"
         }
       }
     ]
@@ -772,34 +689,6 @@
           true
         ]
       }
-    },
-    {
-      "slug": "social-performance",
-      "path": "skills/social-performance",
-      "title": {
-        "en": "Social media: the company's accounts",
-        "fr": "Réseaux sociaux : les comptes de l'entreprise"
-      },
-      "when": {
-        "value": "social-performance",
-        "is": [
-          true
-        ]
-      }
-    },
-    {
-      "slug": "social-watch",
-      "path": "skills/social-watch",
-      "title": {
-        "en": "Social media: the competitor watch",
-        "fr": "Réseaux sociaux : la veille des concurrents"
-      },
-      "when": {
-        "value": "social-watch",
-        "is": [
-          true
-        ]
-      }
     }
   ],
   "events": [
@@ -859,24 +748,10 @@
       ]
     },
     {
-      "name": "watch.ready",
-      "title": {
-        "en": "The competitor watch is written",
-        "fr": "La veille des concurrents est écrite"
-      }
-    },
-    {
       "name": "visibility.ready",
       "title": {
         "en": "The AI visibility check is written",
         "fr": "Le suivi de visibilité dans les IA est écrit"
-      }
-    },
-    {
-      "name": "social.ready",
-      "title": {
-        "en": "The social media figures are written",
-        "fr": "Les chiffres des réseaux sociaux sont écrits"
       }
     },
     {
@@ -901,8 +776,6 @@
     "flows/ai-visibility",
     "flows/ads-review",
     "flows/ads-create",
-    "flows/social-performance",
-    "flows/social-watch",
     "flows/week"
   ],
   "parts": [
@@ -1063,52 +936,6 @@
       }
     },
     {
-      "id": "flow-social-performance",
-      "do": "flow.add",
-      "args": {
-        "flow": "social-performance"
-      },
-      "requires": [
-        "agent"
-      ],
-      "undo": "auto",
-      "proof": [
-        {
-          "type": "flow",
-          "id": "social-performance"
-        }
-      ],
-      "when": {
-        "value": "social-performance",
-        "is": [
-          true
-        ]
-      }
-    },
-    {
-      "id": "flow-social-watch",
-      "do": "flow.add",
-      "args": {
-        "flow": "social-watch"
-      },
-      "requires": [
-        "agent"
-      ],
-      "undo": "auto",
-      "proof": [
-        {
-          "type": "flow",
-          "id": "social-watch"
-        }
-      ],
-      "when": {
-        "value": "social-watch",
-        "is": [
-          true
-        ]
-      }
-    },
-    {
       "id": "flow-week",
       "do": "flow.add",
       "args": {
@@ -1148,8 +975,8 @@
             "fr": "Contenus"
           },
           "lead": {
-            "en": "The articles of the blog and the figures of the social media accounts: what was written, what waits for a review, the work behind it.",
-            "fr": "Les articles du blog et les chiffres des réseaux sociaux : ce qui est écrit, ce qui attend une relecture, le travail derrière."
+            "en": "The articles of the blog: what was written, what waits for a review, the work behind it.",
+            "fr": "Les articles du blog : ce qui est écrit, ce qui attend une relecture, le travail derrière."
           },
           "sections": [
             {
@@ -1159,21 +986,17 @@
                 "fr": "À relire"
               },
               "flows": [
-                "blog-daily",
-                "social-performance",
-                "social-watch"
+                "blog-daily"
               ]
             },
             {
               "kind": "documents",
               "title": {
-                "en": "Articles and social media",
-                "fr": "Articles et réseaux sociaux"
+                "en": "Articles",
+                "fr": "Articles"
               },
               "kinds": [
-                "article",
-                "social-performance",
-                "social-watch"
+                "article"
               ]
             },
             {
@@ -1183,9 +1006,7 @@
                 "fr": "Le travail"
               },
               "flows": [
-                "blog-daily",
-                "social-performance",
-                "social-watch"
+                "blog-daily"
               ]
             },
             {
@@ -1195,9 +1016,7 @@
                 "fr": "Missions"
               },
               "values": [
-                "blog-daily",
-                "social-performance",
-                "social-watch"
+                "blog-daily"
               ]
             }
           ]

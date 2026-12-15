@@ -45,6 +45,17 @@ The sign-in fakes (state in `$ALTA_USER_HOME/.fake-<program>-login`, never a rea
   `runInPty`: only `script -q /dev/null <path> <args…>`; it prints `^D` first and CR LF line ends, as macOS's does). With
   `--set-default` it refuses while the fake launchd lists `ai.openclaw.gateway`; `openclaw gateway start|restart`
   loads it again.
+- `openclaw nodes status --json` and `nodes invoke` (`nodes.mjs`, RFC 0036): `FAKE_OPENCLAW_PHONE` adds an Android node
+  `fake-phone-1` ("Fake Pixel"; `1` with its screen control on, `off` without, `gone` not connected). `nodes invoke
+  --node fake-phone-1 --command mobile.ui.observe|mobile.ui.act --params <json>` drives a small phone of screens
+  ([`tests/fakes/openclaw/lib/phone.mjs`](https://github.com/altasystem-ai/alta/blob/main/tests/fakes/openclaw/lib/phone.mjs): home screen, an app `com.example.video` with a gallery, a caption screen and a
+  Post button, a profile; another app `com.example.messages`), kept in `$ALTA_USER_HOME/.fake-openclaw-phone.json`
+  (what was posted included), and answers as OpenClaw does (`{ ok, payloadJSON }`).
+- `adb` ([`tests/fakes/bin/adb`](https://github.com/altasystem-ai/alta/blob/main/tests/fakes/bin/adb), RFC 0036 §7): `devices` (by default `fake-serial-1` and `192.168.1.20:37211`, both
+  `device`), `-s <serial> push <file> <path>`, `-s <serial> shell am broadcast … -d file://<path>` (a pushed file goes
+  in the gallery of the fake phone, where its app lists it as `video-<n>`) and `-s <serial> shell rm -f <path>`; state
+  in `$ALTA_USER_HOME/.fake-adb.json`, `FAKE_ADB_FAIL`. The fake phone's app package is `FAKE_OPENCLAW_PHONE_APP` when
+  set (a real app's id), and its profile shows the video posted and a link once a post is done.
 - `alta-signin-practice` (the `practice` tool, the docs' example pack): every flow (`login --link|--device|--email|--token|--browser`,
   `status`); `PRACTICE-OK` and `practice-token` sign in; `FAKE_PRACTICE_WAIT_MS` is how long the device and e-mail
   flows wait.
@@ -52,6 +63,11 @@ The sign-in fakes (state in `$ALTA_USER_HOME/.fake-<program>-login`, never a rea
   reads one line on stdin (a key of 20 to 200 characters with no space is stored, anything else is refused) into
   `$ALTA_USER_HOME/.gbrain/config.json` (`<provider>_api_key`, mode 600); `status <provider>` exits 0 when a key is set.
   The fake `gbrain` answers `config get <key>` from the same file (exit 1 when unset; a `_api_key` printed redacted).
+- `alta-knowledge-meaning` (a space's search by meaning, alta-knowledge-0.1 §4): `on <space> <provider>`, `off`,
+  `status`, `index` (stdin `{ put, forget }`), `search [--n N]` (stdin the query), its state in
+  `$ALTA_USER_HOME/.fake-knowledge-meaning.json`. Meaning is played with a few words that mean the same (pastry and
+  croissant, cost and price, loaf and bread): a near paragraph scores 0.9, another 0.1. With
+  `$ALTA_USER_HOME/.fake-knowledge-meaning-fail`, every command but `status` fails as a provider that does not answer.
 
 The fresh start's fakes (`engine/scripts/install/alta-fresh-start`, engine/STEPS.md §7): `launchctl` (`list`,
 `bootout`, `bootstrap`, `kickstart`; the loaded labels in `$ALTA_USER_HOME/.fake-launchd.json`; `FAKE_LAUNCHCTL_FAIL=bootout`),

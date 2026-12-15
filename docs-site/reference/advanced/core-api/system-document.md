@@ -314,7 +314,26 @@ interface SystemRelease {
   sync: SyncStatus;
   health: HealthStatus;
   objects: SystemObject[];
+  /** A bundle's members (RFC 0037): each chart it lists, and its instance's axes here, or `installed: false`. */
+  members?: SystemMember[];
 }
+```
+
+### `SystemMember` <Badge type="info" text="interface" />
+
+A member of a bundle as the machine's document says it (RFC 0037 §3.2): its instance's axes, read, never computed by a page.
+
+```ts
+interface SystemMember { chart: string; optional?: true; installed: boolean; version?: string; sync?: SyncStatus; health?: HealthStatus }
+```
+
+### `bundleMemberStates` <Badge type="info" text="function" />
+
+The members of a bundle release, from the other releases of the document: each member's instance in the bundle's
+space (or the machine scope), its version and axes; `installed: false` when the machine has none.
+
+```ts
+function bundleMemberStates(members: readonly { id: string; optional?: boolean }[], space: string, releases: readonly Pick<SystemRelease, "chart" | "space" | "project" | "version" | "sync" | "health">[]): SystemMember[]
 ```
 
 ### `OutsideObject` <Badge type="info" text="interface" />
@@ -329,7 +348,7 @@ One thing left to do (section 6). `objects`: the ids of the release's objects th
 modified or failing), in the document's order; absent when no object does (a value, an unfinished step).
 
 ```ts
-interface Todo { chart: string; space: string; project?: string; step: string; title: Text; why: Reason; needs: TodoNeed; objects?: string[] }
+interface Todo { chart: string; space: string; project?: string; step: string; title: Text; why: Reason; needs: TodoNeed; objects?: string[]; /** The connection it is about (RFC 0031 §4): an id of `connections`. */ connection?: string }
 ```
 
 ### `SystemProject` <Badge type="info" text="interface" />
@@ -370,6 +389,8 @@ interface SystemSpace {
   knowledge?: SpaceKnowledge;
   /** Its channel groups as the spaces file names them (alta-spaces-0.1 §3): never a group's address. */
   talk?: Talk[];
+  /** How it uses each channel provider (RFC 0031 §3), as the spaces file says it. */
+  channels?: SpaceChannel[];
   /** Its projects (RFC 0029 §8): each one's axes the worst of its project instances' (`unknown` with none). */
   projects?: SystemProject[];
 }
@@ -381,6 +402,14 @@ The ways a space's documents are searched (alta-knowledge-0.1 §4).
 
 ```ts
 const KNOWLEDGE_SEARCH = ["words", "meaning"] as const
+```
+
+### `MEANING_PROVIDERS` <Badge type="info" text="const" />
+
+The providers a space's search by meaning may use (the embeddings providers, alta-chart-0.1 §4a).
+
+```ts
+const MEANING_PROVIDERS = ["ollama", "openai", "voyage"] as const
 ```
 
 ### `SpaceBlock` <Badge type="info" text="interface" />
@@ -400,6 +429,11 @@ interface SpaceKnowledge {
   blocks: SpaceBlock[];
   documents: { total: number; stale: number; disputed: number; bytes: number };
   search: (typeof KNOWLEDGE_SEARCH)[number];
+  /**
+   * With `search: "meaning"`: the provider that makes its vectors (the need `embeddings`), since when, and how many
+   * documents still wait to be indexed (alta-knowledge-0.1 §4).
+   */
+  meaning?: { provider: (typeof MEANING_PROVIDERS)[number]; since?: string; pending: number };
   /** A limit of the space is reached: an agent's new document is refused (alta-knowledge-0.1 §5). */
   full?: true;
 }
@@ -422,7 +456,21 @@ interface SystemDocument {
   releases: SystemRelease[];
   outside?: OutsideObject[];
   todo: Todo[];
+  /** Every connection known here (RFC 0031 §4): channels, sources, accounts; connected, available or to come. */
+  connections: SystemConnection[];
+  /** The first setup of the machine (RFC 0031 §5). */
+  setup: SystemSetup;
+  /** The phones paired to the machine's runtime (RFC 0036); absent when it reaches none or cannot tell. */
+  phones?: SystemPhone[];
+  /** The machine's default provider of each kind of account, who follows it and who keeps their own (RFC 0031 §6). */
+  defaults: SystemDefault[];
 }
+```
+
+### export … <Badge type="info" text="re-export" />
+
+```ts
+export type { SystemConnection, SystemDefault, SystemSetup };
 ```
 
 ### `DEFAULT_SPACES` <Badge type="info" text="const" />
@@ -614,7 +662,7 @@ const TODO_OBJECTS_MAX = 64
 ### `SYSTEM_RULES` <Badge type="info" text="const" />
 
 ```ts
-const SYSTEM_RULES = ["system.format", "system.key", "system.status", "system.id", "system.todo-step", "system.diff", "system.space", "system.project"] as const
+const SYSTEM_RULES = ["system.format", "system.key", "system.status", "system.id", "system.todo-step", "system.diff", "system.space", …
 ```
 
 ### `SystemRule` <Badge type="info" text="type" />

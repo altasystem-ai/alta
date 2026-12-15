@@ -28,4 +28,4 @@ this repository are names and marks of Alta System (registration status: TODO(ow
 
 If you distribute a modified version, give it a different name and say that it is based on Alta OS.
 
-Questions: TODO(owner): contact address not set yet.
+Questions: [security@altasystem.ai](mailto:security@altasystem.ai).

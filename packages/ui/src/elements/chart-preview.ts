@@ -123,12 +123,12 @@ export class AltaChartPreview extends AltaElement {
       : [(() => { const li = this.node("offline", "li", "online-item"); this.text(li, this.t("charts.preview.offline")); return li; })()]);
     const withIt = (c.comesWith ?? []).filter(r => r.id !== "alta-os");
     const comes = withIt.length ? this.node("comes-title", "h3", "takes-title") : null;
-    if (comes) this.text(comes, this.t("charts.preview.comesWith"));
+    if (comes) this.text(comes, c.pack ? this.t("charts.preview.inPack", { n: String(c.pack) }) : this.t("charts.preview.comesWith"));
     const comesList = withIt.length ? this.node("comes", "ul", "online") : null;
     if (comesList) this.kids(comesList, withIt.map(r => {
       const li = this.node(`comes:${r.id}`, "li", "online-item");
       const row = this._catalog.find(x => x.id === r.id);
-      this.text(li, row?.title ? textOf(row.title as never, lang) : r.id);
+      this.text(li, `${row?.title ? textOf(row.title as never, lang) : r.id}${r.optional ? ` (${this.t("charts.preview.optional")})` : ""}`);
       return li;
     }));
     this.kids(box, [takes, ...bars, online, list, comes, comesList]);

@@ -127,9 +127,9 @@ describe("the demo: content/demo/flows.demo.json, the actions in memory", () => 
     expect(r.steps["pick@de"]).toMatchObject({ round: 2, comments: [expect.objectContaining({ from: "text-review@de" })] });
     const idx = await d.index();
     expect(idx.asking.map(a => a.key)).toEqual(["client-review@en", "client-review@nl-be", "excerpts@de", "excerpts@en", "text-review@de", "choose", "golive"]);
-    expect(idx.flows.filter(f => f.runs.total || !f.space).map(f => [f.id, f.steps, f.by, f.runs.total])).toEqual([["course-localization", 16, { agent: 7, script: 5, human: 4 }, 5], ["translate-review", 5, { agent: 2, script: 2, human: 1 }, 0], ["seo-audit", 7, { agent: 4, script: 2, human: 1 }, 1], ["ads-create", 4, { agent: 1, script: 2, human: 1 }, 1]]);
+    expect(idx.flows.filter(f => f.runs.total || !f.space).map(f => [f.id, f.steps, f.by, f.runs.total])).toEqual([["course-localization", 16, { agent: 7, script: 5, human: 4 }, 5], ["translate-review", 5, { agent: 2, script: 2, human: 1 }, 0], ["seo-audit", 8, { agent: 4, script: 3, human: 1 }, 1], ["ads-create", 4, { agent: 1, script: 2, human: 1 }, 1]]);
     // The other flows the space's instance adds are listed, with no run yet.
-    expect(idx.flows.filter(f => f.space === "bakery" && !f.runs.total).map(f => f.id)).toEqual(["blog-daily", "ai-visibility", "ads-review", "social-performance", "social-watch", "week"]);
+    expect(idx.flows.filter(f => f.space === "bakery" && !f.runs.total).map(f => f.id)).toEqual(["blog-daily", "ai-visibility", "ads-review", "week"]);
     expect(idx.flows[1].unapproved).toEqual(["briefs/check.md", "briefs/translate.md", "flow.json", "scripts/bundle.mjs", "scripts/measure.mjs"]);
     expect((await d.flowFile("course-localization", "scripts/avatar.mjs")).text).toContain("HeyGen");
     expect((await d.runFile("20261208-incend", "work/course-text@en/text.md")).path).toBe("work/course-text@en/text.md");

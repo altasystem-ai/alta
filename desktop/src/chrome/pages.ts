@@ -1,4 +1,5 @@
-// The pages a person can open, by the address's hash: Setup by default, System on #system, Charts on #charts (what the
+// The pages a person can open, by the address's hash: Setup while the first install is not finished (the spaces once it
+// is: App.tsx picks, from the system document's `setup.done`), System on #system (its pages below), Charts on #charts (what the
 // agent can do next, the page of a chart added, the drawer that adds one), Flows on #flows, Apps on
 // #apps (the apps for Alta OS, those to come, how to add one), and an app for Alta OS on #app/<app id>[/<nav id>]
 // (rfcs/0017).
@@ -18,14 +19,20 @@
 export const PAGES = ["setup", "system", "charts", "flows", "spaces", "decisions", "apps", "app"] as const;
 export type Page = (typeof PAGES)[number];
 export const pageOf = (hash: string): Page => {
-  const p = hash.slice(1).split("/")[0];
+  const p = hash.slice(1).split(/[/?]/)[0];
   return (PAGES as readonly string[]).includes(p) ? (p as Page) : "setup";
 };
-const SETUP = /^#setup\/([a-z0-9][a-z0-9-]{0,63})(?:\/([a-z0-9][a-z0-9-]{0,63}))?$/;
+// An instance of a space other than `default` names its space: `#setup/<chart>/<step>?space=<space>` (as `#charts…` does).
+const SETUP = /^#setup\/([a-z0-9][a-z0-9-]{0,63})(?:\/([a-z0-9][a-z0-9-]{0,63}))?(?:\?space=([a-z][a-z0-9-]{1,31}))?$/;
 /** The chart whose install `#setup/<chart>` (or one step of it, `#setup/<chart>/<step>`) asks for, or undefined. */
 export const chartOf = (hash: string): string | undefined => SETUP.exec(hash)?.[1];
 /** The step of the chart `#setup/<chart>/<step>` asks for, or undefined. */
 export const stepOf = (hash: string): string | undefined => SETUP.exec(hash)?.[2];
+/** The space of the instance `#setup/<chart>…?space=<space>` asks for; undefined for the machine scope and `default`. */
+export const setupSpaceOf = (hash: string): string | undefined => SETUP.exec(hash)?.[3];
+/** The address of Setup over a chart, or one of its steps, of an instance of `space` (left out: the machine scope, `default`). */
+export const setupHash = (chart: string, step?: string, space?: string): string =>
+  `#setup/${chart}${step ? `/${step}` : ""}${space && space !== "default" && space !== "machine" ? `?space=${space}` : ""}`;
 
 /**
  * What `#charts…` opens: the catalog (`#charts`), the page of a chart added (`#charts/<chart>`), or the drawer that adds
@@ -33,9 +40,13 @@ export const stepOf = (hash: string): string | undefined => SETUP.exec(hash)?.[2
  * and the change of a value of an instance of a space name that space: `#charts/<chart>/remove?space=<space>`,
  * `#charts/<chart>/change/<value>?space=<space>` (alta-spaces-0.1 §7: every chart route takes `space`).
  */
-export interface ChartsRoute { chart?: string; act?: "add" | "remove" | "change"; value?: string; space?: string }
+/** `tab`: the catalog's tab (`#charts?tab=added`, `#charts?tab=updates`; none: Discover). */
+export interface ChartsRoute { chart?: string; act?: "add" | "remove" | "change"; value?: string; space?: string; tab?: "added" | "updates" }
+const CHARTS_TAB = /^#charts\/?\?tab=(added|updates|discover)$/;
 const CHARTS = /^#charts(?:\/([a-z0-9][a-z0-9-]{0,63})(?:\/(add|(remove|change\/([a-z0-9][a-z0-9-]{0,63}))(?:\?space=([a-z][a-z0-9-]{1,31}))?))?)?\/?$/;
 export function chartsRouteOf(hash: string): ChartsRoute {
+  const tab = CHARTS_TAB.exec(hash)?.[1];
+  if (tab) return tab === "discover" ? {} : { tab: tab as "added" | "updates" };
   const m = CHARTS.exec(hash);
   if (!m?.[1]) return {};
   const space = m[5] ? { space: m[5] } : {};
@@ -43,7 +54,7 @@ export function chartsRouteOf(hash: string): ChartsRoute {
   return { chart: m[1], ...(m[2] ? { act: (m[3] ?? m[2]) as "add" | "remove" } : {}), ...space };
 }
 export const chartsHash = (r: ChartsRoute) =>
-  (r.chart ? `#charts/${r.chart}${r.act === "change" && r.value ? `/change/${r.value}` : r.act && r.act !== "change" ? `/${r.act}` : ""}${r.space && (r.act === "remove" || (r.act === "change" && r.value)) ? `?space=${r.space}` : ""}` : "#charts");
+  (!r.chart && r.tab ? `#charts?tab=${r.tab}` : r.chart ? `#charts/${r.chart}${r.act === "change" && r.value ? `/change/${r.value}` : r.act && r.act !== "change" ? `/${r.act}` : ""}${r.space && (r.act === "remove" || (r.act === "change" && r.value)) ? `?space=${r.space}` : ""}` : "#charts");
 
 /** What `#flows…` opens: the list (no flow), a flow on a tab, or a run on a tab with maybe one instance open. */
 export interface FlowsRoute { flow?: string; run?: string; tab: "runs" | "graph" | "engine"; key?: string }
@@ -68,6 +79,46 @@ export function flowsHash(r: Partial<FlowsRoute>): string {
   return r.tab === "engine" ? `${base}/engine` : r.key ? `${base}/step/${e(r.key)}` : base;
 }
 
+/**
+ * What `#system…` opens: System's overview (`#system`), one of its pages (`#system/channels`, `…/sources`,
+ * `…/accounts`, `…/machine`), or what runs object by object (`#system/objects`, the library's list). Under a page of
+ * connections, `#system/<page>/<connection id>[/<more>…]` is reserved for one connection's own page: the id is the
+ * document's (`provider/telegram`, `chart/google`, `chart/google@bakery`, `sites/bakery`: two segments), the segments
+ * after it are that page's own (`tail`). The System frame picks the component (desktop/src/system/connection-pages.ts).
+ */
+export const SYSTEM_VIEWS = ["overview", "channels", "sources", "accounts", "machine", "objects"] as const;
+export type SystemView = (typeof SYSTEM_VIEWS)[number];
+/** The pages of System that list connections, with the kind of connection each lists (alta.system/1 §3b). */
+export const CONNECTION_VIEWS = { channels: "channel", sources: "source", accounts: "account" } as const;
+export type ConnectionView = keyof typeof CONNECTION_VIEWS;
+export interface SystemRoute { view: SystemView; connection?: string; tail?: string[] }
+const SYSTEM = /^#system(?:\/(channels|sources|accounts|machine|objects)(?:\/(.*?))?)?\/?$/;
+/** A connection's id, as alta.system/1 writes it (core/system/connections.ts CONNECTION_ID). */
+const CONNECTION_ID = /^(?:provider\/[a-z][a-z0-9-]{0,31}|chart\/[a-z][a-z0-9-]{1,40}(?:@[a-z][a-z0-9-]{1,31})?|sites\/[a-z][a-z0-9-]{1,31})$/;
+/** The system route of a hash; undefined when the hash is not a system one. A system hash this page does not know: the overview. */
+export function systemRouteOf(hash: string): SystemRoute | undefined {
+  const m = SYSTEM.exec(hash);
+  if (!m) return pageOf(hash) === "system" ? { view: "overview" } : undefined;
+  const view = (m[1] ?? "overview") as SystemView;
+  if (!m[2] || !(view in CONNECTION_VIEWS)) return { view };
+  const segs = m[2].split("/").map(x => dec(x));
+  if (segs.some(x => x === undefined || x === "")) return { view };
+  const id = `${segs[0]}/${segs[1] ?? ""}`;
+  if (!CONNECTION_ID.test(id)) return { view };
+  const tail = segs.slice(2) as string[];
+  return { view, connection: id, ...(tail.length ? { tail } : {}) };
+}
+/** The hash of a system route (the inverse of systemRouteOf). */
+export function systemHash(r: SystemRoute = { view: "overview" }): string {
+  if (r.view === "overview") return "#system";
+  const base = `#system/${r.view}`;
+  if (!r.connection || !(r.view in CONNECTION_VIEWS)) return base;
+  return `${base}/${r.connection}${r.tail?.length ? `/${r.tail.map(encodeURIComponent).join("/")}` : ""}`;
+}
+/** The page of connections a kind is listed on. */
+export const connectionViewOf = (kind: "channel" | "source" | "account"): ConnectionView =>
+  (Object.entries(CONNECTION_VIEWS).find(([, k]) => k === kind)![0]) as ConnectionView;
+
 /** What `#app/<app id>[/<nav id>]` opens: an app, on one of its nav entries (its first when none is named). */
 export interface AppRoute { app: string; nav?: string }
 const APP = /^#app\/([a-z][a-z0-9.-]{0,130})(?:\/([a-z][a-z0-9-]{0,31}))?$/;
@@ -78,7 +129,7 @@ export function appRouteOf(hash: string): AppRoute | undefined {
 export const appHash = (r: AppRoute) => `#app/${r.app}${r.nav ? `/${r.nav}` : ""}`;
 
 /** The tabs of one space. */
-export const SPACE_TABS = ["team", "projects", "knowledge", "decisions", "threads"] as const;
+export const SPACE_TABS = ["team", "projects", "knowledge", "decisions", "threads", "activity"] as const;
 export type SpaceTab = (typeof SPACE_TABS)[number];
 /**
  * What `#spaces…` opens: the list; one space on a tab, maybe with one document, thread or decision open; the page of
@@ -87,7 +138,7 @@ export type SpaceTab = (typeof SPACE_TABS)[number];
  */
 export type SpacesRoute =
   | { view: "list" }
-  | { view: "space"; space: string; tab: SpaceTab; doc?: string; thread?: string; decision?: string }
+  | { view: "space"; space: string; tab: SpaceTab; doc?: string; thread?: string; decision?: string; /** The tab Activity: the owner's day shown (YYYY-MM-DD); absent: today. */ day?: string }
   | { view: "instance"; space: string; chart: string; tab?: string }
   | { view: "project"; space: string; project: string }
   | { view: "add"; space: string; chart?: string; project?: string };
@@ -95,7 +146,7 @@ const SPACE_SEG = "([a-z][a-z0-9-]{1,31})";
 const CHART_SEG = "([a-z0-9][a-z0-9-]{0,63})";
 /** The id of a view a chart declares (alta-os-extension-0.1: OS_VIEW_ID). */
 const VIEW_SEG = "([a-z][a-z0-9-]{0,31})";
-const SPACES = new RegExp(`^#spaces(?:/${SPACE_SEG}(?:/(?:(knowledge|threads|decisions)(?:/${SEG})?|projects(?:/${SPACE_SEG}(?:/(add)(?:/${CHART_SEG})?)?)?|agents/${CHART_SEG}(?:/${VIEW_SEG})?|(add)(?:/${CHART_SEG})?|team))?)?/?$`);
+const SPACES = new RegExp(`^#spaces(?:/${SPACE_SEG}(?:/(?:(knowledge|threads|decisions|activity)(?:/${SEG})?|projects(?:/${SPACE_SEG}(?:/(add)(?:/${CHART_SEG})?)?)?|agents/${CHART_SEG}(?:/${VIEW_SEG})?|(add)(?:/${CHART_SEG})?|team))?)?/?$`);
 /** The spaces route of a hash; undefined when the hash is not a spaces one. A spaces hash this page does not know: the list. */
 export function spacesRouteOf(hash: string): SpacesRoute | undefined {
   const m = SPACES.exec(hash);
@@ -107,9 +158,10 @@ export function spacesRouteOf(hash: string): SpacesRoute | undefined {
   if (chart) return { view: "instance", space, chart, ...(view ? { tab: view } : {}) };
   if (add) return { view: "add", space, ...(addChart ? { chart: addChart } : {}) };
   if (!tab) return { view: "space", space, tab: "team" };
-  const t = tab as "knowledge" | "threads" | "decisions";
+  const t = tab as "knowledge" | "threads" | "decisions" | "activity";
   const one = dec(item);
   if (item !== undefined && one === undefined) return { view: "space", space, tab: t };
+  if (t === "activity") return { view: "space", space, tab: t, ...(one !== undefined && /^\d{4}-\d{2}-\d{2}$/.test(one) ? { day: one } : {}) };
   const key = t === "knowledge" ? "doc" : t === "threads" ? "thread" : "decision";
   return { view: "space", space, tab: t, ...(one !== undefined ? { [key]: one } : {}) };
 }
@@ -123,7 +175,7 @@ export function spacesHash(r: SpacesRoute): string {
   if (r.view === "add") return `${r.project ? `${base}/projects/${r.project}` : base}/add${r.chart ? `/${r.chart}` : ""}`;
   if (r.tab === "team") return base;
   if (r.tab === "projects") return `${base}/projects`;
-  const one = r.tab === "knowledge" ? r.doc : r.tab === "threads" ? r.thread : r.decision;
+  const one = r.tab === "knowledge" ? r.doc : r.tab === "threads" ? r.thread : r.tab === "activity" ? r.day : r.decision;
   return `${base}/${r.tab}${one !== undefined ? `/${e(one)}` : ""}`;
 }
 

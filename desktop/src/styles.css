@@ -37,6 +37,11 @@ body {
 .app-letter { display: inline-grid; place-items: center; width: 18px; height: 18px; border: 1.5px solid currentColor; font-size: 11px; font-weight: 600; line-height: 1; }
 .app-icon { display: inline-block; width: 18px; height: 18px; background: currentColor; mask: no-repeat center / contain; -webkit-mask: no-repeat center / contain; }
 /* The app open, under Apps. */
+/* The two parts of the menu, what is used and what is set, apart; System open: its entry heads its pages. */
+.nav-sep { margin: 4px 8px; border: 0; border-top: 1px solid var(--aui-color-line); }
+.nav-parent { font-weight: 500; }
+.nav-count.nav-count-quiet { background: transparent; color: var(--aui-color-muted); border: 1px solid var(--aui-color-line); font-weight: 500; }
+.nav-subs .nav-count { top: 5px; }
 .nav-subs { margin-top: 2px; }
 .nav-sub { min-height: 32px; padding-left: 36px; font-size: 14px; }
 .sidebar-foot { margin-top: auto; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 8px; }
@@ -92,6 +97,56 @@ h1 { margin: 0; font-family: var(--aui-font-display); font-weight: var(--aui-tit
 .page-wide { max-width: 1040px; }
 .system-list { margin-top: 32px; }
 /* The drawer sits over the right edge: the page leaves it its room while it is open. */
+/* System's pages (#system…): the overview's sections, its cards and its todos, the rows of the machine. */
+.system .page-wide { max-width: 1160px; }
+.system-section { margin-top: 40px; }
+.system-sec {
+  display: flex; align-items: center; gap: 16px; margin: 0 0 16px; font-size: 12px; font-weight: 400; text-transform: uppercase;
+  letter-spacing: var(--aui-tracking-eyebrow, .14em); color: var(--aui-color-muted);
+}
+.system-sec::after { content: ""; flex: 1; height: 1px; background: var(--aui-color-line); }
+.system-quiet { margin: 0; color: var(--aui-color-muted); font-size: 14px; }
+.system-error { margin: 0 0 12px; color: var(--aui-color-bad); }
+.system-note { margin-top: 12px; font-size: 12px; }
+.system-todo { list-style: none; margin: 0; padding: 4px 20px; border: 1.5px solid var(--aui-color-ink); background: var(--aui-color-surface); }
+.system-todo-row { display: flex; align-items: center; gap: 16px; padding: 14px 0; }
+.system-todo-row + .system-todo-row { border-top: 1px solid var(--aui-color-line); }
+.system-todo-words { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.system-todo-words b { font-weight: 500; }
+.system-todo-words small { font-size: 13px; color: var(--aui-color-muted); }
+.system-button {
+  display: inline-flex; align-items: center; min-height: 38px; padding: 0 16px; border: 1px solid var(--aui-color-ink); background: none;
+  color: var(--aui-color-ink); font: inherit; font-size: 14px; text-decoration: none; cursor: pointer;
+}
+.system-button:hover { background: color-mix(in srgb, var(--aui-color-ink) 6%, transparent); }
+.system-link { padding: 0; border: 0; background: none; color: var(--aui-color-ink); font: inherit; font-size: 14px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; white-space: nowrap; }
+.system-button:focus-visible, .system-link:focus-visible, .system-card:focus-visible { outline: 2px solid var(--aui-color-focus); outline-offset: 2px; }
+.system-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+.system-card {
+  display: flex; flex-direction: column; gap: 6px; min-height: 170px; padding: 16px; box-sizing: border-box;
+  border: 1px solid var(--aui-color-line); background: var(--aui-color-surface); color: inherit; text-decoration: none;
+}
+.system-card:hover { border-color: var(--aui-color-line-strong); }
+.system-card ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.system-card-head { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+.system-card-head b { font-weight: 500; font-size: 15px; }
+.system-icon { flex: none; display: inline-grid; place-items: center; width: 34px; height: 34px; background: var(--aui-color-surface-2); color: var(--aui-color-ink); }
+.system-card-line { display: flex; align-items: baseline; gap: 8px; font-size: 13px; color: var(--aui-color-ink-soft); }
+.system-dot { flex: none; display: inline-block; width: 7px; height: 7px; margin-right: 6px; border-radius: 50%; border: 1.5px solid var(--aui-color-ink); box-sizing: border-box; }
+.system-dot[data-ok] { background: var(--aui-color-ink); }
+.system-card-go { margin-top: auto; padding-top: 10px; font-size: 13px; text-decoration: underline; text-underline-offset: 3px; }
+.system-runs { display: flex; align-items: center; gap: 16px; }
+.system-columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 0 48px; }
+.system-kv { margin: 0; }
+.system-kv-row { display: grid; grid-template-columns: minmax(120px, 34%) 1fr auto; gap: 16px; align-items: baseline; padding: 14px 0; border-top: 1px solid var(--aui-color-line); }
+.system-kv-row dt { color: var(--aui-color-muted); font-size: 14px; }
+.system-kv-row dd { margin: 0; font-size: 14px; }
+.system-kv-act { justify-self: end; }
+.system-back { margin: 0 0 16px; font-size: 14px; }
+.system-back a { color: var(--aui-color-ink-soft); }
+.system-connections { margin-top: 32px; }
+.system-connection-pages { margin: 24px 0 0; display: flex; flex-wrap: wrap; gap: 12px; }
+.system-connection-pages .setup-button { display: inline-flex; align-items: center; text-decoration: none; min-height: 44px; padding: 0 22px; font-size: 14px; }
 .system:has(alta-system-list[data-drawer="open"]) .page { padding-right: calc(var(--aui-system-drawer-width, 440px) + 48px); max-width: calc(1040px + var(--aui-system-drawer-width, 440px)); }
 
 /* ---------------------------------------------------------------- sections, links and "how to add one" (chrome/HowTo) */

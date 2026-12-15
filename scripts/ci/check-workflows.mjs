@@ -10,7 +10,8 @@
 //   R3  a workflow on pull_request_target or issue_comment checks out no pull-request head, runs no npm/npx/node/
 //       yarn/pnpm or repository script, and only one job may write
 //   R4  every "uses:" is pinned to a 40-hex commit with the tag in a comment
-//   R5  ci.yml runs on merge_group and cancels superseded pull-request runs
+//   R5  ci.yml runs on merge_group and cancels superseded pull-request runs; outside a pull request every run is its
+//       own concurrency group (github.run_id), so no commit of main cancels or replaces the run of the one before
 //   R6  release.yml publishes only on a push to main, through OIDC (id-token: write), with provenance and no npm token;
 //       ai-review.yml is guarded by vars.AI_REVIEW_ENABLED
 //   R7  no ${{ github.event.* }} or ${{ github.head_ref }} inside a run script (pass them through env)
@@ -23,6 +24,8 @@
 //       CODEOWNERS names every top-level folder
 //   R13 a self-hosted runner is named only in ci.yml, by a job that sends a fork's pull request to a GitHub-hosted
 //       runner (head.repo.full_name == github.repository in its runs-on) and that ci-ok does not wait on
+//   R14 the live run on a real runtime (scripts/ci/live-openclaw.sh) is only in ci.yml, on the self-hosted runner, in a
+//       job that runs only on schedule or workflow_dispatch (never a pull request or the merge queue)
 
 import { readFileSync, readdirSync, existsSync, statSync } from "node:fs";
 import { execFileSync } from "node:child_process";
@@ -107,6 +110,9 @@ export function checkWorkflow({ file, text, doc }) {
     if (!on.includes("merge_group")) err("R5", "ci.yml must run on merge_group");
     const c = doc.concurrency;
     if (!c || typeof c !== "object" || !c.group || !c["cancel-in-progress"]) err("R5", "ci.yml needs a concurrency group that cancels superseded runs");
+    else if (!/github\.run_id/.test(String(c.group)) || !/pull_request/.test(String(c.group))) {
+      err("R5", "ci.yml's concurrency group must be the pull request's for a pull request, else the run's own (github.run_id)");
+    }
   }
 
   // R6
@@ -154,6 +160,17 @@ export function checkWorkflow({ file, text, doc }) {
     }
     const okNeeds = doc.jobs?.["ci-ok"]?.needs;
     if (Array.isArray(okNeeds) && okNeeds.includes(id)) err("R13", `job ${id} runs on the self-hosted runner: ci-ok must not wait on it`);
+  }
+
+  // R14
+  for (const [id, job] of jobs) {
+    if (!steps(job).some((st) => typeof st.run === "string" && st.run.includes("scripts/ci/live-openclaw.sh"))) continue;
+    if (file !== "ci.yml") { err("R14", `job ${id}: the live run is allowed only in ci.yml`); continue; }
+    if (!/alta-mini/.test(JSON.stringify(job["runs-on"] ?? ""))) err("R14", `job ${id}: the live run goes on the self-hosted Mac (alta-mini)`);
+    const cond = String(job.if ?? "").replace(/\s+/g, " ");
+    if (cond !== "${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}") {
+      err("R14", `job ${id}: the live run must run only on schedule or workflow_dispatch`);
+    }
   }
 
   // R11

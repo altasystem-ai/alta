@@ -1,0 +1,25 @@
+{
+  "$comment": "Several times a day, the new video files of the rushes folder (the block rushes names it) are indexed: ffprobe, the shots, the words with their times (local transcription when it is installed). A script does all of it; the agent only copies the folder's path from the block and records one document per new rush. The rushes folder is only read.",
+  "schema": "alta.flow/0.1",
+  "id": "index-rushes",
+  "version": "0.1.0",
+  "title": { "en": "Index the rushes", "fr": "Indexer les rushes" },
+  "summary": {
+    "en": "Finds the new video files of the rushes folder, reads their duration, size and shots, transcribes their words on this machine, and records each one as a document of the workspace.",
+    "fr": "Trouve les nouveaux fichiers vidéo du dossier de rushes, lit leur durée, leur taille et leurs plans, transcrit leurs paroles sur cette machine, et consigne chacun comme un document de l'espace de travail."
+  },
+  "chart": "video-editor",
+  "requires": { "blocks": { "video-editor/rushes": "proposed" } },
+  "inputs": {},
+  "on": [{ "schedule": "0 8,12,16,20 * * *" }],
+  "steps": [
+    { "id": "locate", "title": { "en": "Find the rushes folder", "fr": "Trouver le dossier de rushes" }, "by": "agent", "agent": "editor", "brief": "briefs/locate.md",
+      "writes": ["settings"], "tools": ["knowledge.read", "fs.write"], "spends": "model", "timeout": "10m" },
+    { "id": "index", "title": { "en": "Index the new rushes", "fr": "Indexer les nouveaux rushes" }, "by": "script", "run": "scripts/index.mjs",
+      "after": ["locate"], "reads": ["settings"], "writes": ["index"], "spends": "none", "timeout": "4h" },
+    { "id": "record", "title": { "en": "Record each new rush", "fr": "Consigner chaque nouveau rush" }, "by": "agent", "agent": "editor", "brief": "briefs/record.md",
+      "after": ["index"], "reads": ["index"], "writes": ["recorded"], "tools": ["fs.read", "fs.write", "knowledge.search", "knowledge.write"],
+      "spends": "model", "timeout": "30m", "retry": { "times": 1, "wait": "5m" } }
+  ],
+  "outputs": ["index", "recorded"]
+}

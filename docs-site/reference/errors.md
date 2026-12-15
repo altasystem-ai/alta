@@ -459,7 +459,7 @@ The version is not semver.
 
 The kind is unknown, or the chart lacks a section its kind must have (or has one it must not).
 
-**Fix:** Use agent, team, module, package, skill, system, runtime or content, with the sections the message names (a content chart carries one extension at least).
+**Fix:** Use agent, team, module, package, skill, system, runtime, content or bundle, with the sections the message names (a content chart carries one extension at least).
 
 ### `chart.status` {#chart-status}
 
@@ -1024,6 +1024,18 @@ Scripts that are run, outside Alta's own charts.
 A content chart has parts, agents, sign-ins, needs or another section that acts on the machine, asks for a capability, or has a package other than data.
 
 **Fix:** Keep its data in `extensions`, with `"capabilities": []` and `"parts": []`; leave `package` out, or write `{ "type": "data" }`.
+
+### `chart.bundle` {#chart-bundle}
+
+A bundle chart lists fewer than 2 or more than 12 charts, lists one twice or only optional ones, has a section of its own (parts, agents, needs, values, proofs...), asks for a capability, or lists a chart of a kind a bundle cannot hold (system, runtime, package, bundle) or of a space scope in a bundle of the machine scope.
+
+**Fix:** Keep only `requires.charts` (2 to 12 published charts of kind agent, team, module, skill or content), with `"parts": []` and `"capabilities": []`; leave `proofs` out: one chart check per member is generated.
+
+### `chart.bundle-roles` {#chart-bundle-roles}
+
+Two members of a bundle give the same role in the space (one would be refused at its install, RoleTaken), or (a warning) a member requires a role a member listed after it gives.
+
+**Fix:** Keep one member per role; list the member that gives a role (the lead first) before those that require it.
 
 ### `chart.extension` {#chart-extension}
 
@@ -1625,6 +1637,12 @@ A part `project.kit` names a kit that is not in the engine's list, or its `minds
 
 **Fix:** Show `{{project_title}}` instead of the path; use the project marks only in a chart of scope project.
 
+### `chart.connects` {#chart-connects}
+
+`connects` is malformed: an unknown key, a kind that is not `channel`, `source` or `account`, no direction for a channel or a source, a direction twice, `talk` on a source, `send` on a channel, any direction on an account, `connects` on a chart that is not a module, or on a chart of scope project.
+
+**Fix:** Write `"connects": { "kind": "source", "directions": ["read"] }` on a module chart; an account says only `{ "kind": "account" }`.
+
 ### `chart.threads` {#chart-threads}
 
 `threads` is malformed: a peer with none or two of its forms, `agent` without `chart`, a peer naming the chart itself, an empty list or more than 8 peers, a peer twice, a limit out of range, a task name malformed or used twice in the chart, `result` not `note` or `files`, `tasks` without `answer`, `limits` without `open`, or `threads` on a chart that is not installed in a space.
@@ -1695,6 +1713,30 @@ The document's `spaces` or a `space`: its shape, a space listed twice, `default`
 
 **Fix:** Fix the server that wrote it: `checkSystem` refuses it, and the server never serves it.
 
+### `system.connection` {#system-connection}
+
+The document's `connections` is malformed: an id that is not `provider/…`, `chart/…` or `sites/…` or listed twice, a field that does not match its id, a provider in the wrong section, `directions` (a direction the kind does not have, `uses` outside `can`, `uses` on a connection that is not connected), `health`, `reason` or `from` on one that is not connected, `from` missing on one that is, `usedBy` naming no release of the document, `soon` on anything but a connector chart, a `detail` that holds an address, a link or a token; or a todo's `connection` that is not one of them.
+
+**Fix:** Fix the server that wrote it: `checkSystem` refuses it, and the server never serves it.
+
+### `system.phone` {#system-phone}
+
+The document's `phones` is malformed: not a list, an id missing or listed twice, a name or a model too long, `connected` or `accessibility` not true or false, `lastSeen` not a date.
+
+**Fix:** Fix the server that wrote it: `checkSystem` refuses it, and the server never serves it.
+
+### `system.setup` {#system-setup}
+
+The document's `setup` is malformed: `done` not a boolean, `steps` or `left` not a whole number, `left` above `steps`, `at` missing on a done setup or given on one that is not.
+
+**Fix:** Fix the server that wrote it: `checkSystem` refuses it, and the server never serves it.
+
+### `system.defaults` {#system-defaults}
+
+The document's `defaults` is malformed: a kind that is not one of an account or listed twice, a provider of another kind, a tier on anything but a mind, an instance that is no release of the document or a need listed twice in a row, a need that follows the default bound to another provider, a `why` outside `pinned`, `ask`, `space`, `picked`.
+
+**Fix:** Fix the server that wrote it: `checkSystem` refuses it, and the server never serves it.
+
 ## Spaces {#standard-spaces}
 
 Standard: [Spaces](/reference/advanced/specs/alta-spaces-0.1)
@@ -1716,6 +1758,12 @@ A space id outside the grammar (a lower-case letter, then 1 to 31 lower-case let
 A project of a space is malformed: its id (the grammar of a space id, reserved, listed twice in its space), its title (one line, 1 to 60 characters), its date, its path (not absolute, not normal, outside the home, the home itself or a hidden folder of it, a link, or the path of another project or inside or around one), or more than 32 projects in a space.
 
 **Fix:** Let the server write the file: `alta project add`, `alta project rename` and `alta project remove` change it.
+
+### `spaces.channels` {#spaces-channels}
+
+A space's `channels` is malformed: more than 8, a provider that is not a channel of the table or listed twice, `uses` empty or with a use the provider does not have (or twice), a `layout` for a provider with one layout, or not one of its layouts.
+
+**Fix:** Let the server write the file: `alta space channel <space> <provider> --uses talk,read [--layout per-person|per-agent]` changes it.
 
 ## Flows {#standard-flow}
 
@@ -1960,6 +2008,12 @@ An output is written by no step, or the flow names no output (a warning).
 `requires` is malformed, on a step that is not an agent's, on a flow without `chart`, or names a block its chart neither declares nor reads.
 
 **Fix:** Write `"requires": { "blocks": { "offer": "confirmed" } }` with a block of the chart's `knowledge`.
+
+### `flow.phone` {#flow-phone}
+
+A step's `phone` is malformed, on a step that is not an agent's, its `covers` or `files` names what no person agreed, its `node.item` is not a key of a list's item, or its `tools` do not name `phone.see` and `phone.act` (or name them without `phone`).
+
+**Fix:** Write `"phone": { "node": { "from": "phone" }, "apps": ["com.example.app"], "covers": "caption", "files": "video" }` on an agent step whose `tools` hold `phone.see` and `phone.act`, `caption` written by a step a review or a pick comes after, `video` a file input; or `"node": { "item": "phone" }` on a step whose `each` names a list written by a script or agreed by a person.
 
 ### `flow.pick` {#flow-pick}
 

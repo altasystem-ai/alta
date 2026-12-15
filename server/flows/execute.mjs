@@ -1,16 +1,19 @@
 // One instance of a step, done: the bridge between the pure run rules (core/flows/run.ts) and the doers. Both engines
 // (local.mjs here, runners/inngest/) call `doStep` for an agent or a script step, and `answerOf` for a person's answer.
 
-import { readdirSync, readFileSync, statSync } from "node:fs";
-import { join } from "node:path";
+import { mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 import { core } from "../lib/core.mjs";
 import { doAgent, doScript } from "./doers.mjs";
 import { changedInRun } from "./store.mjs";
 import { keepSkill } from "../skills/store.mjs";
+import { lend, takeBack } from "../phones/lease.mjs";
+import { phoneFiles, pushFiles, serialOf } from "../phones/adb.mjs";
 
 const F = await core("flows/flow.ts");
 const R = await core("flows/run.ts");
 const P = await core("flows/pick.ts");
+const PH = await core("phones/phone.ts");
 export { F, R, P };
 
 /**
@@ -53,12 +56,90 @@ export async function doStep({ flow, flowDir, dir, run, key, agents, signal }) {
     if (step.by === "agent") {
       const brief = readFileSync(join(flowDir, step.brief), "utf8");
       const text = R.agentMessage(flow, run, key, dir, brief, filesIn);
-      return written(await doAgent({ via: agents, chart: flow.chart, flowDir, step, input, text, session: R.sessionOf(run, key), timeoutMs, parse, signal }), input);
+      const ask = () => doAgent({ via: agents, chart: flow.chart, flowDir, step, input, text, session: R.sessionOf(run, key), timeoutMs, parse, signal });
+      return written(step.phone ? await withPhone({ flow, run, key, step, input, dir, timeoutMs, signal }, ask) : await ask(), input);
     }
     return { ok: false, error: `${key}: a person's step is not done by the engine` };
   } catch (e) {
     return { ok: false, error: String(e?.message ?? e) };
   }
+}
+
+/**
+ * A step that drives a phone (alta-flow §4.1, RFC 0036): the lease is written before the agent is asked and taken back
+ * when it ends, whatever the outcome. A step its lease stopped (a screen outside its apps) fails with the reason, and is
+ * not tried again: the owner is asked. A phone or an agent already lent fails this attempt (a retry may find it free).
+ * With `files`, the engine first puts the files the owner agreed in the phone's gallery (RFC 0036 §7), through adb, on
+ * a phone the owner linked; a phone not linked fails the step before the agent is asked.
+ */
+export async function withPhone({ flow, run, key, step, input, dir, timeoutMs, signal }, ask) {
+  const r = run.steps[key];
+  const node = PH.phoneNode(step.phone, run.inputs ?? {}, itemOf(flow, step, r, dir));
+  if (!node) return { ok: false, final: true, error: `${key}: the phone to drive is not named (phone.node)` };
+  let covers;
+  if (step.phone.covers) {
+    const at = input.reads?.[step.phone.covers];
+    const file = typeof at !== "string" ? null : flow.inputs?.[step.phone.covers] ? at : join(at, PH.COVERS_FILE);
+    let doc = null;
+    try { doc = JSON.parse(readFileSync(file, "utf8")); } catch {}
+    const got = file ? PH.coversOf(doc) : { problem: "nothing to read" };
+    if (got.problem) return { ok: false, final: true, error: `${key}: the texts the owner agreed (${step.phone.covers}) cannot be read: ${got.problem}` };
+    covers = { texts: got.texts };
+  }
+  let files;
+  if (step.phone.files) {
+    const got = phoneFiles(filesOfRead(flow, step.phone.files, input.reads?.[step.phone.files]), run.id);
+    if (got.error) return { ok: false, final: true, error: `${key}: the files for the phone (${step.phone.files}): ${got.error}` };
+    const serial = serialOf(node);
+    if (!serial) return { ok: false, final: true, error: `${key}: the phone ${node} is not linked to this machine: link it (phone.link) before a step puts files on it` };
+    files = { serial, list: got.files };
+  }
+  const now = Date.now();
+  const lease = {
+    format: PH.LEASE_FORMAT, scope: run.space ?? "machine", chart: flow.chart, agent: step.agent, node,
+    apps: [...step.phone.apps], acts: step.phone.acts ?? PH.DEFAULT_PHONE_ACTS, left: step.phone.acts ?? PH.DEFAULT_PHONE_ACTS,
+    ...(covers ? { covers } : {}), ...(files ? { files: files.list.map(f => f.name) } : {}),
+    run: run.id, step: key, dir, journal: join(dir, "logs", `${key}.r${r.round}.phone.jsonl`),
+    startedAt: new Date(now).toISOString(), expires: new Date(now + timeoutMs).toISOString(),
+  };
+  const lent = lend(lease, { now });
+  if (lent.error) return { ok: false, error: `${key}: ${lent.error}` };
+  let outcome, held = null;
+  try {
+    if (files) {
+      const put = await pushFiles(files.serial, files.list, { signal });
+      journalPush(lease, put);
+      if (!put.ok) return { ok: false, error: `${key}: the files did not reach the phone: ${put.error}` };
+    }
+    outcome = await ask();
+  } finally { held = takeBack(lease); }
+  if (held?.stopped) return { ok: false, final: true, error: `${key}: the phone stopped: ${held.stopped.reason}` };
+  return outcome;
+}
+
+/** The entry of items.json for the step's item, when it runs once per item of a list a step writes; else null. */
+function itemOf(flow, step, r, dir) {
+  if (!step.each || r?.item === undefined || flow.inputs?.[step.each]) return null;
+  try {
+    const doc = JSON.parse(readFileSync(join(dir, "work", step.each, F.LIST_FILE), "utf8"));
+    return (Array.isArray(doc?.items) ? doc.items : []).find(i => i?.id === r.item) ?? null;
+  } catch { return null; }
+}
+
+/** The files a name of `reads` gives (a file input's path, a files input's paths, or the files at the top of a folder). */
+function filesOfRead(flow, name, at) {
+  if (Array.isArray(at)) return at.filter(x => typeof x === "string");
+  if (typeof at !== "string") return [];
+  if (flow.inputs?.[name]) return [at];
+  return (filesIn(at) ?? []).filter(f => !f.includes("/") && PH.PHONE_FILE_EXT.test(f)).map(f => join(at, f));
+}
+
+/** The journal's line of the files put on the phone: their names on the phone, never a serial. */
+function journalPush(lease, put) {
+  try {
+    mkdirSync(dirname(lease.journal), { recursive: true });
+    writeFileSync(lease.journal, JSON.stringify({ at: new Date().toISOString(), files: put.names, ...(put.ok ? { code: "ok" } : { error: put.error }) }) + "\n", { flag: "a", mode: 0o600 });
+  } catch {}
 }
 
 /** The files under a folder, relative names, sorted (dot files left out); null when the path is not a folder. */

@@ -1,0 +1,194 @@
+// System's pages in Alta OS's own page, on the demo server (a machine set up: its document says `setup.done`): the
+// menu (no Setup; what is used, then System with the count of todos, its five pages under it once open), the address
+// with no page going to the spaces and Setup alone going to System's overview, the overview (its todo with the button
+// that opens its step in Setup, the four cards, what runs and the way to every object), Channels, Sources and
+// Accounts (their rows from the document's `connections`, a connector's "Connect" opening its drawer in Charts), and
+// Machine (what the routes say: the system chart, the language switch, the guard, what the server may do). Accounts'
+// "Which does what" and "An agent on its own" (the document's `defaults`), the drawer that changes a default (the demo
+// plan, its agreement refused: this server changes nothing), "Add a source" and "Add an account"; the Charts
+// page's three tabs (their own addresses) and the "Uses" line of a card.
+import { expect, test, type Page } from "@playwright/test";
+import { SERVERS } from "./fixtures";
+
+const errorsOf = (page: Page) => {
+  const errors: string[] = [];
+  page.on("pageerror", e => errors.push(String(e)));
+  page.on("console", m => { if (m.type() === "error" && !/the server responded with a status of 4\d\d/.test(m.text())) errors.push(m.text()); });
+  return errors;
+};
+const open = (page: Page, hash = "") => page.goto(`${SERVERS.demo.base}/?t=${SERVERS.demo.token}${hash}`);
+const nav = (page: Page) => page.locator("nav .nav-item");
+
+test("the menu of a machine set up, the home, and Setup alone going to System", async ({ page }) => {
+  const errors = errorsOf(page);
+  await open(page);
+  await expect(page).toHaveURL(/#spaces$/);
+  // The spaces' entry keeps its own words (nav.spaces); the others, in this order, then System apart.
+  await expect(nav(page)).toHaveCount(5);
+  expect(await nav(page).evaluateAll(as => as.map(a => a.getAttribute("href")))).toEqual(["#spaces", "#charts", "#flows", "#apps", "#system"]);
+  await expect(page.locator('a.nav-item[href="#setup"]')).toHaveCount(0);
+  await expect(page.locator('.nav-count[href="#system"]')).toHaveText("1");
+  await expect(page.locator('.nav-count[href="#system"]')).toHaveAttribute("aria-label", "1 thing to do");
+
+  await page.evaluate(() => { location.hash = "#setup"; });
+  await expect(page).toHaveURL(/#system$/);
+  await expect(page.locator("#system h1")).toHaveText("This Mac's settings");
+  await expect(page.locator(".nav-sub")).toHaveText(["Overview", "Channels", "Sources", "Accounts", "Machine"]);
+  await expect(page.locator('.nav-sub[href="#system"]')).toHaveAttribute("aria-current", "page");
+  await expect(page.locator('.nav-count[href="#system"]')).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+test("the overview: the todo opens its step, the cards open their pages, what runs opens every object", async ({ page }) => {
+  const errors = errorsOf(page);
+  await open(page, "#system");
+  const todo = page.locator(".system-todo-row");
+  await expect(todo).toHaveCount(1);
+  await expect(todo.locator("b")).toHaveText("Link the tablet");
+  await expect(todo.getByRole("link", { name: "Resume: Link the tablet" })).toHaveAttribute("href", "#setup/briefing/ready-1");
+  // A todo of an instance of a space names its space, so Setup opens the step in that instance's own install.
+  await page.route("**/api/system", async route => {
+    const doc = await (await route.fetch()).json();
+    doc.todo.push({ chart: "team-lead", space: "bakery", step: "part-agent", title: { en: "Create the agent director", fr: "Créer l'agent director" }, why: "ObjectModified", needs: "person" });
+    await route.fulfill({ json: doc });
+  });
+  await page.reload();
+  await expect(page.locator(".system-todo-row")).toHaveCount(2);
+  await expect(page.getByRole("link", { name: "Resume: Create the agent director" })).toHaveAttribute("href", "#setup/team-lead/part-agent?space=bakery");
+  await page.unroute("**/api/system");
+  await page.reload();
+  await expect(page.locator(".system-todo-row")).toHaveCount(1);
+  await expect(page.locator(".system-card")).toHaveCount(4);
+  await expect(page.locator('.system-card[data-kind="channel"]')).toContainText("Telegram · talk");
+  await expect(page.locator('.system-card[data-kind="machine"]')).toContainText("Repairs: automatic");
+  await expect(page.locator(".system-runs b")).toHaveText(/^\d+ agents · \d+ charts · \d+ objects$/);
+  await page.getByRole("link", { name: "See everything, object by object" }).click();
+  await expect(page).toHaveURL(/#system\/objects$/);
+  await expect(page.locator("alta-system-list")).toHaveAttribute("data-state", "ready");
+  // Every object is under the overview: it stays the current entry, the page itself is not.
+  await expect(page.locator('.nav-sub[href="#system"]')).toHaveAttribute("aria-current", "true");
+  await open(page, "#system");
+  await page.locator('.system-card[data-kind="source"]').click();
+  await expect(page).toHaveURL(/#system\/sources$/);
+  expect(errors).toEqual([]);
+});
+
+test("channels, sources and accounts: the document's connections; a connector's Connect opens its drawer", async ({ page }) => {
+  const errors = errorsOf(page);
+  await open(page, "#system/channels");
+  await expect(page.locator("#system h1")).toHaveText("Channels");
+  const row = (id: string) => page.locator(`alta-connection-list [data-part="row"][data-id="${id}"]`);
+  await expect(row("provider/telegram").locator('[data-part="state-word"]')).toHaveText("Works");
+  await expect(row("chart/slack").locator('[data-part="tag"]')).toHaveText("Soon");
+
+  await page.locator('.nav-sub[href="#system/sources"]').click();
+  await expect(page.locator("#system h1")).toHaveText("Sources and devices");
+  await expect(row("chart/google").locator('[data-part="from"]')).toHaveText("Set by hand");
+  await row("chart/remarkable").getByRole("button", { name: "Connect: reMarkable" }).click();
+  await expect(page).toHaveURL(/#charts\/remarkable\/add$/);
+
+  await open(page, "#system/accounts");
+  await expect(page.locator("#system h1")).toHaveText("Accounts");
+  await expect(row("provider/claude").locator('[data-part="used"]')).toContainText("Used by");
+  await expect(page.locator('alta-connection-list [data-part="dir"]')).toHaveCount(0);
+
+  // French: the same pages, words that address nobody.
+  await page.getByRole("button", { name: "FR" }).click();
+  await expect(page.locator("#system h1")).toHaveText("Comptes");
+  await expect(page.locator('alta-connection-list [data-part="group-title"]').first()).toHaveText(/^Connectés · \d+$/);
+  // A connection with no page of its own yet: its row alone, the way back.
+  await open(page, "#system/channels/provider/inbox");
+  await expect(page.locator('alta-connection-list [data-part="row"]')).toHaveCount(1);
+  await expect(page.locator(".system-back a")).toHaveAttribute("href", "#system/channels");
+  expect(errors).toEqual([]);
+});
+
+test("machine: the system chart, the language switch, the guard, what the server may do, the first install", async ({ page }) => {
+  const errors = errorsOf(page);
+  await open(page, "#system/machine");
+  await expect(page.locator("#system h1")).toHaveText("This Mac");
+  await expect(page.locator(".system-kv-row", { hasText: "System chart" })).toContainText("Works");
+  await expect(page.locator(".system-kv-row", { hasText: "Repairs" })).toContainText("Automatic when nobody is needed");
+  await expect(page.locator(".system-kv-row", { hasText: "Install and change charts" })).toContainText(/Yes|No/);
+  await expect(page.locator(".system-runs")).toContainText("Finished on");
+  await expect(page.getByRole("link", { name: "See the steps" })).toHaveAttribute("href", "#setup/alta-os");
+  await page.getByRole("button", { name: "Show the pages in French" }).click();
+  await expect(page.locator("#system h1")).toHaveText("Ce Mac");
+  await expect(page.locator(".nav-sub")).toHaveText(["Vue d'ensemble", "Canaux", "Sources", "Comptes", "Machine"]);
+  expect(errors).toEqual([]);
+});
+
+test("accounts: which does what, an agent on its own, the change drawer (this server changes nothing), add an account", async ({ page }) => {
+  const errors = errorsOf(page);
+  await open(page, "#system/accounts");
+  const which = page.locator(".sys-which .system-kv-row");
+  await expect(which.nth(0)).toHaveAttribute("data-kind", "mind");
+  await expect(which.nth(0).locator("dd").first()).toHaveText("Claude · a strong model");
+  await expect(page.locator('.sys-which .system-kv-row[data-instance="default/core-agents"]')).toContainText("Gemini");
+  await expect(page.locator('.sys-which .system-kv-row[data-instance="default/core-agents"]')).toContainText("picked for it");
+  // An agent on its own: its own chart's change of that need.
+  await expect(page.getByRole("link", { name: /^Change: / })).toHaveAttribute("href", "#setup/core-agents/need-mind");
+
+  await page.getByRole("button", { name: "Change: Thinking" }).click();
+  const d = page.getByRole("dialog", { name: "Change what the agents think with" });
+  await expect(d.locator(".sys-drawer-lead")).toHaveText("Today: Claude, a strong model, for Alta OS and Briefs.");
+  await expect(d.locator('.sys-choice[data-provider="claude"] .sys-tag')).toHaveText("Current");
+  // None asked: the first other provider already connected.
+  await expect(d.locator('.sys-choice[data-provider="gemini"] input')).toBeChecked();
+  await expect(d.locator('[data-line="follow"] b')).toHaveText("2 agents think with Gemini");
+  await expect(d.locator('[data-line="follow"] small')).toContainText("Kept as they are:");
+  await expect(d.locator('[data-line="data"] b')).toHaveText("What they are asked goes to Gemini API");
+  await d.getByRole("button", { name: "Change to Gemini" }).click();
+  // This server is started without the capability install: the page says so, nothing is changed.
+  await expect(d.locator(".sys-note")).toHaveText("This server changes nothing on the machine: it was started without the right to install.");
+  await page.keyboard.press("Escape");
+  await expect(d).toHaveCount(0);
+
+  // Add an account: those the Mac can take; a provider is used for its kind (the same drawer), a chart is added.
+  await page.getByRole("button", { name: "Add an account" }).click();
+  const add = page.getByRole("dialog", { name: "Add an account" });
+  await expect(add.locator('li[data-id="chart/local-voice"] a')).toHaveAttribute("href", "#charts/local-voice/add");
+  await add.locator('li[data-id="provider/codex"]').getByRole("button", { name: "Use for thinking" }).click();
+  await expect(page.getByRole("dialog", { name: "Change what the agents think with" }).locator('.sys-choice[data-provider="codex"] input')).toBeChecked();
+  await expect(page.locator('[data-line="signin"] b')).toHaveText("ChatGPT is connected next");
+  await page.getByRole("button", { name: "Close" }).click();
+
+  // French: the same, in its words.
+  await page.getByRole("button", { name: "FR", exact: true }).click();
+  await expect(page.locator("#sys-which")).toHaveText("Qui fait quoi");
+  await expect(page.getByRole("button", { name: "Ajouter un compte" })).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test("sources: add a source lists what can be connected, each with what adds it", async ({ page }) => {
+  const errors = errorsOf(page);
+  await open(page, "#system/sources");
+  await page.getByRole("button", { name: "Add a source" }).click();
+  const add = page.getByRole("dialog", { name: "Add a source" });
+  await expect(add.locator('li[data-id="chart/remarkable"] a')).toHaveAttribute("href", "#charts/remarkable/add");
+  await expect(add.locator('li[data-id="chart/notion"] .sys-tag')).toHaveText("Soon");
+  await add.locator('li[data-id="chart/ipad"] a').click();
+  await expect(page).toHaveURL(/#charts\/ipad\/add$/);
+  expect(errors).toEqual([]);
+});
+
+test("charts: three tabs with their own addresses, a Uses line on each card, the search in every tab", async ({ page }) => {
+  const errors = errorsOf(page);
+  await open(page, "#charts");
+  const catalog = page.locator("alta-chart-catalog");
+  await expect(catalog).toHaveAttribute("data-state", "ready");
+  const tab = (name: RegExp) => catalog.getByRole("tab", { name });
+  await expect(tab(/^Discover/)).toHaveAttribute("aria-selected", "true");
+  await expect(catalog.locator('[data-part="uses"]').first()).toBeVisible();
+  await expect(catalog.locator('[data-part="legend"]')).toContainText("already connected in System");
+  await tab(/^Added/).click();
+  await expect(page).toHaveURL(/#charts\?tab=added$/);
+  await expect(catalog.locator('[data-part="card"]').first()).toBeVisible();
+  await catalog.getByRole("searchbox", { name: "Search" }).fill("zzzz");
+  await expect(catalog.locator('[data-part="empty"]')).toHaveText("No chart matches.");
+  await open(page, "#charts?tab=updates");
+  await expect(page.locator("alta-chart-catalog")).toHaveAttribute("data-tab", "updates");
+  await page.locator("alta-chart-catalog").getByRole("tab", { name: /^Discover/ }).click();
+  await expect(page).toHaveURL(/#charts$/);
+  expect(errors).toEqual([]);
+});

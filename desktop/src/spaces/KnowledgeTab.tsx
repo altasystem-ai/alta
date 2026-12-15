@@ -8,7 +8,8 @@
 // Words: strings-knowledge.ts.
 //
 // Read: GET /api/spaces/<space>/profile (every block with the state the server computed), GET …/documents (the
-// route's own search by words, kind and status; disputed rows for the blocks they contradict), GET /api/flows (the
+// route's own search by words, kind, author and status, 20 rows a page and "Show more" for the next; every disputed row,
+// for the blocks they contradict), GET …/documents/<id> (the titles of the documents a proposal cites), GET /api/flows (the
 // steps held for a block). The owner's gestures, through the routes only (knowledge-source.ts): a block confirmed,
 // declined or written with the `rev` the page shows (an older one is refused 409 in the server's words, and the block
 // is read again); a note added; a file added. In the example, every gesture is disabled.
@@ -21,12 +22,25 @@ import { textIn, type Lang } from "../i18n/strings";
 import type { SpaceProps } from "./props";
 import { t } from "./strings-knowledge";
 import { knowledgeSourceOf } from "./knowledge-source";
-import { blockGestures, blockLook, byAuthor, disputing, filterChoices, heldFor } from "./knowledge-model";
+import { KnowledgeMeaning } from "./KnowledgeMeaning";
+import { blockGestures, blockLook, disputing, heldFor } from "./knowledge-model";
 import { dayOf, Refused, StatusMark, useSend, whoWords } from "./knowledge-parts";
 import "./knowledge.css";
 
 const STATUSES: DocumentStatus[] = ["disputed", "stale", "replaced"];
-const SEARCH_N = 20;
+/** The rows of one page of the documents (the route's most). */
+const PAGE_N = 20;
+
+/** Every row of a search, page after page (the disputed documents: few, and each one is shown under its block). */
+async function allPages(source: SpaceProps["source"], space: string, q: DocumentQuery): Promise<DocumentRow[]> {
+  const rows: DocumentRow[] = [];
+  for (let from: number | undefined = 0; from !== undefined;) {
+    const p = await source.documentPage(space, { ...q, n: PAGE_N, from });
+    rows.push(...p.rows);
+    from = p.next;
+  }
+  return rows;
+}
 
 export function KnowledgeTab(p: SpaceProps) {
   const { lang, source, space, example } = p;
@@ -40,9 +54,15 @@ export function KnowledgeTab(p: SpaceProps) {
   const again = useCallback(() => setN(x => x + 1), []);
   useEffect(() => {
     let gone = false;
-    source.profile(space.id).then(pr => { if (!gone) { setProfile(pr); setFailed(undefined); } }, e => { if (!gone) setFailed(e instanceof AltaError ? e.code : String(e)); });
-    source.documents(space.id, { status: "disputed", n: SEARCH_N }).then(r => { if (!gone) setDisputed(r); }, () => { if (!gone) setDisputed([]); });
-    source.documents(space.id, { n: SEARCH_N }).then(r => { if (!gone) setTitles(Object.fromEntries(r.map(x => [x.id, x.title]))); }, () => {});
+    source.profile(space.id).then(pr => {
+      if (gone) return;
+      setProfile(pr); setFailed(undefined);
+      // The titles of the documents the proposals cite (8 at most per block), each read by its id.
+      const cited = [...new Set(Object.values(pr.blocks).flatMap(b => b.proposed?.from ?? []))];
+      Promise.all(cited.map(id => source.document(space.id, id).then(d => [id, d.header.title] as const, () => undefined)))
+        .then(r => { if (!gone) setTitles(Object.fromEntries(r.filter(x => x !== undefined))); });
+    }, e => { if (!gone) setFailed(e instanceof AltaError ? e.code : String(e)); });
+    allPages(source, space.id, { status: "disputed" }).then(r => { if (!gone) setDisputed(r); }, () => { if (!gone) setDisputed([]); });
     writes.held(space.id).then(r => { if (!gone) setHeld(r); }, () => { if (!gone) setHeld([]); });
     return () => { gone = true; };
   }, [source, writes, space.id, n]);
@@ -184,28 +204,33 @@ function Text({ label, text, meta, part, fresh }: { label?: string; text: string
 
 type Open = "note" | "file" | undefined;
 
-function Documents({ lang, source, space, example, writes, blocks, changed, n }: SpaceProps & { writes: KnowledgeSource; blocks: ProfileBlock[]; changed(): void; n: number }) {
+function Documents({ lang, source, space, example, writes, blocks, changed, n, client, refresh }: SpaceProps & { writes: KnowledgeSource; blocks: ProfileBlock[]; changed(): void; n: number }) {
   const [q, setQ] = useState("");
   const [query, setQuery] = useState<DocumentQuery>({});
-  const [by, setBy] = useState("");
-  const [rows, setRows] = useState<DocumentRow[]>();
+  const [page, setPage] = useState<{ rows: DocumentRow[]; total: number; next?: number }>();
+  const [more, setMore] = useState(false);
   const [choices, setChoices] = useState<{ kinds: string[]; by: string[] }>({ kinds: [], by: [] });
   const [failed, setFailed] = useState<string>();
   const [open, setOpen] = useState<Open>();
   const [done, setDone] = useState<{ text: string; id: string }>();
+  // The first page of a search; the filters' choices are the kinds and authors of every document of the space.
   useEffect(() => {
     let gone = false;
-    source.documents(space.id, { ...query, n: SEARCH_N }).then(r => { if (!gone) { setRows(r); setFailed(undefined); } }, e => { if (!gone) setFailed(e instanceof AltaError ? e.code : String(e)); });
+    source.documentPage(space.id, { ...query, n: PAGE_N }).then(r => {
+      if (gone) return;
+      setPage({ rows: r.rows, total: r.total, next: r.next }); setChoices(r.choices); setFailed(undefined);
+    }, e => { if (!gone) setFailed(e instanceof AltaError ? e.code : String(e)); });
     return () => { gone = true; };
   }, [source, space.id, query, n]);
-  // The choices of the filters: the kinds and authors of the space's documents as the route lists them.
-  useEffect(() => {
-    let gone = false;
-    Promise.all([source.documents(space.id, { n: SEARCH_N }), source.documents(space.id, { status: "replaced", n: SEARCH_N })])
-      .then(([a, b]) => { if (!gone) setChoices(filterChoices([...a, ...b])); }, () => {});
-    return () => { gone = true; };
-  }, [source, space.id, n]);
-  const shown = rows ? byAuthor(rows, by || undefined) : undefined;
+  // The next page, added under the rows already shown.
+  const showMore = () => {
+    if (page?.next === undefined || more) return;
+    setMore(true);
+    source.documentPage(space.id, { ...query, n: PAGE_N, from: page.next })
+      .then(r => setPage(x => (x ? { rows: [...x.rows, ...r.rows], total: r.total, next: r.next } : x)), e => setFailed(e instanceof AltaError ? e.code : String(e)))
+      .finally(() => setMore(false));
+  };
+  const shown = page?.rows;
   const counts = space.knowledge?.documents;
   const search = (e: FormEvent) => { e.preventDefault(); setQuery(x => ({ ...x, q: q.trim() || undefined })); };
   const added = (text: string, id: string) => { setOpen(undefined); setDone({ text, id }); changed(); };
@@ -226,7 +251,7 @@ function Documents({ lang, source, space, example, writes, blocks, changed, n }:
       {open === "file" && <AddFile lang={lang} space={space.id} writes={writes} onCancel={() => setOpen(undefined)} onDone={id => added(t(lang, "file.done"), id)} />}
       <form className="kn-search" role="search" onSubmit={search}>
         <label className="spaces-field kn-q">
-          <span className="spaces-label">{t(lang, "docs.search")}</span>
+          <span className="spaces-label">{t(lang, space.knowledge?.search === "meaning" ? "docs.searchMeaning" : "docs.search")}</span>
           <input name="q" type="search" value={q} autoComplete="off" maxLength={200} onChange={e => setQ(e.target.value)} />
         </label>
         <button type="submit" className="spaces-button">{t(lang, "docs.searchGo")}</button>
@@ -240,7 +265,7 @@ function Documents({ lang, source, space, example, writes, blocks, changed, n }:
         </label>
         <label className="spaces-field">
           <span className="spaces-label">{t(lang, "docs.by")}</span>
-          <select name="by" value={by} onChange={e => setBy(e.target.value)}>
+          <select name="by" value={query.by ?? ""} onChange={e => setQuery(x => ({ ...x, by: e.target.value || undefined }))}>
             <option value="">{t(lang, "docs.any")}</option>
             {choices.by.map(k => <option key={k} value={k}>{k}</option>)}
           </select>
@@ -255,6 +280,7 @@ function Documents({ lang, source, space, example, writes, blocks, changed, n }:
         </div>
       </form>
       <p className="spaces-hint">{t(lang, "docs.searchHint")}</p>
+      <KnowledgeMeaning lang={lang} space={space} example={example} client={client} refresh={refresh} />
       {failed ? <Refused lang={lang} e={new AltaError(0, failed)} />
         : !shown ? <p aria-busy="true">{t(lang, "loading")}</p>
         : shown.length === 0 ? <p className="kn-muted" data-part="no-docs">{query.q ? t(lang, "docs.noneFound") : t(lang, "docs.none")}</p>
@@ -266,13 +292,16 @@ function Documents({ lang, source, space, example, writes, blocks, changed, n }:
                   <a className="kn-row" href={docHash(space.id, r.id)}>
                     <span className="kn-row-title">{r.title}</span>
                     <StatusMark lang={lang} status={r.status} confirmed={r.confirmed} />
-                    <span className="kn-row-meta">{r.kind} · {whoWords(r, lang)} · {dayOf(r.at, lang)}</span>
+                    <span className="kn-row-meta">{r.kind} · {whoWords(r, lang)} · {dayOf(r.at, lang)}{r.found === "meaning" && <> · <span data-part="found">{t(lang, "found.meaning")}</span></>}</span>
                     {r.excerpt && <span className="kn-row-excerpt">{r.excerpt}</span>}
                   </a>
                 </li>
               ))}
             </ul>
-            <p className="kn-muted kn-small">{t(lang, "docs.shown", { n: shown.length })}</p>
+            <p className="kn-muted kn-small" data-part="shown">{t(lang, "docs.shown", { n: shown.length, total: page?.total ?? shown.length })}</p>
+            {page?.next !== undefined && (
+              <button type="button" className="spaces-button" data-part="more" disabled={more} aria-busy={more} onClick={showMore}>{t(lang, "docs.more", { n: Math.min(PAGE_N, (page.total ?? 0) - shown.length) })}</button>
+            )}
           </>
         )}
     </section>

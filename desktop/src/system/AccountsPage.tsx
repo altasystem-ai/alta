@@ -1,0 +1,88 @@
+// System › Sources and System › Accounts: the list of the connections of the kind (ConnectionsPage), with the button
+// that adds one (a drawer of those this machine can take: AddDrawer), and, for the accounts, which provider does what
+// by default and the agents that keep their own (the document's `defaults`, alta.system/1 §3d), each with its "Change":
+// a default's opens the drawer that changes it for every agent that follows it (ChangeDrawer); an agent's own opens
+// its chart's own change of that need (`#setup/<chart>/need-<need>`).
+import { useCallback, useState } from "react";
+import { accountsView, providerTitle, tierWords, type CatalogChart, type SystemDocument, type SystemSource } from "@altasystem/ui-core";
+import { setupHash } from "../chrome/pages";
+import { textIn, type Lang } from "../i18n/strings";
+import { AddDrawer } from "./AddDrawer";
+import { ChangeDrawer } from "./ChangeDrawer";
+import { ConnectionsPage } from "./ConnectionsPage";
+import { nameOf } from "./accounts-words";
+import { t, type Key } from "./strings-accounts";
+
+type Kind = Parameters<typeof ChangeDrawer>[0]["kind"];
+type Open = { drawer: "add" } | { drawer: "change"; kind: Kind; to?: string } | null;
+
+export function SourcesOrAccounts({ view, lang, doc, catalog, source, reload }: {
+  view: "sources" | "accounts"; lang: Lang; doc: SystemDocument | null; catalog: CatalogChart[]; source: SystemSource; reload(): void;
+}) {
+  const [open, setOpen] = useState<Open>(null);
+  const close = useCallback(() => setOpen(null), []);
+  const addLabel = view === "accounts" ? t(lang, "accounts.add") : t(lang, "sources.add");
+  const action = <button type="button" className="sys-primary sys-add" data-act="add" onClick={() => setOpen({ drawer: "add" })}><span aria-hidden="true">+</span> {addLabel}</button>;
+  const aside = view === "accounts" ? <WhichDoesWhat lang={lang} doc={doc} catalog={catalog} change={(kind: Kind) => setOpen({ drawer: "change", kind })} /> : undefined;
+  return (
+    <>
+      <ConnectionsPage view={view} lang={lang} doc={doc} catalog={catalog} action={action} aside={aside} />
+      {open?.drawer === "add" && (
+        <AddDrawer kind={view === "accounts" ? "account" : "source"} lang={lang} doc={doc} catalog={catalog} onClose={close}
+          use={(kind, to) => setOpen({ drawer: "change", kind: kind as Kind, to })} />
+      )}
+      {open?.drawer === "change" && <ChangeDrawer kind={open.kind} to={open.to} lang={lang} source={source} doc={doc} catalog={catalog} onClose={close} onDone={reload} />}
+    </>
+  );
+}
+
+/** Which does what, then the agents that keep their own: the document's words, a "Change" on each. */
+function WhichDoesWhat({ lang, doc, catalog, change }: { lang: Lang; doc: SystemDocument | null; catalog: CatalogChart[]; change(kind: Kind): void }) {
+  const v = accountsView(doc, catalog);
+  const said = (title: unknown, tier: unknown) => [textIn(title as never, lang), textIn(tierWords(tier as never), lang)].filter(Boolean).join(" · ");
+  const kinds = [...new Set(v.own.map(o => t(lang, `kind.${o.kind}` as Key)))].join(lang === "fr" ? " », « " : "”, “");
+  return (
+    <div className="sys-which">
+      <section className="system-section sys-which-sec" aria-labelledby="sys-which">
+        <h2 className="system-sec" id="sys-which">{t(lang, "accounts.which")}</h2>
+        {v.defaults.length ? (
+          <dl className="system-kv">
+            {v.defaults.map(d => (
+              <div className="system-kv-row" key={d.kind} data-kind={d.kind}>
+                <dt>{t(lang, `kind.${d.kind}` as Key)}</dt>
+                <dd>{d.provider ? said(d.title, d.tier) : <span className="system-quiet">{t(lang, "accounts.none")}</span>}</dd>
+                <dd className="system-kv-act">
+                  <button type="button" className="system-link" aria-label={t(lang, "accounts.changeLabel", { kind: t(lang, `kind.${d.kind}` as Key) })} onClick={() => change(d.kind as Kind)}>
+                    {t(lang, "accounts.change")}
+                  </button>
+                </dd>
+              </div>
+            ))}
+          </dl>
+        ) : <p className="system-quiet">{t(lang, "accounts.whichNone")}</p>}
+      </section>
+      <section className="system-section sys-which-sec" aria-labelledby="sys-own">
+        <h2 className="system-sec" id="sys-own">{t(lang, "accounts.own")}</h2>
+        {v.own.length ? (
+          <>
+            <dl className="system-kv">
+              {v.own.map(o => {
+                const agent = nameOf(o.ref, doc, catalog, lang);
+                return (
+                  <div className="system-kv-row" key={`${o.ref}/${o.need}`} data-instance={o.ref} data-need={o.need}>
+                    <dt>{agent}</dt>
+                    <dd>{said(o.providerTitle ?? providerTitle(o.provider), o.tier)}<small className="sys-why">{t(lang, `why.${o.why}` as Key)}</small></dd>
+                    <dd className="system-kv-act">
+                      <a className="system-link" href={setupHash(o.chart, `need-${o.need}`, o.ref.split("/")[0])} aria-label={t(lang, "accounts.changeOwn", { agent })}>{t(lang, "accounts.change")}</a>
+                    </dd>
+                  </div>
+                );
+              })}
+            </dl>
+            <p className="system-quiet system-note">{t(lang, "accounts.ownNote", { kind: kinds })}</p>
+          </>
+        ) : <p className="system-quiet">{t(lang, "accounts.ownNone")}</p>}
+      </section>
+    </div>
+  );
+}

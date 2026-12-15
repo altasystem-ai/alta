@@ -48,6 +48,7 @@ refused.
 | `agent.answered` | it did the work | the same | the same, and `ms`, `verdict` |
 | `agent.failed` | it did not: no answer, an error, nothing written | the same | the same, and `ms`, `error`, `again` (true: the step is tried again) |
 | `agent.refused` | it said it will not do the work (alta-flow-0.1 §5.3) | the same | the same, and `ms`, `reason` |
+| `agent.capped` | a message to it was held back: it, or its space, reached the cap of messages of the day ([alta-activity-0.1](alta-activity-0.1.md) §3) | `agent`, `via` (`flow`, `mission` or `thread`), `cap`, `over` (`agent` or `space`) | `chart`, `used`, `run`, `flow`, `step`, `attempt`, `mission`, `thread` |
 | `person.asked` | a run waits for a person | `run`, `flow`, `step`, `ask` | `item`, `round`, `attempt`, `depth` |
 | `person.answered` | the person answered | the same | the same, and `ms`, `verdict`, `picked` (a pick: how many items were kept) |
 | `flow.run.started` | a run started | `run`, `flow` | `version`, `engine`, `depth`, `cause` (the event that started it) |

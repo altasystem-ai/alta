@@ -42,6 +42,12 @@ describe("the validator", () => {
     expect(rules(withServer(s => ({ ...s, env: { GITHUB_PERSONAL_ACCESS_TOKEN: "secret:nope" } })))).toContain("chart.mcp-secret");
     expect(rules(withServer(s => ({ ...s, env: {} })))).toContain("chart.mcp-secret");
     expect(rules(withServer(s => ({ ...s, env: { ...s.env, PATH: "/tmp" } })))).toContain("chart.mcp");
+    // What would make "runs <package>@<version> from npm" untrue: another registry or index, code loaded first, another
+    // certificate authority or a proxy. Whole families by prefix; a variable that only shapes the output stays allowed.
+    for (const k of ["NPM_CONFIG_REGISTRY", "NPM_CONFIG_USERCONFIG", "NPM_CONFIG_NODE_OPTIONS", "UV_EXTRA_INDEX_URL", "UV_DEFAULT_INDEX", "PIP_EXTRA_INDEX_URL",
+      "PYTHONHOME", "DYLD_FRAMEWORK_PATH", "LD_AUDIT", "NODE_EXTRA_CA_CERTS", "SSL_CERT_FILE", "HTTPS_PROXY", "BASH_ENV"])
+      expect(rules(withServer(s => ({ ...s, env: { ...s.env, [k]: "x" } }))), k).toContain("chart.mcp");
+    for (const k of ["PYTHONUNBUFFERED", "LOG_LEVEL"]) expect(lint(withServer(s => ({ ...s, env: { ...s.env, [k]: "1" } }))), k).toEqual([]);
     // Alta's own server is no chart's: the engine registers it per instance.
     expect(rules(withServer(() => ({ from: { alta: "events" } })))).toContain("chart.mcp-alta");
     const c = scout(); c.mcp = { alta: c.mcp.github };

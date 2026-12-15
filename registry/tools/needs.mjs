@@ -149,6 +149,44 @@ var TIER_WORDS = {
 		fr: "le modèle le plus fort"
 	}
 };
+/**
+* The connections of a machine (RFC 0031): each one is a channel (where the agents talk with the owner, or messages
+* they read), a source (where they read the owner's files, mail, calendar, notes; where they send files) or an account
+* (what they think, speak, transcribe, browse or keep data with). Closed lists.
+*/
+var CONNECTION_KINDS = [
+	"channel",
+	"source",
+	"account"
+];
+/** What a connection is used for: `read` (the agents read from it), `talk` (they talk with the owner there), `send` (they put files there). */
+var DIRECTIONS = [
+	"read",
+	"talk",
+	"send"
+];
+/** The directions a connection of each kind may have: a channel reads or talks, a source reads or receives, an account none. */
+var KIND_DIRECTIONS = {
+	channel: ["read", "talk"],
+	source: ["read", "send"],
+	account: []
+};
+/**
+* The section of the machine's connections a provider of the table is in, by its need kind (RFC 0031 §2): a channel
+* provider is a channel; every other one (a mind, a voice, a transcription, embeddings, a browser, a database) is an
+* account.
+*/
+var NEED_CONNECTION = {
+	mind: "account",
+	channel: "channel",
+	browser: "account",
+	embeddings: "account",
+	database: "account",
+	speech: "account",
+	transcription: "account"
+};
+/** How a channel provider's agents are laid out (RFC 0031 §3): one group per person, a topic per agent; or a private chat per agent, one bot each. */
+var CHANNEL_LAYOUTS = ["per-person", "per-agent"];
 /** A browser need lists at most this many sites (one sign-in step each). */
 var MAX_SITES = 8;
 /** The sentence the consent screen shows when a need has no `why`. */
@@ -428,7 +466,9 @@ var PROVIDERS = [
 			args: { channel: "telegram" }
 		}],
 		phrase: t("on Telegram", "sur Telegram"),
-		alert: "telegram-bot"
+		alert: "telegram-bot",
+		directions: ["talk", "read"],
+		layouts: ["per-person", "per-agent"]
 	},
 	{
 		id: "inbox",
@@ -779,6 +819,16 @@ var ALERT_PROVIDERS = PROVIDERS.filter((p) => p.alert).map((p) => p.id);
 /** The provider of an alert file's `channel` word (telegram-bot → telegram); a channel no provider has: the word as is. */
 var alertProvider = (channel) => PROVIDERS.find((p) => p.alert === channel)?.id ?? channel;
 var providersOf = (kind) => PROVIDERS.filter((p) => p.kind === kind);
+/** The section of the machine's connections a provider is in (RFC 0031 §2), or undefined for an unknown id. */
+var providerConnection = (id) => {
+	const p = provider(id);
+	return p ? NEED_CONNECTION[p.kind] : void 0;
+};
+/** What a connection of this provider can be used for (RFC 0031 §3): a channel's `directions` (`talk` when it says none); none for an account. */
+var providerDirections = (id) => {
+	const p = provider(id);
+	return !p || p.kind !== "channel" ? [] : p.directions ?? ["talk"];
+};
 /**
 * The model an agent whose need is bound to `providerId` is given (RFC 0028 §5): the need's pinned `model`, else the
 * provider's model of the need's tier (`strong` by default). Undefined for a provider with no tiers (a model on this
@@ -920,11 +970,16 @@ function ownerFromAnswers(a) {
 	if (em) out.embeddings = em.id;
 	const db = providersOf("database").find((p) => p.word === a?.database);
 	if (db) out.database = db.id;
+	for (const k of ["speech", "transcription"]) {
+		const x = providersOf(k).find((p) => p.word === a?.[k]);
+		if (x) out[k] = x.id;
+	}
 	return out;
 }
 /**
 * The keys of the engine's answers file that keep the owner's default of a kind (the inverse of ownerFromAnswers):
-* what a `system` chart's need step writes. The browser has no key there.
+* what a `system` chart's need step writes, and the machine's default when the owner changes it (RFC 0031 §6). The
+* browser is kept by its provider id, the voice and the transcription by their provider's word.
 */
 function ownerAnswer(kind, providerId) {
 	const p = provider(providerId);
@@ -933,6 +988,9 @@ function ownerAnswer(kind, providerId) {
 	if (kind === "channel") return { channel: p.word };
 	if (kind === "embeddings") return { embeddings: p.word };
 	if (kind === "database") return { database: p.word };
+	if (kind === "browser") return { browser: p.id };
+	if (kind === "speech") return { speech: p.word };
+	if (kind === "transcription") return { transcription: p.word };
 }
 var listOf = (xs, lang, and = false) => xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} ${and ? lang === "en" ? "and" : "et" : lang === "en" ? "or" : "ou"} ${xs[xs.length - 1]}`;
 /** Why no provider fits a need, in a sentence ("Asks for a mind with vision; none has it"). */
@@ -1249,4 +1307,4 @@ function needService(needId, p, optional = false) {
 		need: needId
 	};
 }
-export { ALERT_PROVIDERS, DEFAULT_TIER, MAX_SITES, MIND_TIERS, NEED_DATA, NEED_FEATURES, NEED_ID, NEED_KEYS, NEED_KINDS, NEED_WHY, NO_PROVIDER, PROVIDERS, PROVIDER_IDS, RUNTIME_BOUND_MINDS, TIER_WORDS, alertProvider, bind, bindingLines, bindingValues, bindingWords, bindsRuntime, canPick, candidates, checkNeedRefs, factsWords, fitting, hostCarries, inferredKind, isNeedRef, mindOfModel, needKindOf, needRefOf, needService, needsOf, ownerAnswer, ownerFromAnswers, provider, providerWord, providersOf, resolveCheckNeeds, siteService, siteSignins, sitesOf, tierModel, tooBig, withCheckArg };
+export { ALERT_PROVIDERS, CHANNEL_LAYOUTS, CONNECTION_KINDS, DEFAULT_TIER, DIRECTIONS, KIND_DIRECTIONS, MAX_SITES, MIND_TIERS, NEED_CONNECTION, NEED_DATA, NEED_FEATURES, NEED_ID, NEED_KEYS, NEED_KINDS, NEED_WHY, NO_PROVIDER, PROVIDERS, PROVIDER_IDS, RUNTIME_BOUND_MINDS, TIER_WORDS, alertProvider, bind, bindingLines, bindingValues, bindingWords, bindsRuntime, canPick, candidates, checkNeedRefs, factsWords, fitting, hostCarries, inferredKind, isNeedRef, mindOfModel, needKindOf, needRefOf, needService, needsOf, ownerAnswer, ownerFromAnswers, provider, providerConnection, providerDirections, providerWord, providersOf, resolveCheckNeeds, siteService, siteSignins, sitesOf, tierModel, tooBig, withCheckArg };

@@ -11,13 +11,27 @@
 //
 // In demo (`--demo`), nothing of this machine is read: 200 the demo document (content/demo/system.demo.json, the
 // demo machine's charts on Maya's invented machine), its `at` set to the moment it is served so that it reads as fresh,
-// still checked by `checkSystem`; 404 NoDocument when this copy of the game does not carry it.
+// still checked by `checkSystem`; 404 NoDocument when this copy of Alta does not carry it.
 //
-// Nothing here writes; the document is built and written by server/system/document.mjs.
+// The machine's default provider of a kind of account (RFC 0031 §6, docs/standards/alta-system-1.md §3d), changed by the
+// owner, behind the same token and Host and Origin checks (server/system/binding.mjs):
+//
+//   POST /api/system/binding/plan { kind, provider }   read only, no capability: 200 { kind, provider, from?, same?,
+//                                                      choices, follow, kept, services, was?, signins, refused? }
+//                                                      400 Kind | Provider; on a demo server, the demo machine's plan
+//   POST /api/system/binding { kind, provider, revisions }   capability install: 200 { kind, provider, written,
+//                                                      changed, failed, signins }; 409 Stale (the plan moved), Refused
+//                                                      (this host cannot take it); 403 on a demo server
+//
+// GET /api/system writes nothing; the document is built and written by server/system/document.mjs.
 
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { send } from "../http.mjs";
+import { readBody, send } from "../http.mjs";
+import { describeHost } from "../lib/mode.mjs";
+import { bind, bindingPlan } from "../system/binding.mjs";
+import { refreshSoon, refreshSystem } from "../system/refresh.mjs";
+import { driveAgreed } from "../charts/auto-drive.mjs";
 import { HOME, ROOT } from "../lib/paths.mjs";
 import { DEMO } from "../lib/args.mjs";
 import { core } from "../lib/core.mjs";
@@ -34,7 +48,7 @@ export function systemView({ demo = DEMO, now = Date.now() } = {}) {
   if (demo) {
     let doc;
     try { doc = { ...JSON.parse(readFileSync(DEMO_SYSTEM, "utf8")), at: new Date(now).toISOString() }; } catch { doc = null; }
-    if (!doc) return { status: 404, body: { error: "the demo document is not in this copy of the game", reason: "NoDocument" } };
+    if (!doc) return { status: 404, body: { error: "the demo document is not in this copy of Alta", reason: "NoDocument" } };
     if (S.checkSystem(doc).length) return { status: 500, body: { error: "the document fails its check: not served", reason: "Invalid" } };
     return { status: 200, body: doc };
   }
@@ -48,6 +62,28 @@ export function systemView({ demo = DEMO, now = Date.now() } = {}) {
   return { status: 200, body: doc };
 }
 
+const reply = async (res, fn) => {
+  try { return send(res, 200, await fn()); } catch (e) { return send(res, e.status ?? 500, e.body ?? { error: e.status ? e.message : "server error" }); }
+};
+/** After the default changed: the document again at once, then fresh; each instance changed goes on with the steps that ask nothing. */
+function afterBind(r) {
+  refreshSystem(undefined, { cached: true });
+  refreshSoon();
+  for (const c of r.changed) {
+    const [space, rest = ""] = c.instance.split("/");
+    const [chart, project] = rest.split("@");
+    driveAgreed(chart, { space: project ? `${space}@${project}` : space }).then(d => {
+      if (!d.busy) { refreshSystem(undefined, { cached: true }); refreshSoon(); }
+    }, e => console.error(`chart ${chart}: its new revision did not go on (${e.message})`));
+  }
+}
+
 export default [
   { method: "GET", path: "/api/system", handler: (req, res) => { const v = systemView(); return send(res, v.status, v.body); } },
+  { method: "POST", path: "/api/system/binding/plan", handler: (req, res) => reply(res, async () => bindingPlan(await readBody(req), describeHost())) },
+  { method: "POST", path: "/api/system/binding", cap: "install", handler: (req, res) => reply(res, async () => {
+    const r = await bind(await readBody(req), describeHost());
+    if (r.written || r.changed.length) afterBind(r);
+    return r;
+  }) },
 ];

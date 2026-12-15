@@ -25,6 +25,9 @@
 //   locate            { agent }                                  exec/agent-chart.mjs (one folder: home = work)
 //   check             { type, … }                                checks/*.mjs
 //   observe           {}                                         lib/owners.mjs (read only)
+//   phones            {}                                         lib/phones.mjs (read only, §3.3)
+//   phone.see         { node }                                   lib/phones.mjs (read only)
+//   phone.act         { node, snapshotId, action }               lib/phones.mjs (one act on the phone, under a lease)
 //
 // The owner label (alta-runtime §3.2): the `owner` { chart, revision } the server gives in agent.render (the agent, its
 // automations, the skills it installs) and automation.set is kept by the adapter once the step went well, in its own
@@ -69,6 +72,7 @@ import { controlUi, program } from "./lib/oc.mjs";
 import { manifest } from "./lib/manifest.mjs";
 import { transcriber } from "./lib/transcribe.mjs";
 import { labelsFile, observe, ownerOf, label, unlabel } from "./lib/owners.mjs";
+import * as phones from "./lib/phones.mjs";
 
 export { manifest };
 
@@ -265,6 +269,10 @@ const verbs = {
   check,
   // What OpenClaw holds, each object with its owner label (alta-runtime §3.2): read only, no model call.
   observe,
+  // Phones (§3.3, RFC 0036): called by the server only, never by a step; an act only under a step's lease.
+  phones: phones.phones,
+  "phone.see": phones.see,
+  "phone.act": phones.act,
 };
 
 /** In-process helpers the server reads beside the verbs (server/runtimes/index.mjs `helpers`). */

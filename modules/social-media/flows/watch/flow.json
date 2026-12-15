@@ -1,0 +1,287 @@
+{
+  "$comment": "Each morning: the niche's public sources only (YouTube Data API search with an API key, Instagram's business discovery and hashtag search through the company's own account, TikTok Creative Center's public pages). The agent writes the watch (5 references, 4 to 5 hook ideas, 3 subjects) and offers the ideas; the owner keeps some; a script writes one request per idea kept, and the agent opens a thread to the video editor for each, with the task video (from the rushes) or motion (motion design).",
+  "schema": "alta.flow/0.1",
+  "id": "watch",
+  "version": "0.1.0",
+  "title": {
+    "en": "Watch the niche",
+    "fr": "Faire la veille de la niche"
+  },
+  "summary": {
+    "en": "Reads what works this week in the niche, in public sources only, proposes hooks and subjects, and asks the video editor for the ones the owner keeps.",
+    "fr": "Lit ce qui marche cette semaine dans la niche, dans des sources publiques seulement, propose des accroches et des sujets, et demande au monteur ceux que le propriétaire garde."
+  },
+  "chart": "social-media",
+  "requires": {
+    "blocks": {
+      "social-media/niche": "proposed"
+    }
+  },
+  "inputs": {},
+  "on": [
+    {
+      "schedule": "0 7 * * *"
+    }
+  ],
+  "services": [
+    {
+      "id": "youtube",
+      "title": {
+        "en": "YouTube Data API (public search)",
+        "fr": "YouTube Data API (recherche publique)"
+      },
+      "hosts": [
+        "www.googleapis.com"
+      ],
+      "data": [
+        "prompts"
+      ],
+      "secret": "YOUTUBE_API_KEY",
+      "spends": "none"
+    },
+    {
+      "id": "instagram",
+      "title": {
+        "en": "Instagram (public posts)",
+        "fr": "Instagram (publications publiques)"
+      },
+      "hosts": [
+        "graph.facebook.com"
+      ],
+      "data": [
+        "prompts"
+      ],
+      "secret": "INSTAGRAM_TOKEN",
+      "spends": "none"
+    },
+    {
+      "id": "tiktok",
+      "title": {
+        "en": "TikTok Creative Center (public pages)",
+        "fr": "TikTok Creative Center (pages publiques)"
+      },
+      "hosts": [
+        "ads.tiktok.com"
+      ],
+      "data": [],
+      "spends": "none"
+    }
+  ],
+  "steps": [
+    {
+      "id": "sources",
+      "title": {
+        "en": "Say what to look for",
+        "fr": "Dire quoi chercher"
+      },
+      "by": "agent",
+      "agent": "social",
+      "brief": "briefs/sources.md",
+      "writes": [
+        "query"
+      ],
+      "tools": [
+        "fs.write",
+        "knowledge.read"
+      ],
+      "spends": "model",
+      "timeout": "10m"
+    },
+    {
+      "id": "fetch-youtube",
+      "title": {
+        "en": "Read YouTube's public Shorts",
+        "fr": "Lire les Shorts publics de YouTube"
+      },
+      "by": "script",
+      "run": "scripts/fetch-youtube.mjs",
+      "service": "youtube",
+      "after": [
+        "sources"
+      ],
+      "reads": [
+        "query"
+      ],
+      "writes": [
+        "youtube"
+      ],
+      "spends": "none",
+      "timeout": "5m",
+      "retry": {
+        "times": 2,
+        "wait": "5m"
+      }
+    },
+    {
+      "id": "fetch-instagram",
+      "title": {
+        "en": "Read Instagram's public posts",
+        "fr": "Lire les publications publiques d'Instagram"
+      },
+      "by": "script",
+      "run": "scripts/fetch-instagram.mjs",
+      "service": "instagram",
+      "after": [
+        "sources"
+      ],
+      "reads": [
+        "query"
+      ],
+      "writes": [
+        "instagram"
+      ],
+      "spends": "none",
+      "timeout": "10m",
+      "retry": {
+        "times": 2,
+        "wait": "5m"
+      }
+    },
+    {
+      "id": "fetch-tiktok",
+      "title": {
+        "en": "Read TikTok Creative Center",
+        "fr": "Lire TikTok Creative Center"
+      },
+      "by": "script",
+      "run": "scripts/fetch-tiktok.mjs",
+      "service": "tiktok",
+      "after": [
+        "sources"
+      ],
+      "reads": [
+        "query"
+      ],
+      "writes": [
+        "tiktok"
+      ],
+      "spends": "none",
+      "timeout": "5m",
+      "retry": {
+        "times": 2,
+        "wait": "5m"
+      }
+    },
+    {
+      "id": "report",
+      "title": {
+        "en": "Write the watch and the ideas",
+        "fr": "Écrire la veille et les idées"
+      },
+      "by": "agent",
+      "agent": "social",
+      "brief": "briefs/report.md",
+      "after": [
+        "fetch-youtube",
+        "fetch-instagram",
+        "fetch-tiktok"
+      ],
+      "reads": [
+        "query",
+        "youtube",
+        "instagram",
+        "tiktok"
+      ],
+      "writes": [
+        "report",
+        "ideas"
+      ],
+      "tools": [
+        "fs.read",
+        "fs.write",
+        "knowledge.read",
+        "knowledge.search",
+        "knowledge.write"
+      ],
+      "spends": "model",
+      "timeout": "30m",
+      "retry": {
+        "times": 1,
+        "wait": "5m"
+      },
+      "emits": [
+        {
+          "event": "chart.social-media.watch.ready"
+        }
+      ]
+    },
+    {
+      "id": "choose",
+      "title": {
+        "en": "Keep the ideas to make",
+        "fr": "Garder les idées à faire"
+      },
+      "by": "human",
+      "ask": "pick",
+      "items": "ideas",
+      "pick": {
+        "min": 0
+      },
+      "brief": "briefs/choose.md",
+      "to": {
+        "en": "the owner",
+        "fr": "le propriétaire"
+      },
+      "after": [
+        "report"
+      ],
+      "reads": [
+        "report"
+      ],
+      "writes": [
+        "chosen"
+      ]
+    },
+    {
+      "id": "asks",
+      "title": {
+        "en": "Write the requests to the video editor",
+        "fr": "Écrire les demandes au monteur"
+      },
+      "by": "script",
+      "run": "scripts/asks.mjs",
+      "after": [
+        "choose"
+      ],
+      "reads": [
+        "ideas",
+        "chosen"
+      ],
+      "writes": [
+        "asks"
+      ],
+      "spends": "none",
+      "timeout": "1m"
+    },
+    {
+      "id": "send",
+      "title": {
+        "en": "Ask the video editor",
+        "fr": "Demander au monteur"
+      },
+      "by": "agent",
+      "agent": "social",
+      "brief": "briefs/send.md",
+      "after": [
+        "asks"
+      ],
+      "reads": [
+        "asks"
+      ],
+      "writes": [
+        "sent"
+      ],
+      "tools": [
+        "fs.read",
+        "fs.write",
+        "thread.open"
+      ],
+      "spends": "model",
+      "timeout": "15m"
+    }
+  ],
+  "outputs": [
+    "report",
+    "sent"
+  ]
+}

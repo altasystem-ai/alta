@@ -148,6 +148,14 @@
             "none"
           ],
           "description": "How it offers transcription: native, assisted or none."
+        },
+        "phones": {
+          "enum": [
+            "native",
+            "assisted",
+            "none"
+          ],
+          "description": "How it offers phones: native, assisted or none."
         }
       },
       "required": [
@@ -163,7 +171,8 @@
         "exec.allowlist",
         "mind.choice",
         "mind.local",
-        "transcription"
+        "transcription",
+        "phones"
       ],
       "additionalProperties": false,
       "description": "Every capability of the closed list, with its level."
@@ -268,7 +277,9 @@
                   "knowledge.write",
                   "knowledge.propose",
                   "project.list",
-                  "project.read"
+                  "project.read",
+                  "phone.see",
+                  "phone.act"
                 ]
               },
               {

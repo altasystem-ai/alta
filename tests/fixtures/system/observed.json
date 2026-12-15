@@ -6,7 +6,15 @@
  "alert": {
   "status": "none"
  },
- "spaces": [{ "id": "default", "title": "This machine", "sync": "out-of-sync", "health": "missing", "roles": {} }],
+ "spaces": [
+  {
+   "id": "default",
+   "title": "This machine",
+   "sync": "out-of-sync",
+   "health": "missing",
+   "roles": {}
+  }
+ ],
  "releases": [
   {
    "chart": "morning-brief",
@@ -186,6 +194,437 @@
    ]
   }
  ],
+ "connections": [
+  {
+   "id": "provider/telegram",
+   "kind": "channel",
+   "provider": "telegram",
+   "title": {
+    "en": "Telegram",
+    "fr": "Telegram"
+   },
+   "detail": {
+    "en": "Online, through Telegram.",
+    "fr": "En ligne, par Telegram."
+   },
+   "directions": {
+    "can": [
+     "talk",
+     "read"
+    ],
+    "uses": []
+   },
+   "status": "available",
+   "usedBy": []
+  },
+  {
+   "id": "provider/inbox",
+   "kind": "channel",
+   "provider": "inbox",
+   "title": {
+    "en": "The local inbox",
+    "fr": "La boîte de réception locale"
+   },
+   "detail": {
+    "en": "On this machine: nothing leaves it.",
+    "fr": "Sur cette machine : rien n'en sort."
+   },
+   "directions": {
+    "can": [
+     "talk"
+    ],
+    "uses": []
+   },
+   "status": "available",
+   "usedBy": []
+  },
+  {
+   "id": "chart/slack",
+   "kind": "channel",
+   "chart": "slack",
+   "title": {
+    "en": "Slack",
+    "fr": "Slack"
+   },
+   "directions": {
+    "can": [
+     "read",
+     "talk"
+    ],
+    "uses": []
+   },
+   "status": "soon",
+   "usedBy": [],
+   "detail": {
+    "en": "The agents read and answer in the owner's Slack channels.",
+    "fr": "Les agents lisent les canaux Slack du propriétaire et y répondent."
+   }
+  },
+  {
+   "id": "chart/external-drive-ingest",
+   "kind": "source",
+   "chart": "external-drive-ingest",
+   "title": {
+    "en": "External drive import",
+    "fr": "Import depuis un disque externe"
+   },
+   "directions": {
+    "can": [
+     "read"
+    ],
+    "uses": []
+   },
+   "status": "available",
+   "usedBy": [],
+   "detail": {
+    "en": "Import photos, video and audio from mounted external drives into the owner's library.",
+    "fr": "Importe photos, vidéos et sons des disques externes branchés dans la bibliothèque du propriétaire."
+   }
+  },
+  {
+   "id": "chart/google",
+   "kind": "source",
+   "chart": "google",
+   "title": {
+    "en": "Google mail and calendar",
+    "fr": "Mail et agenda Google"
+   },
+   "directions": {
+    "can": [
+     "read",
+     "send"
+    ],
+    "uses": []
+   },
+   "status": "available",
+   "usedBy": [],
+   "detail": {
+    "en": "Gmail and Google Calendar for every agent, whatever the model: read mail, drafts, events (alta-google MCP).",
+    "fr": "Gmail et Google Agenda pour chaque agent, quel que soit le modèle : lire les mails, les brouillons, les événements."
+   }
+  },
+  {
+   "id": "chart/ipad",
+   "kind": "source",
+   "chart": "ipad",
+   "title": {
+    "en": "iPad delivery",
+    "fr": "Envoi vers l'iPad"
+   },
+   "directions": {
+    "can": [
+     "send"
+    ],
+    "uses": []
+   },
+   "status": "available",
+   "usedBy": [],
+   "detail": {
+    "en": "Deliver PDFs to the owner's iPad through iCloud Drive and pull the Apple Pencil annotations back.",
+    "fr": "Envoie des PDF sur l'iPad du propriétaire par iCloud Drive et récupère les annotations à l'Apple Pencil."
+   }
+  },
+  {
+   "id": "chart/remarkable",
+   "kind": "source",
+   "chart": "remarkable",
+   "title": {
+    "en": "reMarkable",
+    "fr": "reMarkable"
+   },
+   "directions": {
+    "can": [
+     "read",
+     "send"
+    ],
+    "uses": []
+   },
+   "status": "available",
+   "usedBy": [],
+   "detail": {
+    "en": "reMarkable in Alta: send, pull, create and redraw skills, the watcher and night-writes automations.",
+    "fr": "reMarkable dans Alta : envoyer, récupérer, créer et redessiner, avec l'observateur et les écritures de nuit."
+   }
+  },
+  {
+   "id": "chart/notion",
+   "kind": "source",
+   "chart": "notion",
+   "title": {
+    "en": "Notion",
+    "fr": "Notion"
+   },
+   "directions": {
+    "can": [
+     "read",
+     "send"
+    ],
+    "uses": []
+   },
+   "status": "soon",
+   "usedBy": [],
+   "detail": {
+    "en": "The agents read and write the owner's Notion pages and databases.",
+    "fr": "Les agents lisent et écrivent les pages et les bases Notion du propriétaire."
+   }
+  },
+  {
+   "id": "provider/claude",
+   "kind": "account",
+   "provider": "claude",
+   "title": {
+    "en": "Claude",
+    "fr": "Claude"
+   },
+   "detail": {
+    "en": "Online, through Claude.",
+    "fr": "En ligne, par Claude."
+   },
+   "directions": {
+    "can": [],
+    "uses": []
+   },
+   "status": "connected",
+   "health": "healthy",
+   "from": "morning-brief",
+   "usedBy": [
+    "default/morning-brief"
+   ]
+  },
+  {
+   "id": "provider/codex",
+   "kind": "account",
+   "provider": "codex",
+   "title": {
+    "en": "ChatGPT",
+    "fr": "ChatGPT"
+   },
+   "detail": {
+    "en": "Online, through ChatGPT.",
+    "fr": "En ligne, par ChatGPT."
+   },
+   "directions": {
+    "can": [],
+    "uses": []
+   },
+   "status": "available",
+   "usedBy": []
+  },
+  {
+   "id": "provider/gemini",
+   "kind": "account",
+   "provider": "gemini",
+   "title": {
+    "en": "Gemini",
+    "fr": "Gemini"
+   },
+   "detail": {
+    "en": "Online, through Gemini API.",
+    "fr": "En ligne, par Gemini API."
+   },
+   "directions": {
+    "can": [],
+    "uses": []
+   },
+   "status": "available",
+   "usedBy": []
+  },
+  {
+   "id": "provider/local",
+   "kind": "account",
+   "provider": "local",
+   "title": {
+    "en": "A model on this machine",
+    "fr": "Un modèle sur cette machine"
+   },
+   "detail": {
+    "en": "On this machine: nothing leaves it.",
+    "fr": "Sur cette machine : rien n'en sort."
+   },
+   "directions": {
+    "can": [],
+    "uses": []
+   },
+   "status": "available",
+   "usedBy": []
+  },
+  {
+   "id": "provider/agent-chrome",
+   "kind": "account",
+   "provider": "agent-chrome",
+   "title": {
+    "en": "A dedicated Chrome",
+    "fr": "Un Chrome dédié"
+   },
+   "detail": {
+    "en": "On this machine: nothing leaves it.",
+    "fr": "Sur cette machine : rien n'en sort."
+   },
+   "directions": {
+    "can": [],
+    "uses": []
+   },
+   "status": "available",
+   "usedBy": []
+  },
+  {
+   "id": "provider/ollama",
+   "kind": "account",
+   "provider": "ollama",
+   "title": {
+    "en": "Ollama, on this machine",
+    "fr": "Ollama, sur cette machine"
+   },
+   "detail": {
+    "en": "On this machine: nothing leaves it.",
+    "fr": "Sur cette machine : rien n'en sort."
+   },
+   "directions": {
+    "can": [],
+    "uses": []
+   },
+   "status": "available",
+   "usedBy": []
+  },
+  {
+   "id": "provider/openai",
+   "kind": "account",
+   "provider": "openai",
+   "title": {
+    "en": "OpenAI API",
+    "fr": "API OpenAI"
+   },
+   "detail": {
+    "en": "Online, through OpenAI API.",
+    "fr": "En ligne, par OpenAI API."
+   },
+   "directions": {
+    "can": [],
+    "uses": []
+   },
+   "status": "available",
+   "usedBy": []
+  },
+  {
+   "id": "provider/voyage",
+   "kind": "account",
+   "provider": "voyage",
+   "title": {
+    "en": "Voyage AI",
+    "fr": "Voyage AI"
+   },
+   "detail": {
+    "en": "Online, through Voyage AI.",
+    "fr": "En ligne, par Voyage AI."
+   },
+   "directions": {
+    "can": [],
+    "uses": []
+   },
+   "status": "available",
+   "usedBy": []
+  },
+  {
+   "id": "provider/postgres-own",
+   "kind": "account",
+   "provider": "postgres-own",
+   "title": {
+    "en": "A dedicated Postgres",
+    "fr": "Un Postgres dédié"
+   },
+   "detail": {
+    "en": "On this machine: nothing leaves it.",
+    "fr": "Sur cette machine : rien n'en sort."
+   },
+   "directions": {
+    "can": [],
+    "uses": []
+   },
+   "status": "available",
+   "usedBy": []
+  },
+  {
+   "id": "provider/openai-speech",
+   "kind": "account",
+   "provider": "openai-speech",
+   "title": {
+    "en": "Online, with OpenAI",
+    "fr": "En ligne, avec OpenAI"
+   },
+   "detail": {
+    "en": "Online, through OpenAI API.",
+    "fr": "En ligne, par OpenAI API."
+   },
+   "directions": {
+    "can": [],
+    "uses": []
+   },
+   "status": "available",
+   "usedBy": []
+  },
+  {
+   "id": "provider/openai-transcription",
+   "kind": "account",
+   "provider": "openai-transcription",
+   "title": {
+    "en": "Online, with OpenAI",
+    "fr": "En ligne, avec OpenAI"
+   },
+   "detail": {
+    "en": "Online, through OpenAI API.",
+    "fr": "En ligne, par OpenAI API."
+   },
+   "directions": {
+    "can": [],
+    "uses": []
+   },
+   "status": "available",
+   "usedBy": []
+  },
+  {
+   "id": "chart/local-transcription",
+   "kind": "account",
+   "chart": "local-transcription",
+   "title": {
+    "en": "Local transcription",
+    "fr": "Transcription locale"
+   },
+   "directions": {
+    "can": [],
+    "uses": []
+   },
+   "status": "available",
+   "usedBy": [],
+   "detail": {
+    "en": "Voice notes turned into text on this machine (whisper, local): nothing said leaves it.",
+    "fr": "Les messages vocaux transformés en texte sur cette machine (whisper, en local) : rien de ce qui est dit n'en sort."
+   }
+  },
+  {
+   "id": "chart/local-voice",
+   "kind": "account",
+   "chart": "local-voice",
+   "title": {
+    "en": "Local voice",
+    "fr": "Voix locale"
+   },
+   "directions": {
+    "can": [],
+    "uses": []
+   },
+   "status": "available",
+   "usedBy": [],
+   "detail": {
+    "en": "The Daemon's own voice, made and spoken on this Mac (Qwen3-TTS, local): a preset, a described voice, or the owner's own.",
+    "fr": "La voix du Daemon, créée et parlée sur ce Mac (Qwen3-TTS, en local) : un modèle, une voix décrite, ou celle du propriétaire."
+   }
+  }
+ ],
+ "setup": {
+  "done": false,
+  "steps": 7,
+  "left": 7
+ },
  "outside": [
   {
    "kind": "agent",
@@ -194,6 +633,22 @@
   {
    "kind": "automation",
    "id": "by-hand"
+  }
+ ],
+ "phones": [],
+ "defaults": [
+  {
+   "kind": "mind",
+   "tier": "strong",
+   "follow": [
+    {
+     "instance": "default/morning-brief",
+     "need": "mind",
+     "provider": "claude",
+     "tier": "strong"
+    }
+   ],
+   "own": []
   }
  ]
 }

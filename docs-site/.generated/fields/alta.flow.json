@@ -370,7 +370,7 @@
      "type": "string",
      "required": false,
      "description": "The event's name: one of the catalog (`audio.transcribed`, `agent.refused`, `flow.run.done`…), or `custom.<name>` for an event of the owner's own programs.",
-     "bounds": "matches `^(flow\\.run\\.started|flow\\.run\\.done|flow\\.run\\.failed|flow\\.run\\.cancelled|flow\\.step\\.started|flow\\.step\\.done|flow\\.step\\.failed|agent\\.asked|agent\\.answered|agent\\.failed|agent\\.refused|person\\.asked|person\\.answered|decision\\.opened|decision\\.closed|thread\\.opened|thread\\.answered|thread\\.closed|audio\\.received|audio\\.transcribed|knowledge\\.block\\.proposed|knowledge\\.block\\.confirmed|knowledge\\.block\\.declined|knowledge\\.block\\.cleared|knowledge\\.document\\.added|knowledge\\.document\\.confirmed|custom(\\.[a-z][a-z0-9-]{0,31}){1,3}|chart\\.([a-z][a-z0-9-]{1,40})\\.([a-z][a-z0-9-]{0,31}(?:\\.[a-z][a-z0-9-]{0,31}){0,2}))$`"
+     "bounds": "matches `^(flow\\.run\\.started|flow\\.run\\.done|flow\\.run\\.failed|flow\\.run\\.cancelled|flow\\.step\\.started|flow\\.step\\.done|flow\\.step\\.failed|agent\\.asked|agent\\.answered|agent\\.failed|agent\\.refused|agent\\.capped|person\\.asked|person\\.answered|decision\\.opened|decision\\.closed|thread\\.opened|thread\\.answered|thread\\.closed|audio\\.received|audio\\.transcribed|knowledge\\.block\\.proposed|knowledge\\.block\\.confirmed|knowledge\\.block\\.declined|knowledge\\.block\\.cleared|knowledge\\.document\\.added|knowledge\\.document\\.confirmed|custom(\\.[a-z][a-z0-9-]{0,31}){1,3}|chart\\.([a-z][a-z0-9-]{1,40})\\.([a-z][a-z0-9-]{0,31}(?:\\.[a-z][a-z0-9-]{0,31}){0,2}))$`"
     },
     {
      "name": "on.when",
@@ -964,7 +964,8 @@
       "exec.allowlist",
       "mind.choice",
       "mind.local",
-      "transcription"
+      "transcription",
+      "phones"
      ],
      "when": "when `agreeable` is `true`"
     },
@@ -1017,6 +1018,86 @@
      "type": "map of enum",
      "required": true,
      "description": "1 to 8 blocks the flow's chart declares or reads, each `proposed` (at least proposed) or `confirmed`."
+    },
+    {
+     "name": "steps.phone",
+     "anchor": "flow-steps-phone",
+     "depth": 1,
+     "type": "object",
+     "required": false,
+     "description": "An agent step only: the one phone the agent drives during the step, through the engine's guards (RFC 0036). The step names `phone.see` and `phone.act` in `tools`; the engine lends the phone while the step runs and takes it back when it ends.",
+     "when": "when `agreeable` is `true`"
+    },
+    {
+     "name": "steps.phone.$comment",
+     "anchor": "flow-steps-phone-comment",
+     "depth": 2,
+     "type": "string",
+     "required": false,
+     "description": "A note; ignored."
+    },
+    {
+     "name": "steps.phone.node",
+     "anchor": "flow-steps-phone-node",
+     "depth": 2,
+     "type": "string | object",
+     "required": true,
+     "description": "The phone: its id or its name as the runtime knows it, or `{ \"from\": \"<input>\" }`, a text or choice input of the run.",
+     "bounds": "matches `^[A-Za-z0-9][A-Za-z0-9 ._:-]{0,63}$`"
+    },
+    {
+     "name": "steps.phone.node.from",
+     "anchor": "flow-steps-phone-node-from",
+     "depth": 3,
+     "type": "string",
+     "required": true,
+     "description": "The text or choice input of the run that names the phone.",
+     "bounds": "matches `^[a-z][a-z0-9-]{0,31}$`"
+    },
+    {
+     "name": "steps.phone.node.item",
+     "anchor": "flow-steps-phone-node-item",
+     "depth": 3,
+     "type": "string",
+     "required": true,
+     "description": "A key of the step's item, in the list its `each` names: the phone of each item (an account's phone). The list is written by a script, or agreed by a person's review or pick.",
+     "bounds": "matches `^[a-z][a-zA-Z0-9_-]{0,31}$`"
+    },
+    {
+     "name": "steps.phone.apps",
+     "anchor": "flow-steps-phone-apps",
+     "depth": 2,
+     "type": "string[]",
+     "required": true,
+     "description": "The Android package ids the agent may act in, 1 to 8 (`com.example.app`). From the home screen it may only open one of them; on any other screen the step stops and the owner is asked.",
+     "bounds": "1 to 8 items"
+    },
+    {
+     "name": "steps.phone.acts",
+     "anchor": "flow-steps-phone-acts",
+     "depth": 2,
+     "type": "integer",
+     "required": false,
+     "description": "How many acts the step lends: 1 to 200, 40 by default. Every act needs a look of its own (`phone.see`).",
+     "bounds": "1 to 200"
+    },
+    {
+     "name": "steps.phone.covers",
+     "anchor": "flow-steps-phone-covers",
+     "depth": 2,
+     "type": "string",
+     "required": false,
+     "description": "A name the step reads whose folder holds `covers.json` (`{ \"texts\": [ … ] }`), or a file input that is one: the only texts the agent may type, exactly as written. It holds what the owner agreed: an input, or a name a person's review or pick came after. Without it, nothing is typed.",
+     "bounds": "matches `^[a-z][a-z0-9-]{0,31}$`"
+    },
+    {
+     "name": "steps.phone.files",
+     "anchor": "flow-steps-phone-files",
+     "depth": 2,
+     "type": "string",
+     "required": false,
+     "description": "A name the step reads (a file input, a files input, or a folder) whose videos and pictures the engine puts in the phone's gallery before the agent is asked, through adb, on a phone the owner linked (`phone.link`). It holds what the owner agreed, as `covers` does.",
+     "bounds": "matches `^[a-z][a-z0-9-]{0,31}$`"
     },
     {
      "name": "outputs",

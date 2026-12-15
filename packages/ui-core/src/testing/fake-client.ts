@@ -251,7 +251,7 @@ export function createFakeClient(scenario: string | Scenario = "ok", o: { page?:
 export const SCENARIO_NAMES = Object.keys(SCENARIOS);
 
 // The System view's demo source (provisional, as the view is).
-export { DEMO_CATALOG, DEMO_SYSTEM, systemDemo } from "./system-demo";
+export { DEMO_CATALOG, DEMO_SYSTEM, demoBindingPlan, systemDemo } from "./system-demo";
 
 // The Flows console's demo source (hand-made until the API's demo file lands).
 export { DEMO_FLOWS, flowsDemo, runSummary } from "./flows-demo";
@@ -259,5 +259,6 @@ export { DEMO_DECISIONS, DEMO_KNOWLEDGE, DEMO_PROJECTS, DEMO_SPACE, DEMO_THREADS
 export { knowledgeDemo } from "./spaces-knowledge-demo";
 export { decisionsDemo } from "./spaces-decisions-demo";
 export { spacesThreadsDemo } from "./spaces-threads-demo";
+export { activityDemo } from "./activity-demo";
 export { spaceCatalogDemo, spaceCatalogOf } from "./spaces-add-demo";
 export type { FlowsDemoOptions } from "./flows-demo";

@@ -178,6 +178,10 @@ export async function repoUpdate(name: string | undefined, io: RepoIO): Promise<
       const sigBytes = sig.status === 200 ? sig.bytes : undefined;
       const v = verifyIndex(got.bytes, sigBytes, r);
       if (!v.ok) throw new Error(`${r.url}.sig: ${v.say}`);
+      // A signed index older than the one already here is refused: an old index, signed in its time, would bring back
+      // versions withdrawn since (a mirror, a cache or anyone who serves the address can replay one).
+      const was = before.index?.generatedAt, now = (doc as Index).generatedAt;
+      if (was && Date.parse(now) < Date.parse(was)) throw new Error(`${r.url} was generated at ${now}, before the index already here (${was}): an older index is refused`);
       writePrivate(join(dir, "index.json"), got.bytes);
       if (sigBytes) writePrivate(join(dir, "index.json.sig"), sigBytes);
       const meta: CacheMeta = { updatedAt: new Date().toISOString(), ...(got.etag ? { etag: got.etag } : {}), signature: v.state };

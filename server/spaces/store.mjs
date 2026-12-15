@@ -3,7 +3,8 @@
 // Its format, its checks and the refusals are the core's (core/spaces/spaces.ts); this module reads and writes it.
 //
 //   readSpaces(home)                the file when it passes `checkSpaces`, else null (a broken file is never written over)
-//   spacesOfDocument(home)          [{ id, title, talk? }] for the machine's document: the file's, else `default` with its title
+//   spacesOfDocument(home)          [{ id, title, talk?, channels?, bindings?, sites? (a count), projects? }] for the
+//                                   machine's document: the file's, else `default` with its title
 //   ensureSpaces(home, now)         writes the file with `default` when there is none (the first start)
 //   addSpace({ id, title })         a new space (409 SpaceExists, 409 SpacesFull, 400 a bad id or title)
 //   renameSpace(id, title)          the owner's new title (an id never changes)
@@ -11,6 +12,9 @@
 //   setSpaceBinding(id, kind, p)    the need step of the lead's instance answered p: the space's default of that kind
 //   addTalk(id, group, { several }) a channel group at the end of the space's talk (404, 400, 409 TalkExists, TalkFull,
 //                                   TalkUnsupported: a second group of a provider the runtime cannot keep several of)
+//   setChannel(id, provider, { uses, layout? })  how the space uses a channel provider (RFC 0031 §3): what for (talk,
+//                                   read) and its layout; `uses` empty takes the entry out (404, 400 a provider that is
+//                                   not a channel, a use or a layout it does not have)
 //   removePlan(id)                  read only: what removing a space does, and its digest
 //   removeSpace(id, digest)         the space's own steps, once its instances are removed: its folders to the archive,
 //                                   then it leaves the file (409 Stale, 409 InstancesLeft; `default` is never removed)
@@ -48,6 +52,9 @@ const broken = home => existsSync(spacesFile(home)) && !readSpaces(home);
 export function spacesOfDocument(home = HOME) {
   const doc = readSpaces(home);
   return doc ? doc.spaces.map(s => ({ id: s.id, title: s.title, ...(s.talk?.length ? { talk: s.talk } : {}),
+    // How it uses each channel, its default providers and how many sites its browser keeps (RFC 0031 §3, §4): the
+    // connections of the document; never a site's address.
+    ...(s.channels?.length ? { channels: s.channels } : {}), ...(s.bindings && Object.keys(s.bindings).length ? { bindings: s.bindings } : {}), ...(s.sites?.length ? { sites: s.sites.length } : {}),
     // Its projects: id and title only, never the path (RFC 0029 §8).
     ...(s.projects?.length ? { projects: s.projects.map(p => ({ id: p.id, title: p.title })) } : {}) })) : [{ id: DEFAULT_SPACE, title: SP.DEFAULT_SPACE_TITLE.en }];
 }
@@ -115,6 +122,29 @@ export function addTalk(id, group = {}, { several = () => true } = {}, home = HO
   const space = { ...s, talk: [...talk, g] };
   writeSpaces({ ...doc, spaces: doc.spaces.map(x => (x.id === id ? space : x)) }, home);
   return { space: { id, talk: space.talk } };
+}
+
+/**
+ * How a space uses a channel provider (RFC 0031 §3): `uses` (`talk`, `read`, or both) and, for a provider that offers
+ * several, its `layout` (`per-person` or `per-agent`). The entry is replaced as a whole; `uses` empty takes it out.
+ * Checked with the whole file before it is written (rule `spaces.channels`).
+ */
+export function setChannel(id, provider, { uses, layout } = {}, home = HOME) {
+  const doc = current(home);
+  const s = doc.spaces.find(x => x.id === id);
+  if (!s) throw err(404, `no space ${String(id)} on this machine`);
+  if (!Array.isArray(uses)) throw err(400, "uses is a list: talk, read, or both (empty to take the channel out)");
+  const others = (s.channels ?? []).filter(c => c.provider !== provider);
+  const entry = uses.length ? { provider, uses, ...(layout !== undefined ? { layout } : {}) } : null;
+  const at = (s.channels ?? []).findIndex(c => c.provider === provider);
+  const channels = entry ? (at < 0 ? [...others, entry] : (s.channels ?? []).map(c => (c.provider === provider ? entry : c))) : others;
+  const { channels: _old, ...rest } = s;
+  const space = channels.length ? { ...rest, channels } : rest;
+  const next = { ...doc, spaces: doc.spaces.map(x => (x.id === id ? space : x)) };
+  const problems = SP.checkSpaces(next);
+  if (problems.length) throw err(400, "the channel is not valid", { problems });
+  writeSpaces(next, home);
+  return { space: { id, channels: space.channels ?? [] } };
 }
 
 /** The owner renames a space: its title only. */

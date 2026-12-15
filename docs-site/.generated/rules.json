@@ -825,6 +825,16 @@
   "summary": "A content chart has parts, agents, sign-ins, needs or another section that acts on the machine, asks for a capability, or has a package other than data."
  },
  {
+  "id": "chart.bundle",
+  "space": "protocol",
+  "summary": "A bundle chart lists fewer than 2 or more than 12 charts, lists one twice or only optional ones, has a section of its own (parts, agents, needs, values, proofs...), asks for a capability, or lists a chart of a kind a bundle cannot hold (system, runtime, package, bundle) or of a space scope in a bundle of the machine scope."
+ },
+ {
+  "id": "chart.bundle-roles",
+  "space": "protocol",
+  "summary": "Two members of a bundle give the same role in the space (one would be refused at its install, RoleTaken), or (a warning) a member requires a role a member listed after it gives."
+ },
+ {
   "id": "chart.extension",
   "space": "protocol",
   "summary": "`extensions` is not an object of app ids, an id is not dotted lower-case words, a value is not a JSON object or is larger than 128 KB, there are more than 8, or a file under `extensions/` is not in the folder of an extension the chart carries."
@@ -1495,6 +1505,11 @@
   "summary": "`requires` is malformed, on a step that is not an agent's, on a flow without `chart`, or names a block its chart neither declares nor reads."
  },
  {
+  "id": "flow.phone",
+  "space": "protocol",
+  "summary": "A step's `phone` is malformed, on a step that is not an agent's, its `covers` or `files` names what no person agreed, its `node.item` is not a key of a list's item, or its `tools` do not name `phone.see` and `phone.act` (or name them without `phone`)."
+ },
+ {
   "id": "flow.pick",
   "space": "protocol",
   "summary": "A pick is malformed: no `items`, `items` naming no name an earlier step writes, `min` above `max`, no `writes`, or `items` or `pick` on a step that does not ask pick."
@@ -1733,6 +1748,36 @@
   "id": "system.space",
   "space": "protocol",
   "summary": "The document's `spaces` or a `space`: its shape, a space listed twice, `default` missing or not first, a release or todo of a space not listed, a role whose holder is not a release of that space, one agent holding two roles, a missing role that is held, or a space whose axes are not the worst of its releases'."
+ },
+ {
+  "id": "chart.connects",
+  "space": "protocol",
+  "summary": "`connects` is malformed: an unknown key, a kind that is not `channel`, `source` or `account`, no direction for a channel or a source, a direction twice, `talk` on a source, `send` on a channel, any direction on an account, `connects` on a chart that is not a module, or on a chart of scope project."
+ },
+ {
+  "id": "spaces.channels",
+  "space": "protocol",
+  "summary": "A space's `channels` is malformed: more than 8, a provider that is not a channel of the table or listed twice, `uses` empty or with a use the provider does not have (or twice), a `layout` for a provider with one layout, or not one of its layouts."
+ },
+ {
+  "id": "system.connection",
+  "space": "protocol",
+  "summary": "The document's `connections` is malformed: an id that is not `provider/…`, `chart/…` or `sites/…` or listed twice, a field that does not match its id, a provider in the wrong section, `directions` (a direction the kind does not have, `uses` outside `can`, `uses` on a connection that is not connected), `health`, `reason` or `from` on one that is not connected, `from` missing on one that is, `usedBy` naming no release of the document, `soon` on anything but a connector chart, a `detail` that holds an address, a link or a token; or a todo's `connection` that is not one of them."
+ },
+ {
+  "id": "system.phone",
+  "space": "protocol",
+  "summary": "The document's `phones` is malformed: not a list, an id missing or listed twice, a name or a model too long, `connected` or `accessibility` not true or false, `lastSeen` not a date."
+ },
+ {
+  "id": "system.setup",
+  "space": "protocol",
+  "summary": "The document's `setup` is malformed: `done` not a boolean, `steps` or `left` not a whole number, `left` above `steps`, `at` missing on a done setup or given on one that is not."
+ },
+ {
+  "id": "system.defaults",
+  "space": "protocol",
+  "summary": "The document's `defaults` is malformed: a kind that is not one of an account or listed twice, a provider of another kind, a tier on anything but a mind, an instance that is no release of the document or a need listed twice in a row, a need that follows the default bound to another provider, a `why` outside `pinned`, `ask`, `space`, `picked`."
  },
  {
   "id": "chart.threads",

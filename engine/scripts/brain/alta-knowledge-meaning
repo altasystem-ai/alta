@@ -1,0 +1,338 @@
+#!/usr/bin/env python3
+"""alta-knowledge-meaning: search by meaning in the documents of one space (alta-knowledge-0.1 §4).
+
+  alta-knowledge-meaning on <space> <ollama|openai|voyage>
+                                    create the space's database, knowledge_<8 hex of sha256(space)>, with the extension
+                                    vector, in the Postgres the owner's need `database` is bound to (alta-database
+                                    create), and its two tables; keep the provider in it. A second run keeps what is
+                                    there; another provider empties the vectors (they are made again by `index`).
+  alta-knowledge-meaning off <space>
+                                    drop that database (alta-database drop). Nothing else changes.
+  alta-knowledge-meaning status <space>
+                                    exit 0 and print the provider when the database is there and holds one; else 1.
+  alta-knowledge-meaning index <space>
+                                    reads one JSON object on standard input: {"put": [{"id", "paragraphs": [text…]}],
+                                    "forget": [id…]}. Each paragraph of a `put` document becomes one vector, made by
+                                    the provider; the vectors of a `forget` or `put` document before are taken away.
+                                    Prints {"documents": n, "paragraphs": n}.
+  alta-knowledge-meaning search <space> [--n N]
+                                    reads the query on standard input (one text, 200 characters at most); prints
+                                    {"hits": [{"id", "score"}]}, the documents whose paragraphs are nearest to it
+                                    (cosine), best first, N at most (20 by default, 200 at most).
+
+What is kept in the database: a document's id, the rank of a paragraph and its vector. Never a text: the texts stay in
+the space's files, which the owner's server reads. A cloud provider (openai, voyage) receives the paragraphs and the
+query: the owner agreed to it when the search was turned on (the executor knowledge.meaning says so on its card). Its
+key is read here, from the file where alta-memory-key keeps it, and sent only to that provider: never printed, logged,
+put in an argument or in the environment of a child. The local provider (ollama) sends nothing beyond the machine.
+
+Models: ollama qwen3-embedding:0.6b (the one the memory part pulls); openai text-embedding-3-small; voyage voyage-4;
+for a cloud provider, the memory's own model when it is of that provider (gbrain's `embedding_model`).
+
+Environment (tests): ALTA_KNOWLEDGE_EMBED_URL (the base URL of every provider, a local fake), ALTA_OLLAMA_URL
+(default http://127.0.0.1:11434), ALTA_DATABASE_PROGRAM (the alta-database to run), ALTA_PGBIN (the folder of psql),
+GBRAIN_HOME. Exit: 0 done, 1 refused or not there, 2 usage, 3 a program, a file or a provider is missing or fails.
+"""
+import hashlib
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import urllib.error
+import urllib.request
+
+HOME = os.path.expanduser("~")
+SPACE_RE = re.compile(r"^[a-z][a-z0-9-]{1,31}$")
+DOC_RE = re.compile(r"^d-[0-9]{8}-[a-z0-9]{6}$")
+PROVIDERS = ("ollama", "openai", "voyage")
+MODELS = {"ollama": "qwen3-embedding:0.6b", "openai": "text-embedding-3-small", "voyage": "voyage-4"}
+CLOUD = {"openai": "https://api.openai.com/v1/embeddings", "voyage": "https://api.voyageai.com/v1/embeddings"}
+QUERY_MAX, PARAGRAPH_MAX, PARAGRAPHS_MAX, BATCH = 200, 4000, 64, 32
+N_DEFAULT, N_MAX = 20, 200
+SCHEMA = ("CREATE TABLE IF NOT EXISTS meaning_meta (provider text NOT NULL, model text NOT NULL);\n"
+          "CREATE TABLE IF NOT EXISTS meaning_paragraphs (doc text NOT NULL, n integer NOT NULL, emb vector NOT NULL, "
+          "PRIMARY KEY (doc, n));")
+
+
+def fail(msg, code=3):
+    print(f"alta-knowledge-meaning: {msg}", file=sys.stderr)
+    return code
+
+
+def usage():
+    print("usage: alta-knowledge-meaning on <space> ollama|openai|voyage | off <space> | status <space> | "
+          "index <space> | search <space> [--n N]", file=sys.stderr)
+    return 2
+
+
+def db_name(space):
+    return "knowledge_" + hashlib.sha256(space.encode("utf-8")).hexdigest()[:8]
+
+
+# ---- the database, through alta-database (the one program that knows where it is and how Alta gets in) ----
+
+def database_program():
+    p = os.environ.get("ALTA_DATABASE_PROGRAM")
+    if p:
+        return p
+    sib = os.path.join(os.path.dirname(os.path.dirname(os.path.realpath(__file__))), "install", "alta-database")
+    return shutil.which("alta-database") or sib
+
+
+def pg_bin(name):
+    d = os.environ.get("ALTA_PGBIN")
+    if d:
+        return os.path.join(d, name)
+    import glob
+    for pat in ("/opt/homebrew/opt/postgresql@*/bin", "/usr/local/opt/postgresql@*/bin", "/usr/lib/postgresql/*/bin",
+                "/Applications/Postgres.app/Contents/Versions/latest/bin"):
+        for b in sorted(glob.glob(pat), key=lambda p: [int(x) for x in re.findall(r"\d+", p)] or [0], reverse=True):
+            if os.access(os.path.join(b, name), os.X_OK):
+                return os.path.join(b, name)
+    return shutil.which(name) or name
+
+
+def database(*argv, timeout=120):
+    try:
+        r = subprocess.run([database_program(), *argv], capture_output=True, text=True, timeout=timeout)
+        return r.returncode, r.stdout.strip(), r.stderr.strip()
+    except (OSError, subprocess.SubprocessError) as e:
+        return 3, "", type(e).__name__
+
+
+def connection(name):
+    """psql's connection address and its environment (the password, when there is one, read from alta-database env:
+    in this environment only)."""
+    rc, url, _ = database("url", name, timeout=15)
+    if rc != 0 or not url.startswith("postgresql://"):
+        return None, None
+    env = {k: v for k, v in os.environ.items() if not k.startswith("PG")}
+    env["PGCONNECT_TIMEOUT"] = "5"
+    rc, out, _ = database("env", timeout=15)
+    if rc != 0:
+        return None, None
+    for line in out.splitlines():
+        if line.startswith("PGPASSWORD="):
+            env["PGPASSWORD"] = line[len("PGPASSWORD="):]
+    return url, env
+
+
+def sql(name, statement, timeout=60):
+    """Statements through psql, on its standard input. Only ids that match DOC_RE, numbers and vectors are ever in
+    one: never a text of a document, never a key."""
+    url, env = connection(name)
+    if not url:
+        return 3, "", "no-address"
+    try:
+        r = subprocess.run([pg_bin("psql"), "-X", "-q", "-At", "-w", "-v", "ON_ERROR_STOP=1", "-d", url, "-f", "-"],
+                           input=statement, capture_output=True, text=True, env=env, timeout=timeout)
+        return r.returncode, r.stdout.strip(), r.stderr.strip()
+    except (OSError, subprocess.SubprocessError) as e:
+        return 3, "", type(e).__name__
+
+
+def meta(name):
+    rc, out, _ = sql(name, "SELECT provider, model FROM meaning_meta LIMIT 1;", timeout=20)
+    if rc != 0 or "|" not in out:
+        return None
+    p, m = out.splitlines()[0].split("|", 1)
+    return (p, m) if p in PROVIDERS else None
+
+
+# ---- the provider ----
+
+def memory_config():
+    base = re.sub(r"\s", "", os.environ.get("GBRAIN_HOME", "")) or HOME
+    try:
+        with open(os.path.join(base, ".gbrain", "config.json"), encoding="utf-8") as f:
+            c = json.load(f)
+        return c if isinstance(c, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def model_of(provider):
+    if provider == "ollama":
+        return MODELS["ollama"]
+    m = str(memory_config().get("embedding_model") or "")
+    return m.split(":", 1)[1] if m.startswith(provider + ":") and re.fullmatch(r"[A-Za-z0-9._-]{1,80}", m.split(":", 1)[1]) else MODELS[provider]
+
+
+def post(url, body, key=None, timeout=120):
+    data = json.dumps(body).encode("utf-8")
+    req = urllib.request.Request(url, data=data, method="POST", headers={"Content-Type": "application/json"})
+    if key:
+        req.add_header("Authorization", "Bearer " + key)
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        return json.loads(r.read().decode("utf-8"))
+
+
+def embed(provider, model, texts):
+    """One vector per text, through the provider. Raises RuntimeError with a sentence that holds no key."""
+    base = os.environ.get("ALTA_KNOWLEDGE_EMBED_URL")
+    try:
+        if provider == "ollama":
+            url = (base or os.environ.get("ALTA_OLLAMA_URL") or "http://127.0.0.1:11434").rstrip("/") + "/api/embed"
+            out = post(url, {"model": model, "input": texts})
+            vecs = out.get("embeddings")
+        else:
+            key = str(memory_config().get(f"{provider}_api_key") or "")
+            if not key:
+                raise RuntimeError(f"no {provider} key is set (alta-memory-key set {provider})")
+            url = (base.rstrip("/") + f"/{provider}/embeddings") if base else CLOUD[provider]
+            out = post(url, {"model": model, "input": texts}, key=key)
+            vecs = [d.get("embedding") for d in sorted(out.get("data") or [], key=lambda d: d.get("index", 0))]
+            key = None
+    except urllib.error.HTTPError as e:
+        raise RuntimeError(f"{provider} answered {e.code}") from None
+    except (urllib.error.URLError, OSError, ValueError) as e:
+        raise RuntimeError(f"{provider} does not answer ({type(e).__name__})") from None
+    if not isinstance(vecs, list) or len(vecs) != len(texts) or not all(isinstance(v, list) and v for v in vecs):
+        raise RuntimeError(f"{provider} gave no vector for every text")
+    return [[float(x) for x in v] for v in vecs]
+
+
+def literal(vec):
+    return "'[" + ",".join(repr(x) for x in vec) + "]'"
+
+
+# ---- the commands ----
+
+def cmd_on(argv):
+    if len(argv) != 2 or not SPACE_RE.fullmatch(argv[0]) or argv[1] not in PROVIDERS:
+        return usage()
+    name, provider = db_name(argv[0]), argv[1]
+    rc, out, err = database("create", name, "--feature", "vector")
+    if rc != 0:
+        return fail(f"the database {name} could not be made: {(out or err)[:200]}", 1 if rc == 1 else 3)
+    rc, _, err = sql(name, SCHEMA)
+    if rc != 0:
+        return fail(f"the tables of {name} could not be made: {err[:200]}")
+    model, was = model_of(provider), meta(name)
+    if was != (provider, model):
+        rc, _, err = sql(name, "BEGIN;\nDELETE FROM meaning_paragraphs;\nDELETE FROM meaning_meta;\n"
+                               f"INSERT INTO meaning_meta (provider, model) VALUES ('{provider}', '{model}');\nCOMMIT;")
+        if rc != 0:
+            return fail(f"the provider could not be kept in {name}: {err[:200]}")
+    print(f"search by meaning is on for {argv[0]}, with {provider} ({model})")
+    return 0
+
+
+def cmd_off(argv):
+    if len(argv) != 1 or not SPACE_RE.fullmatch(argv[0]):
+        return usage()
+    rc, out, err = database("drop", db_name(argv[0]))
+    if rc != 0:
+        return fail(f"the database could not be dropped: {(out or err)[:200]}", 1 if rc == 1 else 3)
+    print(f"search by meaning is off for {argv[0]}")
+    return 0
+
+
+def cmd_status(argv):
+    if len(argv) != 1 or not SPACE_RE.fullmatch(argv[0]):
+        return usage()
+    m = meta(db_name(argv[0]))
+    if not m:
+        return 1
+    print(m[0])
+    return 0
+
+
+def read_json_stdin(limit=64 * 1024 * 1024):
+    raw = sys.stdin.read(limit + 1)
+    if len(raw) > limit:
+        raise ValueError("too large")
+    return json.loads(raw)
+
+
+def cmd_index(argv):
+    if len(argv) != 1 or not SPACE_RE.fullmatch(argv[0]):
+        return usage()
+    name = db_name(argv[0])
+    try:
+        job = read_json_stdin()
+    except ValueError:
+        return fail("standard input: one JSON object {put, forget}", 2)
+    put = job.get("put") or [] if isinstance(job, dict) else None
+    forget = job.get("forget") or [] if isinstance(job, dict) else None
+    if not isinstance(put, list) or not isinstance(forget, list) or not all(isinstance(x, str) and DOC_RE.fullmatch(x) for x in forget) \
+            or not all(isinstance(d, dict) and isinstance(d.get("id"), str) and DOC_RE.fullmatch(d["id"]) and isinstance(d.get("paragraphs"), list) for d in put):
+        return fail("standard input: put [{id, paragraphs}], forget [id]", 2)
+    m = meta(name)
+    if not m:
+        return fail(f"search by meaning is not on for {argv[0]}", 1)
+    provider, model = m
+    gone = sorted(set(forget) | {d["id"] for d in put})
+    texts, owners = [], []
+    for d in put:
+        for i, p in enumerate([str(p).strip()[:PARAGRAPH_MAX] for p in d["paragraphs"] if str(p).strip()][:PARAGRAPHS_MAX]):
+            texts.append(p)
+            owners.append((d["id"], i))
+    rows = []
+    try:
+        for s in range(0, len(texts), BATCH):
+            for (doc, i), v in zip(owners[s:s + BATCH], embed(provider, model, texts[s:s + BATCH])):
+                rows.append(f"('{doc}', {i}, {literal(v)})")
+    except RuntimeError as e:
+        return fail(str(e))
+    stmt = ["BEGIN;"]
+    for s in range(0, len(gone), 500):
+        stmt.append("DELETE FROM meaning_paragraphs WHERE doc IN (" + ", ".join(f"'{d}'" for d in gone[s:s + 500]) + ");")
+    for s in range(0, len(rows), 200):
+        stmt.append("INSERT INTO meaning_paragraphs (doc, n, emb) VALUES " + ", ".join(rows[s:s + 200]) + ";")
+    stmt.append("COMMIT;")
+    rc, _, err = sql(name, "\n".join(stmt), timeout=300)
+    if rc != 0:
+        return fail(f"the vectors could not be kept: {err[:200]}")
+    print(json.dumps({"documents": len(put), "paragraphs": len(rows)}))
+    return 0
+
+
+def cmd_search(argv):
+    if not argv or not SPACE_RE.fullmatch(argv[0]):
+        return usage()
+    n = N_DEFAULT
+    if len(argv) == 3 and argv[1] == "--n" and re.fullmatch(r"\d{1,3}", argv[2]) and 1 <= int(argv[2]) <= N_MAX:
+        n = int(argv[2])
+    elif len(argv) != 1:
+        return usage()
+    q = sys.stdin.read(QUERY_MAX * 4 + 1).strip()
+    if not q or len(q) > QUERY_MAX:
+        return fail(f"standard input: a query of 1 to {QUERY_MAX} characters", 2)
+    name = db_name(argv[0])
+    m = meta(name)
+    if not m:
+        return fail(f"search by meaning is not on for {argv[0]}", 1)
+    try:
+        v = embed(m[0], m[1], [q])[0]
+    except RuntimeError as e:
+        return fail(str(e))
+    rc, out, err = sql(name, f"SELECT doc, max(1 - (emb <=> {literal(v)})) AS score FROM meaning_paragraphs "
+                             f"GROUP BY doc ORDER BY score DESC LIMIT {n};", timeout=60)
+    if rc != 0:
+        return fail(f"the vectors could not be read: {err[:200]}")
+    hits = []
+    for line in out.splitlines():
+        doc, _, score = line.partition("|")
+        if DOC_RE.fullmatch(doc):
+            try:
+                hits.append({"id": doc, "score": round(float(score), 4)})
+            except ValueError:
+                pass
+    print(json.dumps({"hits": hits}))
+    return 0
+
+
+COMMANDS = {"on": cmd_on, "off": cmd_off, "status": cmd_status, "index": cmd_index, "search": cmd_search}
+
+
+def main(argv):
+    if not argv or argv[0] not in COMMANDS:
+        return usage()
+    return COMMANDS[argv[0]](argv[1:])
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

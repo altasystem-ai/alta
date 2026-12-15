@@ -33,7 +33,8 @@
     "exec.allowlist": "none",
     "mind.choice": "native",
     "mind.local": "native",
-    "transcription": "none"
+    "transcription": "none",
+    "phones": "none"
   },
   "provides": {
     "mind": [

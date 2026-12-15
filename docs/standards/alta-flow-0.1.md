@@ -201,6 +201,15 @@ Step {
   spends?: "none" | "model" | "service"
   timeout?: Duration                     90s, 30m, 2h, 7d; default 1h for an agent or a script
   requires?: Requires                    by agent: the blocks it waits for before it starts (§3.2)
+  phone?: Phone                          by agent: the one phone the agent drives during the step (§4.1)
+}
+Phone {
+  node: <the phone's id or name> | { from: <a text or choice input> } | { item: <key> }
+                                         item: a key of the step's item, in the list its `each` names
+  apps: <Android package id>[]           1 to 8: where the agent may act
+  acts?: 1…200                           how many acts the step lends; default 40
+  covers?: <name>                        a name of `reads` holding covers.json: the only texts it may type
+  files?: <name>                         a name of `reads` whose videos and pictures go in the phone's gallery first
 }
 Emit {
   event: chart.<chart id>.<name> | custom.<name>      never a name of the catalog: the engine says those itself
@@ -263,6 +272,56 @@ reads names and writes names; the engine never looks inside what they write.
   run of the flow on the machine: an account that allows two calls at once is never asked for a third. A step whose
   turn has not come stays `waiting`; its `timeout` starts when it runs. Both engines hold the limit (§8). Without
   `limit`, nothing is held back.
+
+### 4.1 A step that drives a phone (`phone`)
+
+Proposal: RFC 0036 (`rfcs/0036-phones.md`). An agent step may drive **one phone** paired to the runtime
+([alta-runtime-0.1](alta-runtime-0.1.md) §3.3), through the engine's guards only:
+
+```json
+{ "id": "post", "title": { "en": "Post the video", "fr": "Publier la vidéo" }, "by": "agent", "agent": "social",
+  "brief": "briefs/post.md", "after": ["approve"], "reads": ["caption"], "tools": ["phone.see", "phone.act"],
+  "phone": { "node": { "from": "phone" }, "apps": ["com.example.video"], "acts": 40, "covers": "caption" },
+  "timeout": "20m" }
+```
+
+- **The tools.** The step names `phone.see` and `phone.act` in `tools`, and only a step with `phone` names them
+  (`flow.phone`). Both are served by Alta's own server of the instance (alta-runtime §6); the agent's chart allows
+  them, and they are floor tools.
+- **The lease.** When the step starts, the engine writes a lease for the agent of its instance (its space, its chart,
+  its agent): the phone, the apps, the acts left, the texts of `covers`, the run and the step's instance, until the
+  step's `timeout`. It removes the lease when the step ends, whatever the outcome. A lease holds while its run says the
+  instance runs. One lease per agent and one per phone at a time: a step whose agent or phone is already lent fails
+  that attempt (`retry` may try again). `phone.see` and `phone.act` answer only under a lease.
+- **One act per look.** Every act names the look it was drawn from (`snapshotId`), the last one, and needs a new look
+  after it. Each act takes one of `acts`; none left, none goes through.
+- **Where it may act.** In an app of `apps`, any act of the closed list (alta-runtime §3.3). On the phone's home screen
+  (a package that says `launcher`, or the one seen first after a `home` act), only what moves toward an app: open an
+  icon, scroll, swipe, wait, back, home. Anywhere else (another app, a system window, a screen with no app) the act is
+  refused, the step stops and fails with the reason once the agent ends: the owner is asked, by the run, before it
+  goes on.
+- **Which phone** (`node`). Written in the flow, taken from a text or choice input of the run, or, for a step that
+  runs once per item of a list a step writes (`each`), from a key of its item: `{ "item": "phone" }` reads the
+  item's `phone` in that list's `items.json` (the phone of each account). Such a list says which phone is driven, so
+  it is written by a script (code the owner approved) or by a step that a person's review or pick comes after, before
+  this step (`flow.phone`); the key is never `id`, `title` or `file`. An item without it fails the step at once.
+- **What it may type** (`covers`). A name the step reads whose folder holds `covers.json`, `{ "texts": [ … ] }` (1 to
+  20 texts of 2200 characters at most), or an input of kind `file` that is one. It holds what the owner agreed: a name
+  written by a step that a person's `review` or `pick` comes after, before this step, or an input given at start (`flow.phone`).
+  An act types one of its texts exactly as written, never into a field that looks like a password or a code. Without
+  `covers`, nothing is typed. A `covers` that cannot be read fails the step before the agent is asked.
+- **Files put on the phone** (`files`, RFC 0036 §7). Before the agent is asked, the engine puts the videos and
+  pictures the name holds (a file input; a files input; or the files at the top of a folder, `.mp4`, `.mov`, `.m4v`,
+  `.webm`, `.jpg`, `.jpeg`, `.png`, `.webp`; 1 to 4, 4 GB each at most) in the phone's gallery, each with two
+  commands of constant argv: `adb -s SERIAL push FILE /sdcard/Movies/Alta/RUN-NAME`, then
+  `adb -s SERIAL shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Movies/Alta/RUN-NAME`
+  (the media scan, so that the apps' pickers see it). What it
+  puts is what the owner agreed, as for `covers` (`flow.phone`), on a phone the owner linked to adb on this machine
+  (the executor `phone.link`, capability `phone-files`, a plan card): a phone not linked, a file that is not a video
+  or a picture, or adb that fails, fails the step before the agent is asked. The lease names the files as they are on
+  the phone (`files`); the journal's first line says them, never the serial.
+- **The journal.** Every look and every act, done or refused, is a line of `logs/<instance>.r<round>.phone.jsonl` in
+  the run's folder (mode 600): the act, its outcome, the acts left; a typed text only by its index in `covers`.
 
 ## 5. How a step is done
 
@@ -470,6 +529,10 @@ approvals.json                         the flows whose scripts the owner agreed 
                                        its yes for the machine's copy
 secrets.env                            NAME=value, 0600: the services' secrets when not in the environment
 ```
+
+**The engine's own variables are never a secret of a flow.** A `secret` that starts with `ALTA_` or `INNGEST_` (the
+page's token, the host's key, the Inngest keys) is refused by the check (`flow.service-secret`), and the engine never
+gives one to a step, whatever the flow says.
 
 **Secrets are checked at start.** A script step whose service names a `secret` gets it from the engine's
 environment, else from `secrets.env` (a line `NAME=value`, mode 600). A run of a flow whose secret is in neither (the

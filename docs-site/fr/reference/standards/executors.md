@@ -22,6 +22,8 @@ Ce qu'une étape peut faire sur la machine du propriétaire : `run.do` nomme l'u
 | [`skill.install`](#skill-install) | Installs a skill by its `@owner/name` from the runtime's skill registry, through the runtime. | carte de plan | macos, linux | oui |
 | [`skill.give`](#skill-give) | Gives an agent a skill made on this machine (a flow's `skills`), by its name and a revision, through the runtime. | carte de plan | macos, linux | oui |
 | [`project.kit`](#project-kit) | Installs a kit of the engine's list into a project's folder (a project chart's part): fetches its pinned source once, runs its installer (it never replaces a file the project changed and deletes nothing), sets the repository's hooks path to the kit's, writes the tools of the bound minds into its tool list once, then runs its generate and its check. Undone `none`: the kit's files stay, they are the project's history. | carte de plan | macos, linux | non |
+| [`phone.link`](#phone-link) | Links a phone of the runtime to adb on this machine (capability `phone-files`, `--allow-phone-files`): the serial adb lists for it (`adb devices`, paired and allowed) is kept in the machine's state, mode 600, never in the machine's document. A flow's step may then put files in that phone's gallery (`phone.files`). Undone by putting back the link before. | carte de plan | macos, linux | non |
+| [`phone.push`](#phone-push) | Puts one video or picture of the home folder in the gallery of a linked phone (capability `phone-files`): `adb -s <serial> push <file> /sdcard/Movies/Alta/<name>`, then the media scan, so the phone's apps can pick it. Nothing is posted. Undone by removing the file from the phone. | carte de plan | macos, linux | non |
 | [`project.run`](#project-run) | Starts a project's development team once on a request (capability `projects`, `--allow-projects`): runs the kit's coding tool in the project's folder as the owner, the request on its standard input, at most 60 minutes. It may change the project's code and run its commands, and spends the model of the owner's subscription. Its result: the team's answer, whether it ends on a question, and the git state after. Only Claude Code is verified. | carte de plan | macos, linux | non |
 | [`setup.base`](#setup-base) | Installs the base programs of the machine, in a Terminal window the owner watches. | carte de plan | macos | non |
 | [`setup.brew`](#setup-brew) | Installs Homebrew, in a Terminal window the owner watches (it asks for the Mac's password once). | carte de plan | macos | non |
@@ -66,6 +68,7 @@ Ce qu'une étape peut faire sur la machine du propriétaire : `run.do` nomme l'u
 | [`alta.disconnect`](#alta-disconnect) | Takes Alta's own MCP server of an installed chart away from the runtime when the chart is removed; its token stops working at once. | carte de plan | macos, linux | oui |
 | [`service.restart`](#service-restart) | Restarts a service an installed chart owns, by its registered label (`launchctl kickstart -k` or `systemctl --user restart`). A repair a grant may run. | carte de plan | macos, linux | oui |
 | [`database.create`](#database-create) | Creates the chart's own database in the Postgres the owner's need `database` is bound to (`alta-database create <name>`), with the extension `vector` when `feature` asks for it. A second run keeps what is there; an undo never drops a database. | carte de plan | macos, linux | non |
+| [`knowledge.meaning`](#knowledge-meaning) | Turns the search by meaning of one space on (`alta-knowledge-meaning on <space> <provider>`: the space's own database with `vector` in the owner's Postgres, then every document indexed by the provider) or off (`off <space>`: that database dropped). A cloud provider (openai, voyage) receives the texts of the space's documents and of each search: the card says so. | carte de plan | macos, linux | non |
 | [`model.pull`](#model-pull) | Downloads a local model with Ollama (`ollama pull`), as a job that goes on in the background. A repair a grant may run. | carte de plan | macos, linux | oui |
 | [`signin.refresh`](#signin-refresh) | Renews a tool's session with its own refresh command: same account, nothing typed. Only tools that have one. A repair a grant may run. | carte de plan | macos, linux | oui |
 | [`channel.reconnect`](#channel-reconnect) | Reconnects a chat channel with what it already holds. In the list, not in this version yet. | carte de plan | macos, linux | oui |
@@ -170,6 +173,36 @@ Installs a kit of the engine's list into a project's folder (a project chart's p
 
 ```json
 "run":  { "do": "project.kit", "args": { "kit": { "input": "kit" }} }
+```
+
+## `phone.link` {#phone-link}
+
+Links a phone of the runtime to adb on this machine (capability `phone-files`, `--allow-phone-files`): the serial adb lists for it (`adb devices`, paired and allowed) is kept in the machine's state, mode 600, never in the machine's document. A flow's step may then put files in that phone's gallery (`phone.files`). Undone by putting back the link before.
+
+| Argument | Sorte | Valeurs ou bornes | Requis |
+|---|---|---|---|
+| `phone` | text | `^[A-Za-z0-9][A-Za-z0-9 ._:-]{0,63}$` | oui |
+| `serial` | text | `^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$` | oui |
+
+**Carte** carte de plan · **Écrit** oui · **Annuler** par le moteur · **Capacité** `phone-files` (`--allow-phone-files`) · **Systèmes** macos, linux
+
+```json
+"run":  { "do": "phone.link", "args": { "phone": { "input": "phone" }, "serial": { "input": "serial" }} }
+```
+
+## `phone.push` {#phone-push}
+
+Puts one video or picture of the home folder in the gallery of a linked phone (capability `phone-files`): `adb -s <serial> push <file> /sdcard/Movies/Alta/<name>`, then the media scan, so the phone's apps can pick it. Nothing is posted. Undone by removing the file from the phone.
+
+| Argument | Sorte | Valeurs ou bornes | Requis |
+|---|---|---|---|
+| `phone` | text | `^[A-Za-z0-9][A-Za-z0-9 ._:-]{0,63}$` | oui |
+| `file` | path |  | oui |
+
+**Carte** carte de plan · **Écrit** oui · **Annuler** par le moteur · **Capacité** `phone-files` (`--allow-phone-files`) · **Systèmes** macos, linux
+
+```json
+"run":  { "do": "phone.push", "args": { "phone": { "input": "phone" }, "file": { "input": "file" }} }
 ```
 
 ## `project.run` {#project-run}
@@ -895,6 +928,22 @@ Creates the chart's own database in the Postgres the owner's need `database` is 
 
 ```json
 "run":  { "do": "database.create", "args": { "name": { "input": "name" }, "database": "own" }}
+```
+
+## `knowledge.meaning` {#knowledge-meaning}
+
+Turns the search by meaning of one space on (`alta-knowledge-meaning on <space> <provider>`: the space's own database with `vector` in the owner's Postgres, then every document indexed by the provider) or off (`off <space>`: that database dropped). A cloud provider (openai, voyage) receives the texts of the space's documents and of each search: the card says so.
+
+| Argument | Sorte | Valeurs ou bornes | Requis |
+|---|---|---|---|
+| `space` | text | `^[a-z][a-z0-9-]{1,31}$` | oui |
+| `state` | choice | `on`, `off` | oui |
+| `provider` | choice | `ollama`, `openai`, `voyage` | non |
+
+**Carte** carte de plan · **Écrit** oui · **Annuler** impossible · **Capacité** `install` (`--allow-install`) · **Systèmes** macos, linux
+
+```json
+"run":  { "do": "knowledge.meaning", "args": { "space": { "input": "space" }, "state": "on" }}
 ```
 
 ## `model.pull` {#model-pull}

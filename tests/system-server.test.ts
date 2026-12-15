@@ -239,8 +239,11 @@ describe("the server's alta.system/1 document", () => {
 
   it("nothing installed: an empty document that passes its check", () => {
     const doc = D.buildDocument({ target: TARGET, at: new Date(T).toISOString(), releases: [], guard: { proofs: {} } });
+    // Nothing bound, no catalog given: every provider of the table available, nothing used; the setup not started.
     expect(doc).toEqual({ format: "alta.system/1", at: "2026-12-07T13:00:00.000Z", target: TARGET, repair: "auto", alert: { status: "none" },
-      spaces: [{ id: "default", title: "This machine", sync: "unknown", health: "unknown", roles: {} }], releases: [], todo: [] });
+      spaces: [{ id: "default", title: "This machine", sync: "unknown", health: "unknown", roles: {} }], releases: [], todo: [],
+      connections: expect.any(Array), setup: { done: false, steps: 0, left: 0 }, defaults: [] });
+    expect(doc.connections.every((c: any) => c.status === "available" && !c.usedBy.length)).toBe(true);
     expect(checkSystem(doc)).toEqual([]);
   });
 });

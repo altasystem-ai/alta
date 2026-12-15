@@ -11,6 +11,10 @@ import { REPAIR_KIND_IDS, type RepairKind } from "../charts/repairs";
 import { isVersion } from "../charts/semver";
 import { chartSegment, isProjectId, PROJECT_TITLE_MAX } from "../projects/project";
 import { chartMainRole, chartRequires, chartRoles, chartScope, DEFAULT_SPACE, MAIN_AGENT, mainHolder, DEFAULT_SPACE_TITLE, isOneLine, isRole, isScope, isSpaceId, MACHINE_SCOPE, MAX_TALK, SPACE_TITLE_MAX, TALK_FOR, TALK_ID, type Talk } from "../spaces/spaces";
+import { phonesProblems, type SystemPhone } from "../phones/phone";
+import { connectionsProblems, instanceRef, setupProblems, type SystemConnection, type SystemSetup } from "./connections";
+import { defaultsProblems, type SystemDefault } from "./defaults";
+import { channelsProblems, type SpaceChannel } from "../spaces/spaces";
 import { BLOCK_KEY, BLOCK_REASONS, BLOCK_STATES, type BlockReason, type BlockState } from "../knowledge/profile";
 
 export const SYSTEM_FORMAT = "alta.system/1";
@@ -138,6 +142,22 @@ export interface SystemRelease {
   sync: SyncStatus;
   health: HealthStatus;
   objects: SystemObject[];
+  /** A bundle's members (RFC 0037): each chart it lists, and its instance's axes here, or `installed: false`. */
+  members?: SystemMember[];
+}
+
+/** A member of a bundle as the machine's document says it (RFC 0037 §3.2): its instance's axes, read, never computed by a page. */
+export interface SystemMember { chart: string; optional?: true; installed: boolean; version?: string; sync?: SyncStatus; health?: HealthStatus }
+
+/**
+ * The members of a bundle release, from the other releases of the document: each member's instance in the bundle's
+ * space (or the machine scope), its version and axes; `installed: false` when the machine has none.
+ */
+export function bundleMemberStates(members: readonly { id: string; optional?: boolean }[], space: string, releases: readonly Pick<SystemRelease, "chart" | "space" | "project" | "version" | "sync" | "health">[]): SystemMember[] {
+  return members.map(m => {
+    const r = releases.find(x => x.chart === m.id && x.project === undefined && (x.space === space || x.space === MACHINE_SCOPE));
+    return { chart: m.id, ...(m.optional ? { optional: true as const } : {}), ...(r ? { installed: true, version: r.version, sync: r.sync, health: r.health } : { installed: false }) };
+  });
 }
 
 export interface OutsideObject { kind: OutsideKind; id: string; name?: string }
@@ -146,7 +166,7 @@ export interface OutsideObject { kind: OutsideKind; id: string; name?: string }
  * One thing left to do (section 6). `objects`: the ids of the release's objects that make it a todo (what is missing,
  * modified or failing), in the document's order; absent when no object does (a value, an unfinished step).
  */
-export interface Todo { chart: string; space: string; project?: string; step: string; title: Text; why: Reason; needs: TodoNeed; objects?: string[] }
+export interface Todo { chart: string; space: string; project?: string; step: string; title: Text; why: Reason; needs: TodoNeed; objects?: string[]; /** The connection it is about (RFC 0031 §4): an id of `connections`. */ connection?: string }
 
 /** A project of a space, as the machine's document says it (RFC 0029 §8): its id, its title, the worst of its instances'; never its path. */
 export interface SystemProject { id: string; title: string; sync: SyncStatus; health: HealthStatus }
@@ -173,12 +193,16 @@ export interface SystemSpace {
   knowledge?: SpaceKnowledge;
   /** Its channel groups as the spaces file names them (alta-spaces-0.1 §3): never a group's address. */
   talk?: Talk[];
+  /** How it uses each channel provider (RFC 0031 §3), as the spaces file says it. */
+  channels?: SpaceChannel[];
   /** Its projects (RFC 0029 §8): each one's axes the worst of its project instances' (`unknown` with none). */
   projects?: SystemProject[];
 }
 
 /** The ways a space's documents are searched (alta-knowledge-0.1 §4). */
 export const KNOWLEDGE_SEARCH = ["words", "meaning"] as const;
+/** The providers a space's search by meaning may use (the embeddings providers, alta-chart-0.1 §4a). */
+export const MEANING_PROVIDERS = ["ollama", "openai", "voyage"] as const;
 /** One block of a space's profile, as the machine's document says it: its state, never its text. */
 export interface SpaceBlock { key: string; title: Text; scope: "space" | "chart"; state: BlockState; change?: true; reason?: BlockReason; since: string }
 /** The knowledge of a space (alta-knowledge-0.1 §9): built by the server from the profile and the index. */
@@ -186,6 +210,11 @@ export interface SpaceKnowledge {
   blocks: SpaceBlock[];
   documents: { total: number; stale: number; disputed: number; bytes: number };
   search: (typeof KNOWLEDGE_SEARCH)[number];
+  /**
+   * With `search: "meaning"`: the provider that makes its vectors (the need `embeddings`), since when, and how many
+   * documents still wait to be indexed (alta-knowledge-0.1 §4).
+   */
+  meaning?: { provider: (typeof MEANING_PROVIDERS)[number]; since?: string; pending: number };
   /** A limit of the space is reached: an agent's new document is refused (alta-knowledge-0.1 §5). */
   full?: true;
 }
@@ -204,14 +233,23 @@ export interface SystemDocument {
   releases: SystemRelease[];
   outside?: OutsideObject[];
   todo: Todo[];
+  /** Every connection known here (RFC 0031 §4): channels, sources, accounts; connected, available or to come. */
+  connections: SystemConnection[];
+  /** The first setup of the machine (RFC 0031 §5). */
+  setup: SystemSetup;
+  /** The phones paired to the machine's runtime (RFC 0036); absent when it reaches none or cannot tell. */
+  phones?: SystemPhone[];
+  /** The machine's default provider of each kind of account, who follows it and who keeps their own (RFC 0031 §6). */
+  defaults: SystemDefault[];
 }
+export type { SystemConnection, SystemDefault, SystemSetup };
 
 /** The spaces of a machine where the owner never made one: `default`, with its title. */
 export const DEFAULT_SPACES: readonly { id: string; title: string }[] = [{ id: DEFAULT_SPACE, title: DEFAULT_SPACE_TITLE.en }];
 
 /** A document with nothing installed yet. `spaces`: the spaces file's ids and titles (`default` alone when absent). */
 export const emptyDocument = (target: string, at: string, repair: RepairPolicy = DEFAULT_REPAIR_POLICY, alert: Alert = { status: "none" }, spaces: readonly { id: string; title: string }[] = DEFAULT_SPACES): SystemDocument =>
-  ({ format: SYSTEM_FORMAT, at, target, repair, alert, spaces: spaceRows(spaces, [], []), releases: [], todo: [] });
+  ({ format: SYSTEM_FORMAT, at, target, repair, alert, spaces: spaceRows(spaces, [], []), releases: [], todo: [], connections: [], setup: { done: false, steps: 0, left: 0 }, defaults: [] });
 
 // ---------------------------------------------------------------- spaces (RFC 0020)
 
@@ -230,7 +268,7 @@ export function releaseScope(chart: { kind?: unknown; space?: unknown } | null |
  * instance of it declares (the first, in the order of the releases), and `missing` each role an instance requires and
  * no other instance of the space holds.
  */
-type SpaceIn = { id: string; title: string; talk?: readonly Talk[]; projects?: readonly { id: string; title: string }[] };
+type SpaceIn = { id: string; title: string; talk?: readonly Talk[]; channels?: readonly SpaceChannel[]; projects?: readonly { id: string; title: string }[] };
 export function spaceRows(
   spaces: readonly SpaceIn[],
   releases: readonly (Pick<SystemRelease, "chart" | "space" | "sync" | "health"> & { project?: string })[],
@@ -239,7 +277,7 @@ export function spaceRows(
   const list: readonly SpaceIn[] = spaces.some(x => x.id === DEFAULT_SPACE) ? spaces : [...DEFAULT_SPACES, ...spaces];
   const ordered = [...list.filter(x => x.id === DEFAULT_SPACE), ...list.filter(x => x.id !== DEFAULT_SPACE)];
   const chartOf = (id: string) => charts.find(c => c.id === id);
-  return ordered.map(({ id, title, talk, projects }) => {
+  return ordered.map(({ id, title, talk, channels, projects }) => {
     const mine = releases.filter(r => r.space === id);
     const roles: Record<string, RoleHolder> = {};
     // The machine chart's main agent holds its role of `default` first (RFC 0032 §2).
@@ -255,6 +293,7 @@ export function spaceRows(
     const idle = mine.flatMap(r => chartRequires(chartOf(r.chart) ?? {}).filter(role => roles[role]?.agent === MAIN_AGENT && !roles[role].through).map(role => ({ chart: r.chart, role })));
     return { id, title, sync: worstSync(mine.map(r => r.sync)), health: worstHealth(mine.map(r => r.health)), roles, ...(missing.length ? { missing } : {}), ...(idle.length ? { idle } : {}),
       ...(talk?.length ? { talk: talk.map(g => ({ id: g.id, title: g.title, provider: g.provider, for: g.for })) } : {}),
+      ...(channels?.length ? { channels: channels.map(c => ({ provider: c.provider, uses: [...c.uses], ...(c.layout ? { layout: c.layout } : {}) })) } : {}),
       // Its projects (RFC 0029 §8): the id and title only, never the path; the axes the worst of their instances'.
       ...(projects?.length ? { projects: projects.map(p => { const of = mine.filter(r => r.project === p.id); return { id: p.id, title: p.title, sync: worstSync(of.map(r => r.sync)), health: worstHealth(of.map(r => r.health)) }; }) } : {}) };
   });
@@ -382,27 +421,28 @@ export const isTodoStep = (s: unknown): s is string => typeof s === "string" && 
 export interface SystemProblem { rule: SystemRule; field: string; msg: string }
 /** The most objects one todo names. */
 export const TODO_OBJECTS_MAX = 64;
-export const SYSTEM_RULES = ["system.format", "system.key", "system.status", "system.id", "system.todo-step", "system.diff", "system.space", "system.project"] as const;
+export const SYSTEM_RULES = ["system.format", "system.key", "system.status", "system.id", "system.todo-step", "system.diff", "system.space", "system.project", "system.connection", "system.setup", "system.defaults", "system.phone"] as const;
 export type SystemRule = (typeof SYSTEM_RULES)[number];
 export const formatSystemProblem = (p: SystemProblem) => `${p.field || "document"}: ${p.msg} (${p.rule})`;
 
 const KEYS = {
-  document: ["format", "at", "target", "repair", "alert", "spaces", "releases", "outside", "todo"],
-  space: ["id", "title", "sync", "health", "roles", "missing", "idle", "knowledge", "talk", "projects"],
+  document: ["format", "at", "target", "repair", "alert", "spaces", "releases", "outside", "todo", "connections", "setup", "defaults", "phones"],
+  space: ["id", "title", "sync", "health", "roles", "missing", "idle", "knowledge", "talk", "channels", "projects"],
   project: ["id", "title", "sync", "health"],
   talk: ["id", "title", "provider", "for"],
-  knowledge: ["blocks", "documents", "search", "full"],
+  knowledge: ["blocks", "documents", "search", "meaning", "full"],
   block: ["key", "title", "scope", "state", "change", "reason", "since"],
   documents: ["total", "stale", "disputed", "bytes"],
   holder: ["chart", "agent", "through"],
   missing: ["chart", "role"],
   alert: ["status", "provider"],
-  release: ["chart", "space", "project", "version", "revision", "pinned", "observedRevision", "target", "sync", "health", "objects"],
+  member: ["chart", "optional", "installed", "version", "sync", "health"],
+  release: ["chart", "space", "project", "version", "revision", "pinned", "observedRevision", "target", "sync", "health", "objects", "members"],
   object: ["kind", "id", "title", "summary", "sync", "health", "reason", "message", "since", "wanted", "seen", "lastRun", "readAt", "repairs", "lastRepair"],
   lastRun: ["at", "ok"],
   lastRepair: ["at", "repair", "kind", "result"],
   outside: ["kind", "id", "name"],
-  todo: ["chart", "space", "project", "step", "title", "why", "needs", "objects"],
+  todo: ["chart", "space", "project", "step", "title", "why", "needs", "objects", "connection"],
   text: ["en", "fr"],
 } as const;
 
@@ -454,7 +494,7 @@ export function systemProblems(doc: unknown): SystemProblem[] {
 
   // The knowledge of a space (alta-knowledge-0.1 §9): states and counts, never a text.
   const knowledgeProblems = (k: unknown, at: string) => {
-    if (!isObj(k)) { say("system.format", at, "{ blocks, documents, search, full? }"); return; }
+    if (!isObj(k)) { say("system.format", at, "{ blocks, documents, search, meaning?, full? }"); return; }
     keys(k, KEYS.knowledge, at);
     if (!Array.isArray(k.blocks)) say("system.format", `${at}.blocks`, "a list of blocks");
     else {
@@ -482,6 +522,17 @@ export function systemProblems(doc: unknown): SystemProblem[] {
       if (Number.isInteger(d.total) && ((d.stale as number) > (d.total as number) || (d.disputed as number) > (d.total as number))) say("system.format", `${at}.documents`, "stale and disputed are counted among total");
     }
     if (!inList(KNOWLEDGE_SEARCH, k.search)) say("system.status", `${at}.search`, KNOWLEDGE_SEARCH.join(" or "));
+    if (k.search === "meaning" && !isObj(k.meaning)) say("system.format", `${at}.meaning`, "{ provider, since?, pending } with search meaning");
+    if (k.meaning !== undefined) {
+      const m = k.meaning;
+      if (k.search !== "meaning" || !isObj(m)) say("system.format", `${at}.meaning`, "{ provider, since?, pending }, with search meaning only");
+      else {
+        keys(m, ["provider", "since", "pending"], `${at}.meaning`);
+        if (!inList(MEANING_PROVIDERS, m.provider)) say("system.status", `${at}.meaning.provider`, MEANING_PROVIDERS.join(", "));
+        if (m.since !== undefined) date(m.since, `${at}.meaning.since`);
+        if (!Number.isInteger(m.pending) || (m.pending as number) < 0) say("system.format", `${at}.meaning.pending`, "a whole number, 0 or more");
+      }
+    }
     if (k.full !== undefined && k.full !== true) say("system.format", `${at}.full`, "true, or left out");
   };
 
@@ -546,6 +597,8 @@ export function systemProblems(doc: unknown): SystemProblem[] {
           });
         }
       }
+      // How it uses each channel provider (RFC 0031 §3), as the spaces file says it.
+      if (x.channels !== undefined) for (const p of channelsProblems(x.channels, `${at}.channels`)) say("system.space", p.field, p.msg);
       // Its projects (RFC 0029 §8): id, title and axes, never a path.
       if (x.projects !== undefined) {
         if (!Array.isArray(x.projects) || !x.projects.length || x.projects.length > 32) say("system.project", `${at}.projects`, "a list of 1 to 32 projects { id, title, sync, health }, or left out");
@@ -610,6 +663,20 @@ export function systemProblems(doc: unknown): SystemProblem[] {
     const healthOk = inList(HEALTH_STATUSES, r.health);
     if (!syncOk) say("system.status", `${at}.sync`, SYNC_STATUSES.join(", "));
     if (!healthOk) say("system.status", `${at}.health`, HEALTH_STATUSES.join(", "));
+    if (r.members !== undefined) {
+      if (!Array.isArray(r.members)) say("system.format", `${at}.members`, "a list");
+      else r.members.forEach((m, j) => {
+        const mat = `${at}.members[${j}]`;
+        if (!isObj(m) || typeof m.chart !== "string" || !CHART_ID.test(m.chart) || typeof m.installed !== "boolean") { say("system.format", mat, "{ chart, optional?, installed, version?, sync?, health? }"); return; }
+        keys(m, KEYS.member, mat);
+        if (m.optional !== undefined && m.optional !== true) say("system.format", `${mat}.optional`, "true, or left out");
+        if (m.installed) {
+          if (!isVersion(m.version)) say("system.format", `${mat}.version`, "a version (semver)");
+          if (!inList(SYNC_STATUSES, m.sync)) say("system.status", `${mat}.sync`, SYNC_STATUSES.join(", "));
+          if (!inList(HEALTH_STATUSES, m.health)) say("system.status", `${mat}.health`, HEALTH_STATUSES.join(", "));
+        } else if (m.version !== undefined || m.sync !== undefined || m.health !== undefined) say("system.format", mat, "a member not installed has no version, sync or health");
+      });
+    }
     if (!Array.isArray(r.objects)) { say("system.format", `${at}.objects`, "a list"); return; }
 
     const good: Pick<SystemObject, "kind" | "sync" | "health" | "reason">[] = [];
@@ -715,6 +782,16 @@ export function systemProblems(doc: unknown): SystemProblem[] {
     });
   }
 
+  // The connections of the machine and its first setup (RFC 0031 §4, §5).
+  const instances = new Set(rels.filter(r => typeof r.chart === "string" && typeof r.space === "string").map(r => instanceRef(r as { chart: string; space: string; project?: string })));
+  for (const p of connectionsProblems(doc.connections, { spaces: spaceIds, instances, healths: HEALTH_STATUSES, reasons: SYSTEM_REASONS })) say(p.rule, p.field, p.msg);
+  for (const p of setupProblems(doc.setup)) say(p.rule, p.field, p.msg);
+  // The machine's defaults (RFC 0031 §6).
+  for (const p of defaultsProblems(doc.defaults, { instances })) say(p.rule, p.field, p.msg);
+  // The phones of the machine's runtime (RFC 0036, section 3d).
+  for (const p of phonesProblems((doc as { phones?: unknown }).phones)) say(p.rule as SystemRule, p.field, p.msg);
+  const connectionIds = new Set(Array.isArray(doc.connections) ? doc.connections.filter(isObj).map(c => c.id) : []);
+
   const steps = new Set<string>();
   if (!Array.isArray(doc.todo)) say("system.format", "todo", "a list");
   else doc.todo.forEach((t, i) => {
@@ -734,6 +811,7 @@ export function systemProblems(doc: unknown): SystemProblem[] {
     text(t.title, `${at}.title`);
     if (!inList(SYSTEM_REASONS, t.why)) say("system.status", `${at}.why`, `${String(t.why)} is not a known reason`);
     if (!inList(TODO_NEEDS, t.needs)) say("system.status", `${at}.needs`, TODO_NEEDS.join(", "));
+    if (t.connection !== undefined && (typeof t.connection !== "string" || !connectionIds.has(t.connection))) say("system.connection", `${at}.connection`, `${String(t.connection)} is not a connection of the document`);
     if (t.objects !== undefined) {
       const mine = (x: unknown) => typeof x === "string" && ids.has(x) && parseObjectId(x)?.chart === t.chart && parseObjectId(x)?.scope === t.space;
       if (!Array.isArray(t.objects) || !t.objects.length || t.objects.length > TODO_OBJECTS_MAX) say("system.format", `${at}.objects`, `1 to ${TODO_OBJECTS_MAX} object ids of its release`);

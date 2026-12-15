@@ -45,9 +45,15 @@ export {
   systemView, tabCounts, tabGroups, tabItems,
 } from "./flows/system";
 export { alertText, statusWord, systemReasonWords } from "./flows/system-words";
+// The connections of the machine (RFC 0031): its channels, sources and accounts, as the settings list them.
+export { CONNECTION_GROUPS, CONNECTION_KINDS, SHOWN_DIRECTIONS, connectionById, connectionGroups, connectionRow, loadConnections, userOf } from "./flows/connections";
+export type { ConnectionAction, ConnectionGroup, ConnectionGroupView, ConnectionKind, ConnectionRowView, ConnectionUser, ConnectionsData, Direction, SystemConnection } from "./flows/connections";
+// The machine's defaults (RFC 0031 §6): which provider does what, who keeps their own, and changing one.
+export { accountsView, kindProviders, planRevisions, providerKind, providerTitle, tierWords } from "./flows/accounts";
+export type { BindingChoice, BindingFollow, BindingKept, BindingPlan, BindingResult, BindingService, DefaultRowView, OwnReason, OwnRowView, SystemDefault } from "./flows/accounts";
 // The Charts view: the catalog (RFC 0019), the guide that adds a chart, the page of a chart added.
-export { CHART_CATEGORIES, addable, cardLine, catalogView, chartDetailOf, chartGuideOf, providerSigninSteps, valueEditOf, valuesWith, installQuestOf, sizeWords } from "./flows/charts";
-export type { CardLine, CatalogView, ChartCategory, ChartDetail, DetailLately, DetailSetting, ValueEdit, OnMac } from "./flows/charts";
+export { CATALOG_TABS, CHART_CATEGORIES, addable, cardLine, catalogView, setupUses, useChips, chartDetailOf, chartGuideOf, providerSigninSteps, valueEditOf, valuesWith, installQuestOf, sizeWords } from "./flows/charts";
+export type { CardLine, CatalogTab, CatalogView, SetupUse, UseChip, ChartCategory, ChartDetail, DetailLately, DetailSetting, ValueEdit, OnMac } from "./flows/charts";
 export type {
   CatalogChart, ChartListing, ListedChart, Compared, HealthStatus, SystemAlert, ObjectKind, OutsideObject, RepairPolicy, RepairResult, SyncStatus, SystemAction, SystemDocument,
   SystemGroup, SystemGroupView, SystemItem, SystemObject, SystemReason, SystemRelease, SystemSource, SystemTab, SystemView, Todo,
@@ -67,7 +73,7 @@ export type {
 // knowledge, decisions and threads (alta-spaces-0.1, alta-knowledge-0.1, alta-decisions-0.1, alta-thread-0.1).
 export { DEFAULT_SPACE, LEAD_ROLE, SPACE_TITLE_MAX, TALK_FOR, TALK_ID, channelProviders, isSpaceId, PROJECT_REFUSALS, projectIdFrom, projectInstanceId, spaceInstances, spaceIdFrom, spacesSource, spacesSourceOver, spacesView, waitingCount } from "./flows/spaces";
 export type {
-  Closed as DecisionClosed, Decision, Decisions, DocumentHeader, DocumentQuery, DocumentRow, DocumentStatus, DocumentView, InstanceAgent, InstanceRow, InstanceTodo, ProfileBlock, Project, ProjectAsk, ProjectRefusal, ProjectRemovePlan, ProjectRemoved, ProjectRow, Space,
+  Closed as DecisionClosed, Decision, Decisions, DocumentHeader, DocumentPage, DocumentQuery, DocumentRow, DocumentStatus, DocumentView, InstanceAgent, InstanceRow, InstanceTodo, ProfileBlock, Project, ProjectAsk, ProjectRefusal, ProjectRemovePlan, ProjectRemoved, ProjectRow, Space,
   SpaceProfile, SpaceRemovePlan, SpaceRemoved, SpaceRow, SpacesSource, SpacesView, SystemProject, SystemSpace, Talk, TalkFor, Thread, ThreadResultState, ThreadView, ThreadsList, Waiting,
   BlockState, BlockReason,
 } from "./flows/spaces";
@@ -77,6 +83,8 @@ export * from "./flows/spaces-decisions";
 // The tab Threads of a space and the page of one instance (alta-thread-0.1 §8, the flows, documents and values of an instance).
 export { documentsByKind, flowOfInstance, instanceDecisions, instanceFlows, kindWord, resultDocument, sideOf, spacesThreadsSource, spacesThreadsSourceOver, threadGestures, threadLine, threadsInOrder, threadsOfChart } from "./flows/spaces-threads";
 export type { SpacesThreadsSource, ThreadLine, ThreadSide } from "./flows/spaces-threads";
+export { activitySource, activitySourceOver, agentTitle, capShare, dayShift, eventTitle } from "./flows/activity";
+export type { Activity, ActivityCap, ActivitySource, AgentActivity, ChartActivity, RecentEvent } from "./flows/activity";
 export { flowKey, instanceTabs, sectionDecisions, sectionDocuments, sectionFlows, sectionValues, viewOf } from "./flows/spaces-views";
 export type { InstanceTab, OsSection, OsView, SectionFlow } from "./flows/spaces-views";
 // Adding a chart to a space, and the client of the setup for one space (alta-spaces-0.1 §7).
@@ -89,4 +97,4 @@ export { qrMatrix, qrSvgPath } from "./qr";
 export type { QrEcl } from "./qr";
 
 /** The package version: 0.MINOR follows the chart standard's 0.MINOR. */
-export const VERSION = "0.3.1";
+export const VERSION = "0.5.0";

@@ -426,7 +426,7 @@ export function externalProblems(c: ChartLike, o: { dataKind: boolean; mustDecla
   const signins = isObj(c.signins) ? c.signins : {};
 
   if (o.dataKind) {
-    if (c.locality !== undefined) say("chart.locality", "locality", "a content chart is local by construction and does not say it");
+    if (c.locality !== undefined) say("chart.locality", "locality", `a ${c.kind === "bundle" ? "bundle" : "content"} chart is local by construction and does not say it${c.kind === "bundle" ? ": its members say theirs" : ""}`);
     if (c.external !== undefined) say("chart.locality", "external", "a content chart talks to no online service");
     return out;
   }

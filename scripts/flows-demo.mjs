@@ -191,7 +191,7 @@ const RUNS = [
 
 const SPACE = "bakery";
 /** The flows of marketing-machine, in the order of its chart's `flows`. */
-const SPACE_FLOWS = ["seo-audit", "blog-daily", "ai-visibility", "ads-review", "ads-create", "social-performance", "social-watch", "week"];
+const SPACE_FLOWS = ["seo-audit", "blog-daily", "ai-visibility", "ads-review", "ads-create", "week"];
 const P = await core("flows/pick.ts");
 function readSpaceFlow(id) {
   const dir = join(ROOT, "modules/marketing-machine/flows", id);
@@ -213,7 +213,7 @@ const SPACE_RUNS = [
     // The monthly audit: the fixes are found, the owner picks which ones are written.
     id: "wk51-bakery-seo", flow: "seo-audit", title: "Week 51", start: Date.parse("2026-12-14T07:40:00Z"), inputs: {},
     policy: (key, r, s) => ({
-      locate: ok(5 * MIN, "the site's folder found"), "read-site": ok(12 * MIN, "14 pages read"),
+      locate: ok(5 * MIN, "the site's folder found"), "read-google": ok(2 * MIN, "Search Console read for sc-domain:bakery.example"), "read-site": ok(12 * MIN, "14 pages read"),
       audit: { ...ok(15 * MIN, "6 fixes proposed"), writes: name => (name === "fixes" ? items(FIXES) : { "text.md": text("# SEO audit, week 51\n\n14 pages read, 6 fixes proposed.\n") }) },
     })[s.id] ?? null,
   },

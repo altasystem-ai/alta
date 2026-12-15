@@ -123,7 +123,7 @@ describe("one todo per chart and step, with the step's words", () => {
     const list = todos([r]);
     expect(list.map(t => [t.step, t.why])).toEqual([["part-agent", "RepairGaveUp"], ["value-city", "ValueMissing"]]);
     expect(list[0].objects).toEqual([oid("proof/alive/up")]);
-    const doc = { format: "alta.system/1", at: T0, target: "mac-mini", repair: "auto", alert: { status: "none" }, spaces: [{ id: "default", title: "This machine", sync: "unknown", health: "unknown", roles: {} }], releases: [], todo: list };
+    const doc = { format: "alta.system/1", at: T0, target: "mac-mini", repair: "auto", alert: { status: "none" }, spaces: [{ id: "default", title: "This machine", sync: "unknown", health: "unknown", roles: {} }], releases: [], todo: list, connections: [], setup: { done: false, steps: 0, left: 0 }, defaults: [] };
     // A todo names objects of its own release only: with no release in the document, its object is refused.
     expect(checkSystem(doc)).toEqual(["todo[0].objects[0]: the id of an object of the todo's release (system.id)"]);
     expect(checkSystem({ ...doc, todo: list.map(({ objects: _o, ...t }) => t) })).toEqual([]);

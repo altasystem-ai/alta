@@ -64,9 +64,9 @@ try:
     t("runtime(): None for an unknown or malformed id", R.runtime(root, "nope") is None and R.runtime(root, "../x") is None)
     t("runtimes(): {} without a runtimes folder", R.runtimes(os.path.join(tmp, "empty")) == {})
     t("tools_floor(): the column Floor of the Alta tools",
-      R.tools_floor() == ["shell.session", "agent.spawn", "runtime.admin", "secrets.use", "computer.use"], R.tools_floor())
+      R.tools_floor() == ["shell.session", "agent.spawn", "runtime.admin", "devices.use", "secrets.use", "computer.use", "phone.see", "phone.act"], R.tools_floor())
     t("tools_net() / tools_multi(): the columns Net and Multi",
-      R.tools_net() == ["web.browse", "web.search", "web.fetch", "channel.send", "media.make"]
+      R.tools_net() == ["web.browse", "web.search", "web.fetch", "channel.send", "media.make", "phone.act"]
       and R.tools_multi() == ["agent.start", "agent.send", "agent.spawn", "agent.wait"])
     t("is_alta_tool(): the table and mcp.<server>.<tool>, never a runtime's own name",
       R.is_alta_tool("fs.read") and R.is_alta_tool("mcp.gbrain.recall") and not R.is_alta_tool("read") and not R.is_alta_tool("mcp.x"))

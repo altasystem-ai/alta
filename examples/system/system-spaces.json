@@ -4,6 +4,8 @@
   "target": "mac-mini",
   "repair": "auto",
   "alert": { "status": "ready", "provider": "telegram" },
+  "setup": { "done": true, "at": "2026-12-01T09:00:00Z", "steps": 8, "left": 0 },
+  "defaults": [],
   "spaces": [
     { "id": "default", "title": "This machine", "sync": "unknown", "health": "unknown", "roles": {} },
     {
@@ -70,5 +72,8 @@
       "why": "SigninMissing",
       "needs": "person"
     }
+  ],
+  "connections": [
+    { "id": "sites/atelier-nord", "kind": "source", "title": { "en": "Sites of the agents' browser", "fr": "Sites du navigateur des agents" }, "directions": { "can": ["read"], "uses": ["read"] }, "status": "connected", "from": "owner", "usedBy": ["atelier-nord/social-posts"], "space": "atelier-nord", "detail": { "en": "Signed in to 2 sites.", "fr": "Connecté à 2 sites." } }
   ]
 }

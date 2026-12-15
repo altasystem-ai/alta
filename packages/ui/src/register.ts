@@ -21,6 +21,7 @@ import { AltaSetup } from "./elements/setup";
 import { AltaTerminal } from "./elements/terminal";
 import { AltaSystemList } from "./elements/system-list";
 import { AltaSystemDrawer } from "./elements/system-drawer";
+import { AltaConnectionList } from "./elements/connection-list";
 import { AltaFlowList } from "./elements/flow-list";
 import { AltaRunList } from "./elements/run-list";
 import { AltaFlowHeader } from "./elements/flow-header";
@@ -53,6 +54,7 @@ export const ELEMENTS: [string, CustomElementConstructor][] = [
   ["alta-terminal", AltaTerminal],
   ["alta-system-list", AltaSystemList],
   ["alta-system-drawer", AltaSystemDrawer],
+  ["alta-connection-list", AltaConnectionList],
   ["alta-flow-list", AltaFlowList],
   ["alta-run-list", AltaRunList],
   ["alta-flow-header", AltaFlowHeader],

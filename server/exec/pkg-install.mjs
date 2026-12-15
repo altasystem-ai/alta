@@ -1,7 +1,7 @@
-// Executor pkg.install { pkg }: installs one program the game needs, with Homebrew or with the maker's own installer.
+// Executor pkg.install { pkg }: installs one program Alta needs, with Homebrew or with the maker's own installer.
 // Capability `install` (--allow-install), a plan card and the player's agreement. The package is a key of the closed
 // table below, never a name from the page or a quest file; the argv is built from that table only (`brew install
-// [--cask] <token>`, spawn, no shell). Undo: the card shows the command that removes it (the game does not run it).
+// [--cask] <token>`, spawn, no shell). Undo: the card shows the command that removes it (Alta does not run it).
 // The proof is the `bin { name }` check of the program the package puts on the PATH.
 //
 // Claude Code comes from Anthropic's own installer, not from Homebrew. Homebrew's cask `claude-code` marks the binary
@@ -318,7 +318,7 @@ export default {
     if (p.kind === "script") return planScript(p, probe);
     if (p.kind === "release") return planRelease(p, probe);
     if (!viaBrew(p)) {
-      return { summary: `${p.label} cannot be installed by the game`, title: { en: `Install ${p.label}`, fr: `Installer ${p.label}` },
+      return { summary: `${p.label} cannot be installed by Alta`, title: { en: `Install ${p.label}`, fr: `Installer ${p.label}` },
         body: p.how, writes: [], reversible: false, blocked: p.how };
     }
     const command = [...(p.trust ? [shown(argv.trust(p))] : []), shown(argv.install(p))].join(" && "), undo = shown(argv.uninstall(p));

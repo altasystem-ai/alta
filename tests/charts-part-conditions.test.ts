@@ -198,7 +198,7 @@ describe("the run engine tags a part step's run: through the server, with the fa
   const senv = sandboxEnv(undefined, { ALTA_CHARTS: join(ROOT, "examples/chart-agent") });
   let srv: Running | undefined, base = "", H: Record<string, string> = {};
   const post = async (path: string, body: unknown) => { const r = await fetch(base + path, { method: "POST", headers: H, body: JSON.stringify(body) }); return { status: r.status, body: await r.json() }; };
-  const conds = () => JSON.parse(readFileSync(releaseFile(senv.ALTA_USER_HOME, "video-editor"), "utf8")).conditions;
+  const conds = () => JSON.parse(readFileSync(releaseFile(senv.ALTA_USER_HOME, "teaser-editor"), "utf8")).conditions;
   const settle = async (want: (c: any) => boolean) => {
     for (let i = 0; i < 100; i++) { const c = conds(); if (want(c)) return c; await new Promise(r => setTimeout(r, 100)); }
     return conds();
@@ -212,11 +212,11 @@ describe("the run engine tags a part step's run: through the server, with the fa
   afterAll(() => srv?.stop());
 
   it("the consent writes no condition; the part's run writes Running, then its proof says Ready", async () => {
-    expect((await post("/api/charts/consent", { id: "video-editor" })).status).toBe(200);
-    expect((await post("/api/charts/answer", { id: "video-editor", value: "rushes", answer: "~/Movies/Alta/inbox" })).status).toBe(200);
-    expect((await post("/api/charts/answer", { id: "video-editor", need: "mind", provider: "claude" })).status).toBe(200);
+    expect((await post("/api/charts/consent", { id: "teaser-editor" })).status).toBe(200);
+    expect((await post("/api/charts/answer", { id: "teaser-editor", value: "rushes", answer: "~/Movies/Alta/inbox" })).status).toBe(200);
+    expect((await post("/api/charts/answer", { id: "teaser-editor", need: "mind", provider: "claude" })).status).toBe(200);
     expect(conds()).toEqual({});
-    const p = await post("/api/runs/plan", { quest: "core.video-editor.install", step: "part-agent", values: {} });
+    const p = await post("/api/runs/plan", { quest: "core.teaser-editor.install", step: "part-agent", values: {} });
     expect(p.status, JSON.stringify(p.body)).toBe(200);
     // A plan alone writes nothing.
     expect(conds()).toEqual({});

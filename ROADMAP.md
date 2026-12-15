@@ -1,32 +1,57 @@
 # Roadmap
 
 Where the project is going, in the order we expect to work on it. Nothing here has a date. Items move when an RFC is
-accepted or when the work lands; follow the issues for detail.
+accepted or when the work lands; follow the issues and the [RFC index](rfcs/README.md) for detail.
 
-## Now
+## Where it stands
 
-- **Locality and external services in `alta.chart/0.1`**: a chart says whether it runs on the machine only, works
-  offline first, or needs online services, and lists those services; `alta lint` checks the claim against what the
-  chart names. See [RFC 0001](rfcs/0001-locality-and-external-services.md).
-- **Marketplace metadata** on a chart (publisher, keywords, categories, icon, changes), all optional.
-- **A repository index** (`alta.index/0.1`) and `alta repo` to add, update and search chart repositories.
-- **Packages ready for npm**: `@altasystem/sdk`, `@altasystem/cli`, `@altasystem/ui-core`, `@altasystem/ui`.
-- **Contribution flow**: CI on pull requests, CLA check, code owners, the pull request template.
+- **The protocol**: the Agent Charts formats in [`docs/standards/`](docs/standards/README.md), their validators, the
+  JSON Schemas, the SDK and the `alta` CLI (lint, template, package, publish, repositories, attestations and
+  `alta verify`).
+- **Alta OS on a Mac** (Apple silicon): one desktop app with its local server. It installs charts with a plan card the
+  owner agrees to, proves each part with read-only checks, repairs what drifts, and updates itself once the owner agrees.
+- **Workspaces**: a team of agents per workspace, what the workspace knows, one queue of decisions with standing
+  agreements, threads between agents, projects (the folders a workspace works on), and the machine's main agent
+  leading the default workspace.
+- **Agents and skills**: a chart's agents get their skills and their own model tier; skills learned on the machine are
+  kept by revision.
+- **Flows** on Inngest, with a step per item of a list.
+- **Runtimes**: the OpenClaw adapter in daily use, the Hermes adapter, and a conformance suite every adapter runs.
 
-## Next
+## Now: make what exists reliable
 
-- **Signed charts**: attestations (DSSE envelopes, Ed25519), `alta verify`, publisher keys in the index.
-- **Computed risk level** for every chart, shown on the consent step and by `alta chart inspect`.
-- **The core agents** on the chart protocol, like any third-party chart.
-- **A public charts repository** with automated review: lint, digest, file-type gate, text heuristics, a network-off
-  install test for charts that say they are local. See
-  [docs/oss/MARKETPLACE-MODERATION.md](docs/oss/MARKETPLACE-MODERATION.md).
+- **See failures**: every server error and every failed executor written to a log that holds no secret, and a
+  diagnostic command that gathers versions, state and the last errors.
+- **Check against the real thing**: every commit of `main` checked on its own, and a nightly run on a Mac with a real
+  runtime in a temporary `HOME`, playing the conformance suite.
+- **Several actions at once**: a lock per target (the machine, a workspace, a project) instead of one run at a time,
+  so that a long task in one place does not hold an install elsewhere. Through an RFC on the runs standard.
+- **What a workspace knows, without a ceiling**: pagination and search by meaning, as
+  [`alta-knowledge-0.1`](docs/standards/alta-knowledge-0.1.md) already describes.
+- **One menu**: the chart catalogue on one side, the machine's settings (channels, sources, accounts) on the other,
+  each changeable after the install.
+- **Published packages** kept in step with `main`.
 
-## Later
+## Next: show the owner what the agents do
 
-- **Release history and rollback**, pinning a release with a reason, a fingerprint of installed files before an
-  upgrade.
-- **A market window in the game**, reading the same index as the CLI.
+- **Activity**: per workspace, what each agent did today (runs, flows, decisions, threads, events), from data the
+  machine already keeps.
+- **Cost and use**: messages and calls per agent and per workspace, with a cap the code holds.
+- **Learned skills** in the app, and a new revision given to its agent once the owner agrees.
+- **State pushed by the server** instead of pages that poll it.
+- **A typed server**: `tsc` over the server and the runtime adapters, folder by folder, then a linter in CI.
+
+## Later: a wider team, more channels, more machines
+
+- **More agents as charts**: sales, social media, support, on the same skeleton as the marketing agent; every message
+  to a third party goes through the owner's agreement.
+- **Channels**: Slack, Discord and WhatsApp beside Telegram.
+- **Third-party charts**: signatures required, a public charts repository with automated review (lint, digest,
+  file-type gate, text heuristics, a network-off install test for charts that say they are local; see
+  [docs/oss/MARKETPLACE-MODERATION.md](docs/oss/MARKETPLACE-MODERATION.md)), the computed risk level shown when the
+  owner agrees.
+- **Other machines**: a Linux server, a hosted mode, the Hermes adapter at parity with OpenClaw (a team of agents).
+- **From a phone**: decisions and activity readable away from the machine.
 - **`alta.chart/0.2`**: `locality` required on every kind that installs something, `author` as an object,
   `publisher/id` chart ids, SPDX licence expressions required. Through RFCs.
 - **Paid charts and author payouts**: design only for now, see

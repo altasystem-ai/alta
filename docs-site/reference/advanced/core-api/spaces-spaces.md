@@ -100,6 +100,24 @@ type TalkFor = (typeof TALK_FOR)[number];
 interface Talk { id: string; title: string; provider: string; for: TalkFor }
 ```
 
+### `SpaceChannel` <Badge type="info" text="interface" />
+
+How the space uses a channel provider (RFC 0031 §3): what for (`talk`: the agents talk with the owner there; `read`:
+they read its messages), and, for a provider that offers several, how its agents are laid out. Written by the server
+only (`POST /api/spaces/<space>/channels/<provider>`).
+
+```ts
+interface SpaceChannel { provider: string; uses: Direction[]; layout?: ChannelLayout }
+```
+
+### `MAX_CHANNELS` <Badge type="info" text="const" />
+
+The most channel providers one space says how it uses: one entry per channel provider of the table at most.
+
+```ts
+const MAX_CHANNELS = 8
+```
+
 ### `SpaceSite` <Badge type="info" text="interface" />
 
 ```ts
@@ -117,6 +135,8 @@ interface Space {
   /** The space's default provider per need kind: read by `bind` before the owner's (alta-chart §4a, rule 4). */
   bindings?: Partial<Record<NeedKind, string>>;
   talk?: Talk[];
+  /** How the space uses each channel provider (RFC 0031 §3). */
+  channels?: SpaceChannel[];
   sites?: SpaceSite[];
   /** The folders of the owner's, under git, the space works on (RFC 0029 §2): written by the server only. */
   projects?: Project[];
@@ -147,6 +167,16 @@ instance's group. A need bound to another provider (`inbox`, …) keeps no group
 function talkOfInstance(talk: readonly Talk[] | undefined, lead: boolean, bindings: Readonly<Record<string, { kind: string; provider?: string; status: string }>>): Record<string, string>
 ```
 
+### `talkAfterChange` <Badge type="info" text="function" />
+
+The release's `talk` after its channel need `need` moved to `provider` (a provider change, RFC 0020 §8): that need
+goes to the first group of its space for the instance's role (`talkFor`) among the groups of the new provider, and to
+no group when the space has none of it. The other needs keep theirs.
+
+```ts
+function talkAfterChange(talk: readonly Talk[] | undefined, lead: boolean, kept: Readonly<Record<string, string>> | undefined, need: string, provider: string): Record<string, string>
+```
+
 ### `defaultSpaces` <Badge type="info" text="const" />
 
 The file of a machine where the owner never made a space: `default` alone.
@@ -166,7 +196,7 @@ interface SpacesProblem { rule: SpacesRule; field: string; msg: string }
 ### `SPACES_RULES` <Badge type="info" text="const" />
 
 ```ts
-const SPACES_RULES = ["spaces.format", "spaces.id", "spaces.projects"] as const
+const SPACES_RULES = ["spaces.format", "spaces.id", "spaces.projects", "spaces.channels"] as const
 ```
 
 ### `SpacesRule` <Badge type="info" text="type" />
@@ -204,6 +234,24 @@ project's path is then checked to be inside it and not in a hidden folder of it.
 
 ```ts
 function spacesProblems(doc: unknown, { home }: { home?: string } = {}): SpacesProblem[]
+```
+
+### `channelsProblems` <Badge type="info" text="function" />
+
+The problems of a space's `channels` (RFC 0031 §3, rule `spaces.channels`): 1 to 8 entries, each a channel provider of
+the table once, `uses` 1 or 2 of what that provider can be used for (its `directions`), each once, and `layout` only
+for a provider that offers layouts, one of them.
+
+```ts
+function channelsProblems(list: unknown, at = "channels"): { field: string; msg: string }[]
+```
+
+### export … <Badge type="info" text="re-export" />
+
+The layouts every channel provider of the table may be given (the closed list): `per-person`, `per-agent`.
+
+```ts
+export { CHANNEL_LAYOUTS };
 ```
 
 ### `checkSpaces` <Badge type="info" text="function" />
@@ -251,7 +299,7 @@ const MACHINE_KINDS = ["system", "runtime", "package", "skill"] as const
 The kinds whose default scope is a space.
 
 ```ts
-const SPACE_KINDS = ["agent", "team"] as const
+const SPACE_KINDS = ["agent", "team", "bundle"] as const
 ```
 
 ### `SCOPES` <Badge type="info" text="const" />

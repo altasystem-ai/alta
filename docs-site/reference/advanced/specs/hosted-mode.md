@@ -53,7 +53,7 @@ are ignored.
 
 ## Capabilities ([`server/lib/caps.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/lib/caps.mjs))
 
-`ask`, `install`, `setup`, `forge`, `pay`, `repair`, `flows`, `projects` (a project's team started on a request, `project.run`; never on a hosted machine), turned on by `--allow-<cap>`. Hosted opens `ask` and `install` by default
+`ask`, `install`, `setup`, `forge`, `pay`, `repair`, `flows`, `projects` (a project's team started on a request, `project.run`; never on a hosted machine), `phone-files` (a phone linked to adb and files put in its gallery, `phone.link` and `phone.push`, RFC 0036 §7; never on a hosted machine), turned on by `--allow-<cap>`. Hosted opens `ask` and `install` by default
 (`--no-ask`, `--no-install` to close). `pay` stays off everywhere until decision P3. `GET /api/runs` gives each executor's `capOn`.
 A route or executor whose capability is off answers 403 `{ error: "turned off", cap, flag }` (`turnedOff` of
 [`server/lib/caps.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/lib/caps.mjs); `flag` is the one to use), never a word of "this version cannot" (runs-routes-checks.md, "Run

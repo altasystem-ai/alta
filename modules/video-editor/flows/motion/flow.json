@@ -1,0 +1,54 @@
+{
+  "$comment": "A motion design video from a template the chart ships (templates/): the agent fills in its words, a fixed script renders it with ffmpeg alone (colour cards, drawtext, drawbox, xfade), the owner keeps it or sends it back with a note (three rounds at most). A kept video is announced with chart.video-editor.video.ready and aiMade true, so the network's label for content made with AI is set when it is published.",
+  "schema": "alta.flow/0.1",
+  "id": "motion",
+  "version": "0.1.0",
+  "title": { "en": "Make a motion design video", "fr": "Faire une vidéo en motion design" },
+  "summary": {
+    "en": "Fills in a template of the chart for a brief, renders a 9:16 text video in the colours of the brand, and hands it on once the owner keeps it.",
+    "fr": "Remplit un modèle du chart pour une demande, rend une vidéo de texte en 9:16 aux couleurs de la marque, et la remet une fois que le propriétaire la garde."
+  },
+  "chart": "video-editor",
+  "requires": { "blocks": { "video-editor/brand": "proposed" } },
+  "inputs": {
+    "brief": { "kind": "text", "required": false,
+      "label": { "en": "The brief", "fr": "La demande" },
+      "hint": { "en": "The hook and the points to show: \"3 burpee faults: the back, the landing, the breath.\"", "fr": "L'accroche et les points à montrer : « 3 fautes au burpee : le dos, la réception, le souffle. »" } },
+    "thread": { "kind": "text", "required": false,
+      "label": { "en": "Thread", "fr": "Fil" },
+      "hint": { "en": "The id of the thread that asked for the video: th-k3v9q2m7x1pa", "fr": "L'identifiant du fil qui a demandé la vidéo : th-k3v9q2m7x1pa" } },
+    "template": { "kind": "choice", "required": false,
+      "label": { "en": "Template", "fr": "Modèle" },
+      "hint": { "en": "Left out: the agent chooses the one that fits the brief.", "fr": "Laissé vide : l'agent choisit celui qui va à la demande." },
+      "choices": [
+        { "id": "hook-points", "label": { "en": "A hook and three points", "fr": "Une accroche et trois points" } },
+        { "id": "quote", "label": { "en": "A quote", "fr": "Une citation" } }
+      ] }
+  },
+  "on": [{ "event": "thread.opened", "when": { "task": "motion", "to": "video-editor/editor" }, "inputs": { "thread": { "from": "thread" } },
+    "limit": { "runs": 6, "per": "24h", "over": "drop" } }],
+  "steps": [
+    { "id": "locate", "title": { "en": "Read the look of the videos", "fr": "Lire le style des vidéos" }, "by": "agent", "agent": "editor", "brief": "briefs/locate.md",
+      "writes": ["settings"], "tools": ["knowledge.read", "fs.write"], "spends": "model", "timeout": "10m" },
+    { "id": "list", "title": { "en": "List the templates", "fr": "Lister les modèles" }, "by": "script", "run": "scripts/list.mjs",
+      "after": ["locate"], "reads": ["settings"], "writes": ["templates"], "spends": "none", "timeout": "5m" },
+    { "id": "fill", "title": { "en": "Fill in a template", "fr": "Remplir un modèle" }, "by": "agent", "agent": "editor", "brief": "briefs/fill.md",
+      "after": ["list"], "reads": ["brief", "thread", "template", "templates"], "writes": ["values"],
+      "tools": ["fs.read", "fs.write", "knowledge.read", "knowledge.search", "thread.read"], "spends": "model", "timeout": "30m",
+      "retry": { "times": 1, "wait": "5m" } },
+    { "id": "render", "title": { "en": "Render the video", "fr": "Rendre la vidéo" }, "by": "script", "run": "scripts/render.mjs",
+      "after": ["fill"], "reads": ["settings", "values"], "writes": ["video"], "spends": "none", "timeout": "30m" },
+    { "id": "review", "title": { "en": "Keep the video, or redo it with a note", "fr": "Garder la vidéo, ou la refaire avec une note" }, "by": "human", "ask": "review",
+      "brief": "briefs/review.md", "to": { "en": "the owner", "fr": "le propriétaire" }, "after": ["render"], "reads": ["video", "values"],
+      "verdict": { "back": "fill", "max": 3 } },
+    { "id": "deliver", "title": { "en": "Put the kept video in its place", "fr": "Ranger la vidéo gardée" }, "by": "script", "run": "scripts/deliver.mjs",
+      "after": ["review"], "reads": ["video", "thread"], "writes": ["delivered"], "spends": "none", "timeout": "5m" },
+    { "id": "record", "title": { "en": "Record the video", "fr": "Consigner la vidéo" }, "by": "agent", "agent": "editor", "brief": "briefs/record.md",
+      "after": ["deliver"], "reads": ["brief", "thread", "values", "delivered"], "writes": ["recorded"],
+      "tools": ["fs.read", "fs.write", "knowledge.write"], "spends": "model", "timeout": "15m", "retry": { "times": 1, "wait": "2m" } },
+    { "id": "announce", "title": { "en": "Say the video is ready", "fr": "Dire que la vidéo est prête" }, "by": "script", "run": "scripts/announce.mjs",
+      "after": ["record"], "reads": ["delivered", "recorded"], "writes": ["announced"], "spends": "none", "timeout": "5m",
+      "retry": { "times": 3, "wait": "2m" } }
+  ],
+  "outputs": ["video", "delivered", "announced"]
+}

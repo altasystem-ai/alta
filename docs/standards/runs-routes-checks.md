@@ -19,6 +19,7 @@ the same list, tested equal field by field. Each executor: `id`, `cap` (ask, ins
 | `capture` | `audio` | the card records sound (needs `audio`, never hosted) |
 | `installs` | `{ pkg }`, `{ pkgArg }`, `{ workflow }` | what installs the missing program: a package of `pkg.install`, the package named by an argument, or a workflow of `workflow.install`. Two cards, two agreements: nothing chains by itself |
 | `progress` | boolean | the executor reports where its run is: one of its `phases` while it runs |
+| `lock` | `machine` (default), `project` | what its run holds while it goes ([Locks](#locks)): `machine`, the machine and the space or project its `where` names; `project`, only the project its `where` names (`project.run`). `project` needs a `project` argument and is never a repair (`executorTableProblems`) |
 | `spends` | `model` | each run spends calls of the model the owner's subscription or key pays for (`project.run`); the card says so, and such an executor is never a repair (`executorTableProblems`) |
 | `phases` | `CardPhase[]`, or `{ by: <argument>, lists: { <value>: CardPhase[] } }` | the milestones of its run, in order (`core/runs/phases.ts`): one list, or one per value of a closed argument (`setup.alta-apply`: one per `part`). The server puts them on the plan card (`card.phases`). A phase about the runtime composes its title with the bound runtime's name (its manifest's `title`), else says a neutral title: the table names no runtime. A phase that names one choice among others (a mind, a channel) says when it applies, `when: { arg, is: [values] }`: for another value of that argument the card leaves it out and the percent counts without its weight; the argument absent, the engine's default decides and the phase stays |
 
@@ -96,6 +97,7 @@ Declared, file to come (an absent file is "not in this version"):
 | `agent.archive` | install | macOS, Linux | yes | yes | plan | none | `chart`, `agent` |
 | `service.restart` | setup | macOS, Linux | yes | yes | plan | none | `id`: a service of the services registry. A repair (`repair: "auto"`) |
 | `database.create` | setup | macOS, Linux | no | yes | plan | none | `name`: a database name (`^[a-z][a-z0-9_]{0,30}$`, none of `postgres`, `template0`, `template1`, `alta_template`, `gbrain`, `inngest`); `database`: own, existing (`need:database`); `feature`: vector |
+| `knowledge.meaning` | install | macOS, Linux | no | yes | plan | none | `space`: a space id; `state`: on, off; `provider`: ollama, openai, voyage (with on only) |
 | `model.pull` | install | macOS, Linux | yes | yes | plan (job) | none | `model`: an Ollama model name. A repair |
 | `signin.refresh` | setup | macOS, Linux | yes | yes | plan | none | `tool`: a sign-in tool whose row has `refresh`. A repair |
 | `channel.reconnect` | setup | macOS, Linux | yes | yes | plan | none | `channel`. A repair; not in this version (no real command verified yet) |
@@ -114,12 +116,15 @@ executor may run under the owner's standing grant (alta.grants/0.1, capability `
 | `agent.create { chart, agent }` | reads the chart from its release (`~/.local/state/alta/charts/<chart>/release.json`, field `folder`); moves an existing `~/.openclaw/workspace-<agent>/` to the archive; writes the agent's `files`, `{{name}}` marks replaced by the release's `render` values (and `home`); `openclaw agents add <agent> --workspace <dir> [--model <id>] --non-interactive --json`; `openclaw agents set-identity --agent <agent> --name <name> --json`; `openclaw config set agents.entries.<agent>.tools {"allow":[…],"deny":[…],"agentToAgent":{"send":[…]},"message"?:{…}} --strict-json` (the units of the server `alta` written with the instance's own server; the agents of its own instance it may send to, none without a multi tool; for an agent of a space allowed `channel.send`, no message into another conversation; nothing more in its `deny` than its chart's own: an agent of a space keeps OpenClaw's session tools, [alta-runtime-0.1](alta-runtime-0.1.md) §2.2a); `openclaw config set agents.entries.<agent>.subagents {"allowAgents":[…]} --strict-json`. The agent id is OpenClaw's grammar (64 characters, never `openclaw` nor `crestodian`); a different `agentId` answered by `agents add` fails the run; an MCP unit whose server part is over 30 characters or whose name is over 64 is refused. Undo: the workspace copied (links kept as links) into the archive, then `openclaw agents delete <agent> --force --json` (as `agent.archive`) | the agent's name, its file count, whether a workspace is already there; blocked when the chart is not installed | `agent { id }` |
 | `agent.archive { chart, agent }` (the server adds `archive`: the folder of today's archive of the removed instance) | the undo of `agent.create`, as a step of its own (a chart's removal): 1. `~/.openclaw/workspace-<agent>/` copied into `<archive>/workspace-<agent>.<time>/` (every file, or the run fails and nothing is deleted); 2. `openclaw agents delete <agent> --force --json`, which deletes the agent, its workspace, its state and its conversations (`~/.openclaw/agents/<agent>/`; to the Trash when there is one); 3. `~/.openclaw/agents/<agent>/` removed only when it is an empty folder of `~/.openclaw/agents/`, otherwise it stays | the agent listed, the workspace and its file count, the agent's folder of state | the run ends well only when the copy is in the archive and OpenClaw no longer lists the agent; in a removal, `chart { id, undone }` |
 | `database.create { name, database, feature? }` | `alta-database check <database> --name <name> [--feature F]`, then `alta-database create <name> [--feature F]`: the address and the way in are the command's (no password passes here) | `already` when the database is there; blocked when the owner's database is another one, does not answer or does not let Alta in | `database { provider: need:database, name }` |
+| `knowledge.meaning { space, state, provider? }` | on: `alta-knowledge-meaning on <space> <provider>` (the space's database `knowledge_<8 hex of sha256(space)>` with `vector`, made through `alta-database create`), then every document of the space queued and indexed behind (`alta-knowledge-meaning index <space>`, the paragraphs on its standard input); off: `alta-knowledge-meaning off <space>` (`alta-database drop`). A cloud provider's key is read by the command, never here ([alta-knowledge-0.1](alta-knowledge-0.1.md) §4) | `already` when the space is already in that state with that provider; blocked when the space is not the machine's, the command is not installed, the owner's database does not let Alta in, Ollama lacks its embeddings model or a cloud provider has no key (`alta-memory-key status`); a cloud provider's card says the texts go online | the machine's document: `knowledge.search` of the space (`meaning` or `words`) |
 | `service.restart { id }` | the label from the registry (`~/.local/state/alta/services/<id>.json`, never from the arguments): `launchctl kickstart -k gui/<uid>/<label>` or `systemctl --user restart <unit>` | blocked when the service is not registered | `service { id }` |
 | `model.pull { model }` | `ollama list`, then `ollama pull <model>`; its percentages are the progress | `already` when the model is listed | the step's check |
 | `signin.refresh { tool }` | the tool's own `refresh` argv (`core/runs/signin.ts`; only `practice` has one today) | | `signin { tool }` |
 | `runtime.recover` | `python3.13 <engine>/scripts/run/pulse.py gateway-recover`: the engine's own checks; exit 3 is a refusal that changed nothing | blocked when the engine or Python 3.13 is missing | the step's check |
 | `project.kit { kit, minds?, chart?, space, project }` | a kit of the closed list (`core/projects/kits.ts`, [alta-spaces-0.1](alta-spaces-0.1.md) §9) into a project's folder, capability `install`, net `install` (the kit's source host only), `undo: none`: `git clone --quiet --no-checkout <source> <tmp>`, `git -C <tmp> checkout --quiet --detach <commit>`, `git -C <tmp> rev-parse HEAD` (must be the commit), once per commit into `~/.local/share/alta/kits/<kit>/<commit>/`; the kit's `install` argv in the project's folder; `git -C <folder> config core.hooksPath <the kit's hooks>`; the tools of `minds` (providers, comma separated, filled by the plan) written into the kit's tool list only while it is still the kit's template byte for byte; the kit's `generate`, then its `check`. In the test sandbox only, `ALTA_KIT_SOURCE_<KIT>` names a local folder to fetch instead | "Installs the development team in Site: 4 agents, their skills, a check before each commit. Nothing already changed in the folder is replaced." (English and French); the folder by its title, never its path; `already` when the kit's marker and its `generated` file are there; a failure says the program's own first `ERROR` line and the files it lists, relative to the folder (`error`, and `message` in English and French) | `project-kit { kit }` |
-| `project.run { space, project, request, tool? }` | the team a kit installed in a project's folder, started once on the owner's request (RFC 0029 §6, [alta-spaces-0.1](alta-spaces-0.1.md) §9): capability `projects` (`--allow-projects`, off by default), `spends: "model"`, net `run` (the tool's own hosts), `undo: none`, never a repair. It needs a project instance whose kit is in place in the folder (its marker, its `generated` file and its own `check`: what `project-kit` reads). The tool: `tool`, else the first tool of the project's own tool list whose headless run is verified (`run.<tool>.verified`, `core/projects/kits.ts`); only `claude-code` is, the others answer `unsupported`. It runs the kit's constant argv for the tool with the project's folder as working directory, the request on standard input (never on the argv, never in a file), at most 60 minutes, cancelled with the run: `claude -p --output-format json --permission-mode acceptEdits --append-system-prompt <note>` (files of the folder may change; a command runs only when the team's own `.claude/settings.json` allows it; `bypassPermissions` and `--dangerously-skip-permissions` are refused by `kitTableProblems`). `request`: 1 to 4000 characters of plain text, lines allowed, no control character; a free text argument (`prose`): only a value shaped like a credential is refused (`secret-in-args`), not a word about one. Its result: `{ ok, project, title, tool, text, question, git: { branch, changed, commit, committed }, turns?, denied?, session?, message }`: the tool's final text (8 KB at most, the folder's path taken out, the home written `~`, a line shaped like a credential dropped), whether it ends on a question for the owner (a normal end: a team that waits for its launch interview does), the git state after. Kept in `~/.local/state/alta/spaces/<space>/projects/<project>/runs/<run>.json` (mode 600, never the request); the run journal's two lines say `space` and `project` (the executor's `where`). One run at a time: while the team works, other actions wait | "Ask the development team of Site: Add a contact page" (English and French); it runs Claude Code in the folder of the project as the owner, may change its code and run its commands, spends the model of the owner's subscription; `notice`: "Risk: high."; `blocked` when the team is not installed or not generated (and the run refuses); `unsupported` for a tool whose run is not verified (409) | none: the result is the team's answer |
+| `project.run { space, project, request, tool? }` | the team a kit installed in a project's folder, started once on the owner's request (RFC 0029 §6, [alta-spaces-0.1](alta-spaces-0.1.md) §9): capability `projects` (`--allow-projects`, off by default), `spends: "model"`, net `run` (the tool's own hosts), `undo: none`, never a repair. It needs a project instance whose kit is in place in the folder (its marker, its `generated` file and its own `check`: what `project-kit` reads). The tool: `tool`, else the first tool of the project's own tool list whose headless run is verified (`run.<tool>.verified`, `core/projects/kits.ts`); only `claude-code` is, the others answer `unsupported`. It runs the kit's constant argv for the tool with the project's folder as working directory, the request on standard input (never on the argv, never in a file), at most 60 minutes, cancelled with the run: `claude -p --output-format json --permission-mode acceptEdits --append-system-prompt <note>` (files of the folder may change; a command runs only when the team's own `.claude/settings.json` allows it; `bypassPermissions` and `--dangerously-skip-permissions` are refused by `kitTableProblems`). `request`: 1 to 4000 characters of plain text, lines allowed, no control character; a free text argument (`prose`): only a value shaped like a credential is refused (`secret-in-args`), not a word about one. Its result: `{ ok, project, title, tool, text, question, git: { branch, changed, commit, committed }, turns?, denied?, session?, message }`: the tool's final text (8 KB at most, the folder's path taken out, the home written `~`, a line shaped like a credential dropped), whether it ends on a question for the owner (a normal end: a team that waits for its launch interview does), the git state after. Kept in `~/.local/state/alta/spaces/<space>/projects/<project>/runs/<run>.json` (mode 600, never the request); the run journal's two lines say `space` and `project` (the executor's `where`). `lock: "project"`: its run holds only its project ([Locks](#locks)); while the team works, the teams of other projects and the machine's own actions go on, and a second request to the same team, or the kit of that project, is refused (409) until it ends | "Ask the development team of Site: Add a contact page" (English and French); it runs Claude Code in the folder of the project as the owner, may change its code and run its commands, spends the model of the owner's subscription; `notice`: "Risk: high."; `blocked` when the team is not installed or not generated (and the run refuses); `unsupported` for a tool whose run is not verified (409) | none: the result is the team's answer |
+| `phone.link { phone, serial }` | which device adb sees is which phone of the runtime (RFC 0036 §7): capability `phone-files` (`--allow-phone-files`, off by default, never hosted), `undo: auto` (the link before). `adb devices` must list the serial as `device` (paired over USB or wireless debugging, and allowed on the phone); the link is kept in `~/.local/state/alta/phones/links.json` (`alta.phone-links/0.1`, `{ format, phones: { <node>: { serial, at } } }`, mode 600). A serial may be an address of the local network: it is never in the machine's document, which says `files: true` for a linked phone (alta-system-1 §3e) | "Let Alta put videos on the phone `<phone>`" (English and French); `blocked` when adb is not installed, does not see the serial or sees it `unauthorized` or `offline`; `already` when the phone is linked to that serial | the machine's document: the phone's `files` |
+| `phone.push { phone, file }` | one video or picture of the owner's home (not in a hidden folder, 4 GB at most) put in the gallery of a linked phone: `adb -s <serial> push <file> /sdcard/Movies/Alta/<name>`, then `adb -s <serial> shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Movies/Alta/<name>`, constant argv; `<name>` is the file's name with only safe characters, after a mark of the push. Capability `phone-files`, `undo: auto` (`adb -s <serial> shell rm -f /sdcard/Movies/Alta/<name>`). Nothing is posted. A flow's step does the same with its `phone.files` (alta-flow-0.1 §4.1), under the owner's agreement of its run, on a phone linked this way only | "Put `<file>` on the phone `<phone>`", the file and its size; `blocked` when the phone is not linked, adb does not reach it, or the file is not a video or a picture of the home | none: the file is on the phone |
 
 An executor file exports `default { id | ids, byId?, validate(args) → problems[], probe?(args, env) → { installed?,
 … }, plan(args, probe, env) → card, run(args, ctx) → result, undo?(args, ctx) → result }`, where `ctx` is
@@ -428,7 +433,7 @@ the owner runs that part once in a Terminal.
 |---|---|---|
 | `plan(id, args)` | `POST /api/runs/plan {executor, args}` → `{ planId, executor, card, expiresAt }` | 404 unknown; 403 `turned off` (see below); **409 unsupported before any probe**; 400 `secret-in-args` (before any file is read); 404 not in this version; 400 bad arguments |
 | `planStep(step, values, answers)` | `POST /api/runs/plan` with an app's step (named as the app's routes say) → the same, plus `secretIds`, `saves` | as `plan`; 404 unknown step; 400 `bad inputs` (in words); 400 `secret-in-args` when a secret input's value is sent |
-| `run(planId, { agree, secrets? })` | `POST /api/runs/run {planId, agree: true, secrets?}` → the run | 400 without agreement; 400 `bad secrets` (see Secrets); 410 expired (5 min); 409 used, busy, another run going, or something missing |
+| `run(planId, { agree, secrets? })` | `POST /api/runs/run {planId, agree: true, secrets?}` → the run | 400 without agreement; 400 `bad secrets` (see Secrets); 410 expired (5 min); 409 used, missing, or `a run is already going` `{ run, target }` (a run going holds a target this one needs, [Locks](#locks)) |
 | `get(id)` | `GET /api/runs/:id` → `{ id, executor, state, startedAt, endedAt?, log[], result?, progress?, undo?, undoOf? }` | 404 |
 | `cancel(id)` | `POST /api/runs/cancel {id}` | 404 |
 | `input(id, body)` | `POST /api/runs/input {id, code}` → the run's view and `accepted`: a code for a running action that asks one (`asks: "code"` in the table; today `signin.cli` in `link-code`); the code goes to the run's secret holder, never in the answer | 404; 409 asks nothing or not waiting; 400 bad secrets or not HTTPS when hosted |
@@ -450,6 +455,33 @@ resolved first), the table's rules (`paramProblems` of `core/runs/inputs.ts`), t
 before the probe. From an app's step, the server finds the step in the app's own content (never a step sent by the
 page) and turns the typed values and the saved answers into arguments with `resolveArgs` of `core/runs/inputs.ts`,
 on this host's system. The engine reads those core files itself, with Node's type stripping (Node 22.18 or later).
+
+### Locks {#locks}
+
+A run holds **targets** while it goes (RFC 0033): `machine`, `space:<space>` or `project:<space>/<project>`. They come
+from the table's `lock` and from the executor's `where(args)`, the ids of the space and the project it acts in (the
+same ids the run journal keeps):
+
+| `lock` | `where` names | Targets held |
+|---|---|---|
+| absent (`machine`) | nothing | `machine` |
+| absent (`machine`) | a space | `machine`, `space:<space>` |
+| absent (`machine`) | a space and a project | `machine`, `project:<space>/<project>` |
+| `project` | a space and a project | `project:<space>/<project>` |
+| `project` | no project | `machine` |
+
+Two targets clash when they are the same, or when one is a space and the other a project of that space. A run starts
+only when none of its targets clashes with a target of a run going; otherwise `run` and `undo` answer **409 `a run is
+already going` `{ run, target }`**: the run going and the target of the refused run it holds. Nothing is queued: the
+plan stays unused until it expires, and the page or the caller plans again (the chart driver waits, then plans again).
+The check and the taking of the targets happen with no wait in between, so two agreements never both pass.
+
+What a lock never changes: every run has its own plan card and its own explicit agreement, its own secrets (held and
+zeroed per run), its own cancel, journal lines and result. A lock decides when a run may start, never whether it needs
+the owner's yes. A plan's card `following` names a run going of the same executor on the same targets only.
+
+`project.kit` names its project in `where`: it holds the machine and that project, so a project's kit and its team
+never work at once.
 
 ### The plan card
 
@@ -550,7 +582,7 @@ are the engine's; the table also holds the areas of the apps the server serves, 
 | setup | `/api/setup` | | D1 |
 | host | `/api/host` | | H1 |
 | capture | `/api/capture/:planId` (POST), `/api/capture/said/:id` | the plan's executor's | V |
-| system | `/api/system` (GET) | | C |
+| system | `/api/system` (GET), `/api/system/binding/plan` (POST), `/api/system/binding` (POST) | install for `/api/system/binding` | C |
 | skills | `/api/skills` (GET): the skills made on this machine ([alta-skill-0.1](alta-skill-0.1.md)), read only | | C |
 
 `GET /api/system` (`server/routes/system.mjs`) answers this machine's [alta.system/1](alta-system-1.md) document,
@@ -562,10 +594,41 @@ the route, so its `at` says how old it is and a reader shows it;
 written yet, or one written under another machine name; `500 { reason: "Invalid" }` for a file that fails
 `checkSystem`, which is never served. With `--demo` it reads nothing of the machine and answers `200` the demo
 document (`content/demo/system.demo.json`, the demo machine's charts), its `at` set to the moment it is served.
+The document holds the machine's `connections`, its first `setup` and its `defaults` ([alta-system-1](alta-system-1.md)
+§3b, §3c, §3d).
+
+The machine's default provider of a kind of account ([alta-system-1](alta-system-1.md) §3d, RFC 0031 §6) is changed
+through two routes of `server/routes/system.mjs` (`server/system/binding.mjs`). `POST /api/system/binding/plan { kind,
+provider }`, read only, no capability: `200 { kind, provider, from?, same?, choices, follow, kept, services, was?,
+signins, refused? }`: `from` the default now; `choices` the providers of the kind this machine can take, each `{
+provider, current?, connected, refused? }` (an opt-in provider only when it is the current one; `refused` says why this
+host cannot take it, in English and French); `follow` each instance whose need follows the default and changes, `{
+instance, chart, space, project?, need, from, revision, plan? | inPlace? }` (the plan of `POST /api/charts/change/plan`,
+or `inPlace` before `Ready`); `kept` each one that keeps its own, `{ instance, need, provider, why, detail? }` (the
+document's reasons, `unfit` when the new provider is no candidate of that need, `refused` when its own change is
+refused now); `services` what leaves the machine through the new provider and `was` through the old one (`{ name,
+hosts, account, data }`, none for a local one); `signins` the new provider's sign-ins when it is not connected yet
+(`{ id, why }`, each the step `signin-<id>` of the instances changed); `same` when nothing changes. Nothing is written.
+`POST /api/system/binding { kind, provider, revisions }`, capability `install`: `revisions` is
+`{ <instance>: <revision> }` as the plan listed `follow`; `200 { kind, provider, written, changed: [{ instance, revision, inPlace? }],
+failed: [{ instance, need, reason, error }], signins }`: the owner's answer written (and the `default` space's binding
+of the kind when it keeps one; `written` false when it was already that), then each instance changed as
+`POST /api/charts/change` (or `POST /api/charts/answer` before `Ready`); a failure on one is said in `failed` and leaves
+the others changed. The server then plays each changed instance's steps the owner already agreed to (the agreement
+covers them), so a sign-in still to make is what is left, a todo of the document. Both answer `400 { reason: "Kind" }`
+for a kind that is not one of an account, `400 { reason: "Provider" }` for a provider not of that kind; the agreement
+`400` without `revisions`, `409 { reason: "Refused" }` when this host cannot take the provider, `409 { reason: "Stale"
+}` when the instances that follow, or one of their revisions, moved since the plan (the plan is read again), and, with
+`--demo`, `403 { reason: "Demo" }` (the plan is the demo document's, nothing of the machine is read). The CLI says the
+same plan and agrees with `alta system bind <kind> <provider>` (`--yes` agrees without asking).
 
 `GET /api/charts` (`server/routes/charts.mjs`, `catalog` in `server/lib/releases.mjs`) lists the charts this server
 can offer: `{ charts: [{ id, version, kind, title, summary, origin, price, installable, installed?, removing?, values,
-needs?, agents, views? }] }`. `views` is the tabs the page of an instance shows beside its common tab
+needs?, agents, views?, listed, connects?, uses, update? }] }`. `update` says that the catalog has a newer version
+than the one installed: `due` until the next automatic update takes it, `pinned` while the release's automatic
+updates are off. `listed` says whether a store shows the chart as a card: never
+a connector, which carries `connects` ([alta-chart-0.1](alta-chart-0.1.md) §3c); `uses` is what the chart uses on this
+machine, each need with its provider and each connector chart it requires, with `connected` (alta-chart §3c, `usesOf`). `views` is the tabs the page of an instance shows beside its common tab
 ([alta-os-extension-0.1](alta-os-extension-0.1.md) §3): those of the installed release's kept chart.json when the
 chart is installed in the space named, else the catalog's, only when they pass the extension's validator. `agents` is `[{ id, name, summary? }]`, the chart's agents (all of them: no value is chosen
 yet) with their `summary` when the chart gives one ([alta-chart-0.1](alta-chart-0.1.md) §9), then a system chart's
@@ -584,6 +647,10 @@ candidate of the need here, `404` for a chart not installed, `409 { reason }` wi
 `NotReady` (the need step's answer rewrites the current revision then) and `Stale` when the current revision is no
 longer `revision`. `POST /api/charts/answer` answers `409 { reason: "Ready" }` for a value or a
 need once the release is `Ready`.
+
+`POST /api/charts/remove { id, space? }` refuses to remove a connector chart other instances use (RFC 0031 §6): `409 {
+reason: "InUse", usedBy: [<instance>] }`, the instances that require it, before anything is written; a page says who in
+words from the document's connection row (`usedBy`), and the owner removes them first or changes what they use.
 
 A route file exports a list `{ method, path, prefix?, cap?, handler(req, res, url, params) }` (or a function of
 the context returning it); `:name` segments are parameters.

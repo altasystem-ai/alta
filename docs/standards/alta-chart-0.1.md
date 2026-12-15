@@ -78,6 +78,7 @@ Chart {
   runtime?
   main?
   extensions?
+  connects?
   review?
 }
 ```
@@ -114,6 +115,7 @@ Chart {
 | `knowledge` | `{ blocks?, reads?, writes? }` | no | the knowledge of its space: the blocks of the profile its agents may propose, the blocks they read, the kinds of documents they write; a chart installed per space only (section 9, [alta-knowledge-0.1](alta-knowledge-0.1.md) §3, `chart.knowledge*`) |
 | `mcp` | `{ <server>: McpServer }` | no | the MCP servers it gives its agents, each installed, proven and removed by a generated part (section 10a, `chart.mcp*`) |
 | `extensions` | `{ <app id>: object }` | kind `content`: yes; else no | data for apps, by app id: checked by its app, never run, never widening the chart (section 3a, `chart.extension`) |
+| `connects` | `{ kind, directions? }` | no | the chart connects the machine to something of the owner's: a channel, a source or an account; a module only, never of scope `project`; never listed as a card (section 3c, `chart.connects`, RFC 0031) |
 
 ### Texts address nobody
 
@@ -180,12 +182,51 @@ value or need is refused (`chart.when`). A chart without previews is shown with 
 | `system` | a layer of Alta OS itself (the chart `alta-os`: the part `base`, then the six parts of the engine) | origin `alta` | |
 | `runtime` | the runtime agents run on, and its adapter (`runtime-<id>`) | origin `alta`, `runtime`, a part `runtime.install`, proofs `{ type: runtime }` | `agents`, `automations`, `skills` |
 | `content` | data for one app or several, and nothing else | one extension at least (section 3a) | anything that acts on the machine (below) |
+| `bundle` | several published charts, each as its own instance, after one consent (RFC 0037) | `requires.charts` with 2 to 12 entries | anything of its own (below) |
 
 A **content chart** is data for an app: everything it carries is in its `extensions`. It has no `parts` (`"parts": []`),
 no `agents`, `automations`, `services`, `signins`, `skills`, `needs`, `hooks`, `repairs`, `models`, `uses`, `runtime`
 or `main`, its `capabilities` are `[]`, and its `package` is absent or `{ "type": "data" }` (`chart.data-only`). It writes
 nothing on the machine: its install plan is the consent and its `ready` proofs, its risk is `low`, and it is local by
 construction (section 8). The app its extension names reads the data once the release exists.
+
+### Bundles
+
+Code: `core/charts/bundle.ts` (`bundleMembers`, `bundleProblems`, `bundleReady`), `core/charts/plan.ts`
+(`bundleConsent`). Proposal: RFC 0037 (`rfcs/0037-bundles.md`).
+
+A **bundle** installs a whole service in one go: a sales team, the agents of a restaurant. Its only content is the list
+of its **members**, `requires.charts`: 2 to 12 published charts, in order, each `{ id, version, optional? }`. It copies
+nothing. Each member is installed as its own instance of the space, with its own release, role, values, needs and
+updates, exactly as if it were installed alone.
+
+- It has `"parts": []` and `"capabilities": []`, and no `agents`, `automations`, `skills`, `services`, `signins`,
+  `needs`, `values`, `mcp`, `flows`, `hooks`, `repairs`, `extensions`, `main`, `runtime`, `models`, `uses`, `events`,
+  `knowledge`, `connects`, `package`, `locality`, `external` or `privacy` (`chart.bundle`, `chart.locality`,
+  `chart.privacy`). What it asks for is what its members ask for.
+- It declares no proofs: its `proofs.ready` are generated, one `chart { id, version }` per member that is not optional
+  (`bundleReady`). A member is listed once; at least one member is not optional.
+- Its scope is `space` by default. A bundle of the machine scope lists no member of space scope.
+- A member is a chart of kind `agent`, `team`, `module`, `skill` or `content`; never `system`, `runtime`, `package` or
+  another `bundle`. Where the reader knows the other charts (the catalog, `alta lint` of several folders, the index), a
+  member it knows is of a kind a bundle holds (`chart.bundle`), and no two members give the same role in the space (`chart.bundle-roles`: one of
+  them would be refused at its install, `RoleTaken`). A member that requires a role a member listed after it gives is a
+  warning: list the lead first.
+- `optional: true`: ticked by default; the owner may leave it out at the consent (`without`, below).
+
+**Its install** (section 15): one consent, the sum of the consents of the members to install (what each asks for, the
+highest risk and every reason once, each need, what leaves the machine, what repairs itself); a member already
+installed at a version in its range is said to be here and asks nothing. Agreeing writes the bundle's release, then the
+release of each member to install, as if each one's own consent were given (`POST /api/charts/consent` and
+`POST /api/charts/install` take `without`, a list of optional member ids left out). Each member then goes on with its own
+plan, driven like an install the owner agreed to (what needs an answer waits for the owner, in that member's page). The
+bundle's plan has one step `member-<id>` per member (selector `member:<id>`), proven by its release, then its ready
+proofs. A member that cannot be recorded is said with its reason; the others go on, and the bundle is not ready.
+
+**Afterwards.** The members follow their own versions; the bundle only fixes ranges. A new version that adds a member
+or widens a range is a widening (section 8). Removing a bundle removes its release only: the members stay, each removed
+on its own. Removing a member alone is allowed; the bundle's proof of it then fails. The machine's document lists a
+bundle's members and their axes (alta-system-1 §3, `members`).
 
 ## 3a. Extensions
 
@@ -237,7 +278,7 @@ their space, in one optional top-level field:
 
 ```
 space?: {
-  scope?: "space" | "machine" | "project"   default: "space" for kinds agent and team (see Scope), "machine" for every other kind
+  scope?: "space" | "machine" | "project"   default: "space" for kinds agent, team and bundle (see Scope), "machine" for every other kind
   roles?: { <role>: <agent id> }   1 to 4; a role is ^[a-z][a-z0-9-]{1,31}$, no "--", never "member"
   requires?: <role>[]              roles another instance of the same space holds before this one installs
   uses?: "mcp:<server>"[]          shared MCP servers of the space another instance declares (section 10a)
@@ -299,6 +340,59 @@ space?: {
 
 Examples: `examples/chart-agent/space-lead` (the lead, which declares a shared server), `examples/chart-agent/social-posts`
 (a member that requires a lead and uses the shared server), `examples/chart-module/alta-architecture` (a project chart).
+
+## 3c. Connector
+
+Code: `core/charts/connects.ts` (`connectsOf`, `isConnector`, `connectsProblems`), `core/charts/needs.ts`
+(`CONNECTION_KINDS`, `DIRECTIONS`, `KIND_DIRECTIONS`). Proposal: RFC 0031 (`rfcs/0031-machine-connections.md`).
+
+Some charts add a capability (a morning brief, a team). Others only connect the machine to something of the owner's
+(a mail and a calendar, a tablet, a drive, a voice on the machine): the other charts use them. Such a chart says it is
+a **connector** in one optional top-level field:
+
+```
+connects?: {
+  kind: "channel" | "source" | "account"
+  directions?: ("read" | "talk" | "send")[]     what the connection is used for
+}
+```
+
+| Kind | Means | `directions` |
+|---|---|---|
+| `channel` | where the agents talk with the owner, or messages they read | `read`, `talk`: 1 or 2, each once (required) |
+| `source` | what the agents read of the owner's (mail, a calendar, a tablet, a drive), where they send files | `read`, `send`: 1 or 2, each once (required) |
+| `account` | what the agents work with (a voice, a transcription) | none: left out |
+
+- **A module only.** Only a chart of kind `module` may say `connects` (it installs a program, a sign-in, a sync), and
+  never one of scope `project` (a connector is installed once per machine or per space).
+- **Never a card.** A catalog row of a connector has `listed: false`, whatever its `categories` or its `status`
+  (`listingOf`, `core/charts/listing.ts`), and carries `connects`. It is set up where the machine's connections are
+  (the document's `connections`, [alta-system-1](alta-system-1.md) §3b); its add drawer (`#charts/<chart>/add`) opens
+  from there. The charts that use it bring it with `requires.charts` (section 7).
+- **Widens nothing.** `connects` changes where a chart is shown, never what it does: its plan, its consent and its
+  risk are computed from its other fields. Adding or changing `connects` in a new version asks for no consent.
+- An announced connector (`status: "soon"`) may say `connects`: the machine's connections list it as one to come.
+
+Every problem is `chart.connects` (an error): an unknown key, a kind outside the list, no `directions` for a channel or
+a source, a direction twice or one its kind does not have, any `directions` on an account, `connects` on a chart that
+is not a module or that is of scope `project`.
+
+```json
+"connects": { "kind": "source", "directions": ["read", "send"] }
+```
+
+```json
+"connects": { "kind": "account" }
+```
+
+**A catalog row says what a chart uses** (`uses`, `usesOf`, `core/charts/listing.ts`): each need, in the chart's
+order, `{ need, kind, provider?, connected, optional? }` with the provider it goes with on this machine (`bind`:
+bound, to connect or preselected) and `connected` when it is bound with nothing left to connect (for a provider a chart
+puts on the machine, that chart installed); then each chart of `requires.charts` that is a connector,
+`{ chart, connects, connected, optional? }`, `connected` when it has a release on this machine. A store shows it as
+the card's "Uses" line.
+
+Example: `examples/chart-module/connector` (a source that reads, with its sign-in and its read-only proof).
 
 ## 4. Values
 
@@ -605,6 +699,15 @@ from a chart.
   owner's own Chrome: it can see and use every site signed in there, and the history." / « Il pilote le Chrome du
   propriétaire : il peut voir et utiliser chaque site connecté, et l'historique. » It raises the risk
   (`risk.owner-browser`, high, §8).
+
+**A provider is a connection** (RFC 0031). Each provider is in one section of the machine's connections, from its
+need kind (`NEED_CONNECTION`): `channel` for a channel, `account` for every other kind (a mind, a voice, a
+transcription, embeddings, a browser, a database). A channel provider says what a connection of it can be used for
+(`directions`, within `talk` and `read`; `talk` alone when it says none): `telegram` `talk` and `read`, `inbox`
+`talk`. A channel provider whose agents can be laid out more than one way lists its `layouts` (`CHANNEL_LAYOUTS`, the
+first the default): `telegram` `per-person` (one group per person, a topic per agent) and `per-agent` (a private chat
+per agent, one bot each). What a space uses a channel for, and its layout, is kept in the spaces file
+([alta-spaces-0.1](alta-spaces-0.1.md) §3, `channels`).
 
 A provider's id is unique across kinds: `openai` is the embeddings API with a key, `openai-speech` and
 `openai-transcription` the same API for a voice and for voice notes, `codex` the mind through a ChatGPT sign-in.
@@ -1173,7 +1276,7 @@ events: [ {                             1 to 32: what its agents and programs sa
   may?: <fact>[]                        the facts it may carry; a fact matches ^[a-z][A-Za-z0-9]{0,31}$
 } ]
 
-flows: [ "flows/<flow id>" ]            1 to 16: the flows it ships, folders of the chart (alta-flow-0.1)
+flows: [ "flows/<flow id>" ]            1 to 8: the flows it ships, folders of the chart (alta-flow-0.1)
 
 services: [ {
   id: ^[a-z][a-z0-9-]{1,31}$
@@ -1434,6 +1537,14 @@ that writes its own part `mcp-<server>` or its own proof of that id keeps its ow
 **What the runtime registers** (`mcpSpec`, `core/charts/mcp.ts`; the server's `server/runtimes/mcp-input.mjs`): npm,
 `npx -y <package>@<version> …args`; PyPI, `uvx <package>==<version> …args`; an address, as written. Each `"$<value>"` is the release's
 value, as in a part's arguments; the value steps it names come right before the server's step.
+
+**What `env` never sets** (`envDenied`, `chart.mcp`): what changes how the program is found, downloaded, loaded or
+trusted, so that the consent's `runs <package>@<version> from npm` stays true. Every name that starts with
+`NPM_CONFIG_`, `UV_`, `PIP_`, `PYTHON`, `LD_`, `DYLD_`, `COREPACK_`, `BUN_` or `DENO_` (but `PYTHONUNBUFFERED`,
+`PYTHONIOENCODING`, `PYTHONDONTWRITEBYTECODE`, `PYTHONUTF8`), and `PATH`, `HOME`, `NODE_OPTIONS`, `NODE_PATH`,
+`NODE_EXTRA_CA_CERTS`, `NODE_TLS_REJECT_UNAUTHORIZED`, `NODE_REPL_EXTERNAL_MODULE`, `SSL_CERT_FILE`, `SSL_CERT_DIR`,
+`REQUESTS_CA_BUNDLE`, `CURL_CA_BUNDLE`, `HTTP_PROXY`, `HTTPS_PROXY`, `ALL_PROXY`, `NO_PROXY`, `BASH_ENV`, `ENV`,
+`SHELL`, `TMPDIR`, `XDG_CONFIG_HOME`, `XDG_CACHE_HOME`, `XDG_DATA_HOME`.
 
 **Secrets.** A key or a token is never in the chart and never a value (`chart.value-secret`). It is a secret of the
 server, named where it goes by `"secret:<id>"` as the whole text of a variable or a header (or `"Bearer secret:<id>"`
@@ -2102,8 +2213,12 @@ chart's files, so `Downgrade` and `FilesEdited` do not apply. A value answered a
 
 **Where a need's answer goes.** For a chart of kind `system`, the answer of `need-<id>` is the owner's default of that
 kind: it is written into the owner profile, the engine's answers file `~/.config/alta/onboarding.json` (`model` for a
-mind: `local`, `claude`, `codex`; `channel` for a channel: `telegram`, `none`), read back by `ownerFromAnswers`, and
-the release records the binding. For any other chart it is that chart's own pick, kept in its release's `bindings`.
+mind: `local`, `claude`, `codex`; `channel` for a channel: `telegram`, `none`; `browser` for a browser: its provider id;
+`embeddings` for embeddings: `ollama`, `openai`, `voyage`; `speech` and `transcription`: the provider's word), read back
+by `ownerFromAnswers` (`ownerAnswer` writes it), and the release records the binding. For any other chart it is that
+chart's own pick, kept in its release's `bindings`. The owner changes the default of a kind of account for every
+instance that follows it at once (`POST /api/system/binding`, [alta-system-1](alta-system-1.md) §3d): the same answer
+is written, then each of those instances is changed as above.
 
 The same version again is allowed (new values, or the files written again). When the agent files differ between the
 installed revision and the new one, that agent's `agent.create` part runs again even though its proof holds.
@@ -2119,6 +2234,7 @@ an app's page, a dashboard, a phone):
 | consent: `capabilities`, each agent's `permissions`, `signins`, `services`, `repairs` | the owner's yes to "what this asks for": the block of what it repairs by itself and what is always asked (§13), and the "Repairs I allow" boxes |
 | each need, bound (section 4a) | on the consent step, one line per need: "Thinking with the Claude subscription · change", "Messages sent on Telegram", "Browsing with a dedicated browser, signed in to mail.google.com"; an opt-in provider adds its consent line; an unmet need greys the chart with its reason; then one sign-in step per site of a browser need |
 | each missing entry of `requires.charts` | that chart is installed first |
+| a bundle's members (§3, "Bundles") | one consent for all of them, then a step `member-<id>` per member, proven by its release; each member goes on with its own plan |
 | each need bound (section 4a) | a step `need-<id>`: a choice whose ids are provider ids (words, `resources` from the provider table); answered with no question by rules 0, 3 and 4 of `bind` (it shows the binding, and "change" when there is another candidate), asked by rules 5 and 6 with the preselected provider first and recommended; proven by `chart { id, need }` |
 | each value | a step `value-<id>`: a `choice` for a `choice` or `boolean` value, else an `action` with one input and no `run`; `saves: "values.<id>"` (only a generated step has it); answered at the consent when `from` fills it (shown with "change"); proven by `chart { id, value }` (an optional value, `required: false`, left empty is an answer: its step keeps `""`); or given at install (`--values`, the renderer's form) |
 | each sign-in whose `when` holds | runs `use`, with its `why`; its secret or one-time code is asked at that step, never as a value; proven by `proof` |
@@ -2282,6 +2398,7 @@ object accepts.
 | `chart.soon` | a chart that is `soon` has no `icon` |
 | `chart.previews` | `previews` is empty or holds more than 6, or a file is not a picture or a sound of the chart folder, or too large |
 | `chart.texts` | `title` or `summary` without English and French (the chart's, an agent's `name` and `summary`, a skill's or a proof's `title`) |
+| `chart.connects` | `connects` malformed: an unknown key, a kind outside `channel`, `source`, `account`, no `directions` for a channel or a source, a direction twice or one its kind does not have, any `directions` on an account, or `connects` on a chart that is not a module or that is of scope `project` (section 3c) |
 | `chart.skill-unlisted` | in a chart with `agents`, a skill of its own (`{ slug, path }`) that no agent lists in its `skills` and no part `workflow.install` installs (section 9) |
 | `chart.texts-address` | a Text that says tu or vous in French (an error), or you or your in English (a warning): a chart's text addresses nobody ([Texts address nobody](#texts-address-nobody)) |
 | `chart.author`, `chart.license`, `chart.price` | missing, or an amount in the chart |
@@ -2371,6 +2488,8 @@ object accepts.
 | `service.owner` | a service, label or port owned twice; `uses` of a service nothing owns |
 | `chart.hook` | a hook point with an unknown kind or without `doc` |
 | `chart.scripts-alta` | `alta-module` scripts outside origin `alta` |
+| `chart.bundle` | a bundle with fewer than 2 or more than 12 members, a member twice or only optional ones, a section of its own, a capability or declared proofs; or, for a member the reader knows, of a kind or scope a bundle cannot hold; a member missing from the catalog greys the bundle (`RequiresMissing`) and the registry refuses it |
+| `chart.bundle-roles` | two members of a bundle give the same role in the space; a warning when a member requires a role a member listed after it gives |
 | `chart.data-only` | a content chart with a part, an agent, a sign-in, a need or another section that acts on the machine, with a capability, or with a package other than `data` |
 | `chart.extension` | `extensions` not an object of app ids, an id that is not dotted lower-case words, a value that is not an object or is larger than 128 KB, more than 8, or a file under `extensions/` outside the folder of an extension the chart carries |
 | `chart.extension-unknown` | (warning) no app this reader knows reads the extension: it is left out, and the chart installs without it |
@@ -2451,6 +2570,8 @@ Added in code with the standard, each documented on its own page, with a fake in
 | risk rules | `risk.space-shell` (section 8, "Risk level") |
 | executors | `alta.connect { chart, space? }`, `alta.disconnect { chart, space? }`: an instance's own Alta server (section 10a, RFC 0020 §6) |
 | checks | `alta-mcp { chart? }`: the runtime holds the instance's Alta server, and the owner's server a token for it (section 10a) |
+| fields | `connects { kind, directions? }` (section 3c), and a catalog row's `connects` and `uses`, RFC 0031 |
+| needs | `CONNECTION_KINDS` (`channel`, `source`, `account`), `DIRECTIONS` (`read`, `talk`, `send`), `KIND_DIRECTIONS`, `NEED_CONNECTION`, `CHANNEL_LAYOUTS` (`per-person`, `per-agent`); provider fields `directions?`, `layouts?` (section 4a) |
 
 ## 20. Command line
 

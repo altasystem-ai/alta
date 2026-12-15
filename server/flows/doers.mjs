@@ -6,6 +6,7 @@ import { spawn } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { CHART_COPY, chartCopy, chartFolder, flowsHome } from "./store.mjs";
+import { holdBack } from "../activity/activity.mjs";
 
 const MAX_OUT = 1024 * 1024;
 /**
@@ -29,7 +30,9 @@ export function interpreter(path) {
 
 /** The value of a secret a service names: the runner's environment, else `<flows home>/secrets.env` (NAME=value lines, 0600). */
 export function secretValue(name) {
-  if (!name) return undefined;
+  // The engine's own variables (ALTA_*, INNGEST_*: the page's token, the host's key) never go to a step, whatever the
+  // flow says (core/flows/flow.ts `engineSecret`; the check refuses such a flow before it runs).
+  if (!name || /^(ALTA_|INNGEST_)/.test(name)) return undefined;
   if (process.env[name]) return process.env[name];
   const file = join(flowsHome(), "secrets.env");
   if (!existsSync(file)) return undefined;
@@ -194,6 +197,10 @@ export function claudeEnv(from = process.env) {
  */
 export async function doAgent({ via = process.env.ALTA_FLOW_AGENTS ?? "runtime", chart, flowDir, step, input, text, session, timeoutMs, parse, signal }) {
   makeWrites(input);
+  // The cap of messages of the day (alta-activity-0.1 §3): this step's `agent.asked` is journaled when the step began.
+  const held = holdBack({ space: input?.space, agent: typeof chart === "string" ? `${chart}/${step.agent}` : step.agent, via: "flow", counted: true,
+    run: input?.run, flow: input?.flow?.id, step: step.id });
+  if (held) return { ok: false, final: true, error: held };
   let r, log = null;
   try {
     if (typeof via === "function") r = await via(step.agent, text, { chart, step, input, session, signal });

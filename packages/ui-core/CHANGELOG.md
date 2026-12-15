@@ -1,5 +1,83 @@
 # @altasystem/ui-core
 
+## 0.5.0
+
+### Minor Changes
+
+- d8b47a0: `activitySource` and `activityDemo`: the activity of a space and the cap of messages to its agents (GET /api/activity, GET and POST /api/activity/cap), with `agentTitle`, `dayShift`, `capShare` and `eventTitle`.
+- bc87e68: A bundle chart (`"kind": "bundle"`, RFC 0037) installs a whole service in one go: its members, published charts listed in `requires.charts`, each as its own instance after one consent. New rules `chart.bundle` and `chart.bundle-roles`; `alta.system/1` lists a bundle's `members`; the store card says "Pack · N charts in one install".
+- bd7d92d: A space's search by meaning (alta-knowledge-0.1 §4): the executor `knowledge.meaning { space, state, provider? }`, the machine's document's `knowledge.meaning { provider, since?, pending }` with its JSON Schema, and a document row's `found: "meaning"` (`DocumentRow`).
+- 8db91dd: The documents of a space are read page by page, past 20: `GET /api/spaces/<space>/documents` and the tool `knowledge_search` take `from` and answer `total` and `next` (alta-knowledge-0.1 §4). `SpacesSource.documentPage` gives one page with the filters' choices; `alta knowledge search --from <n>` shows the next 20.
+- a63c91c: `<alta-connection-list>`: the connections of a machine of one kind (its channels, sources or accounts, alta.system/1
+  `connections`), connected then available, each with what it is used for, its state, who set it up, who uses it and its
+  one action (`alta-connection-action`). ui-core reads them with `connectionGroups`, `connectionRow`, `connectionById`
+  and `loadConnections`, and has their words (`connection.*`) in English and French.
+- 84a711d: The machine's default provider of each kind of account: `defaults` in `alta.system/1` (§3d, rule `system.defaults`), the routes `POST /api/system/binding/plan` and `POST /api/system/binding` (one agreement changes every agent that follows the default) and `alta system bind <kind> <provider>`. `accountsView`, `SystemSource.bindingPlan`/`bind` in ui-core. A catalog row says when a newer version waits (`update`); `<alta-chart-catalog>` has three tabs (Discover, Added, Updates) and a "Uses" line on each card (`useChips`); `<alta-setup>` says what a chart uses before its agreement (`uses`, `setupUses`). Removing a connector other charts use is refused (`409 InUse`).
+
+## 0.4.0
+
+### Minor Changes
+
+- 0139745: A chart's own skill reaches an agent: in a chart with agents, a skill that no agent lists in its `skills` and no part
+  `workflow.install` installs is refused (new rule `chart.skill-unlisted`). The check `skill` takes an optional `agent`,
+  and the step of `agent.create` is proven only when the agent has each skill its entry lists. A todo of `alta.system/1`
+  names the objects it is about (`objects`); `InstanceRow.todos` carries them for a page. `alta status --todo` says what
+  each todo is about, and `alta status --space <id>` lists that space's releases.
+- 55e79d3: A chart's page has an automatic-updates switch (`alta-chart-updates`, `chartUpdates`): off pins the release at its
+  version. "Lately" says when an update was made by itself (`DetailLately.auto`).
+- 629477f: The Charts view: `<alta-chart-catalog>` (the charts added on this machine, the one put forward, the catalog by category, greyed with the reason when this machine cannot take one, announced charts dashed), `<alta-chart-preview>` (what a chart makes, beside the questions that add it, following the answers; else what it takes of the machine) and `<alta-chart-detail>` (the page of a chart added). `catalogView`, `chartGuideOf` (the guide that adds a chart as screens) and `chartDetailOf` in ui-core. `<alta-setup>` takes the page's own view on the left (`data-slot="made"`). New line icons: sun, paper, wave, mail, people, tablet, drive, loop, search, key.
+- 7ea63ce: A chart's page changes its values, not only its needs: `valueEditOf` and `valuesWith` (ui-core), the client's `chartInstall`, and `alta-chart-change` with `{ chart, value }` (ui). A new revision with the same version is listed as a settings change.
+- 8e6d756: The decisions as a page opens and answers them: `decisionsSource` (a run, a file of it, what a pick offers, the answer of a step, "Later", the budget of messages, the standing agreements: offer, give, revoke, pause, resume), `decisionsDemo` in `testing`, and helpers that arrange the queue without counting it (`queueView`, `bySpace`, `targetOf`), list the files an instance reads (`readFilesOf`) and check a pick (`pickAnswerProblem`) and an agreement's limits (`limitProblems`) with the core's rules. The flows API says what a pick offers: `GET /api/flows/runs/<run>/pick?key=` (alta-flow-0.1 §12).
+- f21db1c: Decisions (RFC 0022): `alta lint` reads the owner's queue of decisions (`alta.decisions/0.1`) and standing agreements
+  (`alta.agreements/0.1`), with their JSON Schemas; a flow's human step may ask `pick` (`items`, `pick`) and a review may
+  be marked `agreeable` (rules `flow.pick`, `flow.agreeable`); the warning `chart.owner-channel`; the events
+  `decision.opened` and `decision.closed`, and the fact `picked` of `person.answered`. The flows API's `AskingRow` may
+  carry `count`, and its `ask` may be `pick`.
+- 7eeeefa: A flow's step may run once per item of a list an earlier step writes: `each` names what that step writes, and its
+  folder holds `items.json`. The run keeps the items in `lists`; `itemLabel` takes them to show an item by its title,
+  and `eachWords` gives the words of what a step runs for.
+- 05fbbef: An install goes on when its page goes away: `AltaClient.chartDrive(id)` asks the server to run the steps left of an
+  install the owner agreed to (`POST /api/charts/drive`), and `<alta-setup>` calls it when it leaves its install phase
+  before the end.
+- 323679c: A chart may give the page of its instance tabs of its own: the extension `alta.os` (`extensions["alta.os"].views`,
+  alta-os-extension-0.1), each view a list of sections of a closed list of kinds (`documents`, `flows`, `decisions`,
+  `values`) that name ids the chart declares. The SDK registers its validator (rules `os.extension`, `os.view`,
+  `os.text`, `os.section`, `os.kind`, `os.flow`, `os.value`) and its schema `alta.os-extension`; `GET /api/charts` gives
+  each row its checked `views`; the UI library reads them (`instanceTabs`, `viewOf`, `sectionDocuments`, `sectionFlows`,
+  `sectionDecisions`, `sectionValues`).
+- 0744e82: The connections of a machine (RFC 0031): a module chart may say it is a connector (`connects { kind, directions? }`, rule `chart.connects`), and a catalog row says `listed`, `connects` and what the chart uses (`uses`); a space keeps what it uses each channel for and its layout (`channels`, rule `spaces.channels`, route `POST /api/spaces/<space>/channels/<provider>` and `alta space channel`); the machine's document lists its channels, sources and accounts (`connections`, `todo[].connection`, rule `system.connection`) and how far its first setup is (`setup`, rule `system.setup`). The demo machine's document has them.
+- d65637b: The machine's main agent can lead the space `default` (RFC 0032). A system chart's `main.roles: { "default": "<role>" }`
+  gives it that role (rule `chart.main-role`); a chart of space scope's `space.main` names a role of its own whose agent
+  is the main agent where the main agent holds it. The machine's document says `spaces[].roles.<role>.through` and
+  `spaces[].idle` (schema and descriptions). `spacesView` gives each space its `mainLead` and `idle`, and each instance
+  `through`; a row of the catalog of a space says `onMain`. `alta status` names the main agent as the lead and whether
+  its directing is on.
+- dfb0d3c: A whole setup as a few screens: `<alta-setup>` plays the `screens` of a guide (`alta.onboarding/0.3`, RFC 0018), the questions first, then one list of what is installed, then the install and the end, beside a card of what is being made. A choice has an `icon` and can be announced (`soon`); a value reads several sources (`from`), another value included; a provider the machine is too small for stays in the question, greyed with what is missing.
+  
+  A sign-in or a key an answer brings is asked right after its question; a done choice of a chart says the answer it has, so a setup opened again keeps it; a pasted code is sent with "Validate".
+  
+  A value that can be made from another one is asked after it, so it has its answer by then.
+- dfb0d3c: An interface names the charts it ships itself (`shipped`, in code): `journey()` and `<alta-journey>` leave out their consent step, and their release is written right before the first step the person starts.
+- 8e6d756: A chart is added to a space from the page: the catalog of a space (`spaceCatalogSource`, `addRows`: the role each chart brings, why it cannot be added yet), the setup's client for one space (`spaceClient`, the space named in every request about an instance, a channel group sent once its need is bound), and `chartGuideOf` takes the space of each chart. The machine's document lists a space's channel groups (`spaces[].talk`, alta-system-1 §3a), in its JSON Schema too.
+- f21db1c: A machine holds spaces (`alta.spaces/0.1`, checked by `alta lint`), and a chart says whether it is installed in each space or once per machine, the role of its agents in their space, and the connections of the space it uses (`space`; `mcp.<server>.share`; render marks `space` and `space_title`; rules `chart.space`, `chart.space-cross`, `chart.name-dash`, `spaces.format`, `spaces.id`, `system.space`). Breaking before 1.0: the machine's document lists its `spaces`, each release and todo says its `space`, and an object id carries it (`<target>/<space or machine>/<chart>/<kind>/<local id>`); an event may say its `space`. RFC 0020.
+- 8e6d756: `knowledgeSource` sends the owner's gestures on what a space knows through the routes of alta-knowledge-0.1 §9: a block confirmed, declined or written with the revision the page showed (a lost race is the server's 409 in its own words), a note or a file added, a document confirmed, taken back, marked out of date or removed, and reads the agent steps held for a block (`heldRows` of GET /api/flows). `knowledgeDemo` (testing) refuses every gesture.
+
+### Patch Changes
+
+- 31c917a: A value the chart does not require is answered with its default during the install, even when it has choices: an
+  on/off option is changed later on the chart's page.
+- 0139745: The queue of decisions is read only as `alta.decisions/0.1` writes it: `spacesSource().decisions()` checks the answer with core's own check and refuses any other as `bad-queue` with its first problems, so a page shows a notice instead of reading a field that is not there. The server never serves a queue file that fails the standard (a file an earlier version wrote without `waiting`): it builds the queue again and serves that build, or answers 503 `QueueInvalid`.
+- b721e2b: What nothing has checked yet says "Not checked yet" and why, instead of "Not read".
+  
+  A step whose plan needs the release of a chart the interface ships (an MCP server) writes that release first.
+- 2190db5: An optional need none of whose providers is connected is asked unticked ("Not used" first); ticked, its provider's
+  connection comes with it. Every optional need can be left unticked.
+- 5a64331: The guide that adds a chart shows the sign-in of each provider a need's question offers, once that provider is picked.
+  `<alta-journey change="<step id>">` reopens that step once it is done (a page opened to change it).
+- 610e3e8: A step of a chart's removal is proven by its own run: the check `chart { id, undone }` passes once the release being
+  removed notes the step, so a removal played from a page goes on to its end. The demo of the flows holds the two runs
+  its queue of decisions points to, with what each pick offers.
+
 ## 0.3.1
 
 ### Patch Changes

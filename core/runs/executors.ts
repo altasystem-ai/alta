@@ -18,12 +18,12 @@ import { RUNTIME_IDS, runtimeById, runtimeInstallHosts, runtimeSettings } from "
 import { RUNTIME_BOUND_MINDS } from "../charts/needs";
 import { REPAIR_CLASSES, REPAIR_KINDS, type RepairKindInfo } from "../charts/repairs";
 
-export type Capability = "ask" | "setup" | "install" | "forge" | "pay" | "repair" | "projects";
+export type Capability = "ask" | "setup" | "install" | "forge" | "pay" | "repair" | "projects" | "phone-files";
 /**
  * The server capabilities (`--allow-<name>`). `repair` is a machine switch, not an executor's: with it on, the guard
  * loop may run a repair the owner granted (docs/standards/alta-chart-0.1.md §13); without it, every repair is asked.
  */
-export const CAPABILITIES: readonly Capability[] = ["ask", "setup", "install", "forge", "pay", "repair", "projects"];
+export const CAPABILITIES: readonly Capability[] = ["ask", "setup", "install", "forge", "pay", "repair", "projects", "phone-files"];
 
 /**
  * One argument an executor takes from a step's `run.args`:
@@ -141,6 +141,13 @@ export interface ExecutorInfo {
    * on a request, `project.run`). The card says so; such an executor is never a repair.
    */
   spends?: "model";
+  /**
+   * What its run holds while it goes (RFC 0033, docs/standards/runs-routes-checks.md "Locks"). Absent ("machine"): the
+   * machine, so it waits for every other run that holds the machine, and, when its `where` names a space or a project,
+   * that target too. "project": only the project its `where` names (a project's team working in its own folder): runs
+   * of other projects and of the machine go on beside it. Needs a `project` argument.
+   */
+  lock?: "machine" | "project";
 }
 
 const MAC_LINUX: OS[] = ["macos", "linux"];
@@ -196,7 +203,15 @@ export const EXECUTORS: readonly ExecutorInfo[] = [
   // project's folder, with a constant argv and the request on its standard input. Capability `projects`
   // (--allow-projects); it talks to the tool's model online each time (the hosts are the tool's). `request` is free
   // text a person wrote (`prose`); `tool` is a tool word of the kit, absent: the project's own tool list says.
-  { id: "project.run", cap: "projects", os: MAC_LINUX, hosted: false, writes: true, net: "run", spends: "model", undo: "none", args: { space: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$", required: false }, project: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$" }, request: { kind: "text", max: 4000, prose: true }, tool: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$", required: false } } },
+  // Files put on a phone (RFC 0036 §7), capability `phone-files`: phone.link keeps which adb serial is which phone of
+  // the runtime (~/.local/state/alta/phones/links.json, mode 600); phone.push puts one video or picture of the home in
+  // the gallery of a linked phone (`adb -s <serial> push`, then the media scan). A flow's step does the same with
+  // `phone.files` (alta-flow §4.1), under the owner's agreement of its run.
+  { id: "phone.link", cap: "phone-files", os: MAC_LINUX, hosted: false, writes: true, undo: "auto",
+    args: { phone: { kind: "text", pattern: "^[A-Za-z0-9][A-Za-z0-9 ._:-]{0,63}$" }, serial: { kind: "text", pattern: "^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$" } } },
+  { id: "phone.push", cap: "phone-files", os: MAC_LINUX, hosted: false, writes: true, undo: "auto",
+    args: { phone: { kind: "text", pattern: "^[A-Za-z0-9][A-Za-z0-9 ._:-]{0,63}$" }, file: { kind: "path" } } },
+  { id: "project.run", cap: "projects", os: MAC_LINUX, hosted: false, writes: true, net: "run", spends: "model", undo: "none", lock: "project", args: { space: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$", required: false }, project: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$" }, request: { kind: "text", max: 4000, prose: true }, tool: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$", required: false } } },
   // The machine's base (engine/install-alta-os.sh). setup.base runs it from the Mac app (server/exec/setup-base.mjs):
   // the Mac password is typed in macOS's own dialog (sudo's askpass), never in the page. The other three, with no
   // screen needed (no GUI session, as over SSH): the Mac password typed in the card (sudo -A through a private
@@ -378,6 +393,10 @@ export const EXECUTORS: readonly ExecutorInfo[] = [
   { id: "database.create", cap: "setup", os: MAC_LINUX, hosted: false, writes: true, undo: "none",
     args: { name: { kind: "text", pattern: "^[a-z][a-z0-9_]{0,30}$" }, database: { kind: "choice" as const, values: ["own", "existing"] },
       feature: { kind: "choice" as const, values: ["vector"], required: false } } },
+  // knowledge.meaning: the owner turns a space's search by meaning on or off (alta-knowledge-0.1 §4):
+  // `alta-knowledge-meaning on <space> <provider>` | `off <space>`. A cloud provider receives the texts: its card says so.
+  { id: "knowledge.meaning", cap: "install", os: MAC_LINUX, hosted: false, writes: true, net: "run", hosts: ["api.openai.com", "api.voyageai.com"], undo: "none",
+    args: { space: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$" }, state: { kind: "choice" as const, values: ["on", "off"] }, provider: { kind: "choice" as const, values: ["ollama", "openai", "voyage"], required: false } } },
   { id: "model.pull", cap: "install", os: MAC_LINUX, hosted: true, writes: true, net: "install", hosts: ["registry.ollama.ai", "ollama.com"], undo: "none", progress: true, phases: MODEL_PULL_PHASES, job: true, repair: "auto", installs: { pkg: "ollama" },
     args: { model: { kind: "text", pattern: "^[a-z0-9][a-z0-9._/-]{0,80}(:[A-Za-z0-9._-]{1,40})?$" } } },
   // signin.refresh: the tool's own `refresh` command (core/runs/signin.ts), for tools that have one; no secret typed.
@@ -512,6 +531,9 @@ export function executorTableProblems(list: readonly ExecutorInfo[] = EXECUTORS,
       if (e.spends) p.push(`${e.id}: a repair never spends a model`);
     }
     if (e.spends !== undefined && e.spends !== "model") p.push(`${e.id}: spends is "model" or absent`);
+    if (e.lock !== undefined && e.lock !== "machine" && e.lock !== "project") p.push(`${e.id}: lock is "machine", "project" or absent`);
+    if (e.lock === "project" && !e.args?.project) p.push(`${e.id}: lock "project" needs a project argument`);
+    if (e.lock === "project" && e.repair) p.push(`${e.id}: a repair holds the machine`);
     for (const [k, s] of Object.entries(e.args ?? {})) {
       if (Array.isArray(s)) continue;
       const o = s as Exclude<ParamSpec, readonly string[]>;

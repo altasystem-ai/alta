@@ -692,7 +692,7 @@ action. The page leaves the drawer its room while the list has `data-drawer="ope
 `data-available`; `read` `data-flag`. Drawer: `closed | open`, `data-kind`, `data-group`; each `axis` part `data-axis`, `data-value`.
 
 **Events.** `alta-system-open` `{ key, kind?, chart? }` (a row or a link opened an item), `alta-system-tab` `{ tab }`,
-`alta-system-close`, `alta-system-action` `{ chart, do: "step" | "install", step? }`: the page plays the step of the
+`alta-system-close`, `alta-system-action` `{ chart, do: "step" | "install", step?, space? }`: the page plays the step of the
 chart's install quest (a todo) or opens the install plan. Nothing runs from here, and no repair is offered: what the
 guard cannot do by itself is a todo of the document.
 
@@ -708,6 +708,36 @@ attributes `tab`, `open`, `heading`, `outside`. Drawer: `view`, attribute `item`
 **Accessibility.** Tabs with `role="tab"`, the arrows, Home and End move between them; the rows are buttons with
 `aria-expanded`; the drawer is a labelled complementary region whose heading takes the focus when it opens; Escape and
 the close button close it and the focus goes back to the row. Every state is a word, never only a mark.
+
+### 19b. Connections `alta-connection-list` (provisional)
+
+The connections of the machine of one kind (RFC 0031, `connections` of alta.system/1 §3b): its channels, its sources
+or its accounts. Above the rows, what each direction means (a channel: Talk, Read; a source: Read, Send; an account has
+none). Then the rows grouped "connected" and "available" (an announced one is in "available", tagged "Soon"), in the
+document's order. A row: its tile, its title and the server's `detail`, its directions (solid when `directions.uses`
+has it, dashed when only `directions.can` does), its state (the health and its reason in the standard's words, "Not
+connected" otherwise, and the todo about it when the document has one), who set it up (`from`: by hand, at setup,
+brought by a chart) and who uses it (`usedBy`, by the titles of their charts), and its one action. Nothing is computed
+here: `connectionGroups` (`@altasystem/ui-core`) reads the document as it is.
+
+**Actions.** Only the ones that exist: the step of the todo about the connection (`todo[].connection`); for a row a
+connector chart backs, its page (connected) or the drawer that adds it (available). A provider of the table and what is
+announced have none.
+
+**States.** `loading | ready | error`; `data-kind="channel | source | account"`; each `row` part `data-id`,
+`data-group`, `data-status`; `dir` `data-dir`, `data-used`; `state-word` `data-health`; `row-action` `data-do`.
+
+**Events.** `alta-connection-action` `{ id, do: "step" | "open" | "add", chart, step?, space? }`: the page opens the
+step of a chart's install, the chart's page, or the drawer that adds it.
+
+**Props.** `source` (a `SystemSource`) or `view` (`{ doc, catalog }`), `refresh()`; attribute `kind`.
+
+**Parts.** `legend`, `legend-dir`, `legend-note`, `panel`, `loading`, `error`, `retry`, `empty`, `unread`, `group`,
+`group-title`, `rows`, `row`, `icon`, `row-words`, `row-name`, `row-detail`, `dirs`, `dir`, `state`, `mark`,
+`state-word`, `state-todo`, `who`, `from`, `used`, `act`, `row-action`, `tag`.
+
+**Accessibility.** Each group is a section labelled by its title; a direction's pill carries its meaning in a title
+(used here, or possible and not used); the action's label names the connection. Every state is a word.
 
 ---
 
@@ -793,7 +823,10 @@ signin"`; `row`: `data-state="done | now | todo | bad"`.
 **Events.** `alta-setup-change` `{ phase }`; `alta-setup-need` `{ kind, title }` when the person is needed (a sign-in,
 a window of the system, a step that keeps failing): the page may send a notification.
 
-**Props.** `onboarding` (the guide), `shipped` (the charts the interface ships), `begin()` (from `start` to the first
+**Props.** `onboarding` (the guide), `shipped` (the charts the interface ships), `uses` (what the charts use,
+`setupUses()` of `@altasystem/ui-core`: said on the list before the agreement under "What it uses", each need under
+its need step's title with its provider, connected or connected while adding; a need a question asks has "Change",
+which goes back to that question), `begin()` (from `start` to the first
 question), `made` (read only: the name, the icon and the facts of the card). Attribute: `heading`. Slot `made`: the
 page's own view in place of the card of what is being made (a chart's `alta-chart-preview`); it is given `answers`
 (by step) and `host` at each draw.
@@ -813,27 +846,35 @@ words; the part to install is a list, each state a word.
 
 ## 27. Chart catalog `alta-chart-catalog`
 
-**Purpose.** What the agent can do next: the charts added on this machine, the one chart put forward, and the catalog
-by category (RFC 0019).
+**Purpose.** What the agent can do next: three tabs, Discover (the one chart put forward and the catalog by category,
+RFC 0019), Added (the charts added on this machine, each with its state in a word) and Updates (those with a newer
+version in the catalog), and a search that filters the tab shown.
 
 **Renders.** `catalogView()` of `@altasystem/ui-core` over a `SystemSource`: the system document (alta.system/1) for
 the state of each chart added, in a word; `GET /api/charts` for the cards (`title`, `summary`, `why`, `icon`,
-`categories`, `status`, `off`). The suggested chart is the first listed, not added, addable chart with a `why`. A card
-says in one grey line why this machine cannot take it (`off`, the server's sentence), else what it connects, else its
-size, else the service it goes through. An announced chart (`status: "soon"`) is dashed and cannot be added. Icons are
-read with the token (`SystemSource.file`) and shown from a blob.
+`categories`, `status`, `off`, `uses`, `update`). The tabs say how many charts Added and Updates hold. The suggested
+chart is the first listed, not added, addable chart with a `why`. A card of Discover says what the chart uses
+(`useChips()`: one chip per need, named by the provider it goes with here, and per connector it requires; ticked when
+already connected, dashed when connected while adding the chart), else in one grey line why this machine cannot take
+it (`off`, the server's sentence), else what it connects, its size or the service it goes through; a legend under the
+cards says what the chips mean. A card of Added says its state, one of Updates the versions and whether the update
+waits for the next automatic one or its automatic updates are off. An announced chart (`status: "soon"`) is dashed and
+cannot be added. Icons are read with the token (`SystemSource.file`) and shown from a blob.
 
-**States.** Host: `loading | ready | error`. `card`: `data-soon`, `data-off`; `line`: `data-line="off | signins |
-size | service | local"`; `mac-word`: `data-health`.
+**States.** Host: `loading | ready | error`, `data-tab`. `card`: `data-soon`, `data-off`; `line`: `data-line="off |
+signins | size | service | local"`; `chip`: `data-connected`; `update`: `data-update="due | pinned"`; `mac-word`:
+`data-health`.
 
 **Events.** `alta-chart-add` `{ chart }` (the big card's button, an addable card), `alta-chart-open` `{ chart }` (a
-chart added), `alta-chart-system` (the link to System), `alta-chart-filter` `{ category }`.
+card of Added or Updates), `alta-chart-system` (the link to System, under Added), `alta-chart-tab` `{ tab }`,
+`alta-chart-filter` `{ category }`.
 
 **Props.** `source` (a `SystemSource`), `refresh()`, `view` (read only). Attributes: `agent` (the main agent's name:
-"Add to Nova"), `category`.
+"Add to Nova"), `tab` (`added`, `updates`; none: Discover), `category`.
 
-**Accessibility.** The filters are a group of toggle buttons (`aria-pressed`); the search is a labelled search field;
-a card that cannot be added is `aria-disabled`.
+**Accessibility.** The tabs are a `tablist` (arrow keys move between them); the filters are a group of toggle buttons
+(`aria-pressed`); the search is a labelled search field; a card that cannot be added is `aria-disabled`; each chip
+says in its title whether it is connected.
 
 ## 28. Chart preview `alta-chart-preview`
 

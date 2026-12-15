@@ -1,0 +1,247 @@
+// <alta-connection-list>: the connections of one kind on this machine (docs/ui/COMPONENTS.md §19b, provisional like
+// the document it reads): its channels, its sources or its accounts (RFC 0031, alta.system/1 §3b). Above them, what
+// each direction means (Talk, Read, Send); then the rows grouped "connected" and "available" (those to come tagged
+// "Soon"). A row: its icon, its title and the server's sentence about it, its directions (used: solid, possible but
+// not used here: dashed), its state in the standard's words, who set it up, who uses it, and the one action that
+// exists for it. It runs nothing: the action is an event for the page.
+//
+//   el.source = systemDemo()       reads the document and the catalog (a SystemSource)
+//   el.view = { doc, catalog }      or the page gives them
+//   kind="channel"                  which connections (channel, source or account; default channel)
+//
+//   alta-connection-action  { id, do: "step" | "open" | "add", chart, step?, space? }
+import {
+  CONNECTION_KINDS, HEALTH_MARK, SHOWN_DIRECTIONS, connectionGroups, loadConnections, statusWord, systemReasonWords, textOf,
+  type ConnectionKind, type ConnectionRowView, type ConnectionsData, type ConnectionUser, type Direction, type StringKey, type SystemSource,
+} from "../../../ui-core/src/index";
+import { AltaElement } from "../base";
+import { iconTile } from "../icons";
+
+export const CONNECTION_LIST_STATES = ["loading", "ready", "error"] as const;
+type State = (typeof CONNECTION_LIST_STATES)[number];
+
+/** The icon of a connection: its provider's or connector's own, else a line icon of what it is. */
+const ICON: Record<string, string> = {
+  google: "mail", inbox: "mail", ipad: "tablet", remarkable: "tablet", "external-drive-ingest": "drive", "local-voice": "mic",
+  "local-transcription": "wave", "openai-speech": "mic", "openai-transcription": "wave", "agent-chrome": "web", gemini: "cloud",
+};
+const iconName = (r: ConnectionRowView) => {
+  const id = r.id.startsWith("sites/") ? "agent-chrome" : r.id.replace(/^(provider|chart)\//, "").replace(/@.*$/, "");
+  return ICON[id] ?? id;
+};
+
+export class AltaConnectionList extends AltaElement {
+  static component = "connection-list";
+  static get observedAttributes() { return ["lang", "kind"]; }
+  private _source?: SystemSource;
+  private _data?: ConnectionsData;
+  private state: State = "loading";
+  private loads = 0;
+  /** The rows drawn, by id: a button reads its row at the click. */
+  private shown = new Map<string, ConnectionRowView>();
+
+  /** Where the document and the catalog are read from. */
+  get source(): SystemSource | undefined { return this._source; }
+  set source(s: SystemSource | undefined) { this._source = s; if (this.connected) void this.refresh(); }
+  /** The document and the catalog now (given by the page, or read from the source). */
+  get view(): ConnectionsData | undefined { return this._data; }
+  set view(d: ConnectionsData | undefined) { this._data = d; this.state = d ? "ready" : "loading"; this.requestRender(); }
+  /** The kind listed. */
+  get kind(): ConnectionKind {
+    const k = this.getAttribute("kind");
+    return (CONNECTION_KINDS as readonly string[]).includes(k ?? "") ? (k as ConnectionKind) : "channel";
+  }
+  set kind(k: ConnectionKind) { this.setAttribute("kind", k); }
+
+  /** Reads the source again. */
+  async refresh() {
+    if (!this._source) return;
+    const n = ++this.loads;
+    this.state = "loading"; this.requestRender();
+    try {
+      const d = await loadConnections(this._source);
+      if (n !== this.loads) return;
+      this._data = d; this.state = "ready";
+    } catch {
+      if (n !== this.loads) return;
+      this.state = "error";
+    }
+    this.requestRender();
+  }
+
+  protected onConnect() {
+    if (this._source && !this._data) void this.refresh();
+    else if (this._data) this.state = "ready";
+  }
+
+  protected render() {
+    this.setState(this.state);
+    const kind = this.kind;
+    this.data("kind", kind);
+    const data = this._data;
+
+    // What each direction means, for a kind that has directions.
+    let legend: HTMLElement | null = null;
+    const dirs = SHOWN_DIRECTIONS[kind];
+    if (dirs.length) {
+      legend = this.node("legend", "dl", "legend");
+      this.attr(legend, "aria-label", this.t("connection.legend"));
+      const items = dirs.flatMap(d => {
+        const term = this.node(`legend-dir:${d}`, "dt", "legend-dir");
+        this.data("dir", d, term);
+        this.text(term, this.t(`connection.dir.${d}` as StringKey));
+        const note = this.node(`legend-note:${d}`, "dd", "legend-note");
+        this.text(note, this.t((d === "read" ? `connection.dirNote.read.${kind === "source" ? "source" : "channel"}` : `connection.dirNote.${d}`) as StringKey));
+        return [term, note];
+      });
+      this.kids(legend, items);
+    }
+
+    const panel = this.node("panel", "div", "panel");
+    this.attr(panel, "aria-busy", this.state === "loading" ? "true" : null);
+    const keep = new Set<string>();
+    this.shown.clear();
+    let content: HTMLElement[] = [];
+    if (this.state === "loading" && !data) {
+      const p = this.node("loading", "p", "loading", { role: "status" });
+      this.text(p, this.t("connection.loading"));
+      content = [p];
+    } else if (this.state === "error") {
+      const p = this.node("error", "p", "error", { role: "alert" });
+      this.text(p, this.t("connection.error"));
+      const retry = this.button("retry", "retry", () => void this.refresh());
+      this.data("variant", "quiet", retry);
+      this.text(retry, this.t("connection.retry"));
+      content = [p, retry];
+    } else if (data) {
+      const groups = connectionGroups(data, kind);
+      if (!data.doc) {
+        const p = this.node("unread", "p", "unread", { role: "note" });
+        this.text(p, this.t("connection.unread"));
+        content = [p];
+      } else if (!groups.length) {
+        const p = this.node("empty", "p", "empty");
+        this.text(p, this.t("connection.empty"));
+        content = [p];
+      } else content = groups.map(g => {
+        const k = (p: string) => { const key = `g:${p}:${g.group}`; keep.add(key); return key; };
+        const sec = this.node(k("group"), "section", "group");
+        this.data("group", g.group, sec);
+        const h = this.node(k("title"), "h3", "group-title");
+        this.attr(h, "id", `${this.uid}-g-${g.group}`);
+        this.attr(sec, "aria-labelledby", `${this.uid}-g-${g.group}`);
+        this.text(h, this.t("connection.groupCount", { group: this.t(`connection.group.${g.group}` as StringKey), n: g.rows.length }));
+        const ul = this.node(k("rows"), "ul", "rows");
+        this.kids(ul, g.rows.map(r => this.row(r, keep)));
+        this.kids(sec, [h, ul]);
+        return sec;
+      });
+    }
+    this.forget("g:", keep);
+    this.forget("r:", keep);
+    this.kids(panel, content);
+    this.root([legend, panel]);
+  }
+
+  private row(r: ConnectionRowView, keep: Set<string>): HTMLElement {
+    const lang = this.langOf;
+    this.shown.set(r.id, r);
+    const k = (p: string) => { const key = `r:${p}:${r.id}`; keep.add(key); return key; };
+    const li = this.node(k("li"), "li", "row");
+    this.data("id", r.id, li);
+    this.data("group", r.group, li);
+    this.data("status", r.status, li);
+
+    const icon = this.node(k("icon"), "span", "icon", { "aria-hidden": "true" });
+    iconTile(icon, iconName(r), textOf(r.title, lang));
+
+    const words = this.node(k("words"), "span", "row-words");
+    const name = this.node(k("name"), "span", "row-name");
+    this.text(name, textOf(r.title, lang));
+    const detail = this.node(k("detail"), "span", "row-detail");
+    this.text(detail, r.detail ? textOf(r.detail, lang) : "");
+    this.kids(words, [name, r.detail ? detail : null]);
+
+    // Its directions: the ones its kind shows that it can take, solid when used here.
+    let dirs: HTMLElement | null = null;
+    if (SHOWN_DIRECTIONS[r.kind].length) {
+      dirs = this.node(k("dirs"), "span", "dirs");
+      this.kids(dirs, r.directions.map(d => this.pill(k, d.dir, d.used)));
+    }
+
+    // Its state: the health and its reason in the standard's words; "Not connected" for one that is not.
+    const state = this.node(k("state"), "span", "state");
+    let mark: HTMLElement | null = null;
+    if (r.health) {
+      mark = this.custom(k("mark"), "alta-condition", "mark");
+      this.attr(mark, "size", "dot");
+      this.attr(mark, "state", HEALTH_MARK[r.health]);
+      this.attr(mark, "reason", null);
+      this.attr(mark, "aria-hidden", "true");
+    }
+    const word = this.node(k("word"), "span", "state-word");
+    this.data("health", r.health ?? null, word);
+    const reason = r.reason ? systemReasonWords(r.reason as never, lang) : "";
+    this.text(word, r.health ? [statusWord("health", r.health, lang), reason].filter(Boolean).join(" · ") : this.t("connection.notConnected"));
+    const todo = this.node(k("todo"), "span", "state-todo");
+    this.text(todo, r.todo ? this.t("connection.todo", { title: textOf(r.todo.title, lang) }) : "");
+    this.kids(state, [mark, word, r.todo ? todo : null]);
+
+    // Who set it up, who uses it (connected only).
+    const from = this.node(k("from"), "span", "from");
+    this.text(from, r.group === "connected" ? this.fromWords(r) : "");
+    const used = this.node(k("used"), "span", "used");
+    this.text(used, r.group === "connected" ? (r.usedBy.length ? this.t("connection.usedBy", { list: this.users(r.usedBy) }) : this.t("connection.usedByNone")) : "");
+    const who = this.node(k("who"), "span", "who");
+    this.kids(who, [from.textContent ? from : null, used.textContent ? used : null]);
+
+    // The one action that exists, or the "Soon" tag.
+    const act = this.node(k("act"), "span", "act");
+    let action: HTMLElement | null = null;
+    if (r.action) {
+      const id = r.id;
+      const b = this.button(k("action"), "row-action", () => this.press(id));
+      this.data("do", r.action.do, b);
+      this.data("variant", r.action.do === "open" ? "link" : "quiet", b);
+      this.text(b, this.t(`connection.action.${r.action.do}` as StringKey));
+      this.attr(b, "aria-label", `${this.t(`connection.action.${r.action.do}` as StringKey)}: ${textOf(r.title, lang)}`);
+      action = b;
+    } else if (r.status === "soon") {
+      action = this.node(k("tag"), "span", "tag");
+      this.text(action, this.t("connection.soon"));
+    }
+    this.kids(act, [action]);
+
+    this.kids(li, [icon, words, dirs, state, who, act]);
+    return li;
+  }
+
+  private pill(k: (p: string) => string, d: Direction, used: boolean): HTMLElement {
+    const s = this.node(k(`dir:${d}`), "span", "dir");
+    this.data("dir", d, s);
+    this.data("used", used, s);
+    const word = this.t(`connection.dir.${d}` as StringKey);
+    this.text(s, word);
+    this.attr(s, "title", this.t(used ? "connection.dirUsed" : "connection.dirUnused", { dir: word }));
+    return s;
+  }
+
+  private fromWords(r: ConnectionRowView): string {
+    if (!r.from) return "";
+    if (r.from.by === "chart") return this.t("connection.from.chart", { chart: textOf(r.from.title, this.langOf) });
+    return this.t(`connection.from.${r.from.by}` as StringKey);
+  }
+
+  private users(list: ConnectionUser[]): string {
+    const lang = this.langOf;
+    const said = list.map(u => (u.spaceTitle ? this.t("connection.inSpace", { chart: textOf(u.title, lang), space: textOf(u.spaceTitle, lang) }) : textOf(u.title, lang)));
+    return [...new Set(said)].join(", ");
+  }
+
+  private press(id: string) {
+    const r = this.shown.get(id);
+    const a = r?.action;
+    if (!a) return;
+    this.emit("alta-connection-action", a.do === "step" ? { id, do: a.do, chart: a.chart, step: a.step, space: a.space } : { id, do: a.do, chart: a.chart });
+  }
+}

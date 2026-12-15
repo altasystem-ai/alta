@@ -1,0 +1,48 @@
+#!/usr/bin/env node
+// A fake `alta-knowledge-meaning` (engine/scripts/brain/, the search by meaning of a space, alta-knowledge-0.1 §4) for
+// the tests. Its state is $ALTA_USER_HOME/.fake-knowledge-meaning.json: { <space>: { provider, docs: { <id>: [paragraph] } } }.
+// "Meaning" is played with a small table of words that mean the same (pastry ~ croissant, cost ~ price, loaf ~ bread):
+// a paragraph is near a query (score 0.9) when one of its words and one of the query's are the same word or mean the
+// same, else far (0.1). Never a real database, never a provider. Logs every argv, never stdin.
+//   on <space> <provider> | off <space> | status <space> | index <space> (stdin {put, forget}) | search <space> [--n N] (stdin the query)
+//   $ALTA_USER_HOME/.fake-knowledge-meaning-fail: every command but status fails (exit 3), as a provider that does not answer.
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { logCall, readStdin } from "../lib/fake.mjs";
+
+const argv = process.argv.slice(2);
+logCall("alta-knowledge-meaning", argv);
+const home = process.env.ALTA_USER_HOME ?? "/nonexistent";
+const file = join(home, ".fake-knowledge-meaning.json");
+const read = () => { try { return JSON.parse(readFileSync(file, "utf8")); } catch { return {}; } };
+const write = s => writeFileSync(file, JSON.stringify(s));
+const usage = () => { process.stderr.write("usage: alta-knowledge-meaning on|off|status|index|search <space> …\n"); process.exit(2); };
+const SAME = { pastry: "croissant", pastries: "croissant", viennoiserie: "croissant", viennoiseries: "croissant", cost: "price", costs: "price", euros: "price", loaf: "bread", loaves: "bread", sourdough: "bread", shipping: "delivery" };
+const meanings = t => new Set(String(t).toLowerCase().normalize("NFD").replace(/\p{M}+/gu, "").split(/[^\p{L}\p{N}]+/u).filter(w => w.length > 2).map(w => SAME[w] ?? w));
+const [cmd, space, ...rest] = argv;
+if (!cmd || !/^[a-z][a-z0-9-]{1,31}$/.test(space ?? "")) usage();
+const S = read();
+if (cmd === "status") { if (S[space]) { process.stdout.write(S[space].provider + "\n"); process.exit(0); } process.exit(1); }
+if (existsSync(join(home, ".fake-knowledge-meaning-fail"))) { process.stderr.write("alta-knowledge-meaning: ollama does not answer (URLError)\n"); process.exit(3); }
+if (cmd === "on" && ["ollama", "openai", "voyage"].includes(rest[0]) && rest.length === 1) {
+  S[space] = S[space]?.provider === rest[0] ? S[space] : { provider: rest[0], docs: {} };
+  write(S); process.stdout.write(`search by meaning is on for ${space}, with ${rest[0]}\n`); process.exit(0);
+}
+if (cmd === "off" && !rest.length) { delete S[space]; write(S); process.stdout.write(`search by meaning is off for ${space}\n`); process.exit(0); }
+if (cmd === "index" && !rest.length) {
+  if (!S[space]) { process.stderr.write(`alta-knowledge-meaning: search by meaning is not on for ${space}\n`); process.exit(1); }
+  const job = JSON.parse((await readStdin()) || "{}");
+  let paragraphs = 0;
+  for (const id of [...(job.forget ?? []), ...(job.put ?? []).map(d => d.id)]) delete S[space].docs[id];
+  for (const d of job.put ?? []) { S[space].docs[d.id] = d.paragraphs; paragraphs += d.paragraphs.length; }
+  write(S); process.stdout.write(JSON.stringify({ documents: (job.put ?? []).length, paragraphs }) + "\n"); process.exit(0);
+}
+if (cmd === "search" && (rest.length === 0 || (rest.length === 2 && rest[0] === "--n"))) {
+  if (!S[space]) { process.stderr.write(`alta-knowledge-meaning: search by meaning is not on for ${space}\n`); process.exit(1); }
+  const q = meanings(await readStdin());
+  const n = rest.length ? Number(rest[1]) : 20;
+  const hits = Object.entries(S[space].docs).map(([id, ps]) => ({ id, score: ps.some(p => [...meanings(p)].some(w => q.has(w))) ? 0.9 : 0.1 }))
+    .sort((a, b) => b.score - a.score).slice(0, n);
+  process.stdout.write(JSON.stringify({ hits }) + "\n"); process.exit(0);
+}
+usage();

@@ -90,6 +90,14 @@ const MCP_TRANSPORTS = ["streamable-http", "sse"] as const
 const MCP_KEYS = ["title", "from", "args", "env", "headers", "secrets", "tools", "when", "share"] as const
 ```
 
+### `envDenied` <Badge type="info" text="const" />
+
+Is this environment variable one a server never sets?
+
+```ts
+const envDenied = (name: string): boolean => …
+```
+
 ### `McpFrom` <Badge type="info" text="type" />
 
 ```ts

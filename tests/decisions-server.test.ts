@@ -178,6 +178,10 @@ describe("the queue", () => {
     expect((await call("POST", "/api/decisions/later", { id: "step:nothing-here:review", until: until7 })).status).toBe(404);
   });
 
+  it("answers 400, never a 500, to a body that is not an object", async () => {
+    for (const body of [null, [], 7, "later"]) expect((await call("POST", "/api/decisions/later", body)).status).toBe(400);
+  });
+
   it("writes [notify] and nothing else of system.toml; refuses a budget out of bounds", async () => {
     expect((await call("POST", "/api/decisions/notify", { perDay: 13 })).status).toBe(400);
     const before = readFileSync(join(home, ".config/alta/system.toml"), "utf8");

@@ -1601,6 +1601,8 @@
       "skill.install",
       "skill.give",
       "project.kit",
+      "phone.link",
+      "phone.push",
       "project.run",
       "setup.base",
       "setup.brew",
@@ -1645,6 +1647,7 @@
       "alta.disconnect",
       "service.restart",
       "database.create",
+      "knowledge.meaning",
       "model.pull",
       "signin.refresh",
       "channel.reconnect",
@@ -1937,7 +1940,7 @@
      "depth": 0,
      "type": "enum",
      "required": true,
-     "description": "What it installs: agent, team, module, package, skill, system, runtime, content.",
+     "description": "What it installs: agent, team, module, package, skill, system, runtime, content, bundle.",
      "values": [
       "agent",
       "team",
@@ -1946,7 +1949,8 @@
       "skill",
       "system",
       "runtime",
-      "content"
+      "content",
+      "bundle"
      ]
     },
     {
@@ -2601,8 +2605,8 @@
      "depth": 0,
      "type": "string[]",
      "required": false,
-     "description": "The flows it ships, 1 to 16: folders of the chart, `flows/<flow id>`, each with a `flow.json` (alta.flow/0.1). A part `flow.add` adds each one to the machine, with the owner's approval of its files.",
-     "bounds": "1 to 16 items"
+     "description": "The flows it ships, 1 to 8: folders of the chart, `flows/<flow id>`, each with a `flow.json` (alta.flow/0.1). A part `flow.add` adds each one to the machine, with the owner's approval of its files.",
+     "bounds": "1 to 8 items"
     },
     {
      "name": "events",
@@ -3006,6 +3010,49 @@
      "required": false,
      "description": "A role of `roles`: where the machine's main agent holds that role in the space, the agent of the role is the main agent: the instance gives it its skills, automations, flows and Alta tools, and creates no agent.",
      "bounds": "matches `^[a-z][a-z0-9-]{1,31}$`"
+    },
+    {
+     "name": "connects",
+     "anchor": "chart-connects",
+     "depth": 0,
+     "type": "object",
+     "required": false,
+     "description": "A module chart only: it is a connector (alta-chart §3c). Installing it connects the machine to something of the owner's: a `channel` (read, talk), a `source` (read, send) or an `account` (no direction). A catalog never lists it as a card: it is set up with the machine's connections, and the charts that use it require it."
+    },
+    {
+     "name": "connects.$comment",
+     "anchor": "chart-connects-comment",
+     "depth": 1,
+     "type": "string",
+     "required": false,
+     "description": "A note for people; ignored and never shown."
+    },
+    {
+     "name": "connects.kind",
+     "anchor": "chart-connects-kind",
+     "depth": 1,
+     "type": "enum",
+     "required": true,
+     "description": "What it connects: `channel` (where the agents talk with the owner, or messages they read), `source` (mail, a calendar, a tablet, a drive), `account` (a voice, a transcription, what they work with).",
+     "values": [
+      "channel",
+      "source",
+      "account"
+     ]
+    },
+    {
+     "name": "connects.directions",
+     "anchor": "chart-connects-directions",
+     "depth": 1,
+     "type": "enum[]",
+     "required": false,
+     "description": "What it is used for, each once: a channel `read` and/or `talk`, a source `read` and/or `send`; an account has none (leave it out).",
+     "values": [
+      "read",
+      "talk",
+      "send"
+     ],
+     "bounds": "1 to 2 items"
     },
     {
      "name": "runtime",
