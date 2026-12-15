@@ -455,6 +455,9 @@ const create = {
     }
     const name = a.name?.en;
     if (name) { const r = await oc(identityArgs(a.agent, name), { signal, timeout: 30000 }); if (!r.ok) log?.("the name was not set"); }
+    // OpenClaw writes in the workspace it is given (the Name line of IDENTITY.md, as it adds the agent): the chart's
+    // texts are put back, so the files on the machine are those the release wrote (an upgrade reads them as not edited).
+    await writeFiles(a.files, dir);
     {
       const r = await oc(toolsArgs(a.agent, config.tools), { signal, timeout: 30000 });
       if (!r.ok) return { ok: false, error: why(r, "the agent's tools were not set") };

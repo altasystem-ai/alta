@@ -63,6 +63,12 @@ export default async ({ argv, env }) => {
     n.__added = { ...added, [id]: { workspace, model: opt(argv, "--model") ?? null } };
     save(env, n);
     if (env.ALTA_USER_HOME) for (const sub of ["agent", "sessions"]) mkdirSync(join(ocHome(env), "agents", id, sub), { recursive: true });
+    // As the real one (seen on the owner's Mac, 2026.12): the Name line of the workspace's IDENTITY.md becomes the id.
+    const idMd = join(workspace, "IDENTITY.md");
+    if (env.ALTA_USER_HOME && resolve(idMd).startsWith(resolve(env.ALTA_USER_HOME) + sep) && existsSync(idMd)) {
+      const t = readFileSync(idMd, "utf8"), u = t.replace(/^(\s*-?\s*)\*{0,2}Name:?\*{0,2}:?.*$/m, `$1Name: ${id}`);
+      if (u !== t) writeFileSync(idMd, u);
+    }
     return { stdout: argv.includes("--json") ? JSON.stringify({ agentId: id, workspace }) + "\n" : `Added ${id}\n` };
   }
   if (argv[0] === "delete") {

@@ -577,11 +577,14 @@ export function editedFiles(r) {
 
 /**
  * The steps whose files the new revision writes again even though their proof holds: each agent.create part whose
- * agent's files differ between the installed revision and `folder` (all of them when the installed files are unknown).
+ * agent's files differ between the installed revision and `folder` (all of them when the installed files are unknown),
+ * or differ on the machine from those the installed revision wrote.
  */
 function rewriteSteps(before, c, folder, values) {
   if (!before) return [];
-  const changed = rewrittenAgents(before, c, folder, values);
+  // An agent whose files on the machine are not those the installed revision wrote (edited, missing) is written again
+  // too: an upgrade goes on past them only with "replace edited", and then leaves none of them as it was.
+  const changed = new Set([...rewrittenAgents(before, c, folder, values), ...editedFiles(before).files.map(f => f.agent)]);
   return (c.parts ?? []).filter(p => p.do === "agent.create" && changed.has(String(p.args?.agent))).map(p => `part-${p.id}`);
 }
 
