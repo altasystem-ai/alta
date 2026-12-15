@@ -19,7 +19,7 @@ Alta OS is the engine that installs, proves and repairs charts on a machine. On 
 
 <Step title="Download it" id="download">
 
-Download `Alta-OS-0.2.15-arm64.dmg` from the [Alta OS 0.2.15 release](https://github.com/altasystem-ai/alta/releases/tag/v0.2.15) on GitHub. The app is signed with a Developer ID and notarized by Apple.
+Download `Alta-OS-0.2.16-arm64.dmg` from the [Alta OS 0.2.16 release](https://github.com/altasystem-ai/alta/releases/tag/v0.2.16) on GitHub. The app is signed with a Developer ID and notarized by Apple.
 
 </Step>
 
