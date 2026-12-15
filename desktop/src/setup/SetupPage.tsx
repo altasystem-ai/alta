@@ -129,7 +129,7 @@ function Ready({ session, lang, made, go }: { session: Session; lang: Lang; made
   const next = [
     ["telegram", "ready.phone", "ready.phoneLink", () => void telegram()],
     ["mac", "ready.system", "ready.systemLink", () => go("system")],
-    ["apps", "ready.apps", "ready.appsLink", () => go("apps")],
+    ["apps", "ready.apps", "ready.appsLink", () => go("charts")],
   ] as const;
   return (
     <div className="ready">

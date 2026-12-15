@@ -2,8 +2,8 @@
 // guide through the page's client, lists every step with its state and plays the current one (plan card, agreement,
 // run with its progress, sign-in, choice, proof). Nothing is decided here. The setup of the machine is FirstSetup.
 import { useEffect, useRef, useState } from "react";
-import type { JourneyView } from "@altasystem/ui-core";
-import { SHIPPED, chartGuide, installGuide, missingRequires, stepGuide, type Session } from "../journey/session";
+import { spaceClient, type AltaClient, type JourneyView } from "@altasystem/ui-core";
+import { SHIPPED, chartGuide, installGuide, installKey, missingRequires, stepGuide, type Session } from "../journey/session";
 import { tr, textIn, type Lang } from "../i18n/strings";
 
 type JourneyEl = HTMLElement & {
@@ -11,6 +11,7 @@ type JourneyEl = HTMLElement & {
   shipped?: readonly string[];
   view?: JourneyView;
   journey?: { get(): { game?: { caps?: Record<string, boolean> } } };
+  client?: AltaClient;
 };
 type Beat = { id: string; quest?: string; say?: { en?: string; fr?: string } };
 
@@ -25,7 +26,8 @@ export function ChartSetup({ session, lang, chart, step, space, go }: { session:
   useEffect(() => {
     let gone = false;
     (async () => {
-      if (step) return stepGuide(await session.client.game(false, [chart]), chart, step, space) ?? chartGuide(chart, space);
+      // The install quest of an instance of a space is served only when asked for as `<space>/<chart>`.
+      if (step) return stepGuide(await session.client.game(false, [installKey(chart, space)]), chart, step, space) ?? chartGuide(chart, space);
       let first: string[] = [];
       for (let i = 0; i < 4; i++) {
         const next = missingRequires(await session.client.game(false, [...first, chart]), chart);
@@ -59,6 +61,8 @@ export function ChartSetup({ session, lang, chart, step, space, go }: { session:
       setWritesOff(!session.demo && j.journey?.get().game?.caps?.setup === false);
     };
     j.addEventListener("alta-journey-change", onChange);
+    // Every request about an instance of a space names its space (an answer, a change, the drive).
+    if (space) j.client = spaceClient(session.client, space, { token: () => session.token ?? "" });
     // A chart Alta OS ships was agreed to with the setup.
     if (SHIPPED.includes(chart)) j.shipped = SHIPPED;
     j.onboarding = guide;
@@ -81,7 +85,7 @@ export function ChartSetup({ session, lang, chart, step, space, go }: { session:
       sizes.disconnect(); seen.disconnect(); window.removeEventListener("resize", fit);
       j.removeEventListener("alta-journey-change", onChange); j.remove(); el.current = null;
     };
-  }, [session, chart, guide]);
+  }, [session, chart, guide, space]);
 
   useEffect(() => { el.current?.setAttribute("heading", tr(lang, "setup.steps")); }, [lang]);
 

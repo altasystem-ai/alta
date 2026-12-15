@@ -23,6 +23,8 @@ export const SHIPPED: readonly string[] = ["alta-os", "flows-inngest", "core-age
 export const chartGuide = (chart: string, space?: string): unknown => ({
   schema: "alta.onboarding/0.3", beats: [{ id: chart, kind: "quest", quest: planUid(chart, space) }],
 });
+/** What the game is asked to serve for one chart's install: the chart, or `<space>/<chart>` for an instance of a space. */
+export const installKey = (chart: string, space?: string): string => (space && space !== "default" && space !== "machine" ? `${space}/${chart}` : chart);
 type ServedQuest = { uid?: string; from?: { chart?: string }; steps?: { id?: string; selector?: string }[] };
 /**
  * The guide of one step of a chart (a todo of System: do it again): one beat over the quest the server serves it in
