@@ -199,24 +199,28 @@ export const COMMANDS: readonly CommandSpec[] = [
     ],
     examples: [{ title: "The plan, nothing changed", command: "alta install morning-brief --values values.json", server: true }, { title: "Install it", command: "alta install morning-brief --values values.json --yes", server: true }, { title: "Install a chart from its folder", command: "alta install ./morning-brief --yes", server: true }, { title: "Install it in one space", command: "alta install social-posts --space atelier-nord --yes", server: true }, { title: "Install it in one project of a space", command: "alta install alta-architecture --space atelier-nord --project site --yes", server: true }],
     docs: `${DOCS_URL}/reference/cli/install` },
-  { verb: "upgrade", usage: "alta upgrade <chart|folder> [--values <file>] [--yes] [--replace-edited] [--server <url>] [--timeout <s>]",
+  { verb: "upgrade", usage: "alta upgrade <chart|folder> [--space <id>] [--project <id>] [--values <file>] [--yes] [--replace-edited] [--server <url>] [--timeout <s>]",
     summary: "a new revision of an installed release: the chart's current version, its values kept unless --values changes them; parts already there are kept, an agent whose files change is written again. Skipped when pinned; a lower version is refused (that is a rollback); stops when its agent files were edited by hand",
     args: [{ name: "chart|folder", required: true, description: "The id of an installed chart, or its folder: linted and copied again to ~/.local/share/alta/charts/local/<id>/ (the copy before goes to the archive), then upgraded." }],
     options: [
       { name: "values", type: "string", description: "A JSON file with the values to change; the others stay as the release has them." },
+      { ...SPACE_OPT, description: "The space of the release to upgrade (its id). Absent: the chart installed once per machine, else the one of default." },
+      { ...PROJECT_OPT, description: "The project of the release to upgrade, for a chart installed once per project." },
       { name: "yes", type: "flag", description: "The owner's yes: run the changes planned. Without it, nothing changes." },
       REPLACE_EDITED,
       ...SERVER_OPTS,
     ],
-    examples: [{ title: "Upgrade a release", command: "alta upgrade morning-brief --yes", server: true }, { title: "Upgrade from the chart's folder, after an edit", command: "alta upgrade ./morning-brief --yes", server: true }],
+    examples: [{ title: "Upgrade a release", command: "alta upgrade morning-brief --yes", server: true }, { title: "Upgrade from the chart's folder, after an edit", command: "alta upgrade ./morning-brief --yes", server: true }, { title: "Upgrade it in one project of a space", command: "alta upgrade alta-architecture --space atelier-nord --project site --yes", server: true }],
     docs: `${DOCS_URL}/reference/cli/upgrade` },
-  { verb: "rollback", usage: "alta rollback <chart> [<revision>] [--yes] [--replace-edited] [--server <url>] [--timeout <s>]",
+  { verb: "rollback", usage: "alta rollback <chart> [<revision>] [--space <id>] [--project <id>] [--yes] [--replace-edited] [--server <url>] [--timeout <s>]",
     summary: "goes back to an earlier revision of a release (the one before by default): a new revision with its version, values and files, kept on this machine when it was installed; prints the plan, runs it with --yes",
     args: [
       { name: "chart", required: true, description: "The id of an installed chart." },
       { name: "revision", required: false, description: "The revision to go back to (alta status --history <chart>); default: the one before the current." },
     ],
     options: [
+      { ...SPACE_OPT, description: "The space of the release to roll back (its id). Absent: the chart installed once per machine, else the one of default." },
+      { ...PROJECT_OPT, description: "The project of the release to roll back, for a chart installed once per project." },
       { name: "yes", type: "flag", description: "The owner's yes: run the changes planned. Without it, nothing changes." },
       REPLACE_EDITED,
       ...SERVER_OPTS,
@@ -706,7 +710,7 @@ export async function main(argv: string[], io: IO = { out: s => process.stdout.w
     const [id, rev] = pos;
     if (!id || pos.length > 2) return usage();
     if (rev !== undefined && !/^[1-9]\d{0,5}$/.test(rev)) { io.err("revision: a whole number from 1 (alta status --history <chart>)"); return EXIT.usage; }
-    return rollback(id, rev === undefined ? undefined : Number(rev), { yes: !!opt.yes, server: str(opt.server), timeout, replaceEdited: !!opt["replace-edited"] }, io);
+    return rollback(id, rev === undefined ? undefined : Number(rev), { yes: !!opt.yes, server: str(opt.server), timeout, replaceEdited: !!opt["replace-edited"], space: str(opt.space), project: str(opt.project) }, io);
   }
 
   if (verb === "status") {

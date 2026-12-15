@@ -370,6 +370,7 @@ ProjectKit {
   generate?: argv              the kit's adapter
   check: argv                  read only: exit 0 when the kit is in place and consistent
   marker: path                 a JSON file the kit writes in the folder, with its version
+  generated?: path             a file only `generate` writes (never `install`): the check needs it too
   hooks?: path                 set as the repository's core.hooksPath after the install
   tools: { <mind provider>: <tool word> }
   toolList?: { file, template } the tool list Alta seeds once, while it is still the template byte for byte
@@ -379,7 +380,8 @@ ProjectKit {
 
 The one kit is `alta-architecture` (commit `db6ee958a2adf3ed27e29d21e10f9626334e45ed`, version 4.2.1): `install`
 `python3 {kit}/scripts/install {path} --apply`, `generate` `python3 agents-structure/adapters/generate.py`, `check`
-the same with `--check`, marker `agents-structure/.alta.json`, hooks `agents-structure/hooks`, tool list
+the same with `--check`, marker `agents-structure/.alta.json`, generated `agents-structure/docs/agent-registry.md` (the
+kit's own `--check` reads the consistency of what is generated, not whether it was), hooks `agents-structure/hooks`, tool list
 `agents-structure/adapters/tools.json` (template `core/file-templates/tools.json`), tools `claude` → `claude-code`,
 `codex` → `codex`, `gemini` → `gemini-cli`.
 
