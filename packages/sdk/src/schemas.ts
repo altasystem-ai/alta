@@ -619,7 +619,7 @@ const ACTIVITY: Schema = obj({
   events: ACT_COUNT(),
   recent: arr(obj({
     at: str({ pattern: DEC_DATE }), name: str({ pattern: EVENT_NAME_PATTERN }), agent: str({ pattern: ACT_AGENT }), chart: str({ pattern: CHART_ID }),
-    run: str(), flow: str(), thread: str(), decision: str(),
+    run: str(), flow: str(), thread: str(), decision: str(), outcome: str(), by: str(),
   }, ["at", "name"], { additionalProperties: false }), { maxItems: ACTIVITY_MAX_RECENT }),
   words: obj({ en: str({ pattern: "\\S" }), fr: str({ pattern: "\\S" }) }, ["en", "fr"], { additionalProperties: false }),
 }, ["schema", "day", "tz", "at", "cap", "agents", "charts", "events", "recent", "words"], { additionalProperties: false });

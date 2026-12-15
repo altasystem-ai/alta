@@ -526,6 +526,22 @@
      "description": "The decision it is about."
     },
     {
+     "name": "recent.outcome",
+     "anchor": "activity-recent-outcome",
+     "depth": 1,
+     "type": "string",
+     "required": false,
+     "description": "A decision closed: its outcome."
+    },
+    {
+     "name": "recent.by",
+     "anchor": "activity-recent-by",
+     "depth": 1,
+     "type": "string",
+     "required": false,
+     "description": "A decision closed: who closed it."
+    },
+    {
      "name": "words",
      "anchor": "activity-words",
      "depth": 0,

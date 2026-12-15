@@ -94,8 +94,13 @@ ChartActivity {
   runs: { started, done, failed, cancelled }   flow.run.* of its flows
   decisions: { opened, closed }                decision.opened, decision.closed that name it
 }
-RecentEvent { at, name, agent?, chart?, run?, flow?, thread?, decision? }
+RecentEvent { at, name, agent?, chart?, run?, flow?, thread?, decision?, outcome?, by? }
+                                 outcome, by: of a decision.closed (its `outcome` and `by`)
 ```
+
+**A decision in the events.** A page names the decision of a `decision.` event by its title in the queue
+(alta-decisions-0.1: what waits and what closed in the last 7 days), with its chart and, once closed, its outcome and
+who closed it, and links to it; the id alone is shown when the queue no longer holds it.
 
 **The team.** The agents of the space's instances now are listed even when they did nothing (all counts 0); an agent
 that did something that day and has since left the space is listed too.

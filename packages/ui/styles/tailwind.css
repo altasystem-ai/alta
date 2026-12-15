@@ -492,6 +492,7 @@
 @custom-variant aui-part-row-note (& [data-part="row-note"]);
 @custom-variant aui-part-row-role (& [data-part="row-role"]);
 @custom-variant aui-part-row-runs (& [data-part="row-runs"]);
+@custom-variant aui-part-row-space (& [data-part="row-space"]);
 @custom-variant aui-part-row-state (& [data-part="row-state"]);
 @custom-variant aui-part-row-steps (& [data-part="row-steps"]);
 @custom-variant aui-part-row-summary (& [data-part="row-summary"]);

@@ -133,7 +133,7 @@ export interface ChartActivity {
   runs: { started: number; done: number; failed: number; cancelled: number };
   decisions: { opened: number; closed: number };
 }
-export interface RecentEvent { at: string; name: string; agent?: string; chart?: string; run?: string; flow?: string; thread?: string; decision?: string }
+export interface RecentEvent { at: string; name: string; agent?: string; chart?: string; run?: string; flow?: string; thread?: string; decision?: string; outcome?: string; by?: string }
 export interface Activity {
   schema: typeof ACTIVITY_SCHEMA;
   space?: string;
@@ -222,6 +222,8 @@ export function buildActivity(events: readonly ActivityEvent[], { space, day, tz
     const chart = str(e.data.chart) ?? (who ? chartOf(who) : undefined) ?? flowCharts[String(e.data.flow ?? "")];
     if (chart) r.chart = chart;
     for (const k of ["run", "flow", "thread", "decision"] as const) { const v = str(e.data[k]); if (v) r[k] = v; }
+    // A decision closed: how and by whom (facts of the queue, never words), so that a page says what was decided.
+    if (e.name === "decision.closed") for (const k of ["outcome", "by"] as const) { const v = str(e.data[k]); if (v) r[k] = v; }
     return r;
   });
   const list = [...agents.values()].sort((a, b) => b.messages - a.messages || a.agent.localeCompare(b.agent));

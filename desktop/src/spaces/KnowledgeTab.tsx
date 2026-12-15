@@ -94,7 +94,8 @@ export function KnowledgeTab(p: SpaceProps) {
 
 export const docHash = (space: string, id: string) => spacesHash({ view: "space", space, tab: "knowledge", doc: id });
 
-function BlockRow({ lang, space, block: b, writes, example, titles, disputed, held, changed }: {
+/** One block of the profile with the owner's gestures; the decision of a block (decisions-view.tsx) shows it too. */
+export function BlockRow({ lang, space, block: b, writes, example, titles, disputed, held, changed }: {
   lang: Lang; space: string; block: ProfileBlock; writes: KnowledgeSource; example: boolean; titles: Record<string, string>;
   disputed: DocumentRow[]; held: HeldRow[]; changed(): void;
 }) {

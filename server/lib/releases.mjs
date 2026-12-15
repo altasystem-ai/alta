@@ -1405,7 +1405,9 @@ export function installedCharts(host) {
     const r = release(id, scope);
     const c = r && typeof r.folder === "string" && readJson(join(r.folder, "chart.json"));
     if (!c || c.id !== id) continue;
-    const have = installed(scope === MACHINE ? DEFAULT_SPACE : scope);
+    // The system chart's runtime chart counts as there, as at its first install (ownRuntime): without it, the steps of
+    // an installed system chart opened on "Install <its runtime chart> first", not proven, its setup long finished.
+    const have = ownRuntime(c, installed(scope === MACHINE ? DEFAULT_SPACE : scope));
     const back = r.reason === "rollback" && typeof r.replaced?.version === "string" ? { rollback: { from: r.replaced.version } } : {};
     out.push({ chart: c, removing: !!r.removing, options: { change: "control", values: r.values, installed: have, ...back, bindings: releaseBindings(c, r, host), carries: carriesFor(c), runtime: boundRuntime(id) ?? undefined, sources: src, ...(host ? { host } : {}), repairPolicy, keep: keepOnRemove(c, scope), archive: archiveShown(id, scope), ...spacePlanOptions(c, scope, releaseBindings(c, r, host)), retired: retiredSince(r, c, scope) } });
   }

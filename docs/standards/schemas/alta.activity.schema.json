@@ -266,6 +266,14 @@
           "decision": {
             "type": "string",
             "description": "The decision it is about."
+          },
+          "outcome": {
+            "type": "string",
+            "description": "A decision closed: its outcome."
+          },
+          "by": {
+            "type": "string",
+            "description": "A decision closed: who closed it."
           }
         },
         "required": [

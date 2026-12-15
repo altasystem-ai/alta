@@ -46,7 +46,7 @@ Sur l'élément, ou sur une partie (`partie: attribut`). Une liste de valeurs es
 
 Chaque nœud stylable, en `[data-part="…"]`.
 
-`title` · `lead` · `note` · `loading` · `error` · `retry` · `empty` · `asking` · `asking-title` · `asking-count` · `asking-rows` · `asking-item` · `asking-row` · `asking-mark` · `asking-step` · `asking-run` · `asking-ask` · `asking-since` · `asking-answer` · `flows` · `columns` · `column` · `rows` · `row-item` · `row` · `row-name` · `row-title` · `row-summary` · `row-steps` · `row-last` · `row-last-state` · `row-last-when` · `mark` · `row-runs` · `start` · `add` · `add-command`
+`title` · `lead` · `note` · `loading` · `error` · `retry` · `empty` · `asking` · `asking-title` · `asking-count` · `asking-rows` · `asking-item` · `asking-row` · `asking-mark` · `asking-step` · `asking-run` · `asking-ask` · `asking-since` · `asking-answer` · `flows` · `columns` · `column` · `rows` · `row-item` · `row` · `row-name` · `row-title` · `row-space` · `row-summary` · `row-steps` · `row-last` · `row-last-state` · `row-last-when` · `mark` · `row-runs` · `start` · `add` · `add-command`
 
 ## Le styliser
 
