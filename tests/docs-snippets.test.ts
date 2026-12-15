@@ -185,8 +185,8 @@ describe("the marketplace and locality guides, replayed", () => {
   it("every output of the guide on signing an agent in to a site is what the commands print", () => {
     for (const [f, want] of Object.entries(replayBrowser() as Record<string, string>)) expect(want, f).toBe(readFileSync(join(SITE, f), "utf8"));
   }, 120_000);
-  it("every output of the guide on bundles is what the commands print", () => {
-    for (const [f, want] of Object.entries(replayBundle() as Record<string, string>)) expect(want, f).toBe(readFileSync(join(SITE, f), "utf8"));
+  it("every output of the guide on bundles is what the commands print", async () => {
+    for (const [f, want] of Object.entries(await replayBundle() as Record<string, string>)) expect(want, f).toBe(readFileSync(join(SITE, f), "utf8"));
   }, 120_000);
 });
 

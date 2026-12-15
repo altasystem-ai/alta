@@ -135,21 +135,48 @@ alta template space-starter
 
 Rien n'est installé. Le plan d'un bundle n'a aucune partie. Ses preuves sont générées : une vérification `chart` par membre non optionnel, donc aucune pour `morning-brief`. Un bundle ne déclare jamais de preuve à lui.
 
-Le risque et les lignes sur le réseau sont ceux du dossier seul, qui ne demande rien. Ce que le propriétaire accepte est calculé sur la machine, là où les membres sont connus : un seul accord qui additionne ce que demande chaque membre à installer, avec le risque le plus élevé, chaque besoin, ce qui sort de la machine et ce qui se répare seul.
+Le risque et les lignes sur le réseau sont ceux du dossier seul, qui ne demande rien. Ce que le propriétaire accepte est calculé sur la machine, là où les membres sont connus : un seul accord qui additionne ce que demande chaque membre à installer, avec le risque le plus élevé, chaque besoin, ce qui sort de la machine et ce qui se répare seul. L'étape suivante le montre.
 
 </Step>
 
 <Step title="L'installer dans un espace" id="install">
 
-Un bundle s'installe comme tout chart, dans l'espace qu'il sert : `alta install <bundle> --space <espace>` affiche le plan et n'installe rien, et `--yes` le lance. Les membres sont cherchés sur la machine, dans les dépôts de charts qu'elle connaît et parmi les dossiers de charts qui y ont été copiés.
+Un bundle s'installe comme tout chart, dans l'espace qu'il sert, et l'installation passe par le serveur d'Alta OS ([Installer un chart sur un Mac](/fr/start/first-install)) : `alta install <bundle> --space <espace>` affiche le plan et n'installe rien, et `--yes` le lance. Les membres sont cherchés parmi les charts que la machine a déjà : ceux récupérés d'un dépôt de charts (`alta pull <id>`, dans [Trouver et installer un chart](/fr/marketplace/find-and-install)) et les dossiers de charts qui y ont été copiés.
 
-Avec `--yes`, la release du bundle est enregistrée, puis une ligne dit ce qui est arrivé à chaque membre :
+Voici le plan de `alta install space-starter --space acme`, tel qu'un serveur de test l'affiche pour un Mac qui a les trois membres, dans un nouvel espace `acme` :
 
-| Ligne | Ce qu'elle veut dire |
+<!-- example: docs-site/.generated/bundle/install.txt -->
+```text [Sortie]
+(drawn from the CLI)
+```
+
+Après le risque, la ligne sur le réseau et les preuves du dossier, `members:` dit ce que l'installation fait de chaque membre :
+
+| Dans le plan | Ce que cela veut dire |
 |---|---|
-| `recorded, its install goes on` | le membre est installé comme sa propre instance de l'espace, avec son propre plan ; ce qui demande une réponse attend le propriétaire sur la page de ce membre |
-| `already here` | une version dans la plage du bundle est installée dans l'espace : rien n'est redemandé |
-| `not recorded (<raison>)` | la machine n'a pas ce chart (`no chart <id> here`) ou ne peut pas le faire tourner ; les autres continuent, et le bundle n'est pas prêt |
+| `installed by this bundle` | le membre est installé comme sa propre instance de l'espace, avec son propre plan ; ce qui demande une réponse attend le propriétaire sur la page de ce membre |
+| `already here (<version>)` | une version dans la plage du bundle est installée dans l'espace : rien n'est redemandé |
+| `blocked (<raison>)` | la machine ou l'espace refuse le membre, et le bundle avec lui |
+
+`consent:` est le seul accord que donne le propriétaire : ce qu'amène chaque membre, chaque besoin, le risque le plus élevé avec toutes ses raisons, les services en ligne, et ce qui est toujours demandé.
+
+Avec `--yes`, la release du bundle est enregistrée, puis chaque membre a sa ligne : `recorded, its install goes on`, ou `already here`. `alta install` installe aussi les membres optionnels : aucune option ne permet d'en laisser un de côté.
+
+Un membre bloqué grise le bundle : il n'est pas installable, et la première ligne du plan nomme chaque membre bloqué avec sa raison. Ici sur une machine qui n'a aucun des trois :
+
+<!-- example: docs-site/.generated/bundle/install-greyed.txt -->
+```text [Sortie]
+(drawn from the CLI)
+```
+
+Rien n'est enregistré, avec ou sans `--yes`, et la commande échoue.
+
+| La première ligne dit | Ce que cela veut dire |
+|---|---|
+| `<id> <plage> is not in the catalog here` | la machine n'a aucune version du membre dans la plage du bundle : récupérer d'abord le membre |
+| `<id> cannot be installed here (<raison>)` | le membre est refusé comme il le serait seul, pour une [raison](/fr/charts/concepts/conditions) telle que `RoleTaken` : un autre agent de l'espace a déjà le rôle qu'il donne |
+
+Un membre qui ne peut pas être enregistré une fois l'accord donné est dit `not recorded (<raison>)` : les autres continuent, le bundle n'est pas prêt, et la commande échoue.
 
 <Callout type="note">
 
@@ -174,6 +201,7 @@ Les trois membres de cette page sont des exemples : les services en ligne qu'ils
 | Le membre qui donne un rôle listé avant ceux qui l'exigent | Un membre dont le responsable vient plus loin dans la liste : son installation s'arrête |
 | Des plages qui suivent les membres (`^0.1.0`, `>=0.4.0 <1.0.0`) | Une version exacte : le bundle est périmé à chaque version d'un membre |
 | `optional` sur ce dont un service peut se passer | Tous les membres optionnels : le bundle est refusé |
+| Les membres sur la machine avant le bundle (`alta pull <id>`) | Le bundle d'abord : il est grisé tant qu'il manque un membre qu'il installe |
 | Une valeur, un besoin ou une connexion dans le membre qui s'en sert | Une section à lui dans le bundle : il est refusé |
 
 Le bundle et ses membres sont dans le dépôt, à `examples/chart-bundle/space-starter` et `examples/chart-agent/` : les blocs de cette page en sont tirés.
