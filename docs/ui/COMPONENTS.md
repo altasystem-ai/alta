@@ -823,7 +823,10 @@ signin"`; `row`: `data-state="done | now | todo | bad"`.
 **Events.** `alta-setup-change` `{ phase }`; `alta-setup-need` `{ kind, title }` when the person is needed (a sign-in,
 a window of the system, a step that keeps failing): the page may send a notification.
 
-**Props.** `onboarding` (the guide), `shipped` (the charts the interface ships), `begin()` (from `start` to the first
+**Props.** `onboarding` (the guide), `shipped` (the charts the interface ships), `uses` (what the charts use,
+`setupUses()` of `@altasystem/ui-core`: said on the list before the agreement under "What it uses", each need under
+its need step's title with its provider, connected or connected while adding; a need a question asks has "Change",
+which goes back to that question), `begin()` (from `start` to the first
 question), `made` (read only: the name, the icon and the facts of the card). Attribute: `heading`. Slot `made`: the
 page's own view in place of the card of what is being made (a chart's `alta-chart-preview`); it is given `answers`
 (by step) and `host` at each draw.
@@ -843,27 +846,35 @@ words; the part to install is a list, each state a word.
 
 ## 27. Chart catalog `alta-chart-catalog`
 
-**Purpose.** What the agent can do next: the charts added on this machine, the one chart put forward, and the catalog
-by category (RFC 0019).
+**Purpose.** What the agent can do next: three tabs, Discover (the one chart put forward and the catalog by category,
+RFC 0019), Added (the charts added on this machine, each with its state in a word) and Updates (those with a newer
+version in the catalog), and a search that filters the tab shown.
 
 **Renders.** `catalogView()` of `@altasystem/ui-core` over a `SystemSource`: the system document (alta.system/1) for
 the state of each chart added, in a word; `GET /api/charts` for the cards (`title`, `summary`, `why`, `icon`,
-`categories`, `status`, `off`). The suggested chart is the first listed, not added, addable chart with a `why`. A card
-says in one grey line why this machine cannot take it (`off`, the server's sentence), else what it connects, else its
-size, else the service it goes through. An announced chart (`status: "soon"`) is dashed and cannot be added. Icons are
-read with the token (`SystemSource.file`) and shown from a blob.
+`categories`, `status`, `off`, `uses`, `update`). The tabs say how many charts Added and Updates hold. The suggested
+chart is the first listed, not added, addable chart with a `why`. A card of Discover says what the chart uses
+(`useChips()`: one chip per need, named by the provider it goes with here, and per connector it requires; ticked when
+already connected, dashed when connected while adding the chart), else in one grey line why this machine cannot take
+it (`off`, the server's sentence), else what it connects, its size or the service it goes through; a legend under the
+cards says what the chips mean. A card of Added says its state, one of Updates the versions and whether the update
+waits for the next automatic one or its automatic updates are off. An announced chart (`status: "soon"`) is dashed and
+cannot be added. Icons are read with the token (`SystemSource.file`) and shown from a blob.
 
-**States.** Host: `loading | ready | error`. `card`: `data-soon`, `data-off`; `line`: `data-line="off | signins |
-size | service | local"`; `mac-word`: `data-health`.
+**States.** Host: `loading | ready | error`, `data-tab`. `card`: `data-soon`, `data-off`; `line`: `data-line="off |
+signins | size | service | local"`; `chip`: `data-connected`; `update`: `data-update="due | pinned"`; `mac-word`:
+`data-health`.
 
 **Events.** `alta-chart-add` `{ chart }` (the big card's button, an addable card), `alta-chart-open` `{ chart }` (a
-chart added), `alta-chart-system` (the link to System), `alta-chart-filter` `{ category }`.
+card of Added or Updates), `alta-chart-system` (the link to System, under Added), `alta-chart-tab` `{ tab }`,
+`alta-chart-filter` `{ category }`.
 
 **Props.** `source` (a `SystemSource`), `refresh()`, `view` (read only). Attributes: `agent` (the main agent's name:
-"Add to Nova"), `category`.
+"Add to Nova"), `tab` (`added`, `updates`; none: Discover), `category`.
 
-**Accessibility.** The filters are a group of toggle buttons (`aria-pressed`); the search is a labelled search field;
-a card that cannot be added is `aria-disabled`.
+**Accessibility.** The tabs are a `tablist` (arrow keys move between them); the filters are a group of toggle buttons
+(`aria-pressed`); the search is a labelled search field; a card that cannot be added is `aria-disabled`; each chip
+says in its title whether it is connected.
 
 ## 28. Chart preview `alta-chart-preview`
 

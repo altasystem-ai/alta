@@ -57,6 +57,7 @@ export function requiredCapabilities(chart: unknown, bindings: Record<string, st
     const allow = arr(isObj(perm.tools) ? perm.tools.allow : undefined).map(String);
     if (allow.some(t => multi.includes(t))) need("multi-agent", `${at}.permissions.tools.allow`);
     if (allow.includes("web.browse")) need("browser", `${at}.permissions.tools.allow`);
+    if (allow.includes("phone.see") || allow.includes("phone.act")) need("phones", `${at}.permissions.tools.allow`);
     if (isObj(perm.exec) && perm.exec.mode === "allowlist") need("exec.allowlist", `${at}.permissions.exec`);
     if (typeof a.channel === "string") need("channel", `${at}.channel`, needOptional(a.channel));
     else if (isObj(a.channel) && a.channel.kind !== "none") need("channel", `${at}.channel`);
@@ -135,6 +136,7 @@ export const CAP_WORDS: Readonly<Record<RuntimeCapability, { need: Text2; cannot
   "mind.choice": { need: { en: "a mind per agent", fr: "un esprit par agent" }, cannot: { en: "cannot give each its own", fr: "ne sait pas en donner un à chacun" } },
   "mind.local": { need: { en: "a model on the machine", fr: "un modèle sur la machine" }, cannot: { en: "cannot use one", fr: "ne sait pas s'en servir" } },
   transcription: { need: { en: "voice notes transcribed on the machine", fr: "des messages vocaux transcrits sur la machine" }, cannot: { en: "cannot transcribe them there", fr: "ne sait pas les y transcrire" } },
+  phones: { need: { en: "a phone driven by an agent", fr: "un téléphone piloté par un agent" }, cannot: { en: "cannot reach a phone", fr: "ne sait pas joindre un téléphone" } },
 };
 
 /** What installing on this runtime does with each required capability. */

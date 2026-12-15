@@ -34,7 +34,8 @@
     "exec.allowlist": "none",
     "mind.choice": "none",
     "mind.local": "none",
-    "transcription": "none"
+    "transcription": "none",
+    "phones": "none"
   },
   "provides": {
     "mind": [],

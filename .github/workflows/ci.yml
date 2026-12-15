@@ -173,6 +173,12 @@ jobs:
     if: ${{ needs.preflight.outputs.engine == 'true' }}
     runs-on: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('["self-hosted", "macOS", "ARM64", "alta-mini"]') || 'macos-latest' }}
     timeout-minutes: 30
+    # One Mac takes these jobs. On a push to main, a newer commit replaces this suite's run still waiting for the Mac
+    # (a running one finishes): the Mac keeps up with main, Linux still checks every commit, and the nightly run
+    # covers the last commit of the day. Other events keep their own group.
+    concurrency:
+      group: engine-macos-${{ matrix.suite }}-${{ github.event_name == 'push' && github.ref || github.run_id }}
+      cancel-in-progress: false
     strategy:
       fail-fast: false
       matrix:

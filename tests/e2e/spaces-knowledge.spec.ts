@@ -269,4 +269,33 @@ test.describe("on a machine of its own", () => {
     await expect(pfr.locator('[data-part="more"]')).toHaveText(/^Afficher \d+ de plus$/);
     await fr.close();
   });
+
+  test("the search by meaning turned on through its plan card, a document found by meaning, then turned off", async ({ page }) => {
+    test.setTimeout(60_000);
+    const errors = errorsOf(page);
+    // A cloud provider's key where the memory keeps it (the fake alta-memory-key reads the same file).
+    mkdirSync(join(home, ".gbrain"), { recursive: true });
+    writeFileSync(join(home, ".gbrain/config.json"), JSON.stringify({ openai_api_key: "sk-fake-good-e2e-meaning-0000" }));
+    expect((await api("POST", "/api/spaces/bakery/documents", { kind: "owner.note", title: "Mornings", body: "Croissant and pain au chocolat from 7." })).status).toBe(201);
+    await page.goto(`${BASE}/?t=${TOKEN}#spaces/bakery/knowledge`);
+    await expect(page.locator('[data-part="search-mode"]')).toHaveText("Search by words.");
+    await page.locator('[data-part="meaning-toggle"]').click();
+    await page.getByRole("radio", { name: /OpenAI, online/ }).check();
+    await page.getByRole("button", { name: "Read the plan" }).click();
+    await expect(page.locator('[data-part="meaning-notice"]')).toContainText("sent to OpenAI online");
+    await page.locator('[data-part="meaning-agree"]').click();
+    await expect(page.locator('[data-part="meaning-done"]')).toHaveText("The search by meaning is on. The documents are indexed in the background.");
+    await expect(page.locator('[data-part="search-mode"]')).toHaveText("Search by words and by meaning, with OpenAI online.");
+    // Indexed behind, a moment later: the route finds it by meaning then.
+    await expect.poll(async () => (await api("GET", "/api/spaces/bakery/documents?q=pastry")).body.rows.map((r: { title: string; found?: string }) => `${r.title} ${r.found}`), { timeout: 15_000 }).toContain("Mornings meaning");
+    await page.locator('.kn-search input[name="q"]').fill("pastry");
+    await page.locator(".kn-search").getByRole("button", { name: "Search" }).click();
+    await expect(rows(page).first()).toContainText("Mornings");
+    await expect(rows(page).first().locator('[data-part="found"]')).toHaveText("Found by meaning");
+    // Off: the card, the agreement, the search by words again.
+    await page.locator('[data-part="meaning-toggle"]').click();
+    await page.locator('[data-part="meaning-agree"]').click();
+    await expect(page.locator('[data-part="search-mode"]')).toHaveText("Search by words.");
+    expect(errors).toEqual([]);
+  });
 });

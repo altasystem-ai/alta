@@ -634,5 +634,21 @@
    "kind": "automation",
    "id": "by-hand"
   }
+ ],
+ "phones": [],
+ "defaults": [
+  {
+   "kind": "mind",
+   "tier": "strong",
+   "follow": [
+    {
+     "instance": "default/morning-brief",
+     "need": "mind",
+     "provider": "claude",
+     "tier": "strong"
+    }
+   ],
+   "own": []
+  }
  ]
 }

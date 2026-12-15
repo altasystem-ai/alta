@@ -1,15 +1,15 @@
 {
   "schema": "alta.chart/0.1",
   "id": "google-tools",
-  "version": "0.2.3",
+  "version": "0.2.4",
   "kind": "package",
   "title": {
     "en": "Google tools",
     "fr": "Outils Google"
   },
   "summary": {
-    "en": "Gmail and Google Calendar over MCP for any agent, through gog: read mail and events, never send.",
-    "fr": "Gmail et Google Agenda en MCP pour tout agent, par gog : lire les mails et les événements, jamais envoyer."
+    "en": "Gmail and Google Calendar over MCP for any agent, through gog: read mail and events, never send. Search Console and Google Analytics on request, read only.",
+    "fr": "Gmail et Google Agenda en MCP pour tout agent, par gog : lire les mails et les événements, jamais envoyer. Search Console et Google Analytics sur demande, en lecture seule."
   },
   "author": "Alta",
   "license": "FSL-1.1-ALv2",
@@ -56,8 +56,8 @@
         "id": "google",
         "name": "Google",
         "purpose": {
-          "en": "Reads the owner's Gmail and Google Calendar for the agents (read only by default).",
-          "fr": "Lit le Gmail et le Google Agenda du propriétaire pour les agents (lecture seule par défaut)."
+          "en": "Reads the owner's Gmail and Google Calendar for the agents (read only by default); when the owner adds them, the Search Console figures of the owner's sites and the Google Analytics visits by source, read only.",
+          "fr": "Lit le Gmail et le Google Agenda du propriétaire pour les agents (lecture seule par défaut) ; quand le propriétaire les ajoute, les chiffres Search Console de ses sites et les visites Google Analytics par source, en lecture seule."
         },
         "homepage": "https://myaccount.google.com/permissions",
         "hosts": [
@@ -71,7 +71,8 @@
         "data": [
           "messages",
           "calendar",
-          "identifiers"
+          "identifiers",
+          "usage"
         ]
       }
     ]
@@ -135,14 +136,14 @@
         "accounts": [
           {
             "name": "Google",
-            "how": "alta-google connect --email <address> (the onboarding's Operator step runs it)"
+            "how": "alta-google connect --email <address> (the onboarding's Operator step runs it); Search Console and Analytics: alta-google connect --search-console --analytics"
           }
         ]
       },
       "config": {
         "dir": "~/.config/alta/google"
       },
-      "description": "Gmail and Google Calendar over MCP for any agent, through gog: read mail and events, never send."
+      "description": "Gmail and Google Calendar over MCP for any agent, through gog: read mail and events, never send. Search Console and Google Analytics on request, read only (alta-google searchconsole, alta-google analytics)."
     }
   },
   "parts": [],

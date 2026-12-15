@@ -2024,7 +2024,9 @@
                           "knowledge.write",
                           "knowledge.propose",
                           "project.list",
-                          "project.read"
+                          "project.read",
+                          "phone.see",
+                          "phone.act"
                         ]
                       },
                       {
@@ -2087,7 +2089,9 @@
                           "knowledge.write",
                           "knowledge.propose",
                           "project.list",
-                          "project.read"
+                          "project.read",
+                          "phone.see",
+                          "phone.act"
                         ]
                       },
                       {
@@ -2706,6 +2710,7 @@
             "alta.disconnect",
             "service.restart",
             "database.create",
+            "knowledge.meaning",
             "model.pull",
             "signin.refresh",
             "channel.reconnect",

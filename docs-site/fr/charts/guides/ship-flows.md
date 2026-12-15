@@ -85,6 +85,20 @@ Une étape qui propose plusieurs choses (des idées, des titres, des brouillons)
 
 `agreeable: true` sur une relecture permet au propriétaire d'y répondre oui désormais, dans les limites qu'il fixe (un nombre par jour, semaine ou mois, et une date de fin à 90 jours au plus). Un chart ne donne jamais ce oui : il permet seulement au propriétaire de l'offrir. `alta lint` refuse `agreeable` sur une étape qui n'est pas une relecture, et sur une relecture suivie, avant la personne suivante, d'une étape qui dépense sur un service payant (`flow.agreeable`). Une nouvelle version du flow met fin à chacun de ces oui. L'exemple complet est `examples/flow/weekly-posts` ; le format est [alta.decisions/0.1](/reference/advanced/specs/alta-decisions-0.1) (en anglais).
 
+## 7. Laisser un agent piloter un téléphone
+
+Une étape d'agent peut piloter un téléphone appairé au runtime de la machine, seulement à travers les garde-fous du moteur. L'étape nomme le téléphone, les apps où l'agent peut agir, combien d'actes il a, et les textes que le propriétaire a acceptés ; ses `tools` nomment `phone.see` et `phone.act`, que le chart de l'agent autorise (les deux sont réservés aux charts d'Alta pour l'instant) :
+
+```json [flows/post-video/flow.json]
+{ "id": "approve", "by": "human", "ask": "review", "after": ["caption"], "reads": ["caption"],
+  "verdict": { "back": "caption" } },
+{ "id": "post", "by": "agent", "agent": "social", "brief": "briefs/post.md", "after": ["approve"],
+  "reads": ["caption"], "tools": ["phone.see", "phone.act"], "timeout": "20m",
+  "phone": { "node": { "from": "phone" }, "apps": ["com.example.video"], "acts": 40, "covers": "caption" } }
+```
+
+L'étape `caption` écrit `covers.json` dans son dossier, `{ "texts": ["Lumière du matin sur la baie"] }`, et la relecture du propriétaire vient après : l'agent ne peut taper que ces textes, mot pour mot, jamais dans un champ de mot de passe ou de code. Pendant l'étape, le moteur prête le téléphone à l'agent ; à la fin, il le reprend. Chaque acte demande un regard neuf (`phone.see`), compte dans `acts` et va dans le journal du run. Depuis l'écran d'accueil du téléphone, l'agent peut seulement ouvrir une des apps de l'étape ; un écran hors de ces apps arrête l'étape, et le run dit pourquoi. `alta lint` vérifie le champ (`flow.phone`) ; le format est [alta.flow/0.1](/reference/advanced/specs/alta-flow-0.1) §4.1 (en anglais).
+
 <NextSteps :items="[
   { title: 'Dire ce qui se passe avec des événements', text: 'Déclarer des événements, les dire depuis du code, un flow ou un terminal, et régler le rythme des démarrages.', link: '/fr/charts/guides/emit-events', kind: 'guide' },
   { title: 'alta.flow/0.1', text: 'Le format d\'un flow : étapes, verdicts, déclencheurs (en anglais).', link: '/reference/advanced/specs/alta-flow-0.1', kind: 'reference' },

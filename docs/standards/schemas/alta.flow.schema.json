@@ -714,7 +714,8 @@
                 "exec.allowlist",
                 "mind.choice",
                 "mind.local",
-                "transcription"
+                "transcription",
+                "phones"
               ]
             },
             "description": "An agent step: the runtime capabilities it needs (alta-runtime §2.1)."
@@ -763,6 +764,66 @@
             ],
             "additionalProperties": false,
             "description": "An agent step only: the blocks of the space's profile that must hold when the step would start; until they do, the step is `asking` (note `block:<key>`) and the run waits for the owner."
+          },
+          "phone": {
+            "type": "object",
+            "properties": {
+              "$comment": {
+                "type": "string",
+                "description": "A note; ignored."
+              },
+              "node": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9 ._:-]{0,63}$"
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "from": {
+                        "type": "string",
+                        "pattern": "^[a-z][a-z0-9-]{0,31}$",
+                        "description": "The text or choice input of the run that names the phone."
+                      }
+                    },
+                    "required": [
+                      "from"
+                    ],
+                    "additionalProperties": false
+                  }
+                ],
+                "description": "The phone: its id or its name as the runtime knows it, or `{ \"from\": \"<input>\" }`, a text or choice input of the run."
+              },
+              "apps": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-zA-Z][a-zA-Z0-9_]{0,63}(\\.[a-zA-Z][a-zA-Z0-9_]{0,63}){1,7}$"
+                },
+                "minItems": 1,
+                "maxItems": 8,
+                "uniqueItems": true,
+                "description": "The Android package ids the agent may act in, 1 to 8 (`com.example.app`). From the home screen it may only open one of them; on any other screen the step stops and the owner is asked."
+              },
+              "acts": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 200,
+                "description": "How many acts the step lends: 1 to 200, 40 by default. Every act needs a look of its own (`phone.see`)."
+              },
+              "covers": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9-]{0,31}$",
+                "description": "A name the step reads whose folder holds `covers.json` (`{ \"texts\": [ … ] }`), or a file input that is one: the only texts the agent may type, exactly as written. It holds what the owner agreed: an input, or a name a person's review came after. Without it, nothing is typed."
+              }
+            },
+            "required": [
+              "node",
+              "apps"
+            ],
+            "additionalProperties": false,
+            "description": "An agent step only: the one phone the agent drives during the step, through the engine's guards (RFC 0036). The step names `phone.see` and `phone.act` in `tools`; the engine lends the phone while the step runs and takes it back when it ends."
           }
         },
         "required": [

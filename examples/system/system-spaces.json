@@ -5,6 +5,7 @@
   "repair": "auto",
   "alert": { "status": "ready", "provider": "telegram" },
   "setup": { "done": true, "at": "2026-12-01T09:00:00Z", "steps": 8, "left": 0 },
+  "defaults": [],
   "spaces": [
     { "id": "default", "title": "This machine", "sync": "unknown", "health": "unknown", "roles": {} },
     {

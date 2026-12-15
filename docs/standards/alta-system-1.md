@@ -3,7 +3,7 @@
 Code: `core/system/document.ts` (the types, the closed lists, the table from the conditions to health, the roll-up,
 the object ids, `systemProblems` and `checkSystem`), `packages/sdk/src/schemas.ts` (the JSON Schema
 `docs/standards/schemas/alta.system.schema.json`), `core/system/connections.ts` (the machine's connections and its
-first setup, RFC 0031). Tests: `tests/system-document.test.ts`, `tests/system-lint.test.ts`, `tests/connections.test.ts`.
+first setup, RFC 0031), `core/system/defaults.ts` (the machine's default provider of each kind of account). Tests: `tests/system-document.test.ts`, `tests/system-lint.test.ts`, `tests/connections.test.ts`, `tests/system-binding.test.ts`.
 Examples: `examples/system/system.json`, `examples/system/system-spaces.json` (a machine of two spaces).
 
 Status: **alpha**. This format can still change before its 1.0; a change follows the versioning rules of the project
@@ -71,7 +71,7 @@ With `--demo`, the route serves the demo document `content/demo/system.demo.json
 ```json
 { "format": "alta.system/1", "at": "2026-12-07T13:40:00Z", "target": "mac-mini", "repair": "auto",
   "alert": { "status": "ready", "provider": "telegram" }, "spaces": [ … ], "releases": [ … ], "connections": [ … ],
-  "setup": { "done": true, "at": "2026-11-28T10:42:00Z", "steps": 8, "left": 0 }, "outside": [ … ], "todo": [ … ] }
+  "setup": { "done": true, "at": "2026-11-28T10:42:00Z", "steps": 8, "left": 0 }, "defaults": [ … ], "outside": [ … ], "todo": [ … ] }
 ```
 
 | Field | Required | Rule |
@@ -85,8 +85,10 @@ With `--demo`, the route serves the demo document `content/demo/system.demo.json
 | `releases` | yes | one entry per installed chart instance (section 3), possibly empty |
 | `connections` | yes | what the machine is connected to: its channels, sources and accounts (section 3b), possibly empty |
 | `setup` | yes | how far the machine's first setup is, and whether it was ever done (section 3c) |
+| `defaults` | yes | which provider each kind of account goes to by default, who follows it and who keeps their own (section 3d), possibly empty |
 | `outside` | no | what the runtime holds with no owner label (section 7) |
 | `todo` | yes | what is left to do (section 6), possibly empty |
+| `phones` | no | the phones paired to the machine's runtime (section 3e); absent when it reaches none or cannot tell |
 
 `alert` is read from the owner's alert file (`~/.config/alta/alert.json`, [alta-chart-0.1](alta-chart-0.1.md) §13
 "Telling"), its channel only, never the destination nor where the token is kept:
@@ -283,11 +285,13 @@ knowledge: {
               change?: true, reason?: "SealInvalid" | "NoDeclarer", since } ]
   documents: { total, stale, disputed, bytes }
   search: "words" | "meaning"
+  meaning?: { provider: "ollama" | "openai" | "voyage", since?, pending }   with search meaning only
   full?: true
 }
 ```
 
-`state` is `blockState` of the profile (`core/knowledge/profile.ts`), the seal checked: a confirmed text whose seal does
+`search` is `meaning` once the owner turned the search by meaning of the space on (alta-knowledge-0.1 §4); `meaning`
+then says its provider, since when, and how many documents still wait to be sent to it (`pending`). `state` is `blockState` of the profile (`core/knowledge/profile.ts`), the seal checked: a confirmed text whose seal does
 not hold is `proposed` with `reason: "SealInvalid"`; `NoDeclarer` is a block no chart of the space declares any more.
 `change` is only on a confirmed block a newer proposal waits beside. `since` is when the block came to its state (the
 confirmation, the proposal, the last decline or clear, else when the space's knowledge was made). `documents` counts
@@ -372,6 +376,75 @@ setup: { done: boolean, at?: ISO date, steps: number, left: number }
 The server keeps the moment in its own state, `~/.local/state/alta/setup.json` (`{ doneAt }`, mode 600), written once,
 the first time it writes a document whose setup is done, and never rewritten (`setupState`, `readSetupDone`). A menu
 hides the first setup when `setup.done` is true, without computing anything. Every problem is `system.setup`.
+
+## 3d. Defaults
+
+Proposal: RFC 0031 §6. Code: `core/system/defaults.ts` (`defaultRows`, `machineDefault`, `bindingChoices`,
+`defaultsProblems`).
+
+Which provider each kind of account goes to by default on this machine, which instances follow that default and which
+keep their own, and why: what a settings page shows as "which does what" and "an agent on its own". The server builds
+the rows from the release records, the owner's answers file and the spaces file; a page never computes them.
+
+```
+defaults: [ {
+  kind: "mind" | "browser" | "embeddings" | "database" | "speech" | "transcription"
+  provider?: <provider id>                       the machine's default of the kind; absent: none chosen yet
+  tier?: "light" | "mid" | "strong" | "strongest" a mind: the tier every need that follows asks for, when they agree
+  follow: [ { instance, need, provider, tier? } ]   the needs that follow the default
+  own: [ { instance, need, provider, tier?, why } ] the needs that keep their own provider
+} ]
+```
+
+| Field | Required | Rule |
+|---|---|---|
+| `kind` | yes | a need kind whose connections are accounts (`DEFAULT_KINDS`: every kind but `channel`, whose default is the channel's own page); each kind once, in the order of the need kinds |
+| `provider` | no | a provider of the kind: the owner's answer ([alta-chart-0.1](alta-chart-0.1.md) §4a, the answers file), else the binding of the kind the `default` space keeps ([alta-spaces-0.1](alta-spaces-0.1.md)) |
+| `tier` | no | a mind only: the tier of `MIND_TIERS` every need of `follow` asks for, when there is one |
+| `follow` | yes | each need bound to a provider that neither keeps its own nor pins it; bound to `provider` when there is one |
+| `own` | yes | each need bound to a provider that keeps its own, with `why` (below) |
+| `instance` | yes | `<space or machine>/<chart>[@<project>]`, a release of the document |
+| `need` | yes | the need's id in its chart; an instance and a need listed once in a row |
+| `provider` (of a need) | yes | the provider its release is bound to, of the row's kind |
+| `tier` (of a need) | no | a mind that asks for a tier (no pinned `model`): the tier it asks for, `mid` when it says none |
+| `why` | `own` only | `pinned` its chart allows one provider of the whole table or pins a `model`; `ask` its chart says `reuse: "ask"`; `space` its space (other than the machine) has its own default of the kind, or `default` has another than the machine's; `picked` it is bound to another provider than the default |
+
+A row is listed when the kind has a default or a need bound to one of its providers. A need bound to `none` (an
+optional need left out) is in neither list.
+
+A change of a default is planned and agreed to by the owner, never computed by a page
+([runs-routes-checks](runs-routes-checks.md), `POST /api/system/binding/plan`, `POST /api/system/binding`; the CLI
+`alta system bind <kind> <provider>`): the owner's answer is written (and the `default` space's binding of the kind,
+when it keeps one), then every instance of `follow` gets a new revision bound to the new provider, through the same
+plan as a change of one chart's need ([alta-chart-0.1](alta-chart-0.1.md) §14). The instances of `own` keep theirs.
+
+Every problem is `system.defaults`; a value outside a closed list (`kind`, `tier`, `why`) is `system.status`, an
+unknown key `system.key`.
+
+## 3e. Phones
+
+Proposal: RFC 0036 (`rfcs/0036-phones.md`). Code: `core/phones/phone.ts` (`phoneRows`, `phonesProblems`),
+`server/system/document.mjs` (`observePhones`).
+
+The devices paired to the machine's runtime whose screen an agent of a step may drive (alta-flow-0.1 §4.1), for a
+settings page that lists them. The server reads them through the adapter's verb `phones`
+([alta-runtime-0.1](alta-runtime-0.1.md) §3.3, read only) at each round; a page never asks the runtime.
+
+```
+phones: [ { id, name, model?, connected: boolean, accessibility: boolean, lastSeen?: ISO date } ]
+```
+
+| Field | Rule |
+|---|---|
+| `id` | the runtime's id of the device, 128 characters at most, each once |
+| `name` | its name, as the owner gave it on the device or the runtime, 64 characters at most |
+| `model` | its model, as the device says it |
+| `connected` | reachable now |
+| `accessibility` | it can be seen and acted on: the owner turned its screen control on (OpenClaw: the Android app's Accessibility Control) |
+| `lastSeen` | when it was last connected or seen |
+
+Absent when the runtime has no verb `phones`, fails, or cannot tell; `[]` when it answers none. Never an address, an
+account or what the screen shows. Every problem is `system.phone`, an unknown key `system.key`.
 
 ## 4. Objects
 
@@ -515,7 +588,9 @@ document by its `format` and checks it with the same function.
 | `system.todo-step` | a `step` that is not a generated step id, or one space, chart and step listed twice |
 | `system.diff` | a `synced` object whose `wanted` and `seen` differ |
 | `system.connection` | the document's `connections` (section 3b): an id that does not follow the grammar or is listed twice, a `provider`, `chart` or `space` the id does not name, a provider's kind or `can` that is not its row's, a direction its kind does not have or listed twice, `uses` outside `can`, `health`, `reason`, `from`, `uses` or `usedBy` on a row that is not connected, `from` missing on one that is, an instance that is no release of the document, a `detail` too long or that looks like an address or a token; a todo's `connection` that is no id of `connections` |
+| `system.phone` | the document's `phones` (section 3e): not a list, an id missing or listed twice, a name or a model too long, `connected` or `accessibility` not a boolean, `lastSeen` not a date |
 | `system.setup` | the document's `setup` (section 3c): `done` not a boolean, `steps` or `left` not a whole number, `left` above `steps`, `at` missing when done or given when not |
+| `system.defaults` | the document's `defaults` (section 3d): not a list, a row that is not an object, a kind listed twice, a `provider` that is not of the row's kind, a `tier` on a kind other than a mind, `follow` or `own` not a list, an `instance` that does not follow the grammar or is no release of the document, a `need` that is not a need id, an instance and a need listed twice in a row, a need bound to a provider of another kind, a need of `follow` bound to another provider than the row's |
 
 Each rule has its fix and its section on the errors page of the docs (`packages/sdk/src/rules.ts`).
 

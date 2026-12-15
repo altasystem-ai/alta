@@ -22,6 +22,7 @@ import { textIn, type Lang } from "../i18n/strings";
 import type { SpaceProps } from "./props";
 import { t } from "./strings-knowledge";
 import { knowledgeSourceOf } from "./knowledge-source";
+import { KnowledgeMeaning } from "./KnowledgeMeaning";
 import { blockGestures, blockLook, disputing, heldFor } from "./knowledge-model";
 import { dayOf, Refused, StatusMark, useSend, whoWords } from "./knowledge-parts";
 import "./knowledge.css";
@@ -203,7 +204,7 @@ function Text({ label, text, meta, part, fresh }: { label?: string; text: string
 
 type Open = "note" | "file" | undefined;
 
-function Documents({ lang, source, space, example, writes, blocks, changed, n }: SpaceProps & { writes: KnowledgeSource; blocks: ProfileBlock[]; changed(): void; n: number }) {
+function Documents({ lang, source, space, example, writes, blocks, changed, n, client, refresh }: SpaceProps & { writes: KnowledgeSource; blocks: ProfileBlock[]; changed(): void; n: number }) {
   const [q, setQ] = useState("");
   const [query, setQuery] = useState<DocumentQuery>({});
   const [page, setPage] = useState<{ rows: DocumentRow[]; total: number; next?: number }>();
@@ -250,7 +251,7 @@ function Documents({ lang, source, space, example, writes, blocks, changed, n }:
       {open === "file" && <AddFile lang={lang} space={space.id} writes={writes} onCancel={() => setOpen(undefined)} onDone={id => added(t(lang, "file.done"), id)} />}
       <form className="kn-search" role="search" onSubmit={search}>
         <label className="spaces-field kn-q">
-          <span className="spaces-label">{t(lang, "docs.search")}</span>
+          <span className="spaces-label">{t(lang, space.knowledge?.search === "meaning" ? "docs.searchMeaning" : "docs.search")}</span>
           <input name="q" type="search" value={q} autoComplete="off" maxLength={200} onChange={e => setQ(e.target.value)} />
         </label>
         <button type="submit" className="spaces-button">{t(lang, "docs.searchGo")}</button>
@@ -279,6 +280,7 @@ function Documents({ lang, source, space, example, writes, blocks, changed, n }:
         </div>
       </form>
       <p className="spaces-hint">{t(lang, "docs.searchHint")}</p>
+      <KnowledgeMeaning lang={lang} space={space} example={example} client={client} refresh={refresh} />
       {failed ? <Refused lang={lang} e={new AltaError(0, failed)} />
         : !shown ? <p aria-busy="true">{t(lang, "loading")}</p>
         : shown.length === 0 ? <p className="kn-muted" data-part="no-docs">{query.q ? t(lang, "docs.noneFound") : t(lang, "docs.none")}</p>
@@ -290,7 +292,7 @@ function Documents({ lang, source, space, example, writes, blocks, changed, n }:
                   <a className="kn-row" href={docHash(space.id, r.id)}>
                     <span className="kn-row-title">{r.title}</span>
                     <StatusMark lang={lang} status={r.status} confirmed={r.confirmed} />
-                    <span className="kn-row-meta">{r.kind} · {whoWords(r, lang)} · {dayOf(r.at, lang)}</span>
+                    <span className="kn-row-meta">{r.kind} · {whoWords(r, lang)} · {dayOf(r.at, lang)}{r.found === "meaning" && <> · <span data-part="found">{t(lang, "found.meaning")}</span></>}</span>
                     {r.excerpt && <span className="kn-row-excerpt">{r.excerpt}</span>}
                   </a>
                 </li>

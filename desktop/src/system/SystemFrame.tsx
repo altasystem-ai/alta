@@ -11,6 +11,7 @@ import { CONNECTION_VIEWS, systemHash, type SystemRoute } from "../chrome/pages"
 import { pressUpdate, readUpdate, type Update } from "../chrome/update";
 import { tr, type Key, type Lang } from "../i18n/strings";
 import type { Session } from "../journey/session";
+import { SourcesOrAccounts } from "./AccountsPage";
 import { connectionPageOf } from "./connection-pages";
 import { ConnectionsPage } from "./ConnectionsPage";
 import { MachinePage } from "./MachinePage";
@@ -41,6 +42,7 @@ export function SystemFrame({ session, lang, setLang, route, system, source, rel
   else if (system.state === "loading") body = <p className="system-quiet" role="status">{tr(lang, "system.loading")}</p>;
   else if (system.state === "error") body = <><p className="system-error" role="alert">{tr(lang, "system.error")}</p><button type="button" className="system-button" onClick={reload}>{tr(lang, "system.retry")}</button></>;
   else if (route.view in CONNECTION_VIEWS && route.connection) body = <ConnectionOne session={session} lang={lang} route={route as SystemRoute & { connection: string }} doc={doc} catalog={catalog} source={source} reload={reload} />;
+  else if (route.view === "sources" || route.view === "accounts") body = <SourcesOrAccounts view={route.view} lang={lang} doc={doc ?? null} catalog={catalog} source={source} reload={reload} />;
   else if (route.view in CONNECTION_VIEWS) body = <ConnectionsPage view={route.view as keyof typeof CONNECTION_VIEWS} lang={lang} doc={doc ?? null} catalog={catalog} />;
   else if (!doc) body = <p className="notice" role="note">{tr(lang, "system.unread")}</p>;
   else if (route.view === "machine") body = <MachinePage session={session} lang={lang} setLang={setLang} doc={doc} catalog={catalog} update={update} check={check} />;

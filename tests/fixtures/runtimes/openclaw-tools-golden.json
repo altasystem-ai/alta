@@ -1,5 +1,5 @@
 {
- "$comment": "The tools OpenClaw received for each agent of each chart of the repository before the Alta tools (alta-runtime §6): nativeLists on the openclaw manifest must give exactly these.",
+ "$comment": "The tools OpenClaw received for each agent of each chart of the repository before the Alta tools (alta-runtime §6), and mobile_ui beside nodes since RFC 0036 (devices.use gives both): nativeLists on the openclaw manifest must give exactly these.",
  "charts": {
   "agents/chart.json": {
    "agents[0]": {
@@ -36,6 +36,7 @@
      "workboard_claim",
      "canvas",
      "nodes",
+     "mobile_ui",
      "terminal"
     ]
    },
@@ -70,7 +71,8 @@
      "workboard_complete",
      "workboard_move",
      "canvas",
-     "nodes"
+     "nodes",
+     "mobile_ui"
     ]
    },
    "agents[2]": {
@@ -105,7 +107,8 @@
      "gbrain__forget",
      "workboard_complete",
      "canvas",
-     "nodes"
+     "nodes",
+     "mobile_ui"
     ]
    },
    "agents[3]": {
@@ -140,6 +143,7 @@
      "workboard_complete",
      "canvas",
      "nodes",
+     "mobile_ui",
      "terminal"
     ]
    }

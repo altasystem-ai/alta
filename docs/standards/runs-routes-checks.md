@@ -97,6 +97,7 @@ Declared, file to come (an absent file is "not in this version"):
 | `agent.archive` | install | macOS, Linux | yes | yes | plan | none | `chart`, `agent` |
 | `service.restart` | setup | macOS, Linux | yes | yes | plan | none | `id`: a service of the services registry. A repair (`repair: "auto"`) |
 | `database.create` | setup | macOS, Linux | no | yes | plan | none | `name`: a database name (`^[a-z][a-z0-9_]{0,30}$`, none of `postgres`, `template0`, `template1`, `alta_template`, `gbrain`, `inngest`); `database`: own, existing (`need:database`); `feature`: vector |
+| `knowledge.meaning` | install | macOS, Linux | no | yes | plan | none | `space`: a space id; `state`: on, off; `provider`: ollama, openai, voyage (with on only) |
 | `model.pull` | install | macOS, Linux | yes | yes | plan (job) | none | `model`: an Ollama model name. A repair |
 | `signin.refresh` | setup | macOS, Linux | yes | yes | plan | none | `tool`: a sign-in tool whose row has `refresh`. A repair |
 | `channel.reconnect` | setup | macOS, Linux | yes | yes | plan | none | `channel`. A repair; not in this version (no real command verified yet) |
@@ -115,6 +116,7 @@ executor may run under the owner's standing grant (alta.grants/0.1, capability `
 | `agent.create { chart, agent }` | reads the chart from its release (`~/.local/state/alta/charts/<chart>/release.json`, field `folder`); moves an existing `~/.openclaw/workspace-<agent>/` to the archive; writes the agent's `files`, `{{name}}` marks replaced by the release's `render` values (and `home`); `openclaw agents add <agent> --workspace <dir> [--model <id>] --non-interactive --json`; `openclaw agents set-identity --agent <agent> --name <name> --json`; `openclaw config set agents.entries.<agent>.tools {"allow":[…],"deny":[…],"agentToAgent":{"send":[…]},"message"?:{…}} --strict-json` (the units of the server `alta` written with the instance's own server; the agents of its own instance it may send to, none without a multi tool; for an agent of a space allowed `channel.send`, no message into another conversation; nothing more in its `deny` than its chart's own: an agent of a space keeps OpenClaw's session tools, [alta-runtime-0.1](alta-runtime-0.1.md) §2.2a); `openclaw config set agents.entries.<agent>.subagents {"allowAgents":[…]} --strict-json`. The agent id is OpenClaw's grammar (64 characters, never `openclaw` nor `crestodian`); a different `agentId` answered by `agents add` fails the run; an MCP unit whose server part is over 30 characters or whose name is over 64 is refused. Undo: the workspace copied (links kept as links) into the archive, then `openclaw agents delete <agent> --force --json` (as `agent.archive`) | the agent's name, its file count, whether a workspace is already there; blocked when the chart is not installed | `agent { id }` |
 | `agent.archive { chart, agent }` (the server adds `archive`: the folder of today's archive of the removed instance) | the undo of `agent.create`, as a step of its own (a chart's removal): 1. `~/.openclaw/workspace-<agent>/` copied into `<archive>/workspace-<agent>.<time>/` (every file, or the run fails and nothing is deleted); 2. `openclaw agents delete <agent> --force --json`, which deletes the agent, its workspace, its state and its conversations (`~/.openclaw/agents/<agent>/`; to the Trash when there is one); 3. `~/.openclaw/agents/<agent>/` removed only when it is an empty folder of `~/.openclaw/agents/`, otherwise it stays | the agent listed, the workspace and its file count, the agent's folder of state | the run ends well only when the copy is in the archive and OpenClaw no longer lists the agent; in a removal, `chart { id, undone }` |
 | `database.create { name, database, feature? }` | `alta-database check <database> --name <name> [--feature F]`, then `alta-database create <name> [--feature F]`: the address and the way in are the command's (no password passes here) | `already` when the database is there; blocked when the owner's database is another one, does not answer or does not let Alta in | `database { provider: need:database, name }` |
+| `knowledge.meaning { space, state, provider? }` | on: `alta-knowledge-meaning on <space> <provider>` (the space's database `knowledge_<8 hex of sha256(space)>` with `vector`, made through `alta-database create`), then every document of the space queued and indexed behind (`alta-knowledge-meaning index <space>`, the paragraphs on its standard input); off: `alta-knowledge-meaning off <space>` (`alta-database drop`). A cloud provider's key is read by the command, never here ([alta-knowledge-0.1](alta-knowledge-0.1.md) §4) | `already` when the space is already in that state with that provider; blocked when the space is not the machine's, the command is not installed, the owner's database does not let Alta in, Ollama lacks its embeddings model or a cloud provider has no key (`alta-memory-key status`); a cloud provider's card says the texts go online | the machine's document: `knowledge.search` of the space (`meaning` or `words`) |
 | `service.restart { id }` | the label from the registry (`~/.local/state/alta/services/<id>.json`, never from the arguments): `launchctl kickstart -k gui/<uid>/<label>` or `systemctl --user restart <unit>` | blocked when the service is not registered | `service { id }` |
 | `model.pull { model }` | `ollama list`, then `ollama pull <model>`; its percentages are the progress | `already` when the model is listed | the step's check |
 | `signin.refresh { tool }` | the tool's own `refresh` argv (`core/runs/signin.ts`; only `practice` has one today) | | `signin { tool }` |
@@ -578,7 +580,7 @@ are the engine's; the table also holds the areas of the apps the server serves, 
 | setup | `/api/setup` | | D1 |
 | host | `/api/host` | | H1 |
 | capture | `/api/capture/:planId` (POST), `/api/capture/said/:id` | the plan's executor's | V |
-| system | `/api/system` (GET) | | C |
+| system | `/api/system` (GET), `/api/system/binding/plan` (POST), `/api/system/binding` (POST) | install for `/api/system/binding` | C |
 | skills | `/api/skills` (GET): the skills made on this machine ([alta-skill-0.1](alta-skill-0.1.md)), read only | | C |
 
 `GET /api/system` (`server/routes/system.mjs`) answers this machine's [alta.system/1](alta-system-1.md) document,
@@ -590,11 +592,39 @@ the route, so its `at` says how old it is and a reader shows it;
 written yet, or one written under another machine name; `500 { reason: "Invalid" }` for a file that fails
 `checkSystem`, which is never served. With `--demo` it reads nothing of the machine and answers `200` the demo
 document (`content/demo/system.demo.json`, the demo machine's charts), its `at` set to the moment it is served.
-The document holds the machine's `connections` and its first `setup` ([alta-system-1](alta-system-1.md) §3b, §3c).
+The document holds the machine's `connections`, its first `setup` and its `defaults` ([alta-system-1](alta-system-1.md)
+§3b, §3c, §3d).
+
+The machine's default provider of a kind of account ([alta-system-1](alta-system-1.md) §3d, RFC 0031 §6) is changed
+through two routes of `server/routes/system.mjs` (`server/system/binding.mjs`). `POST /api/system/binding/plan { kind,
+provider }`, read only, no capability: `200 { kind, provider, from?, same?, choices, follow, kept, services, was?,
+signins, refused? }`: `from` the default now; `choices` the providers of the kind this machine can take, each `{
+provider, current?, connected, refused? }` (an opt-in provider only when it is the current one; `refused` says why this
+host cannot take it, in English and French); `follow` each instance whose need follows the default and changes, `{
+instance, chart, space, project?, need, from, revision, plan? | inPlace? }` (the plan of `POST /api/charts/change/plan`,
+or `inPlace` before `Ready`); `kept` each one that keeps its own, `{ instance, need, provider, why, detail? }` (the
+document's reasons, `unfit` when the new provider is no candidate of that need, `refused` when its own change is
+refused now); `services` what leaves the machine through the new provider and `was` through the old one (`{ name,
+hosts, account, data }`, none for a local one); `signins` the new provider's sign-ins when it is not connected yet
+(`{ id, why }`, each the step `signin-<id>` of the instances changed); `same` when nothing changes. Nothing is written.
+`POST /api/system/binding { kind, provider, revisions }`, capability `install`: `revisions` is
+`{ <instance>: <revision> }` as the plan listed `follow`; `200 { kind, provider, written, changed: [{ instance, revision, inPlace? }],
+failed: [{ instance, need, reason, error }], signins }`: the owner's answer written (and the `default` space's binding
+of the kind when it keeps one; `written` false when it was already that), then each instance changed as
+`POST /api/charts/change` (or `POST /api/charts/answer` before `Ready`); a failure on one is said in `failed` and leaves
+the others changed. The server then plays each changed instance's steps the owner already agreed to (the agreement
+covers them), so a sign-in still to make is what is left, a todo of the document. Both answer `400 { reason: "Kind" }`
+for a kind that is not one of an account, `400 { reason: "Provider" }` for a provider not of that kind; the agreement
+`400` without `revisions`, `409 { reason: "Refused" }` when this host cannot take the provider, `409 { reason: "Stale"
+}` when the instances that follow, or one of their revisions, moved since the plan (the plan is read again), and, with
+`--demo`, `403 { reason: "Demo" }` (the plan is the demo document's, nothing of the machine is read). The CLI says the
+same plan and agrees with `alta system bind <kind> <provider>` (`--yes` agrees without asking).
 
 `GET /api/charts` (`server/routes/charts.mjs`, `catalog` in `server/lib/releases.mjs`) lists the charts this server
 can offer: `{ charts: [{ id, version, kind, title, summary, origin, price, installable, installed?, removing?, values,
-needs?, agents, views?, listed, connects?, uses }] }`. `listed` says whether a store shows the chart as a card: never
+needs?, agents, views?, listed, connects?, uses, update? }] }`. `update` says that the catalog has a newer version
+than the one installed: `due` until the next automatic update takes it, `pinned` while the release's automatic
+updates are off. `listed` says whether a store shows the chart as a card: never
 a connector, which carries `connects` ([alta-chart-0.1](alta-chart-0.1.md) §3c); `uses` is what the chart uses on this
 machine, each need with its provider and each connector chart it requires, with `connected` (alta-chart §3c, `usesOf`). `views` is the tabs the page of an instance shows beside its common tab
 ([alta-os-extension-0.1](alta-os-extension-0.1.md) §3): those of the installed release's kept chart.json when the
@@ -615,6 +645,10 @@ candidate of the need here, `404` for a chart not installed, `409 { reason }` wi
 `NotReady` (the need step's answer rewrites the current revision then) and `Stale` when the current revision is no
 longer `revision`. `POST /api/charts/answer` answers `409 { reason: "Ready" }` for a value or a
 need once the release is `Ready`.
+
+`POST /api/charts/remove { id, space? }` refuses to remove a connector chart other instances use (RFC 0031 §6): `409 {
+reason: "InUse", usedBy: [<instance>] }`, the instances that require it, before anything is written; a page says who in
+words from the document's connection row (`usedBy`), and the owner removes them first or changes what they use.
 
 A route file exports a list `{ method, path, prefix?, cap?, handler(req, res, url, params) }` (or a function of
 the context returning it); `:name` segments are parameters.

@@ -92,6 +92,7 @@ export const EXECUTOR_GUIDE: Readonly<Record<string, string>> = {
   "automation.run": "Runs an automation once and waits for it (may send a message, may cost a model call).",
   "agent.create": "Creates an agent of an installed Agent Chart: its text files go into its own workspace, then the runtime adds it with the tools the chart allows; undone by moving it to the archive.",
   "agent.archive": "Puts an agent of a chart away: its workspace is copied into the archive of the removed instance, then the runtime deletes the agent (its workspace and state included) and no longer lists it.",
+  "knowledge.meaning": "Turns the search by meaning of one space on (`alta-knowledge-meaning on <space> <provider>`: the space's own database with `vector` in the owner's Postgres, then every document indexed by the provider) or off (`off <space>`: that database dropped). A cloud provider (openai, voyage) receives the texts of the space's documents and of each search: the card says so.",
   "database.create": "Creates the chart's own database in the Postgres the owner's need `database` is bound to (`alta-database create <name>`), with the extension `vector` when `feature` asks for it. A second run keeps what is there; an undo never drops a database.",
   "service.restart": "Restarts a service an installed chart owns, by its registered label (`launchctl kickstart -k` or `systemctl --user restart`). A repair a grant may run.",
   "model.pull": "Downloads a local model with Ollama (`ollama pull`), as a job that goes on in the background. A repair a grant may run.",

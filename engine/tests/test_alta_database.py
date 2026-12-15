@@ -2,7 +2,7 @@
 """scripts/install/alta-database against a fake Postgres (fake psql and pg_isready in a temp folder, ALTA_PGBIN; a JSON
 file stands for the servers), in a temp HOME: what is found on the loopback, the address file (mode 600, no secret),
 a Postgres that trusts the owner, one that asks for a password (the typed one is used once and never kept, Alta's own
-role and its made password, the template database for extensions), the check's words, create, url, env. No real
+role and its made password, the template database for extensions), the check's words, create, drop, url, env. No real
 Postgres, no network. The fake logs every argv: no password is ever in one.
 usage: python3 engine/tests/test_alta_database.py   -> exit 0 when every case passes"""
 import json
@@ -58,6 +58,8 @@ elif (m := re.fullmatch(r"CREATE EXTENSION IF NOT EXISTS (\w+)", q)):
         if not r.get("admin"): die('permission denied to create extension', 1)
         if m.group(1) not in srv["available"]: die("extension is not available", 1)
         srv["databases"][db]["ext"].append(m.group(1)); save()
+elif (m := re.fullmatch(r'DROP DATABASE IF EXISTS "(\w+)"', q)):
+    srv["databases"].pop(m.group(1), None); save()
 elif (m := re.fullmatch(r'ALTER DATABASE "(\w+)" IS_TEMPLATE true', q)):
     srv["databases"][m.group(1)]["template"] = True; save()
 else: die("fake psql: statement not understood: " + q[:100], 1)
@@ -122,7 +124,7 @@ addr = lambda: json.loads(run("address", "--json")[1])
 
 # usage
 for a in ([], ["nope"], ["use"], ["use", "own"], ["use", "mine"], ["check"], ["check", "sqlite"], ["check", "own", "--feature", "gis"],
-          ["create"], ["create", "Bad-Name"], ["create", "postgres"], ["create", "alta_template"], ["url"], ["status", "x"], ["set", "x"]):
+          ["create"], ["create", "Bad-Name"], ["create", "postgres"], ["create", "alta_template"], ["drop", "notes"], ["drop", "gbrain"], ["drop", "knowledge_XYZ"], ["url"], ["status", "x"], ["set", "x"]):
     servers(p5432=server(True))
     t(f"usage refused: {' '.join(a) or '(nothing)'} -> exit 2", run(*a)[0] == 2)
 
@@ -152,6 +154,10 @@ t("check with a name and a feature", run("check", "existing", "--name", "notes",
 t("check a database that is not there: no-database", run("check", "existing", "--name", "nope")[:2] == (1, "no-database"))
 t("url: no password in it", run("url", "notes")[1] == f"postgresql://{ME}@127.0.0.1:5432/notes")
 t("env: nothing when there is no password", run("env") == (0, "", ""))
+t("drop a space's search database: made, then dropped", run("create", "knowledge_0a1b2c3d", "--feature", "vector")[0] == 0
+  and run("drop", "knowledge_0a1b2c3d")[0] == 0 and "knowledge_0a1b2c3d" not in json.load(open(STATE))["5432"]["databases"])
+t("drop again: fine", run("drop", "knowledge_0a1b2c3d")[0] == 0)
+t("drop never another database", run("drop", "notes")[0] == 2 and "notes" in json.load(open(STATE))["5432"]["databases"])
 
 # a Postgres that asks for a password
 reset(); servers(p5433=server(False))

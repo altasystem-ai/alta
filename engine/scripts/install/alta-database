@@ -27,6 +27,9 @@
                                     no-access, not-loopback, no-database, no-feature.
   alta-database create <name> [--feature vector]
                                     create the database (kept when it is there), and the extension in it.
+  alta-database drop <name>         drop a database of a space's search by meaning (knowledge_<8 hex>, made by
+                                    alta-knowledge-meaning): no other database is ever dropped. A database not there
+                                    is fine.
   alta-database url <name>          a connection address of that database with NO password in it, for a program that
                                     reads the password from its environment (`alta-database env`).
   alta-database env                 `PGPASSWORD=<…>` on standard output, for a program started right after (never
@@ -233,7 +236,7 @@ def listens_beyond(port):
 
 def usage():
     print("usage: alta-database found|address [--json] | use own --port N | use existing [--port N] | status | set | "
-          "check own|existing [--feature vector] [--name N] | create <name> [--feature vector] | url <name> | env", file=sys.stderr)
+          "check own|existing [--feature vector] [--name N] | create <name> [--feature vector] | drop knowledge_<8 hex> | url <name> | env", file=sys.stderr)
     return 2
 
 
@@ -445,6 +448,29 @@ def cmd_create(argv):
     return 0
 
 
+DROPPABLE_RE = re.compile(r"^knowledge_[0-9a-f]{8}$")
+
+
+def cmd_drop(argv):
+    if len(argv) != 1 or not DROPPABLE_RE.fullmatch(argv[0]):
+        return usage()
+    a = read_address()
+    if not a:
+        print("alta-database: no database is set up on this machine yet", file=sys.stderr)
+        return 3
+    if not ready(a["port"]):
+        return say("no-answer")
+    if not lets_in(a):
+        return say("no-access")
+    name, pw = argv[0], password_of(a)
+    rc, _, err = sql(a["port"], a["role"], "postgres", f'DROP DATABASE IF EXISTS "{name}"', pw, timeout=60)
+    if rc != 0:
+        print(f"alta-database: the database {name} could not be dropped: {err[:200]}", file=sys.stderr)
+        return 1
+    print(f"dropped the database {name}")
+    return 0
+
+
 def cmd_url(argv):
     if len(argv) != 1 or not NAME_RE.fullmatch(argv[0]):
         return usage()
@@ -473,7 +499,7 @@ def cmd_env(argv):
 
 
 COMMANDS = {"found": cmd_found, "address": cmd_address, "use": cmd_use, "status": cmd_status, "set": cmd_set,
-            "check": cmd_check, "create": cmd_create, "url": cmd_url, "env": cmd_env}
+            "check": cmd_check, "create": cmd_create, "drop": cmd_drop, "url": cmd_url, "env": cmd_env}
 
 
 def main(argv):

@@ -166,6 +166,10 @@ export const EXECUTORS = [
   { id: "database.create", file: "database-create.mjs", cap: "setup", os: MAC_LINUX, hosted: false, writes: true, lot: "C", undo: "none",
     args: { name: { kind: "text", pattern: "^[a-z][a-z0-9_]{0,30}$" }, database: { kind: "choice", values: ["own", "existing"] },
       feature: { kind: "choice", values: ["vector"], required: false } } },
+  // knowledge.meaning: the owner turns a space's search by meaning on or off (alta-knowledge-0.1 §4):
+  // `alta-knowledge-meaning on <space> <provider>` | `off <space>`. A cloud provider receives the texts: its card says so.
+  { id: "knowledge.meaning", file: "knowledge-meaning.mjs", cap: "install", os: MAC_LINUX, hosted: false, writes: true, lot: "C", undo: "none",
+    args: { space: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$" }, state: { kind: "choice", values: ["on", "off"] }, provider: { kind: "choice", values: ["ollama", "openai", "voyage"], required: false } } },
   { id: "model.pull", file: "model-pull.mjs", cap: "install", os: MAC_LINUX, hosted: true, writes: true, lot: "C", undo: "none", progress: true, job: true, repair: "auto", installs: { pkg: "ollama" },
     args: { model: { kind: "text", pattern: "^[a-z0-9][a-z0-9._/-]{0,80}(:[A-Za-z0-9._-]{1,40})?$" } } },
   { id: "signin.refresh", file: "signin-refresh.mjs", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, lot: "C", undo: "none", repair: "auto", args: { tool: SIGNIN_TOOLS } },

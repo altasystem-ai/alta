@@ -68,8 +68,8 @@ export interface ProfileBlock {
   declared: string[]; max: number; hint?: Text; ask?: Text;
 }
 export interface SpaceProfile { space: string; blocks: Record<string, ProfileBlock> }
-/** A row of `GET /api/spaces/<space>/documents`: never a whole text. */
-export type DocumentRow = IndexedRow;
+/** A row of `GET /api/spaces/<space>/documents`: never a whole text; `found: "meaning"` when found by meaning only. */
+export type DocumentRow = IndexedRow & { found?: "meaning" };
 /** The filters of `GET /api/spaces/<space>/documents`. */
 export interface DocumentQuery { q?: string; kind?: string; about?: string; since?: string; by?: string; thread?: string; status?: DocumentStatus; n?: number; from?: number }
 /**

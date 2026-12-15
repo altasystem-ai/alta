@@ -113,6 +113,13 @@ it("opens Charts on #charts: the catalog, a chart's page, its drawer that adds i
   expect(chartsRouteOf("#charts/briefing/remove")).toEqual({ chart: "briefing", act: "remove" });
   expect(chartsRouteOf("#charts/Bad Id")).toEqual({});
   expect(chartsRouteOf("#charts/briefing/other")).toEqual({});
+  // The catalog's tabs: Discover (none), Added, Updates; and the page is Charts.
+  expect(chartsRouteOf("#charts?tab=added")).toEqual({ tab: "added" });
+  expect(chartsRouteOf("#charts?tab=updates")).toEqual({ tab: "updates" });
+  expect(chartsRouteOf("#charts?tab=discover")).toEqual({});
+  expect(chartsRouteOf("#charts?tab=other")).toEqual({});
+  expect(pageOf("#charts?tab=added")).toBe("charts");
+  for (const r of [{ tab: "added" as const }, { tab: "updates" as const }]) expect(chartsRouteOf(chartsHash(r))).toEqual(r);
   for (const r of [{}, { chart: "google" }, { chart: "google", act: "add" as const }]) expect(chartsRouteOf(chartsHash(r))).toEqual(r);
 });
 

@@ -11,7 +11,9 @@ import { REPAIR_KIND_IDS, type RepairKind } from "../charts/repairs";
 import { isVersion } from "../charts/semver";
 import { chartSegment, isProjectId, PROJECT_TITLE_MAX } from "../projects/project";
 import { chartMainRole, chartRequires, chartRoles, chartScope, DEFAULT_SPACE, MAIN_AGENT, mainHolder, DEFAULT_SPACE_TITLE, isOneLine, isRole, isScope, isSpaceId, MACHINE_SCOPE, MAX_TALK, SPACE_TITLE_MAX, TALK_FOR, TALK_ID, type Talk } from "../spaces/spaces";
+import { phonesProblems, type SystemPhone } from "../phones/phone";
 import { connectionsProblems, instanceRef, setupProblems, type SystemConnection, type SystemSetup } from "./connections";
+import { defaultsProblems, type SystemDefault } from "./defaults";
 import { channelsProblems, type SpaceChannel } from "../spaces/spaces";
 import { BLOCK_KEY, BLOCK_REASONS, BLOCK_STATES, type BlockReason, type BlockState } from "../knowledge/profile";
 
@@ -183,6 +185,8 @@ export interface SystemSpace {
 
 /** The ways a space's documents are searched (alta-knowledge-0.1 §4). */
 export const KNOWLEDGE_SEARCH = ["words", "meaning"] as const;
+/** The providers a space's search by meaning may use (the embeddings providers, alta-chart-0.1 §4a). */
+export const MEANING_PROVIDERS = ["ollama", "openai", "voyage"] as const;
 /** One block of a space's profile, as the machine's document says it: its state, never its text. */
 export interface SpaceBlock { key: string; title: Text; scope: "space" | "chart"; state: BlockState; change?: true; reason?: BlockReason; since: string }
 /** The knowledge of a space (alta-knowledge-0.1 §9): built by the server from the profile and the index. */
@@ -190,6 +194,11 @@ export interface SpaceKnowledge {
   blocks: SpaceBlock[];
   documents: { total: number; stale: number; disputed: number; bytes: number };
   search: (typeof KNOWLEDGE_SEARCH)[number];
+  /**
+   * With `search: "meaning"`: the provider that makes its vectors (the need `embeddings`), since when, and how many
+   * documents still wait to be indexed (alta-knowledge-0.1 §4).
+   */
+  meaning?: { provider: (typeof MEANING_PROVIDERS)[number]; since?: string; pending: number };
   /** A limit of the space is reached: an agent's new document is refused (alta-knowledge-0.1 §5). */
   full?: true;
 }
@@ -212,15 +221,19 @@ export interface SystemDocument {
   connections: SystemConnection[];
   /** The first setup of the machine (RFC 0031 §5). */
   setup: SystemSetup;
+  /** The phones paired to the machine's runtime (RFC 0036); absent when it reaches none or cannot tell. */
+  phones?: SystemPhone[];
+  /** The machine's default provider of each kind of account, who follows it and who keeps their own (RFC 0031 §6). */
+  defaults: SystemDefault[];
 }
-export type { SystemConnection, SystemSetup };
+export type { SystemConnection, SystemDefault, SystemSetup };
 
 /** The spaces of a machine where the owner never made one: `default`, with its title. */
 export const DEFAULT_SPACES: readonly { id: string; title: string }[] = [{ id: DEFAULT_SPACE, title: DEFAULT_SPACE_TITLE.en }];
 
 /** A document with nothing installed yet. `spaces`: the spaces file's ids and titles (`default` alone when absent). */
 export const emptyDocument = (target: string, at: string, repair: RepairPolicy = DEFAULT_REPAIR_POLICY, alert: Alert = { status: "none" }, spaces: readonly { id: string; title: string }[] = DEFAULT_SPACES): SystemDocument =>
-  ({ format: SYSTEM_FORMAT, at, target, repair, alert, spaces: spaceRows(spaces, [], []), releases: [], todo: [], connections: [], setup: { done: false, steps: 0, left: 0 } });
+  ({ format: SYSTEM_FORMAT, at, target, repair, alert, spaces: spaceRows(spaces, [], []), releases: [], todo: [], connections: [], setup: { done: false, steps: 0, left: 0 }, defaults: [] });
 
 // ---------------------------------------------------------------- spaces (RFC 0020)
 
@@ -392,16 +405,16 @@ export const isTodoStep = (s: unknown): s is string => typeof s === "string" && 
 export interface SystemProblem { rule: SystemRule; field: string; msg: string }
 /** The most objects one todo names. */
 export const TODO_OBJECTS_MAX = 64;
-export const SYSTEM_RULES = ["system.format", "system.key", "system.status", "system.id", "system.todo-step", "system.diff", "system.space", "system.project", "system.connection", "system.setup"] as const;
+export const SYSTEM_RULES = ["system.format", "system.key", "system.status", "system.id", "system.todo-step", "system.diff", "system.space", "system.project", "system.connection", "system.setup", "system.defaults", "system.phone"] as const;
 export type SystemRule = (typeof SYSTEM_RULES)[number];
 export const formatSystemProblem = (p: SystemProblem) => `${p.field || "document"}: ${p.msg} (${p.rule})`;
 
 const KEYS = {
-  document: ["format", "at", "target", "repair", "alert", "spaces", "releases", "outside", "todo", "connections", "setup"],
+  document: ["format", "at", "target", "repair", "alert", "spaces", "releases", "outside", "todo", "connections", "setup", "defaults", "phones"],
   space: ["id", "title", "sync", "health", "roles", "missing", "idle", "knowledge", "talk", "channels", "projects"],
   project: ["id", "title", "sync", "health"],
   talk: ["id", "title", "provider", "for"],
-  knowledge: ["blocks", "documents", "search", "full"],
+  knowledge: ["blocks", "documents", "search", "meaning", "full"],
   block: ["key", "title", "scope", "state", "change", "reason", "since"],
   documents: ["total", "stale", "disputed", "bytes"],
   holder: ["chart", "agent", "through"],
@@ -464,7 +477,7 @@ export function systemProblems(doc: unknown): SystemProblem[] {
 
   // The knowledge of a space (alta-knowledge-0.1 §9): states and counts, never a text.
   const knowledgeProblems = (k: unknown, at: string) => {
-    if (!isObj(k)) { say("system.format", at, "{ blocks, documents, search, full? }"); return; }
+    if (!isObj(k)) { say("system.format", at, "{ blocks, documents, search, meaning?, full? }"); return; }
     keys(k, KEYS.knowledge, at);
     if (!Array.isArray(k.blocks)) say("system.format", `${at}.blocks`, "a list of blocks");
     else {
@@ -492,6 +505,17 @@ export function systemProblems(doc: unknown): SystemProblem[] {
       if (Number.isInteger(d.total) && ((d.stale as number) > (d.total as number) || (d.disputed as number) > (d.total as number))) say("system.format", `${at}.documents`, "stale and disputed are counted among total");
     }
     if (!inList(KNOWLEDGE_SEARCH, k.search)) say("system.status", `${at}.search`, KNOWLEDGE_SEARCH.join(" or "));
+    if (k.search === "meaning" && !isObj(k.meaning)) say("system.format", `${at}.meaning`, "{ provider, since?, pending } with search meaning");
+    if (k.meaning !== undefined) {
+      const m = k.meaning;
+      if (k.search !== "meaning" || !isObj(m)) say("system.format", `${at}.meaning`, "{ provider, since?, pending }, with search meaning only");
+      else {
+        keys(m, ["provider", "since", "pending"], `${at}.meaning`);
+        if (!inList(MEANING_PROVIDERS, m.provider)) say("system.status", `${at}.meaning.provider`, MEANING_PROVIDERS.join(", "));
+        if (m.since !== undefined) date(m.since, `${at}.meaning.since`);
+        if (!Number.isInteger(m.pending) || (m.pending as number) < 0) say("system.format", `${at}.meaning.pending`, "a whole number, 0 or more");
+      }
+    }
     if (k.full !== undefined && k.full !== true) say("system.format", `${at}.full`, "true, or left out");
   };
 
@@ -731,6 +755,10 @@ export function systemProblems(doc: unknown): SystemProblem[] {
   const instances = new Set(rels.filter(r => typeof r.chart === "string" && typeof r.space === "string").map(r => instanceRef(r as { chart: string; space: string; project?: string })));
   for (const p of connectionsProblems(doc.connections, { spaces: spaceIds, instances, healths: HEALTH_STATUSES, reasons: SYSTEM_REASONS })) say(p.rule, p.field, p.msg);
   for (const p of setupProblems(doc.setup)) say(p.rule, p.field, p.msg);
+  // The machine's defaults (RFC 0031 §6).
+  for (const p of defaultsProblems(doc.defaults, { instances })) say(p.rule, p.field, p.msg);
+  // The phones of the machine's runtime (RFC 0036, section 3d).
+  for (const p of phonesProblems((doc as { phones?: unknown }).phones)) say(p.rule as SystemRule, p.field, p.msg);
   const connectionIds = new Set(Array.isArray(doc.connections) ? doc.connections.filter(isObj).map(c => c.id) : []);
 
   const steps = new Set<string>();

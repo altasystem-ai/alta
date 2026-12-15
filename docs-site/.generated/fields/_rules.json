@@ -2093,6 +2093,13 @@
   "anchor": "flow-requires"
  },
  {
+  "id": "flow.phone",
+  "standard": "flow",
+  "space": "protocol",
+  "summary": "A step's `phone` is malformed, on a step that is not an agent's, its `covers` names what no person agreed, or its `tools` do not name `phone.see` and `phone.act` (or name them without `phone`).",
+  "anchor": "flow-phone"
+ },
+ {
   "id": "flow.pick",
   "standard": "flow",
   "space": "protocol",
@@ -2450,11 +2457,25 @@
   "anchor": "system-connection"
  },
  {
+  "id": "system.phone",
+  "standard": "system",
+  "space": "protocol",
+  "summary": "The document's `phones` is malformed: not a list, an id missing or listed twice, a name or a model too long, `connected` or `accessibility` not true or false, `lastSeen` not a date.",
+  "anchor": "system-phone"
+ },
+ {
   "id": "system.setup",
   "standard": "system",
   "space": "protocol",
   "summary": "The document's `setup` is malformed: `done` not a boolean, `steps` or `left` not a whole number, `left` above `steps`, `at` missing on a done setup or given on one that is not.",
   "anchor": "system-setup"
+ },
+ {
+  "id": "system.defaults",
+  "standard": "system",
+  "space": "protocol",
+  "summary": "The document's `defaults` is malformed: a kind that is not one of an account or listed twice, a provider of another kind, a tier on anything but a mind, an instance that is no release of the document or a need listed twice in a row, a need that follows the default bound to another provider, a `why` outside `pinned`, `ask`, `space`, `picked`.",
+  "anchor": "system-defaults"
  },
  {
   "id": "chart.threads",

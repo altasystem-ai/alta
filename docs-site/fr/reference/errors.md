@@ -1709,9 +1709,21 @@ The document's `connections` is malformed: an id that is not `provider/…`, `ch
 
 **Réparer :** Fix the server that wrote it: `checkSystem` refuses it, and the server never serves it.
 
+### `system.phone` {#system-phone}
+
+The document's `phones` is malformed: not a list, an id missing or listed twice, a name or a model too long, `connected` or `accessibility` not true or false, `lastSeen` not a date.
+
+**Réparer :** Fix the server that wrote it: `checkSystem` refuses it, and the server never serves it.
+
 ### `system.setup` {#system-setup}
 
 The document's `setup` is malformed: `done` not a boolean, `steps` or `left` not a whole number, `left` above `steps`, `at` missing on a done setup or given on one that is not.
+
+**Réparer :** Fix the server that wrote it: `checkSystem` refuses it, and the server never serves it.
+
+### `system.defaults` {#system-defaults}
+
+The document's `defaults` is malformed: a kind that is not one of an account or listed twice, a provider of another kind, a tier on anything but a mind, an instance that is no release of the document or a need listed twice in a row, a need that follows the default bound to another provider, a `why` outside `pinned`, `ask`, `space`, `picked`.
 
 **Réparer :** Fix the server that wrote it: `checkSystem` refuses it, and the server never serves it.
 
@@ -1986,6 +1998,12 @@ An output is written by no step, or the flow names no output (a warning).
 `requires` is malformed, on a step that is not an agent's, on a flow without `chart`, or names a block its chart neither declares nor reads.
 
 **Réparer :** Write `"requires": { "blocks": { "offer": "confirmed" } }` with a block of the chart's `knowledge`.
+
+### `flow.phone` {#flow-phone}
+
+A step's `phone` is malformed, on a step that is not an agent's, its `covers` names what no person agreed, or its `tools` do not name `phone.see` and `phone.act` (or name them without `phone`).
+
+**Réparer :** Write `"phone": { "node": { "from": "phone" }, "apps": ["com.example.app"], "covers": "caption" }` on an agent step whose `tools` hold `phone.see` and `phone.act`, `caption` written by a step a review comes after.
 
 ### `flow.pick` {#flow-pick}
 

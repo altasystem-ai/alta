@@ -206,7 +206,7 @@ describe("the owner's gestures", () => {
   });
 
   it("the machine's document carries each space's knowledge, valid, never a text", () => {
-    const doc = S.withKnowledge({ format: "alta.system/1", at: NOW, target: "mac", repair: "auto", alert: { status: "none" }, releases: [], todo: [], connections: [], setup: { done: false, steps: 0, left: 0 },
+    const doc = S.withKnowledge({ format: "alta.system/1", at: NOW, target: "mac", repair: "auto", alert: { status: "none" }, releases: [], todo: [], connections: [], setup: { done: false, steps: 0, left: 0 }, defaults: [],
       spaces: ["default", "bakery", "atelier"].map(id => ({ id, title: id, sync: "unknown", health: "unknown", roles: {} })) }, { home, now: NOW });
     expect(doc.spaces[0].knowledge).toBeUndefined();
     expect(doc.spaces[1].knowledge).toMatchObject({ search: "words", documents: { total: expect.any(Number) } });
