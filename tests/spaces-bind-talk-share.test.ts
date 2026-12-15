@@ -96,17 +96,19 @@ describe("the channel groups of a space (pure)", () => {
     expect(talkOfInstance([], true, b)).toEqual({});
   });
 
-  it("run the need's connection steps for the group, proven for that group", () => {
+  it("run the bot's connection for the group, then the group step: no DM pairing, the agent's route proven", () => {
     const setup = { owner: { mind: "claude", channel: "telegram" } };
     const grouped = installPlan(LEAD, { space: "atelier-nord", setup, talk: { channel: "heads" } });
     expect(planProblems(grouped)).toEqual([]);
     const steps = grouped.install.steps;
     const connect = steps.find(s => s.run?.do === "channel.connect")!;
     expect(connect.run!.args).toMatchObject({ channel: "telegram", space: "atelier-nord", talk: "heads" });
-    expect(connect.check).toEqual({ type: "channel", id: "telegram", group: "atelier-nord--heads" });
-    const pair = steps.find(s => s.run?.do === "channel.pair-approve")!;
-    expect(pair.run!.args).toMatchObject({ space: "atelier-nord", talk: "heads" });
-    expect(pair.check).toMatchObject({ type: "channel", group: "atelier-nord--heads", state: "paired" });
+    expect(connect.check).toEqual({ type: "channel", id: "telegram" });
+    expect(steps.some(s => s.run?.do === "channel.pair-approve")).toBe(false);
+    const group = steps.find(s => s.run?.do === "channel.group")!;
+    expect(group.run!.args).toMatchObject({ channel: "telegram", group: "atelier-nord--heads", agent: `atelier-nord--${LEAD.agents[0].id}`, topic: "new" });
+    expect(group.check).toEqual({ type: "channel", id: "telegram", group: "atelier-nord--heads", agent: `atelier-nord--${LEAD.agents[0].id}` });
+    expect(steps.indexOf(group)).toBeGreaterThan(steps.indexOf(connect));
     // Without a group, a provider already connected asks for no connection step
     expect(installPlan(LEAD, { space: "atelier-nord", setup }).install.steps.some(s => s.run?.do === "channel.connect")).toBe(false);
   });

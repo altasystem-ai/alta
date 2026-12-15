@@ -28,6 +28,10 @@
 //   POST /api/charts/consent          { id } → { ok, chart, version, revision, written }   capability install: the
 //                                     `consent` step of the install plan writes revision 1 of the release (values
 //                                     filled by `from`, needs answered with no question); nothing when installed
+//   POST /api/charts/drive            { id, space? } → 202 { ok, chart, space, driving }   capability install: the
+//                                     page that drove an install agreed to goes away before its end; the server runs
+//                                     its steps left that ask nothing (charts/auto-drive.mjs), in the background.
+//                                     404 NotInstalled when the instance has no release (no consent: nothing agreed)
 //   POST /api/charts/answer           { id, value, answer } | { id, need, provider } | { id, space, need, talk }
 //                                     → { ok, chart, revision, … }; `talk`: a channel need sent to another group of
 //                                     its space (RFC 0020 §8, before Ready)
@@ -115,7 +119,7 @@ export function startChartUpdates({ every = 6 * 60 * 60 * 1000, first = 30_000 }
       if (rows.some(r => r.ok)) changed();
       // The new revision asks nothing new: its steps run with the owner's earlier yes (charts/auto-drive.mjs).
       for (const r of rows.filter(x => x.ok)) {
-        const d = await driveAgreed(r.id);
+        const d = await driveAgreed(r.id, { space: r.space });
         console.log(`chart ${r.id}: ${d.ran.length} step(s) ran by itself${d.stopped ? `, ${d.stopped.step} ${d.stopped.state}: it waits for the owner` : ""}`);
         changed();
       }
@@ -151,6 +155,22 @@ export default [
   }) },
   { method: "POST", path: "/api/charts/template", handler: (req, res) => reply(res, async () => { const b = await readBody(req); return template({ id: idOf(b), values: b.values ?? {}, bindings: b.bindings, localOnly: b.localOnly === true, space: spaceOf(b) }, describeHost()); }) },
   { method: "POST", path: "/api/charts/install", cap: "install", handler: (req, res) => reply(res, async () => { const b = await readBody(req); const r = await admit({ id: idOf(b), values: b.values ?? {}, grants: b.grants ?? [], replaceEdited: b.replaceEdited === true, bindings: b.bindings, localOnly: b.localOnly === true, space: spaceOf(b) }, describeHost(), { drivable: servesPlan }); changed(); count("chart.installed", { locality: installedChart(idOf(b), r.space)?.chart?.locality }); return r; }) },
+  // An install the owner agreed to goes on when its page goes away (charts/auto-drive.mjs): only an instance whose
+  // consent was given (its release is recorded), and never for a removal under way.
+  { method: "POST", path: "/api/charts/drive", cap: "install", handler: async (req, res) => {
+    try {
+      const b = await readBody(req), id = idOf(b);
+      const ic = installedChart(id, spaceOf(b));
+      if (!ic || ic.release.removing) return send(res, 404, { error: `${id} is not installed here`, reason: "NotInstalled" });
+      const space = releaseScope(id, spaceOf(b));
+      driveAgreed(id, { space }).then(d => {
+        if (d.busy) return;
+        console.log(`chart ${id}: ${d.ran.length} step(s) of its install ran after its page went away${d.stopped ? `, ${d.stopped.step} ${d.stopped.state}: it waits for the owner` : ""}`);
+        changed();
+      }, e => console.error(`chart ${id}: its install did not go on (${e.message})`));
+      return send(res, 202, { ok: true, chart: id, space, driving: true });
+    } catch (e) { return send(res, e.status ?? 500, e.body ?? { error: e.status ? e.message : "server error" }); }
+  } },
   { method: "POST", path: "/api/charts/consent", cap: "install", handler: (req, res) => reply(res, async () => { const b = await readBody(req); const r = await consent({ id: idOf(b), space: spaceOf(b) }, describeHost()); if (r.written) { changed(); count("chart.installed", { locality: installedChart(r.chart, r.space)?.chart?.locality }); } return r; }) },
   { method: "POST", path: "/api/charts/answer", cap: "install", handler: (req, res) => reply(res, async () => {
     const b = await readBody(req);

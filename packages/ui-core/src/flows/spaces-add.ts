@@ -136,7 +136,7 @@ export interface TalkPick { chart: string; need: string; talk: string; provider:
 
 /**
  * The client of the setup for one space: every request about an instance names the space (`space` of
- * `/api/charts/consent`, `/answer`, `/change/plan`, `/change`, `/remove`, `/forget`, `/install`, `/pin`, `/unpin`, and
+ * `/api/charts/consent`, `/answer`, `/drive`, `/change/plan`, `/change`, `/remove`, `/forget`, `/install`, `/pin`, `/unpin`, and
  * `?space=` of `/history`); the rest goes through as it is. A chart of the machine scope is found there whatever space
  * is named (alta-spaces-0.1 §7). `talk`: the groups picked, each sent once its need is bound to the group's provider
  * (`POST /api/charts/answer { id, space, need, talk }`) after the consent wrote the release; `said` hears the answer.
@@ -175,6 +175,7 @@ export function spaceClient(base: AltaClient, space: string, o: { transport?: Tr
       if ("need" in a) { bound.set(`${a.id}/${a.need}`, a.provider); consented.add(a.id); await sendTalk(a.id); }
       return r;
     },
+    chartDrive: id => call("POST", "/api/charts/drive", { id, space }),
     chartChangePlan: a => call("POST", "/api/charts/change/plan", { ...a, space }),
     chartChange: a => call("POST", "/api/charts/change", { ...a, space }),
     chartHistory: id => call("GET", `/api/charts/history?id=${encodeURIComponent(id)}&${where}`),
