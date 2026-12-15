@@ -555,6 +555,49 @@
      ]
     },
     {
+     "name": "spaces.channels",
+     "anchor": "system-spaces-channels",
+     "depth": 1,
+     "type": "object[]",
+     "required": false,
+     "description": "How the space uses each channel provider, as its file of spaces says it: what for, and its layout.",
+     "bounds": "1 to 8 items"
+    },
+    {
+     "name": "spaces.channels.provider",
+     "anchor": "system-spaces-channels-provider",
+     "depth": 2,
+     "type": "string",
+     "required": true,
+     "description": "The channel provider, such as `telegram`.",
+     "bounds": "matches `^[a-z][a-z0-9-]{0,31}$`"
+    },
+    {
+     "name": "spaces.channels.uses",
+     "anchor": "system-spaces-channels-uses",
+     "depth": 2,
+     "type": "enum[]",
+     "required": true,
+     "description": "What it is used for: `talk` (the agents talk with the owner there), `read` (they read its messages), or both.",
+     "values": [
+      "read",
+      "talk"
+     ],
+     "bounds": "1 to 2 items"
+    },
+    {
+     "name": "spaces.channels.layout",
+     "anchor": "system-spaces-channels-layout",
+     "depth": 2,
+     "type": "enum",
+     "required": false,
+     "description": "How its agents are laid out, for a provider that offers several: `per-person` (one group per person, a topic per agent) or `per-agent` (a private chat per agent, one bot each).",
+     "values": [
+      "per-person",
+      "per-agent"
+     ]
+    },
+    {
      "name": "spaces.projects",
      "anchor": "system-spaces-projects",
      "depth": 1,
@@ -1203,6 +1246,294 @@
      "required": false,
      "description": "What the todo is about: the ids of its release's objects that make it one (missing, changed or failing), 1 to 64. Absent when no object does.",
      "bounds": "1 to 64 items"
+    },
+    {
+     "name": "todo.connection",
+     "anchor": "system-todo-connection",
+     "depth": 1,
+     "type": "string",
+     "required": false,
+     "description": "The connection the todo is about, an id of `connections`: the connector's own, or the provider of the sign-in or need step it names. Absent otherwise.",
+     "bounds": "matches `^(?:provider\\/[a-z][a-z0-9-]{0,31}|chart\\/[a-z][a-z0-9-]{1,40}(?:@[a-z][a-z0-9-]{1,31})?|sites\\/[a-z][a-z0-9-]{1,31})$`"
+    },
+    {
+     "name": "connections",
+     "anchor": "system-connections",
+     "depth": 0,
+     "type": "object[]",
+     "required": true,
+     "description": "Every connection known on the machine: the channels, sources and accounts it is connected to, those it can take, and those to come. A page shows them as they are, never computing them."
+    },
+    {
+     "name": "connections.id",
+     "anchor": "system-connections-id",
+     "depth": 1,
+     "type": "string",
+     "required": true,
+     "description": "`provider/<provider id>`, `chart/<chart id>` (`@<space>` for a connector installed in a space) or `sites/<space>`.",
+     "bounds": "matches `^(?:provider\\/[a-z][a-z0-9-]{0,31}|chart\\/[a-z][a-z0-9-]{1,40}(?:@[a-z][a-z0-9-]{1,31})?|sites\\/[a-z][a-z0-9-]{1,31})$`"
+    },
+    {
+     "name": "connections.kind",
+     "anchor": "system-connections-kind",
+     "depth": 1,
+     "type": "enum",
+     "required": true,
+     "description": "Its section: `channel` (where the agents talk with the owner, or messages they read), `source` (what they read, where they send files) or `account` (what they work with).",
+     "values": [
+      "channel",
+      "source",
+      "account"
+     ]
+    },
+    {
+     "name": "connections.provider",
+     "anchor": "system-connections-provider",
+     "depth": 1,
+     "type": "string",
+     "required": false,
+     "description": "The provider of the table it is (`provider/<id>`): a channel provider is a channel, any other an account.",
+     "bounds": "matches `^[a-z][a-z0-9-]{0,31}$`"
+    },
+    {
+     "name": "connections.chart",
+     "anchor": "system-connections-chart",
+     "depth": 1,
+     "type": "string",
+     "required": false,
+     "description": "The connector chart it is (`chart/<id>`).",
+     "bounds": "matches `^[a-z][a-z0-9-]{1,40}$`"
+    },
+    {
+     "name": "connections.title",
+     "anchor": "system-connections-title",
+     "depth": 1,
+     "type": "object",
+     "required": true,
+     "description": "Its name, in English and French."
+    },
+    {
+     "name": "connections.title.en",
+     "anchor": "system-connections-title-en",
+     "depth": 2,
+     "type": "string",
+     "required": true,
+     "description": "In English.",
+     "bounds": "matches `\\S`"
+    },
+    {
+     "name": "connections.title.fr",
+     "anchor": "system-connections-title-fr",
+     "depth": 2,
+     "type": "string",
+     "required": true,
+     "description": "In French.",
+     "bounds": "matches `\\S`"
+    },
+    {
+     "name": "connections.directions",
+     "anchor": "system-connections-directions",
+     "depth": 1,
+     "type": "object",
+     "required": true,
+     "description": "What it can be used for, and what it is used for on this machine."
+    },
+    {
+     "name": "connections.directions.can",
+     "anchor": "system-connections-directions-can",
+     "depth": 2,
+     "type": "enum[]",
+     "required": true,
+     "description": "What it can be used for: a channel `read` and `talk`, a source `read` and `send`, an account nothing.",
+     "values": [
+      "read",
+      "talk",
+      "send"
+     ]
+    },
+    {
+     "name": "connections.directions.uses",
+     "anchor": "system-connections-directions-uses",
+     "depth": 2,
+     "type": "enum[]",
+     "required": true,
+     "description": "What it is used for on this machine, among `can`: empty unless it is connected.",
+     "values": [
+      "read",
+      "talk",
+      "send"
+     ]
+    },
+    {
+     "name": "connections.status",
+     "anchor": "system-connections-status",
+     "depth": 1,
+     "type": "enum",
+     "required": true,
+     "description": "`connected` (in use, or set up), `available` (this machine can take it) or `soon` (an announced connector).",
+     "values": [
+      "connected",
+      "available",
+      "soon"
+     ]
+    },
+    {
+     "name": "connections.health",
+     "anchor": "system-connections-health",
+     "depth": 1,
+     "type": "enum",
+     "required": false,
+     "description": "A connected connection only: the worst health of what it serves (its connection objects, or the connector's release).",
+     "values": [
+      "healthy",
+      "progressing",
+      "degraded",
+      "missing",
+      "unknown"
+     ]
+    },
+    {
+     "name": "connections.reason",
+     "anchor": "system-connections-reason",
+     "depth": 1,
+     "type": "enum",
+     "required": false,
+     "description": "The reason of that health, when it is not healthy.",
+     "values": [
+      "OsNotListed",
+      "ArchNotListed",
+      "HostedNo",
+      "NeedsMissing",
+      "ResourcesShort",
+      "RequiresMissing",
+      "PartFirst",
+      "SigninFirst",
+      "CapabilityOff",
+      "ServiceOwned",
+      "ValueMissing",
+      "SigninMissing",
+      "AnswerMissing",
+      "Busy",
+      "JobLost",
+      "ProofFails",
+      "RepairGaveUp",
+      "RepairFlapping",
+      "RepairsPaused",
+      "ApplyFailed",
+      "JobFailed",
+      "EngineSilent",
+      "Draft",
+      "Soon",
+      "NeedUnmet",
+      "RuntimeMissing",
+      "RuntimeLacks",
+      "RuntimeDegraded",
+      "Unreadable",
+      "RoleMissing",
+      "RoleTaken",
+      "ConnectionMissing",
+      "ObjectMissing",
+      "ObjectModified",
+      "ObjectExtra",
+      "PartDrift",
+      "NotObserved",
+      "LastRunFailed"
+     ]
+    },
+    {
+     "name": "connections.from",
+     "anchor": "system-connections-from",
+     "depth": 1,
+     "type": "string",
+     "required": false,
+     "description": "A connected connection only: who set it up: `owner`, `setup` (the first setup) or the id of the chart that brought it.",
+     "bounds": "matches `^(?:owner|setup|[a-z][a-z0-9-]{1,40})$`"
+    },
+    {
+     "name": "connections.usedBy",
+     "anchor": "system-connections-usedby",
+     "depth": 1,
+     "type": "string[]",
+     "required": true,
+     "description": "The instances that use it (`<space or machine>/<chart>`, `@<project>` for a project instance): bound to the provider, or requiring the connector. Empty when none."
+    },
+    {
+     "name": "connections.space",
+     "anchor": "system-connections-space",
+     "depth": 1,
+     "type": "string",
+     "required": false,
+     "description": "The space it belongs to: a connector installed in a space, or a space's sites.",
+     "bounds": "matches `^(?!(?:machine|all|any|spaces|charts|member)$)(?!.*--)[a-z][a-z0-9-]{0,30}[a-z0-9]$`"
+    },
+    {
+     "name": "connections.detail",
+     "anchor": "system-connections-detail",
+     "depth": 1,
+     "type": "object",
+     "required": false,
+     "description": "One sentence of the server about it, in English and French: never a secret, a token, an address or a destination."
+    },
+    {
+     "name": "connections.detail.en",
+     "anchor": "system-connections-detail-en",
+     "depth": 2,
+     "type": "string",
+     "required": true,
+     "description": "In English.",
+     "bounds": "at most 160 characters, matches `\\S`"
+    },
+    {
+     "name": "connections.detail.fr",
+     "anchor": "system-connections-detail-fr",
+     "depth": 2,
+     "type": "string",
+     "required": true,
+     "description": "In French.",
+     "bounds": "at most 160 characters, matches `\\S`"
+    },
+    {
+     "name": "setup",
+     "anchor": "system-setup",
+     "depth": 0,
+     "type": "object",
+     "required": true,
+     "description": "The machine's first setup (the first install of its system chart): a menu hides the setup once it is done, without computing anything."
+    },
+    {
+     "name": "setup.done",
+     "anchor": "system-setup-done",
+     "depth": 1,
+     "type": "boolean",
+     "required": true,
+     "description": "True once every part of the system chart's install was Ready at once; it stays true from then on."
+    },
+    {
+     "name": "setup.at",
+     "anchor": "system-setup-at",
+     "depth": 1,
+     "type": "string",
+     "required": false,
+     "description": "When the setup was first seen done (ISO 8601). Absent while it is not done.",
+     "bounds": "matches `^\\d{4}-\\d{2}-\\d{2}T`"
+    },
+    {
+     "name": "setup.steps",
+     "anchor": "system-setup-steps",
+     "depth": 1,
+     "type": "integer",
+     "required": true,
+     "description": "The parts of the system chart's install (those whose condition holds).",
+     "bounds": "at least 0"
+    },
+    {
+     "name": "setup.left",
+     "anchor": "system-setup-left",
+     "depth": 1,
+     "type": "integer",
+     "required": true,
+     "description": "Those whose condition is not Ready, counted among steps.",
+     "bounds": "at least 0"
     }
    ]
   }

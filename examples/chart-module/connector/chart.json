@@ -1,0 +1,138 @@
+{
+  "schema": "alta.chart/0.1",
+  "id": "connector",
+  "version": "0.1.0",
+  "kind": "module",
+  "connects": {
+    "kind": "source",
+    "directions": [
+      "read"
+    ]
+  },
+  "title": {
+    "en": "Issue tracker (read only)",
+    "fr": "Suivi de tickets (lecture seule)"
+  },
+  "summary": {
+    "en": "Connects a space to the owner's issue tracker through its online MCP server, read only: the smallest connector chart.",
+    "fr": "Relie un espace au suivi de tickets du propriétaire par son serveur MCP en ligne, en lecture seule : la plus petite chart de connexion."
+  },
+  "why": {
+    "en": "The agents of the space read the issues without each chart asking for its own key.",
+    "fr": "Les agents de l'espace lisent les tickets sans que chaque chart demande sa propre clé."
+  },
+  "author": "you",
+  "license": "MIT",
+  "price": "free",
+  "origin": "alta",
+  "locality": "cloud",
+  "external": {
+    "services": [
+      {
+        "id": "linear",
+        "name": "Linear",
+        "purpose": {
+          "en": "The MCP server reads the issues the agents are asked about.",
+          "fr": "Le serveur MCP lit les tickets sur lesquels les agents sont interrogés."
+        },
+        "homepage": "https://linear.app",
+        "hosts": [
+          "mcp.linear.app"
+        ],
+        "phase": [
+          "run"
+        ],
+        "account": "free",
+        "data": [
+          "identifiers"
+        ],
+        "required": true
+      }
+    ]
+  },
+  "support": {
+    "platforms": [
+      {
+        "os": "macos"
+      },
+      {
+        "os": "linux"
+      }
+    ],
+    "hosted": "ok"
+  },
+  "requires": {
+    "charts": [
+      {
+        "id": "alta-os",
+        "version": ">=0.5.0"
+      }
+    ]
+  },
+  "capabilities": [
+    "install"
+  ],
+  "space": {
+    "scope": "space"
+  },
+  "mcp": {
+    "tracker": {
+      "title": {
+        "en": "The issues of the owner's tracker",
+        "fr": "Les tickets du suivi du propriétaire"
+      },
+      "from": {
+        "url": "https://mcp.linear.app/mcp"
+      },
+      "headers": {
+        "Authorization": "Bearer secret:key"
+      },
+      "secrets": {
+        "key": {
+          "label": {
+            "en": "An API key that can read issues",
+            "fr": "Une clé d'API qui peut lire les tickets"
+          },
+          "hint": {
+            "en": "In the tracker's settings, a personal key with read access.",
+            "fr": "Dans les réglages du suivi, une clé personnelle avec l'accès en lecture."
+          }
+        }
+      },
+      "tools": [
+        "list_issues",
+        "get_issue",
+        "search_issues"
+      ],
+      "share": "space"
+    }
+  },
+  "parts": [
+    {
+      "id": "mcp-tracker",
+      "title": {
+        "en": "The tracker's MCP server",
+        "fr": "Le serveur MCP du suivi"
+      },
+      "do": "mcp.add",
+      "args": {
+        "server": "tracker"
+      },
+      "undo": "auto",
+      "proof": [
+        {
+          "type": "mcp",
+          "server": "tracker"
+        }
+      ]
+    }
+  ],
+  "proofs": {
+    "ready": [
+      {
+        "type": "mcp",
+        "server": "tracker"
+      }
+    ]
+  }
+}

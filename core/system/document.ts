@@ -11,6 +11,8 @@ import { REPAIR_KIND_IDS, type RepairKind } from "../charts/repairs";
 import { isVersion } from "../charts/semver";
 import { chartSegment, isProjectId, PROJECT_TITLE_MAX } from "../projects/project";
 import { chartRequires, chartRoles, chartScope, DEFAULT_SPACE, DEFAULT_SPACE_TITLE, isOneLine, isRole, isScope, isSpaceId, MACHINE_SCOPE, MAX_TALK, SPACE_TITLE_MAX, TALK_FOR, TALK_ID, type Talk } from "../spaces/spaces";
+import { connectionsProblems, instanceRef, setupProblems, type SystemConnection, type SystemSetup } from "./connections";
+import { channelsProblems, type SpaceChannel } from "../spaces/spaces";
 import { BLOCK_KEY, BLOCK_REASONS, BLOCK_STATES, type BlockReason, type BlockState } from "../knowledge/profile";
 
 export const SYSTEM_FORMAT = "alta.system/1";
@@ -146,7 +148,7 @@ export interface OutsideObject { kind: OutsideKind; id: string; name?: string }
  * One thing left to do (section 6). `objects`: the ids of the release's objects that make it a todo (what is missing,
  * modified or failing), in the document's order; absent when no object does (a value, an unfinished step).
  */
-export interface Todo { chart: string; space: string; project?: string; step: string; title: Text; why: Reason; needs: TodoNeed; objects?: string[] }
+export interface Todo { chart: string; space: string; project?: string; step: string; title: Text; why: Reason; needs: TodoNeed; objects?: string[]; /** The connection it is about (RFC 0031 §4): an id of `connections`. */ connection?: string }
 
 /** A project of a space, as the machine's document says it (RFC 0029 §8): its id, its title, the worst of its instances'; never its path. */
 export interface SystemProject { id: string; title: string; sync: SyncStatus; health: HealthStatus }
@@ -167,6 +169,8 @@ export interface SystemSpace {
   knowledge?: SpaceKnowledge;
   /** Its channel groups as the spaces file names them (alta-spaces-0.1 §3): never a group's address. */
   talk?: Talk[];
+  /** How it uses each channel provider (RFC 0031 §3), as the spaces file says it. */
+  channels?: SpaceChannel[];
   /** Its projects (RFC 0029 §8): each one's axes the worst of its project instances' (`unknown` with none). */
   projects?: SystemProject[];
 }
@@ -198,14 +202,19 @@ export interface SystemDocument {
   releases: SystemRelease[];
   outside?: OutsideObject[];
   todo: Todo[];
+  /** Every connection known here (RFC 0031 §4): channels, sources, accounts; connected, available or to come. */
+  connections: SystemConnection[];
+  /** The first setup of the machine (RFC 0031 §5). */
+  setup: SystemSetup;
 }
+export type { SystemConnection, SystemSetup };
 
 /** The spaces of a machine where the owner never made one: `default`, with its title. */
 export const DEFAULT_SPACES: readonly { id: string; title: string }[] = [{ id: DEFAULT_SPACE, title: DEFAULT_SPACE_TITLE.en }];
 
 /** A document with nothing installed yet. `spaces`: the spaces file's ids and titles (`default` alone when absent). */
 export const emptyDocument = (target: string, at: string, repair: RepairPolicy = DEFAULT_REPAIR_POLICY, alert: Alert = { status: "none" }, spaces: readonly { id: string; title: string }[] = DEFAULT_SPACES): SystemDocument =>
-  ({ format: SYSTEM_FORMAT, at, target, repair, alert, spaces: spaceRows(spaces, [], []), releases: [], todo: [] });
+  ({ format: SYSTEM_FORMAT, at, target, repair, alert, spaces: spaceRows(spaces, [], []), releases: [], todo: [], connections: [], setup: { done: false, steps: 0, left: 0 } });
 
 // ---------------------------------------------------------------- spaces (RFC 0020)
 
@@ -224,7 +233,7 @@ export function releaseScope(chart: { kind?: unknown; space?: unknown } | null |
  * instance of it declares (the first, in the order of the releases), and `missing` each role an instance requires and
  * no other instance of the space holds.
  */
-type SpaceIn = { id: string; title: string; talk?: readonly Talk[]; projects?: readonly { id: string; title: string }[] };
+type SpaceIn = { id: string; title: string; talk?: readonly Talk[]; channels?: readonly SpaceChannel[]; projects?: readonly { id: string; title: string }[] };
 export function spaceRows(
   spaces: readonly SpaceIn[],
   releases: readonly (Pick<SystemRelease, "chart" | "space" | "sync" | "health"> & { project?: string })[],
@@ -233,7 +242,7 @@ export function spaceRows(
   const list: readonly SpaceIn[] = spaces.some(x => x.id === DEFAULT_SPACE) ? spaces : [...DEFAULT_SPACES, ...spaces];
   const ordered = [...list.filter(x => x.id === DEFAULT_SPACE), ...list.filter(x => x.id !== DEFAULT_SPACE)];
   const chartOf = (id: string) => charts.find(c => c.id === id);
-  return ordered.map(({ id, title, talk, projects }) => {
+  return ordered.map(({ id, title, talk, channels, projects }) => {
     const mine = releases.filter(r => r.space === id);
     const roles: Record<string, RoleHolder> = {};
     for (const r of mine) for (const [role, agent] of Object.entries(chartRoles(chartOf(r.chart) ?? {}))) if (!Object.hasOwn(roles, role)) roles[role] = { chart: r.chart, agent };
@@ -242,6 +251,7 @@ export function spaceRows(
       .filter((m, i, all) => all.findIndex(x => x.chart === m.chart && x.role === m.role) === i);
     return { id, title, sync: worstSync(mine.map(r => r.sync)), health: worstHealth(mine.map(r => r.health)), roles, ...(missing.length ? { missing } : {}),
       ...(talk?.length ? { talk: talk.map(g => ({ id: g.id, title: g.title, provider: g.provider, for: g.for })) } : {}),
+      ...(channels?.length ? { channels: channels.map(c => ({ provider: c.provider, uses: [...c.uses], ...(c.layout ? { layout: c.layout } : {}) })) } : {}),
       // Its projects (RFC 0029 §8): the id and title only, never the path; the axes the worst of their instances'.
       ...(projects?.length ? { projects: projects.map(p => { const of = mine.filter(r => r.project === p.id); return { id: p.id, title: p.title, sync: worstSync(of.map(r => r.sync)), health: worstHealth(of.map(r => r.health)) }; }) } : {}) };
   });
@@ -369,13 +379,13 @@ export const isTodoStep = (s: unknown): s is string => typeof s === "string" && 
 export interface SystemProblem { rule: SystemRule; field: string; msg: string }
 /** The most objects one todo names. */
 export const TODO_OBJECTS_MAX = 64;
-export const SYSTEM_RULES = ["system.format", "system.key", "system.status", "system.id", "system.todo-step", "system.diff", "system.space", "system.project"] as const;
+export const SYSTEM_RULES = ["system.format", "system.key", "system.status", "system.id", "system.todo-step", "system.diff", "system.space", "system.project", "system.connection", "system.setup"] as const;
 export type SystemRule = (typeof SYSTEM_RULES)[number];
 export const formatSystemProblem = (p: SystemProblem) => `${p.field || "document"}: ${p.msg} (${p.rule})`;
 
 const KEYS = {
-  document: ["format", "at", "target", "repair", "alert", "spaces", "releases", "outside", "todo"],
-  space: ["id", "title", "sync", "health", "roles", "missing", "knowledge", "talk", "projects"],
+  document: ["format", "at", "target", "repair", "alert", "spaces", "releases", "outside", "todo", "connections", "setup"],
+  space: ["id", "title", "sync", "health", "roles", "missing", "knowledge", "talk", "channels", "projects"],
   project: ["id", "title", "sync", "health"],
   talk: ["id", "title", "provider", "for"],
   knowledge: ["blocks", "documents", "search", "full"],
@@ -389,7 +399,7 @@ const KEYS = {
   lastRun: ["at", "ok"],
   lastRepair: ["at", "repair", "kind", "result"],
   outside: ["kind", "id", "name"],
-  todo: ["chart", "space", "project", "step", "title", "why", "needs", "objects"],
+  todo: ["chart", "space", "project", "step", "title", "why", "needs", "objects", "connection"],
   text: ["en", "fr"],
 } as const;
 
@@ -524,6 +534,8 @@ export function systemProblems(doc: unknown): SystemProblem[] {
           });
         }
       }
+      // How it uses each channel provider (RFC 0031 §3), as the spaces file says it.
+      if (x.channels !== undefined) for (const p of channelsProblems(x.channels, `${at}.channels`)) say("system.space", p.field, p.msg);
       // Its projects (RFC 0029 §8): id, title and axes, never a path.
       if (x.projects !== undefined) {
         if (!Array.isArray(x.projects) || !x.projects.length || x.projects.length > 32) say("system.project", `${at}.projects`, "a list of 1 to 32 projects { id, title, sync, health }, or left out");
@@ -686,6 +698,12 @@ export function systemProblems(doc: unknown): SystemProblem[] {
     });
   }
 
+  // The connections of the machine and its first setup (RFC 0031 §4, §5).
+  const instances = new Set(rels.filter(r => typeof r.chart === "string" && typeof r.space === "string").map(r => instanceRef(r as { chart: string; space: string; project?: string })));
+  for (const p of connectionsProblems(doc.connections, { spaces: spaceIds, instances, healths: HEALTH_STATUSES, reasons: SYSTEM_REASONS })) say(p.rule, p.field, p.msg);
+  for (const p of setupProblems(doc.setup)) say(p.rule, p.field, p.msg);
+  const connectionIds = new Set(Array.isArray(doc.connections) ? doc.connections.filter(isObj).map(c => c.id) : []);
+
   const steps = new Set<string>();
   if (!Array.isArray(doc.todo)) say("system.format", "todo", "a list");
   else doc.todo.forEach((t, i) => {
@@ -705,6 +723,7 @@ export function systemProblems(doc: unknown): SystemProblem[] {
     text(t.title, `${at}.title`);
     if (!inList(SYSTEM_REASONS, t.why)) say("system.status", `${at}.why`, `${String(t.why)} is not a known reason`);
     if (!inList(TODO_NEEDS, t.needs)) say("system.status", `${at}.needs`, TODO_NEEDS.join(", "));
+    if (t.connection !== undefined && (typeof t.connection !== "string" || !connectionIds.has(t.connection))) say("system.connection", `${at}.connection`, `${String(t.connection)} is not a connection of the document`);
     if (t.objects !== undefined) {
       const mine = (x: unknown) => typeof x === "string" && ids.has(x) && parseObjectId(x)?.chart === t.chart && parseObjectId(x)?.scope === t.space;
       if (!Array.isArray(t.objects) || !t.objects.length || t.objects.length > TODO_OBJECTS_MAX) say("system.format", `${at}.objects`, `1 to ${TODO_OBJECTS_MAX} object ids of its release`);

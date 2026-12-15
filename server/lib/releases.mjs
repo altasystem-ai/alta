@@ -296,8 +296,12 @@ export function catalog(host, space, demo) {
     const r = demo ? demo.releases.find(x => x.chart === id && x.space === sp && x.project === p) : release(id, projectScope(sp, p));
     return r && (demo || r.project === p) ? [{ project: p, version: r.version, ...(r.removing ? { removing: true } : {}) }] : [];
   });
-  return [...catalogFolders()].map(([id, folder]) => {
-    const c = readJson(join(folder, "chart.json"));
+  // What each chart uses (RFC 0031 §7): which charts it requires are connectors, and which are installed here.
+  const folders = [...catalogFolders()];
+  const charts = Object.fromEntries(folders.map(([id, folder]) => [id, readJson(join(folder, "chart.json"))]));
+  const everywhere = demo ? [...new Set(demo.releases.map(x => x.chart))] : [...new Set(instances().map(x => x.id))];
+  return folders.map(([id, folder]) => {
+    const c = charts[id];
     const perProject = SP.chartScope(c) === "project";
     const scope = SP.chartScope(c) === "machine" ? MACHINE : sp;
     const r = perProject ? null : releaseOf(id, scope);
@@ -315,7 +319,7 @@ export function catalog(host, space, demo) {
       ...(scope !== MACHINE && Object.keys(SP.chartRoles(c)).length ? { roles: SP.chartRoles(c) } : {}),
       values: c.values ?? {}, ...(c.needs ? { needs: N.bind(c, ownerSetup(), host) } : {}), agents: catalogAgents(c),
       // What a catalog shows before it is added (RFC 0019): the card, the previews, what comes with it, why not here.
-      ...L.listingOf(c, host, ownerSetup()),
+      ...L.listingOf(c, host, ownerSetup(), { charts, installed: everywhere }),
       // The tabs of the page of an instance (`extensions["alta.os"]`, alta-os-extension-0.1), once checked: those of the
       // installed release's kept chart.json when there is one, else the catalog's.
       ...viewsOf(c, r),

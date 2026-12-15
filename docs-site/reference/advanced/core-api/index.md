@@ -15,13 +15,14 @@ Every exported type, constant and function of the protocol's and the engine's fi
 | [`core/charts/catalog.ts`](./charts-catalog) | 21 | The catalog a reader offers (alta.catalog/0.2), the right of use of a paid chart (alta.license/0.2) and the pinned git source of a community chart (docs/standards/alta-chart-0.1.md §16). |
 | [`core/charts/chart.ts`](./charts-chart) | 71 | The Agent Chart (alta.chart/0.1, docs/standards/alta-chart-0.1.md): |
 | [`core/charts/conditions.ts`](./charts-conditions) | 16 |  |
+| [`core/charts/connects.ts`](./charts-connects) | 8 | A chart that is a connector (alta.chart/0.1 §3c, RFC 0031 §1): |
 | [`core/charts/extensions.ts`](./charts-extensions) | 14 | Extensions (alta-chart §3a, RFC 0007): |
 | [`core/charts/external.ts`](./charts-external) | 36 | What a chart needs outside the machine (docs/standards/alta-chart-0.1.md §8, "External services and locality"): |
 | [`core/charts/index-format.ts`](./charts-index-format) | 37 | The index of a chart repository (alta.index/0.1, docs/standards/alta-index-0.1.md): |
 | [`core/charts/knowledge.ts`](./charts-knowledge) | 26 | What a chart says of the knowledge of its space (alta-chart-0.1 §9b, docs/standards/alta-knowledge-0.1.md §3): |
-| [`core/charts/listing.ts`](./charts-listing) | 4 | What a catalog shows of a chart before it is added (RFC 0019): |
+| [`core/charts/listing.ts`](./charts-listing) | 6 | What a catalog shows of a chart before it is added (RFC 0019): |
 | [`core/charts/mcp.ts`](./charts-mcp) | 40 | The MCP servers of a chart (docs/standards/alta-chart-0.1.md §10a): |
-| [`core/charts/needs.ts`](./charts-needs) | 57 | Needs of alta.chart/0.1 (docs/standards/alta-chart-0.1.md, "Needs"): |
+| [`core/charts/needs.ts`](./charts-needs) | 67 | Needs of alta.chart/0.1 (docs/standards/alta-chart-0.1.md, "Needs"): |
 | [`core/charts/owner-channel.ts`](./charts-owner-channel) | 1 | Who may write to the owner (RFC 0022 §5, `chart.owner-channel`): |
 | [`core/charts/owners.ts`](./charts-owners) | 15 | What an installed chart owns on a machine (docs/standards/alta-chart-0.1.md, "One owner per object"): |
 | [`core/charts/plan-ids.ts`](./charts-plan-ids) | 1 | The ids of the steps an install plan generates (core/charts/plan.ts). |
@@ -71,11 +72,12 @@ Every exported type, constant and function of the protocol's and the engine's fi
 | [`core/runtimes/tools.ts`](./runtimes-tools) | 21 | The Alta tools (alta-runtime §6): |
 | [`core/skills/store.ts`](./skills-store) | 18 | The skills made on this machine (docs/standards/alta-skill-0.1.md, RFC 0025): |
 | [`core/spaces/space-id.ts`](./spaces-space-id) | 4 | The id of a space (RFC 0020 §1): |
-| [`core/spaces/spaces.ts`](./spaces-spaces) | 72 | alta.spaces/0.1: |
+| [`core/spaces/spaces.ts`](./spaces-spaces) | 76 | alta.spaces/0.1: |
 | [`core/steps/checks.ts`](./steps-checks) | 33 | Checks, the proofs of a step or a chart, and the closed list of their types. |
 | [`core/steps/step.ts`](./steps-step) | 28 | Steps, what a chart's install plan, or any file that holds steps, asks of the owner, one at a time. |
 | [`core/steps/text.ts`](./steps-text) | 3 | The words of a step, a check or a chart, in the reader's language. |
-| [`core/system/document.ts`](./system-document) | 75 | The state document of a machine, alta.system/1 (RFC 0004 §2 and §4): |
+| [`core/system/connections.ts`](./system-connections) | 21 | The connections of a machine and its first setup, in alta.system/1 (docs/standards/alta-system-1.md §3b and §3c, RFC 0031 §4 and §5). |
+| [`core/system/document.ts`](./system-document) | 76 | The state document of a machine, alta.system/1 (RFC 0004 §2 and §4): |
 | [`core/system/sync.ts`](./system-sync) | 10 | The sync axis of alta.system/1 (RFC 0004 §2, "Sync: |
 | [`core/system/titles.ts`](./system-titles) | 13 | Words, not ids (RFC 0004 §7): |
 | [`core/system/todo.ts`](./system-todo) | 7 | `todo` of the state document alta.system/1 (RFC 0004 §6, docs/standards/alta-system-1.md §6): |

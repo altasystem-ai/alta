@@ -7,14 +7,22 @@ import type { Text } from "../steps/text";
 import { supports, type Host, type Support } from "../platform/platform";
 import { missing, shortText, type Resources } from "../platform/resources";
 import { CHART_STATUSES, previewKind, type ChartStatus } from "./chart";
-import { bind, provider, siteService, type Setup } from "./needs";
+import { bind, provider, siteService, type NeedKind, type Setup } from "./needs";
+import { connectsOf, type Connects } from "./connects";
 import type { When } from "./values";
 
 export interface ListedPreview { file: string; kind: "image" | "audio"; caption: Text; when?: When }
 export interface ChartListing {
   status: ChartStatus;
-  /** Listed as a card: it has a category, or it is announced. A chart with neither only comes with another one. */
+  /**
+   * Listed as a card: it has a category, or it is announced, and it is not a connector. A chart with neither only comes
+   * with another one; a connector is set up with the machine's connections (RFC 0031 §1).
+   */
   listed: boolean;
+  /** A connector: what it connects the machine to (its `connects`, RFC 0031 §1). */
+  connects?: Connects;
+  /** What it uses (RFC 0031 §7): its needs and the connectors it requires, each said connected on this machine or not. */
+  uses: ListedUse[];
   categories: string[];
   why?: Text;
   /** The icon's file in the chart folder (served by GET /api/charts/file). */
@@ -31,6 +39,16 @@ export interface ChartListing {
   /** Why this machine cannot take it, in a sentence (its resources, else a need no provider here fits). */
   off?: Text;
 }
+
+/**
+ * One thing a chart uses, for a card's "Uses" line (RFC 0031 §7): a need (its id, its kind, the provider it goes with on
+ * this machine when one does) or a connector it requires (`requires.charts`). `connected`: already connected here (the
+ * need's provider is bound with nothing left to connect; the connector has a release on this machine). `optional`: an
+ * optional need, or a required chart marked `optional`.
+ */
+export type ListedUse =
+  | { need: string; kind: NeedKind; provider?: string; connected: boolean; optional?: true }
+  | { chart: string; connects: Connects["kind"]; connected: boolean; optional?: true };
 
 const isObj = (x: unknown): x is Record<string, unknown> => !!x && typeof x === "object" && !Array.isArray(x);
 const isText = (t: unknown): t is { en: string; fr: string } => isObj(t) && typeof t.en === "string" && typeof t.fr === "string";
@@ -56,9 +74,37 @@ function supportWords(s: ReturnType<typeof supports>, host: Host): Text | undefi
   return { en: "Not on this machine.", fr: "Pas sur cette machine." };
 }
 
-/** The listing of a chart as read from its folder (fields it does not have are left out or empty). */
-export function listingOf(c: unknown, host?: Host, setup: Setup = {}): ChartListing {
+/**
+ * What a chart uses (RFC 0031 §7), pure: each need, in the chart's order, with the provider it goes with on this machine
+ * (bound, to connect or preselected: `bind`), connected when bound with nothing left to connect (and, for a provider a
+ * chart puts on the machine, that chart installed); then each chart of its
+ * `requires.charts` that is a connector (`charts`: the catalog's charts, by id), connected when it is installed here
+ * (`installed`: the ids with a release on this machine). Without a host, a need names no provider.
+ */
+export function usesOf(c: unknown, { host, setup = {}, charts = {}, installed = [] }: { host?: Host; setup?: Setup; charts?: Readonly<Record<string, unknown>>; installed?: readonly string[] } = {}): ListedUse[] {
   const o = isObj(c) ? c : {};
+  const out: ListedUse[] = [];
+  if (isObj(o.needs)) for (const b of Object.values(bind(o as never, setup, host))) {
+    const goes = host && b.provider && b.status !== "skip" && b.status !== "unmet" ? b.provider : undefined;
+    // Connected: bound with nothing left to connect, and the chart that puts the provider on the machine installed.
+    const via = goes ? provider(goes)?.chart : undefined;
+    out.push({ need: b.need, kind: b.kind, ...(goes ? { provider: goes } : {}), connected: !!goes && b.status === "bound" && (!via || installed.includes(via)), ...(b.optional ? { optional: true as const } : {}) });
+  }
+  const req = isObj(o.requires) && Array.isArray(o.requires.charts) ? o.requires.charts : [];
+  for (const r of req.filter(isObj)) {
+    const k = typeof r.id === "string" ? connectsOf(charts[r.id]) : undefined;
+    if (k) out.push({ chart: r.id as string, connects: k.kind, connected: installed.includes(r.id as string), ...(r.optional === true ? { optional: true as const } : {}) });
+  }
+  return out;
+}
+
+/**
+ * The listing of a chart as read from its folder (fields it does not have are left out or empty). `charts` and
+ * `installed` say which charts it requires are connectors and which are installed (`usesOf`).
+ */
+export function listingOf(c: unknown, host?: Host, setup: Setup = {}, more: { charts?: Readonly<Record<string, unknown>>; installed?: readonly string[] } = {}): ChartListing {
+  const o = isObj(c) ? c : {};
+  const connects = connectsOf(o);
   const status = (CHART_STATUSES as readonly unknown[]).includes(o.status) ? (o.status as ChartStatus) : "ready";
   const categories = Array.isArray(o.categories) ? o.categories.filter((x): x is string => typeof x === "string") : [];
   const previews = (Array.isArray(o.previews) ? o.previews : []).flatMap((p): ListedPreview[] => {
@@ -102,7 +148,8 @@ export function listingOf(c: unknown, host?: Host, setup: Setup = {}): ChartList
     if (!off && isObj(o.needs)) off = Object.values(bind(o as never, setup, host)).find(b => b.status === "unmet")?.reason ?? undefined;
   }
   return {
-    status, listed: categories.length > 0 || status === "soon", categories,
+    status, listed: !connects && (categories.length > 0 || status === "soon"), categories, ...(connects ? { connects } : {}),
+    uses: usesOf(o, { host, setup, ...more }),
     ...(isText(o.why) ? { why: o.why } : {}), ...(typeof o.icon === "string" ? { icon: o.icon } : {}),
     previews, ...(resources ? { resources } : {}), comesWith, signins, services, ...(off ? { off } : {}),
   };

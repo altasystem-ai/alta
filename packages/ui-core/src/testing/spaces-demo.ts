@@ -34,7 +34,7 @@ export function spacesDemo(o: { delay?: number } = {}): SpacesSource {
     system: () => wait(() => ({ ...(system as unknown as SystemDocument), at: new Date().toISOString() })),
     // Filtered by the server's own function, as GET /api/decisions?space= does.
     decisions: space => wait(() => (space === undefined ? DEMO_DECISIONS : queueOfSpace(DEMO_DECISIONS, space))),
-    add: off, rename: off, talk: off, removePlan: off, remove: off,
+    add: off, rename: off, talk: off, channel: off, removePlan: off, remove: off,
     projects: space => wait(() => (space === DEMO_PROJECTS.space ? DEMO_PROJECTS.projects : known(space) ? [] : noSpace(space))),
     addProject: off, renameProject: off, removeProjectPlan: off, removeProject: off,
     profile: space => wait(() => (space === DEMO_KNOWLEDGE.space ? DEMO_KNOWLEDGE.profile : known(space) ? { space, blocks: {} } : noSpace(space))),

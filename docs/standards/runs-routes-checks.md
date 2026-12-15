@@ -560,10 +560,13 @@ the route, so its `at` says how old it is and a reader shows it;
 written yet, or one written under another machine name; `500 { reason: "Invalid" }` for a file that fails
 `checkSystem`, which is never served. With `--demo` it reads nothing of the machine and answers `200` the demo
 document (`content/demo/system.demo.json`, the demo machine's charts), its `at` set to the moment it is served.
+The document holds the machine's `connections` and its first `setup` ([alta-system-1](alta-system-1.md) §3b, §3c).
 
 `GET /api/charts` (`server/routes/charts.mjs`, `catalog` in `server/lib/releases.mjs`) lists the charts this server
 can offer: `{ charts: [{ id, version, kind, title, summary, origin, price, installable, installed?, removing?, values,
-needs?, agents, views? }] }`. `views` is the tabs the page of an instance shows beside its common tab
+needs?, agents, views?, listed, connects?, uses }] }`. `listed` says whether a store shows the chart as a card: never
+a connector, which carries `connects` ([alta-chart-0.1](alta-chart-0.1.md) §3c); `uses` is what the chart uses on this
+machine, each need with its provider and each connector chart it requires, with `connected` (alta-chart §3c, `usesOf`). `views` is the tabs the page of an instance shows beside its common tab
 ([alta-os-extension-0.1](alta-os-extension-0.1.md) §3): those of the installed release's kept chart.json when the
 chart is installed in the space named, else the catalog's, only when they pass the extension's validator. `agents` is `[{ id, name, summary? }]`, the chart's agents (all of them: no value is chosen
 yet) with their `summary` when the chart gives one ([alta-chart-0.1](alta-chart-0.1.md) §9), then a system chart's

@@ -6,7 +6,7 @@ import { CHART_KINDS, SIGNIN_EXECUTORS, HOOK_KINDS, CHART_CATEGORIES, CHART_FLOW
 import { CHART_EVENT_NAME, EVENT_KEY, MAX_CHART_EVENTS } from "../../../core/events/events";
 import { EXTERNAL_DATA_KINDS, LOCALITIES, MAX_HOSTS, MAX_SERVICES, SERVICE_ACCOUNTS, SERVICE_PHASES } from "../../../core/charts/external";
 import { VALUE_KINDS } from "../../../core/charts/values";
-import { MAX_SITES, MIND_TIERS, NEED_FEATURES, NEED_KINDS, PROVIDER_IDS } from "../../../core/charts/needs";
+import { CONNECTION_KINDS, DIRECTIONS, MAX_SITES, MIND_TIERS, NEED_FEATURES, NEED_KINDS, PROVIDER_IDS } from "../../../core/charts/needs";
 import { REPAIR_KIND_IDS } from "../../../core/charts/repairs";
 import { EXECUTOR_IDS } from "../../../core/runs/executors";
 import { RUNTIME_ID } from "../../../core/runtimes/runtime";
@@ -313,6 +313,10 @@ export const CHART_ROOT: Schema = {
       requires: d("Roles another instance of the same space must hold before this one installs.", arr(str({ pattern: SPACE_ROLE.source }), { minItems: 1, maxItems: MAX_ROLES, uniqueItems: true })),
       uses: d("Shared MCP servers of the space that another instance declares (`share: \"space\"`): `mcp:<server>`.", arr(str({ pattern: "^mcp:[a-z][a-z0-9-]{0,27}$" }), { minItems: 1, maxItems: 8, uniqueItems: true })),
     }, [], { additionalProperties: false })),
+    connects: d("A module chart only: it is a connector (alta-chart §3c). Installing it connects the machine to something of the owner's: a `channel` (read, talk), a `source` (read, send) or an `account` (no direction). A catalog never lists it as a card: it is set up with the machine's connections, and the charts that use it require it.", obj({
+      kind: d("What it connects: `channel` (where the agents talk with the owner, or messages they read), `source` (mail, a calendar, a tablet, a drive), `account` (a voice, a transcription, what they work with).", { enum: [...CONNECTION_KINDS] }),
+      directions: d("What it is used for, each once: a channel `read` and/or `talk`, a source `read` and/or `send`; an account has none (leave it out).", arr({ enum: [...DIRECTIONS] }, { minItems: 1, maxItems: 2, uniqueItems: true })),
+    }, ["kind"], { additionalProperties: false })),
     runtime: d("A runtime chart only: the id of the runtime it installs (`alta runtime list`).", str({ pattern: RUNTIME_ID.source })),
     main: d("A system chart only: the runtime's own main agent, which the runtime already has; the chart never creates nor removes it.", obj({
       name: d("Its name: a reference \"$<id>\" to a text value, or a name in English and French.", { anyOf: [str({ pattern: "^\\$[a-z][a-z0-9-]{0,31}$" }), ref("text2")] }),

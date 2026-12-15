@@ -476,6 +476,8 @@ interface Chart {
   /** The online services it talks to. */
   external?: External;
   publisher?: Publisher;
+  /** A connector (§3c, RFC 0031): what installing it connects the machine to. Never listed as a card. */
+  connects?: Connects;
   homepage?: string;
   keywords?: string[];
   categories?: ChartCategory[];
