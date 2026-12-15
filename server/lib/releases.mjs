@@ -300,6 +300,14 @@ export function catalogFile(id, file) {
   return readFileSync(real);
 }
 
+/** The demo machine's owner setup, from its document: its defaults (and its channel) are the owner's answers, its connected providers connected. */
+function demoSetup(demo) {
+  const connected = (demo.connections ?? []).filter(c => c.status === "connected" && c.provider).map(c => c.provider);
+  // Its channel: the one it has connected (the owner's answer `channel`, on a real machine).
+  const channel = connected.find(p => N.provider(p)?.kind === "channel");
+  return { owner: { ...(channel ? { channel } : {}), ...Object.fromEntries((demo.defaults ?? []).filter(d => d.provider).map(d => [d.kind, d.provider])) }, connected };
+}
+
 /**
  * The catalog as the page reads it, for one space (`default` when none is named): `scope` where a chart would be
  * installed (`machine` or the space), `installed` its version there, `blocked` what its space lacks (RoleMissing,
@@ -326,6 +334,8 @@ export function catalog(host, space, demo) {
   const folders = [...catalogFolders()];
   const charts = Object.fromEntries(folders.map(([id, folder]) => [id, readJson(join(folder, "chart.json"))]));
   const everywhere = demo ? [...new Set(demo.releases.map(x => x.chart))] : [...new Set(instances().map(x => x.id))];
+  // The owner's choices and what is connected: this machine's, or the demo machine's (its defaults, its connections).
+  const setup = demo ? demoSetup(demo) : ownerSetup();
   return folders.map(([id, folder]) => {
     const c = charts[id];
     const perProject = SP.chartScope(c) === "project";
@@ -340,7 +350,7 @@ export function catalog(host, space, demo) {
       id, version: c.version, kind: c.kind, title: c.title, summary: c.summary, origin: c.origin ?? "community", price: c.price, scope: perProject ? "project" : scope,
       // A project chart: the projects of the space it is installed in, with the version there.
       ...(perProject ? { projects } : {}),
-      installable: P.installability(c, host, ownerSetup()), ...(have[id] && r ? { installed: have[id] } : {}), ...(r?.removing ? { removing: true } : {}),
+      installable: P.installability(c, host, setup), ...(have[id] && r ? { installed: have[id] } : {}), ...(r?.removing ? { removing: true } : {}),
       ...(here ? { installed: here.version, ...(here.removing ? { removing: true } : {}) } : {}),
       // A newer version in the catalog than the one installed here (RFC 0031 §7): `pinned` while its automatic updates
       // are off, `due` until the next automatic update takes it.
@@ -349,9 +359,9 @@ export function catalog(host, space, demo) {
       // The roles its agents hold in their space (`space.roles`, alta-chart §3b): `lead` or the author's words; none, a member.
       ...(scope !== MACHINE && Object.keys(SP.chartRoles(c)).length ? { roles: SP.chartRoles(c) } : {}),
       ...(onMain.length ? { onMain } : {}),
-      values: c.values ?? {}, ...(c.needs ? { needs: N.bind(c, ownerSetup(), host) } : {}), agents: catalogAgents(c),
+      values: c.values ?? {}, ...(c.needs ? { needs: N.bind(c, setup, host) } : {}), agents: catalogAgents(c),
       // What a catalog shows before it is added (RFC 0019): the card, the previews, what comes with it, why not here.
-      ...L.listingOf(c, host, ownerSetup(), { charts, installed: everywhere }),
+      ...L.listingOf(c, host, setup, { charts, installed: everywhere }),
       // The tabs of the page of an instance (`extensions["alta.os"]`, alta-os-extension-0.1), once checked: those of the
       // installed release's kept chart.json when there is one, else the catalog's.
       ...viewsOf(c, r),

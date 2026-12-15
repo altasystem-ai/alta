@@ -41,6 +41,14 @@ type ChartJson = {
 const DEMO_HOST: Host = { os: "macos", arch: "arm64", mode: "local", has: ["gui", "audio", "keychain", "terminal", "local-device", "sudo"], machine: { cpu: 12, memory: 64 * 2 ** 30, disk: 900 * 2 ** 30, gpu: true } };
 const installed = new Map(DEMO_SYSTEM.releases.map(r => [r.chart, r.version]));
 const pinned = new Set(DEMO_SYSTEM.releases.filter(r => r.pinned).map(r => r.chart));
+/** The demo machine's owner setup, as a demo server reads it from the same document: its defaults (and its channel) are
+ *  the owner's answers, its connected providers connected (server/lib/releases.mjs `demoSetup`). */
+const DEMO_CONNECTED = DEMO_SYSTEM.connections.filter(c => c.status === "connected" && c.provider).map(c => c.provider!);
+const DEMO_CHANNEL = DEMO_CONNECTED.find(p => PROVIDERS.find(x => x.id === p)?.kind === "channel");
+const DEMO_SETUP = {
+  owner: { ...(DEMO_CHANNEL ? { channel: DEMO_CHANNEL } : {}), ...Object.fromEntries(DEMO_SYSTEM.defaults.filter(d => d.provider).map(d => [d.kind, d.provider!])) },
+  connected: DEMO_CONNECTED,
+};
 /** A chart's row of GET /api/charts (server/lib/releases.mjs `catalog`, `catalogAgents`, `viewsOf`), from its chart.json. */
 function row(c: ChartJson): ListedChart {
   const agents = (c.agents ?? []).map(a => ({ id: a.id, name: a.name ?? { en: a.id, fr: a.id }, ...(a.summary ? { summary: a.summary } : {}) }));
@@ -50,8 +58,8 @@ function row(c: ChartJson): ListedChart {
     id: c.id, version: c.version, kind: c.kind, origin: c.origin ?? "community", ...(c.title ? { title: c.title } : {}),
     ...(c.summary ? { summary: c.summary } : {}), ...(have ? { installed: have } : {}), agents,
     // A newer version than the one installed: waiting while its automatic updates are off, else due.
-    ...(have && compare(have, c.version) < 0 ? { update: pinned.has(c.id) ? "pinned" as const : "due" as const } : {}), ...listingOf(c, DEMO_HOST, {}, { charts: CHARTS, installed: [...installed.keys()] }),
-    ...(c.values ? { values: c.values } : {}), ...(c.needs ? { needs: bind(c as never, {}, DEMO_HOST) } : {}),
+    ...(have && compare(have, c.version) < 0 ? { update: pinned.has(c.id) ? "pinned" as const : "due" as const } : {}), ...listingOf(c, DEMO_HOST, DEMO_SETUP, { charts: CHARTS, installed: [...installed.keys()] }),
+    ...(c.values ? { values: c.values } : {}), ...(c.needs ? { needs: bind(c as never, DEMO_SETUP, DEMO_HOST) } : {}),
     ...(osViewsOf(c) ? { views: osViewsOf(c) } : {}),
   };
 }

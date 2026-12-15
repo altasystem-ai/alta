@@ -2,7 +2,7 @@
 // document's `defaults`, alta.system/1 §3d), the agents that keep their own, and the plan of changing a default
 // (POST /api/system/binding/plan) and its agreement (POST /api/system/binding). Pure: no DOM; nothing is computed here
 // that the document or the server does not say.
-import { PROVIDERS, type MindTier, type NeedKind } from "../../../../core/charts/needs";
+import { PROVIDERS, TIER_WORDS, type MindTier, type NeedKind } from "../../../../core/charts/needs";
 import type { BindingChoice, OwnReason, SystemDefault } from "../../../../core/system/defaults";
 import type { CatalogChart, SystemDocument } from "./system";
 import { userOf, type ConnectionUser } from "./connections";
@@ -30,6 +30,14 @@ export interface BindingResult {
   failed: { instance: string; need: string; reason: string; error: string }[];
   signins: { id: string; why: Text }[];
 }
+
+/** How a tier is said after a provider ("a strong model"). */
+export const tierWords = (t: MindTier | undefined): Text | undefined => (t ? (TIER_WORDS[t] as Text) : undefined);
+/** The need kind a provider of the closed table serves. */
+export const providerKind = (id: string): NeedKind | undefined => PROVIDERS.find(x => x.id === id)?.kind;
+
+/** The providers of a kind, in the closed table's order. */
+export const kindProviders = (k: NeedKind): string[] => PROVIDERS.filter(p => p.kind === k).map(p => p.id);
 
 /** A provider's name, from the closed table. */
 export const providerTitle = (id: string | undefined): Text | undefined => {
