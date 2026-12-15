@@ -62,6 +62,11 @@ if (main && !GUARD && UI_DIR !== null) {
 }
 // The runtime's profile (alta-runtime §2.3): a malformed name stops the start.
 if (main && runtimeProfileProblem()) { console.error(runtimeProfileProblem()); process.exit(2); }
+// The port (--port, or ALTA_PORT): a whole number from 0 to 65535, said in words rather than a stack from listen.
+if (main && !PORT_KEPT && !(Number.isInteger(PORT) && PORT >= 0 && PORT <= 65535)) {
+  console.error("The port must be a whole number from 0 to 65535 (--port, or ALTA_PORT).");
+  process.exit(2);
+}
 // API tests run a sandboxed server without a built page; the guard loop serves no page.
 if (main && !GUARD && UI_DIR === null && !existsSync(join(DESKTOP_UI, "index.html")) && process.env.ALTA_SANDBOX !== "1") {
   console.error("desktop/ui-dist/ is missing: run `npm run build` first.");
