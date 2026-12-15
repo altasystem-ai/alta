@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.4 (2026-12-15)
+Search Console and Google Analytics (GA4), opt-in and read only, on the same Google connection:
+`connect --search-console` (scope `webmasters.readonly`) and `connect --analytics` (`analytics.readonly`), kept on the
+next `connect`; `status` reports `search_console` and `analytics` (and probes them with `--live`); read-only commands
+for scripts: `searchconsole sites`, `searchconsole query` (with `--scope generative-ai` for the generative AI report),
+`analytics properties`, `analytics sources`. Exit 4 when the service was not granted. No write command.
+
 ## 0.2.1 (2026-12-02)
 A fresh Mac has no OAuth client: `connect` now fetches Alta's Desktop client once from
 `https://os.altasystem.ai/api/google-client` (override: `$ALTA_GOOGLE_CLIENT_URL`, https only) into
