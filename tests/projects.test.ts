@@ -13,6 +13,7 @@ import { checkChart, type Chart } from "../core/charts/chart";
 import { checkSpaces } from "../core/spaces/spaces";
 import { objectId, parseObjectId, spaceRows, systemProblems } from "../core/system/document";
 import { installPlan } from "../core/charts/plan";
+import { bindingLines } from "../core/charts/needs";
 import { readChartFolder } from "../packages/sdk/src/node";
 
 const ROOT = join(import.meta.dirname, "..");
@@ -103,6 +104,18 @@ describe("the format", () => {
     expect(kit.run).toMatchObject({ do: "project.kit", args: { kit: "alta-architecture", minds: "claude,codex", chart: "alta-architecture", space: "atelier", project: "site" } });
     expect(kit.check).toMatchObject({ type: "project-kit", kit: "alta-architecture", space: "atelier", project: "site" });
     expect(ids.some((x: string) => x.startsWith("part-bind"))).toBe(false);
+  });
+
+  it("the consent's lines: a second mind bound to the same subscription says it is optional, in English and French", () => {
+    const b = (need: string, optional: boolean) => ({ need, kind: "mind", status: "bound", provider: "claude", candidates: ["claude", "codex", "gemini"], optional });
+    expect(bindingLines({ mind: b("mind", false), "mind-second": b("mind-second", true) } as never)).toEqual({
+      en: ["- Thinking with the Claude subscription, a strong model · change", "- Thinking with the Claude subscription, a strong model (optional) · change"],
+      fr: ["- Réflexion avec l'abonnement Claude, un modèle fort · changer", "- Réflexion avec l'abonnement Claude, un modèle fort (facultatif) · changer"],
+    });
+    const plan = installPlan(CHART() as never, { values: {}, bindings: { mind: b("mind", false), "mind-second": b("mind-second", true) }, space: "atelier", project: "site" } as never) as any;
+    const hint = plan.install.steps.find((s: any) => s.id === "consent").hint;
+    expect(hint.en).toContain("- Thinking with the Claude subscription, a strong model · change\n- Thinking with the Claude subscription, a strong model (optional) · change\n");
+    expect(hint.fr).toContain("- Réflexion avec l'abonnement Claude, un modèle fort · changer\n- Réflexion avec l'abonnement Claude, un modèle fort (facultatif) · changer\n");
   });
 
   it("the machine's document: a space's projects with their axes, a release's project, never a path", () => {
