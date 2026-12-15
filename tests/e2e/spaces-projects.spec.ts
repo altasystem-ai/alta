@@ -1,7 +1,7 @@
 // The projects of a space in Alta OS's own page (RFC 0029), on the demo server: the tab Projects of the example space
 // (its two projects from the machine's document, the state of each, "Add a project" refused by the demo server), the
 // page of a project (its title, its folder shown only where the owner's route gives it, what is installed, the team in
-// the folder not read yet), and the same page with a project instance as the document would name it (the answer of
+// the folder not read yet, "Ask the team" refused by the demo server), and the same page with a project instance as the document would name it (the answer of
 // GET /api/system given one more release, `project` set): the instance and its state, the team's sections, the request
 // to change the model that is not a field. In English and in French. The demo server changes nothing.
 import { expect, test, type Page } from "@playwright/test";
@@ -96,7 +96,16 @@ test.describe("the projects of the example space", () => {
     // Changing a model is a request to the team, never a field.
     await expect(page.locator('[data-part="ask-model"]')).toHaveText("Ask the team to change the model");
     await expect(page.locator('#space-project input, #space-project select')).toHaveCount(0);
+    // Asking the team goes through its plan card; the demo server starts no team (turned off), and says so.
+    await expect(page.locator('[data-part="ask-team"]')).toHaveText("Ask the team");
+    await page.locator('[data-part="ask-team"]').click();
+    await page.locator('[data-part="ask-form"] textarea').fill("Add a contact page");
+    await page.locator('[data-part="ask-form"] button[type="submit"]').click();
+    await expect(page.locator('[data-part="ask-form"] [data-part="refused"]')).toContainText("turned off");
+    await page.locator('[data-part="ask-form"] button', { hasText: "Cancel" }).click();
+    await expect(page.locator('[data-part="ask-form"]')).toHaveCount(0);
     await page.locator(".lang button", { hasText: "FR" }).click();
+    await expect(page.locator('[data-part="ask-team"]')).toHaveText("Demander à l'équipe");
     await expect(page.locator('[data-part="ask-model"]')).toHaveText("Demander à l'équipe de changer le modèle");
     await expect(page.locator('[data-part="team"] h2')).toHaveText("L'équipe dans le dossier");
     await expect(page.locator("#space-project .eyebrow a")).toHaveText("Projets de Corner Bakery");

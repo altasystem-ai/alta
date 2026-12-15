@@ -4,7 +4,8 @@
 // title from the catalog of the project), the charts made for projects that can be installed in it (the catalog's
 // scope `project`, installed through the add-chart flow with `project` next to `space`), the team the kit installed in
 // the folder (what `project.read` gives: until it is read, the page says so), and its removal (POST …/remove/plan, then
-// POST …/remove with the plan's digest; the folder is never moved or deleted).
+// POST …/remove with the plan's digest; the folder is never moved or deleted), and "Ask the team" (AskTeam.tsx: the
+// executor project.run through the run engine, its plan card agreed by the owner).
 // Props: props.ts ProjectProps. Words: strings-projects.ts.
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
 import {
@@ -18,6 +19,7 @@ import { Frame } from "./frame";
 import type { ProjectProps } from "./props";
 import { Panel, useSend } from "./SpacesPage";
 import { ProjectRefused, useProjectFolders } from "./ProjectsTab";
+import { AskTeam } from "./AskTeam";
 import { t } from "./strings-projects";
 import "./threads.css";
 import "./projects.css";
@@ -124,7 +126,7 @@ function ProjectView(p: ProjectProps & { project: ProjectRow; back: ReactNode })
                 </ul>
               )}
           </section>
-          <TeamSection lang={lang} project={project} />
+          <TeamSection lang={lang} project={project} space={space.id} session={session} example={example} />
         </div>
         <div className="instance-col">
           <section className="instance-section" data-part="folder" aria-label={t(lang, "page.folder")}>
@@ -142,8 +144,9 @@ function ProjectView(p: ProjectProps & { project: ProjectRow; back: ReactNode })
 }
 
 /** The team the kit installed in the folder, as `project.read` gives it; until the folder is read, the page says so. */
-function TeamSection({ lang, project }: { lang: Lang; project: ProjectRow }) {
+function TeamSection({ lang, project, space, session, example }: { lang: Lang; project: ProjectRow; space: string; session: ProjectProps["session"]; example?: boolean }) {
   const installed = project.instances.length > 0;
+  const [asking, setAsking] = useState(false);
   return (
     <section className="instance-section" data-part="team" aria-label={t(lang, "team.title")}>
       <h2 className="threads-section">{t(lang, "team.title")}</h2>
@@ -155,6 +158,10 @@ function TeamSection({ lang, project }: { lang: Lang; project: ProjectRow }) {
             <div><dt>{t(lang, "team.reports")}</dt><dd data-part="team-reports"><span className="spaces-muted">{t(lang, "row.notRead")}</span></dd></div>
             <div><dt>{t(lang, "team.questions")}</dt><dd data-part="team-questions"><span className="spaces-muted">{t(lang, "row.notRead")}</span></dd></div>
           </dl>
+          <div className="space-project-ask">
+            <button type="button" className="spaces-button spaces-primary" data-part="ask-team" onClick={() => setAsking(true)} disabled={example || asking}>{t(lang, "run.open")}</button>
+          </div>
+          {asking && <AskTeam lang={lang} client={session.client} space={space} project={project.id} title={project.title} onClose={() => setAsking(false)} />}
           <div className="space-project-ask">
             <button type="button" className="spaces-button" data-part="ask-model" disabled aria-describedby="project-ask-note">{t(lang, "team.ask")}</button>
             <p className="instance-small" id="project-ask-note">{t(lang, "team.askNote")}</p>
