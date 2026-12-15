@@ -56,8 +56,9 @@ describe("the connections of a machine, through its server", () => {
     const d = await docWhen(x => Array.isArray(x?.connections) && !x.spaces[0].channels);
     expect(checkSystem(d)).toEqual([]);
     const ids = d.connections.map((c: any) => c.id);
-    for (const id of ["provider/telegram", "provider/inbox", "provider/claude", "chart/google", "chart/remarkable", "chart/slack"]) expect(ids).toContain(id);
-    expect(d.connections.find((c: any) => c.id === "chart/slack").status).toBe("soon");
+    for (const id of ["provider/telegram", "provider/inbox", "provider/claude", "chart/google", "chart/remarkable", "chart/notion", "provider/whatsapp", "provider/slack", "provider/discord"]) expect(ids).toContain(id);
+    expect(d.connections.find((c: any) => c.id === "chart/notion").status).toBe("soon");
+    expect(d.connections.find((c: any) => c.id === "provider/slack")).toMatchObject({ kind: "channel", status: "available" });
     expect(d.connections.every((c: any) => c.status !== "connected")).toBe(true);
     // The voice of local-voice is that chart's row (a provider a connector puts on the machine).
     expect(ids).not.toContain("provider/qwen3-tts");

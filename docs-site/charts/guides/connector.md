@@ -1,16 +1,21 @@
 ---
 title: Make a connector chart
 type: guide
-description: "Say with connects that your module connects the machine to a channel, a source or an account, so that a store leaves it out and the machine's connections list it."
+description: "Build a module that only connects the machine to a channel, a source or an account, and say so with connects, so that the machine's connections list it."
 ---
 
 # Make a connector chart
 
-Some charts add a capability: an agent, a team, a morning summary. Others only connect the machine to something of the owner's, such as an issue tracker, a mail box, a tablet or a voice on the machine, and the other charts use them. Your chart says it is of the second kind with one field, `connects`. A store then leaves it out of its cards, and the machine's connections list it with what uses it.
+By the end of this page, a module chart connects a space to an issue tracker through an online MCP server, says so with `connects`, and passes `alta lint`.
 
-<Prereqs time="10 minutes">
+Some charts add a capability: an agent, a team, a morning summary. Others only connect the machine to something of the owner's, such as an issue tracker, a mailbox, a tablet or a voice, and the other charts use them.
 
-- A module chart with parts: the module of [Package a module](/charts/guides/module), or the server of [Install MCP servers](/charts/guides/mcp-servers).
+A chart says it is of the second kind with one field, `connects`. A store then leaves it out of its cards, and the machine's connections list it with what uses it.
+
+<Prereqs time="15 minutes">
+
+- The [Quickstart](/start/quickstart): `alta chart new`, `alta lint` and `alta template`.
+- [Install MCP servers](/charts/guides/mcp-servers): the connection of this page is an online MCP server.
 - [Spaces](/charts/guides/spaces): a connector is installed once per machine or once per space.
 
 </Prereqs>
@@ -19,7 +24,11 @@ Some charts add a capability: an agent, a team, a morning summary. Others only c
 
 <Step title="Say what it connects" id="connects">
 
-Add `connects` at the top level of a chart of kind `module`. Its `kind` says where the machine's connections list it:
+```sh [Terminal]
+alta chart new tracker-link --kind module
+```
+
+Add `connects` at the top level of `tracker-link/chart.json`. Only a chart of kind `module` may say it. Its `kind` says where the machine's connections list it:
 
 | `kind` | What it is | `directions` |
 |---|---|---|
@@ -27,56 +36,90 @@ Add `connects` at the top level of a chart of kind `module`. Its `kind` says whe
 | `source` | what the agents read of the owner's, where they send files | `read`, `send`: one or both |
 | `account` | what the agents work with, such as a voice or a transcription | none: leave it out |
 
-```json [chart.json: connects]
-"connects": { "kind": "source", "directions": ["read"] }
+<!-- example: examples/chart-module/connector/chart.json#/connects -->
+```json [tracker-link/chart.json: connects]
+(drawn from the example)
 ```
 
 An account says only its kind: `"connects": { "kind": "account" }`.
+
+```sh [Terminal]
+alta lint tracker-link
+```
+
+The first line starts with `ok`. A kind outside the list, a channel or a source with no direction, a direction its kind does not have, or any direction on an account is refused (<ErrorRef id="chart.connects" />).
 
 </Step>
 
 <Step title="Connect it once" id="connect">
 
-The connection itself is the chart's own parts, sign-ins and proofs, unchanged. Here, an online MCP server shared by the space, its key asked once and kept in the runtime's secret store:
+The connection itself is the chart's own parts, sign-ins and proofs. The skeleton ships a daily automation, which is a capability of its own: remove `values` and `automations` (the message file under `automations/` is then unused).
 
-```json [chart.json: mcp, parts]
-"space": { "scope": "space" },
-"mcp": {
-  "tracker": {
-    "from": { "url": "https://mcp.linear.app/mcp" },
-    "headers": { "Authorization": "Bearer secret:key" },
-    "secrets": { "key": { "label": { "en": "An API key that can read issues", "fr": "Une clé d'API qui peut lire les tickets" } } },
-    "tools": ["list_issues", "get_issue", "search_issues"],
-    "share": "space"
-  }
-},
-"parts": [{ "id": "mcp-tracker", "do": "mcp.add", "args": { "server": "tracker" }, "undo": "auto", "proof": [{ "type": "mcp", "server": "tracker" }] }]
+Then add `space` and `mcp`, and replace `parts` and `proofs`. Here, the connection is an online MCP server shared by the space, its key asked once and kept in the runtime's secret store.
+
+<!-- example: examples/chart-module/connector/chart.json#/space -->
+```json [tracker-link/chart.json: space]
+(drawn from the example)
 ```
 
-`connects` widens nothing: the plan, the consent and the risk come from these fields alone.
+<!-- example: examples/chart-module/connector/chart.json#/mcp -->
+```json [tracker-link/chart.json: mcp]
+(drawn from the example)
+```
+
+<!-- example: examples/chart-module/connector/chart.json#/parts -->
+```json [tracker-link/chart.json: parts]
+(drawn from the example)
+```
+
+<!-- example: examples/chart-module/connector/chart.json#/proofs -->
+```json [tracker-link/chart.json: proofs]
+(drawn from the example)
+```
+
+`"share": "space"` registers the server once per space, and only a chart of space scope may say it (<ErrorRef id="chart.space-cross" />). `connects` widens nothing: the plan, the consent and the risk come from these fields alone.
+
+</Step>
+
+<Step title="Declare what reaches the network" id="network">
+
+An online server is a network use at run time. Add its service to `external`, and change `"locality"` from `"local"` to `"cloud"`:
+
+<!-- example: examples/chart-module/connector/chart.json#/external -->
+```json [tracker-link/chart.json: external]
+(drawn from the example)
+```
+
+```sh [Terminal]
+alta lint tracker-link
+```
+
+The first line starts with `ok` and the last one counts `0 errors`. Without the service, lint answers <ErrorRef id="external.undeclared" />; with `local` left in place, <ErrorRef id="chart.locality-floor" />.
+
+</Step>
+
+<Step title="Read the plan" id="check">
+
+```sh [Terminal]
+alta template tracker-link
+```
+
+Nothing is installed. The plan has one part, `mcp-tracker`, which runs `mcp.add` and is undone by `mcp.remove`, and one proof, `mcp`. Its risk is `medium`: the agents send their tool calls to an online server. `network:` names the service, with the account it needs and what leaves the machine.
 
 </Step>
 
 <Step title="Use it from another chart" id="use">
 
-A chart that reads the tracker requires the connector, and names the shared server:
+A chart that reads the tracker requires the connector in `requires.charts`, and names the shared server in `space.uses`:
 
 ```json [chart.json of the chart that uses it]
-"requires": { "charts": [{ "id": "alta-os", "version": ">=0.5.0" }, { "id": "connector", "version": ">=0.1.0" }] },
+"requires": { "charts": [{ "id": "alta-os", "version": ">=0.1.0 <1.0.0" }, { "id": "tracker-link", "version": ">=0.1.0" }] },
 "space": { "uses": ["mcp:tracker"] }
 ```
 
-Its catalog row then lists the connector in `uses`, with `connected` when the connector is installed on the machine: a store shows it on the card's "Uses" line.
+Its agents may then allow `mcp.tracker.<tool>`. Without `space.uses`, lint warns that the owner would have to register the server by hand (<ErrorRef id="chart.mcp-tool" />).
 
-</Step>
-
-<Step title="Check it" id="check">
-
-```sh [Terminal]
-alta lint examples/chart-module/connector
-```
-
-`chart.connects` refuses a kind outside the list, a channel or a source with no direction, a direction its kind does not have, any direction on an account, and `connects` on a chart that is not a module or that is installed per project.
+The catalog row of that chart lists the connector in `uses`, with `connected` when the connector is installed on the machine: a store shows it on the card's "Uses" line.
 
 </Step>
 
@@ -86,11 +129,11 @@ alta lint examples/chart-module/connector
 
 | Do | Avoid |
 |---|---|
-| `connects` on a module that only connects something | `connects` on a chart that adds a capability of its own: it would leave the store |
+| `connects` on a module that only connects something | `connects` on a chart that adds a capability of its own: a store would no longer list it |
 | The directions it is really used for | `send` on a source the agents only read |
 | `requires.charts` in each chart that uses it | A connector the owner has to find in a store: it is never a card |
 
-The complete example is `examples/chart-module/connector/chart.json`.
+A complete connector is in the repository, at `examples/chart-module/connector`: the blocks of this page are drawn from it.
 
 <NextSteps :items="[
   { title: 'Install MCP servers', text: 'The servers a chart gives its agents.', link: '/charts/guides/mcp-servers', kind: 'guide' },

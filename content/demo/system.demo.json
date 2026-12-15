@@ -41,7 +41,7 @@
     {
       "chart": "alta-os",
       "space": "machine",
-      "version": "0.9.1",
+      "version": "0.9.2",
       "revision": 3,
       "target": "maya-mac",
       "objects": [
@@ -716,7 +716,7 @@
     {
       "chart": "marketing-machine",
       "space": "bakery",
-      "version": "0.1.7",
+      "version": "0.2.1",
       "revision": 1,
       "target": "maya-mac",
       "objects": [
@@ -792,8 +792,10 @@
   ],
   "connections": [
     { "id": "provider/telegram", "kind": "channel", "provider": "telegram", "title": { "en": "Telegram", "fr": "Telegram" }, "detail": { "en": "Online, through Telegram.", "fr": "En ligne, par Telegram." }, "directions": { "can": ["talk", "read"], "uses": ["talk"] }, "status": "connected", "health": "healthy", "from": "setup", "usedBy": ["default/core-agents", "machine/alta-os", "machine/briefing"] },
+    { "id": "provider/whatsapp", "kind": "channel", "provider": "whatsapp", "title": { "en": "WhatsApp", "fr": "WhatsApp" }, "detail": { "en": "Online, through WhatsApp.", "fr": "En ligne, par WhatsApp." }, "directions": { "can": ["talk", "read"], "uses": [] }, "status": "available", "usedBy": [] },
+    { "id": "provider/slack", "kind": "channel", "provider": "slack", "title": { "en": "Slack", "fr": "Slack" }, "detail": { "en": "Online, through Slack.", "fr": "En ligne, par Slack." }, "directions": { "can": ["talk", "read"], "uses": [] }, "status": "available", "usedBy": [] },
+    { "id": "provider/discord", "kind": "channel", "provider": "discord", "title": { "en": "Discord", "fr": "Discord" }, "detail": { "en": "Online, through Discord.", "fr": "En ligne, par Discord." }, "directions": { "can": ["talk", "read"], "uses": [] }, "status": "available", "usedBy": [] },
     { "id": "provider/inbox", "kind": "channel", "provider": "inbox", "title": { "en": "The local inbox", "fr": "La boîte de réception locale" }, "detail": { "en": "On this machine: nothing leaves it.", "fr": "Sur cette machine : rien n'en sort." }, "directions": { "can": ["talk"], "uses": [] }, "status": "available", "usedBy": [] },
-    { "id": "chart/slack", "kind": "channel", "chart": "slack", "title": { "en": "Slack", "fr": "Slack" }, "directions": { "can": ["read", "talk"], "uses": [] }, "status": "soon", "usedBy": [], "detail": { "en": "The agents read and answer in the owner's Slack channels.", "fr": "Les agents lisent les canaux Slack du propriétaire et y répondent." } },
     { "id": "chart/google", "kind": "source", "chart": "google", "title": { "en": "Google mail and calendar", "fr": "Mail et agenda Google" }, "directions": { "can": ["read", "send"], "uses": ["read", "send"] }, "status": "connected", "health": "healthy", "from": "owner", "usedBy": [], "detail": { "en": "Gmail and Google Calendar for every agent, whatever the model: read mail, drafts, events (alta-google MCP).", "fr": "Gmail et Google Agenda pour chaque agent, quel que soit le modèle : lire les mails, les brouillons, les événements." } },
     { "id": "chart/external-drive-ingest", "kind": "source", "chart": "external-drive-ingest", "title": { "en": "External drive import", "fr": "Import depuis un disque externe" }, "directions": { "can": ["read"], "uses": [] }, "status": "available", "usedBy": [], "detail": { "en": "Import photos, video and audio from mounted external drives into the owner's library.", "fr": "Importe photos, vidéos et sons des disques externes branchés dans la bibliothèque du propriétaire." } },
     { "id": "chart/ipad", "kind": "source", "chart": "ipad", "title": { "en": "iPad delivery", "fr": "Envoi vers l'iPad" }, "directions": { "can": ["send"], "uses": [] }, "status": "available", "usedBy": [], "detail": { "en": "Deliver PDFs to the owner's iPad through iCloud Drive and pull the Apple Pencil annotations back.", "fr": "Envoie des PDF sur l'iPad du propriétaire par iCloud Drive et récupère les annotations à l'Apple Pencil." } },

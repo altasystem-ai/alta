@@ -2,7 +2,8 @@
 // `{ chat: { <id>: { label, installed, origin, accounts: ["default"] } } }`). Accounts live in
 // $ALTA_USER_HOME/.fake-openclaw-channels.json (first filled from FAKE_OPENCLAW_CHANNELS, a comma list of channel ids), and a
 // channel whose bot token is set in the fake config (`channels.<id>.botToken`, a SecretRef) has its default account,
-// as the real one reads its config. Never the real OpenClaw.
+// as the real one reads its config (Discord: `channels.discord.token`). WhatsApp, Slack and Discord are plugins: installed
+// once `plugins install` added them (./plugins.mjs). Never the real OpenClaw.
 //   channels list [--json] [--all]
 //   channels add --channel telegram (--token T | --token-file F | --use-env)   non-interactive add; --token-file is kept
 //                                                    as a path in the config (`channels.telegram.tokenFile`), like the real one
@@ -13,8 +14,11 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { values } from "./config.mjs";
+import { installed as plugins } from "./plugins.mjs";
 
-const LABELS = { telegram: "Telegram", whatsapp: "WhatsApp" };
+const LABELS = { telegram: "Telegram", whatsapp: "WhatsApp", slack: "Slack", discord: "Discord" };
+// The config path of each channel's token (Discord: `token`), and whether its plugin ships with OpenClaw.
+const TOKEN_PATH = { telegram: "botToken", whatsapp: "botToken", slack: "botToken", discord: "token" };
 const file = env => (env.ALTA_USER_HOME ? join(env.ALTA_USER_HOME, ".fake-openclaw-channels.json") : null);
 function state(env) {
   const f = file(env);
@@ -33,7 +37,7 @@ function configWrite(env, patch) {
 function accounts(env) {
   const s = state(env), cfg = values(env);
   for (const id of Object.keys(LABELS)) {
-    if ((cfg[`channels.${id}.botToken`] || cfg[`channels.${id}.tokenFile`]) && !(s[id] ?? []).includes("default")) s[id] = [...(s[id] ?? []), "default"];
+    if ((cfg[`channels.${id}.${TOKEN_PATH[id]}`] || cfg[`channels.${id}.tokenFile`]) && !(s[id] ?? []).includes("default")) s[id] = [...(s[id] ?? []), "default"];
   }
   return s;
 }
@@ -44,7 +48,7 @@ export default async ({ argv, env }) => {
   if (sub === "list") {
     const s = accounts(env);
     const ids = argv.includes("--all") ? Object.keys(LABELS) : Object.keys(s).filter(id => s[id]?.length);
-    const chat = Object.fromEntries(ids.map(id => [id, { accounts: s[id] ?? [], label: LABELS[id] ?? id, installed: !!s[id]?.length || id === "telegram",
+    const chat = Object.fromEntries(ids.map(id => [id, { accounts: s[id] ?? [], label: LABELS[id] ?? id, installed: !!s[id]?.length || id === "telegram" || plugins(env).includes(id),
       origin: s[id]?.length ? "configured" : id === "telegram" ? "available" : "installable" }]));
     return { stdout: argv.includes("--json") ? JSON.stringify({ chat }) + "\n" : ids.map(id => `${LABELS[id] ?? id}: ${(s[id] ?? []).length} account(s)`).join("\n") + "\n" };
   }

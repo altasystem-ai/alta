@@ -103,7 +103,7 @@ local-voice              0.1.3      module      local           modules        T
 rhythms                  0.1.2      module      local           modules        Maintenance checkpoints on a fixed calendar: Planning, Check-in, Scorecard, Cleanup, quarterly and charter reviews, proposed to the owner.
 team-lead                0.2.0      agent       local           modules        The lead agent of a workspace: it holds the profile of the workspace with the owner, hands work to the other agents of the workspace, and writes the weekly report.
 video-editor             0.1.0      agent       local           modules        A video editor member of a workspace: indexes the team's rushes, edits short 9:16 videos from them or in motion design from the chart's templates, and hands each video the owner keeps to the agent that asked.
-alta-os                  0.9.1      system      local           engine         The base of Alta: the Mac's base programs, the machine, the mind, the memory, the agents, the map and the modules, each a part to plan, apply and check.
+alta-os                  0.9.2      system      local           engine         The base of Alta: the Mac's base programs, the machine, the mind, the memory, the agents, the map and the modules, each a part to plan, apply and check.
 ```
 
 </template>
@@ -146,14 +146,14 @@ alta search --kind agent --json
     {
       "repo": "modules",
       "chart": "marketing-machine",
-      "version": "0.1.7",
+      "version": "0.2.1",
       "kind": "agent",
       "summary": "A marketing member of a workspace: audits the site, drafts blog articles, follows the brand in AI answers, reviews and prepares Meta ads, and hands its part of the week to the lead.",
       "title": "Marketing",
       "locality": "cloud",
       "tier": "official",
       "installable": true,
-      "installableVersion": "0.1.7"
+      "installableVersion": "0.2.1"
     },
     {
       "repo": "modules",

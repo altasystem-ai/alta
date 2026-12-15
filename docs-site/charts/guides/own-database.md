@@ -6,12 +6,15 @@ description: "Declare the need database, create your chart's own database in the
 
 # Own a database
 
-Your chart keeps its data in a database of its own, and you never write where the server is. The owner's machine has one Postgres for every chart: Alta's own, or one that was already there. Your chart says it **needs a database**, creates one in it by name, and proves it is there. No host, no port and no password appear in your chart.
+By the end of this page, your chart creates a database of its own on the owner's machine and proves it is there, with no host, no port and no password written in the chart.
+
+The owner's machine has one Postgres for every chart: Alta's own, or one that was already there. Your chart says it **needs a database**, creates one in it by name, and proves it is there. You never write where the server is.
 
 <Prereqs time="10 minutes">
 
 - A chart with parts: the module of [Package a module](/charts/guides/module), or any chart made with `alta chart new`.
 - [Needs](/charts/concepts/needs): what the owner binds, and how a part names a need.
+- To create the database and connect to it: a machine with Alta OS ([Install Alta OS](/start/alta-os)). Writing the chart and `alta lint` need none.
 
 </Prereqs>
 
@@ -45,7 +48,10 @@ Add a part that creates it. `need:database` becomes the owner's choice when the 
 }
 ```
 
-The owner sees a card that names the database and the Postgres it goes in, and agrees before anything runs. A second install keeps the database that is there. An undo never drops a database, so the part says `"undo": "none"`. The executor asks for the capability `setup`: add it to `capabilities`.
+The owner sees a plan card that names the database and the Postgres it goes in, and agrees before anything runs. A second install keeps the database that is there. An undo never drops a database, so the part says `"undo": "none"`.
+
+- The name is a lowercase letter, then letters, digits or `_`, 31 characters at most.
+- The executor asks for the capability `setup`: add it to `capabilities`, or `alta lint` reports <ErrorRef id="chart.capabilities" />.
 
 </Step>
 
@@ -63,6 +69,8 @@ The same check is your chart's ready proof. Add it to `proofs.alive` when your c
 ```sh [Terminal]
 alta lint notes-store
 ```
+
+The chart's line reads `ok   notes-store (chart)` and the last line counts `0 errors`. A part or a proof that names `need:database` in a chart without the need of the first step is <ErrorRef id="chart.ref-unknown" />.
 
 </Step>
 
@@ -86,11 +94,11 @@ Give the password to your program in its environment (`PGPASSWORD`), never in an
 | Do | Avoid |
 |---|---|
 | A need: `"needs": { "database": {} }` | A host, a port or a role written in the chart |
-| A database of your own, named after your chart | A table in another chart's database; the names `gbrain`, `inngest`, `postgres` are refused |
+| A database of your own, named after your chart | A table in another chart's database; the names `gbrain`, `inngest` and `postgres` are refused when the part runs |
 | The address read at each start (`alta-database url`) | An address copied into a settings file at install: the owner's choice can change |
 | The password in the environment of your program | A password in an argument, a log or a file |
 
-The complete example is `examples/chart-database/notes-store/chart.json`.
+The complete example is the chart [`examples/chart-database/notes-store`](https://github.com/altasystem-ai/alta/tree/main/examples/chart-database/notes-store) of the repository.
 
 <NextSteps :items="[
   { title: 'Needs', text: 'A mind, a channel, a database: what the owner binds.', link: '/charts/concepts/needs', kind: 'concept' },

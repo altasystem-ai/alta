@@ -99,3 +99,17 @@ describe("alta lint: an engine mark in a community chart is a warning", () => {
     expect(rule("alta", "Repo {{os_repo}}.")).toEqual([]);
   });
 });
+
+describe("alta lint: a render mark in a skill file is a warning", () => {
+  const c = JSON.parse(readFileSync(join(ROOT, "examples/chart-agent/morning-brief/chart.json"), "utf8"));
+  const rule = (path: string, text: string) => chartProblems(c, { files: { "chart.json": { size: 10, text: "{}" }, [path]: { size: text.length, text } } } as any).filter(x => x.rule === "chart.render-skill");
+  it("names the render marks of a skill, never another placeholder nor an agent's file", () => {
+    const w = rule("skills/notes/SKILL.md", "Ask {{owner_display}} in {{language}}; keep `{{count}}` as it is.");
+    expect(w).toHaveLength(1);
+    expect(w[0]).toMatchObject({ level: "warning" });
+    expect(w[0].msg).toContain("{{owner_display}}, {{language}}");
+    expect(w[0].msg).not.toContain("count");
+    expect(rule("skills/notes/SKILL.md", "Placeholders such as {{count}} are kept.")).toEqual([]);
+    expect(rule("agents/brief/SOUL.md", "For {{owner_display}}.")).toEqual([]);
+  });
+});

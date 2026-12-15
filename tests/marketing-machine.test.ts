@@ -23,6 +23,10 @@ const chart = () => JSON.parse(readFileSync(join(MODULE, "chart.json"), "utf8"))
 const flowOf = (id: string) => JSON.parse(readFileSync(join(MODULE, "flows", id, "flow.json"), "utf8")) as Flow;
 const MISSIONS = ["seo-audit", "blog-daily", "ai-visibility", "ads-review", "ads-create"] as const;
 const FLOWS = [...MISSIONS, "week"];
+// Not a mission of its own: the switch `lovable` says the site is a Lovable project, and adds the flow that publishes it.
+const ALL_FLOWS = [...FLOWS, "site-publish"];
+// The read tools of Meta's ads MCP server the marketer may call (never a tool that creates, changes or activates).
+const META_READ = ["ads_get_ad_accounts", "ads_get_ad_entities", "ads_insights_performance_trend", "ads_insights_anomaly_signal", "ads_insights_advertiser_context", "ads_insights_industry_benchmark", "ads_get_opportunity_score"];
 
 // The contract between the lead chart team-lead and this chart (the brief both were written from). Both charts are
 // checked against it, so neither can drift without this test saying so.
@@ -39,18 +43,18 @@ const CONTRACT = {
     chartBlocks: ["budget"],
     kinds: ["week", "seo-audit", "article", "ai-visibility", "ai-measurement", "ads-review", "ad-draft"],
     tasks: ["article", "page-fix", "ad"],
-    events: { "report.ready": ["week", "file"], "audit.ready": [], "article.drafted": [], "article.published": [], "ads.review-ready": [], "ad.drafted": [], "visibility.ready": [] } as Record<string, string[]>,
+    events: { "report.ready": ["week", "file"], "audit.ready": [], "article.drafted": [], "article.published": [], "fixes.applied": [], "site.published": [], "ads.review-ready": [], "ad.drafted": [], "visibility.ready": [] } as Record<string, string[]>,
     weekFlow: { id: "week", on: "chart.team-lead.report.requested" },
   },
 };
 
 describe("the chart passes alta lint --strict", () => {
-  it("no error and no warning, with its files", () => {
+  it("no error, and only the warning it means: the marketer answers the lead and reads Meta through its MCP server", () => {
     const problems = chartProblems(chart(), { files: readChartFolder(MODULE), folder: "marketing-machine" } as never);
-    expect(problems.map(p => `${p.level ?? "error"} ${p.rule} ${p.field}: ${p.msg}`)).toEqual([]);
+    expect(problems.map(p => `${p.level ?? "error"} ${p.rule} ${p.field}`)).toEqual(["warning chart.threads-outward agents[0].threads.answer"]);
   });
   it("every flow passes, with its files and the chart's agent", () => {
-    for (const id of FLOWS) {
+    for (const id of ALL_FLOWS) {
       const dir = join(MODULE, "flows", id);
       const files = readdirSync(dir, { recursive: true, withFileTypes: true }).filter(e => e.isFile()).map(e => join(e.parentPath, e.name).slice(dir.length + 1));
       const flow = flowOf(id);
@@ -120,6 +124,7 @@ describe("the install plan follows the missions", () => {
   it("each mission on alone adds its flow, and only it; all off leaves the agent and the week", () => {
     expect(parts(off)).toEqual(["week"]);
     expect(parts(on).sort()).toEqual([...FLOWS].sort());
+    expect(parts({ ...off, lovable: true }).sort()).toEqual(["site-publish", "week"]);
     for (const x of MISSIONS) expect(parts({ ...off, [x]: true }).sort(), x).toEqual([x, "week"].sort());
   });
   it("a mission off installs nothing that runs: no flow, and its online services leave the consent", () => {
@@ -152,23 +157,25 @@ describe("consent, risk and the guard rails held outside the agent's words", () 
     expect(consent.hint.fr).toMatch(/Lit le profil de l'espace/);
     expect(consent.hint.fr).toMatch(/Préparer une pub, en pause/);
   });
-  it("the risk is medium, and never that another agent's words reach a tool that acts outside", () => {
+  it("the risk is medium; Meta's online MCP server, and the lead's words reaching it, are said", () => {
     const risk = riskOf(c);
     expect(risk.level).toBe("medium");
-    expect(risk.reasons.map(r => r.rule)).not.toContain("risk.threads-outward");
-    expect(risk.reasons.map(r => r.rule)).not.toContain("risk.mcp-online");
+    expect(risk.reasons.map(r => r.rule)).toEqual(expect.arrayContaining(["risk.threads-outward", "risk.mcp-online"]));
   });
-  it("the agent has no tool that reaches the network, runs a command or holds an MCP server other than Alta's", () => {
+  it("the agent has no tool that reaches the network or runs a command; of Meta's MCP server, the read tools only", () => {
     const allow: string[] = agent.permissions.tools.allow;
     for (const t of allow) {
       expect(NET, t).not.toContain(t);
-      expect(t, t).not.toMatch(/^mcp\.(?!alta\.)/);
+      if (/^mcp\.(?!alta\.)/.test(t)) expect(META_READ.map(x => `mcp.meta-ads.${x}`), t).toContain(t);
     }
     expect(agent.permissions.tools.deny).toEqual(expect.arrayContaining(["shell.run", "web.fetch", "web.search", "web.browse", "channel.send"]));
-    expect(c.mcp).toBeUndefined();
+    expect(Object.keys(c.mcp)).toEqual(["meta-ads"]);
+    expect(c.mcp["meta-ads"]).toMatchObject({ from: { url: "https://mcp.facebook.com/ads" }, headers: { Authorization: "Bearer secret:token" }, when: { value: "ads-review", is: [true] } });
+    expect(c.mcp["meta-ads"].tools).toEqual(META_READ);
+    for (const t of c.mcp["meta-ads"].tools) expect(t, t).not.toMatch(/create|update|activate|delete|pause/);
   });
   it("every step that writes to the site, publishes or spends is a script step after a step the owner answers", () => {
-    const guarded: Record<string, string> = { "seo-audit": "apply", "blog-daily": "publish", "ads-create": "activate" };
+    const guarded: Record<string, string> = { "seo-audit": "apply", "blog-daily": "publish", "ads-create": "activate", "site-publish": "publish" };
     for (const [id, stepId] of Object.entries(guarded)) {
       const flow = flowOf(id);
       const byId = new Map(flow.steps.map(s => [s.id, s]));
@@ -186,7 +193,7 @@ describe("consent, risk and the guard rails held outside the agent's words", () 
     expect(readFileSync(join(MODULE, "flows/ads-create/scripts/activate.mjs"), "utf8")).toMatch(/picked\.json[\s\S]*id === "online"[\s\S]*spend_cap[\s\S]*ACTIVE/);
   });
   it("every flow says the blocks it waits for; the steps before a write or a spend wait for them confirmed", () => {
-    for (const id of FLOWS) expect(Object.keys(flowOf(id).requires?.blocks ?? {}).length, id).toBeGreaterThan(0);
+    for (const id of ALL_FLOWS) expect(Object.keys(flowOf(id).requires?.blocks ?? {}).length, id).toBeGreaterThan(0);
     const confirmed = (id: string, step: string) => Object.values(flowOf(id).steps.find(s => s.id === step)?.requires?.blocks ?? {});
     expect(confirmed("seo-audit", "recheck")).toEqual(["confirmed"]);
     expect(confirmed("blog-daily", "gather")).toEqual(["confirmed", "confirmed", "confirmed"]);
@@ -195,10 +202,10 @@ describe("consent, risk and the guard rails held outside the agent's words", () 
   it("each online service is said twice: on the chart (what leaves, what it costs) and on the flow that calls it", () => {
     const hosts = new Set(c.external.services.flatMap((s: any) => s.hosts));
     for (const s of c.external.services) {
-      expect(s.when?.value, s.id).toMatch(new RegExp(`^(${MISSIONS.join("|")})$`));
+      expect(s.when?.value, s.id).toMatch(new RegExp(`^(${[...MISSIONS, "lovable"].join("|")})$`));
       expect(`${s.purpose.en} ${s.purpose.fr}`, s.id).toMatch(/(Paid|Free|free|spends)[\s\S]*(Payant|Gratuit|gratuite|dépense)/);
     }
-    for (const id of FLOWS) for (const sv of flowOf(id).services ?? []) {
+    for (const id of ALL_FLOWS) for (const sv of flowOf(id).services ?? []) {
       for (const h of sv.hosts) expect(hosts.has(h), `${id} ${h}`).toBe(true);
       // Google is reached through the machine's own Google connection (its token stays in gog's Keychain): no secret,
       // nothing of the owner's sent, nothing spent. Every other service is a key of the flows' secrets.
@@ -214,7 +221,10 @@ describe("consent, risk and the guard rails held outside the agent's words", () 
       expect(c.parts.find((p: any) => p.args?.flow === x)?.when, x).toEqual({ value: x, is: [true] });
       expect(c.external.services.some((s: any) => s.when.value === x), x).toBe(x !== "blog-daily");
     }
-    expect(emitted("seo-audit")).toEqual(["chart.marketing-machine.audit.ready"]);
+    expect(emitted("seo-audit")).toEqual(["chart.marketing-machine.audit.ready", "chart.marketing-machine.fixes.applied"]);
+    expect(emitted("site-publish")).toEqual(["chart.marketing-machine.site.published"]);
+    expect(flowOf("site-publish").on?.map(o => o.event)).toEqual(["chart.marketing-machine.article.published", "chart.marketing-machine.fixes.applied"]);
+    expect(c.parts.find((p: any) => p.args?.flow === "site-publish")?.when).toEqual({ value: "lovable", is: [true] });
     expect(emitted("blog-daily")).toEqual(["chart.marketing-machine.article.drafted", "chart.marketing-machine.article.published"]);
     expect(emitted("ai-visibility")).toEqual(["chart.marketing-machine.visibility.ready"]);
     expect(emitted("ads-review")).toEqual(["chart.marketing-machine.ads.review-ready"]);
@@ -234,7 +244,7 @@ const dir = process.env.FAKE_NET_DIR;
 globalThis.fetch = async (url, init = {}) => {
   const method = init.method ?? "GET";
   const body = init.body instanceof URLSearchParams ? Object.fromEntries(init.body) : init.body ? JSON.parse(init.body) : undefined;
-  const auth = Object.entries(init.headers ?? {}).some(([k]) => /authorization|x-api-key/i.test(k));
+  const auth = Object.entries(init.headers ?? {}).some(([k]) => /authorization|api-key/i.test(k));
   appendFileSync(dir + "/calls.jsonl", JSON.stringify({ method, url: String(url), body, auth }) + "\\n");
   const rules = JSON.parse(readFileSync(dir + "/answers.json", "utf8"));
   const r = rules.find(x => (method + " " + url).includes(x.match)) ?? { status: 404, json: { error: { message: "no fake answer" } } };
@@ -454,6 +464,117 @@ describe("blog-daily: only the kept articles go to the site's folder, on a branc
     expect(git(site, "show", `${out.branch}:content/blog/candle-hotel.md`).stdout).toMatch(/draft: false/);
     expect(existsSync(join(site, "content/blog/candle-hotel.md"))).toBe(false);
   });
+
+  it("an article written in several languages is one item: its languages go together, or none does", () => {
+    const site = makeSite();
+    writeFileSync(join(site, "content/blog/taken-fr.md"), "---\ntitle: pris\n---\n");
+    git(site, "add", "."); git(site, "-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "-qm", "taken");
+    const drafts = folderWith("drafts", {
+      "candle-hotel.md": "---\ntitle: Which candle for a hotel room?\nlang: en\ntranslation: candle-hotel\ndraft: true\n---\nText.\n",
+      "candle-hotel.fr.md": "---\ntitle: Quelle bougie pour une chambre ?\nslug: bougie-hotel\nlang: fr\ntranslation: candle-hotel\ndraft: true\n---\nTexte.\n",
+      "candle-hotel-rooms.fr.md": "---\ntitle: another article\ndraft: true\n---\n",
+      "taken.md": "---\ntitle: taken\ndraft: true\n---\n",
+      "taken.fr.md": "---\ntitle: pris\ndraft: true\n---\n",
+    });
+    const kept = folderWith("kept", { "picked.json": { picked: [{ id: "candle-hotel", title: "c" }, { id: "taken", title: "t" }], left: [] } });
+    const target = folderWith("target", { "target.json": { folder: site, articles: "content/blog" } });
+    const r = runStep("blog-daily", "publish.mjs", { reads: { drafts, kept, target }, writes: ["published"] });
+    expect(r.code, r.last).toBe(0);
+    const out = JSON.parse(readFileSync(join(r.writes.published, "published.json"), "utf8"));
+    expect(out.written).toEqual([{ id: "candle-hotel", file: "content/blog/candle-hotel.md" }, { id: "candle-hotel", file: "content/blog/candle-hotel-fr.md" }]);
+    expect(out.left).toEqual([{ id: "taken", why: "content/blog/taken-fr.md is already there" }]);
+    expect(git(site, "show", `${out.branch}:content/blog/candle-hotel-fr.md`).stdout).toMatch(/lang: fr[\s\S]*draft: false/);
+    expect(git(site, "show", `${out.branch}:content/blog/taken.md`).status).not.toBe(0);
+  });
+});
+
+/** A site whose git folder has a remote origin (a bare repository, as GitHub would hold a Lovable project's source). */
+function makeSyncedSite() {
+  const site = makeSite();
+  const remote = join(HOME, "remotes", `shop-${++n}.git`);
+  mkdirSync(remote, { recursive: true });
+  git(remote, "init", "-q", "--bare", "-b", "main");
+  git(site, "remote", "add", "origin", remote);
+  git(site, "push", "-q", "origin", "main");
+  return { site, remote };
+}
+
+describe("a Lovable site: the kept work is sent to the synced branch, never by force", () => {
+  it("publish starts from the synced branch as the remote has it and pushes the kept articles to it", () => {
+    const { site, remote } = makeSyncedSite();
+    // Lovable wrote a commit on the remote since the owner's checkout was made.
+    const other = join(HOME, `clone-${++n}`);
+    spawnSync("git", ["clone", "-q", remote, other], { env: { PATH: process.env.PATH, HOME } });
+    writeFileSync(join(other, "src/pages/about.html"), "<html></html>\n");
+    git(other, "add", "."); git(other, "-c", "user.name=lovable", "-c", "user.email=l@example.com", "commit", "-qm", "from Lovable"); git(other, "push", "-q", "origin", "main");
+    const drafts = folderWith("drafts", { "candle-hotel.md": "---\ntitle: Candle\ndraft: true\n---\nText.\n" });
+    const kept = folderWith("kept", { "picked.json": { picked: [{ id: "candle-hotel", title: "candle-hotel" }], left: [] } });
+    const target = folderWith("target", { "target.json": { folder: site, articles: "content/blog", push: "main" } });
+    const r = runStep("blog-daily", "publish.mjs", { reads: { drafts, kept, target }, writes: ["published"] });
+    expect(r.code, r.last).toBe(0);
+    expect(r.last).toMatch(/sent to main/);
+    const out = JSON.parse(readFileSync(join(r.writes.published, "published.json"), "utf8"));
+    expect(out.pushed.branch).toBe("main");
+    expect(git(remote, "rev-parse", "main").stdout.trim()).toBe(out.pushed.commit);
+    expect(git(remote, "show", "main:content/blog/candle-hotel.md").stdout).toMatch(/draft: false/);
+    expect(git(remote, "show", "main:src/pages/about.html").status).toBe(0);
+    // The owner's checkout is untouched, and no work tree is left behind.
+    expect(existsSync(join(site, "content/blog/candle-hotel.md"))).toBe(false);
+    expect(git(site, "worktree", "list").stdout.trim().split("\n")).toHaveLength(1);
+  });
+  it("apply pushes the kept fixes to the synced branch; a remote that refuses leaves the commit on its local branch", () => {
+    const { site, remote } = makeSyncedSite();
+    const target = folderWith("target", { "target.json": { folder: site, push: "main" } });
+    const fixes = folderWith("fixes", { "t.json": { id: "t", file: "src/pages/hotels.html", find: "<h1>Hotels</h1>", replace: "<h1>Candles for hotels</h1>" } });
+    const kept = folderWith("kept", { "picked.json": { picked: [{ id: "t", title: "t" }], left: [] } });
+    const ok = runStep("seo-audit", "apply.mjs", { reads: { target, confirmed: target, fixes, kept }, writes: ["applied"] });
+    expect(ok.code, ok.last).toBe(0);
+    expect(git(remote, "show", "main:src/pages/hotels.html").stdout).toMatch(/Candles for hotels/);
+    // A hook on the remote refuses every push, as a protected branch would.
+    writeFileSync(join(remote, "hooks/pre-receive"), "#!/bin/sh\necho protected >&2\nexit 1\n", { mode: 0o755 });
+    const before = git(remote, "rev-parse", "main").stdout.trim();
+    const fixes2 = folderWith("fixes", { "u.json": { id: "u", file: "src/pages/hotels.html", find: "<h1>Candles for hotels</h1>", replace: "<h1>Hotel candles</h1>" } });
+    const refused = runStep("seo-audit", "apply.mjs", { reads: { target, confirmed: target, fixes: fixes2, kept: folderWith("kept", { "picked.json": { picked: [{ id: "u", title: "u" }], left: [] } }) }, writes: ["applied"] });
+    expect(refused.code).toBe(1);
+    expect(refused.last).toMatch(/not sent: the remote refused the push to main, the commit stays on the branch alta\/seo-/);
+    expect(git(remote, "rev-parse", "main").stdout.trim()).toBe(before);
+    expect(git(site, "worktree", "list").stdout.trim().split("\n")).toHaveLength(1);
+  });
+  it("a synced branch that is not a branch name fails before anything is written", () => {
+    const { site } = makeSyncedSite();
+    const target = folderWith("target", { "target.json": { folder: site, articles: "content/blog", push: "main; rm -rf ~" } });
+    const r = runStep("blog-daily", "publish.mjs", { reads: { drafts: folderWith("d", { "a.md": "---\ndraft: true\n---\n" }), kept: folderWith("k", { "picked.json": { picked: [{ id: "a", title: "a" }], left: [] } }), target }, writes: ["published"] });
+    expect(r.code).toBe(1);
+    expect(r.last).toMatch(/not a branch name/);
+    expect(git(site, "branch").stdout.trim()).toBe("* main");
+  });
+});
+
+describe("site-publish: the Lovable project is published only when the owner keeps it", () => {
+  const LOVABLE = [
+    { match: "POST https://api.lovable.dev/v1/projects/1f2e3d4c-5b6a/publish", status: 202, json: { id: "dep_1", status: "running" } },
+    { match: "GET https://api.lovable.dev/v1/projects/1f2e3d4c-5b6a/publish/dep_1", json: { id: "dep_1", status: "completed", url: "https://shop.lovable.app" } },
+  ];
+  const target = () => folderWith("target", { "target.json": { lovable: "1f2e3d4c-5b6a" } });
+  it("left: nothing is called", () => {
+    const r = runStep("site-publish", "publish.mjs", { reads: { target: target(), answer: folderWith("a", { "picked.json": { picked: [], left: ["publish"] } }) }, writes: ["online"], answers: LOVABLE, env: { LOVABLE_API_KEY: "lov_fake" } });
+    expect(r.code, r.last).toBe(0);
+    expect(r.calls).toEqual([]);
+  });
+  it("kept: the publication is started with the key in a header, then followed until it is done", () => {
+    const r = runStep("site-publish", "publish.mjs", { reads: { target: target(), answer: folderWith("a", { "picked.json": { picked: [{ id: "publish", title: "publish" }], left: [] } }) }, writes: ["online"], answers: LOVABLE, env: { LOVABLE_API_KEY: "lov_fake", FLOW_LOVABLE_WAIT_MS: "1" } });
+    expect(r.code, r.last).toBe(0);
+    expect(r.last).toMatch(/site online: https:\/\/shop\.lovable\.app/);
+    expect(r.calls.map(c => c.method)).toEqual(["POST", "GET"]);
+    expect(r.calls.every(c => c.auth && !c.url.includes("lov_fake"))).toBe(true);
+    expect(JSON.parse(readFileSync(join(r.writes.online, "online.json"), "utf8"))).toMatchObject({ project: "1f2e3d4c-5b6a", deployment: "dep_1", status: "completed" });
+  });
+  it("a failed publication fails the step with Lovable's words", () => {
+    const answers = [LOVABLE[0], { match: "GET https://api.lovable.dev/", json: { id: "dep_1", status: "error", error_message: "build failed" } }];
+    const r = runStep("site-publish", "publish.mjs", { reads: { target: target(), answer: folderWith("a", { "picked.json": { picked: [{ id: "publish", title: "publish" }], left: [] } }) }, writes: ["online"], answers, env: { LOVABLE_API_KEY: "lov_fake", FLOW_LOVABLE_WAIT_MS: "1" } });
+    expect(r.code).toBe(1);
+    expect(r.last).toMatch(/build failed/);
+  });
 });
 
 describe("ads-create: paused first, online only when kept, and only with a spending limit", () => {
@@ -488,13 +609,21 @@ describe("ads-create: paused first, online only when kept, and only with a spend
     expect(r.calls).toEqual([]);
   });
   it("activate calls nothing when the ad was left, and sets ACTIVE only when kept", () => {
-    const created = folderWith("created", { "created.json": { account: "act_123456789", campaign: "11111", adset: "22222", creative: "33333", ad: "44444" } });
+    const created = folderWith("created", { "created.json": { account: "act_123456789", campaign: "11111", adset: "22222", creative: "33333", ad: "44444", maxTotal: 13500 } });
     const left = runStep("ads-create", "activate.mjs", { reads: { created, answer: folderWith("a", { "picked.json": { picked: [], left: ["online"] } }) }, writes: ["online"], answers: META, env: { META_ADS_TOKEN: "t" } });
     expect(left.code).toBe(0);
     expect(left.calls).toEqual([]);
     const kept = runStep("ads-create", "activate.mjs", { reads: { created, answer: folderWith("a", { "picked.json": { picked: [{ id: "online", title: "online" }], left: [] } }) }, writes: ["online"], answers: META, env: { META_ADS_TOKEN: "t" } });
     expect(kept.code, kept.last).toBe(0);
     expect(kept.calls.filter(c => c.method === "POST").map(c => [new URL(c.url).pathname.split("/").pop(), c.body.status])).toEqual([["11111", "ACTIVE"], ["22222", "ACTIVE"], ["44444", "ACTIVE"]]);
+  });
+  it("activate leaves the ad paused when what is left under the account's limit cannot hold its most", () => {
+    const created = folderWith("created", { "created.json": { account: "act_123456789", campaign: "11111", adset: "22222", creative: "33333", ad: "44444", maxTotal: 13500 } });
+    const answers = [{ match: "GET https://graph.facebook.com/v23.0/act_123456789?", json: { spend_cap: "60000", amount_spent: "50000" } }, ...META];
+    const r = runStep("ads-create", "activate.mjs", { reads: { created, answer: folderWith("a", { "picked.json": { picked: [{ id: "online", title: "online" }], left: [] } }) }, writes: ["online"], answers, env: { META_ADS_TOKEN: "t" } });
+    expect(r.code).toBe(1);
+    expect(r.last).toMatch(/less than the most this ad may spend/);
+    expect(r.calls.filter(c => c.method === "POST")).toEqual([]);
   });
 });
 

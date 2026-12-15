@@ -7,39 +7,41 @@ description: "Les pièces dont une app se sert pour montrer une étape qui agit 
 # Composants UI
 
 `@altasystem/ui` rassemble les pièces dont une app construite sur Alta OS se sert pour montrer une étape qui agit sur
-une machine : la carte de plan (« voici ce qui va s'installer »), le oui de la personne, le run en cours, la preuve,
-une connexion et un secret tapé sans risque. Toute page servie par le serveur de la personne peut s'en servir : un
-tableau de bord, la page d'un chart, un panneau d'administration.
+une machine : la carte de plan (« voici ce qui va s'installer »), l'accord du propriétaire, le run en cours, la
+preuve, une connexion et un secret tapé sans risque. Toute page servie par le serveur du propriétaire peut s'en
+servir : un tableau de bord, la page d'un chart, une page de réglages.
 
 Deux paquets :
 
 | Paquet | Ce qu'il contient |
 |---|---|
-| `@altasystem/ui-core` | Les flux sans DOM (plan → accord → run → preuve, connexions, choix, valeurs), le client du serveur de la personne (`createAltaClient`), les textes en anglais et en français, et un faux client pour les tests (`@altasystem/ui-core/testing`). |
+| `@altasystem/ui-core` | Les flux sans DOM (plan → accord → run → preuve, connexions, choix, valeurs), le client du serveur du propriétaire (`createAltaClient`), les textes en anglais et en français, et un faux client pour les tests (`@altasystem/ui-core/testing`). |
 | `@altasystem/ui` | Les éléments : des Custom Elements dans le DOM léger, stylés par des jetons, avec deux thèmes (`galaxy`, sombre avec un accent chaud, et `alta`, clair et sombre) et un préréglage Tailwind. |
 
-Les deux sont privés pour l'instant : ils sont dans le dépôt, sous `packages/ui-core` et `packages/ui`.
+Les deux sont en version 0.5.0, sous licence Apache-2.0. Aucun n'est sur npm aujourd'hui : une page s'en sert depuis
+une copie du dépôt, où ils sont `packages/ui-core` et `packages/ui`.
 
 ## Trois façons de s'en servir
 
-1. **Tels quels.** Importe les éléments et un thème, mets `<alta-plan-card executor="…">` dans la page. La
-   carte planifie, l'accord demande, le run montre sa progression, la preuve dit si ça a marché.
-   [Démarrage](/fr/ui/quickstart).
-2. **À ton image.** Change les jetons, stylise les parties et les états en CSS ou en Tailwind, donne des classes par
-   partie. [Thèmes](/fr/ui/theming).
-3. **Autour de ton propre balisage.** Prends seulement les flux de `@altasystem/ui-core` et dessine-les toi-même :
-   les règles (rien ne tourne avant un oui, un secret ne va qu'au serveur de la personne) restent celles des flux.
+1. **Tels quels.** Importer les éléments et un thème, mettre `<alta-plan-card executor="…">` dans la page. La
+   carte planifie, l'accord demande, le run montre sa progression, la preuve dit si cela a marché.
+   [Démarrage rapide](/fr/ui/quickstart).
+2. **Avec une autre apparence.** Changer les jetons, styliser les parties et les états en CSS ou en Tailwind, donner
+   des classes par partie. [Thèmes](/fr/ui/theming).
+3. **Autour d'un autre balisage.** Prendre seulement les flux de `@altasystem/ui-core` et les dessiner soi-même :
+   les règles (rien ne tourne avant l'accord du propriétaire, un secret ne va qu'à son serveur) restent celles des
+   flux.
 
 ## Ce qui ne change jamais
 
-- Rien ne tourne sur la machine avant que la personne accepte une carte de plan.
+- Rien ne tourne sur la machine avant que le propriétaire accepte une carte de plan.
 - Un secret se tape dans `<alta-secret-field>`, que la page ne peut pas lire ; il part une fois, dans le corps d'une
-  seule requête, vers le serveur de la personne, puis s'efface. [Secrets](/fr/ui/secrets).
-- Une étape n'est verte que quand sa preuve passe (ou, sans preuve, sur la parole de la personne, dite comme telle).
+  seule requête, vers le serveur du propriétaire, puis s'efface. [Secrets](/fr/ui/secrets).
+- Une étape n'est verte que quand sa preuve passe (ou, sans preuve, sur la parole du propriétaire, dite comme telle).
 
 ## Pour la suite
 
-- [Démarrage](/fr/ui/quickstart) : une carte de plan sur une page en cinq minutes.
+- [Démarrage rapide](/fr/ui/quickstart) : une carte de plan sur une page, avec un faux client.
 - [Thèmes](/fr/ui/theming) : jetons, parties et états, classes, Tailwind.
 - [Secrets](/fr/ui/secrets) : les garanties du champ secret, et leurs limites.
 - [Tous les composants](/fr/ui/components/) et [tous les jetons](/fr/ui/tokens).

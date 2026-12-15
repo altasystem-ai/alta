@@ -17,7 +17,7 @@
 //                                     for a connector, connects (RFC 0031 §1, §7; a connector is never `listed`)
 //   GET  /api/charts/file?id=<id>&file=<path>  the chart's icon or one of its previews (png, webp, opus, mp3), read only
 //   GET  /api/charts/history?id=<id>&space=<id>  { chart, space, current, releases: [ReleaseRecord] }   read only
-//   POST /api/charts/template         { id, values? } → { chart, from, digest, installable, plan, release?, refused?,
+//   POST /api/charts/template         { id, values?, partial? } → { chart, from, digest, installable, plan, release?, refused?,
 //                                     edited?, rewrite? }  read only: what installing or upgrading does (`plan`: the
 //                                     install plan, core/charts/plan.ts InstallPlan; `from`: the catalog folder the
 //                                     chart is read from, as `alta repo list` names it: modules, agents, engine,
@@ -171,7 +171,7 @@ export default [
     const id = new URL(req.url, "http://x").searchParams.get("id") ?? "", space = querySpace(req);
     return { chart: id, space: releaseScope(id, space) ?? space ?? null, current: release(id, space)?.revision ?? null, releases: history(id, space) };
   }) },
-  { method: "POST", path: "/api/charts/template", handler: (req, res) => reply(res, async () => { const b = await readBody(req); return template({ id: idOf(b), values: b.values ?? {}, bindings: b.bindings, localOnly: b.localOnly === true, space: spaceOf(b) }, describeHost()); }) },
+  { method: "POST", path: "/api/charts/template", handler: (req, res) => reply(res, async () => { const b = await readBody(req); return template({ id: idOf(b), values: b.values ?? {}, bindings: b.bindings, localOnly: b.localOnly === true, space: spaceOf(b), partial: b.partial === true }, describeHost()); }) },
   { method: "POST", path: "/api/charts/install", cap: "install", handler: (req, res) => reply(res, async () => { const b = await readBody(req); const r = await admit({ id: idOf(b), values: b.values ?? {}, grants: b.grants ?? [], replaceEdited: b.replaceEdited === true, bindings: b.bindings, localOnly: b.localOnly === true, space: spaceOf(b), without: b.without }, describeHost(), { drivable: servesPlan }); driveMembers(r); changed(); count("chart.installed", { locality: installedChart(idOf(b), r.space)?.chart?.locality }); return r; }) },
   // An install the owner agreed to goes on when its page goes away (charts/auto-drive.mjs): only an instance whose
   // consent was given (its release is recorded), and never for a removal under way.

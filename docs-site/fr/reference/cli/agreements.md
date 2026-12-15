@@ -4,7 +4,7 @@ type: "reference"
 split: true
 aside: false
 outline: [2,2]
-description: "alta agreements: standing agreements: the owner's yes, given once, to one review of one flow of one instance, at most so many times per window and until a date; never past a payment, a sign-in or a new destination of data."
+description: "alta agreements: standing agreements: the owner's yes, given once, to one review of one flow of one instance."
 ---
 
 

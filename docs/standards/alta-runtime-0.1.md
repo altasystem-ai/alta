@@ -215,7 +215,10 @@ RenderInput {
                                                 (alta-chart §9, "Render marks"), paths relative to its workspace
   model?: string                                the model id its mind resolves to (below); absent, the runtime's default
   tools?: { allow: AltaTool[], deny: AltaTool[] } Alta tools (section 6), never a runtime's own names; absent only
-                                                when the chart gives the agent no permissions (the runtime's default)
+                                                when the chart gives the agent no permissions (the runtime's default);
+                                                a tool of a server the chart declares or uses is written with the
+                                                server's runtime name in the instance's scope
+                                                (`mcp.<space>--<server>.<tool>`, RFC 0035)
   exec?: { mode: "allowlist" | "ask" | "full", programs?: string[] }   a chart's `deny` is an allowlist with no program
   skills?: { id, dir? }[]                       skills to give it: `dir` an absolute folder the server unpacked; no
                                                 `dir`, `id` is a reference the runtime fetches from its own hub. With

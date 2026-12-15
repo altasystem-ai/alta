@@ -134,6 +134,14 @@ The hosts of a chat channel.
 const CHANNEL_HOSTS: Readonly<Record<string, readonly string[]>>
 ```
 
+### `CHANNEL_PLUGIN_HOSTS` <Badge type="info" text="const" />
+
+Where a channel's plugin of the runtime comes from the first time (the runtime's catalog, then npm).
+
+```ts
+const CHANNEL_PLUGIN_HOSTS: readonly string[]
+```
+
 ### `NET_BY_ARG` <Badge type="info" text="const" />
 
 What an executor reaches, refined by its arguments (the executor's own `net`/`hosts` are the widest case). A row

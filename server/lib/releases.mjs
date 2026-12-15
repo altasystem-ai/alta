@@ -764,8 +764,8 @@ function refuseScopeChange(before, c) {
 // ---------------------------------------------------------------- install, upgrade, rollback
 
 /** What installing does, read only: the chart, its values with defaults, and its install plan. */
-export function template({ id, values = {}, bindings: picked, localOnly, space }, host) {
-  const { c, folder, bindings } = vet({ id, values, bindings: picked, localOnly, space }, host);
+export function template({ id, values = {}, bindings: picked, localOnly, space, partial = false }, host) {
+  const { c, folder, bindings } = vet({ id, values, bindings: picked, localOnly, space, partial }, host);
   const all = V.withDefaults(c.values, values);
   const scope = scopeFor(c, spaceArg(space));
   const r = release(id, scope);
@@ -781,7 +781,9 @@ export function template({ id, values = {}, bindings: picked, localOnly, space }
   const blocked = spaceBlock(c, scope);
   const blocks = blockConflictOf(c, { space: spaceOf(scope) });   // a space block another chart of the space declares otherwise (alta-knowledge-0.1 §1)
   const refusal = owned.length ? { reason: "ObjectOwned", detail: OWN.conflictDetail(id, owned), owned } : inSpace ?? blocks ?? (no ? { reason: no.refusal, detail: no.detail } : null);
-  return { chart: c, space: scope, values: all, digest: digest(folder), from: catalogFrom(id) ?? null, installable: P.installability(c, host, ownerSetup({ picked, localOnly })),
+  // A bundle whose member this machine cannot take is greyed with that member's reason (RFC 0037, RequiresMissing).
+  const bundleOff = BU.isBundle(c) ? bundleBlocked(c, scope, host) : null;
+  return { chart: c, space: scope, values: all, digest: digest(folder), from: catalogFrom(id) ?? null, installable: bundleOff ? { ok: false, reason: bundleOff.reason, detail: bundleOff.detail } : P.installability(c, host, ownerSetup({ picked, localOnly })),
     ...(blocked ? { blocked: { state: "Blocked", ...blocked } } : {}),
     ...(c.needs ? { bindings } : {}),
     ...(BU.isBundle(c) ? { members: bundleRows(c, scope, host) } : {}),
@@ -843,6 +845,24 @@ function bundleRow(m, scope, host, given) {
     }
     return { ...row, state: "install" };
   }
+}
+
+/**
+ * Why a bundle cannot be installed here, or null: a member it installs (not left out) that is not in the catalog, or
+ * outside its range, or that this machine or this space refuses (the member's own reason in the detail): the bundle is
+ * `RequiresMissing`. Nothing is recorded for a bundle that is greyed.
+ */
+function bundleBlocked(c, scope, host, without = []) {
+  const off = bundleRows(c, scope, host).filter(r => r.state === "blocked" && !(r.optional && without.includes(r.chart)));
+  if (!off.length) return null;
+  return { reason: "RequiresMissing", detail: off.map(r => r.reason === "RequiresMissing" ? `${r.chart}${r.version ? ` ${r.version}` : ""} is not in the catalog here` : `${r.chart} cannot be installed here (${r.reason})`).join("; "), members: off.map(r => ({ chart: r.chart, reason: r.reason })) };
+}
+
+/** Refuses a bundle greyed here (bundleBlocked), before anything is written: 409 with the members' reasons. */
+function refuseBundle(c, scope, host, without) {
+  if (!BU.isBundle(c)) return;
+  const b = bundleBlocked(c, scope, host, without);
+  if (b) throw err(409, `${c.id}: ${b.detail}`, b);
 }
 
 /** The optional members a request leaves out: a list of member ids, each optional (else 400). */
@@ -944,6 +964,7 @@ export const NOT_SERVED = (id, scope) => `this server does not serve the plan of
 export async function admit({ id, values = {}, grants = [], replaceEdited = false, bindings: picked, localOnly, space, without }, host, { drivable, auto = false } = {}) {
   const { c, folder, bindings } = vet({ id, values, bindings: picked, localOnly, space }, host);
   const leftOut = withoutOf(c, without);
+  refuseBundle(c, scopeFor(c, spaceArg(space)), host, leftOut);
   const scope = scopeFor(c, spaceArg(space), { strict: true });
   const allow = chosenGrants(B.expandChart(c, bindings, { carries: carriesFor(c) }), grants);
   for (const s of c.services ?? []) {
@@ -1023,6 +1044,7 @@ export async function consent({ id, space, without }, host) {
   const scope = scopeFor(probe.c, spaceArg(space), { strict: true });
   const leftOut = withoutOf(probe.c, without);
   const have = release(id, scope);
+  if (!have) refuseBundle(probe.c, scope, host, leftOut);
   if (have) return { ok: true, chart: id, space: scope, version: have.version, revision: have.revision ?? 1, written: false };
   const values = V.prefilled(probe.c.values, sources());
   const { c, folder, bindings } = vet({ id, values, partial: true, space }, host);
@@ -1064,6 +1086,29 @@ async function isReady(id, scope) {
   const { space, project } = scopeParts(scope);
   for (const k of proofs) if ((await runCheck(P.projectCheck(space, project, k), { home: HOME }))?.status !== "pass") return false;
   return true;
+}
+
+/**
+ * `isReady` for the plan of a default, only looked at (`changePlan` with `kept`): the reading of a release's revision
+ * is kept one minute, so that the plans of every agent that follows a default, then of each provider looked at, run
+ * the proofs once. A chart's own plan and what writes (`change`, `answer`, the agreement of a default) read again.
+ */
+const READY_KEPT_MS = 60_000;
+const readyKept = new Map();
+function readyForPlan(id, scope) {
+  const key = `${scope}/${id}@${release(id, scope)?.revision ?? 1}`;
+  const had = readyKept.get(key);
+  if (had && Date.now() - had.at < READY_KEPT_MS) return had.ready;
+  const ready = isReady(id, scope);
+  readyKept.set(key, { at: Date.now(), ready });
+  ready.catch(() => readyKept.delete(key));
+  return ready;
+}
+/** Starts reading whether these installed charts are Ready, for the plans that follow (nothing is awaited). */
+export function warmReady(list) {
+  for (const { id, space } of list) {
+    try { void readyForPlan(id, scopeOfInstalled(id, space)).catch(() => {}); } catch { /* not installed here: its plan says so */ }
+  }
 }
 
 /** Merges answers into the engine's answers file (the owner profile), mode 600, atomic. Plain words only. */
@@ -1152,7 +1197,7 @@ export async function answer({ id, value, answer: x, need, provider, talk, space
  * release, its chart, the bindings now and with the new provider, checked; `ready`: whether the release is Ready
  * (before, the need step's answer rewrites the current revision instead: answer).
  */
-async function changeOf({ id, need, provider, space }, host) {
+async function changeOf({ id, need, provider, space }, host, { kept = false } = {}) {
   if (!CHART_ID.test(String(id ?? ""))) throw err(400, "id: a chart id");
   const scope = scopeOfInstalled(id, space);
   const r = release(id, scope);
@@ -1163,7 +1208,7 @@ async function changeOf({ id, need, provider, space }, host) {
   const b = N.bind(c, ownerSetup({ space: scope }), host)[n];
   if (!b) throw err(400, `${n} is not a need of ${id}`);
   if (!N.canPick(b, p)) throw err(400, `${p} cannot be bound to ${n} here (${b.candidates.join(", ") || "none"})`);
-  if (!(await isReady(id, scope))) return { r, scope, n, p, ready: false };
+  if (!(await (kept ? readyForPlan(id, scope) : isReady(id, scope)))) return { r, scope, n, p, ready: false };
   const no = K.revisionRefusal(r, r.version, "change");
   if (no) throw err(409, no.detail, { reason: no.refusal, ...(r.pinReason ? { pinReason: r.pinReason } : {}) });
   const now = releaseBindings(c, r, host);
@@ -1177,8 +1222,8 @@ async function changeOf({ id, need, provider, space }, host) {
  * machine. Nothing is written. Before Ready, `inPlace`: no plan, the need step's answer rewrites the current revision
  * (POST /api/charts/answer).
  */
-export async function changePlan({ id, need, provider, space }, host) {
-  const { r, scope, c, n, p, now, next, ready } = await changeOf({ id, need, provider, space }, host);
+export async function changePlan({ id, need, provider, space }, host, { kept = false } = {}) {
+  const { r, scope, c, n, p, now, next, ready } = await changeOf({ id, need, provider, space }, host, { kept });
   if (!ready) return { chart: id, need: n, provider: p, from: { revision: r.revision ?? 1 }, inPlace: true };
   const from = r.bindings?.[n] ?? now[n]?.provider;
   if (from === p) return { chart: id, need: n, provider: p, from: { revision: r.revision ?? 1 }, same: true };
@@ -1425,7 +1470,9 @@ export function installedCharts(host) {
     const r = release(id, scope);
     const c = r && typeof r.folder === "string" && readJson(join(r.folder, "chart.json"));
     if (!c || c.id !== id) continue;
-    const have = installed(scope === MACHINE ? DEFAULT_SPACE : scope);
+    // The system chart's runtime chart counts as there, as at its first install (ownRuntime): without it, the steps of
+    // an installed system chart opened on "Install <its runtime chart> first", not proven, its setup long finished.
+    const have = ownRuntime(c, installed(scope === MACHINE ? DEFAULT_SPACE : scope));
     const back = r.reason === "rollback" && typeof r.replaced?.version === "string" ? { rollback: { from: r.replaced.version } } : {};
     out.push({ chart: c, removing: !!r.removing, options: { change: "control", values: r.values, installed: have, ...back, bindings: releaseBindings(c, r, host), carries: carriesFor(c), runtime: boundRuntime(id) ?? undefined, sources: src, ...(host ? { host } : {}), repairPolicy, keep: keepOnRemove(c, scope), archive: archiveShown(id, scope), ...spacePlanOptions(c, scope, releaseBindings(c, r, host)), retired: retiredSince(r, c, scope) } });
   }

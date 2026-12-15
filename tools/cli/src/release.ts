@@ -543,7 +543,8 @@ export async function install(arg: string, o: { values?: string; yes?: boolean; 
     id = c.id; copied = c.digest;
   }
   let t;
-  try { t = await s.post("/api/charts/template", { id, ...sp }); } catch { io.err(`no server answers at ${s.base}: start it, or give --server`); return 2; }
+  // The first read only asks what is installed: a value still unanswered is not a problem yet (partial).
+  try { t = await s.post("/api/charts/template", { id, partial: true, ...sp }); } catch { io.err(`no server answers at ${s.base}: start it, or give --server`); return 2; }
   if (t.status !== 200) { io.err(`${id}: ${why(t.body)}${t.status === 404 && !copied ? folderHint(id, io.cwd, verb) : ""}`); return 1; }
   if (copied) { const w = copyProblem(id, copied, t.body); if (w) { io.err(w); return 1; } }
   const rel = t.body.release as Json | undefined;
@@ -570,6 +571,13 @@ export async function install(arg: string, o: { values?: string; yes?: boolean; 
   if (t.body.refused) { io.err(`${id}: ${t.body.refused.detail}`); return 1; }
   if (o.upgrade) io.out(`upgrade ${id}: revision ${rel!.revision} (${rel!.version}) → revision ${Number(rel!.revision) + 1} (${t.body.chart.version})`);
   io.out(planLines(t.body.chart, t.body.values, sectionOf(t.body.plan), t.body.installable, s.base, t.body.bindings ?? {}).join("\n"));
+  // A bundle (RFC 0037): its members, each with its state here, then the one consent that sums theirs.
+  const members = (Array.isArray(t.body.members) ? t.body.members : []) as Json[];
+  if (members.length) {
+    io.out(["members:", ...members.map(m => `  ${String(m.chart).padEnd(24)} ${m.state === "here" ? `already here (${m.installed})` : m.state === "install" ? "installed by this bundle" : `blocked (${m.reason})`}${m.optional ? ", optional" : ""}`)].join("\n"));
+    const hint = ((t.body.plan?.install?.steps ?? []) as Json[]).find(x => x.id === "consent")?.hint?.en;
+    if (typeof hint === "string") io.out(`consent:\n${hint.split("\n").map(l => `  ${l}`).join("\n")}`);
+  }
   const rewrite = (t.body.rewrite ?? []) as string[];
   if (rewrite.length) io.out(`written again (the new version changes their files): ${rewrite.map(x => x.replace(/^part-/, "")).join(", ")}`);
   if (o.upgrade) io.out(changeLines(t.body.changes, rel!, id).join("\n"));
@@ -585,8 +593,12 @@ export async function install(arg: string, o: { values?: string; yes?: boolean; 
   io.out(`\nrelease ${id} ${a.body.version}, revision ${a.body.revision}${whereOf(a.body)}: recorded`);
   // A bundle (RFC 0037): each member recorded with this one yes goes on with its own install on the server; what it
   // asks waits for the owner (`alta install <member>` resumes it).
-  for (const m of (Array.isArray(a.body.members) ? a.body.members : []) as { chart: string; written?: boolean; error?: string }[])
+  const recorded = (Array.isArray(a.body.members) ? a.body.members : []) as { chart: string; written?: boolean; error?: string }[];
+  for (const m of recorded)
     io.out(m.error ? `  ${m.chart}: not recorded (${m.error})` : `  ${m.chart}: ${m.written ? "recorded, its install goes on" : "already here"}`);
+  // A member not recorded leaves the bundle not ready: said, and the command fails.
+  const lost = recorded.filter(m => m.error);
+  if (lost.length) { io.err(`${id}: ${lost.length} member(s) not recorded (${lost.map(m => m.chart).join(", ")}): the bundle is not ready`); return 1; }
   const code = await drive(s, a.body.quest, io, (o.timeout ?? 600) * 1000, rewrite);
   // A step that did not end well leaves the release recorded, not installed: say so, and how to go on.
   if (code !== 0) io.err(`release ${id} ${a.body.version}, revision ${a.body.revision}${whereOf(a.body)}: recorded, not installed\n${resumeHint(id, sp)}`);
@@ -657,7 +669,8 @@ export async function uninstall(arg: string, o: { yes?: boolean; server?: string
   const s = server(o.server);
   if (typeof s === "string") { io.err(s); return 2; }
   let t;
-  try { t = await s.post("/api/charts/template", { id, ...sp }); } catch { io.err(`no server answers at ${s.base}: start it, or give --server`); return 2; }
+  // The first read only asks what is installed: a value still unanswered is not a problem yet (partial).
+  try { t = await s.post("/api/charts/template", { id, partial: true, ...sp }); } catch { io.err(`no server answers at ${s.base}: start it, or give --server`); return 2; }
   if (t.status !== 200) { io.err(`${id}: ${why(t.body)}`); return 1; }
   if (!t.body.release) { io.err(`${id} is not installed${sp.space || sp.project ? whereOf({ space: sp.space, project: sp.project }) || ` in ${sp.space}` : " here"}`); return 1; }
   const undo = ((t.body.plan?.remove?.steps ?? []) as Json[]);

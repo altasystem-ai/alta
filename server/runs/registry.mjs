@@ -30,7 +30,7 @@ const MAIN_NAME_PATTERN = "^[\\p{L}\\p{N}][\\p{L}\\p{N} .'_-]{0,39}$";
 const ALTA_PARTS = ["machine", "mind", "memory", "agents", "map", "modules"];
 const CONFIG_PATHS = [...new Set(MANIFESTS.flatMap(m => m.settings ?? []))].sort();
 const PANES = ["microphone", "speech", "accessibility", "screen", "notifications", "full-disk"];
-const CHANNELS = ["telegram", "whatsapp"];
+const CHANNELS = ["telegram", "whatsapp", "slack", "discord"];
 const KEY = "^[a-z0-9][a-z0-9._-]{0,63}$";
 const SIGNIN_TOOLS = ["claude", "codex", "gh", "openai", "voyage", "gemini", "postgres", "wacli", "rmapi", "practice"];
 const SIGNIN_FLOWS = ["link-code", "page-code", "device-code", "email-link", "secret", "tool-browser"];
@@ -128,7 +128,7 @@ export const EXECUTORS = [
   { id: "mac.open-pane", file: "mac-open.mjs", cap: null, os: ["macos"], hosted: false, writes: false, lot: "B", needs: ["gui"], card: "none", args: { pane: PANES } },
   { id: "app.open", file: "app-open.mjs", cap: null, os: ["macos"], hosted: false, writes: false, lot: "B", needs: ["gui"], card: "none", args: { app: ["runtime", "chat", "alta"] } },
   { id: "channel.connect", file: "channel-connect.mjs", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, lot: "A", undo: "command", secret: { via: ["tool", "page", "terminal"] },
-    args: { channel: CHANNELS, token: { kind: "secret", required: false }, space: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$", required: false }, talk: { kind: "text", pattern: "^[a-z][a-z0-9-]{0,31}$", required: false } } },
+    args: { channel: CHANNELS, token: { kind: "secret", required: false }, app_token: { kind: "secret", required: false }, space: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$", required: false }, talk: { kind: "text", pattern: "^[a-z][a-z0-9-]{0,31}$", required: false } } },
   { id: "channel.pair-approve", file: "channel-pair.mjs", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, lot: "A", undo: "none",
     args: { channel: CHANNELS, code: { kind: "text", max: 16, pattern: "^[A-Za-z0-9][A-Za-z0-9-]{0,15}$" }, space: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$", required: false }, talk: { kind: "text", pattern: "^[a-z][a-z0-9-]{0,31}$", required: false } } },
   { id: "channel.group", file: "channel-group.mjs", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, lot: "RT", undo: "auto",

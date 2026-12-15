@@ -111,7 +111,16 @@ export class AltaSetup extends AltaElement {
   private get hostNow() { return this._journey?.get().game?.host ?? this.hostOf; }
   private get rows(): RowView[] { return this.guide && this.view ? rowsOf(this.guide, this.view, this.answers, this.on) : []; }
 
+  /** The window closed or reloaded during the install: the server carries on, as when the element is taken away. */
+  private readonly onLeave = () => this.carryOn();
+  /** The install was agreed to and the page says the computer stays usable: leaving it does not stop the install, the
+   * server carries on with its steps left that ask nothing (POST /api/charts/drive, sent so that it outlives the page). */
+  private carryOn() {
+    if (this.phase === "install") for (const id of this._shipped ?? []) void (this.base as { chartDrive?(id: string): Promise<unknown> } | undefined)?.chartDrive?.(id)?.catch(() => {});
+  }
+
   protected onConnect() {
+    addEventListener("pagehide", this.onLeave);
     try { const w = Number(localStorage.getItem(DRAWER.key)); if (w) this.width = Math.max(DRAWER.min, Math.min(DRAWER.max, w)); } catch {}
     this.sizes = new ResizeObserver(() => { if (this.clientWidth) this.style.setProperty("--aui-setup-drawer", `${this.clamp(this.width)}px`); });
     this.sizes.observe(this);
@@ -119,9 +128,8 @@ export class AltaSetup extends AltaElement {
   }
   protected onDisconnect() {
     this.sizes?.disconnect();
-    // The install was agreed to and the page says the computer stays usable: leaving it does not stop the install, the
-    // server carries on with its steps left that ask nothing.
-    if (this.phase === "install") for (const id of this._shipped ?? []) void (this.base as { chartDrive?(id: string): Promise<unknown> } | undefined)?.chartDrive?.(id)?.catch(() => {});
+    removeEventListener("pagehide", this.onLeave);
+    this.carryOn();
     this.drop();
   }
 

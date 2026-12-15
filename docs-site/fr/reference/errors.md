@@ -727,6 +727,12 @@ An agent file of a community chart holds an engine render mark (agents, engine, 
 
 **Réparer :** Use the owner marks, which every machine fills (owner_slug, owner_display, language, timezone, home), or write the text without the mark.
 
+### `chart.render-skill` {#chart-render-skill}
+
+A skill file of the chart holds a render mark (owner_display, language…): a skill is copied as it is, so the mark reaches the agent as written (a warning).
+
+**Réparer :** Write the words instead of the mark, such as "the owner"; a mark is replaced only in the files of an agent, under agents/.
+
 ### `chart.value-kind` {#chart-value-kind}
 
 A value has an unknown kind, is a secret, or is malformed.

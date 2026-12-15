@@ -1,0 +1,9 @@
+ok   space-starter (chart)
+     runs on: openclaw, hermes
+ok   space-lead (chart)
+     runs on: openclaw, hermes (without agents[0].permissions.tools.allow[0], agents[0].permissions.tools.allow[1])
+ok   social-posts (chart)
+     runs on: openclaw, hermes (without agents[0].permissions.tools.allow[0], agents[0].permissions.tools.allow[1])
+ok   morning-brief (chart)
+     runs on: openclaw, hermes (without agents[0].permissions.tools.allow[0])
+4 checked, 0 errors, 0 warnings

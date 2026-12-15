@@ -109,7 +109,7 @@ export function App({ session }: { session: Session }) {
           : page === "app" && appRoute ? <AppPage app={app} route={appRoute} lang={lang} token={session.token} onNav={onNav} />
           : page === "system" ? <SystemFrame session={session} lang={lang} setLang={setLang} route={systemRoute} system={system} source={systemSource} reload={reloadSystem} go={go} />
           : page === "charts" ? <ChartsPage key={charts.chart ? `${charts.chart}/${charts.act ?? ""}` : ""} session={session} lang={lang} route={charts} />
-          : page === "flows" ? <FlowsPage session={session} lang={lang} route={flows} />
+          : page === "flows" ? <FlowsPage session={session} lang={lang} route={flows} spaces={system.state === "ready" ? Object.fromEntries((system.doc.spaces ?? []).map(x => [x.id, x.title])) : undefined} />
           : page === "spaces" ? <SpacesPage session={session} lang={lang} route={spaces} source={spacesSource} />
           : page === "decisions" ? <DecisionsPage lang={lang} source={spacesSource} route={decisions} example={spacesSource.mode() === "demo"} go={hash => { location.hash = hash; }} />
           : page === "apps" ? <AppsPage lang={lang} apps={apps} />

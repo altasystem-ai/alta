@@ -1,14 +1,16 @@
 ---
 title: Run a charts repository
 type: guide
-description: "Host a list of charts for your team or your community: the folders of a charts repository, the review statuses, and alta repo index, which builds the index and the archives machines download."
+description: "Host a list of charts for a team or a community: the folders of a charts repository, the review statuses, and alta repo index, which builds the index."
 ---
 
 # Run a charts repository
 
-A charts repository is a git repository with a known layout. From it, `alta repo index` builds `index.json` and the archive of every chart; you serve both over https, and anyone can add your repository with `alta repo add`. Here you build the index of the example repository that ships with Alta OS.
+By the end of this page, you have built and signed the index of a charts repository, ready to serve over https. A charts repository is a git repository with a known layout: from it, `alta repo index` builds `index.json` and the archive of every chart, and anyone adds the address with `alta repo add`.
 
-> **Alpha.** The marketplace is in alpha: repositories, the index format and the review process can still change.
+Here you build the index of the example charts repository. The store is built the same way: [the community registry](https://github.com/altasystem-ai/registry) is a working charts repository to read, with its checks and its rules.
+
+> **Alpha.** The store is in alpha: charts repositories, the index format and the review process can still change.
 
 <Prereqs time="10 minutes">
 
@@ -24,12 +26,12 @@ A charts repository is a git repository with a known layout. From it, `alta repo
 
 | Path | Holds |
 |---|---|
-| `repo.json` | the repository: its id, its title, the address of its `index.json`, its tier, where to report a chart |
-| `charts/<id>/` | a chart kept in the repository itself |
-| `sources/<id>.json` | a pointer to a chart kept in its author's repository: address, full commit, digest |
-| `publishers/<id>.json` | who publishes: name, address, tier, handle on the host |
-| `moderation.json` | the review status of each version, and withdrawals |
-| `index.json`, `index.json.sig` | built from the above by your repository's own job, never edited by hand |
+| `repo.json` | The repository: its id, its title, the address of its `index.json`, its tier, where to report a chart |
+| `charts/<id>/` | A chart kept in the repository itself |
+| `sources/<id>.json` | A pointer to a chart kept in its author's repository: address, full commit, digest |
+| `publishers/<id>.json` | Who publishes: name, address, tier, handle on the host |
+| `moderation.json` | The review status of each version, and withdrawals |
+| `index.json`, `index.json.sig` | Built from the above by your repository's own job, never edited by hand |
 
 <!-- example: examples/charts-repo/repo.json -->
 ```json [repo.json]
@@ -40,7 +42,7 @@ A charts repository is a git repository with a known layout. From it, `alta repo
 
 <Step title="Set the review statuses" id="moderation">
 
-Every version is `pending` until `moderation.json` gives it a status: nothing is installable before a review. Here two charts passed and `tea-timer` is still pending.
+Every version is `pending` until `moderation.json` gives it a status: nothing is installable before a review. Here two charts passed; the third chart of the example, `tea-timer`, has no entry and stays pending.
 
 <!-- example: examples/charts-repo/moderation.json -->
 ```json [moderation.json]
@@ -64,6 +66,8 @@ alta repo index . --checkouts checkouts --commit 3333333333333333333333333333333
 (drawn from the CLI)
 ```
 
+Look at the first line: the number of charts and of archives written. The command also runs the rules of `alta lint` on every chart. When a chart, a pointer or a publisher file has a problem, it lists each one after `no index written:` and writes no index.
+
 One chart of the index, as machines read it: every version with its digest, its archive, its source, what it needs online and its review status.
 
 <!-- example: docs-site/.generated/marketplace/index-sky-notes.json -->
@@ -71,7 +75,7 @@ One chart of the index, as machines read it: every version with its digest, its 
 (drawn from the CLI)
 ```
 
-`locality` and the services are copied from each chart, and `localityCheck: "declared"` says so. Keep older versions with `--previous <old index.json>`.
+Three fields are computed, never copied from the author. `locality` is recomputed from what the chart names (its services and its needs, at the worst case of the providers a need may take), and `localityCheck: "linted"` says so. `risk` is computed from what the chart asks for. `audit` comes from `moderation.json`. Keep older versions with `--previous <old index.json>`.
 
 </Step>
 
@@ -88,7 +92,11 @@ alta repo sign public/index.json --key ~/keys/charts.key
 (drawn from the CLI)
 ```
 
-Serve `public/` over https: `index.json`, `index.json.sig` next to it, and `archives/`. Publish `repo-key.pub` next to the index and on your repository's page: people give it to `alta repo add --key`, and their machines refuse any index it did not sign. Build and sign only from your default branch, in a job no pull request can trigger, so a pull request can never change what machines download. The format: [the index specification](/reference/advanced/specs/alta-index-0.1#_6-signature).
+Look at the `key:` line: it is the id of the key that signed.
+
+Serve `public/` over https: `index.json`, `index.json.sig` next to it, and `archives/`. Publish `repo-key.pub` next to the index and on your repository's page: people give it to `alta repo add --key`, and their machines refuse any index it did not sign.
+
+Build and sign only from your default branch, in a job no pull request can trigger, so a pull request can never change what machines download. The format: [the index specification](/reference/advanced/specs/alta-index-0.1#_6-signature).
 
 </Step>
 

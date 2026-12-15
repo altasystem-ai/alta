@@ -1,13 +1,14 @@
 ---
 title: "Types"
 type: reference
+description: "Les types TypeScript que @altasystem/sdk exporte pour chaque standard du protocole, et où chacun est décrit."
 ---
 
 # Types
 
-`@altasystem/sdk` exporte le type TypeScript de chaque standard du protocole : ton éditeur complète et vérifie les fichiers que tu construis en code. Importe-les comme types : ils n'ajoutent rien à ton paquet.
+`@altasystem/sdk` exporte le type TypeScript de chaque standard du protocole : l'éditeur complète et vérifie les fichiers construits en code. Les importer comme types : ils n'ajoutent rien au paquet final.
 
-| Tu écris | Types | Standard |
+| Ce qui s'écrit | Types | Standard |
 |---|---|---|
 | Un chart | `Chart`, `ChartSource`, `ChartCatalog`, `ChartLicense` | [Agent Chart](/fr/reference/standards/chart) |
 | Une étape qui le fait | `Step`, `Check`, `Input`, `InputKind`, `RunSpec`, `ArgValue`, `HumanReason`, `ExecutorInfo`, `Text` | [Exécuteurs](/fr/reference/standards/executors), [types de vérification](/fr/reference/standards/checks) |

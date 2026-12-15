@@ -6,7 +6,9 @@ description: "Who decides what in Alta OS, how a disagreement is settled, and ho
 
 # How decisions are made
 
-Most changes go ahead by lazy consensus: a maintainer proposes, and if no maintainer objects, it lands. This page says who holds which role, what happens when people disagree, and how you can become a maintainer. Alta OS is a young project with one company behind it; the rules say so plainly and leave room to grow.
+By the end of this page, you know who holds which role, what happens when people disagree, and how you can become a maintainer. Most changes go ahead by lazy consensus: a maintainer proposes, and if no maintainer objects, it lands.
+
+Alta OS is a young project with one company behind it; the rules say so plainly and leave room to grow.
 
 ## Roles
 
@@ -15,8 +17,8 @@ Most changes go ahead by lazy consensus: a maintainer proposes, and if no mainta
 | **Owner** | Alta System, the company that started the project | Appoints the first maintainers, breaks ties, decides licence and trademark questions, runs the official catalog |
 | **Maintainers** | Listed per area in [MAINTAINERS.md](https://github.com/altasystem-ai/alta/blob/main/MAINTAINERS.md) | Review and merge in their area, triage issues, run releases, shepherd RFCs |
 | **Contributors** | Anyone who opens an issue, a pull request or an RFC | Propose changes |
-| **Publishers** | Authors of charts in a charts repository | Own their charts: update them, withdraw them, appeal a moderation decision |
-| **Moderators** | Maintainers of a charts repository | Review submitted charts, set their audit status, withdraw a chart, handle reports |
+| **Publishers** | Authors of charts listed in the store or in another charts repository | Own their charts: update them, withdraw them, appeal a moderation decision |
+| **Moderators** | Maintainers of the community registry, the charts repository behind the store | Review submitted charts, set their audit status, withdraw a chart, handle reports |
 
 ## How a decision is made
 

@@ -6,7 +6,7 @@ type: "index"
 
 # La commande `alta`
 
-[Installe-la](/fr/start/install), puis lance `alta help`. Chaque commande ci-dessous affiche aussi `alta help` avec `--json`, pour un agent ou un script.
+[L'installer](/fr/start/install), puis lancer `alta help`. Chaque commande ci-dessous affiche aussi `alta help` avec `--json`, pour un agent ou un script.
 
 <p class="alta-lang-note">Les descriptions et les sorties sont en anglais, comme la CLI.</p>
 

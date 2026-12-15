@@ -4,7 +4,7 @@ type: "reference"
 split: true
 aside: false
 outline: [2,2]
-description: "alta rollback: goes back to an earlier revision of a release (the one before by default): a new revision with its version, values and files, kept on this machine when it was installed; prints the plan, runs it with --yes."
+description: "alta rollback: goes back to an earlier revision of a release (the one before by default): a new revision with its version, values and files."
 ---
 
 

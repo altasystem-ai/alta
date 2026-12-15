@@ -42,7 +42,7 @@ Sur l'élément, ou sur une partie (`partie: attribut`). Une liste de valeurs es
 
 ## Événements
 
-Émis sur l'élément, ils remontent. Écoute-les avec `addEventListener`.
+Émis sur l'élément, ils remontent. À écouter avec `addEventListener`.
 
 - <span id="event-alta-chart-add"></span>`alta-chart-add`
 - <span id="event-alta-chart-open"></span>`alta-chart-open`

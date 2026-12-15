@@ -11,8 +11,12 @@ import type { Session } from "../journey/session";
 import type { Update } from "../chrome/update";
 import { ActivityCap } from "./ActivityCap";
 
-/** The capabilities a page shows, in this order (server/lib/caps.mjs; `forge` and `pay` belong to an app). */
-export const SHOWN_CAPS = ["install", "flows", "ask", "repair", "setup"] as const;
+/**
+ * The capabilities a page shows, in this order (server/lib/caps.mjs; `forge` and `pay` belong to an app). `repair` is
+ * not one of them: the repairs are the guard's, which runs on its own with its own right (the section Guard says how it
+ * repairs); the window's server never repairs, so its "No" contradicted "Repairs: automatic".
+ */
+export const SHOWN_CAPS = ["install", "flows", "ask", "setup"] as const;
 type Telemetry = { answered: boolean; answer: "yes" | "no" | null; enabled: boolean };
 
 /** The capabilities the server reports (GET /api/game `caps`), or undefined when it does not say. */
@@ -28,6 +32,17 @@ export async function readTelemetry(token: string | undefined, f: typeof fetch =
   if (!token) return undefined;
   try {
     const r = await f("/api/telemetry", { headers: { "X-Alta-Token": token } });
+    if (!r.ok) return undefined;
+    const t = (await r.json()) as Telemetry;
+    return typeof t?.answered === "boolean" ? t : undefined;
+  } catch { return undefined; }
+}
+
+/** The owner's answer sent (POST /api/telemetry): the answer as the server keeps it, or undefined when refused. */
+export async function answerTelemetry(token: string | undefined, answer: "yes" | "no", f: typeof fetch = fetch): Promise<Telemetry | undefined> {
+  if (!token) return undefined;
+  try {
+    const r = await f("/api/telemetry", { method: "POST", headers: { "X-Alta-Token": token, "Content-Type": "application/json" }, body: JSON.stringify({ answer }) });
     if (!r.ok) return undefined;
     const t = (await r.json()) as Telemetry;
     return typeof t?.answered === "boolean" ? t : undefined;
@@ -112,7 +127,14 @@ export function MachinePage({ session, lang, setLang, doc, catalog, update, chec
                 {caps && SHOWN_CAPS.filter(c => c in caps).map(c => <Row key={c} label={tr(lang, `system.machine.cap.${c}` as Key)} value={yes(caps[c])} />)}
                 {telemetry && (
                   <Row label={tr(lang, "system.machine.telemetry")}
-                    value={tr(lang, !telemetry.answered ? "system.machine.telemetry.unanswered" : telemetry.enabled ? "system.machine.telemetry.on" : "system.machine.telemetry.off")} />
+                    value={tr(lang, !telemetry.answered ? "system.machine.telemetry.unanswered" : telemetry.enabled ? "system.machine.telemetry.on" : "system.machine.telemetry.off")}
+                    // The answer is the owner's, here: turned on or off in one click (docs/oss/TELEMETRY.md).
+                    action={(["yes", "no"] as const).filter(a => !telemetry.answered || (a === "yes") !== telemetry.enabled).map(a => (
+                      <button key={a} type="button" className="system-link" data-part={`telemetry-${a}`}
+                        onClick={() => { void answerTelemetry(session.token, a).then(t => { if (t) setTelemetry(t); }); }}>
+                        {tr(lang, a === "yes" ? "system.machine.telemetry.turnOn" : "system.machine.telemetry.turnOff")}
+                      </button>
+                    ))} />
                 )}
               </dl>
               {caps && <p className="system-quiet system-note">{tr(lang, "system.machine.capsNote")}</p>}

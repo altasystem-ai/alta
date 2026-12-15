@@ -4,7 +4,7 @@ type: "reference"
 split: true
 aside: false
 outline: [2,2]
-description: "alta template: what installing the chart does on a machine: the runtime it runs on, its values, the charts it requires, its sign-ins, parts and proofs, what it repairs by itself and what it always asks (read only; alias: chart plan)."
+description: "alta template: what installing the chart does on a machine: the runtime it runs on, its values, the charts it requires, its sign-ins, parts and proofs."
 ---
 
 

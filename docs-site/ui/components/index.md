@@ -1,7 +1,7 @@
 ---
 title: "Every component"
 type: "reference"
-description: "The elements of @altasystem/ui, generated from the library's manifest. Each one is a Custom Element in the light DOM: style it with data-aui, data-state and data-part."
+description: "The elements of @altasystem/ui, generated from the library's manifest."
 ---
 
 # Every component

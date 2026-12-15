@@ -318,7 +318,7 @@ export const MANIFEST: ComponentEntry[] = [
     events: ["alta-connection-action"],
     parts: [
       "legend", "legend-dir", "legend-note", "panel", "loading", "error", "retry", "empty", "unread", "group", "group-title", "rows", "row", "icon",
-      "row-words", "row-name", "row-detail", "dirs", "dir", "state", "mark", "state-word", "state-todo", "who", "from", "used", "act", "row-action", "tag",
+      "row-words", "row-name", "row-detail", "dirs", "dir", "state", "mark", "state-word", "state-todo", "who", "more", "from", "used", "user", "act", "row-action", "tag",
     ],
     nests: ["condition"],
     strings: ["connection."],
@@ -336,7 +336,7 @@ export const MANIFEST: ComponentEntry[] = [
     parts: [
       "title", "lead", "note", "loading", "error", "retry", "empty", "asking", "asking-title", "asking-count", "asking-rows", "asking-item", "asking-row",
       "asking-mark", "asking-step", "asking-run", "asking-ask", "asking-since", "asking-answer", "flows", "columns", "column", "rows", "row-item", "row",
-      "row-name", "row-title", "row-summary", "row-steps", "row-last", "row-last-state", "row-last-when", "mark", "row-runs", "start", "add", "add-command",
+      "row-name", "row-title", "row-space", "row-summary", "row-steps", "row-last", "row-last-state", "row-last-when", "mark", "row-runs", "start", "add", "add-command",
     ],
     strings: ["flows."],
     files: ["src/elements/flow-list.ts", "styles/components/flows.css"],

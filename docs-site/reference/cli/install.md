@@ -4,7 +4,7 @@ type: "reference"
 split: true
 aside: false
 outline: [2,2]
-description: "alta install: installs a chart through the machine's server: prints the plan; with --yes, runs each change in order and shows its proofs. A chart folder is linted, then copied to ~/.local/share/alta/charts/local/<id>/ where the server reads it."
+description: "alta install: installs a chart through the machine's server: prints the plan; with --yes, runs each change in order and shows its proofs."
 ---
 
 

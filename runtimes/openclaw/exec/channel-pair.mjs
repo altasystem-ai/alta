@@ -11,9 +11,9 @@
 
 import { oc, ocJson, say, shown, why } from "../lib/oc.mjs";
 
-export const CHANNELS = ["telegram", "whatsapp"];
+export const CHANNELS = ["telegram", "whatsapp", "slack", "discord"];
 export const CODE = /^[A-Za-z0-9][A-Za-z0-9-]{0,15}$/;
-const LABEL = { telegram: "Telegram", whatsapp: "WhatsApp" };
+const LABEL = { telegram: "Telegram", whatsapp: "WhatsApp", slack: "Slack", discord: "Discord" };
 
 export async function waiting(channel, signal) {
   const r = await ocJson(["pairing", "list", channel, "--json"], { signal, timeout: 20000 });

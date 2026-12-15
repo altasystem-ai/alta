@@ -39,25 +39,27 @@ We credit reporters in the advisory unless you prefer not to be named. We do not
 
 In scope:
 
-- the local server (`server/`): the token, Host and Origin checks, the routes, the files it keeps (an app's save among them), secrets handling;
+- the local server (`server/`): the token, Host and Origin checks, the routes, the files it keeps (an app's save
+  among them), secrets handling;
 - the executors and the run engine (`core/runs/`, `server/exec/`, `server/runs/`): anything that runs a program, or
   runs one without the person's agreement;
 - chart admission: the validator (`core/charts/`, `packages/sdk`), the consent step, widenings, repairs and
   standing grants, the permissions floor of community charts;
 - the `alta` CLI (`tools/cli`) and the author MCP server (`tools/mcp`);
 - the Alta engine installer and hooks (`engine/`);
-- the desktop app (`shell/`);
-- the CI workflows of this repository, once they exist.
+- the desktop app (`desktop/`);
+- the CI workflows of this repository (`.github/workflows/`).
 
 Out of scope here (report to their own maintainers):
 
 - OpenClaw itself, its gateway, sandbox and tool policy;
-- third-party charts in a catalogue (use the chart's "report" link; a chart that is malicious is still worth telling
-  us about, because the validator may need a new rule);
+- third-party charts on the store or in another charts repository (use the chart's "report" link; a chart that is
+  malicious is still worth telling us about, because the validator may need a new rule);
 - the model providers and other services a chart talks to.
 
 What a chart's `locality` field says is a declaration checked against what the chart names, not a firewall: a chart
-that reaches a host it did not declare is a finding for the catalogue, and a gap in the checks is a finding for us.
+that reaches a host it did not declare is a finding for the charts repository that lists it, and a gap in the checks
+is a finding for us.
 See [docs/oss/SECURITY-MODEL.md](docs/oss/SECURITY-MODEL.md) and [docs/oss/THREAT-MODEL.md](docs/oss/THREAT-MODEL.md).
 
 ## Supported versions

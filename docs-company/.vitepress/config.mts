@@ -4,7 +4,7 @@
 // assembled with the other spaces by `npm run docs:build`.
 import { defineConfig } from "vitepress";
 import { nav, sidebar } from "./nav.ts";
-import { REPO, crossSpaceLink, head, markdown, siteTitle, spaceLinks, transformPageData, vue } from "../../docs-site/.vitepress/shared.ts";
+import { REPO, crossSpaceLink, head, lostPages, markdown, notFoundHtml, siteTitle, spaceLinks, transformPageData, vue } from "../../docs-site/.vitepress/shared.ts";
 // @ts-ignore: a plain ESM script of the docs
 import { writeLlms } from "../../docs-site/scripts/llms.mjs";
 // @ts-ignore: a plain ESM script of the docs
@@ -27,10 +27,14 @@ export default defineConfig({
   // Every page as Markdown next to its HTML, and llms.txt, llms-full.txt for agents.
   buildEnd(site) { writeLlms(site.outDir, site.pages, "company"); },
   transformPageData,
+  // The 404 page lists the pages most often wanted in its HTML too, for a reader without scripts (shared.ts).
+  transformHtml: notFoundHtml("company"),
   head: head(BASE, "Alta Company docs", "company"),
   vue,
   markdown: markdown(spaceLinks("company")),
   themeConfig: {
+    // The pages the 404 page lists (theme/components/NotFound.vue), those that exist.
+    ...lostPages("company"),
     logo: { src: "/logo.svg", alt: "" },
     siteTitle: siteTitle("company"),
     socialLinks: [{ icon: "github", link: REPO }],

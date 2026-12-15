@@ -239,7 +239,7 @@ const PANES = ["microphone", "speech", "accessibility", "screen", "notifications
 Chat channels a step may connect (through the bound runtime).
 
 ```ts
-const CHANNELS = ["telegram", "whatsapp"] as const
+const CHANNELS = ["telegram", "whatsapp", "slack", "discord"] as const
 ```
 
 ### `EXECUTORS` <Badge type="info" text="const" />

@@ -104,7 +104,7 @@ export const CHART_CASES = [
     say: T("The message says what the executor takes.", "Le message dit ce que l'exécuteur prend.") },
   { rule: "chart.part-requires", title: T("A part that waits for a need the chart does not have", "Une partie qui attend un besoin absent du chart"),
     before: d => { d.parts[0].requires = ["need:voice"]; }, after: d => d, b: '"requires": ["need:voice"]', a: '"requires": ["need:mind"]',
-    say: T("Declare the need in `needs`, or wait for one the chart has.", "Déclare le besoin dans `needs`, ou attends-en un que le chart a.") },
+    say: T("Declare the need in `needs`, or wait for one the chart has.", "Déclarer le besoin dans `needs`, ou en attendre un que le chart a.") },
   { rule: "chart.ref-unknown", title: T("A reference to nothing", "Une référence vers rien"),
     before: d => { d.agents[0].model = "need:brain"; }, after: d => d, b: '"model": "need:brain",', a: '"model": "need:mind",',
     say: T("`need:<id>`, `value:<id>` and `signin:<id>` name an entry of this chart.", "`need:<id>`, `value:<id>` et `signin:<id>` nomment une entrée de ce chart.") },

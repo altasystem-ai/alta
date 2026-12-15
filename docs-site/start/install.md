@@ -1,12 +1,12 @@
 ---
 title: Install the CLI
 type: tutorial
-description: Install the alta command from npm, in one minute.
+description: "Install the alta command from npm in one minute, and check that it works."
 ---
 
 # Install the CLI
 
-`alta` creates, checks, packages and installs your charts. It is published on npm as `@altasystem/cli`.
+By the end of this page, the `alta` command is on your path and `alta help` lists its commands. `alta` creates, checks, packages and installs charts; it is published on npm as `@altasystem/cli`.
 
 <Prereqs time="1 minute">
 
@@ -28,11 +28,11 @@ This puts an `alta` command on your path. To update it, run the same line again.
 alta help
 ```
 
-You should see the list of commands: `chart`, `lint`, `package`, `install`, `status`, `repo`, `search`, `pull`… Then go to the [Quickstart](/start/quickstart).
+It prints the version, then the commands: `chart`, `lint`, `package`, `install`, `status`, `repo`, `search`, `pull`… Then go to the [Quickstart](/start/quickstart): a first chart in 5 minutes.
 
 ## To install charts on your Mac
 
-`alta chart new`, `alta lint`, `alta template` and `alta package` work on their own. `alta install`, `alta upgrade`, `alta status` and `alta uninstall` talk to the machine's server: on a Mac, that is the Alta OS app. Open it first, and `alta` finds it by itself. See [Install Alta OS](/start/alta-os), then the [Quickstart](/start/quickstart).
+`alta chart new`, `alta lint`, `alta template` and `alta package` work on their own. `alta install`, `alta upgrade`, `alta status` and `alta uninstall` talk to the machine's server: on a Mac, that is the Alta OS app. Open it first, and `alta` finds it by itself. See [Install Alta OS](/start/alta-os), then [Install a chart on a Mac](/start/first-install).
 
 ## Without a global install
 
@@ -61,7 +61,7 @@ npm uninstall --global @altasystem/cli
 ```
 
 <NextSteps :items="[
-  { title: 'Quickstart', text: 'Create a chart and install it on a Mac.', link: '/start/quickstart', kind: 'tutorial' },
-  { title: 'Install Alta OS', text: 'The desktop app alta installs charts through.', link: '/start/alta-os', kind: 'tutorial' },
+  { title: 'Quickstart', text: 'A first chart in 5 minutes, on any machine.', link: '/start/quickstart', kind: 'tutorial' },
+  { title: 'Install a chart on a Mac', text: 'Install Alta OS, then the chart of the Quickstart.', link: '/start/first-install', kind: 'tutorial' },
   { title: 'The alta command', text: 'Every command, its options and outputs.', link: '/reference/cli/', kind: 'reference' },
 ]" />

@@ -41,7 +41,7 @@ What a step can do on the owner's machine: `run.do` names one of these, and noth
 | [`runtime.config-set`](#runtime-config-set) | Changes one setting of the runtime, from the closed list of its manifest; the old value comes back on undo. | plan card | macos, linux | yes |
 | [`mac.open-pane`](#mac-open-pane) | Opens a pane of System Settings (microphone, accessibility…). Changes nothing: no card. | none (one click) | macos | no |
 | [`app.open`](#app-open) | Opens an app (the runtime's, Alta). Changes nothing: no card. | none (one click) | macos | no |
-| [`channel.connect`](#channel-connect) | Connects a chat channel (Telegram, WhatsApp): the bot token typed in the card, or the channel's own login. | plan card | macos, linux | yes |
+| [`channel.connect`](#channel-connect) | Connects a chat channel (Telegram, WhatsApp, Slack, Discord) through the bound runtime: the bot token typed in the card (Slack: its bot token and its app-level token), or the channel's own login (WhatsApp: a QR code). | plan card | macos, linux | yes |
 | [`channel.pair-approve`](#channel-pair-approve) | Approves the pairing code a chat channel sent, through the runtime. | plan card | macos, linux | yes |
 | [`channel.group`](#channel-group) | Routes a space's chat group to one agent, on the bot already connected: the whole group, one forum topic, or a topic the bot makes for the agent (`topic: "new"`, named `name`). The owner creates the group, adds the bot and sends /start in it (a bot cannot create one); the run finds the group from that /start, no id to copy, and lets its sender write there. Undone by putting the routes and senders before back. | plan card | macos, linux | yes |
 | [`alert.connect`](#alert-connect) | Sets the owner's alert channel (`~/.config/alta/alert.json`, mode 600) from the provider a need is bound to (`provider`, any provider id, such as `need:alert`): the guard then tells the owner there by itself, even when the runtime is down. For Telegram: the owner's group the install recorded, and a reference to where Alta keeps the bot token, never the token. A provider with no alert form: the card says so and the step is Unsupported, not a failure. Undone by putting the file before back. | plan card | macos, linux | yes |
@@ -524,19 +524,20 @@ Opens an app (the runtime's, Alta). Changes nothing: no card.
 
 ## `channel.connect` {#channel-connect}
 
-Connects a chat channel (Telegram, WhatsApp): the bot token typed in the card, or the channel's own login.
+Connects a chat channel (Telegram, WhatsApp, Slack, Discord) through the bound runtime: the bot token typed in the card (Slack: its bot token and its app-level token), or the channel's own login (WhatsApp: a QR code).
 
 | Argument | Kind | Values or bounds | Required |
 |---|---|---|---|
-| `channel` | choice | `telegram`, `whatsapp` | yes |
+| `channel` | choice | `telegram`, `whatsapp`, `slack`, `discord` | yes |
 | `token` | secret |  | no |
+| `app_token` | secret |  | no |
 | `space` | text | `^[a-z][a-z0-9-]{1,31}$` | no |
 | `talk` | text | `^[a-z][a-z0-9-]{0,31}$` | no |
 
 **Card** plan card · **Writes** yes · **Undo** a command the card shows · **Capability** `setup` (`--allow-setup`) · **Runs on** macos, linux · hosted · **Secret** tool, page, terminal
 
 ```json
-"run":  { "do": "channel.connect", "args": { "channel": "telegram", "token": { "input": "token" }} }
+"run":  { "do": "channel.connect", "args": { "channel": "telegram", "token": { "input": "token" }, "app_token": { "input": "app_token" }} }
 ```
 
 ## `channel.pair-approve` {#channel-pair-approve}
@@ -545,7 +546,7 @@ Approves the pairing code a chat channel sent, through the runtime.
 
 | Argument | Kind | Values or bounds | Required |
 |---|---|---|---|
-| `channel` | choice | `telegram`, `whatsapp` | yes |
+| `channel` | choice | `telegram`, `whatsapp`, `slack`, `discord` | yes |
 | `code` | text | at most 16 characters, `^[A-Za-z0-9][A-Za-z0-9-]{0,15}$` | yes |
 | `space` | text | `^[a-z][a-z0-9-]{1,31}$` | no |
 | `talk` | text | `^[a-z][a-z0-9-]{0,31}$` | no |
@@ -778,7 +779,7 @@ Creates an agent of an installed Agent Chart: its text files go into its own wor
 | `agent` | text | `^[a-z][a-z0-9-]{0,31}$` | yes |
 | `main` | boolean |  | no |
 
-**Card** plan card · **Writes** yes · **Undo** undefined · **Capability** `install` (`--allow-install`) · **Runs on** macos, linux · hosted
+**Card** plan card · **Writes** yes · **Undo** by a move to the archive · **Capability** `install` (`--allow-install`) · **Runs on** macos, linux · hosted
 
 ```json
 "run":  { "do": "agent.create", "args": { "agent": { "input": "agent" }} }
@@ -979,7 +980,7 @@ Reconnects a chat channel with what it already holds. In the list, not in this v
 
 | Argument | Kind | Values or bounds | Required |
 |---|---|---|---|
-| `channel` | choice | `telegram`, `whatsapp` | yes |
+| `channel` | choice | `telegram`, `whatsapp`, `slack`, `discord` | yes |
 
 **Card** plan card · **Writes** yes · **Undo** not possible · **Capability** `setup` (`--allow-setup`) · **Runs on** macos, linux · hosted
 

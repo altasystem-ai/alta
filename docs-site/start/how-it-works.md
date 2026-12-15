@@ -1,7 +1,7 @@
 ---
 title: "How Alta works"
 type: concept
-description: "From a folder on your disk to an agent running on an owner's machine: write a chart once, lint it, package and publish it; any machine with Alta OS installs it, and the engine proves and repairs what it installed."
+description: "From a folder on a disk to an agent on an owner's machine: what an author writes, what the engine checks, and what happens at install and after."
 ---
 
 # How Alta works
@@ -29,11 +29,11 @@ You write an Agent Chart: one folder whose `chart.json` says what an agent needs
 
 ## The engine checks, the owner decides
 
-Alta OS is the engine that runs on the owner's machine. On a Mac it is one desktop app, Alta OS, with its server inside: see [Install Alta OS](/start/alta-os). Its server knows the machine: its runtimes, agents, modules and automations. A chart is data: it names executors, checks and repair kinds from closed lists that live in the engine's code. Nothing in a chart runs as code, and nothing changes on the machine before the owner agrees to the plan. That is why a stranger's chart can be safe to read, lint and plan.
+Alta OS is the engine that runs on the owner's machine. On a Mac it is one desktop app, Alta OS, with its server inside: see [Install Alta OS](/start/alta-os). Its server knows the machine: its runtimes, agents, modules and automations. A chart is data: it names executors, checks and repair kinds from closed lists that live in the engine's code. Installing a chart runs none of its files, and nothing changes on the machine before the owner agrees to the plan. What a chart brings that runs afterwards (the scripts of a flow, an MCP server it names) is on that plan. That is why a stranger's chart can be safe to read, lint and plan.
 
 ## What you write
 
-A chart has a kind: `agent`, `team`, `module`, `skill` or `content`. Its `chart.json` says what the owner chooses (values), what it needs (a mind, a channel, an online service), which accounts it connects (sign-ins), the changes it makes in order (parts, each with its undo), how each one is proven (proofs) and what may be fixed without asking again (repairs). See [Anatomy of a chart](/charts/concepts/anatomy).
+A chart has a kind, from a closed list of nine. `alta chart new` creates five of them: `agent`, `team`, `module`, `skill` and `content`. Its `chart.json` says what the owner chooses (values), what it needs (a mind, a channel, a browser), which accounts it connects (sign-ins), the changes it makes in order (parts, each with its undo), how each one is proven (proofs) and what may be fixed without asking again (repairs). See [Anatomy of a chart](/charts/concepts/anatomy).
 
 ## The author's loop
 
@@ -55,12 +55,12 @@ Your coding agent can do the same loop through the author MCP: it scaffolds, wri
 
 ## What it means for you
 
-- Start with the [Quickstart](/start/quickstart): from the app to a chart installed on your Mac.
+- Start with the [Quickstart](/start/quickstart): a first chart in 5 minutes, with the CLI alone. Then [install it on a Mac](/start/first-install).
 - Read [Proofs](/charts/concepts/proofs) and [Repairs](/charts/concepts/repairs) before your first real chart.
 - Keep `alta lint` green: what it accepts, the engine installs.
 
 <NextSteps :items="[
-  { title: 'Quickstart', text: 'Create a chart and install it on a Mac.', link: '/start/quickstart', kind: 'tutorial' },
+  { title: 'Quickstart', text: 'A first chart in 5 minutes, on any machine.', link: '/start/quickstart', kind: 'tutorial' },
   { title: 'If you know Kubernetes', text: 'Nodes, probes, operators, Helm: what each one is here.', link: '/start/kubernetes', kind: 'concept' },
-  { title: 'Use with your agent', text: 'Give your coding agent the docs and the tools.', link: '/start/agents', kind: 'guide' },
+  { title: 'Use with an AI agent', text: 'Give your coding agent the docs and the tools.', link: '/start/agents', kind: 'guide' },
 ]" />

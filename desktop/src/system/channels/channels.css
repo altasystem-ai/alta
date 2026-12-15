@@ -8,3 +8,6 @@
 .channels-howto { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 12px; }
 .channels-howto > li { display: flex; flex-direction: column; gap: 3px; }
 .channels-howto-do { font-size: 15px; font-weight: 500; }
+/* A block to copy into the service (Slack's manifest), folded until opened. */
+.channels-copy summary { cursor: pointer; font-size: 13px; }
+.channels-copy pre { margin: 8px 0 0; padding: 12px 14px; max-height: 260px; overflow: auto; font-size: 12px; line-height: 1.45; background: var(--aui-color-canvas); border: 1px solid var(--aui-color-line); user-select: all; }

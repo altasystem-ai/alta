@@ -1,27 +1,28 @@
 ---
-title: Donner des onglets à la page de ton agent
+title: Donner des onglets à la page d'un agent
 type: guide
-description: "Déclare dans ton chart les onglets que montre la page de son instance : chaque onglet liste des sections tirées de ce que ton agent écrit, de ses flows, de ce qui attend le propriétaire et de ses valeurs."
+description: "Déclarer les onglets de la page qu'a l'instance d'un chart dans Alta OS : des sections tirées de ce qu'écrivent ses agents, de ses flows et de ses valeurs."
 ---
 
-# Donner des onglets à la page de ton agent
+# Donner des onglets à la page d'un agent
 
-Chaque agent installé dans un espace a une page : ce qui attend de lui, ses flows, ce qu'il a écrit, ses échanges, ses réglages. Cette page est la même pour tous les charts. Ton chart peut ajouter des **onglets** à côté, pour regrouper le travail de ses agents comme tu le penses : les contenus, le référencement, la publicité d'un agent de marketing.
+À la fin de cette page, le chart déclare ses propres onglets pour la page que son instance a dans Alta OS, et `alta lint` les vérifie.
 
-Un onglet est une donnée de ton `chart.json`, sous `extensions["alta.os"]`. Il ne tient que des titres et des identifiants : pas de texte à lui, pas d'adresse, pas de script. La page tire chaque section de ce que la machine sert déjà.
+Chaque agent installé dans un espace a une page : ce qui attend de lui, ses flows, ce qu'il a écrit, ses échanges, ses réglages. Cette page est la même pour tous les charts. Un chart peut ajouter des **onglets** à côté, pour regrouper le travail de ses agents à la façon de son auteur : les contenus, le référencement, la publicité d'un agent de marketing.
 
-## 1. Sache ce que les sections peuvent nommer
+<Prereqs time="10 minutes">
 
-Un onglet est une liste de sections. Chaque section est d'un des quatre types, et liste des identifiants que ton chart déclare :
+- La commande `alta` : [Installer la CLI](/fr/start/install).
+- Un chart qui déclare ce que nomment les onglets : des sortes de documents ([Partager ce que sait un espace](/fr/charts/guides/space-knowledge)), des flows ([Livrer des flows et des déclencheurs](/fr/charts/guides/ship-flows)) ou des valeurs.
+- Pour voir les onglets : un Mac avec Alta OS et le chart installé dans un espace ([Installer un chart sur un Mac](/fr/start/first-install)). Les écrire et les vérifier n'en demande pas.
 
-| Type | Liste | Montre |
-|---|---|---|
-| `documents` | `kinds` : des types de `knowledge.writes` | les documents que ton agent a écrits dans l'espace, de ces types, du plus récent au plus ancien |
-| `flows` | `flows` : des identifiants de `flows` (`flows/<id>`) | chaque flow, sa dernière exécution, les exécutions qui attendent une personne |
-| `decisions` | `flows` : des identifiants de `flows` | ce qui attend le propriétaire de ces flows |
-| `values` | `values` : des clés de `values` | chaque valeur telle que la version installée la garde, avec un lien pour la changer |
+</Prereqs>
 
-## 2. Déclare les onglets
+<Steps>
+
+<Step title="Déclarer les onglets" id="declare">
+
+Un onglet est une donnée du `chart.json`, sous `extensions["alta.os"]`. Il ne tient que des titres et des identifiants : pas de texte à lui, pas d'adresse, pas de script. La page tire chaque section de ce que la machine sert déjà.
 
 ```json [chart.json]
 "extensions": {
@@ -46,18 +47,53 @@ Un onglet est une liste de sections. Chaque section est d'un des quatre types, e
 - `id` est un mot en minuscules : la page de l'onglet est `#spaces/<space>/agents/<chart>/<id>`.
 - Chaque titre et chaque phrase d'introduction est en anglais et en français. Le titre d'un onglet tient en 32 caractères au plus, celui d'une section en 60, une introduction en 240.
 
-L'exemple entier : `examples/space/marketing/chart.json`.
+</Step>
 
-## 3. Vérifie-le
+<Step title="Choisir ce que montre chaque section" id="sections">
 
-```sh
-alta lint ./my-chart
+Un onglet est une liste de sections. Chaque section est d'une des quatre sortes, et liste des identifiants que le chart déclare :
+
+| Sorte | Liste | Montre |
+|---|---|---|
+| `documents` | `kinds` : des sortes de `knowledge.writes` | les documents que l'agent a écrits dans l'espace, de ces sortes, du plus récent au plus ancien |
+| `flows` | `flows` : des identifiants de `flows` (`flows/<id>`) | chaque flow, son dernier run, les runs qui attendent une personne |
+| `decisions` | `flows` : des identifiants de `flows` | ce qui attend le propriétaire de ces flows |
+| `values` | `values` : des clés de `values` | chaque valeur telle que la release la garde, avec un lien pour la changer |
+
+</Step>
+
+<Step title="Vérifier" id="check">
+
+```sh [Terminal]
+alta lint my-chart
 ```
 
-Un type, un flow ou une valeur que ton chart ne déclare pas est une erreur (`os.kind`, `os.flow`, `os.value`), comme un type de section inconnu (`os.section`). Un chart dont les onglets enfreignent une règle s'installe, mais sa page ne montre que son onglet commun.
+La ligne du chart commence par `ok` et la dernière ligne compte `0 errors`. Sinon, l'erreur nomme le champ et l'une de ces règles :
 
-## Ensuite
+| Règle | Ce qui ne va pas |
+|---|---|
+| <ErrorRef id="os.kind" />, <ErrorRef id="os.flow" />, <ErrorRef id="os.value" /> | une section nomme une sorte de document, un flow ou une valeur que le chart ne déclare pas |
+| <ErrorRef id="os.section" /> | une section n'est pas d'une des quatre sortes, ou sa liste est vide, trop longue ou nomme deux fois un identifiant |
+| <ErrorRef id="os.text" /> | un titre ou une introduction est trop long, ou il lui manque une langue |
+| <ErrorRef id="os.view" /> | un onglet a un champ inconnu, un id utilisé deux fois, ou n'a pas de 1 à 6 sections |
+| <ErrorRef id="os.extension" /> | `extensions["alta.os"]` a une autre clé que `views`, ou n'a pas de 1 à 6 onglets |
 
-- La spécification : [alta-os-extension-0.1](/reference/advanced/specs/alta-os-extension-0.1).
-- Ce que ton agent écrit dans un espace : [Partager ce que sait un espace](/fr/charts/guides/space-knowledge).
-- Les flows de ton chart : [Livrer des flows et des déclencheurs](/fr/charts/guides/ship-flows).
+Un chart dont les onglets enfreignent une règle s'installe quand même, mais sa page ne montre que son onglet commun.
+
+</Step>
+
+<Step title="Voir les onglets" id="see">
+
+Installer le chart dans un espace et ouvrir la page de son instance dans Alta OS. La barre d'onglets montre d'abord l'onglet commun, **Vue d'ensemble**, puis un onglet par entrée de `views`, dans l'ordre.
+
+</Step>
+
+</Steps>
+
+L'exemple entier est le chart [`examples/space/marketing`](https://github.com/altasystem-ai/alta/tree/main/examples/space/marketing) du dépôt.
+
+<NextSteps :items="[
+  { title: 'Partager ce que sait un espace', text: 'Les documents qu\'un agent écrit dans un espace.', link: '/fr/charts/guides/space-knowledge', kind: 'guide' },
+  { title: 'Livrer des flows et des déclencheurs', text: 'Les flows que liste un onglet.', link: '/fr/charts/guides/ship-flows', kind: 'guide' },
+  { title: 'alta-os-extension-0.1', text: 'La spécification des onglets (en anglais).', link: '/reference/advanced/specs/alta-os-extension-0.1', kind: 'reference' },
+]" />

@@ -72,9 +72,14 @@ export function ChangeDrawer({ kind, to, lang, source, doc, catalog, onClose, on
   };
 
   const plan = state.at === "plan" || state.at === "agreeing" || state.at === "done" ? state.plan : undefined;
-  const followers = current?.follow ?? [];
+  // An agent with two needs of the kind is one agent.
+  // "Connected" is the document's word (its connection is connected); a provider that asks no sign-in and is not
+  // used yet has nothing to connect.
+  const inUse = new Set((doc?.connections ?? []).filter(c => c.status === "connected").map(c => c.id.replace(/^provider\//, "")));
+  const followers = [...new Map((current?.follow ?? []).map(f => [f.instance, f])).values()];
   const tier = tierWords(current?.tier);
   const today = !current?.provider ? t(lang, "change.todayUnset")
+    : followers.length > 2 ? t(lang, "change.todayN", { provider: [title(current.provider), textIn(tier, lang)].filter(Boolean).join(", "), n: followers.length })
     : followers.length ? t(lang, "change.today", { provider: [title(current.provider), textIn(tier, lang)].filter(Boolean).join(", "), agents: listIn(lang, followers.map(f => name(f.instance))) })
     : t(lang, "change.todayNone", { provider: title(current.provider) });
 
@@ -115,7 +120,7 @@ export function ChangeDrawer({ kind, to, lang, source, doc, catalog, onClose, on
                   onChange={() => { setPick(c.provider); void read(c.provider); }} />
                 <span className="sys-choice-words">
                   <span className="sys-choice-name">{title(c.provider)}{c.current && <span className="sys-tag">{t(lang, "change.current")}</span>}</span>
-                  <small>{c.refused ? textIn(c.refused, lang) : c.connected ? t(lang, "change.connected") : t(lang, "change.toConnect")}</small>
+                  <small data-connected={c.connected && !c.refused ? "" : undefined}>{c.refused ? textIn(c.refused, lang) : inUse.has(c.provider) ? t(lang, "change.connected") : c.connected ? t(lang, "change.nothing") : t(lang, "change.toConnect")}</small>
                 </span>
               </label>
             );
@@ -134,12 +139,13 @@ function WhatChanges({ plan, lang, name, title }: { plan: BindingPlan; lang: Lan
   const kind = plan.kind;
   const lines: { key: string; icon: string; head: string; sub?: string }[] = [];
   const kept = [...new Set(plan.kept.map(k => name(k.instance)))];
-  const keep = kept.length ? t(lang, "change.keep", { agents: listIn(lang, kept) }) : "";
+  // Past three names, a count: the list of an agent on its own is on the page behind.
+  const keep = kept.length > 3 ? t(lang, "change.keepN", { n: kept.length }) : kept.length ? t(lang, "change.keep", { agents: listIn(lang, kept) }) : "";
   const who = [...new Set(plan.follow.map(f => name(f.instance)))];
   if (who.length) {
     const head = who.length === 1 ? t(lang, `change.follow1.${kind}` as Key, { agent: who[0], provider: title(plan.provider) })
       : t(lang, `change.follow.${kind}` as Key, { n: who.length, provider: title(plan.provider) });
-    lines.push({ key: "follow", icon: "●", head, sub: [who.length > 1 ? listIn(lang, who) : "", keep].filter(Boolean).join(" · ") });
+    lines.push({ key: "follow", icon: "●", head, sub: [who.length > 1 && who.length <= 3 ? listIn(lang, who) : "", keep].filter(Boolean).join(" · ") });
   } else {
     lines.push({ key: "follow", icon: "○", head: t(lang, "change.followNone"), sub: [t(lang, "change.followNoneHint", { provider: title(plan.provider) }), keep].filter(Boolean).join(" · ") });
   }

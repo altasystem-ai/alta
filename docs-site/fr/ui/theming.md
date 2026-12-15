@@ -6,18 +6,21 @@ description: "Changer l'apparence des composants UI : jetons, parties et états,
 
 # Thèmes
 
+À la fin de cette page, les composants UI ont une autre apparence, changée au niveau le plus léger qui suffit :
+les jetons, puis les parties et les états, puis des classes par partie, puis les emplacements.
+
 Les éléments ne dessinent aucune couleur, aucun coin ni aucune police à eux : ils lisent des [jetons](/fr/ui/tokens)
 (propriétés `--aui-*`). Leur CSS est dans les couches `aui.tokens`, `aui.base`, `aui.motion`, `aui.theme`, avec des
-sélecteurs dans `:where()` : toute CSS à toi, hors de ces couches, l'emporte avec une seule classe.
+sélecteurs dans `:where()` : toute CSS de la page, hors de ces couches, l'emporte avec une seule classe.
 
 ## Les fichiers
 
 | Import | Ce qu'il donne |
 |---|---|
-| `@altasystem/ui/styles.css` | les jetons avec des valeurs neutres, la structure de chaque élément, le mouvement |
-| `@altasystem/ui/themes/galaxy.css` | une apparence sombre : accent chaud, coins ronds, Hanken Grotesk |
-| `@altasystem/ui/themes/alta.css` | l'apparence d'Alta, claire et sombre (`scheme="light"`, `"dark"` ou `"auto"`) |
-| rien | sans style : les éléments rendent quand même leurs parties, leurs états, le focus et l'ARIA |
+| `@altasystem/ui/styles.css` | Les jetons avec des valeurs neutres, la structure de chaque élément, le mouvement |
+| `@altasystem/ui/themes/galaxy.css` | Une apparence sombre : accent chaud, coins ronds, Hanken Grotesk |
+| `@altasystem/ui/themes/alta.css` | L'apparence d'Alta, claire et sombre (`scheme="light"`, `"dark"` ou `"auto"`) |
+| Rien | Sans style : les éléments rendent quand même leurs parties, leurs états, le focus et l'ARIA |
 
 Un thème s'applique dans `<alta-provider theme="…">` (ou tout élément avec `data-aui-theme`).
 
@@ -29,8 +32,8 @@ Un thème s'applique dans `<alta-provider theme="…">` (ou tout élément avec 
 alta-provider { --aui-color-accent: #6d28d9; --aui-radius-md: 4px; }
 ```
 
-Change un jeton là où le thème est posé (sur le provider, ou `[data-aui-theme]`) : un jeton qui en lit un autre est
-calculé là où il est déclaré.
+Un jeton se change là où le thème est posé (sur le provider, ou `[data-aui-theme]`) : un jeton qui en lit un autre
+est calculé là où il est déclaré.
 
 **2. Parties et états.** Chaque élément écrit `data-aui` (son nom), `data-state` (une liste fermée) et `data-part` sur
 chaque nœud : la [référence](/fr/ui/components/) les liste tous.
@@ -63,3 +66,9 @@ par exemple) sans le copier.
 ## Mouvement
 
 Le mouvement suit `prefers-reduced-motion`. `motion="off"` sur un provider l'arrête pour tout ce qu'il contient.
+
+<NextSteps :items="[
+  { title: 'Jetons', text: 'Chaque propriété --aui-* et sa valeur neutre par défaut.', link: '/fr/ui/tokens', kind: 'reference' },
+  { title: 'Tous les composants', text: 'Les états et les parties de chaque élément, pour les styliser.', link: '/fr/ui/components/', kind: 'reference' },
+  { title: 'Secrets', text: 'Le seul élément dont une page ne peut ni styliser ni lire l’intérieur.', link: '/fr/ui/secrets', kind: 'concept' },
+]" />

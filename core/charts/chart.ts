@@ -116,7 +116,7 @@ export interface Signin {
 export interface Permissions {
   tools: { allow: string[]; deny: string[] };
   exec?: { mode: "deny" | "allowlist"; allow?: { bin: string }[] };
-  /** Channels it may write to: a pinned kind (telegram, whatsapp) or a channel need ("need:<id>"). */
+  /** Channels it may write to: a pinned kind (telegram, whatsapp, slack, discord) or a channel need ("need:<id>"). */
   channels?: string[];
 }
 export interface ChartAgent {
@@ -595,6 +595,11 @@ export function chartProblems(input: unknown, env: ChartEnv = {}): ChartProblem[
         for (const x of projectMarkProblems(p, f.text, isProjectChart(c))) say(x.rule, x.field, x.msg);
         if (engineMarks.size) warn("chart.render-engine", "", `${p}: ${[...engineMarks].map(n => `{{${n}}}`).join(", ")} only get a value on a machine the engine set up; elsewhere the mark stays as written (always filled: ${OWNER_RENDER_NAMES.join(", ")})`);
       }
+      // A chart's skills are copied as they are (alta-skill-0.1): a render mark there is never replaced.
+      if (p.startsWith("skills/") && f.text) {
+        const marks = new Set([...f.text.matchAll(/\{\{\s*([a-z_]+)\s*\}\}/g)].map(m => m[1]).filter(n => (RENDER_NAMES as readonly string[]).includes(n)));
+        if (marks.size) warn("chart.render-skill", "", `${p}: ${[...marks].map(n => `{{${n}}}`).join(", ")} stays as written: a skill is copied as it is, only an agent's files are rendered`);
+      }
       if (!p.startsWith("agents/") && f.text && /\.(md|txt)$/i.test(p)) for (const x of projectMarkProblems(p, f.text, isProjectChart(c))) if (/project_path/.test(x.msg)) say(x.rule, x.field, x.msg);
       if (p.startsWith("scripts/") && c.origin !== "alta") say("chart.scripts-alta", "", `${p}: a community chart never ships a script that is run`);
     }
@@ -916,7 +921,7 @@ export function chartProblems(input: unknown, env: ChartEnv = {}): ChartProblem[
     }
     for (const ch of perm?.channels ?? []) {
       if (typeof ch === "string" && ch.startsWith("need:")) needOf(`${at}.permissions.channels`, ch, "channel");
-      else if (!["telegram", "whatsapp"].includes(ch)) say("chart.agent", `${at}.permissions.channels`, `unknown channel ${ch}: "need:<id>" (a channel need), or telegram, whatsapp`);
+      else if (!["telegram", "whatsapp", "slack", "discord"].includes(ch)) say("chart.agent", `${at}.permissions.channels`, `unknown channel ${ch}: "need:<id>" (a channel need), or telegram, whatsapp, slack, discord`);
     }
     if (typeof a?.channel === "string") needOf(`${at}.channel`, a.channel, "channel");
     else if (a?.channel !== undefined && !["telegram", "whatsapp", "none"].includes(a.channel?.kind)) say("chart.agent", `${at}.channel.kind`, "\"need:<id>\" (a channel need), or { kind: telegram, whatsapp or none }");

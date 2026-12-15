@@ -178,6 +178,18 @@ function skillsOf(list, labels, perAgent = []) {
   return out.sort(byName("id"));
 }
 
+const SKILLS_AT_ONCE = 2;
+const SKILLS_WAIT_MS = 60000;
+/** `f` over `items`, `n` at a time, the results in the order of `items`. */
+async function inTurns(items, n, f) {
+  const out = new Array(items.length);
+  let next = 0;
+  await Promise.all(Array.from({ length: Math.min(n, items.length) }, async () => {
+    while (next < items.length) { const i = next++; out[i] = await f(items[i]); }
+  }));
+  return out;
+}
+
 /**
  * The verb `observe {}`: every agent, automation and skill OpenClaw holds, from a chart or not, each with its owner
  * label when a chart created it. A list OpenClaw does not answer, or a labels file that cannot be read, is "unknown".
@@ -192,10 +204,12 @@ export async function observe(_input, ctx = {}) {
   const agentList = agentsOf(agents.ok ? listOf(agents.json, "agents") : null, labels);
   // The skills of each other agent OpenClaw lists: its own folder holds what a chart gave it (RFC 0027).
   const others = Array.isArray(agentList) ? agentList.filter(a => a.present && a.agent !== "main").map(a => a.agent) : [];
-  const perAgent = await Promise.all(others.map(async agent => {
-    const r = await ocJson(["skills", "list", "--agent", agent, "--json"], opts);
+  // Two at a time, each with a longer wait: the guard runs at background priority, where a dozen OpenClaw processes at
+  // once each passed the 20 s wait, and one list missing made every skill of the machine "unknown".
+  const perAgent = await inTurns(others, SKILLS_AT_ONCE, async agent => {
+    const r = await ocJson(["skills", "list", "--agent", agent, "--json"], { ...opts, timeout: SKILLS_WAIT_MS });
     return { agent, list: r.ok ? listOf(r.json, "skills") : null };
-  }));
+  });
   return {
     agents: agentList,
     automations: automationsOf(cron.ok ? listOf(cron.json, "jobs") : null, labels),

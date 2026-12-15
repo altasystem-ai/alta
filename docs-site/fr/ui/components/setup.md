@@ -1,7 +1,7 @@
 ---
 title: "alta-setup"
 type: "reference"
-description: "Toute l'installation d'une machine en quelques écrans : ses questions, ce qui sera installé et l'unique accord, l'installation avec son avancée, puis la fin. À côté, une carte de l'agent se remplit à chaque réponse. Il joue les `screens` d'un guide."
+description: "Toute l'installation d'une machine en quelques écrans : ses questions, ce qui sera installé et l'unique accord, l'installation avec son avancée, puis la fin."
 ---
 
 
@@ -40,7 +40,7 @@ Sur l'élément, ou sur une partie (`partie: attribut`). Une liste de valeurs es
 
 ## Événements
 
-Émis sur l'élément, ils remontent. Écoute-les avec `addEventListener`.
+Émis sur l'élément, ils remontent. À écouter avec `addEventListener`.
 
 - <span id="event-alta-setup-change"></span>`alta-setup-change`
 - <span id="event-alta-setup-need"></span>`alta-setup-need`

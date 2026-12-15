@@ -471,6 +471,156 @@ var PROVIDERS = [
 		layouts: ["per-person", "per-agent"]
 	},
 	{
+		id: "whatsapp",
+		kind: "channel",
+		label: t("WhatsApp", "WhatsApp"),
+		features: [
+			"push",
+			"reply",
+			"files",
+			"voice"
+		],
+		local: false,
+		word: "none",
+		service: {
+			name: "WhatsApp",
+			hosts: ["web.whatsapp.com", "*.whatsapp.net"],
+			account: "free",
+			homepage: "https://www.whatsapp.com"
+		},
+		signins: [{
+			id: "need-whatsapp",
+			use: "channel.connect",
+			args: { channel: "whatsapp" },
+			proof: {
+				type: "channel",
+				id: "whatsapp"
+			},
+			why: t("Link WhatsApp: scan the QR code with the phone.", "Relier WhatsApp : scanner le QR code avec le téléphone.")
+		}],
+		proof: {
+			type: "channel",
+			id: "whatsapp"
+		},
+		repairs: [{
+			id: "need-whatsapp-reconnect",
+			kind: "channel.reconnect",
+			args: { channel: "whatsapp" }
+		}],
+		has: ["terminal", "gui"],
+		hosted: false,
+		phrase: t("on WhatsApp", "sur WhatsApp"),
+		directions: ["talk", "read"]
+	},
+	{
+		id: "slack",
+		kind: "channel",
+		label: t("Slack", "Slack"),
+		features: [
+			"push",
+			"reply",
+			"files",
+			"buttons"
+		],
+		local: false,
+		word: "none",
+		service: {
+			name: "Slack",
+			hosts: ["slack.com", "*.slack.com"],
+			account: "free",
+			homepage: "https://slack.com"
+		},
+		signins: [{
+			id: "need-slack",
+			use: "channel.connect",
+			args: { channel: "slack" },
+			proof: {
+				type: "channel",
+				id: "slack"
+			},
+			why: t("Connect the Slack app: its bot token and its app-level token.", "Connecter l'app Slack : son jeton de bot et son jeton d'app.")
+		}, {
+			id: "need-slack-pair",
+			use: "channel.pair-approve",
+			args: { channel: "slack" },
+			proof: {
+				type: "channel",
+				id: "slack",
+				state: "paired"
+			},
+			why: t("Only the owner may talk to the agents: the code the app sent in Slack.", "Seul le propriétaire peut parler aux agents : le code envoyé par l'app dans Slack."),
+			requires: ["signin:need-slack"]
+		}],
+		proof: {
+			type: "channel",
+			id: "slack",
+			state: "paired"
+		},
+		repairs: [{
+			id: "need-slack-pair",
+			kind: "channel.pair",
+			args: { channel: "slack" }
+		}],
+		phrase: t("on Slack", "sur Slack"),
+		directions: ["talk", "read"]
+	},
+	{
+		id: "discord",
+		kind: "channel",
+		label: t("Discord", "Discord"),
+		features: [
+			"push",
+			"reply",
+			"files",
+			"buttons"
+		],
+		local: false,
+		word: "none",
+		service: {
+			name: "Discord",
+			hosts: [
+				"discord.com",
+				"gateway.discord.gg",
+				"cdn.discordapp.com"
+			],
+			account: "free",
+			homepage: "https://discord.com"
+		},
+		signins: [{
+			id: "need-discord",
+			use: "channel.connect",
+			args: { channel: "discord" },
+			proof: {
+				type: "channel",
+				id: "discord"
+			},
+			why: t("Connect the Discord bot.", "Connecter le bot Discord.")
+		}, {
+			id: "need-discord-pair",
+			use: "channel.pair-approve",
+			args: { channel: "discord" },
+			proof: {
+				type: "channel",
+				id: "discord",
+				state: "paired"
+			},
+			why: t("Only the owner may talk to the agents: the code the bot sent in Discord.", "Seul le propriétaire peut parler aux agents : le code envoyé par le bot dans Discord."),
+			requires: ["signin:need-discord"]
+		}],
+		proof: {
+			type: "channel",
+			id: "discord",
+			state: "paired"
+		},
+		repairs: [{
+			id: "need-discord-pair",
+			kind: "channel.pair",
+			args: { channel: "discord" }
+		}],
+		phrase: t("on Discord", "sur Discord"),
+		directions: ["talk", "read"]
+	},
+	{
 		id: "inbox",
 		kind: "channel",
 		label: t("The local inbox", "La boîte de réception locale"),
@@ -985,7 +1135,7 @@ function ownerAnswer(kind, providerId) {
 	const p = provider(providerId);
 	if (!p || p.kind !== kind) return void 0;
 	if (kind === "mind") return { model: p.word };
-	if (kind === "channel") return { channel: p.word };
+	if (kind === "channel") return p.word !== "none" || p.local ? { channel: p.word } : void 0;
 	if (kind === "embeddings") return { embeddings: p.word };
 	if (kind === "database") return { database: p.word };
 	if (kind === "browser") return { browser: p.id };
@@ -1069,7 +1219,11 @@ function hostCarries(p, host) {
 */
 function bind(chart, setup = {}, machine) {
 	const out = {};
-	const connected = /* @__PURE__ */ new Set([...setup.connected ?? [], ...Object.values(setup.owner ?? {}).filter((x) => !!x)]);
+	const bySetup = (x) => {
+		const p = provider(x);
+		return !p || p.kind !== "channel" || p.local || p.word !== "none";
+	};
+	const connected = /* @__PURE__ */ new Set([...setup.connected ?? [], ...Object.values(setup.owner ?? {}).filter((x) => !!x && bySetup(x))]);
 	const toolOf = (s) => String(s.args?.tool ?? "");
 	const tools = new Set(PROVIDERS.filter((p) => connected.has(p.id)).flatMap((p) => p.signins.map(toolOf)).filter(Boolean));
 	const ready = (p) => connected.has(p.id) || !p.signins.length || p.signins.every((s) => tools.has(toolOf(s)));

@@ -1,0 +1,169 @@
+// channel.connect for Slack, Discord and WhatsApp through OpenClaw (runtimes/openclaw/exec/channel-connect.mjs), in a
+// temporary home with the fake openclaw of tests/fakes: the plan only reads, the plugin is added once when missing, each
+// token goes on standard input into OpenClaw's secret store and the config holds a reference, the proof passes after.
+// The providers of the closed table and the steps a chart gets for them (core/charts/needs.ts, core/charts/plan.ts).
+import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { calls, sandboxEnv } from "./helpers/server";
+import { CHANNEL_HOSTS, NET_BY_ARG } from "../core/charts/external";
+import { bind, ownerAnswer, provider, providerDirections, providersOf } from "../core/charts/needs";
+import { CHANNELS, EXECUTORS } from "../core/runs/executors";
+
+const home = mkdtempSync(join(tmpdir(), "alta-exec-channels-"));
+Object.assign(process.env, sandboxEnv(home));
+const { createEngine } = await import("../server/runs/engine.mjs" as any);
+const { runCheck } = await import("../server/checks/index.mjs" as any);
+const channelCheck = await import("../server/checks/channel.mjs" as any);
+const oc = await import("../runtimes/openclaw/exec/channel-connect.mjs" as any);
+const { default: connect } = await import("../server/exec/channel-connect.mjs" as any);
+
+const mac = { os: "macos", arch: "arm64", mode: "local", has: ["gui", "terminal", "audio", "keychain"] };
+const caps = { ask: true, install: true, setup: true, forge: false, pay: false };
+const engine = () => createEngine({ caps, host: mac });
+const check = async (c: any) => { channelCheck.forget(); return (await runCheck(c, { home, openclaw: process.env.ALTA_OPENCLAW })).status; };
+const since = (n: number) => calls(home).slice(n).filter(c => c.bin === "openclaw");
+const files = (dir: string): string[] => readdirSync(dir).flatMap(f => { const p = join(dir, f); return statSync(p).isDirectory() ? files(p) : [p]; });
+
+// Fake tokens of the right shapes, made here so that no file holds one whole (a secret scanner would stop the push).
+const SLACK_BOT = ["xoxb", "fake", "x".repeat(24)].join("-");
+const SLACK_APP = ["xapp", "fake", "y".repeat(40)].join("-");
+const DISCORD = ["FAKE" + "a".repeat(20), "fakefk", "b".repeat(30)].join(".");
+
+/** A run context whose secrets are given once each, as the engine gives them; `bufs` to see they are zeroed. */
+const ctx = (secrets: Record<string, string>) => {
+  const given = new Set<string>(), bufs: Buffer[] = [], logs: unknown[] = [];
+  return { env: { host: mac }, bufs, logs, log: (m: string, d?: unknown) => logs.push({ m, d }),
+    secret: (id: string) => { if (given.has(id) || secrets[id] === undefined) return null; given.add(id); const b = Buffer.from(secrets[id] + "\n"); bufs.push(b); return b; } };
+};
+
+const STATE = [".fake-openclaw-config.json", ".fake-openclaw-channels.json", ".fake-openclaw-secrets.json", ".fake-openclaw-plugins.json", ".fake-openclaw-pairing.json"];
+beforeEach(() => { for (const f of STATE) rmSync(join(home, f), { force: true }); });
+afterEach(() => { for (const k of ["FAKE_OPENCLAW_PLUGINS", "FAKE_OPENCLAW_PLUGIN_FAIL"]) delete process.env[k]; });
+
+describe("the providers WhatsApp, Slack and Discord", () => {
+  it("are channels of the closed table that talk and read, each with its sign-ins and its hosts", () => {
+    expect(providersOf("channel").map(p => p.id)).toEqual(["telegram", "whatsapp", "slack", "discord", "inbox"]);
+    for (const id of ["whatsapp", "slack", "discord"]) {
+      const p = provider(id)!;
+      expect(providerDirections(id)).toEqual(["talk", "read"]);
+      expect(p.signins[0]).toMatchObject({ use: "channel.connect", args: { channel: id } });
+      expect(CHANNELS).toContain(id);
+      expect(CHANNEL_HOSTS[id].length).toBeGreaterThan(0);
+      // The runtime carries them: never the engine's answer `channel`, which knows telegram and none only.
+      expect(ownerAnswer("channel", id)).toBeUndefined();
+    }
+    expect(ownerAnswer("channel", "telegram")).toEqual({ channel: "telegram" });
+    expect(ownerAnswer("channel", "inbox")).toEqual({ channel: "none" });
+    // Slack and Discord admit the owner by a pairing code; WhatsApp is the owner's own number (their own chat).
+    expect(provider("slack")!.signins.map(s => s.use)).toEqual(["channel.connect", "channel.pair-approve"]);
+    expect(provider("discord")!.signins.map(s => s.use)).toEqual(["channel.connect", "channel.pair-approve"]);
+    expect(provider("whatsapp")!.signins.map(s => s.use)).toEqual(["channel.connect"]);
+    // The first connect also reaches OpenClaw's plugin catalog.
+    const slackNet = NET_BY_ARG["channel.connect"][0].values.slack;
+    expect(slackNet.hosts).toEqual(expect.arrayContaining(["slack.com", "clawhub.ai"]));
+    expect(EXECUTORS.find(e => e.id === "channel.connect")!.args!.app_token).toMatchObject({ kind: "secret" });
+  });
+  it("the owner's choice of one of them is not a connection: its sign-ins stay to do; Telegram's is", () => {
+    const chart = { needs: { channel: { kind: "channel" } } };
+    for (const id of ["slack", "discord"]) expect(bind(chart, { owner: { channel: id } }).channel).toMatchObject({ provider: id, status: "connect" });
+    expect(bind(chart, { owner: { channel: "telegram" } }).channel).toMatchObject({ provider: "telegram", status: "bound" });
+    expect(bind(chart, { owner: { channel: "slack" }, connected: ["slack"] }).channel).toMatchObject({ provider: "slack", status: "bound" });
+  });
+});
+
+describe("channel.connect for Slack and Discord", () => {
+  it("the plan reads only, asks for the tokens in the card and says the plugin comes first", async () => {
+    const n = calls(home).length;
+    const p = await engine().plan("channel.connect", { channel: "slack" });
+    expect(since(n).every(c => ["channels list"].includes(c.argv.slice(0, 2).join(" ")))).toBe(true);
+    expect(p.card.ways).toEqual(["page"]);
+    expect(p.card.command).toContain("openclaw plugins install @openclaw/slack");
+    expect(p.card.command).toContain("openclaw secrets store set SLACK_APP_TOKEN --kind secret --value-file -");
+    expect(p.card.undo.command).toContain("openclaw secrets store rm SLACK_BOT_TOKEN --yes");
+    process.env.FAKE_OPENCLAW_PLUGINS = "discord";
+    const d = await engine().plan("channel.connect", { channel: "discord" });
+    expect(d.card.command).not.toContain("plugins install");
+    expect(d.card.command).toContain("channels.discord.token --ref-source store");
+  });
+
+  it("Slack: the plugin added once, both tokens on stdin only, references in the config; the proof passes", async () => {
+    expect(await check({ type: "channel", id: "slack" })).toBe("fail");
+    const n = calls(home).length;
+    const c = ctx({ token: SLACK_BOT, app_token: SLACK_APP });
+    const r = await connect.run({ channel: "slack" }, c);
+    expect(r).toEqual({ ok: true, set: true, way: "page" });
+    const ran = since(n);
+    expect(ran.map(x => x.argv).filter(a => a[0] !== "channels")).toEqual([
+      ["plugins", "install", "@openclaw/slack"],
+      ["secrets", "store", "set", "SLACK_BOT_TOKEN", "--kind", "secret", "--value-file", "-"],
+      ["config", "set", "channels.slack.botToken", "--ref-source", "store", "--ref-provider", "default", "--ref-id", "SLACK_BOT_TOKEN"],
+      ["secrets", "store", "set", "SLACK_APP_TOKEN", "--kind", "secret", "--value-file", "-"],
+      ["config", "set", "channels.slack.appToken", "--ref-source", "store", "--ref-provider", "default", "--ref-id", "SLACK_APP_TOKEN"],
+      ["config", "set", "channels.slack.mode", "\"socket\"", "--strict-json"],
+      ["config", "set", "channels.slack.enabled", "true", "--strict-json"],
+    ]);
+    expect(ran.find(x => x.argv[3] === "SLACK_BOT_TOKEN")!.stdinBytes).toBe(SLACK_BOT.length);
+    expect(c.bufs.every(b => b.every(x => x === 0))).toBe(true);
+    expect(await check({ type: "channel", id: "slack" })).toBe("pass");
+    for (const tok of [SLACK_BOT, SLACK_APP]) {
+      expect(JSON.stringify([calls(home), r, c.logs])).not.toContain(tok);
+      for (const f of files(home)) expect(readFileSync(f, "utf8"), f).not.toContain(tok);
+    }
+    // Again: the plugin is there, it is not added twice.
+    const n2 = calls(home).length;
+    expect((await connect.run({ channel: "slack" }, ctx({ token: SLACK_BOT, app_token: SLACK_APP }))).ok).toBe(true);
+    expect(since(n2).some(x => x.argv[0] === "plugins")).toBe(false);
+  });
+
+  it("Discord: its token as `channels.discord.token`; the proof passes", async () => {
+    process.env.FAKE_OPENCLAW_PLUGINS = "discord";
+    const n = calls(home).length;
+    const r = await connect.run({ channel: "discord" }, ctx({ token: DISCORD }));
+    expect(r.ok).toBe(true);
+    expect(since(n).map(x => x.argv).filter(a => a[0] !== "channels")).toEqual([
+      ["secrets", "store", "set", "DISCORD_BOT_TOKEN", "--kind", "secret", "--value-file", "-"],
+      ["config", "set", "channels.discord.token", "--ref-source", "store", "--ref-provider", "default", "--ref-id", "DISCORD_BOT_TOKEN"],
+      ["config", "set", "channels.discord.enabled", "true", "--strict-json"],
+    ]);
+    expect(await check({ type: "channel", id: "discord" })).toBe("pass");
+  });
+
+  it("a value of the wrong shape, or a missing token, runs nothing and repeats nothing", async () => {
+    const n = calls(home).length;
+    const bad = await connect.run({ channel: "slack" }, ctx({ token: "hunter2 my password", app_token: SLACK_APP }));
+    expect(bad.ok).toBe(false);
+    expect(bad.error).not.toContain("hunter2");
+    expect((await connect.run({ channel: "slack" }, ctx({ token: SLACK_BOT }))).error).toMatch(/app-level token/);
+    expect((await connect.run({ channel: "slack" }, ctx({ token: SLACK_APP, app_token: SLACK_BOT }))).ok).toBe(false);
+    expect((await connect.run({ channel: "discord" }, ctx({ token: "abc.def" }))).ok).toBe(false);
+    expect(since(n).filter(c => c.argv[0] !== "channels")).toEqual([]);
+    expect(oc.slackToken(Buffer.from(`  ${SLACK_BOT}\r\n`), "xoxb-")?.toString()).toBe(SLACK_BOT);
+    expect(oc.discordToken(Buffer.from(DISCORD))?.toString()).toBe(DISCORD);
+  });
+
+  it("a plugin that does not come stops before any token is stored", async () => {
+    process.env.FAKE_OPENCLAW_PLUGIN_FAIL = "1";
+    const n = calls(home).length;
+    const r = await connect.run({ channel: "discord" }, ctx({ token: DISCORD }));
+    expect(r).toMatchObject({ ok: false });
+    expect(r.error).toMatch(/plugin/);
+    expect(since(n).some(c => c.argv[0] === "secrets")).toBe(false);
+  });
+
+  it("the tokens are never arguments", () => {
+    expect(oc.default.validate({ channel: "slack", app_token: "x" })).toEqual(["app_token is a secret: it is never given in args"]);
+    expect(oc.default.validate({ channel: "discord" })).toEqual([]);
+    expect(oc.default.validate({ channel: "signal" })).not.toEqual([]);
+  });
+});
+
+describe("channel.connect for WhatsApp", () => {
+  it("links in a Terminal window (a QR code), nothing typed in the page", async () => {
+    const p = await engine().plan("channel.connect", { channel: "whatsapp" });
+    expect(p.card.ways).toEqual(["tool"]);
+    expect(p.card.command).toBe("openclaw channels login --channel whatsapp");
+    expect(p.card.secret).toBeUndefined();
+  });
+});

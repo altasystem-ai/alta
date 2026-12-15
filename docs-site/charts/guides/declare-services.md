@@ -1,12 +1,14 @@
 ---
 title: Declare online services
 type: guide
-description: "Declare your chart's locality, its needs and each online service it uses, with alta lint telling you exactly what is missing, then read what the owner sees before installing."
+description: "Declare a chart's locality, its needs and each online service it uses, let alta lint say what is missing, then read what the owner sees before installing."
 ---
 
 # Declare online services
 
-You tell the people who install your chart how much it needs the network, and what it talks to. A mind or a channel is a **need**: the owner picks the provider, and you write nothing about it. A service your chart always uses is declared in `external`. `alta lint` sees every network use your chart names and tells you what is missing; the owner reads the result on the first step of the install.
+By the end of this page, your chart says how much it needs the network and which online services it talks to, `alta lint` agrees, and you have read what the owner sees before installing.
+
+A mind or a channel is a **need**: the owner picks the provider, and you write nothing about it. A service your chart always uses is declared in `external`. `alta lint` sees every network use your chart names and says what is missing.
 
 <Prereqs time="10 minutes">
 
@@ -26,7 +28,7 @@ You tell the people who install your chart how much it needs the network, and wh
 (drawn from the CLI)
 ```
 
-The agent thinks with `"model": "need:mind"`. Next to it, `"locality": "local-first"`: the mind may be a model on the machine, and the agent may use the `message` tool, which reaches the network where it chooses. There is no Claude service to write: if the owner binds Claude, the engine adds it.
+The agent thinks with `"model": "need:mind"`. Next to it, `"locality": "local-first"`: the mind may be a model on the machine, and the agent may use the tool `channel.send`, which reaches the network where the agent chooses. There is no Claude service to write: if the owner binds Claude, the engine adds it.
 
 </Step>
 
@@ -43,7 +45,7 @@ alta lint morning-brief
 (drawn from the CLI)
 ```
 
-Lint lists every field that reaches the network. You cannot lower that floor by writing a different word; only by removing what reaches the network. Put `"local-first"` back.
+The `detail` line names what reaches the network: here the tool `channel.send` (<ErrorRef id="chart.locality-floor" />). You cannot lower that floor by writing a different word; only by removing what reaches the network. Put `"local-first"` back.
 
 </Step>
 
@@ -65,7 +67,7 @@ alta lint morning-brief
 (drawn from the CLI)
 ```
 
-The message names the phase (`run`) and the host (`api.telegram.org`) to declare, and the level the chart now has.
+Two errors. The first one names the phase (`run`) and the host (`api.telegram.org`) to declare (<ErrorRef id="external.undeclared" />); the second one names the level the chart now has, `cloud`.
 
 </Step>
 
@@ -87,7 +89,9 @@ alta lint morning-brief
 (drawn from the CLI)
 ```
 
-The remaining warning is the placeholder source, filled when you [publish](/marketplace/publish). This is the **pinned** form: every owner needs Telegram. Keep it for a service your chart cannot do without (a weather service, your own API).
+The first line starts with `ok`. The remaining warning is the placeholder source, filled when you [publish](/marketplace/publish).
+
+This is the **pinned** form: every owner needs Telegram. Keep it for a service your chart cannot do without (a weather service, your own API).
 
 </Step>
 
@@ -115,7 +119,7 @@ Nothing to declare: the owner's channel is Telegram or the local inbox, and the 
 
 <Step title="Read what the owner sees" id="consent">
 
-The first step of the install is the owner's yes. It says which provider each need is bound to, then the risk and the services. `alta template` prints the same plan, with nothing installed:
+The first step of the install is the consent step. It says which provider each need is bound to, then the risk and the services. `alta template` prints the same plan, with nothing installed:
 
 ```sh [Terminal]
 alta template morning-brief
@@ -126,7 +130,7 @@ alta template morning-brief
 (drawn from the CLI)
 ```
 
-With nothing chosen yet, the engine proposes the first provider of each kind, with "change". An owner who chose "100% local":
+Under `needs`, each line is a need with its provider. With nothing chosen yet, the engine proposes the first provider of each kind, with "change". An owner who chose "100% local":
 
 ```sh [Terminal]
 alta template morning-brief --local-only
@@ -143,7 +147,7 @@ Claude and Telegram are gone, and so are their sign-ins: the same chart, bound t
 
 </Steps>
 
-## Choosing the level
+## Which level to declare
 
 - Everything works offline, nothing at run time reaches the network: `local`.
 - The chart works offline and some extras are online: `local-first`, and mark each of those services `"required": false`. A need whose providers include a local one stays here.
@@ -158,7 +162,7 @@ The store lists a chart with needs at the worst case of its providers, and says 
 |---|---|
 | A need for a mind or a channel: `"needs": { "mind": {} }` | A value that asks "Claude or local?", or Claude written in `external` |
 | One service per company or product, with every host it reaches | One service per host |
-| A purpose that says what the owner gives: "what you ask goes to the weather service" | A purpose that sells: "powered by the best AI" |
+| A purpose that says what leaves the machine, and addresses nobody: "The town of the forecast goes to the weather service." | A purpose that sells ("powered by the best AI"), or that says "you": <ErrorRef id="chart.texts-address" /> |
 | An account in `account`, and the credential in a sign-in | A key, a token or a password anywhere in the chart |
 
 <NextSteps :items="[

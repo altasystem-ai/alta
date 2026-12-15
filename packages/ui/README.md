@@ -1,19 +1,30 @@
 # @altasystem/ui
 
-The elements of the Alta UI library: Custom Elements (light DOM, so your CSS reaches them) that render the Agent
-Chart standard: plan cards, agreements, runs and their progress, proofs, conditions, secret fields, sign-ins,
-choices, value forms, the step chain and the quest rail. Two themes (`alta`, `galaxy`), light and dark, Tailwind v3
-and v4. The machines behind them come from `@altasystem/ui-core`, a peer dependency, so a page never loads two
-copies.
+The elements of the Alta UI kit: Custom Elements that draw what an [Agent Chart](https://docs.altasystem.ai/charts/)
+does on a machine. A plan card shows what an install would change, an agreement asks, a run shows its progress, a
+proof says whether it worked; there are elements for sign-ins, secret fields, choices and value forms too.
+
+The elements live in the light DOM, so the page's CSS reaches them. Two themes (`alta`, `galaxy`), light and dark,
+and a Tailwind preset. The state machines behind them come from `@altasystem/ui-core`, a peer dependency, so a page
+never loads two copies.
 
 ## Install
 
+Not on npm yet: the manifest still says `"private": true`. Until the package is published, use it from a clone of the
+repository, where it is the workspace `packages/ui` (with `packages/ui-core` beside it):
+
 ```sh
-npm install @altasystem/ui @altasystem/ui-core
+git clone https://github.com/altasystem-ai/alta.git
+cd alta
+npm ci
+npx vite examples/ui/plan-card   # a plan card on a page, with a fake client: nothing runs anywhere
 ```
 
-Import the styles once (`@altasystem/ui/styles.css`, a theme from `@altasystem/ui/themes/*.css`, or
-`@altasystem/ui/tailwind.css` with the preset `@altasystem/ui/tailwind-preset.cjs`).
+Open the address Vite prints. The card lists what it would install, **Install** starts the fake run, and the badge
+ends on **Proven by the machine**. The scripts of the repository need Node 22.18 or later.
+
+The styles are imported once: `@altasystem/ui/styles.css`, a theme from `@altasystem/ui/themes/*.css`, or
+`@altasystem/ui/tailwind.css` with the preset `@altasystem/ui/tailwind-preset.cjs`.
 
 ## Example
 
@@ -26,43 +37,63 @@ import { createAltaClient } from "@altasystem/ui-core";
 // Every element reads its client and language from the nearest <alta-provider>, else from here.
 configure({
   client: createAltaClient({ token: () => localStorage.getItem("alta.token") ?? "" }),
-  lang: "fr",
+  lang: "en",
+  register: "impersonal",
+  words: "neutral",
 });
 
 document.body.insertAdjacentHTML("beforeend", `
   <alta-provider theme="alta" scheme="dark">
-    <alta-plan-card quest="core.my-pack.hello" step="install"></alta-plan-card>
+    <alta-plan-card executor="setup.base"></alta-plan-card>
   </alta-provider>`);
 
 console.log(customElements.get("alta-plan-card") !== undefined); // true
 ```
 
-`<alta-journey play>` shows the steps of a guide and plays the current one (`el.onboarding = guide`), for an interface
-that is not the game. Words: `configure({ register: "impersonal", words: "neutral" })`, or the `register` and `words`
-attributes of `<alta-provider>`. The shipped default is still the game's French "tu": an interface that is not the
-game sets `register: "impersonal"`, as the repository's rules ask.
+On a page served by the owner's own server, the card asks that server for the plan of the executor `setup.base` and
+draws it. The run starts when the person agrees on the card, and not before.
 
-An element never runs anything by itself: a plan card shows the plan the owner's server computed, and the run starts
-only after the person agrees.
+`register: "impersonal"` and `words: "neutral"` are the words of an interface that addresses nobody. Without them the
+elements speak as the Alta World app does: to the reader, French "tu", with that app's words. The same two settings
+exist as attributes of `<alta-provider>`.
+
+## The elements
+
+`@altasystem/ui/register` defines every element of the kit. Those most pages use:
+
+| Element | What it draws |
+|---|---|
+| `<alta-provider>` | nothing: it gives the elements inside it a client, a language, a theme and a colour scheme |
+| `<alta-plan-card>` | what a run would do, before anything is written |
+| `<alta-agreement>` | the owner's yes to a plan, with what it asks for |
+| `<alta-run-progress>` | a run going, then how it ended |
+| `<alta-proof-badge>` | what the machine proves about a step: checking, passed, failed, or taken on the owner's word |
+| `<alta-signin>` | a sign-in with a tool: a link, a device code, an e-mail, a secret, or the tool's own window |
+| `<alta-secret-field>` | a password field the page cannot read: the value goes once to the owner's server and is cleared |
+| `<alta-values-form>` | the values a run needs, checked as they are typed |
+| `<alta-choice-group>` | one answer among a few; an option the machine cannot take is greyed with its reason |
+
+Every element, with its states, events, parts and slots: https://docs.altasystem.ai/ui/components/
 
 ## Links
 
+- Guides and reference of the UI kit: https://docs.altasystem.ai/ui/
+- A plan card on a page, step by step: https://docs.altasystem.ai/ui/quickstart
+- The machines behind the elements: `@altasystem/ui-core`
 - Source and issues: https://github.com/altasystem-ai/alta
-- The standard it renders: https://docs.altasystem.ai/reference/standards/
-- The machines: `@altasystem/ui-core`
 
 ## Status
 
-Version 0.x, in step with `@altasystem/ui-core`. Element names and attributes may change between minor versions.
-Not on the registry yet.
+Alpha, version 0.x, in step with `@altasystem/ui-core`. Element names and attributes may change between minor
+versions. Not published to npm yet.
 
 ## Develop
 
-Docs: the "UI components" section of the developer docs (`docs-site/ui/`): a quickstart, theming, secrets, the quest
-panel, and a generated page per component. Design and catalogue: `docs/ui/DESIGN.md`, `docs/ui/COMPONENTS.md`.
+Design and list of the components: `docs/ui/DESIGN.md`, `docs/ui/COMPONENTS.md`.
 
-Add a component: its machine in `packages/ui-core/src/flows/`, its element in `src/elements/` (base `AltaElement`),
-its entry in `src/manifest.ts` then `node packages/ui/gen.mjs`, its CSS in `styles/components/`, its words in English
-and French, a section of the harness (`harness/kitchen.ts`), a vitest test and a `ui` spec, and `npm run docs:gen`.
+To add a component: its machine in `packages/ui-core/src/flows/`, its element in `src/elements/` (base
+`AltaElement`), its entry in `src/manifest.ts` then `node packages/ui/gen.mjs`, its CSS in `styles/components/`, its
+words in English and French, a section of the harness (`harness/kitchen.ts`), a vitest test and a `ui` spec, and
+`npm run docs:gen`.
 
 Licence: Apache-2.0 (see `LICENSE`).

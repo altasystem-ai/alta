@@ -1,7 +1,7 @@
 ---
 title: Adapter reference
 type: reference
-description: "The manifest of a runtime adapter, its twelve capabilities and their levels, the verbs an adapter answers (twelve, and `observe`), the Alta tools and how each adapter gives them, how executors and checks are routed to it, and the rules of alta lint."
+description: "The manifest of a runtime adapter, its capabilities and levels, the verbs it answers, the Alta tools, the routing of executors and checks, and the lint rules."
 ---
 
 # `alta.runtime/0.1`
@@ -67,12 +67,14 @@ the engine is started with `ALTA_RUNTIME`, `ALTA_RUNTIME_HOME` and `ALTA_RUNTIME
 | `schedule` | run an automation on a schedule | an automation (optional when the automation is) |
 | `channel` | let an agent talk on a chat channel | a channel need, an agent `channel`, a channel sign-in or executor |
 | `browser` | let an agent drive a browser | a browser need, or an agent that allows `web.browse` |
-| `mcp` | connect an agent to an MCP server | an MCP server |
+| `mcp` | connect an agent to an MCP server | an MCP server (`mcp`) |
 | `multi-agent` | let the agents of one chart talk to each other | two agents, or an agent that allows a tool that reaches another agent (`agent.start`, `agent.send`, `agent.spawn`, `agent.wait`) |
 | `permissions.tools` | allow and deny each tool, per agent; deny always wins | an agent (never degrades) |
 | `exec.allowlist` | hold an agent to a list of programs | `permissions.exec.mode: "allowlist"` (never degrades) |
 | `mind.choice` | let each agent think with its own mind | two mind needs, a mind need with `model`, a pinned `agents[].model` |
 | `mind.local` | think with a model on the machine | a mind need bound or pinned to a local provider |
+| `transcription` | transcribe voice notes with a program of the machine | a part `transcription.connect` |
+| `phones` | list the phones paired to it and, on one whose owner turned its screen control on, see the screen and do one act | an agent that allows `phone.see` or `phone.act` |
 
 Levels: `native` (the runtime does it), `assisted` (the adapter does it for the runtime), `none`.
 
@@ -112,7 +114,9 @@ The level of `permissions.tools` follows: `native` when each unit gives one Alta
 
 ## The verbs {#verbs}
 
-Every input and every output is JSON: it survives `JSON.parse(JSON.stringify(x))` unchanged. A verb that writes has three modes, as a part has: `plan` (reads the live state, returns the plan card, writes nothing), `apply` (after the owner's yes), `check` (reads, returns proofs).
+An adapter answers twelve verbs, and five it may leave out: `observe`, `mcp.set`, and the three verbs of phones (`phones`, `phone.see`, `phone.act`), which go with the capability `phones`.
+
+Every input and every output is JSON: it survives `JSON.parse(JSON.stringify(x))` unchanged. A verb that writes has three modes, as a part has: `plan` (reads the live state, returns the plan card, writes nothing), `apply` (after the owner agrees), `check` (reads, returns proofs).
 
 | Verb | Writes | Input | Output |
 |---|---|---|---|
@@ -121,21 +125,27 @@ Every input and every output is JSON: it survives `JSON.parse(JSON.stringify(x))
 | `runtime.install` | yes | `{ version? }` | plan: a plan card; apply: a result; check: proofs |
 | `runtime.update` | yes | `{ version }` | the same |
 | `agent.render` | yes | `RenderInput` (below) | the same |
-| `agent.remove` | yes | `{ chart, agent }` (the workspace goes to the archive) | the same |
+| `agent.remove` | yes | `{ chart, agent, archive?, main?, skills?, automations? }`: the adapter copies the agent's working folder to the archive folder the server names before the runtime deletes the agent; with `main: true`, it only takes back the skills and automations given to the runtime's main agent | the same |
 | `locate` | no | `{ agent? }` | `{ runtime: { home, profile? }, home?, work?, files?: { path, at }[] }`: where the runtime keeps its state and, with an agent, where the agent's own folder, its working folder and each of its chart files are, as absolute paths |
-| `bind` | yes | `{ kind: "mind" \| "channel" \| "browser", provider, agent?, args? }`; a secret only in `ctx.secrets` | the same |
+| `bind` | yes | `{ kind: "mind" \| "channel" \| "browser" \| "transcription", provider, primary?, agent?, args? }`; a secret only in `ctx.secrets`; `primary: true` makes a mind the runtime's default model | the same |
 | `automation.set` | yes | `{ chart, agent, key, state: "on" \| "off" \| "once", owner? }` (the agent, because a runtime may keep schedules per agent) | the same |
 | `check` | no | `{ type, … }` one check of the closed list | `{ status: "pass" \| "fail" \| "unverifiable", detail }` |
 | `repair` | yes | `{ kind, args }` one repair kind of its `repairs` | plan, apply, check |
-| `send` | yes | `{ agent, text }` (the text goes to the runtime's standard input, never its arguments) | a result |
-| `observe` | no | `{}` | every agent, automation and skill the runtime holds, each with its owner label `{ chart, revision }` when a chart created it; a list the runtime cannot read is `"unknown"`. An adapter may leave it out: the dispatcher then answers `"unknown"` ([the specification, §3.2](/reference/advanced/specs/alta-runtime-0.1)) |
+| `send` | yes | `{ agent, text, session?, timeoutMs? }` (the text goes to the runtime's standard input, never its arguments; `session` names one of the agent's sessions; `timeoutMs` is how long the sender waits, 3 minutes when absent) | `{ ok, reply?, error?, running? }` |
+| `mcp.set` | yes | one MCP server of an installed chart, resolved by the server; `state: "off"` takes it away; a secret only in `ctx.secrets`. An adapter may leave it out: it then cannot connect an MCP server | plan, apply, check |
+| `observe` | no | `{}` | every agent, automation and skill the runtime holds, each with its owner label `{ chart, revision, space? }` when a chart created it; a list the runtime cannot read is `"unknown"`. An adapter may leave it out: the dispatcher then answers `"unknown"` ([the specification, §3.2](/reference/advanced/specs/alta-runtime-0.1)) |
+| `phones` | no | `{}` | `{ phones }`: the phones paired to the runtime, or `"unknown"` |
+| `phone.see` | no | `{ node }` | the screen of one phone, or `{ error, code }` |
+| `phone.act` | the phone, never the machine | `{ node, snapshotId, action }` | `{ code, message? }`, or `{ error, code }` |
+
+The three verbs of phones are called by the server only, never by a chart, a step or an agent. An adapter whose manifest says `phones: "none"` leaves them out ([the specification, §3.3](/reference/advanced/specs/alta-runtime-0.1)).
 
 `RenderInput` is everything the runtime needs to render one agent. The server builds it from the installed chart and its release, so an adapter never reads Alta's files and can run in another process:
 
 ```text [RenderInput]
 RenderInput {
-  chart: string, agent: string
-  owner: { chart, revision }                    the owner label the adapter writes (given by the server)
+  chart: string, agent: string                  agent: the agent's runtime name
+  owner: { chart, revision, space? }            the owner label the adapter writes (given by the server)
   name?: Text                                   the agent's name
   files: { path, text }[]                       its chart files, render marks replaced, paths relative to its workspace
   model?: string                                the model id its mind resolves to; absent, the runtime's default
@@ -144,6 +154,12 @@ RenderInput {
   exec?: { mode: "allowlist" | "ask" | "full", programs?: string[] }
   skills?: { id, dir? }[]                       dir: a folder the server unpacked; no dir: a reference to the runtime's hub
   automations?: { key, title: Text, when: { cron, tz? } | { every }, text, optional }[]   created off
+  alta?: string                                 the runtime name of the instance's own Alta server, when an agent of the
+                                                chart allows one of its tools
+  main?: true                                   the agent is the runtime's own main agent: the adapter gives it the
+                                                skills and creates the automations, and writes nothing else
+  instanceAgents?: string[]                     the runtime names of every agent of the instance: the only agents the
+                                                runtime may let this one send to or start
 }
 ```
 
@@ -163,19 +179,25 @@ Every adapter: is **idempotent** (`apply` twice is `apply` once), **deletes noth
 | `runtime.install`, `runtime.update` | `runtime.install`, `runtime.update` |
 | `agent.create`, `agent.archive` | `agent.render`, `agent.remove` |
 | `skill.install` | `agent.render` with `skills` only |
+| `skill.give` | `agent.render` with `skills: [{ id, dir }]` only: a skill made on the machine |
+| `agent.render-main` | `agent.render { agent: "main", name }`: the name of the runtime's own main agent only |
 | `automation.enable`, `automation.disable`, `automation.run` | `automation.set` `on`, `off`, `once` |
+| `runtime.bind { kind, provider, primary? }` | `bind { kind, provider, primary }` |
 | `channel.connect`, `channel.pair-approve`, `channel.reconnect` | `bind { kind: "channel" }` |
+| `channel.group` | `bind { kind: "channel", provider, args: { group, agent, … } }`: a group routed to one agent |
+| `transcription.connect` | `bind { kind: "transcription", provider: "local" }` |
 | `agent.message` | `send` |
+| `mcp.add`, `mcp.remove` | `mcp.set` (`state: "off"` for the removal) |
 | `runtime.config-set`, `runtime.read` | the adapter's own helpers: the `settings` of its manifest; read only |
 | repairs `service.restart` of the runtime, `runtime.recover`, `channel.reconnect` | `repair` |
-| checks `runtime`, `agent`, `skill`, `channel`, `model`, `config`, `permission`, `identity` | `check` |
+| checks `runtime`, `agent`, `skill`, `channel`, `model`, `config`, `permission`, `identity`, `transcription`, `mcp` | `check` |
 | checks `file-exists`, `file-contains` on an agent's files (`agent:<id>/<path>`) | `locate`, then the server reads the file |
 
-The bound runtime is the one of the chart's release (`runtime: { id, version, adapter }` in its record); outside a chart, the machine's: the one recorded for the machine, else the first of the registry that is installed, else the first of the registry. No runtime is written in the code as a default. A check the bound adapter does not answer is `unverifiable`, never `pass`.
+The bound runtime is the one of the chart's release (`runtime: { id, version, adapter, target }` in its record); outside a chart, the machine's: the one recorded for the machine, else the first of the registry that is installed, else the first of the registry. No runtime is written in the code as a default. A check the bound adapter does not answer is `unverifiable`, never `pass`. No executor and no check routes to `observe`: the server calls it itself.
 
 ## The runtime chart {#runtime-chart}
 
-An adapter is delivered as a chart of kind `runtime`, `runtime-<id>`, origin `alta`. It has `runtime: "<id>"`, a part `runtime.install`, the proofs `installed` and `ready` `{ "type": "runtime", "id" }` and an `alive` proof `{ "type": "runtime", "id", "state": "alive" }`; no agents, automations or skills. On a machine where the runtime is already there and healthy, its `installed` proof passes and the chart is recorded with no step run.
+An adapter is delivered as a chart of kind `runtime`, `runtime-<id>`, origin `alta`. It has `runtime: "<id>"`, a part `runtime.install`, the proofs `installed` and `ready` `{ "type": "runtime", "id" }` and an `alive` proof `{ "type": "runtime", "id", "state": "alive" }`. It has no agents, automations or skills, and no needs other than `mind` and `channel`. On a machine where the runtime is already there and healthy, its `installed` proof passes and the chart is recorded with no step run.
 
 <!-- example: docs-site/.generated/runtimes/runtime-chart.json#/proofs -->
 ```json [runtime-openclaw/chart.json: proofs]
@@ -190,5 +212,5 @@ An adapter is delivered as a chart of kind `runtime`, `runtime-<id>`, origin `al
 | [`alta chart plan <dir> --runtime <id>`](/reference/cli/chart) | the install plan on that runtime: what it asks, what is left out |
 | [`alta lint <dir>`](/reference/cli/lint) | also prints "runs on: …" for each chart |
 | [`alta runtime new <id>`](/reference/cli/runtime) | a skeleton adapter |
-| [`alta runtime test <id>`](/reference/cli/runtime) | the conformance charts against an adapter |
-| [`alta runtime test <id> --live`](/reference/cli/runtime) | then drives the verbs on the runtime itself, in the home `ALTA_USER_HOME` names: run it in a test machine, or with the sandbox on |
+| [`alta runtime test <id>`](/reference/cli/runtime) | the conformance charts (`hello`, `clock`, `drill`, `threads`) against an adapter |
+| [`alta runtime test <id> --live`](/reference/cli/runtime) | then drives the verbs on the runtime itself, in the home `ALTA_USER_HOME` names, and checks that two instances of one space are kept apart: run it in a test machine, or with the sandbox on |

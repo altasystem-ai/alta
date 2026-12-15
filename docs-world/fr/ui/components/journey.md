@@ -1,7 +1,7 @@
 ---
 title: "alta-journey"
 type: "reference"
-description: "Les étapes d'un guide hors du jeu, dans l'ordre : faites, maintenant, à faire, ou pas utiles ici ; avec `play`, l'étape à faire se joue sous la liste (`line=\"plain\"` passe à sa chaîne)."
+description: "Les étapes d'un guide hors du jeu, dans l'ordre : faites, maintenant, à faire, ou pas utiles ici."
 ---
 
 

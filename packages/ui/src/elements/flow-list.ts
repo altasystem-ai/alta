@@ -26,6 +26,10 @@ export class AltaFlowList extends AltaElement {
   private loads = 0;
   /** The moment the list is drawn at (tests fix it; default: now). */
   now?: number;
+  private _spaces: Record<string, string> = {};
+  /** The titles of the workspaces, by id: a flow of a workspace says which one (the same flow may be in two). */
+  get spaces(): Record<string, string> { return this._spaces; }
+  set spaces(s: Record<string, string> | undefined) { this._spaces = s ?? {}; this.requestRender(); }
 
   get source(): FlowsSource | undefined { return this._source; }
   set source(s: FlowsSource | undefined) { this._source = s; if (this.connected) void this.refresh(); }
@@ -165,7 +169,10 @@ export class AltaFlowList extends AltaElement {
     this.text(title, textIn(f.title, lang));
     const summary = this.node(k("summary"), "span", "row-summary");
     this.text(summary, textIn(f.summary, lang));
-    this.kids(name, [title, f.summary ? summary : null]);
+    // A flow of a workspace other than this machine's own: which workspace, by its title (its id when unknown).
+    const where = f.space && f.space !== "default" ? this.node(k("space"), "span", "row-space") : null;
+    if (where) this.text(where, this.t("flows.row.space", { space: this._spaces[f.space!] ?? f.space! }));
+    this.kids(name, [title, where, f.summary ? summary : null]);
     const steps = this.node(k("steps"), "span", "row-steps");
     this.text(steps, stepsWords(f, lang));
     const last = this.node(k("last"), "span", "row-last");

@@ -1,16 +1,21 @@
 ---
 title: Faire un chart de connexion
 type: guide
-description: "Dis avec connects que ton module relie la machine à un canal, une source ou un compte, pour qu'une boutique le laisse de côté et que les connexions de la machine le listent."
+description: "Construire un module qui relie seulement la machine à un canal, une source ou un compte, et le dire avec connects : les connexions de la machine le listent."
 ---
 
 # Faire un chart de connexion
 
-Certains charts ajoutent une capacité : un agent, une équipe, un résumé du matin. D'autres relient seulement la machine à quelque chose du propriétaire, comme un suivi de tickets, une boîte mail, une tablette ou une voix sur la machine, et les autres charts s'en servent. Ton chart dit qu'il est de la seconde sorte avec un champ, `connects`. Une boutique le laisse alors hors de ses cartes, et les connexions de la machine le listent avec ce qui s'en sert.
+À la fin de cette page, un chart module relie un espace à un suivi de tickets par un serveur MCP en ligne, le dit avec `connects`, et passe `alta lint`.
 
-<Prereqs time="10 minutes">
+Certains charts ajoutent une capacité : un agent, une équipe, un résumé du matin. D'autres relient seulement la machine à quelque chose du propriétaire, comme un suivi de tickets, une boîte mail, une tablette ou une voix, et les autres charts s'en servent.
 
-- Un chart module avec des parties : le module de [Empaqueter un module](/fr/charts/guides/module), ou le serveur de [Installer des serveurs MCP](/fr/charts/guides/mcp-servers).
+Un chart dit qu'il est de la seconde sorte avec un champ, `connects`. Un store le laisse alors hors de ses cartes, et les connexions de la machine le listent avec ce qui s'en sert.
+
+<Prereqs time="15 minutes">
+
+- Le [Démarrage rapide](/fr/start/quickstart) : `alta chart new`, `alta lint` et `alta template`.
+- [Installer des serveurs MCP](/fr/charts/guides/mcp-servers) : la connexion de cette page est un serveur MCP en ligne.
 - [Les espaces](/fr/charts/guides/spaces) : un chart de connexion s'installe une fois par machine ou une fois par espace.
 
 </Prereqs>
@@ -19,64 +24,102 @@ Certains charts ajoutent une capacité : un agent, une équipe, un résumé du m
 
 <Step title="Dire ce qu'il relie" id="connects">
 
-Ajoute `connects` au premier niveau d'un chart de type `module`. Son `kind` dit où les connexions de la machine le listent :
+```sh [Terminal]
+alta chart new tracker-link --kind module
+```
+
+Ajouter `connects` au premier niveau de `tracker-link/chart.json`. Seul un chart de type `module` peut le dire. Son `kind` dit où les connexions de la machine le listent :
 
 | `kind` | Ce que c'est | `directions` |
 |---|---|---|
 | `channel` | là où les agents parlent avec le propriétaire, ou les messages qu'ils lisent | `talk`, `read` : l'un ou les deux |
 | `source` | ce que les agents lisent du propriétaire, là où ils envoient des fichiers | `read`, `send` : l'un ou les deux |
-| `account` | ce avec quoi les agents travaillent, comme une voix ou une transcription | aucune : ne l'écris pas |
+| `account` | ce avec quoi les agents travaillent, comme une voix ou une transcription | aucune : ne pas l'écrire |
 
-```json [chart.json : connects]
-"connects": { "kind": "source", "directions": ["read"] }
+<!-- example: examples/chart-module/connector/chart.json#/connects -->
+```json [tracker-link/chart.json : connects]
+(drawn from the example)
 ```
 
 Un compte dit seulement son type : `"connects": { "kind": "account" }`.
+
+```sh [Terminal]
+alta lint tracker-link
+```
+
+La première ligne commence par `ok`. Un type hors de la liste, un canal ou une source sans direction, une direction que son type n'a pas, ou toute direction sur un compte est refusé (<ErrorRef id="chart.connects" />).
 
 </Step>
 
 <Step title="Le relier une fois" id="connect">
 
-La connexion elle-même, ce sont les parties, les connexions de compte et les preuves du chart, inchangées. Ici, un serveur MCP en ligne partagé par l'espace, sa clé demandée une fois et gardée dans le coffre à secrets du runtime :
+La connexion elle-même, ce sont les parties, les connexions de compte et les preuves du chart. Le squelette livre une automatisation quotidienne, qui est une capacité à elle : enlever `values` et `automations` (le fichier de message sous `automations/` ne sert alors plus).
 
-```json [chart.json : mcp, parts]
-"space": { "scope": "space" },
-"mcp": {
-  "tracker": {
-    "from": { "url": "https://mcp.linear.app/mcp" },
-    "headers": { "Authorization": "Bearer secret:key" },
-    "secrets": { "key": { "label": { "en": "An API key that can read issues", "fr": "Une clé d'API qui peut lire les tickets" } } },
-    "tools": ["list_issues", "get_issue", "search_issues"],
-    "share": "space"
-  }
-},
-"parts": [{ "id": "mcp-tracker", "do": "mcp.add", "args": { "server": "tracker" }, "undo": "auto", "proof": [{ "type": "mcp", "server": "tracker" }] }]
+Puis ajouter `space` et `mcp`, et remplacer `parts` et `proofs`. Ici, la connexion est un serveur MCP en ligne partagé par l'espace, sa clé demandée une fois et gardée dans le coffre à secrets du runtime.
+
+<!-- example: examples/chart-module/connector/chart.json#/space -->
+```json [tracker-link/chart.json : space]
+(drawn from the example)
 ```
 
-`connects` n'élargit rien : le plan, l'accord et le risque viennent de ces seuls champs.
+<!-- example: examples/chart-module/connector/chart.json#/mcp -->
+```json [tracker-link/chart.json : mcp]
+(drawn from the example)
+```
+
+<!-- example: examples/chart-module/connector/chart.json#/parts -->
+```json [tracker-link/chart.json : parts]
+(drawn from the example)
+```
+
+<!-- example: examples/chart-module/connector/chart.json#/proofs -->
+```json [tracker-link/chart.json : proofs]
+(drawn from the example)
+```
+
+`"share": "space"` enregistre le serveur une fois par espace, et seul un chart de portée espace peut le dire (<ErrorRef id="chart.space-cross" />). `connects` n'élargit rien : le plan, l'accord et le risque viennent de ces seuls champs.
+
+</Step>
+
+<Step title="Déclarer ce qui va sur le réseau" id="network">
+
+Un serveur en ligne est un usage du réseau au fonctionnement. Ajouter son service dans `external`, et changer `"locality"` de `"local"` à `"cloud"` :
+
+<!-- example: examples/chart-module/connector/chart.json#/external -->
+```json [tracker-link/chart.json : external]
+(drawn from the example)
+```
+
+```sh [Terminal]
+alta lint tracker-link
+```
+
+La première ligne commence par `ok` et la dernière compte `0 errors`. Sans le service, lint répond <ErrorRef id="external.undeclared" /> ; si `local` reste en place, <ErrorRef id="chart.locality-floor" />.
+
+</Step>
+
+<Step title="Lire le plan" id="check">
+
+```sh [Terminal]
+alta template tracker-link
+```
+
+Rien n'est installé. Le plan a une partie, `mcp-tracker`, qui lance `mcp.add` et s'annule par `mcp.remove`, et une preuve, `mcp`. Son risque est `medium` : les agents envoient leurs appels d'outils à un serveur en ligne. `network:` nomme le service, avec le compte qu'il demande et ce qui sort de la machine.
 
 </Step>
 
 <Step title="S'en servir depuis un autre chart" id="use">
 
-Un chart qui lit le suivi demande le chart de connexion, et nomme le serveur partagé :
+Un chart qui lit le suivi demande le chart de connexion dans `requires.charts`, et nomme le serveur partagé dans `space.uses` :
 
 ```json [chart.json du chart qui s'en sert]
-"requires": { "charts": [{ "id": "alta-os", "version": ">=0.5.0" }, { "id": "connector", "version": ">=0.1.0" }] },
+"requires": { "charts": [{ "id": "alta-os", "version": ">=0.1.0 <1.0.0" }, { "id": "tracker-link", "version": ">=0.1.0" }] },
 "space": { "uses": ["mcp:tracker"] }
 ```
 
-Sa ligne du catalogue liste alors le chart de connexion dans `uses`, avec `connected` quand il est installé sur la machine : une boutique le montre sur la ligne « Utilise » de la carte.
+Ses agents peuvent alors permettre `mcp.tracker.<outil>`. Sans `space.uses`, lint avertit que le propriétaire devrait enregistrer le serveur à la main (<ErrorRef id="chart.mcp-tool" />).
 
-</Step>
-
-<Step title="Le vérifier" id="check">
-
-```sh [Terminal]
-alta lint examples/chart-module/connector
-```
-
-`chart.connects` refuse un type hors de la liste, un canal ou une source sans direction, une direction que son type n'a pas, toute direction sur un compte, et `connects` sur un chart qui n'est pas un module ou qui s'installe par projet.
+La ligne du catalogue de ce chart liste le chart de connexion dans `uses`, avec `connected` quand il est installé sur la machine : un store le montre sur la ligne « Utilise » de la carte.
 
 </Step>
 
@@ -86,14 +129,14 @@ alta lint examples/chart-module/connector
 
 | À faire | À éviter |
 |---|---|
-| `connects` sur un module qui relie seulement quelque chose | `connects` sur un chart qui ajoute une capacité à lui : il quitterait la boutique |
-| Les directions dont on se sert vraiment | `send` sur une source que les agents lisent seulement |
-| `requires.charts` dans chaque chart qui s'en sert | Un chart de connexion que le propriétaire doit trouver dans une boutique : ce n'est jamais une carte |
+| `connects` sur un module qui relie seulement quelque chose | `connects` sur un chart qui ajoute une capacité à lui : un store ne le listerait plus |
+| Les directions qui servent vraiment | `send` sur une source que les agents lisent seulement |
+| `requires.charts` dans chaque chart qui s'en sert | Un chart de connexion que le propriétaire doit trouver dans un store : ce n'est jamais une carte |
 
-L'exemple complet est `examples/chart-module/connector/chart.json`.
+Un chart de connexion complet est dans le dépôt, à `examples/chart-module/connector` : les blocs de cette page en sont tirés.
 
 <NextSteps :items="[
   { title: 'Installer des serveurs MCP', text: 'Les serveurs qu’un chart donne à ses agents.', link: '/fr/charts/guides/mcp-servers', kind: 'guide' },
   { title: 'Installer un agent dans un espace', text: 'Un chart par espace, et ce que l’espace partage.', link: '/fr/charts/guides/spaces', kind: 'guide' },
-  { title: 'Référence des charts', text: 'Chaque champ d’un chart.', link: '/fr/charts/reference', kind: 'reference' },
+  { title: 'Référence des Agent Charts', text: 'Chaque champ d’un chart.', link: '/fr/charts/reference', kind: 'reference' },
 ]" />

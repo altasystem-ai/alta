@@ -228,7 +228,10 @@ release of each member to install, as if each one's own consent were given (`POS
 `POST /api/charts/install` take `without`, a list of optional member ids left out). Each member then goes on with its own
 plan, driven like an install the owner agreed to (what needs an answer waits for the owner, in that member's page). The
 bundle's plan has one step `member-<id>` per member (selector `member:<id>`), proven by its release, then its ready
-proofs. A member that cannot be recorded is said with its reason; the others go on, and the bundle is not ready.
+proofs. A member it installs that the catalog does not have, has no version in its range, or that this machine or
+this space refuses greys the bundle (`RequiresMissing`, each such member named with its reason): its consent and its
+install are refused (409) and nothing is recorded. A member that still cannot be recorded is said with its reason; the
+others go on, the bundle is not ready, and `alta install` fails.
 
 **Afterwards.** The members follow their own versions; the bundle only fixes ranges. A new version that adds a member
 or widens a range is a widening (section 8). Removing a bundle removes its release only: the members stay, each removed
@@ -680,6 +683,9 @@ from a chart.
 | `gemini` | mind | no | tools, vision, long-context, json | Gemini API (`generativelanguage.googleapis.com`, `aistudio.google.com`), paid, prompts | `signin.cli` gemini, flow `secret` (a Gemini API key); then bound into the runtime | `signin { tool: gemini }` | `signin.again` |
 | `local` | mind | yes | tools, json | none; needs 16 GB of memory and 10 GB of disk | none; bound into the runtime | `model { mind: local }` | none |
 | `telegram` | channel | no | push, reply, files, voice, buttons | Telegram (`api.telegram.org`), free, messages | `channel.connect`, then `channel.pair-approve` | `channel { id: telegram, state: paired }` | `channel.reconnect`, `channel.pair` |
+| `whatsapp` | channel | no (a screen and a terminal; not hosted) | push, reply, files, voice | WhatsApp (`web.whatsapp.com`, `*.whatsapp.net`), free, messages | `channel.connect` (a QR code scanned in a Terminal window: a linked device of the owner's number) | `channel { id: whatsapp }` | `channel.reconnect` |
+| `slack` | channel | no | push, reply, files, buttons | Slack (`slack.com`, `*.slack.com`, Socket Mode), free, messages | `channel.connect` (the app's bot token and app-level token typed in the card), then `channel.pair-approve` | `channel { id: slack, state: paired }` | `channel.pair` |
+| `discord` | channel | no | push, reply, files, buttons | Discord (`discord.com`, `gateway.discord.gg`, `cdn.discordapp.com`), free, messages | `channel.connect` (the bot's token typed in the card), then `channel.pair-approve` | `channel { id: discord, state: paired }` | `channel.pair` |
 | `inbox` | channel | yes | reply, files, buttons | none: the local inbox, the messages a renderer on the machine shows; none of it leaves the machine | none | none (always met) | none |
 | `agent-chrome` | browser | yes (macOS, a screen; not hosted) | downloads, uploads, headful | none: its sites are (above) | one step per site | the owner's word (above) | none |
 | `vm-chromium` | browser | yes (hosted only: the server's own Chromium) | downloads, uploads | none: its sites are | one step per site, in a live view of that browser | the owner's word | none |
@@ -710,8 +716,10 @@ from a chart.
 **A provider is a connection** (RFC 0031). Each provider is in one section of the machine's connections, from its
 need kind (`NEED_CONNECTION`): `channel` for a channel, `account` for every other kind (a mind, a voice, a
 transcription, embeddings, a browser, a database). A channel provider says what a connection of it can be used for
-(`directions`, within `talk` and `read`; `talk` alone when it says none): `telegram` `talk` and `read`, `inbox`
-`talk`. A channel provider whose agents can be laid out more than one way lists its `layouts` (`CHANNEL_LAYOUTS`, the
+(`directions`, within `talk` and `read`; `talk` alone when it says none): `telegram`, `whatsapp`, `slack` and
+`discord` `talk` and `read`, `inbox` `talk`. `whatsapp`, `slack` and `discord` are carried by the bound runtime (its
+own channels; the engine's word for them is `none`, so they are never the answers file's `channel`): one account of
+each per machine, the first connection adding the runtime's plugin for it. A channel provider whose agents can be laid out more than one way lists its `layouts` (`CHANNEL_LAYOUTS`, the
 first the default): `telegram` `per-person` (one group per person, a topic per agent) and `per-agent` (a private chat
 per agent, one bot each). What a space uses a channel for, and its layout, is kept in the spaces file
 ([alta-spaces-0.1](alta-spaces-0.1) §3, `channels`).
@@ -1331,7 +1339,8 @@ Rules:
   `language`, `timezone`, `home`, `agents`, `engine`, `os_repo`, `model_primary`, `template_ref`, `telegram_group`,
   `telegram_topic`). The engine replaces them when it renders the workspace. They are plain replacement in **text
   files** (and an automation's message), never in `chart.json`, never with logic (`chart.render-name`). What each
-  becomes is below ("Render marks").
+  becomes is below ("Render marks"). A chart's skills (`skills/`) are copied as they are, never rendered: a mark
+  written there would reach the agent as written (`chart.render-skill`).
 - An automation is always created **off**. Only a part that runs `automation.enable` turns it on, with a plan card
   (`chart.automation-enabled`).
 - `schedule` is required unless the automation has an `x-<runtime>` block that starts it; such an automation is
@@ -1570,7 +1579,8 @@ must give the capability `mcp` (alta-runtime §2.1).
 
 **Network.** A package is downloaded at install (`registry.npmjs.org`; `pypi.org`, `files.pythonhosted.org`), an
 online server is reached at run time (its host): both are network uses the chart covers with a service of `external`,
-like a part's (`external.undeclared`); an online server makes the floor `cloud`. The account the server needs and
+like a part's (`external.undeclared`), counted only for the choices of values where the server's `when` holds (RFC
+0035); an online server makes the floor `cloud`. The account the server needs and
 what leaves the machine are said on that service (`account`, `data`), shown at consent.
 
 **A name registered elsewhere.** The runtime keeps which servers a chart registered. A server of the same name
@@ -2434,6 +2444,7 @@ object accepts.
 | `chart.no-template` | <code v-pre>{{</code>, `${` or `<%` in `chart.json` |
 | `chart.render-name` | a <code v-pre>{{name}}</code> in an agent file that is not a render name |
 | `chart.render-engine` | (warning) an agent file of a community chart holds an engine mark, which only a machine the engine set up fills (section 9, "Render marks") |
+| `chart.render-skill` | (warning) a skill file of the chart (`skills/`) holds a render mark: a skill is copied as it is, so the mark would reach the agent as written (section 9, "Render marks") |
 | `chart.need-kind` | a need that is not an object or `true`, an id whose kind is not known and no `kind`, a `kind` that contradicts the id (a warning when it repeats it), a `"need:<id>"` of the wrong kind |
 | `chart.need-accept` | `accept` or `prefer` names a provider that is not of the need's kind |
 | `chart.need-feature` | a feature that is not in the closed list of the need's kind |
@@ -2547,7 +2558,7 @@ Added in code with the standard, each documented on its own page, with a fake in
 | capabilities | `repair` |
 | sign-in table | `refresh?: { argv }` on a tool's row |
 | executor fields | `net?: "install" \| "run"`, `hosts?: string[]`: whether and where it reaches the network (section 8) |
-| needs | `NEED_KINDS` (`mind`, `channel`, `browser`, `embeddings`, `database`, `speech`, `transcription`), `NEED_FEATURES` per kind, `PROVIDERS` (`claude`, `codex`, `local`, `telegram`, `inbox`, `agent-chrome`, `vm-chromium`, `owner-chrome`, `ollama`, `openai`, `voyage`, `postgres-own`, `postgres-existing`, `qwen3-tts`, `openai-speech`, `whisper`, `openai-transcription`), in [`core/charts/needs.ts`](/reference/advanced/core-api/charts-needs) (section 4a) |
+| needs | `NEED_KINDS` (`mind`, `channel`, `browser`, `embeddings`, `database`, `speech`, `transcription`), `NEED_FEATURES` per kind, `PROVIDERS` (`claude`, `codex`, `local`, `telegram`, `whatsapp`, `slack`, `discord`, `inbox`, `agent-chrome`, `vm-chromium`, `owner-chrome`, `ollama`, `openai`, `voyage`, `postgres-own`, `postgres-existing`, `qwen3-tts`, `openai-speech`, `whisper`, `openai-transcription`), in [`core/charts/needs.ts`](/reference/advanced/core-api/charts-needs) (section 4a) |
 | machine facts | `FOUND` (`postgres`): what was found on the machine, in `Host.found`, and what is known of it in `Host.facts`; a provider may ask for one (`found`) |
 | executors | `database.create { name, database, feature? }`: the chart's own database in the Postgres the need is bound to |
 | checks | `database { provider, feature?, name? }`: the database a need is bound to answers and lets Alta in |

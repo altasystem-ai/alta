@@ -6,30 +6,40 @@ description: "Comment la machine montre qu'un chart est installé, prêt et touj
 
 # Preuves
 
-Une preuve est une [vérification](/fr/reference/standards/checks) en lecture seule que la machine lance. Un chart en a trois sortes, pour trois questions.
+Une preuve est une [vérification](/fr/reference/standards/checks) en lecture seule que la machine lance. Les preuves existent parce qu'un programme qui se termine sans erreur ne prouve rien : une partie est faite, et un chart marche, seulement quand une vérification lue sur la machine le dit. Un chart en a trois sortes, pour trois questions.
 
 <!-- example: examples/chart-agent/morning-brief/chart.json#/proofs -->
-```json [chart.json: proofs]
+```json [chart.json : proofs]
 (drawn from the example)
 ```
 
-| | La question | Quand elle est lue |
-|---|---|---|
-| `installed` | Est-il sur la machine ? | après les parties |
-| `ready` | Marche-t-il maintenant ? | à la fin de l'installation ; la release est `Ready` quand toutes passent |
-| `alive` | Marche-t-il toujours ? | à intervalles (`every`), par la boucle de garde |
+| | La question | Quand elle est lue | Ce qu'un échec veut dire |
+|---|---|---|---|
+| `installed` | Les fichiers et les programmes sont-ils là ? | après l'application de chaque partie | l'installation n'est pas finie |
+| `ready` | Marche-t-il une fois, de bout en bout ? | à la fin de l'installation ; la release est `Ready` quand toutes passent | l'installation n'est pas finie |
+| `alive` | Marche-t-il toujours ? | à intervalles (`every`), par la boucle de garde | après `grace` échecs de suite : la preuve est `Drifted` et un incident s'ouvre |
 
-Une preuve `alive` qui échoue `grace` fois de suite ouvre un incident : il nomme les [réparations](/fr/charts/concepts/repairs) qu'on peut essayer. Sans réparation, on demande au propriétaire.
+Un incident nomme les [réparations](/fr/charts/concepts/repairs) que la preuve liste dans `repair`. Une preuve qui n'en liste aucune demande au propriétaire.
+
+## Les règles qui comptent
+
+- **`ready` est obligatoire**, et non vide, pour les sortes `agent`, `team` et `module` (<ErrorRef id="chart.proof-ready" />).
+- **`every`** est une durée (`"5m"`, `"1h"`, `"26h"`) : au moins `5m`, `15m` quand il est absent. **`grace`** vaut 2 quand il est absent (<ErrorRef id="chart.alive-every" />).
+- **Une vérification `alive` ne coûte rien** : aucun appel à un modèle, et aucun réseau au-delà de `127.0.0.1` et des commandes d'état des outils (<ErrorRef id="chart.alive-cost" />).
+- **`part`** nomme la partie qu'une preuve `alive` surveille : un échec que rien ne répare propose alors de nouveau l'étape de cette partie (<ErrorRef id="chart.alive-part" />).
+- **Plusieurs vérifications dans une preuve** : `{ "type": "all", "of": [ … ] }` tient quand chacune de ses 1 à 16 vérifications tient.
+- **La preuve d'un fournisseur** est `{ "type": "need", "id": "<id du besoin>" }` : Claude connecté, Telegram appairé, selon le fournisseur que le propriétaire a lié.
 
 ## Ce qu'une vérification peut lire
 
-Une vérification lit : un programme est-il dans le chemin, un agent est-il là, un canal est-il appairé, une automatisation a-t-elle tourné ces dernières heures, un service répond-il sur son port. Elle ne renvoie jamais ce qu'elle a lu, ne lit jamais de secret et ne change rien.
+Une vérification lit : un programme est-il dans le chemin, un agent est-il là, un canal est-il appairé, une automatisation a-t-elle tourné ces dernières heures, un service répond-il sur son port. Elle ne renvoie jamais ce qu'elle a lu, ne lit jamais de secret et ne change rien. Les types de vérification forment une [liste fermée](/fr/reference/standards/checks) : un chart ne peut pas en ajouter.
 
 ## Pourquoi l'exécution seule ne prouve rien
 
 Un programme peut se terminer avec 0 et ne rien laisser derrière lui. Seule la preuve met une partie au vert, et seule une preuve qui passe termine un incident.
 
 <NextSteps :items="[
-  { title: 'Réparations et autorisations', text: 'Ce qui se passe quand une preuve alive échoue.', link: '/fr/charts/concepts/repairs', kind: 'concept' },
-  { title: 'Conditions', text: 'Les états où une release peut être.', link: '/fr/charts/concepts/conditions', kind: 'concept' },
+  { title: 'Réparations et accords permanents', text: 'Ce qui se passe quand une preuve alive échoue.', link: '/fr/charts/concepts/repairs', kind: 'concept' },
+  { title: 'États', text: 'Les états où une release peut être.', link: '/fr/charts/concepts/conditions', kind: 'concept' },
+  { title: 'Types de vérification', text: 'Chaque vérification qu\'une preuve peut nommer, avec ses arguments.', link: '/fr/reference/standards/checks', kind: 'reference' },
 ]" />

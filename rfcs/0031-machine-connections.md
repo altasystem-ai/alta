@@ -271,8 +271,7 @@ health, and what it is used for (`directions.uses`, `spaces[].channels`); the me
 
 ## Open questions
 
-1. WhatsApp is not a provider of the table: a channel that reads the owner's conversations needs its own row (its
-   sign-in, its proof) before it can be a connection.
+1. ~~WhatsApp is not a provider of the table.~~ Answered: see "Changes during comment", WhatsApp, Slack and Discord.
 2. A connector chart that several charts require: should removing the last user offer to remove it?
 
 ## Changes during comment
@@ -281,7 +280,7 @@ Section 6 as it landed with the accounts page ([alta-system-1](../docs/standards
 [runs-routes-checks](../docs/standards/runs-routes-checks.md), Routes):
 
 - **`defaults` in `alta.system/1`**: one row per kind of account (every need kind but `channel`, whose default is the
-  channel's own page) with its `provider` (the owner's answer, else the `default` space's binding), a mind's `tier`,
+  channel's own page) with its `provider` (the owner's answer, else the `default` space's binding, else what is bound already: the system chart's provider of the kind, else the one every need of the kind has), a mind's `tier`,
   the needs that `follow` it and those that keep their `own` with `why` (`pinned`, `ask`, `space`, `picked`); rule
   `system.defaults`. A page reads these rows; it computes nothing.
 - **The agreement carries `revisions`** (`{ <instance>: <revision> }` as the plan listed them) instead of a digest:
@@ -297,3 +296,18 @@ Section 6 as it landed with the accounts page ([alta-system-1](../docs/standards
   is a todo of the document. A demo server plans from its document and refuses the agreement (`403 Demo`).
 - **`alta system bind <kind> <provider>`** says the plan and agrees (`--yes` without asking).
 - **A catalog row's `update`** (`due` or `pinned`) says a newer version waits, for the store's Updates tab.
+
+WhatsApp, Slack and Discord (open question 1), as they landed with their pages in System › Channels:
+
+- **Three channel providers of the table**, carried by the bound runtime (OpenClaw's own channels, one account each
+  per machine; the engine's word `none`, so never the answers file's `channel`, `ownerAnswer`): `whatsapp` (a linked
+  device of the owner's number, by a QR code in a Terminal window; no token; the number's chat with itself talks with
+  the agents, anyone else waits for a pairing code), `slack` (Socket Mode: the app's bot token and app-level token
+  typed in the card, then the owner's pairing code) and `discord` (the bot's token typed in the card, then the owner's
+  pairing code). Each `talk` and `read`, no layout.
+- **`channel.connect` gains `app_token`** (a secret, Slack only) and the channels `slack` and `discord`; a sign-in step
+  asks only the secrets its channel takes, each by its name in the service. The first connection adds the runtime's
+  plugin for the channel (`openclaw plugins install @openclaw/<id>`, from its catalog: `clawhub.ai`,
+  `registry.npmjs.org`), then each token goes on standard input into the runtime's secret store, the config holding a
+  reference. `channel.pair-approve` takes the same channels.
+- **The announced chart `slack` is gone**: Slack is a provider of the table, not a connector chart.

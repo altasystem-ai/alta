@@ -6,7 +6,7 @@
 // object, the class, the policy and the machine. Then the same through the server's API and `alta repairs`, and
 // `server.mjs --guard-once` as the job runs it. No repair runs on this machine: every round's `run` is a fake.
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { launchServer, sandboxEnv, type Running } from "./helpers/server";
@@ -329,6 +329,22 @@ describe("through the server and alta repairs", () => {
     H = { "X-Alta-Token": "test-token", Origin: base, "Content-Type": "application/json" };
   });
   afterAll(() => srv?.stop());
+
+  it("alta install --values: the first read asks what is installed, a value not given yet is no problem there", async () => {
+    const values = { name: "Nova", slug: "nova", "display-name": "Nova", language: "English", timezone: "Europe/Paris" };
+    expect((await post("/api/charts/template", { id: "alta-os" })).body.problems).toContain("name: a value is needed");
+    expect((await post("/api/charts/template", { id: "alta-os", partial: true })).status).toBe(200);
+    const file = join(HOME, "alta-os-values.json");
+    writeFileSync(file, JSON.stringify(values));
+    // Read as on a machine where alta-os is not recorded yet (the record of the guard's tests set aside, then put back).
+    const rec = join(HOME, ".local/state/alta/charts/alta-os"), aside = `${rec}.aside`;
+    if (existsSync(rec)) renameSync(rec, aside);
+    try {
+      const r = await cli("install", "alta-os", "--values", file);
+      expect(r.err).not.toContain("a value is needed");
+      expect(r.out).toContain('name = "Nova"');
+    } finally { if (existsSync(aside)) renameSync(aside, rec); }
+  });
 
   it("the install plan lists the repairs, every box unticked; a box the owner ticks becomes a grant", async () => {
     // alta-os asks its values at install: the main agent's name and the owner's settings.

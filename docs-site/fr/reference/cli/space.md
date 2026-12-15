@@ -4,7 +4,7 @@ type: "reference"
 split: true
 aside: false
 outline: [2,2]
-description: "alta space: the spaces of this machine, through its server: each keeps its charts, its knowledge, its connections and its place to talk apart from the others; list them, add one, rename one, remove one once its charts are removed (its folders go to the archive, nothing is deleted)."
+description: "alta space: the spaces of this machine, through its server: each keeps its charts, its knowledge, its connections and its place to talk apart from the others."
 ---
 
 

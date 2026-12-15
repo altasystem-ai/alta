@@ -407,7 +407,7 @@ defaults: [ {
 | Field | Required | Rule |
 |---|---|---|
 | `kind` | yes | a need kind whose connections are accounts (`DEFAULT_KINDS`: every kind but `channel`, whose default is the channel's own page); each kind once, in the order of the need kinds |
-| `provider` | no | a provider of the kind: the owner's answer ([alta-chart-0.1](alta-chart-0.1) §4a, the answers file), else the binding of the kind the `default` space keeps ([alta-spaces-0.1](alta-spaces-0.1)) |
+| `provider` | no | a provider of the kind: the owner's answer ([alta-chart-0.1](alta-chart-0.1) §4a, the answers file), else the binding of the kind the `default` space keeps ([alta-spaces-0.1](alta-spaces-0.1)), else what is bound already: the one provider the system chart's needs of the kind are bound to, else the one provider every need of the kind of the machine scope and `default` is bound to |
 | `tier` | no | a mind only: the tier of `MIND_TIERS` every need of `follow` asks for, when there is one |
 | `follow` | yes | each need bound to a provider that neither keeps its own nor pins it; bound to `provider` when there is one |
 | `own` | yes | each need bound to a provider that keeps its own, with `why` (below) |

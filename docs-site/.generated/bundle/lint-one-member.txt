@@ -1,0 +1,7 @@
+FAIL space-starter (chart)
+     runs on: openclaw, hermes
+     error: requires.charts: A bundle chart lists fewer than 2 or more than 12 charts, lists one twice or only optional ones, has a section of its own (parts, agents, needs, values, proofs...), asks for a capability, or lists a chart of a kind a bundle cannot hold (system, runtime, package, bundle) or of a space scope in a bundle of the machine scope. [chart.bundle]
+       detail: requires.charts: a bundle lists 2 to 12 charts (1 here) (chart.bundle)
+       fix: Keep only requires.charts (2 to 12 published charts of kind agent, team, module, skill or content), with "parts": [] and "capabilities": []; leave proofs out: one chart check per member is generated.
+       docs: https://docs.altasystem.ai/reference/errors#chart-bundle
+1 checked, 1 error, 0 warnings

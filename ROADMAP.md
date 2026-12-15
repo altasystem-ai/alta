@@ -3,54 +3,58 @@
 Where the project is going, in the order we expect to work on it. Nothing here has a date. Items move when an RFC is
 accepted or when the work lands; follow the issues and the [RFC index](rfcs/README.md) for detail.
 
+The project is in alpha. "Where it stands" is what the code does today; the sections after it are not available yet.
+
 ## Where it stands
 
 - **The protocol**: the Agent Charts formats in [`docs/standards/`](docs/standards/README.md), their validators, the
-  JSON Schemas, the SDK and the `alta` CLI (lint, template, package, publish, repositories, attestations and
-  `alta verify`).
-- **Alta OS on a Mac** (Apple silicon): one desktop app with its local server. It installs charts with a plan card the
-  owner agrees to, proves each part with read-only checks, repairs what drifts, and updates itself once the owner agrees.
-- **Workspaces**: a team of agents per workspace, what the workspace knows, one queue of decisions with standing
-  agreements, threads between agents, projects (the folders a workspace works on), and the machine's main agent
-  leading the default workspace.
+  JSON Schemas, the SDK and the `alta` CLI (lint, template, package, repositories, attestations and `alta verify`;
+  `alta publish` is a dry run). The CLI and the SDK are on npm.
+- **Alta OS on a Mac** (Apple silicon, macOS 13 or later): one desktop app with its local server. It installs charts
+  with a plan card the owner agrees to, proves each part with read-only checks, repairs what drifts, and updates
+  itself once the owner agrees. Its menu holds the charts (to add, added, to update) on one side and the machine's
+  settings (channels, sources, accounts) on the other, each changeable after the install.
+- **The store**: the public listing of charts at [registry.altasystem.ai](https://registry.altasystem.ai), which
+  `alta` knows by default. Its charts are free. They come from the community registry,
+  [altasystem-ai/registry](https://github.com/altasystem-ai/registry): a pull request there passes an automated
+  review (lint, digest, file types, text heuristics), a moderator reads it, and the index is signed.
+- **Workspaces**: a team of agents per workspace, what the workspace knows (its documents read page by page, a search
+  by words and by meaning), one queue of decisions with standing agreements, threads between agents, projects (the
+  folders a workspace works on), and the machine's main agent leading the default workspace.
+- **Activity**: per workspace, what each agent did on a day and how many messages the engine gave it, with a cap on
+  those messages that the code holds.
 - **Agents and skills**: a chart's agents get their skills and their own model tier; skills learned on the machine are
   kept by revision.
 - **Flows** on Inngest, with a step per item of a list.
+- **Runs**: a lock per target, so that the team of a project at work does not hold an install elsewhere.
 - **Runtimes**: the OpenClaw adapter in daily use, the Hermes adapter, and a conformance suite every adapter runs.
+- **Checks**: the CI workflow gives every commit of `main` a run of its own, and its nightly run plays the
+  conformance charts on a real OpenClaw on a Mac, in a throwaway home.
+- **A Linux server**, in alpha.
 
 ## Now: make what exists reliable
 
 - **See failures**: every server error and every failed executor written to a log that holds no secret, and a
   diagnostic command that gathers versions, state and the last errors.
-- **Check against the real thing**: every commit of `main` checked on its own, and a nightly run on a Mac with a real
-  runtime in a temporary `HOME`, playing the conformance suite.
-- **Several actions at once**: a lock per target (the machine, a workspace, a project) instead of one run at a time,
-  so that a long task in one place does not hold an install elsewhere. Through an RFC on the runs standard.
-- **What a workspace knows, without a ceiling**: pagination and search by meaning, as
-  [`alta-knowledge-0.1`](docs/standards/alta-knowledge-0.1.md) already describes.
-- **One menu**: the chart catalogue on one side, the machine's settings (channels, sources, accounts) on the other,
-  each changeable after the install.
-- **Published packages** kept in step with `main`.
+- **Published packages** kept in step with `main`. The UI kit (`@altasystem/ui`, `@altasystem/ui-core`) is not on npm
+  yet.
 
 ## Next: show the owner what the agents do
 
-- **Activity**: per workspace, what each agent did today (runs, flows, decisions, threads, events), from data the
-  machine already keeps.
-- **Cost and use**: messages and calls per agent and per workspace, with a cap the code holds.
+- **Cost and use**: calls per agent and per workspace, beside the messages already counted.
 - **Learned skills** in the app, and a new revision given to its agent once the owner agrees.
 - **State pushed by the server** instead of pages that poll it.
 - **A typed server**: `tsc` over the server and the runtime adapters, folder by folder, then a linter in CI.
 
 ## Later: a wider team, more channels, more machines
 
-- **More agents as charts**: sales, social media, support, on the same skeleton as the marketing agent; every message
-  to a third party goes through the owner's agreement.
+- **More agents as charts**: sales and support, on the same skeleton as the marketing and social media agents; every
+  message to a third party goes through the owner's agreement.
 - **Channels**: Slack, Discord and WhatsApp beside Telegram.
-- **Third-party charts**: signatures required, a public charts repository with automated review (lint, digest,
-  file-type gate, text heuristics, a network-off install test for charts that say they are local; see
-  [docs/oss/MARKETPLACE-MODERATION.md](docs/oss/MARKETPLACE-MODERATION.md)), the computed risk level shown when the
-  owner agrees.
-- **Other machines**: a Linux server, a hosted mode, the Hermes adapter at parity with OpenClaw (a team of agents).
+- **Third-party charts**: a publisher's signature required and checked on each chart (today the index is signed, and
+  a chart's own attestation is optional), and a network-off install test for charts that say they are local (see
+  [docs/oss/MARKETPLACE-MODERATION.md](docs/oss/MARKETPLACE-MODERATION.md)).
+- **Other machines**: the cloud (a hosted mode), and the Hermes adapter at parity with OpenClaw (a team of agents).
 - **From a phone**: decisions and activity readable away from the machine.
 - **`alta.chart/0.2`**: `locality` required on every kind that installs something, `author` as an object,
   `publisher/id` chart ids, SPDX licence expressions required. Through RFCs.

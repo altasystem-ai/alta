@@ -6,12 +6,14 @@ description: "Official, verified, community, withdrawn: what each badge of a cha
 
 # Badges
 
-A badge says who stands behind a chart and who checked it. There are few of them, each backed by something anyone can check, and none says "safe": whatever the badge, a chart only names actions Alta OS already knows, and nothing changes on a machine before its owner's yes.
+By the end of this page, you know what each badge of a chart promises, what backs it, and which ones the store shows today. A badge says who stands behind a chart and who checked it. There are few of them, each backed by something anyone can check, and none says "safe".
 
-> **Alpha.** The marketplace is in alpha: repositories, the index format and the review process can still change.
+Whatever the badge, a chart only names actions Alta OS already knows, and nothing changes on a machine before its owner agrees to the plan.
+
+> **Alpha.** The store is in alpha: charts repositories, the index format and the review process can still change.
 
 <svg class="alta-diagram" viewBox="0 0 480 452" role="img" aria-labelledby="st-title-en">
-  <title id="st-title-en">From publisher to badge: a git repository, a pinned commit, a digest, the index with its review, the badge, then the owner's yes.</title>
+  <title id="st-title-en">From publisher to badge: a git repository, a pinned commit, a digest, the index with its review, the badge, then the owner's agreement.</title>
   <defs><marker id="st-arrow-en" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="arrow" d="M0 0L10 5L0 10z"/></marker></defs>
   <rect class="box" x="20" y="8" width="440" height="60" rx="10"/>
   <text x="40" y="34">1. A git repository</text><text class="dim" x="40" y="54">the publisher's, over https</text>
@@ -29,26 +31,37 @@ A badge says who stands behind a chart and who checked it. There are few of them
   <text x="40" y="346">5. The badge</text><text class="dim" x="40" y="366">official, verified or community</text>
   <path class="line" d="M240 380V394" marker-end="url(#st-arrow-en)"/>
   <rect class="box owner" x="20" y="398" width="440" height="50" rx="10"/>
-  <text x="40" y="428">6. The owner's yes, on the plan</text>
+  <text x="40" y="428">6. The owner's agreement, on the plan</text>
 </svg>
 
 ## The badges
 
 | Badge | Means | Backed by |
 |---|---|---|
-| **Official** | written and maintained by Alta System | an official repository, whose index Alta signs |
-| **Verified** | the publisher's identity was checked, and a maintainer reviewed this version | the publisher's tier `verified` in the index, and a review of this version |
-| **Community** | passed the automated checks; nobody at Alta read it | a pinned commit, its digest, and the review status |
-| **Withdrawn** | taken down by the repository, with a reason | the `withdrawn` field of the version: it cannot be pulled |
-| **Deprecated** | replaced by another chart, or no longer kept | the `deprecated` and `replacedBy` fields |
+| **Official** | Written and maintained by Alta System | A chart that comes with Alta OS, or an official charts repository, whose index Alta signs |
+| **Verified** | The publisher's identity was checked, and a moderator read this version | The publisher's tier `verified` in the index, and a review of this version |
+| **Community** | Passed the automated checks; nobody at Alta read it | A pinned commit, its digest, and the review status |
+| **Withdrawn** | Taken down by the repository, with a reason | The `withdrawn` field of the version: it cannot be pulled |
+| **Deprecated** | Replaced by another chart, or no longer kept | The `deprecated` and `replacedBy` fields |
 
-Every badge comes from an index your machine checked with the repository's key: a badge is as good as the repository you chose to add. Separately, the install plan shows a risk level (low, medium, high) with its reasons, computed from what the chart asks for, never declared by anyone.
+Every badge comes from an index your machine checked with the repository's key: a badge is as good as the repository behind it. Separately, the install plan shows a risk level (low, medium, high) with its reasons, computed from what the chart asks for, never declared by anyone.
 
-The tier is the publisher's, not the chart's: a publisher earns `verified` once, and every chart they publish shows it. `alta search --tier verified` lists only theirs, and `alta search --json` gives the tier of each result.
+The tier is the publisher's, not the chart's: a publisher earns `verified` once, and each of their versions still needs a moderator's reading to show the badge. `alta search --tier verified` lists only their charts, and `alta search --json` gives the tier of each result.
+
+## In the store today
+
+| Badge | In the store |
+|---|---|
+| Official | None: the store is a community repository. Alta's own charts come with Alta OS. |
+| Verified | Not shown on any version: the index carries no signed review. A publisher asks for the `verified` tier in an issue of the community registry, and a moderator checks who they are. |
+| Community | Every chart listed. |
+| Withdrawn, Deprecated | Set by a moderator, with the reason. |
+
+The rules are in the registry's [MODERATION.md](https://github.com/altasystem-ai/registry/blob/main/MODERATION.md).
 
 ## A community chart never says otherwise
 
-A chart from any repository other than Alta's is `"origin": "community"`, and it can never claim more: `alta lint` refuses a community chart that says it is verified. Only the index of a repository says who checked what.
+A chart from any repository other than Alta's is `"origin": "community"`, and it can never claim more: `alta lint` refuses a community chart that says it is verified. Only the index of a charts repository says who checked what.
 
 ## Exactly this version
 
@@ -64,6 +77,6 @@ Whatever its badge, a chart:
 
 <NextSteps :items="[
   { title: 'How charts are reviewed', text: 'The checks behind each badge.', link: '/marketplace/review', kind: 'concept' },
-  { title: 'Trust', text: 'Why a chart from a stranger is safe to read and to install.', link: '/charts/concepts/trust', kind: 'concept' },
+  { title: 'Trust', text: 'A chart is data: what it can name, and what the owner sees first.', link: '/charts/concepts/trust', kind: 'concept' },
   { title: 'Report a chart', text: 'When a badge or a chart is wrong.', link: '/marketplace/report', kind: 'guide' },
 ]" />

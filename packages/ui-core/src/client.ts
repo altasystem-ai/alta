@@ -164,7 +164,10 @@ export function fetchTransport(o: Pick<ClientOptions, "baseUrl" | "fetch"> = {})
   return async (path, init) => {
     if (!doFetch) throw new AltaError(0, "network");
     let r: Response;
-    try { r = await doFetch(base + path, { method: init.method, body: init.body, headers: init.headers, credentials: "same-origin" }); }
+    // The request that asks an agreed install to go on outlives the page that sent it (the window closes or reloads).
+    // Only that one: the browser caps every request in flight with `keepalive` at 64 KB together.
+    const keepalive = init.method === "POST" && path === "/api/charts/drive";
+    try { r = await doFetch(base + path, { method: init.method, body: init.body, headers: init.headers, credentials: "same-origin", ...(keepalive ? { keepalive } : {}) }); }
     catch { throw new AltaError(0, "network"); }
     return { status: r.status, json: await r.json().catch(() => ({})) };
   };

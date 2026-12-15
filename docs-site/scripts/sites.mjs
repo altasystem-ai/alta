@@ -20,26 +20,49 @@ export const ORIGIN = "https://docs.altasystem.ai";
  * The spaces of the documentation, global first. `dir` is the VitePress site's folder (relative to the repository),
  * `base` its path on the site, `name` the words of the product switcher, `title` the site's title, `label` the small
  * product label next to the logo (none for the global space), `langs` its languages built (English only for now: the
- * French pages stay in each space's fr/ folder, out of the build), `tone` how its French addresses the reader, `accent` its accent colour in light and dark mode (none: the
- * theme's own blue), applied through the design tokens (docs-site/.vitepress/shared.ts, accentCss). Each accent reads
- * at WCAG AA on every surface of its mode (tests/docs-site.test.ts).
+ * French pages stay in each space's fr/ folder, out of the build), `tone` how its French addresses the reader:
+ * "neutral" (it addresses nobody: no "tu", no "vous", instructions in the infinitive, as the words of an interface),
+ * "tu" (the game's own voice) or "vous"; tests/docs-spaces.test.ts and the audit's `register` check hold a neutral
+ * space to it. `accent` is its accent colour in light and dark mode (none: the theme's own blue), applied through the
+ * design tokens (docs-site/.vitepress/shared.ts, accentCss). Each accent reads at WCAG AA on every surface of its mode
+ * (tests/docs-site.test.ts). `lost` lists the pages its 404 page offers a reader or an agent who guessed an address,
+ * each link written as a page of the space writes it (a path of the space, or an address of the site); one that is
+ * not written yet is left out (shared.ts, lostPages).
  */
 export const SPACES = [
   {
     id: "docs", dir: "docs-site", base: "/", name: { en: "Alta docs", fr: "Doc Alta" }, title: "Alta OS", label: null,
-    langs: ["en"], tone: "tu", accent: null,
+    langs: ["en"], tone: "neutral", accent: null,
+    lost: [
+      { link: "/start/quickstart", en: "Quickstart", fr: "Démarrage rapide" },
+      { link: "/start/install", en: "Install the CLI", fr: "Installer la CLI" },
+      { link: "/reference/cli/", en: "CLI reference", fr: "Référence de la CLI" },
+      { link: "/reference/errors", en: "Errors", fr: "Erreurs" },
+      { link: "/reference/glossary", en: "Glossary", fr: "Glossaire" },
+    ],
   },
   {
     id: "world", dir: "docs-world", base: "/world/", name: { en: "Alta World", fr: "Alta World" }, title: "Alta World", label: "World",
     langs: ["en"], tone: "tu",
     // The game's own accent (client/styles/base.css, --accent: #f80) in dark mode; the same orange, deepened, on paper.
     accent: { light: "#a65300", lightHover: "#7f4000", dark: "#ff8800", darkHover: "#ffa033" },
+    lost: [
+      { link: "/quickstart", en: "Quickstart", fr: "Démarrage rapide" },
+      { link: `${ORIGIN}/start/install`, en: "Install the CLI", fr: "Installer la CLI" },
+      { link: "/reference/cli/", en: "CLI reference", fr: "Référence de la CLI" },
+      { link: "/reference/errors", en: "Errors", fr: "Erreurs" },
+      { link: "/troubleshooting", en: "Troubleshooting", fr: "Dépannage" },
+    ],
   },
   {
     id: "company", dir: "docs-company", base: "/company/", name: { en: "Alta Company", fr: "Alta Company" }, title: "Alta Company", label: "Company",
-    langs: ["en"], tone: "vous",
+    langs: ["en"], tone: "neutral",
     // Sober: the warm graphite of the Alta design system (docs/ui/alta-theme-source.md, ink-secondary).
     accent: { light: "#48443e", lightHover: "#0a0a0a", dark: "#bdb7ac", darkHover: "#f5f1e8" },
+    lost: [
+      { link: `${ORIGIN}/start/quickstart`, en: "Quickstart", fr: "Démarrage rapide" },
+      { link: `${ORIGIN}/start/install`, en: "Install the CLI", fr: "Installer la CLI" },
+    ],
   },
 ];
 /** The product spaces (every space but the global one). */
@@ -106,9 +129,10 @@ export function specHref(slug, site, hash = "") {
  * Every page that left the global space for the World space: [old path, new path in the World space], both without
  * the language prefix. The French twin moved the same way (/fr/<old> -> /fr/<new>), except the specifications, which
  * are in English only. docs-site/public/_redirects holds a 301 for each, to its path under /world.
+ * `/quickstart` is not one of them: it is an address a reader or an agent guesses, and it leads to the quickstart of
+ * the global space (GUESSED below).
  */
 export const MOVED = [
-  ["/quickstart", "/quickstart"],
   ...["/guides/", "/guides/quests/create-pack", "/guides/quests/daily-repeatable", "/guides/quests/do-it-step", "/guides/quests/per-os",
     "/guides/quests/prove-with-checks", "/guides/quests/resources", "/guides/quests/run-actions", "/guides/quests/sign-in-step",
     "/guides/tools/connect-mcp", "/guides/tools/validate-ci", "/guides/universes/create", "/guides/onboarding/variant",
@@ -131,6 +155,20 @@ export const MOVED = [
 ];
 /** Pages that exist in English only (no French twin moved). */
 export const EN_ONLY_MOVED = /^\/reference\/advanced\/(specs|core-api)\//;
+
+/**
+ * The addresses a reader or an agent guesses before reading the index, and the page of the global space each one
+ * means: [guessed path, page, where its Markdown form leads]. docs-site/public/_redirects holds a 301 for each, and one
+ * for its Markdown form (`/quickstart.md` -> `/start/quickstart.md`: an agent asks for the Markdown of a page more
+ * often than for its HTML); asked as Markdown, the two that mean "the docs" lead to llms.txt, the index of every page.
+ * A page still to be written has no line until its file is there (tests/docs-site.test.ts says which is missing).
+ */
+export const GUESSED = [
+  ["/quickstart", "/start/quickstart"], ["/getting-started", "/start/quickstart"], ["/get-started", "/start/quickstart"],
+  ["/install", "/start/install"], ["/installation", "/start/install"],
+  ["/cli", "/reference/cli/"], ["/api", "/reference/"], ["/errors", "/reference/errors"], ["/glossary", "/reference/glossary"],
+  ["/faq", "/troubleshooting"], ["/docs", "/", "/llms.txt"], ["/search", "/", "/llms.txt"],
+].map(([from, to, md]) => [from, to, md ?? `${to.endsWith("/") ? `${to}index` : to}.md`]);
 
 /** The path of a moved page in the World space (without /world), or undefined. `path` may carry /fr and a #hash. */
 export function movedTo(path) {

@@ -1,12 +1,17 @@
 // The developer docs (docs-site/, plan docs/DOCS-V2.md): generated pages are fresh, every code block is drawn from a
 // file, the site builds with no dead link and no orphan page, published pages speak to authors (no internal jargon),
-// every page declares its type, and the theme reads well in both modes. No network.
+// every page declares its type, inline code shows what the page wrote, and the theme reads well in both modes. For
+// agents: every page has its Markdown twin (its links lead to Markdown), names it in its head, llms.txt opens with the
+// rules and the pages asked most, each section has its whole file, the 404 page lists the pages most often wanted,
+// guessed addresses redirect. The audit (docs-site/scripts/audit.mjs) reads each check where the site applies it,
+// and no generator writes a description longer than a search result shows. No network.
 // This is the global space of the documentation; the product spaces (docs-world/, docs-company/) have the same
 // guarantees in tests/docs-spaces.test.ts. A link from this space to another is checked here against its pages.
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
+import type { AddressInfo } from "node:net";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 // @ts-ignore: plain ESM scripts of the site
 import { generate, generateWorld } from "../docs-site/scripts/gen-reference.mjs";
@@ -21,11 +26,17 @@ import { RULES, ruleUrl } from "../packages/sdk/src/rules";
 import "../packages/sdk/src/world/index";
 import { pack } from "../packages/sdk/src/pack";
 // @ts-ignore
-import { drawExamples, formatJson, pointer, segments, sourceOf, walk } from "../docs-site/scripts/lib.mjs";
+import { DESC_MAX, descriptionFromLead, drawExamples, formatJson, frontDescription, pointer, segments, shortDescription, sourceOf, walk } from "../docs-site/scripts/lib.mjs";
+// @ts-ignore
+import { WORDS, audit } from "../docs-site/scripts/audit.mjs";
 // @ts-ignore
 import { unresolved } from "../docs-site/scripts/links.mjs";
 // @ts-ignore
-import { DOCS_URL, MOVED, EN_ONLY_MOVED, SPACES, WORLD_PATH, repointMoved, spaceOfPath } from "../docs-site/scripts/sites.mjs";
+import { DOCS_URL, GUESSED, MOVED, EN_ONLY_MOVED, ORIGIN, SPACES, WORLD_PATH, repointMoved, spaceOfPath } from "../docs-site/scripts/sites.mjs";
+// @ts-ignore
+import { LLMS_SITES, agentLink, sectionFile, sizeClass, twinOf } from "../docs-site/scripts/llms.mjs";
+// @ts-ignore
+import { start } from "../docs-site/scripts/preview.mjs";
 
 const ROOT = join(__dirname, "..");
 const SITE = join(ROOT, "docs-site");
@@ -141,6 +152,144 @@ describe("pages", () => {
   it("the jargon check does catch jargon", () => {
     expect(/\blots? [A-Z]\d?\b/.test("arrive avec le lot K1")).toBe(true);
     expect(/(^|[\s`(])(core|server|tests|client)\/[\w./-]*/.test("see `core/quests/standard.ts`")).toBe(true);
+  });
+});
+
+describe("for agents: the index (docs-site/scripts/llms.mjs)", () => {
+  const docs = LLMS_SITES.docs as { summary: string; instructions: (string | string[])[]; asked: [string, string][]; first: string[]; sections: [string, RegExp, string?][] };
+
+  it("the rules llms.txt gives an agent are facts of the CLI: every command and option they name is in `alta help --json`", () => {
+    interface Cmd { verb: string; usage: string; summary: string; options: { name: string }[] }
+    const help: { commands: Cmd[] } = JSON.parse(execFileSync(process.execPath, [join(ROOT, "tools/cli/bin/alta.mjs"), "help", "--json"], { cwd: ROOT, encoding: "utf8" }));
+    const cmd = (verb: string) => help.commands.find(c => c.verb === verb)!;
+    const rules = docs.instructions.flat().join("\n");
+    const named = [...rules.matchAll(/`alta ([a-z]+)([^`]*)`/g)];
+    expect(new Set(named.map(m => m[1]))).toEqual(new Set(["chart", "lint", "template", "install", "help"]));
+    for (const [span, verb, rest] of named) {
+      // `alta help --json` is the command this test has just read.
+      if (verb === "help") { expect(rest.trim()).toBe("--json"); continue; }
+      expect(cmd(verb), span).toBeDefined();
+      for (const [, o] of rest.matchAll(/--([a-z-]+)/g)) expect(cmd(verb).options.map(x => x.name), span).toContain(o);
+    }
+    // What each rule says of a command, in the command's own words.
+    expect(cmd("chart").usage).toMatch(/^alta chart new <dir> \[--kind <kind>\]/);
+    expect(cmd("chart").summary).toMatch(/kinds: agent,/);
+    expect(cmd("template").summary).toContain("read only");
+    expect(cmd("install").summary).toMatch(/prints the plan; with --yes, runs each change/);
+    expect(cmd("install").options.map(x => x.name)).toContain("yes");
+    // `alta lint` prints the fix of each rule, and refuses a secret written in a chart.
+    for (const r of RULES) expect(r.fix, r.id).toBeTruthy();
+    expect(RULES.find(r => r.id === "chart.value-secret")?.fix).toMatch(/never a secret/);
+    expect(read("tools/cli/src/check.ts")).toContain("fix: ${r.fix");
+    // Each rule is said once, as a thing to do or not to do, and none presents the owner's agreement as a feature.
+    const list = docs.instructions.find(Array.isArray) as string[];
+    expect(list.length).toBe(7);
+    for (const what of [/alta chart new/, /alta lint/, /field, an executor, a check type or a repair kind/, /alta template/, /--yes/, /--json/, /secret/])
+      expect(list.filter(l => what.test(l)).length, String(what)).toBeGreaterThanOrEqual(1);
+  });
+
+  it("names pages that exist: the pages that lead a section, and at least four of the pages asked most", () => {
+    expect(docs.first.filter(f => !existsSync(join(SITE, f)))).toEqual([]);
+    expect(new Set(docs.first).size).toBe(docs.first.length);
+    expect(docs.asked.filter(([, f]) => existsSync(join(SITE, f))).map(([, f]) => f)).toEqual(expect.arrayContaining(["start/quickstart.md", "reference/cli/index.md", "reference/standards/chart.md", "reference/errors.md"]));
+    // The summary says what is true today (the brief of the docs: an open standard, a Mac app, Linux in alpha).
+    expect(docs.summary).toMatch(/open standard \(`alta\.chart\/0\.1`\)/);
+    expect(docs.summary).toContain(`Node ${JSON.parse(read("tools/cli/package.json")).engines.node.replace(">=", "")} or later`);
+    expect(docs.summary).not.toMatch(/open source|marketplace/i);
+  });
+
+  it("a link of a Markdown page leads to the Markdown of the page it names, its anchor kept; anything else keeps its address", () => {
+    expect(twinOf("/start/quickstart")).toBe(`${ORIGIN}/start/quickstart.md`);
+    expect(twinOf("/charts/")).toBe(`${ORIGIN}/charts/index.md`);
+    expect(twinOf("/reference/errors#chart-id")).toBe(`${ORIGIN}/reference/errors.md#chart-id`);
+    expect(twinOf("/world/quickstart#x")).toBe(`${ORIGIN}/world/quickstart.md#x`);
+    for (const none of ["/fr/start/quickstart", "/no-such-page", "/llms.txt", "/logo.svg"]) expect(twinOf(none), none).toBeUndefined();
+    // From a page: a path, an address of the site, a relative link, a link of another space.
+    expect(agentLink("/charts/concepts/proofs#alive", "start/quickstart.md", "docs")).toBe(`${ORIGIN}/charts/concepts/proofs.md#alive`);
+    expect(agentLink(`${ORIGIN}/reference/cli/lint`, "quickstart.md", "world")).toBe(`${ORIGIN}/reference/cli/lint.md`);
+    expect(agentLink("alta-index-0.1#files", "reference/advanced/specs/alta-chart-0.1.md", "docs")).toBe(`${ORIGIN}/reference/advanced/specs/alta-index-0.1.md#files`);
+    expect(agentLink("./", "reference/advanced/specs/alta-chart-0.1.md", "docs")).toBe(`${ORIGIN}/reference/advanced/specs/index.md`);
+    expect(agentLink("/guides/", "index.md", "world")).toBe(`${ORIGIN}/world/guides/index.md`);
+    expect(agentLink("/logo.svg", "index.md", "docs")).toBe(`${ORIGIN}/logo.svg`);
+    for (const kept of ["#usage", "https://github.com/altasystem-ai/alta", "mailto:security@altasystem.ai"]) expect(agentLink(kept, "index.md", "docs")).toBe(kept);
+  });
+
+  it("says how a file's size reads to a tool that cuts long answers", () => {
+    expect([1, 14_000, 14_001, 32_000, 32_001].map(sizeClass)).toEqual(["small", "small", "medium", "medium", "large"]);
+    expect(docs.sections.map(sectionFile)).toEqual(["llms-start.txt", "llms-charts.txt", "llms-store.txt", "llms-extend.txt", "llms-reference.txt"]);
+    expect(sectionFile(["Build worlds", /./])).toBe("llms-build-worlds.txt");
+  });
+});
+
+describe("the docs audit (docs-site/scripts/audit.mjs, docs/oss/DOCS-AUDIT.md)", () => {
+  interface Row { page: string; type: string; score: number; of: number; failed: string[]; description?: number; register?: string[] }
+  const rows = audit() as Row[];
+
+  it("scores every hand-written English page of the global space, and each check it applies has its row in the checklist", () => {
+    expect(rows.length).toBeGreaterThan(100);
+    expect(rows.filter(r => r.page.startsWith("fr/") || ADVANCED.test(r.page))).toEqual([]);
+    const checks = [...new Set([...read("docs-site/scripts/audit.mjs").matchAll(/\bchecks\.(\w+) = /g)].map(m => m[1]))];
+    expect(checks.sort()).toEqual(["command", "desc", "fr", "lead", "meta", "next", "output", "register", "type", "words"]);
+    const doc = read("docs/oss/DOCS-AUDIT.md");
+    const checklist = doc.slice(doc.indexOf("## The checklist"));
+    for (const c of checks) expect(checklist, c).toMatch(new RegExp(`^\\| \`${c}\` \\| \\(?[a-z]`, "m"));
+    for (const r of rows) expect(r.failed.length, r.page).toBe(r.of - r.score);
+  });
+
+  it("meta: the description is read where the site sets it (the front matter, else the page's lead), and no page is without one", () => {
+    // The site takes the lead in transformPageData (shared.ts, which every space's config takes), with the function the audit reads.
+    const shared = read("docs-site/.vitepress/shared.ts");
+    expect(shared).toMatch(/import \{ descriptionFromLead as leadOf[^}]*\} from "\.\.\/scripts\/lib\.mjs"/);
+    expect(shared.slice(shared.indexOf("export const transformPageData"))).toMatch(/const d = descriptionFromLead\(/);
+    for (const config of SPACES.map((sp: { dir: string }) => `${sp.dir}/.vitepress/config.mts`)) expect(read(config), config).toMatch(/\btransformPageData\b/);
+    expect(descriptionFromLead("---\ntitle: X\n---\n# X\n\nWhat the page gives, in a [sentence](/x) with `code`.\n\n## Then\n")).toBe("What the page gives, in a sentence with code.");
+    expect(descriptionFromLead("# X\n\n```sh\nalta lint\n```\n")).toBeUndefined();
+    expect(rows.filter(r => r.failed.includes("meta")).map(r => r.page)).toEqual([]);
+  });
+
+  it("desc: a description is at most what a search result shows whole, and a generator cuts its own at the end of a clause", () => {
+    expect(DESC_MAX).toBe(160);
+    // No page a generator writes is over, in any space and in both languages: the lead keeps the whole sentence.
+    let seen = 0;
+    for (const sp of SPACES as { dir: string }[]) for (const f of walk(join(ROOT, sp.dir), (n: string) => n.endsWith(".md")) as string[]) {
+      if (/^(scripts|public|\.vitepress|node_modules)\//.test(f)) continue;
+      const md = readFileSync(join(ROOT, sp.dir, f), "utf8");
+      if (!/^---\n(?:.*\n)*?type: "/.test(md) && !/(^|\/)troubleshooting\.md$/.test(f)) continue;
+      const d = frontDescription(md) as string | undefined;
+      if (d === undefined) continue;
+      seen++;
+      expect(d.length, `${sp.dir}/${f}: ${d}`).toBeLessThanOrEqual(DESC_MAX);
+    }
+    expect(seen).toBeGreaterThan(100);
+    // The cut: nothing when the text fits; else the last sentence that fits, else the last clause, never inside brackets.
+    expect(shortDescription("One sentence that fits.")).toBe("One sentence that fits.");
+    const list = "The one drawer of the System view (provisional): a chart or an object, its sync and health with the reason, its last repair, its action, and links to where it comes from and what it holds.";
+    expect(shortDescription(list)).toBe("The one drawer of the System view (provisional): a chart or an object, its sync and health with the reason, its last repair, its action.");
+    const two = `${"A first sentence of the page, long enough to count as its description. ".repeat(2)}A third one that goes over the limit of a description by a few words.`;
+    expect(shortDescription(two)).toBe("A first sentence of the page, long enough to count as its description. A first sentence of the page, long enough to count as its description.");
+    const bracket = "alta uninstall: runs each part's undo in reverse order, then removes the release (an agent's workspace is copied to the archive, its channels are unbound, its automations are removed, before the runtime deletes the agent).";
+    expect(shortDescription(bracket)).toBe("alta uninstall: runs each part's undo in reverse order.");
+    expect(frontDescription('---\ntitle: X\ndescription: "It says \\"yes\\": once."\n---\n# X\n')).toBe('It says "yes": once.');
+    // A hand-written page that is over is named with its length.
+    for (const r of rows.filter(r => r.failed.includes("desc"))) expect(r.description, r.page).toBeGreaterThan(DESC_MAX);
+    for (const r of rows.filter(r => !r.failed.includes("desc"))) expect(r.description, r.page).toBeUndefined();
+  });
+
+  it("register: the audit names the lines of a French twin that address the reader, the errors page apart", () => {
+    for (const r of rows) {
+      expect(!!r.register, r.page).toBe(r.failed.includes("register"));
+      for (const hit of r.register ?? []) expect(hit, r.page).toMatch(new RegExp(`^fr/${r.page.replace(/[.]/g, "\\.")}:\\d+: “[^”]+”$`));
+    }
+    expect(rows.find(r => r.page === "reference/errors.md")?.failed).not.toContain("register");
+  });
+
+  it("words: the public listing is the store; an address under /marketplace/ is not the word", () => {
+    const [re] = (WORDS as [RegExp, string][]).find(([, use]) => use.startsWith("store"))!;
+    for (const said of ["the marketplace of charts", "A Marketplace.", "one market place"]) expect(re.test(said), said).toBe(true);
+    for (const address of ["link: '/marketplace/publish'", 'href="/fr/marketplace/"', "docs-site/marketplace/index.md", "gen-marketplace.mjs"]) expect(re.test(address), address).toBe(false);
+    const doc = read("docs/oss/DOCS-AUDIT.md");
+    expect(doc).toMatch(/\| store \(the public listing of charts/);
+    expect(doc).toMatch(/\| charts repository, repository \(what anyone can host\)/);
   });
 });
 
@@ -263,12 +412,22 @@ describe("the built site", () => {
     expect(html["index.html"]).toMatch(/<figure class="alta-orbit" role="img" aria-label="[^"]+"/);
   });
 
-  it("links to the repository point at its main branch (or at a release of the app), and no page loads anything from a third party", () => {
+  it("links to the repository and to the community registry point at their main branch (or at a release of the app), and no page loads anything from a third party", () => {
     for (const [file, page] of Object.entries(html)) {
       for (const [, href] of page.matchAll(/href="(https:\/\/github\.com[^"]*)"/g))
-        expect(href, file).toMatch(/^https:\/\/github\.com\/altasystem-ai\/alta(\/(blob|tree|edit)\/main\/[\w./-]+|\/issues\/new\?.*|\/releases(\/latest|\/tag\/v\d+\.\d+\.\d+)?)?$/);
+        expect(href, file).toMatch(/^https:\/\/github\.com\/altasystem-ai\/(?:alta|registry)(\/(blob|tree|edit)\/main\/[\w./-]+|\/issues\/new\?.*|\/releases(\/latest|\/tag\/v\d+\.\d+\.\d+)?)?$/);
       expect([...page.matchAll(/<(?:script|link|img)[^>]+(?:src|href)="(https?:[^"]+)"/g)].map(m => m[1]), file).toEqual([]);
     }
+  });
+
+  it("inline code shows what the page wrote: a mark between braces is in the page, and no page shows an empty code", () => {
+    // `{{name}}` between backticks is a mark of a chart's file (markdown.ts), never an expression of the page: a
+    // rule of the errors page that quotes such marks shows each of them.
+    const marks = RULES.filter(r => r.space !== "world").flatMap(r => [...`${r.summary} ${r.fix}`.matchAll(/`(\{\{\w+\}\})`/g)].map(m => m[1]));
+    expect(marks).toContain("{{project_path}}");
+    for (const mark of marks) expect(html["reference/errors.html"], mark).toContain(`<code>${mark}</code>`);
+    for (const [f, page] of Object.entries(html)) expect(page.includes("<code></code>"), f).toBe(false);
+    expect(read("docs-site/.vitepress/markdown.ts")).toContain('"<code v-pre"');
   });
 
   it("for agents: every page has its Markdown, clean of components, and llms.txt lists every public page", () => {
@@ -284,6 +443,131 @@ describe("the built site", () => {
     }
     expect(readFileSync(join(out, "llms-full.txt"), "utf8")).toContain("# Quickstart");
     expect(html["start/quickstart.html"]).toContain('class="alta-copypage"');
+  });
+
+  it("for agents: a link of a Markdown page to a page of the docs leads to its Markdown, with its anchor; an agent that reads Markdown stays in Markdown", () => {
+    const bad: string[] = [];
+    let twins = 0, anchors = 0;
+    for (const md of walk(out, (n: string) => n.endsWith(".md"))) {
+      // The prose only: a code block may show a link as an example.
+      const prose = segments(readFileSync(join(out, md), "utf8")).map((s: any) => s.prose ?? "").join("\n").replace(/`[^`\n]*`/g, "");
+      for (const [, href] of prose.matchAll(/(?:\]\(|\shref=")([^)\s"]+)/g)) {
+        // No link is left as a path or a relative link: each is a whole address, or an anchor of the page.
+        if (!/^(#|[a-z][a-z0-9+.-]*:)/i.test(href)) { bad.push(`${md} -> ${href} (not an address)`); continue; }
+        if (!href.startsWith(`${ORIGIN}/`)) continue;
+        const [path, hash] = href.slice(ORIGIN.length).split("#");
+        // A file that is no page (a picture, llms.txt) keeps its address.
+        if (/\.(?!md$)[a-z0-9]+$/i.test(path)) { if (spaceOfPath(path).id === "docs") expect(existsSync(join(out, path)), `${md} -> ${href}`).toBe(true); continue; }
+        if (!path.endsWith(".md")) { bad.push(`${md} -> ${href} (a page, not its Markdown)`); continue; }
+        twins++;
+        if (hash) anchors++;
+        // The twin is there: built here for this space, a source page for another one.
+        if (spaceOfPath(path).id === "docs" ? !existsSync(join(out, path)) : !sourceOf(path)) bad.push(`${md} -> ${href} (no such Markdown)`);
+        // The anchor is one the page publishes: an id of its built HTML here, of its source in another space.
+        else if (hash) {
+          const why = spaceOfPath(path).id === "docs" ? (html[path.slice(1).replace(/\.md$/, ".html")]?.includes(`id="${decodeURIComponent(hash)}"`) ? undefined : "no anchor") : unresolved(`${path.replace(/\.md$/, "")}#${hash}`);
+          if (why) bad.push(`${md} -> ${href} (${why})`);
+        }
+      }
+    }
+    expect(bad).toEqual([]);
+    expect(twins).toBeGreaterThan(1000);
+    expect(anchors).toBeGreaterThan(100);
+    const quickstart = readFileSync(join(out, "start/quickstart.md"), "utf8");
+    expect(quickstart).toMatch(/\]\(https:\/\/docs\.altasystem\.ai\/[\w/-]+\.md(#[\w-]+)?\)/);
+    expect(quickstart).not.toMatch(/\]\(\//);
+  });
+
+  it("for agents: llms.txt holds its summary, its rules and the pages asked most within its first 2,000 characters", () => {
+    const llms = readFileSync(join(out, "llms.txt"), "utf8");
+    const docs = LLMS_SITES.docs as { summary: string; instructions: (string | string[])[]; asked: [string, string][] };
+    const top = llms.slice(0, 2000);
+    expect(top.startsWith(`# Alta OS docs\n\n> ${docs.summary}\n`)).toBe(true);
+    for (const rule of docs.instructions.flat()) expect(top, rule).toContain(rule);
+    // Every page asked most that is written is linked there, as Markdown, and exists in the build.
+    const asked = docs.asked.filter(([, f]) => existsSync(join(SITE, f)));
+    expect(asked.length).toBeGreaterThanOrEqual(4);
+    for (const [name, f] of asked) { expect(top, f).toContain(`[${name}](${DOCS_URL}/${f})`); expect(existsSync(join(out, f)), f).toBe(true); }
+    for (const [, f] of docs.asked.filter(([, f]) => !existsSync(join(SITE, f)))) expect(llms, f).not.toContain(f);
+    // Then the sections, each led by the pages to read first.
+    expect(llms.indexOf("\n## Get started\n")).toBeGreaterThan(top.lastIndexOf("Pages asked most:"));
+    expect(llms).toMatch(/\n## Get started\n\n- \[Quickstart\]\(https:\/\/docs\.altasystem\.ai\/start\/quickstart\.md\)/);
+    expect(llms).toMatch(/\n## Reference\n\n- \[Reference\]\([^)]+\)[^\n]*\n- \[CLI\]\(https:\/\/docs\.altasystem\.ai\/reference\/cli\/index\.md\): \S/);
+  });
+
+  it("for agents: each section of llms.txt has its whole file, listed with its size, and llms-full.txt holds every page", () => {
+    const llms = readFileSync(join(out, "llms.txt"), "utf8");
+    const sections = [...llms.matchAll(/^## (.+)$/gm)].map(m => m[1]).filter(n => n !== "Optional");
+    expect(sections).toEqual(["Get started", "Charts", "Store", "Extend", "Reference"]);
+    const listed = [...llms.slice(0, llms.indexOf("\n## ")).matchAll(/^- \[([^\]]+)\]\(https:\/\/docs\.altasystem\.ai\/(llms-[\w-]+\.txt)\): (\d+) KB, (small|medium|large)$/gm)];
+    expect(listed.map(m => m[2])).toEqual(["llms-start.txt", "llms-charts.txt", "llms-store.txt", "llms-extend.txt", "llms-reference.txt", "llms-full.txt"]);
+    expect(listed.map(m => m[1])).toEqual([...sections, "Every page"]);
+    let sum = 0;
+    for (const [, name, file, kb, size] of listed) {
+      const text = readFileSync(join(out, file), "utf8");
+      expect(size, file).toBe(sizeClass(text.length));
+      expect(Math.abs(Buffer.byteLength(text) / 1024 - Number(kb)), file).toBeLessThanOrEqual(1);
+      // Every page the index lists under the section is in the section's file, under the address of its Markdown.
+      if (file === "llms-full.txt") { expect(text.length).toBeGreaterThan(sum * 0.98); continue; }
+      sum += text.length;
+      const block = llms.slice(llms.indexOf(`\n## ${name}\n`)).split(/\n## /)[1];
+      const pages = [...block.matchAll(/^- \[[^\]]+\]\((https:[^)]+\.md)\)/gm)].map(m => m[1]);
+      expect(pages.length, name).toBeGreaterThan(3);
+      for (const page of pages) expect(text, `${file}: ${page}`).toContain(`<!-- ${page} -->\n`);
+      expect([...text.matchAll(/^<!-- https:[^ ]+ -->$/gm)].length, file).toBe(pages.length);
+    }
+    expect(readFileSync(join(out, "llms-start.txt"), "utf8")).toMatch(/^# Alta OS docs: Get started\n[\s\S]*?<!-- https:\/\/docs\.altasystem\.ai\/start\/quickstart\.md -->\n# Quickstart\n/);
+    const full = readFileSync(join(out, "llms-full.txt"), "utf8");
+    for (const f of Object.keys(html).filter(f => f !== "404.html" && !f.startsWith("_") && !f.startsWith("reference/advanced/"))) expect(full, f).toContain(`<!-- ${DOCS_URL}/${f.replace(/\.html$/, ".md")} -->`);
+  });
+
+  it("for agents: every page names its Markdown twin and llms.txt in its head, by a path of the site", () => {
+    const twin = (page: string) => [...page.matchAll(/<link rel="alternate" type="text\/markdown" href="([^"]+)">/g)].map(m => m[1]);
+    for (const [f, page] of Object.entries(html)) {
+      expect(page.slice(0, page.indexOf("</head>")), f).toContain('<link rel="llms-txt" type="text/plain" href="/llms.txt"');
+      // The 404 page has no twin: the address it answers is not a page.
+      expect(twin(page), f).toEqual(f === "404.html" ? [] : [`/${f.replace(/\.html$/, ".md")}`]);
+      if (f !== "404.html" && !f.startsWith("_")) expect(existsSync(join(out, twin(page)[0])), f).toBe(true);
+    }
+    expect(twin(html["charts/index.html"])).toEqual(["/charts/index.md"]);
+    expect(existsSync(join(out, "llms.txt"))).toBe(true);
+  });
+
+  it("the 404 page keeps the host's 404 status and lists, in its own HTML, the pages a lost reader or agent most likely wanted; guessed addresses redirect", async () => {
+    // The page as an agent gets it, with no script run: the list is in the HTML, before the empty app.
+    const page = html["404.html"];
+    const block = /<div id="alta-404-static" class="alta-notfound">([\s\S]*?)<\/div>\s*<div id="app"><\/div>/.exec(page)?.[1] ?? "";
+    expect(block).toContain("Page not found");
+    const wanted = [["/start/quickstart", "Quickstart"], ["/start/install", "Install the CLI"], ["/reference/cli/", "CLI reference"], ["/reference/errors", "Errors"], ["/llms.txt", "llms.txt"]];
+    for (const [href, text] of wanted) expect(block, href).toContain(`<a href="${href}">${text}</a>`);
+    // The glossary is listed the day its page is written (shared.ts, lostPages), never as a dead link.
+    expect(block.includes('<a href="/reference/glossary">Glossary</a>')).toBe(existsSync(join(SITE, "reference/glossary.md")));
+    expect(page).not.toMatch(/http-equiv="refresh"/i);
+    // The same words in the theme's component, in English and in French, for a browser.
+    const words = read("docs-site/.vitepress/theme/not-found.ts");
+    for (const w of ["Page not found", "Page introuvable", "The pages asked for most", "Les pages les plus demandées"]) expect(words).toContain(w);
+    expect(read("docs-site/.vitepress/theme/Layout.vue")).toContain("<template #not-found><NotFound /></template>");
+    // Served as the host serves it (docs-site/scripts/preview.mjs): 404 for an address that leads nowhere, with that page.
+    const server = start({ port: 0, root: out, quiet: true });
+    await new Promise(r => server.once("listening", r));
+    const at = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+    try {
+      const get = (p: string) => fetch(at + p, { redirect: "manual" });
+      for (const missing of ["/no-such-page", "/start/no-such-page", "/start/quickstart-old.md"]) {
+        const r = await get(missing);
+        expect(r.status, missing).toBe(404);
+        expect(await r.text(), missing).toContain('<a href="/start/quickstart">Quickstart</a>');
+      }
+      // Each guessed address: one 301, to a page (or a file) the build wrote, served with 200.
+      for (const [from, to, md] of (GUESSED as [string, string, string][]).filter(([, to]) => sourceOf(to))) for (const [f, t] of [[from, to], [`${from}.md`, md]]) {
+        const r = await get(f);
+        expect([r.status, r.headers.get("location")], f).toEqual([301, t]);
+        const then = await get(t);
+        expect(then.status, `${f} -> ${t}`).toBe(200);
+        if (t.endsWith(".md") || t.endsWith(".txt")) expect(then.headers.get("content-type"), t).toMatch(/^text\/(markdown|plain)/);
+      }
+      expect((await get("/quickstart")).headers.get("location")).toBe("/start/quickstart");
+    } finally { server.close(); }
   });
 });
 
@@ -344,8 +628,26 @@ describe("deployment", () => {
     for (const old of ["/guides/quetes", "/reference/alta-game-0.2", "/reference/GAPS", "/reference/api/*"]) expect(redirects).toContain(old);
     expect(redirects).toMatch(/^\/fr\/reference\/advanced\/specs\/\*\s+\/reference\/advanced\/specs\/:splat\s+302$/m);
     // Every 301 leads to a page of the site (of this space or of another), by its path: the spaces share one origin.
-    for (const [, to] of redirects.matchAll(/^\S+\s+(\/\S*)\s+301$/gm)) if (!to.includes(":splat")) expect(sourceOf(to), to).toBeDefined();
+    // (Or to llms.txt, the index the build writes for agents.)
+    for (const [, to] of redirects.matchAll(/^\S+\s+(\/\S*)\s+301$/gm)) if (!to.includes(":splat") && to !== "/llms.txt") expect(sourceOf(to), to).toBeDefined();
     expect(redirects).not.toMatch(/^\S+\s+https?:/m);
+    // The addresses a reader or an agent guesses lead to the page of the global space each one means, in one step, and
+    // so does the Markdown form of each. `/quickstart` is the quickstart of this space, not a page that moved.
+    const line = (from: string, to: string) => new RegExp(`^${from.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&")}\\s+${to.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&")}\\s+301$`, "m");
+    const sources = new Set([...redirects.matchAll(/^(\/\S*)\s+\/\S*\s+30[12]$/gm)].map(m => m[1]));
+    for (const guess of ["/quickstart", "/install", "/cli", "/api", "/errors", "/glossary", "/faq", "/getting-started", "/get-started", "/docs", "/search"]) expect((GUESSED as string[][]).map(g => g[0]), guess).toContain(guess);
+    for (const [from, to, md] of GUESSED as [string, string, string][]) {
+      // A page still to be written has no line yet (a 301 to nothing is worse than a 404 that lists the pages).
+      if (!sourceOf(to)) { expect(sources.has(from), `${from}: ${to} is not written yet`).toBe(false); continue; }
+      expect(sourceOf(to).space, to).toBe("docs");
+      expect(redirects, from).toMatch(line(from, to));
+      expect(redirects, `${from}.md`).toMatch(line(`${from}.md`, md));
+      expect(md === "/llms.txt" || sourceOf(md)?.file === sourceOf(to).file, md).toBe(true);
+      for (const t of [to, md]) expect(sources.has(t), `${from} -> ${t} is a chain`).toBe(false);
+      expect(existsSync(join(SITE, `${from.slice(1)}.md`)) || existsSync(join(SITE, from.slice(1), "index.md")), `${from} is a page`).toBe(false);
+    }
+    expect(redirects).toMatch(line("/fr/quickstart", "/fr/start/quickstart"));
+    expect((MOVED as string[][]).map(m => m[0])).not.toContain("/quickstart");
     // Every page that moved to the World space: a 301 from its old path (and its French one) to its path there.
     for (const [from, to] of MOVED as [string, string][]) {
       const fr = !EN_ONLY_MOVED.test(from);

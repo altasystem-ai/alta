@@ -76,7 +76,7 @@ Un **chart** est le paquet qui contient tout le reste : les agents, les skills q
 </svg>
 
 
-Trois couches, et un fichier ne connaît que la sienne et celles du dessous : le protocole (Agent Charts), le moteur (Alta OS), les apps construites sur le moteur.
+Il y a trois couches : le protocole (Agent Charts), le moteur (Alta OS) et les apps construites sur le moteur. Chaque couche ne connaît qu'elle-même et celles du dessous : un chart ne nomme donc jamais une app.
 
 ## Chaque pièce en une ligne
 
@@ -85,14 +85,14 @@ Trois couches, et un fichier ne connaît que la sienne et celles du dessous : le
 | Chart | Un dossier versionné qu'un propriétaire installe, avec un `kind` fermé : `agent`, `team`, `module`, `package`, `skill`, `system`, `runtime`, `content` | `chart.json` | Installer, prouver, réparer et retirer d'un bloc |
 | Agent | Une entrée de `agents` et ses fichiers texte. Il nomme un besoin (`need:mind`), jamais un fournisseur, et liste les outils qu'il peut utiliser | `agents/<id>/` | Un assistant qui répond et agit dans ses permissions |
 | Skill | Un `SKILL.md` livré avec le chart, ou une référence épinglée (version, sha256). Le runtime l'installe et le donne à un agent | `skills/<slug>/SKILL.md` | Réutiliser un savoir-faire sans recopier les instructions |
-| Automatisation | Un horaire, un agent, un message. Créée éteinte ; une partie `automation.enable` l'allume | `automations/<key>.json` | « Tous les soirs à 18 h, faire ceci » |
+| Automatisation | Un horaire, un agent, un message. Créée éteinte ; une partie `automation.enable` l'allume | `automations` dans `chart.json`, son message dans `automations/<key>.message.md` | « Tous les soirs à 18 h, faire ceci » |
 | Événement | Un fait nommé, `chart.<id du chart>.<nom>` avec ses faits. Le chart déclare ses noms ; la machine refuse les autres | `events` dans `chart.json` | Réagir à ce qui se passe, sans relier les pièces entre elles |
 | Flow | Un travail en étapes faites par un agent, un script ou une personne, où un non renvoie en arrière. Démarre à la main, sur un événement ou à une heure | `flows/<id>/flow.json` | Un processus suivi run par run, avec la validation d'une personne |
 | Package | Un outil autonome qu'un module utilise : une commande, un serveur MCP. Ses outils arrivent à un agent sous la forme `mcp.<serveur>.<outil>` | `package` | Donner des outils aux agents sans code dans le chart |
 | Besoins, connexions | Ce dont le chart a besoin (un esprit, un canal, un navigateur, un runtime) et les comptes qu'il connecte. Le propriétaire lie chaque sorte une fois | `needs`, `signins` | Un chart qui tourne sur n'importe quelle machine |
 | Parties, preuves, réparations | Chaque partie fait un plan, attend un oui, applique, puis vérifie par une preuve en lecture seule. Une réparation est un correctif nommé d'une liste fermée | `parts`, `proofs`, `repairs` | Savoir à tout moment si c'est installé, prêt et vivant |
 | Extension | Des données pour une app, sous `extensions["<id de l'app>"]`. Vérifiées par l'app, jamais exécutées, n'élargissent jamais le chart | `extensions/<id de l'app>/` | Une app montre plus d'un chart que son plan d'installation |
-| App | Construite sur Alta OS et montrée dans sa fenêtre. Elle enregistre ses formats, validateurs et routes dans son code, et lit le document de la machine (`alta.system/1`) | `apps/<id>/alta-app.json` ([alta.app/0.1](/reference/advanced/specs/alta-app-0.1), en anglais) et le code de l'app | De nouvelles vues sur la même machine |
+| App | Construite sur Alta OS et montrée dans sa fenêtre. Elle enregistre ses formats, validateurs et routes dans son code, et lit le document de la machine (`alta.system/1`) | `alta-app.json` dans le dossier de l'app ([alta.app/0.1](/reference/advanced/specs/alta-app-0.1), en anglais) et le code de l'app | De nouvelles vues sur la même machine |
 
 ## Quoi créer, et quand
 
@@ -100,20 +100,22 @@ Partir du besoin, pas du format. Un même chart peut contenir plusieurs de ces p
 
 | Le besoin | Ce qu'il faut créer |
 |---|---|
-| Un assistant qui répond | Un chart de type `agent` avec un agent |
-| Plusieurs agents qui se passent le travail | Un chart de type `team` |
-| Un savoir-faire qu'un agent réutilise | Un skill, dans le chart de l'agent, ou dans un chart de type `skill` quand plusieurs charts s'en servent |
+| Un assistant qui répond | Un chart de sorte `agent` avec un agent |
+| Plusieurs agents qui se passent le travail | Un chart de sorte `team` |
+| Un savoir-faire qu'un agent réutilise | Un skill, dans le chart de l'agent, ou dans un chart de sorte `skill` quand plusieurs charts s'en servent |
 | Une tâche à heure fixe pour un agent | Une automatisation, et une partie qui l'allume |
 | Un travail en étapes, avec la relecture d'une personne ou des scripts | Un flow livré dans le chart, et une partie `flow.add` ([guide](/fr/charts/guides/ship-flows)) |
 | Réagir à ce qui vient de se passer | Déclarer l'événement dans `events`, puis `on` dans le flow ([guide](/fr/charts/guides/emit-events)) |
-| Un outil ou un serveur MCP autonome | Un chart de type `package` |
-| Des données pour une app, sans rien installer | Un chart de type `content` avec une extension |
+| Un outil ou un serveur MCP autonome | Un chart de sorte `package` |
+| Des données pour une app, sans rien installer | Un chart de sorte `content` avec une extension |
 
 ## Automatisation ou flow
 
 Une **automatisation** réveille un seul agent à une heure donnée avec un message. Rien n'est suivi au-delà de sa réponse.
 
 Un **flow** suit un travail de bout en bout : plusieurs étapes, des fichiers qui passent de l'une à l'autre, une personne qui dit oui ou non, un run gardé sur disque. Il démarre à la main, sur un événement ou à une heure (`on`).
+
+Démarrer sur un événement ou à une heure demande un moteur de flows qui écoute : Inngest, que le module `flows-inngest` installe. Sur le moteur local, une personne démarre chaque run.
 
 ## Agent, skill, outil
 
@@ -147,8 +149,12 @@ Au travail :
 ## Les règles qui tiennent l'ensemble
 
 - **Des données, pas du code.** Un chart et un flow sont du JSON : aucun gabarit, aucune boucle. Les scripts d'un flow ne tournent qu'une fois approuvés, fichier par fichier.
-- **Des listes fermées.** Exécuteurs, types de vérification, types de réparation et catalogue d'événements s'ajoutent dans le code, jamais par un fichier téléchargé.
-- **Chaque écriture a un plan.** Chaque écriture passe par une carte de plan. Une nouvelle version qui élargit ce que le chart peut faire redemande l'accord.
+- **Des listes fermées.** Exécuteurs, types de vérification, sortes de réparation et catalogue d'événements s'ajoutent dans le code, jamais par un fichier téléchargé.
+- **Chaque écriture a un plan.** Une partie montre sa carte de plan avant de changer quoi que ce soit. Une nouvelle version qui élargit ce que le chart peut faire redemande.
 - **Le protocole ne connaît aucune app.** Un chart ne nomme jamais une app. Ce qu'une app montre d'un chart passe par son extension, que l'app vérifie.
 
-Voir aussi : [Anatomie d'un chart](/fr/charts/concepts/anatomy), [Besoins](/fr/charts/concepts/needs), [Parties](/fr/charts/concepts/parts), [Preuves](/fr/charts/concepts/proofs), [Ce qu'est un runtime](/fr/runtimes/).
+<NextSteps :items="[
+  { title: 'Anatomie d\'un chart', text: 'chart.json, section par section, sur un vrai chart d\'agent.', link: '/fr/charts/concepts/anatomy', kind: 'concept' },
+  { title: 'Déployer un chart d\'équipe', text: 'Construire une équipe avec des outils MCP, des événements et des flows, pas à pas.', link: '/fr/charts/tour', kind: 'tutorial' },
+  { title: 'Runtimes', text: 'Ce qui fait tourner les agents, et comment un chart est associé à l\'un d\'eux.', link: '/fr/runtimes/', kind: 'concept' },
+]" />

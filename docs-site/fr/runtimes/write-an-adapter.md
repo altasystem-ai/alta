@@ -1,16 +1,18 @@
 ---
-title: Écrire ton adaptateur
+title: Écrire un adaptateur
 type: guide
-description: "Ajoute un runtime à Alta : alta runtime new écrit un squelette d'adaptateur, tu remplis son manifeste honnêtement et tu écris ses verbes, et alta runtime test fait passer les charts de conformité."
+description: "Ajouter un runtime à Alta OS : alta runtime new écrit un squelette d'adaptateur, son manifeste et ses verbes s'écrivent, et alta runtime test le vérifie."
 ---
 
-# Écrire ton adaptateur
+# Écrire un adaptateur
 
-Un adaptateur permet à chaque chart de tourner sur un runtime de plus, sans changer aucun chart. C'est du code du dépôt Alta OS, relu comme toute liste fermée : tu l'écris dans une copie du dépôt, dans une pull request.
+À la fin de cette page, un squelette d'adaptateur pour un nouveau runtime passe les charts de conformité, et la suite est connue : son manifeste, ses verbes, son chart. Un adaptateur permet à chaque chart de tourner sur un runtime de plus, sans changer aucun chart.
+
+Un adaptateur est du code du dépôt Alta OS, relu comme toute liste fermée : il s'écrit dans une copie du dépôt et s'envoie par une pull request.
 
 <Prereqs time="30 minutes">
 
-- Une copie du dépôt Alta OS, avec `npm install` fait ; lance les commandes ci-dessous à sa racine.
+- Une copie du [dépôt Alta OS](https://github.com/altasystem-ai/alta), avec Node 22.18 ou plus récent et `npm install` fait ; lancer les commandes ci-dessous à sa racine ([Ouvrir une première pull request](/fr/contribute/pull-request)).
 - Les mots de [Runtimes](/fr/runtimes/), et la [référence](/fr/runtimes/reference) ouverte à côté.
 
 </Prereqs>
@@ -28,7 +30,7 @@ alta runtime new my-runtime
 (drawn from the CLI)
 ```
 
-Un id déjà dans le registre, ou un dossier qui existe déjà, est refusé : rien n'est écrasé.
+À regarder : la première ligne, avec les quatre fichiers écrits. Un id déjà dans le registre, ou un dossier qui existe déjà, est refusé : rien n'est écrasé. La dernière ligne nomme un fichier du registre : ne pas le modifier à la main, la dernière étape l'écrit.
 
 </Step>
 
@@ -41,9 +43,20 @@ Le manifeste du squelette dit que le runtime ne sait rien faire : chaque capacit
 (drawn from the CLI)
 ```
 
-Mets chaque capacité au niveau que le runtime a vraiment : `native` quand il le fait lui-même, `assisted` quand ton adaptateur le fait pour lui, `none` quand il ne sait pas. Une capacité que ton runtime ne sait pas **faire respecter** reste à `none` : les outils interdits d'un agent (`permissions.tools`) et sa liste de programmes (`exec.allowlist`) ne se dégradent jamais, donc un runtime qui ne sait pas refuser un outil est refusé pour tout chart qui a un agent. Puis remplis `runtime` (les versions que tu as testées), `hosts`, `local`, `provides` et `repairs`.
+Mettre chaque capacité au niveau que le runtime a vraiment : `native` quand il le fait lui-même, `assisted` quand l'adaptateur le fait pour lui, `none` quand il ne sait pas. Une capacité que le runtime ne sait pas **faire respecter** reste à `none` : les outils interdits d'un agent (`permissions.tools`) et sa liste de programmes (`exec.allowlist`) ne se dégradent jamais, donc un runtime qui ne sait pas refuser un outil est refusé pour tout chart qui a un agent. Remplir ensuite `runtime` (les versions testées), `hosts`, `local`, `provides` et `repairs`.
 
-Enfin, les outils. Les permissions d'un chart nomment des [outils Alta](/fr/runtimes/reference#tools) (`fs.read`, `shell.run`, `web.browse`…), jamais ceux de ton runtime. Dans `tools.map`, donne à chaque outil Alta les unités de ton runtime qui le donnent : un outil, ou un ensemble d'outils qui en donne plusieurs. Laisse de côté un outil que ton runtime n'a pas. Liste dans `tools.always` les outils internes que ton runtime donne à chaque agent sans pouvoir les retirer, et dans `tools.mcp` comment il nomme un outil MCP (avec `{server}` et `{tool}`). Si ton runtime installe des programmes dans un dossier à lui, nomme-le dans `bin`. Dis dans `home` où ton runtime garde son état (`~/.mon-runtime`), et dans `profile` comment il garde une deuxième installation nommée, s'il sait le faire ([où vit le runtime](/fr/runtimes/reference#home)) ; construis chaque chemin de cet état avec `runtimeHome` (`runtimes/lib/home.mjs`), jamais avec le nom du dossier.
+Enfin, les outils et les dossiers. Les permissions d'un chart nomment des [outils Alta](/fr/runtimes/reference#tools) (`fs.read`, `shell.run`, `web.browse`…), jamais ceux du runtime.
+
+| Champ | Quoi écrire |
+|---|---|
+| `tools.map` | Pour chaque outil Alta, les unités du runtime qui le donnent : un outil, ou un ensemble d'outils qui en donne plusieurs. Laisser de côté un outil que le runtime n'a pas. |
+| `tools.always` | Les outils internes que le runtime donne à chaque agent sans pouvoir les retirer. |
+| `tools.mcp` | Comment il nomme un outil MCP, avec `{server}` et `{tool}`. |
+| `bin` | Le dossier où le runtime installe des programmes, s'il en a un à lui. |
+| `home` | Où le runtime garde son état (`~/.mon-runtime`). |
+| `profile` | Comment il garde une deuxième installation nommée, s'il sait le faire ([où vit le runtime](/fr/runtimes/reference#home)). |
+
+Construire chaque chemin de cet état avec `runtimeHome` (`runtimes/lib/home.mjs`), jamais avec le nom du dossier.
 
 ```json [runtimes/my-runtime/runtime.json: tools]
 {
@@ -55,7 +68,7 @@ Enfin, les outils. Les permissions d'un chart nomment des [outils Alta](/fr/runt
 }
 ```
 
-Tu n'écris jamais quels outils sont le plancher, contactent le réseau ou un autre agent : ça vient de la liste des outils Alta. Quand une unité donne plusieurs outils Alta, un agent qui n'a droit qu'à certains d'entre eux est installé sans cette unité ; l'étape d'accord nomme ce qui est laissé de côté. Jamais élargi.
+Le manifeste ne dit jamais quels outils sont le plancher, contactent le réseau ou un autre agent : cela vient de la liste des outils Alta. Quand une unité donne plusieurs outils Alta, un agent qui n'a droit qu'à certains d'entre eux est installé sans cette unité ; l'étape d'accord nomme ce qui est laissé de côté. Jamais élargi.
 
 </Step>
 
@@ -70,9 +83,18 @@ alta runtime test my-runtime
 (drawn from the CLI)
 ```
 
-Trois charts, `hello` (un agent avec ses fichiers), `clock` (un agent et une automatisation quotidienne facultative) et `drill` (deux agents, une automatisation obligatoire, une messagerie), sont vérifiés, puis liés à ton manifeste. Chaque résultat doit être celui que ses niveaux promettent : avec toutes les capacités à `none`, chaque chart est bloqué, et le squelette est conforme. Quand tu montes un niveau, le résultat bouge : `clock` s'installe sans son automatisation sur un runtime sans `schedule`, `drill` y est bloqué.
+À regarder : la dernière ligne, `conformant: 0 failed`. Quatre ensembles de charts de conformité sont vérifiés par `alta lint`, puis liés au manifeste :
 
-Le même test sur l'adaptateur livré aujourd'hui :
+| Charts | Ce qu'ils contiennent |
+|---|---|
+| `hello` | Un agent avec ses fichiers |
+| `clock` | Un agent et une automatisation quotidienne facultative |
+| `drill` | Deux agents, une automatisation obligatoire, une messagerie |
+| `threads` | Deux charts, `threads-lead` et `threads-member` : le premier ouvre un fil avec le second (`thread.open`, `thread.read`) |
+
+Chaque résultat doit être celui que les niveaux du manifeste promettent : avec toutes les capacités à `none`, chaque chart est bloqué, et le squelette est conforme. Quand un niveau monte, le résultat bouge : `clock` s'installe sans son automatisation sur un runtime sans `schedule`, `drill` y est bloqué.
+
+Le même test sur l'adaptateur `openclaw` :
 
 ```sh [Terminal]
 alta runtime test openclaw
@@ -94,36 +116,40 @@ Le `adapter.mjs` du squelette répond à `describe` et `detect` ; tous les autre
 (drawn from the CLI)
 ```
 
-Écris `detect` d'abord : en lecture seule, la version du runtime et s'il répond, jamais un appel à un modèle. Puis `locate` : où ton runtime garde son état (`runtime: { home, profile? }`) et, pour un agent, où sont son dossier, son dossier de travail et chacun de ses fichiers de chart. Puis chaque verbe qui écrit, son `plan` avant son `apply` : `plan` lit l'état réel et rend la carte que le propriétaire accepte, et n'écrit rien. Tiens-toi aux règles de la [référence](/fr/runtimes/reference#verbs) : idempotent, rien d'effacé, aucun secret dans une réponse, chaque entrée et chaque sortie en JSON.
+Écrire `detect` d'abord : en lecture seule, la version du runtime et s'il répond, jamais un appel à un modèle. Puis `locate` : où le runtime garde son état (`runtime: { home, profile? }`) et, pour un agent, où sont son dossier, son dossier de travail et chacun de ses fichiers de chart. Puis chaque verbe qui écrit, son `plan` avant son `apply` : `plan` lit l'état réel et rend la carte que le propriétaire accepte, et n'écrit rien. S'en tenir aux règles de la [référence](/fr/runtimes/reference#verbs) : idempotent, rien d'effacé, aucun secret dans une réponse, chaque entrée et chaque sortie en JSON.
 
-- `agent.render` reçoit un `RenderInput` : les fichiers de l'agent, son modèle, ses outils en outils Alta, ses compétences et ses automatisations, tout résolu par le serveur. Ton adaptateur ne lit jamais les fichiers d'Alta.
-- Un secret n'est jamais dans l'entrée d'un verbe : lis-le dans `ctx.secrets`, et donne-le au runtime sur son entrée standard ou dans son propre coffre à secrets, jamais dans ses arguments ni dans un journal.
-- `runtime.install` et `runtime.update` tournent comme des jobs. Si ton installation prend plus de quelques secondes, réponds à `apply` par `{ ok: true, job }`.
-- `automation.set` nomme l'agent et la clé de l'automatisation : garde ta propre table de ces deux-là vers la tâche du runtime.
+- `agent.render` reçoit un `RenderInput` : les fichiers de l'agent, son modèle, ses outils en outils Alta, ses compétences et ses automatisations, tout résolu par le serveur. L'adaptateur ne lit jamais les fichiers d'Alta.
+- Un secret n'est jamais dans l'entrée d'un verbe : le lire dans `ctx.secrets`, et le donner au runtime sur son entrée standard ou dans son propre coffre à secrets, jamais dans ses arguments ni dans un journal.
+- `runtime.install` et `runtime.update` tournent comme des jobs. Si l'installation prend plus de quelques secondes, répondre à `apply` par `{ ok: true, job }`.
+- `automation.set` nomme l'agent et la clé de l'automatisation : l'adaptateur garde sa propre table de ces deux-là vers la tâche du runtime.
 
-Avec le bac à sable actif, `alta runtime test` charge aussi ton code : il vérifie les verbes, que `describe` rend le manifeste, et appelle `detect` sur les programmes factices seulement. Lance-le avec `ALTA_SANDBOX=1`, un `ALTA_USER_HOME` temporaire et les programmes factices du dépôt dans `ALTA_BIN_PATH` ; le test propre du squelette se lance avec `node --test runtimes/my-runtime/`.
+Avec le bac à sable actif, `alta runtime test` charge aussi le code de l'adaptateur : il vérifie les verbes, que `describe` rend le manifeste, et appelle `detect` sur les programmes factices seulement. Le lancer avec `ALTA_SANDBOX=1`, un `ALTA_USER_HOME` temporaire et les programmes factices du dépôt dans `ALTA_BIN_PATH` ; le test propre du squelette se lance avec `node --test runtimes/my-runtime/`.
 
-Quand les verbes sont écrits, `alta runtime test my-runtime --live` les pilote à travers le serveur sur le runtime lui-même : pour chaque chart de conformité qu'il sait faire tourner, il rend chaque agent, le vérifie, trouve ses fichiers, allume et éteint ses automatisations, puis le retire. Il écrit dans le runtime du dossier que nomme `ALTA_USER_HOME` : lance-le dans une machine de test (une machine virtuelle), ou avec le bac à sable actif et les programmes factices.
+Quand les verbes sont écrits, `alta runtime test my-runtime --live` les pilote à travers le serveur sur le runtime lui-même : pour chaque chart de conformité qu'il sait faire tourner, il rend chaque agent, le vérifie, trouve ses fichiers, allume et éteint ses automatisations, puis le retire. Il vérifie aussi que deux instances d'un même espace restent séparées.
+
+Le test en vrai écrit dans le runtime du dossier que nomme `ALTA_USER_HOME` : le lancer dans une machine de test (une machine virtuelle), ou avec le bac à sable actif et les programmes factices.
 
 </Step>
 
 <Step title="Écrire son chart, puis l'inscrire" id="chart">
 
-Le squelette a écrit le chart de runtime, `runtime-my-runtime`, le chart de sorte `runtime` qui installe ton runtime et prouve qu'il est en vie :
+Le squelette a écrit le chart de runtime, `runtime-my-runtime`, le chart de sorte `runtime` qui installe le runtime et prouve qu'il est en vie :
 
 <!-- example: docs-site/.generated/runtimes/skeleton/runtime-my-runtime/chart.json -->
 ```json [runtimes/my-runtime/runtime-my-runtime/chart.json]
 (drawn from the CLI)
 ```
 
-Ajoute ses réparations, ses services en ligne et ses notes de support. Quand `alta runtime test my-runtime` passe, lance `npm run runtimes:gen`. Il réécrit le registre depuis chaque `runtimes/*/runtime.json`, donc tu ne modifies jamais le cœur à la main ; un test échoue tant que le registre n'est pas à jour. Dès lors `alta runtime list` le montre, `alta lint` dit quels charts tournent dessus, et le moteur peut y lier une machine.
+Ajouter ses réparations, ses services en ligne et ses notes de support. Quand `alta runtime test my-runtime` passe, lancer `npm run runtimes:gen`. La commande réécrit le registre depuis chaque `runtimes/*/runtime.json`, donc il ne se modifie jamais à la main ; un test échoue tant que le registre n'est pas à jour.
+
+Dès lors `alta runtime list` montre l'adaptateur, `alta lint` dit quels charts tournent dessus, et le moteur peut y lier une machine.
 
 </Step>
 
 </Steps>
 
 <NextSteps :items="[
-  { title: 'La référence alta.runtime/0.1', text: 'Le manifeste, les verbes, l’aiguillage.', link: '/fr/runtimes/reference', kind: 'reference' },
+  { title: 'Référence de l’adaptateur', text: 'Le manifeste, les verbes, l’aiguillage.', link: '/fr/runtimes/reference', kind: 'reference' },
   { title: 'alta runtime', text: 'list, new et test, chaque option.', link: '/fr/reference/cli/runtime', kind: 'reference' },
   { title: 'Proposer un changement de standard', text: 'Quand un runtime a besoin d’une capacité que la liste n’a pas.', link: '/fr/contribute/standards', kind: 'guide' },
 ]" />

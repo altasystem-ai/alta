@@ -1,7 +1,7 @@
 ---
 title: "alta-system-drawer"
 type: "reference"
-description: "Le tiroir unique de la vue Système (provisoire) : un chart ou un objet, sa conformité et sa santé avec la raison, sa dernière réparation, son action, et des liens vers d'où il vient et ce qu'il contient."
+description: "Le tiroir unique de la vue Système (provisoire) : un chart ou un objet, sa conformité et sa santé avec la raison, sa dernière réparation, son action."
 ---
 
 
@@ -34,7 +34,7 @@ Sur l'élément, ou sur une partie (`partie: attribut`). Une liste de valeurs es
 
 ## Événements
 
-Émis sur l'élément, ils remontent. Écoute-les avec `addEventListener`.
+Émis sur l'élément, ils remontent. À écouter avec `addEventListener`.
 
 - <span id="event-alta-system-open"></span>`alta-system-open`
 - <span id="event-alta-system-close"></span>`alta-system-close`

@@ -714,10 +714,12 @@ the close button close it and the focus goes back to the row. Every state is a w
 The connections of the machine of one kind (RFC 0031, `connections` of alta.system/1 §3b): its channels, its sources
 or its accounts. Above the rows, what each direction means (a channel: Talk, Read; a source: Read, Send; an account has
 none). Then the rows grouped "connected" and "available" (an announced one is in "available", tagged "Soon"), in the
-document's order. A row: its tile, its title and the server's `detail`, its directions (solid when `directions.uses`
-has it, dashed when only `directions.can` does), its state (the health and its reason in the standard's words, "Not
-connected" otherwise, and the todo about it when the document has one), who set it up (`from`: by hand, at setup,
-brought by a chart) and who uses it (`usedBy`, by the titles of their charts), and its one action. Nothing is computed
+document's order. A row: its tile, its title and the server's `detail` on one line (whole in its title), its
+directions (solid when `directions.uses` has it, dashed when only `directions.can` does), its state (the health and its
+reason in the standard's words, "Not connected" otherwise, and the todo about it when the document has one), who uses
+it (`usedBy`: the one title, or a count), and its one action. The count is a button (`aria-expanded`): it unfolds,
+under the row, who set the connection up (`from`: by hand, at setup, brought by a chart) and the list of those that
+use it, by the titles of their charts. Nothing is computed
 here: `connectionGroups` (`@altasystem/ui-core`) reads the document as it is.
 
 **Actions.** Only the ones that exist: the step of the todo about the connection (`todo[].connection`); for a row a
@@ -734,10 +736,11 @@ step of a chart's install, the chart's page, or the drawer that adds it.
 
 **Parts.** `legend`, `legend-dir`, `legend-note`, `panel`, `loading`, `error`, `retry`, `empty`, `unread`, `group`,
 `group-title`, `rows`, `row`, `icon`, `row-words`, `row-name`, `row-detail`, `dirs`, `dir`, `state`, `mark`,
-`state-word`, `state-todo`, `who`, `from`, `used`, `act`, `row-action`, `tag`.
+`state-word`, `state-todo`, `who`, `more`, `from`, `used`, `user`, `act`, `row-action`, `tag`.
 
 **Accessibility.** Each group is a section labelled by its title; a direction's pill carries its meaning in a title
-(used here, or possible and not used); the action's label names the connection. Every state is a word.
+(used here, or possible and not used); the action's label names the connection; the button that unfolds who uses a
+connection says `aria-expanded` and names what it controls. Every state is a word.
 
 ---
 

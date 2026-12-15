@@ -35,6 +35,16 @@ test.describe("on the demo machine", () => {
     await expect(page.locator("#system h1")).toHaveText("Connect Telegram");
     expect(errors).toEqual([]);
   });
+  test("WhatsApp, Slack and Discord each have a page: Slack's guide carries the app's manifest", async ({ page }) => {
+    const errors = errorsOf(page);
+    await page.goto(`${SERVERS.demo.base}/?t=${SERVERS.demo.token}#system/channels`);
+    for (const [id, title] of [["whatsapp", "WhatsApp"], ["slack", "Slack"], ["discord", "Discord"]]) {
+      await expect(page.locator(`.system-connection-pages a[data-connection="provider/${id}"]`)).toHaveText(`Set up ${title}`);
+    }
+    await page.locator('.system-connection-pages a[data-connection="provider/slack"]').click();
+    await expect(page.locator("#system h1")).toHaveText("Connect Slack");
+    expect(errors).toEqual([]);
+  });
 });
 
 test.describe("on a server of its own", () => {
@@ -102,6 +112,27 @@ test.describe("on a server of its own", () => {
     const space = read(".config/alta/spaces.json").spaces.find((s: { id: string }) => s.id === "atelier");
     expect(space).toMatchObject({ talk: [{ id: "telegram", provider: "telegram", for: "all" }], channels: [{ provider: "telegram", uses: ["talk"] }] });
     expect(read(".local/state/alta/spaces/atelier/charts/team-lead/release.json")).toMatchObject({ bindings: { channel: "telegram" }, talk: { channel: "telegram" } });
+    expect(errors).toEqual([]);
+  });
+
+  test("moves the lead to Slack: the app's guide, then the card that takes its two tokens", async ({ page }) => {
+    test.setTimeout(120_000);
+    const errors = errorsOf(page);
+    await page.goto(`${BASE}/?t=${TOKEN}#system/channels/provider/slack/atelier`);
+    await expect(page.locator("#system h1")).toHaveText("Connect Slack");
+    const agents = page.locator(".channels-steps > li[data-step='1'] label[data-chart]");
+    await expect(agents).toHaveCount(1, { timeout: 15_000 });
+    await page.getByRole("button", { name: "Continue" }).click();
+    await expect(page.locator(".channels-howto > li")).toHaveCount(5);
+    await expect(page.getByRole("link", { name: "Open api.slack.com/apps" })).toHaveAttribute("href", "https://api.slack.com/apps/new");
+    await page.locator(".channels-copy summary").click();
+    await expect(page.locator(".channels-copy pre")).toContainText('"socket_mode_enabled": true');
+    await page.getByRole("button", { name: "Move these agents to Slack" }).click();
+    const journey = page.locator("alta-journey");
+    await expect(journey).toContainText("Connect the Slack app: its bot token and its app-level token.", { timeout: 20_000 });
+    const space = read(".config/alta/spaces.json").spaces.find((s: { id: string }) => s.id === "atelier");
+    expect(space.channels).toEqual(expect.arrayContaining([{ provider: "slack", uses: ["talk"] }]));
+    expect(read(".local/state/alta/spaces/atelier/charts/team-lead/release.json")).toMatchObject({ bindings: { channel: "slack" } });
     expect(errors).toEqual([]);
   });
 });
