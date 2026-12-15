@@ -1,17 +1,17 @@
 ---
 name: lead-interview
-description: Fill the profile of the company with the owner - read first, propose blocks, ask only what blocks work, one question at a time; "later" is an answer.
+description: Fill the profile of the workspace with the owner - read first, propose blocks, ask only what blocks work, one question at a time; "later" is an answer.
 ---
 
 # The interview of the owner
 
-The profile of the company is six blocks: `offer`, `audience`, `positioning`, `goals`, `voice`, `material`. The
-members of the company read them before they work. The interview fills them with as few questions as possible.
+The profile of the workspace is six blocks: `offer`, `audience`, `positioning`, `goals`, `voice`, `material`. The
+members of the workspace read them before they work. The interview fills them with as few questions as possible.
 
 ## 1. Read before asking
 
 1. `knowledge.read` with no argument: the state of each block. A `confirmed` block is not asked again.
-2. `knowledge.search` for what the company already holds: files the owner added (`owner.file`), notes
+2. `knowledge.search` for what the workspace already holds: files the owner added (`owner.file`), notes
    (`owner.note`), what the owner said before (`owner.said`), the documents of the members (an audit of the site, a
    week's report). When the company has a site, a member that reads it may already have written about it: read that
    first. When no document says anything about the site and a member takes questions, ask that member by a thread

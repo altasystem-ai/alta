@@ -5,8 +5,8 @@
   "version": "0.1.0",
   "title": { "en": "Weekly report", "fr": "Rapport de la semaine" },
   "summary": {
-    "en": "The director reads the documents of the week the members wrote, and writes the weekly report of the company.",
-    "fr": "La direction lit les documents de la semaine écrits par les membres, et écrit le rapport de la semaine de l'entreprise."
+    "en": "The director reads the documents of the week the members wrote, and writes the weekly report of the workspace.",
+    "fr": "La direction lit les documents de la semaine écrits par les membres, et écrit le rapport de la semaine de l'espace de travail."
   },
   "chart": "team-lead",
   "inputs": {

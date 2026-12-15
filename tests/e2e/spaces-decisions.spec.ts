@@ -109,7 +109,7 @@ test.describe("a page that meets an error", () => {
     await page.route("**/api/system", r => r.fulfill({ status: 200, contentType: "application/json", body: "{}" }));
     await page.goto(demo("#spaces"));
     const stopped = page.locator('[data-part="page-stopped"]');
-    await expect(stopped.locator("strong")).toHaveText("The page Companies stopped on an error");
+    await expect(stopped.locator("strong")).toHaveText("The page Workspaces stopped on an error");
     await expect(stopped.locator('[data-part="error"]')).not.toBeEmpty();
     await expect(page.locator(".shell > aside.sidebar")).toBeVisible();
     await expect(stopped.locator('[data-part="back"]')).toHaveText("Back to System");

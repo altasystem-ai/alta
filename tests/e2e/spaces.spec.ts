@@ -26,7 +26,7 @@ test.describe("on the demo machine", () => {
   test("the list: the example space, its lead and member, what waits; the count in the left bar", async ({ page }) => {
     const errors = errorsOf(page);
     await page.goto(`${SERVERS.demo.base}/?t=${SERVERS.demo.token}#spaces`);
-    await expect(page.locator("#spaces h1")).toHaveText("Companies");
+    await expect(page.locator("#spaces h1")).toHaveText("Workspaces");
     await expect(page.locator(".spaces-list > li")).toHaveCount(2);
     await expect(card(page, "default").locator(".spaces-card-title")).toHaveText("This machine");
     const bakery = card(page, "bakery");
@@ -48,7 +48,7 @@ test.describe("on the demo machine", () => {
     // In French.
     await page.goto(`${SERVERS.demo.base}/?t=${SERVERS.demo.token}#spaces`);
     await page.locator(".lang button", { hasText: "FR" }).click();
-    await expect(page.locator("#spaces h1")).toHaveText("Entreprises");
+    await expect(page.locator("#spaces h1")).toHaveText("Espaces de travail");
     await expect(card(page, "bakery").locator('[data-part="waiting"]')).toHaveText("2 décisions");
     await page.locator(".lang button", { hasText: "EN" }).click();
     expect(errors).toEqual([]);
@@ -76,7 +76,7 @@ test.describe("on the demo machine", () => {
       await expect(page.locator(`.space-body[data-tab="${tab}"]`)).toBeVisible();
     }
     await page.goto(`${SERVERS.demo.base}/?t=${SERVERS.demo.token}#spaces/nowhere`);
-    await expect(page.locator("#spaces .notice")).toHaveText("No company nowhere on this machine.");
+    await expect(page.locator("#spaces .notice")).toHaveText("No workspace nowhere on this machine.");
     expect(errors).toEqual([]);
   });
 
@@ -107,12 +107,12 @@ test.describe("on the demo machine", () => {
 
   test("a change is refused by the demo server, in its own words", async ({ page }) => {
     await page.goto(`${SERVERS.demo.base}/?t=${SERVERS.demo.token}#spaces`);
-    await page.getByRole("button", { name: "Add a company" }).click();
+    await page.getByRole("button", { name: "Add a workspace" }).click();
     await page.locator('.spaces-panel input[name="title"]').fill("Atelier Nord");
     await expect(page.locator('.spaces-panel input[name="id"]')).toHaveValue("atelier-nord");
-    await page.locator(".spaces-panel").getByRole("button", { name: "Add the company" }).click();
+    await page.locator(".spaces-panel").getByRole("button", { name: "Add the workspace" }).click();
     // The demo server holds no capability: the route is turned off before it is reached.
-    await expect(page.locator('[data-part="refused"]')).toHaveText("Refused by the server: turned off. The server of Alta OS was started without the right to install: a company can be read, not changed.");
+    await expect(page.locator('[data-part="refused"]')).toHaveText("Refused by the server: turned off. The server of Alta OS was started without the right to install: a workspace can be read, not changed.");
   });
 });
 
@@ -146,13 +146,13 @@ test.describe("on a machine of its own", () => {
     test.setTimeout(60_000);
     const errors = errorsOf(page);
     await page.goto(`${BASE}/?t=${TOKEN}#spaces`);
-    await expect(page.locator("#spaces h1")).toHaveText("Companies");
+    await expect(page.locator("#spaces h1")).toHaveText("Workspaces");
 
     // Added: the id proposed from the name; the page then says what comes next.
-    await page.getByRole("button", { name: "Add a company" }).click();
+    await page.getByRole("button", { name: "Add a workspace" }).click();
     await page.locator('.spaces-panel input[name="title"]').fill("Atelier Nord");
     await expect(page.locator('.spaces-panel input[name="id"]')).toHaveValue("atelier-nord");
-    await page.locator(".spaces-panel").getByRole("button", { name: "Add the company" }).click();
+    await page.locator(".spaces-panel").getByRole("button", { name: "Add the workspace" }).click();
     await expect(page.locator(".spaces-done")).toContainText("Atelier Nord is added. Its lead comes next.");
     await expect(page.locator(".spaces-done a")).toHaveAttribute("href", "#spaces/atelier-nord/add");
     await expect(card(page, "atelier-nord").locator(".spaces-card-title")).toHaveText("Atelier Nord", { timeout: 10_000 });
@@ -160,10 +160,10 @@ test.describe("on a machine of its own", () => {
     expect(spaces()).toEqual(["default:This machine", "atelier-nord:Atelier Nord"]);
 
     // The same id again: the server's refusal, as written.
-    await page.getByRole("button", { name: "Add a company" }).click();
+    await page.getByRole("button", { name: "Add a workspace" }).click();
     await page.locator('.spaces-panel input[name="title"]').fill("Another");
     await page.locator('.spaces-panel input[name="id"]').fill("atelier-nord");
-    await page.locator(".spaces-panel").getByRole("button", { name: "Add the company" }).click();
+    await page.locator(".spaces-panel").getByRole("button", { name: "Add the workspace" }).click();
     await expect(page.locator('[data-part="refused"]')).toHaveText("Refused by the server: the space atelier-nord exists.");
     await page.locator(".spaces-panel").getByRole("button", { name: "Cancel" }).click();
 
@@ -185,7 +185,7 @@ test.describe("on a machine of its own", () => {
 
     // Removed after its plan: no chart to remove first, the space leaves the file.
     await card(page, "atelier-nord").getByRole("button", { name: "Remove" }).click();
-    await expect(page.locator('[data-part="plan"]')).toContainText("The company leaves the companies file");
+    await expect(page.locator('[data-part="plan"]')).toContainText("The workspace leaves the workspaces file");
     await page.locator(".spaces-panel").getByRole("button", { name: "Remove Atelier du Nord" }).click();
     await expect(page.locator(".spaces-done")).toContainText("Atelier du Nord is removed.");
     await expect(card(page, "atelier-nord")).toHaveCount(0, { timeout: 10_000 });
