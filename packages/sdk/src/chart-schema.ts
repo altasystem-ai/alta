@@ -308,7 +308,7 @@ export const CHART_ROOT: Schema = {
       }, ["from"]),
     }),
     space: d(`Installed per space or once per machine, and the roles its agents hold in their space (alta-chart §3b). A ${MACHINE_KINDS.join(", ")} chart is always of the machine scope.`, obj({
-      scope: d("`space` (default for an agent or a team chart with no services and no hooks): one instance per space; `machine` (default otherwise): one install per machine.", { enum: [...SCOPES] }),
+      scope: d("`space` (default for an agent or a team chart with no services and no hooks): one instance per space; `machine` (default otherwise): one install per machine; `project` (a module or content chart only): one instance per project of a space, its parts acting in the project's folder.", { enum: [...SCOPES] }),
       roles: d(`The role each of 1 to ${MAX_ROLES} of its agents holds in its space, by role: \`lead\` (the one agent that speaks for the space) or a word of the author's; never \`member\`.`, { type: "object", minProperties: 1, maxProperties: MAX_ROLES, propertyNames: { pattern: SPACE_ROLE.source }, additionalProperties: str({ pattern: "^[a-z][a-z0-9-]{0,31}$" }) }),
       requires: d("Roles another instance of the same space must hold before this one installs.", arr(str({ pattern: SPACE_ROLE.source }), { minItems: 1, maxItems: MAX_ROLES, uniqueItems: true })),
       uses: d("Shared MCP servers of the space that another instance declares (`share: \"space\"`): `mcp:<server>`.", arr(str({ pattern: "^mcp:[a-z][a-z0-9-]{0,27}$" }), { minItems: 1, maxItems: 8, uniqueItems: true })),

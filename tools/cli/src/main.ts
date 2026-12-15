@@ -54,6 +54,7 @@ import { search } from "./search";
 import { repairs } from "./repairs";
 import { agreements, decisions } from "./decisions";
 import { space as spaceCommand } from "./spaces";
+import { project as projectCommand } from "./projects";
 import { flow } from "./flow";
 import { knowledge } from "./knowledge";
 import { repoRoot } from "./repo";
@@ -68,7 +69,7 @@ export const EXIT = { ok: 0, problems: 1, usage: 2, notYet: 3 } as const;
 export const REPO_CONTENT = ["content", "universes", "examples", "modules", "agents", "engine/chart.json", "announced", "apps"];
 
 /** The verbs of `alta`; ALIASES name the same command. */
-export const VERBS = ["chart", "lint", "package", "template", "install", "upgrade", "rollback", "uninstall", "status", "repo", "search", "pull", "verify", "attest", "repairs", "flow", "space", "knowledge", "decisions", "agreements", "runtime", "publish", "schemas", "telemetry", "help", "version"] as const;
+export const VERBS = ["chart", "lint", "package", "template", "install", "upgrade", "rollback", "uninstall", "status", "repo", "search", "pull", "verify", "attest", "repairs", "flow", "space", "project", "knowledge", "decisions", "agreements", "runtime", "publish", "schemas", "telemetry", "help", "version"] as const;
 export const ALIASES: Readonly<Record<string, string>> = { check: "lint", pack: "package" };
 /** Verbs kept for later, each with what is missing. Disjoint from VERBS. */
 export const RESERVED_VERBS: Readonly<Record<string, string>> = {
@@ -114,6 +115,7 @@ const SERVER_OPTS = [
 ];
 const REPLACE_EDITED = { name: "replace-edited", type: "flag" as const, description: "Go on when files of its agents were edited since they were installed: they go to the archive, then this version's files are written." };
 
+const PROJECT_OPT = { name: "project", type: "string" as const, description: "The project of the space the chart is installed in (its id; alta project list --space <id>), for a chart installed once per project. Such a chart without it is refused (ProjectMissing)." };
 const SPACE_OPT = { name: "space", type: "string" as const, description: "The space the chart is installed in (its id; alta space list). A chart installed once per machine ignores it. With two spaces or more, a chart installed per space needs it: the server refuses the install otherwise (SpaceMissing)." };
 
 export const COMMANDS: readonly CommandSpec[] = [
@@ -182,7 +184,7 @@ export const COMMANDS: readonly CommandSpec[] = [
     ],
     examples: [{ title: "What installing it does", command: "alta template my-agent" }, { title: "What the owner agrees to", command: "alta template my-agent --consent" }, { title: "On a hosted machine", command: "alta template my-agent --host hosted-free" }, { title: "For a script", command: "alta template my-agent --json" }],
     docs: `${DOCS_URL}/reference/cli/template` },
-  { verb: "install", usage: "alta install <chart|folder> [--space <id>] [--values <file>] [--bind <need=provider,…>] [--local-only] [--yes] [--server <url>] [--timeout <s>]",
+  { verb: "install", usage: "alta install <chart|folder> [--space <id>] [--project <id>] [--values <file>] [--bind <need=provider,…>] [--local-only] [--yes] [--server <url>] [--timeout <s>]",
     summary: "installs a chart through the machine's server: prints the plan; with --yes, runs each change in order and shows its proofs. A chart folder is linted, then copied to ~/.local/share/alta/charts/local/<id>/ where the server reads it",
     args: [{ name: "chart|folder", required: true, description: "The id of a chart of the machine's repos (`alta repo search`), or a chart folder (a path: ./my-agent, ~/charts/my-agent): it is linted like alta lint (an error stops, a warning does not), then its files (the ones alta package takes) are copied to ~/.local/share/alta/charts/local/<id>/, replacing an earlier copy. Refused when the server reads that id from another folder (a chart of Alta OS, ALTA_CHARTS or a repository): change \"id\" in chart.json." }],
     options: [
@@ -190,11 +192,12 @@ export const COMMANDS: readonly CommandSpec[] = [
       { name: "bind", type: "string", description: "The provider of each need, need=provider, comma separated (such as mind=local,channel=inbox): the owner's \"change\". Absent: the owner's own choice." },
       { name: "local-only", type: "flag", description: "100% local: only providers that keep everything on the machine." },
       SPACE_OPT,
+      PROJECT_OPT,
       { name: "yes", type: "flag", description: "The owner's yes: run the changes planned. Without it, nothing changes." },
       REPLACE_EDITED,
       ...SERVER_OPTS,
     ],
-    examples: [{ title: "The plan, nothing changed", command: "alta install morning-brief --values values.json", server: true }, { title: "Install it", command: "alta install morning-brief --values values.json --yes", server: true }, { title: "Install a chart from its folder", command: "alta install ./morning-brief --yes", server: true }, { title: "Install it in one space", command: "alta install social-posts --space atelier-nord --yes", server: true }],
+    examples: [{ title: "The plan, nothing changed", command: "alta install morning-brief --values values.json", server: true }, { title: "Install it", command: "alta install morning-brief --values values.json --yes", server: true }, { title: "Install a chart from its folder", command: "alta install ./morning-brief --yes", server: true }, { title: "Install it in one space", command: "alta install social-posts --space atelier-nord --yes", server: true }, { title: "Install it in one project of a space", command: "alta install alta-architecture --space atelier-nord --project site --yes", server: true }],
     docs: `${DOCS_URL}/reference/cli/install` },
   { verb: "upgrade", usage: "alta upgrade <chart|folder> [--values <file>] [--yes] [--replace-edited] [--server <url>] [--timeout <s>]",
     summary: "a new revision of an installed release: the chart's current version, its values kept unless --values changes them; parts already there are kept, an agent whose files change is written again. Skipped when pinned; a lower version is refused (that is a rollback); stops when its agent files were edited by hand",
@@ -223,10 +226,10 @@ export const COMMANDS: readonly CommandSpec[] = [
       { title: "Go back to revision 1", command: "alta rollback morning-brief 1 --yes", server: true },
     ],
     docs: `${DOCS_URL}/reference/cli/rollback` },
-  { verb: "uninstall", usage: "alta uninstall <chart|folder> [--space <id>] [--yes] [--server <url>] [--timeout <s>]",
+  { verb: "uninstall", usage: "alta uninstall <chart|folder> [--space <id>] [--project <id>] [--yes] [--server <url>] [--timeout <s>]",
     summary: "runs each part's undo in reverse order (an agent's workspace is copied to the archive before the runtime deletes the agent), then moves the release record to the archive",
     args: [{ name: "chart|folder", required: true, description: "The id of an installed chart, or its folder (the id its chart.json says)." }],
-    options: [{ ...SPACE_OPT, description: "The space of the release to remove (its id). Absent: the chart installed once per machine, else the one of default. Refused while another chart of the space requires the role it holds (RoleNeeded)." }, { name: "yes", type: "flag", description: "The owner's yes. Without it, nothing changes." }, ...SERVER_OPTS],
+    options: [{ ...SPACE_OPT, description: "The space of the release to remove (its id). Absent: the chart installed once per machine, else the one of default. Refused while another chart of the space requires the role it holds (RoleNeeded)." }, { ...PROJECT_OPT, description: "The project of the release to remove, for a chart installed once per project." }, { name: "yes", type: "flag", description: "The owner's yes. Without it, nothing changes." }, ...SERVER_OPTS],
     examples: [{ title: "Uninstall a release", command: "alta uninstall morning-brief --yes", server: true }, { title: "Uninstall it from one space", command: "alta uninstall social-posts --space atelier-nord --yes", server: true }],
     docs: `${DOCS_URL}/reference/cli/uninstall` },
   { verb: "status", usage: "alta status [<chart|folder>] [--space <id>] [--todo] [--json] [--server <url>] | --history <chart> [--space <id>] [--json]",
@@ -405,6 +408,28 @@ export const COMMANDS: readonly CommandSpec[] = [
       { title: "Remove it", command: "alta space remove atelier-nord --yes", server: true },
     ],
     docs: `${DOCS_URL}/reference/cli/space` },
+  { verb: "project", usage: "alta project list --space <id> [--json] | add <id> --space <id> --title \"<title>\" --path <dir> | rename <id> --space <id> \"<title>\" | remove <id> --space <id> [--yes] [--server <url>]",
+    summary: "the projects of a space, through its server: the folders of the owner's, under git, that the space works on; a chart installed once per project (a development team) goes into one. Add one, rename one, remove one once its charts are removed (its folder is never moved or deleted)",
+    args: [
+      { name: "list|add|rename|remove", required: true, description: "list: each project of the space with its title, its folder and its charts. add: a new project (the server refuses an id the space has, a 33rd project, a folder that is not a git work tree, a link, the home folder or a hidden folder of it, one outside the home, and a folder inside or around another project's). rename: its title only; an id and a folder never change. remove: the plan (its charts to remove first); with --yes, it leaves the spaces file, refused while one of its charts is installed (InstancesLeft). Its folder stays as it is." },
+      { name: "id", required: false, description: "add, rename, remove: the project's id, 2 to 32 lower-case letters, digits and dashes, starting with a letter, with no -- (the reserved words of a space id are refused)." },
+      { name: "title", required: false, description: "rename: the new title, one line, 1 to 60 characters." },
+    ],
+    options: [
+      { name: "space", type: "string", description: "The space of the project (its id; alta space list)." },
+      { name: "title", type: "string", description: "add: the project's title, one line, 1 to 60 characters, shown as written." },
+      { name: "path", type: "string", description: "add: the project's folder, the top of a git work tree inside the home folder (a relative path is read from the current folder)." },
+      { name: "yes", type: "flag", description: "remove: the owner's yes. Without it, nothing changes." },
+      JSON_OPT("the server's answer"), SERVER_OPTS[0],
+    ],
+    examples: [
+      { title: "The projects of a space", command: "alta project list --space atelier-nord", server: "read" },
+      { title: "Add a project", command: "alta project add site --space atelier-nord --title \"Site\" --path ~/code/atelier-site", server: true },
+      { title: "Rename it", command: "alta project rename site --space atelier-nord \"Site vitrine\"", server: true },
+      { title: "What removing it does, nothing changed", command: "alta project remove site --space atelier-nord", server: true },
+      { title: "Remove it", command: "alta project remove site --space atelier-nord --yes", server: true },
+    ],
+    docs: `${DOCS_URL}/reference/cli/project` },
   { verb: "knowledge", usage: "alta knowledge show <space> | search <space> <words…> | confirm <space> <block> | reindex <space> [--json] [--server <url>]",
     summary: "what a space knows, through the machine's server: the blocks of its profile and their states, its documents, a search by words, the owner's confirmation of a proposed block",
     args: [
@@ -673,7 +698,7 @@ export async function main(argv: string[], io: IO = { out: s => process.stdout.w
   if (verb === "install" || verb === "upgrade" || verb === "uninstall") {
     const [id] = pos;
     if (!id || pos.length > 1) return usage();
-    const o = { values: str(opt.values), yes: !!opt.yes, server: str(opt.server), timeout, space: str(opt.space) };
+    const o = { values: str(opt.values), yes: !!opt.yes, server: str(opt.server), timeout, space: str(opt.space), project: str(opt.project) };
     return verb === "uninstall" ? uninstall(id, o, io) : install(id, { ...o, upgrade: verb === "upgrade", replaceEdited: !!opt["replace-edited"], bind: str(opt.bind), localOnly: !!opt["local-only"] }, io);
   }
 
@@ -725,6 +750,10 @@ export async function main(argv: string[], io: IO = { out: s => process.stdout.w
 
   if (verb === "space") {
     return spaceCommand(pos, { json: !!opt.json, server: str(opt.server), title: str(opt.title), yes: !!opt.yes, provider: str(opt.provider), for: str(opt.for) }, io);
+  }
+
+  if (verb === "project") {
+    return projectCommand(pos, { json: !!opt.json, server: str(opt.server), space: str(opt.space), title: str(opt.title), path: str(opt.path), yes: !!opt.yes }, io);
   }
 
   if (verb === "decisions") {

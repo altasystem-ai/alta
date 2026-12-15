@@ -305,6 +305,53 @@
             "minItems": 1,
             "maxItems": 4,
             "description": "The space's channel groups, 1 to 4, as its file of spaces holds them: where its agents write. Never the group's own address."
+          },
+          "projects": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^(?!(?:machine|all|any|spaces|charts|member)$)(?!.*--)[a-z][a-z0-9-]{0,30}[a-z0-9]$",
+                  "description": "The project's id in its space."
+                },
+                "title": {
+                  "type": "string",
+                  "pattern": "^[^\\u0000-\\u001f]*\\S[^\\u0000-\\u001f]*$",
+                  "maxLength": 60,
+                  "description": "The owner's title of the project, as written."
+                },
+                "sync": {
+                  "enum": [
+                    "synced",
+                    "out-of-sync",
+                    "unknown"
+                  ],
+                  "description": "The worst sync of its project instances (`unknown` with none)."
+                },
+                "health": {
+                  "enum": [
+                    "healthy",
+                    "progressing",
+                    "degraded",
+                    "missing",
+                    "unknown"
+                  ],
+                  "description": "The worst health of its project instances (`unknown` with none)."
+                }
+              },
+              "required": [
+                "id",
+                "title",
+                "sync",
+                "health"
+              ],
+              "additionalProperties": false
+            },
+            "minItems": 1,
+            "maxItems": 32,
+            "description": "The space's projects: each one's id, title and the worst of its project instances' axes. Never a path."
           }
         },
         "required": [
@@ -333,6 +380,11 @@
             "type": "string",
             "pattern": "^(?:machine|(?!(?:machine|all|any|spaces|charts|member)$)(?![^/]*--)[a-z][a-z0-9-]{0,30}[a-z0-9])$",
             "description": "The space of the instance, or `machine` for a chart installed once per machine."
+          },
+          "project": {
+            "type": "string",
+            "pattern": "^(?!(?:machine|all|any|spaces|charts|member)$)(?!.*--)[a-z][a-z0-9-]{0,30}[a-z0-9]$",
+            "description": "Set on a project instance: the project of its space it is installed in (its id, never its path)."
           },
           "version": {
             "type": "string",
@@ -393,7 +445,7 @@
                 },
                 "id": {
                   "type": "string",
-                  "pattern": "^[a-z][a-z0-9-]{0,31}/(?:machine|(?!(?:machine|all|any|spaces|charts|member)/)(?![^/]*--)[a-z][a-z0-9-]{0,30}[a-z0-9])/[a-z][a-z0-9-]{1,40}/(?:(?:agent|skill|automation|connection)/[A-Za-z0-9][A-Za-z0-9._:-]{0,63}|proof/(?:(?:alive|part)/[A-Za-z0-9][A-Za-z0-9._:-]{0,63}|(?:ready|installed)/[1-9][0-9]{0,3}))$",
+                  "pattern": "^[a-z][a-z0-9-]{0,31}/(?:machine|(?!(?:machine|all|any|spaces|charts|member)/)(?![^/]*--)[a-z][a-z0-9-]{0,30}[a-z0-9])/[a-z][a-z0-9-]{1,40}(?:@[a-z][a-z0-9-]{1,31})?/(?:(?:agent|skill|automation|connection)/[A-Za-z0-9][A-Za-z0-9._:-]{0,63}|proof/(?:(?:alive|part)/[A-Za-z0-9][A-Za-z0-9._:-]{0,63}|(?:ready|installed)/[1-9][0-9]{0,3}))$",
                   "description": "`<target>/<space or machine>/<chart>/<kind>/<local id>`, unique across machines. A proof's local id is `alive/<id>`, `ready/<n>`, `installed/<n>` (n from 1) or `part/<part id>`."
                 },
                 "title": {
@@ -760,9 +812,14 @@
             "pattern": "^(?:machine|(?!(?:machine|all|any|spaces|charts|member)$)(?![^/]*--)[a-z][a-z0-9-]{0,30}[a-z0-9])$",
             "description": "The space of the instance the todo is for, or `machine`."
           },
+          "project": {
+            "type": "string",
+            "pattern": "^(?!(?:machine|all|any|spaces|charts|member)$)(?!.*--)[a-z][a-z0-9-]{0,30}[a-z0-9]$",
+            "description": "Set on a todo of a project instance: the project of its space."
+          },
           "step": {
             "type": "string",
-            "pattern": "^(?:(?:need|value|part|signin)-[a-z0-9][a-z0-9-]{0,63}|ready-[1-9][0-9]{0,3})$",
+            "pattern": "^(?:(?:need|value|part|signin)-[a-z0-9][a-z0-9-]{0,63}|ready-[1-9][0-9]{0,3}|project)$",
             "description": "A step id of the chart's install plan: `need-<id>`, `value-<id>`, `part-<id>`, `signin-<id>` or `ready-<n>`. One todo per chart and step."
           },
           "title": {
@@ -841,7 +898,7 @@
             "type": "array",
             "items": {
               "type": "string",
-              "pattern": "^[a-z][a-z0-9-]{0,31}/(?:machine|(?!(?:machine|all|any|spaces|charts|member)/)(?![^/]*--)[a-z][a-z0-9-]{0,30}[a-z0-9])/[a-z][a-z0-9-]{1,40}/(?:(?:agent|skill|automation|connection)/[A-Za-z0-9][A-Za-z0-9._:-]{0,63}|proof/(?:(?:alive|part)/[A-Za-z0-9][A-Za-z0-9._:-]{0,63}|(?:ready|installed)/[1-9][0-9]{0,3}))$"
+              "pattern": "^[a-z][a-z0-9-]{0,31}/(?:machine|(?!(?:machine|all|any|spaces|charts|member)/)(?![^/]*--)[a-z][a-z0-9-]{0,30}[a-z0-9])/[a-z][a-z0-9-]{1,40}(?:@[a-z][a-z0-9-]{1,31})?/(?:(?:agent|skill|automation|connection)/[A-Za-z0-9][A-Za-z0-9._:-]{0,63}|proof/(?:(?:alive|part)/[A-Za-z0-9][A-Za-z0-9._:-]{0,63}|(?:ready|installed)/[1-9][0-9]{0,3}))$"
             },
             "minItems": 1,
             "maxItems": 64,

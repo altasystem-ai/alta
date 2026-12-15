@@ -1,0 +1,54 @@
+#!/usr/bin/env node
+// A fake python3 for the kits of projects (server/exec/project-kit.mjs). It plays the fake kit of tests/fakes/kits/
+// (the kit's folder is copied there by the fake git, from ALTA_KIT_SOURCE_<KIT>, read only with ALTA_SANDBOX=1):
+//
+//   python3 <kit>/scripts/install <project> --apply
+//       writes, in <project>/agents-structure/: .alta.json { version, alta, files } (always), and only when missing
+//       adapters/tools.json (the kit's template, byte for byte), adapters/generate.py, hooks/pre-commit, models.yaml,
+//       workspace/backlog.md, workspace/decisions.md and workspace/reports/
+//   python3 agents-structure/adapters/generate.py          (in the project) notes what it generated from tools.json
+//   python3 agents-structure/adapters/generate.py --check  exit 0 when that note matches tools.json, else 1
+//
+// Anything else: logged, exit 0. FAKE_PYTHON3_FAIL=install|generate|check makes that one fail.
+import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { basename, dirname, join, resolve } from "node:path";
+import { fails, logCall } from "../lib/fake.mjs";
+
+const argv = process.argv.slice(2);
+logCall("python3", argv, { cwd: process.cwd() });
+const put = (f, text) => { if (existsSync(f)) return; mkdirSync(dirname(f), { recursive: true }); writeFileSync(f, text); };
+
+if (argv[0] && basename(argv[0]) === "install" && basename(dirname(argv[0])) === "scripts" && argv.includes("--apply")) {
+  if (fails("python3", "install")) { process.stderr.write("fake install: refused\n"); process.exit(1); }
+  const kit = resolve(argv[0], "..", "..");
+  const home = join(resolve(argv[1]), "agents-structure");
+  mkdirSync(home, { recursive: true });
+  writeFileSync(join(home, ".alta.json"), JSON.stringify({ version: readFileSync(join(kit, "VERSION"), "utf8").trim(), alta: kit, files: {} }, null, 2) + "\n");
+  const tools = join(home, "adapters", "tools.json");
+  if (!existsSync(tools)) { mkdirSync(dirname(tools), { recursive: true }); copyFileSync(join(kit, "core", "file-templates", "tools.json"), tools); }
+  put(join(home, "adapters", "generate.py"), "# the fake kit's adapter (tests/fakes/bin/python3 plays it)\n");
+  put(join(home, "hooks", "pre-commit"), "#!/bin/sh\nexit 0\n");
+  put(join(home, "models.yaml"), "orchestrator:\n  tier: high\n  provider: claude\nreviewer:\n  tier: medium\n  provider: claude\n");
+  put(join(home, "workspace", "backlog.md"), "# Backlog\n\n- [ ] The first task\n");
+  put(join(home, "workspace", "decisions.md"), "# Decisions\n\n- 2026-12-01: one repository\n");
+  mkdirSync(join(home, "workspace", "reports"), { recursive: true });
+  process.stdout.write(`fake install: ${home}\n`);
+  process.exit(0);
+}
+
+if (argv[0] === "agents-structure/adapters/generate.py") {
+  const gen = join(process.cwd(), argv[0]);
+  if (!existsSync(gen)) { process.stderr.write(`python3: can't open file '${gen}': No such file or directory\n`); process.exit(2); }
+  const tools = readFileSync(join(process.cwd(), "agents-structure", "adapters", "tools.json"), "utf8");
+  const note = join(process.cwd(), "agents-structure", ".fake-generated");
+  if (argv.includes("--check")) {
+    if (fails("python3", "check")) { process.stderr.write("fake check: out of date\n"); process.exit(1); }
+    const ok = existsSync(note) && readFileSync(note, "utf8") === tools;
+    if (!ok) process.stderr.write("fake check: the generated files are out of date\n");
+    process.exit(ok ? 0 : 1);
+  }
+  if (fails("python3", "generate")) { process.stderr.write("fake generate: refused\n"); process.exit(1); }
+  writeFileSync(note, tools);
+  process.exit(0);
+}
+process.exit(0);

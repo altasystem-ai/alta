@@ -1,7 +1,8 @@
 // The pages of spaces (`#spaces…`, chrome/pages.ts SpacesRoute). This file is the shell: it reads the machine's
 // document and the queue of decisions (never the spaces file, never a count of its own: what waits is the queue's
 // `waiting`), and opens the list, one space (SpacePage.tsx: its header and its tabs), the page of one instance
-// (InstancePage.tsx) or adding a chart (AddChart.tsx), each with the props of props.ts.
+// (InstancePage.tsx), the page of one project (ProjectPage.tsx) or adding a chart to the space or to one of its projects
+// (AddChart.tsx), each with the props of props.ts.
 //
 // The list (`#spaces`): each space with its title, its lead and its members (their agents), what waits, its state;
 // "Add a space" (POST /api/spaces: the id proposed from the name, the server's refusal shown as written); per space,
@@ -20,6 +21,7 @@ import { t } from "./strings";
 import { SpacePage } from "./SpacePage";
 import { InstancePage } from "./InstancePage";
 import { AddChart } from "./AddChart";
+import { ProjectPage } from "./ProjectPage";
 import type { SpaceProps } from "./props";
 import { Back, Frame } from "./frame";
 
@@ -89,7 +91,12 @@ export function SpacesPage({ session, lang, route, source }: { session: Session;
   }
   const p: SpaceProps = { lang, source, space, system, example, go, refresh };
   if (route.view === "instance") return <InstancePage key={`${space.id}/${route.chart}`} {...p} chart={route.chart} tab={route.tab} instance={space.instances.find(i => i.chart === route.chart)} />;
-  if (route.view === "add") return <AddChart key={`${space.id}/${route.chart ?? ""}`} {...p} session={session} chart={route.chart} />;
+  if (route.view === "project") return <ProjectPage key={`${space.id}/${route.project}`} {...p} session={session} projectId={route.project} project={space.projects.find(x => x.id === route.project)} />;
+  if (route.view === "add") {
+    const project = route.project !== undefined ? space.projects.find(x => x.id === route.project) : undefined;
+    if (route.project !== undefined && !project) return <ProjectPage key={`${space.id}/${route.project}`} {...p} session={session} projectId={route.project} />;
+    return <AddChart key={`${space.id}/${route.project ?? ""}/${route.chart ?? ""}`} {...p} session={session} chart={route.chart} {...(project ? { project } : {})} />;
+  }
   return <SpacePage key={space.id} {...p} route={route} />;
 }
 
@@ -169,7 +176,7 @@ function SpaceCard({ lang, space: s, example, act }: { lang: Lang; space: SpaceR
 }
 
 /** A form's state while it sends: the server's refusal, as written, stays until the next try. */
-function useSend() {
+export function useSend() {
   const [busy, setBusy] = useState(false);
   const [refused, setRefused] = useState<unknown>();
   const send = async <T,>(f: () => Promise<T>): Promise<T | undefined> => {
@@ -178,11 +185,11 @@ function useSend() {
   };
   return { busy, refused, send };
 }
-function Refused({ lang, e }: { lang: Lang; e: unknown }) {
+export function Refused({ lang, e }: { lang: Lang; e: unknown }) {
   return e === undefined ? null : <p className="spaces-refused" role="alert" data-part="refused">{refusalOf(e, lang)}</p>;
 }
 
-function Panel({ title, lead, children, label }: { title: string; lead?: ReactNode; children: ReactNode; label: string }) {
+export function Panel({ title, lead, children, label }: { title: string; lead?: ReactNode; children: ReactNode; label: string }) {
   return (
     <section className="spaces-panel" aria-label={label}>
       <h2 className="spaces-panel-title">{title}</h2>

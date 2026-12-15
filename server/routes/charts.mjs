@@ -52,6 +52,10 @@
 //   POST /api/charts/remove           { id, space? } → { ok, chart, space, quest }; its waiting threads stop and its
 //                                     standing agreements end                              capability install
 //   POST /api/charts/forget           { id } → { ok, chart }  after the remove quest        capability install
+//
+// Projects (RFC 0029 §3): every route that takes `space` takes `project` too (the reads `?project=<id>`): the instance
+// `<space>/<chart>@<project>` of a chart whose scope is `project`. Such a chart named with no project answers 400
+// ProjectMissing; a project the space does not have, 404. The answers then say `space` and `project`.
 
 import { readFileSync } from "node:fs";
 import { readBody, send } from "../http.mjs";
@@ -69,9 +73,12 @@ import { count } from "../lib/telemetry.mjs";
 import { refreshSoon, refreshSystem } from "../system/refresh.mjs";
 import { threads } from "../threads/index.mjs";
 import { endInstance } from "../decisions/agreements.mjs";
+import { isProjectScope, projectScope, scopeFields } from "../spaces/paths.mjs";
 
+/** An answer that names a project instance's scope word says its `space` and `project` instead (RFC 0029 §3). */
+const scoped = r => (r && typeof r === "object" && !Array.isArray(r) && isProjectScope(r.space) ? { ...r, ...scopeFields(r.space) } : r);
 const reply = async (res, fn) => {
-  try { return send(res, 200, await fn()); } catch (e) { return send(res, e.status ?? 500, e.body ?? { error: e.status ? e.message : "server error" }); }
+  try { return send(res, 200, scoped(await fn())); } catch (e) { return send(res, e.status ?? 500, e.body ?? { error: e.status ? e.message : "server error" }); }
 };
 /**
  * After a release record is written (install, upgrade, rollback, an answer, pin, remove, uninstall): the game's checks
@@ -86,9 +93,16 @@ function changed() {
   refreshSoon();
 }
 const idOf = b => String(b?.id ?? "");
+const PROJECT_ID = /^[a-z][a-z0-9-]{1,31}$/;
+/** The scope a request names: its `space`, and with a `project` the word `<space>@<project>`; undefined when none. */
+function scopeOf(space, project) {
+  if (project === undefined || project === null || project === "") return space || undefined;
+  if (typeof project !== "string" || !PROJECT_ID.test(project)) throw Object.assign(new Error("project: a project id"), { status: 400, body: { error: "project: a project id" } });
+  return projectScope(space || "default", project);
+}
 /** The space a request names (`space` of the body or of the query), undefined when none. */
-const spaceOf = b => (typeof b?.space === "string" && b.space ? b.space : undefined);
-const querySpace = req => new URL(req.url, "http://x").searchParams.get("space") || undefined;
+const spaceOf = b => scopeOf(typeof b?.space === "string" ? b.space : undefined, b?.project);
+const querySpace = req => { const q = new URL(req.url, "http://x").searchParams; return scopeOf(q.get("space") || undefined, q.get("project") || undefined); };
 /**
  * Automatic updates of the installed charts (releases.mjs updateDueCharts): with the install capability, a while after
  * the start and then every six hours. A chart whose updates are off is pinned, and left as it is.
@@ -154,6 +168,6 @@ export default [
   { method: "POST", path: "/api/charts/rollback", cap: "install", handler: (req, res) => reply(res, async () => { const b = await readBody(req); await drivable(idOf(b), spaceOf(b)); const r = rollback({ id: idOf(b), revision: revOf(b), replaceEdited: b.replaceEdited === true, space: spaceOf(b) }, describeHost()); changed(); return r; }) },
   { method: "POST", path: "/api/charts/pin", cap: "install", handler: (req, res) => reply(res, async () => { const b = await readBody(req); const r = pin(idOf(b), b.reason, spaceOf(b)); changed(); return r; }) },
   { method: "POST", path: "/api/charts/unpin", cap: "install", handler: (req, res) => reply(res, async () => { const b = await readBody(req); const r = unpin(idOf(b), spaceOf(b)); changed(); return r; }) },
-  { method: "POST", path: "/api/charts/remove", cap: "install", handler: (req, res) => reply(res, async () => { const b = await readBody(req), id = idOf(b); await drivable(id, spaceOf(b)); const r = markRemoving(id, spaceOf(b)); await threads.stopInstance(r.space ?? "default", id); endInstance(r.space, id); changed(); return r; }) },
+  { method: "POST", path: "/api/charts/remove", cap: "install", handler: (req, res) => reply(res, async () => { const b = await readBody(req), id = idOf(b); await drivable(id, spaceOf(b)); const r = markRemoving(id, spaceOf(b)); if (!isProjectScope(r.space)) { await threads.stopInstance(r.space ?? "default", id); endInstance(r.space, id); } changed(); return r; }) },
   { method: "POST", path: "/api/charts/forget", cap: "install", handler: (req, res) => reply(res, async () => { const b = await readBody(req); const r = forget(idOf(b), spaceOf(b)); changed(); return r; }) },
 ];

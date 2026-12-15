@@ -18,6 +18,7 @@ import localTranscription from "../../../../modules/local-transcription/chart.js
 import driveIngest from "../../../../modules/external-drive-ingest/chart.json";
 import teamLead from "../../../../modules/team-lead/chart.json";
 import marketingMachine from "../../../../modules/marketing-machine/chart.json";
+import altaArchitecture from "../../../../modules/alta-architecture/chart.json";
 import { listingOf } from "../../../../core/charts/listing";
 import { osViewsOf } from "../../../../core/os/extension";
 import { bind } from "../../../../core/charts/needs";
@@ -49,15 +50,15 @@ function row(c: ChartJson): ListedChart {
   };
 }
 
-/** The demo's catalog: the installed charts (the two of the space bakery among them), then the ones only available. */
-export const DEMO_CATALOG: ListedChart[] = ([altaOs, briefing, coreAgents, google, rhythms, teamLead, marketingMachine, localVoice, peopleDigest, ipad, remarkable, localTranscription, driveIngest] as unknown as ChartJson[]).map(row);
+/** The demo's catalog: the installed charts (those of the space bakery among them, its project Site's team too), then the ones only available. */
+export const DEMO_CATALOG: ListedChart[] = ([altaOs, briefing, coreAgents, google, rhythms, teamLead, marketingMachine, altaArchitecture, localVoice, peopleDigest, ipad, remarkable, localTranscription, driveIngest] as unknown as ChartJson[]).map(row);
 
 /** The demo's source. `delay` (ms) makes the loading state visible. */
 export function systemDemo(o: { fail?: boolean; empty?: boolean; unread?: boolean; delay?: number } = {}): SystemSource {
   const wait = <T>(x: () => T) => new Promise<T>((ok, ko) => setTimeout(() => { try { ok(x()); } catch (e) { ko(e); } }, o.delay ?? 0));
   const boom = () => { throw Object.assign(new Error("network"), { code: "network", status: 0 }); };
   return {
-    system: () => wait(() => (o.fail ? boom() : o.unread ? null : o.empty ? { ...DEMO_SYSTEM, spaces: DEMO_SYSTEM.spaces.map(s => ({ ...s, sync: "unknown" as const, health: "unknown" as const, roles: {} })), releases: [], todo: [], outside: [] } : structuredClone(DEMO_SYSTEM))),
+    system: () => wait(() => (o.fail ? boom() : o.unread ? null : o.empty ? { ...DEMO_SYSTEM, spaces: DEMO_SYSTEM.spaces.map(s => ({ ...s, sync: "unknown" as const, health: "unknown" as const, roles: {}, ...(s.projects ? { projects: s.projects.map(p => ({ ...p, sync: "unknown" as const, health: "unknown" as const })) } : {}) })), releases: [], todo: [], outside: [] } : structuredClone(DEMO_SYSTEM))),
     charts: () => wait(() => (o.fail ? boom() : structuredClone(o.empty || o.unread ? DEMO_CATALOG.filter(c => !c.installed) : DEMO_CATALOG))),
     mode: () => "demo",
   };

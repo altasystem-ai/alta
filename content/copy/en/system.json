@@ -70,6 +70,8 @@
  "system.check.database": "The database answers",
  "system.check.database.feature": "The database answers, with {feature}",
  "system.check.alta-mcp": "Alta's tools are connected for this chart",
+ "system.check.project": "The project's folder is a git work tree",
+ "system.check.project-kit": "The kit {kit} is in place in the project",
  "system.check.alert": "The alert channel is set",
  "system.check.alert.provider": "The alert channel goes to {provider}",
  "system.alert.ready": "Alerts go to {provider}, even when the agents are down.",

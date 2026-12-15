@@ -555,6 +555,61 @@
      ]
     },
     {
+     "name": "spaces.projects",
+     "anchor": "system-spaces-projects",
+     "depth": 1,
+     "type": "object[]",
+     "required": false,
+     "description": "The space's projects: each one's id, title and the worst of its project instances' axes. Never a path.",
+     "bounds": "1 to 32 items"
+    },
+    {
+     "name": "spaces.projects.id",
+     "anchor": "system-spaces-projects-id",
+     "depth": 2,
+     "type": "string",
+     "required": true,
+     "description": "The project's id in its space.",
+     "bounds": "matches `^(?!(?:machine|all|any|spaces|charts|member)$)(?!.*--)[a-z][a-z0-9-]{0,30}[a-z0-9]$`"
+    },
+    {
+     "name": "spaces.projects.title",
+     "anchor": "system-spaces-projects-title",
+     "depth": 2,
+     "type": "string",
+     "required": true,
+     "description": "The owner's title of the project, as written.",
+     "bounds": "at most 60 characters, matches `^[^\\u0000-\\u001f]*\\S[^\\u0000-\\u001f]*$`"
+    },
+    {
+     "name": "spaces.projects.sync",
+     "anchor": "system-spaces-projects-sync",
+     "depth": 2,
+     "type": "enum",
+     "required": true,
+     "description": "The worst sync of its project instances (`unknown` with none).",
+     "values": [
+      "synced",
+      "out-of-sync",
+      "unknown"
+     ]
+    },
+    {
+     "name": "spaces.projects.health",
+     "anchor": "system-spaces-projects-health",
+     "depth": 2,
+     "type": "enum",
+     "required": true,
+     "description": "The worst health of its project instances (`unknown` with none).",
+     "values": [
+      "healthy",
+      "progressing",
+      "degraded",
+      "missing",
+      "unknown"
+     ]
+    },
+    {
      "name": "releases",
      "anchor": "system-releases",
      "depth": 0,
@@ -580,6 +635,16 @@
      "required": true,
      "description": "The space of the instance, or `machine` for a chart installed once per machine.",
      "bounds": "matches `^(?:machine|(?!(?:machine|all|any|spaces|charts|member)$)(?![^/]*--)[a-z][a-z0-9-]{0,30}[a-z0-9])$`",
+     "when": "when `pinned` is `true`"
+    },
+    {
+     "name": "releases.project",
+     "anchor": "system-releases-project",
+     "depth": 1,
+     "type": "string",
+     "required": false,
+     "description": "Set on a project instance: the project of its space it is installed in (its id, never its path).",
+     "bounds": "matches `^(?!(?:machine|all|any|spaces|charts|member)$)(?!.*--)[a-z][a-z0-9-]{0,30}[a-z0-9]$`",
      "when": "when `pinned` is `true`"
     },
     {
@@ -691,7 +756,7 @@
      "type": "string",
      "required": true,
      "description": "`<target>/<space or machine>/<chart>/<kind>/<local id>`, unique across machines. A proof's local id is `alive/<id>`, `ready/<n>`, `installed/<n>` (n from 1) or `part/<part id>`.",
-     "bounds": "matches `^[a-z][a-z0-9-]{0,31}/(?:machine|(?!(?:machine|all|any|spaces|charts|member)/)(?![^/]*--)[a-z][a-z0-9-]{0,30}[a-z0-9])/[a-z][a-z0-9-]{1,40}/(?:(?:agent|skill|automation|connection)/[A-Za-z0-9][A-Za-z0-9._:-]{0,63}|proof/(?:(?:alive|part)/[A-Za-z0-9][A-Za-z0-9._:-]{0,63}|(?:ready|installed)/[1-9][0-9]{0,3}))$`"
+     "bounds": "matches `^[a-z][a-z0-9-]{0,31}/(?:machine|(?!(?:machine|all|any|spaces|charts|member)/)(?![^/]*--)[a-z][a-z0-9-]{0,30}[a-z0-9])/[a-z][a-z0-9-]{1,40}(?:@[a-z][a-z0-9-]{1,31})?/(?:(?:agent|skill|automation|connection)/[A-Za-z0-9][A-Za-z0-9._:-]{0,63}|proof/(?:(?:alive|part)/[A-Za-z0-9][A-Za-z0-9._:-]{0,63}|(?:ready|installed)/[1-9][0-9]{0,3}))$`"
     },
     {
      "name": "releases.objects.title",
@@ -1026,13 +1091,22 @@
      "bounds": "matches `^(?:machine|(?!(?:machine|all|any|spaces|charts|member)$)(?![^/]*--)[a-z][a-z0-9-]{0,30}[a-z0-9])$`"
     },
     {
+     "name": "todo.project",
+     "anchor": "system-todo-project",
+     "depth": 1,
+     "type": "string",
+     "required": false,
+     "description": "Set on a todo of a project instance: the project of its space.",
+     "bounds": "matches `^(?!(?:machine|all|any|spaces|charts|member)$)(?!.*--)[a-z][a-z0-9-]{0,30}[a-z0-9]$`"
+    },
+    {
      "name": "todo.step",
      "anchor": "system-todo-step",
      "depth": 1,
      "type": "string",
      "required": true,
      "description": "A step id of the chart's install plan: `need-<id>`, `value-<id>`, `part-<id>`, `signin-<id>` or `ready-<n>`. One todo per chart and step.",
-     "bounds": "matches `^(?:(?:need|value|part|signin)-[a-z0-9][a-z0-9-]{0,63}|ready-[1-9][0-9]{0,3})$`"
+     "bounds": "matches `^(?:(?:need|value|part|signin)-[a-z0-9][a-z0-9-]{0,63}|ready-[1-9][0-9]{0,3}|project)$`"
     },
     {
      "name": "todo.title",

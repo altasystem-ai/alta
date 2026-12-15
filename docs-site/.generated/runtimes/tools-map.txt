@@ -45,4 +45,6 @@
 | `knowledge.search` |  | `alta__knowledge_search` | – |
 | `knowledge.write` |  | `alta__knowledge_write` | – |
 | `knowledge.propose` |  | `alta__knowledge_propose` | – |
+| `project.list` |  | `alta__project_list` | – |
+| `project.read` |  | `alta__project_read` | – |
 | `mcp.<server>.<tool>` |  | `{server}__{tool}` | `mcp__{server}__{tool}` |

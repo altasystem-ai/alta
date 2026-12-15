@@ -12,6 +12,14 @@ outline: [2,3]
 
 ## Exports
 
+### `projectCheck` <Badge type="info" text="function" />
+
+A check of a project instance: `space` and `project` on each check that reads the instance (an `all`, each of its).
+
+```ts
+function projectCheck<K extends { type?: unknown }>(space: string | undefined, project: string | undefined, k: K): K
+```
+
 ### `readyTitle` <Badge type="info" text="const" />
 
 The title of the step `ready-<n>`: the chart's title, then which proof it is when the chart has several.
@@ -135,6 +143,9 @@ interface PlanOptions {
   /** The space the chart is installed in (RFC 0020): the consent names it in what the chart reads of its knowledge; a
    *  space other than `default` goes in the `space` argument of the steps of its parts (their runtime names, §5). */
   space?: string;
+  /** The project of a project instance (RFC 0029 §3): its checks read that instance (`space` and `project`), its part
+   *  `project.kit` acts in that project's folder, and a generated step `project` proves the folder first. */
+  project?: string;
   /** The parts of the revision this one replaces (an upgrade, a rollback) that this chart no longer has, generated
    *  parts included (an MCP server's `mcp-<id>`), with that revision's arguments: each one whose executor has an inverse
    *  becomes a step `retire-<id>` that takes away what it made (alta-chart §15, "An upgrade takes away a removed part"). */

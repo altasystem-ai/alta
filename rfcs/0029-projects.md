@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| State | draft |
+| State | accepted |
 | Format | `alta.spaces/0.1` (`projects` on a space, new); `alta.chart/0.1` (`space.scope: "project"`, render marks `project`, `project_title`, `project_path`, new); executors `project.kit` and `project.run`, checks `project` and `project-kit` (new); Alta tools `project.list` and `project.read` (new); `alta.system/1` (`spaces[].projects`, `releases[].project`, `todo[].project`, object ids); `alta.decisions/0.1` (`project`, new); routes `/api/spaces/<space>/projects`, new |
 | Issue | none (asked by the owner on 2026-12-14) |
 | Authors | the maintainers |
@@ -374,3 +374,58 @@ Where the two say the same thing, there is one definition:
   after `TalkExists`, `TalkFull` and `TalkUnsupported`.
 - **A flow of a space** is named `<space>--<id>` in the flows library (RFC 0020, wave 3): a project chart declares no
   `flows` (`chart.project-scope`), so a project adds no third level to that name.
+
+## Implementation
+
+What this version implements, and what it does not yet.
+
+**Done.**
+
+- **The format** (`core/projects/`): `Project`, `projectsProblems` (rule `spaces.projects`), `projectPathProblem`,
+  `projectInstanceId`, `parseProjectInstanceId`; `PROJECT_KITS` with `alta-architecture` at commit
+  `db6ee958a2adf3ed27e29d21e10f9626334e45ed` (4.2.1); `chartProjectProblems` and `projectMarkProblems` (rules
+  `chart.project-scope`, `chart.project-kit`, `chart.project-mark`); `chart.space` widened to the scope `project`
+  (kinds `module` and `content` only); the render marks `project`, `project_title`, `project_path`; the check types
+  `project` and `project-kit`; rule `system.project` (`spaces[].projects`, `releases[].project`, `todo[].project`, the
+  object id `<target>/<space>/<chart>@<project>/…`, never a path). The SDK's rules with their fixes and errors anchors,
+  the JSON schemas, `docs/standards/alta-spaces-0.1.md` §9, `alta-chart-0.1.md` §3b and §9, `alta-system-1.md`,
+  `alta-runtime-0.1.md` §6, `runs-routes-checks.md`; `examples/chart-module/alta-architecture` and one refused example
+  per rule in `examples/spaces/_refused/`.
+- **The server**: the projects in the spaces file with the path rules of section 2 read on the disk (a real folder, no
+  link on the way, inside the home, not the home, not in a hidden folder of it, holding `.git`, not inside or around
+  another project in any space); the routes of section 2; a project instance's records under
+  `~/.local/state/alta/spaces/<space>/projects/<project>/charts/<chart>/`; `project` on every `/api/charts/*` route
+  (400 `ProjectMissing`, 404 for a project the space lacks); the install plan's generated step `project`; the guard and
+  the machine's document; the executor `project.kit`, the checks `project` and `project-kit`, the Alta tools
+  `project.list` and `project.read`; the command `alta project add|list|rename|remove` and `--project` on `alta
+  install` and `alta uninstall`. A space's removal plan lists the instances of its projects first.
+- **The charts**: `modules/alta-architecture` (title "Development team" / « Équipe de développement »), and `cto`
+  0.2.0, whose agent allows `project.list` and `project.read`.
+- **Tests**: `tests/projects.test.ts` (the validators, the path rules, `project.kit` against a fake kit in
+  `tests/fakes/kits` with a temporary `HOME`, the checks, `project.read` refusing another space and a secret-looking
+  file, the routes, a demo server's refusal).
+
+**Changed from the text above.**
+
+- `project.kit` undoes as `none`, not `keep`: the undo values of a part are `auto`, `command`, `archive` and `none`, and
+  `none` says the same thing (the team's files stay in the folder). No new undo value was added.
+- The model catalogue is not seeded: only the kit's tool list is, while it is still the kit's template byte for byte
+  (the kit's installer records no fingerprint for the files it writes only when missing, so the template is the
+  reference). The catalogue stays as the kit installs it; the team's orchestrator changes it.
+- The kit's marker (`agents-structure/.alta.json`) does not name its kit: the check `project-kit` reads its `version`
+  and runs the kit's own check.
+- In the test sandbox only (`ALTA_SANDBOX=1`), `ALTA_KIT_SOURCE_<KIT>` names a local folder to fetch instead of the
+  kit's address.
+- Gemini as a mind provider landed with RFC 0028: `gemini` is accepted (open question 5 is closed).
+
+**Not done yet.**
+
+- `project.run` and the capability `projects` (`--allow-projects`), with `risk.project-run`: a headless run of a
+  coding tool is still to verify on a machine (open question 2).
+- `alta.decisions/0.1` `project` (a decision or a standing agreement that names a project, RFC 0022).
+- The block `marketing-machine/site` still names a path; naming a project of the space instead is a later change of
+  that chart.
+- The pages of Alta OS (a space's projects, a project's page): they read `GET /api/spaces/<space>/projects` and the
+  machine's document as specified here.
+- `ProjectKitClash` (two kits writing the same folder, open question 4): one kit exists.
+

@@ -32,7 +32,7 @@ describe("the demo files", () => {
   it("name one space beside default, its lead and a member, and only charts of the space in its items", () => {
     const sys = json("content/demo/system.demo.json");
     expect(sys.spaces.map((s: { id: string }) => s.id)).toEqual(["default", "bakery"]);
-    expect(sys.releases.filter((r: { space: string }) => r.space === "bakery").map((r: { chart: string }) => r.chart)).toEqual(["team-lead", "marketing-machine"]);
+    expect(sys.releases.filter((r: { space: string; project?: string }) => r.space === "bakery" && r.project === undefined).map((r: { chart: string }) => r.chart)).toEqual(["team-lead", "marketing-machine"]);
     const charts = new Set(sys.releases.map((r: { chart: string }) => r.chart));
     const q = json("content/demo/decisions.demo.json");
     for (const d of [...q.open, ...q.closed]) {

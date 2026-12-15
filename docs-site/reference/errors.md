@@ -1601,6 +1601,24 @@ An agent id, an automation key, an MCP server id, a role or a flow id holds `--`
 
 **Fix:** Write one dash: `--` separates a space from a name in the runtime.
 
+### `chart.project-scope` {#chart-project-scope}
+
+A chart of scope `project` declares `agents`, `automations`, `mcp`, `flows`, `services`, `hooks`, `space.roles` or `space.uses`, or a part whose executor does not act in a project (only `project.kit` does); or a chart of space or machine scope names `project.kit`.
+
+**Fix:** Put the agents in a chart of space scope; a project chart only installs a kit (`"do": "project.kit"`).
+
+### `chart.project-kit` {#chart-project-kit}
+
+A part `project.kit` names a kit that is not in the engine's list, or its `minds` is not a list of 1 to 4 `need:<id>` of mind needs of the chart, each once.
+
+**Fix:** Name a kit of the list (`alta-architecture`); write `"minds": ["need:mind"]` with the chart's mind needs.
+
+### `chart.project-mark` {#chart-project-mark}
+
+`{{project_path}}` is written in a text the chart ships (an agent's file, a README): the path is given to executors only; or `{{project}}` or `{{project_title}}` in a chart that is not of scope project.
+
+**Fix:** Show `{{project_title}}` instead of the path; use the project marks only in a chart of scope project.
+
 ### `chart.threads` {#chart-threads}
 
 `threads` is malformed: a peer with none or two of its forms, `agent` without `chart`, a peer naming the chart itself, an empty list or more than 8 peers, a peer twice, a limit out of range, a task name malformed or used twice in the chart, `result` not `note` or `files`, `tasks` without `answer`, `limits` without `open`, or `threads` on a chart that is not installed in a space.
@@ -1659,6 +1677,12 @@ A `synced` object whose `wanted` and `seen` differ.
 
 **Fix:** Make the object `out-of-sync` with the reason of the difference, or give it the same `wanted` and `seen`.
 
+### `system.project` {#system-project}
+
+The document's `spaces[].projects` is malformed (a project listed twice, a title, axes that are not the worst of its instances'), a release or todo names a project that is not one of its space, an object id whose `<chart>@<project>` is not its release's, or a project's path is in the document.
+
+**Fix:** Fix the server that wrote it: the machine's document carries a project's id and title, never its path.
+
 ### `system.space` {#system-space}
 
 The document's `spaces` or a `space`: its shape, a space listed twice, `default` missing or not first, a release or todo of a space not listed, a role whose holder is not a release of that space, one agent holding two roles, a missing role that is held, or a space whose axes are not the worst of its releases'.
@@ -1680,6 +1704,12 @@ The spaces file is malformed: its `format`, a title (one line, 1 to 60 character
 A space id outside the grammar (a lower-case letter, then 1 to 31 lower-case letters, digits or dashes), ending with a dash, holding `--`, reserved (machine, all, any, spaces, charts, member), or listed twice.
 
 **Fix:** Choose another id, such as `atelier-nord`.
+
+### `spaces.projects` {#spaces-projects}
+
+A project of a space is malformed: its id (the grammar of a space id, reserved, listed twice in its space), its title (one line, 1 to 60 characters), its date, its path (not absolute, not normal, outside the home, the home itself or a hidden folder of it, a link, or the path of another project or inside or around one), or more than 32 projects in a space.
+
+**Fix:** Let the server write the file: `alta project add`, `alta project rename` and `alta project remove` change it.
 
 ## Flows {#standard-flow}
 

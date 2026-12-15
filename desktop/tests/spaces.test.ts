@@ -3,16 +3,17 @@
 // proposed from a title; the demo source answers the example space and refuses every change.
 import { describe, expect, it } from "vitest";
 import { addressWords } from "@alta/core/charts/chart";
-import { spaceIdFrom, spacesView, waitingCount, isSpaceId, AltaError } from "@altasystem/ui-core";
-import { DEMO_DECISIONS, DEMO_SPACE, DEMO_SYSTEM, spacesDemo } from "@altasystem/ui-core/testing";
+import { spaceIdFrom, spacesView, waitingCount, isSpaceId, AltaError, projectIdFrom, projectInstanceId } from "@altasystem/ui-core";
+import { DEMO_DECISIONS, DEMO_PROJECTS, DEMO_SPACE, DEMO_SYSTEM, spacesDemo } from "@altasystem/ui-core/testing";
 import { t as shell } from "../src/spaces/strings";
 import { t as knowledge } from "../src/spaces/strings-knowledge";
 import { t as decisions } from "../src/spaces/strings-decisions";
 import { t as threads } from "../src/spaces/strings-threads";
 import { t as instance } from "../src/spaces/strings-instance";
 import { t as add } from "../src/spaces/strings-add";
+import { t as projects } from "../src/spaces/strings-projects";
 
-const FILES = { shell, knowledge, decisions, threads, instance, add };
+const FILES = { shell, knowledge, decisions, threads, instance, add, projects };
 const W = (words: string) => `(?<![\\p{L}])(${words})(?![\\p{L}])`;
 const FR_MORE = new RegExp(`-toi${W("")}|(?<![\\p{L}])[Jj]'(?=\\p{L})|${W("[Jj]e|Ajoute|Ajoutez|Choisis|Choisissez|Crée|Créez|Écris|Écrivez|Ouvre|Ouvrez|Retire|Retirez")}`, "u");
 
@@ -60,6 +61,30 @@ describe("the list of spaces", () => {
     expect(waitingCount(null)).toBeUndefined();
     expect(waitingCount(DEMO_DECISIONS, "bakery")).toBe(2);
     expect(waitingCount(DEMO_DECISIONS, "nowhere")).toBe(0);
+  });
+});
+
+describe("the projects of a space (RFC 0029)", () => {
+  it("are the document's, each with its project instances, never a path; the space's own instances leave them out", () => {
+    const bakery = spacesView(DEMO_SYSTEM, null).spaces[1];
+    expect(bakery.projects.map(p => [p.id, p.title])).toEqual([["site", "Site"], ["app", "App"]]);
+    for (const p of bakery.projects) expect(p).not.toHaveProperty("path");
+    expect(bakery.instances.map(i => i.chart)).toEqual(["team-lead", "marketing-machine"]);
+    expect(spacesView(DEMO_SYSTEM, null).spaces[0].projects).toEqual([]);
+  });
+  it("get an id with the grammar of a space id, unique in their space; an instance is <space>/<chart>@<project>", () => {
+    expect(projectIdFrom("Site")).toBe("site");
+    expect(projectIdFrom("Site", ["site"])).toBe("site-2");
+    expect(projectIdFrom("Mon App mobile")).toBe("mon-app-mobile");
+    expect(projectInstanceId("bakery", "alta-architecture", "site")).toBe("bakery/alta-architecture@site");
+  });
+  it("the demo's source gives their folder, and refuses every change", async () => {
+    const s = spacesDemo();
+    expect((await s.projects("bakery")).map(p => p.id)).toEqual(DEMO_PROJECTS.projects.map(p => p.id));
+    expect(await s.projects("default")).toEqual([]);
+    for (const f of [() => s.addProject("bakery", { id: "api", title: "API", path: "/Users/maya/code/api" }), () => s.renameProject("bakery", "site", "Web"), () => s.removeProjectPlan("bakery", "site"), () => s.removeProject("bakery", "site", "x")]) {
+      await expect(f()).rejects.toMatchObject({ status: 403 });
+    }
   });
 });
 

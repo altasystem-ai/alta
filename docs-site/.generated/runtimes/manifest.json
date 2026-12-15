@@ -36,7 +36,8 @@
       "schedule.manage": "automations", "skills.manage": "skill_workshop", "runtime.admin": ["gateway", "openclaw"],
       "devices.use": "nodes", "canvas.draw": "canvas", "secrets.use": "secrets", "computer.use": "computer",
       "knowledge.read": "alta__knowledge_read", "knowledge.search": "alta__knowledge_search", "knowledge.write": "alta__knowledge_write",
-      "knowledge.propose": "alta__knowledge_propose", "thread.open": "alta__thread_open", "thread.read": "alta__thread_read"
+      "knowledge.propose": "alta__knowledge_propose", "thread.open": "alta__thread_open", "thread.read": "alta__thread_read",
+      "project.list": "alta__project_list", "project.read": "alta__project_read"
     },
     "mcp": "{server}__{tool}"
   },

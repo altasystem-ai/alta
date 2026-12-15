@@ -10,10 +10,11 @@
 // `#flows/<flow>/runs/<run>` a run on its graph, `…/runs/<run>/engine` on the engine's own page, `…/runs/<run>/step/<key>`
 // on its graph with that instance open (a row of "Waiting for an answer"). Ids are encoded as URI components.
 //
-// Spaces: `#spaces` the list; `#spaces/<space>` one space on its tab Team, `…/knowledge`, `…/decisions`, `…/threads`
-// its other tabs; `…/knowledge/<document>` a document, `…/threads/<thread>` a thread, `…/decisions/<decision>` a
-// decision open (its id URI-encoded); `…/agents/<chart>` the page of one instance, `…/agents/<chart>/<view>` that page on
-// one of the tabs its chart declares (alta-os-extension-0.1); `…/add` and `…/add/<chart>` adding a chart to the space. `#decisions` every decision that waits, all spaces, and `#decisions/<decision>` one open.
+// Spaces: `#spaces` the list; `#spaces/<space>` one space on its tab Team, `…/projects`, `…/knowledge`, `…/decisions`,
+// `…/threads` its other tabs; `…/knowledge/<document>` a document, `…/threads/<thread>` a thread, `…/decisions/<decision>`
+// a decision open (its id URI-encoded); `…/agents/<chart>` the page of one instance, `…/agents/<chart>/<view>` that page
+// on one of the tabs its chart declares (alta-os-extension-0.1); `…/projects/<project>` the page of one project; `…/add`
+// and `…/add/<chart>` adding a chart to the space, `…/projects/<project>/add[/<chart>]` to a project. `#decisions` every decision that waits, all spaces, and `#decisions/<decision>` one open.
 export const PAGES = ["setup", "system", "charts", "flows", "spaces", "decisions", "apps", "app"] as const;
 export type Page = (typeof PAGES)[number];
 export const pageOf = (hash: string): Page => {
@@ -77,32 +78,36 @@ export function appRouteOf(hash: string): AppRoute | undefined {
 export const appHash = (r: AppRoute) => `#app/${r.app}${r.nav ? `/${r.nav}` : ""}`;
 
 /** The tabs of one space. */
-export const SPACE_TABS = ["team", "knowledge", "decisions", "threads"] as const;
+export const SPACE_TABS = ["team", "projects", "knowledge", "decisions", "threads"] as const;
 export type SpaceTab = (typeof SPACE_TABS)[number];
 /**
  * What `#spaces…` opens: the list; one space on a tab, maybe with one document, thread or decision open; the page of
- * one instance; or adding a chart to the space (maybe one chart picked).
+ * one instance; the page of one project (RFC 0029); or adding a chart to the space or to one of its projects (maybe
+ * one chart picked).
  */
 export type SpacesRoute =
   | { view: "list" }
   | { view: "space"; space: string; tab: SpaceTab; doc?: string; thread?: string; decision?: string }
   | { view: "instance"; space: string; chart: string; tab?: string }
-  | { view: "add"; space: string; chart?: string };
+  | { view: "project"; space: string; project: string }
+  | { view: "add"; space: string; chart?: string; project?: string };
 const SPACE_SEG = "([a-z][a-z0-9-]{1,31})";
 const CHART_SEG = "([a-z0-9][a-z0-9-]{0,63})";
 /** The id of a view a chart declares (alta-os-extension-0.1: OS_VIEW_ID). */
 const VIEW_SEG = "([a-z][a-z0-9-]{0,31})";
-const SPACES = new RegExp(`^#spaces(?:/${SPACE_SEG}(?:/(?:(knowledge|threads|decisions)(?:/${SEG})?|agents/${CHART_SEG}(?:/${VIEW_SEG})?|(add)(?:/${CHART_SEG})?|team))?)?/?$`);
+const SPACES = new RegExp(`^#spaces(?:/${SPACE_SEG}(?:/(?:(knowledge|threads|decisions)(?:/${SEG})?|projects(?:/${SPACE_SEG}(?:/(add)(?:/${CHART_SEG})?)?)?|agents/${CHART_SEG}(?:/${VIEW_SEG})?|(add)(?:/${CHART_SEG})?|team))?)?/?$`);
 /** The spaces route of a hash; undefined when the hash is not a spaces one. A spaces hash this page does not know: the list. */
 export function spacesRouteOf(hash: string): SpacesRoute | undefined {
   const m = SPACES.exec(hash);
   if (!m) return pageOf(hash) === "spaces" ? { view: "list" } : undefined;
-  const [, space, tab, item, chart, view, add, addChart] = m;
+  const [, space, tab, item, project, projectAdd, projectChart, chart, view, add, addChart] = m;
   if (!space) return { view: "list" };
+  if (project) return projectAdd ? { view: "add", space, project, ...(projectChart ? { chart: projectChart } : {}) } : { view: "project", space, project };
+  if (/^#spaces\/[^/]+\/projects\/?$/.test(hash)) return { view: "space", space, tab: "projects" };
   if (chart) return { view: "instance", space, chart, ...(view ? { tab: view } : {}) };
   if (add) return { view: "add", space, ...(addChart ? { chart: addChart } : {}) };
   if (!tab) return { view: "space", space, tab: "team" };
-  const t = tab as Exclude<SpaceTab, "team">;
+  const t = tab as "knowledge" | "threads" | "decisions";
   const one = dec(item);
   if (item !== undefined && one === undefined) return { view: "space", space, tab: t };
   const key = t === "knowledge" ? "doc" : t === "threads" ? "thread" : "decision";
@@ -114,8 +119,10 @@ export function spacesHash(r: SpacesRoute): string {
   if (r.view === "list") return "#spaces";
   const base = `#spaces/${r.space}`;
   if (r.view === "instance") return `${base}/agents/${r.chart}${r.tab ? `/${r.tab}` : ""}`;
-  if (r.view === "add") return `${base}/add${r.chart ? `/${r.chart}` : ""}`;
+  if (r.view === "project") return `${base}/projects/${r.project}`;
+  if (r.view === "add") return `${r.project ? `${base}/projects/${r.project}` : base}/add${r.chart ? `/${r.chart}` : ""}`;
   if (r.tab === "team") return base;
+  if (r.tab === "projects") return `${base}/projects`;
   const one = r.tab === "knowledge" ? r.doc : r.tab === "threads" ? r.thread : r.decision;
   return `${base}/${r.tab}${one !== undefined ? `/${e(one)}` : ""}`;
 }

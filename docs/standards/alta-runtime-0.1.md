@@ -619,9 +619,11 @@ runtime's own.
 | `knowledge.search` | list and search the documents of its space | | | | | | |
 | `knowledge.write` | add a document of a kind its chart declares, or `owner.said` | | | | | | |
 | `knowledge.propose` | propose a text for a block its chart declares; only the owner confirms | | | | | | |
+| `project.list` | list the projects of its space, their kit and instances; never a path ([alta-spaces-0.1](alta-spaces-0.1.md) §9) | | | | | | |
+| `project.read` | read one thing of a project of its space (backlog, decisions, reports, questions, models, git), read only, bounded | | | | | | |
 | `mcp.<server>.<tool>` | a tool of an MCP server (`[a-z0-9][a-z0-9_-]*` each) | | | | | | `{server}__{tool}` |
 
-**Alta's own server.** The four `knowledge.*` tools (alta-knowledge-0.1 §4), `thread.open` and `thread.read` are
+**Alta's own server.** The four `knowledge.*` tools (alta-knowledge-0.1 §4), `thread.open`, `thread.read`, `project.list` and `project.read` are
 served by Alta's own MCP server of the agent's chart instance (`ALTA_SERVED`, `core/runtimes/tools.ts`, each with its
 MCP name: `knowledge_read`, `thread_open`…), beside its `mcp.alta.event_emit` and `mcp.alta.event_names`. A manifest
 with an MCP pattern maps each to that tool of the server `alta` (OpenClaw `alta__knowledge_read`, Hermes

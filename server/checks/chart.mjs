@@ -31,7 +31,7 @@ export default async function chart(k, env, via = "") {
   const id = String(k.id ?? "");
   if (!ID.test(id)) return { status: "unverifiable", detail: "chart: not a chart id" };
   const home = env?.home ?? HOME;
-  const r = readJson(releaseFile(id, { home, space: k.space ?? env?.space }));
+  const r = readJson(releaseFile(id, { home, space: k.space ?? env?.space, project: k.project ?? env?.project }));
   if (!r || r.chart !== id || typeof r.version !== "string") return { status: "fail", detail: `the chart ${id} is not installed${via}` };
   if (k.undone !== undefined) {
     const step = String(k.undone);

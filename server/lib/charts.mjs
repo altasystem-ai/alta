@@ -4,6 +4,9 @@
 //                                                    digest, values, installedAt, conditions, folder }
 //   ~/.local/state/alta/spaces/<space>/charts/<id>/release.json   an instance of a chart of space scope in one space
 //                                                    (RFC 0020 §2, §3): the same record, `space` its space id
+//   ~/.local/state/alta/spaces/<space>/projects/<project>/charts/<id>/release.json   a project instance (RFC 0029 §2):
+//                                                    the same record with `space` and `project`; its scope word inside
+//                                                    the server is `<space>@<project>` (server/spaces/paths.mjs)
 //   ~/.local/state/alta/services/<id>.json           { id, owner, label, port, since }   one owner per service
 //   ~/.local/share/archive/<date>/                   where anything replaced or removed goes (never deleted)
 //
@@ -17,7 +20,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, resolve, sep } from "node:path";
 import { HOME } from "./paths.mjs";
 import { core } from "./core.mjs";
-import { DEFAULT_SPACE, spaceState } from "../spaces/paths.mjs";
+import { DEFAULT_SPACE, isProjectScope, projectScope, projectState, scopeParts, spaceOfScope, spaceState } from "../spaces/paths.mjs";
 import { spaceBindings } from "../spaces/store.mjs";
 
 const N = await core("charts/needs.ts");
@@ -36,14 +39,22 @@ export const MACHINE = SP.MACHINE_SCOPE;
  * The folder of the release records of one scope: `machine`, or a space id. `home`: the home folder read (this
  * server's own by default; a reader given a home in its call, as Alta's MCP server and the tests do, passes it).
  */
-export const chartsDir = (scope, home = HOME) => (scope === MACHINE ? join(home, ".local/state/alta/charts") : join(spaceState(scope, home), "charts"));
-/** The scopes the server reads releases from, the machine first: `machine`, then each space folder on disk. */
+export const chartsDir = (scope, home = HOME) => {
+  if (scope === MACHINE) return join(home, ".local/state/alta/charts");
+  const { space, project } = scopeParts(scope);
+  return project ? join(projectState(space, project, home), "charts") : join(spaceState(space, home), "charts");
+};
+/**
+ * The scopes the server reads releases from, the machine first: `machine`, then each space folder on disk, each
+ * followed by the project instances' scopes of that space (`<space>@<project>`, RFC 0029 §2).
+ */
 export function scopes(home = HOME) {
   let dirs = [];
   try { dirs = readdirSync(join(home, ".local/state/alta/spaces")).filter(SP.isSpaceId).sort((a, b) => (a === DEFAULT_SPACE ? -1 : b === DEFAULT_SPACE ? 1 : a < b ? -1 : 1)); } catch {}
-  return [MACHINE, ...(dirs.includes(DEFAULT_SPACE) ? [] : [DEFAULT_SPACE]), ...dirs];
+  const projects = space => { try { return readdirSync(join(spaceState(space, home), "projects")).filter(SP.isSpaceId).sort().map(p => projectScope(space, p)); } catch { return []; } };
+  return [MACHINE, ...(dirs.includes(DEFAULT_SPACE) ? [] : [DEFAULT_SPACE]), ...dirs.flatMap(d => [d, ...projects(d)])];
 }
-const isScopeWord = x => x === MACHINE || SP.isSpaceId(x);
+const isScopeWord = x => x === MACHINE || SP.isSpaceId(x) || isProjectScope(x);
 /** The release record of `id` in exactly one scope (no fallback to another scope), or null. */
 export function readRelease(id, scope, home = HOME) {
   if (!CHART_ID.test(String(id ?? "")) || !isScopeWord(scope)) return null;
@@ -110,7 +121,7 @@ export function ownerSetup({ picked, localOnly, except, space } = {}) {
   const answers = readJson(answersPath()) ?? {};
   const connected = [...new Set(instances().filter(x => x.id !== except).flatMap(x => Object.values(readRecord(x.id, x.scope)?.bindings ?? {})).filter(x => typeof x === "string"))];
   // In a space, rule 4 of `bind` reads the space's choice of a kind before the owner's (RFC 0020 §9).
-  const own = space && space !== MACHINE ? spaceBindings(space) : {};
+  const own = space && space !== MACHINE ? spaceBindings(spaceOfScope(space)) : {};
   return { owner: { ...N.ownerFromAnswers(answers), ...own }, connected, ...(localOnly ? { localOnly: true } : {}), ...(picked && typeof picked === "object" ? { picked } : {}) };
 }
 
@@ -189,6 +200,7 @@ export function machineKeys() {
 export function releaseBindings(chart, r, host) {
   const kept = r?.bindings ?? {};
   if (chart?.kind !== "system") return N.bind(chart, ownerSetup({ picked: kept, except: chart?.id, space: r?.space }), host);
+
   const own = Object.values(kept).filter(x => typeof x === "string");
   const w = ownerSetup({ picked: kept, except: chart.id });
   const owner = Object.fromEntries(Object.entries(w.owner ?? {}).filter(([, p]) => !own.includes(p)));
@@ -288,7 +300,12 @@ export function archiveSlot(sub) {
 
 /** The folder of the archive under which an instance's removal keeps what it takes away (its release record, its
  *  history, its agents' workspaces): `alta-charts/<id>`, or `spaces/<space>/alta-charts/<id>` outside `default`. */
-export const releaseArchiveSub = (id, scope) => (scope === MACHINE || scope === DEFAULT_SPACE ? `alta-charts/${id}` : `spaces/${scope}/alta-charts/${id}`);
+export const releaseArchiveSub = (id, scope) => {
+  if (scope === MACHINE || scope === DEFAULT_SPACE) return `alta-charts/${id}`;
+  // A project instance (RFC 0029 §3): under its space, then its project.
+  const { space, project } = scopeParts(scope);
+  return project ? `spaces/${space}/projects/${project}/alta-charts/${id}` : `spaces/${space}/alta-charts/${id}`;
+};
 
 /**
  * Today's folder of the archive of an installed chart's instance (alta-chart §15): { dir (absolute), shown (`~/…`) },

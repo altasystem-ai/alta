@@ -52,6 +52,9 @@ export const TABLE = {
   database: "database.mjs",
   // An instance's Alta server is connected: a token held, the runtime holds the server (RFC 0020 §6).
   "alta-mcp": "alta-mcp.mjs",
+  // A project's folder is a git work tree; a kit is in place in it (RFC 0029 §4).
+  project: "project.mjs",
+  "project-kit": "project-kit.mjs",
 };
 // The checks the bound runtime answers through its adapter (server/runtimes/route.mjs): agent, channel, config,
 // identity, mcp, model, permission, skill, runtime, transcription.

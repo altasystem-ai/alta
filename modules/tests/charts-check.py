@@ -5,7 +5,8 @@ when it installs them (engine/lib/alta_chart.py):
 
 FAIL: a chart that is not JSON or not alta.chart/0.1, an id that is not its folder name, a version that is not semver,
 a kind other than module or package (or agent or team: the chart of a space, installed by the owner's server, never by
-alta-bootstrap), a required chart (requires.charts) that does not exist (alta-os is the engine's own
+alta-bootstrap), a project chart (space.scope "project", RFC 0029: installed into one project's folder by the owner's
+server) that ships an install script or a kind other than module, a required chart (requires.charts) that does not exist (alta-os is the engine's own
 chart, engine/chart.json), a package a module uses (package.module.packages) that has no package chart, a ready module
 that requires a draft one, a dependency cycle, an install/check script missing, not executable or outside its folder,
 a folder at the root with module files but no chart. Exit 0 = no FAIL. Python 3.9+, standard library only.
@@ -60,6 +61,11 @@ def main(repo):
             fail(f"{name}: version {c.get('version')!r} is not semver")
         if c.get("kind") not in ("module", "package", "agent", "team"):
             fail(f"{name}: kind {c.get('kind')!r} (a modules folder holds modules, packages, and the agent and team charts of a space)")
+        if (c.get("space") or {}).get("scope") == "project":
+            if c.get("kind") != "module":
+                fail(f"{name}: a project chart is a module (RFC 0029)")
+            if (c.get("package") or {}).get("scripts"):
+                fail(f"{name}: a project chart ships no install script: the server installs its kit (project.kit)")
         charts[name] = c
     known = set(charts) | {"alta-os", "core-agents"}
     mods = {k: c for k, c in charts.items() if c.get("kind") == "module"}
@@ -105,7 +111,8 @@ def main(repo):
     ready = sum(1 for c in mods.values() if (c.get("status") or "ready") == "ready")
     pkgs = sum(1 for c in charts.values() if c.get("kind") == "package")
     spaced = sum(1 for c in charts.values() if c.get("kind") in ("agent", "team"))
-    print(f"OK charts: {len(mods)} modules ({ready} ready), {pkgs} packages, {spaced} charts of a space")
+    projects = sum(1 for c in charts.values() if (c.get("space") or {}).get("scope") == "project")
+    print(f"OK charts: {len(mods)} modules ({ready} ready, {projects} per project), {pkgs} packages, {spaced} charts of a space")
 
 
 if __name__ == "__main__":
