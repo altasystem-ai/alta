@@ -401,6 +401,14 @@ export function buildDocument({ target, at, repair = S.DEFAULT_REPAIR_POLICY, al
     return S.withAxes({ chart: id, space: scope, ...(project ? { project } : {}), version: record.version, revision: record.revision, ...(record.pinned === true ? { pinned: true } : {}), ...(observedRevision !== undefined ? { observedRevision } : {}), target, objects });
   });
 
+  // A bundle's members (RFC 0037): each one's instance here, read from the releases above.
+  for (const { record, raw, chart } of releases) {
+    const c = raw ?? chart;
+    if (c?.kind !== "bundle") continue;
+    const row = docReleases.find(x => x.chart === record.chart && x.project === undefined && x.space === spaceOfScope(S.releaseScope(c, record)));
+    if (row) row.members = S.bundleMemberStates((c.requires?.charts ?? []).filter(m => typeof m?.id === "string"), row.space, docReleases);
+  }
+
   // What is left to do (RFC 0004 §6, core/system/todo.ts): the guard's stops and requests, the differences, the
   // unfinished install steps, as steps of each chart's install quest.
   const todo = T.todos([...releases].filter(r => r.chart).sort((a, b) => (a.record.chart < b.record.chart ? -1 : 1)).map(({ record, chart, raw, chosen }) => {

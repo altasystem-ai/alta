@@ -33,7 +33,7 @@ function agentSkills(chart: { agents?: unknown; skills?: unknown }, agent: unkno
 ### `ChartKind` <Badge type="info" text="type" />
 
 ```ts
-type ChartKind = "agent" | "team" | "module" | "package" | "skill" | "system" | "runtime" | "content";
+type ChartKind = "agent" | "team" | "module" | "package" | "skill" | "system" | "runtime" | "content" | "bundle";
 ```
 
 ### `CHART_KINDS` <Badge type="info" text="const" />
@@ -553,7 +553,7 @@ interface ChartEnv {
   /** The name of the folder that holds chart.json (must equal the id). */
   folder?: string;
   /** Other charts known (installed, or of the same catalog): for cycles of `requires.charts` and services. */
-  others?: readonly Pick<Chart, "id" | "requires" | "services">[];
+  others?: readonly (Pick<Chart, "id" | "requires" | "services"> & Partial<Pick<Chart, "kind" | "version" | "space" | "hooks" | "agents">>)[];
   /** The owner's private keyword list (one expression per line of their local file), applied to a shareable chart. */
   privacyKeywords?: readonly RegExp[];
 }

@@ -845,6 +845,82 @@
      "when": "when `pinned` is `true`"
     },
     {
+     "name": "releases.members",
+     "anchor": "system-releases-members",
+     "depth": 1,
+     "type": "object[]",
+     "required": false,
+     "description": "A bundle's members (RFC 0037): each chart it lists, whether this machine has its instance in the bundle's space, and that instance's version and axes. Absent for any other chart.",
+     "when": "when `pinned` is `true`"
+    },
+    {
+     "name": "releases.members.chart",
+     "anchor": "system-releases-members-chart",
+     "depth": 2,
+     "type": "string",
+     "required": true,
+     "description": "The member's chart id.",
+     "bounds": "matches `^[a-z][a-z0-9-]{1,40}$`",
+     "when": "when `optional` is `true`"
+    },
+    {
+     "name": "releases.members.optional",
+     "anchor": "system-releases-members-optional",
+     "depth": 2,
+     "type": "true",
+     "required": false,
+     "description": "`true` when the bundle lists it as optional; absent otherwise."
+    },
+    {
+     "name": "releases.members.installed",
+     "anchor": "system-releases-members-installed",
+     "depth": 2,
+     "type": "boolean",
+     "required": true,
+     "description": "`true` when its instance is here (in the bundle's space, or in the machine scope).",
+     "when": "when `optional` is `true`"
+    },
+    {
+     "name": "releases.members.version",
+     "anchor": "system-releases-members-version",
+     "depth": 2,
+     "type": "string",
+     "required": false,
+     "description": "The version of its instance, when installed.",
+     "bounds": "matches `^\\d+\\.\\d+\\.\\d+([-+][0-9a-zA-Z.-]+)?$`",
+     "when": "when `optional` is `true`"
+    },
+    {
+     "name": "releases.members.sync",
+     "anchor": "system-releases-members-sync",
+     "depth": 2,
+     "type": "enum",
+     "required": false,
+     "description": "Its instance's sync, when installed.",
+     "values": [
+      "synced",
+      "out-of-sync",
+      "unknown"
+     ],
+     "when": "when `optional` is `true`"
+    },
+    {
+     "name": "releases.members.health",
+     "anchor": "system-releases-members-health",
+     "depth": 2,
+     "type": "enum",
+     "required": false,
+     "description": "Its instance's health, when installed.",
+     "values": [
+      "healthy",
+      "progressing",
+      "degraded",
+      "missing",
+      "unknown"
+     ],
+     "when": "when `optional` is `true`"
+    },
+    {
      "name": "releases.objects",
      "anchor": "system-releases-objects",
      "depth": 1,

@@ -137,7 +137,7 @@ Règle <ErrorRef id="chart.kind" />. Le message liste les sortes ; chacune deman
 FAIL my-agent (chart)
      runs on: openclaw, hermes (without agents[0].permissions.tools.allow[0], agents[0].permissions.tools.allow[1])
      error: kind: The kind is unknown, or the chart lacks a section its kind must have (or has one it must not). [chart.kind]
-       fix: Use agent, team, module, package, skill, system, runtime or content, with the sections the message names (a content chart carries one extension at least).
+       fix: Use agent, team, module, package, skill, system, runtime, content or bundle, with the sections the message names (a content chart carries one extension at least).
        docs: https://docs.altasystem.ai/reference/errors#chart-kind
      warning: source: The source still holds placeholders (zeros). [chart.source-placeholder]
        fix: Replace them with the commit git prints and the digest alta package prints.

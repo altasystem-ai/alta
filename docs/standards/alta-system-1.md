@@ -228,6 +228,7 @@ reason of a difference has English and French words in `content/copy/<lang>/syst
 | `revision` | yes | the release record's revision, an integer from 1 |
 | `pinned` | no | `true` when the release is pinned; absent otherwise |
 | `observedRevision` | no | the revision the runtime's objects carry, an integer from 1, **only** when it is not `revision` |
+| `members` | no | a bundle's members (RFC 0037): one entry per chart it lists, in its order, `{ chart, optional?, installed, version?, sync?, health? }`; `installed` says whether the machine has that chart's instance in the bundle's space (or the machine scope), and then its version and axes. Absent for any other chart |
 | `target` | yes | the machine the release is on (section 5) |
 | `sync`, `health` | yes | the roll-up of its objects (below) |
 | `objects` | yes | what the release put on the machine (section 4), possibly empty |

@@ -42,6 +42,8 @@ interface ChartListing {
   resources?: Resources;
   /** The charts installed first (`requires.charts`), in order; `optional`: only when the owner wants it. */
   comesWith: { id: string; optional?: true }[];
+  /** A bundle (RFC 0037): how many charts it installs in one go, its members being `comesWith`. Absent for any other chart. */
+  pack?: number;
   /** What it connects, by sign-in: its executor and, for a sign-in tool, the tool. */
   /** Each sign-in, with the name of the service it opens (`service`) when the chart lists it. */
   signins: { id: string; use: string; tool?: string; flow?: string; service?: string }[];

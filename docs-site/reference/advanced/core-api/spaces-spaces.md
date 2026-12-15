@@ -299,7 +299,7 @@ const MACHINE_KINDS = ["system", "runtime", "package", "skill"] as const
 The kinds whose default scope is a space.
 
 ```ts
-const SPACE_KINDS = ["agent", "team"] as const
+const SPACE_KINDS = ["agent", "team", "bundle"] as const
 ```
 
 ### `SCOPES` <Badge type="info" text="const" />

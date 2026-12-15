@@ -528,6 +528,56 @@
             ],
             "description": "The worst health of its objects: `degraded`, then `missing`, `progressing`, `unknown`, `healthy`; `unknown` with no object."
           },
+          "members": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "chart": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9-]{1,40}$",
+                  "description": "The member's chart id."
+                },
+                "optional": {
+                  "const": true,
+                  "description": "`true` when the bundle lists it as optional; absent otherwise."
+                },
+                "installed": {
+                  "type": "boolean",
+                  "description": "`true` when its instance is here (in the bundle's space, or in the machine scope)."
+                },
+                "version": {
+                  "type": "string",
+                  "pattern": "^\\d+\\.\\d+\\.\\d+([-+][0-9a-zA-Z.-]+)?$",
+                  "description": "The version of its instance, when installed."
+                },
+                "sync": {
+                  "enum": [
+                    "synced",
+                    "out-of-sync",
+                    "unknown"
+                  ],
+                  "description": "Its instance's sync, when installed."
+                },
+                "health": {
+                  "enum": [
+                    "healthy",
+                    "progressing",
+                    "degraded",
+                    "missing",
+                    "unknown"
+                  ],
+                  "description": "Its instance's health, when installed."
+                }
+              },
+              "required": [
+                "chart",
+                "installed"
+              ],
+              "additionalProperties": false
+            },
+            "description": "A bundle's members (RFC 0037): each chart it lists, whether this machine has its instance in the bundle's space, and that instance's version and axes. Absent for any other chart."
+          },
           "objects": {
             "type": "array",
             "items": {
