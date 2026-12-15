@@ -89,7 +89,7 @@ test.describe("on the demo machine", () => {
     await expect(page.locator('[data-part="later-box"] [data-part="refused"]')).toContainText("Refused by the server: turned off");
     // A block is confirmed in the space's knowledge; a to-do is done in Setup.
     await page.goto(demo(`#spaces/bakery/decisions/${encodeURIComponent("block:bakery:audience")}`));
-    await expect(page.locator('[data-part="block"] a')).toHaveAttribute("href", "#spaces/bakery/knowledge");
+    await expect(page.locator('[data-part="block-open"]')).toHaveAttribute("href", "#spaces/bakery/knowledge");
     await page.goto(demo(`#decisions/${encodeURIComponent("todo:machine/briefing:ready-1")}`));
     await expect(page.locator('[data-part="todo"] a')).toHaveAttribute("href", "#setup/briefing/ready-1");
     // A closed one says how it closed; an unknown one says so.
