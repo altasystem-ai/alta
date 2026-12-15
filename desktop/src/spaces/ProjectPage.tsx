@@ -61,8 +61,10 @@ function ProjectView(p: ProjectProps & { project: ProjectRow; back: ReactNode })
   const folder = folders?.find(f => f.id === project.id);
   const catalogSource = useMemo<SpaceCatalogSource>(() => (example || session.demo ? spaceCatalogDemo() : spaceCatalogSource({ token: session.token })), [example, session]);
   const { charts, error } = useCatalog(catalogSource, space.id, project.id);
-  const offer = useMemo(() => (charts ? addRows(charts, space.id, project.id).filter(r => !project.instances.some(i => i.chart === r.id)) : undefined), [charts, space.id, project]);
-  const titleOf = (chart: string) => { const c = charts?.find(x => x.id === chart); return c?.title ? said(c.title, lang) : chart; };
+  const made = useMemo(() => (charts ? addRows(charts, space.id, project.id) : undefined), [charts, space.id, project.id]);
+  const offer = useMemo(() => made?.filter(r => !project.instances.some(i => i.chart === r.id)), [made, project]);
+  /** A chart's title as the catalog gives it; undefined when the catalog does not have it (its id is shown). */
+  const titleOf = (chart: string) => { const c = charts?.find(x => x.id === chart); return c?.title ? said(c.title, lang) : undefined; };
   return (
     <Frame id="space-project">
       {back}
@@ -92,8 +94,8 @@ function ProjectView(p: ProjectProps & { project: ProjectRow; back: ReactNode })
                 {project.instances.map(i => (
                   <li key={i.chart} data-chart={i.chart}>
                     <span className="instance-main">
-                      <strong>{titleOf(i.chart)}</strong>
-                      <span className="instance-small">{i.chart} · {t(lang, "charts.version", { version: i.version })}</span>
+                      <strong>{titleOf(i.chart) ?? i.chart}</strong>
+                      <span className="instance-small">{titleOf(i.chart) ? `${i.chart} · ` : ""}{t(lang, "charts.version", { version: i.version })}</span>
                     </span>
                     <span className="instance-side"><span className="spaces-dot" data-health={i.health} aria-hidden="true" />{statusWord("health", i.health, lang)}</span>
                   </li>
@@ -105,7 +107,7 @@ function ProjectView(p: ProjectProps & { project: ProjectRow; back: ReactNode })
             <h2 className="threads-section">{t(lang, "charts.offer")}</h2>
             {error !== undefined ? <p className="spaces-refused" role="alert">{t(lang, "charts.failed", { error: String((error as Error)?.message ?? error) })}</p>
               : !offer ? <p aria-busy="true">{t(lang, "charts.reading")}</p>
-              : offer.length === 0 ? <p>{t(lang, "charts.offerNone")}</p>
+              : offer.length === 0 ? <p>{t(lang, made?.length ? "charts.offerAll" : "charts.offerNone")}</p>
               : (
                 <ul className="instance-rows">
                   {offer.map(r => (
@@ -128,7 +130,7 @@ function ProjectView(p: ProjectProps & { project: ProjectRow; back: ReactNode })
           <section className="instance-section" data-part="folder" aria-label={t(lang, "page.folder")}>
             <h2 className="threads-section">{t(lang, "page.folder")}</h2>
             <dl className="spaces-rows">
-              <div><dt>{t(lang, "page.folder")}</dt><dd data-part="path">{folder ? <code className="space-project-path">{folder.path}</code> : folders === undefined ? "…" : <span className="spaces-muted">{t(lang, "page.folderHidden")}</span>}</dd></div>
+              <div><dt>{t(lang, "page.path")}</dt><dd data-part="path">{folder ? <code className="space-project-path">{folder.path}</code> : folders === undefined ? "…" : <span className="spaces-muted">{t(lang, "page.folderHidden")}</span>}</dd></div>
               {folder && <div><dt>{t(lang, "page.created")}</dt><dd>{fullDate(folder.createdAt, lang)}</dd></div>}
             </dl>
             <p className="instance-small space-project-note">{t(lang, "page.folderNote")}</p>
@@ -153,7 +155,6 @@ function TeamSection({ lang, project }: { lang: Lang; project: ProjectRow }) {
             <div><dt>{t(lang, "team.reports")}</dt><dd data-part="team-reports"><span className="spaces-muted">{t(lang, "row.notRead")}</span></dd></div>
             <div><dt>{t(lang, "team.questions")}</dt><dd data-part="team-questions"><span className="spaces-muted">{t(lang, "row.notRead")}</span></dd></div>
           </dl>
-          <p className="instance-small" data-part="team-not-read">{t(lang, "team.notRead")}</p>
           <div className="space-project-ask">
             <button type="button" className="spaces-button" data-part="ask-model" disabled aria-describedby="project-ask-note">{t(lang, "team.ask")}</button>
             <p className="instance-small" id="project-ask-note">{t(lang, "team.askNote")}</p>
@@ -197,7 +198,8 @@ function RemoveProject({ lang, source, space, project, onCancel, onDone }: Proje
     if (plan && await send(() => source.removeProject(space.id, project.id, plan.digest))) onDone();
   };
   return (
-    <Panel title={t(lang, "remove.title", { title: project.title })} label={t(lang, "remove.title", { title: project.title })}>
+    <Panel title={t(lang, "remove.title", { title: project.title })} label={t(lang, "remove.title", { title: project.title })}
+      lead={<p className="spaces-panel-lead" data-part="folder-stays"><strong>{t(lang, "remove.folder")}</strong></p>}>
       {planRefused !== undefined ? (
         <>
           <ProjectRefused lang={lang} e={planRefused} />
@@ -213,7 +215,6 @@ function RemoveProject({ lang, source, space, project, onCancel, onDone }: Proje
             </>
           )}
           <p>{t(lang, "remove.leave")}</p>
-          <p data-part="folder-stays"><strong>{t(lang, "remove.folder")}</strong></p>
           <ProjectRefused lang={lang} e={refused} />
           <div className="spaces-form-acts">
             <button type="button" className="spaces-button spaces-danger" onClick={remove} disabled={busy}>{busy ? t(lang, "act.sending") : t(lang, "remove.submit", { title: project.title })}</button>

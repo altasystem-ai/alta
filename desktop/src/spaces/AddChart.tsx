@@ -120,10 +120,13 @@ function ChartCard({ lang, row, space, project, example, full }: { lang: Lang; r
     <article className="space-add-card" data-role={row.role}>
       <header className="space-add-head">
         <Title className="space-add-title">{said(row.title, lang)}</Title>
-        <span className="space-member-role" data-lead={row.role === "lead" || undefined} data-part="role">
-          {t(lang, row.role === "lead" ? "role.lead" : "role.member")}
-          {row.roles.some(r => r !== "lead") ? ` · ${t(lang, "role.words", { roles: row.roles.filter(r => r !== "lead").join(", ") })}` : ""}
-        </span>
+        {/* A chart made for a project holds no role in the space (RFC 0029 §3). */}
+        {!project && (
+          <span className="space-member-role" data-lead={row.role === "lead" || undefined} data-part="role">
+            {t(lang, row.role === "lead" ? "role.lead" : "role.member")}
+            {row.roles.some(r => r !== "lead") ? ` · ${t(lang, "role.words", { roles: row.roles.filter(r => r !== "lead").join(", ") })}` : ""}
+          </span>
+        )}
       </header>
       {row.summary && <p className="space-add-summary">{said(row.summary, lang)}</p>}
       <dl className="spaces-rows">

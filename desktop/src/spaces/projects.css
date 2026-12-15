@@ -16,3 +16,4 @@
 .space-project-team { margin-top: 12px; }
 .space-project-ask { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin-top: 14px; }
 .space-project-ask p { margin: 0; max-width: 62ch; }
+#space-project [data-part="folder"] .spaces-rows > div { grid-template-columns: 72px minmax(0, 1fr); }
