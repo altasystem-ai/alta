@@ -75,6 +75,17 @@ export function talkOfInstance(talk: readonly Talk[] | undefined, lead: boolean,
   return Object.fromEntries(Object.entries(bindings).filter(([, b]) => b.kind === "channel" && b.provider === g.provider && (b.status === "bound" || b.status === "connect" || b.status === "choose")).map(([n]) => [n, g.id]));
 }
 
+/**
+ * The release's `talk` after its channel need `need` moved to `provider` (a provider change, RFC 0020 §8): that need
+ * goes to the first group of its space for the instance's role (`talkFor`) among the groups of the new provider, and to
+ * no group when the space has none of it. The other needs keep theirs.
+ */
+export function talkAfterChange(talk: readonly Talk[] | undefined, lead: boolean, kept: Readonly<Record<string, string>> | undefined, need: string, provider: string): Record<string, string> {
+  const { [need]: _was, ...rest } = kept ?? {};
+  const g = talkFor((talk ?? []).filter(x => x.provider === provider), lead);
+  return g ? { ...rest, [need]: g.id } : rest;
+}
+
 /** The file of a machine where the owner never made a space: `default` alone. */
 export const defaultSpaces = (createdAt: string, title: string = DEFAULT_SPACE_TITLE.en): Spaces =>
   ({ format: SPACES_FORMAT, spaces: [{ id: DEFAULT_SPACE, title, createdAt }] });
