@@ -127,7 +127,7 @@ A chart says its scope and the roles of its agents in its field `space` ([alta-c
   `parseInstanceId`). A space holds one instance of a chart id at most.
 - A role is held by one agent of a space at most, and an agent holds one role at most. A chart that `requires` a role
   waits until another instance of its space holds it.
-- **The machine's main agent holds a role of `default`** (RFC 0031). When the installed machine chart (kind `system`)
+- **The machine's main agent holds a role of `default`** (RFC 0032). When the installed machine chart (kind `system`)
   says `main.roles: { "default": "<role>" }`, the functions below read the instances of `default` with the main agent
   first, as the holder of that role (`mainHolder`: `{ chart: <machine chart>, agent: "main" }`). A member chart that
   requires it is satisfied; a chart that gives that role to an agent of its own is refused (`RoleTaken`, said "the role

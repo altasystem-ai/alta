@@ -15,14 +15,14 @@ const SP = await core("spaces/spaces.ts");
 
 // `space`: the instance's (core/charts/plan.ts adds it for a space other than default); the runtime's agent is then
 // `<space>--<agent>` (alta-spaces-0.1 §5), in the input of both verbs.
-// `main: true` (RFC 0031): the agent is the machine's main agent; the runtime's agent is `main`, and the verbs' input says
+// `main: true` (RFC 0032): the agent is the machine's main agent; the runtime's agent is `main`, and the verbs' input says
 // `main: true` so the adapter gives (or takes back) its skills and automations only.
 const runtimeAgent = a => (a.main === true ? SP.MAIN_AGENT : SP.isSpaceId(a.space) ? SP.runtimeName(a.space, a.agent) : a.agent);
 // agent.remove also gets `archive`: today's folder of the archive of the instance being removed (alta-chart §15), where
 // the adapter copies the agent's workspace before the runtime deletes the agent.
 const fields = a => { const archive = releaseArchive(a.chart, SP.isSpaceId(a.space) ? a.space : undefined); return { chart: a.chart, agent: runtimeAgent(a), ...(a.main === true ? { main: true, skills: mainSkills(a), automations: mainAutomations(a) } : {}), ...(archive ? { archive } : {}) }; };
 const render = a => ({ chart: a.chart, agent: runtimeAgent(a), ...renderInput({ chart: a.chart, agent: a.agent, space: a.space }) });
-// What agent.remove takes back from the main agent (RFC 0031): the skill ids and automation keys of the agent's entry.
+// What agent.remove takes back from the main agent (RFC 0032): the skill ids and automation keys of the agent's entry.
 const mainSkills = a => (renderInput({ chart: a.chart, agent: a.agent, space: a.space }).skills ?? []).map(k => k.id);
 const mainAutomations = a => (renderInput({ chart: a.chart, agent: a.agent, space: a.space }).automations ?? []).map(k => k.key);
 

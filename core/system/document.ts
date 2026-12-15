@@ -153,7 +153,7 @@ export interface SystemProject { id: string; title: string; sync: SyncStatus; he
 
 /**
  * Who holds a role in a space: an agent of a release of that space, or the machine chart's main agent (`agent: "main"`,
- * a release of the machine scope, RFC 0031). `through`: the release of the space whose agent of that role works as the
+ * a release of the machine scope, RFC 0032). `through`: the release of the space whose agent of that role works as the
  * main agent (its `space.main`): the main agent's directing is on.
  */
 export interface RoleHolder { chart: string; agent: string; through?: string }
@@ -167,7 +167,7 @@ export interface SystemSpace {
   roles: Record<string, RoleHolder>;
   /** A role an instance requires and no instance of the space holds. */
   missing?: { chart: string; role: string }[];
-  /** A role an instance requires that the main agent holds with no release giving it its work (no `through`, RFC 0031). */
+  /** A role an instance requires that the main agent holds with no release giving it its work (no `through`, RFC 0032). */
   idle?: { chart: string; role: string }[];
   /** What the space knows (RFC 0021, alta-knowledge-0.1 §9): the states of its blocks and counts, never a text. */
   knowledge?: SpaceKnowledge;
@@ -242,7 +242,7 @@ export function spaceRows(
   return ordered.map(({ id, title, talk, projects }) => {
     const mine = releases.filter(r => r.space === id);
     const roles: Record<string, RoleHolder> = {};
-    // The machine chart's main agent holds its role of `default` first (RFC 0031 §2).
+    // The machine chart's main agent holds its role of `default` first (RFC 0032 §2).
     const main = mainHolder(releases.filter(r => r.space === MACHINE_SCOPE).map(r => chartOf(r.chart) as never), id);
     for (const [role, agent] of Object.entries(chartRoles(main ?? {}))) roles[role] = { chart: main!.id, agent };
     for (const r of mine) for (const [role, agent] of Object.entries(chartRoles(chartOf(r.chart) ?? {}))) {
@@ -692,7 +692,7 @@ export function systemProblems(doc: unknown): SystemProblem[] {
       if (inList(SYNC_STATUSES, p.sync) && worstSync(of.map(r => r.sync as SyncStatus)) !== p.sync) say("system.project", `${at}.projects[${j}].sync`, `the worst of its instances': ${worstSync(of.map(r => r.sync as SyncStatus))}`);
       if (inList(HEALTH_STATUSES, p.health) && worstHealth(of.map(r => r.health as HealthStatus)) !== p.health) say("system.project", `${at}.projects[${j}].health`, `the worst of its instances': ${worstHealth(of.map(r => r.health as HealthStatus))}`);
     });
-    // The main agent is a release of the machine scope (RFC 0031); `through` names a release of the space.
+    // The main agent is a release of the machine scope (RFC 0032); `through` names a release of the space.
     const machine = (chart: unknown) => rels.some(r => r.space === MACHINE_SCOPE && r.chart === chart);
     for (const [role, h] of Object.entries(isObj(x.roles) ? x.roles : {})) {
       if (!isObj(h) || typeof h.chart !== "string") continue;

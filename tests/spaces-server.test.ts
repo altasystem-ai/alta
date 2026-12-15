@@ -102,7 +102,7 @@ describe("instances in spaces, through the server's modules", () => {
   });
 
   it("the catalog of a space: a chart that requires the lead is greyed where no instance holds it, never hidden", () => {
-    // In default the machine chart's main agent holds lead (alta-os `main.roles`, RFC 0031): a member is not greyed
+    // In default the machine chart's main agent holds lead (alta-os `main.roles`, RFC 0032): a member is not greyed
     // there, and a chart that would bring a second lead is, with why.
     const inDefault = R.catalog(mac).find((x: any) => x.id === "social-posts");
     expect(inDefault.scope).toBe("default");

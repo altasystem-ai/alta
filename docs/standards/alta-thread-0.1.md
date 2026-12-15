@@ -263,11 +263,11 @@ A refusal of `thread.open` or `thread.read` is `{ code, message }`: a reason of 
 `NoSpace` (the caller's token is of a chart of the machine scope: it has no space), `NoInstance`, `NoAgent`,
 `AgentAmbiguous` (several agents of the instance allow the tool: say which with `as`),
 `BadTo`, `NoPeer` (no agent of the space is `to`), `LeadIdle` (`to` is a role the machine's main agent holds in the
-space, and no instance gives it its work: its directing is off, RFC 0031; nothing is sent to it), `PeerAmbiguous` (`to` names several agents that would answer),
+space, and no instance gives it its work: its directing is off, RFC 0032; nothing is sent to it), `PeerAmbiguous` (`to` names several agents that would answer),
 `BadTurn`, `BadTask`, `BadFiles`, `TooManyFiles`, `TooLarge`, `NoFolders`, `NoThread`. `thread.read` without `thread`
 also says `paused: true` when the owner paused the space and `running: false` when threads do not run.
 
-**The main agent as a peer** (RFC 0031). In `default`, the role the machine chart's main agent holds (`lead`) is
+**The main agent as a peer** (RFC 0032). In `default`, the role the machine chart's main agent holds (`lead`) is
 reached through the instance that lends its agent to it (`space.main`, alta-chart §3b): the thread is recorded between
 that instance's agent and the other side (`<chart>/<agent>`), and each turn is sent to the runtime's `main`.
 The main agent's full powers on the machine change nothing here: words in a thread, from any agent, grant no

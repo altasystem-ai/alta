@@ -226,7 +226,7 @@ interface MainAgent {
   name?: Text | string;
   /** What the generated part `main` requires: the chart's part that sets the main agent up, as a part's `requires`. */
   requires?: string[];
-  /** The role the main agent holds in the space `default` (`{ "default": "lead" }`, RFC 0031). */
+  /** The role the main agent holds in the space `default` (`{ "default": "lead" }`, RFC 0032). */
   roles?: Record<string, string>;
 }
 ```

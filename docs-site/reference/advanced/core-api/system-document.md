@@ -343,7 +343,7 @@ interface SystemProject { id: string; title: string; sync: SyncStatus; health: H
 ### `RoleHolder` <Badge type="info" text="interface" />
 
 Who holds a role in a space: an agent of a release of that space, or the machine chart's main agent (`agent: "main"`,
-a release of the machine scope, RFC 0031). `through`: the release of the space whose agent of that role works as the
+a release of the machine scope, RFC 0032). `through`: the release of the space whose agent of that role works as the
 main agent (its `space.main`): the main agent's directing is on.
 
 ```ts
@@ -364,7 +364,7 @@ interface SystemSpace {
   roles: Record<string, RoleHolder>;
   /** A role an instance requires and no instance of the space holds. */
   missing?: { chart: string; role: string }[];
-  /** A role an instance requires that the main agent holds with no release giving it its work (no `through`, RFC 0031). */
+  /** A role an instance requires that the main agent holds with no release giving it its work (no `through`, RFC 0032). */
   idle?: { chart: string; role: string }[];
   /** What the space knows (RFC 0021, alta-knowledge-0.1 §9): the states of its blocks and counts, never a text. */
   knowledge?: SpaceKnowledge;

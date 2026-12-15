@@ -148,7 +148,7 @@ export interface MainAgent {
   name?: Text | string;
   /** What the generated part `main` requires: the chart's part that sets the main agent up, as a part's `requires`. */
   requires?: string[];
-  /** The role the main agent holds in the space `default` (`{ "default": "lead" }`, RFC 0031). */
+  /** The role the main agent holds in the space `default` (`{ "default": "lead" }`, RFC 0032). */
   roles?: Record<string, string>;
 }
 /** The fields `main` accepts. */
@@ -957,7 +957,7 @@ export function chartProblems(input: unknown, env: ChartEnv = {}): ChartProblem[
         else if (!values[r]) say("chart.ref-unknown", "main.name", `$${r} is not a value of this chart`);
         else if (values[r].kind !== "text") say("chart.main-name", "main.name", `$${r} is a ${values[r].kind} value; the main agent's name is a text value`);
       } else if (n !== undefined && !(isObj(n) && typeof n.en === "string" && !!n.en.trim())) say("chart.main-name", "main.name", "a reference \"$<value>\" to a text value, or a name with English ({ \"en\": … })");
-      // The role the main agent holds in `default` (RFC 0031): one entry, the key default, the value a role.
+      // The role the main agent holds in `default` (RFC 0032): one entry, the key default, the value a role.
       const roles = (c.main as MainAgent).roles as unknown;
       if (roles !== undefined) {
         if (!isObj(roles)) say("chart.main-role", "main.roles", "{ \"default\": \"<role>\" }");

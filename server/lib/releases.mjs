@@ -209,12 +209,12 @@ function spaceCharts(scope0, except) {
     const c = r && typeof r.folder === "string" ? readJson(join(r.folder, "chart.json")) : null;
     return c?.id === x.id && !r.removing ? c : null;
   }).filter(Boolean);
-  // The machine chart's main agent holds its role of `default` first (RFC 0031 §2).
+  // The machine chart's main agent holds its role of `default` first (RFC 0032 §2).
   const main = mainHolderOf(scope);
   return main && main.id !== except ? [main, ...list] : list;
 }
 /**
- * The agents of `c` that are the main agent in `scope` (RFC 0031 §3): as its release recorded them, else, before its
+ * The agents of `c` that are the main agent in `scope` (RFC 0032 §3): as its release recorded them, else, before its
  * consent, its `space.main` role when the main agent holds it there.
  */
 function onMainFor(c, scope) {
@@ -223,7 +223,7 @@ function onMainFor(c, scope) {
   if (r) return Array.isArray(r.main) ? r.main : [];
   return SP.onMainAgents(c, spaceCharts(scope, c.id));
 }
-/** 409 MainChanged: an upgrade or a rollback that would move an instance onto the main agent, or off it (RFC 0031 §7). */
+/** 409 MainChanged: an upgrade or a rollback that would move an instance onto the main agent, or off it (RFC 0032 §7). */
 function refuseMainChange(before, c, scope) {
   if (scope === MACHINE || !before) return;
   const was = Array.isArray(before.main) ? before.main : [];
@@ -252,7 +252,7 @@ function refuseInSpace(c, scope) {
   const differ = SP.connectionsDiffer(c, others);
   if (differ.length) throw err(409, differ.map(d => `the shared server ${d.server} is declared another way by ${d.chart} in ${scope}`).join("\n"), { reason: "ConnectionDiffers", servers: differ });
 }
-/** Why a role is taken, in words: by the machine's main agent (RFC 0031 §2), or by an agent of another instance. */
+/** Why a role is taken, in words: by the machine's main agent (RFC 0032 §2), or by an agent of another instance. */
 const roleTakenWords = (t, scope) => (t.agent === SP.MAIN_AGENT
   ? `the role ${t.role} of ${scope} is held by the main agent of ${t.chart}: a chart there that requires it is satisfied by the main agent`
   : `the role ${t.role} is held in ${scope} by the agent ${t.agent} of ${t.chart}`);
@@ -329,7 +329,7 @@ export function catalog(host, space, demo) {
     const projects = perProject ? inProjects(id) : [];
     const here = only !== undefined && perProject ? projects.find(x => x.project === only) : undefined;
     const blocked = r || demo ? null : spaceBlock(c, scope) ?? takenBlock(c, scope);
-    // Its agent that would be, or is, the machine's main agent there (RFC 0031 §3): the option of the main agent's work.
+    // Its agent that would be, or is, the machine's main agent there (RFC 0032 §3): the option of the main agent's work.
     const onMain = scope === MACHINE || perProject ? [] : r ? (Array.isArray(r.main) ? r.main : []) : demo ? demoOnMain(c, demo, scope) : SP.onMainAgents(c, spaceCharts(scope, id));
     return {
       id, version: c.version, kind: c.kind, title: c.title, summary: c.summary, origin: c.origin ?? "community", price: c.price, scope: perProject ? "project" : scope,
@@ -351,7 +351,7 @@ export function catalog(host, space, demo) {
   });
 }
 
-/** A role a chart would take that another holder of its space has (RoleTaken, RFC 0031 §2): greyed in the catalog, with why. */
+/** A role a chart would take that another holder of its space has (RoleTaken, RFC 0032 §2): greyed in the catalog, with why. */
 function takenBlock(c, scope) {
   if (scope === MACHINE) return null;
   const taken = SP.rolesTaken(c, spaceCharts(scope, c.id));

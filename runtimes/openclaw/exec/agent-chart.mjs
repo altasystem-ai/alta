@@ -41,7 +41,7 @@
 // The flags of `agents add` and `agents delete` and the `tools` path were read in the help, not yet run on a real
 // machine. Never `main` (the Daemon is not a chart's), except with `main: true` below. Proof: the check `agent { id }`.
 //
-// `main: true` (RFC 0031; agent `main`): the agent of a chart is the runtime's own main agent. create copies the
+// `main: true` (RFC 0032; agent `main`): the agent of a chart is the runtime's own main agent. create copies the
 // input's skills into <home>/workspace/skills/<id>/ (a folder already there moves to the archive first) and adds its
 // automations for `main` (cron add --agent main …, created off); it runs no `agents add`, no `set-identity`, no
 // `config set`: the main agent's config is left byte for byte. Its undo and archive move exactly those skill folders to
@@ -311,7 +311,7 @@ async function remove(a, { signal, log } = {}) {
   return { ok: true, ...(archived ? { archived } : {}) };
 }
 
-// ---------------------------------------------------------------- the main agent's work (RFC 0031)
+// ---------------------------------------------------------------- the main agent's work (RFC 0032)
 
 const mainSkillDir = id => join(runtimeHome(manifest).home, "workspace", "skills", id);
 const shownMainSkill = id => `${runtimeHome(manifest).shown}/workspace/skills/${id}/`;

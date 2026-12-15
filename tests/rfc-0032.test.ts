@@ -1,4 +1,4 @@
-// RFC 0031: the machine's main agent holds the role lead of the space default (`main.roles` of a system chart), and a
+// RFC 0032: the machine's main agent holds the role lead of the space default (`main.roles` of a system chart), and a
 // chart whose `space.main` names that role lends its agent to the main agent there (team-lead: the directing of the
 // main agent, an option). The validators, the checks of a space, the plan, the machine's document, and the OpenClaw
 // adapter giving the main agent skills and automations then taking them back, its config byte for byte the same.
@@ -15,7 +15,7 @@ import { schemaFor, validateSchema } from "../packages/sdk/src/schemas";
 import { sandboxEnv } from "./helpers/server";
 
 const ROOT = join(import.meta.dirname, "..");
-const home = mkdtempSync(join(tmpdir(), "alta-rfc-0031-"));
+const home = mkdtempSync(join(tmpdir(), "alta-rfc-0032-"));
 Object.assign(process.env, sandboxEnv(home, {}));
 const R = await import("../server/runtimes/index.mjs" as any);
 

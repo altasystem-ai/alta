@@ -1,4 +1,4 @@
-// The machine's main agent leads "This machine" (RFC 0031), on the demo server: the card of the space names it as its
+// The machine's main agent leads "This machine" (RFC 0032), on the demo server: the card of the space names it as its
 // lead with its directing off; the tab Team shows it first, with the way to turn its directing on; the catalog of the
 // space offers the lead's chart as the main agent's directing, with what it gives and takes back. In English and French.
 import { expect, test, type Page } from "@playwright/test";

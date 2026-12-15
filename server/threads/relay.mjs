@@ -9,8 +9,8 @@
 //     instancesOf(space)  → [{ chart, title?, runtime?, agents: [{ id, name?, role?, threads?, tools: string[], as? }] }]
 //                           the instances installed in the space, each agent with its role in the space, its chart's
 //                           `threads` entry and the tools it allows; `as`: its runtime name when it is the machine's
-//                           main agent (`main`, RFC 0031), else `runtimeName(space, id)`
-//     mainRoles(space) → string[]   the roles the machine's main agent holds in the space (RFC 0031); a thread to one
+//                           main agent (`main`, RFC 0032), else `runtimeName(space, id)`
+//     mainRoles(space) → string[]   the roles the machine's main agent holds in the space (RFC 0032); a thread to one
 //                           that no instance gives work to is refused, LeadIdle
 //     send({ runtime, agent, text, session, timeoutMs }, { signal }) → { ok, reply?, error? }   the runtime's `send`
 //     locate({ runtime, agent }) → { home, work } | null           the agent's own folders (the runtime's `locate`)
@@ -70,7 +70,7 @@ export function createThreads(deps = {}) {
     }
     return out;
   }
-  /** The agent's name in the runtime: `main` for the machine's main agent (RFC 0031), else its runtime name. */
+  /** The agent's name in the runtime: `main` for the machine's main agent (RFC 0032), else its runtime name. */
   const runtimeOf = a => a.as ?? SP.runtimeName(a.space, a.agent);
   const find = (space, ref) => agentsOf(space).find(a => a.chart === ref.chart && a.agent === ref.agent) ?? null;
 
@@ -127,7 +127,7 @@ export function createThreads(deps = {}) {
     if (!peer) throw refuse("BadTo", "to: role:<role>, <chart> or <chart>/<agent>");
     const named = agentsOf(space).filter(a => T.peerMatches(peer, a) && !(a.chart === from.chart && a.agent === from.agent));
     if (!named.length) {
-      // The role is held by the machine's main agent, whose work no instance gives it (RFC 0031 §4): nothing reaches it.
+      // The role is held by the machine's main agent, whose work no instance gives it (RFC 0032 §4): nothing reaches it.
       if (peer.role && mainRoles(space).includes(peer.role))
         throw refuse("LeadIdle", `the ${peer.role} of this space is the machine's main agent, and its directing is off: the owner turns it on; nothing was sent`);
       throw refuse("NoPeer", `no agent of this space is ${to}`);

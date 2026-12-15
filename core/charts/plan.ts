@@ -94,7 +94,7 @@ export function partTitle(p: ChartPart, args: Record<string, unknown>, undo = fa
   if (auto && (p.do === "automation.enable" || p.do === "automation.disable")) {
     return (undo ? INVERSE[p.do] : p.do) === "automation.enable" ? t(`Turn on: ${auto.en}`, `Activer : ${auto.fr ?? auto.en}`) : t(`Turn off: ${auto.en}`, `Désactiver : ${auto.fr ?? auto.en}`);
   }
-  // An agent that is the machine's main agent (RFC 0031): its work goes to the main agent, which stays.
+  // An agent that is the machine's main agent (RFC 0032): its work goes to the main agent, which stays.
   if (args.main === true && (p.do === "agent.create" || p.do === "agent.archive"))
     return (undo ? INVERSE[p.do] : p.do) === "agent.create" ? t(`Give the main agent the work of ${x}`, `Donner à l'agent principal le travail de ${x}`) : t(`Take the work of ${x} back from the main agent`, `Reprendre à l'agent principal le travail de ${x}`);
   switch (undo ? INVERSE[p.do] : p.do) {
@@ -259,7 +259,7 @@ export function agentSkillChecks(chart: Pick<Chart, "agents" | "skills">, p: Pic
 
 /** What the plan is computed for: the release, the machine, the owner's choices. */
 export interface PlanOptions {
-  /** The agents of the chart that are the machine's main agent in its space (RFC 0031, `space.main`): their
+  /** The agents of the chart that are the machine's main agent in its space (RFC 0032, `space.main`): their
    *  agent.create and agent.archive run with `main: true`, and their proofs read `main`. */
   onMain?: string[];
   /** The owner's values (the release's); defaults fill the rest. */
@@ -555,7 +555,7 @@ export function planConsent(chart: Chart, o: PlanOptions = {}): PlanConsent {
 /** The install steps of a chart in the order of RFC 0003 §3 (each with its selector), and what the rest of the plan reads. */
 /** An automation's step names it by its key, the runtime's own name: `<space>--<key>` in a space other than default (RFC 0020 §5). */
 
-/** An agent of the instance that is the machine's main agent (RFC 0031): its create and archive say `main: true`. */
+/** An agent of the instance that is the machine's main agent (RFC 0032): its create and archive say `main: true`. */
 function mainArg(onMain: readonly string[] | undefined, d: string, args: Record<string, unknown>) {
   if ((d === "agent.create" || d === "agent.archive") && typeof args.agent === "string" && onMain?.includes(args.agent)) args.main = true;
 }

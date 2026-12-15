@@ -1,4 +1,4 @@
-# RFC 0031: The machine's main agent leads the space `default`, and its directing is an option
+# RFC 0032: The machine's main agent leads the space `default`, and its directing is an option
 
 | | |
 |---|---|
@@ -95,5 +95,5 @@ of the instance keeps its own token and holds every call to `default`.
 `core/spaces/spaces.ts` (`mainRoles`, `mainHolder`, `chartMainRole`, `onMainAgents`), `core/charts/chart.ts`,
 `core/charts/plan.ts`, `core/system/document.ts`, `core/threads`, `server/lib/releases.mjs`, `server/spaces/main-lead.mjs`,
 `server/threads/`, `server/flows/doers.mjs`, `runtimes/openclaw/exec/agent-chart.mjs`, `tests/fakes`, `engine/chart.json`,
-`modules/team-lead`, `desktop/src/spaces/`. Tests: `tests/rfc-0031.test.ts`, `tests/space-team-e2e.test.ts`,
+`modules/team-lead`, `desktop/src/spaces/`. Tests: `tests/rfc-0032.test.ts`, `tests/space-team-e2e.test.ts`,
 `tests/e2e/spaces-lead.spec.ts`.

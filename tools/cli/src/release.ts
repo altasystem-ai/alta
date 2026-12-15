@@ -268,7 +268,7 @@ function differs(o: Json): string {
 }
 
 /** The lines of a document: one per release, or one per object of one release, or the todos. */
-/** The lead of a space in `alta status`: the chart that holds it, or the machine's main agent and its directing (RFC 0031). */
+/** The lead of a space in `alta status`: the chart that holds it, or the machine's main agent and its directing (RFC 0032). */
 const leadWords = (h: Json | undefined): string =>
   !h ? "" : h.agent === "main" ? `; lead the main agent (${h.chart}), directing ${h.through ? `on (${h.through})` : "off"}` : `; lead ${h.chart}`;
 

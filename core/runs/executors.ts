@@ -331,7 +331,7 @@ export const EXECUTORS: readonly ExecutorInfo[] = [
     args: { chart: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,40}$", required: false }, space: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$", required: false }, agent: { kind: "text", pattern: "^[a-z][a-z0-9-]{0,31}$" }, main: { kind: "boolean" as const, required: false } } },
   { id: "agent.archive", cap: "install", os: MAC_LINUX, hosted: true, writes: true, undo: "none",
     args: { chart: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,40}$", required: false }, space: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$", required: false }, agent: { kind: "text", pattern: "^[a-z][a-z0-9-]{0,31}$" }, main: { kind: "boolean" as const, required: false } } },
-  // `main: true` on agent.create and agent.archive (RFC 0031): the agent is the machine's main agent in its space (the
+  // `main: true` on agent.create and agent.archive (RFC 0032): the agent is the machine's main agent in its space (the
   // chart's `space.main`); the plan adds it, never a chart. The runtime gives the main agent the agent's skills and
   // automations, and takes back exactly those; it creates, renames and removes no agent.
   // `space` on the executors of an instance's parts (agent.create, agent.archive, skill.install, flow.add, flow.remove,

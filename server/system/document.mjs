@@ -282,7 +282,7 @@ export function buildDocument({ target, at, repair = S.DEFAULT_REPAIR_POLICY, al
 
     // An automation is wanted `on` only when a part of the chart turns it on (`automation.enable`) and that part ran.
     const turnedOn = key => [...parts.values()].some(p => p.do === "automation.enable" && p.args?.key === key && !["Planned", "NeedsInput", "Blocked", "Unsupported", "Unknown"].includes(conds.get(`part-${p.id}`)?.state));
-    // An agent that is the machine's main agent (RFC 0031, the record's `main`) is the machine chart's object, not this
+    // An agent that is the machine's main agent (RFC 0032, the record's `main`) is the machine chart's object, not this
     // release's: its skills are read among the main agent's.
     const onMain = Array.isArray(record.main) ? record.main : [];
     for (const a of chart?.agents ?? []) if (V.holds(a.when, chosen) && !onMain.includes(a.id)) runtimeObject({ kind: "agent", local: String(a.id) }, a.name, a.summary);

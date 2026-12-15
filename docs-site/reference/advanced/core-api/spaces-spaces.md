@@ -287,7 +287,7 @@ interface ChartSpace {
   requires?: string[];
   /** Shared MCP servers of the space another instance declares: `mcp:<server>`. */
   uses?: string[];
-  /** A role of `roles`: where the machine's main agent holds it, the agent of that role is the main agent (RFC 0031). */
+  /** A role of `roles`: where the machine's main agent holds it, the agent of that role is the main agent (RFC 0032). */
   main?: string;
 }
 ```
@@ -300,7 +300,7 @@ const SPACE_KEYS = ["$comment", "scope", "roles", "requires", "uses", "main"] as
 
 ### `MAIN_AGENT` <Badge type="info" text="const" />
 
-The runtime's own main agent, as a holder of a role names it (RFC 0031).
+The runtime's own main agent, as a holder of a role names it (RFC 0032).
 
 ```ts
 const MAIN_AGENT = "main"
@@ -393,7 +393,7 @@ const chartRoles = (c: { space?: unknown }): Record<string, string> => …
 
 ### `chartMainRole` <Badge type="info" text="const" />
 
-The role whose agent is the machine's main agent where the main agent holds it (`space.main`, RFC 0031), or null.
+The role whose agent is the machine's main agent where the main agent holds it (`space.main`, RFC 0032), or null.
 
 ```ts
 const chartMainRole = (c: { space?: unknown }): string | null => …
@@ -401,7 +401,7 @@ const chartMainRole = (c: { space?: unknown }): string | null => …
 
 ### `mainRoles` <Badge type="info" text="function" />
 
-The roles a system chart's main agent holds in the spaces (`main.roles`, RFC 0031): `{ default: <role> }`, empty when
+The roles a system chart's main agent holds in the spaces (`main.roles`, RFC 0032): `{ default: <role> }`, empty when
 it says none. Only `default` is read: the one space every machine has, whose runtime names are bare like the main agent's.
 
 ```ts
@@ -410,7 +410,7 @@ function mainRoles(c: { kind?: unknown; main?: unknown } | null | undefined): Re
 
 ### `mainHolder` <Badge type="info" text="function" />
 
-The machine chart's main agent as a holder in the checks of `scope` (RFC 0031 §2): a SpaceChart whose role is held by
+The machine chart's main agent as a holder in the checks of `scope` (RFC 0032 §2): a SpaceChart whose role is held by
 the agent `main`, or null when no installed machine chart gives its main agent a role there.
 
 ```ts
@@ -419,7 +419,7 @@ function mainHolder(machineCharts: readonly ({ id: string; kind?: unknown; main?
 
 ### `onMainAgents` <Badge type="info" text="function" />
 
-The agents of `chart` that are the main agent in a space whose holders are `instances` (RFC 0031 §3): the agent of its
+The agents of `chart` that are the main agent in a space whose holders are `instances` (RFC 0032 §3): the agent of its
 `space.main` role when the holder of that role there is the main agent. Empty otherwise.
 
 ```ts
@@ -531,7 +531,7 @@ function runtimeCheck<K extends { type?: unknown }>(scope: string | undefined, k
 
 ### `onMainCheck` <Badge type="info" text="function" />
 
-A proof of an instance whose agents in `onMain` are the main agent (RFC 0031 §3): `agent { id }` and the agent of
+A proof of an instance whose agents in `onMain` are the main agent (RFC 0032 §3): `agent { id }` and the agent of
 `skill { agent }` read `main` (each check of an `all` too). Any other check is returned as it is.
 
 ```ts

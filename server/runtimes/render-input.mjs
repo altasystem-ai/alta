@@ -170,7 +170,7 @@ export function renderInput({ chart, agent, space } = {}) {
     if (!when || text === null) continue;
     automations.push({ key: SP.runtimeName(scope, au.key), ...(au.title ? { title: au.title } : {}), when, text, optional: au.optional === true });
   }
-  // The agent is the machine's main agent (RFC 0031 §3, the release's `main`): the runtime gives `main` its skills and
+  // The agent is the machine's main agent (RFC 0032 §3, the release's `main`): the runtime gives `main` its skills and
   // automations only; no file, model, identity or tool policy of the main agent is written.
   if (Array.isArray(c.release.main) && c.release.main.includes(agent)) {
     return {

@@ -57,7 +57,7 @@ export function altaInput(a, { off = false, home = HOME, port = altaPort(home) }
   if (!M.altaToolsOf(found.chart).length) return { ...base, error: `no agent of ${a.chart} allows a tool of Alta's server` };
   return {
     ...base,
-    // An agent that is the machine's main agent (RFC 0031, the release's `main`) is handed the server as `main`.
+    // An agent that is the machine's main agent (RFC 0032, the release's `main`) is handed the server as `main`.
     agents: [...new Set(M.altaToolsOf(found.chart).map(x => agentRuntimeName(a.chart, scope, x.agent, home)))],
     http: { url: altaUrl(port), transport: "streamable-http", headers: { Authorization: { secret: "secret1", prefix: "Bearer " } } },
     secrets: [{ arg: "secret1", label: TOKEN_WORDS }],

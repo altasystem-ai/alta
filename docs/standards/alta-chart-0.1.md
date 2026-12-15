@@ -276,7 +276,7 @@ space?: {
   unless it says `main` with that role: then, in `default`, its agent of that role **is the main agent**. Its part
   `agent.create` runs with `main: true` and gives the main agent the agent's skills and automations only (no file, no
   model, no identity, no tool policy); its flows' agent steps, its automations, its Alta server and the threads to its
-  agent go to the runtime's `main`; its removal takes back exactly what it gave, and the main agent stays (RFC 0031,
+  agent go to the runtime's `main`; its removal takes back exactly what it gave, and the main agent stays (RFC 0032,
   [alta-spaces-0.1](alta-spaces-0.1.md) §4). In a space where no main agent holds the role, the chart creates its agent
   as usual. `main` names a role of `roles` (`chart.space`).
 - **Names.** `--` separates a space from a name in the runtime (`atelier-nord--writer`): an agent id, an automation

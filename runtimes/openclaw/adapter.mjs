@@ -122,7 +122,7 @@ function spaced(id, args, i) {
     else if (space === undefined) problems.push("talk: given with space");
   }
   if (id === "agent.archive" && picked.main === true) {
-    // The agent is the main agent (RFC 0031): its work is taken back from `main`, in whatever space.
+    // The agent is the main agent (RFC 0032): its work is taken back from `main`, in whatever space.
     picked.agent = "main";
     if (typeof i.agent === "string" && i.agent !== "main") problems.push(`agent: ${i.agent} is not the main agent`);
   } else if (id === "agent.archive" && typeof picked.agent === "string" && typeof space === "string" && space !== "default") {
@@ -144,7 +144,7 @@ function archiveOf(i) {
  * automation.set the job of its key. Nothing when the input has no well-formed `owner`.
  */
 const LABELS = {
-  // The main agent is never labelled as a chart's (RFC 0031): only the automations it was given are.
+  // The main agent is never labelled as a chart's (RFC 0032): only the automations it was given are.
   "agent.create": (i, a) => [...(a.main === true ? [] : [["agents", a.agent]]), ...(a.automations ?? []).filter(au => cronArgs(a.agent, au)).map(au => ["automations", au.key])],
   "skill.install": (i, a) => [["skills", String(a.ref ?? "").split("/")[1]]],
   "automation.enable": i => [["automations", i.key]], "automation.disable": i => [["automations", i.key]], "automation.run": i => [["automations", i.key]],
@@ -169,7 +169,7 @@ function verb(steps, pick) {
     const whole = WHOLE.has(id) ? Object.fromEntries(Object.entries(i ?? {}).filter(([k]) => !ENVELOPE.includes(k))) : null;
     // agent.archive gets the folder of the archive the server names (RemoveInput.archive), beside the step's arguments.
     const archive = id === "agent.archive" ? archiveOf(i) : null;
-    // agent.archive of the main agent's work (RFC 0031): the skills and automations RemoveInput names, to take back.
+    // agent.archive of the main agent's work (RFC 0032): the skills and automations RemoveInput names, to take back.
     const back = id === "agent.archive" && picked?.main === true ? { skills: Array.isArray(i?.skills) ? i.skills : [], automations: Array.isArray(i?.automations) ? i.automations : [] } : null;
     return { id, ex: EXECUTORS[id], args: whole ?? { ...picked, ...(archive ? { archive } : {}), ...(back ?? {}) }, checked: picked, problems };
   };
