@@ -8,7 +8,7 @@ outline: [2,3]
 
 <p class="generated-note">Generated from the exports of <a href="https://github.com/altasystem-ai/alta/blob/main/core/system/defaults.ts"><code>core/system/defaults.ts</code></a> · <code>npm run docs:gen</code></p>
 
-The machine's default provider of each kind of account, in alta.system/1 (docs/standards/alta-system-1.md §3d, RFC 0031 §6): which provider a kind goes to by default (the owner's answer, else the default space's binding), the instances whose need follows it, and those that keep their own, with why. Pure: the shapes, the closed lists, the rows the server builds from the release records, the answers file and the spaces file (`defaultRows`), what a change of the default can be changed to on this host (`bindingChoices`) and the problems (`defaultsProblems`, called by `systemProblems`). A page reads these rows; it never computes who follows what.
+The machine's default provider of each kind of account, in alta.system/1 (docs/standards/alta-system-1.md §3d, RFC 0031 §6): which provider a kind goes to by default (the owner's answer, else the default space's binding, else what the machine's charts are bound to already), the instances whose need follows it, and those that keep their own, with why. Pure: the shapes, the closed lists, the rows the server builds from the release records, the answers file and the spaces file (`defaultRows`), what a change of the default can be changed to on this host (`bindingChoices`) and the problems (`defaultsProblems`, called by `systemProblems`). A page reads these rows; it never computes who follows what.
 
 **Standards that cite this file**: [alta.system/1: the state of a machine](/reference/advanced/specs/alta-system-1)
 
@@ -57,7 +57,7 @@ interface DefaultOwn extends DefaultUse { why: OwnReason }
 ```ts
 interface SystemDefault {
   kind: NeedKind;
-  /** The machine's default of the kind: the owner's answer, else the default space's binding. Absent: none chosen yet. */
+  /** The machine's default of the kind (`machineDefault`). Absent: none chosen yet. */
   provider?: string;
   /** A mind: the tier every need that follows the default asks for, when they all ask for one tier. */
   tier?: MindTier;
@@ -84,17 +84,20 @@ interface DefaultsInput {
   owner: Partial<Record<NeedKind, string>>;
   /** The spaces file's spaces and their own defaults (`bindings`). */
   spaces: readonly { id: string; bindings?: Partial<Record<NeedKind, string>> }[];
-  /** Each instance: its needs, as its chart declares them, and its release's bindings. */
-  releases: readonly { chart: string; space: string; project?: string; needs: Readonly<Record<string, DefaultNeed>>; bindings?: Readonly<Record<string, string>> }[];
+  /** Each instance: its needs, as its chart declares them, and its release's bindings; `system`: the system chart's. */
+  releases: readonly { chart: string; space: string; project?: string; system?: boolean; needs: Readonly<Record<string, DefaultNeed>>; bindings?: Readonly<Record<string, string>> }[];
 }
 ```
 
 ### `machineDefault` <Badge type="info" text="function" />
 
-The machine's default of a kind: the owner's answer (the answers file), else the default space's binding.
+The machine's default of a kind: the owner's answer (the answers file), else the default space's binding, else what
+is bound already: the one provider the system chart's needs of the kind are bound to (the setup's choice), else the
+one provider every need of the kind of the machine scope and `default` is bound to. A machine set up never says
+"not chosen yet" of a kind its charts all use the same way.
 
 ```ts
-function machineDefault(kind: NeedKind, input: Pick<DefaultsInput, "owner" | "spaces">): string | undefined
+function machineDefault(kind: NeedKind, input: Pick<DefaultsInput, "owner" | "spaces"> & Partial<Pick<DefaultsInput, "releases">>): string | undefined
 ```
 
 ### `pinsProvider` <Badge type="info" text="const" />

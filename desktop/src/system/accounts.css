@@ -25,7 +25,7 @@
 
 /* The drawer: over the right edge, the page dimmed behind it. */
 .sys-drawer-wrap { position: fixed; inset: 0; z-index: 40; }
-.sys-drawer-scrim { position: absolute; inset: 0; background: color-mix(in srgb, var(--aui-color-ink) 42%, transparent); }
+.sys-drawer-scrim { position: absolute; inset: 0; background: rgb(0 0 0 / .62); }
 .sys-drawer {
   position: absolute; top: 0; right: 0; bottom: 0; width: min(560px, 100vw); display: flex; flex-direction: column;
   background: var(--aui-color-canvas); color: var(--aui-color-ink); border-left: 1px solid var(--aui-color-line-strong);
@@ -37,18 +37,18 @@
 .sys-drawer-lead { margin: 8px 0 24px; font-size: 14px; color: var(--aui-color-ink-soft); }
 .sys-drawer-foot { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 20px 40px 28px; border-top: 1px solid var(--aui-color-line); }
 
-.sys-choices { display: flex; flex-direction: column; gap: 12px; }
+.sys-choices { display: flex; flex-direction: column; gap: 8px; }
 .sys-choice {
-  display: flex; align-items: flex-start; gap: 14px; padding: 18px 20px; cursor: pointer;
+  display: flex; align-items: center; gap: 14px; padding: 13px 18px; cursor: pointer;
   border: 1px solid var(--aui-color-line-strong); background: var(--aui-color-surface);
 }
 .sys-choice[data-on] { border: 1.5px solid var(--aui-color-ink); }
 .sys-choice[data-refused] { cursor: default; opacity: .5; }
-.sys-choice input { margin: 3px 0 0; width: 18px; height: 18px; accent-color: var(--aui-color-ink); flex: none; }
+.sys-choice input { margin: 0; width: 18px; height: 18px; accent-color: var(--aui-color-ink); flex: none; }
 .sys-choice input:focus-visible { outline: 2px solid var(--aui-color-focus); outline-offset: 2px; }
-.sys-choice-words { display: flex; flex-direction: column; gap: 4px; }
-.sys-choice-name { font-size: 16px; font-weight: 500; }
-.sys-choice-words small { font-size: 13px; color: var(--aui-color-ink-soft); }
+.sys-choice-words { flex: 1; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 16px; }
+.sys-choice-name { font-size: 15px; font-weight: 500; }
+.sys-choice-words small { font-size: 13px; color: var(--aui-color-muted); }
 
 .sys-changes { margin-top: 32px; }
 .sys-changes-h { margin: 0; padding-bottom: 10px; font-size: 13px; font-weight: 400; color: var(--aui-color-muted); border-bottom: 1px solid var(--aui-color-line); }
@@ -61,8 +61,10 @@
 .sys-done { margin-top: 24px; }
 .sys-done-head { margin: 0 0 12px; font-size: 16px; font-weight: 500; }
 
+.sys-add-group { margin: 0; padding-bottom: 8px; font-size: 12px; font-weight: 400; letter-spacing: .14em; text-transform: uppercase; color: var(--aui-color-muted); }
+.sys-drawer [data-group] + [data-group] { margin-top: 28px; }
 .sys-add-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--aui-color-line); }
-.sys-add-list li { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 0; border-bottom: 1px solid var(--aui-color-line); }
+.sys-add-list li { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 36px; padding: 10px 0; border-bottom: 1px solid var(--aui-color-line); }
 .sys-add-words { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .sys-add-words b { font-weight: 500; }
-.sys-add-words small { font-size: 13px; color: var(--aui-color-ink-soft); }
+.sys-add-words small { font-size: 13px; color: var(--aui-color-muted); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }

@@ -44,11 +44,21 @@ describe("defaultRows (pure): who follows the machine's default and who keeps th
     // Every follower asks one tier: the row says it.
     expect(defaultRows({ owner: { mind: "claude" }, spaces: [], releases: [rel("a", "machine", { mind }, { mind: "claude" })] })[0].tier).toBe("strong");
   });
-  it("no answer: the default space's binding; neither: no default, and the needs that would take one follow", () => {
+  it("no answer: the default space's binding; neither: what is bound already (the system chart's, else the one every need has)", () => {
     expect(machineDefault("embeddings", { owner: {}, spaces: [{ id: "default", bindings: { embeddings: "ollama" } }] })).toBe("ollama");
     expect(machineDefault("embeddings", { owner: { embeddings: "openai" }, spaces: [{ id: "default", bindings: { embeddings: "ollama" } }] })).toBe("openai");
+    // A machine set up: the one provider its charts are bound to is the default, never "not chosen yet".
     const rows = defaultRows({ owner: {}, spaces: [], releases: [rel("b", "machine", { speech: { kind: "speech" } }, { speech: "qwen3-tts" })] });
-    expect(rows).toEqual([{ kind: "speech", follow: [{ instance: "machine/b", need: "speech", provider: "qwen3-tts" }], own: [] }]);
+    expect(rows).toEqual([{ kind: "speech", provider: "qwen3-tts", follow: [{ instance: "machine/b", need: "speech", provider: "qwen3-tts" }], own: [] }]);
+    // The system chart's binding wins when the charts differ; the other one is then a pick of its own.
+    const emb = { kind: "embeddings" as const };
+    const sys = { ...rel("alta-os", "machine", { embeddings: emb }, { embeddings: "ollama" }), system: true };
+    const two = defaultRows({ owner: {}, spaces: [], releases: [rel("c", "default", { embeddings: emb }, { embeddings: "openai" }), sys] });
+    expect(two).toEqual([{ kind: "embeddings", provider: "ollama", follow: [{ instance: "machine/alta-os", need: "embeddings", provider: "ollama" }], own: [{ instance: "default/c", need: "embeddings", provider: "openai", why: "picked" }] }]);
+    // Charts that differ with no system chart's word, or only another space's charts: no default is guessed.
+    const differ = defaultRows({ owner: {}, spaces: [], releases: [rel("c", "default", { embeddings: emb }, { embeddings: "openai" }), rel("d", "machine", { embeddings: emb }, { embeddings: "ollama" })] });
+    expect(differ[0].provider).toBeUndefined();
+    expect(defaultRows({ owner: {}, spaces: [{ id: "atelier" }], releases: [rel("c", "atelier", { embeddings: emb }, { embeddings: "openai" })] })[0].provider).toBeUndefined();
     // A kind nobody uses and nobody chose is not listed; a channel is never a default of this list.
     expect(defaultRows({ owner: { channel: "telegram" }, spaces: [], releases: [] })).toEqual([]);
   });

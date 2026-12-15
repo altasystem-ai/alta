@@ -46,7 +46,7 @@ Dispatched on the element, bubbling. Listen with `addEventListener`.
 
 Every node you can style, as `[data-part="…"]`.
 
-`legend` · `legend-dir` · `legend-note` · `panel` · `loading` · `error` · `retry` · `empty` · `unread` · `group` · `group-title` · `rows` · `row` · `icon` · `row-words` · `row-name` · `row-detail` · `dirs` · `dir` · `state` · `mark` · `state-word` · `state-todo` · `who` · `from` · `used` · `act` · `row-action` · `tag`
+`legend` · `legend-dir` · `legend-note` · `panel` · `loading` · `error` · `retry` · `empty` · `unread` · `group` · `group-title` · `rows` · `row` · `icon` · `row-words` · `row-name` · `row-detail` · `dirs` · `dir` · `state` · `mark` · `state-word` · `state-todo` · `who` · `more` · `from` · `used` · `user` · `act` · `row-action` · `tag`
 
 ## Draws inside itself
 

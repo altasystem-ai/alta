@@ -318,7 +318,7 @@ export const MANIFEST: ComponentEntry[] = [
     events: ["alta-connection-action"],
     parts: [
       "legend", "legend-dir", "legend-note", "panel", "loading", "error", "retry", "empty", "unread", "group", "group-title", "rows", "row", "icon",
-      "row-words", "row-name", "row-detail", "dirs", "dir", "state", "mark", "state-word", "state-todo", "who", "from", "used", "act", "row-action", "tag",
+      "row-words", "row-name", "row-detail", "dirs", "dir", "state", "mark", "state-word", "state-todo", "who", "more", "from", "used", "user", "act", "row-action", "tag",
     ],
     nests: ["condition"],
     strings: ["connection."],

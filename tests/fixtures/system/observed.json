@@ -672,6 +672,7 @@
  "defaults": [
   {
    "kind": "mind",
+   "provider": "claude",
    "tier": "strong",
    "follow": [
     {

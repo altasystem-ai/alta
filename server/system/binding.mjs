@@ -55,7 +55,7 @@ function liveDefaults() {
     const project = typeof record.project === "string" ? record.project : undefined;
     const c = raw ?? chart ?? {};
     const bindings = Object.fromEntries(Object.entries(record.bindings ?? {}).filter(([, v]) => typeof v === "string" && N.provider(v)));
-    return { chart: record.chart, space: project ? record.space : S.releaseScope(c, record), ...(project ? { project } : {}), bindings, needs: N.needsOf(c) };
+    return { chart: record.chart, space: project ? record.space : S.releaseScope(c, record), ...(project ? { project } : {}), ...(c.kind === "system" ? { system: true } : {}), bindings, needs: N.needsOf(c) };
   });
   return { owner, rows: DF.defaultRows({ owner, spaces, releases }) };
 }
@@ -94,19 +94,20 @@ export async function bindingPlan(body, host) {
     def = live.rows.find(r => r.kind === kind) ?? { kind, follow: [], own: [] };
     connected = [...new Set([...ownerSetup().connected, ...Object.values(live.owner)])];
     kept = def.own.map(o => ({ instance: o.instance, need: o.need, provider: o.provider, why: o.why }));
-    for (const f of def.follow) {
-      if (f.provider === provider) continue;
+    // The plans are read together (each one only reads), and said in the document's order.
+    const read = await Promise.all(def.follow.filter(f => f.provider !== provider).map(async f => {
       const i = instanceOf(f.instance);
       try {
         const r = await changePlan({ id: i.chart, need: f.need, provider, space: i.scope }, host);
-        if (r.same) continue;
-        follow.push({ instance: f.instance, chart: i.chart, space: i.space, ...(i.project ? { project: i.project } : {}), need: f.need, from: f.provider, revision: r.from.revision,
-          ...(r.inPlace ? { inPlace: true } : { plan: r.plan }) });
+        if (r.same) return {};
+        return { follow: { instance: f.instance, chart: i.chart, space: i.space, ...(i.project ? { project: i.project } : {}), need: f.need, from: f.provider, revision: r.from.revision,
+          ...(r.inPlace ? { inPlace: true } : { plan: r.plan }) } };
       } catch (e) {
-        if (e.status === 400) kept.push({ instance: f.instance, need: f.need, provider: f.provider, why: "unfit" });
-        else kept.push({ instance: f.instance, need: f.need, provider: f.provider, why: "refused", detail: e.message });
+        if (e.status === 400) return { kept: { instance: f.instance, need: f.need, provider: f.provider, why: "unfit" } };
+        return { kept: { instance: f.instance, need: f.need, provider: f.provider, why: "refused", detail: e.message } };
       }
-    }
+    }));
+    for (const r of read) { if (r.follow) follow.push(r.follow); if (r.kept) kept.push(r.kept); }
   }
   const choices = DF.bindingChoices(kind, def.provider, { host, connected });
   const mine = choices.find(c => c.provider === provider);
