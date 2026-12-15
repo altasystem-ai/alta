@@ -33,6 +33,12 @@ describe("the words of the pages of spaces", () => {
     expect(shell("fr", "row.many", { n: 3 })).toBe("3 décisions");
     expect(shell("en", "remove.title", { title: "Corner Bakery" })).toBe("Remove Corner Bakery");
   });
+  it("the tab Threads, empty, says how a thread starts: an agent opens it, never the page", () => {
+    expect(threads("en", "empty")).toContain("A thread is opened by an agent");
+    expect(threads("en", "empty")).toContain("not opened from this page");
+    expect(threads("fr", "empty")).toContain("Un échange est ouvert par un agent");
+    expect(threads("fr", "empty")).toContain("ne s'ouvre pas depuis cette page");
+  });
 });
 
 describe("the list of spaces", () => {
