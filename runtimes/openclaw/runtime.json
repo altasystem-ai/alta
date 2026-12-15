@@ -20,7 +20,8 @@
     "exec.allowlist": "native",
     "mind.choice": "native",
     "mind.local": "native",
-    "transcription": "native"
+    "transcription": "native",
+    "phones": "native"
   },
   "provides": { "mind": ["claude", "codex", "gemini", "local"], "channel": ["telegram", "inbox"], "browser": ["agent-chrome", "vm-chromium", "owner-chrome"] },
   "repairs": ["service.restart", "runtime.recover", "channel.reconnect", "signin.refresh", "automation.rerun"],
@@ -34,10 +35,11 @@
       "board.move": "workboard_move", "board.block": "workboard_block", "board.claim": "workboard_claim", "board.complete": "workboard_complete",
       "board.dispatch": "workboard_dispatch",
       "schedule.manage": "automations", "skills.manage": "skill_workshop", "runtime.admin": ["gateway", "openclaw"],
-      "devices.use": "nodes", "canvas.draw": "canvas", "secrets.use": "secrets", "computer.use": "computer",
+      "devices.use": ["nodes", "mobile_ui"], "canvas.draw": "canvas", "secrets.use": "secrets", "computer.use": "computer",
       "knowledge.read": "alta__knowledge_read", "knowledge.search": "alta__knowledge_search", "knowledge.write": "alta__knowledge_write",
       "knowledge.propose": "alta__knowledge_propose", "thread.open": "alta__thread_open", "thread.read": "alta__thread_read",
-      "project.list": "alta__project_list", "project.read": "alta__project_read"
+      "project.list": "alta__project_list", "project.read": "alta__project_read",
+      "phone.see": "alta__phone_see", "phone.act": "alta__phone_act"
     },
     "mcp": "{server}__{tool}"
   },

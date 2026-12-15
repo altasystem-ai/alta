@@ -35,7 +35,8 @@ export const TOOLS: readonly AltaTool[] = [
   ...BOARD_VERBS.map(v => ({ id: `board.${v}` })),
   { id: "schedule.manage" }, { id: "skills.manage" },
   { id: "runtime.admin", floor: true },
-  { id: "devices.use" }, { id: "canvas.draw" },
+  // A paired device's raw commands (a node's screen, its shell, its UI), with none of Alta's guards: never a community chart's.
+  { id: "devices.use", floor: true }, { id: "canvas.draw" },
   { id: "secrets.use", floor: true }, { id: "computer.use", floor: true },
   { id: "media.see" }, { id: "media.make", net: true }, { id: "speech.say" },
   { id: "memory.use", inner: true }, { id: "todo.use", inner: true }, { id: "owner.ask", inner: true }, { id: "skills.read", inner: true },
@@ -43,6 +44,9 @@ export const TOOLS: readonly AltaTool[] = [
   { id: "knowledge.read" }, { id: "knowledge.search" }, { id: "knowledge.write" }, { id: "knowledge.propose" },
   // The projects of the agent's space (RFC 0029 §6), read only, served by its instance's Alta server.
   { id: "project.list" }, { id: "project.read" },
+  // One phone, through the engine's guards (RFC 0036): served by its instance's Alta server, during a step whose
+  // `phone` lends it (a lease). See the screen; one act on it, which reaches outside the machine through the phone's apps.
+  { id: "phone.see", floor: true }, { id: "phone.act", floor: true, net: true },
 ];
 
 /** An MCP tool: `mcp.<server>.<tool>`. */
@@ -175,6 +179,7 @@ export const ALTA_SERVED: Readonly<Record<string, string>> = Object.freeze({
   "knowledge.read": "knowledge_read", "knowledge.search": "knowledge_search", "knowledge.write": "knowledge_write", "knowledge.propose": "knowledge_propose",
   "thread.open": "thread_open", "thread.read": "thread_read",
   "project.list": "project_list", "project.read": "project_read",
+  "phone.see": "phone_see", "phone.act": "phone_act",
 });
 
 /**
