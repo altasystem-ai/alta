@@ -6,13 +6,14 @@
 // A chart of space scope on a machine of several spaces is added in a space: `#charts/<chart>/add` then asks which one
 // and leads to `#spaces/<space>/add/<chart>`, which plays this same drawer for that space (`ChartAdd` with `into`). The
 // removal and a value's change of an instance of a space carry it: `…/remove?space=<space>`, `…/change/<v>?space=<space>`.
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { addable, setupUses, chartDetailOf, chartGuideOf, instanceKey, questSpace, requiresInSpace, spaceClient, textOf, valueEditOf, valuesWith, type AltaClient, type ValueEdit, type ListedChart, type SpaceChart, type SystemSource, type ChartDetail } from "@altasystem/ui-core";
 import { missingRequires, type Session } from "../journey/session";
 import { chartsHash, spacesHash, type ChartsRoute } from "../chrome/pages";
 import { t as tAdd } from "../spaces/strings-add";
 import { tr, type Lang } from "../i18n/strings";
 import { chartsSource } from "./source";
+import { CatalogUpdate } from "./CatalogUpdate";
 import { listIn, nameOf } from "../system/accounts-words";
 import { t as tAccounts } from "../system/strings-accounts";
 
@@ -57,8 +58,10 @@ const backOf = (chart: string, space?: string) => (space ? spacesHash({ view: "s
  */
 export interface AddIn { space: string; title: string; charts(): Promise<SpaceChart[]>; client: AltaClient; close: string; done(): void; made?: HTMLElement }
 
-function Catalog({ lang, source, agent, example, tab }: P & { tab?: ChartsRoute["tab"] }) {
+function Catalog({ session, lang, source, agent, example, tab }: P & { tab?: ChartsRoute["tab"] }) {
   const box = useRef<HTMLDivElement>(null);
+  // Bumped when an update of the catalog ends: the catalog is made again, so it reads the charts brought in.
+  const [read, setRead] = useState(0);
   const el = useRef<HTMLElement & { source?: SystemSource } | undefined>(undefined);
   useEffect(() => {
     const c = document.createElement("alta-chart-catalog") as HTMLElement & { source?: SystemSource };
@@ -76,10 +79,11 @@ function Catalog({ lang, source, agent, example, tab }: P & { tab?: ChartsRoute[
     box.current!.append(c);
     el.current = c;
     return () => { c.remove(); };
-  }, [source]);
-  useEffect(() => { if (agent) el.current?.setAttribute("agent", agent); }, [agent]);
-  useEffect(() => { el.current?.setAttribute("lang", lang); }, [lang]);
-  useEffect(() => { if (tab) el.current?.setAttribute("tab", tab); else el.current?.removeAttribute("tab"); }, [tab]);
+  }, [source, read]);
+  useEffect(() => { if (agent) el.current?.setAttribute("agent", agent); }, [agent, read]);
+  useEffect(() => { el.current?.setAttribute("lang", lang); }, [lang, read]);
+  useEffect(() => { if (tab) el.current?.setAttribute("tab", tab); else el.current?.removeAttribute("tab"); }, [tab, read]);
+  const reread = useCallback(() => setRead(n => n + 1), []);
   return (
     <main className="main charts" id="charts">
       <div className="page page-wide">
@@ -87,6 +91,7 @@ function Catalog({ lang, source, agent, example, tab }: P & { tab?: ChartsRoute[
         <h1>{agent ? tr(lang, "charts.title", { agent }) : tr(lang, "charts.titlePlain")}</h1>
         <p className="lead">{tr(lang, "charts.lead")}</p>
         {example && <p className="notice" role="note">{tr(lang, "charts.demo")}</p>}
+        {!example && <CatalogUpdate session={session} lang={lang} onDone={reread} />}
         <div className="charts-catalog" ref={box} />
       </div>
     </main>
@@ -246,6 +251,9 @@ function ChartDetailPage({ session, lang, source, agent, example, chart }: P & {
       const c = catalog.find(x => x.id === chart);
       if (gone) return;
       if (!c) { setMissing(true); return; }
+      // Not added anywhere on this machine (no release in the document, none listed here): its page is the drawer that
+      // adds it, never the page of a chart added.
+      if (doc && !c.installed && !doc.releases.some(x => x.chart === chart)) { location.replace(chartsHash({ chart, act: "add" })); return; }
       setTitle(c.title);
       const history = !session.demo && session.client.chartHistory ? (await session.client.chartHistory(chart).catch(() => null))?.releases ?? [] : [];
       if (!gone) d.detail = chartDetailOf(c, doc, history, catalog);
@@ -269,8 +277,33 @@ function ChartDetailPage({ session, lang, source, agent, example, chart }: P & {
 type JourneyEl = HTMLElement & { onboarding?: unknown; view?: { complete?: boolean; missing?: string[] } };
 
 /** Removes a chart: asked once, then its remove quest undoes what it made, each step with its plan; then it is forgotten. */
+/** The title of a space as the machine's document names it (`spaces[].title`); its id until it is read, or when absent. */
+function useSpaceTitle(source: SystemSource, space?: string): string | undefined {
+  const [title, setTitle] = useState<string>();
+  useEffect(() => {
+    if (!space) return;
+    let gone = false;
+    source.system().then(d => { const t = d?.spaces?.find(x => x.id === space)?.title; if (!gone && t) setTitle(t); }, () => {});
+    return () => { gone = true; };
+  }, [source, space]);
+  return space ? title ?? space : undefined;
+}
+
+/** The title of a chart of the catalog, in the page's language; its id until it is read. */
+function useChartTitle(source: SystemSource, chart: string, lang: Lang): string {
+  const [title, setTitle] = useState<unknown>();
+  useEffect(() => {
+    let gone = false;
+    source.charts().then(cs => { const c = cs.find(x => x.id === chart); if (!gone && c) setTitle(c.title); }, () => {});
+    return () => { gone = true; };
+  }, [source, chart]);
+  return title ? textOf(title as never, lang) : chart;
+}
+
 function ChartRemove({ session, lang, source, chart, space }: P & { chart: string; space?: string }) {
   const box = useRef<HTMLDivElement>(null);
+  const spaceTitle = useSpaceTitle(source, space);
+  const chartTitle = useChartTitle(source, chart, lang);
   const [asked, setAsked] = useState(false);
   const [failed, setFailed] = useState(false);
   // Refused because other agents use this connector (409 InUse): who, as the document says it (its connection's `usedBy`).
@@ -306,7 +339,7 @@ function ChartRemove({ session, lang, source, chart, space }: P & { chart: strin
   return (
     <main className="main charts" id="charts" data-space={space}>
       <div className="page">
-        <p className="eyebrow">{space ? <a className="link" href={backOf(chart, space)}>{space}</a> : <a className="link" href="#charts">{tr(lang, "charts.back")}</a>} / <a className="link" href={space ? spacesHash({ view: "instance", space, chart }) : chartsHash({ chart })}>{chart}</a></p>
+        <p className="eyebrow">{space ? <a className="link" href={backOf(chart, space)}>{spaceTitle}</a> : <a className="link" href="#charts">{tr(lang, "charts.back")}</a>} / <a className="link" href={space ? spacesHash({ view: "instance", space, chart }) : chartsHash({ chart })}>{chartTitle}</a></p>
         {!asked && (
           <div className="charts-remove">
             <p className="lead">{tr(lang, "charts.removeAsk", { chart })}</p>
@@ -330,6 +363,7 @@ type ChoiceEl = HTMLElement & { choices?: unknown[] };
 function ChartValue({ session, lang, source, chart, value, space }: P & { chart: string; value: string; space?: string }) {
   const client = clientIn(session, space);
   const after = space ? spacesHash({ view: "instance", space, chart }) : chartsHash({ chart });
+  const spaceTitle = useSpaceTitle(source, space);
   const [edit, setEdit] = useState<ValueEdit | null>();
   const [name, setName] = useState<unknown>();
   const [picked, setPicked] = useState("");
@@ -387,7 +421,7 @@ function ChartValue({ session, lang, source, chart, value, space }: P & { chart:
   return (
     <main className="main charts" id="charts">
       <div className="page charts-value">
-        <p className="eyebrow">{space ? <a className="link" href={backOf(chart, space)}>{space}</a> : <a className="link" href="#charts">{tr(lang, "charts.back")}</a>} / <a className="link" href={after}>{title}</a></p>
+        <p className="eyebrow">{space ? <a className="link" href={backOf(chart, space)}>{spaceTitle}</a> : <a className="link" href="#charts">{tr(lang, "charts.back")}</a>} / <a className="link" href={after}>{title}</a></p>
         {edit === null && <p className="notice" role="note">{tr(lang, "charts.missing")}</p>}
         {edit && (
           <>

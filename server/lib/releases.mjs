@@ -337,7 +337,7 @@ export function catalog(host, space, demo) {
   const everywhere = demo ? [...new Set(demo.releases.map(x => x.chart))] : [...new Set(instances().map(x => x.id))];
   // The owner's choices and what is connected: this machine's, or the demo machine's (its defaults, its connections).
   const setup = demo ? demoSetup(demo) : ownerSetup();
-  return folders.map(([id]) => {
+  return folders.map(([id, folder]) => {
     const c = charts[id];
     const perProject = SP.chartScope(c) === "project";
     const scope = SP.chartScope(c) === "machine" ? MACHINE : sp;
@@ -365,7 +365,7 @@ export function catalog(host, space, demo) {
       ...L.listingOf(c, host, setup, { charts, installed: everywhere }),
       // The tabs of the page of an instance (`extensions["alta.os"]`, alta-os-extension-0.1), once checked: those of the
       // installed release's kept chart.json when there is one, else the catalog's.
-      ...viewsOf(c, r),
+      ...viewsOf(c, r, folder),
     };
   });
 }
@@ -383,11 +383,27 @@ function demoOnMain(c, demo, scope) {
   return held && held.agent === SP.MAIN_AGENT ? [SP.chartRoles(c)[role]] : [];
 }
 
-/** `{ views }` of a catalog row: the checked views of the release's chart (its kept copy), else of the catalog's. */
-function viewsOf(c, r) {
+/**
+ * `{ views, viewFlows? }` of a catalog row: the checked views of the release's chart (its kept copy), else of the
+ * catalog's; and, for each flow a section lists, its title (its `flow.json`) and the value that turns it on (the `when`
+ * of the `flow.add` part that adds it), so the page names a flow the machine does not list (alta-os-extension-0.1 §3).
+ */
+function viewsOf(c, r, folder) {
   const kept = r && typeof r.folder === "string" ? readJson(join(r.folder, "chart.json")) : null;
-  const views = OS.osViewsOf(kept?.id === c.id ? kept : c);
-  return views ? { views } : {};
+  const chart = kept?.id === c.id ? kept : c;
+  const dir = kept?.id === c.id ? r.folder : folder;
+  const views = OS.osViewsOf(chart);
+  if (!views) return {};
+  const ids = [...new Set(views.flatMap(v => v.sections.flatMap(x => (x.kind === "flows" || x.kind === "decisions" ? x.flows : []))))];
+  const viewFlows = {};
+  for (const id of ids) {
+    const file = (chart.flows ?? []).find(f => typeof f === "string" && f.split("/").pop() === id);
+    const flow = file && dir ? readJson(join(dir, file, "flow.json")) : null;
+    const part = (chart.parts ?? []).find(x => x?.do === "flow.add" && x.args?.flow === id);
+    const value = typeof part?.when?.value === "string" && chart.values?.[part.when.value] ? part.when.value : undefined;
+    if (flow?.title || value) viewFlows[id] = { ...(flow?.title ? { title: flow.title } : {}), ...(value ? { value } : {}) };
+  }
+  return { views, ...(Object.keys(viewFlows).length ? { viewFlows } : {}) };
 }
 
 // ---------------------------------------------------------------- admission
