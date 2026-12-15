@@ -86,7 +86,7 @@ export function ChannelPage({ session, lang, route, doc, reload }: ConnectionPag
     return () => { gone = true; };
   }, [catalog, space, lang]);
 
-  const connected = doc.connections.find(c => c.id === route.connection)?.status === "connected";
+  const connected = doc.connections.find(c => c.id === route.connection)?.status === "connected" && !(doc.todo ?? []).some(x => x.connection === route.connection);
   const chosen = (talkers ?? []).filter(x => picked.has(x.chart));
 
   const go = async () => {
