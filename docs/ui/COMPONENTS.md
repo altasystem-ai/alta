@@ -692,7 +692,7 @@ action. The page leaves the drawer its room while the list has `data-drawer="ope
 `data-available`; `read` `data-flag`. Drawer: `closed | open`, `data-kind`, `data-group`; each `axis` part `data-axis`, `data-value`.
 
 **Events.** `alta-system-open` `{ key, kind?, chart? }` (a row or a link opened an item), `alta-system-tab` `{ tab }`,
-`alta-system-close`, `alta-system-action` `{ chart, do: "step" | "install", step? }`: the page plays the step of the
+`alta-system-close`, `alta-system-action` `{ chart, do: "step" | "install", step?, space? }`: the page plays the step of the
 chart's install quest (a todo) or opens the install plan. Nothing runs from here, and no repair is offered: what the
 guard cannot do by itself is a todo of the document.
 
