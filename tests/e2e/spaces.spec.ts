@@ -39,7 +39,7 @@ test.describe("on the demo machine", () => {
     await expect(card(page, "default").getByRole("button", { name: "Remove" })).toHaveCount(0);
     // The left bar: Spaces is the page shown, and the decisions that wait lead to #decisions.
     await expect(page.locator('a.nav-item[href="#spaces"]')).toHaveAttribute("aria-current", "page");
-    const count = page.locator(".nav-count");
+    const count = page.locator('.nav-count[href="#decisions"]');
     await expect(count).toHaveText("3");
     await expect(count).toHaveAttribute("aria-label", "3 decisions waiting");
     await count.click();

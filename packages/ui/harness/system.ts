@@ -46,3 +46,40 @@ function systemEl(p: Params, o: Parameters<typeof systemDemo>[0], tab?: string):
   void p;
   return el;
 }
+
+/** The kitchen's cells of <alta-connection-list>: the demo machine's channels, sources and accounts, and an error. */
+export const connectionCells = (p: Params) => [
+  { label: "channels", wide: true, make: () => connectionEl(p, "channel", {}) },
+  { label: "sources", wide: true, make: () => connectionEl(p, "source", {}) },
+  { label: "accounts", wide: true, make: () => connectionEl(p, "account", {}) },
+  { label: "error", make: () => connectionEl(p, "channel", { fail: true }) },
+];
+function connectionEl(p: Params, kind: string, o: Parameters<typeof systemDemo>[0]): HTMLElement {
+  const el = h("alta-connection-list", { kind }) as HTMLElement & { source?: unknown };
+  el.source = systemDemo(o);
+  void p;
+  return el;
+}
+
+/**
+ * ?page=connections: <alta-connection-list> over the same demo source. &kind=<channel|source|account> (default
+ * channel), &fail | &unread | &slow, &todo (a todo about the Telegram connection added to the demo document).
+ */
+export function connectionsPage(provider: HTMLElement, p: Params) {
+  provider.setAttribute("register", p.q.get("register") ?? "impersonal");
+  provider.setAttribute("words", p.q.get("words") ?? "neutral");
+  const el = h("alta-connection-list", { kind: p.q.get("kind") ?? "channel" }) as HTMLElement & { source?: unknown };
+  const demo = systemDemo({ fail: p.q.has("fail"), unread: p.q.has("unread"), delay: p.q.has("slow") ? 1500 : 0 });
+  el.source = p.q.has("todo") ? {
+    ...demo,
+    system: async () => {
+      const d = await demo.system();
+      return d && { ...d, todo: [...d.todo, { chart: "alta-os", space: "machine", step: "signin-need-telegram", title: { en: "Sign in to Telegram", fr: "Se connecter à Telegram" }, why: "ProofFails", needs: "person", connection: "provider/telegram" }] };
+    },
+  } : demo;
+  const said = h("p", { class: "hSysSaid", role: "status", "data-test": "said" });
+  el.addEventListener("alta-connection-action", e => { said.textContent = JSON.stringify((e as CustomEvent).detail); });
+  const s = h("div", { class: "hStage" });
+  s.append(h("div", { class: "hSys" }, el, said));
+  provider.append(s);
+}

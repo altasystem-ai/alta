@@ -170,3 +170,33 @@ it("#decisions…: every decision, or one open; and back", async () => {
   expect(decisionsRouteOf("#decisions/a/b")).toEqual({});
   expect(decisionsRouteOf("#spaces")).toBeUndefined();
 });
+
+it("#system…: the overview, its pages, every object, and a connection's own page with what follows its id", async () => {
+  const { systemRouteOf, systemHash, connectionViewOf } = await import("../src/chrome/pages");
+  const cases: [string, ReturnType<typeof systemRouteOf>][] = [
+    ["#system", { view: "overview" }],
+    ["#system/", { view: "overview" }],
+    ["#system/channels", { view: "channels" }],
+    ["#system/sources", { view: "sources" }],
+    ["#system/accounts", { view: "accounts" }],
+    ["#system/machine", { view: "machine" }],
+    ["#system/objects", { view: "objects" }],
+    ["#system/channels/provider/telegram", { view: "channels", connection: "provider/telegram" }],
+    ["#system/channels/provider/telegram/groups/maxime", { view: "channels", connection: "provider/telegram", tail: ["groups", "maxime"] }],
+    ["#system/sources/chart/google@bakery", { view: "sources", connection: "chart/google@bakery" }],
+    ["#system/sources/sites/bakery", { view: "sources", connection: "sites/bakery" }],
+  ];
+  for (const [hash, route] of cases) {
+    expect(systemRouteOf(hash), hash).toEqual(route);
+    expect(systemHash(route!), hash).toBe(hash.replace(/\/$/, ""));
+  }
+  // What this page does not know: the overview, or the list without a connection.
+  expect(systemRouteOf("#system/nothing")).toEqual({ view: "overview" });
+  expect(systemRouteOf("#system/channels/nothing")).toEqual({ view: "channels" });
+  expect(systemRouteOf("#system/machine/provider/telegram")).toEqual({ view: "machine" });
+  expect(systemRouteOf("#charts")).toBeUndefined();
+  expect([connectionViewOf("channel"), connectionViewOf("source"), connectionViewOf("account")]).toEqual(["channels", "sources", "accounts"]);
+  // Setup with a chart, or one of its steps, still opens Setup.
+  const { chartOf, stepOf } = await import("../src/chrome/pages");
+  expect([pageOf("#setup/briefing/ready-1"), chartOf("#setup/briefing/ready-1"), stepOf("#setup/briefing/ready-1")]).toEqual(["setup", "briefing", "ready-1"]);
+});

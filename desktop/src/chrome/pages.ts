@@ -1,4 +1,5 @@
-// The pages a person can open, by the address's hash: Setup by default, System on #system, Charts on #charts (what the
+// The pages a person can open, by the address's hash: Setup while the first install is not finished (the spaces once it
+// is: App.tsx picks, from the system document's `setup.done`), System on #system (its pages below), Charts on #charts (what the
 // agent can do next, the page of a chart added, the drawer that adds one), Flows on #flows, Apps on
 // #apps (the apps for Alta OS, those to come, how to add one), and an app for Alta OS on #app/<app id>[/<nav id>]
 // (rfcs/0017).
@@ -67,6 +68,46 @@ export function flowsHash(r: Partial<FlowsRoute>): string {
   const base = `#flows/${e(r.flow)}/runs/${e(r.run)}`;
   return r.tab === "engine" ? `${base}/engine` : r.key ? `${base}/step/${e(r.key)}` : base;
 }
+
+/**
+ * What `#system…` opens: System's overview (`#system`), one of its pages (`#system/channels`, `…/sources`,
+ * `…/accounts`, `…/machine`), or what runs object by object (`#system/objects`, the library's list). Under a page of
+ * connections, `#system/<page>/<connection id>[/<more>…]` is reserved for one connection's own page: the id is the
+ * document's (`provider/telegram`, `chart/google`, `chart/google@bakery`, `sites/bakery`: two segments), the segments
+ * after it are that page's own (`tail`). The System frame picks the component (desktop/src/system/connection-pages.ts).
+ */
+export const SYSTEM_VIEWS = ["overview", "channels", "sources", "accounts", "machine", "objects"] as const;
+export type SystemView = (typeof SYSTEM_VIEWS)[number];
+/** The pages of System that list connections, with the kind of connection each lists (alta.system/1 §3b). */
+export const CONNECTION_VIEWS = { channels: "channel", sources: "source", accounts: "account" } as const;
+export type ConnectionView = keyof typeof CONNECTION_VIEWS;
+export interface SystemRoute { view: SystemView; connection?: string; tail?: string[] }
+const SYSTEM = /^#system(?:\/(channels|sources|accounts|machine|objects)(?:\/(.*?))?)?\/?$/;
+/** A connection's id, as alta.system/1 writes it (core/system/connections.ts CONNECTION_ID). */
+const CONNECTION_ID = /^(?:provider\/[a-z][a-z0-9-]{0,31}|chart\/[a-z][a-z0-9-]{1,40}(?:@[a-z][a-z0-9-]{1,31})?|sites\/[a-z][a-z0-9-]{1,31})$/;
+/** The system route of a hash; undefined when the hash is not a system one. A system hash this page does not know: the overview. */
+export function systemRouteOf(hash: string): SystemRoute | undefined {
+  const m = SYSTEM.exec(hash);
+  if (!m) return pageOf(hash) === "system" ? { view: "overview" } : undefined;
+  const view = (m[1] ?? "overview") as SystemView;
+  if (!m[2] || !(view in CONNECTION_VIEWS)) return { view };
+  const segs = m[2].split("/").map(x => dec(x));
+  if (segs.some(x => x === undefined || x === "")) return { view };
+  const id = `${segs[0]}/${segs[1] ?? ""}`;
+  if (!CONNECTION_ID.test(id)) return { view };
+  const tail = segs.slice(2) as string[];
+  return { view, connection: id, ...(tail.length ? { tail } : {}) };
+}
+/** The hash of a system route (the inverse of systemRouteOf). */
+export function systemHash(r: SystemRoute = { view: "overview" }): string {
+  if (r.view === "overview") return "#system";
+  const base = `#system/${r.view}`;
+  if (!r.connection || !(r.view in CONNECTION_VIEWS)) return base;
+  return `${base}/${r.connection}${r.tail?.length ? `/${r.tail.map(encodeURIComponent).join("/")}` : ""}`;
+}
+/** The page of connections a kind is listed on. */
+export const connectionViewOf = (kind: "channel" | "source" | "account"): ConnectionView =>
+  (Object.entries(CONNECTION_VIEWS).find(([, k]) => k === kind)![0]) as ConnectionView;
 
 /** What `#app/<app id>[/<nav id>]` opens: an app, on one of its nav entries (its first when none is named). */
 export interface AppRoute { app: string; nav?: string }
