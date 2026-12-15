@@ -1,5 +1,82 @@
 # @altasystem/sdk
 
+## 0.10.0
+
+### Minor Changes
+
+- 2bc29fb: A mind need takes `tier` (`light`, `mid`, `strong`, `strongest`; never with `model`): rule `chart.need-tier`. The mind
+  provider `gemini` (a Gemini API key, sign-in tool `gemini`) is in the schema's provider lists, and the check `model`
+  takes `primary` (RFC 0028).
+- 0139745: A chart's own skill reaches an agent: in a chart with agents, a skill that no agent lists in its `skills` and no part
+  `workflow.install` installs is refused (new rule `chart.skill-unlisted`). The check `skill` takes an optional `agent`,
+  and the step of `agent.create` is proven only when the agent has each skill its entry lists. A todo of `alta.system/1`
+  names the objects it is about (`objects`); `InstanceRow.todos` carries them for a page. `alta status --todo` says what
+  each todo is about, and `alta status --space <id>` lists that space's releases.
+- c0308b0: An agent of a chart gets the chart's own skills its entry lists (`agents[].skills`, slugs of `skills` entries `{ slug, path }`), copied into its workspace when it is created. RFC 0027.
+- f21db1c: Threads between agents of one space (RFC 0023) now run: the consent step lists, per agent, whom it may ask, who may ask it and the work it takes (`threadsConsentLines`, `PlanConsent.threads`); `alta template` suggests a `threads` block for each agent that holds a role in its space; `alta runtime test` checks the conformance charts of threads.
+- f21db1c: RFC 0023, threads between agents of one space: the chart field `agents[].threads` (rules `chart.threads`, `chart.threads-tool`, `chart.threads-outward`, risk `risk.threads-outward`), the Alta tools `thread.open` and `thread.read`, the events `thread.opened`, `thread.answered` and `thread.closed`, and the format `alta.thread/0.1` (`checkThread`, `alta lint` and its JSON Schema).
+- 19c0a23: A chart that is `soon` is only its card: `capabilities`, `parts` and `proofs` are no longer required in the schema
+  until its first ready version.
+- 6046df8: A chart can show what it makes before it is added (`previews`: pictures and short sounds of the chart, each following a choice with `when`), need a voice (`speech`) or a transcription (`transcription`) on the machine or online, and be announced before it is ready (`"status": "soon"`, never installable). RFC 0019.
+- f21db1c: Decisions (RFC 0022): `alta lint` reads the owner's queue of decisions (`alta.decisions/0.1`) and standing agreements
+  (`alta.agreements/0.1`), with their JSON Schemas; a flow's human step may ask `pick` (`items`, `pick`) and a review may
+  be marked `agreeable` (rules `flow.pick`, `flow.agreeable`); the warning `chart.owner-channel`; the events
+  `decision.opened` and `decision.closed`, and the fact `picked` of `person.answered`. The flows API's `AskingRow` may
+  carry `count`, and its `ask` may be `pick`.
+- 8e6d756: The queue of decisions (`alta.decisions/0.1`) says what waits: `waiting { total, spaces }`, the open items not put aside, counted by the server at each build, put aside and filter (`waitingOf`), so a page or a command line reads the count and never computes it. `alta lint` and the JSON Schema refuse a queue whose `waiting` is not its open items' (`decisions.format`).
+- 7eeeefa: A flow's step may run once per item of a list an earlier step writes: `each` names what that step writes, and its
+  folder holds `items.json`. The run keeps the items in `lists`; `itemLabel` takes them to show an item by its title,
+  and `eachWords` gives the words of what a step runs for.
+- 323679c: A chart may give the page of its instance tabs of its own: the extension `alta.os` (`extensions["alta.os"].views`,
+  alta-os-extension-0.1), each view a list of sections of a closed list of kinds (`documents`, `flows`, `decisions`,
+  `values`) that name ids the chart declares. The SDK registers its validator (rules `os.extension`, `os.view`,
+  `os.text`, `os.section`, `os.kind`, `os.flow`, `os.value`) and its schema `alta.os-extension`; `GET /api/charts` gives
+  each row its checked `views`; the UI library reads them (`instanceTabs`, `viewOf`, `sectionDocuments`, `sectionFlows`,
+  `sectionDecisions`, `sectionValues`).
+- ac55474: A flow may name the skills it delivers (`skills`: names its steps write, each a folder with a `SKILL.md`): the machine
+  keeps each one by revision when the run ends (alta-skill-0.1). New rule `flow.skills`. New executor `skill.give`: gives
+  a skill made on the machine to an agent, after the owner's agreement.
+- bb56197: `workflow.install` accepts the id `library`: the module that gives agents a library and the `learn-topic` flow
+  (a topic, its reference books, one reading note per book, a skill kept by revision).
+- 0744e82: The connections of a machine (RFC 0031): a module chart may say it is a connector (`connects { kind, directions? }`, rule `chart.connects`), and a catalog row says `listed`, `connects` and what the chart uses (`uses`); a space keeps what it uses each channel for and its layout (`channels`, rule `spaces.channels`, route `POST /api/spaces/<space>/channels/<provider>` and `alta space channel`); the machine's document lists its channels, sources and accounts (`connections`, `todo[].connection`, rule `system.connection`) and how far its first setup is (`setup`, rule `system.setup`). The demo machine's document has them.
+- d65637b: The machine's main agent can lead the space `default` (RFC 0032). A system chart's `main.roles: { "default": "<role>" }`
+  gives it that role (rule `chart.main-role`); a chart of space scope's `space.main` names a role of its own whose agent
+  is the main agent where the main agent holds it. The machine's document says `spaces[].roles.<role>.through` and
+  `spaces[].idle` (schema and descriptions). `spacesView` gives each space its `mainLead` and `idle`, and each instance
+  `through`; a row of the catalog of a space says `onMain`. `alta status` names the main agent as the lead and whether
+  its directing is on.
+- 0139745: The check `mcp` takes `url`: the address the MCP server must be saved at in the runtime (https, or http on 127.0.0.1); a server saved at another address fails. The proof `alta-mcp` uses it to fail when the runtime holds an older address of the owner's server.
+- eec455a: Projects (RFC 0029): a space lists its projects (`spaces.projects`), a module or content chart may say `space.scope: "project"` and install a kit with `project.kit` (rules `chart.project-scope`, `chart.project-kit`, `chart.project-mark`), the machine's document says each space's projects and a release's project (`system.project`), the check types `project` and `project-kit`, the Alta tools `project.list` and `project.read`, and `alta project add|list|rename|remove` with `--project` on `alta install` and `alta uninstall`.
+- 610e3e8: A step of a chart's removal is proven by its own run: the check `chart { id, undone }` passes once the release being
+  removed notes the step, so a removal played from a page goes on to its end. The demo of the flows holds the two runs
+  its queue of decisions points to, with what each pick offers.
+- f21db1c: The check `agent` takes `server` (the agent reaches a tool of that MCP server), the executor `channel.group` routes a space's group to one agent, and `alta runtime test --live` checks that two instances of one space never reach each other's Alta server.
+- dfb0d3c: A whole setup as a few screens: `<alta-setup>` plays the `screens` of a guide (`alta.onboarding/0.3`, RFC 0018), the questions first, then one list of what is installed, then the install and the end, beside a card of what is being made. A choice has an `icon` and can be announced (`soon`); a value reads several sources (`from`), another value included; a provider the machine is too small for stays in the question, greyed with what is missing.
+  
+  A sign-in or a key an answer brings is asked right after its question; a done choice of a chart says the answer it has, so a setup opened again keeps it; a pasted code is sent with "Validate".
+  
+  A value that can be made from another one is asked after it, so it has its answer by then.
+- e651e01: A chart's own skill (`skills[]` `{ slug, path }`) may carry a `when`: it is given to its agents only while its value
+  holds (a mission turned on), and is neither checked nor wanted otherwise; a `when` on a pinned skill is `chart.when`.
+  `alta uninstall` prints the removal's own summary, which names the folder of the archive, and `alta install --yes`
+  prints a step's notice under it, also when the step is already there.
+- 8e6d756: A chart is added to a space from the page: the catalog of a space (`spaceCatalogSource`, `addRows`: the role each chart brings, why it cannot be added yet), the setup's client for one space (`spaceClient`, the space named in every request about an instance, a channel group sent once its need is bound), and `chartGuideOf` takes the space of each chart. The machine's document lists a space's channel groups (`spaces[].talk`, alta-system-1 §3a), in its JSON Schema too.
+- f21db1c: The knowledge of a space (`alta-knowledge-0.1`): `alta lint` checks a space's profile (`alta.profile/0.1`) and the header of its documents (`alta.document/0.1`), a chart's `knowledge { blocks, reads, writes }`, and `requires.blocks` on a flow and on an agent step. Four Alta tools join the closed list (`knowledge.read`, `knowledge.search`, `knowledge.write`, `knowledge.propose`), with the `knowledge.*` events. RFC 0021.
+- f21db1c: A machine holds spaces (`alta.spaces/0.1`, checked by `alta lint`), and a chart says whether it is installed in each space or once per machine, the role of its agents in their space, and the connections of the space it uses (`space`; `mcp.<server>.share`; render marks `space` and `space_title`; rules `chart.space`, `chart.space-cross`, `chart.name-dash`, `spaces.format`, `spaces.id`, `system.space`). Breaking before 1.0: the machine's document lists its `spaces`, each release and todo says its `space`, and an object id carries it (`<target>/<space or machine>/<chart>/<kind>/<local id>`); an event may say its `space`. RFC 0020.
+- f21db1c: RFC 0020, spaces: `emit` of `@altasystem/sdk/node` takes `space` (the space the event happened in; `ALTA_SPACE` of the environment when not given), and a said event may carry `space`.
+- 2bff638: A runtime manifest no longer has `separation`, and the executor `runtime.config-unset` is gone. Installing a chart in a space changes nothing in the runtime's settings for every agent (OpenClaw's Gateway-wide `tools.sessions.visibility` is never written, and a value already there is left as it is) and adds nothing to an agent's tool policy beyond its chart's own. The agents of a space keep the runtime's own session tools: on OpenClaw they can read and write the sessions of the owner's other agents and of other spaces' agents. A space still keeps its files, its knowledge, its connections and Alta's own tools (held to the space by the instance's token) to itself.
+- fb29bbd: `channel.group` finds a space's Telegram group from the /start sent in it (no chat id to copy), makes a topic per agent (`topic: "new"`, `name`) and allows the sender; the check `channel` takes `agent` with `group`.
+- 5453cfb: A chart can fill a field from the computer: `suggest` on a text value (`computer.first_name`, `computer.full_name`, `answers.<key>`, `owner.<key>`). The question is still asked, with the suggestion in it.
+
+### Patch Changes
+
+- 88e08d6: A Postgres already on the machine says which one it is on its choice: its version, what installed it, its port.
+- 4b13289: A project's development team started on a request: `alta project ask <id> --space <space> "<request>"` (or `--file
+  <path>`) shows the plan card of the new executor `project.run`, asks the owner's yes (or `--yes`), follows the run and
+  prints the team's answer, whether it ends on a question, and the git state after. The server needs `--allow-projects`.
+  The executors' reference describes `project.run`.
+- 0139745: `agent.archive` copies the agent's workspace into the archive of the removed instance before the runtime deletes the agent.
+
 ## 0.9.1
 
 ### Patch Changes
