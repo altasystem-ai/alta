@@ -156,14 +156,6 @@ interface PlanOptions {
   /** The shared servers of its space this chart uses that no other instance declares or uses any more (RFC 0020 §9,
    *  core/charts/owners.ts `usedLast`): its removal takes each away (a step `undo-uses-<server>`, `mcp.remove`). */
   usedLast?: readonly string[];
-  /** The settings of the runtime's `separation` this instance changed at its install, with their value before
-   *  (`{ set: false }`: not set), when no other installed instance still needs them (alta-runtime §2.2a): its removal
-   *  puts each back last (a step `undo-separate-<path>`: `runtime.config-set`, or `runtime.config-unset` when it was not set). */
-  restore?: Readonly<Record<string, SettingBefore>>;
-  /** The settings of the runtime's `separation` this instance needs that its removal leaves as they are (alta-runtime
-   *  §2.2a), with why: `needed`, another installed instance still needs it; `unchanged`, this instance kept no value
-   *  before (the setting already held that value at its install). The removal's summary says each one stays. */
-  stays?: Readonly<Record<string, "needed" | "unchanged">>;
   /** The channel group of its space each channel need goes to (RFC 0020 §8, the release's `talk`): the provider's
    *  connection steps run for that group (`space`, `talk`), each proven by `channel { id, group }`. */
   talk?: Readonly<Record<string, string>>;
@@ -284,24 +276,6 @@ The consent of a chart's install, as data (PlanConsent): the same options as ins
 
 ```ts
 function planConsent(chart: Chart, o: PlanOptions = {}): PlanConsent
-```
-
-### `SettingBefore` <Badge type="info" text="interface" />
-
-The install steps of a chart in the order of RFC 0003 §3 (each with its selector), and what the rest of the plan reads. 
- An automation's step names it by its key, the runtime's own name: `<space>--<key>` in a space other than default (RFC 0020 §5). 
- The value a setting of the runtime had before an instance changed it (alta-runtime §2.2a); never a secret.
-
-```ts
-interface SettingBefore { set: boolean; value?: unknown }
-```
-
-### `separateStepId` <Badge type="info" text="const" />
-
-The install step that sets one setting of the runtime's `separation`: `separate-<path, its other characters as ->`.
-
-```ts
-const separateStepId = (path: string) => …
 ```
 
 ### `installPlan` <Badge type="info" text="function" />

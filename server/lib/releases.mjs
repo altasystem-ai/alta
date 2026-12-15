@@ -59,7 +59,6 @@ const L = await core("charts/listing.ts");
 // Alta OS's extension of a chart (importing it registers its validator): the tabs of the page of an instance.
 const OS = await core("os/extension.ts");
 const SP = await core("spaces/spaces.ts");
-const RT = await core("runtimes/registry.ts");
 const FC = await core("charts/plan-uid.ts");
 /** The uid of an instance's generated quest (core/charts/plan-uid.ts planUid): its space outside default, its project. */
 const questOf = (id, scope, what = "install") => { const { space, project } = scopeParts(scope); return FC.planUid(id, space, what, "core", project); };
@@ -756,10 +755,7 @@ function spacePlanOptions(c, scope, bindings) {
   const talk = talkOf(c, scope, bindings);
   // An installed instance that is the last to use a server of the space takes it away at its removal (RFC 0020 §9).
   const last = release(c.id, scope) ? OWN.usedLast(c, otherReleases(c.id, scope)) : [];
-  // The settings of the runtime's `separation` it changed, put back when no other instance needs them (alta-runtime §2.2a).
-  const restore = separationToRestore(c.id, scope);
-  const stays = separationStays(c, scope, restore);
-  return { space: scope, ...knowledgePlanOptions(c, { space: scope }), threads: consentPeers(scope, c.id), ...(held.length ? { sharedHeld: held } : {}), ...(last.length ? { usedLast: last } : {}), ...(Object.keys(restore).length ? { restore } : {}), ...(Object.keys(stays).length ? { stays } : {}), ...(Object.keys(talk).length ? { talk } : {}) };
+  return { space: scope, ...knowledgePlanOptions(c, { space: scope }), threads: consentPeers(scope, c.id), ...(held.length ? { sharedHeld: held } : {}), ...(last.length ? { usedLast: last } : {}), ...(Object.keys(talk).length ? { talk } : {}) };
 }
 
 /**
@@ -1114,58 +1110,6 @@ export function setUndone(id, step, { space, now = new Date().toISOString() } = 
   return now;
 }
 
-/**
- * The step of an instance's install that set a setting of the runtime's `separation` ran: the release keeps the value
- * the setting had before (`separation["<path>"]`: `{ set, value? }`, never a secret), the first one only (a later run
- * finds the value it set itself). Its removal puts it back when no other instance needs it (alta-runtime §2.2a).
- */
-export function setSeparationBefore(id, path, before, { space } = {}) {
-  const scope = releaseScope(id, SP.isScope(space) ? space : undefined);
-  const r = scope ? release(id, scope) : null;
-  if (!r || r.removing || typeof path !== "string" || typeof before?.set !== "boolean") return null;
-  const all = r.separation && typeof r.separation === "object" && !Array.isArray(r.separation) ? r.separation : {};
-  if (Object.hasOwn(all, path)) return all[path];
-  const kept = before.set ? { set: true, value: before.value } : { set: false };
-  writePrivate(releasePath(id, scope), { ...r, separation: { ...all, [path]: kept } });
-  return kept;
-}
-
-/**
- * The other installed instances (not being removed) that need the runtime `runtime`'s `separation`: an instance of a
- * space other than default whose chart creates agents, bound to that runtime (core/charts/plan.ts: the install plan
- * sets the settings for exactly those). [{ id, scope }].
- */
-function separationNeeders(id, scope, runtime) {
-  return instances().filter(x => !(x.id === id && x.scope === scope) && x.scope !== MACHINE && x.scope !== DEFAULT_SPACE).filter(x => {
-    const r = release(x.id, x.scope);
-    if (!r || r.removing || typeof r.folder !== "string" || boundRuntime(x.id, x.scope) !== runtime) return false;
-    const c = readJson(join(r.folder, "chart.json"));
-    return c?.id === x.id && (c.parts ?? []).some(p => p?.do === "agent.create");
-  });
-}
-
-/** The values before this instance kept (`separation`) that its removal puts back: none while another instance needs them. */
-function separationToRestore(id, scope) {
-  const r = release(id, scope);
-  const kept = r?.separation && typeof r.separation === "object" && !Array.isArray(r.separation) ? r.separation : {};
-  if (!Object.keys(kept).length || separationNeeders(id, scope, boundRuntime(id, scope)).length) return {};
-  return kept;
-}
-
-/**
- * The settings of the runtime's `separation` an installed instance needs that its removal leaves as they are (alta-runtime
- * §2.2a), with why: `needed` while another instance needs them, else `unchanged` (it kept no value before: the setting
- * already held that value at its install, so the removal never unsets what it did not set). {} when it needs none.
- */
-function separationStays(c, scope, restore) {
-  if (scope === MACHINE || scope === DEFAULT_SPACE || !release(c.id, scope) || !(c.parts ?? []).some(p => p?.do === "agent.create")) return {};
-  const runtime = boundRuntime(c.id, scope);
-  const paths = Object.keys((runtime && RT.runtimeById(runtime)?.separation) ?? {}).filter(path => !Object.hasOwn(restore, path));
-  if (!paths.length) return {};
-  const why = separationNeeders(c.id, scope, runtime).length ? "needed" : "unchanged";
-  return Object.fromEntries(paths.map(path => [path, why]));
-}
-
 /** The owner asks to remove a chart: its remove quest appears. */
 export function markRemoving(id, space) {
   const scope = scopeOfInstalled(id, space);
@@ -1185,11 +1129,6 @@ export function forget(id, space) {
   if (!r.removing) throw err(409, "remove it first: its remove quest undoes what it made");
   const c = readJson(join(r.folder, "chart.json"));
   for (const s of c?.services ?? []) { const held = readJson(serviceFile(s.id)); if (held?.owner === id) archiveFile(serviceFile(s.id), "alta-services"); }
-  // The values before of the runtime's `separation` it kept and did not put back (another instance still needs them)
-  // go to that instance, so the last one to go puts them back (alta-runtime §2.2a).
-  const kept = r.separation && typeof r.separation === "object" && !Array.isArray(r.separation) ? r.separation : {};
-  const heir = Object.keys(kept).length ? separationNeeders(id, scope, boundRuntime(id, scope))[0] : null;
-  if (heir) for (const [path, before] of Object.entries(kept)) setSeparationBefore(heir.id, path, before, { space: heir.scope });
   archiveFile(releasePath(id, scope), archSub(id, scope));
   archivePath(historyDir(id, scope), archSub(id, scope));   // its history too: a new install starts at revision 1
   dropChart(id, scope);   // a removed instance loses its grants

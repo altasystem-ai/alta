@@ -37,7 +37,6 @@ Ce qu'une étape peut faire sur la machine du propriétaire : `run.do` nomme l'u
 | [`signin.cli`](#signin-cli) | Signs the owner in with a tool's own command line (claude, codex, gh…), from the browser they are looking at: the link (and a device code) shows in the page, a code is pasted in the page, a token typed in the card, or the tool's own flow in a Terminal window. | carte de plan | macos, linux | oui |
 | [`pkg.install`](#pkg-install) | Installs a program of a closed list with Homebrew (`brew install`), with progress. | carte de plan | macos, linux | oui |
 | [`runtime.config-set`](#runtime-config-set) | Changes one setting of the runtime, from the closed list of its manifest; the old value comes back on undo. | carte de plan | macos, linux | oui |
-| [`runtime.config-unset`](#runtime-config-unset) | Takes one setting of the runtime out, from the closed list of its manifest, so the runtime's own default applies again; the old value comes back on undo. | carte de plan | macos, linux | oui |
 | [`mac.open-pane`](#mac-open-pane) | Opens a pane of System Settings (microphone, accessibility…). Changes nothing: no card. | aucune (un clic) | macos | non |
 | [`app.open`](#app-open) | Opens an app (the runtime's, Alta). Changes nothing: no card. | aucune (un clic) | macos | non |
 | [`channel.connect`](#channel-connect) | Connects a chat channel (Telegram, WhatsApp): the bot token typed in the card, or the channel's own login. | carte de plan | macos, linux | oui |
@@ -436,27 +435,13 @@ Changes one setting of the runtime, from the closed list of its manifest; the ol
 
 | Argument | Sorte | Valeurs ou bornes | Requis |
 |---|---|---|---|
-| `path` | choice | `cron.catch_up_missed`, `display.language`, `talk.provider`, `talk.speechLocale`, `tools.sessions.visibility`, `update.channel`, `update.checkOnStart` | oui |
+| `path` | choice | `cron.catch_up_missed`, `display.language`, `talk.provider`, `talk.speechLocale`, `update.channel`, `update.checkOnStart` | oui |
 | `value` | text | at most 500 characters | oui |
 
 **Carte** carte de plan · **Écrit** oui · **Annuler** par le moteur · **Capacité** `setup` (`--allow-setup`) · **Systèmes** macos, linux · hébergé
 
 ```json
 "run":  { "do": "runtime.config-set", "args": { "path": "cron.catch_up_missed", "value": { "input": "value" }} }
-```
-
-## `runtime.config-unset` {#runtime-config-unset}
-
-Takes one setting of the runtime out, from the closed list of its manifest, so the runtime's own default applies again; the old value comes back on undo.
-
-| Argument | Sorte | Valeurs ou bornes | Requis |
-|---|---|---|---|
-| `path` | choice | `cron.catch_up_missed`, `display.language`, `talk.provider`, `talk.speechLocale`, `tools.sessions.visibility`, `update.channel`, `update.checkOnStart` | oui |
-
-**Carte** carte de plan · **Écrit** oui · **Annuler** par le moteur · **Capacité** `setup` (`--allow-setup`) · **Systèmes** macos, linux · hébergé
-
-```json
-"run":  { "do": "runtime.config-unset", "args": { "path": "cron.catch_up_missed" }}
 ```
 
 ## `mac.open-pane` {#mac-open-pane}

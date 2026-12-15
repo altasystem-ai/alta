@@ -7,8 +7,10 @@
 // or ~/.openclaw-<OPENCLAW_PROFILE>), as the real one does. `agents delete <id> --force --json` removes one it added
 // (the five of the base install stay) and, as the real one (docs/cli/agents.md: workspace, agent state and session
 // transcripts go to the Trash), deletes its workspace folder and <home>/agents/<id>/agent/ and sessions/, leaving
-// <home>/agents/<id>/ empty; it answers the paths it removed. Both kept in the same file under
-// "__added": { <id>: { workspace, model } }.
+// <home>/agents/<id>/ empty; it answers the paths it removed. Like the real one it also takes the agent out of its
+// config: every value under `agents.entries.<id>` (its tools, its subagents) leaves the fake config
+// ($ALTA_USER_HOME/.fake-openclaw-config.json, tests/fakes/openclaw/commands/config.mjs), nothing else of it changes.
+// Both kept in the same file under "__added": { <id>: { workspace, model } }.
 // Ids as the real program takes them (packages/normalization-core/src/agent-id.ts, src/commands/agents.commands.add.ts):
 // `agents add` never refuses a malformed id, it rewrites it in silence (lower case, a run of other characters becomes -,
 // leading and trailing - dropped, cut at 64) and answers the id it kept in `agentId`; only `openclaw` and `crestodian`
@@ -71,6 +73,12 @@ export default async ({ argv, env }) => {
     if (env.ALTA_USER_HOME) for (const p of [added[id].workspace, join(ocHome(env), "agents", id, "agent"), join(ocHome(env), "agents", id, "sessions")]) {
       // Never outside the test's own home (a fake never touches a real folder).
       if (p && resolve(p).startsWith(resolve(env.ALTA_USER_HOME) + sep) && existsSync(p)) { rmSync(p, { recursive: true, force: true }); removed.push(p); }
+    }
+    const cf = env.ALTA_USER_HOME ? join(env.ALTA_USER_HOME, ".fake-openclaw-config.json") : null;
+    if (cf && existsSync(cf)) {
+      const cfg = JSON.parse(readFileSync(cf, "utf8")), entry = `agents.entries.${id}`;
+      const kept = Object.fromEntries(Object.entries(cfg).filter(([k]) => k !== entry && !k.startsWith(`${entry}.`)));
+      if (Object.keys(kept).length !== Object.keys(cfg).length) writeFileSync(cf, JSON.stringify(kept));
     }
     delete added[id]; delete n[id];
     n.__added = added;

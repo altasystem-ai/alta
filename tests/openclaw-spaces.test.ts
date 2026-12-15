@@ -1,7 +1,8 @@
 // The OpenClaw adapter for spaces and threads (RFC 0020, RFC 0023; docs/standards/alta-runtime-0.1.md §3, §6): agent
 // ids of 64 characters, Alta's own server of each instance in an agent's switches, the agents of its own instance only,
-// MCP server names of 30 characters, `send` to any runtime name in a session of its own, a space's Telegram group, and
-// the machine-wide setting a second space needs. Everything runs on the fake OpenClaw in a temporary home
+// MCP server names of 30 characters, `send` to any runtime name in a session of its own, a space's Telegram group; an
+// agent of a space keeps OpenClaw's session tools (Alta adds no deny of its own, alta-runtime §2.2a), and nothing
+// global changes for the owner's other agents. Everything runs on the fake OpenClaw in a temporary home
 // (ALTA_SANDBOX=1): nothing touches the real ~/.openclaw.
 import { existsSync, mkdtempSync, readFileSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -63,6 +64,8 @@ describe("what an agent of a space gets (agent.render)", () => {
     const alta = altaServerName(SPACE, "desk");
     expect(c.tools.allow).toEqual(["read", "sessions_send", "message", `${alta}__thread_open`, `${alta}__knowledge_read`]);
     expect(c.tools.allow.some((u: string) => u.startsWith("alta__"))).toBe(false);
+    // Its chart's own deny only: Alta denies nothing more, the session tools stay as OpenClaw gives them (alta-runtime §2.2a).
+    expect(c.tools.deny).toEqual(["exec"]);
     expect(c.tools.agentToAgent).toEqual({ send: [`${SPACE}--editor`] });
     expect(c.tools.message).toEqual({ crossContext: { allowWithinProvider: false, allowAcrossProviders: false } });
     expect(c.subagents).toEqual({ allowAgents: [`${SPACE}--writer`] });
@@ -71,6 +74,13 @@ describe("what an agent of a space gets (agent.render)", () => {
     const c = AC.agentConfig({ agent: "brief", owner: { chart: "b", revision: 1 }, tools: { allow: ["fs.read", "channel.send"], deny: [] }, instanceAgents: ["brief", "other"] });
     expect(c.tools.agentToAgent).toEqual({ send: [] });
     expect(c.tools.message).toBeUndefined();
+    // Outside any space, and in default: the same, the session tools stay as OpenClaw gives them.
+    expect(c.tools.deny).toEqual([]);
+    const d = AC.agentConfig({ agent: "brief", owner: { chart: "b", revision: 1, space: "default" }, instanceAgents: ["brief"] });
+    expect(d.tools.deny).toBeUndefined();
+    // No permissions at all in a space: no list at all, nothing denied by Alta.
+    expect(AC.agentConfig({ ...input("desk", "free", ["free"], undefined), tools: undefined }).tools.deny).toBeUndefined();
+    expect(AC.agentConfig({ ...input("desk", "free", ["free"], undefined), tools: undefined }).tools.allow).toBeUndefined();
   });
   it("refuses a unit OpenClaw would cut: a server's part over 30, a tool's name over 64", () => {
     expect(AC.unitProblems(["read", "alta-3f9a0c71e2__knowledge_read"])).toEqual([]);
@@ -81,13 +91,28 @@ describe("what an agent of a space gets (agent.render)", () => {
     const a = input("desk", "writer", ["writer", "editor"], tools);
     const card = await call("agent.render", a, "plan");
     expect(card.blocked).toBeUndefined();
+    // Its card promises nothing about the session tools: the agent gets the tools its chart allows.
+    expect(card.body.en).toContain("OpenClaw adds the agent with the tools its chart allows.");
+    expect(JSON.stringify(card)).not.toMatch(/session tools|outils de session|group:sessions|sessions\.visibility/);
+    const before = existsSync(join(home, ".fake-openclaw-config.json")) ? config() : {};
     expect(await call("agent.render", a, "apply")).toEqual({ ok: true });
     const cfg = config();
+    // Only this agent's own entries were written: nothing global (never tools.sessions.visibility), no deny of Alta's.
+    const changed = Object.keys(cfg).filter(k => JSON.stringify(cfg[k]) !== JSON.stringify(before[k]));
+    expect(changed.sort()).toEqual([`agents.entries.${a.agent}.subagents`, `agents.entries.${a.agent}.tools`]);
+    expect(cfg["tools.sessions.visibility"]).toBeUndefined();
+    expect(cfg[`agents.entries.${a.agent}.tools`].deny).toEqual(["exec"]);
+    // The fake reads a nested path as the real config does.
+    expect(JSON.parse(fake(["config", "get", `agents.entries.${a.agent}.tools.deny`, "--json"]).stdout)).toEqual(["exec"]);
     expect(cfg[`agents.entries.${a.agent}.tools`].agentToAgent).toEqual({ send: [`${SPACE}--editor`] });
     expect(cfg[`agents.entries.${a.agent}.subagents`]).toEqual({ allowAgents: [a.agent] });
     expect((await call("check", { type: "agent", id: a.agent, server: a.alta }, "check")).status).toBe("pass");
     expect((await call("check", { type: "agent", id: a.agent, server: altaServerName(SPACE, "other") }, "check")).status).toBe("fail");
+    expect((await call("check", { type: "agent", id: a.agent }, "check")).status).toBe("pass");
     expect((await call("agent.remove", { chart: "desk", agent: a.agent }, "apply")).ok).toBe(true);
+    // OpenClaw takes the agent out of its config (the fake as the real one): its entries leave with it.
+    expect(Object.keys(config()).filter(k => k.startsWith(`agents.entries.${a.agent}`))).toEqual([]);
+    expect(JSON.stringify(config())).toBe(JSON.stringify(before));
   });
   it("a server name too long: the card is blocked and apply refuses", async () => {
     const a = { ...input("desk", "long", ["long"], { allow: [`mcp.${"s".repeat(31)}.x`], deny: [] }) };
@@ -166,49 +191,33 @@ describe("a space's Telegram group (channel.group)", () => {
   });
 });
 
-describe("the machine-wide setting a second space needs", () => {
-  it("is a setting of OpenClaw's manifest, set by runtime.config-set with its own card", async () => {
+describe("the agents of a space and the runtime's session tools (alta-runtime §2.2a)", () => {
+  it("no manifest declares a separation: OpenClaw's has no such field, nor a machine-wide setting to change", () => {
     const m = JSON.parse(readFileSync(join(ROOT, "runtimes/openclaw/runtime.json"), "utf8"));
-    expect(m.separation).toEqual({ "tools.sessions.visibility": "agent" });
+    expect(m.separation).toBeUndefined();
+    expect(m.settings).not.toContain("tools.sessions.visibility");
     expect(checkRuntime(m)).toEqual([]);
-    expect(checkRuntime({ ...m, separation: { "nope.path": "x" } }).map(p => p.at)).toEqual(["separation.nope.path"]);
-    const card = await call("config.set", { path: "tools.sessions.visibility", value: "agent" }, "plan");
-    // Global to OpenClaw, and what it changes for the owner's other agents, in both languages.
-    expect(card.body.en).toMatch(/global to OpenClaw: it applies to every agent of OpenClaw/);
-    expect(card.body.en).toMatch(/the owner's own agents outside any space \(the main agent included\), then lists, reads and searches only its own conversations/);
-    expect(card.body.fr).toMatch(/global à OpenClaw : il vaut pour tous les agents d'OpenClaw/);
-    expect(card.body.fr).toMatch(/l'agent principal compris\), ne liste, ne lit et ne cherche alors que dans ses propres conversations/);
-    expect(card.writes).toEqual(["OpenClaw's config: tools.sessions.visibility (every agent of OpenClaw)"]);
-    expect(await call("config.set", { path: "tools.sessions.visibility", value: "everyone" }, "validate")).toHaveLength(1);
-    // Taking it out (a removal putting back "not set"): `unset` in place of a value, never both.
-    expect(await call("config.set", { path: "tools.sessions.visibility", unset: true }, "validate")).toEqual([]);
-    expect(await call("config.set", { step: { do: "runtime.config-unset", args: { path: "tools.sessions.visibility", value: "all" } } }, "validate")).toHaveLength(1);
-    const back = await call("config.set", { path: "tools.sessions.visibility", unset: true }, "plan");
-    expect(back.command).toBe("openclaw config unset tools.sessions.visibility");
-    expect(back.body.en).toMatch(/taken out .*OpenClaw's own default applies again\. This setting is global to OpenClaw.* may then list, read and search the conversations of every other agent again/);
-    expect(back.body.fr).toMatch(/est retiré .*s'applique de nouveau\. Ce réglage est global à OpenClaw.* de nouveau lister, lire et chercher/);
+    // The field is not part of the format any more: a manifest that holds it is refused.
+    expect(checkRuntime({ ...m, separation: { deny: ["group:sessions"] } }).map(p => [p.id, p.at])).toEqual([["runtime.unknown-key", "separation"]]);
+    const hermes = JSON.parse(readFileSync(join(ROOT, "runtimes/hermes/runtime.json"), "utf8"));
+    expect(hermes.separation).toBeUndefined();
   });
-  it("the removal of the last instance that changed it puts the value before back, last; none without a value kept", () => {
+  it("the plan of an instance of a space other than default: no runtime-wide step, no words about the session tools, a plain agent proof", () => {
     const c = JSON.parse(readFileSync(join(ROOT, "runtimes/conformance/hello/chart.json"), "utf8"));
-    const rm = (restore?: Record<string, { set: boolean; value?: unknown }>) => installPlan(c, { runtime: "openclaw", space: SPACE, ...(restore ? { restore } : {}) }).remove.steps as any[];
-    expect(rm().some(x => String(x.run?.do).startsWith("runtime.config"))).toBe(false);
-    const unset = rm({ "tools.sessions.visibility": { set: false } });
-    expect(unset.at(-1)).toMatchObject({ id: "undo-separate-tools-sessions-visibility", run: { do: "runtime.config-unset", args: { path: "tools.sessions.visibility" } },
-      check: { type: "chart", id: c.id, undone: "undo-separate-tools-sessions-visibility", space: SPACE } });
-    expect(unset.at(-1).hint.en).toMatch(/global to the runtime/);
-    expect(unset.at(-1).hint.fr).toMatch(/global au runtime/);
-    expect(rm({ "tools.sessions.visibility": { set: true, value: "tree" } }).at(-1).run.args).toEqual({ path: "tools.sessions.visibility", value: "tree" });
+    const plan = (space?: string, runtime = "openclaw") => installPlan(c, { runtime, ...(space ? { space } : {}) });
+    const s = plan(SPACE).install.steps as any[];
+    expect(s.some(x => String(x.run?.do).startsWith("runtime.config") || /separate/.test(x.id))).toBe(false);
+    const agent = s.find(x => x.run?.do === "agent.create");
+    expect(agent.check).toEqual({ type: "agent", id: `${SPACE}--hello` });
+    expect((plan(SPACE).remove.steps as any[]).some(x => /separate/.test(x.id) || String(x.run?.do).startsWith("runtime.config"))).toBe(false);
+    for (const p of [plan(SPACE), plan("default"), plan(), plan(SPACE, "hermes")]) {
+      const st = (p.install.steps as any[]).find(x => x.run?.do === "agent.create");
+      expect(st.hint).toBeUndefined();
+      expect(JSON.stringify(p)).not.toMatch(/session tools|outils de session|group:sessions|sessions\.visibility|"apart"/);
+    }
   });
-  it("the plan of an instance in a space other than default sets it before the first agent; default does not", () => {
-    const c = JSON.parse(readFileSync(join(ROOT, "runtimes/conformance/hello/chart.json"), "utf8"));
-    const steps = (space?: string) => installPlan(c, { runtime: "openclaw", ...(space ? { space } : {}) }).install.steps as any[];
-    const s = steps(SPACE);
-    const i = s.findIndex(x => x.run?.do === "runtime.config-set");
-    expect(s[i]).toMatchObject({ run: { args: { path: "tools.sessions.visibility", value: "agent" } }, check: { type: "config", path: "tools.sessions.visibility", equals: "agent" } });
-    expect(i).toBeLessThan(s.findIndex(x => x.run?.do === "agent.create"));
-    expect(steps("default").some(x => x.run?.do === "runtime.config-set")).toBe(false);
-    expect(steps().some(x => x.run?.do === "runtime.config-set")).toBe(false);
-    expect(installPlan(c, { runtime: "hermes", space: SPACE }).install.steps.some((x: any) => x.run?.do === "runtime.config-set")).toBe(false);
+  it("the check agent takes no apart field any more", () => {
+    expect(checkProblems("p", { type: "agent", id: "atelier-nord--writer" })).toEqual([]);
   });
   it("the check agent { server } is declared with a server's runtime name", () => {
     expect(checkProblems("p", { type: "agent", id: "atelier-nord--writer", server: "alta-3f9a0c71e2" })).toEqual([]);

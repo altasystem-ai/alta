@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | State | draft |
-| Format | `alta.spaces/0.1` (new); `alta.chart/0.1` (`space`, `mcp.<server>.share`, render marks `space` and `space_title`, new); `alta.system/1` (`spaces`, `releases[].space`, `todo[].space`, object ids); `alta.event/0.1` (`space`, new); `alta.run/0.1` (`space`, new); `alta.runtime/0.1` (`Owner.space`, runtime names, `RenderInput.alta`, `RenderInput.instanceAgents`, `McpInput.agents`, manifest `separation`); `alta.grants/0.1` (`space`); Alta's own MCP server registered per instance (executors `alta.connect`, `alta.disconnect`, check `alta-mcp`, new) |
+| Format | `alta.spaces/0.1` (new); `alta.chart/0.1` (`space`, `mcp.<server>.share`, render marks `space` and `space_title`, new); `alta.system/1` (`spaces`, `releases[].space`, `todo[].space`, object ids); `alta.event/0.1` (`space`, new); `alta.run/0.1` (`space`, new); `alta.runtime/0.1` (`Owner.space`, runtime names, `RenderInput.alta`, `RenderInput.instanceAgents`, `McpInput.agents`); `alta.grants/0.1` (`space`); Alta's own MCP server registered per instance (executors `alta.connect`, `alta.disconnect`, check `alta-mcp`, new) |
 | Issue | none (asked by the owner on 2026-12-14) |
 | Authors | the maintainers |
 
@@ -525,8 +525,9 @@ page `docs/standards/alta-spaces-0.1.md`. Examples: `examples/spaces/spaces.json
    OpenClaw, and the adapter keeps one group per talk entry (executor `channel.group`, below). A bot cannot create a
    group (the Telegram Bot API has none): the owner creates it and gives its chat id.
 9. **Limiting `agent.send` to one instance** on OpenClaw. Answered: OpenClaw holds sends and starts per agent
-   (`agents.entries.<id>.tools.agentToAgent.send`, `subagents.allowAgents`), written at every `agent.render`; reads
-   of other sessions only machine-wide (`tools.sessions.visibility`), set by its own step (below).
+   (`agents.entries.<id>.tools.agentToAgent.send`, `subagents.allowAgents`), written at every `agent.render`. Reads
+   of other sessions are not held: an agent of a space keeps OpenClaw's session tools, and the machine-wide
+   `tools.sessions.visibility` is never written (below).
 
 ## Changes during comment
 
@@ -689,11 +690,10 @@ code:
   else none) and `subagents.allowAgents` (itself, and the others when it may start or spawn one); an agent of a space
   allowed `channel.send` gets `tools.message.crossContext` off (no message into another conversation). The multi tools
   are therefore not narrowed on OpenClaw. Reads of other sessions (`sessions_list`, `sessions_history`,
-  `sessions_search`) can be held only machine-wide: the manifest's new field `separation` (`{ "tools.sessions.visibility":
-  "agent" }`) makes the plan of an instance of a space other than `default` set it with `runtime.config-set`, its own
-  card (capability `setup`), before the first agent, skipped once set. It narrows the owner's own agents too, and
-  the card says so. Agents rendered before this change keep OpenClaw's default until their chart is rendered again;
-  OpenClaw's own agents that no chart renders are not changed.
+  `sessions_search`, `sessions_send`, `session_status`…) are not held: an agent of a space keeps OpenClaw's session
+  tools, unless its chart's own policy denies them, so it can read and write the sessions of the owner's other agents
+  and of other spaces' agents. Nothing global is written: the owner's other agents keep OpenClaw's defaults
+  (alta-runtime-0.1 §2.2a).
 - **The place to talk (§8).** OpenClaw keeps a group by its chat id, not by a name. The executor `channel.group
   { channel, group, agent, chat?, topic? }` (capability `setup`, `bind { kind: "channel", args: { group, agent, … } }`)
   allows the group (`channels.telegram.groups.<chat id>`, no @mention needed) and routes it to one agent: the whole
@@ -747,3 +747,12 @@ Wave 3, the slices wired to each other (the server, the OpenClaw adapter, the ch
   real, inside the home, not hidden, the top of its git work tree), and is named by a project id once RFC 0029 is
   implemented; the routes `/api/spaces/<space>/talk` and `/api/spaces/<space>/projects` follow one pattern; a project
   chart declares no flow, so a flow's name stays `<space>--<id>`.
+- **No `separation`.** Its first form, the machine-wide `tools.sessions.visibility: "agent"` set by a step of its own
+  and put back by the last instance that needed it, limited every agent of the owner to its own sessions, and so broke
+  the owner's agents outside any space that talked to one another (`sessions_list`, `sessions_history`, `sessions_send`
+  across agents), seen on a real machine. Installing a chart in a space must never change how the owner's other agents
+  work. The agents of a space keep the runtime's session tools too, as the owner's other agents do: the manifest's field
+  `separation`, the steps `separate-<path>` and `undo-separate-<path>`, the release's `separation` record and the
+  executor `runtime.config-unset` are gone. A space holds Alta's own tools, files, knowledge and connections; the
+  runtime's session tools are not narrowed (alta-runtime-0.1 §2.2a). A per-agent deny of OpenClaw's `group:sessions`
+  is the way to hold them, should an owner need it later.

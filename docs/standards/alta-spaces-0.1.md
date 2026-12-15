@@ -19,6 +19,14 @@ A machine holds one or more **spaces**: named partitions, each with its chart in
 to talk. The protocol never says what a space is for: its title is the owner's own word. A machine where the owner
 never made another space has one space, `default`.
 
+**What a space keeps apart, and what it does not.** Each instance's files, its knowledge, its connections and Alta's
+own tools (knowledge, threads, decisions, events) are per space: Alta's own server holds every call to the space of
+the instance's token (section 8, Alta's own server of an instance). The runtime's own tools are not narrowed by a
+space: installing a chart in a space changes nothing in the runtime's settings and adds nothing to an agent's tool
+policy beyond its chart's own ([alta-runtime-0.1](alta-runtime-0.1.md) §2.2a). On a runtime whose session tools reach
+every agent's conversations (OpenClaw today), an agent of a space can list, read and write the sessions of the owner's
+other agents and of the agents of other spaces through them, unless its chart denies them.
+
 ## 1. Words
 
 | Word | Meaning |

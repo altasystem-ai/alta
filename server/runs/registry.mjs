@@ -107,7 +107,6 @@ export const EXECUTORS = [
   { id: "pkg.install", file: "pkg-install.mjs", cap: "install", os: MAC_LINUX, hosted: true, writes: true, lot: "B", undo: "command", progress: true, args: { pkg: PKGS } },
   { id: "runtime.config-set", file: "runtime-config-set.mjs", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, lot: "A", undo: "auto",
     args: { path: CONFIG_PATHS, value: { kind: "text", max: 500 } } },
-  { id: "runtime.config-unset", file: "runtime-config-unset.mjs", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, lot: "A", undo: "auto", args: { path: CONFIG_PATHS } },
   { id: "mac.open-pane", file: "mac-open.mjs", cap: null, os: ["macos"], hosted: false, writes: false, lot: "B", needs: ["gui"], card: "none", args: { pane: PANES } },
   { id: "app.open", file: "app-open.mjs", cap: null, os: ["macos"], hosted: false, writes: false, lot: "B", needs: ["gui"], card: "none", args: { app: ["runtime", "chat", "alta"] } },
   { id: "channel.connect", file: "channel-connect.mjs", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, lot: "A", undo: "command", secret: { via: ["tool", "page", "terminal"] },
