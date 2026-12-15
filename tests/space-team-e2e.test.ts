@@ -200,6 +200,10 @@ describe("two spaces, each with a director and a marketer, on the fake OpenClaw"
     for (const [k, v] of Object.entries(OWNER_CONFIG)) expect(cfg[k], k).toEqual(v);
     for (const space of [A, B]) for (const chart of ["team-lead", "marketing-machine"])
       expect(json(state("spaces", space, "charts", chart, "release.json")).separation, `${space}/${chart}`).toBeUndefined();
+    // OpenClaw writes the Name line of IDENTITY.md as it adds an agent: the chart's texts are put back, so nothing reads
+    // as edited by hand and the next version installs without "replace edited".
+    for (const space of [A, B]) for (const chart of ["team-lead", "marketing-machine"])
+      expect((await post("/api/charts/template", { id: chart, space, values: {} })).body.edited, `${space}/${chart}`).toEqual({ state: "same", files: [] });
   });
 
   it("3a. the agent's step: its card and its words promise nothing about the session tools; its proof is the plain agent proof", async () => {

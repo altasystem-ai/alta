@@ -130,6 +130,8 @@ it("#spaces…: the list, a space on a tab with maybe one item open, an instance
     ["#spaces/bakery/knowledge", { view: "space", space: "bakery", tab: "knowledge" }],
     ["#spaces/bakery/decisions", { view: "space", space: "bakery", tab: "decisions" }],
     ["#spaces/bakery/threads", { view: "space", space: "bakery", tab: "threads" }],
+    ["#spaces/bakery/activity", { view: "space", space: "bakery", tab: "activity" }],
+    ["#spaces/bakery/activity/2026-12-14", { view: "space", space: "bakery", tab: "activity", day: "2026-12-14" }],
     ["#spaces/bakery/knowledge/d-20261214-k3p9qa", { view: "space", space: "bakery", tab: "knowledge", doc: "d-20261214-k3p9qa" }],
     ["#spaces/bakery/threads/th-k3v9q2m7x1pa", { view: "space", space: "bakery", tab: "threads", thread: "th-k3v9q2m7x1pa" }],
     ["#spaces/bakery/decisions/step%3Awk51-bakery-seo%3Achoose", { view: "space", space: "bakery", tab: "decisions", decision: "step:wk51-bakery-seo:choose" }],

@@ -1,0 +1,485 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "alta.activity.schema.json",
+  "title": "alta.activity/0.1: what the agents of a space did on a day, and the cap of their messages (GET /api/activity, built by the engine)",
+  "type": "object",
+  "properties": {
+    "schema": {
+      "const": "alta.activity/0.1",
+      "description": "The standard: `alta.activity/0.1`."
+    },
+    "space": {
+      "type": "string",
+      "pattern": "^(?!(?:machine|all|any|spaces|charts|member)$)(?!.*--)[a-z][a-z0-9-]{0,30}[a-z0-9]$",
+      "description": "The space. Absent: the machine scope (the events without a space)."
+    },
+    "day": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+      "description": "The owner's day, YYYY-MM-DD."
+    },
+    "tz": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The owner's time zone, an IANA name."
+    },
+    "at": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T",
+      "description": "When it was built, as an ISO date and time."
+    },
+    "cap": {
+      "type": "object",
+      "properties": {
+        "perAgent": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10000,
+          "description": "Messages a day to one agent, 0 to 10000."
+        },
+        "perSpace": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10000,
+          "description": "Messages a day to all the agents of the scope together, 0 to 10000."
+        },
+        "used": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "The messages of the scope that day."
+        },
+        "reached": {
+          "type": "boolean",
+          "description": "True when `used` reached `perSpace`: no agent of the scope gets a message until the next day."
+        }
+      },
+      "required": [
+        "perAgent",
+        "perSpace",
+        "used",
+        "reached"
+      ],
+      "additionalProperties": false,
+      "description": "The cap of messages a day (`[activity]` of system.toml) and what the scope used of it."
+    },
+    "agents": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "agent": {
+            "type": "string",
+            "pattern": "^([a-z][a-z0-9-]{1,40}/)?[a-z][a-z0-9-]{0,63}$",
+            "description": "`<chart>/<agent>`, or the agent alone when no chart is known (a mission)."
+          },
+          "chart": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]{1,40}$",
+            "description": "Its chart."
+          },
+          "messages": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "The messages the engine gave it that day: work of a flow or a mission, turns of threads after the first."
+          },
+          "capped": {
+            "type": "boolean",
+            "description": "True when `messages` reached `cap.perAgent`."
+          },
+          "asked": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Work given to it (`agent.asked`)."
+          },
+          "answered": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Work it did (`agent.answered`)."
+          },
+          "failed": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Work it did not do (`agent.failed`)."
+          },
+          "refused": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Work it refused (`agent.refused`)."
+          },
+          "threads": {
+            "type": "object",
+            "properties": {
+              "opened": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "Threads it opened."
+              },
+              "turns": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "Turns it wrote, the first of a thread included."
+              }
+            },
+            "required": [
+              "opened",
+              "turns"
+            ],
+            "additionalProperties": false,
+            "description": "Its threads with other agents of the space."
+          },
+          "last": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T",
+            "description": "Its latest event of the day."
+          }
+        },
+        "required": [
+          "agent",
+          "messages",
+          "capped",
+          "asked",
+          "answered",
+          "failed",
+          "refused",
+          "threads"
+        ],
+        "additionalProperties": false
+      },
+      "description": "One row per agent: the team of the space now, and any agent that did something that day. The most messages first."
+    },
+    "charts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "chart": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]{1,40}$",
+            "description": "The chart."
+          },
+          "runs": {
+            "type": "object",
+            "properties": {
+              "started": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "Runs started."
+              },
+              "done": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "Runs done."
+              },
+              "failed": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "Runs failed."
+              },
+              "cancelled": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "Runs cancelled."
+              }
+            },
+            "required": [
+              "started",
+              "done",
+              "failed",
+              "cancelled"
+            ],
+            "additionalProperties": false,
+            "description": "The runs of its flows: started, done, failed, cancelled."
+          },
+          "decisions": {
+            "type": "object",
+            "properties": {
+              "opened": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "Decisions opened."
+              },
+              "closed": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "Decisions closed."
+              }
+            },
+            "required": [
+              "opened",
+              "closed"
+            ],
+            "additionalProperties": false,
+            "description": "The decisions it asked of the owner."
+          }
+        },
+        "required": [
+          "chart",
+          "runs",
+          "decisions"
+        ],
+        "additionalProperties": false
+      },
+      "description": "One row per chart with runs or decisions that day."
+    },
+    "events": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Every event of the scope that day."
+    },
+    "recent": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T",
+            "description": "When it happened."
+          },
+          "name": {
+            "type": "string",
+            "pattern": "^(flow\\.run\\.started|flow\\.run\\.done|flow\\.run\\.failed|flow\\.run\\.cancelled|flow\\.step\\.started|flow\\.step\\.done|flow\\.step\\.failed|agent\\.asked|agent\\.answered|agent\\.failed|agent\\.refused|agent\\.capped|person\\.asked|person\\.answered|decision\\.opened|decision\\.closed|thread\\.opened|thread\\.answered|thread\\.closed|audio\\.received|audio\\.transcribed|knowledge\\.block\\.proposed|knowledge\\.block\\.confirmed|knowledge\\.block\\.declined|knowledge\\.block\\.cleared|knowledge\\.document\\.added|knowledge\\.document\\.confirmed|custom(\\.[a-z][a-z0-9-]{0,31}){1,3}|chart\\.([a-z][a-z0-9-]{1,40})\\.([a-z][a-z0-9-]{0,31}(?:\\.[a-z][a-z0-9-]{0,31}){0,2}))$",
+            "description": "The event's name."
+          },
+          "agent": {
+            "type": "string",
+            "pattern": "^([a-z][a-z0-9-]{1,40}/)?[a-z][a-z0-9-]{0,63}$",
+            "description": "The agent it is about."
+          },
+          "chart": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]{1,40}$",
+            "description": "The chart it is about."
+          },
+          "run": {
+            "type": "string",
+            "description": "The run it is about."
+          },
+          "flow": {
+            "type": "string",
+            "description": "The flow it is about."
+          },
+          "thread": {
+            "type": "string",
+            "description": "The thread it is about."
+          },
+          "decision": {
+            "type": "string",
+            "description": "The decision it is about."
+          }
+        },
+        "required": [
+          "at",
+          "name"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 50,
+      "description": "The latest 50 events of the scope that day, newest first: facts only."
+    },
+    "words": {
+      "type": "object",
+      "properties": {
+        "en": {
+          "type": "string",
+          "pattern": "\\S",
+          "description": "In English."
+        },
+        "fr": {
+          "type": "string",
+          "pattern": "\\S",
+          "description": "In French."
+        }
+      },
+      "required": [
+        "en",
+        "fr"
+      ],
+      "additionalProperties": false,
+      "description": "One line that says the day, addressing nobody."
+    }
+  },
+  "required": [
+    "schema",
+    "day",
+    "tz",
+    "at",
+    "cap",
+    "agents",
+    "charts",
+    "events",
+    "recent",
+    "words"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "text": {
+      "description": "A text in each language: `{ \"en\": \"…\", \"fr\": \"…\" }`. Write both languages.",
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "textRequired": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      },
+      "minProperties": 1,
+      "description": "A text in each language, at least one: `{ \"en\": \"…\", \"fr\": \"…\" }`."
+    },
+    "os": {
+      "enum": [
+        "macos",
+        "linux",
+        "windows"
+      ],
+      "description": "A system: `macos`, `linux` or `windows`."
+    },
+    "resources": {
+      "type": "object",
+      "properties": {
+        "cpu": {
+          "anyOf": [
+            {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 1024
+            },
+            {
+              "type": "string",
+              "pattern": "^\\d+(\\.\\d+)?m?$"
+            }
+          ],
+          "description": "Cores: `4`, `\"4\"`, or `\"500m\"` for half a core."
+        },
+        "memory": {
+          "anyOf": [
+            {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            {
+              "type": "string",
+              "pattern": "^\\d+(\\.\\d+)?(Ki|Mi|Gi|Ti|Pi|k|K|M|G|T|P)?$"
+            }
+          ],
+          "description": "Total memory, a quantity like Kubernetes: `\"16Gi\"`, `\"512Mi\"`, or decimal `\"16G\"`."
+        },
+        "disk": {
+          "anyOf": [
+            {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            {
+              "type": "string",
+              "pattern": "^\\d+(\\.\\d+)?(Ki|Mi|Gi|Ti|Pi|k|K|M|G|T|P)?$"
+            }
+          ],
+          "description": "Free space on the volume of the owner's home, a quantity like `\"20Gi\"`."
+        },
+        "gpu": {
+          "const": true,
+          "description": "`true`: a GPU the models can use (Apple Silicon's unified memory counts)."
+        },
+        "arch": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "arm64",
+              "x64"
+            ]
+          },
+          "minItems": 1,
+          "description": "The processor families it runs on: `arm64`, `x64`."
+        }
+      },
+      "additionalProperties": false,
+      "minProperties": 1,
+      "description": "What it needs of the machine, written like Kubernetes resources, any subset: `cpu` (cores), `memory` and `disk` (quantities such as `\"16Gi\"`), `gpu`, `arch`. Where the machine has less, the owner reads what is missing."
+    },
+    "support": {
+      "type": "object",
+      "properties": {
+        "platforms": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "os": {
+                "$ref": "#/$defs/os",
+                "description": "The system."
+              },
+              "arch": {
+                "type": "array",
+                "items": {
+                  "enum": [
+                    "arm64",
+                    "x64"
+                  ]
+                },
+                "minItems": 1,
+                "description": "The processors it runs on (`arm64`, `x64`). Absent: all of them."
+              },
+              "min": {
+                "type": "string",
+                "pattern": "^\\d+(\\.\\d+){0,3}$",
+                "description": "The oldest version of the system it needs, e.g. `14` or `13.5`.",
+                "examples": [
+                  "14"
+                ]
+              }
+            },
+            "required": [
+              "os"
+            ]
+          },
+          "minItems": 1,
+          "description": "The systems it runs on, at least one."
+        },
+        "hosted": {
+          "enum": [
+            "ok",
+            "limited",
+            "no"
+          ],
+          "description": "Whether it works on a hosted machine: `ok` (needs `linux` in the platforms), `limited` (needs a note for linux) or `no`. Absent: `ok` when linux is listed and nothing is needed, else `no`."
+        },
+        "needs": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "gui",
+              "audio",
+              "gpu",
+              "keychain",
+              "sudo",
+              "terminal",
+              "local-device"
+            ]
+          },
+          "description": "What it needs from the machine: `gui`, `audio`, `gpu`, `keychain`, `sudo`, `terminal`, `local-device`. A hosted machine never has `gui`, `audio`, `keychain` or `local-device`."
+        },
+        "notes": {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "#/$defs/os"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/text"
+          },
+          "description": "A short note for the owner, per system (only for the systems it supports), e.g. what is limited there."
+        }
+      },
+      "required": [
+        "platforms"
+      ],
+      "description": "Where this content can be played: the systems, whether it works on a hosted machine, and what it needs from the machine. Absent: everywhere."
+    }
+  },
+  "description": "What the agents of a space did on one day of the owner, and the cap of their messages: built by the engine from the machine's events."
+}

@@ -12,6 +12,13 @@
 # run and pull requests from a branch of this repository; a fork's pull request runs them on a GitHub-hosted Mac,
 # never on the self-hosted one. A macOS failure shows on the pull request and on main without blocking the merge, and
 # is fixed at once.
+#
+# Every commit of main gets its own whole run: outside a pull request each run is its own concurrency group, so a newer
+# commit never cancels or replaces the run of the one before (a pull request's newer push still cancels the older run).
+#
+# The nightly run (and a manual one) also plays the conformance charts on a real OpenClaw on the Mac (the live job,
+# scripts/ci/live-openclaw.sh): a throwaway home, its own OpenClaw profile and port, never the account's own OpenClaw.
+# Informative like engine-macos: ci-ok does not wait on it.
 name: ci
 
 on:
@@ -25,12 +32,17 @@ on:
     # Every night, 02:17 UTC: the whole run on main, macOS included.
     - cron: "17 2 * * *"
   workflow_dispatch:
+    inputs:
+      openclaw:
+        description: "OpenClaw version for the live job (latest or a version number)"
+        required: false
+        default: latest
 
 permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.event.pull_request.number || github.ref }}
+  group: ci-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
@@ -179,6 +191,27 @@ jobs:
             selftest-services) zsh engine/tests/run.sh --selftest services ;;
             *) echo "unknown suite: $SUITE"; exit 64 ;;
           esac
+
+  # Informative: ci-ok does not wait on it. Only the nightly run and a manual one, never a pull request. The script
+  # keeps the account's own OpenClaw out of reach (its header says how); the job only gives it node and the checkout.
+  live:
+    name: live (openclaw on the mac)
+    needs: preflight
+    if: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
+    runs-on: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('["self-hosted", "macOS", "ARM64", "alta-mini"]') || 'macos-latest' }}
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - run: npm ci --ignore-scripts
+      - name: Conformance charts on a real OpenClaw, in a throwaway home
+        env:
+          OPENCLAW_VERSION: ${{ inputs.openclaw || 'latest' }}
+        run: bash scripts/ci/live-openclaw.sh "$OPENCLAW_VERSION"
 
   e2e:
     # Four runners, a quarter of the spec files each (Playwright --shard). Each runner starts its own demo and write

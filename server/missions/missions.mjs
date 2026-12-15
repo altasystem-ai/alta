@@ -18,6 +18,7 @@ import { turnedOff } from "../lib/caps.mjs";
 import { createEngine } from "../runs/engine.mjs";
 import { createStore } from "./store.mjs";
 import { emit } from "../events/emit.mjs";
+import { holdBack } from "../activity/activity.mjs";
 
 export const MISSION_AGENTS = ["daemon", "architect", "operator", "reviewer", "guardian"];
 export const MAX_TEXT = 4000;
@@ -114,6 +115,9 @@ export function createMissions(env) {
     const busy = out();
     if (busy.some(m => m.agent === b.agent)) throw err(409, "this agent is already on a mission", { agent: b.agent });
     if (busy.length >= MAX_OUT) throw err(409, `${MAX_OUT} agents are already on a mission`);
+    // The cap of messages of the day (alta-activity-0.1 §3), counted before this mission's `agent.asked` is said.
+    const held = env.events !== false ? holdBack({ agent: agentArg(b.agent), via: "mission" }) : null;
+    if (held) throw err(429, held, { reason: "Capped" });
     const engine = engines.get(b.agent);
     const { planId } = await engine.plan("agent.message", { agent: agentArg(b.agent), text: b.text.trim() });
     const m = {
