@@ -42,6 +42,7 @@ Une cinquantaine de lignes en moins, et un propriétaire dont la machine pense a
 - **Contraint** : `accept` liste les fournisseurs permis, `features` ce que le fournisseur doit offrir. Un esprit : `tools`, `vision`, `long-context`, `json`. Un canal : `push` (il peut écrire en premier), `reply`, `files`, `voice`, `buttons`. Un navigateur : `downloads`, `uploads`, `headful` (une fenêtre sur l'écran du propriétaire).
 - **Un navigateur nomme ses sites** : `"browser": { "sites": ["mail.google.com"] }`, les noms d'hôte où l'agent doit être connecté. Chacun est une étape de connexion que fait le propriétaire et un service en ligne sur l'étape d'accord ([Connecter ton agent à un site](/fr/charts/guides/browser-signin)).
 - **Épinglé** : `model` met un esprit sur un seul modèle, comme `"anthropic/claude-sonnet-4-6"`.
+- **Un niveau** : `tier` dit de quelle force de modèle un agent a besoin, jamais lequel : `light`, `mid`, `strong` (par défaut) ou `strongest`. L'agent reçoit ce niveau du fournisseur que le propriétaire choisit ; une équipe donne à chaque agent son propre besoin d'esprit (`"mind-reviewer": { "tier": "strong" }`, `"mind-developer": { "tier": "mid" }`). Jamais avec `model` (<ErrorRef id="chart.need-tier" />).
 - `why` est facultatif : le moteur a une phrase pour chaque sorte. `prefer` ordonne les fournisseurs quand le propriétaire doit choisir. `optional: true` quand le chart marche sans. `reuse: "ask"` demande à chaque fois, même quand le propriétaire a un choix par défaut.
 
 Laisse les valeurs par défaut de côté : pas de `"reuse": "owner"`, pas de `"optional": false`. Lint t'en avertit.
@@ -66,6 +67,7 @@ Une valeur ne choisit jamais un fournisseur. Un choix « Claude ou local ? » es
 |---|---|---|---|
 | `claude` | esprit | non : ce que tu demandes part chez Claude | un abonnement Claude payant |
 | `codex` | esprit | non : ce que tu demandes part chez ChatGPT | un abonnement ChatGPT payant |
+| `gemini` | esprit | non : les demandes partent vers l'API Gemini | une clé de l'API Gemini payante |
 | `local` | esprit | oui ; il faut 16 Go de mémoire | aucun |
 | `telegram` | canal | non : les messages passent par Telegram | un compte Telegram gratuit |
 | `inbox` | canal | oui : la boîte de réception locale, montrée sur la machine ; rien n'en sort | aucun |

@@ -1,0 +1,246 @@
+{
+  "schema": "alta.chart/0.1",
+  "id": "cto",
+  "version": "0.1.0",
+  "kind": "agent",
+  "title": {
+    "en": "CTO",
+    "fr": "CTO"
+  },
+  "summary": {
+    "en": "The technical lead of a space: keeps the picture of its software projects and the decisions that cross them, answers the lead, and writes the requests each project's development team works on.",
+    "fr": "Le responsable technique d'un espace : tient l'état de ses projets logiciels et les décisions qui les traversent, répond au responsable de l'espace, et écrit les demandes sur lesquelles travaille l'équipe de développement de chaque projet."
+  },
+  "why": {
+    "en": "Each project keeps its own team in its repository; one agent keeps the whole picture, answers about it and prepares the work, without writing in any repository.",
+    "fr": "Chaque projet garde sa propre équipe dans son dépôt ; un seul agent tient la vue d'ensemble, répond à son sujet et prépare le travail, sans écrire dans aucun dépôt."
+  },
+  "author": "Alta",
+  "license": "FSL-1.1-ALv2",
+  "price": "free",
+  "origin": "alta",
+  "keywords": [
+    "development",
+    "cto",
+    "architecture",
+    "decisions",
+    "projects"
+  ],
+  "categories": [
+    "developer",
+    "work"
+  ],
+  "icon": "icon.png",
+  "locality": "local",
+  "support": {
+    "platforms": [
+      {
+        "os": "macos"
+      }
+    ],
+    "notes": {
+      "macos": {
+        "en": "An agent of the runtime: nothing to install beyond it; its files live in its workspace. Tested on macOS only; Linux not tried.",
+        "fr": "Un agent du runtime : rien à installer de plus ; ses fichiers vivent dans son espace de travail. Testé sur macOS seulement ; Linux pas essayé."
+      }
+    }
+  },
+  "requires": {
+    "charts": [
+      {
+        "id": "alta-os",
+        "version": ">=0.9.0"
+      }
+    ]
+  },
+  "capabilities": [
+    "install"
+  ],
+  "space": {
+    "scope": "space",
+    "roles": {
+      "cto": "cto"
+    },
+    "requires": [
+      "lead"
+    ]
+  },
+  "knowledge": {
+    "reads": [
+      "offer",
+      "goals"
+    ]
+  },
+  "needs": {
+    "mind": {
+      "tier": "strong",
+      "prefer": [
+        "claude",
+        "codex",
+        "gemini"
+      ],
+      "why": {
+        "en": "The CTO weighs technical choices across projects: a strong model.",
+        "fr": "Le CTO pèse des choix techniques entre projets : un modèle fort."
+      }
+    }
+  },
+  "agents": [
+    {
+      "id": "cto",
+      "name": {
+        "en": "CTO",
+        "fr": "CTO"
+      },
+      "emoji": "🧭",
+      "summary": {
+        "en": "Keeps the technical picture of the projects, records the decisions that cross them, writes the requests for each project's team. Writes no code.",
+        "fr": "Tient l'état technique des projets, consigne les décisions qui les traversent, écrit les demandes pour l'équipe de chaque projet. N'écrit pas de code."
+      },
+      "files": [
+        "SOUL.md",
+        "IDENTITY.md",
+        "AGENTS.md"
+      ],
+      "model": "need:mind",
+      "permissions": {
+        "tools": {
+          "allow": [
+            "fs.read",
+            "fs.write",
+            "fs.edit",
+            "knowledge.read",
+            "knowledge.search",
+            "thread.open",
+            "thread.read"
+          ],
+          "deny": [
+            "shell.run",
+            "web.browse",
+            "web.fetch",
+            "web.search",
+            "secrets.use",
+            "agent.send",
+            "channel.send",
+            "media.make"
+          ]
+        }
+      },
+      "skills": [
+        "tech-decision",
+        "team-request"
+      ],
+      "threads": {
+        "answer": [
+          {
+            "role": "lead"
+          }
+        ],
+        "open": [
+          {
+            "role": "lead"
+          }
+        ],
+        "tasks": [
+          {
+            "name": "tech-question",
+            "title": {
+              "en": "Answer a technical question",
+              "fr": "Répondre à une question technique"
+            },
+            "summary": {
+              "en": "The question, the projects it concerns, and what the answer will decide.",
+              "fr": "La question, les projets concernés, et ce que la réponse décidera."
+            },
+            "result": "note",
+            "timeout": "1h"
+          },
+          {
+            "name": "team-request",
+            "title": {
+              "en": "Prepare a request for a project's team",
+              "fr": "Préparer une demande pour l'équipe d'un projet"
+            },
+            "summary": {
+              "en": "The project, the owner's own words, and when it is wanted.",
+              "fr": "Le projet, les mots du propriétaire, et la date voulue."
+            },
+            "result": "files",
+            "timeout": "1h"
+          }
+        ],
+        "limits": {
+          "turns": 6,
+          "perDay": 10,
+          "timeout": "1h"
+        }
+      }
+    }
+  ],
+  "skills": [
+    {
+      "slug": "tech-decision",
+      "path": "skills/tech-decision",
+      "title": {
+        "en": "A decision across projects",
+        "fr": "Une décision entre projets"
+      }
+    },
+    {
+      "slug": "team-request",
+      "path": "skills/team-request",
+      "title": {
+        "en": "A request for a project's team",
+        "fr": "Une demande pour l'équipe d'un projet"
+      }
+    }
+  ],
+  "parts": [
+    {
+      "id": "cto",
+      "do": "agent.create",
+      "args": {
+        "agent": "cto"
+      },
+      "requires": [
+        "need:mind"
+      ],
+      "undo": "archive",
+      "proof": [
+        {
+          "type": "agent",
+          "id": "cto"
+        }
+      ]
+    }
+  ],
+  "proofs": {
+    "installed": [
+      {
+        "type": "agent",
+        "id": "cto"
+      }
+    ],
+    "ready": [
+      {
+        "type": "agent",
+        "id": "cto"
+      }
+    ],
+    "alive": [
+      {
+        "id": "cto-present",
+        "title": {
+          "en": "The agent cto is there",
+          "fr": "L'agent cto est là"
+        },
+        "check": {
+          "type": "agent",
+          "id": "cto"
+        },
+        "every": "1h",
+        "part": "cto"
+      }
+    ]
+  }
+}

@@ -104,7 +104,7 @@ export const stepDefs = (app: AppStepsSchema = {}): Record<string, Schema> => ({
             { required: ["tool"], not: { required: ["mind"] }, properties: { tool: { enum: [...SIGNIN_TOOL_IDS] } } },
             { required: ["mind"], not: { required: ["tool"] }, properties: { mind: { enum: [...SIGNIN_MINDS] } } },
           ] }),
-          when(isType("model"), { required: ["mind"], properties: { mind: { enum: [...MINDS] } } }),
+          when(isType("model"), { required: ["mind"], properties: { mind: { enum: [...MINDS] }, primary: { type: "boolean" } } }),
           when(isType("bin"), { required: ["name"], properties: { name: str({ pattern: BIN_NAME.source }) } }),
           when(isType("permission"), { required: ["name"], properties: { name: { enum: [...PERMISSIONS] } } }),
           when(isType("channel"), { required: ["id"], properties: { id: str({ pattern: "^[a-z][a-z0-9-]{1,31}$" }), state: { enum: [...CHANNEL_STATES] } } }),

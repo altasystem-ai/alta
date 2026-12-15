@@ -32,10 +32,10 @@ const CONFIG_PATHS = [...new Set(MANIFESTS.flatMap(m => m.settings ?? []))].sort
 const PANES = ["microphone", "speech", "accessibility", "screen", "notifications", "full-disk"];
 const CHANNELS = ["telegram", "whatsapp"];
 const KEY = "^[a-z0-9][a-z0-9._-]{0,63}$";
-const SIGNIN_TOOLS = ["claude", "codex", "gh", "openai", "voyage", "postgres", "wacli", "rmapi", "practice"];
+const SIGNIN_TOOLS = ["claude", "codex", "gh", "openai", "voyage", "gemini", "postgres", "wacli", "rmapi", "practice"];
 const SIGNIN_FLOWS = ["link-code", "page-code", "device-code", "email-link", "secret", "tool-browser"];
 // The minds a runtime is pointed at by `bind` (bindsRuntime in core/charts/needs.ts): every mind.
-const RUNTIME_BOUND_MINDS = ["claude", "codex", "local"];
+const RUNTIME_BOUND_MINDS = ["claude", "codex", "gemini", "local"];
 
 export const EXECUTORS = [
   { id: "agent.message", file: "agent-message.mjs", cap: "ask", os: MAC_LINUX, hosted: true, writes: true, lot: "P0" },
@@ -60,7 +60,7 @@ export const EXECUTORS = [
   // A Terminal window on the owner's machine (server/exec/terminal.mjs): needs a terminal and a screen, so a hosted
   // machine (has: []) answers 409 before any probe.
   { ...setup("runtime.bind", true, MAC_LINUX), needs: ["terminal", "gui"], undo: "command", progress: true, secret: { via: ["tool"] },
-    args: { kind: ["mind"], provider: RUNTIME_BOUND_MINDS } },
+    args: { kind: ["mind"], provider: RUNTIME_BOUND_MINDS, primary: { kind: "boolean", required: false } } },
   { ...setup("setup.other-signin", true, MAC_LINUX), lot: "A", undo: "command", secret: { via: ["page", "terminal"] },
     args: { provider: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$" }, key: { kind: "secret", required: false } } },
   { ...setup("agent.render-main", true, MAC_LINUX), lot: "A", undo: "auto", args: { name: { kind: "text", max: 40, pattern: MAIN_NAME_PATTERN } } },

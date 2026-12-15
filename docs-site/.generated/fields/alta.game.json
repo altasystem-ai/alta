@@ -317,13 +317,14 @@
      "depth": 1,
      "type": "enum",
      "required": true,
-     "description": "The sign-in tool whose sign-in the owner has on this machine (`signin`: claude, codex, gh, openai, voyage, practice), read only by the tool's own status command.",
+     "description": "The sign-in tool whose sign-in the owner has on this machine (`signin`: claude, codex, gh, openai, voyage, gemini, practice), read only by the tool's own status command.",
      "values": [
       "claude",
       "codex",
       "gh",
       "openai",
       "voyage",
+      "gemini",
       "postgres",
       "wacli",
       "rmapi",
@@ -337,13 +338,23 @@
      "depth": 1,
      "type": "enum",
      "required": true,
-     "description": "The mind the owner is signed in to (`signin`: claude, codex) or that the agents think with (`model`: claude, codex, local).",
+     "description": "The mind the owner is signed in to (`signin`: claude, codex) or that the agents think with (`model`: claude, codex, gemini, local).",
      "values": [
       "claude",
       "codex",
+      "gemini",
       "local"
      ],
      "when": "when `type` is `signin` or `model`"
+    },
+    {
+     "name": "check.primary",
+     "anchor": "step-check-primary",
+     "depth": 1,
+     "type": "boolean",
+     "required": false,
+     "description": "`model` only: true when the runtime's default model must think with the mind (the bind of a system chart); absent or false, the runtime only has to be able to think with it.",
+     "when": "when `type` is `model`"
     },
     {
      "name": "check.name",

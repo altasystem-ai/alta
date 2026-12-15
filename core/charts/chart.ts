@@ -33,7 +33,7 @@ import { chartRequires, chartRoles, chartSpaceProblems, chartUses, type ChartSpa
 import { knowledgeProblems, knowledgeToolFor, knowledgeWidenings, requirableBlocks, type Knowledge } from "./knowledge";
 import { THREAD_MCP_NAMES, threadsProblems, threadsWidenings } from "./threads";
 import type { AgentThreads } from "../threads/thread";
-import { candidates, checkNeedRefs, fitting, inferredKind, isNeedRef, MAX_SITES, mindOfModel, NEED_FEATURES, NEED_ID, NEED_KEYS, NEED_KINDS, needKindOf, needRefOf, needsOf, provider, PROVIDERS, providersOf, resolveCheckNeeds, withCheckArg, sitesOf, type NeedDecl, type NeedKind, type NeedOf } from "./needs";
+import { candidates, checkNeedRefs, fitting, inferredKind, isNeedRef, MAX_SITES, MIND_TIERS, mindOfModel, NEED_FEATURES, NEED_ID, NEED_KEYS, NEED_KINDS, needKindOf, needRefOf, needsOf, provider, PROVIDERS, providersOf, resolveCheckNeeds, withCheckArg, sitesOf, type NeedDecl, type NeedKind, type NeedOf } from "./needs";
 
 export const CHART_SCHEMA = "alta.chart/0.1";
 
@@ -683,6 +683,12 @@ export function chartProblems(input: unknown, env: ChartEnv = {}): ChartProblem[
       if (kind !== "mind") say("chart.need-pin", `${at}.model`, "only a mind is pinned to a model");
       else if (typeof o.model !== "string" || !MODEL_ID.test(o.model) || !mindOfModel(o.model)) say("chart.need-pin", `${at}.model`, `provider/model of a provider the engine knows (${PROVIDERS.filter(p => p.kind === "mind").flatMap(p => p.models ?? []).join(", ")})`);
       if (o.accept !== undefined) say("chart.need-pin", `${at}.model`, "a pinned model already names its provider: leave accept out");
+    }
+    // A mind's tier (RFC 0028): how strong a model, from a closed list; never with a pinned model.
+    if (o.tier !== undefined) {
+      if (kind !== "mind") say("chart.need-tier", `${at}.tier`, "only a mind has a tier");
+      else if (!(MIND_TIERS as readonly unknown[]).includes(o.tier)) say("chart.need-tier", `${at}.tier`, `${String(o.tier)} is not a tier (${MIND_TIERS.join(", ")})`);
+      if (o.model !== undefined) say("chart.need-tier", `${at}.tier`, "a pinned model already decides the model: leave tier out, or model");
     }
     if (o.reuse !== undefined && o.reuse !== "owner" && o.reuse !== "ask") say("chart.need-kind", `${at}.reuse`, "owner (the default: the owner's own choice) or ask");
     if (o.optional !== undefined && typeof o.optional !== "boolean") say("chart.need-kind", `${at}.optional`, "true or false");

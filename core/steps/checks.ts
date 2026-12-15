@@ -14,7 +14,8 @@ import { EXTENSION_ID } from "../charts/extensions";
 
 export interface Check { type: string; [k: string]: unknown }
 // 0.1 types: config, file, answer, skill, automation, service, script, identity, module.
-// 0.2 types: task {id}, bin, signin {tool} (or {mind}), model {mind}.
+// 0.2 types: task {id}, bin, signin {tool} (or {mind}), model {mind, primary?} (RFC 0028 §4: primary, the runtime's
+// default model; without it, the runtime can think with the mind).
 // 0.3 types: bin {name}, permission {name}, channel {id, state?}, account {service, scope?, live?}, backup {maxAgeHours?,
 // restoreTested?}, host {mode}, part {id} (a part of the Alta install is applied), fresh {} (the fresh start's marker:
 // a previous install was set aside, or the install's clean-start note; engine/STEPS.md §7).
@@ -42,8 +43,8 @@ export const INSTALL_PARTS = ["machine", "mind", "memory", "agents", "map", "mod
 export const PART_INPUTS = ["model", "channel", "embeddings", "database"] as const;
 const CHANNEL_ID = /^[a-z][a-z0-9-]{1,31}$/;
 
-/** The minds a Daemon can think with, as checks and executors name them. */
-export const MINDS = ["claude", "codex", "local"] as const;
+/** The minds a Daemon can think with, as checks and executors name them (the mind providers of core/charts/needs.ts). */
+export const MINDS = ["claude", "codex", "gemini", "local"] as const;
 export type Mind = (typeof MINDS)[number];
 /** The providers an `embeddings` check names: the providers of the need kind `embeddings` (core/charts/needs.ts,
  *  tested equal). `EMBEDDINGS_MODELS`: the model of the local one, the model the memory part pulls and indexes with
@@ -271,6 +272,7 @@ export function checkProblems(at: string, c: Check): string[] {
     }
   }
   if (c.type === "model" && !(MINDS as readonly unknown[]).includes(c.mind)) p.push(`${at}: model check needs mind ${MINDS.join(", ")}`);
+  if (c.type === "model" && c.primary !== undefined && typeof c.primary !== "boolean") p.push(`${at}: model check takes primary: true or false`);
   if (c.type === "bin" && !BIN_NAME.test(String(c.name ?? ""))) p.push(`${at}: bin check needs a program name`);
   if (c.type === "permission" && !(PERMISSIONS as readonly unknown[]).includes(c.name)) p.push(`${at}: permission check needs name ${PERMISSIONS.join(", ")}`);
   if (c.type === "channel" && (!CHANNEL_ID.test(String(c.id ?? "")) || (c.state !== undefined && !(CHANNEL_STATES as readonly unknown[]).includes(c.state)))) p.push(`${at}: channel check needs an id and a state of ${CHANNEL_STATES.join(", ")}`);

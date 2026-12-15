@@ -43,9 +43,11 @@ need whose provider `bindsRuntime` (every mind: Claude, ChatGPT, a model on this
 has some, proven by the runtime thinking with the provider the need is bound to (`model { mind: "need:<id>" }`,
 resolved by `expandChart`), so a new provider makes it a step to do again. "Connect {runtime} to the Claude
 subscription": the runtime's name from its manifest, the rest from the provider's row. Undefined for any other need.
+`primary` (RFC 0028 §4): only a system chart's bind makes the provider the runtime's default model, in its arguments
+and its proof; another chart's lets the runtime think with the provider, its default unchanged.
 
 ```ts
-function bindPart(b: Binding, runtime?: string, after?: string, waits: string[] = []): ChartPart | undefined
+function bindPart(b: Binding, runtime?: string, after?: string, waits: string[] = [], primary = false): ChartPart | undefined
 ```
 
 ### `MAIN_PART_ID` <Badge type="info" text="const" />

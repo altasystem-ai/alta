@@ -759,7 +759,7 @@ A need has no kind the engine knows, a kind that contradicts its id, or a refere
 
 `accept` or `prefer` names a provider that is not of the need's kind.
 
-**Fix:** Use providers of the closed list: a mind claude, codex, local; a channel telegram, inbox; a browser agent-chrome, vm-chromium, owner-chrome; embeddings ollama, openai, voyage; a database postgres-own, postgres-existing.
+**Fix:** Use providers of the closed list: a mind claude, codex, gemini, local; a channel telegram, inbox; a browser agent-chrome, vm-chromium, owner-chrome; embeddings ollama, openai, voyage; a database postgres-own, postgres-existing.
 
 ### `chart.need-feature` {#chart-need-feature}
 
@@ -775,9 +775,15 @@ A browser need's `sites` are not host names (a wildcard, a scheme, a path, an ad
 
 ### `chart.need-pin` {#chart-need-pin}
 
-`model` is on a channel, is not provider/model of a known provider, or comes with `accept`.
+`model` is on a channel, is not provider/model of a known provider (anthropic, openai, google, ollama), or comes with `accept`.
 
 **Fix:** Pin a mind with `"model": "anthropic/<model>"` alone, or list providers with `accept`, not both.
+
+### `chart.need-tier` {#chart-need-tier}
+
+`tier` is on a need that is not a mind, is not one of light, mid, strong, strongest, or comes with `model`.
+
+**Fix:** Write `"mind-reviewer": { "tier": "strong" }` on a mind need; with a pinned `model`, leave `tier` out (or remove `model` to let the owner pick the provider).
 
 ### `chart.need-unreachable` {#chart-need-unreachable}
 

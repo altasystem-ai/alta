@@ -24,11 +24,11 @@ const answer = (checks = {}, host: Host = local, release: FakeRelease = {}): Gam
 const ids = (v: ReturnType<typeof journey>, state: string) => v.steps.filter(s => s.state === state).map(s => s.step);
 const OS = "alta-os";
 // The part mind is proven by its marker and by the runtime thinking with the bound mind: one check of both (`all`).
-const MIND = (mind: string) => pass({ type: "all", of: [{ type: "part", id: "mind", inputs: { model: mind } }, { type: "model", mind }] });
+const MIND = (mind: string) => pass({ type: "all", of: [{ type: "part", id: "mind", inputs: { model: mind } }, { type: "model", mind, primary: true }] });
 const CONSENT = pass({ type: "chart", id: OS });
 const WAKE_DONE = {
   ...CONSENT, ...pass({ type: "bin", name: "python3.13" }), ...pass({ type: "part", id: "machine" }), ...pass({ type: "chart", id: OS, need: "mind" }),
-  ...pass({ type: "signin", tool: "claude" }), ...pass({ type: "model", mind: "claude" }), ...pass({ type: "part", id: "mind" }), ...MIND("claude"),
+  ...pass({ type: "signin", tool: "claude" }), ...pass({ type: "model", mind: "claude", primary: true }), ...pass({ type: "part", id: "mind" }), ...MIND("claude"),
   ...pass({ type: "chart", id: OS, value: "agent" }), ...pass({ type: "chart", id: OS, value: "name" }), ...pass({ type: "identity" }),
 };
 /** What the settling beat shows, in order. */

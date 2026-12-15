@@ -1,0 +1,94 @@
+#!/bin/bash
+# alta-mind-key: the API key of a cloud mind, kept where the runtime reads a provider key (RFC 0028 §3).
+#
+#   alta-mind-key set gemini       reads the key on standard input (one line, 20 to 200 letters, digits and the signs
+#                                  . _ ~ + / = -, no space) and writes the line GEMINI_API_KEY=<key> in OpenClaw's own
+#                                  secret store, <the runtime's home>/.env (~/.openclaw/.env: OpenClaw's documented
+#                                  place for the key of a Gateway that runs as a service; the home comes from
+#                                  engine/lib/alta_runtime.py, a profile's included), mode 600 (folder 700 when
+#                                  created): a line already
+#                                  there is replaced, every other line kept as it is, the file replaced atomically
+#   alta-mind-key status gemini    exit 0 when a non-empty GEMINI_API_KEY line is there, 1 when not; prints nothing
+#
+# The sign-in tool `gemini` of the game runs it (core/runs/signin.ts, flow `secret`: the key typed in the page reaches
+# this program's standard input only). The key is never an argument, never in the environment of a child, never
+# printed, logged or read back: `status` only says whether one is there. Bash builtins only touch it.
+# Exit: 0 done, 1 refused (not a key, or no key set), 2 usage (an unknown command or provider), 3 the file cannot be
+# read or written.
+set -u
+umask 077
+
+usage() { echo "usage: alta-mind-key set|status gemini" >&2; exit 2; }
+[ $# -eq 2 ] || usage
+cmd=$1 provider=$2
+case $cmd in set|status) ;; *) usage ;; esac
+case $provider in
+  gemini) var=GEMINI_API_KEY ;;
+  *) echo "alta-mind-key: unknown provider '$provider' (known: gemini)" >&2; exit 2 ;;
+esac
+
+# The runtime's home (alta-runtime §2.3): engine/lib/alta_runtime.py, next to this script (a link in ~/.local/bin is
+# followed). On a Mac with no Python yet (/usr/bin/python3 would only open Apple's "install the tools" dialog), the
+# server's ALTA_RUNTIME_HOME, else OpenClaw's default.
+src=${BASH_SOURCE[0]}
+while [ -L "$src" ]; do t=$(readlink "$src"); case $t in /*) src=$t ;; *) src=$(dirname "$src")/$t ;; esac; done
+lib="$(cd "$(dirname "$src")/../.." 2>/dev/null && pwd)/lib/alta_runtime.py"
+PY=$(command -v python3.13 || command -v python3 || true)
+if [ "$PY" = /usr/bin/python3 ] && [ "$(uname -s)" = Darwin ] && ! /usr/bin/xcode-select -p >/dev/null 2>&1; then PY=; fi
+if [ -n "$PY" ] && [ -f "$lib" ]; then
+  dir=$("$PY" -I "$lib" home </dev/null) || { echo "alta-mind-key: the runtime's home cannot be told" >&2; exit 3; }
+elif [[ ${ALTA_RUNTIME_HOME:-} == /* ]]; then
+  dir=$ALTA_RUNTIME_HOME
+else
+  dir="$HOME/.openclaw"
+fi
+[ -n "$dir" ] || { echo "alta-mind-key: the runtime's home cannot be told" >&2; exit 3; }
+file="$dir/.env"
+# A line of that variable: `NAME=…`, or `export NAME=…`, spaces before allowed.
+line_re="^[[:space:]]*(export[[:space:]]+)?${var}="
+
+if [ "$cmd" = status ]; then
+  [ -f "$file" ] || exit 1
+  [ -r "$file" ] || exit 1
+  # A value that is not empty (quotes and spaces alone do not count). The pattern names the variable only.
+  grep -Eq "${line_re}[[:space:]]*[\"']?[^[:space:]\"'#]" "$file" </dev/null 2>/dev/null
+  exit $?
+fi
+
+# set: one line on standard input
+key=
+IFS= read -r key || [ -n "$key" ] || { echo "Error: no key on standard input" >&2; exit 1; }
+key=${key%$'\r'}
+key=${key#"${key%%[![:space:]]*}"}
+key=${key%"${key##*[![:space:]]}"}
+rest=$(cat)
+rest=${rest//[[:space:]]/}
+[ -z "$rest" ] || { key=; rest=; echo "Error: this does not look like a key (one line only)" >&2; exit 1; }
+if ! [[ $key =~ ^[A-Za-z0-9._~+/=-]{20,200}$ ]]; then
+  key=
+  echo "Error: this does not look like a key (20 to 200 letters, digits and signs, no space)" >&2
+  exit 1
+fi
+
+[ -d "$dir" ] || mkdir -m 700 -p "$dir" || { key=; echo "alta-mind-key: cannot create $dir" >&2; exit 3; }
+if [ -e "$file" ] && ! [ -r "$file" ]; then key=; echo "alta-mind-key: $file cannot be read: left as it is" >&2; exit 3; fi
+tmp="$file.tmp-$$"
+trap 'rm -f "$tmp"' EXIT
+written=0
+{
+  if [ -f "$file" ]; then
+    while IFS= read -r l || [ -n "$l" ]; do
+      if [[ $l =~ $line_re ]]; then
+        [ $written -eq 1 ] && continue          # a second line of the same variable: dropped, one key only
+        printf '%s=%s\n' "$var" "$key"; written=1
+      else
+        printf '%s\n' "$l"
+      fi
+    done <"$file"
+  fi
+  [ $written -eq 1 ] || printf '%s=%s\n' "$var" "$key"
+} >"$tmp" 2>/dev/null || { key=; echo "alta-mind-key: $file cannot be written" >&2; exit 3; }
+key=
+chmod 600 "$tmp" 2>/dev/null && mv -f "$tmp" "$file" 2>/dev/null || { echo "alta-mind-key: $file cannot be written" >&2; exit 3; }
+trap - EXIT
+echo "The $provider key is kept where the runtime reads it."

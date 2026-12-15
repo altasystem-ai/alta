@@ -115,6 +115,7 @@ run "test-alta-git-host.sh"                        zsh $E/tests/test-alta-git-ho
 run "test-alta-package-ready.sh"                   zsh $E/tests/test-alta-package-ready.sh
 run "test-gbrain-engine-guard.sh"                  zsh $E/tests/test-gbrain-engine-guard.sh
 run "test-alta-memory-key.sh"                      zsh $E/tests/test-alta-memory-key.sh
+run "test-alta-mind-key.sh"                        zsh $E/tests/test-alta-mind-key.sh
 run "alta-database: the owner's Postgres (test_alta_database.py)" $PY -I $E/tests/test_alta_database.py
 run "test-alta-backup-dump.sh"                     zsh $E/tests/test-alta-backup-dump.sh
 run "test-automation-path-at-merge.sh"             zsh $E/tests/test-automation-path-at-merge.sh

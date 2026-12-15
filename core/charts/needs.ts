@@ -25,7 +25,21 @@ export const NEED_FEATURES: Readonly<Record<NeedKind, readonly string[]>> = {
   transcription: [],
 };
 export const NEED_ID = /^[a-z][a-z0-9-]{0,31}$/;
-export const NEED_KEYS = ["$comment", "kind", "why", "accept", "model", "features", "prefer", "default", "reuse", "optional", "sites"] as const;
+export const NEED_KEYS = ["$comment", "kind", "why", "accept", "model", "tier", "features", "prefer", "default", "reuse", "optional", "sites"] as const;
+/**
+ * How strong a model a mind need asks for (RFC 0028, closed): the agent is given the model of that tier of the
+ * provider the need is bound to (`Provider.tiers`). A mind need with neither `tier` nor `model` takes `strong`.
+ */
+export const MIND_TIERS = ["light", "mid", "strong", "strongest"] as const;
+export type MindTier = (typeof MIND_TIERS)[number];
+export const DEFAULT_TIER: MindTier = "strong";
+/** How the consent step names a tier, after the provider: "Thinking with the Claude subscription, a strong model". */
+export const TIER_WORDS: Readonly<Record<MindTier, Text>> = {
+  light: { en: "a light model", fr: "un modèle léger" },
+  mid: { en: "a mid model", fr: "un modèle moyen" },
+  strong: { en: "a strong model", fr: "un modèle fort" },
+  strongest: { en: "the strongest model", fr: "le modèle le plus fort" },
+};
 /** A browser need lists at most this many sites (one sign-in step each). */
 export const MAX_SITES = 8;
 
@@ -35,6 +49,8 @@ export interface Need {
   why?: Text;
   accept?: string[];
   model?: string;
+  /** A mind only, never with `model`: how strong a model the agent needs (RFC 0028). */
+  tier?: MindTier;
   features?: string[];
   prefer?: string[];
   /** A candidate bound with no question when the owner has no default of the kind (rule 4b of `bind`, RFC 0005 §1). */
@@ -77,6 +93,11 @@ export interface Provider {
    * (the targets of its `model.pull` repair), added to the chart's `models` when its row is carried.
    */
   models?: readonly string[];
+  /**
+   * A mind that is not local: the model of each tier (RFC 0028), a reference of the engine's naming ("provider/model",
+   * the naming of a need's `model`). Read from each provider's own model list; a change is a change of the engine.
+   */
+  tiers?: Readonly<Record<MindTier, string>>;
   /** Not local: the online service, generated in `external.services` when it is bound. */
   service?: { name: string; hosts: readonly string[]; account: "none" | "free" | "paid"; homepage?: string };
   /** What connects it, in order (each a generated sign-in step). Empty: nothing to connect. */
@@ -125,7 +146,10 @@ export const NO_PROVIDER = "none";
 export const PROVIDERS: readonly Provider[] = [
   {
     id: "claude", kind: "mind", label: t("Claude", "Claude"), features: ["tools", "vision", "long-context", "json"], local: false, word: "claude",
-    models: ["anthropic"], service: { name: "Claude", hosts: ["claude.ai", "api.anthropic.com"], account: "paid", homepage: "https://claude.ai" },
+    models: ["anthropic"],
+    // Anthropic's models as of 2026-12-14.
+    tiers: { light: "anthropic/claude-haiku-5-5", mid: "anthropic/claude-sonnet-5-5", strong: "anthropic/claude-opus-5-5", strongest: "anthropic/claude-fable-5-2" },
+    service: { name: "Claude", hosts: ["claude.ai", "api.anthropic.com"], account: "paid", homepage: "https://claude.ai" },
     signins: [{ id: "need-claude", use: "signin.cli", args: { tool: "claude", flow: "link-code", hosts: "claude.ai,claude.com,platform.claude.com" }, proof: { type: "signin", tool: "claude" } as Check,
       why: t("Connect the Claude subscription.", "Connecter l'abonnement Claude.") }],
     proof: { type: "signin", tool: "claude" } as Check,
@@ -134,12 +158,31 @@ export const PROVIDERS: readonly Provider[] = [
   },
   {
     id: "codex", kind: "mind", label: t("ChatGPT", "ChatGPT"), features: ["tools", "vision", "long-context", "json"], local: false, word: "codex",
-    models: ["openai", "openai-codex"], service: { name: "ChatGPT", hosts: ["auth.openai.com", "chatgpt.com", "api.openai.com"], account: "paid", homepage: "https://chatgpt.com" },
+    models: ["openai", "openai-codex"],
+    // OpenAI's models as the bound runtime's provider page lists them on 2026-12-14 (Luna lower cost, Astra the default,
+    // Sol the flagship); which of them a ChatGPT subscription exposes depends on the account.
+    tiers: { light: "openai/gpt-6-luna", mid: "openai/gpt-6-astra", strong: "openai/gpt-6.1-sol", strongest: "openai/gpt-6.2-sol" },
+    service: { name: "ChatGPT", hosts: ["auth.openai.com", "chatgpt.com", "api.openai.com"], account: "paid", homepage: "https://chatgpt.com" },
     signins: [{ id: "need-codex", use: "signin.cli", args: { tool: "codex", flow: "device-code", hosts: "auth.openai.com" }, proof: { type: "signin", tool: "codex" } as Check,
       why: t("Connect the ChatGPT subscription.", "Connecter l'abonnement ChatGPT.") }],
     proof: { type: "signin", tool: "codex" } as Check,
     repairs: [{ id: "need-codex-again", kind: "signin.again", args: { signin: "need-codex" } }],
     phrase: t("the ChatGPT subscription", "l'abonnement ChatGPT"),
+  },
+  {
+    // RFC 0028: Gemini through a Gemini API key (the runtime's provider `google`, RFC 0028 §3). The key goes on standard input to `alta-mind-key set gemini`, which keeps it in the runtime's own
+    // secret store; the bind then lets the runtime think with it.
+    id: "gemini", kind: "mind", label: t("Gemini", "Gemini"), features: ["tools", "vision", "long-context", "json"], local: false, word: "gemini",
+    models: ["google"],
+    // Google's models as the bound runtime's provider page lists them on 2026-12-14: Gemini 4 Argon is the default and
+    // the most capable.
+    tiers: { light: "google/gemini-3.5-flash-lite", mid: "google/gemini-3.8-flash", strong: "google/gemini-4-argon", strongest: "google/gemini-4-argon" },
+    service: { name: "Gemini API", hosts: ["generativelanguage.googleapis.com", "aistudio.google.com"], account: "paid", homepage: "https://aistudio.google.com" },
+    signins: [{ id: "need-gemini", use: "signin.cli", args: { tool: "gemini", flow: "secret" }, proof: { type: "signin", tool: "gemini" } as Check,
+      why: t("Give the Gemini API key.", "Donner la clé de l'API Gemini.") }],
+    proof: { type: "signin", tool: "gemini" } as Check,
+    repairs: [{ id: "need-gemini-again", kind: "signin.again", args: { signin: "need-gemini" } }],
+    phrase: t("the Gemini API", "l'API Gemini"),
   },
   {
     id: "local", kind: "mind", label: t("A model on this machine", "Un modèle sur cette machine"), features: ["tools", "json"], local: true, word: "local",
@@ -291,6 +334,18 @@ export const ALERT_PROVIDERS: readonly string[] = PROVIDERS.filter(p => p.alert)
 /** The provider of an alert file's `channel` word (telegram-bot → telegram); a channel no provider has: the word as is. */
 export const alertProvider = (channel: string): string => PROVIDERS.find(p => p.alert === channel)?.id ?? channel;
 export const providersOf = (kind: NeedKind) => PROVIDERS.filter(p => p.kind === kind);
+/**
+ * The model an agent whose need is bound to `providerId` is given (RFC 0028 §5): the need's pinned `model`, else the
+ * provider's model of the need's tier (`strong` by default). Undefined for a provider with no tiers (a model on this
+ * machine: the runtime resolves it) or that is not a mind.
+ */
+export function tierModel(providerId: unknown, need: { model?: unknown; tier?: unknown } = {}): string | undefined {
+  if (typeof need.model === "string" && need.model) return need.model;
+  const p = provider(providerId);
+  if (!p || p.kind !== "mind" || !p.tiers) return undefined;
+  const tier = (MIND_TIERS as readonly string[]).includes(need.tier as string) ? (need.tier as MindTier) : DEFAULT_TIER;
+  return p.tiers[tier];
+}
 
 const isObj = (x: unknown): x is Record<string, unknown> => !!x && typeof x === "object" && !Array.isArray(x);
 
@@ -422,6 +477,10 @@ export interface Binding {
   reason?: Text;
   /** A browser: the sites where the agent must be signed in. */
   sites?: string[];
+  /** A mind whose need writes `tier` (RFC 0028): how strong a model; absent, `strong` (or the pinned `model`). */
+  tier?: MindTier;
+  /** A mind whose need pins a model: that model (the consent step then names no tier). */
+  model?: string;
 }
 
 /**
@@ -558,7 +617,8 @@ export function bind(chart: { needs?: unknown }, setup: Setup = {}, machine?: Ho
     const ids = fit.map(p => p.id);
     const big = tooBig(n, machine, !!setup.localOnly, enabled).map(p => p.id);
     const facts = Object.fromEntries(fit.flatMap(p => (p.found ?? []).flatMap(w => { const f = machine?.facts?.[w as Found]; return f ? [[p.id, f]] : []; }))) as Record<string, FoundFacts>;
-    const base = { need: n.id, kind: n.kind, candidates: ids, ...(big.length ? { tooBig: big } : {}), ...(Object.keys(facts).length ? { facts } : {}), optional: n.optional, ...(n.kind === "browser" ? { sites: sitesOf(n) } : {}) };
+    const base = { need: n.id, kind: n.kind, candidates: ids, ...(big.length ? { tooBig: big } : {}), ...(Object.keys(facts).length ? { facts } : {}), optional: n.optional, ...(n.kind === "browser" ? { sites: sitesOf(n) } : {}),
+      ...(n.kind === "mind" && typeof n.model === "string" ? { model: n.model } : n.kind === "mind" && (MIND_TIERS as readonly unknown[]).includes(n.tier) ? { tier: n.tier } : {}) };
     const decided = (p: Provider, rule: Binding["rule"]): Binding => ({ ...base, provider: p.id, status: ready(p) ? "bound" : "connect", rule });
     if (!fit.length) { out[n.id] = { ...base, status: n.optional ? "skip" : "unmet", rule: 2, reason: unmetReason(n, machine, !!setup.localOnly) }; continue; }
     const pick = setup.picked?.[n.id];
@@ -597,7 +657,7 @@ export function bindingValues(b: Record<string, Binding>): Record<string, string
 }
 
 /**
- * The words of one binding on the consent step: "Thinking with the Claude subscription". No subject: a chart's title is
+ * The words of one binding on the consent step: "Thinking with the Claude subscription, a strong model". No subject: a chart's title is
  * singular or plural ("The core agents"), so the words never take a verb that agrees with it.
  */
 export function bindingWords(b: Binding): Text {
@@ -614,7 +674,12 @@ export function bindingWords(b: Binding): Text {
   if (b.kind === "database") return t(`Data kept ${ph.en}`, `Données gardées ${ph.fr}`);
   if (b.kind === "speech") return t(`Read aloud ${ph.en}`, `Lu à voix haute ${ph.fr}`);
   if (b.kind === "transcription") return t(`Voice notes transcribed ${ph.en}`, `Messages vocaux transcrits ${ph.fr}`);
-  return b.kind === "mind" ? t(`Thinking with ${ph.en}`, `Réflexion avec ${ph.fr}`) : t(`Messages sent ${ph.en}`, `Messages envoyés ${ph.fr}`);
+  if (b.kind === "mind") {
+    // The tier after the provider (RFC 0028 §6), for a provider with tiers and a need that pins no model.
+    const tw = p.tiers && !b.model ? TIER_WORDS[b.tier ?? DEFAULT_TIER] as { en: string; fr: string } : undefined;
+    return tw ? t(`Thinking with ${ph.en}, ${tw.en}`, `Réflexion avec ${ph.fr}, ${tw.fr}`) : t(`Thinking with ${ph.en}`, `Réflexion avec ${ph.fr}`);
+  }
+  return t(`Messages sent ${ph.en}`, `Messages envoyés ${ph.fr}`);
 }
 
 /**

@@ -35,7 +35,7 @@ What a step can prove: `check.type` names one of these. A check only reads the m
 | [`embeddings`](#embeddings) | the embeddings model the memory indexes with, through that provider, is on this machine (`ollama list`). Not the runtime's mind: see `model`. | the owner's server, by reading the machine | 0.3 |
 | [`database`](#database) | that Postgres answers and lets Alta in (Alta's own: on the loopback only), holds the database when one is named, and can create the extension when a feature is given. Read only; the password is never read or returned. | the owner's server, by reading the machine | 0.3 |
 | [`alert`](#alert) | the owner's alert channel (`~/.config/alta/alert.json`, mode 600) is set and usable, names that provider when one is given, and holds no token: only a reference to where the token is kept. Read only: the file's channel, never its destination. | the owner's server, by reading the machine | 0.3 |
-| [`model`](#model) | the runtime's default model thinks with that mind. | the owner's server, by reading the machine | 0.2 |
+| [`model`](#model) | the runtime can think with that mind (with `primary`: its default model thinks with it). | the owner's server, by reading the machine | 0.2 |
 | [`bin`](#bin) | the program is installed (and, for a known one, its version command answers). | the owner's server, by reading the machine | 0.3 |
 | [`permission`](#permission) | the runtime's app on this Mac has that permission. | the owner's server, by reading the machine | 0.3 |
 | [`channel`](#channel) | the channel has an account (`configured`), and no pairing request waits (`paired`); with `group`, for that group of the space. | the owner's server, by reading the machine | 0.3 |
@@ -351,11 +351,12 @@ Passes when: the owner's alert channel (`~/.config/alta/alert.json`, mode 600) i
 
 ## `model` {#model}
 
-Passes when: the runtime's default model thinks with that mind.
+Passes when: the runtime can think with that mind (with `primary`: its default model thinks with it).
 
 | Field | What it is | Required |
 |---|---|---|
-| `mind` | `claude`, `codex` or `local`; in a chart's proof, `need:<id>`: the provider that need is bound to | yes |
+| `mind` | `claude`, `codex`, `gemini` or `local`; in a chart's proof, `need:<id>`: the provider that need is bound to | yes |
+| `primary` | `true`: the runtime's default model is that mind (the bind of a system chart); absent or `false`: the runtime can think with it, its default unchanged | no |
 
 **Answered by** the owner's server, by reading the machine · **Since** 0.2
 

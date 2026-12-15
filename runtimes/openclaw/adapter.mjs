@@ -231,7 +231,7 @@ const verbs = {
   // A space's group (`args.group`, its runtime name) routed to one agent (`args.agent`), the whole group or one topic;
   // `args.group` alone (channel.connect, channel.pair-approve of a group) acts on the one bot every group shares.
   bind: verb(["channel.connect", "channel.pair-approve", "channel.group", "runtime.bind", "transcription.connect"], i =>
-    i.kind === "mind" ? ["runtime.bind", { kind: "mind", provider: i.provider }]
+    i.kind === "mind" ? ["runtime.bind", { kind: "mind", provider: i.provider, ...(i.primary === true ? { primary: true } : {}) }]
       : i.kind === "transcription" ? (i.provider === "local" ? ["transcription.connect", { provider: "local", ...(i.args ?? {}) }] : null)
       : i.kind !== "channel" ? null : i.args?.agent !== undefined ? ["channel.group", { channel: i.provider, ...i.args }] : i.args?.code !== undefined ? ["channel.pair-approve", { channel: i.provider, code: i.args.code }] : ["channel.connect", { channel: i.provider }]),
   repair: verb(["runtime.recover"], i => [i.kind, i.args ?? {}]),

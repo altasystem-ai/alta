@@ -32,18 +32,20 @@ export const bindPartId = (need: string) => `bind-need-${need}`;
  * has some, proven by the runtime thinking with the provider the need is bound to (`model { mind: "need:<id>" }`,
  * resolved by `expandChart`), so a new provider makes it a step to do again. "Connect {runtime} to the Claude
  * subscription": the runtime's name from its manifest, the rest from the provider's row. Undefined for any other need.
+ * `primary` (RFC 0028 §4): only a system chart's bind makes the provider the runtime's default model, in its arguments
+ * and its proof; another chart's lets the runtime think with the provider, its default unchanged.
  */
-export function bindPart(b: Binding, runtime?: string, after?: string, waits: string[] = []): ChartPart | undefined {
+export function bindPart(b: Binding, runtime?: string, after?: string, waits: string[] = [], primary = false): ChartPart | undefined {
   const p = provider(b.provider);
   if (!bindsRuntime(p) || b.status === "unmet" || b.status === "skip") return undefined;
   const ph = p!.phrase as T2, name = runtimeById(runtime)?.title as T2 | undefined;
   return {
     id: bindPartId(b.need),
     title: name ? { en: `Connect ${name.en} to ${ph.en}`, fr: `Brancher ${name.fr} sur ${ph.fr}` } : { en: `Let the agents think with ${ph.en}`, fr: `Faire penser les agents avec ${ph.fr}` },
-    do: "runtime.bind", args: { kind: b.kind, provider: `need:${b.need}` },
+    do: "runtime.bind", args: { kind: b.kind, provider: `need:${b.need}`, ...(primary ? { primary: true } : {}) },
     ...(after || waits.length ? { requires: [...(after ? [`signin:${after}`] : []), ...waits] } : {}),
     undo: "command",
-    proof: [{ type: "model", mind: `need:${b.need}` } as Check],
+    proof: [{ type: "model", mind: `need:${b.need}`, ...(primary ? { primary: true } : {}) } as Check],
   };
 }
 
@@ -153,7 +155,7 @@ export function expandChart(c: Chart, bindings: Record<string, Binding>, o: Expa
     return (first?.requires ?? []).filter(r => needRefOf(r) === undefined);
   };
   for (const b of Object.values(bindings)) {
-    const bp = needs[b.need] ? bindPart(b, runtime, lastSignin[b.need], waitsOf(b.need)) : undefined;
+    const bp = needs[b.need] ? bindPart(b, runtime, lastSignin[b.need], waitsOf(b.need), c.kind === "system") : undefined;
     if (bp && !(c.parts ?? []).some(x => x.id === bp.id)) binds[b.need] = bp;
   }
   const own = withMainPart(c);

@@ -77,10 +77,10 @@ const PART_INPUTS = ["model", "channel", "embeddings", "database"] as const
 
 ### `MINDS` <Badge type="info" text="const" />
 
-The minds a Daemon can think with, as checks and executors name them.
+The minds a Daemon can think with, as checks and executors name them (the mind providers of core/charts/needs.ts).
 
 ```ts
-const MINDS = ["claude", "codex", "local"] as const
+const MINDS = ["claude", "codex", "gemini", "local"] as const
 ```
 
 ### `Mind` <Badge type="info" text="type" />

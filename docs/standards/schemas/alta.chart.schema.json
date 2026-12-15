@@ -1358,6 +1358,7 @@
                 "enum": [
                   "claude",
                   "codex",
+                  "gemini",
                   "local",
                   "telegram",
                   "inbox",
@@ -1376,7 +1377,7 @@
                 ]
               },
               "minItems": 1,
-              "description": "The providers for which it holds (claude, codex, local, telegram, inbox, agent-chrome, vm-chromium, owner-chrome, ollama, openai, voyage, postgres-own, postgres-existing, qwen3-tts, openai-speech, whisper, openai-transcription). Absent: whenever the need is bound, to any provider."
+              "description": "The providers for which it holds (claude, codex, gemini, local, telegram, inbox, agent-chrome, vm-chromium, owner-chrome, ollama, openai, voyage, postgres-own, postgres-existing, qwen3-tts, openai-speech, whisper, openai-transcription). Absent: whenever the need is bound, to any provider."
             }
           },
           "required": [
@@ -1421,6 +1422,7 @@
                 "enum": [
                   "claude",
                   "codex",
+                  "gemini",
                   "local",
                   "telegram",
                   "inbox",
@@ -1439,12 +1441,21 @@
                 ]
               },
               "minItems": 1,
-              "description": "The providers allowed (absent: all of its kind): claude, codex, local, telegram, inbox, agent-chrome, vm-chromium, owner-chrome, ollama, openai, voyage, postgres-own, postgres-existing, qwen3-tts, openai-speech, whisper, openai-transcription."
+              "description": "The providers allowed (absent: all of its kind): claude, codex, gemini, local, telegram, inbox, agent-chrome, vm-chromium, owner-chrome, ollama, openai, voyage, postgres-own, postgres-existing, qwen3-tts, openai-speech, whisper, openai-transcription."
             },
             "model": {
               "type": "string",
               "pattern": "^[a-z0-9][a-z0-9-]*/[A-Za-z0-9._:-]+$",
               "description": "An exact model, provider/model (a mind only); excludes accept."
+            },
+            "tier": {
+              "enum": [
+                "light",
+                "mid",
+                "strong",
+                "strongest"
+              ],
+              "description": "How strong a model the agent needs (a mind only; excludes model; absent: strong): light, mid, strong, strongest. The agent is given the model of that tier of the provider the need is bound to."
             },
             "features": {
               "type": "array",
@@ -1472,6 +1483,7 @@
                 "enum": [
                   "claude",
                   "codex",
+                  "gemini",
                   "local",
                   "telegram",
                   "inbox",
@@ -1496,6 +1508,7 @@
               "enum": [
                 "claude",
                 "codex",
+                "gemini",
                 "local",
                 "telegram",
                 "inbox",
