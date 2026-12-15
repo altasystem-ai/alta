@@ -605,8 +605,8 @@ document's reasons, `unfit` when the new provider is no candidate of that need, 
 refused now); `services` what leaves the machine through the new provider and `was` through the old one (`{ name,
 hosts, account, data }`, none for a local one); `signins` the new provider's sign-ins when it is not connected yet
 (`{ id, why }`, each the step `signin-<id>` of the instances changed); `same` when nothing changes. Nothing is written.
-`POST /api/system/binding { kind, provider, revisions }`, capability `install`: `revisions` is `{ <instance>:
-<revision> }` as the plan listed `follow`; `200 { kind, provider, written, changed: [{ instance, revision, inPlace? }],
+`POST /api/system/binding { kind, provider, revisions }`, capability `install`: `revisions` is
+`{ <instance>: <revision> }` as the plan listed `follow`; `200 { kind, provider, written, changed: [{ instance, revision, inPlace? }],
 failed: [{ instance, need, reason, error }], signins }`: the owner's answer written (and the `default` space's binding
 of the kind when it keeps one; `written` false when it was already that), then each instance changed as
 `POST /api/charts/change` (or `POST /api/charts/answer` before `Ready`); a failure on one is said in `failed` and leaves
