@@ -534,6 +534,7 @@ const plugin = ({ addVariant }) => {
   addVariant("aui-part-update", '& [data-part="update"]');
   addVariant("aui-part-use-side", '& [data-part="use-side"]');
   addVariant("aui-part-used", '& [data-part="used"]');
+  addVariant("aui-part-user", '& [data-part="user"]');
   addVariant("aui-part-uses", '& [data-part="uses"]');
   addVariant("aui-part-uses-all", '& [data-part="uses-all"]');
   addVariant("aui-part-uses-label", '& [data-part="uses-label"]');

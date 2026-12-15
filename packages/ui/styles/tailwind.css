@@ -607,6 +607,7 @@
 @custom-variant aui-part-update (& [data-part="update"]);
 @custom-variant aui-part-use-side (& [data-part="use-side"]);
 @custom-variant aui-part-used (& [data-part="used"]);
+@custom-variant aui-part-user (& [data-part="user"]);
 @custom-variant aui-part-uses (& [data-part="uses"]);
 @custom-variant aui-part-uses-all (& [data-part="uses-all"]);
 @custom-variant aui-part-uses-label (& [data-part="uses-label"]);

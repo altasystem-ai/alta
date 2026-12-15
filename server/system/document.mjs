@@ -465,7 +465,7 @@ export function buildDocument({ target, at, repair = S.DEFAULT_REPAIR_POLICY, al
   const defaults = DF.defaultRows({
     owner,
     spaces: spaces.map(x => ({ id: x.id, ...(x.bindings ? { bindings: x.bindings } : {}) })),
-    releases: releases.filter(r => r.record).map((r, i) => ({ chart: connRels[i].chart, space: connRels[i].space, ...(connRels[i].project ? { project: connRels[i].project } : {}), bindings: connRels[i].bindings, needs: N.needsOf(r.raw ?? r.chart ?? {}) })),
+    releases: releases.filter(r => r.record).map((r, i) => ({ chart: connRels[i].chart, space: connRels[i].space, ...(connRels[i].project ? { project: connRels[i].project } : {}), ...((r.raw ?? r.chart)?.kind === "system" ? { system: true } : {}), bindings: connRels[i].bindings, needs: N.needsOf(r.raw ?? r.chart ?? {}) })),
   });
 
   // The phones of the machine's runtime (RFC 0036, alta-system-1 §3e): its answer to `phones`, when it gives a list.

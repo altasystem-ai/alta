@@ -29,8 +29,16 @@ test("the channels: the legend, connected then available, the directions, the st
   await expect(tg.locator('[data-part="dir"][data-dir="read"]')).not.toHaveAttribute("data-used", "");
   await expect(tg.locator('[data-part="dir"][data-dir="read"]')).toHaveAttribute("title", "Read: possible, not used on this machine");
   await expect(tg.locator('[data-part="state-word"]')).toHaveText("Works");
+  // Who uses it is folded into a count; the button unfolds who set it up and the list.
+  const who = tg.getByRole("button", { name: "Used by 3" });
+  await expect(who).toHaveAttribute("aria-expanded", "false");
+  await expect(tg.locator('[data-part="more"]')).toHaveCount(0);
+  await who.click();
+  await expect(who).toHaveAttribute("aria-expanded", "true");
   await expect(tg.locator('[data-part="from"]')).toHaveText("Set at setup");
-  await expect(tg.locator('[data-part="used"]')).toHaveText("Used by The core agents, Alta OS, Briefs");
+  await expect(tg.locator('[data-part="user"]')).toHaveText(["The core agents", "Alta OS", "Briefs"]);
+  await who.click();
+  await expect(tg.locator('[data-part="more"]')).toHaveCount(0);
   // A provider of the table has no action yet: nothing dead is drawn.
   await expect(tg.locator('[data-part="row-action"]')).toHaveCount(0);
 
@@ -45,8 +53,9 @@ test("the sources: a connector's page and the drawer that adds one, as events", 
   await open(page, "&kind=source");
   await expect(page.locator('[data-part="legend-dir"]')).toHaveText(["Read", "Send"]);
   const google = row(page, "chart/google");
+  await google.getByRole("button", { name: "Not used yet" }).click();
   await expect(google.locator('[data-part="from"]')).toHaveText("Set by hand");
-  await expect(google.locator('[data-part="used"]')).toHaveText("Not used yet");
+  await expect(google.locator('[data-part="used"]')).toHaveCount(0);
   await google.getByRole("button", { name: "Manage: Google mail and calendar" }).click();
   await expect(said(page)).toHaveText(JSON.stringify({ id: "chart/google", do: "open", chart: "google" }));
   // The iPad can only send: a single pill.
@@ -58,6 +67,7 @@ test("the sources: a connector's page and the drawer that adds one, as events", 
 test("the accounts: no direction, brought by a chart; a todo about a connection gives its step", async ({ page }) => {
   await open(page, "&kind=account");
   await expect(page.locator('[data-part="legend"]')).toHaveCount(0);
+  await row(page, "provider/gemini").locator('[data-part="who"]').click();
   await expect(row(page, "provider/gemini").locator('[data-part="from"]')).toHaveText("Brought by The core agents");
   await expect(row(page, "provider/gemini").locator('[data-part="dir"]')).toHaveCount(0);
 
@@ -72,6 +82,7 @@ test("in French, words that address nobody", async ({ page }) => {
   await open(page, "&lang=fr&kind=source");
   await expect(page.locator('[data-part="legend-dir"]')).toHaveText(["Lire", "Envoyer"]);
   await expect(page.locator('[data-part="group-title"]')).toHaveText(["Connectés · 1", "Disponibles · 4"]);
+  await row(page, "chart/google").getByRole("button", { name: "Pas encore utilisé" }).click();
   await expect(row(page, "chart/google").locator('[data-part="from"]')).toHaveText("Réglé à la main");
   await expect(row(page, "chart/notion").locator('[data-part="tag"]')).toHaveText("Bientôt");
   await expect(list(page)).not.toContainText(/\b(tu|vous|ton|ta|tes|votre|vos)\b/i);

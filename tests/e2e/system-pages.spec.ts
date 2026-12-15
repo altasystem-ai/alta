@@ -71,13 +71,14 @@ test("channels, sources and accounts: the document's connections; a connector's 
 
   await page.locator('.nav-sub[href="#system/sources"]').click();
   await expect(page.locator("#system h1")).toHaveText("Sources and devices");
+  await row("chart/google").locator('[data-part="who"]').click();
   await expect(row("chart/google").locator('[data-part="from"]')).toHaveText("Set by hand");
   await row("chart/remarkable").getByRole("button", { name: "Connect: reMarkable" }).click();
   await expect(page).toHaveURL(/#charts\/remarkable\/add$/);
 
   await open(page, "#system/accounts");
   await expect(page.locator("#system h1")).toHaveText("Accounts");
-  await expect(row("provider/claude").locator('[data-part="used"]')).toContainText("Used by");
+  await expect(row("provider/claude").locator('[data-part="who"]')).toHaveText(/^Used by \d+$/);
   await expect(page.locator('alta-connection-list [data-part="dir"]')).toHaveCount(0);
 
   // French: the same pages, words that address nobody.
@@ -136,7 +137,7 @@ test("accounts: which does what, an agent on its own, the change drawer (this se
   await page.getByRole("button", { name: "Add an account" }).click();
   const add = page.getByRole("dialog", { name: "Add an account" });
   await expect(add.locator('li[data-id="chart/local-voice"] a')).toHaveAttribute("href", "#charts/local-voice/add");
-  await add.locator('li[data-id="provider/codex"]').getByRole("button", { name: "Use for thinking" }).click();
+  await add.locator('li[data-id="provider/codex"]').getByRole("button", { name: "Use ChatGPT for thinking" }).click();
   await expect(page.getByRole("dialog", { name: "Change what the agents think with" }).locator('.sys-choice[data-provider="codex"] input')).toBeChecked();
   await expect(page.locator('[data-line="signin"] b')).toHaveText("ChatGPT is connected next");
   await page.getByRole("button", { name: "Close" }).click();

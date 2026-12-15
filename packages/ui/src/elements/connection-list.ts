@@ -1,9 +1,10 @@
 // <alta-connection-list>: the connections of one kind on this machine (docs/ui/COMPONENTS.md §19b, provisional like
 // the document it reads): its channels, its sources or its accounts (RFC 0031, alta.system/1 §3b). Above them, what
 // each direction means (Talk, Read, Send); then the rows grouped "connected" and "available" (those to come tagged
-// "Soon"). A row: its icon, its title and the server's sentence about it, its directions (used: solid, possible but
-// not used here: dashed), its state in the standard's words, who set it up, who uses it, and the one action that
-// exists for it. It runs nothing: the action is an event for the page.
+// "Soon"). A row: its icon, its title and the server's sentence about it (one line), its directions (used: solid,
+// possible but not used here: dashed), its state in the standard's words, how many use it, and the one action that
+// exists for it. The count is a button: it unfolds who set the connection up and the list of those that use it. It
+// runs nothing: the action is an event for the page.
 //
 //   el.source = systemDemo()       reads the document and the catalog (a SystemSource)
 //   el.view = { doc, catalog }      or the page gives them
@@ -39,6 +40,8 @@ export class AltaConnectionList extends AltaElement {
   private loads = 0;
   /** The rows drawn, by id: a button reads its row at the click. */
   private shown = new Map<string, ConnectionRowView>();
+  /** The rows whose users are unfolded, by id. */
+  private open = new Set<string>();
 
   /** Where the document and the catalog are read from. */
   get source(): SystemSource | undefined { return this._source; }
@@ -160,6 +163,7 @@ export class AltaConnectionList extends AltaElement {
     this.text(name, textOf(r.title, lang));
     const detail = this.node(k("detail"), "span", "row-detail");
     this.text(detail, r.detail ? textOf(r.detail, lang) : "");
+    this.attr(detail, "title", r.detail ? textOf(r.detail, lang) : null);
     this.kids(words, [name, r.detail ? detail : null]);
 
     // Its directions: the ones its kind shows that it can take, solid when used here.
@@ -187,13 +191,32 @@ export class AltaConnectionList extends AltaElement {
     this.text(todo, r.todo ? this.t("connection.todo", { title: textOf(r.todo.title, lang) }) : "");
     this.kids(state, [mark, word, r.todo ? todo : null]);
 
-    // Who set it up, who uses it (connected only).
-    const from = this.node(k("from"), "span", "from");
-    this.text(from, r.group === "connected" ? this.fromWords(r) : "");
-    const used = this.node(k("used"), "span", "used");
-    this.text(used, r.group === "connected" ? (r.usedBy.length ? this.t("connection.usedBy", { list: this.users(r.usedBy) }) : this.t("connection.usedByNone")) : "");
-    const who = this.node(k("who"), "span", "who");
-    this.kids(who, [from.textContent ? from : null, used.textContent ? used : null]);
+    // Who uses it (connected only): one name, or a count; the button unfolds who set it up and the whole list.
+    let who: HTMLElement | null = null;
+    let more: HTMLElement | null = null;
+    if (r.group === "connected") {
+      const id = r.id;
+      const names = this.users(r.usedBy);
+      const isOpen = this.open.has(id);
+      who = this.button(k("who"), "who", () => { if (!this.open.delete(id)) this.open.add(id); this.requestRender(); });
+      this.attr(who, "aria-expanded", isOpen ? "true" : "false");
+      this.attr(who, "aria-controls", `${this.uid}-more-${id}`);
+      this.text(who, names.length === 0 ? this.t("connection.usedByNone") : names.length === 1 ? names[0] : this.t("connection.usedByCount", { n: names.length }));
+      if (isOpen) {
+        more = this.node(k("more"), "div", "more");
+        this.attr(more, "id", `${this.uid}-more-${id}`);
+        const from = this.node(k("from"), "span", "from");
+        this.text(from, this.fromWords(r));
+        const used = this.node(k("used"), "ul", "used");
+        this.attr(used, "aria-label", this.t("connection.usedByLabel"));
+        this.kids(used, names.map((n, i) => {
+          const u = this.node(k(`user:${i}`), "li", "user");
+          this.text(u, n);
+          return u;
+        }));
+        this.kids(more, [from.textContent ? from : null, names.length ? used : null]);
+      }
+    }
 
     // The one action that exists, or the "Soon" tag.
     const act = this.node(k("act"), "span", "act");
@@ -212,7 +235,7 @@ export class AltaConnectionList extends AltaElement {
     }
     this.kids(act, [action]);
 
-    this.kids(li, [icon, words, dirs, state, who, act]);
+    this.kids(li, [icon, words, dirs, state, who, act, more]);
     return li;
   }
 
@@ -232,10 +255,10 @@ export class AltaConnectionList extends AltaElement {
     return this.t(`connection.from.${r.from.by}` as StringKey);
   }
 
-  private users(list: ConnectionUser[]): string {
+  private users(list: ConnectionUser[]): string[] {
     const lang = this.langOf;
     const said = list.map(u => (u.spaceTitle ? this.t("connection.inSpace", { chart: textOf(u.title, lang), space: textOf(u.spaceTitle, lang) }) : textOf(u.title, lang)));
-    return [...new Set(said)].join(", ");
+    return [...new Set(said)];
   }
 
   private press(id: string) {

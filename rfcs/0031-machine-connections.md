@@ -281,7 +281,7 @@ Section 6 as it landed with the accounts page ([alta-system-1](../docs/standards
 [runs-routes-checks](../docs/standards/runs-routes-checks.md), Routes):
 
 - **`defaults` in `alta.system/1`**: one row per kind of account (every need kind but `channel`, whose default is the
-  channel's own page) with its `provider` (the owner's answer, else the `default` space's binding), a mind's `tier`,
+  channel's own page) with its `provider` (the owner's answer, else the `default` space's binding, else what is bound already: the system chart's provider of the kind, else the one every need of the kind has), a mind's `tier`,
   the needs that `follow` it and those that keep their `own` with `why` (`pinned`, `ask`, `space`, `picked`); rule
   `system.defaults`. A page reads these rows; it computes nothing.
 - **The agreement carries `revisions`** (`{ <instance>: <revision> }` as the plan listed them) instead of a digest:

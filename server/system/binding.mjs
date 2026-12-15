@@ -55,7 +55,7 @@ function liveDefaults() {
     const project = typeof record.project === "string" ? record.project : undefined;
     const c = raw ?? chart ?? {};
     const bindings = Object.fromEntries(Object.entries(record.bindings ?? {}).filter(([, v]) => typeof v === "string" && N.provider(v)));
-    return { chart: record.chart, space: project ? record.space : S.releaseScope(c, record), ...(project ? { project } : {}), bindings, needs: N.needsOf(c) };
+    return { chart: record.chart, space: project ? record.space : S.releaseScope(c, record), ...(project ? { project } : {}), ...(c.kind === "system" ? { system: true } : {}), bindings, needs: N.needsOf(c) };
   });
   return { owner, rows: DF.defaultRows({ owner, spaces, releases }) };
 }
