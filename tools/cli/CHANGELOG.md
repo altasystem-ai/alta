@@ -1,5 +1,22 @@
 # @altasystem/cli
 
+## 0.11.0
+
+### Minor Changes
+
+- bc87e68: A bundle chart (`"kind": "bundle"`, RFC 0037) installs a whole service in one go: its members, published charts listed in `requires.charts`, each as its own instance after one consent. New rules `chart.bundle` and `chart.bundle-roles`; `alta.system/1` lists a bundle's `members`; the store card says "Pack · N charts in one install".
+- 8db91dd: The documents of a space are read page by page, past 20: `GET /api/spaces/<space>/documents` and the tool `knowledge_search` take `from` and answer `total` and `next` (alta-knowledge-0.1 §4). `SpacesSource.documentPage` gives one page with the filters' choices; `alta knowledge search --from <n>` shows the next 20.
+- 84a711d: The machine's default provider of each kind of account: `defaults` in `alta.system/1` (§3d, rule `system.defaults`), the routes `POST /api/system/binding/plan` and `POST /api/system/binding` (one agreement changes every agent that follows the default) and `alta system bind <kind> <provider>`. `accountsView`, `SystemSource.bindingPlan`/`bind` in ui-core. A catalog row says when a newer version waits (`update`); `<alta-chart-catalog>` has three tabs (Discover, Added, Updates) and a "Uses" line on each card (`useChips`); `<alta-setup>` says what a chart uses before its agreement (`uses`, `setupUses`). Removing a connector other charts use is refused (`409 InUse`).
+
+### Patch Changes
+
+- ea12351: `alta repo update` refuses an index generated before the one already cached, even when its signature holds: an old
+  signed index can no longer bring back a version withdrawn since.
+- b9027fe: `alta lint` checks a flow with the chart whose folder holds it (`<chart>/flows/<id>/`) before any other chart of the same id: a flow's agents and the blocks it requires are no longer read from an example that shares its chart's id.
+- 6588a7e: `alta lint` refuses an MCP server whose `env` points npx or uvx at another registry or index, loads code first or
+  trusts another certificate authority: every `NPM_CONFIG_*`, `UV_*`, `PIP_*`, `PYTHON*`, `LD_*`, `DYLD_*` variable and
+  the proxy and certificate variables, so the consent's "runs <package>@<version> from npm" stays true.
+
 ## 0.10.0
 
 ### Minor Changes

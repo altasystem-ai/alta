@@ -1,5 +1,26 @@
 # @altasystem/ui
 
+## 0.5.0
+
+### Minor Changes
+
+- bc87e68: A bundle chart (`"kind": "bundle"`, RFC 0037) installs a whole service in one go: its members, published charts listed in `requires.charts`, each as its own instance after one consent. New rules `chart.bundle` and `chart.bundle-roles`; `alta.system/1` lists a bundle's `members`; the store card says "Pack · N charts in one install".
+- a63c91c: `<alta-connection-list>`: the connections of a machine of one kind (its channels, sources or accounts, alta.system/1
+  `connections`), connected then available, each with what it is used for, its state, who set it up, who uses it and its
+  one action (`alta-connection-action`). ui-core reads them with `connectionGroups`, `connectionRow`, `connectionById`
+  and `loadConnections`, and has their words (`connection.*`) in English and French.
+- 84a711d: The machine's default provider of each kind of account: `defaults` in `alta.system/1` (§3d, rule `system.defaults`), the routes `POST /api/system/binding/plan` and `POST /api/system/binding` (one agreement changes every agent that follows the default) and `alta system bind <kind> <provider>`. `accountsView`, `SystemSource.bindingPlan`/`bind` in ui-core. A catalog row says when a newer version waits (`update`); `<alta-chart-catalog>` has three tabs (Discover, Added, Updates) and a "Uses" line on each card (`useChips`); `<alta-setup>` says what a chart uses before its agreement (`uses`, `setupUses`). Removing a connector other charts use is refused (`409 InUse`).
+
+### Patch Changes
+
+- Updated dependencies [d8b47a0]
+- Updated dependencies [bc87e68]
+- Updated dependencies [bd7d92d]
+- Updated dependencies [8db91dd]
+- Updated dependencies [a63c91c]
+- Updated dependencies [84a711d]
+  - @altasystem/ui-core@0.5.0
+
 ## 0.4.0
 
 ### Minor Changes
