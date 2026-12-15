@@ -281,11 +281,40 @@ describe("the routes of a space's projects and the charts of a project", () => {
   const H = (s: Running) => ({ "X-Alta-Token": "test-token", Origin: s.base, "Content-Type": "application/json" });
   const get = async (s: Running, path: string) => { const r = await fetch(s.base + path, { headers: H(s) }); return { status: r.status, body: await r.json() as any }; };
   const post = async (s: Running, path: string, body: unknown) => { const r = await fetch(s.base + path, { method: "POST", headers: H(s), body: JSON.stringify(body) }); return { status: r.status, body: await r.json() as any }; };
+  const checkKey = (c: any) => JSON.stringify(Object.keys(c).sort().reduce((o: any, k) => ({ ...o, [k]: c[k] }), {}));
+  /** The served game, its checks read again (at most once every 2 s), with the install quest of `instance`. */
+  const fresh = async (instance: string) => { await new Promise(ok => setTimeout(ok, 2100)); return (await get(srv, `/api/game?fresh=1&install=${encodeURIComponent(instance)}`)).body; };
+  /** One step planned, agreed and waited for: the run at its end. */
+  const runStep = async (uid: string, id: string) => {
+    const p = await post(srv, "/api/runs/plan", { quest: uid, step: id, values: {} });
+    expect(p.status, `${id}: ${JSON.stringify(p.body)}`).toBe(200);
+    const r = await post(srv, "/api/runs/run", { planId: p.body.planId, agree: true });
+    expect(r.status, `${id}: ${JSON.stringify(r.body)}`).toBe(200);
+    let run = r.body;
+    for (let i = 0; i < 400 && !["ok", "failed", "error", "cancelled"].includes(run?.state); i++) { await new Promise(ok => setTimeout(ok, 50)); run = (await get(srv, `/api/runs/${r.body.id}`)).body; }
+    return run;
+  };
+  /** The action steps whose proof does not hold, run in order as `alta install` drives them: the ids of those that ran. */
+  const drive = async (uid: string, instance: string, expectOk = true) => {
+    let g = await fresh(instance);
+    const q = g.game.branches.flatMap((b: any) => b.quests).find((x: any) => x.uid === uid);
+    expect(q, JSON.stringify(g.game.branches.flatMap((b: any) => b.quests.map((x: any) => x.uid)))).toBeDefined();
+    const ran: string[] = [];
+    for (const s of q.steps.filter((x: any) => x.run && x.kind !== "check")) {
+      if (s.check && g.checks?.[checkKey(s.check)]?.status === "pass") continue;
+      const run = await runStep(uid, s.id);
+      ran.push(s.id);
+      if (expectOk) expect(run.state, `${s.id}: ${JSON.stringify(run).slice(0, 600)}`).toBe("ok");
+      else if (run.state !== "ok") return { ran, run, game: g };
+      g = await fresh(instance);
+    }
+    return expectOk ? ran : { ran, game: g };
+  };
   let home: string;
   beforeAll(async () => {
-    const e = sandboxEnv(undefined, { ALTA_CHARTS: join(ROOT, "examples/chart-module") });
+    const e = sandboxEnv(undefined, { ALTA_CHARTS: join(ROOT, "examples/chart-module"), ALTA_KIT_SOURCE_ALTA_ARCHITECTURE: join(ROOT, "tests/fakes/kits/alta-architecture") });
     home = realpathSync(e.ALTA_USER_HOME);
-    srv = await launchServer(["--allow-install"], { env: e, home: e.ALTA_USER_HOME });
+    srv = await launchServer(["--allow-install", "--allow-setup"], { env: e, home: e.ALTA_USER_HOME });
     const d = sandboxEnv();
     demo = await launchServer(["--demo"], { env: d, home: d.ALTA_USER_HOME });
   }, 60000);
@@ -329,12 +358,37 @@ describe("the routes of a space's projects and the charts of a project", () => {
     expect(one.body.charts.find((c: any) => c.id === "alta-architecture").installed).toBeUndefined();
   });
 
+  it("installs the chart in the project through the routes, end to end, once the space has its technical lead (the role cto)", async () => {
+    // The space's technical lead: the chart cto's release in the space (its kept chart.json holds the role cto).
+    const rec = join(home, ".local/state/alta/spaces/atelier/charts/cto");
+    mkdirSync(join(rec, "releases"), { recursive: true });
+    writeFileSync(join(rec, "release.json"), JSON.stringify({ chart: "cto", version: "0.1.0", revision: 1, installedAt: "2026-01-01T00:00:00.000Z", conditions: {}, folder: join(ROOT, "modules/cto"), space: "atelier" }));
+    writeFileSync(join(rec, "releases", "1.json"), JSON.stringify({ chart: "cto", revision: 1, version: "0.1.0", date: "2026-01-01T00:00:00.000Z", reason: "install" }));
+    // A project of its own (the removal below removes the project site, which then holds no instance).
+    mkdirSync(join(home, "code/app/.git"), { recursive: true });
+    expect((await post(srv, "/api/spaces/atelier/projects", { id: "app", title: "App", path: join(home, "code/app") })).status).toBe(201);
+    const cat = (await get(srv, "/api/charts?space=atelier")).body.charts.find((c: any) => c.id === "alta-architecture");
+    expect(cat.blocked).toBeUndefined();
+    // Claude is signed in already (the fake claude reads this file).
+    writeFileSync(join(home, ".fake-claude-login"), "signed in\n");
+    const consent = await post(srv, "/api/charts/consent", { id: "alta-architecture", space: "atelier", project: "app" });
+    expect(consent.status, JSON.stringify(consent.body)).toBe(200);
+    const uid = "core.atelier.alta-architecture@app.install";
+    expect(consent.body.quest).toBe(uid);
+    expect((await post(srv, "/api/charts/answer", { id: "alta-architecture", space: "atelier", project: "app", need: "mind", provider: "claude" })).status).toBe(200);
+    // As `alta install` drives it: each action step whose proof does not hold yet, planned, agreed, run to its end.
+    const ran = await drive(uid, "atelier/alta-architecture@app") as string[];
+    expect(ran).toContain("part-kit");
+    expect(json(join(home, "code/app/agents-structure/.alta.json")).version).toBe("4.2.1");
+    expect(json(join(home, "code/app/agents-structure/adapters/tools.json")).tools).toEqual(["claude-code"]);
+  });
+
   it("the removal of a project: its plan, then it leaves the file; the folder is kept", async () => {
     const plan = (await post(srv, "/api/spaces/atelier/projects/site/remove/plan", {})).body.plan;
     expect(plan.instances).toEqual([]);
     expect((await post(srv, "/api/spaces/atelier/projects/site/remove", { digest: plan.digest })).body).toEqual({ removed: { space: "atelier", id: "site" } });
     expect(existsSync(join(home, "code/site/.git"))).toBe(true);
-    expect((await get(srv, "/api/spaces/atelier/projects")).body.projects).toEqual([]);
+    expect((await get(srv, "/api/spaces/atelier/projects")).body.projects.map((p: any) => p.id)).toEqual(["app"]);
   });
 
   it("a demo server refuses them (403)", async () => {

@@ -14,6 +14,9 @@ import { readSave } from "../save.mjs";
 import { engine } from "../runs/index.mjs";
 import { partTag } from "../charts/conditions.mjs";
 import { hasShell, showDialog, waiting } from "../lib/sysdialog.mjs";
+import { core } from "../lib/core.mjs";
+
+const FC = await core("charts/plan-uid.ts");
 
 // A refusal goes to the server's log too (its code and problems, never a value typed in the page): a card that only
 // says "could not be prepared" can then be explained afterwards.
@@ -27,10 +30,12 @@ const reply = async (res, fn, what = "") => {
 };
 const fail = (status, error, extra = {}) => Object.assign(new Error(error), { status, body: { error, ...extra } });
 const ID = /^[a-z0-9_][a-z0-9.\-_]{0,79}$/;
+/** A quest uid: an id, or the uid of a project instance's generated quest (`core.<space>.<chart>@<project>.install`). */
+const questUid = q => typeof q === "string" && (ID.test(q) || (q.length <= 160 && FC.planUidOf(q)?.project !== undefined));
 
 /** The step `step` of the quest `quest` in this server's game (never a step sent by the page), with its quest. */
 async function findStep(quest, step) {
-  if (typeof quest !== "string" || !ID.test(quest) || typeof step !== "string" || !ID.test(step)) throw fail(400, "bad request", { problems: ["quest and step are ids"] });
+  if (!questUid(quest) || typeof step !== "string" || !ID.test(step)) throw fail(400, "bad request", { problems: ["quest and step are ids"] });
   // The quests only: a plan never waits for the checks of the whole game (GET /api/game runs them).
   // A chart's generated install quest is asked by its uid: a chart a `from` quest plays serves it only when asked.
   const { g } = await quests({ install: askedBy(quest) });
