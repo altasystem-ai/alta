@@ -30,12 +30,14 @@ export function fileIn(dir, name) {
   return p && existsSync(p) ? p : undefined;
 }
 
-/** Runs git with a constant argv (never a shell); returns { code, out }. */
+/**
+ * Runs git with a constant argv (never a shell); returns { code, out }. Its environment holds only what git needs to
+ * find the owner's own credentials for a push (the home's credential helper, the SSH agent); it never asks a question.
+ */
 export function git(dir, ...args) {
-  const r = spawnSync("git", ["-C", dir, ...args], {
-    encoding: "utf8", maxBuffer: 16 * 1024 * 1024,
-    env: { PATH: process.env.PATH, HOME: process.env.HOME, LANG: "C", GIT_TERMINAL_PROMPT: "0" },
-  });
+  const env = { PATH: process.env.PATH, HOME: process.env.HOME, LANG: "C", GIT_TERMINAL_PROMPT: "0", GIT_SSH_COMMAND: "ssh -o BatchMode=yes" };
+  if (process.env.SSH_AUTH_SOCK) env.SSH_AUTH_SOCK = process.env.SSH_AUTH_SOCK;
+  const r = spawnSync("git", ["-C", dir, ...args], { encoding: "utf8", maxBuffer: 16 * 1024 * 1024, env });
   if (r.error) return { code: 127, out: `git did not start (${r.error.code ?? r.error.message})` };
   return { code: r.status ?? 1, out: `${r.stdout ?? ""}${r.stderr ?? ""}`.trim() };
 }
@@ -60,6 +62,39 @@ export function siteFolder(target) {
   if (top.code !== 0) fail(`The site's folder is not a git folder: ${given}`);
   if (realpathSync(top.out.split("\n").pop()) !== real) fail(`The site's folder must be the top of its git folder: ${top.out}`);
   return real;
+}
+
+/**
+ * The branch the site's builder syncs with its git repository (Lovable: Project settings, Git, usually main), named by
+ * `push` in target.json, or undefined when the site is a folder only. A name that is not a plain branch fails the step.
+ */
+export function syncBranch(target) {
+  const b = typeof target?.push === "string" ? target.push.trim() : "";
+  if (!b) return undefined;
+  if (!/^[A-Za-z0-9][A-Za-z0-9._/-]{0,99}$/.test(b) || b.includes("..") || b.includes("//") || b.endsWith("/") || b.endsWith(".lock"))
+    fail(`The synced branch named in the block site is not a branch name: ${b}`);
+  return b;
+}
+
+/** Where a new branch starts: the synced branch as the site's remote `origin` has it now, else the checkout's HEAD. */
+export function startPoint(site, push) {
+  if (!push) return "HEAD";
+  const got = git(site, "fetch", "--no-tags", "origin", `refs/heads/${push}`);
+  if (got.code !== 0) fail(`git could not read the branch ${push} of the site's remote origin: ${got.out}`);
+  const head = git(site, "rev-parse", "--verify", "FETCH_HEAD^{commit}");
+  if (head.code !== 0) fail(`The branch ${push} of the site's remote origin has no commit.`);
+  return head.out.split("\n").pop();
+}
+
+/**
+ * Sends the commit of a work tree to the synced branch of the remote origin, never by force: when the branch moved in
+ * the meantime, the remote refuses it and the step fails, the commit kept on its local branch. Returns the commit.
+ */
+export function pushTo(tree, push, local) {
+  const sent = git(tree, "push", "--no-verify", "origin", `HEAD:refs/heads/${push}`);
+  const commit = git(tree, "rev-parse", "HEAD").out.split("\n").pop();
+  if (sent.code !== 0) return { ok: false, commit, why: `the remote refused the push to ${push}, the commit stays on the branch ${local}: ${sent.out.split("\n").slice(-2).join(" ").slice(0, 200)}` };
+  return { ok: true, commit };
 }
 
 /** A relative path inside a folder, or undefined when it would leave it. */

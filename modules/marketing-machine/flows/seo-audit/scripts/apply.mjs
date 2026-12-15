@@ -1,31 +1,36 @@
 // Writes the fixes the owner kept, and only those, on a new branch of the site's git folder. It works in a worktree
-// of its own, so the owner's checkout and any change in progress stay as they are; it never pushes. A fix is written
-// only when its text is found once in its file; any other fix is left out, with why.
+// of its own, so the owner's checkout and any change in progress stay as they are. A fix is written only when its text
+// is found once in its file; any other fix is left out, with why. When the confirmed block site names the branch a site
+// builder syncs with (Lovable, through the site's GitHub repository), the branch starts from that branch as the remote
+// has it and the commit is pushed to it, never by force; else nothing is pushed.
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { done, fail, fileIn, folder, git, inside, readJson, siteFolder, step, today, writeJson } from "./lib.mjs";
+import { done, fail, fileIn, folder, git, inside, pushTo, readJson, siteFolder, startPoint, step, syncBranch, today, writeJson } from "./lib.mjs";
 
 const input = step();
 const out = folder(input.writes.applied);
 const picked = readJson(fileIn(input.reads.kept, "picked.json") ?? fail("picked.json is missing: the owner's choice was not kept."));
 // picked.json holds the items kept ({ id, title, file? }, alta-flow-0.1 §5.4), in the order they were offered.
 const kept = (picked.picked ?? []).map(x => x?.id).filter(id => typeof id === "string" && /^[a-z][a-z0-9-]{0,31}$/.test(id));
-if (!kept.length) { writeJson(join(out, "applied.json"), { branch: null, applied: [], left: [] }); done("no fix kept: nothing written"); }
+if (!kept.length) { writeJson(join(out, "applied.json"), { branch: null, pushed: null, applied: [], left: [] }); done("no fix kept: nothing written"); }
 
 const first = readJson(fileIn(input.reads.target, "target.json") ?? fail("target.json is missing."));
 const second = readJson(fileIn(input.reads.confirmed, "target.json") ?? fail("The confirmed target.json is missing."));
 const site = siteFolder(second);
 if (siteFolder(first) !== site) fail("The confirmed block site names another folder than the audit read: start the audit again.");
+const push = syncBranch(second);
 
 const status = git(site, "rev-parse", "--verify", "HEAD");
 if (status.code !== 0) fail("The site's git folder has no commit to start a branch from.");
+const from = startPoint(site, push);
 const run = String(input.run ?? "run").replace(/[^a-z0-9-]/gi, "").slice(-8) || "run";
 const branch = `alta/seo-${today()}-${run}`;
 const tree = join(out, "tree");
-const added = git(site, "worktree", "add", "-b", branch, tree, "HEAD");
+const added = git(site, "worktree", "add", "-b", branch, tree, from);
 if (added.code !== 0) fail(`git could not make the branch ${branch}: ${added.out}`);
 
 const applied = [], left = [], changed = new Set();
+let pushed = null;
 const stop = why => { git(site, "worktree", "remove", "--force", tree); git(site, "branch", "-D", branch); fail(why); };
 try {
   for (const id of kept) {
@@ -48,10 +53,16 @@ try {
     const msg = `SEO fixes kept from the audit of ${today()}\n\n${applied.map(a => `- ${a.id}: ${a.file}`).join("\n")}\n`;
     const commit = git(tree, "-c", "user.name=Alta marketing", "-c", "user.email=marketing@alta.invalid", "commit", "--no-verify", "-m", msg);
     if (commit.code !== 0) stop(`git could not commit: ${commit.out}`);
+    if (push) {
+      const sent = pushTo(tree, push, branch);
+      if (!sent.ok) { git(site, "worktree", "remove", "--force", tree); fail(`${applied.length} fixes written, not sent: ${sent.why}`); }
+      pushed = { branch: push, commit: sent.commit };
+    }
   }
 } finally {
   git(site, "worktree", "remove", "--force", tree);
 }
 if (!applied.length) git(site, "branch", "-D", branch);
-writeJson(join(out, "applied.json"), { branch: applied.length ? branch : null, applied, left });
-done(applied.length ? `${applied.length} fixes written on the branch ${branch}${left.length ? `, ${left.length} left out` : ""}` : `no fix could be written (${left.length} left out)`);
+writeJson(join(out, "applied.json"), { branch: applied.length ? branch : null, pushed, applied, left });
+const where = pushed ? `sent to ${pushed.branch}` : `written on the branch ${branch}`;
+done(applied.length ? `${applied.length} fixes ${where}${left.length ? `, ${left.length} left out` : ""}` : `no fix could be written (${left.length} left out)`);

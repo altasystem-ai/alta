@@ -4,12 +4,15 @@ Read the block `marketing-machine/site` with `knowledge.read` (its confirmed tex
 one file, `target.json`, in the folder `target`:
 
 ```json
-{ "folder": "/Users/name/sites/shop", "articles": "content/blog", "address": "https://shop.example", "property": "sc-domain:shop.example", "state": "confirmed" }
+{ "folder": "/Users/name/sites/shop", "articles": "content/blog", "address": "https://shop.example", "property": "sc-domain:shop.example", "push": "main", "lovable": "a1b2c3d4-…", "state": "confirmed" }
 ```
 
 - `folder`: the absolute path of the git folder that holds the site's source, exactly as the block says it.
 - `articles`: the folder of the articles inside it, relative, when the block says it; else leave it out.
 - `address` and `property`: the site's address and its Search Console property, when the block says them.
+- `push`: the branch a site builder syncs with the site's repository (Lovable: Project settings, Git, usually `main`),
+  only when the block names one; the kept changes are then sent to that branch. Else leave it out: nothing is sent.
+- `lovable`: the id of the Lovable project, when the block names one; else leave it out.
 - `state`: `confirmed` or `proposed`, the state of the text you read.
 
 Copy only what the block says; never guess a path. When the block names no git folder, write nothing and end with

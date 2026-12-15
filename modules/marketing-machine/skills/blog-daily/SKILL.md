@@ -7,8 +7,10 @@ description: The blog - the draft of each working day, the queue of subjects, th
 
 - The flow `blog-daily` writes one draft each working day at 07:30 from the first subject of the queue, with one
   search it aims at. On Friday at 16:00 it gathers the drafts of the week; the owner keeps some, and only those are
-  written to the articles folder of the site's git folder, on a new branch, never pushed. A draft is never published
-  any other way.
+  written to the articles folder of the site's git folder, on a new branch. On a Lovable site, that branch is sent to
+  the branch the project syncs with, and the flow `site-publish` asks the owner before the site online changes; the
+  site must already show the articles of that folder (asked once of Lovable when the blog is set up). A draft is
+  never published any other way.
 - The queue is the `article` document titled "Subject queue": one line per subject, with the search it aims at and
   where the idea comes from (an audit, a question to the assistants, the owner, the lead). Add a subject the owner or
   the lead gives at the place they say; remove one already written.

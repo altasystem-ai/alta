@@ -277,7 +277,7 @@ function mcpProblems(c: { mcp?: unknown; origin?: unknown; kind?: unknown; value
 The network a chart's servers use (alta-chart §8): a registry at install, an online server at run time.
 
 ```ts
-interface McpNetUse { field: string; why: string; phase: "install" | "run"; hosts?: string[]; online: boolean }
+interface McpNetUse { field: string; why: string; phase: "install" | "run"; hosts?: string[]; online: boolean; when?: unknown }
 ```
 
 ### `mcpNet` <Badge type="info" text="function" />

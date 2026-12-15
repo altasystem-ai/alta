@@ -1173,7 +1173,7 @@ events: [ {                             1 to 32: what its agents and programs sa
   may?: <fact>[]                        the facts it may carry; a fact matches ^[a-z][A-Za-z0-9]{0,31}$
 } ]
 
-flows: [ "flows/<flow id>" ]            1 to 8: the flows it ships, folders of the chart (alta-flow-0.1)
+flows: [ "flows/<flow id>" ]            1 to 16: the flows it ships, folders of the chart (alta-flow-0.1)
 
 services: [ {
   id: ^[a-z][a-z0-9-]{1,31}$
@@ -1452,7 +1452,8 @@ must give the capability `mcp` (alta-runtime §2.1).
 
 **Network.** A package is downloaded at install (`registry.npmjs.org`; `pypi.org`, `files.pythonhosted.org`), an
 online server is reached at run time (its host): both are network uses the chart covers with a service of `external`,
-like a part's (`external.undeclared`); an online server makes the floor `cloud`. The account the server needs and
+like a part's (`external.undeclared`), counted only for the choices of values where the server's `when` holds (RFC
+0033); an online server makes the floor `cloud`. The account the server needs and
 what leaves the machine are said on that service (`account`, `data`), shown at consent.
 
 **A name registered elsewhere.** The runtime keeps which servers a chart registered. A server of the same name

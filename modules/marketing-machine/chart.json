@@ -2,7 +2,7 @@
   "$comment": "The marketing member of a space: one agent, one recipe per mission (a skill, a flow, a source, an event, a switch). Every write to the site and every spend is a script step after a step the owner answers; the agent itself has no tool that reaches the network.",
   "schema": "alta.chart/0.1",
   "id": "marketing-machine",
-  "version": "0.1.4",
+  "version": "0.2.0",
   "kind": "agent",
   "title": {
     "en": "Marketing",
@@ -238,6 +238,58 @@
             true
           ]
         }
+      },
+      {
+        "id": "lovable",
+        "name": "Lovable",
+        "purpose": {
+          "en": "Publishes the Lovable project of the site once the owner agrees, after kept articles or fixes reach it through its GitHub repository. Paid: a workspace API key, which Lovable gives on its Business plan; a publication uses no build credit.",
+          "fr": "Publie le projet Lovable du site quand le propriétaire est d'accord, une fois des articles ou des corrections gardés arrivés par son dépôt GitHub. Payant : une clé d'API de l'espace de travail, que Lovable donne avec son offre Business ; une publication n'utilise aucun crédit."
+        },
+        "homepage": "https://lovable.dev",
+        "hosts": [
+          "api.lovable.dev"
+        ],
+        "phase": [
+          "run"
+        ],
+        "account": "paid",
+        "data": [
+          "identifiers"
+        ],
+        "when": {
+          "value": "lovable",
+          "is": [
+            true
+          ]
+        }
+      },
+      {
+        "id": "meta-ads-mcp",
+        "name": "Meta",
+        "purpose": {
+          "en": "Meta's ads MCP server: the marketer reads the campaigns, their trends, anomalies and benchmarks during the weekly review, through read tools only. Free; a user access token of the ad account is pasted once.",
+          "fr": "Le serveur MCP publicitaire de Meta : le membre marketing lit les campagnes, leurs tendances, anomalies et repères pendant la revue de la semaine, par des outils de lecture seulement. Gratuit ; un jeton d'accès utilisateur du compte publicitaire se colle une fois."
+        },
+        "homepage": "https://developers.facebook.com/documentation/ads-commerce/ads-ai-connectors/ads-mcp-server/ads-mcp-server-get-started",
+        "hosts": [
+          "mcp.facebook.com"
+        ],
+        "phase": [
+          "run"
+        ],
+        "account": "free",
+        "data": [
+          "prompts",
+          "identifiers",
+          "usage"
+        ],
+        "when": {
+          "value": "ads-review",
+          "is": [
+            true
+          ]
+        }
       }
     ]
   },
@@ -288,8 +340,8 @@
         "fr": "Référencement sur Google : un audit du site chaque mois"
       },
       "hint": {
-        "en": "Reads the site's source and a Search Console export, writes a report, then proposes fixes; only the fixes kept are written, on a branch of the site's git folder.",
-        "fr": "Lit la source du site et un export de la Search Console, écrit un rapport, puis propose des corrections ; seules les corrections gardées sont écrites, sur une branche du dossier git du site."
+        "en": "Reads the site's source and a Search Console export, writes a report, then proposes fixes; only the fixes kept are written, on a branch of the site's git folder (sent to the synced branch of a Lovable site).",
+        "fr": "Lit la source du site et un export de la Search Console, écrit un rapport, puis propose des corrections ; seules les corrections gardées sont écrites, sur une branche du dossier git du site (envoyées sur la branche synchronisée d'un site Lovable)."
       },
       "default": true
     },
@@ -300,10 +352,22 @@
         "fr": "Articles de blog : un brouillon chaque jour ouvré"
       },
       "hint": {
-        "en": "One draft a day with a search aim, from a queue of subjects; the drafts of the week are reviewed together on Friday, and only the ones kept go to the site's git folder.",
-        "fr": "Un brouillon par jour avec une requête visée, pris dans une file de sujets ; les brouillons de la semaine se relisent ensemble le vendredi, et seuls ceux gardés vont dans le dossier git du site."
+        "en": "One draft a day with a search aim, from a queue of subjects; the drafts of the week are reviewed together on Friday, and only the ones kept go to the site's git folder (and to the synced branch of a Lovable site).",
+        "fr": "Un brouillon par jour avec une requête visée, pris dans une file de sujets ; les brouillons de la semaine se relisent ensemble le vendredi, et seuls ceux gardés vont dans le dossier git du site (et sur la branche synchronisée d'un site Lovable)."
       },
       "default": true
+    },
+    "lovable": {
+      "kind": "boolean",
+      "label": {
+        "en": "Site on Lovable: publish what is kept",
+        "fr": "Site sur Lovable : publier ce qui est gardé"
+      },
+      "hint": {
+        "en": "For a site built with Lovable and synced with GitHub: the kept articles and fixes are sent to the synced branch, then the project is published once the owner agrees. A Lovable workspace API key (Business plan).",
+        "fr": "Pour un site fait avec Lovable et synchronisé avec GitHub : les articles et corrections gardés sont envoyés sur la branche synchronisée, puis le projet est publié quand le propriétaire est d'accord. Une clé d'API d'espace de travail Lovable (offre Business)."
+      },
+      "default": false
     },
     "ai-visibility": {
       "kind": "boolean",
@@ -366,6 +430,47 @@
       "default": false
     }
   },
+  "mcp": {
+    "meta-ads": {
+      "title": {
+        "en": "Meta ads: read the campaigns, their trends and benchmarks",
+        "fr": "Pubs Meta : lire les campagnes, leurs tendances et leurs repères"
+      },
+      "from": {
+        "url": "https://mcp.facebook.com/ads"
+      },
+      "headers": {
+        "Authorization": "Bearer secret:token"
+      },
+      "secrets": {
+        "token": {
+          "label": {
+            "en": "A Meta user access token for the ad account",
+            "fr": "Un jeton d'accès utilisateur Meta pour le compte publicitaire"
+          },
+          "hint": {
+            "en": "From Meta's Graph API Explorer, with the permissions ads_mcp_management and ads_read. The marketer gets the read tools only.",
+            "fr": "Depuis l'explorateur de l'API Graph de Meta, avec les autorisations ads_mcp_management et ads_read. Le membre marketing n'a que les outils de lecture."
+          }
+        }
+      },
+      "tools": [
+        "ads_get_ad_accounts",
+        "ads_get_ad_entities",
+        "ads_insights_performance_trend",
+        "ads_insights_anomaly_signal",
+        "ads_insights_advertiser_context",
+        "ads_insights_industry_benchmark",
+        "ads_get_opportunity_score"
+      ],
+      "when": {
+        "value": "ads-review",
+        "is": [
+          true
+        ]
+      }
+    }
+  },
   "agents": [
     {
       "id": "marketer",
@@ -395,7 +500,14 @@
             "knowledge.propose",
             "thread.open",
             "thread.read",
-            "mcp.alta.event_emit"
+            "mcp.alta.event_emit",
+            "mcp.meta-ads.ads_get_ad_accounts",
+            "mcp.meta-ads.ads_get_ad_entities",
+            "mcp.meta-ads.ads_insights_performance_trend",
+            "mcp.meta-ads.ads_insights_anomaly_signal",
+            "mcp.meta-ads.ads_insights_advertiser_context",
+            "mcp.meta-ads.ads_insights_industry_benchmark",
+            "mcp.meta-ads.ads_get_opportunity_score"
           ],
           "deny": [
             "shell.run",
@@ -508,18 +620,18 @@
       {
         "id": "site",
         "scope": "chart",
-        "max": 600,
+        "max": 800,
         "title": {
           "en": "The site",
           "fr": "Le site"
         },
         "hint": {
-          "en": "The address of the site, the absolute path of the git folder that holds its source, the folder of its articles in it, and the Search Console property.",
-          "fr": "L'adresse du site, le chemin absolu du dossier git qui tient sa source, le dossier de ses articles dedans, et la propriété Search Console."
+          "en": "The address of the site, the absolute path of the git folder that holds its source, the folder of its articles in it, and the Search Console property. For a Lovable site: the branch it syncs with GitHub (usually main) and the id of the Lovable project.",
+          "fr": "L'adresse du site, le chemin absolu du dossier git qui tient sa source, le dossier de ses articles dedans, et la propriété Search Console. Pour un site Lovable : la branche synchronisée avec GitHub (souvent main) et l'identifiant du projet Lovable."
         },
         "ask": {
-          "en": "Where is the source of the site kept (a git folder on this machine), and where do its articles go?",
-          "fr": "Où est gardée la source du site (un dossier git sur cette machine), et où vont ses articles ?"
+          "en": "Where is the source of the site kept (a git folder on this machine), where do its articles go, and is it a Lovable project (which branch, which project)?",
+          "fr": "Où est gardée la source du site (un dossier git sur cette machine), où vont ses articles, et est-ce un projet Lovable (quelle branche, quel projet) ?"
         }
       }
     ],
@@ -766,11 +878,26 @@
         "en": "The social media figures are written",
         "fr": "Les chiffres des réseaux sociaux sont écrits"
       }
+    },
+    {
+      "name": "fixes.applied",
+      "title": {
+        "en": "Kept fixes were written to the site's folder",
+        "fr": "Des corrections gardées ont été écrites dans le dossier du site"
+      }
+    },
+    {
+      "name": "site.published",
+      "title": {
+        "en": "The site was published",
+        "fr": "Le site a été publié"
+      }
     }
   ],
   "flows": [
     "flows/seo-audit",
     "flows/blog-daily",
+    "flows/site-publish",
     "flows/ai-visibility",
     "flows/ads-review",
     "flows/ads-create",
@@ -838,6 +965,29 @@
       ],
       "when": {
         "value": "blog-daily",
+        "is": [
+          true
+        ]
+      }
+    },
+    {
+      "id": "flow-site-publish",
+      "do": "flow.add",
+      "args": {
+        "flow": "site-publish"
+      },
+      "requires": [
+        "agent"
+      ],
+      "undo": "auto",
+      "proof": [
+        {
+          "type": "flow",
+          "id": "site-publish"
+        }
+      ],
+      "when": {
+        "value": "lovable",
         "is": [
           true
         ]

@@ -13,10 +13,12 @@ alta install modules/marketing-machine --space <space>   # the plan first; --yes
 
 | | |
 |---|---|
-| `agents/marketer/` | the marketer (`SOUL.md`, `IDENTITY.md`, `AGENTS.md`): knowledge, thread and event tools, files of its workspace; no web, no command, no `channel.send` |
+| `agents/marketer/` | the marketer (`SOUL.md`, `IDENTITY.md`, `AGENTS.md`): knowledge, thread and event tools, files of its workspace, the read tools of Meta's ads MCP server (value `ads-review`); no web, no command, no `channel.send` |
+| `mcp.meta-ads` | value `ads-review`: Meta's ads MCP server (`https://mcp.facebook.com/ads`, a user access token as a bearer, kept in the runtime's secret store); the marketer may call its read tools only |
 | `skills/<mission>/` | how the agent does each mission's agent steps |
-| `flows/seo-audit/` | value `seo-audit` (on): once a month, the site's source and a Search Console export read, the audit written, fixes proposed; the owner keeps some (`ask: "pick"`), and only those are written on a new branch of the site's git folder, never pushed |
-| `flows/blog-daily/` | value `blog-daily` (on): a draft with a search aim each working day; on Friday the owner keeps some drafts (`ask: "pick"`) and only those are written in the site's git folder, on a branch |
+| `flows/seo-audit/` | value `seo-audit` (on): once a month, the site's source and a Search Console export read, the audit written, fixes proposed; the owner keeps some (`ask: "pick"`), and only those are written on a new branch of the site's git folder (pushed to the synced branch of a Lovable site, never by force) |
+| `flows/blog-daily/` | value `blog-daily` (on): a draft with a search aim each working day; on Friday the owner keeps some drafts (`ask: "pick"`) and only those are written in the site's git folder, on a branch (pushed to the synced branch of a Lovable site) |
+| `flows/site-publish/` | value `lovable` (off): once kept articles or fixes reached the Lovable project, the owner keeps or leaves "publish" (`ask: "pick"`), and only then the project is published through Lovable's API |
 | `flows/ai-visibility/` | value `ai-visibility` (on): a fixed list of questions sent each week to OpenAI, Anthropic and Perplexity through their APIs (paid by use, a key each), the answers that cite the brand counted |
 | `flows/ads-review/` | value `ads-review` (off): the spend and results of each Meta campaign over seven days, read, with an opinion on each |
 | `flows/ads-create/` | value `ads-create` (off): an ad created paused in the Meta ad account; it goes online only when the owner keeps it, on an account with a spending limit |
@@ -38,22 +40,46 @@ The ids `team-lead` publishes, which `tests/marketing-machine.test.ts` keeps:
 - **Threads**: it answers `role:lead`, with the tasks `article`, `page-fix` and `ad` (a plain question is an ask), and
   may open an ask with `role:lead`.
 - **Events**: `chart.marketing-machine.report.ready` (facts `week`, `file`), `audit.ready`, `article.drafted`,
-  `article.published`, `ads.review-ready`, `ad.drafted`, `watch.ready`, `visibility.ready`, `social.ready`.
+  `article.published`, `fixes.applied`, `site.published`, `ads.review-ready`, `ad.drafted`, `watch.ready`, `visibility.ready`, `social.ready`.
 
 ## Every write and every spend is a step
 
-The agent has no tool that reaches the network or the site. What reaches outside is a script step of a flow, after a
-step the owner answers: the fixes and the articles the owner keeps are written on a branch of the site's git folder (a
-worktree of its own, the owner's checkout untouched, never pushed), and an ad is created paused and put online only
-when the owner keeps it. The keys (Meta, the AI assistants' APIs) are secrets of the flows' services, typed in the
-app, never in a file of the chart.
+The agent has no tool that writes to the site or spends; of Meta's ads MCP server it holds read tools only, so the
+lead's words can make it read campaigns, never change one (the risk says so: `risk.threads-outward`,
+`risk.mcp-online`). What reaches outside is a script step of a flow, after a step the owner answers: the fixes and the
+articles the owner keeps are written on a branch of the site's git folder (a worktree of its own, the owner's checkout
+untouched); an ad is created paused and put online only when the owner keeps it, and only when what is left under the
+ad account's spending limit holds the most it may spend. The keys (Meta, Lovable, the AI assistants' APIs) are secrets
+of the flows' services, typed in the app, never in a file of the chart.
+
+## A site built with Lovable
+
+Lovable keeps a project's source in a GitHub repository and syncs one branch both ways (Project settings, Git, usually
+`main`). The block `site` then names the git folder of a clone of that repository, the articles' folder in it, the
+synced branch and the Lovable project's id. With the branch named:
+
+1. `blog-daily` and `seo-audit` start their branch from the synced branch as the remote has it now, commit the kept
+   work, and push it to that branch with the owner's own git credentials, never by force: a branch that moved in the
+   meantime refuses the push, the step fails and the commit stays on its local branch. Lovable shows the change.
+2. The site online does not change on a push. With the switch `lovable` on, `site-publish` starts on
+   `article.published` or `fixes.applied`, asks the owner (one item, "publish"), and only when it is kept calls
+   `POST https://api.lovable.dev/v1/projects/<id>/publish` with a workspace API key (`LOVABLE_API_KEY`, Business
+   plan), then follows the deployment until it ends.
+
+The Lovable site has to show the Markdown files of the articles' folder once (a request made to Lovable when the blog
+is set up, for example: "read every Markdown file of `src/content/blog` and give each one a page at `/blog/<slug>`").
+The marketer never asks Lovable's own agent to edit the project.
 
 ## Limits of this version
 
 - The marketer's name is the chart's (Iris): no field gives an agent of an agent chart a name chosen at install.
-- The site to write to is a git folder only, named in the block `site` (WordPress is not done).
-- Meta is reached through its Graph API with a token pasted in the app (the format has no OAuth sign-in for an MCP
-  server); Meta's ads MCP server is not used.
+- The site to write to is a git folder, pushed to the synced branch of a Lovable project when the block names one
+  (WordPress is not done).
+- Meta's writes (create paused, put online) go through its Graph API from script steps, with a token kept with the
+  flows' secrets; its ads MCP server gives the marketer read tools only, with a user access token pasted once (the
+  format has no OAuth sign-in for an MCP server).
+- Lovable publishes only through its API, which needs a Business plan; on another plan, the owner publishes from the
+  Lovable editor.
 - No setting publishes an article or puts an ad online without the owner: the owner's pick is always asked (the
   brief's "publish directly" and "not paused" settings are left out on purpose).
 - The flows start on schedules and events, which needs Inngest (module `flows-inngest`).

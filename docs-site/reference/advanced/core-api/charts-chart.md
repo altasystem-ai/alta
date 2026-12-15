@@ -91,7 +91,7 @@ const CHART_FLOW = /^flows\/([a-z][a-z0-9-]{1,40})$/
 ### `MAX_CHART_FLOWS` <Badge type="info" text="const" />
 
 ```ts
-const MAX_CHART_FLOWS = 8
+const MAX_CHART_FLOWS = 16
 ```
 
 ### `OWNER_RENDER_NAMES` <Badge type="info" text="const" />

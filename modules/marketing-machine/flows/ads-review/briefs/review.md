@@ -5,6 +5,12 @@ for the last 7 days and the 7 before, their spend, impressions, clicks, results 
 them. Read the profile (`goals`, `offer`) and the last ads reviews (`knowledge.search`, kind
 `marketing-machine.ads-review`).
 
+Then look deeper with Meta's ads MCP server, read only: the trend of each campaign
+(`mcp.meta-ads.ads_insights_performance_trend`), what Meta flags as unusual (`ads_insights_anomaly_signal`), how the
+account stands against its industry (`ads_insights_industry_benchmark`) and Meta's opportunity score
+(`ads_get_opportunity_score`). Name the tool behind each figure it gives. When the server does not answer, write the
+review from the two files alone and say so.
+
 For each campaign: keep, raise, lower or stop, in one sentence, with the figures that say why and the comparison
 with the week before. Say how the month's spend stands against the monthly budget of the block. Say plainly that
 nothing was changed in the account: a change is the owner's, in Meta's Ads Manager.

@@ -297,16 +297,17 @@ export function mcpProblems(c: { mcp?: unknown; origin?: unknown; kind?: unknown
 }
 
 /** The network a chart's servers use (alta-chart §8): a registry at install, an online server at run time. */
-export interface McpNetUse { field: string; why: string; phase: "install" | "run"; hosts?: string[]; online: boolean }
+export interface McpNetUse { field: string; why: string; phase: "install" | "run"; hosts?: string[]; online: boolean; when?: unknown }
 export function mcpNet(c: { mcp?: unknown }): McpNetUse[] {
   return Object.entries(mcpOf(c)).flatMap(([id, s]): McpNetUse[] => {
     if (!isObj(s)) return [];
     const way = mcpWay(s);
     const field = `mcp.${id}.from`;
-    if (way === "npm") return [{ field, why: `the MCP server ${id} is downloaded from npm`, phase: "install" as const, hosts: ["registry.npmjs.org"], online: false }];
-    if (way === "pypi") return [{ field, why: `the MCP server ${id} is downloaded from PyPI`, phase: "install" as const, hosts: ["pypi.org", "files.pythonhosted.org"], online: false }];
+    const when = s.when;   // a server installed only under a value reaches the network only then
+    if (way === "npm") return [{ field, why: `the MCP server ${id} is downloaded from npm`, phase: "install" as const, hosts: ["registry.npmjs.org"], online: false, when }];
+    if (way === "pypi") return [{ field, why: `the MCP server ${id} is downloaded from PyPI`, phase: "install" as const, hosts: ["pypi.org", "files.pythonhosted.org"], online: false, when }];
     const h = mcpHost(s);
-    if (way === "url" && h) return [{ field, why: `the MCP server ${id} is online, at ${h}`, phase: "run" as const, hosts: [h], online: true }];
+    if (way === "url" && h) return [{ field, why: `the MCP server ${id} is online, at ${h}`, phase: "run" as const, hosts: [h], online: true, when }];
     return [];
   });
 }

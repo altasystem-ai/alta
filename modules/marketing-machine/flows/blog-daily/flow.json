@@ -1,5 +1,5 @@
 {
-  "$comment": "Two starts in one flow: each working day at 07:30 a draft is written from the queue of subjects; on Friday at 16:00 (the choice review) the drafts of the week are gathered, the owner keeps some, and only those are written to the articles folder of the site's git folder, on a new branch, never pushed.",
+  "$comment": "Two starts in one flow: each working day at 07:30 a draft is written from the queue of subjects; on Friday at 16:00 (the choice review) the drafts of the week are gathered, the owner keeps some, and only those are written to the articles folder of the site's git folder, on a new branch; when the block site names the branch a site builder syncs with (Lovable), the commit is pushed to it, never by force, else nothing is pushed.",
   "schema": "alta.flow/0.1",
   "id": "blog-daily",
   "version": "0.1.0",

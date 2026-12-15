@@ -1,5 +1,5 @@
 {
-  "$comment": "Once a month: the site's source is read from its git folder (the block site names it), the audit is written as a document, fixes are proposed, the owner keeps some, and only those are written, on a new branch of the site's git folder. Nothing is pushed: the site changes when that branch is merged, as the site is set up.",
+  "$comment": "Once a month: the site's source is read from its git folder (the block site names it), the audit is written as a document, fixes are proposed, the owner keeps some, and only those are written, on a new branch of the site's git folder. When the block site names the branch a site builder syncs with (Lovable), the branch starts from it and the commit is pushed to it, never by force; else nothing is pushed and the site changes when that branch is merged, as the site is set up.",
   "schema": "alta.flow/0.1",
   "id": "seo-audit",
   "version": "0.1.0",
@@ -35,7 +35,8 @@
       "after": ["choose"], "reads": ["target", "kept"], "writes": ["confirmed"], "tools": ["knowledge.read", "fs.read", "fs.write"], "spends": "model", "timeout": "10m",
       "requires": { "blocks": { "marketing-machine/site": "confirmed" } } },
     { "id": "apply", "title": { "en": "Write the kept fixes on a branch", "fr": "Écrire les corrections gardées sur une branche" }, "by": "script", "run": "scripts/apply.mjs",
-      "after": ["recheck"], "reads": ["target", "confirmed", "fixes", "kept"], "writes": ["applied"], "spends": "none", "timeout": "5m" },
+      "after": ["recheck"], "reads": ["target", "confirmed", "fixes", "kept"], "writes": ["applied"], "spends": "none", "timeout": "5m",
+      "emits": [{ "event": "chart.marketing-machine.fixes.applied" }] },
     { "id": "record", "title": { "en": "Say what was written", "fr": "Dire ce qui a été écrit" }, "by": "agent", "agent": "marketer", "brief": "briefs/record.md",
       "after": ["apply"], "reads": ["report", "kept", "applied"], "writes": ["outcome"],
       "tools": ["fs.read", "fs.write", "knowledge.read", "knowledge.search", "knowledge.write"], "spends": "model", "timeout": "15m" }

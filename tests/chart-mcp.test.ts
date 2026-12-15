@@ -58,6 +58,16 @@ describe("the validator", () => {
     const n = scout(); n.external.services = n.external.services.filter((s: any) => s.id !== "npm");
     expect(rules(n)).toContain("external.undeclared");
   });
+  it("a server under a value reaches the network only for the choices where it holds (RFC 0033)", () => {
+    const c = scout();
+    c.values = { ...(c.values ?? {}), linear: { kind: "boolean", label: { en: "Linear", fr: "Linear" }, default: false } };
+    c.mcp.linear = { from: { url: "https://mcp.linear.app/mcp" }, headers: { Authorization: "Bearer secret:key" }, secrets: { key: { label: { en: "A Linear key", fr: "Une clé Linear" } } }, when: { value: "linear", is: [true] } };
+    const service = { id: "linear", name: "Linear", purpose: { en: "Reads the issues.", fr: "Lit les tickets." }, hosts: ["mcp.linear.app"], phase: ["run"], account: "paid", data: ["messages"], when: { value: "linear", is: [true] } };
+    c.external.services.push(service);
+    expect(rules(c)).not.toContain("external.undeclared");
+    c.external.services = c.external.services.filter((s: any) => s.id !== "linear");
+    expect(rules(c)).toContain("external.undeclared");
+  });
 });
 
 describe("the install plan, the consent, the risk", () => {

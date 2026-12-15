@@ -1,0 +1,31 @@
+{
+  "$comment": "When kept articles or fixes were sent to the branch a Lovable project syncs with (blog-daily, seo-audit), the builder shows them but the site online does not change: this flow asks the owner (a pick of one item: publish), then publishes the project through Lovable's API (a workspace API key, Business plan) only when the owner kept it.",
+  "schema": "alta.flow/0.1",
+  "id": "site-publish",
+  "version": "0.1.0",
+  "title": { "en": "Put the Lovable site online", "fr": "Mettre en ligne le site Lovable" },
+  "summary": {
+    "en": "After kept articles or fixes reach the Lovable project, asks the owner, then publishes the project so the site online shows them.",
+    "fr": "Une fois des articles ou des corrections gardés arrivés dans le projet Lovable, demande au propriétaire, puis publie le projet pour que le site en ligne les montre."
+  },
+  "chart": "marketing-machine",
+  "requires": { "blocks": { "marketing-machine/site": "confirmed" } },
+  "inputs": {},
+  "on": [
+    { "event": "chart.marketing-machine.article.published", "quiet": "10m" },
+    { "event": "chart.marketing-machine.fixes.applied", "quiet": "10m" }
+  ],
+  "services": [
+    { "id": "lovable", "title": { "en": "Lovable workspace", "fr": "Espace de travail Lovable" }, "hosts": ["api.lovable.dev"], "data": ["messages"], "secret": "LOVABLE_API_KEY", "spends": "none", "limit": { "atOnce": 1 } }
+  ],
+  "steps": [
+    { "id": "locate", "title": { "en": "Find the Lovable project", "fr": "Trouver le projet Lovable" }, "by": "agent", "agent": "marketer", "brief": "briefs/locate.md",
+      "writes": ["target"], "tools": ["knowledge.read", "fs.write"], "spends": "model", "timeout": "10m" },
+    { "id": "golive", "title": { "en": "Put the site online, or leave it as it is", "fr": "Mettre le site en ligne, ou le laisser tel quel" }, "by": "human", "ask": "pick", "items": "target",
+      "pick": { "min": 0, "max": 1 }, "brief": "briefs/golive.md", "to": { "en": "the owner", "fr": "le propriétaire" }, "after": ["locate"], "writes": ["answer"] },
+    { "id": "publish", "title": { "en": "Publish the Lovable project", "fr": "Publier le projet Lovable" }, "by": "script", "run": "scripts/publish.mjs", "service": "lovable",
+      "after": ["golive"], "reads": ["target", "answer"], "writes": ["online"], "spends": "none", "timeout": "10m",
+      "emits": [{ "event": "chart.marketing-machine.site.published" }] }
+  ],
+  "outputs": ["online"]
+}
