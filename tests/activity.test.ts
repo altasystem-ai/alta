@@ -107,6 +107,17 @@ describe("the document", () => {
     expect(buildActivity([], { day: "2026-12-14", at: "2026-12-14T12:00:00Z" }).words).toEqual({ en: "No message to an agent.", fr: "Aucun message à un agent." });
     expect(checkActivity({ schema: "alta.activity/0.1" })).toContain("words: { en, fr }");
   });
+
+  it("keeps the decision of an event, and how a closed one ended, so that a page names it", () => {
+    const events = [
+      ev("decision.opened", "2026-12-14T08:00:00Z", { decision: "todo:bakery/team-lead:part-agent", kind: "todo", ask: "card", chart: "team-lead" }, "bakery"),
+      ev("decision.closed", "2026-12-14T08:05:00Z", { decision: "todo:bakery/team-lead:part-agent", kind: "todo", outcome: "done", by: "engine", chart: "team-lead" }, "bakery"),
+    ];
+    const a = buildActivity(events, { space: "bakery", day: "2026-12-14", at: "2026-12-14T12:00:00Z" });
+    expect(a.recent[0]).toEqual({ at: "2026-12-14T08:05:00Z", name: "decision.closed", chart: "team-lead", decision: "todo:bakery/team-lead:part-agent", outcome: "done", by: "engine" });
+    expect(a.recent[1]).toEqual({ at: "2026-12-14T08:00:00Z", name: "decision.opened", chart: "team-lead", decision: "todo:bakery/team-lead:part-agent" });
+    expect(checkActivity(a)).toEqual([]);
+  });
 });
 
 describe("the engine holds a message back", () => {

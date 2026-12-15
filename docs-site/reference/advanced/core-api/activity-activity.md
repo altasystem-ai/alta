@@ -183,7 +183,7 @@ interface ChartActivity {
 ### `RecentEvent` <Badge type="info" text="interface" />
 
 ```ts
-interface RecentEvent { at: string; name: string; agent?: string; chart?: string; run?: string; flow?: string; thread?: string; decision?: string }
+interface RecentEvent { at: string; name: string; agent?: string; chart?: string; run?: string; flow?: string; thread?: string; decision?: string; outcome?: string; by?: string }
 ```
 
 ### `Activity` <Badge type="info" text="interface" />

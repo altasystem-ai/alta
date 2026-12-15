@@ -628,6 +628,8 @@ export const FIELD_DESCRIPTIONS: Record<string, string> = {
   "activity.recent.flow": "The flow it is about.",
   "activity.recent.thread": "The thread it is about.",
   "activity.recent.decision": "The decision it is about.",
+  "activity.recent.outcome": "A decision closed: its outcome.",
+  "activity.recent.by": "A decision closed: who closed it.",
   "activity.words": "One line that says the day, addressing nobody.",
   "activity.words.en": "In English.",
   "activity.words.fr": "In French.",

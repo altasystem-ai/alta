@@ -11,13 +11,14 @@
 import { useEffect, useState } from "react";
 import {
   AltaError, agentTitle, capShare, dayShift, eventTitle, fullDate,
-  type Activity, type AgentActivity,
+  type Activity, type AgentActivity, type RecentEvent, type Text,
 } from "@altasystem/ui-core";
-import { spacesHash, systemHash } from "../chrome/pages";
+import { decisionsHash, spacesHash, systemHash } from "../chrome/pages";
 import { textIn, type Lang } from "../i18n/strings";
 import type { SpaceProps } from "./props";
 import { activitySourceOf } from "./activity-source";
 import { t } from "./strings-activity";
+import { t as td } from "./strings-decisions";
 import "./activity.css";
 
 const refusedWords = (e: unknown, lang: Lang) => {
@@ -38,6 +39,20 @@ export function ActivityTab({ lang, source, space, example, day }: SpaceProps & 
     activitySourceOf(source).activity(space.id, day).then(d => { if (!gone) setDoc(d); }, e => { if (!gone) setError(e); });
     return () => { gone = true; };
   }, [source, space.id, day]);
+  // The decisions the events name, by id: their title in the queue (what waits, what closed in the last 7 days) and
+  // whether one still waits, so that a line says which decision it was and opens it.
+  const [named, setNamed] = useState<Map<string, { title: Text; open: boolean }>>(new Map());
+  useEffect(() => {
+    let gone = false;
+    source.decisions(space.id).then(q => {
+      if (gone || !q) return;
+      const m = new Map<string, { title: Text; open: boolean }>();
+      for (const c of q.closed ?? []) m.set(c.id, { title: c.title, open: false });
+      for (const d of q.open ?? []) m.set(d.id, { title: d.title, open: true });
+      setNamed(m);
+    }, () => {});
+    return () => { gone = true; };
+  }, [source, space.id]);
   if (error !== undefined) return <p className="notice" role="alert">{t(lang, "failed", { error: refusedWords(error, lang) })}</p>;
   if (!doc) return <p className="lead" aria-busy="true">{t(lang, "loading")}</p>;
   const hash = (d?: string) => spacesHash({ view: "space", space: space.id, tab: "activity", ...(d ? { day: d } : {}) });
@@ -109,6 +124,7 @@ export function ActivityTab({ lang, source, space, example, day }: SpaceProps & 
               <li key={i} data-event={e.name}>
                 <time dateTime={e.at} title={fullDate(e.at, lang)}>{clock(e.at, lang, doc.tz)}</time>
                 <span className="activity-event">{eventTitle(e.name, lang)}</span>
+                {e.decision && <DecisionNamed lang={lang} e={e} known={named.get(e.decision)} />}
                 {e.agent && <span className="spaces-muted">{name(e.agent)}</span>}
                 {e.thread
                   ? <a className="link" href={spacesHash({ view: "space", space: space.id, tab: "threads", thread: e.thread })}>{e.thread}</a>
@@ -122,6 +138,24 @@ export function ActivityTab({ lang, source, space, example, day }: SpaceProps & 
     </section>
   );
 }
+
+/** The decision of an event: its title (the id when the queue no longer holds it), its chart, how it closed; a link to it. */
+function DecisionNamed({ lang, e, known }: { lang: Lang; e: RecentEvent; known?: { title: Text; open: boolean } }) {
+  const title = known ? textIn(known.title, lang) : e.decision!;
+  const href = known?.open ? decisionsHash({ decision: e.decision }) : decisionsHash();
+  const how = e.outcome && OUTCOMES.has(e.outcome)
+    ? [td(lang, `outcome.${e.outcome}` as never), e.by && BYS.has(e.by) && e.by !== "agreement" ? td(lang, `by.${e.by}` as never) : ""].filter(Boolean).join(", ")
+    : "";
+  return (
+    <span className="activity-decision" data-part="decision">
+      <a className="link" href={href}>{title}</a>
+      {e.chart && <span className="spaces-muted"> · {e.chart}</span>}
+      {how && <span className="spaces-muted"> · {how}</span>}
+    </span>
+  );
+}
+const OUTCOMES = new Set(["yes", "no", "picked", "given", "confirmed", "declined", "done", "gone"]);
+const BYS = new Set(["owner", "cli", "engine"]);
 
 function Bar({ share, full }: { share: number; full: boolean }) {
   return <dd className="activity-bar" data-full={full ? "" : undefined} aria-hidden="true"><span style={{ width: `${Math.round(share * 100)}%` }} /></dd>;
