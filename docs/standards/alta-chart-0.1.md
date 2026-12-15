@@ -1285,7 +1285,8 @@ Rules:
   `language`, `timezone`, `home`, `agents`, `engine`, `os_repo`, `model_primary`, `template_ref`, `telegram_group`,
   `telegram_topic`). The engine replaces them when it renders the workspace. They are plain replacement in **text
   files** (and an automation's message), never in `chart.json`, never with logic (`chart.render-name`). What each
-  becomes is below ("Render marks").
+  becomes is below ("Render marks"). A chart's skills (`skills/`) are copied as they are, never rendered: a mark
+  written there would reach the agent as written (`chart.render-skill`).
 - An automation is always created **off**. Only a part that runs `automation.enable` turns it on, with a plan card
   (`chart.automation-enabled`).
 - `schedule` is required unless the automation has an `x-<runtime>` block that starts it; such an automation is
@@ -2379,6 +2380,7 @@ object accepts.
 | `chart.no-template` | `{{`, `${` or `<%` in `chart.json` |
 | `chart.render-name` | a `{{name}}` in an agent file that is not a render name |
 | `chart.render-engine` | (warning) an agent file of a community chart holds an engine mark, which only a machine the engine set up fills (section 9, "Render marks") |
+| `chart.render-skill` | (warning) a skill file of the chart (`skills/`) holds a render mark: a skill is copied as it is, so the mark would reach the agent as written (section 9, "Render marks") |
 | `chart.need-kind` | a need that is not an object or `true`, an id whose kind is not known and no `kind`, a `kind` that contradicts the id (a warning when it repeats it), a `"need:<id>"` of the wrong kind |
 | `chart.need-accept` | `accept` or `prefer` names a provider that is not of the need's kind |
 | `chart.need-feature` | a feature that is not in the closed list of the need's kind |

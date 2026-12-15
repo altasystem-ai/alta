@@ -760,8 +760,8 @@ function refuseScopeChange(before, c) {
 // ---------------------------------------------------------------- install, upgrade, rollback
 
 /** What installing does, read only: the chart, its values with defaults, and its install plan. */
-export function template({ id, values = {}, bindings: picked, localOnly, space }, host) {
-  const { c, folder, bindings } = vet({ id, values, bindings: picked, localOnly, space }, host);
+export function template({ id, values = {}, bindings: picked, localOnly, space, partial = false }, host) {
+  const { c, folder, bindings } = vet({ id, values, bindings: picked, localOnly, space, partial }, host);
   const all = V.withDefaults(c.values, values);
   const scope = scopeFor(c, spaceArg(space));
   const r = release(id, scope);

@@ -543,7 +543,8 @@ export async function install(arg: string, o: { values?: string; yes?: boolean; 
     id = c.id; copied = c.digest;
   }
   let t;
-  try { t = await s.post("/api/charts/template", { id, ...sp }); } catch { io.err(`no server answers at ${s.base}: start it, or give --server`); return 2; }
+  // The first read only asks what is installed: a value still unanswered is not a problem yet (partial).
+  try { t = await s.post("/api/charts/template", { id, partial: true, ...sp }); } catch { io.err(`no server answers at ${s.base}: start it, or give --server`); return 2; }
   if (t.status !== 200) { io.err(`${id}: ${why(t.body)}${t.status === 404 && !copied ? folderHint(id, io.cwd, verb) : ""}`); return 1; }
   if (copied) { const w = copyProblem(id, copied, t.body); if (w) { io.err(w); return 1; } }
   const rel = t.body.release as Json | undefined;
@@ -653,7 +654,8 @@ export async function uninstall(arg: string, o: { yes?: boolean; server?: string
   const s = server(o.server);
   if (typeof s === "string") { io.err(s); return 2; }
   let t;
-  try { t = await s.post("/api/charts/template", { id, ...sp }); } catch { io.err(`no server answers at ${s.base}: start it, or give --server`); return 2; }
+  // The first read only asks what is installed: a value still unanswered is not a problem yet (partial).
+  try { t = await s.post("/api/charts/template", { id, partial: true, ...sp }); } catch { io.err(`no server answers at ${s.base}: start it, or give --server`); return 2; }
   if (t.status !== 200) { io.err(`${id}: ${why(t.body)}`); return 1; }
   if (!t.body.release) { io.err(`${id} is not installed${sp.space || sp.project ? whereOf({ space: sp.space, project: sp.project }) || ` in ${sp.space}` : " here"}`); return 1; }
   const undo = ((t.body.plan?.remove?.steps ?? []) as Json[]);
