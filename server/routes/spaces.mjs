@@ -9,6 +9,13 @@
 //                                                         201 { space }     capability install: a channel group (RFC
 //                                                                           0020 §8); 409 TalkExists, TalkFull,
 //                                                                           TalkUnsupported
+//   POST /api/spaces/<space>/channels/<provider>  { uses, layout? }
+//                                                         200 { space }     capability install: how the space uses a
+//                                                                           channel provider (RFC 0031 §3): talk, read
+//                                                                           or both, and its layout (per-person,
+//                                                                           per-agent) when the provider offers
+//                                                                           several; `uses: []` takes it out; 400 with
+//                                                                           the file's problems (spaces.channels)
 //   POST /api/spaces/<space>/remove/plan  {}              200 { plan }      read only: the instances to remove first
 //                                                                           (members, then the lead), the space's own
 //                                                                           steps, the plan's digest
@@ -32,7 +39,7 @@
 
 import { readBody, send } from "../http.mjs";
 import { DEMO } from "../lib/args.mjs";
-import { addProject, addSpace, addTalk, listProjects, projectRemovePlan, removePlan, removeProject, removeSpace, renameProject, renameSpace } from "../spaces/store.mjs";
+import { addProject, addSpace, addTalk, setChannel, listProjects, projectRemovePlan, removePlan, removeProject, removeSpace, renameProject, renameSpace } from "../spaces/store.mjs";
 import { answers, call, machineRuntime } from "../runtimes/index.mjs";
 import { refreshSoon, refreshSystem } from "../system/refresh.mjs";
 import { threads } from "../threads/index.mjs";
@@ -79,6 +86,7 @@ export default [
   { method: "POST", path: "/api/spaces", cap: "install", handler: (req, res) => reply(res, async () => { const b = await readBody(req); const r = addSpace({ id: b?.id, title: b?.title }); changed(); return r; }, 201) },
   { method: "POST", path: "/api/spaces/:space/title", cap: "install", handler: (req, res, url, p) => reply(res, async () => { const b = await readBody(req); const r = renameSpace(p.space, b?.title); changed(); return r; }) },
   { method: "POST", path: "/api/spaces/:space/talk", cap: "install", handler: (req, res, url, p) => reply(res, async () => { const b = await readBody(req); const r = addTalk(p.space, { id: b?.id, title: b?.title, provider: b?.provider, for: b?.for }, { several: keepsSeveral }); changed(); return r; }, 201) },
+  { method: "POST", path: "/api/spaces/:space/channels/:provider", cap: "install", handler: (req, res, url, p) => reply(res, async () => { const b = await readBody(req); const r = setChannel(p.space, p.provider, { uses: b?.uses, ...(b?.layout !== undefined ? { layout: b.layout } : {}) }); changed(); return r; }) },
   { method: "POST", path: "/api/spaces/:space/remove/plan", handler: (req, res, url, p) => reply(res, async () => { await readBody(req); return removePlan(p.space); }) },
   { method: "POST", path: "/api/spaces/:space/remove", cap: "install", handler: (req, res, url, p) => reply(res, async () => { const b = await readBody(req); const r = await remove(p.space, b?.digest); changed(); return r; }) },
   { method: "GET", path: "/api/spaces/:space/projects", handler: (req, res, url, p) => reply(res, async () => listProjects(p.space)) },

@@ -44,21 +44,27 @@ function row(c: ChartJson): ListedChart {
   const have = installed.get(c.id);
   return {
     id: c.id, version: c.version, kind: c.kind, origin: c.origin ?? "community", ...(c.title ? { title: c.title } : {}),
-    ...(c.summary ? { summary: c.summary } : {}), ...(have ? { installed: have } : {}), agents, ...listingOf(c, DEMO_HOST),
+    ...(c.summary ? { summary: c.summary } : {}), ...(have ? { installed: have } : {}), agents, ...listingOf(c, DEMO_HOST, {}, { charts: CHARTS, installed: [...installed.keys()] }),
     ...(c.values ? { values: c.values } : {}), ...(c.needs ? { needs: bind(c as never, {}, DEMO_HOST) } : {}),
     ...(osViewsOf(c) ? { views: osViewsOf(c) } : {}),
   };
 }
 
+/** The charts the demo's catalog reads, by id: which charts a chart requires are connectors (RFC 0031 §7). */
+const ALL = [altaOs, briefing, coreAgents, google, rhythms, teamLead, marketingMachine, altaArchitecture, localVoice, peopleDigest, ipad, remarkable, localTranscription, driveIngest] as unknown as ChartJson[];
+const CHARTS: Record<string, unknown> = Object.fromEntries(ALL.map(c => [c.id, c]));
+
 /** The demo's catalog: the installed charts (those of the space bakery among them, its project Site's team too), then the ones only available. */
-export const DEMO_CATALOG: ListedChart[] = ([altaOs, briefing, coreAgents, google, rhythms, teamLead, marketingMachine, altaArchitecture, localVoice, peopleDigest, ipad, remarkable, localTranscription, driveIngest] as unknown as ChartJson[]).map(row);
+export const DEMO_CATALOG: ListedChart[] = ALL.map(row);
 
 /** The demo's source. `delay` (ms) makes the loading state visible. */
 export function systemDemo(o: { fail?: boolean; empty?: boolean; unread?: boolean; delay?: number } = {}): SystemSource {
   const wait = <T>(x: () => T) => new Promise<T>((ok, ko) => setTimeout(() => { try { ok(x()); } catch (e) { ko(e); } }, o.delay ?? 0));
   const boom = () => { throw Object.assign(new Error("network"), { code: "network", status: 0 }); };
   return {
-    system: () => wait(() => (o.fail ? boom() : o.unread ? null : o.empty ? { ...DEMO_SYSTEM, spaces: DEMO_SYSTEM.spaces.map(s => ({ ...s, sync: "unknown" as const, health: "unknown" as const, roles: {}, ...(s.projects ? { projects: s.projects.map(p => ({ ...p, sync: "unknown" as const, health: "unknown" as const })) } : {}) })), releases: [], todo: [], outside: [] } : structuredClone(DEMO_SYSTEM))),
+    system: () => wait(() => (o.fail ? boom() : o.unread ? null : o.empty ? { ...DEMO_SYSTEM, spaces: DEMO_SYSTEM.spaces.map(s => ({ ...s, sync: "unknown" as const, health: "unknown" as const, roles: {}, channels: undefined, ...(s.projects ? { projects: s.projects.map(p => ({ ...p, sync: "unknown" as const, health: "unknown" as const })) } : {}) })), releases: [], todo: [], outside: [],
+      // Nothing connected yet, the first setup not started: what this machine could take stays available.
+      connections: DEMO_SYSTEM.connections.filter(c => c.status !== "connected"), setup: { done: false, steps: DEMO_SYSTEM.setup.steps, left: DEMO_SYSTEM.setup.steps } } : structuredClone(DEMO_SYSTEM))),
     charts: () => wait(() => (o.fail ? boom() : structuredClone(o.empty || o.unread ? DEMO_CATALOG.filter(c => !c.installed) : DEMO_CATALOG))),
     mode: () => "demo",
   };

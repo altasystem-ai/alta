@@ -91,6 +91,7 @@ const CHARTS: Item[] = [
       { text: t("Port a flow built with Claude agents", "Porter un flow fait avec des agents Claude"), link: "/charts/guides/flow-from-claude-agents" },
       { text: t("Give an agent a skill learned from books", "Donner à un agent un skill appris dans les livres"), link: "/charts/guides/learn-from-books" },
       { text: t("Own a database", "Posséder une base de données"), link: "/charts/guides/own-database" },
+      { text: t("Make a connector chart", "Faire un chart de connexion"), link: "/charts/guides/connector" },
     ],
   },
   {

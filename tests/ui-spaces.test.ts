@@ -28,6 +28,7 @@ describe("spacesSource", () => {
     await source.add("atelier", "Atelier");
     await source.rename("atelier", "Atelier Nord");
     await source.talk("atelier", { id: "main", title: "Atelier", provider: "telegram", for: "all" });
+    await source.channel("atelier", "telegram", { uses: ["talk", "read"], layout: "per-person" });
     expect((await source.removePlan("atelier")).digest).toBe("d");
     await source.remove("atelier", "d");
     await source.documents("atelier", { q: "brunch box", kind: "team-lead.weekly-report" });
@@ -39,12 +40,13 @@ describe("spacesSource", () => {
     await source.document("atelier", "d-20261214-k3p9qa");
     await source.system();
     expect(calls.map(c => `${c.method} ${c.path}`)).toEqual([
-      "POST /api/spaces", "POST /api/spaces/atelier/title", "POST /api/spaces/atelier/talk", "POST /api/spaces/atelier/remove/plan", "POST /api/spaces/atelier/remove",
+      "POST /api/spaces", "POST /api/spaces/atelier/title", "POST /api/spaces/atelier/talk", "POST /api/spaces/atelier/channels/telegram", "POST /api/spaces/atelier/remove/plan", "POST /api/spaces/atelier/remove",
       "GET /api/spaces/atelier/documents?q=brunch%20box&kind=team-lead.weekly-report", "GET /api/threads?space=atelier&state=waiting&n=10", "GET /api/threads/th-k3v9q2m7x1pa",
       "GET /api/decisions?space=atelier", "GET /api/decisions", "GET /api/spaces/atelier/profile", "GET /api/spaces/atelier/documents/d-20261214-k3p9qa", "GET /api/system",
     ]);
-    expect(calls.slice(0, 5).map(c => c.body)).toEqual([
-      { id: "atelier", title: "Atelier" }, { title: "Atelier Nord" }, { id: "main", title: "Atelier", provider: "telegram", for: "all" }, {}, { digest: "d" },
+    expect(calls.slice(0, 6).map(c => c.body)).toEqual([
+      { id: "atelier", title: "Atelier" }, { title: "Atelier Nord" }, { id: "main", title: "Atelier", provider: "telegram", for: "all" },
+      { uses: ["talk", "read"], layout: "per-person" }, {}, { digest: "d" },
     ]);
     expect(calls.every(c => c.token === "tok")).toBe(true);
     expect(source.mode()).toBe("live");

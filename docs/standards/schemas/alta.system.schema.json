@@ -336,6 +336,47 @@
             "maxItems": 4,
             "description": "The space's channel groups, 1 to 4, as its file of spaces holds them: where its agents write. Never the group's own address."
           },
+          "channels": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "provider": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9-]{0,31}$",
+                  "description": "The channel provider, such as `telegram`."
+                },
+                "uses": {
+                  "type": "array",
+                  "items": {
+                    "enum": [
+                      "read",
+                      "talk"
+                    ]
+                  },
+                  "minItems": 1,
+                  "maxItems": 2,
+                  "uniqueItems": true,
+                  "description": "What it is used for: `talk` (the agents talk with the owner there), `read` (they read its messages), or both."
+                },
+                "layout": {
+                  "enum": [
+                    "per-person",
+                    "per-agent"
+                  ],
+                  "description": "How its agents are laid out, for a provider that offers several: `per-person` (one group per person, a topic per agent) or `per-agent` (a private chat per agent, one bot each)."
+                }
+              },
+              "required": [
+                "provider",
+                "uses"
+              ],
+              "additionalProperties": false
+            },
+            "minItems": 1,
+            "maxItems": 8,
+            "description": "How the space uses each channel provider, as its file of spaces says it: what for, and its layout."
+          },
           "projects": {
             "type": "array",
             "items": {
@@ -934,6 +975,11 @@
             "maxItems": 64,
             "uniqueItems": true,
             "description": "What the todo is about: the ids of its release's objects that make it one (missing, changed or failing), 1 to 64. Absent when no object does."
+          },
+          "connection": {
+            "type": "string",
+            "pattern": "^(?:provider\\/[a-z][a-z0-9-]{0,31}|chart\\/[a-z][a-z0-9-]{1,40}(?:@[a-z][a-z0-9-]{1,31})?|sites\\/[a-z][a-z0-9-]{1,31})$",
+            "description": "The connection the todo is about, an id of `connections`: the connector's own, or the provider of the sign-in or need step it names. Absent otherwise."
           }
         },
         "required": [
@@ -947,6 +993,237 @@
         "additionalProperties": false
       },
       "description": "What is left to do: each entry is a step of a chart's own install plan to do again, with its plan card, its inputs and its proof."
+    },
+    "connections": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^(?:provider\\/[a-z][a-z0-9-]{0,31}|chart\\/[a-z][a-z0-9-]{1,40}(?:@[a-z][a-z0-9-]{1,31})?|sites\\/[a-z][a-z0-9-]{1,31})$",
+            "description": "`provider/<provider id>`, `chart/<chart id>` (`@<space>` for a connector installed in a space) or `sites/<space>`."
+          },
+          "kind": {
+            "enum": [
+              "channel",
+              "source",
+              "account"
+            ],
+            "description": "Its section: `channel` (where the agents talk with the owner, or messages they read), `source` (what they read, where they send files) or `account` (what they work with)."
+          },
+          "provider": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]{0,31}$",
+            "description": "The provider of the table it is (`provider/<id>`): a channel provider is a channel, any other an account."
+          },
+          "chart": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]{1,40}$",
+            "description": "The connector chart it is (`chart/<id>`)."
+          },
+          "title": {
+            "type": "object",
+            "properties": {
+              "en": {
+                "type": "string",
+                "pattern": "\\S",
+                "description": "In English."
+              },
+              "fr": {
+                "type": "string",
+                "pattern": "\\S",
+                "description": "In French."
+              }
+            },
+            "required": [
+              "en",
+              "fr"
+            ],
+            "additionalProperties": false,
+            "description": "Its name, in English and French."
+          },
+          "directions": {
+            "type": "object",
+            "properties": {
+              "can": {
+                "type": "array",
+                "items": {
+                  "enum": [
+                    "read",
+                    "talk",
+                    "send"
+                  ]
+                },
+                "uniqueItems": true,
+                "description": "What it can be used for: a channel `read` and `talk`, a source `read` and `send`, an account nothing."
+              },
+              "uses": {
+                "type": "array",
+                "items": {
+                  "enum": [
+                    "read",
+                    "talk",
+                    "send"
+                  ]
+                },
+                "uniqueItems": true,
+                "description": "What it is used for on this machine, among `can`: empty unless it is connected."
+              }
+            },
+            "required": [
+              "can",
+              "uses"
+            ],
+            "additionalProperties": false,
+            "description": "What it can be used for, and what it is used for on this machine."
+          },
+          "status": {
+            "enum": [
+              "connected",
+              "available",
+              "soon"
+            ],
+            "description": "`connected` (in use, or set up), `available` (this machine can take it) or `soon` (an announced connector)."
+          },
+          "health": {
+            "enum": [
+              "healthy",
+              "progressing",
+              "degraded",
+              "missing",
+              "unknown"
+            ],
+            "description": "A connected connection only: the worst health of what it serves (its connection objects, or the connector's release)."
+          },
+          "reason": {
+            "enum": [
+              "OsNotListed",
+              "ArchNotListed",
+              "HostedNo",
+              "NeedsMissing",
+              "ResourcesShort",
+              "RequiresMissing",
+              "PartFirst",
+              "SigninFirst",
+              "CapabilityOff",
+              "ServiceOwned",
+              "ValueMissing",
+              "SigninMissing",
+              "AnswerMissing",
+              "Busy",
+              "JobLost",
+              "ProofFails",
+              "RepairGaveUp",
+              "RepairFlapping",
+              "RepairsPaused",
+              "ApplyFailed",
+              "JobFailed",
+              "EngineSilent",
+              "Draft",
+              "Soon",
+              "NeedUnmet",
+              "RuntimeMissing",
+              "RuntimeLacks",
+              "RuntimeDegraded",
+              "Unreadable",
+              "RoleMissing",
+              "RoleTaken",
+              "ConnectionMissing",
+              "ObjectMissing",
+              "ObjectModified",
+              "ObjectExtra",
+              "PartDrift",
+              "NotObserved",
+              "LastRunFailed"
+            ],
+            "description": "The reason of that health, when it is not healthy."
+          },
+          "from": {
+            "type": "string",
+            "pattern": "^(?:owner|setup|[a-z][a-z0-9-]{1,40})$",
+            "description": "A connected connection only: who set it up: `owner`, `setup` (the first setup) or the id of the chart that brought it."
+          },
+          "usedBy": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9-]{1,31}\\/[a-z][a-z0-9-]{1,40}(?:@[a-z][a-z0-9-]{1,31})?$"
+            },
+            "uniqueItems": true,
+            "description": "The instances that use it (`<space or machine>/<chart>`, `@<project>` for a project instance): bound to the provider, or requiring the connector. Empty when none."
+          },
+          "space": {
+            "type": "string",
+            "pattern": "^(?!(?:machine|all|any|spaces|charts|member)$)(?!.*--)[a-z][a-z0-9-]{0,30}[a-z0-9]$",
+            "description": "The space it belongs to: a connector installed in a space, or a space's sites."
+          },
+          "detail": {
+            "type": "object",
+            "properties": {
+              "en": {
+                "type": "string",
+                "pattern": "\\S",
+                "maxLength": 160,
+                "description": "In English."
+              },
+              "fr": {
+                "type": "string",
+                "pattern": "\\S",
+                "maxLength": 160,
+                "description": "In French."
+              }
+            },
+            "required": [
+              "en",
+              "fr"
+            ],
+            "additionalProperties": false,
+            "description": "One sentence of the server about it, in English and French: never a secret, a token, an address or a destination."
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "title",
+          "directions",
+          "status",
+          "usedBy"
+        ],
+        "additionalProperties": false
+      },
+      "description": "Every connection known on the machine: the channels, sources and accounts it is connected to, those it can take, and those to come. A page shows them as they are, never computing them."
+    },
+    "setup": {
+      "type": "object",
+      "properties": {
+        "done": {
+          "type": "boolean",
+          "description": "True once every part of the system chart's install was Ready at once; it stays true from then on."
+        },
+        "at": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T",
+          "description": "When the setup was first seen done (ISO 8601). Absent while it is not done."
+        },
+        "steps": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "The parts of the system chart's install (those whose condition holds)."
+        },
+        "left": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Those whose condition is not Ready, counted among steps."
+        }
+      },
+      "required": [
+        "done",
+        "steps",
+        "left"
+      ],
+      "additionalProperties": false,
+      "description": "The machine's first setup (the first install of its system chart): a menu hides the setup once it is done, without computing anything."
     }
   },
   "required": [
@@ -957,7 +1234,9 @@
     "alert",
     "spaces",
     "releases",
-    "todo"
+    "todo",
+    "connections",
+    "setup"
   ],
   "additionalProperties": false,
   "$defs": {

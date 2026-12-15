@@ -66,4 +66,5 @@ RFC's header table.
 | [0028](0028-a-mind-per-agent.md) | A mind per agent: its tier, Gemini, and the model each agent is given (`tier`, the provider `gemini`, `bind { primary }`) | accepted |
 | [0029](0029-projects.md) | Projects: the folders a space works on, and charts installed once per project (`projects`, scope `project`, kits) | accepted |
 | [0030](0030-agent-skills-proven.md) | The skills of a chart reach an agent, and are proven (`chart.skill-unlisted`, `skill { agent }`, `todo[].objects`) | accepted |
+| [0031](0031-machine-connections.md) | The connections of a machine: connectors, the channels a space uses, the machine's connections and first setup (`connects`, `channels`, `connections`, `setup`) | accepted |
 | [0032](0032-main-agent-leads-default.md) | The machine's main agent leads the space `default`, and its directing is an option (`main.roles`, `space.main`, `through`, `idle`) | accepted |

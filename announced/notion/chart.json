@@ -3,6 +3,7 @@
   "id": "notion",
   "version": "0.0.1",
   "kind": "module",
+  "connects": { "kind": "source", "directions": ["read", "send"] },
   "status": "soon",
   "title": {
     "en": "Notion",

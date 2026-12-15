@@ -46,6 +46,8 @@ import { readPolicy } from "../charts/grants.mjs";
 import { boundRuntime, observe, machineRuntime } from "../runtimes/index.mjs";
 import { lastRepairs } from "../charts/tell.mjs";
 import { withKnowledge } from "../knowledge/store.mjs";
+import { catalogFolders } from "../lib/releases.mjs";
+import { describeHost } from "../lib/mode.mjs";
 
 const S = await core("system/document.ts");
 const V = await core("charts/values.ts");
@@ -57,8 +59,38 @@ const C = await core("charts/conditions.ts");
 const T = await core("system/todo.ts");
 const SP = await core("spaces/spaces.ts");
 const Y = await core("system/sync.ts");
+const CN = await core("system/connections.ts");
+const K = await core("charts/connects.ts");
 
 export const systemPath = () => join(HOME, ".local/state/alta/system.json");
+/**
+ * When the machine's first setup was first seen done (RFC 0031 §5): `{ doneAt }`, mode 600, written once by the server
+ * the first time every part of the system chart's install is Ready, and never rewritten; the setup stays done after.
+ */
+export const setupStatePath = () => join(HOME, ".local/state/alta/setup.json");
+/** The moment the first setup was first seen done, or undefined. */
+export function readSetupDone(home = HOME) {
+  const s = readJson(join(home, ".local/state/alta/setup.json"));
+  return typeof s?.doneAt === "string" && !Number.isNaN(Date.parse(s.doneAt)) ? s.doneAt : undefined;
+}
+
+/**
+ * What the connections are built from beyond the releases (RFC 0031 §4): the catalog's connector charts (with their
+ * `connects`), the system chart of the catalog (the setup's steps before it is installed), and whether this machine can
+ * take a provider (`hostCarries`; an opt-in provider is never offered here).
+ */
+export function connectionInputs() {
+  const connectors = [];
+  let systemChart;
+  for (const [, folder] of catalogFolders()) {
+    const c = readJson(join(folder, "chart.json"));
+    if (!c || typeof c !== "object") continue;
+    if (K.connectsOf(c)) connectors.push(c);
+    if (c.kind === "system" && !systemChart) systemChart = c;
+  }
+  const host = describeHost();
+  return { connectors, systemChart, carries: p => !p.optIn && N.hostCarries(p, host) };
+}
 
 const REPAIR_ID = /^[a-z][a-z0-9-]{0,40}$/;
 const iso = ms => new Date(ms).toISOString();
@@ -160,7 +192,7 @@ const createdBy = (p, chart) => T.createdBy(p ?? {}, chart ?? {});
  *   journal   the repairs journal's lines (guard.mjs `ledgerLines`): each object's `lastRepair` (tell.mjs `lastRepairs`)
  * The caller checks it (`checkSystem`) before anything reads it.
  */
-export function buildDocument({ target, at, repair = S.DEFAULT_REPAIR_POLICY, alert = { status: "none" }, spaces = S.DEFAULT_SPACES, releases, guard, round = [], observed = [], journal = [] }) {
+export function buildDocument({ target, at, repair = S.DEFAULT_REPAIR_POLICY, alert = { status: "none" }, spaces = S.DEFAULT_SPACES, releases, guard, round = [], observed = [], journal = [], connectors = [], carries, setupDoneAt, systemChart }) {
   const answerOf = runtime => observed.find(o => o.runtime === runtime)?.answer;
   const atMs = Date.parse(at);
   const readOf = runtime => observed.find(o => o.runtime === runtime)?.at ?? at;
@@ -387,7 +419,45 @@ export function buildDocument({ target, at, repair = S.DEFAULT_REPAIR_POLICY, al
 
   // The spaces (RFC 0020 §11): their axes from their releases, who holds each role, what is missing.
   const rowsOfSpaces = S.spaceRows(spaces, docReleases, releases.map(r => r.raw ?? r.chart).filter(Boolean));
-  return { ...S.emptyDocument(target, at, repair, alert), spaces: rowsOfSpaces, releases: docReleases, ...(outside.length ? { outside } : {}), todo };
+
+  // The connections of the machine (RFC 0031 §4, core/system/connections.ts): the providers the releases are bound to
+  // and those this machine can take, the connector charts installed and those of the catalog, each space's sites.
+  const connRelease = ({ record, raw, chart }) => {
+    const project = typeof record.project === "string" ? record.project : undefined;
+    const space = project ? record.space : S.releaseScope(raw ?? chart, record);
+    const d = docReleases.find(x => x.chart === record.chart && x.space === space && x.project === project);
+    const needs = {};
+    for (const o of d?.objects ?? []) if (o.kind === "connection") needs[o.id.split("/").pop()] = { health: o.health, ...(o.reason ? { reason: o.reason } : {}) };
+    const worstObj = (d?.objects ?? []).find(o => o.health === d.health && o.reason);
+    const bindings = Object.fromEntries(Object.entries(record.bindings ?? {}).filter(([, v]) => typeof v === "string" && N.provider(v)));
+    const c = raw ?? chart ?? {};
+    return { chart: record.chart, space, ...(project ? { project } : {}), ...(c.kind === "system" ? { system: true } : {}),
+      ...(isText(c.title) ? { title: { en: c.title.en, fr: c.title.fr } } : {}), ...(isText(c.summary) ? { summary: { en: c.summary.en, fr: c.summary.fr } } : {}),
+      ...(K.connectsOf(c) ? { connects: K.connectsOf(c) } : {}), requires: (c.requires?.charts ?? []).map(x => x?.id).filter(x => typeof x === "string"),
+      bindings, health: d?.health ?? "unknown", ...(worstObj ? { reason: worstObj.reason } : {}), needs };
+  };
+  const connRels = releases.filter(r => r.record).map(connRelease);
+  const connections = CN.connectionRows({
+    releases: connRels,
+    catalog: connectors.flatMap(c => (K.connectsOf(c) && isText(c.title) ? [{ id: c.id, title: { en: c.title.en, fr: c.title.fr }, ...(isText(c.summary) ? { summary: { en: c.summary.en, fr: c.summary.fr } } : {}), connects: K.connectsOf(c), ...(c.status === "soon" ? { soon: true } : {}) }] : [])),
+    spaces: spaces.map(x => ({ id: x.id, ...(x.bindings ? { bindings: x.bindings } : {}), ...(x.channels?.length ? { channels: x.channels } : {}), ...(x.sites ? { sites: x.sites } : {}) })),
+    ...(carries ? { carries } : {}),
+  });
+  // A todo about a connection names it (RFC 0031 §4).
+  const withConnection = todo.map(t => {
+    const r = connRels.find(x => x.chart === t.chart && x.space === t.space && x.project === t.project);
+    const c = CN.todoConnection(t, r, connections);
+    return c ? { ...t, connection: c } : t;
+  });
+
+  // The first setup (RFC 0031 §5): the parts of the system chart's install and how many are not Ready yet.
+  const sys = releases.find(r => (r.raw ?? r.chart)?.kind === "system");
+  const sysChart = sys?.chart ?? systemChart;
+  const chosenSys = sys ? sys.chosen : systemChart ? V.withDefaults(systemChart.values ?? {}, {}) : {};
+  const setupParts = (sysChart?.parts ?? []).filter(p => V.holds(p.when, chosenSys)).map(p => ({ ready: sys?.record?.conditions?.[`part-${p.id}`]?.state === "Ready" }));
+  const setup = CN.setupState({ parts: setupParts, ...(typeof setupDoneAt === "string" ? { doneAt: setupDoneAt } : {}), now: at });
+
+  return { ...S.emptyDocument(target, at, repair, alert), spaces: rowsOfSpaces, releases: docReleases, ...(outside.length ? { outside } : {}), todo: withConnection, connections, setup };
 }
 
 /** The guard's `objects` from a document (RFC 0004 §5f): per object id, `{ sync?, health, reason?, since }`. */
@@ -483,7 +553,8 @@ export async function writeSystem({ guard, round = [], now = Date.now(), repair 
   const releases = installedReleases(spaces);
   const observed = await observeRuntimes(releases, ask, { cached });
   // Each space's knowledge (alta-knowledge-0.1 §9): the states of its blocks and counts of its documents.
-  const doc = withKnowledge(buildDocument({ target, at: iso(now), repair, alert: alertState(), spaces, releases, guard, round, observed, journal }), { now: iso(now) });
+  const setupDoneAt = readSetupDone();
+  const doc = withKnowledge(buildDocument({ target, at: iso(now), repair, alert: alertState(), spaces, releases, guard, round, observed, journal, ...connectionInputs(), setupDoneAt }), { now: iso(now) });
   const problems = S.checkSystem(doc);
   if (problems.length) return { written: false, path, doc, problems };
   if (ticket < written) return { written: false, path, doc, stale: true };
@@ -492,5 +563,11 @@ export async function writeSystem({ guard, round = [], now = Date.now(), repair 
   const tmp = `${path}.${randomBytes(3).toString("hex")}`;
   writeFileSync(tmp, JSON.stringify(doc) + "\n", { mode: 0o600 });
   renameSync(tmp, path);
+  // The first setup, seen done for the first time: kept, so that it stays done (RFC 0031 §5).
+  if (doc.setup?.done && !setupDoneAt) {
+    const st = setupStatePath(), t2 = `${st}.${randomBytes(3).toString("hex")}`;
+    writeFileSync(t2, JSON.stringify({ doneAt: doc.setup.at }) + "\n", { mode: 0o600 });
+    renameSync(t2, st);
+  }
   return { written: true, path, doc };
 }

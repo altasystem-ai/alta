@@ -10,7 +10,7 @@ outline: [2,3]
 
 What a catalog shows of a chart before it is added (RFC 0019): its card (title, summary, why, icon, categories), what it makes (`previews`), what comes with it (`requires.charts`), what it connects (`signins`), what goes online (`external.services`), what it takes of the machine (`resources`), and, on this machine, why it cannot be added. Pure: the server gives each row of GET /api/charts these fields, an interface draws them.
 
-**Standards that cite this file**: No standard page cites this file yet.
+**Standards that cite this file**: [alta.chart/0.1: the Agent Chart](/reference/advanced/specs/alta-chart-0.1)
 
 ## Exports
 
@@ -25,8 +25,15 @@ interface ListedPreview { file: string; kind: "image" | "audio"; caption: Text; 
 ```ts
 interface ChartListing {
   status: ChartStatus;
-  /** Listed as a card: it has a category, or it is announced. A chart with neither only comes with another one. */
+  /**
+   * Listed as a card: it has a category, or it is announced, and it is not a connector. A chart with neither only comes
+   * with another one; a connector is set up with the machine's connections (RFC 0031 §1).
+   */
   listed: boolean;
+  /** A connector: what it connects the machine to (its `connects`, RFC 0031 §1). */
+  connects?: Connects;
+  /** What it uses (RFC 0031 §7): its needs and the connectors it requires, each said connected on this machine or not. */
+  uses: ListedUse[];
   categories: string[];
   why?: Text;
   /** The icon's file in the chart folder (served by GET /api/charts/file). */
@@ -45,12 +52,38 @@ interface ChartListing {
 }
 ```
 
-### `listingOf` <Badge type="info" text="function" />
+### `ListedUse` <Badge type="info" text="type" />
 
-The listing of a chart as read from its folder (fields it does not have are left out or empty).
+One thing a chart uses, for a card's "Uses" line (RFC 0031 §7): a need (its id, its kind, the provider it goes with on
+this machine when one does) or a connector it requires (`requires.charts`). `connected`: already connected here (the
+need's provider is bound with nothing left to connect; the connector has a release on this machine). `optional`: an
+optional need, or a required chart marked `optional`.
 
 ```ts
-function listingOf(c: unknown, host?: Host, setup: Setup = {}): ChartListing
+type ListedUse =
+  | { need: string; kind: NeedKind; provider?: string; connected: boolean; optional?: true }
+  | { chart: string; connects: Connects["kind"]; connected: boolean; optional?: true };
+```
+
+### `usesOf` <Badge type="info" text="function" />
+
+What a chart uses (RFC 0031 §7), pure: each need, in the chart's order, with the provider it goes with on this machine
+(bound, to connect or preselected: `bind`), connected when bound with nothing left to connect (and, for a provider a
+chart puts on the machine, that chart installed); then each chart of its
+`requires.charts` that is a connector (`charts`: the catalog's charts, by id), connected when it is installed here
+(`installed`: the ids with a release on this machine). Without a host, a need names no provider.
+
+```ts
+function usesOf(c: unknown, { host, setup = {}, charts = {}, installed = [] }: { host?: Host; setup?: Setup; charts?: Readonly<Record<string, unknown>>; installed?: readonly string[] } = {}): ListedUse[]
+```
+
+### `listingOf` <Badge type="info" text="function" />
+
+The listing of a chart as read from its folder (fields it does not have are left out or empty). `charts` and
+`installed` say which charts it requires are connectors and which are installed (`usesOf`).
+
+```ts
+function listingOf(c: unknown, host?: Host, setup: Setup = {}, more: { charts?: Readonly<Record<string, unknown>>; installed?: readonly string[] } = {}): ChartListing
 ```
 
 ### `servedFiles` <Badge type="info" text="function" />

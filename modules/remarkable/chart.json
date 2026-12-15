@@ -1,8 +1,9 @@
 {
   "schema": "alta.chart/0.1",
   "id": "remarkable",
-  "version": "0.3.3",
+  "version": "0.3.4",
   "kind": "module",
+  "connects": { "kind": "source", "directions": ["read", "send"] },
   "title": {
     "en": "reMarkable",
     "fr": "reMarkable"

@@ -264,7 +264,8 @@ describe("the spaces of the machine's document", () => {
     expect(checkSystem(emptyDocument("mac-mini", "2026-12-14T11:00:00Z"))).toEqual([]);
   });
   it("system.space: each case", () => {
-    expect(sysRules(edit(DOC(), d => { delete d.spaces; }))).toEqual(["system.space"]);
+    // With no spaces, the sites of atelier-nord name a space the document does not list either.
+    expect(sysRules(edit(DOC(), d => { delete d.spaces; }))).toEqual(["system.space", "system.connection"]);
     expect(sysRules(edit(DOC(), d => { d.spaces.reverse(); }))).toEqual(["system.space"]);
     expect(sysRules(edit(DOC(), d => { d.spaces.push({ ...d.spaces[1] }); }))).toContain("system.space");
     expect(sysRules(edit(DOC(), d => { d.releases[1].space = "elsewhere"; d.releases[1].objects[0].id = "mac-mini/elsewhere/space-lead/agent/director"; }))).toContain("system.space");
@@ -324,6 +325,6 @@ describe("the rules for humans", () => {
       expect(r, id).toBeTruthy();
       expect(r!.fix, id).toMatch(/\.$/);
     }
-    expect(RULES.filter(r => r.standard === "spaces").map(r => r.id)).toEqual(["spaces.format", "spaces.id", "spaces.projects"]);
+    expect(RULES.filter(r => r.standard === "spaces").map(r => r.id)).toEqual(["spaces.format", "spaces.id", "spaces.projects", "spaces.channels"]);
   });
 });

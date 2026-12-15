@@ -254,6 +254,49 @@
      ]
     },
     {
+     "name": "spaces.channels",
+     "anchor": "spaces-spaces-channels",
+     "depth": 1,
+     "type": "object[]",
+     "required": false,
+     "description": "How the space uses each channel provider, 1 to 8, each provider once. Written by the server only (`alta space channel`).",
+     "bounds": "1 to 8 items"
+    },
+    {
+     "name": "spaces.channels.provider",
+     "anchor": "spaces-spaces-channels-provider",
+     "depth": 2,
+     "type": "string",
+     "required": true,
+     "description": "A channel provider of the table, such as `telegram`.",
+     "bounds": "matches `^[a-z][a-z0-9-]{0,31}$`"
+    },
+    {
+     "name": "spaces.channels.uses",
+     "anchor": "spaces-spaces-channels-uses",
+     "depth": 2,
+     "type": "enum[]",
+     "required": true,
+     "description": "What it is used for, among what the provider can do: `talk` (the agents talk with the owner there), `read` (they read its messages), or both.",
+     "values": [
+      "read",
+      "talk"
+     ],
+     "bounds": "1 to 2 items"
+    },
+    {
+     "name": "spaces.channels.layout",
+     "anchor": "spaces-spaces-channels-layout",
+     "depth": 2,
+     "type": "enum",
+     "required": false,
+     "description": "Only for a provider that offers several: `per-person` (one group per person, a topic per agent) or `per-agent` (a private chat per agent, one bot each).",
+     "values": [
+      "per-person",
+      "per-agent"
+     ]
+    },
+    {
      "name": "spaces.sites",
      "anchor": "spaces-spaces-sites",
      "depth": 1,

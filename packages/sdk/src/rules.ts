@@ -460,6 +460,18 @@ export const RULES: RuleInfo[] = [
     ["system.project", "The document's `spaces[].projects` is malformed (a project listed twice, a title, axes that are not the worst of its instances'), a release or todo names a project that is not one of its space, an object id whose `<chart>@<project>` is not its release's, or a project's path is in the document.", "Fix the server that wrote it: the machine's document carries a project's id and title, never its path."],
     ["system.space", "The document's `spaces` or a `space`: its shape, a space listed twice, `default` missing or not first, a release or todo of a space not listed, a role whose holder is not a release of that space, one agent holding two roles, a missing role that is held, or a space whose axes are not the worst of its releases'.", "Fix the server that wrote it: `checkSystem` refuses it, and the server never serves it."],
   ]),
+  // The connections of a machine (RFC 0031): a connector chart, how a space uses a channel, the document's
+  // connections and first setup.
+  ...rows("chart", [
+    ["chart.connects", "`connects` is malformed: an unknown key, a kind that is not `channel`, `source` or `account`, no direction for a channel or a source, a direction twice, `talk` on a source, `send` on a channel, any direction on an account, `connects` on a chart that is not a module, or on a chart of scope project.", "Write `\"connects\": { \"kind\": \"source\", \"directions\": [\"read\"] }` on a module chart; an account says only `{ \"kind\": \"account\" }`."],
+  ]),
+  ...rows("spaces", [
+    ["spaces.channels", "A space's `channels` is malformed: more than 8, a provider that is not a channel of the table or listed twice, `uses` empty or with a use the provider does not have (or twice), a `layout` for a provider with one layout, or not one of its layouts.", "Let the server write the file: `alta space channel <space> <provider> --uses talk,read [--layout per-person|per-agent]` changes it."],
+  ]),
+  ...rows("system", [
+    ["system.connection", "The document's `connections` is malformed: an id that is not `provider/…`, `chart/…` or `sites/…` or listed twice, a field that does not match its id, a provider in the wrong section, `directions` (a direction the kind does not have, `uses` outside `can`, `uses` on a connection that is not connected), `health`, `reason` or `from` on one that is not connected, `from` missing on one that is, `usedBy` naming no release of the document, `soon` on anything but a connector chart, a `detail` that holds an address, a link or a token; or a todo's `connection` that is not one of them.", "Fix the server that wrote it: `checkSystem` refuses it, and the server never serves it."],
+    ["system.setup", "The document's `setup` is malformed: `done` not a boolean, `steps` or `left` not a whole number, `left` above `steps`, `at` missing on a done setup or given on one that is not.", "Fix the server that wrote it: `checkSystem` refuses it, and the server never serves it."],
+  ]),
   // Threads between agents of one space (RFC 0023): the field `agents[].threads` of a chart (core/charts/threads.ts),
   // and the thread files the engine writes (core/threads/thread.ts `checkThread`, alta.thread/0.1).
   ...rows("chart", [

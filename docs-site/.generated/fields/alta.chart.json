@@ -3008,6 +3008,49 @@
      "bounds": "matches `^[a-z][a-z0-9-]{1,31}$`"
     },
     {
+     "name": "connects",
+     "anchor": "chart-connects",
+     "depth": 0,
+     "type": "object",
+     "required": false,
+     "description": "A module chart only: it is a connector (alta-chart §3c). Installing it connects the machine to something of the owner's: a `channel` (read, talk), a `source` (read, send) or an `account` (no direction). A catalog never lists it as a card: it is set up with the machine's connections, and the charts that use it require it."
+    },
+    {
+     "name": "connects.$comment",
+     "anchor": "chart-connects-comment",
+     "depth": 1,
+     "type": "string",
+     "required": false,
+     "description": "A note for people; ignored and never shown."
+    },
+    {
+     "name": "connects.kind",
+     "anchor": "chart-connects-kind",
+     "depth": 1,
+     "type": "enum",
+     "required": true,
+     "description": "What it connects: `channel` (where the agents talk with the owner, or messages they read), `source` (mail, a calendar, a tablet, a drive), `account` (a voice, a transcription, what they work with).",
+     "values": [
+      "channel",
+      "source",
+      "account"
+     ]
+    },
+    {
+     "name": "connects.directions",
+     "anchor": "chart-connects-directions",
+     "depth": 1,
+     "type": "enum[]",
+     "required": false,
+     "description": "What it is used for, each once: a channel `read` and/or `talk`, a source `read` and/or `send`; an account has none (leave it out).",
+     "values": [
+      "read",
+      "talk",
+      "send"
+     ],
+     "bounds": "1 to 2 items"
+    },
+    {
      "name": "runtime",
      "anchor": "chart-runtime",
      "depth": 0,
