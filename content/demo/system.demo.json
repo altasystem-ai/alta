@@ -25,7 +25,7 @@
       },
       "projects": [
         { "id": "site", "title": "Site", "sync": "synced", "health": "healthy" },
-        { "id": "app", "title": "App", "sync": "synced", "health": "healthy" }
+        { "id": "app", "title": "App", "sync": "unknown", "health": "unknown" }
       ]
     }
   ],
@@ -718,6 +718,43 @@
           "sync": "synced",
           "health": "healthy",
           "since": "2026-12-02T10:05:00Z"
+        }
+      ],
+      "sync": "synced",
+      "health": "healthy"
+    }
+,
+    {
+      "chart": "alta-architecture",
+      "space": "bakery",
+      "project": "site",
+      "version": "0.1.0",
+      "revision": 1,
+      "target": "maya-mac",
+      "objects": [
+        {
+          "kind": "proof",
+          "id": "maya-mac/bakery/alta-architecture@site/proof/alive/project",
+          "title": { "en": "The folder is still a git repository", "fr": "Le dossier est toujours un dépôt git" },
+          "health": "healthy",
+          "readAt": "2026-12-04T09:00:00Z",
+          "since": "2026-12-14T11:20:00Z"
+        },
+        {
+          "kind": "proof",
+          "id": "maya-mac/bakery/alta-architecture@site/proof/part/kit",
+          "title": { "en": "The development team is in the folder as installed", "fr": "L'équipe de développement est dans le dossier telle qu'installée" },
+          "sync": "synced",
+          "health": "healthy",
+          "since": "2026-12-14T11:20:00Z"
+        },
+        {
+          "kind": "proof",
+          "id": "maya-mac/bakery/alta-architecture@site/proof/ready/1",
+          "title": { "en": "The team's files are in place and consistent", "fr": "Les fichiers de l'équipe sont en place et cohérents" },
+          "health": "healthy",
+          "readAt": "2026-12-04T09:00:00Z",
+          "since": "2026-12-14T11:20:00Z"
         }
       ],
       "sync": "synced",

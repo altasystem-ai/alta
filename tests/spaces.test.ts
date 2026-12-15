@@ -289,20 +289,21 @@ describe("the spaces of the machine's document", () => {
     expect(checkSystem(two)).toEqual([]);
   });
   it("a space's projects (RFC 0029 §8): id, title and axes, never a path; a project instance names a project of its space", () => {
-    const withProjects = edit(DOC(), d => { d.spaces[1].projects = [{ id: "site", title: "Site", sync: "synced", health: "healthy" }]; });
+    const withProjects = edit(DOC(), d => { d.spaces[1].projects = [{ id: "site", title: "Site", sync: "unknown", health: "unknown" }]; });
     expect(checkSystem(withProjects)).toEqual([]);
-    expect(sysRules(edit(withProjects, d => { d.spaces[1].projects[0].path = "/Users/me/code/site"; }))).toEqual(["system.key"]);
-    expect(sysRules(edit(withProjects, d => { d.spaces[1].projects.push({ ...d.spaces[1].projects[0] }); }))).toEqual(["system.space"]);
-    expect(sysRules(edit(withProjects, d => { d.spaces[1].projects[0].id = "Site"; }))).toEqual(["system.space"]);
+    expect(sysRules(edit(withProjects, d => { d.spaces[1].projects[0].path = "/Users/me/code/site"; }))).toEqual(["system.project"]);
+    expect(sysRules(edit(withProjects, d => { d.spaces[1].projects.push({ ...d.spaces[1].projects[0] }); }))).toEqual(["system.project"]);
+    expect(sysRules(edit(withProjects, d => { d.spaces[1].projects[0].id = "Site"; }))).toEqual(["system.project"]);
     // The same chart in its space and in one of its projects is two instances; a project not of its space is refused.
     const inProject = edit(withProjects, d => {
       const r = structuredClone(d.releases[1]); r.project = "site";
       r.objects = r.objects.map((o: { id: string }) => ({ ...o, id: o.id.replace(`/${r.chart}/`, `/${r.chart}@site/`) }));
       d.releases.push(r);
+      d.spaces[1].projects[0] = { ...d.spaces[1].projects[0], sync: r.sync, health: r.health };
     });
     expect(checkSystem(inProject)).toEqual([]);
-    expect(sysRules(edit(inProject, d => { d.releases[d.releases.length - 1].project = "app"; }))).toContain("system.space");
-    expect(sysRules(edit(inProject, d => { d.todo[0].project = "app"; }))).toContain("system.space");
+    expect(sysRules(edit(inProject, d => { d.releases[d.releases.length - 1].project = "app"; }))).toContain("system.project");
+    expect(sysRules(edit(inProject, d => { d.todo[0].project = "app"; }))).toContain("system.project");
     expect(sysRules(edit(inProject, d => { const r = d.releases[d.releases.length - 1]; r.objects[0].id = r.objects[0].id.replace("@site/", "/"); }))).toContain("system.id");
   });
   it("spaceRows: the axes of its releases, its roles, what is missing; releaseScope reads a record before spaces", () => {
