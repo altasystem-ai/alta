@@ -848,7 +848,8 @@
                       "kit": {
                         "enum": [
                           "alta-architecture"
-                        ]
+                        ],
+                        "description": "The kit that must be in place in the project's folder (`project-kit`), from the closed list (`alta-architecture`): its marker is there with a version and its own check passes."
                       }
                     }
                   }

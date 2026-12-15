@@ -1,0 +1,168 @@
+{
+  "schema": "alta.chart/0.1",
+  "id": "project-agents",
+  "version": "0.1.0",
+  "kind": "module",
+  "title": {
+    "en": "Development team",
+    "fr": "Équipe de développement"
+  },
+  "summary": {
+    "en": "An orchestrator, a reviewer, a reflector and an advisor, installed in the repository of a project, with their skills and a check before each commit.",
+    "fr": "Un orchestrateur, un relecteur, un réflecteur et un conseiller, installés dans le dépôt d'un projet, avec leurs compétences et une vérification avant chaque commit."
+  },
+  "why": {
+    "en": "The team works where the code is, in the coding tool already signed in; the space's technical lead reads what it writes.",
+    "fr": "L'équipe travaille là où est le code, dans l'outil de développement déjà connecté ; le responsable technique de l'espace lit ce qu'elle écrit."
+  },
+  "author": "Alta",
+  "license": "FSL-1.1-ALv2",
+  "price": "free",
+  "origin": "alta",
+  "keywords": [
+    "development",
+    "team",
+    "repository",
+    "review"
+  ],
+  "categories": [
+    "developer",
+    "work"
+  ],
+  "locality": "cloud",
+  "external": {
+    "services": [
+      {
+        "id": "kit-source",
+        "name": "GitHub",
+        "purpose": {
+          "en": "The team's files, fetched once at a pinned commit when the kit is installed or updated.",
+          "fr": "Les fichiers de l'équipe, récupérés une fois à un commit figé quand le kit est installé ou mis à jour."
+        },
+        "homepage": "https://github.com/altasystem-ai/alta-architecture",
+        "hosts": [
+          "github.com"
+        ],
+        "phase": [
+          "install"
+        ],
+        "data": [
+          "none"
+        ],
+        "required": true
+      }
+    ]
+  },
+  "support": {
+    "platforms": [
+      {
+        "os": "macos"
+      }
+    ],
+    "notes": {
+      "macos": {
+        "en": "Installed by the engine into the project's folder (the kit's own installer, Python 3.9 or later, and git): no script of the chart is run. Tested on macOS only; Linux not tried.",
+        "fr": "Installée par le moteur dans le dossier du projet (l'installateur du kit, Python 3.9 ou plus, et git) : aucun script de la chart n'est lancé. Testé sur macOS seulement ; Linux pas essayé."
+      }
+    }
+  },
+  "requires": {
+    "charts": [
+      {
+        "id": "alta-os",
+        "version": ">=0.9.0"
+      }
+    ]
+  },
+  "capabilities": [
+    "install"
+  ],
+  "space": {
+    "scope": "project",
+    "requires": [
+      "cto"
+    ]
+  },
+  "needs": {
+    "mind": {
+      "accept": [
+        "claude",
+        "codex",
+        "gemini"
+      ],
+      "why": {
+        "en": "The coding tool the team runs in, signed in with the owner's own account.",
+        "fr": "L'outil de développement où travaille l'équipe, connecté avec le compte du propriétaire."
+      }
+    },
+    "mind-second": {
+      "accept": [
+        "claude",
+        "codex",
+        "gemini"
+      ],
+      "optional": true,
+      "why": {
+        "en": "A second coding tool, for the agents the team moves to another provider.",
+        "fr": "Un second outil de développement, pour les agents que l'équipe confie à un autre fournisseur."
+      }
+    }
+  },
+  "parts": [
+    {
+      "id": "kit",
+      "do": "project.kit",
+      "args": {
+        "kit": "alta-architecture",
+        "minds": [
+          "need:mind",
+          "need:mind-second"
+        ]
+      },
+      "undo": "none",
+      "proof": [
+        {
+          "type": "project-kit",
+          "kit": "alta-architecture"
+        }
+      ]
+    }
+  ],
+  "proofs": {
+    "installed": [
+      {
+        "type": "project-kit",
+        "kit": "alta-architecture"
+      }
+    ],
+    "ready": [
+      {
+        "type": "project-kit",
+        "kit": "alta-architecture"
+      }
+    ]
+  },
+  "agents": [
+    {
+      "id": "helper",
+      "name": {
+        "en": "Helper",
+        "fr": "Aide"
+      },
+      "files": [
+        "SOUL.md"
+      ],
+      "model": "need:mind",
+      "permissions": {
+        "tools": {
+          "allow": [
+            "fs.read"
+          ],
+          "deny": [
+            "shell.run"
+          ]
+        }
+      }
+    }
+  ]
+}

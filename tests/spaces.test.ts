@@ -160,6 +160,9 @@ describe("the refused examples", () => {
     "space-malformed": "chart.space", "space-machine-roles": "chart.space", "space-cross": "chart.space-cross", "name-dash": "chart.name-dash",
     "mcp-alta-instance": "chart.mcp-alta", "spaces.reserved-id.json": "spaces.id", "spaces.default-not-first.json": "spaces.format",
     "system.space-not-listed.json": "system.space",
+    // Projects (RFC 0029).
+    "project-agents": "chart.project-scope", "project-kit-unknown": "chart.project-kit", "project-mark": "chart.project-mark",
+    "spaces.project-path.json": "spaces.projects", "system.project-path.json": "system.project",
   };
   it("each new rule refuses its example, and only its rule", () => {
     expect(readdirSync(join(ROOT, DIR)).sort()).toEqual(Object.keys(want).sort());
@@ -173,7 +176,7 @@ describe("the refused examples", () => {
     }
   });
   it("the schema refuses the spaces files the core refuses for their shape", () => {
-    for (const f of ["spaces.reserved-id.json"]) expect(validateSchema(SCHEMAS["alta.spaces"], json(`${DIR}/${f}`)).length, f).toBeGreaterThan(0);
+    for (const f of ["spaces.reserved-id.json", "spaces.project-path.json"]) expect(validateSchema(SCHEMAS["alta.spaces"], json(`${DIR}/${f}`)).length, f).toBeGreaterThan(0);
   });
 });
 
