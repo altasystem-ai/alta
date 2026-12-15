@@ -22,6 +22,7 @@ Ce qu'une étape peut faire sur la machine du propriétaire : `run.do` nomme l'u
 | [`skill.install`](#skill-install) | Installs a skill by its `@owner/name` from the runtime's skill registry, through the runtime. | carte de plan | macos, linux | oui |
 | [`skill.give`](#skill-give) | Gives an agent a skill made on this machine (a flow's `skills`), by its name and a revision, through the runtime. | carte de plan | macos, linux | oui |
 | [`project.kit`](#project-kit) | Installs a kit of the engine's list into a project's folder (a project chart's part): fetches its pinned source once, runs its installer (it never replaces a file the project changed and deletes nothing), sets the repository's hooks path to the kit's, writes the tools of the bound minds into its tool list once, then runs its generate and its check. Undone `none`: the kit's files stay, they are the project's history. | carte de plan | macos, linux | non |
+| [`project.run`](#project-run) | Starts a project's development team once on a request (capability `projects`, `--allow-projects`): runs the kit's coding tool in the project's folder as the owner, the request on its standard input, at most 60 minutes. It may change the project's code and run its commands, and spends the model of the owner's subscription. Its result: the team's answer, whether it ends on a question, and the git state after. Only Claude Code is verified. | carte de plan | macos, linux | non |
 | [`setup.base`](#setup-base) | Installs the base programs of the machine, in a Terminal window the owner watches. | carte de plan | macos | non |
 | [`setup.brew`](#setup-brew) | Installs Homebrew, in a Terminal window the owner watches (it asks for the Mac's password once). | carte de plan | macos | non |
 | [`setup.alta-os`](#setup-alta-os) | Runs the Alta OS installer, in a Terminal window the owner watches. | carte de plan | macos, linux | non |
@@ -169,6 +170,23 @@ Installs a kit of the engine's list into a project's folder (a project chart's p
 
 ```json
 "run":  { "do": "project.kit", "args": { "kit": { "input": "kit" }} }
+```
+
+## `project.run` {#project-run}
+
+Starts a project's development team once on a request (capability `projects`, `--allow-projects`): runs the kit's coding tool in the project's folder as the owner, the request on its standard input, at most 60 minutes. It may change the project's code and run its commands, and spends the model of the owner's subscription. Its result: the team's answer, whether it ends on a question, and the git state after. Only Claude Code is verified.
+
+| Argument | Sorte | Valeurs ou bornes | Requis |
+|---|---|---|---|
+| `space` | text | `^[a-z][a-z0-9-]{1,31}$` | non |
+| `project` | text | `^[a-z][a-z0-9-]{1,31}$` | oui |
+| `request` | text | at most 4000 characters | oui |
+| `tool` | text | `^[a-z][a-z0-9-]{1,31}$` | non |
+
+**Carte** carte de plan · **Écrit** oui · **Annuler** impossible · **Capacité** `projects` (`--allow-projects`) · **Systèmes** macos, linux
+
+```json
+"run":  { "do": "project.run", "args": { "project": { "input": "project" }, "request": { "input": "request" }} }
 ```
 
 ## `setup.base` {#setup-base}

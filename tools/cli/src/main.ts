@@ -412,18 +412,20 @@ export const COMMANDS: readonly CommandSpec[] = [
       { title: "Remove it", command: "alta space remove atelier-nord --yes", server: true },
     ],
     docs: `${DOCS_URL}/reference/cli/space` },
-  { verb: "project", usage: "alta project list --space <id> [--json] | add <id> --space <id> --title \"<title>\" --path <dir> | rename <id> --space <id> \"<title>\" | remove <id> --space <id> [--yes] [--server <url>]",
-    summary: "the projects of a space, through its server: the folders of the owner's, under git, that the space works on; a chart installed once per project (a development team) goes into one. Add one, rename one, remove one once its charts are removed (its folder is never moved or deleted)",
+  { verb: "project", usage: "alta project list --space <id> [--json] | add <id> --space <id> --title \"<title>\" --path <dir> | rename <id> --space <id> \"<title>\" | remove <id> --space <id> [--yes] | ask <id> --space <id> \"<request>\" | --file <path> [--tool <tool>] [--yes] [--server <url>]",
+    summary: "the projects of a space, through its server: the folders of the owner's, under git, that the space works on; a chart installed once per project (a development team) goes into one. Add one, rename one, remove one once its charts are removed (its folder is never moved or deleted), ask its development team to do something",
     args: [
-      { name: "list|add|rename|remove", required: true, description: "list: each project of the space with its title, its folder and its charts. add: a new project (the server refuses an id the space has, a 33rd project, a folder that is not a git work tree, a link, the home folder or a hidden folder of it, one outside the home, and a folder inside or around another project's). rename: its title only; an id and a folder never change. remove: the plan (its charts to remove first); with --yes, it leaves the spaces file, refused while one of its charts is installed (InstancesLeft). Its folder stays as it is." },
-      { name: "id", required: false, description: "add, rename, remove: the project's id, 2 to 32 lower-case letters, digits and dashes, starting with a letter, with no -- (the reserved words of a space id are refused)." },
-      { name: "title", required: false, description: "rename: the new title, one line, 1 to 60 characters." },
+      { name: "list|add|rename|remove|ask", required: true, description: "list: each project of the space with its title, its folder and its charts. add: a new project (the server refuses an id the space has, a 33rd project, a folder that is not a git work tree, a link, the home folder or a hidden folder of it, one outside the home, and a folder inside or around another project's). rename: its title only; an id and a folder never change. remove: the plan (its charts to remove first); with --yes, it leaves the spaces file, refused while one of its charts is installed (InstancesLeft). Its folder stays as it is. ask: the plan card of the project's development team started on a request (the executor project.run: its coding tool runs in the project's folder as the owner, may change its code and run its commands, and spends the model of the owner's subscription), the owner's yes typed on a terminal or --yes, then the run followed to its end: the team's answer, whether it ends on a question, the git state after. The server must be started with --allow-projects; the team must be installed and generated in the project." },
+      { name: "id", required: false, description: "add, rename, remove, ask: the project's id, 2 to 32 lower-case letters, digits and dashes, starting with a letter, with no -- (the reserved words of a space id are refused)." },
+      { name: "title|request", required: false, description: "rename: the new title, one line, 1 to 60 characters. ask: the request, 1 to 4000 characters of plain text (or --file)." },
     ],
     options: [
       { name: "space", type: "string", description: "The space of the project (its id; alta space list)." },
       { name: "title", type: "string", description: "add: the project's title, one line, 1 to 60 characters, shown as written." },
       { name: "path", type: "string", description: "add: the project's folder, the top of a git work tree inside the home folder (a relative path is read from the current folder)." },
-      { name: "yes", type: "flag", description: "remove: the owner's yes. Without it, nothing changes." },
+      { name: "file", type: "string", description: "ask: a text file holding the request, read by the command and sent in the body of the plan." },
+      { name: "tool", type: "string", description: "ask: the coding tool of the team (claude-code, the only one verified). By default, the project's own tool list says." },
+      { name: "yes", type: "flag", description: "remove, ask: the owner's yes. Without it, nothing changes (ask asks it on a terminal)." },
       JSON_OPT("the server's answer"), SERVER_OPTS[0],
     ],
     examples: [
@@ -432,6 +434,8 @@ export const COMMANDS: readonly CommandSpec[] = [
       { title: "Rename it", command: "alta project rename site --space atelier-nord \"Site vitrine\"", server: true },
       { title: "What removing it does, nothing changed", command: "alta project remove site --space atelier-nord", server: true },
       { title: "Remove it", command: "alta project remove site --space atelier-nord --yes", server: true },
+      { title: "Ask its development team", command: "alta project ask site --space atelier-nord \"Add a contact page\"", server: true },
+      { title: "A longer request, from a file", command: "alta project ask site --space atelier-nord --file request.md --yes", server: true },
     ],
     docs: `${DOCS_URL}/reference/cli/project` },
   { verb: "knowledge", usage: "alta knowledge show <space> | search <space> <words…> | confirm <space> <block> | reindex <space> [--json] [--server <url>]",
@@ -757,7 +761,14 @@ export async function main(argv: string[], io: IO = { out: s => process.stdout.w
   }
 
   if (verb === "project") {
-    return projectCommand(pos, { json: !!opt.json, server: str(opt.server), space: str(opt.space), title: str(opt.title), path: str(opt.path), yes: !!opt.yes }, io);
+    // `ask`: the owner's yes is typed on a terminal, or --yes; no terminal, no question.
+    const tty = !!process.stdin.isTTY && !!process.stdout.isTTY;
+    const ask = tty ? async (q: string) => {
+      const { createInterface } = await import("node:readline/promises");
+      const rl = createInterface({ input: process.stdin, output: process.stdout });
+      try { return await rl.question(q); } catch { return ""; } finally { rl.close(); }
+    } : undefined;
+    return projectCommand(pos, { json: !!opt.json, server: str(opt.server), space: str(opt.space), title: str(opt.title), path: str(opt.path), yes: !!opt.yes, file: str(opt.file), tool: str(opt.tool), ask }, io);
   }
 
   if (verb === "decisions") {

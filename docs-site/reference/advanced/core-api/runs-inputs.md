@@ -176,6 +176,29 @@ const SECRETISH = /(\bsk-[a-z0-9]|api[_-]?key|password|token=|secret=|\bghp_|\bx
 const looksSecret = (v: unknown) => …
 ```
 
+### `CREDENTIAL` <Badge type="info" text="const" />
+
+A value shaped like a credential itself (a key, a token, a private key), not a word about one: the test of a text a
+person wrote (`prose`), which may well say "password" or "API key" ("add a password reset page").
+
+```ts
+const CREDENTIAL = /(\bsk-[A-Za-z0-9_-]{16,}|\bgh[pousr]_[A-Za-z0-9]{20,}|\bxox[abpr]-[A-Za-z0-9-]{10,}|-----BEGIN [A-Z ]*PRIVATE …
+```
+
+### `looksCredential` <Badge type="info" text="const" />
+
+```ts
+const looksCredential = (v: unknown) => …
+```
+
+### `PROSE_CAP` <Badge type="info" text="const" />
+
+The longest text of a `prose` argument.
+
+```ts
+const PROSE_CAP = 4000
+```
+
 ### `isInputRef` <Badge type="info" text="const" />
 
 ```ts

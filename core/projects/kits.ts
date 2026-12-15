@@ -39,8 +39,12 @@ export interface ProjectKit {
   tools: Readonly<Record<string, string>>;
   /** The tools the kit knows (the words its tool list takes). */
   knownTools: readonly string[];
-  /** The tools whose headless run is verified (`project.run`): the others answer `unsupported`. */
-  verified: readonly string[];
+  /**
+   * How a headless run of the team is started in each tool (`project.run`, RFC 0029 §6): a constant argv run in the
+   * project's folder, the request on its standard input (never on the argv). Only an entry marked `verified` runs; a
+   * tool with no entry, or one not verified, answers `unsupported`.
+   */
+  run: Readonly<Record<string, KitRun>>;
   /**
    * The tool list the kit installs and the template it was copied from, in the kit's own files: Alta writes the tools
    * of the bound minds into it once, only while it is still the template byte for byte (RFC 0029 §4, step 3).
@@ -51,6 +55,26 @@ export interface ProjectKit {
   /** What the plan card says it adds: how many agents, their skills, a check before each commit. */
   adds: { agents: number; skills: boolean; precommit: boolean };
 }
+
+/** How one tool runs the team once, headless (`ProjectKit.run`). */
+export interface KitRun {
+  /** Constant words; the request is never one of them: it goes on standard input. */
+  argv: readonly string[];
+  /** Tried on a real machine with this kit: only then does `project.run` start it. */
+  verified: boolean;
+  /** How its standard output reads: `claude-json` (the one JSON object of `claude -p --output-format json`). */
+  output: "claude-json";
+}
+
+/** The longest request `project.run` takes, in characters. */
+export const REQUEST_MAX = 4000;
+/** Words an argv of a headless run never holds: a run never skips the permissions the team's own settings give. */
+export const RUN_REFUSED_WORDS = ["--dangerously-skip-permissions", "bypassPermissions", "--allow-dangerously-skip-permissions"] as const;
+/**
+ * What Claude Code is told besides the team's own instructions (`--append-system-prompt`): nobody answers while a
+ * headless run goes, so a question for the owner ends the run.
+ */
+export const HEADLESS_NOTE = "This run is headless: nobody can answer while it runs. Work on the request the way the project's rules say. When the owner must decide or answer something first, stop and end the final answer with that question.";
 
 const ARCHITECTURE: ProjectKit = {
   title: { en: "Development team", fr: "Équipe de développement" },
@@ -65,7 +89,12 @@ const ARCHITECTURE: ProjectKit = {
   hooks: "agents-structure/hooks",
   tools: { claude: "claude-code", codex: "codex", gemini: "gemini-cli" },
   knownTools: ["claude-code", "codex", "qwen-code", "gemini-cli", "opencode"],
-  verified: ["claude-code"],
+  // Claude Code 2.1: `-p` prints the answer and ends, reading the prompt on standard input when it is given no argument;
+  // `acceptEdits` lets it change files in the folder, and any command runs only if the team's own .claude/settings.json
+  // allows it (a headless run cannot ask, so anything else is refused, never skipped).
+  run: {
+    "claude-code": { argv: ["claude", "-p", "--output-format", "json", "--permission-mode", "acceptEdits", "--append-system-prompt", HEADLESS_NOTE], verified: true, output: "claude-json" },
+  },
   toolList: { file: "agents-structure/adapters/tools.json", template: "core/file-templates/tools.json" },
   reads: {
     backlog: "agents-structure/workspace/backlog.md",
@@ -101,8 +130,57 @@ export function kitTableProblems(): string[] {
     if (!/^[0-9a-f]{40}$/.test(k.source.commit)) out.push(`${id}: source.commit is 40 hex digits`);
     for (const [name, argv] of [["install", k.install], ["generate", k.generate ?? []], ["check", k.check]] as const)
       if (argv.some(a => typeof a !== "string" || !a || /[\n;|&`$]/.test(a))) out.push(`${id}: ${name} is a list of plain words`);
-    for (const t of [...Object.values(k.tools), ...k.verified]) if (!k.knownTools.includes(t)) out.push(`${id}: ${t} is not a tool the kit knows`);
+    for (const t of [...Object.values(k.tools), ...Object.keys(k.run)]) if (!k.knownTools.includes(t)) out.push(`${id}: ${t} is not a tool the kit knows`);
+    for (const [t, r] of Object.entries(k.run)) {
+      if (!r.argv.length || r.argv.some(a => typeof a !== "string" || !a || /[\n;|&`$]/.test(a))) out.push(`${id}: run.${t} is a list of plain words`);
+      if (r.argv.some(a => a.startsWith("{"))) out.push(`${id}: run.${t} takes no placeholder: the request goes on standard input`);
+      if (r.argv.some(a => RUN_REFUSED_WORDS.some(w => a.includes(w)))) out.push(`${id}: run.${t} never skips the team's permissions`);
+      if (typeof r.verified !== "boolean") out.push(`${id}: run.${t}.verified is true or false`);
+    }
     for (const p of [k.marker, k.generated, k.hooks, k.toolList?.file, ...Object.values(k.reads)]) if (p !== undefined && !rel(p)) out.push(`${id}: ${p} is a path inside the project`);
   }
   return out;
+}
+
+/**
+ * The tool a project's team runs in (`project.run`): the one asked, else the first tool of the project's own tool list
+ * whose run is verified, else the first of that list, else the tool of the provider `claude`. `undefined` when nothing
+ * names one.
+ */
+export function runTool(kit: ProjectKit, listed: readonly string[], asked?: string): string | undefined {
+  if (asked) return asked;
+  const known = listed.filter(t => kit.knownTools.includes(t));
+  return known.find(t => kit.run[t]?.verified) ?? known[0] ?? kit.tools.claude;
+}
+
+/** How the tool runs the team, or why it cannot: `{ run }` or `{ unsupported }` (English, for the card and the CLI). */
+export function kitRun(kit: ProjectKit, tool: string | undefined): { run: KitRun } | { unsupported: string } {
+  const r = tool ? kit.run[tool] : undefined;
+  if (!tool || !kit.knownTools.includes(tool)) return { unsupported: `${tool ?? "no tool"} is not a tool of this kit` };
+  if (!r) return { unsupported: `a run of the team in ${tool} is not supported yet` };
+  if (!r.verified) return { unsupported: `a run of the team in ${tool} is not verified yet` };
+  return { run: r };
+}
+
+const CONTROL = /[\u0000-\u0008\u000b-\u001f\u007f]/;
+/** Why a request cannot be sent to the team, or undefined: plain text of 1 to 4000 characters, lines but no control character. */
+export function requestProblem(v: unknown): string | undefined {
+  if (typeof v !== "string") return "request: text";
+  const n = [...v].length;
+  if (!v.trim()) return "request: empty";
+  if (n > REQUEST_MAX) return `request: at most ${REQUEST_MAX} characters`;
+  if (CONTROL.test(v)) return "request: plain text, no control character";
+  return undefined;
+}
+
+/** The first line of a request, for a card's title: 80 characters at most. */
+export function requestTitle(v: string): string {
+  const line = v.split("\n").map(l => l.trim()).find(Boolean) ?? "";
+  return [...line].length > 80 ? `${[...line].slice(0, 79).join("")}…` : line;
+}
+
+/** Whether a team's final answer ends on a question for the owner: its last line that says something ends with "?". */
+export function endsOnQuestion(text: string): boolean {
+  const last = String(text).split("\n").map(l => l.replace(/[*_`>\s]+$/g, "").trim()).filter(Boolean).at(-1) ?? "";
+  return /[?？]$/.test(last);
 }

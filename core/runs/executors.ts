@@ -18,12 +18,12 @@ import { RUNTIME_IDS, runtimeById, runtimeInstallHosts, runtimeSettings } from "
 import { RUNTIME_BOUND_MINDS } from "../charts/needs";
 import { REPAIR_CLASSES, REPAIR_KINDS, type RepairKindInfo } from "../charts/repairs";
 
-export type Capability = "ask" | "setup" | "install" | "forge" | "pay" | "repair";
+export type Capability = "ask" | "setup" | "install" | "forge" | "pay" | "repair" | "projects";
 /**
  * The server capabilities (`--allow-<name>`). `repair` is a machine switch, not an executor's: with it on, the guard
  * loop may run a repair the owner granted (docs/standards/alta-chart-0.1.md §13); without it, every repair is asked.
  */
-export const CAPABILITIES: readonly Capability[] = ["ask", "setup", "install", "forge", "pay", "repair"];
+export const CAPABILITIES: readonly Capability[] = ["ask", "setup", "install", "forge", "pay", "repair", "projects"];
 
 /**
  * One argument an executor takes from a step's `run.args`:
@@ -43,6 +43,11 @@ export type ParamSpec = readonly string[] | {
   pattern?: string;
   /** Default true. */
   required?: boolean;
+  /**
+   * text: free text a person wrote for a program (the request of `project.run`): up to 4000 characters (`PROSE_CAP`),
+   * lines allowed, and only a value shaped like a credential is refused, not a word about one.
+   */
+  prose?: boolean;
 };
 
 /** How a secret reaches the program (AGENTS.md §2), in the order the card offers them. */
@@ -131,6 +136,11 @@ export interface ExecutorInfo {
    * core/charts/external.ts (NET_BY_ARG).
    */
   hosts?: readonly string[];
+  /**
+   * "model": each run spends calls of the model the owner's subscription or key pays for (a coding tool's team started
+   * on a request, `project.run`). The card says so; such an executor is never a repair.
+   */
+  spends?: "model";
 }
 
 const MAC_LINUX: OS[] = ["macos", "linux"];
@@ -182,6 +192,11 @@ export const EXECUTORS: readonly ExecutorInfo[] = [
   // generate and check. `minds`: the providers of the needs the part names, filled by the install plan; `chart`,
   // `space` and `project`: the instance's, filled by the install plan too. Undone `none`: the team's files stay.
   { id: "project.kit", cap: "install", os: MAC_LINUX, hosted: false, writes: true, net: "install", hosts: ["github.com"], undo: "none", args: { kit: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,40}$" }, minds: { kind: "text", pattern: "^(claude|codex|gemini)(,(claude|codex|gemini)){0,3}$", required: false }, chart: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,40}$", required: false }, space: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$", required: false }, project: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$", required: false } } },
+  // A project's team started on the owner's request (RFC 0029 §6): the kit's coding tool run once, headless, in the
+  // project's folder, with a constant argv and the request on its standard input. Capability `projects`
+  // (--allow-projects); it talks to the tool's model online each time (the hosts are the tool's). `request` is free
+  // text a person wrote (`prose`); `tool` is a tool word of the kit, absent: the project's own tool list says.
+  { id: "project.run", cap: "projects", os: MAC_LINUX, hosted: false, writes: true, net: "run", spends: "model", undo: "none", args: { space: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$", required: false }, project: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$" }, request: { kind: "text", max: 4000, prose: true }, tool: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$", required: false } } },
   // The machine's base (engine/install-alta-os.sh). setup.base runs it from the Mac app (server/exec/setup-base.mjs):
   // the Mac password is typed in macOS's own dialog (sudo's askpass), never in the page. The other three, with no
   // screen needed (no GUI session, as over SSH): the Mac password typed in the card (sudo -A through a private
@@ -491,7 +506,9 @@ export function executorTableProblems(list: readonly ExecutorInfo[] = EXECUTORS,
       if (e.needs?.includes("sudo")) p.push(`${e.id}: a repair never needs sudo`);
       if (e.cap === "pay" || e.cap === "forge") p.push(`${e.id}: a repair never pays or forges`);
       if (e.undo === "archive") p.push(`${e.id}: a repair never archives`);
+      if (e.spends) p.push(`${e.id}: a repair never spends a model`);
     }
+    if (e.spends !== undefined && e.spends !== "model") p.push(`${e.id}: spends is "model" or absent`);
     for (const [k, s] of Object.entries(e.args ?? {})) {
       if (Array.isArray(s)) continue;
       const o = s as Exclude<ParamSpec, readonly string[]>;

@@ -2607,6 +2607,7 @@
             "skill.install",
             "skill.give",
             "project.kit",
+            "project.run",
             "setup.base",
             "setup.brew",
             "setup.alta-os",
